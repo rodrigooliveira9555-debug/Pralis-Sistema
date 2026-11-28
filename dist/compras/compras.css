@@ -1149,7 +1149,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* Selo de banco na prévia: o mesmo modelo da escolha — miolo branco (o fundo do selo vem de --icon-accent), contorno na cor do cabeçalho, marca colorida. */
 .transferencia-tela .transferencia-linha > .account-previa-icone:is(.bank-mark, .has-payment-logo) { --icon-accent: #fff; outline: 1.5px solid var(--menu-accent, #f97316); outline-offset: -1.5px; }
 /* O mesmo selo nas listas das operadoras e das bandeiras e nas bandeiras das taxas (Rodrigo, 28/11/2026): igual ao que se vê no editar. */
-#sector-view.financial-groups :is(.account-list-row > .card-inherited-icon, .fee-brand-icon).has-payment-logo { --icon-accent: #fff; --fee-brand-fundo: #fff; outline: 1.5px solid var(--menu-accent, #f97316); outline-offset: -1.5px; }
+#sector-view.financial-groups :is(.account-list-row > .card-inherited-icon).has-payment-logo { --icon-accent: #fff; --fee-brand-fundo: #fff; outline: 1.5px solid var(--menu-accent, #f97316); outline-offset: -1.5px; }
 /* "Buscar mais opções" fora do quadro branco (account-biblioteca-fora) e o que ele abre num quadro próprio, no desenho dos quadros. */
 .account-biblioteca-fora { display: grid; gap: 10px; min-width: 0; }
 /* Botões retangulares de ação fora do quadro: no tamanho dos outros botões de ação (largura do texto, mínimo 128 px), encostados à esquerda. */
@@ -1454,3 +1454,5 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .compras-campo-icone { width: 30px; height: 30px; margin: 0 5px 0 -5px; border-radius: 26%; background: var(--assoc-cor); color: #fff; }
 .transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .transferencia-linha-rotulo { font-weight: 500; color: var(--layout-ink, #27272a); }
 .transferencia-tela .transferencia-secao-titulo.compras-associacoes-titulo { margin: 12px 0 6px; } /* 12 px do quadro de cima, 6 px do próprio quadro (medidas de grupo) */
+/* Taxas dentro da bandeira (Rodrigo, 28/11/2026): Excluir · Adicionar taxa a 12 px do bloco Associações e 16 px da taxa seguinte. */
+.fee-brand-regras .compras-item-acoes { margin: 12px 0 16px; }

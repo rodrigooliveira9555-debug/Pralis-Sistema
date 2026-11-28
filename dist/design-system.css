@@ -38,26 +38,9 @@ body.dark-theme #sector-view.financial-groups .panel>.head{background:color-mix(
 #sector-view.financial-groups .card-inherited-icon:has(.money-symbol),#sector-view.financial-groups .icon-live-badge:has(.money-symbol){background:#fff!important;color:var(--menu-accent)!important;border:1.5px solid var(--menu-accent);box-sizing:border-box}
 #sector-view.financial-groups .money-symbol{color:var(--menu-accent)!important;stroke:currentColor;filter:none!important}
 
-.operator-fees{grid-column:1/-1;min-width:0}.operator-fees h3{font-size:14px}.operator-fees p{font-size:11px;line-height:1.6}.operator-fee-brand{border:1px solid color-mix(in srgb,var(--menu-accent) 30%,transparent);border-radius:10px;padding:12px;margin:10px 0}.operator-fee-brand summary{cursor:pointer;font-size:12px;font-weight:600}.operator-fees textarea{display:block;width:100%;min-height:72px}
 
-#sector-view.financial-groups .operator-fees{--menu-accent:#ef4444;--panel-color:#ef4444;border:1px solid #ef4444;border-radius:10px;padding:16px}#sector-view.financial-groups .operator-fees h3{color:#dc2626}.operator-fees .btn.secondary{border-color:#ef4444;color:#dc2626;background:transparent}
 
 /* Quadro vermelho e ações alinhadas por vigência/condição. */
-#sector-view.financial-groups .operator-fees{background:#fff;padding:0 16px 16px;overflow:hidden}
-#sector-view.financial-groups .operator-fees h3{background:#fecaca;color:#991b1b;margin:0 -16px 16px;padding:14px 16px;font-weight:600}
-.operator-fee-brand{background:#fff;border-color:#fca5a5}
-.operator-fee-brand>summary{background:#fff;color:#111;margin:-12px;padding:12px;border-radius:9px}
-
-
-
-
-.operator-fees [hidden]{display:none!important}
-
-#sector-view.financial-groups .operator-fees h3{display:flex;align-items:center;gap:12px;font-family:Montserrat,system-ui,sans-serif;font-size:16px;font-weight:600;min-height:64px;box-sizing:border-box}.fee-heading-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:#ef4444;color:#fff}.fee-heading-icon svg{width:14px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-
-.operator-fee-brand>summary{display:flex;align-items:center;gap:10px;list-style:none;font-size:12px}.operator-fee-brand>summary::-webkit-details-marker{display:none}.fee-brand-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;box-sizing:border-box;padding:4px;border:1.5px solid #ef4444;border-radius:50%;background:#fff;color:#ef4444;overflow:hidden}.fee-brand-icon svg,.fee-brand-chevron svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.fee-brand-chevron{margin-left:auto;display:flex;color:#dc2626;transition:transform .15s}
-
-.operator-fee-brand>summary{transition:background-color .15s}.operator-fee-brand>summary:hover,.operator-fee-brand>summary:focus-visible{background:#fee2e2}
 
 
 
@@ -67,9 +50,14 @@ body.dark-theme #sector-view.financial-groups .panel>.head{background:color-mix(
 
 
 
-.operator-fee-brand>summary:active{background:#fecaca}.operator-fees input:focus,.operator-fees select:focus,.operator-fees textarea:focus{border-color:#ef4444;outline:2px solid #ef4444;outline-offset:1px}
 
-.fee-header-actions{display:flex;gap:8px;margin-left:auto;align-items:center}.operator-fees .fee-header-actions .shortcut-circle{color:#dc2626;border-color:#fca5a5;flex-shrink:0}.fee-brand-move{color:#dc2626;flex:0 0 18px;cursor:grab}.operator-fee-brand.moving{outline:2px solid #ef4444;background:#fee2e2}@media(max-width:560px){.operator-fees h3{flex-wrap:wrap}.fee-header-actions{margin-left:auto}}
+
+
+
+
+
+
+
 
 .location-toolbar{margin-bottom:16px}.location-row{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid color-mix(in srgb,var(--node-color) 35%,white);border-radius:10px;background:#fff;margin:8px 0;font-size:12px}.location-row:hover{background:color-mix(in srgb,var(--node-color) 8%,white)}.location-row button{font:inherit;background:none;border:0;cursor:pointer}.location-name{flex:1;text-align:left}.location-icon{background:var(--node-color);color:white;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex-shrink:0}.location-icon svg,.location-preview svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}.location-children{margin-left:22px;border-left:1px solid #e5e7eb;padding-left:12px}.location-move,.location-edit,.location-expand{color:var(--node-color)}.location-delete{color:#dc2626}.location-dialog{border:1px solid #ddd;border-radius:14px;padding:24px;max-width:480px;width:90%}.location-dialog form{display:grid;gap:16px}.location-dialog label{display:grid;gap:6px;font-size:12px}.location-dialog input,.location-dialog select{width:100%;height:42px}.location-icon-options,.location-preview{display:flex;gap:10px;align-items:center}.location-dialog [aria-pressed=true]{background:#ede9fe}.location-row{flex-wrap:wrap}
 
@@ -127,10 +115,10 @@ body.dark-theme #sector-view.financial-groups .panel>.head{background:color-mix(
 #sector-view.financial-groups .has-subgroup-toggle>.financial-expand{grid-column:auto;margin:0}
 
 /* Universal fine drag grip; retain the existing interaction hit areas. */
-:is(.drag-handle,.menu-item-move,.account-move,.fee-brand-move,.location-move){display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:0!important;color:#a1a1aa!important;cursor:grab;user-select:none;touch-action:none}
-:is(.drag-handle,.menu-item-move,.account-move,.fee-brand-move,.location-move)::before{content:"";display:block;flex:none;width:7px;height:11px;background:radial-gradient(circle at 1.5px 1.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 5.5px 1.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 1.5px 5.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 5.5px 5.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 1.5px 9.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 5.5px 9.5px,currentColor 1px,transparent 1.2px);pointer-events:none}
-:is(.drag-handle,.menu-item-move,.account-move,.fee-brand-move,.location-move):hover{color:#71717a!important}
-:is(.drag-handle,.menu-item-move,.account-move,.fee-brand-move,.location-move):active{cursor:grabbing}
+:is(.drag-handle,.menu-item-move,.account-move,.location-move){display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:0!important;color:#a1a1aa!important;cursor:grab;user-select:none;touch-action:none}
+:is(.drag-handle,.menu-item-move,.account-move,.location-move)::before{content:"";display:block;flex:none;width:7px;height:11px;background:radial-gradient(circle at 1.5px 1.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 5.5px 1.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 1.5px 5.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 5.5px 5.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 1.5px 9.5px,currentColor 1px,transparent 1.2px),radial-gradient(circle at 5.5px 9.5px,currentColor 1px,transparent 1.2px);pointer-events:none}
+:is(.drag-handle,.menu-item-move,.account-move,.location-move):hover{color:#71717a!important}
+:is(.drag-handle,.menu-item-move,.account-move,.location-move):active{cursor:grabbing}
 
 /* Compact location hierarchy: one expanding frame for each Area. */
 .location-tree>.location-area-frame{border:1px solid color-mix(in srgb,var(--branch-color) 25%,white);border-radius:12px;background:#fff;margin:0 0 10px;padding:4px 8px;overflow:hidden}
@@ -190,7 +178,6 @@ body.dark-theme #sector-view.financial-groups .panel>.head{background:color-mix(
 body .shortcut-actions .shortcut-circle,
 body .head .shortcut-circle,
 body .location-dialog-tools .shortcut-circle,
-body .fee-header-actions .shortcut-circle,
 body .view .shortcut-actions .sort-az{border-color:currentColor!important;opacity:1}
 
 /* Financial trees share the compact location hierarchy. */
@@ -364,4 +351,3 @@ body.dark-theme .view.show>.panel>.head[data-header-standard=yes],body.dark-them
 .operadora-item.inativo>.transferencia-quadro{opacity:.7}
 .operadora-item>.operator-cost-resumo{margin:0 0 6px;font-weight:600}
 .operadora-rodape{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
-.fee-brand-dialogo .fee-rule-quadro{margin:0}.fee-brand-dialogo .compras-item-acoes{margin:12px 0 16px}.fee-brand-situacao{margin-left:auto;font-size:12px;color:var(--muted,#71717a)}.fee-brand-situacao+.fee-brand-chevron{margin-left:10px}

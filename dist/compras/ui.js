@@ -397,14 +397,17 @@
    * modelo 'transferencia': a linha é a do quadro branco (.transferencia-linha). soControle: só o campo, para ir dentro de uma linha que a tela já
    * monta (a caixa some com display: contents e as peças viram filhos da linha). obrigatorio: reportValidity() abre a lista e avisa.
    * Devolve o nó com .value (o id, ou '') e o evento "change", como um select.
+   * varios (Rodrigo, 28/11/2026 — operadoras de uma taxa): marca VÁRIOS itens (marca quadrada de marcar), a lista fica aberta ao marcar e .value é a
+   * lista de ids; a linha mostra o escolhido, ou os selos e "N escolhidas".
    */
-  function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar', modelo = '', obrigatorio = false, soControle = false }) {
-    let atual = valor || '';
+  function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar', modelo = '', obrigatorio = false, soControle = false, varios = false }) {
+    let atual = varios ? [...(Array.isArray(valor) ? valor : [])] : (valor || '');
+    const marcado = (id) => (varios ? atual.includes(id) : id === atual);
     const transf = modelo === 'transferencia';
     const linha = soControle ? el('div', 'compras-escolha-controle') : el('div', (transf ? 'transferencia-linha compras-escolha-transf' : 'compras-campo') + ' compras-escolha-linha');
     const abre = el('button', 'compras-escolha-abre' + (transf ? ' transferencia-linha-controle' : '')); abre.type = 'button'; abre.setAttribute('aria-expanded', 'false'); abre.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
     const resumo = el('span', 'compras-escolha-resumo'); abre.append(resumo); abre.insertAdjacentHTML('beforeend', svg('<path d="m5 9 7 7 7-7"/>'));
-    const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.hidden = true; lista.setAttribute('role', 'radiogroup'); lista.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
+    const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.hidden = true; lista.setAttribute('role', varios ? 'group' : 'radiogroup'); lista.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
     let termo = '';
     const abertos = new Set();
     const todos = () => { const m = []; const ir = (l, pai) => l.forEach((i) => { m.push([i, pai]); ir(i.filhos || [], i); }); ir(itens(), null); return m; };
@@ -415,11 +418,21 @@
     lista.append(barra, caixaItens);
     if (!soControle) linha.append(el('span', transf ? 'transferencia-linha-rotulo' : 'compras-rotulo', rotulo));
     linha.append(abre, lista, aviso);
+    const seloDe = (it) => { const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || '')); pintarSelo(ic, it.cor); return ic; };
     const pintar = () => {
-      const par = todos().find(([i]) => i.id === atual); const it = par && par[0];
-      if (!it) { resumo.replaceChildren(atual ? 'Escolha não encontrada no cadastro' : textoVazio); resumo.classList.add('vazio'); return; }
+      if (varios) {
+        const esc = todos().map(([i]) => i).filter((i) => atual.includes(i.id));
+        if (esc.length > 1) {
+          resumo.classList.remove('vazio');
+          const tx = el('span', 'compras-hier-texto'); tx.append(el('b', null, esc.length + ' escolhidas'), el('small', null, esc.map((i) => i.nome).join(', ')));
+          resumo.replaceChildren(...esc.slice(0, 4).filter((i) => i.html || i.sigla).map(seloDe), tx); return;
+        }
+      }
+      const alvo = varios ? atual[0] || '' : atual;
+      const par = todos().find(([i]) => i.id === alvo); const it = par && par[0];
+      if (!it) { resumo.replaceChildren(alvo ? 'Escolha não encontrada no cadastro' : textoVazio); resumo.classList.add('vazio'); return; }
       resumo.classList.remove('vazio');
-      const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || '')); pintarSelo(ic, it.cor);
+      const ic = seloDe(it);
       const tx = el('span', 'compras-hier-texto'); tx.append(el('b', null, it.nome)); if (it.detalhe) tx.append(el('small', null, it.detalhe));
       resumo.replaceChildren(...(it.html || it.sigla ? [ic] : []), tx);
     };
@@ -428,7 +441,7 @@
       if (sim) {
         termo = ''; barra.busca.value = '';
         // Abre o caminho até o escolhido (o grupo do subgrupo marcado).
-        const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
+        const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = varios ? null : pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
         desenhar();
       }
       lista.hidden = !sim; if (sim) { const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2); }
@@ -440,7 +453,7 @@
       const casa = (i) => !termo || dobrar(i.nome + ' ' + (i.detalhe || '')).includes(termo) || (i.filhos || []).some(casa);
       const linhas = (i, nivel) => {
         const temF = (i.filhos || []).length > 0; const aberto = temF && (Boolean(termo) || abertos.has(i.id)); const pode = i.selecionavel !== false;
-        const b = itemDeEscolha({ ...i, marcado: i.id === atual, aoEscolher: () => { if (!pode) { alternar(i.id); return; } linha.value = i.id; abrir(false); abre.focus(); } });
+        const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } linha.value = i.id; abrir(false); abre.focus(); } });
         b.style.setProperty('--nivel', String(nivel));
         if (temF) {
           b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
@@ -455,9 +468,9 @@
     }
     abre.onclick = () => abrir(lista.hidden);
     linha.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lista.hidden) { e.preventDefault(); e.stopPropagation(); abrir(false); abre.focus(); } });
-    Object.defineProperty(linha, 'value', { get: () => atual, set: (v) => { const novo = v || ''; if (novo === atual) return; atual = novo; aviso.hidden = true; abre.removeAttribute('aria-invalid'); pintar(); linha.dispatchEvent(new Event('change', { bubbles: true })); } });
+    Object.defineProperty(linha, 'value', { get: () => (varios ? [...atual] : atual), set: (v) => { const novo = varios ? [...(Array.isArray(v) ? v : [])] : v || ''; if (varios ? JSON.stringify(novo) === JSON.stringify(atual) : novo === atual) return; atual = novo; aviso.hidden = true; abre.removeAttribute('aria-invalid'); pintar(); linha.dispatchEvent(new Event('change', { bubbles: true })); } });
     linha.focus = () => abre.focus();
-    linha.checkValidity = () => !obrigatorio || Boolean(atual);
+    linha.checkValidity = () => !obrigatorio || (varios ? atual.length > 0 : Boolean(atual));
     linha.reportValidity = () => { if (linha.checkValidity()) return true; aviso.textContent = 'Escolha uma opção da lista.'; aviso.hidden = false; abre.setAttribute('aria-invalid', 'true'); abrir(true); abre.focus(); return false; };
     pintar();
     return linha;

@@ -135,7 +135,6 @@ body :is(.view,dialog) .identity-advanced>summary{width:100%;box-sizing:border-b
 body :is(#sector-view,.view,dialog) :is(.identity-pick,.location-sigla-field) :is(.icon-library,.account-icon-options,.extra-library){justify-content:flex-start;align-content:flex-start;margin:4px 0 0!important}
 
 /* Classification cards share the system title and subtitle roles. */
-body #sector-view .operator-fees :is(h3){font:var(--ui-section-title-weight) var(--ui-section-title)/var(--ui-section-title-line) var(--ui-font)!important;letter-spacing:normal!important}
 
 
 /* Mobile input scale: prevent focus magnification without disabling pinch zoom. */
@@ -173,8 +172,8 @@ body.dark-theme .profiles-table thead th{background:#38284f}body.dark-theme .pro
 
 
 /* Keep every upper identifier inside the standard circular footprint. */
-body:is(.dark-theme,:not(.dark-theme)) :is(.view,dialog,.dialog).app-screen-shell :is(.head .sector-icon,.head .config-inherit-icon,.operator-fees h3 .fee-heading-icon){display:inline-flex!important;align-items:center;justify-content:center;gap:0!important;box-sizing:border-box!important;width:var(--ui-header-icon-diameter)!important;min-width:var(--ui-header-icon-diameter)!important;max-width:var(--ui-header-icon-diameter)!important;height:var(--ui-header-icon-diameter)!important;min-height:var(--ui-header-icon-diameter)!important;max-height:var(--ui-header-icon-diameter)!important;flex:0 0 var(--ui-header-icon-diameter)!important;padding:var(--ui-header-icon-inset)!important;font-size:21px!important;line-height:1!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(.view,dialog,.dialog).app-screen-shell :is(.head .sector-icon,.head .config-inherit-icon,.operator-fees h3 .fee-heading-icon) svg{flex:1 1 0!important;min-width:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(.view,dialog,.dialog).app-screen-shell :is(.head .sector-icon,.head .config-inherit-icon){display:inline-flex!important;align-items:center;justify-content:center;gap:0!important;box-sizing:border-box!important;width:var(--ui-header-icon-diameter)!important;min-width:var(--ui-header-icon-diameter)!important;max-width:var(--ui-header-icon-diameter)!important;height:var(--ui-header-icon-diameter)!important;min-height:var(--ui-header-icon-diameter)!important;max-height:var(--ui-header-icon-diameter)!important;flex:0 0 var(--ui-header-icon-diameter)!important;padding:var(--ui-header-icon-inset)!important;font-size:21px!important;line-height:1!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(.view,dialog,.dialog).app-screen-shell :is(.head .sector-icon,.head .config-inherit-icon) svg{flex:1 1 0!important;min-width:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}
 
 /* Form links use the same neutral outline as editable field cells. */
 

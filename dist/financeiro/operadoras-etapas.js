@@ -1,6 +1,7 @@
 /*
  * Cadastro de operadora de cartão em quatro etapas (VND - Tipos de Operadoras Cartões), 25/11/2026, pedido do Rodrigo:
- *   1 Dados da operadora · 2 Cadastro das máquinas (uma ou mais) · 3 Custo das máquinas · 4 Taxa das bandeiras.
+ *   1 Dados da operadora · 2 Cadastro das máquinas (uma ou mais) · 3 Custo das máquinas. As taxas por bandeira ficam na própria bandeira
+ *   (VND - Tipos de Bandeiras Cartões), ligadas às operadoras (Rodrigo, 28/11/2026).
  * Usa a barra de etapas do sistema (CicluzStepper, layout wizard). O formulário de groups.js monta os campos de sempre; aqui eles só são
  * repartidos em etapas — nenhum campo ou regra de taxa das bandeiras mudou.
  * Dados (só neste aparelho), dentro da operadora:
@@ -11,7 +12,7 @@
  */
 (function () {
   'use strict';
-  const ETAPAS = ['Dados da operadora', 'Cadastro das máquinas', 'Custo das máquinas', 'Taxa das bandeiras'];
+  const ETAPAS = ['Dados da operadora', 'Cadastro das máquinas', 'Custo das máquinas'];
   const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
   const tira = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR').trim();
   const el = (tag, cls, texto) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texto !== undefined) n.textContent = texto; return n; };
@@ -265,18 +266,17 @@
 
   /**
    * Reparte o formulário em quatro etapas e devolve { lerMaquinas, lerCustos, ir }.
-   * form: o formulário já montado; painelTaxas: a seção "Taxas por bandeira"; textoCustos: a caixa de texto "Custos fixos da operadora" (vai para a etapa 3);
+   * form: o formulário já montado; textoCustos: a caixa de texto "Custos fixos da operadora" (vai para a etapa 3);
    * acoes: a linha com Salvar e Cancelar; nome: o campo de nome (volta para a etapa 1 quando é recusado); item: a operadora em edição (ou nulo).
    */
-  function montar({ form, painelTaxas, textoCustos, itensDespesa, assocDespesa, acoes, nome, item }) {
+  function montar({ form, textoCustos, itensDespesa, assocDespesa, acoes, nome, item }) {
     const etapa1 = el('div', 'operadora-etapa operadora-etapa-dados');
-    [...form.children].filter((c) => c !== painelTaxas && c !== acoes).forEach((c) => etapa1.append(c));
+    [...form.children].filter((c) => c !== acoes).forEach((c) => etapa1.append(c));
     const maq = painelMaquinas(item);
     const etapa2 = el('div', 'operadora-etapa'); etapa2.append(maq.painel);
     const custos = painelCustos(item, maq.listar, textoCustos, itensDespesa, assocDespesa);
     const etapa3 = el('div', 'operadora-etapa'); etapa3.append(custos.painel);
-    const etapa4 = el('div', 'operadora-etapa'); etapa4.append(painelTaxas);
-    const etapas = [etapa1, etapa2, etapa3, etapa4];
+    const etapas = [etapa1, etapa2, etapa3];
     let atual = 0;
     const barra = window.CicluzStepper.create({ steps: ETAPAS.map((label) => ({ label })), current: 0, layout: 'wizard', label: 'Etapas do cadastro da operadora', onSelect: (i) => tentar(i) });
     const salvar = acoes.querySelector('button[type="submit"]');

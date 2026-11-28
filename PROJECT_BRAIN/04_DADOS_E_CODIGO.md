@@ -8,7 +8,10 @@
 
 **Dados de negócio**
 - `financial-hierarchy-v1` — todos os grupos financeiros (VND/DES/MER/RET, tipos, bandeiras,
-  operadoras+taxas)
+  operadoras). **Taxas (28/11/2026): `bandeiras[i].taxas = [{ start, end, mode, from, to, mdr, fixed, advanceMode, advance, period,
+  days, dayKind, notes, expenseId, accountGroup, operadoraIds: [...], ativa }]`.** Migração única `cicluz-taxas-na-bandeira-v1`: copia
+  `operadoras[i].fees.brands[idBandeira]` para a bandeira (operadoraIds = [aquela operadora], ativa = fees.brandStatus) e **não apaga**
+  `fees` da operadora (fica sem uso; `fees.overhead` = custos fixos continua em uso).
 - `ti-groups-v1`, `ti-account-details-v1` — contas (CNT)
 - `cargos-v1`, `cargos-referencia-v1` (overrides dos 32 de referência), `salarios-vigencias-v1`,
   `job-profiles-v1`

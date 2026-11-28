@@ -35,12 +35,14 @@ Cada item de grupo tem: `{id, name, active, icon, children[], identityMode, sigl
   ("Transferências Automáticas"). **Não gera lançamento.**
 - Campo "Custos fixos da operadora" (aluguel/mensalidade).
 - Regras: nada é preenchido automaticamente; vigências conflitantes são bloqueadas.
-- **Situação da bandeira nas taxas** (Rodrigo, 28/11/2026): cada bandeira da operadora é **Ativa** ou **Inativa**
-  (`fees.brandStatus = { idDaBandeira: 'ativa' | 'inativa' }`, campo novo e opcional; sem ele = Inativa, então as
-  já cadastradas começam Inativas). A chave é **manual** e **só liga com tudo preenchido**: em toda vigência/condição,
-  todos os campos menos Fim da vigência e Observações; Parcelas de/até só no crédito parcelado; Taxa e Periodicidade
-  da antecipação só com "Taxa separada"; "Não configurada" na Antecipação conta como vazio; zero vale (isento); sem
-  nenhuma vigência não liga. Se um campo esvazia com a chave ligada, ela desliga. Cada bandeira abre na sua própria tela.
+- **Taxas ficam na BANDEIRA, ligadas às operadoras** (Rodrigo, 28/11/2026 — supera, no mesmo dia, as taxas por bandeira dentro da
+  operadora e a "Situação da bandeira nas taxas"): cada bandeira (VND - Tipos de Bandeiras Cartões) guarda `taxas` — a lista das
+  vigências/condições, cada uma com os mesmos campos de antes e mais `operadoraIds` (uma ou mais operadoras; a mesma bandeira pode ter
+  regras diferentes para operadoras diferentes) e `ativa`. Conflito (mesma modalidade, vigência e parcelas cruzadas) **só entre taxas com
+  operadora em comum**. Cada taxa tem a chave **Ativa / Inativa**, manual, que **só liga com tudo preenchido**: ao menos uma operadora e
+  todos os campos menos Fim da vigência e Observações; Parcelas de/até só no crédito parcelado; Taxa e Periodicidade da antecipação só
+  com "Taxa separada"; "Não configurada" (Antecipação) e "Nenhum" (Grupo de Contas) contam como vazio; zero vale (isento). Se um campo
+  esvazia com a chave ligada, ela desliga. A operadora não tem mais etapa de taxas.
 
 ## CNT — Contas (seed em `index.html:266`)
 - **Bancos:** Caixa Econômica, Santander, Safra, Itaú, Bradesco, Nubank, PagBank, Stone, Getnet,
