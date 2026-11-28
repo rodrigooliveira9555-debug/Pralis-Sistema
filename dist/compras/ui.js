@@ -1147,14 +1147,20 @@
   /** O quadro da Revisão com o "Editar" embaixo, FORA do quadro branco, encostado à esquerda (Rodrigo, 28/11/2026: botão retangular de ação sempre fora do quadro). */
   /**
    * ASSOCIAÇÕES (Rodrigo, 28/11/2026): bloco à parte, com o título "Associações" e o quadro de borda cinza padrão, para as linhas que ligam o cadastro a
-   * outro (Grupo de Despesa, Grupo de Contas). Cada linha: o ícone vira selo quadrado cheio na cor da origem e a linha ganha um sombreado leve dessa cor.
-   * linhas: [nó da linha, cor]. Devolve { titulo, quadro } para a tela pôr embaixo do quadro principal.
+   * outro (Grupo de Despesa, Grupo de Contas). Cada linha no MESMO estilo da lista do cadastro ("DES - Grupos de Despesas"): o selo quadrado cheio com a
+   * sigla (.sigla-text) e o nome do cadastro; a linha inteira no tom forte claro da cor da origem.
+   * linhas: { no, cor, sigla, nome, obrigatorio }. Devolve { titulo, quadro } para a tela pôr embaixo do quadro principal.
    */
   function blocoAssociacoes(...linhas) {
     const titulo = el('h4', 'transferencia-secao-titulo compras-associacoes-titulo', 'Associações');
     const quadro = el('div', 'transferencia-quadro compras-associacoes');
-    linhas.forEach(([no, cor]) => { no.classList.add('compras-associacao'); no.style.setProperty('--assoc-cor', cor); quadro.append(no); });
-    iconarLinhas(quadro);
+    linhas.forEach(({ no, cor, sigla, nome, obrigatorio }) => {
+      no.classList.add('compras-associacao'); no.style.setProperty('--assoc-cor', cor);
+      const rotulo = no.querySelector(':scope > .transferencia-linha-rotulo'); if (rotulo && nome) rotulo.textContent = nome + (obrigatorio ? ' *' : '');
+      let selo = no.querySelector(':scope > .compras-campo-icone'); if (!selo) { selo = el('span', 'compras-campo-icone'); selo.setAttribute('aria-hidden', 'true'); no.insertBefore(selo, rotulo); }
+      selo.replaceChildren(el('span', 'sigla-text', sigla || ''));
+      quadro.append(no);
+    });
     return { titulo, quadro };
   }
   function quadroComEditar(quadro, titulo, acao) {

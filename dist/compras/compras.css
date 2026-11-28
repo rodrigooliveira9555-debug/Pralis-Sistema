@@ -1447,10 +1447,10 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 @media (min-width: 601px) { :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.compras-linha-com-nota):has(> small.profiles-note:not(:empty)) > .compras-rotulo { display: flex; align-items: center; min-height: var(--linha-altura, 52px); } }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.compras-linha-com-nota) > small.profiles-note { padding: 0 14px 6px 44px; box-sizing: border-box; text-align: left; }
 @media (min-width: 601px) { :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.compras-linha-com-nota) > small.profiles-note { margin-top: -8px; } }
-/* ASSOCIAÇÕES (Rodrigo, 28/11/2026; U.blocoAssociacoes): bloco à parte, quadro de borda cinza padrão; cada linha com o sombreado leve da cor da origem
-   (DES vermelho, CNT laranja), o ícone em selo quadrado cheio dessa cor e o nome na cor. */
-.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao { background: color-mix(in srgb, var(--assoc-cor) 8%, transparent); }
+/* ASSOCIAÇÕES (Rodrigo, 28/11/2026; U.blocoAssociacoes): bloco à parte, quadro de borda cinza padrão; cada linha no estilo da lista do cadastro
+   ("DES - Grupos de Despesas"): selo quadrado cheio com a sigla na cor da origem (DES vermelho, CNT laranja) e a linha inteira no tom forte claro dessa cor. */
+.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao { background: color-mix(in srgb, var(--assoc-cor) 32%, var(--theme-card, #fff)); }
+.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao + .compras-associacao { border-top-color: color-mix(in srgb, var(--assoc-cor) 45%, var(--layout-line, #dedee3)); }
 .transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .compras-campo-icone { width: 30px; height: 30px; margin: 0 5px 0 -5px; border-radius: 26%; background: var(--assoc-cor); color: #fff; }
-.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .compras-campo-icone svg { width: 17px; height: 17px; stroke: currentColor; }
-.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .transferencia-linha-rotulo { color: color-mix(in srgb, var(--assoc-cor) 78%, var(--layout-ink, #27272a)); }
+.transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .transferencia-linha-rotulo { font-weight: 500; color: var(--layout-ink, #27272a); }
 .transferencia-tela .transferencia-secao-titulo.compras-associacoes-titulo { margin: 12px 0 6px; } /* 12 px do quadro de cima, 6 px do próprio quadro (medidas de grupo) */

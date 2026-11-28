@@ -42,8 +42,6 @@
     return { l, i: { get value() { return d.valor(); }, focus: () => d.input.focus(), addEventListener: (tipo, fn) => d.input.addEventListener(tipo, fn), closest: (sel) => d.input.closest(sel) } };
   }
   /** Um item da lista (máquina, custo): o título em cima e o quadro branco embaixo. */
-  // As cores das origens nas Associações: DES vermelho e CNT laranja (as mesmas dos cadastros de grupos).
-  const CORES_ASSOC = { despesa: '#ef4444', contas: '#f97316' };
   function itemEmQuadro(classe) {
     const titulo = el('h4', 'transferencia-secao-titulo'); const quadro = P().quadro();
     const secao = el('section', 'transferencia-secao ' + classe); secao.append(titulo, quadro);
@@ -124,7 +122,7 @@
   const rot = (lista, v) => (lista.find((x) => x[0] === v) || ['', v])[1];
 
   /** Painel "Custo das máquinas": cada linha é um custo (aluguel, mensalidade…) com a base de cobrança, o valor, a faixa de faturamento e a vigência. */
-  function painelCustos(item, listarMaquinas, textoOutras, itensDespesa) {
+  function painelCustos(item, listarMaquinas, textoOutras, itensDespesa, assocDespesa) {
     const painel = el('section', 'operator-costs');
     painel.append(el('p', 'profiles-note', 'Registre os custos que a operadora cobra pelas máquinas: aluguel, mensalidade, adesão, instalação e outros. Cada custo diz quanto é, se é por máquina ou da operadora toda, de quanto em quanto tempo e, se for o caso, em que faixa de faturamento vale (ex.: aluguel isento acima de certo faturamento). Para valores diferentes por faixa, adicione uma linha por faixa. Aqui é só o cadastro: nenhum cálculo do sistema usa estes custos ainda.'));
     const lista = el('div', 'operadora-itens');
@@ -204,7 +202,7 @@
       [inicio.i, fim.i].forEach((i) => i.addEventListener('change', atualizar));
 
       // Grupo de Despesa no bloco à parte "Associações", embaixo do quadro do custo (Rodrigo, 28/11/2026).
-      const assoc = UI().blocoAssociacoes([grupoDes.l, CORES_ASSOC.despesa]);
+      const assoc = UI().blocoAssociacoes({ no: grupoDes.l, obrigatorio: true, ...(assocDespesa || {}) });
       secao.append(assoc.titulo, assoc.quadro);
       secao.append(acoes.item({ aoExcluir: () => { secao.remove(); cartoes.splice(cartoes.indexOf(reg), 1); numerar(); vazia.hidden = cartoes.length > 0; } }));
       lista.append(secao);
@@ -270,12 +268,12 @@
    * form: o formulário já montado; painelTaxas: a seção "Taxas por bandeira"; textoCustos: a caixa de texto "Custos fixos da operadora" (vai para a etapa 3);
    * acoes: a linha com Salvar e Cancelar; nome: o campo de nome (volta para a etapa 1 quando é recusado); item: a operadora em edição (ou nulo).
    */
-  function montar({ form, painelTaxas, textoCustos, itensDespesa, acoes, nome, item }) {
+  function montar({ form, painelTaxas, textoCustos, itensDespesa, assocDespesa, acoes, nome, item }) {
     const etapa1 = el('div', 'operadora-etapa operadora-etapa-dados');
     [...form.children].filter((c) => c !== painelTaxas && c !== acoes).forEach((c) => etapa1.append(c));
     const maq = painelMaquinas(item);
     const etapa2 = el('div', 'operadora-etapa'); etapa2.append(maq.painel);
-    const custos = painelCustos(item, maq.listar, textoCustos, itensDespesa);
+    const custos = painelCustos(item, maq.listar, textoCustos, itensDespesa, assocDespesa);
     const etapa3 = el('div', 'operadora-etapa'); etapa3.append(custos.painel);
     const etapa4 = el('div', 'operadora-etapa'); etapa4.append(painelTaxas);
     const etapas = [etapa1, etapa2, etapa3, etapa4];
