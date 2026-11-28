@@ -364,4 +364,4 @@ body.dark-theme .view.show>.panel>.head[data-header-standard=yes],body.dark-them
 .operadora-item.inativo>.transferencia-quadro{opacity:.7}
 .operadora-item>.operator-cost-resumo{margin:0 0 6px;font-weight:600}
 .operadora-rodape{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
-.operator-fee-brand .fee-rule-quadro{margin:0}.operator-fee-brand .compras-item-acoes{margin:8px 0 12px}
+.operator-fee-brand .fee-rule-quadro{margin:0}.operator-fee-brand .compras-item-acoes{margin:12px 0 16px}.operator-fee-brand>.fee-brand-regras{padding:0 12px}.operator-fee-brand>.compras-item-acoes{margin-left:12px;margin-right:12px}
