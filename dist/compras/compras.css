@@ -1058,8 +1058,9 @@ body :is(#sector-view,.view,dialog,.dialog).app-screen-shell:not(.people-top-hid
 /* Cartões de Situação (Ativo/Inativo, Sim/Não) viram linha: título à esquerda como o nome do campo e a chave à direita, igual à Nova Transferência; a explicação fica embaixo. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:not(.compras-tipo-pessoa) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 52px; padding: 8px 14px; box-sizing: border-box; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:not(.compras-tipo-pessoa) > span:first-child { font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:not(.compras-tipo-pessoa) > .account-status-row { justify-self: end; }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:not(.compras-tipo-pessoa) > :is(small, p) { grid-column: 1 / -1; padding-top: 2px; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:not(.compras-tipo-pessoa) > .account-status-row { justify-self: end; margin-top: 0; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:not(.compras-tipo-pessoa) > :is(small, p) { grid-column: 1 / -1; margin-top: -8px; padding-top: 0; padding-bottom: 8px; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status.compras-tipo-pessoa { padding-top: 16px; } /* o nome do quadro no mesmo meio das linhas de 52 px (Rodrigo, 28/11/2026) */
 /* O título do grupo fica fora do quadro (acima da borda): sem overflow:hidden; os cantos da primeira e da última linha acompanham o quadro. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset { overflow: visible; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > legend + * { border-top-left-radius: 13px; border-top-right-radius: 13px; }
@@ -1116,6 +1117,8 @@ body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel > .head[da
 :root { --linha-altura: 52px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo { min-height: var(--linha-altura); padding-top: 0; padding-bottom: 0; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-interruptor { min-height: var(--linha-altura); padding-top: 0; padding-bottom: 0; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-interruptor:has(> small) { align-content: flex-start; padding-top: 15px; padding-bottom: 8px; } /* com a nota embaixo, o ícone, o nome e a caixa ficam no meio da faixa de 52 px (Rodrigo, 28/11/2026) */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row) { grid-template-rows: var(--linha-altura); } /* linha com a chave: nome e chave no meio da faixa de 52 px; a nota desce */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:not(.compras-tipo-pessoa) { min-height: var(--linha-altura); padding-top: 0; padding-bottom: 0; }
 .transferencia-tela .transferencia-linha { min-height: var(--linha-altura); }
 .people-complete-pickbox > label { min-height: var(--linha-altura); }
@@ -1438,3 +1441,9 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-campo > .compras-escolha-controle > .compras-escolha-lista { margin-left: 0; margin-right: 0; }
 /* Telas antigas (linha em grade, com 12 px de recuo): a lista ocupa as duas colunas e encosta nas bordas do quadro. */
 .form-fields[data-quadro] > .compras-campo > .compras-escolha-controle > .compras-escolha-lista { grid-column: 1 / -1; margin: 12px -12px -12px; }
+/* Linhas com a frase pequena embaixo (Rodrigo, 28/11/2026): o ícone, o nome e o valor ficam no meio da faixa de 52 px, como nas linhas sem frase; a frase
+   fica embaixo. Caixa de marcar: a nota vem depois da caixa (antes a caixa descia para baixo da nota). Linha de campo: o nome ocupa a faixa inteira. */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-interruptor > small { order: 3; }
+@media (min-width: 601px) { :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.compras-linha-com-nota):has(> small.profiles-note:not(:empty)) > .compras-rotulo { display: flex; align-items: center; min-height: var(--linha-altura, 52px); } }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.compras-linha-com-nota) > small.profiles-note { padding: 0 14px 6px 44px; box-sizing: border-box; text-align: left; }
+@media (min-width: 601px) { :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.compras-linha-com-nota) > small.profiles-note { margin-top: -8px; } }
