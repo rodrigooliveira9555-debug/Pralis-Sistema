@@ -1138,6 +1138,8 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .transferencia-tela .transferencia-linha > .compras-campo-icone.account-previa-icone { --circle-size: 28px; --icon-radius: var(--row-icon-radius, 26%); margin: 0 6px 0 -4px; }
 /* Selo de banco na prévia: o mesmo modelo da escolha — miolo branco (o fundo do selo vem de --icon-accent), contorno na cor do cabeçalho, marca colorida. */
 .transferencia-tela .transferencia-linha > .account-previa-icone:is(.bank-mark, .has-payment-logo) { --icon-accent: #fff; outline: 1.5px solid var(--menu-accent, #f97316); outline-offset: -1.5px; }
+/* O mesmo selo nas listas das operadoras e das bandeiras e nas bandeiras das taxas (Rodrigo, 28/11/2026): igual ao que se vê no editar. */
+#sector-view.financial-groups :is(.account-list-row > .card-inherited-icon, .fee-brand-icon).has-payment-logo { --icon-accent: #fff; --fee-brand-fundo: #fff; outline: 1.5px solid var(--menu-accent, #f97316); outline-offset: -1.5px; }
 /* "Buscar mais opções" fora do quadro branco (account-biblioteca-fora) e o que ele abre num quadro próprio, no desenho dos quadros. */
 .account-biblioteca-fora { display: grid; gap: 10px; min-width: 0; }
 /* Botões retangulares de ação fora do quadro: no tamanho dos outros botões de ação (largura do texto, mínimo 128 px), encostados à esquerda. */

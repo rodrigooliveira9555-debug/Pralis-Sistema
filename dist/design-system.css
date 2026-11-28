@@ -38,7 +38,7 @@ body.dark-theme #sector-view.financial-groups .panel>.head{background:color-mix(
 #sector-view.financial-groups .card-inherited-icon:has(.money-symbol),#sector-view.financial-groups .icon-live-badge:has(.money-symbol){background:#fff!important;color:var(--menu-accent)!important;border:1.5px solid var(--menu-accent);box-sizing:border-box}
 #sector-view.financial-groups .money-symbol{color:var(--menu-accent)!important;stroke:currentColor;filter:none!important}
 
-.operator-fees{grid-column:1/-1;min-width:0}.operator-fees h3{font-size:14px}.operator-fees p{font-size:11px;line-height:1.6}.operator-fee-brand{border:1px solid color-mix(in srgb,var(--menu-accent) 30%,transparent);border-radius:10px;padding:12px;margin:10px 0}.operator-fee-brand summary{cursor:pointer;font-size:12px;font-weight:600}.operator-fee-rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:14px 0;border-top:1px solid #ddd;margin-top:10px}.operator-fee-rule label{font-size:11px;display:flex;flex-direction:column;gap:6px}.operator-fee-rule input,.operator-fee-rule select{width:100%;min-width:0}.operator-fees textarea{display:block;width:100%;min-height:72px}
+.operator-fees{grid-column:1/-1;min-width:0}.operator-fees h3{font-size:14px}.operator-fees p{font-size:11px;line-height:1.6}.operator-fee-brand{border:1px solid color-mix(in srgb,var(--menu-accent) 30%,transparent);border-radius:10px;padding:12px;margin:10px 0}.operator-fee-brand summary{cursor:pointer;font-size:12px;font-weight:600}.operator-fees textarea{display:block;width:100%;min-height:72px}
 
 #sector-view.financial-groups .operator-fees{--menu-accent:#ef4444;--panel-color:#ef4444;border:1px solid #ef4444;border-radius:10px;padding:16px}#sector-view.financial-groups .operator-fees h3{color:#dc2626}.operator-fees .btn.secondary{border-color:#ef4444;color:#dc2626;background:transparent}
 
@@ -48,9 +48,9 @@ body.dark-theme #sector-view.financial-groups .panel>.head{background:color-mix(
 .operator-fee-brand{background:#fff;border-color:#fca5a5}
 .operator-fee-brand>summary{background:#fff;color:#111;margin:-12px;padding:12px;border-radius:9px}
 .operator-fee-brand[open]>summary{margin-bottom:12px}
-.fee-rule-actions{grid-column:1/-1;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
-#sector-view.financial-groups .operator-fees .fee-action{background:#dc2626;color:#fff;border:1px solid #dc2626;min-height:40px;font-size:11px;font-weight:500;flex:1 1 210px}
-#sector-view.financial-groups .operator-fees .fee-action:hover{background:#b91c1c;border-color:#b91c1c}
+
+
+
 .operator-fees [hidden]{display:none!important}
 
 #sector-view.financial-groups .operator-fees h3{display:flex;align-items:center;gap:12px;font-family:Montserrat,system-ui,sans-serif;font-size:16px;font-weight:600;min-height:64px;box-sizing:border-box}.fee-heading-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:#ef4444;color:#fff}.fee-heading-icon svg{width:14px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -59,15 +59,15 @@ body.dark-theme #sector-view.financial-groups .panel>.head{background:color-mix(
 
 .operator-fee-brand>summary{transition:background-color .15s}.operator-fee-brand>summary:hover,.operator-fee-brand>summary:focus-visible{background:#fee2e2}
 
-.fee-classification{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:560px){.fee-classification{grid-template-columns:1fr}}
 
-.fee-classification .fee-expense-field{--field-accent:#ef4444;--field-tint:#fee2e2;--field-text:#991b1b}.fee-classification .fee-account-field{--field-accent:#f97316;--field-tint:#ffedd5;--field-text:#9a3412}.fee-classification>label{padding:12px;border:1px solid var(--field-accent);border-radius:8px;background:var(--field-tint);color:var(--field-text)}#sector-view.financial-groups .fee-classification select{border-color:var(--field-accent);background:#fff;color:var(--field-text)}#sector-view.financial-groups .fee-classification select:focus{outline:2px solid var(--field-accent);outline-offset:2px}
 
-.fee-classification-heading{display:flex;align-items:center;gap:8px;min-height:30px}.fee-classification-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border:1px solid var(--field-accent);border-radius:50%;background:var(--field-accent);color:#fff}.fee-classification-icon svg{width:12px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-.fee-account-title{display:flex;flex-direction:column;gap:3px}.fee-account-title small{font-size:10px;font-weight:400;line-height:1.3}
 
-.operator-fee-brand>summary:active{background:#fecaca}.operator-fees input:focus,.operator-fees select:focus,.operator-fees textarea:focus{border-color:#ef4444;outline:2px solid #ef4444;outline-offset:1px}.operator-fees .fee-account-field select:focus{border-color:#f97316;outline-color:#f97316}
+
+
+
+
+.operator-fee-brand>summary:active{background:#fecaca}.operator-fees input:focus,.operator-fees select:focus,.operator-fees textarea:focus{border-color:#ef4444;outline:2px solid #ef4444;outline-offset:1px}
 
 .fee-header-actions{display:flex;gap:8px;margin-left:auto;align-items:center}.operator-fees .fee-header-actions .shortcut-circle{color:#dc2626;border-color:#fca5a5;flex-shrink:0}.fee-brand-move{color:#dc2626;flex:0 0 18px;cursor:grab}.operator-fee-brand.moving{outline:2px solid #ef4444;background:#fee2e2}@media(max-width:560px){.operator-fees h3{flex-wrap:wrap}.fee-header-actions{margin-left:auto}}
 
@@ -356,19 +356,12 @@ body.dark-theme .view.show>.panel>.head[data-header-standard=yes],body.dark-them
 .account-editor>.stepper-wrap,.account-editor>.operadora-etapa,.account-editor>.profiles-error,.account-editor>.actions{grid-column:1/-1;min-width:0}
 /* Etapa 1 da operadora em UMA coluna, como a Transferência e o Cadastro da conta (Rodrigo, 28/11/2026). */.operadora-etapa-dados{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .operadora-etapa-dados[hidden],.operadora-etapa[hidden]{display:none}
-.operator-machine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-bottom:12px}
-.operator-machine.inativo{opacity:.7}
-@media(max-width:600px){.operadora-etapa-dados,.operator-machine{grid-template-columns:1fr;gap:18px}}
-/* Custo das máquinas (etapa 3): linhas de custo em grade de duas colunas, botões de início rápido e quadro de máquinas. */
-.operator-cost-rapido{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-#sector-view .operator-fees .operator-cost{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
-.operator-cost-resumo{margin:0;font-weight:600;font-size:12px;line-height:1.5}
-.operator-cost-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
-.operator-cost-campos [hidden]{display:none}
-.operator-cost-aplica{grid-column:1/-1;border:1px solid var(--line,#e4e4e7);border-radius:10px;padding:8px 12px;margin:0;min-width:0}
-.operator-cost-aplica legend{font-size:12px;padding:0 6px}
-.operator-cost-check{display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px}
-.operator-cost-outras{margin-top:12px}
-@media(max-width:600px){.operator-cost-campos{grid-template-columns:1fr}}
-#sector-view .operator-fees .operator-cost>*{grid-column:1/-1;min-width:0}
-#sector-view .operator-fees .operator-cost .fee-classification{grid-template-columns:minmax(0,1fr)}
+/* Etapas 2, 3 e 4 no modelo de linhas (Rodrigo, 28/11/2026): cada máquina, custo e vigência é um quadro branco (transferencia-quadro) com uma linha por campo;
+   a explicação fica em cima, cada item tem o seu título e os botões retangulares de adicionar ficam fora do quadro, à esquerda. */
+.operator-machines,.operator-costs{display:grid;gap:12px;min-width:0}
+.operator-machines>.profiles-note,.operator-costs>.profiles-note{margin:0}
+.operadora-itens{display:grid;gap:16px;min-width:0}.operadora-itens:empty{display:none}
+.operadora-item.inativo>.transferencia-quadro{opacity:.7}
+.operadora-item>.operator-cost-resumo{margin:0 0 6px;font-weight:600}
+.operadora-rodape{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+.operator-fee-brand .fee-rule-quadro{margin:0 0 12px}.operator-fee-brand>.operadora-rodape{margin:0 12px 12px}

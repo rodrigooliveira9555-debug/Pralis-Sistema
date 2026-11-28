@@ -37,10 +37,10 @@ body :is(.location-icon,.card-inherited-icon){--circle-size:30px}
  body :is(.view,dialog,.modal) .local-search-control>input{flex:1 1 0;min-width:0!important;width:0;max-width:100%;box-sizing:border-box}
  body .side>.menu-search-box{width:100%;max-width:100%;box-sizing:border-box}
  body .side .nav :is(summary,button){min-width:0;overflow-wrap:anywhere}
- body .view :is(.fee-header-actions,.fee-rule-actions){flex-wrap:wrap;min-width:0}
+ body .view :is(.fee-header-actions){flex-wrap:wrap;min-width:0}
  body .view .operator-fees h3{flex-wrap:wrap;gap:8px}
  body .view .operator-fees h3 .fee-header-actions{margin-left:auto}
- body .view .operator-fees :is(.fee-action,.fee-rule-actions button){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ 
  body :is(.view,dialog,.modal) :is(input,select,textarea){max-width:100%;box-sizing:border-box}
  body dialog,body .modal .dialog{width:calc(100vw - 24px);min-width:0}
 }

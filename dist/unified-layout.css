@@ -121,8 +121,8 @@ body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-brand{backgrou
 body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-brand>summary{background:#fff!important;color:var(--layout-ink)!important;margin:0!important;min-height:52px;box-sizing:border-box;padding:10px 12px!important;border-radius:0!important}
 body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-brand[open]>summary{margin-bottom:0!important}
 body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-brand :is(.fee-brand-chevron,.fee-brand-move){color:var(--navigation-ink,#a2a0aa)!important}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-rule{background:var(--layout-gap)!important;border-color:var(--layout-line)!important;gap:8px!important;margin:0!important;padding:8px!important}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees .operator-fee-rule label,body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees>label{background:#fff!important;border:1px solid var(--layout-line)!important;border-radius:10px!important;padding:12px!important;box-sizing:border-box}
+
+body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees>label{background:#fff!important;border:1px solid var(--layout-line)!important;border-radius:10px!important;padding:12px!important;box-sizing:border-box}
 body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees label :is(input,select,textarea){border:0!important;box-shadow:none!important;outline:0!important}
 
 /* Area / Setor / Local: continuous rows inside one neutral frame. */
@@ -221,7 +221,7 @@ body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-f
 }
 body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .fee-brand-icon {
  width:30px!important;height:30px!important;min-width:30px!important;flex:0 0 30px!important;
- border:1px solid #ef4444!important;border-radius:var(--icon-radius,50%)!important;aspect-ratio:1;color:var(--theme-surface,#fff)!important;background:#ef4444!important;
+ border:1px solid var(--fee-brand-fundo,#ef4444)!important;border-radius:var(--icon-radius,50%)!important;aspect-ratio:1;color:var(--theme-surface,#fff)!important;background:var(--fee-brand-fundo,#ef4444)!important;
 }
 body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees h3 .fee-heading-icon {
  border:0!important;border-radius:0!important;padding:var(--ui-header-icon-inset)!important;box-sizing:border-box;
@@ -230,48 +230,24 @@ body #sector-view.financial-groups .operator-fees h3 .fee-heading-icon svg{width
 body #sector-view.financial-groups .operator-fee-brand > p {
  margin:12px!important;
 }
-body #sector-view.financial-groups .operator-fee-brand > .fee-action {
- margin:0 12px 12px!important;max-width:calc(100% - 24px);box-sizing:border-box;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule {
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
- gap:16px!important;padding:16px!important;margin:12px 0 0!important;align-items:start;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule label {
- display:flex!important;flex-direction:column!important;gap:8px!important;
- min-width:0!important;width:auto!important;max-width:100%;height:auto!important;
- padding:10px!important;margin:0!important;box-sizing:border-box;white-space:normal;line-height:1.5;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule :is(input,select) {
- width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;
- min-height:42px!important;height:42px!important;margin:0!important;padding:8px var(--ui-field-padding-right,8px) 8px 8px!important;
- border:1px solid var(--layout-line,#dedee3)!important;border-radius:8px!important;
-}
-body #sector-view .operator-fees .fee-classification{grid-column:1/-1;min-width:0;gap:16px!important}
-body #sector-view .operator-fees .fee-rule-actions{grid-column:1/-1;min-width:0;gap:12px!important}
-body #sector-view .operator-fees .fee-classification-heading{flex-wrap:wrap;white-space:normal}
-@media(max-width:760px){
- body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule,
- body #sector-view .operator-fees .fee-classification{grid-template-columns:minmax(0,1fr)!important}
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule .fee-classification>label{
- border:1px solid var(--field-accent)!important;border-radius:10px!important;background:var(--field-accent)!important;color:#fff!important;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .fee-classification .fee-expense-field{--field-accent:#ef4444}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .fee-classification .fee-account-field{--field-accent:#f97316}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .fee-classification .fee-classification-heading{color:var(--theme-surface,#fff)!important}
+
+
+
+
+
+
+
+
+
+
+
 /* These are intentional grouped frames, including the shared single-field reset. */
-body:is(.dark-theme,:not(.dark-theme)) #sector-view#sector-view#sector-view .operator-fees .fee-classification>label.single-field-block{
- border:1px solid var(--field-accent)!important;border-radius:10px!important;
- background:var(--field-accent)!important;color:#fff!important;padding:10px!important;box-sizing:border-box;
-}
-body #sector-view .operator-fees .fee-classification{align-items:stretch!important}
-body #sector-view .operator-fees .fee-classification>label{justify-content:space-between}
-body #sector-view.financial-groups .operator-fees .fee-classification .fee-classification-icon{
- border:0!important;border-radius:0!important;padding:var(--ui-header-icon-inset)!important;background:transparent!important;color:var(--theme-surface,#fff)!important;
-}
-body #sector-view.financial-groups .operator-fees .fee-classification .fee-classification-icon svg{width:100%!important;height:100%!important;flex:1 1 0!important;min-width:0!important}
-body #sector-view.financial-groups .operator-fees .fee-classification .fee-account-title small{color:var(--theme-surface,#fff)!important;opacity:1}
+
+
+
+
+
+
 
 
 /* Salary uses the Cargos identity rows, with an independent aligned value column. */
