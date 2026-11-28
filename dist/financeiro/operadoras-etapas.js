@@ -42,6 +42,8 @@
     return { l, i: { get value() { return d.valor(); }, focus: () => d.input.focus(), addEventListener: (tipo, fn) => d.input.addEventListener(tipo, fn), closest: (sel) => d.input.closest(sel) } };
   }
   /** Um item da lista (máquina, custo): o título em cima e o quadro branco embaixo. */
+  // As cores das origens nas Associações: DES vermelho e CNT laranja (as mesmas dos cadastros de grupos).
+  const CORES_ASSOC = { despesa: '#ef4444', contas: '#f97316' };
   function itemEmQuadro(classe) {
     const titulo = el('h4', 'transferencia-secao-titulo'); const quadro = P().quadro();
     const secao = el('section', 'transferencia-secao ' + classe); secao.append(titulo, quadro);
@@ -164,7 +166,7 @@
       let mostraAplica = false;
       const montarCampos = () => {
         const perc = calculo.s.value === 'percentual'; const comFaixa = faixa.s.value !== 'sem';
-        quadro.replaceChildren(...[tipo.l, tipo.s.value === 'Outro custo' && descricao.l, grupoDes.l, cobrado.l, mostraAplica && aplica, calculo.l, perc ? valorPerc.l : valorReais.l, periodo.l, faixa.l,
+        quadro.replaceChildren(...[tipo.l, tipo.s.value === 'Outro custo' && descricao.l, cobrado.l, mostraAplica && aplica, calculo.l, perc ? valorPerc.l : valorReais.l, periodo.l, faixa.l,
           comFaixa && faixaDe.l, comFaixa && faixaAte.l, comFaixa && medida.l, inicio.l, fim.l, obs.l].filter(Boolean));
         UI().iconarLinhas(quadro);
       };
@@ -201,6 +203,9 @@
       [descricao.i, valorReais.i, valorPerc.i, faixaDe.i, faixaAte.i, inicio.i, fim.i].forEach((i) => i.addEventListener('input', atualizar));
       [inicio.i, fim.i].forEach((i) => i.addEventListener('change', atualizar));
 
+      // Grupo de Despesa no bloco à parte "Associações", embaixo do quadro do custo (Rodrigo, 28/11/2026).
+      const assoc = UI().blocoAssociacoes([grupoDes.l, CORES_ASSOC.despesa]);
+      secao.append(assoc.titulo, assoc.quadro);
       secao.append(acoes.item({ aoExcluir: () => { secao.remove(); cartoes.splice(cartoes.indexOf(reg), 1); numerar(); vazia.hidden = cartoes.length > 0; } }));
       lista.append(secao);
       const reg = { c, titulo, tipo: tipo.s, grupoDes: grupoDes.s, descricao: descricao.i, cobrado: cobrado.s, calculo: calculo.s, valorReais: valorReais.i, valorPerc: valorPerc.i, periodo: periodo.s, faixa: faixa.s, faixaDe: faixaDe.i, faixaAte: faixaAte.i, medida: medida.s, inicio: inicio.i, fim: fim.i, obs: obs.i, pintarAplica };

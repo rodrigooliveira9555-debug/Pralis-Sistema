@@ -1145,6 +1145,18 @@
   }
 
   /** O quadro da Revisão com o "Editar" embaixo, FORA do quadro branco, encostado à esquerda (Rodrigo, 28/11/2026: botão retangular de ação sempre fora do quadro). */
+  /**
+   * ASSOCIAÇÕES (Rodrigo, 28/11/2026): bloco à parte, com o título "Associações" e o quadro de borda cinza padrão, para as linhas que ligam o cadastro a
+   * outro (Grupo de Despesa, Grupo de Contas). Cada linha: o ícone vira selo quadrado cheio na cor da origem e a linha ganha um sombreado leve dessa cor.
+   * linhas: [nó da linha, cor]. Devolve { titulo, quadro } para a tela pôr embaixo do quadro principal.
+   */
+  function blocoAssociacoes(...linhas) {
+    const titulo = el('h4', 'transferencia-secao-titulo compras-associacoes-titulo', 'Associações');
+    const quadro = el('div', 'transferencia-quadro compras-associacoes');
+    linhas.forEach(([no, cor]) => { no.classList.add('compras-associacao'); no.style.setProperty('--assoc-cor', cor); quadro.append(no); });
+    iconarLinhas(quadro);
+    return { titulo, quadro };
+  }
   function quadroComEditar(quadro, titulo, acao) {
     const bloco = el('div', 'compras-revisao-bloco compras-largo');
     const rodape = el('div', 'compras-form-rodape compras-revisao-rodape'); rodape.append(botaoEditarBloco(titulo, acao));
@@ -1874,6 +1886,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
   };
 })();
