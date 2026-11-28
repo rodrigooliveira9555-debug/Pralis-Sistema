@@ -1026,7 +1026,7 @@ body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-val
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status, :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-situacao-quadro { border: 0; background: transparent; padding: 12px 16px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 52px; box-sizing: border-box; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-rotulo { flex: 0 0 38%; max-width: 38%; box-sizing: border-box; margin: 0; padding-left: 16px; color: var(--layout-ink, #606066); font: 400 14px/20px var(--ui-font); }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone):not(small) { flex: 1 1 0; min-width: 0; margin-right: 16px; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo):not(small) { flex: 1 1 0; min-width: 0; margin-right: 16px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > small { flex: 0 0 100%; padding: 0 16px 8px; box-sizing: border-box; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea) { --layout-line: transparent; --ui-border-base: transparent; --ui-control-bg: transparent; --theme-field: transparent; --ui-control-accent: transparent; background-color: transparent; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo:is(:hover, :focus-within) { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
@@ -1047,7 +1047,7 @@ body :is(#sector-view,.view,dialog,.dialog).app-screen-shell:not(.people-top-hid
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > :not(legend) ~ :not(legend)::before { left: 0; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo { --campo-altura: 34px; --campo-respiro: 0; --ui-field-padding-left: 0; padding-top: 6px; padding-bottom: 6px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-rotulo { padding-left: 14px; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone):not(small) { margin-right: 14px; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo):not(small) { margin-right: 14px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > :is(input, select, textarea) { height: auto; min-height: 0; padding: 0; border: 0; box-shadow: none; text-align: left; text-align-last: left; font: 500 15px/20px var(--ui-font); color: var(--muted, #71717a); }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-aniv-campo, :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-aniv-campo { justify-content: flex-start; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(.compras-aniv-campo input, .compras-hora-campo input) { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: left; font: 500 15px/20px var(--ui-font); color: var(--muted, #71717a); }
@@ -1095,8 +1095,6 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .transferencia-tela.ds-corpo { gap: 12px; }
 .ds-corpo .ds-item { align-items: center; }
 .ds-corpo .ds-quadro > .ds-texto { padding: 14px; }
-.transferencia-selecao-painel .transferencia-quadro { max-height: min(46vh, 320px); overflow-y: auto; }
-.transferencia-selecao-painel .transferencia-linha { width: 100%; }
 /* O fio de 1 px do cabeçalho padrão aparecia como uma tarja clara nos dois cantos da curva (a regra geral usa --layout-line com !important): aqui a variável vale a cor do cabeçalho. */
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel > .head[data-header-standard] { --layout-line: var(--menu-accent); }
 /* Modelo do cabeçalho na tela Design System: embaixo da curva, a tela cinza com a primeira "quadro" branco a 14 px (como no app), para o contorno acompanhar o quadro. */
@@ -1173,7 +1171,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-lista-grade > .compras-linha:not(.compras-linha-cabecalho) { min-height: var(--linha-altura, 52px); align-items: center; }
 @media (max-width: 600px) {
   :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-rotulo { flex: 0 1 auto; max-width: 60%; }
-  :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone):not(small) { flex: 1 1 0; min-width: 0; }
+  :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo):not(small) { flex: 1 1 0; min-width: 0; }
 }
 /* Linha de lista com 52 px também no celular: nome e subtítulo em UMA linha cada, com reticências (o nome completo abre ao tocar na linha). */
 .compras-lista > .compras-linha.com-acoes .compras-linha-texto :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
@@ -1295,10 +1293,6 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-contas { display: grid; gap: 4px; min-width: 0; }
 .org-contas .org-aviso, .profiles-note.org-aviso { color: #b45309; font-weight: 600; }
 .org-pagamento { min-width: 0; }
-/* Painel de seleção (Rodrigo, 27/11/2026): cada opção tem o redondinho de marcar dos cartões de escolha; a marcada fica cheia, com o "certo". */
-.transferencia-selecao-painel .transferencia-linha > .compras-cartao-marca { flex: none; }
-.transferencia-selecao-painel .transferencia-linha[aria-selected=true] > .compras-cartao-marca { border-color: var(--menu-accent, #27272a); background: var(--menu-accent, #27272a); }
-.transferencia-selecao-painel .transferencia-linha[aria-selected=true] > .compras-cartao-marca svg { visibility: visible; }
 /* Nota do quadro "Dias com horário diferente": é a primeira linha do quadro, então tem recuo também em cima. */
 .org-carga-calculada.org-resumo-exc { padding-top: 10px; }
 /* Nome montado do horário / escala: texto que quebra linha, alinhado à direita como os outros valores. */
@@ -1432,3 +1426,15 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* O texto do botão de ação quebra em duas linhas quando não cabe (celular), sem passar da borda. */
 .compras-item-acoes .btn > span { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 @media (max-width: 600px) { .compras-chips.compras-dias-grade, .compras-chips.compras-dias-grade:has(> :nth-child(8)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Seleção na linha (Rodrigo, 28/11/2026): todo <select> de formulário abre a lista para baixo, dentro da linha (U.instalarSelecaoNaLinha); a linha quebra
+   para a lista descer na largura toda, como na escolha do grupo de produtos. */
+:has(> .compras-selecao-controle) { flex-wrap: wrap; }
+/* Bandeirinha do estado (lista de UF): ocupa o selo inteiro, no canto redondo dele. */
+.compras-hier-icone:has(> svg.bandeira-uf) { overflow: hidden; background: none; }
+.compras-hier-icone > svg.bandeira-uf { width: 100%; height: 100%; stroke: none; }
+.compras-selecao-selo { margin-right: 10px; }
+.compras-selecao-selo[hidden] { display: none; }
+/* Na linha de campo do quadro (sem recuo próprio) a lista desce na largura do quadro, sem passar da borda (o -14 px é da linha do quadro branco). */
+.compras-campo > .compras-escolha-controle > .compras-escolha-lista { margin-left: 0; margin-right: 0; }
+/* Telas antigas (linha em grade, com 12 px de recuo): a lista ocupa as duas colunas e encosta nas bordas do quadro. */
+.form-fields[data-quadro] > .compras-campo > .compras-escolha-controle > .compras-escolha-lista { grid-column: 1 / -1; margin: 12px -12px -12px; }

@@ -24,8 +24,8 @@
   const MODELOS_LINK = [
     { id: 'pf-simples', titulo: 'Pessoa Física — Simples', icone: ICO_PESSOA, modelo: { tipoPessoa: 'fisica', cadastro: 'simples' } },
     { id: 'pf-completo', titulo: 'Pessoa Física — Completo', icone: ICO_PESSOA, modelo: { tipoPessoa: 'fisica', cadastro: 'completo' } },
-    { id: 'pj-simples', titulo: 'Pessoa Jurídica — Simples', icone: U.ICONES.fornecedor, modelo: { tipoPessoa: 'juridica', cadastro: 'simples' } },
-    { id: 'pj-completo', titulo: 'Pessoa Jurídica — Completo', icone: U.ICONES.fornecedor, modelo: { tipoPessoa: 'juridica', cadastro: 'completo' } },
+    { id: 'pj-simples', titulo: 'Pessoa Jurídica — Simples', icone: U.ICONES.predio, modelo: { tipoPessoa: 'juridica', cadastro: 'simples' } },
+    { id: 'pj-completo', titulo: 'Pessoa Jurídica — Completo', icone: U.ICONES.predio, modelo: { tipoPessoa: 'juridica', cadastro: 'completo' } },
   ];
   const mascara = (input, fn) => { input.addEventListener('input', () => { input.value = fn(input.value); }); return input; };
   const texto = (v, extra = {}) => entrada('text', v || '', { maxLength: 120, ...extra });
@@ -319,7 +319,7 @@
         const topo = ['fisica', 'juridica'].map((id) => {
           const box = el('div', 'compras-tipo-cartao');
           const cab = el('button', 'compras-tipo-cab'); cab.type = 'button'; cab.setAttribute('role', 'radio');
-          const ic = el('span', 'compras-linha-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(id === 'fisica' ? ICO_PF : U.ICONES.fornecedor);
+          const ic = el('span', 'compras-linha-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(id === 'fisica' ? ICO_PF : U.ICONES.predio);
           const tx = el('span', 'compras-cartao-texto'); tx.append(el('strong', null, id === 'fisica' ? 'PF - Pessoa Física' : 'PJ - Pessoa Jurídica'));
           const marca = el('span', 'compras-cartao-marca'); marca.setAttribute('aria-hidden', 'true'); marca.innerHTML = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
           cab.append(ic, tx, marca);

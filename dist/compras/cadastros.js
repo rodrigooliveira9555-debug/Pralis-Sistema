@@ -473,7 +473,7 @@
           rotulo: 'Tipo de fornecedor', multiplo: false,
           opcoes: [
             { id: 'fisica', titulo: 'PF - Pessoa Física', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/>', cor: 'var(--menu-accent)', marcado: tipoInicial === 'fisica' },
-            { id: 'juridica', titulo: 'PJ - Pessoa Jurídica', icone: U.ICONES.fornecedor, cor: 'var(--menu-accent)', marcado: tipoInicial === 'juridica' },
+            { id: 'juridica', titulo: 'PJ - Pessoa Jurídica', icone: U.ICONES.predio, cor: 'var(--menu-accent)', marcado: tipoInicial === 'juridica' },
           ],
           aoMudar: () => pintarTipo(),
         });

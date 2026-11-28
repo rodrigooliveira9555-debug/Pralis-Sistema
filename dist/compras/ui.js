@@ -177,7 +177,9 @@
     // O prédio: a empresa (pessoa jurídica).
     predio: '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20"/><path d="M8 7h4M8 11h4M8 15h4"/>',
   };
-  const CAL_X = IC.calendario + '<path d="m10 13 4 4M14 13l-4 4"/>';
+  // O prédio também no cartão "PJ - Pessoa Jurídica" (Rodrigo, 28/11/2026): o mesmo desenho da linha Razão Social.
+  ICONES.predio = IC.predio;
+  const CAL_X = IC.calendario +'<path d="m10 13 4 4M14 13l-4 4"/>';
   const CAL_V = IC.calendario + '<path d="m9 15 2 2 4-4"/>';
   /** [expressão sobre o nome do campo SEM acento e em minúsculas, desenho]. A ordem importa: as mais específicas primeiro. */
   const ICONES_CAMPO = [
@@ -480,7 +482,17 @@
     if (vazioTexto !== undefined) s.add(new Option(vazioTexto, ''));
     opcoes.forEach((o) => s.add(Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o, o)));
     s.value = valor == null ? '' : valor;
+    if (opcoes.length && opcoes.every((o) => BANDEIRAS_UF[Array.isArray(o) ? o[0] : o])) seloNaSelecao(s);
     return s;
+  }
+  /** O escolhido aparece com o selo (a bandeira da UF) antes do nome, como nas outras escolhas; acompanha a troca pela lista e a feita por código (CEP, CNPJ). */
+  function seloNaSelecao(s) {
+    const selo = el('span', 'compras-hier-icone compras-selecao-selo'); selo.setAttribute('aria-hidden', 'true');
+    const nativo = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    const pintar = () => { const x = seloDaOpcao(nativo.get.call(s)); selo.innerHTML = x ? x.html : ''; selo.hidden = !x; if (x && s.parentElement && selo.nextSibling !== s) s.before(selo); };
+    Object.defineProperty(s, 'value', { configurable: true, get: () => nativo.get.call(s), set: (v) => { nativo.set.call(s, v); pintar(); } });
+    s.addEventListener('change', pintar);
+    queueMicrotask(pintar); // depois de a linha montar o campo
   }
   /** Chips de escolha única (ex.: atalhos de prazo e margem). */
   /**
@@ -1308,38 +1320,102 @@
     return { caixa, painel, input };
   }
 
-  /**
-   * SELEÇÃO EM PAINEL (Rodrigo, 26/11/2026): nos formulários, tocar num campo de seleção (<select>) abre o MESMO painel das outras escolhas (borda direita do quadro,
-   * mesma altura de partida), com as opções em linhas, e não a lista nativa do navegador, que abre desalinhada. Instalado uma vez, por delegação de eventos.
-   * Fora de formulário (busca, filtros da barra) e com data-nativo no select, continua a lista do navegador.
+  /*
+   * BANDEIRINHAS DOS ESTADOS (Rodrigo, 28/11/2026): na escolha da UF, o selo quadrado de canto redondo leva a bandeira do estado, desenhada aqui de forma
+   * simplificada (as cores e a divisão principal de cada bandeira, sem brasão nem letreiro, que não se leem em 26 px). Nada vem de fora (funciona sem internet).
    */
-  function instalarSelecaoEmPainel() {
-    if (window.__selecaoEmPainel) return; window.__selecaoEmPainel = true;
+  const BANDEIRAS_UF = (() => {
+    const G = '#009c3b'; const Y = '#ffdf00'; const B = '#1f3f99'; const R = '#d52b1e'; const W = '#fff'; const K = '#1a1a1a';
+    const r = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
+    const p = (d, c) => '<path d="' + d + '" fill="' + c + '"/>';
+    const ci = (x, y, raio, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + raio + '" fill="' + c + '"/>';
+    const est = (x, y, raio, c) => '<polygon fill="' + c + '" points="' + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; const d = i % 2 ? raio * 0.42 : raio; return (x + d * Math.cos(a)).toFixed(2) + ',' + (y + d * Math.sin(a)).toFixed(2); }).join(' ') + '"/>';
+    const listras = (cores, n) => Array.from({ length: n }, (_, i) => r(0, (24 / n) * i, 24, 24 / n + 0.05, cores[i % cores.length])).join('');
+    const pontos = (c) => ci(3.5, 3.5, 1, c) + ci(8.5, 3.5, 1, c) + ci(6, 7, 1, c) + ci(3.5, 10, 1, c) + ci(8.5, 10, 1, c);
+    const faixaSobe = 'M17 0H24V7L7 24H0V17Z'; // diagonal do canto de baixo à esquerda ao de cima à direita
+    return {
+      AC: p('M0 0H24L0 24Z', Y) + p('M24 0V24H0Z', G) + est(6, 6, 4, R),
+      AL: r(0, 0, 8, 24, R) + r(8, 0, 8, 24, W) + r(16, 0, 8, 24, B),
+      AP: r(0, 0, 24, 24, B) + r(0, 12, 24, 4, G) + r(0, 16, 24, 4, W) + r(0, 20, 24, 4, Y),
+      AM: r(0, 0, 24, 24, W) + r(0, 9, 24, 6, R) + r(0, 0, 12, 9, B) + ci(3.5, 3, 0.9, W) + ci(8.5, 3, 0.9, W) + ci(6, 6, 0.9, W),
+      BA: listras([W, B], 4) + r(0, 0, 11, 12, R) + p('M5.5 2.5 9 9.5H2Z', W),
+      CE: r(0, 0, 24, 24, G) + p('M12 3 22 12 12 21 2 12Z', Y) + ci(12, 12, 4, W),
+      DF: r(0, 0, 24, 24, W) + r(7, 7, 10, 10, G) + r(11, 8.5, 2, 7, Y) + r(8.5, 11, 7, 2, Y),
+      ES: r(0, 0, 24, 8, B) + r(0, 8, 24, 8, W) + r(0, 16, 24, 8, '#e8a0b4'),
+      GO: listras([G, Y], 8) + r(0, 0, 12, 12, B) + pontos(W),
+      MA: listras([R, W, K, W], 8) + r(0, 0, 12, 12, B) + est(6, 6, 3.6, W),
+      MT: r(0, 0, 24, 24, B) + p('M12 3 22 12 12 21 2 12Z', W) + ci(12, 12, 4.2, G) + est(12, 12, 2.8, Y),
+      MS: p('M0 0H24L0 24Z', W) + p('M24 0V24H0Z', G) + p(faixaSobe, B) + est(19, 4.5, 2.6, Y),
+      MG: r(0, 0, 24, 24, W) + p('M12 5 19.5 18H4.5Z', R),
+      PA: r(0, 0, 24, 24, R) + p(faixaSobe, W) + est(12, 12, 3.4, B),
+      PB: r(0, 0, 8, 24, K) + r(8, 0, 16, 24, R),
+      PR: r(0, 0, 24, 24, G) + p('M0 0H7L24 17V24H17L0 7Z', W) + ci(12, 12, 4.2, B),
+      PE: r(0, 0, 24, 14, B) + r(0, 14, 24, 10, W) + est(12, 6.5, 3.4, Y) + r(11, 15.5, 2, 7, R) + r(8.5, 17.5, 7, 2, R),
+      PI: listras([G, Y], 6) + r(0, 0, 12, 12, B) + est(6, 6, 3.6, W),
+      RJ: r(0, 0, 12, 12, W) + r(12, 0, 12, 12, B) + r(0, 12, 12, 12, B) + r(12, 12, 12, 12, W),
+      RN: r(0, 0, 24, 12, W) + r(0, 12, 24, 12, G),
+      RS: p('M0 0H24L0 24Z', G) + p('M24 0V24H0Z', Y) + p(faixaSobe, R),
+      RO: r(0, 0, 24, 12, B) + r(0, 12, 24, 12, Y) + p('M0 24 12 12 24 24Z', G) + est(12, 6, 3.4, W),
+      RR: r(0, 0, 24, 11, B) + r(0, 11, 24, 3, W) + r(0, 14, 24, 10, G) + r(0, 12, 24, 1.2, R) + est(12, 5.5, 3.4, Y),
+      SC: r(0, 0, 24, 24, R) + r(0, 8, 24, 8, W) + p('M12 6 19 12 12 18 5 12Z', G),
+      SP: listras([K, W], 13) + r(0, 0, 11, 11, R) + ci(5.5, 5.5, 3, W) + ci(5.5, 5.5, 1.4, B),
+      SE: listras([G, Y], 4) + r(0, 0, 12, 12, B) + pontos(W),
+      TO: p('M0 0H24L0 24Z', B) + p('M24 0V24H0Z', Y) + p('M15 0H24V9L9 24H0V15Z', W) + ci(12, 12, 3, Y),
+    };
+  })();
+  /** O selo de uma opção de seleção: a bandeira do estado quando a lista é de UF. */
+  const seloDaOpcao = (valor) => (BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
+  /**
+   * SELEÇÃO NA LINHA (Rodrigo, 28/11/2026 — supera a SELEÇÃO EM PAINEL de 26/11/2026, a lista flutuante na borda do quadro): nos formulários, tocar num
+   * campo de seleção (<select>) abre a lista PARA BAIXO, dentro da própria linha, no padrão do grupo de produtos (U.escolhaNaLinha): a barra com a busca e o
+   * botão redondo de expandir / recolher, e as opções com a marca redonda. Tocar numa opção escolhe e recolhe; tocar fora, de novo no campo ou Esc recolhe.
+   * O <select> continua guardando o valor (quem lê select.value e escuta "change" não muda). Instalado uma vez, por delegação de eventos. Lista de UF
+   * ganha a bandeirinha de cada estado no selo. Fora de formulário (busca, filtros da barra) e com data-nativo no select, continua a lista do navegador.
+   */
+  function instalarSelecaoNaLinha() {
+    if (window.__selecaoNaLinha) return; window.__selecaoNaLinha = true;
     const ESCOPO = '.compras-dialog, .transferencia-tela, .ds-corpo, .form-fields[data-quadro]';
     const pode = (sel) => sel && sel.matches && sel.matches('select') && !sel.disabled && !sel.multiple && !(sel.size > 1) && !sel.hasAttribute('data-nativo') && sel.closest(ESCOPO);
+    // A opção vazia que só diz "Selecione" / "UF" não vira item da lista (como no grupo de produtos); a vazia com nome próprio ("Não conferir") vira.
+    const soConvite = (o) => !o.value && (/^\s*(selecione|escolha)/i.test(o.text) || /^\s*(uf|—|-)?\s*$/i.test(o.text));
+    let aberta = null;
+    function fechar(focar) {
+      if (!aberta) return; const { sel, controle, linha } = aberta; aberta = null;
+      controle.remove(); linha.classList.remove('aberto'); document.removeEventListener('pointerdown', fora, true);
+      if (focar) sel.focus();
+    }
+    function fora(e) { if (aberta && !aberta.linha.contains(e.target)) fechar(false); }
     function abrirPara(sel) {
-      let painel = sel._painelSelecao;
-      if (!painel) {
-        painel = el('div', 'transferencia-tela compras-escolha-painel compras-aniv-painel compras-data-painel transferencia-selecao-painel');
-        painel.setAttribute('role', 'listbox'); sel._painelSelecao = painel; sel._abrirSelecao = flutuante(sel, painel);
+      if (aberta && aberta.sel === sel) { fechar(true); return; }
+      fechar(false);
+      const linha = sel.closest('.compras-campo, .transferencia-linha, label') || sel.parentElement;
+      const rotulo = sel.getAttribute('aria-label') || 'Opções';
+      const controle = el('span', 'compras-escolha-controle compras-selecao-controle');
+      const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.setAttribute('role', 'radiogroup'); lista.setAttribute('aria-label', rotulo);
+      const caixaItens = el('div', 'compras-escolha-itens');
+      let termo = '';
+      const escolher = (o) => { sel.value = o.value; fechar(true); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+      function desenhar() {
+        const opcoes = [...sel.options].filter((o) => !o.hidden && !soConvite(o) && (!termo || dobrar(o.text).includes(termo)));
+        caixaItens.replaceChildren(...opcoes.map((o) => { const b = itemDeEscolha({ nome: o.text || '—', ...(seloDaOpcao(o.value) || {}), marcado: o.value === sel.value, aoEscolher: () => escolher(o) }); b.disabled = o.disabled; return b; }));
+        if (!opcoes.length) caixaItens.append(el('p', 'profiles-note compras-hier-vazio', termo ? 'Nada encontrado.' : 'Nada cadastrado.'));
       }
-      const casa = sel.closest('dialog, .app-screen-shell') || document.body;
-      if (painel.parentElement !== casa) casa.append(painel);
-      const quadroOpcoes = el('div', 'transferencia-quadro');
-      [...sel.options].filter((o) => !o.hidden).forEach((o) => {
-        const b = el('button', 'transferencia-linha transferencia-linha-acao'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(o.value === sel.value)); b.disabled = o.disabled;
-        const marca = el('span', 'compras-cartao-marca'); marca.setAttribute('aria-hidden', 'true'); marca.innerHTML = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-        b.append(el('span', 'transferencia-linha-rotulo', o.text || '—'), marca);
-        b.onclick = () => { sel.value = o.value; sel._abrirSelecao(false); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); sel.focus(); };
-        quadroOpcoes.append(b);
-      });
-      painel.replaceChildren(quadroOpcoes);
-      sel._abrirSelecao(true);
+      const barra = barraDeLista({ rotuloBusca: 'Buscar', aoBuscar: (tx) => { termo = tx; desenhar(); }, lista, temNiveis: false });
+      lista.append(barra, caixaItens); controle.append(lista);
+      lista.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); } });
+      desenhar(); linha.append(controle); linha.classList.add('aberto');
+      aberta = { sel, controle, linha };
+      const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2);
+      document.addEventListener('pointerdown', fora, true);
     }
     document.addEventListener('mousedown', (e) => { const sel = e.target.closest && e.target.closest('select'); if (e.button === 0 && pode(sel)) { e.preventDefault(); abrirPara(sel); } }, true);
-    document.addEventListener('keydown', (e) => { const sel = e.target; if (pode(sel) && (e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowDown' && e.altKey))) { e.preventDefault(); abrirPara(sel); } }, true);
+    document.addEventListener('keydown', (e) => {
+      const sel = e.target;
+      if (aberta && aberta.sel === sel && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); return; }
+      if (pode(sel) && (e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowDown' && e.altKey))) { e.preventDefault(); abrirPara(sel); }
+    }, true);
   }
-  instalarSelecaoEmPainel();
+  instalarSelecaoNaLinha();
   /**
    * Roleta de UM número inteiro (26/11/2026, Rodrigo: dias do tempo de aceite): o mesmo painel do campo de hora, com uma coluna só.
    * Tocar no campo abre a lista; ela rola e encaixa, o número do MEIO (na faixa cheia) é o escolhido; também vale digitar, as setas e tocar num número.
