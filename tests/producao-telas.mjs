@@ -32,9 +32,8 @@ async function abrirPagina(largura) {
   return pagina;
 }
 const dialogo = (p) => p.locator('dialog.compras-dialog[open]').last();
-// Barra de etapas (quadro de etapa do stepper.js): a lista "Ir para a etapa" se abre, e a etapa N é o N-ésimo botão dela.
-const abreEtapas = (x) => x.locator('.stepper-wrap--etapa .transferencia-linha-acao').first();
-const irParaEtapa = async (x, n) => { await abreEtapas(x).click(); await x.locator('.stepper-wrap--etapa .transferencia-multi-painel button').nth(n - 1).click(); };
+// Barra de etapas (quadro de etapa do stepper.js): a etapa N é o N-ésimo botão oval embaixo da barra.
+const irParaEtapa = (x, n) => x.locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
 const salvar = (p) => dialogo(p).locator('.people-save-control').click();
 const fechado = (p) => p.waitForFunction(() => !document.querySelector('dialog.compras-dialog[open]'), null, { timeout: 8000 }).catch(async (e) => {
   console.log('ABERTO', await p.evaluate(() => { const d = document.querySelector('dialog.compras-dialog[open]'); return d && (d.querySelector('h2').textContent + ' | ' + d.querySelector('.profiles-error').textContent); }));
@@ -93,9 +92,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   // Cadastro Simples (27/11/2026): abre sem a trilha de etapas, com Salvar; a chave "Abrir o cadastro completo?" traz as seis etapas
   ok(await d.locator('.stepper-wrap--etapa').isHidden() && (await d.locator('.compras-etapas-nav button').allTextContents()).some((x) => x.includes('Salvar')), 'O bem novo abre no Cadastro Simples: sem trilha de etapas e com Salvar');
   await d.locator('.account-status:has-text("Abrir o cadastro completo?") .account-status-switch').click();
-  await abreEtapas(d).click();
-  ok((await d.locator('.stepper-wrap--etapa .transferencia-multi-painel button').allTextContents()).length === 6, 'O cadastro do bem tem seis etapas numeradas');
-  await abreEtapas(d).click();
+  ok((await d.locator('.stepper-wrap--etapa .stepper-etapa-chip').allTextContents()).length === 6, 'O cadastro do bem tem seis etapas, cada uma com o seu botão embaixo da barra');
   // Navega pelas etapas pelos botões Avançar/Voltar do próprio formulário
   const avancar = async () => { await d.locator('.compras-etapas-nav button.form-next-action').click(); };
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Masseira 40 kg');

@@ -712,7 +712,9 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)}
 /* Revisão (17/11/2026): o botão retangular "Editar" leva à etapa do bloco. */
 /* Ajuste do Rodrigo (17/11/2026): o botão fica embaixo do quadro de dados, dentro do retângulo do bloco, e não mais no canto de cima. */
-.compras-fieldset > .compras-revisao-editar{order:99;grid-column:1 / -1;justify-self:start}
+/* Revisão: o quadro e, embaixo, fora dele, o "Editar" à esquerda (quadroComEditar). */
+.compras-revisao-bloco{display:grid;gap:8px;min-width:0;grid-column:1 / -1}
+.compras-revisao-bloco > .compras-revisao-rodape{margin:0}
 /* Painel do Enviar: Copiar link e Visualizar formulário, um embaixo do outro, da largura do painel. */
 .compras-enviar-acoes{display:grid;gap:8px}
 .compras-enviar-acoes>.btn{width:100%;justify-content:space-between}
@@ -811,11 +813,17 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 :is(.compras-dialog, dialog):has(.stepper-wrap--etapa) .compras-dialog-sub { display: none; }
 /* Caixa que só guarda a barra de etapas (ex.: cadastro do cliente) não pode ser o bloco do quadro fixo: some do desenho e a barra fica presa ao formulário. */
 .stepper-caixa { display: contents; }
-.transferencia-contexto .transferencia-multi-painel { max-height: 60vh; overflow-y: auto; }
 .transferencia-tela .stepper-etapa-titulo { display: block; margin: 0; font: 700 24px/1.2 var(--ui-font); color: #fff; overflow-wrap: anywhere; }
-.transferencia-tela .stepper-etapa-barra { display: flex; gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; }
-.transferencia-tela .stepper-etapa-barra li { flex: 1 1 0; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .35); }
-.transferencia-tela .stepper-etapa-barra li.feito { background: #fff; }
+/* Embaixo de cada segmento, o botão oval com o nome da etapa (modelo de Notas / Moedas: branco translúcido; a etapa de agora, branca cheia). Sem caber, a fileira rola para o lado dentro do quadro. */
+.transferencia-tela .stepper-etapa-barra { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(116px, 1fr); gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.transferencia-tela .stepper-etapa-barra::-webkit-scrollbar { display: none; }
+.transferencia-tela .stepper-etapa-barra li { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.transferencia-tela .stepper-etapa-seg { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .35); }
+.transferencia-tela .stepper-etapa-barra li.feito .stepper-etapa-seg { background: #fff; }
+.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip { min-width: 0; min-height: 30px; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 15px; }
+.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip.ativo { font-weight: 700; }
+.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip:disabled { opacity: .75; cursor: default; }
+.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .transferencia-tela .transferencia-linha-acao:disabled { opacity: .45; cursor: default; }
 @media (max-width: 600px) { .transferencia-tela .stepper-etapa-titulo { font-size: 20px; } }
 /* Os campos do sistema têm regras fixas de altura, borda e fundo (index.html e ui-foundation.css); aqui o que muda é só o valor das variáveis que elas leem, sem !important novo. */
@@ -1310,9 +1318,9 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .transferencia-tela .transferencia-linha.compras-linha-com-nota { flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
 .transferencia-tela .transferencia-linha > .compras-nota-linha { flex: 1 1 100%; order: 9; margin: -6px 0 0 42px; font-size: 11px; line-height: 14px; color: var(--muted, #71717a); }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-interruptor > .compras-campo-icone { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-right: -2px; color: var(--menu-accent, #ef4444); }
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .account-status > span:first-child > .compras-campo-icone { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 10px; vertical-align: -4px; color: var(--menu-accent, #ef4444); }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .account-status > span:first-child > .compras-campo-icone { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 22px; vertical-align: -4px; color: var(--menu-accent, #ef4444); }
 /* A nota dessas linhas começa embaixo do nome do campo (depois do ícone). */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-interruptor):has(.compras-campo-icone) > small { padding-left: 30px; box-sizing: border-box; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-interruptor):has(.compras-campo-icone) > small { padding-left: 42px; box-sizing: border-box; }
 /* Tela estreita: linha de escolha por cartões (ex.: Categoria e Tipo do fornecedor) — os cartões descem para baixo do nome do campo (o nome ficava espremido, letra por letra). */
 @media (max-width: 600px) {
   :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .account-status:has(> .compras-cartoes) { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding-top: 10px; padding-bottom: 10px; }

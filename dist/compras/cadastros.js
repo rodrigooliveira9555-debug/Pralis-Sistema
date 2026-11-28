@@ -163,6 +163,7 @@
     const resumo = el('small', 'profiles-note'); resumo.setAttribute('aria-live', 'polite');
     const no = el('div', 'compras-campo compras-aniv');
     no.append(el('span', 'compras-rotulo', rotulo), caixa, painel, resumo);
+    U.iconarLinhas(no); // o ícone da linha, como nas outras linhas de campo
     let pelaMetade = false; // digitou só parte de DD/MM
     const valor = () => {
       if (dia && mes) return mes + '-' + dia;

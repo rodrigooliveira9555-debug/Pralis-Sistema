@@ -672,8 +672,8 @@
               por('Promoções', promocoes.length ? String(promocoes.length) : 'Sem promoção');
               promocoes.forEach((pr, j) => por('Promoção ' + (j + 1) + ' · quando vale', pr.agendada ? R.resumoRepeticaoPromocao(pr) : 'Sem agendamento: vale todos os dias, o dia todo.'));
             }
-            quadro.append(U.botaoEditarBloco(ETAPAS[k], () => ir(k)), linhas);
-            eRevisao.append(quadro);
+            quadro.append(linhas);
+            eRevisao.append(U.quadroComEditar(quadro, ETAPAS[k], () => ir(k)));
           });
         }
         function ir(i) {

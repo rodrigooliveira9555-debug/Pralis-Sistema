@@ -103,10 +103,9 @@
     secoes.forEach(([t, linhas]) => {
       const fs = el('fieldset', 'compras-fieldset'); fs.append(el('legend', null, t));
       const editar = aoEditar && aoEditar(t);
-      if (editar) fs.append(U.botaoEditarBloco(t, editar));
       const dl = el('dl', 'profiles-info');
       linhas.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, String(v))));
-      fs.append(dl); box.append(fs);
+      fs.append(dl); box.append(editar ? U.quadroComEditar(fs, t, editar) : fs);
     });
     return box;
   };

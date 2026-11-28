@@ -96,10 +96,9 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await p.locator('#compras-fornecedores .compras-secao-cab button[aria-label="Cadastrar fornecedor"]').click();
   const df = p.locator('dialog.compras-dialog[open]').last();
   const erroF = async () => (await df.locator('.profiles-error').allTextContents()).join(' ');
-  // Barra de etapas (quadro de etapa do stepper.js): o texto do quadro e a lista "Ir para a etapa", que se abre, lê e fecha.
-  const abreEtapas = (d) => d.locator('.stepper-wrap--etapa .transferencia-linha-acao').first();
-  const textosDeEtapas = async (d) => { const abre = abreEtapas(d); await abre.click(); const t = await d.locator('.stepper-wrap--etapa .transferencia-multi-painel button').allTextContents(); await abre.click(); return t; };
-  const irParaEtapa = async (d, n) => { await abreEtapas(d).click(); await d.locator('.stepper-wrap--etapa .transferencia-multi-painel button').nth(n - 1).click(); };
+  // Barra de etapas (quadro de etapa do stepper.js): o texto do quadro e os botões ovais com o nome de cada etapa, embaixo da barra.
+  const textosDeEtapas = (d) => d.locator('.stepper-wrap--etapa .stepper-etapa-chip').allTextContents();
+  const irParaEtapa = (d, n) => d.locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
   const etapaF = async (d) => (await d.locator('.stepper-wrap--etapa .transferencia-valor-rotulo').textContent()) + ' · ' + (await d.locator('.stepper-wrap--etapa .stepper-etapa-titulo').textContent());
   const cartaoF = (d, nome) => d.locator('.compras-cartao-escolha', { hasText: nome });
   const quadroCat = df.locator('.compras-situacao-quadro', { hasText: 'Categoria do fornecedor *' });

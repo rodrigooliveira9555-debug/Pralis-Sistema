@@ -174,11 +174,16 @@
     repetir: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
     contrato: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
     lapis: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    // O prédio: a empresa (pessoa jurídica).
+    predio: '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20"/><path d="M8 7h4M8 11h4M8 15h4"/>',
   };
   const CAL_X = IC.calendario + '<path d="m10 13 4 4M14 13l-4 4"/>';
   const CAL_V = IC.calendario + '<path d="m9 15 2 2 4-4"/>';
   /** [expressão sobre o nome do campo SEM acento e em minúsculas, desenho]. A ordem importa: as mais específicas primeiro. */
   const ICONES_CAMPO = [
+    // Nome de pessoa = bonequinho; nome de empresa (razão social, nome fantasia) = prédio (Rodrigo, 28/11/2026).
+    [/^nome (completo|do (responsavel|vendedor|prestador|financeiro|representante|contato|cliente|colaborador|funcionario|usuario|dependente|atendente|socio)|da (pessoa|mae))/, IC.pessoa],
+    [/razao social|nome fantasia|^nome da empresa/, IC.predio],
     [/^nome\b/, IC.etiqueta], [/^data\b/, IC.calendario], [/^tirar/, IC.voltar],
     // Carga (informada, por semana, por dia) é um ícone só; intervalo (duração, início, fim) também (Rodrigo, 28/11/2026).
     [/^carga|carga horaria/, IC.cronometro], [/intervalo|almoco/, IC.talher],
@@ -188,7 +193,7 @@
     [/e-?mail/, IC.email], [/telefone|celular|whats/, IC.telefone],
     [/cpf|cnpj|\brg\b|documento|inscricao|\bpis\b|ctps|cbo/, IC.documento],
     [/senha|acesso|permiss|perfil de acesso/, IC.cadeado],
-    [/data|nascimento|vencimento|validade|vigencia|admissao|demissao|periodo|competencia|prazo|\bmes\b|\bano\b|^dia\b/, IC.calendario],
+    [/data|nascimento|aniversario|vencimento|validade|vigencia|admissao|demissao|periodo|competencia|prazo|\bmes\b|\bano\b|^dia\b/, IC.calendario],
     [/endereco|\brua\b|cep|bairro|cidade|municipio|\buf\b|complemento|logradouro|\blocal\b|sublocal/, IC.local],
     [/%|percent|taxa|margem|comissao|aliquota|juros|desconto/, IC.porcento],
     [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
@@ -198,7 +203,7 @@
     [/fornecedor|transportadora|frete|entrega/, IC.caminhao],
     [/cargo/, IC.cargo], [/funcao|setor|area|departamento|contratacao/, IC.maleta],
     [/cliente|colaborador|pessoa|responsavel|funcionario|usuario|contato|dependente|filia|mae|pai\b|conjuge|vendedor|atendente/, IC.pessoa],
-    [/empresa|loja|filial|estabelecimento/, IC.loja],
+    [/empresa/, IC.predio], [/loja|filial|estabelecimento/, IC.loja],
     [/contrato|termo|modelo/, IC.contrato],
     [/quantidade|qtd|estoque|minimo|maximo|numero|\bn[ºo]\b|vezes|limite/, IC.numero],
     [/unidade|medida|peso|\bkg\b|litro|volume|tamanho|rendimento/, IC.regua],
@@ -220,7 +225,8 @@
   /** Põe o ícone nas linhas de campo de um pedaço da tela que ainda não têm (uma vez só; o nome do campo pode mudar depois, o ícone fica fora dele). */
   function iconarLinhas(raiz) {
     if (!raiz || !raiz.querySelectorAll) return;
-    raiz.querySelectorAll('.compras-campo').forEach((l) => {
+    // A própria raiz também conta (linha montada fora do quadro, iconada antes de entrar nele).
+    [...(raiz.matches && raiz.matches('.compras-campo') ? [raiz] : []), ...raiz.querySelectorAll('.compras-campo')].forEach((l) => {
       if (l.parentElement && l.parentElement.matches('.form-fields[data-quadro]')) return; // linha antiga: tratada abaixo
       const r = l.querySelector(':scope > .compras-rotulo'); if (!r || l.querySelector(':scope > .compras-campo-icone')) return;
       l.insertBefore(novoIconeDoCampo(r.textContent), r);
@@ -376,7 +382,7 @@
     const marca = el('span', 'transferencia-conta-marca'); marca.innerHTML = MARCA_ESCOLHA;
     const icone = el('span', 'compras-hier-icone'); icone.setAttribute('aria-hidden', 'true'); if (html) icone.innerHTML = html; else icone.append(el('span', 'sigla-text', sigla)); pintarSelo(icone, cor);
     const texto = el('span', 'compras-hier-texto'); texto.append(el('b', null, nome)); if (detalhe) texto.append(el('small', null, detalhe));
-    b.append(seta, marca, icone, texto);
+    b.append(seta, marca, ...(html || sigla ? [icone] : []), texto);
     if (aoEscolher) b.onclick = aoEscolher;
     return b;
   }
@@ -412,7 +418,7 @@
       resumo.classList.remove('vazio');
       const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || '')); pintarSelo(ic, it.cor);
       const tx = el('span', 'compras-hier-texto'); tx.append(el('b', null, it.nome)); if (it.detalhe) tx.append(el('small', null, it.detalhe));
-      resumo.replaceChildren(ic, tx);
+      resumo.replaceChildren(...(it.html || it.sigla ? [ic] : []), tx);
     };
     const fora = (e) => { if (!linha.contains(e.target)) abrir(false); };
     function abrir(sim) {
@@ -1103,7 +1109,7 @@
   }
   /**
    * Monta a Revisão de um cadastro em etapas (padrão único): um quadro por etapa, com os dados no quadro branco e o "Editar"
-   * do bloco embaixo. etapas: nós das etapas; nomes: títulos; ir(k): leva à etapa k. Devolve os quadros.
+   * do bloco embaixo, FORA do quadro. etapas: nós das etapas; nomes: títulos; ir(k): leva à etapa k. Devolve os blocos (quadro + Editar).
    */
   function revisaoDasEtapas(etapas, nomes, ir) {
     return etapas.map((etapa, k) => {
@@ -1113,16 +1119,24 @@
       const linhas = linhasDaEtapa(etapa);
       if (linhas.length) linhas.forEach(([r, v]) => dl.append(el('dt', null, r), el('dd', null, v)));
       else dl.append(el('dt', null, 'Sem dados preenchidos nesta etapa'), el('dd', null, '—'));
-      quadro.append(botaoEditarBloco(nomes[k], () => ir(k)), dl);
-      return quadro;
+      quadro.append(dl);
+      return quadroComEditar(quadro, nomes[k], () => ir(k));
     });
   }
-  /** Botão retangular "Editar" embaixo de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. */
+  /** Botão retangular "Editar" de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. Use quadroComEditar para pô-lo no lugar. */
   function botaoEditarBloco(titulo, acao) {
     const b = el('button', 'btn compras-revisao-editar', 'Editar');
     b.type = 'button'; b.setAttribute('aria-label', 'Editar ' + titulo);
     b.onclick = acao;
     return b;
+  }
+
+  /** O quadro da Revisão com o "Editar" embaixo, FORA do quadro branco, encostado à esquerda (Rodrigo, 28/11/2026: botão retangular de ação sempre fora do quadro). */
+  function quadroComEditar(quadro, titulo, acao) {
+    const bloco = el('div', 'compras-revisao-bloco compras-largo');
+    const rodape = el('div', 'compras-form-rodape compras-revisao-rodape'); rodape.append(botaoEditarBloco(titulo, acao));
+    bloco.append(quadro, rodape);
+    return bloco;
   }
 
   /** Confirmação local (sem janela nativa), como pede o padrão do S2. */
@@ -1175,7 +1189,9 @@
     chave.onclick = () => { ligado = !ligado; pintar(); if (aoMudar) aoMudar(ligado); };
     pintar();
     linha.append(chave, texto);
-    quadro.append(el('span', null, titulo), linha);
+    // O ícone da linha já nasce no título (a linha pode entrar no quadro depois que a tela passou iconarLinhas).
+    const nome = el('span', null, titulo); nome.prepend(novoIconeDoCampo(titulo));
+    quadro.append(nome, linha);
     if (dica) quadro.append(el('small', 'profiles-note', dica));
     Object.defineProperty(quadro, 'ativo', { get: () => ligado, set: (v) => { ligado = Boolean(v); pintar(); } });
     return quadro;
@@ -1734,6 +1750,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
   };
 })();
