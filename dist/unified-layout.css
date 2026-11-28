@@ -1,5 +1,5 @@
 /* Approved landing-screen layout, shared across tabs without rebuilding their contents. */
-:root{--layout-gap:#f5f5f7;--layout-line:#dedee3;--layout-ink:#606066}
+:root{--layout-gap:#f5f5f7;--layout-line:#dedee3;--layout-line-tema:#dedee3;--layout-ink:#606066}
 body .main{background:var(--layout-gap)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view{--ui-control-bg:var(--theme-field,#fff);--ui-input-color:var(--layout-ink);--ui-label-color:var(--layout-ink);--ui-border-base:var(--layout-line);color:var(--layout-ink)}
 body:not(.mobile-menu-visible):has(.view.show) .side{display:none!important}

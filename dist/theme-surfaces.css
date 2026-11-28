@@ -1,6 +1,6 @@
 /* One neutral palette follows the existing Luz/Sombra preference on every screen. */
 :root{--ui-color-scheme:light;--theme-surface:#fff;--theme-card:#fff;--theme-field:#fff;--screen-footer-height:58px;--screen-footer-icon:32px}
-body.dark-theme{color-scheme:dark;--ui-color-scheme:dark;--theme-surface:#222128;--ui-focus-offset:-2px;--ui-focus-shadow:inset 0 0 0 1px var(--navigation-ink);--theme-card:#222128;--theme-field:#222128;--layout-gap:#222128;--layout-line:#4a4851;--layout-ink:#f2f1f6;--ui-control-bg:#222128;--ui-input-color:#f2f1f6;--ui-label-color:#d4d4d8;--ui-placeholder:#aaa7b3;--ui-border-base:#4a4851}
+body.dark-theme{color-scheme:dark;--ui-color-scheme:dark;--theme-surface:#222128;--ui-focus-offset:-2px;--ui-focus-shadow:inset 0 0 0 1px var(--navigation-ink);--theme-card:#222128;--theme-field:#222128;--layout-gap:#222128;--layout-line:#4a4851;--layout-line-tema:#4a4851;--layout-ink:#f2f1f6;--ui-control-bg:#222128;--ui-input-color:#f2f1f6;--ui-label-color:#d4d4d8;--ui-placeholder:#aaa7b3;--ui-border-base:#4a4851}
 body.dark-theme :is(#sector-view,.view,dialog,.dialog).app-screen-shell{--ui-control-bg:var(--theme-field);--ui-input-color:var(--layout-ink);--ui-label-color:#d4d4d8;--ui-border-base:var(--layout-line);color:var(--layout-ink)}
 body.dark-theme :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel,
 body.dark-theme :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.content{background:var(--layout-gap)!important;color:var(--layout-ink)!important}

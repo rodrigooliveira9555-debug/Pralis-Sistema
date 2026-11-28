@@ -649,7 +649,7 @@
         const escondido = (no, raiz) => { for (let x = no; x && x !== raiz; x = x.parentElement) if (x.style && x.style.display === 'none') return true; return false; };
         function valorDe(no) {
           if (no.tagName === 'SELECT') return no.selectedOptions[0] && no.value !== '' ? no.selectedOptions[0].textContent : '';
-          if (no.classList.contains('compras-arvore-campo')) return no.value ? no.title : ''; // campo em árvore: o texto do que foi escolhido
+          if (no.classList.contains('compras-arvore-campo') || no.classList.contains('compras-escolha-controle')) return no.value ? no.title : ''; // campo em árvore: o texto do que foi escolhido
           return no.value.trim();
         }
         function pintarRevisao() {
@@ -662,7 +662,7 @@
             if (k === 0) { por('Situação do produto', situacao.ativo ? 'Ativo' : 'Inativo'); por('Foto', foto.valor() ? 'Com foto' : 'Sem foto'); }
             etapa.querySelectorAll('label.compras-campo, label.compras-interruptor').forEach((l) => {
               if (escondido(l, etapa)) return;
-              const no = l.querySelector('input,select,.compras-arvore-campo');
+              const no = l.querySelector('.compras-escolha-controle,input,select,.compras-arvore-campo');
               if (!no || no.type === 'file') return;
               const base = (l.querySelector('.compras-rotulo') || l.querySelector('span')).textContent;
               const rotulo = base.endsWith(' *') ? base.slice(0, -2) : base;

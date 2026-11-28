@@ -369,50 +369,87 @@
     return barra;
   }
   const MARCA_ESCOLHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  function itemDeEscolha({ nome, detalhe = '', html = '', sigla = '', marcado = false, papel = 'radio', aoEscolher }) {
+  const pintarSelo = (icone, cor) => { if (cor) { icone.style.setProperty('--menu-accent', cor); icone.style.color = corClara(cor) ? '#18181b' : '#fff'; } };
+  function itemDeEscolha({ nome, detalhe = '', html = '', sigla = '', cor = '', marcado = false, papel = 'radio', aoEscolher }) {
     const b = el('button', 'compras-hier-linha transferencia-conta'); b.type = 'button'; b.setAttribute('role', papel); b.setAttribute('aria-checked', String(Boolean(marcado)));
     const seta = el('span', 'compras-hier-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = svg('<path d="m9 6 6 6-6 6"/>');
     const marca = el('span', 'transferencia-conta-marca'); marca.innerHTML = MARCA_ESCOLHA;
-    const icone = el('span', 'compras-hier-icone'); icone.setAttribute('aria-hidden', 'true'); if (html) icone.innerHTML = html; else icone.append(el('span', 'sigla-text', sigla));
+    const icone = el('span', 'compras-hier-icone'); icone.setAttribute('aria-hidden', 'true'); if (html) icone.innerHTML = html; else icone.append(el('span', 'sigla-text', sigla)); pintarSelo(icone, cor);
     const texto = el('span', 'compras-hier-texto'); texto.append(el('b', null, nome)); if (detalhe) texto.append(el('small', null, detalhe));
     b.append(seta, marca, icone, texto);
     if (aoEscolher) b.onclick = aoEscolher;
     return b;
   }
-  function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar' }) {
+  /**
+   * Escolha de UM item que abre na própria linha (o padrão do Cargo, Rodrigo 28/11/2026): a linha mostra o escolhido (selo, nome e detalhe) com a
+   * seta; tocar abre embaixo, dentro do quadro, a barra com a busca e o botão redondo de expandir / recolher e a lista com a marca redonda.
+   * itens(): [{ id, nome, detalhe, html | sigla, cor, filhos: [...mesma forma], selecionavel (false = só agrupa) }]. Com filhos, a lista é em
+   * níveis: a setinha de cada grupo abre os subgrupos, o botão redondo abre / recolhe todos e a busca abre o caminho do que achou.
+   * modelo 'transferencia': a linha é a do quadro branco (.transferencia-linha). soControle: só o campo, para ir dentro de uma linha que a tela já
+   * monta (a caixa some com display: contents e as peças viram filhos da linha). obrigatorio: reportValidity() abre a lista e avisa.
+   * Devolve o nó com .value (o id, ou '') e o evento "change", como um select.
+   */
+  function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar', modelo = '', obrigatorio = false, soControle = false }) {
     let atual = valor || '';
-    const linha = el('div', 'compras-campo compras-escolha-linha');
-    const abre = el('button', 'compras-escolha-abre'); abre.type = 'button'; abre.setAttribute('aria-expanded', 'false'); abre.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
+    const transf = modelo === 'transferencia';
+    const linha = soControle ? el('div', 'compras-escolha-controle') : el('div', (transf ? 'transferencia-linha compras-escolha-transf' : 'compras-campo') + ' compras-escolha-linha');
+    const abre = el('button', 'compras-escolha-abre' + (transf ? ' transferencia-linha-controle' : '')); abre.type = 'button'; abre.setAttribute('aria-expanded', 'false'); abre.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
     const resumo = el('span', 'compras-escolha-resumo'); abre.append(resumo); abre.insertAdjacentHTML('beforeend', svg('<path d="m5 9 7 7 7-7"/>'));
     const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.hidden = true; lista.setAttribute('role', 'radiogroup'); lista.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
     let termo = '';
+    const abertos = new Set();
+    const todos = () => { const m = []; const ir = (l, pai) => l.forEach((i) => { m.push([i, pai]); ir(i.filhos || [], i); }); ir(itens(), null); return m; };
+    const temNiveis = itens().some((i) => (i.filhos || []).length);
     const caixaItens = el('div', 'compras-escolha-itens');
-    const barra = barraDeLista({ rotuloBusca, aoBuscar: (tx) => { termo = tx; desenhar(); }, lista });
+    const barra = barraDeLista({ rotuloBusca, aoBuscar: (tx) => { termo = tx; desenhar(); }, lista, temNiveis, aoAlternar: (aberto) => { abertos.clear(); if (aberto) todos().forEach(([i]) => { if ((i.filhos || []).length) abertos.add(i.id); }); desenhar(); } });
+    const aviso = el('small', 'profiles-error compras-escolha-aviso'); aviso.hidden = true; aviso.setAttribute('role', 'alert');
     lista.append(barra, caixaItens);
-    linha.append(el('span', 'compras-rotulo', rotulo), abre, lista);
+    if (!soControle) linha.append(el('span', transf ? 'transferencia-linha-rotulo' : 'compras-rotulo', rotulo));
+    linha.append(abre, lista, aviso);
     const pintar = () => {
-      const it = itens().find((i) => i.id === atual);
+      const par = todos().find(([i]) => i.id === atual); const it = par && par[0];
       if (!it) { resumo.replaceChildren(atual ? 'Escolha não encontrada no cadastro' : textoVazio); resumo.classList.add('vazio'); return; }
       resumo.classList.remove('vazio');
-      const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || ''));
+      const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || '')); pintarSelo(ic, it.cor);
       const tx = el('span', 'compras-hier-texto'); tx.append(el('b', null, it.nome)); if (it.detalhe) tx.append(el('small', null, it.detalhe));
       resumo.replaceChildren(ic, tx);
     };
     const fora = (e) => { if (!linha.contains(e.target)) abrir(false); };
     function abrir(sim) {
-      if (sim) { termo = ''; barra.busca.value = ''; desenhar(); }
-      lista.hidden = !sim; if (sim) { const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2); } abre.setAttribute('aria-expanded', String(sim)); linha.classList.toggle('aberto', sim);
+      if (sim) {
+        termo = ''; barra.busca.value = '';
+        // Abre o caminho até o escolhido (o grupo do subgrupo marcado).
+        const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
+        desenhar();
+      }
+      lista.hidden = !sim; if (sim) { const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2); }
+      abre.setAttribute('aria-expanded', String(sim)); (soControle ? linha.parentElement || linha : linha).classList.toggle('aberto', sim);
       document.removeEventListener('pointerdown', fora, true); if (sim) document.addEventListener('pointerdown', fora, true);
     }
+    const alternar = (id) => { if (abertos.has(id)) abertos.delete(id); else abertos.add(id); desenhar(); };
     function desenhar() {
-      const todos = itens(); const l = termo ? todos.filter((i) => dobrar(i.nome + ' ' + (i.detalhe || '')).includes(termo)) : todos;
-      caixaItens.replaceChildren(...l.map((i) => itemDeEscolha({ ...i, marcado: i.id === atual, aoEscolher: () => { linha.value = i.id; abrir(false); abre.focus(); } })));
+      const casa = (i) => !termo || dobrar(i.nome + ' ' + (i.detalhe || '')).includes(termo) || (i.filhos || []).some(casa);
+      const linhas = (i, nivel) => {
+        const temF = (i.filhos || []).length > 0; const aberto = temF && (Boolean(termo) || abertos.has(i.id)); const pode = i.selecionavel !== false;
+        const b = itemDeEscolha({ ...i, marcado: i.id === atual, aoEscolher: () => { if (!pode) { alternar(i.id); return; } linha.value = i.id; abrir(false); abre.focus(); } });
+        b.style.setProperty('--nivel', String(nivel));
+        if (temF) {
+          b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
+          seta.title = (aberto ? 'Recolher ' : 'Expandir ') + i.nome; seta.onclick = (e) => { e.stopPropagation(); alternar(i.id); };
+        }
+        if (!pode) { b.classList.add('so-agrupa'); b.setAttribute('aria-expanded', String(aberto)); }
+        return [b, ...(aberto ? i.filhos.filter(casa).flatMap((f) => linhas(f, nivel + 1)) : [])];
+      };
+      const l = itens().filter(casa);
+      caixaItens.replaceChildren(...l.flatMap((i) => linhas(i, 0)));
       if (!l.length) caixaItens.append(el('p', 'profiles-note compras-hier-vazio', termo ? 'Nada encontrado.' : vazio));
     }
     abre.onclick = () => abrir(lista.hidden);
     linha.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lista.hidden) { e.preventDefault(); e.stopPropagation(); abrir(false); abre.focus(); } });
-    Object.defineProperty(linha, 'value', { get: () => atual, set: (v) => { const novo = v || ''; if (novo === atual) return; atual = novo; pintar(); linha.dispatchEvent(new Event('change', { bubbles: true })); } });
+    Object.defineProperty(linha, 'value', { get: () => atual, set: (v) => { const novo = v || ''; if (novo === atual) return; atual = novo; aviso.hidden = true; abre.removeAttribute('aria-invalid'); pintar(); linha.dispatchEvent(new Event('change', { bubbles: true })); } });
     linha.focus = () => abre.focus();
+    linha.checkValidity = () => !obrigatorio || Boolean(atual);
+    linha.reportValidity = () => { if (linha.checkValidity()) return true; aviso.textContent = 'Escolha uma opção da lista.'; aviso.hidden = false; abre.setAttribute('aria-invalid', 'true'); abrir(true); abre.focus(); return false; };
     pintar();
     return linha;
   }
@@ -1614,6 +1651,20 @@
    * texto devolve o que o campo mostra, ou '' quando o valor não existe mais.
    */
   function campoArvore({ rotulo, titulo, sigla, cores, iconeFolha, rotuloBusca, vazio, nos, valor = '', textoVazio = 'Selecione', obrigatorio = false, janela, texto: textoDe }) {
+    if (!janela && !textoDe) {
+      // Grupos e subgrupos (mercadorias, produtos…): a lista em níveis abre na própria linha, como o Cargo (Rodrigo, 28/11/2026), e não mais na janela.
+      const fmt = (n) => (typeof formatSystemName === 'function' ? formatSystemName(String(n || '')) : String(n || ''));
+      const corBase = (typeof cores === 'function' ? cores() : cores || {}).cor || '';
+      const converter = (lista) => lista.map((n) => ({
+        id: n.id, nome: n.folha ? n.nome : fmt(n.nome),
+        detalhe: [n.conta != null ? n.conta : n.filhos ? (n.filhos.length === 1 ? '1 item' : n.filhos.length + ' itens') : '', n.ativo === false ? 'Inativo' : ''].filter(Boolean).join(' · '),
+        sigla: n.sigla || sigla || '', html: n.folha && iconeFolha ? iconeFolha : '', cor: n.cor || corBase,
+        selecionavel: n.selecionavel !== false && n.ativo !== false, filhos: n.filhos && n.filhos.length ? converter(n.filhos) : undefined,
+      }));
+      const c = escolhaNaLinha({ rotulo, itens: () => converter(nos()), valor, textoVazio, vazio, rotuloBusca: rotuloBusca || 'Buscar', obrigatorio, soControle: true });
+      Object.defineProperty(c, 'title', { get: () => { const r = c.querySelector('.compras-escolha-resumo b'); return r ? r.textContent : ''; } });
+      return c;
+    }
     const b = el('button', 'compras-arvore-campo'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-label', rotulo);
     const texto = el('span', 'compras-arvore-texto'); b.append(texto); b.insertAdjacentHTML('beforeend', svg('<path d="m5 9 7 7 7-7"/>'));
     let atual = valor || '';

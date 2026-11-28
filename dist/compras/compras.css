@@ -1362,12 +1362,26 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-escolha-resumo .compras-hier-texto { display: grid; text-align: left; min-width: 0; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-lista { flex: 1 1 100%; order: 10; margin: 0; border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; max-height: min(52vh, 420px); overflow-y: auto; }
 .compras-escolha-lista[hidden] { display: none; }
+/* A mesma escolha numa linha do quadro branco (modelo 'transferencia') e como campo dentro de uma linha pronta (soControle, U.campoArvore): a linha
+   quebra, o escolhido ocupa a coluna do valor e a lista desce na largura toda do quadro. */
+.compras-escolha-controle { display: contents; }
+:is(.compras-campo, .transferencia-linha):has(> .compras-escolha-controle), .transferencia-linha.compras-escolha-transf { flex-wrap: wrap; }
+.transferencia-tela .transferencia-linha.compras-escolha-transf > .compras-escolha-abre.transferencia-linha-controle, :is(.compras-escolha-controle, .compras-escolha-transf) > .compras-escolha-abre { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex: 1 1 0; width: auto; min-width: 0; min-height: 0; height: auto; margin: 0; padding: 8px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* A lista não herda as variáveis da linha do quadro (campos sem borda e sem recuo): a busca, os fios e as marcas redondas voltam às cores do tema
+   (--ui-border-tema e --layout-line-tema guardam a cor do tema que a linha zera). */
+:is(.compras-escolha-controle, .compras-escolha-transf) > .compras-escolha-lista { --ui-border-base: var(--ui-border-tema); --layout-line: var(--layout-line-tema); --ui-control-bg: initial; --ui-input-color: initial; --ui-field-padding-left: initial; --campo-altura: initial; --campo-respiro: initial; flex: 1 1 100%; order: 10; margin: 0 -14px; border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; max-height: min(52vh, 420px); overflow-y: auto; }
+:is(.compras-escolha-controle, .compras-escolha-linha) > .compras-escolha-aviso { flex: 1 1 100%; order: 11; margin: 0 0 6px; }
+.compras-escolha-aviso[hidden] { display: none; }
+@media (max-width: 600px) { .transferencia-tela .transferencia-linha.compras-escolha-transf > .compras-escolha-abre.transferencia-linha-controle { margin-left: 42px; } }
+/* Lista em níveis: o grupo com subgrupos tem a setinha acesa (abre e fecha os filhos); o que só agrupa não tem a marca redonda. */
+.transferencia-conta.tem-filhos .compras-hier-seta { opacity: 1; cursor: pointer; }
+.compras-hier-linha.so-agrupa .transferencia-conta-marca { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .compras-escolha-abre > svg { transition: none; } }
 /* Título do painel de cor, como o "Anexar": fora do bloco branco, no cinza da moldura. */
 .compras-cor-titulo-painel { margin: 0; padding: 0 4px 2px; font: 600 13px/18px var(--ui-font); color: var(--muted, #71717a); }
 /* Barra fixa da lista que se abre (U.barraDeLista): a .escolha-barra do sistema, com a busca e o botão redondo de expandir / recolher. */
 /* A busca ganha a lupa do sistema (o envoltório .local-search-control): ele ocupa o resto da linha. */
-:is(.compras-dialog, .compras-view, #sector-view, .transferencia-tela) .compras-fieldset .compras-campo .escolha-barra input.compras-lista-busca, :is(.compras-dialog, .compras-view, #sector-view, .transferencia-tela) .escolha-barra input.compras-lista-busca { --campo-altura: 34px; --campo-respiro: 0 12px; --ui-input-size: 14px; --ui-field-padding-right: 12px; --ui-border-base: color-mix(in srgb, var(--muted, #8e8e93) 35%, transparent); --ui-field-radius: 8px; flex: 1 1 auto; min-width: 0; height: 34px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--muted, #8e8e93) 35%, transparent); border-radius: 8px; background: var(--theme-card, #fff); color: var(--layout-ink, #27272a); text-align: left; } /* borda fixa: dentro do quadro a variável da linha fica transparente */
+:is(.compras-dialog, .compras-view, #sector-view, .transferencia-tela) .compras-fieldset .compras-campo .escolha-barra input.compras-lista-busca, :is(.compras-dialog, .compras-view, #sector-view, .transferencia-tela) .escolha-barra input.compras-lista-busca { --campo-altura: 34px; --campo-respiro: 0 12px; --ui-input-size: 14px; --ui-field-padding-left: 12px; --ui-field-padding-right: 12px; --layout-line: var(--layout-line-tema, #dedee3); --ui-border-base: color-mix(in srgb, var(--muted, #8e8e93) 35%, transparent); --ui-field-radius: 8px; flex: 1 1 auto; min-width: 0; height: 34px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--muted, #8e8e93) 35%, transparent); border-radius: 8px; background: var(--theme-card, #fff); color: var(--layout-ink, #27272a); text-align: left; } /* borda fixa: dentro do quadro a variável da linha fica transparente */
 /* Lista sem níveis, recolhida: só o nome de cada item (as linhas de detalhe somem). */
 .compras-hier.sem-detalhe .compras-hier-texto > small { display: none; }
 /* Botões de função do painel de cor (+, conta-gotas): o padrão dos botões redondos da barra de baixo — contorno cinza fino, fundo
