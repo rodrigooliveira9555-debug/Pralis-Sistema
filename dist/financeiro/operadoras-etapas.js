@@ -47,14 +47,6 @@
     const secao = el('section', 'transferencia-secao ' + classe); secao.append(titulo, quadro);
     return { secao, titulo, quadro };
   }
-  /** Linha "Tirar …" com o botão redondo vermelho da lixeira; o primeiro toque pede confirmação. */
-  function linhaTirar(rotulo, acao) {
-    const linhaEl = P().linha(rotulo, UI().botaoRemover(rotulo, () => {
-      if (linhaEl.dataset.confirmando !== 'true') { linhaEl.dataset.confirmando = 'true'; linhaEl.querySelector('.transferencia-linha-rotulo').textContent = 'Toque de novo para tirar'; return; }
-      acao();
-    }));
-    return linhaEl;
-  }
   function rodape(...botoes) { const r = el('div', 'compras-form-rodape operadora-rodape'); r.append(...botoes); return r; }
 
   /* ---------- Etapa 2: cadastro das máquinas ---------- */
@@ -66,6 +58,8 @@
     const lista = el('div', 'operadora-itens');
     const vazia = el('p', 'profiles-note', 'Nenhuma máquina cadastrada. Use "Adicionar máquina".');
     const linhas = [];
+    // Embaixo de cada máquina: Excluir máquina (só a que ainda não foi salva) e, na última, Adicionar máquina (U.acoesDaLista).
+    const acoes = UI().acoesDaLista({ adicionar: 'Adicionar máquina', excluir: 'Excluir máquina', aoAdicionar: () => { const e = adicionar(); e.apelido.focus(); } });
     const salvas = new Set(((item && item.maquinas) || []).map((m) => m.id));
     const numerar = () => linhas.forEach((e, k) => { e.titulo.textContent = 'Máquina ' + (k + 1); });
 
@@ -85,15 +79,14 @@
       row.append(chave, txt);
       quadro.append(apelido.l, modelo.l, serie.l, P().linha('Situação da máquina', row));
       const entrada = { id, titulo, apelido: apelido.i, modelo: modelo.i, serie: serie.i, ativa: () => ativa };
-      if (!salvas.has(id)) quadro.append(linhaTirar('Tirar esta máquina', () => { secao.remove(); linhas.splice(linhas.indexOf(entrada), 1); numerar(); atualizar(); }));
+      secao.append(acoes.item({ podeExcluir: !salvas.has(id), aoExcluir: () => { secao.remove(); linhas.splice(linhas.indexOf(entrada), 1); numerar(); atualizar(); } }));
       UI().iconarLinhas(quadro);
       linhas.push(entrada); lista.append(secao); numerar(); atualizar();
       return entrada;
     }
     function atualizar() { vazia.hidden = linhas.length > 0; }
-    const novo = UI().botaoTitulo('Adicionar máquina', 'Adicionar uma máquina', () => { const e = adicionar(); e.apelido.focus(); });
     ((item && item.maquinas) || []).forEach((m) => adicionar(m));
-    painel.append(ajuda, lista, vazia, rodape(novo));
+    painel.append(ajuda, lista, vazia, acoes.vazio);
     atualizar();
 
     function ler() {
@@ -136,6 +129,8 @@
     const vazia = el('p', 'profiles-note', 'Nenhum custo cadastrado. Use os botões abaixo para começar.');
     const cartoes = [];
     const numerar = () => cartoes.forEach((e, k) => { e.titulo.textContent = 'Custo ' + (k + 1); });
+    // Embaixo de cada custo: Excluir custo (os botões de tipo, no fim da lista, adicionam).
+    const acoes = UI().acoesDaLista({ excluir: 'Excluir custo' });
 
     function adicionar(dados = {}) {
       const c = { id: dados.id || novoId(), aplicaA: dados.aplicaA || 'todas' };
@@ -166,12 +161,11 @@
       // Ícone de cada linha pelo sentido do campo (o nome sozinho cairia no lápis ou, em Periodicidade, no de endereço por causa de "cidade").
       [[cobrado, 'Responsável'], [calculo, 'Valor'], [periodo, 'Frequência'], [faixa, 'Limite'], [medida, 'Período']].forEach(([x, ic]) => { x.l.dataset.iconeDe = ic; });
       aplica.dataset.iconeDe = 'Maquininha';
-      const tirar = linhaTirar('Tirar este custo', () => { secao.remove(); cartoes.splice(cartoes.indexOf(reg), 1); numerar(); vazia.hidden = cartoes.length > 0; });
       let mostraAplica = false;
       const montarCampos = () => {
         const perc = calculo.s.value === 'percentual'; const comFaixa = faixa.s.value !== 'sem';
         quadro.replaceChildren(...[tipo.l, tipo.s.value === 'Outro custo' && descricao.l, grupoDes.l, cobrado.l, mostraAplica && aplica, calculo.l, perc ? valorPerc.l : valorReais.l, periodo.l, faixa.l,
-          comFaixa && faixaDe.l, comFaixa && faixaAte.l, comFaixa && medida.l, inicio.l, fim.l, obs.l, tirar].filter(Boolean));
+          comFaixa && faixaDe.l, comFaixa && faixaAte.l, comFaixa && medida.l, inicio.l, fim.l, obs.l].filter(Boolean));
         UI().iconarLinhas(quadro);
       };
 
@@ -207,6 +201,7 @@
       [descricao.i, valorReais.i, valorPerc.i, faixaDe.i, faixaAte.i, inicio.i, fim.i].forEach((i) => i.addEventListener('input', atualizar));
       [inicio.i, fim.i].forEach((i) => i.addEventListener('change', atualizar));
 
+      secao.append(acoes.item({ aoExcluir: () => { secao.remove(); cartoes.splice(cartoes.indexOf(reg), 1); numerar(); vazia.hidden = cartoes.length > 0; } }));
       lista.append(secao);
       const reg = { c, titulo, tipo: tipo.s, grupoDes: grupoDes.s, descricao: descricao.i, cobrado: cobrado.s, calculo: calculo.s, valorReais: valorReais.i, valorPerc: valorPerc.i, periodo: periodo.s, faixa: faixa.s, faixaDe: faixaDe.i, faixaAte: faixaAte.i, medida: medida.s, inicio: inicio.i, fim: fim.i, obs: obs.i, pintarAplica };
       cartoes.push(reg); numerar(); vazia.hidden = true;

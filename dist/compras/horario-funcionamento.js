@@ -19,7 +19,7 @@
   const cor = () => (typeof menuColor !== 'undefined' && menuColor[0]) || '#eab308';
   const RELOGIO = '<path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/>';
   // Segunda a domingo, depois feriado. A chave é o dia da semana do JavaScript (0 = domingo) ou "feriado".
-  const DIAS = [['1', 'Seg', 'Segunda-feira'], ['2', 'Ter', 'Terça-feira'], ['3', 'Qua', 'Quarta-feira'], ['4', 'Qui', 'Quinta-feira'], ['5', 'Sex', 'Sexta-feira'], ['6', 'Sáb', 'Sábado'], ['0', 'Dom', 'Domingo'], ['feriado', 'Feriado', 'Feriado']];
+  const DIAS = [['1', 'Seg', 'Segunda-feira'], ['2', 'Ter', 'Terça-feira'], ['3', 'Qua', 'Quarta-feira'], ['4', 'Qui', 'Quinta-feira'], ['5', 'Sex', 'Sexta-feira'], ['6', 'Sáb', 'Sábado'], ['0', 'Dom', 'Domingo'], ['feriado', 'Fer', 'Feriado']];
   const ORDEM = DIAS.map((d) => d[0]);
   const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
   const nomeLongo = (d) => DIAS.find((x) => x[0] === d)[2];
@@ -222,12 +222,12 @@
     return { nos: [campoModo, modo.value === 'icone' ? campoIcone : campoSigla], modo, sigla, valor: () => ({ modo: modo.value, sigla: compactar(sigla.value), icone: iconePorId(ident.icone).id }) };
   }
 
-  /** Um quadro "Faixa N": dias (botões que ligam e desligam), Abre às e Fecha às; "Remover faixa" quando há mais de uma. */
-  function quadroFaixa(f, aoRemover) {
+  /** Um quadro "Faixa N": dias (botões que ligam e desligam, 3 letras em grade), Abre às e Fecha às. Excluir / Adicionar ficam embaixo (U.acoesDaLista). */
+  function quadroFaixa(f) {
     const dias = new Set(f ? f.dias : []);
     const q = el('fieldset', 'compras-fieldset');
     const titulo = el('legend');
-    const grupo = el('div', 'compras-chips'); grupo.setAttribute('role', 'group');
+    const grupo = el('div', 'compras-chips compras-dias-grade'); grupo.setAttribute('role', 'group');
     const pintar = () => grupo.replaceChildren(...DIAS.map(([chave, curto, longo]) => {
       const b = botao(curto, () => { if (dias.has(chave)) dias.delete(chave); else dias.add(chave); pintar(); }, 'compras-chip' + (dias.has(chave) ? ' ativo' : ''));
       b.title = longo; b.setAttribute('aria-label', longo); b.setAttribute('aria-pressed', String(dias.has(chave)));
@@ -236,13 +236,10 @@
     pintar();
     const aberto = U.campoHora({ rotulo: 'Abre às', valor: f ? f.abre : '' });
     const fechado = U.campoHora({ rotulo: 'Fecha às', valor: f ? f.fecha : '' });
-    // Remover: linha com o botão redondo vermelho da lixeira (padrão de excluir); só existe quando há mais de uma faixa.
-    const remover = U.botaoRemover('Remover faixa', aoRemover);
-    const rodape = linhaCampo('Remover faixa', remover);
     q.append(titulo, linhaCampo('Dias *', grupo), linhaCampo('Abre às *', aberto.caixa, aberto.painel), linhaCampo('Fecha às *', fechado.caixa, fechado.painel));
     return {
-      no: q, aberto, fechado, rodape, id: f ? f.id : novoId('fx'),
-      numerar: (n, total) => { titulo.textContent = 'Faixa ' + n; grupo.setAttribute('aria-label', 'Dias da faixa ' + n); remover.title = 'Remover faixa ' + n; remover.setAttribute('aria-label', 'Remover faixa ' + n); if (total < 2) rodape.remove(); else q.append(rodape); },
+      no: q, aberto, fechado, id: f ? f.id : novoId('fx'),
+      numerar: (n) => { titulo.textContent = 'Faixa ' + n; grupo.setAttribute('aria-label', 'Dias da faixa ' + n); },
       valor: () => ({ dias: ORDEM.filter((d) => dias.has(d)), abre: aberto.input.value, fecha: fechado.input.value }),
     };
   }
@@ -261,11 +258,12 @@
 
         // Faixas: quantas precisar. O mesmo dia pode voltar em outra faixa, desde que as horas não se cruzem (ex.: fechar no almoço).
         const faixas = []; const lista = el('div', 'compras-etapa');
-        const numerar = () => faixas.forEach((x, i) => x.numerar(i + 1, faixas.length));
-        const nova = (f) => { const x = quadroFaixa(f, () => { faixas.splice(faixas.indexOf(x), 1); x.no.remove(); numerar(); }); faixas.push(x); lista.append(x.no); numerar(); return x; };
+        const numerar = () => faixas.forEach((x, i) => x.numerar(i + 1));
+        // Embaixo de cada faixa: Excluir faixa (só com mais de uma) e, na última, Adicionar faixa (U.acoesDaLista).
+        const acoes = U.acoesDaLista({ adicionar: 'Adicionar faixa', excluir: 'Excluir faixa', aoAdicionar: () => { const x = nova(); x.no.scrollIntoView({ block: 'nearest' }); x.aberto.input.focus(); } });
+        const nova = (f) => { const x = quadroFaixa(f); faixas.push(x); lista.append(x.no, acoes.item({ podeExcluir: () => faixas.length > 1, aoExcluir: () => { faixas.splice(faixas.indexOf(x), 1); x.no.remove(); numerar(); } })); U.iconarLinhas(x.no); numerar(); acoes.pintar(); return x; };
         (h ? h.faixas : [null]).forEach(nova);
-        const adicionar = U.botaoTitulo('Adicionar faixa', 'Adicionar faixa de dias e horas', () => { const x = nova(); x.no.scrollIntoView({ block: 'nearest' }); x.aberto.input.focus(); });
-        const linhaAdd = el('div', 'compras-form-rodape'); linhaAdd.append(adicionar);
+        const linhaAdd = acoes.vazio;
         const dica = U.nota('Cada faixa tem os dias e a hora de abrir e de fechar. Para fechar no almoço, use duas faixas com o mesmo dia (ex.: 06:00–12:00 e 14:00–20:00). Se fechar depois da meia-noite, informe a hora do dia seguinte (ex.: abre 18:00, fecha 02:00).');
         form.append(sHorario, lista, linhaAdd, dica);
         return { nome, ident, situacao, faixas };

@@ -375,7 +375,8 @@
     return barra;
   }
   const MARCA_ESCOLHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  const pintarSelo = (icone, cor) => { if (cor) { icone.style.setProperty('--menu-accent', cor); icone.style.color = corClara(cor) ? '#18181b' : '#fff'; } };
+  // Selo vazado (Rodrigo, 28/11/2026, no modelo do ícone do computador): o quadradinho na cor do cadastro e o desenho na cor do fundo da tela (o CSS usa --theme-surface: branco no claro, escuro no escuro).
+  const pintarSelo = (icone, cor) => { if (cor) icone.style.setProperty('--menu-accent', cor); };
   function itemDeEscolha({ nome, detalhe = '', html = '', sigla = '', cor = '', marcado = false, papel = 'radio', aoEscolher }) {
     const b = el('button', 'compras-hier-linha transferencia-conta'); b.type = 'button'; b.setAttribute('role', papel); b.setAttribute('aria-checked', String(Boolean(marcado)));
     const seta = el('span', 'compras-hier-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = svg('<path d="m9 6 6 6-6 6"/>');
@@ -1583,6 +1584,55 @@
     b.innerHTML = svg(ICONES.lixo); b.onclick = acao;
     return b;
   }
+  /*
+   * AÇÕES DE UMA LISTA DE QUADROS REPETIDOS (Rodrigo, 28/11/2026 — máquinas, custos, vigências, faixas, cargos, dias com horário diferente):
+   * embaixo do quadro de cada item, FORA dele, dois botões retangulares do MESMO tamanho, um ao lado do outro, no modelo do Cancelar · Salvar:
+   * "Excluir …" vazado (borda e lixeira, à esquerda) e, só no último item, "Adicionar …" cheio (o "+", à direita), na cor do cabeçalho.
+   * Lista vazia: só o Adicionar, no rodapé da lista (acoes.vazio). Excluir pede um segundo toque. Sem "adicionar" (ex.: custos, que têm
+   * botões de tipo), só o Excluir. Supera a linha "Tirar …" com a lixeira redonda dentro do quadro.
+   * acoesDaLista({ adicionar: 'Adicionar máquina', aoAdicionar, excluir: 'Excluir máquina' }) → { vazio, item({ aoExcluir, podeExcluir }), pintar }.
+   * item() devolve o rodapé do item: a tela o põe logo depois do quadro. podeExcluir: true / false / função (lida a cada pintura).
+   */
+  function botaoExcluirItem(rotulo, acao) {
+    const b = el('button', 'btn ghost standard-form-action footer-cancel-accent acao-com-circulo compras-excluir-item'); b.type = 'button';
+    const texto = el('span', null, rotulo); b.append(texto); b.setAttribute('aria-label', rotulo);
+    b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.lixo + '</svg>');
+    let confirmando = false;
+    b.onclick = () => { if (!confirmando) { confirmando = true; texto.textContent = 'Toque de novo'; b.setAttribute('aria-label', rotulo + ': toque de novo para confirmar'); return; } acao(); };
+    return b;
+  }
+  function botaoAdicionarItem(rotulo, acao) {
+    const b = el('button', 'btn standard-form-action footer-save-accent acao-com-circulo compras-adicionar-item'); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.append(el('span', null, rotulo));
+    b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
+    b.onclick = acao;
+    return b;
+  }
+  function acoesDaLista({ adicionar = '', aoAdicionar, excluir = 'Excluir', podeAdicionar }) {
+    const itens = [];
+    const vazio = el('div', 'compras-form-rodape compras-item-acoes so-adicionar');
+    const pode = (it) => (typeof it.podeExcluir === 'function' ? it.podeExcluir() : it.podeExcluir);
+    // Cada botão vai numa caixinha própria (display: contents): o layout-review.js não os junta como o par Cancelar · Salvar (que é flex à direita) e a grade os põe nas colunas.
+    // podeAdicionar(): falso apaga o Adicionar (ex.: todos os dias já têm horário diferente).
+    const novoAdicionar = () => { const b = botaoAdicionarItem(adicionar, aoAdicionar); b.disabled = Boolean(podeAdicionar && !podeAdicionar()); return b; };
+    const caixa = (b) => { if (!b) return null; const c = el('span', 'compras-item-acao'); c.append(b); return c; };
+    function pintar() {
+      itens.forEach((it, k) => it.rodape.replaceChildren(...[
+        pode(it) && caixa(botaoExcluirItem(it.rotulo, () => { const i = itens.indexOf(it); if (i >= 0) itens.splice(i, 1); it.rodape.remove(); it.aoExcluir(); pintar(); })),
+        adicionar && k === itens.length - 1 && caixa(novoAdicionar()),
+      ].filter(Boolean)));
+      vazio.replaceChildren(...(adicionar && !itens.length ? [caixa(novoAdicionar())] : []));
+      vazio.hidden = !vazio.childElementCount;
+    }
+    pintar(); // lista que nasce vazia já mostra o Adicionar
+    return {
+      vazio, pintar,
+      item({ aoExcluir, podeExcluir = true, rotulo = excluir }) {
+        const it = { rodape: el('div', 'compras-form-rodape compras-item-acoes'), aoExcluir, podeExcluir, rotulo };
+        itens.push(it); pintar(); return it.rodape;
+      },
+    };
+  }
+
   /* =============== Janela de escolha em árvore (peça única) =============== */
   /**
    * Janela de escolha em árvore, no mesmo desenho da lista de origem (19/11/2026, Rodrigo): cada linha tem a seta de abrir, a caixa de
@@ -1593,8 +1643,6 @@
    * Padrão (vários): marcar um nível marca tudo abaixo; ao confirmar grava só o nível mais alto marcado.
    * unico: escolha de UM nó (o grupo, o subgrupo ou o item), sem cascata; a árvore abre já mostrando o escolhido.
    */
-  /** Cor de fundo clara (#rrggbb): o texto por cima vai escuro (contraste AA). */
-  const corClara = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150; };
   function seletorArvore({ titulo, cores, sigla, iconeFolha, rotuloBusca = 'Buscar', vazio = 'Nada cadastrado.', nos, marcados, bloqueados = new Map(), aoConfirmar, unico = false }) {
     const escolha = new Set(marcados); const abertos = new Set();
     const pais = new Map(); const porId = new Map();
@@ -1639,7 +1687,7 @@
             desenhar();
           };
           if (no.selecionavel === false) { c.disabled = true; c.style.visibility = 'hidden'; }
-          const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (no.cor) { ic.style.setProperty('--menu-accent', no.cor); ic.style.color = corClara(no.cor) ? '#18181b' : '#fff'; } // selo na cor da origem; no amarelo, tinta escura (AA) if (no.folha && iconeFolha) ic.innerHTML = svg(iconeFolha); else ic.append(el('span', 'sigla-text', no.sigla || sigla)); // grupo e subgrupo levam a sigla da origem; o item final leva o ícone dele
+          const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (no.cor) ic.style.setProperty('--menu-accent', no.cor); /* selo vazado: o quadradinho na cor da origem, o desenho na cor do fundo da tela */ if (no.folha && iconeFolha) ic.innerHTML = svg(iconeFolha); else ic.append(el('span', 'sigla-text', no.sigla || sigla)); // grupo e subgrupo levam a sigla da origem; o item final leva o ícone dele
           const tx = el('span', 'compras-hier-texto'); tx.append(el('b', null, no.folha ? no.nome : (no.sigla || sigla) + ' ' + formatar(no.nome)));
           const conta = no.conta != null ? no.conta : (no.filhos ? plural(no.filhos.length) : ''); if (conta) tx.append(el('small', null, conta));
           if (travado) tx.append(el('small', null, bloqueados.get(no.id)));
@@ -1750,6 +1798,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
   };
 })();

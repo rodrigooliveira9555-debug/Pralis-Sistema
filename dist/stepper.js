@@ -1,7 +1,7 @@
 /* Barra de etapas única do sistema. Layout "wizard" (cadastros em etapas) e layout "timeline" (fluxo de admissão: cada etapa mostra o estado e o texto; vira lista vertical no celular).
    WIZARD (26/11/2026, Washington): no padrão da Nova Transferência. Um quadro na cor da origem, fixo no topo, diz "Etapa N de M", o nome da etapa e uma barra de segmentos;
    embaixo de cada segmento da barra, um botão oval com o nome da etapa (Rodrigo, 28/11/2026, no modelo dos botões Notas / Moedas do quadro do valor da Transferência):
-   tocar leva à etapa; a de agora fica cheia de branco; podeIr(i) apaga as que ainda não podem ser abertas. Quando não cabem, a fileira rola para o lado dentro do quadro.
+   tocar leva à etapa; a de agora fica cheia de branco; com uma etapa só (ex.: Cadastro Simples do patrimônio) não há botão; podeIr(i) apaga as que ainda não podem ser abertas. Quando não cabem, a fileira rola para o lado dentro do quadro.
    O contêiner leva o escopo transferencia-tela (as regras do quadro do valor moram em compras.css) e fica fixo no topo.
    Cada etapa: {label, state, status, text}. state: done, current, pending, progress, failed, attention, blocked, legacy. */
 (function(root){
@@ -17,9 +17,9 @@ function createWizard({steps,current=-1,onSelect,podeIr,label='Etapas'}){
  function paint(){
   rotulo.textContent='Etapa '+(now+1)+' de '+all.length;titulo.textContent=(all[now]&&all[now].label)||'';
   barra.replaceChildren(...all.map((s,i)=>{const li=el('li',i<=now?'feito':''),seg=el('span','stepper-etapa-seg');seg.setAttribute('aria-hidden','true');
-   const b=el('button','compras-chip stepper-etapa-chip'+(i===now?' ativo':''),s.label);b.type='button';b.disabled=all.length<2||Boolean(podeIr&&!podeIr(i));
+   const b=el('button','compras-chip stepper-etapa-chip'+(i===now?' ativo':''),s.label);b.type='button';b.disabled=Boolean(podeIr&&!podeIr(i));
    if(i===now)b.setAttribute('aria-current','step');b.setAttribute('aria-label','Etapa '+(i+1)+': '+s.label+(i<now?' (feita)':i===now?' (atual)':''));
-   b.onclick=()=>{if(i!==now&&onSelect)onSelect(i)};li.append(seg,b);return li}));
+   b.onclick=()=>{if(i!==now&&onSelect)onSelect(i)};li.append(seg);if(all.length>1)li.append(b);return li}));
   // Sem caber, a fileira rola até a etapa de agora (depois de desenhada, quando já tem largura).
   requestAnimationFrame(()=>{const atual=barra.children[now];if(atual&&barra.scrollWidth>barra.clientWidth)barra.scrollLeft=Math.max(0,atual.offsetLeft-barra.offsetLeft-barra.clientWidth/2+atual.offsetWidth/2)})}
  paint();

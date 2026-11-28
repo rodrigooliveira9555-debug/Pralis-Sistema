@@ -486,6 +486,7 @@
     const blocos = [];
     const contar = () => { titulo.textContent = 'Cargos (' + blocos.length + ')'; blocos.forEach((b, i) => b.numerar(i + 1)); };
     const repintarHorarios = () => blocos.forEach((b) => b.pintarHorarios());
+    const acoesCargo = U.acoesDaLista({ adicionar: 'Adicionar cargo', excluir: 'Excluir cargo', aoAdicionar: () => { const b = novoBloco(null); b.no.scrollIntoView({ block: 'nearest' }); b.seletor.focus(); } });
     const novoBloco = (c) => {
       const marcados = new Set(c ? c.horarioIds : []);
       const q = el('fieldset', 'compras-fieldset org-cargo-bloco'); const legenda = el('legend'); q.append(legenda);
@@ -515,7 +516,6 @@
       pintarHorarios();
       const novoHorario = U.botaoTitulo('Novo Horário / Escala', 'Criar horário / escala para este cargo', () => editarHorario(null, (h) => { marcados.clear(); marcados.add(h.id); repintarHorarios(); }));
       const rodapeH = el('div', 'compras-form-rodape'); rodapeH.append(novoHorario);
-      const remover = U.botaoRemover('Tirar este cargo', () => { blocos.splice(blocos.indexOf(bloco), 1); q.remove(); rodapeH.remove(); contar(); });
       // Contratação e forma de pagamento, com as contas de horas logo abaixo.
       const st = { contratacao: c && c.contratacao ? c.contratacao : 'clt', pagamento: c && c.pagamento ? c.pagamento : 'mensalista' };
       const pagamentoBox = el('div', 'org-pagamento');
@@ -533,22 +533,21 @@
       pintarPagamento();
       const listaH = el('div', 'org-horarios'); listaH.append(horarios);
       const linhaH = el('div', 'compras-campo compras-largo org-linha-horarios'); linhaH.append(el('span', 'compras-rotulo', 'Horário / Escala *'), listaH);
-      const linhaRem = el('div', 'compras-campo'); linhaRem.append(el('span', 'compras-rotulo', 'Tirar este cargo do módulo'), remover);
       const linhaContas = el('div', 'compras-campo compras-largo org-linha-horarios'); linhaContas.append(el('span', 'compras-rotulo', 'Horas'), contas);
       const linhaCargo = U.notaNaLinha(seletor, el('small', 'profiles-note', 'A lista vem de DES - Cargos C/Salários (só leitura).'));
-      q.append(linhaCargo, linhaH, linhaContr, linhaPag, linhaContas, linhaRem);
+      q.append(linhaCargo, linhaH, linhaContr, linhaPag, linhaContas);
       Object.assign(bloco, {
         id: c ? c.id : null, seletor, marcados, no: q, pintarHorarios, atualizarContas, st,
         numerar: (i) => { legenda.textContent = 'Cargo ' + i; horarios.setAttribute('aria-label', 'Horários / escalas do cargo ' + i); },
         cargoOriginal: c,
       });
-      blocos.push(bloco); lista.append(q, rodapeH); U.iconarLinhas(q); contar();
+      // Embaixo do cargo: Excluir cargo e, no último, Adicionar cargo (U.acoesDaLista).
+      const acoesDoCargo = acoesCargo.item({ aoExcluir: () => { blocos.splice(blocos.indexOf(bloco), 1); q.remove(); rodapeH.remove(); contar(); } });
+      blocos.push(bloco); lista.append(q, rodapeH, acoesDoCargo); U.iconarLinhas(q); contar();
       return bloco;
     };
     (n ? cargosDe(n.id) : []).forEach(novoBloco);
-    const adicionar = U.botaoTitulo('Adicionar cargo', 'Adicionar cargo a este módulo', () => { const b = novoBloco(null); b.no.scrollIntoView({ block: 'nearest' }); b.seletor.focus(); });
-    const rodape = el('div', 'compras-form-rodape'); rodape.append(adicionar);
-    form.append(cab, lista, rodape);
+    form.append(cab, lista, acoesCargo.vazio);
     contar();
     if (opts.novoCargo) setTimeout(() => { const b = novoBloco(null); b.no.scrollIntoView({ block: 'center' }); b.seletor.focus(); }, 0);
     else if (opts.foco) setTimeout(() => { const b = blocos.find((x) => x.id === opts.foco); if (b) { b.no.scrollIntoView({ block: 'center' }); b.seletor.focus(); } }, 0);
@@ -720,7 +719,7 @@
         const escala = U.chips(ESCALAS.map((e) => [e[0], e[1]]), st.escala, (v) => { st.escala = v; const n = ESCALAS.find((e) => e[0] === v)[2]; if (n && st.dias.size !== n) st.dias = new Set(ORDEM.slice(0, n)); if (fora) fora.remove(); pintar(); });
         escala.setAttribute('aria-label', 'Escala');
         const fora = h && ESCALA_FORA[h.escala] ? el('small', 'profiles-note org-carga-calculada org-aviso', ESCALA_FORA[h.escala]) : null;
-        const grupo = el('div', 'compras-chips'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Dias de trabalho');
+        const grupo = el('div', 'compras-chips compras-dias-grade'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Dias de trabalho');
         const linhaDias = linhaChips('Dias de trabalho *', grupo);
         const folga = el('span', 'compras-valor'); const linhaFolga = linha('Dias de folga', folga);
         const nota12 = U.nota('12x36: trabalha 12 horas e folga 36, ou seja, um dia sim e um dia não. Os dias da semana mudam de uma semana para outra, por isso não se marcam aqui.');
@@ -808,17 +807,20 @@
         const qp = el('fieldset', 'compras-fieldset'); qp.append(el('legend', null, 'Dias com horário diferente'));
         const resumoExc = el('small', 'profiles-note org-carga-calculada org-resumo-exc'); qp.append(resumoExc);
         const excBox = el('div', 'compras-etapa'); const excecoes = [];
+        // Dias de trabalho que ainda não têm horário diferente (o Adicionar sugere o último deles e fica apagado sem nenhum).
+        const livres = () => ORDEM.filter((d) => st.dias.has(d) && !excecoes.some((x) => x.dias.has(d)));
+        const acoesExc = U.acoesDaLista({ adicionar: 'Adicionar dia diferente', excluir: 'Excluir dia diferente', podeAdicionar: () => livres().length > 0, aoAdicionar: () => { const l = livres(); const e = novaExcecao(l.length ? [l[l.length - 1]] : []); pintar(); e.f.scrollIntoView({ block: 'nearest' }); } });
         const novaExcecao = (diasIniciais, x) => {
           const dias = new Set(diasIniciais);
           const f = el('fieldset', 'compras-fieldset org-excecao'); const leg = el('legend'); f.append(leg);
-          const chipsDias = el('div', 'compras-chips'); chipsDias.setAttribute('role', 'group');
+          const chipsDias = el('div', 'compras-chips compras-dias-grade'); chipsDias.setAttribute('role', 'group');
           const jornada = quadroJornada(x || padrao.valor(Math.round(minutosPadrao())), ' — horário diferente', true);
-          const tirar = U.botaoRemover('Tirar este horário diferente', () => { excecoes.splice(excecoes.indexOf(e), 1); f.remove(); pintar(); });
-          const lt = el('div', 'compras-campo'); lt.append(el('span', 'compras-rotulo', 'Tirar (o dia volta ao horário de todos os dias)'), tirar);
-          f.append(linhaChips('Dias *', chipsDias), ...jornada.nos, lt);
+          f.append(linhaChips('Dias *', chipsDias), ...jornada.nos);
+          // Embaixo: Excluir (o dia volta ao horário de todos os dias) e, no último, Adicionar (U.acoesDaLista).
+          const acoesF = acoesExc.item({ aoExcluir: () => { excecoes.splice(excecoes.indexOf(e), 1); f.remove(); pintar(); } });
           U.iconarLinhas(f);
           const e = { dias, f, leg, chipsDias, jornada };
-          excecoes.push(e); excBox.append(f);
+          excecoes.push(e); excBox.append(f, acoesF);
           return e;
         };
         const diasComExcecao = () => excecoes.flatMap((e) => [...e.dias].filter((d) => st.dias.has(d)).map((d) => ({ d, min: e.jornada.minutosDia() })));
@@ -839,9 +841,7 @@
         }
         // Abre com os dias personalizados já gravados, juntando os dias que têm o mesmo horário.
         Object.values(Object.entries(h ? h.porDia || {} : {}).reduce((g, [d, x]) => { const k = JSON.stringify(x); (g[k] = g[k] || { x, dias: [] }).dias.push(d); return g; }, {})).forEach((g) => novaExcecao(g.dias, g.x));
-        const livres = () => ORDEM.filter((d) => st.dias.has(d) && !excecoes.some((x) => x.dias.has(d)));
-        const addExc = U.botaoTitulo('Dia com horário diferente', 'Adicionar um dia com horário diferente', () => { const l = livres(); const e = novaExcecao(l.length ? [l[l.length - 1]] : []); pintar(); e.f.scrollIntoView({ block: 'nearest' }); });
-        const rodapeExc = el('div', 'compras-form-rodape'); rodapeExc.append(addExc);
+        const rodapeExc = acoesExc.vazio;
         qp.append(excBox);
         // Domingo e feriado (Rodrigo, 28/11/2026). DOMINGO (só quando o domingo é dia de trabalho, fora do 12x36): é compensado? em que dia da semana
         // (um dos dias de folga)? quantos domingos de folga no mês (1 ou 2) e quais (1º, 2º, 3º, 4º)? No domingo de folga ele trabalha o dia que
@@ -935,7 +935,7 @@
               b.title = usado ? longo + ' já tem outro horário diferente' : longo; b.disabled = usado; b.setAttribute('aria-label', longo); b.setAttribute('aria-pressed', String(e.dias.has(d))); return b;
             }));
           });
-          addExc.disabled = !livres().length;
+          acoesExc.pintar(); // o Adicionar fica apagado quando todos os dias de trabalho já têm horário diferente
           const comExc = excecoes.flatMap((e) => [...e.dias]);
           resumoExc.textContent = comExc.length ? 'O horário acima vale para ' + (textoDosDias(ORDEM.filter((d) => st.dias.has(d) && !comExc.includes(d))) || 'nenhum dia') + '; os dias abaixo têm horário e horas próprios, e o resto da carga se divide pelos outros dias.' : 'O horário acima vale para todos os dias de trabalho (' + textoDosDias(ORDEM.filter((d) => st.dias.has(d))) + '). Se algum deles for diferente (ex.: sábado só de manhã), use "Dia com horário diferente" só para ele.';
           linhaDias.querySelector('.compras-rotulo').textContent = 'Dias de trabalho * (' + st.dias.size + (n ? ' de ' + n : '') + ')';

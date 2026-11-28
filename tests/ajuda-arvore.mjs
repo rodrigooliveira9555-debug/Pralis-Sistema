@@ -4,6 +4,19 @@
 export async function escolherNaArvore(p, campo, { grupo, subgrupo, item } = {}) {
   const abertas = await p.locator('dialog.compras-dialog[open]').count();
   await campo.click();
+  // Desde 28/11/2026 o campo em árvore sem janela própria abre NA LINHA (U.escolhaNaLinha): a setinha abre o grupo e tocar no item escolhe.
+  const naLinha = p.locator('.compras-escolha-lista:not([hidden])').last();
+  if (await naLinha.count()) {
+    // o subgrupo aparece com o caminho (ex.: 'Bebidas › Refrigerantes'): vale o nome sozinho ou com o caminho na frente.
+    const exato = (nome) => new RegExp('^(?:.* › )?' + nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
+    const linhaDe = (nome) => naLinha.locator('.compras-hier-linha').filter({ has: p.locator('.compras-hier-texto > b', { hasText: exato(nome) }) }).first();
+    const abrir = async (nome) => { const l = linhaDe(nome); if (!(await l.locator('.compras-hier-seta.aberto').count())) await l.locator('.compras-hier-seta').click(); };
+    if (subgrupo || item) await abrir(grupo);
+    if (subgrupo && item) await abrir(subgrupo);
+    await linhaDe(item || subgrupo || grupo).click();
+    await naLinha.waitFor({ state: 'hidden' });
+    return;
+  }
   const janela = p.locator('dialog.compras-dialog[open]').last();
   await janela.locator('.compras-hier').waitFor();
   const expandir = async (nome) => {

@@ -583,7 +583,7 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 .compras-hier-caixa:checked::after{content:"";width:10px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg)}
 .compras-hier-caixa:disabled{opacity:.45;cursor:default}
 .compras-hier-caixa:focus-visible{outline:2px solid var(--menu-accent);outline-offset:2px}
-.compras-hier-icone{display:inline-grid;place-items:center;flex:none;width:var(--escolha-icone,26px);height:var(--escolha-icone,26px);border-radius:26%;background:var(--menu-accent);color:#fff}
+.compras-hier-icone{display:inline-grid;place-items:center;flex:none;width:var(--escolha-icone,26px);height:var(--escolha-icone,26px);border-radius:26%;background:var(--menu-accent);color:var(--theme-surface,#fff)}
 .compras-hier-icone svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .compras-hier-texto{display:grid;flex:1;min-width:0}
 .compras-hier-texto>b{font:500 var(--escolha-titulo,13px)/16px var(--ui-font);overflow-wrap:anywhere}
@@ -723,7 +723,8 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-enviar-prazo textarea{width:100%;box-sizing:border-box;resize:vertical}
 /* Padrão único de moldura (18/11/2026, Rodrigo): nenhum cartão ou campo fica solto fora de um quadro com nome. A pergunta que
    liga ou desliga um quadro (Preencher endereço, Tem contrato?) mora dentro dele; desligada, o quadro mostra só a pergunta. */
-.compras-fieldset.compras-so-pergunta > :not(legend):not(.compras-situacao-quadro){display:none}
+/* Com o prefixo da regra das linhas (:is com #sector-view): sem ele, a linha de campo (display:flex) vencia e o endereço aparecia com a pergunta desligada. */
+:is(.compras-dialog,.compras-view,#sector-view) .compras-fieldset.compras-so-pergunta > :not(legend):not(.compras-situacao-quadro){display:none}
 /* Quadro criado pela janela para os campos que viriam soltos (U.dialogo): duas colunas, como os campos ficavam no formulário; o que não é campo ocupa a linha inteira. */
 .compras-fieldset.compras-quadro-auto{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
 .compras-fieldset.compras-quadro-auto>:not(.compras-campo):not(label):not(legend){grid-column:1 / -1}
@@ -1415,3 +1416,19 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.transferencia-tela .transferencia-seta, .compras-escolha-abre, .compras-arvore-campo) > svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--navigation-ink, #a2a0aa); stroke-width: var(--shell-icon-stroke, 2.2); stroke-linecap: round; stroke-linejoin: round; opacity: 1; }
 /* Quadro que só tem a explicação (ex.: "Cargos (1)" do organograma): a altura de uma linha comum, para os cantos ficarem abaulados como nos outros quadros (baixo, virava pílula). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + .profiles-note:last-child { display: flex; align-items: center; min-height: var(--linha-altura, 52px); box-sizing: border-box; padding: 8px 14px; margin: 0; }
+
+/* Ações de uma lista de quadros repetidos (U.acoesDaLista, Rodrigo 28/11/2026): Excluir (vazado) e Adicionar (cheio) do mesmo tamanho, lado a lado, fora do quadro. */
+.compras-item-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 8px; justify-content: start; margin: 8px 0 0; }
+.compras-item-acoes[hidden], .compras-item-acoes:empty { display: none; }
+.compras-item-acoes > .compras-item-acao { display: contents; }
+@media (max-width: 600px) { .compras-item-acoes .btn { padding-left: 12px; padding-right: 8px; gap: 6px; } }
+.compras-item-acoes .btn { width: 100%; min-width: 0; margin: 0; grid-column: 1; text-align: left; }
+.compras-item-acoes .compras-adicionar-item { grid-column: 2; }
+.compras-item-acoes.so-adicionar .compras-adicionar-item, .compras-item-acoes > .compras-item-acao:only-child .compras-adicionar-item { grid-column: 1; }
+/* Dias da semana em grade (3 letras, 8 colunas iguais; 4 por linha no celular): os botões ficam enquadrados, sem sobra. */
+.compras-chips.compras-dias-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; flex: 1 1 0; min-width: 0; }
+.compras-chips.compras-dias-grade > .compras-chip { min-width: 0; padding: 6px 0; text-align: center; }
+.compras-chips.compras-dias-grade:has(> :nth-child(8)) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+/* O texto do botão de ação quebra em duas linhas quando não cabe (celular), sem passar da borda. */
+.compras-item-acoes .btn > span { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+@media (max-width: 600px) { .compras-chips.compras-dias-grade, .compras-chips.compras-dias-grade:has(> :nth-child(8)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
