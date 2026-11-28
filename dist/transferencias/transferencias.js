@@ -435,14 +435,14 @@
           pintar();
           return caixa;
         };
-        const origem = escolhaDeConta('(−) Conta Origem *', () => contas);
-        const destino = escolhaDeConta('(+) Conta Destino *', () => candidatas());
+        const origem = escolhaDeConta('CNT - Conta Origem (-) *', () => contas);
+        const destino = escolhaDeConta('CNT - Conta Destino (+) *', () => candidatas());
         const campoDestino = destino; const campoOrigem = origem;
         const marcadas = new Set();
         const contagem = el('small', 'profiles-note'); contagem.setAttribute('role', 'status');
-        const listaContas = el('div', 'compras-hier transferencia-contas'); listaContas.setAttribute('role', 'group'); listaContas.setAttribute('aria-label', '(+) Contas Destino');
+        const listaContas = el('div', 'compras-hier transferencia-contas'); listaContas.setAttribute('role', 'group'); listaContas.setAttribute('aria-label', 'CNT - Contas Destino (+)');
         // Múltiplo destino: uma linha que se expande para baixo com as contas; tocar fora (ou Esc) fecha.
-        const multiAbre = linhaQueAbre('(+) Contas Destino *', () => abrirMulti(painelMulti.hidden));
+        const multiAbre = linhaQueAbre('CNT - Contas Destino (+) *', () => abrirMulti(painelMulti.hidden));
         let termoMulti = '';
         const barraMulti = U.barraDeLista({ rotuloBusca: 'Buscar conta', aoBuscar: (tx) => { termoMulti = tx; desenharDestinos(); }, lista: listaContas });
         const painelMulti = el('div', 'transferencia-multi-painel'); painelMulti.hidden = true; painelMulti.append(barraMulti, listaContas, contagem);
@@ -521,7 +521,7 @@
         maisRetorno.addEventListener('click', () => { retornosAbertos = true; estado.retornos.push({ com: estado.padraoLacre, numero: '' }); desenharRetornos(estado.padraoLacre ? estado.retornos.length - 1 : undefined); });
 
         /* Opções: Múltiplo destino e Tempo de aceite */
-        const linhaMultiplo = linha('Múltiplas (+) Contas Destino', chave('Múltiplas contas destino', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); }));
+        const linhaMultiplo = linha('Múltiplas CNT - Contas Destino (+)', chave('Múltiplas contas destino', false, ['Sim', 'Não'], (v) => { estado.multiplo = v; mostrar(); }));
         const aceite = opcaoAceite('Tempo de aceite');
         function mostrar() {
           campoDestino.style.display = estado.multiplo ? 'none' : ''; campoContas.style.display = estado.multiplo ? '' : 'none';
