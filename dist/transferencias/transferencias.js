@@ -19,8 +19,8 @@
  */
 (function () {
   'use strict';
-  const U = window.CicluzComprasUI; const R = window.CicluzLancamentosRegras; const Sync = window.CicluzSync;
-  if (!U || !R || !Sync) return;
+  const U = window.CicluzComprasUI; const R = window.CicluzLancamentosRegras;
+  if (!U || !R) return;
   const { el, botao, campo, entrada, seletor } = U;
 
   const CAMINHO = 'Transferências · Contas / Locais / Lançamentos / CNT - Transferências';
@@ -39,8 +39,9 @@
   }
 
   async function abrir() {
-    let contas;
-    try { const r = await Sync.api('/contas'); contas = r.contas.filter((c) => c.situacao === 'ATIVA').map((c) => c.nome); } catch (e) { return U.avisar((e && e.message) || 'Não foi possível carregar as contas.'); }
+    // As contas ativas do cadastro CNT - Grupos de Contas (as mesmas do campo Grupo de Contas; Rodrigo, 28/11/2026). Antes vinham do servidor, que só tinha as de demonstração.
+    const contas = typeof contasAtivas === 'function' ? contasAtivas() : [];
+    if (!contas.length) return U.avisar('Nenhuma conta ativa no cadastro CNT - Grupos de Contas.');
     formulario(contas);
   }
 
