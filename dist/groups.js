@@ -1443,39 +1443,90 @@ const groupSeed={
       "children": [
         {
           "id": "ret-g0s0",
-          "name": "ELETRICO",
+          "name": "BENFEITORIA ELÉTRICA",
           "active": true,
           "icon": 0
         },
         {
           "id": "ret-g0s1",
-          "name": "HIDRÁULICO",
+          "name": "BENFEITORIA HIDRÁULICA",
           "active": true,
           "icon": 0
         },
         {
           "id": "ret-g0s2",
-          "name": "EST. FISICA",
+          "name": "BENFEITORIA ESTRUTURA FÍSICA",
           "active": true,
           "icon": 0
         },
         {
           "id": "ret-g0s3",
-          "name": "MÁQ./EQUIP.",
+          "name": "MÁQUINAS",
           "active": true,
           "icon": 0
         },
         {
           "id": "ret-g0s4",
-          "name": "MOB./BALCÕES",
+          "name": "MOBILIÁRIO",
           "active": true,
           "icon": 0
         },
         {
           "id": "ret-g0s5",
-          "name": "UTEN./FERRA.",
+          "name": "UTENSÍLIOS",
           "active": true,
           "icon": 0
+        },
+        {
+          "id": "ret-g0s6",
+          "name": "EQUIPAMENTOS",
+          "active": true,
+          "icon": 0
+        },
+        {
+          "id": "ret-g0s7",
+          "name": "INFORMÁTICA",
+          "active": true,
+          "icon": 0
+        },
+        {
+          "id": "ret-g0s8",
+          "name": "VITRINES / BALCÕES",
+          "active": true,
+          "icon": 0
+        },
+        {
+          "id": "ret-g0s9",
+          "name": "FERRAMENTAS",
+          "active": true,
+          "icon": 0
+        },
+        {
+          "id": "ret-g0s10",
+          "name": "VEÍCULOS",
+          "active": true,
+          "icon": 0
+        },
+        {
+          "id": "ret-g0s11",
+          "name": "MATERIAL ELÉTRICO",
+          "active": true,
+          "icon": 0,
+          "usaPatrimonio": false
+        },
+        {
+          "id": "ret-g0s12",
+          "name": "MATERIAL HIDRÁULICO",
+          "active": true,
+          "icon": 0,
+          "usaPatrimonio": false
+        },
+        {
+          "id": "ret-g0s13",
+          "name": "MATERIAL DE CONSTRUÇÃO",
+          "active": true,
+          "icon": 0,
+          "usaPatrimonio": false
         }
       ]
     },
@@ -1593,6 +1644,10 @@ for(const key of ['tipos-venda','bandeiras','operadoras'])if(!Array.isArray(fina
 // Taxas na BANDEIRA (Rodrigo, 28/11/2026): as vigências que estavam na operadora (fees.brands[id da bandeira]) passam para bandeira.taxas, ligadas àquela
 // operadora (operadoraIds) e com a situação dela (fees.brandStatus → ativa). Nada é apagado: fees continua na operadora, sem uso. Uma vez só (marcador).
 if(!localStorage.getItem('cicluz-taxas-na-bandeira-v1')){let mudou=false;for(const op of financialGroups.operadoras||[])for(const [bid,regras] of Object.entries(op.fees?.brands||{})){const b=(financialGroups.bandeiras||[]).find(x=>x.id===bid);if(!b||!Array.isArray(regras)||!regras.length)continue;b.taxas=Array.isArray(b.taxas)?b.taxas:[];for(const r of regras){b.taxas.push({...r,operadoraIds:[op.id],ativa:op.fees?.brandStatus?.[bid]==='ativa'});mudou=true}}let ok=true;if(mudou){try{localStorage.setItem(groupStorage,JSON.stringify(financialGroups))}catch{ok=false}}if(ok)try{localStorage.setItem('cicluz-taxas-na-bandeira-v1','1')}catch{}}
+// RET › INVESTIMENTO com os grupos do Anexo A do Formulário de Cadastro de Patrimônio (P-65, Rodrigo, 29/11/2026): os 6 subgrupos de antes mantêm o id e
+// ganham o nome novo SÓ se ainda têm o nome antigo (o que já foi lançado neles fica: MÁQ./EQUIP. → MÁQUINAS, MOB./BALCÕES → MOBILIÁRIO, UTEN./FERRA. → UTENSÍLIOS);
+// entram os que faltam (Equipamentos, Informática, Vitrines / Balcões, Ferramentas, Veículos e os 3 de material, que não usam no patrimônio). Nada se apaga.
+if(!localStorage.getItem('cicluz-investimento-anexo-a-v1')){const inv=(financialGroups.retiradas||[]).find(g=>g.id==='ret-g0');const seedInv=groupSeed.retiradas.find(g=>g.id==='ret-g0');if(inv&&seedInv){if(!Array.isArray(inv.children))inv.children=[];const antes={'ret-g0s0':'ELETRICO','ret-g0s1':'HIDRÁULICO','ret-g0s2':'EST. FISICA','ret-g0s3':'MÁQ./EQUIP.','ret-g0s4':'MOB./BALCÕES','ret-g0s5':'UTEN./FERRA.'};for(const seed of seedInv.children){let c=inv.children.find(x=>x.id===seed.id);if(c&&antes[c.id]&&normalized(c.name)===normalized(antes[c.id]))c.name=seed.name;if(!c)c=inv.children.find(x=>normalized(x.name)===normalized(seed.name));if(!c){inv.children.push(structuredClone(seed));continue}if(seed.usaPatrimonio===false&&c.usaPatrimonio===undefined)c.usaPatrimonio=false}}try{localStorage.setItem(groupStorage,JSON.stringify(financialGroups));localStorage.setItem('cicluz-investimento-anexo-a-v1','1')}catch{}}
 if(!localStorage.getItem('cicluz-bandeiras-import-v1')){for(const seed of groupSeed.bandeiras){if(!financialGroups.bandeiras.some(g=>g.id===seed.id||normalized(g.name)===normalized(seed.name)))financialGroups.bandeiras.push(structuredClone(seed))}try{localStorage.setItem(groupStorage,JSON.stringify(financialGroups));localStorage.setItem('cicluz-bandeiras-import-v1','1')}catch{}}
 if(!localStorage.getItem('cicluz-operadoras-import-v1')){for(const seed of groupSeed.operadoras){if(!financialGroups.operadoras.some(g=>g.id===seed.id||normalized(g.name)===normalized(seed.name)))financialGroups.operadoras.push(structuredClone(seed))}try{localStorage.setItem(groupStorage,JSON.stringify(financialGroups));localStorage.setItem('cicluz-operadoras-import-v1','1')}catch{}}
 const groupIcons=[null,icons.groups,icons.launch,icons.records,icons.overview,icons.team,icons.settings];
@@ -1680,6 +1735,8 @@ function showFinancialGroup(key,originIcon,editId){
  const syncSubs=()=>{const open=pending();applySubs=valueKind.value?new Set([...applySubs].filter(id=>open.some(s=>s.id===id))):new Set();const why=!subs.length?'Este grupo ainda não tem subgrupos.':!valueKind.value?'Escolha antes a Referência de Custo.':!open.length?'Todos os subgrupos já têm esta Referência de Custo.':'';refButton.disabled=Boolean(why);const tip=why||'Aplicar esta Referência de Custo a subgrupos deste grupo';refButton.title=tip;refButton.setAttribute('aria-label',why?'Subgrupos: '+why:tip);refNote.textContent=why||(applySubs.size?applySubs.size+(applySubs.size===1?' subgrupo receberá':' subgrupos receberão')+' esta Referência ao salvar.':open.length+(open.length===1?' subgrupo pode receber':' subgrupos podem receber')+' esta Referência.')};
  valueKind.addEventListener('change',syncSubs);const linhaRef=linhaT('Aplicar aos subgrupos',Object.assign(document.createElement('span'),{className:'transferencia-linha-valor'}),refButton);valueKind.closest('.transferencia-linha').after(linhaRef);U.notaNaLinha(linhaRef,refNote);syncSubs();form.applySubsIds=()=>applySubs}
  let saleType;if(key==='bandeiras'){saleType=window.CicluzComprasUI.escolhaNaLinha({rotulo:'Tipo de Venda *',modelo:'transferencia',obrigatorio:true,valor:item?.saleTypeId||'',textoVazio:'Selecione o tipo de venda',rotuloBusca:'Buscar tipo de venda',vazio:'Nenhum tipo de venda cadastrado.',itens:()=>financialGroups['tipos-venda'].filter(type=>type.active!==false||type.id===item?.saleTypeId).map(type=>({id:type.id,nome:formatFinancialName(type.name).replace(/^([a-z])(?= -)/i,m=>m.toUpperCase()).replace(/\([^)]*\)/g,m=>m.toUpperCase()),detalhe:type.active===false?'Inativo':'',...seloDe(type,'tipos-venda'),cor:corDe(type,'tipos-venda')}))});qDados.append(saleType);const atalho=document.createElement('button');atalho.type='button';atalho.className='shortcut-circle compras-redondo';atalho.title='Atalho';atalho.setAttribute('aria-label','Atalho: abrir o Tipo de Venda escolhido');atalho.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';atalho.onclick=()=>{if(!saleType.value){saleType.reportValidity();return}showFinancialGroup('tipos-venda',undefined,saleType.value)};saleType.closest('.transferencia-linha').append(atalho)}
+ // RET › INVESTIMENTO › subgrupo (P-65, 29/11/2026): se o grupo é usado no cadastro de RET - Patrimônios (os de material não são: classificam o gasto, não viram bem).
+ let usaPat;if(key==='retiradas'&&parent?.id==='ret-g0'){let usa=item?item.usaPatrimonio!==false:true;const usaLinha=document.createElement('div');usaLinha.className='account-status-row';const usaChave=button('',()=>{usa=!usa;pintarUsa()},'account-status-switch');usaChave.setAttribute('role','switch');usaChave.setAttribute('aria-label','Usa no patrimônio');usaChave.append(document.createElement('span'));const usaTexto=document.createElement('span');usaTexto.className='account-status-text';function pintarUsa(){usaChave.setAttribute('aria-checked',String(usa));usaTexto.textContent=usa?'Sim':'Não'}pintarUsa();usaLinha.append(usaChave,usaTexto);usaChave.title='Sim: o subgrupo e os tipos dele aparecem no cadastro de RET - Patrimônios. Não: só classifica o gasto (ex.: material elétrico).';qDados.append(linhaT('Usa no patrimônio?',usaLinha));usaPat={get ativo(){return usa}}}
  let purpose;if(key==='mercadorias'){purpose=field('Finalidade da mercadoria',document.createElement('select'));for(const value of ['','VENDA','TRANSFORMAÇÃO'])purpose.add(new Option(value||'Nenhuma',value));purpose.value=item?.purpose||''}
  const statusWrap=document.createElement('div');statusWrap.className='account-status';const statusTitle=document.createElement('span');statusTitle.textContent=cfg.flat?(key==='tipos-venda'?'Situação do Tipo de Venda':key==='bandeiras'?'Situação da Bandeira':'Situação da Operadora'):parent?'Situação do '+subWord:'Situação do grupo';const switchRow=document.createElement('div');switchRow.className='account-status-row';let active=item?.active!==false;const toggle=button('',()=>{active=!active;refreshStatus()},'account-status-switch');toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','Ativar ou inativar');toggle.append(document.createElement('span'));const state=document.createElement('span');state.className='account-status-text';function refreshStatus(){toggle.setAttribute('aria-checked',String(active));state.textContent=active?'Ativo':'Inativo'}refreshStatus();name.closest('.transferencia-linha').dataset.iconeDe=statusTitle.textContent;switchRow.append(toggle,state);qDados.append(linhaT(statusTitle.textContent,switchRow));
  // VND - Grupos de Vendas › subgrupo (24/11/2026): o computador (vínculo pelo id, de VND - Computadores) e o horário inicial e final (campo de hora do sistema).
@@ -1774,7 +1831,7 @@ function showFinancialGroup(key,originIcon,editId){
   if(problem)return (rows.length>1?'Taxa '+(i+1)+': ':'')+problem;values.push(v)}return values};
  }
  const actions=document.createElement('div');actions.className='actions';const save=button('Salvar',()=>{},'btn');save.type='submit';actions.append(save,button('Cancelar',list));form.append(actions);let operatorMachines=null;if(key==='operadoras')operatorMachines=window.CicluzOperadoraEtapas.montar({form,textoCustos:form.textoCustos,itensDespesa:itensDespesa,assocDespesa:{cor:groupConfig.despesas.color,sigla:groupConfig.despesas.code,nome:groupConfig.despesas.title},acoes:actions,nome:name,item});
- name.oninput=()=>{if(key==='computadores'&&parent){const at=name.selectionStart;name.value=name.value.toLocaleUpperCase('pt-BR');try{name.setSelectionRange(at,at)}catch{}}name.setCustomValidity('');refresh()};refresh();form.onsubmit=e=>{e.preventDefault();if(saleType&&!saleType.reportValidity())return;if(equip&&equip.value&&window.CicluzProducaoServico){const r=window.CicluzProducaoServico.definirNomeMaquina(equip.value,nomeMaq.value);if(!r.ok){nomeMaq.setCustomValidity(r.erro||'Não foi possível gravar o nome da máquina.');nomeMaq.reportValidity();nomeMaq.oninput=()=>nomeMaq.setCustomValidity('');return}}const next=formatName(name.value.trim(),parent);if(!next)return;const pool=parent?parent.children:financialGroups[key];if(pool.some(g=>g!==item&&normalized(g.name)===normalized(next))){name.setCustomValidity('Este nome já existe.');name.reportValidity();return}const fees=readOperatorFees();const taxas=readBrandFees();if(typeof taxas==='string'){erroTaxas.textContent=taxas;erroTaxas.scrollIntoView({block:'center'});return}const copias=readBrandCopies();if(typeof copias==='string'){erroTaxas.textContent=copias;erroTaxas.scrollIntoView({block:'center'});return}if(erroTaxas)erroTaxas.textContent='';const machines=operatorMachines?operatorMachines.lerMaquinas():null;if(machines&&machines.erro){form.irParaEtapa(1,machines.erro);return}const costs=operatorMachines?operatorMachines.lerCustos():null;if(costs&&costs.erro){form.irParaEtapa(2,costs.erro);return}const snapshot=structuredClone(financialGroups);const value={...{identityMode:identityMode.value,sigla:compactText(shortCode.value),color:chosenColor.value},...(fees?{fees}:{}),...(Array.isArray(taxas)?{taxas}:{}),...(machines?{maquinas:machines,custosMaquina:costs}:{}),name:next,active,icon:chosen,document:doc.value,...(valueKind?{valueKind:valueKind.value}:{}),...(horario?{computerId:item?.computerId||'',horarioId:horario.value,patrimonioId:equip.value,startTime:item?.startTime||'',endTime:item?.endTime||''}:{}),...(saleType?{saleTypeId:saleType.value}:{}),...(purpose?{purpose:purpose.value}:{})};if(item){Object.assign(item,value);const applyIds=value.valueKind?form.applySubsIds?.():null;if(applyIds?.size)for(const sub of item.children||[])if(applyIds.has(sub.id))sub.valueKind=value.valueKind}else pool.push({id:(crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')),...value,...(!parent?{children:[]}:{})});for(const {alvo,taxa} of copias)alvo.taxas=[...(alvo.taxas||[]),taxa];if(!persistGroups()){financialGroups=snapshot;return}if(copias.length&&window.CicluzComprasUI?.avisar)CicluzComprasUI.avisar('Taxa copiada para: '+[...new Set(copias.map(c=>formatName(c.alvo.name)))].join(', ')+'.');list()};box.append(form);if(window.CicluzComprasUI?.chipsDoSelect){for(const sel of [key!=='computadores'?doc:null,valueKind,identityMode,purpose])if(sel&&sel.isConnected)CicluzComprasUI.chipsDoSelect(sel)}window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(form);name.focus();
+ name.oninput=()=>{if(key==='computadores'&&parent){const at=name.selectionStart;name.value=name.value.toLocaleUpperCase('pt-BR');try{name.setSelectionRange(at,at)}catch{}}name.setCustomValidity('');refresh()};refresh();form.onsubmit=e=>{e.preventDefault();if(saleType&&!saleType.reportValidity())return;if(equip&&equip.value&&window.CicluzProducaoServico){const r=window.CicluzProducaoServico.definirNomeMaquina(equip.value,nomeMaq.value);if(!r.ok){nomeMaq.setCustomValidity(r.erro||'Não foi possível gravar o nome da máquina.');nomeMaq.reportValidity();nomeMaq.oninput=()=>nomeMaq.setCustomValidity('');return}}const next=formatName(name.value.trim(),parent);if(!next)return;const pool=parent?parent.children:financialGroups[key];if(pool.some(g=>g!==item&&normalized(g.name)===normalized(next))){name.setCustomValidity('Este nome já existe.');name.reportValidity();return}const fees=readOperatorFees();const taxas=readBrandFees();if(typeof taxas==='string'){erroTaxas.textContent=taxas;erroTaxas.scrollIntoView({block:'center'});return}const copias=readBrandCopies();if(typeof copias==='string'){erroTaxas.textContent=copias;erroTaxas.scrollIntoView({block:'center'});return}if(erroTaxas)erroTaxas.textContent='';const machines=operatorMachines?operatorMachines.lerMaquinas():null;if(machines&&machines.erro){form.irParaEtapa(1,machines.erro);return}const costs=operatorMachines?operatorMachines.lerCustos():null;if(costs&&costs.erro){form.irParaEtapa(2,costs.erro);return}const snapshot=structuredClone(financialGroups);const value={...{identityMode:identityMode.value,sigla:compactText(shortCode.value),color:chosenColor.value},...(fees?{fees}:{}),...(Array.isArray(taxas)?{taxas}:{}),...(machines?{maquinas:machines,custosMaquina:costs}:{}),name:next,active,icon:chosen,document:doc.value,...(valueKind?{valueKind:valueKind.value}:{}),...(horario?{computerId:item?.computerId||'',horarioId:horario.value,patrimonioId:equip.value,startTime:item?.startTime||'',endTime:item?.endTime||''}:{}),...(saleType?{saleTypeId:saleType.value}:{}),...(usaPat?{usaPatrimonio:usaPat.ativo}:{}),...(purpose?{purpose:purpose.value}:{})};if(item){Object.assign(item,value);const applyIds=value.valueKind?form.applySubsIds?.():null;if(applyIds?.size)for(const sub of item.children||[])if(applyIds.has(sub.id))sub.valueKind=value.valueKind}else pool.push({id:(crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')),...value,...(!parent?{children:[]}:{})});for(const {alvo,taxa} of copias)alvo.taxas=[...(alvo.taxas||[]),taxa];if(!persistGroups()){financialGroups=snapshot;return}if(copias.length&&window.CicluzComprasUI?.avisar)CicluzComprasUI.avisar('Taxa copiada para: '+[...new Set(copias.map(c=>formatName(c.alvo.name)))].join(', ')+'.');list()};box.append(form);if(window.CicluzComprasUI?.chipsDoSelect){for(const sel of [key!=='computadores'?doc:null,valueKind,identityMode,purpose])if(sel&&sel.isConnected)CicluzComprasUI.chipsDoSelect(sel)}window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(form);name.focus();
  }
  const selected=editId&&(financialGroups[key]||[]).find(t=>t.id===editId);if(selected)edit(selected,null);else list();
 }

@@ -206,19 +206,18 @@ ok(() => { // RET - Tipos de Patrimônio (27/11/2026): nome obrigatório, até 6
   assert.equal(P.validarTipo({ id: 't1', nome: 'NOTEBOOK' }, lista), ''); // editar o próprio tipo (só trocar a letra) vale
   assert.equal(P.validarTipo({ nome: 'Tablet' }, lista), '');
 });
-ok(() => { // P-65 F1 (29/11/2026): grupos e tipos do Anexo A — 14 grupos, 3 que não usam no patrimônio, nenhum nome repetido, todos cabem em 60 letras
+ok(() => { // P-65 (29/11/2026): grupos e tipos do Anexo A — os grupos são os 14 subgrupos de RET › INVESTIMENTO (id fixo), 3 não usam no patrimônio, nenhum nome repetido
   assert.equal(P.GRUPOS_INICIAIS.length, 14);
-  assert.deepEqual(P.GRUPOS_INICIAIS.filter(([, usa]) => !usa).map(([n]) => n), ['Material Elétrico', 'Material Hidráulico', 'Material de Construção']);
-  const tipos = P.GRUPOS_INICIAIS.flatMap(([, , t]) => t);
+  assert.deepEqual(P.GRUPOS_INICIAIS.filter(([, , usa]) => !usa).map(([id]) => id), ['ret-g0s11', 'ret-g0s12', 'ret-g0s13']);
+  const semente = require('fs').readFileSync(require('path').join(__dirname, '..', 'dist', 'groups.js'), 'utf8');
+  P.GRUPOS_INICIAIS.forEach(([id, nome]) => { // cada id existe na semente de RET › INVESTIMENTO, com o mesmo nome (em maiúsculas)
+    const k = semente.indexOf('"id": "' + id + '",'); const m = k < 0 ? null : semente.slice(k).match(/"name": "([^"]+)"/);
+    assert.ok(m, id); assert.equal(P.chaveNome(m[1]), P.chaveNome(nome));
+  });
+  const tipos = P.GRUPOS_INICIAIS.flatMap(([, , , t]) => t);
   assert.equal(new Set(tipos.map(P.chaveNome)).size, tipos.length);
-  assert.equal(new Set(P.GRUPOS_INICIAIS.map(([n]) => P.chaveNome(n))).size, 14);
   tipos.forEach((t) => assert.equal(P.validarTipo({ nome: t }, []), ''));
   P.TIPOS_INICIAIS.forEach((t) => assert.ok(tipos.includes(t))); // Notebook, Computador, Celular ganham o grupo Informática
   assert.equal(P.chaveNome('  Câmara  de X '), 'camara de x');
-  const g = [{ id: 'g1', nome: 'Máquinas' }];
-  assert.match(P.validarGrupo({ nome: ' ' }, g), /nome do grupo/i);
-  assert.match(P.validarGrupo({ nome: 'MAQUINAS' }, g), /Já existe/);
-  assert.equal(P.validarGrupo({ id: 'g1', nome: 'máquinas' }, g), '');
-  assert.match(P.validarGrupo({ nome: 'x'.repeat(61) }, g), /60/);
 });
 console.log('patrimonio-dominio: ' + n + ' grupos de verificação ok');
