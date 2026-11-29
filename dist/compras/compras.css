@@ -811,6 +811,12 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .transferencia-tela .transferencia-valor-cab .stepper-etapa-chip.ativo { font-weight: 700; }
 .transferencia-tela .transferencia-valor-cab .stepper-etapa-chip:disabled { opacity: .75; cursor: default; }
 .transferencia-tela .transferencia-valor-cab .stepper-etapa-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* QUADRO DAS ETAPAS NOS CINZAS DO LIGA/DESLIGA (Rodrigo, 29/11/2026 — por enquanto só neste quadro): o botão da etapa (antes branco) no cinza claro
+   do trilho, o texto e a barra feita no cinza escuro do miolo; ao passar o mouse, o botão fica na cor da tela; contorno lateral esquerdo no cinza escuro. */
+.transferencia-tela .transferencia-valor-cab:has(> .stepper-etapa-barra, .stepper-etapa-barra) { --etapa-trilho: #e9e9eb; --etapa-miolo: #606066; box-shadow: 0 -14px 0 0 var(--layout-gap, #f5f5f7), inset 4px 0 0 var(--etapa-miolo); }
+.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip.ativo { background: var(--etapa-trilho); border-color: var(--etapa-trilho); color: var(--etapa-miolo); }
+.transferencia-tela .stepper-etapa-barra li.feito .stepper-etapa-seg { background: var(--etapa-miolo, #fff); }
+.transferencia-tela .transferencia-valor-cab .stepper-etapa-chip:not(:disabled):hover { background: var(--menu-accent); border-color: var(--etapa-miolo, #fff); color: var(--etapa-miolo, #fff); }
 .transferencia-tela .transferencia-linha-acao:disabled { opacity: .45; cursor: default; }
 @media (max-width: 600px) { .transferencia-tela .stepper-etapa-titulo { font-size: 20px; } }
 /* Os campos do sistema têm regras fixas de altura, borda e fundo (index.html e ui-foundation.css); aqui o que muda é só o valor das variáveis que elas leem, sem !important novo. */
@@ -1428,7 +1434,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-selecao-selo { margin-right: 10px; }
 .compras-selecao-selo[hidden] { display: none; }
 /* Na linha de campo do quadro (sem recuo próprio) a lista desce na largura do quadro, sem passar da borda (o -14 px é da linha do quadro branco). */
-.compras-campo > .compras-escolha-controle > .compras-escolha-lista { margin-left: 0; margin-right: 0; }
+.compras-campo > .compras-escolha-controle > .compras-escolha-lista { margin-left: 4px; margin-right: 0; } /* 4 px: a faixa da linha desce ao lado da lista aberta (29/11/2026) */
 /* Telas antigas (linha em grade, com 12 px de recuo): a lista ocupa as duas colunas e encosta nas bordas do quadro. */
 .form-fields[data-quadro] > .compras-campo > .compras-escolha-controle > .compras-escolha-lista { grid-column: 1 / -1; margin: 12px -12px -12px; }
 /* Linhas com a frase pequena embaixo (Rodrigo, 28/11/2026): o ícone, o nome e o valor ficam no meio da faixa de 52 px, como nas linhas sem frase; a frase
