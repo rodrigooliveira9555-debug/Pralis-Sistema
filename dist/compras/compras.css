@@ -1470,7 +1470,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 #sector-view.financial-groups .icone-contorno { outline: 1.5px solid var(--icone-cor); outline-offset: -1.5px; color: var(--icone-cor); }
 /* TESTE (Rodrigo, 29/11/2026 — a pedido, para ver antes de decidir): a faixa de 4 px no canto esquerdo, como nas Associações, em todo campo de
    quadro, na cor da tela (--menu-accent). As linhas de Associações continuam com a cor da própria origem (regra mais específica acima). */
-.transferencia-tela .transferencia-quadro > .transferencia-linha { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); }
+.transferencia-tela .transferencia-quadro > :is(.transferencia-linha, .transferencia-opcao) { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* a opção (linha + escolha aberta) leva a faixa inteira, também aberta */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(.compras-campo, .account-status, .compras-situacao-quadro, .compras-interruptor, dl.profiles-info) { --linha-sombra: inset 4px 0 0 var(--menu-accent, #eab308); box-shadow: var(--linha-sombra); }
 /* A faixa acompanha o canto arredondado do quadro (Rodrigo, 29/11/2026): a primeira linha arredonda em cima e a ÚLTIMA VISÍVEL embaixo
    (quadro fechado, com uma linha só, arredonda nos dois; ao expandir, o arredondado de baixo passa para o último campo). */
