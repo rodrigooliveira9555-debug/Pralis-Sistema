@@ -1068,7 +1068,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea) { --campo-altura: 34px; --campo-respiro: 0px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > small:empty { display: none; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > :is(p, div, dl, small):empty { display: none; } /* status ou caixa ainda vazia não vira linha solta no quadro (Rodrigo, 29/11/2026) */
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > dl.profiles-info { border: 0; border-radius: 0; background: transparent; } /* a lista de dados (Contratante, Contratado, quem assina) é linha do quadro, sem moldura própria dentro dele */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > dl.profiles-info { border: 0; border-radius: var(--linha-raio, 0); background: transparent; } /* a lista de dados (Contratante, Contratado, quem assina) é linha do quadro, sem moldura própria dentro dele */
 /* Tela Design System no padrão da Transferência: textos e amostras dentro do quadro com o respiro de 14 px; itens como linhas (nome à esquerda, valor à direita). */
 .transferencia-tela.ds-corpo { display: grid; gap: 0; }
 .ds-corpo .ds-quadro > .ds-texto { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--layout-line, #dedee3); font: 400 14px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
@@ -1468,26 +1468,39 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* A faixa acompanha o canto arredondado do quadro (Rodrigo, 29/11/2026): a primeira linha arredonda em cima e a ÚLTIMA VISÍVEL embaixo
    (quadro fechado, com uma linha só, arredonda nos dois; ao expandir, o arredondado de baixo passa para o último campo). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + :not(legend) { --linha-raio: 13px 13px 0 0; border-radius: var(--linha-raio); }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + :is([hidden], [style*="display: none"]) + * { --linha-raio: 13px 13px 0 0; border-radius: var(--linha-raio); } /* a 1ª linha escondida (pergunta que só vale para PF): o arredondado de cima passa para a seguinte */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :not(legend):not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) { --linha-raio: 0 0 13px 13px; border-radius: var(--linha-raio); }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + :not(legend):not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) { --linha-raio: 13px; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + :is([hidden], [style*="display: none"]) + *:not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) { --linha-raio: 13px; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset.compras-so-pergunta > .compras-situacao-quadro { --linha-raio: 13px; border-radius: var(--linha-raio); } /* quadro que mostra só a pergunta (Preencher endereço = Não) */
-/* Linha só de texto dentro do quadro (explicação, sem campo para preencher): a faixa da esquerda é de TRACINHOS retangulares (10 px, vão
-   de 4 px), na cor da tela (Rodrigo, 29/11/2026 — supera os pontinhos); a faixa cheia fica para as linhas com campo. */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > p.profiles-note:not(:empty) { background-image: repeating-linear-gradient(to bottom, var(--menu-accent, #eab308) 0 10px, transparent 10px 14px); background-size: 4px 100%; background-repeat: no-repeat; background-position: left top; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-atividades:is(.incluidas, .excluidas) { padding: 12px 16px 12px 20px; } /* o espaço das setinhas também dentro do quadro do contrato */
 /* Editar dos blocos (Revisão, Visualizar): vazado como Voltar / Cancelar (Rodrigo, 29/11/2026) — só a borda e o texto na cor da tela, sem fundo.
    Usa as variáveis da regra geral do botão (ui-foundation.css), sem regra nova de força. */
 .compras-revisao-editar { --botao-fundo: transparent; --botao-borda: var(--menu-accent, #eab308); --texto-vazado: var(--panel-text, #785600); }
 .compras-revisao-editar:not(:disabled):hover { --botao-fundo: color-mix(in srgb, var(--menu-accent, #eab308) 12%, transparent); --botao-borda: var(--menu-accent, #eab308); }
 /* FAIXA DA ESQUERDA DE CIMA A BAIXO EM TODO QUADRO BRANCO (Rodrigo, 29/11/2026): contínua onde se informa algo (campo, linha de dado da lista);
-   em TRACINHOS onde é título, cabeçalho ou linha de botões. Acompanha o arredondado do quadro (a moldura corta no canto). */
-:root { --faixa-tracos: repeating-linear-gradient(to bottom, var(--menu-accent, #eab308) 0 10px, transparent 10px 14px); }
-/* Formulários: a linha de botões do bloco (Editar, Adicionar, os do contrato) e a de Excluir · Adicionar das listas são tracejadas. */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(.compras-acoes-do-bloco, .compras-form-rodape),
-.transferencia-tela .transferencia-quadro > .compras-item-acoes { background-image: var(--faixa-tracos); background-size: 4px 100%; background-repeat: no-repeat; background-position: left top; }
-/* Lista dos cadastros: a barra de cima (aviso, Novo / Enviar) e o cabeçalho das colunas tracejados; cada linha de dado com a faixa contínua.
-   A faixa da linha mora na 1ª célula (a que fica presa à esquerda ao rolar para o lado) e cobre a altura inteira da linha. */
-.compras-secao > :is(.compras-info-linha, .compras-secao-cab) { background-image: var(--faixa-tracos); background-size: 4px 100%; background-repeat: no-repeat; background-position: left top; }
+   em TRACINHOS onde é título, cabeçalho ou linha de botões. */
+:root { --faixa-tracos: repeating-linear-gradient(to bottom, var(--menu-accent, #eab308) 0 10px, transparent 10px 14px); --faixa-mascara: repeating-linear-gradient(to bottom, #000 0 10px, transparent 10px 14px); }
+/* UM SÓ DESENHO PARA A FAIXA (Rodrigo, 29/11/2026 — "bordas bauladas"): contínua ou tracejada, a faixa é a mesma sombra de 4 px por dentro
+   da linha, que acompanha o arredondado do canto do quadro (em cima e embaixo, do lado esquerdo). A tracejada é essa mesma faixa recortada
+   em tracinhos (máscara, no ::after — o ::before das linhas é o traço que as separa), então faz a mesma curva no canto. A linha da ponta do quadro arredonda com o raio de dentro da moldura. */
+/* Linhas tracejadas: texto do quadro, linha de botões do bloco, Excluir · Adicionar das listas, barra de cima e cabeçalho da lista. */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(p.profiles-note:not(:empty), .compras-acoes-do-bloco, .compras-form-rodape),
+.transferencia-tela .transferencia-quadro > .compras-item-acoes,
+.compras-secao > :is(.compras-info-linha, .compras-secao-cab) { position: relative; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(p.profiles-note:not(:empty), .compras-acoes-do-bloco, .compras-form-rodape)::after,
+.transferencia-tela .transferencia-quadro > .compras-item-acoes::after,
+.compras-secao > :is(.compras-info-linha, .compras-secao-cab)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); -webkit-mask: var(--faixa-mascara); mask: var(--faixa-mascara); pointer-events: none; }
+/* Quadros dos Grupos (transferência): a primeira linha arredonda em cima e a última embaixo, como nos formulários. */
+.transferencia-tela .transferencia-quadro > :first-child { border-radius: 13px 13px 0 0; }
+.transferencia-tela .transferencia-quadro > :not(:has(~ :not([hidden]))) { border-radius: 0 0 13px 13px; }
+.transferencia-tela .transferencia-quadro > :first-child:not(:has(~ :not([hidden]))) { border-radius: 13px; }
+/* Lista dos cadastros: a faixa contínua é do quadro inteiro (desce até o canto de baixo, também no espaço vazio abaixo das linhas); a barra de
+   cima cobre essa faixa com o fundo do quadro e mostra a sua, tracejada, arredondada no canto de cima. Cada linha de dado tem a faixa contínua
+   na 1ª célula (a que fica presa à esquerda ao rolar para o lado), cobrindo a altura inteira da linha. */
+.compras-secao { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); }
+.compras-secao > :is(.compras-info-linha, .compras-secao-cab) { background: var(--theme-card, #fff); }
+.compras-secao > :first-child { border-radius: 11px 11px 0 0; }
 .compras-secao .compras-lista > .compras-linha { overflow: clip; }
 .compras-secao .compras-lista > .compras-linha > :first-child::before { content: ''; position: absolute; left: 0; top: -40px; bottom: -40px; width: 4px; background: var(--menu-accent, #eab308); pointer-events: none; }
 .compras-secao .compras-lista > .compras-linha.compras-linha-cabecalho > :first-child::before { background: var(--faixa-tracos); }
