@@ -1359,7 +1359,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-escolha-resumo { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .compras-escolha-resumo.vazio { opacity: .65; }
 .compras-escolha-resumo .compras-hier-texto { display: grid; text-align: left; min-width: 0; }
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-lista { flex: 1 1 100%; order: 10; margin: 0; border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; max-height: min(52vh, 420px); overflow-y: auto; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-lista { flex: 1 1 100%; order: 10; margin: 0 0 0 4px; border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; max-height: min(52vh, 420px); overflow-y: auto; }
 .compras-escolha-lista[hidden] { display: none; }
 /* A mesma escolha numa linha do quadro branco (modelo 'transferencia') e como campo dentro de uma linha pronta (soControle, U.campoArvore): a linha
    quebra, o escolhido ocupa a coluna do valor e a lista desce na largura toda do quadro. */
@@ -1506,4 +1506,8 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-secao .compras-lista > .compras-linha.compras-linha-cabecalho > :first-child::before { background: var(--faixa-tracos); }
 /* Última linha da lista: o quadro termina rente a ela; a faixa faz a curva do canto de baixo (o traço da 1ª célula desce até o fim da linha e arredonda como o quadro). */
 .compras-secao .compras-lista > .compras-linha.com-acoes:last-child > :first-child::before { bottom: -8px; width: 11px; background: transparent; border-bottom-left-radius: 11px; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* -8 px: a folga de baixo da linha */
+/* Escolha aberta na linha (Nacionalidade, vínculos…): a faixa da linha desce junto, ao lado da busca e da lista (Rodrigo, 29/11/2026). A lista
+   aberta começa 4 px para dentro, para não cobrir a faixa; na última linha do quadro, acompanha a curva do canto. */
+.compras-escolha-linha > .compras-escolha-lista { margin-left: 4px; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha:not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) > .compras-escolha-lista { border-bottom-left-radius: 9px; }
 :where(.compras-secao .compras-lista > .compras-linha > :first-child) { position: relative; } /* sem força: a 1ª célula presa (sticky) continua presa */

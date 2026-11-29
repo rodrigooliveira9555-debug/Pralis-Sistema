@@ -63,7 +63,7 @@
       api.trocar([...api.itens(), r.item]); campoTexto.value = ''; desenhar(); api.mudou();
     };
     campoTexto.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); adicionar(); } });
-    const linhaAdd = el('div', 'compras-form-rodape'); linhaAdd.append(campoTexto, botao('Adicionar', adicionar, 'btn secondary'));
+    const linhaAdd = el('div', 'compras-form-rodape'); linhaAdd.append(campoTexto, U.botaoAdicionarItem('Adicionar', adicionar)); // vazado, como Voltar (29/11/2026)
     const escolherGrupos = botao('Escolher da lista de grupos de despesa', () => {
       msg.textContent = '';
       const meus = new Set(api.itens().map((i) => i.ref).filter(Boolean)); const bloqueados = new Map();
@@ -80,7 +80,11 @@
           api.trocar(itens); desenhar(); api.mudou(); if (avisos.length) msg.textContent = avisos.join(' ');
         },
       });
-    }, 'btn secondary');
+    }, 'btn ghost standard-form-action footer-cancel-accent compras-escolher-grupos');
+    // Vazado na cor de DES - Grupos de Despesas, a mesma das linhas de vínculo (29/11/2026, Rodrigo); a seta já vem aqui (com a classe do
+    // Cancelar, o layout-review poria o X).
+    escolherGrupos.style.setProperty('--menu-accent', U.corOrigem('despesas', '#ef4444'));
+    escolherGrupos.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>');
     function editar(item) {
       U.dialogo({
         titulo: 'Editar atividade', ...cc(cores), rotuloSalvar: 'Salvar',
