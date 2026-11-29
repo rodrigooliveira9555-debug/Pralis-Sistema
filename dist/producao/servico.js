@@ -146,22 +146,76 @@
       d.tiposIniciais = true;
     });
   }
-  const todosOsTipos = () => { garantirTiposIniciais(); return B.dados.tipos.slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')); };
-  /** Tipos para escolher no cadastro do bem: só os ativos, mais o tipo que o bem já tem (mesmo inativo), para não sumir ao editar. */
-  const tiposDoBem = (atual) => todosOsTipos().filter((x) => x.ativo !== false || x.id === atual);
+  /* ---------- Grupos de patrimônio (P-65 F1, 29/11/2026, Rodrigo) ----------
+   * Anexo A do "Formulário de Cadastro de Patrimônio": cada grupo é { id, nome, usaPatrimonio, ativo } e cada tipo passa a ter grupoId (vínculo por id).
+   * Na primeira vez entram os grupos e tipos de PD.GRUPOS_INICIAIS (marcador gruposIniciais), SÓ ACRESCENTANDO: tipo já cadastrado com o mesmo nome
+   * (maiúscula e acento não contam) ganha o grupo se ainda não tem; nada é apagado nem renomeado. Depois quem manda é o cadastro. */
+  function garantirGruposIniciais() {
+    if (B.dados.gruposIniciais) return;
+    B.transacao((d) => {
+      if (d.gruposIniciais) return;
+      const k = PD().chaveNome;
+      PD().GRUPOS_INICIAIS.forEach(([nome, usaPatrimonio, tipos]) => {
+        let g = d.grupos.find((x) => k(x.nome) === k(nome));
+        if (!g) { g = { id: S.novoId('grp'), nome, usaPatrimonio, ativo: true }; d.grupos.push(g); }
+        tipos.forEach((t) => {
+          const x = d.tipos.find((y) => k(y.nome) === k(t));
+          if (x) { if (!x.grupoId) x.grupoId = g.id; } else d.tipos.push({ id: S.novoId('tipo'), nome: t, ativo: true, grupoId: g.id });
+        });
+      });
+      d.gruposIniciais = true; d.tiposIniciais = true;
+    });
+  }
+  const todosOsGrupos = () => { garantirGruposIniciais(); return B.dados.grupos.slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')); };
+  const grupoAtivo = (g) => g && g.ativo !== false && g.usaPatrimonio !== false;
+  /** Grupos para escolher no cadastro do bem: ativos e com "Usa no patrimônio", mais o grupo que o bem já tem. */
+  const gruposDoBem = (atual) => todosOsGrupos().filter((g) => grupoAtivo(g) || g.id === atual);
+  const nomeDoGrupo = (id) => { const g = id && B.dados.grupos.find((x) => x.id === id); return g ? g.nome : ''; };
+  const grupoDoTipo = (tipoId) => { const t = tipoId && B.dados.tipos.find((x) => x.id === tipoId); return t ? t.grupoId || '' : ''; };
+  const tiposDoGrupo = (id) => B.dados.tipos.filter((t) => t.grupoId === id).length;
+  function salvarGrupo(entrada) {
+    garantirGruposIniciais();
+    const nome = texto(entrada.nome);
+    const msg = PD().validarGrupo({ id: entrada.id, nome }, B.dados.grupos);
+    if (msg) return erro(msg);
+    if (entrada.id && !B.dados.grupos.some((x) => x.id === entrada.id)) return erro('Este grupo não existe mais.');
+    let id = entrada.id || '';
+    const campos = { nome, usaPatrimonio: entrada.usaPatrimonio !== false, ativo: entrada.ativo !== false };
+    const ok = B.transacao((d) => {
+      if (id) Object.assign(d.grupos.find((x) => x.id === id), campos);
+      else { id = S.novoId('grp'); d.grupos.push({ id, ...campos }); }
+    });
+    return ok ? { ok: true, id } : erro(NAO_SALVOU);
+  }
+  /** Grupo com tipos não se apaga: o caminho é inativar (ou mudar os tipos de grupo antes). */
+  function excluirGrupo(id) {
+    const q = tiposDoGrupo(id);
+    if (q) return erro('Este grupo tem ' + q + (q === 1 ? ' tipo' : ' tipos') + '. Inative-o ou mude os tipos de grupo antes.');
+    return B.transacao((d) => { d.grupos = d.grupos.filter((x) => x.id !== id); }) ? { ok: true } : erro(NAO_SALVOU);
+  }
+  const todosOsTipos = () => { garantirTiposIniciais(); garantirGruposIniciais(); return B.dados.tipos.slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')); };
+  /**
+   * Tipos para escolher no cadastro do bem: ativos, de grupo ativo que usa no patrimônio (tipo antigo sem grupo também entra) e, com grupoId, só os
+   * daquele grupo; mais o tipo que o bem já tem (mesmo inativo), para não sumir ao editar.
+   */
+  const tiposDoBem = (atual, grupoId) => todosOsTipos().filter((x) => x.id === atual || (x.ativo !== false
+    && (grupoId ? x.grupoId === grupoId : !x.grupoId || grupoAtivo(B.dados.grupos.find((g) => g.id === x.grupoId)))));
   const nomeDoTipo = (id) => { const x = B.dados.tipos.find((y) => y.id === id); return x ? x.nome : ''; };
   const usosDoTipo = (id) => B.dados.bens.filter((b) => b.tipoId === id).length;
-  /** Cadastra ou edita um tipo ({ id?, nome, ativo }). O vínculo do bem é pelo id, então renomear não mexe nos bens. */
+  /** Cadastra ou edita um tipo ({ id?, nome, ativo, grupoId }). O vínculo do bem é pelo id, então renomear não mexe nos bens. */
   function salvarTipoDoBem(entrada) {
-    garantirTiposIniciais();
+    garantirTiposIniciais(); garantirGruposIniciais();
     const nome = texto(entrada.nome);
     const msg = PD().validarTipo({ id: entrada.id, nome }, B.dados.tipos);
     if (msg) return erro(msg);
     if (entrada.id && !B.dados.tipos.some((x) => x.id === entrada.id)) return erro('Este tipo não existe mais.');
+    const grupoId = texto(entrada.grupoId);
+    if (!grupoId) return erro('Escolha o grupo do tipo.');
+    if (!B.dados.grupos.some((g) => g.id === grupoId)) return erro('Este grupo não existe mais.');
     let id = entrada.id || '';
     const ok = B.transacao((d) => {
-      if (id) Object.assign(d.tipos.find((x) => x.id === id), { nome, ativo: entrada.ativo !== false });
-      else { id = S.novoId('tipo'); d.tipos.push({ id, nome, ativo: entrada.ativo !== false }); }
+      if (id) Object.assign(d.tipos.find((x) => x.id === id), { nome, ativo: entrada.ativo !== false, grupoId });
+      else { id = S.novoId('tipo'); d.tipos.push({ id, nome, ativo: entrada.ativo !== false, grupoId }); }
       d.tiposIniciais = true;
     });
     return ok ? { ok: true, id } : erro(NAO_SALVOU);
@@ -677,6 +731,7 @@
   window.CicluzProducaoServico = {
     salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha,
     salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
+    todosOsGrupos, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo, salvarGrupo, excluirGrupo,
     salvarConfig: contar('producao:configurar-produto', salvarConfig), desligarProducao,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,

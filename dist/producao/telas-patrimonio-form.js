@@ -148,7 +148,7 @@
         if (v.categoria && !opcCategoria.some(([k]) => k === v.categoria)) opcCategoria.push([v.categoria, (nomeDe(D.CATEGORIAS, v.categoria) || v.categoria) + ' (cadastro anterior)']);
         const categoria = seletor(opcCategoria, v.categoria || opcoes.categoria || '', 'Selecione');
         if (opcoes.categoria) categoria.disabled = true;
-        // Grupo de patrimônio (19/11/2026, Rodrigo): o grupo e o subgrupo de RET - Grupos de Retiradas em que o bem fica, guardados por id.
+        // Grupo de retiradas (19/11/2026, Rodrigo; chamado "Grupo de patrimônio" até o P-65 F1, que deu esse nome ao grupo do Anexo A): o grupo e o subgrupo de RET - Grupos de Retiradas em que o bem fica, guardados por id.
         // É por ele que o patrimônio aparece dentro do subgrupo na escolha do Objeto do contrato. Opcional; bem antigo continua sem grupo.
         const gruposRet = (window.CicluzComprasDados && window.CicluzComprasDados.gruposPatrimonio) ? window.CicluzComprasDados.gruposPatrimonio() : []; // só Investimento
         const nomeRet = (t) => (typeof formatSystemName === 'function' ? formatSystemName(t) : t);
@@ -160,9 +160,23 @@
         const nomeTec = texto(v.nomeTecnico, { maxLength: 200, placeholder: 'Ex.: Notebook Dell Latitude 5440' });
         const marca = texto(v.marca); const modelo = texto(v.modelo); const serie = livre(texto(v.numeroSerie, { maxLength: 80 }));
         const numero = livre(texto(v.numeroPatrimonio, { maxLength: 40 }));
-        // Tipo do bem (Notebook, Computador, Celular…): só os tipos do cadastro RET - Tipos de Patrimônio (SV.tiposDoBem); o bem guarda só o id. Sem tipo cadastrado, a lista avisa onde cadastrar.
-        const opcTipo = SV.tiposDoBem(v.tipoId).map((x) => [x.id, x.nome + (x.ativo === false ? ' (inativo)' : '')]);
-        const tipoItem = seletor(opcTipo, v.tipoId || '', opcTipo.length ? 'Selecione' : 'Cadastre em RET - Tipos de Patrimônio');
+        // Grupo e Tipo (P-65 F1, 29/11/2026, Rodrigo — Anexo A): o grupo (Máquinas, Informática, Vitrines / Balcões…) filtra os tipos; só grupos que usam no
+        // patrimônio. O bem guarda só o id do tipo: o grupo é o do tipo (um dado só), então trocar o tipo de grupo em RET - Tipos de Patrimônio vale para o bem.
+        // Tipo antigo sem grupo aparece com o Grupo em branco.
+        const grupoInicial = SV.grupoDoTipo(v.tipoId);
+        const grupoItem = seletor(SV.gruposDoBem(grupoInicial).map((g) => [g.id, g.nome + (g.ativo === false || g.usaPatrimonio === false ? ' (inativo)' : '')]), grupoInicial, 'Selecione');
+        const tipoItem = seletor([], '');
+        function pintarTipos() {
+          const antes = tipoItem.value || (tipoItem.dataset.pintado ? '' : v.tipoId || '');
+          const g = grupoItem.value;
+          const manter = antes && (!g || SV.grupoDoTipo(antes) === g) ? antes : '';
+          const opc = SV.tiposDoBem(manter, g).map((x) => [x.id, x.nome + (x.ativo === false ? ' (inativo)' : '')]);
+          tipoItem.replaceChildren(new Option(opc.length ? 'Selecione' : g ? 'Nenhum tipo neste grupo' : 'Cadastre em RET - Tipos de Patrimônio', ''), ...opc.map(([id, n]) => new Option(n, id)));
+          tipoItem.value = manter; tipoItem.dataset.pintado = '1';
+        }
+        pintarTipos();
+        grupoItem.addEventListener('change', pintarTipos);
+        tipoItem.addEventListener('change', () => { const g = SV.grupoDoTipo(tipoItem.value); if (g && grupoItem.value !== g) { grupoItem.value = g; pintarTipos(); } });
         // Nome da máquina (P-64 E2): o nome configurado no computador, o mesmo do histórico de vendas; também se edita no subgrupo de VND - Grupos de Vendas.
         const nomeMaq = livre(texto(v.nomeMaquina, { maxLength: 60, placeholder: 'Ex.: TNP-PC-CXPDV-1' }));
         const gerar = bolinha('Gerar o próximo número de patrimônio', '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>', () => { numero.value = PD.proximoNumero(S.patrimonio.dados.bens.filter((x) => !b || x.id !== b.id)); });
@@ -231,7 +245,7 @@
         secao('Classificação', campo('Tipo de bem', tipoBem), campo('Natureza', natureza), rotSit, sitNota, rotCons, campo('Data de cadastro', dataCad)),
         secao('Quantidade', campo('Unidade de medida', unidade), campo('Quantidade de unidades', quantidade), conjunto),
         secEspec1, secProducao);
-        e1.append(secao('Cadastro simples', campo('Nome simplificado *', nome), campo('Tipo', tipoItem), campo('Nome da máquina', nomeMaq), campo('Grupo de patrimônio', grupoRet), campo('Marca', marca), campo('Modelo', modelo), campo('Número de série', serie), campoNumero), secao('Cadastro completo', chaveCompleto), completoTodo);
+        e1.append(secao('Cadastro simples', campo('Nome simplificado *', nome), campo('Grupo', grupoItem), campo('Tipo', tipoItem), campo('Nome da máquina', nomeMaq), campo('Grupo de retiradas', grupoRet), campo('Marca', marca), campo('Modelo', modelo), campo('Número de série', serie), campoNumero), secao('Cadastro completo', chaveCompleto), completoTodo);
         // Tipo de bem sugerido pela categoria, enquanto a pessoa não escolher.
         let tipoTocado = Boolean(v.tipoBem);
         tipoBem.addEventListener('change', () => { tipoTocado = true; });
@@ -672,7 +686,7 @@
           const nomeFornecedor = (id) => (id ? S.nomeFornecedor(id) : '');
           const t = PD.totaisComponentes(d.pecas); const principal = d.imagens.find((i) => i.principal);
           const grupos = [
-            [1, 'Cadastro', [['Identificação', d.nome], ['Nome técnico', d.nomeTecnico], ['Categoria', nomeDe(D.CATEGORIAS, d.categoria)], ['Tipo', d.tipoId ? SV.nomeDoTipo(d.tipoId) : ''], ['Nome da máquina', d.nomeMaquina], ['Grupo de patrimônio', (opcRet.find(([k]) => k === (d.grupoRetId ? d.grupoRetId + '|' + (d.subgrupoRetId || '') : '')) || [])[1] || ''], ['Marca', d.marca], ['Modelo', d.modelo], ['Número de série', d.numeroSerie], ['Número de patrimônio', d.numeroPatrimonio], ['Valor', d.valor != null ? dinheiro(d.valor) : '']]],
+            [1, 'Cadastro', [['Identificação', d.nome], ['Nome técnico', d.nomeTecnico], ['Categoria', nomeDe(D.CATEGORIAS, d.categoria)], ['Grupo', SV.nomeDoGrupo(SV.grupoDoTipo(d.tipoId))], ['Tipo', d.tipoId ? SV.nomeDoTipo(d.tipoId) : ''], ['Nome da máquina', d.nomeMaquina], ['Grupo de retiradas', (opcRet.find(([k]) => k === (d.grupoRetId ? d.grupoRetId + '|' + (d.subgrupoRetId || '') : '')) || [])[1] || ''], ['Marca', d.marca], ['Modelo', d.modelo], ['Número de série', d.numeroSerie], ['Número de patrimônio', d.numeroPatrimonio], ['Valor', d.valor != null ? dinheiro(d.valor) : '']]],
             [2, 'Imagens e documentos', [['Imagem principal', principal ? principal.name : ''], ['Imagens', d.imagens.length ? String(d.imagens.length) : ''], ['Documentos anexados', d.documentos.length ? String(d.documentos.length) : '']]],
             [3, 'Localização', [['Empresa', d.localizacao.empresa], ['Unidade', d.localizacao.unidade], ['Setor / local', d.localId ? S.nomeLocal(d.localId) : d.localizacao.departamento], ['Responsável', d.responsavel.nome]]],
             [4, 'Composição', [['Especificação técnica', d.informarEspecificacao ? 'Informada' : ''], ['Utilizado na produção', d.usadoNaProducao ? 'Sim' + (d.capacidade ? ' — capacidade ' + CD.numero(d.capacidade.valor) + ' ' + d.capacidade.unidade : '') : ''], ['Utensílios utilizados', d.utensiliosIds.length ? String(d.utensiliosIds.length) : ''], ['Materiais', d.materiais.join(', ')], ['Ficha técnica', d.fichaTecnica ? d.fichaTecnica.name : ''], ['Peças (tipos)', t.tipos ? String(t.tipos) : ''], ['Unidades de peças', t.unidades && t.tipos ? String(t.unidades) : ''], ['Patrimônios vinculados', d.vinculados.length ? String(d.vinculados.length) : '']]],

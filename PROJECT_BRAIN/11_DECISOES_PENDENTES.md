@@ -347,3 +347,4 @@ lugar da Situação; energia gás/elétrica/outro; 3 voltagens; 13 materiais; or
 antes; (4) custo total = valor + frete + instalação — saem "Descontos" e "Custos adicionais" de hoje?; (5) taxa e vida útil entram só como sugestão editável, vida
 útil em branco até o contador confirmar?
 **Pedido (Rodrigo, 29/11/2026):** registrar e começar pela F1.
+**F1 feita (29/11/2026, branch `feat/patrimonio-grupos-tipos`, não publicada):** RET - Tipos de Patrimônio passa a ter Grupos (14 do Anexo A, chave "Usa no patrimônio") e cada tipo um grupo (obrigatório ao salvar); no bem, Grupo antes do Tipo, que fica filtrado pelo grupo (só grupos que usam no patrimônio); o antigo "Grupo de patrimônio" (RET › Investimento) passa a se chamar "Grupo de retiradas". A Categoria (CIS/UTS/MAC/MOB/VE) continua como está até a resposta (3). Continuam abertas (1) a (5).

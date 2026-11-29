@@ -378,10 +378,47 @@
     if (tipos.some((x) => x.id !== (t && t.id) && chave(x.nome) === chave(n))) return 'Já existe um tipo de patrimônio com este nome.';
     return '';
   }
+  /**
+   * Grupos e tipos do Anexo A do "Formulário de Cadastro de Patrimônio" (P-65 F1, 29/11/2026, Rodrigo): classificação comum para investimento, manutenção e
+   * patrimônio. Cada grupo diz se é usado no patrimônio; só os que usam aparecem no cadastro do bem. Entram uma vez só (marcador gruposIniciais); depois quem
+   * manda é o cadastro RET - Tipos de Patrimônio. Detalhes como pia, porta de vidro ou nº de portas vão na descrição/modelo, não no tipo.
+   */
+  const GRUPOS_INICIAIS = [
+    ['Máquinas', true, ['Masseira', 'Batedeira', 'Cilindro', 'Divisora', 'Boleadora', 'Modeladora', 'Misturadora de massa / recheio', 'Processador de alimentos', 'Máquina de salgado',
+      'Máquina de gelo', 'Câmara de fermentação / refrigeração', 'Forno turbo', 'Forno lastro', 'Fogão', 'Micro-ondas', 'Fatiadora de frios', 'Fritadeira', 'Extratora de laranja', 'Cafeteira']],
+    ['Equipamentos', true, ['Freezer horizontal', 'Freezer vertical', 'Geladeira', 'Balança', 'Seladora', 'Embaladora a vácuo', 'Lava-louça', 'Máquina de lavar', 'Lavadora de alta pressão',
+      'Ar-condicionado', 'Televisão', 'Leitor de código de barras', 'Câmera de segurança', 'DVR']],
+    ['Informática', true, ['Celular', 'Computador', 'Impressora', 'Monitor', 'Mouse', 'Nobreak', 'Notebook', 'PDV / terminal de caixa', 'Roteador / switch', 'Servidor', 'Tablet', 'Teclado']],
+    ['Vitrines / Balcões', true, ['Balcão de apoio refrigerado', 'Balcão de apoio seco', 'Balcão de atendimento refrigerado', 'Balcão de atendimento seco', 'Balcão de cocção',
+      'Buffet expositor aquecido', 'Buffet expositor refrigerado', 'Buffet expositor seco', 'Freezer expositor', 'Geladeira expositora', 'Mesa expositora estufa', 'Mesa expositora mista',
+      'Mesa expositora refrigerada', 'Mesa expositora seca', 'Prateleira expositora seca', 'Vitrine / balcão caixa', 'Vitrine / balcão estufa', 'Vitrine / balcão refrigerado',
+      'Vitrine / balcão seco', 'Vitrine / vasca de pão']],
+    ['Mobiliário', true, ['Mesa', 'Cadeira', 'Bancada', 'Armário', 'Estante', 'Prateleira', 'Arquivo', 'Carrinho / armário esqueleto', 'Carrinho / armário fechado']],
+    ['Utensílios', true, ['Garfo', 'Faca', 'Colher', 'Concha', 'Pegador', 'Espátula', 'Espumadeira', 'Frigideira', 'Panela', 'Forma', 'Assadeira 60x70', 'Assadeira 70x30', 'Bandeja',
+      'Tábua de corte', 'Pote', 'Recipiente', 'Copo', 'Xícara', 'Taça', 'Prato', 'Pires', 'Pasta', 'Grampeador', 'Porta-clips']],
+    ['Ferramentas', true, ['Ferramentas manuais', 'Ferramentas elétricas', 'Escada', 'Carrinho de carga / paleteira']],
+    ['Veículos', true, ['Carro', 'Caminhonete', 'Caminhão', 'Moto', 'Micro-ônibus', 'Ônibus']],
+    ['Benfeitoria Estrutura Física', true, ['Reforma de piso', 'Reforma de parede', 'Reforma de forro', 'Pintura de obra']],
+    ['Benfeitoria Elétrica', true, ['Reforma da instalação elétrica']],
+    ['Benfeitoria Hidráulica', true, ['Reforma da instalação hidráulica']],
+    ['Material Elétrico', false, ['Fio / cabo', 'Disjuntor', 'Quadro de distribuição', 'Padrão de energia', 'Tomada / interruptor', 'Lâmpada', 'Luminária']],
+    ['Material Hidráulico', false, ['Cano', 'Conexão', 'Registro', 'Torneira', "Caixa d'água", "Bomba d'água", 'Tampa de esgoto', 'Caixa de gordura', 'Louça sanitária']],
+    ['Material de Construção', false, ['Piso', 'Azulejo', 'Rejunte', 'Argamassa', 'Cimento', 'Areia', 'Tijolo / bloco', 'Tinta', 'Telha', 'Forro', 'Porta', 'Janela', 'Vidro']],
+  ];
+  /** Chave de comparação de nome (maiúscula, acento e espaço a mais não contam). */
+  const chaveNome = (s) => String(s || '').replace(/\s+/g, ' ').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  /** Grupo de patrimônio (P-65 F1): nome obrigatório, até 60 letras e sem repetir outro grupo. Devolve a mensagem ou ''. */
+  function validarGrupo(g, grupos = []) {
+    const n = String((g && g.nome) || '').replace(/\s+/g, ' ').trim();
+    if (!n) return 'Informe o nome do grupo.';
+    if (n.length > 60) return 'O nome do grupo tem no máximo 60 letras.';
+    if (grupos.some((x) => x.id !== (g && g.id) && chaveNome(x.nome) === chaveNome(n))) return 'Já existe um grupo com este nome.';
+    return '';
+  }
   const etapas = () => ['Cadastro e identificação', 'Imagens e documentação', 'Localização e responsabilidade', 'Composição e componentes', 'Aquisição, financeiro e depreciação', 'Manutenção, controle e revisão'];
 
   return {
-    TIPOS_INICIAIS, validarTipo, CATEGORIAS_PATRIMONIO, CATEGORIAS_PRODUCAO, CATEGORIAS_UTENSILIO, UNIDADES_MEDIDA, UNIDADES_DIMENSAO, UNIDADES_PESO, VOLTAGENS, TIPOS_ENERGIA, UNIDADES_GAS, MATERIAIS, TECNICAS_OCULTAS,
+    TIPOS_INICIAIS, validarTipo, GRUPOS_INICIAIS, validarGrupo, chaveNome, CATEGORIAS_PATRIMONIO, CATEGORIAS_PRODUCAO, CATEGORIAS_UTENSILIO, UNIDADES_MEDIDA, UNIDADES_DIMENSAO, UNIDADES_PESO, VOLTAGENS, TIPOS_ENERGIA, UNIDADES_GAS, MATERIAIS, TECNICAS_OCULTAS,
     CATEGORIAS_NOVAS, TIPOS_BEM, NATUREZAS, SITUACOES, CONSERVACAO, TIPOS_IMAGEM, TIPOS_DOCUMENTO, TIPOS_RESPONSABILIDADE, TIPOS_MOVIMENTACAO, TIPOS_AQUISICAO, METODOS_DEPRECIACAO,
     TIPOS_MANUTENCAO, SITUACOES_MANUTENCAO, SITUACOES_PECA, MOTIVOS_BAIXA, RESULTADOS_INSPECAO, TIPOS_ARQUIVO_IMAGEM, TIPOS_ARQUIVO_DOCUMENTO, LIMITES, TECNICAS,
     camposTecnicos, totalPeca, totaisComponentes, valorTotalAquisicao, prazoRestante, proximoNumero, criaCiclo, valorDoConjunto, normalizar, validar, mudancas, etapas, dataValida, r2,
