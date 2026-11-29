@@ -1400,7 +1400,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + .profiles-note:last-child { display: flex; align-items: center; min-height: var(--linha-altura, 52px); box-sizing: border-box; padding: 8px 14px; margin: 0; }
 
 /* Ações de uma lista de quadros repetidos (U.acoesDaLista, Rodrigo 28/11/2026): Excluir (vazado) e Adicionar (cheio) do mesmo tamanho, lado a lado, fora do quadro. */
-.compras-item-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 8px; justify-content: start; margin: 8px 0 0; }
+.compras-item-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 8px; justify-content: start; margin: 6px 0 0; }
 .compras-item-acoes[hidden], .compras-item-acoes:empty { display: none; }
 .compras-item-acoes > .compras-item-acao { display: contents; }
 @media (max-width: 600px) { .compras-item-acoes .btn { padding-left: 12px; padding-right: 8px; gap: 6px; } }
@@ -1448,11 +1448,15 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-rotulo { font-weight: 500; color: var(--layout-ink, #27272a); }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > small { padding-left: 56px; } /* os nomes vinculados começam na coluna do nome da linha */
 @media (max-width: 600px) { :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-rotulo { flex: 1 1 0; max-width: none; } :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-escolha-abre { flex: none; white-space: nowrap; } } /* no celular o nome ocupa o meio e "Vincular" fica inteiro à direita */
-/* Taxas dentro da bandeira (Rodrigo, 28/11/2026): Excluir · Adicionar taxa a 12 px do bloco Associações e 16 px da taxa seguinte. */
-.fee-brand-regras .compras-item-acoes { margin: 12px 0 16px; }
+/* Taxas dentro da bandeira: Excluir · Adicionar taxa a 6 px do bloco Associações (a mesma do título ao quadro, 29/11/2026) e 16 px da taxa seguinte. */
+.fee-brand-regras .compras-item-acoes { margin: 6px 0 16px; }
 /* Blocos do contrato com botões fora do quadro (Rodrigo, 29/11/2026): os botões a 12 px do quadro, como o Excluir · Adicionar das listas. */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-bloco-com-acoes > .compras-fieldset { margin-bottom: 0; }
-.compras-bloco-com-acoes { margin-bottom: 12px; } /* do botão ao próximo quadro, o mesmo espaço de quadro a quadro */
+/* ESPAÇO DO BOTÃO EMBAIXO DO QUADRO (Rodrigo, 29/11/2026): do quadro ao botão (Editar, Excluir · Adicionar, botões do bloco) a mesma distância do
+   título ao quadro (6 px); do botão ao próximo título, a mesma de um quadro sem botão ao próximo título. Vale na Revisão e nos blocos do contrato. */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) :is(.compras-revisao-bloco, .compras-bloco-com-acoes) > .compras-fieldset { margin-bottom: 0; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) :is(.compras-revisao-bloco, .compras-bloco-com-acoes) { gap: 6px; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-bloco-com-acoes { margin-bottom: 12px; } /* + o espaço da etapa = os mesmos 33 px de quadro sem botão */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-revisao-bloco { margin-bottom: 8px; }
 /* Ícone da bandeira que não é logo (Rodrigo, 29/11/2026): só a moldura e o desenho na cor, fundo transparente (contornoDaBandeira em groups.js). */
 #sector-view.financial-groups .icone-contorno { outline: 1.5px solid var(--icone-cor); outline-offset: -1.5px; color: var(--icone-cor); }
 /* TESTE (Rodrigo, 29/11/2026 — a pedido, para ver antes de decidir): a faixa de 4 px no canto esquerdo, como nas Associações, em todo campo de
