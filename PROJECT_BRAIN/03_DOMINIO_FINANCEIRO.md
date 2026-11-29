@@ -79,3 +79,9 @@ Investimento, Sócios, Pró-labore, Participação (4 grupos, 12 subgrupos).
 Os destinos contábeis de Roubo/Furto, Sobra/Perda, Colaboradores e Sócios, e o −66,6% da
 Alimentação, **não estão explicados** nos documentos. Antes de virar regra de sistema, confirmar com
 Rodrigo e cruzar com o `19_REGISTRO_DE_REGRAS` do sistema principal (doc 11).
+
+## Endereço completo nos cadastros (Rodrigo, 29/11/2026)
+Empresa, cliente, fornecedor, assinante e representante: o endereço vai com CEP, rua, número, complemento, bairro, cidade e UF
+(`CicluzComprasDominio.faltaNoEndereco`). Onde ele é obrigatório (empresa, cliente PJ em etapas, cliente e fornecedor pessoa física, assinante e
+representante informados) não salva sem todos; onde é opcional (Preencher endereço), o que for informado vai completo. Supera "menos o
+complemento". O cadastro de colaborador (exportação ConPlus) não mudou.
