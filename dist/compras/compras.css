@@ -1117,7 +1117,7 @@ body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel > .head[da
 .transferencia-tela .transferencia-linha { min-height: var(--linha-altura); }
 .people-complete-pickbox > label { min-height: var(--linha-altura); }
 @media (hover: hover) {
-  .people-complete-pickbox > label:hover, .transferencia-tela .transferencia-quadro > :is(button, label, div):not(.transferencia-valor-cab, .transferencia-bloco):hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
+  .people-complete-pickbox > label:hover, .transferencia-tela .transferencia-quadro > :is(button, label, div):not(.transferencia-valor-cab, .transferencia-bloco, .account-biblioteca-fora):hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
 }
 /* DUAS REAÇÕES DIFERENTES (Rodrigo, 26/11/2026; desde a mesma data vale também para os redondos do cabeçalho da lista — "‹ ›", "!" — e da linha de explicação): (1) passar o mouse na LINHA sombreia a linha inteira; (2) passar o mouse no BOTÃO REDONDO da linha pinta só o botão com a cor do cabeçalho. Em repouso todo botão redondo de linha é um círculo cinza com o ícone cinza (o de excluir fica vermelho só ao passar). Vale para toda linha de qualquer tela. */
 body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferencia-linha, .compras-fieldset, .form-fields[data-quadro], .grupo-quadro, .people-complete-pickbox, .doc-capture-actions, .compras-secao-cab, .compras-info-linha, .escolha-barra, .compras-doc-acoes, .compras-recorr-pers, .compras-aniv-campo, .compras-atividade-acoes, .compras-modelo-clausula, .compras-modelo-campo, .folha-mes, .transferencia-opcoes, .org-mapa-topico-acoes, .org-mapa-zoom, .job-inline-tools, .identity-pick) :is(.compras-redondo, .shortcut-circle, .transferencia-circulo, .local-search-toggle, .escolha-expandir):not(.x1):not(.x2) { --busca-fundo: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); --busca-borda: transparent; --busca-texto: var(--muted, #71717a); background: var(--busca-fundo); color: var(--busca-texto); border-color: transparent; box-shadow: none; }
@@ -1148,14 +1148,18 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
    o botão fora do quadro): botão cinza numa linha branca, com a faixa da esquerda; ao abrir, a busca, o Estilo e os removidos descem como
    linhas do mesmo quadro (sem moldura própria), e o quadro cresce para baixo. */
 .account-biblioteca-fora { display: grid; gap: 10px; min-width: 0; }
-.transferencia-tela .transferencia-quadro > .account-biblioteca-fora { padding: 10px 14px 12px; border-top: 1px solid var(--layout-line, #dedee3); }
+.transferencia-tela .transferencia-quadro > .account-biblioteca-fora { padding: 0; gap: 0; border-top: 1px solid var(--layout-line, #dedee3); }
+.transferencia-quadro > .account-biblioteca-fora > .job-inline-extra { gap: 0; }
+/* Cada linha de dentro tem o próprio recuo; o mouse pinta só a linha em que está (não o bloco inteiro), com a faixa da esquerda por cima. */
+.transferencia-quadro > .account-biblioteca-fora :is(.linha-com-seta, .job-inline-search) { padding: 10px 14px; }
+.transferencia-quadro > .account-biblioteca-fora :is(.linha-com-seta, .job-inline-search):hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); }
 /* Linha com seta: o botão que abre e fecha uma parte à esquerda, a setinha na ponta direita (como "Mais ícones"); gira quando aberta. */
 .linha-com-seta { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .linha-com-seta > .linha-seta { margin-left: auto; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted, #71717a); display: grid; place-items: center; cursor: pointer; }
 .linha-com-seta > .linha-seta:hover { color: var(--menu-accent, #eab308); }
 .linha-com-seta > .linha-seta svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .linha-com-seta:has(> [aria-expanded="true"]) > .linha-seta svg { transform: rotate(180deg); }
-.transferencia-quadro > .account-biblioteca-fora :is(.job-inline-tools.job-inline-tools-quadro, .job-removed-quadro:not([hidden])) { border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; margin: 0 -14px; width: auto; max-width: none; background: transparent; }
+.transferencia-quadro > .account-biblioteca-fora :is(.job-inline-tools.job-inline-tools-quadro, .job-removed-quadro:not([hidden])) { border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; margin: 0; width: auto; max-width: none; background: transparent; }
 /* Botões retangulares de ação fora do quadro: no tamanho dos outros botões de ação (largura do texto, mínimo 128 px), encostados à esquerda. */
 /* Os três botões (Buscar mais opções, Ver/Fechar removidos, Esvaziar removidos) com a MESMA largura, alinhados uns embaixo dos outros. */
 .account-biblioteca-fora :is(.job-more-options, .library-action, .library-empty) { justify-self: start; width: 200px; min-width: 0; max-width: 100%; margin: 0; }
