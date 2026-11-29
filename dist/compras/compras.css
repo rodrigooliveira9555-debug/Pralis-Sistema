@@ -484,10 +484,6 @@ body.dark-theme .compras-escolha-opcao.ativo { color: #f2f1f6; }
 .compras-recorr-resumo { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--menu-accent) 8%, var(--theme-card, #fff)); font: 600 var(--ui-text)/var(--ui-text-line) var(--ui-font); }
 .compras-recorr-resumo.pendente { font-weight: 400; color: var(--navigation-ink, #6d6c76); }
 .compras-recorr-dialogo .compras-recorr-linha > select { flex: 1 1 100px; }
-.compras-sm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start; }
-.compras-sm > small { grid-column: 1 / -1; }
-.compras-sm > .compras-situacao-quadro { grid-column: auto; }
-@media (max-width: 560px) { .compras-sm { grid-template-columns: minmax(0, 1fr); } }
 .compras-valor-resumo:empty { display: none; }
 .compras-doc-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .compras-doc-acoes .compras-redondo, .compras-recorr-pers .compras-redondo, .compras-aniv-campo .compras-redondo, .compras-atividade-acoes .compras-redondo, .compras-modelo-clausula .compras-redondo, .compras-modelo-campo .compras-redondo, .folha-mes .compras-redondo, .transferencia-opcoes .compras-redondo { flex: none; width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
@@ -559,7 +555,6 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 /* Padrão do sistema (18/11/2026, Rodrigo): editar redondo na cor do cabeçalho; excluir redondo em vermelho. */
 :is(.compras-dialog,.compras-view) .compras-redondo.perigo{background:var(--cicluz-danger,#ef4444);border-color:var(--cicluz-danger,#ef4444);color:#fff} /* ícone branco sobre o vermelho (23/11/2026) */
 /* Objeto do contrato: os três botões (Grupo de produtos, Grupo de despesas, Grupo de patrimônios) têm o mesmo tamanho. */
-.compras-objeto-origem .compras-titulo-botao{width:240px;max-width:100%;justify-content:space-between}
 /* Objeto do contrato: o texto do chip acompanha a cor da origem daquela lista. */
 .compras-atividade-vazia{border:0;padding:4px 0}
 /* Joinha (19/11/2026, Rodrigo): para cima é sempre azul (incluso, sim, aprovado) e para baixo é sempre vermelho (não incluso, não, reprovado), em qualquer origem. */
@@ -1020,7 +1015,7 @@ body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-val
 .transferencia-tela .transferencia-linha-abre { cursor: pointer; }
 /* FORMULÁRIOS LINHA POR LINHA NO PADRÃO APPLE — família Compras (Rodrigo, 26/11/2026): grupo = título pequeno em cima + quadro branco de cantos 12 px; campo = linha de 52 px (nome à esquerda, controle à direita) com divisor cinza; campo sem moldura; sombreado na linha ao passar o mouse ou focar. Cobre tudo que usa U.campo dentro de .compras-fieldset nas janelas .compras-form-padrao. As regras antigas de .single-field-block têm !important (padding 0, borda), por isso o respiro lateral vai nos filhos e o divisor é um ::before. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset { position: relative; display: block; margin: 30px 0 16px; padding: 0; border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; background: var(--theme-card, #fff); }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > legend { position: absolute; top: -24px; left: 4px; padding: 0; font: 600 12px/16px var(--ui-font); color: var(--muted, #73737a); }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > legend { position: absolute; top: auto; bottom: calc(100% + 8px); left: 4px; padding: 0; font: 600 12px/16px var(--ui-font); color: var(--muted, #73737a); } /* ancorado pela base: título que quebra em duas linhas (320 px) cresce para cima, sem cobrir o quadro */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > :not(legend) { position: relative; margin: 0; border-radius: 0; box-shadow: none; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > :not(legend) ~ :not(legend)::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--layout-line, #dedee3); pointer-events: none; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .account-status, :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-situacao-quadro { border: 0; background: transparent; padding: 12px 16px; }
@@ -1081,6 +1076,8 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 /* ALTURA ÚNICA DAS LINHAS (Rodrigo, 26/11/2026): o campo dentro da linha não tem altura nem respiro próprios; quem manda é a linha (52 px). As regras gerais de campo (com #sector-view dentro de :is()) só cedem pelas variáveis, repetindo o mesmo prefixo. */
 body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea) { --campo-altura: 34px; --campo-respiro: 0px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > small:empty { display: none; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > :is(p, div, dl, small):empty { display: none; } /* status ou caixa ainda vazia não vira linha solta no quadro (Rodrigo, 29/11/2026) */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > dl.profiles-info { border: 0; border-radius: 0; background: transparent; } /* a lista de dados (Contratante, Contratado, quem assina) é linha do quadro, sem moldura própria dentro dele */
 /* Tela Design System no padrão da Transferência: textos e amostras dentro do quadro com o respiro de 14 px; itens como linhas (nome à esquerda, valor à direita). */
 .transferencia-tela.ds-corpo { display: grid; gap: 0; }
 .ds-corpo .ds-quadro > .ds-texto { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--layout-line, #dedee3); font: 400 14px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
@@ -1092,7 +1089,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .ds-corpo .ds-amostra-linha > .ds-amostra { margin: 0; }
 /* MEDIDAS EXATAS DA REFERÊNCIA (Nova Transferência): título do grupo 13/18 peso 600 a 6 px do quadro; 12 px entre um grupo e o próximo; linhas centralizadas. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset { margin: 36px 0 12px; }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > legend { top: -24px; font: 600 13px/18px var(--ui-font); }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > legend { bottom: calc(100% + 6px); font: 600 13px/18px var(--ui-font); }
 .transferencia-tela.ds-corpo { gap: 12px; }
 .ds-corpo .ds-item { align-items: center; }
 .ds-corpo .ds-quadro > .ds-texto { padding: 14px; }
@@ -1454,5 +1451,15 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .compras-campo-icone { width: 30px; height: 30px; margin: 0 5px 0 -5px; border-radius: 26%; background: var(--assoc-cor); color: #fff; }
 .transferencia-tela .transferencia-quadro.compras-associacoes > .compras-associacao > .transferencia-linha-rotulo { font-weight: 500; color: var(--layout-ink, #27272a); }
 .transferencia-tela .transferencia-secao-titulo.compras-associacoes-titulo { margin: 12px 0 6px; } /* 12 px do quadro de cima, 6 px do próprio quadro (medidas de grupo) */
+/* As mesmas linhas dentro de um quadro dos cadastros (.compras-fieldset), como os vínculos do Objeto do contrato (Rodrigo, 29/11/2026). */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao { background: color-mix(in srgb, var(--assoc-cor) 32%, var(--theme-card, #fff)); cursor: pointer; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao + .compras-associacao::before { background: color-mix(in srgb, var(--assoc-cor) 45%, var(--layout-line, #dedee3)); }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-campo-icone { width: 30px; height: 30px; margin: 0 -9px 0 9px; border-radius: 26%; background: var(--assoc-cor); color: #fff; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-rotulo { font-weight: 500; color: var(--layout-ink, #27272a); }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > small { padding-left: 56px; } /* os nomes vinculados começam na coluna do nome da linha */
+@media (max-width: 600px) { :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-rotulo { flex: 1 1 0; max-width: none; } :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-escolha-abre { flex: none; white-space: nowrap; } } /* no celular o nome ocupa o meio e "Vincular" fica inteiro à direita */
 /* Taxas dentro da bandeira (Rodrigo, 28/11/2026): Excluir · Adicionar taxa a 12 px do bloco Associações e 16 px da taxa seguinte. */
 .fee-brand-regras .compras-item-acoes { margin: 12px 0 16px; }
+/* Blocos do contrato com botões fora do quadro (Rodrigo, 29/11/2026): os botões a 12 px do quadro, como o Excluir · Adicionar das listas. */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-bloco-com-acoes > .compras-fieldset { margin-bottom: 0; }
+.compras-bloco-com-acoes { margin-bottom: 12px; } /* do botão ao próximo quadro, o mesmo espaço de quadro a quadro */

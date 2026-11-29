@@ -441,7 +441,6 @@
     // O rótulo com "salário" faria o field-validation.js tratar o campo como dinheiro: o nome para leitor de tela evita isso.
     smPct.setAttribute('aria-label', 'Percentual sobre o mínimo (%)');
     U.mascaraPercentual(smPct); // mostra o "%" enquanto digita
-    const smBox = el('div', 'compras-largo compras-sm');
     /* Percentual ↔ valor pelo salário mínimo vigente (18/11/2026, aprovado pelo Rodrigo). O valor do salário vem de Configurações →
        Diversos → Salário Mínimo Vigente. Digitar o percentual calcula o valor; digitar o valor calcula o percentual. Sem salário
        cadastrado, nada é calculado. Contrato já gravado abre como foi salvo: só um aviso diz quando o salário mudou. */
@@ -478,7 +477,9 @@
       if (pct != null) smPct.value = String(pct).replace('.', ',') + '%';
       pintarSm();
     });
-    smBox.append(smQuadro, smRefCampo, smPctCampo, smCadastrar, smNota);
+    // Em linha, como as outras chaves do quadro (29/11/2026, Rodrigo): a chave da referência à direita, sem quadro dentro da linha; o
+    // mínimo vigente (com "Cadastrar" quando não há) e o percentual (com a nota do cálculo) são as linhas seguintes do mesmo quadro.
+    smQuadro.classList.add('compras-largo'); smRefCampo.append(smCadastrar); smPctCampo.append(smNota);
     const cInicio = entrada('date', ct.inicio || '');
     const cFim = entrada('date', ct.fim || '');
     const cReajuste = seletor(D.REAJUSTES_CONTRATO, ct.reajuste || '', 'Selecione');
@@ -489,7 +490,7 @@
     cObs.rows = 3; cObs.maxLength = 2000; cObs.value = ct.observacoes || '';
     const obsCampo = campo('Observações do contrato', cObs);
     obsCampo.classList.add('compras-largo');
-    cDados.append(notaMensal, formaCampo, vencDataCampo, diaPagtoCampo, rec.no, valorCampo, smBox, campo('Início da vigência', cInicio), campo('Término da vigência', cFim),
+    cDados.append(notaMensal, formaCampo, vencDataCampo, diaPagtoCampo, rec.no, valorCampo, smQuadro, smRefCampo, smPctCampo, campo('Início da vigência', cInicio), campo('Término da vigência', cFim),
       campo('Reajuste', cReajuste, 'Só o índice combinado; o sistema não calcula o reajuste.'), percentualCampo, obsCampo);
     // Mostra ou esconde os blocos do contrato conforme "Tem contrato?" (a função de verdade é ligada quando a etapa Contrato é montada).
     let pintarBlocosContrato = () => {};
@@ -538,7 +539,14 @@
     };
     // Bloco numerado (19/11/2026, Rodrigo): o número do bloco vai numa bolinha na cor do cabeçalho, como nos passos da regra disciplinar. Título no formato "N · Nome"; sem número, a legenda fica só com o nome.
     const legendaDoBloco = (titulo) => { const m = /^(\d+) · (.+)$/.exec(titulo); const lg = el('legend'); if (m) lg.append(el('span', 'regra-numero', m[1]), document.createTextNode(' ' + m[2])); else lg.textContent = titulo; return lg; };
-    const blocoContrato = (titulo, explicacao, ...nos) => { const q = el('fieldset', 'compras-fieldset'); q.append(legendaDoBloco(titulo), el('p', 'profiles-note compras-largo', explicacao), ...nos); return q; };
+    // Botões fora do quadro (29/11/2026, Rodrigo): uma linha de botões (.compras-form-rodape) passada ao bloco vai para baixo do quadro, a
+    // 12 px, como o Excluir · Adicionar das listas; dentro do quadro ficam só as linhas.
+    const blocoContrato = (titulo, explicacao, ...nos) => {
+      const fora = nos.filter((n) => n.classList.contains('compras-form-rodape'));
+      const q = el('fieldset', 'compras-fieldset'); q.append(legendaDoBloco(titulo), el('p', 'profiles-note compras-largo', explicacao), ...nos.filter((n) => !fora.includes(n)));
+      if (!fora.length) return q;
+      const grupo = el('div', 'compras-etapa compras-largo compras-bloco-com-acoes'); grupo.append(q, ...fora); return grupo;
+    };
     const empresasContratantes = () => (window.CicluzEmpresa && window.CicluzEmpresa.todas ? window.CicluzEmpresa.todas() : []);
     const selContratante = seletor(empresasContratantes().map((e) => [e.id, (e.razaoSocial || e.nomeFantasia || '(empresa sem nome)') + (e.vinculo === 'matriz' ? ' (Matriz)' : '')]),
       empresasContratantes().some((e) => e.id === ct[P.empresa]) ? ct[P.empresa] : (empresasContratantes()[0] || {}).id || '', 'Selecione a empresa');
@@ -609,7 +617,7 @@
         aoFechar: () => { if (!ok) selModelo.value = ct6.modeloId; } });
     };
     const abrirModelosBtn = U.botaoTitulo('Tipos de contrato', 'Cadastrar e editar os tipos (modelos) de contrato', () => abrirModelos({ cores, aoFechar: () => { pintarModelos(); } }), U.ICONES.contrato || undefined);
-    const linhaModelo = el('div', 'compras-form-rodape compras-largo'); linhaModelo.append(selModelo, abrirModelosBtn);
+    const linhaModelo = el('div', 'compras-form-rodape compras-largo'); linhaModelo.append(abrirModelosBtn);
     const listaInc = listaAtividades({ tipo: 'incluidas', cores, api: { itens: () => ct6.incl, trocar: (v) => { ct6.incl = v; }, outra: () => ct6.excl, mudou: () => pintarResumoContrato() } });
     const listaExc = listaAtividades({ tipo: 'excluidas', cores, api: { itens: () => ct6.excl, trocar: (v) => { ct6.excl = v; }, outra: () => ct6.incl, mudou: () => pintarResumoContrato() } });
     listaInc.classList.add('compras-largo'); listaExc.classList.add('compras-largo');
@@ -626,25 +634,34 @@
     const objeto = objetoDaArvore(ct.objeto);
     // Cada lista na cor da sua origem no menu (18/11/2026, Rodrigo): produtos em Mercadorias, despesas em Despesas, patrimônios em Retiradas.
     const COR_DO_OBJETO = { produto: () => U.corOrigem('mercadorias', '#22c55e'), despesa: () => U.corOrigem('despesas', '#ef4444'), patrimonio: () => U.corOrigem('retiradas', '#2563eb') };
-    const caixaObjeto = (tipo, rotulo, rotuloBotao, dica, vazio, plural, escolher) => {
-      const box = el('div', 'compras-campo compras-largo compras-objeto-origem'); box.style.setProperty('--menu-accent', COR_DO_OBJETO[tipo]()); const chipsBox = el('div', 'compras-chips'); const resumo = el('p', 'profiles-note'); resumo.setAttribute('role', 'status');
+    /* Cada vínculo é uma linha no estilo das Associações (29/11/2026, Rodrigo: "do jeito que fizemos na operadora de cartões"): selo cheio
+       com a sigla e o nome do cadastro de origem (MER - Grupos de Mercadorias, DES - Grupos de Despesas, RET - Patrimônios), a linha inteira
+       no tom forte claro da cor da origem, à direita "Vincular" ou quantos estão vinculados, e embaixo os nomes. Tocar na linha abre a
+       escolha em níveis; desmarcar lá tira o vínculo. */
+    const caixaObjeto = (tipo, sigla, rotulo, dica, plural, escolher) => {
+      const box = el('div', 'compras-campo compras-largo compras-escolha-linha compras-associacao'); box.style.setProperty('--assoc-cor', COR_DO_OBJETO[tipo]());
+      const selo = el('span', 'compras-campo-icone'); selo.setAttribute('aria-hidden', 'true'); selo.append(el('span', 'sigla-text', sigla));
+      const abre = el('button', 'compras-escolha-abre'); abre.type = 'button'; abre.title = dica; abre.setAttribute('aria-label', rotulo + ': ' + dica);
+      const resumo = el('span', 'compras-escolha-resumo'); abre.append(resumo); abre.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');
+      const nomes = el('small', 'profiles-note'); nomes.setAttribute('role', 'status');
       const desenhar = () => {
         const ids = [...objeto[tipo]];
-        chipsBox.replaceChildren(...ids.map((id) => { const nome = nomeDoObjeto[tipo](id); const c = botao(nome + ' ×', () => { objeto[tipo].delete(id); desenhar(); }, 'compras-chip ativo'); c.setAttribute('aria-label', 'Remover ' + nome); return c; }));
-        resumo.textContent = ids.length ? plural(ids.length) : vazio;
+        resumo.textContent = ids.length ? plural(ids.length) : 'Vincular'; resumo.classList.toggle('vazio', !ids.length);
+        nomes.textContent = ids.map((id) => nomeDoObjeto[tipo](id)).join('; '); nomes.hidden = !ids.length;
       };
       const trocar = (escolha) => { objeto[tipo].clear(); escolha.forEach((id) => objeto[tipo].add(id)); desenhar(); };
-      const linha = el('div', 'compras-form-rodape'); linha.append(U.botaoTitulo(rotuloBotao, dica, () => escolher(trocar)));
-      box.append(el('span', 'compras-rotulo', rotulo), linha, resumo, chipsBox); desenhar();
+      abre.addEventListener('click', () => escolher(trocar));
+      box.addEventListener('click', (e) => { if (!e.target.closest('button')) escolher(trocar); });
+      box.append(selo, el('span', 'compras-rotulo', rotulo), abre, nomes); desenhar();
       return box;
     };
     const coresDe = (tipo) => ({ cor: COR_DO_OBJETO[tipo](), corTexto: cc(cores).corTexto });
-    const objProdutos = caixaObjeto('produto', 'Produtos do contrato', 'Grupo de produtos', 'Escolher grupos, subgrupos ou produtos deste contrato', 'Nenhum produto vinculado.', (q) => (q === 1 ? '1 item vinculado.' : q + ' itens vinculados.'), (trocar) => seletorArvore({
+    const objProdutos = caixaObjeto('produto', 'MER', 'MER - Grupos de Mercadorias', 'Escolher grupos, subgrupos ou produtos deste contrato', (q) => (q === 1 ? '1 vinculado' : q + ' vinculados'), (trocar) => seletorArvore({
       titulo: 'Produtos do contrato: grupos de mercadorias', cores: coresDe('produto'), sigla: 'MER', rotuloBusca: 'Buscar grupo, subgrupo ou produto', vazio: 'Nenhum grupo de mercadorias cadastrado em Saídas › Grupos de Mercadorias.',
       nos: () => arvoreProdutos(objeto.produto), marcados: objeto.produto, iconeFolha: U.ICONES.produto, aoConfirmar: trocar }));
-    const objDespesas = caixaObjeto('despesa', 'Despesas do contrato', 'Grupo de despesas', 'Escolher os grupos e subgrupos de despesa deste contrato', 'Nenhuma despesa vinculada.', (q) => (q === 1 ? '1 grupo ou subgrupo vinculado.' : q + ' grupos ou subgrupos vinculados.'), (trocar) => seletorHierarquico({
+    const objDespesas = caixaObjeto('despesa', 'DES', 'DES - Grupos de Despesas', 'Escolher os grupos e subgrupos de despesa deste contrato', (q) => (q === 1 ? '1 vinculado' : q + ' vinculados'), (trocar) => seletorHierarquico({
       titulo: 'Despesas do contrato: grupos de despesa', cores: coresDe('despesa'), marcados: objeto.despesa, aoConfirmar: trocar }));
-    const objPatrimonios = caixaObjeto('patrimonio', 'Patrimônios do contrato', 'Grupo de patrimônios', 'Escolher grupos ou patrimônios deste contrato', 'Nenhum patrimônio vinculado.', (q) => (q === 1 ? '1 item vinculado.' : q + ' itens vinculados.'), (trocar) => seletorArvore({
+    const objPatrimonios = caixaObjeto('patrimonio', 'RET', 'RET - Patrimônios', 'Escolher grupos ou patrimônios deste contrato', (q) => (q === 1 ? '1 vinculado' : q + ' vinculados'), (trocar) => seletorArvore({
       titulo: 'Patrimônios do contrato: grupos de patrimônio', cores: coresDe('patrimonio'), sigla: 'RET', rotuloBusca: 'Buscar grupo ou patrimônio', vazio: 'Nenhuma categoria de patrimônio disponível.',
       nos: () => arvorePatrimonios(objeto.patrimonio), marcados: objeto.patrimonio, iconeFolha: typeof telaIcone !== 'undefined' && telaIcone.patrimonio ? '<path d="' + telaIcone.patrimonio + '"/>' : undefined, aoConfirmar: trocar }));
     const quadroTem = blocoContrato('Contrato', 'Marque Sim para montar o contrato deste ' + (cliente ? 'cliente' : 'fornecedor') + '. Ele é montado em blocos, de cima para baixo, com o que você preencher em cada um.', temContrato);
@@ -658,9 +675,9 @@
       cDados,
       blocoContrato('5 · O que está incluso', 'As atividades e responsabilidades que fazem parte do contrato.', listaInc),
       blocoContrato('6 · O que não está incluso', 'O que fica de fora, para não haver dúvida depois.', listaExc),
-      blocoContrato('7 · Condições de rescisão', 'Como o contrato pode ser encerrado e com quanto tempo de aviso.', campoRescisao, linhaRescisao, avisoRescisao),
-      blocoContrato('8 · Tipo de contrato e cláusulas', 'Opcional: um tipo de contrato traz cláusulas e campos prontos, que se somam aos blocos acima.', campo('Tipo de contrato', linhaModelo), notasModelo, boxClausulas, boxCampos),
-      blocoContrato('9 · Assinaturas e documento', 'Confira quem assina por cada parte e gere o documento. A assinatura é feita no papel impresso.', resumoAssinaturas, acoesContrato, avisoContrato),
+      blocoContrato('7 · Condições de rescisão', 'Como o contrato pode ser encerrado e com quanto tempo de aviso.', campoRescisao, avisoRescisao, linhaRescisao),
+      blocoContrato('8 · Tipo de contrato e cláusulas', 'Opcional: um tipo de contrato traz cláusulas e campos prontos, que se somam aos blocos acima.', campo('Tipo de contrato', selModelo), notasModelo, boxClausulas, boxCampos, linhaModelo),
+      blocoContrato('9 · Assinaturas e documento', 'Confira quem assina por cada parte e gere o documento. A assinatura é feita no papel impresso.', resumoAssinaturas, avisoContrato, acoesContrato),
     ];
     pintarBlocosContrato = () => blocosDoContrato.forEach((b) => mostrar(b, temAtivo()));
     pintarBlocosContrato();

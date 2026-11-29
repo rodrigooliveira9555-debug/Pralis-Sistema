@@ -159,7 +159,9 @@
     const falha = { 'nao-encontrado': 'não encontrado', indisponivel: 'consulta indisponível agora' };
     const aoEnter = (buscar) => (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); buscar(true); } };
     const pintarModo = aoMudar;
-    const bloco = el('fieldset', 'compras-fieldset');
+    // Sem quadro em volta dos quadros (29/11/2026, Rodrigo: o título de fora encavalava no de dentro): o bloco é só o grupo, o título
+    // do responsável é o título do primeiro quadro (dados pessoais) e entre os quadros fica o espaço padrão.
+    const bloco = el('div', 'compras-etapa compras-largo');
     const titulo = el('legend', null, tituloDe(r.cargo));
     const cargo = seletor(CARGOS_EMPRESA, r.cargo, 'Selecione');
     const nome = texto(r.nome);
@@ -198,11 +200,12 @@
     rCep.addEventListener('input', () => buscarCepR(false)); rCep.addEventListener('keydown', aoEnter(buscarCepR));
     // Dois quadros com borda dentro do bloco (pedido do Rodrigo, 17/11/2026): os dados pessoais e o endereço.
     const quadro = (legenda, ...nos) => { const q = el('fieldset', 'compras-fieldset compras-largo'); q.append(el('legend', null, legenda), ...nos); return q; };
-    bloco.append(titulo,
-      quadro('Dados pessoais', ...(semCargo ? [] : [campo('Cargo na empresa', cargo)]), campo('Nome completo do ' + quem, nome),
+    const quadroPessoal = quadro('', ...(semCargo ? [] : [campo('Cargo na empresa', cargo)]), campo('Nome completo do ' + quem, nome),
         campo('CPF do ' + quem, cpf), campo('RG do ' + quem, rg), campo('Órgão emissor do RG', rgOrgao),
         campo('Nacionalidade', nacionalidade), campo('Estado civil', estadoCivil), campo('Profissão', profissao),
-        campo('WhatsApp do ' + quem, whats), campo('E-mail do ' + quem, mail)),
+        campo('WhatsApp do ' + quem, whats), campo('E-mail do ' + quem, mail));
+    quadroPessoal.querySelector('legend').replaceWith(titulo);
+    bloco.append(quadroPessoal,
       quadro('Endereço do ' + quemLegal, campo('CEP do ' + quem, rCep), campo('Rua / logradouro', rRua), campo('Número', rNumero), campo('Complemento', rCompl), campo('Bairro', rBairro), campo('Cidade', rCidade), campo('UF', rUf), avisoCepR));
     /* Representante legal deste responsável: interruptor Sim/Não e, com Sim, o quadro com o motivo e um quadro por
        representante (pode haver mais de um, como pai e mãe). A data de nascimento só serve para o sistema avisar
@@ -212,7 +215,7 @@
     const avisoIdade = el('small', 'profiles-note');
     const campoNasc = campo('Data de nascimento', nasc, 'Opcional. Serve para o sistema avisar quando o ' + quem + ' é menor de idade.');
     campoNasc.append(avisoIdade);
-    bloco.querySelector('fieldset').append(campoNasc);
+    quadroPessoal.append(campoNasc);
     const quadroRep = el('fieldset', 'compras-fieldset compras-largo');
     const tituloRep = el('legend', null, '');
     const motivo = seletor(MOTIVOS_REPRESENTACAO, rp0.motivo, 'Selecione');
@@ -301,7 +304,7 @@
     };
     nasc.addEventListener('input', aoMudarNascimento); nasc.addEventListener('change', aoMudarNascimento);
     desenharReps(); pintarRep();
-    bloco.append(precisa, quadroRep);
+    quadroPessoal.append(precisa); bloco.append(quadroRep);
     return bloco;
   }
 
