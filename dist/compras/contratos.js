@@ -539,13 +539,12 @@
     };
     // Bloco numerado (19/11/2026, Rodrigo): o número do bloco vai numa bolinha na cor do cabeçalho, como nos passos da regra disciplinar. Título no formato "N · Nome"; sem número, a legenda fica só com o nome.
     const legendaDoBloco = (titulo) => { const m = /^(\d+) · (.+)$/.exec(titulo); const lg = el('legend'); if (m) lg.append(el('span', 'regra-numero', m[1]), document.createTextNode(' ' + m[2])); else lg.textContent = titulo; return lg; };
-    // Botões fora do quadro (29/11/2026, Rodrigo): uma linha de botões (.compras-form-rodape) passada ao bloco vai para baixo do quadro, a
-    // 12 px, como o Excluir · Adicionar das listas; dentro do quadro ficam só as linhas.
+    // Botões de ação do bloco DENTRO do quadro, na última linha, vazados (29/11/2026, Rodrigo — supera, no mesmo dia, os botões fora do
+    // quadro): uma linha de botões (.compras-form-rodape) passada ao bloco vai para o fim dele.
     const blocoContrato = (titulo, explicacao, ...nos) => {
-      const fora = nos.filter((n) => n.classList.contains('compras-form-rodape'));
-      const q = el('fieldset', 'compras-fieldset'); q.append(legendaDoBloco(titulo), el('p', 'profiles-note compras-largo', explicacao), ...nos.filter((n) => !fora.includes(n)));
-      if (!fora.length) return q;
-      const grupo = el('div', 'compras-etapa compras-largo compras-bloco-com-acoes'); grupo.append(q, ...fora); return grupo;
+      const acoes = nos.filter((n) => n.classList.contains('compras-form-rodape')); acoes.forEach((n) => n.classList.add('compras-acoes-do-bloco'));
+      const q = el('fieldset', 'compras-fieldset'); q.append(legendaDoBloco(titulo), el('p', 'profiles-note compras-largo', explicacao), ...nos.filter((n) => !acoes.includes(n)), ...acoes);
+      return q;
     };
     const empresasContratantes = () => (window.CicluzEmpresa && window.CicluzEmpresa.todas ? window.CicluzEmpresa.todas() : []);
     const selContratante = seletor(empresasContratantes().map((e) => [e.id, (e.razaoSocial || e.nomeFantasia || '(empresa sem nome)') + (e.vinculo === 'matriz' ? ' (Matriz)' : '')]),

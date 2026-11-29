@@ -1750,7 +1750,8 @@ function showFinancialGroup(key,originIcon,editId){
  // Com a chave ligada, um campo que se esvazie desliga a taxa na hora e diz o que falta.
  const conferir=()=>{if(!qs.ativo){avisar('');return}const f=faltaNaTaxa(entry.read());if(f.length){qs.ativo=false;avisar('Para ficar Ativa, falta: '+f.join(', ')+'.')}else avisar('')};
  for(const q of [row,assoc.quadro]){q.addEventListener('change',conferir);q.addEventListener('input',conferir)}
- rows.push(entry);rules.append(row,assoc.titulo,assoc.quadro,acoesRegra.item({aoExcluir:()=>{row.remove();assoc.titulo.remove();assoc.quadro.remove();const i=rows.indexOf(entry);if(i>=0)rows.splice(i,1)}}));
+ // Excluir · Adicionar taxa dentro do quadro das Associações, na última linha (29/11/2026, Rodrigo).
+ rows.push(entry);rules.append(row,assoc.titulo,assoc.quadro);assoc.quadro.append(acoesRegra.item({aoExcluir:()=>{row.remove();assoc.titulo.remove();assoc.quadro.remove();const i=rows.indexOf(entry);if(i>=0)rows.splice(i,1)}}));
  }
  for(const t of item?.taxas||[])addRule(t);
  const ajudaTaxas=document.createElement('p');ajudaTaxas.className='profiles-note';ajudaTaxas.textContent='Cada taxa vale para as operadoras escolhidas em Associações. Campos vazios significam não informado; zero significa isento. Adicione outra taxa para preservar o histórico.';

@@ -530,11 +530,12 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 
 /* Contratos (18/11/2026): atividades incluídas e não incluídas, seleção hierárquica e tipos de contrato */
 .compras-atividades{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--layout-line,#dedee3);border-radius:12px;background:var(--theme-card,#fff)}
-/* Incluso / não incluso (29/11/2026, Rodrigo): a lateral é uma fileira de setinhas — para cima, em azul, no que está incluso; para baixo, em
-   vermelho, no que não está. Supera a borda cheia azul e a tracejada vermelha. */
-.compras-atividades.incluidas,.compras-atividades.excluidas{padding-left:22px;background-repeat:repeat-y;background-position:5px 6px;background-size:10px 12px}
-.compras-atividades.incluidas{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='12'%3E%3Cpath d='M1.5 8l3.5-3.5L8.5 8' fill='none' stroke='%232563eb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-.compras-atividades.excluidas{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='12'%3E%3Cpath d='M1.5 4.5L5 8l3.5-3.5' fill='none' stroke='%23e34343' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+/* Incluso / não incluso (Rodrigo, 29/11/2026 — supera as setinhas soltas do mesmo dia): a faixa da esquerda, na largura das outras (4 px),
+   é de tracinhos com PONTA numa extremidade e ENTALHE na outra — apontando para cima, em azul, no que está incluso; para baixo, em vermelho,
+   no que não está. Bem pequeno e delicado. */
+.compras-atividades.incluidas,.compras-atividades.excluidas{padding-left:20px;background-repeat:repeat-y;background-position:0 4px;background-size:4px 15px}
+.compras-atividades.incluidas{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='15'%3E%3Cpath d='M2 0L4 2.5V12L2 9.5L0 12V2.5z' fill='%232563eb'/%3E%3C/svg%3E")}
+.compras-atividades.excluidas{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='15'%3E%3Cpath d='M2 12L4 9.5V0L2 2.5L0 0V9.5z' fill='%23e34343'/%3E%3C/svg%3E")}
 .compras-atividades-cab{display:flex;align-items:center;gap:8px}
 .compras-atividades-cab h4{margin:0;font:600 14px/18px var(--ui-font)}
 .compras-atividades-icone,.compras-atividade-marca{display:inline-grid;place-items:center;flex:none;width:22px;height:22px}
@@ -700,7 +701,6 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 /* Ajuste do Rodrigo (17/11/2026): o botão fica embaixo do quadro de dados, dentro do retângulo do bloco, e não mais no canto de cima. */
 /* Revisão: o quadro e, embaixo, fora dele, o "Editar" à esquerda (quadroComEditar). */
 .compras-revisao-bloco{display:grid;gap:8px;min-width:0;grid-column:1 / -1}
-.compras-revisao-bloco > .compras-revisao-rodape{margin:0}
 /* Painel do Enviar: Copiar link e Visualizar formulário, um embaixo do outro, da largura do painel. */
 .compras-enviar-acoes{display:grid;gap:8px}
 .compras-enviar-acoes>.btn{width:100%;justify-content:space-between}
@@ -1453,15 +1453,12 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-rotulo { font-weight: 500; color: var(--layout-ink, #27272a); }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > small { padding-left: 56px; } /* os nomes vinculados começam na coluna do nome da linha */
 @media (max-width: 600px) { :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-rotulo { flex: 1 1 0; max-width: none; } :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-escolha-abre { flex: none; white-space: nowrap; } } /* no celular o nome ocupa o meio e "Vincular" fica inteiro à direita */
-/* Taxas dentro da bandeira: Excluir · Adicionar taxa a 6 px do bloco Associações (a mesma do título ao quadro, 29/11/2026) e 16 px da taxa seguinte. */
-.fee-brand-regras .compras-item-acoes { margin: 6px 0 16px; }
-/* Blocos do contrato com botões fora do quadro (Rodrigo, 29/11/2026): os botões a 12 px do quadro, como o Excluir · Adicionar das listas. */
-/* ESPAÇO DO BOTÃO EMBAIXO DO QUADRO (Rodrigo, 29/11/2026): do quadro ao botão (Editar, Excluir · Adicionar, botões do bloco) a mesma distância do
-   título ao quadro (6 px); do botão ao próximo título, a mesma de um quadro sem botão ao próximo título. Vale na Revisão e nos blocos do contrato. */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) :is(.compras-revisao-bloco, .compras-bloco-com-acoes) > .compras-fieldset { margin-bottom: 0; }
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) :is(.compras-revisao-bloco, .compras-bloco-com-acoes) { gap: 6px; }
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-bloco-com-acoes { margin-bottom: 12px; } /* + o espaço da etapa = os mesmos 33 px de quadro sem botão */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-revisao-bloco { margin-bottom: 8px; }
+/* BOTÕES DE AÇÃO DO BLOCO DENTRO DO QUADRO (Rodrigo, 29/11/2026 — supera, no mesmo dia, os botões embaixo do quadro, no cinza): Editar,
+   Adicionar / Excluir, Remover e os botões dos blocos do contrato ficam na última linha do quadro branco, vazados (só borda e texto). */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-acoes-do-bloco { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; padding: 10px 16px 12px; box-sizing: border-box; }
+.transferencia-tela .transferencia-quadro > .compras-item-acoes { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--layout-line, #dedee3); }
+.fee-brand-regras > .transferencia-quadro.compras-associacoes { margin-bottom: 16px; } /* da taxa à seguinte */
+:is(.compras-fieldset > .compras-acoes-do-bloco, .compras-atividades) .btn:not(.footer-cancel-accent):not(.footer-save-accent):not(.perigo-texto):not(.perigo) { --botao-fundo: transparent; --botao-borda: var(--menu-accent, #eab308); --texto-vazado: var(--panel-text, #785600); }
 /* Ícone da bandeira que não é logo (Rodrigo, 29/11/2026): só a moldura e o desenho na cor, fundo transparente (contornoDaBandeira em groups.js). */
 #sector-view.financial-groups .icone-contorno { outline: 1.5px solid var(--icone-cor); outline-offset: -1.5px; color: var(--icone-cor); }
 /* TESTE (Rodrigo, 29/11/2026 — a pedido, para ver antes de decidir): a faixa de 4 px no canto esquerdo, como nas Associações, em todo campo de
@@ -1474,10 +1471,10 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :not(legend):not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) { --linha-raio: 0 0 13px 13px; border-radius: var(--linha-raio); }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + :not(legend):not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) { --linha-raio: 13px; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset.compras-so-pergunta > .compras-situacao-quadro { --linha-raio: 13px; border-radius: var(--linha-raio); } /* quadro que mostra só a pergunta (Preencher endereço = Não) */
-/* Linha só de texto dentro do quadro (explicação, sem campo para preencher): a faixa da esquerda é PONTILHADA, na cor da tela (Rodrigo,
-   29/11/2026); a faixa cheia fica para as linhas com campo. */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > p.profiles-note:not(:empty) { border-left: 4px dotted var(--menu-accent, #eab308); }
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-atividades:is(.incluidas, .excluidas) { padding: 12px 16px 12px 26px; } /* o espaço das setinhas também dentro do quadro do contrato */
+/* Linha só de texto dentro do quadro (explicação, sem campo para preencher): a faixa da esquerda é de TRACINHOS retangulares (10 px, vão
+   de 4 px), na cor da tela (Rodrigo, 29/11/2026 — supera os pontinhos); a faixa cheia fica para as linhas com campo. */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > p.profiles-note:not(:empty) { background-image: repeating-linear-gradient(to bottom, var(--menu-accent, #eab308) 0 10px, transparent 10px 14px); background-size: 4px 100%; background-repeat: no-repeat; background-position: left top; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-atividades:is(.incluidas, .excluidas) { padding: 12px 16px 12px 20px; } /* o espaço das setinhas também dentro do quadro do contrato */
 /* Editar dos blocos (Revisão, Visualizar): vazado como Voltar / Cancelar (Rodrigo, 29/11/2026) — só a borda e o texto na cor da tela, sem fundo.
    Usa as variáveis da regra geral do botão (ui-foundation.css), sem regra nova de força. */
 .compras-revisao-editar { --botao-fundo: transparent; --botao-borda: var(--menu-accent, #eab308); --texto-vazado: var(--panel-text, #785600); }

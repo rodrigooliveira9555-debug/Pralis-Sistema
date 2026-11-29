@@ -1187,10 +1187,11 @@
     });
     return { titulo, quadro };
   }
+  // O Editar fica DENTRO do quadro, na última linha (29/11/2026, Rodrigo — supera o botão embaixo do quadro, no cinza).
   function quadroComEditar(quadro, titulo, acao) {
     const bloco = el('div', 'compras-revisao-bloco compras-largo');
-    const rodape = el('div', 'compras-form-rodape compras-revisao-rodape'); rodape.append(botaoEditarBloco(titulo, acao));
-    bloco.append(quadro, rodape);
+    const rodape = el('div', 'compras-form-rodape compras-revisao-rodape compras-acoes-do-bloco'); rodape.append(botaoEditarBloco(titulo, acao));
+    quadro.append(rodape); bloco.append(quadro);
     return bloco;
   }
 
@@ -1720,7 +1721,8 @@
     return b;
   }
   function botaoAdicionarItem(rotulo, acao) {
-    const b = el('button', 'btn standard-form-action footer-save-accent acao-com-circulo compras-adicionar-item'); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.append(el('span', null, rotulo));
+    // Vazado, como os outros botões de ação do bloco (29/11/2026, Rodrigo).
+    const b = el('button', 'btn ghost standard-form-action footer-cancel-accent acao-com-circulo compras-adicionar-item'); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.append(el('span', null, rotulo));
     b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
     b.onclick = acao;
     return b;

@@ -323,9 +323,9 @@
           campo('Documento que comprova', pDoc), campo('Número do processo', pProc, 'Quando houver (tutela, curatela ou inventário).'), campo('Validade do documento', pVal, 'Curatela provisória tem prazo. Vazio = sem prazo.'));
         if (rp0.representantes.length > 1) {
           const tirarRep = botao('Remover', () => { rp0.representantes.splice(k, 1); desenharReps(); pintarModo(); }, 'btn secondary perigo-texto');
-          const peRep = el('div', 'compras-form-rodape compras-largo compras-empresa-remover'); peRep.append(tirarRep);
-          // O Remover fica fora do quadro, embaixo dele (29/11/2026, Rodrigo), como o Editar da Revisão.
-          pinta(); const grupo = el('div', 'compras-etapa compras-largo compras-bloco-com-acoes'); grupo.append(caixa, peRep); return grupo;
+          // O Remover fica dentro do quadro, na última linha, como o Editar da Revisão (29/11/2026, Rodrigo).
+          const peRep = el('div', 'compras-form-rodape compras-largo compras-empresa-remover compras-acoes-do-bloco'); peRep.append(tirarRep);
+          caixa.append(peRep);
         }
         pinta();
         return caixa;
