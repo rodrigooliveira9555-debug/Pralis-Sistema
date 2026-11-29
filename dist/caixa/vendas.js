@@ -62,15 +62,19 @@
   }
 
   /** O primeiro campo: o subgrupo do grupo. Com caixa aberto neste grupo, fica só para leitura no subgrupo dele. */
+  // No grupo de caixa (todos os subgrupos são postos de PDV, 1M…4T) o campo se chama "Abrir PDV" (Rodrigo, 29/11/2026); nos outros, "Subgrupo de vendas".
+  const ehDePdv = (g) => g.subgrupos.length > 0 && g.subgrupos.every((s) => R().postoDoSubgrupo(s.nome));
   function blocoSubgrupo(g) {
+    const pdv = ehDePdv(g);
+    const titulo = pdv ? 'PDV' : 'Subgrupo'; const rotulo = pdv ? 'Abrir PDV' : 'Subgrupo de vendas';
     const aberto = caixaDoGrupo();
-    if (aberto) { subgrupoId = aberto.subgrupoId; return C.grupo('Subgrupo', [C.linhaLeitura('Subgrupo de vendas', aberto.subgrupoNome)], U.nota('Caixa aberto neste subgrupo: para trocar, feche o caixa antes.')); }
+    if (aberto) { subgrupoId = aberto.subgrupoId; return C.grupo(titulo, [C.linhaLeitura(rotulo, aberto.subgrupoNome)], U.nota('Caixa aberto neste ' + (pdv ? 'PDV' : 'subgrupo') + ': para trocar, feche o caixa antes.')); }
     const linhaSub = U.escolhaNaLinha({
-      rotulo: 'Subgrupo de vendas *', modelo: 'transferencia', obrigatorio: true, valor: subgrupoId, textoVazio: 'Escolha o subgrupo',
-      rotuloBusca: 'Buscar subgrupo', vazio: 'Este grupo não tem subgrupo ativo.', itens: () => g.subgrupos.map((s) => ({ id: s.id, nome: s.nome, sigla: 'VND', cor: C.COR })),
+      rotulo: rotulo + ' *', modelo: 'transferencia', obrigatorio: true, valor: subgrupoId, textoVazio: pdv ? 'Escolha o PDV' : 'Escolha o subgrupo',
+      rotuloBusca: pdv ? 'Buscar PDV' : 'Buscar subgrupo', vazio: 'Este grupo não tem subgrupo ativo.', itens: () => g.subgrupos.map((s) => ({ id: s.id, nome: s.nome, sigla: 'VND', cor: C.COR })),
     });
     linhaSub.addEventListener('change', () => { subgrupoId = linhaSub.value; render(); });
-    return C.grupo('Subgrupo', [linhaSub], ...(g.subgrupos.length ? [] : [U.nota('Cadastre os subgrupos em Cadastros Geral › VND - Grupos de Vendas.')]));
+    return C.grupo(titulo, [linhaSub], ...(g.subgrupos.length ? [] : [U.nota('Cadastre os subgrupos em Cadastros Geral › VND - Grupos de Vendas.')]));
   }
 
   function render() {
