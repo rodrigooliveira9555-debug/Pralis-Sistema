@@ -531,15 +531,12 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 
 /* Contratos (18/11/2026): atividades incluídas e não incluídas, seleção hierárquica e tipos de contrato */
 .compras-atividades{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--layout-line,#dedee3);border-radius:12px;background:var(--theme-card,#fff)}
-/* Incluso / não incluso (Rodrigo, 29/11/2026 — supera as setinhas soltas do mesmo dia): a faixa da esquerda, na largura das outras (4 px),
-   é de tracinhos com PONTA numa extremidade e ENTALHE na outra — apontando para cima, em azul, no que está incluso; para baixo, em vermelho,
-   no que não está. Bem pequeno e delicado.
-   A faixa é a mesma sombra de 4 px das outras linhas, recortada no desenho do tracinho (máscara): faz a curva do canto de baixo como as outras (29/11/2026).
-   O aviso de erro vazio não ocupa lugar: o quadro termina a 12 px do último botão. */
+/* Incluso / não incluso (Rodrigo, 29/11/2026): a faixa da esquerda é contínua (regra de toda faixa), azul no que está incluso e vermelha no que
+   não está; faz a curva do canto como as outras. O aviso de erro vazio não ocupa lugar: o quadro termina a 12 px do último botão. */
 .compras-atividades.incluidas,.compras-atividades.excluidas{position:relative;padding-left:20px}
-.compras-atividades.incluidas::after,.compras-atividades.excluidas::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 4px 0 0 var(--faixa-cor);-webkit-mask:var(--faixa-seta) 0 4px/4px 15px repeat-y;mask:var(--faixa-seta) 0 4px/4px 15px repeat-y;pointer-events:none}
-.compras-atividades.incluidas{--faixa-cor:#2563eb;--faixa-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='15'%3E%3Cpath d='M2 0L4 2.5V12L2 9.5L0 12V2.5z'/%3E%3C/svg%3E")}
-.compras-atividades.excluidas{--faixa-cor:var(--cicluz-danger,#e34343);--faixa-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='15'%3E%3Cpath d='M2 12L4 9.5V0L2 2.5L0 0V9.5z'/%3E%3C/svg%3E")}
+.compras-atividades.incluidas::after,.compras-atividades.excluidas::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 4px 0 0 var(--faixa-cor);pointer-events:none}
+.compras-atividades.incluidas{--faixa-cor:#2563eb}
+.compras-atividades.excluidas{--faixa-cor:var(--cicluz-danger,#e34343)}
 .compras-atividades > .profiles-error:empty{display:none}
 .compras-atividades-cab{display:flex;align-items:center;gap:8px}
 .compras-atividades-cab h4{margin:0;font:600 14px/18px var(--ui-font)}
@@ -1478,32 +1475,23 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + :is([hidden], [style*="display: none"]) + *:not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) { --linha-raio: 13px; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset.compras-so-pergunta > .compras-situacao-quadro { --linha-raio: 13px; border-radius: var(--linha-raio); } /* quadro que mostra só a pergunta (Preencher endereço = Não) */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-atividades:is(.incluidas, .excluidas) { padding: 12px 16px 12px 20px; } /* o espaço das setinhas também dentro do quadro do contrato */
-/* FAIXA DA ESQUERDA DE CIMA A BAIXO EM TODO QUADRO BRANCO (Rodrigo, 29/11/2026): contínua onde se informa algo (campo, linha de dado da lista);
-   em TRACINHOS onde é título, cabeçalho ou linha de botões. */
-:root { --faixa-tracos: repeating-linear-gradient(to bottom, var(--menu-accent, #eab308) 0 10px, transparent 10px 14px); --faixa-mascara: repeating-linear-gradient(to bottom, #000 0 10px, transparent 10px 14px); }
-/* UM SÓ DESENHO PARA A FAIXA (Rodrigo, 29/11/2026 — "bordas bauladas"): contínua ou tracejada, a faixa é a mesma sombra de 4 px por dentro
-   da linha, que acompanha o arredondado do canto do quadro (em cima e embaixo, do lado esquerdo). A tracejada é essa mesma faixa recortada
-   em tracinhos (máscara, no ::after — o ::before das linhas é o traço que as separa), então faz a mesma curva no canto. A linha da ponta do quadro arredonda com o raio de dentro da moldura. */
-/* Linhas tracejadas: texto do quadro, linha de botões do bloco, Excluir · Adicionar das listas, barra de cima e cabeçalho da lista. */
+/* FAIXA DA ESQUERDA DE CIMA A BAIXO EM TODO QUADRO BRANCO (Rodrigo, 29/11/2026): SEMPRE CONTÍNUA (supera, no mesmo dia, os tracinhos em título,
+   cabeçalho e botões). É uma sombra de 4 px por dentro de cada linha, que acompanha o arredondado do canto do quadro em cima e embaixo; a linha
+   da ponta do quadro arredonda com o raio de dentro da moldura. Nas linhas de texto e de botões ela mora no ::after (o ::before é o traço que separa as linhas). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(p.profiles-note:not(:empty), .compras-acoes-do-bloco, .compras-form-rodape),
-.transferencia-tela .transferencia-quadro > .compras-item-acoes,
-.compras-secao > :is(.compras-info-linha, .compras-secao-cab) { position: relative; }
+.transferencia-tela .transferencia-quadro > .compras-item-acoes { position: relative; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(p.profiles-note:not(:empty), .compras-acoes-do-bloco, .compras-form-rodape)::after,
-.transferencia-tela .transferencia-quadro > .compras-item-acoes::after,
-.compras-secao > :is(.compras-info-linha, .compras-secao-cab)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); -webkit-mask: var(--faixa-mascara); mask: var(--faixa-mascara); pointer-events: none; }
+.transferencia-tela .transferencia-quadro > .compras-item-acoes::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); pointer-events: none; }
 /* Quadros dos Grupos (transferência): a primeira linha arredonda em cima e a última embaixo, como nos formulários. */
 .transferencia-tela .transferencia-quadro > :first-child { border-radius: 13px 13px 0 0; }
 .transferencia-tela .transferencia-quadro > :not(:has(~ :not([hidden]))) { border-radius: 0 0 13px 13px; }
 .transferencia-tela .transferencia-quadro > :first-child:not(:has(~ :not([hidden]))) { border-radius: 13px; }
-/* Lista dos cadastros: a faixa contínua é do quadro inteiro (desce até o canto de baixo, também no espaço vazio abaixo das linhas); a barra de
-   cima cobre essa faixa com o fundo do quadro e mostra a sua, tracejada, arredondada no canto de cima. Cada linha de dado tem a faixa contínua
-   na 1ª célula (a que fica presa à esquerda ao rolar para o lado), cobrindo a altura inteira da linha. */
+/* Lista dos cadastros: a faixa é do quadro inteiro (desce até o canto de baixo); cada linha de dado tem a sua na 1ª célula (a que fica presa à
+   esquerda ao rolar para o lado), cobrindo a altura inteira da linha. */
 .compras-secao { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); }
-.compras-secao > :is(.compras-info-linha, .compras-secao-cab) { background: var(--theme-card, #fff); }
 .compras-secao > :first-child { border-radius: 11px 11px 0 0; }
 .compras-secao .compras-lista > .compras-linha { overflow: clip; }
 .compras-secao .compras-lista > .compras-linha > :first-child::before { content: ''; position: absolute; left: 0; top: -40px; bottom: -40px; width: 4px; background: var(--menu-accent, #eab308); pointer-events: none; }
-.compras-secao .compras-lista > .compras-linha.compras-linha-cabecalho > :first-child::before { background: var(--faixa-tracos); }
 /* Última linha da lista: o quadro termina rente a ela; a faixa faz a curva do canto de baixo (o traço da 1ª célula desce até o fim da linha e arredonda como o quadro). */
 .compras-secao .compras-lista > .compras-linha.com-acoes:last-child > :first-child::before { bottom: -8px; width: 11px; background: transparent; border-bottom-left-radius: 11px; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* -8 px: a folga de baixo da linha */
 /* Escolha aberta na linha (Nacionalidade, vínculos…): a faixa da linha desce junto, ao lado da busca e da lista (Rodrigo, 29/11/2026). A lista
