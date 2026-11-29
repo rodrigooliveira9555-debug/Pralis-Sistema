@@ -323,3 +323,5 @@ dos subgrupos gravados e saída do caminho antigo (Computador, horários do subg
 com máquina de cartão); (2) o nome do computador mora no **Patrimônio** (sugestão) ou no subgrupo; (3) VND - Computadores sai e vira Patrimônio, ou fica;
 (4) um subgrupo pode ter mais de um equipamento, e o mesmo equipamento em vários subgrupos (turnos 1T/2T no mesmo caixa)?; (5) como migrar os horários e
 computadores já gravados (ex.: um horário por par início/fim existente) — PARAR antes de migrar; (6) o P-49 (dois horários no mesmo dia) passa a valer aqui.
+**Ordem dos blocos (Rodrigo, 29/11/2026):** Dados do subgrupo · Identificador · Horário de funcionamento · Equipamento.
+**E1 feita (29/11/2026, branch `feat/subgrupo-horario-funcionamento`, não publicada):** horários sincronizados; bloco Horário de funcionamento com "Novo horário" (cria e volta); Vendas dos PDVs usa a janela do horário (primeiro abre ao último fecha) quando o subgrupo não tem início/fim próprios.

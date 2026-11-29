@@ -106,12 +106,22 @@
     (h.computadores || []).forEach((g) => (g.children || []).forEach((c) => computadores.set(c.id, c)));
     const pdvPorNome = new Map(estado.opcoes.pdvs.map((p) => [String(p.nome).trim().toUpperCase(), p]));
     const lista = [];
+    // Horário de funcionamento (P-64 E1, 29/11/2026): o subgrupo novo se liga a um horário de VND - Horário de Funcionamento; a janela é do
+    // primeiro "abre" ao último "fecha" das faixas (aproximação: a janela por dia da semana entra na E3). O subgrupo antigo usa o próprio início / fim.
+    const HF = window.CicluzHorarioFuncionamento; const horarios = new Map((HF ? HF.itens() : []).map((x) => [x.id, x]));
+    const janela = (s) => {
+      if (s.startTime && s.endTime) return [s.startTime, s.endTime];
+      const hf = s.horarioId && horarios.get(s.horarioId); const fx = hf ? (hf.faixas || []).filter((f) => f.abre && f.fecha) : [];
+      if (!fx.length) return null;
+      return [fx.map((f) => f.abre).sort()[0], fx.map((f) => f.fecha).sort().slice(-1)[0]];
+    };
     (h.vendas || []).filter((g) => g.active !== false).forEach((g) => (g.children || []).forEach((s) => {
-      if (s.active === false || !s.computerId || !s.startTime || !s.endTime) return;
+      const jn = janela(s);
+      if (s.active === false || !s.computerId || !jn) return;
       const pc = computadores.get(s.computerId);
       const nomePc = pc ? String(pc.name).trim().toUpperCase() : '';
       const pdv = nomePc ? pdvPorNome.get(nomePc) || null : null;
-      lista.push({ id: s.id, nome: g.name + ' › ' + s.name, computador: nomePc || 'Computador removido', inicio: s.startTime, fim: s.endTime, pdv });
+      lista.push({ id: s.id, nome: g.name + ' › ' + s.name, computador: nomePc || 'Computador removido', inicio: jn[0], fim: jn[1], pdv });
     }));
     return lista;
   }

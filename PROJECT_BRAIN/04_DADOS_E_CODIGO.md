@@ -235,3 +235,9 @@ cliente pessoa física com contrato) e em cada representante dele (`representaca
 `nacionalidadePais` (código ISO de 2 letras). `nacionalidade` continua o texto que vai para o contrato, agora calculado pelo país e o gênero
 (`CicluzPaises.nacionalidade`). **Sem migração:** o texto antigo fica como estava; quando é reconhecido, o cadastro abre com o país marcado e o
 texto só muda quando a pessoa escolhe o gênero; texto não reconhecido aparece como "(cadastro anterior)".
+
+## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
+`cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
+subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
+até a migração da E4. `cicluz-horarios-funcionamento-v2` passou a ser chave sincronizada (`servidor/shared/src/documentos.ts`) e adotada do
+aparelho na primeira entrada. `window.CicluzHorarioFuncionamento` ganhou `novo(aoSalvar)` ("cria e volta"), `selo(h)` e `textoDaFaixa(f)`; `itens()` relê o aparelho.
