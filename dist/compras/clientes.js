@@ -426,7 +426,8 @@
 
         const voltar = botao('Voltar', () => ir(passo - 1), 'btn secondary footer-cancel-accent form-back-action');
         voltar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>');
-        const avancar = botao('Avançar', () => { const falta = conferir()[passo]; if (falta) { erroEtapa.textContent = falta; U.sinalizarObrigatorios(passos[passo]); return; } ir(passo + 1); }, 'btn form-next-action');
+        // Na prévia do formulário (Enviar › Visualizar formulário) as etapas abrem livres, pela barra ou pelo Avançar: é só para ver (29/11/2026).
+        const avancar = botao('Avançar', () => { const falta = opcoes.previa ? '' : conferir()[passo]; if (falta) { erroEtapa.textContent = falta; U.sinalizarObrigatorios(passos[passo]); return; } ir(passo + 1); }, 'btn form-next-action');
         const cancelar = botao('Cancelar', () => dlg.close(), 'btn secondary footer-cancel-accent');
         const salvarFim = el('button', 'btn', 'Salvar'); salvarFim.type = 'submit';
         function desenhar() {
@@ -441,7 +442,7 @@
           corpo.replaceChildren(...passos);
           const nomes = D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF(), semRevisao: Boolean(opcoes.externo || opcoes.previa) });
           if (nomes.length) {
-            barra = window.CicluzStepper.create({ steps: nomes.map((label) => ({ label })), current: 0, label: 'Etapas do cadastro do cliente', podeIr: (i) => Boolean(c) || i <= passo || conferir().slice(0, i).every((f) => !f), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
+            barra = window.CicluzStepper.create({ steps: nomes.map((label) => ({ label })), current: 0, label: 'Etapas do cadastro do cliente', podeIr: (i) => Boolean(c) || Boolean(opcoes.previa) || i <= passo || conferir().slice(0, i).every((f) => !f), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
             barraBox.replaceChildren(barra.el); mostrar(barraBox, true);
           } else { barra = null; barraBox.replaceChildren(); mostrar(barraBox, false); } // sem barra, a caixa vazia não ocupa espaço entre os quadros
           ir(0);
