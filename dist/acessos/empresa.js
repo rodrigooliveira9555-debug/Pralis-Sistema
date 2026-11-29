@@ -80,7 +80,7 @@
     return lista.map((r) => ({ ...RESPONSAVEL_VAZIO(), ...r, nascimento: r.nascimento || '', representacao: representacaoDe(r), nome: nomeArrumado(r.nome), id: r.id || S.novoId('resp'), cargo: nomeDoCargo(r.cargo) ? r.cargo : '', endereco: { ...RESPONSAVEL_VAZIO().endereco, ...(r.endereco || {}) } }));
   }
 
-  /** O que impede salvar ('' quando está em ordem): empresa e endereço obrigatórios, menos o complemento; responsáveis opcionais. */
+  /** O que impede salvar ('' quando está em ordem): empresa e endereço obrigatórios, com o complemento (29/11/2026); responsáveis opcionais. */
   const ETAPAS = ['Dados da empresa', 'Quem assina pela empresa', 'Revisão dos dados'];
   /** Uma mensagem por etapa ('' quando em ordem): [empresa e endereço, responsáveis, revisão]. */
   const validarEmpresaEtapas = (x) => [validarDadosDaEmpresa(x), validarResponsaveis(x), ''];
@@ -95,6 +95,7 @@
     if (D.digitos(e.cep).length !== 8) return 'Informe o CEP (8 dígitos).';
     if (!cheio(e.logradouro)) return 'Informe a rua ou o logradouro.';
     if (!cheio(e.numero)) return 'Informe o número do endereço.';
+    if (!cheio(e.complemento)) return 'Informe o complemento.';
     if (!cheio(e.bairro)) return 'Informe o bairro.';
     if (!cheio(e.cidade)) return 'Informe a cidade.';
     if (!e.uf) return 'Selecione a UF.';
@@ -123,12 +124,16 @@
           if (foneP && (foneP.length < 10 || foneP.length > 11)) return 'WhatsApp do representante do ' + quem + ' inválido: informe o DDD e o número.';
           const cepP = D.digitos(p.endereco && p.endereco.cep);
           if (cepP && cepP.length !== 8) return 'CEP do representante do ' + quem + ' deve ter 8 dígitos.';
+          // Endereço completo de todo representante informado, com o complemento (29/11/2026, Rodrigo).
+          if (cheio(p.nome)) { const faltaP = D.faltaNoEndereco(p.endereco); if (faltaP.length) return 'Endereço do representante do ' + quem + ': falta ' + faltaP.join(', ') + '.'; }
         }
       }
       if (cheio(r.cpf) && !regras().cpfValid(r.cpf)) return 'CPF do ' + quem + ' inválido.';
       if (r.estadoCivil && !ESTADOS_CIVIS.some(([id]) => id === r.estadoCivil)) return 'Estado civil do ' + quem + ' inválido.';
       const cepR = D.digitos(r.endereco && r.endereco.cep);
       if (cepR && cepR.length !== 8) return 'CEP do ' + quem + ' deve ter 8 dígitos.';
+      // Endereço completo de todo assinante informado, com o complemento (29/11/2026, Rodrigo).
+      if (cheio(r.nome)) { const faltaR = D.faltaNoEndereco(r.endereco); if (faltaR.length) return 'Endereço do ' + quem + ': falta ' + faltaR.join(', ') + '.'; }
     }
     return '';
   }
@@ -165,10 +170,12 @@
     const paisInicial = P ? P.paisDoTexto(textoInicial) : null;
     if (!alvo.nacionalidadePais && paisInicial) alvo.nacionalidadePais = paisInicial;
     const antigo = textoInicial && !alvo.nacionalidadePais ? textoInicial : '';
-    const genero = seletor([['feminino', 'Feminino'], ['masculino', 'Masculino']], alvo.genero || '', 'Selecione');
+    // Gênero (29/11/2026, sugestão aceita pelo Rodrigo): Feminino, Masculino, Não binário, Prefiro não informar. Nos dois últimos o contrato sai
+    // "de nacionalidade brasileira" (concorda com "nacionalidade", serve para qualquer pessoa).
+    const genero = seletor([['feminino', 'Feminino'], ['masculino', 'Masculino'], ['nao-binario', 'Não binário'], ['nao-informado', 'Prefiro não informar']], alvo.genero || '', 'Selecione');
     const pais = U.escolhaNaLinha({ rotulo: 'Nacionalidade', valor: alvo.nacionalidadePais || (antigo ? 'antigo' : ''), textoVazio: 'Selecione o país', rotuloBusca: 'Buscar país', vazio: 'Nenhum país.',
       itens: () => [...(antigo ? [{ id: 'antigo', nome: antigo + ' (cadastro anterior)' }] : []), ...(P ? P.paises().map((x) => ({ id: x.codigo, nome: x.nome, html: P.bandeira(x.codigo) })) : [])] });
-    const nota = el('small', 'profiles-note'); pais.append(nota);
+    const nota = el('small', 'profiles-note'); pais.append(nota); U.iconarLinhas(pais); // a linha da escolha não vem de campo(): o ícone entra aqui
     const pintar = () => {
       const c = pais.value; alvo.genero = genero.value;
       if (c === 'antigo') { alvo.nacionalidadePais = ''; alvo.nacionalidade = antigo; }
@@ -236,7 +243,7 @@
         campo('WhatsApp do ' + quem, whats), campo('E-mail do ' + quem, mail));
     quadroPessoal.querySelector('legend').replaceWith(titulo);
     bloco.append(quadroPessoal,
-      quadro('Endereço do ' + quemLegal, campo('CEP do ' + quem, rCep), campo('Rua / logradouro', rRua), campo('Número', rNumero), campo('Complemento', rCompl), campo('Bairro', rBairro), campo('Cidade', rCidade), campo('UF', rUf), avisoCepR));
+      quadro('Endereço do ' + quemLegal, campo('CEP do ' + quem + ' *', rCep), campo('Rua / logradouro *', rRua), campo('Número *', rNumero), campo('Complemento *', rCompl), campo('Bairro *', rBairro), campo('Cidade *', rCidade), campo('UF *', rUf), avisoCepR));
     /* Representante legal deste responsável: interruptor Sim/Não e, com Sim, o quadro com o motivo e um quadro por
        representante (pode haver mais de um, como pai e mãe). A data de nascimento só serve para o sistema avisar
        que a pessoa é menor de idade; não entra em contrato sozinha. */
@@ -311,12 +318,13 @@
           campo('CPF do representante', pCpf), campo('RG do representante', pRg), campo('Órgão emissor do RG', pOrgao),
           pNac.genero, pNac.pais, campo('Estado civil', pCivil), campo('Profissão', pProf),
           campo('WhatsApp do representante', pWhats), campo('E-mail do representante', pMail),
-          campo('CEP do representante', pCep), campo('Rua / logradouro', pRua), campo('Número', pNum), campo('Complemento', pCompl), campo('Bairro', pBairro), campo('Cidade', pCidade), campo('UF', pUf), avisoCepP,
+          campo('CEP do representante *', pCep), campo('Rua / logradouro *', pRua), campo('Número *', pNum), campo('Complemento *', pCompl), campo('Bairro *', pBairro), campo('Cidade *', pCidade), campo('UF *', pUf), avisoCepP,
           campo('Documento que comprova', pDoc), campo('Número do processo', pProc, 'Quando houver (tutela, curatela ou inventário).'), campo('Validade do documento', pVal, 'Curatela provisória tem prazo. Vazio = sem prazo.'));
         if (rp0.representantes.length > 1) {
           const tirarRep = botao('Remover', () => { rp0.representantes.splice(k, 1); desenharReps(); pintarModo(); }, 'btn secondary perigo-texto');
           const peRep = el('div', 'compras-form-rodape compras-largo compras-empresa-remover'); peRep.append(tirarRep);
-          caixa.append(peRep);
+          // O Remover fica fora do quadro, embaixo dele (29/11/2026, Rodrigo), como o Editar da Revisão.
+          pinta(); const grupo = el('div', 'compras-etapa compras-largo compras-bloco-com-acoes'); grupo.append(caixa, peRep); return grupo;
         }
         pinta();
         return caixa;
@@ -404,7 +412,7 @@
         const matrizNota = el('p', 'profiles-note compras-largo', 'Esta é a Matriz: a primeira empresa cadastrada.');
         empresa.append(el('legend', null, 'Dados da empresa'), matriz ? matrizNota : vinculoCampo, campo('CNPJ *', cnpj), avisoCnpj, campo('Razão Social *', razao), campo('Nome Fantasia *', fantasia), campo('Regime tributário *', regime));
         const endereco = el('fieldset', 'compras-fieldset');
-        endereco.append(el('legend', null, 'Endereço'), campo('CEP *', cep), campo('Rua / logradouro *', rua), campo('Número *', numero), campo('Complemento', complemento), campo('Bairro *', bairro), campo('Cidade *', cidade), campo('UF *', uf), avisoCep);
+        endereco.append(el('legend', null, 'Endereço'), campo('CEP *', cep), campo('Rua / logradouro *', rua), campo('Número *', numero), campo('Complemento *', complemento), campo('Bairro *', bairro), campo('Cidade *', cidade), campo('UF *', uf), avisoCep);
 
         /* Responsáveis: um bloco por pessoa; o título acompanha o cargo escolhido; o botão acrescenta mais um. */
         const responsaveis = responsaveisDe(v);

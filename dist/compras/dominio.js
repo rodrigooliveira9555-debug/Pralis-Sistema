@@ -149,6 +149,11 @@
   /* ---------- Fornecedor ---------- */
 
   const digitos = (s) => String(s || '').replace(/\D/g, '');
+  /** Endereço completo (29/11/2026, Rodrigo: "todos os endereços" — empresa, cliente, fornecedor, assinante e representante): CEP, rua, número,
+   *  complemento, bairro, cidade e UF. Devolve o que falta (nomes para a mensagem); [] quando está completo. */
+  const faltaNoEndereco = (e) => { const x = e || {}; return [['cep', 'CEP'], ['logradouro', 'rua'], ['numero', 'número'], ['complemento', 'complemento'], ['bairro', 'bairro'], ['cidade', 'cidade'], ['uf', 'UF']].filter(([k]) => !String(x[k] || '').trim()).map(([, n]) => n); };
+  /** Algum campo do endereço preenchido: o endereço passa a ser conferido por inteiro. */
+  const temEndereco = (e) => ['cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf'].some((k) => String((e || {})[k] || '').trim());
   /** Só pode receber cotação quem está ativo e tem WhatsApp com DDD (≥ 10 dígitos). */
   function motivoNaoConvidavel(f) {
     if (!f) return 'Fornecedor não encontrado';
@@ -575,12 +580,13 @@
       const e = f.endereco || {};
       if (e.cep && digitos(e.cep).length !== 8) return 'O CEP deve ter 8 dígitos.';
       if (e.uf && !/^[A-Z]{2}$/.test(e.uf)) return 'UF inválida.';
-      // Pessoa física: endereço completo (só o complemento é opcional).
+      // Pessoa física: endereço completo, com o complemento (29/11/2026). Pessoa jurídica: opcional, mas o que for informado vai completo.
       if (pf) {
-        const falta = [['cep', 'CEP'], ['logradouro', 'rua'], ['numero', 'número'], ['bairro', 'bairro'], ['cidade', 'cidade'], ['uf', 'UF']].filter(([k]) => !String(e[k] || '').trim()).map(([, n]) => n);
+        const falta = faltaNoEndereco(e);
         if (falta.length) return 'Pessoa física: informe o endereço completo (falta ' + falta.join(', ') + ').';
         return contatoPrincipal(true);
       }
+      if (temEndereco(e)) { const falta = faltaNoEndereco(e); if (falta.length) return 'Informe o endereço completo (falta ' + falta.join(', ') + ').'; }
       return '';
     };
     const vendedor = () => {
@@ -872,6 +878,8 @@
       const e = c.endereco || {};
       if (e.cep && digitos(e.cep).length !== 8) return 'O CEP deve ter 8 dígitos.';
       if (e.uf && !/^[A-Z]{2}$/.test(e.uf)) return 'UF inválida.';
+      // O endereço informado vai completo, com o complemento (29/11/2026).
+      if (temEndereco(e)) { const falta = faltaNoEndereco(e); if (falta.length) return 'Informe o endereço completo (falta ' + falta.join(', ') + ').'; }
       return '';
     };
     const contatoRuim = (x, quem) => {
@@ -918,6 +926,7 @@
       if (!cheio(e.cep)) return 'Informe o CEP.';
       if (!cheio(e.logradouro)) return 'Informe a rua ou o logradouro.';
       if (!cheio(e.numero)) return 'Informe o número do endereço.';
+      if (!cheio(e.complemento)) return 'Informe o complemento.';
       if (!cheio(e.bairro)) return 'Informe o bairro.';
       if (!cheio(e.cidade)) return 'Informe a cidade.';
       if (!e.uf) return 'Selecione a UF.';
@@ -1134,6 +1143,6 @@
     avaliarItem, limitesDaMargem, quantidadeDentroDaMargem, MOTIVOS, novaReferencia, COLUNAS_MATRIZ, contarMatriz,
     situacaoEstoque, SITUACOES_ESTOQUE, sugestaoReposicao, pendenciasDeTeto,
     aplicarRecebimento, SITUACOES_PEDIDO,
-    moeda, numero, dataCurta, dataLonga, lerNumero,
+    moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco, temEndereco,
   };
 });

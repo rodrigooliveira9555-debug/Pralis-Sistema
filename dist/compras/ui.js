@@ -185,6 +185,7 @@
   /** [expressão sobre o nome do campo SEM acento e em minúsculas, desenho]. A ordem importa: as mais específicas primeiro. */
   const ICONES_CAMPO = [
     [/^vincul/, IC.vinculo], // "Vincular a outras bandeiras" (29/11/2026): corrente, antes da regra de bandeira
+    [/^nacionalidade|^pais/, IC.bandeira], [/^genero|^sexo/, IC.pessoa], // Nacionalidade (bandeira) e Gênero (29/11/2026)
     // Nome de pessoa = bonequinho; nome de empresa (razão social, nome fantasia) = prédio (Rodrigo, 28/11/2026).
     [/^nome (completo|do (responsavel|vendedor|prestador|financeiro|representante|contato|cliente|colaborador|funcionario|usuario|dependente|atendente|socio)|da (pessoa|mae))/, IC.pessoa],
     [/razao social|nome fantasia|^nome da empresa/, IC.predio],
@@ -1153,7 +1154,8 @@
   }
   /** Botão retangular "Editar" de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. Use quadroComEditar para pô-lo no lugar. */
   function botaoEditarBloco(titulo, acao) {
-    const b = el('button', 'btn compras-revisao-editar', 'Editar');
+    // Vazado, como Voltar / Cancelar (29/11/2026, Rodrigo): o Editar não chama mais atenção que o Salvar.
+    const b = el('button', 'btn secondary compras-revisao-editar', 'Editar');
     b.type = 'button'; b.setAttribute('aria-label', 'Editar ' + titulo);
     b.onclick = acao;
     return b;

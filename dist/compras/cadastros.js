@@ -507,7 +507,8 @@
         const uf = seletor(C.UFS, f?.endereco?.uf || '', 'UF');
         const avisoCep = el('p', 'profiles-note compras-largo');
         avisoCep.setAttribute('role', 'status');
-        sEnd.append(campo('CEP', cep), campo('Rua / logradouro', rua), campo('Número', numero), campo('Complemento', complemento), campo('Bairro', bairro), campo('Cidade', cidade), campo('UF', uf), avisoCep);
+        // Endereço informado vai completo, com o complemento (29/11/2026, Rodrigo): todos os campos com *.
+        sEnd.append(campo('CEP *', cep), campo('Rua / logradouro *', rua), campo('Número *', numero), campo('Complemento *', complemento), campo('Bairro *', bairro), campo('Cidade *', cidade), campo('UF *', uf), avisoCep);
 
         const etapa1 = el('div', 'compras-etapa');
         etapa1.append(s1, sEnd);

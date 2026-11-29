@@ -362,11 +362,14 @@
 
         /* Páginas de cada modalidade (os mesmos campos mudam de lugar) */
         const bloco = (...nos) => nos;
-        // Pessoa jurídica em etapas: na 1ª etapa tudo é obrigatório, menos o complemento; o " *" entra e sai do rótulo com a modalidade.
-        const obrigatorioNaPJ = [F.fantasia, F.regime, ...[cep, rua, numero, bairro, cidade, uf].map((i) => i.closest('label'))];
+        // Pessoa jurídica em etapas: nome fantasia e regime obrigatórios; o " *" entra e sai do rótulo com a modalidade. O endereço, quando é
+        // informado, vai sempre completo, com o complemento (29/11/2026, Rodrigo): os campos dele têm " *" em toda modalidade.
+        const obrigatorioNaPJ = [F.fantasia, F.regime];
+        const doEndereco = [cep, rua, numero, complemento, bairro, cidade, uf].map((i) => i.closest('label'));
+        const marcar = (l, sim) => { const r = l && l.querySelector('.compras-rotulo'); if (!r) return; const base = r.textContent.endsWith(' *') ? r.textContent.slice(0, -2) : r.textContent; r.textContent = sim ? base + ' *' : base; };
         function marcarObrigatorios() {
           const sim = tipo === 'juridica' && cadastro === 'completo';
-          obrigatorioNaPJ.forEach((l) => { const r = l && l.querySelector('.compras-rotulo'); if (!r) return; const base = r.textContent.endsWith(' *') ? r.textContent.slice(0, -2) : r.textContent; r.textContent = sim ? base + ' *' : base; });
+          obrigatorioNaPJ.forEach((l) => marcar(l, sim)); doEndereco.forEach((l) => marcar(l, true));
         }
         function paginas() {
           marcarObrigatorios();
