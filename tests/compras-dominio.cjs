@@ -445,13 +445,14 @@ ok(() => {
 ok(() => {
   assert.deepEqual(d.TIPOS_PESSOA_CLIENTE.map(([, n]) => n), ['PF - Pessoa Física', 'PJ - Pessoa Jurídica']);
   assert.deepEqual(d.TIPOS_CADASTRO_CLIENTE.map(([, n]) => n), ['Simples', 'Completo']);
-  assert.deepEqual(d.etapasCliente('fisica', 'simples'), []);
-  assert.deepEqual(d.etapasCliente('juridica', 'simples'), []);
+  assert.deepEqual(d.etapasCliente('fisica', 'simples'), ['Dados pessoais', 'Revisão dos dados']); // 29/11/2026: o simples também tem a Revisão
+  assert.deepEqual(d.etapasCliente('juridica', 'simples'), ['Dados da empresa', 'Revisão dos dados']);
+  assert.deepEqual(d.etapasCliente('fisica', 'simples', { semRevisao: true }), []); // o link de cadastro continua uma página só
   assert.deepEqual(d.etapasCliente('fisica', 'completo'), ['Dados pessoais', 'Endereço', 'Informações complementares', 'Revisão dos dados']);
   assert.deepEqual(d.etapasCliente('juridica', 'completo'), ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Contrato', 'Revisão dos dados']);
   // Pessoa física com contrato: dados do cliente, contrato e revisão.
   assert.deepEqual(d.etapasCliente('fisica', 'simples', { contratoPF: true }), ['Dados do cliente', 'Contrato', 'Revisão dos dados']);
-  assert.deepEqual(d.etapasCliente('fisica', 'simples'), []);
+  assert.deepEqual(d.etapasCliente('fisica', 'simples'), ['Dados pessoais', 'Revisão dos dados']);
   assert.deepEqual(d.faltasDoContrato({ tipoPessoa: 'fisica', nome: '', cpf: '', contrato: { temDocumento: true, contratadaEmpresaId: 'e1', atividadesIncluidas: [{ id: 'a', texto: 'Entrega' }], inicio: '2026-11-18' } }, 'cliente'), ['nome do cliente', 'CPF do cliente']);
   // Sem contrato ("Terá contrato?" = Não), a etapa Contrato não existe: vai do responsável legal direto para a Revisão.
   assert.deepEqual(d.etapasCliente('juridica', 'completo', { semContrato: true }), ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Revisão dos dados']);

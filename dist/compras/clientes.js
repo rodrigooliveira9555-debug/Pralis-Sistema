@@ -381,12 +381,14 @@
           // Cada assunto dentro de um quadro com borda e título (pedido do Rodrigo, 17/11/2026): nenhum campo fica solto.
           const quadro = (legenda, ...nos) => { const q = el('fieldset', 'compras-fieldset'); q.append(el('legend', null, legenda), ...nos); return q; };
           if (contratoPF()) return [bloco(quadro('Dados do cliente', ...sit, F.nasc), caixaPF), bloco(...etapaCt.nos), bloco(revisao)];
-          if (tipo === 'fisica' && cadastro === 'simples') return [bloco(quadro('Dados pessoais', ...sit, F.nome, F.whats, F.mail, F.nasc), sEnd)];
+          // Cadastro simples: os dados e a Revisão (29/11/2026, Rodrigo), como os outros; no link de cadastro, uma página só.
+          const comRevisao = !opcoes.externo && !opcoes.previa;
+          if (tipo === 'fisica' && cadastro === 'simples') return [bloco(quadro('Dados pessoais', ...sit, F.nome, F.whats, F.mail, F.nasc), sEnd), ...(comRevisao ? [bloco(revisao)] : [])];
           if (tipo === 'fisica') {
             const comp = el('fieldset', 'compras-fieldset'); comp.append(el('legend', null, 'Sorteio'), el('p', 'profiles-note', 'Sorteio — Em definição'), el('small', 'profiles-note', 'Funcionalidade futura: por enquanto não há número, participação, prêmio nem regra de sorteio.'));
             return [bloco(quadro('Dados pessoais', ...sit, F.nome, F.cpf, F.whats, F.mail, F.nasc)), bloco(sEnd), bloco(comp), bloco(revisao)];
           }
-          if (cadastro === 'simples') return [bloco(quadro('Dados da empresa', ...sit, F.cnpj, avisoCnpj, F.razao, F.fantasia, F.whats, F.mail), sEnd)];
+          if (cadastro === 'simples') return [bloco(quadro('Dados da empresa', ...sit, F.cnpj, avisoCnpj, F.razao, F.fantasia, F.whats, F.mail), sEnd), ...(comRevisao ? [bloco(revisao)] : [])];
           // 17/11/2026 (Rodrigo): o contato e o financeiro viram uma etapa só, "Dados do responsável financeiro": o quadro
           // "Dados do responsável" em cima e as Informações de Pagamento embaixo; não existe mais um contato do financeiro à parte.
           const contato = el('fieldset', 'compras-fieldset'); contato.append(el('legend', null, 'Dados do responsável financeiro'), F.contatoNome, F.whats, F.mail, aniv.no, fixo('Cargo na empresa', 'Financeiro'));
@@ -437,7 +439,7 @@
           const pags = paginas();
           passos = pags.map((nos) => { const d = el('div', 'compras-etapa'); d.append(...nos); return d; });
           corpo.replaceChildren(...passos);
-          const nomes = D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF() });
+          const nomes = D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF(), semRevisao: Boolean(opcoes.externo || opcoes.previa) });
           if (nomes.length) {
             barra = window.CicluzStepper.create({ steps: nomes.map((label) => ({ label })), current: 0, label: 'Etapas do cadastro do cliente', podeIr: (i) => Boolean(c) || i <= passo || conferir().slice(0, i).every((f) => !f), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
             barraBox.replaceChildren(barra.el); mostrar(barraBox, true);
@@ -453,14 +455,14 @@
           const ultima = passo === passos.length - 1; const etapas = passos.length > 1;
           if (etapas && ultima) {
             // Cada bloco da revisão leva à etapa de onde os dados vieram.
-            const etapaDoBloco = { 'Dados cadastrais': 0, 'Dados pessoais': 0, 'Endereço': tipo === 'juridica' ? 0 : 1, 'Informações complementares': 2, 'Dados do responsável financeiro': 1, 'Informações de cobrança': 1, 'Quem assina pela empresa': 2, 'Contrato': 3 };
+            const etapaDoBloco = { 'Dados cadastrais': 0, 'Dados pessoais': 0, 'Endereço': tipo === 'juridica' || cadastro === 'simples' ? 0 : 1, 'Informações complementares': 2, 'Dados do responsável financeiro': 1, 'Informações de cobrança': 1, 'Quem assina pela empresa': 2, 'Contrato': 3 };
             if (contratoPF()) Object.assign(etapaDoBloco, { 'Endereço': 0, 'Contrato': 1 });
             revisao.replaceChildren(el('p', 'profiles-note', 'Confira os dados antes de salvar. Para corrigir, toque em Editar no bloco.'), dlDe(secoesCliente(registro()), (t) => (t in etapaDoBloco ? () => ir(etapaDoBloco[t]) : null)));
           }
           U.subirAoTopo(barra ? barra.el : barraBox, form);
           nav.replaceChildren(...(etapas ? [passo > 0 && voltar, cancelar, (c || ultima) && salvarFim, !ultima && avancar] : [cancelar, salvarFim]).filter(Boolean));
         }
-        const nomes0 = () => D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF() }).map((label) => ({ label }));
+        const nomes0 = () => D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF(), semRevisao: Boolean(opcoes.externo || opcoes.previa) }).map((label) => ({ label }));
         form.append(barraBox, corpo, erroEtapa, nav);
         desenhar();
         // Cliente já cadastrado, em etapas, abre na Revisão dos dados, como em Dados da Empresa (18/11/2026, Rodrigo). Novo começa na 1ª etapa; o de uma página só abre no formulário.

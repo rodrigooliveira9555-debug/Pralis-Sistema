@@ -805,11 +805,12 @@
     if (!c) return '';
     return String(c.tipoPessoa === 'juridica' ? (c.nomeFantasia || c.razaoSocial) : c.nome || '').trim();
   }
-  /** Etapas do cadastro completo (o simples é uma página só, sem etapas). */
-  function etapasCliente(tipoPessoa, cadastro, { semContrato = false, contratoPF = false } = {}) {
+  /** Etapas do cadastro. O simples tem duas: os dados e a Revisão (29/11/2026, Rodrigo: "fica padrão, já entra pela revisão"); no link de
+   *  cadastro (semRevisao) continua uma página só. */
+  function etapasCliente(tipoPessoa, cadastro, { semContrato = false, contratoPF = false, semRevisao = false } = {}) {
     // Pessoa física com contrato (18/11/2026, Rodrigo): ganha a barra de etapas — os dados, o contrato e a revisão.
     if (tipoPessoa !== 'juridica' && contratoPF) return ['Dados do cliente', 'Contrato', 'Revisão dos dados'];
-    if (cadastro !== 'completo') return [];
+    if (cadastro !== 'completo') return semRevisao ? [] : [tipoPessoa === 'juridica' ? 'Dados da empresa' : 'Dados pessoais', 'Revisão dos dados'];
     // 18/11/2026 (Rodrigo): "Terá contrato?" é respondido na etapa do responsável legal; com Não, a etapa Contrato não existe e o cadastro vai direto para a Revisão.
     if (tipoPessoa === 'juridica' && semContrato) return ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Revisão dos dados'];
     return tipoPessoa === 'juridica'
