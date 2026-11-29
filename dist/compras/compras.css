@@ -82,6 +82,7 @@ button.compras-linha { cursor: pointer; }
    (--row-icon-radius), título 14/500, informação menor embaixo, estado à direita e fundo
    na cor da origem ao passar o cursor ou focar. */
 .compras-linha.com-acoes { padding: 8px 12px; gap: 8px; }
+.compras-lista:has(> .compras-linha.com-acoes) > .compras-linha-cabecalho { padding-left: 12px; padding-right: 12px; } /* o cabeçalho no mesmo recuo das linhas: colunas e faixa da esquerda alinhadas (Rodrigo, 29/11/2026) */
 .compras-linha.com-acoes:hover, .compras-linha.com-acoes:focus-within { background: color-mix(in srgb, var(--menu-accent) 8%, var(--theme-surface, #fff)); }
 body.dark-theme .compras-linha.com-acoes:hover, body.dark-theme .compras-linha.com-acoes:focus-within { background: color-mix(in srgb, var(--menu-accent) 18%, #24232b); }
 body:not(.dark-theme) .compras-linha.com-acoes:hover .compras-linha-texto b { color: var(--panel-text, inherit); }
