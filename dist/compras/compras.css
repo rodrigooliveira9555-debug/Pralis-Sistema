@@ -99,7 +99,7 @@ body:not(.dark-theme) .compras-linha.com-acoes:hover .compras-linha-texto b { co
 .compras-linha-cabecalho { min-height: 0; padding-top: 6px; padding-bottom: 6px; cursor: default; }
 .compras-linha-cabecalho .compras-celula { font: 600 var(--ui-note, 11px)/16px var(--ui-font); color: var(--muted, #73737a); text-transform: uppercase; letter-spacing: .04em; }
 /* A lista rola para os lados dentro dela mesma (a página não). */
-.compras-lista-grade { container-type: inline-size; container-name: lista-grade; overflow: auto; max-height: var(--lista-alta, calc(100dvh - 280px)); min-height: 220px; overscroll-behavior: contain; }
+.compras-lista-grade { container-type: inline-size; container-name: lista-grade; overflow: auto; max-height: var(--lista-alta, calc(100dvh - 280px)); overscroll-behavior: contain; } /* sem altura mínima: o quadro termina rente à última linha (Rodrigo, 29/11/2026) */
 .compras-lista-grade > .compras-linha-cabecalho { position: sticky; top: 0; z-index: 5; min-height: var(--linha-cabecalho, 32px); background: var(--theme-card, #fff); }
 /* A divisória fina que fecha a coluna fixa do nome: o texto da coluna seguinte (e o título dela) começa a 12 px da linha, nunca encostado. */
 .compras-lista-grade > .compras-linha > .c-nome + .compras-celula { padding-left: 12px; box-sizing: border-box; }
@@ -533,10 +533,14 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 .compras-atividades{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--layout-line,#dedee3);border-radius:12px;background:var(--theme-card,#fff)}
 /* Incluso / não incluso (Rodrigo, 29/11/2026 — supera as setinhas soltas do mesmo dia): a faixa da esquerda, na largura das outras (4 px),
    é de tracinhos com PONTA numa extremidade e ENTALHE na outra — apontando para cima, em azul, no que está incluso; para baixo, em vermelho,
-   no que não está. Bem pequeno e delicado. */
-.compras-atividades.incluidas,.compras-atividades.excluidas{padding-left:20px;background-repeat:repeat-y;background-position:0 4px;background-size:4px 15px}
-.compras-atividades.incluidas{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='15'%3E%3Cpath d='M2 0L4 2.5V12L2 9.5L0 12V2.5z' fill='%232563eb'/%3E%3C/svg%3E")}
-.compras-atividades.excluidas{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='15'%3E%3Cpath d='M2 12L4 9.5V0L2 2.5L0 0V9.5z' fill='%23e34343'/%3E%3C/svg%3E")}
+   no que não está. Bem pequeno e delicado.
+   A faixa é a mesma sombra de 4 px das outras linhas, recortada no desenho do tracinho (máscara): faz a curva do canto de baixo como as outras (29/11/2026).
+   O aviso de erro vazio não ocupa lugar: o quadro termina a 12 px do último botão. */
+.compras-atividades.incluidas,.compras-atividades.excluidas{position:relative;padding-left:20px}
+.compras-atividades.incluidas::after,.compras-atividades.excluidas::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 4px 0 0 var(--faixa-cor);-webkit-mask:var(--faixa-seta) 0 4px/4px 15px repeat-y;mask:var(--faixa-seta) 0 4px/4px 15px repeat-y;pointer-events:none}
+.compras-atividades.incluidas{--faixa-cor:#2563eb;--faixa-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='15'%3E%3Cpath d='M2 0L4 2.5V12L2 9.5L0 12V2.5z'/%3E%3C/svg%3E")}
+.compras-atividades.excluidas{--faixa-cor:var(--cicluz-danger,#e34343);--faixa-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='15'%3E%3Cpath d='M2 12L4 9.5V0L2 2.5L0 0V9.5z'/%3E%3C/svg%3E")}
+.compras-atividades > .profiles-error:empty{display:none}
 .compras-atividades-cab{display:flex;align-items:center;gap:8px}
 .compras-atividades-cab h4{margin:0;font:600 14px/18px var(--ui-font)}
 .compras-atividades-icone,.compras-atividade-marca{display:inline-grid;place-items:center;flex:none;width:22px;height:22px}
@@ -632,8 +636,7 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 .gp-entrada{display:grid;gap:12px}
 .view:not(.gp-lista) .content>.gp-entrada{display:none}
 .compras-celula.c-selos{flex-wrap:nowrap;overflow:hidden}
-/* Nome longo nas listas de fornecedor, cliente e colaborador: no máximo duas linhas, para a linha nunca passar de 60 px. */
-.compras-linha:is(.grade-fornecedor,.grade-cliente,.grade-colaborador)>.c-nome{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Nome longo nas listas: no máximo duas linhas (.c-nome-texto), e a célula centraliza o nome na altura da linha (Rodrigo, 29/11/2026). */
 /* Seleção de itens da lista (ex.: produtos): bolinha vazia; ao marcar, fica toda preenchida na cor do módulo. Sem o ✓ nativo. */
 /* ---------- MER - Produtos (17/11/2026): mesma grade de linhas de Fornecedores. Seleção, ícone e nome fixos à esquerda;
    as outras colunas ocultam pela setinha do título (classe oculta-<chave> na lista). ---------- */
@@ -1501,4 +1504,6 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-secao .compras-lista > .compras-linha { overflow: clip; }
 .compras-secao .compras-lista > .compras-linha > :first-child::before { content: ''; position: absolute; left: 0; top: -40px; bottom: -40px; width: 4px; background: var(--menu-accent, #eab308); pointer-events: none; }
 .compras-secao .compras-lista > .compras-linha.compras-linha-cabecalho > :first-child::before { background: var(--faixa-tracos); }
+/* Última linha da lista: o quadro termina rente a ela; a faixa faz a curva do canto de baixo (o traço da 1ª célula desce até o fim da linha e arredonda como o quadro). */
+.compras-secao .compras-lista > .compras-linha.com-acoes:last-child > :first-child::before { bottom: -8px; width: 11px; background: transparent; border-bottom-left-radius: 11px; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* -8 px: a folga de baixo da linha */
 :where(.compras-secao .compras-lista > .compras-linha > :first-child) { position: relative; } /* sem força: a 1ª célula presa (sticky) continua presa */

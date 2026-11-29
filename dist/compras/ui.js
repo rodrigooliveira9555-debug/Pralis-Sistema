@@ -901,7 +901,9 @@
       colunas.forEach(({ chave, conteudo }) => {
         const c = el('span', 'compras-celula c-' + chave);
         const itens = [].concat(conteudo == null ? [] : conteudo).filter((x) => x !== '' && x != null);
-        c.append(...itens);
+        // Nome em texto vai numa caixinha própria (c-nome-texto, até 2 linhas): a célula centraliza o nome na altura da linha, como o ícone e a situação.
+        if (chave === 'nome' && itens.length && itens.every((x) => typeof x === 'string')) c.append(el('span', 'c-nome-texto', itens.join(' ')));
+        else c.append(...itens);
         r.append(c);
       });
     } else {
