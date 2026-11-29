@@ -1166,6 +1166,13 @@
    * sigla (.sigla-text) e o nome do cadastro; a linha inteira no tom forte claro da cor da origem.
    * linhas: { no, cor, sigla, nome, obrigatorio }. Devolve { titulo, quadro } para a tela pôr embaixo do quadro principal.
    */
+  /** Selo de um cadastro (Rodrigo, 29/11/2026): o MESMO desenho do cadastro no menu (iconeLinha, em index.html) — ex.: a maquininha de
+   *  "VND - Tipos de Operadoras Cartões", a bandeira de "VND - Tipos de Bandeiras Cartões"; cadastro que no menu usa a sigla fica com a sigla. */
+  function seloDoCadastro(selo, nome, sigla) {
+    let desenho = null;
+    try { if (typeof iconeLinha !== 'undefined') for (const m of Object.values(iconeLinha)) if (typeof m[nome] === 'function') { desenho = m[nome]; break; } } catch (e) { desenho = null; }
+    if (desenho) selo.innerHTML = svg(desenho()); else selo.replaceChildren(el('span', 'sigla-text', sigla || ''));
+  }
   function blocoAssociacoes(...linhas) {
     const titulo = el('h4', 'transferencia-secao-titulo compras-associacoes-titulo', 'Associações');
     const quadro = el('div', 'transferencia-quadro compras-associacoes');
@@ -1173,7 +1180,7 @@
       no.classList.add('compras-associacao'); no.style.setProperty('--assoc-cor', cor);
       const rotulo = no.querySelector(':scope > .transferencia-linha-rotulo'); if (rotulo && nome) rotulo.textContent = nome + (obrigatorio ? ' *' : '');
       let selo = no.querySelector(':scope > .compras-campo-icone'); if (!selo) { selo = el('span', 'compras-campo-icone'); selo.setAttribute('aria-hidden', 'true'); no.insertBefore(selo, rotulo); }
-      selo.replaceChildren(el('span', 'sigla-text', sigla || ''));
+      seloDoCadastro(selo, nome, sigla);
       quadro.append(no);
     });
     return { titulo, quadro };
@@ -1907,6 +1914,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
   };
 })();

@@ -640,7 +640,7 @@
        escolha em níveis; desmarcar lá tira o vínculo. */
     const caixaObjeto = (tipo, sigla, rotulo, dica, plural, escolher) => {
       const box = el('div', 'compras-campo compras-largo compras-escolha-linha compras-associacao'); box.style.setProperty('--assoc-cor', COR_DO_OBJETO[tipo]());
-      const selo = el('span', 'compras-campo-icone'); selo.setAttribute('aria-hidden', 'true'); selo.append(el('span', 'sigla-text', sigla));
+      const selo = el('span', 'compras-campo-icone'); selo.setAttribute('aria-hidden', 'true'); U.seloDoCadastro(selo, rotulo, sigla);
       const abre = el('button', 'compras-escolha-abre'); abre.type = 'button'; abre.title = dica; abre.setAttribute('aria-label', rotulo + ': ' + dica);
       const resumo = el('span', 'compras-escolha-resumo'); abre.append(resumo); abre.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');
       const nomes = el('small', 'profiles-note'); nomes.setAttribute('role', 'status');
