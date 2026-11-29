@@ -43,6 +43,10 @@ Cada item de grupo tem: `{id, name, active, icon, children[], identityMode, sigl
   todos os campos menos Fim da vigência e Observações; Parcelas de/até só no crédito parcelado; Taxa e Periodicidade da antecipação só
   com "Taxa separada"; "Não configurada" (Antecipação) e "Nenhum" (Grupo de Contas) contam como vazio; zero vale (isento). Se um campo
   esvazia com a chave ligada, ela desliga. A operadora não tem mais etapa de taxas.
+- **Vincular a taxa a outras bandeiras** (Rodrigo, 29/11/2026): na taxa, "Vincular a outras bandeiras" = Sim e a escolha de uma ou mais
+  bandeiras; ao salvar, a taxa é **copiada** para cada uma. **Cópia independente** (decisão do Rodrigo): depois cada cópia é editada na própria
+  bandeira e mudar uma não muda as outras. A chave **Ativa / Inativa é de cada bandeira** (a cópia começa igual à original). A escolha não
+  fica gravada na taxa (nada de campo novo). A cópia é recusada se conflitar com uma taxa da bandeira de destino (mesma regra de conflito).
 
 ## CNT — Contas (seed em `index.html:266`)
 - **Bancos:** Caixa Econômica, Santander, Safra, Itaú, Bradesco, Nubank, PagBank, Stone, Getnet,

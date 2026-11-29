@@ -126,9 +126,9 @@ function editor(node,pool,level,parent){const U=window.CicluzComprasUI,P=window.
    const bibliotecaFora=document.createElement('div');bibliotecaFora.className='account-biblioteca-fora';const more=document.createElement('details');more.className='identity-advanced';more.cicluzForaDoQuadro=bibliotecaFora;more.cicluzImport=item=>{selected=item.id;refresh()};const summary=document.createElement('summary');summary.textContent='Mais ícones';const extra=document.createElement('div');extra.className='account-icon-options';
    [...paths.map((path,id)=>({path,id})),...CicluzIconLibrary.custom.map(x=>({path:x.path,id:x.id,label:x.label}))].forEach(({path,id:i,label:customLabel})=>{const b=button('',()=>{selected=i;refresh()},'account-icon-dot');b.innerHTML='<svg viewBox="0 0 24 24">'+path+'</svg>';b.title=customLabel||window.CicluzBakeryIcons.find(x=>x.path===path)?.label||'Ícone '+(i+1);b.dataset.index=i;b.setAttribute('aria-label',b.title);(i<6?choices:extra).append(b)});more.append(summary,extra);choices.append(more);
    const preview=document.createElement('div');preview.className='transferencia-linha account-previa';
-   const qIdent=quadro(linhaModo,linhaCor,blocoIcone,preview);
+   const qIdent=quadro(linhaModo,preview,linhaCor,blocoIcone); // a prévia logo abaixo do Tipo (Rodrigo, 29/11/2026)
    function refresh(){const texto=identifier.mode.value==='text';
-    if(texto){linhaModo.after(linhaCodigo);U.iconarLinhas&&U.iconarLinhas(linhaModo.parentElement)}else linhaCodigo.remove();
+    if(texto){preview.after(linhaCodigo);U.iconarLinhas&&U.iconarLinhas(linhaModo.parentElement)}else linhaCodigo.remove();
     identifier.code.required=texto;blocoIcone.hidden=texto;paleta.resumo.textContent=color.value.toUpperCase();
     palette.querySelectorAll('button').forEach(b=>{const active=b.dataset.color===color.value;b.setAttribute('aria-pressed',String(active));b.textContent=active?'✓':''});
     {const cod=texto?abbreviation(identifier.code.value):'';tituloJanela.textContent=(cod?cod+' - ':'')+tituloBase}
