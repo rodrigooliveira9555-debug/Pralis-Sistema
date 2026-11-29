@@ -1154,9 +1154,10 @@
   }
   /** Botão retangular "Editar" de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. Use quadroComEditar para pô-lo no lugar. */
   function botaoEditarBloco(titulo, acao) {
-    // Vazado, como Voltar / Cancelar (29/11/2026, Rodrigo): o Editar não chama mais atenção que o Salvar.
-    const b = el('button', 'btn secondary compras-revisao-editar', 'Editar');
+    // O MESMO botão do Voltar / Cancelar (29/11/2026, Rodrigo): vazado, texto, borda e círculo na cor da tela — usa a classe deles, sem regra própria.
+    const b = el('button', 'btn ghost standard-form-action footer-cancel-accent compras-revisao-editar', 'Editar');
     b.type = 'button'; b.setAttribute('aria-label', 'Editar ' + titulo);
+    b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>'); // o lápis já vem aqui (com a classe do Cancelar, o layout-review poria o X)
     b.onclick = acao;
     return b;
   }

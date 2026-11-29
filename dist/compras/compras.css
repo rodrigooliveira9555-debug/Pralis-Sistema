@@ -1474,10 +1474,6 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + :is([hidden], [style*="display: none"]) + *:not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) { --linha-raio: 13px; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset.compras-so-pergunta > .compras-situacao-quadro { --linha-raio: 13px; border-radius: var(--linha-raio); } /* quadro que mostra só a pergunta (Preencher endereço = Não) */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-atividades:is(.incluidas, .excluidas) { padding: 12px 16px 12px 20px; } /* o espaço das setinhas também dentro do quadro do contrato */
-/* Editar dos blocos (Revisão, Visualizar): vazado como Voltar / Cancelar (Rodrigo, 29/11/2026) — só a borda e o texto na cor da tela, sem fundo.
-   Usa as variáveis da regra geral do botão (ui-foundation.css), sem regra nova de força. */
-.compras-revisao-editar { --botao-fundo: transparent; --botao-borda: var(--menu-accent, #eab308); --texto-vazado: var(--panel-text, #785600); }
-.compras-revisao-editar:not(:disabled):hover { --botao-fundo: color-mix(in srgb, var(--menu-accent, #eab308) 12%, transparent); --botao-borda: var(--menu-accent, #eab308); }
 /* FAIXA DA ESQUERDA DE CIMA A BAIXO EM TODO QUADRO BRANCO (Rodrigo, 29/11/2026): contínua onde se informa algo (campo, linha de dado da lista);
    em TRACINHOS onde é título, cabeçalho ou linha de botões. */
 :root { --faixa-tracos: repeating-linear-gradient(to bottom, var(--menu-accent, #eab308) 0 10px, transparent 10px 14px); --faixa-mascara: repeating-linear-gradient(to bottom, #000 0 10px, transparent 10px 14px); }

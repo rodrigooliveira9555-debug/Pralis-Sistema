@@ -456,7 +456,7 @@
           const ultima = passo === passos.length - 1; const etapas = passos.length > 1;
           if (etapas && ultima) {
             // Cada bloco da revisão leva à etapa de onde os dados vieram.
-            const etapaDoBloco = { 'Dados cadastrais': 0, 'Dados pessoais': 0, 'Endereço': tipo === 'juridica' || cadastro === 'simples' ? 0 : 1, 'Informações complementares': 2, 'Dados do responsável financeiro': 1, 'Informações de cobrança': 1, 'Quem assina pela empresa': 2, 'Contrato': 3 };
+            const etapaDoBloco = { 'Dados cadastrais': 0, 'Dados pessoais': 0, 'Dados do cliente': 0, 'Dados da empresa': 0, 'Financeiro (cadastro anterior)': 1, 'Endereço': tipo === 'juridica' || cadastro === 'simples' ? 0 : 1, 'Informações complementares': 2, 'Dados do responsável financeiro': 1, 'Informações de cobrança': 1, 'Quem assina pela empresa': 2, 'Contrato': 3 };
             if (contratoPF()) Object.assign(etapaDoBloco, { 'Endereço': 0, 'Contrato': 1 });
             revisao.replaceChildren(el('p', 'profiles-note', 'Confira os dados antes de salvar. Para corrigir, toque em Editar no bloco.'), dlDe(secoesCliente(registro()), (t) => (t in etapaDoBloco ? () => ir(etapaDoBloco[t]) : null)));
           }
