@@ -327,3 +327,23 @@ computadores já gravados (ex.: um horário por par início/fim existente) — P
 **E1 feita (29/11/2026, branch `feat/subgrupo-horario-funcionamento`, não publicada):** horários sincronizados; bloco Horário de funcionamento com "Novo horário" (cria e volta); Vendas dos PDVs usa a janela do horário (primeiro abre ao último fecha) quando o subgrupo não tem início/fim próprios.
 **Respondido (Rodrigo, 29/11/2026):** (1) bloco **Dados do equipamento**; (2) o nome da máquina mora no **Patrimônio** e se edita também no subgrupo (ponte, um dado só).
 **E2 feita (29/11/2026, mesma branch, não publicada):** campo "Nome da máquina" no bem (sem repetir entre bens); bloco Dados do equipamento no subgrupo (escolhe o bem, edita o nome); sai a linha Computador; Vendas dos PDVs e Abertura de Caixa leem o equipamento. Continuam abertas: (3), (4), (5) e (6).
+
+## P-65 — Formulário de Cadastro de Patrimônio (documento do Rodrigo, 29/11/2026)
+Documento "Formulário de Cadastro de Patrimônio" (Claude Docs, 10 páginas): blocos Dados do patrimônio, Dados de produção, Dados técnicos, Características, Aquisição,
+Depreciação, Localização e responsável; **Anexo A** — grupos e tipos, classificação comum para investimento, manutenção e patrimônio, cada grupo com "Usa no patrimônio"
+(Máquinas, Equipamentos, Informática, Vitrines / Balcões, Mobiliário, Utensílios, Ferramentas, Veículos, Benfeitoria Estrutura Física / Elétrica / Hidráulica = sim;
+Material Elétrico / Hidráulico / de Construção = não); **Anexo B** — grupo contábil e taxa fiscal por grupo interno (vida útil contábil "a definir"; taxa de Ferramentas
+"a confirmar"). Cada tipo traz Tipo de processo (ciclo, contínuo, armazenamento, apoio, nenhum) e Unidade da capacidade, que decidem as perguntas de Dados de produção.
+Regras do documento: reforma ou ampliação = investimento; reparo simples = despesa; bens até R$ 1.200 ou vida útil até 1 ano podem ir direto para despesa; pia, porta
+de vidro, nº de portas vão na descrição/modelo, não no tipo. Vitrine refrigerada, geladeira expositora e balcão de cocção ficam em **Vitrines / Balcões**.
+**O que o cadastro de hoje já tem:** seis etapas, Cadastro simples/completo, marca, modelo, série, fotos por tipo, energia, voltagem, material, aquisição com frete e
+instalação, depreciação, garantia, Área › Setor › Local, responsável, manutenção e baixa. O trabalho é ajustar, não criar tela nova.
+**Plano:** F1 grupos e tipos do Anexo A (tipo dentro do grupo; o bem escolhe o grupo e o tipo do grupo) · F2 Tipo de processo e Dados de produção · F3 listas e
+obrigatórios · F4 depreciação sugerida pelo grupo.
+**A decidir (Rodrigo):** (1) os obrigatórios do documento (plaqueta, grupo, tipo, fornecedor, nota fiscal…) valem só no Cadastro completo, ou o Cadastro simples
+(27/11, Washington: só o Nome) deixa de existir?; (2) listas que mudam (conservação ótimo…inservível; estado de utilização em uso/ocioso/em manutenção/obsoleto no
+lugar da Situação; energia gás/elétrica/outro; 3 voltagens; 13 materiais; origem compra nova/usada) — trocar ou somar? o gravado segue como "(cadastro anterior)";
+(3) os bens gravados com Categoria CIS/UTS/MAC/MOB/VE vão para qual grupo (ex.: MOB → Mobiliário ou Vitrines / Balcões?) — migração: PARAR e mostrar a tabela
+antes; (4) custo total = valor + frete + instalação — saem "Descontos" e "Custos adicionais" de hoje?; (5) taxa e vida útil entram só como sugestão editável, vida
+útil em branco até o contador confirmar?
+**Pedido (Rodrigo, 29/11/2026):** registrar e começar pela F1.
