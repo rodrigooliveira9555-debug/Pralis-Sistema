@@ -18,6 +18,11 @@ Cada item de grupo tem: `{id, name, active, icon, children[], identityMode, sigl
 ## VND — Vendas
 - Grupo **CAIXA PDV** com subgrupos **1M 1T 2M 2T 3M 3T 4M 4T** (PDV 1–4 × Manhã/Tarde).
 - **NFE (EMPRESAS)** e **DELIVERY (IFOOD)**.
+- **Criar / Lançar de Entradas é o resultado de VND - Grupos de Vendas** (Rodrigo, 29/11/2026): o menu não cria cartões por conta própria;
+  cada **grupo ativo** vira um cartão "VND - <grupo>" sozinho, na ordem do cadastro (só os grupos, não os subgrupos; grupo inativo não
+  aparece). Dentro do grupo, o **primeiro campo é o subgrupo**. No subgrupo que é posto de PDV (1M…4T) segue o procedimento do caixa
+  (Abertura, Turno, Fechamento), e a Abertura usa esse grupo e subgrupo sem perguntar de novo. Grupo sem tela de lançamento própria
+  (NFE, DELIVERY) mostra "em construção" depois do subgrupo. O antigo cartão "VND - Vendas" saiu.
 - **13 Tipos de Venda**, cada um com destino contábil:
   I-Dinheiro, D-Débito, C-Crédito, V-Voucher, P-Pix, P-Pix Banco (separado do Pix), R-Clientes,
   Crediário, E-Colaboradores (VND/DES), L-Alimentação −66,6%, F-Roubo/Furto, O-Sócios (VND/RET),

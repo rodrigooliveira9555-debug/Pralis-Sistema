@@ -30,7 +30,7 @@
     ['tesouraria', 'tesouraria', 'CNT - Tesouraria', 'Transferências, lacres, conferência e saldo das contas'],
   ];
   const voltar = () => menuBack(0, 'Lançamentos')();
-  // Abertura, Turno e Fechamento são etapas de VND - Vendas: o Voltar delas traz de volta para a tela de Vendas.
+  // Abertura, Turno e Fechamento são etapas do grupo de vendas (Criar / Lançar): o Voltar delas traz de volta para a tela do grupo.
   const voltarVendas = () => window.CicluzCaixa.abrir('vendas');
 
   /* ---------- Formatação (dinheiro sempre em centavos) ---------- */
