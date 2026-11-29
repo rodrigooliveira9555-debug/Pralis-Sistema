@@ -1520,6 +1520,16 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-secao > :first-child { border-radius: 11px 11px 0 0; }
 .compras-secao .compras-lista > .compras-linha { overflow: clip; }
 .compras-secao .compras-lista > .compras-linha > :first-child::before { content: ''; position: absolute; left: 0; top: -40px; bottom: -40px; width: 4px; background: var(--menu-accent, #eab308); pointer-events: none; }
+/* FAIXA DA ESQUERDA É UMA SÓ, NA BORDA (Rodrigo, 29/11/2026: "é só uma na lateral"). Nas listas sem rolagem para o lado (não grade), o 1º elemento
+   da linha (ícone, alça de arrastar) fica para dentro: o traço nele aparecia 3 a 15 px ao lado do traço do quadro. Ali a linha leva a faixa na
+   própria borda (por cima do fundo do mouse), no mesmo lugar da do quadro; o quadro recorta o canto de baixo. A faixa na 1ª célula fica só nas
+   listas em grade, onde essa célula é a que fica presa à esquerda ao rolar. */
+.compras-secao .compras-lista:not(.compras-lista-grade) > .compras-linha > :first-child::before { content: none; }
+.compras-secao .compras-lista:not(.compras-lista-grade) > .compras-linha:not(.compras-linha-cabecalho) { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); }
+/* Grades cuja 1ª célula presa não encosta na borda (Cargos: a alça presa a 12 px; Horários Empresa: 2 px): o traço volta até a borda. */
+.compras-secao .compras-lista-grade > .compras-linha > :first-child::before { left: calc(-1 * var(--faixa-recuo, 0px)); }
+.compras-linha.grade-cargo:not(.compras-linha-cabecalho) { --faixa-recuo: 12px; } /* o cabeçalho encosta na borda */
+.compras-linha.grade-horarios-empresa { --faixa-recuo: 2px; } /* aqui o cabeçalho também fica 2 px para dentro */
 /* Última linha da lista: o quadro termina rente a ela; a faixa faz a curva do canto de baixo (o traço da 1ª célula desce até o fim da linha e arredonda como o quadro). */
 .compras-secao .compras-lista > .compras-linha.com-acoes:last-child > :first-child::before { bottom: -8px; width: 11px; background: transparent; border-bottom-left-radius: 11px; box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* -8 px: a folga de baixo da linha */
 /* DIVISÃO ENTRE AS LINHAS SÓ DO TEXTO PARA A FRENTE (Rodrigo, 29/11/2026 — regra de todo quadro branco): o traço cinza que separa as linhas
