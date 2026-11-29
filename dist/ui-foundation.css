@@ -756,10 +756,10 @@ button.stepper-node:focus-visible{outline:2px solid var(--stepper-accent);outlin
 /* DES - Tipos de Ocorrência: mesma grade de linhas de Fornecedores (compras.css), com as colunas próprias.
    Ícone · tipo de ocorrência (fixo) · categoria · subcategoria · tipo de documento · regra · status · seta. As colunas
    com seta no título usam as mesmas classes oculta-<chave> (largura vem de variável). */
-.compras-linha.grade-ocorrencia{grid-template-columns:64px var(--w-nome,minmax(170px,1fr)) var(--w-categoria,170px) var(--w-subcategoria,170px) var(--w-tipodoc,170px) var(--w-regra,330px) 72px 24px;width:max-content;min-width:100%;background:var(--theme-card,#fff)}
+.compras-linha.grade-ocorrencia{grid-template-columns: var(--col-icones, 44px) var(--w-nome,minmax(170px,1fr)) var(--w-categoria,170px) var(--w-subcategoria,170px) var(--w-tipodoc,170px) var(--w-regra,330px) 72px 24px;width:max-content;min-width:100%;background:var(--theme-card,#fff)}
 .compras-linha.grade-ocorrencia>*{grid-row:1}
 .compras-linha.grade-ocorrencia>.compras-linha-icones{grid-column:1;position:sticky;left:0;z-index:2;align-self:stretch;align-items:center;background:inherit;padding-left:12px;margin-left:-12px}
-.compras-linha.grade-ocorrencia>.c-nome{grid-column:2;position:sticky;left:76px;z-index:1;align-self:stretch;display:flex;align-items:center;background:inherit;box-shadow:1px 0 0 var(--layout-line,#dedee3);padding-right:8px}
+.compras-linha.grade-ocorrencia>.c-nome{grid-column:2;position:sticky;left: calc(12px + var(--col-icones, 44px));z-index:1;align-self:stretch;display:flex;align-items:center;background:inherit;box-shadow:1px 0 0 var(--layout-line,#dedee3);padding-right:8px}
 .compras-linha.grade-ocorrencia>.c-categoria{grid-column:3;font-weight:400;color:var(--muted,#73737a)}/* só o nome da linha tem peso; as outras colunas são iguais entre si, como em Clientes */
 .compras-linha.grade-ocorrencia>.c-subcategoria{grid-column:4}
 .compras-linha.grade-ocorrencia>.c-tipodoc{grid-column:5}
