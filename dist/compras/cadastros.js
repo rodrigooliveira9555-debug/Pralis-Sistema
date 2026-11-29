@@ -821,7 +821,7 @@
            entram no contrato e a etapa Contrato traz só os blocos. A resposta é contrato.tem, como já era. Campos novos e opcionais em
            "representante" (cargoEmpresa, cpf, rg…): sem migração. */
         const E = window.CicluzEmpresa;
-        const CHAVES_COMPLETO = ['cpf', 'rg', 'rgOrgao', 'nacionalidade', 'estadoCivil', 'profissao', 'endereco', 'nascimento', 'representacao'];
+        const CHAVES_COMPLETO = ['cpf', 'rg', 'rgOrgao', 'genero', 'nacionalidadePais', 'nacionalidade', 'estadoCivil', 'profissao', 'endereco', 'nascimento', 'representacao'];
         const rv = f?.representante || {};
         const rc = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ ...rv, cargo: rv.cargoEmpresa || '' }] })[0] : null;
         const caixaCompleta = el('div', 'compras-etapa compras-largo');

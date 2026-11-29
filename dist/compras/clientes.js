@@ -219,7 +219,7 @@
            sócio-proprietário, diretor não sócio ou procurador; qualificação; endereço; representante legal) —, esses dados entram no
            contrato e o cadastro ganha a etapa Contrato. Campos novos e opcionais em "representante" (cargoEmpresa, cpf, rg…): sem migração. */
         const E = window.CicluzEmpresa;
-        const CHAVES_COMPLETO = ['cpf', 'rg', 'rgOrgao', 'nacionalidade', 'estadoCivil', 'profissao', 'endereco', 'nascimento', 'representacao'];
+        const CHAVES_COMPLETO = ['cpf', 'rg', 'rgOrgao', 'genero', 'nacionalidadePais', 'nacionalidade', 'estadoCivil', 'profissao', 'endereco', 'nascimento', 'representacao'];
         const rv = v.representante || {};
         const rc = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ ...rv, cargo: rv.cargoEmpresa || '' }] })[0] : null;
         const caixaCompleta = el('div', 'compras-etapa compras-largo');
@@ -249,7 +249,7 @@
         /* Pessoa física com contrato (18/11/2026, Rodrigo): a mesma pergunta "Terá contrato?", logo depois da Situação. Com Sim, o cadastro
            ganha as etapas Dados do cliente · Contrato · Revisão, e os dados do cliente são pedidos por completo (o mesmo bloco de Dados da
            Empresa, sem o cargo), porque são eles que qualificam o cliente no contrato. No link de cadastro a pergunta não aparece. */
-        const rcPF = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ nome: v.nome, cpf: v.cpf, rg: v.rg, rgOrgao: v.rgOrgao, nacionalidade: v.nacionalidade, estadoCivil: v.estadoCivil, profissao: v.profissao,
+        const rcPF = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ nome: v.nome, cpf: v.cpf, rg: v.rg, rgOrgao: v.rgOrgao, genero: v.genero, nacionalidadePais: v.nacionalidadePais, nacionalidade: v.nacionalidade, estadoCivil: v.estadoCivil, profissao: v.profissao,
           whatsapp: v.whatsapp, email: v.email, endereco: v.endereco, nascimento: v.nascimento, representacao: v.representacao }] })[0] : null;
         const caixaPF = el('div', 'compras-etapa compras-largo');
         const refazerPF = () => { if (rcPF) caixaPF.replaceChildren(E.blocoResponsavel(rcPF, { semCargo: true, quem: 'cliente', quemLegal: 'cliente', titulo: () => 'Dados do cliente para o contrato' })); };
@@ -399,7 +399,7 @@
           const endereco = cadastro === 'simples' && !endSw.ativo ? (c && c.endereco ? c.endereco : undefined) : { cep: cep.value.trim(), logradouro: rua.value.trim(), numero: numero.value.trim(), complemento: complemento.value.trim(), bairro: bairro.value.trim(), cidade: cidade.value.trim(), uf: uf.value };
           if (contratoPF()) {
             const p = E.lerResponsavel(rcPF);
-            return { ...base, nome: p.nome, cpf: p.cpf, whatsapp: p.whatsapp, email: p.email, endereco: p.endereco, rg: p.rg, rgOrgao: p.rgOrgao, nacionalidade: p.nacionalidade, estadoCivil: p.estadoCivil, profissao: p.profissao,
+            return { ...base, nome: p.nome, cpf: p.cpf, whatsapp: p.whatsapp, email: p.email, endereco: p.endereco, rg: p.rg, rgOrgao: p.rgOrgao, genero: p.genero, nacionalidadePais: p.nacionalidadePais, nacionalidade: p.nacionalidade, estadoCivil: p.estadoCivil, profissao: p.profissao,
               representacao: p.representacao, aniversario: anivPF.valor(), nascimento: p.nascimento || (v.nascimento && v.nascimento.slice(5) === anivPF.valor() ? v.nascimento : undefined), contrato: { ...ct, ...etapaCt.ler() } };
           }
           // Pessoa física que tinha contrato e deixou de ter: só a resposta muda; o contrato preenchido fica guardado.

@@ -1344,6 +1344,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-cor-painel { width: min(340px, calc(100vw - 24px)); }
 /* Escolha na linha (U.escolhaNaLinha): à direita o escolhido (ícone, nome e detalhe) com a seta; aberta, a lista desce DENTRO do quadro, na largura toda. */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 0; margin: 0 15px 0 0; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre .compras-hier-texto > b { font-size: 16px; font-weight: 400; } /* o escolhido no tamanho dos outros valores da linha (29/11/2026) */
 /* A setinha fica na ponta direita; o ícone e o nome escolhidos começam na coluna do valor. */
 .compras-escolha-abre > svg { margin-left: auto; }
 .compras-escolha-abre > svg { transition: transform .15s; }
@@ -1418,8 +1419,9 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
    para a lista descer na largura toda, como na escolha do grupo de produtos. */
 :has(> .compras-selecao-controle) { flex-wrap: wrap; }
 /* Bandeirinha do estado (lista de UF): ocupa o selo inteiro, no canto redondo dele. */
-.compras-hier-icone:has(> svg.bandeira-uf) { overflow: hidden; background: none; }
+.compras-hier-icone:has(> :is(svg.bandeira-uf, img.pais-bandeira)) { overflow: hidden; background: none; }
 .compras-hier-icone > svg.bandeira-uf { width: 100%; height: 100%; stroke: none; }
+.compras-hier-icone > img.pais-bandeira { width: 100%; height: 100%; object-fit: cover; outline: 1px solid rgba(0, 0, 0, .18); outline-offset: -1px; border-radius: inherit; } /* bandeira do país (flag-icons) no mesmo selo da bandeirinha da UF, 29/11/2026 */
 .compras-selecao-selo { margin-right: 10px; }
 .compras-selecao-selo[hidden] { display: none; }
 /* Na linha de campo do quadro (sem recuo próprio) a lista desce na largura do quadro, sem passar da borda (o -14 px é da linha do quadro branco). */

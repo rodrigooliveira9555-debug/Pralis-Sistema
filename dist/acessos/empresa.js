@@ -42,7 +42,7 @@
   const formaDaRepresentacao = (motivo) => (motivo === 'menor-16-18' ? 'assistido por' : 'representado por');
   const VINCULO_SUGERIDO = { interditado: 'curador', espolio: 'inventariante' };
   const ENDERECO_VAZIO = () => ({ cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' });
-  const REPRESENTANTE_VAZIO = (motivo) => ({ id: S.novoId('rep'), vinculo: VINCULO_SUGERIDO[motivo] || '', nome: '', cpf: '', rg: '', rgOrgao: '', nacionalidade: '', estadoCivil: '', profissao: '', whatsapp: '', email: '', endereco: ENDERECO_VAZIO(), documento: '', processo: '', validade: '' });
+  const REPRESENTANTE_VAZIO = (motivo) => ({ id: S.novoId('rep'), vinculo: VINCULO_SUGERIDO[motivo] || '', nome: '', cpf: '', rg: '', rgOrgao: '', genero: '', nacionalidadePais: '', nacionalidade: '', estadoCivil: '', profissao: '', whatsapp: '', email: '', endereco: ENDERECO_VAZIO(), documento: '', processo: '', validade: '' });
   const representacaoDe = (r) => {
     const x = r.representacao || {};
     return { precisa: Boolean(x.precisa), motivo: nomeEm(MOTIVOS_REPRESENTACAO, x.motivo) ? x.motivo : '', representantes: (Array.isArray(x.representantes) ? x.representantes : []).map((p) => ({ ...REPRESENTANTE_VAZIO(), ...p, id: p.id || S.novoId('rep'), endereco: { ...ENDERECO_VAZIO(), ...(p.endereco || {}) } })) };
@@ -55,7 +55,7 @@
     if (hoje.getMonth() + 1 < p[1] || (hoje.getMonth() + 1 === p[1] && hoje.getDate() < p[2])) anos--;
     return anos;
   }
-  const RESPONSAVEL_VAZIO = () => ({ id: S.novoId('resp'), nascimento: '', representacao: { precisa: false, motivo: '', representantes: [] }, cargo: '', nome: '', cpf: '', rg: '', rgOrgao: '', nacionalidade: '', estadoCivil: '', profissao: '', whatsapp: '', email: '', endereco: { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' } });
+  const RESPONSAVEL_VAZIO = () => ({ id: S.novoId('resp'), nascimento: '', representacao: { precisa: false, motivo: '', representantes: [] }, cargo: '', nome: '', cpf: '', rg: '', rgOrgao: '', genero: '', nacionalidadePais: '', nacionalidade: '', estadoCivil: '', profissao: '', whatsapp: '', email: '', endereco: { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' } });
   const tituloDoResponsavel = (cargo) => 'Assinante da empresa' + (nomeDoCargo(cargo) ? ' — ' + nomeDoCargo(cargo) : '');
 
   /*
@@ -141,7 +141,7 @@
       precisa: true, motivo: r.representacao.motivo || '',
       representantes: r.representacao.representantes.map((p) => ({ ...p, nome: cheio(p.nome), cpf: cheio(p.cpf), rg: cheio(p.rg), rgOrgao: cheio(p.rgOrgao), nacionalidade: cheio(p.nacionalidade), profissao: cheio(p.profissao), whatsapp: cheio(p.whatsapp), email: cheio(p.email).toLocaleLowerCase('pt-BR'), processo: cheio(p.processo), endereco: Object.fromEntries(Object.entries(p.endereco || {}).map(([k, val]) => [k, cheio(val)])) })).filter((p) => p.nome || p.cpf || p.vinculo),
     } : { precisa: false, motivo: '', representantes: [] },
-    id: r.id, cargo: r.cargo || '', nome: cheio(r.nome), cpf: cheio(r.cpf), rg: cheio(r.rg), rgOrgao: cheio(r.rgOrgao), nacionalidade: cheio(r.nacionalidade), estadoCivil: r.estadoCivil || '', profissao: cheio(r.profissao),
+    id: r.id, cargo: r.cargo || '', nome: cheio(r.nome), cpf: cheio(r.cpf), rg: cheio(r.rg), rgOrgao: cheio(r.rgOrgao), genero: r.genero || '', nacionalidadePais: r.nacionalidadePais || '', nacionalidade: cheio(r.nacionalidade), estadoCivil: r.estadoCivil || '', profissao: cheio(r.profissao),
     whatsapp: cheio(r.whatsapp), email: cheio(r.email).toLocaleLowerCase('pt-BR'),
     endereco: Object.fromEntries(Object.entries(r.endereco || {}).map(([k, val]) => [k, cheio(val)])),
     };
@@ -153,6 +153,36 @@
    * aoMudar(): chamado quando o bloco ganha ou perde campos. titulo(cargo): o texto da moldura. semCargo, quem e quemLegal: para a
    * pessoa física com contrato, que não tem cargo e é chamada de "cliente" nos rótulos.
    */
+  /**
+   * Gênero e Nacionalidade (29/11/2026, Rodrigo): a nacionalidade é escolhida pelo PAÍS, com a bandeira e a busca, e grava no gênero da pessoa
+   * ("brasileira" / "brasileiro") — é o que vai para o contrato. Campos novos e opcionais: genero ('feminino' / 'masculino') e nacionalidadePais
+   * (código ISO). Cadastro antigo: o texto digitado abre com o país marcado quando é reconhecido e fica como estava até a pessoa escolher o gênero;
+   * texto que não é reconhecido aparece como "(cadastro anterior)" e continua gravado. alvo: o responsável ou o representante (alterado aqui).
+   */
+  function camposNacionalidade(alvo) {
+    const P = window.CicluzPaises;
+    const textoInicial = alvo.nacionalidade || '';
+    const paisInicial = P ? P.paisDoTexto(textoInicial) : null;
+    if (!alvo.nacionalidadePais && paisInicial) alvo.nacionalidadePais = paisInicial;
+    const antigo = textoInicial && !alvo.nacionalidadePais ? textoInicial : '';
+    const genero = seletor([['feminino', 'Feminino'], ['masculino', 'Masculino']], alvo.genero || '', 'Selecione');
+    const pais = U.escolhaNaLinha({ rotulo: 'Nacionalidade', valor: alvo.nacionalidadePais || (antigo ? 'antigo' : ''), textoVazio: 'Selecione o país', rotuloBusca: 'Buscar país', vazio: 'Nenhum país.',
+      itens: () => [...(antigo ? [{ id: 'antigo', nome: antigo + ' (cadastro anterior)' }] : []), ...(P ? P.paises().map((x) => ({ id: x.codigo, nome: x.nome, html: P.bandeira(x.codigo) })) : [])] });
+    const nota = el('small', 'profiles-note'); pais.append(nota);
+    const pintar = () => {
+      const c = pais.value; alvo.genero = genero.value;
+      if (c === 'antigo') { alvo.nacionalidadePais = ''; alvo.nacionalidade = antigo; }
+      else {
+        alvo.nacionalidadePais = c || '';
+        // Sem gênero, o texto antigo do mesmo país fica como estava (nada se perde); com gênero, a forma certa.
+        alvo.nacionalidade = c ? (genero.value ? P.nacionalidade(c, genero.value) : (c === paisInicial ? textoInicial : '')) : '';
+      }
+      nota.textContent = c && c !== 'antigo' ? (genero.value ? 'No contrato: ' + alvo.nacionalidade + '.' : 'Informe o gênero para a nacionalidade sair certa no contrato.') : '';
+    };
+    genero.addEventListener('change', pintar); pais.addEventListener('change', pintar); pintar();
+    return { genero: campo('Gênero', genero), pais };
+  }
+
   function blocoResponsavel(r, { aoMudar = () => {}, titulo: tituloDe = tituloDoResponsavel, semCargo = false, quem = 'assinante', quemLegal = 'assinante' } = {}) {
     const texto = (valor, extra = {}) => entrada('text', valor || '', { maxLength: 120, ...extra });
     const CAD = window.CicluzComprasCadastros;
@@ -178,7 +208,7 @@
     const cpf = liga(mascara(entrada('text', r.cpf, { inputMode: 'numeric', placeholder: '000.000.000-00', maxLength: 14 }), regras().cpfMask), 'cpf');
     const rg = liga(entrada('text', r.rg, { maxLength: 20, placeholder: 'Ex: MG-00.000.000...' }), 'rg'); rg.dataset.textoLivre = '1';
     const rgOrgao = liga(entrada('text', r.rgOrgao, { maxLength: 20, placeholder: 'Ex: SSP/MG...' }), 'rgOrgao'); rgOrgao.dataset.textoLivre = '1';
-    const nacionalidade = liga(texto(r.nacionalidade, { maxLength: 40, placeholder: 'Ex: Brasileira...' }), 'nacionalidade');
+    const nac = camposNacionalidade(r);
     const estadoCivil = liga(seletor(ESTADOS_CIVIS, r.estadoCivil, 'Selecione'), 'estadoCivil');
     const profissao = liga(texto(r.profissao, { maxLength: 60, placeholder: 'Ex: Empresário...' }), 'profissao');
     const en = r.endereco;
@@ -202,7 +232,7 @@
     const quadro = (legenda, ...nos) => { const q = el('fieldset', 'compras-fieldset compras-largo'); q.append(el('legend', null, legenda), ...nos); return q; };
     const quadroPessoal = quadro('', ...(semCargo ? [] : [campo('Cargo na empresa', cargo)]), campo('Nome completo do ' + quem, nome),
         campo('CPF do ' + quem, cpf), campo('RG do ' + quem, rg), campo('Órgão emissor do RG', rgOrgao),
-        campo('Nacionalidade', nacionalidade), campo('Estado civil', estadoCivil), campo('Profissão', profissao),
+        nac.genero, nac.pais, campo('Estado civil', estadoCivil), campo('Profissão', profissao),
         campo('WhatsApp do ' + quem, whats), campo('E-mail do ' + quem, mail));
     quadroPessoal.querySelector('legend').replaceWith(titulo);
     bloco.append(quadroPessoal,
@@ -251,7 +281,7 @@
         const pCpf = lg(mascara(entrada('text', p.cpf, { inputMode: 'numeric', placeholder: '000.000.000-00', maxLength: 14 }), regras().cpfMask), 'cpf');
         const pRg = lg(entrada('text', p.rg, { maxLength: 20, placeholder: 'Ex: MG-00.000.000...' }), 'rg'); pRg.dataset.textoLivre = '1';
         const pOrgao = lg(entrada('text', p.rgOrgao, { maxLength: 20, placeholder: 'Ex: SSP/MG...' }), 'rgOrgao'); pOrgao.dataset.textoLivre = '1';
-        const pNac = lg(texto(p.nacionalidade, { maxLength: 40, placeholder: 'Ex: Brasileira...' }), 'nacionalidade');
+        const pNac = camposNacionalidade(p);
         const pCivil = lg(seletor(ESTADOS_CIVIS, p.estadoCivil, 'Selecione'), 'estadoCivil');
         const pProf = lg(texto(p.profissao, { maxLength: 60, placeholder: 'Ex: Empresário...' }), 'profissao');
         const pWhats = lg(entrada('tel', p.whatsapp, { inputMode: 'numeric', placeholder: '(00) 00000-0000' }), 'whatsapp'); if (CAD && CAD.mascaraTelefone) mascara(pWhats, CAD.mascaraTelefone);
@@ -279,7 +309,7 @@
         const pVal = lg(entrada('date', p.validade || ''), 'validade');
         caixa.append(tit, campo('Vínculo com o ' + quem, vinc), campo('Nome completo do representante *', pNome),
           campo('CPF do representante', pCpf), campo('RG do representante', pRg), campo('Órgão emissor do RG', pOrgao),
-          campo('Nacionalidade', pNac), campo('Estado civil', pCivil), campo('Profissão', pProf),
+          pNac.genero, pNac.pais, campo('Estado civil', pCivil), campo('Profissão', pProf),
           campo('WhatsApp do representante', pWhats), campo('E-mail do representante', pMail),
           campo('CEP do representante', pCep), campo('Rua / logradouro', pRua), campo('Número', pNum), campo('Complemento', pCompl), campo('Bairro', pBairro), campo('Cidade', pCidade), campo('UF', pUf), avisoCepP,
           campo('Documento que comprova', pDoc), campo('Número do processo', pProc, 'Quando houver (tutela, curatela ou inventário).'), campo('Validade do documento', pVal, 'Curatela provisória tem prazo. Vazio = sem prazo.'));
