@@ -1011,8 +1011,8 @@
         salvarFim.type = 'submit';
         const cancelar = botao('Cancelar', () => dlg.close(), 'btn secondary footer-cancel-accent');
         const nav = el('div', 'compras-form-rodape compras-etapas-nav');
-        // No cadastro novo só se volta pela barra (para a frente, pelo Avançar, que confere a etapa); na edição, qualquer etapa.
-        barra = window.CicluzStepper.create({ steps: etapas(), current: 0, label: 'Etapas do cadastro do fornecedor', podeIr: (i) => Boolean(f) || i <= atual, onSelect: (i) => ir(i) });
+        // Para a frente pelo Avançar (confere a etapa) ou pela barra, quando as etapas anteriores estão completas (29/11/2026); na edição, qualquer etapa.
+        barra = window.CicluzStepper.create({ steps: etapas(), current: 0, label: 'Etapas do cadastro do fornecedor', podeIr: (i) => Boolean(f) || i <= atual || faltasDaSequencia().slice(0, i).every((x) => !x), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
         function ir(i) {
           const ordem = seq();
           atual = Math.max(0, Math.min(ordem.length - 1, i));
