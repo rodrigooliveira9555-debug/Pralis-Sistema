@@ -325,3 +325,5 @@ com máquina de cartão); (2) o nome do computador mora no **Patrimônio** (suge
 computadores já gravados (ex.: um horário por par início/fim existente) — PARAR antes de migrar; (6) o P-49 (dois horários no mesmo dia) passa a valer aqui.
 **Ordem dos blocos (Rodrigo, 29/11/2026):** Dados do subgrupo · Identificador · Horário de funcionamento · Equipamento.
 **E1 feita (29/11/2026, branch `feat/subgrupo-horario-funcionamento`, não publicada):** horários sincronizados; bloco Horário de funcionamento com "Novo horário" (cria e volta); Vendas dos PDVs usa a janela do horário (primeiro abre ao último fecha) quando o subgrupo não tem início/fim próprios.
+**Respondido (Rodrigo, 29/11/2026):** (1) bloco **Dados do equipamento**; (2) o nome da máquina mora no **Patrimônio** e se edita também no subgrupo (ponte, um dado só).
+**E2 feita (29/11/2026, mesma branch, não publicada):** campo "Nome da máquina" no bem (sem repetir entre bens); bloco Dados do equipamento no subgrupo (escolhe o bem, edita o nome); sai a linha Computador; Vendas dos PDVs e Abertura de Caixa leem o equipamento. Continuam abertas: (3), (4), (5) e (6).

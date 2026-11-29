@@ -36,6 +36,7 @@
     if (b.consumoHora != null && !(b.consumoHora > 0)) return 'O consumo por hora deve ser maior que zero (ou deixe em branco).';
     const np = texto(b.numeroPatrimonio);
     if (np && B.dados.bens.some((x) => x.id !== b.id && texto(x.numeroPatrimonio) === np)) return 'Já existe um bem com o número de patrimônio ' + np + '.';
+    const nm = maquinaRepetida(b.id, b.nomeMaquina); if (nm) return nm;
     for (const p of b.pecas) {
       if (!p.nome) return 'Informe o nome da peça (ou remova a linha).';
       if ([p.ultimaTroca, p.proximaTroca].some((d) => d && !dataValida(d))) return 'Data inválida na peça ' + p.nome + '.';
@@ -112,6 +113,27 @@
       else { id = S.novoId('bem'); d.bens.push({ ativo: true, ...b, id, criadoEm: S.agoraIso() }); }
     });
     return ok ? { ok: true, id } : erro(NAO_SALVOU);
+  }
+  /* ---------- Nome da máquina (P-64 E2, 29/11/2026, Rodrigo) ----------
+   * O nome configurado no computador (ex.: TNP-PC-CXPDV-1), o mesmo que o histórico de vendas traz em cada venda. Mora SÓ no bem; o subgrupo de
+   * VND - Grupos de Vendas guarda o id do bem (patrimonioId) e edita este mesmo campo — a "ponte": mudar lá ou aqui muda o mesmo dado.
+   * Dois bens não podem ter o mesmo nome de máquina (maiúscula, minúscula e espaços não contam): a venda não saberia de qual equipamento é. */
+  const chaveMaquina = (v) => texto(v).replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
+  function maquinaRepetida(id, nome) {
+    const k = chaveMaquina(nome); if (!k) return '';
+    const outro = B.dados.bens.find((x) => x.id !== id && chaveMaquina(x.nomeMaquina) === k);
+    return outro ? 'O nome da máquina ' + texto(nome) + ' já está no bem "' + texto(outro.nome) + '". Cada máquina tem um nome só.' : '';
+  }
+  const nomeDaMaquina = (id) => { const b = id && B.dados.bens.find((x) => x.id === id); return b ? texto(b.nomeMaquina) : ''; };
+  /** Bens para escolher como equipamento: os que não foram baixados nem inativados, mais o já escolhido. */
+  const bensParaEquipamento = (atualId) => B.dados.bens.filter((b) => b.id === atualId || (b.ativo !== false && !['baixado', 'inativo'].includes(b.situacaoPatrimonial))).map((b) => ({ id: b.id, nome: texto(b.nome), nomeMaquina: texto(b.nomeMaquina), tipo: b.tipoId ? nomeDoTipo(b.tipoId) : '', ativo: b.ativo !== false && !['baixado', 'inativo'].includes(b.situacaoPatrimonial) }));
+  /** Grava só o nome da máquina do bem (a ponte do subgrupo); entra no histórico do bem. Devolve { ok } ou { ok: false, erro }. */
+  function definirNomeMaquina(id, nome) {
+    const b = B.dados.bens.find((x) => x.id === id); if (!b) return erro('Bem não encontrado no Patrimônio.');
+    const novo = texto(nome).replace(/\s+/g, ' '); if (novo === texto(b.nomeMaquina)) return { ok: true };
+    const msg = maquinaRepetida(id, novo); if (msg) return erro(msg);
+    const ok = B.transacao((d) => { const x = d.bens.find((y) => y.id === id); x.nomeMaquina = novo; x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['nomeMaquina'] }].slice(-100); x.atualizadoEm = S.agoraIso(); });
+    return ok ? { ok: true } : erro(NAO_SALVOU);
   }
   /* ---------- Tipo do bem: lista editável (27/11/2026) ----------
    * Notebook, Computador, Celular… Cada tipo é { id, nome, ativo }; o bem guarda só o id (vínculo por id). Na primeira vez a lista nasce com
@@ -654,7 +676,7 @@
 
   window.CicluzProducaoServico = {
     salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha,
-    salvarBem, conferirBem, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
+    salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
     salvarConfig: contar('producao:configurar-produto', salvarConfig), desligarProducao,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,

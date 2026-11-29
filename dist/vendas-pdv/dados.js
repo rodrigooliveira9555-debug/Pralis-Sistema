@@ -117,11 +117,13 @@
     };
     (h.vendas || []).filter((g) => g.active !== false).forEach((g) => (g.children || []).forEach((s) => {
       const jn = janela(s);
-      if (s.active === false || !s.computerId || !jn) return;
+      // Equipamento (P-64 E2): o nome da máquina vem do bem do Patrimônio (patrimonioId); o subgrupo antigo usa o computador de VND - Computadores.
+      const SV = window.CicluzProducaoServico; const doBem = s.patrimonioId && SV ? SV.nomeDaMaquina(s.patrimonioId) : '';
+      if (s.active === false || (!s.patrimonioId && !s.computerId) || !jn) return;
       const pc = computadores.get(s.computerId);
-      const nomePc = pc ? String(pc.name).trim().toUpperCase() : '';
+      const nomePc = (doBem || (pc ? String(pc.name) : '')).trim().toUpperCase();
       const pdv = nomePc ? pdvPorNome.get(nomePc) || null : null;
-      lista.push({ id: s.id, nome: g.name + ' › ' + s.name, computador: nomePc || 'Computador removido', inicio: jn[0], fim: jn[1], pdv });
+      lista.push({ id: s.id, nome: g.name + ' › ' + s.name, computador: nomePc || (s.patrimonioId ? 'Equipamento sem nome da máquina' : 'Computador removido'), inicio: jn[0], fim: jn[1], pdv });
     }));
     return lista;
   }

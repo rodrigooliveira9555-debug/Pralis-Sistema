@@ -241,3 +241,10 @@ texto só muda quando a pessoa escolhe o gênero; texto não reconhecido aparece
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
 até a migração da E4. `cicluz-horarios-funcionamento-v2` passou a ser chave sincronizada (`servidor/shared/src/documentos.ts`) e adotada do
 aparelho na primeira entrada. `window.CicluzHorarioFuncionamento` ganhou `novo(aoSalvar)` ("cria e volta"), `selo(h)` e `textoDaFaixa(f)`; `itens()` relê o aparelho.
+
+## Equipamento do subgrupo de vendas e nome da máquina (29/11/2026, P-64 E2)
+O bem de `cicluz-patrimonio-v1` ganhou `nomeMaquina` (o nome configurado no computador, o mesmo do histórico de vendas). Mora SÓ no bem; o subgrupo de
+`vendas[].children[]` guarda `patrimonioId` e edita esse campo pela ponte `CicluzProducaoServico.definirNomeMaquina(id, nome)` (entra no histórico do bem).
+Dois bens não podem ter o mesmo nome de máquina (maiúscula, minúscula e espaços não contam). Novos no serviço: `nomeDaMaquina(id)`,
+`bensParaEquipamento(atualId)`. A linha Computador saiu do subgrupo; `computerId` já gravado fica guardado (reserva) até a E4.
+Vendas dos PDVs e Abertura de Caixa (`CicluzCaixa.nomeDoEquipamento(sub)`) leem o nome da máquina do bem e, sem bem, o computador antigo.

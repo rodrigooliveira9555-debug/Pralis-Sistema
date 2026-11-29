@@ -43,7 +43,7 @@
    * (VND - Grupos de Vendas); sem ele no cadastro vale o PDV da conta de posto. O horário é o de Horários Empresa para o dia da semana de hoje e o turno do subgrupo.
    */
   function hardwareDoPosto(sub, p) {
-    const doCadastro = C.nomeDoComputador(sub.computerId);
+    const doCadastro = C.nomeDoEquipamento(sub); // o nome da máquina do equipamento (Patrimônio) ou, no subgrupo antigo, o computador
     const nome = doCadastro || p.pdv;
     const faixa = R.faixaDoDia(C.horariosEmpresa(), new Date(), p.letra);
     return { nome, doCadastro: Boolean(doCadastro), faixa, rotulo: R.rotuloDoHardware({ hardware: nome, faixa, letra: p.letra }) };

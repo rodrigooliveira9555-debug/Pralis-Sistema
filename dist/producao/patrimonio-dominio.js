@@ -188,6 +188,7 @@
     const o = { ...b };
     const inteiro = (v) => (txt(v) === '' ? null : Number(v));
     const din = (v) => (v == null || txt(v) === '' ? null : r2(Number(v)));
+    o.nomeMaquina = txt(o.nomeMaquina); // Nome da máquina (P-64 E2, 29/11/2026): o nome configurado no computador, o mesmo que chega no histórico de vendas
     o.tipoId = txt(o.tipoId); // Tipo do bem (Notebook, Computador, Celular…): id de um item da lista editável do cadastro, opcional
     o.nomeTecnico = txt(o.nomeTecnico); o.descricao = txt(o.descricao); o.codigoInterno = txt(o.codigoInterno); o.observacoes = txt(o.observacoes);
     o.unidade = txt(o.unidade); o.quantidade = inteiro(o.quantidade);
