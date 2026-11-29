@@ -32,8 +32,17 @@ async function abrirPagina(largura) {
   return pagina;
 }
 const dialogo = (p) => p.locator('dialog.compras-dialog[open]').last();
-// Barra de etapas (quadro de etapa do stepper.js): a etapa N é o N-ésimo botão oval embaixo da barra.
-const irParaEtapa = (x, n) => x.locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
+// Cadastro do bem em blocos (P-65, 29/11/2026): liga a chave Sim/Não do bloco (só se estiver desligada).
+const abrirBloco = async (x, titulo) => { const c = x.locator('.account-status:has-text("' + titulo + '") .account-status-switch').first(); if ((await c.getAttribute('aria-checked')) !== 'true') await c.click(); };
+const MANUT = 'Informar manutenção periódica?';
+/** Bloco 1 obrigatório (P-65): grupo (subgrupo de RET › Investimento), tipo do grupo, plaqueta, descrição e conservação. */
+const preencherBloco1 = async (x, { grupo, tipo, plaqueta, descricao }) => {
+  await x.getByLabel('Grupo *', { exact: true }).selectOption(grupo);
+  await x.getByLabel('Tipo *', { exact: true }).selectOption({ label: tipo });
+  await x.getByLabel('Número do patrimônio (plaqueta)', { exact: true }).fill(plaqueta);
+  await x.getByLabel('Descrição *', { exact: true }).fill(descricao);
+  await x.locator('.compras-campo:has(> .compras-rotulo:text-is("Estado de conservação *")) button', { hasText: /^Bom$/ }).click();
+};
 const salvar = (p) => dialogo(p).locator('.people-save-control').click();
 const fechado = (p) => p.waitForFunction(() => !document.querySelector('dialog.compras-dialog[open]'), null, { timeout: 8000 }).catch(async (e) => {
   console.log('ABERTO', await p.evaluate(() => { const d = document.querySelector('dialog.compras-dialog[open]'); return d && (d.querySelector('h2').textContent + ' | ' + d.querySelector('.profiles-error').textContent); }));
@@ -89,32 +98,31 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await p.locator('#producao-patrimonio .compras-secao-cab button[aria-label="Cadastrar patrimônio"]').click();
   let d = dialogo(p);
   ok((await d.locator('h2').textContent()) === 'Novo patrimônio', 'A bolinha + do cabeçalho da lista abre o cadastro de um bem novo');
-  // Cadastro Simples (27/11/2026): abre sem a trilha de etapas, com Salvar; a chave "Abrir o cadastro completo?" traz as seis etapas
-  ok(await d.locator('.stepper-wrap--etapa .stepper-etapa-chip').count() === 0 && (await d.locator('.stepper-wrap--etapa .stepper-etapa-titulo').textContent()) === 'Cadastro simples' && (await d.locator('.compras-etapas-nav button').allTextContents()).some((x) => x.includes('Salvar')), 'O bem novo abre no Cadastro Simples: Etapa 1 de 1, sem botões de etapa, e com Salvar');
-  await d.locator('.account-status:has-text("Abrir o cadastro completo?") .account-status-switch').click();
-  ok((await d.locator('.stepper-wrap--etapa .stepper-etapa-chip').allTextContents()).length === 6, 'O cadastro do bem tem seis etapas, cada uma com o seu botão embaixo da barra');
-  // Navega pelas etapas pelos botões Avançar/Voltar do próprio formulário
-  const avancar = async () => { await d.locator('.compras-etapas-nav button.form-next-action').click(); };
+  // Cadastro em blocos (P-65, 29/11/2026): uma página, sem trilha de etapas; bloco 1 sempre aberto, blocos 2 a 7 com a chave Sim/Não (desligada no bem novo)
+  const chaves = await d.locator('.patrimonio-bloco > fieldset > .account-status .account-status-switch').evaluateAll((l) => l.map((c) => c.getAttribute('aria-label') + '=' + c.getAttribute('aria-checked')));
+  ok(await d.locator('.stepper-wrap--etapa').count() === 0 && chaves.join('|') === 'Informar dados técnicos?=false|Informar características?=false|Informar aquisição?=false|Informar depreciação?=false|Informar localização e responsável?=false|Informar manutenção periódica?=false' && (await d.locator('.compras-etapas-nav button').allTextContents()).some((x) => x.includes('Salvar')), 'Bem novo: sem etapas, 6 blocos com a chave desligada e Salvar: ' + chaves.join('|'));
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Masseira 40 kg');
-  await d.getByLabel('Categoria *', { exact: true }).selectOption('MAC');
+  await salvar(p);
+  ok((await erroDialogo(p)).includes('Escolha o grupo') && await p.locator('dialog.compras-dialog[open]').count() === 1, 'Bloco 1 obrigatório: sem o grupo não salva');
+  await preencherBloco1(d, { grupo: 'ret-g0|ret-g0s3', tipo: 'Masseira', plaqueta: 'T-001', descricao: 'Masseira 40 kg' });
+  await d.getByLabel('Categoria', { exact: true }).selectOption('MAC');
   await d.locator('.account-status:has-text("utilizado na produção") .account-status-switch').click();
   await d.getByLabel('Quantidade da capacidade', { exact: true }).fill('40');
   await d.getByLabel('Unidade de medida da capacidade', { exact: true }).selectOption('KG');
-  await d.locator('.account-status:has-text("Informar especificação técnica?") .account-status-switch').click();
-  // Energia e consumo ficam na especificação técnica da 1ª etapa (reunião de 17/11/2026).
+  await abrirBloco(d, 'Informar dados técnicos?');
+  // Energia e consumo ficam no bloco 2 (Dados técnicos).
   await d.getByLabel('Tipo de Energia', { exact: true }).selectOption('gas');
   await d.getByLabel('Consumo de gás por hora', { exact: true }).fill('3,5');
-  await avancar();
+  await salvar(p);
   ok((await erroDialogo(p)).includes('unidade do consumo de gás'), 'Gás exige a unidade do consumo (sem presumir)');
   await d.getByLabel('Unidade do consumo de gás', { exact: true }).selectOption('kg/h');
   await salvar(p); await fechado(p);
   await mais(p);
   d = dialogo(p);
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Assadeira 58x68 (6 tiras)');
-  // O bem novo abre no Cadastro Simples (27/11/2026): liga o completo para chegar à Categoria e às outras etapas.
-  await d.locator('.account-status:has-text("Abrir o cadastro completo?") .account-status-switch').click();
-  await d.getByLabel('Categoria *', { exact: true }).selectOption('UTS');
-  await avancar(); await avancar(); await avancar();
+  await preencherBloco1(d, { grupo: 'ret-g0|ret-g0s5', tipo: 'Assadeira 60x70', plaqueta: 'T-002', descricao: 'Assadeira de 6 tiras' });
+  await d.getByLabel('Categoria', { exact: true }).selectOption('UTS');
+  await abrirBloco(d, 'Informar dados técnicos?');
   await d.getByLabel('Largura (cm)', { exact: true }).fill('58');
   await d.getByLabel('Comprimento (cm)', { exact: true }).fill('68');
   await salvar(p); await fechado(p);
@@ -132,9 +140,10 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
     return dialogo(p);
   };
   d = await abrirEdicao('MASSEIRA');
-  ok(await d.locator('.compras-etapa').first().locator('.compras-campo').first().locator('.compras-rotulo').textContent() === 'Nome simplificado *', 'Nome simplificado é o primeiro campo do bem (Cadastro Simples, 27/11/2026)');
-  ok((await d.locator('.compras-etapa:visible .compras-fieldset legend').allTextContents()).join('|') === 'Cadastro simples|Cadastro completo|Identificação complementar|Classificação|Quantidade|Especificação técnica|Identificação técnica|Energia e consumo|Dimensões e características físicas|Outras informações técnicas|Ficha Técnica do Equipamento|Produção', 'Blocos da primeira etapa do bem (especificação técnica na etapa 1, reunião de 17/11/2026)');
-  await irParaEtapa(d, 4);
+  ok(await d.locator('.patrimonio-bloco').first().locator('.compras-campo').first().locator('.compras-rotulo').textContent() === 'Nome simplificado *', 'Nome simplificado é o primeiro campo do bem');
+  const legendas = (await d.locator('.patrimonio-bloco:visible > fieldset > legend, .patrimonio-bloco-corpo:visible > fieldset > legend').allTextContents()).join('|');
+  ok(legendas.startsWith('1. Dados do patrimônio|Fotos|Produção|Outras informações|2. Dados técnicos|Identificação técnica|Energia e consumo|Outras informações técnicas|Ficha Técnica do Equipamento|Medidas para a produção|3. Características|4. Aquisição|5. Depreciação|6. Localização e responsável|7. Manutenção periódica'), 'Blocos do cadastro na ordem do documento (bloco 2 aberto porque o bem tem dados técnicos): ' + legendas);
+  await abrirBloco(d, MANUT);
   const abrirPeca = async () => { await d.locator('button', { hasText: 'Adicionar peça' }).click(); return p.locator('dialog[open]:has(h2:has-text("Nova peça"))'); };
   let pc = await abrirPeca();
   await pc.getByLabel('Peça *', { exact: true }).fill('');
@@ -152,13 +161,12 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await p.locator('button.people-save-control[aria-label="Salvar peça"]').click();
   await p.waitForTimeout(300);
   ok(await d.locator('.patrimonio-tabela-box tbody tr').count() === 1, 'A peça entra na tabela de componentes');
-  await irParaEtapa(d, 6);
+  await abrirBloco(d, MANUT);
   await d.locator('.account-status:has-text("Exige manutenção periódica?") .account-status-switch').click();
   await d.locator('input.date-mask-input[aria-label="Próxima manutenção prevista"]').fill('31/02/27');
   await salvar(p);
   ok((await d.locator('input.date-mask-input[aria-label="Próxima manutenção prevista"]').evaluate((i) => i.validationMessage)).includes('DD/MM/AA') && await p.locator('dialog.compras-dialog[open]').count() === 1, 'Data de revisão impossível é recusada (aviso de data da plataforma; o cadastro não fecha)');
   await d.locator('input.date-mask-input[aria-label="Próxima manutenção prevista"]').fill('15/01/20');
-  await irParaEtapa(d, 1);
   await d.locator('button', { hasText: 'Gravar áudio' }).click();
   await d.locator('button', { hasText: 'Parar gravação' }).waitFor();
   await salvar(p);
@@ -183,16 +191,14 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   ok(ficha.includes('CORREIA') && ficha.includes('Manutenção periódica') && ficha.includes('15/01/20'), 'Depois de recarregar, a ficha mostra a peça e a manutenção');
   await p.locator('dialog.patrimonio-ficha[open] .patrimonio-ficha-acoes button', { hasText: 'Editar' }).click();
   d = dialogo(p);
-  await irParaEtapa(d, 4);
+  await abrirBloco(d, MANUT);
   ok((await d.locator('.patrimonio-tabela-box tbody tr').first().innerText()).includes('CORREIA'), 'Edição traz a peça');
-  await irParaEtapa(d, 6);
+  await abrirBloco(d, MANUT);
   ok(await d.locator('input.date-mask-input[aria-label="Próxima manutenção prevista"]').inputValue() === '15/01/20', 'Edição traz a data da manutenção');
-  await irParaEtapa(d, 1);
   await d.locator('button', { hasText: 'Ouvir áudio' }).click();
   await d.locator('audio:not([hidden])').waitFor();
-  await irParaEtapa(d, 6);
+  await abrirBloco(d, MANUT);
   await d.locator('.account-status:has-text("Exige manutenção periódica?") .account-status-switch').click();
-  await irParaEtapa(d, 1);
   await d.locator('button', { hasText: 'Descartar áudio' }).click();
   await salvar(p); await fechado(p);
   masseira = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens[0]);
@@ -445,9 +451,9 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await p.locator('#producao-patrimonio .compras-secao-cab button[aria-label="Cadastrar patrimônio"]').click();
   const d = dialogo(p);
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Forno elétrico teste');
-  await d.locator('.account-status:has-text("Abrir o cadastro completo?") .account-status-switch').click(); // o bem novo abre no Cadastro Simples (27/11/2026)
-  await d.getByLabel('Categoria *', { exact: true }).selectOption('MAC');
-  await d.locator('.account-status:has-text("Informar especificação técnica?") .account-status-switch').click();
+  await preencherBloco1(d, { grupo: 'ret-g0|ret-g0s3', tipo: 'Forno turbo', plaqueta: 'T-101', descricao: 'Forno elétrico de teste' }); // bloco 1 obrigatório (P-65)
+  await d.getByLabel('Categoria', { exact: true }).selectOption('MAC');
+  await abrirBloco(d, 'Informar dados técnicos?');
   await d.getByLabel('Tipo de Energia', { exact: true }).selectOption('eletrica');
   ok(await d.getByLabel('Consumo elétrico por hora (kWh)', { exact: true }).isVisible(), 'Energia elétrica mostra o campo de consumo em kWh por hora');
   await d.getByLabel('Potência Elétrica (W)', { exact: true }).fill('2000');
@@ -518,7 +524,7 @@ for (const largura of [320, 390, 1024]) {
     await p.evaluate(() => CicluzProducao.abrir('patrimonio'));
     await p.locator('#producao-patrimonio .compras-linha.com-acoes').first().locator('.c-nome').click();
     await p.locator('dialog.patrimonio-ficha[open] .patrimonio-ficha-acoes button', { hasText: 'Editar' }).click();
-    await irParaEtapa(dialogo(p), 4);
+    await abrirBloco(dialogo(p), MANUT);
     await dialogo(p).locator('button', { hasText: 'Adicionar peça' }).click();
     await p.locator('dialog[open]:has(h2:has-text("Nova peça"))').getByLabel('Peça *', { exact: true }).fill('Resistência do forno de lastro');
     await p.waitForTimeout(150);

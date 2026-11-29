@@ -49,9 +49,9 @@
       if ([b.revisao.ultima, b.revisao.proxima].some((d) => d && !dataValida(d))) return 'Data da revisão inválida.';
       if (!intervaloValido(b.revisao.intervaloMeses)) return 'Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.';
     }
-    // Campos do cadastro em seis etapas (patrimonio-dominio.js): uma mensagem por etapa; mostra a primeira.
+    // Campos do cadastro (patrimonio-dominio.js): uma mensagem por parte; mostra a primeira. dadosObrigatorios: bloco 1 do cadastro (P-65).
     const regras = window.CicluzFieldRules;
-    return PD().validar(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria !== false }).find(Boolean) || '';
+    return PD().validar(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(opcoes.dadosObrigatorios) }).find(Boolean) || '';
   }
   const dataValida = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso + 'T12:00:00'));
   const intervaloValido = (n) => n == null || (Number.isInteger(n) && n >= 1);

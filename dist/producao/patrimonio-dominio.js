@@ -218,10 +218,19 @@
    * preenchido (um imóvel não precisa de marca nem série). ctx = { bens, cnpjValid, hoje }.
    */
   /** categoriaObrigatoria: false no Cadastro Simples (27/11/2026): a categoria só é pedida quando o Cadastro completo está ligado. */
-  function validar(b, { bens = [], cnpjValid = () => true, hoje = new Date().toISOString().slice(0, 10), categoriaObrigatoria = true } = {}) {
+  function validar(b, { bens = [], cnpjValid = () => true, hoje = new Date().toISOString().slice(0, 10), categoriaObrigatoria = true, dadosObrigatorios = false } = {}) {
     const o = b;
     const etapa1 = () => {
       if (!txt(o.nome)) return 'Informe o nome simplificado.';
+      // Bloco 1 do Formulário de Cadastro de Patrimônio (P-65, 29/11/2026, Rodrigo): sempre aberto e obrigatório.
+      if (dadosObrigatorios) {
+        if (!txt(o.grupoRetId) || !txt(o.subgrupoRetId)) return 'Escolha o grupo.';
+        if (!txt(o.tipoId)) return 'Escolha o tipo.';
+        if (!txt(o.numeroPatrimonio)) return 'Informe o número do patrimônio (plaqueta).';
+        if (!txt(o.descricao)) return 'Informe a descrição.';
+        if (!txt(o.conservacao)) return 'Escolha o estado de conservação.';
+        if (!txt(o.situacaoPatrimonial)) return 'Escolha a situação patrimonial.';
+      }
       if (!o.categoria && categoriaObrigatoria) return 'Escolha a categoria.';
       if (o.capacidade && o.capacidade.valor != null && !(o.capacidade.valor > 0)) return 'A capacidade de produção deve ser maior que zero.';
       for (const u of lista(o.utensiliosIds)) {
@@ -252,7 +261,7 @@
       if (o.situacaoPatrimonial && !naLista(SITUACOES, o.situacaoPatrimonial)) return 'Situação patrimonial inválida.';
       if (o.conservacao && !naLista(CONSERVACAO, o.conservacao)) return 'Estado de conservação inválido.';
       if (o.dataCadastro && !dataValida(o.dataCadastro)) return 'Data de cadastro inválida.';
-      if (o.situacaoPatrimonial === 'baixado' && !(o.baixa && o.baixa.motivo && dataValida(o.baixa.data))) return 'Para marcar como baixado, registre a baixa patrimonial (motivo e data) na última etapa.';
+      if (o.situacaoPatrimonial === 'baixado' && !(o.baixa && o.baixa.motivo && dataValida(o.baixa.data))) return 'Para marcar como baixado, registre a baixa patrimonial (motivo e data) pelo botão Baixar da lista ou da ficha.';
       return '';
     };
     const etapa2 = () => {
@@ -407,12 +416,11 @@
   ];
   /** Chave de comparação de nome (maiúscula, acento e espaço a mais não contam). */
   const chaveNome = (s) => String(s || '').replace(/\s+/g, ' ').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-  const etapas = () => ['Cadastro e identificação', 'Imagens e documentação', 'Localização e responsabilidade', 'Composição e componentes', 'Aquisição, financeiro e depreciação', 'Manutenção, controle e revisão'];
 
   return {
     TIPOS_INICIAIS, validarTipo, GRUPOS_INICIAIS, chaveNome, CATEGORIAS_PATRIMONIO, CATEGORIAS_PRODUCAO, CATEGORIAS_UTENSILIO, UNIDADES_MEDIDA, UNIDADES_DIMENSAO, UNIDADES_PESO, VOLTAGENS, TIPOS_ENERGIA, UNIDADES_GAS, MATERIAIS, TECNICAS_OCULTAS,
     CATEGORIAS_NOVAS, TIPOS_BEM, NATUREZAS, SITUACOES, CONSERVACAO, TIPOS_IMAGEM, TIPOS_DOCUMENTO, TIPOS_RESPONSABILIDADE, TIPOS_MOVIMENTACAO, TIPOS_AQUISICAO, METODOS_DEPRECIACAO,
     TIPOS_MANUTENCAO, SITUACOES_MANUTENCAO, SITUACOES_PECA, MOTIVOS_BAIXA, RESULTADOS_INSPECAO, TIPOS_ARQUIVO_IMAGEM, TIPOS_ARQUIVO_DOCUMENTO, LIMITES, TECNICAS,
-    camposTecnicos, totalPeca, totaisComponentes, valorTotalAquisicao, prazoRestante, proximoNumero, criaCiclo, valorDoConjunto, normalizar, validar, mudancas, etapas, dataValida, r2,
+    camposTecnicos, totalPeca, totaisComponentes, valorTotalAquisicao, prazoRestante, proximoNumero, criaCiclo, valorDoConjunto, normalizar, validar, mudancas, dataValida, r2,
   };
 });
