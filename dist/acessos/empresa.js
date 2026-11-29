@@ -56,7 +56,7 @@
     return anos;
   }
   const RESPONSAVEL_VAZIO = () => ({ id: S.novoId('resp'), nascimento: '', representacao: { precisa: false, motivo: '', representantes: [] }, cargo: '', nome: '', cpf: '', rg: '', rgOrgao: '', nacionalidade: '', estadoCivil: '', profissao: '', whatsapp: '', email: '', endereco: { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' } });
-  const tituloDoResponsavel = (cargo) => 'Dados do responsável legal da empresa' + (nomeDoCargo(cargo) ? ' — ' + nomeDoCargo(cargo) : '');
+  const tituloDoResponsavel = (cargo) => 'Assinante da empresa' + (nomeDoCargo(cargo) ? ' — ' + nomeDoCargo(cargo) : '');
 
   /*
    * Várias empresas (pedido do Rodrigo, 17/11/2026): a primeira cadastrada é a Matriz; cada empresa seguinte começa
@@ -81,7 +81,7 @@
   }
 
   /** O que impede salvar ('' quando está em ordem): empresa e endereço obrigatórios, menos o complemento; responsáveis opcionais. */
-  const ETAPAS = ['Dados da empresa', 'Dados dos responsáveis legais da empresa', 'Revisão dos dados'];
+  const ETAPAS = ['Dados da empresa', 'Quem assina pela empresa', 'Revisão dos dados'];
   /** Uma mensagem por etapa ('' quando em ordem): [empresa e endereço, responsáveis, revisão]. */
   const validarEmpresaEtapas = (x) => [validarDadosDaEmpresa(x), validarResponsaveis(x), ''];
   const validarEmpresa = (x) => validarEmpresaEtapas(x).find(Boolean) || '';
@@ -153,7 +153,7 @@
    * aoMudar(): chamado quando o bloco ganha ou perde campos. titulo(cargo): o texto da moldura. semCargo, quem e quemLegal: para a
    * pessoa física com contrato, que não tem cargo e é chamada de "cliente" nos rótulos.
    */
-  function blocoResponsavel(r, { aoMudar = () => {}, titulo: tituloDe = tituloDoResponsavel, semCargo = false, quem = 'responsável', quemLegal = 'responsável legal' } = {}) {
+  function blocoResponsavel(r, { aoMudar = () => {}, titulo: tituloDe = tituloDoResponsavel, semCargo = false, quem = 'assinante', quemLegal = 'assinante' } = {}) {
     const texto = (valor, extra = {}) => entrada('text', valor || '', { maxLength: 120, ...extra });
     const CAD = window.CicluzComprasCadastros;
     const falha = { 'nao-encontrado': 'não encontrado', indisponivel: 'consulta indisponível agora' };
@@ -224,18 +224,21 @@
     const caixaReps = el('div', 'compras-etapa compras-largo');
     const maisRep = botao('Adicionar representante', () => { rp0.representantes.push(REPRESENTANTE_VAZIO(rp0.motivo)); desenharReps(); pintarModo(); }, 'btn');
     const linhaMaisRep = el('div', 'compras-form-rodape compras-largo compras-empresa-remover'); linhaMaisRep.append(maisRep);
-    quadroRep.append(tituloRep, campoMotivo, caixaReps, linhaMaisRep);
-    const precisa = U.quadroSituacao('Precisa de representante legal?', rp0.precisa, {
-      textos: ['Sim', 'Não'], dica: 'Marque Sim quando este ' + quem + ' é menor de idade, interditado ou falecido (espólio) e outra pessoa assina por ele.',
+    quadroRep.append(tituloRep, campoMotivo);
+    /* A pergunta abre o quadro do representante (29/11/2026, Rodrigo): com Não, o quadro mostra só a pergunta (compras-so-pergunta, como
+       "Preencher endereço"); com Sim, abre o motivo e, logo abaixo, o quadro de cada representante (um quadro ao lado do outro, sem quadro
+       dentro de quadro) e o Adicionar representante. */
+    const precisa = U.quadroSituacao('O ' + quem + ' precisa de alguém que assine por ele?', rp0.precisa, {
+      textos: ['Sim', 'Não'], dica: 'Sim quando o ' + quem + ' é menor de idade, interditado ou falecido (espólio) e outra pessoa assina por ele.',
       aoMudar: (sim) => { rp0.precisa = sim; if (sim && !rp0.representantes.length) rp0.representantes.push(REPRESENTANTE_VAZIO(rp0.motivo)); desenharReps(); pintarRep(); pintarModo(); },
     });
-    precisa.classList.add('compras-largo');
+    precisa.classList.add('compras-largo'); tituloRep.after(precisa);
     function pintarRep() {
-      quadroRep.style.display = rp0.precisa ? '' : 'none';
-      tituloRep.textContent = 'Representante legal de ' + (cheio(r.nome) || 'este ' + quem);
+      quadroRep.classList.toggle('compras-so-pergunta', !rp0.precisa); caixaReps.style.display = linhaMaisRep.style.display = rp0.precisa ? '' : 'none';
+      tituloRep.textContent = 'Representante do ' + quem;
       formaNota.textContent = rp0.motivo ? 'No contrato: "' + formaDaRepresentacao(rp0.motivo) + '…".' : '';
       const anos = idadeEm(r.nascimento);
-      avisoIdade.textContent = anos == null ? '' : anos < 18 ? 'Menor de idade (' + anos + ' anos): precisa de representante legal.' : anos + ' anos.';
+      avisoIdade.textContent = anos == null ? '' : anos < 18 ? 'Menor de idade (' + anos + ' anos): precisa de alguém que assine por ele.' : anos + ' anos.';
     }
     function desenharReps() {
       caixaReps.replaceChildren(...rp0.representantes.map((p, k) => {
@@ -304,7 +307,7 @@
     };
     nasc.addEventListener('input', aoMudarNascimento); nasc.addEventListener('change', aoMudarNascimento);
     desenharReps(); pintarRep();
-    quadroPessoal.append(precisa); bloco.append(quadroRep);
+    bloco.append(quadroRep, caixaReps, linhaMaisRep);
     return bloco;
   }
 
@@ -386,7 +389,7 @@
         const linhaAdicionar = el('div', 'compras-form-rodape compras-largo'); linhaAdicionar.append(adicionar);
         function desenharResponsaveis() {
           const lista = usarDaMatriz ? daMatrizCopia : responsaveis;
-          const avisoMatriz = usarDaMatriz ? [el('p', 'profiles-note', lista.length ? 'Preenchido com os responsáveis legais da Matriz. Para mudar algum dado, altere na ficha da Matriz.' : 'A Matriz ainda não tem responsáveis legais cadastrados.')] : [];
+          const avisoMatriz = usarDaMatriz ? [el('p', 'profiles-note', lista.length ? 'Preenchido com os assinantes da Matriz. Para mudar algum dado, altere na ficha da Matriz.' : 'A Matriz ainda não tem responsáveis legais cadastrados.')] : [];
           caixaResp.replaceChildren(...avisoMatriz, ...lista.map((r, i) => {
             const bloco = blocoResponsavel(r, { aoMudar: () => pintarModo() });
             if (!usarDaMatriz && responsaveis.length > 1) {
@@ -407,7 +410,7 @@
         situacao.classList.add('compras-largo');
         const etapa1 = el('div', 'compras-etapa compras-largo'); empresa.querySelector('legend').after(situacao); etapa1.append(empresa, endereco); // a Situação abre o quadro "Dados da empresa": nada fica fora de moldura
         // Responsáveis legais são de cada empresa. A que não é Matriz pode usar os da Matriz (o caso da Filial, que é a mesma pessoa jurídica).
-        const mesmos = U.quadroSituacao('Mesmos responsáveis legais da matriz', !matriz && Boolean(emp ? emp.responsaveisDaMatriz : false), { textos: ['Sim', 'Não'], dica: 'Sim: os responsáveis da Matriz aparecem preenchidos abaixo. Não: cadastre os responsáveis desta empresa.', aoMudar: () => { usarDaMatriz = mesmos.ativo; desenharResponsaveis(); pintarModo(); } });
+        const mesmos = U.quadroSituacao('Mesmos assinantes da Matriz', !matriz && Boolean(emp ? emp.responsaveisDaMatriz : false), { textos: ['Sim', 'Não'], dica: 'Sim: os responsáveis da Matriz aparecem preenchidos abaixo. Não: cadastre os responsáveis desta empresa.', aoMudar: () => { usarDaMatriz = mesmos.ativo; desenharResponsaveis(); pintarModo(); } });
         mesmos.classList.add('compras-largo');
         vinculo.addEventListener('change', () => { if (!emp && vinculo.value === 'filial') { mesmos.ativo = true; usarDaMatriz = true; desenharResponsaveis(); } pintarModo(); });
         const etapa2 = el('div', 'compras-etapa compras-largo'); etapa2.append(...(matriz ? [] : [mesmos]), caixaResp, linhaAdicionar);
@@ -437,8 +440,8 @@
             ...(x.responsaveisDaMatriz ? daMatrizCopia : x.responsaveis).map((r) => [tituloDoResponsavel(r.cargo) + (x.responsaveisDaMatriz ? ' (da Matriz)' : ''), 1, [['Nome completo', r.nome], ['Representação legal', r.representacao && r.representacao.precisa ? nomeEm(MOTIVOS_REPRESENTACAO, r.representacao.motivo) + ': ' + formaDaRepresentacao(r.representacao.motivo) + ' ' + (r.representacao.representantes.map((p) => p.nome + (nomeEm(VINCULOS_REPRESENTANTE, p.vinculo) ? ' (' + nomeEm(VINCULOS_REPRESENTANTE, p.vinculo).toLocaleLowerCase('pt-BR') + ')' : '')).filter((t) => t.trim()).join(' e ') || 'representante não informado') : ''], ['CPF', r.cpf], ['RG', r.rg + (r.rg && r.rgOrgao ? ' · ' + r.rgOrgao : '')], ['Nacionalidade', r.nacionalidade], ['Estado civil', nomeDe(ESTADOS_CIVIS, r.estadoCivil)], ['Profissão', r.profissao], ['WhatsApp', r.whatsapp], ['E-mail', r.email],
               ['Endereço', [r.endereco.logradouro, r.endereco.numero, r.endereco.complemento, r.endereco.bairro, r.endereco.cidade, r.endereco.uf, r.endereco.cep].filter(Boolean).join(', ')]]]),
           ];
-if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Dados dos responsáveis legais', 1, [['Responsáveis', 'Os mesmos da Matriz (ela ainda não tem responsáveis cadastrados)']]]); }
-          else if (!x.responsaveis.length) blocos.push(['Dados dos responsáveis legais', 1, [['Responsáveis', 'Nenhum responsável informado']]]);
+if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Quem assina pela empresa', 1, [['Responsáveis', 'Os mesmos da Matriz (ela ainda não tem responsáveis cadastrados)']]]); }
+          else if (!x.responsaveis.length) blocos.push(['Quem assina pela empresa', 1, [['Responsáveis', 'Nenhum responsável informado']]]);
           etapa3.replaceChildren(...blocos.map(([titulo, etapa, linhas]) => {
             const fs0 = el('fieldset', 'compras-fieldset'); fs0.append(el('legend', null, titulo));
             const dl = el('dl', 'profiles-info');
@@ -522,7 +525,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Dados dos
     const nome = x.nomeFantasia || x.razaoSocial || 'Empresa sem nome';
     const falta = impedimentoDeExcluir(x, todas(), S.dados);
     if (falta) { U.dialogo({ titulo: 'Não é possível excluir', cor: A.COR, corTexto: A.COR_TEXTO, montar: (form) => { form.append(el('p', null, falta)); } }); return; }
-    U.confirmar('Excluir empresa', 'A empresa "' + nome + '" e os responsáveis legais cadastrados nela serão apagados. Não dá para desfazer.', 'Excluir', () => {
+    U.confirmar('Excluir empresa', 'A empresa "' + nome + '" e os assinantes cadastrados nela serão apagados. Não dá para desfazer.', 'Excluir', () => {
       const ok = S.transacao((d) => { const lista = empresasEm(d).filter((y) => y.id !== x.id); d.empresas = lista; delete d.empresa; });
       if (!ok) return 'Não foi possível excluir. Tente de novo.';
       U.avisar('Empresa excluída.'); render(); return undefined;
@@ -540,7 +543,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Dados dos
     const linhas = el('div', 'compras-lista');
     if (!lista.length) linhas.append(U.vazio('Nenhuma empresa cadastrada.', 'Comece pela Matriz, a empresa principal.'));
     lista.forEach((x) => {
-      const quantos = x.responsaveisDaMatriz ? 'responsáveis da Matriz' : (x.responsaveis || []).length + ((x.responsaveis || []).length === 1 ? ' responsável legal' : ' responsáveis legais');
+      const quantos = x.responsaveisDaMatriz ? 'assinantes da Matriz' : (x.responsaveis || []).length + ((x.responsaveis || []).length === 1 ? ' assinante' : ' assinantes');
       const nome = x.nomeFantasia || x.razaoSocial || 'Empresa sem nome';
       const row = U.linhaLista({
         icone: 'fornecedor', titulo: nome,
@@ -556,7 +559,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Dados dos
       linhas.append(row);
     });
     sec.append(linhas);
-    tela.body.replaceChildren(U.infoDaLista(sec, 'A primeira empresa é a Matriz. As outras entram com o tipo de vínculo e têm os próprios responsáveis legais, ou usam os da Matriz.', 'empresas'));
+    tela.body.replaceChildren(U.infoDaLista(sec, 'A primeira empresa é a Matriz. As outras entram com o tipo de vínculo e têm os próprios assinantes, ou usam os da Matriz.', 'empresas'));
   }
   function abrir() {
     if (!tela) tela = A.criarTela({ id: 'acessos-empresa', titulo: 'Dados da Empresa', tela: 'empresa' });

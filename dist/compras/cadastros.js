@@ -809,7 +809,7 @@
         }
         const valores = (c) => ({ nome: c.nome.value.trim(), whatsapp: c.whatsapp.value.trim(), email: c.email.value.trim() });
         const fin = etapaContato(f?.financeiro, 'financeiro', () => ({ nome: (ehPF() ? nome : vNome).value.trim(), whatsapp: whats.value.trim(), email: mail.value.trim() }), 'Dados do responsável financeiro');
-        const rep = etapaContato(f?.representante, 'representante', () => valores(fin), 'Dados do responsável legal');
+        const rep = etapaContato(f?.representante, 'representante', () => valores(fin), 'Quem assina pela empresa');
         // A cópia segue a ordem das etapas: primeiro o financeiro (copia o vendedor), depois o representante (copia o financeiro).
         const pintarCopias = () => { fin.pintar(); rep.pintar(); sincronizarCompleto(); };
         // Cargo na empresa: não é copiado; com "O mesmo da etapa anterior" marcado, é o único campo a preencher na etapa.
@@ -825,9 +825,9 @@
         const rv = f?.representante || {};
         const rc = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ ...rv, cargo: rv.cargoEmpresa || '' }] })[0] : null;
         const caixaCompleta = el('div', 'compras-etapa compras-largo');
-        const tituloCompleto = (cargo) => 'Responsável legal no contrato' + (E.CARGOS_EMPRESA.some(([id]) => id === cargo) ? ' — ' + E.CARGOS_EMPRESA.find(([id]) => id === cargo)[1] : '');
+        const tituloCompleto = (cargo) => 'Assinante no contrato' + (E.CARGOS_EMPRESA.some(([id]) => id === cargo) ? ' — ' + E.CARGOS_EMPRESA.find(([id]) => id === cargo)[1] : '');
         const refazerCompleto = () => { if (rc) caixaCompleta.replaceChildren(E.blocoResponsavel(rc, { titulo: tituloCompleto })); };
-        const temCt = U.quadroSituacao('Terá contrato?', Boolean(f?.contrato?.tem), { textos: ['Sim', 'Não'], dica: 'Com Sim, os dados completos do responsável legal são pedidos aqui e entram no contrato, e o cadastro ganha a etapa Contrato.', aoMudar: () => aoMudarContrato() });
+        const temCt = U.quadroSituacao('Terá contrato?', Boolean(f?.contrato?.tem), { textos: ['Sim', 'Não'], dica: 'Com Sim, os dados completos de quem assina são pedidos aqui e entram no contrato, e o cadastro ganha a etapa Contrato.', aoMudar: () => aoMudarContrato() });
         temCt.classList.add('compras-largo'); temCt.querySelector('.account-status-switch').setAttribute('aria-label', 'Terá contrato?');
         rep.no.querySelector('legend').after(temCt);
         const comContrato = () => temCt.ativo;
@@ -855,7 +855,7 @@
           return { ...guardado, ...basico, ...(comp ? { nome: comp.nome, whatsapp: comp.whatsapp, email: comp.email, cargoEmpresa: comp.cargo, ...Object.fromEntries(CHAVES_COMPLETO.map((k) => [k, comp[k]])) } : {}), cargo: repCargo.value };
         };
         /** Formato dos dados do bloco completo (CPF, WhatsApp, CEP…), com as regras de Dados da Empresa; '' quando em ordem ou sem contrato. */
-        const faltaDoCompleto = () => (completo() ? E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rc)] }).split('responsável 1').join('responsável legal') : '');
+        const faltaDoCompleto = () => (completo() ? E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rc)] }).split('responsável 1').join('assinante') : '');
         // A etapa do responsável legal passa a ter dois quadros: as perguntas com o cadastro curto e, com contrato, o bloco completo.
         const etapa4 = el('div', 'compras-etapa'); etapa4.append(rep.no, caixaCompleta);
 

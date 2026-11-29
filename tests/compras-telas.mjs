@@ -166,11 +166,11 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const chaveC = df.getByRole('switch', { name: 'Terá contrato?' });
   ok((await etapaF(df)).includes('Etapa 4 de 6') && await chaveC.getAttribute('aria-checked') === 'false' && !(await textosDeEtapas(df)).some((t) => t.includes('Contrato')), 'Etapa 4: responsável legal, sem contrato não há a etapa Contrato');
   await df.getByRole('switch', { name: 'O mesmo da etapa anterior (representante)' }).click();
-  ok(await df.getByLabel('Nome do representante', { exact: true }).inputValue() === 'Financeiro Teste' && await df.getByLabel('Nome do representante', { exact: true }).getAttribute('readonly') !== null && await df.getByRole('group', { name: 'Dados do responsável legal' }).getByLabel('Cargo na empresa', { exact: true }).isEditable(), '"O mesmo da etapa anterior" preenche nome, WhatsApp e e-mail, e o cargo continua para escolher');
-  await df.getByRole('group', { name: 'Dados do responsável legal' }).getByLabel('Cargo na empresa', { exact: true }).selectOption('gerente-comercial');
+  ok(await df.getByLabel('Nome do representante', { exact: true }).inputValue() === 'Financeiro Teste' && await df.getByLabel('Nome do representante', { exact: true }).getAttribute('readonly') !== null && await df.getByRole('group', { name: 'Quem assina pela empresa' }).getByLabel('Cargo na empresa', { exact: true }).isEditable(), '"O mesmo da etapa anterior" preenche nome, WhatsApp e e-mail, e o cargo continua para escolher');
+  await df.getByRole('group', { name: 'Quem assina pela empresa' }).getByLabel('Cargo na empresa', { exact: true }).selectOption('gerente-comercial');
   // Com Sim: o responsável legal completo aparece e o cadastro ganha a etapa Contrato (7 etapas).
   await chaveC.click();
-  ok((await etapaF(df)).includes('Etapa 4 de 7') && (await textosDeEtapas(df))[5].includes('Contrato') && await df.getByLabel('CPF do responsável', { exact: true }).isVisible(), 'Terá contrato? Sim: o responsável legal completo aparece e entra a etapa Contrato');
+  ok((await etapaF(df)).includes('Etapa 4 de 7') && (await textosDeEtapas(df))[5].includes('Contrato') && await df.getByLabel('CPF do assinante', { exact: true }).isVisible(), 'Terá contrato? Sim: o responsável legal completo aparece e entra a etapa Contrato');
   // Etapa 5, Vínculos (Produto): marcar um produto cria o vínculo no mesmo catálogo do Compras.
   await avancar(df);
   ok((await etapaF(df)).includes('Vínculos') && await df.getByRole('button', { name: 'Escolher os produtos que este fornecedor fornece' }).isVisible() && await df.locator('.compras-chip', { hasText: 'inativo' }).count() === 0, 'Etapa 5: Vínculos, com os produtos para a categoria Produto');

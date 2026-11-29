@@ -78,7 +78,7 @@
         // Cadastro anterior a 17/11/2026 com um financeiro diferente do contato: continua à vista, para não sumir.
         ...(c.financeiro && c.financeiro.mesmo === false && (c.financeiro.nome || c.financeiro.whatsapp || c.financeiro.email) ? [['Financeiro (cadastro anterior)', contato(c.financeiro)]] : []),
         ['Informações de cobrança', [['Cliente mensal', c.contrato && c.contrato.clienteMensal ? 'Sim' : 'Não'], ...(c.contrato && c.contrato.clienteMensal ? [['Fechamento', 'Do dia 1º ao último dia do mês'], ['Forma de pagamento', 'Boleto'], ['Vencimento', 'Todo dia ' + D.CLIENTE_MENSAL.vencimentoDia]] : [])]],
-        ['Dados do responsável legal', linhasLegal(c)],
+        ['Quem assina pela empresa', linhasLegal(c)],
         ['Contrato', linhasContrato(c)],
       ];
     }
@@ -201,7 +201,7 @@
         const fin = { ler: () => finAntigo || { mesmo: true, ...contatoAtual() }, pintar: () => {} };
         // Aniversário do responsável legal (18/11/2026, Rodrigo): dia e mês, no mesmo campo do responsável financeiro. Com
         // "O mesmo da etapa anterior" ligado, mostra o da etapa anterior, travado, e é esse que vai para o cadastro.
-        const repAniv = CAD().seletoresAniversario((v.representante && v.representante.aniversario) || '', { rotulo: 'Aniversário do responsável legal' });
+        const repAniv = CAD().seletoresAniversario((v.representante && v.representante.aniversario) || '', { rotulo: 'Aniversário do assinante' });
         let repAnivProprio = repAniv.input.value;
         const pintarRepAniv = (copia) => {
           if (copia && !repAniv.input.readOnly) repAnivProprio = repAniv.input.value;
@@ -209,7 +209,7 @@
           repAniv.input.readOnly = copia;
           repAniv.no.querySelectorAll('button').forEach((b) => { b.disabled = copia; });
         };
-        const rep = contatoBloco(v.representante, 'responsável legal', () => contatoAtual(), 'Dados do responsável legal', (copia) => { pintarRepAniv(copia); sincronizarCompleto(copia); });
+        const rep = contatoBloco(v.representante, 'assinante', () => contatoAtual(), 'Quem assina pela empresa', (copia) => { pintarRepAniv(copia); sincronizarCompleto(copia); });
         rep.no.append(repAniv.no);
         const repCargo = seletor(D.CARGOS_REPRESENTANTE, (v.representante && v.representante.cargo) || '', 'Selecione');
         const repCargoCampo = campo('Cargo na empresa', repCargo); rep.no.append(repCargoCampo);
@@ -223,7 +223,7 @@
         const rv = v.representante || {};
         const rc = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ ...rv, cargo: rv.cargoEmpresa || '' }] })[0] : null;
         const caixaCompleta = el('div', 'compras-etapa compras-largo');
-        const tituloCompleto = (cargo) => 'Responsável legal no contrato' + (nomeDe(E.CARGOS_EMPRESA, cargo) ? ' — ' + nomeDe(E.CARGOS_EMPRESA, cargo) : '');
+        const tituloCompleto = (cargo) => 'Assinante no contrato' + (nomeDe(E.CARGOS_EMPRESA, cargo) ? ' — ' + nomeDe(E.CARGOS_EMPRESA, cargo) : '');
         const refazerCompleto = () => { if (rc) caixaCompleta.replaceChildren(E.blocoResponsavel(rc, { titulo: tituloCompleto })); };
         const temCt = U.quadroSituacao('Terá contrato?', Boolean(rc && (v.contrato || {}).temDocumento), { textos: ['Sim', 'Não'], dica: 'Com Sim, os dados completos de quem assina são pedidos aqui e entram no contrato, e o cadastro ganha a etapa Contrato.', aoMudar: () => aoMudarContrato() });
         temCt.classList.add('compras-largo'); temCt.querySelector('.account-status-switch').setAttribute('aria-label', 'Terá contrato?');
@@ -414,7 +414,7 @@
         const conferir = () => {
           const faltas = D.validarClienteEtapas(registro(), R(), { clientes: clientes() });
           // Com contrato, o bloco completo do responsável legal é conferido com as mesmas regras de Dados da Empresa (formato de CPF, WhatsApp, CEP…).
-          if (tipo === 'juridica' && cadastro === 'completo' && comContrato() && !faltas[2]) faltas[2] = E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rc)] }).split('responsável 1').join('responsável legal');
+          if (tipo === 'juridica' && cadastro === 'completo' && comContrato() && !faltas[2]) faltas[2] = E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rc)] }).split('responsável 1').join('assinante');
           if (contratoPF() && !faltas[0]) faltas[0] = E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rcPF)] }).split('do responsável 1').join('do cliente');
           return faltas;
         };
@@ -450,7 +450,7 @@
           const ultima = passo === passos.length - 1; const etapas = passos.length > 1;
           if (etapas && ultima) {
             // Cada bloco da revisão leva à etapa de onde os dados vieram.
-            const etapaDoBloco = { 'Dados cadastrais': 0, 'Dados pessoais': 0, 'Endereço': tipo === 'juridica' ? 0 : 1, 'Informações complementares': 2, 'Dados do responsável financeiro': 1, 'Informações de cobrança': 1, 'Dados do responsável legal': 2, 'Contrato': 3 };
+            const etapaDoBloco = { 'Dados cadastrais': 0, 'Dados pessoais': 0, 'Endereço': tipo === 'juridica' ? 0 : 1, 'Informações complementares': 2, 'Dados do responsável financeiro': 1, 'Informações de cobrança': 1, 'Quem assina pela empresa': 2, 'Contrato': 3 };
             if (contratoPF()) Object.assign(etapaDoBloco, { 'Endereço': 0, 'Contrato': 1 });
             revisao.replaceChildren(el('p', 'profiles-note', 'Confira os dados antes de salvar. Para corrigir, toque em Editar no bloco.'), dlDe(secoesCliente(registro()), (t) => (t in etapaDoBloco ? () => ir(etapaDoBloco[t]) : null)));
           }

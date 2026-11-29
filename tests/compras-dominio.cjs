@@ -246,7 +246,7 @@ ok(() => {
   assert.match(v({ representante: { cargo: 'chefe' } }), /Cargo do representante/);
   assert.deepEqual(d.CARGOS_REPRESENTANTE.map(([, nome]) => nome), ['Proprietário', 'Sócio-proprietário', 'Diretor geral', 'Diretor comercial', 'Gerente geral', 'Gerente comercial',
     'Supervisor geral', 'Supervisor comercial', 'Representante comercial', 'Administrador', 'Financeiro', 'Procurador', 'Outro']);
-  assert.deepEqual(d.etapasFornecedor([]), ['Dados da empresa', 'Dados do vendedor', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Vínculos', 'Contrato', 'Revisão dos dados']);
+  assert.deepEqual(d.etapasFornecedor([]), ['Dados da empresa', 'Dados do vendedor', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Vínculos', 'Contrato', 'Revisão dos dados']);
   // Contrato (quadro "Tem contrato?" do financeiro): só é conferido quando tem; valor e índice só informados.
   const vc = (contrato) => d.validarFornecedorEtapas({ ...pj, contrato: { tem: true, ...contrato } }, regras, ctx);
   assert.deepEqual(vc({ formaPagamento: 'boleto', recorrencia: 'mes', vencimentoDia: 10, valorCentavos: 150000, inicio: '2026-01-01', fim: '2026-12-31', reajuste: 'ipca', observacoes: 'Mensal' }), ['', '', '', '', '', '']);
@@ -411,10 +411,10 @@ ok(() => {
   assert.deepEqual(d.etapasFornecedor(['produto', 'servico']).slice(1, 2), ['Dados do vendedor']);
   assert.equal(d.etapasFornecedor([]).length, 7);
   // Sem contrato ("Terá contrato?" = Não), a etapa Contrato não existe.
-  assert.deepEqual(d.etapasFornecedor(['produto'], 'juridica', { semContrato: true }), ['Dados da empresa', 'Dados do vendedor', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Vínculos', 'Revisão dos dados']);
-  assert.deepEqual(d.etapasFornecedor(['servico'], 'fisica', { semContrato: true }), ['Dados do prestador de serviço', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Vínculos', 'Revisão dos dados']);
+  assert.deepEqual(d.etapasFornecedor(['produto'], 'juridica', { semContrato: true }), ['Dados da empresa', 'Dados do vendedor', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Vínculos', 'Revisão dos dados']);
+  assert.deepEqual(d.etapasFornecedor(['servico'], 'fisica', { semContrato: true }), ['Dados do prestador de serviço', 'Dados do responsável financeiro', 'Quem assina', 'Vínculos', 'Revisão dos dados']);
   // Pessoa física: sem a etapa da empresa; a primeira é a da própria pessoa.
-  assert.deepEqual(d.etapasFornecedor(['servico'], 'fisica'), ['Dados do prestador de serviço', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Vínculos', 'Contrato', 'Revisão dos dados']);
+  assert.deepEqual(d.etapasFornecedor(['servico'], 'fisica'), ['Dados do prestador de serviço', 'Dados do responsável financeiro', 'Quem assina', 'Vínculos', 'Contrato', 'Revisão dos dados']);
   assert.equal(d.etapasFornecedor(['produto'], 'fisica')[0], 'Dados do vendedor');
   assert.equal(d.etapasFornecedor(['produto'], 'juridica').length, 7);
   assert.equal(d.etapasFornecedor([])[0], 'Dados da empresa');
@@ -448,13 +448,13 @@ ok(() => {
   assert.deepEqual(d.etapasCliente('fisica', 'simples'), []);
   assert.deepEqual(d.etapasCliente('juridica', 'simples'), []);
   assert.deepEqual(d.etapasCliente('fisica', 'completo'), ['Dados pessoais', 'Endereço', 'Informações complementares', 'Revisão dos dados']);
-  assert.deepEqual(d.etapasCliente('juridica', 'completo'), ['Dados da empresa', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Contrato', 'Revisão dos dados']);
+  assert.deepEqual(d.etapasCliente('juridica', 'completo'), ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Contrato', 'Revisão dos dados']);
   // Pessoa física com contrato: dados do cliente, contrato e revisão.
   assert.deepEqual(d.etapasCliente('fisica', 'simples', { contratoPF: true }), ['Dados do cliente', 'Contrato', 'Revisão dos dados']);
   assert.deepEqual(d.etapasCliente('fisica', 'simples'), []);
   assert.deepEqual(d.faltasDoContrato({ tipoPessoa: 'fisica', nome: '', cpf: '', contrato: { temDocumento: true, contratadaEmpresaId: 'e1', atividadesIncluidas: [{ id: 'a', texto: 'Entrega' }], inicio: '2026-11-18' } }, 'cliente'), ['nome do cliente', 'CPF do cliente']);
   // Sem contrato ("Terá contrato?" = Não), a etapa Contrato não existe: vai do responsável legal direto para a Revisão.
-  assert.deepEqual(d.etapasCliente('juridica', 'completo', { semContrato: true }), ['Dados da empresa', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Revisão dos dados']);
+  assert.deepEqual(d.etapasCliente('juridica', 'completo', { semContrato: true }), ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Revisão dos dados']);
   // Cliente mensal e Compra Mensal (18/11/2026)
   assert.deepEqual(d.periodoMensal(2026, 11), { inicio: '2026-11-01', fim: '2026-11-30' });
   assert.deepEqual(d.periodoMensal(2026, 2), { inicio: '2026-02-01', fim: '2026-02-28' });
