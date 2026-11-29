@@ -1149,7 +1149,13 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
    linhas do mesmo quadro (sem moldura própria), e o quadro cresce para baixo. */
 .account-biblioteca-fora { display: grid; gap: 10px; min-width: 0; }
 .transferencia-tela .transferencia-quadro > .account-biblioteca-fora { padding: 10px 14px 12px; border-top: 1px solid var(--layout-line, #dedee3); }
-.transferencia-quadro > .account-biblioteca-fora :is(.job-inline-tools.job-inline-tools-quadro, .job-removed-quadro:not([hidden])) { border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; margin: 0 -14px; background: transparent; }
+/* Linha com seta: o botão que abre e fecha uma parte à esquerda, a setinha na ponta direita (como "Mais ícones"); gira quando aberta. */
+.linha-com-seta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.linha-com-seta > .linha-seta { margin-left: auto; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted, #71717a); display: grid; place-items: center; cursor: pointer; }
+.linha-com-seta > .linha-seta:hover { color: var(--menu-accent, #eab308); }
+.linha-com-seta > .linha-seta svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.linha-com-seta:has(> [aria-expanded="true"]) > .linha-seta svg { transform: rotate(180deg); }
+.transferencia-quadro > .account-biblioteca-fora :is(.job-inline-tools.job-inline-tools-quadro, .job-removed-quadro:not([hidden])) { border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; margin: 0 -14px; width: auto; max-width: none; background: transparent; }
 /* Botões retangulares de ação fora do quadro: no tamanho dos outros botões de ação (largura do texto, mínimo 128 px), encostados à esquerda. */
 /* Os três botões (Buscar mais opções, Ver/Fechar removidos, Esvaziar removidos) com a MESMA largura, alinhados uns embaixo dos outros. */
 .account-biblioteca-fora :is(.job-more-options, .library-action, .library-empty) { justify-self: start; width: 200px; min-width: 0; max-width: 100%; margin: 0; }
