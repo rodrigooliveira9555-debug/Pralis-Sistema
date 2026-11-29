@@ -322,7 +322,7 @@
           campo('CEP do representante *', pCep), campo('Rua / logradouro *', pRua), campo('Número *', pNum), campo('Complemento *', pCompl), campo('Bairro *', pBairro), campo('Cidade *', pCidade), campo('UF *', pUf), avisoCepP,
           campo('Documento que comprova', pDoc), campo('Número do processo', pProc, 'Quando houver (tutela, curatela ou inventário).'), campo('Validade do documento', pVal, 'Curatela provisória tem prazo. Vazio = sem prazo.'));
         if (rp0.representantes.length > 1) {
-          const tirarRep = botao('Remover', () => { rp0.representantes.splice(k, 1); desenharReps(); pintarModo(); }, 'btn secondary perigo-texto');
+          const tirarRep = botao('Remover', () => { rp0.representantes.splice(k, 1); desenharReps(); pintarModo(); }, 'btn secondary acao-do-quadro acao-apagar');
           // O Remover fica dentro do quadro, na última linha, como o Editar da Revisão (29/11/2026, Rodrigo).
           const peRep = el('div', 'compras-form-rodape compras-largo compras-empresa-remover compras-acoes-do-bloco'); peRep.append(tirarRep);
           caixa.append(peRep);
@@ -432,7 +432,7 @@
           caixaResp.replaceChildren(...avisoMatriz, ...lista.map((r, i) => {
             const bloco = blocoResponsavel(r, { aoMudar: () => pintarModo() });
             if (!usarDaMatriz && responsaveis.length > 1) {
-              const tirar = botao('Remover', () => { responsaveis.splice(i, 1); desenharResponsaveis(); pintarModo(); }, 'btn secondary perigo-texto');
+              const tirar = botao('Remover', () => { responsaveis.splice(i, 1); desenharResponsaveis(); pintarModo(); }, 'btn secondary acao-do-quadro acao-apagar');
               const pe = el('div', 'compras-form-rodape compras-largo compras-empresa-remover'); pe.append(tirar);
               bloco.append(pe);
             }

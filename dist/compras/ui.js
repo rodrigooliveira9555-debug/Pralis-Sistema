@@ -1156,10 +1156,10 @@
   }
   /** Botão retangular "Editar" de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. Use quadroComEditar para pô-lo no lugar. */
   function botaoEditarBloco(titulo, acao) {
-    // O MESMO botão do Voltar / Cancelar (29/11/2026, Rodrigo): vazado, texto, borda e círculo na cor da tela — usa a classe deles, sem regra própria.
-    const b = el('button', 'btn ghost standard-form-action footer-cancel-accent compras-revisao-editar', 'Editar');
+    // Botão de dentro do quadro (acao-do-quadro, 29/11/2026, Rodrigo): cinza; ao passar o mouse, na cor do cabeçalho.
+    const b = el('button', 'btn acao-com-circulo acao-do-quadro compras-revisao-editar', 'Editar');
     b.type = 'button'; b.setAttribute('aria-label', 'Editar ' + titulo);
-    b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>'); // o lápis já vem aqui (com a classe do Cancelar, o layout-review poria o X)
+    b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>'); // o lápis já vem aqui
     b.onclick = acao;
     return b;
   }
@@ -1716,7 +1716,7 @@
    * item() devolve o rodapé do item: a tela o põe logo depois do quadro. podeExcluir: true / false / função (lida a cada pintura).
    */
   function botaoExcluirItem(rotulo, acao) {
-    const b = el('button', 'btn ghost standard-form-action footer-cancel-accent acao-com-circulo compras-excluir-item'); b.type = 'button';
+    const b = el('button', 'btn acao-com-circulo acao-do-quadro acao-apagar compras-excluir-item'); b.type = 'button';
     const texto = el('span', null, rotulo); b.append(texto); b.setAttribute('aria-label', rotulo);
     b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.lixo + '</svg>');
     let confirmando = false;
@@ -1724,8 +1724,8 @@
     return b;
   }
   function botaoAdicionarItem(rotulo, acao) {
-    // Vazado, como os outros botões de ação do bloco (29/11/2026, Rodrigo).
-    const b = el('button', 'btn ghost standard-form-action footer-cancel-accent acao-com-circulo compras-adicionar-item'); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.append(el('span', null, rotulo));
+    // Botão de dentro do quadro (acao-do-quadro): cinza; ao passar o mouse, na cor do cabeçalho (29/11/2026, Rodrigo).
+    const b = el('button', 'btn acao-com-circulo acao-do-quadro compras-adicionar-item'); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.append(el('span', null, rotulo));
     b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
     b.onclick = acao;
     return b;

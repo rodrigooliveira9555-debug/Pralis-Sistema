@@ -80,10 +80,9 @@
           api.trocar(itens); desenhar(); api.mudou(); if (avisos.length) msg.textContent = avisos.join(' ');
         },
       });
-    }, 'btn ghost standard-form-action footer-cancel-accent compras-escolher-grupos');
-    // Vazado na cor de DES - Grupos de Despesas, a mesma das linhas de vínculo (29/11/2026, Rodrigo); a seta já vem aqui (com a classe do
-    // Cancelar, o layout-review poria o X).
-    escolherGrupos.style.setProperty('--menu-accent', U.corOrigem('despesas', '#ef4444'));
+    }, 'btn acao-com-circulo acao-do-quadro compras-escolher-grupos');
+    // Botão de dentro do quadro: cinza; ao passar o mouse, na cor de DES - Grupos de Despesas (29/11/2026, Rodrigo).
+    escolherGrupos.style.setProperty('--botao-cor', U.corOrigem('despesas', '#ef4444'));
     escolherGrupos.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>');
     function editar(item) {
       U.dialogo({
@@ -546,7 +545,7 @@
     // Botões de ação do bloco DENTRO do quadro, na última linha, vazados (29/11/2026, Rodrigo — supera, no mesmo dia, os botões fora do
     // quadro): uma linha de botões (.compras-form-rodape) passada ao bloco vai para o fim dele.
     const blocoContrato = (titulo, explicacao, ...nos) => {
-      const acoes = nos.filter((n) => n.classList.contains('compras-form-rodape')); acoes.forEach((n) => n.classList.add('compras-acoes-do-bloco'));
+      const acoes = nos.filter((n) => n.classList.contains('compras-form-rodape')); acoes.forEach((n) => { n.classList.add('compras-acoes-do-bloco'); n.querySelectorAll('.btn').forEach((b) => b.classList.add('acao-do-quadro')); });
       const q = el('fieldset', 'compras-fieldset'); q.append(legendaDoBloco(titulo), el('p', 'profiles-note compras-largo', explicacao), ...nos.filter((n) => !acoes.includes(n)), ...acoes);
       return q;
     };
