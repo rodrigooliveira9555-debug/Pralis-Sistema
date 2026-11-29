@@ -167,8 +167,8 @@ body.dark-theme .compras-contagem { color: var(--layout-ink, #f2f1f6); }
 .compras-linha .account-action-toggle { flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .compras-linha .account-row-actions { display: flex; flex: none; align-items: center; gap: var(--row-action-gap, 6px); }
 .compras-linha .account-row-actions[hidden] { display: none; }
-.compras-linha .account-row-actions > button { width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); flex: none; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: var(--menu-accent); color: var(--theme-surface, #fff); }
-.compras-linha .account-row-actions > button:first-child { order: 1; background: var(--cicluz-danger, #ef4444); }
+.compras-linha .account-row-actions > button { width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); flex: none; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: var(--linha-acao-fundo, color-mix(in srgb,var(--muted,#8e8e93) 18%,transparent)); color: var(--linha-acao-texto, var(--muted,#71717a)); } /* cinza; a cor só ao passar o mouse (unified-layout.css) */
+.compras-linha .account-row-actions > button:first-child { order: 1; --linha-acao-cor: var(--cicluz-danger, #ef4444); }
 .compras-linha .account-row-actions svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* No celular os selos descem para a linha de baixo, alinhados ao texto, e a seta fica na primeira linha. */
 @media (max-width: 560px) {
@@ -608,7 +608,7 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 .compras-linha:is(.grade-colab-s,.grade-colab-c,.grade-cargo)>.account-action-toggle{grid-column:calc(var(--gp-estado) + 1);position:sticky;right:0;z-index:2;align-self:stretch;height:auto;background:inherit}
 .compras-linha:is(.grade-colab-s,.grade-colab-c,.grade-cargo)>.account-row-actions:not([hidden]){grid-column:var(--gp-estado);grid-row:1;justify-self:end;position:sticky;right:32px;z-index:2;background:inherit}
 .compras-linha:is(.grade-colab-s,.grade-colab-c,.grade-cargo):has(>.account-row-actions:not([hidden]))>.account-list-state{visibility:hidden}
-.compras-linha.gp-linha .account-row-actions>button:first-child{background:var(--menu-accent)}
+.compras-linha.gp-linha .account-row-actions>button:first-child{--linha-acao-cor:var(--menu-accent)}
 .compras-linha.gp-linha.inativo>:not(.account-action-toggle):not(.account-row-actions){opacity:.55}
 @container lista-grade (max-width:519px){.compras-linha:is(.grade-colab-s,.grade-colab-c,.grade-cargo){--w-nome:120px}}
 /* Nome longo na célula do nome: no máximo duas linhas (a linha da lista tem de 50 a 60 px); o nome inteiro fica no título. */
@@ -1144,8 +1144,12 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .transferencia-tela .transferencia-linha > .account-previa-icone:is(.bank-mark, .has-payment-logo) { --icon-accent: #fff; outline: 1.5px solid var(--menu-accent, #f97316); outline-offset: -1.5px; }
 /* O mesmo selo nas listas das operadoras e das bandeiras e nas bandeiras das taxas (Rodrigo, 28/11/2026): igual ao que se vê no editar. */
 #sector-view.financial-groups :is(.account-list-row > .card-inherited-icon).has-payment-logo { --icon-accent: #fff; --fee-brand-fundo: #fff; outline: 1.5px solid var(--menu-accent, #f97316); outline-offset: -1.5px; }
-/* "Buscar mais opções" fora do quadro branco (account-biblioteca-fora) e o que ele abre num quadro próprio, no desenho dos quadros. */
+/* "Buscar mais opções" e o que ele abre (account-biblioteca-fora): nas ÚLTIMAS LINHAS do quadro do Identificador (Rodrigo, 29/11/2026 — supera
+   o botão fora do quadro): botão cinza numa linha branca, com a faixa da esquerda; ao abrir, a busca, o Estilo e os removidos descem como
+   linhas do mesmo quadro (sem moldura própria), e o quadro cresce para baixo. */
 .account-biblioteca-fora { display: grid; gap: 10px; min-width: 0; }
+.transferencia-tela .transferencia-quadro > .account-biblioteca-fora { padding: 10px 14px 12px; border-top: 1px solid var(--layout-line, #dedee3); }
+.transferencia-quadro > .account-biblioteca-fora :is(.job-inline-tools.job-inline-tools-quadro, .job-removed-quadro:not([hidden])) { border: 0; border-top: 1px solid var(--layout-line, #dedee3); border-radius: 0; margin: 0 -14px; background: transparent; }
 /* Botões retangulares de ação fora do quadro: no tamanho dos outros botões de ação (largura do texto, mínimo 128 px), encostados à esquerda. */
 /* Os três botões (Buscar mais opções, Ver/Fechar removidos, Esvaziar removidos) com a MESMA largura, alinhados uns embaixo dos outros. */
 .account-biblioteca-fora :is(.job-more-options, .library-action, .library-empty) { justify-self: start; width: 200px; min-width: 0; max-width: 100%; margin: 0; }
@@ -1476,7 +1480,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 #sector-view.financial-groups .icone-contorno { outline: 1.5px solid var(--icone-cor); outline-offset: -1.5px; color: var(--icone-cor); }
 /* TESTE (Rodrigo, 29/11/2026 — a pedido, para ver antes de decidir): a faixa de 4 px no canto esquerdo, como nas Associações, em todo campo de
    quadro, na cor da tela (--menu-accent). As linhas de Associações continuam com a cor da própria origem (regra mais específica acima). */
-.transferencia-tela .transferencia-quadro > :is(.transferencia-linha, .transferencia-opcao, .transferencia-retornos:not(:empty)) { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* a opção (linha + escolha aberta) leva a faixa inteira, também aberta */
+.transferencia-tela .transferencia-quadro > :is(.transferencia-linha, .transferencia-opcao, .transferencia-retornos:not(:empty), .transferencia-bloco, .account-biblioteca-fora) { box-shadow: inset 4px 0 0 var(--menu-accent, #eab308); } /* a opção (linha + escolha aberta) leva a faixa inteira, também aberta */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(.compras-campo, .account-status, .compras-situacao-quadro, .compras-interruptor, dl.profiles-info) { --linha-sombra: inset 4px 0 0 var(--menu-accent, #eab308); box-shadow: var(--linha-sombra); }
 /* A faixa acompanha o canto arredondado do quadro (Rodrigo, 29/11/2026): a primeira linha arredonda em cima e a ÚLTIMA VISÍVEL embaixo
    (quadro fechado, com uma linha só, arredonda nos dois; ao expandir, o arredondado de baixo passa para o último campo). */
@@ -1514,7 +1518,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
    As linhas de cabeçalho do quadro da lista (aviso; Novo · Enviar) têm a divisão de ponta a ponta (Rodrigo, 29/11/2026).
    ESPAÇO DO ÍCONE AO TEXTO: 22 px em toda linha (o dos formulários: ícone 14–34, texto em 56). Nas listas, a coluna dos ícones é --col-icones
    (44 px; 70 px com bolinha de seleção ou alça de arrastar antes do ícone), e o nome fica a 22 px do ícone; no aviso do topo, gap de 22 px. */
-.transferencia-tela .transferencia-quadro :is(.transferencia-linha, .transferencia-opcao, .transferencia-bloco, .compras-item-acoes, small.profiles-note),
+.transferencia-tela .transferencia-quadro :is(.transferencia-linha, .transferencia-opcao, .transferencia-bloco, .compras-item-acoes, small.profiles-note, .account-biblioteca-fora),
 .compras-lista > .compras-linha { border-image: linear-gradient(to right, transparent var(--divisao-inicio, 56px), var(--layout-line, #dedee3) var(--divisao-inicio, 56px)) 1; }
 .compras-lista > .compras-linha { --divisao-inicio: calc(20px + var(--col-icones, 44px)); } /* onde o nome começa (12 px da borda + coluna dos ícones + 8 px) */
 .compras-linha.grade-produto { --col-icones: 70px; } /* bolinha de seleção + ícone: o nome fica a 22 px do ícone, como nas outras */

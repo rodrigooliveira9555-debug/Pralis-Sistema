@@ -2,8 +2,8 @@
 :root{--navigation-ink:#a2a0aa;--cicluz-danger:#e34343;--cicluz-font:Montserrat,system-ui,sans-serif;--cicluz-icon:38px;--cicluz-field-radius:8px;--cicluz-card-radius:10px}
 .view{--menu-accent:var(--panel-color,#7c3aed)}
 #sector-view.account-orange{--menu-accent:#f97316}
-#sector-view .account-row-actions button,body.dark-theme #sector-view .account-row-actions button,.job-actions .job-edit-action,body.dark-theme .job-actions .job-edit-action{background:var(--menu-accent,var(--panel-color,#7c3aed));color:#fff}
-#sector-view .account-row-actions button:first-child,body.dark-theme #sector-view .account-row-actions button:first-child,.job-actions .job-delete-action{background:var(--cicluz-danger);color:#fff}
+.job-actions .job-edit-action{--linha-acao-cor:var(--menu-accent,var(--panel-color,#7c3aed))}
+.job-actions .job-delete-action{--linha-acao-cor:var(--cicluz-danger)}
 .view .shortcut-circle{color:var(--menu-accent);border-color:color-mix(in srgb,var(--menu-accent) 25%,transparent)}
 .view .shortcut-circle:hover{background:color-mix(in srgb,var(--menu-accent) 12%,transparent)}
 /* Grupos financeiros reutilizam as classes de lista, ações e formulário de Contas. */
@@ -169,7 +169,7 @@ body.dark-theme #sector-view.financial-groups .panel>.head{background:color-mix(
 #sector-view .location-tree .location-row .location-inline-add{color:var(--node-color);border-color:color-mix(in srgb,var(--node-color) 45%,var(--theme-card,#fff))}
 #sector-view .location-tree .location-row .location-inline-add:hover{background:color-mix(in srgb,var(--node-color) 8%,var(--theme-card,#fff))}
 
-#sector-view .location-tree .location-row .account-row-actions button:not(:first-child){background:var(--node-color);color:#fff}
+#sector-view .location-tree .location-row .account-row-actions button:not(:first-child){--linha-acao-cor:var(--node-color)}
 .shared-color-history{display:block;margin:10px 0;font:12px Montserrat,system-ui,sans-serif}.shared-color-history>span{display:block;margin-bottom:8px}.shared-color-history>div{display:flex;flex-wrap:wrap;gap:7px}.shared-color-history button{width:24px;height:24px;min-width:24px;padding:0;border:1px solid #0003;border-radius:50%;cursor:pointer}.shared-color-history small{color:#777;font-size:11px}
 
 .location-dialog .location-sigla-field input{text-transform:none}
@@ -195,7 +195,7 @@ body .view .shortcut-actions .sort-az{border-color:currentColor!important;opacit
 #sector-view.financial-groups.financial-hierarchy .financial-add-child{flex:0 0 30px;width:30px;height:30px;padding:0;border:1px solid currentColor;border-radius:50%;background:transparent;color:var(--item-color);font-size:21px;line-height:1;cursor:pointer}
 #sector-view.financial-groups.financial-hierarchy .account-row-actions[hidden]{display:none!important}
 #sector-view.financial-groups.financial-hierarchy .account-action-toggle{color:var(--item-color)}
-#sector-view.financial-groups.financial-hierarchy .account-row-actions button:not(:first-child){background:var(--item-color);color:#fff}
+#sector-view.financial-groups.financial-hierarchy .account-row-actions button:not(:first-child){--linha-acao-cor:var(--item-color)}
 #sector-view.financial-groups.financial-hierarchy .account-row-actions{flex-wrap:wrap}
 @media(max-width:560px){#sector-view.financial-groups.financial-hierarchy .account-list-row{gap:5px}#sector-view.financial-groups.financial-hierarchy .account-list-state{display:none}#sector-view.financial-groups.financial-hierarchy .account-list-row:has(.account-row-actions:not([hidden])){flex-wrap:wrap}#sector-view.financial-groups.financial-hierarchy .account-row-actions{flex-basis:100%;justify-content:flex-end}}
 #sector-view.financial-groups.financial-hierarchy .account-editor [hidden]{display:none!important}

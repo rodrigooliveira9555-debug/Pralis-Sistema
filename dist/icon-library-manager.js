@@ -45,8 +45,8 @@ function jobInline(details){
  const linhaEstilo=make('div','transferencia-linha job-icon-style-linha');linhaEstilo.setAttribute('role','group');linhaEstilo.setAttribute('aria-label','Estilo dos ícones');linhaEstilo.dataset.iconeDe='Cor';linhaEstilo.append(make('span','transferencia-linha-rotulo','Estilo'),styles);window.CicluzComprasUI?.chipsDoSelect&&CicluzComprasUI.chipsDoSelect(styles);window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(linhaEstilo.parentElement||(()=>{const x=make('div');x.append(linhaEstilo);return x})());
  tools.append(row,linhaEstilo,status,results,restoreToggle,removed,empty);/* Tela que pede (details.cicluzForaDoQuadro): "Buscar mais opções" fica FORA do quadro branco, como todo botão de ação do quadro, e o que ele abre vem num quadro próprio embaixo. */
  const fora=details.cicluzForaDoQuadro;if(fora){
-  /* Botão retangular de ação nunca fica dentro do quadro branco (Rodrigo, 28/11/2026): "Ver removidos" e "Esvaziar removidos" saem do quadro da busca;
-     a lista de removidos vem num quadro próprio entre os dois. Tudo aparece e some junto com "Buscar mais opções". */
+  /* "Buscar mais opções", a busca, o Estilo, "Ver removidos" e "Esvaziar removidos" ficam juntos na caixa que a tela pede (details.cicluzForaDoQuadro);
+     a tela põe essa caixa nas últimas linhas do quadro do Identificador (Rodrigo, 29/11/2026 — supera "fora do quadro", de 28/11). Tudo aparece e some junto com "Buscar mais opções". */
   tools.classList.add('job-inline-tools-quadro');removed.classList.add('job-removed-quadro');const extra=make('div','job-inline-extra');extra.hidden=true;extra.append(restoreToggle,removed,empty);
   toggle.addEventListener('click',()=>{extra.hidden=tools.hidden});fora.append(toggle,tools,extra)}else details.append(toggle,tools);
  let sequence=0,popup=null,timer=0,start=null,blockUntil=0;

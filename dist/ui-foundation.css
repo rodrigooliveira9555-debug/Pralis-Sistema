@@ -94,8 +94,8 @@ body #sector-view .account-row-actions{position:absolute;top:0;bottom:0;right:0;
 body #sector-view .account-row-actions[hidden]{display:none!important;width:0!important}
 body #sector-view :is(.account-list-row,.location-row):has(>.account-row-actions:not([hidden])){padding-right:110px!important;flex-wrap:nowrap!important}
 body #sector-view .account-row-actions>button{display:flex;align-items:center;justify-content:center;width:var(--row-action-size)!important;min-width:var(--row-action-size)!important;height:var(--row-action-size)!important;min-height:0;flex:0 0 var(--row-action-size)!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;color:var(--theme-surface,#fff)!important}
-body #sector-view .account-row-actions>button:first-child{order:1;background:var(--cicluz-danger,#e34343)!important}
-body #sector-view .account-row-actions>button:last-child{order:0;background:var(--item-color,var(--node-color,var(--menu-accent,var(--panel-color,#7c3aed))))!important}
+body #sector-view .account-row-actions>button:first-child{order:1;--linha-acao-cor:var(--cicluz-danger,#e34343)}
+body #sector-view .account-row-actions>button:last-child{order:0;--linha-acao-cor:var(--item-color,var(--node-color,var(--menu-accent,var(--panel-color,#7c3aed))))}
 body #sector-view .account-row-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
 
 .job-icon-quick-delete .job-icon-restore{width:32px;height:32px;padding:6px;border:0;border-radius:50%;background:var(--menu-accent,#7c3aed);color:#fff;cursor:pointer}
