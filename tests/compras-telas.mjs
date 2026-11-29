@@ -185,8 +185,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await seletorF.locator('.people-save-control').click();
   ok(await df.locator('.compras-chip.ativo:not(.stepper-etapa-chip)').count() === 1, 'O produto escolhido aparece na etapa, com opção de remover');
   // Etapa 6, Contrato em blocos (a mesma peça do cadastro de cliente, contratos.js).
-  // Campo de data: o que se digita (DD/MM/AA); o valor guardado fica num campo escondido com o mesmo nome.
-  const dataF = (rotulo) => df.locator('input[data-date-display][aria-label="' + rotulo + '"]');
+  // Campo de data do contrato: o campo de data padrão (U.campoData, com o botão do calendário); digita-se DD/MM/AA.
+  const dataF = (rotulo) => df.locator('.compras-data-campo input[aria-label="' + rotulo + '"]');
   await avancar(df);
   ok((await etapaF(df)).includes('Etapa 6 de 7 · Contrato'), 'Etapa 6: Contrato');
   await df.getByLabel('Forma de pagamento', { exact: true }).selectOption('dinheiro');

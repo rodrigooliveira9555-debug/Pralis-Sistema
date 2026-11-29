@@ -1467,9 +1467,10 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* BOTÕES DE DENTRO DO QUADRO BRANCO (Rodrigo, 29/11/2026 — supera os vazados do mesmo dia): Editar, Adicionar, Excluir, Remover, Escolher, os
    dos blocos do contrato — cinza, como o botão redondo do aviso (fundo cinza claro, texto e ícone no cinza escuro). Ao passar o mouse ou focar,
    ficam na cor do cabeçalho; o de apagar em vermelho e o de escolher de um cadastro na cor da origem dele (--botao-cor: DES vermelho, RET azul,
-   MER verde, VND amarelo). Usa as variáveis da regra geral do botão (ui-foundation.css), sem regra de força. */
-.btn.acao-do-quadro { --botao-fundo: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); --botao-borda: transparent; --texto-vazado: var(--muted, #71717a); }
-.btn.acao-do-quadro:not(:disabled):is(:hover, :focus-visible) { --botao-fundo: var(--botao-cor, var(--menu-accent, #eab308)); --botao-borda: var(--botao-cor, var(--menu-accent, #eab308)); --texto-vazado: #fff; }
+   MER verde, VND amarelo). Usa as variáveis da regra geral do botão (ui-foundation.css), sem regra de força.
+   Vale para TODO botão dentro do quadro branco (lista: Novo, Enviar; formulário; Grupos; Transferência) — Rodrigo, 29/11/2026: "pode aplicar em tudo". */
+:is(.compras-secao, .compras-fieldset, .transferencia-quadro) .btn, .btn.acao-do-quadro { --botao-fundo: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); --botao-borda: transparent; --texto-vazado: var(--muted, #71717a); }
+:is(.compras-secao, .compras-fieldset, .transferencia-quadro) .btn:not(:disabled):is(:hover, :focus-visible), .btn.acao-do-quadro:not(:disabled):is(:hover, :focus-visible) { --botao-fundo: var(--botao-cor, var(--menu-accent, #eab308)); --botao-borda: var(--botao-cor, var(--menu-accent, #eab308)); --texto-vazado: #fff; }
 .btn.acao-do-quadro.acao-apagar { --botao-cor: var(--cicluz-danger, #e34343); }
 /* Ícone da bandeira que não é logo (Rodrigo, 29/11/2026): só a moldura e o desenho na cor, fundo transparente (contornoDaBandeira em groups.js). */
 #sector-view.financial-groups .icone-contorno { outline: 1.5px solid var(--icone-cor); outline-offset: -1.5px; color: var(--icone-cor); }

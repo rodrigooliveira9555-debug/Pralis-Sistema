@@ -85,3 +85,9 @@ Empresa, cliente, fornecedor, assinante e representante: o endereço vai com CEP
 (`CicluzComprasDominio.faltaNoEndereco`). Onde ele é obrigatório (empresa, cliente PJ em etapas, cliente e fornecedor pessoa física, assinante e
 representante informados) não salva sem todos; onde é opcional (Preencher endereço), o que for informado vai completo. Supera "menos o
 complemento". O cadastro de colaborador (exportação ConPlus) não mudou.
+
+## Reajuste do contrato ligado ao salário mínimo (Rodrigo, 29/11/2026)
+Quando o valor do contrato é um percentual do salário mínimo (Referência do salário mínimo ligada), o reajuste é o do salário mínimo:
+o campo Reajuste fica em "Salário mínimo" e travado enquanto a referência estiver ligada. Desligada a referência, o reajuste volta a ser
+livre. O sistema continua sem calcular reajuste (só registra o índice combinado). Contrato antigo com a referência ligada e outro índice
+passa a "Salário mínimo" ao ser aberto e salvo de novo.

@@ -422,8 +422,10 @@
     const sexta = () => !cliente && cForma.value === 'dinheiro';
     const ehMensal = () => Boolean(mensal && mensal());
     const notaMensal = el('p', 'profiles-note compras-largo', 'Cliente mensal: fechamento do dia 1º ao último dia do mês, pagamento por boleto, com vencimento todo dia ' + D.CLIENTE_MENSAL.vencimentoDia + ' (definido nas Informações de cobrança, na etapa do responsável financeiro).');
-    const cVencData = entrada('date', ct.vencimentoData || '');
-    const vencDataCampo = campo('Data de vencimento do boleto', cVencData);
+    // Datas do contrato no campo de data padrão (U.campoData: máscara DD/MM/AA e o botão redondo do calendário), na linha do quadro como a
+    // Data de aniversário (29/11/2026, Rodrigo: "o botão de vigência e de término não está funcionando" — era o campo antigo, sem calendário).
+    const linhaData = (rotulo, iso) => { const d = U.campoData({ rotulo, valor: iso || '' }); const no = el('div', 'compras-campo compras-aniv'); no.append(el('span', 'compras-rotulo', rotulo), d.caixa, d.painel); U.iconarLinhas(no); return { no, d }; };
+    const vencData = linhaData('Data de vencimento do boleto', ct.vencimentoData); const vencDataCampo = vencData.no;
     const diaPagtoCampo = el('div', 'compras-campo');
     diaPagtoCampo.append(el('span', 'compras-rotulo', 'Dia de pagamento'), el('strong', null, 'Toda sexta-feira'), el('small', 'profiles-note', 'Só informativo: o sistema não faz o pagamento nem marca como pago.'));
     // Tipo de recorrência no estilo do Calendário e dos Lembretes (recorrencia.js): lista compacta e painel Personalizado.
@@ -483,18 +485,18 @@
     // Em linha, como as outras chaves do quadro (29/11/2026, Rodrigo): a chave da referência à direita, sem quadro dentro da linha; o
     // mínimo vigente (com "Cadastrar" quando não há) e o percentual (com a nota do cálculo) são as linhas seguintes do mesmo quadro.
     smQuadro.classList.add('compras-largo'); smRefCampo.append(smCadastrar); smPctCampo.append(smNota);
-    const cInicio = entrada('date', ct.inicio || '');
-    const cFim = entrada('date', ct.fim || '');
+    const inicio = linhaData('Início da vigência', ct.inicio); const fim = linhaData('Término da vigência', ct.fim);
     const cReajuste = seletor(D.REAJUSTES_CONTRATO, ct.reajuste || '', 'Selecione');
     const cPercentual = entrada('text', ct.reajustePercentual != null ? String(ct.reajustePercentual).replace('.', ',') : '', { inputMode: 'decimal', placeholder: '0,00', maxLength: 6 });
     U.mascaraPercentual(cPercentual);
     const percentualCampo = campo('Percentual do reajuste (%) *', cPercentual);
+    const reajusteCampo = campo('Reajuste', cReajuste, 'Só o índice combinado; o sistema não calcula o reajuste.'); const reajusteNota = reajusteCampo.querySelector('small.profiles-note');
     const cObs = el('textarea');
     cObs.rows = 3; cObs.maxLength = 2000; cObs.value = ct.observacoes || '';
     const obsCampo = campo('Observações do contrato', cObs);
     obsCampo.classList.add('compras-largo');
-    cDados.append(notaMensal, formaCampo, vencDataCampo, diaPagtoCampo, rec.no, valorCampo, smQuadro, smRefCampo, smPctCampo, campo('Início da vigência', cInicio), campo('Término da vigência', cFim),
-      campo('Reajuste', cReajuste, 'Só o índice combinado; o sistema não calcula o reajuste.'), percentualCampo, obsCampo);
+    cDados.append(notaMensal, formaCampo, vencDataCampo, diaPagtoCampo, rec.no, valorCampo, smQuadro, smRefCampo, smPctCampo, inicio.no, fim.no,
+      reajusteCampo, percentualCampo, obsCampo);
     // Mostra ou esconde os blocos do contrato conforme "Tem contrato?" (a função de verdade é ligada quando a etapa Contrato é montada).
     let pintarBlocosContrato = () => {};
     const pintarContrato = () => {
@@ -504,6 +506,11 @@
       vencDataCampo.querySelector('.compras-rotulo').textContent = cForma.value === 'boleto' ? 'Data de vencimento do boleto' : 'Data de vencimento';
       mostrar(diaPagtoCampo, !ehMensal() && sexta());
       mostrar(smPctCampo, smQuadro.ativo); pintarSm();
+      // Valor ligado ao percentual do salário mínimo ⇒ o reajuste é o do salário mínimo (Rodrigo, 29/11/2026): fica escolhido e travado
+      // enquanto a referência estiver ligada; desligada, o reajuste volta a ser livre (com o que estava escolhido).
+      if (smQuadro.ativo) cReajuste.value = 'salario-minimo';
+      cReajuste.disabled = smQuadro.ativo;
+      reajusteNota.textContent = smQuadro.ativo ? 'Vinculado ao salário mínimo: o valor é um percentual dele, então o reajuste acompanha o salário mínimo.' : 'Só o índice combinado; o sistema não calcula o reajuste.';
       mostrar(percentualCampo, cReajuste.value === 'percentual');
     };
     cForma.onchange = pintarContrato;
@@ -530,12 +537,12 @@
         objeto: objetoParaGravar(objeto),
         [P.tem]: temAtivo(), formaPagamento: cForma.value,
         // Vencimento: só em dinheiro some (o pagamento é toda sexta-feira, informativo). O dia do mês antigo fica guardado como estava.
-        vencimentoData: sexta() ? '' : cVencData.value, vencimentoDia: ct.vencimentoDia != null ? ct.vencimentoDia : null,
+        vencimentoData: sexta() ? '' : vencData.d.valor(), vencimentoDia: ct.vencimentoDia != null ? ct.vencimentoDia : null,
         diaPagamento: sexta() ? 'sexta' : '',
         ...rec.ler(),
         valorCentavos: valorCentavos(),
         salarioMinimo: { ativo: smQuadro.ativo, percentual: pctMinimo == null ? null : Number.isNaN(pctMinimo) ? NaN : Math.round(pctMinimo * 100) / 100 },
-        inicio: cInicio.value, fim: cFim.value,
+        inicio: inicio.d.valor(), fim: fim.d.valor(),
         reajuste: cReajuste.value, reajustePercentual: cReajuste.value === 'percentual' ? (pct == null ? null : Math.round(pct * 100) / 100) : null,
         observacoes: cObs.value.trim(),
       };
@@ -591,7 +598,7 @@
       datasExtras.length = 0;
       boxCampos.replaceChildren(...(ct6.camposDef.length ? [el('span', 'compras-rotulo', 'Informações adicionais do contrato'), ...ct6.camposDef.map((d2) => {
         const v = ct6.campos[d2.id]; let inp;
-        if (d2.tipo === 'data') { inp = entrada('date', v || ''); datasExtras.push(inp); const sync = () => { ct6.campos[d2.id] = inp.value; }; inp.addEventListener('input', sync); inp.addEventListener('change', sync); }
+        if (d2.tipo === 'data') { const ld = linhaData(d2.rotulo + (d2.obrigatorio ? ' *' : ''), v); datasExtras.push(ld.d.input); const sync = () => { ct6.campos[d2.id] = ld.d.valor(); }; ld.d.input.addEventListener('input', sync); ld.d.input.addEventListener('change', sync); return ld.no; }
         else if (d2.tipo === 'moeda') { inp = entrada('text', Number.isInteger(v) ? R().moneyMask(String(v)) : '', { inputMode: 'numeric', placeholder: 'R$ 0,00', maxLength: 24 }); inp.addEventListener('input', () => { inp.value = R().moneyMask(inp.value); const n = D.digitos(inp.value).replace(/^0+(?=\d)/, ''); ct6.campos[d2.id] = n ? parseInt(n, 10) : ''; }); }
         else { inp = entrada('text', v == null ? '' : String(v), { inputMode: d2.tipo === 'numero' ? 'decimal' : 'text', maxLength: 500 }); inp.dataset.textoLivre = '1'; inp.addEventListener('input', () => { ct6.campos[d2.id] = inp.value; }); }
         return campo(d2.rotulo + (d2.obrigatorio ? ' *' : ''), inp);
@@ -605,7 +612,7 @@
       if ('renovacao' in patch) ct6.renovacao = patch.renovacao;
       if ('valorCentavos' in patch) { cValor.value = R().moneyMask(String(patch.valorCentavos)); pintarValor(); }
       if ('recorrencia' in patch) rec.definir(patch.recorrencia);
-      if ('fim' in patch) { cFim.value = patch.fim; cFim.dispatchEvent(new Event('change', { bubbles: true })); }
+      if ('fim' in patch) { fim.d.definir(patch.fim); fim.d.input.dispatchEvent(new Event('change', { bubbles: true })); }
       notasModelo.textContent = notas.join(' ');
       desenharClausulas(); desenharCampos(); listaInc.desenhar(); listaExc.desenhar(); pintarModelos(); pintarResumoContrato();
     };
@@ -685,7 +692,7 @@
     pintarBlocosContrato();
     return {
       nos: [...(temExterno ? [] : [quadroTem]), ...blocosDoContrato], ler: lerContrato, bloco: blocoContrato,
-      datas: () => [cVencData, cInicio, cFim, ...datasExtras],
+      datas: () => [vencData.d.input, inicio.d.input, fim.d.input, ...datasExtras],
       /** Redesenha o que depende de outras etapas (as partes, o cliente mensal, a lista de tipos de contrato). */
       pintar: () => { pintarPartes(); pintarContrato(); pintarModelos(); },
     };
