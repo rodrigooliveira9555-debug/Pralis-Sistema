@@ -170,9 +170,10 @@
     const paisInicial = P ? P.paisDoTexto(textoInicial) : null;
     if (!alvo.nacionalidadePais && paisInicial) alvo.nacionalidadePais = paisInicial;
     const antigo = textoInicial && !alvo.nacionalidadePais ? textoInicial : '';
-    // Gênero (29/11/2026, sugestão aceita pelo Rodrigo): Feminino, Masculino, Não binário, Prefiro não informar. Nos dois últimos o contrato sai
-    // "de nacionalidade brasileira" (concorda com "nacionalidade", serve para qualquer pessoa).
-    const genero = seletor([['feminino', 'Feminino'], ['masculino', 'Masculino'], ['nao-binario', 'Não binário'], ['nao-informado', 'Prefiro não informar']], alvo.genero || '', 'Selecione');
+    // Gênero (29/11/2026, Rodrigo): Masculino, Feminino, Outros. Em Outros o contrato sai "de nacionalidade brasileira" (concorda com
+    // "nacionalidade", serve para qualquer pessoa). Gravado como "Não binário" / "Prefiro não informar" (versão do mesmo dia) abre como Outros.
+    if (alvo.genero === 'nao-binario' || alvo.genero === 'nao-informado') alvo.genero = 'outros';
+    const genero = seletor([['masculino', 'Masculino'], ['feminino', 'Feminino'], ['outros', 'Outros']], alvo.genero || '', 'Selecione');
     const pais = U.escolhaNaLinha({ rotulo: 'Nacionalidade', valor: alvo.nacionalidadePais || (antigo ? 'antigo' : ''), textoVazio: 'Selecione o país', rotuloBusca: 'Buscar país', vazio: 'Nenhum país.',
       itens: () => [...(antigo ? [{ id: 'antigo', nome: antigo + ' (cadastro anterior)' }] : []), ...(P ? P.paises().map((x) => ({ id: x.codigo, nome: x.nome, html: P.bandeira(x.codigo) })) : [])] });
     const nota = el('small', 'profiles-note'); pais.append(nota); U.iconarLinhas(pais); // a linha da escolha não vem de campo(): o ícone entra aqui

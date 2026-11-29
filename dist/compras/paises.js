@@ -48,7 +48,7 @@
   /** Os países com nacionalidade conhecida, em ordem alfabética, com o Brasil primeiro. */
   const paises = () => Object.keys(GENTILICOS).map((c) => ({ codigo: c, nome: nomeDoPais(c) }))
     .sort((a, b) => (a.codigo === 'br' ? -1 : b.codigo === 'br' ? 1 : a.nome.localeCompare(b.nome, 'pt-BR')));
-  /** A nacionalidade gravada para o país e o gênero: 'feminino' / 'masculino' na forma da pessoa; 'nao-binario' / 'nao-informado' como
+  /** A nacionalidade gravada para o país e o gênero: 'feminino' / 'masculino' na forma da pessoa; 'outros' como
    *  "de nacionalidade brasileira" (concorda com a palavra nacionalidade); sem gênero, vazio (o contrato não sai com o gênero errado). */
   const nacionalidade = (codigo, genero) => { const f = formas(codigo); if (!f || !genero) return ''; return genero === 'feminino' ? f.feminino : genero === 'masculino' ? f.masculino : 'de nacionalidade ' + f.feminino; };
   /** O país de uma nacionalidade digitada antes ("Brasileira", "brasileiro") — para abrir o cadastro antigo com o país marcado; null se não achar. */
