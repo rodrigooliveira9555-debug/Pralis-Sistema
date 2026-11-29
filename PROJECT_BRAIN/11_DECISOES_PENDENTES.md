@@ -308,3 +308,18 @@ As taxas saíram da operadora e passaram para a bandeira, cada uma ligada a uma 
 O servidor ainda projeta as taxas a partir de `operadoras[i].fees.brands` (`servidor/api/src/projecoes/financeiro.leitura.ts`), que ficou
 sem uso. **Decidido:** adaptar o servidor numa entrega própria, mostrando a migration da tabela (uma taxa ↔ várias operadoras) antes de
 aplicar. Até lá o servidor fica sem as taxas novas (hoje ele não tem nenhuma taxa gravada).
+
+## P-64 — Subgrupo de VND - Grupos de Vendas: Horário de funcionamento, Equipamento e nome nas vendas (29/11/2026, Rodrigo)
+Pedido: tirar "Horário inicial/final" do cadastro do subgrupo e criar blocos à parte — **Horário de funcionamento** (vínculo pelo ID com VND - Horário de
+Funcionamento; sem horário, botão de atalho que cria e volta), **Equipamento** (vínculo com RET - Patrimônios) e a **ligação com o histórico de vendas**
+(a API de vendas traz o nome da máquina que passou a venda; ligar esse nome ao patrimônio e ao nome configurado no computador).
+**Hoje:** o subgrupo guarda `computerId` (VND - Computadores) e `startTime`/`endTime`; Vendas dos PDVs (`/api/vendas-pdv`, CREARE ao vivo) liga o computador
+ao PDV pelo NOME do equipamento (ex.: TNP-PC-CXPDV-1) e usa início/fim como janela; Abertura de Caixa lê `computerId`. O Horário de Funcionamento mora só
+no aparelho (`cicluz-horarios-funcionamento-v2`), não vai para o servidor.
+**Plano proposto (nada feito):** E1 horário sincronizado + bloco no subgrupo com atalho; E2 campo "nome do equipamento" no Patrimônio (escolhido entre os
+nomes que a API de vendas devolve) + bloco Equipamento no subgrupo; E3 Vendas dos PDVs e Abertura de Caixa passam a usar Equipamento + Horário; E4 migração
+dos subgrupos gravados e saída do caminho antigo (Computador, horários do subgrupo, VND - Computadores).
+**A decidir (Rodrigo):** (1) nome do bloco — sugestão **Equipamento** (é como o CREARE chama; "Hardware" foi tentado e desfeito no P-60; "Máquina" confunde
+com máquina de cartão); (2) o nome do computador mora no **Patrimônio** (sugestão) ou no subgrupo; (3) VND - Computadores sai e vira Patrimônio, ou fica;
+(4) um subgrupo pode ter mais de um equipamento, e o mesmo equipamento em vários subgrupos (turnos 1T/2T no mesmo caixa)?; (5) como migrar os horários e
+computadores já gravados (ex.: um horário por par início/fim existente) — PARAR antes de migrar; (6) o P-49 (dois horários no mesmo dia) passa a valer aqui.
