@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ChavePermissao } from "./acessos.ts";
+import type { ChavePermissao, Posto } from "./acessos.ts";
 
 // Administrador: tudo que o usuário faz, mais a importação inicial dos dados do aparelho.
 // Usuário: o que os cargos de acesso dele liberam (acessos.ts). Sem cargo, o acesso de antes.
@@ -13,6 +13,8 @@ export type PerfilSessao = {
   papel: Papel;
   // Permissões efetivas (cargos de acesso + exceções da pessoa), resolvidas a cada requisição.
   permissoes: ChavePermissao[];
+  // Conta de posto do caixa (PDV × turno): só lê os documentos da empresa, nunca grava (B1, Q14).
+  posto?: Posto | null;
   // Um usuário pertence a uma empresa nesta versão (sem troca de empresa na tela).
   empresa: { id: string; nome: string; dadosImportados: boolean };
 };

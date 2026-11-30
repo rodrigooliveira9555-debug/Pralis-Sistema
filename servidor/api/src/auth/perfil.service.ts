@@ -1,4 +1,4 @@
-import { listaPermissoes, PAPEIS, type Papel, type PerfilSessao } from "@cicluz/shared";
+import { listaPermissoes, PAPEIS, type Papel, type PerfilSessao, type Posto } from "@cicluz/shared";
 import { acessosDoUsuario } from "../acessos/acessos.repository.ts";
 import { obterPerfilPorUsuarioId } from "./perfil.repository.ts";
 
@@ -25,6 +25,7 @@ export async function buscarPerfilUsuario(usuarioId: string): Promise<PerfilSess
     email: linha.email,
     papel: linha.papel,
     permissoes: await permissoesDoUsuario(linha.usuarioId, linha.papel, linha.acessosConfiguradosEm === null),
+    posto: linha.postoPdv && linha.postoTurno ? { pdv: linha.postoPdv, turno: linha.postoTurno as Posto["turno"] } : null,
     empresa: { id: linha.empresaId, nome: linha.empresaNome, dadosImportados: linha.dadosImportadosEm !== null }
   };
 }

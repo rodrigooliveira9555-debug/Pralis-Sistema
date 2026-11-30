@@ -121,6 +121,12 @@
       mostrarAviso('erro', erro.message || 'Você ainda não tem permissões liberadas para usar o sistema. Fale com o administrador.');
       return;
     }
+    if (erro.codigo === 'DOCUMENT_FORBIDDEN') {
+      // Sem permissão para estes dados (B1): não é sessão vencida. A alteração fica só neste aparelho.
+      suspensa = true;
+      mostrarAviso('erro', erro.message || 'Você não tem permissão para alterar estes dados. Fale com o administrador.');
+      return;
+    }
     if (erro.status === 401 || erro.status === 403) {
       suspensa = true;
       mostrarAviso('sessao', 'Sua sessão terminou. As alterações estão guardadas neste aparelho e serão enviadas quando você entrar de novo.', 'Entrar', S.irParaEntrada);

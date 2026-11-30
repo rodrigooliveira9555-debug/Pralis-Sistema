@@ -12,6 +12,8 @@
   var voltar = S.caminhoSeguro(params.get('voltar'));
   // Chaves que o aparelho envia quando o servidor ainda não as tem (lista vem de GET /api/sessao).
   var adotadas = [];
+  var somenteLeitura = [];
+  var bloqueadas = [];
 
   var form = document.getElementById('form-entrar');
   var email = document.getElementById('email');
@@ -172,6 +174,10 @@
     var perfil = sessao.perfil;
     var chaves = sessao.chavesSincronizadas;
     adotadas = sessao.chavesAdotadas || [];
+    // Permissão por documento (B1): o que a pessoa só lê não volta ao servidor; o que ela não pode ver
+    // sai do aparelho (ex.: salários baixados antes de a regra existir).
+    somenteLeitura = sessao.chavesSomenteLeitura || [];
+    bloqueadas = sessao.chavesBloqueadas || [];
     caminho.textContent = perfil.nome + ' · ' + perfil.empresa.nome;
 
     // Alterações não enviadas de OUTRA conta: não manda com o cookie desta (pré-mortem R8).
@@ -312,6 +318,10 @@
         'Nada foi alterado. Libere espaço no navegador e tente de novo.', { principal: ['Tentar de novo', repetir] });
     }
 
+    bloqueadas.forEach(function (chave) {
+      try { S.removeOriginal.call(localStorage, chave); } catch (e) { /* melhor esforço */ }
+    });
+
     var versoes = {};
     documentos.forEach(function (doc) { versoes[doc.chave] = doc.versao; });
     S.gravar(localStorage, S.META.dono, { usuarioId: perfil.usuarioId, empresaId: perfil.empresa.id, nome: perfil.nome });
@@ -319,7 +329,8 @@
     S.gravar(sessionStorage, S.META.aba, {
       id: abaId,
       perfil: perfil,
-      chaves: chaves,
+      // O porteiro só envia o que a pessoa pode gravar; as que ela só lê ficam como vieram do servidor.
+      chaves: chaves.filter(function (chave) { return somenteLeitura.indexOf(chave) < 0; }),
       versoes: versoes
     });
     // As chaves adotadas entram na fila desta aba com versão base 0 ("o servidor não tem"): o porteiro

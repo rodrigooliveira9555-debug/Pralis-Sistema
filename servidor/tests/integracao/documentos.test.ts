@@ -216,6 +216,117 @@ describe("gravação em lote", () => {
   });
 });
 
+// B1/B2 (30/11/2026, Q14 do plano de 26/11): salário e compras só para quem tem a permissão; conta de
+// posto só lê.
+describe("permissão por documento", () => {
+  const SALARIOS = "cicluz-salarios-vigencias-v1";
+  const COMPRAS = "cicluz-compras-v1";
+
+  async function empresaComDados() {
+    const admin = await contaLogada("administrador");
+    await importar(admin.cookie, [
+      { chave: HIERARQUIA, valor: '{"v":1}' },
+      { chave: SALARIOS, valor: '{"salario":1}' },
+      { chave: COMPRAS, valor: '{"fornecedor":"cpf"}' }
+    ]);
+    return admin;
+  }
+
+  // Conta configurada pelo administrador (não é a conta "de antes", que tem o acesso antigo).
+  async function contaComCargo(admin: Awaited<ReturnType<typeof empresaComDados>>, permissoes: string[], posto?: { pdv: number; turno: string }) {
+    const cargo = await app.inject({
+      method: "POST",
+      url: "/api/cargos-acesso",
+      headers: comSessao(admin.cookie),
+      payload: { nome: `Cargo ${Math.random().toString(36).slice(2, 8)}`, permissoes }
+    });
+    const email = `${Math.random().toString(36).slice(2)}@teste.local`;
+    const senha = "senha-inicial-123";
+    const criado = await app.inject({
+      method: "POST",
+      url: "/api/usuarios",
+      headers: comSessao(admin.cookie),
+      payload: { nome: "Pessoa", email, papel: "usuario", senha, cargos: [cargo.json().data.id], ...(posto ? { posto } : {}) }
+    });
+    expect(criado.statusCode).toBe(201);
+    const { cookie } = await entrar(app, email, senha);
+    return cookie;
+  }
+
+  it("sem permissão de salário: não recebe, não grava e a consulta responde 403", async () => {
+    const admin = await empresaComDados();
+    const cookie = await contaComCargo(admin, ["lancamentos_visualizar", "lancamentos_criar"]);
+
+    const docs = await listar(cookie);
+    expect(docs.map((d) => d.chave)).not.toContain(SALARIOS);
+    expect(docs.map((d) => d.chave)).not.toContain(COMPRAS);
+    const versoes = await app.inject({ method: "GET", url: "/api/documentos/versoes", headers: comSessao(cookie) });
+    expect(versoes.json().data.versoes.map((v: { chave: string }) => v.chave)).not.toContain(SALARIOS);
+
+    // Lote com uma chave proibida: recusado inteiro, a outra chave também não grava, nada no histórico.
+    const lote = await gravar(cookie, [
+      { chave: HIERARQUIA, valor: '{"v":2}', versaoBase: 1 },
+      { chave: SALARIOS, valor: null, versaoBase: 1 }
+    ]);
+    expect(lote.statusCode).toBe(403);
+    expect(lote.json().code).toBe("DOCUMENT_FORBIDDEN");
+    const doAdmin = await listar(admin.cookie);
+    expect(doAdmin.find((d) => d.chave === SALARIOS)).toMatchObject({ valor: '{"salario":1}', versao: 1 });
+    expect(doAdmin.find((d) => d.chave === HIERARQUIA)).toMatchObject({ valor: '{"v":1}' });
+    expect((await historico(admin.empresaId, SALARIOS)).map((l) => l.tipo)).toEqual(["gravada"]);
+
+    const consulta = await app.inject({ method: "GET", url: "/api/salarios/vigentes", headers: comSessao(cookie) });
+    expect(consulta.statusCode).toBe(403);
+
+    const sessao = (await app.inject({ method: "GET", url: "/api/sessao", headers: comSessao(cookie) })).json().data;
+    expect(sessao.chavesSincronizadas).not.toContain(SALARIOS);
+    expect(sessao.chavesBloqueadas).toEqual(expect.arrayContaining([SALARIOS, COMPRAS]));
+  });
+
+  it("com cargos_salarios_editar: lê e grava salário", async () => {
+    const admin = await empresaComDados();
+    const cookie = await contaComCargo(admin, ["cargos_salarios_editar"]);
+    expect((await listar(cookie)).map((d) => d.chave)).toContain(SALARIOS);
+    const gravado = await gravar(cookie, [{ chave: SALARIOS, valor: '{"salario":2}', versaoBase: 1 }]);
+    expect(gravado.statusCode).toBe(200);
+    const consulta = await app.inject({ method: "GET", url: "/api/salarios/vigentes", headers: comSessao(cookie) });
+    expect(consulta.statusCode).toBe(200);
+  });
+
+  it("só ver compras: lê e não grava", async () => {
+    const admin = await empresaComDados();
+    const cookie = await contaComCargo(admin, ["compras_visualizar"]);
+    expect((await listar(cookie)).map((d) => d.chave)).toContain(COMPRAS);
+    const gravado = await gravar(cookie, [{ chave: COMPRAS, valor: "{}", versaoBase: 1 }]);
+    expect(gravado.statusCode).toBe(403);
+    const sessao = (await app.inject({ method: "GET", url: "/api/sessao", headers: comSessao(cookie) })).json().data;
+    expect(sessao.chavesSomenteLeitura).toContain(COMPRAS);
+  });
+
+  it("conta de posto lê a hierarquia e não grava nenhum documento", async () => {
+    const admin = await empresaComDados();
+    const cookie = await contaComCargo(admin, ["caixa_operar", "lancamentos_criar"], { pdv: 2, turno: "tarde" });
+    expect((await listar(cookie)).map((d) => d.chave)).toContain(HIERARQUIA);
+    const gravado = await gravar(cookie, [{ chave: HIERARQUIA, valor: '{"posto":true}', versaoBase: 1 }]);
+    expect(gravado.statusCode).toBe(403);
+    expect(gravado.json().code).toBe("DOCUMENT_FORBIDDEN");
+  });
+
+  it("cópia do aparelho com chave proibida: ignorada sem travar a entrada", async () => {
+    const admin = await empresaComDados();
+    const cookie = await contaComCargo(admin, ["lancamentos_visualizar"]);
+    const resposta = await app.inject({
+      method: "POST",
+      url: "/api/documentos/copias",
+      headers: comSessao(cookie),
+      payload: { itens: [{ chave: SALARIOS, valor: '{"copia":true}' }, { chave: HIERARQUIA, valor: '{"copia":true}' }] }
+    });
+    expect(resposta.statusCode).toBe(201);
+    expect(resposta.json().data.guardadas).toBe(1);
+    expect((await historico(admin.empresaId, SALARIOS)).map((l) => l.tipo)).toEqual(["gravada"]);
+  });
+});
+
 // B4 (26/11/2026): o teto por pessoa não pode ser driblado com um cookie inventado na frente do
 // cookie de verdade (antes a regex pegava "x_session_token=..." e cada pedido ganhava balde novo).
 describe("teto de cópias por pessoa", () => {

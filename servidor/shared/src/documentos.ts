@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { ChavePermissao } from "./acessos.ts";
+import type { PerfilSessao } from "./sessao.ts";
 
 // Chaves do localStorage do site que são DADO DE NEGÓCIO da empresa: vão para o banco e valem em
 // todos os aparelhos. Lista fechada de propósito: a API recusa qualquer outra chave. É a fonte
@@ -79,6 +81,45 @@ export const CHAVES_ADOTADAS_DO_APARELHO = [
 
 export function chaveSincronizada(chave: string): chave is ChaveSincronizada {
   return (CHAVES_SINCRONIZADAS as readonly string[]).includes(chave);
+}
+
+// Quem lê e quem grava cada documento (B1 e Q14 do plano de 26/11/2026). Negado por padrão só onde há
+// dado sensível; as outras chaves seguem como antes (qualquer conta ativa lê e grava).
+// - Salários: administrador e quem edita cargos e salários do DP.
+// - Compras (CPF/CNPJ e WhatsApp de fornecedor): quem tem alguma permissão de compras; só ver não grava.
+// - Conta de posto do caixa: lê o que puder, nunca grava documento.
+const COMPRAS_GRAVAR: readonly ChavePermissao[] = ["compras_solicitar", "compras_cotar", "compras_aprovar", "compras_receber"];
+const GUARDA_DOCUMENTO: Partial<Record<ChaveSincronizada, { ler: readonly ChavePermissao[]; gravar: readonly ChavePermissao[] }>> = {
+  "cicluz-salarios-vigencias-v1": { ler: ["cargos_salarios_editar"], gravar: ["cargos_salarios_editar"] },
+  "cicluz-compras-v1": { ler: ["compras_visualizar", ...COMPRAS_GRAVAR], gravar: COMPRAS_GRAVAR }
+};
+
+type QuemAcessa = Pick<PerfilSessao, "papel" | "permissoes" | "posto">;
+const temAlguma = (perfil: QuemAcessa, chaves: readonly ChavePermissao[]) => chaves.some((chave) => perfil.permissoes.includes(chave));
+
+export function podeLerDocumento(perfil: QuemAcessa, chave: ChaveSincronizada): boolean {
+  if (perfil.papel === "administrador") return true;
+  const guarda = GUARDA_DOCUMENTO[chave];
+  return !guarda || temAlguma(perfil, guarda.ler);
+}
+
+export function podeGravarDocumento(perfil: QuemAcessa, chave: ChaveSincronizada): boolean {
+  if (perfil.papel === "administrador") return true;
+  if (perfil.posto) return false;
+  const guarda = GUARDA_DOCUMENTO[chave];
+  return !guarda || temAlguma(perfil, guarda.gravar);
+}
+
+// O que vai para o navegador em GET /api/sessao: as chaves que a pessoa recebe, as que só lê (a tela não
+// envia edição delas) e as que não pode ver (o aparelho apaga a cópia que tiver baixado antes).
+export function chavesDoPerfil(perfil: QuemAcessa) {
+  const liberadas = CHAVES_SINCRONIZADAS.filter((chave) => podeLerDocumento(perfil, chave));
+  return {
+    chavesSincronizadas: liberadas,
+    chavesSomenteLeitura: liberadas.filter((chave) => !podeGravarDocumento(perfil, chave)),
+    chavesBloqueadas: CHAVES_SINCRONIZADAS.filter((chave) => !podeLerDocumento(perfil, chave)),
+    chavesAdotadas: CHAVES_ADOTADAS_DO_APARELHO.filter((chave) => podeGravarDocumento(perfil, chave))
+  };
 }
 
 // Teto por documento, em bytes UTF-8 (o mesmo que o corpo HTTP mede). O teto existe para um bug de
