@@ -1,5 +1,5 @@
 import { consultaVendasPdvSchema } from "@cicluz/shared";
-import type { ConsultaVendasPdv, OpcoesVendasPdv, PaginaVendasPdv, PrimeiraVendaPdv, PrimeiraVendaPdvConsulta, TotaisVendasPdv, VendaPdv } from "@cicluz/shared";
+import type { ConsultaVendasPdv, OpcoesVendasPdv, PaginaVendasPdv, PrimeiraVendaPdv, PrimeiraVendaPdvConsulta, TotaisDoCaixa, TotaisDoCaixaConsulta, TotaisVendasPdv, VendaPdv } from "@cicluz/shared";
 import { env } from "../env.ts";
 import { ErroDominio } from "../erros.ts";
 
@@ -158,14 +158,20 @@ export async function buscarOpcoes(): Promise<OpcoesVendasPdv> {
   };
 }
 
+/** Todos os ids do S1 de um PDV pelo NOME (o id muda quando o computador é trocado, P-52 item 2); erro 404 se não houver nenhum. */
+async function idsDoPdv(pdvNome: string): Promise<string[]> {
+  const nome = pdvNome.trim().toUpperCase();
+  const ids = (await buscarOpcoes()).pdvs.filter((p) => p.nome.trim().toUpperCase() === nome).map((p) => p.id);
+  if (!ids.length) throw new ErroDominio("Não achei esse PDV no Sistema Pralis.", 404, "PDV_NAO_ENCONTRADO");
+  return ids;
+}
+
 /**
  * Primeira venda aprovada do PDV no dia (a partir de uma hora, se pedido). O PDV vem pelo NOME: o id do PDV muda quando o computador é trocado (P-52 item 2),
  * então todo PDV do S1 com esse nome entra e vale a venda mais cedo entre eles. Só o instante volta ao navegador.
  */
 export async function buscarPrimeiraVenda(consulta: PrimeiraVendaPdvConsulta): Promise<PrimeiraVendaPdv> {
-  const nome = consulta.pdvNome.trim().toUpperCase();
-  const ids = (await buscarOpcoes()).pdvs.filter((p) => p.nome.trim().toUpperCase() === nome).map((p) => p.id);
-  if (!ids.length) throw new ErroDominio("Não achei esse PDV no Sistema Pralis.", 404, "PDV_NAO_ENCONTRADO");
+  const ids = await idsDoPdv(consulta.pdvNome);
   const instantes = await Promise.all(
     ids.map(async (pdvId) => {
       const pagina = await buscarVendas(
@@ -186,4 +192,44 @@ export async function buscarPrimeiraVenda(consulta: PrimeiraVendaPdvConsulta): P
   const validos = instantes.filter((i): i is string => Boolean(i) && Number.isFinite(Date.parse(i as string)));
   validos.sort((a, b) => Date.parse(a) - Date.parse(b));
   return { pdvNome: consulta.pdvNome.trim(), dataVenda: validos[0] ?? null };
+}
+
+/**
+ * Totais por forma de pagamento do PDV no dia, desde a hora pedida (o início das vendas do caixa) até a hora pedida ou até agora. Soma os PDVs do S1 com esse nome e
+ * junta as linhas da mesma forma. Só vendas aprovadas. Só números por forma: nenhuma venda, produto ou pessoa volta ao navegador.
+ */
+export async function buscarTotaisDoCaixa(consulta: TotaisDoCaixaConsulta): Promise<TotaisDoCaixa> {
+  const ids = await idsDoPdv(consulta.pdvNome);
+  const partes = await Promise.all(
+    ids.map((pdvId) =>
+      buscarTotais(
+        consultaVendasPdvSchema.parse({
+          dataInicio: consulta.data,
+          dataFim: consulta.data,
+          horaInicio: consulta.horaInicio,
+          ...(consulta.horaFim ? { horaFim: consulta.horaFim } : {}),
+          pdvId,
+          status: "aprovado"
+        })
+      )
+    )
+  );
+  const formas = new Map<string, TotaisDoCaixa["porFormaPagamento"][number]>();
+  let totalGeral = 0;
+  let quantidade = 0;
+  for (const parte of partes) {
+    totalGeral += parte.totalGeral;
+    quantidade += parte.quantidade;
+    for (const f of parte.porFormaPagamento) {
+      const chave = `${f.formaPagamento}|${f.categoriaFechamentoCaixa ?? ""}`;
+      const atual = formas.get(chave);
+      if (atual) {
+        atual.total += f.total;
+        atual.quantidade += f.quantidade;
+      } else {
+        formas.set(chave, { formaPagamento: f.formaPagamento, categoriaFechamentoCaixa: f.categoriaFechamentoCaixa, total: f.total, quantidade: f.quantidade });
+      }
+    }
+  }
+  return { pdvNome: consulta.pdvNome.trim(), totalGeral, quantidade, porFormaPagamento: [...formas.values()] };
 }

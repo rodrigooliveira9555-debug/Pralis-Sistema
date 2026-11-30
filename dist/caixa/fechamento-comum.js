@@ -37,21 +37,26 @@
     return s;
   };
 
+  /** Os totais do PDV lidos da API (P-66) quando ela respondeu ao gerar o relatório; sem eles (demonstração), vale o turno fictício. */
+  const totaisDaApi = () => { const x = C.estado.fechamento && C.estado.fechamento.totaisApi; return x && x.fonte === 'api' && x.totais ? x.totais : null; };
+
   function pralis() {
     const r = C.resumo();
     const forma = (n) => (r.porForma.find((x) => x[0] === n) || [n, 0])[1];
+    const api = totaisDaApi();
     return {
-      trocoInicial: C.estado.abertura.valorInicial, credito: forma('Crédito'), debito: forma('Débito'), dinheiro: forma('Dinheiro'),
-      pix: forma('Pix'), voucher: forma('Voucher'), total: r.entradas, despesas: 0, sangria: r.sangrias,
+      trocoInicial: C.estado.abertura.valorInicial, credito: api ? api.credito : forma('Crédito'), debito: api ? api.debito : forma('Débito'), dinheiro: api ? api.dinheiro : forma('Dinheiro'),
+      pix: api ? api.pix : forma('Pix'), voucher: api ? api.voucher : forma('Voucher'), total: api ? api.total : r.entradas, despesas: r.saidasDinheiro, sangria: r.sangrias,
     };
   }
 
   /** O que a folha do CREARE e a maquininha imprimem: tudo que o PDV vendeu no período, inclusive o que ainda está SEM caixa (R-224). */
   function lidoNoPdv() {
     const p = pralis();
+    if (totaisDaApi()) return p; // a API já conta tudo que o PDV vendeu desde o início das vendas, inclusive o que estava sem caixa
     const s = (nome) => C.totalSemCaixa(nome);
     return { ...p, credito: p.credito + s('Crédito'), debito: p.debito + s('Débito'), dinheiro: p.dinheiro + s('Dinheiro'), pix: p.pix + s('Pix'), voucher: p.voucher + s('Voucher'), total: p.total + s() };
   }
 
-  window.CicluzCaixaFechamentoComum = { ctx, dl, linhaSituacao, cadeado, fmt, CAMPOS_FOLHA, FORMAS_CARTAO, NOME_FORMA, ICONE_CADEADO, pralis, lidoNoPdv, gerencia };
+  window.CicluzCaixaFechamentoComum = { ctx, dl, linhaSituacao, cadeado, fmt, CAMPOS_FOLHA, FORMAS_CARTAO, NOME_FORMA, ICONE_CADEADO, pralis, lidoNoPdv, gerencia, totaisDaApi };
 })();

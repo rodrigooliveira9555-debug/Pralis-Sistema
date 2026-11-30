@@ -61,7 +61,7 @@
     conteudo.replaceChildren(
       ...blocoMensagensGerencia(),
       ...(r.pendentes.length ? [blocoRecebimentos(r.pendentes)] : []),
-      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []), blocoAcoes(r)
+      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoSaidas(), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []), blocoAcoes(r)
     );
   }
 
@@ -219,6 +219,28 @@
     return C.recolhivel(s, 'turno-caixa-aberto');
   }
 
+  /* ---------- Despesas, Mercadorias e Retiradas do turno (P-66, só telas) ---------- */
+
+  const ROTULO_SAIDA = Object.fromEntries(C.TIPOS_SAIDA);
+
+  /** Lista do que foi lançado no turno e os três botões. Só o que é pago com dinheiro do caixa desconta do saldo (e entra na DRE e no relatório final). */
+  function blocoSaidas() {
+    const t = C.estado.turno;
+    const s = U.secao('Despesas, Mercadorias e Retiradas', t.saidas.length);
+    const lista = el('div', 'compras-lista');
+    t.saidas.forEach((x) => lista.append(U.linhaLista({
+      titulo: ROTULO_SAIDA[x.tipo] + ' · ' + x.descricao,
+      detalhe: x.hora + ' · ' + (x.forma === 'dinheiro' ? 'Dinheiro do caixa' : 'Outra forma (fora do caixa)') + ' · ' + x.por,
+      direita: el('span', 'caixa-dinheiro', moeda(x.valor)),
+    })));
+    const acoes = el('div', 'caixa-acoes caixa-acoes-esq');
+    const pode = C.estado.status === 'aberto' && C.pode('operar');
+    C.TIPOS_SAIDA.forEach(([k, nome]) => { const b = botao('Nova ' + nome.toLowerCase(), () => Dlg.novaSaida(k), 'btn secondary'); b.disabled = !pode; acoes.append(b); });
+    s.append(corpo(t.saidas.length ? lista : U.nota('Nenhum lançamento neste turno.'), acoes,
+      U.nota('Pago com o dinheiro do caixa: ' + moeda(C.resumo().saidasDinheiro) + '. Só esse valor desconta do saldo do turno.')));
+    return C.recolhivel(s, 'turno-saidas');
+  }
+
   /* ---------- Comandas (P-66, item 4.5) ---------- */
 
   const minutosFmt = (m) => (Math.round(m * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' min';
@@ -255,13 +277,13 @@
   function blocoDre(r) {
     const a = C.estado.abertura;
     const vendas = C.vendasDinheiro();
-    const entradas = r.saldo + r.sangrias;
+    const entradas = r.saldo + r.sangrias + r.saidasDinheiro;
     const outras = entradas - a.valorInicial - r.recebido - vendas;
     const reg = C.estado.fechamento && C.estado.fechamento.contagem && C.estado.fechamento.contagem.registrada;
     const l = (t, v) => C.linhaLeitura(t, v);
     const linhas = [l('Valor inicial (malote)', moeda(a.valorInicial)), l('Recebimentos sem lacre', moeda(r.recebido)), l('Vendas em dinheiro', moeda(vendas)),
       ...(outras ? [l('Outras entradas', moeda(outras))] : []),
-      l('Entradas em dinheiro', moeda(entradas)), l('Saídas (sangrias)', moeda(r.sangrias)), l('Saldo (entradas − saídas)', moeda(r.saldo)),
+      l('Entradas em dinheiro', moeda(entradas)), l('Saídas (sangrias)', moeda(r.sangrias)), l('Saídas (despesas, mercadorias e retiradas)', moeda(r.saidasDinheiro)), l('Saldo (entradas − saídas)', moeda(r.saldo)),
       l('Diferença da contagem', reg ? (reg.diferenca > 0 ? '+' : '') + moeda(reg.diferenca) : 'Depois da contagem do fechamento')];
     return [el('h4', 'caixa-subtitulo', 'DRE do caixa'), corpo(C.formulario(C.grupo(null, linhas)))];
   }

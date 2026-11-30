@@ -1,8 +1,8 @@
-import type { ConsultaVendasPdv, PerfilSessao, PrimeiraVendaPdvConsulta } from "@cicluz/shared";
+import type { ConsultaVendasPdv, PerfilSessao, PrimeiraVendaPdvConsulta, TotaisDoCaixaConsulta } from "@cicluz/shared";
 import { env } from "../env.ts";
 import { exigirPermissao } from "../auth/permissoes.ts";
 import { proibido } from "../erros.ts";
-import { buscarOpcoes, buscarPrimeiraVenda, buscarTotais, buscarVendas, leituraConfigurada } from "./vendas-pdv.cliente.ts";
+import { buscarOpcoes, buscarPrimeiraVenda, buscarTotaisDoCaixa, buscarTotais, buscarVendas, leituraConfigurada } from "./vendas-pdv.cliente.ts";
 
 const SEM_ACESSO = "Você não tem acesso às vendas dos PDVs.";
 
@@ -47,4 +47,11 @@ export async function primeiraVendaDoPdv(perfil: PerfilSessao, consulta: Primeir
   exigirPermissao(perfil, ["caixa_operar", "vendas_pdv_visualizar"], "Você não tem acesso à primeira venda do PDV.");
   exigirEmpresa(perfil);
   return buscarPrimeiraVenda(consulta);
+}
+
+/** Totais do PDV desde o início das vendas do caixa, para cruzar com a folha no Fechamento (P-66). Mesma permissão estreita da primeira venda; só totais por forma. */
+export async function totaisDoCaixa(perfil: PerfilSessao, consulta: TotaisDoCaixaConsulta) {
+  exigirPermissao(perfil, ["caixa_operar", "vendas_pdv_visualizar"], "Você não tem acesso aos totais do PDV.");
+  exigirEmpresa(perfil);
+  return buscarTotaisDoCaixa(consulta);
 }

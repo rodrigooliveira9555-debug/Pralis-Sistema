@@ -21,7 +21,10 @@
   function faixaDemo(texto, aoMudar, perfis) {
     const f = U.el('div', 'caixa-aviso caixa-faixa');
     f.append(U.el('p', 'profiles-note', texto));
-    if (aoMudar) f.append(seletorPerfil(aoMudar, perfis));
+    // Conta de posto (P-66): opera só o próprio caixa, como Operador, e não troca de perfil (o "Ver como" é da demonstração).
+    const posto = C.postoDaSessao && C.postoDaSessao();
+    if (posto) { C.estado.perfil = 'operador'; f.append(U.el('p', 'profiles-note', 'Conta do posto PDV' + posto.pdv + ' · ' + (posto.turno === 'T' ? 'Tarde' : 'Manhã') + ': só este caixa e só as telas de Abertura, Turno e Fechamento.')); }
+    else if (aoMudar) f.append(seletorPerfil(aoMudar, perfis));
     return f;
   }
 
