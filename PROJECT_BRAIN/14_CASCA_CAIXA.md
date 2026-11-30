@@ -291,3 +291,4 @@ O Washington trouxe o roteiro da abertura (quatro passos: identificar a operaç�
 - **Saíram** (decisão do Washington): Responsável pelo caixa, Supervisor responsável e Usuário logado.
 - **Fora da Abertura (não mexi):** Turno, Fechamento (só leem o operador e o identificador), vendas reais associadas ao caixa, destinação financeira, e "liberar a operação sem manter a tela aberta" (não há gravação nem backend).
 - **Limites da casca:** só subgrupos de PDV com nome `NM`/`NT` ligam à conta de posto (Caixa 1M…4T), pelo nome do subgrupo, só até haver backend (a regra do CLAUDE.md é vínculo por id): ver P-61. O computador do subgrupo, se faltar, é substituído pelo PDV da conta de posto.
+- **Blocos recolhíveis no Turno (30/11/2026, Washington):** "Caixa aberto" e "Resumo da operação" recolhem pela setinha padrão no cabeçalho (`C.recolhivel`, estado só na sessão, não vai para o localStorage). Os outros blocos do Turno seguem fixos até pedirem.

@@ -95,3 +95,13 @@ body.dark-theme .caixa-diferenca.bateu { background: #183a25; color: #a7e8bd; }
   .caixa-cartoes { grid-template-columns: minmax(0, 1fr); }
   .caixa-acoes .btn { flex: 1 1 100%; }
 }
+/* Bloco que recolhe (C.recolhivel): setinha padrão do sistema na ponta direita do cabeçalho; recolhido, só o cabeçalho fica. */
+.caixa-cab-recolhe { cursor: pointer; flex-wrap: nowrap; }
+.caixa-cab-recolhe h3 { flex: 1 1 auto; min-width: 0; }
+.caixa-seta { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: 0 -4px 0 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--navigation-ink, #a2a0aa); cursor: pointer; }
+.caixa-seta svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--shell-icon-stroke, 2.2); stroke-linecap: round; stroke-linejoin: round; transform: rotate(180deg); transition: transform 160ms ease; }
+.caixa-recolhida .caixa-seta svg { transform: none; }
+.caixa-seta:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
+.compras-secao.caixa-recolhida > :not(.compras-secao-cab) { display: none; }
+.compras-secao.caixa-recolhida > .compras-secao-cab { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .caixa-seta svg { transition: none; } }
