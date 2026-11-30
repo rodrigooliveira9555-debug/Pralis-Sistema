@@ -30,8 +30,9 @@ export const CHAVES_SINCRONIZADAS = [
   "cicluz-icon-library-v1",
   "cicluz-custom-colors-v1",
   // Compras (fornecedores, produtos, agendas, cotações, pedidos, estoque, conferências), num documento
-  // só. Tem CPF/CNPJ e WhatsApp de fornecedor: contato comercial, necessário para cotar. Entrou por
-  // decisão do Zé (04/11/2026), registrada em PROJECT_BRAIN/11 como exceção ao P-11.
+  // só. Tem CPF/CNPJ, WhatsApp, e-mail e (pessoa física) data de nascimento de fornecedor: contato comercial,
+  // necessário para cotar. Entrou por decisão do Zé (04/11/2026; e-mail e nascimento confirmados em 30/11/2026, P-28),
+  // registrada em PROJECT_BRAIN/11 como exceção ao P-11. Quem lê: só quem tem permissão de compras (P-68).
   "cicluz-compras-v1",
   // Agenda (listas e compromissos com subtarefas), num documento só. O responsável é gravado pelo id.
   "cicluz-agenda-v1",

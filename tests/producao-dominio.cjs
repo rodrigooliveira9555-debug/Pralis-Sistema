@@ -221,4 +221,22 @@ t('textos de tempo', () => {
   assert.equal(D.pct(0.5), '50%');
 });
 
+t('estimativa nutricional da ficha por 100 g (P-31)', () => {
+  // 1 kg de farinha (364 kcal/100 g) + 0,5 kg de açúcar (387 kcal/100 g); sem rendimento líquido, divide pela soma (1,5 kg).
+  const ficha = { etapas: [{ ingredientes: [{ produtoId: 'far', quantidade: 1, unidade: 'KG' }, { produtoId: 'acu', quantidade: 500, unidade: 'G' }, { produtoId: 'ovo', quantidade: 3, unidade: 'UN' }] }] };
+  const valores = { far: { kcal: 364, proteina: 9.8 }, acu: { kcal: 387, proteina: 0 } };
+  const ctx = { pesoG: (x) => (x.unidade === 'KG' ? x.quantidade * 1000 : x.unidade === 'G' ? x.quantidade : null), valoresDe: (id) => valores[id] || null, nomeDe: (id) => id };
+  const r = D.nutricaoDaFicha(ficha, ctx);
+  assert.equal(r.totalG, 1500);
+  assert.equal(r.por100g.kcal, Math.round(((3640 + 1935) * 100 / 1500) * 10) / 10);
+  assert.equal(r.por100g.proteina, Math.round((98 * 100 / 1500) * 10) / 10);
+  assert.deepEqual(r.faltas, ['peso de ovo']);
+  // Com rendimento líquido de 1,2 kg (perda no preparo), divide pelo peso pronto.
+  assert.equal(D.nutricaoDaFicha({ ...ficha, rendimentoLiquido: 1.2 }, ctx).por100g.kcal, Math.round(((3640 + 1935) * 100 / 1200) * 10) / 10);
+  // Nenhum ingrediente ligado: sem estimativa, com o que falta.
+  const sem = D.nutricaoDaFicha(ficha, { ...ctx, valoresDe: () => null });
+  assert.equal(sem.por100g, null);
+  assert.ok(sem.faltas.includes('far sem ingrediente da TACO'));
+});
+
 console.log('producao-dominio: ' + n + ' grupos de verificação ok');

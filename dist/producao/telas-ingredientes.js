@@ -19,12 +19,8 @@
   const TITULO = 'MER - Ingredientes Ficha Técnica / Tabela TACO';
 
   let tela = null; let busca = '';
-  /** Tabela em uso: a importada, se existir; senão, a oficial que vem no sistema. */
-  function tabelaEmUso() {
-    const d = S.taco.dados;
-    if (Array.isArray(d.linhas) && d.linhas.length && Array.isArray(d.colunas) && d.colunas.length) return { nome: 'Tabela importada' + (d.nome ? ' (' + d.nome + ')' : ''), importada: true, porcao: '100 g', colunas: d.colunas, linhas: d.linhas };
-    return window.CicluzTacoOficial || { nome: 'Tabela TACO não carregada', colunas: [], linhas: [] };
-  }
+  /** Tabela em uso: a importada ou a oficial (fonte única no serviço da Produção). */
+  const tabelaEmUso = () => window.CicluzProducaoServico.tacoEmUso();
   const itens = () => T.itensDe(tabelaEmUso());
   const ingredientes = () => S.producao.dados.ingredientes;
   const rotuloTaco = (i) => 'TACO ' + i.codigo + ' · ' + i.descricao;
@@ -111,17 +107,45 @@
         const qTaco = el('fieldset', 'compras-fieldset compras-largo');
         const campoBusca = campo('Buscar na Tabela TACO (nome ou código)', buscaT); campoBusca.classList.add('compras-largo');
         qTaco.append(el('legend', null, 'Tabela TACO'), el('p', 'profiles-note compras-largo', 'Ligar o ingrediente a um alimento da tabela traz a informação nutricional dele. O vínculo é opcional e pode ser trocado depois.'), campoBusca, resultados, escolhido);
-        form.append(qDados, qTaco);
+        /*
+         * Produtos do estoque que são este ingrediente (P-31, Zé 30/11/2026): a ficha técnica usa produtos; ligando aqui, a ficha sabe
+         * os nutrientes de cada um e mostra a estimativa nutricional. Pelo id do produto; um produto fica em um ingrediente só.
+         */
+        let produtoIds = [...((ing && ing.produtoIds) || [])];
+        const qProd = el('fieldset', 'compras-fieldset compras-largo');
+        const listaProd = el('div', 'compras-chips');
+        listaProd.setAttribute('role', 'group');
+        listaProd.setAttribute('aria-label', 'Produtos ligados a este ingrediente');
+        const outros = new Set(ingredientes().filter((o) => !ing || o.id !== ing.id).flatMap((o) => o.produtoIds || []));
+        const ativos = S.produtos().filter((p) => p.status === 'ativo').sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'));
+        const escolher = U.seletor([], '', 'Escolha um produto para ligar');
+        escolher.setAttribute('aria-label', 'Ligar produto ao ingrediente');
+        const pintarProd = () => {
+          listaProd.replaceChildren(...(produtoIds.length ? produtoIds.map((id) => {
+            const b = el('button', 'compras-chip ativo', S.nomeProduto(id) + ' ✕');
+            b.type = 'button';
+            b.title = 'Tirar ' + S.nomeProduto(id);
+            b.setAttribute('aria-label', 'Tirar ' + S.nomeProduto(id) + ' do ingrediente');
+            b.onclick = () => { produtoIds = produtoIds.filter((x) => x !== id); pintarProd(); };
+            return b;
+          }) : [el('span', 'profiles-note', 'Nenhum produto ligado.')]));
+          escolher.replaceChildren(new Option('Escolha um produto para ligar', ''), ...ativos.filter((p) => !produtoIds.includes(p.id) && !outros.has(p.id)).map((p) => new Option(p.descricao, p.id)));
+        };
+        escolher.onchange = () => { if (escolher.value) { produtoIds.push(escolher.value); pintarProd(); } };
+        pintarProd();
+        const campoProd = campo('Ligar produto do estoque', escolher); campoProd.classList.add('compras-largo');
+        qProd.append(el('legend', null, 'Produtos do estoque'), el('p', 'profiles-note compras-largo', 'Os produtos (MER - Produtos) que são este ingrediente. A ficha técnica usa produtos: ligando aqui, ela mostra a estimativa nutricional do produto pronto.'), listaProd, campoProd);
+        form.append(qDados, qTaco, qProd);
         pintarEscolhido();
-        return { nome, situacao, codigo: () => codigo };
+        return { nome, situacao, codigo: () => codigo, produtoIds: () => produtoIds };
       },
       salvar: (c) => {
-        const novo = { id: ing ? ing.id : undefined, nome: c.nome.value.trim(), tacoCodigo: c.codigo(), ativo: c.situacao.ativo };
+        const novo = { id: ing ? ing.id : undefined, nome: c.nome.value.trim(), tacoCodigo: c.codigo(), ativo: c.situacao.ativo, produtoIds: c.produtoIds() };
         const falta = T.validarIngrediente(novo, ingredientes(), itens());
         if (falta) return falta;
         const ok = S.producao.transacao((d) => {
-          if (ing) Object.assign(d.ingredientes.find((o) => o.id === ing.id), { nome: novo.nome, tacoCodigo: novo.tacoCodigo, ativo: novo.ativo, atualizadoEm: S.agoraIso() });
-          else d.ingredientes.push({ id: S.novoId('ing'), nome: novo.nome, tacoCodigo: novo.tacoCodigo, ativo: novo.ativo, criadoEm: S.agoraIso() });
+          if (ing) Object.assign(d.ingredientes.find((o) => o.id === ing.id), { nome: novo.nome, tacoCodigo: novo.tacoCodigo, ativo: novo.ativo, produtoIds: novo.produtoIds, atualizadoEm: S.agoraIso() });
+          else d.ingredientes.push({ id: S.novoId('ing'), nome: novo.nome, tacoCodigo: novo.tacoCodigo, ativo: novo.ativo, produtoIds: novo.produtoIds, criadoEm: S.agoraIso() });
         });
         if (!ok) return 'Não foi possível salvar neste navegador.';
         U.avisar('Ingrediente salvo.');
