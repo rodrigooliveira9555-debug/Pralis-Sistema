@@ -52,6 +52,11 @@
   `lista-tarefas-das-telas` ("Tarefas das telas", criada na primeira tarefa), `agenda_grupo_mensagens` e `agenda_grupo_leituras`
   (chat do grupo), `agenda_config_pessoas` (expediente, bloqueio fora dele, minutos parado até sair; a coluna `hora_fora` não é mais usada desde a 0009) e
   `agenda_horas_fora` (uma linha por compromisso concluído fora do expediente; só registro). Fuso da loja: America/Sao_Paulo.
+  **Fila das tarefas das telas (30/11/2026):** `localStorage['cicluz-agenda-fila-telas-v1']` (só no aparelho; não está na lista
+  do cicluz-sessao) guarda, sem internet ou com o servidor fora, os pedidos POST de `/api/agenda/tarefas-de-tela` (criar,
+  `/concluir`, `/cancelar`) com a conta que fez; vão em ordem quando volta a conexão (evento `online` e cada leitura da
+  Agenda), só pela mesma conta; erro de regra (4xx) não entra; mais de 7 dias, descarta. O servidor não duplica (uma tarefa por
+  `vinculo_ref`). Código: `pedirTela` e `esvaziarFila` em `dist/agenda/dados.js`.
   **Áudio de 25/11 (0012, P-53, 26/11/2026):** `agenda_compromissos.acao_tela`/`acao_quantidade` (ação da tela que conta, ex.:
   `produtos:excluir`, e quantas vezes por repetição); `agenda_acoes_progresso` (quantas feitas por compromisso e data da
   repetição; ao chegar, conclui); `agenda_telas_icone` (só as exceções de tela do ícone de agendar); `agenda_mensagens.arquivo_id`

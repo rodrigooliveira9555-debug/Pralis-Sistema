@@ -161,14 +161,19 @@ export async function desempenho(perfil: PerfilSessao, de: string, ate: string, 
 
 /* ---------- Tarefa vinda de uma tela ---------- */
 
-export const LISTA_TAREFAS_TELAS = "lista-tarefas-das-telas";
+export const LISTA_TAREFAS_TELAS = gr.LISTA_TAREFAS_TELAS;
 
 /** A lista "Tarefas das telas": criada na primeira tarefa, dona = administrador, membros = contas ativas. */
 async function garantirListaDasTelas(tx: TransacaoBanco, perfil: PerfilSessao) {
   const empresaId = perfil.empresa.id;
   const g = await repo.grupo(tx, empresaId, LISTA_TAREFAS_TELAS);
   if (g && !g.excluidoEm) return;
-  if (g) throw invalido('A lista "Tarefas das telas" foi excluída. Peça ao administrador para recriá-la.');
+  // Excluída antes da trava (30/11/2026): volta sozinha, com as contas ativas. Antes a tarefa era recusada e não havia como recriar a lista.
+  if (g) {
+    await gr.atualizarGrupo(tx, empresaId, LISTA_TAREFAS_TELAS, { excluidoEm: null, excluidoPor: null, atualizadoPor: perfil.usuarioId });
+    await gr.trocarMembros(tx, empresaId, LISTA_TAREFAS_TELAS, (await rr.contas(empresaId)).filter((p) => p.ativo).map((p) => p.id), perfil.usuarioId);
+    return;
+  }
   const dono = (await rr.administrador(tx, empresaId)) ?? perfil.usuarioId;
   const ordem = (await gr.maiorOrdemGrupo(tx, empresaId)) + 1;
   // Nome repetido (alguém já criou uma lista com esse nome): usa um nome que não colide.

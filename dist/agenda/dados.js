@@ -726,9 +726,53 @@
   const configs = () => api('/agenda/configuracoes');
   const salvarConfig = (usuarioId, corpo) => api('/agenda/configuracoes/' + encodeURIComponent(usuarioId), { metodo: 'PUT', corpo });
   const desempenho = (de, ate) => api('/agenda/desempenho?de=' + encodeURIComponent(de) + '&ate=' + encodeURIComponent(ate));
+  /*
+   * Fila das tarefas que as telas pedem (30/11/2026; pendência da P-46: "tarefa automática sem nova tentativa"). Sem internet ou
+   * com o servidor fora, o pedido (criar, concluir, cancelar a tarefa de uma tela) fica guardado NESTE aparelho e vai sozinho
+   * quando a conexão volta — em ordem, e só pela mesma conta que fez (o iPad pode ser de várias pessoas). O servidor não duplica:
+   * uma tarefa por referência. Erro de regra (4xx) não fica na fila. Chave só local (não está na lista do cicluz-sessao);
+   * o que passa de 7 dias é descartado. Sem migração: chave nova.
+   */
+  const CHAVE_FILA = 'cicluz-agenda-fila-telas-v1';
+  const FILA_DIAS = 7;
+  const lerFila = () => { try { const f = JSON.parse(localStorage.getItem(CHAVE_FILA) || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
+  const gravarFila = (f) => { try { if (f.length) localStorage.setItem(CHAVE_FILA, JSON.stringify(f)); else localStorage.removeItem(CHAVE_FILA); } catch (e) { /* sem espaço: o pedido se perde, como antes */ } };
+  /** Falha que vale tentar de novo: sem conexão, sessão caída ou servidor fora (5xx). */
+  const passageira = (e) => !e || !e.status || e.status === 401 || e.status >= 500;
+  async function pedirTela(caminho, corpo) {
+    const u = usuarioAtual();
+    if (!conectado()) {
+      if (u) gravarFila(lerFila().concat([{ usuarioId: u, caminho, corpo, em: new Date().toISOString() }]));
+      return erro(SEM_INTERNET);
+    }
+    try { return { dados: await window.CicluzSync.api(caminho, { metodo: 'POST', corpo }) }; } catch (e) {
+      if (passageira(e) && u) gravarFila(lerFila().concat([{ usuarioId: u, caminho, corpo, em: new Date().toISOString() }]));
+      return erro((e && e.message) || 'Não foi possível falar com o servidor.');
+    }
+  }
+  let esvaziando = false;
+  /** Manda o que ficou na fila desta conta, em ordem; para no primeiro que ainda falhar por conexão. */
+  async function esvaziarFila() {
+    const u = usuarioAtual();
+    if (esvaziando || !u || !conectado()) return;
+    const limite = Date.now() - FILA_DIAS * 86400000;
+    let fila = lerFila().filter((x) => x && x.caminho && Date.parse(x.em) >= limite);
+    if (!fila.some((x) => x.usuarioId === u)) { gravarFila(fila); return; }
+    esvaziando = true;
+    try {
+      for (const item of fila.filter((x) => x.usuarioId === u)) {
+        try { await window.CicluzSync.api(item.caminho, { metodo: 'POST', corpo: item.corpo }); } catch (e) { if (passageira(e)) break; }
+        fila = fila.filter((x) => x !== item);
+        gravarFila(fila);
+      }
+    } finally { esvaziando = false; }
+  }
+  window.addEventListener('online', () => { esvaziarFila(); });
+  document.addEventListener('cicluz-agenda-mudou', () => { if (situacao === 'servidor') esvaziarFila(); });
+
   /** Tarefa que uma tela pede (ex.: pedido de compra agendado chegou na hora). Uma por referência. */
   async function tarefaDeTela(corpo) {
-    const r = await api('/agenda/tarefas-de-tela', { metodo: 'POST', corpo: { id: novoId('ag'), ...corpo } });
+    const r = await pedirTela('/agenda/tarefas-de-tela', { id: novoId('ag'), ...corpo });
     if (r.erro) return r;
     // O compromisso só volta para quem participa dele (quem só disparou a tela recebe o id).
     if (r.dados.compromisso && situacao === 'servidor') { guardarItem(r.dados.compromisso); gravou(); }
@@ -736,14 +780,14 @@
   }
   /** A tela fez o que a tarefa pedia: conclui (se a pessoa pode). */
   async function concluirPorVinculo(vinculoRef) {
-    const r = await api('/agenda/tarefas-de-tela/concluir', { metodo: 'POST', corpo: { vinculoRef } });
+    const r = await pedirTela('/agenda/tarefas-de-tela/concluir', { vinculoRef });
     if (r.erro) return r;
     if (r.dados.compromisso && situacao === 'servidor') { guardarItem(r.dados.compromisso); gravou(); }
     return { ok: true, resultado: r.dados.resultado };
   }
   /** A tela desfez o que gerou a tarefa (pedido cancelado): a tarefa aberta sai (só regras por permissão). */
   async function cancelarPorVinculo(vinculoRef) {
-    const r = await api('/agenda/tarefas-de-tela/cancelar', { metodo: 'POST', corpo: { vinculoRef } });
+    const r = await pedirTela('/agenda/tarefas-de-tela/cancelar', { vinculoRef });
     if (r.erro) return r;
     if (r.dados.resultado === 'cancelada') { etag = ''; if (situacao === 'servidor') atualizar(true); }
     return { ok: true, resultado: r.dados.resultado };
@@ -792,7 +836,7 @@
     moverColuna, reordenar, limparConcluidos,
     salvarLista, definirOrdenacao, excluirLista, salvarColuna, excluirColuna,
     previaTransferencia, transferir,
-    membros, definirMembros, minhaConfig, configs, salvarConfig, desempenho, tarefaDeTela, concluirPorVinculo, cancelarPorVinculo, conectado,
+    membros, definirMembros, minhaConfig, configs, salvarConfig, desempenho, tarefaDeTela, concluirPorVinculo, cancelarPorVinculo, esvaziarFila, conectado,
     contasEColaboradores, enviarExpedientes, areasAcesso, acaoFeita, telasIcone, definirTelaIcone, perfisCatalogo, sugestaoPerfil,
   };
 })();

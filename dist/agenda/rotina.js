@@ -381,7 +381,7 @@
   const ehConta = (id) => Boolean(id) && !/^u-/.test(id);
   /** O pedido de compra agendado chegou na hora: tarefa na Agenda do responsável, que leva à tela do pedido. */
   function tarefaDoPedidoDeCompra({ ocorrenciaId, grupo, data, hora, responsavelId }) {
-    if (!A.conectado() || !ehConta(responsavelId)) return;
+    if (!ehConta(responsavelId)) return;
     A.tarefaDeTela({
       vinculoRef: 'compras:oc:' + ocorrenciaId, vinculoTela: TELA_PEDIDO_COMPRA.endereco, vinculoTitulo: TELA_PEDIDO_COMPRA.titulo,
       titulo: 'Fazer o pedido de compra' + (grupo ? ': ' + grupo : ''), data, hora,
@@ -389,9 +389,9 @@
       responsaveis: [responsavelId],
     });
   }
-  const pedidoDeCompraFeito = (ocorrenciaId) => { if (A.conectado()) A.concluirPorVinculo('compras:oc:' + ocorrenciaId); };
+  const pedidoDeCompraFeito = (ocorrenciaId) => { A.concluirPorVinculo('compras:oc:' + ocorrenciaId); };
   function tarefaDoPedidoDeProducao({ pedidoId, numero, data, hora, responsavelId }) {
-    if (!A.conectado() || !ehConta(responsavelId)) return;
+    if (!ehConta(responsavelId)) return;
     A.tarefaDeTela({
       vinculoRef: 'producao:pp:' + pedidoId, vinculoTela: TELA_PEDIDO_PRODUCAO.endereco, vinculoTitulo: TELA_PEDIDO_PRODUCAO.titulo,
       titulo: 'Fazer o pedido de produção' + (numero ? ' nº ' + numero : ''), data, hora,
@@ -399,13 +399,12 @@
       responsaveis: [responsavelId],
     });
   }
-  const pedidoDeProducaoFeito = (pedidoId) => { if (A.conectado()) A.concluirPorVinculo('producao:pp:' + pedidoId); };
+  const pedidoDeProducaoFeito = (pedidoId) => { A.concluirPorVinculo('producao:pp:' + pedidoId); };
 
   /* ================= Regras por permissão (P-46 itens 1 e 2) ================= */
   // O servidor escolhe quem recebe (todas as contas ativas com a permissão) e recusa quem dispara sem ela.
   /** Pedido de produção enviado: "Lançar a produção" para quem tem "Lançar pedido e ordem de produção". */
   function producaoParaLancar({ pedidoId, numero, data, hora }) {
-    if (!A.conectado()) return;
     A.tarefaDeTela({
       vinculoRef: 'producao:lancar:' + pedidoId, vinculoTela: TELA_MAPA_PRODUCAO.endereco, vinculoTitulo: TELA_MAPA_PRODUCAO.titulo,
       titulo: 'Lançar a produção do pedido' + (numero ? ' nº ' + numero : ''), data: data || '', hora: hora || '',
@@ -413,11 +412,11 @@
       paraQuemTem: 'producao_lancar',
     });
   }
-  const producaoLancada = (pedidoId) => { if (A.conectado()) A.concluirPorVinculo('producao:lancar:' + pedidoId); };
-  const producaoCancelada = (pedidoId) => { if (A.conectado()) A.cancelarPorVinculo('producao:lancar:' + pedidoId); };
+  const producaoLancada = (pedidoId) => { A.concluirPorVinculo('producao:lancar:' + pedidoId); };
+  const producaoCancelada = (pedidoId) => { A.cancelarPorVinculo('producao:lancar:' + pedidoId); };
   /** Período de Teste registrado: "Integração de <nome>" para quem cadastra colaboradores. Ligação pelo id. */
   function integracaoDoColaborador({ colaboradorId, nome, inicio }) {
-    if (!A.conectado() || !colaboradorId) return;
+    if (!colaboradorId) return;
     A.tarefaDeTela({
       vinculoRef: 'pessoas:integracao:' + colaboradorId, vinculoTela: TELA_PERIODO_TESTE.endereco, vinculoTitulo: TELA_PERIODO_TESTE.titulo,
       titulo: 'Integração de ' + String(nome || 'colaborador novo').slice(0, 180), data: inicio || '',

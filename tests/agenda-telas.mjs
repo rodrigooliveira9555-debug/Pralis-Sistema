@@ -1317,7 +1317,13 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   const janela = () => p.locator('dialog[open]').last();
   const salvarJanela = async () => { await janela().locator('.people-save-control').click(); await p.waitForTimeout(300); };
   await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAcessos.abrir('perfis'); return null; });
-  await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 20000 });
+  // Em 1 de ~6 rodadas completas a tela não apareceu no primeiro toque (causa não achada; com pouca memória). Abre de novo uma
+  // vez e deixa o motivo no registro do teste, para investigar se voltar a acontecer.
+  await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 15000 }).catch(async () => {
+    console.log('AVISO perfis: abriu de novo', await p.evaluate(() => JSON.stringify({ perfis: typeof window.CicluzPerfis, acessos: typeof window.CicluzAcessos, tela: Boolean(document.querySelector('#acessos-perfis')) })), JSON.stringify(erros));
+    await p.evaluate(() => { window.CicluzPerfis.abrir(); return null; });
+    await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 20000 });
+  });
   const linhaExec = p.locator('#acessos-perfis .compras-linha', { hasText: 'Execução' }).first();
   await linhaExec.waitFor({ timeout: 15000 });
   ok(await p.locator('#acessos-perfis .compras-linha .perfil-forma svg').count() >= 6, 'A tela mostra os seis traços com a forma de cada um');
@@ -1352,6 +1358,31 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await confirmar(p);
   c = await item(p, 'Organizar o estoque');
   ok(c.subtarefas[0].executorId === RESP_UM.id && c.subtarefas[0].perfilTracos.join() === 'execucao' && c.subtarefas[0].perfilCaracteristicas.length === 1, 'A atividade guarda o perfil pedido e o executor sugerido');
+  await limparAgenda(p);
+  await p.close();
+}
+
+/* ---------- 5l) Fila das tarefas das telas: sem servidor, o pedido fica no aparelho e vai depois (30/11/2026) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  await p.route('**/api/agenda/tarefas-de-tela', (r) => r.abort());
+  const hoje = await hojeDe(p);
+  await p.evaluate((h) => { CicluzAgendaRotina.integracaoDoColaborador({ colaboradorId: 'col-fila-teste', nome: 'Pessoa da Fila', inicio: h }); return null; }, hoje);
+  await p.waitForFunction(() => (JSON.parse(localStorage.getItem('cicluz-agenda-fila-telas-v1') || '[]')).length === 1, null, { timeout: 15000 });
+  ok(true, 'Sem servidor, o pedido da tela ficou guardado no aparelho');
+  await p.unroute('**/api/agenda/tarefas-de-tela');
+  await p.evaluate(() => CicluzAgendaDados.esvaziarFila());
+  await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+  await quieto(p);
+  ok(await p.evaluate(() => localStorage.getItem('cicluz-agenda-fila-telas-v1')) === null, 'Com o servidor de volta, a fila esvaziou');
+  // A leitura que já estava andando pode ser de antes do envio: espera a tarefa aparecer.
+  await p.waitForFunction(() => CicluzAgendaDados.dados.itens.some((i) => i.titulo === 'Integração de Pessoa da Fila') || (CicluzAgendaDados.atualizar(true), false), null, { timeout: 20000, polling: 1500 });
+  ok(Boolean(await item(p, 'Integração de Pessoa da Fila')), 'A tarefa guardada chegou na Agenda');
+  // Mandar de novo não duplica (uma tarefa por referência).
+  await p.evaluate(() => CicluzAgendaRotina.integracaoDoColaborador({ colaboradorId: 'col-fila-teste', nome: 'Pessoa da Fila', inicio: '' }));
+  await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+  ok((await dados(p)).itens.filter((i) => i.titulo === 'Integração de Pessoa da Fila').length === 1, 'Repetir o pedido não cria outra tarefa');
   await limparAgenda(p);
   await p.close();
 }

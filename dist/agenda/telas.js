@@ -1575,7 +1575,9 @@
           corpo.append(P.secao('Membros do grupo', quadroMembros, nota));
           if (lista) A.membros(lista.id).then((r) => { if (r.erro) return corpo.append(U.situacao(r.erro, 'negativo')); r.ids.forEach((id) => escolhidos.add(id)); membrosProntos = true; escolher.disabled = false; pintar(); return undefined; });
         }
-        if (lista) {
+        // A lista do sistema ("Tarefas das telas") não se exclui: é nela que as telas criam as tarefas (30/11/2026).
+        if (lista && lista.id === 'lista-tarefas-das-telas') corpo.append(U.nota('Lista do sistema: é nela que as telas criam as tarefas sozinhas. Ela não se exclui.'));
+        if (lista && lista.id !== 'lista-tarefas-das-telas') {
           const qtd = A.visiveis().filter((i) => i.listaId === lista.id).length;
           const excluirLinha = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-perigo');
           excluirLinha.type = 'button';

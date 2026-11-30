@@ -23,6 +23,9 @@ export async function pessoasAtivas(empresaId: string) {
 }
 
 /* ---------- Listas ---------- */
+/** A lista do sistema onde nascem as tarefas que as telas pedem ("Tarefas das telas"). Não se exclui. */
+export const LISTA_TAREFAS_TELAS = "lista-tarefas-das-telas";
+
 export async function inserirGrupo(tx: TransacaoBanco, linha: typeof agendaGrupos.$inferInsert) {
   const r = await tx.insert(agendaGrupos).values(linha).onConflictDoNothing({ target: [agendaGrupos.empresaId, agendaGrupos.id] }).returning({ id: agendaGrupos.id });
   return r.length > 0;
