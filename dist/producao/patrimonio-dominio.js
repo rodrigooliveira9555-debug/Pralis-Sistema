@@ -230,6 +230,7 @@
         if (!txt(o.descricao)) return 'Informe a descrição.';
         if (!txt(o.conservacao)) return 'Escolha o estado de conservação.';
         if (!txt(o.situacaoPatrimonial)) return 'Escolha a situação patrimonial.';
+        if (txt(o.subgrupoRetId) === SUBGRUPO_INFORMATICA && !txt(o.nomeMaquina)) return 'Informe o nome da máquina: é obrigatório para bem de Informática.';
       }
       if (!o.categoria && categoriaObrigatoria) return 'Escolha a categoria.';
       if (o.capacidade && o.capacidade.valor != null && !(o.capacidade.valor > 0)) return 'A capacidade de produção deve ser maior que zero.';
@@ -377,6 +378,8 @@
   }
 
   /** Tipos que a lista editável de Tipo do bem já traz na primeira vez (27/11/2026, Washington). Depois disso a lista é do cadastro. */
+  /** Subgrupo INFORMÁTICA de RET › INVESTIMENTO (id fixo do Anexo A, P-65). Bem deste grupo precisa do nome da máquina (Especificação do Módulo de Vendas, item 3, P-66). */
+  const SUBGRUPO_INFORMATICA = 'ret-g0s7';
   const TIPOS_INICIAIS = ['Notebook', 'Computador', 'Celular'];
   /** RET - Tipos de Patrimônio (27/11/2026): nome obrigatório, até 60 letras e sem repetir outro tipo (maiúscula e acento não contam). Devolve a mensagem ou ''. */
   function validarTipo(t, tipos = []) {
@@ -418,7 +421,7 @@
   const chaveNome = (s) => String(s || '').replace(/\s+/g, ' ').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 
   return {
-    TIPOS_INICIAIS, validarTipo, GRUPOS_INICIAIS, chaveNome, CATEGORIAS_PATRIMONIO, CATEGORIAS_PRODUCAO, CATEGORIAS_UTENSILIO, UNIDADES_MEDIDA, UNIDADES_DIMENSAO, UNIDADES_PESO, VOLTAGENS, TIPOS_ENERGIA, UNIDADES_GAS, MATERIAIS, TECNICAS_OCULTAS,
+    SUBGRUPO_INFORMATICA, TIPOS_INICIAIS, validarTipo, GRUPOS_INICIAIS, chaveNome, CATEGORIAS_PATRIMONIO, CATEGORIAS_PRODUCAO, CATEGORIAS_UTENSILIO, UNIDADES_MEDIDA, UNIDADES_DIMENSAO, UNIDADES_PESO, VOLTAGENS, TIPOS_ENERGIA, UNIDADES_GAS, MATERIAIS, TECNICAS_OCULTAS,
     CATEGORIAS_NOVAS, TIPOS_BEM, NATUREZAS, SITUACOES, CONSERVACAO, TIPOS_IMAGEM, TIPOS_DOCUMENTO, TIPOS_RESPONSABILIDADE, TIPOS_MOVIMENTACAO, TIPOS_AQUISICAO, METODOS_DEPRECIACAO,
     TIPOS_MANUTENCAO, SITUACOES_MANUTENCAO, SITUACOES_PECA, MOTIVOS_BAIXA, RESULTADOS_INSPECAO, TIPOS_ARQUIVO_IMAGEM, TIPOS_ARQUIVO_DOCUMENTO, LIMITES, TECNICAS,
     camposTecnicos, totalPeca, totaisComponentes, valorTotalAquisicao, prazoRestante, proximoNumero, criaCiclo, valorDoConjunto, normalizar, validar, mudancas, dataValida, r2,

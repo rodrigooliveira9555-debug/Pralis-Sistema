@@ -247,7 +247,7 @@
     // "responsavel" guarda o operador (o usuário que entrou): é o campo que Turno, Fechamento e dossiê já leem; supervisor não existe mais na abertura.
     C.abrirCaixa({
       codigo, grupoId: g.id, grupoNome: g.nome, subgrupoId: sub.id, subgrupoNome: sub.nome, hardware: hw.nome, hardwareRotulo: hw.rotulo, horarioReferencia: referencia, dataOperacao: hoje(),
-      pdv: p.pdv, turno: p.turno, usuario: operador(), abertoEm,
+      pdv: p.pdv, turno: p.turno, usuario: operador(), usuarioId: C.usuarioSessao().id, colaboradorId: C.usuarioSessao().colaboradorId, abertoEm,
       lacre: estado.lacre.trim(), maquininha: maq, maquininhaId: maquina.id,
       responsavel: operador(), supervisor: '',
       valorInicial: estado.conferido ? MALOTE.dinheiro + MALOTE.moedas : contado,
@@ -255,6 +255,7 @@
       motivoDivergencia: estado.conferido ? '' : estado.motivo.trim(),
       lacresSangria: MALOTE.lacresSangria.slice(), lacreFechamento: MALOTE.lacreFechamento,
       contaId: p.contaId, maloteId: MALOTE.id,
+      aCegas: sub.aCegas !== false, // fechamento às cegas ou normal: vem do cadastro do subgrupo (padrão às cegas, como sempre foi)
     });
     // Abrir é confirmar o recebimento: C.abrirCaixa recebe o malote pelo CONTADO e rompe o lacre.
     estado = novoEstado(); // o formulário não carrega o malote antigo para a próxima abertura
