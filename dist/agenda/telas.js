@@ -426,6 +426,7 @@
         const sl = el('div', 'agenda-subtarefa' + (s.concluida ? ' concluida' : ''));
         const c = botao('', () => concluirAtividade(item, s, c), 'agenda-circulo pequeno');
         c.disabled = !A.podeConcluirAtividade(item, s) || A.somenteLeitura;
+        if (c.disabled && !A.somenteLeitura) c.title = 'Só o executor desta atividade (ou quem conclui o compromisso) marca a atividade';
         if (lst) c.style.setProperty('--lista-cor', lst.cor);
         c.setAttribute('aria-label', (s.concluida ? 'Reabrir ' : 'Concluir ') + s.titulo);
         c.setAttribute('aria-pressed', String(s.concluida));
@@ -563,20 +564,17 @@
       montar: (form) => {
         const corpo = el('div', 'transferencia-tela transferencia-corpo agenda-form');
         form.append(corpo);
-        const foto = el('input');
-        foto.type = 'file';
-        foto.accept = 'image/*,.pdf';
-        foto.className = 'agenda-prova-arquivo';
-        foto.setAttribute('aria-label', 'Foto ou arquivo da prova');
-        corpo.append(P.secao('Prova', P.quadro(P.linhaDe('Foto ou arquivo', foto))), U.nota('Sem tela ligada, a atividade conclui com uma foto ou um arquivo que prove que foi feita. Ele fica nos arquivos do compromisso.'));
-        return { foto };
+        const anexos = P.blocoAnexos({ so: ['imagem', 'documento'] });
+        corpo.append(P.secao('Prova', P.quadro(anexos.no)), U.nota('Sem tela ligada, a atividade conclui com uma foto ou um arquivo que prove que foi feita. Ele fica nos arquivos do compromisso.'));
+        return { anexos };
       },
       salvar: async (c) => {
-        const f = c.foto.files && c.foto.files[0];
-        if (!f) return 'Escolha a foto ou o arquivo que prova que a atividade foi feita.';
+        const arquivos = c.anexos.anexos.filter((x) => x.arquivo).map((x) => x.arquivo);
+        if (!arquivos.length) return 'Anexe a foto ou o arquivo que prova que a atividade foi feita.';
         try {
-          const arq = await window.CicluzAgendaConversa.enviarArquivo(item, f);
-          const r = await A.marcarSubtarefa(item.id, s.id, true, arq.id);
+          const enviados = [];
+          for (const f of arquivos) enviados.push(await window.CicluzAgendaConversa.enviarArquivo(item, f));
+          const r = await A.marcarSubtarefa(item.id, s.id, true, enviados[0].id);
           if (r.erro) return r.erro;
           U.avisar('Atividade concluída.');
           return undefined;
@@ -1111,7 +1109,7 @@
         linhaDias.append(dias.painel);
         P.abreAoTocarNaLinha(linhaDias, dias.input, dias.painel);
         const linhaHora = P.abreAoTocarNaLinha(P.linha('Hora', hora.caixa, hora.painel), hora.input, hora.painel);
-        const linhaSup = el('div', 'transferencia-linha agenda-pessoa');
+        const linhaSup = el('div', 'transferencia-linha agenda-linha-supervisores');
         linhaSup.append(el('span', 'transferencia-linha-rotulo', 'Supervisores'), chips);
         c.append(
           P.secao('Quem faz', P.quadro(P.linhaDe('Executor', executor), linhaSup), U.nota('O executor conclui a atividade; o supervisor acompanha e avalia a execução.')),
@@ -1120,7 +1118,7 @@
         return { executor, dias, hora, sup: () => [...sup] };
       },
       aplicar: (c) => {
-        if (c.hora.input.value && !/^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora.input.value)) return 'Hora do prazo inválida. Use HH:MM.';
+        if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
         s.executorId = c.executor.value;
         s.supervisorIds = c.sup().filter((id) => id !== s.executorId);
         const d = c.dias.valor();
