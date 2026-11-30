@@ -22,7 +22,7 @@
   const { moeda, centavos, hora } = C;
 
   // Campos do formulário (só da Abertura). O que vale para as outras telas fica em C.estado.
-  const novoEstado = () => ({ grupoId: '', subgrupoId: '', lacre: '', encontrado: false, conferido: null, dinheiro: '', moedas: '', motivo: '', maquininha: '', tentou: false });
+  const novoEstado = () => ({ grupoId: '', subgrupoId: '', lacre: '', encontrado: false, conferido: null, dinheiro: '', moedas: '', motivo: '', maquininha: '', tentou: false, pv: null });
   let estado = novoEstado();
   let tela = null;
   let espera = 0;
@@ -86,6 +86,7 @@
     const lista = [];
     if (!estado.grupoId || !estado.subgrupoId) lista.push('Escolha o grupo e o subgrupo em Entradas › Criar / Lançar.');
     else if (!posto()) lista.push('Este subgrupo não é um posto de PDV: a demonstração só abre os postos 1M a 4T.');
+    if (posto() && estado.pv && estado.pv.status === 'carregando') lista.push('Aguarde a leitura da primeira venda do PDV.');
     if (!C.maquininhas().length) lista.push('Cadastre uma máquina de cartão em VND - Tipos de Operadoras Cartões.');
     else if (!estado.maquininha) lista.push('Escolha a maquininha de cartão.');
     if (posto() && estado.maquininha) {
@@ -100,8 +101,28 @@
     return lista;
   }
 
+  /**
+   * Primeira venda do PDV (P-66 item 1): lida da API de vendas pelo PDV do posto, uma vez por PDV; quando chega, a tela se redesenha. Vale a partir do minuto seguinte
+   * ao fechamento do caixa anterior do mesmo PDV. Na demonstração, com a API fora do ar, a leitura é simulada e a tela diz isso.
+   */
+  function garantirPrimeiraVenda() {
+    const p = posto();
+    if (!p) { estado.pv = null; return; }
+    if (estado.pv && estado.pv.pdv === p.pdv) return;
+    const alvo = { pdv: p.pdv, status: 'carregando', hora: '', fonte: '' };
+    estado.pv = alvo;
+    C.lerPrimeiraVenda(p.pdv, C.pisoCaixaAnterior(p.pdv)).then((r) => { if (estado.pv !== alvo) return; Object.assign(alvo, r, { status: 'ok' }); if (C.estado.status === 'fechado') render(); });
+  }
+  /** As três linhas do período: a data, a hora de abertura (a do momento em que se confirma) e a primeira venda do PDV. */
+  function linhasDoPeriodo() {
+    const pv = estado.pv;
+    const valor = !pv || pv.status === 'carregando' ? 'Lendo da API de vendas…' : !pv.hora ? 'Nenhuma venda do PDV ainda hoje' : pv.hora + (pv.fonte === 'demo' ? ' (simulada na demonstração)' : '');
+    return [linhaLeitura('Data', hoje()), linhaLeitura('Hora de abertura', 'Ao confirmar (agora ' + hora() + ')'), linhaLeitura('Primeira venda do PDV', valor)];
+  }
+
   function render() {
     if (C.estado.status !== 'fechado') return renderAberto();
+    garantirPrimeiraVenda();
     const aviso = U.nota('Demonstração: dados fictícios, nada é gravado. Use um lacre criado em "Malote da Tesouraria" (o 001 do Caixa 1M, subgrupo 1M, já existe).');
     aviso.classList.add('caixa-aviso');
     const intro = U.nota('O grupo e o subgrupo vêm do Criar / Lançar; o restante vem dos cadastros. A abertura só é confirmada depois da conferência do malote.');
@@ -136,6 +157,7 @@
       linhaLeitura('Grupo de vendas', g ? g.nome : '—'),
       linhaLeitura('Subgrupo de vendas', subgrupoAtual() ? subgrupoAtual().nome : '—'),
       ...(hw ? [linhaLeitura('Hardware', hw.rotulo)] : []),
+      ...(p ? linhasDoPeriodo() : []),
       maqs.length ? escolha('Maquininha de cartão', maqs.map((m) => [m.id, m.rotulo]), 'maquininha', render) : linha('Maquininha de cartão *', valorDa('Nenhuma cadastrada')),
     ];
     const notas = [];
@@ -148,6 +170,7 @@
     }
     if (hw && !hw.doCadastro) notas.push(U.nota('O subgrupo ainda não tem computador cadastrado: vale o PDV da conta (' + p.pdv + '). Cadastre em Entradas › Cadastros Geral › VND - Grupos de Vendas › subgrupo.'));
     if (hw && !hw.faixa) notas.push(U.nota('Sem horário da ' + p.turno + ' para ' + nomeDoDia(new Date()).toLocaleLowerCase('pt-BR') + ' em Configurações › Empresa › Horários Empresa: o hardware sai sem a hora.'));
+    if (p) notas.push(U.nota('O início das vendas deste caixa é a primeira venda do PDV, lida da API de vendas (VND - API Vendas Geral TNP / CREARE), mesmo que seja antes da abertura. As vendas do PDV sem caixa a partir dela entram neste caixa. Não há ajuste manual.'));
     notas.push(U.nota('A maquininha é obrigatória para o relatório final deste turno; escolhida ela, aparece o lacre do malote.' + (maqs.length ? '' : ' Cadastre as máquinas em Entradas › Cadastros Geral › VND - Tipos de Operadoras Cartões (etapa Cadastro das máquinas).')));
     return secao('Identificação da operação', quadro(...linhas), ...notas);
   }
@@ -242,12 +265,13 @@
     const contado = (centavos(estado.dinheiro) || 0) + (centavos(estado.moedas) || 0);
     // "Conferir e abrir caixa" já abre: sem diálogo de confirmação e sem tela de resumo, vai direto ao Turno (vendas do caixa).
     const abertoEm = hora();
+    const inicioVendas = C.inicioDasVendas({ primeira: estado.pv ? estado.pv.hora : '', abertura: abertoEm, piso: C.pisoCaixaAnterior(p.pdv) });
     const codigo = codigoNovo(sub);
     // O turno nasce no estado único: o saldo inicial é o declarado (confere) ou o contado (divergência).
     // "responsavel" guarda o operador (o usuário que entrou): é o campo que Turno, Fechamento e dossiê já leem; supervisor não existe mais na abertura.
     C.abrirCaixa({
       codigo, grupoId: g.id, grupoNome: g.nome, subgrupoId: sub.id, subgrupoNome: sub.nome, hardware: hw.nome, hardwareRotulo: hw.rotulo, horarioReferencia: referencia, dataOperacao: hoje(),
-      pdv: p.pdv, turno: p.turno, usuario: operador(), usuarioId: C.usuarioSessao().id, colaboradorId: C.usuarioSessao().colaboradorId, abertoEm,
+      pdv: p.pdv, turno: p.turno, inicioVendas, fontePrimeiraVenda: estado.pv ? estado.pv.fonte : '', usuario: operador(), usuarioId: C.usuarioSessao().id, colaboradorId: C.usuarioSessao().colaboradorId, abertoEm,
       lacre: estado.lacre.trim(), maquininha: maq, maquininhaId: maquina.id,
       responsavel: operador(), supervisor: '',
       valorInicial: estado.conferido ? MALOTE.dinheiro + MALOTE.moedas : contado,

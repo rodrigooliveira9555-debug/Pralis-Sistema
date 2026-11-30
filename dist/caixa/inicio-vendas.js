@@ -1,102 +1,62 @@
 /*
- * Caixa — Ajustar início das vendas (R-224, Marco 28/10/2026; Caixa-Brain/04 §8). Regra de domínio, sem tela.
- * Quando o operador abre o caixa no sistema depois de já estar vendendo no PDV, ele pode recuar o INÍCIO das vendas:
- * as vendas do PDV desse intervalo que estão SEM caixa passam a ser deste caixa (Entradas, saldo e relatório). A abertura
- * oficial nunca muda; muda só o início do período. Limites: no máximo 60 min antes da abertura oficial, no mesmo dia, nunca
- * no mesmo minuto nem antes do fechamento do caixa anterior do mesmo PDV (o primeiro minuto é o seguinte), só com o caixa aberto ou em fechamento, motivo de 3 a 500 letras.
- * Cada ajuste fica registrado (quem, quando, motivo e as duas horas). Com o caixa em fechamento, o relatório de vendas já
- * gerado é descartado e precisa ser gerado de novo. Folha × início: tolerância de 2 min.
- * Adaptações da casca: o início é uma HORA do mesmo dia (o principal pede data e hora com fuso); a venda "de outro caixa"
- * não existe (cada PDV tem um caixa por vez); as vendas sem caixa são FICTÍCIAS (dados.js), em centavos, só em memória.
+ * Caixa — Início das vendas = a primeira venda do PDV (30/11/2026, Washington, P-66 item 1). Regra de domínio, sem tela. SUBSTITUI a R-224 (Marco, 28/10/2026):
+ * saíram o ajuste manual no Fechamento, o diálogo "Ajustar início", o motivo, o histórico de ajustes e o teto de 60 min. Regras puras em primeira-venda-regras.js (testadas).
+ * Na Abertura o caixa lê, na API de vendas (VND - API Vendas Geral TNP / CREARE), a primeira venda do dia do PDV (pelo NOME do PDV; vale a partir do minuto seguinte ao
+ * fechamento do caixa anterior do mesmo PDV). Esse é o início das vendas; as vendas do PDV sem caixa a partir dele entram neste caixa (Entradas, saldo, relatório).
+ * A abertura oficial é a hora em que o operador confirma e não muda. Folha × início: tolerância de 2 min (só aviso).
+ * Casca: com a API fora do ar (ou sem o PDV nela) a demonstração usa uma primeira venda SIMULADA, dita na tela; quando o Caixa sair da casca, esse recurso sai e a falha
+ * da API vira "abre sem primeira venda". As vendas sem caixa são FICTÍCIAS (dados.js), em centavos, só em memória.
  */
 (function () {
   'use strict';
   const C = window.CicluzCaixa;
+  const R = window.CicluzCaixaPrimeiraVendaRegras;
+  const D = window.CicluzCaixaDados;
 
-  const RECUO_MAXIMO_MIN = 60;
   const TOLERANCIA_FOLHA_MIN = 2;
-  const min = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
-  const hhmm = (n) => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
-  const horaValida = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
-
-  const ajustavel = () => (C.estado.status === 'aberto' || C.estado.status === 'em_fechamento') && Boolean(C.estado.abertura && C.estado.turno);
+  const hojeIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   const semCaixa = () => (C.estado.turno ? C.estado.turno.semCaixa : []);
-  const dosAjustes = () => (C.estado.turno ? C.estado.turno.vendas.filter((v) => v.ajustada) : []);
 
-  /** Fechamento do caixa anterior do mesmo PDV no mesmo dia (o piso do início); null se não houve. */
-  function pisoCaixaAnterior() {
-    const a = C.estado.abertura;
+  /** Fechamento do caixa anterior do mesmo PDV no mesmo dia, em minutos (o piso do início); null se não houve. */
+  function pisoCaixaAnterior(pdv) {
     const hoje = new Date().toLocaleDateString('pt-BR');
-    const horas = C.estado.fechamentos.filter((h) => h.pdv === a.pdv && h.data === hoje && h.fechamento).map((h) => min(h.fechamento));
+    const horas = C.estado.fechamentos.filter((h) => h.pdv === pdv && h.data === hoje && h.fechamento).map((h) => R.min(h.fechamento));
     return horas.length ? Math.max(...horas) : null;
   }
 
-  /** Faixa em que o início pode ficar: [de, ate], em "HH:MM" (ate = abertura oficial). Depois do fechamento do caixa anterior: de = fechamento + 1 min. */
-  function janelaInicio() {
-    const oficial = min(C.estado.abertura.abertoEm);
-    const piso = pisoCaixaAnterior();
-    const de = Math.max(0, oficial - RECUO_MAXIMO_MIN, piso === null ? 0 : piso + 1);
-    return { de: hhmm(de), ate: hhmm(oficial) };
-  }
-
-  /** Recusas, na ordem do servidor. Devolve a mensagem ou null. */
-  function validarInicio(hora, motivo) {
-    if (!ajustavel()) return 'O caixa não está aberto nem em fechamento: não dá para ajustar o início das vendas.';
-    if (!horaValida(hora)) return 'Informe a hora do novo início (HH:MM).';
-    const a = C.estado.abertura;
-    const oficial = min(a.abertoEm);
-    const novo = min(hora);
-    if (novo > oficial) return 'O início das vendas não pode ser depois da abertura oficial (' + a.abertoEm + ').';
-    if (novo < oficial - RECUO_MAXIMO_MIN) return 'O início só pode recuar até ' + RECUO_MAXIMO_MIN + ' minutos antes da abertura oficial (a partir de ' + hhmm(Math.max(0, oficial - RECUO_MAXIMO_MIN)) + ').';
-    const piso = pisoCaixaAnterior();
-    if (piso !== null && novo <= piso) return 'O início não pode ser no mesmo minuto nem antes do fechamento do caixa anterior deste PDV (' + hhmm(piso) + '). O primeiro minuto permitido é ' + hhmm(piso + 1) + '.';
-    const m = String(motivo || '').trim();
-    if (m.length < 3 || m.length > 500) return 'Informe o motivo do ajuste (de 3 a 500 letras).';
-    if (hora === a.inicioVendas) return 'O início das vendas já é ' + hora + '.';
-    return null;
-  }
-
-  /** Aplica o ajuste. Devolve { erro } ou { trazidas, devolvidas, relatorioDescartado }. */
-  function ajustarInicioVendas(hora, motivo) {
-    const erro = validarInicio(hora, motivo);
-    if (erro) return { erro };
-    const a = C.estado.abertura;
-    const t = C.estado.turno;
-    const novo = min(hora);
-    let trazidas = 0;
-    let devolvidas = 0;
-    // O que o PDV vendeu a partir do novo início e está sem caixa passa a ser deste; o que ficou fora do período volta a ficar sem caixa.
-    [...t.semCaixa].forEach((v) => { if (min(v.hora) >= novo) { t.semCaixa.splice(t.semCaixa.indexOf(v), 1); v.ajustada = true; t.vendas.push(v); trazidas += 1; } });
-    dosAjustes().forEach((v) => { if (min(v.hora) < novo) { t.vendas.splice(t.vendas.indexOf(v), 1); delete v.ajustada; t.semCaixa.push(v); devolvidas += 1; } });
-    t.vendas.sort((x, y) => min(x.hora) - min(y.hora));
-    t.semCaixa.sort((x, y) => min(x.hora) - min(y.hora));
-    a.edicoes.push({ em: C.hora(), por: a.responsavel, motivo: String(motivo).trim(), de: a.inicioVendas, para: hora, trazidas, devolvidas });
-    a.inicioVendas = hora;
-    let relatorioDescartado = false;
-    if (C.estado.status === 'em_fechamento' && C.estado.fechamento && C.estado.fechamento.relatorioGerado) {
-      C.estado.fechamento.relatorioGerado = false; // o período mudou: gerar o relatório de novo
-      C.estado.fechamento.contagem.registrada = null;
-      relatorioDescartado = true;
+  /**
+   * Lê a primeira venda do PDV no dia: { hora: 'HH:MM' ou '', fonte: 'api' | 'demo' }. A rota estreita /api/vendas-pdv/primeira devolve só o instante.
+   * Hora vazia = nenhuma venda do PDV no período (o início passa a ser a abertura).
+   */
+  async function lerPrimeiraVenda(pdv, piso) {
+    try {
+      const S = window.CicluzSync;
+      if (!S || !S.api) throw new Error('sem a API');
+      const q = new URLSearchParams({ pdvNome: pdv, data: hojeIso() });
+      const depois = R.apartirDe(piso === undefined ? null : piso);
+      if (depois) q.set('apartirDe', depois);
+      const r = await S.api('/vendas-pdv/primeira?' + q.toString());
+      return { hora: r && r.dataVenda ? R.horaDeInstante(r.dataVenda) : '', fonte: 'api' };
+    } catch (e) {
+      // Demonstração: a primeira das vendas do PDV sem caixa fictícias (dados.js), 50 min antes de agora.
+      return { hora: R.hhmm(R.min(C.hora()) + D.vendasSemCaixa[0][0]), fonte: 'demo' };
     }
-    return { trazidas, devolvidas, relatorioDescartado };
   }
 
-  /** Primeira venda do PDV (com ou sem caixa): é o "Período de" que a folha do CREARE imprime. */
+  /** Primeira venda do PDV (com ou sem caixa) no turno: é o "Período de" que a folha do CREARE imprime. */
   function primeiraVendaPdv() {
     const t = C.estado.turno;
     if (!t) return '';
-    const horas = [...t.vendas, ...t.semCaixa].map((v) => min(v.hora));
-    return horas.length ? hhmm(Math.min(...horas)) : '';
+    const horas = [...t.vendas, ...t.semCaixa].map((v) => R.min(v.hora));
+    return horas.length ? R.hhmm(Math.min(...horas)) : '';
   }
 
-  /** Compara o início da folha com o início das vendas. cabe = dá para ajustar para a hora da folha. */
+  /** Compara o início da folha com o início das vendas (só aviso). */
   function compararFolha(periodo) {
-    if (!horaValida(periodo) || !C.estado.abertura) return null;
-    const inicio = min(C.estado.abertura.inicioVendas);
-    const folha = min(periodo);
-    const diff = folha - inicio;
-    const j = janelaInicio();
-    return { periodo, inicio: C.estado.abertura.inicioVendas, diff, confere: Math.abs(diff) <= TOLERANCIA_FOLHA_MIN, antes: diff < -TOLERANCIA_FOLHA_MIN, depois: diff > TOLERANCIA_FOLHA_MIN, cabe: folha >= min(j.de) && folha <= min(j.ate) };
+    if (!R.horaValida(periodo) || !C.estado.abertura) return null;
+    const inicio = C.estado.abertura.inicioVendas;
+    const diff = R.min(periodo) - R.min(inicio);
+    return { periodo, inicio, diff, confere: Math.abs(diff) <= TOLERANCIA_FOLHA_MIN, antes: diff < -TOLERANCIA_FOLHA_MIN, depois: diff > TOLERANCIA_FOLHA_MIN };
   }
 
   /** Total das vendas ainda sem caixa numa forma de pagamento ("Dinheiro", "Pix", "Débito"…); sem nome, soma tudo. */
@@ -104,5 +64,5 @@
     return semCaixa().reduce((s, v) => s + v.formas.filter((f) => !forma || f[0] === forma).reduce((x, f) => x + f[1], 0), 0);
   }
 
-  Object.assign(C, { RECUO_MAXIMO_MIN, TOLERANCIA_FOLHA_MIN, ajustavelInicio: ajustavel, janelaInicio, validarInicio, ajustarInicioVendas, primeiraVendaPdv, compararFolha, totalSemCaixa });
+  Object.assign(C, { TOLERANCIA_FOLHA_MIN, pisoCaixaAnterior, lerPrimeiraVenda, inicioDasVendas: R.inicioDasVendas, primeiraVendaPdv, compararFolha, totalSemCaixa });
 })();
