@@ -10,7 +10,15 @@ import type {
 // Lista branca da resposta do painel Stone (GET /api/v1/dados): cada campo que vai para a tela é escolhido aqui, com
 // o tipo certo. O que o painel mandar a mais é ignorado. Dinheiro em CENTAVOS inteiros.
 
-type Bruto = Record<string, unknown>;
+// Os campos do contrato do painel (o resto do que vier é ignorado).
+type Campo =
+  | "alertas" | "ate" | "atualizado_em" | "bandeira" | "charge_id" | "codigo_autorizacao" | "codigo_motivo"
+  | "contestacao_id" | "contestacoes" | "criado_em" | "data_pagamento" | "desde" | "estornado_em" | "financeiro"
+  | "loja" | "maquininhas" | "mensagem" | "modalidade" | "modo_leitura" | "motivo" | "motivo_recusa" | "nsu"
+  | "numero_serie" | "pago_em" | "parcelas" | "prazo" | "recebiveis" | "situacao" | "status" | "taxa_antecipacao_centavos"
+  | "taxa_centavos" | "taxa_fraude_centavos" | "tipo" | "tipo_cartao" | "valor_cancelado_centavos" | "valor_centavos" | "vendas";
+export type CorpoPainel = Partial<Record<Campo, unknown>>;
+type Bruto = CorpoPainel;
 const objeto = (v: unknown): Bruto => (v && typeof v === "object" && !Array.isArray(v) ? (v as Bruto) : {});
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v.slice(0, 20_000) : []);
 const inteiro = (v: unknown): number => (Number.isSafeInteger(v) ? (v as number) : 0);
@@ -56,7 +64,7 @@ function financeiroPorVenda(recebiveis: unknown[]) {
 
 export function dadosDoPainel(corpo: Bruto): DadosCartoes {
   const nomes = new Map<string, string>();
-  for (const [serie, nome] of Object.entries(objeto(corpo.maquininhas))) {
+  for (const [serie, nome] of Object.entries(corpo.maquininhas && typeof corpo.maquininhas === "object" ? corpo.maquininhas : {})) {
     const s = texto(serie, 40);
     const n = texto(nome, 40);
     if (s && n) nomes.set(s.toUpperCase(), n);

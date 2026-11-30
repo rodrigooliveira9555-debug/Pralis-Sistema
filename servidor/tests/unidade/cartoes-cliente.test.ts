@@ -54,7 +54,7 @@ describe("cartões - cliente do painel Stone", () => {
 
   it("Deve_MandarOTokenNoCabecalho_FiltrarOsCampos_E_NomearAsMaquininhas", async () => {
     configurar();
-    const falso = vi.fn(async (_url: URL, _init: RequestInit) =>
+    const falso = vi.fn<(url: URL, init: RequestInit) => Promise<Response>>(async () =>
       resposta(200, {
         ok: true,
         desde: "2026-11-30T03:00:00.000Z",
@@ -79,7 +79,7 @@ describe("cartões - cliente do painel Stone", () => {
     const dados = await buscarCartoes(consulta);
     const [url, init] = falso.mock.calls[0]!;
     expect(String(url)).toBe("https://painel.exemplo.test/api/v1/dados?desde=2026-11-30&ate=2026-11-30");
-    expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${TOKEN}`);
+    expect((init.headers as Record<string, string>)["authorization"]).toBe(`Bearer ${TOKEN}`);
     expect(String(url)).not.toContain(TOKEN);
     expect(JSON.stringify(dados)).not.toContain("sk_nao_pode_passar");
     expect(JSON.stringify(dados)).not.toContain("segredo");

@@ -1,7 +1,7 @@
 import type { ConsultaCartoes, DadosCartoes, FonteCartoes } from "@cicluz/shared";
 import { env } from "../env.ts";
 import { ErroDominio } from "../erros.ts";
-import { dadosDoPainel } from "./cartoes.formato.ts";
+import { dadosDoPainel, type CorpoPainel } from "./cartoes.formato.ts";
 
 // Cliente HTTP dos painéis Stone (um por negócio: TNP, HORA e Lisboa; mesmo contrato, token e empresa próprios).
 // Só GET, token no cabeçalho (nunca na URL, nunca no navegador). A resposta passa pela lista branca (cartoes.formato.ts).
@@ -50,7 +50,7 @@ export async function buscarCartoes(consulta: ConsultaCartoes): Promise<DadosCar
   if (!resposta.ok) throw indisponivel(`status ${resposta.status}`);
   const corpo = await lerJsonLimitado(resposta);
   if (!corpo || typeof corpo !== "object" || (corpo as { ok?: unknown }).ok !== true) throw indisponivel("resposta inválida");
-  return dadosDoPainel(corpo as Record<string, unknown>);
+  return dadosDoPainel(corpo as CorpoPainel);
 }
 
 async function lerJsonLimitado(resposta: Response): Promise<unknown> {
