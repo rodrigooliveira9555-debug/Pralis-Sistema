@@ -194,7 +194,7 @@
         // Área e local de estoque na árvore Área › Setor › Subsetor (23/11/2026, Zé); o filtro compara o nome. Local de venda é texto livre.
         const fArea = U.campoLocal({ rotulo: 'Área / setor da loja', titulo: 'Filtrar pela área ou setor da loja', textoVazio: 'Área / setor da loja' });
         fArea.addEventListener('change', () => { filtro.area = U.campoLocal.nomeGravado(fArea); desenhaProdutos(); });
-        const fSetor = U.campoLocal({ rotulo: 'Setor de estoque', titulo: 'Filtrar pelo setor de estoque', textoVazio: 'Local de estoque' });
+        const fSetor = U.campoLocal({ rotulo: 'Setor de estoque', titulo: 'Filtrar pelo setor de estoque', textoVazio: 'Setor de estoque' });
         fSetor.addEventListener('change', () => { filtro.setor = U.campoLocal.nomeGravado(fSetor); desenhaProdutos(); });
         const fLocal = seletor(locais, '', 'Local de venda'); fLocal.onchange = () => { filtro.local = fLocal.value; desenhaProdutos(); };
         filtros.append(busca, fArea, fSetor, fLocal);

@@ -4,7 +4,7 @@ import { ACAO_GERAL, type PerfilSessao } from "@cicluz/shared";
 import { banco } from "../banco/conexao.ts";
 import { proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
-import { concluir, naoTransferida, respostaDe } from "./compromissos.service.ts";
+import { marcarSubtarefa, naoTransferida, ocorrenciaDe, respostaDe, subtarefasDe } from "./compromissos.service.ts";
 import { horaLocal } from "./rotina.regras.ts";
 
 // Ações programadas por tela (0012, P-53, áudio do Rodrigo de 25/11/2026; Zé: "se a pessoa apenas entrar na tela e
@@ -17,29 +17,48 @@ import { horaLocal } from "./rotina.regras.ts";
 //   ligada à tela em que aconteceu.
 // - Em quais telas o ícone roxo aparece: o administrador decide (só as exceções ficam gravadas).
 
-export type ResultadoAcao = { id: string; feitas: number; quantidade: number; concluiu: boolean };
+/** Uma ação contada numa atividade: o compromisso, a atividade, a ação, quantas feitas de quantas e se a atividade concluiu. */
+export type ResultadoAcao = { id: string; atividadeId: string; acaoId: string; feitas: number; quantidade: number; concluiu: boolean };
 
-export async function acaoFeita(perfil: PerfilSessao, acao: string, n: number, momento = new Date(), tela?: string): Promise<ResultadoAcao[]> {
+/** A ação pede um grupo ("g" ou "g|s") e o que foi feito é desse grupo (ou de um subgrupo dele)? Sem grupo na ação, qualquer um. */
+const doGrupo = (pedido: string, feito?: string) => !pedido || (Boolean(feito) && (feito === pedido || feito!.startsWith(pedido + "|")));
+
+/**
+ * Ações por atividade (0014, P-58; Rodrigo 27/11/2026: "conta pra quem for responsável por aquela atividade"):
+ * a ação feita na tela soma em cada atividade aberta de que esta pessoa é o EXECUTOR e que espera essa ação (e o grupo,
+ * quando a ação pede um). Quando todas as ações da atividade chegam na quantidade, a atividade conclui; a última atividade
+ * conclui o compromisso (a repetição avança). Ação feita antes do dia da tarefa não conta.
+ */
+export async function acaoFeita(perfil: PerfilSessao, acao: string, n: number, momento = new Date(), tela?: string, grupo?: string): Promise<ResultadoAcao[]> {
   const empresaId = perfil.empresa.id;
   if (!(await repo.estado(banco, empresaId))) return [];
   const hoje = horaLocal(momento).data;
   const saida: ResultadoAcao[] = [];
   for (const c of await repo.abertosComAcao(banco, empresaId, acao)) {
-    // Ainda não chegou o dia desta repetição (ou da tarefa): não conta.
     if (c.data && c.data > hoje) continue;
     if (acao === ACAO_GERAL && c.vinculoTela !== tela) continue;
-    const r = await respostaDe(banco, perfil, c);
-    if (!r.acesso.ver || !r.acesso.concluir) continue;
-    const ocorrencia = c.data ?? c.criadoEm.toISOString().slice(0, 10);
-    const quantidade = c.acaoQuantidade ?? 1;
-    // Sobe a versão da Agenda junto: os outros aparelhos veem o progresso na próxima atualização.
-    const feitas = await banco.transaction(async (tx) => { await repo.subirVersao(tx, empresaId); return repo.somarProgresso(tx, empresaId, c.id, ocorrencia, n); });
-    let concluiu = false;
-    if (feitas >= quantidade) {
-      const fim = await concluir(perfil, c.id, c.repeticaoTipo && c.data ? { concluida: true, ocorrencia: c.data } : { concluida: true }, { semExpediente: true });
-      concluiu = fim.resultado === "concluiu" || fim.resultado === "repetiu";
+    if (!(await respostaDe(banco, perfil, c)).acesso.ver) continue;
+    const ocorrencia = ocorrenciaDe(c);
+    for (const s of subtarefasDe(c)) {
+      if (s.concluida || (s.executorId || c.gestorId) !== perfil.usuarioId) continue;
+      const casam = (s.acoes ?? []).filter((a) => a.acao === acao && doGrupo(a.grupo, grupo));
+      if (!casam.length) continue;
+      // Sobe a versão da Agenda junto: os outros aparelhos veem o progresso na próxima atualização.
+      const somadas = await banco.transaction(async (tx) => {
+        await repo.subirVersao(tx, empresaId);
+        const r: Array<{ acaoId: string; feitas: number; quantidade: number }> = [];
+        for (const a of casam) r.push({ acaoId: a.id, feitas: await repo.somarProgresso(tx, empresaId, c.id, ocorrencia, s.id, a.id, n), quantidade: a.quantidade });
+        return r;
+      });
+      const progresso = (await repo.progressoDe(banco, empresaId, [c.id])).filter((p) => p.ocorrencia === ocorrencia && p.atividadeId === s.id);
+      const completa = (s.acoes ?? []).every((a) => (progresso.find((p) => p.acaoId === a.id)?.feitas ?? 0) >= a.quantidade);
+      let concluiu = false;
+      if (completa) {
+        await marcarSubtarefa(perfil, c.id, s.id, true, undefined, { semExpediente: true });
+        concluiu = true;
+      }
+      somadas.forEach((x) => saida.push({ id: c.id, atividadeId: s.id, acaoId: x.acaoId, feitas: x.feitas, quantidade: x.quantidade, concluiu }));
     }
-    saida.push({ id: c.id, feitas, quantidade, concluiu });
   }
   return saida;
 }

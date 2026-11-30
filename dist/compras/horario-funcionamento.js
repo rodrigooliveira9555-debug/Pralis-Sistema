@@ -244,7 +244,8 @@
     };
   }
 
-  function editar(h) {
+  // aoSalvar(item): quem abriu o cadastro de outra tela ("cria e volta", ex.: o subgrupo de VND - Grupos de Vendas) recebe o horário salvo.
+  function editar(h, aoSalvar) {
     U.dialogo({
       titulo: h ? 'Editar horário' : 'Novo horário de funcionamento',
       cor: cor(), corTexto: '#785600',
@@ -291,9 +292,13 @@
         if (!ok) return 'Não foi possível salvar neste aparelho. Nada foi alterado.';
         U.avisar('Horário ' + (h ? 'atualizado.' : 'cadastrado.'));
         render();
+        if (aoSalvar) aoSalvar(dados.itens.find((x) => x.id === item.id));
       },
     });
   }
 
-  window.CicluzHorarioFuncionamento = { abrir, textoDosDias, cruzamento, converterV1, itens: () => dados.itens.slice() };
+  // itens() relê o aparelho: o horário pode ter chegado do servidor (chave sincronizada desde 29/11/2026, P-64) ou ter sido criado em outra tela.
+  // novo(aoSalvar): o "cria e volta" — abre o cadastro de um horário novo por cima da tela e devolve o horário salvo. selo(h): o desenho do
+  // identificador (sigla ou ícone), para as listas de escolha de outras telas. textoDaFaixa(f): "Seg a Sex 06:00–20:00".
+  window.CicluzHorarioFuncionamento = { abrir, textoDosDias, textoDaFaixa, cruzamento, converterV1, itens: () => { if (!erroLeitura) ler(); return dados.itens.slice(); }, novo: (aoSalvar) => editar(null, aoSalvar), selo: htmlIdentidade };
 })();

@@ -29,10 +29,34 @@ export const pessoaAgendaSchema = z.object({
   excluir: z.boolean().default(false)
 });
 
+/**
+ * Ação de uma atividade (0014, P-58): a ação da tela do compromisso que conta (ex.: produtos:excluir), quantas vezes em
+ * cada repetição e, quando a tela sabe, o grupo (Produtos: "grupo" ou "grupo|subgrupo" de MER - Grupos de Mercadorias;
+ * '' = qualquer). Várias por atividade; a mesma ação pode vir duas vezes com grupos diferentes.
+ */
+export const acaoAtividadeSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,60}$/, "Ação inválida").optional(),
+  acao: z.string().regex(ACAO_TELA, "Ação de tela inválida"),
+  quantidade: z.number().int().min(1, "Quantidade de 1 a 365").max(365, "Quantidade de 1 a 365"),
+  grupo: z.string().trim().max(200).default("")
+});
+
+/**
+ * Atividade do compromisso (P-58; na tela antiga, "subtarefa"). Os campos novos são opcionais: sem o campo (tela antiga,
+ * mapa mental) fica o que estava. Sem executor escolhido, o executor é o gestor. `concluida` só muda pelo PUT da
+ * atividade (com a prova, quando não há tela) — o formulário não conclui atividade.
+ */
 export const subtarefaSchema = z.object({
   id: compromissoIdSchema.optional(),
   titulo: texto(200),
-  concluida: z.boolean().default(false)
+  concluida: z.boolean().default(false),
+  executorId: z.union([z.literal(""), z.string().trim().min(1).max(200)]).optional(),
+  supervisorIds: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
+  /** Prazo: dias depois da data do compromisso (0 = no dia), a mesma distância em cada repetição. */
+  prazoDias: z.number().int().min(0, "Prazo de 0 a 365 dias").max(365, "Prazo de 0 a 365 dias").nullable().optional(),
+  prazoHora: horaOuVazio.optional(),
+  /** Ações que contam (0014). Sem o campo, ficam as que estavam. Só com tela ligada ao compromisso. */
+  acoes: z.array(acaoAtividadeSchema).max(20).optional()
 });
 
 export const repeticaoSchema = z.object({
@@ -82,9 +106,6 @@ const camposCompromisso = {
   // Tela ligada (ícone roxo de agendar, P-46): a tarefa abre essa tela. '' = sem tela.
   vinculoTela: z.union([z.literal(""), z.string().regex(VINCULO_TELA, "Endereço de tela inválido")]).default(""),
   vinculoTitulo: texto(120).default(""),
-  // Ação programada (0012, P-53): a ação da tela que conta e quantas vezes, para concluir sozinha. '' = sem ação.
-  acaoTela: z.union([z.literal(""), z.string().regex(ACAO_TELA, "Ação de tela inválida")]).default(""),
-  acaoQuantidade: z.number().int().min(1, "Quantidade de 1 a 365").max(365, "Quantidade de 1 a 365").nullable().default(null),
   // Área (0013, P-58): nó do DES - Área / Setor / Local, pelo id. '' = sem área. Sem o campo (tela antiga): fica a que estava.
   areaId: z.union([z.literal(""), z.string().regex(AREA_ID, "Área inválida")]).optional()
 };
@@ -118,7 +139,8 @@ export const conclusaoSchema = z.discriminatedUnion("concluida", [
   z.object({ concluida: z.literal(true), ocorrencia: z.string().regex(DATA, "Data inválida").optional() }),
   z.object({ concluida: z.literal(false) })
 ]);
-export const subtarefaEstadoSchema = z.object({ concluida: z.boolean() });
+/** Concluir/reabrir uma atividade. Sem tela ligada, concluir pede a prova: um arquivo já enviado a este compromisso. */
+export const subtarefaEstadoSchema = z.object({ concluida: z.boolean(), provaArquivoId: z.string().uuid("Prova inválida").optional() });
 export const exclusaoCompromissoSchema = z.object({ versao: z.coerce.number().int().min(1) });
 export const limparConcluidosSchema = z.object({ grupoId: compromissoIdSchema.optional() });
 
@@ -133,7 +155,14 @@ export type RepeticaoResposta = {
   tipo: string; intervalo: number; unidade: string; diasSemana: number[];
   fim: { tipo: string; data: string; vezes: number }; feitas: number; ancora: string;
 };
-export type SubtarefaResposta = { id: string; titulo: string; concluida: boolean; concluidaEm: string };
+export type SubtarefaResposta = {
+  id: string; titulo: string; concluida: boolean; concluidaEm: string;
+  /** Atividade (P-58): executor (sempre há um; sem escolha, o gestor), supervisores, prazo e a prova de quem concluiu. */
+  executorId: string; supervisorIds: string[]; prazoDias: number | null; prazoHora: string; concluidaPor: string; provaArquivoId: string;
+  /** Ações que contam (0014) e quantas já foram feitas na repetição pendente. */
+  acoes: AcaoAtividadeResposta[];
+};
+export type AcaoAtividadeResposta = { id: string; acao: string; quantidade: number; grupo: string; feitas: number };
 export type CompromissoResposta = {
   id: string;
   grupoId: string;
@@ -156,8 +185,6 @@ export type CompromissoResposta = {
   origemId: string; ocorrencia: string;
   /** Tela que a tarefa abre ('' = nenhuma), o nome dela e a referência de quem criou pela tela ('' = criada à mão). */
   vinculoTela: string; vinculoTitulo: string; vinculoRef: string;
-  /** Ação programada ('' = nenhuma), quantas vezes e quantas já foram feitas na repetição pendente. */
-  acaoTela: string; acaoQuantidade: number | null; acaoFeitas: number;
   /** Área do DES - Área / Setor / Local ('' = nenhuma), pelo id (P-58). */
   areaId: string;
   criadoEm: string; atualizadoEm: string;
@@ -290,7 +317,9 @@ export const acaoFeitaSchema = z
   .object({
     acao: z.string().regex(ACAO_TELA, "Ação de tela inválida"),
     quantidade: z.number().int().min(1).max(500).default(1),
-    tela: z.string().regex(VINCULO_TELA, "Endereço de tela inválido").optional()
+    tela: z.string().regex(VINCULO_TELA, "Endereço de tela inválido").optional(),
+    /** Grupo do que foi feito (Produtos: "grupo|subgrupo"), para a ação que pede um grupo. */
+    grupo: z.string().trim().max(200).optional()
   })
   .strict()
   .refine((a) => a.acao !== ACAO_GERAL || Boolean(a.tela), { message: "A ação geral precisa da tela.", path: ["tela"] });

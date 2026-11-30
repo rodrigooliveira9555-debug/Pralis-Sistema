@@ -9,7 +9,8 @@ import {
   type CompromissoResposta,
   type Conclusao,
   type JsonValue,
-  type PerfilSessao
+  type PerfilSessao,
+  type SubtarefaResposta
 } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
@@ -66,8 +67,34 @@ function localizacaoDe(c: LinhaCompromisso) {
   };
 }
 
-type Subtarefa = { id: string; titulo: string; concluida: boolean; concluidaEm: string };
-const subtarefasDe = (c: Pick<NovoCompromisso, "subtarefas">) => (Array.isArray(c.subtarefas) ? (c.subtarefas as Subtarefa[]) : []);
+/** Atividade gravada no jsonb `subtarefas` (P-58). Os campos novos podem faltar nas atividades antigas. */
+export type AcaoAtividade = { id: string; acao: string; quantidade: number; grupo: string };
+export type Subtarefa = {
+  id: string; titulo: string; concluida: boolean; concluidaEm: string;
+  executorId?: string; supervisorIds?: string[]; prazoDias?: number | null; prazoHora?: string; concluidaPor?: string; provaArquivoId?: string;
+  acoes?: AcaoAtividade[];
+};
+export const subtarefasDe = (c: Pick<NovoCompromisso, "subtarefas">) => (Array.isArray(c.subtarefas) ? (c.subtarefas as Subtarefa[]) : []);
+/** A ocorrência em que as ações contam: a data da repetição pendente (sem data, o dia em que foi criado). */
+export const ocorrenciaDe = (c: Pick<LinhaCompromisso, "data" | "criadoEm">) => c.data ?? c.criadoEm.toISOString().slice(0, 10);
+type Progresso = { compromissoId: string; ocorrencia: string; atividadeId: string; acaoId: string; feitas: number };
+const temAcoes = (c: Pick<NovoCompromisso, "subtarefas">) => subtarefasDe(c).some((s) => (s.acoes ?? []).length);
+/**
+ * As atividades na forma da resposta: sem executor gravado, o executor é o gestor (toda atividade tem executor, P-58);
+ * cada ação traz quantas já foram feitas na ocorrência pendente (0014).
+ */
+const atividadesDe = (c: Pick<LinhaCompromisso, "id" | "subtarefas" | "gestorId" | "data" | "criadoEm">, progresso: Progresso[] = []): SubtarefaResposta[] => {
+  const oc = ocorrenciaDe(c);
+  return subtarefasDe(c).map((s) => ({
+    id: s.id, titulo: s.titulo, concluida: s.concluida, concluidaEm: s.concluidaEm || "",
+    executorId: s.executorId || c.gestorId, supervisorIds: s.supervisorIds ?? [], prazoDias: s.prazoDias ?? null, prazoHora: s.prazoHora ?? "",
+    concluidaPor: s.concluidaPor ?? "", provaArquivoId: s.provaArquivoId ?? "",
+    acoes: (s.acoes ?? []).map((a) => ({
+      ...a,
+      feitas: progresso.find((p) => p.compromissoId === c.id && p.ocorrencia === oc && p.atividadeId === s.id && p.acaoId === a.id)?.feitas ?? 0
+    }))
+  }));
+};
 
 /** O compromisso na forma que regras.ts entende (criadoPor = gestor). */
 export function paraRegra(c: LinhaCompromisso, pessoas: Pessoa[], notas: R.Nota[]): R.Compromisso {
@@ -83,7 +110,7 @@ export function paraRegra(c: LinhaCompromisso, pessoas: Pessoa[], notas: R.Nota[
 export const acessoDe = (c: LinhaCompromisso, pessoas: Pessoa[], usuarioId: string) =>
   R.acesso({ criadoPor: c.gestorId, pessoas }, usuarioId);
 
-function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas: LinhaAvaliacao[], adiadoAte: Date | null, usuarioId: string, acaoFeitas = 0): CompromissoResposta {
+function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas: LinhaAvaliacao[], adiadoAte: Date | null, usuarioId: string, progresso: Progresso[] = []): CompromissoResposta {
   const pessoas = pessoasDe(participantes);
   const acesso = acessoDe(c, pessoas, usuarioId);
   // Gestor vê todas as notas; responsável, só a própria autoavaliação (comparativo da tela); quem só vê, nenhuma.
@@ -95,13 +122,13 @@ function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas
     repeticao: repeticaoDe(c), alerta: c.alertaMinutos,
     adiadoPara: adiadoAte ? adiadoAte.toISOString() : "",
     prioridade: c.prioridade, sinalizado: c.sinalizado, etiquetas: c.etiquetas,
-    subtarefas: subtarefasDe(c), pessoas,
+    subtarefas: atividadesDe(c, progresso), pessoas,
     avaliacao: { tipo: c.avaliacaoTipo, notas: visiveis },
     colunaId: c.colunaId ?? "", ordem: Number(c.ordem),
     concluida: c.concluida, concluidaEm: c.concluidaEm ? c.concluidaEm.toISOString() : "",
     origemId: c.origemId ?? "", ocorrencia: c.ocorrencia ?? "",
     vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", vinculoRef: c.vinculoRef ?? "",
-    acaoTela: c.acaoTela ?? "", acaoQuantidade: c.acaoQuantidade ?? null, acaoFeitas, areaId: c.areaId ?? "",
+    areaId: c.areaId ?? "",
     criadoEm: c.criadoEm.toISOString(), atualizadoEm: c.atualizadoEm.toISOString(),
     versao: c.versao, acesso
   };
@@ -114,8 +141,8 @@ export async function respostaDe(ex: typeof banco | TransacaoBanco, perfil: Perf
   const ps = await repo.participantesDe(ex, empresaId, [c.id]);
   const ns = await repo.avaliacoesDe(ex, empresaId, [c.id]);
   const ad = await repo.adiamentosDe(ex, empresaId, perfil.usuarioId, [c.id]);
-  const pr = c.acaoTela && c.data ? await repo.progressoDe(ex, empresaId, [c.id]) : [];
-  return resposta(c, ps, ns, ad[0]?.ate ?? null, perfil.usuarioId, pr.find((p) => p.ocorrencia === c.data)?.feitas ?? 0);
+  const pr = temAcoes(c) ? await repo.progressoDe(ex, empresaId, [c.id]) : [];
+  return resposta(c, ps, ns, ad[0]?.ate ?? null, perfil.usuarioId, pr);
 }
 
 /* ---------- Leitura ---------- */
@@ -141,10 +168,9 @@ export async function agenda(perfil: PerfilSessao): Promise<AgendaResposta> {
   const psPor = porItem(ps);
   const nsPor = porItem(ns);
   const adPor = new Map(ads.map((a) => [a.compromissoId, a.ate]));
-  const comAcao = itens.filter((c) => c.acaoTela && c.data);
+  const comAcao = itens.filter(temAcoes);
   const progresso = comAcao.length ? await repo.progressoDe(banco, empresaId, comAcao.map((c) => c.id)) : [];
-  const feitasDe = (c: LinhaCompromisso) => progresso.find((p) => p.compromissoId === c.id && p.ocorrencia === c.data)?.feitas ?? 0;
-  const compromissos = itens.map((c) => resposta(c, psPor.get(c.id) ?? [], nsPor.get(c.id) ?? [], adPor.get(c.id) ?? null, u, feitasDe(c)));
+  const compromissos = itens.map((c) => resposta(c, psPor.get(c.id) ?? [], nsPor.get(c.id) ?? [], adPor.get(c.id) ?? null, u, progresso));
 
   // Grupo visível: membro, dono, administrador, ou onde há compromisso que a pessoa vê.
   const admin = perfil.papel === "administrador";
@@ -225,10 +251,9 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
     data: c.data ?? "", hora: c.hora ?? "", horaFim: c.horaFim ?? "",
     repeticao: r ? { tipo: r.tipo as never, intervalo: r.intervalo, unidade: r.unidade as never, diasSemana: r.diasSemana, fim: { tipo: r.fim.tipo as never, data: r.fim.data, vezes: r.fim.vezes } } : null,
     alerta: c.alertaMinutos, prioridade: c.prioridade as Formulario["prioridade"], sinalizado: c.sinalizado, etiquetas: c.etiquetas,
-    subtarefas: subtarefasDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida })),
+    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })) })),
     pessoas, avaliacaoTipo: c.avaliacaoTipo as Formulario["avaliacaoTipo"], colunaId: c.colunaId ?? "",
-    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "",
-    acaoTela: c.acaoTela ?? "", acaoQuantidade: c.acaoQuantidade ?? null, areaId: c.areaId ?? ""
+    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? ""
   };
 }
 
@@ -239,7 +264,7 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
  *   `feitas` é do servidor (a tela não escolhe);
  * - mudou data, hora ou alerta: a soneca de todos deixa de valer.
  */
-export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pessoa[]; acesso: R.Acesso; notas: number } | null) {
+export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pessoa[]; acesso: R.Acesso; notas: number } | null, gestorId: string) {
   const c = atual?.c;
   const gestor = !atual || atual.acesso.gestor;
   const pessoas = gestor ? R.normalizarPessoas(f.pessoas) : atual.pessoas;
@@ -252,15 +277,35 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
     const antiga = c?.repeticaoTipo ? c.repeticaoAncora : null;
     ancora = antiga && !(c && c.data !== data && antiga === c.data) ? antiga : data;
   }
+  /*
+   * Atividades (P-58). Campo que não veio (tela antiga, mapa mental) fica como estava. Sem executor escolhido, o executor é
+   * o gestor. Executor e supervisores são o gestor ou pessoas do compromisso: tirar das Pessoas quem é executor é recusado
+   * ("troque o executor antes"); supervisor que saiu das Pessoas deixa de ser supervisor. Concluir não é pelo formulário
+   * (é pelo PUT da atividade, com a prova quando não há tela): aqui a situação de cada atividade fica como estava.
+   */
   const anteriores = new Map(c ? subtarefasDe(c).map((s) => [s.id, s]) : []);
-  const agora = new Date().toISOString();
+  const membros = new Set([gestorId, ...pessoas.map((p) => p.id)]);
   const subtarefas: Subtarefa[] = f.subtarefas.map((s) => {
     const antes = s.id ? anteriores.get(s.id) : undefined;
+    const executorId = (s.executorId !== undefined ? s.executorId : antes?.executorId) || gestorId;
+    const supervisorIds = [...new Set(s.supervisorIds ?? antes?.supervisorIds ?? [])].filter((id) => id !== executorId && membros.has(id));
+    const prazoHora = (s.prazoHora !== undefined ? s.prazoHora : antes?.prazoHora) ?? "";
+    let prazoDias = s.prazoDias !== undefined ? s.prazoDias : antes?.prazoDias ?? null;
+    if (prazoHora && prazoDias === null) prazoDias = 0;
+    const concluida = antes?.concluida ?? false;
+    // Ações (0014): sem o campo, ficam as que estavam; ação nova ganha id (o progresso é por id).
+    const acoes: AcaoAtividade[] = (s.acoes !== undefined ? s.acoes : antes?.acoes ?? []).map((a) => ({
+      id: a.id || "acao-" + randomUUID().slice(0, 8), acao: a.acao, quantidade: a.quantidade, grupo: a.grupo ?? ""
+    }));
     return {
-      id: s.id || "sub-" + randomUUID(), titulo: s.titulo.trim(), concluida: s.concluida,
-      concluidaEm: s.concluida ? (antes?.concluida && antes.concluidaEm ? antes.concluidaEm : agora) : ""
+      id: s.id || "sub-" + randomUUID(), titulo: s.titulo.trim(), concluida, concluidaEm: concluida ? antes?.concluidaEm ?? "" : "",
+      executorId, supervisorIds, prazoDias, prazoHora, concluidaPor: concluida ? antes?.concluidaPor ?? "" : "", provaArquivoId: antes?.provaArquivoId ?? "",
+      acoes
     };
   });
+  if (!f.vinculoTela && subtarefas.some((s) => s.acoes!.length)) throw invalido("Ações que contam precisam de uma tela ligada ao compromisso. Escolha a tela ou tire as ações das atividades.");
+  const foraDasPessoas = subtarefas.find((s) => !membros.has(s.executorId!));
+  if (foraDasPessoas) throw invalido(`Quem é executor de "${foraDasPessoas.titulo}" não está nas Pessoas do compromisso; troque o executor antes.`);
   const loc = f.localizacao && (Number.isFinite(f.localizacao.lat) || f.localizacao.aviso) ? f.localizacao : null;
 
   const linha = {
@@ -280,9 +325,6 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
     etiquetas: R.normalizarEtiquetas(f.etiquetas), subtarefas, avaliacaoTipo, colunaId: nuloSeVazio(f.colunaId),
     // Tela ligada: o nome só vale com o endereço; sem nome, mostra "Abrir a tela".
     vinculoTela: nuloSeVazio(f.vinculoTela), vinculoTitulo: f.vinculoTela ? nuloSeVazio(f.vinculoTitulo.trim()) : null,
-    // Ação programada só com tela ligada (P-53); sem quantidade, uma vez.
-    acaoTela: f.vinculoTela && f.acaoTela ? f.acaoTela : null,
-    acaoQuantidade: f.vinculoTela && f.acaoTela ? f.acaoQuantidade ?? 1 : null,
     // Área (P-58): só muda quando a tela manda o campo; a tela antiga, que não conhece a área, não a apaga.
     areaId: f.areaId === undefined ? c?.areaId ?? null : nuloSeVazio(f.areaId)
   } satisfies Partial<NovoCompromisso>;
@@ -328,7 +370,7 @@ export async function criar(perfil: PerfilSessao, entrada: CompromissoCriacao) {
       throw conflito("Este identificador já foi usado. Recarregue a Agenda e tente de novo.", "AGENDA_ID_EM_USO");
     }
     const { id, ...form } = entrada;
-    const m = montar(form, null);
+    const m = montar(form, null, perfil.usuarioId);
     await conferirGrupo(tx, perfil, m.linha.grupoId, true);
     await conferirReferencias(tx, perfil, m.linha.colunaId, m.pessoas);
     const ordem = (await repo.maiorOrdem(tx, empresaId, m.linha.grupoId)) + 1;
@@ -369,7 +411,7 @@ async function aplicar(
     const atual = await carregar(tx, perfil, id, "editar");
     await conferirVersao(tx, perfil, atual.c, versao);
     const notas = (await repo.avaliacoesDe(tx, empresaId, [id])).length;
-    const m = montar(formulario(atual.c, atual.pessoas), { ...atual, notas });
+    const m = montar(formulario(atual.c, atual.pessoas), { ...atual, notas }, atual.c.gestorId);
     if (m.linha.grupoId !== atual.c.grupoId) await conferirGrupo(tx, perfil, m.linha.grupoId, true);
     await conferirReferencias(tx, perfil, m.linha.colunaId, m.pessoasMudaram ? m.pessoas : []);
 
@@ -417,11 +459,14 @@ function horaFimCom(hora: string | null | undefined, dur: number) {
  * ocorrência) e ele passa para a próxima data, subtarefas desmarcadas. Na última vez, ele mesmo é concluído.
  * Pedido repetido ou cartão velho (ocorrência que já passou) não muda nada.
  */
-/** semExpediente: a conclusão veio de uma ação feita numa tela (P-53), não de usar a Agenda. */
-export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclusao, opcoes: { semExpediente?: boolean } = {}) {
+/**
+ * semExpediente: a conclusão veio de uma ação feita numa tela (P-53), não de usar a Agenda.
+ * porAtividades: todas as atividades foram feitas (P-58) — conclui mesmo que quem fez a última só seja o executor dela.
+ */
+export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclusao, opcoes: { semExpediente?: boolean; porAtividades?: boolean } = {}) {
   const empresaId = perfil.empresa.id;
   return gravar(perfil, { semExpediente: Boolean(opcoes.semExpediente) }, async (tx) => {
-    const { c, pessoas } = await carregar(tx, perfil, id, "concluir");
+    const { c, pessoas } = await carregar(tx, perfil, id, opcoes.porAtividades ? "ver" : "concluir");
     const sem = async () => ({ resultado: "sem-mudanca" as const, compromisso: await respostaDe(tx, perfil, c), copia: null });
     const agora = new Date();
 
@@ -449,7 +494,7 @@ export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclus
         await repo.trocarParticipantes(tx, empresaId, copiaId, perfil.usuarioId, pessoas);
         const linha = await repo.atualizarCompromisso(tx, empresaId, id, {
           repeticaoFeitas: n, data: p.data, hora: p.hora || null, horaFim: horaFimCom(p.hora || null, duracao(c.hora, c.horaFim)),
-          subtarefas: subtarefasDe(c).map((s) => ({ ...s, concluida: false, concluidaEm: "" })), atualizadoPor: perfil.usuarioId
+          subtarefas: subtarefasDe(c).map((s) => ({ ...s, concluida: false, concluidaEm: "", concluidaPor: "", provaArquivoId: "" })), atualizadoPor: perfil.usuarioId
         });
         await repo.limparAdiamentos(tx, empresaId, id);
         await registrarHoraFora(tx, perfil, copiaId, agora);
@@ -464,18 +509,36 @@ export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclus
   });
 }
 
-/** Subtarefa marcada/desmarcada pelo estado desejado. */
-export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: string, concluida: boolean) {
+/**
+ * Atividade concluída/reaberta pelo estado desejado (P-58). Conclui o executor dela (por ser o executor) ou quem pode
+ * concluir o compromisso. Sem tela ligada, concluir pede a prova: um arquivo (foto…) enviado a este compromisso.
+ * A última atividade feita conclui o compromisso, pelo mesmo caminho do "concluir" (a repetição avança e zera as atividades).
+ */
+export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: string, concluida: boolean, provaArquivoId?: string, opcoes: { semExpediente?: boolean } = {}) {
   const empresaId = perfil.empresa.id;
-  return gravar(perfil, async (tx) => {
-    const { c } = await carregar(tx, perfil, id, "concluir");
+  const r = await gravar(perfil, { semExpediente: Boolean(opcoes.semExpediente) }, async (tx) => {
+    const { c, acesso } = await carregar(tx, perfil, id, "ver");
     const subs = subtarefasDe(c);
     const s = subs.find((x) => x.id === subId);
     if (!s) throw new ErroDominio("Atividade não encontrada.", 404, "AGENDA_SUBTAREFA_NAO_ENCONTRADA");
-    if (s.concluida === concluida) return respostaDe(tx, perfil, c);
-    const novas = subs.map((x) => (x.id === subId ? { ...x, concluida, concluidaEm: concluida ? new Date().toISOString() : "" } : x));
-    return respostaDe(tx, perfil, await repo.atualizarCompromisso(tx, empresaId, id, { subtarefas: novas, atualizadoPor: perfil.usuarioId }));
+    if ((s.executorId || c.gestorId) !== perfil.usuarioId && !acesso.concluir) throw semAcesso("concluir");
+    if (s.concluida === concluida) return { c, fechar: false };
+    let prova = s.provaArquivoId ?? "";
+    if (concluida && provaArquivoId) {
+      if (!(await repo.arquivoDoCompromisso(tx, empresaId, id, provaArquivoId))) throw invalido("A prova precisa ser um arquivo enviado a este compromisso.");
+      prova = provaArquivoId;
+    }
+    if (concluida && !c.vinculoTela && !prova) throw invalido("Mande uma foto ou um arquivo que prove que a atividade foi feita.");
+    const agora = new Date().toISOString();
+    const novas = subs.map((x) => (x.id === subId ? { ...x, concluida, concluidaEm: concluida ? agora : "", concluidaPor: concluida ? perfil.usuarioId : "", provaArquivoId: prova } : x));
+    const linha = await repo.atualizarCompromisso(tx, empresaId, id, { subtarefas: novas, atualizadoPor: perfil.usuarioId });
+    return { c: linha, fechar: concluida && !linha.concluida && novas.every((x) => x.concluida) };
   });
+  if (r.fechar) {
+    const fim = await concluir(perfil, id, r.c.repeticaoTipo && r.c.data ? { concluida: true, ocorrencia: r.c.data } : { concluida: true }, { porAtividades: true, semExpediente: Boolean(opcoes.semExpediente) });
+    return fim.compromisso;
+  }
+  return respostaDe(banco, perfil, r.c);
 }
 
 /* ---------- Excluir (esconder) ---------- */

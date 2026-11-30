@@ -317,7 +317,7 @@
     if (!lista) {
       try { lista = (JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1') || 'null') || {}).retiradas; } catch (e) { lista = null; }
     }
-    return (Array.isArray(lista) ? lista : []).map((g) => ({ id: g.id, nome: g.name, ativo: g.active !== false, subgrupos: (g.children || []).map((s) => ({ id: s.id, nome: s.name, ativo: s.active !== false })) }));
+    return (Array.isArray(lista) ? lista : []).map((g) => ({ id: g.id, nome: g.name, ativo: g.active !== false, subgrupos: (g.children || []).map((s) => ({ id: s.id, nome: s.name, ativo: s.active !== false, usaPatrimonio: s.usaPatrimonio !== false })) }));
   }
   /** Grupos de patrimônio (decisão do Rodrigo, 19/11/2026): dos grupos de retiradas, só o de Investimento (id fixo do cadastro: ret-g0). */
   const GRUPO_INVESTIMENTO = 'ret-g0';

@@ -21,7 +21,6 @@
   const { moeda, centavos } = C;
 
   const Dlg = window.CicluzCaixaTurnoDialogos;
-  const CAMINHO = 'Entradas · Vendas / Faturamento / Lançamentos / VND - Vendas / Turno do Caixa';
   const MOTIVOS = [
     'Falta de energia na loja', 'Oscilação ou pane elétrica', 'Internet caiu', 'Esbarrão em fio / cabo desconectado',
     'Computador travou, tive que reiniciar', 'Limpeza ou manutenção na loja', 'Atualização do sistema (Windows)', 'Outro',
@@ -34,7 +33,7 @@
   Dlg.aoMudar(() => atualizar());
 
   function abrir() {
-    if (!tela) tela = C.criarTela({ id: 'caixa-turno', titulo: 'VND - Turno do Caixa', caminho: CAMINHO, voltar: C.voltarVendas });
+    if (!tela) tela = C.criarTela({ id: 'caixa-turno', titulo: 'VND - Turno do Caixa', caminho: C.caminhoDoGrupo() + ' / Turno do Caixa', voltar: C.voltarVendas });
     tela.ativar();
     montar();
   }
@@ -217,7 +216,7 @@
       ['Lacre reservado para fechar este caixa', a.lacreFechamento],
     ];
     s.append(corpo(C.formulario(C.grupo(null, leituras.map(([t, v]) => C.linhaLeitura(t, v))))));
-    return s;
+    return C.recolhivel(s, 'turno-caixa-aberto');
   }
 
   /* ---------- 4. Resumo da operação ---------- */
@@ -276,7 +275,7 @@
       titulo: forma, detalhe: plural(qtd, 'venda', 'vendas'), direita: el('span', 'caixa-dinheiro', moeda(valor)),
     })));
     s.append(formas);
-    return s;
+    return C.recolhivel(s, 'turno-resumo-operacao');
   }
 
   /* ---------- 5. Ações: nova sangria e encerrar vendas ---------- */

@@ -65,6 +65,18 @@
   `cicluz-location-tree-v1`, pelo id; qualquer nível; **sem chave estrangeira**, porque `locais` é regravada inteira a cada
   envio; o servidor só confere o formato; a tela antiga, que não manda o campo, não apaga a área). Na tela, "Atividade" é o
   item de `subtarefas` (o nome do campo salvo não mudou). Árvore das telas do menu: `CicluzAgendaRotina.arvoreDoMenu()`.
+  **Atividades (P-58, 27/11/2026, sem migration):** cada item do jsonb `agenda_compromissos.subtarefas` ganhou `executorId`
+  (sem valor = o gestor), `supervisorIds`, `prazoDias`/`prazoHora` (distância da data do compromisso), `concluidaPor` e
+  `provaArquivoId` (arquivo de `agenda_arquivos` do mesmo compromisso). Campo que a tela não manda fica como estava (o
+  servidor junta pelo id); a tela manda as atividades por uma função só (`atividadeParaApi` em `dados.js`). Concluir a
+  atividade é só pelo `PUT …/subtarefas/:id` (executor ou quem conclui o compromisso; sem tela, com a prova); a última feita
+  conclui o compromisso. Envio de arquivo: caminho único `CicluzAgendaConversa.enviarArquivo`.
+  **Ações por atividade (0014, P-58, 30/11/2026):** a ação única do compromisso (`acao_tela`/`acao_quantidade`) saiu; cada
+  atividade tem `acoes` [{id, acao, quantidade, grupo}] no jsonb `subtarefas` (grupo de Produtos: "g" ou "g|s"; '' =
+  qualquer). `agenda_acoes_progresso` tem a chave (empresa, compromisso, ocorrência, atividade_id, acao_id). A contagem
+  (`acoes-tela.service.ts`) soma só para o executor da atividade; completas as ações, a atividade conclui e a última
+  conclui o compromisso. A migration levou cada ação antiga para uma atividade 'sub-acao-…' (título do compromisso, executor
+  = primeiro responsável ou o gestor) com o progresso. O ETag do GET /api/agenda traz o formato (`FORMATO_AGENDA`).
   **Respostas da P-46 (0009, 24/11/2026):** `agenda_grupos.area` (lista ligada a uma área do Acesso por Tela; membros com
   origem `area`, refeitos pela API quando as permissões mudam); `perfis_usuarios.colaborador_id` (conta ligada ao colaborador
   do cadastro, por id; um por conta); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores
@@ -144,7 +156,7 @@
   catálogo, histórico, cotações ou pedidos) recebe `categorias: ['produto']`; quem já tinha categoria ou não tem vínculo não
   é tocado; roda uma vez, em memória, e é gravada na próxima alteração. **Dado pessoal:** CPF e data de nascimento de fornecedor pessoa física e e-mails de contato passam a
   ir para o servidor junto com o documento do Compras (ver P-28).
-- `patrimonio-v1` (05/11/2026) — bens (RET - Patrimônios); desde 27/11/2026 também `tipos` (cadastro RET - Tipos de Patrimônio, usado no campo Tipo do bem, `[{ id, nome, ativo }]`, com o marcador `tiposIniciais`) e, em cada bem, o `tipoId` opcional (P-54). As duas chaves são sincronizadas e adotadas do aparelho
+- `patrimonio-v1` (05/11/2026) — bens (RET - Patrimônios); desde 27/11/2026 também `tipos` (cadastro RET - Tipos de Patrimônio, usado no campo Tipo do bem, `[{ id, nome, ativo }]`, com o marcador `tiposIniciais`) e, em cada bem, o `tipoId` opcional (P-54). Desde 29/11/2026 (P-65) cada tipo tem `grupoId` = id do subgrupo de RET - Grupos de Retiradas › INVESTIMENTO (`ret-g0s0`…`ret-g0s13`, os grupos do Anexo A), carga única com o marcador `tiposAnexoA` que só ACRESCENTA (tipo já existente com o mesmo nome ganha o grupo se não tinha). O grupo do bem continua em `grupoRetId`/`subgrupoRetId`. Em `cicluz-financial-hierarchy-v1`, o subgrupo de Investimento ganhou `usaPatrimonio` (ausente = sim); migração única `cicluz-investimento-anexo-a-v1`: renomeia os 6 subgrupos antigos só se ainda têm o nome antigo (mesmo id) e acrescenta os 8 que faltam. As duas chaves são sincronizadas e adotadas do aparelho
   (`servidor/shared/src/documentos.ts`); começam vazias, sem dado de exemplo.
   Em 15/11/2026 o bem ganhou três campos **opcionais** (mesma chave e mesma versão; bem antigo sem eles continua válido,
   sem migração): `pecas: [{ id, nome, marca, modelo, fornecedorId, grupoDespesaId, subgrupoDespesaId, valor, foto, ultimaTroca,
@@ -216,7 +228,7 @@ Rodar: `node tests/date-fields.cjs && node tests/field-validation.cjs`.
 ## Hierarquia Área › Cargo › Pessoa (24/11/2026, pedido do Rodrigo)
 A área (Área / Setor / Local) tem cargos; o cargo tem pessoas. **Vínculo sempre por ID**, uma só cópia de cada vínculo:
 - **Cargo**: id fixo. Os de referência já tinham o id estável `ref:N`; os cadastrados (`cicluz-cargos-v1`) ganharam o campo `id` (UUID) na primeira carga, sem mudar nome nem valor. O antigo `local:N` era a posição na lista e mudava a cada cargo novo, por isso não serve de vínculo. `jobsCurrent()` devolve `id` em cada cargo.
-- **Área ↔ Cargo**: cada nó da árvore (`cicluz-location-tree-v1`) tem `cargoIds` (ids dos cargos que existem nele). Editado em Área / Setor / Local › editar › "Cargos desta área". API: `CicluzLocationTree.cargosDaArea / definirCargosDaArea / areasComCargos`.
+- **Área ↔ Cargo**: cada nó da árvore (`cicluz-location-tree-v1`) tem `cargoIds` (ids dos cargos que existem nele). Desde 29/11/2026 **não** se edita mais na janela do lugar: o cargo entra pelo **Vincular cargo** do DES - Organograma Multifuncional (posto com horário), e `cargoIds` é refeito dos `postos` a cada gravação — um caminho só (o quadro "Cargos desta área" da janela saiu na junção com o main em 30/11/2026). API: `CicluzLocationTree.cargosDaArea / definirCargosDaArea / areasComCargos`.
 - **Pessoa ↔ Cargo**: `jobKey` (id do cargo) no colaborador (`cicluz-pessoas-v1`), **junto** do `jobName` (o nome continua, nunca é apagado). O cadastro grava os dois; a função continua obrigatória.
 - **Código**: `dist/hierarquia-dominio.js` (regras puras, testadas em `tests/hierarquia-dominio.cjs`) e `dist/hierarquia.js` (cola nos dados: `CicluzHierarquia.cargos / cargoIdPorNome / arvore / migrar / relatorio`).
 - **Migração** (uma vez, marca `cicluz-hierarquia-v1`, sem apagar nada): põe o `jobKey` nas pessoas pelo nome do cargo (só quando há UM cargo com o nome) e copia para as áreas os vínculos que já existiam nas Fichas de Cargos (`unitIds` por nome). O que não casa fica no relatório (`CicluzHierarquia.relatorio()`). A migração passa pelo código de cada módulo (location-tree e people), para não ser desfeita por dado velho em memória.
@@ -230,3 +242,24 @@ A área (Área / Setor / Local) tem cargos; o cargo tem pessoas. **Vínculo semp
 - **Horários Empresa (27/11/2026)** — `cicluz-compras-v1.horariosEmpresa = { version: 1, dias: { '1'…'6','0','feriado': { m, t, f } }, atualizadoEm }`, em que `m`, `t` e `f` (Manhã, Tarde e Funcionamento) são `{ abre, fecha }` em `HH:MM` (vazios = sem horário). Coleção nova e opcional (documento antigo abre sem ela, sem migração). Regras em `dist/acessos/horarios-empresa-dominio.js` (testadas em `tests/horarios-empresa-dominio.cjs`). Decisões em aberto: P-55 e P-56 (doc 11).
 
 - **Área ConPlus — laboratório (27/11/2026)** — chave nova e própria `cicluz-conplus-v1 = { version: 1, depara: { cargo, escala, filial, municipio, evento, banco: [{ id, de, para, descricao, cnpj }] }, vinculos: [{ id, cnpj, contrato, cpf, nome, origem, criadoEm }], eventos: { lancamentos: [{ id, cnpj, periodo, contrato, seq, evento, referencia, valor, criadoEm }], ultimoSeq: { 'cnpj|periodo|contrato': n } }, colaboradores: [{ id, cnpj, empresa, filial, contrato, nome, cpf, pis, admissao, demissao, tipoContrato, descrTipo, importadoEm, atualizadoEm }] }` (coleção `colaboradores` nova e opcional em 27/11/2026: documento antigo abre igual, sem migração; tem dado pessoal real, por isso fica só no aparelho). Fica **só neste aparelho** (não está na lista de documentos do servidor), como o Cadastro completo (P-11). O formulário de admissão não é guardado. Nenhuma chave existente mudou. Código em `dist/conplus/` (`campos-nli.js` = nome e campo de cada coluna, dos .nli da ConPlus; `regras-questor.js` = obrigatório/tipo/tamanho/valores aceitos de cada campo, gerado do S1; `rotulos-questor.js` = texto dos códigos; `eventos-conplus.js` = eventos de TNP, Lisboa e Burpiz no Zen; `layout.js` = colunas A–E; `dominio.js` = montagem, Windows-1252, conferência, leitura, SEQ, de-para e vínculo, testado em `tests/conplus-dominio.cjs`; `cadastro-questor.js` = pessoa do Cadastro do S2 → linhas A–D com o de-para do S1 e as pendências, **só lê** `cicluz-pessoas-v1`). `folhas-csv.js` passou a ligar o relatório ao cadastro pelo contrato (vínculo da área) quando a linha não traz CPF. Decisões em aberto: P-57 (doc 11).
+
+## Assinante e representante: gênero e país da nacionalidade (29/11/2026)
+
+Campos novos e opcionais em cada responsável (`empresas[i].responsaveis[j]`, `clientes[i].representante`, `fornecedores[i].representante`,
+cliente pessoa física com contrato) e em cada representante dele (`representacao.representantes[k]`): `genero` (`feminino` / `masculino`) e
+`nacionalidadePais` (código ISO de 2 letras). `nacionalidade` continua o texto que vai para o contrato, agora calculado pelo país e o gênero
+(`CicluzPaises.nacionalidade`). **Sem migração:** o texto antigo fica como estava; quando é reconhecido, o cadastro abre com o país marcado e o
+texto só muda quando a pessoa escolhe o gênero; texto não reconhecido aparece como "(cadastro anterior)".
+
+## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
+`cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
+subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
+até a migração da E4. `cicluz-horarios-funcionamento-v2` passou a ser chave sincronizada (`servidor/shared/src/documentos.ts`) e adotada do
+aparelho na primeira entrada. `window.CicluzHorarioFuncionamento` ganhou `novo(aoSalvar)` ("cria e volta"), `selo(h)` e `textoDaFaixa(f)`; `itens()` relê o aparelho.
+
+## Equipamento do subgrupo de vendas e nome da máquina (29/11/2026, P-64 E2)
+O bem de `cicluz-patrimonio-v1` ganhou `nomeMaquina` (o nome configurado no computador, o mesmo do histórico de vendas). Mora SÓ no bem; o subgrupo de
+`vendas[].children[]` guarda `patrimonioId` e edita esse campo pela ponte `CicluzProducaoServico.definirNomeMaquina(id, nome)` (entra no histórico do bem).
+Dois bens não podem ter o mesmo nome de máquina (maiúscula, minúscula e espaços não contam). Novos no serviço: `nomeDaMaquina(id)`,
+`bensParaEquipamento(atualId)`. A linha Computador saiu do subgrupo; `computerId` já gravado fica guardado (reserva) até a E4.
+Vendas dos PDVs e Abertura de Caixa (`CicluzCaixa.nomeDoEquipamento(sub)`) leem o nome da máquina do bem e, sem bem, o computador antigo.

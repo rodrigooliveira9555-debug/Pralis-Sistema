@@ -1,9 +1,10 @@
 /*
- * RET - Patrimônios: cadastro em seis etapas (17/11/2026). Desde 27/11/2026 (Washington) a 1ª etapa abre como CADASTRO SIMPLES (Nome, Tipo, Grupo, Marca, Modelo, Nº de série, Nº do patrimônio; o Tipo vem de RET - Tipos de Patrimônio) e a chave "Cadastro completo" abre o restante da etapa 1 e as etapas 2 a 6; o Simples salva direto e só o Nome é obrigatório (a Categoria passa a ser pedida no Completo). Trilha de etapas, no padrão numerado do cadastro de fornecedores (CicluzStepper):
- * 1 Cadastro e identificação · 2 Imagens e documentação · 3 Localização e responsabilidade · 4 Composição, peças e características
- * técnicas · 5 Aquisição, financeiro e depreciação · 6 Manutenção, controle e revisão. Avançar confere a etapa; Voltar e as
- * etapas numeradas permitem corrigir sem perder nada. Imagens e documentos ficam no IndexedDB de Documentações (nunca no
- * localStorage; só neste aparelho): o registro guarda apenas a referência { id, name, type, size }.
+ * RET - Patrimônios: cadastro do bem. Desde 29/11/2026 (Rodrigo, P-65 — Formulário de Cadastro de Patrimônio) é UMA página em blocos, sem trilha de
+ * etapas e sem a chave "Cadastro completo" (que somem): 1 Dados do patrimônio (sempre aberto e obrigatório: nome, grupo, tipo, plaqueta, descrição,
+ * conservação e situação; fotos; produção quando o bem é de produção) · 2 Dados técnicos · 3 Características · 4 Aquisição (com documentos,
+ * garantia e seguro) · 5 Depreciação · 6 Localização e responsável · 7 Manutenção periódica (com inspeções, peças e composição). Os blocos 2 a 7
+ * abrem pela chave Sim/Não; desligar só esconde. O formato do bem gravado não mudou. Imagens e documentos ficam no IndexedDB de Documentações (nunca
+ * no localStorage; só neste aparelho): o registro guarda apenas a referência { id, name, type, size }.
  * Só informação cadastral: nada aqui gera lançamento contábil, depreciação oficial, pagamento ou baixa (a baixa é um processo à parte).
  */
 (function () {
@@ -60,6 +61,8 @@
     atualiza();
   }
   const secao = (titulo, ...nos) => { const f = el('fieldset', 'compras-fieldset'); f.append(el('legend', null, titulo), ...nos); return f; };
+  /** Dica das chaves dos blocos 2 a 7: desligar só esconde, nada do que já foi preenchido se perde. */
+  const DICA_BLOCO = 'Sim: abre o bloco para preencher. Não: o bloco fica fechado (o que já foi preenchido continua guardado).';
 
   /* ---- Miniaturas e arquivos (IndexedDB de Documentações) ---- */
   const urls = new Map();
@@ -148,21 +151,35 @@
         if (v.categoria && !opcCategoria.some(([k]) => k === v.categoria)) opcCategoria.push([v.categoria, (nomeDe(D.CATEGORIAS, v.categoria) || v.categoria) + ' (cadastro anterior)']);
         const categoria = seletor(opcCategoria, v.categoria || opcoes.categoria || '', 'Selecione');
         if (opcoes.categoria) categoria.disabled = true;
-        // Grupo de patrimônio (19/11/2026, Rodrigo): o grupo e o subgrupo de RET - Grupos de Retiradas em que o bem fica, guardados por id.
-        // É por ele que o patrimônio aparece dentro do subgrupo na escolha do Objeto do contrato. Opcional; bem antigo continua sem grupo.
-        const gruposRet = (window.CicluzComprasDados && window.CicluzComprasDados.gruposPatrimonio) ? window.CicluzComprasDados.gruposPatrimonio() : []; // só Investimento
-        const nomeRet = (t) => (typeof formatSystemName === 'function' ? formatSystemName(t) : t);
-        const valorRet = v.grupoRetId ? v.grupoRetId + '|' + (v.subgrupoRetId || '') : '';
-        const opcRet = gruposRet.flatMap((g) => (g.subgrupos.length ? g.subgrupos.filter((s2) => (g.ativo && s2.ativo) || valorRet === g.id + '|' + s2.id).map((s2) => [g.id + '|' + s2.id, nomeRet(g.nome) + ' › ' + nomeRet(s2.nome)]) : (g.ativo || valorRet === g.id + '|' ? [[g.id + '|', nomeRet(g.nome)]] : [])));
-        if (valorRet && !opcRet.some(([k]) => k === valorRet)) opcRet.push([valorRet, 'Grupo removido']);
-        const grupoRet = seletor(opcRet, valorRet, 'Selecione');
+        // Grupo (P-65, 29/11/2026, Rodrigo): UM campo só — o subgrupo de RET - Grupos de Retiradas › INVESTIMENTO em que o bem fica (Máquinas, Informática,
+        // Vitrines / Balcões…, os grupos do Anexo A do Formulário de Cadastro de Patrimônio), guardado por id em grupoRetId / subgrupoRetId como desde 19/11/2026
+        // (é por ele que o patrimônio aparece no subgrupo na escolha do Objeto do contrato). Só subgrupos ativos e com "Usa no patrimônio", mais o que o bem já
+        // tem. O grupo filtra o Tipo; escolher o tipo traz o grupo dele. Opcional; bem antigo sem grupo continua sem grupo.
+        const INV = 'ret-g0';
+        const grupoDoBem = v.grupoRetId ? v.grupoRetId + '|' + (v.subgrupoRetId || '') : (SV.grupoDoTipo(v.tipoId) ? INV + '|' + SV.grupoDoTipo(v.tipoId) : '');
+        const opcGrupo = SV.gruposDoBem((grupoDoBem.split('|')[1]) || '').map((g) => [INV + '|' + g.id, g.nome + (g.ativo === false || g.usaPatrimonio === false ? ' (inativo)' : '')]);
+        if (grupoDoBem && !opcGrupo.some(([k]) => k === grupoDoBem)) opcGrupo.push([grupoDoBem, grupoDoBem === INV + '|' ? 'Investimento (sem subgrupo)' : 'Grupo removido']);
+        const grupoRet = seletor(opcGrupo, grupoDoBem, opcGrupo.length ? 'Selecione' : 'Cadastre em RET - Grupos de Retiradas › Investimento');
         const nome = texto(v.nome, { maxLength: 120, placeholder: 'Ex.: Notebook, Forno industrial, Geladeira' });
         const nomeTec = texto(v.nomeTecnico, { maxLength: 200, placeholder: 'Ex.: Notebook Dell Latitude 5440' });
         const marca = texto(v.marca); const modelo = texto(v.modelo); const serie = livre(texto(v.numeroSerie, { maxLength: 80 }));
         const numero = livre(texto(v.numeroPatrimonio, { maxLength: 40 }));
-        // Tipo do bem (Notebook, Computador, Celular…): só os tipos do cadastro RET - Tipos de Patrimônio (SV.tiposDoBem); o bem guarda só o id. Sem tipo cadastrado, a lista avisa onde cadastrar.
-        const opcTipo = SV.tiposDoBem(v.tipoId).map((x) => [x.id, x.nome + (x.ativo === false ? ' (inativo)' : '')]);
-        const tipoItem = seletor(opcTipo, v.tipoId || '', opcTipo.length ? 'Selecione' : 'Cadastre em RET - Tipos de Patrimônio');
+        // Tipo (RET - Tipos de Patrimônio, só os do grupo escolhido); o bem guarda só o id do tipo.
+        const subgrupoEscolhido = () => (grupoRet.value.startsWith(INV + '|') ? grupoRet.value.split('|')[1] : '');
+        const tipoItem = seletor([], '');
+        function pintarTipos() {
+          const antes = tipoItem.value || (tipoItem.dataset.pintado ? '' : v.tipoId || '');
+          const g = subgrupoEscolhido();
+          const manter = antes && (!g || SV.grupoDoTipo(antes) === g) ? antes : '';
+          const opc = SV.tiposDoBem(manter, g).map((x) => [x.id, x.nome + (x.ativo === false ? ' (inativo)' : '')]);
+          tipoItem.replaceChildren(new Option(opc.length ? 'Selecione' : g ? 'Nenhum tipo neste grupo' : 'Cadastre em RET - Tipos de Patrimônio', ''), ...opc.map(([id, n]) => new Option(n, id)));
+          tipoItem.value = manter; tipoItem.dataset.pintado = '1';
+        }
+        pintarTipos();
+        grupoRet.addEventListener('change', pintarTipos);
+        tipoItem.addEventListener('change', () => { const g = SV.grupoDoTipo(tipoItem.value); if (g && subgrupoEscolhido() !== g && [...grupoRet.options].some((o) => o.value === INV + '|' + g)) { grupoRet.value = INV + '|' + g; pintarTipos(); } });
+        // Nome da máquina (P-64 E2): o nome configurado no computador, o mesmo do histórico de vendas; também se edita no subgrupo de VND - Grupos de Vendas.
+        const nomeMaq = livre(texto(v.nomeMaquina, { maxLength: 60, placeholder: 'Ex.: TNP-PC-CXPDV-1' }));
         const gerar = bolinha('Gerar o próximo número de patrimônio', '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>', () => { numero.value = PD.proximoNumero(S.patrimonio.dados.bens.filter((x) => !b || x.id !== b.id)); });
         const valor = dinheiroInput(v.valor);
         const descricao = area(v.descricao, 3);
@@ -178,8 +195,8 @@
         const unidade = seletor(opcUnidade, v.unidade || '', 'Unidade'); const quantidade = entrada('number', v.quantidade != null ? v.quantidade : '', { min: 1, step: 1, inputMode: 'numeric', placeholder: 'Ex.: 1' });
         const conjunto = U.quadroSituacao('Individual ou conjunto', Boolean(v.conjunto), { textos: ['Conjunto', 'Individual'], dica: 'Conjunto: um cadastro que representa várias unidades iguais.' });
         const audio = window.CicluzAudioNota.criar({ rotulo: '', classe: 'compras-largo', aoSalvar: 'o bem' }); audio.definir(v.audio || null);
-        const rotSit = el('div', 'compras-campo compras-largo'); rotSit.append(el('span', 'compras-rotulo', 'Situação patrimonial'), chipsSit);
-        const rotCons = el('div', 'compras-campo compras-largo'); rotCons.append(el('span', 'compras-rotulo', 'Estado de conservação'), chipsCons);
+        const rotSit = el('div', 'compras-campo compras-largo'); rotSit.append(el('span', 'compras-rotulo', 'Situação patrimonial *'), chipsSit);
+        const rotCons = el('div', 'compras-campo compras-largo'); rotCons.append(el('span', 'compras-rotulo', 'Estado de conservação *'), chipsCons);
         const sitNota = el('p', 'profiles-note compras-largo', 'Situação não é exclusão: o cadastro e o histórico continuam. Para dar baixa, use o botão Baixar da lista ou da ficha.');
         // Produção (só MAC, MOB e as categorias antigas equivalentes): capacidade, unidade e utensílios usados.
         const usoProd = U.quadroSituacao('Este equipamento ou mobiliário é utilizado na produção?', v.usadoNaProducao != null ? Boolean(v.usadoNaProducao) : Boolean(v.capacidade), { textos: ['Sim', 'Não'], aoMudar: () => pintarProducao() });
@@ -213,23 +230,13 @@
           const ehProd = PD.CATEGORIAS_PRODUCAO.includes(categoria.value);
           mostrar(secProducao, ehProd); mostrar(boxProd, ehProd && usoProd.ativo); mostrar(boxUt, usaUt.ativo); pintarCap();
         }
-        // Especificação técnica: o controle fica aqui; os campos ficam na etapa 4 (uma só vez).
+        // Dados técnicos (bloco 2): "Informar dados técnicos?" é a chave do bloco e continua gravada como informarEspecificacao.
         const tec0 = v.tecnicas || {};
-        const temDadosEspec = Boolean(Object.keys(tec0).length || v.dimensoesFisicas || (v.materiais || []).length || (v.energia && v.energia !== 'nenhuma'));
-        const espec = U.quadroSituacao('Informar especificação técnica?', v.informarEspecificacao != null ? Boolean(v.informarEspecificacao) : temDadosEspec, { textos: ['Sim', 'Não'], aoMudar: () => pintarEspec() });
-        const secEspec1 = secao('Especificação técnica', espec);
-        const e1 = el('div', 'compras-etapa');
-        // Cadastro Simples (27/11/2026): só estes campos; a chave abaixo abre o restante da etapa 1 e as etapas 2 a 6. Aberto já ligado para o bem que tem dados do completo.
-        const completoInicial = Boolean(b && (v.categoria || v.nomeTecnico || v.descricao || v.valor != null || v.localId || (v.imagens || []).length || (v.documentos || []).length || (v.pecas || []).length));
-        const completoTodo = el('div', 'patrimonio-completo');
-        const campoNumero = (() => { const l = el('label', 'compras-campo'); const ln = el('div', 'patrimonio-linha-campo'); numero.setAttribute('aria-label', 'Número do patrimônio'); ln.append(numero, gerar); l.append(el('span', 'compras-rotulo', 'Número do patrimônio'), ln, el('small', 'profiles-note', 'Único entre os bens; deixe em branco ou gere o próximo.')); return l; })();
-        const chaveCompleto = U.quadroSituacao('Abrir o cadastro completo?', completoInicial, { textos: ['Ligado', 'Desligado'], dica: 'Desligado: só os campos acima, e o Salvar já vale. Ligado: abre o resto do cadastro, em seis etapas.', aoMudar: () => { ir(atual); } });
-        completoTodo.append(secao('Identificação complementar', campo('Categoria *', categoria), campo('Nome técnico', nomeTec),
-          campo('Valor do Patrimônio (R$)', valor.no), campo('Descrição detalhada', descricao), audio.no),
-        secao('Classificação', campo('Tipo de bem', tipoBem), campo('Natureza', natureza), rotSit, sitNota, rotCons, campo('Data de cadastro', dataCad)),
-        secao('Quantidade', campo('Unidade de medida', unidade), campo('Quantidade de unidades', quantidade), conjunto),
-        secEspec1, secProducao);
-        e1.append(secao('Cadastro simples', campo('Nome simplificado *', nome), campo('Tipo', tipoItem), campo('Grupo de patrimônio', grupoRet), campo('Marca', marca), campo('Modelo', modelo), campo('Número de série', serie), campoNumero), secao('Cadastro completo', chaveCompleto), completoTodo);
+        const temDadosEspec = Boolean(['fabricante', 'frequencia', 'especificacoes', 'observacoes', 'voltagem'].some((k) => tec0[k]) || (v.energia && v.energia !== 'nenhuma') || v.fichaTecnica || v.medidas);
+        const espec = U.quadroSituacao('Informar dados técnicos?', v.informarEspecificacao != null ? Boolean(v.informarEspecificacao) : temDadosEspec, { textos: ['Sim', 'Não'], aoMudar: () => pintarBlocos() });
+        espec.title = DICA_BLOCO;
+        // Número do patrimônio = a plaqueta do documento (único entre os bens; obrigatório no bloco 1).
+        const campoNumero = (() => { const l = el('label', 'compras-campo'); const ln = el('div', 'patrimonio-linha-campo'); numero.setAttribute('aria-label', 'Número do patrimônio (plaqueta)'); ln.append(numero, gerar); l.append(el('span', 'compras-rotulo', 'Número do patrimônio (plaqueta) *'), ln, el('small', 'profiles-note', 'Único entre os bens; digite o da plaqueta ou gere o próximo.')); return l; })();
         // Tipo de bem sugerido pela categoria, enquanto a pessoa não escolher.
         let tipoTocado = Boolean(v.tipoBem);
         tipoBem.addEventListener('change', () => { tipoTocado = true; });
@@ -317,10 +324,11 @@
           }));
           if (!documentos.length) listaDocs.append(el('p', 'profiles-note', 'Nenhum documento anexado. Nota fiscal, garantia, manual, laudos e contratos podem ser anexados aqui (PDF, JPEG, PNG ou WebP, até 10 MB).'));
         }
-        const e2 = el('div', 'compras-etapa');
-        e2.append(secao('Galeria de imagens', el('div', 'compras-form-rodape compras-largo patrimonio-barra'), contaImg, galeria, fotoIn, cameraIn, trocaIn, el('small', 'profiles-note', 'JPEG, PNG ou WebP, até 10 MB. A principal aparece na lista e na ficha. Os arquivos ficam neste aparelho.')),
-          secao('Documentos', el('div', 'compras-form-rodape compras-largo patrimonio-barra-docs'), listaDocs, docIn), msgArq);
-        e2.querySelector('.patrimonio-barra').append(fotoBotao, camBotao); e2.querySelector('.patrimonio-barra-docs').append(docsBotao); if (window.CicluzScanner) e2.querySelector('.patrimonio-barra-docs').append(escanearDoc);
+        // Fotos (bloco 1) e Documentos (bloco 4, Aquisição: nota fiscal, garantia, manual…).
+        const barraFotos = el('div', 'compras-form-rodape compras-largo patrimonio-barra'); barraFotos.append(fotoBotao, camBotao);
+        const secFotos = secao('Fotos', barraFotos, contaImg, galeria, fotoIn, cameraIn, trocaIn, el('small', 'profiles-note', 'Frente, verso, laterais, etiqueta do fabricante e plaqueta. JPEG, PNG ou WebP, até 10 MB. A principal aparece na lista e na ficha. Os arquivos ficam neste aparelho.'), msgArq);
+        const barraDocs = el('div', 'compras-form-rodape compras-largo patrimonio-barra-docs'); barraDocs.append(docsBotao); if (window.CicluzScanner) barraDocs.append(escanearDoc);
+        const secDocs = secao('Documentos', barraDocs, listaDocs, docIn);
 
         /* ---------- Etapa 3 ---------- */
         const sessaoEmpresa = window.CicluzSessao && window.CicluzSessao.perfil && window.CicluzSessao.perfil.empresa ? window.CicluzSessao.perfil.empresa.nome : '';
@@ -403,13 +411,12 @@
             },
           });
         }
-        const e3 = el('div', 'compras-etapa');
-        e3.append(secao('Localização', campo('Empresa proprietária', empresa, 'Preenchida com a empresa atual.'), campo('CNPJ da empresa', cnpj, cnpjDoCadastro || loc.cnpj ? 'Do cadastro de empresas.' : 'CNPJ não encontrado no cadastro de empresas: informe uma vez.'), campo('Unidade ou filial', unidadeLoc), campo('Estabelecimento', estab),
+        const barraMov = el('div', 'compras-form-rodape compras-largo patrimonio-barra-mov'); barraMov.append(botao('Registrar movimentação', janelaMov, 'btn secondary'));
+        const secoesLocal = [secao('Localização', campo('Empresa proprietária', empresa, 'Preenchida com a empresa atual.'), campo('CNPJ da empresa', cnpj, cnpjDoCadastro || loc.cnpj ? 'Do cadastro de empresas.' : 'CNPJ não encontrado no cadastro de empresas: informe uma vez.'), campo('Unidade ou filial', unidadeLoc), campo('Estabelecimento', estab),
           campo('Local do patrimônio (Área › Setor › Subsetor)', local, S.locais().length ? 'Da árvore de DES - Cadastros Geral Colaboradores.' : 'Cadastre a árvore em Saídas · Despesas → Cadastros Geral Colaboradores.'),
           campo('Departamento', departamento), campo('Ambiente', ambiente), campo('Sala', sala), campo('Andar', andar), campo('Localização detalhada', localizacaoDet)),
         secao('Responsável pelo patrimônio', boxResp, campo('Responsável atual', respNome), campo('Cargo ou função', respCargo), campo('Departamento do responsável', respDep), campo('Data de atribuição', respData), campo('Tipo de responsabilidade', respTipo)),
-        secao('Movimentações', el('div', 'compras-form-rodape compras-largo patrimonio-barra-mov'), tabMovs));
-        e3.querySelector('.patrimonio-barra-mov').append(botao('Registrar movimentação', janelaMov, 'btn secondary'));
+        secao('Movimentações', barraMov, tabMovs)];
 
         /* ---------- Etapa 4 ---------- */
         const dm0 = v.dimensoesFisicas || {};
@@ -462,9 +469,11 @@
           } else i = longo ? area(tec[k], 2) : texto(tec[k], { maxLength: 120 });
           const c = campo(rot, i); if (longo) c.classList.add('compras-largo'); camposTec[k] = c; camposTec[k].entrada = i;
         });
-        function pintarTecnicas() { const ok = PD.camposTecnicos(categoria.value).filter((k) => !PD.TECNICAS_OCULTAS.includes(k)); PD.TECNICAS.forEach(([k]) => mostrar(camposTec[k], ok.includes(k))); mostrar(camposTec.voltagem, ok.includes('voltagem') || energia.value !== 'nenhuma'); mostrar(prod, PD.CATEGORIAS_UTENSILIO.includes(categoria.value) || Boolean(v.medidas)); notaTec.textContent = categoria.value ? 'Outros dados técnicos de ' + (nomeDe(D.CATEGORIAS, categoria.value) || 'a categoria') + '.' : 'Escolha a categoria na etapa 1 para ver os dados técnicos que se aplicam.'; }
+        // Ano de fabricação (bloco 1) e cor (bloco 3) valem para todo bem, como no documento do P-65: não dependem da categoria.
+        const SEMPRE_VISIVEIS = ['anoFabricacao', 'cor'];
+        function pintarTecnicas() { const ok = PD.camposTecnicos(categoria.value).filter((k) => !PD.TECNICAS_OCULTAS.includes(k)); PD.TECNICAS.forEach(([k]) => mostrar(camposTec[k], SEMPRE_VISIVEIS.includes(k) || ok.includes(k))); mostrar(camposTec.voltagem, ok.includes('voltagem') || energia.value !== 'nenhuma'); mostrar(prod, PD.CATEGORIAS_UTENSILIO.includes(categoria.value) || Boolean(v.medidas)); notaTec.textContent = categoria.value ? 'Outros dados técnicos de ' + (nomeDe(D.CATEGORIAS, categoria.value) || 'a categoria') + '.' : 'Escolha a categoria (bloco 1, Outras informações) para ver os dados técnicos que se aplicam.'; }
         const notaTec = el('p', 'profiles-note compras-largo');
-        // Medidas úteis do utensílio para a Produção (formas, assadeiras): campos de hoje, sem mudança. A capacidade passou para a etapa 1.
+        // Medidas úteis do utensílio para a Produção (formas, assadeiras): campos de hoje, sem mudança. A capacidade fica no bloco 1 (Produção).
         const larg = entrada('text', v.medidas ? String(v.medidas.largura).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'cm' }); const comp = entrada('text', v.medidas ? String(v.medidas.comprimento).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'cm' });
         const prod = secao('Medidas para a produção', campo('Largura (cm)', larg), campo('Comprimento (cm)', comp), U.nota('Medidas úteis do utensílio (forma, assadeira) usadas pela Produção.'));
         // Ficha técnica do equipamento: um documento (PDF ou imagem) anexado ou digitalizado; Substituir troca, Remover tira antes de salvar.
@@ -524,19 +533,13 @@
         boxVinc.append(el('div', 'compras-form-rodape'), listaVinc, msgVinc, el('small', 'profiles-note', 'Cada bem vinculado continua com a sua identificação e o seu valor: o valor dele não soma ao deste patrimônio (sem dupla contagem).'));
         boxVinc.firstChild.append(selVinc, addVinc);
         function pintarComposto() { mostrar(boxVinc, composto.ativo); }
-        const e4 = el('div', 'compras-etapa');
-        // Especificação técnica (19/11/2026): fica na etapa 1, dentro do bloco ligado por "Informar especificação técnica?", em grupos de preenchimento.
-        const sub = (t, ...nos) => { const f = el('fieldset', 'compras-fieldset patrimonio-sub'); f.append(el('legend', null, t), ...nos); return f; };
-        const boxEspec = el('div', 'compras-largo patrimonio-espec');
-        boxEspec.append(sub('Identificação técnica', camposTec.fabricante, camposTec.anoFabricacao),
-          sub('Energia e consumo', camposTec.voltagem, campo('Tipo de Energia', energia), boxGas, boxEle, boxSol),
-          sub('Dimensões e características físicas', campo('Altura', dimAlt), campo('Largura', dimLarg), campo('Profundidade', dimProf), campo('Unidade das dimensões', dimUn), campo('Peso', pesoVal), campo('Unidade do peso', pesoUn), materiais.no),
-          sub('Outras informações técnicas', notaTec, camposTec.frequencia, camposTec.cor, camposTec.especificacoes, camposTec.observacoes), secFicha);
-        secEspec1.append(boxEspec);
-        function pintarEspec() { mostrar(boxEspec, espec.ativo); }
-        e4.append(prod,
-          secao('Peças e componentes', indic, el('div', 'compras-form-rodape compras-largo patrimonio-barra-pecas'), tabPecas), secao('Patrimônio composto', composto, boxVinc));
-        e4.querySelector('.patrimonio-barra-pecas').append(botao('Adicionar peça', () => janelaPeca(null, (n) => { pecas.push({ ...n, id: S.novoId('peca') }); desenharPecas(); }), 'btn secondary'));
+        // Bloco 2 (Dados técnicos) e bloco 3 (Características), como no Formulário de Cadastro de Patrimônio (P-65, 29/11/2026).
+        const secoesTecnicas = [secao('Identificação técnica', camposTec.fabricante),
+          secao('Energia e consumo', camposTec.voltagem, campo('Tipo de Energia', energia), boxGas, boxEle, boxSol),
+          secao('Outras informações técnicas', notaTec, camposTec.frequencia, camposTec.especificacoes, camposTec.observacoes), secFicha, prod];
+        const secCaracteristicas = secao('Dimensões e material', campo('Altura', dimAlt), campo('Largura', dimLarg), campo('Profundidade', dimProf), campo('Unidade das dimensões', dimUn), campo('Peso', pesoVal), campo('Unidade do peso', pesoUn), camposTec.cor, materiais.no);
+        const barraPecas = el('div', 'compras-form-rodape compras-largo patrimonio-barra-pecas'); barraPecas.append(botao('Adicionar peça', () => janelaPeca(null, (n) => { pecas.push({ ...n, id: S.novoId('peca') }); desenharPecas(); }), 'btn secondary'));
+        const secoesComposicao = [secao('Peças e componentes', indic, barraPecas, tabPecas), secao('Patrimônio composto', composto, boxVinc)];
 
         /* ---------- Etapa 5 ---------- */
         const tipoAq = seletor(PD.TIPOS_AQUISICAO, fin.tipoAquisicao || '', 'Selecione'); const dAq = dt(fin.dataAquisicao); const dRec = dt(fin.dataRecebimento); const dOp = dt(fin.dataOperacao);
@@ -561,20 +564,19 @@
         function pintarGarSeg() { mostrar(gBox, garPossui.ativo); mostrar(sBox, segPossui.ativo); }
         const docAtual = { garantia: gar.documentoId || '', inspecao: insp.documentoId || '', manutencao: '' };
         const selecionaveis = [];
-        function pintarSelectsDoc() { selecionaveis.forEach(([sel, chave]) => { const antes = sel.value || docAtual[chave] || ''; sel.replaceChildren(new Option(documentos.length ? 'Sem documento' : 'Anexe na etapa 2', ''), ...documentos.map((d) => new Option((nomeDe(PD.TIPOS_DOCUMENTO, d.tipo) ? nomeDe(PD.TIPOS_DOCUMENTO, d.tipo) + ' — ' : '') + d.name, d.id))); sel.value = documentos.some((d) => d.id === antes) ? antes : ''; docAtual[chave] = sel.value; }); }
+        function pintarSelectsDoc() { selecionaveis.forEach(([sel, chave]) => { const antes = sel.value || docAtual[chave] || ''; sel.replaceChildren(new Option(documentos.length ? 'Sem documento' : 'Anexe em Aquisição › Documentos', ''), ...documentos.map((d) => new Option((nomeDe(PD.TIPOS_DOCUMENTO, d.tipo) ? nomeDe(PD.TIPOS_DOCUMENTO, d.tipo) + ' — ' : '') + d.name, d.id))); sel.value = documentos.some((d) => d.id === antes) ? antes : ''; docAtual[chave] = sel.value; }); }
         selecionaveis.push([gDoc, 'garantia']);
-        const e5 = el('div', 'compras-etapa');
-        e5.append(secao('Aquisição', campo('Tipo de aquisição', tipoAq), campo('Data de aquisição', dAq), campo('Data de recebimento', dRec), campo('Data de entrada em operação', dOp), campo('Fornecedor', fornecedor, 'Do cadastro de fornecedores (vínculo pelo id).'),
+        const secAquisicao = secao('Aquisição', campo('Tipo de aquisição', tipoAq), campo('Data de aquisição', dAq), campo('Data de recebimento', dRec), campo('Data de entrada em operação', dOp), campo('Fornecedor', fornecedor, 'Do cadastro de fornecedores (vínculo pelo id).'),
           campo('Número da nota fiscal', nf), campo('Série da nota fiscal', serieNf), campo('Valor de aquisição (R$)', vAq.no), campo('Frete (R$)', frete.no), campo('Instalação (R$)', instal.no), campo('Custos adicionais (R$)', custos.no), campo('Descontos (R$)', descontos.no),
-          campo('Valor total de aquisição (R$)', totalAq, 'Aquisição + frete + instalação + custos − descontos. Só informativo.'), campo('Moeda', moeda)),
+          campo('Valor total de aquisição (R$)', totalAq, 'Aquisição + frete + instalação + custos − descontos. Só informativo.'), campo('Moeda', moeda));
         // Depreciação (19/11/2026): só o essencial nesta versão. "Grupo patrimonial" (já é a Categoria) e "Valor contábil informado" (já há o valor do patrimônio e o de aquisição) saíram da tela;
         // o que já estava gravado neles continua guardado. Nenhum cálculo, taxa ou lançamento: os critérios contábeis ainda serão definidos.
-        secao('Depreciação', U.nota('Estrutura simplificada nesta versão: critérios e cálculos contábeis serão definidos depois. O sistema não calcula depreciação nem gera lançamento.'),
+        const secDepreciacao = secao('Depreciação', U.nota('Estrutura simplificada nesta versão: critérios e cálculos contábeis serão definidos depois. O sistema não calcula depreciação nem gera lançamento.'),
           campo('Método de depreciação', metodo, 'Nem todo patrimônio é depreciável.'), campo('Vida útil estimada (meses)', vida), campo('Data de início de depreciação', iniDep), campo('Valor residual estimado (R$)', residual.no),
-          campo('Conta contábil', conta), campo('Centro de custo', centroCusto), campo('Observações contábeis', obsCont)),
-        secao('Garantia', garPossui, gBox), secao('Seguro', segPossui, sBox));
+          campo('Conta contábil', conta), campo('Centro de custo', centroCusto), campo('Observações contábeis', obsCont));
+        const secGarantia = secao('Garantia', garPossui, gBox); const secSeguro = secao('Seguro', segPossui, sBox);
 
-        /* ---------- Etapa 6 ---------- */
+        /* ---------- Manutenção periódica (bloco 7) ---------- */
         const exige = U.quadroSituacao('Exige manutenção periódica?', Boolean(man.exige || v.revisao), { textos: ['Sim', 'Não'], aoMudar: () => pintarMan() });
         const tipoMan = seletor(PD.TIPOS_MANUTENCAO, man.tipo || '', 'Selecione'); const manCada = meses(v.revisao?.intervaloMeses); const manUltima = dt(v.revisao?.ultima); const manProxima = dt(v.revisao?.proxima);
         const manResp = texto(man.responsavel); const manForn = seletor(opcoesFornecedor(man.fornecedorId), man.fornecedorId || '', 'Sem fornecedor ou prestador'); const manCusto = dinheiroInput(man.custoEstimado); const manObs = area(man.obs, 2);
@@ -603,7 +605,7 @@
             titulo: m ? 'Editar manutenção' : 'Registrar manutenção', ...cores, largo: true, rotuloSalvar: 'Salvar manutenção',
             montar: (f2) => {
               const x = m || {}; const data = entrada('date', x.data || ''); const tipo = seletor(PD.TIPOS_MANUTENCAO, x.tipo || '', 'Selecione'); const desc = area(x.descricao, 2); const quem = texto(x.responsavel); const pc = livre(texto(x.pecas, { maxLength: 200, placeholder: 'Peças trocadas neste serviço' }));
-              const custo = dinheiroInput(x.custo); const doc = el('select'); doc.replaceChildren(new Option(documentos.length ? 'Sem documento' : 'Anexe na etapa 2', ''), ...documentos.map((d) => new Option(d.name, d.id))); doc.value = x.documentoId || (x.documento && x.documento.id) || '';
+              const custo = dinheiroInput(x.custo); const doc = el('select'); doc.replaceChildren(new Option(documentos.length ? 'Sem documento' : 'Anexe em Aquisição › Documentos', ''), ...documentos.map((d) => new Option(d.name, d.id))); doc.value = x.documentoId || (x.documento && x.documento.id) || '';
               const prox = entrada('date', x.proxima || ''); const sit = seletor(PD.SITUACOES_MANUTENCAO, x.situacao || 'realizada');
               f2.append(campo('Data *', data), campo('Tipo *', tipo), campo('Descrição do serviço *', desc), campo('Responsável', quem), campo('Peças substituídas', pc), campo('Custo (R$)', custo.no), campo('Documento', doc), campo('Próxima manutenção', prox), campo('Situação', sit));
               return { data, tipo, desc, quem, pc, custo, doc, prox, sit };
@@ -621,15 +623,43 @@
         const iDoc = el('select'); const iObs = area(insp.obs, 2); selecionaveis.push([iDoc, 'inspecao']);
         const inspBox = el('div', 'patrimonio-condicional'); inspBox.append(campo('Tipo de inspeção', iTipo), campo('Última inspeção', iUlt), campo('Próxima inspeção', iProx), campo('Resultado', iRes), campo('Responsável', iResp), campo('Documento comprobatório', iDoc), campo('Observações', iObs));
         function pintarInsp() { mostrar(inspBox, inspPossui.ativo); }
-        const baixaCartao = el('div', 'patrimonio-baixa compras-largo');
-        const revisao = el('div', 'compras-largo patrimonio-revisao');
-        const e6 = el('div', 'compras-etapa');
-        e6.append(secao('Manutenção', exige, manBox), secao('Histórico de manutenção', el('div', 'compras-form-rodape compras-largo patrimonio-barra-man'), tabMan),
-          secao('Inspeções e conformidade', inspPossui, inspBox), secao('Baixa patrimonial', baixaCartao), secao('Revisão final', revisao));
-        e6.querySelector('.patrimonio-barra-man').append(botao('Registrar manutenção', () => janelaMan(null, (n) => { manutencoes.push(n); manutencoes.sort((a, c) => a.data.localeCompare(c.data)); desenharMan(); }), 'btn secondary'));
-        baixaCartao.append(el('p', 'profiles-note', v.baixa ? 'Baixado em ' + dataBR(v.baixa.data) + ' (' + nomeDe(PD.MOTIVOS_BAIXA, v.baixa.motivo) + ').' + (v.baixa.observacao ? ' ' + v.baixa.observacao : '') : 'A baixa patrimonial é um processo à parte, com motivo, data e confirmação: use o botão Baixar da lista ou da ficha. Ela não apaga o histórico nem faz baixa contábil.'));
+        const barraMan = el('div', 'compras-form-rodape compras-largo patrimonio-barra-man'); barraMan.append(botao('Registrar manutenção', () => janelaMan(null, (n) => { manutencoes.push(n); manutencoes.sort((a, c) => a.data.localeCompare(c.data)); desenharMan(); }), 'btn secondary'));
+        const secoesManutencao = [secao('Manutenção', exige, manBox), secao('Histórico de manutenção', barraMan, tabMan), secao('Inspeções e conformidade', inspPossui, inspBox)];
+        // A baixa é um processo à parte (botão Baixar da lista ou da ficha); o bem baixado mostra aqui, no bloco 1, quando e por quê.
+        const baixaNota = v.baixa ? el('p', 'profiles-note compras-largo', 'Baixado em ' + dataBR(v.baixa.data) + ' (' + nomeDe(PD.MOTIVOS_BAIXA, v.baixa.motivo) + ').' + (v.baixa.observacao ? ' ' + v.baixa.observacao : '')) : null;
 
-        /* ---------- Leitura, revisão e navegação ---------- */
+        /* ---------- Blocos do cadastro (P-65, 29/11/2026, Rodrigo — Formulário de Cadastro de Patrimônio) ----------
+         * Uma página só, sem trilha de etapas: o bloco 1 (Dados do patrimônio) sempre aberto e obrigatório; os blocos 2 a 7 começam com a chave
+         * Sim/Não, que abre o bloco para preencher. Desligar só esconde (o que já foi preenchido continua guardado). A chave nasce ligada quando o
+         * bem já tem dados no bloco. Dados de produção não tem chave: aparece no bloco 1 quando o bem é de produção. */
+        // Valores que o próprio cadastro põe sozinho (moeda, total calculado, empresa e CNPJ atuais) não contam como 'tem dados'.
+        const tem = (o, ignorar = []) => Boolean(o && Object.entries(o).some(([k, x]) => !ignorar.includes(k) && x !== '' && x != null && x !== false && x !== 0 && !(Array.isArray(x) && !x.length)));
+        // A dica vai como texto de ajuda (title): embaixo da chave ela encavalava no título em 320 px.
+        const chaveBloco = (titulo, ligado) => { const q = U.quadroSituacao(titulo, ligado, { textos: ['Sim', 'Não'], aoMudar: () => pintarBlocos() }); q.title = DICA_BLOCO; return q; };
+        const chCaract = chaveBloco('Informar características?', Boolean(v.dimensoesFisicas || (v.materiais || []).length || tec0.cor));
+        const chAquis = chaveBloco('Informar aquisição?', Boolean(tem(fin, ['moeda', 'valorTotal']) || (v.documentos || []).length || gar.possui || seg.possui));
+        const chDeprec = chaveBloco('Informar depreciação?', tem(cont));
+        const chLocal = chaveBloco('Informar localização e responsável?', Boolean(v.localId || tem(loc, ['empresa', 'cnpj']) || tem(resp) || (v.movimentacoes || []).length || (v.responsaveis || []).length));
+        const chManut = chaveBloco('Informar manutenção periódica?', Boolean(man.exige || v.revisao || (v.manutencoes || []).length || insp.necessita || (v.pecas || []).length || v.composto));
+        const bloco = (titulo, chave, ...secoes) => {
+          const no = el('div', 'patrimonio-bloco'); const corpo = el('div', 'patrimonio-bloco-corpo'); corpo.append(...secoes);
+          if (chave) no.append(secao(titulo, chave)); no.append(corpo); no.chave = chave; no.corpo = corpo; return no;
+        };
+        const bl1 = bloco('1. Dados do patrimônio', null,
+          secao('1. Dados do patrimônio', campo('Nome simplificado *', nome), campo('Grupo *', grupoRet), campo('Tipo *', tipoItem), campoNumero, campo('Descrição *', descricao),
+            campo('Marca', marca), campo('Modelo', modelo), campo('Número de série', serie), camposTec.anoFabricacao, campo('Nome da máquina', nomeMaq), rotCons, rotSit, sitNota, ...(baixaNota ? [baixaNota] : [])),
+          secFotos, secProducao,
+          secao('Outras informações', campo('Categoria', categoria), campo('Nome técnico', nomeTec), campo('Valor do Patrimônio (R$)', valor.no), campo('Tipo de bem', tipoBem), campo('Natureza', natureza), campo('Data de cadastro', dataCad),
+            campo('Unidade de medida', unidade), campo('Quantidade de unidades', quantidade), conjunto, audio.no));
+        const blocos = [bl1, bloco('2. Dados técnicos', espec, ...secoesTecnicas), bloco('3. Características', chCaract, secCaracteristicas),
+          bloco('4. Aquisição', chAquis, secAquisicao, secDocs, secGarantia, secSeguro), bloco('5. Depreciação', chDeprec, secDepreciacao),
+          bloco('6. Localização e responsável', chLocal, ...secoesLocal), bloco('7. Manutenção periódica', chManut, ...secoesManutencao, ...secoesComposicao)];
+        function pintarBlocos() { blocos.forEach((x) => { if (x.chave) mostrar(x.corpo, x.chave.ativo); }); }
+        // Onde cada conferência do domínio (PD.validar, em 6 partes) aparece: abre os blocos dela para a pessoa ver o que corrigir.
+        // (a parte 1 abre só o bloco 1: um erro ali não pode ligar os blocos 2 e 3 sozinho)
+        const blocosDaConferencia = [[0], [0, 3], [5], [6], [3, 4], [6]];
+
+        /* ---------- Leitura e salvamento ---------- */
         function ler() {
           const cap = num(capValor); const l = num(larg); const co = num(comp);
           const prodCat = PD.CATEGORIAS_PRODUCAO.includes(categoria.value); const en = energia.value; const gv = num(gasValor); const pw = num(potW); const kw = num(kwh);
@@ -637,7 +667,7 @@
           const tecnicas = {}; PD.TECNICAS.forEach(([k]) => { const x = camposTec[k].entrada.value.trim(); if (x) tecnicas[k] = x; });
           const garDoc = gDoc.value; const inspDoc = iDoc.value;
           const dados = {
-            id: b ? b.id : undefined, nome: nome.value, categoria: categoria.value, tipoId: tipoItem.value, grupoRetId: grupoRet.value.split('|')[0] || '', subgrupoRetId: grupoRet.value.split('|')[1] || '', marca: marca.value.trim(), modelo: modelo.value.trim(), numeroSerie: serie.value.trim(), numeroPatrimonio: numero.value.trim(), valor: valor.valor(), localId: local.value,
+            id: b ? b.id : undefined, nome: nome.value, categoria: categoria.value, tipoId: tipoItem.value, nomeMaquina: nomeMaq.value.trim(), grupoRetId: grupoRet.value.split('|')[0] || '', subgrupoRetId: grupoRet.value.split('|')[1] || '', marca: marca.value.trim(), modelo: modelo.value.trim(), numeroSerie: serie.value.trim(), numeroPatrimonio: numero.value.trim(), valor: valor.valor(), localId: local.value,
             nomeTecnico: nomeTec.value, descricao: descricao.value, tipoBem: tipoBem.value, natureza: natureza.value, situacaoPatrimonial: situacaoP, conservacao: conserv, dataCadastro: dataCad.value, codigoInterno: v.codigoInterno || '', // o campo saiu da tela (19/11/2026); o valor que já existia fica guardado
             unidade: unidade.value, quantidade: inteiro(quantidade), conjunto: conjunto.ativo, observacoes: v.observacoes || '', // as observações antigas ficam guardadas; a descrição detalhada e o áudio as substituem
             usadoNaProducao: prodCat ? usoProd.ativo : Boolean(v.usadoNaProducao), utensiliosIds: prodCat ? (usoProd.ativo && usaUt.ativo ? utensilios : []) : (v.utensiliosIds || []),
@@ -664,56 +694,21 @@
           if (v.baixa && situacaoP !== 'baixado') dados.baixasAnteriores = [...(v.baixasAnteriores || []), v.baixa];
           return dados;
         }
-        const conferir = () => { const regras = R(); return PD.validar(PD.normalizar(ler()), { bens: S.patrimonio.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje, categoriaObrigatoria: chaveCompleto.ativo }); };
-        function pintarRevisao() {
-          const d = PD.normalizar(ler()); revisao.replaceChildren();
-          const nomeFornecedor = (id) => (id ? S.nomeFornecedor(id) : '');
-          const t = PD.totaisComponentes(d.pecas); const principal = d.imagens.find((i) => i.principal);
-          const grupos = [
-            [1, 'Cadastro', [['Identificação', d.nome], ['Nome técnico', d.nomeTecnico], ['Categoria', nomeDe(D.CATEGORIAS, d.categoria)], ['Tipo', d.tipoId ? SV.nomeDoTipo(d.tipoId) : ''], ['Grupo de patrimônio', (opcRet.find(([k]) => k === (d.grupoRetId ? d.grupoRetId + '|' + (d.subgrupoRetId || '') : '')) || [])[1] || ''], ['Marca', d.marca], ['Modelo', d.modelo], ['Número de série', d.numeroSerie], ['Número de patrimônio', d.numeroPatrimonio], ['Valor', d.valor != null ? dinheiro(d.valor) : '']]],
-            [2, 'Imagens e documentos', [['Imagem principal', principal ? principal.name : ''], ['Imagens', d.imagens.length ? String(d.imagens.length) : ''], ['Documentos anexados', d.documentos.length ? String(d.documentos.length) : '']]],
-            [3, 'Localização', [['Empresa', d.localizacao.empresa], ['Unidade', d.localizacao.unidade], ['Setor / local', d.localId ? S.nomeLocal(d.localId) : d.localizacao.departamento], ['Responsável', d.responsavel.nome]]],
-            [4, 'Composição', [['Especificação técnica', d.informarEspecificacao ? 'Informada' : ''], ['Utilizado na produção', d.usadoNaProducao ? 'Sim' + (d.capacidade ? ' — capacidade ' + CD.numero(d.capacidade.valor) + ' ' + d.capacidade.unidade : '') : ''], ['Utensílios utilizados', d.utensiliosIds.length ? String(d.utensiliosIds.length) : ''], ['Materiais', d.materiais.join(', ')], ['Ficha técnica', d.fichaTecnica ? d.fichaTecnica.name : ''], ['Peças (tipos)', t.tipos ? String(t.tipos) : ''], ['Unidades de peças', t.unidades && t.tipos ? String(t.unidades) : ''], ['Patrimônios vinculados', d.vinculados.length ? String(d.vinculados.length) : '']]],
-            [5, 'Financeiro', [['Aquisição', nomeDe(PD.TIPOS_AQUISICAO, d.financeiro.tipoAquisicao)], ['Valor total de aquisição', d.financeiro.valorTotal ? dinheiro(d.financeiro.valorTotal) : ''], ['Fornecedor', nomeFornecedor(d.financeiro.fornecedorId)], ['Garantia', d.garantia.possui ? (d.garantia.fim ? 'até ' + dataBR(d.garantia.fim) : 'sim') : ''], ['Informações contábeis', d.contabil.metodo ? nomeDe(PD.METODOS_DEPRECIACAO, d.contabil.metodo) : '']]],
-            [6, 'Controle', [['Manutenção periódica', d.manutencao.exige ? (d.revisao && d.revisao.proxima ? 'próxima em ' + dataBR(d.revisao.proxima) : 'sim') : ''], ['Manutenções no histórico', d.manutencoes.length ? String(d.manutencoes.length) : ''], ['Inspeções', d.inspecao.necessita ? 'periódica' : ''], ['Situação patrimonial', nomeDe(PD.SITUACOES, d.situacaoPatrimonial)]]],
-          ];
-          grupos.forEach(([n, titulo, linhas]) => {
-            const box = el('div', 'patrimonio-revisao-grupo'); const cab = el('div', 'patrimonio-revisao-cab'); cab.append(el('b', null, n + '. ' + titulo), botao('Corrigir', () => ir(n - 1), 'btn secondary'));
-            box.append(cab);
-            const dl = el('dl', 'profiles-info'); const usadas = linhas.filter(([, x]) => x);
-            if (!usadas.length) dl.append(el('dt', null, 'Sem informações preenchidas'), el('dd', null, '—')); usadas.forEach(([k, x]) => dl.append(el('dt', null, k), el('dd', null, String(x))));
-            box.append(dl); revisao.append(box);
-          });
+        // Bloco 1 obrigatório (P-65): nome, grupo, tipo, plaqueta, descrição, conservação e situação, conferidos no domínio (dadosObrigatorios).
+        const conferir = () => { const regras = R(); return PD.validar(PD.normalizar(ler()), { bens: S.patrimonio.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje, categoriaObrigatoria: false, dadosObrigatorios: true }); };
+        /** Mostra o que falta (a mensagem sai na área de erro da janela): abre os blocos daquela conferência, marca os obrigatórios vazios e leva até o primeiro. */
+        function mostrarFalta(k) {
+          (blocosDaConferencia[k] || []).forEach((i) => { const x = blocos[i]; if (x.chave && !x.chave.ativo) x.chave.ativo = true; });
+          pintarBlocos(); U.sinalizarObrigatorios(form);
+          const alvo = form.querySelector('.campo-pendente'); if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ block: 'center' });
         }
-        /* navegação */
-        const quadros = [e1, e2, e3, e4, e5, e6]; let atual = 0;
-        const erroEtapa = el('p', 'profiles-error'); erroEtapa.setAttribute('role', 'alert');
-        // Simples: a trilha mostra só "Etapa 1 de 1 · Cadastro simples"; ligando o Completo, aparecem as seis etapas.
-        const nomesEtapas = () => (chaveCompleto.ativo ? PD.etapas() : ['Cadastro simples']).map((label) => ({ label }));
-        const barra = window.CicluzStepper.create({ steps: nomesEtapas(), current: 0, label: 'Etapas do cadastro do patrimônio', podeIr: (i) => !novo || i <= atual, onSelect: (i) => ir(i) });
         const cancelar = botao('Cancelar', () => dlg.close(), 'btn secondary footer-cancel-accent');
-        const voltar = botao('Voltar', () => ir(atual - 1), 'btn secondary footer-cancel-accent form-back-action'); voltar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>');
-        const avancar = botao('Avançar', () => { const falta = conferir()[atual]; if (falta) { erroEtapa.textContent = falta; U.sinalizarObrigatorios(quadros[atual]); return; } ir(atual + 1); }, 'btn form-next-action');
         const salvarFim = el('button', 'btn', 'Salvar'); salvarFim.type = 'submit';
-        const nav = el('div', 'compras-form-rodape compras-etapas-nav');
-        function ir(i) {
-          const completo = chaveCompleto.ativo;
-          atual = completo ? Math.max(0, Math.min(quadros.length - 1, i)) : 0;
-          quadros.forEach((q, k) => mostrar(q, k === atual));
-          mostrar(completoTodo, completo);
-          if (atual === 5) pintarRevisao();
-          barra.update(nomesEtapas(), atual); erroEtapa.textContent = '';
-          const ultima = atual === quadros.length - 1;
-          // Simples: Cancelar e Salvar. Completo: Voltar, Cancelar, Avançar e, na última etapa, Salvar.
-          nav.replaceChildren(...(completo ? [atual > 0 && voltar, cancelar, ultima && salvarFim, !ultima && avancar] : [cancelar, salvarFim]).filter(Boolean));
-          // Troca de etapa recomeça do alto (regra de 17/11/2026).
-          if (completo && form.isConnected && barra.el.isConnected) barra.el.scrollIntoView({ block: 'start' });
-        }
-        form.append(barra.el, ...quadros, erroEtapa, nav);
-        desenharImagens(); desenharDocs(); desenharMovs(); desenharPecas(); desenharMan(); desenharVinc(); pintarComposto(); pintarTecnicas(); pintarEnergia(); pintarEspec(); pintarResp(); desenharUt(); desenharFicha(); pintarProducao(); pintarGarSeg(); pintarMan(); pintarInsp(); pintarSelectsDoc();
+        const nav = el('div', 'compras-form-rodape compras-etapas-nav'); nav.append(cancelar, salvarFim);
+        form.append(...blocos, nav);
+        desenharImagens(); desenharDocs(); desenharMovs(); desenharPecas(); desenharMan(); desenharVinc(); pintarComposto(); pintarTecnicas(); pintarEnergia(); pintarResp(); desenharUt(); desenharFicha(); pintarProducao(); pintarGarSeg(); pintarMan(); pintarInsp(); pintarSelectsDoc(); pintarBlocos();
         gDoc.value = docAtual.garantia && documentos.some((d) => d.id === docAtual.garantia) ? docAtual.garantia : ''; iDoc.value = docAtual.inspecao && documentos.some((d) => d.id === docAtual.inspecao) ? docAtual.inspecao : '';
-        ir(0);
-        return { ler, conferir, ir, datas, audio, b, completo: () => chaveCompleto.ativo };
+        return { ler, conferir, mostrarFalta, datas, audio, b };
       },
       salvar: async (c) => {
         if (opcoes.previa) return 'Isto é só uma prévia do formulário: nada é salvo.';
@@ -722,8 +717,8 @@
         const dados = c.ler();
         if (opcoes.externo) { dados.statusCadastro = 'recebido'; dados.origem = 'link-teste'; dados.situacaoPatrimonial = 'inativo'; }
         const faltas = c.conferir(); const k = faltas.findIndex(Boolean);
-        if (k >= 0) { c.ir(k); return faltas[k]; }
-        const opcoesBem = { categoriaObrigatoria: c.completo() };
+        if (k >= 0) { c.mostrarFalta(k); return faltas[k]; }
+        const opcoesBem = { categoriaObrigatoria: false, dadosObrigatorios: true };
         const falta = SV.conferirBem(dados, opcoesBem); if (falta) return falta;
         const som = await c.audio.guardar(); if (som.error) return som.error;
         dados.audio = som.meta;

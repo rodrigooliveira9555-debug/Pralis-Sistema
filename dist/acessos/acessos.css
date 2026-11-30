@@ -427,10 +427,10 @@ body.dark-theme .acessos-telas-opcao:focus-visible, body.dark-theme .acessos-tl-
 /* Design System Referência: o quadro que mostra a página do catálogo; ocupa o resto da tela e rola por dentro. */
 .ds-referencia-quadro { display: block; width: 100%; height: calc(100dvh - 230px); min-height: 480px; border: 1px solid var(--layout-line, #dedee3); border-radius: 14px; background: var(--theme-card, #fff); }
 /* Horários Empresa: a lista da tela é uma grade de colunas (Dia fixo à esquerda; Manhã e Tarde recolhíveis; Funcionamento sempre à vista), no mesmo desenho de Patrimônios e Fornecedores. */
-.compras-linha.grade-horarios-empresa{grid-template-columns:64px var(--w-nome,minmax(150px,1fr)) var(--w-manha,190px) var(--w-tarde,190px) var(--w-func,210px);width:max-content;min-width:100%;background:var(--theme-card,#fff)}
+.compras-linha.grade-horarios-empresa{grid-template-columns: var(--col-icones, 44px) var(--w-nome,minmax(150px,1fr)) var(--w-manha,190px) var(--w-tarde,190px) var(--w-func,210px);width:max-content;min-width:100%;background:var(--theme-card,#fff)}
 .compras-linha.grade-horarios-empresa>*{grid-row:1}
 .compras-linha.grade-horarios-empresa>.compras-linha-icones{grid-column:1;position:sticky;left:0;z-index:2;align-self:stretch;align-items:center;background:inherit;padding-left:12px;margin-left:-12px}
-.compras-linha.grade-horarios-empresa>.c-nome{grid-column:2;position:sticky;left:76px;z-index:1;align-self:stretch;display:flex;align-items:center;background:inherit;box-shadow:1px 0 0 var(--layout-line,#dedee3);padding-right:8px}
+.compras-linha.grade-horarios-empresa>.c-nome{grid-column:2;position:sticky;left: calc(12px + var(--col-icones, 44px));z-index:1;align-self:stretch;display:flex;align-items:center;background:inherit;box-shadow:1px 0 0 var(--layout-line,#dedee3);padding-right:8px}
 .compras-linha.grade-horarios-empresa>.c-manha{grid-column:3}
 .compras-linha.grade-horarios-empresa>.c-tarde{grid-column:4}
 .compras-linha.grade-horarios-empresa>.c-func{grid-column:5}
