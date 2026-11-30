@@ -20,6 +20,8 @@ export const agendaMensagens = pgTable(
       .notNull()
       .references(() => empresas.id),
     compromissoId: text("compromisso_id").notNull(),
+    // Chat de uma atividade (0015, P-58): o id da atividade (item de `subtarefas`); '' = o chat do compromisso.
+    atividadeId: text("atividade_id").notNull().default(""),
     autorId: text("autor_id")
       .notNull()
       .references(() => usuarioAutenticacao.id),
@@ -30,7 +32,7 @@ export const agendaMensagens = pgTable(
   },
   (t) => [
     check("agenda_mensagens_texto_check", sql`char_length(${t.texto}) between 1 and 2000`),
-    index("agenda_mensagens_compromisso_idx").on(t.empresaId, t.compromissoId, t.criadoEm)
+    index("agenda_mensagens_compromisso_idx").on(t.empresaId, t.compromissoId, t.atividadeId, t.criadoEm)
   ]
 );
 
@@ -42,12 +44,14 @@ export const agendaChatLeituras = pgTable(
       .notNull()
       .references(() => empresas.id),
     compromissoId: text("compromisso_id").notNull(),
+    // 0015: a leitura é de cada chat — o do compromisso ('') e o de cada atividade.
+    atividadeId: text("atividade_id").notNull().default(""),
     usuarioId: text("usuario_id")
       .notNull()
       .references(() => usuarioAutenticacao.id),
     lidoAte: timestamp("lido_ate", { withTimezone: true }).notNull()
   },
-  (t) => [primaryKey({ columns: [t.empresaId, t.compromissoId, t.usuarioId] })]
+  (t) => [primaryKey({ name: "agenda_chat_leituras_pk", columns: [t.empresaId, t.compromissoId, t.atividadeId, t.usuarioId] })]
 );
 
 // Arquivos guardados no próprio banco (vão no backup junto), até 10 MB cada. "material" = do gestor
