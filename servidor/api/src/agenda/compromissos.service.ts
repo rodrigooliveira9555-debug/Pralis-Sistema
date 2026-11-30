@@ -16,6 +16,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
 import { exigirExpediente, registrarHoraFora } from "./rotina.regras.ts";
+import { tem } from "../auth/permissoes.ts";
 import type { LinhaAvaliacao, LinhaCompromisso, LinhaParticipante, NovoCompromisso } from "./compromissos.repository.ts";
 
 // Compromissos da Agenda nas tabelas (plano docs/AGENDA_NO_SERVIDOR_PLANO.md, seção 3).
@@ -127,7 +128,7 @@ export function paraRegra(c: LinhaCompromisso, pessoas: Pessoa[], notas: R.Nota[
 export const acessoDe = (c: LinhaCompromisso, pessoas: Pessoa[], usuarioId: string) =>
   R.acesso({ criadoPor: c.gestorId, pessoas }, usuarioId);
 
-function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas: LinhaAvaliacao[], adiadoAte: Date | null, usuarioId: string, progresso: Progresso[] = []): CompromissoResposta {
+function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas: LinhaAvaliacao[], adiadoAte: Date | null, usuarioId: string, progresso: Progresso[] = [], rotinaPessoas = 0): CompromissoResposta {
   const pessoas = pessoasDe(participantes);
   const acesso = acessoDe(c, pessoas, usuarioId);
   // Gestor vê todas as notas; responsável, só a própria autoavaliação (comparativo da tela); quem só vê, nenhuma.
@@ -145,7 +146,7 @@ function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas
     concluida: c.concluida, concluidaEm: c.concluidaEm ? c.concluidaEm.toISOString() : "",
     origemId: c.origemId ?? "", ocorrencia: c.ocorrencia ?? "",
     vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", vinculoRef: c.vinculoRef ?? "",
-    areaId: c.areaId ?? "",
+    areaId: c.areaId ?? "", rotinaArea: c.rotinaArea, rotinaModeloId: c.rotinaModeloId ?? "", rotinaPessoas,
     criadoEm: c.criadoEm.toISOString(), atualizadoEm: c.atualizadoEm.toISOString(),
     versao: c.versao, acesso
   };
@@ -158,8 +159,9 @@ export async function respostaDe(ex: typeof banco | TransacaoBanco, perfil: Perf
   const ps = await repo.participantesDe(ex, empresaId, [c.id]);
   const ns = await repo.avaliacoesDe(ex, empresaId, [c.id]);
   const ad = await repo.adiamentosDe(ex, empresaId, perfil.usuarioId, [c.id]);
+  const rp = c.rotinaArea ? (await repo.copiasPorModelo(ex, empresaId, [c.id]))[0]?.total ?? 0 : 0;
   const pr = temAcoes(c) ? await repo.progressoDe(ex, empresaId, [c.id]) : [];
-  return resposta(c, ps, ns, ad[0]?.ate ?? null, perfil.usuarioId, pr);
+  return resposta(c, ps, ns, ad[0]?.ate ?? null, perfil.usuarioId, pr, rp);
 }
 
 /* ---------- Leitura ---------- */
@@ -173,9 +175,10 @@ export async function agenda(perfil: PerfilSessao): Promise<AgendaResposta> {
 
   const itens = await repo.compromissosVisiveis(empresaId, u);
   const ids = itens.map((c) => c.id);
-  const [ps, ns, ads, grupos, membroDe, cols, rels] = await Promise.all([
+  const [ps, ns, ads, grupos, membroDe, cols, rels, rotinas] = await Promise.all([
     repo.participantesDe(banco, empresaId, ids), repo.avaliacoesDe(banco, empresaId, ids), repo.adiamentosDe(banco, empresaId, u, ids),
-    repo.gruposAtivos(empresaId), repo.gruposDoMembro(empresaId, u), repo.colunas(banco, empresaId), repo.relacoes(empresaId)
+    repo.gruposAtivos(empresaId), repo.gruposDoMembro(empresaId, u), repo.colunas(banco, empresaId), repo.relacoes(empresaId),
+    repo.copiasPorModelo(banco, empresaId, itens.filter((c) => c.rotinaArea).map((c) => c.id))
   ]);
   const porItem = <T extends { compromissoId: string }>(l: T[]) => {
     const m = new Map<string, T[]>();
@@ -187,7 +190,7 @@ export async function agenda(perfil: PerfilSessao): Promise<AgendaResposta> {
   const adPor = new Map(ads.map((a) => [a.compromissoId, a.ate]));
   const comAcao = itens.filter(temAcoes);
   const progresso = comAcao.length ? await repo.progressoDe(banco, empresaId, comAcao.map((c) => c.id)) : [];
-  const compromissos = itens.map((c) => resposta(c, psPor.get(c.id) ?? [], nsPor.get(c.id) ?? [], adPor.get(c.id) ?? null, u, progresso));
+  const compromissos = itens.map((c) => resposta(c, psPor.get(c.id) ?? [], nsPor.get(c.id) ?? [], adPor.get(c.id) ?? null, u, progresso, rotinas.find((r) => r.modeloId === c.id)?.total ?? 0));
 
   // Grupo visível: membro, dono, administrador, ou onde há compromisso que a pessoa vê.
   const admin = perfil.papel === "administrador";
@@ -270,7 +273,7 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
     alerta: c.alertaMinutos, prioridade: c.prioridade as Formulario["prioridade"], sinalizado: c.sinalizado, etiquetas: c.etiquetas,
     subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "" })) ?? [] })),
     pessoas, avaliacaoTipo: c.avaliacaoTipo as Formulario["avaliacaoTipo"], colunaId: c.colunaId ?? "",
-    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? ""
+    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? "", rotinaArea: c.rotinaArea
   };
 }
 
@@ -284,7 +287,9 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
 export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pessoa[]; acesso: R.Acesso; notas: number } | null, gestorId: string) {
   const c = atual?.c;
   const gestor = !atual || atual.acesso.gestor;
-  const pessoas = gestor ? R.normalizarPessoas(f.pessoas) : atual.pessoas;
+  const rotinaArea = f.rotinaArea !== undefined ? f.rotinaArea : c?.rotinaArea ?? false;
+  // Modelo de rotina (0016): ninguém é responsável nem conclui o modelo (quem faz são as cópias); as pessoas dele só veem.
+  const pessoas = (gestor ? R.normalizarPessoas(f.pessoas) : atual.pessoas).map((p) => (rotinaArea ? { ...p, responsavel: false, concluir: false } : p));
   const avaliacaoTipo = !c ? f.avaliacaoTipo : !gestor || atual.notas > 0 ? c.avaliacaoTipo : f.avaliacaoTipo;
 
   const data = nuloSeVazio(f.data);
@@ -361,9 +366,12 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
     // Tela ligada: o nome só vale com o endereço; sem nome, mostra "Abrir a tela".
     vinculoTela: nuloSeVazio(f.vinculoTela), vinculoTitulo: f.vinculoTela ? nuloSeVazio(f.vinculoTitulo.trim()) : null,
     // Área (P-58): só muda quando a tela manda o campo; a tela antiga, que não conhece a área, não a apaga.
-    areaId: f.areaId === undefined ? c?.areaId ?? null : nuloSeVazio(f.areaId)
+    areaId: f.areaId === undefined ? c?.areaId ?? null : nuloSeVazio(f.areaId),
+    rotinaArea
   } satisfies Partial<NovoCompromisso>;
 
+  if (linha.rotinaArea && !linha.areaId) throw invalido("A rotina da área precisa de uma área: escolha a área do compromisso.");
+  if (linha.rotinaArea && c?.origemId) throw invalido("Uma ocorrência já concluída não vira rotina.");
   const erro = R.validar({
     titulo: linha.titulo, url: linha.url, data: f.data, hora: f.hora, horaFim: f.horaFim,
     repeticao: r ? { tipo: r.tipo, intervalo: r.intervalo, fim: r.fim } : null,
@@ -395,6 +403,14 @@ async function conferirReferencias(tx: TransacaoBanco, perfil: PerfilSessao, col
 
 /* ---------- Criar, editar, mudar ---------- */
 
+/** Quem marca "rotina da área" (0016; adotado em 30/11/2026, confirmar com o Rodrigo): o administrador e quem gerencia pessoas. */
+const podeMarcarRotina = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
+const semRotina = () => proibido("Marcar rotina da área é do administrador ou de quem gerencia pessoas.", "AGENDA_SEM_ACESSO");
+/** A cópia de uma rotina não se muda à mão: quem muda é o modelo (0016). Só a coluna do Kanban e a ordem. */
+const copiaNaoSeEdita = () => invalido("Esta é a sua cópia de uma rotina da área: quem muda é o modelo (o gestor edita a rotina).");
+/** O modelo da rotina não se conclui: quem faz são as pessoas da área, cada uma na sua cópia (0016). */
+const modeloNaoConclui = () => invalido("Este é o modelo de uma rotina da área: quem conclui são as pessoas da área, cada uma na sua cópia.");
+
 /** Cria com o id do aparelho. Repetir o mesmo pedido devolve o já criado. Gestor = quem está logado, sempre. */
 export async function criar(perfil: PerfilSessao, entrada: CompromissoCriacao) {
   const empresaId = perfil.empresa.id;
@@ -406,6 +422,7 @@ export async function criar(perfil: PerfilSessao, entrada: CompromissoCriacao) {
     }
     const { id, ...form } = entrada;
     const m = montar(form, null, perfil.usuarioId);
+    if (m.linha.rotinaArea && !podeMarcarRotina(perfil)) throw semRotina();
     await conferirGrupo(tx, perfil, m.linha.grupoId, true);
     await conferirReferencias(tx, perfil, m.linha.colunaId, m.pessoas);
     const ordem = (await repo.maiorOrdem(tx, empresaId, m.linha.grupoId)) + 1;
@@ -433,20 +450,22 @@ export async function mudar(perfil: PerfilSessao, id: string, entrada: Compromis
     // Tirar a data (arrastar para "sem data" no mapa): sai também o que depende dela.
     if (campos.data === "" && campos.hora === undefined) Object.assign(novo, { hora: "", horaFim: "", repeticao: null, alerta: null });
     return novo;
-  }, { antesDe, reabrirSeMudarColuna: campos.colunaId !== undefined });
+  }, { antesDe, reabrirSeMudarColuna: campos.colunaId !== undefined, soOrdem: Object.entries(campos).every(([k, v]) => v === undefined || k === "colunaId") });
 }
 
 async function aplicar(
   perfil: PerfilSessao, id: string, versao: number,
   formulario: (atual: LinhaCompromisso, pessoas: Pessoa[]) => Formulario,
-  extra: { antesDe?: string | null | undefined; reabrirSeMudarColuna?: boolean } = {}
+  extra: { antesDe?: string | null | undefined; reabrirSeMudarColuna?: boolean; soOrdem?: boolean } = {}
 ) {
   const empresaId = perfil.empresa.id;
   return gravar(perfil, async (tx) => {
     const atual = await carregar(tx, perfil, id, "editar");
     await conferirVersao(tx, perfil, atual.c, versao);
+    if (atual.c.rotinaModeloId && !extra.soOrdem) throw copiaNaoSeEdita();
     const notas = (await repo.avaliacoesDe(tx, empresaId, [id])).length;
     const m = montar(formulario(atual.c, atual.pessoas), { ...atual, notas }, atual.c.gestorId);
+    if (m.linha.rotinaArea !== atual.c.rotinaArea && !podeMarcarRotina(perfil)) throw semRotina();
     if (m.linha.grupoId !== atual.c.grupoId) await conferirGrupo(tx, perfil, m.linha.grupoId, true);
     await conferirReferencias(tx, perfil, m.linha.colunaId, m.pessoasMudaram ? m.pessoas : []);
 
@@ -502,6 +521,7 @@ export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclus
   const empresaId = perfil.empresa.id;
   return gravar(perfil, { semExpediente: Boolean(opcoes.semExpediente) }, async (tx) => {
     const { c, pessoas } = await carregar(tx, perfil, id, opcoes.porAtividades ? "ver" : "concluir");
+    if (c.rotinaArea && pedido.concluida) throw modeloNaoConclui();
     const sem = async () => ({ resultado: "sem-mudanca" as const, compromisso: await respostaDe(tx, perfil, c), copia: null });
     const agora = new Date();
 
@@ -557,6 +577,7 @@ export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: s
   const empresaId = perfil.empresa.id;
   const r = await gravar(perfil, { semExpediente: Boolean(opcoes.semExpediente) }, async (tx) => {
     const { c, acesso } = await carregar(tx, perfil, id, "ver");
+    if (c.rotinaArea && concluida) throw modeloNaoConclui();
     const subs = subtarefasDe(c);
     const s = subs.find((x) => x.id === subId);
     if (!s) throw new ErroDominio("Atividade não encontrada.", 404, "AGENDA_SUBTAREFA_NAO_ENCONTRADA");
@@ -589,6 +610,7 @@ export async function marcarSubatividade(perfil: PerfilSessao, id: string, subId
   const empresaId = perfil.empresa.id;
   const r = await gravar(perfil, async (tx) => {
     const { c, acesso } = await carregar(tx, perfil, id, "ver");
+    if (c.rotinaArea && concluida) throw modeloNaoConclui();
     const subs = subtarefasDe(c);
     const s = subs.find((x) => x.id === subId);
     const sa = s && (s.subatividades ?? []).find((x) => x.id === saId);
@@ -619,6 +641,7 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
   const empresaId = perfil.empresa.id;
   await gravar(perfil, async (tx) => {
     const { c } = await carregar(tx, perfil, id, "excluir");
+    if (c.rotinaModeloId && !c.concluida) throw invalido("Esta é a cópia de uma rotina da área: ela sai quando a pessoa sai da área ou quando o modelo é excluído.");
     await conferirVersao(tx, perfil, c, versao);
     await repo.atualizarCompromisso(tx, empresaId, id, { excluidoEm: new Date(), excluidoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
     await repo.excluirRelacoesDe(tx, empresaId, [id]);
@@ -629,7 +652,8 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
 export async function limparConcluidos(perfil: PerfilSessao, grupoId?: string) {
   const empresaId = perfil.empresa.id;
   return gravar(perfil, async (tx) => {
-    const itens = await repo.concluidosVisiveis(tx, empresaId, perfil.usuarioId, grupoId);
+    // As cópias de rotina (e os retratos delas) ficam: são o histórico de cada pessoa (0016).
+    const itens = (await repo.concluidosVisiveis(tx, empresaId, perfil.usuarioId, grupoId)).filter((c) => !c.rotinaModeloId);
     const ps = await repo.participantesDe(tx, empresaId, itens.map((c) => c.id));
     const ids = itens
       .filter((c) => acessoDe(c, pessoasDe(ps.filter((p) => p.compromissoId === c.id)), perfil.usuarioId).excluir)

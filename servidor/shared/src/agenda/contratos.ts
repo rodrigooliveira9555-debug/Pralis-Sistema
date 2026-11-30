@@ -122,7 +122,9 @@ const camposCompromisso = {
   vinculoTela: z.union([z.literal(""), z.string().regex(VINCULO_TELA, "Endereço de tela inválido")]).default(""),
   vinculoTitulo: texto(120).default(""),
   // Área (0013, P-58): nó do DES - Área / Setor / Local, pelo id. '' = sem área. Sem o campo (tela antiga): fica a que estava.
-  areaId: z.union([z.literal(""), z.string().regex(AREA_ID, "Área inválida")]).optional()
+  areaId: z.union([z.literal(""), z.string().regex(AREA_ID, "Área inválida")]).optional(),
+  // Rotina da área (0016, P-58): o compromisso vira o modelo e cada pessoa da área recebe a sua cópia. Sem o campo, fica.
+  rotinaArea: z.boolean().optional()
 };
 
 /** Criar: o id vem do aparelho (ag-<uuid>), para repetir o pedido sem duplicar. */
@@ -208,6 +210,8 @@ export type CompromissoResposta = {
   vinculoTela: string; vinculoTitulo: string; vinculoRef: string;
   /** Área do DES - Área / Setor / Local ('' = nenhuma), pelo id (P-58). */
   areaId: string;
+  /** Rotina da área (0016): é o modelo; ou é a cópia de uma pessoa (o id do modelo); quantas cópias abertas o modelo tem. */
+  rotinaArea: boolean; rotinaModeloId: string; rotinaPessoas: number;
   criadoEm: string; atualizadoEm: string;
   versao: number;
   /** Calculado no servidor: a tela não calcula permissão. */

@@ -11,6 +11,8 @@ import {
   agendaGrupos,
   agendaParticipantes,
   agendaRelacoes,
+  colaboradoresAcesso,
+  locais,
   perfisUsuarios
 } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
@@ -95,6 +97,8 @@ export async function abertosComAcao(ex: Executor, empresaId: string, acao: stri
     .from(agendaCompromissos)
     .where(and(
       eq(agendaCompromissos.empresaId, empresaId), eq(agendaCompromissos.concluida, false), isNull(agendaCompromissos.excluidoEm), isNull(agendaCompromissos.origemId),
+      // O modelo de uma rotina não conta ação (quem faz são as cópias, 0016).
+      eq(agendaCompromissos.rotinaArea, false),
       sql`${agendaCompromissos.subtarefas} @> ${JSON.stringify([{ acoes: [{ acao }] }])}::jsonb`
     ));
 }
@@ -110,6 +114,46 @@ export async function somarProgresso(tx: TransacaoBanco, empresaId: string, comp
     })
     .returning({ feitas: agendaAcoesProgresso.feitas });
   return l?.feitas ?? n;
+}
+
+/* ---------- Rotina por área (0016, P-58) ---------- */
+
+/** Modelos de rotina ativos (o retrato de uma repetição nunca é modelo). */
+export async function modelosDeRotina(ex: Executor, empresaId: string) {
+  return ex.select().from(agendaCompromissos).where(and(
+    eq(agendaCompromissos.empresaId, empresaId), eq(agendaCompromissos.rotinaArea, true), isNull(agendaCompromissos.excluidoEm), isNull(agendaCompromissos.origemId)
+  ));
+}
+
+/** Cópias de rotina (inclusive escondidas), sem os retratos das repetições. */
+export async function copiasDeRotina(ex: Executor, empresaId: string) {
+  return ex.select().from(agendaCompromissos).where(and(
+    eq(agendaCompromissos.empresaId, empresaId), sql`${agendaCompromissos.rotinaModeloId} is not null`, isNull(agendaCompromissos.origemId)
+  ));
+}
+
+/** A árvore do DES - Área / Setor / Local (id e pai). */
+export async function locaisDaEmpresa(ex: Executor, empresaId: string) {
+  return ex.select({ id: locais.id, paiId: locais.paiId }).from(locais).where(eq(locais.empresaId, empresaId));
+}
+
+/** Contas ativas ligadas a colaboradores ativos da MESMA empresa, com as áreas do colaborador. */
+export async function contasComAreas(ex: Executor, empresaId: string) {
+  return ex
+    .select({ usuarioId: perfisUsuarios.usuarioId, areaIds: colaboradoresAcesso.areaIds })
+    .from(perfisUsuarios)
+    .innerJoin(colaboradoresAcesso, and(eq(colaboradoresAcesso.id, perfisUsuarios.colaboradorId), eq(colaboradoresAcesso.empresaId, perfisUsuarios.empresaId)))
+    .where(and(eq(perfisUsuarios.empresaId, empresaId), eq(perfisUsuarios.ativo, true), eq(colaboradoresAcesso.ativo, true)));
+}
+
+/** Quantas cópias abertas (não escondidas) cada modelo tem. */
+export async function copiasPorModelo(ex: Executor, empresaId: string, modelos: string[]) {
+  if (!modelos.length) return [];
+  return ex
+    .select({ modeloId: agendaCompromissos.rotinaModeloId, total: sql<number>`count(*)::int` })
+    .from(agendaCompromissos)
+    .where(and(eq(agendaCompromissos.empresaId, empresaId), inArray(agendaCompromissos.rotinaModeloId, modelos), isNull(agendaCompromissos.excluidoEm), isNull(agendaCompromissos.origemId)))
+    .groupBy(agendaCompromissos.rotinaModeloId);
 }
 
 export async function inserirCompromisso(tx: TransacaoBanco, linha: NovoCompromisso) {

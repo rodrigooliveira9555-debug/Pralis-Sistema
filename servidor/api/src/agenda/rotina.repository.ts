@@ -159,6 +159,8 @@ export async function responsabilidades(empresaId: string, de: string, ate: stri
       and(
         eq(agendaParticipantes.empresaId, empresaId),
         eq(agendaParticipantes.responsavel, true),
+        // O modelo de uma rotina não conta no Desempenho (quem faz são as cópias, 0016).
+        eq(agendaCompromissos.rotinaArea, false),
         isNull(agendaCompromissos.excluidoEm),
         sql`${agendaCompromissos.data} between ${de}::date and ${ate}::date`,
         usuarioId ? eq(agendaParticipantes.usuarioId, usuarioId) : sql`true`
