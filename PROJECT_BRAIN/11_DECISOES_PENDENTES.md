@@ -436,10 +436,18 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 - O perfil é **da conta** (quem usa a Agenda), não do cadastro do colaborador; **nada vai para a folha nem para o cadastro**.
 - Uma característica não muda de traço depois de criada (para não mudar o sentido do que já foi marcado).
 
-**Falta do Rodrigo:** a **lista de características** de cada traço (a tela começa vazia — não inventamos o conteúdo); se quiser outros pesos na nota ou que a sugestão leve em conta mais coisas (quem está livre, desempenho).
+**Características — SUGESTÃO cadastrada no ar em 30/11/2026** (o Zé pediu "pode criar as características igual ele pediu"; o Rodrigo não mandou lista e pediu a sugestão do Claude). Quatro por traço, com descrição curta; ids `car-<traço>-<nome>`. **O Rodrigo revisa e muda pela própria tela** (Configurações › Diversos › Perfis Comportamentais):
+- **Criatividade:** Ideias novas · Imaginação · Curiosidade · Flexibilidade.
+- **Comunicação:** Clareza · Escuta ativa · Expressão · Retorno (feedback).
+- **Conexão:** Empatia · Trabalho em equipe · Relacionamento · Acolhimento.
+- **Influência:** Persuasão · Liderança · Negociação · Inspiração.
+- **Planejamento:** Organização · Antecipação · Análise · Método.
+- **Execução:** Foco no resultado · Agilidade · Disciplina · Atenção aos detalhes.
+
+**Falta do Rodrigo:** revisar as características sugeridas; se quiser outros pesos na nota ou que a sugestão leve em conta mais coisas (quem está livre, desempenho).
 
 **Feito (30/11/2026, branch `feat/perfis-comportamentais`, migration 0019):** tela Perfis Comportamentais, API `/api/perfis` (listar, características, perfil da pessoa, sugestão), perfil pedido na atividade e "Quem combina" com "Usar".
 
 | Quem responde | Situação |
 | --- | --- |
-| Rodrigo | Estrutura implementada; falta a lista de características e confirmar as regras adotadas |
+| Rodrigo | Estrutura publicada (PR #134); 24 características sugeridas no ar (30/11/2026); falta ele revisar e confirmar as regras adotadas |
