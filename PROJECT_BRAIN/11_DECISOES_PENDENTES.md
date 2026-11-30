@@ -465,6 +465,15 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 | --- | --- |
 | Rodrigo | Estrutura publicada (PR #134); 24 características sugeridas no ar (30/11/2026); falta ele revisar e confirmar as regras adotadas |
 
+## P-69 — API de cartões (Stone) no S2: TNP, HORA e Lisboa (30/11/2026, Marco)
+
+**Decisão do Marco:** no S2 há **API de cartões** para os três negócios — Padaria TNP (Tudo no Pão), HORA Restaurante e Padaria Lisboa — com tudo o que a Stone dá, organizado por maquininha. É a fonte que faltava na pergunta 16 do P-66 (o cartão "VND - API Transações de Cartão" saiu; no lugar, três cartões "VND - API Cartões … / Stone" em Entradas › API). O Marco ainda vai confirmar o lugar final no menu.
+- **Fonte:** o painel Stone de cada negócio (Stone Connect / Pagar.me), que recebe cada venda na hora pelo aviso da Stone. O S2 lê com token, nunca fala com a Stone.
+- **O que já vem:** venda aprovada, cancelada (estorno), cancelada em parte, recusada (com motivo) e contestada (chargeback, com motivo e prazo); maquininha (nome e série), forma, parcelas, bandeira, tipo do cartão, leitura, NSU e autorização.
+- **O que ainda não vem (resposta da Stone ao Rodrigo):** taxas, descontos, custos, líquido e data de recebimento. Só pela **API de Conciliação** (D+1) ou no Portal Stone. Falta a Stone liberar a Conciliação para cada Stonecode.
+- **Situação dos negócios:** TNP ligado (5 maquininhas cadastradas; só a PDV 4 tem o app POS Connect); HORA com o painel de teste; **Lisboa ainda sem painel Stone** (a tela mostra "ainda não foi ligada").
+- **Falta (não decidido):** usar esses dados no **Fechamento do caixa** (hoje ele soma os relatórios das maquininhas). Fica para depois da Conciliação.
+
 ## P-68 — Quem vê salário e compras no S2 (30/11/2026, Marco)
 
 **Decidido** (Q14 do plano de backend e segurança de 26/11, `docs/backend-cloudflare/PLANO.md`; PR #132):
