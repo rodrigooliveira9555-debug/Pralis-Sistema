@@ -38,7 +38,18 @@ const envSchema = z.object({
   // Extrato da Padaria Lisboa, terceiro coletor do Meu Pluggy: mesmo contrato, token próprio.
   LISBOA_EXTRATO_URL: z.union([z.literal(""), z.string().url()]).default(""),
   LISBOA_EXTRATO_TOKEN: z.string().default(""),
-  LISBOA_EXTRATO_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default("")
+  LISBOA_EXTRATO_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default(""),
+  // Vendas de cartão (Stone): o painel Stone de cada negócio (GET /api/v1/dados), o token dele (S2_TOKEN lá) e a
+  // empresa do S2 que pode ver. Vazio = desligado.
+  CARTOES_TNP_URL: z.union([z.literal(""), z.string().url()]).default(""),
+  CARTOES_TNP_TOKEN: z.string().default(""),
+  CARTOES_TNP_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default(""),
+  CARTOES_HORA_URL: z.union([z.literal(""), z.string().url()]).default(""),
+  CARTOES_HORA_TOKEN: z.string().default(""),
+  CARTOES_HORA_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default(""),
+  CARTOES_LISBOA_URL: z.union([z.literal(""), z.string().url()]).default(""),
+  CARTOES_LISBOA_TOKEN: z.string().default(""),
+  CARTOES_LISBOA_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default("")
 });
 
 const lido = envSchema.parse(process.env);
@@ -67,6 +78,9 @@ if (lido.NODE_ENV === "production") {
   }
   if (lido.LISBOA_EXTRATO_URL && !lido.LISBOA_EXTRATO_URL.startsWith("https://")) {
     throw new Error("Em produção, LISBOA_EXTRATO_URL precisa ser https");
+  }
+  for (const nome of ["CARTOES_TNP_URL", "CARTOES_HORA_URL", "CARTOES_LISBOA_URL"] as const) {
+    if (lido[nome] && !lido[nome].startsWith("https://")) throw new Error(`Em produção, ${nome} precisa ser https`);
   }
 }
 
