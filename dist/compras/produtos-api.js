@@ -94,11 +94,13 @@
 
   /* ---------- Gravação ---------- */
   /** Agenda (P-53): conta a ação feita na tela de Produtos para a tarefa programada que espera por ela. */
-  const contarNaAgenda = (acao, n = 1) => { if (window.CicluzAgendaRotina) window.CicluzAgendaRotina.acaoFeita(acao, n); };
+  /** O grupo do produto ("grupo|subgrupo") vai junto: a ação da atividade pode pedir um grupo (P-58, 0014). */
+  const grupoDe = (p) => (p && p.grupoId ? p.grupoId + (p.subgrupoId ? '|' + p.subgrupoId : '') : '');
+  const contarNaAgenda = (acao, p) => { if (window.CicluzAgendaRotina) window.CicluzAgendaRotina.acaoFeita(acao, 1, '', grupoDe(p)); };
   async function criar(p) {
     const r = deApi(await api('/produtos', { metodo: 'POST', corpo: paraApi(p) }));
     await atualizar().catch(() => undefined);
-    contarNaAgenda('produtos:cadastrar');
+    contarNaAgenda('produtos:cadastrar', r);
     return r;
   }
   async function editar(p) {
@@ -106,7 +108,7 @@
     const r = deApi(await api('/produtos/item/' + encodeURIComponent(p.id), { metodo: 'PUT', corpo: { ...paraApi(p), versao: p.versao } }));
     await atualizar().catch(() => undefined);
     // Excluir um produto no S2 é inativá-lo (o histórico fica): ativo que passou a inativo conta como "excluir".
-    contarNaAgenda(estavaAtivo && r.status === 'inativo' ? 'produtos:excluir' : 'produtos:alterar');
+    contarNaAgenda(estavaAtivo && r.status === 'inativo' ? 'produtos:excluir' : 'produtos:alterar', r);
     return r;
   }
   /** Importação do app: produtos montados por produto-importacao.js (ativos e inativos), em lotes de 500. */

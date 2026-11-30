@@ -68,6 +68,12 @@
   servidor junta pelo id); a tela manda as atividades por uma função só (`atividadeParaApi` em `dados.js`). Concluir a
   atividade é só pelo `PUT …/subtarefas/:id` (executor ou quem conclui o compromisso; sem tela, com a prova); a última feita
   conclui o compromisso. Envio de arquivo: caminho único `CicluzAgendaConversa.enviarArquivo`.
+  **Ações por atividade (0014, P-58, 30/11/2026):** a ação única do compromisso (`acao_tela`/`acao_quantidade`) saiu; cada
+  atividade tem `acoes` [{id, acao, quantidade, grupo}] no jsonb `subtarefas` (grupo de Produtos: "g" ou "g|s"; '' =
+  qualquer). `agenda_acoes_progresso` tem a chave (empresa, compromisso, ocorrência, atividade_id, acao_id). A contagem
+  (`acoes-tela.service.ts`) soma só para o executor da atividade; completas as ações, a atividade conclui e a última
+  conclui o compromisso. A migration levou cada ação antiga para uma atividade 'sub-acao-…' (título do compromisso, executor
+  = primeiro responsável ou o gestor) com o progresso. O ETag do GET /api/agenda traz o formato (`FORMATO_AGENDA`).
   **Respostas da P-46 (0009, 24/11/2026):** `agenda_grupos.area` (lista ligada a uma área do Acesso por Tela; membros com
   origem `area`, refeitos pela API quando as permissões mudam); `perfis_usuarios.colaborador_id` (conta ligada ao colaborador
   do cadastro, por id; um por conta); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores

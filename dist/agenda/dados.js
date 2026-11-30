@@ -60,7 +60,6 @@
       concluida: c.concluida, concluidaEm: c.concluidaEm, origemId: c.origemId, ocorrencia: c.ocorrencia,
       // Tela ligada (ícone roxo de agendar / tarefa criada por uma tela): a tarefa abre essa tela.
       vinculoTela: c.vinculoTela || '', vinculoTitulo: c.vinculoTitulo || '', vinculoRef: c.vinculoRef || '',
-      acaoTela: c.acaoTela || '', acaoQuantidade: c.acaoQuantidade || null, acaoFeitas: c.acaoFeitas || 0,
       // Área (P-58): nó do DES - Área / Setor / Local, pelo id ('' = nenhuma).
       areaId: c.areaId || '',
       // O gestor é quem criou: o nome da tela continua `criadoPor`.
@@ -80,6 +79,7 @@
       ...(Array.isArray(s.supervisorIds) ? { supervisorIds: s.supervisorIds } : {}),
       ...(s.prazoDias !== undefined ? { prazoDias: s.prazoDias === null || s.prazoDias === '' ? null : Number(s.prazoDias) } : {}),
       ...(s.prazoHora !== undefined ? { prazoHora: s.prazoHora || '' } : {}),
+      ...(Array.isArray(s.acoes) ? { acoes: s.acoes.map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' })) } : {}),
     };
   }
 
@@ -106,8 +106,6 @@
       subtarefas: (c.subtarefas || []).map(atividadeParaApi),
       pessoas: R.normalizarPessoas(c.pessoas), avaliacaoTipo: (c.avaliacao && c.avaliacao.tipo) || '', colunaId: c.colunaId || '',
       vinculoTela: c.vinculoTela || '', vinculoTitulo: c.vinculoTela ? String(c.vinculoTitulo || '').trim().slice(0, 120) : '',
-      // Ação programada (P-53): só com tela ligada.
-      acaoTela: c.vinculoTela && c.acaoTela ? c.acaoTela : '', acaoQuantidade: c.vinculoTela && c.acaoTela ? Math.min(365, Math.max(1, Number(c.acaoQuantidade) || 1)) : null,
       // Área (P-58): só vai quando a tela conhece o campo; sem ele, o servidor mantém a que estava.
       ...(c.areaId !== undefined ? { areaId: c.areaId || '' } : {}),
     };
@@ -701,7 +699,7 @@
   const ligarColaborador = (usuarioId, colaboradorId) => api('/agenda/expedientes/contas/' + encodeURIComponent(usuarioId), { metodo: 'PUT', corpo: { colaboradorId: colaboradorId || null } });
   const enviarExpedientes = (corpo) => api('/agenda/expedientes', { metodo: 'PUT', corpo });
   /* Ações programadas por tela (0012, P-53). */
-  const acaoFeita = (acao, quantidade, tela) => api('/agenda/acoes-de-tela', { metodo: 'POST', corpo: { acao, quantidade, ...(tela ? { tela } : {}) } });
+  const acaoFeita = (acao, quantidade, tela, grupo) => api('/agenda/acoes-de-tela', { metodo: 'POST', corpo: { acao, quantidade, ...(tela ? { tela } : {}), ...(grupo ? { grupo } : {}) } });
   const telasIcone = () => api('/agenda/telas-icone');
   const definirTelaIcone = (tela, mostrar) => api('/agenda/telas-icone', { metodo: 'PUT', corpo: { tela, mostrar } });
 
