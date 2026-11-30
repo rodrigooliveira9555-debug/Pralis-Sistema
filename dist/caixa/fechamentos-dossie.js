@@ -96,10 +96,9 @@
   /** Paradas do computador (PDV desligado) gravadas no turno: de quando até quando e por quê. */
   /** Início das vendas = a primeira venda do PDV, lida da API na Abertura (P-66 item 1; sem ajuste manual). */
   function blocoInicio(h) {
-    const s = U.secao('Início das vendas');
-    const antes = Boolean(h.inicioVendas) && h.inicioVendas !== h.abertura;
-    const horarios = leituras([['Abertura oficial', h.abertura], ['Início das vendas (primeira venda do PDV)', h.inicioVendas || h.abertura], ['Folha do CREARE começa às', h.periodoFolha || '—']]);
-    s.append(corpoSecao(formulario(grupo('Horários', horarios, U.nota(antes ? 'O PDV já vendia antes da abertura: o início das vendas é a primeira venda do PDV, lida da API de vendas.' : 'O início das vendas é a abertura oficial.')))));
+    const s = U.secao('Abertura e início das vendas');
+    const horarios = leituras([['Abertura' + (h.pelaPrimeiraVenda ? ' (primeira venda do PDV)' : ''), h.abertura], ['Folha do CREARE começa às', h.periodoFolha || '—']]);
+    s.append(corpoSecao(formulario(grupo('Horários', horarios, U.nota(h.pelaPrimeiraVenda ? 'A abertura é a hora da primeira venda do PDV, lida da API de vendas.' : 'A abertura é a hora em que o caixa foi aberto (o PDV não tinha venda na API).')))));
     return s;
   }
 

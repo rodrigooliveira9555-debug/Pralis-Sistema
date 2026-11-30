@@ -26,7 +26,7 @@
 
   /**
    * Lê a primeira venda do PDV no dia: { hora: 'HH:MM' ou '', fonte: 'api' | 'demo' }. A rota estreita /api/vendas-pdv/primeira devolve só o instante.
-   * Hora vazia = nenhuma venda do PDV no período (o início passa a ser a abertura).
+   * Hora (HH:MM:SS) vazia = nenhuma venda do PDV no período (a abertura passa a ser a hora atual).
    */
   async function lerPrimeiraVenda(pdv, piso) {
     try {
@@ -39,7 +39,7 @@
       return { hora: r && r.dataVenda ? R.horaDeInstante(r.dataVenda) : '', fonte: 'api' };
     } catch (e) {
       // Demonstração: a primeira das vendas do PDV sem caixa fictícias (dados.js), 50 min antes de agora.
-      return { hora: R.hhmm(R.min(C.hora()) + D.vendasSemCaixa[0][0]), fonte: 'demo' };
+      return { hora: R.hhmmss(R.seg(C.horaCompleta()) + D.vendasSemCaixa[0][0] * 60), fonte: 'demo' };
     }
   }
 
@@ -53,7 +53,7 @@
     try {
       const S = window.CicluzSync;
       if (!S || !S.api) throw new Error('sem a API');
-      const r = await S.api('/vendas-pdv/totais-do-caixa?' + new URLSearchParams({ pdvNome: pdv, data: hojeIso(), horaInicio: inicio }).toString());
+      const r = await S.api('/vendas-pdv/totais-do-caixa?' + new URLSearchParams({ pdvNome: pdv, data: hojeIso(), horaInicio: String(inicio).slice(0, 5) }).toString()); // a rota pede HH:MM
       return { totais: window.CicluzCaixaTotaisPdvRegras.totaisDaCasca(r && r.porFormaPagamento), fonte: 'api', em };
     } catch (e) {
       return { totais: null, fonte: 'demo', em };
@@ -71,7 +71,7 @@
   /** Compara o início da folha com o início das vendas (só aviso). */
   function compararFolha(periodo) {
     if (!R.horaValida(periodo) || !C.estado.abertura) return null;
-    const inicio = C.estado.abertura.inicioVendas;
+    const inicio = C.estado.abertura.abertoEm;
     const diff = R.min(periodo) - R.min(inicio);
     return { periodo, inicio, diff, confere: Math.abs(diff) <= TOLERANCIA_FOLHA_MIN, antes: diff < -TOLERANCIA_FOLHA_MIN, depois: diff > TOLERANCIA_FOLHA_MIN };
   }
@@ -81,5 +81,5 @@
     return semCaixa().reduce((s, v) => s + v.formas.filter((f) => !forma || f[0] === forma).reduce((x, f) => x + f[1], 0), 0);
   }
 
-  Object.assign(C, { TOLERANCIA_FOLHA_MIN, pisoCaixaAnterior, lerPrimeiraVenda, lerTotaisDoPdv, inicioDasVendas: R.inicioDasVendas, primeiraVendaPdv, compararFolha, totalSemCaixa });
+  Object.assign(C, { TOLERANCIA_FOLHA_MIN, pisoCaixaAnterior, lerPrimeiraVenda, lerTotaisDoPdv, horaDeAbertura: R.horaDeAbertura, primeiraVendaPdv, compararFolha, totalSemCaixa });
 })();

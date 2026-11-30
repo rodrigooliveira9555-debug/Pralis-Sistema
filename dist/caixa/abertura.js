@@ -113,11 +113,18 @@
     estado.pv = alvo;
     C.lerPrimeiraVenda(p.pdv, C.pisoCaixaAnterior(p.pdv)).then((r) => { if (estado.pv !== alvo) return; Object.assign(alvo, r, { status: 'ok' }); if (C.estado.status === 'fechado') render(); });
   }
-  /** As três linhas do período: a data, a hora de abertura (a do momento em que se confirma) e a primeira venda do PDV. */
+  /**
+   * As linhas do período: a data e a hora de abertura. A hora de abertura É a primeira venda do PDV, em HH:MM:SS como no relatório da API de vendas; só quando o PDV não tem
+   * venda na API vale a hora atual (P-66, Washington, 30/11/2026).
+   */
   function linhasDoPeriodo() {
     const pv = estado.pv;
-    const valor = !pv || pv.status === 'carregando' ? 'Lendo da API de vendas…' : !pv.hora ? 'Nenhuma venda do PDV ainda hoje' : pv.hora + (pv.fonte === 'demo' ? ' (simulada na demonstração)' : '');
-    return [linhaLeitura('Data', hoje()), linhaLeitura('Hora de abertura', 'Ao confirmar (agora ' + hora() + ')'), linhaLeitura('Primeira venda do PDV', valor)];
+    const carregando = !pv || pv.status === 'carregando';
+    const rotulo = !carregando && pv.hora ? 'Hora de abertura (primeira venda do PDV)' : 'Hora de abertura';
+    const valor = carregando ? 'Lendo da API de vendas…'
+      : pv.hora ? pv.hora + (pv.fonte === 'demo' ? ' (simulada na demonstração)' : '')
+        : C.horaCompleta() + ' (hora atual: o PDV não tem venda na API)';
+    return [linhaLeitura('Data', hoje()), linhaLeitura(rotulo, valor)];
   }
 
   function render() {
@@ -170,7 +177,7 @@
     }
     if (hw && !hw.doCadastro) notas.push(U.nota('O subgrupo ainda não tem computador cadastrado: vale o PDV da conta (' + p.pdv + '). Cadastre em Entradas › Cadastros Geral › VND - Grupos de Vendas › subgrupo.'));
     if (hw && !hw.faixa) notas.push(U.nota('Sem horário da ' + p.turno + ' para ' + nomeDoDia(new Date()).toLocaleLowerCase('pt-BR') + ' em Configurações › Empresa › Horários Empresa: o hardware sai sem a hora.'));
-    if (p) notas.push(U.nota('O início das vendas deste caixa é a primeira venda do PDV, lida da API de vendas (VND - API Vendas Geral TNP / CREARE), mesmo que seja antes da abertura. As vendas do PDV sem caixa a partir dela entram neste caixa. Não há ajuste manual.'));
+    if (p) notas.push(U.nota('A hora de abertura é a da primeira venda do PDV, lida da API de vendas (VND - API Vendas Geral TNP / CREARE), mesmo que seja antes de você confirmar; sem venda do PDV na API, vale a hora atual. As vendas do PDV a partir dela entram neste caixa. Não há ajuste manual.'));
     notas.push(U.nota('A maquininha é obrigatória para o relatório final deste turno; escolhida ela, aparece o lacre do malote.' + (maqs.length ? '' : ' Cadastre as máquinas em Entradas › Cadastros Geral › VND - Tipos de Operadoras Cartões (etapa Cadastro das máquinas).')));
     return secao('Identificação da operação', quadro(...linhas), ...notas);
   }
@@ -264,14 +271,15 @@
     const referencia = hw.faixa ? R.horarioDeReferencia(hw.faixa.abre, hw.faixa.fecha) : '';
     const contado = (centavos(estado.dinheiro) || 0) + (centavos(estado.moedas) || 0);
     // "Conferir e abrir caixa" já abre: sem diálogo de confirmação e sem tela de resumo, vai direto ao Turno (vendas do caixa).
-    const abertoEm = hora();
-    const inicioVendas = C.inicioDasVendas({ primeira: estado.pv ? estado.pv.hora : '', abertura: abertoEm, piso: C.pisoCaixaAnterior(p.pdv) });
+    // A abertura É a primeira venda do PDV (HH:MM:SS); sem venda na API, a hora atual (P-66).
+    const pelaPrimeiraVenda = Boolean(estado.pv && estado.pv.hora);
+    const abertoEm = C.horaDeAbertura({ primeira: estado.pv ? estado.pv.hora : '', agora: C.horaCompleta(), piso: C.pisoCaixaAnterior(p.pdv) });
     const codigo = codigoNovo(sub);
     // O turno nasce no estado único: o saldo inicial é o declarado (confere) ou o contado (divergência).
     // "responsavel" guarda o operador (o usuário que entrou): é o campo que Turno, Fechamento e dossiê já leem; supervisor não existe mais na abertura.
     C.abrirCaixa({
       codigo, grupoId: g.id, grupoNome: g.nome, subgrupoId: sub.id, subgrupoNome: sub.nome, hardware: hw.nome, hardwareRotulo: hw.rotulo, horarioReferencia: referencia, dataOperacao: hoje(),
-      pdv: p.pdv, turno: p.turno, inicioVendas, fontePrimeiraVenda: estado.pv ? estado.pv.fonte : '', usuario: operador(), usuarioId: C.usuarioSessao().id, colaboradorId: C.usuarioSessao().colaboradorId, abertoEm,
+      pdv: p.pdv, turno: p.turno, pelaPrimeiraVenda, fontePrimeiraVenda: estado.pv ? estado.pv.fonte : '', usuario: operador(), usuarioId: C.usuarioSessao().id, colaboradorId: C.usuarioSessao().colaboradorId, abertoEm,
       lacre: estado.lacre.trim(), maquininha: maq, maquininhaId: maquina.id,
       responsavel: operador(), supervisor: '',
       valorInicial: estado.conferido ? MALOTE.dinheiro + MALOTE.moedas : contado,
