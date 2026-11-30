@@ -452,3 +452,5 @@ body.dark-theme .acessos-telas-opcao:focus-visible, body.dark-theme .acessos-tl-
 /* Linha com chips (nível 0 a 5, características): os chips quebram para a linha de baixo em tela estreita. */
 .perfis-linha-chips { flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
 .perfis-linha-chips > .compras-chips { margin-left: auto; justify-content: flex-end; }
+/* Frase do questionário: o texto ocupa a linha e as notas 1 a 5 ficam embaixo, à direita, em tela estreita. */
+.perfis-frase > .transferencia-linha-rotulo { flex: 1 1 220px; white-space: normal; }

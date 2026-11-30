@@ -100,7 +100,7 @@ const fechado = () => p.waitForFunction(() => !document.querySelector('dialog.co
   .catch(async () => { throw new Error('Diálogo não fechou: ' + (await p.locator('dialog.compras-dialog[open]').last().locator('.compras-alertas, .profiles-error').allTextContents()).join(' | ')); });
 const linhaProduto = (nome) => p.locator('#compras-produtos .grade-produto:not(.compras-linha-cabecalho)', { hasText: nome });
 // Etapa 3 ("Cadastro específico"): estoque mínimo e máximo desta loja.
-const irEtapa = (n) => dlg().locator('.stepper-node').nth(n - 1).click();
+const irEtapa = (n) => dlg().locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
 await linhaProduto('BOLO CASEIRO').click();
 await irEtapa(3);
 await dlg().getByLabel('Estoque mín.', { exact: true }).fill('12');
@@ -171,7 +171,7 @@ await fechado();
 /* ---------- 6c) Alerta de vínculo na linha e escolha à mão (a lista não tem mais filtros: Rodrigo, 17/11/2026) ---------- */
 await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzCompras.abrir('produtos'); });
 await linhaProduto('NOVO DO APP').waitFor({ timeout: 15000 });
-ok(await linhaProduto('NOVO DO APP').locator('.compras-situacao', { hasText: 'Sem grupo' }).count() === 1, 'A linha do produto importado sem grupo mostra o alerta "Sem grupo"');
+ok((await linhaProduto('NOVO DO APP').textContent()).includes('Sem grupo'), 'A linha do produto importado sem grupo mostra o alerta "Sem grupo" (texto na linha fina)');
 await linhaProduto('NOVO DO APP').click();
 ok((await dlg().locator('.compras-alerta-vinculo').textContent()).includes('grupo de mercadorias'), 'Formulário mostra o alerta de vínculo');
 await irEtapa(2);

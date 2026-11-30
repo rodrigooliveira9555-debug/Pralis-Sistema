@@ -44,10 +44,29 @@ try {
       ok(await lateral() <= 0, 'Janela do traço sem rolagem lateral: ' + rotulo);
       if (fotos) await p.screenshot({ path: fotos + '/perfis-traco-' + largura + (escuro ? '-escuro' : '') + '.png' });
       await p.locator('dialog[open]').last().evaluate((d) => d.close());
-      await p.locator('#acessos-perfis .compras-lista').nth(1).locator('.compras-linha').first().click();
+      await p.locator('#acessos-perfis .compras-lista').nth(2).locator('.compras-linha').first().click();
       await p.locator('dialog[open]').last().getByRole('group', { name: 'Nível em Execução' }).waitFor();
       ok(await lateral() <= 0, 'Janela da pessoa sem rolagem lateral: ' + rotulo);
       if (fotos) await p.screenshot({ path: fotos + '/perfis-pessoa-' + largura + (escuro ? '-escuro' : '') + '.png' });
+      await p.locator('dialog[open]').last().evaluate((d) => d.close());
+      // Questionário (0022): a própria pessoa responde as 18 frases.
+      await p.locator('#acessos-perfis .compras-linha', { hasText: 'Responder o questionário' }).first().click();
+      const q = p.locator('dialog[open]').last();
+      await q.getByRole('group', { name: 'Gosto de inventar jeitos novos de fazer as coisas.' }).waitFor();
+      ok(await lateral() <= 0, 'Questionário sem rolagem lateral: ' + rotulo);
+      if (fotos) await p.screenshot({ path: fotos + '/perfis-questionario-' + largura + (escuro ? '-escuro' : '') + '.png' });
+      if (largura === 1024 && !escuro) {
+        const grupos = q.locator('.perfis-frase .compras-chips');
+        ok(await grupos.count() === 18, 'O questionário tem as 18 frases');
+        await q.locator('.people-save-control').click();
+        ok((await q.locator('.profiles-error').textContent()).includes('Responda todas as frases'), 'Sem responder tudo, não envia');
+        for (let i = 0; i < 18; i++) await grupos.nth(i).getByRole('button', { name: i < 3 ? '2' : '4', exact: true }).click();
+        await q.getByRole('button', { name: 'Foco no resultado' }).click();
+        await q.locator('.people-save-control').click();
+        await p.waitForFunction(() => { const d = window.CicluzPerfis.dados(); const eu = d && d.pessoas.find((x) => x.usuarioId === CicluzSessao.perfil.usuarioId); return eu && eu.origem === 'questionario'; }, null, { timeout: 15000 });
+        const eu = await p.evaluate(() => window.CicluzPerfis.dados().pessoas.find((x) => x.usuarioId === CicluzSessao.perfil.usuarioId));
+        ok(eu.niveis.criatividade === 1 && eu.niveis.execucao === 4 && eu.caracteristicaIds.join() === 'car-1', 'O perfil saiu das respostas (Criatividade 1, Execução 4) com a característica marcada');
+      } else await q.evaluate((d) => d.close());
       await p.close();
     }
   }

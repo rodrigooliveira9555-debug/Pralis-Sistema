@@ -4,6 +4,7 @@ import {
   agendaArquivos,
   agendaAdiamentos,
   agendaAvaliacoes,
+  agendaAvaliacoesTerceiros,
   agendaColunas,
   agendaCompromissos,
   agendaEstado,
@@ -140,7 +141,7 @@ export async function locaisDaEmpresa(ex: Executor, empresaId: string) {
 /** Contas ativas ligadas a colaboradores ativos da MESMA empresa, com as áreas do colaborador. */
 export async function contasComAreas(ex: Executor, empresaId: string) {
   return ex
-    .select({ usuarioId: perfisUsuarios.usuarioId, areaIds: colaboradoresAcesso.areaIds })
+    .select({ usuarioId: perfisUsuarios.usuarioId, areaIds: colaboradoresAcesso.areaIds, cargoId: colaboradoresAcesso.cargoId })
     .from(perfisUsuarios)
     .innerJoin(colaboradoresAcesso, and(eq(colaboradoresAcesso.id, perfisUsuarios.colaboradorId), eq(colaboradoresAcesso.empresaId, perfisUsuarios.empresaId)))
     .where(and(eq(perfisUsuarios.empresaId, empresaId), eq(perfisUsuarios.ativo, true), eq(colaboradoresAcesso.ativo, true)));
@@ -227,6 +228,15 @@ export async function trocarParticipantes(
   await tx.insert(agendaParticipantes).values(pessoas.map((p, ordem) => ({
     empresaId, compromissoId, usuarioId: p.id, responsavel: p.responsavel, ver: p.ver, editar: p.editar, concluir: p.concluir, excluir: p.excluir, ordem, criadoPor
   })));
+}
+
+/** Notas dos fornecedores/prestadores (0021) dos compromissos. */
+export async function avaliacoesTerceirosDe(ex: Executor, empresaId: string, ids: string[]) {
+  if (!ids.length) return [] as Array<typeof agendaAvaliacoesTerceiros.$inferSelect>;
+  return ex.select().from(agendaAvaliacoesTerceiros).where(and(eq(agendaAvaliacoesTerceiros.empresaId, empresaId), inArray(agendaAvaliacoesTerceiros.compromissoId, ids)));
+}
+export async function inserirAvaliacaoTerceiro(tx: TransacaoBanco, linha: typeof agendaAvaliacoesTerceiros.$inferInsert) {
+  await tx.insert(agendaAvaliacoesTerceiros).values(linha);
 }
 
 export async function avaliacoesDe(ex: Executor, empresaId: string, ids: string[]) {

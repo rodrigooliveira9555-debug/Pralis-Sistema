@@ -61,6 +61,12 @@ export const perfilPessoaSchema = z.object({
   caracteristicaIds: z.array(idPerfilSchema).max(300).default([])
 });
 export type PerfilPessoaEnvio = z.infer<typeof perfilPessoaSchema>;
+/** A própria pessoa responde o questionário (0022): cada frase de 1 a 5 e as características que combinam com ela. */
+export const questionarioPerfilSchema = z.object({
+  respostas: z.record(z.string().regex(/^[a-z]{3}-[0-9]$/), z.number().int().min(1, "Responda de 1 a 5").max(5, "Responda de 1 a 5")),
+  caracteristicaIds: z.array(idPerfilSchema).max(300).default([])
+});
+export type QuestionarioPerfilEnvio = z.infer<typeof questionarioPerfilSchema>;
 /** Sugestão de quem combina com a atividade: só a nota de cada candidato (o perfil das pessoas não sai daqui). */
 export const sugestaoPerfilSchema = z.object({
   tracos: z.array(tracoPerfilSchema).max(6).default([]),
@@ -68,7 +74,11 @@ export const sugestaoPerfilSchema = z.object({
   candidatos: z.array(z.string().trim().min(1).max(200)).min(1).max(100)
 });
 export type CaracteristicaPerfilResposta = { id: string; traco: string; nome: string; descricao: string; ativa: boolean; ordem: number };
-export type PerfilPessoaResposta = { usuarioId: string; nome: string; niveis: Record<string, number>; caracteristicaIds: string[]; atualizadoEm: string };
+export type PerfilPessoaResposta = {
+  usuarioId: string; nome: string; niveis: Record<string, number>; caracteristicaIds: string[]; atualizadoEm: string;
+  /** Questionário (0022): de onde veio ('questionario' | 'gestor' | ''), quando a pessoa respondeu e as respostas (só para ela e para quem edita). */
+  origem: string; respondidoEm: string; respostas: Record<string, number>;
+};
 export type PerfisResposta = {
   /** Pode mudar características e o perfil das pessoas (administrador ou quem gerencia pessoas). */
   podeEditar: boolean;
@@ -189,6 +199,8 @@ const camposCompromisso = {
   areaId: z.union([z.literal(""), z.string().regex(AREA_ID, "Área inválida")]).optional(),
   // Rotina da área (0016, P-58): o compromisso vira o modelo e cada pessoa da área recebe a sua cópia. Sem o campo, fica.
   rotinaArea: z.boolean().optional(),
+  // Cargos da rotina (0021): só recebe quem tem um destes cargos ('' nenhum = todos da área). Sem o campo, fica.
+  rotinaCargoIds: z.array(z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/, "Cargo inválido")).max(50).optional(),
   // Hora fora do expediente (0018). Sem o campo (tela antiga), fica a que estava.
   horaForaTipo: horaForaSchema.optional(),
   // Regra de interação (0020). Sem o campo, fica.
@@ -256,6 +268,8 @@ export type SubtarefaResposta = {
   perfilTracos: string[]; perfilCaracteristicas: string[];
   /** Regra de interação (0020): '' = a do compromisso. */
   interacaoFora: string; interacaoForaMinutos: number | null;
+  /** Nota do gestor ao fornecedor/prestador desta atividade (0021); null = ainda não avaliado. */
+  avaliacaoTerceiro: { terceiroTipo: string; terceiroId: string; porId: string; tipo: string; valor: number; comentario: string; em: string } | null;
 };
 export type SubatividadeResposta = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string; executorId: string;
@@ -292,6 +306,8 @@ export type CompromissoResposta = {
   areaId: string;
   /** Rotina da área (0016): é o modelo; ou é a cópia de uma pessoa (o id do modelo); quantas cópias abertas o modelo tem. */
   rotinaArea: boolean; rotinaModeloId: string; rotinaPessoas: number;
+  /** Cargos da rotina (0021): vazio = todos da área. */
+  rotinaCargoIds: string[];
   /** Hora fora do expediente (0018): '' = não definida. */
   horaForaTipo: string;
   /** Regra de interação (0020): '' = segue a configuração da pessoa. */
@@ -361,6 +377,13 @@ export const avaliacaoSchema = z.object({
   valor: z.number().int(),
   comentario: z.string().trim().max(500, "O comentário passa de 500 letras.").default("")
 });
+/** Nota do gestor ao fornecedor/prestador de uma atividade feita (0021). */
+export const avaliacaoTerceiroSchema = z.object({
+  atividadeId: z.string().trim().min(1).max(100),
+  valor: z.number().int(),
+  comentario: z.string().trim().max(500, "O comentário passa de 500 letras.").default("")
+});
+export type AvaliacaoTerceiroEnvio = z.infer<typeof avaliacaoTerceiroSchema>;
 export const adiamentoSchema = z.object({ ate: z.string().datetime({ offset: true }) });
 
 export type GrupoCriacao = z.infer<typeof grupoCriacaoSchema>;

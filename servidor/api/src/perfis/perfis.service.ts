@@ -6,6 +6,7 @@ import {
   type PerfilPessoaEnvio,
   type PerfilSessao,
   type PerfisResposta,
+  type QuestionarioPerfilEnvio,
   type SugestaoPerfilResposta
 } from "@cicluz/shared";
 import { tem } from "../auth/permissoes.ts";
@@ -47,7 +48,10 @@ export async function listar(perfil: PerfilSessao): Promise<PerfisResposta> {
     .filter((c) => c.ativo && c.postoPdv === null && (editor || c.id === perfil.usuarioId))
     .map((c) => {
       const p = perfis.find((x) => x.usuarioId === c.id);
-      return { usuarioId: c.id, nome: c.nome, niveis: niveisDe(p?.niveis), caracteristicaIds: p?.caracteristicaIds ?? [], atualizadoEm: p ? p.atualizadoEm.toISOString() : "" };
+      return {
+        usuarioId: c.id, nome: c.nome, niveis: niveisDe(p?.niveis), caracteristicaIds: p?.caracteristicaIds ?? [], atualizadoEm: p ? p.atualizadoEm.toISOString() : "",
+        origem: p?.origem ?? "", respondidoEm: p?.respondidoEm ? p.respondidoEm.toISOString() : "", respostas: (p?.respostas ?? {}) as Record<string, number>
+      };
     });
   return {
     podeEditar: editor,
@@ -106,7 +110,29 @@ export async function salvarPessoa(perfil: PerfilSessao, usuarioId: string, e: P
   await banco
     .insert(perfilPessoas)
     .values({ empresaId, usuarioId, niveis, caracteristicaIds, atualizadoPor: perfil.usuarioId })
-    .onConflictDoUpdate({ target: [perfilPessoas.empresaId, perfilPessoas.usuarioId], set: { niveis, caracteristicaIds, atualizadoEm: new Date(), atualizadoPor: perfil.usuarioId } });
+    .onConflictDoUpdate({ target: [perfilPessoas.empresaId, perfilPessoas.usuarioId], set: { niveis, caracteristicaIds, origem: "gestor", atualizadoEm: new Date(), atualizadoPor: perfil.usuarioId } });
+  return listar(perfil);
+}
+
+/**
+ * A própria pessoa responde o questionário (0022): o nível de cada traço sai das respostas (regra única niveisDoQuestionario) e as
+ * características são as que ela marcou (só as ativas). Qualquer conta de gente responde o seu; responder de novo substitui.
+ */
+export async function responderQuestionario(perfil: PerfilSessao, e: QuestionarioPerfilEnvio) {
+  const empresaId = perfil.empresa.id;
+  const falta = R.faltaNoQuestionario(e.respostas);
+  if (falta) throw invalido(`Responda todas as frases (falta: "${falta}").`);
+  const ativas = new Set((await lerCaracteristicas(empresaId)).filter((c) => c.ativa).map((c) => c.id));
+  if (e.caracteristicaIds.some((id) => !ativas.has(id))) throw invalido("Característica não encontrada; atualize a tela.");
+  const respostas = Object.fromEntries(R.QUESTIONARIO_PERFIL.map((q) => [q.id, e.respostas[q.id]!]));
+  const niveis = R.niveisDoQuestionario(respostas);
+  const caracteristicaIds = [...new Set(e.caracteristicaIds)];
+  const agora = new Date();
+  const valores = { niveis, caracteristicaIds, respostas, origem: "questionario", respondidoEm: agora, atualizadoEm: agora, atualizadoPor: perfil.usuarioId };
+  await banco
+    .insert(perfilPessoas)
+    .values({ empresaId, usuarioId: perfil.usuarioId, ...valores })
+    .onConflictDoUpdate({ target: [perfilPessoas.empresaId, perfilPessoas.usuarioId], set: valores });
   return listar(perfil);
 }
 

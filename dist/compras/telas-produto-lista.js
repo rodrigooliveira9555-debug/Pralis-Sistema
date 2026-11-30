@@ -1,7 +1,8 @@
 /*
  * Produtos — lista (S1: pages/produtos/index.vue, ProdutoFiltros, ProdutoCard, ProdutoListaLinha,
  * ProdutoInativarLote). Lista em linhas com colunas ocultáveis (modelo de Fornecedores). Busca, "Só ativos", "Só os que já vendi", filtros, 6 ordenações do S1 + menor
- * estoque (S2), paginação de 12, cards ou lista, foto ampliada e inativação em lote com frase.
+ * estoque (S2), lista contínua (30 por vez, carrega mais ao chegar no fim; Rodrigo 27/11/2026, Zé 30/11/2026: sem páginas),
+ * cards ou lista, foto ampliada e inativação em lote com frase.
  * Sem filtros na tela: busca pela lupa do rodapé e botão "Inativos" no cabeçalho da lista.
  * Fica em Saídas · Mercadorias → Cadastros Geral → MER - Produtos.
  */
@@ -15,12 +16,13 @@
   const PF = window.CicluzProdutoForm;
   const { el, botao, campo, entrada } = U;
   const voltarCadastros = () => menuBack(3, 'Cadastros Geral')();
-  const TAMANHO_PAGINA = 12;
+  /** Lista contínua (Rodrigo, 27/11/2026: "isso é um padrão"): mostra LOTE e, ao chegar no fim, mais LOTE. Sem páginas. */
+  const LOTE = 30;
 
   let tela = null;
   // Sem filtros na tela (pedido do Rodrigo, 17/11/2026): a busca é a lupa do rodapé; a lista mostra os ativos e o
   // botão "Inativos" do cabeçalho da lista troca para os inativos (no modo servidor, buscados na API).
-  const filtro = { busca: '', soAtivos: true, pagina: 1 };
+  const filtro = { busca: '', soAtivos: true, limite: LOTE };
   const selecionados = new Set();
 
   /** Pendência de compra (regra do S1) com o fornecedor aprovado do catálogo. */
@@ -51,21 +53,24 @@
   }
   const vinculoDe = (p) => vinculos.get(p.id) || { semGrupo: false, semLocal: false };
 
-  /** Botão "Inativos" no modo servidor: os inativos vêm paginados da API (a busca também roda no servidor). Os ativos são
-   *  os do resumo guardado no aparelho, que funciona sem internet. */
+  /** Botão "Inativos" no modo servidor: os inativos vêm da API em lotes (a busca também roda no servidor) e vão se juntando
+   *  na mesma lista ao rolar. Os ativos são os do resumo guardado no aparelho, que funciona sem internet. */
   let paginaServidor = null; let pedidoServidor = null;
-  const chaveServidor = () => JSON.stringify([filtro.busca, filtro.pagina]);
+  const chaveServidor = () => filtro.busca;
+  function buscarServidor(pagina) {
+    const chave = chaveServidor();
+    if (pedidoServidor && pedidoServidor.chave === chave && pedidoServidor.pagina === pagina) return;
+    pedidoServidor = { chave, pagina };
+    window.CicluzProdutos.listar({ busca: filtro.busca, pagina, status: 'inativo', tamanho: LOTE }).then((r) => {
+      if (!pedidoServidor || pedidoServidor.chave !== chave || pedidoServidor.pagina !== pagina) return;
+      const antes = paginaServidor && paginaServidor.chave === chave && pagina > 1 ? paginaServidor.itens : [];
+      paginaServidor = { chave, itens: antes.concat(r.itens), pagina: r.pagina, paginas: r.paginas, total: r.total };
+      if (tela && tela.view.classList.contains('show')) render();
+    }).catch(() => U.avisar('Sem conexão com o servidor: mostrando só os produtos ativos guardados neste aparelho.'));
+  }
   function doServidor() {
     if (paginaServidor && paginaServidor.chave === chaveServidor()) return paginaServidor;
-    const chave = chaveServidor();
-    if (!pedidoServidor || pedidoServidor.chave !== chave) {
-      pedidoServidor = { chave };
-      window.CicluzProdutos.listar({ busca: filtro.busca, pagina: filtro.pagina, status: 'inativo', tamanho: TAMANHO_PAGINA }).then((r) => {
-        if (pedidoServidor.chave !== chave) return;
-        paginaServidor = { chave, ...r };
-        if (tela && tela.view.classList.contains('show')) render();
-      }).catch(() => U.avisar('Sem conexão com o servidor: mostrando só os produtos ativos guardados neste aparelho.'));
-    }
+    buscarServidor(1);
     return null;
   }
 
@@ -88,12 +93,13 @@
     const pagServidor = servidorTodos ? doServidor() : null;
     if (pagServidor) pagServidor.itens.forEach((p) => vinculos.set(p.id, { semGrupo: p.semGrupo, semLocal: p.semLocal }));
     const todos = servidorTodos ? (pagServidor ? pagServidor.itens : []) : filtrados();
-    const pag = servidorTodos ? { itens: todos, pagina: pagServidor ? pagServidor.pagina : 1, paginas: pagServidor ? pagServidor.paginas : 1 } : R.paginar(todos, filtro.pagina, TAMANHO_PAGINA);
-    filtro.pagina = pag.pagina;
+    // Lista contínua: no aparelho, os primeiros "limite"; do servidor, o que já chegou (mais um lote ao chegar no fim).
+    const temMais = servidorTodos ? Boolean(pagServidor && pagServidor.pagina < pagServidor.paginas) : todos.length > filtro.limite;
+    const pag = { itens: servidorTodos ? todos : todos.slice(0, filtro.limite) };
 
     // Busca pela lupa do rodapé (um caminho só para buscar). A caixa é criada uma vez e fica no lugar a cada desenho,
     // para o campo não perder o cursor a cada letra.
-    const busca = U.buscaRodape(tela, 'Buscar por nome, código interno, código de barras ou marca', (v) => { filtro.busca = v; filtro.pagina = 1; if (tela.view.classList.contains('show')) render(); });
+    const busca = U.buscaRodape(tela, 'Buscar por nome, código interno, código de barras ou marca', (v) => { filtro.busca = v; filtro.limite = LOTE; if (tela.view.classList.contains('show')) render(); });
     const lote = barraDoLote(pag.itens);
     // No celular (até 600 px) a lista vira cards, como no S1.
     const emCards = window.matchMedia('(max-width: 600px)').matches;
@@ -105,23 +111,27 @@
     const sec = U.secao('Produtos', undefined, ponta);
     // Botões do cabeçalho: cadastrar, ver os inativos (ou voltar aos ativos) e, para quem administra, importar e revincular.
     const verInativos = filtro.soAtivos
-      ? U.botaoTitulo('Inativos', 'Ver os produtos inativos' + (S.emModoServidor() ? ' (busca no servidor)' : ''), () => { filtro.soAtivos = false; filtro.pagina = 1; render(); }, '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>')
-      : U.botaoTitulo('Ativos', 'Voltar aos produtos ativos', () => { filtro.soAtivos = true; filtro.pagina = 1; render(); }, '<path d="m15 5-7 7 7 7"/>');
+      ? U.botaoTitulo('Inativos', 'Ver os produtos inativos' + (S.emModoServidor() ? ' (busca no servidor)' : ''), () => { filtro.soAtivos = false; filtro.limite = LOTE; render(); }, '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>')
+      : U.botaoTitulo('Ativos', 'Voltar aos produtos ativos', () => { filtro.soAtivos = true; filtro.limite = LOTE; render(); }, '<path d="m15 5-7 7 7 7"/>');
     const imp = window.CicluzProdutoImportacaoTela;
     const admin = imp && imp.podeImportar()
       ? [U.botaoTitulo('Importar', 'Importar do app de produtos', () => imp.importar(render), '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>'), U.botaoTitulo('Revincular', 'Revincular grupo e local', () => imp.revincularTudo(render), '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>')]
       : [];
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Produto', 'Cadastrar produto', () => PF.editarProduto(null, render)), verInativos, ...admin);
     sec.append(emCards ? cards(pag.itens, b) : linhas(pag.itens, b, ponta));
-    const paginacao = el('div', 'compras-paginacao');
-    if (pag.paginas > 1) {
-      paginacao.append(botao('‹ Anterior', () => { filtro.pagina--; render(); }), el('span', null, 'Página ' + pag.pagina + ' de ' + pag.paginas), botao('Próxima ›', () => { filtro.pagina++; render(); }));
-      paginacao.querySelectorAll('button')[0].disabled = pag.pagina <= 1;
-      paginacao.querySelectorAll('button')[1].disabled = pag.pagina >= pag.paginas;
-    }
+    // Fim da lista: ao aparecer na tela, carrega o próximo lote sozinho; o botão fica para quem usa teclado ou leitor de tela.
+    const mais = el('div', 'compras-mais');
+    if (temMais) {
+      const carregar = () => { if (servidorTodos) buscarServidor(pagServidor.pagina + 1); else { filtro.limite += LOTE; render(); } };
+      mais.append(botao('Mostrar mais', carregar, 'btn ghost'));
+      if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { obs.disconnect(); carregar(); } }, { rootMargin: '200px' });
+        obs.observe(mais);
+      }
+    } else if (pag.itens.length > LOTE) mais.append(el('small', 'profiles-note', 'Fim da lista.'));
     if (busca.parentNode !== tela.body) tela.body.prepend(busca);
     while (busca.nextSibling) busca.nextSibling.remove();
-    tela.body.append(lote, sec, paginacao);
+    tela.body.append(lote, sec, mais);
   }
 
   function selecao(p) {
@@ -235,7 +245,7 @@
     if (!selecionados.size) return box;
     box.classList.add('ativa');
     box.append(el('b', null, selecionados.size + ' produto(s) selecionado(s)'),
-      botao('Selecionar página atual', () => { pagina.forEach((p) => selecionados.add(p.id)); render(); }),
+      botao('Selecionar os mostrados', () => { pagina.forEach((p) => selecionados.add(p.id)); render(); }),
       botao('Limpar seleção', () => { selecionados.clear(); render(); }),
       botao('Inativar selecionados', () => inativar([...selecionados]), 'btn perigo'));
     return box;

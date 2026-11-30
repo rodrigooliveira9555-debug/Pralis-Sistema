@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { caracteristicasPerfilSchema, ok, perfilPessoaSchema, sugestaoPerfilSchema } from "@cicluz/shared";
+import { caracteristicasPerfilSchema, ok, perfilPessoaSchema, questionarioPerfilSchema, sugestaoPerfilSchema } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as servico from "./perfis.service.ts";
 
@@ -16,6 +16,7 @@ export async function registrarRotasPerfis(app: FastifyInstance) {
     const { usuarioId } = pessoaParams.parse(request.params);
     return ok(await servico.salvarPessoa(perfilDaRequisicao(request), usuarioId, perfilPessoaSchema.parse(request.body)));
   });
+  app.put("/api/perfis/meu", async (request) => ok(await servico.responderQuestionario(perfilDaRequisicao(request), questionarioPerfilSchema.parse(request.body))));
   app.post("/api/perfis/sugestao", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (request) =>
     ok(await servico.sugestao(perfilDaRequisicao(request), sugestaoPerfilSchema.parse(request.body))));
 }

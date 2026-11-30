@@ -296,6 +296,20 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await p.evaluate(() => CicluzProducao.abrir('fichas'));
   await p.locator('#producao-fichas button.btn', { hasText: 'Duplicar' }).click();
   ok((await prod(p)).fichas.length === 2 && !(await prod(p)).fichas[1].padrao, 'Duplicar cria uma variante que não é padrão');
+  // Cadastro não se exclui, se inativa (30/11/2026): ficha já usada em ordem não sai; inativa, a padrão passa para outra ativa.
+  const usoFicha = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
+    const [a, b] = P.dados.fichas;
+    P.transacao((d) => { d.ordens.push({ id: 'op-teste-uso', numero: 999, fichaId: a.id, produtoId: a.produtoId, itens: [], concluidaEm: new Date().toISOString() }); });
+    const excluir = SV.excluirFicha(a.id);
+    const inativar = SV.salvarFicha({ ...a, ativa: false });
+    const depois = P.dados.fichas;
+    P.transacao((d) => { d.ordens = d.ordens.filter((o) => o.id !== 'op-teste-uso'); });
+    SV.salvarFicha({ ...depois.find((x) => x.id === a.id), ativa: true, padrao: true });
+    return { erro: excluir.erro || '', inativa: depois.find((x) => x.id === a.id).ativa, padraoA: depois.find((x) => x.id === a.id).padrao, padraoB: depois.find((x) => x.id === b.id).padrao, ok: Boolean(inativar.ok) };
+  });
+  ok(usoFicha.erro.includes('inative-a'), 'Ficha usada em ordem não se exclui (' + usoFicha.erro + ')');
+  ok(usoFicha.ok && usoFicha.inativa === false && !usoFicha.padraoA && usoFicha.padraoB, 'Ficha inativada deixa de ser padrão; a outra ativa vira padrão');
 
   // Agendamento → pedido
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));

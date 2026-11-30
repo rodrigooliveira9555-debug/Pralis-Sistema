@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   adiamentoSchema,
   avaliacaoSchema,
+  avaliacaoTerceiroSchema,
   colunaCriacaoSchema,
   colunaEdicaoSchema,
   compromissoIdSchema,
@@ -73,6 +74,10 @@ export async function registrarRotasGrupos(app: FastifyInstance) {
   });
 
   /* Avaliação e soneca */
+  app.post("/api/agenda/compromissos/:id/avaliacoes-terceiro", async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    return reply.status(201).send(ok(await interacoes.avaliarTerceiro(perfilDaRequisicao(request), id, avaliacaoTerceiroSchema.parse(request.body))));
+  });
   app.post("/api/agenda/compromissos/:id/avaliacoes", async (request, reply) => {
     const { id } = idParams.parse(request.params);
     return reply.status(201).send(ok(await interacoes.avaliar(perfilDaRequisicao(request), id, avaliacaoSchema.parse(request.body))));

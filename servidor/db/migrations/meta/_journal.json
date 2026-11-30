@@ -148,6 +148,20 @@
       "when": 1796056364104,
       "tag": "0020_agenda_regra_interacao",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796062892787,
+      "tag": "0021_agenda_cargos_avaliacao_terceiro",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796063434020,
+      "tag": "0022_perfis_questionario",
+      "breakpoints": true
     }
   ]
 }

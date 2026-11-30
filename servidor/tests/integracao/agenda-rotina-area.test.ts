@@ -131,4 +131,28 @@ describe("agenda: rotina por área (0016)", () => {
     expect((await pedir(gestor.cookie, "DELETE", `/api/agenda/compromissos/${m.id}?versao=${atual.versao}`)).statusCode).toBe(200);
     expect(await doItem(resp, idCopia)).toBeUndefined();
   });
+
+  it("rotina por área e cargo (0021): com cargos, só recebe quem tem um deles; mudar os cargos no modelo tira a cópia de quem saiu", async () => {
+    const { gestor, resp, leitor } = await cenario();
+    await areas(gestor, resp, leitor);
+    // O leitor também na Padaria, com outro cargo.
+    await pool.query(`UPDATE colaboradores_acesso SET area_ids = ARRAY['setor-padaria'], cargo_id = 'ref:2' WHERE id = $1`, ["col-" + leitor.usuarioId]);
+    await pool.query(`INSERT INTO acessos_por_tela (empresa_id, chave, config) VALUES ($1, 'cargo:setor-padaria|ref:2', '{"telas":{"vz-lan-vnd---vendas":["ver"]},"acoes":[]}') ON CONFLICT DO NOTHING`, [gestor.empresaId]);
+    const m = await modelo(gestor, { rotinaCargoIds: ["ref:1"] });
+    expect(m.rotinaCargoIds).toEqual(["ref:1"]);
+    await agenda(gestor);
+    expect(await doItem(resp, idDaCopia(m.id, resp.usuarioId))).toBeDefined();
+    expect(((await agenda(leitor)).compromissos as Resp[]).some((x) => x.rotinaModeloId === m.id)).toBe(false);
+    // Sem cargo escolhido: todos da área (os dois).
+    const atual = (await doItem(gestor, m.id))!;
+    const todos = await pedir(gestor.cookie, "PUT", `/api/agenda/compromissos/${m.id}`, { versao: atual.versao, grupoId: "lista-loja", titulo: "Conferir a vitrine", data: hoje(), repeticao: { tipo: "dia" }, areaId: "area-loja", rotinaArea: true, rotinaCargoIds: [], subtarefas: atual.subtarefas.map((s) => ({ id: s.id, titulo: s.titulo })) });
+    expect(todos.statusCode, todos.body).toBe(200);
+    expect((await doItem(gestor, m.id))!.rotinaPessoas).toBe(2);
+    // Só o cargo do leitor: a cópia da Pessoa Um sai (mudança de propósito no modelo, a trava não segura).
+    const v2 = (await doItem(gestor, m.id))!;
+    const so2 = await pedir(gestor.cookie, "PUT", `/api/agenda/compromissos/${m.id}`, { versao: v2.versao, grupoId: "lista-loja", titulo: "Conferir a vitrine", data: hoje(), repeticao: { tipo: "dia" }, areaId: "area-loja", rotinaArea: true, rotinaCargoIds: ["ref:2"], subtarefas: v2.subtarefas.map((s) => ({ id: s.id, titulo: s.titulo })) });
+    expect(so2.statusCode, so2.body).toBe(200);
+    expect(await doItem(resp, idDaCopia(m.id, resp.usuarioId))).toBeUndefined();
+    expect(await doItem(leitor, idDaCopia(m.id, leitor.usuarioId))).toBeDefined();
+  });
 });

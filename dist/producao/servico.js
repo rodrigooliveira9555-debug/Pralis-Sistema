@@ -282,10 +282,13 @@
     if (msg) return erro(msg);
     f.etapas.forEach((e) => { if (!e.id) e.id = S.novoId('et'); if (!Array.isArray(e.ingredientes)) e.ingredientes = []; if (!Array.isArray(e.recursos)) e.recursos = []; });
     let id = f.id;
+    // Ficha inativa (30/11/2026) não é padrão nem entra em pedido novo; a padrão passa para outra ativa do produto.
+    if (f.ativa === false) f.padrao = false;
     const ok = P.transacao((d) => {
       const doProduto = d.fichas.filter((x) => x.produtoId === f.produtoId && x.id !== id);
-      if (!doProduto.some((x) => x.padrao)) f.padrao = true;
+      if (f.ativa !== false && !doProduto.some((x) => x.padrao && x.ativa !== false)) f.padrao = true;
       if (f.padrao) doProduto.forEach((x) => { x.padrao = false; });
+      if (f.ativa === false && !doProduto.some((x) => x.padrao && x.ativa !== false)) { const outra = doProduto.find((x) => x.ativa !== false); if (outra) outra.padrao = true; }
       if (id) Object.assign(d.fichas.find((x) => x.id === id), f, { atualizadoEm: S.agoraIso() });
       else { id = S.novoId('ft'); d.fichas.push({ ativa: true, ...f, id, criadoEm: S.agoraIso() }); }
     });
@@ -305,7 +308,10 @@
     return P.transacao((d) => { const f = d.fichas.find((x) => x.id === id); d.fichas.filter((x) => x.produtoId === f.produtoId).forEach((x) => { x.padrao = x.id === id; }); f.ativa = true; }) ? { ok: true } : erro(NAO_SALVOU);
   }
   function excluirFicha(id) {
-    if (P.dados.ordens.some((o) => o.fichaId === id && ['aguardando', 'em_producao'].includes(D.situacaoOrdem(o)))) return erro('Há ordens em produção com esta ficha. Conclua-as antes.');
+    // Cadastro não se exclui, se inativa (Rodrigo, 27/11/2026; Zé, 30/11/2026: excluir só sem uso). Ficha que já virou ordem de
+    // produção (em andamento ou concluída) fica no histórico: inativa-se.
+    const usos = P.dados.ordens.filter((o) => o.fichaId === id).length;
+    if (usos) return erro('Esta ficha já foi usada em ' + usos + (usos === 1 ? ' ordem' : ' ordens') + ' de produção: inative-a (Situação › Inativa) em vez de excluir.');
     return P.transacao((d) => {
       const f = d.fichas.find((x) => x.id === id);
       d.fichas = d.fichas.filter((x) => x.id !== id);
