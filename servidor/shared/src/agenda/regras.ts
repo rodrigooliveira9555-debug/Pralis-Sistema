@@ -12,8 +12,10 @@
 export type Permissoes = { ver: boolean; editar: boolean; concluir: boolean; excluir: boolean };
 export type Pessoa = Permissoes & { id: string; responsavel: boolean };
 export type Acesso = Permissoes & { gestor: boolean; responsavel: boolean };
-export type PapelNota = "gestor" | "auto";
-export type Nota = { avaliadoId: string; porId?: string; papel: PapelNota; valor: number; comentario?: string; em?: string };
+export type PapelNota = "gestor" | "auto" | "supervisor";
+/** atividadeId: nota do supervisor sobre a execução de uma atividade (0017); sem ele, a nota é do compromisso. */
+export type Nota = { avaliadoId: string; porId?: string; papel: PapelNota; valor: number; comentario?: string; em?: string; atividadeId?: string };
+export type AtividadeRegra = { id?: string; titulo?: string; concluida?: boolean; executorId?: string; supervisorIds?: string[] };
 export type FimRepeticao = { tipo?: string; data?: string; vezes?: number | string };
 export type Repeticao = {
   tipo?: string; intervalo?: number | string; unidade?: string; diasSemana?: number[];
@@ -26,7 +28,7 @@ export type Compromisso = {
   repeticao?: Repeticao | null;
   alerta?: number | string | null;
   prioridade?: string;
-  subtarefas?: Array<{ titulo?: string }>;
+  subtarefas?: AtividadeRegra[];
   localizacao?: Localizacao | null;
   avaliacao?: { tipo?: string; notas?: Nota[] };
   concluida?: boolean;
@@ -70,6 +72,63 @@ export const ORDENACOES = [
   ["prioridade", "Prioridade"],
   ["titulo", "Título"]
 ] as const;
+
+/** Hora fora do expediente (0018, P-58 (c), Zé 27/11/2026): configuração da Agenda, só registro (nada vai para a folha). */
+export const REMUNERACOES_FORA = [
+  ["nao-remunerada", "Não remunerada"],
+  ["comum", "Hora comum"],
+  ["extra-50", "Hora extra 50%"],
+  ["extra-100", "Hora extra 100%"]
+] as const;
+export const nomeRemuneracao = (id: string | undefined) => (REMUNERACOES_FORA.find(([k]) => k === id) || ["", "Não definida"])[1];
+
+/* ---------- Perfis comportamentais (0019, P-67; Rodrigo 25/11/2026, nota 49) ---------- */
+/**
+ * Os seis traços, fixos: nome, cor e forma (a figura que o Rodrigo mandou, enviada pelo Zé em 30/11/2026). A forma é desenhada
+ * em SVG pela tela (formaPerfilSvg). As características de cada traço são da empresa (tela Perfis Comportamentais).
+ */
+export const TRACOS_PERFIL = [
+  { id: "criatividade", nome: "Criatividade", cor: "#dc2626", forma: "barra" },
+  { id: "comunicacao", nome: "Comunicação", cor: "#ea580c", forma: "oval" },
+  { id: "conexao", nome: "Conexão", cor: "#eab308", forma: "circulo" },
+  { id: "influencia", nome: "Influência", cor: "#16a34a", forma: "triangulo" },
+  { id: "planejamento", nome: "Planejamento", cor: "#2563eb", forma: "quadrado" },
+  { id: "execucao", nome: "Execução", cor: "#7c3aed", forma: "ampulheta" }
+] as const;
+export type TracoPerfil = (typeof TRACOS_PERFIL)[number]["id"];
+/** O desenho de cada forma (viewBox 0 0 24 24, preenchido na cor do traço). */
+export const FORMAS_PERFIL: Record<string, string> = {
+  barra: '<rect x="8" y="2.5" width="8" height="19" rx="1.5"/>',
+  oval: '<ellipse cx="12" cy="12" rx="6" ry="9.5"/>',
+  circulo: '<circle cx="12" cy="12" r="8.5"/>',
+  triangulo: '<path d="M3 5h18l-9 15z"/>',
+  quadrado: '<rect x="4" y="4" width="16" height="16" rx="1.5"/>',
+  ampulheta: '<path d="M5 3h14l-7 9zM5 21h14l-7-9z"/>'
+};
+export const tracoPerfil = (id: string) => TRACOS_PERFIL.find((t) => t.id === id) || null;
+export const formaPerfilSvg = (id: string) => {
+  const t = tracoPerfil(id);
+  return t ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="' + t.cor + '">' + (FORMAS_PERFIL[t.forma] || "") + "</g></svg>" : "";
+};
+export type PerfilPessoa = { niveis?: Record<string, number>; caracteristicaIds?: string[] };
+export type PedidoPerfil = { tracos?: string[]; caracteristicaIds?: string[] };
+/**
+ * Quanto a pessoa combina com o que a atividade pede (0 a 100). Sugestão de estrutura (P-67, adotada em 30/11/2026, a confirmar
+ * com o Rodrigo): as características pedidas valem 60% (quantas a pessoa tem) e os traços valem 40% (a média do nível da pessoa,
+ * de 0 a 5, nos traços pedidos — os escolhidos e os das características). Sem característica pedida, só os traços contam; sem nada
+ * pedido, não há sugestão (null).
+ */
+export function combinaPerfil(pessoa: PerfilPessoa | null | undefined, pedido: PedidoPerfil, tracoDe: (caracteristicaId: string) => string | undefined) {
+  const cs = [...new Set(pedido.caracteristicaIds || [])];
+  const ts = [...new Set([...(pedido.tracos || []), ...cs.map(tracoDe).filter((x): x is string => Boolean(x))])];
+  if (!cs.length && !ts.length) return null;
+  const tem = new Set((pessoa && pessoa.caracteristicaIds) || []);
+  const niveis = (pessoa && pessoa.niveis) || {};
+  const iguais = cs.filter((c) => tem.has(c)).length;
+  const mediaTracos = ts.length ? ts.reduce((s, t) => s + Math.max(0, Math.min(5, Number(niveis[t]) || 0)), 0) / ts.length / 5 : 0;
+  const nota = cs.length ? (iguais / cs.length) * 0.6 + mediaTracos * 0.4 : mediaTracos;
+  return { pontos: Math.round(nota * 100), caracteristicas: iguais, deCaracteristicas: cs.length };
+}
 
 export const PERMISSOES = [["ver", "Ver"], ["editar", "Editar"], ["concluir", "Concluir"], ["excluir", "Excluir"]] as const;
 export const TIPOS_AVALIACAO = [
@@ -226,9 +285,33 @@ export function podeAvaliar(item: Compromisso, usuarioId: string, avaliadoId: st
   if (!responsaveis(item).includes(avaliadoId)) return { erro: "Só a execução dos responsáveis é avaliada." };
   const papel: PapelNota | "" = item.criadoPor === usuarioId ? "gestor" : usuarioId === avaliadoId ? "auto" : "";
   if (!papel) return { erro: "Só o gestor e o próprio responsável avaliam." };
-  if ((item.avaliacao?.notas || []).some((n) => n.avaliadoId === avaliadoId && n.papel === papel)) return { erro: "Avaliação já registrada; ela não muda." };
+  if ((item.avaliacao?.notas || []).some((n) => !n.atividadeId && n.avaliadoId === avaliadoId && n.papel === papel)) return { erro: "Avaliação já registrada; ela não muda." };
   return { papel };
 }
+
+/** Tipo da nota do supervisor: o da avaliação do compromisso; sem avaliação no compromisso, estrelas (adotado em 30/11/2026). */
+export const tipoDoSupervisor = (item: Compromisso) => (item.avaliacao && item.avaliacao.tipo) || "estrelas";
+
+/**
+ * O supervisor avalia a execução da atividade (Rodrigo, 27/11/2026: "apenas avalia a execução e fiscaliza o prazo e
+ * detalhes"): depois de feita, cada supervisor dá uma nota ao executor; o próprio executor não se avalia. Registrada não muda.
+ */
+export function podeAvaliarAtividade(item: Compromisso, atividadeId: string, usuarioId: string): { avaliadoId: string } | { erro: string } {
+  const a = (item.subtarefas || []).find((s) => s.id === atividadeId);
+  if (!a) return { erro: "Atividade não encontrada." };
+  if (!usuarioId) return { erro: "Entre com seu usuário para avaliar." };
+  if (!(a.supervisorIds || []).includes(usuarioId)) return { erro: "Só os supervisores da atividade avaliam a execução dela." };
+  if (!a.concluida) return { erro: "A avaliação é feita depois de a atividade ser feita." };
+  // Compromisso que repete: as atividades voltam a zero a cada volta; a nota vai na ocorrência concluída (o retrato), como a do gestor.
+  if (item.repeticao && item.repeticao.tipo && item.repeticao.tipo !== "nunca") return { erro: "Compromisso que repete: avalie na ocorrência concluída." };
+  const avaliadoId = a.executorId || item.criadoPor || "";
+  if (!avaliadoId || avaliadoId === usuarioId) return { erro: "O executor não avalia a própria execução." };
+  if ((item.avaliacao?.notas || []).some((n) => n.atividadeId === atividadeId && n.porId === usuarioId)) return { erro: "Avaliação já registrada; ela não muda." };
+  return { avaliadoId };
+}
+
+/** Notas dos supervisores sobre uma atividade (o que a pessoa vê: o gestor, todas; o supervisor, a dele). */
+export const notasDaAtividade = (item: Compromisso, atividadeId: string) => (item.avaliacao?.notas || []).filter((n) => n.atividadeId === atividadeId);
 
 /**
  * Comparação por responsável { id, gestor, auto } que o usuário pode ver:
@@ -239,8 +322,8 @@ export function comparativo(item: Compromisso, usuarioId: string) {
   const gestor = !usuarioId || !item.criadoPor || item.criadoPor === usuarioId;
   return responsaveis(item).filter((id) => gestor || id === usuarioId).map((id) => ({
     id,
-    gestor: gestor ? notas.find((n) => n.avaliadoId === id && n.papel === "gestor") || null : null,
-    auto: notas.find((n) => n.avaliadoId === id && n.papel === "auto") || null
+    gestor: gestor ? notas.find((n) => !n.atividadeId && n.avaliadoId === id && n.papel === "gestor") || null : null,
+    auto: notas.find((n) => !n.atividadeId && n.avaliadoId === id && n.papel === "auto") || null
   }));
 }
 

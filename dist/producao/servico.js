@@ -130,7 +130,9 @@
   /** Grava só o nome da máquina do bem (a ponte do subgrupo); entra no histórico do bem. Devolve { ok } ou { ok: false, erro }. */
   function definirNomeMaquina(id, nome) {
     const b = B.dados.bens.find((x) => x.id === id); if (!b) return erro('Bem não encontrado no Patrimônio.');
-    const novo = texto(nome).replace(/\s+/g, ' '); if (novo === texto(b.nomeMaquina)) return { ok: true };
+    const novo = texto(nome).replace(/\s+/g, ' ');
+    const dom = PD(); if (!novo && dom && b.subgrupoRetId === dom.SUBGRUPO_INFORMATICA) return erro('O nome da máquina é obrigatório para bem de Informática.');
+    if (novo === texto(b.nomeMaquina)) return { ok: true };
     const msg = maquinaRepetida(id, novo); if (msg) return erro(msg);
     const ok = B.transacao((d) => { const x = d.bens.find((y) => y.id === id); x.nomeMaquina = novo; x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['nomeMaquina'] }].slice(-100); x.atualizadoEm = S.agoraIso(); });
     return ok ? { ok: true } : erro(NAO_SALVOU);

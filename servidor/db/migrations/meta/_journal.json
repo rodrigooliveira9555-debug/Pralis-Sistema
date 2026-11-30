@@ -113,6 +113,34 @@
       "when": 1796044772898,
       "tag": "0015_agenda_chat_atividade",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796049324223,
+      "tag": "0016_agenda_rotina_area",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796050636479,
+      "tag": "0017_agenda_avaliacao_supervisor",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796051410303,
+      "tag": "0018_agenda_hora_fora",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796052733065,
+      "tag": "0019_perfis_comportamentais",
+      "breakpoints": true
     }
   ]
 }

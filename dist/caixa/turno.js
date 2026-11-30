@@ -61,7 +61,7 @@
     conteudo.replaceChildren(
       ...blocoMensagensGerencia(),
       ...(r.pendentes.length ? [blocoRecebimentos(r.pendentes)] : []),
-      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoAcoes(r)
+      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []), blocoAcoes(r)
     );
   }
 
@@ -219,6 +219,53 @@
     return C.recolhivel(s, 'turno-caixa-aberto');
   }
 
+  /* ---------- Comandas (P-66, item 4.5) ---------- */
+
+  const minutosFmt = (m) => (Math.round(m * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' min';
+
+  /** Alerta na tela do caixa do usuário: "X comandas com tempo excedido" (as acima do tempo médio das comandas). */
+  function blocoComandas() {
+    const R = window.CicluzCaixaComandasRegras;
+    const info = C.alertasDeComandas();
+    const s = U.secao('Comandas');
+    const n = info.desteCaixa.length;
+    const alerta = el('p', n ? 'caixa-alerta' : 'caixa-diferenca bateu', n ? '▼ ' + R.textoResumo(n) : '✓ Nenhuma comanda com tempo excedido');
+    alerta.setAttribute('role', 'status');
+    const l = (a, b) => C.linhaLeitura(a, b);
+    const agora = C.comandasAgora;
+    const linhas = [l('Tempo médio das comandas', info.media == null ? 'Sem comanda paga ainda' : minutosFmt(info.media)),
+      ...info.desteCaixa.map((c) => l('Comanda ' + c.numero, minutosFmt(R.minutosDe(c, agora)) + (c.fim == null ? ' · ainda aberta' : ' · paga')))];
+    s.append(corpo(alerta, C.formulario(C.grupo(null, linhas)), U.nota('Tempo da comanda: do primeiro produto lançado até o pagamento. Acima da média gera alerta.')));
+    return C.recolhivel(s, 'turno-comandas');
+  }
+
+  /** Só no Caixa 1: os alertas de todos os caixas e o histórico (cada comanda entra uma vez). */
+  function blocoAlertasPrincipal() {
+    const info = C.alertasDeComandas();
+    const s = U.secao('Alertas de comandas · todos os caixas', info.historico.length);
+    const lista = el('div', 'compras-lista');
+    info.historico.forEach((x) => lista.append(U.linhaLista({ titulo: x.texto, detalhe: x.pdv + ' · ' + minutosFmt(x.minutos) + ' (média ' + minutosFmt(x.media) + ') · visto às ' + x.em })));
+    s.append(info.historico.length ? corpo(lista) : corpo(U.nota('Nenhum alerta de comanda até agora.')));
+    return C.recolhivel(s, 'turno-alertas-comandas');
+  }
+
+  /* ---------- DRE do caixa (P-66, item 4.4): entradas em dinheiro − saídas = saldo, e a diferença da contagem ---------- */
+
+  /** Só aparece para quem vê o saldo: a Gerência, ou o operador quando o caixa está em modo normal (no cadastro do subgrupo). */
+  function blocoDre(r) {
+    const a = C.estado.abertura;
+    const vendas = C.vendasDinheiro();
+    const entradas = r.saldo + r.sangrias;
+    const outras = entradas - a.valorInicial - r.recebido - vendas;
+    const reg = C.estado.fechamento && C.estado.fechamento.contagem && C.estado.fechamento.contagem.registrada;
+    const l = (t, v) => C.linhaLeitura(t, v);
+    const linhas = [l('Valor inicial (malote)', moeda(a.valorInicial)), l('Recebimentos sem lacre', moeda(r.recebido)), l('Vendas em dinheiro', moeda(vendas)),
+      ...(outras ? [l('Outras entradas', moeda(outras))] : []),
+      l('Entradas em dinheiro', moeda(entradas)), l('Saídas (sangrias)', moeda(r.sangrias)), l('Saldo (entradas − saídas)', moeda(r.saldo)),
+      l('Diferença da contagem', reg ? (reg.diferenca > 0 ? '+' : '') + moeda(reg.diferenca) : 'Depois da contagem do fechamento')];
+    return [el('h4', 'caixa-subtitulo', 'DRE do caixa'), corpo(C.formulario(C.grupo(null, linhas)))];
+  }
+
   /* ---------- 4. Resumo da operação ---------- */
 
   function blocoResumo(r) {
@@ -228,7 +275,8 @@
 
     const saldo = el('div', 'caixa-cartao ancora');
     saldo.append(el('small', null, 'Saldo do caixa'));
-    if (gerencia()) {
+    const veSaldo = gerencia() || !C.aCegas();
+    if (veSaldo) {
       saldo.append(el('strong', null, moeda(r.saldo)), el('small', null, 'Saldo físico do turno'));
     } else {
       const lacrado = el('span', 'caixa-lacrado');
@@ -245,6 +293,7 @@
       el('small', null, 'Vendas do PDV neste turno · ' + plural(t.vendas.length, 'venda', 'vendas') + (C.estado.abertura.edicoes.length ? ' · desde ' + C.estado.abertura.inicioVendas + ' (início ajustado)' : '')));
     cartoes.append(saldo, entradas);
     s.append(corpo(cartoes));
+    if (veSaldo) s.append(...blocoDre(r));
 
     s.append(el('h4', 'caixa-subtitulo', 'Movimentações'));
     const mov = el('div', 'compras-lista');

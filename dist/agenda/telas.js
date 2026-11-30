@@ -353,6 +353,7 @@
     circulo.setAttribute('aria-label', (item.concluida ? 'Reabrir ' : 'Concluir ') + item.titulo);
     circulo.setAttribute('aria-pressed', String(Boolean(item.concluida)));
     circulo.disabled = !ac.concluir || A.somenteLeitura;
+    if (item.rotinaArea) circulo.title = 'O modelo não se conclui: cada pessoa da área conclui a sua cópia.';
     if (lst) circulo.style.setProperty('--lista-cor', lst.cor);
 
     const texto = botao('', () => editar(item.id), 'agenda-linha-texto');
@@ -364,6 +365,9 @@
     if (D.temRepeticao(item)) { const s = el('span', 'agenda-com-icone'); s.innerHTML = svg(ICONES.repetir); s.append(document.createTextNode(D.resumoRepeticao(item.repeticao))); partes.push(s); }
     if (D.momentoAlerta(item) && !item.concluida) { const s = el('span', 'agenda-com-icone'); s.innerHTML = svg(ICONES.sino); s.title = 'Com alerta'; s.setAttribute('aria-label', 'Com alerta'); partes.push(s); }
     if (!compacta && !estado.listaId && lst) { const s = el('span', 'agenda-de-lista'); const p = el('span', 'agenda-ponto'); p.style.setProperty('--lista-cor', lst.cor); s.append(p, document.createTextNode(lst.nome)); partes.push(s); }
+    // Rotina da área (0016): o modelo diz quantas pessoas recebem; a cópia diz de onde veio.
+    if (item.rotinaArea) partes.push(el('span', 'agenda-rotina-selo', 'Rotina da área · ' + item.rotinaPessoas + (item.rotinaPessoas === 1 ? ' pessoa' : ' pessoas')));
+    else if (item.rotinaModeloId) partes.push(el('span', 'agenda-rotina-selo', 'Rotina da área'));
     const resps = D.responsaveis(item);
     if (resps.length) partes.push(el('span', null, resps.map((p) => A.nomePessoa(p)).join(', ')));
     if (item.concluida && item.avaliacao && item.avaliacao.tipo) {
@@ -440,7 +444,13 @@
         chat.innerHTML = svg(conversa ? conversa.ICONE_CHAT : '') + (novas ? '<span class="agenda-novas">' + novas + '</span>' : '');
         chat.title = 'Chat da atividade' + (novas ? ' (' + novas + (novas > 1 ? ' novas)' : ' nova)') : '');
         chat.setAttribute('aria-label', 'Chat da atividade ' + s.titulo + (novas ? ', ' + novas + ' não lidas' : ''));
-        sl.append(c, texto, chat);
+        // Avaliação pelo supervisor (0017, P-58): depois de feita, cada supervisor dá a nota da execução.
+        const RG = window.CicluzAgendaRegras;
+        if (!A.somenteLeitura && !RG.podeAvaliarAtividade(item, s.id, A.usuarioAtual()).erro) {
+          const av = botao('Avaliar', () => avaliarAtividade(item, s), 'compras-chip agenda-avaliar-atividade');
+          av.setAttribute('aria-label', 'Avaliar a execução de ' + s.titulo);
+          sl.append(c, texto, av, chat);
+        } else sl.append(c, texto, chat);
         subs.append(sl);
         // Subatividades (P-58): logo abaixo da atividade, recuadas; concluem o executor dela, o da atividade ou quem conclui.
         (s.subatividades || []).forEach((sa) => {
@@ -565,13 +575,36 @@
   /* ---------- Atividades (P-58): executor, supervisores, prazo e prova ---------- */
   /** Data do prazo da atividade: a data do compromisso mais os dias (a mesma distância em cada repetição). */
   const prazoDaAtividade = (item, s) => (item.data && s.prazoDias !== null && s.prazoDias !== undefined && s.prazoDias !== '' ? D.somarDias(item.data, Number(s.prazoDias)) : '');
+  /**
+   * Fornecedores (MER - Fornecedores) e prestadores (DES - Prestadores de Serviços) que se ligam a uma atividade (P-58 (d)):
+   * os ativos, e o que já está ligado mesmo inativo. Valor "tipo:id" — o vínculo é pelo id do cadastro, nunca pelo nome.
+   */
+  function terceiros() {
+    const fs = ((window.CicluzComprasDados && window.CicluzComprasDados.dados) || {}).fornecedores || [];
+    const ps = window.CicluzProviders ? window.CicluzProviders.list({ activeOnly: false }) : [];
+    return [
+      ...fs.map((f) => ({ valor: 'fornecedor:' + f.id, nome: 'Fornecedor · ' + (f.nome || f.razaoSocial || 'sem nome'), ativo: f.situacao === 'ativo' })),
+      ...ps.map((p) => ({ valor: 'prestador:' + p.id, nome: 'Prestador · ' + p.name, ativo: p.active !== false })),
+    ];
+  }
+  const nomeTerceiro = (s) => {
+    if (!s.terceiroTipo || !s.terceiroId) return '';
+    const t = terceiros().find((x) => x.valor === s.terceiroTipo + ':' + s.terceiroId);
+    return t ? t.nome : (s.terceiroTipo === 'fornecedor' ? 'Fornecedor' : 'Prestador') + ' · cadastro não encontrado neste aparelho';
+  };
   /** "Executor: Ana · até 03/12 17:00 · 1 supervisor" */
   function resumoAtividade(item, s) {
     const partes = ['Executor: ' + A.nomePessoa(s.executorId || item.criadoPor)];
+    const terceiro = nomeTerceiro(s);
+    if (terceiro) partes.push(terceiro);
+    if ((s.perfilTracos || []).length) partes.push('Perfil: ' + s.perfilTracos.map((t) => (window.CicluzAgendaRegras.tracoPerfil(t) || { nome: t }).nome).join(', '));
     const p = prazoDaAtividade(item, s);
     if (p) partes.push('até ' + D.dataCurta(p) + (s.prazoHora ? ' ' + s.prazoHora : ''));
+    // O supervisor fiscaliza o prazo (Rodrigo, 27/11/2026): feita, diz se foi no prazo.
+    if (p && s.concluida && s.concluidaEm) partes.push(new Date(s.concluidaEm) <= new Date(p + 'T' + (s.prazoHora || '23:59') + ':59') ? 'feita no prazo' : 'feita fora do prazo');
     const n = (s.supervisorIds || []).length;
     if (n) partes.push(n + (n === 1 ? ' supervisor' : ' supervisores'));
+    window.CicluzAgendaRegras.notasDaAtividade(item, s.id).forEach((nt) => partes.push('Avaliação de ' + A.nomePessoa(nt.porId) + ': ' + D.textoNota(window.CicluzAgendaRegras.tipoDoSupervisor(item), nt.valor)));
     (s.acoes || []).forEach((a) => partes.push(window.CicluzAgendaRotina.rotuloAcao(item.vinculoTela, a) + ' ' + (a.feitas || 0) + '/' + a.quantidade));
     const subs = s.subatividades || [];
     if (subs.length) partes.push(subs.filter((x) => x.concluida).length + '/' + subs.length + (subs.length === 1 ? ' subatividade' : ' subatividades'));
@@ -653,11 +686,14 @@
     const ac = atual ? A.acesso(atual) : { ver: true, editar: true, concluir: true, excluir: true, gestor: true };
     if (atual && !ac.ver) return U.avisar('Você não participa deste compromisso.');
     const v = structuredClone(atual || { titulo: '', notas: '', url: '', local: '', etiquetas: [], subtarefas: [], pessoas: [], avaliacao: { tipo: '', notas: [] }, hora: '', horaFim: '', repeticao: null, alerta: null, colunaId: '', ...base });
-    const soLeitura = !ac.editar || A.somenteLeitura;
+    // A cópia de uma rotina da área (0016) não se edita: quem muda é o modelo.
+    const copia = Boolean(atual && atual.rotinaModeloId);
+    const soLeitura = !ac.editar || A.somenteLeitura || copia;
     const P = pecas();
     U.dialogo({
       titulo: !atual ? 'Novo compromisso' : soLeitura ? 'Compromisso' : 'Editar compromisso',
-      subtitulo: soLeitura ? 'Você pode ver' + (ac.concluir ? ' e concluir' : '') + ' este compromisso; editar é com o gestor.' : undefined,
+      subtitulo: copia ? 'Sua cópia da rotina da área: você conclui aqui; mudar é no modelo, com o gestor.'
+        : soLeitura ? 'Você pode ver' + (ac.concluir ? ' e concluir' : '') + ' este compromisso; editar é com o gestor.' : undefined,
       largo: true,
       cor: COR,
       corTexto: COR_TEXTO,
@@ -682,6 +718,9 @@
         const horaFim = U.campoHora({ rotulo: 'Término', valor: v.horaFim || '' });
         const alerta = U.seletor(D.ALERTAS, v.alerta === null || v.alerta === undefined ? '' : String(v.alerta));
         const repeticao = editorRepeticao(v.repeticao, () => data.valor());
+        // Hora fora do expediente (0018, P-58 (c)): configuração da Agenda; atividade e subatividade herdam. Só registro.
+        const RG = window.CicluzAgendaRegras;
+        const horaFora = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), v.horaForaTipo || '', 'Não definida');
 
         /* Organização */
         const listaSel = U.seletor(A.dados.listas.filter((l) => l.membro || l.podeGerir || l.id === v.listaId).map((l) => [l.id, l.nome]), v.listaId);
@@ -716,7 +755,7 @@
         let subs = (v.subtarefas || []).map((s) => ({ ...s }));
         const linhaSubs = linhaQueLeva('Atividades', () => subJanela({
           titulo: 'Atividades', subtitulo: v.titulo || 'Compromisso', soLeitura,
-          montar: (c) => { const e = editorSubtarefas(subs, { gestorId, membros: () => [gestorId, ...pessoas.map((p) => p.id)], dataDoCompromisso: () => data.valor(), tela: () => (vinculo ? vinculo.tela : '') }); c.append(e.no); return { e }; },
+          montar: (c) => { const e = editorSubtarefas(subs, { gestorId, membros: () => [gestorId, ...pessoas.map((p) => p.id)], dataDoCompromisso: () => data.valor(), tela: () => (vinculo ? vinculo.tela : ''), horaFora: () => horaFora.value }); c.append(e.no); return { e }; },
           aplicar: (c) => { subs = c.e.valor(); resumirSubs(); return undefined; },
         }));
         const resumirSubs = () => {
@@ -762,10 +801,24 @@
         const telaQuadro = el('div', 'agenda-tela-ligada');
         const linhaTela = P.linhaDe('Tela', campoTela);
         const linhaArea = P.linhaDe('Área', area);
+        /*
+         * Rotina da área (0016, P-58): o compromisso vira o modelo e cada pessoa da área (e das subáreas) recebe a sua cópia.
+         * Marca o administrador ou quem gerencia pessoas; uma ocorrência já concluída não vira rotina.
+         */
+        let rotinaArea = Boolean(v.rotinaArea);
+        const podeRotina = A.podeMarcarRotina && !(atual && atual.origemId);
+        const chaveRotina = P.chave('Rotina da área', rotinaArea, ['Sim', 'Não'], (x) => { rotinaArea = x; desenharTela(); });
+        chaveRotina.querySelectorAll('button').forEach((b) => { b.disabled = !podeRotina; });
+        const linhaRotina = !copia && (podeRotina || rotinaArea) ? P.linha('Rotina da área', chaveRotina) : null;
+        const notaRotina = () => (rotinaArea
+          ? U.nota('Cada pessoa da área e das subáreas recebe a sua cópia e conclui a dela; este é o modelo e não se conclui.'
+            + (atual && atual.rotinaArea ? ' Hoje: ' + atual.rotinaPessoas + (atual.rotinaPessoas === 1 ? ' pessoa.' : ' pessoas.') : ''))
+          : null);
         const desenharTela = () => {
           const linhas = [linhaTela];
+          const extra = [linhaArea, ...(linhaRotina ? [linhaRotina] : [])];
           if (!vinculo) {
-            telaQuadro.replaceChildren(P.quadro(linhaTela, linhaArea), U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor.'));
+            telaQuadro.replaceChildren(P.quadro(linhaTela, ...extra), ...[notaRotina() || U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor.')]);
             return;
           }
           const abrir = el('button', 'transferencia-circulo agenda-abrir-tela');
@@ -776,11 +829,11 @@
           abrir.onclick = () => window.CicluzAgendaRotina.abrirTela(vinculo.tela);
           linhaTela.querySelectorAll('.agenda-abrir-tela').forEach((b) => b.remove());
           if (atual && atual.vinculoTela === vinculo.tela) linhaTela.append(abrir);
-          linhas.push(linhaArea);
+          linhas.push(...extra);
           // As ações que contam (P-58, 0014) ficam em cada atividade: Atividades › seta › Ações que contam.
           const nota = atual && atual.vinculoRef ? 'Criada pela própria tela: conclui sozinha quando o que ela pede é feito.'
             : 'As ações que contam ficam em cada atividade (Atividades › seta). Ao abrir a tela no dia, aparece o aviso.';
-          telaQuadro.replaceChildren(P.quadro(...linhas), U.nota(nota));
+          telaQuadro.replaceChildren(P.quadro(...linhas), ...[notaRotina(), U.nota(nota)].filter(Boolean));
         };
         // Trocar a tela na árvore (desmarcar tira a tela): as ações das atividades passam a ser as da tela nova.
         campoTela.addEventListener('change', () => {
@@ -805,6 +858,8 @@
           P.secao('Tela e área', telaQuadro),
           P.secao('', P.quadro(P.linhaDe('Título *', titulo), P.linhaDe('Notas', notas), P.linhaDe('Endereço na internet', url))),
           P.secao('Quando', P.quadro(linhaData, linhaHora, linhaFim, P.linhaDe('Alerta', alerta), ...repeticao.linhas), repeticao.resumo),
+          P.secao('Fora do expediente', P.quadro(P.linhaDe('Hora fora do expediente', horaFora)),
+            U.nota('Como conta a hora de quem faz fora do expediente. As atividades seguem esta escolha, a não ser que tenham a sua. Só registro: aparece no Desempenho e não vai para a folha.')),
           P.secao('Organização', P.quadro(P.linhaDe('Lista', listaSel), P.linhaDe('Coluna do Kanban', colunaSel), P.linhaDe('Prioridade', prioSel), P.linhaDe('Etiquetas', etiquetas), P.linha('Sinalizar', sinal))),
           P.secao('Detalhes', P.quadro(linhaPessoas.no, linhaSubs.no, linhaLocal.no)),
         );
@@ -836,12 +891,13 @@
         // Só leitura: tudo travado, menos a avaliação (o responsável se autoavalia), a conversa e as linhas que só mostram.
         if (soLeitura) corpo.querySelectorAll('input, select, textarea, button').forEach((x) => { if (!x.closest('.agenda-avaliacao-painel, .agenda-linha-leva, .agenda-abrir-tela, .agenda-form-rodape')) x.disabled = true; });
         return {
-          titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area,
-          sinal: () => sinalizado, pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
+          titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area, horaFora,
+          sinal: () => sinalizado, rotinaArea: () => rotinaArea, pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
         };
       },
       salvar: soLeitura ? undefined : async (c) => {
         if (c.data.input.value && !c.data.valor()) return 'Data inválida. Use DD/MM/AA.';
+        if (c.rotinaArea() && !c.area.value) return 'A rotina da área precisa de uma área: escolha a área do compromisso.';
         const r = await A.salvarItem(atual ? atual.id : '', {
           titulo: c.titulo.value, notas: c.notas.value, url: c.url.value, local: c.local(), localizacao: c.localizacao(),
           data: c.data.valor(), hora: c.hora.input.value, horaFim: c.horaFim.input.value, alerta: c.alerta.value,
@@ -849,7 +905,7 @@
           pessoas: c.pessoas(), avaliacao: { tipo: c.tipoAvaliacao.value }, prioridade: c.prioSel.value, sinalizado: c.sinal(),
           etiquetas: c.etiquetas.value, subtarefas: c.subs(),
           vinculoTela: c.vinculo() ? c.vinculo().tela : '', vinculoTitulo: c.vinculo() ? c.vinculo().titulo : '',
-          areaId: c.area.value,
+          areaId: c.area.value, rotinaArea: c.rotinaArea(), horaForaTipo: c.horaFora.value,
         });
         if (r.erro) return r.erro;
         U.avisar(atual ? 'Compromisso salvo.' : 'Compromisso criado.');
@@ -962,8 +1018,29 @@
   }
 
   /** Escolher a nota (estrelas, 5 níveis, NPS ou feito) e registrar, com confirmação: não muda depois. */
-  function entradaNota(item, avaliadoId, depois) {
-    const tipo = item.avaliacao.tipo;
+  /** Janela "Avaliar a execução" da atividade (0017): a mesma entrada de nota; registrada não muda. */
+  function avaliarAtividade(item, s) {
+    const P = pecas();
+    U.dialogo({
+      titulo: 'Avaliar a execução', subtitulo: s.titulo, cor: COR, corTexto: COR_TEXTO, classe: 'agenda-dialog agenda-sub-janela',
+      montar: (form) => {
+        const corpo = el('div', 'transferencia-tela transferencia-corpo agenda-form');
+        const executor = A.nomePessoa(s.executorId || item.criadoPor);
+        const resumo = resumoAtividade(item, s).split(' · ').filter((x) => /prazo/.test(x)).join(' · ');
+        corpo.append(
+          P.secao('Execução', P.quadro(P.linha('Executor', el('span', 'transferencia-linha-valor', executor)), P.linha('Prazo', el('span', 'transferencia-linha-valor', resumo || 'Sem prazo')))),
+          P.secao('Sua nota', entradaNota(item, s.executorId || item.criadoPor, () => form.closest('dialog').close(), {
+            tipo: window.CicluzAgendaRegras.tipoDoSupervisor(item), registrar: (v, com) => A.avaliarAtividade(item.id, s.id, v, com),
+          })),
+          U.nota('Como supervisor, você avalia a execução e o prazo. A nota é vista pelo gestor e não muda depois de registrada.'),
+        );
+        form.append(corpo);
+      },
+    });
+  }
+
+  function entradaNota(item, avaliadoId, depois, alvo) {
+    const tipo = alvo ? alvo.tipo : item.avaliacao.tipo;
     const box = el('div', 'agenda-nota-entrada');
     let valor = null;
     const opcoes = tipo === 'estrelas' ? [1, 2, 3, 4, 5].map((n) => [n, '★'.repeat(n)])
@@ -978,7 +1055,7 @@
     const registrar = botao('Registrar avaliação', () => {
       if (valor === null) return U.avisar('Escolha a nota.');
       U.confirmar('Registrar avaliação', 'Depois de registrada, a avaliação não muda. Confirmar ' + D.textoNota(tipo, valor) + '?', 'Registrar', async () => {
-        const r = await A.avaliar(item.id, avaliadoId, valor, comentario.value);
+        const r = await (alvo ? alvo.registrar(valor, comentario.value) : A.avaliar(item.id, avaliadoId, valor, comentario.value));
         if (r.erro) return r.erro;
         U.avisar('Avaliação registrada.');
         depois();
@@ -1125,6 +1202,91 @@
         linhaDias.append(dias.painel);
         P.abreAoTocarNaLinha(linhaDias, dias.input, dias.painel);
         const linhaHora = P.abreAoTocarNaLinha(P.linha('Hora', hora.caixa, hora.painel), hora.input, hora.painel);
+        // Hora fora do expediente da atividade (0018): '' = a do compromisso.
+        const RG = window.CicluzAgendaRegras;
+        const doCompromisso = 'Como o compromisso (' + RG.nomeRemuneracao(ctx.horaFora ? ctx.horaFora() : '') + ')';
+        const horaFora = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), s.horaForaTipo || '', doCompromisso);
+        // Fornecedor ou prestador ligado (P-58 (d)): só o vínculo; ele não entra no sistema.
+        const ligado = s.terceiroTipo && s.terceiroId ? s.terceiroTipo + ':' + s.terceiroId : '';
+        const opcoesT = terceiros().filter((x) => x.ativo || x.valor === ligado);
+        if (ligado && !opcoesT.some((x) => x.valor === ligado)) opcoesT.push({ valor: ligado, nome: nomeTerceiro(s) });
+        const terceiro = U.seletor(opcoesT.map((x) => [x.valor, x.nome + (x.ativo === false ? ' (inativo)' : '')]), ligado, 'Nenhum');
+        /*
+         * Perfil que a atividade pede (0019, P-67): os traços (a forma na cor de cada um) e as características deles, cadastradas em
+         * Configurações › Perfis Comportamentais. "Quem combina" vem do servidor só com a nota (o perfil das pessoas não chega aqui).
+         */
+        let perfilTracos = [...(s.perfilTracos || [])];
+        let perfilCars = [...(s.perfilCaracteristicas || [])];
+        let catalogoPerfil = [];
+        const caixaPerfil = el('div', 'agenda-perfil');
+        const formaDe = (t) => { const f = el('span', 'perfil-forma'); f.innerHTML = RG.formaPerfilSvg(t); f.setAttribute('aria-hidden', 'true'); return f; };
+        const quemCombina = el('div', 'agenda-perfil-sugestao');
+        let pedidoSugestao = 0;
+        const sugerir = async () => {
+          const n = ++pedidoSugestao;
+          if (!perfilTracos.length && !perfilCars.length) { quemCombina.replaceChildren(); return; }
+          const r = await A.sugestaoPerfil(perfilTracos, perfilCars, membros);
+          if (n !== pedidoSugestao) return;
+          if (r.erro) { quemCombina.replaceChildren(U.nota('Sugestão indisponível: ' + r.erro)); return; }
+          const linhas = r.dados.slice(0, 5).map((x) => {
+            const l = el('div', 'transferencia-linha agenda-perfil-pessoa');
+            const nome = A.nomePessoa(x.usuarioId) + (x.usuarioId === ctx.gestorId ? ' (gestor)' : '');
+            l.append(el('span', 'transferencia-linha-rotulo', nome), el('span', 'transferencia-linha-valor', x.pontos + '%' + (x.deCaracteristicas ? ' · ' + x.caracteristicas + ' de ' + x.deCaracteristicas : '')));
+            if (x.usuarioId !== executor.value) {
+              const usar = botao('Usar', () => { executor.value = x.usuarioId; executor.dispatchEvent(new Event('change')); sugerir(); }, 'compras-chip');
+              usar.setAttribute('aria-label', 'Usar ' + nome + ' como executor');
+              l.append(usar);
+            } else l.append(el('span', 'agenda-perfil-executor', 'Executor'));
+            return l;
+          });
+          quemCombina.replaceChildren(P.secao('Quem combina', P.quadro(...linhas), U.nota('Nota de 0 a 100: características pedidas que a pessoa tem (60%) e o nível dela nos traços (40%). Preencha o perfil das pessoas em Configurações › Perfis Comportamentais.')));
+        };
+        const desenharPerfil = () => {
+          const tracos = el('div', 'compras-chips agenda-perfil-tracos');
+          tracos.setAttribute('role', 'group');
+          tracos.setAttribute('aria-label', 'Traços que a atividade pede');
+          RG.TRACOS_PERFIL.forEach((t) => {
+            const on = perfilTracos.includes(t.id);
+            const b = el('button', 'compras-chip' + (on ? ' ativo' : ''));
+            b.type = 'button';
+            b.append(formaDe(t.id), document.createTextNode(t.nome));
+            b.setAttribute('aria-pressed', String(on));
+            b.onclick = () => {
+              perfilTracos = on ? perfilTracos.filter((x) => x !== t.id) : [...perfilTracos, t.id];
+              // Tirar o traço tira as características dele.
+              if (on) perfilCars = perfilCars.filter((id) => ((catalogoPerfil.find((c) => c.id === id) || {}).traco) !== t.id);
+              desenharPerfil(); sugerir();
+            };
+            tracos.append(b);
+          });
+          const linhaT = el('div', 'transferencia-linha perfis-linha-chips');
+          linhaT.append(el('span', 'transferencia-linha-rotulo', 'Traços'), tracos);
+          const linhas = [linhaT];
+          const opcoes = catalogoPerfil.filter((c) => perfilTracos.includes(c.traco) && (c.ativa || perfilCars.includes(c.id)));
+          if (opcoes.length) {
+            const cs = el('div', 'compras-chips');
+            cs.setAttribute('role', 'group');
+            cs.setAttribute('aria-label', 'Características que a atividade pede');
+            opcoes.forEach((c) => {
+              const on = perfilCars.includes(c.id);
+              const b = el('button', 'compras-chip' + (on ? ' ativo' : ''));
+              b.type = 'button';
+              b.append(formaDe(c.traco), document.createTextNode(c.nome));
+              if (c.descricao) b.title = c.descricao;
+              b.setAttribute('aria-pressed', String(on));
+              b.onclick = () => { perfilCars = on ? perfilCars.filter((x) => x !== c.id) : [...perfilCars, c.id]; desenharPerfil(); sugerir(); };
+              cs.append(b);
+            });
+            const linhaC = el('div', 'transferencia-linha perfis-linha-chips');
+            linhaC.append(el('span', 'transferencia-linha-rotulo', 'Características'), cs);
+            linhas.push(linhaC);
+          }
+          caixaPerfil.replaceChildren(P.secao('Perfil que a atividade pede', P.quadro(...linhas),
+            U.nota(perfilTracos.length && !opcoes.length ? 'Nenhuma característica cadastrada para estes traços (Configurações › Perfis Comportamentais).' : 'Escolha os traços e, se quiser, as características: a Agenda mostra quem combina.')), quemCombina);
+        };
+        desenharPerfil();
+        A.perfisCatalogo().then((r) => { if (!r.erro) { catalogoPerfil = r.dados.caracteristicas || []; desenharPerfil(); } sugerir(); });
+        executor.addEventListener('change', () => sugerir());
         const linhaSup = el('div', 'transferencia-linha agenda-linha-supervisores');
         linhaSup.append(el('span', 'transferencia-linha-rotulo', 'Supervisores'), chips);
         /* Ações que contam (P-58, 0014): a ação da tela do compromisso, quantas vezes e, quando a tela sabe, o grupo. */
@@ -1200,12 +1362,17 @@
             h.input.addEventListener('change', () => { x.prazoHora = h.input.value; });
             h.input.addEventListener('input', () => { x.prazoHora = h.input.value; });
             const linhaH = P.abreAoTocarNaLinha(P.linha('Hora', h.caixa, h.painel), h.input, h.painel);
+            // Hora fora do expediente da subatividade (0018): '' = a da atividade.
+            const hf = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), x.horaForaTipo || '', 'Como a atividade');
+            hf.onchange = () => { x.horaForaTipo = hf.value; };
+            hf.setAttribute('aria-label', 'Hora fora do expediente da subatividade ' + (n + 1));
+            const linhaHf = P.linhaDe('Hora fora do expediente', hf);
             const tirar = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-perigo');
             tirar.type = 'button';
             tirar.setAttribute('aria-label', 'Tirar subatividade ' + (n + 1));
             tirar.append(el('span', 'transferencia-linha-rotulo', 'Tirar subatividade'));
             tirar.onclick = () => { subatividades.splice(n, 1); desenharSubs(); };
-            return P.secao('Subatividade ' + (n + 1) + (x.concluida ? ' · feita' : ''), P.quadro(linhaT, linhaEx, linhaD, linhaH, tirar));
+            return P.secao('Subatividade ' + (n + 1) + (x.concluida ? ' · feita' : ''), P.quadro(linhaT, linhaEx, linhaD, linhaH, linhaHf, tirar));
           });
           const add = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-adicionar');
           add.type = 'button';
@@ -1220,11 +1387,15 @@
         desenharSubs();
         c.append(
           P.secao('Quem faz', P.quadro(P.linhaDe('Executor', executor), linhaSup), U.nota('O executor conclui a atividade; o supervisor acompanha e avalia a execução.')),
+          caixaPerfil,
           caixaAcoes,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
+          P.secao('Fora do expediente', P.quadro(P.linhaDe('Hora fora do expediente', horaFora)), U.nota('Só registro: aparece no Desempenho e não vai para a folha.')),
+          P.secao('Fornecedor ou prestador', P.quadro(P.linhaDe('Ligado a', terceiro)),
+            U.nota(opcoesT.length ? 'Quem de fora participa desta atividade (MER - Fornecedores ou DES - Prestadores de Serviços). Ele não entra no sistema: fica só o vínculo.' : 'Nenhum fornecedor ou prestador ativo neste aparelho. Cadastre em MER - Fornecedores ou DES - Prestadores de Serviços.')),
           caixaSubs,
         );
-        return { executor, dias, hora, sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
+        return { executor, dias, hora, horaFora, terceiro, perfil: () => ({ perfilTracos, perfilCaracteristicas: perfilCars }), sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
       },
       aplicar: (c) => {
         if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
@@ -1239,6 +1410,11 @@
         const d = c.dias.valor();
         s.prazoDias = d === null || d === undefined || d === '' ? (c.hora.input.value ? 0 : null) : Number(d);
         s.prazoHora = c.hora.input.value || '';
+        s.horaForaTipo = c.horaFora.value;
+        Object.assign(s, c.perfil());
+        const [tipoT, ...idT] = c.terceiro.value ? c.terceiro.value.split(':') : [''];
+        s.terceiroTipo = tipoT;
+        s.terceiroId = idT.join(':');
         s.acoes = c.acoes().map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' }));
         s.subatividades = c.subatividades().map((x) => ({ ...x, titulo: String(x.titulo || '').trim(), prazoDias: x.prazoHora && (x.prazoDias === null || x.prazoDias === undefined) ? 0 : x.prazoDias }));
         depois();

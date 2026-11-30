@@ -229,4 +229,13 @@ ok(() => { // P-65 (29/11/2026): bloco 1 obrigatório — grupo, tipo, plaqueta,
   assert.match(v({ ...base, conservacao: '' }), /conservação/);
   assert.equal(P.validar(P.normalizar({ id: 'b8', nome: 'Antigo' }), { categoriaObrigatoria: false })[0], '');
 });
+ok(() => { // P-66 (30/11/2026): bem do grupo Informática precisa do nome da máquina; nos outros grupos o nome continua opcional
+  const base = { id: 'b7', nome: 'PC do caixa', grupoRetId: 'ret-g0', subgrupoRetId: 'ret-g0s7', tipoId: 't1', numeroPatrimonio: '000200', descricao: 'Computador do PDV', conservacao: 'bom', situacaoPatrimonial: 'ativo' };
+  const v = (o) => P.validar(P.normalizar(o), { categoriaObrigatoria: false, dadosObrigatorios: true })[0];
+  assert.equal(P.SUBGRUPO_INFORMATICA, 'ret-g0s7');
+  assert.match(v(base), /nome da máquina/);
+  assert.match(v({ ...base, nomeMaquina: '   ' }), /nome da máquina/);
+  assert.equal(v({ ...base, nomeMaquina: 'TNP-PC-CXPDV-1' }), '');
+  assert.equal(v({ ...base, subgrupoRetId: 'ret-g0s3' }), ''); // outro grupo: nome da máquina opcional
+});
 console.log('patrimonio-dominio: ' + n + ' grupos de verificação ok');

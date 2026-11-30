@@ -1188,6 +1188,165 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
+/* ---------- 5h) Rotina da área (0016, Zé 30/11/2026): o modelo e a cópia na tela ---------- */
+// A geração das cópias (quem é da área, sair e voltar, propagar) é coberta em servidor/tests/integracao/agenda-rotina-area.test.ts.
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  ok(await p.evaluate(() => CicluzAgendaDados.podeMarcarRotina), 'O administrador pode marcar rotina da área');
+  const sem = await p.evaluate(() => CicluzAgendaDados.salvarItem('', { titulo: 'Abrir a loja', listaId: 'lista-diretor-operacoes', rotinaArea: true }));
+  ok(sem.erro && sem.erro.includes('área'), 'Rotina da área sem área é recusada (' + sem.erro + ')');
+  const criado = await p.evaluate(() => CicluzAgendaDados.salvarItem('', {
+    titulo: 'Abrir a loja', listaId: 'lista-diretor-operacoes', data: CicluzAgendaDominio.isoData(new Date()), repeticao: { tipo: 'dia' },
+    areaId: 'area-de-teste', rotinaArea: true, subtarefas: [{ titulo: 'Ligar as luzes' }],
+  }));
+  ok(!criado.erro, 'Modelo de rotina criado' + (criado.erro ? ': ' + criado.erro : ''));
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linha = p.locator('.agenda-item', { hasText: 'Abrir a loja' }).first();
+  await linha.waitFor({ timeout: 15000 });
+  ok((await linha.locator('.agenda-rotina-selo').textContent()) === 'Rotina da área · 0 pessoas', 'A lista mostra o selo do modelo com quantas pessoas recebem');
+  ok(await linha.locator('.agenda-circulo').isDisabled(), 'O modelo não se conclui (círculo desligado)');
+  const c = await item(p, 'Abrir a loja');
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  const chave = dialogo(p).locator('.transferencia-linha', { hasText: 'Rotina da área' }).first();
+  ok(await chave.count() === 1 && (await dialogo(p).textContent()).includes('Cada pessoa da área e das subáreas recebe a sua cópia'), 'O formulário mostra a chave "Rotina da área" e explica o modelo');
+  await dialogo(p).evaluate((d) => d.close());
+
+  // A cópia (montada pelo servidor para cada pessoa) abre só para ver: mudar é no modelo.
+  await p.evaluate((id) => { const i = CicluzAgendaDados.item(id); i.rotinaArea = false; i.rotinaModeloId = 'ag-modelo'; CicluzAgenda.editar(id); }, c.id);
+  ok((await dialogo(p).textContent()).includes('Sua cópia da rotina da área') && await dialogo(p).locator('input[required]').first().isDisabled(), 'A cópia abre só para ver, com o aviso de que mudar é no modelo');
+  ok(await dialogo(p).locator('.transferencia-linha', { hasText: 'Rotina da área' }).count() === 0, 'A cópia não mostra a chave de rotina');
+  await dialogo(p).evaluate((d) => d.close());
+  await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+  await limparAgenda(p);
+  await p.close();
+}
+
+/* ---------- 5i) Avaliação da execução pelo supervisor (0017, P-58) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const criado = await p.evaluate(async (r) => CicluzAgendaDados.salvarItem('', {
+    titulo: 'Conferir o estoque', listaId: 'lista-diretor-operacoes', data: CicluzAgendaDominio.isoData(new Date()), pessoas: [{ id: r, ver: true }],
+    vinculoTela: '#/saidas-mercadorias/cadastros-geral/produtos', vinculoTitulo: 'Produtos',
+    subtarefas: [{ titulo: 'Contar a prateleira', supervisorIds: [r], prazoDias: 0, prazoHora: '23:59' }, { titulo: 'Etiquetar' }],
+  }), RESP_UM.id);
+  ok(!criado.erro, 'Compromisso com supervisor criado' + (criado.erro ? ': ' + criado.erro : ''));
+  const c = await item(p, 'Conferir o estoque');
+  const feito = await p.evaluate(([id, s]) => CicluzAgendaDados.marcarSubtarefa(id, s, true), [c.id, c.subtarefas[0].id]);
+  ok(!feito.erro, 'O executor (gestor) fez a atividade' + (feito.erro ? ': ' + feito.erro : ''));
+
+  const q = await abrirPagina(1024, 844, RESP_UM);
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Conferir o estoque'); return i && i.subtarefas[0].concluida; }, null, { timeout: 15000 }).catch(() => q.evaluate(() => CicluzAgendaDados.atualizar(true)));
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Conferir o estoque'); return i && i.subtarefas[0].concluida; }, null, { timeout: 15000 });
+  await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linha = q.locator('.agenda-item', { hasText: 'Conferir o estoque' }).first();
+  await linha.waitFor({ timeout: 15000 });
+  await linha.locator('.agenda-expandir').click();
+  ok((await q.locator('.agenda-subtarefa-texto small').first().textContent()).includes('feita no prazo'), 'A atividade feita diz se foi no prazo');
+  ok(await q.getByRole('button', { name: 'Avaliar a execução de Etiquetar' }).count() === 0, 'Sem supervisor (ou antes de feita), não há "Avaliar"');
+  await q.getByRole('button', { name: 'Avaliar a execução de Contar a prateleira' }).click();
+  const janela = q.locator('dialog.agenda-dialog[open]').last();
+  ok((await janela.textContent()).includes('Executor') && (await janela.textContent()).includes(ADMIN.nome), 'A janela mostra o executor e o prazo');
+  await janela.getByRole('button', { name: '★★★★', exact: true }).click();
+  await janela.getByRole('button', { name: 'Registrar avaliação' }).click();
+  await q.locator('dialog[open]').last().getByRole('button', { name: 'Registrar', exact: true }).click();
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Conferir o estoque'); return i && i.avaliacao.notas.some((n) => n.papel === 'supervisor'); }, null, { timeout: 15000 });
+  const nota = (await item(q, 'Conferir o estoque')).avaliacao.notas.find((n) => n.papel === 'supervisor');
+  ok(nota.valor === 4 && nota.atividadeId === c.subtarefas[0].id && nota.avaliadoId === c.criadoPor, 'A nota do supervisor foi registrada para o executor');
+  await q.close();
+  await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+  await quieto(p);
+  ok((await item(p, 'Conferir o estoque')).avaliacao.notas.some((n) => n.papel === 'supervisor' && n.valor === 4), 'O gestor vê a nota do supervisor');
+  await limparAgenda(p);
+  await p.close();
+}
+
+/* ---------- 5j) Hora fora do expediente: compromisso define, atividade herda (0018, P-58 (c)) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const criado = await p.evaluate(() => CicluzAgendaDados.salvarItem('', { titulo: 'Fechar o caixa', listaId: 'lista-diretor-operacoes', subtarefas: [{ titulo: 'Contar as notas' }] }));
+  ok(!criado.erro, 'Compromisso criado' + (criado.erro ? ': ' + criado.erro : ''));
+  let c = await item(p, 'Fechar o caixa');
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  await dialogo(p).getByLabel('Hora fora do expediente', { exact: true }).selectOption('extra-50');
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  const sel = dialogo(p).getByLabel('Hora fora do expediente', { exact: true });
+  ok((await sel.locator('option').first().textContent()) === 'Como o compromisso (Hora extra 50%)', 'A atividade mostra que herda a escolha do compromisso');
+  await sel.selectOption('comum');
+  await confirmar(p);
+  await confirmar(p);
+  await confirmar(p);
+  c = await item(p, 'Fechar o caixa');
+  ok(c.horaForaTipo === 'extra-50' && c.subtarefas[0].horaForaTipo === 'comum', 'Compromisso com extra 50% e a atividade com hora comum (veio ' + c.horaForaTipo + '/' + c.subtarefas[0].horaForaTipo + ')');
+
+  // Fornecedor ou prestador ligado à atividade (P-58 (d)): pelo id do cadastro; aparece no texto da atividade.
+  const prest = await p.evaluate(() => CicluzProviders.list()[0]);
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  await dialogo(p).getByLabel('Ligado a', { exact: true }).selectOption('prestador:' + prest.id);
+  await confirmar(p);
+  await confirmar(p);
+  await confirmar(p);
+  c = await item(p, 'Fechar o caixa');
+  ok(c.subtarefas[0].terceiroTipo === 'prestador' && c.subtarefas[0].terceiroId === prest.id, 'A atividade guarda o prestador pelo id');
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linhaC = p.locator('.agenda-item', { hasText: 'Fechar o caixa' }).first();
+  await linhaC.locator('.agenda-expandir').click();
+  ok((await p.locator('.agenda-subtarefa-texto small').first().textContent()).includes('Prestador · ' + prest.name), 'A lista mostra o prestador ligado à atividade');
+  await limparAgenda(p);
+  await p.close();
+}
+
+/* ---------- 5k) Perfis comportamentais (0019, P-67): configuração fora da Agenda e "quem combina" na atividade ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const janela = () => p.locator('dialog[open]').last();
+  const salvarJanela = async () => { await janela().locator('.people-save-control').click(); await p.waitForTimeout(300); };
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAcessos.abrir('perfis'); return null; });
+  await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 20000 });
+  const linhaExec = p.locator('#acessos-perfis .compras-linha', { hasText: 'Execução' }).first();
+  await linhaExec.waitFor({ timeout: 15000 });
+  ok(await p.locator('#acessos-perfis .compras-linha .perfil-forma svg').count() >= 6, 'A tela mostra os seis traços com a forma de cada um');
+  await linhaExec.click();
+  await janela().getByRole('button', { name: 'Adicionar característica' }).click();
+  await janela().getByLabel('Característica 1', { exact: true }).fill('Foco no resultado');
+  await salvarJanela();
+  await p.waitForFunction(() => (CicluzPerfis.dados() || { caracteristicas: [] }).caracteristicas.some((c) => c.nome === 'Foco no resultado'), null, { timeout: 15000 });
+  ok(true, 'Característica cadastrada no traço Execução');
+  await p.locator('#acessos-perfis .compras-linha', { hasText: RESP_UM.nome }).first().click();
+  await janela().getByRole('group', { name: 'Nível em Execução' }).getByRole('button', { name: '5', exact: true }).click();
+  await janela().getByRole('button', { name: 'Foco no resultado' }).click();
+  await salvarJanela();
+  await p.waitForFunction((id) => ((CicluzPerfis.dados() || { pessoas: [] }).pessoas.find((x) => x.usuarioId === id) || { niveis: {} }).niveis.execucao === 5, RESP_UM.id, { timeout: 15000 });
+  ok(true, 'Perfil do Responsável Um salvo (Execução 5, Foco no resultado)');
+
+  // Na Agenda: a atividade pede Execução; quem combina aparece com a nota e vira executor com "Usar".
+  const criado = await p.evaluate((r) => CicluzAgendaDados.salvarItem('', { titulo: 'Organizar o estoque', listaId: 'lista-diretor-operacoes', pessoas: [{ id: r, ver: true }], subtarefas: [{ titulo: 'Contar' }] }), RESP_UM.id);
+  ok(!criado.erro, 'Compromisso criado' + (criado.erro ? ': ' + criado.erro : ''));
+  let c = await item(p, 'Organizar o estoque');
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  await dialogo(p).getByRole('group', { name: 'Traços que a atividade pede' }).getByRole('button', { name: 'Execução' }).click();
+  await dialogo(p).getByRole('button', { name: 'Foco no resultado' }).click();
+  const usar = dialogo(p).getByRole('button', { name: 'Usar ' + RESP_UM.nome + ' como executor' });
+  await usar.waitFor({ timeout: 15000 });
+  ok((await dialogo(p).locator('.agenda-perfil-pessoa').first().textContent()).includes(RESP_UM.nome + '100% · 1 de 1'), 'Quem combina: o Responsável Um em primeiro, 100%');
+  await usar.click();
+  await confirmar(p);
+  await confirmar(p);
+  await confirmar(p);
+  c = await item(p, 'Organizar o estoque');
+  ok(c.subtarefas[0].executorId === RESP_UM.id && c.subtarefas[0].perfilTracos.join() === 'execucao' && c.subtarefas[0].perfilCaracteristicas.length === 1, 'A atividade guarda o perfil pedido e o executor sugerido');
+  await limparAgenda(p);
+  await p.close();
+}
+
 /* ---------- 6) Matriz de layout ---------- */
 {
   // Dados de exemplo pela API (títulos e nomes compridos para forçar o layout).

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   compromissoCriacaoSchema,
@@ -15,6 +15,7 @@ import {
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as servico from "./compromissos.service.ts";
 import { sincronizarAreas } from "./grupos.service.ts";
+import { sincronizarRotinas } from "./rotina-area.service.ts";
 
 // Rotas dos compromissos da Agenda (plano docs/AGENDA_NO_SERVIDOR_PLANO.md, seção 3). Todas exigem sessão
 // (guard global) e valem só para a empresa da sessão.
@@ -25,7 +26,16 @@ const subParams = z.object({ id: compromissoIdSchema, subId: compromissoIdSchema
 const limiteLeitura = { rateLimit: { max: 240, timeWindow: "1 minute" } };
 
 /** Formato da resposta do GET /api/agenda: subir quando a forma muda (14 = migration 0014, ações nas atividades). */
-const FORMATO_AGENDA = "f14";
+const FORMATO_AGENDA = "f19"; // 18 = rotina por área (0016), nota do supervisor (0017), hora fora (0018), fornecedor/prestador e subatividades na resposta; 19 = perfil da atividade (0019)
+
+/**
+ * Rotina por área (0016): sincroniza as cópias sem nunca derrubar o pedido (um erro aqui fica no registro e a Agenda
+ * responde do mesmo jeito). Depois de mudar um compromisso e no começo da leitura (rede de segurança: quem entrou ou saiu
+ * da área pelo Acesso por Tela).
+ */
+async function sincronizarSemQuebrar(request: FastifyRequest, empresaId: string) {
+  try { await sincronizarRotinas(empresaId); } catch (e) { request.log.error({ err: e }, "agenda: rotina por área não sincronizou"); }
+}
 
 export async function registrarRotasCompromissos(app: FastifyInstance) {
   // Tudo o que a tela precisa, já filtrado. ETag: contador da empresa + pessoa (aparelho compartilhado não
@@ -34,6 +44,7 @@ export async function registrarRotasCompromissos(app: FastifyInstance) {
     const perfil = perfilDaRequisicao(request);
     // Listas ligadas a uma área: membros acompanham as permissões (P-46 item 3) antes de montar a resposta.
     await sincronizarAreas(perfil.empresa.id);
+    await sincronizarSemQuebrar(request, perfil.empresa.id);
     const dados = await servico.agenda(perfil);
     const marca = createHash("sha256").update(perfil.usuarioId).digest("hex").slice(0, 16);
     // FORMATO: muda quando a resposta muda de forma (0014: ações nas atividades), para o navegador não reaproveitar a antiga.
@@ -49,18 +60,26 @@ export async function registrarRotasCompromissos(app: FastifyInstance) {
   });
 
   app.post("/api/agenda/compromissos", async (request, reply) => {
-    const r = await servico.criar(perfilDaRequisicao(request), compromissoCriacaoSchema.parse(request.body));
+    const perfil = perfilDaRequisicao(request);
+    const r = await servico.criar(perfil, compromissoCriacaoSchema.parse(request.body));
+    if (r.compromisso.rotinaArea) await sincronizarSemQuebrar(request, perfil.empresa.id);
     return reply.status(r.criado ? 201 : 200).send(ok(r.compromisso));
   });
 
   app.put("/api/agenda/compromissos/:id", async (request) => {
     const { id } = idParams.parse(request.params);
-    return ok(await servico.editar(perfilDaRequisicao(request), id, compromissoEdicaoSchema.parse(request.body)));
+    const perfil = perfilDaRequisicao(request);
+    const r = await servico.editar(perfil, id, compromissoEdicaoSchema.parse(request.body));
+    await sincronizarSemQuebrar(request, perfil.empresa.id);
+    return ok(r);
   });
 
   app.patch("/api/agenda/compromissos/:id", async (request) => {
     const { id } = idParams.parse(request.params);
-    return ok(await servico.mudar(perfilDaRequisicao(request), id, compromissoMudancaSchema.parse(request.body)));
+    const perfil = perfilDaRequisicao(request);
+    const r = await servico.mudar(perfil, id, compromissoMudancaSchema.parse(request.body));
+    if (r.rotinaArea) await sincronizarSemQuebrar(request, perfil.empresa.id);
+    return ok(r);
   });
 
   app.post("/api/agenda/compromissos/:id/conclusao", async (request) => {
@@ -83,7 +102,9 @@ export async function registrarRotasCompromissos(app: FastifyInstance) {
   app.delete("/api/agenda/compromissos/:id", async (request) => {
     const { id } = idParams.parse(request.params);
     const { versao } = exclusaoCompromissoSchema.parse(request.query);
-    await servico.excluir(perfilDaRequisicao(request), id, versao);
+    const perfil = perfilDaRequisicao(request);
+    await servico.excluir(perfil, id, versao);
+    await sincronizarSemQuebrar(request, perfil.empresa.id);
     return ok({});
   });
 

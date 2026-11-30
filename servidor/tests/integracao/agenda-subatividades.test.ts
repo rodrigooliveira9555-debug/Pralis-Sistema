@@ -93,4 +93,16 @@ describe("agenda: subatividades (P-58)", () => {
     const copia = (await agenda(gestor)).compromissos.find((x: { origemId: string }) => x.origemId === c.id) as Resp;
     expect(copia.subtarefas[0]).toMatchObject({ concluida: true, subatividades: [{ concluida: true }] });
   });
+
+  it("fornecedor ou prestador ligado à atividade (P-58 (d)): pelo id, sem o campo fica, tipo sem id = nenhum, formato ruim é recusado", async () => {
+    const { gestor } = await cenario();
+    const c = await criar(gestor, { subtarefas: [{ titulo: "Consertar o forno", terceiroTipo: "prestador", terceiroId: "prest-123" }, { titulo: "Comprar a peça", terceiroTipo: "fornecedor", terceiroId: "" }] });
+    expect(c.subtarefas[0]).toMatchObject({ terceiroTipo: "prestador", terceiroId: "prest-123" });
+    expect(c.subtarefas[1]).toMatchObject({ terceiroTipo: "", terceiroId: "" });
+    const velha = await pedir(gestor.cookie, "PUT", `/api/agenda/compromissos/${c.id}`, { versao: c.versao, grupoId: "lista-loja", titulo: "Reforma da sala", subtarefas: c.subtarefas.map((s) => ({ id: s.id, titulo: s.titulo })) });
+    expect(velha.statusCode, velha.body).toBe(200);
+    expect((velha.json().data as Resp).subtarefas[0]).toMatchObject({ terceiroTipo: "prestador", terceiroId: "prest-123" });
+    const ruim = await pedir(gestor.cookie, "PUT", `/api/agenda/compromissos/${c.id}`, { versao: c.versao + 1, grupoId: "lista-loja", titulo: "Reforma da sala", subtarefas: [{ id: c.subtarefas[0]!.id, titulo: "x", terceiroTipo: "cliente", terceiroId: "a b" }] });
+    expect(ruim.statusCode).toBe(400);
+  });
 });

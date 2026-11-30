@@ -28,29 +28,39 @@ var regras = (() => {
   // servidor/shared/src/agenda/regras.ts
   var regras_exports = {};
   __export(regras_exports, {
+    FORMAS_PERFIL: () => FORMAS_PERFIL,
     ORDENACOES: () => ORDENACOES,
     PERMISSOES: () => PERMISSOES,
     PRIORIDADES: () => PRIORIDADES,
+    REMUNERACOES_FORA: () => REMUNERACOES_FORA,
     REPETICOES: () => REPETICOES,
     TIPOS_AVALIACAO: () => TIPOS_AVALIACAO,
+    TRACOS_PERFIL: () => TRACOS_PERFIL,
     acesso: () => acesso,
+    combinaPerfil: () => combinaPerfil,
     comparativo: () => comparativo,
     dataValida: () => dataValida,
     diaDaSemana: () => diaDaSemana,
     dobrar: () => dobrar,
+    formaPerfilSvg: () => formaPerfilSvg,
     horaValida: () => horaValida,
     inicioDaSemana: () => inicioDaSemana,
     isoData: () => isoData,
+    nomeRemuneracao: () => nomeRemuneracao,
     normalizarEtiquetas: () => normalizarEtiquetas,
     normalizarPessoas: () => normalizarPessoas,
+    notasDaAtividade: () => notasDaAtividade,
     pessoaResponsavel: () => pessoaResponsavel,
     podeAvaliar: () => podeAvaliar,
+    podeAvaliarAtividade: () => podeAvaliarAtividade,
     proxima: () => proxima,
     responsaveis: () => responsaveis,
     somarDias: () => somarDias,
     somarMeses: () => somarMeses,
     temPonto: () => temPonto,
     temRepeticao: () => temRepeticao,
+    tipoDoSupervisor: () => tipoDoSupervisor,
+    tracoPerfil: () => tracoPerfil,
     validar: () => validar,
     valorValido: () => valorValido
   });
@@ -83,6 +93,45 @@ var regras = (() => {
     ["prioridade", "Prioridade"],
     ["titulo", "Título"]
   ];
+  var REMUNERACOES_FORA = [
+    ["nao-remunerada", "Não remunerada"],
+    ["comum", "Hora comum"],
+    ["extra-50", "Hora extra 50%"],
+    ["extra-100", "Hora extra 100%"]
+  ];
+  var nomeRemuneracao = (id) => (REMUNERACOES_FORA.find(([k]) => k === id) || ["", "Não definida"])[1];
+  var TRACOS_PERFIL = [
+    { id: "criatividade", nome: "Criatividade", cor: "#dc2626", forma: "barra" },
+    { id: "comunicacao", nome: "Comunicação", cor: "#ea580c", forma: "oval" },
+    { id: "conexao", nome: "Conexão", cor: "#eab308", forma: "circulo" },
+    { id: "influencia", nome: "Influência", cor: "#16a34a", forma: "triangulo" },
+    { id: "planejamento", nome: "Planejamento", cor: "#2563eb", forma: "quadrado" },
+    { id: "execucao", nome: "Execução", cor: "#7c3aed", forma: "ampulheta" }
+  ];
+  var FORMAS_PERFIL = {
+    barra: '<rect x="8" y="2.5" width="8" height="19" rx="1.5"/>',
+    oval: '<ellipse cx="12" cy="12" rx="6" ry="9.5"/>',
+    circulo: '<circle cx="12" cy="12" r="8.5"/>',
+    triangulo: '<path d="M3 5h18l-9 15z"/>',
+    quadrado: '<rect x="4" y="4" width="16" height="16" rx="1.5"/>',
+    ampulheta: '<path d="M5 3h14l-7 9zM5 21h14l-7-9z"/>'
+  };
+  var tracoPerfil = (id) => TRACOS_PERFIL.find((t) => t.id === id) || null;
+  var formaPerfilSvg = (id) => {
+    const t = tracoPerfil(id);
+    return t ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="' + t.cor + '">' + (FORMAS_PERFIL[t.forma] || "") + "</g></svg>" : "";
+  };
+  function combinaPerfil(pessoa, pedido, tracoDe) {
+    const cs = [...new Set(pedido.caracteristicaIds || [])];
+    const ts = [.../* @__PURE__ */ new Set([...pedido.tracos || [], ...cs.map(tracoDe).filter((x) => Boolean(x))])];
+    if (!cs.length && !ts.length) return null;
+    const tem = new Set(pessoa && pessoa.caracteristicaIds || []);
+    const niveis = pessoa && pessoa.niveis || {};
+    const iguais = cs.filter((c) => tem.has(c)).length;
+    const mediaTracos = ts.length ? ts.reduce((s, t) => s + Math.max(0, Math.min(5, Number(niveis[t]) || 0)), 0) / ts.length / 5 : 0;
+    const nota = cs.length ? iguais / cs.length * 0.6 + mediaTracos * 0.4 : mediaTracos;
+    return { pontos: Math.round(nota * 100), caracteristicas: iguais, deCaracteristicas: cs.length };
+  }
   var PERMISSOES = [["ver", "Ver"], ["editar", "Editar"], ["concluir", "Concluir"], ["excluir", "Excluir"]];
   var TIPOS_AVALIACAO = [
     ["", "Sem avaliação"],
@@ -232,16 +281,30 @@ var regras = (() => {
     if (!responsaveis(item).includes(avaliadoId)) return { erro: "Só a execução dos responsáveis é avaliada." };
     const papel = item.criadoPor === usuarioId ? "gestor" : usuarioId === avaliadoId ? "auto" : "";
     if (!papel) return { erro: "Só o gestor e o próprio responsável avaliam." };
-    if ((item.avaliacao?.notas || []).some((n) => n.avaliadoId === avaliadoId && n.papel === papel)) return { erro: "Avaliação já registrada; ela não muda." };
+    if ((item.avaliacao?.notas || []).some((n) => !n.atividadeId && n.avaliadoId === avaliadoId && n.papel === papel)) return { erro: "Avaliação já registrada; ela não muda." };
     return { papel };
   }
+  var tipoDoSupervisor = (item) => item.avaliacao && item.avaliacao.tipo || "estrelas";
+  function podeAvaliarAtividade(item, atividadeId, usuarioId) {
+    const a = (item.subtarefas || []).find((s) => s.id === atividadeId);
+    if (!a) return { erro: "Atividade não encontrada." };
+    if (!usuarioId) return { erro: "Entre com seu usuário para avaliar." };
+    if (!(a.supervisorIds || []).includes(usuarioId)) return { erro: "Só os supervisores da atividade avaliam a execução dela." };
+    if (!a.concluida) return { erro: "A avaliação é feita depois de a atividade ser feita." };
+    if (item.repeticao && item.repeticao.tipo && item.repeticao.tipo !== "nunca") return { erro: "Compromisso que repete: avalie na ocorrência concluída." };
+    const avaliadoId = a.executorId || item.criadoPor || "";
+    if (!avaliadoId || avaliadoId === usuarioId) return { erro: "O executor não avalia a própria execução." };
+    if ((item.avaliacao?.notas || []).some((n) => n.atividadeId === atividadeId && n.porId === usuarioId)) return { erro: "Avaliação já registrada; ela não muda." };
+    return { avaliadoId };
+  }
+  var notasDaAtividade = (item, atividadeId) => (item.avaliacao?.notas || []).filter((n) => n.atividadeId === atividadeId);
   function comparativo(item, usuarioId) {
     const notas = item.avaliacao && item.avaliacao.notas || [];
     const gestor = !usuarioId || !item.criadoPor || item.criadoPor === usuarioId;
     return responsaveis(item).filter((id) => gestor || id === usuarioId).map((id) => ({
       id,
-      gestor: gestor ? notas.find((n) => n.avaliadoId === id && n.papel === "gestor") || null : null,
-      auto: notas.find((n) => n.avaliadoId === id && n.papel === "auto") || null
+      gestor: gestor ? notas.find((n) => !n.atividadeId && n.avaliadoId === id && n.papel === "gestor") || null : null,
+      auto: notas.find((n) => !n.atividadeId && n.avaliadoId === id && n.papel === "auto") || null
     }));
   }
   var temPonto = (loc) => Boolean(loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng));
