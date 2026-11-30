@@ -201,6 +201,26 @@
     return bases;
   }
 
+  // Envia a fila. Se o servidor recusar chaves por permissão (mudou no meio do caminho), tira só essas
+  // e reenvia o resto uma vez; 409 e 403 de permissão não travam a entrada nem a saída.
+  async function enviarFila(bases) {
+    try {
+      if (Object.keys(bases).length) await S.enviarLote(bases);
+    } catch (erro) {
+      if (erro.codigo === 'DOCUMENT_VERSION_CONFLICT') return;
+      if (erro.codigo !== 'DOCUMENT_FORBIDDEN') throw erro;
+      var recusadas = (erro.detalhes && Array.isArray(erro.detalhes.chaves)) ? erro.detalhes.chaves : Object.keys(bases);
+      var resto = {};
+      Object.keys(bases).forEach(function (chave) { if (recusadas.indexOf(chave) < 0) resto[chave] = bases[chave]; });
+      if (!Object.keys(resto).length) return;
+      try {
+        await S.enviarLote(resto);
+      } catch (erro2) {
+        if (erro2.codigo !== 'DOCUMENT_VERSION_CONFLICT' && erro2.codigo !== 'DOCUMENT_FORBIDDEN') throw erro2;
+      }
+    }
+  }
+
   function dadosDoAparelho(chaves) {
     return chaves.flatMap(function (chave) {
       var valor = localStorage.getItem(chave);
@@ -263,11 +283,10 @@
       carregando('Enviando alterações guardadas neste aparelho…');
       // Só o que a pessoa pode gravar. Edição de dado que ela só lê (ou deixou de poder ver) sai da fila:
       // o servidor recusaria o lote inteiro e a fila travaria a entrada. A versão do servidor vale.
-      var bases = basesGravaveis(pend, chaves);
       try {
-        if (Object.keys(bases).length) await S.enviarLote(bases);
+        await enviarFila(basesGravaveis(pend, chaves));
       } catch (erro) {
-        if (erro.codigo !== 'DOCUMENT_VERSION_CONFLICT' && erro.codigo !== 'DOCUMENT_FORBIDDEN') return falha(erro, repetir);
+        return falha(erro, repetir);
       }
       S.salvarPendentes(null);
     }
@@ -379,15 +398,12 @@
       return avisar('Este aparelho tem alterações de outra conta. Entre com aquela conta para enviá-las.');
     }
     if (chaves && pend) {
-      var bases = basesGravaveis(pend, chaves);
       try {
-        if (Object.keys(bases).length) await S.enviarLote(bases);
+        await enviarFila(basesGravaveis(pend, chaves));
       } catch (erro) {
-        if (erro.codigo !== 'DOCUMENT_VERSION_CONFLICT' && erro.codigo !== 'DOCUMENT_FORBIDDEN') {
-          return mostrarEstado('Alterações ainda não enviadas',
-            'Não foi possível enviar ao servidor as alterações deste aparelho (' + erro.message + ').',
-            'Confira a conexão e tente sair de novo. Nada foi apagado.', { principal: ['Tentar de novo', sairCompleto] });
-        }
+        return mostrarEstado('Alterações ainda não enviadas',
+          'Não foi possível enviar ao servidor as alterações deste aparelho (' + erro.message + ').',
+          'Confira a conexão e tente sair de novo. Nada foi apagado.', { principal: ['Tentar de novo', sairCompleto] });
       }
       S.salvarPendentes(null);
     } else if (pend) {

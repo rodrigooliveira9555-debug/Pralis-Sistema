@@ -124,12 +124,16 @@
     if (erro.codigo === 'DOCUMENT_FORBIDDEN') {
       // Sem permissão para estes dados (B1): não é sessão vencida. Sai da fila (senão travaria a próxima
       // entrada e a saída); a edição fica só nesta tela até a próxima entrada trazer a versão do servidor.
+      // Só as chaves recusadas saem da fila; as permitidas do mesmo lote seguem e são reenviadas.
+      var recusadas = (erro.detalhes && Array.isArray(erro.detalhes.chaves)) ? erro.detalhes.chaves : enviadas;
       var fila = S.pendentes();
       if (fila) {
-        enviadas.forEach(function (chave) { delete fila.itens[chave]; });
+        recusadas.forEach(function (chave) { delete fila.itens[chave]; });
         S.salvarPendentes(fila);
       }
-      suspensa = true;
+      recusadas.forEach(function (chave) { chaves.delete(chave); });
+      if (recusadas.length < enviadas.length) agendarEnvio(300);
+      else suspensa = true;
       mostrarAviso('erro', erro.message || 'Você não tem permissão para alterar estes dados. Fale com o administrador.');
       return;
     }

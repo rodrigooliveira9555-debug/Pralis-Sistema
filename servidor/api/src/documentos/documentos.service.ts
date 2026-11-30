@@ -69,7 +69,10 @@ export async function versoes(perfil: PerfilSessao): Promise<VersaoDocumento[]> 
 function exigirGravacao(perfil: PerfilSessao, chaves: ChaveSincronizada[]) {
   const proibidas = chaves.filter((chave) => !podeGravarDocumento(perfil, chave));
   if (proibidas.length) {
-    throw proibido("Você não tem permissão para alterar estes dados. Fale com o administrador.", "DOCUMENT_FORBIDDEN");
+    // As chaves recusadas vão junto: a tela tira só elas da fila e reenvia o resto.
+    throw new ErroDominio("Você não tem permissão para alterar estes dados. Fale com o administrador.", 403, "DOCUMENT_FORBIDDEN", {
+      chaves: proibidas
+    });
   }
 }
 

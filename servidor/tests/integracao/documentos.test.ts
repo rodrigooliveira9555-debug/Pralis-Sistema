@@ -270,6 +270,7 @@ describe("permissão por documento", () => {
     ]);
     expect(lote.statusCode).toBe(403);
     expect(lote.json().code).toBe("DOCUMENT_FORBIDDEN");
+    expect(lote.json().details).toEqual({ chaves: [SALARIOS] });
     const doAdmin = await listar(admin.cookie);
     expect(doAdmin.find((d) => d.chave === SALARIOS)).toMatchObject({ valor: '{"salario":1}', versao: 1 });
     expect(doAdmin.find((d) => d.chave === HIERARQUIA)).toMatchObject({ valor: '{"v":1}' });
