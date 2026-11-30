@@ -36,7 +36,7 @@
     if (m.comprovante) {
       m.valores = m.valores || { credito: '', debito: '', pix: '', voucher: '' };
       const linhas = FORMAS_CARTAO.map(([k, rotulo]) => {
-        const i = entrada('text', m.valores[k], { inputMode: 'decimal', placeholder: '0,00', readOnly: m.travados && m.valores[k] !== '', autocomplete: 'off' });
+        const i = C.mascaraDinheiro(entrada('text', m.valores[k], { inputMode: 'decimal', placeholder: '0,00', readOnly: m.travados && m.valores[k] !== '', autocomplete: 'off' }));
         i.oninput = () => { m.valores[k] = i.value; m.salvo = false; };
         return linhaCampo(rotulo, i, true);
       });

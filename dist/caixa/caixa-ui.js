@@ -74,9 +74,23 @@
   const linhaLeitura = (rotulo, texto) => P().linha(rotulo, valorDa(texto));
   /** Linha com um campo de digitar ou escolher (o nome fica dentro da linha; obrigatorio põe o asterisco). */
   const linhaCampo = (rotulo, controle, obrigatorio) => P().linhaDe(rotulo + (obrigatorio ? ' *' : ''), controle);
+  /**
+   * A máscara de dinheiro do sistema (field-validation.js: R$ 1.234,56, os dígitos entram pela direita) aplicada NA HORA da digitação, antes de quem ouve o campo.
+   * Sem isto a máscara global roda depois do ouvinte da tela, que guarda o texto cru ("R$ 3,540"), e o valor lido sai errado (35,400 em vez de 354,00).
+   * Todo campo de dinheiro do Caixa que guarda o que se digita chama isto logo ao criar o campo, antes de registrar o próprio ouvinte.
+   */
+  const mascaraDinheiro = (input) => {
+    input.addEventListener('input', () => {
+      const R = window.CicluzFieldRules;
+      if (!R) return;
+      input.value = R.moneyMask(input.value);
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+    return input;
+  };
   /** Linha de dinheiro: campo decimal em reais; devolve { no, input }. */
   const linhaDinheiro = (rotulo, valor, aoDigitar, obrigatorio) => {
-    const input = U.entrada('text', valor || '', { inputMode: 'decimal', placeholder: '0,00', autocomplete: 'off' });
+    const input = mascaraDinheiro(U.entrada('text', valor || '', { inputMode: 'decimal', placeholder: '0,00', autocomplete: 'off' }));
     if (aoDigitar) input.addEventListener('input', () => aoDigitar(input.value));
     return { no: linhaCampo(rotulo, input, obrigatorio), input };
   };
@@ -92,6 +106,7 @@
    * de resumo embaixo (para a soma, a diferença ou o total). Devolve { no, input, resumo }. Vai como PRIMEIRO item do formulário.
    */
   const quadroValor = (rotulo, input, aoDigitar) => {
+    mascaraDinheiro(input);
     input.classList.add('transferencia-calc-tela'); input.setAttribute('aria-label', rotulo.replace(/ *$/, ''));
     if (!input.placeholder) input.placeholder = 'R$ 0,00';
     if (aoDigitar) input.addEventListener('input', () => aoDigitar(input.value));
@@ -108,7 +123,7 @@
     const no = U.el('div', 'transferencia-valor-cab'); no.append(U.el('span', 'transferencia-valor-rotulo', rotulo), saida);
     return { no, definir: (v) => { saida.textContent = v; } };
   };
-  Object.assign(C, { pecas: P, valorDa, formulario, grupo, linhaLeitura, linhaCampo, linhaDinheiro, linhaEscolha, quadroValor, quadroTotal });
+  Object.assign(C, { pecas: P, valorDa, formulario, grupo, linhaLeitura, linhaCampo, linhaDinheiro, linhaEscolha, quadroValor, quadroTotal, mascaraDinheiro });
 
   function dialogo(opcoes) {
     // padrao: true = janela no padrão linha por linha (classe transferencia-tela, cabeçalho sem o caminho repetido no corpo).
