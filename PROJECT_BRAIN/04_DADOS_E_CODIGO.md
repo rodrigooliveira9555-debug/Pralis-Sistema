@@ -119,7 +119,7 @@
   erro ali fica no registro e não derruba a Agenda. FORMATO_AGENDA = f16. Desfazer: `servidor/db/rollback/0016_*.sql`.
   **Respostas da P-46 (0009, 24/11/2026):** `agenda_grupos.area` (lista ligada a uma área do Acesso por Tela; membros com
   origem `area`, refeitos pela API quando as permissões mudam); `perfis_usuarios.colaborador_id` (conta ligada ao colaborador
-  do cadastro, por id; um por conta); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores
+  do cadastro, por id; um por conta; **desde 30/11/2026 só se liga em Pessoas com Acesso** — a rota da Agenda saiu); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores
   ligados; o aparelho calcula com os Horários/Escalas e manda — nada de nome nem anotação do dia); `sessoes_atividade` (última
   vez que a pessoa mexeu, por sessão: tempo parado no servidor, padrão 15 min, posto do caixa fora); `agenda_horas_fora.tipo`
   passa a nulo (hora sempre calculada, só relatório; o campo "hora fora" saiu de `agenda_config_pessoas` na tela e na API).

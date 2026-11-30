@@ -95,8 +95,10 @@ Pedido do Washington. O principal cria a saída num **modal único** ("+ NOVO �
 **Janela da lista** ("Editar lista" / "Nova lista"): no quadro "Membros do grupo", o campo **"Quem entra no grupo"** (seletor do
 sistema): "Escolhidos à mão" ou "Quem tem acesso a <área>" (áreas do Acesso por Tela, lidas do catálogo do servidor). Com área, o
 botão "Escolher membros" some e o resumo explica que os membros entram e saem sozinhos com o acesso. **Configurações da Agenda**
-(janela de cada pessoa): primeiro o campo **"Colaborador do cadastro"** (seletor; só lista quem está no cadastro deste aparelho;
-"Nenhum: usa o expediente abaixo"), depois dias, início e fim (o expediente de reserva), "Fora do expediente" e o tempo parado
+(janela de cada pessoa): primeiro ~~o campo **"Colaborador do cadastro"** (seletor; só lista quem está no cadastro deste aparelho;
+"Nenhum: usa o expediente abaixo")~~ **SUPERADO em 30/11/2026**: a linha **"Colaborador do cadastro"** só mostra quem está ligado
+(ou "Nenhum: usa o expediente abaixo") e a linha **"Ligar ou trocar em Pessoas com Acesso"** leva até lá — ligar a conta ao
+colaborador é **num lugar só**, Configurações › Pessoas com Acesso; depois dias, início e fim (o expediente de reserva), "Fora do expediente" e o tempo parado
 (vazio = **padrão de 15 min**, escrito no próprio campo). **Saiu** a escolha "Hora trabalhada fora do expediente" (comum/extra):
 a hora é sempre calculada e aparece só no Desempenho até o Rodrigo decidir o pagamento. Na lista de pessoas, cada linha diz
 "Escala de <colaborador>" ou o expediente escrito, e "sai em N min parado".

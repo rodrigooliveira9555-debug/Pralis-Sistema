@@ -196,15 +196,19 @@
         sai.addEventListener('change', mostrarParado);
         const eu = perfil() && perfil().usuarioId === p.usuarioId;
         if (eu) { fora.value = 'permitir'; fora.disabled = true; }
-        // Colaborador ligado (pelo id): só dá para escolher num aparelho que tem o cadastro de colaboradores.
-        const cadastro = colaboradoresDoAparelho().filter((x) => x.active || x.id === p.colaboradorId);
-        const opcoes = cadastro.map((x) => [x.id, x.name + (x.jobName ? ' · ' + x.jobName : '') + (x.active ? '' : ' (inativo)')]);
-        if (p.colaboradorId && !cadastro.some((x) => x.id === p.colaboradorId)) opcoes.unshift([p.colaboradorId, 'Colaborador ligado (o cadastro não está neste aparelho)']);
-        const colab = U.seletor(opcoes, p.colaboradorId, 'Nenhum: usa o expediente abaixo');
+        /*
+         * Colaborador ligado à conta: só para ver aqui. Ligar e trocar é num lugar só, Configurações › Pessoas com Acesso
+         * (30/11/2026: eram dois caminhos para o mesmo campo; ficou o da conta, que já exige o colaborador ao criar).
+         */
+        const ligado = colaboradoresDoAparelho().find((x) => x.id === p.colaboradorId);
+        const nomeColab = !p.colaboradorId ? 'Nenhum: usa o expediente abaixo' : ligado ? ligado.name + (ligado.jobName ? ' · ' + ligado.jobName : '') : 'Colaborador ligado (o cadastro não está neste aparelho)';
+        const irContas = el('button', 'transferencia-linha transferencia-linha-acao agenda-ir-contas');
+        irContas.type = 'button';
+        irContas.append(el('span', 'transferencia-linha-rotulo', 'Ligar ou trocar em Pessoas com Acesso'));
+        irContas.onclick = () => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); if (window.CicluzAcessos) window.CicluzAcessos.abrir('usuarios'); };
         corpo.append(
-          P.secao('Colaborador', P.quadro(P.linhaDe('Colaborador do cadastro', colab)), U.nota(cadastro.length
-            ? 'Com colaborador, o expediente de cada dia vem dos Horários/Escalas dele. O de baixo vale só nos dias sem escala.'
-            : 'O cadastro de colaboradores não está neste aparelho: ligue pelo aparelho que tem o cadastro (o iPad).')),
+          P.secao('Colaborador', P.quadro(P.linha('Colaborador do cadastro', el('span', 'transferencia-linha-valor', nomeColab)), irContas),
+            U.nota('Com colaborador, o expediente de cada dia vem dos Horários/Escalas dele. O de baixo vale só nos dias sem escala.')),
           P.secao('Expediente', P.quadro(
             P.linha('Dias', grupoDias),
             P.abreAoTocarNaLinha(P.linha('Início', inicio.caixa, inicio.painel), inicio.input, inicio.painel),
@@ -214,7 +218,7 @@
             U.nota((eu ? 'Você não pode bloquear a sua própria Agenda. ' : 'Bloqueado: fora do horário a Agenda e o chat não abrem. ') + 'Minutos vazios = o padrão de ' + PADRAO_PARADO + '. Posto do caixa nunca sai sozinho.')),
         );
         mostrarParado();
-        return { inicio: inicio.input, fim: fim.input, fora, parado: parado.input, colab, sai };
+        return { inicio: inicio.input, fim: fim.input, fora, parado: parado.input, sai };
       },
       salvar: async (c) => {
         const corpo = {
@@ -225,14 +229,8 @@
         if (Boolean(corpo.expedienteInicio) !== Boolean(corpo.expedienteFim)) return 'Informe o início e o fim do expediente, ou nenhum dos dois.';
         if (corpo.expedienteInicio && corpo.expedienteFim <= corpo.expedienteInicio) return 'O fim do expediente deve ser depois do início.';
         if (corpo.expedienteInicio && !corpo.expedienteDias.length) return 'Marque os dias do expediente.';
-        if (!corpo.expedienteInicio && corpo.foraExpediente === 'bloquear' && !c.colab.value) return 'Para bloquear fora do expediente, informe o expediente ou ligue o colaborador.';
+        if (!corpo.expedienteInicio && corpo.foraExpediente === 'bloquear' && !p.colaboradorId) return 'Para bloquear fora do expediente, informe o expediente ou ligue o colaborador (em Pessoas com Acesso).';
         if (corpo.inatividadeMinutos !== null && !(corpo.inatividadeMinutos >= 1 && corpo.inatividadeMinutos <= 480 && Number.isInteger(corpo.inatividadeMinutos))) return 'Minutos parado: um número inteiro de 1 a 480.';
-        if (c.colab.value !== (p.colaboradorId || '')) {
-          const l = await A.ligarColaborador(p.usuarioId, c.colab.value);
-          if (l.erro) return l.erro;
-          // Ligou agora: manda já o expediente dos Horários/Escalas (não espera o próximo envio do dia).
-          enviarEscalas(true);
-        }
         const r = await A.salvarConfig(p.usuarioId, corpo);
         if (r.erro) return r.erro;
         U.avisar('Configuração salva.');

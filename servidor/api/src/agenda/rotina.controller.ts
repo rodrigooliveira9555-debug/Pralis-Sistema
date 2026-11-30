@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   compromissoIdSchema,
   acaoFeitaSchema,
-  colaboradorDaContaSchema,
   concluirPorVinculoSchema,
   configPessoaSchema,
   desempenhoQuerySchema,
@@ -68,11 +67,7 @@ export async function registrarRotasRotina(app: FastifyInstance) {
 
   /* Conta ligada ao colaborador e expediente dos Horários/Escalas (0009, P-46 item 5) */
   app.get("/api/agenda/expedientes/contas", async (request) => ok({ contas: await rotina.contasEColaboradores(perfilDaRequisicao(request)) }));
-  app.put("/api/agenda/expedientes/contas/:usuarioId", async (request) => {
-    const { usuarioId } = pessoaParams.parse(request.params);
-    const { colaboradorId } = colaboradorDaContaSchema.parse(request.body);
-    return ok(await rotina.ligarColaborador(perfilDaRequisicao(request), usuarioId, colaboradorId));
-  });
+  // Ligar a conta ao colaborador é só em Pessoas com Acesso (PATCH /api/usuarios/:id; 30/11/2026: um caminho só).
   app.put("/api/agenda/expedientes", { config: limiteTarefas }, async (request) =>
     ok(await rotina.receberExpedientes(perfilDaRequisicao(request), expedientesSchema.parse(request.body))));
 

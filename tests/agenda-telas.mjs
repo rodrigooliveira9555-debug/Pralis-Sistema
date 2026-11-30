@@ -799,7 +799,7 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   // A hora fora do expediente saiu daqui (0009: sempre calculada, só no Desempenho); vazio = padrão de 15 min.
   ok(await dialogo(p).getByLabel('Hora trabalhada fora do expediente').count() === 0, 'Configurações: sem a escolha de "hora comum/extra" (decisão pendente com o Rodrigo)');
   ok((await dialogo(p).getByLabel('Sair do sistema depois de quantos minutos parado', { exact: true }).getAttribute('placeholder')).includes('15'), 'Configurações: tempo parado vazio = padrão de 15 min');
-  ok(await dialogo(p).getByLabel('Colaborador do cadastro', { exact: true }).count() === 1, 'Configurações: ligar a conta ao colaborador do cadastro');
+  ok(await dialogo(p).getByRole('button', { name: 'Ligar ou trocar em Pessoas com Acesso' }).count() === 1 && await dialogo(p).locator('select').filter({ hasText: 'Nenhum: usa o expediente abaixo' }).count() === 0, 'Configurações: o colaborador só aparece; ligar é em Pessoas com Acesso (um caminho só)');
   await dialogo(p).getByLabel('Sair do sistema depois de quantos minutos parado', { exact: true }).fill('30');
   await dialogo(p).locator('.people-save-control').click();
   await p.locator('#agenda-config-view .agenda-config-linha', { hasText: 'sai em 30 min parado' }).waitFor();

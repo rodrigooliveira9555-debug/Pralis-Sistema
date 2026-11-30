@@ -3162,7 +3162,7 @@ Diálogo "Salvar · Criar compromisso"/"Salvar compromisso"; texto livre (sem ma
 
 | Campo | Tipo | Regra |
 |---|---|---|
-| Colaborador do cadastro | Seletor de colaboradores **do aparelho** (`CicluzPeople.selectable()`; o cadastro não vai ao servidor) | Liga conta ↔ colaborador **por id** (`PUT /api/agenda/expedientes/contas/:usuarioId` → `perfis_usuarios.colaborador_id`). Com colaborador, o expediente vem dos **Horários/Escalas**. |
+| Colaborador do cadastro | Só leitura desde 30/11/2026 (o nome do colaborador ligado) e a linha "Ligar ou trocar em Pessoas com Acesso" | Ligar conta ↔ colaborador é **só** em Configurações › Pessoas com Acesso (`PATCH /api/usuarios/:id` → `perfis_usuarios.colaborador_id`); a rota `PUT /api/agenda/expedientes/contas/:usuarioId` saiu (eram dois caminhos). Com colaborador, o expediente vem dos **Horários/Escalas**. |
 | Dias do expediente | Chips Seg…Dom | Obrigatório se há horário. |
 | Início do expediente / Fim do expediente | Hora | Os dois ou nenhum; fim > início. |
 | Fora do expediente | Pode usar fora do expediente / Só no expediente (bloqueia fora dele) | Não pode bloquear a própria. Bloquear exige expediente ou colaborador. Bloqueado: Agenda e chat não abrem (`403 AGENDA_FORA_EXPEDIENTE`). |

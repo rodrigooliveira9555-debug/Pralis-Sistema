@@ -759,7 +759,6 @@
   }
   /* Conta ligada ao colaborador e expediente dos Horários/Escalas (0009, P-46 item 5). */
   const contasEColaboradores = () => api('/agenda/expedientes/contas');
-  const ligarColaborador = (usuarioId, colaboradorId) => api('/agenda/expedientes/contas/' + encodeURIComponent(usuarioId), { metodo: 'PUT', corpo: { colaboradorId: colaboradorId || null } });
   const enviarExpedientes = (corpo) => api('/agenda/expedientes', { metodo: 'PUT', corpo });
   /* Ações programadas por tela (0012, P-53). */
   const acaoFeita = (acao, quantidade, tela, grupo) => api('/agenda/acoes-de-tela', { metodo: 'POST', corpo: { acao, quantidade, ...(tela ? { tela } : {}), ...(grupo ? { grupo } : {}) } });
@@ -794,6 +793,6 @@
     salvarLista, definirOrdenacao, excluirLista, salvarColuna, excluirColuna,
     previaTransferencia, transferir,
     membros, definirMembros, minhaConfig, configs, salvarConfig, desempenho, tarefaDeTela, concluirPorVinculo, cancelarPorVinculo, conectado,
-    contasEColaboradores, ligarColaborador, enviarExpedientes, areasAcesso, acaoFeita, telasIcone, definirTelaIcone, perfisCatalogo, sugestaoPerfil,
+    contasEColaboradores, enviarExpedientes, areasAcesso, acaoFeita, telasIcone, definirTelaIcone, perfisCatalogo, sugestaoPerfil,
   };
 })();

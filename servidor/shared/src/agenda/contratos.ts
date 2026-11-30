@@ -506,7 +506,6 @@ export const expedientesSchema = z
     for (const c of e.colaboradores) if (c.dias.some((d) => d.dia < e.de || d.dia > e.ate)) ctx.addIssue({ code: "custom", message: "Dia fora do período enviado.", path: ["colaboradores"] });
   });
 export type ExpedientesEnvio = z.infer<typeof expedientesSchema>;
-export const colaboradorDaContaSchema = z.object({ colaboradorId: colaboradorId.nullable() }).strict();
 
 export const desempenhoQuerySchema = z.object({
   de: z.string().regex(DATA, "Data inválida"),
