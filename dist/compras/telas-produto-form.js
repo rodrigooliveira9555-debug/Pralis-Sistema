@@ -315,6 +315,19 @@
         const setor = U.campoLocal({ rotulo: 'Setor de estoque', titulo: 'Setor de estoque do produto', valor: valorSetor, textoVazio: 'Selecione o setor ou local' });
         const area = U.campoLocal({ rotulo: 'Área', titulo: 'Área do produto', valor: U.campoLocal.doNome(p?.areaEstoque), textoVazio: 'Selecione a área' });
         const areaGravada = () => U.campoLocal.nomeGravado(area);
+        // Lugares do produto (P-62, 29/11/2026): setores, locais e sublocais onde o produto está — o mesmo dado que o organograma liga.
+        const LT = window.CicluzLocationTree;
+        const lugaresCampo = LT ? LT.campo({ selecionados: S.lugaresDoProduto(p || {}) }) : null;
+        const linhaLugares = el('div', 'compras-campo compras-largo'); linhaLugares.append(el('span', 'compras-rotulo', 'Lugares do produto'));
+        if (lugaresCampo) linhaLugares.append(lugaresCampo.box);
+        linhaLugares.append(el('small', 'profiles-note', 'Setores, locais e sublocais onde o produto está. É o mesmo vínculo do DES - Organograma Multifuncional.'));
+        /** Só os lugares mais de dentro: a janela marca também os níveis de cima, e a área não recebe produto. */
+        const lugaresGravados = () => {
+          if (!lugaresCampo) return p && Array.isArray(p.lugarIds) ? p.lugarIds : S.lugaresDoProduto(p || {});
+          const O = window.CicluzOrg; const marcados = [...lugaresCampo.chosen];
+          const acima = new Set(); marcados.forEach((id) => { let x = O.byId(id); while (x && x.parentId) { acima.add(x.parentId); x = O.byId(x.parentId); } });
+          return marcados.filter((id) => { const x = O.byId(id); return x && x.level > 1 && !acima.has(id); });
+        };
         const min = entrada('number', p?.estoqueMin ?? '', { min: 0, step: 'any' });
         const max = entrada('number', p?.estoqueMax ?? '', { min: 0, step: 'any' });
         const listaLocais = el('datalist'); listaLocais.id = 'compras-locais-' + Date.now();
@@ -334,6 +347,7 @@
         sLoja.append(
           campoP('Setor de estoque', setor, DICAS.setorEstoque, 'Escolhido na árvore Área / Setor / Local do S2.'),
           campoP('Área', area),
+          linhaLugares,
           campoP('Estoque mín.', min, DICAS.estoqueMin, '', 'estoqueMin'),
           campoP('Estoque máx.', max, DICAS.estoqueMax, '', 'estoqueMax'),
           campoP('Local de venda primário', local1, DICAS.local1), campoP('Local de venda secundário', local2, DICAS.local2),
@@ -691,7 +705,7 @@
 
         return {
           alertas, status, ajuda, liberado, foto, ean, marca, nome, gramatura, medida, balanca, validade, emb, cde, qtdEmb, medCompra, aprox,
-          tipo, grupo, sub, setor, area, areaGravada, min, max, local1, local2, setor1, setor2, areaVenda, custo, margem, auto, pontual,
+          tipo, grupo, sub, setor, area, areaGravada, lugaresGravados, min, max, local1, local2, setor1, setor2, areaVenda, custo, margem, auto, pontual,
           precisao, qtdTransf, unidTransf, receituario, refRec, fNcm, fCest, fCat, descricaoAtual, precoCalculado, atualizarFiscal, fiscaisDigitados, form,
           irParaEtapaDe: (no) => { const k = etapasNo.indexOf(no.closest('.compras-etapa')); if (k >= 0 && k !== atual) ir(k); },
         };
@@ -765,7 +779,7 @@
         quantidadeIndividual: gram, unidadeIndividual: c.medida.value, pesavel, teclaBalanca: pesavel ? R.TECLA_BALANCA_FIXA : null, validadeBalanca: pesavel ? validadeBalanca : null,
         descricao, embalagem: c.emb.value, cDe: c.emb.value ? c.cde.value : null, qtdEmbalagem, medidaCompra: c.medCompra.value, compraAproximada: c.aprox.value === 'sim',
         tipo, grupoId: c.grupo.value, subgrupoId: c.sub.value,
-        ...localDoSetor(c.setor.value), areaEstoque: c.areaGravada(), estoqueMin, estoqueMax,
+        ...localDoSetor(c.setor.value), areaEstoque: c.areaGravada(), lugarIds: c.lugaresGravados(), estoqueMin, estoqueMax,
         localVenda1: c.local1.value.trim(), localVenda2: c.local2.value.trim(), setorVenda1: c.setor1.value.trim(), setorVenda2: c.setor2.value.trim(), areaVenda: c.areaVenda.value || null,
         custo: num(c.custo.value), margem: margemPct == null ? null : margemPct / 100, auto, precoVenda: c.precoCalculado(),
         transformacao: tipo === 'transformacao' ? { precisao: c.precisao.value || null, quantidade: c.qtdTransf.value === '' ? null : Number(c.qtdTransf.value), unidade: c.unidTransf.value || null, produtoReceituario: c.receituario.value.trim() || null, refReceituario: c.refRec.value.trim() || null } : null,
