@@ -62,7 +62,7 @@ const REQUIRED_DOCS=[['contract','Contrato de trabalho'],['bylaws','Regimento in
 const cardOf=sourceId=>data.cards[sourceId]||null;
 const lines=v=>String(v||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const ORG=()=>window.CicluzOrg,JOR=()=>window.CicluzJornada;
-function unitPicker(form,selected){const p=window.CicluzUniformUI.unitPicker(selected,'Áreas, setores e locais do cargo');form.append(p.box);return p}
+function unitPicker(form,selected){const p=window.CicluzUniformUI.unitPicker(selected,'Áreas e setores do cargo');form.append(p.box);return p}
 function modelPicker(form,title,models,selected){const {linha,quadro,secao,chave}=window.CicluzTransferencias.pecas,chosen=new Set(selected||[]);form.append(secao(title,...(models.length?[quadro(...models.map(m=>linha(m.label,chave(m.label,chosen.has(m.id),['Sim','Não'],on=>on?chosen.add(m.id):chosen.delete(m.id)))))]:[el('p','profiles-note','Nenhum modelo cadastrado.')])));return chosen}
 function cardEditor(role){const sid=role.sourceId,cur=cardOf(sid)||{};dialog('Ficha do cargo — '+(currentJob(role)?.name||role.jobName),(field,form)=>{
 
@@ -76,7 +76,7 @@ function cardEditor(role){const sid=role.sourceId,cur=cardOf(sid)||{};dialog('Fi
  for(const [k] of CARD_TEXT)next[k]=f[k].value.trim();for(const [k] of REQUIRED_DOCS)next[k]=f[k].value;next.contractType=f.contractType.value;for(const [k] of CARD_LINES)next[k]=lines(f[k].value);
  return transact(()=>{const prev=data.cards[sid];next.history=[...(prev?.history||[]),...(prev?[{at:new Date().toISOString(),before:{...prev,history:undefined}}]:[])];data.cards[sid]=next})?null:'Não foi possível salvar neste navegador.'},()=>showProfile(role))}
 function cardRows(role){const c=cardOf(role.sourceId)||{},J=JOR(),O=ORG();const names=(ids,lv)=>O?O.namesOf(ids,lv).join(', '):'';
- const job=currentJob(role);return [['CBO',job?.j.cbo||role.cbo||'Não informado no cadastro de Cargos'],['Descrição do CBO',job?.j.titulo||'Não informada no cadastro de Cargos'],['Tipo de contratação',c.contractType],['Área(s)',names(c.unitIds,1)],['Setor(es)',names(c.unitIds,2)],['Subsetores / locais',names(c.unitIds,3)],...CARD_TEXT.map(([k,n])=>[n,c[k]]),...REQUIRED_DOCS.map(([k,n])=>[n,c[k]?c[k]+' (exigência do cargo; não indica documento assinado)':'']),
+ const job=currentJob(role);return [['CBO',job?.j.cbo||role.cbo||'Não informado no cadastro de Cargos'],['Descrição do CBO',job?.j.titulo||'Não informada no cadastro de Cargos'],['Tipo de contratação',c.contractType],['Área(s)',names(c.unitIds,1)],['Setor(es)',names(c.unitIds,2)],['Subsetores',names(c.unitIds,3)],...CARD_TEXT.map(([k,n])=>[n,c[k]]),...REQUIRED_DOCS.map(([k,n])=>[n,c[k]?c[k]+' (exigência do cargo; não indica documento assinado)':'']),
   ['Horários / Escalas compatíveis',(c.jornadaIds||[]).map(id=>(J?.get().jornadas||[]).find(s=>s.id===id)).filter(Boolean).map(s=>s.name+' ('+J.jornadaText(s)+')').join(', ')],
   ...CARD_LINES.map(([k,n])=>[n,(c[k]||[]).join(' · ')]),['Salário de referência',c.salaryRef||'Não informado']]}
 function printCard(role){const j=currentJob(role),esc=x=>String(x||'—').replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]);const reqs=groups.map(([k,n])=>[n,data.requirements.filter(r=>r.group===k&&role.required.includes(r.id)).map(r=>r.text)]).filter(([,l])=>l.length);

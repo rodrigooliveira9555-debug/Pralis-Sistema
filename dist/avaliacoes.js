@@ -1,6 +1,6 @@
 /* Avaliações — esboço funcional (Gestão de Pessoas).
    Área → Setor → Produtos / Ingredientes / Patrimônio → Cargo → Colaborador → Avaliações, reaproveitando os cadastros existentes:
-   Área/Setor/Local (CicluzOrg), Ficha de Cargos (cargo ↔ setores), Colaboradores (CicluzPeople), Compras (produtos, curva A) e
+   Área/Setor (CicluzOrg), Ficha de Cargos (cargo ↔ setores), Colaboradores (CicluzPeople), Compras (produtos, curva A) e
    Patrimônio (bens). Só os vínculos novos (produtos/ingredientes e bens do setor) e as avaliações ficam em `cicluz-avaliacoes-v1`.
    O avaliador marca o que está conforme, não conforme ou não se aplica; o aproveitamento = conformes ÷ (conformes + não conformes).
    Nada aqui calcula premiação, ponto ou venda: premiações e metas aguardam regras aprovadas. */

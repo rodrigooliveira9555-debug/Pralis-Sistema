@@ -1,6 +1,6 @@
 /*
  * Hierarquia Área › Cargo › Pessoa — regras puras (sem DOM, sem armazenamento).
- * Pedido do Rodrigo (24/11/2026): a área (Área / Setor / Local) tem cargos e o cargo tem pessoas (colaboradores). O vínculo é sempre por ID:
+ * Pedido do Rodrigo (24/11/2026): a área (Área / Setor) tem cargos e o cargo tem pessoas (colaboradores). O vínculo é sempre por ID:
  *  - o cargo tem id fixo (id do cargo; os de referência usam 'ref:N');
  *  - a área guarda cargoIds (os cargos que existem nela);
  *  - a pessoa guarda jobKey (o id do cargo dela) e continua guardando jobName (o nome), que nunca é apagado.

@@ -155,6 +155,7 @@
     numero: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
     regua: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
     codigo: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>',
+    vinculo: '<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/>',
     identificador: '<rect x="3" y="3.5" width="18" height="17" rx="3.5"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="3.2"/>',
     pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     caminhao: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',
@@ -183,6 +184,8 @@
   const CAL_V = IC.calendario + '<path d="m9 15 2 2 4-4"/>';
   /** [expressão sobre o nome do campo SEM acento e em minúsculas, desenho]. A ordem importa: as mais específicas primeiro. */
   const ICONES_CAMPO = [
+    [/^vincul/, IC.vinculo], // "Vincular a outras bandeiras" (29/11/2026): corrente, antes da regra de bandeira
+    [/^nacionalidade|^pais/, IC.bandeira], [/^genero|^sexo/, IC.pessoa], // Nacionalidade (bandeira) e Gênero (29/11/2026)
     // Nome de pessoa = bonequinho; nome de empresa (razão social, nome fantasia) = prédio (Rodrigo, 28/11/2026).
     [/^nome (completo|do (responsavel|vendedor|prestador|financeiro|representante|contato|cliente|colaborador|funcionario|usuario|dependente|atendente|socio)|da (pessoa|mae))/, IC.pessoa],
     [/razao social|nome fantasia|^nome da empresa/, IC.predio],
@@ -898,7 +901,9 @@
       colunas.forEach(({ chave, conteudo }) => {
         const c = el('span', 'compras-celula c-' + chave);
         const itens = [].concat(conteudo == null ? [] : conteudo).filter((x) => x !== '' && x != null);
-        c.append(...itens);
+        // Nome em texto vai numa caixinha própria (c-nome-texto, até 2 linhas): a célula centraliza o nome na altura da linha, como o ícone e a situação.
+        if (chave === 'nome' && itens.length && itens.every((x) => typeof x === 'string')) c.append(el('span', 'c-nome-texto', itens.join(' ')));
+        else c.append(...itens);
         r.append(c);
       });
     } else {
@@ -1151,8 +1156,10 @@
   }
   /** Botão retangular "Editar" de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. Use quadroComEditar para pô-lo no lugar. */
   function botaoEditarBloco(titulo, acao) {
-    const b = el('button', 'btn compras-revisao-editar', 'Editar');
+    // Botão de dentro do quadro (acao-do-quadro, 29/11/2026, Rodrigo): cinza; ao passar o mouse, na cor do cabeçalho.
+    const b = el('button', 'btn acao-com-circulo acao-do-quadro compras-revisao-editar', 'Editar');
     b.type = 'button'; b.setAttribute('aria-label', 'Editar ' + titulo);
+    b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>'); // o lápis já vem aqui
     b.onclick = acao;
     return b;
   }
@@ -1164,6 +1171,13 @@
    * sigla (.sigla-text) e o nome do cadastro; a linha inteira no tom forte claro da cor da origem.
    * linhas: { no, cor, sigla, nome, obrigatorio }. Devolve { titulo, quadro } para a tela pôr embaixo do quadro principal.
    */
+  /** Selo de um cadastro (Rodrigo, 29/11/2026): o MESMO desenho do cadastro no menu (iconeLinha, em index.html) — ex.: a maquininha de
+   *  "VND - Tipos de Operadoras Cartões", a bandeira de "VND - Tipos de Bandeiras Cartões"; cadastro que no menu usa a sigla fica com a sigla. */
+  function seloDoCadastro(selo, nome, sigla) {
+    let desenho = null;
+    try { if (typeof iconeLinha !== 'undefined') for (const m of Object.values(iconeLinha)) if (typeof m[nome] === 'function') { desenho = m[nome]; break; } } catch (e) { desenho = null; }
+    if (desenho) selo.innerHTML = svg(desenho()); else selo.replaceChildren(el('span', 'sigla-text', sigla || ''));
+  }
   function blocoAssociacoes(...linhas) {
     const titulo = el('h4', 'transferencia-secao-titulo compras-associacoes-titulo', 'Associações');
     const quadro = el('div', 'transferencia-quadro compras-associacoes');
@@ -1171,15 +1185,16 @@
       no.classList.add('compras-associacao'); no.style.setProperty('--assoc-cor', cor);
       const rotulo = no.querySelector(':scope > .transferencia-linha-rotulo'); if (rotulo && nome) rotulo.textContent = nome + (obrigatorio ? ' *' : '');
       let selo = no.querySelector(':scope > .compras-campo-icone'); if (!selo) { selo = el('span', 'compras-campo-icone'); selo.setAttribute('aria-hidden', 'true'); no.insertBefore(selo, rotulo); }
-      selo.replaceChildren(el('span', 'sigla-text', sigla || ''));
+      seloDoCadastro(selo, nome, sigla);
       quadro.append(no);
     });
     return { titulo, quadro };
   }
+  // O Editar fica DENTRO do quadro, na última linha (29/11/2026, Rodrigo — supera o botão embaixo do quadro, no cinza).
   function quadroComEditar(quadro, titulo, acao) {
     const bloco = el('div', 'compras-revisao-bloco compras-largo');
-    const rodape = el('div', 'compras-form-rodape compras-revisao-rodape'); rodape.append(botaoEditarBloco(titulo, acao));
-    bloco.append(quadro, rodape);
+    const rodape = el('div', 'compras-form-rodape compras-revisao-rodape compras-acoes-do-bloco'); rodape.append(botaoEditarBloco(titulo, acao));
+    quadro.append(rodape); bloco.append(quadro);
     return bloco;
   }
 
@@ -1701,7 +1716,7 @@
    * item() devolve o rodapé do item: a tela o põe logo depois do quadro. podeExcluir: true / false / função (lida a cada pintura).
    */
   function botaoExcluirItem(rotulo, acao) {
-    const b = el('button', 'btn ghost standard-form-action footer-cancel-accent acao-com-circulo compras-excluir-item'); b.type = 'button';
+    const b = el('button', 'btn acao-com-circulo acao-do-quadro acao-apagar compras-excluir-item'); b.type = 'button';
     const texto = el('span', null, rotulo); b.append(texto); b.setAttribute('aria-label', rotulo);
     b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.lixo + '</svg>');
     let confirmando = false;
@@ -1709,7 +1724,8 @@
     return b;
   }
   function botaoAdicionarItem(rotulo, acao) {
-    const b = el('button', 'btn standard-form-action footer-save-accent acao-com-circulo compras-adicionar-item'); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.append(el('span', null, rotulo));
+    // Botão de dentro do quadro (acao-do-quadro): cinza; ao passar o mouse, na cor do cabeçalho (29/11/2026, Rodrigo).
+    const b = el('button', 'btn acao-com-circulo acao-do-quadro compras-adicionar-item'); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.append(el('span', null, rotulo));
     b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
     b.onclick = acao;
     return b;
@@ -1818,7 +1834,7 @@
    * Campo de escolha única em árvore (23/11/2026, Zé: no lugar dos seletores comuns de grupo e subgrupo). Parece um campo, mostra o
    * que foi escolhido e, ao tocar, abre a janela em árvore (seletorArvore, modo único). É um botão com .value (o id do nó, ou '') que
    * dispara "change" quando a escolha muda. obrigatorio: Confirmar sem nada marcado é recusado.
-   * janela(atual, escolher) e texto(valor): para árvores com janela própria (áreas, setores e locais: CicluzLocationTree.janelaUnica);
+   * janela(atual, escolher) e texto(valor): para árvores com janela própria (áreas e setores: CicluzLocationTree.janelaUnica);
    * texto devolve o que o campo mostra, ou '' quando o valor não existe mais.
    */
   function campoArvore({ rotulo, titulo, sigla, cores, iconeFolha, rotuloBusca, vazio, nos, valor = '', textoVazio = 'Selecione', obrigatorio = false, janela, texto: textoDe }) {
@@ -1861,7 +1877,7 @@
     return b;
   }
   /**
-   * Campo de UM local da árvore Área › Setor › Local (23/11/2026, Zé): o mesmo campo do grupo, abrindo a janela de áreas, setores e
+   * Campo de UM local da árvore Área › Setor › Subsetor (23/11/2026, Zé): o mesmo campo do grupo, abrindo a janela de áreas, setores e
    * locais (CicluzLocationTree.janelaUnica). .value = id do nó, ou "txt:nome" para o texto antigo sem nó (aparece com o aviso).
    * Para quem grava o NOME (área do produto, filtros): campoLocal.nomeGravado(campo) devolve o nome a gravar.
    */
@@ -1905,6 +1921,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
   };
 })();

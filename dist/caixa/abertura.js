@@ -1,7 +1,7 @@
 /*
  * Caixa — Abertura (casca), em formulário linha por linha (padrão da Nova Transferência: grupo, quadro, linhas).
- * Refeita em 27/11/2026 (pedido do Washington, com o roteiro da abertura): em vez de um posto fixo, o operador ESCOLHE o grupo de vendas e o
- * subgrupo (1M, 1T, 2M…, de VND - Grupos de Vendas). Escolhido o subgrupo aparece só o HARDWARE dele, no formato TNP-PC-CXPDV-1-06:00as13:51-M:
+ * Refeita em 27/11/2026 (pedido do Washington, com o roteiro da abertura); desde 29/11/2026 (Rodrigo) o grupo de vendas e o subgrupo (1M, 1T, 2M…)
+ * são escolhidos na tela do grupo, no Criar / Lançar (vendas.js), e aqui só aparecem. Com o subgrupo aparece só o HARDWARE dele, no formato TNP-PC-CXPDV-1-06:00as13:51-M:
  * o computador do subgrupo, o horário cadastrado em Horários Empresa para o DIA DA SEMANA de hoje e a letra do turno do subgrupo (M ou T).
  * Depois de escolher a maquininha aparece o lacre do malote. Não há mais Estabelecimento, Operador, Horário de referência nem Responsável,
  * Supervisor e Usuário logado na tela (quem opera e quem supervisiona virão do nível hierárquico e das permissões; o operador é o usuário que entrou
@@ -19,7 +19,6 @@
 
   // Malote que a Tesouraria declarou para o lacre digitado (vem de C.estado.malotes; o 001 já existe de início).
   const MALOTE = { lacre: '', dinheiro: 0, moedas: 0, lacresSangria: [], lacreFechamento: '', rota: 'Malote Cofre → Conta do PDV' };
-  const CAMINHO = 'Entradas · Vendas / Faturamento / Lançamentos / VND - Vendas / Abertura de Caixa';
   const { moeda, centavos, hora } = C;
 
   // Campos do formulário (só da Abertura). O que vale para as outras telas fica em C.estado.
@@ -44,7 +43,7 @@
    * (VND - Grupos de Vendas); sem ele no cadastro vale o PDV da conta de posto. O horário é o de Horários Empresa para o dia da semana de hoje e o turno do subgrupo.
    */
   function hardwareDoPosto(sub, p) {
-    const doCadastro = C.nomeDoComputador(sub.computerId);
+    const doCadastro = C.nomeDoEquipamento(sub); // o nome da máquina do equipamento (Patrimônio) ou, no subgrupo antigo, o computador
     const nome = doCadastro || p.pdv;
     const faixa = R.faixaDoDia(C.horariosEmpresa(), new Date(), p.letra);
     return { nome, doCadastro: Boolean(doCadastro), faixa, rotulo: R.rotuloDoHardware({ hardware: nome, faixa, letra: p.letra }) };
@@ -66,7 +65,7 @@
   }
 
   function abrir() {
-    if (!tela) tela = C.criarTela({ id: 'caixa-abertura', titulo: 'VND - Abertura de Caixa', caminho: CAMINHO, voltar: C.voltarVendas });
+    if (!tela) tela = C.criarTela({ id: 'caixa-abertura', titulo: 'VND - Abertura de Caixa', caminho: C.caminhoDoGrupo() + ' / Abertura de Caixa', voltar: C.voltarVendas });
     tela.ativar();
     render();
   }
@@ -85,8 +84,7 @@
 
   function bloqueios() {
     const lista = [];
-    if (!estado.grupoId) lista.push('Escolha o grupo de vendas.');
-    else if (!estado.subgrupoId) lista.push('Escolha o subgrupo de vendas.');
+    if (!estado.grupoId || !estado.subgrupoId) lista.push('Escolha o grupo e o subgrupo em Entradas › Criar / Lançar.');
     else if (!posto()) lista.push('Este subgrupo não é um posto de PDV: a demonstração só abre os postos 1M a 4T.');
     if (!C.maquininhas().length) lista.push('Cadastre uma máquina de cartão em VND - Tipos de Operadoras Cartões.');
     else if (!estado.maquininha) lista.push('Escolha a maquininha de cartão.');
@@ -106,7 +104,7 @@
     if (C.estado.status !== 'fechado') return renderAberto();
     const aviso = U.nota('Demonstração: dados fictícios, nada é gravado. Use um lacre criado em "Malote da Tesouraria" (o 001 do Caixa 1M, subgrupo 1M, já existe).');
     aviso.classList.add('caixa-aviso');
-    const intro = U.nota('Escolha o grupo e o subgrupo de vendas; o restante vem dos cadastros. A abertura só é confirmada depois da conferência do malote.');
+    const intro = U.nota('O grupo e o subgrupo vêm do Criar / Lançar; o restante vem dos cadastros. A abertura só é confirmada depois da conferência do malote.');
 
     const g1 = blocoIdentificacao();
     const g2 = posto() && estado.maquininha ? secao('Conferir malote de abertura', ...blocoMalote()) : null;
@@ -131,13 +129,12 @@
     const grupos = C.gruposDeVendas();
     const g = grupoAtual();
     const maqs = C.maquininhas();
-    const trocouGrupo = () => { estado.subgrupoId = ''; limparMalote(); render(); };
-    const trocouSubgrupo = () => { limparMalote(); render(); };
     const p = posto();
     const hw = p ? hardwareDoPosto(subgrupoAtual(), p) : null;
     const linhas = [
-      escolha('Grupo de vendas', grupos.map((x) => [x.id, x.nome]), 'grupoId', trocouGrupo),
-      escolha('Subgrupo de vendas', g ? g.subgrupos.map((x) => [x.id, x.nome]) : [], 'subgrupoId', trocouSubgrupo, !g),
+      // O grupo e o subgrupo vêm da tela do grupo no Criar / Lançar (29/11/2026): aqui só aparecem, sem perguntar de novo.
+      linhaLeitura('Grupo de vendas', g ? g.nome : '—'),
+      linhaLeitura('Subgrupo de vendas', subgrupoAtual() ? subgrupoAtual().nome : '—'),
       ...(hw ? [linhaLeitura('Hardware', hw.rotulo)] : []),
       maqs.length ? escolha('Maquininha de cartão', maqs.map((m) => [m.id, m.rotulo]), 'maquininha', render) : linha('Maquininha de cartão *', valorDa('Nenhuma cadastrada')),
     ];
@@ -282,5 +279,7 @@
   }
 
   C.aoReiniciar(() => { estado = novoEstado(); });
+  /** O posto escolhido na tela do grupo (vendas.js). Trocar de posto limpa o malote conferido para o posto anterior. */
+  C.definirPosto = (g, s) => { if (estado.grupoId === g && estado.subgrupoId === s) return; estado.grupoId = g; estado.subgrupoId = s; limparMalote(); };
   C.registrar('abertura', abrir);
 })();

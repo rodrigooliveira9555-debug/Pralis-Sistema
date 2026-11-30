@@ -129,7 +129,7 @@
   function cargosDES() {
     try { return jobsCurrent().map(({ j, key }) => ({ id: key, nome: formatSystemName(j.nomeReduzido || j.nome), detalhe: j.categoria || '' })).sort(porNome); } catch (e) { return []; }
   }
-  /** Áreas de DES - Área / Setor / Local: a árvore salva, com o caminho (Área › Setor › Local); inativas ficam de fora. */
+  /** Áreas de DES - Área / Setor: a árvore salva, com o caminho (Área › Setor › Subsetor); inativas ficam de fora. */
   function areasDES() {
     const fora = [];
     try {
@@ -158,7 +158,7 @@
   };
   /**
    * Hierarquia Área › Cargo › Pessoa (24/11/2026): cargo e colaborador só se escolhem DENTRO das áreas já escolhidas (a área vem primeiro). As áreas
-   * escolhidas valem com tudo que está embaixo (setor e local). O cargo tem o id "ÁREA|CARGO" (o cargo configurado naquela área); o colaborador tem o
+   * escolhidas valem com tudo que está embaixo (setor e subsetor). O cargo tem o id "ÁREA|CARGO" (o cargo configurado naquela área); o colaborador tem o
    * id dele, e o cargo dele é um só.
    */
   function nosDasAreasEscolhidas() {
@@ -182,8 +182,8 @@
   }
   const temAreaEscolhida = () => estado.blocos.some((b) => b.alvo && b.tipo === 'area');
   const LINHAS = [
-    ['pessoa', 'Colaborador', 'Selecionar o colaborador', pessoasDasAreas, 'Nenhum colaborador ligado a um cargo destas áreas. Ligue o colaborador ao cargo no cadastro dele e o cargo à área em DES - Área / Setor / Local.'],
-    ['cargo', 'Cargo', 'Selecionar o cargo', cargosDasAreas, 'Nenhum cargo ligado a estas áreas. Ligue os cargos em DES - Área / Setor / Local.'],
+    ['pessoa', 'Colaborador', 'Selecionar o colaborador', pessoasDasAreas, 'Nenhum colaborador ligado a um cargo destas áreas. Ligue o colaborador ao cargo no cadastro dele e o cargo à área em DES - Área / Setor.'],
+    ['cargo', 'Cargo', 'Selecionar o cargo', cargosDasAreas, 'Nenhum cargo ligado a estas áreas. Ligue os cargos em DES - Área / Setor.'],
     ['area', 'Área', 'Selecionar a área', areasDES, 'Nenhuma área cadastrada.'],
   ];
 
@@ -347,7 +347,7 @@
       if (b.alvo) opcoes.push({ id: '', nome: 'Limpar a escolha', detalhe: '' });
       opcoes.push(...itens);
       // As opções seguem as listas dos cadastros, em tamanho menor: colaborador e cargo levam o selo vermelho de DES com o ícone do cadastro;
-      // a área leva a sigla e a cor dela, recuada pelo nível (Área › Setor › Local), com a quantidade de itens.
+      // a área leva a sigla e a cor dela, recuada pelo nível (Área › Setor › Subsetor), com a quantidade de itens.
       const botoes = opcoes.map((o) => {
         const marcado = doTipo && b.alvo.id === o.id;
         const seloOpcao = !o.id ? { html: U.svg('<path d="M6 6l12 12M18 6 6 18"/>'), cor: corDES }
@@ -430,7 +430,7 @@
     const menu = lerMenu();
     const regs = colunas().map((b) => registro(menu, b.alvo));
     const blocos = [];
-    blocos.push(U.nota('A hierarquia é Área › Cargo › Colaborador: escolha primeiro a área (vale com os setores e locais dela); depois, dentro dela, um cargo ou um colaborador para dar uma configuração própria. Vale sempre a mais específica: o colaborador, depois o cargo, depois a área. O colaborador tem um cargo só e pode estar em mais de uma área (valem as permissões maiores). A configuração fica guardada neste aparelho. Colaborador sem permissão (do cargo ou da área) não é ativado e não começa a usar o sistema. Cada ícone é uma permissão: ← antes de pagar · ↔ pagar · → depois de pagar; o ! abre as ações especiais da coluna.'));
+    blocos.push(U.nota('A hierarquia é Área › Cargo › Colaborador: escolha primeiro a área (vale com os setores e subsetores dela); depois, dentro dela, um cargo ou um colaborador para dar uma configuração própria. Vale sempre a mais específica: o colaborador, depois o cargo, depois a área. O colaborador tem um cargo só e pode estar em mais de uma área (valem as permissões maiores). A configuração fica guardada neste aparelho. Colaborador sem permissão (do cargo ou da área) não é ativado e não começa a usar o sistema. Cada ícone é uma permissão: ← antes de pagar · ↔ pagar · → depois de pagar; o ! abre as ações especiais da coluna.'));
     if (estado.modo === 'telas') {
       // Colaboradores ativos que hoje não têm permissão nenhuma (não conseguem usar o sistema): o aviso fica no alto.
       const H0 = window.CicluzHierarquia;

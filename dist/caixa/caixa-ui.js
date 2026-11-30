@@ -135,9 +135,11 @@
     return d;
   }
   const registrar = (nome, abrir) => { telas[nome] = abrir; };
+  // "vendas@<id do grupo>" abre a tela daquele grupo de vendas (cartões do Criar / Lançar de Entradas).
   function abrir(nome) {
-    const t = telas[nome];
-    if (t) return t();
+    const [chave, arg] = String(nome).split('@');
+    const t = telas[chave];
+    if (t) return t(arg);
     console.warn('Caixa: tela não encontrada', nome);
   }
 

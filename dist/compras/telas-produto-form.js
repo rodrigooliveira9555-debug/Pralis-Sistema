@@ -215,7 +215,7 @@
         // Alerta de vínculo (pedido do Rodrigo, 09/11/2026): some quando o grupo e o local da árvore são escolhidos.
         if (p) {
           const v = S.vinculo(p);
-          const falta = [v.semGrupo && 'grupo de mercadorias do S2', v.semLocal && 'local na árvore de locais (Setor de estoque)'].filter(Boolean);
+          const falta = [v.semGrupo && 'grupo de mercadorias do S2', v.semLocal && 'setor na árvore de áreas e setores (Setor de estoque)'].filter(Boolean);
           if (falta.length) form.append(Object.assign(el('p', 'compras-alerta tom-atencao compras-alerta-vinculo'), { textContent: 'Sem vínculo: falta ' + falta.join(' e ') + '. Escolha abaixo e salve.' }));
         }
         const alertas = el('div', 'compras-alertas');
@@ -308,13 +308,26 @@
         const sub = { get value() { return arvGrupo.value.split('|')[1] || ''; } };
         s2.append(campoP('Tipo', tipo), campoP('Grupo de mercadorias *', arvGrupo, DICAS.grupo, 'Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo.', 'grupoId'));
         const sLoja = sec('Desta loja', 'Estoque, pontos de venda e preço', eLoja);
-        // Setor de estoque e Área escolhidos na árvore Área › Setor › Local do S2, num campo que abre a janela de locais (23/11/2026,
+        // Setor de estoque e Área escolhidos na árvore Área › Setor › Subsetor do S2, num campo que abre a janela de locais (23/11/2026,
         // Zé: "igual ao grupo e subgrupo"). O dado gravado não muda: o setor pelo id do nó (localId; texto antigo sem nó continua como
         // "txt:" com o aviso) e a área pelo nome, como sempre foi.
         const valorSetor = p?.localId && nosLocais.some((n) => n.id === p.localId) ? p.localId : (p?.setorEstoque ? 'txt:' + p.setorEstoque : '');
-        const setor = U.campoLocal({ rotulo: 'Setor de estoque', titulo: 'Setor de estoque do produto', valor: valorSetor, textoVazio: 'Selecione o setor ou local' });
+        const setor = U.campoLocal({ rotulo: 'Setor de estoque', titulo: 'Setor de estoque do produto', valor: valorSetor, textoVazio: 'Selecione o setor' });
         const area = U.campoLocal({ rotulo: 'Área', titulo: 'Área do produto', valor: U.campoLocal.doNome(p?.areaEstoque), textoVazio: 'Selecione a área' });
         const areaGravada = () => U.campoLocal.nomeGravado(area);
+        // Lugares do produto (P-62, 29/11/2026): setores e subsetores onde o produto está — o mesmo dado que o organograma liga.
+        const LT = window.CicluzLocationTree;
+        const lugaresCampo = LT ? LT.campo({ selecionados: S.lugaresDoProduto(p || {}) }) : null;
+        const linhaLugares = el('div', 'compras-campo compras-largo'); linhaLugares.append(el('span', 'compras-rotulo', 'Lugares do produto'));
+        if (lugaresCampo) linhaLugares.append(lugaresCampo.box);
+        linhaLugares.append(el('small', 'profiles-note', 'Setores e subsetores onde o produto está. É o mesmo vínculo do DES - Organograma Multifuncional.'));
+        /** Só os lugares mais de dentro: a janela marca também os níveis de cima, e a área não recebe produto. */
+        const lugaresGravados = () => {
+          if (!lugaresCampo) return p && Array.isArray(p.lugarIds) ? p.lugarIds : S.lugaresDoProduto(p || {});
+          const O = window.CicluzOrg; const marcados = [...lugaresCampo.chosen];
+          const acima = new Set(); marcados.forEach((id) => { let x = O.byId(id); while (x && x.parentId) { acima.add(x.parentId); x = O.byId(x.parentId); } });
+          return marcados.filter((id) => { const x = O.byId(id); return x && x.level > 1 && !acima.has(id); });
+        };
         const min = entrada('number', p?.estoqueMin ?? '', { min: 0, step: 'any' });
         const max = entrada('number', p?.estoqueMax ?? '', { min: 0, step: 'any' });
         const listaLocais = el('datalist'); listaLocais.id = 'compras-locais-' + Date.now();
@@ -332,8 +345,9 @@
         const saldo = entrada('text', p ? D.numero(p.saldo) + ' ' + (p.unidade || '') : '0', { readOnly: true });
         const campoMargem = campoP('Margem (%)', margem, null, '', 'margem'); campoMargem.append(notaMargem);
         sLoja.append(
-          campoP('Setor de estoque', setor, DICAS.setorEstoque, 'Escolhido na árvore Área / Setor / Local do S2.'),
+          campoP('Setor de estoque', setor, DICAS.setorEstoque, 'Escolhido na árvore Área / Setor do S2.'),
           campoP('Área', area),
+          linhaLugares,
           campoP('Estoque mín.', min, DICAS.estoqueMin, '', 'estoqueMin'),
           campoP('Estoque máx.', max, DICAS.estoqueMax, '', 'estoqueMax'),
           campoP('Local de venda primário', local1, DICAS.local1), campoP('Local de venda secundário', local2, DICAS.local2),
@@ -691,7 +705,7 @@
 
         return {
           alertas, status, ajuda, liberado, foto, ean, marca, nome, gramatura, medida, balanca, validade, emb, cde, qtdEmb, medCompra, aprox,
-          tipo, grupo, sub, setor, area, areaGravada, min, max, local1, local2, setor1, setor2, areaVenda, custo, margem, auto, pontual,
+          tipo, grupo, sub, setor, area, areaGravada, lugaresGravados, min, max, local1, local2, setor1, setor2, areaVenda, custo, margem, auto, pontual,
           precisao, qtdTransf, unidTransf, receituario, refRec, fNcm, fCest, fCat, descricaoAtual, precoCalculado, atualizarFiscal, fiscaisDigitados, form,
           irParaEtapaDe: (no) => { const k = etapasNo.indexOf(no.closest('.compras-etapa')); if (k >= 0 && k !== atual) ir(k); },
         };
@@ -765,7 +779,7 @@
         quantidadeIndividual: gram, unidadeIndividual: c.medida.value, pesavel, teclaBalanca: pesavel ? R.TECLA_BALANCA_FIXA : null, validadeBalanca: pesavel ? validadeBalanca : null,
         descricao, embalagem: c.emb.value, cDe: c.emb.value ? c.cde.value : null, qtdEmbalagem, medidaCompra: c.medCompra.value, compraAproximada: c.aprox.value === 'sim',
         tipo, grupoId: c.grupo.value, subgrupoId: c.sub.value,
-        ...localDoSetor(c.setor.value), areaEstoque: c.areaGravada(), estoqueMin, estoqueMax,
+        ...localDoSetor(c.setor.value), areaEstoque: c.areaGravada(), lugarIds: c.lugaresGravados(), estoqueMin, estoqueMax,
         localVenda1: c.local1.value.trim(), localVenda2: c.local2.value.trim(), setorVenda1: c.setor1.value.trim(), setorVenda2: c.setor2.value.trim(), areaVenda: c.areaVenda.value || null,
         custo: num(c.custo.value), margem: margemPct == null ? null : margemPct / 100, auto, precoVenda: c.precoCalculado(),
         transformacao: tipo === 'transformacao' ? { precisao: c.precisao.value || null, quantidade: c.qtdTransf.value === '' ? null : Number(c.qtdTransf.value), unidade: c.unidTransf.value || null, produtoReceituario: c.receituario.value.trim() || null, refReceituario: c.refRec.value.trim() || null } : null,

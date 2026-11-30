@@ -923,11 +923,13 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   const criados = await p.evaluate(async ([custos, fichas]) => {
     const A = CicluzAgendaDados;
     const h = CicluzAgendaDominio.isoData(new Date());
-    const base = { listaId: 'lista-diretor-operacoes', data: h, vinculoTitulo: 'Tela de teste', acaoQuantidade: 1 };
+    const base = { listaId: 'lista-diretor-operacoes', data: h, vinculoTitulo: 'Tela de teste' };
+    // As ações moram nas atividades (0014); sem executor escolhido, o executor é o gestor (quem cria e faz a ação aqui).
+    const umaAcao = (acao) => ({ subtarefas: [{ titulo: 'Fazer na tela', acoes: [{ acao, quantidade: 1 }] }] });
     const r = [];
-    r.push(await A.salvarItem('', { ...base, titulo: 'Atualizar os parâmetros', vinculoTela: custos, acaoTela: 'producao:parametros' }));
-    r.push(await A.salvarItem('', { ...base, titulo: 'Salvar algo nos custos', vinculoTela: custos, acaoTela: 'tela:salvar' }));
-    r.push(await A.salvarItem('', { ...base, titulo: 'Salvar algo nas fichas', vinculoTela: fichas, acaoTela: 'tela:salvar' }));
+    r.push(await A.salvarItem('', { ...base, titulo: 'Atualizar os parâmetros', vinculoTela: custos, ...umaAcao('producao:parametros') }));
+    r.push(await A.salvarItem('', { ...base, titulo: 'Salvar algo nos custos', vinculoTela: custos, ...umaAcao('tela:salvar') }));
+    r.push(await A.salvarItem('', { ...base, titulo: 'Salvar algo nas fichas', vinculoTela: fichas, ...umaAcao('tela:salvar') }));
     return r.map((x) => x.erro || 'ok');
   }, [CUSTOS, FICHAS]);
   ok(criados.join() === 'ok,ok,ok', 'Três tarefas com ação criadas: ' + criados.join());
@@ -979,8 +981,18 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await arv.locator('.people-save-control').click();
   await arv.waitFor({ state: 'detached' }).catch(() => {});
   ok((await dialogo(p).getByRole('button', { name: 'Tela', exact: true }).textContent()).includes(CUSTOS.titulo), 'A linha Tela mostra a tela escolhida');
-  const acoes = await dialogo(p).getByLabel('Ação que conta').evaluate((s) => [...s.options].map((o) => o.value));
-  ok(acoes.includes('producao:parametros') && acoes.includes('tela:salvar'), 'Com a tela escolhida, as ações são as dela');
+  // As ações ficam na atividade (0014): com a tela escolhida, a janela da atividade oferece as ações dela.
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Adicionar atividade' }).click();
+  await dialogo(p).getByLabel('Atividade 1', { exact: true }).fill('Atualizar os custos');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  await dialogo(p).getByRole('button', { name: 'Adicionar ação' }).click();
+  const acoes = await dialogo(p).getByLabel('Ação 1', { exact: true }).evaluate((s) => [...s.options].map((o) => o.value));
+  ok(acoes.includes('producao:parametros') && acoes.includes('tela:salvar'), 'Com a tela escolhida, a atividade oferece as ações dela (veio: ' + acoes.join(', ') + ')');
+  // Sem ação nesta atividade (o teste de tirar a tela, abaixo, precisa salvar sem tela).
+  await dialogo(p).getByRole('button', { name: 'Tirar ação 1' }).click();
+  await confirmar(p);
+  await confirmar(p);
 
   // Área: qualquer nível, mostrada pelo caminho.
   await dialogo(p).getByRole('button', { name: 'Área', exact: true }).click();
@@ -1005,7 +1017,7 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await arv.waitFor({ state: 'detached' }).catch(() => {});
   await confirmar(p);
   c = await item(p, 'Conferir os custos da semana');
-  ok(c.vinculoTela === '' && c.acaoTela === '' && c.areaId === 'setor-teste-padaria', 'Desmarcar a tela tira a tela; a área continua');
+  ok(c.vinculoTela === '' && c.subtarefas.every((s) => !(s.acoes || []).length) && c.areaId === 'setor-teste-padaria', 'Desmarcar a tela tira a tela; a área continua');
   await limparAgenda(p);
   await p.evaluate(() => localStorage.removeItem('cicluz-location-tree-v1'));
   await p.close();
@@ -1070,6 +1082,56 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   c = await item(q, 'Reforma da sala');
   ok(c.subtarefas[0].concluida && c.subtarefas[0].concluidaPor === RESP_UM.id && c.subtarefas[0].provaArquivoId && c.concluida, 'O executor concluiu com a prova e o compromisso concluiu sozinho');
   await q.close();
+  await limparAgenda(p);
+  await p.close();
+}
+
+/* ---------- 5f) Mensagens: chat da atividade, atividade criada pelo chat e aba Mensagens (P-58, 0015) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const criado = await p.evaluate(async (r) => CicluzAgendaDados.salvarItem('', {
+    titulo: 'Reforma da sala', listaId: 'lista-diretor-operacoes', data: CicluzAgendaDominio.isoData(new Date()), pessoas: [{ id: r, ver: true }],
+    subtarefas: [{ titulo: 'Mudar o roteador', executorId: r }],
+  }), RESP_UM.id);
+  ok(!criado.erro, 'Compromisso com a atividade do executor criado' + (criado.erro ? ': ' + criado.erro : ''));
+
+  // O executor (só vê o compromisso) conversa no chat da atividade e cria uma atividade por lá.
+  const q = await abrirPagina(1024, 844, RESP_UM);
+  await q.waitForFunction((t) => CicluzAgendaDados.dados.itens.some((i) => i.titulo === t), 'Reforma da sala', { timeout: 15000 }).catch(() => q.evaluate(() => CicluzAgendaDados.atualizar(true)));
+  await q.waitForFunction((t) => CicluzAgendaDados.dados.itens.some((i) => i.titulo === t), 'Reforma da sala', { timeout: 15000 });
+  await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linhaReforma = q.locator('.agenda-item', { hasText: 'Reforma da sala' }).first();
+  await linhaReforma.waitFor({ timeout: 15000 });
+  await linhaReforma.locator('.agenda-expandir').click();
+  await q.getByRole('button', { name: 'Chat da atividade Mudar o roteador' }).click();
+  const chat = q.locator('dialog.agenda-chat-dialog[open]');
+  await chat.waitFor();
+  ok((await chat.textContent()).includes('Chat · Mudar o roteador'), 'O chat da atividade abre com o nome dela');
+  await chat.getByLabel('Mensagem (Enter envia)').fill('Preciso de alguém para ligar para a empresa.');
+  await chat.getByLabel('Mensagem (Enter envia)').press('Enter');
+  await chat.locator('.agenda-chat-texto', { hasText: 'Preciso de alguém' }).waitFor();
+  await chat.getByRole('button', { name: 'Criar atividade pelo chat' }).click();
+  const nova = q.locator('dialog.agenda-dialog[open]').last();
+  await nova.getByLabel('Atividade', { exact: true }).fill('Ligar para a empresa');
+  await nova.getByLabel('Executor', { exact: true }).selectOption({ label: ADMIN.nome + ' (gestor)' });
+  await nova.locator('.people-save-control').click();
+  await chat.locator('.agenda-chat-texto', { hasText: 'Nova atividade: "Ligar para a empresa"' }).waitFor({ timeout: 15000 });
+  ok(true, 'O executor cria a atividade pelo chat e o aviso aparece na conversa');
+  await q.waitForFunction(() => (CicluzAgendaDados.dados.itens.find((i) => i.titulo === 'Reforma da sala') || { subtarefas: [] }).subtarefas.some((s) => s.titulo === 'Ligar para a empresa'), null, { timeout: 15000 });
+  ok(true, 'A atividade nova entrou no compromisso');
+  await q.close();
+
+  // O gestor vê a conversa na aba Mensagens, com as não lidas, e abre o chat dela.
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'mensagens'; CicluzAgenda.abrir(''); });
+  const conversa = p.locator('.agenda-conversa-linha', { hasText: 'Mudar o roteador' });
+  await conversa.waitFor({ timeout: 15000 });
+  ok((await conversa.textContent()).includes('Nova atividade') && await conversa.locator('.agenda-novas').count() === 1, 'A aba Mensagens mostra o chat da atividade com a última mensagem e as não lidas');
+  await conversa.click();
+  await p.locator('dialog.agenda-chat-dialog[open] .agenda-chat-texto', { hasText: 'Preciso de alguém' }).waitFor();
+  ok(true, 'Tocar na conversa abre o chat da atividade');
+  await p.locator('dialog.agenda-chat-dialog[open]').evaluate((d) => d.close());
+  await p.evaluate(() => { CicluzAgenda.estado.visao = 'listas'; });
   await limparAgenda(p);
   await p.close();
 }

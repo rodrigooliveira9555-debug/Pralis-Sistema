@@ -128,7 +128,7 @@
         const min = entrada('number', c?.estoqueMin ?? '', { min: 0, inputMode: 'decimal' });
         const max = entrada('number', c?.estoqueMax ?? '', { min: 0, inputMode: 'decimal' });
         const prodMax = entrada('number', c?.producaoMax ?? '', { min: 0, inputMode: 'decimal' });
-        // Local do estoque escolhido na árvore Área › Setor › Local (23/11/2026, Zé), como o setor de estoque do produto. Grava o id do nó.
+        // Local do estoque escolhido na árvore Área › Setor › Subsetor (23/11/2026, Zé), como o setor de estoque do produto. Grava o id do nó.
         const localEst = U.campoLocal({ rotulo: 'Local do estoque', titulo: 'Local do estoque do produto', valor: c?.localEstoqueId || '', textoVazio: 'Sem local' });
         const dicaMult = el('small', 'profiles-note');
         s2.append(estL, campo('Estoque mínimo', min), campo('Estoque máximo', max), campo('Produção máxima por pedido', prodMax), campo('Local do estoque', localEst), dicaMult);

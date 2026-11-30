@@ -57,7 +57,7 @@
   const nomeAuto = Object.fromEntries(D.LISTAS_AUTOMATICAS);
 
   const estado = {
-    visao: 'listas', // listas | calendario | kanban | mapa | desempenho
+    visao: 'listas', // listas | calendario | kanban | mapa | mensagens | desempenho
     automatica: 'todos', // lista automática escolhida ('' quando é uma lista do usuário)
     listaId: '', // lista do usuário escolhida
     detalhe: false, // celular: a lista está aberta por cima das listas
@@ -171,7 +171,7 @@
     if (A.situacao === 'sem-internet') body.append(U.situacao('Sem internet: mostrando a última cópia da Agenda. Para criar ou alterar, conecte.', 'atencao'));
     if (A.situacao === 'erro') body.append(U.situacao('O servidor não respondeu. A Agenda mostra a última cópia; tente de novo em instantes.', 'negativo'));
 
-    const abas = U.chips([['listas', 'Listas'], ['calendario', 'Calendário'], ['kanban', 'Kanban'], ['mapa', 'Mapa mental'], ['desempenho', 'Desempenho']], estado.visao, (v) => { estado.visao = v; render(); });
+    const abas = U.chips([['listas', 'Listas'], ['calendario', 'Calendário'], ['kanban', 'Kanban'], ['mapa', 'Mapa mental'], ['mensagens', 'Mensagens'], ['desempenho', 'Desempenho']], estado.visao, (v) => { estado.visao = v; render(); });
     abas.classList.add('compras-abas');
     body.append(abas);
     const aviso = window.CicluzAgendaAlertas && window.CicluzAgendaAlertas.convite();
@@ -179,6 +179,7 @@
     if (estado.visao === 'calendario') renderCalendario(body);
     else if (estado.visao === 'kanban') renderKanban(body);
     else if (estado.visao === 'mapa') renderMapa(body);
+    else if (estado.visao === 'mensagens') window.CicluzAgendaConversa.renderMensagens(body);
     else if (estado.visao === 'desempenho') window.CicluzAgendaRotina.renderDesempenho(body);
     else renderListas(body);
     body.scrollTop = rolagem;
@@ -432,7 +433,14 @@
         c.setAttribute('aria-pressed', String(s.concluida));
         const texto = el('span', 'agenda-subtarefa-texto');
         texto.append(el('span', null, s.titulo), el('small', null, resumoAtividade(item, s)));
-        sl.append(c, texto);
+        // Chat da atividade (0015, P-58): quem vê o compromisso conversa sobre ela; o número diz as não lidas.
+        const conversa = window.CicluzAgendaConversa;
+        const novas = conversa ? conversa.naoLidasPorChat()[item.id + '|' + s.id] || 0 : 0;
+        const chat = botao('', () => conversa.abrirChatAtividade(item, s), 'agenda-chat-mais agenda-chat-atividade' + (novas ? ' com-novas' : ''));
+        chat.innerHTML = svg(conversa ? conversa.ICONE_CHAT : '') + (novas ? '<span class="agenda-novas">' + novas + '</span>' : '');
+        chat.title = 'Chat da atividade' + (novas ? ' (' + novas + (novas > 1 ? ' novas)' : ' nova)') : '');
+        chat.setAttribute('aria-label', 'Chat da atividade ' + s.titulo + (novas ? ', ' + novas + ' não lidas' : ''));
+        sl.append(c, texto, chat);
         subs.append(sl);
       });
       caixa.append(subs);
@@ -550,6 +558,7 @@
     if (p) partes.push('até ' + D.dataCurta(p) + (s.prazoHora ? ' ' + s.prazoHora : ''));
     const n = (s.supervisorIds || []).length;
     if (n) partes.push(n + (n === 1 ? ' supervisor' : ' supervisores'));
+    (s.acoes || []).forEach((a) => partes.push(window.CicluzAgendaRotina.rotuloAcao(item.vinculoTela, a) + ' ' + (a.feitas || 0) + '/' + a.quantidade));
     return partes.join(' · ');
   }
   /**
@@ -617,7 +626,7 @@
     if (id && !atual) return U.avisar('Compromisso não encontrado.');
     const ac = atual ? A.acesso(atual) : { ver: true, editar: true, concluir: true, excluir: true, gestor: true };
     if (atual && !ac.ver) return U.avisar('Você não participa deste compromisso.');
-    const v = structuredClone(atual || { titulo: '', notas: '', url: '', local: '', etiquetas: [], subtarefas: [], pessoas: [], avaliacao: { tipo: '', notas: [] }, hora: '', horaFim: '', repeticao: null, alerta: null, colunaId: '', acaoTela: '', acaoQuantidade: null, ...base });
+    const v = structuredClone(atual || { titulo: '', notas: '', url: '', local: '', etiquetas: [], subtarefas: [], pessoas: [], avaliacao: { tipo: '', notas: [] }, hora: '', horaFim: '', repeticao: null, alerta: null, colunaId: '', ...base });
     const soLeitura = !ac.editar || A.somenteLeitura;
     const P = pecas();
     U.dialogo({
@@ -681,7 +690,7 @@
         let subs = (v.subtarefas || []).map((s) => ({ ...s }));
         const linhaSubs = linhaQueLeva('Atividades', () => subJanela({
           titulo: 'Atividades', subtitulo: v.titulo || 'Compromisso', soLeitura,
-          montar: (c) => { const e = editorSubtarefas(subs, { gestorId, membros: () => [gestorId, ...pessoas.map((p) => p.id)], dataDoCompromisso: () => data.valor() }); c.append(e.no); return { e }; },
+          montar: (c) => { const e = editorSubtarefas(subs, { gestorId, membros: () => [gestorId, ...pessoas.map((p) => p.id)], dataDoCompromisso: () => data.valor(), tela: () => (vinculo ? vinculo.tela : '') }); c.append(e.no); return { e }; },
           aplicar: (c) => { subs = c.e.valor(); resumirSubs(); return undefined; },
         }));
         const resumirSubs = () => {
@@ -723,25 +732,14 @@
           texto: (e) => tituloDaTela(e) || (vinculo && vinculo.tela === e ? vinculo.titulo : ''),
         });
         campoTela.disabled = telaPresa;
-        const area = U.campoLocal({ rotulo: 'Área', titulo: 'Área / Setor / Local', valor: v.areaId || '', textoVazio: 'Nenhuma' });
+        const area = U.campoLocal({ rotulo: 'Área', titulo: 'Área / Setor', valor: v.areaId || '', textoVazio: 'Nenhuma' });
         const telaQuadro = el('div', 'agenda-tela-ligada');
-        const acoesDaTela = (tela) => (ROT && tela ? ROT.acoesDaTela(tela) : []);
-        const acaoSel = U.seletor([], '');
-        const opcoesDaAcao = (atualAcao) => {
-          acaoSel.replaceChildren(...[['', 'Nenhuma: concluir com "Feito"'], ...acoesDaTela(vinculo && vinculo.tela).map((a) => [a.id, a.rotulo])].map(([id, rotulo]) => new Option(rotulo, id)));
-          acaoSel.value = [...acaoSel.options].some((o) => o.value === atualAcao) ? atualAcao : '';
-        };
-        opcoesDaAcao(v.acaoTela || '');
-        const quantidade = U.roletaNumero({ rotulo: 'Quantidade', titulo: 'Quantidade', min: 1, max: 365, valor: String(v.acaoQuantidade || 1) });
-        const linhaQtd = P.linhaDe('Quantidade', quantidade.input);
-        linhaQtd.append(quantidade.painel);
-        P.abreAoTocarNaLinha(linhaQtd, quantidade.input, quantidade.painel);
         const linhaTela = P.linhaDe('Tela', campoTela);
         const linhaArea = P.linhaDe('Área', area);
         const desenharTela = () => {
           const linhas = [linhaTela];
           if (!vinculo) {
-            telaQuadro.replaceChildren(P.quadro(linhaTela, linhaArea), U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor / Local.'));
+            telaQuadro.replaceChildren(P.quadro(linhaTela, linhaArea), U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor.'));
             return;
           }
           const abrir = el('button', 'transferencia-circulo agenda-abrir-tela');
@@ -752,22 +750,15 @@
           abrir.onclick = () => window.CicluzAgendaRotina.abrirTela(vinculo.tela);
           linhaTela.querySelectorAll('.agenda-abrir-tela').forEach((b) => b.remove());
           if (atual && atual.vinculoTela === vinculo.tela) linhaTela.append(abrir);
-          // Tarefa criada pela própria tela (pedido agendado, lançar produção…): a tela conclui; não há ação a escolher.
-          if (!(atual && atual.vinculoRef) && acoesDaTela(vinculo.tela).length) {
-            linhas.push(P.linhaDe('Ação que conta', acaoSel));
-            if (acaoSel.value) linhas.push(linhaQtd);
-          }
           linhas.push(linhaArea);
+          // As ações que contam (P-58, 0014) ficam em cada atividade: Atividades › seta › Ações que contam.
           const nota = atual && atual.vinculoRef ? 'Criada pela própria tela: conclui sozinha quando o que ela pede é feito.'
-            : acaoSel.value ? 'Conclui sozinha quando a ação é feita na tela essa quantidade de vezes (em cada repetição). Também dá para tocar em "Feito" no aviso da tela.'
-            : 'Ao abrir a tela no dia, aparece o aviso com "Feito".';
+            : 'As ações que contam ficam em cada atividade (Atividades › seta). Ao abrir a tela no dia, aparece o aviso.';
           telaQuadro.replaceChildren(P.quadro(...linhas), U.nota(nota));
         };
-        acaoSel.addEventListener('change', desenharTela);
-        // Trocar a tela na árvore (desmarcar tira a tela): as ações passam a ser as da tela nova.
+        // Trocar a tela na árvore (desmarcar tira a tela): as ações das atividades passam a ser as da tela nova.
         campoTela.addEventListener('change', () => {
           vinculo = campoTela.value ? { tela: campoTela.value, titulo: (tituloDaTela(campoTela.value) || 'Tela do sistema').slice(0, 120) } : null;
-          opcoesDaAcao(acaoSel.value);
           desenharTela();
         });
         desenharTela();
@@ -819,13 +810,12 @@
         // Só leitura: tudo travado, menos a avaliação (o responsável se autoavalia), a conversa e as linhas que só mostram.
         if (soLeitura) corpo.querySelectorAll('input, select, textarea, button').forEach((x) => { if (!x.closest('.agenda-avaliacao-painel, .agenda-linha-leva, .agenda-abrir-tela, .agenda-form-rodape')) x.disabled = true; });
         return {
-          titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, acaoSel, quantidade, area,
+          titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area,
           sinal: () => sinalizado, pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
         };
       },
       salvar: soLeitura ? undefined : async (c) => {
         if (c.data.input.value && !c.data.valor()) return 'Data inválida. Use DD/MM/AA.';
-        const acao = c.vinculo() ? c.acaoSel.value : '';
         const r = await A.salvarItem(atual ? atual.id : '', {
           titulo: c.titulo.value, notas: c.notas.value, url: c.url.value, local: c.local(), localizacao: c.localizacao(),
           data: c.data.valor(), hora: c.hora.input.value, horaFim: c.horaFim.input.value, alerta: c.alerta.value,
@@ -833,7 +823,7 @@
           pessoas: c.pessoas(), avaliacao: { tipo: c.tipoAvaliacao.value }, prioridade: c.prioSel.value, sinalizado: c.sinal(),
           etiquetas: c.etiquetas.value, subtarefas: c.subs(),
           vinculoTela: c.vinculo() ? c.vinculo().tela : '', vinculoTitulo: c.vinculo() ? c.vinculo().titulo : '',
-          acaoTela: acao, acaoQuantidade: acao ? c.quantidade.valor() || 1 : null, areaId: c.area.value,
+          areaId: c.area.value,
         });
         if (r.erro) return r.erro;
         U.avisar(atual ? 'Compromisso salvo.' : 'Compromisso criado.');
@@ -1111,19 +1101,70 @@
         const linhaHora = P.abreAoTocarNaLinha(P.linha('Hora', hora.caixa, hora.painel), hora.input, hora.painel);
         const linhaSup = el('div', 'transferencia-linha agenda-linha-supervisores');
         linhaSup.append(el('span', 'transferencia-linha-rotulo', 'Supervisores'), chips);
+        /* Ações que contam (P-58, 0014): a ação da tela do compromisso, quantas vezes e, quando a tela sabe, o grupo. */
+        const ROT = window.CicluzAgendaRotina;
+        const tela = ctx.tela();
+        const catalogo = ROT.acoesDaTela(tela);
+        let acoes = (s.acoes || []).map((a) => ({ ...a }));
+        // Cada ação no seu quadro (molde "Faixa 1, Faixa 2…" do DESIGN_SYSTEM): Ação, Quantidade, Grupo (Produtos) e Tirar.
+        const caixaAcoes = el('div', 'agenda-acoes');
+        const desenharAcoes = () => {
+          const secoes = acoes.map((a, n) => {
+            const sel = U.seletor(catalogo.map((x) => [x.id, x.rotulo]), a.acao, 'Selecione a ação');
+            sel.onchange = () => { a.acao = sel.value; if (!ROT.acaoTemGrupo(a.acao)) a.grupo = ''; desenharAcoes(); };
+            const linhaAcao = P.linhaDe('Ação', sel);
+            sel.setAttribute('aria-label', 'Ação ' + (n + 1));
+            const qtd = U.roletaNumero({ rotulo: 'Quantidade da ação ' + (n + 1), titulo: 'Quantidade', min: 1, max: 365, valor: String(a.quantidade || 1) });
+            qtd.input.addEventListener('change', () => { a.quantidade = qtd.valor() || 1; });
+            qtd.input.addEventListener('input', () => { a.quantidade = qtd.valor() || 1; });
+            const linhaQtd = P.linhaDe('Quantidade', qtd.input);
+            qtd.input.setAttribute('aria-label', 'Quantidade da ação ' + (n + 1));
+            linhaQtd.append(qtd.painel);
+            P.abreAoTocarNaLinha(linhaQtd, qtd.input, qtd.painel);
+            const linhas = [linhaAcao, linhaQtd];
+            if (ROT.acaoTemGrupo(a.acao)) {
+              const grupo = ROT.campoGrupo(a.grupo || '', 'Grupo da ação ' + (n + 1));
+              grupo.addEventListener('change', () => { a.grupo = grupo.value; });
+              linhas.push(P.linhaDe('Grupo', grupo));
+              grupo.setAttribute('aria-label', 'Grupo da ação ' + (n + 1));
+            }
+            const tirar = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-perigo');
+            tirar.type = 'button';
+            tirar.setAttribute('aria-label', 'Tirar ação ' + (n + 1));
+            tirar.append(el('span', 'transferencia-linha-rotulo', 'Tirar ação'));
+            tirar.onclick = () => { acoes.splice(n, 1); desenharAcoes(); };
+            linhas.push(tirar);
+            return P.secao('Ação ' + (n + 1), P.quadro(...linhas));
+          });
+          const add = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-adicionar');
+          add.type = 'button';
+          const mais = el('span', 'transferencia-circulo');
+          mais.setAttribute('aria-hidden', 'true');
+          mais.innerHTML = svg(PATH_MAIS_SVG);
+          add.append(el('span', 'transferencia-linha-rotulo', 'Adicionar ação'), mais);
+          add.onclick = () => { acoes.push({ acao: '', quantidade: 1, grupo: '' }); desenharAcoes(); };
+          caixaAcoes.replaceChildren(...secoes, P.secao(acoes.length ? '' : 'Ações que contam', P.quadro(add),
+            U.nota('Cada vez que o executor faz a ação na tela, conta. Quando todas chegam na quantidade (em cada repetição), a atividade conclui sozinha.')));
+        };
+        if (catalogo.length) desenharAcoes();
+        else caixaAcoes.append(P.secao('Ações que contam', U.nota('Escolha a tela do compromisso (Tela e área) para a atividade contar ações.')));
         c.append(
           P.secao('Quem faz', P.quadro(P.linhaDe('Executor', executor), linhaSup), U.nota('O executor conclui a atividade; o supervisor acompanha e avalia a execução.')),
+          caixaAcoes,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
         );
-        return { executor, dias, hora, sup: () => [...sup] };
+        return { executor, dias, hora, sup: () => [...sup], acoes: () => acoes };
       },
       aplicar: (c) => {
         if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
+        const semAcao = c.acoes().findIndex((a) => !a.acao);
+        if (semAcao >= 0) return 'Escolha a ação ' + (semAcao + 1) + ' (ou tire a ação).';
         s.executorId = c.executor.value;
         s.supervisorIds = c.sup().filter((id) => id !== s.executorId);
         const d = c.dias.valor();
         s.prazoDias = d === null || d === undefined || d === '' ? (c.hora.input.value ? 0 : null) : Number(d);
         s.prazoHora = c.hora.input.value || '';
+        s.acoes = c.acoes().map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' }));
         depois();
         return undefined;
       },

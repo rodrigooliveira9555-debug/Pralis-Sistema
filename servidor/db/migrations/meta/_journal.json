@@ -99,6 +99,20 @@
       "when": 1795805449013,
       "tag": "0013_agenda_area",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796042504831,
+      "tag": "0014_agenda_acoes_atividade",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796044772898,
+      "tag": "0015_agenda_chat_atividade",
+      "breakpoints": true
     }
   ]
 }

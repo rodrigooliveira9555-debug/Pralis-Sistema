@@ -116,7 +116,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   // PF/PJ voltou em cartões (18/11/2026, Rodrigo, igual ao Tipo de cliente): cadastro novo começa em PJ. Na PJ o endereço é
   const endF = df.getByRole('group', { name: 'Endereço', exact: true }); // o endereço da etapa 1 (o responsável legal tem outro)
   // opcional: o quadro abre só com "Preencher endereço" (desligado) e a consulta do CNPJ liga quando preenche.
-  ok((await etapaF(df)).includes('Dados da empresa') && await cartaoF(df, 'PJ - Pessoa Jurídica').getAttribute('aria-checked') === 'true' && !(await df.getByLabel('CPF *', { exact: true }).isVisible()) && await df.getByLabel('CNPJ *', { exact: true }).isVisible() && !(await df.getByLabel('CEP', { exact: true }).isVisible()) && await df.getByRole('switch', { name: 'Preencher endereço' }).getAttribute('aria-checked') === 'false', 'Etapa 1 é Dados da empresa: PJ por padrão, CNPJ à vista, sem CPF, e o endereço só com "Preencher endereço"');
+  ok((await etapaF(df)).includes('Dados da empresa') && await cartaoF(df, 'PJ - Pessoa Jurídica').getAttribute('aria-checked') === 'true' && !(await df.getByLabel('CPF *', { exact: true }).isVisible()) && await df.getByLabel('CNPJ *', { exact: true }).isVisible() && !(await df.getByLabel('CEP *', { exact: true }).isVisible()) && await df.getByRole('switch', { name: 'Preencher endereço' }).getAttribute('aria-checked') === 'false', 'Etapa 1 é Dados da empresa: PJ por padrão, CNPJ à vista, sem CPF, e o endereço só com "Preencher endereço"');
   ok(await df.locator('.compras-etapas-nav button', { hasText: 'Salvar' }).count() === 0, 'No cadastro novo o Salvar só aparece na última etapa');
   await avancar(df);
   ok((await erroF()).includes('categoria') && (await etapaF(df)).includes('Etapa 1'), 'Avançar confere a etapa: categoria é obrigatória');
@@ -144,13 +144,15 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok((await erroF()).includes('CNPJ válido'), 'CNPJ com dígito verificador errado é recusado');
   await df.getByLabel('CNPJ *', { exact: true }).fill('11222333000181');
   // Consulta do CNPJ: preenche o endereço, sem trocar o que foi digitado (razão social e nome fantasia).
-  await endF.getByLabel('UF', { exact: true }).evaluate((s) => new Promise((ok2) => { const t = setInterval(() => { if (s.value) { clearInterval(t); ok2(); } }, 50); }));
-  ok(await endF.getByLabel('UF', { exact: true }).inputValue() === 'DF' && await endF.getByLabel('Número', { exact: true }).inputValue() === '100' && await df.getByLabel('Razão social', { exact: true }).inputValue() === 'Fornecedor CNPJ Teste Comércio Ltda', 'A consulta do CNPJ preenche o endereço e não troca o que foi digitado');
+  await endF.getByLabel('UF *', { exact: true }).evaluate((s) => new Promise((ok2) => { const t = setInterval(() => { if (s.value) { clearInterval(t); ok2(); } }, 50); }));
+  ok(await endF.getByLabel('UF *', { exact: true }).inputValue() === 'DF' && await endF.getByLabel('Número *', { exact: true }).inputValue() === '100' && await df.getByLabel('Razão social', { exact: true }).inputValue() === 'Fornecedor CNPJ Teste Comércio Ltda', 'A consulta do CNPJ preenche o endereço e não troca o que foi digitado');
   // Trocar o CEP: rua, bairro, cidade e UF mudam juntos; número e complemento da consulta anterior saem; até o digitado à mão é trocado (Rodrigo, 17/11/2026).
-  await endF.getByLabel('Bairro', { exact: true }).fill('Bairro digitado');
-  await endF.getByLabel('CEP', { exact: true }).fill('01001000');
-  await endF.getByLabel('UF', { exact: true }).evaluate((s) => new Promise((ok2) => { const t = setInterval(() => { if (s.value === 'SP') { clearInterval(t); ok2(); } }, 50); }));
-  ok(await endF.getByLabel('Cidade', { exact: true }).inputValue() === 'Cidade Dois' && await endF.getByLabel('Rua / logradouro', { exact: true }).inputValue() === 'Praça Teste' && await endF.getByLabel('Número', { exact: true }).inputValue() === '' && await endF.getByLabel('Complemento', { exact: true }).inputValue() === '' && await endF.getByLabel('Bairro', { exact: true }).inputValue() === 'Bairro Dois', 'Trocar o CEP troca rua, bairro, cidade e UF em bloco (mesmo o digitado, regra de 17/11/2026) e esvazia número e complemento da consulta anterior');
+  await endF.getByLabel('Bairro *', { exact: true }).fill('Bairro digitado');
+  await endF.getByLabel('CEP *', { exact: true }).fill('01001000');
+  await endF.getByLabel('UF *', { exact: true }).evaluate((s) => new Promise((ok2) => { const t = setInterval(() => { if (s.value === 'SP') { clearInterval(t); ok2(); } }, 50); }));
+  ok(await endF.getByLabel('Cidade *', { exact: true }).inputValue() === 'Cidade Dois' && await endF.getByLabel('Rua / logradouro *', { exact: true }).inputValue() === 'Praça Teste' && await endF.getByLabel('Número *', { exact: true }).inputValue() === '' && await endF.getByLabel('Complemento *', { exact: true }).inputValue() === '' && await endF.getByLabel('Bairro *', { exact: true }).inputValue() === 'Bairro Dois', 'Trocar o CEP troca rua, bairro, cidade e UF em bloco (mesmo o digitado, regra de 17/11/2026) e esvazia número e complemento da consulta anterior');
+  // Endereço informado vai completo, com o complemento (29/11/2026): sem número e complemento, o Avançar não passa.
+  await endF.getByLabel('Número *', { exact: true }).fill('10'); await endF.getByLabel('Complemento *', { exact: true }).fill('Sala 1');
   await avancar(df);
   ok((await etapaF(df)).includes('Etapa 2 de 6'), 'Etapa 2: vendedor ou prestador');
   await avancar(df);
@@ -166,11 +168,13 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const chaveC = df.getByRole('switch', { name: 'Terá contrato?' });
   ok((await etapaF(df)).includes('Etapa 4 de 6') && await chaveC.getAttribute('aria-checked') === 'false' && !(await textosDeEtapas(df)).some((t) => t.includes('Contrato')), 'Etapa 4: responsável legal, sem contrato não há a etapa Contrato');
   await df.getByRole('switch', { name: 'O mesmo da etapa anterior (representante)' }).click();
-  ok(await df.getByLabel('Nome do representante', { exact: true }).inputValue() === 'Financeiro Teste' && await df.getByLabel('Nome do representante', { exact: true }).getAttribute('readonly') !== null && await df.getByRole('group', { name: 'Dados do responsável legal' }).getByLabel('Cargo na empresa', { exact: true }).isEditable(), '"O mesmo da etapa anterior" preenche nome, WhatsApp e e-mail, e o cargo continua para escolher');
-  await df.getByRole('group', { name: 'Dados do responsável legal' }).getByLabel('Cargo na empresa', { exact: true }).selectOption('gerente-comercial');
+  ok(await df.getByLabel('Nome do representante', { exact: true }).inputValue() === 'Financeiro Teste' && await df.getByLabel('Nome do representante', { exact: true }).getAttribute('readonly') !== null && await df.getByRole('group', { name: 'Quem assina pela empresa' }).getByLabel('Cargo na empresa', { exact: true }).isEditable(), '"O mesmo da etapa anterior" preenche nome, WhatsApp e e-mail, e o cargo continua para escolher');
+  await df.getByRole('group', { name: 'Quem assina pela empresa' }).getByLabel('Cargo na empresa', { exact: true }).selectOption('gerente-comercial');
   // Com Sim: o responsável legal completo aparece e o cadastro ganha a etapa Contrato (7 etapas).
   await chaveC.click();
-  ok((await etapaF(df)).includes('Etapa 4 de 7') && (await textosDeEtapas(df))[5].includes('Contrato') && await df.getByLabel('CPF do responsável', { exact: true }).isVisible(), 'Terá contrato? Sim: o responsável legal completo aparece e entra a etapa Contrato');
+  ok((await etapaF(df)).includes('Etapa 4 de 7') && (await textosDeEtapas(df))[5].includes('Contrato') && await df.getByLabel('CPF do assinante', { exact: true }).isVisible(), 'Terá contrato? Sim: o responsável legal completo aparece e entra a etapa Contrato');
+  // Endereço do assinante completo, com o complemento (29/11/2026): sem ele o Avançar não passa.
+  { const endA = df.getByRole('group', { name: 'Endereço do assinante', exact: true }); await endA.getByLabel('CEP do assinante *', { exact: true }).fill('01001000'); await endA.getByLabel('UF *', { exact: true }).evaluate((s) => new Promise((ok2) => { const t = setInterval(() => { if (s.value) { clearInterval(t); ok2(); } }, 50); })); await endA.getByLabel('Número *', { exact: true }).fill('5'); await endA.getByLabel('Complemento *', { exact: true }).fill('Casa'); }
   // Etapa 5, Vínculos (Produto): marcar um produto cria o vínculo no mesmo catálogo do Compras.
   await avancar(df);
   ok((await etapaF(df)).includes('Vínculos') && await df.getByRole('button', { name: 'Escolher os produtos que este fornecedor fornece' }).isVisible() && await df.locator('.compras-chip', { hasText: 'inativo' }).count() === 0, 'Etapa 5: Vínculos, com os produtos para a categoria Produto');
@@ -181,8 +185,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await seletorF.locator('.people-save-control').click();
   ok(await df.locator('.compras-chip.ativo:not(.stepper-etapa-chip)').count() === 1, 'O produto escolhido aparece na etapa, com opção de remover');
   // Etapa 6, Contrato em blocos (a mesma peça do cadastro de cliente, contratos.js).
-  // Campo de data: o que se digita (DD/MM/AA); o valor guardado fica num campo escondido com o mesmo nome.
-  const dataF = (rotulo) => df.locator('input[data-date-display][aria-label="' + rotulo + '"]');
+  // Campo de data do contrato: o campo de data padrão (U.campoData, com o botão do calendário); digita-se DD/MM/AA.
+  const dataF = (rotulo) => df.locator('.compras-data-campo input[aria-label="' + rotulo + '"]');
   await avancar(df);
   ok((await etapaF(df)).includes('Etapa 6 de 7 · Contrato'), 'Etapa 6: Contrato');
   await df.getByLabel('Forma de pagamento', { exact: true }).selectOption('dinheiro');

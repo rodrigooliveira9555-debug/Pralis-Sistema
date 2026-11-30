@@ -24,6 +24,9 @@ const subParams = z.object({ id: compromissoIdSchema, subId: compromissoIdSchema
 // A tela pergunta "mudou algo?" a cada 30 s em cada aparelho: o teto fica bem acima disso.
 const limiteLeitura = { rateLimit: { max: 240, timeWindow: "1 minute" } };
 
+/** Formato da resposta do GET /api/agenda: subir quando a forma muda (14 = migration 0014, ações nas atividades). */
+const FORMATO_AGENDA = "f14";
+
 export async function registrarRotasCompromissos(app: FastifyInstance) {
   // Tudo o que a tela precisa, já filtrado. ETag: contador da empresa + pessoa (aparelho compartilhado não
   // recebe 304 com a agenda de outra conta).
@@ -33,7 +36,8 @@ export async function registrarRotasCompromissos(app: FastifyInstance) {
     await sincronizarAreas(perfil.empresa.id);
     const dados = await servico.agenda(perfil);
     const marca = createHash("sha256").update(perfil.usuarioId).digest("hex").slice(0, 16);
-    const etag = `"agenda-${dados.estado.versao}-${marca}"`;
+    // FORMATO: muda quando a resposta muda de forma (0014: ações nas atividades), para o navegador não reaproveitar a antiga.
+    const etag = `"agenda-${FORMATO_AGENDA}-${dados.estado.versao}-${marca}"`;
     reply.header("ETag", etag).header("Cache-Control", "private, no-cache");
     if (dados.estado.noServidor && request.headers["if-none-match"] === etag) return reply.status(304).send();
     return ok(dados);

@@ -1,4 +1,4 @@
-/* Estrutura organizacional (Área → Setor → Subsetor/Local) — one source: the Área / Setor / Local tree
+/* Estrutura organizacional (Área → Setor → Subsetor) — one source: the Área / Setor tree
    (cicluz-location-tree-v1). This file loads before location-tree.js: it merges the structure sent by the
    company (PRALIS-Areas-Setores-Subsetores.pdf, 06/11/2026) once, by name, without duplicating or removing
    anything, and gives the other screens a read-only view of the tree by id. */
@@ -24,7 +24,7 @@ function seed(){try{if(localStorage.getItem(SEED_KEY))return}catch{return}const 
  for(const [area,color,sectors] of PDF){const a=ensure(st.tree,area,color);for(const [sector,subs] of sectors){const s=ensure(a.children,sector,a.color||color);for(const sub of subs||[])ensure(s.children,sub,a.color||color)}}
  try{localStorage.setItem(KEY,JSON.stringify({tree:st.tree,history:st.history}));localStorage.setItem(SEED_KEY,JSON.stringify({at:new Date().toISOString(),source:'PRALIS-Areas-Setores-Subsetores.pdf',added}))}catch{}}
 seed();
-const LEVELS=['Área','Setor','Local','Sublocal'];
+const LEVELS=['Área','Setor','Subsetor','Subsetor'];
 /* Flat list with level, parent, area and path; inactive nodes are flagged, never hidden from history. */
 function flat(){const st=read(),out=[];if(!st)return out;const walk=(pool,level,parent,area,path)=>{for(const n of pool){const p=path?path+' › '+n.name:n.name,a=area||n;out.push({id:n.id,name:n.name,level,levelName:LEVELS[level-1],parentId:parent?.id||null,areaId:a.id,areaName:a.name,color:a.color||n.color,path:p,inactive:!!n.inactive||!!parent?.inactiveChain,inactiveChain:!!n.inactive||!!parent?.inactiveChain});walk(n.children||[],level+1,{id:n.id,inactiveChain:!!n.inactive||!!parent?.inactiveChain},a,p)}};walk(st.tree,1,null,null,'');return out}
 const byId=id=>flat().find(x=>x.id===id)||null;

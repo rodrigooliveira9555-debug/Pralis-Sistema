@@ -10,8 +10,7 @@
   if (!U || !D) return;
   const { el, botao, entrada, seletor } = U;
   const SVG = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
-  const CHECK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>'; const CHEV = '<path d="m6 9 6 6 6-6"/>'; const LAPIS = '<path d="m4 20 4-.8L19 8l-3-3L5 16zM14.5 6.5l3 3"/>';
-  const nomeDe = (lista, id) => (lista.find(([x]) => x === id) || [])[1] || '';
+  const LAPIS = '<path d="m4 20 4-.8L19 8l-3-3L5 16zM14.5 6.5l3 3"/>';
 
   /** Painel "Recorrência personalizada". atual: a configuração já salva (ou null). aoSalvar(cfg) recebe a nova. */
   function abrirPersonalizada({ atual, cores, aoSalvar, aoFechar }) {
@@ -104,12 +103,10 @@
   function criar({ valor, personalizada, cores, aoMudar, opcoes = D.RECORRENCIAS_CONTRATO, terminoMensal }) {
     let atual = valor || ''; let pers = personalizada || null;
     const no = el('div', 'compras-campo compras-largo compras-recorr');
-    const gatilho = el('button', 'compras-escolha-gatilho'); gatilho.type = 'button';
-    const texto = el('span', 'compras-escolha-texto'); const seta = el('span', 'compras-escolha-seta'); seta.innerHTML = SVG(CHEV);
-    gatilho.append(texto, seta);
-    gatilho.setAttribute('aria-label', 'Tipo de recorrência');
-    const painel = el('div', 'compras-escolha-painel'); painel.setAttribute('role', 'listbox'); painel.setAttribute('aria-label', 'Tipo de recorrência');
-    const abrir = U.flutuante(gatilho, painel);
+    // A lista abre para baixo, na própria linha, com busca (29/11/2026, Rodrigo: "o mesmo padrão do Regime tributário"): é a mesma escolha de
+    // todo <select> dos cadastros (U.instalarSelecaoNaLinha). Valor antigo que não está na lista continua aparecendo até ser trocado.
+    const sel = seletor(opcoes, atual, 'Selecione'); sel.setAttribute('aria-label', 'Tipo de recorrência');
+    if (atual && !opcoes.some(([id]) => id === atual)) { sel.add(new Option(atual, atual)); sel.value = atual; }
     const linhaPers = el('div', 'compras-recorr-pers');
     const resumoPers = el('span', 'compras-recorr-pers-texto');
     const lapis = el('button', 'shortcut-circle compras-redondo'); lapis.type = 'button'; lapis.title = 'Editar recorrência personalizada'; lapis.setAttribute('aria-label', 'Editar recorrência personalizada');
@@ -136,16 +133,7 @@
     const pintar = () => {
       pintarFim();
       // Valor antigo que não está na lista continua aparecendo (não some sem a pessoa mexer).
-      texto.textContent = atual ? (nomeDe(opcoes, atual) || atual) : 'Selecionar';
-      texto.classList.toggle('vazio', !atual);
-      painel.replaceChildren(...opcoes.map(([id, nomeOpcao]) => {
-        const b = el('button', 'compras-escolha-opcao' + (id === atual ? ' ativo' : '')); b.type = 'button';
-        b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(id === atual));
-        const t = el('span', null, nomeOpcao); const c = el('span', 'compras-escolha-check'); c.innerHTML = id === atual ? SVG(CHECK) : '';
-        b.append(t, c);
-        b.onclick = () => escolher(id);
-        return b;
-      }));
+      if (sel.value !== atual) sel.value = atual;
       const mostraPers = atual === 'personalizado' && pers;
       linhaPers.style.display = mostraPers ? '' : 'none';
       resumoPers.textContent = mostraPers ? 'Personalizado — ' + D.resumoRecorrenciaPersonalizada(pers) : '';
@@ -157,14 +145,13 @@
       aoFechar: () => { if (atual === 'personalizado' && !pers) { atual = anterior; pintar(); if (aoMudar) aoMudar(); } },
     });
     function escolher(id) {
-      abrir(false); gatilho.focus();
       const anterior = atual;
       if (id === 'personalizado') { atual = 'personalizado'; pintar(); abrirPainelPers(anterior === 'personalizado' ? (pers ? 'personalizado' : '') : anterior); return; }
       atual = id; pintar(); if (aoMudar) aoMudar();
     }
-    gatilho.addEventListener('click', () => abrir(painel.hidden));
+    sel.addEventListener('change', () => { if (sel.value !== atual) escolher(sel.value); });
     lapis.onclick = () => abrirPainelPers('personalizado');
-    no.append(el('span', 'compras-rotulo', 'Tipo de recorrência'), gatilho, painel, linhaPers, blocoFim);
+    no.append(el('span', 'compras-rotulo', 'Tipo de recorrência'), sel, linhaPers, blocoFim);
     pintar();
     return { no, ler: () => ({ recorrencia: atual, recorrenciaPersonalizada: atual === 'personalizado' ? pers : (pers || null), ...(opcoes.some(([id]) => id === 'compra-mensal') ? { terminoMensal: atual === 'compra-mensal' ? lerFim() : null } : {}) }), atual: () => atual, dataTermino: dataFim,
       /** Escolhe uma recorrência da lista por código (usado quando um modelo de contrato preenche o campo vazio). */

@@ -78,7 +78,7 @@
         // Cadastro anterior a 17/11/2026 com um financeiro diferente do contato: continua à vista, para não sumir.
         ...(c.financeiro && c.financeiro.mesmo === false && (c.financeiro.nome || c.financeiro.whatsapp || c.financeiro.email) ? [['Financeiro (cadastro anterior)', contato(c.financeiro)]] : []),
         ['Informações de cobrança', [['Cliente mensal', c.contrato && c.contrato.clienteMensal ? 'Sim' : 'Não'], ...(c.contrato && c.contrato.clienteMensal ? [['Fechamento', 'Do dia 1º ao último dia do mês'], ['Forma de pagamento', 'Boleto'], ['Vencimento', 'Todo dia ' + D.CLIENTE_MENSAL.vencimentoDia]] : [])]],
-        ['Dados do responsável legal', linhasLegal(c)],
+        ['Quem assina pela empresa', linhasLegal(c)],
         ['Contrato', linhasContrato(c)],
       ];
     }
@@ -201,7 +201,7 @@
         const fin = { ler: () => finAntigo || { mesmo: true, ...contatoAtual() }, pintar: () => {} };
         // Aniversário do responsável legal (18/11/2026, Rodrigo): dia e mês, no mesmo campo do responsável financeiro. Com
         // "O mesmo da etapa anterior" ligado, mostra o da etapa anterior, travado, e é esse que vai para o cadastro.
-        const repAniv = CAD().seletoresAniversario((v.representante && v.representante.aniversario) || '', { rotulo: 'Aniversário do responsável legal' });
+        const repAniv = CAD().seletoresAniversario((v.representante && v.representante.aniversario) || '', { rotulo: 'Aniversário do assinante' });
         let repAnivProprio = repAniv.input.value;
         const pintarRepAniv = (copia) => {
           if (copia && !repAniv.input.readOnly) repAnivProprio = repAniv.input.value;
@@ -209,7 +209,7 @@
           repAniv.input.readOnly = copia;
           repAniv.no.querySelectorAll('button').forEach((b) => { b.disabled = copia; });
         };
-        const rep = contatoBloco(v.representante, 'responsável legal', () => contatoAtual(), 'Dados do responsável legal', (copia) => { pintarRepAniv(copia); sincronizarCompleto(copia); });
+        const rep = contatoBloco(v.representante, 'assinante', () => contatoAtual(), 'Quem assina pela empresa', (copia) => { pintarRepAniv(copia); sincronizarCompleto(copia); });
         rep.no.append(repAniv.no);
         const repCargo = seletor(D.CARGOS_REPRESENTANTE, (v.representante && v.representante.cargo) || '', 'Selecione');
         const repCargoCampo = campo('Cargo na empresa', repCargo); rep.no.append(repCargoCampo);
@@ -219,11 +219,11 @@
            sócio-proprietário, diretor não sócio ou procurador; qualificação; endereço; representante legal) —, esses dados entram no
            contrato e o cadastro ganha a etapa Contrato. Campos novos e opcionais em "representante" (cargoEmpresa, cpf, rg…): sem migração. */
         const E = window.CicluzEmpresa;
-        const CHAVES_COMPLETO = ['cpf', 'rg', 'rgOrgao', 'nacionalidade', 'estadoCivil', 'profissao', 'endereco', 'nascimento', 'representacao'];
+        const CHAVES_COMPLETO = ['cpf', 'rg', 'rgOrgao', 'genero', 'nacionalidadePais', 'nacionalidade', 'estadoCivil', 'profissao', 'endereco', 'nascimento', 'representacao'];
         const rv = v.representante || {};
         const rc = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ ...rv, cargo: rv.cargoEmpresa || '' }] })[0] : null;
         const caixaCompleta = el('div', 'compras-etapa compras-largo');
-        const tituloCompleto = (cargo) => 'Responsável legal no contrato' + (nomeDe(E.CARGOS_EMPRESA, cargo) ? ' — ' + nomeDe(E.CARGOS_EMPRESA, cargo) : '');
+        const tituloCompleto = (cargo) => 'Assinante no contrato' + (nomeDe(E.CARGOS_EMPRESA, cargo) ? ' — ' + nomeDe(E.CARGOS_EMPRESA, cargo) : '');
         const refazerCompleto = () => { if (rc) caixaCompleta.replaceChildren(E.blocoResponsavel(rc, { titulo: tituloCompleto })); };
         const temCt = U.quadroSituacao('Terá contrato?', Boolean(rc && (v.contrato || {}).temDocumento), { textos: ['Sim', 'Não'], dica: 'Com Sim, os dados completos de quem assina são pedidos aqui e entram no contrato, e o cadastro ganha a etapa Contrato.', aoMudar: () => aoMudarContrato() });
         temCt.classList.add('compras-largo'); temCt.querySelector('.account-status-switch').setAttribute('aria-label', 'Terá contrato?');
@@ -249,7 +249,7 @@
         /* Pessoa física com contrato (18/11/2026, Rodrigo): a mesma pergunta "Terá contrato?", logo depois da Situação. Com Sim, o cadastro
            ganha as etapas Dados do cliente · Contrato · Revisão, e os dados do cliente são pedidos por completo (o mesmo bloco de Dados da
            Empresa, sem o cargo), porque são eles que qualificam o cliente no contrato. No link de cadastro a pergunta não aparece. */
-        const rcPF = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ nome: v.nome, cpf: v.cpf, rg: v.rg, rgOrgao: v.rgOrgao, nacionalidade: v.nacionalidade, estadoCivil: v.estadoCivil, profissao: v.profissao,
+        const rcPF = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ nome: v.nome, cpf: v.cpf, rg: v.rg, rgOrgao: v.rgOrgao, genero: v.genero, nacionalidadePais: v.nacionalidadePais, nacionalidade: v.nacionalidade, estadoCivil: v.estadoCivil, profissao: v.profissao,
           whatsapp: v.whatsapp, email: v.email, endereco: v.endereco, nascimento: v.nascimento, representacao: v.representacao }] })[0] : null;
         const caixaPF = el('div', 'compras-etapa compras-largo');
         const refazerPF = () => { if (rcPF) caixaPF.replaceChildren(E.blocoResponsavel(rcPF, { semCargo: true, quem: 'cliente', quemLegal: 'cliente', titulo: () => 'Dados do cliente para o contrato' })); };
@@ -362,11 +362,14 @@
 
         /* Páginas de cada modalidade (os mesmos campos mudam de lugar) */
         const bloco = (...nos) => nos;
-        // Pessoa jurídica em etapas: na 1ª etapa tudo é obrigatório, menos o complemento; o " *" entra e sai do rótulo com a modalidade.
-        const obrigatorioNaPJ = [F.fantasia, F.regime, ...[cep, rua, numero, bairro, cidade, uf].map((i) => i.closest('label'))];
+        // Pessoa jurídica em etapas: nome fantasia e regime obrigatórios; o " *" entra e sai do rótulo com a modalidade. O endereço, quando é
+        // informado, vai sempre completo, com o complemento (29/11/2026, Rodrigo): os campos dele têm " *" em toda modalidade.
+        const obrigatorioNaPJ = [F.fantasia, F.regime];
+        const doEndereco = [cep, rua, numero, complemento, bairro, cidade, uf].map((i) => i.closest('label'));
+        const marcar = (l, sim) => { const r = l && l.querySelector('.compras-rotulo'); if (!r) return; const base = r.textContent.endsWith(' *') ? r.textContent.slice(0, -2) : r.textContent; r.textContent = sim ? base + ' *' : base; };
         function marcarObrigatorios() {
           const sim = tipo === 'juridica' && cadastro === 'completo';
-          obrigatorioNaPJ.forEach((l) => { const r = l && l.querySelector('.compras-rotulo'); if (!r) return; const base = r.textContent.endsWith(' *') ? r.textContent.slice(0, -2) : r.textContent; r.textContent = sim ? base + ' *' : base; });
+          obrigatorioNaPJ.forEach((l) => marcar(l, sim)); doEndereco.forEach((l) => marcar(l, true));
         }
         function paginas() {
           marcarObrigatorios();
@@ -378,12 +381,14 @@
           // Cada assunto dentro de um quadro com borda e título (pedido do Rodrigo, 17/11/2026): nenhum campo fica solto.
           const quadro = (legenda, ...nos) => { const q = el('fieldset', 'compras-fieldset'); q.append(el('legend', null, legenda), ...nos); return q; };
           if (contratoPF()) return [bloco(quadro('Dados do cliente', ...sit, F.nasc), caixaPF), bloco(...etapaCt.nos), bloco(revisao)];
-          if (tipo === 'fisica' && cadastro === 'simples') return [bloco(quadro('Dados pessoais', ...sit, F.nome, F.whats, F.mail, F.nasc), sEnd)];
+          // Cadastro simples: os dados e a Revisão (29/11/2026, Rodrigo), como os outros; no link de cadastro, uma página só.
+          const comRevisao = !opcoes.externo && !opcoes.previa;
+          if (tipo === 'fisica' && cadastro === 'simples') return [bloco(quadro('Dados pessoais', ...sit, F.nome, F.whats, F.mail, F.nasc), sEnd), ...(comRevisao ? [bloco(revisao)] : [])];
           if (tipo === 'fisica') {
             const comp = el('fieldset', 'compras-fieldset'); comp.append(el('legend', null, 'Sorteio'), el('p', 'profiles-note', 'Sorteio — Em definição'), el('small', 'profiles-note', 'Funcionalidade futura: por enquanto não há número, participação, prêmio nem regra de sorteio.'));
             return [bloco(quadro('Dados pessoais', ...sit, F.nome, F.cpf, F.whats, F.mail, F.nasc)), bloco(sEnd), bloco(comp), bloco(revisao)];
           }
-          if (cadastro === 'simples') return [bloco(quadro('Dados da empresa', ...sit, F.cnpj, avisoCnpj, F.razao, F.fantasia, F.whats, F.mail), sEnd)];
+          if (cadastro === 'simples') return [bloco(quadro('Dados da empresa', ...sit, F.cnpj, avisoCnpj, F.razao, F.fantasia, F.whats, F.mail), sEnd), ...(comRevisao ? [bloco(revisao)] : [])];
           // 17/11/2026 (Rodrigo): o contato e o financeiro viram uma etapa só, "Dados do responsável financeiro": o quadro
           // "Dados do responsável" em cima e as Informações de Pagamento embaixo; não existe mais um contato do financeiro à parte.
           const contato = el('fieldset', 'compras-fieldset'); contato.append(el('legend', null, 'Dados do responsável financeiro'), F.contatoNome, F.whats, F.mail, aniv.no, fixo('Cargo na empresa', 'Financeiro'));
@@ -399,7 +404,7 @@
           const endereco = cadastro === 'simples' && !endSw.ativo ? (c && c.endereco ? c.endereco : undefined) : { cep: cep.value.trim(), logradouro: rua.value.trim(), numero: numero.value.trim(), complemento: complemento.value.trim(), bairro: bairro.value.trim(), cidade: cidade.value.trim(), uf: uf.value };
           if (contratoPF()) {
             const p = E.lerResponsavel(rcPF);
-            return { ...base, nome: p.nome, cpf: p.cpf, whatsapp: p.whatsapp, email: p.email, endereco: p.endereco, rg: p.rg, rgOrgao: p.rgOrgao, nacionalidade: p.nacionalidade, estadoCivil: p.estadoCivil, profissao: p.profissao,
+            return { ...base, nome: p.nome, cpf: p.cpf, whatsapp: p.whatsapp, email: p.email, endereco: p.endereco, rg: p.rg, rgOrgao: p.rgOrgao, genero: p.genero, nacionalidadePais: p.nacionalidadePais, nacionalidade: p.nacionalidade, estadoCivil: p.estadoCivil, profissao: p.profissao,
               representacao: p.representacao, aniversario: anivPF.valor(), nascimento: p.nascimento || (v.nascimento && v.nascimento.slice(5) === anivPF.valor() ? v.nascimento : undefined), contrato: { ...ct, ...etapaCt.ler() } };
           }
           // Pessoa física que tinha contrato e deixou de ter: só a resposta muda; o contrato preenchido fica guardado.
@@ -414,14 +419,15 @@
         const conferir = () => {
           const faltas = D.validarClienteEtapas(registro(), R(), { clientes: clientes() });
           // Com contrato, o bloco completo do responsável legal é conferido com as mesmas regras de Dados da Empresa (formato de CPF, WhatsApp, CEP…).
-          if (tipo === 'juridica' && cadastro === 'completo' && comContrato() && !faltas[2]) faltas[2] = E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rc)] }).split('responsável 1').join('responsável legal');
+          if (tipo === 'juridica' && cadastro === 'completo' && comContrato() && !faltas[2]) faltas[2] = E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rc)] }).split('responsável 1').join('assinante');
           if (contratoPF() && !faltas[0]) faltas[0] = E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rcPF)] }).split('do responsável 1').join('do cliente');
           return faltas;
         };
 
         const voltar = botao('Voltar', () => ir(passo - 1), 'btn secondary footer-cancel-accent form-back-action');
         voltar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>');
-        const avancar = botao('Avançar', () => { const falta = conferir()[passo]; if (falta) { erroEtapa.textContent = falta; U.sinalizarObrigatorios(passos[passo]); return; } ir(passo + 1); }, 'btn form-next-action');
+        // Na prévia do formulário (Enviar › Visualizar formulário) as etapas abrem livres, pela barra ou pelo Avançar: é só para ver (29/11/2026).
+        const avancar = botao('Avançar', () => { const falta = opcoes.previa ? '' : conferir()[passo]; if (falta) { erroEtapa.textContent = falta; U.sinalizarObrigatorios(passos[passo]); return; } ir(passo + 1); }, 'btn form-next-action');
         const cancelar = botao('Cancelar', () => dlg.close(), 'btn secondary footer-cancel-accent');
         const salvarFim = el('button', 'btn', 'Salvar'); salvarFim.type = 'submit';
         function desenhar() {
@@ -434,9 +440,9 @@
           const pags = paginas();
           passos = pags.map((nos) => { const d = el('div', 'compras-etapa'); d.append(...nos); return d; });
           corpo.replaceChildren(...passos);
-          const nomes = D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF() });
+          const nomes = D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF(), semRevisao: Boolean(opcoes.externo || opcoes.previa) });
           if (nomes.length) {
-            barra = window.CicluzStepper.create({ steps: nomes.map((label) => ({ label })), current: 0, label: 'Etapas do cadastro do cliente', podeIr: (i) => Boolean(c) || i <= passo, onSelect: (i) => ir(i) });
+            barra = window.CicluzStepper.create({ steps: nomes.map((label) => ({ label })), current: 0, label: 'Etapas do cadastro do cliente', podeIr: (i) => Boolean(c) || Boolean(opcoes.previa) || i <= passo || conferir().slice(0, i).every((f) => !f), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
             barraBox.replaceChildren(barra.el); mostrar(barraBox, true);
           } else { barra = null; barraBox.replaceChildren(); mostrar(barraBox, false); } // sem barra, a caixa vazia não ocupa espaço entre os quadros
           ir(0);
@@ -450,14 +456,14 @@
           const ultima = passo === passos.length - 1; const etapas = passos.length > 1;
           if (etapas && ultima) {
             // Cada bloco da revisão leva à etapa de onde os dados vieram.
-            const etapaDoBloco = { 'Dados cadastrais': 0, 'Dados pessoais': 0, 'Endereço': tipo === 'juridica' ? 0 : 1, 'Informações complementares': 2, 'Dados do responsável financeiro': 1, 'Informações de cobrança': 1, 'Dados do responsável legal': 2, 'Contrato': 3 };
+            const etapaDoBloco = { 'Dados cadastrais': 0, 'Dados pessoais': 0, 'Dados do cliente': 0, 'Dados da empresa': 0, 'Financeiro (cadastro anterior)': 1, 'Endereço': tipo === 'juridica' || cadastro === 'simples' ? 0 : 1, 'Informações complementares': 2, 'Dados do responsável financeiro': 1, 'Informações de cobrança': 1, 'Quem assina pela empresa': 2, 'Contrato': 3 };
             if (contratoPF()) Object.assign(etapaDoBloco, { 'Endereço': 0, 'Contrato': 1 });
             revisao.replaceChildren(el('p', 'profiles-note', 'Confira os dados antes de salvar. Para corrigir, toque em Editar no bloco.'), dlDe(secoesCliente(registro()), (t) => (t in etapaDoBloco ? () => ir(etapaDoBloco[t]) : null)));
           }
           U.subirAoTopo(barra ? barra.el : barraBox, form);
           nav.replaceChildren(...(etapas ? [passo > 0 && voltar, cancelar, (c || ultima) && salvarFim, !ultima && avancar] : [cancelar, salvarFim]).filter(Boolean));
         }
-        const nomes0 = () => D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF() }).map((label) => ({ label }));
+        const nomes0 = () => D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF(), semRevisao: Boolean(opcoes.externo || opcoes.previa) }).map((label) => ({ label }));
         form.append(barraBox, corpo, erroEtapa, nav);
         desenhar();
         // Cliente já cadastrado, em etapas, abre na Revisão dos dados, como em Dados da Empresa (18/11/2026, Rodrigo). Novo começa na 1ª etapa; o de uma página só abre no formulário.
