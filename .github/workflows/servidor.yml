@@ -3,6 +3,7 @@
 name: servidor
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "servidor/**"
