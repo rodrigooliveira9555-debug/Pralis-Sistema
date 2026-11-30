@@ -346,7 +346,7 @@
       observacao: String(observacao || '').trim(), retornoId, conferencias: [], anexos: { folha: 1, creare: 1, comprovantes: 1 }, desta_sessao: true,
       // Retrato do que o dossiê mostra (a tela de Fechamentos não lê o turno vivo, que some ao recomeçar).
       contagem: { especie: f.contagem.registrada.especie, moedas: f.contagem.registrada.moedas, total: contado, correcoes: f.contagem.registrada.correcoes.slice() },
-      folha: { campos: { ...f.folha.campos }, correcao: f.folha.correcao.trim() }, maquininha: Object.fromEntries(Object.entries(somaMaquininhas(f.maq)).map(([k, v]) => [k, reais(v)])), maquininhas: f.maq.itens.map((i) => ({ rotulo: i.rotulo, valores: { ...i.valores } })),
+      folha: { campos: { ...f.folha.campos }, correcao: f.folha.correcao.trim() }, maquininha: Object.fromEntries(Object.entries(somaMaquininhas(f.maq)).map(([k, v]) => [k, reais(v)])), maquininhas: f.maq.itens.map((i) => ({ rotulo: i.rotulo, desde: i.desde || '', motivo: i.motivo || '', valores: { ...i.valores } })),
       pdvForma: Object.fromEntries(['Crédito', 'Débito', 'Dinheiro', 'Pix', 'Voucher'].map((n) => [n, (r.porForma.find((x) => x[0] === n) || [n, 0])[1]])),
       paradas: estado.turno.paradas.map((p) => ({ ...p })), canceladas: estado.turno.canceladas.length,
       pelaPrimeiraVenda: Boolean(a.pelaPrimeiraVenda), saidas: estado.turno.saidas.map((s) => ({ ...s })), periodoFolha: f.folha.periodoDe,

@@ -53,8 +53,8 @@
     const q = h.quebraAceita;
     const d = q ? (C.estado.despesasColaborador || []).find((x) => x.id === q.despesaId) : null;
     s.append(corpoSecao(formulario(grupo('Aceite e despesa', leituras([['Valor da quebra', moeda(-h.diferenca)], ['Aceite do operador', q ? q.por + ' · ' + q.em : 'Ainda não aceita'],
-      ...(d ? [['Despesa de colaborador', d.tipo + ' · ' + d.colaborador + ' · ' + d.data], ['Desconto', 'No fim do mês']] : [])]),
-      U.nota('Ao aceitar, o operador lança a quebra como despesa de colaborador. Na casca o lançamento fica só na memória: a folha de pagamento ainda não o lê.')))));
+      ...(d ? [['Despesa de colaborador', 'DES - ' + d.tipo + ' · ' + d.colaborador + ' · ' + d.data], ['Desconto', 'Na folha de pagamento (DES - Folha de Pagamento), no fim do mês']] : [])]),
+      U.nota('Ao aceitar, o operador lança a quebra em DES - Quebra de caixa (despesa de colaborador) e o desconto chega à folha pelo DES - Folha de Pagamento. Na casca o lançamento fica só na memória: a folha de pagamento ainda não o lê.')))));
     return s;
   }
 
@@ -85,6 +85,7 @@
     s.append(C.comparativo(linhas.map((l) => C.compararLinha({ rotulo: l.nome, folha: l.folha, pdv: l.pdv, maq: l.maq }))));
     const depois = [U.nota('Folha e maquininha só informam: divergência delas não vira quebra. Só a diferença da contagem física gera quebra.')];
     if (h.maquininhas && h.maquininhas.length > 1) depois.push(U.nota('Maquininha = soma dos relatórios de ' + h.maquininhas.map((m) => m.rotulo).join(' + ') + '.'));
+    (h.maquininhas || []).filter((m) => m.desde).forEach((m) => depois.push(U.nota('Troca de maquininha: ' + m.rotulo + ' em uso desde ' + m.desde + '. Motivo: ' + m.motivo + '.')));
     if (h.folha.correcao) depois.push(el('p', 'caixa-alerta', 'Correção manual da folha: ' + h.folha.correcao));
     s.append(corpoSecao(formulario(grupo('Totais da folha', leituras([['Troco inicial', campos.trocoInicial], ['CLIENTES (VND/TRANS)', campos.clientes], ['Total impresso', campos.total], ['Saldo final dinheiro', campos.saldoFinal]]), ...depois))));
     return s;
