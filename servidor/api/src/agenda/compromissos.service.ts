@@ -47,7 +47,8 @@ const pessoasDe = (linhas: LinhaParticipante[]): Pessoa[] =>
   linhas.map((p) => ({ id: p.usuarioId, responsavel: p.responsavel, ver: p.ver, editar: p.editar, concluir: p.concluir, excluir: p.excluir }));
 
 export const notaDe = (n: LinhaAvaliacao): R.Nota => ({
-  avaliadoId: n.avaliadoId, porId: n.porId, papel: n.papel as R.PapelNota, valor: n.valor, comentario: n.comentario, em: n.em.toISOString()
+  avaliadoId: n.avaliadoId, porId: n.porId, papel: n.papel as R.PapelNota, valor: n.valor, comentario: n.comentario, em: n.em.toISOString(),
+  ...(n.atividadeId ? { atividadeId: n.atividadeId } : {})
 });
 
 function repeticaoDe(c: LinhaCompromisso) {
@@ -133,7 +134,8 @@ function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas
   // O modelo da rotina da área não se conclui (0016): quem conclui são as cópias. A tela lê daqui.
   const acesso = c.rotinaArea ? { ...acessoDe(c, pessoas, usuarioId), concluir: false } : acessoDe(c, pessoas, usuarioId);
   // Gestor vê todas as notas; responsável, só a própria autoavaliação (comparativo da tela); quem só vê, nenhuma.
-  const visiveis = notas.filter((n) => acesso.gestor || (n.avaliadoId === usuarioId && n.papel === "auto")).map(notaDe);
+  // A nota do supervisor (0017): o gestor e quem a deu.
+  const visiveis = notas.filter((n) => acesso.gestor || (n.avaliadoId === usuarioId && n.papel === "auto") || (n.papel === "supervisor" && n.porId === usuarioId)).map(notaDe);
   return {
     id: c.id, grupoId: c.grupoId, gestorId: c.gestorId,
     titulo: c.titulo, notas: c.notas, url: c.url, local: c.local, localizacao: localizacaoDe(c),

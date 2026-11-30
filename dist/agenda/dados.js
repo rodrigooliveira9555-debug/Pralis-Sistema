@@ -517,6 +517,21 @@
   }
 
   /** Avaliação: confere no servidor; registrada não muda. */
+  /** Nota do supervisor sobre a execução de uma atividade (0017, P-58): o avaliado é o executor; o tipo vem da regra única. */
+  async function avaliarAtividade(id, atividadeId, valor, comentario) {
+    const i = item(id);
+    if (!i) return erro('Compromisso não encontrado.');
+    const pode = R.podeAvaliarAtividade(i, atividadeId, usuarioAtual());
+    if (pode.erro) return erro(pode.erro);
+    const v = Number(valor);
+    if (!R.valorValido(R.tipoDoSupervisor(i), v)) return erro('Escolha a nota.');
+    const r = await enviar(caminhoItem(id) + '/avaliacoes', 'POST', { atividadeId, valor: v, comentario: String(comentario || '').trim().slice(0, 500) });
+    if (r.erro) return r;
+    guardarItem(r.dados);
+    gravou();
+    return { ok: true };
+  }
+
   async function avaliar(id, avaliadoId, valor, comentario) {
     const i = item(id);
     if (!i) return erro('Compromisso não encontrado.');
@@ -740,7 +755,7 @@
     get podeMarcarRotina() { return Boolean(ultimaResposta && ultimaResposta.podeMarcarRotina); },
     /** Pedidos ao servidor em andamento (os testes esperam chegar a zero). */
     get emAndamento() { return emAndamento; },
-    atualizar, novoId, pessoas, nomePessoa, usuarioAtual, acesso, visiveis, lista, item, coluna, colunaDe, avaliar,
+    atualizar, novoId, pessoas, nomePessoa, usuarioAtual, acesso, visiveis, lista, item, coluna, colunaDe, avaliar, avaliarAtividade,
     alterar, renomear, definir, adicionarSubtarefa, renomearSubtarefa, excluirSubtarefa, moverSubtarefa,
     criarRelacao, rotularRelacao, excluirRelacao, relacoesVisiveis,
     salvarItem, criarRapido, concluir, marcarSubtarefa, marcarSubatividade, podeConcluirAtividade, podeConcluirSub, precisaProva, alternarSinalizado, excluirItem, moverPara, adiar,

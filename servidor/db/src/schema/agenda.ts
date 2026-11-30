@@ -363,6 +363,8 @@ export const agendaAvaliacoes = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     empresaId: uuid("empresa_id").notNull(),
     compromissoId: text("compromisso_id").notNull(),
+    // Avaliação da execução de uma atividade pelo supervisor (0017, P-58): o id da atividade ('' = a do compromisso).
+    atividadeId: text("atividade_id").notNull().default(""),
     avaliadoId: text("avaliado_id").notNull(),
     porId: text("por_id").notNull(),
     papel: text("papel").notNull(),
@@ -375,13 +377,17 @@ export const agendaAvaliacoes = pgTable(
     foreignKey({ name: "agenda_avaliacoes_compromisso_fk", columns: [t.empresaId, t.compromissoId], foreignColumns: [agendaCompromissos.empresaId, agendaCompromissos.id] }),
     pessoaDaEmpresa("agenda_avaliacoes_avaliado_fk", t.empresaId, t.avaliadoId),
     pessoaDaEmpresa("agenda_avaliacoes_por_fk", t.empresaId, t.porId),
-    check("agenda_avaliacoes_papel_check", sql`${t.papel} in ('gestor', 'auto') and (${t.papel} <> 'auto' or ${t.avaliadoId} = ${t.porId})`),
+    check(
+      "agenda_avaliacoes_papel_check",
+      sql`${t.papel} in ('gestor', 'auto', 'supervisor') and (${t.papel} <> 'auto' or ${t.avaliadoId} = ${t.porId}) and ((${t.papel} = 'supervisor') = (${t.atividadeId} <> '')) and (${t.papel} <> 'supervisor' or ${t.avaliadoId} <> ${t.porId})`
+    ),
     check(
       "agenda_avaliacoes_valor_check",
       sql`(${t.tipo} in ('estrelas', 'niveis') and ${t.valor} between 1 and 5) or (${t.tipo} = 'nps' and ${t.valor} between 0 and 10) or (${t.tipo} = 'feito' and ${t.valor} in (0, 1))`
     ),
     check("agenda_avaliacoes_comentario_check", sql`char_length(${t.comentario}) <= 500`),
-    uniqueIndex("agenda_avaliacoes_uq").on(t.empresaId, t.compromissoId, t.avaliadoId, t.papel)
+    // Uma nota por pessoa avaliada, papel e autor (cada supervisor da atividade dá a sua).
+    uniqueIndex("agenda_avaliacoes_uq").on(t.empresaId, t.compromissoId, t.atividadeId, t.avaliadoId, t.papel, t.porId)
   ]
 );
 

@@ -444,7 +444,13 @@
         chat.innerHTML = svg(conversa ? conversa.ICONE_CHAT : '') + (novas ? '<span class="agenda-novas">' + novas + '</span>' : '');
         chat.title = 'Chat da atividade' + (novas ? ' (' + novas + (novas > 1 ? ' novas)' : ' nova)') : '');
         chat.setAttribute('aria-label', 'Chat da atividade ' + s.titulo + (novas ? ', ' + novas + ' não lidas' : ''));
-        sl.append(c, texto, chat);
+        // Avaliação pelo supervisor (0017, P-58): depois de feita, cada supervisor dá a nota da execução.
+        const RG = window.CicluzAgendaRegras;
+        if (!A.somenteLeitura && !RG.podeAvaliarAtividade(item, s.id, A.usuarioAtual()).erro) {
+          const av = botao('Avaliar', () => avaliarAtividade(item, s), 'compras-chip agenda-avaliar-atividade');
+          av.setAttribute('aria-label', 'Avaliar a execução de ' + s.titulo);
+          sl.append(c, texto, av, chat);
+        } else sl.append(c, texto, chat);
         subs.append(sl);
         // Subatividades (P-58): logo abaixo da atividade, recuadas; concluem o executor dela, o da atividade ou quem conclui.
         (s.subatividades || []).forEach((sa) => {
@@ -574,8 +580,11 @@
     const partes = ['Executor: ' + A.nomePessoa(s.executorId || item.criadoPor)];
     const p = prazoDaAtividade(item, s);
     if (p) partes.push('até ' + D.dataCurta(p) + (s.prazoHora ? ' ' + s.prazoHora : ''));
+    // O supervisor fiscaliza o prazo (Rodrigo, 27/11/2026): feita, diz se foi no prazo.
+    if (p && s.concluida && s.concluidaEm) partes.push(new Date(s.concluidaEm) <= new Date(p + 'T' + (s.prazoHora || '23:59') + ':59') ? 'feita no prazo' : 'feita fora do prazo');
     const n = (s.supervisorIds || []).length;
     if (n) partes.push(n + (n === 1 ? ' supervisor' : ' supervisores'));
+    window.CicluzAgendaRegras.notasDaAtividade(item, s.id).forEach((nt) => partes.push('Avaliação de ' + A.nomePessoa(nt.porId) + ': ' + D.textoNota(window.CicluzAgendaRegras.tipoDoSupervisor(item), nt.valor)));
     (s.acoes || []).forEach((a) => partes.push(window.CicluzAgendaRotina.rotuloAcao(item.vinculoTela, a) + ' ' + (a.feitas || 0) + '/' + a.quantidade));
     const subs = s.subatividades || [];
     if (subs.length) partes.push(subs.filter((x) => x.concluida).length + '/' + subs.length + (subs.length === 1 ? ' subatividade' : ' subatividades'));
@@ -984,8 +993,29 @@
   }
 
   /** Escolher a nota (estrelas, 5 níveis, NPS ou feito) e registrar, com confirmação: não muda depois. */
-  function entradaNota(item, avaliadoId, depois) {
-    const tipo = item.avaliacao.tipo;
+  /** Janela "Avaliar a execução" da atividade (0017): a mesma entrada de nota; registrada não muda. */
+  function avaliarAtividade(item, s) {
+    const P = pecas();
+    U.dialogo({
+      titulo: 'Avaliar a execução', subtitulo: s.titulo, cor: COR, corTexto: COR_TEXTO, classe: 'agenda-dialog agenda-sub-janela',
+      montar: (form) => {
+        const corpo = el('div', 'transferencia-tela transferencia-corpo agenda-form');
+        const executor = A.nomePessoa(s.executorId || item.criadoPor);
+        const resumo = resumoAtividade(item, s).split(' · ').filter((x) => /prazo/.test(x)).join(' · ');
+        corpo.append(
+          P.secao('Execução', P.quadro(P.linha('Executor', el('span', 'transferencia-linha-valor', executor)), P.linha('Prazo', el('span', 'transferencia-linha-valor', resumo || 'Sem prazo')))),
+          P.secao('Sua nota', entradaNota(item, s.executorId || item.criadoPor, () => form.closest('dialog').close(), {
+            tipo: window.CicluzAgendaRegras.tipoDoSupervisor(item), registrar: (v, com) => A.avaliarAtividade(item.id, s.id, v, com),
+          })),
+          U.nota('Como supervisor, você avalia a execução e o prazo. A nota é vista pelo gestor e não muda depois de registrada.'),
+        );
+        form.append(corpo);
+      },
+    });
+  }
+
+  function entradaNota(item, avaliadoId, depois, alvo) {
+    const tipo = alvo ? alvo.tipo : item.avaliacao.tipo;
     const box = el('div', 'agenda-nota-entrada');
     let valor = null;
     const opcoes = tipo === 'estrelas' ? [1, 2, 3, 4, 5].map((n) => [n, '★'.repeat(n)])
@@ -1000,7 +1030,7 @@
     const registrar = botao('Registrar avaliação', () => {
       if (valor === null) return U.avisar('Escolha a nota.');
       U.confirmar('Registrar avaliação', 'Depois de registrada, a avaliação não muda. Confirmar ' + D.textoNota(tipo, valor) + '?', 'Registrar', async () => {
-        const r = await A.avaliar(item.id, avaliadoId, valor, comentario.value);
+        const r = await (alvo ? alvo.registrar(valor, comentario.value) : A.avaliar(item.id, avaliadoId, valor, comentario.value));
         if (r.erro) return r.erro;
         U.avisar('Avaliação registrada.');
         depois();

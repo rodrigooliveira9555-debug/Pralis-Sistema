@@ -271,7 +271,9 @@ const rotulo = z.string().trim().max(40, "O rótulo passa de 40 letras.").defaul
 export const relacaoCriacaoSchema = z.object({ id: compromissoIdSchema, de: compromissoIdSchema, para: compromissoIdSchema, rotulo });
 export const relacaoEdicaoSchema = z.object({ rotulo });
 export const avaliacaoSchema = z.object({
-  avaliadoId: z.string().trim().min(1).max(200),
+  // Com atividadeId, é a nota do supervisor sobre a execução da atividade (0017); o avaliado é o executor dela.
+  atividadeId: z.string().trim().max(100).optional(),
+  avaliadoId: z.string().trim().max(200).default(""),
   valor: z.number().int(),
   comentario: z.string().trim().max(500, "O comentário passa de 500 letras.").default("")
 });

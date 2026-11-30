@@ -1,0 +1,5 @@
+ALTER TABLE "agenda_avaliacoes" DROP CONSTRAINT "agenda_avaliacoes_papel_check";--> statement-breakpoint
+DROP INDEX "agenda_avaliacoes_uq";--> statement-breakpoint
+ALTER TABLE "agenda_avaliacoes" ADD COLUMN "atividade_id" text DEFAULT '' NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "agenda_avaliacoes_uq" ON "agenda_avaliacoes" USING btree ("empresa_id","compromisso_id","atividade_id","avaliado_id","papel","por_id");--> statement-breakpoint
+ALTER TABLE "agenda_avaliacoes" ADD CONSTRAINT "agenda_avaliacoes_papel_check" CHECK ("agenda_avaliacoes"."papel" in ('gestor', 'auto', 'supervisor') and ("agenda_avaliacoes"."papel" <> 'auto' or "agenda_avaliacoes"."avaliado_id" = "agenda_avaliacoes"."por_id") and (("agenda_avaliacoes"."papel" = 'supervisor') = ("agenda_avaliacoes"."atividade_id" <> '')) and ("agenda_avaliacoes"."papel" <> 'supervisor' or "agenda_avaliacoes"."avaliado_id" <> "agenda_avaliacoes"."por_id"));

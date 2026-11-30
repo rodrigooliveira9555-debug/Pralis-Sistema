@@ -86,6 +86,11 @@
   titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
   `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
   feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
+  **Avaliação pelo supervisor (0017, P-58, 30/11/2026):** `agenda_avaliacoes.atividade_id` ('' = nota do compromisso) e o
+  papel `supervisor` (avaliado = executor; nunca o próprio autor); único por compromisso, atividade, avaliado, papel e autor.
+  Regra única em `regras.ts` (`podeAvaliarAtividade`, `tipoDoSupervisor`, `notasDaAtividade`); rota de sempre
+  `POST /api/agenda/compromissos/:id/avaliacoes` com `atividadeId`. A nota não muda (gatilho `agenda_avaliacoes_imutavel`).
+  Desfazer: `servidor/db/rollback/0017_*.sql`.
   **Rotina por área (0016, P-58, 30/11/2026):** `agenda_compromissos.rotina_area` (é o modelo), `rotina_modelo_id` +
   `rotina_modelo_versao` (é a cópia de uma pessoa; chave estrangeira para o modelo na mesma empresa). Cópia com id fixo
   `'rot-' + sha256(modelo|conta)` e `vinculo_ref` `rotina:<modelo>:<conta>`: sair e voltar reativa a mesma. Quem é da área:

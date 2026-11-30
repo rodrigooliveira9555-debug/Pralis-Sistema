@@ -120,6 +120,13 @@
       "when": 1796049324223,
       "tag": "0016_agenda_rotina_area",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796050636479,
+      "tag": "0017_agenda_avaliacao_supervisor",
+      "breakpoints": true
     }
   ]
 }

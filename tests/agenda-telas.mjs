@@ -1222,6 +1222,46 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
+/* ---------- 5i) Avaliação da execução pelo supervisor (0017, P-58) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const criado = await p.evaluate(async (r) => CicluzAgendaDados.salvarItem('', {
+    titulo: 'Conferir o estoque', listaId: 'lista-diretor-operacoes', data: CicluzAgendaDominio.isoData(new Date()), pessoas: [{ id: r, ver: true }],
+    vinculoTela: '#/saidas-mercadorias/cadastros-geral/produtos', vinculoTitulo: 'Produtos',
+    subtarefas: [{ titulo: 'Contar a prateleira', supervisorIds: [r], prazoDias: 0, prazoHora: '23:59' }, { titulo: 'Etiquetar' }],
+  }), RESP_UM.id);
+  ok(!criado.erro, 'Compromisso com supervisor criado' + (criado.erro ? ': ' + criado.erro : ''));
+  const c = await item(p, 'Conferir o estoque');
+  const feito = await p.evaluate(([id, s]) => CicluzAgendaDados.marcarSubtarefa(id, s, true), [c.id, c.subtarefas[0].id]);
+  ok(!feito.erro, 'O executor (gestor) fez a atividade' + (feito.erro ? ': ' + feito.erro : ''));
+
+  const q = await abrirPagina(1024, 844, RESP_UM);
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Conferir o estoque'); return i && i.subtarefas[0].concluida; }, null, { timeout: 15000 }).catch(() => q.evaluate(() => CicluzAgendaDados.atualizar(true)));
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Conferir o estoque'); return i && i.subtarefas[0].concluida; }, null, { timeout: 15000 });
+  await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linha = q.locator('.agenda-item', { hasText: 'Conferir o estoque' }).first();
+  await linha.waitFor({ timeout: 15000 });
+  await linha.locator('.agenda-expandir').click();
+  ok((await q.locator('.agenda-subtarefa-texto small').first().textContent()).includes('feita no prazo'), 'A atividade feita diz se foi no prazo');
+  ok(await q.getByRole('button', { name: 'Avaliar a execução de Etiquetar' }).count() === 0, 'Sem supervisor (ou antes de feita), não há "Avaliar"');
+  await q.getByRole('button', { name: 'Avaliar a execução de Contar a prateleira' }).click();
+  const janela = q.locator('dialog.agenda-dialog[open]').last();
+  ok((await janela.textContent()).includes('Executor') && (await janela.textContent()).includes(ADMIN.nome), 'A janela mostra o executor e o prazo');
+  await janela.getByRole('button', { name: '★★★★', exact: true }).click();
+  await janela.getByRole('button', { name: 'Registrar avaliação' }).click();
+  await q.locator('dialog[open]').last().getByRole('button', { name: 'Registrar', exact: true }).click();
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Conferir o estoque'); return i && i.avaliacao.notas.some((n) => n.papel === 'supervisor'); }, null, { timeout: 15000 });
+  const nota = (await item(q, 'Conferir o estoque')).avaliacao.notas.find((n) => n.papel === 'supervisor');
+  ok(nota.valor === 4 && nota.atividadeId === c.subtarefas[0].id && nota.avaliadoId === c.criadoPor, 'A nota do supervisor foi registrada para o executor');
+  await q.close();
+  await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+  await quieto(p);
+  ok((await item(p, 'Conferir o estoque')).avaliacao.notas.some((n) => n.papel === 'supervisor' && n.valor === 4), 'O gestor vê a nota do supervisor');
+  await limparAgenda(p);
+  await p.close();
+}
+
 /* ---------- 6) Matriz de layout ---------- */
 {
   // Dados de exemplo pela API (títulos e nomes compridos para forçar o layout).

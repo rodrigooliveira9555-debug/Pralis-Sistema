@@ -382,6 +382,8 @@ body.dark-theme .agenda-avaliacao-slot { background: color-mix(in srgb, var(--me
 body.dark-theme .agenda-avaliar { color: #fbbf24; }
 /* Rotina da área (0016): selo do modelo ("· N pessoas") e da cópia, na cor do módulo. */
 .agenda-rotina-selo { color: var(--agenda-destaque, var(--menu-accent)); font-weight: 600; }
+/* Avaliar a execução da atividade (0017): o chip ao lado do chat, só para o supervisor depois de feita. */
+.agenda-avaliar-atividade { flex: 0 0 auto; align-self: center; }
 .agenda-circulo:disabled, .agenda-icone-botao:disabled { cursor: not-allowed; opacity: .45; }
 
 /* ---------- Mapa mental ---------- */
