@@ -42,9 +42,8 @@
     if (!limpo || !/^\d+(\.\d{1,2})?$/.test(limpo)) return null;
     return Math.round(Number(limpo) * 100);
   }
-  const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  /** A hora de agora com segundos (HH:MM:SS), como o relatório da API de vendas; é a da abertura quando o PDV ainda não tem venda (P-66). */
-  const horaCompleta = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  /** A hora de agora em HH:MM:SS, como o relatório da API de vendas (P-66, Washington, 30/11/2026): vale para toda hora que o Caixa grava ou mostra (abertura, corte das vendas, contagem, parada do PDV…). */
+  const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   function somarMin(hhmm, minutos) { // as vendas fictícias do turno ficam depois da abertura
     const [h, m] = hhmm.split(':').map(Number);
     const t = (((h * 60 + m + minutos) % 1440) + 1440) % 1440; // minutos negativos: vendas antes da abertura
@@ -428,7 +427,7 @@
 
   window.CicluzCaixa = {
     COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, usuarioLogado: D.usuarioLogado, usuarioSessao: D.usuarioSessao, postoDaSessao: D.postoDaSessao, horariosEmpresa: D.horariosEmpresa, estado, pode,
-    moeda, centavos, hora, horaCompleta, somarMin, totalItens,
+    moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
     registrarSaida, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,

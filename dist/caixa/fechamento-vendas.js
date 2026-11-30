@@ -51,7 +51,7 @@
       }
       if (c.registrada.correcoes.length) depois.push(U.nota('Correções: ' + c.registrada.correcoes.map((x) => moeda(x.de) + ' → ' + moeda(x.para) + ' (' + x.justificativa + ')').join(' · ')));
     }
-    return [secao('1 · Contagem do dinheiro (' + (cega ? 'cega' : 'normal') + ')', quadro(linhaDin('especie', 'Cédulas (R$)'), linhaDin('moedas', 'Moedas (R$)'), linha('Total contado', total)), ...depois), ...extra];
+    return [secao('1 · Contagem do dinheiro', quadro(linhaDin('especie', 'Cédulas (R$)'), linhaDin('moedas', 'Moedas (R$)'), linha('Total contado', total)), ...depois), ...extra];
   }
 
 
