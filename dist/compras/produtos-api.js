@@ -105,10 +105,13 @@
   }
   async function editar(p) {
     const estavaAtivo = ativos().some((x) => x.id === p.id);
+    // Não estava na lista de ativos (que existe no modo servidor): era inativo.
+    const estavaInativo = !estavaAtivo && ativos().length > 0;
     const r = deApi(await api('/produtos/item/' + encodeURIComponent(p.id), { metodo: 'PUT', corpo: { ...paraApi(p), versao: p.versao } }));
     await atualizar().catch(() => undefined);
     // Excluir um produto no S2 é inativá-lo (o histórico fica): ativo que passou a inativo conta como "excluir".
-    contarNaAgenda(estavaAtivo && r.status === 'inativo' ? 'produtos:excluir' : 'produtos:alterar', r);
+    // Inativo que voltou a ativo conta como "ativar" (verbos padronizados, P-58).
+    contarNaAgenda(estavaAtivo && r.status === 'inativo' ? 'produtos:excluir' : estavaInativo && r.status === 'ativo' ? 'produtos:ativar' : 'produtos:alterar', r);
     return r;
   }
   /** Importação do app: produtos montados por produto-importacao.js (ativos e inativos), em lotes de 500. */

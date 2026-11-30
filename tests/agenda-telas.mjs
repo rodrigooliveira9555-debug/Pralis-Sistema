@@ -97,12 +97,16 @@ const hojeDe = (p) => p.evaluate(() => CicluzAgendaDominio.isoData(new Date()));
 const somar = (p, iso, n) => p.evaluate(([i, d]) => CicluzAgendaDominio.somarDias(i, d), [iso, n]);
 /** Começo limpo para o trecho seguinte: tira compromissos, listas e colunas criados antes (o banco é o mesmo). */
 async function limparAgenda(p) {
-  await p.evaluate(async () => {
+  const limpar = () => p.evaluate(async () => {
     const A = CicluzAgendaDados;
     for (const i of A.dados.itens.slice()) if (A.acesso(i).excluir) await A.excluirItem(i.id);
     for (const l of A.dados.listas.slice()) if (!['lista-gestao-pessoas', 'lista-diretor-operacoes'].includes(l.id) && A.dados.itens.every((i) => i.listaId !== l.id)) await A.excluirLista(l.id);
     for (const c of A.dados.colunas.slice()) if (!['col-a-fazer', 'col-em-progresso'].includes(c.id)) await A.excluirColuna(c.id);
   });
+  // Com pouca memória livre, o Chromium do teste às vezes perde a promessa da página ("Resulting promise was garbage
+  // collected", 30/11/2026: apareceu em trechos diferentes, inclusive em promessa que sempre termina). A limpeza é só
+  // preparo do trecho seguinte e pode repetir sem dano: tenta de novo uma vez. Os trechos que testam a Agenda não repetem.
+  try { await limpar(); } catch (e) { if (!/garbage collected/.test(String(e && e.message))) throw e; await quieto(p); await limpar(); }
   await quieto(p);
 }
 

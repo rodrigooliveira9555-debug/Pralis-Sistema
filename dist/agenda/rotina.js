@@ -491,6 +491,8 @@
       { id: 'produtos:cadastrar', rotulo: 'Cadastrar produto', grupo: true },
       { id: 'produtos:alterar', rotulo: 'Editar produto', grupo: true },
       { id: 'produtos:excluir', rotulo: 'Inativar produto', grupo: true },
+      // "Ativar" (verbo da lista do Rodrigo, 30/11/2026): produto inativo que volta a ativo.
+      { id: 'produtos:ativar', rotulo: 'Ativar produto', grupo: true },
     ],
     'compras-agendamento': [{ id: 'compras:agendar', rotulo: 'Lançar/criar agendamento de pedido' }],
     'compras-solicitacao': [{ id: 'compras:enviar-pedido', rotulo: 'Lançar/criar pedido de compra' }],
