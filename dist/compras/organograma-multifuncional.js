@@ -164,6 +164,14 @@
   if (!VISOES.some((v) => v[0] === prefs.visao)) prefs.visao = 'organograma';
   const guardarPrefs = () => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) { /* só nesta visita */ } };
   let tela = null; const abertos = new Set(); let selecionado = 'raiz';
+  /* Posição arrastada (29/11/2026): só o desenho muda, o cadastro não. { id do tópico: [dx, dy] } somado à arrumação automática; o tópico leva
+     junto tudo o que está embaixo dele. Chave nova e própria deste aparelho; "Arrumar sozinho" apaga. */
+  const POS = 'cicluz-organograma-posicoes-v1';
+  let posicoes = {};
+  try { const p = JSON.parse(localStorage.getItem(POS) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) posicoes = p; } catch (e) { /* sem posições */ }
+  const guardarPosicoes = () => { try { if (Object.keys(posicoes).length) localStorage.setItem(POS, JSON.stringify(posicoes)); else localStorage.removeItem(POS); } catch (e) { /* só nesta visita */ } };
+  /** Para onde vai o próximo toque da setinha de cada tópico ('abrir' ou 'fechar'). */
+  const direcao = new Map();
   const caminho = () => (typeof menuCrumb === 'function' ? menuCrumb(2, 'Cadastros Geral Colaboradores', 'DES - Organograma Multifuncional') : 'Saídas · Despesas / Cadastros Geral Colaboradores / DES - Organograma Multifuncional');
   const ICONE_RELOGIO = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
   const ICONE_BEM = '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
@@ -200,7 +208,7 @@
     const item = (x) => tamanho({ filhos: [], ...x });
     const grupo = (l, qual, nome, icone, itens) => {
       const id = 'g:' + l.id + ':' + qual;
-      return tamanho({ id, tipo: 'grupo', qual, lugar: l, nome: nome + ' (' + itens.length + ')', icone, meta: abertos.has(id) ? 'Toque para fechar' : (itens.length ? 'Toque para ver' : 'Nenhum ainda'), filhos: abertos.has(id) ? itens : [] });
+      return tamanho({ id, tipo: 'grupo', qual, lugar: l, nome: nome + ' (' + itens.length + ')', icone, temFilhos: itens.length > 0, meta: abertos.has(id) ? 'Toque para fechar' : (itens.length ? 'Toque para ver' : 'Nenhum ainda'), filhos: abertos.has(id) ? itens : [] });
     };
     const posto = (l, p) => {
       const id = 'p:' + p.id; const h = p.horarioId ? horarioPorId(p.horarioId) : null; const gente = pessoasDoPosto(l, p, d.pessoas);
@@ -210,7 +218,7 @@
         ...(gente.length ? gente.map((x) => item({ id: 'u:' + p.id + ':' + x.id, tipo: 'pessoa', nome: x.name, ref: x, posto: p, lugar: l, icone: ICONE_PESSOA, meta: 'Colaborador' }))
           : [item({ id: 'v:' + p.id, tipo: 'vaga', nome: 'Sem pessoa', posto: p, lugar: l, icone: ICONE_PESSOA, meta: 'Use Vincular pessoa' })]),
       ];
-      return tamanho({ id, tipo: 'posto', ref: p, lugar: l, nome: nomeDoCargo(p.cargoId), icone: ICONE_CARGO, falta: !h,
+      return tamanho({ id, tipo: 'posto', ref: p, lugar: l, nome: nomeDoCargo(p.cargoId), icone: ICONE_CARGO, falta: !h, temFilhos: true,
         meta: (h ? '' : 'Sem horário · ') + gente.length + (gente.length === 1 ? ' pessoa' : ' pessoas') + (nomePagamento(p) ? ' · ' + nomePagamento(p) : ''), filhos });
     };
     const lugar = (l) => {
@@ -226,7 +234,7 @@
       }
       const resumo = [fs.length && l.nivel < 4 ? fs.length + ' ' + (fs.length === 1 ? nomeNivel(l.nivel + 1).toLowerCase() : ['setores', 'locais', 'sublocais'][l.nivel - 1]) : '',
         COM_VINCULO(l) && l.postos.length ? l.postos.length + (l.postos.length === 1 ? ' cargo' : ' cargos') : ''].filter(Boolean).join(' · ');
-      return tamanho({ id: 'l:' + l.id, tipo: 'lugar', ref: l, nome: l.nome, sigla: l.sigla, meta: nomeNivel(l.nivel) + (resumo ? ' · ' + resumo : ''), filhos: [...grupos, ...fs.map(lugar)] });
+      return tamanho({ id: 'l:' + l.id, tipo: 'lugar', ref: l, nome: l.nome, sigla: l.sigla, temFilhos: COM_VINCULO(l) || l.cargoIds.length > 0, meta: nomeNivel(l.nivel) + (resumo ? ' · ' + resumo : ''), filhos: [...grupos, ...fs.map(lugar)] });
     };
     const areas = visiveis(null);
     return tamanho({ id: 'raiz', tipo: 'loja', nome: 'Loja', meta: areas.length + (areas.length === 1 ? ' área' : ' áreas'), filhos: areas.map(lugar) });
@@ -251,7 +259,11 @@
       if (!todos.has(selecionado)) selecionado = 'raiz';
       const zoom = (z) => { prefs.zoom = Math.min(2, Math.max(0.4, Math.round(z * 10) / 10)); guardarPrefs(); render(); };
       const zoomBox = el('div', 'org-mapa-zoom'); zoomBox.append(redondo('Diminuir o organograma', '<path d="M5 12h14"/>', () => zoom(prefs.zoom - 0.1)), el('span', 'org-mapa-zoom-valor', Math.round(prefs.zoom * 100) + '%'), redondo('Aumentar o organograma', '<path d="M12 5v14M5 12h14"/>', () => zoom(prefs.zoom + 0.1)));
-      barra.append(zoomBox);
+      const geral = el('div', 'org-mapa-geral');
+      const planoLoja = planoDaSetinha(arvore);
+      if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma', planoLoja.dir === 'abrir' ? SETA_ABRIR : SETA_FECHAR, () => passoDaSetinha(arvore)));
+      if (Object.keys(posicoes).length) geral.append(redondo('Arrumar sozinho (desfaz o que foi arrastado)', '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', arrumarSozinho));
+      barra.append(geral, zoomBox);
       corpo.append(barra, barraDoTopico(todos.get(selecionado), d), desenhar(arvore, todos, d));
     }
     sec.append(corpo);
@@ -261,18 +273,20 @@
     const area = tela.body.querySelector('.org-mapa-area'); const alvo = area && area.querySelector('.org-mapa-no.selecionado');
     if (alvo) { const a = area.getBoundingClientRect(); const b = alvo.getBoundingClientRect(); if (b.left < a.left || b.right > a.right) area.scrollLeft += b.left - a.left - (a.width - b.width) / 2; }
   }
+  function arrumarSozinho() {
+    U.confirmar('Arrumar o organograma sozinho?', 'Os tópicos arrastados voltam para a arrumação automática. Nada muda nos cadastros.', 'Arrumar', () => { posicoes = {}; guardarPosicoes(); render(); return null; }, { cor: cor(), corTexto: COR_TEXTO });
+  }
   function redondo(rotulo, desenho, acao) { const b = el('button', 'shortcut-circle compras-redondo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = U.svg(desenho); b.onclick = acao; return b; }
 
   /** O que dá para fazer com o tópico selecionado: [rótulo, ação, desenho do ícone (redondo) ou nada (botão com texto)]. */
   function acoesDe(t, d) {
     const l = t.lugar || (t.tipo === 'lugar' ? t.ref : null);
     switch (t.tipo) {
-      case 'loja': return [['Nova área', () => novoLugar(null)], ...escondidos(null, d)];
+      case 'loja': return escondidos(null, d);
       case 'lugar': return [
         ['Editar ' + nomeNivel(l.nivel).toLowerCase(), () => LT().editarLugar({ id: l.id, aoSalvar: () => render() }), LAPIS],
-        ...(l.nivel < 4 ? [['Novo ' + nomeNivel(l.nivel + 1).toLowerCase(), () => novoLugar(l)], ...escondidos(l.id, d)] : []),
+        ...(l.nivel < 4 ? escondidos(l.id, d) : []),
         ...(COM_VINCULO(l) ? [['Vincular cargo', () => editarPosto(l, null)], ['Vincular patrimônio', () => vincularBens(l, d)], ['Vincular produto', () => vincularProdutos(l, d)]] : []),
-        ['Tirar ' + l.nome + ' do organograma', () => tirarDoOrganograma(l), ICONE_TIRAR],
       ];
       case 'grupo': return t.qual === 'cargos' ? [['Vincular cargo', () => editarPosto(l, null)]] : t.qual === 'patrimonio' ? [['Vincular patrimônio', () => vincularBens(l, d)]] : t.qual === 'produtos' ? [['Vincular produto', () => vincularProdutos(l, d)]] : [];
       case 'posto': return [['Editar cargo', () => editarPosto(l, t.ref), LAPIS], ['Vincular pessoa', () => vincularPessoa(l, t.ref, d)]];
@@ -306,23 +320,72 @@
     return barra;
   }
 
+  /** A setinha: cada toque abre mais um nível embaixo do tópico (lugares, grupos, cargos, até as pessoas); com tudo aberto, cada toque fecha um
+   *  nível, de baixo para cima, até ficar só o tópico, e recomeça. Na barra de cima vale para a loja inteira. Devolve null quando não há o que abrir. */
+  function planoDaSetinha(t) {
+    const nos = []; (function ver(n, nv) { nos.push([n, nv]); n.filhos.forEach((f) => ver(f, nv + 1)); })(t, 0);
+    const abrivel = ([n]) => podeAbrir(n) && n.temFilhos;
+    const fechados = nos.filter((x) => abrivel(x) && !abertos.has(x[0].id));
+    const jaAbertos = nos.filter((x) => abrivel(x) && abertos.has(x[0].id));
+    if (!fechados.length && !jaAbertos.length) return null;
+    let dir = direcao.get(t.id) || 'abrir';
+    if (dir === 'abrir' && !fechados.length) dir = 'fechar'; else if (dir === 'fechar' && !jaAbertos.length) dir = 'abrir';
+    const nv = dir === 'abrir' ? Math.min(...fechados.map((x) => x[1])) : Math.max(...jaAbertos.map((x) => x[1]));
+    return { dir, alvos: (dir === 'abrir' ? fechados : jaAbertos).filter((x) => x[1] === nv).map((x) => x[0].id) };
+  }
+  function passoDaSetinha(t) {
+    const plano = planoDaSetinha(t); if (!plano) return;
+    plano.alvos.forEach((id) => (plano.dir === 'abrir' ? abertos.add(id) : abertos.delete(id)));
+    direcao.set(t.id, plano.dir); render(); focarDesenho();
+  }
+  const SETA_ABRIR = '<path d="m6 9 6 6 6-6"/>'; const SETA_FECHAR = '<path d="m6 15 6-6 6 6"/>';
+  const rotuloSetinha = (plano) => (plano.dir === 'abrir' ? 'Abrir mais um nível' : 'Fechar um nível');
+  /** "+" do tópico: o lugar de baixo, no próprio cadastro. "−": tira do organograma (o cadastro fica). */
+  const podeCriar = (t) => t.tipo === 'loja' || (t.tipo === 'lugar' && t.ref.nivel < 4);
+  const criarAbaixo = (t) => novoLugar(t.tipo === 'loja' ? null : t.ref);
+  const rotuloCriar = (t) => (t.tipo === 'loja' ? 'Nova área' : 'Novo ' + nomeNivel(t.ref.nivel + 1).toLowerCase() + ' em ' + t.nome);
+
   function desenhar(arvore, todos, d) {
     const pos = L().calcular(arvore, 'organograma', { recolhidos: new Set(), hgap: 44, vgap: 12 });
-    const M = 16; const cx = pos.caixa;
-    const area = el('div', 'org-mapa-area'); area.tabIndex = 0; area.setAttribute('role', 'tree'); area.setAttribute('aria-label', 'Organograma da loja. Enter: abrir ou fechar; F2: editar.');
+    const M = 16; const R = Math.min(20, Math.max(11, 12 / prefs.zoom)); /* botões do tópico com 24 px na tela no zoom pequeno, sem passar do vão de 48 até o tópico de baixo */
+    const area = el('div', 'org-mapa-area'); area.tabIndex = 0; area.setAttribute('role', 'tree');
+    area.setAttribute('aria-label', 'Organograma da loja. Enter: abrir ou fechar; asterisco: abrir mais um nível; +: novo lugar embaixo; menos: tirar do organograma; F2: editar. Segure e arraste um tópico para mudar de lugar no desenho.');
     const s = (tag, at = {}) => { const e = document.createElementNS(NS, tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
-    const W = cx.w + M * 2; const H = cx.h + M * 2;
-    const svg = s('svg', { viewBox: (cx.x - M) + ' ' + (cx.y - M) + ' ' + W + ' ' + H, width: Math.round(W * prefs.zoom), height: Math.round(H * prefs.zoom), class: 'org-mapa-svg' });
+    // Posição: a automática mais o que foi arrastado no tópico e nos de cima dele.
+    const pai = new Map(); (function ver(n) { n.filhos.forEach((f) => { pai.set(f.id, n.id); ver(f); }); })(arvore);
+    const desloc = (id) => { let x = 0, y = 0; for (let k = id; k; k = pai.get(k)) { const v = posicoes[k]; if (Array.isArray(v)) { x += +v[0] || 0; y += +v[1] || 0; } } return [x, y]; };
+    const onde = new Map(); pos.nos.forEach((p) => { const [x, y] = desloc(p.no.id); onde.set(p.no.id, { p, x: p.x + x, y: p.y + y }); });
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    onde.forEach(({ p, x, y }) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + p.w); y1 = Math.max(y1, y + p.h + 2 * R); });
+    if (!onde.size) { x0 = y0 = 0; x1 = y1 = 1; }
+    const W = x1 - x0 + M * 2; const H = y1 - y0 + M * 2;
+    const svg = s('svg', { viewBox: (x0 - M) + ' ' + (y0 - M) + ' ' + W + ' ' + H, width: Math.round(W * prefs.zoom), height: Math.round(H * prefs.zoom), class: 'org-mapa-svg' });
+    const camadaLig = s('g'); const camadaNos = s('g'); svg.append(camadaLig, camadaNos);
+    const linhas = []; const grupos = new Map();
+    const caminhoDa = (l, extra) => {
+      const a = onde.get(l.de), b = onde.get(l.para); const ea = extra(l.de), eb = extra(l.para);
+      const xa = a.x + ea[0] + a.p.w / 2, ya = a.y + ea[1] + a.p.h, xb = b.x + eb[0] + b.p.w / 2, yb = b.y + eb[1]; const my = (ya + yb) / 2;
+      return `M${xa} ${ya}V${my}H${xb}V${yb}`;
+    };
+    const semExtra = () => [0, 0];
     pos.ligacoes.forEach((l) => {
-      const my = (l.y1 + l.y2) / 2; const filho = todos.get(l.para);
-      const linha = s('path', { d: `M${l.x1} ${l.y1}V${my}H${l.x2}V${l.y2}`, class: 'org-mapa-ligacao' + (filho && filho.tipo === 'falta' ? ' falta' : '') });
+      const filho = todos.get(l.para);
+      const linha = s('path', { d: caminhoDa(l, semExtra), class: 'org-mapa-ligacao' + (filho && filho.tipo === 'falta' ? ' falta' : '') });
       const dono = filho && (filho.tipo === 'lugar' ? filho.ref : filho.lugar);
       if (dono) linha.style.setProperty('--no-cor', dono.cor);
-      svg.append(linha);
+      camadaLig.append(linha); linhas.push({ l, linha });
     });
+    const botaoNoTopico = (cx, rotulo, desenho, acao, cls) => {
+      const b = s('g', { class: 'org-mapa-botao ' + cls, transform: `translate(${cx} 0)`, role: 'button', 'aria-label': rotulo });
+      const dica = s('title'); dica.textContent = rotulo; b.append(dica, s('circle', { r: R }));
+      const li = Math.round(R * 1.27); const ic = s('svg', { x: -li / 2, y: -li / 2, width: li, height: li, viewBox: '0 0 24 24', class: 'org-mapa-botao-icone' }); ic.innerHTML = desenho; b.append(ic);
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', (e) => { e.stopPropagation(); acao(); });
+      return b;
+    };
     pos.nos.forEach((p) => {
-      const t = p.no;
-      const g = s('g', { class: 'org-mapa-no tipo-' + t.tipo + (t.id === selecionado ? ' selecionado' : '') + (podeAbrir(t) && abertos.has(t.id) ? ' aberto' : ''), transform: `translate(${p.x} ${p.y})`, role: 'treeitem', 'aria-label': t.nome + ', ' + t.meta, 'data-id': t.id });
+      const t = p.no; const o = onde.get(t.id);
+      const g = s('g', { class: 'org-mapa-no tipo-' + t.tipo + (t.id === selecionado ? ' selecionado' : '') + (podeAbrir(t) && abertos.has(t.id) ? ' aberto' : ''), transform: `translate(${o.x} ${o.y})`, role: 'treeitem', 'aria-label': t.nome + ', ' + t.meta, 'data-id': t.id });
       if (podeAbrir(t)) g.setAttribute('aria-expanded', String(abertos.has(t.id)));
       if (t.tipo === 'lugar') g.style.setProperty('--no-cor', t.ref.cor);
       const dicaMouse = s('title'); dicaMouse.textContent = t.nome + ' — ' + t.meta; g.append(dicaMouse);
@@ -333,18 +396,70 @@
         const ic = s('svg', { x: ix + (lado - 16) / 2, y: iy + (lado - 16) / 2, width: 16, height: 16, viewBox: '0 0 24 24', class: 'org-mapa-icone' });
         ic.innerHTML = t.tipo === 'loja' ? ICONE_LOJA : t.tipo === 'posto' ? desenhoDoCargo(t.ref) : t.icone; g.append(ic);
       }
-      const x0 = ix + 28 + 9; const alturaTexto = t.linhas.length * 16 + 14; let y = (p.h - alturaTexto) / 2 + 12;
-      t.linhas.forEach((ln) => { const tx = s('text', { class: 'org-mapa-nome', x: x0, y }); tx.textContent = ln; g.append(tx); y += 16; });
-      const meta = s('text', { class: 'org-mapa-meta', x: x0, y: y + 1 }); meta.textContent = L().quebrar(t.meta, 186, medir('500 11px ' + FONTE), 1)[0] || ''; g.append(meta);
-      g.addEventListener('click', () => tocar(t));
+      const xt = ix + 28 + 9; const alturaTexto = t.linhas.length * 16 + 14; let y = (p.h - alturaTexto) / 2 + 12;
+      t.linhas.forEach((ln) => { const tx = s('text', { class: 'org-mapa-nome', x: xt, y }); tx.textContent = ln; g.append(tx); y += 16; });
+      const meta = s('text', { class: 'org-mapa-meta', x: xt, y: y + 1 }); meta.textContent = L().quebrar(t.meta, 186, medir('500 11px ' + FONTE), 1)[0] || ''; g.append(meta);
+      // Logo abaixo da borda de baixo: a setinha (abre/fecha um nível por toque); no selecionado, o "+" à esquerda e o "−" à direita.
+      const knobs = s('g', { class: 'org-mapa-botoes', transform: `translate(${p.w / 2} ${p.h + R - 3})` });
+      const plano = t.tipo === 'loja' ? null : planoDaSetinha(t);
+      if (plano) knobs.append(botaoNoTopico(0, rotuloSetinha(plano) + ' em ' + t.nome, plano.dir === 'abrir' ? SETA_ABRIR : SETA_FECHAR, () => { selecionado = t.id; passoDaSetinha(t); }, 'setinha'));
+      if (t.id === selecionado) {
+        if (podeCriar(t)) knobs.append(botaoNoTopico(-2 * R - 6, rotuloCriar(t), '<path d="M12 6v12M6 12h12"/>', () => criarAbaixo(t), 'mais'));
+        if (t.tipo === 'lugar') knobs.append(botaoNoTopico(2 * R + 6, 'Tirar ' + t.nome + ' do organograma', ICONE_TIRAR, () => tirarDoOrganograma(t.ref), 'menos'));
+      }
+      if (knobs.childNodes.length) g.append(knobs);
+      g.addEventListener('click', () => { if (arrastou) { arrastou = false; return; } tocar(t); });
       g.addEventListener('dblclick', (e) => { e.preventDefault(); const a = acoesDe(t, d).find((x) => x[2] === LAPIS); if (a) a[1](); });
-      svg.append(g);
+      if (t.tipo !== 'loja') g.addEventListener('pointerdown', (e) => pegar(e, t, g));
+      camadaNos.append(g); grupos.set(t.id, { g, o });
     });
+
+    /* Segurar e arrastar: o mouse arrasta depois de 6 px; no dedo, segurar 0,35 s sem mexer e então arrastar (mexer antes disso rola o quadro). */
+    let arrastou = false;
+    function pegar(e, t, g) {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      const toque = e.pointerType === 'touch'; const ini = { x: e.clientX, y: e.clientY, sl: area.scrollLeft }; let ultimoY = e.clientY;
+      const rolaPagina = (() => { for (let n = area.parentElement; n; n = n.parentElement) { const oy = getComputedStyle(n).overflowY; if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n; } return document.scrollingElement; })();
+      let modo = toque ? 'esperando' : 'pronto'; let dx = 0, dy = 0;
+      const sub = new Set(); (function ver(n) { sub.add(n.id); n.filhos.forEach(ver); })(t);
+      const timer = toque ? setTimeout(() => { if (modo === 'esperando') { modo = 'pronto'; g.classList.add('segurado'); } }, 350) : null;
+      const extra = (id) => (sub.has(id) ? [dx, dy] : [0, 0]);
+      const mover = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        const mx = ev.clientX - ini.x, my = ev.clientY - ini.y;
+        if (modo === 'esperando') { if (Math.hypot(mx, my) > 8) { modo = 'rolando'; clearTimeout(timer); } else return; }
+        if (modo === 'rolando') { area.scrollLeft = ini.sl - mx; if (rolaPagina) rolaPagina.scrollTop -= ev.clientY - ultimoY; ultimoY = ev.clientY; return; }
+        if (modo === 'pronto') { if (Math.hypot(mx, my) < 6) return; modo = 'arrastando'; area.classList.add('arrastando-topico'); }
+        ev.preventDefault();
+        dx = Math.round(mx / prefs.zoom); dy = Math.round(my / prefs.zoom);
+        sub.forEach((id) => { const x = grupos.get(id); if (x) x.g.setAttribute('transform', `translate(${x.o.x + dx} ${x.o.y + dy})`); });
+        linhas.forEach(({ l, linha }) => { if (sub.has(l.de) || sub.has(l.para)) linha.setAttribute('d', caminhoDa(l, extra)); });
+      };
+      const soltar = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        clearTimeout(timer); window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
+        g.classList.remove('segurado'); area.classList.remove('arrastando-topico');
+        if (modo === 'rolando') { arrastou = true; return; }
+        if (modo !== 'arrastando' || ev.type === 'pointercancel') return;
+        arrastou = true;
+        const v = Array.isArray(posicoes[t.id]) ? posicoes[t.id] : [0, 0];
+        posicoes[t.id] = [(+v[0] || 0) + dx, (+v[1] || 0) + dy]; guardarPosicoes();
+        selecionado = t.id; render(); focarDesenho();
+      };
+      window.addEventListener('pointermove', mover, { passive: false }); window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
+    }
+
+    area.addEventListener('pointerdown', () => { arrastou = false; }, true);
     area.append(svg);
     U.arrastarParaRolar(area);
     area.addEventListener('keydown', (e) => {
       const t = todos.get(selecionado); if (!t) return;
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(t); render(); focarDesenho(); } else if (e.key === 'F2') { const a = acoesDe(t, d).find((x) => x[2] === LAPIS); if (a) { e.preventDefault(); a[1](); } }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(t); render(); focarDesenho(); }
+      else if (e.key === '*') { e.preventDefault(); passoDaSetinha(t); }
+      else if (e.key === '+' && podeCriar(t)) { e.preventDefault(); criarAbaixo(t); }
+      else if (e.key === '-' && t.tipo === 'lugar') { e.preventDefault(); tirarDoOrganograma(t.ref); }
+      else if (e.key === 'F2') { const a = acoesDe(t, d).find((x) => x[2] === LAPIS); if (a) { e.preventDefault(); a[1](); } }
     });
     return area;
   }

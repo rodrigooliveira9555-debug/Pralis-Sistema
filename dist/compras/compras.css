@@ -1218,8 +1218,9 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-mapa-topico-nome small { font-size: 11px; color: var(--muted, #6e6e73); }
 .org-mapa-topico-nome b { font-size: 14px; font-weight: 600; color: var(--layout-ink, #27272a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .org-mapa-topico-acoes { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
-.org-mapa-topico-acoes .compras-redondo, .org-mapa-zoom .compras-redondo { width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
-.org-mapa-zoom { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.org-mapa-topico-acoes .compras-redondo, .org-mapa-zoom .compras-redondo, .org-mapa-geral .compras-redondo { width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.org-mapa-geral { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.org-mapa-zoom { display: flex; align-items: center; gap: 6px; }
 .org-mapa-zoom-valor { min-width: 40px; text-align: center; font-size: 12px; color: var(--muted, #6e6e73); }
 .org-mapa-topico-dica { font-size: 11px; color: var(--muted, #6e6e73); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .org-mapa-area { overflow-x: auto; overflow-y: hidden; min-height: 240px; border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; background: color-mix(in srgb, var(--muted, #6e6e73) 6%, var(--theme-card, #fff)); outline: none; }
@@ -1227,7 +1228,16 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-mapa-svg { display: block; margin: 0 auto; font-family: Montserrat, Arial, sans-serif; }
 .org-mapa-ligacao { fill: none; stroke: color-mix(in srgb, var(--no-cor, var(--menu-accent)) 55%, transparent); stroke-width: 2; }
 .org-mapa-ligacao.falta { stroke-dasharray: 4 4; }
-.org-mapa-no { cursor: pointer; }
+.org-mapa-no { cursor: pointer; touch-action: none; }
+.org-mapa-no.segurado .org-mapa-caixa { stroke: var(--menu-accent); stroke-width: 2.5; stroke-dasharray: 5 3; }
+.org-mapa-area.arrastando-topico, .org-mapa-area.arrastando-topico .org-mapa-no { cursor: grabbing; }
+/* Botões na borda de baixo do tópico: setinha (abre/fecha um nível), + (novo lugar embaixo) e − (tirar do organograma). */
+.org-mapa-botao { cursor: pointer; }
+.org-mapa-botao circle { fill: var(--theme-card, #fff); stroke: var(--layout-line, #dedee3); stroke-width: 1.2; }
+.org-mapa-botao:hover circle { stroke: var(--menu-accent); }
+.org-mapa-botao-icone { fill: none; stroke: var(--muted, #6e6e73); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.org-mapa-botao:is(.mais, .menos) circle { fill: var(--menu-accent); stroke: none; }
+.org-mapa-botao:is(.mais, .menos) .org-mapa-botao-icone { stroke: #fff; }
 .org-mapa-caixa { fill: var(--theme-card, #fff); stroke: var(--layout-line, #dedee3); stroke-width: 1; }
 .org-mapa-no:hover .org-mapa-caixa { stroke: var(--menu-accent); }
 .org-mapa-no.selecionado .org-mapa-caixa { stroke: var(--menu-accent); stroke-width: 2.5; }
