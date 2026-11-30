@@ -302,7 +302,7 @@
     contagem: { especie: '', moedas: '', registrada: null }, // registrada = { total, esperado, diferenca, correcoes[] }
     folha: { anexo: null, campos: null, travados: true, correcao: '', periodoDe: '' }, relatorioGerado: false,
     // Maquininhas do caixa (P-66, Washington, 30/11/2026): a da abertura e, se uma falhar, descarregar ou for trocada no dia, quantas mais forem usadas; a SOMA dos relatórios tem de bater com o cartão vendido.
-    maq: { salvo: false, itens: [{ id: estado.abertura.maquininhaId, rotulo: estado.abertura.maquininha, comprovante: null, valores: null }] }, folhaFechamento: null, lacre: '', observacao: '', resultado: null,
+    maq: { itens: [{ id: estado.abertura.maquininhaId, rotulo: estado.abertura.maquininha, comprovante: null, valores: null }] }, folhaFechamento: null, lacre: '', observacao: '', resultado: null,
   });
   /** "Encerrar vendas": grava o corte e abre o fechamento (sem volta). */
   function iniciarFechamento() { estado.status = 'em_fechamento'; estado.fechamento = novoFechamento(); }
@@ -325,7 +325,7 @@
     if (!f.folhaFechamento) return 'Anexe ao menos uma foto da folha de fechamento antes de fechar o caixa.';
     if (!f.relatorioGerado) return 'Gere o relatório completo de vendas antes de fechar o caixa.';
     if (!f.contagem.registrada) return 'Informe a contagem física (cédulas e moedas) em Vendas e gere o relatório antes de fechar o caixa.';
-    if (!f.maq.salvo) return 'Salve a conferência da maquininha antes de fechar o caixa.';
+    if (f.maq.itens.some((i) => !i.comprovante)) return 'Anexe o relatório de cada maquininha antes de fechar o caixa.';
     if (pendentesSemLacre().length) return 'Há dinheiro sem lacre aguardando confirmação neste caixa. Confirme o recebimento ou marque “Não recebi” antes de fechar.';
     const r = resumo();
     const esperado = r.saldo; // recalculado no fechamento, como no servidor

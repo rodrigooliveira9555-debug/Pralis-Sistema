@@ -163,7 +163,14 @@
       K.gerarRefresh();
       acoes.append(b);
       extra = [lista, msg];
-    } else if (f.etapa === 2) acoes.append(botao('Ver relatório final', () => { f.etapa = 3; atualizar(); }, 'btn'));
+    } else if (f.etapa === 2) {
+      // Sem "salvar conferência": basta cada maquininha ter o relatório anexado para ver o relatório final.
+      const pend = f.maq.itens.filter((i) => !i.comprovante).map((i) => 'Anexe o relatório da maquininha ' + i.rotulo + '.');
+      const b = botao('Ver relatório final', () => { f.etapa = 3; atualizar(); }, 'btn');
+      b.disabled = pend.length > 0;
+      if (pend.length) { const lista = el('ul', 'caixa-lista-pend'); lista.append(...pend.map((x) => el('li', null, x))); extra = [lista]; }
+      acoes.append(b);
+    }
     else if (f.etapa === 3) acoes.append(botao('Ir para fechamento', () => { f.etapa = 4; atualizar(); }, 'btn'));
     if (!extra) return acoes;
     const caixa = el('div');

@@ -23,6 +23,7 @@
     if (!f.lacre) l.push('Informe o lacre de fechamento.');
     if (f.contagem.registrada && f.contagem.registrada.diferenca !== 0 && !f.observacao.trim()) l.push(f.contagem.registrada.diferenca < 0 ? 'Explique a falta na observação.' : 'Explique a sobra na observação.');
     if (!f.gerenteOk) l.push(f.gerenteBusca && f.gerenteBusca.motivo ? 'Gerente responsável: ' + f.gerenteBusca.motivo : 'Escolha o gerente responsável.');
+    if (f.maq.itens.some((i) => !i.comprovante)) l.push('Anexe o relatório de cada maquininha.');
     if (!f.folhaFechamento) l.push('Anexe a foto da folha de fechamento.');
     return l;
   }

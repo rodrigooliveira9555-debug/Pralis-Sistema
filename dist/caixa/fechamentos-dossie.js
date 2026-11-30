@@ -82,11 +82,7 @@
     });
     const parar = linhas.filter((l) => l.dif || l.semFolha || l.semMaq).length;
     s.querySelector('.compras-secao-cab').append(U.situacao(parar ? parar + (parar === 1 ? ' linha' : ' linhas') + ' para conferir' : 'Tudo confere', parar ? 'atencao' : 'positivo'));
-    s.append(U.tabela([
-      ['Forma', (l) => l.nome], ['Folha', (l) => (l.folha === null ? '—' : moeda(l.folha)), 'caixa-num'], ['PDV', (l) => moeda(l.pdv), 'caixa-num'],
-      ['Maquininha', (l) => (l.maq === undefined ? '—' : l.maq === null ? 'sem leitura' : moeda(l.maq)), 'caixa-num'],
-      ['Situação', (l) => (l.dif ? U.situacao('▲▼ Diferença ' + moeda(l.dif), 'negativo') : l.semFolha || l.semMaq ? U.situacao('Sem leitura', 'negativo') : U.situacao('✓ Confere', 'positivo'))],
-    ], linhas));
+    s.append(C.comparativo(linhas.map((l) => C.compararLinha({ rotulo: l.nome, folha: l.folha, pdv: l.pdv, maq: l.maq }))));
     const depois = [U.nota('Folha e maquininha só informam: divergência delas não vira quebra. Só a diferença da contagem física gera quebra.')];
     if (h.maquininhas && h.maquininhas.length > 1) depois.push(U.nota('Maquininha = soma dos relatórios de ' + h.maquininhas.map((m) => m.rotulo).join(' + ') + '.'));
     if (h.folha.correcao) depois.push(el('p', 'caixa-alerta', 'Correção manual da folha: ' + h.folha.correcao));
