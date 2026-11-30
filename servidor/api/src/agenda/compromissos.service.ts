@@ -75,13 +75,18 @@ export type AcaoAtividade = { id: string; acao: string; quantidade: number; grup
 export type Subatividade = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string;
   executorId?: string; prazoDias?: number | null; prazoHora?: string; concluidaPor?: string; provaArquivoId?: string;
+  horaForaTipo?: string;
 };
 export type Subtarefa = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string;
   executorId?: string; supervisorIds?: string[]; prazoDias?: number | null; prazoHora?: string; concluidaPor?: string; provaArquivoId?: string;
   acoes?: AcaoAtividade[];
   subatividades?: Subatividade[];
+  horaForaTipo?: string;
 };
+/** A remuneração da hora fora que vale (0018): a da subatividade, senão a da atividade, senão a do compromisso. */
+export const remuneracaoFora = (c: Pick<LinhaCompromisso, "horaForaTipo">, s?: Pick<Subtarefa, "horaForaTipo">, sa?: Pick<Subatividade, "horaForaTipo">) =>
+  sa?.horaForaTipo || s?.horaForaTipo || c.horaForaTipo || "";
 /** O executor de verdade: o gravado; sem ele, o da atividade (subatividade) ou o gestor (atividade). */
 export const executorDaAtividade = (c: Pick<LinhaCompromisso, "gestorId">, s: Pick<Subtarefa, "executorId">) => s.executorId || c.gestorId;
 export const executorDaSub = (c: Pick<LinhaCompromisso, "gestorId">, s: Pick<Subtarefa, "executorId">, sa: Pick<Subatividade, "executorId">) => sa.executorId || executorDaAtividade(c, s);
@@ -103,14 +108,15 @@ const atividadesDe = (c: Pick<LinhaCompromisso, "id" | "subtarefas" | "gestorId"
   return subtarefasDe(c).map((s) => ({
     id: s.id, titulo: s.titulo, concluida: s.concluida, concluidaEm: s.concluidaEm || "",
     executorId: s.executorId || c.gestorId, supervisorIds: s.supervisorIds ?? [], prazoDias: s.prazoDias ?? null, prazoHora: s.prazoHora ?? "",
-    concluidaPor: s.concluidaPor ?? "", provaArquivoId: s.provaArquivoId ?? "",
+    concluidaPor: s.concluidaPor ?? "", provaArquivoId: s.provaArquivoId ?? "", horaForaTipo: s.horaForaTipo ?? "",
     acoes: (s.acoes ?? []).map((a) => ({
       ...a,
       feitas: progresso.find((p) => p.compromissoId === c.id && p.ocorrencia === oc && p.atividadeId === s.id && p.acaoId === a.id)?.feitas ?? 0
     })),
     subatividades: (s.subatividades ?? []).map((x) => ({
       id: x.id, titulo: x.titulo, concluida: x.concluida, concluidaEm: x.concluidaEm || "", executorId: executorDaSub(c, s, x),
-      prazoDias: x.prazoDias ?? null, prazoHora: x.prazoHora ?? "", concluidaPor: x.concluidaPor ?? "", provaArquivoId: x.provaArquivoId ?? ""
+      prazoDias: x.prazoDias ?? null, prazoHora: x.prazoHora ?? "", concluidaPor: x.concluidaPor ?? "", provaArquivoId: x.provaArquivoId ?? "",
+      horaForaTipo: x.horaForaTipo ?? ""
     }))
   }));
 };
@@ -149,7 +155,7 @@ function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas
     concluida: c.concluida, concluidaEm: c.concluidaEm ? c.concluidaEm.toISOString() : "",
     origemId: c.origemId ?? "", ocorrencia: c.ocorrencia ?? "",
     vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", vinculoRef: c.vinculoRef ?? "",
-    areaId: c.areaId ?? "", rotinaArea: c.rotinaArea, rotinaModeloId: c.rotinaModeloId ?? "", rotinaPessoas,
+    areaId: c.areaId ?? "", rotinaArea: c.rotinaArea, rotinaModeloId: c.rotinaModeloId ?? "", rotinaPessoas, horaForaTipo: c.horaForaTipo,
     criadoEm: c.criadoEm.toISOString(), atualizadoEm: c.atualizadoEm.toISOString(),
     versao: c.versao, acesso
   };
@@ -275,9 +281,10 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
     data: c.data ?? "", hora: c.hora ?? "", horaFim: c.horaFim ?? "",
     repeticao: r ? { tipo: r.tipo as never, intervalo: r.intervalo, unidade: r.unidade as never, diasSemana: r.diasSemana, fim: { tipo: r.fim.tipo as never, data: r.fim.data, vezes: r.fim.vezes } } : null,
     alerta: c.alertaMinutos, prioridade: c.prioridade as Formulario["prioridade"], sinalizado: c.sinalizado, etiquetas: c.etiquetas,
-    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "" })) ?? [] })),
+    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, horaForaTipo: s.horaForaTipo as never, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora, horaForaTipo }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "", horaForaTipo: (horaForaTipo ?? "") as never })) ?? [] })),
     pessoas, avaliacaoTipo: c.avaliacaoTipo as Formulario["avaliacaoTipo"], colunaId: c.colunaId ?? "",
-    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? "", rotinaArea: c.rotinaArea
+    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? "", rotinaArea: c.rotinaArea,
+    horaForaTipo: c.horaForaTipo as never
   };
 }
 
@@ -334,13 +341,14 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
       return {
         id: x.id || "sa-" + randomUUID(), titulo: x.titulo.trim(), concluida: feita, concluidaEm: feita ? a0?.concluidaEm ?? "" : "",
         executorId: (x.executorId !== undefined ? x.executorId : a0?.executorId) || "", prazoDias: dias, prazoHora: hora,
-        concluidaPor: feita ? a0?.concluidaPor ?? "" : "", provaArquivoId: a0?.provaArquivoId ?? ""
+        concluidaPor: feita ? a0?.concluidaPor ?? "" : "", provaArquivoId: a0?.provaArquivoId ?? "",
+        horaForaTipo: (x.horaForaTipo !== undefined ? x.horaForaTipo : a0?.horaForaTipo) ?? ""
       };
     });
     return {
       id: s.id || "sub-" + randomUUID(), titulo: s.titulo.trim(), concluida, concluidaEm: concluida ? antes?.concluidaEm ?? "" : "",
       executorId, supervisorIds, prazoDias, prazoHora, concluidaPor: concluida ? antes?.concluidaPor ?? "" : "", provaArquivoId: antes?.provaArquivoId ?? "",
-      acoes, subatividades
+      acoes, subatividades, horaForaTipo: (s.horaForaTipo !== undefined ? s.horaForaTipo : antes?.horaForaTipo) ?? ""
     };
   });
   if (!f.vinculoTela && subtarefas.some((s) => s.acoes!.length)) throw invalido("Ações que contam precisam de uma tela ligada ao compromisso. Escolha a tela ou tire as ações das atividades.");
@@ -371,7 +379,9 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
     vinculoTela: nuloSeVazio(f.vinculoTela), vinculoTitulo: f.vinculoTela ? nuloSeVazio(f.vinculoTitulo.trim()) : null,
     // Área (P-58): só muda quando a tela manda o campo; a tela antiga, que não conhece a área, não a apaga.
     areaId: f.areaId === undefined ? c?.areaId ?? null : nuloSeVazio(f.areaId),
-    rotinaArea
+    rotinaArea,
+    // Hora fora do expediente (0018): só muda quando a tela manda o campo.
+    horaForaTipo: f.horaForaTipo === undefined ? c?.horaForaTipo ?? "" : f.horaForaTipo
   } satisfies Partial<NovoCompromisso>;
 
   if (linha.rotinaArea && !linha.areaId) throw invalido("A rotina da área precisa de uma área: escolha a área do compromisso.");
@@ -559,14 +569,14 @@ export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclus
           })), atualizadoPor: perfil.usuarioId
         });
         await repo.limparAdiamentos(tx, empresaId, id);
-        await registrarHoraFora(tx, perfil, copiaId, agora);
+        await registrarHoraFora(tx, perfil, copiaId, agora, { remuneracao: remuneracaoFora(c) });
         const copia = (await repo.compromisso(tx, empresaId, copiaId))!;
         return { resultado: "repetiu" as const, compromisso: await respostaDe(tx, perfil, linha), copia: await respostaDe(tx, perfil, copia) };
       }
     }
     const linha = await repo.atualizarCompromisso(tx, empresaId, id, { concluida: true, concluidaEm: agora, concluidaPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
     await repo.limparAdiamentos(tx, empresaId, id);
-    await registrarHoraFora(tx, perfil, id, agora);
+    await registrarHoraFora(tx, perfil, id, agora, { remuneracao: remuneracaoFora(c) });
     return { resultado: "concluiu" as const, compromisso: await respostaDe(tx, perfil, linha), copia: null };
   });
 }
@@ -596,6 +606,8 @@ export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: s
     const agora = new Date().toISOString();
     const novas = subs.map((x) => (x.id === subId ? { ...x, concluida, concluidaEm: concluida ? agora : "", concluidaPor: concluida ? perfil.usuarioId : "", provaArquivoId: prova } : x));
     const linha = await repo.atualizarCompromisso(tx, empresaId, id, { subtarefas: novas, atualizadoPor: perfil.usuarioId });
+    // Atividade feita fora do expediente: a linha dela, com a remuneração que vale nela (0018). Só registro.
+    if (concluida) await registrarHoraFora(tx, perfil, id, new Date(agora), { atividadeId: s.id, remuneracao: remuneracaoFora(c, s) });
     return { c: linha, fechar: concluida && !linha.concluida && novas.every((x) => x.concluida) };
   });
   if (r.fechar) {
@@ -631,6 +643,7 @@ export async function marcarSubatividade(perfil: PerfilSessao, id: string, subId
     const agora = new Date().toISOString();
     const novaS: Subtarefa = { ...s, subatividades: (s.subatividades ?? []).map((x) => (x.id === saId ? { ...x, concluida, concluidaEm: concluida ? agora : "", concluidaPor: concluida ? eu : "", provaArquivoId: prova } : x)) };
     const linha = await repo.atualizarCompromisso(tx, empresaId, id, { subtarefas: subs.map((x) => (x.id === subId ? novaS : x)), atualizadoPor: eu });
+    if (concluida) await registrarHoraFora(tx, perfil, id, new Date(agora), { atividadeId: sa.id, remuneracao: remuneracaoFora(c, s, sa) });
     const oc = ocorrenciaDe(linha);
     const progresso = (s.acoes ?? []).length ? (await repo.progressoDe(tx, empresaId, [id])).filter((p) => p.ocorrencia === oc) : [];
     return { c: linha, completa: concluida && !s.concluida && atividadeCompleta(novaS, progresso) };

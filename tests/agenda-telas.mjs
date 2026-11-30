@@ -1262,6 +1262,29 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
+/* ---------- 5j) Hora fora do expediente: compromisso define, atividade herda (0018, P-58 (c)) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const criado = await p.evaluate(() => CicluzAgendaDados.salvarItem('', { titulo: 'Fechar o caixa', listaId: 'lista-diretor-operacoes', subtarefas: [{ titulo: 'Contar as notas' }] }));
+  ok(!criado.erro, 'Compromisso criado' + (criado.erro ? ': ' + criado.erro : ''));
+  let c = await item(p, 'Fechar o caixa');
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  await dialogo(p).getByLabel('Hora fora do expediente', { exact: true }).selectOption('extra-50');
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  const sel = dialogo(p).getByLabel('Hora fora do expediente', { exact: true });
+  ok((await sel.locator('option').first().textContent()) === 'Como o compromisso (Hora extra 50%)', 'A atividade mostra que herda a escolha do compromisso');
+  await sel.selectOption('comum');
+  await confirmar(p);
+  await confirmar(p);
+  await confirmar(p);
+  c = await item(p, 'Fechar o caixa');
+  ok(c.horaForaTipo === 'extra-50' && c.subtarefas[0].horaForaTipo === 'comum', 'Compromisso com extra 50% e a atividade com hora comum (veio ' + c.horaForaTipo + '/' + c.subtarefas[0].horaForaTipo + ')');
+  await limparAgenda(p);
+  await p.close();
+}
+
 /* ---------- 6) Matriz de layout ---------- */
 {
   // Dados de exemplo pela API (títulos e nomes compridos para forçar o layout).

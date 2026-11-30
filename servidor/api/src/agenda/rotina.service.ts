@@ -134,7 +134,8 @@ export async function desempenho(perfil: PerfilSessao, de: string, ate: string, 
     rr.contas(perfil.empresa.id), rr.responsabilidades(perfil.empresa.id, de, ate, so), rr.horasForaPorDia(perfil.empresa.id, de, ate, so)
   ]);
   const vazio = (usuarioId: string, nome: string): DesempenhoPessoa => ({
-    usuarioId, nome, recebidas: 0, noPrazo: 0, foraDoPrazo: 0, naoFeitas: 0, emAberto: 0, tempoMedioRespostaHoras: null, minutosForaExpediente: 0, diasForaSemExpediente: 0
+    usuarioId, nome, recebidas: 0, noPrazo: 0, foraDoPrazo: 0, naoFeitas: 0, emAberto: 0, tempoMedioRespostaHoras: null, minutosForaExpediente: 0, diasForaSemExpediente: 0,
+    minutosPorRemuneracao: {}
   });
   const saida = new Map<string, DesempenhoPessoa>();
   const tempos = new Map<string, number[]>();
@@ -154,7 +155,11 @@ export async function desempenho(perfil: PerfilSessao, de: string, ate: string, 
   for (const h of horas) {
     const d = saida.get(h.usuarioId);
     if (!d) continue;
-    if (h.minutos !== null) d.minutosForaExpediente += Number(h.minutos);
+    if (h.minutos !== null) {
+      d.minutosForaExpediente += Number(h.minutos);
+      const k = h.remuneracao ?? "";
+      d.minutosPorRemuneracao[k] = (d.minutosPorRemuneracao[k] ?? 0) + Number(h.minutos);
+    }
     if (h.semExpediente) d.diasForaSemExpediente += 1;
   }
   for (const [id, t] of tempos) {

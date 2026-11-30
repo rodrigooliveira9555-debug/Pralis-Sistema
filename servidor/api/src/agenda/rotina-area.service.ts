@@ -48,11 +48,11 @@ function primeiraData(m: LinhaCompromisso, hoje: string): string | null {
   return atual.data;
 }
 
-/** O que é definição do modelo (vai para as cópias); o estado de cada cópia não está aqui. */
+/** O que é definição do modelo (vai para as cópias); o estado de cada cópia não está aqui (nem a bandeira: é da pessoa). */
 const definicao = (m: LinhaCompromisso) => ({
   grupoId: m.grupoId, titulo: m.titulo, notas: m.notas, url: m.url, local: m.local, localLat: m.localLat, localLng: m.localLng,
   localAviso: m.localAviso, localRaio: m.localRaio, hora: m.hora, horaFim: m.horaFim, alertaMinutos: m.alertaMinutos,
-  prioridade: m.prioridade, sinalizado: m.sinalizado, etiquetas: m.etiquetas, avaliacaoTipo: m.avaliacaoTipo,
+  prioridade: m.prioridade, etiquetas: m.etiquetas, avaliacaoTipo: m.avaliacaoTipo, horaForaTipo: m.horaForaTipo,
   vinculoTela: m.vinculoTela, vinculoTitulo: m.vinculoTitulo, areaId: m.areaId,
   repeticaoTipo: m.repeticaoTipo, repeticaoIntervalo: m.repeticaoIntervalo, repeticaoUnidade: m.repeticaoUnidade,
   repeticaoDiasSemana: m.repeticaoDiasSemana, repeticaoFimTipo: m.repeticaoFimTipo, repeticaoFimData: m.repeticaoFimData,
@@ -65,12 +65,12 @@ function atividadesDaCopia(m: LinhaCompromisso, usuarioId: string, antes: Subtar
     const a = antes.find((x) => x.id === s.id);
     return {
       id: s.id, titulo: s.titulo, executorId: usuarioId, supervisorIds: s.supervisorIds ?? [], prazoDias: s.prazoDias ?? null, prazoHora: s.prazoHora ?? "",
-      acoes: s.acoes ?? [],
+      acoes: s.acoes ?? [], horaForaTipo: s.horaForaTipo ?? "",
       concluida: a?.concluida ?? false, concluidaEm: a?.concluidaEm ?? "", concluidaPor: a?.concluidaPor ?? "", provaArquivoId: a?.provaArquivoId ?? "",
       subatividades: (s.subatividades ?? []).map((x) => {
         const b = (a?.subatividades ?? []).find((y) => y.id === x.id);
         return {
-          id: x.id, titulo: x.titulo, executorId: "", prazoDias: x.prazoDias ?? null, prazoHora: x.prazoHora ?? "",
+          id: x.id, titulo: x.titulo, executorId: "", prazoDias: x.prazoDias ?? null, prazoHora: x.prazoHora ?? "", horaForaTipo: x.horaForaTipo ?? "",
           concluida: b?.concluida ?? false, concluidaEm: b?.concluidaEm ?? "", concluidaPor: b?.concluidaPor ?? "", provaArquivoId: b?.provaArquivoId ?? ""
         };
       })
@@ -138,7 +138,7 @@ async function aplicar(tx: TransacaoBanco, empresaId: string, passos: Passo[], h
       const id = idDaCopia(m.id, p.usuarioId);
       const ordem = (await repo.maiorOrdem(tx, empresaId, m.grupoId)) + 1;
       const criou = await repo.inserirCompromisso(tx, {
-        ...definicao(m), empresaId, id, gestorId: m.gestorId, data: primeiraData(m, hoje), repeticaoAncora: m.repeticaoAncora, colunaId: m.colunaId,
+        ...definicao(m), sinalizado: m.sinalizado, empresaId, id, gestorId: m.gestorId, data: primeiraData(m, hoje), repeticaoAncora: m.repeticaoAncora, colunaId: m.colunaId,
         subtarefas: atividadesDaCopia(m, p.usuarioId, []), ordem: String(ordem), rotinaModeloId: m.id, rotinaModeloVersao: m.versao,
         vinculoRef: refDaCopia(m.id, p.usuarioId), criadoPor: m.gestorId, atualizadoPor: m.gestorId
       });

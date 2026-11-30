@@ -86,6 +86,11 @@
   titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
   `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
   feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
+  **Hora fora do expediente (0018, P-58 (c), 30/11/2026):** `agenda_compromissos.hora_fora_tipo` ('' = não definida,
+  `nao-remunerada`, `comum`, `extra-50`, `extra-100`); no jsonb, `horaForaTipo` na atividade e na subatividade ('' = a de
+  cima; `remuneracaoFora` em `compromissos.service.ts` resolve). `agenda_horas_fora` ganhou `atividade_id` ('' = o
+  compromisso) e `remuneracao` (a que valia, guardada na hora); único por compromisso, pessoa e atividade. Nomes em
+  `REMUNERACOES_FORA` (regras.ts). Desempenho: `minutosPorRemuneracao`. Só registro. Desfazer: `servidor/db/rollback/0018_*.sql`.
   **Avaliação pelo supervisor (0017, P-58, 30/11/2026):** `agenda_avaliacoes.atividade_id` ('' = nota do compromisso) e o
   papel `supervisor` (avaliado = executor; nunca o próprio autor); único por compromisso, atividade, avaliado, papel e autor.
   Regra única em `regras.ts` (`podeAvaliarAtividade`, `tipoDoSupervisor`, `notasDaAtividade`); rota de sempre

@@ -168,14 +168,19 @@ export async function responsabilidades(empresaId: string, de: string, ate: stri
     );
 }
 
-/** Hora fora do expediente do período: o maior registro de cada dia (regra simplificada do áudio). */
+/**
+ * Hora fora do expediente do período: o maior registro de cada dia (regra simplificada do áudio), com a remuneração desse
+ * registro (0018; em empate, a mais alta: extra 100% > extra 50% > comum > não remunerada > não definida).
+ */
 export async function horasForaPorDia(empresaId: string, de: string, ate: string, usuarioId: string | null) {
+  const ordem = sql`array_position(array['extra-100','extra-50','comum','nao-remunerada','']::text[], ${agendaHorasFora.remuneracao})`;
   return banco
     .select({
       usuarioId: agendaHorasFora.usuarioId,
       dia: agendaHorasFora.dia,
       minutos: sql<number | null>`max(${agendaHorasFora.minutos})`,
-      semExpediente: sql<boolean>`bool_or(${agendaHorasFora.minutos} is null)`
+      semExpediente: sql<boolean>`bool_or(${agendaHorasFora.minutos} is null)`,
+      remuneracao: sql<string>`(array_agg(${agendaHorasFora.remuneracao} order by ${agendaHorasFora.minutos} desc nulls last, ${ordem}))[1]`
     })
     .from(agendaHorasFora)
     .where(

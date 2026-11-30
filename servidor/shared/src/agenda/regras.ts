@@ -73,6 +73,15 @@ export const ORDENACOES = [
   ["titulo", "Título"]
 ] as const;
 
+/** Hora fora do expediente (0018, P-58 (c), Zé 27/11/2026): configuração da Agenda, só registro (nada vai para a folha). */
+export const REMUNERACOES_FORA = [
+  ["nao-remunerada", "Não remunerada"],
+  ["comum", "Hora comum"],
+  ["extra-50", "Hora extra 50%"],
+  ["extra-100", "Hora extra 100%"]
+] as const;
+export const nomeRemuneracao = (id: string | undefined) => (REMUNERACOES_FORA.find(([k]) => k === id) || ["", "Não definida"])[1];
+
 export const PERMISSOES = [["ver", "Ver"], ["editar", "Editar"], ["concluir", "Concluir"], ["excluir", "Excluir"]] as const;
 export const TIPOS_AVALIACAO = [
   ["", "Sem avaliação"],

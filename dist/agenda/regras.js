@@ -31,6 +31,7 @@ var regras = (() => {
     ORDENACOES: () => ORDENACOES,
     PERMISSOES: () => PERMISSOES,
     PRIORIDADES: () => PRIORIDADES,
+    REMUNERACOES_FORA: () => REMUNERACOES_FORA,
     REPETICOES: () => REPETICOES,
     TIPOS_AVALIACAO: () => TIPOS_AVALIACAO,
     acesso: () => acesso,
@@ -41,6 +42,7 @@ var regras = (() => {
     horaValida: () => horaValida,
     inicioDaSemana: () => inicioDaSemana,
     isoData: () => isoData,
+    nomeRemuneracao: () => nomeRemuneracao,
     normalizarEtiquetas: () => normalizarEtiquetas,
     normalizarPessoas: () => normalizarPessoas,
     notasDaAtividade: () => notasDaAtividade,
@@ -86,6 +88,13 @@ var regras = (() => {
     ["prioridade", "Prioridade"],
     ["titulo", "Título"]
   ];
+  var REMUNERACOES_FORA = [
+    ["nao-remunerada", "Não remunerada"],
+    ["comum", "Hora comum"],
+    ["extra-50", "Hora extra 50%"],
+    ["extra-100", "Hora extra 100%"]
+  ];
+  var nomeRemuneracao = (id) => (REMUNERACOES_FORA.find(([k]) => k === id) || ["", "Não definida"])[1];
   var PERMISSOES = [["ver", "Ver"], ["editar", "Editar"], ["concluir", "Concluir"], ["excluir", "Excluir"]];
   var TIPOS_AVALIACAO = [
     ["", "Sem avaliação"],

@@ -347,6 +347,9 @@
     const item = (t, v) => { const d = el('div'); d.append(el('dt', null, t), el('dd', null, v)); apoio.append(d); };
     item('Resposta média', p.tempoMedioRespostaHoras === null ? '—' : String(p.tempoMedioRespostaHoras).replace('.', ',') + ' h');
     item('Fora do expediente', minutosTexto(p.minutosForaExpediente) + (p.diasForaSemExpediente ? ' + ' + p.diasForaSemExpediente + (p.diasForaSemExpediente === 1 ? ' dia de folga' : ' dias de folga') : ''));
+    // Separado pela remuneração escolhida no compromisso/atividade (0018). Só registro: não vai para a folha.
+    const RG = window.CicluzAgendaRegras;
+    Object.entries(p.minutosPorRemuneracao || {}).filter(([, m]) => m > 0).forEach(([k, m]) => item('· ' + RG.nomeRemuneracao(k), minutosTexto(m)));
 
     const corpo = el('div', 'agenda-desempenho-corpo');
     corpo.append(barra, indicadores, apoio);

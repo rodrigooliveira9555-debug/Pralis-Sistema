@@ -64,6 +64,8 @@
       areaId: c.areaId || '',
       // Rotina da área (0016): é o modelo; ou é a cópia de uma pessoa (o id do modelo); quantas cópias abertas o modelo tem.
       rotinaArea: Boolean(c.rotinaArea), rotinaModeloId: c.rotinaModeloId || '', rotinaPessoas: c.rotinaPessoas || 0,
+      // Hora fora do expediente (0018): '' = não definida.
+      horaForaTipo: c.horaForaTipo || '',
       // O gestor é quem criou: o nome da tela continua `criadoPor`.
       criadoEm: c.criadoEm, criadoPor: c.gestorId, atualizadoEm: c.atualizadoEm, versao: c.versao, acesso: c.acesso || NADA,
     };
@@ -81,11 +83,13 @@
       ...(Array.isArray(s.supervisorIds) ? { supervisorIds: s.supervisorIds } : {}),
       ...(s.prazoDias !== undefined ? { prazoDias: s.prazoDias === null || s.prazoDias === '' ? null : Number(s.prazoDias) } : {}),
       ...(s.prazoHora !== undefined ? { prazoHora: s.prazoHora || '' } : {}),
+      ...(s.horaForaTipo !== undefined ? { horaForaTipo: s.horaForaTipo || '' } : {}),
       ...(Array.isArray(s.acoes) ? { acoes: s.acoes.map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' })) } : {}),
       // Subatividades (P-58): executor '' = o da atividade; a situação (feita) só muda pelo PUT dela.
       ...(Array.isArray(s.subatividades) ? { subatividades: s.subatividades.map((x) => ({
         ...(x.id ? { id: x.id } : {}), titulo: String(x.titulo || '').trim(), concluida: Boolean(x.concluida), executorId: x.executorId === s.executorId ? '' : x.executorId || '',
         prazoDias: x.prazoDias === null || x.prazoDias === undefined || x.prazoDias === '' ? null : Number(x.prazoDias), prazoHora: x.prazoHora || '',
+        ...(x.horaForaTipo !== undefined ? { horaForaTipo: x.horaForaTipo || '' } : {}),
       })) } : {}),
     };
   }
@@ -116,6 +120,7 @@
       // Área (P-58): só vai quando a tela conhece o campo; sem ele, o servidor mantém a que estava.
       ...(c.areaId !== undefined ? { areaId: c.areaId || '' } : {}),
       ...(c.rotinaArea !== undefined ? { rotinaArea: Boolean(c.rotinaArea) } : {}),
+      ...(c.horaForaTipo !== undefined ? { horaForaTipo: c.horaForaTipo || '' } : {}),
     };
   }
 

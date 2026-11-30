@@ -265,6 +265,9 @@ export const agendaCompromissos = pgTable(
     // uma CÓPIA (rotina_modelo_id = o modelo; rotina_modelo_versao = a versão do modelo que ela já tem). O retrato de uma
     // repetição nunca é modelo; a sincronização só olha cópias sem origem_id.
     rotinaArea: boolean("rotina_area").notNull().default(false),
+    // Hora fora do expediente (0018, P-58 (c), Zé 27/11/2026): configuração da Agenda — '' (não definida), não remunerada,
+    // comum, extra 50% ou extra 100%. A atividade e a subatividade herdam ('' nelas = a de cima). Só registro: nada vai para a folha.
+    horaForaTipo: text("hora_fora_tipo").notNull().default(""),
     rotinaModeloId: text("rotina_modelo_id"),
     rotinaModeloVersao: integer("rotina_modelo_versao"),
     excluidoEm: timestamp("excluido_em", { withTimezone: true }),
@@ -311,6 +314,7 @@ export const agendaCompromissos = pgTable(
       "agenda_compromissos_vinculo_check",
       sql`(${t.vinculoTela} is null or (${t.vinculoTela} ~ ${VINCULO_TELA} and char_length(${t.vinculoTela}) <= 302)) and (${t.vinculoTitulo} is null or char_length(${t.vinculoTitulo}) between 1 and 120) and (${t.vinculoRef} is null or ${t.vinculoRef} ~ ${VINCULO_REF}) and (${t.vinculoTitulo} is null or ${t.vinculoTela} is not null)`
     ),
+    check("agenda_compromissos_hora_fora_check", sql`${t.horaForaTipo} in ('', 'nao-remunerada', 'comum', 'extra-50', 'extra-100')`),
     check("agenda_compromissos_area_check", sql`${t.areaId} is null or ${t.areaId} ~ '^[A-Za-z0-9_.:-]{1,100}$'`),
     check(
       "agenda_compromissos_rotina_check",
@@ -549,14 +553,19 @@ export const agendaHorasFora = pgTable(
     // 'comum'/'extra' só nas linhas de antes da 0009. Desde a 0009 (P-46 item 6) a hora é só calculada e mostrada:
     // se paga e como (comum ou extra) é decisão pendente do Rodrigo, então a linha nova não tem tipo.
     tipo: text("tipo"),
+    // 0018: a atividade ou subatividade concluída fora do expediente ('' = o compromisso) e a remuneração que valia nela
+    // (a escolhida, com a herança resolvida; '' = não definida). Só registro: nada vai para a folha.
+    atividadeId: text("atividade_id").notNull().default(""),
+    remuneracao: text("remuneracao").notNull().default(""),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow()
   },
   (t) => [
     pessoaDaEmpresa("agenda_horas_fora_usuario_fk", t.empresaId, t.usuarioId),
+    check("agenda_horas_fora_remuneracao_check", sql`${t.remuneracao} in ('', 'nao-remunerada', 'comum', 'extra-50', 'extra-100')`),
     foreignKey({ name: "agenda_horas_fora_compromisso_fk", columns: [t.empresaId, t.compromissoId], foreignColumns: [agendaCompromissos.empresaId, agendaCompromissos.id] }),
     check("agenda_horas_fora_tipo_check", sql`${t.tipo} is null or ${t.tipo} in ('comum', 'extra')`),
     check("agenda_horas_fora_minutos_check", sql`${t.minutos} is null or ${t.minutos} between 0 and 1440`),
-    uniqueIndex("agenda_horas_fora_uq").on(t.empresaId, t.compromissoId, t.usuarioId),
+    uniqueIndex("agenda_horas_fora_uq").on(t.empresaId, t.compromissoId, t.usuarioId, t.atividadeId),
     index("agenda_horas_fora_pessoa_idx").on(t.empresaId, t.usuarioId, t.dia)
   ]
 );

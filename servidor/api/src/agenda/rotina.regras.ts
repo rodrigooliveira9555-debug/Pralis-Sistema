@@ -167,11 +167,18 @@ export async function exigirExpediente(perfil: PerfilSessao, momento = new Date(
  * para todos que têm expediente (P-46 item 6, Zé 24/11/2026): só cálculo e relatório; o tipo (comum ou extra)
  * fica vazio até o Rodrigo decidir se e como paga.
  */
-export async function registrarHoraFora(tx: TransacaoBanco, perfil: PerfilSessao, compromissoId: string, momento: Date) {
+export async function registrarHoraFora(
+  tx: TransacaoBanco, perfil: PerfilSessao, compromissoId: string, momento: Date,
+  /** 0018: a atividade/subatividade feita ('' = o compromisso) e a remuneração escolhida nela (com a herança resolvida). */
+  extra: { atividadeId?: string; remuneracao?: string } = {}
+) {
   const { situacao: s } = await expedienteAgora(tx, perfil.empresa.id, perfil.usuarioId, momento);
   if (dentro(s)) return;
   await tx
     .insert(agendaHorasFora)
-    .values({ empresaId: perfil.empresa.id, usuarioId: perfil.usuarioId, compromissoId, dia: s.dia, concluidaEm: momento, minutos: s.minutos, tipo: null })
+    .values({
+      empresaId: perfil.empresa.id, usuarioId: perfil.usuarioId, compromissoId, dia: s.dia, concluidaEm: momento, minutos: s.minutos, tipo: null,
+      atividadeId: extra.atividadeId ?? "", remuneracao: extra.remuneracao ?? ""
+    })
     .onConflictDoNothing();
 }

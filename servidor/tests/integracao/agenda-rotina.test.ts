@@ -121,6 +121,50 @@ describe("agenda: hora fora do expediente e desempenho", () => {
     expect(r.tempoMedioRespostaHoras).not.toBeNull();
   });
 
+  it("remuneração da hora fora (0018): o compromisso define, a atividade e a subatividade herdam ou têm a sua; o desempenho separa; nada vai para a folha", async () => {
+    const { gestor: admin, resp } = await cenario();
+    const hoje = horaLocal(new Date()).data;
+    const TELA = "#/saidas-mercadorias/cadastros-geral/produtos";
+    const c = await criar(admin, {
+      data: hoje, horaForaTipo: "extra-50", vinculoTela: TELA, vinculoTitulo: "Produtos", pessoas: [{ id: resp.usuarioId, ver: true }],
+      subtarefas: [
+        { titulo: "Contar", executorId: resp.usuarioId, subatividades: [{ titulo: "Prateleira de cima", horaForaTipo: "extra-100" }] },
+        { titulo: "Etiquetar", executorId: resp.usuarioId, horaForaTipo: "comum" },
+        { titulo: "Guardar", executorId: resp.usuarioId }
+      ]
+    });
+    expect(c).toMatchObject({ horaForaTipo: "extra-50" });
+    const ativ = c.subtarefas as Array<{ id: string; horaForaTipo: string; subatividades: Array<{ id: string; horaForaTipo: string }> }>;
+    expect(ativ.map((s) => s.horaForaTipo)).toEqual(["", "comum", ""]);
+    expect(ativ[0]!.subatividades[0]!.horaForaTipo).toBe("extra-100");
+    // Valor fora da lista é recusado; a tela antiga (sem o campo) não apaga a escolha.
+    expect((await pedir(admin.cookie, "PUT", `/api/agenda/compromissos/${c.id}`, { versao: c.versao, grupoId: "lista-loja", titulo: "Fechar o caixa", horaForaTipo: "extra-75" })).statusCode).toBe(400);
+    const velha = await pedir(admin.cookie, "PUT", `/api/agenda/compromissos/${c.id}`, { versao: c.versao, grupoId: "lista-loja", titulo: "Fechar o caixa", data: hoje, vinculoTela: TELA, vinculoTitulo: "Produtos", pessoas: [{ id: resp.usuarioId, ver: true }], subtarefas: ativ.map((s) => ({ id: s.id, titulo: "x" })) });
+    expect(velha.statusCode, velha.body).toBe(200);
+    expect(velha.json().data).toMatchObject({ horaForaTipo: "extra-50" });
+    expect((velha.json().data.subtarefas as Array<{ horaForaTipo: string }>).map((s) => s.horaForaTipo)).toEqual(["", "comum", ""]);
+
+    await configurar(admin, resp, { expedienteDias: TODOS_OS_DIAS, ...janelaFora() });
+    const [contar, etiquetar] = ativ;
+    const sub = `/api/agenda/compromissos/${c.id}/subtarefas`;
+    expect((await pedir(resp.cookie, "PUT", `${sub}/${contar!.id}/subatividades/${contar!.subatividades[0]!.id}`, { concluida: true })).statusCode).toBe(200);
+    expect((await pedir(resp.cookie, "PUT", `${sub}/${etiquetar!.id}`, { concluida: true })).statusCode).toBe(200);
+    const { rows } = await pool.query(`SELECT atividade_id, remuneracao, tipo FROM agenda_horas_fora WHERE compromisso_id = $1 ORDER BY concluida_em, atividade_id`, [c.id]);
+    // A subatividade com a sua (100%); ela completou "Contar", que herda do compromisso (50%); "Etiquetar" com a sua (comum).
+    expect(rows).toHaveLength(3);
+    expect(rows).toEqual(expect.arrayContaining([
+      { atividade_id: contar!.subatividades[0]!.id, remuneracao: "extra-100", tipo: null },
+      { atividade_id: contar!.id, remuneracao: "extra-50", tipo: null },
+      { atividade_id: etiquetar!.id, remuneracao: "comum", tipo: null }
+    ]));
+    const d = (await pedir(admin.cookie, "GET", `/api/agenda/desempenho?de=${hoje}&ate=${hoje}`)).json().data;
+    const r = d.pessoas.find((p: { usuarioId: string }) => p.usuarioId === resp.usuarioId);
+    // Um dia: conta o maior registro (no empate, a remuneração mais alta).
+    expect(Object.keys(r.minutosPorRemuneracao)).toHaveLength(1);
+    expect(Object.values(r.minutosPorRemuneracao)[0]).toBe(r.minutosForaExpediente);
+  });
+
+
   it("no prazo, fora do prazo, não feitas e em aberto; cada pessoa vê só o seu, o administrador vê todos", async () => {
     const { gestor: admin, resp, leitor } = await cenario();
     const hoje = horaLocal(new Date()).data;

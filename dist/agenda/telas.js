@@ -698,6 +698,9 @@
         const horaFim = U.campoHora({ rotulo: 'Término', valor: v.horaFim || '' });
         const alerta = U.seletor(D.ALERTAS, v.alerta === null || v.alerta === undefined ? '' : String(v.alerta));
         const repeticao = editorRepeticao(v.repeticao, () => data.valor());
+        // Hora fora do expediente (0018, P-58 (c)): configuração da Agenda; atividade e subatividade herdam. Só registro.
+        const RG = window.CicluzAgendaRegras;
+        const horaFora = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), v.horaForaTipo || '', 'Não definida');
 
         /* Organização */
         const listaSel = U.seletor(A.dados.listas.filter((l) => l.membro || l.podeGerir || l.id === v.listaId).map((l) => [l.id, l.nome]), v.listaId);
@@ -732,7 +735,7 @@
         let subs = (v.subtarefas || []).map((s) => ({ ...s }));
         const linhaSubs = linhaQueLeva('Atividades', () => subJanela({
           titulo: 'Atividades', subtitulo: v.titulo || 'Compromisso', soLeitura,
-          montar: (c) => { const e = editorSubtarefas(subs, { gestorId, membros: () => [gestorId, ...pessoas.map((p) => p.id)], dataDoCompromisso: () => data.valor(), tela: () => (vinculo ? vinculo.tela : '') }); c.append(e.no); return { e }; },
+          montar: (c) => { const e = editorSubtarefas(subs, { gestorId, membros: () => [gestorId, ...pessoas.map((p) => p.id)], dataDoCompromisso: () => data.valor(), tela: () => (vinculo ? vinculo.tela : ''), horaFora: () => horaFora.value }); c.append(e.no); return { e }; },
           aplicar: (c) => { subs = c.e.valor(); resumirSubs(); return undefined; },
         }));
         const resumirSubs = () => {
@@ -835,6 +838,8 @@
           P.secao('Tela e área', telaQuadro),
           P.secao('', P.quadro(P.linhaDe('Título *', titulo), P.linhaDe('Notas', notas), P.linhaDe('Endereço na internet', url))),
           P.secao('Quando', P.quadro(linhaData, linhaHora, linhaFim, P.linhaDe('Alerta', alerta), ...repeticao.linhas), repeticao.resumo),
+          P.secao('Fora do expediente', P.quadro(P.linhaDe('Hora fora do expediente', horaFora)),
+            U.nota('Como conta a hora de quem faz fora do expediente. As atividades seguem esta escolha, a não ser que tenham a sua. Só registro: aparece no Desempenho e não vai para a folha.')),
           P.secao('Organização', P.quadro(P.linhaDe('Lista', listaSel), P.linhaDe('Coluna do Kanban', colunaSel), P.linhaDe('Prioridade', prioSel), P.linhaDe('Etiquetas', etiquetas), P.linha('Sinalizar', sinal))),
           P.secao('Detalhes', P.quadro(linhaPessoas.no, linhaSubs.no, linhaLocal.no)),
         );
@@ -866,7 +871,7 @@
         // Só leitura: tudo travado, menos a avaliação (o responsável se autoavalia), a conversa e as linhas que só mostram.
         if (soLeitura) corpo.querySelectorAll('input, select, textarea, button').forEach((x) => { if (!x.closest('.agenda-avaliacao-painel, .agenda-linha-leva, .agenda-abrir-tela, .agenda-form-rodape')) x.disabled = true; });
         return {
-          titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area,
+          titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area, horaFora,
           sinal: () => sinalizado, rotinaArea: () => rotinaArea, pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
         };
       },
@@ -880,7 +885,7 @@
           pessoas: c.pessoas(), avaliacao: { tipo: c.tipoAvaliacao.value }, prioridade: c.prioSel.value, sinalizado: c.sinal(),
           etiquetas: c.etiquetas.value, subtarefas: c.subs(),
           vinculoTela: c.vinculo() ? c.vinculo().tela : '', vinculoTitulo: c.vinculo() ? c.vinculo().titulo : '',
-          areaId: c.area.value, rotinaArea: c.rotinaArea(),
+          areaId: c.area.value, rotinaArea: c.rotinaArea(), horaForaTipo: c.horaFora.value,
         });
         if (r.erro) return r.erro;
         U.avisar(atual ? 'Compromisso salvo.' : 'Compromisso criado.');
@@ -1177,6 +1182,10 @@
         linhaDias.append(dias.painel);
         P.abreAoTocarNaLinha(linhaDias, dias.input, dias.painel);
         const linhaHora = P.abreAoTocarNaLinha(P.linha('Hora', hora.caixa, hora.painel), hora.input, hora.painel);
+        // Hora fora do expediente da atividade (0018): '' = a do compromisso.
+        const RG = window.CicluzAgendaRegras;
+        const doCompromisso = 'Como o compromisso (' + RG.nomeRemuneracao(ctx.horaFora ? ctx.horaFora() : '') + ')';
+        const horaFora = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), s.horaForaTipo || '', doCompromisso);
         const linhaSup = el('div', 'transferencia-linha agenda-linha-supervisores');
         linhaSup.append(el('span', 'transferencia-linha-rotulo', 'Supervisores'), chips);
         /* Ações que contam (P-58, 0014): a ação da tela do compromisso, quantas vezes e, quando a tela sabe, o grupo. */
@@ -1252,12 +1261,17 @@
             h.input.addEventListener('change', () => { x.prazoHora = h.input.value; });
             h.input.addEventListener('input', () => { x.prazoHora = h.input.value; });
             const linhaH = P.abreAoTocarNaLinha(P.linha('Hora', h.caixa, h.painel), h.input, h.painel);
+            // Hora fora do expediente da subatividade (0018): '' = a da atividade.
+            const hf = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), x.horaForaTipo || '', 'Como a atividade');
+            hf.onchange = () => { x.horaForaTipo = hf.value; };
+            hf.setAttribute('aria-label', 'Hora fora do expediente da subatividade ' + (n + 1));
+            const linhaHf = P.linhaDe('Hora fora do expediente', hf);
             const tirar = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-perigo');
             tirar.type = 'button';
             tirar.setAttribute('aria-label', 'Tirar subatividade ' + (n + 1));
             tirar.append(el('span', 'transferencia-linha-rotulo', 'Tirar subatividade'));
             tirar.onclick = () => { subatividades.splice(n, 1); desenharSubs(); };
-            return P.secao('Subatividade ' + (n + 1) + (x.concluida ? ' · feita' : ''), P.quadro(linhaT, linhaEx, linhaD, linhaH, tirar));
+            return P.secao('Subatividade ' + (n + 1) + (x.concluida ? ' · feita' : ''), P.quadro(linhaT, linhaEx, linhaD, linhaH, linhaHf, tirar));
           });
           const add = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-adicionar');
           add.type = 'button';
@@ -1274,9 +1288,10 @@
           P.secao('Quem faz', P.quadro(P.linhaDe('Executor', executor), linhaSup), U.nota('O executor conclui a atividade; o supervisor acompanha e avalia a execução.')),
           caixaAcoes,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
+          P.secao('Fora do expediente', P.quadro(P.linhaDe('Hora fora do expediente', horaFora)), U.nota('Só registro: aparece no Desempenho e não vai para a folha.')),
           caixaSubs,
         );
-        return { executor, dias, hora, sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
+        return { executor, dias, hora, horaFora, sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
       },
       aplicar: (c) => {
         if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
@@ -1291,6 +1306,7 @@
         const d = c.dias.valor();
         s.prazoDias = d === null || d === undefined || d === '' ? (c.hora.input.value ? 0 : null) : Number(d);
         s.prazoHora = c.hora.input.value || '';
+        s.horaForaTipo = c.horaFora.value;
         s.acoes = c.acoes().map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' }));
         s.subatividades = c.subatividades().map((x) => ({ ...x, titulo: String(x.titulo || '').trim(), prazoDias: x.prazoHora && (x.prazoDias === null || x.prazoDias === undefined) ? 0 : x.prazoDias }));
         depois();
