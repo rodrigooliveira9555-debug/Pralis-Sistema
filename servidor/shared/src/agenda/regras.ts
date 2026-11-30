@@ -130,6 +130,33 @@ export function combinaPerfil(pessoa: PerfilPessoa | null | undefined, pedido: P
   return { pontos: Math.round(nota * 100), caracteristicas: iguais, deCaracteristicas: cs.length };
 }
 
+/* ---------- Regra de interação (0020, P-58 item 6) ---------- */
+/** Só no expediente, ou também fora (por quanto tempo). '' = segue a configuração da pessoa (no compromisso) ou a de cima. */
+export const INTERACOES_FORA = [
+  ["so-expediente", "Só no expediente"],
+  ["tambem-fora", "Também fora do expediente"]
+] as const;
+export type RegraInteracao = { interacaoFora?: string; interacaoForaMinutos?: number | null };
+/** A regra que vale: a da subatividade, senão a da atividade, senão a do compromisso ('' em todos = nenhuma). */
+export function regraInteracao(...niveis: Array<RegraInteracao | null | undefined>): { tipo: string; minutos: number | null } {
+  for (const n of niveis) if (n && n.interacaoFora) return { tipo: n.interacaoFora, minutos: n.interacaoFora === "tambem-fora" ? n.interacaoForaMinutos ?? null : null };
+  return { tipo: "", minutos: null };
+}
+/** Texto da regra: "Só no expediente", "Também fora (até 60 min)", "Também fora (sem limite)". */
+export const textoInteracao = (r: { tipo: string; minutos: number | null }) =>
+  r.tipo === "so-expediente" ? "Só no expediente" : r.tipo === "tambem-fora" ? "Também fora do expediente" + (r.minutos ? " (até " + r.minutos + " min)" : " (sem limite)") : "Segue a configuração da pessoa";
+/**
+ * Pode interagir agora? (situacao: onde a pessoa está em relação ao expediente dela.) Devolve o motivo da recusa ou ''.
+ * Dentro do expediente, ou pessoa sem expediente configurado: sempre pode. Folga com limite = fora do limite.
+ */
+export function recusaInteracao(r: { tipo: string; minutos: number | null }, s: { onde: string; minutos: number | null }) {
+  if (!r.tipo || s.onde === "dentro" || s.onde === "sem-expediente") return "";
+  if (r.tipo === "so-expediente") return "Esta atividade é só no expediente: faça no seu horário.";
+  if (r.tipo === "tambem-fora" && r.minutos !== null && (s.onde === "folga" || (s.minutos ?? 0) > r.minutos))
+    return "Fora do expediente, esta atividade vale só até " + r.minutos + " minutos " + (s.onde === "antes" ? "antes do início" : "depois do fim") + " do seu horário.";
+  return "";
+}
+
 export const PERMISSOES = [["ver", "Ver"], ["editar", "Editar"], ["concluir", "Concluir"], ["excluir", "Excluir"]] as const;
 export const TIPOS_AVALIACAO = [
   ["", "Sem avaliação"],

@@ -141,6 +141,13 @@
       "when": 1796052733065,
       "tag": "0019_perfis_comportamentais",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796056364104,
+      "tag": "0020_agenda_regra_interacao",
+      "breakpoints": true
     }
   ]
 }

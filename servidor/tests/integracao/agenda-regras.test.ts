@@ -161,11 +161,11 @@ describe("agenda: expediente dos Horários/Escalas (P-46 item 5)", () => {
   it("conta ligada ao colaborador usa o dia da escala; sem o dia, vale o da Agenda; só o ligado é guardado", async () => {
     const { gestor: admin, resp, leitor, fora } = await cenario();
     await semProducaoNemPessoas(admin, fora);
-    const ligar = (c: Conta, colaboradorId: string | null) => pedir(admin.cookie, "PUT", `/api/agenda/expedientes/contas/${c.usuarioId}`, { colaboradorId });
-    expect((await ligar(resp, "col-ficticio-a")).statusCode).toBe(200);
-    expect((await pedir(resp.cookie, "PUT", `/api/agenda/expedientes/contas/${leitor.usuarioId}`, { colaboradorId: "col-x" })).statusCode).toBe(403);
-    // Um colaborador, uma conta.
-    expect((await ligar(leitor, "col-ficticio-a")).statusCode).toBe(409);
+    // Ligar a conta ao colaborador é em Pessoas com Acesso (um caminho só, 30/11/2026); aqui, direto na tabela.
+    const ligar = (c: Conta, colaboradorId: string | null) => pool.query(`UPDATE perfis_usuarios SET colaborador_id = $1 WHERE usuario_id = $2`, [colaboradorId, c.usuarioId]);
+    await ligar(resp, "col-ficticio-a");
+    // A rota antiga da Agenda não existe mais.
+    expect((await pedir(admin.cookie, "PUT", `/api/agenda/expedientes/contas/${leitor.usuarioId}`, { colaboradorId: "col-x" })).statusCode).toBe(404);
 
     const contas = (await pedir(leitor.cookie, "GET", "/api/agenda/expedientes/contas")).json().data.contas;
     expect(contas.find((c: { usuarioId: string }) => c.usuarioId === resp.usuarioId).colaboradorId).toBe("col-ficticio-a");

@@ -1,0 +1,3 @@
+ALTER TABLE "agenda_compromissos" ADD COLUMN "interacao_fora" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "agenda_compromissos" ADD COLUMN "interacao_fora_minutos" integer;--> statement-breakpoint
+ALTER TABLE "agenda_compromissos" ADD CONSTRAINT "agenda_compromissos_interacao_check" CHECK ("agenda_compromissos"."interacao_fora" in ('', 'so-expediente', 'tambem-fora') and ("agenda_compromissos"."interacao_fora_minutos" is null or ("agenda_compromissos"."interacao_fora" = 'tambem-fora' and "agenda_compromissos"."interacao_fora_minutos" between 1 and 1440)));

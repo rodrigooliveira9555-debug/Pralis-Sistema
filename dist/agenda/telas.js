@@ -573,6 +573,28 @@
   const pecas = () => window.CicluzTransferencias.pecas;
   const SETA_DIREITA = '<path d="m9 6 6 6-6 6"/>';
   /* ---------- Atividades (P-58): executor, supervisores, prazo e prova ---------- */
+  /**
+   * Regra de interação (0020, P-58 item 6): "Interação fora do expediente" (segue a de cima / só no expediente / também fora) e
+   * "Até quantos minutos" (vazio = sem limite; só vale com "também fora"). Peça única do compromisso, da atividade e da subatividade.
+   */
+  function campoInteracao(P, o, vazioTexto, rotuloExtra = '') {
+    const RG = window.CicluzAgendaRegras;
+    const sel = U.seletor(RG.INTERACOES_FORA.map(([k, t]) => [k, t]), o.interacaoFora || '', vazioTexto);
+    const min = U.roletaNumero({ rotulo: 'Até quantos minutos fora' + rotuloExtra, titulo: 'Minutos fora', min: 1, max: 1440, valor: o.interacaoForaMinutos ? String(o.interacaoForaMinutos) : '' });
+    min.input.placeholder = 'Sem limite';
+    const linhaSel = P.linhaDe('Interação fora do expediente', sel);
+    const linhaMin = P.linhaDe('Até quantos minutos', min.input);
+    linhaMin.append(min.painel);
+    P.abreAoTocarNaLinha(linhaMin, min.input, min.painel);
+    if (rotuloExtra) { sel.setAttribute('aria-label', 'Interação fora do expediente' + rotuloExtra); min.input.setAttribute('aria-label', 'Até quantos minutos fora' + rotuloExtra); }
+    const ajustar = () => { const fora = sel.value === 'tambem-fora'; min.input.disabled = !fora; if (!fora) min.input.value = ''; };
+    sel.addEventListener('change', ajustar);
+    ajustar();
+    return {
+      linhas: [linhaSel, linhaMin], sel,
+      valor: () => ({ interacaoFora: sel.value, interacaoForaMinutos: sel.value === 'tambem-fora' && min.valor() ? Number(min.valor()) : null }),
+    };
+  }
   /** Data do prazo da atividade: a data do compromisso mais os dias (a mesma distância em cada repetição). */
   const prazoDaAtividade = (item, s) => (item.data && s.prazoDias !== null && s.prazoDias !== undefined && s.prazoDias !== '' ? D.somarDias(item.data, Number(s.prazoDias)) : '');
   /**
@@ -721,6 +743,7 @@
         // Hora fora do expediente (0018, P-58 (c)): configuração da Agenda; atividade e subatividade herdam. Só registro.
         const RG = window.CicluzAgendaRegras;
         const horaFora = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), v.horaForaTipo || '', 'Não definida');
+        const interacao = campoInteracao(P, v, 'Segue a configuração da pessoa');
 
         /* Organização */
         const listaSel = U.seletor(A.dados.listas.filter((l) => l.membro || l.podeGerir || l.id === v.listaId).map((l) => [l.id, l.nome]), v.listaId);
@@ -755,7 +778,7 @@
         let subs = (v.subtarefas || []).map((s) => ({ ...s }));
         const linhaSubs = linhaQueLeva('Atividades', () => subJanela({
           titulo: 'Atividades', subtitulo: v.titulo || 'Compromisso', soLeitura,
-          montar: (c) => { const e = editorSubtarefas(subs, { gestorId, membros: () => [gestorId, ...pessoas.map((p) => p.id)], dataDoCompromisso: () => data.valor(), tela: () => (vinculo ? vinculo.tela : ''), horaFora: () => horaFora.value }); c.append(e.no); return { e }; },
+          montar: (c) => { const e = editorSubtarefas(subs, { gestorId, membros: () => [gestorId, ...pessoas.map((p) => p.id)], dataDoCompromisso: () => data.valor(), tela: () => (vinculo ? vinculo.tela : ''), horaFora: () => horaFora.value, interacao: () => interacao.valor() }); c.append(e.no); return { e }; },
           aplicar: (c) => { subs = c.e.valor(); resumirSubs(); return undefined; },
         }));
         const resumirSubs = () => {
@@ -858,8 +881,8 @@
           P.secao('Tela e área', telaQuadro),
           P.secao('', P.quadro(P.linhaDe('Título *', titulo), P.linhaDe('Notas', notas), P.linhaDe('Endereço na internet', url))),
           P.secao('Quando', P.quadro(linhaData, linhaHora, linhaFim, P.linhaDe('Alerta', alerta), ...repeticao.linhas), repeticao.resumo),
-          P.secao('Fora do expediente', P.quadro(P.linhaDe('Hora fora do expediente', horaFora)),
-            U.nota('Como conta a hora de quem faz fora do expediente. As atividades seguem esta escolha, a não ser que tenham a sua. Só registro: aparece no Desempenho e não vai para a folha.')),
+          P.secao('Fora do expediente', P.quadro(...interacao.linhas, P.linhaDe('Hora fora do expediente', horaFora)),
+            U.nota('Se pode concluir e conversar fora do expediente (e até quanto tempo), e como conta essa hora. As atividades seguem estas escolhas, a não ser que tenham as suas. A hora é só registro: aparece no Desempenho e não vai para a folha.')),
           P.secao('Organização', P.quadro(P.linhaDe('Lista', listaSel), P.linhaDe('Coluna do Kanban', colunaSel), P.linhaDe('Prioridade', prioSel), P.linhaDe('Etiquetas', etiquetas), P.linha('Sinalizar', sinal))),
           P.secao('Detalhes', P.quadro(linhaPessoas.no, linhaSubs.no, linhaLocal.no)),
         );
@@ -891,7 +914,7 @@
         // Só leitura: tudo travado, menos a avaliação (o responsável se autoavalia), a conversa e as linhas que só mostram.
         if (soLeitura) corpo.querySelectorAll('input, select, textarea, button').forEach((x) => { if (!x.closest('.agenda-avaliacao-painel, .agenda-linha-leva, .agenda-abrir-tela, .agenda-form-rodape')) x.disabled = true; });
         return {
-          titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area, horaFora,
+          titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area, horaFora, interacao,
           sinal: () => sinalizado, rotinaArea: () => rotinaArea, pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
         };
       },
@@ -905,7 +928,7 @@
           pessoas: c.pessoas(), avaliacao: { tipo: c.tipoAvaliacao.value }, prioridade: c.prioSel.value, sinalizado: c.sinal(),
           etiquetas: c.etiquetas.value, subtarefas: c.subs(),
           vinculoTela: c.vinculo() ? c.vinculo().tela : '', vinculoTitulo: c.vinculo() ? c.vinculo().titulo : '',
-          areaId: c.area.value, rotinaArea: c.rotinaArea(), horaForaTipo: c.horaFora.value,
+          areaId: c.area.value, rotinaArea: c.rotinaArea(), horaForaTipo: c.horaFora.value, ...c.interacao.valor(),
         });
         if (r.erro) return r.erro;
         U.avisar(atual ? 'Compromisso salvo.' : 'Compromisso criado.');
@@ -1206,6 +1229,7 @@
         const RG = window.CicluzAgendaRegras;
         const doCompromisso = 'Como o compromisso (' + RG.nomeRemuneracao(ctx.horaFora ? ctx.horaFora() : '') + ')';
         const horaFora = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), s.horaForaTipo || '', doCompromisso);
+        const interacao = campoInteracao(P, s, 'Como o compromisso (' + RG.textoInteracao(RG.regraInteracao(ctx.interacao ? ctx.interacao() : {})) + ')');
         // Fornecedor ou prestador ligado (P-58 (d)): só o vínculo; ele não entra no sistema.
         const ligado = s.terceiroTipo && s.terceiroId ? s.terceiroTipo + ':' + s.terceiroId : '';
         const opcoesT = terceiros().filter((x) => x.ativo || x.valor === ligado);
@@ -1367,12 +1391,17 @@
             hf.onchange = () => { x.horaForaTipo = hf.value; };
             hf.setAttribute('aria-label', 'Hora fora do expediente da subatividade ' + (n + 1));
             const linhaHf = P.linhaDe('Hora fora do expediente', hf);
+            const inter = campoInteracao(P, x, 'Como a atividade', ' da subatividade ' + (n + 1));
+            const guardar = () => Object.assign(x, inter.valor());
+            inter.sel.addEventListener('change', guardar);
+            inter.linhas[1].addEventListener('change', guardar);
+            inter.linhas[1].addEventListener('input', guardar);
             const tirar = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-perigo');
             tirar.type = 'button';
             tirar.setAttribute('aria-label', 'Tirar subatividade ' + (n + 1));
             tirar.append(el('span', 'transferencia-linha-rotulo', 'Tirar subatividade'));
             tirar.onclick = () => { subatividades.splice(n, 1); desenharSubs(); };
-            return P.secao('Subatividade ' + (n + 1) + (x.concluida ? ' · feita' : ''), P.quadro(linhaT, linhaEx, linhaD, linhaH, linhaHf, tirar));
+            return P.secao('Subatividade ' + (n + 1) + (x.concluida ? ' · feita' : ''), P.quadro(linhaT, linhaEx, linhaD, linhaH, ...inter.linhas, linhaHf, tirar));
           });
           const add = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-adicionar');
           add.type = 'button';
@@ -1390,12 +1419,12 @@
           caixaPerfil,
           caixaAcoes,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
-          P.secao('Fora do expediente', P.quadro(P.linhaDe('Hora fora do expediente', horaFora)), U.nota('Só registro: aparece no Desempenho e não vai para a folha.')),
+          P.secao('Fora do expediente', P.quadro(...interacao.linhas, P.linhaDe('Hora fora do expediente', horaFora)), U.nota('A interação vale para concluir e para o chat desta atividade. A hora é só registro: aparece no Desempenho e não vai para a folha.')),
           P.secao('Fornecedor ou prestador', P.quadro(P.linhaDe('Ligado a', terceiro)),
             U.nota(opcoesT.length ? 'Quem de fora participa desta atividade (MER - Fornecedores ou DES - Prestadores de Serviços). Ele não entra no sistema: fica só o vínculo.' : 'Nenhum fornecedor ou prestador ativo neste aparelho. Cadastre em MER - Fornecedores ou DES - Prestadores de Serviços.')),
           caixaSubs,
         );
-        return { executor, dias, hora, horaFora, terceiro, perfil: () => ({ perfilTracos, perfilCaracteristicas: perfilCars }), sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
+        return { executor, dias, hora, horaFora, interacao, terceiro, perfil: () => ({ perfilTracos, perfilCaracteristicas: perfilCars }), sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
       },
       aplicar: (c) => {
         if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
@@ -1411,6 +1440,7 @@
         s.prazoDias = d === null || d === undefined || d === '' ? (c.hora.input.value ? 0 : null) : Number(d);
         s.prazoHora = c.hora.input.value || '';
         s.horaForaTipo = c.horaFora.value;
+        Object.assign(s, c.interacao.valor());
         Object.assign(s, c.perfil());
         const [tipoT, ...idT] = c.terceiro.value ? c.terceiro.value.split(':') : [''];
         s.terceiroTipo = tipoT;
