@@ -236,7 +236,6 @@
     if (!tela) return;
     const d = lerTudo();
     const sec = U.secao('Organograma da loja');
-    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Nova Área', 'Cadastrar área nova (DES - Área / Setor / Local)', () => novoLugar(null)));
     const corpo = el('div', 'org-mapa-corpo');
     const barra = el('div', 'org-mapa-barra');
     const visao = U.chips(VISOES, prefs.visao, (v) => { prefs.visao = v; guardarPrefs(); render(); });
@@ -256,9 +255,8 @@
       corpo.append(barra, barraDoTopico(todos.get(selecionado), d), desenhar(arvore, todos, d));
     }
     sec.append(corpo);
-    const texto = 'As áreas, setores, locais e sublocais são os do cadastro DES - Área / Setor / Local; os cargos, os do cadastro de Cargos; o patrimônio, o do RET - Patrimônios; os produtos, os do cadastro de Produtos; as pessoas, as do cadastro de colaboradores. Aqui só se escolhe e liga — nada é copiado. ' +
-      'Toque num setor, local ou sublocal para ver Cargos, Patrimônio e Produtos; toque num cargo para ver o horário e as pessoas. O que dá para fazer com o tópico tocado aparece acima do desenho. ' +
-      'Na Barra, cada pessoa tem o horário de trabalho do dia escolhido, na régua do horário de funcionamento da loja (Horários Empresa).';
+    const texto = 'Tudo aqui vem dos cadastros (Área / Setor / Local, Cargos, Patrimônio, Produtos e colaboradores): só se escolhe e liga, nada é copiado. ' +
+      'Toque num lugar para ver Cargos, Patrimônio e Produtos; no cargo, o horário e as pessoas. A Barra mostra o horário de cada pessoa no dia, na régua do Horários Empresa.';
     tela.body.replaceChildren(U.infoDaLista(sec, texto, 'organograma-multifuncional'));
     const area = tela.body.querySelector('.org-mapa-area'); const alvo = area && area.querySelector('.org-mapa-no.selecionado');
     if (alvo) { const a = area.getBoundingClientRect(); const b = alvo.getBoundingClientRect(); if (b.left < a.left || b.right > a.right) area.scrollLeft += b.left - a.left - (a.width - b.width) / 2; }
@@ -463,7 +461,7 @@
   function vincularPessoa(l, posto, d) {
     const ja = new Set(pessoasDoPosto(l, posto, d.pessoas).map((p) => p.id));
     const ondeEsta = (p) => { const lugar = (p.orgUnitIds || []).map((id) => d.porId.get(id)).filter(Boolean).map((x) => x.nome).join(', '); return [p.jobKey ? nomeDoCargo(p.jobKey) : 'Sem cargo', lugar].filter(Boolean).join(' · '); };
-    U.seletorArvore({ titulo: 'Vincular pessoa em ' + nomeDoCargo(posto.cargoId) + ' (' + l.nome + ')', cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar colaborador', vazio: 'Nenhum colaborador ativo no cadastro.', unico: true,
+    U.seletorArvore({ titulo: 'Vincular pessoa em ' + nomeDoCargo(posto.cargoId) + ' (' + l.nome + ')', cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar colaborador', iconeFolha: U.svg(ICONE_PESSOA), vazio: 'Nenhum colaborador ativo no cadastro.', unico: true,
       nos: () => d.pessoas.filter((p) => !ja.has(p.id)).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map((p) => ({ id: p.id, nome: p.name, ativo: true, folha: true, semEstado: true, conta: ondeEsta(p) })),
       marcados: new Set(),
       aoConfirmar: (ids) => {
@@ -490,7 +488,7 @@
   /* ---------- Patrimônio: o bem tem um lugar só (localId do próprio bem) ---------- */
   function vincularBens(l, d) {
     let lista = []; try { lista = PRD().patrimonio.dados.bens.filter((b) => b.ativo !== false && b.localId !== l.id); } catch (e) { lista = []; }
-    U.seletorArvore({ titulo: 'Vincular patrimônio em ' + l.nome, cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar bem', vazio: 'Nenhum bem ativo fora deste lugar em RET - Patrimônios.',
+    U.seletorArvore({ titulo: 'Vincular patrimônio em ' + l.nome, cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar bem', iconeFolha: U.svg(ICONE_BEM), vazio: 'Nenhum bem ativo fora deste lugar em RET - Patrimônios.',
       nos: () => lista.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')).map((b) => ({ id: b.id, nome: b.nome || 'Bem', ativo: true, folha: true, semEstado: true, conta: b.localId && d.porId.get(b.localId) ? 'Hoje em ' + d.porId.get(b.localId).nome : 'Sem lugar' })),
       marcados: new Set(),
       aoConfirmar: (ids) => {
@@ -520,7 +518,7 @@
   }
   function vincularProdutos(l, d) {
     let lista = []; try { const S = CD(); const nos = window.CicluzProdutoImportacao.nosDaArvore(S.arvoreLocais()); lista = S.dados.produtos.filter((p) => p.status !== 'inativo' && !S.lugaresDoProduto(p, nos).includes(l.id)).map((p) => ({ p, lugares: S.lugaresDoProduto(p, nos) })); } catch (e) { lista = []; }
-    U.seletorArvore({ titulo: 'Vincular produto em ' + l.nome, cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar produto', vazio: 'Nenhum produto ativo fora deste lugar.',
+    U.seletorArvore({ titulo: 'Vincular produto em ' + l.nome, cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar produto', iconeFolha: U.svg(ICONE_PRODUTO), vazio: 'Nenhum produto ativo fora deste lugar.',
       nos: () => lista.slice().sort((a, b) => nomeDoProduto(a.p).localeCompare(nomeDoProduto(b.p), 'pt-BR')).map(({ p, lugares }) => ({ id: p.id, nome: nomeDoProduto(p), ativo: true, folha: true, semEstado: true, conta: lugares.length ? lugares.map((id) => (d.porId.get(id) || {}).nome).filter(Boolean).join(', ') : 'Sem lugar' })),
       marcados: new Set(),
       aoConfirmar: (ids) => {
