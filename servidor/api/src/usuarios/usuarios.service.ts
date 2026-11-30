@@ -67,10 +67,18 @@ async function criarConta(dados: {
   await exigirPostoLivre(dados.empresaId, dados.posto);
 
   const contexto = await auth.$context;
-  const usuario = await contexto.internalAdapter.createUser(
-    { name: dados.nome, email: dados.email, emailVerified: true },
-    { method: "admin" }
-  );
+  let usuario: { id: string };
+  try {
+    usuario = await contexto.internalAdapter.createUser(
+      { name: dados.nome, email: dados.email, emailVerified: true },
+      { method: "admin" }
+    );
+  } catch (erro) {
+    // B7: duas criações com o mesmo e-mail ao mesmo tempo passam pela conferência acima; o banco barra a
+    // segunda, que vira 409 em vez de erro 500.
+    if (violouUnico(erro, "user_email_unique")) throw conflito("Este e-mail já tem conta.", "EMAIL_ALREADY_EXISTS");
+    throw erro;
+  }
   try {
     await contexto.internalAdapter.linkAccount({
       userId: usuario.id,
@@ -164,16 +172,24 @@ export async function adicionarUsuario(perfil: PerfilSessao, dados: NovoUsuario)
   const cargos = linhasCargos.map((cargo) => cargo.id);
   await exigirColaboradorDaEmpresa(perfil.empresa.id, dados.colaboradorId);
   const criado = await criarConta({ ...dados, empresaId: perfil.empresa.id, configurada: true });
-  await banco.transaction(async (tx) => {
-    if (cargos.length) await substituirCargosUsuario(tx, criado.usuarioId, cargos);
-    await registrarAuditoria(tx, {
-      empresaId: perfil.empresa.id,
-      atorId: perfil.usuarioId,
-      alvoId: criado.usuarioId,
-      acao: "criou",
-      detalhe: { papel: dados.papel, cargos, posto: dados.posto, colaboradorId: dados.colaboradorId }
+  try {
+    await banco.transaction(async (tx) => {
+      if (cargos.length) await substituirCargosUsuario(tx, criado.usuarioId, cargos);
+      await registrarAuditoria(tx, {
+        empresaId: perfil.empresa.id,
+        atorId: perfil.usuarioId,
+        alvoId: criado.usuarioId,
+        acao: "criou",
+        detalhe: { papel: dados.papel, cargos, posto: dados.posto, colaboradorId: dados.colaboradorId }
+      });
     });
-  });
+  } catch (erro) {
+    // B7: o login é criado pelo better-auth, fora desta transação. Sem cargos e sem auditoria a conta
+    // ficaria pela metade (sem acesso e sem registro de quem criou): desfaz o login (o perfil vai junto,
+    // por cascata) e devolve o erro.
+    await (await auth.$context).internalAdapter.deleteUser(criado.usuarioId);
+    throw erro;
+  }
   return resposta(perfil, criado.usuarioId);
 }
 

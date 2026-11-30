@@ -39,6 +39,21 @@ describe("usuários da empresa", () => {
     expect(login.status).toBe(200);
   });
 
+  it("B7: duas criações com o mesmo e-mail ao mesmo tempo: uma entra e a outra recebe 409 (não 500)", async () => {
+    const admin = await contaLogada("administrador");
+    const criar = () =>
+      app.inject({
+        method: "POST",
+        url: "/api/usuarios",
+        headers: comSessao(admin.cookie),
+        payload: { nome: "Corrida", email: "corrida.b7@teste.local", papel: "usuario", senha: "senha-inicial-123" }
+      });
+    const respostas = await Promise.all([criar(), criar(), criar()]);
+    const codigos = respostas.map((r) => r.statusCode).sort();
+    expect(codigos).toEqual([201, 409, 409]);
+    for (const r of respostas.filter((x) => x.statusCode === 409)) expect(r.json().code).toBe("EMAIL_ALREADY_EXISTS");
+  });
+
   it("usuário comum não gerencia usuários", async () => {
     const usuario = await contaLogada("usuario");
     const lista = await app.inject({ method: "GET", url: "/api/usuarios", headers: comSessao(usuario.cookie) });
