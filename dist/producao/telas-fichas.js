@@ -54,16 +54,18 @@
       if (!fichas.length) lista.append(U.vazio('Sem ficha técnica.', 'Sem ficha, o produto não pode ser pedido à produção.'));
       fichas.forEach((f) => {
         const plano = D.planoDaFicha(f, f.quantidadeBase, S.bem);
-        lista.append(U.linhaLista({
+        const linhaF = (U.linhaLista({
           icone: 'ficha', titulo: f.nome,
           detalhe: f.etapas.length + (f.etapas.length > 1 ? ' etapas' : ' etapa') + ' · para ' + CD.numero(f.quantidadeBase) + ' ' + un(p.id) + ' · tempo ' + D.minutos(plano.tempo) + ' · equipe ' + D.minutos(plano.tempoEquipe) + textoCusto(SV.custoDaFicha(f), p.id),
           direita: [
-            f.padrao ? U.situacao('Padrão', 'positivo') : botao('Tornar padrão', () => { const r = SV.definirPadrao(f.id); U.avisar(r.erro || 'Ficha padrão definida.'); }),
+            f.padrao ? U.situacao('Padrão', 'positivo') : f.ativa === false ? U.situacao('Inativa', 'neutro') : botao('Tornar padrão', () => { const r = SV.definirPadrao(f.id); U.avisar(r.erro || 'Ficha padrão definida.'); }),
             botao('Duplicar', () => { const r = SV.duplicarFicha(f.id); U.avisar(r.erro || 'Ficha duplicada.'); }),
             botao('Editar', () => editor(f)),
           ],
 
         }));
+        if (f.ativa === false) linhaF.classList.add('inativo');
+        lista.append(linhaF);
       });
       sec.append(lista);
       if (c.formato) sec.append(U.nota('Pedido em múltiplos de ' + D.passo(c.formato) + ' ' + un(p.id) + ' (' + S.nomeBem(c.formato.utensilioId) + ').'));
@@ -119,6 +121,8 @@
         const liquido = entrada('number', f.rendimentoLiquido ?? '', { min: 0, step: 'any', inputMode: 'decimal' });
         const perdaTxt = el('small', 'profiles-note');
         const padrao = chave('Ficha padrão deste produto', Boolean(f.padrao), ['Sim', 'Não'], (sim) => { f.padrao = sim; });
+        // Situação (30/11/2026): ficha usada em ordem não se exclui; inativa sai dos pedidos novos (o histórico fica).
+        const situacao = chave('Situação', f.ativa !== false, ['Ativa', 'Inativa'], (sim) => { f.ativa = sim; if (!sim) f.padrao = false; });
         const atualizaPerda = () => { const pr = D.perda(Number(bruto.value), Number(liquido.value)); perdaTxt.textContent = pr ? 'Perda: ' + CD.numero(pr.kg) + ' kg (' + CD.numero(pr.pct * 100, 1) + '%)' : ''; };
         bruto.oninput = liquido.oninput = atualizaPerda;
         produto.onchange = () => { f.produtoId = produto.value; const c = S.config(produto.value); if (c && c.formato && !base.value) { base.value = D.fornada(c.formato); f.quantidadeBase = Number(base.value); } desenhaResumo(); };
@@ -127,7 +131,7 @@
         de.oninput = () => { f.producaoDe = numOuNulo(de.value); };
         ate.oninput = () => { f.producaoAte = numOuNulo(ate.value); };
         corpo.append(
-          secao('Dados da ficha', quadro(linhaCampo('Produto *', produto), linhaCampo('Nome da ficha *', nome), linhaCampo('Ingredientes para quantas unidades? *', base), linha('Ficha padrão deste produto', padrao)),
+          secao('Dados da ficha', quadro(linhaCampo('Produto *', produto), linhaCampo('Nome da ficha *', nome), linhaCampo('Ingredientes para quantas unidades? *', base), linha('Ficha padrão deste produto', padrao), ...(existente ? [linha('Situação', situacao)] : [])),
             U.nota('A ficha escala os ingredientes pela quantidade pedida. A ficha padrão é a usada nos pedidos.')),
           secao('Produção e rendimento', quadro(linhaCampo('Produção de', de), linhaCampo('Produção até', ate), linhaCampo('Rendimento bruto (kg, cru)', bruto), linhaCampo('Rendimento líquido (kg, frio)', liquido)), perdaTxt));
         atualizaPerda();
