@@ -106,7 +106,8 @@
   fixos em `regras.ts` (`TRACOS_PERFIL`, `FORMAS_PERFIL`, `combinaPerfil`). API `api/src/perfis/`: GET /api/perfis, PUT
   /api/perfis/caracteristicas (lista inteira), PUT /api/perfis/pessoas/:usuarioId, POST /api/perfis/sugestao (só a nota).
   Atividade da Agenda: `perfilTracos` e `perfilCaracteristicas` no jsonb. Tela: `dist/acessos/perfis.js`. FORMATO_AGENDA f19.
-  Desfazer: `servidor/db/rollback/0019_*.sql`.
+  Desfazer: `servidor/db/rollback/0019_*.sql`. **Questionário (0022):** `perfil_pessoas.respostas` (frase → 1 a 5), `origem`
+  ('questionario' | 'gestor') e `respondido_em`; PUT /api/perfis/meu (a própria pessoa); frases em `QUESTIONARIO_PERFIL`.
   **Fornecedor ou prestador na atividade (P-58 (d), 30/11/2026, sem migration):** no jsonb, `terceiroTipo` ('' /
   `fornecedor` / `prestador`) e `terceiroId` (o id em `cicluz-compras-v1` › fornecedores ou em `cicluz-prestadores-v1` ›
   providers), nunca o nome; tipo sem id = nenhum. A tela resolve o nome com `CicluzComprasDados` e `CicluzProviders`.

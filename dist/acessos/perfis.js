@@ -138,11 +138,76 @@
     });
   }
 
+  const euId = () => (window.CicluzSessao && window.CicluzSessao.perfil ? window.CicluzSessao.perfil.usuarioId : '');
+  const ESCALA = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']];
+  /**
+   * Questionário (0022; Zé 30/11/2026): a própria pessoa responde as frases (1 = discordo totalmente, 5 = concordo totalmente)
+   * e marca as características que combinam com ela; o servidor calcula o nível de cada traço (regra única em regras.js).
+   */
+  async function questionario() {
+    if (!estado) { try { estado = await A.api('/perfis'); } catch (e) { U.avisar(A.mensagemErro(e)); return; } }
+    const eu = estado.pessoas.find((p) => p.usuarioId === euId()) || { respostas: {}, caracteristicaIds: [] };
+    const respostas = { ...(eu.respostas || {}) };
+    const marcadas = new Set(eu.caracteristicaIds || []);
+    const P = window.CicluzTransferencias.pecas;
+    U.dialogo({
+      titulo: 'Questionário do perfil', subtitulo: 'Responda pensando no seu dia a dia', ...cores, classe: 'compras-form-padrao transferencia-tela perfis-dialog', rotuloSalvar: 'Enviar respostas',
+      montar: (form) => {
+        const corpo = el('div', 'transferencia-corpo');
+        corpo.append(U.nota('Para cada frase, escolha de 1 (discordo totalmente) a 5 (concordo totalmente). No fim, marque as características que combinam com você.'));
+        R.TRACOS_PERFIL.forEach((t) => {
+          const linhas = R.QUESTIONARIO_PERFIL.filter((q) => q.traco === t.id).map((q) => {
+            const chips = U.chips(ESCALA, respostas[q.id] ? String(respostas[q.id]) : '', (v) => { respostas[q.id] = Number(v); });
+            chips.setAttribute('aria-label', q.frase);
+            const l = el('div', 'transferencia-linha perfis-linha-chips perfis-frase');
+            l.append(el('span', 'transferencia-linha-rotulo', q.frase), chips);
+            return l;
+          });
+          const sec = P.secao(t.nome, P.quadro(...linhas));
+          const titulo = sec.querySelector('.transferencia-secao-titulo');
+          if (titulo) titulo.prepend(forma(t.id));
+          corpo.append(sec);
+        });
+        const ativas = estado.caracteristicas.filter((c) => c.ativa);
+        if (ativas.length) {
+          const chips = el('div', 'compras-chips');
+          chips.setAttribute('role', 'group');
+          chips.setAttribute('aria-label', 'Características que combinam com você');
+          const pintar = () => chips.replaceChildren(...ativas.map((c) => {
+            const on = marcadas.has(c.id);
+            const b = el('button', 'compras-chip' + (on ? ' ativo' : ''));
+            b.type = 'button';
+            b.append(forma(c.traco), document.createTextNode(c.nome));
+            if (c.descricao) b.title = c.descricao;
+            b.setAttribute('aria-pressed', String(on));
+            b.onclick = () => { if (on) marcadas.delete(c.id); else marcadas.add(c.id); pintar(); };
+            return b;
+          }));
+          pintar();
+          const l = el('div', 'transferencia-linha perfis-linha-chips');
+          l.append(el('span', 'transferencia-linha-rotulo', 'Marque as que combinam'), chips);
+          corpo.append(P.secao('Características', P.quadro(l)));
+        }
+        form.append(corpo);
+        return {};
+      },
+      salvar: async () => {
+        const falta = R.faltaNoQuestionario(respostas);
+        if (falta) return 'Responda todas as frases (falta: "' + falta + '").';
+        try { estado = await A.api('/perfis/meu', { metodo: 'PUT', corpo: { respostas, caracteristicaIds: [...marcadas] } }); } catch (e) { return A.mensagemErro(e); }
+        U.avisar('Respostas enviadas. O seu perfil foi atualizado.');
+        render();
+        return undefined;
+      },
+    });
+  }
+
   /** "Execução 5 · Planejamento 4" — os traços mais fortes da pessoa. */
   const resumoPessoa = (p) => {
     const fortes = R.TRACOS_PERFIL.map((t) => [t, p.niveis[t.id] || 0]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const n = p.caracteristicaIds.length;
-    return (fortes.length ? fortes.map(([t, v]) => t.nome + ' ' + v).join(' · ') : 'Perfil ainda não preenchido') + (n ? ' · ' + n + (n === 1 ? ' característica' : ' características') : '');
+    const origem = p.origem === 'questionario' ? ' · respondido pela pessoa em ' + window.CicluzDateFields.display(p.respondidoEm.slice(0, 10)) : p.origem === 'gestor' ? ' · ajustado por quem gerencia pessoas' : '';
+    return (fortes.length ? fortes.map(([t, v]) => t.nome + ' ' + v).join(' · ') : 'Perfil ainda não preenchido') + (n ? ' · ' + n + (n === 1 ? ' característica' : ' características') : '') + origem;
   };
 
   function render() {
@@ -171,7 +236,12 @@
       lp.append(r);
     });
     pessoas.append(lp);
-    tela.body.replaceChildren(U.nota('Seis traços, cada um com a sua cor e forma, e as características de cada um. A atividade da Agenda diz o perfil que precisa e a Agenda sugere quem combina. Nada vai para a folha nem para o cadastro do colaborador.'), tracos, pessoas);
+    const minha = estado.pessoas.find((p) => p.usuarioId === euId());
+    const quest = U.secao('O seu questionário');
+    const lq = el('div', 'compras-lista');
+    lq.append(U.linhaLista({ titulo: 'Responder o questionário', detalhe: minha && minha.respondidoEm ? 'Respondido em ' + window.CicluzDateFields.display(minha.respondidoEm.slice(0, 10)) + '. Pode responder de novo.' : 'Ainda não respondido: 18 frases, leva uns 3 minutos.', aoClicar: () => questionario() }));
+    quest.append(lq);
+    tela.body.replaceChildren(quest, U.nota('Seis traços, cada um com a sua cor e forma, e as características de cada um. A atividade da Agenda diz o perfil que precisa e a Agenda sugere quem combina. Nada vai para a folha nem para o cadastro do colaborador.'), tracos, pessoas);
   }
 
   async function abrir() {
@@ -189,5 +259,5 @@
     render();
   }
   A.registrar('perfis', abrir);
-  window.CicluzPerfis = { forma, abrir, dados: () => estado, carregar: async () => { estado = await A.api('/perfis'); return estado; } };
+  window.CicluzPerfis = { forma, abrir, questionario, dados: () => estado, carregar: async () => { estado = await A.api('/perfis'); return estado; } };
 })();

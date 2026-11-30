@@ -81,4 +81,27 @@ describe("perfis comportamentais (0019)", () => {
     expect(velha.json().data.subtarefas[0]).toMatchObject({ perfilTracos: ["execucao", "planejamento"] });
     expect((await pedir(gestor.cookie, "PUT", `/api/agenda/compromissos/${c.json().data.id}`, { versao: 2, grupoId: "lista-loja", titulo: "x", subtarefas: [{ id: a.id, titulo: "Contar", perfilTracos: ["paciencia"] }] })).statusCode).toBe(400);
   });
+
+  it("questionário (0022): a própria pessoa responde, o nível sai das respostas; incompleto é recusado; o gestor ajustar muda a origem", async () => {
+    const { gestor, resp } = await cenario();
+    await pedir(gestor.cookie, "PUT", "/api/perfis/caracteristicas", { caracteristicas: CARACTERISTICAS });
+    const { AgendaRegras: R } = await import("@cicluz/shared");
+    // Execução sempre 5 (nível 5); Criatividade sempre 1 (nível 0); o resto 3 (nível 3: média 3 → (3-1)*5/4 = 2,5 → 3).
+    const respostas = Object.fromEntries(R.QUESTIONARIO_PERFIL.map((q) => [q.id, q.traco === "execucao" ? 5 : q.traco === "criatividade" ? 1 : 3]));
+    const incompleto = await pedir(resp.cookie, "PUT", "/api/perfis/meu", { respostas: { "exe-1": 5 }, caracteristicaIds: [] });
+    expect(incompleto.statusCode).toBe(400);
+    expect(incompleto.json().title).toContain("Responda todas as frases");
+    const r = await pedir(resp.cookie, "PUT", "/api/perfis/meu", { respostas, caracteristicaIds: ["car-foco"] });
+    expect(r.statusCode, r.body).toBe(200);
+    const meu = (r.json().data as Perfis & { pessoas: Array<{ origem: string; respondidoEm: string }> }).pessoas.find((p) => p.usuarioId === resp.usuarioId)!;
+    expect(meu).toMatchObject({ niveis: { execucao: 5, criatividade: 0, comunicacao: 3, conexao: 3, influencia: 3, planejamento: 3 }, caracteristicaIds: ["car-foco"], origem: "questionario" });
+    expect(meu.respondidoEm).not.toBe("");
+    // Característica inativa ou inexistente: recusada.
+    expect((await pedir(resp.cookie, "PUT", "/api/perfis/meu", { respostas, caracteristicaIds: ["car-nao-existe"] })).statusCode).toBe(400);
+    // O gestor ajusta: a origem vira "gestor" (o que a pessoa respondeu continua guardado).
+    const g = await pedir(gestor.cookie, "PUT", `/api/perfis/pessoas/${resp.usuarioId}`, { niveis: { execucao: 4 }, caracteristicaIds: [] });
+    const ajustado = (g.json().data as { pessoas: Array<{ usuarioId: string; origem: string; respostas: Record<string, number> }> }).pessoas.find((p) => p.usuarioId === resp.usuarioId)!;
+    expect(ajustado.origem).toBe("gestor");
+    expect(ajustado.respostas["exe-1"]).toBe(5);
+  });
 });

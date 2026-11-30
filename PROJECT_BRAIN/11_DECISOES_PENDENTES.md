@@ -453,6 +453,7 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 
 **Falta do Rodrigo:** revisar as características sugeridas; se quiser outros pesos na nota ou que a sugestão leve em conta mais coisas (quem está livre, desempenho).
 
+**Questionário (30/11/2026, branch `feat/perfis-questionario`, migration 0022; Zé: "a pessoa responde um questionário"):** a própria pessoa responde **18 frases** (3 por traço, de 1 = discordo totalmente a 5 = concordo totalmente) e marca as características que combinam com ela; o nível de cada traço = a média das três frases levada para 0 a 5 (regra única `niveisDoQuestionario`). Abre em **Perfis Comportamentais › O seu questionário** e em **Configurações da Agenda › A sua Agenda**. Responder de novo substitui; quem gerencia pessoas pode ajustar depois (a linha mostra "respondido pela pessoa em…" ou "ajustado por quem gerencia pessoas"). **As 18 frases são SUGESTÃO para o Rodrigo revisar** (em `QUESTIONARIO_PERFIL`, regras.ts).
 **Feito (30/11/2026, branch `feat/perfis-comportamentais`, migration 0019):** tela Perfis Comportamentais, API `/api/perfis` (listar, características, perfil da pessoa, sugestão), perfil pedido na atividade e "Quem combina" com "Usar".
 
 | Quem responde | Situação |

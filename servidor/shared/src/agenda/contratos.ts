@@ -61,6 +61,12 @@ export const perfilPessoaSchema = z.object({
   caracteristicaIds: z.array(idPerfilSchema).max(300).default([])
 });
 export type PerfilPessoaEnvio = z.infer<typeof perfilPessoaSchema>;
+/** A própria pessoa responde o questionário (0022): cada frase de 1 a 5 e as características que combinam com ela. */
+export const questionarioPerfilSchema = z.object({
+  respostas: z.record(z.string().regex(/^[a-z]{3}-[0-9]$/), z.number().int().min(1, "Responda de 1 a 5").max(5, "Responda de 1 a 5")),
+  caracteristicaIds: z.array(idPerfilSchema).max(300).default([])
+});
+export type QuestionarioPerfilEnvio = z.infer<typeof questionarioPerfilSchema>;
 /** Sugestão de quem combina com a atividade: só a nota de cada candidato (o perfil das pessoas não sai daqui). */
 export const sugestaoPerfilSchema = z.object({
   tracos: z.array(tracoPerfilSchema).max(6).default([]),
@@ -68,7 +74,11 @@ export const sugestaoPerfilSchema = z.object({
   candidatos: z.array(z.string().trim().min(1).max(200)).min(1).max(100)
 });
 export type CaracteristicaPerfilResposta = { id: string; traco: string; nome: string; descricao: string; ativa: boolean; ordem: number };
-export type PerfilPessoaResposta = { usuarioId: string; nome: string; niveis: Record<string, number>; caracteristicaIds: string[]; atualizadoEm: string };
+export type PerfilPessoaResposta = {
+  usuarioId: string; nome: string; niveis: Record<string, number>; caracteristicaIds: string[]; atualizadoEm: string;
+  /** Questionário (0022): de onde veio ('questionario' | 'gestor' | ''), quando a pessoa respondeu e as respostas (só para ela e para quem edita). */
+  origem: string; respondidoEm: string; respostas: Record<string, number>;
+};
 export type PerfisResposta = {
   /** Pode mudar características e o perfil das pessoas (administrador ou quem gerencia pessoas). */
   podeEditar: boolean;
