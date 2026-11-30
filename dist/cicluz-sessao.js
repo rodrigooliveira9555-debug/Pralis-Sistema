@@ -122,7 +122,13 @@
       return;
     }
     if (erro.codigo === 'DOCUMENT_FORBIDDEN') {
-      // Sem permissão para estes dados (B1): não é sessão vencida. A alteração fica só neste aparelho.
+      // Sem permissão para estes dados (B1): não é sessão vencida. Sai da fila (senão travaria a próxima
+      // entrada e a saída); a edição fica só nesta tela até a próxima entrada trazer a versão do servidor.
+      var fila = S.pendentes();
+      if (fila) {
+        enviadas.forEach(function (chave) { delete fila.itens[chave]; });
+        S.salvarPendentes(fila);
+      }
       suspensa = true;
       mostrarAviso('erro', erro.message || 'Você não tem permissão para alterar estes dados. Fale com o administrador.');
       return;

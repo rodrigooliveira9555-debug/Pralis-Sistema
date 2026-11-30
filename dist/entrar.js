@@ -193,6 +193,14 @@
     return sincronizar(perfil, chaves);
   }
 
+  function basesGravaveis(pend, chaves) {
+    var bases = {};
+    Object.keys(pend.itens).forEach(function (chave) {
+      if (chaves.indexOf(chave) >= 0 && somenteLeitura.indexOf(chave) < 0) bases[chave] = pend.itens[chave].versaoBase;
+    });
+    return bases;
+  }
+
   function dadosDoAparelho(chaves) {
     return chaves.flatMap(function (chave) {
       var valor = localStorage.getItem(chave);
@@ -253,12 +261,13 @@
     var pend = S.pendentes();
     if (pend) {
       carregando('Enviando alterações guardadas neste aparelho…');
-      var bases = {};
-      Object.keys(pend.itens).forEach(function (chave) { if (chaves.indexOf(chave) >= 0) bases[chave] = pend.itens[chave].versaoBase; });
+      // Só o que a pessoa pode gravar. Edição de dado que ela só lê (ou deixou de poder ver) sai da fila:
+      // o servidor recusaria o lote inteiro e a fila travaria a entrada. A versão do servidor vale.
+      var bases = basesGravaveis(pend, chaves);
       try {
         if (Object.keys(bases).length) await S.enviarLote(bases);
       } catch (erro) {
-        if (erro.codigo !== 'DOCUMENT_VERSION_CONFLICT') return falha(erro, repetir);
+        if (erro.codigo !== 'DOCUMENT_VERSION_CONFLICT' && erro.codigo !== 'DOCUMENT_FORBIDDEN') return falha(erro, repetir);
       }
       S.salvarPendentes(null);
     }
@@ -352,6 +361,8 @@
     try {
       var sessao = await S.api('/sessao');
       chaves = sessao.chavesSincronizadas;
+      somenteLeitura = sessao.chavesSomenteLeitura || [];
+      bloqueadas = sessao.chavesBloqueadas || [];
       perfil = sessao.perfil;
     } catch (erro) {
       if (erro.status !== 401) {
@@ -368,12 +379,11 @@
       return avisar('Este aparelho tem alterações de outra conta. Entre com aquela conta para enviá-las.');
     }
     if (chaves && pend) {
-      var bases = {};
-      Object.keys(pend.itens).forEach(function (chave) { if (chaves.indexOf(chave) >= 0) bases[chave] = pend.itens[chave].versaoBase; });
+      var bases = basesGravaveis(pend, chaves);
       try {
         if (Object.keys(bases).length) await S.enviarLote(bases);
       } catch (erro) {
-        if (erro.codigo !== 'DOCUMENT_VERSION_CONFLICT') {
+        if (erro.codigo !== 'DOCUMENT_VERSION_CONFLICT' && erro.codigo !== 'DOCUMENT_FORBIDDEN') {
           return mostrarEstado('Alterações ainda não enviadas',
             'Não foi possível enviar ao servidor as alterações deste aparelho (' + erro.message + ').',
             'Confira a conexão e tente sair de novo. Nada foi apagado.', { principal: ['Tentar de novo', sairCompleto] });
@@ -387,7 +397,7 @@
       return avisar('Há alterações deste aparelho ainda não enviadas. Entre para enviá-las.');
     }
     try { await S.api('/auth/sign-out', { metodo: 'POST', corpo: {} }); } catch (e) { /* já sem sessão */ }
-    (chaves || []).forEach(function (chave) { S.removeOriginal.call(localStorage, chave); });
+    (chaves || []).concat(bloqueadas).forEach(function (chave) { S.removeOriginal.call(localStorage, chave); });
     // Cópia da Agenda para ver sem internet: é de uma pessoa só e o iPad pode ser compartilhado.
     S.removeOriginal.call(localStorage, 'cicluz-agenda-cache-v1');
     S.remover(localStorage, S.META.dono);

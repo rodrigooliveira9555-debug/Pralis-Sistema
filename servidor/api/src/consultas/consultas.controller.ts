@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { ok } from "@cicluz/shared";
+import { ok, podeLerDocumento, type PerfilSessao } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { exigirPermissao } from "../auth/permissoes.ts";
 import { proibido } from "../erros.ts";
@@ -28,6 +28,8 @@ function hojeSaoPaulo() {
 }
 
 const empresaDe = (request: FastifyRequest) => perfilDaRequisicao(request).empresa.id;
+// Mesma regra do documento de salários (shared/src/documentos.ts).
+const veSalario = (perfil: PerfilSessao) => podeLerDocumento(perfil, "cicluz-salarios-vigencias-v1");
 
 // Toda consulta diz se as tabelas do assunto estão em dia: com "falha", os dados são os da última
 // versão boa e a mensagem diz o que corrigir na tela.
@@ -41,7 +43,12 @@ async function situacaoDe(empresaId: string, assuntos: string[]) {
 
 export async function registrarRotasConsultas(app: FastifyInstance) {
   // Situação das tabelas de cada assunto (ok / falha com a mensagem de onde corrigir na tela).
-  app.get("/api/projecoes", async (request) => ok({ assuntos: await listarSituacoes(empresaDe(request)) }));
+  app.get("/api/projecoes", async (request) => {
+    const perfil = perfilDaRequisicao(request);
+    const assuntos = await listarSituacoes(perfil.empresa.id);
+    // A mensagem de falha de "salarios" pode citar o valor que não foi lido: só para quem vê salário.
+    return ok({ assuntos: veSalario(perfil) ? assuntos : assuntos.map((a) => (a.assunto === "salarios" ? { ...a, mensagem: null } : a)) });
+  });
 
   // Reconstrói todas as tabelas a partir dos documentos (ex.: depois de uma migration nova).
   app.post("/api/projecoes/reprocessar", async (request) => {
@@ -69,7 +76,13 @@ export async function registrarRotasConsultas(app: FastifyInstance) {
   });
 
   app.get("/api/contas", async (request) => ok({ contas: await listarContas(empresaDe(request)), situacao: await situacaoDe(empresaDe(request), ["contas"]) }));
-  app.get("/api/cargos", async (request) => ok({ cargos: await listarCargos(empresaDe(request)), situacao: await situacaoDe(empresaDe(request), ["cargos"]) }));
+  app.get("/api/cargos", async (request) => {
+    const perfil = perfilDaRequisicao(request);
+    const lista = await listarCargos(perfil.empresa.id);
+    // O valor da ficha do cargo pode ser o salário real do cargo criado pela empresa (P2 da revisão de 30/11).
+    const cargosVisiveis = veSalario(perfil) ? lista : lista.map((cargo) => ({ ...cargo, valorFicha: null }));
+    return ok({ cargos: cargosVisiveis, situacao: await situacaoDe(perfil.empresa.id, ["cargos"]) });
+  });
   app.get("/api/salarios/vigentes", async (request) => {
     // Salário: só administrador e quem edita cargos e salários do DP (B2), a mesma regra do documento.
     exigirPermissao(perfilDaRequisicao(request), "cargos_salarios_editar", "Você não tem permissão para ver salários.");

@@ -189,10 +189,11 @@ export async function importar(perfil: PerfilSessao, importacao: Importacao) {
 export async function guardarCopias(perfil: PerfilSessao, copias: Copias) {
   if (!perfil.empresa.dadosImportados) throw importacaoPendente();
   const atuais = new Map((await listarDocumentos(perfil.empresa.id)).map((linha) => [linha.chave, linha.valor]));
-  // Chave que a pessoa não pode ler fica de fora, sem erro: recusar aqui travaria a entrada de quem
-  // tem no aparelho uma cópia antiga de salário ou compras (o aparelho apaga essa cópia logo depois).
+  // Só o que a pessoa poderia gravar, sem erro para o resto: recusar aqui travaria a entrada de quem tem no
+  // aparelho uma cópia antiga de salário ou compras (o aparelho apaga essa cópia logo depois), e conta de
+  // posto ou de só leitura não enche o histórico com o que não pode alterar.
   const diferentes = copias.itens.filter(
-    (item) => podeLerDocumento(perfil, item.chave as ChaveSincronizada) && atuais.get(item.chave) !== item.valor
+    (item) => podeGravarDocumento(perfil, item.chave as ChaveSincronizada) && atuais.get(item.chave) !== item.valor
   );
   await registrarHistorico(
     bancoDocumentos,
