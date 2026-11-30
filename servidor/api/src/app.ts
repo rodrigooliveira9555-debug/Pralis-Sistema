@@ -14,6 +14,7 @@ import { registrarRotasAcessosPorTela } from "./acessos-por-tela/acessos-por-tel
 import { registrarRotasAgenda } from "./agenda/agenda.controller.ts";
 import { registrarRotasAuth } from "./auth/auth.controller.ts";
 import { registrarRotasConsultas } from "./consultas/consultas.controller.ts";
+import { registrarRotasConvites, ROTAS_PUBLICAS_CONVITES } from "./convites/convites.controller.ts";
 import { registrarRotasDocumentos } from "./documentos/documentos.controller.ts";
 import { registrarRotasLancamentos } from "./lancamentos/lancamentos.controller.ts";
 import { registrarRotasPerfis } from "./perfis/perfis.controller.ts";
@@ -29,7 +30,8 @@ import { esquecerPermissoes } from "./agenda/contas-por-permissao.ts";
 
 // Rotas que cuidam da própria autenticação. Todo o resto de /api exige sessão ANTES do handler
 // (default-deny, como no Sistema Pralis): rota nova sem cuidado nasce protegida, nunca pública.
-const rotasComAutenticacaoPropria = new Set(["/health", "/api/auth/*"]);
+// /api/publico/*: a página do link de cadastro do fornecedor (P-29), sem login; o token do link é a autorização.
+const rotasComAutenticacaoPropria = new Set<string>(["/health", "/api/auth/*", ...ROTAS_PUBLICAS_CONVITES]);
 
 const pastaSite = fileURLToPath(new URL("../../../dist", import.meta.url));
 const pastaApp = fileURLToPath(new URL("../../web/.output/public", import.meta.url));
@@ -42,7 +44,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         : {
             // Credenciais nunca vão para o log.
             redact: {
-              paths: ["req.headers.cookie", "req.headers.authorization", 'res.headers["set-cookie"]'],
+              paths: ["req.headers.cookie", "req.headers.authorization", 'req.headers["x-convite-token"]', 'res.headers["set-cookie"]'],
               censor: "[redigido]"
             }
           },
@@ -134,6 +136,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasProdutos(app);
   await registrarRotasAgenda(app);
   await registrarRotasPerfis(app);
+  await registrarRotasConvites(app);
   await registrarRotasVendasPdv(app);
   await registrarRotasComandasCreare(app);
   await registrarRotasExtratoTnp(app);

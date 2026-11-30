@@ -239,7 +239,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await dp.locator('.compras-etapas-nav button', { hasText: 'Salvar' }).click();
   await p.waitForFunction(() => !document.querySelector('dialog.compras-dialog[open]'));
   ok(await p.evaluate(() => CicluzComprasDados.dados.fornecedores.some((f) => f.documento === '11.444.777/0001-61' && f.tipoPessoa === 'juridica' && f.vendedorAniversario === '03-15' && f.categorias.join() === 'servico' && f.prestadores.length === 2 && f.prestadores[0].funcoes.length === 2 && f.prestadores[0].whatsapp === f.whatsapp && f.prestadores[1].nome.toUpperCase() === 'SEGUNDO PRESTADOR TESTE')), 'Segundo fornecedor salvo com CNPJ, categoria Serviço e dois prestadores (o 1º espelha o contato, com duas funções)');
-  // Enviar link para cadastro (P-29): o botão e o painel existem; o envio fica desligado, sem abrir nada.
+  // Enviar link para cadastro (P-29): sem login (este teste não tem servidor) o link não é gerado e nada abre. O envio de verdade
+  // está em tests/fornecedor-link-navegador.mjs.
   const enviarF = p.locator('.view.show button[aria-label="Enviar link para cadastro"]');
   await enviarF.click();
   const painelF = p.locator('.view.show .compras-enviar-painel');
@@ -253,14 +254,14 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(await painelF.getByLabel('Hora', { exact: true }).isVisible(), 'O prazo aceita data e hora');
   for (const canal of ['WhatsApp', 'E-mail', 'SMS']) {
     await painelF.locator('button[aria-label="Enviar por ' + canal + '"]').click();
-    ok((await painelF.locator('[role=status]').textContent()).includes('ainda não está ativo') && p.context().pages().length === 1, canal + ': o envio está desligado e nada é aberto');
+    ok((await painelF.locator('[role=status]').textContent()).includes('Entre no sistema') && p.context().pages().length === 1, canal + ': sem login o link não é gerado e nada é aberto');
   }
   await painelF.locator('button[aria-label="Fechar"]').click();
   ok(await painelF.isHidden(), 'A seta fecha o painel');
   // DES - Fornecedores abre o mesmo cadastro, na cor de Despesas
   await p.evaluate(() => CicluzCompras.abrir('fornecedores-des'));
   ok(await p.locator('#despesas-fornecedores.show').count() === 1 && (await p.locator('#despesas-fornecedores .head h2').textContent()) === 'DES - Fornecedores' && await p.locator('#despesas-fornecedores .compras-linha', { hasText: 'Prestador Serviço Teste' }).count() === 1, 'DES - Fornecedores mostra os mesmos fornecedores');
-  ok((await p.locator('#despesas-fornecedores .compras-content button.btn').allTextContents()).map((t) => t.trim()).join('|') === 'Novo Fornecedor|Enviar|Contratos' && await p.locator('#despesas-fornecedores .compras-content input[type=search]').count() === 0, 'No cabeçalho da lista: Novo Fornecedor, Enviar e Contratos; a busca é a do rodapé');
+  ok((await p.locator('#despesas-fornecedores .compras-content button.btn').allTextContents()).map((t) => t.trim()).join('|') === 'Novo Fornecedor|Enviar|Só gerar e copiar o link|Contratos' && await p.locator('#despesas-fornecedores .compras-content input[type=search]').count() === 0, 'No cabeçalho da lista: Novo Fornecedor, Enviar (com o Só gerar e copiar o link no painel) e Contratos; a busca é a do rodapé');
   ok((await p.locator('#despesas-fornecedores .compras-linha.com-acoes', { hasText: 'Prestador Serviço Teste' }).locator('.c-categoria').textContent()) === 'Serviço', 'A linha mostra a categoria marcada');
   // Setinha do título oculta e mostra a coluna (preferência do aparelho)
   const setaRamo = p.locator('#despesas-fornecedores .compras-linha-cabecalho .c-ramo .compras-coluna-seta');
@@ -361,6 +362,28 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const saldoDepois = await p.evaluate(() => CicluzComprasDados.produto('p-coca2l').saldo);
   ok(saldoDepois === saldoAntes + 25, 'Recebimento somou ao estoque a quantidade ajustada pelo fornecedor (25)');
   ok(await p.evaluate(() => CicluzComprasDados.dados.movimentos.length) === 2, 'Extrato com uma entrada por item');
+
+  // P-43 (Zé, 30/11/2026): receber em caixa, estoque em unidade — 1 CX = 6 do estoque; chegam 2 CX = 12 no estoque.
+  const antesCx = await p.evaluate(() => {
+    const S = CicluzComprasDados;
+    S.transacao((d) => {
+      const prod = d.produtos.find((x) => x.id === 'p-coca2l');
+      prod.conversoes = [{ unidade: 'CX', quantidade: 1, unidadesIndividuais: 6 }];
+      const ref = d.pedidos[0];
+      d.pedidos.push({ ...structuredClone(ref), id: 'ped-teste-cx', numero: 9901, status: 'confirmado', eventos: [], itens: [{ id: 'it-cx', produtoId: 'p-coca2l', pedida: 12, recebida: 0, devolvida: 0, pendente: 12 }] });
+    });
+    return S.produto('p-coca2l').saldo;
+  });
+  await p.evaluate(() => CicluzCompras.abrir('pedidos'));
+  await p.locator('#compras-pedidos .compras-linha', { hasText: '9901' }).first().click();
+  await clicarTexto(p, 'dialog.compras-dialog[open] button', 'Conferir recebimento');
+  const conf = p.locator('dialog.compras-dialog[open]').last();
+  await conf.getByLabel('Unidade do recebimento de ', { exact: false }).selectOption('CX');
+  await conf.getByLabel('Recebido de ', { exact: false }).fill('2');
+  ok((await conf.textContent()).includes('= 12'), 'A linha mostra quanto entra no estoque (2 CX = 12)');
+  await conf.locator('.people-save-control').click();
+  const cx = await p.evaluate(() => ({ saldo: CicluzComprasDados.produto('p-coca2l').saldo, mov: CicluzComprasDados.dados.movimentos.at(-1) }));
+  ok(cx.saldo === antesCx + 12 && cx.mov.unidadeRecebida === 'CX' && cx.mov.quantidadeRecebida === 2 && cx.mov.entrada === 12, 'Recebido em caixa: o estoque entra em unidade e o extrato guarda "2 CX"');
   await p.close();
 }
 

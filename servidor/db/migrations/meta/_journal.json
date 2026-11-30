@@ -162,6 +162,13 @@
       "when": 1796063434020,
       "tag": "0022_perfis_questionario",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796067602275,
+      "tag": "0023_convites_cadastro",
+      "breakpoints": true
     }
   ]
 }

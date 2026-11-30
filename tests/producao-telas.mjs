@@ -310,6 +310,18 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   });
   ok(usoFicha.erro.includes('inative-a'), 'Ficha usada em ordem não se exclui (' + usoFicha.erro + ')');
   ok(usoFicha.ok && usoFicha.inativa === false && !usoFicha.padraoA && usoFicha.padraoB, 'Ficha inativada deixa de ser padrão; a outra ativa vira padrão');
+  // P-31: o produto ligado a um ingrediente da TACO dá a estimativa nutricional da ficha (só consulta).
+  const nutri = await p.evaluate(() => {
+    const P = CicluzProducaoDados.producao; const f = P.dados.fichas[0];
+    const linha = f.etapas.flatMap((e) => e.ingredientes).find((x) => x.produtoId && ['KG', 'G'].includes(x.unidade)) || f.etapas.flatMap((e) => e.ingredientes)[0];
+    const alimento = CicluzTaco.itensDe(CicluzProducaoServico.tacoEmUso())[0];
+    P.transacao((d) => { d.ingredientes.push({ id: 'ing-teste-nutri', nome: 'Ingrediente de teste', tacoCodigo: alimento.codigo, ativo: true, produtoIds: [linha.produtoId] }); });
+    return CicluzProducaoServico.nutricaoDaFicha(f);
+  });
+  ok(nutri.por100g && typeof nutri.por100g.kcal === 'number', 'Produto ligado ao ingrediente da TACO: a ficha calcula a estimativa por 100 g');
+  await p.locator('#producao-fichas button.btn', { hasText: 'Editar' }).first().click();
+  ok((await dialogo(p).textContent()).includes('Estimativa nutricional por 100 g (consulta, não é rótulo oficial)'), 'A ficha mostra a estimativa nutricional no Resumo');
+  await dialogo(p).evaluate((d) => d.close());
 
   // Agendamento → pedido
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));

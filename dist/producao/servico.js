@@ -700,6 +700,40 @@
     return F.margemPadraoDoGrupo(F.TABELAS_EXEMPLO, F.grupoParaFiscal(F.TABELAS_EXEMPLO, g.nome, s ? s.nome : ''));
   }
   /** Custo da ficha para a quantidade (padrão: a quantidade-base), custo por unidade e valor sugerido. */
+  /* ---------- Tabela TACO e nutrição da ficha (P-31) ---------- */
+  /** Tabela em uso: a importada, se existir; senão, a oficial que vem no sistema (fonte única para Ingredientes e Fichas). */
+  function tacoEmUso() {
+    const d = S.taco.dados;
+    if (Array.isArray(d.linhas) && d.linhas.length && Array.isArray(d.colunas) && d.colunas.length) return { nome: 'Tabela importada' + (d.nome ? ' (' + d.nome + ')' : ''), importada: true, porcao: '100 g', colunas: d.colunas, linhas: d.linhas };
+    return window.CicluzTacoOficial || { nome: 'Tabela TACO não carregada', colunas: [], linhas: [] };
+  }
+  /** O ingrediente (TACO) de um produto: o ingrediente ativo que lista o produto em produtoIds (Zé, 30/11/2026). */
+  const ingredienteDoProduto = (produtoId) => (P.dados.ingredientes || []).find((i) => i.ativo !== false && (i.produtoIds || []).includes(produtoId)) || null;
+  /** Gramas de uma linha de ingrediente da ficha: kg/g direto; senão, pela unidade do produto ou pelo conteúdo de uma unidade. */
+  function gramasDaLinha(x) {
+    const kg = D.emKg(x.quantidade, x.unidade);
+    if (kg > 0) return kg * 1000;
+    const p = S.produto(x.produtoId);
+    const q = D.converter(x.quantidade, x.unidade, p);
+    if (q == null || !p) return null;
+    const porUnidade = (qtd, un) => (un === 'KG' ? qtd * 1000 : un === 'G' ? qtd : null);
+    const direto = porUnidade(q, p.unidade);
+    if (direto != null) return direto;
+    const conteudo = p.quantidadeIndividual > 0 ? porUnidade(p.quantidadeIndividual, p.unidadeIndividual) : null;
+    return conteudo != null ? q * conteudo : null;
+  }
+  /** Estimativa nutricional por 100 g do produto pronto (só consulta). */
+  function nutricaoDaFicha(ficha) {
+    const T = window.CicluzTaco;
+    if (!T) return { por100g: null, faltas: ['Tabela TACO'], totalG: 0 };
+    const itens = T.itensDe(tacoEmUso());
+    return D.nutricaoDaFicha(ficha, {
+      pesoG: gramasDaLinha,
+      valoresDe: (produtoId) => { const ing = ingredienteDoProduto(produtoId); const a = ing && ing.tacoCodigo != null ? T.porCodigo(itens, ing.tacoCodigo) : null; return a ? a.valores : null; },
+      nomeDe: (produtoId) => S.nomeProduto(produtoId),
+    });
+  }
+
   function custoDaFicha(ficha, qtd) {
     const q = qtd || ficha.quantidadeBase;
     if (!(q > 0)) return null;
@@ -723,7 +757,7 @@
   };
 
   window.CicluzProducaoServico = {
-    salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha,
+    salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
     gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,
     salvarConfig: contar('producao:configurar-produto', salvarConfig), desligarProducao,

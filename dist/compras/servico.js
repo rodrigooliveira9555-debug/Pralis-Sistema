@@ -487,7 +487,9 @@
           const antes = Number(prod.saldo) || 0;
           prod.saldo = +(antes + novo.entrou).toFixed(3);
           // Recebimento conferido é a entrada de estoque da compra.
-          d.movimentos.push({ id: S.novoId('mov'), em: S.agoraIso(), produtoId: prod.id, pedidoId: ped.id, tipo: 'recebimento_compra', entrada: novo.entrou, saldoAnterior: antes, saldoPosterior: prod.saldo, conferente: 'Ana · Estoque' });
+          // Recebido em outra unidade (P-43): o extrato guarda também como chegou (ex.: 2 CX), além do que entrou no estoque.
+          const comoChegou = entrada[novo.id] && entrada[novo.id].unidade ? { unidadeRecebida: entrada[novo.id].unidade, quantidadeRecebida: entrada[novo.id].quantidadeNaUnidade } : {};
+          d.movimentos.push({ id: S.novoId('mov'), em: S.agoraIso(), produtoId: prod.id, pedidoId: ped.id, tipo: 'recebimento_compra', entrada: novo.entrou, saldoAnterior: antes, saldoPosterior: prod.saldo, conferente: 'Ana · Estoque', ...comoChegou });
         }
         const item = ped.itens.find((i) => i.id === novo.id);
         Object.assign(item, { recebida: novo.recebida, devolvida: novo.devolvida, pendente: novo.pendente });
