@@ -1917,10 +1917,15 @@
     return soProdutos ? arvore.filter((g) => g.filhos.length) : arvore;
   }
 
+  /**
+   * Abre um endereço em outra aba (WhatsApp, página do fornecedor) por um link comum. Fonte única do Compras: no index.html o
+   * window.open é sombreado pela function open() do script antigo (abre o modal com o endereço como título), então não serve.
+   */
+  function abrirFora(url) { const a = el('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; document.body.append(a); a.click(); a.remove(); }
   window.CicluzComprasUI = {
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora,
   };
 })();

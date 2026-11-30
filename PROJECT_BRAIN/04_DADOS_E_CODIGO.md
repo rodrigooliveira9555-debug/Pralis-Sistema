@@ -170,6 +170,13 @@
   existe; o catálogo passa a valer na conclusão, que só acontece se TODOS chegaram; aí o documento fica só com o estado e o
   arquivo antigo é apagado. O primeiro código de produto novo é 13130 (último antes do S2: 13129), regra só no servidor.
   **Transferência feita no ar em 23/11/2026**; depois dela a chave `cicluz-produtos-arquivo-v1` saiu da sincronização e do código.
+- **Link de cadastro do fornecedor (P-29, 30/11/2026, migration 0023):** tabela `convites_cadastro` (empresa, `tipo` = 'fornecedor',
+  `token_hash` = sha-256 do token — o token só existe no link —, `canal`, `criado_por`, `expira_em`, `situacao` aberto → recebido →
+  aprovado | recusado, ou cancelado; `dados` jsonb com o que o fornecedor enviou, apagado ao recusar ou ao concluir). API
+  `api/src/convites/`: GET/POST /api/convites, POST /api/convites/:id/decidir {aprovar}, /concluir, /cancelar (quem grava
+  `cicluz-compras-v1`); pública, sem login: GET/POST /api/publico/convite com o token no cabeçalho `x-convite-token` (nunca no
+  endereço; 10 envios/min, corpo até 32 KB). Página `dist/cadastro-fornecedor.html` (CSP própria no vercel.json). Ao aprovar, o
+  fornecedor nasce em `cicluz-compras-v1` › fornecedores com `conviteId` (campo novo, opcional; sem migração; impede duplicar). Desfazer: `servidor/db/rollback/0023_convites_cadastro.sql`.
 - **Fornecedor único (15/11/2026)**, dentro de `cicluz-compras-v1` (mesma chave e versão). Campos do fornecedor: `nome`,
   `documento`, `whatsapp` e `situacao` (já existiam), mais `razaoSocial` (texto, opcional; o `nome` é o nome fantasia, e
   continua sendo o nome exibido em todo o sistema, sem migração), `categorias` (lista com 'produto' e/ou 'servico'), `ramo`

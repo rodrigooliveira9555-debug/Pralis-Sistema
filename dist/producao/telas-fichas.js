@@ -142,9 +142,16 @@
 
         const resumoGeral = el('p', 'compras-texto-auto');
         resumoGeral.setAttribute('aria-live', 'polite');
-        corpo.append(secao('Resumo', resumoGeral));
+        // Estimativa nutricional por 100 g (P-31, Zé 30/11/2026): só consulta, não é rótulo oficial.
+        const nutri = el('p', 'profiles-note producao-nutricao');
+        corpo.append(secao('Resumo', resumoGeral, nutri));
 
         function desenhaResumo() {
+          const T = window.CicluzTaco;
+          const nt = SV.nutricaoDaFicha(f);
+          nutri.textContent = nt.por100g && T
+            ? 'Estimativa nutricional por 100 g (consulta, não é rótulo oficial): ' + T.RESUMO.filter(([k]) => typeof nt.por100g[k] === 'number').map(([k, nome, u]) => nome + ' ' + CD.numero(nt.por100g[k], 1) + ' ' + u).join(' · ') + (nt.faltas.length ? ' · parcial: falta ' + nt.faltas.join(', ') : '')
+            : 'Estimativa nutricional: ligue os produtos aos ingredientes da TACO (MER - Ingredientes Ficha Técnica / Tabela TACO).' + (nt.faltas.length ? ' Falta: ' + nt.faltas.join(', ') + '.' : '');
           const q = f.quantidadeBase;
           if (!(q > 0)) { resumoGeral.textContent = 'Informe a quantidade-base para ver o tempo total.'; return; }
           const pl = D.planoDaFicha(f, q, S.bem);

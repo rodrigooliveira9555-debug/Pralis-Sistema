@@ -332,6 +332,34 @@
    * Relatório por produto no período (pela data de entrega): pedido, produzido (ordens prontas), abastecido
    * (real), sobra e descarte. Pedidos cancelados não entram.
    */
+  /**
+   * Estimativa nutricional da ficha por 100 g do produto pronto (P-31; Zé 30/11/2026: só consulta, não é rótulo oficial).
+   * Soma, linha a linha, os valores da TACO (por 100 g) de cada ingrediente pelo peso dele na ficha e divide pelo peso do
+   * produto pronto (rendimento líquido em kg; sem ele, a soma dos ingredientes). pesoG(linha): gramas da linha ou null;
+   * valoresDe(produtoId): os valores da TACO do ingrediente ligado ao produto, ou null. O que não dá para contar vai para faltas.
+   */
+  function nutricaoDaFicha(ficha, { pesoG, valoresDe, nomeDe }) {
+    const soma = {};
+    const faltas = [];
+    let totalG = 0;
+    for (const e of (ficha && ficha.etapas) || []) {
+      for (const x of e.ingredientes || []) {
+        if (!x.produtoId || !(x.quantidade > 0)) continue;
+        const g = pesoG(x);
+        const v = valoresDe(x.produtoId);
+        const nome = nomeDe(x.produtoId);
+        if (g == null) { faltas.push('peso de ' + nome); continue; }
+        totalG += g;
+        if (!v) { faltas.push(nome + ' sem ingrediente da TACO'); continue; }
+        for (const [k, val] of Object.entries(v)) if (typeof val === 'number') soma[k] = (soma[k] || 0) + (val * g) / 100;
+      }
+    }
+    const liquidoG = ficha && ficha.rendimentoLiquido > 0 ? ficha.rendimentoLiquido * 1000 : totalG;
+    if (!(liquidoG > 0) || !Object.keys(soma).length) return { por100g: null, faltas, totalG: arred(totalG) };
+    const por100g = Object.fromEntries(Object.entries(soma).map(([k, v]) => [k, arred((v * 100) / liquidoG, 1)]));
+    return { por100g, faltas, totalG: arred(totalG) };
+  }
+
   function relatorio(pedidos, ordens, de, ate) {
     const dentro = (dia) => (!de || dia >= de) && (!ate || dia <= ate);
     const r = new Map();
@@ -371,6 +399,6 @@
     tempoEfetivo, naFaixa, emKg, ingredientesPara, lotes, planoDaFicha, perda, validarFicha,
     converter, aProduzir, sugestaoReposicao, turnoDe,
     centavos, custoMinuto, custoDoPlano, valorSugerido,
-    agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct,
+    agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, nutricaoDaFicha,
   };
 });

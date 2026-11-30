@@ -85,7 +85,7 @@
     acoes.append(botao('Copiar link', copiar, 'btn secondary'), botao('Visualizar formulário', () => visualizar(modelo()), 'btn secondary'));
     return U.botaoEnviar({
       dica: 'Enviar link de cadastro', campos: [...(escolha ? [campo(rotuloModelo, escolha)] : []), ...prazo.campos, mensagem.campo], depois: [acoes, aviso, el('small', 'profiles-note', AVISO)],
-      aoCanal: (canal) => { window.open(enderecoDoCanal(canal, gerarLink(modelo()).url, textoDoEnvio()), '_blank', 'noopener'); aviso.textContent = 'Link gerado.'; },
+      aoCanal: (canal) => { U.abrirFora(enderecoDoCanal(canal, gerarLink(modelo()).url, textoDoEnvio())); aviso.textContent = 'Link gerado.'; },
     });
   }
   window.CicluzConviteLink = { botao: botaoEnviar, MENSAGEM, PARAM, modeloDoEndereco, sairModoExterno, confirmarRecebimento, iniciarPeloEndereco };

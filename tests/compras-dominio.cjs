@@ -661,4 +661,14 @@ ok(() => {
   assert.equal(d.alertaSalarioMinimo([{ id: 's', valorCentavos: 100000, inicio: '2025-01-01' }], '2030-01-01'), ''); // sem fim informado, sem alerta
 });
 
+// P-43 (Zé, 30/11/2026): receber em caixa, estoque em unidade — "1 CX = 12 unidades individuais".
+ok(() => {
+  const prod = { unidade: 'UN', conversoes: [{ unidade: 'CX', quantidade: 1, unidadesIndividuais: 12 }, { unidade: 'FD', quantidade: 2, unidadesIndividuais: 30 }] };
+  assert.equal(d.fatorDaUnidade(prod, 'UN'), 1);
+  assert.equal(d.fatorDaUnidade(prod, ''), 1);
+  assert.equal(d.fatorDaUnidade(prod, 'CX'), 12);
+  assert.equal(d.fatorDaUnidade(prod, 'FD'), 15);
+  assert.equal(d.fatorDaUnidade(prod, 'PCT'), null);
+});
+
 console.log(checks + ' checks de regras de Compras passaram');

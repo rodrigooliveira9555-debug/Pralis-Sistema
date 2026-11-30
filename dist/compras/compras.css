@@ -1569,3 +1569,10 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-escolha-linha > .compras-escolha-lista { margin-left: 4px; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha:not(:has(~ :not(legend, [hidden], [style*="display: none"], :is(p, div, dl, small):empty))) > .compras-escolha-lista { border-bottom-left-radius: 9px; }
 :where(.compras-secao .compras-lista > .compras-linha > :first-child) { position: relative; } /* sem força: a 1ª célula presa (sticky) continua presa */
+/* Cadastros recebidos pelo link do fornecedor (P-29): quadro por cadastro, com Recusar e Aprovar e revisar; links abertos com Cancelar. */
+.compras-recebido { gap: 6px; font-weight: 400; }
+.compras-recebido strong { font-weight: 600; }
+.compras-recebido-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.compras-recebido-aberto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--layout-line, #dedee3); font-size: 12px; }
+.compras-convites { display: grid; gap: 10px; }
+.compras-convites-caixa { display: contents; }
