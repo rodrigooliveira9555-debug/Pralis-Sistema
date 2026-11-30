@@ -145,7 +145,9 @@
     if (!ligado) notas.push(U.nota('Motivos: ' + t.parada.motivos.join(', ') + (t.parada.outro ? ' (' + t.parada.outro + ')' : '') + '.'));
     if (t.paradas.length) notas.push(U.nota(plural(t.paradas.length, 'parada registrada', 'paradas registradas') + ' neste turno.'));
     s.append(corpo(linha, ...notas));
-    return s;
+    // O estado do PDV fica à vista no cabeçalho mesmo recolhido; abre sozinho se já está desligado (P-66)
+    s.querySelector('.compras-secao-cab').append(U.situacao(ligado ? 'PDV ligado' : 'PDV desligado', ligado ? 'positivo' : 'negativo'));
+    return C.recolhivel(s, 'turno-pdv', !ligado);
   }
 
   function dialogoParada() {
@@ -227,7 +229,7 @@
     const itens = el('div', 'compras-lista');
     lista.forEach((x) => itens.append(U.linhaLista({
       titulo: moeda(x.valor) + ' · lacre ' + x.lacre,
-      detalhe: 'Dinheiro ' + moeda(x.especie) + ' · moedas ' + moeda(x.moedas) + ' · ' + x.criadoEm + ' · ' + (x.situacao === 'pendente' ? 'aguardando a conferência da Tesouraria' : x.situacao === 'recebida' ? 'conferida pela Tesouraria' : x.situacao),
+      detalhe: x.criadoEm + ' · ' + (x.situacao === 'pendente' ? 'aguardando a conferência da Tesouraria' : x.situacao === 'recebida' ? 'conferida pela Tesouraria' : x.situacao),
     })));
     const acoes = el('div', 'caixa-acoes caixa-acoes-esq');
     const b = botao('Nova sangria', Dlg.novaSangria, 'btn secondary');

@@ -146,14 +146,29 @@
   function blocoRodape(f) {
     const acoes = el('div', 'caixa-acoes');
     if (f.etapa > 1) acoes.append(botao('Voltar', () => { f.etapa -= 1; atualizar(); }, 'btn secondary'));
+    let extra = null;
     if (f.etapa === 1) {
-      const b = botao('Conferir maquininha', () => { f.etapa = 2; atualizar(); }, 'btn');
-      b.disabled = !f.contagem.registrada;
-      if (b.disabled) b.title = 'Gere o relatório de vendas (com a contagem) para continuar.';
+      // Conferir maquininha já registra a contagem e lê os totais do PDV (sem "Gerar relatório de vendas"); as pendências aparecem aqui, em cima do botão.
+      const lista = el('ul', 'caixa-lista-pend');
+      const msg = el('div', 'caixa-pendencias');
+      msg.setAttribute('role', 'alert');
+      if (K.erroGerar) msg.append(el('b', null, K.erroGerar));
+      const b = botao('Conferir maquininha', async () => {
+        const erro = await P.concluirEtapa1();
+        K.erroGerar = erro || '';
+        if (!erro) f.etapa = 2;
+        atualizar();
+      }, 'btn');
+      K.gerarRefresh = () => { const p = P.pendenciasEtapa1(f); lista.replaceChildren(...p.map((x) => el('li', null, x))); lista.hidden = !p.length; b.disabled = p.length > 0; };
+      K.gerarRefresh();
       acoes.append(b);
+      extra = [lista, msg];
     } else if (f.etapa === 2) acoes.append(botao('Ver relatório final', () => { f.etapa = 3; atualizar(); }, 'btn'));
     else if (f.etapa === 3) acoes.append(botao('Ir para fechamento', () => { f.etapa = 4; atualizar(); }, 'btn'));
-    return acoes;
+    if (!extra) return acoes;
+    const caixa = el('div');
+    caixa.append(...extra, acoes);
+    return caixa;
   }
 
   /* ---------- Caixa fechado ---------- */

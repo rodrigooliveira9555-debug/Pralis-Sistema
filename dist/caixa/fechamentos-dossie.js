@@ -88,6 +88,7 @@
       ['Situação', (l) => (l.dif ? U.situacao('▲▼ Diferença ' + moeda(l.dif), 'negativo') : l.semFolha || l.semMaq ? U.situacao('Sem leitura', 'negativo') : U.situacao('✓ Confere', 'positivo'))],
     ], linhas));
     const depois = [U.nota('Folha e maquininha só informam: divergência delas não vira quebra. Só a diferença da contagem física gera quebra.')];
+    if (h.maquininhas && h.maquininhas.length > 1) depois.push(U.nota('Maquininha = soma dos relatórios de ' + h.maquininhas.map((m) => m.rotulo).join(' + ') + '.'));
     if (h.folha.correcao) depois.push(el('p', 'caixa-alerta', 'Correção manual da folha: ' + h.folha.correcao));
     s.append(corpoSecao(formulario(grupo('Totais da folha', leituras([['Troco inicial', campos.trocoInicial], ['CLIENTES (VND/TRANS)', campos.clientes], ['Total impresso', campos.total], ['Saldo final dinheiro', campos.saldoFinal]]), ...depois))));
     return s;

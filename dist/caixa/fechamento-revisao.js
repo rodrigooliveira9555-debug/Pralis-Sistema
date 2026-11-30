@@ -88,11 +88,12 @@
       subtitulo: 'Confira antes de encerrar. Depois de confirmado não dá para editar.',
       rotuloSalvar: 'Confirmar fechamento',
       montar: (form) => {
+        const S = C.somaMaquininhas(f.maq);
         const aviso = reg.diferenca !== 0 ? [el('p', reg.diferenca < 0 ? 'caixa-diferenca falta' : 'caixa-diferenca sobra', (reg.diferenca < 0 ? '▼ Falta de ' : '▲ Sobra de ') + moeda(Math.abs(reg.diferenca)) + (reg.diferenca < 0 ? ': gera quebra de caixa.' : ': só notifica a Tesouraria.'))] : [];
         form.append(formulario(
           secao('Contagem', dl([['Total contado', moeda(reg.total)], ['Diferença', reg.diferenca === 0 ? 'Conferência: bateu' : (reg.diferenca > 0 ? '+' : '') + moeda(reg.diferenca)], ['Dinheiro físico', moeda(reg.especie)], ['Moedas', moeda(reg.moedas)]]), ...aviso),
           secao('Fechamento', dl([['Lacre de fechamento', f.lacre], ['Caixa responsável', a.responsavel], ['Supervisor responsável', f.gerente], ['Observação', f.observacao.trim() || '—'], ['Anexos', 'Folha 1 · CREARE 1 · Comprovantes de cartão 1']])),
-          secao('Maquininha', dl([['Maquininha', a.maquininha], ['Crédito', moeda(centavos(f.maq.valores.credito))], ['Débito', moeda(centavos(f.maq.valores.debito))], ['Pix', moeda(centavos(f.maq.valores.pix))], ['Voucher', moeda(centavos(f.maq.valores.voucher))]])),
+          secao('Maquininha' + (f.maq.itens.length > 1 ? 's (soma)' : ''), dl([['Maquininha' + (f.maq.itens.length > 1 ? 's' : ''), f.maq.itens.map((i) => i.rotulo).join(' + ')], ['Crédito', moeda(S.credito)], ['Débito', moeda(S.debito)], ['Pix', moeda(S.pix)], ['Voucher', moeda(S.voucher)]])),
           secao('Último passo', quadro(pergunta.no), notaSim),
         ));
       },
