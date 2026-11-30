@@ -128,5 +128,34 @@
     console.warn('Caixa: tela não encontrada', nome);
   }
 
-  Object.assign(C, { criarTela, dialogo, seletorPerfil, faixaDemo, registrar, abrir });
+  /**
+   * Bloco que recolhe (Washington, 30/11/2026): a setinha padrão do sistema (a "^" da barra de baixo, 20 px) na ponta direita do cabeçalho do bloco,
+   * para baixo quando recolhido e para cima quando aberto; tocar na setinha ou no cabeçalho alterna. Recolhido, sobra só o cabeçalho.
+   * O estado vive na sessão (por chave), então as telas que se redesenham sozinhas (Turno) não reabrem o bloco.
+   */
+  const recolhidos = new Set();
+  function recolhivel(secao, chave) {
+    const cab = secao.querySelector('.compras-secao-cab');
+    const seta = U.el('button', 'caixa-seta');
+    seta.type = 'button';
+    seta.innerHTML = U.svg('<path d="m5 9 7 7 7-7"/>');
+    const titulo = (cab.querySelector('h3') || {}).textContent || 'bloco';
+    const aplicar = () => {
+      const fechado = recolhidos.has(chave);
+      secao.classList.toggle('caixa-recolhida', fechado);
+      seta.setAttribute('aria-expanded', String(!fechado));
+      seta.setAttribute('aria-label', (fechado ? 'Expandir ' : 'Recolher ') + titulo);
+      seta.title = (fechado ? 'Expandir ' : 'Recolher ') + titulo;
+    };
+    const alternar = () => { if (recolhidos.has(chave)) recolhidos.delete(chave); else recolhidos.add(chave); aplicar(); };
+    seta.onclick = (e) => { e.stopPropagation(); alternar(); };
+    cab.classList.add('caixa-cab-recolhe');
+    cab.onclick = (e) => { if (!e.target.closest('button, a, input, select')) alternar(); };
+    cab.append(seta);
+    secao.classList.add('caixa-recolhivel');
+    aplicar();
+    return secao;
+  }
+
+  Object.assign(C, { criarTela, dialogo, seletorPerfil, faixaDemo, registrar, abrir, recolhivel });
 })();

@@ -5,7 +5,7 @@
  * o computador do subgrupo, o horário cadastrado em Horários Empresa para o DIA DA SEMANA de hoje e a letra do turno do subgrupo (M ou T).
  * Depois de escolher a maquininha aparece o lacre do malote. Não há mais Estabelecimento, Operador, Horário de referência nem Responsável,
  * Supervisor e Usuário logado na tela (quem opera e quem supervisiona virão do nível hierárquico e das permissões; o operador é o usuário que entrou
- * e é gravado no registro). A data e o horário EFETIVO da abertura são os da confirmação e aparecem no resumo dela.
+ * e é gravado no registro). "Conferir e abrir caixa" abre direto e leva ao Turno, sem diálogo de confirmação. A data e o horário EFETIVO são os do clique.
  * O valor inicial continua vindo da TRANSFERÊNCIA (o malote do Cofre, conferido pelo lacre); ao confirmar nasce o registro do caixa com o
  * identificador único CX-AAAAMMDD-<subgrupo>-NNN (abertura-regras.js, testado). Dados FICTÍCIOS, em centavos; nada é gravado e tudo some ao recarregar.
  * Na casca só os subgrupos de PDV (nome "1M", "2T"…) têm conta de posto e malote; os outros (NFE › EMPRESAS, DELIVERY › IFOOD) são bloqueados com aviso.
@@ -234,41 +234,27 @@
     const hw = hardwareDoPosto(sub, p);
     const referencia = hw.faixa ? R.horarioDeReferencia(hw.faixa.abre, hw.faixa.fecha) : '';
     const contado = (centavos(estado.dinheiro) || 0) + (centavos(estado.moedas) || 0);
-    C.dialogo({
-      titulo: 'Confirmar abertura do caixa',
-      subtitulo: 'Revise a operação e o malote antes de iniciar as vendas.',
-      rotuloSalvar: 'Confirmar e abrir',
-      montar: (form) => {
-        form.append(el('p', 'caixa-alerta', 'A primeira venda já começa a contar neste turno.'));
-        form.append(formulario(secao('Resumo da abertura', quadro(
-          ...[['Identificador do caixa', codigoNovo(sub)], ['Grupo de vendas', g.nome], ['Subgrupo de vendas', sub.nome], ['Hardware', hw.rotulo], ['Data da operação', hoje()], ['Horário efetivo de abertura', 'Ao confirmar'],
-            ['Maquininha', maq], ['Lacre do malote', estado.lacre.trim()], ['Origem do valor inicial', 'Transferência (malote)']].map(([t, v]) => linhaLeitura(t, v))))));
-        form.append(estado.conferido
-          ? el('p', 'caixa-diferenca bateu', '✓ Composição confirmada: dinheiro ' + moeda(MALOTE.dinheiro) + ' · moedas ' + moeda(MALOTE.moedas) + '.')
-          : el('p', 'caixa-diferenca falta', 'Contagem informada: ' + moeda(contado) + ' para ' + moeda(MALOTE.dinheiro + MALOTE.moedas) + ' declarado.' + (estado.motivo.trim() ? ' Motivo: ' + estado.motivo.trim() : '')));
-      },
-      salvar: () => {
-        const abertoEm = hora();
-        const codigo = codigoNovo(sub);
-        // O turno nasce no estado único: o saldo inicial é o declarado (confere) ou o contado (divergência).
-        // "responsavel" guarda o operador (o usuário que entrou): é o campo que Turno, Fechamento e dossiê já leem; supervisor não existe mais na abertura.
-        C.abrirCaixa({
-          codigo, grupoId: g.id, grupoNome: g.nome, subgrupoId: sub.id, subgrupoNome: sub.nome, hardware: hw.nome, hardwareRotulo: hw.rotulo, horarioReferencia: referencia, dataOperacao: hoje(),
-          pdv: p.pdv, turno: p.turno, usuario: operador(), abertoEm,
-          lacre: estado.lacre.trim(), maquininha: maq, maquininhaId: maquina.id,
-          responsavel: operador(), supervisor: '',
-          valorInicial: estado.conferido ? MALOTE.dinheiro + MALOTE.moedas : contado,
-          divergencia: estado.conferido ? 0 : contado - (MALOTE.dinheiro + MALOTE.moedas),
-          motivoDivergencia: estado.conferido ? '' : estado.motivo.trim(),
-          lacresSangria: MALOTE.lacresSangria.slice(), lacreFechamento: MALOTE.lacreFechamento,
-          contaId: p.contaId, maloteId: MALOTE.id,
-        });
-        // Abrir é confirmar o recebimento: C.abrirCaixa recebe o malote pelo CONTADO e rompe o lacre.
-        estado = novoEstado(); // o formulário não carrega o malote antigo para a próxima abertura
-        render();
-        U.avisar('Caixa ' + codigo + ' aberto às ' + abertoEm + '.');
-      },
+    // "Conferir e abrir caixa" já abre: sem diálogo de confirmação e sem tela de resumo, vai direto ao Turno (vendas do caixa).
+    const abertoEm = hora();
+    const codigo = codigoNovo(sub);
+    // O turno nasce no estado único: o saldo inicial é o declarado (confere) ou o contado (divergência).
+    // "responsavel" guarda o operador (o usuário que entrou): é o campo que Turno, Fechamento e dossiê já leem; supervisor não existe mais na abertura.
+    C.abrirCaixa({
+      codigo, grupoId: g.id, grupoNome: g.nome, subgrupoId: sub.id, subgrupoNome: sub.nome, hardware: hw.nome, hardwareRotulo: hw.rotulo, horarioReferencia: referencia, dataOperacao: hoje(),
+      pdv: p.pdv, turno: p.turno, usuario: operador(), abertoEm,
+      lacre: estado.lacre.trim(), maquininha: maq, maquininhaId: maquina.id,
+      responsavel: operador(), supervisor: '',
+      valorInicial: estado.conferido ? MALOTE.dinheiro + MALOTE.moedas : contado,
+      divergencia: estado.conferido ? 0 : contado - (MALOTE.dinheiro + MALOTE.moedas),
+      motivoDivergencia: estado.conferido ? '' : estado.motivo.trim(),
+      lacresSangria: MALOTE.lacresSangria.slice(), lacreFechamento: MALOTE.lacreFechamento,
+      contaId: p.contaId, maloteId: MALOTE.id,
     });
+    // Abrir é confirmar o recebimento: C.abrirCaixa recebe o malote pelo CONTADO e rompe o lacre.
+    estado = novoEstado(); // o formulário não carrega o malote antigo para a próxima abertura
+    render(); // quem voltar à Abertura com o caixa aberto vê o resumo dele
+    U.avisar('Caixa ' + codigo + ' aberto às ' + abertoEm + '.');
+    C.abrir('turno');
   }
 
   function renderAberto() {

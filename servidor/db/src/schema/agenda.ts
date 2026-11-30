@@ -251,10 +251,8 @@ export const agendaCompromissos = pgTable(
     vinculoTela: text("vinculo_tela"),
     vinculoTitulo: text("vinculo_titulo"),
     vinculoRef: text("vinculo_ref"),
-    // Ação programada (0012, P-53): a ação da tela que conta (ex.: produtos:excluir) e quantas vezes, em cada
-    // repetição, para a tarefa concluir sozinha. Nulo: conclui com "Feito" (ou pela própria tela).
-    acaoTela: text("acao_tela"),
-    acaoQuantidade: smallint("acao_quantidade"),
+    // A ação programada (0012) saiu do compromisso na 0014 (P-58): as ações moram nas atividades (jsonb `subtarefas`,
+    // campo `acoes`), cada uma com id, ação, quantidade e grupo.
     // Área (0013, P-58, áudio do Rodrigo de 27/11/2026): nó do cadastro DES - Área / Setor / Local
     // (cicluz-location-tree-v1), pelo id. Sem chave estrangeira: `locais` é regravada inteira a cada envio e pode
     // chegar atrasada; a tela mostra "Área não encontrada" quando o nó some. Nulo = sem área.
@@ -302,10 +300,6 @@ export const agendaCompromissos = pgTable(
     check(
       "agenda_compromissos_vinculo_check",
       sql`(${t.vinculoTela} is null or (${t.vinculoTela} ~ ${VINCULO_TELA} and char_length(${t.vinculoTela}) <= 302)) and (${t.vinculoTitulo} is null or char_length(${t.vinculoTitulo}) between 1 and 120) and (${t.vinculoRef} is null or ${t.vinculoRef} ~ ${VINCULO_REF}) and (${t.vinculoTitulo} is null or ${t.vinculoTela} is not null)`
-    ),
-    check(
-      "agenda_compromissos_acao_check",
-      sql`(${t.acaoTela} is null) = (${t.acaoQuantidade} is null) and (${t.acaoTela} is null or (${t.acaoTela} ~ '^[a-z]{1,30}:[a-z-]{1,30}$' and ${t.acaoQuantidade} between 1 and 365 and ${t.vinculoTela} is not null))`
     ),
     check("agenda_compromissos_area_check", sql`${t.areaId} is null or ${t.areaId} ~ '^[A-Za-z0-9_.:-]{1,100}$'`),
     // Uma tarefa por referência de tela (a cópia concluída de uma repetição herda a referência e fica de fora).
@@ -553,11 +547,14 @@ export const agendaAcoesProgresso = pgTable(
     empresaId: uuid("empresa_id").notNull(),
     compromissoId: text("compromisso_id").notNull(),
     ocorrencia: date("ocorrencia", { mode: "string" }).notNull(),
+    // 0014 (P-58): o progresso é de cada ação de cada atividade.
+    atividadeId: text("atividade_id").notNull().default(""),
+    acaoId: text("acao_id").notNull().default(""),
     feitas: integer("feitas").notNull().default(0),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
   },
   (t) => [
-    primaryKey({ name: "agenda_acoes_progresso_pk", columns: [t.empresaId, t.compromissoId, t.ocorrencia] }),
+    primaryKey({ name: "agenda_acoes_progresso_pk", columns: [t.empresaId, t.compromissoId, t.ocorrencia, t.atividadeId, t.acaoId] }),
     foreignKey({ name: "agenda_acoes_progresso_compromisso_fk", columns: [t.empresaId, t.compromissoId], foreignColumns: [agendaCompromissos.empresaId, agendaCompromissos.id] }),
     check("agenda_acoes_progresso_feitas_check", sql`${t.feitas} >= 0`)
   ]

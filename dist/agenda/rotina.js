@@ -484,32 +484,34 @@
   const ACAO_GERAL = 'tela:salvar';
   // Chave: o último pedaço do endereço da tela (o card do menu).
   const ACOES_POR_TELA = {
+    // Rótulos com os verbos padronizados (Rodrigo, 27/11/2026: Cadastrar, Lançar/criar, Editar, Ativar, Inativar,
+    // Conferir; P-58). Os ids não mudam (estão gravados nas atividades). grupo: a tela sabe o grupo do que foi feito.
     'compras-produtos': [
-      { id: 'produtos:excluir', rotulo: 'Excluir (inativar) produto' },
-      { id: 'produtos:cadastrar', rotulo: 'Cadastrar produto' },
-      { id: 'produtos:alterar', rotulo: 'Alterar produto' },
+      { id: 'produtos:cadastrar', rotulo: 'Cadastrar produto', grupo: true },
+      { id: 'produtos:alterar', rotulo: 'Editar produto', grupo: true },
+      { id: 'produtos:excluir', rotulo: 'Inativar produto', grupo: true },
     ],
-    'compras-agendamento': [{ id: 'compras:agendar', rotulo: 'Salvar agendamento de pedido' }],
-    'compras-solicitacao': [{ id: 'compras:enviar-pedido', rotulo: 'Enviar pedido de compra' }],
+    'compras-agendamento': [{ id: 'compras:agendar', rotulo: 'Lançar/criar agendamento de pedido' }],
+    'compras-solicitacao': [{ id: 'compras:enviar-pedido', rotulo: 'Lançar/criar pedido de compra' }],
     'compras-cotacao': [
       { id: 'compras:aceitar-oferta', rotulo: 'Aceitar oferta de fornecedor' },
       { id: 'compras:pedido-urgente', rotulo: 'Fazer pedido urgente' },
       { id: 'compras:encerrar-cotacao', rotulo: 'Encerrar cotação' },
     ],
-    'compras-pedidos': [{ id: 'compras:receber', rotulo: 'Receber pedido (conferir a entrega)' }],
+    'compras-pedidos': [{ id: 'compras:receber', rotulo: 'Conferir pedido recebido' }],
     'compras-conferencias': [
       { id: 'compras:concluir-contagem', rotulo: 'Concluir contagem de estoque' },
       { id: 'compras:aprovar-contagem', rotulo: 'Aprovar contagem de estoque' },
-      { id: 'compras:agendar-contagem', rotulo: 'Salvar agendamento de contagem' },
+      { id: 'compras:agendar-contagem', rotulo: 'Lançar/criar agendamento de contagem' },
     ],
     'compras-cadastro': [
-      { id: 'compras:preco-base', rotulo: 'Definir preço-base' },
+      { id: 'compras:preco-base', rotulo: 'Editar preço-base' },
       { id: 'compras:vincular', rotulo: 'Ligar fornecedor a produto' },
     ],
-    'producao-agendamento': [{ id: 'producao:agendar', rotulo: 'Salvar agendamento de produção' }],
+    'producao-agendamento': [{ id: 'producao:agendar', rotulo: 'Lançar/criar agendamento de produção' }],
     'producao-pedidos': [
-      { id: 'producao:enviar-pedido', rotulo: 'Enviar pedido de produção' },
-      { id: 'producao:pedido-extra', rotulo: 'Fazer pedido extra' },
+      { id: 'producao:enviar-pedido', rotulo: 'Lançar/criar pedido de produção' },
+      { id: 'producao:pedido-extra', rotulo: 'Lançar/criar pedido extra' },
       { id: 'producao:aprovar-reposicao', rotulo: 'Aprovar reposição' },
     ],
     'producao-mapa': [{ id: 'producao:concluir-etapa', rotulo: 'Concluir etapa da produção' }],
@@ -517,14 +519,40 @@
       { id: 'producao:abastecer', rotulo: 'Abastecer a loja' },
       { id: 'producao:conferir-loja', rotulo: 'Conferir a chegada na loja' },
     ],
-    'producao-fichas': [{ id: 'producao:salvar-ficha', rotulo: 'Salvar ficha técnica' }],
-    'producao-produtos': [{ id: 'producao:configurar-produto', rotulo: 'Salvar produto da produção' }],
-    'producao-custos': [{ id: 'producao:parametros', rotulo: 'Salvar parâmetros de custo' }],
+    'producao-fichas': [{ id: 'producao:salvar-ficha', rotulo: 'Editar ficha técnica' }],
+    'producao-produtos': [{ id: 'producao:configurar-produto', rotulo: 'Editar produto da produção' }],
+    'producao-custos': [{ id: 'producao:parametros', rotulo: 'Editar parâmetros de custo' }],
   };
   const ehTelaDoMenu = (endereco) => /^#\/(?!agenda\/)[a-z0-9-]+\/./.test(String(endereco || ''));
   const acoesDaTela = (endereco) => (ehTelaDoMenu(endereco)
     ? [...(ACOES_POR_TELA[String(endereco).split('/').pop()] || []), { id: ACAO_GERAL, rotulo: 'Salvar algo nesta tela' }]
     : []);
+  /** A ação sabe o grupo do que foi feito (Produtos)? Então a atividade pode pedir um grupo. */
+  const acaoTemGrupo = (acao) => Object.values(ACOES_POR_TELA).some((l) => l.some((x) => x.id === acao && x.grupo));
+  /** Nome do grupo ("g" ou "g|s") de MER - Grupos de Mercadorias, como no Compras. */
+  function nomeDoGrupo(valor) {
+    const [gid, sid] = String(valor || '').split('|');
+    const S = window.CicluzComprasDados;
+    const g = S && S.gruposMercadoria ? S.gruposMercadoria().find((x) => x.id === gid) : null;
+    if (!g) return valor ? 'grupo removido' : '';
+    const s = sid ? (g.subgrupos || []).find((x) => x.id === sid) : null;
+    return s ? g.nome + ' › ' + s.nome : g.nome;
+  }
+  /** "Inativar produto · Confeitaria" — o rótulo da ação de uma atividade, com o grupo quando há. */
+  function rotuloAcao(tela, a) {
+    const x = acoesDaTela(tela).find((y) => y.id === a.acao) || Object.values(ACOES_POR_TELA).flat().find((y) => y.id === a.acao);
+    const r = x ? x.rotulo : a.acao === ACAO_GERAL ? 'Salvar algo nesta tela' : a.acao;
+    return a.grupo ? r + ' · ' + nomeDoGrupo(a.grupo) : r;
+  }
+  /** Campo de grupo para a ação (o mesmo campo em árvore do Compras); vazio = qualquer grupo. */
+  function campoGrupo(valor, rotulo) {
+    const S = window.CicluzComprasDados;
+    return U.campoArvore({
+      rotulo, titulo: 'Grupo da ação', sigla: 'MER', rotuloBusca: 'Buscar grupo ou subgrupo', textoVazio: 'Qualquer grupo', valor,
+      vazio: 'Nenhum grupo em MER - Grupos de Mercadorias.', nos: () => U.arvoreGruposMercadoria(S && S.gruposMercadoria ? S.gruposMercadoria() : [], { atual: valor }),
+    });
+  }
+
   /** Para os serviços das telas: conta a ação quando o ato deu certo ({ ok: true }) e devolve o resultado como veio. */
   function contarSe(acao, resultado, n = 1) {
     if (resultado && resultado.ok) acaoFeita(acao, n).catch(() => undefined);
@@ -532,15 +560,19 @@
   }
   /** A tela avisa: a ação foi feita n vezes. O servidor soma e conclui a tarefa que chegou na quantidade.
       A ação geral leva a tela junto: só conta para a tarefa ligada a ela. */
-  async function acaoFeita(acao, n = 1, tela = '') {
+  async function acaoFeita(acao, n = 1, tela = '', grupo = '') {
     if (!A.conectado() || A.situacao !== 'servidor') return;
-    const r = await A.acaoFeita(acao, n, tela);
+    const r = await A.acaoFeita(acao, n, tela, grupo);
     if (r.erro || !r.dados.tarefas.length) return;
-    // O progresso já aparece no aviso, sem esperar a próxima leitura da Agenda.
-    r.dados.tarefas.forEach((t) => { const i = A.item(t.id); if (i) i.acaoFeitas = t.feitas; });
+    // O progresso já aparece no aviso, sem esperar a próxima leitura da Agenda (por atividade e ação, 0014).
+    r.dados.tarefas.forEach((t) => {
+      const s = ((A.item(t.id) || {}).subtarefas || []).find((x) => x.id === t.atividadeId);
+      const a = s && (s.acoes || []).find((x) => x.id === t.acaoId);
+      if (a) a.feitas = t.feitas;
+    });
     pintarAviso();
-    const concluidas = r.dados.tarefas.filter((t) => t.concluiu);
-    if (concluidas.length) U.avisar(concluidas.length === 1 ? 'Tarefa da Agenda concluída: ' + ((A.item(concluidas[0].id) || {}).titulo || 'feita') + '.' : concluidas.length + ' tarefas da Agenda concluídas.');
+    const concluidas = [...new Set(r.dados.tarefas.filter((t) => t.concluiu).map((t) => t.id + '|' + t.atividadeId))];
+    if (concluidas.length) U.avisar(concluidas.length === 1 ? 'Atividade da Agenda concluída: ' + (((A.item(concluidas[0].split('|')[0]) || {}).subtarefas || []).find((x) => x.id === concluidas[0].split('|')[1]) || {}).titulo + '.' : concluidas.length + ' atividades da Agenda concluídas.');
     await A.atualizar(true);
     pintarAviso();
   }
@@ -604,8 +636,10 @@
   function tarefasDaTela(endereco) {
     if (A.situacao !== 'servidor') return [];
     const hoje = D.isoData(new Date());
-    return A.visiveis().filter((i) => !i.concluida && i.vinculoTela === endereco && (!i.data || i.data <= hoje) && A.acesso(i).concluir && !avisoFechado.has(i.id + '|' + (i.data || '')));
+    return A.visiveis().filter((i) => !i.concluida && i.vinculoTela === endereco && (!i.data || i.data <= hoje) && (A.acesso(i).concluir || minhasAtividades(i).length) && !avisoFechado.has(i.id + '|' + (i.data || '')));
   }
+  /** As atividades abertas deste compromisso de que a pessoa é o executor (sem executor gravado, o gestor). */
+  const minhasAtividades = (i) => (i.subtarefas || []).filter((s) => !s.concluida && (s.executorId || i.criadoPor) === A.usuarioAtual());
   function pintarAviso() {
     const t = telaAtual();
     const itens = t ? tarefasDaTela(t.endereco) : [];
@@ -627,8 +661,10 @@
       const linha = el('div', 'agenda-aviso-linha');
       const texto = el('span', 'agenda-aviso-texto');
       texto.append(el('b', null, i.titulo));
-      if (i.acaoTela && i.acaoQuantidade) texto.append(el('small', null, i.acaoFeitas + ' de ' + i.acaoQuantidade + ' · conclui sozinha ao chegar'));
+      const acoes = minhasAtividades(i).flatMap((s) => (s.acoes || []).map((a) => rotuloAcao(i.vinculoTela, a) + ' ' + (a.feitas || 0) + ' de ' + a.quantidade));
+      if (acoes.length) texto.append(el('small', null, acoes.join(' · ') + ' · conclui sozinha ao chegar'));
       else if (i.data && i.data < D.isoData(new Date())) texto.append(el('small', null, 'Atrasada desde ' + D.dataCurta(i.data)));
+      if (!A.acesso(i).concluir) { linha.append(texto); quadro.append(linha); return; }
       const feito = botao('Feito', async () => {
         feito.disabled = true;
         const r = await A.concluir(i.id, true, i.data);
@@ -654,7 +690,7 @@
   function algoSalvo() {
     const t = telaAtual();
     if (!t || contandoGeral || gestoEm <= telaAbertaEm || Date.now() - gestoEm > 3000) return;
-    const espera = ((A.dados && A.dados.itens) || []).some((i) => i.acaoTela === ACAO_GERAL && i.vinculoTela === t.endereco && !i.concluida);
+    const espera = ((A.dados && A.dados.itens) || []).some((i) => i.vinculoTela === t.endereco && !i.concluida && minhasAtividades(i).some((s) => (s.acoes || []).some((a) => a.acao === ACAO_GERAL)));
     if (!espera) return;
     contandoGeral = setTimeout(() => { contandoGeral = null; acaoFeita(ACAO_GERAL, 1, t.endereco).catch(() => undefined); }, 1500);
   }
@@ -709,7 +745,7 @@
     abrirConfiguracoes, renderDesempenho, agendarDaTela, abrirTela, telaAtual,
     tarefaDoPedidoDeCompra, pedidoDeCompraFeito, tarefaDoPedidoDeProducao, pedidoDeProducaoFeito,
     producaoParaLancar, producaoLancada, producaoCancelada, integracaoDoColaborador, enviarEscalas,
-    acoesDaTela, acaoFeita, contarSe, ACAO_GERAL, telasDoMenu, arvoreDoMenu, iconeLigado, carregarTelasIcone, DESLIGADAS_PADRAO, TELA_PRODUTOS,
+    acoesDaTela, acaoTemGrupo, rotuloAcao, campoGrupo, acaoFeita, contarSe, ACAO_GERAL, telasDoMenu, arvoreDoMenu, iconeLigado, carregarTelasIcone, DESLIGADAS_PADRAO, TELA_PRODUTOS,
     TELA_PEDIDO_COMPRA, TELA_PEDIDO_PRODUCAO, TELA_MAPA_PRODUCAO, TELA_PERIODO_TESTE,
   };
 })();

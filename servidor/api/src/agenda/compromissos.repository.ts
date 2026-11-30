@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, lt, ne, or, sql, desc } from "drizzle-orm";
 import {
   agendaAcoesProgresso,
+  agendaArquivos,
   agendaAdiamentos,
   agendaAvaliacoes,
   agendaColunas,
@@ -63,32 +64,48 @@ export async function compromisso(ex: Executor, empresaId: string, id: string, t
   return linha ?? null;
 }
 
+/** O arquivo é deste compromisso? (prova de atividade concluída, P-58) */
+export async function arquivoDoCompromisso(ex: Executor, empresaId: string, compromissoId: string, arquivoId: string) {
+  const [a] = await ex
+    .select({ id: agendaArquivos.id })
+    .from(agendaArquivos)
+    .where(and(eq(agendaArquivos.empresaId, empresaId), eq(agendaArquivos.compromissoId, compromissoId), eq(agendaArquivos.id, arquivoId)))
+    .limit(1);
+  return Boolean(a);
+}
+
 /* ---------- Ação programada (0012, P-53) ---------- */
 
 /** Progresso das ações programadas dos compromissos (todas as ocorrências guardadas). */
 export async function progressoDe(ex: Executor, empresaId: string, ids: string[]) {
   if (!ids.length) return [];
   return ex
-    .select({ compromissoId: agendaAcoesProgresso.compromissoId, ocorrencia: agendaAcoesProgresso.ocorrencia, feitas: agendaAcoesProgresso.feitas })
+    .select({
+      compromissoId: agendaAcoesProgresso.compromissoId, ocorrencia: agendaAcoesProgresso.ocorrencia,
+      atividadeId: agendaAcoesProgresso.atividadeId, acaoId: agendaAcoesProgresso.acaoId, feitas: agendaAcoesProgresso.feitas
+    })
     .from(agendaAcoesProgresso)
     .where(and(eq(agendaAcoesProgresso.empresaId, empresaId), inArray(agendaAcoesProgresso.compromissoId, ids)));
 }
 
-/** Compromissos abertos que esperam esta ação (as cópias concluídas de repetições ficam de fora). */
+/** Compromissos abertos com alguma atividade que espera esta ação (0014; as cópias concluídas de repetições ficam de fora). */
 export async function abertosComAcao(ex: Executor, empresaId: string, acao: string) {
   return ex
     .select()
     .from(agendaCompromissos)
-    .where(and(eq(agendaCompromissos.empresaId, empresaId), eq(agendaCompromissos.acaoTela, acao), eq(agendaCompromissos.concluida, false), isNull(agendaCompromissos.excluidoEm), isNull(agendaCompromissos.origemId)));
+    .where(and(
+      eq(agendaCompromissos.empresaId, empresaId), eq(agendaCompromissos.concluida, false), isNull(agendaCompromissos.excluidoEm), isNull(agendaCompromissos.origemId),
+      sql`${agendaCompromissos.subtarefas} @> ${JSON.stringify([{ acoes: [{ acao }] }])}::jsonb`
+    ));
 }
 
-/** Soma n ao progresso da ocorrência e devolve o total (uma linha por compromisso e ocorrência). */
-export async function somarProgresso(tx: TransacaoBanco, empresaId: string, compromissoId: string, ocorrencia: string, n: number) {
+/** Soma n ao progresso de uma ação de uma atividade na ocorrência e devolve o total. */
+export async function somarProgresso(tx: TransacaoBanco, empresaId: string, compromissoId: string, ocorrencia: string, atividadeId: string, acaoId: string, n: number) {
   const [l] = await tx
     .insert(agendaAcoesProgresso)
-    .values({ empresaId, compromissoId, ocorrencia, feitas: n })
+    .values({ empresaId, compromissoId, ocorrencia, atividadeId, acaoId, feitas: n })
     .onConflictDoUpdate({
-      target: [agendaAcoesProgresso.empresaId, agendaAcoesProgresso.compromissoId, agendaAcoesProgresso.ocorrencia],
+      target: [agendaAcoesProgresso.empresaId, agendaAcoesProgresso.compromissoId, agendaAcoesProgresso.ocorrencia, agendaAcoesProgresso.atividadeId, agendaAcoesProgresso.acaoId],
       set: { feitas: sql`${agendaAcoesProgresso.feitas} + ${n}`, atualizadoEm: new Date() }
     })
     .returning({ feitas: agendaAcoesProgresso.feitas });
