@@ -4,7 +4,7 @@ import { ACAO_GERAL, type PerfilSessao } from "@cicluz/shared";
 import { banco } from "../banco/conexao.ts";
 import { proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
-import { marcarSubtarefa, naoTransferida, ocorrenciaDe, respostaDe, subtarefasDe } from "./compromissos.service.ts";
+import { atividadeCompleta, marcarSubtarefa, naoTransferida, ocorrenciaDe, respostaDe, subtarefasDe } from "./compromissos.service.ts";
 import { horaLocal } from "./rotina.regras.ts";
 
 // Ações programadas por tela (0012, P-53, áudio do Rodrigo de 25/11/2026; Zé: "se a pessoa apenas entrar na tela e
@@ -51,10 +51,11 @@ export async function acaoFeita(perfil: PerfilSessao, acao: string, n: number, m
         return r;
       });
       const progresso = (await repo.progressoDe(banco, empresaId, [c.id])).filter((p) => p.ocorrencia === ocorrencia && p.atividadeId === s.id);
-      const completa = (s.acoes ?? []).every((a) => (progresso.find((p) => p.acaoId === a.id)?.feitas ?? 0) >= a.quantidade);
+      // Completa: as ações na quantidade e as subatividades todas feitas (P-58).
+      const completa = atividadeCompleta(s, progresso);
       let concluiu = false;
       if (completa) {
-        await marcarSubtarefa(perfil, c.id, s.id, true, undefined, { semExpediente: true });
+        await marcarSubtarefa(perfil, c.id, s.id, true, undefined, { semExpediente: true, completa: true });
         concluiu = true;
       }
       somadas.forEach((x) => saida.push({ id: c.id, atividadeId: s.id, acaoId: x.acaoId, feitas: x.feitas, quantidade: x.quantidade, concluiu }));

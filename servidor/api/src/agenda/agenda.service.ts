@@ -100,7 +100,8 @@ export async function listarArquivos(perfil: PerfilSessao, compromissoId: string
  */
 export async function enviarArquivo(perfil: PerfilSessao, compromissoId: string, entrada: ArquivoEnvio) {
   const { item, acesso } = await exigirAcesso(perfil, compromissoId);
-  const executor = (Array.isArray(item.subtarefas) ? (item.subtarefas as Array<{ executorId?: string }>) : []).some((s) => s.executorId === perfil.usuarioId);
+  // Executor de uma atividade ou de uma subatividade (P-58) manda a prova do que fez.
+  const executor = subtarefasDe(item).some((s) => s.executorId === perfil.usuarioId || (s.subatividades ?? []).some((x) => x.executorId === perfil.usuarioId));
   const papel: PapelArquivo | null = (acesso.responsavel || executor) && !acesso.gestor ? "evidencia" : acesso.gestor || acesso.editar ? "material" : null;
   if (!papel) throw proibido("Você pode ver este compromisso, mas não enviar arquivos.", "AGENDA_SEM_ACESSO");
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(entrada.conteudoBase64)) throw new ErroDominio("Arquivo corrompido no envio.", 400, "ARQUIVO_INVALIDO");

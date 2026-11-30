@@ -5,7 +5,7 @@ import { ErroDominio, proibido } from "../erros.ts";
 import * as chat from "./agenda.repository.ts";
 import { enviarMensagem } from "./agenda.service.ts";
 import * as repo from "./compromissos.repository.ts";
-import { carregar, gravar, invalido, respostaDe, subtarefasDe, type Subtarefa } from "./compromissos.service.ts";
+import { carregar, gravar, invalido, respostaDe, subtarefasDe, type Subatividade, type Subtarefa } from "./compromissos.service.ts";
 import * as rr from "./rotina.repository.ts";
 import { exigirExpediente } from "./rotina.regras.ts";
 
@@ -13,8 +13,8 @@ import { exigirExpediente } from "./rotina.regras.ts";
 // - aba Mensagens: os grupos (listas) da pessoa e os chats dos compromissos e das atividades que ela vê, com a última
 //   mensagem e as não lidas;
 // - atividade criada pelo chat ("o pulo do gato"): quem pode — o gestor, quem edita o compromisso e, no chat de uma
-//   atividade, o executor dela — cria uma atividade nova no compromisso (executor e prazo) e o aviso fica no chat.
-//   Quando houver subatividades, o chat de uma atividade passa a criar a subatividade dentro dela.
+//   atividade, o executor dela — cria pelo chat: no chat do compromisso, uma atividade nova; no chat de uma atividade,
+//   uma SUBATIVIDADE dentro dela (decidido em 30/11/2026). Executor e prazo; o aviso fica no chat.
 
 /** As conversas da pessoa, da mais recente para a mais antiga (grupos sem mensagem vão para o fim). */
 export async function conversas(perfil: PerfilSessao): Promise<ConversaResposta[]> {
@@ -70,17 +70,26 @@ export async function criarAtividadePeloChat(perfil: PerfilSessao, id: string, e
       throw proibido("Pelo chat, cria atividade o gestor, quem edita o compromisso ou o executor da atividade.", "AGENDA_SEM_ACESSO");
     }
     if (!new Set([c.gestorId, ...pessoas.map((p) => p.id)]).has(e.executorId)) throw invalido("O executor precisa estar nas Pessoas do compromisso.");
+    const prazoDias = e.prazoDias ?? (e.prazoHora ? 0 : null);
+    if (origem) {
+      // No chat de uma atividade: subatividade dentro dela.
+      const sa: Subatividade = { id: "sa-" + randomUUID(), titulo: e.titulo.trim(), concluida: false, concluidaEm: "", executorId: e.executorId, prazoDias, prazoHora: e.prazoHora, concluidaPor: "", provaArquivoId: "" };
+      const novas = subs.map((s) => (s.id === origem.id ? { ...s, subatividades: [...(s.subatividades ?? []), sa] } : s));
+      const linha = await repo.atualizarCompromisso(tx, empresaId, id, { subtarefas: novas, atualizadoPor: perfil.usuarioId });
+      return { linha, nova: { id: sa.id, titulo: sa.titulo, executorId: e.executorId, prazoDias, prazoHora: e.prazoHora }, dentroDe: origem.titulo };
+    }
     const nova: Subtarefa = {
       id: "sub-" + randomUUID(), titulo: e.titulo.trim(), concluida: false, concluidaEm: "", executorId: e.executorId, supervisorIds: [],
-      prazoDias: e.prazoDias ?? (e.prazoHora ? 0 : null), prazoHora: e.prazoHora, concluidaPor: "", provaArquivoId: "", acoes: []
+      prazoDias, prazoHora: e.prazoHora, concluidaPor: "", provaArquivoId: "", acoes: [], subatividades: []
     };
     const linha = await repo.atualizarCompromisso(tx, empresaId, id, { subtarefas: [...subs, nova], atualizadoPor: perfil.usuarioId });
-    return { linha, nova };
+    return { linha, nova: { id: nova.id, titulo: nova.titulo, executorId: e.executorId, prazoDias, prazoHora: e.prazoHora }, dentroDe: "" };
   });
-  const nome = (await chat.nomeDe(r.nova.executorId!)) || "o executor";
+  const nome = (await chat.nomeDe(r.nova.executorId)) || "o executor";
   const prazo = r.nova.prazoDias !== null && r.nova.prazoDias !== undefined
     ? (r.linha.data ? " · até " + dataCurta(somarDias(r.linha.data, r.nova.prazoDias)) : " · " + r.nova.prazoDias + " dia(s) depois da data") + (r.nova.prazoHora ? " " + r.nova.prazoHora : "")
     : "";
-  const mensagem = await enviarMensagem(perfil, id, `Nova atividade: "${r.nova.titulo}" para ${nome}${prazo}`, undefined, e.origem);
-  return { compromisso: await respostaDe(banco, perfil, r.linha), atividadeId: r.nova.id, mensagem };
+  const aviso = r.dentroDe ? `Nova subatividade: "${r.nova.titulo}" para ${nome}${prazo}` : `Nova atividade: "${r.nova.titulo}" para ${nome}${prazo}`;
+  const mensagem = await enviarMensagem(perfil, id, aviso, undefined, e.origem);
+  return { compromisso: await respostaDe(banco, perfil, r.linha), atividadeId: r.dentroDe ? e.origem : r.nova.id, subatividadeId: r.dentroDe ? r.nova.id : "", mensagem };
 }

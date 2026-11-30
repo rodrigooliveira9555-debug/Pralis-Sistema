@@ -69,11 +69,24 @@ function localizacaoDe(c: LinhaCompromisso) {
 
 /** Atividade gravada no jsonb `subtarefas` (P-58). Os campos novos podem faltar nas atividades antigas. */
 export type AcaoAtividade = { id: string; acao: string; quantidade: number; grupo: string };
+/** Subatividade (P-58, 30/11/2026): dentro da atividade; executor '' = o da atividade. */
+export type Subatividade = {
+  id: string; titulo: string; concluida: boolean; concluidaEm: string;
+  executorId?: string; prazoDias?: number | null; prazoHora?: string; concluidaPor?: string; provaArquivoId?: string;
+};
 export type Subtarefa = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string;
   executorId?: string; supervisorIds?: string[]; prazoDias?: number | null; prazoHora?: string; concluidaPor?: string; provaArquivoId?: string;
   acoes?: AcaoAtividade[];
+  subatividades?: Subatividade[];
 };
+/** O executor de verdade: o gravado; sem ele, o da atividade (subatividade) ou o gestor (atividade). */
+export const executorDaAtividade = (c: Pick<LinhaCompromisso, "gestorId">, s: Pick<Subtarefa, "executorId">) => s.executorId || c.gestorId;
+export const executorDaSub = (c: Pick<LinhaCompromisso, "gestorId">, s: Pick<Subtarefa, "executorId">, sa: Pick<Subatividade, "executorId">) => sa.executorId || executorDaAtividade(c, s);
+/** As ações da atividade chegaram na quantidade nesta ocorrência e as subatividades estão todas feitas? */
+export const atividadeCompleta = (s: Subtarefa, progresso: Array<{ atividadeId: string; acaoId: string; feitas: number }>) =>
+  (s.subatividades ?? []).every((x) => x.concluida) &&
+  (s.acoes ?? []).every((a) => (progresso.find((p) => p.atividadeId === s.id && p.acaoId === a.id)?.feitas ?? 0) >= a.quantidade);
 export const subtarefasDe = (c: Pick<NovoCompromisso, "subtarefas">) => (Array.isArray(c.subtarefas) ? (c.subtarefas as Subtarefa[]) : []);
 /** A ocorrência em que as ações contam: a data da repetição pendente (sem data, o dia em que foi criado). */
 export const ocorrenciaDe = (c: Pick<LinhaCompromisso, "data" | "criadoEm">) => c.data ?? c.criadoEm.toISOString().slice(0, 10);
@@ -92,6 +105,10 @@ const atividadesDe = (c: Pick<LinhaCompromisso, "id" | "subtarefas" | "gestorId"
     acoes: (s.acoes ?? []).map((a) => ({
       ...a,
       feitas: progresso.find((p) => p.compromissoId === c.id && p.ocorrencia === oc && p.atividadeId === s.id && p.acaoId === a.id)?.feitas ?? 0
+    })),
+    subatividades: (s.subatividades ?? []).map((x) => ({
+      id: x.id, titulo: x.titulo, concluida: x.concluida, concluidaEm: x.concluidaEm || "", executorId: executorDaSub(c, s, x),
+      prazoDias: x.prazoDias ?? null, prazoHora: x.prazoHora ?? "", concluidaPor: x.concluidaPor ?? "", provaArquivoId: x.provaArquivoId ?? ""
     }))
   }));
 };
@@ -251,7 +268,7 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
     data: c.data ?? "", hora: c.hora ?? "", horaFim: c.horaFim ?? "",
     repeticao: r ? { tipo: r.tipo as never, intervalo: r.intervalo, unidade: r.unidade as never, diasSemana: r.diasSemana, fim: { tipo: r.fim.tipo as never, data: r.fim.data, vezes: r.fim.vezes } } : null,
     alerta: c.alertaMinutos, prioridade: c.prioridade as Formulario["prioridade"], sinalizado: c.sinalizado, etiquetas: c.etiquetas,
-    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })) })),
+    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "" })) ?? [] })),
     pessoas, avaliacaoTipo: c.avaliacaoTipo as Formulario["avaliacaoTipo"], colunaId: c.colunaId ?? "",
     vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? ""
   };
@@ -297,15 +314,33 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
     const acoes: AcaoAtividade[] = (s.acoes !== undefined ? s.acoes : antes?.acoes ?? []).map((a) => ({
       id: a.id || "acao-" + randomUUID().slice(0, 8), acao: a.acao, quantidade: a.quantidade, grupo: a.grupo ?? ""
     }));
+    // Subatividades (P-58): sem o campo, ficam as que estavam; a situação (feita) só muda pelo PUT dela. Executor '' = o da atividade.
+    const antesSub = new Map((antes?.subatividades ?? []).map((x) => [x.id, x]));
+    const subatividades: Subatividade[] = (s.subatividades !== undefined ? s.subatividades : antes?.subatividades ?? []).map((x) => {
+      const a0 = x.id ? antesSub.get(x.id) : undefined;
+      const hora = (x.prazoHora !== undefined ? x.prazoHora : a0?.prazoHora) ?? "";
+      let dias = x.prazoDias !== undefined ? x.prazoDias : a0?.prazoDias ?? null;
+      if (hora && dias === null) dias = 0;
+      const feita = a0?.concluida ?? false;
+      return {
+        id: x.id || "sa-" + randomUUID(), titulo: x.titulo.trim(), concluida: feita, concluidaEm: feita ? a0?.concluidaEm ?? "" : "",
+        executorId: (x.executorId !== undefined ? x.executorId : a0?.executorId) || "", prazoDias: dias, prazoHora: hora,
+        concluidaPor: feita ? a0?.concluidaPor ?? "" : "", provaArquivoId: a0?.provaArquivoId ?? ""
+      };
+    });
     return {
       id: s.id || "sub-" + randomUUID(), titulo: s.titulo.trim(), concluida, concluidaEm: concluida ? antes?.concluidaEm ?? "" : "",
       executorId, supervisorIds, prazoDias, prazoHora, concluidaPor: concluida ? antes?.concluidaPor ?? "" : "", provaArquivoId: antes?.provaArquivoId ?? "",
-      acoes
+      acoes, subatividades
     };
   });
   if (!f.vinculoTela && subtarefas.some((s) => s.acoes!.length)) throw invalido("Ações que contam precisam de uma tela ligada ao compromisso. Escolha a tela ou tire as ações das atividades.");
   const foraDasPessoas = subtarefas.find((s) => !membros.has(s.executorId!));
   if (foraDasPessoas) throw invalido(`Quem é executor de "${foraDasPessoas.titulo}" não está nas Pessoas do compromisso; troque o executor antes.`);
+  const subFora = subtarefas.flatMap((s) => s.subatividades ?? []).find((x) => x.executorId && !membros.has(x.executorId));
+  if (subFora) throw invalido(`Quem é executor de "${subFora.titulo}" não está nas Pessoas do compromisso; troque o executor antes.`);
+  const semNome = subtarefas.flatMap((s) => s.subatividades ?? []).find((x) => !x.titulo);
+  if (semNome) throw invalido("Há subatividade sem nome.");
   const loc = f.localizacao && (Number.isFinite(f.localizacao.lat) || f.localizacao.aviso) ? f.localizacao : null;
 
   const linha = {
@@ -494,7 +529,10 @@ export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclus
         await repo.trocarParticipantes(tx, empresaId, copiaId, perfil.usuarioId, pessoas);
         const linha = await repo.atualizarCompromisso(tx, empresaId, id, {
           repeticaoFeitas: n, data: p.data, hora: p.hora || null, horaFim: horaFimCom(p.hora || null, duracao(c.hora, c.horaFim)),
-          subtarefas: subtarefasDe(c).map((s) => ({ ...s, concluida: false, concluidaEm: "", concluidaPor: "", provaArquivoId: "" })), atualizadoPor: perfil.usuarioId
+          subtarefas: subtarefasDe(c).map((s) => ({
+            ...s, concluida: false, concluidaEm: "", concluidaPor: "", provaArquivoId: "",
+            subatividades: (s.subatividades ?? []).map((x) => ({ ...x, concluida: false, concluidaEm: "", concluidaPor: "", provaArquivoId: "" }))
+          })), atualizadoPor: perfil.usuarioId
         });
         await repo.limparAdiamentos(tx, empresaId, id);
         await registrarHoraFora(tx, perfil, copiaId, agora);
@@ -514,21 +552,22 @@ export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclus
  * concluir o compromisso. Sem tela ligada, concluir pede a prova: um arquivo (foto…) enviado a este compromisso.
  * A última atividade feita conclui o compromisso, pelo mesmo caminho do "concluir" (a repetição avança e zera as atividades).
  */
-export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: string, concluida: boolean, provaArquivoId?: string, opcoes: { semExpediente?: boolean } = {}) {
+/** completa: a atividade ficou completa (ações e subatividades) — conclui sem conferir quem é nem pedir prova. */
+export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: string, concluida: boolean, provaArquivoId?: string, opcoes: { semExpediente?: boolean; completa?: boolean } = {}) {
   const empresaId = perfil.empresa.id;
   const r = await gravar(perfil, { semExpediente: Boolean(opcoes.semExpediente) }, async (tx) => {
     const { c, acesso } = await carregar(tx, perfil, id, "ver");
     const subs = subtarefasDe(c);
     const s = subs.find((x) => x.id === subId);
     if (!s) throw new ErroDominio("Atividade não encontrada.", 404, "AGENDA_SUBTAREFA_NAO_ENCONTRADA");
-    if ((s.executorId || c.gestorId) !== perfil.usuarioId && !acesso.concluir) throw semAcesso("concluir");
+    if (!opcoes.completa && executorDaAtividade(c, s) !== perfil.usuarioId && !acesso.concluir) throw semAcesso("concluir");
     if (s.concluida === concluida) return { c, fechar: false };
     let prova = s.provaArquivoId ?? "";
     if (concluida && provaArquivoId) {
       if (!(await repo.arquivoDoCompromisso(tx, empresaId, id, provaArquivoId))) throw invalido("A prova precisa ser um arquivo enviado a este compromisso.");
       prova = provaArquivoId;
     }
-    if (concluida && !c.vinculoTela && !prova) throw invalido("Mande uma foto ou um arquivo que prove que a atividade foi feita.");
+    if (concluida && !opcoes.completa && !c.vinculoTela && !prova) throw invalido("Mande uma foto ou um arquivo que prove que a atividade foi feita.");
     const agora = new Date().toISOString();
     const novas = subs.map((x) => (x.id === subId ? { ...x, concluida, concluidaEm: concluida ? agora : "", concluidaPor: concluida ? perfil.usuarioId : "", provaArquivoId: prova } : x));
     const linha = await repo.atualizarCompromisso(tx, empresaId, id, { subtarefas: novas, atualizadoPor: perfil.usuarioId });
@@ -538,6 +577,39 @@ export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: s
     const fim = await concluir(perfil, id, r.c.repeticaoTipo && r.c.data ? { concluida: true, ocorrencia: r.c.data } : { concluida: true }, { porAtividades: true, semExpediente: Boolean(opcoes.semExpediente) });
     return fim.compromisso;
   }
+  return respostaDe(banco, perfil, r.c);
+}
+
+/**
+ * Subatividade concluída/reaberta (P-58, Zé 30/11/2026). Conclui o executor dela, o executor da atividade ou quem pode
+ * concluir o compromisso; sem tela ligada, com a prova. Feita a última subatividade (e com as ações da atividade na
+ * quantidade), a atividade conclui sozinha — e a última atividade conclui o compromisso.
+ */
+export async function marcarSubatividade(perfil: PerfilSessao, id: string, subId: string, saId: string, concluida: boolean, provaArquivoId?: string) {
+  const empresaId = perfil.empresa.id;
+  const r = await gravar(perfil, async (tx) => {
+    const { c, acesso } = await carregar(tx, perfil, id, "ver");
+    const subs = subtarefasDe(c);
+    const s = subs.find((x) => x.id === subId);
+    const sa = s && (s.subatividades ?? []).find((x) => x.id === saId);
+    if (!s || !sa) throw new ErroDominio("Subatividade não encontrada.", 404, "AGENDA_SUBTAREFA_NAO_ENCONTRADA");
+    const eu = perfil.usuarioId;
+    if (executorDaSub(c, s, sa) !== eu && executorDaAtividade(c, s) !== eu && !acesso.concluir) throw semAcesso("concluir");
+    if (sa.concluida === concluida) return { c, completa: false };
+    let prova = sa.provaArquivoId ?? "";
+    if (concluida && provaArquivoId) {
+      if (!(await repo.arquivoDoCompromisso(tx, empresaId, id, provaArquivoId))) throw invalido("A prova precisa ser um arquivo enviado a este compromisso.");
+      prova = provaArquivoId;
+    }
+    if (concluida && !c.vinculoTela && !prova) throw invalido("Mande uma foto ou um arquivo que prove que a subatividade foi feita.");
+    const agora = new Date().toISOString();
+    const novaS: Subtarefa = { ...s, subatividades: (s.subatividades ?? []).map((x) => (x.id === saId ? { ...x, concluida, concluidaEm: concluida ? agora : "", concluidaPor: concluida ? eu : "", provaArquivoId: prova } : x)) };
+    const linha = await repo.atualizarCompromisso(tx, empresaId, id, { subtarefas: subs.map((x) => (x.id === subId ? novaS : x)), atualizadoPor: eu });
+    const oc = ocorrenciaDe(linha);
+    const progresso = (s.acoes ?? []).length ? (await repo.progressoDe(tx, empresaId, [id])).filter((p) => p.ocorrencia === oc) : [];
+    return { c: linha, completa: concluida && !s.concluida && atividadeCompleta(novaS, progresso) };
+  });
+  if (r.completa) return marcarSubtarefa(perfil, id, subId, true, undefined, { completa: true });
   return respostaDe(banco, perfil, r.c);
 }
 

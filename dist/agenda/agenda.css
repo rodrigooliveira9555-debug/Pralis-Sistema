@@ -577,3 +577,5 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 .agenda-mensagens .agenda-conversa-lado { display: grid; justify-items: end; gap: 2px; flex: none; }
 .agenda-mensagens .agenda-conversa-lado > small { color: var(--muted, #73737a); font: 400 var(--ui-note)/var(--ui-subtitle-line) var(--ui-font); }
 .agenda-mensagens .com-novas .agenda-conversa-texto > b { font-weight: 700; }
+/* Subatividade (P-58): logo abaixo da atividade, recuada (a lista mostra a hierarquia). */
+.agenda-subtarefas .agenda-subatividade { padding-left: 32px; }

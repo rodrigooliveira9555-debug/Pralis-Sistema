@@ -68,6 +68,12 @@ export async function registrarRotasCompromissos(app: FastifyInstance) {
     return ok(await servico.concluir(perfilDaRequisicao(request), id, conclusaoSchema.parse(request.body)));
   });
 
+  app.put("/api/agenda/compromissos/:id/subtarefas/:subId/subatividades/:saId", async (request) => {
+    const { id, subId, saId } = z.object({ id: compromissoIdSchema, subId: compromissoIdSchema, saId: compromissoIdSchema }).parse(request.params);
+    const { concluida, provaArquivoId } = subtarefaEstadoSchema.parse(request.body);
+    return ok(await servico.marcarSubatividade(perfilDaRequisicao(request), id, subId, saId, concluida, provaArquivoId));
+  });
+
   app.put("/api/agenda/compromissos/:id/subtarefas/:subId", async (request) => {
     const { id, subId } = subParams.parse(request.params);
     const { concluida, provaArquivoId } = subtarefaEstadoSchema.parse(request.body);

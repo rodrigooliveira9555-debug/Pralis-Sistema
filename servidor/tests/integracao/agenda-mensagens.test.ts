@@ -83,10 +83,12 @@ describe("agenda: atividade criada pelo chat (0015)", () => {
     expect((await criar(resp, { origem: roteador!.id, titulo: "X", executorId: fora.usuarioId })).statusCode).toBe(400);
     const r = await criar(resp, { origem: roteador!.id, titulo: "Ligar para a empresa", executorId: gestor.usuarioId, prazoDias: 1, prazoHora: "10:00" });
     expect(r.statusCode, r.body).toBe(201);
-    const nova = (r.json().data.compromisso.subtarefas as Atividade[]).find((s) => s.id === r.json().data.atividadeId)!;
-    expect(nova).toMatchObject({ titulo: "Ligar para a empresa", executorId: gestor.usuarioId, prazoDias: 1, prazoHora: "10:00" });
+    // No chat de uma atividade, o "+" cria uma SUBATIVIDADE dentro dela (P-58, 30/11/2026).
+    const dentro = (r.json().data.compromisso.subtarefas as Array<Atividade & { subatividades: Atividade[] }>).find((s) => s.id === roteador!.id)!;
+    expect(r.json().data.atividadeId).toBe(roteador!.id);
+    expect(dentro.subatividades.find((x) => x.id === r.json().data.subatividadeId)).toMatchObject({ titulo: "Ligar para a empresa", executorId: gestor.usuarioId, prazoDias: 1, prazoHora: "10:00" });
     const msgs = (await pedir(gestor.cookie, "GET", chatDe(c.id, roteador!.id) + "/mensagens")).json().data.mensagens as Array<{ texto: string }>;
-    expect(msgs.at(-1)!.texto).toMatch(/^Nova atividade: "Ligar para a empresa" para .+ · até 08\/12 10:00$/);
+    expect(msgs.at(-1)!.texto).toMatch(/^Nova subatividade: "Ligar para a empresa" para .+ · até 08\/12 10:00$/);
     // O gestor cria pelo chat do compromisso.
     expect((await criar(gestor, { titulo: "Comprar rolo", executorId: resp.usuarioId })).statusCode).toBe(201);
   });
