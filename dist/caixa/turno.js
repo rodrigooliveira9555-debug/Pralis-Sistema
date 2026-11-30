@@ -61,7 +61,7 @@
     conteudo.replaceChildren(
       ...blocoMensagensGerencia(),
       ...(r.pendentes.length ? [blocoRecebimentos(r.pendentes)] : []),
-      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoAcoes(r)
+      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []), blocoAcoes(r)
     );
   }
 
@@ -217,6 +217,36 @@
     ];
     s.append(corpo(C.formulario(C.grupo(null, leituras.map(([t, v]) => C.linhaLeitura(t, v))))));
     return C.recolhivel(s, 'turno-caixa-aberto');
+  }
+
+  /* ---------- Comandas (P-66, item 4.5) ---------- */
+
+  const minutosFmt = (m) => (Math.round(m * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' min';
+
+  /** Alerta na tela do caixa do usuário: "X comandas com tempo excedido" (as acima do tempo médio das comandas). */
+  function blocoComandas() {
+    const R = window.CicluzCaixaComandasRegras;
+    const info = C.alertasDeComandas();
+    const s = U.secao('Comandas');
+    const n = info.desteCaixa.length;
+    const alerta = el('p', n ? 'caixa-alerta' : 'caixa-diferenca bateu', n ? '▼ ' + R.textoResumo(n) : '✓ Nenhuma comanda com tempo excedido');
+    alerta.setAttribute('role', 'status');
+    const l = (a, b) => C.linhaLeitura(a, b);
+    const agora = C.comandasAgora;
+    const linhas = [l('Tempo médio das comandas', info.media == null ? 'Sem comanda paga ainda' : minutosFmt(info.media)),
+      ...info.desteCaixa.map((c) => l('Comanda ' + c.numero, minutosFmt(R.minutosDe(c, agora)) + (c.fim == null ? ' · ainda aberta' : ' · paga')))];
+    s.append(corpo(alerta, C.formulario(C.grupo(null, linhas)), U.nota('Tempo da comanda: do primeiro produto lançado até o pagamento. Acima da média gera alerta.')));
+    return C.recolhivel(s, 'turno-comandas');
+  }
+
+  /** Só no Caixa 1: os alertas de todos os caixas e o histórico (cada comanda entra uma vez). */
+  function blocoAlertasPrincipal() {
+    const info = C.alertasDeComandas();
+    const s = U.secao('Alertas de comandas · todos os caixas', info.historico.length);
+    const lista = el('div', 'compras-lista');
+    info.historico.forEach((x) => lista.append(U.linhaLista({ titulo: x.texto, detalhe: x.pdv + ' · ' + minutosFmt(x.minutos) + ' (média ' + minutosFmt(x.media) + ') · visto às ' + x.em })));
+    s.append(info.historico.length ? corpo(lista) : corpo(U.nota('Nenhum alerta de comanda até agora.')));
+    return C.recolhivel(s, 'turno-alertas-comandas');
   }
 
   /* ---------- DRE do caixa (P-66, item 4.4): entradas em dinheiro − saídas = saldo, e a diferença da contagem ---------- */
