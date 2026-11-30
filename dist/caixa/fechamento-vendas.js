@@ -60,8 +60,9 @@
     const a = C.estado.abertura;
     const acoes = el('div', 'caixa-acoes caixa-acoes-esq');
     // Anexar já lê (P-66): a leitura (simulada na casca, IA no principal) acontece na hora, sem botão "Ler"; os valores lidos ficam travados.
-    acoes.append(botao(fo.anexo ? 'Trocar relatório (simulado)' : 'Anexar relatório (simulado)', () => {
+    acoes.append(botao(fo.anexo ? 'Trocar relatório (simulado)' : 'Anexar relatório (simulado)', async () => {
       fo.anexo = 'relatorio-fechamento-' + a.pdv.toLowerCase() + '.jpg';
+      f.totaisApi = await C.lerTotaisDoPdv(a.pdv, a.abertoEm); // a leitura simulada parte dos totais da API, para o relatório sair coerente com o PDV
       fo.campos = lerFolhaSimulada(); fo.travados = true; fo.correcao = ''; fo.periodoDe = C.primeiraVendaPdv();
       f.relatorioGerado = false; // anexar novo relatório invalida o relatório de vendas já gerado
       K.atualizar();

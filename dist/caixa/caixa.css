@@ -107,3 +107,22 @@ body.dark-theme .caixa-diferenca.bateu { background: #183a25; color: #a7e8bd; }
 @media (prefers-reduced-motion: reduce) { .caixa-seta svg { transition: none; } }
 /* Resumo da operação: sem o cartão do saldo (às cegas), o das Entradas ocupa a linha inteira. */
 .caixa-cartoes > :only-child { grid-column: 1 / -1; }
+/* Comparativo Folha × PDV × Maquininha: cabeçalho e linhas na mesma grade, números à direita, divergência com a marca vermelha; no celular cada linha vira um cartão. */
+.caixa-comp { display: grid; border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; background: var(--theme-card, #fff); overflow: hidden; }
+.compras-secao > .caixa-comp { border-width: 1px 0 0; border-radius: 0; }
+.caixa-comp-cab, .caixa-comp-linha { display: grid; grid-template-columns: minmax(96px, 1.1fr) repeat(3, minmax(88px, 1fr)) minmax(170px, 1.8fr); column-gap: 16px; align-items: start; padding: 10px 14px; }
+.caixa-comp.sem-maq .caixa-comp-cab, .caixa-comp.sem-maq .caixa-comp-linha { grid-template-columns: minmax(96px, 1.1fr) repeat(2, minmax(88px, 1fr)) minmax(170px, 1.8fr); }
+.caixa-comp-cab { align-items: center; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--menu-accent) 10%, var(--theme-card, #fff)); }
+.caixa-comp-th.num, .caixa-comp-val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.caixa-comp-linha { border-top: 1px solid var(--layout-line, #dedee3); box-shadow: inset 3px 0 0 transparent; }
+.caixa-comp-linha.diverge { box-shadow: inset 3px 0 0 var(--danger, #b42318); }
+.caixa-comp-campo { font-weight: 600; }
+.caixa-comp-sit { display: grid; gap: 4px; justify-items: start; }
+.caixa-comp-sit small { font-size: 12px; color: var(--muted, #71717a); }
+@media (max-width: 760px) {
+  .caixa-comp-cab { display: none; }
+  .caixa-comp-linha, .caixa-comp.sem-maq .caixa-comp-linha { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 8px; }
+  .caixa-comp-campo, .caixa-comp-sit { grid-column: 1 / -1; }
+  .caixa-comp-val { text-align: left; white-space: normal; }
+  .caixa-comp-val::before { content: attr(data-rotulo); display: block; font-size: 11px; font-weight: 400; color: var(--muted, #71717a); }
+}

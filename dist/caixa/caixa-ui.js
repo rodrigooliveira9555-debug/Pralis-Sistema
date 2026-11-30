@@ -179,5 +179,47 @@
     return secao;
   }
 
-  Object.assign(C, { criarTela, dialogo, seletorPerfil, faixaDemo, registrar, abrir, recolhivel });
+  /**
+   * Comparativo Folha × PDV × Maquininha (P-66, Washington, 30/11/2026: organizar melhor a tela). Uma linha compara a Folha e a Maquininha com o PDV; o PDV é a referência.
+   * maq: undefined = forma sem maquininha; null = maquininha sem leitura; número = centavos. Sem tolerância: qualquer diferença aparece. Devolve a linha com os problemas em texto.
+   */
+  function compararLinha({ rotulo, folha, pdv, maq }) {
+    const moeda = C.moeda;
+    const problemas = [];
+    let maior = 0;
+    if (folha === null) problemas.push('Sem valor na folha');
+    else if (folha !== pdv) { problemas.push('Folha ' + moeda(Math.abs(folha - pdv)) + (folha > pdv ? ' a mais' : ' a menos') + ' que o PDV'); maior = Math.max(maior, Math.abs(folha - pdv)); }
+    if (maq === null) problemas.push('Maquininha sem leitura');
+    else if (maq !== undefined && maq !== pdv) { problemas.push('Maquininha ' + moeda(Math.abs(maq - pdv)) + (maq > pdv ? ' a mais' : ' a menos') + ' que o PDV'); maior = Math.max(maior, Math.abs(maq - pdv)); }
+    return { rotulo, folha, pdv, maq, problemas, maior };
+  }
+  /**
+   * A grade do comparativo: cabeçalho e linhas na MESMA grade (colunas alinhadas, números e títulos à direita); a linha que diverge ganha a marca vermelha à esquerda e a situação diz o que
+   * difere, uma frase por linha. No celular cada linha vira um cartão: campo em cima, três valores com o nome de cada um e a situação embaixo. comMaquininha:false tira a coluna.
+   */
+  function comparativo(linhas, { comMaquininha = true } = {}) {
+    const moeda = C.moeda;
+    const cel = (classe, conteudo, rotulo) => { const c = U.el('span', classe); if (rotulo) c.dataset.rotulo = rotulo; if (conteudo instanceof Node) c.append(conteudo); else c.textContent = conteudo; return c; };
+    const grade = U.el('div', 'caixa-comp' + (comMaquininha ? '' : ' sem-maq'));
+    grade.setAttribute('role', 'table');
+    const cab = U.el('div', 'caixa-comp-cab');
+    cab.setAttribute('role', 'row');
+    [['Campo', ''], ['Folha', ' num'], ['PDV', ' num'], ...(comMaquininha ? [['Maquininha', ' num']] : []), ['Situação', '']].forEach(([r, x]) => { const c = cel('caixa-comp-th' + x, r); c.setAttribute('role', 'columnheader'); cab.append(c); });
+    grade.append(cab);
+    linhas.forEach((l) => {
+      const row = U.el('div', 'caixa-comp-linha' + (l.problemas.length ? ' diverge' : ''));
+      row.setAttribute('role', 'row');
+      const sit = U.el('span', 'caixa-comp-sit');
+      if (!l.problemas.length) sit.append(U.situacao('✓ Confere', 'positivo'));
+      else { sit.append(U.situacao(l.maior ? '▲▼ Diferença ' + moeda(l.maior) : 'Sem valor', 'negativo')); l.problemas.forEach((p) => sit.append(U.el('small', null, p))); }
+      const campo = cel('caixa-comp-campo', l.rotulo);
+      campo.setAttribute('role', 'rowheader');
+      row.append(campo, cel('caixa-comp-val', l.folha === null ? '—' : moeda(l.folha), 'Folha'), cel('caixa-comp-val', moeda(l.pdv), 'PDV'),
+        ...(comMaquininha ? [cel('caixa-comp-val', l.maq === undefined ? '—' : l.maq === null ? 'sem leitura' : moeda(l.maq), 'Maquininha')] : []), sit);
+      grade.append(row);
+    });
+    return grade;
+  }
+
+  Object.assign(C, { compararLinha, comparativo, criarTela, dialogo, seletorPerfil, faixaDemo, registrar, abrir, recolhivel });
 })();
