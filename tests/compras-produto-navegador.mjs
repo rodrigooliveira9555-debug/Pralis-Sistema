@@ -76,7 +76,8 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   ok(await d.locator('.compras-dica').first().isVisible(), 'Dicas aparecem com "Habilitar ajuda" ligado');
   ok(await s1.getByLabel('Liberado para compra').isChecked(), 'Produto novo nasce liberado para compra (exceção do Zé)');
   await d.locator('.compras-foto input[type=file]:not([capture])').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
-  await d.locator('.compras-foto-area img').waitFor();
+  // Foto no padrão Anexos (commit 4775ee7): miniatura na linha, não mais a área grande.
+  await d.locator('.compras-foto img').first().waitFor();
   await s1.getByLabel('Código de barras', { exact: true }).fill('7899999000011');
   await s1.getByLabel('Marca', { exact: true }).fill('Marca Teste');
   await s1.getByLabel('Nome do produto', { exact: true }).fill('Biscoito Integral');
@@ -96,7 +97,8 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   await etapa(p, 2);
   // Grupo e subgrupo num campo só, escolhidos na árvore (23/11/2026, Zé).
   await escolherNaArvore(p, s2.getByRole('button', { name: 'Grupo de mercadorias', exact: true }), { grupo: 'MERCEARIA' });
-  ok((await s2.getByRole('button', { name: 'Grupo de mercadorias', exact: true }).textContent()).trim() === 'Mercearia', 'Campo de grupo mostra o que foi escolhido na árvore');
+  // O campo mostra a sigla e o nome do nó (desenho da árvore desde 27/11/2026).
+  ok((await s2.getByRole('button', { name: 'Grupo de mercadorias', exact: true }).textContent()).includes('Mercearia'), 'Campo de grupo mostra o que foi escolhido na árvore');
   const sLoja = sec(p, 'Desta loja');
   await etapa(p, 3);
   ok((await sLoja.getByLabel('Margem (%)', { exact: true }).inputValue()) === '25', 'Trocar o grupo copia a margem padrão do grupo');
@@ -179,11 +181,14 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   ok(valores.bal === 'sim' && valores.val === '15' && valores.emb === 'CX' && valores.qtd === '12', 'Reaberto: balança e como se compra');
   ok(valores.min === '12' && valores.max === '48' && valores.l2 === 'CAIXA' && valores.s2 === 'CAIXA' && valores.area === 'biscoitos', 'Reaberto: estoque e venda');
   ok(valores.margem === '50' && valores.cest === '1234567', 'Reaberto: comercial e fiscal');
-  ok(await d2.locator('.compras-foto-area img').count() === 1 && await d2.locator('.compras-promo').count() === 1 && await d2.locator('.compras-conversoes .compras-conversao-linha').count() === 1, 'Reaberto: foto, promoção e conversão');
-  // Remover dentro do cadastro: botão redondo vermelho com lixeira (23/11/2026), não o retangular na cor da tela.
-  const corRemover = await d2.getByRole('button', { name: 'Remover conversão 1', exact: true }).evaluate((b) => getComputedStyle(b).backgroundColor);
-  const [rr, gg, bb] = corRemover.match(/[0-9]+/g).map(Number);
-  ok(rr > 200 && gg < 110 && bb < 110, 'Remover conversão é o botão redondo vermelho (' + corRemover + ')');
+  ok(await d2.locator('.compras-foto img').count() >= 1 && await d2.locator('.compras-promo').count() === 1 && await d2.locator('.compras-conversoes .compras-conversao-linha').count() === 1, 'Reaberto: foto, promoção e conversão');
+  // Remover dentro do cadastro: botão redondo com lixeira, cinza parado e vermelho ao passar o mouse (§41/§43, 26/11/2026).
+  const remover = d2.getByRole('button', { name: 'Remover conversão 1', exact: true });
+  await remover.hover();
+  await p.waitForTimeout(250);
+  const corRemover = await remover.evaluate((b) => getComputedStyle(b).backgroundColor);
+  const [rr, gg, bb] = corRemover.match(/[0-9.]+/g).map(Number);
+  ok(rr > 200 && gg < 110 && bb < 110, 'Remover conversão fica vermelho ao passar o mouse (' + corRemover + ')');
 
   // Histórico de nomes ao trocar o nome
   await sec(p, 'Produto').getByLabel('Nome do produto', { exact: true }).fill('Biscoito Integral Aveia');
@@ -222,9 +227,9 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   ok(await dlg(p).getByText('Estoque mínimo deve ser múltiplo da Qt. embalagem (10)').first().isVisible(), 'Mínimo precisa ser múltiplo da embalagem');
   await dlg(p).locator('.people-close-control').click();
 
-  /* ---------- 4) Paginação e lote (a tela não tem mais filtros nem ordenação: busca pela lupa do rodapé) ---------- */
+  /* ---------- 4) Lista contínua e lote (a tela não tem mais filtros nem ordenação: busca pela lupa do rodapé) ---------- */
   ok((await p.locator('#compras-produtos .grade-produto:not(.compras-linha-cabecalho)').first().innerText()).includes('BISCOITO'), 'Lista começa pelos mais recentes');
-  ok(await p.getByText(/Página 1 de 2/).isVisible(), 'Paginação de 12 por página');
+  ok(await p.getByText(/Página \d+ de/).count() === 0 && await p.locator('#compras-produtos .grade-produto:not(.compras-linha-cabecalho)').count() > 12, 'Lista contínua: sem páginas, os produtos seguem na mesma lista');
   await p.getByRole('checkbox', { name: 'Selecionar BISCOITO INTEGRAL AVEIA' }).first().check();
   await p.getByRole('checkbox', { name: 'Selecionar BISCOITO INTEGRAL AVEIA' }).last().check();
   await p.getByRole('button', { name: 'Inativar selecionados' }).click();
