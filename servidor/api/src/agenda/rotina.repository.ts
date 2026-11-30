@@ -94,16 +94,6 @@ export async function substituirExpedientes(tx: TransacaoBanco, empresaId: strin
   }
 }
 
-/** Liga (ou desliga, com null) a conta a um colaborador. Devolve false se outra conta já tem esse colaborador. */
-export async function ligarColaborador(empresaId: string, usuarioId: string, colaboradorId: string | null) {
-  const r = await banco
-    .update(perfisUsuarios)
-    .set({ colaboradorId, atualizadoEm: new Date() })
-    .where(and(eq(perfisUsuarios.empresaId, empresaId), eq(perfisUsuarios.usuarioId, usuarioId)))
-    .returning({ id: perfisUsuarios.usuarioId });
-  return r.length > 0;
-}
-
 /** Conta de posto do caixa (PDV × turno): fica de fora do tempo parado (Zé, 24/11/2026). */
 export async function ehPosto(ex: Executor, empresaId: string, usuarioId: string) {
   const [l] = await ex

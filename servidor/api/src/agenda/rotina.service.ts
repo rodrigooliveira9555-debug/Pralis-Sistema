@@ -12,7 +12,6 @@ import {
   type PerfilSessao,
   type TarefaDeTela
 } from "@cicluz/shared";
-import { violouUnico } from "../acessos/acessos.service.ts";
 import { tem } from "../auth/permissoes.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
@@ -77,17 +76,6 @@ const podeExpedientes = (perfil: PerfilSessao) => admin(perfil) || tem(perfil, "
 const semPermissaoEscala = () => proibido("Você não tem permissão para mandar os Horários/Escalas.", "INSUFFICIENT_PERMISSION");
 
 /** Liga a conta a um colaborador do cadastro (pelo id). Só o administrador. */
-export async function ligarColaborador(perfil: PerfilSessao, usuarioId: string, colaboradorId: string | null) {
-  if (!admin(perfil)) throw proibido("Só o administrador liga a conta a um colaborador.", "ADMIN_ONLY");
-  try {
-    if (!(await rr.ligarColaborador(perfil.empresa.id, usuarioId, colaboradorId))) throw new ErroDominio("Pessoa não encontrada nesta empresa.", 404, "PESSOA_NAO_ENCONTRADA");
-  } catch (e) {
-    if (violouUnico(e, "perfis_usuarios_colaborador_uq")) throw conflito("Este colaborador já está ligado a outra conta.", "COLABORADOR_JA_LIGADO");
-    throw e;
-  }
-  return { usuarioId, colaboradorId };
-}
-
 /** Contas e o colaborador ligado a cada uma (ids). Para a tela do administrador e para o aparelho calcular. */
 export async function contasEColaboradores(perfil: PerfilSessao) {
   if (!podeExpedientes(perfil)) throw semPermissaoEscala();

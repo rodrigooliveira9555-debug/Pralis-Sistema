@@ -97,12 +97,16 @@ const hojeDe = (p) => p.evaluate(() => CicluzAgendaDominio.isoData(new Date()));
 const somar = (p, iso, n) => p.evaluate(([i, d]) => CicluzAgendaDominio.somarDias(i, d), [iso, n]);
 /** Começo limpo para o trecho seguinte: tira compromissos, listas e colunas criados antes (o banco é o mesmo). */
 async function limparAgenda(p) {
-  await p.evaluate(async () => {
+  const limpar = () => p.evaluate(async () => {
     const A = CicluzAgendaDados;
     for (const i of A.dados.itens.slice()) if (A.acesso(i).excluir) await A.excluirItem(i.id);
     for (const l of A.dados.listas.slice()) if (!['lista-gestao-pessoas', 'lista-diretor-operacoes'].includes(l.id) && A.dados.itens.every((i) => i.listaId !== l.id)) await A.excluirLista(l.id);
     for (const c of A.dados.colunas.slice()) if (!['col-a-fazer', 'col-em-progresso'].includes(c.id)) await A.excluirColuna(c.id);
   });
+  // Com pouca memória livre, o Chromium do teste às vezes perde a promessa da página ("Resulting promise was garbage
+  // collected", 30/11/2026: apareceu em trechos diferentes, inclusive em promessa que sempre termina). A limpeza é só
+  // preparo do trecho seguinte e pode repetir sem dano: tenta de novo uma vez. Os trechos que testam a Agenda não repetem.
+  try { await limpar(); } catch (e) { if (!/garbage collected/.test(String(e && e.message))) throw e; await quieto(p); await limpar(); }
   await quieto(p);
 }
 
@@ -799,7 +803,7 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   // A hora fora do expediente saiu daqui (0009: sempre calculada, só no Desempenho); vazio = padrão de 15 min.
   ok(await dialogo(p).getByLabel('Hora trabalhada fora do expediente').count() === 0, 'Configurações: sem a escolha de "hora comum/extra" (decisão pendente com o Rodrigo)');
   ok((await dialogo(p).getByLabel('Sair do sistema depois de quantos minutos parado', { exact: true }).getAttribute('placeholder')).includes('15'), 'Configurações: tempo parado vazio = padrão de 15 min');
-  ok(await dialogo(p).getByLabel('Colaborador do cadastro', { exact: true }).count() === 1, 'Configurações: ligar a conta ao colaborador do cadastro');
+  ok(await dialogo(p).getByRole('button', { name: 'Ligar ou trocar em Pessoas com Acesso' }).count() === 1 && await dialogo(p).locator('select').filter({ hasText: 'Nenhum: usa o expediente abaixo' }).count() === 0, 'Configurações: o colaborador só aparece; ligar é em Pessoas com Acesso (um caminho só)');
   await dialogo(p).getByLabel('Sair do sistema depois de quantos minutos parado', { exact: true }).fill('30');
   await dialogo(p).locator('.people-save-control').click();
   await p.locator('#agenda-config-view .agenda-config-linha', { hasText: 'sai em 30 min parado' }).waitFor();
@@ -1271,15 +1275,20 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   let c = await item(p, 'Fechar o caixa');
   await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
   await dialogo(p).getByLabel('Hora fora do expediente', { exact: true }).selectOption('extra-50');
+  // Regra de interação (0020): só no expediente; a atividade mostra que herda.
+  await dialogo(p).getByLabel('Interação fora do expediente', { exact: true }).selectOption('so-expediente');
+  ok(await dialogo(p).getByLabel('Até quantos minutos', { exact: true }).isDisabled(), '"Até quantos minutos" só vale com "também fora"');
   await abrirLinha(p, 'Atividades');
   await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
   const sel = dialogo(p).getByLabel('Hora fora do expediente', { exact: true });
   ok((await sel.locator('option').first().textContent()) === 'Como o compromisso (Hora extra 50%)', 'A atividade mostra que herda a escolha do compromisso');
+  ok((await dialogo(p).getByLabel('Interação fora do expediente', { exact: true }).locator('option').first().textContent()) === 'Como o compromisso (Só no expediente)', 'A atividade mostra que herda a regra de interação');
   await sel.selectOption('comum');
   await confirmar(p);
   await confirmar(p);
   await confirmar(p);
   c = await item(p, 'Fechar o caixa');
+  ok(c.interacaoFora === 'so-expediente' && c.subtarefas[0].interacaoFora === '', 'Regra de interação gravada no compromisso; a atividade herda');
   ok(c.horaForaTipo === 'extra-50' && c.subtarefas[0].horaForaTipo === 'comum', 'Compromisso com extra 50% e a atividade com hora comum (veio ' + c.horaForaTipo + '/' + c.subtarefas[0].horaForaTipo + ')');
 
   // Fornecedor ou prestador ligado à atividade (P-58 (d)): pelo id do cadastro; aparece no texto da atividade.
