@@ -511,3 +511,16 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 7. **Hora de abertura (pergunta 10).** **Regra:** primeiro consulta a API de vendas; se o PDV já tem venda, a abertura é a hora dela; senão, a hora em que o caixa é aberto no sistema. **Sem limite de 60 minutos** (a R-224 deixa de valer para isso). A hora em que o operador confirma a abertura não fica guardada. **Substitui:** a R-224 (limite de 60 minutos). **Leitura minha, a confirmar:** o piso (fechamento do caixa anterior do mesmo PDV) continua valendo; é o que o código faz hoje.
 
 **Ainda sem resposta:** 2 (saídas do turno: só o dinheiro do caixa reduz o saldo?), 4 (correção e cancelamento de lançamento do turno), 5 (tolerância das divergências), 11 (horário do subgrupo: Horários Empresa segue valendo), 12 (casos 3293 e 4M do P-52, dúvidas 3 a 6 do P-64 e "Leitura Z": o Washington vai analisar), 13 (valores reais de `categoriaFechamentoCaixa`), 14 (alerta de comanda), 15 (IA: provedor, chave e custo) e 16 (de onde vem a API de cartão).
+
+### P-66 — respostas de 30/11/2026, segunda leva
+**Quem decidiu:** Washington; o Rodrigo ainda não confirmou as regras de dinheiro.
+
+**Respondidas**
+- **Pergunta 2 (saídas do turno):** sim, só o pago com **dinheiro do caixa** reduz o saldo e o esperado. É o que o código faz; fecha a leitura (a) da sétima entrega.
+- **Pergunta 4 (correção e cancelamento de lançamento do turno):** **somente administrador**. **Falta:** com qual justificativa (não respondido) e como o administrador aparece no Caixa, que hoje só conhece "Operador" e "Gerente" no Ver como. **Não implementado.**
+- **Pergunta 5 (tolerância das divergências):** **zero e só informando**, como hoje. Fecha o ponto do item 6 do PDF.
+- **Pergunta 14 (alerta de comanda):** **acima da média, sem margem, com a média das comandas pagas do dia**, como hoje.
+- **Pergunta 15 (IA):** deixar as opções preparadas em **Configurações**; quando provedor, chave e custo estiverem definidos, basta inserir. **Feito:** Configurações › Diversos › Leitura por IA, com provedor, modelo, chave e custo **travados** (`dist/acessos/ia-leitura.js`). **Decisão minha, a confirmar:** a chave **não** é guardada no aparelho; ela é segredo do servidor. Para os campos gravarem falta uma rota e um lugar no banco (**migration**, que só começa com a sua autorização) e a escolha do provedor.
+- **Pergunta 16 (API de cartão):** o caminho é **Entradas › API**, já criado. **Feito:** cartão "VND - API Transações de Cartão" (`dist/cartao-api/tela.js`), que mostra "Ainda não ligada", a fonte "a definir" e o que a leitura precisa trazer (NSU, maquininha de cada PDV, valor e forma, data e hora). **Leitura minha:** a lista do que ela traz vem do PDF e do P-52; a fonte, o contrato e a chave seguem em aberto.
+
+**Ainda sem resposta:** 11 (horário do subgrupo, segue Horários Empresa), 12 (o Washington vai analisar casos 3293 e 4M do P-52, dúvidas 3 a 6 do P-64 e "Leitura Z") e 13 (valores reais de `categoriaFechamentoCaixa`).
