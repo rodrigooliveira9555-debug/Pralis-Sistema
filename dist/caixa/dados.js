@@ -25,11 +25,30 @@
    * Os grupos de vendas ATIVOS e os subgrupos ATIVOS de cada um ("VND - Grupos de Vendas", Entradas › Cadastros Geral): só leitura.
    * O subgrupo guarda o computador (vínculo por id, de VND - Computadores).
    */
+  /**
+   * A conta de POSTO da sessão (PDV × turno, P-66 permissão por caixa): { pdv: 1, turno: 'M' } ou null para quem não é conta de posto. O servidor entrega o posto no perfil
+   * (manha/tarde); aqui vira a letra do subgrupo. Esconder na tela não é barreira: a API é que recusa (aplicada:false no catálogo, doc 15); isto só mostra a cada conta o que é dela.
+   */
+  function postoDaSessao() {
+    try {
+      const x = ((JSON.parse(sessionStorage.getItem('cicluz-sync-aba') || 'null') || {}).perfil || {}).posto;
+      if (!x || !x.pdv || !x.turno) return null;
+      return { pdv: Number(x.pdv), turno: x.turno === 'tarde' ? 'T' : 'M' };
+    } catch (e) { return null; }
+  }
+  /** O subgrupo (1M, 2T…) é do posto da sessão? Quem não é conta de posto vê todos. */
+  const subgrupoPermitido = (s) => {
+    const x = postoDaSessao();
+    if (!x) return true;
+    const p = window.CicluzCaixaAberturaRegras && window.CicluzCaixaAberturaRegras.postoDoSubgrupo(s.name);
+    return Boolean(p) && p.numero === x.pdv && p.letra === x.turno;
+  };
   function gruposDeVendas() {
+    const soDoPosto = Boolean(postoDaSessao());
     return (hierarquia().vendas || []).filter((g) => g && g.active !== false).map((g) => ({
       id: g.id, nome: String(g.name || '').trim(),
-      subgrupos: (g.children || []).filter((s) => s && s.active !== false).map((s) => ({ id: s.id, nome: String(s.name || '').trim(), computerId: s.computerId || '', patrimonioId: s.patrimonioId || '', aCegas: s.aCegas !== false })),
-    }));
+      subgrupos: (g.children || []).filter((s) => s && s.active !== false && subgrupoPermitido(s)).map((s) => ({ id: s.id, nome: String(s.name || '').trim(), computerId: s.computerId || '', patrimonioId: s.patrimonioId || '', aCegas: s.aCegas !== false })),
+    })).filter((g) => !soDoPosto || g.subgrupos.length);
   }
   /** O nome do computador cadastrado em VND - Computadores pelo id (vínculo por id); vazio se não achar. */
   function nomeDoComputador(id) {
@@ -178,5 +197,5 @@
     { min: 88, id: 'CRE-000236', forma: 'Pix', autorizadoPor: 'Patrícia Souza', motivo: 'Produto lançado errado', justificativa: 'Lançado pão de forma em vez de pão integral.', itens: [['Pão de forma', 1, 1190]] },
   ];
 
-  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, usuarioLogado, usuarioSessao, horariosEmpresa, comandas, COMANDAS_AGORA, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
+  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, usuarioLogado, usuarioSessao, postoDaSessao, horariosEmpresa, comandas, COMANDAS_AGORA, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
 })();
