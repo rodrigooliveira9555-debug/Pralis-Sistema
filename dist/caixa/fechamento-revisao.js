@@ -79,6 +79,9 @@
     const f = C.estado.fechamento;
     const a = C.estado.abertura;
     const reg = f.contagem.registrada;
+    let maisValor = ''; // a resposta vale só para esta revisão: cada fechamento pergunta de novo
+    const notaSim = U.nota('Lance antes de fechar o que falta (sangria, recebimento ou despesa) e volte a este passo.'); notaSim.hidden = true;
+    const pergunta = linhaEscolha('Há mais algum valor a lançar?', ['Não', 'Sim'], maisValor, (v) => { maisValor = v; notaSim.hidden = v !== 'Sim'; });
     C.dialogo({
       padrao: true,
       titulo: 'Revisar fechamento do caixa',
@@ -90,9 +93,12 @@
           secao('Contagem', dl([['Total contado', moeda(reg.total)], ['Diferença', reg.diferenca === 0 ? 'Conferência: bateu' : (reg.diferenca > 0 ? '+' : '') + moeda(reg.diferenca)], ['Dinheiro físico', moeda(reg.especie)], ['Moedas', moeda(reg.moedas)]]), ...aviso),
           secao('Fechamento', dl([['Lacre de fechamento', f.lacre], ['Caixa responsável', a.responsavel], ['Supervisor responsável', f.gerente], ['Observação', f.observacao.trim() || '—'], ['Anexos', 'Folha 1 · CREARE 1 · Comprovantes de cartão 1']])),
           secao('Maquininha', dl([['Maquininha', a.maquininha], ['Crédito', moeda(centavos(f.maq.valores.credito))], ['Débito', moeda(centavos(f.maq.valores.debito))], ['Pix', moeda(centavos(f.maq.valores.pix))], ['Voucher', moeda(centavos(f.maq.valores.voucher))]])),
+          secao('Último passo', quadro(pergunta.no), notaSim),
         ));
       },
       salvar: () => {
+        if (maisValor === 'Sim') return 'Lance o valor que falta (sangria, recebimento ou despesa) antes de fechar o caixa.';
+        if (maisValor !== 'Não') return 'Responda se há mais algum valor a lançar.';
         const erro = C.fecharCaixa({ lacre: f.lacre, observacao: f.observacao });
         if (erro) return erro;
         U.avisar('Caixa fechado com sucesso.');

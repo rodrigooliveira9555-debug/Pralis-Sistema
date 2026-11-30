@@ -47,6 +47,17 @@
     return s;
   }
 
+  function blocoQuebra(h) {
+    if (!(h.diferenca < 0)) return null;
+    const s = U.secao('Quebra de caixa');
+    const q = h.quebraAceita;
+    const d = q ? (C.estado.despesasColaborador || []).find((x) => x.id === q.despesaId) : null;
+    s.append(corpoSecao(formulario(grupo('Aceite e despesa', leituras([['Valor da quebra', moeda(-h.diferenca)], ['Aceite do operador', q ? q.por + ' · ' + q.em : 'Ainda não aceita'],
+      ...(d ? [['Despesa de colaborador', d.tipo + ' · ' + d.colaborador + ' · ' + d.data], ['Desconto', 'No fim do mês']] : [])]),
+      U.nota('Ao aceitar, o operador lança a quebra como despesa de colaborador. Na casca o lançamento fica só na memória: a folha de pagamento ainda não o lê.')))));
+    return s;
+  }
+
   function blocoFolha(h) {
     const s = U.secao('Folha digital × PDV × Maquininha');
     const campos = h.folha.campos;
@@ -124,7 +135,7 @@
 
   /** Dossiê completo (Tesouraria e Financeiro). A decisão entra por fora, em fechamentos-decisao.js. */
   function dossie(h) {
-    return [blocoQuem(h), blocoContagem(h), blocoFolha(h), blocoInicio(h), blocoParadas(h), blocoTransferencias(h), blocoProvas(h), blocoHistorico(h)];
+    return [blocoQuem(h), blocoContagem(h), blocoQuebra(h), blocoFolha(h), blocoInicio(h), blocoParadas(h), blocoTransferencias(h), blocoProvas(h), blocoHistorico(h)].filter(Boolean);
   }
 
   /** Detalhe da Gerência: sem contagem cega, diferença, folha comparada, correções nem conferência da Tesouraria. */

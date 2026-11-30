@@ -255,6 +255,7 @@
       motivoDivergencia: estado.conferido ? '' : estado.motivo.trim(),
       lacresSangria: MALOTE.lacresSangria.slice(), lacreFechamento: MALOTE.lacreFechamento,
       contaId: p.contaId, maloteId: MALOTE.id,
+      aCegas: sub.aCegas !== false, // fechamento às cegas ou normal: vem do cadastro do subgrupo (padrão às cegas, como sempre foi)
     });
     // Abrir é confirmar o recebimento: C.abrirCaixa recebe o malote pelo CONTADO e rompe o lacre.
     estado = novoEstado(); // o formulário não carrega o malote antigo para a próxima abertura

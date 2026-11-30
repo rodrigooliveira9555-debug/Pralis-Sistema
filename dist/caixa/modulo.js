@@ -67,7 +67,7 @@
   const base = () => ({
     perfil: 'operador', status: 'fechado', abertura: null, turno: null, fechamento: null,
     contas: D.contas(), transferencias: D.transferencias(), lacres: D.lacres(), lancamentos: D.lancamentos(),
-    fechamentos: D.fechamentos(), caixasFicticios: D.caixasFicticios(), mensagens: [], notificacoes: [], quebras: [],
+    fechamentos: D.fechamentos(), caixasFicticios: D.caixasFicticios(), mensagens: [], notificacoes: [], quebras: [], despesasColaborador: [],
   });
   const estado = base();
 
@@ -317,6 +317,26 @@
     return null;
   }
 
+  /** Fechamento às cegas (padrão) ou normal: escolhido no cadastro do subgrupo e guardado na abertura. Sem caixa aberto vale o padrão (às cegas). */
+  const aCegas = () => !estado.abertura || estado.abertura.aCegas !== false;
+
+  /**
+   * O operador aceita a quebra do fechamento (P-66, Especificação do Módulo de Vendas, item 4.7): a falta é lançada como despesa de colaborador do tipo
+   * "Quebra de caixa", com o nome de quem operou e a data, para desconto no fim do mês. Casca: o lançamento fica só na memória (estado.despesasColaborador) e
+   * o colaborador vai pelo NOME do operador, porque o posto ainda não tem login por pessoa (P-52 item 1, P-61 item 7); a ligação por id vem com o backend.
+   * Aceitar duas vezes não lança duas vezes. Sobra não gera despesa.
+   */
+  function aceitarQuebra(caixaId) {
+    const r = estado.fechamentos.find((x) => x.id === caixaId);
+    if (!r) return 'Fechamento não encontrado.';
+    if (!(r.diferenca < 0)) return 'Este fechamento não teve quebra.';
+    if (r.quebraAceita) return null;
+    const despesa = { id: proximoId('dc', estado.despesasColaborador), caixaId, tipo: 'Quebra de caixa', colaborador: r.operador, colaboradorId: '', valor: -r.diferenca, data: r.data, desconto: 'fim do mês' };
+    estado.despesasColaborador.push(despesa);
+    r.quebraAceita = { por: r.operador, em: hora(), despesaId: despesa.id };
+    return null;
+  }
+
   /** Todos os caixas, vivos e fechados, para os monitores (Gerente/Financeiro). */
   function caixas() {
     const l = estado.fechamentos.map((h) => ({ ...h, situacao: 'fechado', saldo: 0 }));
@@ -352,7 +372,7 @@
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
-    reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
+    aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
     cards: (grupo = 'caixa') => CARDS.filter((c) => c[0] === grupo).map(([, id, t, d]) => [t, d, 'caixa:' + id]),
     icone: () => U.svg(ICONE),
     voltar, voltarLancamentos: voltar, voltarVendas,

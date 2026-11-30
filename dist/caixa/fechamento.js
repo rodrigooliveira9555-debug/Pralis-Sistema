@@ -140,7 +140,12 @@
     const d = h.diferenca;
     const depois = [el('p', 'caixa-diferenca ' + (d < 0 ? 'falta' : d > 0 ? 'sobra' : 'bateu'), d < 0 ? '▼ Falta de ' + moeda(-d) + ': quebra registrada e Tesouraria avisada.' : d > 0 ? '▲ Sobra de ' + moeda(d) + ': Tesouraria avisada (sem quebra).' : '✓ Bateu: sem diferença.')];
     if (h.retornoId) depois.push(U.nota('Retorno final ao Cofre: ' + moeda(C.transferencia(h.retornoId).valor) + ' (sem lacre próprio, aguardando conferência da Tesouraria).'));
+    // Quebra (P-66, item 4.7): depois de fechar, o operador vê a quebra e clica em Aceitar; ao aceitar ela é lançada como despesa de colaborador.
+    const operador = C.estado.perfil === 'operador';
+    if (d < 0 && h.quebraAceita) depois.push(U.nota('Quebra aceita por ' + h.quebraAceita.por + ' às ' + h.quebraAceita.em + '. Lançada como despesa de colaborador (Quebra de caixa) de ' + moeda(-d) + ', para desconto no fim do mês.'));
+    else if (d < 0 && operador) depois.push(U.nota('Confira a quebra acima. Ao aceitar, ela é lançada como despesa de colaborador (Quebra de caixa), com o seu nome e a data, para desconto no fim do mês.'));
     const acoes = el('div', 'caixa-acoes');
+    if (d < 0 && operador && !h.quebraAceita) acoes.append(botao('Aceitar', () => { const e = C.aceitarQuebra(h.id); U.avisar(e || 'Quebra aceita e lançada como despesa de colaborador.'); atualizar(); }, 'btn'));
     acoes.append(botao('Recomeçar a demonstração', () => { C.reiniciar(); }, 'btn secondary'), botao('Ir para Fechamentos de Caixa', () => C.abrir('fechamentos'), 'btn'));
     return secao('Caixa fechado · ' + h.pdv + ' · ' + h.turno,
       quadro(linhaSituacao('Situação', C.ROTULO_SITUACAO[C.situacaoDe(h)], C.TOM_SITUACAO[C.situacaoDe(h)]),

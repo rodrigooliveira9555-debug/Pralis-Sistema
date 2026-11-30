@@ -28,7 +28,7 @@
   function gruposDeVendas() {
     return (hierarquia().vendas || []).filter((g) => g && g.active !== false).map((g) => ({
       id: g.id, nome: String(g.name || '').trim(),
-      subgrupos: (g.children || []).filter((s) => s && s.active !== false).map((s) => ({ id: s.id, nome: String(s.name || '').trim(), computerId: s.computerId || '', patrimonioId: s.patrimonioId || '' })),
+      subgrupos: (g.children || []).filter((s) => s && s.active !== false).map((s) => ({ id: s.id, nome: String(s.name || '').trim(), computerId: s.computerId || '', patrimonioId: s.patrimonioId || '', aCegas: s.aCegas !== false })),
     }));
   }
   /** O nome do computador cadastrado em VND - Computadores pelo id (vínculo por id); vazio se não achar. */
