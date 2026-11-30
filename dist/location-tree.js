@@ -105,7 +105,7 @@ function definirPostos(id,postos){const n=acharNoPorId(id);if(!n||nivelDe(id)<2)
 /** Lugares em lista (área, setor, local, sublocal), na ordem do cadastro, com nível, pai, cor e postos. */
 function lugares(){const out=[];const andar=(lista,nivel,pai)=>lista.forEach(n=>{const x={id:n.id,nome:n.name,sigla:abbreviation(n.sigla||n.name)||'?',cor:(pai&&pai.cor)||n.color||colors[0],nivel,nivelNome:levels[nivel-1],paiId:pai?pai.id:null,inativo:!!n.inactive||!!(pai&&pai.inativo),fora:!!n.foraDoOrganograma,cargoIds:[...(n.cargoIds||[])],postos:structuredClone(n.postos||[])};out.push(x);andar(n.children||[],nivel+1,x)});andar(tree,1,null);return out}
 /** Abre a janela do cadastro para criar (paiId = onde; sem paiId = área) ou editar (id) um lugar; aoSalvar recebe o id do lugar gravado. */
-function editarLugar({id,paiId,aoSalvar}={}){if(id){const n=acharNoPorId(id);if(!n)return;const pai=paiDe(id)||null;editor(n,pai?pai.children:tree,nivelDe(id),pai,x=>aoSalvar&&aoSalvar(x.id));return}
+function editarLugar({id,paiId,aoSalvar,excluir}={}){if(id){const n=acharNoPorId(id);if(!n)return;const pai=paiDe(id)||null;editor(n,pai?pai.children:tree,nivelDe(id),pai,x=>aoSalvar&&aoSalvar(x.id),excluir);return}
  const pai=paiId?acharNoPorId(paiId):null;if(paiId&&!pai)return;const nivel=pai?nivelDe(paiId)+1:1;if(nivel>4)return;if(pai)pai.children=pai.children||[];editor(null,pai?pai.children:tree,nivel,pai,x=>aoSalvar&&aoSalvar(x.id))}
 /** O lugar aparece ou não no organograma (Rodrigo, 29/11/2026: no tópico se escolhe o que já existe no cadastro). Tirar não apaga nada do cadastro. */
 function definirNoOrganograma(id,mostrar){const n=acharNoPorId(id);if(!n)return false;const antes=n.foraDoOrganograma;if(mostrar)delete n.foraDoOrganograma;else n.foraDoOrganograma=true;if(gravarArvore())return true;if(antes)n.foraDoOrganograma=antes;else delete n.foraDoOrganograma;return false}
@@ -114,7 +114,7 @@ window.CicluzLocationTree={cargosDaArea,definirCargosDaArea,areasComCargos,posto
 /* Editor de área, setor, local e sublocal em formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): janela do sistema (U.dialogo) com grupos de título pequeno
    acima e quadro de linhas de 52 px. Dados (nome e situação), Identificador (modo, 3 caracteres, cor, paleta, ícones e prévia) e Cargos. As peças vêm de CicluzTransferencias.pecas, que
    carrega depois deste arquivo: são lidas só ao abrir. A cor da janela é a da origem; a cor do item aparece na prévia. Antes: janela própria com rótulo em cima, cabeçalho próprio e cartões. */
-function editor(node,pool,level,parent,aoSalvar){const U=window.CicluzComprasUI,P=window.CicluzTransferencias?.pecas;
+function editor(node,pool,level,parent,aoSalvar,excluir){const U=window.CicluzComprasUI,P=window.CicluzTransferencias?.pecas;
  if(!U||!P){alert('A tela não carregou por completo. Recarregue a página.');return}
  const button=(label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=fn;return b};
  const {linha,linhaDe,quadro,secao,chave,linhaQueAbre}=P;
@@ -160,7 +160,10 @@ function editor(node,pool,level,parent,aoSalvar){const U=window.CicluzComprasUI,
     const previewArrow=document.createElement('span');previewArrow.className='location-preview-arrow';previewArrow.textContent='›';preview.append(previewText);
     choices.querySelectorAll('.account-icon-dot').forEach(b=>b.setAttribute('aria-pressed',String(String(b.dataset.index)===String(selected))))}
    name.oninput=()=>{name.setCustomValidity('');identifier.suggest();refresh()};
-   const body=document.createElement('div');body.className='transferencia-corpo';body.append(secao('Dados '+(fem?'da ':'do ')+nomeNivel,qDados),secao('Identificador',qIdent),bibliotecaFora);form.append(body);
+   const body=document.createElement('div');body.className='transferencia-corpo';body.append(secao('Dados '+(fem?'da ':'do ')+nomeNivel,qDados),secao('Identificador',qIdent),bibliotecaFora);
+   /* Aberta pelo Organograma Multifuncional (duplo clique): excluir dali tira o lugar do desenho com toda a hierarquia de baixo; o cadastro fica. */
+   if(node&&excluir&&U.botaoRemover)body.append(secao(excluir.legenda,quadro(linha(excluir.rotulo,U.botaoRemover(excluir.rotulo,()=>{d.close();excluir.acao()})))));
+   form.append(body);
    refresh()},
   salvar:()=>{const value=name.value.trim();if(!value)return 'Informe o nome.';
    if(pool.some(n=>n!==node&&n.name.toLocaleLowerCase('pt-BR')===value.toLocaleLowerCase('pt-BR'))){const mensagem='Este nome já existe neste nível.';name.setCustomValidity(mensagem);name.reportValidity();return mensagem}
