@@ -55,6 +55,22 @@ export const primeiraVendaPdvSchema = z.object({
 export type PrimeiraVendaPdvConsulta = z.infer<typeof primeiraVendaPdvSchema>;
 export type PrimeiraVendaPdv = { pdvNome: string; dataVenda: string | null };
 
+// Totais do PDV desde o início das vendas do caixa (Fechamento, P-66: cruzar a folha com a API de vendas). Mesma ideia da primeira venda: o PDV vai pelo NOME e só voltam
+// os totais por forma de pagamento (nenhuma venda, produto ou pessoa). Sem horaFim vale até agora.
+export const totaisDoCaixaSchema = z.object({
+  pdvNome: z.string().trim().min(1).max(80),
+  data: dia,
+  horaInicio: hora,
+  horaFim: hora.optional()
+});
+export type TotaisDoCaixaConsulta = z.infer<typeof totaisDoCaixaSchema>;
+export type TotaisDoCaixa = {
+  pdvNome: string;
+  totalGeral: number;
+  quantidade: number;
+  porFormaPagamento: { formaPagamento: string; categoriaFechamentoCaixa: string | null; total: number; quantidade: number }[];
+};
+
 export type PagamentoVendaPdv = {
   id: string;
   formaPagamentoId: string | null;

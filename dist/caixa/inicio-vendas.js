@@ -43,6 +43,23 @@
     }
   }
 
+  /**
+   * Totais do PDV desde o início das vendas até agora (P-66: cruzar a folha com a API de vendas): { totais, fonte: 'api' | 'demo', em }. totais = centavos por forma
+   * ({ dinheiro, credito, debito, pix, voucher, outros, total }, totais-pdv-regras.js) quando a API responde; na demonstração, com a API fora do ar, totais = null e o Fechamento
+   * segue com as vendas fictícias do turno (a tela diz). Rota estreita /api/vendas-pdv/totais-do-caixa: só totais por forma, nenhuma venda.
+   */
+  async function lerTotaisDoPdv(pdv, inicio) {
+    const em = C.hora();
+    try {
+      const S = window.CicluzSync;
+      if (!S || !S.api) throw new Error('sem a API');
+      const r = await S.api('/vendas-pdv/totais-do-caixa?' + new URLSearchParams({ pdvNome: pdv, data: hojeIso(), horaInicio: inicio }).toString());
+      return { totais: window.CicluzCaixaTotaisPdvRegras.totaisDaCasca(r && r.porFormaPagamento), fonte: 'api', em };
+    } catch (e) {
+      return { totais: null, fonte: 'demo', em };
+    }
+  }
+
   /** Primeira venda do PDV (com ou sem caixa) no turno: é o "Período de" que a folha do CREARE imprime. */
   function primeiraVendaPdv() {
     const t = C.estado.turno;
@@ -64,5 +81,5 @@
     return semCaixa().reduce((s, v) => s + v.formas.filter((f) => !forma || f[0] === forma).reduce((x, f) => x + f[1], 0), 0);
   }
 
-  Object.assign(C, { TOLERANCIA_FOLHA_MIN, pisoCaixaAnterior, lerPrimeiraVenda, inicioDasVendas: R.inicioDasVendas, primeiraVendaPdv, compararFolha, totalSemCaixa });
+  Object.assign(C, { TOLERANCIA_FOLHA_MIN, pisoCaixaAnterior, lerPrimeiraVenda, lerTotaisDoPdv, inicioDasVendas: R.inicioDasVendas, primeiraVendaPdv, compararFolha, totalSemCaixa });
 })();

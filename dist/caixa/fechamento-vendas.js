@@ -155,7 +155,7 @@
     return [secao('3 · Gerar relatório de vendas', ...filhos)];
   }
 
-  function gerarRelatorio() {
+  async function gerarRelatorio() {
     const f = C.estado.fechamento;
     const c = f.contagem;
     K.erroGerar = '';
@@ -165,6 +165,8 @@
       K.erroGerar = 'A contagem física já foi registrada. Para corrigir, explique o motivo.';
       return K.atualizar();
     }
+    const a = C.estado.abertura;
+    f.totaisApi = await C.lerTotaisDoPdv(a.pdv, a.inicioVendas); // P-66: os valores do PDV para cruzar com a folha vêm da API de vendas
     const esperado = C.resumo().saldo; // congelado neste instante
     const correcoes = c.registrada ? c.registrada.correcoes.slice() : [];
     if (c.registrada && total !== c.registrada.total) correcoes.push({ de: c.registrada.total, para: total, justificativa: K.justContagem.trim() });
