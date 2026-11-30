@@ -81,4 +81,23 @@ describe("agenda: avaliação da execução pelo supervisor (0017)", () => {
     const g = await avaliar(gestor, retrato.id, { avaliadoId: resp.usuarioId, valor: 8 });
     expect(g.statusCode, g.body).toBe(201);
   });
+
+  it("nota do gestor ao fornecedor/prestador (0021): só o gestor, depois de feita, uma vez; todos que veem o compromisso veem a nota", async () => {
+    const { gestor, resp, leitor } = await cenario();
+    const pessoas = [{ id: resp.usuarioId, ver: true }, { id: leitor.usuarioId, ver: true }];
+    const c = await criar(gestor, { pessoas, subtarefas: [{ titulo: "Consertar o forno", executorId: resp.usuarioId, terceiroTipo: "prestador", terceiroId: "prest-forno" }, { titulo: "Limpar" }] });
+    const [a, b] = c.subtarefas;
+    const nota = (conta: typeof gestor, atividadeId: string, valor: number) => pedir(conta.cookie, "POST", `/api/agenda/compromissos/${c.id}/avaliacoes-terceiro`, { atividadeId, valor, comentario: "Chegou no horário." });
+    expect((await nota(gestor, a!.id, 5)).statusCode).toBe(400); // antes de feita
+    expect((await pedir(resp.cookie, "PUT", `/api/agenda/compromissos/${c.id}/subtarefas/${a!.id}`, { concluida: true })).statusCode).toBe(200);
+    expect((await nota(resp, a!.id, 5)).statusCode).toBe(403); // só o gestor
+    expect((await nota(gestor, b!.id, 5)).statusCode).toBe(400); // sem fornecedor/prestador
+    expect((await nota(gestor, a!.id, 9)).statusCode).toBe(400); // fora da escala (estrelas)
+    const r = await nota(gestor, a!.id, 4);
+    expect(r.statusCode, r.body).toBe(201);
+    expect((r.json().data as { subtarefas: Array<{ avaliacaoTerceiro: unknown }> }).subtarefas[0]!.avaliacaoTerceiro).toMatchObject({ terceiroTipo: "prestador", terceiroId: "prest-forno", tipo: "estrelas", valor: 4, porId: gestor.usuarioId });
+    expect((await nota(gestor, a!.id, 5)).statusCode).toBe(409); // não muda
+    const doLeitor = ((await agenda(leitor)).compromissos as Array<{ id: string; subtarefas: Array<{ avaliacaoTerceiro: { valor: number } | null }> }>).find((x) => x.id === c.id)!;
+    expect(doLeitor.subtarefas[0]!.avaliacaoTerceiro).toMatchObject({ valor: 4 });
+  });
 });

@@ -1213,7 +1213,8 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   const c = await item(p, 'Abrir a loja');
   await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
   const chave = dialogo(p).locator('.transferencia-linha', { hasText: 'Rotina da área' }).first();
-  ok(await chave.count() === 1 && (await dialogo(p).textContent()).includes('Cada pessoa da área e das subáreas recebe a sua cópia'), 'O formulário mostra a chave "Rotina da área" e explica o modelo');
+  ok(await chave.count() === 1 && (await dialogo(p).textContent()).includes('recebe a sua cópia e conclui a dela'), 'O formulário mostra a chave "Rotina da área" e explica o modelo');
+  ok(await dialogo(p).getByRole('group', { name: 'Cargos da rotina' }).count() === 1, 'Rotina da área: escolhe os cargos (nenhum = todos da área)');
   await dialogo(p).evaluate((d) => d.close());
 
   // A cópia (montada pelo servidor para cada pessoa) abre só para ver: mudar é no modelo.
@@ -1233,7 +1234,7 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   const criado = await p.evaluate(async (r) => CicluzAgendaDados.salvarItem('', {
     titulo: 'Conferir o estoque', listaId: 'lista-diretor-operacoes', data: CicluzAgendaDominio.isoData(new Date()), pessoas: [{ id: r, ver: true }],
     vinculoTela: '#/saidas-mercadorias/cadastros-geral/produtos', vinculoTitulo: 'Produtos',
-    subtarefas: [{ titulo: 'Contar a prateleira', supervisorIds: [r], prazoDias: 0, prazoHora: '23:59' }, { titulo: 'Etiquetar' }],
+    subtarefas: [{ titulo: 'Contar a prateleira', supervisorIds: [r], prazoDias: 0, prazoHora: '23:59', terceiroTipo: 'prestador', terceiroId: CicluzProviders.list()[0].id }, { titulo: 'Etiquetar' }],
   }), RESP_UM.id);
   ok(!criado.erro, 'Compromisso com supervisor criado' + (criado.erro ? ': ' + criado.erro : ''));
   const c = await item(p, 'Conferir o estoque');
@@ -1262,6 +1263,19 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.evaluate(() => CicluzAgendaDados.atualizar(true));
   await quieto(p);
   ok((await item(p, 'Conferir o estoque')).avaliacao.notas.some((n) => n.papel === 'supervisor' && n.valor === 4), 'O gestor vê a nota do supervisor');
+  // O gestor avalia o prestador ligado à atividade feita (0021).
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linhaG = p.locator('.agenda-item', { hasText: 'Conferir o estoque' }).first();
+  await linhaG.waitFor({ timeout: 15000 });
+  await linhaG.locator('.agenda-expandir').click();
+  await p.getByRole('button', { name: 'Avaliar o prestador de Contar a prateleira' }).click();
+  const jp = p.locator('dialog.agenda-dialog[open]').last();
+  await jp.getByRole('button', { name: '★★★', exact: true }).click();
+  await jp.getByRole('button', { name: 'Registrar avaliação' }).click();
+  await p.locator('dialog[open]').last().getByRole('button', { name: 'Registrar', exact: true }).click();
+  await p.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Conferir o estoque'); return i && i.subtarefas[0].avaliacaoTerceiro; }, null, { timeout: 15000 });
+  ok((await item(p, 'Conferir o estoque')).subtarefas[0].avaliacaoTerceiro.valor === 3, 'O gestor deu a nota ao prestador da atividade');
+  ok(await p.getByRole('button', { name: 'Avaliar o prestador de Contar a prateleira' }).count() === 0, 'Depois de avaliado, o botão some (a nota não muda)');
   await limparAgenda(p);
   await p.close();
 }

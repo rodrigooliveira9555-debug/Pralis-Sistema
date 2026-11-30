@@ -63,7 +63,7 @@
       // Área (P-58): nó do DES - Área / Setor, pelo id ('' = nenhuma).
       areaId: c.areaId || '',
       // Rotina da área (0016): é o modelo; ou é a cópia de uma pessoa (o id do modelo); quantas cópias abertas o modelo tem.
-      rotinaArea: Boolean(c.rotinaArea), rotinaModeloId: c.rotinaModeloId || '', rotinaPessoas: c.rotinaPessoas || 0,
+      rotinaArea: Boolean(c.rotinaArea), rotinaModeloId: c.rotinaModeloId || '', rotinaPessoas: c.rotinaPessoas || 0, rotinaCargoIds: c.rotinaCargoIds || [],
       // Hora fora do expediente (0018): '' = não definida.
       horaForaTipo: c.horaForaTipo || '',
       // Regra de interação (0020): '' = segue a configuração da pessoa.
@@ -136,6 +136,7 @@
       // Área (P-58): só vai quando a tela conhece o campo; sem ele, o servidor mantém a que estava.
       ...(c.areaId !== undefined ? { areaId: c.areaId || '' } : {}),
       ...(c.rotinaArea !== undefined ? { rotinaArea: Boolean(c.rotinaArea) } : {}),
+      ...(Array.isArray(c.rotinaCargoIds) ? { rotinaCargoIds: c.rotinaCargoIds } : {}),
       ...(c.horaForaTipo !== undefined ? { horaForaTipo: c.horaForaTipo || '' } : {}),
       ...interacaoParaApi(c),
     };
@@ -554,6 +555,19 @@
     return { ok: true };
   }
 
+  /** Nota do gestor ao fornecedor/prestador de uma atividade feita (0021). O tipo é o da avaliação do compromisso (sem tipo, estrelas). */
+  async function avaliarTerceiro(id, atividadeId, valor, comentario) {
+    const i = item(id);
+    if (!i) return erro('Compromisso não encontrado.');
+    const v = Number(valor);
+    if (!R.valorValido(R.tipoDoSupervisor(i), v)) return erro('Escolha a nota.');
+    const r = await enviar(caminhoItem(id) + '/avaliacoes-terceiro', 'POST', { atividadeId, valor: v, comentario: String(comentario || '').trim().slice(0, 500) });
+    if (r.erro) return r;
+    guardarItem(r.dados);
+    gravou();
+    return { ok: true };
+  }
+
   async function avaliar(id, avaliadoId, valor, comentario) {
     const i = item(id);
     if (!i) return erro('Compromisso não encontrado.');
@@ -829,7 +843,7 @@
     get podeMarcarRotina() { return Boolean(ultimaResposta && ultimaResposta.podeMarcarRotina); },
     /** Pedidos ao servidor em andamento (os testes esperam chegar a zero). */
     get emAndamento() { return emAndamento; },
-    atualizar, novoId, pessoas, nomePessoa, usuarioAtual, acesso, visiveis, lista, item, coluna, colunaDe, avaliar, avaliarAtividade,
+    atualizar, novoId, pessoas, nomePessoa, usuarioAtual, acesso, visiveis, lista, item, coluna, colunaDe, avaliar, avaliarAtividade, avaliarTerceiro,
     alterar, renomear, definir, adicionarSubtarefa, renomearSubtarefa, excluirSubtarefa, moverSubtarefa,
     criarRelacao, rotularRelacao, excluirRelacao, relacoesVisiveis,
     salvarItem, criarRapido, concluir, marcarSubtarefa, marcarSubatividade, podeConcluirAtividade, podeConcluirSub, precisaProva, alternarSinalizado, excluirItem, moverPara, adiar,

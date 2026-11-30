@@ -91,6 +91,11 @@
   titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
   `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
   feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
+  **Rotina por cargo e nota do fornecedor/prestador (0021, 30/11/2026):** `agenda_compromissos.rotina_cargo_ids` (ids de
+  cargo; vazio = todos da área; `membrosDaArea` em rotina-area.service.ts filtra por `colaboradores_acesso.cargo_id`) e
+  `agenda_avaliacoes_terceiros` (uma nota por compromisso + atividade; terceiro tipo/id copiados da atividade; gatilho que
+  impede mudar ou apagar; POST `/api/agenda/compromissos/:id/avaliacoes-terceiro`, só o gestor). A atividade devolve
+  `avaliacaoTerceiro`. FORMATO_AGENDA f21. Desfazer: `servidor/db/rollback/0021_*.sql`.
   **Regra de interação (0020, P-58 item 6, 30/11/2026):** `agenda_compromissos.interacao_fora` ('' / `so-expediente` /
   `tambem-fora`) e `interacao_fora_minutos` (só com "também fora"; nulo = sem limite); no jsonb, `interacaoFora` e
   `interacaoForaMinutos` na atividade e na subatividade ('' = a de cima). Regra única em `regras.ts` (`regraInteracao`,
