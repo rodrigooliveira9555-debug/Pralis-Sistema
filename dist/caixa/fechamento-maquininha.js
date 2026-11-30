@@ -11,7 +11,8 @@
   const { el, botao, entrada } = U;
   const { moeda, centavos } = C;
   const { ctx: K, dl, linhaSituacao, cadeado, fmt, CAMPOS_FOLHA, FORMAS_CARTAO, pralis, lidoNoPdv } = window.CicluzCaixaFechamentoComum;
-  const { quadro, secao } = C.pecas();
+  const pecas = C.pecas();
+  const { quadro, secao } = pecas;
   const { linhaCampo, linhaLeitura, formulario } = C;
   const P = (window.CicluzCaixaFechamentoPartes = window.CicluzCaixaFechamentoPartes || {});
 
@@ -47,14 +48,23 @@
       montar: (form) => {
         const sel = U.seletor(livres.map((x) => [x.id, x.rotulo]), '', 'Escolha…');
         sel.required = true;
-        form.append(formulario(secao('Maquininha', quadro(linhaCampo('Maquininha', sel, true)),
-          U.nota('Use quando a maquininha falhou, descarregou ou foi trocada durante o dia: o cartão vendido neste caixa tem de bater com a soma dos relatórios de todas.'))));
-        return { sel };
+        // Hora e motivo da troca (P-66, Washington, 30/11/2026): o campo de hora do sistema (HH:MM), já com a hora de agora.
+        const hora = U.campoHora({ rotulo: 'Hora da troca', valor: C.hora().slice(0, 5) });
+        const linhaHora = pecas.abreAoTocarNaLinha(pecas.linha('Hora da troca *', hora.caixa, hora.painel), hora.input, hora.painel);
+        const motivo = entrada('text', '', { maxLength: 200, placeholder: 'Ex.: bateria acabou', autocomplete: 'off' });
+        form.append(formulario(secao('Maquininha', quadro(linhaCampo('Maquininha', sel, true), linhaHora, linhaCampo('Motivo', motivo, true)),
+          U.nota('Use quando a maquininha falhou, descarregou ou foi trocada durante o dia: o cartão vendido neste caixa tem de bater com a soma dos relatórios de todas. A hora e o motivo ficam no registro do fechamento.'))));
+        return { sel, hora, motivo };
       },
-      salvar: ({ sel }) => {
+      salvar: ({ sel, hora, motivo }) => {
         const x = livres.find((l) => l.id === sel.value);
         if (!x) return 'Escolha a maquininha.';
-        m.itens.push({ id: x.id, rotulo: x.rotulo, comprovante: null, valores: null });
+        const h = hora.input.value;
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) return 'Informe a hora da troca (HH:MM).';
+        if (h > C.hora().slice(0, 5)) return 'A hora da troca não pode ser depois de agora.';
+        if (h < String(C.estado.abertura.abertoEm).slice(0, 5)) return 'A hora da troca não pode ser antes da abertura do caixa.';
+        if (motivo.value.trim().length < 3) return 'Informe o motivo da troca.';
+        m.itens.push({ id: x.id, rotulo: x.rotulo, desde: h, motivo: motivo.value.trim(), comprovante: null, valores: null });
         K.atualizar();
       },
     });
@@ -69,7 +79,7 @@
       K.atualizar();
     }, 'btn secondary'));
     if (i > 0) ac.append(botao('Remover maquininha', () => { m.itens.splice(i, 1); lerRelatorios(m); K.atualizar(); }, 'btn secondary caixa-perigo'));
-    const nos = [secao('Maquininha ' + (i + 1) + ' · ' + it.rotulo, quadro(linhaLeitura('Relatório anexado', it.comprovante || 'Nenhum')),
+    const nos = [secao('Maquininha ' + (i + 1) + ' · ' + it.rotulo, quadro(...(it.desde ? [linhaLeitura('Em uso desde', it.desde), linhaLeitura('Motivo da troca', it.motivo)] : []), linhaLeitura('Relatório anexado', it.comprovante || 'Nenhum')),
       ...(i === 0 ? [U.nota('É a maquininha escolhida na abertura. A leitura é o acumulado do dia (na tarde, desconta a manhã; não simulado na casca).')] : []), ac)];
     if (it.comprovante) {
       const linhas = FORMAS_CARTAO.map(([k, rotulo]) => {
