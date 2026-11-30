@@ -62,6 +62,8 @@
       vinculoTela: c.vinculoTela || '', vinculoTitulo: c.vinculoTitulo || '', vinculoRef: c.vinculoRef || '',
       // Área (P-58): nó do DES - Área / Setor, pelo id ('' = nenhuma).
       areaId: c.areaId || '',
+      // Rotina da área (0016): é o modelo; ou é a cópia de uma pessoa (o id do modelo); quantas cópias abertas o modelo tem.
+      rotinaArea: Boolean(c.rotinaArea), rotinaModeloId: c.rotinaModeloId || '', rotinaPessoas: c.rotinaPessoas || 0,
       // O gestor é quem criou: o nome da tela continua `criadoPor`.
       criadoEm: c.criadoEm, criadoPor: c.gestorId, atualizadoEm: c.atualizadoEm, versao: c.versao, acesso: c.acesso || NADA,
     };
@@ -113,6 +115,7 @@
       vinculoTela: c.vinculoTela || '', vinculoTitulo: c.vinculoTela ? String(c.vinculoTitulo || '').trim().slice(0, 120) : '',
       // Área (P-58): só vai quando a tela conhece o campo; sem ele, o servidor mantém a que estava.
       ...(c.areaId !== undefined ? { areaId: c.areaId || '' } : {}),
+      ...(c.rotinaArea !== undefined ? { rotinaArea: Boolean(c.rotinaArea) } : {}),
     };
   }
 
@@ -733,6 +736,8 @@
     get situacao() { return situacao; },
     get motivoBloqueio() { return motivoBloqueio; },
     get somenteLeitura() { return situacao !== 'servidor'; },
+    /** Pode marcar "rotina da área" (0016): o administrador e quem gerencia pessoas (o servidor diz). */
+    get podeMarcarRotina() { return Boolean(ultimaResposta && ultimaResposta.podeMarcarRotina); },
     /** Pedidos ao servidor em andamento (os testes esperam chegar a zero). */
     get emAndamento() { return emAndamento; },
     atualizar, novoId, pessoas, nomePessoa, usuarioAtual, acesso, visiveis, lista, item, coluna, colunaDe, avaliar,

@@ -229,6 +229,8 @@ export type AgendaResposta = {
   /** noServidor = a Agenda já foi levada do documento para as tabelas. Antes disso, tudo vem vazio. */
   estado: { noServidor: boolean; versao: number };
   usuarioId: string;
+  /** Pode marcar "rotina da área" (0016): o administrador e quem gerencia pessoas. */
+  podeMarcarRotina: boolean;
   grupos: GrupoAgendaResposta[];
   colunas: ColunaAgendaResposta[];
   compromissos: CompromissoResposta[];

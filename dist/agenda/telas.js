@@ -353,6 +353,7 @@
     circulo.setAttribute('aria-label', (item.concluida ? 'Reabrir ' : 'Concluir ') + item.titulo);
     circulo.setAttribute('aria-pressed', String(Boolean(item.concluida)));
     circulo.disabled = !ac.concluir || A.somenteLeitura;
+    if (item.rotinaArea) circulo.title = 'O modelo não se conclui: cada pessoa da área conclui a sua cópia.';
     if (lst) circulo.style.setProperty('--lista-cor', lst.cor);
 
     const texto = botao('', () => editar(item.id), 'agenda-linha-texto');
@@ -364,6 +365,9 @@
     if (D.temRepeticao(item)) { const s = el('span', 'agenda-com-icone'); s.innerHTML = svg(ICONES.repetir); s.append(document.createTextNode(D.resumoRepeticao(item.repeticao))); partes.push(s); }
     if (D.momentoAlerta(item) && !item.concluida) { const s = el('span', 'agenda-com-icone'); s.innerHTML = svg(ICONES.sino); s.title = 'Com alerta'; s.setAttribute('aria-label', 'Com alerta'); partes.push(s); }
     if (!compacta && !estado.listaId && lst) { const s = el('span', 'agenda-de-lista'); const p = el('span', 'agenda-ponto'); p.style.setProperty('--lista-cor', lst.cor); s.append(p, document.createTextNode(lst.nome)); partes.push(s); }
+    // Rotina da área (0016): o modelo diz quantas pessoas recebem; a cópia diz de onde veio.
+    if (item.rotinaArea) partes.push(el('span', 'agenda-rotina-selo', 'Rotina da área · ' + item.rotinaPessoas + (item.rotinaPessoas === 1 ? ' pessoa' : ' pessoas')));
+    else if (item.rotinaModeloId) partes.push(el('span', 'agenda-rotina-selo', 'Rotina da área'));
     const resps = D.responsaveis(item);
     if (resps.length) partes.push(el('span', null, resps.map((p) => A.nomePessoa(p)).join(', ')));
     if (item.concluida && item.avaliacao && item.avaliacao.tipo) {
@@ -653,11 +657,14 @@
     const ac = atual ? A.acesso(atual) : { ver: true, editar: true, concluir: true, excluir: true, gestor: true };
     if (atual && !ac.ver) return U.avisar('Você não participa deste compromisso.');
     const v = structuredClone(atual || { titulo: '', notas: '', url: '', local: '', etiquetas: [], subtarefas: [], pessoas: [], avaliacao: { tipo: '', notas: [] }, hora: '', horaFim: '', repeticao: null, alerta: null, colunaId: '', ...base });
-    const soLeitura = !ac.editar || A.somenteLeitura;
+    // A cópia de uma rotina da área (0016) não se edita: quem muda é o modelo.
+    const copia = Boolean(atual && atual.rotinaModeloId);
+    const soLeitura = !ac.editar || A.somenteLeitura || copia;
     const P = pecas();
     U.dialogo({
       titulo: !atual ? 'Novo compromisso' : soLeitura ? 'Compromisso' : 'Editar compromisso',
-      subtitulo: soLeitura ? 'Você pode ver' + (ac.concluir ? ' e concluir' : '') + ' este compromisso; editar é com o gestor.' : undefined,
+      subtitulo: copia ? 'Sua cópia da rotina da área: você conclui aqui; mudar é no modelo, com o gestor.'
+        : soLeitura ? 'Você pode ver' + (ac.concluir ? ' e concluir' : '') + ' este compromisso; editar é com o gestor.' : undefined,
       largo: true,
       cor: COR,
       corTexto: COR_TEXTO,
@@ -762,10 +769,24 @@
         const telaQuadro = el('div', 'agenda-tela-ligada');
         const linhaTela = P.linhaDe('Tela', campoTela);
         const linhaArea = P.linhaDe('Área', area);
+        /*
+         * Rotina da área (0016, P-58): o compromisso vira o modelo e cada pessoa da área (e das subáreas) recebe a sua cópia.
+         * Marca o administrador ou quem gerencia pessoas; uma ocorrência já concluída não vira rotina.
+         */
+        let rotinaArea = Boolean(v.rotinaArea);
+        const podeRotina = A.podeMarcarRotina && !(atual && atual.origemId);
+        const chaveRotina = P.chave('Rotina da área', rotinaArea, ['Sim', 'Não'], (x) => { rotinaArea = x; desenharTela(); });
+        chaveRotina.querySelectorAll('button').forEach((b) => { b.disabled = !podeRotina; });
+        const linhaRotina = !copia && (podeRotina || rotinaArea) ? P.linha('Rotina da área', chaveRotina) : null;
+        const notaRotina = () => (rotinaArea
+          ? U.nota('Cada pessoa da área e das subáreas recebe a sua cópia e conclui a dela; este é o modelo e não se conclui.'
+            + (atual && atual.rotinaArea ? ' Hoje: ' + atual.rotinaPessoas + (atual.rotinaPessoas === 1 ? ' pessoa.' : ' pessoas.') : ''))
+          : null);
         const desenharTela = () => {
           const linhas = [linhaTela];
+          const extra = [linhaArea, ...(linhaRotina ? [linhaRotina] : [])];
           if (!vinculo) {
-            telaQuadro.replaceChildren(P.quadro(linhaTela, linhaArea), U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor.'));
+            telaQuadro.replaceChildren(P.quadro(linhaTela, ...extra), ...[notaRotina() || U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor.')]);
             return;
           }
           const abrir = el('button', 'transferencia-circulo agenda-abrir-tela');
@@ -776,11 +797,11 @@
           abrir.onclick = () => window.CicluzAgendaRotina.abrirTela(vinculo.tela);
           linhaTela.querySelectorAll('.agenda-abrir-tela').forEach((b) => b.remove());
           if (atual && atual.vinculoTela === vinculo.tela) linhaTela.append(abrir);
-          linhas.push(linhaArea);
+          linhas.push(...extra);
           // As ações que contam (P-58, 0014) ficam em cada atividade: Atividades › seta › Ações que contam.
           const nota = atual && atual.vinculoRef ? 'Criada pela própria tela: conclui sozinha quando o que ela pede é feito.'
             : 'As ações que contam ficam em cada atividade (Atividades › seta). Ao abrir a tela no dia, aparece o aviso.';
-          telaQuadro.replaceChildren(P.quadro(...linhas), U.nota(nota));
+          telaQuadro.replaceChildren(P.quadro(...linhas), ...[notaRotina(), U.nota(nota)].filter(Boolean));
         };
         // Trocar a tela na árvore (desmarcar tira a tela): as ações das atividades passam a ser as da tela nova.
         campoTela.addEventListener('change', () => {
@@ -837,11 +858,12 @@
         if (soLeitura) corpo.querySelectorAll('input, select, textarea, button').forEach((x) => { if (!x.closest('.agenda-avaliacao-painel, .agenda-linha-leva, .agenda-abrir-tela, .agenda-form-rodape')) x.disabled = true; });
         return {
           titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area,
-          sinal: () => sinalizado, pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
+          sinal: () => sinalizado, rotinaArea: () => rotinaArea, pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
         };
       },
       salvar: soLeitura ? undefined : async (c) => {
         if (c.data.input.value && !c.data.valor()) return 'Data inválida. Use DD/MM/AA.';
+        if (c.rotinaArea() && !c.area.value) return 'A rotina da área precisa de uma área: escolha a área do compromisso.';
         const r = await A.salvarItem(atual ? atual.id : '', {
           titulo: c.titulo.value, notas: c.notas.value, url: c.url.value, local: c.local(), localizacao: c.localizacao(),
           data: c.data.valor(), hora: c.hora.input.value, horaFim: c.horaFim.input.value, alerta: c.alerta.value,
@@ -849,7 +871,7 @@
           pessoas: c.pessoas(), avaliacao: { tipo: c.tipoAvaliacao.value }, prioridade: c.prioSel.value, sinalizado: c.sinal(),
           etiquetas: c.etiquetas.value, subtarefas: c.subs(),
           vinculoTela: c.vinculo() ? c.vinculo().tela : '', vinculoTitulo: c.vinculo() ? c.vinculo().titulo : '',
-          areaId: c.area.value,
+          areaId: c.area.value, rotinaArea: c.rotinaArea(),
         });
         if (r.erro) return r.erro;
         U.avisar(atual ? 'Compromisso salvo.' : 'Compromisso criado.');

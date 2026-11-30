@@ -130,7 +130,8 @@ export const acessoDe = (c: LinhaCompromisso, pessoas: Pessoa[], usuarioId: stri
 
 function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas: LinhaAvaliacao[], adiadoAte: Date | null, usuarioId: string, progresso: Progresso[] = [], rotinaPessoas = 0): CompromissoResposta {
   const pessoas = pessoasDe(participantes);
-  const acesso = acessoDe(c, pessoas, usuarioId);
+  // O modelo da rotina da área não se conclui (0016): quem conclui são as cópias. A tela lê daqui.
+  const acesso = c.rotinaArea ? { ...acessoDe(c, pessoas, usuarioId), concluir: false } : acessoDe(c, pessoas, usuarioId);
   // Gestor vê todas as notas; responsável, só a própria autoavaliação (comparativo da tela); quem só vê, nenhuma.
   const visiveis = notas.filter((n) => acesso.gestor || (n.avaliadoId === usuarioId && n.papel === "auto")).map(notaDe);
   return {
@@ -170,7 +171,7 @@ export async function agenda(perfil: PerfilSessao): Promise<AgendaResposta> {
   const empresaId = perfil.empresa.id;
   const u = perfil.usuarioId;
   const est = await repo.estado(banco, empresaId);
-  if (!est) return { estado: { noServidor: false, versao: 0 }, usuarioId: u, grupos: [], colunas: [], compromissos: [], relacoes: [] };
+  if (!est) return { estado: { noServidor: false, versao: 0 }, usuarioId: u, podeMarcarRotina: false, grupos: [], colunas: [], compromissos: [], relacoes: [] };
   await exigirExpediente(perfil);
 
   const itens = await repo.compromissosVisiveis(empresaId, u);
@@ -199,6 +200,7 @@ export async function agenda(perfil: PerfilSessao): Promise<AgendaResposta> {
   return {
     estado: { noServidor: true, versao: est.versao },
     usuarioId: u,
+    podeMarcarRotina: podeMarcarRotina(perfil),
     grupos: grupos
       .filter((g) => admin || g.donoId === u || membroDe.has(g.id) || comItem.has(g.id))
       .map((g) => ({
@@ -406,7 +408,7 @@ async function conferirReferencias(tx: TransacaoBanco, perfil: PerfilSessao, col
 /** Quem marca "rotina da área" (0016; adotado em 30/11/2026, confirmar com o Rodrigo): o administrador e quem gerencia pessoas. */
 const podeMarcarRotina = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
 const semRotina = () => proibido("Marcar rotina da área é do administrador ou de quem gerencia pessoas.", "AGENDA_SEM_ACESSO");
-/** A cópia de uma rotina não se muda à mão: quem muda é o modelo (0016). Só a coluna do Kanban e a ordem. */
+/** A cópia de uma rotina não se muda à mão: quem muda é o modelo (0016). Só a coluna do Kanban, a ordem e a bandeira (são da pessoa). */
 const copiaNaoSeEdita = () => invalido("Esta é a sua cópia de uma rotina da área: quem muda é o modelo (o gestor edita a rotina).");
 /** O modelo da rotina não se conclui: quem faz são as pessoas da área, cada uma na sua cópia (0016). */
 const modeloNaoConclui = () => invalido("Este é o modelo de uma rotina da área: quem conclui são as pessoas da área, cada uma na sua cópia.");
@@ -450,7 +452,7 @@ export async function mudar(perfil: PerfilSessao, id: string, entrada: Compromis
     // Tirar a data (arrastar para "sem data" no mapa): sai também o que depende dela.
     if (campos.data === "" && campos.hora === undefined) Object.assign(novo, { hora: "", horaFim: "", repeticao: null, alerta: null });
     return novo;
-  }, { antesDe, reabrirSeMudarColuna: campos.colunaId !== undefined, soOrdem: Object.entries(campos).every(([k, v]) => v === undefined || k === "colunaId") });
+  }, { antesDe, reabrirSeMudarColuna: campos.colunaId !== undefined, soOrdem: Object.entries(campos).every(([k, v]) => v === undefined || k === "colunaId" || k === "sinalizado") });
 }
 
 async function aplicar(

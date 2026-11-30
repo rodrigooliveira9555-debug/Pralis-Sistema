@@ -1188,6 +1188,40 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
+/* ---------- 5h) Rotina da área (0016, Zé 30/11/2026): o modelo e a cópia na tela ---------- */
+// A geração das cópias (quem é da área, sair e voltar, propagar) é coberta em servidor/tests/integracao/agenda-rotina-area.test.ts.
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  ok(await p.evaluate(() => CicluzAgendaDados.podeMarcarRotina), 'O administrador pode marcar rotina da área');
+  const sem = await p.evaluate(() => CicluzAgendaDados.salvarItem('', { titulo: 'Abrir a loja', listaId: 'lista-diretor-operacoes', rotinaArea: true }));
+  ok(sem.erro && sem.erro.includes('área'), 'Rotina da área sem área é recusada (' + sem.erro + ')');
+  const criado = await p.evaluate(() => CicluzAgendaDados.salvarItem('', {
+    titulo: 'Abrir a loja', listaId: 'lista-diretor-operacoes', data: CicluzAgendaDominio.isoData(new Date()), repeticao: { tipo: 'dia' },
+    areaId: 'area-de-teste', rotinaArea: true, subtarefas: [{ titulo: 'Ligar as luzes' }],
+  }));
+  ok(!criado.erro, 'Modelo de rotina criado' + (criado.erro ? ': ' + criado.erro : ''));
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linha = p.locator('.agenda-item', { hasText: 'Abrir a loja' }).first();
+  await linha.waitFor({ timeout: 15000 });
+  ok((await linha.locator('.agenda-rotina-selo').textContent()) === 'Rotina da área · 0 pessoas', 'A lista mostra o selo do modelo com quantas pessoas recebem');
+  ok(await linha.locator('.agenda-circulo').isDisabled(), 'O modelo não se conclui (círculo desligado)');
+  const c = await item(p, 'Abrir a loja');
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  const chave = dialogo(p).locator('.transferencia-linha', { hasText: 'Rotina da área' }).first();
+  ok(await chave.count() === 1 && (await dialogo(p).textContent()).includes('Cada pessoa da área e das subáreas recebe a sua cópia'), 'O formulário mostra a chave "Rotina da área" e explica o modelo');
+  await dialogo(p).evaluate((d) => d.close());
+
+  // A cópia (montada pelo servidor para cada pessoa) abre só para ver: mudar é no modelo.
+  await p.evaluate((id) => { const i = CicluzAgendaDados.item(id); i.rotinaArea = false; i.rotinaModeloId = 'ag-modelo'; CicluzAgenda.editar(id); }, c.id);
+  ok((await dialogo(p).textContent()).includes('Sua cópia da rotina da área') && await dialogo(p).locator('input[required]').first().isDisabled(), 'A cópia abre só para ver, com o aviso de que mudar é no modelo');
+  ok(await dialogo(p).locator('.transferencia-linha', { hasText: 'Rotina da área' }).count() === 0, 'A cópia não mostra a chave de rotina');
+  await dialogo(p).evaluate((d) => d.close());
+  await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+  await limparAgenda(p);
+  await p.close();
+}
+
 /* ---------- 6) Matriz de layout ---------- */
 {
   // Dados de exemplo pela API (títulos e nomes compridos para forçar o layout).
