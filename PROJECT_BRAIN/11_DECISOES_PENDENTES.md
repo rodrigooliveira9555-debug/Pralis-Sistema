@@ -377,3 +377,33 @@ antes; (4) custo total = valor + frete + instalação — saem "Descontos" e "Cu
 **Pedido (Rodrigo, 29/11/2026):** registrar e começar pela F1.
 **F1 feita (29/11/2026, branch `feat/patrimonio-grupos-tipos`, não publicada) — com a decisão do Rodrigo no mesmo dia: os grupos do Anexo A SÃO os subgrupos de RET - Grupos de Retiradas › INVESTIMENTO** (uma lista só, cadastrada lá). ELETRICO / HIDRÁULICO / EST. FISICA viram Benfeitoria Elétrica / Hidráulica / Estrutura Física; MÁQ./EQUIP. vira Máquinas e nasce Equipamentos; MOB./BALCÕES vira Mobiliário e nasce Vitrines / Balcões; UTEN./FERRA. vira Utensílios e nasce Ferramentas (o já lançado fica no primeiro, mesmo id); entram Informática, Veículos e Material Elétrico / Hidráulico / de Construção (estes com "Usa no patrimônio?" = Não). O subgrupo de Investimento ganhou a chave "Usa no patrimônio?". RET - Tipos de Patrimônio: cada tipo com grupo (obrigatório ao salvar), 143 tipos do Anexo A. No bem, UM campo "Grupo" (o subgrupo de Investimento) antes do Tipo, que fica filtrado pelo grupo. A Categoria (CIS/UTS/MAC/MOB/VE) continua como está até a resposta (3). Continuam abertas (1) a (5).
 **Respondido (Rodrigo, 29/11/2026):** (1) o cadastro do bem fica em blocos do documento: **1 Dados do patrimônio** sempre aberto e obrigatório (nome, grupo, tipo, plaqueta, descrição, conservação e situação); **2 Dados técnicos · 3 Características · 4 Aquisição · 5 Depreciação · 6 Localização e responsável** cada um com a chave Sim/Não que abre o bloco; Dados de produção aparece no bloco 1 quando o bem é de produção (sem chave); o que o documento não tem vira o bloco **7 Manutenção periódica** (manutenção, histórico, inspeções, peças e composição). Saem a trilha de seis etapas, o Cadastro simples/completo e a Revisão final. Documentos, garantia e seguro ficam em Aquisição; fotos no bloco 1; a baixa continua pelo botão Baixar. **Feito na mesma branch, não publicado.** Bem gravado antes sem grupo/tipo/plaqueta/descrição/conservação: ao editar, pede esses campos para salvar. Continuam abertas (2) a (5).
+
+## P-66 — Especificação do Módulo de Vendas (PDF de 4 páginas, 30/11/2026): o que bate, o que conflita e o que depende
+PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/2026 (autor não informado; confirmar com o Washington quem o escreveu antes de tratá-lo como decisão). **Nada foi implementado a partir dele.** Comparado com o brain (docs 03, 11, 14) e com o código da main (30/11/2026).
+
+**Já bate com o que existe**
+- **Horário de funcionamento (itens 2.3 e 2.4):** cadastro próprio e vínculo do subgrupo pelo id, com o botão que cria o horário e volta (P-64, E1).
+- **Nome da máquina no Patrimônio (item 3):** o bem tem "Nome da máquina" e o subgrupo o edita pela ponte, com um dado só (P-64, resposta do Rodrigo de 29/11/2026): é a sincronização nos dois sentidos do PDF.
+- **Malote e saídas (item 4.3):** o malote da Tesouraria é a primeira entrada do caixa; as sangrias são as saídas do turno.
+- **Quebra (item 4.7):** falta vira quebra com aviso; sobra só avisa.
+- **Divergências antes de fechar (item 4.6):** o Relatório final (etapa 3) já mostra Folha × PDV × Maquininha, só como informação; a leitura é simulada por botão (no principal é por IA).
+- **Usuário como critério da importação (item 4.2):** combina com a chave de turno recomendada no P-52 (usuário do CREARE).
+
+**Conflita com regra vigente (não implementar sem decisão)**
+1. **Primeira venda antes da abertura (item 4.2):** o exemplo é abrir às 9h com a primeira venda às 6h; a R-224 só deixa recuar 60 min, no Fechamento, e a abertura oficial nunca muda.
+2. **Horário do subgrupo (item 2.2):** o PDF usa o VND - Horário de Funcionamento; o Washington respondeu em 27/11/2026 (P-61) que a Abertura usa Horários Empresa, por dia e turno. Mesmo ato em dois caminhos (P-56).
+3. **Fechamento às cegas configurável por caixa (item 4.4):** hoje a contagem cega do operador é fixa (R-232); o "fechamento normal" em que o operador vê tudo a contraria.
+4. **Quebra como despesa de colaborador, lançada ao Aceitar (item 4.7):** hoje a quebra vai para a conta do caixa e a Tesouraria, e o Tesoureiro decide "Fechou certo" ou "Teve quebra". **Regra de dinheiro e de salário: PARAR e perguntar ao Rodrigo** (quem aceita, quem decide, como o desconto chega à folha). Não existe módulo de Despesas de Colaborador no site; "E-Colaboradores" é só destino contábil e o ConPlus tem o evento "Quebra de Caixa" só na demonstração.
+5. **Quem recebe os alertas de comanda (item 4.5):** o PDF diz "Caixa 1"; hoje o Caixa 1 é uma conta de posto e quem monitora os caixas abertos é a Gerência (R-200).
+
+**Não existe ainda**
+- Alerta "X comandas com tempo excedido" na tela do caixa e histórico no caixa principal. O painel das Comandas CREARE já tem tempo médio aberta → paga, abandonadas e esquecidas.
+- **API de Transações de Cartão (item 4.6):** o CREARE não traz NSU nem diz qual maquininha está em qual PDV (P-52, item 5); o Extrato TNP é de conta bancária.
+- Pergunta "Há mais algum valor a lançar?" e o botão Aceitar (item 4.7).
+- **Dois nomes de máquina (item 2.2):** o PDF pede o nome histórico (o que a API de vendas devolveu) e o nome atual; hoje há um nome só. Resolve o caso do ID do PDV que muda (P-52, item 2), mas é campo novo.
+- Permissão por caixa (item 4.1): na casca o posto é fixo (PDV 1 · Manhã) e o "Ver como" faz as vezes do login.
+- "DRE do caixa" (item 4.4): o Turno mostra saldo e resumo da operação, mas não com esse nome nem com "diferença".
+
+**Pontos a definir do próprio PDF (item 6), sem decisão:** tolerância das divergências do cruzamento; regra do alerta de comanda (só acima da média ou com margem); quem configura o fechamento às cegas; período usado na média de tempo das comandas.
+
+**Não conferido:** nome da máquina obrigatório quando o grupo é Informática (item 3); Despesas, Mercadorias e Retiradas ligadas ao turno do caixa (item 4.3); se "Leitura Z" é o mesmo que a folha do CREARE lida no Fechamento. As dúvidas 3 a 6 do P-64 (mais de um equipamento por subgrupo, turnos 1T/2T, migração) seguem abertas.
