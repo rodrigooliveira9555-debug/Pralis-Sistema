@@ -261,6 +261,12 @@ export const agendaCompromissos = pgTable(
     // (cicluz-location-tree-v1), pelo id. Sem chave estrangeira: `locais` é regravada inteira a cada envio e pode
     // chegar atrasada; a tela mostra "Área não encontrada" quando o nó some. Nulo = sem área.
     areaId: text("area_id"),
+    // Rotina por área (0016, P-58, Zé 30/11/2026): o MODELO (rotina_area) vai para cada pessoa da área e das subáreas como
+    // uma CÓPIA (rotina_modelo_id = o modelo; rotina_modelo_versao = a versão do modelo que ela já tem). O retrato de uma
+    // repetição nunca é modelo; a sincronização só olha cópias sem origem_id.
+    rotinaArea: boolean("rotina_area").notNull().default(false),
+    rotinaModeloId: text("rotina_modelo_id"),
+    rotinaModeloVersao: integer("rotina_modelo_versao"),
     excluidoEm: timestamp("excluido_em", { withTimezone: true }),
     excluidoPor: text("excluido_por").references(() => usuarioAutenticacao.id),
     versao: integer("versao").notNull().default(1),
@@ -306,6 +312,12 @@ export const agendaCompromissos = pgTable(
       sql`(${t.vinculoTela} is null or (${t.vinculoTela} ~ ${VINCULO_TELA} and char_length(${t.vinculoTela}) <= 302)) and (${t.vinculoTitulo} is null or char_length(${t.vinculoTitulo}) between 1 and 120) and (${t.vinculoRef} is null or ${t.vinculoRef} ~ ${VINCULO_REF}) and (${t.vinculoTitulo} is null or ${t.vinculoTela} is not null)`
     ),
     check("agenda_compromissos_area_check", sql`${t.areaId} is null or ${t.areaId} ~ '^[A-Za-z0-9_.:-]{1,100}$'`),
+    check(
+      "agenda_compromissos_rotina_check",
+      sql`(not ${t.rotinaArea} or (${t.areaId} is not null and ${t.origemId} is null and ${t.rotinaModeloId} is null)) and ((${t.rotinaModeloId} is null) = (${t.rotinaModeloVersao} is null))`
+    ),
+    foreignKey({ name: "agenda_compromissos_rotina_modelo_fk", columns: [t.empresaId, t.rotinaModeloId], foreignColumns: [t.empresaId, t.id] }),
+    index("agenda_compromissos_rotina_modelo_idx").on(t.empresaId, t.rotinaModeloId).where(sql`${t.rotinaModeloId} is not null`),
     // Uma tarefa por referência de tela (a cópia concluída de uma repetição herda a referência e fica de fora).
     uniqueIndex("agenda_compromissos_vinculo_uq")
       .on(t.empresaId, t.vinculoRef)
