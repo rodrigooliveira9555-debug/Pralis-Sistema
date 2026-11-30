@@ -80,6 +80,12 @@ export type SugestaoPerfilResposta = Array<{ usuarioId: string; pontos: number; 
 
 /** Hora fora do expediente (0018, P-58 (c)): '' = não definida (no compromisso) ou "a de cima" (na atividade e na subatividade). Nomes: REMUNERACOES_FORA (regras.ts). */
 export const horaForaSchema = z.enum(["", "nao-remunerada", "comum", "extra-50", "extra-100"]);
+/** Regra de interação (0020, P-58 item 6): só no expediente ou também fora, por quanto tempo (minutos; nulo = sem limite). */
+export const interacaoForaSchema = z.enum(["", "so-expediente", "tambem-fora"]);
+const camposInteracao = {
+  interacaoFora: interacaoForaSchema.optional(),
+  interacaoForaMinutos: z.number().int().min(1, "Tempo de 1 a 1440 minutos").max(1440, "Tempo de 1 a 1440 minutos").nullable().optional()
+};
 
 /**
  * Atividade do compromisso (P-58; na tela antiga, "subtarefa"). Os campos novos são opcionais: sem o campo (tela antiga,
@@ -110,7 +116,9 @@ export const subtarefaSchema = z.object({
   terceiroId: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/, "Cadastro inválido")]).optional(),
   /** Perfil que a atividade pede (0019, P-67): traços e características, pelo id. Sem o campo, fica. */
   perfilTracos: z.array(tracoPerfilSchema).max(6).optional(),
-  perfilCaracteristicas: z.array(idPerfilSchema).max(30).optional()
+  perfilCaracteristicas: z.array(idPerfilSchema).max(30).optional(),
+  /** Regra de interação (0020): '' = a do compromisso. Sem o campo, fica. */
+  ...camposInteracao
 });
 
 /**
@@ -125,7 +133,9 @@ export const subatividadeSchema = z.object({
   prazoDias: z.number().int().min(0, "Prazo de 0 a 365 dias").max(365, "Prazo de 0 a 365 dias").nullable().optional(),
   prazoHora: horaOuVazio.optional(),
   /** Hora fora do expediente ('' = a da atividade). Sem o campo, fica. */
-  horaForaTipo: horaForaSchema.optional()
+  horaForaTipo: horaForaSchema.optional(),
+  /** Regra de interação (0020): '' = a da atividade. Sem o campo, fica. */
+  ...camposInteracao
 });
 
 export const repeticaoSchema = z.object({
@@ -180,7 +190,9 @@ const camposCompromisso = {
   // Rotina da área (0016, P-58): o compromisso vira o modelo e cada pessoa da área recebe a sua cópia. Sem o campo, fica.
   rotinaArea: z.boolean().optional(),
   // Hora fora do expediente (0018). Sem o campo (tela antiga), fica a que estava.
-  horaForaTipo: horaForaSchema.optional()
+  horaForaTipo: horaForaSchema.optional(),
+  // Regra de interação (0020). Sem o campo, fica.
+  ...camposInteracao
 };
 
 /** Criar: o id vem do aparelho (ag-<uuid>), para repetir o pedido sem duplicar. */
@@ -242,12 +254,16 @@ export type SubtarefaResposta = {
   terceiroTipo: string; terceiroId: string;
   /** Perfil que a atividade pede (0019, P-67). */
   perfilTracos: string[]; perfilCaracteristicas: string[];
+  /** Regra de interação (0020): '' = a do compromisso. */
+  interacaoFora: string; interacaoForaMinutos: number | null;
 };
 export type SubatividadeResposta = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string; executorId: string;
   prazoDias: number | null; prazoHora: string; concluidaPor: string; provaArquivoId: string;
   /** Hora fora do expediente ('' = a da atividade). */
   horaForaTipo: string;
+  /** Regra de interação (0020): '' = a da atividade. */
+  interacaoFora: string; interacaoForaMinutos: number | null;
 };
 export type AcaoAtividadeResposta = { id: string; acao: string; quantidade: number; grupo: string; feitas: number };
 export type CompromissoResposta = {
@@ -278,6 +294,8 @@ export type CompromissoResposta = {
   rotinaArea: boolean; rotinaModeloId: string; rotinaPessoas: number;
   /** Hora fora do expediente (0018): '' = não definida. */
   horaForaTipo: string;
+  /** Regra de interação (0020): '' = segue a configuração da pessoa. */
+  interacaoFora: string; interacaoForaMinutos: number | null;
   criadoEm: string; atualizadoEm: string;
   versao: number;
   /** Calculado no servidor: a tela não calcula permissão. */
@@ -488,7 +506,6 @@ export const expedientesSchema = z
     for (const c of e.colaboradores) if (c.dias.some((d) => d.dia < e.de || d.dia > e.ate)) ctx.addIssue({ code: "custom", message: "Dia fora do período enviado.", path: ["colaboradores"] });
   });
 export type ExpedientesEnvio = z.infer<typeof expedientesSchema>;
-export const colaboradorDaContaSchema = z.object({ colaboradorId: colaboradorId.nullable() }).strict();
 
 export const desempenhoQuerySchema = z.object({
   de: z.string().regex(DATA, "Data inválida"),

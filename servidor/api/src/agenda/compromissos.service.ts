@@ -15,7 +15,7 @@ import {
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
-import { exigirExpediente, registrarHoraFora } from "./rotina.regras.ts";
+import { exigirExpediente, expedienteAgora, registrarHoraFora } from "./rotina.regras.ts";
 import { tem } from "../auth/permissoes.ts";
 import type { LinhaAvaliacao, LinhaCompromisso, LinhaParticipante, NovoCompromisso } from "./compromissos.repository.ts";
 
@@ -75,7 +75,7 @@ export type AcaoAtividade = { id: string; acao: string; quantidade: number; grup
 export type Subatividade = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string;
   executorId?: string; prazoDias?: number | null; prazoHora?: string; concluidaPor?: string; provaArquivoId?: string;
-  horaForaTipo?: string;
+  horaForaTipo?: string; interacaoFora?: string; interacaoForaMinutos?: number | null;
 };
 export type Subtarefa = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string;
@@ -87,12 +87,32 @@ export type Subtarefa = {
   terceiroTipo?: string; terceiroId?: string;
   /** Perfil que a atividade pede (0019, P-67): traços e características, pelo id. */
   perfilTracos?: string[]; perfilCaracteristicas?: string[];
+  /** Regra de interação (0020): '' = a do compromisso. */
+  interacaoFora?: string; interacaoForaMinutos?: number | null;
 };
+/** Regra de interação de um campo do formulário (0020): sem o campo, fica a de antes; minutos só com "também fora". */
+function interacaoDe(f: { interacaoFora?: string | undefined; interacaoForaMinutos?: number | null | undefined }, antes?: { interacaoFora?: string | null; interacaoForaMinutos?: number | null }) {
+  const tipo = (f.interacaoFora !== undefined ? f.interacaoFora : antes?.interacaoFora) ?? "";
+  const minutos = f.interacaoForaMinutos !== undefined ? f.interacaoForaMinutos : antes?.interacaoForaMinutos ?? null;
+  return { interacaoFora: tipo, interacaoForaMinutos: tipo === "tambem-fora" ? minutos ?? null : null };
+}
 /** Fornecedor/prestador da atividade (P-58 (d)): sem o campo, fica o que estava; tipo sem id (ou id sem tipo) = nenhum. */
 function terceiroDe(s: { terceiroTipo?: string | undefined; terceiroId?: string | undefined }, antes?: Subtarefa) {
   const tipo = (s.terceiroTipo !== undefined ? s.terceiroTipo : antes?.terceiroTipo) ?? "";
   const id = (s.terceiroId !== undefined ? s.terceiroId : antes?.terceiroId) ?? "";
   return tipo && id ? { terceiroTipo: tipo, terceiroId: id } : { terceiroTipo: "", terceiroId: "" };
+}
+/**
+ * Regra de interação (0020, P-58 item 6): "só no expediente" ou "também fora, até N min". A regra única (regras.ts) decide
+ * com a situação da pessoa agora (expediente da Agenda ou dos Horários/Escalas do colaborador).
+ */
+export const regraInteracao = (...niveis: Array<{ interacaoFora?: string | null; interacaoForaMinutos?: number | null } | undefined>) =>
+  R.regraInteracao(...niveis.map((n) => (n ? { interacaoFora: n.interacaoFora ?? "", interacaoForaMinutos: n.interacaoForaMinutos ?? null } : n)));
+export async function exigirInteracao(ex: Parameters<typeof expedienteAgora>[0], perfil: PerfilSessao, regra: { tipo: string; minutos: number | null }) {
+  if (!regra.tipo) return;
+  const { situacao } = await expedienteAgora(ex, perfil.empresa.id, perfil.usuarioId);
+  const motivo = R.recusaInteracao(regra, situacao);
+  if (motivo) throw new ErroDominio(motivo, 403, "AGENDA_FORA_DA_REGRA");
 }
 /** A remuneração da hora fora que vale (0018): a da subatividade, senão a da atividade, senão a do compromisso. */
 export const remuneracaoFora = (c: Pick<LinhaCompromisso, "horaForaTipo">, s?: Pick<Subtarefa, "horaForaTipo">, sa?: Pick<Subatividade, "horaForaTipo">) =>
@@ -121,6 +141,7 @@ const atividadesDe = (c: Pick<LinhaCompromisso, "id" | "subtarefas" | "gestorId"
     concluidaPor: s.concluidaPor ?? "", provaArquivoId: s.provaArquivoId ?? "", horaForaTipo: s.horaForaTipo ?? "",
     terceiroTipo: s.terceiroTipo ?? "", terceiroId: s.terceiroId ?? "",
     perfilTracos: s.perfilTracos ?? [], perfilCaracteristicas: s.perfilCaracteristicas ?? [],
+    interacaoFora: s.interacaoFora ?? "", interacaoForaMinutos: s.interacaoForaMinutos ?? null,
     acoes: (s.acoes ?? []).map((a) => ({
       ...a,
       feitas: progresso.find((p) => p.compromissoId === c.id && p.ocorrencia === oc && p.atividadeId === s.id && p.acaoId === a.id)?.feitas ?? 0
@@ -128,7 +149,7 @@ const atividadesDe = (c: Pick<LinhaCompromisso, "id" | "subtarefas" | "gestorId"
     subatividades: (s.subatividades ?? []).map((x) => ({
       id: x.id, titulo: x.titulo, concluida: x.concluida, concluidaEm: x.concluidaEm || "", executorId: executorDaSub(c, s, x),
       prazoDias: x.prazoDias ?? null, prazoHora: x.prazoHora ?? "", concluidaPor: x.concluidaPor ?? "", provaArquivoId: x.provaArquivoId ?? "",
-      horaForaTipo: x.horaForaTipo ?? ""
+      horaForaTipo: x.horaForaTipo ?? "", interacaoFora: x.interacaoFora ?? "", interacaoForaMinutos: x.interacaoForaMinutos ?? null
     }))
   }));
 };
@@ -168,6 +189,7 @@ function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas
     origemId: c.origemId ?? "", ocorrencia: c.ocorrencia ?? "",
     vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", vinculoRef: c.vinculoRef ?? "",
     areaId: c.areaId ?? "", rotinaArea: c.rotinaArea, rotinaModeloId: c.rotinaModeloId ?? "", rotinaPessoas, horaForaTipo: c.horaForaTipo,
+    interacaoFora: c.interacaoFora, interacaoForaMinutos: c.interacaoForaMinutos,
     criadoEm: c.criadoEm.toISOString(), atualizadoEm: c.atualizadoEm.toISOString(),
     versao: c.versao, acesso
   };
@@ -293,10 +315,10 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
     data: c.data ?? "", hora: c.hora ?? "", horaFim: c.horaFim ?? "",
     repeticao: r ? { tipo: r.tipo as never, intervalo: r.intervalo, unidade: r.unidade as never, diasSemana: r.diasSemana, fim: { tipo: r.fim.tipo as never, data: r.fim.data, vezes: r.fim.vezes } } : null,
     alerta: c.alertaMinutos, prioridade: c.prioridade as Formulario["prioridade"], sinalizado: c.sinalizado, etiquetas: c.etiquetas,
-    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, horaForaTipo: s.horaForaTipo as never, terceiroTipo: s.terceiroTipo as never, terceiroId: s.terceiroId, perfilTracos: s.perfilTracos as never, perfilCaracteristicas: s.perfilCaracteristicas, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora, horaForaTipo }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "", horaForaTipo: (horaForaTipo ?? "") as never })) ?? [] })),
+    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, horaForaTipo: s.horaForaTipo as never, terceiroTipo: s.terceiroTipo as never, terceiroId: s.terceiroId, perfilTracos: s.perfilTracos as never, perfilCaracteristicas: s.perfilCaracteristicas, interacaoFora: s.interacaoFora as never, interacaoForaMinutos: s.interacaoForaMinutos, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora, horaForaTipo, interacaoFora, interacaoForaMinutos }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "", horaForaTipo: (horaForaTipo ?? "") as never, interacaoFora: (interacaoFora ?? "") as never, interacaoForaMinutos: interacaoForaMinutos ?? null })) ?? [] })),
     pessoas, avaliacaoTipo: c.avaliacaoTipo as Formulario["avaliacaoTipo"], colunaId: c.colunaId ?? "",
     vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? "", rotinaArea: c.rotinaArea,
-    horaForaTipo: c.horaForaTipo as never
+    horaForaTipo: c.horaForaTipo as never, interacaoFora: c.interacaoFora as never, interacaoForaMinutos: c.interacaoForaMinutos
   };
 }
 
@@ -354,7 +376,8 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
         id: x.id || "sa-" + randomUUID(), titulo: x.titulo.trim(), concluida: feita, concluidaEm: feita ? a0?.concluidaEm ?? "" : "",
         executorId: (x.executorId !== undefined ? x.executorId : a0?.executorId) || "", prazoDias: dias, prazoHora: hora,
         concluidaPor: feita ? a0?.concluidaPor ?? "" : "", provaArquivoId: a0?.provaArquivoId ?? "",
-        horaForaTipo: (x.horaForaTipo !== undefined ? x.horaForaTipo : a0?.horaForaTipo) ?? ""
+        horaForaTipo: (x.horaForaTipo !== undefined ? x.horaForaTipo : a0?.horaForaTipo) ?? "",
+        ...interacaoDe(x, a0)
       };
     });
     return {
@@ -363,7 +386,8 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
       acoes, subatividades, horaForaTipo: (s.horaForaTipo !== undefined ? s.horaForaTipo : antes?.horaForaTipo) ?? "",
       ...terceiroDe(s, antes),
       perfilTracos: [...new Set(s.perfilTracos ?? antes?.perfilTracos ?? [])],
-      perfilCaracteristicas: [...new Set(s.perfilCaracteristicas ?? antes?.perfilCaracteristicas ?? [])]
+      perfilCaracteristicas: [...new Set(s.perfilCaracteristicas ?? antes?.perfilCaracteristicas ?? [])],
+      ...interacaoDe(s, antes)
     };
   });
   if (!f.vinculoTela && subtarefas.some((s) => s.acoes!.length)) throw invalido("Ações que contam precisam de uma tela ligada ao compromisso. Escolha a tela ou tire as ações das atividades.");
@@ -396,7 +420,8 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
     areaId: f.areaId === undefined ? c?.areaId ?? null : nuloSeVazio(f.areaId),
     rotinaArea,
     // Hora fora do expediente (0018): só muda quando a tela manda o campo.
-    horaForaTipo: f.horaForaTipo === undefined ? c?.horaForaTipo ?? "" : f.horaForaTipo
+    horaForaTipo: f.horaForaTipo === undefined ? c?.horaForaTipo ?? "" : f.horaForaTipo,
+    ...interacaoDe(f, c)
   } satisfies Partial<NovoCompromisso>;
 
   if (linha.rotinaArea && !linha.areaId) throw invalido("A rotina da área precisa de uma área: escolha a área do compromisso.");
@@ -551,6 +576,8 @@ export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclus
   return gravar(perfil, { semExpediente: Boolean(opcoes.semExpediente) }, async (tx) => {
     const { c, pessoas } = await carregar(tx, perfil, id, opcoes.porAtividades ? "ver" : "concluir");
     if (c.rotinaArea && pedido.concluida) throw modeloNaoConclui();
+    // Regra de interação (0020): concluir à mão fora do horário permitido é recusado (a última atividade que conclui sozinha já passou por ela).
+    if (pedido.concluida && !c.concluida && !opcoes.porAtividades && !opcoes.semExpediente) await exigirInteracao(tx, perfil, regraInteracao(c));
     const sem = async () => ({ resultado: "sem-mudanca" as const, compromisso: await respostaDe(tx, perfil, c), copia: null });
     const agora = new Date();
 
@@ -612,6 +639,7 @@ export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: s
     if (!s) throw new ErroDominio("Atividade não encontrada.", 404, "AGENDA_SUBTAREFA_NAO_ENCONTRADA");
     if (!opcoes.completa && executorDaAtividade(c, s) !== perfil.usuarioId && !acesso.concluir) throw semAcesso("concluir");
     if (s.concluida === concluida) return { c, fechar: false };
+    if (concluida && !opcoes.completa && !opcoes.semExpediente) await exigirInteracao(tx, perfil, regraInteracao(s, c));
     let prova = s.provaArquivoId ?? "";
     if (concluida && provaArquivoId) {
       if (!(await repo.arquivoDoCompromisso(tx, empresaId, id, provaArquivoId))) throw invalido("A prova precisa ser um arquivo enviado a este compromisso.");
@@ -649,6 +677,7 @@ export async function marcarSubatividade(perfil: PerfilSessao, id: string, subId
     const eu = perfil.usuarioId;
     if (executorDaSub(c, s, sa) !== eu && executorDaAtividade(c, s) !== eu && !acesso.concluir) throw semAcesso("concluir");
     if (sa.concluida === concluida) return { c, completa: false };
+    if (concluida) await exigirInteracao(tx, perfil, regraInteracao(sa, s, c));
     let prova = sa.provaArquivoId ?? "";
     if (concluida && provaArquivoId) {
       if (!(await repo.arquivoDoCompromisso(tx, empresaId, id, provaArquivoId))) throw invalido("A prova precisa ser um arquivo enviado a este compromisso.");

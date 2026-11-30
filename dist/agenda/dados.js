@@ -66,6 +66,8 @@
       rotinaArea: Boolean(c.rotinaArea), rotinaModeloId: c.rotinaModeloId || '', rotinaPessoas: c.rotinaPessoas || 0,
       // Hora fora do expediente (0018): '' = não definida.
       horaForaTipo: c.horaForaTipo || '',
+      // Regra de interação (0020): '' = segue a configuração da pessoa.
+      interacaoFora: c.interacaoFora || '', interacaoForaMinutos: c.interacaoForaMinutos == null ? null : c.interacaoForaMinutos,
       // O gestor é quem criou: o nome da tela continua `criadoPor`.
       criadoEm: c.criadoEm, criadoPor: c.gestorId, atualizadoEm: c.atualizadoEm, versao: c.versao, acesso: c.acesso || NADA,
     };
@@ -84,6 +86,7 @@
       ...(s.prazoDias !== undefined ? { prazoDias: s.prazoDias === null || s.prazoDias === '' ? null : Number(s.prazoDias) } : {}),
       ...(s.prazoHora !== undefined ? { prazoHora: s.prazoHora || '' } : {}),
       ...(s.horaForaTipo !== undefined ? { horaForaTipo: s.horaForaTipo || '' } : {}),
+      ...interacaoParaApi(s),
       // Fornecedor ou prestador ligado (P-58 (d)): pelo id do cadastro; sem o campo, o servidor mantém.
       // Perfil que a atividade pede (0019, P-67): traços e características, pelo id; sem o campo, o servidor mantém.
       ...(Array.isArray(s.perfilTracos) ? { perfilTracos: s.perfilTracos } : {}),
@@ -95,8 +98,16 @@
         ...(x.id ? { id: x.id } : {}), titulo: String(x.titulo || '').trim(), concluida: Boolean(x.concluida), executorId: x.executorId === s.executorId ? '' : x.executorId || '',
         prazoDias: x.prazoDias === null || x.prazoDias === undefined || x.prazoDias === '' ? null : Number(x.prazoDias), prazoHora: x.prazoHora || '',
         ...(x.horaForaTipo !== undefined ? { horaForaTipo: x.horaForaTipo || '' } : {}),
+        ...interacaoParaApi(x),
       })) } : {}),
     };
+  }
+
+  /** Regra de interação (0020) no corpo da API: só quando a tela conhece o campo; minutos só com "também fora". */
+  function interacaoParaApi(o) {
+    if (o.interacaoFora === undefined) return {};
+    const m = o.interacaoFora === 'tambem-fora' && o.interacaoForaMinutos !== null && o.interacaoForaMinutos !== undefined && o.interacaoForaMinutos !== '' ? Number(o.interacaoForaMinutos) : null;
+    return { interacaoFora: o.interacaoFora || '', interacaoForaMinutos: m };
   }
 
   /** Campos do formulário da tela → corpo da API. A tela não escolhe gestor, âncora nem `feitas` (são do servidor). */
@@ -126,6 +137,7 @@
       ...(c.areaId !== undefined ? { areaId: c.areaId || '' } : {}),
       ...(c.rotinaArea !== undefined ? { rotinaArea: Boolean(c.rotinaArea) } : {}),
       ...(c.horaForaTipo !== undefined ? { horaForaTipo: c.horaForaTipo || '' } : {}),
+      ...interacaoParaApi(c),
     };
   }
 
@@ -747,7 +759,6 @@
   }
   /* Conta ligada ao colaborador e expediente dos Horários/Escalas (0009, P-46 item 5). */
   const contasEColaboradores = () => api('/agenda/expedientes/contas');
-  const ligarColaborador = (usuarioId, colaboradorId) => api('/agenda/expedientes/contas/' + encodeURIComponent(usuarioId), { metodo: 'PUT', corpo: { colaboradorId: colaboradorId || null } });
   const enviarExpedientes = (corpo) => api('/agenda/expedientes', { metodo: 'PUT', corpo });
   /* Ações programadas por tela (0012, P-53). */
   const acaoFeita = (acao, quantidade, tela, grupo) => api('/agenda/acoes-de-tela', { metodo: 'POST', corpo: { acao, quantidade, ...(tela ? { tela } : {}), ...(grupo ? { grupo } : {}) } });
@@ -782,6 +793,6 @@
     salvarLista, definirOrdenacao, excluirLista, salvarColuna, excluirColuna,
     previaTransferencia, transferir,
     membros, definirMembros, minhaConfig, configs, salvarConfig, desempenho, tarefaDeTela, concluirPorVinculo, cancelarPorVinculo, conectado,
-    contasEColaboradores, ligarColaborador, enviarExpedientes, areasAcesso, acaoFeita, telasIcone, definirTelaIcone, perfisCatalogo, sugestaoPerfil,
+    contasEColaboradores, enviarExpedientes, areasAcesso, acaoFeita, telasIcone, definirTelaIcone, perfisCatalogo, sugestaoPerfil,
   };
 })();
