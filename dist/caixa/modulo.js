@@ -67,7 +67,7 @@
   const base = () => ({
     perfil: 'operador', status: 'fechado', abertura: null, turno: null, fechamento: null,
     contas: D.contas(), transferencias: D.transferencias(), lacres: D.lacres(), lancamentos: D.lancamentos(),
-    fechamentos: D.fechamentos(), caixasFicticios: D.caixasFicticios(), mensagens: [], notificacoes: [], quebras: [], despesasColaborador: [],
+    fechamentos: D.fechamentos(), caixasFicticios: D.caixasFicticios(), mensagens: [], notificacoes: [], quebras: [], despesasColaborador: [], alertasComandas: [],
   });
   const estado = base();
 
@@ -139,6 +139,7 @@
     vendas: D.vendas.map(([min, forma, itens], i) => novaVenda('V-' + (101 + i), somarMin(abertura.abertoEm, min), forma, itens)),
     // vendas do PDV antes da abertura no sistema: sem caixa até o ajuste do início das vendas (inicio-vendas.js, R-224)
     semCaixa: D.vendasSemCaixa.map(([min, forma, itens], i) => novaVenda('P-' + (901 + i), somarMin(abertura.abertoEm, min), forma, itens)),
+    comandas: D.comandas(abertura.pdv), // fictícias (P-66, item 4.5): as do caixa e as de outros PDVs, para o Caixa 1
     canceladas: D.canceladas.map((c) => ({ ...c, hora: somarMin(abertura.abertoEm, c.min), valor: totalItens(c.itens), descricao: c.itens.map(([p, q]) => q + '× ' + p).join(', ') })),
   });
 
@@ -317,6 +318,25 @@
     return null;
   }
 
+  /**
+   * Monitor de comandas (P-66, item 4.5): a média é de todas as comandas pagas; as acima dela geram alerta. Devolve { media, desteCaixa, todas, historico }.
+   * O histórico do Caixa 1 guarda cada comanda excedida uma vez só (chave PDV + número), com a hora em que o alerta foi visto.
+   */
+  function alertasDeComandas() {
+    const t = estado.turno; const a = estado.abertura;
+    if (!t || !a || !t.comandas) return null;
+    const R = window.CicluzCaixaComandasRegras;
+    const media = R.tempoMedio(t.comandas);
+    const todas = R.excedidas(t.comandas, D.COMANDAS_AGORA, media);
+    todas.forEach((c) => {
+      const chave = c.pdv + '#' + c.numero;
+      if (!estado.alertasComandas.some((x) => x.chave === chave)) estado.alertasComandas.push({ chave, numero: c.numero, pdv: c.pdv, minutos: R.minutosDe(c, D.COMANDAS_AGORA), media, texto: R.textoAlerta(c, media), em: hora() });
+    });
+    return { media, desteCaixa: todas.filter((c) => c.pdv === a.pdv), todas, historico: estado.alertasComandas };
+  }
+  /** O Caixa 1 (caixa principal) é o do PDV 1: ele recebe os alertas de comanda de todos os caixas. */
+  const caixaPrincipal = () => Boolean(estado.abertura) && estado.abertura.pdv === D.nomePdv(1);
+
   /** Fechamento às cegas (padrão) ou normal: escolhido no cadastro do subgrupo e guardado na abertura. Sem caixa aberto vale o padrão (às cegas). */
   const aCegas = () => !estado.abertura || estado.abertura.aCegas !== false;
 
@@ -376,7 +396,7 @@
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
-    aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
+    alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
     cards: (grupo = 'caixa') => CARDS.filter((c) => c[0] === grupo).map(([, id, t, d]) => [t, d, 'caixa:' + id]),
     icone: () => U.svg(ICONE),
     voltar, voltarLancamentos: voltar, voltarVendas,

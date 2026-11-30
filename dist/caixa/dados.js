@@ -150,6 +150,24 @@
   ];
   // Vendas do PDV feitas ANTES da abertura do caixa no sistema (R-224): sem caixa até o operador ajustar o início das vendas.
   // [minutos antes da abertura (negativo), forma, itens]. Ficam todas dentro do recuo máximo de 60 min.
+  /**
+   * Comandas FICTÍCIAS dos caixas (P-66, item 4.5): { numero, pdv, inicio, fim } em minutos desde a abertura do caixa; inicio = primeiro produto lançado,
+   * fim = pagamento (null = ainda aberta). "Agora" da demonstração = COMANDAS_AGORA. As do caixa aberto vêm com o PDV dele; as outras, de dois outros PDVs
+   * (o Caixa 1 vê os alertas de todos). Dado real das comandas: painel das Comandas CREARE, hoje só do administrador (Marco, 25/11/2026), sem ligação comanda → caixa.
+   */
+  const COMANDAS_AGORA = 120;
+  function comandas(pdvAtual) {
+    const todos = pdvs();
+    const outros = todos.filter((p) => p !== pdvAtual);
+    const outro = (i) => outros[i] || nomePdv(i + 2);
+    const de = (pdv, linhas) => linhas.map(([numero, inicio, fim]) => ({ numero, pdv, inicio, fim }));
+    return [
+      ...de(pdvAtual, [[201, 5, 14], [202, 20, 27], [203, 31, 55], [204, 60, 68], [205, 70, 76], [206, 88, null], [207, 112, null]]),
+      ...de(outro(0), [[301, 10, 22], [302, 40, 49], [303, 95, null]]),
+      ...de(outro(1), [[401, 15, 21], [402, 50, 80]]),
+    ];
+  }
+
   const vendasSemCaixa = [
     [-50, 'Dinheiro', [['Pão francês', 12, 80], ['Café coado', 1, 450]]],
     [-35, 'Pix', [['Pão de queijo', 4, 350]]],
@@ -160,5 +178,5 @@
     { min: 88, id: 'CRE-000236', forma: 'Pix', autorizadoPor: 'Patrícia Souza', motivo: 'Produto lançado errado', justificativa: 'Lançado pão de forma em vez de pão integral.', itens: [['Pão de forma', 1, 1190]] },
   ];
 
-  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, usuarioLogado, usuarioSessao, horariosEmpresa, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
+  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, usuarioLogado, usuarioSessao, horariosEmpresa, comandas, COMANDAS_AGORA, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
 })();
