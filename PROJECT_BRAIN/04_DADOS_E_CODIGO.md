@@ -82,6 +82,10 @@
   `mensagens` e `leitura`; `GET /api/agenda/chat/nao-lidas` traz `naoLidas` (soma por compromisso) e `porChat`
   ("compromisso|atividade"); `GET /api/agenda/mensagens/conversas` (aba Mensagens) e `POST …/atividades-pelo-chat`
   (`mensagens.service.ts`). Na tela: `CicluzAgendaConversa.abrirChatAtividade`, `renderMensagens`.
+  **Subatividades (P-58, 30/11/2026, sem migration):** cada atividade do jsonb `subtarefas` tem `subatividades` [{id 'sa-…',
+  titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
+  `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
+  feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
   **Respostas da P-46 (0009, 24/11/2026):** `agenda_grupos.area` (lista ligada a uma área do Acesso por Tela; membros com
   origem `area`, refeitos pela API quando as permissões mudam); `perfis_usuarios.colaborador_id` (conta ligada ao colaborador
   do cadastro, por id; um por conta); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores
