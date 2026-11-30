@@ -409,3 +409,24 @@ export type DesempenhoPessoa = {
   minutosForaExpediente: number; diasForaSemExpediente: number;
 };
 export type DesempenhoResposta = { de: string; ate: string; pessoas: DesempenhoPessoa[] };
+
+/* ---------- Mensagens (P-58, Zé 30/11/2026): chat por atividade, aba Mensagens e atividade criada pelo chat ---------- */
+
+/** Atividade criada pelo chat ("Rodrigo, liga para a empresa", com executor e prazo). origem: o chat de onde veio ('' = do compromisso). */
+export const atividadePeloChatSchema = z.object({
+  origem: z.union([z.literal(""), compromissoIdSchema]).default(""),
+  titulo: texto(200).trim().min(1, "Escreva a atividade."),
+  executorId: z.string().trim().min(1, "Escolha o executor.").max(200),
+  prazoDias: z.number().int().min(0, "Prazo de 0 a 365 dias").max(365, "Prazo de 0 a 365 dias").nullable().default(null),
+  prazoHora: horaOuVazio.default("")
+});
+export type AtividadePeloChat = z.infer<typeof atividadePeloChatSchema>;
+
+/** Uma conversa da aba Mensagens: grupo (lista), chat de um compromisso ou chat de uma atividade. */
+export type ConversaResposta = {
+  tipo: "grupo" | "compromisso" | "atividade";
+  grupoId: string; compromissoId: string; atividadeId: string;
+  titulo: string; subtitulo: string;
+  ultima: { texto: string; autorNome: string; em: string } | null;
+  naoLidas: number;
+};
