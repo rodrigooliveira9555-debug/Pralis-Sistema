@@ -93,7 +93,7 @@
         const aviso = el('p', 'profiles-note compras-largo'); aviso.setAttribute('role', 'status');
         aviso.textContent = 'Escolha o canal. O sistema só abre o aplicativo com a mensagem pronta; nada é enviado até você confirmar lá.';
         const G = window.CicluzGP;
-        const abrir = (url) => { const X = window.CicluzUniformUI; if (X && X.openExternal) X.openExternal(url); else window.open(url, '_blank', 'noopener'); };
+        const abrir = (url) => U.abrirFora(url);
         const canal = (rotulo, icone, acao) => {
           const b = el('button', 'shortcut-circle compras-redondo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo);
           b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icone + '</svg>';
@@ -240,30 +240,148 @@
     if (cat === 'servico') return [{ ...des, cor: corDespesas(), rotulo: 'Serviço' }];
     return [{ ...mer, cor: 'var(--navigation-ink, #a2a0aa)', rotulo: 'Sem categoria' }];
   }
-  /* ---------- Enviar link para cadastro (P-29): a parte visível existe; o envio está desligado ---------- */
-  /**
-   * ÚNICO ponto para ligar o envio quando a P-29 (parte do servidor) for decidida: recebe o canal, o prazo e a mensagem e deve
-   * devolver { url } para abrir (wa.me, mailto:, sms:) com a mensagem e o link do convite. Hoje devolve null, porque
-   * o link ainda não tem para onde levar: nada de link falso nem de abrir o WhatsApp com endereço que não existe.
-   */
-  function conviteCadastro(canal, prazo, mensagem) { // eslint-disable-line no-unused-vars
-    return null;
+  /* ---------- Link de cadastro do fornecedor (P-29; servidor desde 30/11/2026, migration 0023) ---------- */
+  // Quem grava no Compras gera um link de uso único com prazo; o fornecedor preenche cadastro-fornecedor.html (sem login) e o
+  // cadastro fica em "Cadastros recebidos pelo link" até alguém aprovar (vira fornecedor aqui) ou recusar. O token vai só no
+  // fim do endereço (#), que o navegador não manda ao servidor nem a outros sites.
+  const apiConvites = () => {
+    const p = window.CicluzSessao && window.CicluzSessao.perfil;
+    return window.CicluzSync && window.CicluzSync.api && p && p.usuarioId && p.usuarioId !== 'local' ? window.CicluzSync.api : null;
+  };
+  const ASSUNTO_CONVITE = 'Link para o seu cadastro de fornecedor';
+  const quando = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às') : '');
+  const NOME_CANAL = { whatsapp: 'WhatsApp', email: 'e-mail', sms: 'SMS', link: 'link copiado' };
+  /** Endereço que abre o canal com a mensagem e o link já escritos (quem envia escolhe o contato no próprio aplicativo). */
+  function enderecoDoCanal(canal, texto) {
+    const t = encodeURIComponent(texto);
+    if (canal === 'whatsapp') return 'https://wa.me/?text=' + t;
+    if (canal === 'email') return 'mailto:?subject=' + encodeURIComponent(ASSUNTO_CONVITE) + '&body=' + t;
+    return 'sms:?&body=' + t;
+  }
+  /** Gera o convite no servidor e devolve { url, texto, expiraEm }; erro com a mensagem para a tela. */
+  async function conviteCadastro(canal, prazo, mensagem) {
+    const api = apiConvites();
+    if (!api) throw new Error('Entre no sistema, com internet, para gerar o link de cadastro.');
+    const r = await api('/convites', { metodo: 'POST', corpo: { canal, prazo } });
+    const url = location.origin + '/cadastro-fornecedor.html#' + r.token;
+    const texto = [mensagem, 'Prazo para preencher: até ' + quando(r.convite.expiraEm) + '.', url].filter(Boolean).join('\n');
+    return { url, texto, expiraEm: r.convite.expiraEm };
   }
   /** "Enviar" de Fornecedores: o botão comum (U.botaoEnviar) com o Prazo de resposta (padrão 3 dias úteis, ou data e hora). */
   function botaoEnviarConvite() {
     const aviso = el('p', 'profiles-note');
     aviso.setAttribute('role', 'status');
+    const saida = el('div', 'compras-enviar-acoes');
     const prazo = U.prazoResposta();
-    // A Mensagem aparece como em Clientes e Patrimônios (18/11/2026, Rodrigo); ela só segue quando o envio for ligado (P-29).
     const mensagem = U.mensagemEnvio();
+    let ocupado = false;
+    async function gerar(canal) {
+      if (ocupado) return;
+      const p = prazo.ler();
+      if (!apiConvites()) { aviso.textContent = 'Entre no sistema, com internet, para gerar o link de cadastro.'; return; }
+      if (p.tipo === 'data' && !p.data) { aviso.textContent = 'Escolha a data do prazo.'; return; }
+      ocupado = true; aviso.textContent = 'Gerando o link…'; saida.replaceChildren();
+      try {
+        const c = await conviteCadastro(canal, p, mensagem.texto());
+        const destino = canal === 'link' ? '' : enderecoDoCanal(canal, c.texto);
+        // WhatsApp abre em outra aba por um link comum (U.abrirFora).
+        // Se o navegador barrar por ter passado tempo desde o toque, fica o botão "Abrir no WhatsApp". O sistema nunca sai desta página.
+        if (canal === 'whatsapp') U.abrirFora(destino); else if (destino) location.href = destino;
+        aviso.textContent = 'Link gerado: vale até ' + quando(c.expiraEm) + ' e para um cadastro só.' + (canal === 'link' ? '' : ' Se o aplicativo não abriu, use os botões abaixo.');
+        const copiar = botao('Copiar link', async () => {
+          try { await navigator.clipboard.writeText(c.url); aviso.textContent = 'Link copiado. Vale até ' + quando(c.expiraEm) + ' e para um cadastro só.'; } catch (e) { aviso.textContent = c.url; }
+        });
+        const abrir = el('a', 'btn secondary', 'Abrir no ' + NOME_CANAL[canal]);
+        abrir.href = destino; abrir.target = '_blank'; abrir.rel = 'noopener noreferrer';
+        saida.replaceChildren(copiar, ...(destino ? [abrir] : []));
+        if (canal === 'link') copiar.click();
+        carregarConvites(true);
+      } catch (e) {
+        aviso.textContent = e && e.message ? e.message : 'Não foi possível gerar o link.';
+      } finally { ocupado = false; }
+    }
     return U.botaoEnviar({
-      dica: 'Enviar link para cadastro', campos: [...prazo.campos, mensagem.campo], depois: [aviso],
-      aoCanal: (id) => {
-        const convite = conviteCadastro(id, prazo.ler(), mensagem.texto());
-        if (!convite) { aviso.textContent = 'O link de cadastro ainda não está ativo. Falta a liberação da parte do servidor.'; return; }
-        window.open(convite.url, '_blank', 'noopener');
-      },
+      dica: 'Enviar link para cadastro', campos: [...prazo.campos, mensagem.campo], depois: [botao('Só gerar e copiar o link', () => gerar('link')), saida, aviso],
+      aoCanal: (id) => gerar(id),
     });
+  }
+  /* Fila "Cadastros recebidos pelo link": em memória; buscada ao abrir a lista de fornecedores e depois de cada ação. */
+  const conviteCache = { itens: [], erro: '' };
+  // A fila se redesenha sozinha (sem redesenhar a lista toda, que fecharia o painel do Enviar aberto).
+  let caixaConvites = null;
+  async function carregarConvites() {
+    const api = apiConvites();
+    if (!api) { conviteCache.itens = []; return; }
+    try { conviteCache.itens = await api('/convites', { automatico: true }); conviteCache.erro = ''; } catch (e) {
+      conviteCache.itens = []; conviteCache.erro = e && e.status === 403 ? '' : 'Não foi possível ver os cadastros recebidos pelo link.';
+    }
+    if (caixaConvites && caixaConvites.isConnected) caixaConvites.replaceChildren(...secaoConvites());
+  }
+  const mesmoDocumento = (doc) => { const d = D.digitos(doc || ''); return d ? S.dados.fornecedores.find((f) => D.digitos(f.documento || '') === d) : null; };
+  /** Aprovar: o servidor entrega os dados uma última vez (e os apaga de lá); o fornecedor nasce aqui e abre para revisar e completar. */
+  async function decidirConvite(c, aprovar) {
+    try {
+      const r = await apiConvites()('/convites/' + c.id + '/decidir', { metodo: 'POST', corpo: { aprovar } });
+      if (aprovar && r.dados) {
+        const v = r.dados;
+        const id = S.novoId('f');
+        const ok = S.transacao((d) => {
+          d.fornecedores.push({
+            id, categorias: v.categorias, tipoPessoa: v.tipoPessoa, nome: v.nome || v.razaoSocial, razaoSocial: v.tipoPessoa === 'fisica' ? '' : v.razaoSocial,
+            documento: v.documento, regimeTributario: '', endereco: { ...v.endereco }, contatoNome: v.contatoNome, whatsapp: v.whatsapp, email: v.email,
+            vendedorAniversario: '', contatoMesmo: v.tipoPessoa === 'fisica', origemCadastro: 'link', situacao: 'ativo',
+          });
+        });
+        if (!ok) { U.avisar('Aprovado, mas não foi possível salvar neste navegador. Cadastre à mão: ' + v.nome); return; }
+        conviteCache.itens = conviteCache.itens.filter((x) => x.id !== c.id);
+        renderFornecedores();
+        U.avisar('Fornecedor cadastrado. Confira e complete o cadastro.');
+        editarFornecedor(S.dados.fornecedores.find((f) => f.id === id));
+      } else {
+        U.avisar('Cadastro recusado. Os dados enviados foram apagados.');
+      }
+    } catch (e) { U.avisar(e && e.message ? e.message : 'Não foi possível concluir.'); }
+    carregarConvites();
+  }
+  function secaoConvites() {
+    const recebidos = conviteCache.itens.filter((c) => c.situacao === 'recebido' && c.dados);
+    const abertos = conviteCache.itens.filter((c) => c.situacao === 'aberto');
+    if (!recebidos.length && !abertos.length && !conviteCache.erro) return [];
+    const sec = U.secao('Cadastros recebidos pelo link', recebidos.length || undefined);
+    sec.classList.add('compras-convites');
+    if (conviteCache.erro) sec.append(el('p', 'profiles-note', conviteCache.erro));
+    recebidos.forEach((c) => {
+      const v = c.dados;
+      const quadro = el('div', 'account-status compras-situacao-quadro compras-recebido');
+      quadro.append(el('strong', null, v.nome), el('span', null, [(v.tipoPessoa === 'fisica' ? 'CPF ' : 'CNPJ ') + v.documento, v.razaoSocial].filter(Boolean).join(' · ')));
+      quadro.append(el('span', null, [v.categorias.map((x) => (x === 'produto' ? 'Produto' : 'Serviço')).join(' e '), v.contatoNome, v.whatsapp, v.email].filter(Boolean).join(' · ')));
+      const end = v.endereco || {};
+      const linhaEnd = [[end.logradouro, end.numero, end.complemento].filter(Boolean).join(', '), end.bairro, end.cidade && end.cidade + (end.uf ? '/' + end.uf : ''), end.cep].filter(Boolean).join(' · ');
+      if (linhaEnd) quadro.append(el('span', null, linhaEnd));
+      quadro.append(el('small', 'profiles-note', 'Recebido em ' + quando(c.recebidoEm) + '.'));
+      const igual = mesmoDocumento(v.documento);
+      if (igual) quadro.append(U.situacao('Já existe fornecedor com este documento: ' + igual.nome, 'atencao'));
+      const acoes = el('div', 'compras-recebido-acoes');
+      acoes.append(
+        botao('Recusar', () => U.confirmar('Recusar cadastro', 'Recusar o cadastro de ' + v.nome + '? Os dados enviados serão apagados.', 'Recusar', () => decidirConvite(c, false), coresF())),
+        botao('Aprovar e revisar', () => decidirConvite(c, true), 'btn'),
+      );
+      quadro.append(acoes);
+      sec.append(quadro);
+    });
+    if (abertos.length) {
+      sec.append(el('small', 'profiles-note', abertos.length + (abertos.length === 1 ? ' link enviado aguardando o fornecedor:' : ' links enviados aguardando o fornecedor:')));
+      abertos.forEach((c) => {
+        const linha = el('div', 'compras-recebido-aberto');
+        linha.append(el('span', null, 'Por ' + (NOME_CANAL[c.canal] || c.canal) + ', em ' + quando(c.criadoEm) + ' · vale até ' + quando(c.expiraEm)),
+          botao('Cancelar link', async () => {
+            try { await apiConvites()('/convites/' + c.id + '/cancelar', { metodo: 'POST' }); U.avisar('Link cancelado: ele não abre mais.'); } catch (e) { U.avisar(e && e.message ? e.message : 'Não foi possível cancelar.'); }
+            carregarConvites();
+          }));
+        sec.append(linha);
+      });
+    }
+    return [sec];
   }
   const telasF = {};
   let origemF = 'mer';
@@ -289,6 +407,7 @@
     }
     telasF[origemF].ativar();
     renderFornecedores();
+    carregarConvites(true);
   }
   function renderFornecedores() {
     const tela = telasF[origemF];
@@ -354,8 +473,11 @@
         acoes: { rotulo: f.nome, lista: linhas, aoEditar: () => editarFornecedor(f), aoExcluir: () => excluirFornecedor(f) },
       }));
     });
+    caixaConvites = el('div', 'compras-convites-caixa');
+    caixaConvites.append(...secaoConvites());
     tela.body.replaceChildren(
       busca,
+      caixaConvites,
       U.infoDaLista(sec, lista.length + ' fornecedor(es), os mesmos em Despesas e em Mercadorias. ' + (incompletos ? incompletos + ' ativo(s) com cadastro a completar (toque para editar). ' : '') + (semWhats ? semWhats + ' ativo(s) sem WhatsApp válido não podem receber cotação. ' : '') + 'Fornecedor já usado em cotação, pedido, compra ou peça não é excluído: a lixeira inativa.', 'fornecedores'),
     );
   }

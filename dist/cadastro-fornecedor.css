@@ -1,0 +1,33 @@
+/* Página pública do link de cadastro do fornecedor (P-29). Sem login; só esta página, o ui-foundation.css e o field-validation.js.
+   Cor de Mercadorias (verde), a mesma da página de cotação do fornecedor. Tema escuro pelo aparelho. */
+:root { --menu-accent: #22c55e; --cf-tinta: #12672e; --cf-fundo: #f5f5f7; --cf-cartao: #fff; --cf-linha: #dedee3; --cf-texto: #3f3f46; --cf-fraco: #71717a; }
+@media (prefers-color-scheme: dark) {
+  :root { --cf-tinta: #86efac; --cf-fundo: #18181b; --cf-cartao: #232327; --cf-linha: #3f3f46; --cf-texto: #e4e4e7; --cf-fraco: #a1a1aa;
+    --ui-label-color: #d4d4d8; --ui-input-color: #f4f4f5; --ui-placeholder: #a1a1aa; --ui-control-bg: #2a2a2f; --ui-border-base: #52525b; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--cf-fundo); color: var(--cf-texto); font: 400 var(--ui-text)/var(--ui-text-line) var(--ui-font); }
+.cf-topo { background: var(--menu-accent); color: #fff; padding: 16px max(16px, env(safe-area-inset-left)); }
+.cf-topo h1 { margin: 0; font: var(--ui-title-weight) var(--ui-title)/var(--ui-title-line) var(--ui-font); }
+.cf-topo p { margin: 2px 0 0; font-size: var(--ui-subtitle); line-height: var(--ui-subtitle-line); }
+.cf-conteudo { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+.cf-cartao { background: var(--cf-cartao); border: 1px solid var(--cf-linha); border-radius: 12px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+.cf-cartao h2 { margin: 0; font: var(--ui-section-title-weight) var(--ui-section-title)/var(--ui-section-title-line) var(--ui-font); color: var(--cf-tinta); }
+.cf-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.cf-campo { display: grid; gap: 6px; min-width: 0; font-size: var(--ui-label); line-height: 18px; color: var(--ui-label-color); }
+.cf-campo input, .cf-campo select {
+  width: 100%; min-height: var(--ui-field-height); border: 1px solid var(--ui-border-base); border-radius: var(--ui-field-radius); padding: 10px 12px;
+  font: 400 16px/20px var(--ui-font); background: var(--ui-control-bg); color: var(--ui-input-color);
+}
+.cf-campo input:focus, .cf-campo select:focus { outline: 2px solid var(--menu-accent); outline-offset: 1px; }
+.cf-campo input[aria-invalid="true"] { border-color: var(--ui-situacao-erro); }
+.cf-opcoes { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.cf-opcoes legend { padding: 0; margin-bottom: 6px; font-size: var(--ui-label); color: var(--ui-label-color); }
+.cf-opcao { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--ui-border-base); border-radius: var(--ui-field-radius); background: var(--ui-control-bg); cursor: pointer; }
+.cf-opcao input { width: 20px; height: 20px; margin: 0; accent-color: var(--menu-accent); }
+.cf-nota { margin: 0; font-size: var(--ui-note); line-height: 15px; color: var(--cf-fraco); }
+.cf-erro { margin: 0; color: var(--ui-situacao-erro); font-weight: 500; }
+.cf-acoes { display: flex; justify-content: flex-end; gap: 8px; position: sticky; bottom: 0; background: var(--cf-fundo); padding: 10px 0 max(10px, env(safe-area-inset-bottom)); }
+.cf-botao { font: 600 13px/18px var(--ui-font); min-height: 44px; padding: 10px 18px; border-radius: var(--ui-field-radius); border: 1px solid var(--menu-accent); background: var(--menu-accent); color: #fff; cursor: pointer; }
+.cf-botao:disabled { opacity: .5; cursor: not-allowed; }
+.cf-oculto { display: none; }

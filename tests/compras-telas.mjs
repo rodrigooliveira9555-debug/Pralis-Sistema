@@ -239,7 +239,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await dp.locator('.compras-etapas-nav button', { hasText: 'Salvar' }).click();
   await p.waitForFunction(() => !document.querySelector('dialog.compras-dialog[open]'));
   ok(await p.evaluate(() => CicluzComprasDados.dados.fornecedores.some((f) => f.documento === '11.444.777/0001-61' && f.tipoPessoa === 'juridica' && f.vendedorAniversario === '03-15' && f.categorias.join() === 'servico' && f.prestadores.length === 2 && f.prestadores[0].funcoes.length === 2 && f.prestadores[0].whatsapp === f.whatsapp && f.prestadores[1].nome.toUpperCase() === 'SEGUNDO PRESTADOR TESTE')), 'Segundo fornecedor salvo com CNPJ, categoria Serviço e dois prestadores (o 1º espelha o contato, com duas funções)');
-  // Enviar link para cadastro (P-29): o botão e o painel existem; o envio fica desligado, sem abrir nada.
+  // Enviar link para cadastro (P-29): sem login (este teste não tem servidor) o link não é gerado e nada abre. O envio de verdade
+  // está em tests/fornecedor-link-navegador.mjs.
   const enviarF = p.locator('.view.show button[aria-label="Enviar link para cadastro"]');
   await enviarF.click();
   const painelF = p.locator('.view.show .compras-enviar-painel');
@@ -253,14 +254,14 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(await painelF.getByLabel('Hora', { exact: true }).isVisible(), 'O prazo aceita data e hora');
   for (const canal of ['WhatsApp', 'E-mail', 'SMS']) {
     await painelF.locator('button[aria-label="Enviar por ' + canal + '"]').click();
-    ok((await painelF.locator('[role=status]').textContent()).includes('ainda não está ativo') && p.context().pages().length === 1, canal + ': o envio está desligado e nada é aberto');
+    ok((await painelF.locator('[role=status]').textContent()).includes('Entre no sistema') && p.context().pages().length === 1, canal + ': sem login o link não é gerado e nada é aberto');
   }
   await painelF.locator('button[aria-label="Fechar"]').click();
   ok(await painelF.isHidden(), 'A seta fecha o painel');
   // DES - Fornecedores abre o mesmo cadastro, na cor de Despesas
   await p.evaluate(() => CicluzCompras.abrir('fornecedores-des'));
   ok(await p.locator('#despesas-fornecedores.show').count() === 1 && (await p.locator('#despesas-fornecedores .head h2').textContent()) === 'DES - Fornecedores' && await p.locator('#despesas-fornecedores .compras-linha', { hasText: 'Prestador Serviço Teste' }).count() === 1, 'DES - Fornecedores mostra os mesmos fornecedores');
-  ok((await p.locator('#despesas-fornecedores .compras-content button.btn').allTextContents()).map((t) => t.trim()).join('|') === 'Novo Fornecedor|Enviar|Contratos' && await p.locator('#despesas-fornecedores .compras-content input[type=search]').count() === 0, 'No cabeçalho da lista: Novo Fornecedor, Enviar e Contratos; a busca é a do rodapé');
+  ok((await p.locator('#despesas-fornecedores .compras-content button.btn').allTextContents()).map((t) => t.trim()).join('|') === 'Novo Fornecedor|Enviar|Só gerar e copiar o link|Contratos' && await p.locator('#despesas-fornecedores .compras-content input[type=search]').count() === 0, 'No cabeçalho da lista: Novo Fornecedor, Enviar (com o Só gerar e copiar o link no painel) e Contratos; a busca é a do rodapé');
   ok((await p.locator('#despesas-fornecedores .compras-linha.com-acoes', { hasText: 'Prestador Serviço Teste' }).locator('.c-categoria').textContent()) === 'Serviço', 'A linha mostra a categoria marcada');
   // Setinha do título oculta e mostra a coluna (preferência do aparelho)
   const setaRamo = p.locator('#despesas-fornecedores .compras-linha-cabecalho .c-ramo .compras-coluna-seta');

@@ -26,8 +26,7 @@ const publico = (method: "GET" | "POST", token: string, payload?: object) =>
 const CADASTRO = {
   tipoPessoa: "juridica", categorias: ["produto"], nome: "Moinho Exemplo", razaoSocial: "Moinho Exemplo Ltda", documento: "11.222.333/0001-81",
   contatoNome: "Atendente Exemplo", whatsapp: "(11) 90000-0000", email: "vendas@exemplo.invalid",
-  endereco: { cep: "01000-000", logradouro: "Rua Exemplo", numero: "10", complemento: "", bairro: "Centro", cidade: "São Paulo", uf: "SP" },
-  observacao: ""
+  endereco: { cep: "01000-000", logradouro: "Rua Exemplo", numero: "10", complemento: "", bairro: "Centro", cidade: "São Paulo", uf: "SP" }
 };
 
 describe("link de cadastro do fornecedor (0023)", () => {
@@ -107,7 +106,7 @@ describe("link de cadastro do fornecedor (0023)", () => {
     const { token } = (await pedir(adm.cookie, "POST", "/api/convites", { canal: "link", prazo: { tipo: "dias-uteis", dias: 1 } })).json().data;
     const fora = await app.inject({ method: "POST", url: `/api/publico/convites/${token}`, headers: { origin: "https://outro.invalid" }, payload: CADASTRO });
     expect(fora.statusCode).toBe(403);
-    const grande = await publico("POST", token, { ...CADASTRO, observacao: "x".repeat(40 * 1024) });
+    const grande = await publico("POST", token, { ...CADASTRO, razaoSocial: "x".repeat(40 * 1024) });
     expect(grande.statusCode).toBe(413);
     expect((await publico("POST", token, CADASTRO)).statusCode).toBe(200);
   });

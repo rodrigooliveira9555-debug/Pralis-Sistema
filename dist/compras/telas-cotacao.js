@@ -137,7 +137,7 @@
       if (e.situacao === 'comprado') acoes.append(U.situacao(e.modo === 'automatica' ? 'Comprado automaticamente' : 'Comprado', 'positivo'));
       // Simulação do link do WhatsApp: quem ainda não respondeu pode ser respondido daqui, na página do fornecedor.
       if ((e.situacao === 'aguardando' || e.situacao === 'cotado') && rod.status === 'aberta') {
-        acoes.append(botao('Responder como fornecedor', () => window.open(linkFornecedor(c.token), '_blank', 'noopener')));
+        acoes.append(botao('Responder como fornecedor', () => U.abrirFora(linkFornecedor(c.token))));
       }
       linha.append(info, acoes);
       return linha;
@@ -242,7 +242,7 @@
             icone: 'fornecedor', titulo: f.nome, detalhe: c.itens.length + ' item(ns) · ' + f.whatsapp,
             direita: [U.situacao(st[0], st[1]),
               botao('Copiar link', () => { navigator.clipboard?.writeText(linkFornecedor(c.token)).then(() => U.avisar('Link copiado.'), () => U.avisar(linkFornecedor(c.token))); }),
-              botao('Abrir como fornecedor', () => window.open(linkFornecedor(c.token), '_blank', 'noopener'), 'btn')],
+              botao('Abrir como fornecedor', () => U.abrirFora(linkFornecedor(c.token)), 'btn')],
           }));
         });
         form.append(lista, U.nota('No sistema real o fornecedor recebe o link pelo WhatsApp. Aqui, "Abrir como fornecedor" mostra a página que ele vê: responda lá e a cotação volta para esta tela.'));

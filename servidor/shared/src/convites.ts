@@ -43,8 +43,7 @@ export const cadastroFornecedorPublicoSchema = z.object({
   endereco: z.object({
     cep: texto(9).default(""), logradouro: texto(160).default(""), numero: texto(20).default(""), complemento: texto(80).default(""),
     bairro: texto(80).default(""), cidade: texto(80).default(""), uf: z.union([z.literal(""), z.string().regex(/^[A-Z]{2}$/, "UF com duas letras.")]).default("")
-  }).strict().default({ cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" }),
-  observacao: texto(500).default("")
+  }).strict().default({ cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" })
 }).strict().superRefine((v, ctx) => {
   if (v.tipoPessoa === "fisica" && !cpfValido(v.documento)) ctx.addIssue({ code: "custom", path: ["documento"], message: "CPF inválido." });
   if (v.tipoPessoa === "juridica" && !cnpjValido(v.documento)) ctx.addIssue({ code: "custom", path: ["documento"], message: "CNPJ inválido." });
