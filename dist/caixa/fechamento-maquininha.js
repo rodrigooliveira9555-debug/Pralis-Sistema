@@ -12,54 +12,91 @@
   const { moeda, centavos } = C;
   const { ctx: K, dl, linhaSituacao, cadeado, fmt, CAMPOS_FOLHA, FORMAS_CARTAO, pralis, lidoNoPdv } = window.CicluzCaixaFechamentoComum;
   const { quadro, secao } = C.pecas();
-  const { linhaCampo, linhaLeitura } = C;
+  const { linhaCampo, linhaLeitura, formulario } = C;
   const P = (window.CicluzCaixaFechamentoPartes = window.CicluzCaixaFechamentoPartes || {});
 
-  /* ---------- Etapa 2: Maquininha ---------- */
+  /* ---------- Etapa 2: Maquininhas ---------- */
 
-  /** Cada etapa devolve a lista de grupos (nós) que a tela coloca no formulário. */
-  function etapa2(f) {
-    const m = f.maq;
-    const a = C.estado.abertura;
+  const FORMAS = FORMAS_CARTAO.map(([k]) => k);
+
+  /**
+   * Leitura SIMULADA dos relatórios (no principal, uma IA lê cada um): reparte o cartão do PDV entre as maquininhas que já têm relatório, para a soma bater com o PDV
+   * (a primeira fica com 70%, as outras dividem o resto; a última leva a sobra de centavos). Os valores lidos ficam travados. Com uma só, ela lê tudo.
+   */
+  function lerRelatorios(m) {
+    const p = lidoNoPdv();
+    const lidas = m.itens.filter((i) => i.comprovante);
+    lidas.forEach((i) => { i.valores = { credito: '', debito: '', pix: '', voucher: '' }; i.travados = true; });
+    FORMAS.forEach((k) => {
+      const total = p[k] || 0;
+      let resto = total;
+      lidas.forEach((i, j) => {
+        const fatia = j === lidas.length - 1 ? resto : j === 0 ? Math.round(total * 0.7) : Math.floor((total - Math.round(total * 0.7)) / (lidas.length - 1));
+        i.valores[k] = fmt(fatia);
+        resto -= fatia;
+      });
+    });
+  }
+
+  function dialogoAdicionar(m, livres) {
+    C.dialogo({
+      padrao: true,
+      titulo: 'Adicionar maquininha',
+      subtitulo: 'Outra maquininha usada neste caixa durante o dia.',
+      rotuloSalvar: 'Adicionar',
+      montar: (form) => {
+        const sel = U.seletor(livres.map((x) => [x.id, x.rotulo]), '', 'Escolha…');
+        sel.required = true;
+        form.append(formulario(secao('Maquininha', quadro(linhaCampo('Maquininha', sel, true)),
+          U.nota('Use quando a maquininha falhou, descarregou ou foi trocada durante o dia: o cartão vendido neste caixa tem de bater com a soma dos relatórios de todas.'))));
+        return { sel };
+      },
+      salvar: ({ sel }) => {
+        const x = livres.find((l) => l.id === sel.value);
+        if (!x) return 'Escolha a maquininha.';
+        m.itens.push({ id: x.id, rotulo: x.rotulo, comprovante: null, valores: null });
+        K.atualizar();
+      },
+    });
+  }
+
+  function blocoMaquininha(m, it, i) {
     const ac = el('div', 'caixa-acoes caixa-acoes-esq');
     // Anexar já lê (P-66): sem botão "Ler"; os valores lidos ficam travados (simulado na casca, IA no principal).
-    ac.append(botao(m.comprovante ? 'Trocar relatório (simulado)' : 'Anexar relatório (simulado)', () => {
-      const p = lidoNoPdv();
-      m.comprovante = 'relatorio-maquininha.jpg';
-      m.valores = { credito: fmt(p.credito), debito: fmt(p.debito), pix: fmt(p.pix), voucher: fmt(p.voucher) };
-      m.travados = true; m.salvo = false; // novo relatório invalida a conferência salva
+    ac.append(botao(it.comprovante ? 'Trocar relatório (simulado)' : 'Anexar relatório (simulado)', () => {
+      it.comprovante = 'relatorio-maquininha-' + (i + 1) + '.jpg';
+      lerRelatorios(m);
       K.atualizar();
     }, 'btn secondary'));
-    const nos = [secao('Maquininha', quadro(linhaSituacao('Situação', m.salvo ? 'Revisado' : 'Pendente', m.salvo ? 'positivo' : 'atencao'), linhaLeitura('Maquininha deste caixa', a.maquininha), linhaLeitura('Relatório anexado', m.comprovante || 'Nenhum')),
-      U.nota('É a maquininha escolhida na abertura e não pode ser trocada aqui. A leitura é o acumulado do dia (na tarde, desconta a manhã; não simulado na casca).'), ac)];
-    if (m.comprovante) {
-      m.valores = m.valores || { credito: '', debito: '', pix: '', voucher: '' };
+    if (i > 0) ac.append(botao('Remover maquininha', () => { m.itens.splice(i, 1); lerRelatorios(m); K.atualizar(); }, 'btn secondary caixa-perigo'));
+    const nos = [secao('Maquininha ' + (i + 1) + ' · ' + it.rotulo, quadro(linhaLeitura('Relatório anexado', it.comprovante || 'Nenhum')),
+      ...(i === 0 ? [U.nota('É a maquininha escolhida na abertura. A leitura é o acumulado do dia (na tarde, desconta a manhã; não simulado na casca).')] : []), ac)];
+    if (it.comprovante) {
       const linhas = FORMAS_CARTAO.map(([k, rotulo]) => {
-        const i = C.mascaraDinheiro(entrada('text', m.valores[k], { inputMode: 'decimal', placeholder: '0,00', readOnly: m.travados && m.valores[k] !== '', autocomplete: 'off' }));
-        i.oninput = () => { m.valores[k] = i.value; m.salvo = false; };
-        return linhaCampo(rotulo, i, true);
+        const inp = C.mascaraDinheiro(entrada('text', it.valores[k], { inputMode: 'decimal', placeholder: '0,00', readOnly: true, autocomplete: 'off' }));
+        return linhaCampo(rotulo, inp, true);
       });
-      nos.push(secao('Acumulado do dia na maquininha (R$)', quadro(...linhas),
+      nos.push(secao('Acumulado do dia · maquininha ' + (i + 1) + ' (R$)', quadro(...linhas),
         cadeado('Valores lidos do relatório ficam travados: na maquininha não há correção manual (decisão do Marco, 29/10).')));
     }
-    const msg = el('div', 'caixa-pendencias');
-    msg.setAttribute('role', 'alert');
-    if (K.erroMaq) msg.append(el('b', null, K.erroMaq));
-    const acoes = el('div', 'caixa-acoes');
-    acoes.append(botao('Salvar conferência da maquininha', salvarMaq, 'btn'));
-    nos.push(msg, acoes);
     return nos;
   }
 
-  function salvarMaq() {
-    const m = C.estado.fechamento.maq;
-    K.erroMaq = '';
-    if (!m.comprovante) K.erroMaq = 'Anexe o relatório da maquininha antes de salvar.';
-    else if (FORMAS_CARTAO.some(([k]) => centavos(m.valores[k]) === null)) K.erroMaq = 'Informe crédito, débito, Pix e voucher no relatório da maquininha.';
-    if (K.erroMaq) return K.atualizar();
-    m.salvo = true;
-    U.avisar('Conferência da maquininha salva.');
-    K.atualizar();
+  /** Cada etapa devolve a lista de grupos (nós) que a tela coloca no formulário. Não há "salvar conferência": o relatório de cada maquininha lê ao anexar e vale na hora. */
+  function etapa2(f) {
+    const m = f.maq;
+    const livres = C.maquininhas().filter((x) => !m.itens.some((i) => i.id === x.id));
+    const lidas = m.itens.filter((i) => i.comprovante).length;
+    const nos = [secao('Maquininhas deste caixa', quadro(linhaSituacao('Relatórios anexados', lidas + ' de ' + m.itens.length, lidas === m.itens.length ? 'positivo' : 'atencao'), linhaLeitura('Maquininhas usadas', String(m.itens.length))),
+      U.nota('A primeira é a escolhida na abertura. Se uma falhar, descarregar ou for trocada durante o dia, adicione a outra: a soma dos relatórios de todas tem de bater com o cartão vendido neste caixa (conferido no relatório final).'))];
+    m.itens.forEach((it, i) => nos.push(...blocoMaquininha(m, it, i)));
+    const mais = el('div', 'caixa-acoes caixa-acoes-esq');
+    const b = botao('Adicionar outra maquininha', () => dialogoAdicionar(m, livres), 'btn secondary');
+    b.disabled = !livres.length;
+    if (!livres.length) b.title = 'Não há outra maquininha cadastrada em VND - Tipos de Operadoras Cartões.';
+    mais.append(b);
+    nos.push(mais);
+    return nos;
   }
 
   /* ---------- Etapa 3: Relatório final (Folha × PDV × Maquininha) ---------- */
@@ -67,46 +104,29 @@
   function etapa3(f) {
     if (!f.relatorioGerado || !f.folha.campos) return [secao('Relatório final', U.nota('Gere o relatório de vendas na etapa 1 (com a folha lida) para comparar Folha × PDV × Maquininha.'))];
     const p = pralis();
-    const maqVal = f.maq.salvo ? f.maq.valores : null;
-    const linhas = CAMPOS_FOLHA.filter(([, , comp]) => comp).map(([k, rotulo]) => {
-      const folha = centavos(f.folha.campos[k]);
-      const pdv = p[k];
+    const somaMaq = C.somaMaquininhas(f.maq);
+    const todasLidas = f.maq.itens.length > 0 && f.maq.itens.every((i) => i.comprovante);
+    const maqVal = todasLidas ? Object.fromEntries(Object.entries(somaMaq).map(([k, v]) => [k, fmt(v)])) : null; // a soma dos relatórios de todas as maquininhas do caixa
+    const FORMAS_PAG = ['credito', 'debito', 'dinheiro', 'pix', 'voucher', 'total'];
+    const comparaveis = CAMPOS_FOLHA.filter(([, , comp]) => comp);
+    const linhaDe = ([k, rotulo]) => {
       const cartao = FORMAS_CARTAO.some(([kk]) => kk === k);
-      const maq = cartao ? (maqVal ? centavos(maqVal[k]) : null) : undefined;
-      const problemas = [];
-      let maior = 0;
-      if (folha === null) problemas.push('Sem valor na folha');
-      else if (folha !== pdv) { problemas.push('Folha ' + moeda(Math.abs(folha - pdv)) + (folha > pdv ? ' a mais' : ' a menos') + ' que o PDV'); maior = Math.max(maior, Math.abs(folha - pdv)); }
-      if (cartao) {
-        if (maq === null) problemas.push('Maquininha sem leitura');
-        else if (maq !== pdv) { problemas.push('Maquininha ' + moeda(Math.abs(maq - pdv)) + (maq > pdv ? ' a mais' : ' a menos') + ' que o PDV'); maior = Math.max(maior, Math.abs(maq - pdv)); }
-      }
-      return { k, rotulo, folha, pdv, maq, problemas, maior };
-    });
-    const paraConferir = linhas.filter((l) => l.problemas.length).length;
-    // A comparação lado a lado (Folha, PDV, Maquininha, Situação) é uma tabela, não um formulário: segue como está.
+      return C.compararLinha({ rotulo, folha: centavos(f.folha.campos[k]), pdv: p[k], maq: cartao ? (maqVal ? centavos(maqVal[k]) : null) : undefined });
+    };
+    const formas = comparaveis.filter(([k]) => FORMAS_PAG.includes(k)).map(linhaDe);
+    const outros = comparaveis.filter(([k]) => !FORMAS_PAG.includes(k)).map(linhaDe);
+    const paraConferir = [...formas, ...outros].filter((l) => l.problemas.length).length;
     const s = U.secao('Folha × PDV × Maquininha');
     s.querySelector('.compras-secao-cab').append(U.situacao(paraConferir ? plural(paraConferir) + ' para conferir' : 'Tudo confere', paraConferir ? 'atencao' : 'positivo'));
-    const tabela = U.tabela(
-      [
-        ['Campo', (l) => l.rotulo],
-        ['Folha', (l) => (l.folha === null ? '—' : moeda(l.folha)), 'caixa-num'],
-        ['PDV', (l) => moeda(l.pdv), 'caixa-num'],
-        ['Maquininha', (l) => (l.maq === undefined ? '—' : l.maq === null ? 'sem leitura' : moeda(l.maq)), 'caixa-num'],
-        ['Situação', (l) => {
-          const w = el('span', 'caixa-situacao-linha');
-          if (!l.problemas.length) { w.append(U.situacao('✓ Confere', 'positivo')); return w; }
-          w.append(U.situacao(l.maior ? '▲▼ Diferença ' + moeda(l.maior) : 'Sem valor', 'negativo'), el('small', null, l.problemas.join(' · ')));
-          return w;
-        }],
-      ],
-      linhas
-    );
     const api = f.totaisApi;
     const fonte = api && api.fonte === 'api' && api.totais
       ? 'Valores do PDV: API de vendas (VND - API Vendas Geral TNP / CREARE), da abertura (' + C.estado.abertura.abertoEm + ') até ' + api.em + '.' + (api.totais.outros ? ' Outras formas na API, fora das cinco acima: ' + moeda(api.totais.outros) + '.' : '')
       : 'Valores do PDV simulados na demonstração (a API de vendas não respondeu).';
-    s.append(tabela, U.nota(fonte), U.nota('Esta etapa só informa: divergência de folha ou de maquininha não bloqueia o fechamento nem vira quebra. Só a diferença da contagem física gera quebra.'));
+    s.append(U.nota('Como ler: a Folha é o que o relatório de fechamento do PDV imprimiu; o PDV é o que o PDV vendeu (API de vendas) e é a referência; a Maquininha é a soma dos relatórios das maquininhas (só cartão, Pix e voucher). Cada linha compara a Folha e a Maquininha com o PDV, sem tolerância.'),
+      el('h4', 'caixa-subtitulo', 'Formas de pagamento'), C.comparativo(formas),
+      el('h4', 'caixa-subtitulo', 'Outros campos'), C.comparativo(outros, { comMaquininha: false }),
+      U.nota(fonte), ...(f.maq.itens.length > 1 ? [U.nota('Maquininha = soma dos relatórios de ' + f.maq.itens.map((i) => i.rotulo).join(' + ') + '.')] : []),
+      U.nota('Esta etapa só informa: divergência de folha ou de maquininha não bloqueia o fechamento nem vira quebra. Só a diferença da contagem física gera quebra.'));
 
     const campos = f.folha.campos;
     const soma = ['clientes', 'credito', 'debito', 'dinheiro', 'pix', 'voucher'].reduce((t, k) => t + (centavos(campos[k]) || 0), 0);

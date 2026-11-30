@@ -163,6 +163,7 @@
       // O grupo e o subgrupo vêm da tela do grupo no Criar / Lançar (29/11/2026): aqui só aparecem, sem perguntar de novo.
       linhaLeitura('Grupo de vendas', g ? g.nome : '—'),
       linhaLeitura('Subgrupo de vendas', subgrupoAtual() ? subgrupoAtual().nome : '—'),
+      linhaLeitura('Usuário logado', operador()),
       ...(hw ? [linhaLeitura('Hardware', hw.rotulo)] : []),
       ...(p ? linhasDoPeriodo() : []),
       maqs.length ? escolha('Maquininha de cartão', maqs.map((m) => [m.id, m.rotulo]), 'maquininha', render) : linha('Maquininha de cartão *', valorDa('Nenhuma cadastrada')),

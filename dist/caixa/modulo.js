@@ -301,11 +301,19 @@
     etapa: 1, gerente: '', gerenteOk: false, corte: hora(),
     contagem: { especie: '', moedas: '', registrada: null }, // registrada = { total, esperado, diferenca, correcoes[] }
     folha: { anexo: null, campos: null, travados: true, correcao: '', periodoDe: '' }, relatorioGerado: false,
-    maq: { comprovante: null, valores: null, travados: true, salvo: false }, folhaFechamento: null, lacre: '', observacao: '', resultado: null,
+    // Maquininhas do caixa (P-66, Washington, 30/11/2026): a da abertura e, se uma falhar, descarregar ou for trocada no dia, quantas mais forem usadas; a SOMA dos relatórios tem de bater com o cartão vendido.
+    maq: { itens: [{ id: estado.abertura.maquininhaId, rotulo: estado.abertura.maquininha, comprovante: null, valores: null }] }, folhaFechamento: null, lacre: '', observacao: '', resultado: null,
   });
   /** "Encerrar vendas": grava o corte e abre o fechamento (sem volta). */
   function iniciarFechamento() { estado.status = 'em_fechamento'; estado.fechamento = novoFechamento(); }
   const diferencaDe = (contado, esperado) => contado - esperado;
+  /** Soma, em centavos, dos relatórios de todas as maquininhas do fechamento: { credito, debito, pix, voucher }. Maquininha sem relatório conta zero. */
+  function somaMaquininhas(maq) {
+    const s = { credito: 0, debito: 0, pix: 0, voucher: 0 };
+    (maq.itens || []).forEach((i) => { if (i.valores) Object.keys(s).forEach((k) => { s[k] += centavos(i.valores[k]) || 0; }); });
+    return s;
+  }
+  const reais = (c) => (c / 100).toFixed(2).replace('.', ',');
 
   /** Conclui o fechamento (regras do `fecharCaixa` do principal, na ordem do servidor). Devolve erro (string) ou null. */
   function fecharCaixa({ lacre: lacreInformado, observacao }) {
@@ -317,7 +325,7 @@
     if (!f.folhaFechamento) return 'Anexe ao menos uma foto da folha de fechamento antes de fechar o caixa.';
     if (!f.relatorioGerado) return 'Gere o relatório completo de vendas antes de fechar o caixa.';
     if (!f.contagem.registrada) return 'Informe a contagem física (cédulas e moedas) em Vendas e gere o relatório antes de fechar o caixa.';
-    if (!f.maq.salvo) return 'Salve a conferência da maquininha antes de fechar o caixa.';
+    if (f.maq.itens.some((i) => !i.comprovante)) return 'Anexe o relatório de cada maquininha antes de fechar o caixa.';
     if (pendentesSemLacre().length) return 'Há dinheiro sem lacre aguardando confirmação neste caixa. Confirme o recebimento ou marque “Não recebi” antes de fechar.';
     const r = resumo();
     const esperado = r.saldo; // recalculado no fechamento, como no servidor
@@ -338,7 +346,7 @@
       observacao: String(observacao || '').trim(), retornoId, conferencias: [], anexos: { folha: 1, creare: 1, comprovantes: 1 }, desta_sessao: true,
       // Retrato do que o dossiê mostra (a tela de Fechamentos não lê o turno vivo, que some ao recomeçar).
       contagem: { especie: f.contagem.registrada.especie, moedas: f.contagem.registrada.moedas, total: contado, correcoes: f.contagem.registrada.correcoes.slice() },
-      folha: { campos: { ...f.folha.campos }, correcao: f.folha.correcao.trim() }, maquininha: { ...f.maq.valores },
+      folha: { campos: { ...f.folha.campos }, correcao: f.folha.correcao.trim() }, maquininha: Object.fromEntries(Object.entries(somaMaquininhas(f.maq)).map(([k, v]) => [k, reais(v)])), maquininhas: f.maq.itens.map((i) => ({ rotulo: i.rotulo, valores: { ...i.valores } })),
       pdvForma: Object.fromEntries(['Crédito', 'Débito', 'Dinheiro', 'Pix', 'Voucher'].map((n) => [n, (r.porForma.find((x) => x[0] === n) || [n, 0])[1]])),
       paradas: estado.turno.paradas.map((p) => ({ ...p })), canceladas: estado.turno.canceladas.length,
       pelaPrimeiraVenda: Boolean(a.pelaPrimeiraVenda), saidas: estado.turno.saidas.map((s) => ({ ...s })), periodoFolha: f.folha.periodoDe,
@@ -430,7 +438,7 @@
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
-    registrarSaida, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
+    somaMaquininhas, registrarSaida, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
     cards: (grupo = 'caixa') => CARDS.filter((c) => c[0] === grupo).map(([, id, t, d]) => [t, d, 'caixa:' + id]),
     icone: () => U.svg(ICONE),
     voltar, voltarLancamentos: voltar, voltarVendas,
