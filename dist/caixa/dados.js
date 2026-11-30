@@ -31,7 +31,7 @@
    */
   function postoDaSessao() {
     try {
-      const x = ((JSON.parse(sessionStorage.getItem('cicluz-sync-aba') || 'null') || {}).perfil || {}).posto;
+      const x = window.CicluzSessao && window.CicluzSessao.posto; // administrador nunca é posto (cicluz-sessao.js)
       if (!x || !x.pdv || !x.turno) return null;
       return { pdv: Number(x.pdv), turno: x.turno === 'tarde' ? 'T' : 'M' };
     } catch (e) { return null; }
