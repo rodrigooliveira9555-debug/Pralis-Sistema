@@ -84,7 +84,7 @@
   const vendasDinheiro = () => (!estado.turno ? 0 : estado.turno.vendas.reduce((s, v) => s + v.formas.filter((f) => f[0] === 'Dinheiro').reduce((x, f) => x + f[1], 0), 0));
 
   /** Despesas, mercadorias e retiradas pagas com o DINHEIRO DO CAIXA neste turno (P-66): saem do saldo na hora. Pagas por outra forma não descontam. */
-  const saidasDinheiro = () => (!estado.turno ? 0 : estado.turno.saidas.filter((s) => s.forma === 'dinheiro').reduce((x, s) => x + s.valor, 0));
+  const saidasDinheiro = () => (!estado.turno ? 0 : estado.turno.saidas.filter((s) => s.forma === 'dinheiro' && !s.cancelada).reduce((x, s) => x + s.valor, 0)); // lançamento cancelado não conta
 
   /** Saldo da conta/local = inicial + entradas recebidas − saídas (pendente, recebida, divergente) + lançamentos. Nunca é gravado. */
   function saldoConta(id) {
@@ -192,7 +192,7 @@
   /**
    * Despesa, mercadoria ou retirada do turno (P-66, só as telas: o banco ainda não está estruturado e nada vai para Lançamentos). Só vale com o caixa aberto (depois de encerrar
    * as vendas fica bloqueado, como a sangria). Paga com dinheiro do caixa, desconta do saldo e não passa do disponível (o operador recebe a recusa sem o número, contagem cega).
-   * Correção ou cancelamento de lançamento NÃO foi definido: por ora o que se lança fica. Devolve a mensagem de erro ou null.
+   * Correção e cancelamento: só o ADMINISTRADOR, ciente de que o lançamento foi errado (Washington, 30/11/2026); ver corrigirSaida e cancelarSaida. Devolve a mensagem de erro ou null.
    */
   function registrarSaida({ tipo, valor, descricao, forma }) {
     if (estado.status !== 'aberto' || !estado.turno) return 'O caixa não está aberto: não dá para lançar agora.';
@@ -203,6 +203,46 @@
     if (forma !== 'dinheiro' && forma !== 'outra') return 'Escolha com o que foi pago.';
     if (forma === 'dinheiro' && valor > resumo().saldoLivre) return 'Valor acima do disponível no caixa.';
     estado.turno.saidas.push({ id: proximoId('sd', estado.turno.saidas), tipo, valor, descricao: d, forma, hora: hora(), por: estado.abertura.responsavel });
+    return null;
+  }
+  /** A conta que entrou é de administrador? Só ela corrige ou cancela lançamento do turno (a Gerência e o operador não). */
+  function ehAdministrador() {
+    try { return ((window.CicluzSessao || {}).perfil || {}).papel === 'administrador'; } catch (e) { return false; }
+  }
+  const quemMexeu = () => (window.CicluzCaixaDados.usuarioLogado() || 'Administrador');
+  function saidaCorrigivel(id, ciente) {
+    if (!ehAdministrador()) return { erro: 'Só o administrador corrige ou cancela lançamento do turno.' };
+    if (estado.status !== 'aberto' || !estado.turno) return { erro: 'O caixa não está aberto: não dá para mexer no lançamento agora.' };
+    const s = estado.turno.saidas.find((x) => x.id === id);
+    if (!s) return { erro: 'Lançamento não encontrado.' };
+    if (s.cancelada) return { erro: 'Este lançamento já foi cancelado.' };
+    if (ciente !== true) return { erro: 'Confirme que o lançamento foi lançado errado.' };
+    return { s };
+  }
+  /**
+   * Corrige um lançamento do turno (P-66, Washington, 30/11/2026): só o administrador, ciente de que o lançamento foi errado. Guarda o que era antes, quem corrigiu e a hora;
+   * quem lançou continua sendo o original. Mesmas regras do lançamento novo (valor, descrição, forma, teto do caixa, contando o valor antigo de volta). Devolve a mensagem de erro ou null.
+   */
+  function corrigirSaida(id, { tipo, valor, descricao, forma, ciente }) {
+    const r = saidaCorrigivel(id, ciente);
+    if (r.erro) return r.erro;
+    const s = r.s;
+    if (!TIPOS_SAIDA.some(([k]) => k === tipo)) return 'Escolha o tipo do lançamento.';
+    if (!valor || valor <= 0) return 'Informe o valor, maior que zero.';
+    const d = String(descricao || '').trim();
+    if (d.length < 3 || d.length > 120) return 'Descreva o lançamento (de 3 a 120 letras).';
+    if (forma !== 'dinheiro' && forma !== 'outra') return 'Escolha com o que foi pago.';
+    const devolvido = s.forma === 'dinheiro' ? s.valor : 0; // o valor antigo volta ao caixa antes de conferir o teto
+    if (forma === 'dinheiro' && valor > resumo().saldoLivre + devolvido) return 'Valor acima do disponível no caixa.';
+    (s.correcoes = s.correcoes || []).push({ de: { tipo: s.tipo, valor: s.valor, descricao: s.descricao, forma: s.forma }, por: quemMexeu(), em: hora() });
+    Object.assign(s, { tipo, valor, descricao: d, forma });
+    return null;
+  }
+  /** Cancela um lançamento do turno (mesmas regras: administrador, ciente do erro). Fica na lista, marcado, e deixa de contar no saldo. Devolve a mensagem de erro ou null. */
+  function cancelarSaida(id, ciente) {
+    const r = saidaCorrigivel(id, ciente);
+    if (r.erro) return r.erro;
+    r.s.cancelada = { por: quemMexeu(), em: hora() };
     return null;
   }
   /** Recebimento sem lacre: o operador confirma (entra no saldo) ou diz "Não recebi" (cancela; o dinheiro volta à origem). */
@@ -434,11 +474,11 @@
   const TOM_SITUACAO = { aguardando_tesouraria: 'atencao', fechado_sem_pendencias: 'info', com_quebra: 'negativo', conferido_tesouraria: 'positivo', divergencia_confirmada_tesouraria: 'atencao' };
 
   window.CicluzCaixa = {
-    COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, usuarioLogado: D.usuarioLogado, usuarioSessao: D.usuarioSessao, postoDaSessao: D.postoDaSessao, horariosEmpresa: D.horariosEmpresa, estado, pode,
+    COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, horarioDoSubgrupo: D.horarioDoSubgrupo, usuarioLogado: D.usuarioLogado, usuarioSessao: D.usuarioSessao, postoDaSessao: D.postoDaSessao, horariosEmpresa: D.horariosEmpresa, estado, pode,
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
-    somaMaquininhas, registrarSaida, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
+    somaMaquininhas, registrarSaida, corrigirSaida, cancelarSaida, ehAdministrador, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
     cards: (grupo = 'caixa') => CARDS.filter((c) => c[0] === grupo).map(([, id, t, d]) => [t, d, 'caixa:' + id]),
     icone: () => U.svg(ICONE),
     voltar, voltarLancamentos: voltar, voltarVendas,

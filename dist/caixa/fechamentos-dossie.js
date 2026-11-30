@@ -65,7 +65,7 @@
     const s = U.secao('Despesas, Mercadorias e Retiradas', l.length);
     const nome = Object.fromEntries(C.TIPOS_SAIDA);
     const lista = el('div', 'compras-lista');
-    l.forEach((x) => lista.append(U.linhaLista({ titulo: nome[x.tipo] + ' · ' + x.descricao, detalhe: x.hora + ' · ' + (x.forma === 'dinheiro' ? 'Dinheiro do caixa' : 'Outra forma (fora do caixa)') + ' · ' + x.por, direita: el('span', 'caixa-dinheiro', moeda(x.valor)) })));
+    l.forEach((x) => lista.append(U.linhaLista({ titulo: nome[x.tipo] + ' · ' + x.descricao + (x.cancelada ? ' (cancelado)' : ''), detalhe: x.hora + ' · ' + (x.forma === 'dinheiro' ? 'Dinheiro do caixa' : 'Outra forma (fora do caixa)') + ' · ' + x.por + (x.cancelada ? ' · cancelado por ' + x.cancelada.por + ' às ' + x.cancelada.em : x.correcoes && x.correcoes.length ? ' · corrigido por ' + x.correcoes[x.correcoes.length - 1].por + ' às ' + x.correcoes[x.correcoes.length - 1].em : ''), direita: el('span', 'caixa-dinheiro', moeda(x.valor)) })));
     s.append(corpoSecao(lista));
     return s;
   }

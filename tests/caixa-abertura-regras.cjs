@@ -63,4 +63,18 @@ ok(() => { // o hardware como a tela mostra: <hardware>-<abre>as<fecha>-<turno>
   assert.equal(R.rotuloDoHardware({ hardware: '', faixa, letra: 'M' }), '');
   assert.equal(R.rotuloDoHardware({ hardware: null, faixa, letra: 'M' }), '');
 });
+ok(() => { // horário PRÓPRIO do subgrupo (VND - Horário de Funcionamento): vale o do dia da semana; sem faixa no dia, desativado ou vazio, null (aí vale Horários Empresa)
+  const segunda = new Date(2026, 10, 30); // segunda-feira
+  const domingo = new Date(2026, 11, 6);
+  const h = { ativo: true, faixas: [{ dias: ['1', '2', '3', '4', '5'], abre: '06:00', fecha: '20:00' }, { dias: ['6', '0'], abre: '07:00', fecha: '13:00' }] };
+  assert.deepEqual(R.faixaDoHorario(h, segunda), { abre: '06:00', fecha: '20:00' });
+  assert.deepEqual(R.faixaDoHorario(h, domingo), { abre: '07:00', fecha: '13:00' });
+  assert.deepEqual(R.faixaDoHorario(h, '3'), { abre: '06:00', fecha: '20:00' }); // o dia pode vir como texto
+  const almoco = { ativo: true, faixas: [{ dias: ['1'], abre: '14:00', fecha: '20:00' }, { dias: ['1'], abre: '06:00', fecha: '12:00' }] };
+  assert.deepEqual(R.faixaDoHorario(almoco, segunda), { abre: '06:00', fecha: '20:00' }); // abre na mais cedo, fecha na última
+  assert.equal(R.faixaDoHorario({ ativo: true, faixas: [{ dias: ['2'], abre: '06:00', fecha: '20:00' }] }, segunda), null);
+  assert.equal(R.faixaDoHorario({ ...h, ativo: false }, segunda), null);
+  assert.equal(R.faixaDoHorario({ ativo: true, faixas: [{ dias: ['1'], abre: '6h', fecha: '20:00' }] }, segunda), null);
+  [null, undefined, {}, { faixas: null }].forEach((x) => assert.equal(R.faixaDoHorario(x, segunda), null));
+});
 console.log('caixa-abertura-regras: ' + n + ' grupos de verificação ok');

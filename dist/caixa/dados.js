@@ -47,7 +47,7 @@
     const soDoPosto = Boolean(postoDaSessao());
     return (hierarquia().vendas || []).filter((g) => g && g.active !== false).map((g) => ({
       id: g.id, nome: String(g.name || '').trim(),
-      subgrupos: (g.children || []).filter((s) => s && s.active !== false && subgrupoPermitido(s)).map((s) => ({ id: s.id, nome: String(s.name || '').trim(), computerId: s.computerId || '', patrimonioId: s.patrimonioId || '', aCegas: s.aCegas !== false })),
+      subgrupos: (g.children || []).filter((s) => s && s.active !== false && subgrupoPermitido(s)).map((s) => ({ id: s.id, nome: String(s.name || '').trim(), computerId: s.computerId || '', patrimonioId: s.patrimonioId || '', horarioId: s.horarioId || '', aCegas: s.aCegas !== false })),
     })).filter((g) => !soDoPosto || g.subgrupos.length);
   }
   /** O nome do computador cadastrado em VND - Computadores pelo id (vínculo por id); vazio se não achar. */
@@ -68,6 +68,20 @@
   /** A conta que entrou no sistema, por id: { id (usuarioId), colaboradorId (se a conta tem colaborador ligado), nome }. Ids vazios se a sessão não está à mão. */
   function usuarioSessao() {
     try { const p = (JSON.parse(sessionStorage.getItem('cicluz-sync-aba') || 'null') || {}).perfil || {}; return { id: String(p.usuarioId || ''), colaboradorId: String(p.colaboradorId || ''), nome: String(p.nome || '').trim() }; } catch (e) { return { id: '', colaboradorId: '', nome: '' }; }
+  }
+  /**
+   * O horário PRÓPRIO do subgrupo, se ele tem um de VND - Horário de Funcionamento ligado e ele vale hoje: { nome, faixa: { abre, fecha } }; senão null e vale Horários Empresa
+   * (P-66, Washington, 30/11/2026). Vínculo por id (horarioId do subgrupo).
+   */
+  function horarioDoSubgrupo(sub) {
+    try {
+      const id = sub && sub.horarioId;
+      const HF = window.CicluzHorarioFuncionamento;
+      if (!id || !HF) return null;
+      const h = HF.itens().find((x) => x.id === id);
+      const faixa = h && window.CicluzCaixaAberturaRegras.faixaDoHorario(h, new Date());
+      return faixa ? { nome: h.nome, faixa } : null;
+    } catch (e) { return null; }
   }
   /** O quadro de Configurações › Empresa › Horários Empresa (dias × turnos), como está guardado; null se ainda não há. */
   function horariosEmpresa() {
@@ -197,5 +211,5 @@
     { min: 88, id: 'CRE-000236', forma: 'Pix', autorizadoPor: 'Patrícia Souza', motivo: 'Produto lançado errado', justificativa: 'Lançado pão de forma em vez de pão integral.', itens: [['Pão de forma', 1, 1190]] },
   ];
 
-  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, usuarioLogado, usuarioSessao, postoDaSessao, horariosEmpresa, comandas, COMANDAS_AGORA, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
+  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, horarioDoSubgrupo, usuarioLogado, usuarioSessao, postoDaSessao, horariosEmpresa, comandas, COMANDAS_AGORA, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
 })();

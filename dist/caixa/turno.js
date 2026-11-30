@@ -250,10 +250,15 @@
     const t = C.estado.turno;
     const s = U.secao('Despesas, Mercadorias e Retiradas', t.saidas.length);
     const lista = el('div', 'compras-lista');
+    // Só o administrador corrige ou cancela (P-66, Washington, 30/11/2026), ciente de que o lançamento foi errado; vale com o caixa aberto.
+    const mexe = C.ehAdministrador() && C.estado.status === 'aberto';
+    const ultima = (x) => x.correcoes[x.correcoes.length - 1];
     t.saidas.forEach((x) => lista.append(U.linhaLista({
-      titulo: ROTULO_SAIDA[x.tipo] + ' · ' + x.descricao,
-      detalhe: x.hora + ' · ' + (x.forma === 'dinheiro' ? 'Dinheiro do caixa' : 'Outra forma (fora do caixa)') + ' · ' + x.por,
+      titulo: ROTULO_SAIDA[x.tipo] + ' · ' + x.descricao + (x.cancelada ? ' (cancelado)' : ''),
+      detalhe: x.hora + ' · ' + (x.forma === 'dinheiro' ? 'Dinheiro do caixa' : 'Outra forma (fora do caixa)') + ' · ' + x.por
+        + (x.cancelada ? ' · cancelado por ' + x.cancelada.por + ' às ' + x.cancelada.em : x.correcoes && x.correcoes.length ? ' · corrigido por ' + ultima(x).por + ' às ' + ultima(x).em : ''),
       direita: el('span', 'caixa-dinheiro', moeda(x.valor)),
+      acoes: mexe && !x.cancelada ? { rotulo: ROTULO_SAIDA[x.tipo] + ' ' + moeda(x.valor), lista, aoEditar: () => Dlg.novaSaida(x.tipo, x), aoExcluir: () => Dlg.cancelarSaida(x) } : undefined,
     })));
     const acoes = el('div', 'caixa-acoes caixa-acoes-esq');
     const pode = C.estado.status === 'aberto' && C.pode('operar');

@@ -71,6 +71,20 @@
     return { abre: f.abre, fecha: f.fecha };
   }
 
+  /**
+   * O horário PRÓPRIO do subgrupo (P-66, Washington, 30/11/2026: o horário vem de Horários Empresa e, para um PDV específico que precise mudar, muda-se no subgrupo).
+   * "horario" é o cadastro de VND - Horário de Funcionamento ligado ao subgrupo ({ ativo, faixas: [{ dias, abre, fecha }] }); "data" é uma Date. Devolve { abre, fecha } do dia
+   * da semana (sem calendário de feriados) ou null. Com mais de uma faixa no dia (ex.: fecha no almoço), abre na mais cedo e fecha na última (leitura minha). Horário desativado não vale.
+   */
+  function faixaDoHorario(horario, data) {
+    if (!horario || horario.ativo === false) return null;
+    const dia = data instanceof Date ? String(data.getDay()) : String(data);
+    const faixas = (horario.faixas || []).filter((f) => f && Array.isArray(f.dias) && f.dias.includes(dia) && HORA.test(String(f.abre || '')) && HORA.test(String(f.fecha || '')));
+    if (!faixas.length) return null;
+    faixas.sort((a, b) => (a.abre < b.abre ? -1 : a.abre > b.abre ? 1 : 0));
+    return { abre: faixas[0].abre, fecha: faixas[faixas.length - 1].fecha };
+  }
+
   /** O hardware como a Abertura o mostra: <hardware>-<abre>as<fecha>-<turno>, ex.: TNP-PC-CXPDV-1-06:00as13:51-M. Sem horário cadastrado, sai sem a parte do horário; sem hardware, vazio. */
   function rotuloDoHardware({ hardware, faixa, letra }) {
     const h = String(hardware == null ? '' : hardware).trim();
@@ -78,5 +92,5 @@
     return [h, faixa ? faixa.abre + 'as' + faixa.fecha : '', String(letra == null ? '' : letra).toUpperCase()].filter(Boolean).join('-');
   }
 
-  return { HORA, TURNOS, postoDoSubgrupo, sufixoDoSubgrupo, codigoDoCaixa, horarioDeReferencia, faixaDoDia, rotuloDoHardware };
+  return { HORA, TURNOS, postoDoSubgrupo, sufixoDoSubgrupo, codigoDoCaixa, horarioDeReferencia, faixaDoDia, faixaDoHorario, rotuloDoHardware };
 }));

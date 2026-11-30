@@ -13,10 +13,10 @@ const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 /** Sessão de aba de teste: sem chaves sincronizadas (nada entra na fila de envio). */
 export const SESSAO_LOCAL = { perfil: { usuarioId: 'local', nome: 'Revisão local', empresa: { id: 'local', nome: 'Local' } }, chaves: [], versoes: {} };
-// /local.html?posto=1M (PDV 1 a 4, M ou T) entra como a conta de posto desse caixa; sem o parâmetro, como a revisão local de sempre.
+// /local.html?posto=1M (PDV 1 a 4, M ou T) entra como a conta de posto desse caixa (papel usuário); sem o parâmetro, como a revisão local de sempre, agora com papel de ADMINISTRADOR (corrige e cancela lançamento do turno).
 const paginaLocal = '<!doctype html><meta charset="utf-8"><title>Revisão local</title><script>var s=' + JSON.stringify(SESSAO_LOCAL)
-  + ';var q=/^([1-4])([MT])$/i.exec(new URLSearchParams(location.search).get("posto")||"");'
-  + 'if(q){s.perfil.nome="Posto "+q[1]+q[2].toUpperCase();s.perfil.posto={pdv:Number(q[1]),turno:q[2].toUpperCase()==="M"?"manha":"tarde"}}'
+  + ';s.perfil.papel="administrador";var q=/^([1-4])([MT])$/i.exec(new URLSearchParams(location.search).get("posto")||"");'
+  + 'if(q){s.perfil.papel="usuario";s.perfil.nome="Posto "+q[1]+q[2].toUpperCase();s.perfil.posto={pdv:Number(q[1]),turno:q[2].toUpperCase()==="M"?"manha":"tarde"}}'
   + 'var c=new URLSearchParams(location.search).get("colab");if(c){try{var g=(JSON.parse(localStorage.getItem("cicluz-pessoas-v1")||"{}").people||[]).find(function(p){return String(p.id)===c||String(p.name||"").toLowerCase()===c.toLowerCase()});s.perfil.colaboradorId=g?String(g.id):c}catch(e){s.perfil.colaboradorId=c}}'
   + 'sessionStorage.setItem("cicluz-sync-aba",JSON.stringify(s));location.replace("index.html")</script>';
 
