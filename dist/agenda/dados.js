@@ -85,6 +85,9 @@
       ...(s.prazoHora !== undefined ? { prazoHora: s.prazoHora || '' } : {}),
       ...(s.horaForaTipo !== undefined ? { horaForaTipo: s.horaForaTipo || '' } : {}),
       // Fornecedor ou prestador ligado (P-58 (d)): pelo id do cadastro; sem o campo, o servidor mantém.
+      // Perfil que a atividade pede (0019, P-67): traços e características, pelo id; sem o campo, o servidor mantém.
+      ...(Array.isArray(s.perfilTracos) ? { perfilTracos: s.perfilTracos } : {}),
+      ...(Array.isArray(s.perfilCaracteristicas) ? { perfilCaracteristicas: s.perfilCaracteristicas } : {}),
       ...(s.terceiroTipo !== undefined ? { terceiroTipo: s.terceiroTipo || '', terceiroId: s.terceiroTipo ? s.terceiroId || '' : '' } : {}),
       ...(Array.isArray(s.acoes) ? { acoes: s.acoes.map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' })) } : {}),
       // Subatividades (P-58): executor '' = o da atividade; a situação (feita) só muda pelo PUT dela.
@@ -749,6 +752,15 @@
   /* Ações programadas por tela (0012, P-53). */
   const acaoFeita = (acao, quantidade, tela, grupo) => api('/agenda/acoes-de-tela', { metodo: 'POST', corpo: { acao, quantidade, ...(tela ? { tela } : {}), ...(grupo ? { grupo } : {}) } });
   const telasIcone = () => api('/agenda/telas-icone');
+  /* Perfis comportamentais (0019, P-67): as características (nomes) e a nota de quem combina com a atividade. */
+  let perfisCache = null;
+  const perfisCatalogo = async () => {
+    if (perfisCache) return { dados: perfisCache };
+    const r = await api('/perfis');
+    if (!r.erro) perfisCache = r.dados;
+    return r;
+  };
+  const sugestaoPerfil = (tracos, caracteristicaIds, candidatos) => api('/perfis/sugestao', { metodo: 'POST', corpo: { tracos, caracteristicaIds, candidatos } });
   const definirTelaIcone = (tela, mostrar) => api('/agenda/telas-icone', { metodo: 'PUT', corpo: { tela, mostrar } });
 
   window.CicluzAgendaDados = {
@@ -770,6 +782,6 @@
     salvarLista, definirOrdenacao, excluirLista, salvarColuna, excluirColuna,
     previaTransferencia, transferir,
     membros, definirMembros, minhaConfig, configs, salvarConfig, desempenho, tarefaDeTela, concluirPorVinculo, cancelarPorVinculo, conectado,
-    contasEColaboradores, ligarColaborador, enviarExpedientes, areasAcesso, acaoFeita, telasIcone, definirTelaIcone,
+    contasEColaboradores, ligarColaborador, enviarExpedientes, areasAcesso, acaoFeita, telasIcone, definirTelaIcone, perfisCatalogo, sugestaoPerfil,
   };
 })();

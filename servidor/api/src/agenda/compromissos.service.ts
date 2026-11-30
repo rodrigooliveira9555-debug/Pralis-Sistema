@@ -85,6 +85,8 @@ export type Subtarefa = {
   horaForaTipo?: string;
   /** Fornecedor ou prestador ligado (P-58 (d)), pelo id do cadastro. */
   terceiroTipo?: string; terceiroId?: string;
+  /** Perfil que a atividade pede (0019, P-67): traços e características, pelo id. */
+  perfilTracos?: string[]; perfilCaracteristicas?: string[];
 };
 /** Fornecedor/prestador da atividade (P-58 (d)): sem o campo, fica o que estava; tipo sem id (ou id sem tipo) = nenhum. */
 function terceiroDe(s: { terceiroTipo?: string | undefined; terceiroId?: string | undefined }, antes?: Subtarefa) {
@@ -118,6 +120,7 @@ const atividadesDe = (c: Pick<LinhaCompromisso, "id" | "subtarefas" | "gestorId"
     executorId: s.executorId || c.gestorId, supervisorIds: s.supervisorIds ?? [], prazoDias: s.prazoDias ?? null, prazoHora: s.prazoHora ?? "",
     concluidaPor: s.concluidaPor ?? "", provaArquivoId: s.provaArquivoId ?? "", horaForaTipo: s.horaForaTipo ?? "",
     terceiroTipo: s.terceiroTipo ?? "", terceiroId: s.terceiroId ?? "",
+    perfilTracos: s.perfilTracos ?? [], perfilCaracteristicas: s.perfilCaracteristicas ?? [],
     acoes: (s.acoes ?? []).map((a) => ({
       ...a,
       feitas: progresso.find((p) => p.compromissoId === c.id && p.ocorrencia === oc && p.atividadeId === s.id && p.acaoId === a.id)?.feitas ?? 0
@@ -290,7 +293,7 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
     data: c.data ?? "", hora: c.hora ?? "", horaFim: c.horaFim ?? "",
     repeticao: r ? { tipo: r.tipo as never, intervalo: r.intervalo, unidade: r.unidade as never, diasSemana: r.diasSemana, fim: { tipo: r.fim.tipo as never, data: r.fim.data, vezes: r.fim.vezes } } : null,
     alerta: c.alertaMinutos, prioridade: c.prioridade as Formulario["prioridade"], sinalizado: c.sinalizado, etiquetas: c.etiquetas,
-    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, horaForaTipo: s.horaForaTipo as never, terceiroTipo: s.terceiroTipo as never, terceiroId: s.terceiroId, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora, horaForaTipo }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "", horaForaTipo: (horaForaTipo ?? "") as never })) ?? [] })),
+    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, horaForaTipo: s.horaForaTipo as never, terceiroTipo: s.terceiroTipo as never, terceiroId: s.terceiroId, perfilTracos: s.perfilTracos as never, perfilCaracteristicas: s.perfilCaracteristicas, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })), subatividades: subtarefasDe(c).find((y) => y.id === s.id)!.subatividades?.map(({ id, titulo, concluida, executorId, prazoDias, prazoHora, horaForaTipo }) => ({ id, titulo, concluida, executorId: executorId ?? "", prazoDias: prazoDias ?? null, prazoHora: prazoHora ?? "", horaForaTipo: (horaForaTipo ?? "") as never })) ?? [] })),
     pessoas, avaliacaoTipo: c.avaliacaoTipo as Formulario["avaliacaoTipo"], colunaId: c.colunaId ?? "",
     vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? "", rotinaArea: c.rotinaArea,
     horaForaTipo: c.horaForaTipo as never
@@ -358,7 +361,9 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
       id: s.id || "sub-" + randomUUID(), titulo: s.titulo.trim(), concluida, concluidaEm: concluida ? antes?.concluidaEm ?? "" : "",
       executorId, supervisorIds, prazoDias, prazoHora, concluidaPor: concluida ? antes?.concluidaPor ?? "" : "", provaArquivoId: antes?.provaArquivoId ?? "",
       acoes, subatividades, horaForaTipo: (s.horaForaTipo !== undefined ? s.horaForaTipo : antes?.horaForaTipo) ?? "",
-      ...terceiroDe(s, antes)
+      ...terceiroDe(s, antes),
+      perfilTracos: [...new Set(s.perfilTracos ?? antes?.perfilTracos ?? [])],
+      perfilCaracteristicas: [...new Set(s.perfilCaracteristicas ?? antes?.perfilCaracteristicas ?? [])]
     };
   });
   if (!f.vinculoTela && subtarefas.some((s) => s.acoes!.length)) throw invalido("Ações que contam precisam de uma tela ligada ao compromisso. Escolha a tela ou tire as ações das atividades.");

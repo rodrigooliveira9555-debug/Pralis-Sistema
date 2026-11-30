@@ -8,7 +8,7 @@ import type {
   PerfilSessao,
   VersaoDocumento
 } from "@cicluz/shared";
-import { chaveSincronizada } from "@cicluz/shared";
+import { chaveSincronizada, podeGravarDocumento, podeLerDocumento } from "@cicluz/shared";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { atualizarProjecoes } from "../projecoes/projecoes.service.ts";
 import {
@@ -45,11 +45,15 @@ function importacaoPendente() {
   );
 }
 
+// Uma chave que saiu da lista continua no banco (nada se apaga), mas não volta para a tela. Chave que a
+// pessoa não pode ler (salários, compras: B1) também não sai daqui.
+const visivel = (perfil: PerfilSessao, chave: string): chave is ChaveSincronizada =>
+  chaveSincronizada(chave) && podeLerDocumento(perfil, chave);
+
 export async function listar(perfil: PerfilSessao): Promise<DocumentoResposta[]> {
   const linhas = await listarDocumentos(perfil.empresa.id);
-  // Uma chave que saiu da lista continua no banco (nada se apaga), mas não volta para a tela.
   return linhas.flatMap((linha) =>
-    chaveSincronizada(linha.chave)
+    visivel(perfil, linha.chave)
       ? [{ chave: linha.chave, valor: linha.valor, versao: linha.versao, atualizadoEm: linha.atualizadoEm.toISOString() }]
       : []
   );
@@ -57,7 +61,19 @@ export async function listar(perfil: PerfilSessao): Promise<DocumentoResposta[]>
 
 export async function versoes(perfil: PerfilSessao): Promise<VersaoDocumento[]> {
   const linhas = await listarVersoes(perfil.empresa.id);
-  return linhas.flatMap((linha) => (chaveSincronizada(linha.chave) ? [{ chave: linha.chave, versao: linha.versao }] : []));
+  return linhas.flatMap((linha) => (visivel(perfil, linha.chave) ? [{ chave: linha.chave, versao: linha.versao }] : []));
+}
+
+// Lote com qualquer chave que a pessoa não pode gravar é recusado inteiro, antes de abrir a transação:
+// nada grava e nada vai para o histórico (nem como conflito).
+function exigirGravacao(perfil: PerfilSessao, chaves: ChaveSincronizada[]) {
+  const proibidas = chaves.filter((chave) => !podeGravarDocumento(perfil, chave));
+  if (proibidas.length) {
+    // As chaves recusadas vão junto: a tela tira só elas da fila e reenvia o resto.
+    throw new ErroDominio("Você não tem permissão para alterar estes dados. Fale com o administrador.", 403, "DOCUMENT_FORBIDDEN", {
+      chaves: proibidas
+    });
+  }
 }
 
 function linhaHistorico(perfil: PerfilSessao, chave: string, valor: string | null, versao: number | null, tipo: TipoHistorico) {
@@ -70,6 +86,7 @@ function linhaHistorico(perfil: PerfilSessao, chave: string, valor: string | nul
 // resposta é 409 com as chaves em conflito.
 export async function gravarLote(perfil: PerfilSessao, lote: GravarLote): Promise<VersaoDocumento[]> {
   const empresaId = perfil.empresa.id;
+  exigirGravacao(perfil, lote.itens.map((item) => item.chave as ChaveSincronizada));
   try {
     return await executarEmTransacao(async (tx) => {
       const empresa = await travarEmpresa(tx, empresaId);
@@ -175,7 +192,12 @@ export async function importar(perfil: PerfilSessao, importacao: Importacao) {
 export async function guardarCopias(perfil: PerfilSessao, copias: Copias) {
   if (!perfil.empresa.dadosImportados) throw importacaoPendente();
   const atuais = new Map((await listarDocumentos(perfil.empresa.id)).map((linha) => [linha.chave, linha.valor]));
-  const diferentes = copias.itens.filter((item) => atuais.get(item.chave) !== item.valor);
+  // Só o que a pessoa poderia gravar, sem erro para o resto: recusar aqui travaria a entrada de quem tem no
+  // aparelho uma cópia antiga de salário ou compras (o aparelho apaga essa cópia logo depois), e conta de
+  // posto ou de só leitura não enche o histórico com o que não pode alterar.
+  const diferentes = copias.itens.filter(
+    (item) => podeGravarDocumento(perfil, item.chave as ChaveSincronizada) && atuais.get(item.chave) !== item.valor
+  );
   await registrarHistorico(
     bancoDocumentos,
     diferentes.map((item) => linhaHistorico(perfil, item.chave as ChaveSincronizada, item.valor, null, "substituida_pelo_servidor"))

@@ -41,6 +41,43 @@ export const acaoAtividadeSchema = z.object({
   grupo: z.string().trim().max(200).default("")
 });
 
+/* ---------- Perfis comportamentais (0019, P-67) ---------- */
+export const tracoPerfilSchema = z.enum(["criatividade", "comunicacao", "conexao", "influencia", "planejamento", "execucao"]);
+export const idPerfilSchema = z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/, "Característica inválida");
+/** A lista inteira das características (a tela manda tudo; a que some vira inativa — nada se apaga). */
+export const caracteristicasPerfilSchema = z.object({
+  caracteristicas: z.array(z.object({
+    id: idPerfilSchema,
+    traco: tracoPerfilSchema,
+    nome: z.string().trim().min(1, "Escreva o nome da característica.").max(80, "Nome com até 80 letras."),
+    descricao: z.string().trim().max(300, "Descrição com até 300 letras.").default(""),
+    ativa: z.boolean().default(true)
+  })).max(300)
+});
+export type CaracteristicasPerfil = z.infer<typeof caracteristicasPerfilSchema>;
+/** O perfil de uma pessoa: nível de 0 a 5 em cada traço e as características que ela tem. */
+export const perfilPessoaSchema = z.object({
+  niveis: z.partialRecord(tracoPerfilSchema, z.number().int().min(0, "Nível de 0 a 5").max(5, "Nível de 0 a 5")).default({}),
+  caracteristicaIds: z.array(idPerfilSchema).max(300).default([])
+});
+export type PerfilPessoaEnvio = z.infer<typeof perfilPessoaSchema>;
+/** Sugestão de quem combina com a atividade: só a nota de cada candidato (o perfil das pessoas não sai daqui). */
+export const sugestaoPerfilSchema = z.object({
+  tracos: z.array(tracoPerfilSchema).max(6).default([]),
+  caracteristicaIds: z.array(idPerfilSchema).max(30).default([]),
+  candidatos: z.array(z.string().trim().min(1).max(200)).min(1).max(100)
+});
+export type CaracteristicaPerfilResposta = { id: string; traco: string; nome: string; descricao: string; ativa: boolean; ordem: number };
+export type PerfilPessoaResposta = { usuarioId: string; nome: string; niveis: Record<string, number>; caracteristicaIds: string[]; atualizadoEm: string };
+export type PerfisResposta = {
+  /** Pode mudar características e o perfil das pessoas (administrador ou quem gerencia pessoas). */
+  podeEditar: boolean;
+  caracteristicas: CaracteristicaPerfilResposta[];
+  /** Quem pode editar vê todas as contas; os outros, só a própria. */
+  pessoas: PerfilPessoaResposta[];
+};
+export type SugestaoPerfilResposta = Array<{ usuarioId: string; pontos: number; caracteristicas: number; deCaracteristicas: number }>;
+
 /** Hora fora do expediente (0018, P-58 (c)): '' = não definida (no compromisso) ou "a de cima" (na atividade e na subatividade). Nomes: REMUNERACOES_FORA (regras.ts). */
 export const horaForaSchema = z.enum(["", "nao-remunerada", "comum", "extra-50", "extra-100"]);
 
@@ -70,7 +107,10 @@ export const subtarefaSchema = z.object({
    * ao sistema. '' = nenhum. Sem o campo, fica.
    */
   terceiroTipo: z.enum(["", "fornecedor", "prestador"]).optional(),
-  terceiroId: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/, "Cadastro inválido")]).optional()
+  terceiroId: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/, "Cadastro inválido")]).optional(),
+  /** Perfil que a atividade pede (0019, P-67): traços e características, pelo id. Sem o campo, fica. */
+  perfilTracos: z.array(tracoPerfilSchema).max(6).optional(),
+  perfilCaracteristicas: z.array(idPerfilSchema).max(30).optional()
 });
 
 /**
@@ -200,6 +240,8 @@ export type SubtarefaResposta = {
   horaForaTipo: string;
   /** Fornecedor ou prestador ligado (P-58 (d)): o tipo e o id do cadastro ('' = nenhum). */
   terceiroTipo: string; terceiroId: string;
+  /** Perfil que a atividade pede (0019, P-67). */
+  perfilTracos: string[]; perfilCaracteristicas: string[];
 };
 export type SubatividadeResposta = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string; executorId: string;

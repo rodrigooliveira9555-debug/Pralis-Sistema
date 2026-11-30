@@ -1,0 +1,50 @@
+# Testes do back-end do S2 (servidor/) em toda PR e na main: lint, typecheck da API e a suíte inteira
+# (unitários + integração em Postgres real via Testcontainers, que precisa do Docker do runner).
+name: servidor
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "servidor/**"
+      - "dist/entrar.js"
+      - "dist/cicluz-sessao.js"
+      - "dist/cicluz-sync.js"
+      - ".github/workflows/servidor.yml"
+  push:
+    branches: [main]
+    paths:
+      - "servidor/**"
+      - ".github/workflows/servidor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: servidor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: servidor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: servidor/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck (shared, db, api)
+        run: |
+          npm run check --workspace @cicluz/shared
+          npm run check --workspace @cicluz/db
+          npm run check --workspace @cicluz/api
+      - name: Testes (unitários e integração com Postgres)
+        run: npm run test --workspace @cicluz/tests

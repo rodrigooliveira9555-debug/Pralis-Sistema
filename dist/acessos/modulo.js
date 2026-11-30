@@ -18,7 +18,9 @@
   const CARDS = {
     'Empresa': [['empresa', 'Dados da Empresa', 'CNPJ, razão social, regime tributário, endereço e responsáveis'], ['horarios', 'Horários Empresa', 'Manhã, tarde e funcionamento, de segunda a domingo e feriado'], ['empresa-estrutura', 'Estrutura de Dados da Empresa', 'Em definição']],
     // Diversos (19/11/2026, pedido do Rodrigo): cadastros gerais que não são da empresa nem de acesso. O Salário Mínimo Vigente saiu de Empresa e veio para cá.
-    'Diversos': [['salario-minimo', 'Salário Mínimo Vigente', 'Valor e início da vigência; base dos contratos']],
+    'Diversos': [['salario-minimo', 'Salário Mínimo Vigente', 'Valor e início da vigência; base dos contratos'],
+      // Perfis Comportamentais (30/11/2026, P-67): fora da Agenda, como o Rodrigo pediu; a Agenda só usa.
+      ['perfis', 'Perfis Comportamentais', 'Os seis traços, as características e o perfil de cada pessoa']],
     'Usuários': [['usuarios', 'Pessoas com Acesso', 'Criar contas, postos do caixa e cargos'], ['dados', 'Dados no Servidor', 'Situação de cada assunto gravado']],
     'Permissões': [['telas', 'Acesso por Tela', 'O menu inteiro, com sete permissões por tela (esboço)']],
     'Senhas': [['senhas', 'Minha Senha', 'Trocar a sua senha'], ['senha-outra', 'Senha de Outra Pessoa', 'Quando alguém esqueceu a senha']],
