@@ -246,6 +246,11 @@ describe("extrato da TNP - cliente do coletor", () => {
       status: 400,
       message: "Período maior que 31 dias",
     });
+    // B12: marcação ou texto enorme do serviço externo não chegam à tela.
+    for (const mensagem of ['<img src=x onerror="alert(1)">', "x".repeat(500), 42]) {
+      vi.stubGlobal("fetch", vi.fn(async () => resposta(400, { mensagem })));
+      await expect(buscarExtrato(consulta)).rejects.toMatchObject({ status: 400, message: "Período inválido." });
+    }
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
