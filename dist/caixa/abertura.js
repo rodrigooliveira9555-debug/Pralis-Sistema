@@ -123,7 +123,7 @@
     const rotulo = !carregando && pv.hora ? 'Hora de abertura (primeira venda do PDV)' : 'Hora de abertura';
     const valor = carregando ? 'Lendo da API de vendas…'
       : pv.hora ? pv.hora + (pv.fonte === 'demo' ? ' (simulada na demonstração)' : '')
-        : C.horaCompleta() + ' (hora atual: o PDV não tem venda na API)';
+        : C.hora() + ' (hora atual: o PDV não tem venda na API)';
     return [linhaLeitura('Data', hoje()), linhaLeitura(rotulo, valor)];
   }
 
@@ -273,7 +273,7 @@
     // "Conferir e abrir caixa" já abre: sem diálogo de confirmação e sem tela de resumo, vai direto ao Turno (vendas do caixa).
     // A abertura É a primeira venda do PDV (HH:MM:SS); sem venda na API, a hora atual (P-66).
     const pelaPrimeiraVenda = Boolean(estado.pv && estado.pv.hora);
-    const abertoEm = C.horaDeAbertura({ primeira: estado.pv ? estado.pv.hora : '', agora: C.horaCompleta(), piso: C.pisoCaixaAnterior(p.pdv) });
+    const abertoEm = C.horaDeAbertura({ primeira: estado.pv ? estado.pv.hora : '', agora: C.hora(), piso: C.pisoCaixaAnterior(p.pdv) });
     const codigo = codigoNovo(sub);
     // O turno nasce no estado único: o saldo inicial é o declarado (confere) ou o contado (divergência).
     // "responsavel" guarda o operador (o usuário que entrou): é o campo que Turno, Fechamento e dossiê já leem; supervisor não existe mais na abertura.

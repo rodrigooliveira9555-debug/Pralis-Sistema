@@ -39,7 +39,7 @@
       return { hora: r && r.dataVenda ? R.horaDeInstante(r.dataVenda) : '', fonte: 'api' };
     } catch (e) {
       // Demonstração: a primeira das vendas do PDV sem caixa fictícias (dados.js), 50 min antes de agora.
-      return { hora: R.hhmmss(R.seg(C.horaCompleta()) + D.vendasSemCaixa[0][0] * 60), fonte: 'demo' };
+      return { hora: R.hhmmss(R.seg(C.hora()) + D.vendasSemCaixa[0][0] * 60), fonte: 'demo' };
     }
   }
 
