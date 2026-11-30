@@ -57,7 +57,7 @@
   const nomeAuto = Object.fromEntries(D.LISTAS_AUTOMATICAS);
 
   const estado = {
-    visao: 'listas', // listas | calendario | kanban | mapa | desempenho
+    visao: 'listas', // listas | calendario | kanban | mapa | mensagens | desempenho
     automatica: 'todos', // lista automática escolhida ('' quando é uma lista do usuário)
     listaId: '', // lista do usuário escolhida
     detalhe: false, // celular: a lista está aberta por cima das listas
@@ -171,7 +171,7 @@
     if (A.situacao === 'sem-internet') body.append(U.situacao('Sem internet: mostrando a última cópia da Agenda. Para criar ou alterar, conecte.', 'atencao'));
     if (A.situacao === 'erro') body.append(U.situacao('O servidor não respondeu. A Agenda mostra a última cópia; tente de novo em instantes.', 'negativo'));
 
-    const abas = U.chips([['listas', 'Listas'], ['calendario', 'Calendário'], ['kanban', 'Kanban'], ['mapa', 'Mapa mental'], ['desempenho', 'Desempenho']], estado.visao, (v) => { estado.visao = v; render(); });
+    const abas = U.chips([['listas', 'Listas'], ['calendario', 'Calendário'], ['kanban', 'Kanban'], ['mapa', 'Mapa mental'], ['mensagens', 'Mensagens'], ['desempenho', 'Desempenho']], estado.visao, (v) => { estado.visao = v; render(); });
     abas.classList.add('compras-abas');
     body.append(abas);
     const aviso = window.CicluzAgendaAlertas && window.CicluzAgendaAlertas.convite();
@@ -179,6 +179,7 @@
     if (estado.visao === 'calendario') renderCalendario(body);
     else if (estado.visao === 'kanban') renderKanban(body);
     else if (estado.visao === 'mapa') renderMapa(body);
+    else if (estado.visao === 'mensagens') window.CicluzAgendaConversa.renderMensagens(body);
     else if (estado.visao === 'desempenho') window.CicluzAgendaRotina.renderDesempenho(body);
     else renderListas(body);
     body.scrollTop = rolagem;
@@ -432,7 +433,14 @@
         c.setAttribute('aria-pressed', String(s.concluida));
         const texto = el('span', 'agenda-subtarefa-texto');
         texto.append(el('span', null, s.titulo), el('small', null, resumoAtividade(item, s)));
-        sl.append(c, texto);
+        // Chat da atividade (0015, P-58): quem vê o compromisso conversa sobre ela; o número diz as não lidas.
+        const conversa = window.CicluzAgendaConversa;
+        const novas = conversa ? conversa.naoLidasPorChat()[item.id + '|' + s.id] || 0 : 0;
+        const chat = botao('', () => conversa.abrirChatAtividade(item, s), 'agenda-icone-botao agenda-chat-atividade' + (novas ? ' com-novas' : ''));
+        chat.innerHTML = svg(conversa ? conversa.ICONE_CHAT : '') + (novas ? '<span class="agenda-novas">' + novas + '</span>' : '');
+        chat.title = 'Chat da atividade' + (novas ? ' (' + novas + (novas > 1 ? ' novas)' : ' nova)') : '');
+        chat.setAttribute('aria-label', 'Chat da atividade ' + s.titulo + (novas ? ', ' + novas + ' não lidas' : ''));
+        sl.append(c, texto, chat);
         subs.append(sl);
       });
       caixa.append(subs);

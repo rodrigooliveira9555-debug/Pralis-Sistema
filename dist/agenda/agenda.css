@@ -559,3 +559,17 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 .agenda-form .transferencia-linha .compras-arvore-texto { flex: 1 1 auto; text-align: right; }
 .agenda-form .transferencia-linha .compras-arvore-campo:disabled { cursor: default; }
 .agenda-form .transferencia-linha .compras-arvore-campo:disabled svg { display: none; }
+/* Chat da atividade na lista (P-58, 0015): o balão no fim da linha; o número diz as não lidas. */
+.agenda-subtarefa .agenda-chat-atividade { margin-left: auto; position: relative; flex: none; }
+.agenda-chat-atividade .agenda-novas { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--agenda-destaque); color: var(--theme-surface, #fff); box-shadow: 0 0 0 2px var(--theme-surface, #fff); font: 700 10px/16px var(--ui-font); text-align: center; }
+/* Aba Mensagens: uma linha por conversa — ícone, título com a última mensagem, hora e não lidas. */
+.agenda-mensagens .agenda-conversa-linha { gap: 12px; text-align: left; }
+.agenda-mensagens .agenda-conversa-icone { flex: none; display: inline-grid; place-items: center; width: var(--acao-circulo, 28px); height: var(--acao-circulo, 28px); border-radius: 50%; background: color-mix(in srgb, var(--menu-accent) 14%, transparent); color: var(--menu-accent); }
+.agenda-mensagens .agenda-conversa-icone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.agenda-mensagens .agenda-conversa-texto { display: grid; flex: 1 1 auto; min-width: 0; }
+.agenda-mensagens .agenda-conversa-texto > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-mensagens .agenda-conversa-texto > small { color: var(--muted, #73737a); font: 400 var(--ui-note)/var(--ui-subtitle-line) var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-mensagens .agenda-conversa-lado { display: grid; justify-items: end; gap: 2px; flex: none; }
+.agenda-mensagens .agenda-conversa-lado > small { color: var(--muted, #73737a); font: 400 var(--ui-note)/var(--ui-subtitle-line) var(--ui-font); }
+.agenda-mensagens .agenda-conversa-novas { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--menu-accent); color: #fff; font: 700 11px/18px var(--ui-font); text-align: center; }
+.agenda-mensagens .com-novas .agenda-conversa-texto > b { font-weight: 700; }

@@ -1086,6 +1086,56 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
+/* ---------- 5f) Mensagens: chat da atividade, atividade criada pelo chat e aba Mensagens (P-58, 0015) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const criado = await p.evaluate(async (r) => CicluzAgendaDados.salvarItem('', {
+    titulo: 'Reforma da sala', listaId: 'lista-diretor-operacoes', data: CicluzAgendaDominio.isoData(new Date()), pessoas: [{ id: r, ver: true }],
+    subtarefas: [{ titulo: 'Mudar o roteador', executorId: r }],
+  }), RESP_UM.id);
+  ok(!criado.erro, 'Compromisso com a atividade do executor criado' + (criado.erro ? ': ' + criado.erro : ''));
+
+  // O executor (só vê o compromisso) conversa no chat da atividade e cria uma atividade por lá.
+  const q = await abrirPagina(1024, 844, RESP_UM);
+  await q.waitForFunction((t) => CicluzAgendaDados.dados.itens.some((i) => i.titulo === t), 'Reforma da sala', { timeout: 15000 }).catch(() => q.evaluate(() => CicluzAgendaDados.atualizar(true)));
+  await q.waitForFunction((t) => CicluzAgendaDados.dados.itens.some((i) => i.titulo === t), 'Reforma da sala', { timeout: 15000 });
+  await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linhaReforma = q.locator('.agenda-item', { hasText: 'Reforma da sala' }).first();
+  await linhaReforma.waitFor({ timeout: 15000 });
+  await linhaReforma.locator('.agenda-expandir').click();
+  await q.getByRole('button', { name: 'Chat da atividade Mudar o roteador' }).click();
+  const chat = q.locator('dialog.agenda-chat-dialog[open]');
+  await chat.waitFor();
+  ok((await chat.textContent()).includes('Chat · Mudar o roteador'), 'O chat da atividade abre com o nome dela');
+  await chat.getByLabel('Mensagem (Enter envia)').fill('Preciso de alguém para ligar para a empresa.');
+  await chat.getByLabel('Mensagem (Enter envia)').press('Enter');
+  await chat.locator('.agenda-chat-texto', { hasText: 'Preciso de alguém' }).waitFor();
+  await chat.getByRole('button', { name: 'Criar atividade pelo chat' }).click();
+  const nova = q.locator('dialog.agenda-dialog[open]').last();
+  await nova.getByLabel('Atividade', { exact: true }).fill('Ligar para a empresa');
+  await nova.getByLabel('Executor', { exact: true }).selectOption({ label: ADMIN.nome + ' (gestor)' });
+  await nova.locator('.people-save-control').click();
+  await chat.locator('.agenda-chat-texto', { hasText: 'Nova atividade: "Ligar para a empresa"' }).waitFor({ timeout: 15000 });
+  ok(true, 'O executor cria a atividade pelo chat e o aviso aparece na conversa');
+  await q.waitForFunction(() => (CicluzAgendaDados.dados.itens.find((i) => i.titulo === 'Reforma da sala') || { subtarefas: [] }).subtarefas.some((s) => s.titulo === 'Ligar para a empresa'), null, { timeout: 15000 });
+  ok(true, 'A atividade nova entrou no compromisso');
+  await q.close();
+
+  // O gestor vê a conversa na aba Mensagens, com as não lidas, e abre o chat dela.
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'mensagens'; CicluzAgenda.abrir(''); });
+  const conversa = p.locator('.agenda-conversa-linha', { hasText: 'Mudar o roteador' });
+  await conversa.waitFor({ timeout: 15000 });
+  ok((await conversa.textContent()).includes('Nova atividade') && await conversa.locator('.agenda-conversa-novas').count() === 1, 'A aba Mensagens mostra o chat da atividade com a última mensagem e as não lidas');
+  await conversa.click();
+  await p.locator('dialog.agenda-chat-dialog[open] .agenda-chat-texto', { hasText: 'Preciso de alguém' }).waitFor();
+  ok(true, 'Tocar na conversa abre o chat da atividade');
+  await p.locator('dialog.agenda-chat-dialog[open]').evaluate((d) => d.close());
+  await p.evaluate(() => { CicluzAgenda.estado.visao = 'listas'; });
+  await limparAgenda(p);
+  await p.close();
+}
+
 /* ---------- 6) Matriz de layout ---------- */
 {
   // Dados de exemplo pela API (títulos e nomes compridos para forçar o layout).
