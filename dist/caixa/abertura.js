@@ -247,7 +247,7 @@
     // "responsavel" guarda o operador (o usuário que entrou): é o campo que Turno, Fechamento e dossiê já leem; supervisor não existe mais na abertura.
     C.abrirCaixa({
       codigo, grupoId: g.id, grupoNome: g.nome, subgrupoId: sub.id, subgrupoNome: sub.nome, hardware: hw.nome, hardwareRotulo: hw.rotulo, horarioReferencia: referencia, dataOperacao: hoje(),
-      pdv: p.pdv, turno: p.turno, usuario: operador(), abertoEm,
+      pdv: p.pdv, turno: p.turno, usuario: operador(), usuarioId: C.usuarioSessao().id, colaboradorId: C.usuarioSessao().colaboradorId, abertoEm,
       lacre: estado.lacre.trim(), maquininha: maq, maquininhaId: maquina.id,
       responsavel: operador(), supervisor: '',
       valorInicial: estado.conferido ? MALOTE.dinheiro + MALOTE.moedas : contado,

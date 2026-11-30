@@ -46,6 +46,10 @@
   function usuarioLogado() {
     try { return String(((JSON.parse(sessionStorage.getItem('cicluz-sync-aba') || 'null') || {}).perfil || {}).nome || '').trim(); } catch (e) { return ''; }
   }
+  /** A conta que entrou no sistema, por id: { id (usuarioId), colaboradorId (se a conta tem colaborador ligado), nome }. Ids vazios se a sessão não está à mão. */
+  function usuarioSessao() {
+    try { const p = (JSON.parse(sessionStorage.getItem('cicluz-sync-aba') || 'null') || {}).perfil || {}; return { id: String(p.usuarioId || ''), colaboradorId: String(p.colaboradorId || ''), nome: String(p.nome || '').trim() }; } catch (e) { return { id: '', colaboradorId: '', nome: '' }; }
+  }
   /** O quadro de Configurações › Empresa › Horários Empresa (dias × turnos), como está guardado; null se ainda não há. */
   function horariosEmpresa() {
     try { const d = (window.CicluzComprasDados && window.CicluzComprasDados.dados) || {}; return d.horariosEmpresa || null; } catch (e) { return null; }
@@ -156,5 +160,5 @@
     { min: 88, id: 'CRE-000236', forma: 'Pix', autorizadoPor: 'Patrícia Souza', motivo: 'Produto lançado errado', justificativa: 'Lançado pão de forma em vez de pão integral.', itens: [['Pão de forma', 1, 1190]] },
   ];
 
-  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, usuarioLogado, horariosEmpresa, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
+  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, usuarioLogado, usuarioSessao, horariosEmpresa, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
 })();

@@ -298,7 +298,7 @@
       lacre: lacreInformado, situacao: 'pendente', caixaId: id, criadoPor: a.responsavel, criadoEm: hora(), observacao: '' });
     lacre(lacreInformado).situacao = 'usado';
     const registro = {
-      id, codigo: a.codigo || '', grupo: a.grupoNome || '', subgrupo: a.subgrupoNome || '', data: new Date().toLocaleDateString('pt-BR'), pdv: a.pdv, turno: a.turno, contaId: a.contaId, operador: a.responsavel, supervisor: f.gerente || a.supervisor, abertura: a.abertoEm, fechamento: hora(), fechadoPor: a.responsavel,
+      id, codigo: a.codigo || '', grupo: a.grupoNome || '', subgrupo: a.subgrupoNome || '', data: new Date().toLocaleDateString('pt-BR'), pdv: a.pdv, turno: a.turno, contaId: a.contaId, operador: a.responsavel, operadorId: a.usuarioId || '', operadorColaboradorId: a.colaboradorId || '', supervisor: f.gerente || a.supervisor, abertura: a.abertoEm, fechamento: hora(), fechadoPor: a.responsavel,
       entradas: r.entradas, transfEntrada: a.valorInicial + r.recebido, transfSaida: r.sangrias, esperado, contado, diferenca, lacreFechamento: lacreInformado, lacreReservado: a.lacreFechamento,
       observacao: String(observacao || '').trim(), retornoId, conferencias: [], anexos: { folha: 1, creare: 1, comprovantes: 1 }, desta_sessao: true,
       // Retrato do que o dossiê mostra (a tela de Fechamentos não lê o turno vivo, que some ao recomeçar).
@@ -324,6 +324,8 @@
    * O operador aceita a quebra do fechamento (P-66, Especificação do Módulo de Vendas, item 4.7): a falta é lançada como despesa de colaborador do tipo
    * "Quebra de caixa", com o nome de quem operou e a data, para desconto no fim do mês. Casca: o lançamento fica só na memória (estado.despesasColaborador) e
    * o colaborador vai pelo NOME do operador, porque o posto ainda não tem login por pessoa (P-52 item 1, P-61 item 7); a ligação por id vem com o backend.
+   * Quem sofre o desconto é o **operador logado que abriu o caixa** (Washington, 30/11/2026): o fechamento guarda o id da conta (operadorId) e o colaborador ligado a ela
+   * (operadorColaboradorId, vazio se a conta não tem). Só essa conta aceita; sem sessão (casca de demonstração) vale o operador da tela.
    * Aceitar duas vezes não lança duas vezes. Sobra não gera despesa.
    */
   function aceitarQuebra(caixaId) {
@@ -331,7 +333,9 @@
     if (!r) return 'Fechamento não encontrado.';
     if (!(r.diferenca < 0)) return 'Este fechamento não teve quebra.';
     if (r.quebraAceita) return null;
-    const despesa = { id: proximoId('dc', estado.despesasColaborador), caixaId, tipo: 'Quebra de caixa', colaborador: r.operador, colaboradorId: '', valor: -r.diferenca, data: r.data, desconto: 'fim do mês' };
+    const eu = D.usuarioSessao();
+    if (r.operadorId && eu.id && r.operadorId !== eu.id) return 'Só quem abriu o caixa pode aceitar a quebra.';
+    const despesa = { id: proximoId('dc', estado.despesasColaborador), caixaId, tipo: 'Quebra de caixa', colaborador: r.operador, usuarioId: r.operadorId || '', colaboradorId: r.operadorColaboradorId || '', valor: -r.diferenca, data: r.data, desconto: 'fim do mês' };
     estado.despesasColaborador.push(despesa);
     r.quebraAceita = { por: r.operador, em: hora(), despesaId: despesa.id };
     return null;
@@ -368,7 +372,7 @@
   const TOM_SITUACAO = { aguardando_tesouraria: 'atencao', fechado_sem_pendencias: 'info', com_quebra: 'negativo', conferido_tesouraria: 'positivo', divergencia_confirmada_tesouraria: 'atencao' };
 
   window.CicluzCaixa = {
-    COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, usuarioLogado: D.usuarioLogado, horariosEmpresa: D.horariosEmpresa, estado, pode,
+    COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, usuarioLogado: D.usuarioLogado, usuarioSessao: D.usuarioSessao, horariosEmpresa: D.horariosEmpresa, estado, pode,
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
