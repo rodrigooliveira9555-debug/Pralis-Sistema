@@ -1208,16 +1208,16 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-info-icone svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .compras-info-texto { flex: 1 1 auto; min-width: 0; margin: 0; font: 500 13px/18px var(--ui-font, inherit); color: var(--muted, #71717a); }
 .compras-secao > .compras-info-linha .compras-info-fechar { flex: none; }
-/* DES - Organograma Multifuncional (teste, 27/11/2026): MAPA MENTAL em árvore. Os galhos crescem para o lado e os irmãos para baixo;
-   as posições vêm do motor do mapa da Agenda (CicluzAgendaMapaLayout). Cada tópico tem o identificador QUADRADO (identificação) e as ações
-   ficam em botões REDONDOS na barra do tópico selecionado. A área do mapa rola nos dois sentidos dentro do quadro (a página não rola de lado). */
+/* DES - Organograma Multifuncional (Rodrigo, 27/11/2026; real desde 29/11/2026): ORGANOGRAMA de cima para baixo (só lugares; tocar abre Cargos, Patrimônio e
+   Produtos; tocar no cargo abre horário e pessoas). Posições do motor do mapa da Agenda (CicluzAgendaMapaLayout). Cada tópico tem o identificador QUADRADO; as
+   ações do tópico selecionado ficam na faixa acima do desenho (redondo = editar/tirar; com texto = vincular, novo). O desenho rola dentro do quadro (a página não rola de lado). */
 .org-mapa-corpo { display: grid; gap: 8px; padding: 4px 10px 12px; min-width: 0; }
 .org-mapa-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.org-mapa-topico { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; background: var(--theme-card, #fff); min-width: 0; }
-.org-mapa-topico-nome { flex: 1 1 auto; min-width: 0; display: grid; }
+.org-mapa-topico { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; background: var(--theme-card, #fff); min-width: 0; }
+.org-mapa-topico-nome { flex: 1 1 180px; min-width: 0; display: grid; }
 .org-mapa-topico-nome small { font-size: 11px; color: var(--muted, #6e6e73); }
 .org-mapa-topico-nome b { font-size: 14px; font-weight: 600; color: var(--layout-ink, #27272a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.org-mapa-topico-acoes { flex: none; display: flex; gap: 6px; }
+.org-mapa-topico-acoes { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
 .org-mapa-topico-acoes .compras-redondo, .org-mapa-zoom .compras-redondo { width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
 .org-mapa-zoom { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .org-mapa-zoom-valor { min-width: 40px; text-align: center; font-size: 12px; color: var(--muted, #6e6e73); }
@@ -1234,31 +1234,29 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-mapa-no.tipo-loja .org-mapa-caixa { fill: color-mix(in srgb, var(--menu-accent) 12%, var(--theme-card, #fff)); }
 /* Cada módulo na sua cor (--no-cor, escolhida no cadastro do módulo; sem cor própria, a de cima). */
 .org-mapa-id { fill: var(--no-cor, var(--menu-accent)); }
-.org-mapa-qtd { fill: var(--layout-ink, #27272a); stroke: var(--theme-card, #fff); stroke-width: 1.5; }
-.org-mapa-qtd-num { fill: var(--theme-card, #fff); font-size: 9.5px; font-weight: 700; }
-.org-mapa-no:is(.tipo-cargo, .tipo-horario, .tipo-falta) .org-mapa-id { fill: color-mix(in srgb, var(--muted, #6e6e73) 18%, transparent); }
+/* Dentro do lugar (grupos, cargos, horário, pessoas, bens, produtos): o quadradinho fica cinza claro e o desenho cinza — a cor fica com os lugares. */
+.org-mapa-no:not(.tipo-lugar, .tipo-loja) .org-mapa-id { fill: color-mix(in srgb, var(--muted, #6e6e73) 18%, transparent); }
+.org-mapa-no.aberto .org-mapa-caixa { stroke: color-mix(in srgb, var(--menu-accent) 55%, var(--layout-line, #dedee3)); }
 .org-mapa-icone { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.org-mapa-no:is(.tipo-cargo, .tipo-horario) .org-mapa-icone { stroke: var(--muted, #6e6e73); }
+.org-mapa-no:not(.tipo-lugar, .tipo-loja, .tipo-falta) .org-mapa-icone { stroke: var(--muted, #6e6e73); }
 .org-mapa-no.tipo-falta .org-mapa-icone { stroke: #dc2626; }
 .org-mapa-sigla { fill: #fff; font-size: 10.5px; font-weight: 700; }
 .org-mapa-nome { fill: var(--layout-ink, #27272a); font-size: 13px; font-weight: 600; }
 .org-mapa-no.tipo-loja .org-mapa-nome { font-size: 15px; font-weight: 700; }
 .org-mapa-meta { fill: var(--muted, #6e6e73); font-size: 11px; font-weight: 500; }
 .org-mapa-no.tipo-falta .org-mapa-meta, .org-mapa-no.tipo-falta .org-mapa-nome { fill: #dc2626; }
-.org-mapa-contagem { fill: var(--menu-accent); }
-.org-mapa-contagem-num { fill: #fff; font-size: 10px; font-weight: 700; }
+.org-mapa-no.tipo-vaga .org-mapa-nome { fill: var(--muted, #6e6e73); }
 /* Tela estreita: o nome do tópico ocupa a linha de cima e os botões descem para a linha de baixo (nada fica por cima do nome). */
 @media (max-width: 480px) {
   .org-mapa-corpo { padding: 4px 6px 10px; }
   .org-mapa-topico { gap: 8px; padding: 6px 8px; }
-  .org-mapa-topico-acoes { gap: 4px; }
+  .org-mapa-topico-acoes { flex: 1 1 100%; justify-content: flex-start; gap: 4px; }
 }
-/* O "+" no próprio tópico selecionado: botão REDONDO (é ação), cheio na cor da tela; ao lado = nível seguinte, embaixo = mesmo nível. */
-.org-mapa-mais { cursor: pointer; outline: none; }
-.org-mapa-mais circle { fill: var(--menu-accent); stroke: var(--theme-card, #fff); stroke-width: 2; }
-.org-mapa-mais path { stroke: #fff; stroke-width: 2; stroke-linecap: round; }
-.org-mapa-mais:is(:hover, :focus-visible) circle { fill: color-mix(in srgb, var(--menu-accent) 80%, #000); }
-/* Visão por barras: horas na horizontal, áreas e cargos na vertical. A tabela rola de lado dentro do quadro em tela estreita. */
+/* BARRA (Rodrigo, 29/11/2026): horas na horizontal; na vertical, lugar › cargo › pessoa. A faixa clara é a loja aberta (Horários Empresa, Funcionamento do dia);
+   o trabalho é a barra AMARELA (--horario-loja), o almoço um trecho fino e discreto com o vão à vista; folga ou sem horário = barra vazia (só o contorno).
+   A tabela rola de lado dentro do quadro em tela estreita. */
+.org-barras-tudo { display: grid; gap: 8px; min-width: 0; }
+.org-barras-legenda { padding: 0 4px; }
 .org-barras-area-rolagem { overflow-x: auto; border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; background: var(--theme-card, #fff); }
 .org-barras { min-width: 560px; display: grid; gap: 2px; padding: 8px 10px 12px; --rotulo: 170px; }
 .org-barras-linha { display: grid; grid-template-columns: var(--rotulo) 1fr; align-items: center; min-height: 40px; padding: 3px 0; gap: 8px; border-radius: 8px; cursor: pointer; }
@@ -1270,16 +1268,19 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-barras-area { position: sticky; left: 0; width: max-content; }
 .org-barras-rotulo b { font-size: 13px; font-weight: 600; color: var(--layout-ink, #27272a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .org-barras-rotulo small { font-size: 11px; color: var(--muted, #6e6e73); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.org-barras-trilho { position: relative; height: calc(var(--faixas, 1) * 24px + 6px); background-image: repeating-linear-gradient(to right, var(--layout-line, #dedee3) 0 1px, transparent 1px var(--passo)); background-size: 100% 100%; }
+.org-barras-trilho { position: relative; height: 30px; background-image: repeating-linear-gradient(to right, var(--layout-line, #dedee3) 0 1px, transparent 1px var(--passo)); background-size: 100% 100%; }
 .org-barras-escala .org-barras-trilho { height: 20px; background: none; }
 .org-barras-hora { position: absolute; left: var(--pos); transform: translateX(-50%); font-size: 11px; color: var(--muted, #6e6e73); }
-.org-barras-barra { position: absolute; top: calc(3px + var(--i, 0) * 24px); height: 21px; left: var(--ini); width: var(--tam); min-width: 4px; border-radius: 6px; background: var(--menu-accent); color: #fff; font-size: 11px; font-weight: 600; line-height: 21px; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.org-barras-barra.tom-1 { background: color-mix(in srgb, var(--menu-accent) 72%, var(--layout-ink, #27272a)); }
-.org-barras-barra.tom-2 { background: color-mix(in srgb, var(--menu-accent) 55%, var(--theme-card, #fff)); }
-.org-barras-falta { position: absolute; left: 6px; top: 6px; font-size: 12px; color: #dc2626; }
+.org-barras-loja { position: absolute; top: 0; bottom: 0; left: var(--ini); width: var(--tam); background: color-mix(in srgb, var(--horario-loja) 12%, transparent); border-inline: 1px solid color-mix(in srgb, var(--horario-loja) 45%, transparent); }
+.org-barras-barra, .org-barras-vazia { position: absolute; top: 4px; height: 22px; left: var(--ini); width: var(--tam); min-width: 4px; box-sizing: border-box; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 22px; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.org-barras-barra { background: var(--horario-loja); color: var(--horario-loja-tinta); }
+.org-barras-barra.sem-pessoa { background: color-mix(in srgb, var(--horario-loja) 45%, var(--theme-card, #fff)); }
+.org-barras-almoco { position: absolute; top: 13px; height: 4px; left: var(--ini); width: var(--tam); border-radius: 2px; background: color-mix(in srgb, var(--horario-loja) 40%, transparent); }
+.org-barras-vazia { border: 1.5px solid var(--layout-line, #dedee3); background: var(--theme-card, #fff); color: var(--muted, #6e6e73); font-weight: 500; }
 .org-barras-area { display: flex; align-items: center; gap: 8px; padding: 10px 6px 4px; border-top: 1px solid var(--layout-line, #dedee3); }
 .org-barras-area:first-of-type { border-top: 0; }
 .org-barras-area b { font-size: 14px; font-weight: 700; color: var(--layout-ink, #27272a); }
+.org-barras-area small { font-size: 11px; color: var(--muted, #6e6e73); }
 .org-barras-id { width: 26px; height: 26px; border-radius: var(--row-icon-radius, 26%); display: grid; place-items: center; background: var(--no-cor, var(--menu-accent)); color: #fff; font-size: 10px; font-weight: 700; }
 @media (max-width: 480px) { .org-barras { --rotulo: 118px; } }
 .org-horarios { display: grid; gap: 8px; justify-items: start; min-width: 0; }

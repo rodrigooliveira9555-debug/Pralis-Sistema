@@ -299,5 +299,5 @@ function salvarModelo(item,legado){load();const at=nowIso(),{id,ativo,...modelo}
  return transact(d=>{const s=d.jornadas.find(x=>x.id===id);if(s){(s.history=s.history||[]).push({at,before:antesDe(s)});Object.assign(s,legado,{modelo,updatedAt:at})}else d.jornadas.push({id,...legado,notes:'',active:true,unitIds:[],modelo,createdAt:at,history:[]})})}
 function alternarAtivo(id){load();return transact(d=>{const x=d.jornadas.find(y=>y.id===id);if(!x)throw Error('id');x.active=!x.active;x.updatedAt=nowIso()})}
 window.showJornada=(key,opts)=>show(key,opts);
-window.CicluzJornada={load,get:()=>data,adotarHorarioNovo,salvarModelo,alternarAtivo,vinculados:id=>linkedCount('jornada',id),weekMinutes,dayInfo,weekStart,shiftFor,netOf,effective,current,upcoming,linksOf,section,calc,daysText,offText,jornadaText,weekNet,show};
+window.CicluzJornada={load,get:()=>data,adotarHorarioNovo,salvarModelo,alternarAtivo,vinculados:id=>linkedCount('jornada',id),/* Organograma Multifuncional (P-62, 29/11/2026): a pessoa ligada ao cargo do lugar recebe o horário do cargo a partir de hoje. */vincularHorario:(pid,modelId)=>{load();return addLinks('jornada',modelId,[pid],today(),null)},weekMinutes,dayInfo,weekStart,shiftFor,netOf,effective,current,upcoming,linksOf,section,calc,daysText,offText,jornadaText,weekNet,show};
 })();
