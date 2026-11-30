@@ -43,10 +43,5 @@ body.dark-theme .p-green{background:color-mix(in srgb,#22c55e 20%,var(--theme-ca
 body.dark-theme .p-red{background:color-mix(in srgb,#ef4444 20%,var(--theme-card));color:#fca5a5}
 body.dark-theme .p-yellow{background:color-mix(in srgb,#eab308 20%,var(--theme-card));color:#fde047}
 body.dark-theme .p-purple{background:color-mix(in srgb,#7c3aed 24%,var(--theme-card));color:#c4b5fd}
-body.dark-theme .organogram-canvas,body.dark-theme .organogram-mindmap{background-color:var(--theme-card);border-color:var(--layout-line)}
-body.dark-theme .organogram-mindmap{background-image:radial-gradient(var(--layout-line) .65px,transparent .65px)}
-body.dark-theme .organogram-card,body.dark-theme .organogram-mindmap .organogram-card,body.dark-theme .organogram-empty,body.dark-theme .organogram-mindmap .organogram-empty{background:var(--theme-card);border-color:var(--layout-line);color:var(--layout-ink)}
-body.dark-theme .organogram-totals{color:var(--layout-ink)}
-body.dark-theme .organogram-note,body.dark-theme .organogram-mindmap .organogram-position-copy small{color:var(--ui-label-color,#d4d4d8)}
 /* Cabeçalho roxo (Resultados) e azul (Retiradas): o texto escuro do modo escuro não tem contraste sobre essas cores; usa branco. */
 body.dark-theme :is(#sector-view,.view)[data-origin-color="#7c3aed"]>.panel>.head,body.dark-theme :is(#sector-view,.view)[data-origin-color="#2563eb"]>.panel>.head{--theme-surface:#fff}

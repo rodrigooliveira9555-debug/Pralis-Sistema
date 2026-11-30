@@ -1,7 +1,7 @@
 /* Shared rules from the user's cross-tab review. */
 (()=>{
  const searches=new WeakSet(),widths=new WeakMap();let queued=false;
- const headerHosts='.head .shortcut-actions,.location-dialog-tools,.organogram-editor-header .shortcut-actions';
+ const headerHosts='.head .shortcut-actions,.location-dialog-tools';
  /* Ao lado de Cancelar o botão diz só "Salvar"; o rótulo completo fica na dica e no leitor de tela. Rótulos que distinguem dois salvamentos (rascunho, sem enviar, e Enviar) ficam inteiros. */
  function shorten(save,parent){
   const node=[...save.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()),text=node?node.textContent.trim():'';
@@ -57,7 +57,7 @@
  }
  function sync(){
   document.querySelectorAll('button.standard-form-action,.view button,dialog button,.modal button,.btn').forEach(button=>{
-   if(button.closest('.head,.location-dialog-header,.organogram-editor-header,.people-bottom-header'))return;
+   if(button.closest('.head,.location-dialog-header,.people-bottom-header'))return;
    const text=button.textContent.trim();
    if(button.closest('.form-actions')){if((/^Voltar(?:\s|$)/i.test(text)||button.id==='prev-step')&&!button.classList.contains('form-back-action'))button.classList.add('form-back-action');if((/^Avançar(?:\s|$)/i.test(text)||button.id==='next-step')&&!button.classList.contains('form-next-action'))button.classList.add('form-next-action')}
    if(/^Salvar(?:\s+.*)?$/.test(text)&&!button.classList.contains('footer-save-accent'))button.classList.add('footer-save-accent');

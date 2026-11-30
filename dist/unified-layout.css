@@ -46,9 +46,7 @@ body:is(.dark-theme,:not(.dark-theme)) dialog form:not(.form-fields){padding:0}
 /* Formulário que é o próprio quadro de campos (.form-fields) mantém o respiro do quadro também dentro de janela (18/11/2026): sem isso os campos encostavam na borda e a linha Cancelar/Salvar saía do quadro. */
 body:is(.dark-theme,:not(.dark-theme)) dialog form.form-fields{padding:14px}
 body:is(.dark-theme,:not(.dark-theme)) dialog form.form-fields[data-quadro]{padding-top:18px}
-body:is(.dark-theme,:not(.dark-theme)) :is(dialog,.modal>.dialog) :is(.location-dialog-header,.organogram-editor-header){margin:-22px -22px 18px;padding:18px 22px;background:var(--dialog-accent,#7c3aed)!important;color:var(--navigation-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(dialog,.modal>.dialog)>:is(h2,h3),body:is(.dark-theme,:not(.dark-theme)) dialog>form>:is(h2,h3){background:var(--dialog-accent,#7c3aed)!important;color:var(--navigation-ink)!important;margin:-22px -22px 18px;padding:18px 22px}
-body:is(.dark-theme,:not(.dark-theme)) dialog :is(.location-dialog-header,.organogram-editor-header) :is(h2,h3,.shortcut-circle){color:var(--navigation-ink)!important;border-color:var(--navigation-ink)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(dialog,.modal>.dialog) :is(p,label,summary,small){color:var(--layout-ink)!important}
 body:is(.dark-theme,:not(.dark-theme)) dialog :is(.location-identity,.location-preview-card,.icon-live-preview){background:#fff!important;border-color:var(--layout-line)!important;color:var(--layout-ink)!important}
 body:is(.dark-theme,:not(.dark-theme)) dialog .shortcut-circle{aspect-ratio:1;border-radius:50%!important;flex-shrink:0}
@@ -66,7 +64,7 @@ body #sector-view .account-list-row{min-height:52px!important;padding-top:8px!im
 body #sector-view .financial-subgroups>.account-list-row{min-height:40px!important;padding-top:5px!important;padding-bottom:5px!important}
 body .view .location-row{margin-top:var(--layout-item-gap)!important;margin-bottom:var(--layout-item-gap)!important}
 /* Header controls remain white; body navigation glyphs use neutral gray. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head :is(.shortcut-circle,.mobile-menu-open),body:is(.dark-theme,:not(.dark-theme)) dialog :is(.location-dialog-header,.organogram-editor-header) .shortcut-circle{color:#fff!important;border-color:currentColor!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head :is(.shortcut-circle,.mobile-menu-open){color:#fff!important;border-color:currentColor!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-action-toggle,.financial-expand,.financial-add-child,.card-arrow,.menu-item-move,.location-expand,.location-move){color:var(--navigation-ink,#a2a0aa)!important}
 /* Edit follows the tab accent; destructive actions stay red. */
 body:is(.dark-theme,:not(.dark-theme)) #sector-view .account-row-actions>button,body:is(.dark-theme,:not(.dark-theme)) #jobs-view .job-actions>button{background:var(--menu-accent,var(--panel-color,#7c3aed))!important;color:var(--theme-surface,#fff)!important;border-color:var(--menu-accent,var(--panel-color,#7c3aed))!important}
@@ -95,7 +93,6 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.acc
 /* Every editor, including dynamic dialogs, uses the neutral form surround. */
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.form-step,.form-fields,.job-identity,.account-identity){border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) dialog form{background:var(--layout-gap)!important;gap:8px}
-body:is(.dark-theme,:not(.dark-theme)) dialog form>:is(label,.location-identity,.organogram-fields){background:var(--theme-card,#fff)!important;border:1px solid var(--layout-line)!important;border-radius:10px!important;padding:12px!important;box-sizing:border-box}
 /* Action panels slide inside fixed rows and never change row height. */
 body #sector-view.financial-groups .account-list-row{height:52px!important;min-height:52px!important;max-height:52px!important;flex-wrap:nowrap!important;overflow:hidden!important}
 body #sector-view.financial-groups .financial-subgroups>.account-list-row{height:40px!important;min-height:40px!important;max-height:40px!important}
@@ -152,7 +149,6 @@ body :is(.view,dialog,.modal) .local-search-control{display:flex;align-items:cen
 body :is(.view,dialog,.modal) .local-search-control>input{flex:1;min-width:120px}
 body :is(.view,dialog,.modal) input[hidden]{display:none!important}
 body :is(.view,dialog,.modal) .local-search-toggle{color:var(--busca-texto,var(--muted,#6e6e73))!important;border:1px solid var(--busca-borda,transparent)!important;background:var(--busca-fundo,color-mix(in srgb,var(--muted,#6e6e73) 18%,transparent))!important}
-body :is(.location-dialog-header,.organogram-editor-header) .header-save-circle{color:#fff!important;border-color:#fff!important;background:transparent!important}
 
 /* Área / Setor / Local: preserve the chosen badge color and the menu edit accent. */
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-row > .location-icon {
