@@ -90,34 +90,50 @@
 
   /* ---------- Despesa, mercadoria ou retirada do turno (P-66, só telas) ---------- */
 
-  function novaSaida(tipo) {
+  function novaSaida(tipo, existente) {
     const nome = (C.TIPOS_SAIDA.find(([k]) => k === tipo) || [tipo, 'Lançamento'])[1];
     const e = C.estado;
+    const corrige = Boolean(existente); // só o administrador chega aqui com um lançamento existente (turno.js)
     C.dialogo({
-      titulo: 'Nova ' + nome.toLowerCase(),
+      titulo: (corrige ? 'Corrigir ' : 'Nova ') + nome.toLowerCase(),
       subtitulo: 'Lançamento do turno, pago com o dinheiro do caixa ou por outra forma.',
-      rotuloSalvar: 'Salvar ' + nome.toLowerCase(),
+      rotuloSalvar: corrige ? 'Salvar correção' : 'Salvar ' + nome.toLowerCase(),
       padrao: true,
       montar: (form, dlg) => {
         const sub = dlg.querySelector('.compras-dialog-sub');
         if (sub) sub.remove();
-        const total = entrada('text', '', { inputMode: 'decimal', placeholder: 'R$ 0,00', autocomplete: 'off' });
+        const total = entrada('text', corrige ? moeda(existente.valor) : '', { inputMode: 'decimal', placeholder: 'R$ 0,00', autocomplete: 'off' });
         const valor = C.quadroValor('Valor *', total, null);
         total.setAttribute('aria-label', 'Valor');
-        const desc = entrada('text', '', { maxLength: 120, autocomplete: 'off' });
-        const forma = C.linhaEscolha('Pago com', [['dinheiro', 'Dinheiro do caixa'], ['outra', 'Outra forma (fora do caixa)']], '', null, true);
+        const desc = entrada('text', corrige ? existente.descricao : '', { maxLength: 120, autocomplete: 'off' });
+        const forma = C.linhaEscolha('Pago com', [['dinheiro', 'Dinheiro do caixa'], ['outra', 'Outra forma (fora do caixa)']], corrige ? existente.forma : '', null, true);
         const g = C.grupo('Lançamento', [C.linhaCampo('Descrição', desc, true), forma.no],
           U.nota('Só o que sai do dinheiro do caixa desconta do saldo do turno. Demonstração: nada é gravado em Lançamentos; o banco ainda não está estruturado.'));
         const gResp = C.grupo('Responsável', [C.linhaLeitura('Lançado por', e.abertura.responsavel)], U.nota('Preenchido com quem abriu o caixa.'));
-        form.append(C.formulario(valor.no, g, gResp));
-        return { total, desc, forma: forma.controle };
+        // Correção: o administrador confirma que sabe que o lançamento foi errado (a justificativa dele, Washington, 30/11/2026).
+        const ciente = corrige ? C.linhaEscolha('Confirmação', [['sim', 'Estou ciente de que este lançamento foi lançado errado']], '', null, true) : null;
+        const gCiente = ciente ? [C.grupo('Correção', [ciente.no], U.nota('A correção guarda o valor anterior, quem corrigiu e a hora. Só o administrador corrige.'))] : [];
+        form.append(C.formulario(valor.no, g, gResp, ...gCiente));
+        return { total, desc, forma: forma.controle, ciente: ciente ? ciente.controle : null };
       },
       salvar: (c) => {
-        const erro = C.registrarSaida({ tipo, valor: centavos(c.total.value), descricao: c.desc.value, forma: c.forma.value });
+        const dados = { tipo, valor: centavos(c.total.value), descricao: c.desc.value, forma: c.forma.value };
+        const erro = corrige ? C.corrigirSaida(existente.id, { ...dados, ciente: Boolean(c.ciente && c.ciente.value === 'sim') }) : C.registrarSaida(dados);
         if (erro) return erro;
-        U.avisar(nome + ' de ' + moeda(centavos(c.total.value)) + ' lançada.');
+        U.avisar(corrige ? nome + ' corrigida.' : nome + ' de ' + moeda(centavos(c.total.value)) + ' lançada.');
         atualizar();
       },
+    });
+  }
+
+  /** Cancelar um lançamento do turno: só o administrador, ciente de que ele foi lançado errado (a confirmação é o próprio botão). */
+  function cancelarSaida(x) {
+    U.confirmar('Cancelar lançamento', 'Estou ciente de que o lançamento "' + x.descricao + '", de ' + moeda(x.valor) + ', foi lançado errado. Ele fica na lista, marcado como cancelado, e deixa de contar no saldo.', 'Estou ciente, cancelar', () => {
+      const erro = C.cancelarSaida(x.id, true);
+      if (erro) return erro;
+      U.avisar('Lançamento cancelado.');
+      atualizar();
+      return undefined;
     });
   }
 
@@ -207,5 +223,5 @@
     });
   }
 
-  window.CicluzCaixaTurnoDialogos = { aoMudar: (f) => { atualizar = f; }, naoRecebi, encerrar, novaSangria, novaSaida, vendas, canceladas };
+  window.CicluzCaixaTurnoDialogos = { aoMudar: (f) => { atualizar = f; }, naoRecebi, encerrar, novaSangria, novaSaida, cancelarSaida, vendas, canceladas };
 })();

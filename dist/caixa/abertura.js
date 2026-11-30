@@ -45,8 +45,10 @@
   function hardwareDoPosto(sub, p) {
     const doCadastro = C.nomeDoEquipamento(sub); // o nome da máquina do equipamento (Patrimônio) ou, no subgrupo antigo, o computador
     const nome = doCadastro || p.pdv;
-    const faixa = R.faixaDoDia(C.horariosEmpresa(), new Date(), p.letra);
-    return { nome, doCadastro: Boolean(doCadastro), faixa, rotulo: R.rotuloDoHardware({ hardware: nome, faixa, letra: p.letra }) };
+    // O horário de Horários Empresa, a não ser que o subgrupo tenha o dele (um PDV que precise mudar, P-66): aí vale o do subgrupo.
+    const proprio = C.horarioDoSubgrupo(sub);
+    const faixa = proprio ? proprio.faixa : R.faixaDoDia(C.horariosEmpresa(), new Date(), p.letra);
+    return { nome, doCadastro: Boolean(doCadastro), faixa, doSubgrupo: proprio ? proprio.nome : '', rotulo: R.rotuloDoHardware({ hardware: nome, faixa, letra: p.letra }) };
   }
   const limparMalote = () => Object.assign(estado, { lacre: '', encontrado: false, conferido: null, dinheiro: '', moedas: '', motivo: '', erroLacre: '' });
   const operador = () => C.usuarioLogado() || 'Usuário não identificado';
@@ -177,6 +179,7 @@
       notas.push(n);
     }
     if (hw && !hw.doCadastro) notas.push(U.nota('O subgrupo ainda não tem computador cadastrado: vale o PDV da conta (' + p.pdv + '). Cadastre em Entradas › Cadastros Geral › VND - Grupos de Vendas › subgrupo.'));
+    if (hw && hw.doSubgrupo) notas.push(U.nota('O horário vem do próprio subgrupo (' + hw.doSubgrupo + '), não de Horários Empresa.'));
     if (hw && !hw.faixa) notas.push(U.nota('Sem horário da ' + p.turno + ' para ' + nomeDoDia(new Date()).toLocaleLowerCase('pt-BR') + ' em Configurações › Empresa › Horários Empresa: o hardware sai sem a hora.'));
     if (p) notas.push(U.nota('A hora de abertura é a da primeira venda do PDV, lida da API de vendas (VND - API Vendas Geral TNP / CREARE), mesmo que seja antes de você confirmar; sem venda do PDV na API, vale a hora atual. As vendas do PDV a partir dela entram neste caixa. Não há ajuste manual.'));
     notas.push(U.nota('A maquininha é obrigatória para o relatório final deste turno; escolhida ela, aparece o lacre do malote.' + (maqs.length ? '' : ' Cadastre as máquinas em Entradas › Cadastros Geral › VND - Tipos de Operadoras Cartões (etapa Cadastro das máquinas).')));
