@@ -1317,7 +1317,13 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   const janela = () => p.locator('dialog[open]').last();
   const salvarJanela = async () => { await janela().locator('.people-save-control').click(); await p.waitForTimeout(300); };
   await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAcessos.abrir('perfis'); return null; });
-  await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 20000 });
+  // Em 1 de ~6 rodadas completas a tela não apareceu no primeiro toque (causa não achada; com pouca memória). Abre de novo uma
+  // vez e deixa o motivo no registro do teste, para investigar se voltar a acontecer.
+  await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 15000 }).catch(async () => {
+    console.log('AVISO perfis: abriu de novo', await p.evaluate(() => JSON.stringify({ perfis: typeof window.CicluzPerfis, acessos: typeof window.CicluzAcessos, tela: Boolean(document.querySelector('#acessos-perfis')) })), JSON.stringify(erros));
+    await p.evaluate(() => { window.CicluzPerfis.abrir(); return null; });
+    await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 20000 });
+  });
   const linhaExec = p.locator('#acessos-perfis .compras-linha', { hasText: 'Execução' }).first();
   await linhaExec.waitFor({ timeout: 15000 });
   ok(await p.locator('#acessos-perfis .compras-linha .perfil-forma svg').count() >= 6, 'A tela mostra os seis traços com a forma de cada um');
@@ -1370,6 +1376,8 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.evaluate(() => CicluzAgendaDados.atualizar(true));
   await quieto(p);
   ok(await p.evaluate(() => localStorage.getItem('cicluz-agenda-fila-telas-v1')) === null, 'Com o servidor de volta, a fila esvaziou');
+  // A leitura que já estava andando pode ser de antes do envio: espera a tarefa aparecer.
+  await p.waitForFunction(() => CicluzAgendaDados.dados.itens.some((i) => i.titulo === 'Integração de Pessoa da Fila') || (CicluzAgendaDados.atualizar(true), false), null, { timeout: 20000, polling: 1500 });
   ok(Boolean(await item(p, 'Integração de Pessoa da Fila')), 'A tarefa guardada chegou na Agenda');
   // Mandar de novo não duplica (uma tarefa por referência).
   await p.evaluate(() => CicluzAgendaRotina.integracaoDoColaborador({ colaboradorId: 'col-fila-teste', nome: 'Pessoa da Fila', inicio: '' }));

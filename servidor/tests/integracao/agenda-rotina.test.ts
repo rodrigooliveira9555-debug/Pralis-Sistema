@@ -273,6 +273,16 @@ describe("agenda: tarefa vinda de uma tela", () => {
     const c = await pedir(resp.cookie, "POST", "/api/agenda/tarefas-de-tela/concluir", { vinculoRef: t.vinculoRef });
     expect(c.statusCode, c.body).toBe(200);
     expect(c.json().data.compromisso.concluida).toBe(true);
+
+    // A lista do sistema não se exclui; a que já tinha sido excluída (antes da trava) volta sozinha na próxima tarefa.
+    const lista = doResp.grupos.find((g: { id: string }) => g.id === "lista-tarefas-das-telas");
+    const ex = await pedir(admin.cookie, "DELETE", `/api/agenda/grupos/lista-tarefas-das-telas?versao=${lista.versao}`);
+    expect(ex.statusCode).toBe(409);
+    expect(ex.json().code).toBe("AGENDA_LISTA_DO_SISTEMA");
+    await pool.query(`UPDATE agenda_grupos SET excluido_em = now(), excluido_por = dono_id WHERE empresa_id = $1 AND id = 'lista-tarefas-das-telas'`, [admin.empresaId]);
+    const volta = await pedir(admin.cookie, "POST", "/api/agenda/tarefas-de-tela", { ...tarefa(resp), vinculoRef: REF + "-2" });
+    expect(volta.statusCode, volta.body).toBe(201);
+    expect((await agenda(resp)).grupos.map((g: { id: string }) => g.id)).toContain("lista-tarefas-das-telas");
     expect((await pedir(resp.cookie, "POST", "/api/agenda/tarefas-de-tela/concluir", { vinculoRef: t.vinculoRef })).json().data.resultado).toBe("sem-mudanca");
   });
 

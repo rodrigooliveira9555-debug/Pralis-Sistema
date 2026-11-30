@@ -178,7 +178,14 @@
     if (!tela) tela = A.criarTela({ id: 'acessos-perfis', titulo: 'Perfis Comportamentais', tela: 'perfis' });
     tela.ativar();
     tela.body.replaceChildren(U.nota('Carregando…'));
-    try { estado = await A.api('/perfis'); } catch (e) { A.aviso(tela.body, 'Não foi possível abrir os perfis.', A.mensagemErro(e)); return; }
+    try { estado = await A.api('/perfis'); } catch (e) {
+      // Servidor ocupado ou sem conexão: avisa e deixa tentar de novo sem sair da tela.
+      const tentar = el('button', 'btn secondary', 'Tentar de novo');
+      tentar.type = 'button';
+      tentar.onclick = () => abrir();
+      A.aviso(tela.body, 'Não foi possível abrir os perfis.', A.mensagemErro(e), tentar);
+      return;
+    }
     render();
   }
   A.registrar('perfis', abrir);
