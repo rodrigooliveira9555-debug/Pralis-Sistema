@@ -217,7 +217,7 @@
       ['Lacre reservado para fechar este caixa', a.lacreFechamento],
     ];
     s.append(corpo(C.formulario(C.grupo(null, leituras.map(([t, v]) => C.linhaLeitura(t, v))))));
-    return s;
+    return C.recolhivel(s, 'turno-caixa-aberto');
   }
 
   /* ---------- 4. Resumo da operação ---------- */
@@ -276,7 +276,7 @@
       titulo: forma, detalhe: plural(qtd, 'venda', 'vendas'), direita: el('span', 'caixa-dinheiro', moeda(valor)),
     })));
     s.append(formas);
-    return s;
+    return C.recolhivel(s, 'turno-resumo-operacao');
   }
 
   /* ---------- 5. Ações: nova sangria e encerrar vendas ---------- */
