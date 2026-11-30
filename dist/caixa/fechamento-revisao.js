@@ -22,7 +22,7 @@
     if (!f.contagem.registrada) l.push('Registre a contagem do dinheiro em Vendas e gere o relatório.');
     if (!f.lacre) l.push('Informe o lacre de fechamento.');
     if (f.contagem.registrada && f.contagem.registrada.diferenca !== 0 && !f.observacao.trim()) l.push(f.contagem.registrada.diferenca < 0 ? 'Explique a falta na observação.' : 'Explique a sobra na observação.');
-    if (!f.gerenteOk) l.push('Confirme o gerente responsável.');
+    if (!f.gerenteOk) l.push(f.gerenteBusca && f.gerenteBusca.motivo ? 'Gerente responsável: ' + f.gerenteBusca.motivo : 'Escolha o gerente responsável.');
     if (!f.folhaFechamento) l.push('Anexe a foto da folha de fechamento.');
     return l;
   }

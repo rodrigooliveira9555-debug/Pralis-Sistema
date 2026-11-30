@@ -17,16 +17,14 @@
   function bloco() {
     const a = C.estado.abertura;
     const t = C.estado.turno;
-    const antes = a.inicioVendas !== a.abertoEm;
     const leituras = [
-      ['Abertura oficial', a.abertoEm],
-      ['Início das vendas (primeira venda do PDV)', a.inicioVendas + (antes && a.fontePrimeiraVenda === 'demo' ? ' (simulada)' : '')],
+      ['Abertura' + (a.pelaPrimeiraVenda ? ' (primeira venda do PDV)' : ''), a.abertoEm + (a.pelaPrimeiraVenda && a.fontePrimeiraVenda === 'demo' ? ' (simulada)' : '')],
       ['Vendas deste caixa', String(t.vendas.length)],
       ['Vendas do PDV sem caixa', t.semCaixa.length ? String(t.semCaixa.length) : 'Nenhuma'],
     ];
-    const notas = [U.nota('O início das vendas é a hora da primeira venda do PDV, lida da API de vendas na Abertura. As vendas do PDV sem caixa a partir dela entram neste caixa. Não há ajuste manual.')];
-    if (t.semCaixa.length) notas.unshift(U.nota(plural(t.semCaixa.length, 'venda do PDV foi feita', 'vendas do PDV foram feitas') + ' antes do início das vendas deste caixa e ' + (t.semCaixa.length === 1 ? 'está sem caixa' : 'estão sem caixa') + '.'));
-    return [C.grupo('Início das vendas', leituras.map(([t2, v]) => C.linhaLeitura(t2, v)), ...notas)];
+    const notas = [U.nota('A abertura é a hora da primeira venda do PDV, lida da API de vendas (sem venda na API, a hora em que o caixa foi aberto). As vendas do PDV a partir dela entram neste caixa. Não há ajuste manual.')];
+    if (t.semCaixa.length) notas.unshift(U.nota(plural(t.semCaixa.length, 'venda do PDV foi feita', 'vendas do PDV foram feitas') + ' antes da abertura deste caixa e ' + (t.semCaixa.length === 1 ? 'está sem caixa' : 'estão sem caixa') + '.'));
+    return [C.grupo('Abertura e início das vendas', leituras.map(([t2, v]) => C.linhaLeitura(t2, v)), ...notas)];
   }
 
   /** Aviso de horário da folha (o "Período de" dela contra o início das vendas). */

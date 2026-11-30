@@ -15,6 +15,9 @@ export type PerfilSessao = {
   permissoes: ChavePermissao[];
   // Conta de posto do caixa (PDV × turno): só lê os documentos da empresa, nunca grava (B1, Q14).
   posto?: Posto | null;
+  // Colaborador (do organograma do aparelho) a que a conta está ligada, por id; null em administrador, em conta de posto e em conta ainda sem ligação. O Caixa usa para
+  // achar o gerente responsável pelo fechamento (o líder direto do cargo do operador, P-66).
+  colaboradorId?: string | null;
   // Conta de antes dos cargos de acesso, ainda não configurada: mantém o acesso de antes, menos os
   // documentos de salário e de compras, que pedem cargo (30/11/2026, Marco; regra do S1: negar por padrão).
   legado?: boolean;

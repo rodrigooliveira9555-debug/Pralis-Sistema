@@ -105,7 +105,7 @@
     );
     const api = f.totaisApi;
     const fonte = api && api.fonte === 'api' && api.totais
-      ? 'Valores do PDV: API de vendas (VND - API Vendas Geral TNP / CREARE), do início das vendas (' + C.estado.abertura.inicioVendas + ') até ' + api.em + '.' + (api.totais.outros ? ' Outras formas na API, fora das cinco acima: ' + moeda(api.totais.outros) + '.' : '')
+      ? 'Valores do PDV: API de vendas (VND - API Vendas Geral TNP / CREARE), da abertura (' + C.estado.abertura.abertoEm + ') até ' + api.em + '.' + (api.totais.outros ? ' Outras formas na API, fora das cinco acima: ' + moeda(api.totais.outros) + '.' : '')
       : 'Valores do PDV simulados na demonstração (a API de vendas não respondeu).';
     s.append(tabela, U.nota(fonte), U.nota('Esta etapa só informa: divergência de folha ou de maquininha não bloqueia o fechamento nem vira quebra. Só a diferença da contagem física gera quebra.'));
 

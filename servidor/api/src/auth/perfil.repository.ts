@@ -12,6 +12,7 @@ export async function obterPerfilPorUsuarioId(usuarioId: string) {
       acessosConfiguradosEm: perfisUsuarios.acessosConfiguradosEm,
       postoPdv: perfisUsuarios.postoPdv,
       postoTurno: perfisUsuarios.postoTurno,
+      colaboradorId: perfisUsuarios.colaboradorId,
       email: usuarioAutenticacao.email,
       empresaId: empresas.id,
       empresaNome: empresas.nome,

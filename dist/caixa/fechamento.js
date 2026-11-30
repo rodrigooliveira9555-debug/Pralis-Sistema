@@ -31,7 +31,7 @@
     tela.ativar();
     montar();
     const f = C.estado.fechamento;
-    if (C.estado.status === 'em_fechamento' && f && !f.gerenteOk && !gerenteDialogoVisto) { gerenteDialogoVisto = true; dialogoGerente(); }
+    if (C.estado.status === 'em_fechamento' && f && !f.gerenteOk && !gerenteDialogoVisto) { gerenteDialogoVisto = true; resolverGerente(f); if (!f.gerenteOk && f.gerenteBusca && f.gerenteBusca.situacao === 'varios') dialogoGerente(); }
   }
   function montar() {
     faixa = C.faixaDemo('Demonstração: dados fictícios, nada é gravado. A leitura da folha e do comprovante (IA no principal) é simulada por botão.', atualizar, ['operador', 'gerente']);
@@ -61,42 +61,64 @@
 
   /* ---------- gerente responsável ---------- */
 
-  function blocoGerente(f) {
-    const acoes = el('div', 'caixa-acoes caixa-acoes-esq');
-    acoes.append(botao(f.gerenteOk ? 'Alterar gerente' : 'Confirmar gerente', dialogoGerente, f.gerenteOk ? 'btn secondary' : 'btn'));
-    return secao('Gerente responsável',
-      quadro(linhaSituacao('Situação', f.gerenteOk ? 'Confirmado: ' + f.gerente : 'Falta confirmar', f.gerenteOk ? 'positivo' : 'atencao'),
-        linhaLeitura('Responsável pelo caixa', C.estado.abertura.responsavel), linhaLeitura('Corte das vendas', f.corte)),
-      U.nota('O responsável pelo caixa (R-226) é quem abriu.'), acoes);
+  /**
+   * O gerente responsável pelo fechamento (P-66): o líder direto do cargo de quem abriu o caixa, achado por id no organograma (gerente-regras.js). Não se digita.
+   * Um só: confirma sozinho. Mais de um: o operador escolhe na lista. Elo que falta: a tela diz o que cadastrar e o fechamento não segue sem gerente.
+   */
+  function gerentes() {
+    const H = window.CicluzHierarquia;
+    const J = window.CicluzJobCards;
+    const nomeDoCargo = (id) => { const c = H ? H.cargos().find((x) => String(x.id) === String(id)) : null; return c ? (c.nomeReduzido || c.nome) : ''; };
+    return window.CicluzCaixaGerenteRegras.gerentesDoOperador({
+      colaboradorId: C.estado.abertura.colaboradorId,
+      pessoas: H ? H.pessoas() : [],
+      liderDoCargo: (id) => (J && J.liderDoCargo ? J.liderDoCargo(id) : ''),
+      nomeDoCargo,
+    });
+  }
+  function resolverGerente(f) {
+    if (f.gerenteOk) return;
+    f.gerenteBusca = gerentes();
+    if (f.gerenteBusca.situacao === 'ok') { const g = f.gerenteBusca.candidatos[0]; f.gerente = g.name; f.gerenteId = g.id; f.gerenteOk = true; }
   }
 
+  function blocoGerente(f) {
+    resolverGerente(f);
+    const b = f.gerenteBusca;
+    const varios = b && b.situacao === 'varios';
+    const itens = [];
+    if (varios) {
+      const acoes = el('div', 'caixa-acoes caixa-acoes-esq');
+      acoes.append(botao(f.gerenteOk ? 'Alterar gerente' : 'Escolher gerente', dialogoGerente, f.gerenteOk ? 'btn secondary' : 'btn'));
+      itens.push(acoes);
+    } else if (!f.gerenteOk && b && b.motivo) {
+      itens.push(el('p', 'caixa-alerta', b.motivo));
+    }
+    return secao('Gerente responsável',
+      quadro(linhaSituacao('Situação', f.gerenteOk ? 'Confirmado: ' + f.gerente : varios ? 'Falta escolher' : 'Sem gerente definido', f.gerenteOk ? 'positivo' : 'atencao'),
+        linhaLeitura('Responsável pelo caixa', C.estado.abertura.responsavel), linhaLeitura('Gerente responsável', f.gerenteOk ? f.gerente : '—'), linhaLeitura('Corte das vendas', f.corte)),
+      U.nota('O responsável pelo caixa (R-226) é quem abriu. O gerente responsável vem do organograma: é o líder direto do cargo de quem abriu.'), ...itens);
+  }
+
+  /** Só com mais de uma pessoa no cargo líder: escolher numa lista (nunca digitar). */
   function dialogoGerente() {
     const f = C.estado.fechamento;
-    const atual = C.estado.abertura.supervisor;
+    const candidatos = (f.gerenteBusca && f.gerenteBusca.candidatos) || [];
     C.dialogo({
       padrao: true,
       titulo: 'Gerente responsável pelo fechamento',
-      subtitulo: 'Quem confirma este fechamento pela gerência.',
+      subtitulo: 'Mais de uma pessoa ocupa o cargo líder de quem abriu o caixa.',
       rotuloSalvar: 'Confirmar gerente',
       montar: (form) => {
-        const ctx = { mesmo: Boolean(atual), nome: null };
-        const nome = entrada('text', '', { placeholder: 'Nome do gerente', autocomplete: 'off' });
-        const linhaNome = linhaCampo('Nome do gerente responsável', nome, true);
-        const dica = U.nota('Nome livre: o principal não valida se o gerente existe.');
-        const q = quadro();
-        // A linha do nome entra e sai do quadro (a linha é display:flex: o atributo hidden não a esconde).
-        const desenhar = () => { q.replaceChildren(...linhasFixas, ...(ctx.mesmo ? [] : [linhaNome])); dica.hidden = ctx.mesmo; };
-        const linhasFixas = atual ? [linhaLeitura('Gerente que abriu o caixa', atual), linha('É o mesmo no fechamento?', chave('É o mesmo no fechamento?', true, ['Sim, confirmar', 'Não, é outro'], (v) => { ctx.mesmo = v; desenhar(); if (!v) nome.focus(); }))] : [];
-        desenhar();
-        form.append(formulario(secao('Gerente responsável', q, ...(atual ? [] : [U.nota('Este caixa não registrou o gerente na abertura. Informe quem responde pelo fechamento.')]), dica)));
-        ctx.nome = nome;
-        return ctx;
+        const sel = U.seletor(candidatos.map((c) => [c.id, c.name]), f.gerenteId || '', 'Escolha…');
+        sel.required = true;
+        form.append(formulario(secao('Gerente responsável', quadro(linhaCampo('Gerente responsável', sel, true)), U.nota('A lista traz só quem ocupa o cargo líder do cargo de quem abriu o caixa.'))));
+        return { sel };
       },
-      salvar: (ctx) => {
-        if (ctx.mesmo && atual) f.gerente = atual;
-        else if (ctx.nome.value.trim().length > 1) f.gerente = ctx.nome.value.trim();
-        else return 'Informe o nome do gerente responsável (mínimo 2 letras).';
-        f.gerenteOk = true;
+      salvar: ({ sel }) => {
+        const c = candidatos.find((x) => x.id === sel.value);
+        if (!c) return 'Escolha o gerente responsável.';
+        f.gerente = c.name; f.gerenteId = c.id; f.gerenteOk = true;
         atualizar();
       },
     });
