@@ -43,6 +43,8 @@
     return Math.round(Number(limpo) * 100);
   }
   const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  /** A hora de agora com segundos (HH:MM:SS), como o relatório da API de vendas; é a da abertura quando o PDV ainda não tem venda (P-66). */
+  const horaCompleta = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   function somarMin(hhmm, minutos) { // as vendas fictícias do turno ficam depois da abertura
     const [h, m] = hhmm.split(':').map(Number);
     const t = (((h * 60 + m + minutos) % 1440) + 1440) % 1440; // minutos negativos: vendas antes da abertura
@@ -145,8 +147,8 @@
    */
   const vendasDoTurno = (abertura) => {
     const Rp = window.CicluzCaixaPrimeiraVendaRegras;
-    const inicio = Rp.min(abertura.inicioVendas || abertura.abertoEm);
-    const ancora = abertura.fontePrimeiraVenda === 'demo' && inicio < Rp.min(abertura.abertoEm) ? Rp.hhmm(inicio - D.vendasSemCaixa[0][0]) : abertura.abertoEm;
+    const inicio = Rp.min(abertura.abertoEm); // a abertura É o início das vendas (primeira venda do PDV, ou a hora atual sem venda)
+    const ancora = Rp.hhmm(inicio - D.vendasSemCaixa[0][0]); // demonstração: a primeira venda fictícia sem caixa cai exatamente na abertura
     const doCaixa = D.vendas.map(([min, forma, itens], i) => novaVenda('V-' + (101 + i), somarMin(abertura.abertoEm, min), forma, itens));
     const sem = D.vendasSemCaixa.map(([min, forma, itens], i) => novaVenda('P-' + (901 + i), somarMin(ancora, min), forma, itens));
     const porHora = (x, y) => Rp.min(x.hora) - Rp.min(y.hora);
@@ -164,7 +166,7 @@
   function abrirCaixa(abertura) {
     const m = transferencia(abertura.maloteId);
     const caixaId = proximoId('cx', estado.fechamentos) + '-v';
-    estado.abertura = { ...abertura, caixaId, inicioVendas: abertura.inicioVendas || abertura.abertoEm }; // início das vendas = a primeira venda do PDV (P-66 item 1); sem ela, a abertura
+    estado.abertura = { ...abertura, caixaId }; // início das vendas = a primeira venda do PDV (P-66 item 1); sem ela, a abertura
     m.situacao = 'recebida'; m.valorRecebido = abertura.valorInicial; m.caixaId = caixaId; m.caixaRotulo = abertura.pdv + ' · ' + abertura.turno;
     lacre(m.lacre).situacao = 'usado';
     if (abertura.divergencia) estado.notificacoes.push({ tipo: 'quebra_caixa', titulo: 'Divergência na abertura do caixa - ' + abertura.responsavel, valor: abertura.divergencia, para: 'Tesouraria' });
@@ -340,7 +342,7 @@
       folha: { campos: { ...f.folha.campos }, correcao: f.folha.correcao.trim() }, maquininha: { ...f.maq.valores },
       pdvForma: Object.fromEntries(['Crédito', 'Débito', 'Dinheiro', 'Pix', 'Voucher'].map((n) => [n, (r.porForma.find((x) => x[0] === n) || [n, 0])[1]])),
       paradas: estado.turno.paradas.map((p) => ({ ...p })), canceladas: estado.turno.canceladas.length,
-      inicioVendas: a.inicioVendas, saidas: estado.turno.saidas.map((s) => ({ ...s })), periodoFolha: f.folha.periodoDe,
+      pelaPrimeiraVenda: Boolean(a.pelaPrimeiraVenda), saidas: estado.turno.saidas.map((s) => ({ ...s })), periodoFolha: f.folha.periodoDe,
     };
     estado.fechamentos.unshift(registro);
     // Notificações como no principal: falta = quebra + aviso; sobra = só aviso; sem usuário de Tesouraria não há aviso.
@@ -426,7 +428,7 @@
 
   window.CicluzCaixa = {
     COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, usuarioLogado: D.usuarioLogado, usuarioSessao: D.usuarioSessao, postoDaSessao: D.postoDaSessao, horariosEmpresa: D.horariosEmpresa, estado, pode,
-    moeda, centavos, hora, somarMin, totalItens,
+    moeda, centavos, hora, horaCompleta, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
     registrarSaida, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,

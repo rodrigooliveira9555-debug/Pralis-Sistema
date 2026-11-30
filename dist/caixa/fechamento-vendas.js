@@ -166,7 +166,7 @@
       return K.atualizar();
     }
     const a = C.estado.abertura;
-    f.totaisApi = await C.lerTotaisDoPdv(a.pdv, a.inicioVendas); // P-66: os valores do PDV para cruzar com a folha vêm da API de vendas
+    f.totaisApi = await C.lerTotaisDoPdv(a.pdv, a.abertoEm); // P-66: os valores do PDV para cruzar com a folha vêm da API de vendas
     const esperado = C.resumo().saldo; // congelado neste instante
     const correcoes = c.registrada ? c.registrada.correcoes.slice() : [];
     if (c.registrada && total !== c.registrada.total) correcoes.push({ de: c.registrada.total, para: total, justificativa: K.justContagem.trim() });
