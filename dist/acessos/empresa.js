@@ -438,12 +438,11 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Dados dos
           else if (!x.responsaveis.length) blocos.push(['Dados dos responsáveis legais', 1, [['Responsáveis', 'Nenhum responsável informado']]]);
           etapa3.replaceChildren(...blocos.map(([titulo, etapa, linhas]) => {
             const fs0 = el('fieldset', 'compras-fieldset'); fs0.append(el('legend', null, titulo));
-            // O Editar do bloco leva à etapa dele, já liberando a edição.
-            fs0.append(U.botaoEditarBloco(titulo, () => { editando = true; ir(etapa); }));
             const dl = el('dl', 'profiles-info');
             linhas.filter(([, valor]) => valor).forEach(([k, valor]) => dl.append(el('dt', null, k), el('dd', null, String(valor))));
             fs0.append(dl);
-            return fs0;
+            // O Editar do bloco (embaixo, fora do quadro) leva à etapa dele, já liberando a edição.
+            return U.quadroComEditar(fs0, titulo, () => { editando = true; ir(etapa); });
           }));
         }
         function pintarModo() {
@@ -554,7 +553,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Dados dos
       linhas.append(row);
     });
     sec.append(linhas);
-    tela.body.replaceChildren(U.nota('A primeira empresa é a Matriz. As outras entram com o tipo de vínculo e têm os próprios responsáveis legais, ou usam os da Matriz.'), sec);
+    tela.body.replaceChildren(U.infoDaLista(sec, 'A primeira empresa é a Matriz. As outras entram com o tipo de vínculo e têm os próprios responsáveis legais, ou usam os da Matriz.', 'empresas'));
   }
   function abrir() {
     if (!tela) tela = A.criarTela({ id: 'acessos-empresa', titulo: 'Dados da Empresa', tela: 'empresa' });

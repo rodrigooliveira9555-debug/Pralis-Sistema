@@ -32,9 +32,8 @@ async function abrirPagina(largura) {
   return pagina;
 }
 const dialogo = (p) => p.locator('dialog.compras-dialog[open]').last();
-// Barra de etapas (quadro de etapa do stepper.js): a lista "Ir para a etapa" se abre, e a etapa N é o N-ésimo botão dela.
-const abreEtapas = (x) => x.locator('.stepper-wrap--etapa .transferencia-linha-acao').first();
-const irParaEtapa = async (x, n) => { await abreEtapas(x).click(); await x.locator('.stepper-wrap--etapa .transferencia-multi-painel button').nth(n - 1).click(); };
+// Barra de etapas (quadro de etapa do stepper.js): a etapa N é o N-ésimo botão oval embaixo da barra.
+const irParaEtapa = (x, n) => x.locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
 const salvar = (p) => dialogo(p).locator('.people-save-control').click();
 const fechado = (p) => p.waitForFunction(() => !document.querySelector('dialog.compras-dialog[open]'), null, { timeout: 8000 }).catch(async (e) => {
   console.log('ABERTO', await p.evaluate(() => { const d = document.querySelector('dialog.compras-dialog[open]'); return d && (d.querySelector('h2').textContent + ' | ' + d.querySelector('.profiles-error').textContent); }));
@@ -67,7 +66,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
     const tela = p.locator('#producao-' + id);
-    ok(await p.locator('#producao-' + id + '.show').count() === 1 && (await tela.locator('.head h2').first().textContent()).trim() === titulo && (await tela.locator('.head p').first().textContent()).includes('Saídas · Mercadorias / ' + sub + ' / ' + titulo), sub + ' → ' + titulo + ': abre a tela com o mesmo nome e a trilha certa');
+    ok(await p.locator('#producao-' + id + '.show').count() === 1 && (await tela.locator('.head h2').first().textContent()).trim() === titulo && (await tela.locator('.head p').first().textContent()).includes('Saídas · Mercadorias / ' + await p.evaluate((x) => window.rotuloMenu(x), sub) + ' / ' + titulo), sub + ' → ' + titulo + ': abre a tela com o mesmo nome e a trilha certa');
   }
   // Os agendamentos saíram do menu Agenda (Zé, 23/11/2026); o menu tem só Agenda e Configurações da Agenda (P-46, 24/11/2026).
   const agenda = await p.evaluate(() => [...document.querySelectorAll('details[data-menu-name="Agenda/Atividades"] .children button')].map((b) => b.textContent.trim()).join('|'));
@@ -91,11 +90,9 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   let d = dialogo(p);
   ok((await d.locator('h2').textContent()) === 'Novo patrimônio', 'A bolinha + do cabeçalho da lista abre o cadastro de um bem novo');
   // Cadastro Simples (27/11/2026): abre sem a trilha de etapas, com Salvar; a chave "Abrir o cadastro completo?" traz as seis etapas
-  ok(await d.locator('.stepper-wrap--etapa').isHidden() && (await d.locator('.compras-etapas-nav button').allTextContents()).some((x) => x.includes('Salvar')), 'O bem novo abre no Cadastro Simples: sem trilha de etapas e com Salvar');
+  ok(await d.locator('.stepper-wrap--etapa .stepper-etapa-chip').count() === 0 && (await d.locator('.stepper-wrap--etapa .stepper-etapa-titulo').textContent()) === 'Cadastro simples' && (await d.locator('.compras-etapas-nav button').allTextContents()).some((x) => x.includes('Salvar')), 'O bem novo abre no Cadastro Simples: Etapa 1 de 1, sem botões de etapa, e com Salvar');
   await d.locator('.account-status:has-text("Abrir o cadastro completo?") .account-status-switch').click();
-  await abreEtapas(d).click();
-  ok((await d.locator('.stepper-wrap--etapa .transferencia-multi-painel button').allTextContents()).length === 6, 'O cadastro do bem tem seis etapas numeradas');
-  await abreEtapas(d).click();
+  ok((await d.locator('.stepper-wrap--etapa .stepper-etapa-chip').allTextContents()).length === 6, 'O cadastro do bem tem seis etapas, cada uma com o seu botão embaixo da barra');
   // Navega pelas etapas pelos botões Avançar/Voltar do próprio formulário
   const avancar = async () => { await d.locator('.compras-etapas-nav button.form-next-action').click(); };
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Masseira 40 kg');
@@ -114,6 +111,8 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await mais(p);
   d = dialogo(p);
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Assadeira 58x68 (6 tiras)');
+  // O bem novo abre no Cadastro Simples (27/11/2026): liga o completo para chegar à Categoria e às outras etapas.
+  await d.locator('.account-status:has-text("Abrir o cadastro completo?") .account-status-switch').click();
   await d.getByLabel('Categoria *', { exact: true }).selectOption('UTS');
   await avancar(); await avancar(); await avancar();
   await d.getByLabel('Largura (cm)', { exact: true }).fill('58');
@@ -133,8 +132,8 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
     return dialogo(p);
   };
   d = await abrirEdicao('MASSEIRA');
-  ok(await d.locator('.compras-etapa').first().locator('.compras-campo').first().locator('.compras-rotulo').textContent() === 'Categoria *', 'Categoria é o primeiro campo do bem');
-  ok((await d.locator('.compras-etapa:visible .compras-fieldset legend').allTextContents()).join('|') === 'Identificação|Classificação|Quantidade|Especificação técnica|Identificação técnica|Energia e consumo|Dimensões e características físicas|Outras informações técnicas|Ficha Técnica do Equipamento|Produção', 'Blocos da primeira etapa do bem (especificação técnica na etapa 1, reunião de 17/11/2026)');
+  ok(await d.locator('.compras-etapa').first().locator('.compras-campo').first().locator('.compras-rotulo').textContent() === 'Nome simplificado *', 'Nome simplificado é o primeiro campo do bem (Cadastro Simples, 27/11/2026)');
+  ok((await d.locator('.compras-etapa:visible .compras-fieldset legend').allTextContents()).join('|') === 'Cadastro simples|Cadastro completo|Identificação complementar|Classificação|Quantidade|Especificação técnica|Identificação técnica|Energia e consumo|Dimensões e características físicas|Outras informações técnicas|Ficha Técnica do Equipamento|Produção', 'Blocos da primeira etapa do bem (especificação técnica na etapa 1, reunião de 17/11/2026)');
   await irParaEtapa(d, 4);
   const abrirPeca = async () => { await d.locator('button', { hasText: 'Adicionar peça' }).click(); return p.locator('dialog[open]:has(h2:has-text("Nova peça"))'); };
   let pc = await abrirPeca();
@@ -204,12 +203,13 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await mais(p);
   d = dialogo(p);
   // Produto escolhido na árvore grupo › subgrupo › produto (23/11/2026, Zé); grupo e subgrupo não são marcáveis aqui.
-  await d.getByRole('button', { name: 'Produto *', exact: true }).click();
-  const jp = p.locator('dialog.compras-dialog[open]').last();
-  ok(await jp.getByRole('checkbox', { name: 'Selecionar FAB. PRÓPRIA', exact: true }).isHidden(), 'Na árvore do produto da produção, o grupo não é marcável (só o produto)');
-  await jp.locator('.people-close-control').click();
-  await escolherNaArvore(p, d.getByRole('button', { name: 'Produto *', exact: true }), { grupo: 'FAB. PRÓPRIA', subgrupo: 'PANIFICAÇÃO', item: 'PÃO DE SAL' });
-  ok((await d.getByRole('button', { name: 'Produto *', exact: true }).textContent()).trim() === 'PÃO DE SAL', 'O campo mostra o produto escolhido na árvore');
+  // Desde 28/11/2026 a árvore abre na linha (U.escolhaNaLinha): o grupo só agrupa (sem a marca redonda) e o escolhido aparece no resumo do campo.
+  const campoProduto = d.getByRole('button', { name: 'Produto', exact: true });
+  await campoProduto.click();
+  ok(await d.locator('.compras-escolha-lista:not([hidden]) .compras-hier-linha.so-agrupa', { has: p.locator('.compras-hier-texto > b', { hasText: /^FAB\. PRÓPRIA$/i }) }).count() === 1, 'Na árvore do produto da produção, o grupo não é marcável (só o produto)');
+  await campoProduto.click();
+  await escolherNaArvore(p, campoProduto, { grupo: 'FAB. PRÓPRIA', subgrupo: 'PANIFICAÇÃO', item: 'PÃO DE SAL' });
+  ok(/^PÃO DE SAL$/i.test((await campoProduto.locator('.compras-escolha-resumo b').textContent()).trim()), 'O campo mostra o produto escolhido na árvore');
   ok((await d.getByLabel('Utensílio *', { exact: true }).locator('option').nth(1).textContent()).startsWith('ASSADEIRA'), 'Utensílios aparecem primeiro na lista');
   await d.getByLabel('Utensílio *', { exact: true }).selectOption(assadeiraId);
   await d.getByLabel('Quantos na largura *', { exact: true }).fill('5');
@@ -445,6 +445,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await p.locator('#producao-patrimonio .compras-secao-cab button[aria-label="Cadastrar patrimônio"]').click();
   const d = dialogo(p);
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Forno elétrico teste');
+  await d.locator('.account-status:has-text("Abrir o cadastro completo?") .account-status-switch').click(); // o bem novo abre no Cadastro Simples (27/11/2026)
   await d.getByLabel('Categoria *', { exact: true }).selectOption('MAC');
   await d.locator('.account-status:has-text("Informar especificação técnica?") .account-status-switch').click();
   await d.getByLabel('Tipo de Energia', { exact: true }).selectOption('eletrica');

@@ -163,6 +163,7 @@
     const resumo = el('small', 'profiles-note'); resumo.setAttribute('aria-live', 'polite');
     const no = el('div', 'compras-campo compras-aniv');
     no.append(el('span', 'compras-rotulo', rotulo), caixa, painel, resumo);
+    U.iconarLinhas(no); // o ícone da linha, como nas outras linhas de campo
     let pelaMetade = false; // digitou só parte de DD/MM
     const valor = () => {
       if (dia && mes) return mes + '-' + dia;
@@ -355,8 +356,7 @@
     });
     tela.body.replaceChildren(
       busca,
-      U.nota(lista.length + ' fornecedor(es), os mesmos em Despesas e em Mercadorias. ' + (incompletos ? incompletos + ' ativo(s) com cadastro a completar (toque para editar). ' : '') + (semWhats ? semWhats + ' ativo(s) sem WhatsApp válido não podem receber cotação. ' : '') + 'Fornecedor já usado em cotação, pedido, compra ou peça não é excluído: a lixeira inativa.'),
-      sec,
+      U.infoDaLista(sec, lista.length + ' fornecedor(es), os mesmos em Despesas e em Mercadorias. ' + (incompletos ? incompletos + ' ativo(s) com cadastro a completar (toque para editar). ' : '') + (semWhats ? semWhats + ' ativo(s) sem WhatsApp válido não podem receber cotação. ' : '') + 'Fornecedor já usado em cotação, pedido, compra ou peça não é excluído: a lixeira inativa.', 'fornecedores'),
     );
   }
   const contar = D.contarVinculos;
@@ -473,7 +473,7 @@
           rotulo: 'Tipo de fornecedor', multiplo: false,
           opcoes: [
             { id: 'fisica', titulo: 'PF - Pessoa Física', icone: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/>', cor: 'var(--menu-accent)', marcado: tipoInicial === 'fisica' },
-            { id: 'juridica', titulo: 'PJ - Pessoa Jurídica', icone: U.ICONES.fornecedor, cor: 'var(--menu-accent)', marcado: tipoInicial === 'juridica' },
+            { id: 'juridica', titulo: 'PJ - Pessoa Jurídica', icone: U.ICONES.predio, cor: 'var(--menu-accent)', marcado: tipoInicial === 'juridica' },
           ],
           aoMudar: () => pintarTipo(),
         });

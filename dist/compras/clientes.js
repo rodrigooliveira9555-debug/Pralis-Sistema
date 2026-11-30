@@ -24,8 +24,8 @@
   const MODELOS_LINK = [
     { id: 'pf-simples', titulo: 'Pessoa Física — Simples', icone: ICO_PESSOA, modelo: { tipoPessoa: 'fisica', cadastro: 'simples' } },
     { id: 'pf-completo', titulo: 'Pessoa Física — Completo', icone: ICO_PESSOA, modelo: { tipoPessoa: 'fisica', cadastro: 'completo' } },
-    { id: 'pj-simples', titulo: 'Pessoa Jurídica — Simples', icone: U.ICONES.fornecedor, modelo: { tipoPessoa: 'juridica', cadastro: 'simples' } },
-    { id: 'pj-completo', titulo: 'Pessoa Jurídica — Completo', icone: U.ICONES.fornecedor, modelo: { tipoPessoa: 'juridica', cadastro: 'completo' } },
+    { id: 'pj-simples', titulo: 'Pessoa Jurídica — Simples', icone: U.ICONES.predio, modelo: { tipoPessoa: 'juridica', cadastro: 'simples' } },
+    { id: 'pj-completo', titulo: 'Pessoa Jurídica — Completo', icone: U.ICONES.predio, modelo: { tipoPessoa: 'juridica', cadastro: 'completo' } },
   ];
   const mascara = (input, fn) => { input.addEventListener('input', () => { input.value = fn(input.value); }); return input; };
   const texto = (v, extra = {}) => entrada('text', v || '', { maxLength: 120, ...extra });
@@ -103,10 +103,9 @@
     secoes.forEach(([t, linhas]) => {
       const fs = el('fieldset', 'compras-fieldset'); fs.append(el('legend', null, t));
       const editar = aoEditar && aoEditar(t);
-      if (editar) fs.append(U.botaoEditarBloco(t, editar));
       const dl = el('dl', 'profiles-info');
       linhas.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, String(v))));
-      fs.append(dl); box.append(fs);
+      fs.append(dl); box.append(editar ? U.quadroComEditar(fs, t, editar) : fs);
     });
     return box;
   };
@@ -320,7 +319,7 @@
         const topo = ['fisica', 'juridica'].map((id) => {
           const box = el('div', 'compras-tipo-cartao');
           const cab = el('button', 'compras-tipo-cab'); cab.type = 'button'; cab.setAttribute('role', 'radio');
-          const ic = el('span', 'compras-linha-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(id === 'fisica' ? ICO_PF : U.ICONES.fornecedor);
+          const ic = el('span', 'compras-linha-icone'); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = U.svg(id === 'fisica' ? ICO_PF : U.ICONES.predio);
           const tx = el('span', 'compras-cartao-texto'); tx.append(el('strong', null, id === 'fisica' ? 'PF - Pessoa Física' : 'PJ - Pessoa Jurídica'));
           const marca = el('span', 'compras-cartao-marca'); marca.setAttribute('aria-hidden', 'true'); marca.innerHTML = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
           cab.append(ic, tx, marca);
@@ -536,7 +535,7 @@
       linhas.append(cab); ponta.append(cab.botaoGeral);
       lista.forEach((c) => linhas.append(linhaCliente(c, linhas)));
     }
-    tela.body.replaceChildren(caixa, U.nota(todos.length + ' cliente(s). Um toque na linha mostra os dados; dois toques abrem o cadastro para editar. Cliente não é excluído: use a seta da linha para desativar.'), sec);
+    tela.body.replaceChildren(caixa, U.infoDaLista(sec, todos.length + ' cliente(s). Um toque na linha mostra os dados; dois toques abrem o cadastro para editar. Cliente não é excluído: use a seta da linha para desativar.', 'clientes'));
   }
   function linhaCliente(c, linhas) {
     const nomeC = D.nomeCliente(c) || '(sem nome)'; const inativo = c.situacao === 'inativo';

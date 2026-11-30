@@ -134,14 +134,14 @@
         valor.classList.add('transferencia-calc-tela'); valor.setAttribute('aria-label', 'Valor da ' + C.singular.toLowerCase());
         const jurosTipo = seletor(TIPOS, (lanc && lanc.jurosTipo) || '', 'Sem juros');
         const jurosValor = entrada('text', lanc && lanc.jurosTipo ? R.apiParaDinheiro(lanc.jurosValorInformado) : '', { inputMode: 'decimal', placeholder: '0,00' });
-        const dataRef = campoDeData('Data do lançamento *', (lanc && lanc.dataReferencia) || hoje);
+        const dataRef = campoDeData('Data Lançamento *', (lanc && lanc.dataReferencia) || hoje);
         const docData = campoDeData('Data do documento fiscal', (lanc && lanc.dataDocumentoFiscal) || '');
         const docNumero = entrada('text', (lanc && lanc.numeroDocumentoFiscal) || '', { maxLength: 60 });
         const grupo = seletor(comAtual(cadastros.grupos, lanc && lanc.grupoId), (lanc && lanc.grupoId) || '', 'Sem grupo');
         const conta = seletor(comAtual(cadastros.contas, lanc && lanc.contaNome), (lanc && lanc.contaNome) || '', 'Sem conta');
         const obs = entrada('text', (lanc && lanc.observacao) || '', { maxLength: 500, placeholder: 'Ex.: conta de luz de novembro' });
         const venc = campoDeData('Vencimento *', (lanc && lanc.dataVencimento) || hoje);
-        const dataPag = campoDeData('Data do pagamento', (lanc && lanc.dataPagamento) || '');
+        const dataPag = campoDeData('Data', (lanc && lanc.dataPagamento) || '');
         const linhaJurosValor = linhaDe('Juros (R$)', jurosValor);
 
         /* Quadro do valor: o laranja da Transferência, na cor da origem. Mostra o total (valor + juros − desconto geral) embaixo do valor. */
@@ -180,7 +180,7 @@
 
         /* Grupos */
         const gJuros = secao('Juros', quadro(linhaDe('Tipo do juros', jurosTipo), linhaJurosValor));
-        const qDatas = quadro(linhaDeData('Data do lançamento *', dataRef));
+        const qDatas = quadro(linhaDeData('Data Lançamento *', dataRef));
         if (!retirada) qDatas.append(linhaDeData('Data do documento fiscal', docData), linhaDe('Nº do documento fiscal', docNumero));
         const gDatas = secao('Datas', qDatas);
         const qClass = quadro(); if (retirada) qClass.append(linhaDe('Grupo', grupo));
@@ -196,24 +196,24 @@
           notaCredor.textContent = lista.length ? '' : estadoCredor.tipo === 'socio' ? 'O cadastro de Sócios e Gestores ainda não existe.' : 'Nenhum cadastro encontrado neste aparelho.';
           notaCredor.hidden = !notaCredor.textContent;
         };
-        const gCredor = secao('Credor', quadro(linha('Tipo de credor', U.chips(CREDORES[cat], estadoCredor.tipo, (v) => { estadoCredor.tipo = v; pintarCredor(); })), linhaDe('Credor', credor)), notaCredor);
+        const gCredor = secao('Credor', quadro(linha('Tipo', U.chips(CREDORES[cat], estadoCredor.tipo, (v) => { estadoCredor.tipo = v; pintarCredor(); })), linhaDe('Nome', credor)), notaCredor);
         pintarCredor();
         const corpo = el('div', 'transferencia-corpo');
         corpo.append(blocoValor, gJuros, gDatas, gCredor, gClass);
 
         if (!retirada) {
           /* Pagamento: a data do pagamento só entra no quadro quando "Pagamento realizado" é Sim */
-          const linhaDataPag = linhaDeData('Data do pagamento', dataPag);
+          const linhaDataPag = linhaDeData('Data', dataPag);
           const qPag = quadro();
-          const sw = chave('Pagamento realizado', pago0, ['Sim', 'Não'], (sim) => { dataPag.definir(sim ? (dataPag.valor() || hoje) : ''); pintarPag(sim); });
-          const linhaPag = linha('Pagamento realizado', sw);
+          const sw = chave('Realizado', pago0, ['Sim', 'Não'], (sim) => { dataPag.definir(sim ? (dataPag.valor() || hoje) : ''); pintarPag(sim); });
+          const linhaPag = linha('Realizado', sw);
           const linhaVenc = linhaDeData('Vencimento *', venc);
           const pintarPag = (sim) => qPag.replaceChildren(linhaPag, ...(sim ? [linhaDataPag] : []), linhaVenc);
           pintarPag(pago0);
           const gPag = secao('Pagamento', qPag);
           if (!pode('lancamentos_pagar')) { sw.querySelector('button').disabled = true; gPag.append(U.nota('Você não tem permissão para registrar pagamento.')); }
           /* Fotos: só tela (ainda não grava nem envia o arquivo) */
-          fotoA = linhaDeArquivo('Foto (Recibo / Boleto / Nota)'); fotoB = linhaDeArquivo('Foto (Nota / interno)');
+          fotoA = linhaDeArquivo('Recibo / Boleto / Nota'); fotoB = linhaDeArquivo('Nota / interno');
           const gFotos = secao('Fotos', quadro(fotoA.no, fotoB.no), fotoA.input, fotoB.input);
 
           /* Discriminação dos itens: cada linha é um grupo; o "Adicionar item" é uma linha com o + redondo */

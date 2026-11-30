@@ -52,7 +52,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
     ok(await p.locator('#compras-' + id + '.show').count() === 1 && (await p.locator('#compras-' + id + ' .head h2').first().textContent()).trim() === titulo, sub + ' → ' + titulo + ' abre a tela com o mesmo nome');
-    ok((await p.locator('#compras-' + id + ' .head p').first().textContent()).includes('Saídas · Mercadorias / ' + sub + ' / ' + titulo), 'Caminho de ' + titulo + ' mostra ' + sub);
+    ok((await p.locator('#compras-' + id + ' .head p').first().textContent()).includes('Saídas · Mercadorias / ' + await p.evaluate((x) => window.rotuloMenu(x), sub) + ' / ' + titulo), 'Caminho de ' + titulo + ' mostra ' + sub + ' com o nome do menu (Lançamentos aparece como Criar / Lançar)');
   }
   const agendaBotao = await p.evaluate(() => [...document.querySelectorAll('.nav button')].map((b) => b.textContent.trim()).filter((t) => t.includes('Agenda de Pedidos')));
   ok(agendaBotao.length === 0, 'O agendamento saiu do menu Agenda (um caminho só, pelos Lançamentos): ' + agendaBotao.join());
@@ -70,7 +70,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const dc = p.locator('dialog.compras-dialog[open]').last();
   ok((await dc.getByRole('button', { name: 'Grupo', exact: true }).textContent()).trim() === 'Todos os grupos', 'Contagem: sem escolha, o campo diz "Todos os grupos"');
   await escolherNaArvore(p, dc.getByRole('button', { name: 'Grupo', exact: true }), { grupo: 'BEBIDAS', subgrupo: 'REFRIGERANTES' });
-  ok((await dc.getByRole('button', { name: 'Grupo', exact: true }).textContent()).trim() === 'Bebidas › Refrigerantes', 'Contagem: o campo mostra o subgrupo escolhido');
+  // Desde 28/11/2026 o campo abre na linha e mostra o escolhido com o selo: o nome fica no <b> do resumo.
+  ok((await dc.getByRole('button', { name: 'Grupo', exact: true }).locator('.compras-escolha-resumo b').textContent()).trim() === 'Bebidas › Refrigerantes', 'Contagem: o campo mostra o subgrupo escolhido');
   await dc.getByLabel('Quem conta *', { exact: true }).selectOption({ index: 1 });
   const agendasAntes = await p.evaluate(() => CicluzComprasDados.dados.conferenciaAgendas.length);
   await dc.locator('.people-save-control').click();
@@ -96,10 +97,9 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await p.locator('#compras-fornecedores .compras-secao-cab button[aria-label="Cadastrar fornecedor"]').click();
   const df = p.locator('dialog.compras-dialog[open]').last();
   const erroF = async () => (await df.locator('.profiles-error').allTextContents()).join(' ');
-  // Barra de etapas (quadro de etapa do stepper.js): o texto do quadro e a lista "Ir para a etapa", que se abre, lê e fecha.
-  const abreEtapas = (d) => d.locator('.stepper-wrap--etapa .transferencia-linha-acao').first();
-  const textosDeEtapas = async (d) => { const abre = abreEtapas(d); await abre.click(); const t = await d.locator('.stepper-wrap--etapa .transferencia-multi-painel button').allTextContents(); await abre.click(); return t; };
-  const irParaEtapa = async (d, n) => { await abreEtapas(d).click(); await d.locator('.stepper-wrap--etapa .transferencia-multi-painel button').nth(n - 1).click(); };
+  // Barra de etapas (quadro de etapa do stepper.js): o texto do quadro e os botões ovais com o nome de cada etapa, embaixo da barra.
+  const textosDeEtapas = (d) => d.locator('.stepper-wrap--etapa .stepper-etapa-chip').allTextContents();
+  const irParaEtapa = (d, n) => d.locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
   const etapaF = async (d) => (await d.locator('.stepper-wrap--etapa .transferencia-valor-rotulo').textContent()) + ' · ' + (await d.locator('.stepper-wrap--etapa .stepper-etapa-titulo').textContent());
   const cartaoF = (d, nome) => d.locator('.compras-cartao-escolha', { hasText: nome });
   const quadroCat = df.locator('.compras-situacao-quadro', { hasText: 'Categoria do fornecedor *' });
@@ -179,7 +179,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const seletorF = p.locator('dialog.compras-dialog[open]').last();
   await seletorF.locator('.compras-vinculos-lista input[type=checkbox]:not(:disabled)').first().check();
   await seletorF.locator('.people-save-control').click();
-  ok(await df.locator('.compras-chip.ativo').count() === 1, 'O produto escolhido aparece na etapa, com opção de remover');
+  ok(await df.locator('.compras-chip.ativo:not(.stepper-etapa-chip)').count() === 1, 'O produto escolhido aparece na etapa, com opção de remover');
   // Etapa 6, Contrato em blocos (a mesma peça do cadastro de cliente, contratos.js).
   // Campo de data: o que se digita (DD/MM/AA); o valor guardado fica num campo escondido com o mesmo nome.
   const dataF = (rotulo) => df.locator('input[data-date-display][aria-label="' + rotulo + '"]');
@@ -278,7 +278,7 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await p.locator('.view.show .people-add-control').click(); // "+" do rodapé fixo
   const d1 = dialogo(p);
   // Grupo e subgrupo num campo só, escolhidos na árvore (23/11/2026, Zé).
-  await escolherNaArvore(p, d1.getByRole('button', { name: 'Grupo *', exact: true }), { grupo: 'BEBIDAS' });
+  await escolherNaArvore(p, d1.getByRole('button', { name: 'Grupo', exact: true }), { grupo: 'BEBIDAS' }); // o campo que abre na linha leva o nome sem o *
   await d1.getByRole('checkbox', { name: 'Marcar REFRIGERANTE COLA 2 LT' }).check();
   await d1.getByRole('checkbox', { name: 'Marcar REFRIGERANTE GUARANÁ 2 LT' }).check();
   await d1.locator('select[aria-label="Responsável por executar *"]').selectOption('conta-jose');

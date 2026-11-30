@@ -1,7 +1,7 @@
 /* Shared rules from the user's cross-tab review. */
 (()=>{
  const searches=new WeakSet(),widths=new WeakMap();let queued=false;
- const headerHosts='.head .shortcut-actions,.location-dialog-tools,.organogram-editor-header .shortcut-actions,.fee-header-actions';
+ const headerHosts='.head .shortcut-actions,.location-dialog-tools,.organogram-editor-header .shortcut-actions';
  /* Ao lado de Cancelar o botão diz só "Salvar"; o rótulo completo fica na dica e no leitor de tela. Rótulos que distinguem dois salvamentos (rascunho, sem enviar, e Enviar) ficam inteiros. */
  function shorten(save,parent){
   const node=[...save.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()),text=node?node.textContent.trim():'';
@@ -104,8 +104,8 @@
   document.querySelectorAll('.view input[type=search],dialog input[type=search],.modal input[type=search]').forEach(input=>{
    if(input.closest('.fixed-header-tools,.jobs-toolbar,.financial-list-controls,.location-toolbar,.profiles-search,.people-bottom-search')||searches.has(input))return;
    searches.add(input);const wrap=document.createElement('div');wrap.className='local-search-control';input.before(wrap);wrap.append(input);
-   const button=document.createElement('button');button.type='button';button.className='shortcut-circle local-search-toggle';const feeHeader=input.closest('.operator-fees')?.querySelector('.fee-header-actions');if(feeHeader){button.classList.add('header-search-circle');feeHeader.append(button)}const hint=input.getAttribute('aria-label')||input.placeholder||'Buscar';
-   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';if(!feeHeader)wrap.prepend(button);
+   const button=document.createElement('button');button.type='button';button.className='shortcut-circle local-search-toggle';const hint=input.getAttribute('aria-label')||input.placeholder||'Buscar';
+   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';wrap.prepend(button);
    const toggle=open=>{input.hidden=!open;button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',(open?'Recolher busca: ':'Abrir busca: ')+hint);button.title=open?'Recolher busca':'Buscar';if(open)input.focus()};
    button.onclick=()=>toggle(input.hidden);input.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();toggle(false);button.focus()}});toggle(false);
   });

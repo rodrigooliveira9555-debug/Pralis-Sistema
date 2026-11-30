@@ -1,6 +1,7 @@
 /*
  * Cadastro de operadora de cartão em quatro etapas (VND - Tipos de Operadoras Cartões), 25/11/2026, pedido do Rodrigo:
- *   1 Dados da operadora · 2 Cadastro das máquinas (uma ou mais) · 3 Custo das máquinas · 4 Taxa das bandeiras.
+ *   1 Dados da operadora · 2 Cadastro das máquinas (uma ou mais) · 3 Custo das máquinas. As taxas por bandeira ficam na própria bandeira
+ *   (VND - Tipos de Bandeiras Cartões), ligadas às operadoras (Rodrigo, 28/11/2026).
  * Usa a barra de etapas do sistema (CicluzStepper, layout wizard). O formulário de groups.js monta os campos de sempre; aqui eles só são
  * repartidos em etapas — nenhum campo ou regra de taxa das bandeiras mudou.
  * Dados (só neste aparelho), dentro da operadora:
@@ -11,7 +12,7 @@
  */
 (function () {
   'use strict';
-  const ETAPAS = ['Dados da operadora', 'Cadastro das máquinas', 'Custo das máquinas', 'Taxa das bandeiras'];
+  const ETAPAS = ['Dados da operadora', 'Cadastro das máquinas', 'Custo das máquinas'];
   const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
   const tira = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR').trim();
   const el = (tag, cls, texto) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texto !== undefined) n.textContent = texto; return n; };
@@ -20,51 +21,73 @@
   const dataBR = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
   const numero = (txt) => { const s = String(txt == null ? '' : txt).trim(); if (!s) return null; const n = Number(s.replace(/R\$|\s|\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
   const percentual = (txt) => { const s = String(txt == null ? '' : txt).replace('%', '').trim(); if (!s) return null; const n = Number(s.replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
+  // Etapas 2 e 3 no modelo de linhas (Rodrigo, 28/11/2026): cada máquina e cada custo é um quadro branco com uma linha por campo (o nome à esquerda,
+  // o valor na coluna dos valores), as peças das telas de Transferências; escolha curta em botões ovais; botão retangular de ação fora do quadro.
+  const P = () => window.CicluzTransferencias.pecas;
+  const UI = () => window.CicluzComprasUI;
+  function textoNaLinha(rotulo, valor, extra = {}) {
+    const i = el('input'); i.type = 'text'; i.value = valor == null ? '' : valor; i.autocomplete = 'off';
+    if (extra.max) i.maxLength = extra.max; if (extra.placeholder) i.placeholder = extra.placeholder;
+    if (extra.money) { i.dataset.money = 'true'; i.inputMode = 'numeric'; }
+    return { l: P().linhaDe(rotulo, i), i };
+  }
+  function escolhaNaLinha(rotulo, opcoes, valor, curta) {
+    const s = el('select'); for (const o of opcoes) s.add(new Option(Array.isArray(o) ? o[1] : o, Array.isArray(o) ? o[0] : o)); s.value = valor;
+    const l = P().linhaDe(rotulo, s); if (curta) UI().chipsDoSelect(s);
+    return { l, s };
+  }
+  /** Data com o calendário do sistema (U.campoData) numa linha; i imita o campo (value, focus, eventos) para quem lê. */
+  function dataNaLinha(rotulo, valor) {
+    const d = UI().campoData({ valor: valor || '', rotulo });
+    const l = P().abreAoTocarNaLinha(P().linha(rotulo, d.caixa, d.painel), d.input, d.painel);
+    return { l, i: { get value() { return d.valor(); }, focus: () => d.input.focus(), addEventListener: (tipo, fn) => d.input.addEventListener(tipo, fn), closest: (sel) => d.input.closest(sel) } };
+  }
+  /** Um item da lista (máquina, custo): o título em cima e o quadro branco embaixo. */
+  function itemEmQuadro(classe) {
+    const titulo = el('h4', 'transferencia-secao-titulo'); const quadro = P().quadro();
+    const secao = el('section', 'transferencia-secao ' + classe); secao.append(titulo, quadro);
+    return { secao, titulo, quadro };
+  }
+  function rodape(...botoes) { const r = el('div', 'compras-form-rodape operadora-rodape'); r.append(...botoes); return r; }
 
   /* ---------- Etapa 2: cadastro das máquinas ---------- */
 
   /** Painel "Máquinas": lista editável. Devolve { painel, ler, listar }. ler() devolve a lista pronta ou { erro } com a mensagem. */
   function painelMaquinas(item) {
-    const painel = el('section', 'operator-fees operator-machines');
-    const ajuda = el('p', null, 'Cadastre uma ou mais máquinas desta operadora: o apelido que você reconhece, o modelo e o número de série. Máquina já salva não é excluída: use Inativa para tirá-la de uso.');
-    const lista = el('div');
-    const vazia = el('p', 'profiles-note', 'Nenhuma máquina cadastrada. Use "+ Adicionar máquina".');
+    const painel = el('section', 'operator-machines');
+    const ajuda = el('p', 'profiles-note', 'Cadastre uma ou mais máquinas desta operadora: o apelido que você reconhece, o modelo e o número de série. Máquina já salva não é excluída: use Inativa para tirá-la de uso.');
+    const lista = el('div', 'operadora-itens');
+    const vazia = el('p', 'profiles-note', 'Nenhuma máquina cadastrada. Use "Adicionar máquina".');
     const linhas = [];
+    // Embaixo de cada máquina: Excluir máquina (só a que ainda não foi salva) e, na última, Adicionar máquina (U.acoesDaLista).
+    const acoes = UI().acoesDaLista({ adicionar: 'Adicionar máquina', excluir: 'Excluir máquina', aoAdicionar: () => { const e = adicionar(); e.apelido.focus(); } });
     const salvas = new Set(((item && item.maquinas) || []).map((m) => m.id));
+    const numerar = () => linhas.forEach((e, k) => { e.titulo.textContent = 'Máquina ' + (k + 1); });
 
-    function campo(rotulo, valor, extra = {}) {
-      const l = el('label', null, rotulo);
-      const i = el('input'); i.type = 'text'; i.value = valor || ''; i.maxLength = extra.max || 60; i.autocomplete = 'off';
-      if (extra.placeholder) i.placeholder = extra.placeholder;
-      i.setAttribute('aria-label', rotulo);
-      l.append(i);
-      return { l, i };
-    }
     function adicionar(dados = {}) {
-      const linha = el('div', 'operator-fee-rule operator-machine');
+      const { secao, titulo, quadro } = itemEmQuadro('operadora-item');
       const id = dados.id || novoId();
-      const apelido = campo('Apelido da máquina *', dados.apelido, { placeholder: 'Ex.: Moderninha do balcão' });
-      const modelo = campo('Modelo', dados.modelo, { placeholder: 'Ex.: PagBank Moderninha' });
-      const serie = campo('Número de série', dados.serie, { max: 40 });
+      const apelido = textoNaLinha('Apelido da máquina *', dados.apelido, { max: 60, placeholder: 'Ex.: Moderninha do balcão' });
+      const modelo = textoNaLinha('Modelo', dados.modelo, { max: 60, placeholder: 'Ex.: PagBank Moderninha' });
+      const serie = textoNaLinha('Número de série', dados.serie, { max: 40 });
       let ativa = dados.ativa !== false;
-      const quadro = el('div', 'account-status');
       const row = el('div', 'account-status-row');
       const chave = el('button', 'account-status-switch'); chave.type = 'button'; chave.setAttribute('role', 'switch'); chave.setAttribute('aria-label', 'Máquina ativa ou inativa'); chave.append(el('span'));
       const txt = el('span', 'account-status-text');
-      const pintar = () => { chave.setAttribute('aria-checked', String(ativa)); txt.textContent = ativa ? 'Ativa' : 'Inativa'; linha.classList.toggle('inativo', !ativa); };
+      const pintar = () => { chave.setAttribute('aria-checked', String(ativa)); txt.textContent = ativa ? 'Ativa' : 'Inativa'; secao.classList.toggle('inativo', !ativa); };
       chave.onclick = () => { ativa = !ativa; pintar(); };
       pintar();
-      row.append(chave, txt); quadro.append(el('span', null, 'Situação da máquina'), row);
-      linha.append(apelido.l, modelo.l, serie.l, quadro);
-      const entrada = { id, apelido: apelido.i, modelo: modelo.i, serie: serie.i, ativa: () => ativa, linha };
-      if (!salvas.has(id)) linha.append(botao('− Remover máquina', () => { linha.remove(); linhas.splice(linhas.indexOf(entrada), 1); atualizar(); }, 'btn fee-action'));
-      linhas.push(entrada); lista.append(linha); atualizar();
+      row.append(chave, txt);
+      quadro.append(apelido.l, modelo.l, serie.l, P().linha('Situação da máquina', row));
+      const entrada = { id, titulo, apelido: apelido.i, modelo: modelo.i, serie: serie.i, ativa: () => ativa };
+      secao.append(acoes.item({ podeExcluir: !salvas.has(id), aoExcluir: () => { secao.remove(); linhas.splice(linhas.indexOf(entrada), 1); numerar(); atualizar(); } }));
+      UI().iconarLinhas(quadro);
+      linhas.push(entrada); lista.append(secao); numerar(); atualizar();
       return entrada;
     }
     function atualizar() { vazia.hidden = linhas.length > 0; }
-    const novo = botao('+ Adicionar máquina', () => { const e = adicionar(); e.apelido.focus(); }, 'btn fee-action');
     ((item && item.maquinas) || []).forEach((m) => adicionar(m));
-    painel.append(ajuda, lista, vazia, novo);
+    painel.append(ajuda, lista, vazia, acoes.vazio);
     atualizar();
 
     function ler() {
@@ -100,56 +123,51 @@
   const rot = (lista, v) => (lista.find((x) => x[0] === v) || ['', v])[1];
 
   /** Painel "Custo das máquinas": cada linha é um custo (aluguel, mensalidade…) com a base de cobrança, o valor, a faixa de faturamento e a vigência. */
-  function painelCustos(item, listarMaquinas, rotuloOutras, opcoesDespesa, iconeDespesa) {
-    const painel = el('section', 'operator-fees operator-costs');
-    painel.append(el('p', null, 'Registre os custos que a operadora cobra pelas máquinas: aluguel, mensalidade, adesão, instalação e outros. Cada custo diz quanto é, se é por máquina ou da operadora toda, de quanto em quanto tempo e, se for o caso, em que faixa de faturamento vale (ex.: aluguel isento acima de certo faturamento). Para valores diferentes por faixa, adicione uma linha por faixa. Aqui é só o cadastro: nenhum cálculo do sistema usa estes custos ainda.'));
-    const rapido = el('div', 'operator-cost-rapido');
-    const lista = el('div');
-    const vazia = el('p', 'profiles-note', 'Nenhum custo cadastrado. Use os botões acima para começar.');
+  function painelCustos(item, listarMaquinas, textoOutras, itensDespesa, assocDespesa) {
+    const painel = el('section', 'operator-costs');
+    painel.append(el('p', 'profiles-note', 'Registre os custos que a operadora cobra pelas máquinas: aluguel, mensalidade, adesão, instalação e outros. Cada custo diz quanto é, se é por máquina ou da operadora toda, de quanto em quanto tempo e, se for o caso, em que faixa de faturamento vale (ex.: aluguel isento acima de certo faturamento). Para valores diferentes por faixa, adicione uma linha por faixa. Aqui é só o cadastro: nenhum cálculo do sistema usa estes custos ainda.'));
+    const lista = el('div', 'operadora-itens');
+    const vazia = el('p', 'profiles-note', 'Nenhum custo cadastrado. Use os botões abaixo para começar.');
     const cartoes = [];
+    const numerar = () => cartoes.forEach((e, k) => { e.titulo.textContent = 'Custo ' + (k + 1); });
+    // Embaixo de cada custo: Excluir custo (os botões de tipo, no fim da lista, adicionam).
+    const acoes = UI().acoesDaLista({ excluir: 'Excluir custo' });
 
     function adicionar(dados = {}) {
       const c = { id: dados.id || novoId(), aplicaA: dados.aplicaA || 'todas' };
-      const card = el('div', 'operator-fee-rule operator-cost');
-      const resumo = el('p', 'operator-cost-resumo');
-      const campos = el('div', 'operator-cost-campos');
-      const select = (rotulo, opcoes, valor) => { const l = el('label', null, rotulo); const s = el('select'); for (const o of opcoes) s.add(new Option(Array.isArray(o) ? o[1] : o, Array.isArray(o) ? o[0] : o)); s.value = valor; s.setAttribute('aria-label', rotulo); l.append(s); return { l, s }; };
-      const entrada = (rotulo, tipo, valor, extra = {}) => { const l = el('label', null, rotulo); const i = el('input'); i.type = tipo; i.value = valor == null ? '' : valor; if (extra.money) { i.type = 'text'; i.dataset.money = 'true'; i.inputMode = 'numeric'; } if (extra.placeholder) i.placeholder = extra.placeholder; if (extra.max) i.maxLength = extra.max; i.setAttribute('aria-label', rotulo); l.append(i); return { l, i }; };
+      const { secao, titulo, quadro } = itemEmQuadro('operadora-item');
+      const resumo = el('p', 'profiles-note operator-cost-resumo');
+      titulo.after(resumo);
 
-      const tipo = select('Tipo de custo *', TIPOS, dados.tipo || TIPOS[0]);
+      const tipo = escolhaNaLinha('Tipo de custo *', TIPOS, dados.tipo || TIPOS[0]);
       // Todo custo se liga a um Grupo de Despesa (ou subgrupo), como as taxas das bandeiras: é o que classifica o gasto.
-      const opcoesDes = opcoesDespesa ? opcoesDespesa(dados.expenseId) : [];
-      // Mesmo quadro vermelho das taxas das bandeiras (fee-classification): título com o selo "−$" e a lista de grupos embaixo.
-      const sGrupo = el('select'); sGrupo.setAttribute('aria-label', 'Grupo de Despesa'); sGrupo.add(new Option('Selecione o grupo ou subgrupo de despesa', ''));
-      opcoesDes.forEach(([v, t]) => sGrupo.add(new Option(t, v)));
-      if (dados.expenseId && !opcoesDes.some((o) => o[0] === dados.expenseId)) sGrupo.add(new Option('Grupo indisponível — selecione outro', dados.expenseId));
-      sGrupo.value = dados.expenseId || '';
-      const rotuloDes = el('label', 'fee-expense-field');
-      const cabecaDes = el('span', 'fee-classification-heading');
-      const seloDes = el('span', 'fee-classification-icon'); seloDes.setAttribute('aria-hidden', 'true'); seloDes.innerHTML = iconeDespesa || '';
-      const tituloDes = el('span', 'fee-classification-title', 'Grupo de Despesa');
-      cabecaDes.append(seloDes, tituloDes); rotuloDes.append(cabecaDes, sGrupo);
-      const quadroDes = el('div', 'fee-classification'); quadroDes.append(rotuloDes);
-      const grupoDes = { s: sGrupo, l: quadroDes };
-      const descricao = entrada('Qual é o custo? *', 'text', dados.descricao, { max: 80, placeholder: 'Ex.: Taxa de reposição de chip' });
-      const cobrado = select('Quem paga', COBRADO, dados.cobrado || 'maquina');
-      const aplica = el('fieldset', 'operator-cost-aplica'); aplica.append(el('legend', null, 'Máquinas que pagam'));
-      const calculo = select('Como é cobrado', CALCULO, dados.calculo || 'reais');
-      const valorReais = entrada('Valor (R$) *', 'text', dados.calculo !== 'percentual' && dados.valor != null ? moeda(dados.valor) : '', { money: true });
-      const valorPerc = entrada('Percentual do faturamento (%) *', 'text', dados.calculo === 'percentual' && dados.valor != null ? String(dados.valor).replace('.', ',') : '', { placeholder: 'Ex.: 0,5' });
-      const periodo = select('De quanto em quanto tempo', PERIODOS, dados.periodicidade || 'mes');
-      const faixa = select('Vale em qual faixa de faturamento', FAIXAS, dados.faixa || 'sem');
-      const faixaDe = entrada('Faturamento a partir de (R$)', 'text', dados.faixaDe != null ? moeda(dados.faixaDe) : '', { money: true });
-      const faixaAte = entrada('Faturamento até (R$) — vazio = sem limite', 'text', dados.faixaAte != null ? moeda(dados.faixaAte) : '', { money: true });
-      const medida = select('Faturamento medido', MEDIDA, dados.faixaMedida || 'mes');
-      const inicio = entrada('Início da vigência *', 'date', dados.inicio);
-      const fim = entrada('Fim da vigência (opcional)', 'date', dados.fim);
-      const obs = entrada('Observações', 'text', dados.obs, { max: 200, placeholder: 'Ex.: isento acima do combinado' });
+      // A escolha que abre na linha (padrão do Cargo): grupos de despesa em níveis, com busca e expandir / recolher.
+      const sGrupo = UI().escolhaNaLinha({ rotulo: 'Grupo de Despesa *', modelo: 'transferencia', obrigatorio: true, valor: dados.expenseId || '', itens: () => (itensDespesa ? itensDespesa(dados.expenseId) : []), textoVazio: 'Selecione o grupo ou subgrupo de despesa', rotuloBusca: 'Buscar grupo ou subgrupo', vazio: 'Nenhum grupo de despesa cadastrado.' });
+      const grupoDes = { s: sGrupo, l: sGrupo };
+      const descricao = textoNaLinha('Qual é o custo? *', dados.descricao, { max: 80, placeholder: 'Ex.: Taxa de reposição de chip' });
+      const cobrado = escolhaNaLinha('Quem paga', COBRADO, dados.cobrado || 'maquina', true);
+      const aplicaChips = el('div', 'compras-chips'); aplicaChips.setAttribute('role', 'group');
+      const aplica = P().linha('Máquinas que pagam', aplicaChips);
+      const calculo = escolhaNaLinha('Como é cobrado', CALCULO, dados.calculo || 'reais', true);
+      const valorReais = textoNaLinha('Valor (R$) *', dados.calculo !== 'percentual' && dados.valor != null ? moeda(dados.valor) : '', { money: true, placeholder: 'R$ 0,00' });
+      const valorPerc = textoNaLinha('Percentual do faturamento (%) *', dados.calculo === 'percentual' && dados.valor != null ? String(dados.valor).replace('.', ',') : '', { placeholder: 'Ex.: 0,5' });
+      const periodo = escolhaNaLinha('De quanto em quanto tempo', PERIODOS, dados.periodicidade || 'mes');
+      const faixa = escolhaNaLinha('Vale em qual faixa de faturamento', FAIXAS, dados.faixa || 'sem');
+      const faixaDe = textoNaLinha('Faturamento a partir de (R$)', dados.faixaDe != null ? moeda(dados.faixaDe) : '', { money: true, placeholder: 'R$ 0,00' });
+      const faixaAte = textoNaLinha('Faturamento até (R$)', dados.faixaAte != null ? moeda(dados.faixaAte) : '', { money: true, placeholder: 'Vazio = sem limite' });
+      const medida = escolhaNaLinha('Faturamento medido', MEDIDA, dados.faixaMedida || 'mes', true);
+      const inicio = dataNaLinha('Início da vigência *', dados.inicio);
+      const fim = dataNaLinha('Fim da vigência', dados.fim);
+      const obs = textoNaLinha('Observações', dados.obs, { max: 200, placeholder: 'Ex.: isento acima do combinado' });
+      // Ícone de cada linha pelo sentido do campo (o nome sozinho cairia no lápis ou, em Periodicidade, no de endereço por causa de "cidade").
+      [[cobrado, 'Responsável'], [calculo, 'Valor'], [periodo, 'Frequência'], [faixa, 'Limite'], [medida, 'Período']].forEach(([x, ic]) => { x.l.dataset.iconeDe = ic; });
+      aplica.dataset.iconeDe = 'Maquininha';
       let mostraAplica = false;
       const montarCampos = () => {
         const perc = calculo.s.value === 'percentual'; const comFaixa = faixa.s.value !== 'sem';
-        campos.replaceChildren(...[tipo.l, tipo.s.value === 'Outro custo' && descricao.l, grupoDes.l, cobrado.l, mostraAplica && aplica, calculo.l, perc ? valorPerc.l : valorReais.l, periodo.l, faixa.l,
+        quadro.replaceChildren(...[tipo.l, tipo.s.value === 'Outro custo' && descricao.l, cobrado.l, mostraAplica && aplica, calculo.l, perc ? valorPerc.l : valorReais.l, periodo.l, faixa.l,
           comFaixa && faixaDe.l, comFaixa && faixaAte.l, comFaixa && medida.l, inicio.l, fim.l, obs.l].filter(Boolean));
+        UI().iconarLinhas(quadro);
       };
 
       // As máquinas a que o custo se aplica: todas, ou só as marcadas (só quando é cobrado por máquina e há mais de uma).
@@ -162,7 +180,7 @@
         // Botões que ligam e desligam (o mesmo desenho dos dias do horário de funcionamento).
         const caixa = (rotulo, marcado, aoMudar) => { const b = el('button', 'compras-chip' + (marcado ? ' ativo' : ''), rotulo); b.type = 'button'; b.setAttribute('aria-pressed', String(marcado)); b.onclick = () => aoMudar(!marcado); return b; };
         const todas = caixa('Todas as máquinas', c.aplicaA === 'todas', (v) => { c.aplicaA = v ? 'todas' : maq.map((m) => m.id); pintarAplica(); atualizar(); });
-        aplica.replaceChildren(el('legend', null, 'Máquinas que pagam'), el('div', 'compras-chips', ''), ...[]); const grupo = aplica.querySelector('div'); grupo.append(todas, ...maq.map((m) => caixa(m.rotulo, c.aplicaA === 'todas' || c.aplicaA.includes(m.id), (v) => {
+        aplicaChips.replaceChildren(todas, ...maq.map((m) => caixa(m.rotulo, c.aplicaA === 'todas' || c.aplicaA.includes(m.id), (v) => {
           const atual = c.aplicaA === 'todas' ? maq.map((x) => x.id) : c.aplicaA.slice();
           c.aplicaA = v ? [...new Set([...atual, m.id])] : atual.filter((id) => id !== m.id);
           if (!c.aplicaA.length) c.aplicaA = 'todas';
@@ -184,22 +202,23 @@
       [descricao.i, valorReais.i, valorPerc.i, faixaDe.i, faixaAte.i, inicio.i, fim.i].forEach((i) => i.addEventListener('input', atualizar));
       [inicio.i, fim.i].forEach((i) => i.addEventListener('change', atualizar));
 
-      const remover = botao('− Remover custo', () => {
-        if (remover.dataset.confirmando !== 'true') { remover.dataset.confirmando = 'true'; remover.textContent = 'Confirmar remoção'; return; }
-        card.remove(); cartoes.splice(cartoes.indexOf(reg), 1); vazia.hidden = cartoes.length > 0;
-      }, 'btn fee-action');
-      card.append(resumo, campos, remover);
-      const reg = { c, card, tipo: tipo.s, grupoDes: grupoDes.s, descricao: descricao.i, cobrado: cobrado.s, calculo: calculo.s, valorReais: valorReais.i, valorPerc: valorPerc.i, periodo: periodo.s, faixa: faixa.s, faixaDe: faixaDe.i, faixaAte: faixaAte.i, medida: medida.s, inicio: inicio.i, fim: fim.i, obs: obs.i, pintarAplica };
-      cartoes.push(reg); lista.append(card); vazia.hidden = true;
+      // Grupo de Despesa no bloco à parte "Associações", embaixo do quadro do custo (Rodrigo, 28/11/2026).
+      const assoc = UI().blocoAssociacoes({ no: grupoDes.l, obrigatorio: true, ...(assocDespesa || {}) });
+      secao.append(assoc.titulo, assoc.quadro);
+      secao.append(acoes.item({ aoExcluir: () => { secao.remove(); cartoes.splice(cartoes.indexOf(reg), 1); numerar(); vazia.hidden = cartoes.length > 0; } }));
+      lista.append(secao);
+      const reg = { c, titulo, tipo: tipo.s, grupoDes: grupoDes.s, descricao: descricao.i, cobrado: cobrado.s, calculo: calculo.s, valorReais: valorReais.i, valorPerc: valorPerc.i, periodo: periodo.s, faixa: faixa.s, faixaDe: faixaDe.i, faixaAte: faixaAte.i, medida: medida.s, inicio: inicio.i, fim: fim.i, obs: obs.i, pintarAplica };
+      cartoes.push(reg); numerar(); vazia.hidden = true;
       pintarAplica(); atualizar();
       return reg;
     }
-    [['Aluguel da máquina', '+ Aluguel'], ['Mensalidade ou assinatura', '+ Mensalidade'], ['Taxa de adesão ou ativação', '+ Adesão'], ['Instalação ou envio', '+ Instalação'], ['Outro custo', '+ Outro custo']]
-      .forEach(([t, r]) => rapido.append(botao(r, () => { const n = adicionar({ tipo: t }); n.valorReais.focus(); }, 'btn fee-action')));
+    const rapido = rodape(...[['Aluguel da máquina', 'Aluguel'], ['Mensalidade ou assinatura', 'Mensalidade'], ['Taxa de adesão ou ativação', 'Adesão'], ['Instalação ou envio', 'Instalação'], ['Outro custo', 'Outro custo']]
+      .map(([t, r]) => UI().botaoTitulo(r, 'Adicionar ' + t.toLocaleLowerCase('pt-BR'), () => { const n = adicionar({ tipo: t }); n.valorReais.focus(); })));
     ((item && item.custosMaquina) || []).forEach((x) => adicionar(x));
     vazia.hidden = cartoes.length > 0;
-    painel.append(rapido, lista, vazia);
-    if (rotuloOutras) { rotuloOutras.classList.add('operator-cost-outras'); painel.append(rotuloOutras); }
+    painel.append(lista, vazia, rapido);
+    // O texto livre dos custos fixos (guardado em fees.overhead pela tela dos grupos) numa linha do seu próprio quadro.
+    if (textoOutras) { textoOutras.rows = 3; painel.append(P().secao('Custos fixos da operadora', P().quadro(P().linhaDe('Aluguel, mensalidade e condições', textoOutras)))); UI().iconarLinhas(painel); }
 
     /** Confere e devolve os custos prontos, ou { erro }. */
     function ler() {
@@ -247,18 +266,17 @@
 
   /**
    * Reparte o formulário em quatro etapas e devolve { lerMaquinas, lerCustos, ir }.
-   * form: o formulário já montado; painelTaxas: a seção "Taxas por bandeira"; rotuloCustos: o campo de texto "Custos fixos da operadora" (vai para a etapa 3);
+   * form: o formulário já montado; textoCustos: a caixa de texto "Custos fixos da operadora" (vai para a etapa 3);
    * acoes: a linha com Salvar e Cancelar; nome: o campo de nome (volta para a etapa 1 quando é recusado); item: a operadora em edição (ou nulo).
    */
-  function montar({ form, painelTaxas, rotuloCustos, opcoesDespesa, iconeDespesa, acoes, nome, item }) {
+  function montar({ form, textoCustos, itensDespesa, assocDespesa, acoes, nome, item }) {
     const etapa1 = el('div', 'operadora-etapa operadora-etapa-dados');
-    [...form.children].filter((c) => c !== painelTaxas && c !== acoes).forEach((c) => etapa1.append(c));
+    [...form.children].filter((c) => c !== acoes).forEach((c) => etapa1.append(c));
     const maq = painelMaquinas(item);
     const etapa2 = el('div', 'operadora-etapa'); etapa2.append(maq.painel);
-    const custos = painelCustos(item, maq.listar, rotuloCustos, opcoesDespesa, iconeDespesa);
+    const custos = painelCustos(item, maq.listar, textoCustos, itensDespesa, assocDespesa);
     const etapa3 = el('div', 'operadora-etapa'); etapa3.append(custos.painel);
-    const etapa4 = el('div', 'operadora-etapa'); etapa4.append(painelTaxas);
-    const etapas = [etapa1, etapa2, etapa3, etapa4];
+    const etapas = [etapa1, etapa2, etapa3];
     let atual = 0;
     const barra = window.CicluzStepper.create({ steps: ETAPAS.map((label) => ({ label })), current: 0, layout: 'wizard', label: 'Etapas do cadastro da operadora', onSelect: (i) => tentar(i) });
     const salvar = acoes.querySelector('button[type="submit"]');

@@ -60,7 +60,8 @@
     badge.innerHTML = svg(ICONES[icone] || ICONES.compras);
     const heading = el('div');
     const h2 = el('h2', null, titulo);
-    const p = el('p', null, caminho);
+    // O caminho mostra o nome do submenu como o menu mostra (ex.: "Criar / Lançar" no lugar de "Lançamentos").
+    const p = el('p', null, typeof rotuloMenu === 'function' ? rotuloMenu(caminho) : caminho);
     heading.append(h2, p);
     head.append(badge, heading);
     const body = el('div', 'content profiles-content compras-content');
@@ -126,12 +127,360 @@
   const situacao = (texto, tom = 'neutro') => el('span', 'compras-situacao tom-' + tom, texto);
   const nota = (texto) => el('p', 'profiles-note', texto);
 
+  /*
+   * ÍCONE DE CADA LINHA DE CAMPO (Rodrigo, 28/11/2026 — vale para todo o sistema): no canto esquerdo da linha, só o ícone que representa o nome do
+   * campo (sem fundo, na cor da tela). O ícone sai do NOME do campo, por palavra-chave (a primeira regra que casa vale; sem regra, o lápis de
+   * "preencher"). campo() já põe o ícone; a janela padrão (dialogo) passa iconarLinhas no que a tela montou por conta própria; quem acrescenta
+   * linhas depois chama U.iconarLinhas(no). A NOTA da linha mora dentro dela, embaixo (notaNaLinha).
+   */
+  const IC = {
+    etiqueta: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    cronometro: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+    entrar: '<path d="m10 17 5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/>',
+    sair: '<path d="m14 17 5-5-5-5M19 12H7M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/>',
+    talher: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 2-3 4-3 8h3"/>',
+    troca: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>',
+    sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+    bandeira: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+    voltar: '<path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    texto: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
+    documento: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 10h4M14 13h3"/>',
+    email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    telefone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    local: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    dinheiro: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    porcento: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    numero: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
+    regua: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
+    codigo: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>',
+    identificador: '<rect x="3" y="3.5" width="18" height="17" rx="3.5"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="3.2"/>',
+    pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    caminhao: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',
+    pessoa: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+    // O bonequinho da lista de cargos (DES - Cargos C/Salários, ícone padrão do cargo).
+    cargo: '<circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/>',
+    // A maleta é o ícone do cadastro de cargos (DES - Cargos C/Salários, no menu): o campo Cargo usa o mesmo desenho.
+    maleta: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+    banco: '<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
+    cartao: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+    caixa: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+    paleta: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-1.2-1-1.6-1-2.7 0-1 .9-1.8 2-1.8h2a4 4 0 0 0 4-4C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+    clipe: '<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
+    chave: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/>',
+    cadeado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    loja: '<path d="M3 21V9l9-5 9 5v12M9 21v-6h6v6"/>',
+    repetir: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+    contrato: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    lapis: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    // O prédio: a empresa (pessoa jurídica).
+    predio: '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20"/><path d="M8 7h4M8 11h4M8 15h4"/>',
+  };
+  // O prédio também no cartão "PJ - Pessoa Jurídica" (Rodrigo, 28/11/2026): o mesmo desenho da linha Razão Social.
+  ICONES.predio = IC.predio;
+  const CAL_X = IC.calendario +'<path d="m10 13 4 4M14 13l-4 4"/>';
+  const CAL_V = IC.calendario + '<path d="m9 15 2 2 4-4"/>';
+  /** [expressão sobre o nome do campo SEM acento e em minúsculas, desenho]. A ordem importa: as mais específicas primeiro. */
+  const ICONES_CAMPO = [
+    // Nome de pessoa = bonequinho; nome de empresa (razão social, nome fantasia) = prédio (Rodrigo, 28/11/2026).
+    [/^nome (completo|do (responsavel|vendedor|prestador|financeiro|representante|contato|cliente|colaborador|funcionario|usuario|dependente|atendente|socio)|da (pessoa|mae))/, IC.pessoa],
+    [/razao social|nome fantasia|^nome da empresa/, IC.predio],
+    [/^nome\b/, IC.etiqueta], [/^data\b/, IC.calendario], [/^tirar/, IC.voltar],
+    // Carga (informada, por semana, por dia) é um ícone só; intervalo (duração, início, fim) também (Rodrigo, 28/11/2026).
+    [/^carga|carga horaria/, IC.cronometro], [/intervalo|almoco/, IC.talher],
+    [/entrada/, IC.entrar], [/saida/, IC.sair], [/horas de trabalho|hora|horario|turno|jornada|duracao/, IC.relogio],
+    [/domingo compensado|que compensa|compensa/, IC.troca], [/domingo/, IC.sol], [/feriado/, IC.bandeira],
+    [/folga/, CAL_X], [/^dias|dia da semana|dias de trabalho/, CAL_V], [/escala/, IC.calendario],
+    [/e-?mail/, IC.email], [/telefone|celular|whats/, IC.telefone],
+    [/cpf|cnpj|\brg\b|documento|inscricao|\bpis\b|ctps|cbo/, IC.documento],
+    [/senha|acesso|permiss|perfil de acesso/, IC.cadeado],
+    [/data|nascimento|aniversario|vencimento|validade|vigencia|admissao|demissao|periodo|competencia|prazo|\bmes\b|\bano\b|^dia\b/, IC.calendario],
+    [/endereco|\brua\b|cep|bairro|cidade|municipio|\buf\b|complemento|logradouro|\blocal\b|sublocal/, IC.local],
+    [/%|percent|taxa|margem|comissao|aliquota|juros|desconto/, IC.porcento],
+    [/valor|preco|custo|salario|total|r\$|pagamento|tarifa|troco|saldo|dinheiro|moeda|parcela/, IC.dinheiro],
+    [/cartao|bandeira|operadora|maquininha/, IC.cartao],
+    [/banco|\bcontas?\b|agencia|\bpix\b|cofre|origem|destino/, IC.banco],
+    [/lacre/, IC.cadeado], [/retorno/, IC.troca], [/tempo de aceite|aceite/, IC.relogio],
+    [/fornecedor|transportadora|frete|entrega/, IC.caminhao],
+    [/cargo/, IC.cargo], [/funcao|setor|area|departamento|contratacao/, IC.maleta],
+    [/cliente|colaborador|pessoa|responsavel|funcionario|usuario|contato|dependente|filia|mae|pai\b|conjuge|vendedor|atendente/, IC.pessoa],
+    [/empresa/, IC.predio], [/loja|filial|estabelecimento/, IC.loja],
+    [/contrato|termo|modelo/, IC.contrato],
+    [/quantidade|qtd|estoque|minimo|maximo|numero|\bn[ºo]\b|vezes|limite/, IC.numero],
+    [/unidade|medida|peso|\bkg\b|litro|volume|tamanho|rendimento/, IC.regua],
+    // Identificador / sigla (Rodrigo, 28/11/2026): o quadradinho da sigla com três pontinhos — os até 3 caracteres que vão dentro dele.
+    [/identificador|sigla|abreviacao/, IC.identificador],
+    [/codigo|sku|barras|\bean\b|referencia/, IC.codigo],
+    [/produto|item|insumo|mercadoria|materia|ingrediente/, IC.caixa],
+    [/categoria|grupo|subgrupo|tipo|classe|familia|origem|natureza/, IC.pasta],
+    [/\bcor\b|cores/, IC.paleta],
+    [/icone|foto|imagem|anexo|anexar|arquivo/, IC.clipe],
+    [/situacao|status|ativo|ativa/, IC.chave],
+    [/frequencia|repet|recorr|periodicidade/, IC.repetir],
+    [/observa|descri|comentario|nota|motivo|detalhe|texto|mensagem|historico|justific/, IC.texto],
+    [/nome|apelido|titulo|razao social|fantasia|identificacao/, IC.etiqueta],
+  ];
+  /** O desenho do ícone para o nome de um campo. */
+  const iconeDoCampo = (rotulo) => { const t = dobrar(String(rotulo || '').replace(/\*/g, '').trim()); const achado = ICONES_CAMPO.find(([re]) => re.test(t)); return achado ? achado[1] : IC.lapis; };
+  const novoIconeDoCampo = (rotulo) => { const i = el('span', 'compras-campo-icone'); i.setAttribute('aria-hidden', 'true'); i.innerHTML = svg(iconeDoCampo(rotulo)); return i; };
+  /** Põe o ícone nas linhas de campo de um pedaço da tela que ainda não têm (uma vez só; o nome do campo pode mudar depois, o ícone fica fora dele). */
+  function iconarLinhas(raiz) {
+    if (!raiz || !raiz.querySelectorAll) return;
+    // A própria raiz também conta (linha montada fora do quadro, iconada antes de entrar nele).
+    [...(raiz.matches && raiz.matches('.compras-campo') ? [raiz] : []), ...raiz.querySelectorAll('.compras-campo')].forEach((l) => {
+      if (l.parentElement && l.parentElement.matches('.form-fields[data-quadro]')) return; // linha antiga: tratada abaixo
+      const r = l.querySelector(':scope > .compras-rotulo'); if (!r || l.querySelector(':scope > .compras-campo-icone')) return;
+      l.insertBefore(novoIconeDoCampo(r.textContent), r);
+    });
+    // Linha com chave (interruptor) e linha de situação / escolha do quadro: o mesmo ícone, pelo nome do campo.
+    raiz.querySelectorAll('.compras-fieldset > .compras-interruptor').forEach((l) => {
+      const r = l.querySelector(':scope > span'); if (!r || l.querySelector(':scope > .compras-campo-icone')) return;
+      l.insertBefore(novoIconeDoCampo(r.textContent), r);
+    });
+    raiz.querySelectorAll('.compras-fieldset > .account-status > span:first-child').forEach((r) => { if (!r.querySelector('.compras-campo-icone')) r.prepend(novoIconeDoCampo(r.textContent)); });
+    raiz.querySelectorAll('.transferencia-linha:not(.transferencia-folha-op)').forEach((l) => {
+      const r = l.querySelector(':scope > .transferencia-linha-rotulo'); if (!r || l.querySelector(':scope > .compras-campo-icone')) return;
+      l.insertBefore(novoIconeDoCampo(l.dataset.iconeDe || r.textContent), r);
+    });
+    // Telas antigas (quadro .form-fields[data-quadro]): o nome, texto solto na linha, vira .compras-rotulo (o mesmo que padronizarCampos faz nas janelas
+    // antigas) para ter o recuo do ícone. O ícone entra no FIM da linha e o CSS o põe à esquerda: o código antigo que troca o nome pelo primeiro nó da
+    // linha (firstChild.textContent) continua mexendo só no nome.
+    raiz.querySelectorAll('.form-fields[data-quadro] > label').forEach((l) => {
+      if (l.querySelector(':scope > .compras-campo-icone')) return;
+      let r = l.querySelector(':scope > .compras-rotulo');
+      if (!r) { const tx = [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (!tx) return; r = el('span', 'compras-rotulo', tx.textContent.trim()); tx.replaceWith(r); l.classList.add('compras-campo'); }
+      l.append(novoIconeDoCampo(r.textContent));
+    });
+  }
+  // As telas antigas que já vêm prontas na página (ex.: cadastro do colaborador, cargo) ganham os ícones quando a página termina de carregar.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => iconarLinhas(document.body)); else iconarLinhas(document.body);
+  /** A nota de uma linha fica DENTRO da linha, embaixo (o nome e o valor continuam alinhados no meio da linha de cima). */
+  function notaNaLinha(linhaEl, ...notas) { linhaEl.classList.add('compras-linha-com-nota'); notas.forEach((n) => { n.classList.add('compras-nota-linha'); linhaEl.append(n); }); return linhaEl; }
+  /*
+   * CAMPO DE COR (Rodrigo, 28/11/2026 — conteúdo do seletor de cor do Google Planilhas, no NOSSO desenho: quadro branco de borda cinza, partes separadas
+   * por linha). Na linha do formulário, só a bolinha com a cor escolhida; tocar abre o painel flutuante com:
+   *   a GRADE de bolinhas (cinzas, cores vivas e 6 tons de cada) · PADRÃO · CORES
+   *   PERSONALIZADAS (as já criadas neste aparelho, o "+" e o conta-gotas, quando o navegador tem).
+   * O "+" troca o painel pelo SELETOR PERSONALIZADO: área de saturação × brilho, barra de matiz, prévia, conta-gotas, Hexadecimal, Vermelho, Verde,
+   * Azul, Cancelar e OK. Tocar numa cor só marca o "certo" nela (o painel fica aberto; fecha tocando fora). O "+" e o conta-gotas têm o tamanho das bolinhas. Devolve { caixa, painel, botao }; botao.value é a cor (#rrggbb).
+   */
+  const GRADE_CORES = [
+    ['#000000', '#434343', '#666666', '#999999', '#b7b7b7', '#cccccc', '#d9d9d9', '#efefef', '#f3f3f3', '#ffffff'],
+    ['#980000', '#ff0000', '#ff9900', '#ffff00', '#00ff00', '#00ffff', '#4a86e8', '#0000ff', '#9900ff', '#ff00ff'],
+    ['#e6b8af', '#f4cccc', '#fce5cd', '#fff2cc', '#d9ead3', '#d0e0e3', '#c9daf8', '#cfe2f3', '#d9d2e9', '#ead1dc'],
+    ['#dd7e6b', '#ea9999', '#f9cb9c', '#ffe599', '#b6d7a8', '#a2c4c9', '#a4c2f4', '#9fc5e8', '#b4a7d6', '#d5a6bd'],
+    ['#cc4125', '#e06666', '#f6b26b', '#ffd966', '#93c47d', '#76a5af', '#6d9eeb', '#6fa8dc', '#8e7cc3', '#c27ba0'],
+    ['#a61c00', '#cc0000', '#e69138', '#f1c232', '#6aa84f', '#45818e', '#3c78d8', '#3d85c6', '#674ea7', '#a64d79'],
+    ['#85200c', '#990000', '#b45f06', '#bf9000', '#38761d', '#134f5c', '#1155cc', '#0b5394', '#351c75', '#741b47'],
+    ['#5b0f00', '#660000', '#783f04', '#7f6000', '#274e13', '#0c343d', '#1c4587', '#073763', '#20124d', '#4c1130'],
+  ];
+  const CORES_PADRAO = ['#000000', '#ffffff', '#4285f4', '#ea4335', '#fbbc04', '#34a853', '#ff6d01', '#46bdc6'];
+  /** Cores personalizadas deste aparelho (conveniência; se o armazenamento falhar, a lista só fica vazia). */
+  const CHAVE_CORES_PERSONALIZADAS = 'cicluz-cores-personalizadas';
+  const lerCoresPersonalizadas = () => { try { const v = JSON.parse(localStorage.getItem(CHAVE_CORES_PERSONALIZADAS) || '[]'); return Array.isArray(v) ? v.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 10) : []; } catch (e) { return []; } };
+  const guardarCorPersonalizada = (c) => { try { const l = [c, ...lerCoresPersonalizadas().filter((x) => x.toLowerCase() !== c.toLowerCase())].slice(0, 10); localStorage.setItem(CHAVE_CORES_PERSONALIZADAS, JSON.stringify(l)); } catch (e) { /* sem armazenamento: segue sem guardar */ } };
+  const corClaraDoPainel = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 186; };
+  const rgbDe = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const hexDe = (r, g, b) => '#' + [r, g, b].map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+  const hsvDe = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b); const d = mx - Math.min(r, g, b); let h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
+  const rgbDeHsv = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; };
+  function campoCor({ valor = '#7c3aed', rotulo = 'Cor' } = {}) {
+    let atual = String(valor || '#7c3aed').toLowerCase();
+    const botao = el('button', 'compras-cor-botao'); botao.type = 'button';
+    const caixa = el('div', 'compras-cor-campo'); caixa.append(botao);
+    const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-cor-painel'); painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', rotulo + ': escolher a cor');
+    const abrir = flutuante(botao, painel);
+    const bolinha = (cor) => { const b = el('button', 'compras-cor-celula'); b.type = 'button'; b.title = cor; b.setAttribute('aria-label', 'Cor ' + cor); b.style.setProperty('--c', cor); b.dataset.cor = cor; if (corClaraDoPainel(cor)) b.classList.add('clara'); b.onclick = () => escolher(cor, false); return b; };
+    const grade = (cores) => { const g = el('div', 'compras-cor-grade'); g.append(...cores.map(bolinha)); return g; };
+    const parte = (...nos) => { const p = el('div', 'compras-cor-parte'); p.append(...nos); return p; };
+    const titulo = (texto) => el('span', 'compras-cor-titulo', texto);
+    const contaGotasBotao = (aoPegar) => { const b = el('button', 'compras-cor-acao'); b.type = 'button'; b.title = 'Pegar uma cor da tela'; b.setAttribute('aria-label', 'Pegar uma cor da tela');
+      b.innerHTML = svg('<path d="m14 7 3 3M5 19l9.5-9.5M17 3a2.8 2.8 0 0 1 4 4l-3 3-4-4z"/><path d="M5 19l-2 2"/>');
+      b.onclick = async () => { try { const r = await new window.EyeDropper().open(); aoPegar(r.sRGBHex.toLowerCase()); } catch (e) { /* cancelou */ } }; return b; };
+    // ---- Vista 1: a grade.
+    const quadroGrade = el('div', 'compras-cor-quadro');
+    const tituloGrade = el('p', 'compras-cor-titulo-painel', 'Cor'); const tituloPers = el('p', 'compras-cor-titulo-painel', 'Cor personalizada');
+    const pessoais = el('div', 'compras-cor-grade');
+    const mais = el('button', 'compras-cor-acao'); mais.type = 'button'; mais.title = 'Nova cor personalizada'; mais.setAttribute('aria-label', 'Nova cor personalizada'); mais.innerHTML = svg('<path d="M12 6v12M6 12h12"/>');
+    mais.onclick = () => mostrar('personalizar');
+    const gotasGrade = contaGotasBotao((c) => { guardarCorPersonalizada(c); escolher(c, true); });
+    quadroGrade.append(parte(grade(GRADE_CORES.flat())), parte(titulo('Padrão'), grade(CORES_PADRAO)), parte(titulo('Cores personalizadas'), pessoais));
+    // ---- Vista 2: o seletor personalizado (saturação × brilho, matiz, Hexadecimal e RGB).
+    let hsv = hsvDe(rgbDe(atual));
+    const sv = el('div', 'compras-cor-sv'); const ponto = el('span', 'compras-cor-sv-ponto'); sv.append(ponto);
+    const matiz = entrada('range', '0', { min: '0', max: '360', step: '1' }); matiz.className = 'compras-cor-matiz'; matiz.setAttribute('aria-label', 'Matiz');
+    const previa = el('span', 'compras-cor-previa');
+    const hex = entrada('text', '', { maxLength: 7, autocomplete: 'off', spellcheck: false }); hex.setAttribute('aria-label', 'Hexadecimal');
+    const canais = ['Vermelho', 'Verde', 'Azul'].map((n) => { const i = entrada('text', '', { inputMode: 'numeric', maxLength: 3, autocomplete: 'off' }); i.setAttribute('aria-label', n); return i; });
+    const campoMini = (rot, inp) => { const l = el('span', 'compras-cor-mini'); l.append(el('span', null, rot), inp); return l; };
+    const gotasPers = contaGotasBotao((c) => { hsv = hsvDe(rgbDe(c)); pintarSeletor(); });
+    // Cancelar e Salvar: os mesmos botões retangulares das janelas (Cancelar só com a borda e o X; Salvar cheio com o "certo"; mais forte ao passar o mouse).
+    // O Salvar daqui é type=button e fica no fim da janela: o atalho do cabeçalho continua achando primeiro o Salvar da própria janela.
+    const cancelar = el('button', 'btn ghost standard-form-action footer-cancel-accent acao-com-circulo', 'Cancelar'); cancelar.type = 'button'; cancelar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'); cancelar.onclick = () => mostrar('grade');
+    const ok = el('button', 'btn standard-form-action footer-save-accent acao-com-circulo', 'Salvar'); ok.type = 'button'; ok.setAttribute('aria-label', 'Salvar esta cor'); ok.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>');
+    ok.onclick = () => { const c = hexDe(...rgbDeHsv(...hsv)); guardarCorPersonalizada(c); mostrar('grade'); escolher(c, true); };
+    const linhaFerr = el('div', 'compras-cor-ferramentas'); linhaFerr.append(previa, ...(window.EyeDropper ? [gotasPers] : []), matiz);
+    const linhaNum = el('div', 'compras-cor-numeros'); linhaNum.append(campoMini('Hexadecimal', hex), ...canais.map((c, i) => campoMini(['Verm.', 'Verde', 'Azul'][i], c)));
+    const acoes = el('div', 'compras-cor-acoes'); acoes.append(cancelar, ok);
+    const quadroPers = el('div', 'compras-cor-quadro'); quadroPers.append(parte(sv, linhaFerr, linhaNum), parte(acoes));
+    function pintarSeletor(origem) {
+      const [h, s, v] = hsv; const c = hexDe(...rgbDeHsv(h, s, v));
+      sv.style.setProperty('--matiz', 'hsl(' + h + ', 100%, 50%)'); ponto.style.left = (s * 100) + '%'; ponto.style.top = ((1 - v) * 100) + '%';
+      if (origem !== 'matiz') matiz.value = String(Math.round(h));
+      previa.style.setProperty('--c', c);
+      if (origem !== 'hex') hex.value = c;
+      if (origem !== 'rgb') rgbDe(c).forEach((x, i) => { canais[i].value = String(x); });
+    }
+    const pelaPosicao = (e) => { const r = sv.getBoundingClientRect(); const s = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); const v = 1 - Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); hsv = [hsv[0], s, v]; pintarSeletor(); };
+    sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); pelaPosicao(e); });
+    sv.addEventListener('pointermove', (e) => { if (sv.hasPointerCapture(e.pointerId)) pelaPosicao(e); });
+    matiz.addEventListener('input', () => { hsv = [Number(matiz.value), hsv[1], hsv[2]]; pintarSeletor('matiz'); });
+    hex.addEventListener('input', () => { const v = hex.value.trim().replace(/^([^#])/, '#$1'); if (/^#[0-9a-f]{6}$/i.test(v)) { hsv = hsvDe(rgbDe(v.toLowerCase())); pintarSeletor('hex'); } });
+    canais.forEach((c) => c.addEventListener('input', () => { const v = canais.map((x) => Math.max(0, Math.min(255, Number(x.value) || 0))); hsv = hsvDe(v); pintarSeletor('rgb'); }));
+    function mostrar(vista) {
+      if (vista === 'personalizar') { hsv = hsvDe(rgbDe(atual)); painel.replaceChildren(tituloPers, quadroPers); pintarSeletor(); } else painel.replaceChildren(tituloGrade, quadroGrade);
+    }
+    function pintar() {
+      botao.style.setProperty('--c', atual); botao.title = rotulo + ': ' + atual; botao.setAttribute('aria-label', rotulo + ': ' + atual + ' (tocar para trocar)');
+      pessoais.replaceChildren(...lerCoresPersonalizadas().map(bolinha), mais, ...(window.EyeDropper ? [gotasGrade] : []));
+      painel.querySelectorAll('.compras-cor-celula').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cor.toLowerCase() === atual)));
+    }
+    function escolher(v, fechar) { atual = String(v).toLowerCase(); pintar(); botao.dispatchEvent(new Event('change', { bubbles: true })); if (fechar) { abrir(false); botao.focus(); } }
+    // O painel mora na raiz da janela (não dentro da linha do formulário: as regras dos campos da linha pegariam os campos do painel).
+    botao.addEventListener('click', () => { const casa = botao.closest('dialog, .app-screen-shell') || document.body; if (painel.parentElement !== casa) casa.append(painel); if (painel.hidden) mostrar('grade'); abrir(painel.hidden); });
+    Object.defineProperty(botao, 'value', { get: () => atual, set: (v) => { atual = String(v).toLowerCase(); pintar(); } });
+    mostrar('grade'); pintar();
+    return { caixa, painel, botao };
+  }
+  /*
+   * ESCOLHA NA LINHA (Rodrigo, 28/11/2026 — o padrão da Origem / Destino da Nova Transferência para qualquer escolha: grupo, colaborador, cargo...).
+   * itemDeEscolha: a linha da lista — seta (apagada quando o item não tem nível abaixo), marcação redonda com o "certo", ícone (desenho ou sigla), nome e,
+   *   embaixo, pequeno, o detalhe. papel 'radio' (escolha de um) ou 'checkbox' (vários).
+   * escolhaNaLinha: a linha do quadro (nome do campo e, à direita, o escolhido) que se ABRE PARA BAIXO, dentro do próprio quadro, com a lista; tocar num
+   *   item escolhe e recolhe; tocar fora (ou Esc) também recolhe. itens: () => [{ id, nome, detalhe, html | sigla }]. linha.value = id escolhido.
+   */
+  /** Barra fixa no alto da lista que se abriu: o botão redondo de expandir / recolher tudo (cinza; na cor ao passar o mouse) e a busca. Sem níveis na lista,
+   *  o botão fica apagado. aoBuscar(termo sem acento, minúsculo); aoAlternar(aberto). */
+  function barraDeLista({ rotuloBusca = 'Buscar', aoBuscar, aoAlternar, temNiveis = false, lista }) {
+    // A barra é a mesma da janela em árvore (.escolha-barra): presa no alto, com o botão redondo de expandir / recolher.
+    const barra = el('div', 'escolha-barra'); let aberto = !temNiveis;
+    const alternar = el('button', 'compras-redondo escolha-expandir'); alternar.type = 'button'; alternar.innerHTML = svg('<path d="m5 9 7-6 7 6M5 15l7 6 7-6"/>');
+    const pintar = () => { const r = aberto ? 'Recolher tudo' : 'Expandir tudo'; alternar.setAttribute('aria-label', r); alternar.setAttribute('aria-expanded', String(aberto)); alternar.title = r + (temNiveis ? '' : ' (os detalhes de cada item)'); };
+    alternar.onclick = () => { aberto = !aberto; pintar(); if (!temNiveis && lista) lista.classList.toggle('sem-detalhe', !aberto); if (aoAlternar) aoAlternar(aberto); };
+    // Campo de texto (não 'search'): a caixa fica à vista, sem virar a lupa que se abre.
+    const busca = entrada('text', '', { placeholder: rotuloBusca, autocomplete: 'off', maxLength: 80, enterKeyHint: 'search' }); busca.className = 'compras-lista-busca'; busca.setAttribute('aria-label', rotuloBusca);
+    busca.addEventListener('input', () => aoBuscar(dobrar(busca.value.trim())));
+    busca.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    barra.append(busca, alternar); pintar(); barra.busca = busca;
+    return barra;
+  }
+  const MARCA_ESCOLHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  // Selo vazado (Rodrigo, 28/11/2026, no modelo do ícone do computador): o quadradinho na cor do cadastro e o desenho na cor do fundo da tela (o CSS usa --theme-surface: branco no claro, escuro no escuro).
+  const pintarSelo = (icone, cor) => { if (cor) icone.style.setProperty('--menu-accent', cor); };
+  function itemDeEscolha({ nome, detalhe = '', html = '', sigla = '', cor = '', marcado = false, papel = 'radio', aoEscolher }) {
+    const b = el('button', 'compras-hier-linha transferencia-conta'); b.type = 'button'; b.setAttribute('role', papel); b.setAttribute('aria-checked', String(Boolean(marcado)));
+    const seta = el('span', 'compras-hier-seta'); seta.setAttribute('aria-hidden', 'true'); seta.innerHTML = svg('<path d="m9 6 6 6-6 6"/>');
+    const marca = el('span', 'transferencia-conta-marca'); marca.innerHTML = MARCA_ESCOLHA;
+    const icone = el('span', 'compras-hier-icone'); icone.setAttribute('aria-hidden', 'true'); if (html) icone.innerHTML = html; else icone.append(el('span', 'sigla-text', sigla)); pintarSelo(icone, cor);
+    const texto = el('span', 'compras-hier-texto'); texto.append(el('b', null, nome)); if (detalhe) texto.append(el('small', null, detalhe));
+    b.append(seta, marca, ...(html || sigla ? [icone] : []), texto);
+    if (aoEscolher) b.onclick = aoEscolher;
+    return b;
+  }
+  /**
+   * Escolha de UM item que abre na própria linha (o padrão do Cargo, Rodrigo 28/11/2026): a linha mostra o escolhido (selo, nome e detalhe) com a
+   * seta; tocar abre embaixo, dentro do quadro, a barra com a busca e o botão redondo de expandir / recolher e a lista com a marca redonda.
+   * itens(): [{ id, nome, detalhe, html | sigla, cor, filhos: [...mesma forma], selecionavel (false = só agrupa) }]. Com filhos, a lista é em
+   * níveis: a setinha de cada grupo abre os subgrupos, o botão redondo abre / recolhe todos e a busca abre o caminho do que achou.
+   * modelo 'transferencia': a linha é a do quadro branco (.transferencia-linha). soControle: só o campo, para ir dentro de uma linha que a tela já
+   * monta (a caixa some com display: contents e as peças viram filhos da linha). obrigatorio: reportValidity() abre a lista e avisa.
+   * Devolve o nó com .value (o id, ou '') e o evento "change", como um select.
+   * varios (Rodrigo, 28/11/2026 — operadoras de uma taxa): marca VÁRIOS itens (marca quadrada de marcar), a lista fica aberta ao marcar e .value é a
+   * lista de ids; a linha mostra o escolhido, ou os selos e "N escolhidas".
+   */
+  function escolhaNaLinha({ rotulo, itens, valor = '', textoVazio = 'Selecione', vazio = 'Nada cadastrado.', rotuloBusca = 'Buscar', modelo = '', obrigatorio = false, soControle = false, varios = false }) {
+    let atual = varios ? [...(Array.isArray(valor) ? valor : [])] : (valor || '');
+    const marcado = (id) => (varios ? atual.includes(id) : id === atual);
+    const transf = modelo === 'transferencia';
+    const linha = soControle ? el('div', 'compras-escolha-controle') : el('div', (transf ? 'transferencia-linha compras-escolha-transf' : 'compras-campo') + ' compras-escolha-linha');
+    const abre = el('button', 'compras-escolha-abre' + (transf ? ' transferencia-linha-controle' : '')); abre.type = 'button'; abre.setAttribute('aria-expanded', 'false'); abre.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
+    const resumo = el('span', 'compras-escolha-resumo'); abre.append(resumo); abre.insertAdjacentHTML('beforeend', svg('<path d="m5 9 7 7 7-7"/>'));
+    const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.hidden = true; lista.setAttribute('role', varios ? 'group' : 'radiogroup'); lista.setAttribute('aria-label', rotulo.replace(/ *\*$/, ''));
+    let termo = '';
+    const abertos = new Set();
+    const todos = () => { const m = []; const ir = (l, pai) => l.forEach((i) => { m.push([i, pai]); ir(i.filhos || [], i); }); ir(itens(), null); return m; };
+    const temNiveis = itens().some((i) => (i.filhos || []).length);
+    const caixaItens = el('div', 'compras-escolha-itens');
+    const barra = barraDeLista({ rotuloBusca, aoBuscar: (tx) => { termo = tx; desenhar(); }, lista, temNiveis, aoAlternar: (aberto) => { abertos.clear(); if (aberto) todos().forEach(([i]) => { if ((i.filhos || []).length) abertos.add(i.id); }); desenhar(); } });
+    const aviso = el('small', 'profiles-error compras-escolha-aviso'); aviso.hidden = true; aviso.setAttribute('role', 'alert');
+    lista.append(barra, caixaItens);
+    if (!soControle) linha.append(el('span', transf ? 'transferencia-linha-rotulo' : 'compras-rotulo', rotulo));
+    linha.append(abre, lista, aviso);
+    const seloDe = (it) => { const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (it.html) ic.innerHTML = it.html; else ic.append(el('span', 'sigla-text', it.sigla || '')); pintarSelo(ic, it.cor); return ic; };
+    const pintar = () => {
+      if (varios) {
+        const esc = todos().map(([i]) => i).filter((i) => atual.includes(i.id));
+        if (esc.length > 1) {
+          resumo.classList.remove('vazio');
+          const tx = el('span', 'compras-hier-texto'); tx.append(el('b', null, esc.length + ' escolhidas'), el('small', null, esc.map((i) => i.nome).join(', ')));
+          resumo.replaceChildren(...esc.slice(0, 4).filter((i) => i.html || i.sigla).map(seloDe), tx); return;
+        }
+      }
+      const alvo = varios ? atual[0] || '' : atual;
+      const par = todos().find(([i]) => i.id === alvo); const it = par && par[0];
+      if (!it) { resumo.replaceChildren(alvo ? 'Escolha não encontrada no cadastro' : textoVazio); resumo.classList.add('vazio'); return; }
+      resumo.classList.remove('vazio');
+      const ic = seloDe(it);
+      const tx = el('span', 'compras-hier-texto'); tx.append(el('b', null, it.nome)); if (it.detalhe) tx.append(el('small', null, it.detalhe));
+      resumo.replaceChildren(...(it.html || it.sigla ? [ic] : []), tx);
+    };
+    const fora = (e) => { if (!linha.contains(e.target)) abrir(false); };
+    function abrir(sim) {
+      if (sim) {
+        termo = ''; barra.busca.value = '';
+        // Abre o caminho até o escolhido (o grupo do subgrupo marcado).
+        const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = varios ? null : pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
+        desenhar();
+      }
+      lista.hidden = !sim; if (sim) { const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2); }
+      abre.setAttribute('aria-expanded', String(sim)); (soControle ? linha.parentElement || linha : linha).classList.toggle('aberto', sim);
+      document.removeEventListener('pointerdown', fora, true); if (sim) document.addEventListener('pointerdown', fora, true);
+    }
+    const alternar = (id) => { if (abertos.has(id)) abertos.delete(id); else abertos.add(id); desenhar(); };
+    function desenhar() {
+      const casa = (i) => !termo || dobrar(i.nome + ' ' + (i.detalhe || '')).includes(termo) || (i.filhos || []).some(casa);
+      const linhas = (i, nivel) => {
+        const temF = (i.filhos || []).length > 0; const aberto = temF && (Boolean(termo) || abertos.has(i.id)); const pode = i.selecionavel !== false;
+        const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } linha.value = i.id; abrir(false); abre.focus(); } });
+        b.style.setProperty('--nivel', String(nivel));
+        if (temF) {
+          b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
+          seta.title = (aberto ? 'Recolher ' : 'Expandir ') + i.nome; seta.onclick = (e) => { e.stopPropagation(); alternar(i.id); };
+        }
+        if (!pode) { b.classList.add('so-agrupa'); b.setAttribute('aria-expanded', String(aberto)); }
+        return [b, ...(aberto ? i.filhos.filter(casa).flatMap((f) => linhas(f, nivel + 1)) : [])];
+      };
+      const l = itens().filter(casa);
+      caixaItens.replaceChildren(...l.flatMap((i) => linhas(i, 0)));
+      if (!l.length) caixaItens.append(el('p', 'profiles-note compras-hier-vazio', termo ? 'Nada encontrado.' : vazio));
+    }
+    abre.onclick = () => abrir(lista.hidden);
+    linha.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lista.hidden) { e.preventDefault(); e.stopPropagation(); abrir(false); abre.focus(); } });
+    Object.defineProperty(linha, 'value', { get: () => (varios ? [...atual] : atual), set: (v) => { const novo = varios ? [...(Array.isArray(v) ? v : [])] : v || ''; if (varios ? JSON.stringify(novo) === JSON.stringify(atual) : novo === atual) return; atual = novo; aviso.hidden = true; abre.removeAttribute('aria-invalid'); pintar(); linha.dispatchEvent(new Event('change', { bubbles: true })); } });
+    linha.focus = () => abre.focus();
+    linha.checkValidity = () => !obrigatorio || (varios ? atual.length > 0 : Boolean(atual));
+    linha.reportValidity = () => { if (linha.checkValidity()) return true; aviso.textContent = 'Escolha uma opção da lista.'; aviso.hidden = false; abre.setAttribute('aria-invalid', 'true'); abrir(true); abre.focus(); return false; };
+    pintar();
+    return linha;
+  }
   function campo(rotulo, no, dica) {
     const l = el('label', 'compras-campo');
-    l.append(el('span', 'compras-rotulo', rotulo));
+    l.append(novoIconeDoCampo(rotulo), el('span', 'compras-rotulo', rotulo));
     no.setAttribute('aria-label', rotulo);
     l.append(no);
-    if (dica) l.append(el('small', 'profiles-note', dica));
+    if (dica) notaNaLinha(l, el('small', 'profiles-note', dica));
     return l;
   }
   function entrada(tipo = 'text', valor = '', extra = {}) {
@@ -146,9 +495,32 @@
     if (vazioTexto !== undefined) s.add(new Option(vazioTexto, ''));
     opcoes.forEach((o) => s.add(Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o, o)));
     s.value = valor == null ? '' : valor;
+    if (opcoes.length && opcoes.every((o) => BANDEIRAS_UF[Array.isArray(o) ? o[0] : o])) seloNaSelecao(s);
     return s;
   }
+  /** O escolhido aparece com o selo (a bandeira da UF) antes do nome, como nas outras escolhas; acompanha a troca pela lista e a feita por código (CEP, CNPJ). */
+  function seloNaSelecao(s) {
+    const selo = el('span', 'compras-hier-icone compras-selecao-selo'); selo.setAttribute('aria-hidden', 'true');
+    const nativo = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    const pintar = () => { const x = seloDaOpcao(nativo.get.call(s)); selo.innerHTML = x ? x.html : ''; selo.hidden = !x; if (x && s.parentElement && selo.nextSibling !== s) s.before(selo); };
+    Object.defineProperty(s, 'value', { configurable: true, get: () => nativo.get.call(s), set: (v) => { nativo.set.call(s, v); pintar(); } });
+    s.addEventListener('change', pintar);
+    queueMicrotask(pintar); // depois de a linha montar o campo
+  }
   /** Chips de escolha única (ex.: atalhos de prazo e margem). */
+  /**
+   * Escolha curta (poucas opções) em botões ovais no lugar da lista que abre para cima e para baixo (Rodrigo, 28/11/2026).
+   * O <select> continua no lugar, escondido, guardando o valor: quem já lê select.value e escuta "change" não muda.
+   */
+  function chipsDoSelect(select) {
+    const opcoes = [...select.options].map((o) => [o.value, o.textContent]);
+    const box = chips(opcoes, select.value, (v) => { select.value = v; select.dispatchEvent(new Event('change', { bubbles: true })); });
+    box.classList.add('chips-do-select');
+    // Quem muda o valor por código (ao abrir outro cadastro) chama select.cicluzChips.atualizar(select.value).
+    select.cicluzChips = box;
+    select.hidden = true; select.after(box);
+    return box;
+  }
   function chips(opcoes, valor, aoMudar) {
     const box = el('div', 'compras-chips');
     box.setAttribute('role', 'group');
@@ -245,6 +617,38 @@
    * claro na cor do menu, sem foco nem clique; vira pílula com 2 ou 3 dígitos). Ao lado dela pode entrar uma bolinha
    * (ex.: o "‹ ›" de ocultar/mostrar colunas). descricao: texto para o leitor de tela (ex.: "7 fornecedores ativos").
    */
+  /**
+   * Explicação da lista DENTRO do quadro (Rodrigo, 26/11/2026): o texto que ficava solto acima da lista empurrava o quadro para baixo, e o
+   * quadro tem de ficar paralelo ao cabeçalho (o mesmo espaço em cima e nas laterais). Agora o texto é a PRIMEIRA linha do quadro: círculo
+   * com o ponto de exclamação, o texto e, na ponta direita, o botão redondo de fechar. Fechar tira a linha e põe um botão redondo com a
+   * exclamação na linha do cabeçalho da lista, como o PRIMEIRO ícone do lado esquerdo, antes do botão Novo (Rodrigo, 26/11/2026);
+   * tocar nele traz a linha de volta, em cima.
+   * A escolha fica guardada neste aparelho por tela (chave: o nome que a tela passa), na preferência cicluz-info-oculta; sem
+   * localStorage, a linha simplesmente começa aberta. Devolve a seção.
+   */
+  const INFO_OCULTA = 'cicluz-info-oculta';
+  const EXCLAMACAO = '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>';
+  function infoDaLista(sec, texto, chave) {
+    if (!sec || !texto) return sec;
+    const lidas = () => { try { const v = JSON.parse(localStorage.getItem(INFO_OCULTA) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+    const guardar = (oculta) => { try { const v = new Set(lidas()); if (oculta) v.add(chave); else v.delete(chave); localStorage.setItem(INFO_OCULTA, JSON.stringify([...v])); } catch (e) { /* só preferência */ } };
+    const linha = el('div', 'compras-info-linha'); linha.setAttribute('role', 'note');
+    const icone = el('span', 'compras-info-icone'); icone.setAttribute('aria-hidden', 'true'); icone.innerHTML = svg(EXCLAMACAO);
+    const fechar = el('button', 'shortcut-circle compras-redondo compras-info-fechar'); fechar.type = 'button';
+    fechar.title = 'Ocultar explicação'; fechar.setAttribute('aria-label', 'Ocultar explicação'); fechar.innerHTML = svg('<path d="M6 6l12 12M18 6 6 18"/>');
+    linha.append(icone, el('p', 'compras-info-texto', texto), fechar);
+    const abrir = el('button', 'shortcut-circle compras-redondo compras-info-abrir'); abrir.type = 'button';
+    abrir.title = 'Mostrar explicação'; abrir.setAttribute('aria-label', 'Mostrar explicação'); abrir.innerHTML = svg(EXCLAMACAO);
+    const cab = sec.querySelector(':scope > .compras-secao-cab');
+    // Lugar do botão: o início do lado esquerdo do cabeçalho (o h3, que agrupa o botão Novo), ou o próprio cabeçalho quando não há h3.
+    const inicio = cab && (cab.querySelector(':scope > h3') || cab);
+    // Só um dos dois existe na tela: a linha aberta ou o botão no cabeçalho (o outro sai da página).
+    const pintar = (oculta) => { if (oculta && inicio) { linha.remove(); inicio.prepend(abrir); } else { abrir.remove(); sec.prepend(linha); } };
+    fechar.onclick = () => { pintar(true); guardar(true); abrir.focus(); };
+    abrir.onclick = () => { pintar(false); guardar(false); fechar.focus(); };
+    pintar(lidas().includes(chave));
+    return sec;
+  }
   function pontaDaLista(quantidade, descricao) {
     const g = el('span', 'compras-secao-ponta');
     const c = el('span', 'compras-contagem', String(quantidade));
@@ -580,11 +984,12 @@
     d.append(h);
     // Padrão das telas de edição: o título sempre vem com o caminho de navegação logo abaixo (como no Cadastro da conta).
     const caminho = subtitulo || (document.getElementById('crumb') || {}).textContent || '';
-    if (caminho) d.append(el('p', 'compras-dialog-sub', caminho));
+    if (caminho) d.append(el('p', 'compras-dialog-sub', typeof rotuloMenu === 'function' ? rotuloMenu(caminho) : caminho));
     const form = el('form', 'account-editor compras-form');
     const erro = el('p', 'profiles-error');
     erro.setAttribute('role', 'alert');
     const ctx = montar(form, d) || {};
+    iconarLinhas(form);
     enquadrarSoltos(form, quadro || nomeDoQuadro(titulo));
     const acoes = el('div', 'actions compras-dialog-acoes');
     // Design System (Rodrigo, 19/11/2026 — supera, para as janelas simples, a decisão de 04/11 de esconder a linha): toda janela mostra
@@ -730,7 +1135,7 @@
   }
   /**
    * Monta a Revisão de um cadastro em etapas (padrão único): um quadro por etapa, com os dados no quadro branco e o "Editar"
-   * do bloco embaixo. etapas: nós das etapas; nomes: títulos; ir(k): leva à etapa k. Devolve os quadros.
+   * do bloco embaixo, FORA do quadro. etapas: nós das etapas; nomes: títulos; ir(k): leva à etapa k. Devolve os blocos (quadro + Editar).
    */
   function revisaoDasEtapas(etapas, nomes, ir) {
     return etapas.map((etapa, k) => {
@@ -740,16 +1145,42 @@
       const linhas = linhasDaEtapa(etapa);
       if (linhas.length) linhas.forEach(([r, v]) => dl.append(el('dt', null, r), el('dd', null, v)));
       else dl.append(el('dt', null, 'Sem dados preenchidos nesta etapa'), el('dd', null, '—'));
-      quadro.append(botaoEditarBloco(nomes[k], () => ir(k)), dl);
-      return quadro;
+      quadro.append(dl);
+      return quadroComEditar(quadro, nomes[k], () => ir(k));
     });
   }
-  /** Botão retangular "Editar" embaixo de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. */
+  /** Botão retangular "Editar" de um bloco da Revisão (o botão padrão do sistema): leva à etapa do bloco. Use quadroComEditar para pô-lo no lugar. */
   function botaoEditarBloco(titulo, acao) {
     const b = el('button', 'btn compras-revisao-editar', 'Editar');
     b.type = 'button'; b.setAttribute('aria-label', 'Editar ' + titulo);
     b.onclick = acao;
     return b;
+  }
+
+  /** O quadro da Revisão com o "Editar" embaixo, FORA do quadro branco, encostado à esquerda (Rodrigo, 28/11/2026: botão retangular de ação sempre fora do quadro). */
+  /**
+   * ASSOCIAÇÕES (Rodrigo, 28/11/2026): bloco à parte, com o título "Associações" e o quadro de borda cinza padrão, para as linhas que ligam o cadastro a
+   * outro (Grupo de Despesa, Grupo de Contas). Cada linha no MESMO estilo da lista do cadastro ("DES - Grupos de Despesas"): o selo quadrado cheio com a
+   * sigla (.sigla-text) e o nome do cadastro; a linha inteira no tom forte claro da cor da origem.
+   * linhas: { no, cor, sigla, nome, obrigatorio }. Devolve { titulo, quadro } para a tela pôr embaixo do quadro principal.
+   */
+  function blocoAssociacoes(...linhas) {
+    const titulo = el('h4', 'transferencia-secao-titulo compras-associacoes-titulo', 'Associações');
+    const quadro = el('div', 'transferencia-quadro compras-associacoes');
+    linhas.forEach(({ no, cor, sigla, nome, obrigatorio }) => {
+      no.classList.add('compras-associacao'); no.style.setProperty('--assoc-cor', cor);
+      const rotulo = no.querySelector(':scope > .transferencia-linha-rotulo'); if (rotulo && nome) rotulo.textContent = nome + (obrigatorio ? ' *' : '');
+      let selo = no.querySelector(':scope > .compras-campo-icone'); if (!selo) { selo = el('span', 'compras-campo-icone'); selo.setAttribute('aria-hidden', 'true'); no.insertBefore(selo, rotulo); }
+      selo.replaceChildren(el('span', 'sigla-text', sigla || ''));
+      quadro.append(no);
+    });
+    return { titulo, quadro };
+  }
+  function quadroComEditar(quadro, titulo, acao) {
+    const bloco = el('div', 'compras-revisao-bloco compras-largo');
+    const rodape = el('div', 'compras-form-rodape compras-revisao-rodape'); rodape.append(botaoEditarBloco(titulo, acao));
+    bloco.append(quadro, rodape);
+    return bloco;
   }
 
   /** Confirmação local (sem janela nativa), como pede o padrão do S2. */
@@ -802,7 +1233,9 @@
     chave.onclick = () => { ligado = !ligado; pintar(); if (aoMudar) aoMudar(ligado); };
     pintar();
     linha.append(chave, texto);
-    quadro.append(el('span', null, titulo), linha);
+    // O ícone da linha já nasce no título (a linha pode entrar no quadro depois que a tela passou iconarLinhas).
+    const nome = el('span', null, titulo); nome.prepend(novoIconeDoCampo(titulo));
+    quadro.append(nome, linha);
     if (dica) quadro.append(el('small', 'profiles-note', dica));
     Object.defineProperty(quadro, 'ativo', { get: () => ligado, set: (v) => { ligado = Boolean(v); pintar(); } });
     return quadro;
@@ -822,8 +1255,10 @@
    * Qualquer minuto se escolhe na coluna ou se digita no campo. Devolve { caixa, painel, input }: quem usa põe a caixa na tela e o painel ao lado dela.
    * input.value é "HH:MM" (ou vazio); hora incompleta ou fora de 00:00 a 23:59 deixa o campo inválido (setCustomValidity).
    */
-  function campoHora({ valor = '', rotulo = 'Hora' } = {}) {
-    const valida = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  function campoHora({ valor = '', rotulo = 'Hora', horas = 24, maximo = '' } = {}) {
+    // horas/maximo: o mesmo campo serve para DURAÇÃO (ex.: carga da semana de 00:00 a 44:00, horas = 45, maximo = '44:00'); aí não há "Agora".
+    const duracao = horas !== 24 || Boolean(maximo);
+    const valida = (t) => /^\d\d:[0-5]\d$/.test(t) && Number(t.slice(0, 2)) < horas && (!maximo || t <= maximo);
     const pad = (n) => String(n).padStart(2, '0');
     let hora = ''; let minuto = '';
     if (valida(valor)) { hora = valor.slice(0, 2); minuto = valor.slice(3); }
@@ -849,7 +1284,7 @@
       const janela = el('div', 'compras-hora-janela'); janela.append(itens);
       return { titulo, lista, celulas, janela, itens, pegar, por };
     };
-    const colHora = montarColuna('Hora', 24, 'Hora', () => hora, (v) => { hora = v; if (!minuto) minuto = '00'; });
+    const colHora = montarColuna('Hora', horas, 'Hora', () => hora, (v) => { hora = v; if (!minuto) minuto = '00'; });
     const colMin = montarColuna('Minuto', 60, 'Minuto', () => minuto, (v) => { minuto = v; if (!hora) hora = '00'; });
     const colunas = [colHora, colMin];
     // Os títulos, e embaixo as duas listas com UMA faixa contínua por cima das duas (hora e minuto sempre cheios, nunca esmaecidos).
@@ -858,8 +1293,10 @@
     const rodas = el('div', 'compras-hora-rodas'); rodas.append(colHora.lista, colMin.lista, faixa);
     painel.append(cabecalho, rodas);
     const abrirPainel = flutuante(caixa, painel);
-    const validar = () => input.setCustomValidity(!input.value || valida(input.value) ? '' : 'Informe a hora no formato HH:MM, de 00:00 a 23:59.');
+    const validar = () => input.setCustomValidity(!input.value || valida(input.value) ? '' : 'Informe no formato HH:MM, de 00:00 a ' + (maximo || pad(horas - 1) + ':59') + '.');
     function marcar(escreve = true) {
+      // Na duração com máximo (ex.: 44:00), a roleta não passa do máximo.
+      if (escreve && maximo && hora && minuto && hora + ':' + minuto > maximo) { hora = maximo.slice(0, 2); minuto = maximo.slice(3); }
       if (escreve) input.value = hora && minuto ? hora + ':' + minuto : '';
       validar();
       colunas.forEach((c) => { c.lista.dataset.valor = c.pegar(); });
@@ -875,7 +1312,8 @@
     // Pé do painel, no mesmo padrão do calendário (Limpar e Hoje): Limpar esvazia o campo e Agora põe a hora e o minuto de agora.
     const chip = (texto, acao) => { const c = el('button', 'compras-chip', texto); c.type = 'button'; c.onclick = acao; return c; };
     const pe = el('div', 'compras-data-pe');
-    pe.append(chip('Limpar', () => { hora = ''; minuto = ''; marcar(); posicionar(); fechar(); }), chip('Agora', () => { const n = new Date(); hora = pad(n.getHours()); minuto = pad(n.getMinutes()); marcar(); posicionar(); fechar(); }));
+    pe.append(chip('Limpar', () => { hora = ''; minuto = ''; marcar(); posicionar(); fechar(); }));
+    if (!duracao) pe.append(chip('Agora', () => { const n = new Date(); hora = pad(n.getHours()); minuto = pad(n.getMinutes()); marcar(); posicionar(); fechar(); }));
     painel.append(pe);
     colunas.forEach((c, k) => {
       let quadro = 0;
@@ -913,38 +1351,102 @@
     return { caixa, painel, input };
   }
 
-  /**
-   * SELEÇÃO EM PAINEL (Rodrigo, 26/11/2026): nos formulários, tocar num campo de seleção (<select>) abre o MESMO painel das outras escolhas (borda direita do quadro,
-   * mesma altura de partida), com as opções em linhas, e não a lista nativa do navegador, que abre desalinhada. Instalado uma vez, por delegação de eventos.
-   * Fora de formulário (busca, filtros da barra) e com data-nativo no select, continua a lista do navegador.
+  /*
+   * BANDEIRINHAS DOS ESTADOS (Rodrigo, 28/11/2026): na escolha da UF, o selo quadrado de canto redondo leva a bandeira do estado, desenhada aqui de forma
+   * simplificada (as cores e a divisão principal de cada bandeira, sem brasão nem letreiro, que não se leem em 26 px). Nada vem de fora (funciona sem internet).
    */
-  function instalarSelecaoEmPainel() {
-    if (window.__selecaoEmPainel) return; window.__selecaoEmPainel = true;
+  const BANDEIRAS_UF = (() => {
+    const G = '#009c3b'; const Y = '#ffdf00'; const B = '#1f3f99'; const R = '#d52b1e'; const W = '#fff'; const K = '#1a1a1a';
+    const r = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
+    const p = (d, c) => '<path d="' + d + '" fill="' + c + '"/>';
+    const ci = (x, y, raio, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + raio + '" fill="' + c + '"/>';
+    const est = (x, y, raio, c) => '<polygon fill="' + c + '" points="' + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; const d = i % 2 ? raio * 0.42 : raio; return (x + d * Math.cos(a)).toFixed(2) + ',' + (y + d * Math.sin(a)).toFixed(2); }).join(' ') + '"/>';
+    const listras = (cores, n) => Array.from({ length: n }, (_, i) => r(0, (24 / n) * i, 24, 24 / n + 0.05, cores[i % cores.length])).join('');
+    const pontos = (c) => ci(3.5, 3.5, 1, c) + ci(8.5, 3.5, 1, c) + ci(6, 7, 1, c) + ci(3.5, 10, 1, c) + ci(8.5, 10, 1, c);
+    const faixaSobe = 'M17 0H24V7L7 24H0V17Z'; // diagonal do canto de baixo à esquerda ao de cima à direita
+    return {
+      AC: p('M0 0H24L0 24Z', Y) + p('M24 0V24H0Z', G) + est(6, 6, 4, R),
+      AL: r(0, 0, 8, 24, R) + r(8, 0, 8, 24, W) + r(16, 0, 8, 24, B),
+      AP: r(0, 0, 24, 24, B) + r(0, 12, 24, 4, G) + r(0, 16, 24, 4, W) + r(0, 20, 24, 4, Y),
+      AM: r(0, 0, 24, 24, W) + r(0, 9, 24, 6, R) + r(0, 0, 12, 9, B) + ci(3.5, 3, 0.9, W) + ci(8.5, 3, 0.9, W) + ci(6, 6, 0.9, W),
+      BA: listras([W, B], 4) + r(0, 0, 11, 12, R) + p('M5.5 2.5 9 9.5H2Z', W),
+      CE: r(0, 0, 24, 24, G) + p('M12 3 22 12 12 21 2 12Z', Y) + ci(12, 12, 4, W),
+      DF: r(0, 0, 24, 24, W) + r(7, 7, 10, 10, G) + r(11, 8.5, 2, 7, Y) + r(8.5, 11, 7, 2, Y),
+      ES: r(0, 0, 24, 8, B) + r(0, 8, 24, 8, W) + r(0, 16, 24, 8, '#e8a0b4'),
+      GO: listras([G, Y], 8) + r(0, 0, 12, 12, B) + pontos(W),
+      MA: listras([R, W, K, W], 8) + r(0, 0, 12, 12, B) + est(6, 6, 3.6, W),
+      MT: r(0, 0, 24, 24, B) + p('M12 3 22 12 12 21 2 12Z', W) + ci(12, 12, 4.2, G) + est(12, 12, 2.8, Y),
+      MS: p('M0 0H24L0 24Z', W) + p('M24 0V24H0Z', G) + p(faixaSobe, B) + est(19, 4.5, 2.6, Y),
+      MG: r(0, 0, 24, 24, W) + p('M12 5 19.5 18H4.5Z', R),
+      PA: r(0, 0, 24, 24, R) + p(faixaSobe, W) + est(12, 12, 3.4, B),
+      PB: r(0, 0, 8, 24, K) + r(8, 0, 16, 24, R),
+      PR: r(0, 0, 24, 24, G) + p('M0 0H7L24 17V24H17L0 7Z', W) + ci(12, 12, 4.2, B),
+      PE: r(0, 0, 24, 14, B) + r(0, 14, 24, 10, W) + est(12, 6.5, 3.4, Y) + r(11, 15.5, 2, 7, R) + r(8.5, 17.5, 7, 2, R),
+      PI: listras([G, Y], 6) + r(0, 0, 12, 12, B) + est(6, 6, 3.6, W),
+      RJ: r(0, 0, 12, 12, W) + r(12, 0, 12, 12, B) + r(0, 12, 12, 12, B) + r(12, 12, 12, 12, W),
+      RN: r(0, 0, 24, 12, W) + r(0, 12, 24, 12, G),
+      RS: p('M0 0H24L0 24Z', G) + p('M24 0V24H0Z', Y) + p(faixaSobe, R),
+      RO: r(0, 0, 24, 12, B) + r(0, 12, 24, 12, Y) + p('M0 24 12 12 24 24Z', G) + est(12, 6, 3.4, W),
+      RR: r(0, 0, 24, 11, B) + r(0, 11, 24, 3, W) + r(0, 14, 24, 10, G) + r(0, 12, 24, 1.2, R) + est(12, 5.5, 3.4, Y),
+      SC: r(0, 0, 24, 24, R) + r(0, 8, 24, 8, W) + p('M12 6 19 12 12 18 5 12Z', G),
+      SP: listras([K, W], 13) + r(0, 0, 11, 11, R) + ci(5.5, 5.5, 3, W) + ci(5.5, 5.5, 1.4, B),
+      SE: listras([G, Y], 4) + r(0, 0, 12, 12, B) + pontos(W),
+      TO: p('M0 0H24L0 24Z', B) + p('M24 0V24H0Z', Y) + p('M15 0H24V9L9 24H0V15Z', W) + ci(12, 12, 3, Y),
+    };
+  })();
+  /** O selo de uma opção de seleção: a bandeira do estado quando a lista é de UF. */
+  const seloDaOpcao = (valor) => (BANDEIRAS_UF[valor] ? { html: '<svg class="bandeira-uf" viewBox="0 0 24 24" aria-hidden="true">' + BANDEIRAS_UF[valor] + '<rect x=".5" y=".5" width="23" height="23" rx="5.7" fill="none" stroke="#000" stroke-opacity=".18"/></svg>' } : null);
+  /**
+   * SELEÇÃO NA LINHA (Rodrigo, 28/11/2026 — supera a SELEÇÃO EM PAINEL de 26/11/2026, a lista flutuante na borda do quadro): nos formulários, tocar num
+   * campo de seleção (<select>) abre a lista PARA BAIXO, dentro da própria linha, no padrão do grupo de produtos (U.escolhaNaLinha): a barra com a busca e o
+   * botão redondo de expandir / recolher, e as opções com a marca redonda. Tocar numa opção escolhe e recolhe; tocar fora, de novo no campo ou Esc recolhe.
+   * O <select> continua guardando o valor (quem lê select.value e escuta "change" não muda). Instalado uma vez, por delegação de eventos. Lista de UF
+   * ganha a bandeirinha de cada estado no selo. Fora de formulário (busca, filtros da barra) e com data-nativo no select, continua a lista do navegador.
+   */
+  function instalarSelecaoNaLinha() {
+    if (window.__selecaoNaLinha) return; window.__selecaoNaLinha = true;
     const ESCOPO = '.compras-dialog, .transferencia-tela, .ds-corpo, .form-fields[data-quadro]';
     const pode = (sel) => sel && sel.matches && sel.matches('select') && !sel.disabled && !sel.multiple && !(sel.size > 1) && !sel.hasAttribute('data-nativo') && sel.closest(ESCOPO);
+    // A opção vazia que só diz "Selecione" / "UF" não vira item da lista (como no grupo de produtos); a vazia com nome próprio ("Não conferir") vira.
+    const soConvite = (o) => !o.value && (/^\s*(selecione|escolha)/i.test(o.text) || /^\s*(uf|—|-)?\s*$/i.test(o.text));
+    let aberta = null;
+    function fechar(focar) {
+      if (!aberta) return; const { sel, controle, linha } = aberta; aberta = null;
+      controle.remove(); linha.classList.remove('aberto'); document.removeEventListener('pointerdown', fora, true);
+      if (focar) sel.focus();
+    }
+    function fora(e) { if (aberta && !aberta.linha.contains(e.target)) fechar(false); }
     function abrirPara(sel) {
-      let painel = sel._painelSelecao;
-      if (!painel) {
-        painel = el('div', 'transferencia-tela compras-escolha-painel compras-aniv-painel compras-data-painel transferencia-selecao-painel');
-        painel.setAttribute('role', 'listbox'); sel._painelSelecao = painel; sel._abrirSelecao = flutuante(sel, painel);
+      if (aberta && aberta.sel === sel) { fechar(true); return; }
+      fechar(false);
+      const linha = sel.closest('.compras-campo, .transferencia-linha, label') || sel.parentElement;
+      const rotulo = sel.getAttribute('aria-label') || 'Opções';
+      const controle = el('span', 'compras-escolha-controle compras-selecao-controle');
+      const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.setAttribute('role', 'radiogroup'); lista.setAttribute('aria-label', rotulo);
+      const caixaItens = el('div', 'compras-escolha-itens');
+      let termo = '';
+      const escolher = (o) => { sel.value = o.value; fechar(true); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+      function desenhar() {
+        const opcoes = [...sel.options].filter((o) => !o.hidden && !soConvite(o) && (!termo || dobrar(o.text).includes(termo)));
+        caixaItens.replaceChildren(...opcoes.map((o) => { const b = itemDeEscolha({ nome: o.text || '—', ...(seloDaOpcao(o.value) || {}), marcado: o.value === sel.value, aoEscolher: () => escolher(o) }); b.disabled = o.disabled; return b; }));
+        if (!opcoes.length) caixaItens.append(el('p', 'profiles-note compras-hier-vazio', termo ? 'Nada encontrado.' : 'Nada cadastrado.'));
       }
-      const casa = sel.closest('dialog, .app-screen-shell') || document.body;
-      if (painel.parentElement !== casa) casa.append(painel);
-      const quadroOpcoes = el('div', 'transferencia-quadro');
-      [...sel.options].filter((o) => !o.hidden).forEach((o) => {
-        const b = el('button', 'transferencia-linha transferencia-linha-acao'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(o.value === sel.value)); b.disabled = o.disabled;
-        const marca = el('span', 'transferencia-seta'); marca.setAttribute('aria-hidden', 'true'); marca.innerHTML = o.value === sel.value ? svg('<path d="m5 12 5 5 9-10"/>') : '';
-        b.append(el('span', 'transferencia-linha-rotulo', o.text || '—'), marca);
-        b.onclick = () => { sel.value = o.value; sel._abrirSelecao(false); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); sel.focus(); };
-        quadroOpcoes.append(b);
-      });
-      painel.replaceChildren(quadroOpcoes);
-      sel._abrirSelecao(true);
+      const barra = barraDeLista({ rotuloBusca: 'Buscar', aoBuscar: (tx) => { termo = tx; desenhar(); }, lista, temNiveis: false });
+      lista.append(barra, caixaItens); controle.append(lista);
+      lista.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); } });
+      desenhar(); linha.append(controle); linha.classList.add('aberto');
+      aberta = { sel, controle, linha };
+      const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2);
+      document.addEventListener('pointerdown', fora, true);
     }
     document.addEventListener('mousedown', (e) => { const sel = e.target.closest && e.target.closest('select'); if (e.button === 0 && pode(sel)) { e.preventDefault(); abrirPara(sel); } }, true);
-    document.addEventListener('keydown', (e) => { const sel = e.target; if (pode(sel) && (e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowDown' && e.altKey))) { e.preventDefault(); abrirPara(sel); } }, true);
+    document.addEventListener('keydown', (e) => {
+      const sel = e.target;
+      if (aberta && aberta.sel === sel && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); return; }
+      if (pode(sel) && (e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowDown' && e.altKey))) { e.preventDefault(); abrirPara(sel); }
+    }, true);
   }
-  instalarSelecaoEmPainel();
+  instalarSelecaoNaLinha();
   /**
    * Roleta de UM número inteiro (26/11/2026, Rodrigo: dias do tempo de aceite): o mesmo painel do campo de hora, com uma coluna só.
    * Tocar no campo abre a lista; ela rola e encaixa, o número do MEIO (na faixa cheia) é o escolhido; também vale digitar, as setas e tocar num número.
@@ -1189,6 +1691,55 @@
     b.innerHTML = svg(ICONES.lixo); b.onclick = acao;
     return b;
   }
+  /*
+   * AÇÕES DE UMA LISTA DE QUADROS REPETIDOS (Rodrigo, 28/11/2026 — máquinas, custos, vigências, faixas, cargos, dias com horário diferente):
+   * embaixo do quadro de cada item, FORA dele, dois botões retangulares do MESMO tamanho, um ao lado do outro, no modelo do Cancelar · Salvar:
+   * "Excluir …" vazado (borda e lixeira, à esquerda) e, só no último item, "Adicionar …" cheio (o "+", à direita), na cor do cabeçalho.
+   * Lista vazia: só o Adicionar, no rodapé da lista (acoes.vazio). Excluir pede um segundo toque. Sem "adicionar" (ex.: custos, que têm
+   * botões de tipo), só o Excluir. Supera a linha "Tirar …" com a lixeira redonda dentro do quadro.
+   * acoesDaLista({ adicionar: 'Adicionar máquina', aoAdicionar, excluir: 'Excluir máquina' }) → { vazio, item({ aoExcluir, podeExcluir }), pintar }.
+   * item() devolve o rodapé do item: a tela o põe logo depois do quadro. podeExcluir: true / false / função (lida a cada pintura).
+   */
+  function botaoExcluirItem(rotulo, acao) {
+    const b = el('button', 'btn ghost standard-form-action footer-cancel-accent acao-com-circulo compras-excluir-item'); b.type = 'button';
+    const texto = el('span', null, rotulo); b.append(texto); b.setAttribute('aria-label', rotulo);
+    b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.lixo + '</svg>');
+    let confirmando = false;
+    b.onclick = () => { if (!confirmando) { confirmando = true; texto.textContent = 'Toque de novo'; b.setAttribute('aria-label', rotulo + ': toque de novo para confirmar'); return; } acao(); };
+    return b;
+  }
+  function botaoAdicionarItem(rotulo, acao) {
+    const b = el('button', 'btn standard-form-action footer-save-accent acao-com-circulo compras-adicionar-item'); b.type = 'button'; b.setAttribute('aria-label', rotulo); b.append(el('span', null, rotulo));
+    b.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
+    b.onclick = acao;
+    return b;
+  }
+  function acoesDaLista({ adicionar = '', aoAdicionar, excluir = 'Excluir', podeAdicionar }) {
+    const itens = [];
+    const vazio = el('div', 'compras-form-rodape compras-item-acoes so-adicionar');
+    const pode = (it) => (typeof it.podeExcluir === 'function' ? it.podeExcluir() : it.podeExcluir);
+    // Cada botão vai numa caixinha própria (display: contents): o layout-review.js não os junta como o par Cancelar · Salvar (que é flex à direita) e a grade os põe nas colunas.
+    // podeAdicionar(): falso apaga o Adicionar (ex.: todos os dias já têm horário diferente).
+    const novoAdicionar = () => { const b = botaoAdicionarItem(adicionar, aoAdicionar); b.disabled = Boolean(podeAdicionar && !podeAdicionar()); return b; };
+    const caixa = (b) => { if (!b) return null; const c = el('span', 'compras-item-acao'); c.append(b); return c; };
+    function pintar() {
+      itens.forEach((it, k) => it.rodape.replaceChildren(...[
+        pode(it) && caixa(botaoExcluirItem(it.rotulo, () => { const i = itens.indexOf(it); if (i >= 0) itens.splice(i, 1); it.rodape.remove(); it.aoExcluir(); pintar(); })),
+        adicionar && k === itens.length - 1 && caixa(novoAdicionar()),
+      ].filter(Boolean)));
+      vazio.replaceChildren(...(adicionar && !itens.length ? [caixa(novoAdicionar())] : []));
+      vazio.hidden = !vazio.childElementCount;
+    }
+    pintar(); // lista que nasce vazia já mostra o Adicionar
+    return {
+      vazio, pintar,
+      item({ aoExcluir, podeExcluir = true, rotulo = excluir }) {
+        const it = { rodape: el('div', 'compras-form-rodape compras-item-acoes'), aoExcluir, podeExcluir, rotulo };
+        itens.push(it); pintar(); return it.rodape;
+      },
+    };
+  }
+
   /* =============== Janela de escolha em árvore (peça única) =============== */
   /**
    * Janela de escolha em árvore, no mesmo desenho da lista de origem (19/11/2026, Rodrigo): cada linha tem a seta de abrir, a caixa de
@@ -1199,8 +1750,6 @@
    * Padrão (vários): marcar um nível marca tudo abaixo; ao confirmar grava só o nível mais alto marcado.
    * unico: escolha de UM nó (o grupo, o subgrupo ou o item), sem cascata; a árvore abre já mostrando o escolhido.
    */
-  /** Cor de fundo clara (#rrggbb): o texto por cima vai escuro (contraste AA). */
-  const corClara = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150; };
   function seletorArvore({ titulo, cores, sigla, iconeFolha, rotuloBusca = 'Buscar', vazio = 'Nada cadastrado.', nos, marcados, bloqueados = new Map(), aoConfirmar, unico = false }) {
     const escolha = new Set(marcados); const abertos = new Set();
     const pais = new Map(); const porId = new Map();
@@ -1236,7 +1785,8 @@
           seta.setAttribute('aria-label', (aberto ? 'Recolher ' : 'Expandir ') + no.nome); seta.setAttribute('aria-expanded', String(aberto));
           seta.onclick = () => { if (abertos.has(no.id)) abertos.delete(no.id); else abertos.add(no.id); desenhar(); };
           const ativo = no.ativo !== false; const travado = bloqueados.has(no.id);
-          const c = entrada('checkbox'); c.className = 'compras-hier-caixa'; c.checked = escolha.has(no.id) || travado; c.disabled = travado || (!ativo && !escolha.has(no.id));
+          // Escolha de um só: a marcação redonda com check; vários: a caixa.
+          const c = entrada('checkbox'); c.className = unico ? 'compras-selecao-bolinha' : 'compras-hier-caixa'; c.checked = escolha.has(no.id) || travado; c.disabled = travado || (!ativo && !escolha.has(no.id));
           c.setAttribute('aria-label', 'Selecionar ' + no.nome);
           c.onchange = () => {
             if (unico) { escolha.clear(); if (c.checked) escolha.add(no.id); desenhar(); return; }
@@ -1244,7 +1794,7 @@
             desenhar();
           };
           if (no.selecionavel === false) { c.disabled = true; c.style.visibility = 'hidden'; }
-          const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (no.cor) { ic.style.setProperty('--menu-accent', no.cor); ic.style.color = corClara(no.cor) ? '#18181b' : '#fff'; } // selo na cor da origem; no amarelo, tinta escura (AA) if (no.folha && iconeFolha) ic.innerHTML = svg(iconeFolha); else ic.append(el('span', 'sigla-text', no.sigla || sigla)); // grupo e subgrupo levam a sigla da origem; o item final leva o ícone dele
+          const ic = el('span', 'compras-hier-icone'); ic.setAttribute('aria-hidden', 'true'); if (no.cor) ic.style.setProperty('--menu-accent', no.cor); /* selo vazado: o quadradinho na cor da origem, o desenho na cor do fundo da tela */ if (no.folha && iconeFolha) ic.innerHTML = svg(iconeFolha); else ic.append(el('span', 'sigla-text', no.sigla || sigla)); // grupo e subgrupo levam a sigla da origem; o item final leva o ícone dele
           const tx = el('span', 'compras-hier-texto'); tx.append(el('b', null, no.folha ? no.nome : (no.sigla || sigla) + ' ' + formatar(no.nome)));
           const conta = no.conta != null ? no.conta : (no.filhos ? plural(no.filhos.length) : ''); if (conta) tx.append(el('small', null, conta));
           if (travado) tx.append(el('small', null, bloqueados.get(no.id)));
@@ -1258,7 +1808,8 @@
           contar();
         };
         busca.addEventListener('input', desenhar);
-        const box = el('div', 'compras-campo compras-largo'); box.append(busca, arvore); form.append(box); desenhar();
+        // A busca e a árvore ficam uma embaixo da outra, no quadro todo (não é uma linha de campo: a linha dividia a largura entre as duas).
+        const box = el('div', 'compras-largo compras-hier-corpo'); box.append(busca, arvore); form.append(box); desenhar();
       },
       salvar: () => aoConfirmar(compacta()),
     });
@@ -1271,8 +1822,22 @@
    * texto devolve o que o campo mostra, ou '' quando o valor não existe mais.
    */
   function campoArvore({ rotulo, titulo, sigla, cores, iconeFolha, rotuloBusca, vazio, nos, valor = '', textoVazio = 'Selecione', obrigatorio = false, janela, texto: textoDe }) {
+    if (!janela && !textoDe) {
+      // Grupos e subgrupos (mercadorias, produtos…): a lista em níveis abre na própria linha, como o Cargo (Rodrigo, 28/11/2026), e não mais na janela.
+      const fmt = (n) => (typeof formatSystemName === 'function' ? formatSystemName(String(n || '')) : String(n || ''));
+      const corBase = (typeof cores === 'function' ? cores() : cores || {}).cor || '';
+      const converter = (lista) => lista.map((n) => ({
+        id: n.id, nome: n.folha ? n.nome : fmt(n.nome),
+        detalhe: [n.conta != null ? n.conta : n.filhos ? (n.filhos.length === 1 ? '1 item' : n.filhos.length + ' itens') : '', n.ativo === false ? 'Inativo' : ''].filter(Boolean).join(' · '),
+        sigla: n.sigla || sigla || '', html: n.folha && iconeFolha ? iconeFolha : '', cor: n.cor || corBase,
+        selecionavel: n.selecionavel !== false && n.ativo !== false, filhos: n.filhos && n.filhos.length ? converter(n.filhos) : undefined,
+      }));
+      const c = escolhaNaLinha({ rotulo, itens: () => converter(nos()), valor, textoVazio, vazio, rotuloBusca: rotuloBusca || 'Buscar', obrigatorio, soControle: true });
+      Object.defineProperty(c, 'title', { get: () => { const r = c.querySelector('.compras-escolha-resumo b'); return r ? r.textContent : ''; } });
+      return c;
+    }
     const b = el('button', 'compras-arvore-campo'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-label', rotulo);
-    const texto = el('span', 'compras-arvore-texto'); b.append(texto); b.insertAdjacentHTML('beforeend', svg('<path d="m6 9 6 6 6-6"/>'));
+    const texto = el('span', 'compras-arvore-texto'); b.append(texto); b.insertAdjacentHTML('beforeend', svg('<path d="m5 9 7 7 7-7"/>'));
     let atual = valor || '';
     const achar = (lista, id) => { for (const n of lista) { if (n.id === id) return n; const f = achar(n.filhos || [], id); if (f) return f; } return null; };
     const formatar = (n) => (typeof formatSystemName === 'function' ? formatSystemName(String(n || '')) : String(n || ''));
@@ -1340,6 +1905,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, umOuDoisToques, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO,
   };
 })();

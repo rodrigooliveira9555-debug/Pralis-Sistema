@@ -1,5 +1,5 @@
 /* Approved landing-screen layout, shared across tabs without rebuilding their contents. */
-:root{--layout-gap:#f5f5f7;--layout-line:#dedee3;--layout-ink:#606066}
+:root{--layout-gap:#f5f5f7;--layout-line:#dedee3;--layout-line-tema:#dedee3;--layout-ink:#606066}
 body .main{background:var(--layout-gap)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view{--ui-control-bg:var(--theme-field,#fff);--ui-input-color:var(--layout-ink);--ui-label-color:var(--layout-ink);--ui-border-base:var(--layout-line);color:var(--layout-ink)}
 body:not(.mobile-menu-visible):has(.view.show) .side{display:none!important}
@@ -33,7 +33,7 @@ body #process :is(.panel,.card,.process){background:#fff!important;color:var(--l
 
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-list-state,.financial-count,.job-item small,.salary-row small){color:var(--layout-ink)!important}
 /* Information blocks remain white in either theme; gray is only the shared spacing surface. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.job-identity,.account-identity,.icon-live-preview,.form-note,.identity-advanced,.location-tree,.operator-fees){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.job-identity,.account-identity,.icon-live-preview,.form-note,.identity-advanced,.location-tree){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.job-identity,.account-identity,.icon-live-preview,.dep-card) :is(label,p,small,strong,b,summary){color:var(--layout-ink)!important}
 /* Nested information sections and tables keep the common neutral surface. */
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.job-preview,.salary-item,.next-card,.process,.card,.panel){border-color:var(--layout-line)!important}
@@ -74,7 +74,6 @@ body:is(.dark-theme,:not(.dark-theme)) .view :is(.location-edit,.location-delete
 
 /* Shared compact forms and card-brand fee groups. */
 body .view :is(.account-editor,.form-fields,.form-demo){row-gap:8px!important}
-body .view .operator-fee-brand{margin-block:var(--layout-item-gap)!important}
 
 /* Nested groups use the same single compact gap as the main list. */
 body #sector-view.financial-groups .financial-subgroups{gap:0!important;margin-top:0!important;margin-bottom:0!important}
@@ -114,16 +113,7 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-editor,.form-fields,#job-form)>:is(label,.job-identity,.account-identity):focus-within{border-color:var(--navigation-ink,#a2a0aa)!important;outline:2px solid color-mix(in srgb,var(--navigation-ink,#a2a0aa) 22%,transparent);outline-offset:var(--ui-focus-offset,1px)}
 
 /* Card-brand fees follow the same continuous framed layout. */
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees{background:var(--layout-gap)!important;border:1px solid var(--layout-line)!important;border-radius:14px!important;padding:0 12px 12px!important;overflow:hidden}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees h3{background:#ef4444!important;color:var(--theme-surface,#fff)!important;margin:0 -12px -2px!important;padding:12px 12px 26px!important;border:0!important;border-radius:0!important;position:relative;isolation:isolate}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees h3 :is(.fee-heading-icon,.shortcut-circle){color:var(--theme-surface,#fff)!important;background:transparent!important;border:0!important;box-shadow:none!important}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-brand{background:#fff!important;border:0!important;border-bottom:1px solid var(--layout-line)!important;border-radius:0!important;margin:0!important;padding:0!important}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-brand>summary{background:#fff!important;color:var(--layout-ink)!important;margin:0!important;min-height:52px;box-sizing:border-box;padding:10px 12px!important;border-radius:0!important}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-brand[open]>summary{margin-bottom:0!important}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-brand :is(.fee-brand-chevron,.fee-brand-move){color:var(--navigation-ink,#a2a0aa)!important}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fee-rule{background:var(--layout-gap)!important;border-color:var(--layout-line)!important;gap:8px!important;margin:0!important;padding:8px!important}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees .operator-fee-rule label,body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees>label{background:#fff!important;border:1px solid var(--layout-line)!important;border-radius:10px!important;padding:12px!important;box-sizing:border-box}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees label :is(input,select,textarea){border:0!important;box-shadow:none!important;outline:0!important}
+
 
 /* Area / Setor / Local: continuous rows inside one neutral frame. */
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore){display:block;gap:0!important;border:1px solid var(--layout-line)!important;border-radius:14px;overflow:var(--arvore-rolagem,hidden);background:var(--theme-card,#fff)}
@@ -161,7 +151,7 @@ body .view :is(.location-move,.menu-item-move,.drag-handle,.job-drag-handle,.acc
 body :is(.view,dialog,.modal) .local-search-control{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 body :is(.view,dialog,.modal) .local-search-control>input{flex:1;min-width:120px}
 body :is(.view,dialog,.modal) input[hidden]{display:none!important}
-body :is(.view,dialog,.modal) .local-search-toggle{color:var(--busca-texto,var(--theme-field,#fff))!important;border:1px solid var(--busca-borda,var(--menu-accent,var(--panel-color,#7c3aed)))!important;background:var(--busca-fundo,var(--menu-accent,var(--panel-color,#7c3aed)))!important}
+body :is(.view,dialog,.modal) .local-search-toggle{color:var(--busca-texto,var(--muted,#6e6e73))!important;border:1px solid var(--busca-borda,transparent)!important;background:var(--busca-fundo,color-mix(in srgb,var(--muted,#6e6e73) 18%,transparent))!important}
 body :is(.location-dialog-header,.organogram-editor-header) .header-save-circle{color:#fff!important;border-color:#fff!important;background:transparent!important}
 
 /* Área / Setor / Local: preserve the chosen badge color and the menu edit accent. */
@@ -179,15 +169,7 @@ body:is(.dark-theme,:not(.dark-theme)) #sector-view .location-tree .location-row
  color:var(--node-ink,#fff)!important;
 }
 
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees h3 .fee-header-actions .local-search-toggle {
- color:var(--theme-surface,#fff)!important;border:0!important;background:transparent!important;
-}
-body #sector-view .operator-fees .local-search-control:has(>input[hidden]) {display:none!important}
 
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .operator-fees .fee-brand-icon {
- border:1px solid var(--layout-line,#dedee3)!important;border-radius:8px!important;
- background:#fff!important;box-sizing:border-box;padding:4px;
-}
 body:is(.dark-theme,:not(.dark-theme)) :is(.view,dialog,.modal) button.footer-save-accent:not(:disabled) {
  background:var(--botao-fundo,var(--menu-accent,var(--panel-color,#7c3aed)))!important;color:var(--texto-vazado,#fff)!important;
  border:1px solid var(--botao-borda,var(--menu-accent,var(--panel-color,#7c3aed)))!important;
@@ -209,69 +191,25 @@ body .footer-action-pair:not(.compras-etapas-nav)>.footer-cancel-accent{order:0!
 body .footer-action-pair:not(.compras-etapas-nav)>.footer-save-accent{order:1!important}
 
 /* Operator fees: continuous rows and responsive fields for the expanded editor. */
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees > .operator-fee-brand {
- margin:0!important;border:1px solid var(--layout-line,#dedee3)!important;border-top:0!important;border-radius:0!important;overflow:hidden;
-}
 /* Visible endpoints follow filtering and drag ordering without changing the records. */
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees > :nth-child(1 of .operator-fee-brand:not([hidden])) {
- border-top:1px solid var(--layout-line,#dedee3)!important;border-start-start-radius:12px!important;border-start-end-radius:12px!important;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees > :nth-last-child(1 of .operator-fee-brand:not([hidden])) {
- border-end-start-radius:12px!important;border-end-end-radius:12px!important;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .fee-brand-icon {
- width:30px!important;height:30px!important;min-width:30px!important;flex:0 0 30px!important;
- border:1px solid #ef4444!important;border-radius:var(--icon-radius,50%)!important;aspect-ratio:1;color:var(--theme-surface,#fff)!important;background:#ef4444!important;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees h3 .fee-heading-icon {
- border:0!important;border-radius:0!important;padding:var(--ui-header-icon-inset)!important;box-sizing:border-box;
-}
-body #sector-view.financial-groups .operator-fees h3 .fee-heading-icon svg{width:100%!important;height:100%!important;flex:1 1 0!important;min-width:0!important}
-body #sector-view.financial-groups .operator-fee-brand > p {
- margin:12px!important;
-}
-body #sector-view.financial-groups .operator-fee-brand > .fee-action {
- margin:0 12px 12px!important;max-width:calc(100% - 24px);box-sizing:border-box;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule {
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
- gap:16px!important;padding:16px!important;margin:12px 0 0!important;align-items:start;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule label {
- display:flex!important;flex-direction:column!important;gap:8px!important;
- min-width:0!important;width:auto!important;max-width:100%;height:auto!important;
- padding:10px!important;margin:0!important;box-sizing:border-box;white-space:normal;line-height:1.5;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule :is(input,select) {
- width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;
- min-height:42px!important;height:42px!important;margin:0!important;padding:8px var(--ui-field-padding-right,8px) 8px 8px!important;
- border:1px solid var(--layout-line,#dedee3)!important;border-radius:8px!important;
-}
-body #sector-view .operator-fees .fee-classification{grid-column:1/-1;min-width:0;gap:16px!important}
-body #sector-view .operator-fees .fee-rule-actions{grid-column:1/-1;min-width:0;gap:12px!important}
-body #sector-view .operator-fees .fee-classification-heading{flex-wrap:wrap;white-space:normal}
-@media(max-width:760px){
- body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule,
- body #sector-view .operator-fees .fee-classification{grid-template-columns:minmax(0,1fr)!important}
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .operator-fee-rule .fee-classification>label{
- border:1px solid var(--field-accent)!important;border-radius:10px!important;background:var(--field-accent)!important;color:#fff!important;
-}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .fee-classification .fee-expense-field{--field-accent:#ef4444}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .fee-classification .fee-account-field{--field-accent:#f97316}
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees .fee-classification .fee-classification-heading{color:var(--theme-surface,#fff)!important}
+
+
+
+
+
+
+
+
+
+
+
 /* These are intentional grouped frames, including the shared single-field reset. */
-body:is(.dark-theme,:not(.dark-theme)) #sector-view#sector-view#sector-view .operator-fees .fee-classification>label.single-field-block{
- border:1px solid var(--field-accent)!important;border-radius:10px!important;
- background:var(--field-accent)!important;color:#fff!important;padding:10px!important;box-sizing:border-box;
-}
-body #sector-view .operator-fees .fee-classification{align-items:stretch!important}
-body #sector-view .operator-fees .fee-classification>label{justify-content:space-between}
-body #sector-view.financial-groups .operator-fees .fee-classification .fee-classification-icon{
- border:0!important;border-radius:0!important;padding:var(--ui-header-icon-inset)!important;background:transparent!important;color:var(--theme-surface,#fff)!important;
-}
-body #sector-view.financial-groups .operator-fees .fee-classification .fee-classification-icon svg{width:100%!important;height:100%!important;flex:1 1 0!important;min-width:0!important}
-body #sector-view.financial-groups .operator-fees .fee-classification .fee-account-title small{color:var(--theme-surface,#fff)!important;opacity:1}
+
+
+
+
+
+
 
 
 /* Salary uses the Cargos identity rows, with an independent aligned value column. */
@@ -321,7 +259,6 @@ body #cadastro-completo :is(#prev-step,#next-step){box-sizing:border-box;width:a
 body #cadastro-completo .registration-next[hidden]{display:none!important}
 
 /* The content rounds into the secondary header, matching the main header. */
-body:is(.dark-theme,:not(.dark-theme)) #sector-view.financial-groups .operator-fees h3::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:var(--layout-gap,#f5f5f7);border-radius:14px 14px 0 0;pointer-events:none}
 
 /* Title collapse uses the same specificity as the approved header component. */
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head.header-identity-collapsed :is(.sector-icon,.config-inherit-icon,.header-identity){display:none!important}
