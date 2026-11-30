@@ -268,8 +268,10 @@
         });
         // Abrir é confirmar o recebimento: C.abrirCaixa recebe o malote pelo CONTADO e rompe o lacre.
         estado = novoEstado(); // o formulário não carrega o malote antigo para a próxima abertura
-        render();
+        render(); // quem voltar à Abertura com o caixa aberto vê o resumo dele
         U.avisar('Caixa ' + codigo + ' aberto às ' + abertoEm + '.');
+        // Confirmada a abertura, vai direto ao Turno (vendas do caixa): sem passar pela tela de resumo do caixa aberto.
+        C.abrir('turno');
       },
     });
   }
