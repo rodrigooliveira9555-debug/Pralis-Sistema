@@ -12,6 +12,8 @@
   var voltar = S.caminhoSeguro(params.get('voltar'));
   // Chaves que o aparelho envia quando o servidor ainda não as tem (lista vem de GET /api/sessao).
   var adotadas = [];
+  var somenteLeitura = [];
+  var bloqueadas = [];
 
   var form = document.getElementById('form-entrar');
   var email = document.getElementById('email');
@@ -172,6 +174,10 @@
     var perfil = sessao.perfil;
     var chaves = sessao.chavesSincronizadas;
     adotadas = sessao.chavesAdotadas || [];
+    // Permissão por documento (B1): o que a pessoa só lê não volta ao servidor; o que ela não pode ver
+    // sai do aparelho (ex.: salários baixados antes de a regra existir).
+    somenteLeitura = sessao.chavesSomenteLeitura || [];
+    bloqueadas = sessao.chavesBloqueadas || [];
     caminho.textContent = perfil.nome + ' · ' + perfil.empresa.nome;
 
     // Alterações não enviadas de OUTRA conta: não manda com o cookie desta (pré-mortem R8).
@@ -185,6 +191,34 @@
 
     if (!perfil.empresa.dadosImportados) return importacaoPendente(perfil, chaves);
     return sincronizar(perfil, chaves);
+  }
+
+  function basesGravaveis(pend, chaves) {
+    var bases = {};
+    Object.keys(pend.itens).forEach(function (chave) {
+      if (chaves.indexOf(chave) >= 0 && somenteLeitura.indexOf(chave) < 0) bases[chave] = pend.itens[chave].versaoBase;
+    });
+    return bases;
+  }
+
+  // Envia a fila. Se o servidor recusar chaves por permissão (mudou no meio do caminho), tira só essas
+  // e reenvia o resto uma vez; 409 e 403 de permissão não travam a entrada nem a saída.
+  async function enviarFila(bases) {
+    try {
+      if (Object.keys(bases).length) await S.enviarLote(bases);
+    } catch (erro) {
+      if (erro.codigo === 'DOCUMENT_VERSION_CONFLICT') return;
+      if (erro.codigo !== 'DOCUMENT_FORBIDDEN') throw erro;
+      var recusadas = (erro.detalhes && Array.isArray(erro.detalhes.chaves)) ? erro.detalhes.chaves : Object.keys(bases);
+      var resto = {};
+      Object.keys(bases).forEach(function (chave) { if (recusadas.indexOf(chave) < 0) resto[chave] = bases[chave]; });
+      if (!Object.keys(resto).length) return;
+      try {
+        await S.enviarLote(resto);
+      } catch (erro2) {
+        if (erro2.codigo !== 'DOCUMENT_VERSION_CONFLICT' && erro2.codigo !== 'DOCUMENT_FORBIDDEN') throw erro2;
+      }
+    }
   }
 
   function dadosDoAparelho(chaves) {
@@ -247,12 +281,12 @@
     var pend = S.pendentes();
     if (pend) {
       carregando('Enviando alterações guardadas neste aparelho…');
-      var bases = {};
-      Object.keys(pend.itens).forEach(function (chave) { if (chaves.indexOf(chave) >= 0) bases[chave] = pend.itens[chave].versaoBase; });
+      // Só o que a pessoa pode gravar. Edição de dado que ela só lê (ou deixou de poder ver) sai da fila:
+      // o servidor recusaria o lote inteiro e a fila travaria a entrada. A versão do servidor vale.
       try {
-        if (Object.keys(bases).length) await S.enviarLote(bases);
+        await enviarFila(basesGravaveis(pend, chaves));
       } catch (erro) {
-        if (erro.codigo !== 'DOCUMENT_VERSION_CONFLICT') return falha(erro, repetir);
+        return falha(erro, repetir);
       }
       S.salvarPendentes(null);
     }
@@ -312,6 +346,10 @@
         'Nada foi alterado. Libere espaço no navegador e tente de novo.', { principal: ['Tentar de novo', repetir] });
     }
 
+    bloqueadas.forEach(function (chave) {
+      try { S.removeOriginal.call(localStorage, chave); } catch (e) { /* melhor esforço */ }
+    });
+
     var versoes = {};
     documentos.forEach(function (doc) { versoes[doc.chave] = doc.versao; });
     S.gravar(localStorage, S.META.dono, { usuarioId: perfil.usuarioId, empresaId: perfil.empresa.id, nome: perfil.nome });
@@ -319,7 +357,8 @@
     S.gravar(sessionStorage, S.META.aba, {
       id: abaId,
       perfil: perfil,
-      chaves: chaves,
+      // O porteiro só envia o que a pessoa pode gravar; as que ela só lê ficam como vieram do servidor.
+      chaves: chaves.filter(function (chave) { return somenteLeitura.indexOf(chave) < 0; }),
       versoes: versoes
     });
     // As chaves adotadas entram na fila desta aba com versão base 0 ("o servidor não tem"): o porteiro
@@ -341,6 +380,8 @@
     try {
       var sessao = await S.api('/sessao');
       chaves = sessao.chavesSincronizadas;
+      somenteLeitura = sessao.chavesSomenteLeitura || [];
+      bloqueadas = sessao.chavesBloqueadas || [];
       perfil = sessao.perfil;
     } catch (erro) {
       if (erro.status !== 401) {
@@ -357,16 +398,12 @@
       return avisar('Este aparelho tem alterações de outra conta. Entre com aquela conta para enviá-las.');
     }
     if (chaves && pend) {
-      var bases = {};
-      Object.keys(pend.itens).forEach(function (chave) { if (chaves.indexOf(chave) >= 0) bases[chave] = pend.itens[chave].versaoBase; });
       try {
-        if (Object.keys(bases).length) await S.enviarLote(bases);
+        await enviarFila(basesGravaveis(pend, chaves));
       } catch (erro) {
-        if (erro.codigo !== 'DOCUMENT_VERSION_CONFLICT') {
-          return mostrarEstado('Alterações ainda não enviadas',
-            'Não foi possível enviar ao servidor as alterações deste aparelho (' + erro.message + ').',
-            'Confira a conexão e tente sair de novo. Nada foi apagado.', { principal: ['Tentar de novo', sairCompleto] });
-        }
+        return mostrarEstado('Alterações ainda não enviadas',
+          'Não foi possível enviar ao servidor as alterações deste aparelho (' + erro.message + ').',
+          'Confira a conexão e tente sair de novo. Nada foi apagado.', { principal: ['Tentar de novo', sairCompleto] });
       }
       S.salvarPendentes(null);
     } else if (pend) {
@@ -376,7 +413,7 @@
       return avisar('Há alterações deste aparelho ainda não enviadas. Entre para enviá-las.');
     }
     try { await S.api('/auth/sign-out', { metodo: 'POST', corpo: {} }); } catch (e) { /* já sem sessão */ }
-    (chaves || []).forEach(function (chave) { S.removeOriginal.call(localStorage, chave); });
+    (chaves || []).concat(bloqueadas).forEach(function (chave) { S.removeOriginal.call(localStorage, chave); });
     // Cópia da Agenda para ver sem internet: é de uma pessoa só e o iPad pode ser compartilhado.
     S.removeOriginal.call(localStorage, 'cicluz-agenda-cache-v1');
     S.remover(localStorage, S.META.dono);

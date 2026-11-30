@@ -1,6 +1,6 @@
 import { fromNodeHeaders } from "better-auth/node";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { CHAVES_ADOTADAS_DO_APARELHO, CHAVES_SINCRONIZADAS, ok, problema } from "@cicluz/shared";
+import { chavesDoPerfil, ok, problema } from "@cicluz/shared";
 import { env } from "../env.ts";
 import { auth, CABECALHO_IP_CLIENTE } from "./config.ts";
 import { exigirAutenticacao } from "./guards.ts";
@@ -32,8 +32,9 @@ export async function registrarRotasAuth(app: FastifyInstance) {
   // A tela de entrada e o cicluz-sessao.js perguntam aqui "quem sou eu". 401 = ir para o login.
   app.get("/api/sessao", async (request) => {
     const perfil = await exigirAutenticacao(request);
-    // A lista de chaves vai junto: o navegador não tem cópia própria dela.
-    return ok({ perfil, chavesSincronizadas: CHAVES_SINCRONIZADAS, chavesAdotadas: CHAVES_ADOTADAS_DO_APARELHO });
+    // A lista de chaves vai junto: o navegador não tem cópia própria dela. Só as que esta pessoa pode
+    // ler; as que ela só lê e as bloqueadas vão separadas (B1).
+    return ok({ perfil, ...chavesDoPerfil(perfil) });
   });
 
   // Rotas do better-auth (entrar, sair, sessão). Teto de 20 por minuto por IP e de 10 tentativas de
