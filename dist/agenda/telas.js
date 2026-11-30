@@ -436,7 +436,7 @@
         // Chat da atividade (0015, P-58): quem vê o compromisso conversa sobre ela; o número diz as não lidas.
         const conversa = window.CicluzAgendaConversa;
         const novas = conversa ? conversa.naoLidasPorChat()[item.id + '|' + s.id] || 0 : 0;
-        const chat = botao('', () => conversa.abrirChatAtividade(item, s), 'agenda-icone-botao agenda-chat-atividade' + (novas ? ' com-novas' : ''));
+        const chat = botao('', () => conversa.abrirChatAtividade(item, s), 'agenda-chat-mais agenda-chat-atividade' + (novas ? ' com-novas' : ''));
         chat.innerHTML = svg(conversa ? conversa.ICONE_CHAT : '') + (novas ? '<span class="agenda-novas">' + novas + '</span>' : '');
         chat.title = 'Chat da atividade' + (novas ? ' (' + novas + (novas > 1 ? ' novas)' : ' nova)') : '');
         chat.setAttribute('aria-label', 'Chat da atividade ' + s.titulo + (novas ? ', ' + novas + ' não lidas' : ''));

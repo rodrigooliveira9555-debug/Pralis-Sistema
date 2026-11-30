@@ -1126,7 +1126,7 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'mensagens'; CicluzAgenda.abrir(''); });
   const conversa = p.locator('.agenda-conversa-linha', { hasText: 'Mudar o roteador' });
   await conversa.waitFor({ timeout: 15000 });
-  ok((await conversa.textContent()).includes('Nova atividade') && await conversa.locator('.agenda-conversa-novas').count() === 1, 'A aba Mensagens mostra o chat da atividade com a última mensagem e as não lidas');
+  ok((await conversa.textContent()).includes('Nova atividade') && await conversa.locator('.agenda-novas').count() === 1, 'A aba Mensagens mostra o chat da atividade com a última mensagem e as não lidas');
   await conversa.click();
   await p.locator('dialog.agenda-chat-dialog[open] .agenda-chat-texto', { hasText: 'Preciso de alguém' }).waitFor();
   ok(true, 'Tocar na conversa abre o chat da atividade');

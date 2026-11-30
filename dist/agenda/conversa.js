@@ -413,9 +413,12 @@
         texto.append(el('b', null, cv.titulo), el('small', null, cv.subtitulo + (cv.ultima ? ' · ' + cv.ultima.autorNome + ': ' + cv.ultima.texto : ' · sem mensagens')));
         const lado = el('span', 'agenda-conversa-lado');
         if (cv.ultima) lado.append(el('small', null, hora(cv.ultima.em)));
-        if (cv.naoLidas) lado.append(el('span', 'agenda-conversa-novas', String(cv.naoLidas)));
+        if (cv.naoLidas) {
+          const n = el('span', 'agenda-novas', String(cv.naoLidas));
+          n.title = cv.naoLidas + (cv.naoLidas > 1 ? ' não lidas' : ' não lida');
+          lado.append(n);
+        }
         b.append(icone, texto, lado);
-        b.setAttribute('aria-label', cv.titulo + (cv.naoLidas ? ', ' + cv.naoLidas + (cv.naoLidas > 1 ? ' não lidas' : ' não lida') : ''));
         b.onclick = () => {
           if (cv.tipo === 'grupo') { const l = (A.dados.listas || []).find((x) => x.id === cv.grupoId); if (l) abrirChatGrupo(l); return; }
           const item = A.item(cv.compromissoId);
