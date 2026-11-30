@@ -40,17 +40,20 @@
         const desenhar = () => {
           const secoes = lista.map((c, n) => {
             const nome = U.entrada('text', c.nome, { maxLength: 80, placeholder: 'Ex.: Foco no resultado' });
-            nome.setAttribute('aria-label', 'Característica ' + (n + 1));
             nome.oninput = () => { c.nome = nome.value; };
             const desc = U.entrada('text', c.descricao || '', { maxLength: 300, placeholder: 'Opcional' });
-            desc.setAttribute('aria-label', 'Descrição da característica ' + (n + 1));
             desc.oninput = () => { c.descricao = desc.value; };
+            const linhaNome = P.linhaDe('Nome', nome);
+            const linhaDesc = P.linhaDe('Descrição', desc);
+            // Depois do linhaDe (ele põe o nome da linha): o leitor de tela diz qual característica é.
+            nome.setAttribute('aria-label', 'Característica ' + (n + 1));
+            desc.setAttribute('aria-label', 'Descrição da característica ' + (n + 1));
             const tirar = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-perigo');
             tirar.type = 'button';
             tirar.setAttribute('aria-label', 'Tirar característica ' + (n + 1));
             tirar.append(el('span', 'transferencia-linha-rotulo', 'Tirar característica'));
             tirar.onclick = () => { lista.splice(n, 1); desenhar(); };
-            return P.secao('Característica ' + (n + 1), P.quadro(P.linhaDe('Nome', nome), P.linhaDe('Descrição', desc), tirar));
+            return P.secao('Característica ' + (n + 1), P.quadro(linhaNome, linhaDesc, tirar));
           });
           const add = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-adicionar');
           add.type = 'button';

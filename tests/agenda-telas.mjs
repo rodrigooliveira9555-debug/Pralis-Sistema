@@ -1308,6 +1308,7 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   const janela = () => p.locator('dialog[open]').last();
   const salvarJanela = async () => { await janela().locator('.people-save-control').click(); await p.waitForTimeout(300); };
   await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAcessos.abrir('perfis'); return null; });
+  await p.waitForFunction(() => window.CicluzPerfis && window.CicluzPerfis.dados(), null, { timeout: 20000 });
   const linhaExec = p.locator('#acessos-perfis .compras-linha', { hasText: 'Execução' }).first();
   await linhaExec.waitFor({ timeout: 15000 });
   ok(await p.locator('#acessos-perfis .compras-linha .perfil-forma svg').count() >= 6, 'A tela mostra os seis traços com a forma de cada um');
