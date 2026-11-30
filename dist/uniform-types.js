@@ -79,7 +79,7 @@ const acoes=el('div','uniforms-wide actions'),salvar=el('button','btn','Salvar')
 let linhaSit=null,montado=false;
 function montar(){if(montado)return true;const P=window.CicluzTransferencias?.pecas;if(!P)return false;const {linha,linhaDe,quadro,secao}=P;
  linhaSit=linha('Situação do tipo de uniforme');const bIcone=el('div','transferencia-bloco'),bPrevia=el('div','transferencia-bloco');bIcone.append(icone.box);bPrevia.append(previa.box);
- form.append(secao('Dados do tipo de uniforme',quadro(linhaDe('Nome do uniforme (peça e tamanho) *',nome),linhaDe('Grupo *',grupo),linhaDe('Categoria *',categoria),linhaSit)),secao('Identificador',quadro(bIcone,bPrevia)),grupos,erro,acoes);
+ form.append(secao('Dados do tipo de uniforme',quadro(linhaDe('Nome do uniforme (peça e tamanho) *',nome),linhaDe('Grupo *',grupo),linhaDe('Categoria *',categoria),linhaSit)),secao('Identificador',quadro(bPrevia,bIcone)),grupos,erro,acoes);
  montado=true;return true}
 /* A chave nasce a cada abertura, com a situação do tipo aberto, e troca a anterior dentro da mesma linha. */
 function pintarSituacao(){linhaSit.querySelector('.account-status-row')?.remove();linhaSit.append(window.CicluzTransferencias.pecas.chave('Situação do tipo de uniforme',ativa,['Ativo','Inativo'],v=>{ativa=v}))}

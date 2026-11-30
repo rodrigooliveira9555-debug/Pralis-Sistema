@@ -149,6 +149,11 @@
   /* ---------- Fornecedor ---------- */
 
   const digitos = (s) => String(s || '').replace(/\D/g, '');
+  /** Endereço completo (29/11/2026, Rodrigo: "todos os endereços" — empresa, cliente, fornecedor, assinante e representante): CEP, rua, número,
+   *  complemento, bairro, cidade e UF. Devolve o que falta (nomes para a mensagem); [] quando está completo. */
+  const faltaNoEndereco = (e) => { const x = e || {}; return [['cep', 'CEP'], ['logradouro', 'rua'], ['numero', 'número'], ['complemento', 'complemento'], ['bairro', 'bairro'], ['cidade', 'cidade'], ['uf', 'UF']].filter(([k]) => !String(x[k] || '').trim()).map(([, n]) => n); };
+  /** Algum campo do endereço preenchido: o endereço passa a ser conferido por inteiro. */
+  const temEndereco = (e) => ['cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf'].some((k) => String((e || {})[k] || '').trim());
   /** Só pode receber cotação quem está ativo e tem WhatsApp com DDD (≥ 10 dígitos). */
   function motivoNaoConvidavel(f) {
     if (!f) return 'Fornecedor não encontrado';
@@ -339,10 +344,10 @@
     const prestador = quemVendeFornecedor(c) === 'prestador';
     // Pessoa física (18/11/2026, Rodrigo): não existe a etapa da empresa; a primeira já é a da pessoa (vendedor ou prestador de
     // serviço), com os campos do cadastro de cliente pessoa física. As demais seguem iguais.
-    if (tipoPessoa === 'fisica') return [prestador ? 'Dados do prestador de serviço' : 'Dados do vendedor', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Vínculos', 'Contrato', 'Revisão dos dados'];
+    if (tipoPessoa === 'fisica') return [prestador ? 'Dados do prestador de serviço' : 'Dados do vendedor', 'Dados do responsável financeiro', 'Quem assina', 'Vínculos', 'Contrato', 'Revisão dos dados'];
     // Nomes de 18/11/2026 (Rodrigo): a 2ª depende da categoria; a 3ª e a 4ª dizem quem é a pessoa (não confundir com as condições de
     // pagamento); a 7ª é a Revisão, como nos outros cadastros em etapas (só leitura, com "Editar" por bloco e o Salvar no fim).
-    return ['Dados da empresa', quemVendeFornecedor(c) === 'prestador' ? 'Dados do prestador de serviço' : 'Dados do vendedor', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Vínculos', 'Contrato', 'Revisão dos dados'];
+    return ['Dados da empresa', quemVendeFornecedor(c) === 'prestador' ? 'Dados do prestador de serviço' : 'Dados do vendedor', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Vínculos', 'Contrato', 'Revisão dos dados'];
   }
   /**
    * Migração (marca d.migracoes.vendedorFornecedor): no cadastro em etapas o contato do fornecedor é o vendedor ou
@@ -575,12 +580,13 @@
       const e = f.endereco || {};
       if (e.cep && digitos(e.cep).length !== 8) return 'O CEP deve ter 8 dígitos.';
       if (e.uf && !/^[A-Z]{2}$/.test(e.uf)) return 'UF inválida.';
-      // Pessoa física: endereço completo (só o complemento é opcional).
+      // Pessoa física: endereço completo, com o complemento (29/11/2026). Pessoa jurídica: opcional, mas o que for informado vai completo.
       if (pf) {
-        const falta = [['cep', 'CEP'], ['logradouro', 'rua'], ['numero', 'número'], ['bairro', 'bairro'], ['cidade', 'cidade'], ['uf', 'UF']].filter(([k]) => !String(e[k] || '').trim()).map(([, n]) => n);
+        const falta = faltaNoEndereco(e);
         if (falta.length) return 'Pessoa física: informe o endereço completo (falta ' + falta.join(', ') + ').';
         return contatoPrincipal(true);
       }
+      if (temEndereco(e)) { const falta = faltaNoEndereco(e); if (falta.length) return 'Informe o endereço completo (falta ' + falta.join(', ') + ').'; }
       return '';
     };
     const vendedor = () => {
@@ -799,16 +805,17 @@
     if (!c) return '';
     return String(c.tipoPessoa === 'juridica' ? (c.nomeFantasia || c.razaoSocial) : c.nome || '').trim();
   }
-  /** Etapas do cadastro completo (o simples é uma página só, sem etapas). */
-  function etapasCliente(tipoPessoa, cadastro, { semContrato = false, contratoPF = false } = {}) {
+  /** Etapas do cadastro. O simples tem duas: os dados e a Revisão (29/11/2026, Rodrigo: "fica padrão, já entra pela revisão"); no link de
+   *  cadastro (semRevisao) continua uma página só. */
+  function etapasCliente(tipoPessoa, cadastro, { semContrato = false, contratoPF = false, semRevisao = false } = {}) {
     // Pessoa física com contrato (18/11/2026, Rodrigo): ganha a barra de etapas — os dados, o contrato e a revisão.
     if (tipoPessoa !== 'juridica' && contratoPF) return ['Dados do cliente', 'Contrato', 'Revisão dos dados'];
-    if (cadastro !== 'completo') return [];
+    if (cadastro !== 'completo') return semRevisao ? [] : [tipoPessoa === 'juridica' ? 'Dados da empresa' : 'Dados pessoais', 'Revisão dos dados'];
     // 18/11/2026 (Rodrigo): "Terá contrato?" é respondido na etapa do responsável legal; com Não, a etapa Contrato não existe e o cadastro vai direto para a Revisão.
-    if (tipoPessoa === 'juridica' && semContrato) return ['Dados da empresa', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Revisão dos dados'];
+    if (tipoPessoa === 'juridica' && semContrato) return ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Revisão dos dados'];
     return tipoPessoa === 'juridica'
       // 18/11/2026 (Rodrigo): cinco etapas — empresa, responsável financeiro (com as informações de cobrança), responsável legal, Contrato (em blocos, como no fornecedor) e a Revisão.
-      ? ['Dados da empresa', 'Dados do responsável financeiro', 'Dados do responsável legal', 'Contrato', 'Revisão dos dados']
+      ? ['Dados da empresa', 'Dados do responsável financeiro', 'Quem assina pela empresa', 'Contrato', 'Revisão dos dados']
       : ['Dados pessoais', 'Endereço', 'Informações complementares', 'Revisão dos dados'];
   }
   const dataIsoValida = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return false; const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3]; };
@@ -872,6 +879,8 @@
       const e = c.endereco || {};
       if (e.cep && digitos(e.cep).length !== 8) return 'O CEP deve ter 8 dígitos.';
       if (e.uf && !/^[A-Z]{2}$/.test(e.uf)) return 'UF inválida.';
+      // O endereço informado vai completo, com o complemento (29/11/2026).
+      if (temEndereco(e)) { const falta = faltaNoEndereco(e); if (falta.length) return 'Informe o endereço completo (falta ' + falta.join(', ') + ').'; }
       return '';
     };
     const contatoRuim = (x, quem) => {
@@ -918,6 +927,7 @@
       if (!cheio(e.cep)) return 'Informe o CEP.';
       if (!cheio(e.logradouro)) return 'Informe a rua ou o logradouro.';
       if (!cheio(e.numero)) return 'Informe o número do endereço.';
+      if (!cheio(e.complemento)) return 'Informe o complemento.';
       if (!cheio(e.bairro)) return 'Informe o bairro.';
       if (!cheio(e.cidade)) return 'Informe a cidade.';
       if (!e.uf) return 'Selecione a UF.';
@@ -1134,6 +1144,6 @@
     avaliarItem, limitesDaMargem, quantidadeDentroDaMargem, MOTIVOS, novaReferencia, COLUNAS_MATRIZ, contarMatriz,
     situacaoEstoque, SITUACOES_ESTOQUE, sugestaoReposicao, pendenciasDeTeto,
     aplicarRecebimento, SITUACOES_PEDIDO,
-    moeda, numero, dataCurta, dataLonga, lerNumero,
+    moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco, temEndereco,
   };
 });

@@ -174,7 +174,7 @@
     const mk = (rot, opcoes, chave, vazio) => { const s = seletor(opcoes, fe[chave], vazio); s.onchange = () => { fe[chave] = s.value; renderEstoque(); }; return campo(rot, s); };
     filtros.append(bx,
       mk('Grupo', S.gruposMercadoria().map((g) => [g.id, g.nome]), 'grupo', 'Todos'),
-      mk('Área', locais, 'area', 'Todas'), mk('Local de estoque', locais, 'setor', 'Todos'), mk('Local de venda', locais, 'local', 'Todos'),
+      mk('Área', locais, 'area', 'Todas'), mk('Setor de estoque', locais, 'setor', 'Todos'), mk('Local de venda', locais, 'local', 'Todos'),
       botao('Limpar filtros', () => { Object.keys(fe).forEach((k) => { fe[k] = ''; }); renderEstoque(); }),
       botao('Extrato completo', () => extrato(), 'btn'));
     const tab = U.tabela([

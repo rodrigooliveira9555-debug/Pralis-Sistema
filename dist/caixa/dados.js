@@ -28,7 +28,7 @@
   function gruposDeVendas() {
     return (hierarquia().vendas || []).filter((g) => g && g.active !== false).map((g) => ({
       id: g.id, nome: String(g.name || '').trim(),
-      subgrupos: (g.children || []).filter((s) => s && s.active !== false).map((s) => ({ id: s.id, nome: String(s.name || '').trim(), computerId: s.computerId || '' })),
+      subgrupos: (g.children || []).filter((s) => s && s.active !== false).map((s) => ({ id: s.id, nome: String(s.name || '').trim(), computerId: s.computerId || '', patrimonioId: s.patrimonioId || '' })),
     }));
   }
   /** O nome do computador cadastrado em VND - Computadores pelo id (vínculo por id); vazio se não achar. */
@@ -36,6 +36,11 @@
     if (!id) return '';
     for (const g of hierarquia().computadores || []) { const c = (g.children || []).find((x) => x.id === id); if (c) return String(c.name || '').trim(); }
     return '';
+  }
+  /** O nome da máquina do posto (P-64 E2): o do bem do Patrimônio ligado ao subgrupo; sem bem, o computador antigo de VND - Computadores. */
+  function nomeDoEquipamento(sub) {
+    const SV = window.CicluzProducaoServico; const doBem = sub && sub.patrimonioId && SV ? SV.nomeDaMaquina(sub.patrimonioId) : '';
+    return doBem || nomeDoComputador(sub && sub.computerId);
   }
   /** O usuário que entrou no sistema (o mesmo que o Ponto usa); vazio se a sessão não está à mão. */
   function usuarioLogado() {
@@ -151,5 +156,5 @@
     { min: 88, id: 'CRE-000236', forma: 'Pix', autorizadoPor: 'Patrícia Souza', motivo: 'Produto lançado errado', justificativa: 'Lançado pão de forma em vez de pão integral.', itens: [['Pão de forma', 1, 1190]] },
   ];
 
-  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, usuarioLogado, horariosEmpresa, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
+  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, usuarioLogado, horariosEmpresa, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
 })();

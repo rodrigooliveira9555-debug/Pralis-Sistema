@@ -91,7 +91,8 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 ## Configuração · Cadastros Gerais (roxo)
 
 ### Gestão de Pessoas (`people-settings`)
-- ✅ **Organograma** (`organogram.js`) — posições ligadas a cargo, "Responde a".
+- ~~**Organograma** (`organogram.js`) — posições ligadas a cargo, "Responde a".~~ **Saiu em 29/11/2026** (P-62): o DES - Organograma Multifuncional o substitui.
+- ✅ **Organograma Multifuncional** (`compras/organograma-multifuncional.js`) — real desde 29/11/2026 (P-62): lugares de Área / Setor / Local (com Sublocal), cargos com horário, patrimônio, produtos e pessoas, tudo por id; visões Organograma e Barra.
 - ✅ **Área → Setor → Local → Sublocal** (`location-tree.js`) — nome, sigla, cor, ícone; excluir
   exige transferir antes (`preserve-history.js`).
 - ✅ **Cargos** — 32 de referência (`index.html:198`): nome, nome reduzido (≤15, automático), ícone,

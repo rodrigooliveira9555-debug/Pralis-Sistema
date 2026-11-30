@@ -25,7 +25,7 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]>.record:is(:hover,:active,:focus-within){background:color-mix(in srgb,var(--card-color,var(--menu-accent,#7c3aed)) var(--menu-hover-tint,12%),var(--theme-card,#fff))!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]>.record:is(:hover,:active,:focus-within) :is(b,small,.card-arrow){color:var(--card-color,var(--menu-accent,#7c3aed))!important}
 /* Fixed square boxes prevent flex/grid compression from producing ovals. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .card-inherited-icon{background:var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;color:var(--theme-surface,#fff)!important;border:1px solid var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;flex:0 0 30px!important;aspect-ratio:1;border-radius:var(--icon-radius,50%)!important;box-sizing:border-box!important;align-self:center}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .card-inherited-icon{background:var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;color:var(--icon-ink,var(--theme-surface,#fff))!important;border:1px solid var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;flex:0 0 30px!important;aspect-ratio:1;border-radius:var(--icon-radius,50%)!important;box-sizing:border-box!important;align-self:center}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .shortcut-circle,body .side :is(.money-icon,.menu-icon-circle){aspect-ratio:1;flex-shrink:0!important;border-radius:var(--icon-radius,50%)!important;box-sizing:border-box!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head .shortcut-circle:is(:hover,:active,:focus-visible){color:var(--menu-accent,#7c3aed)!important;background:#fff!important;border-color:#fff!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .content p{color:var(--layout-ink)}
@@ -46,9 +46,7 @@ body:is(.dark-theme,:not(.dark-theme)) dialog form:not(.form-fields){padding:0}
 /* Formulário que é o próprio quadro de campos (.form-fields) mantém o respiro do quadro também dentro de janela (18/11/2026): sem isso os campos encostavam na borda e a linha Cancelar/Salvar saía do quadro. */
 body:is(.dark-theme,:not(.dark-theme)) dialog form.form-fields{padding:14px}
 body:is(.dark-theme,:not(.dark-theme)) dialog form.form-fields[data-quadro]{padding-top:18px}
-body:is(.dark-theme,:not(.dark-theme)) :is(dialog,.modal>.dialog) :is(.location-dialog-header,.organogram-editor-header){margin:-22px -22px 18px;padding:18px 22px;background:var(--dialog-accent,#7c3aed)!important;color:var(--navigation-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(dialog,.modal>.dialog)>:is(h2,h3),body:is(.dark-theme,:not(.dark-theme)) dialog>form>:is(h2,h3){background:var(--dialog-accent,#7c3aed)!important;color:var(--navigation-ink)!important;margin:-22px -22px 18px;padding:18px 22px}
-body:is(.dark-theme,:not(.dark-theme)) dialog :is(.location-dialog-header,.organogram-editor-header) :is(h2,h3,.shortcut-circle){color:var(--navigation-ink)!important;border-color:var(--navigation-ink)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(dialog,.modal>.dialog) :is(p,label,summary,small){color:var(--layout-ink)!important}
 body:is(.dark-theme,:not(.dark-theme)) dialog :is(.location-identity,.location-preview-card,.icon-live-preview){background:#fff!important;border-color:var(--layout-line)!important;color:var(--layout-ink)!important}
 body:is(.dark-theme,:not(.dark-theme)) dialog .shortcut-circle{aspect-ratio:1;border-radius:50%!important;flex-shrink:0}
@@ -66,10 +64,12 @@ body #sector-view .account-list-row{min-height:52px!important;padding-top:8px!im
 body #sector-view .financial-subgroups>.account-list-row{min-height:40px!important;padding-top:5px!important;padding-bottom:5px!important}
 body .view .location-row{margin-top:var(--layout-item-gap)!important;margin-bottom:var(--layout-item-gap)!important}
 /* Header controls remain white; body navigation glyphs use neutral gray. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head :is(.shortcut-circle,.mobile-menu-open),body:is(.dark-theme,:not(.dark-theme)) dialog :is(.location-dialog-header,.organogram-editor-header) .shortcut-circle{color:#fff!important;border-color:currentColor!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head :is(.shortcut-circle,.mobile-menu-open){color:#fff!important;border-color:currentColor!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-action-toggle,.financial-expand,.financial-add-child,.card-arrow,.menu-item-move,.location-expand,.location-move){color:var(--navigation-ink,#a2a0aa)!important}
 /* Edit follows the tab accent; destructive actions stay red. */
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .account-row-actions>button,body:is(.dark-theme,:not(.dark-theme)) #jobs-view .job-actions>button{background:var(--menu-accent,var(--panel-color,#7c3aed))!important;color:var(--theme-surface,#fff)!important;border-color:var(--menu-accent,var(--panel-color,#7c3aed))!important}
+/* Botões da linha aberta (editar, excluir, inativar), Rodrigo 29/11/2026: cinza como os botões de dentro do quadro; a cor (--linha-acao-cor) só ao passar o mouse. */
+body:is(.dark-theme,:not(.dark-theme)) #sector-view .account-row-actions>button,body:is(.dark-theme,:not(.dark-theme)) #jobs-view .job-actions>button{background:var(--linha-acao-fundo,color-mix(in srgb,var(--muted,#8e8e93) 18%,transparent))!important;color:var(--linha-acao-texto,var(--muted,#71717a))!important;border-color:transparent!important}
+:is(.account-row-actions,.job-actions)>button:not(:disabled):is(:hover,:focus-visible){--linha-acao-fundo:var(--linha-acao-cor,var(--menu-accent,var(--panel-color,#7c3aed)));--linha-acao-texto:#fff}
 body:is(.dark-theme,:not(.dark-theme)) .view :is(.location-edit,.location-delete){color:var(--menu-accent,var(--panel-color,#7c3aed))!important}
 
 /* Shared compact forms and card-brand fee groups. */
@@ -85,7 +85,7 @@ body .view :is(.record-grid,#salary-list)>:is(.record,.financial-group,.salary-r
 body #sector-view.financial-groups .financial-group>.account-list-row,body #sector-view.financial-groups .financial-subgroups>.account-list-row{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 body #sector-view.financial-groups .financial-subgroups>.account-list-row{border-top:1px solid var(--layout-line)!important}
 
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,#jobs-view) :is(.account-row-actions,.job-actions)>button:is([aria-label^="Excluir"],[title^="Excluir"],.job-delete-action){background:#ef4444!important;border-color:#ef4444!important;color:var(--theme-surface,#fff)!important}
+:is(.account-row-actions,.job-actions)>button:is([aria-label^="Excluir"],[title^="Excluir"],[aria-label^="Inativar"],[aria-label^="Desativar"],.job-delete-action){--linha-acao-cor:var(--cicluz-danger,#ef4444)}
 body:is(.dark-theme,:not(.dark-theme)) .view .location-delete{color:#ef4444!important}
 /* Editor spacing has one neutral surface between white information blocks. */
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo,#job-form){background:var(--layout-gap)!important}
@@ -95,7 +95,6 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.acc
 /* Every editor, including dynamic dialogs, uses the neutral form surround. */
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.form-step,.form-fields,.job-identity,.account-identity){border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) dialog form{background:var(--layout-gap)!important;gap:8px}
-body:is(.dark-theme,:not(.dark-theme)) dialog form>:is(label,.location-identity,.organogram-fields){background:var(--theme-card,#fff)!important;border:1px solid var(--layout-line)!important;border-radius:10px!important;padding:12px!important;box-sizing:border-box}
 /* Action panels slide inside fixed rows and never change row height. */
 body #sector-view.financial-groups .account-list-row{height:52px!important;min-height:52px!important;max-height:52px!important;flex-wrap:nowrap!important;overflow:hidden!important}
 body #sector-view.financial-groups .financial-subgroups>.account-list-row{height:40px!important;min-height:40px!important;max-height:40px!important}
@@ -138,7 +137,7 @@ body #sector-view.financial-groups .financial-subgroups{background:var(--layout-
 body #sector-view.financial-groups .financial-subgroups>.account-list-row::before{background:var(--layout-line)!important}
 body #salary-view .salary-row[hidden],body #salary-view #salary-search[hidden]{display:none!important}
 /* Cross-tab review: plain labels around one framed information field. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block{background:var(--linha-fundo,transparent)!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block{background:var(--linha-fundo,transparent)!important;border:0!important;border-radius:var(--linha-raio,0)!important;box-shadow:var(--linha-sombra,none)!important;outline:0!important;padding:0!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block :is(input,select,textarea):where(:not([aria-invalid=true])){border:1px solid var(--layout-line)!important;border-radius:var(--ui-field-radius)!important;box-shadow:none!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block :is(input,select,textarea):focus-visible{border-color:var(--navigation-ink,#a2a0aa)!important;outline:2px solid #a2a0aa38!important;outline-offset:var(--ui-focus-offset,1px)}
 body .view :is(.job-main,.job-copy,.job-copy>b,.location-name,.account-list-row>b,.salary-job-identity){font-family:var(--ui-font)!important;font-size:var(--ui-text)!important;line-height:var(--ui-text-line)!important;color:var(--layout-ink)!important;text-align:left!important;letter-spacing:normal!important}
@@ -152,11 +151,10 @@ body :is(.view,dialog,.modal) .local-search-control{display:flex;align-items:cen
 body :is(.view,dialog,.modal) .local-search-control>input{flex:1;min-width:120px}
 body :is(.view,dialog,.modal) input[hidden]{display:none!important}
 body :is(.view,dialog,.modal) .local-search-toggle{color:var(--busca-texto,var(--muted,#6e6e73))!important;border:1px solid var(--busca-borda,transparent)!important;background:var(--busca-fundo,color-mix(in srgb,var(--muted,#6e6e73) 18%,transparent))!important}
-body :is(.location-dialog-header,.organogram-editor-header) .header-save-circle{color:#fff!important;border-color:#fff!important;background:transparent!important}
 
-/* Área / Setor / Local: preserve the chosen badge color and the menu edit accent. */
+/* Área / Setor: preserve the chosen badge color and the menu edit accent; the área (1º nível) uses --location-icon-fundo (branco, cores invertidas, 30/11/2026). */
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-row > .location-icon {
- background:var(--node-color,#7c3aed)!important;
+ background:var(--location-icon-fundo,var(--node-color,#7c3aed))!important;
  color:var(--node-ink,#fff)!important;
 }
 body dialog.location-dialog .location-preview-card .location-icon {
@@ -274,4 +272,4 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head
 body.dark-theme{--menu-hover-tint:20%}
 body :is(#sector-view,.view).view.app-screen-shell>.panel>.content :is(.record,.account-list-row,.job-item,.location-row):is(:hover,:focus-visible){--menu-entry-accent:var(--item-color,var(--node-color,var(--card-color,var(--menu-accent,#7c3aed))));background:color-mix(in srgb,var(--menu-entry-accent) var(--menu-hover-tint),var(--theme-card,#fff))!important;color:var(--menu-entry-accent)!important}
 body :is(#sector-view,.view).view.app-screen-shell>.panel>.content :is(.record,.account-list-row,.job-item,.location-row):is(:hover,:focus-visible) :is(b,small,.card-arrow,.account-list-state,.job-copy,.location-name,.financial-count){color:var(--menu-entry-accent)!important}
-body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.content :is(.job-icon,.location-icon,.icon-live-badge,.origin-icon){background:var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;color:var(--node-ink,var(--theme-surface,#fff))!important;border:1px solid var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;box-sizing:border-box;border-radius:var(--icon-radius,50%)}
+body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.content :is(.job-icon,.location-icon,.icon-live-badge,.origin-icon){background:var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;color:var(--icon-ink,var(--node-ink,var(--theme-surface,#fff)))!important;border:1px solid var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;box-sizing:border-box;border-radius:var(--icon-radius,50%)}

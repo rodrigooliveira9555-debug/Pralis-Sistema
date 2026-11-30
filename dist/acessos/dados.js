@@ -14,7 +14,7 @@
     cargos: 'Cargos',
     salarios: 'Salários por vigência',
     'ficha-de-cargos': 'Ficha de cargos',
-    locais: 'Áreas, setores e locais',
+    locais: 'Áreas e setores',
     organograma: 'Organograma',
     identidade: 'Ícones e cores próprios',
   };

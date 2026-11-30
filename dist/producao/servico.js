@@ -36,6 +36,7 @@
     if (b.consumoHora != null && !(b.consumoHora > 0)) return 'O consumo por hora deve ser maior que zero (ou deixe em branco).';
     const np = texto(b.numeroPatrimonio);
     if (np && B.dados.bens.some((x) => x.id !== b.id && texto(x.numeroPatrimonio) === np)) return 'Já existe um bem com o número de patrimônio ' + np + '.';
+    const nm = maquinaRepetida(b.id, b.nomeMaquina); if (nm) return nm;
     for (const p of b.pecas) {
       if (!p.nome) return 'Informe o nome da peça (ou remova a linha).';
       if ([p.ultimaTroca, p.proximaTroca].some((d) => d && !dataValida(d))) return 'Data inválida na peça ' + p.nome + '.';
@@ -48,9 +49,9 @@
       if ([b.revisao.ultima, b.revisao.proxima].some((d) => d && !dataValida(d))) return 'Data da revisão inválida.';
       if (!intervaloValido(b.revisao.intervaloMeses)) return 'Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.';
     }
-    // Campos do cadastro em seis etapas (patrimonio-dominio.js): uma mensagem por etapa; mostra a primeira.
+    // Campos do cadastro (patrimonio-dominio.js): uma mensagem por parte; mostra a primeira. dadosObrigatorios: bloco 1 do cadastro (P-65).
     const regras = window.CicluzFieldRules;
-    return PD().validar(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria !== false }).find(Boolean) || '';
+    return PD().validar(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(opcoes.dadosObrigatorios) }).find(Boolean) || '';
   }
   const dataValida = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso + 'T12:00:00'));
   const intervaloValido = (n) => n == null || (Number.isInteger(n) && n >= 1);
@@ -113,6 +114,27 @@
     });
     return ok ? { ok: true, id } : erro(NAO_SALVOU);
   }
+  /* ---------- Nome da máquina (P-64 E2, 29/11/2026, Rodrigo) ----------
+   * O nome configurado no computador (ex.: TNP-PC-CXPDV-1), o mesmo que o histórico de vendas traz em cada venda. Mora SÓ no bem; o subgrupo de
+   * VND - Grupos de Vendas guarda o id do bem (patrimonioId) e edita este mesmo campo — a "ponte": mudar lá ou aqui muda o mesmo dado.
+   * Dois bens não podem ter o mesmo nome de máquina (maiúscula, minúscula e espaços não contam): a venda não saberia de qual equipamento é. */
+  const chaveMaquina = (v) => texto(v).replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
+  function maquinaRepetida(id, nome) {
+    const k = chaveMaquina(nome); if (!k) return '';
+    const outro = B.dados.bens.find((x) => x.id !== id && chaveMaquina(x.nomeMaquina) === k);
+    return outro ? 'O nome da máquina ' + texto(nome) + ' já está no bem "' + texto(outro.nome) + '". Cada máquina tem um nome só.' : '';
+  }
+  const nomeDaMaquina = (id) => { const b = id && B.dados.bens.find((x) => x.id === id); return b ? texto(b.nomeMaquina) : ''; };
+  /** Bens para escolher como equipamento: os que não foram baixados nem inativados, mais o já escolhido. */
+  const bensParaEquipamento = (atualId) => B.dados.bens.filter((b) => b.id === atualId || (b.ativo !== false && !['baixado', 'inativo'].includes(b.situacaoPatrimonial))).map((b) => ({ id: b.id, nome: texto(b.nome), nomeMaquina: texto(b.nomeMaquina), tipo: b.tipoId ? nomeDoTipo(b.tipoId) : '', ativo: b.ativo !== false && !['baixado', 'inativo'].includes(b.situacaoPatrimonial) }));
+  /** Grava só o nome da máquina do bem (a ponte do subgrupo); entra no histórico do bem. Devolve { ok } ou { ok: false, erro }. */
+  function definirNomeMaquina(id, nome) {
+    const b = B.dados.bens.find((x) => x.id === id); if (!b) return erro('Bem não encontrado no Patrimônio.');
+    const novo = texto(nome).replace(/\s+/g, ' '); if (novo === texto(b.nomeMaquina)) return { ok: true };
+    const msg = maquinaRepetida(id, novo); if (msg) return erro(msg);
+    const ok = B.transacao((d) => { const x = d.bens.find((y) => y.id === id); x.nomeMaquina = novo; x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['nomeMaquina'] }].slice(-100); x.atualizadoEm = S.agoraIso(); });
+    return ok ? { ok: true } : erro(NAO_SALVOU);
+  }
   /* ---------- Tipo do bem: lista editável (27/11/2026) ----------
    * Notebook, Computador, Celular… Cada tipo é { id, nome, ativo }; o bem guarda só o id (vínculo por id). Na primeira vez a lista nasce com
    * PD.TIPOS_INICIAIS (uma vez só: o marcador tiposIniciais fica no documento); depois quem manda é o cadastro. */
@@ -124,22 +146,62 @@
       d.tiposIniciais = true;
     });
   }
-  const todosOsTipos = () => { garantirTiposIniciais(); return B.dados.tipos.slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')); };
-  /** Tipos para escolher no cadastro do bem: só os ativos, mais o tipo que o bem já tem (mesmo inativo), para não sumir ao editar. */
-  const tiposDoBem = (atual) => todosOsTipos().filter((x) => x.ativo !== false || x.id === atual);
+  /* ---------- Grupo do tipo = subgrupo de RET › INVESTIMENTO (P-65, 29/11/2026, Rodrigo) ----------
+   * Os grupos do Anexo A do "Formulário de Cadastro de Patrimônio" (Máquinas, Informática, Vitrines / Balcões…) SÃO os subgrupos de RET - Grupos de
+   * Retiradas › INVESTIMENTO (ids fixos ret-g0s0…ret-g0s13), cada um com "Usa no patrimônio?": uma lista só, cadastrada lá. Cada tipo guarda o id do
+   * subgrupo (grupoId). Na primeira vez entram os tipos do Anexo A (marcador tiposAnexoA), SÓ ACRESCENTANDO: tipo já cadastrado com o mesmo nome
+   * (maiúscula e acento não contam) ganha o grupo se ainda não tem; nada é apagado nem renomeado. Depois quem manda é o cadastro. */
+  function garantirTiposAnexoA() {
+    if (B.dados.tiposAnexoA) return;
+    B.transacao((d) => {
+      if (d.tiposAnexoA) return;
+      const k = PD().chaveNome;
+      PD().GRUPOS_INICIAIS.forEach(([grupoId, , , tipos]) => tipos.forEach((t) => {
+        const x = d.tipos.find((y) => k(y.nome) === k(t));
+        if (x) { if (!x.grupoId) x.grupoId = grupoId; } else d.tipos.push({ id: S.novoId('tipo'), nome: t, ativo: true, grupoId });
+      }));
+      d.tiposAnexoA = true; d.tiposIniciais = true;
+    });
+  }
+  const nomeSistema = (t) => (typeof formatSystemName === 'function' ? formatSystemName(t) : t);
+  /** Subgrupos de RET › INVESTIMENTO ({ id, nome, ativo, usaPatrimonio }), lidos do cadastro de grupos financeiros. */
+  const gruposInvestimento = () => {
+    const CD = typeof window !== 'undefined' ? window.CicluzComprasDados : null;
+    const inv = CD && CD.gruposPatrimonio ? CD.gruposPatrimonio()[0] : null;
+    return inv ? inv.subgrupos.map((g) => ({ ...g, nome: nomeSistema(g.nome), ativo: inv.ativo && g.ativo })).sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')) : [];
+  };
+  const grupoAtivo = (g) => Boolean(g) && g.ativo !== false && g.usaPatrimonio !== false;
+  /** Grupos para escolher no cadastro do bem: ativos e com "Usa no patrimônio", mais o grupo que o bem já tem. */
+  const gruposDoBem = (atual) => gruposInvestimento().filter((g) => grupoAtivo(g) || g.id === atual);
+  const nomeDoGrupo = (id) => { const g = id && gruposInvestimento().find((x) => x.id === id); return g ? g.nome : ''; };
+  const grupoDoTipo = (tipoId) => { const t = tipoId && B.dados.tipos.find((x) => x.id === tipoId); return t ? t.grupoId || '' : ''; };
+  const tiposDoGrupo = (id) => B.dados.tipos.filter((t) => t.grupoId === id).length;
+  const todosOsTipos = () => { garantirTiposIniciais(); garantirTiposAnexoA(); return B.dados.tipos.slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')); };
+  /**
+   * Tipos para escolher no cadastro do bem: ativos, de grupo ativo que usa no patrimônio (tipo antigo sem grupo também entra) e, com grupoId, só os
+   * daquele grupo; mais o tipo que o bem já tem (mesmo inativo), para não sumir ao editar.
+   */
+  const tiposDoBem = (atual, grupoId) => {
+    const grupos = gruposInvestimento();
+    return todosOsTipos().filter((x) => x.id === atual || (x.ativo !== false
+      && (grupoId ? x.grupoId === grupoId : !x.grupoId || grupoAtivo(grupos.find((g) => g.id === x.grupoId)))));
+  };
   const nomeDoTipo = (id) => { const x = B.dados.tipos.find((y) => y.id === id); return x ? x.nome : ''; };
   const usosDoTipo = (id) => B.dados.bens.filter((b) => b.tipoId === id).length;
-  /** Cadastra ou edita um tipo ({ id?, nome, ativo }). O vínculo do bem é pelo id, então renomear não mexe nos bens. */
+  /** Cadastra ou edita um tipo ({ id?, nome, ativo, grupoId }). O vínculo do bem é pelo id, então renomear não mexe nos bens. */
   function salvarTipoDoBem(entrada) {
-    garantirTiposIniciais();
+    garantirTiposIniciais(); garantirTiposAnexoA();
     const nome = texto(entrada.nome);
     const msg = PD().validarTipo({ id: entrada.id, nome }, B.dados.tipos);
     if (msg) return erro(msg);
     if (entrada.id && !B.dados.tipos.some((x) => x.id === entrada.id)) return erro('Este tipo não existe mais.');
+    const grupoId = texto(entrada.grupoId);
+    if (!grupoId) return erro('Escolha o grupo do tipo.');
+    if (!gruposInvestimento().some((g) => g.id === grupoId)) return erro('Este grupo não existe mais em RET - Grupos de Retiradas › Investimento.');
     let id = entrada.id || '';
     const ok = B.transacao((d) => {
-      if (id) Object.assign(d.tipos.find((x) => x.id === id), { nome, ativo: entrada.ativo !== false });
-      else { id = S.novoId('tipo'); d.tipos.push({ id, nome, ativo: entrada.ativo !== false }); }
+      if (id) Object.assign(d.tipos.find((x) => x.id === id), { nome, ativo: entrada.ativo !== false, grupoId });
+      else { id = S.novoId('tipo'); d.tipos.push({ id, nome, ativo: entrada.ativo !== false, grupoId }); }
       d.tiposIniciais = true;
     });
     return ok ? { ok: true, id } : erro(NAO_SALVOU);
@@ -654,7 +716,8 @@
 
   window.CicluzProducaoServico = {
     salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha,
-    salvarBem, conferirBem, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
+    salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
+    gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,
     salvarConfig: contar('producao:configurar-produto', salvarConfig), desligarProducao,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,

@@ -90,16 +90,16 @@
         const g = { get value() { return arvGrupo.value.split('|')[0] || ''; } };
         const sg = { get value() { return arvGrupo.value.split('|')[1] || ''; } };
         const locais = S.locais();
-        // Área e setor escolhidos na árvore Área › Setor › Local (23/11/2026, Zé); gravam o nome, como antes. Local de venda é texto
+        // Área e setor escolhidos na árvore Área › Setor › Subsetor (23/11/2026, Zé); gravam o nome, como antes. Local de venda é texto
         // livre do produto (não é nó da árvore): continua na lista.
         const area = U.campoLocal({ rotulo: 'Área', titulo: 'Área a contar', valor: U.campoLocal.doNome(f.area), textoVazio: 'Todas' });
-        const setor = U.campoLocal({ rotulo: 'Setor / local de estoque', titulo: 'Setor ou local de estoque a contar', valor: U.campoLocal.doNome(f.setor), textoVazio: 'Todos' });
+        const setor = U.campoLocal({ rotulo: 'Setor de estoque', titulo: 'Setor de estoque a contar', valor: U.campoLocal.doNome(f.setor), textoVazio: 'Todos' });
         const local = seletor(locais, f.localVenda, 'Todos');
         const rank = new Set(f.ranking || []);
         const rk = el('div', 'compras-chips compras-largo');
         const desenhaRk = () => rk.replaceChildren(...RANK.map(([k, t]) => { const b = botao(t, () => { rank.has(k) ? rank.delete(k) : rank.add(k); desenhaRk(); }, 'compras-chip' + (rank.has(k) ? ' ativo' : '')); b.setAttribute('aria-pressed', String(rank.has(k))); return b; }));
         desenhaRk();
-        s1.append(campo('Grupo', arvGrupo, 'Toque para escolher um grupo ou subgrupo; sem escolha, conta todos.'), campo('Área', area), campo('Setor / local de estoque', setor), campo('Local de venda', local), rk, U.nota('Sem filtro, a conferência cobre o estoque todo.'));
+        s1.append(campo('Grupo', arvGrupo, 'Toque para escolher um grupo ou subgrupo; sem escolha, conta todos.'), campo('Área', area), campo('Setor de estoque', setor), campo('Local de venda', local), rk, U.nota('Sem filtro, a conferência cobre o estoque todo.'));
         const s2 = sec('Quem conta');
         const resp = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), a?.responsavelId || '', 'Selecione');
         s2.append(campo('Quem conta *', resp));

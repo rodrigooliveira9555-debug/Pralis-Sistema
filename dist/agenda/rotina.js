@@ -580,12 +580,13 @@
   /* Telas em que o ícone de agendar aparece: o administrador decide (Configurações da Agenda). Padrão: todas,
      menos os formulários de lançamento. Só as exceções ficam no servidor. */
   const DESLIGADAS_PADRAO = new Set([
-    '#/entradas-vendas/lancamentos/vz-lan-vnd-vendas', '#/transferencias-contas/lancamentos/vz-lan-cnt-transfere-ncias',
+    '#/transferencias-contas/lancamentos/vz-lan-cnt-transfere-ncias',
     '#/saidas-despesas/lancamentos/vz-lan-des-despesas', '#/saidas-mercadorias/lancamentos/vz-lan-mer-mercadorias',
     '#/saidas-retiradas/lancamentos/vz-lan-ret-retiradas',
   ]);
   let excecoesIcone = {};
-  const iconeLigado = (endereco) => (endereco in excecoesIcone ? excecoesIcone[endereco] : !DESLIGADAS_PADRAO.has(endereco));
+  // As telas dos grupos de vendas (Criar / Lançar de Entradas, 29/11/2026) também são lançamento: o endereço leva o id do grupo.
+  const iconeLigado = (endereco) => (endereco in excecoesIcone ? excecoesIcone[endereco] : !DESLIGADAS_PADRAO.has(endereco) && !String(endereco).startsWith('#/entradas-vendas/lancamentos/caixa-vendas-'));
   async function carregarTelasIcone() {
     if (!A.conectado()) return;
     const r = await A.telasIcone();

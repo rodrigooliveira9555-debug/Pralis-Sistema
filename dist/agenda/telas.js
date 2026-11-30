@@ -732,14 +732,14 @@
           texto: (e) => tituloDaTela(e) || (vinculo && vinculo.tela === e ? vinculo.titulo : ''),
         });
         campoTela.disabled = telaPresa;
-        const area = U.campoLocal({ rotulo: 'Área', titulo: 'Área / Setor / Local', valor: v.areaId || '', textoVazio: 'Nenhuma' });
+        const area = U.campoLocal({ rotulo: 'Área', titulo: 'Área / Setor', valor: v.areaId || '', textoVazio: 'Nenhuma' });
         const telaQuadro = el('div', 'agenda-tela-ligada');
         const linhaTela = P.linhaDe('Tela', campoTela);
         const linhaArea = P.linhaDe('Área', area);
         const desenharTela = () => {
           const linhas = [linhaTela];
           if (!vinculo) {
-            telaQuadro.replaceChildren(P.quadro(linhaTela, linhaArea), U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor / Local.'));
+            telaQuadro.replaceChildren(P.quadro(linhaTela, linhaArea), U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor.'));
             return;
           }
           const abrir = el('button', 'transferencia-circulo agenda-abrir-tela');

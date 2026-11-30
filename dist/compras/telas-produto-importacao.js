@@ -83,7 +83,7 @@
               linhaResumo('Ativos', montado.produtos.length),
               linhaResumo('Inativos', montado.inativos.length),
               linhaResumo('Sem grupo de mercadorias do S2 (ativos)', alertas.filter((a) => a.semGrupo).length, alertas.some((a) => a.semGrupo) ? 'atencao' : 'positivo'),
-              linhaResumo('Sem local na árvore de locais (ativos)', alertas.filter((a) => a.semLocal).length, alertas.some((a) => a.semLocal) ? 'atencao' : 'positivo'),
+              linhaResumo('Sem setor na árvore de áreas e setores (ativos)', alertas.filter((a) => a.semLocal).length, alertas.some((a) => a.semLocal) ? 'atencao' : 'positivo'),
               linhaResumo('Código interno repetido', cf.internoRepetido.length, cf.internoRepetido.length ? 'negativo' : 'positivo'),
               linhaResumo('Código de barras repetido', cf.barrasRepetido.length, cf.barrasRepetido.length ? 'negativo' : 'positivo'),
               linhaResumo('Código interno a partir de 700000 (entra como está)', cf.internoForaDaFaixa),

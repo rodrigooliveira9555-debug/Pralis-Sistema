@@ -317,7 +317,7 @@
     if (!lista) {
       try { lista = (JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1') || 'null') || {}).retiradas; } catch (e) { lista = null; }
     }
-    return (Array.isArray(lista) ? lista : []).map((g) => ({ id: g.id, nome: g.name, ativo: g.active !== false, subgrupos: (g.children || []).map((s) => ({ id: s.id, nome: s.name, ativo: s.active !== false })) }));
+    return (Array.isArray(lista) ? lista : []).map((g) => ({ id: g.id, nome: g.name, ativo: g.active !== false, subgrupos: (g.children || []).map((s) => ({ id: s.id, nome: s.name, ativo: s.active !== false, usaPatrimonio: s.usaPatrimonio !== false })) }));
   }
   /** Grupos de patrimônio (decisão do Rodrigo, 19/11/2026): dos grupos de retiradas, só o de Investimento (id fixo do cadastro: ret-g0). */
   const GRUPO_INVESTIMENTO = 'ret-g0';
@@ -329,7 +329,7 @@
     return s ? g.nome + ' › ' + s.nome : g.nome;
   }
 
-  /** Locais do cadastro Área / Setor / Local do S2 (texto), com os locais usados nos exemplos. */
+  /** Locais do cadastro Área / Setor do S2 (texto), com os locais usados nos exemplos. */
   function locais() {
     const nomes = new Set();
     try {
@@ -342,12 +342,31 @@
     return [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }
 
-  /** Árvore Área › Setor › Local › Sublocal salva (cicluz-location-tree-v1), como está. */
+  /** Árvore Área › Setor › Subsetor salva (cicluz-location-tree-v1), como está. */
   function arvoreLocais() {
     try { return JSON.parse(localStorage.getItem('cicluz-location-tree-v1') || '[]'); } catch (e) { return []; }
   }
   /** Nós da árvore com o caminho completo; o vínculo do produto é pelo id do nó (localId). */
   const nosLocais = () => window.CicluzProdutoImportacao.nosDaArvore(arvoreLocais()).map((n) => ({ id: n.id, nome: n.nome, caminho: n.caminho.join(' › ') }));
+  /**
+   * LUGARES do produto (Rodrigo, 29/11/2026 — Organograma Multifuncional, PROJECT_BRAIN/11 P-62): o produto pode estar em vários setores e
+   * subsetores (nunca na área). É um dado do PRÓPRIO produto (`lugarIds`, ids da árvore Área › Setor › Subsetor), editado no cadastro do produto e no
+   * organograma — um dado só. Produto gravado antes, sem `lugarIds`: os lugares vêm, só na leitura, do setor de estoque (localId) e dos setores e
+   * locais de venda cujo nome bate com um lugar da árvore; ficam gravados na próxima vez que o produto for salvo. Os textos que não batem não mudam.
+   */
+  function lugaresDoProduto(p, nos = window.CicluzProdutoImportacao.nosDaArvore(arvoreLocais())) {
+    const validos = new Set(nos.filter((n) => n.nivel > 1).map((n) => n.id));
+    if (Array.isArray(p.lugarIds)) return p.lugarIds.filter((id) => validos.has(id));
+    const dobrar = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLocaleLowerCase('pt-BR');
+    const ids = [];
+    if (p.localId && validos.has(p.localId)) ids.push(p.localId);
+    [p.setorVenda1, p.setorVenda2, p.localVenda1, p.localVenda2].forEach((t) => {
+      const d = dobrar(t); if (!d) return;
+      const n = nos.find((x) => x.nivel > 1 && dobrar(x.nome) === d);
+      if (n && !ids.includes(n.id)) ids.push(n.id);
+    });
+    return ids;
+  }
   /** Alerta de vínculo do produto (pedido do Rodrigo, 09/11/2026): sem grupo de mercadorias e/ou sem local da árvore. */
   function vinculo(p, grupos = gruposMercadoria(), nos = window.CicluzProdutoImportacao.nosDaArvore(arvoreLocais())) {
     return window.CicluzProdutoImportacao.alertasDeVinculo(p, grupos, nos);
@@ -396,7 +415,7 @@
     get dados() { return dados; },
     get erroLeitura() { return erroLeitura; },
     transacao, novoId, agoraIso, hojeIso,
-    gruposMercadoria, gruposRetirada, gruposPatrimonio, nomeGrupo, arvoreLocais, nosLocais, vinculo, transferirSePreciso, emModoServidor: servidor, locais,
+    gruposMercadoria, gruposRetirada, gruposPatrimonio, nomeGrupo, arvoreLocais, nosLocais, lugaresDoProduto, vinculo, transferirSePreciso, emModoServidor: servidor, locais,
     fornecedor, produto, responsavel, referencia, definirReferencia, fornecedoresDoProduto, bolinhas,
   };
 

@@ -507,7 +507,8 @@
         const uf = seletor(C.UFS, f?.endereco?.uf || '', 'UF');
         const avisoCep = el('p', 'profiles-note compras-largo');
         avisoCep.setAttribute('role', 'status');
-        sEnd.append(campo('CEP', cep), campo('Rua / logradouro', rua), campo('Número', numero), campo('Complemento', complemento), campo('Bairro', bairro), campo('Cidade', cidade), campo('UF', uf), avisoCep);
+        // Endereço informado vai completo, com o complemento (29/11/2026, Rodrigo): todos os campos com *.
+        sEnd.append(campo('CEP *', cep), campo('Rua / logradouro *', rua), campo('Número *', numero), campo('Complemento *', complemento), campo('Bairro *', bairro), campo('Cidade *', cidade), campo('UF *', uf), avisoCep);
 
         const etapa1 = el('div', 'compras-etapa');
         etapa1.append(s1, sEnd);
@@ -809,7 +810,7 @@
         }
         const valores = (c) => ({ nome: c.nome.value.trim(), whatsapp: c.whatsapp.value.trim(), email: c.email.value.trim() });
         const fin = etapaContato(f?.financeiro, 'financeiro', () => ({ nome: (ehPF() ? nome : vNome).value.trim(), whatsapp: whats.value.trim(), email: mail.value.trim() }), 'Dados do responsável financeiro');
-        const rep = etapaContato(f?.representante, 'representante', () => valores(fin), 'Dados do responsável legal');
+        const rep = etapaContato(f?.representante, 'representante', () => valores(fin), 'Quem assina pela empresa');
         // A cópia segue a ordem das etapas: primeiro o financeiro (copia o vendedor), depois o representante (copia o financeiro).
         const pintarCopias = () => { fin.pintar(); rep.pintar(); sincronizarCompleto(); };
         // Cargo na empresa: não é copiado; com "O mesmo da etapa anterior" marcado, é o único campo a preencher na etapa.
@@ -821,13 +822,13 @@
            entram no contrato e a etapa Contrato traz só os blocos. A resposta é contrato.tem, como já era. Campos novos e opcionais em
            "representante" (cargoEmpresa, cpf, rg…): sem migração. */
         const E = window.CicluzEmpresa;
-        const CHAVES_COMPLETO = ['cpf', 'rg', 'rgOrgao', 'nacionalidade', 'estadoCivil', 'profissao', 'endereco', 'nascimento', 'representacao'];
+        const CHAVES_COMPLETO = ['cpf', 'rg', 'rgOrgao', 'genero', 'nacionalidadePais', 'nacionalidade', 'estadoCivil', 'profissao', 'endereco', 'nascimento', 'representacao'];
         const rv = f?.representante || {};
         const rc = E && E.responsaveisDe ? E.responsaveisDe({ responsaveis: [{ ...rv, cargo: rv.cargoEmpresa || '' }] })[0] : null;
         const caixaCompleta = el('div', 'compras-etapa compras-largo');
-        const tituloCompleto = (cargo) => 'Responsável legal no contrato' + (E.CARGOS_EMPRESA.some(([id]) => id === cargo) ? ' — ' + E.CARGOS_EMPRESA.find(([id]) => id === cargo)[1] : '');
+        const tituloCompleto = (cargo) => 'Assinante no contrato' + (E.CARGOS_EMPRESA.some(([id]) => id === cargo) ? ' — ' + E.CARGOS_EMPRESA.find(([id]) => id === cargo)[1] : '');
         const refazerCompleto = () => { if (rc) caixaCompleta.replaceChildren(E.blocoResponsavel(rc, { titulo: tituloCompleto })); };
-        const temCt = U.quadroSituacao('Terá contrato?', Boolean(f?.contrato?.tem), { textos: ['Sim', 'Não'], dica: 'Com Sim, os dados completos do responsável legal são pedidos aqui e entram no contrato, e o cadastro ganha a etapa Contrato.', aoMudar: () => aoMudarContrato() });
+        const temCt = U.quadroSituacao('Terá contrato?', Boolean(f?.contrato?.tem), { textos: ['Sim', 'Não'], dica: 'Com Sim, os dados completos de quem assina são pedidos aqui e entram no contrato, e o cadastro ganha a etapa Contrato.', aoMudar: () => aoMudarContrato() });
         temCt.classList.add('compras-largo'); temCt.querySelector('.account-status-switch').setAttribute('aria-label', 'Terá contrato?');
         rep.no.querySelector('legend').after(temCt);
         const comContrato = () => temCt.ativo;
@@ -855,7 +856,7 @@
           return { ...guardado, ...basico, ...(comp ? { nome: comp.nome, whatsapp: comp.whatsapp, email: comp.email, cargoEmpresa: comp.cargo, ...Object.fromEntries(CHAVES_COMPLETO.map((k) => [k, comp[k]])) } : {}), cargo: repCargo.value };
         };
         /** Formato dos dados do bloco completo (CPF, WhatsApp, CEP…), com as regras de Dados da Empresa; '' quando em ordem ou sem contrato. */
-        const faltaDoCompleto = () => (completo() ? E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rc)] }).split('responsável 1').join('responsável legal') : '');
+        const faltaDoCompleto = () => (completo() ? E.validarResponsaveis({ responsaveis: [E.lerResponsavel(rc)] }).split('responsável 1').join('assinante') : '');
         // A etapa do responsável legal passa a ter dois quadros: as perguntas com o cadastro curto e, com contrato, o bloco completo.
         const etapa4 = el('div', 'compras-etapa'); etapa4.append(rep.no, caixaCompleta);
 
@@ -1011,8 +1012,8 @@
         salvarFim.type = 'submit';
         const cancelar = botao('Cancelar', () => dlg.close(), 'btn secondary footer-cancel-accent');
         const nav = el('div', 'compras-form-rodape compras-etapas-nav');
-        // No cadastro novo só se volta pela barra (para a frente, pelo Avançar, que confere a etapa); na edição, qualquer etapa.
-        barra = window.CicluzStepper.create({ steps: etapas(), current: 0, label: 'Etapas do cadastro do fornecedor', podeIr: (i) => Boolean(f) || i <= atual, onSelect: (i) => ir(i) });
+        // Para a frente pelo Avançar (confere a etapa) ou pela barra, quando as etapas anteriores estão completas (29/11/2026); na edição, qualquer etapa.
+        barra = window.CicluzStepper.create({ steps: etapas(), current: 0, label: 'Etapas do cadastro do fornecedor', podeIr: (i) => Boolean(f) || i <= atual || faltasDaSequencia().slice(0, i).every((x) => !x), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
         function ir(i) {
           const ordem = seq();
           atual = Math.max(0, Math.min(ordem.length - 1, i));

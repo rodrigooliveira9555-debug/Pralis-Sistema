@@ -30,7 +30,7 @@
     ['tesouraria', 'tesouraria', 'CNT - Tesouraria', 'Transferências, lacres, conferência e saldo das contas'],
   ];
   const voltar = () => menuBack(0, 'Lançamentos')();
-  // Abertura, Turno e Fechamento são etapas de VND - Vendas: o Voltar delas traz de volta para a tela de Vendas.
+  // Abertura, Turno e Fechamento são etapas do grupo de vendas (Criar / Lançar): o Voltar delas traz de volta para a tela do grupo.
   const voltarVendas = () => window.CicluzCaixa.abrir('vendas');
 
   /* ---------- Formatação (dinheiro sempre em centavos) ---------- */
@@ -348,7 +348,7 @@
   const TOM_SITUACAO = { aguardando_tesouraria: 'atencao', fechado_sem_pendencias: 'info', com_quebra: 'negativo', conferido_tesouraria: 'positivo', divergencia_confirmada_tesouraria: 'atencao' };
 
   window.CicluzCaixa = {
-    COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, usuarioLogado: D.usuarioLogado, horariosEmpresa: D.horariosEmpresa, estado, pode,
+    COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, usuarioLogado: D.usuarioLogado, horariosEmpresa: D.horariosEmpresa, estado, pode,
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,

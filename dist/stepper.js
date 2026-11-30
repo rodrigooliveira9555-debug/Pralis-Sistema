@@ -8,7 +8,8 @@
 'use strict';
 const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 7"/></svg>';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
-function createWizard({steps,current=-1,onSelect,podeIr,label='Etapas'}){
+// vigiar (29/11/2026, Rodrigo): o formulário; ao digitar ou escolher, a barra se repinta, e a etapa cujas anteriores ficaram completas libera o toque.
+function createWizard({steps,current=-1,onSelect,podeIr,label='Etapas',vigiar}){
  const wrap=el('div','stepper-wrap stepper-wrap--etapa transferencia-tela transferencia-contexto');
  const rotulo=el('span','transferencia-valor-rotulo'),titulo=el('span','stepper-etapa-titulo'),barra=el('ol','stepper-etapa-barra');
  const cab=el('div','transferencia-valor-cab');cab.setAttribute('role','group');cab.setAttribute('aria-label',label);cab.append(rotulo,titulo,barra);
@@ -23,6 +24,7 @@ function createWizard({steps,current=-1,onSelect,podeIr,label='Etapas'}){
   // Sem caber, a fileira rola até a etapa de agora (depois de desenhada, quando já tem largura).
   requestAnimationFrame(()=>{const atual=barra.children[now];if(atual&&barra.scrollWidth>barra.clientWidth)barra.scrollLeft=Math.max(0,atual.offsetLeft-barra.offsetLeft-barra.clientWidth/2+atual.offsetWidth/2)})}
  paint();
+ if(vigiar){let pendente=false;const repintar=()=>{if(pendente)return;pendente=true;requestAnimationFrame(()=>{pendente=false;if(wrap.isConnected)paint()})};vigiar.addEventListener('input',repintar);vigiar.addEventListener('change',repintar)}
  return {el:wrap,set(i){now=i;paint()},update(next,i){all=next;if(i!==undefined)now=i;paint()}}}
 function createTimeline({steps,current=-1,layout='timeline',label='Etapas'}){
  const wrap=el('div','stepper-wrap'),ol=el('ol','stepper stepper--'+layout);ol.setAttribute('aria-label',label);

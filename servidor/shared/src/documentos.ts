@@ -48,6 +48,10 @@ export const CHAVES_SINCRONIZADAS = [
   "cicluz-exames-complementares-v1",
   "cicluz-ocorrencias-matriz-v1",
   "cicluz-uniformes-tipos-v1",
+  // VND - Horário de Funcionamento (29/11/2026, Rodrigo, P-64 E1): o subgrupo de VND - Grupos de Vendas passa a se ligar a um horário
+  // pelo id, então o horário precisa valer em todos os aparelhos. Sem dado pessoal (nome, sigla/ícone e faixas de dias e horas).
+  // A versão 1 (cicluz-horarios-funcionamento-v1) fica só no aparelho, como cópia de segurança da conversão.
+  "cicluz-horarios-funcionamento-v2",
   // Marcas de importação dos seeds. Precisam acompanhar os dados (e ir no mesmo lote): sem elas,
   // um aparelho novo reimportaria o seed por cima do que veio do servidor.
   "cicluz-financial-import-complete-v3-ret",
@@ -68,7 +72,9 @@ export type ChaveSincronizada = (typeof CHAVES_SINCRONIZADAS)[number];
 export const CHAVES_ADOTADAS_DO_APARELHO = [
   "cicluz-compras-v1", "cicluz-agenda-v1", "cicluz-producao-v1", "cicluz-patrimonio-v1",
   // 23/11/2026: as telas destas chaves nunca apagam a chave; o que já foi digitado no aparelho sobe na primeira entrada.
-  "cicluz-taco-v1", "cicluz-prestadores-v1", "cicluz-gp-config-v1", "cicluz-exames-complementares-v1", "cicluz-ocorrencias-matriz-v1", "cicluz-uniformes-tipos-v1"
+  "cicluz-taco-v1", "cicluz-prestadores-v1", "cicluz-gp-config-v1", "cicluz-exames-complementares-v1", "cicluz-ocorrencias-matriz-v1", "cicluz-uniformes-tipos-v1",
+  // 29/11/2026: a tela de horários nunca apaga a chave; o que já foi cadastrado no aparelho sobe na primeira entrada.
+  "cicluz-horarios-funcionamento-v2"
 ] as const satisfies readonly ChaveSincronizada[];
 
 export function chaveSincronizada(chave: string): chave is ChaveSincronizada {

@@ -1,4 +1,4 @@
-// RET - Patrimônios: regras puras do cadastro em seis etapas (dist/producao/patrimonio-dominio.js).
+// RET - Patrimônios: regras puras do cadastro (conferido em 6 partes; a tela é em blocos desde o P-65) (dist/producao/patrimonio-dominio.js).
 const assert = require('node:assert/strict');
 const P = require('../dist/producao/patrimonio-dominio.js');
 const regras = require('../dist/field-validation.js');
@@ -16,7 +16,6 @@ ok(() => { // categorias: as 5 do cadastro vêm primeiro; as antigas ficam para 
   assert.equal(D.CATEGORIAS.length, 5 + 4 + P.CATEGORIAS_NOVAS.length);
   assert.ok(D.ENERGIAS.some(([k]) => k === 'solar'));
   assert.equal(new Set(D.CATEGORIAS.map(([k]) => k)).size, D.CATEGORIAS.length);
-  assert.equal(P.etapas().length, 6);
 });
 ok(() => { // etapa 1: só nome e categoria são obrigatórios; imóvel não precisa de marca nem série
   assert.deepEqual(v(base()), D0);
@@ -171,7 +170,6 @@ ok(() => { // cadastro de 18/11/2026: unidades, materiais, produção, utensíli
   assert.deepEqual(v(base({ energia: 'eletrica', potenciaW: 2000 })), D0);
   assert.match(v(base({ energia: 'eletrica', potenciaW: 0 }))[0], /potência elétrica/);
   assert.deepEqual(v(base({ energia: 'solar' })), D0);
-  assert.equal(P.etapas()[3], 'Composição e componentes'); // a especificação técnica passou para a etapa 1
 });
 ok(() => { // ajustes de 19/11/2026: voltagem, peso, responsáveis
   assert.deepEqual(P.VOLTAGENS.slice(0, 4), ['110 V', '127 V', '220 V', '220 V bifásico']);
@@ -205,5 +203,30 @@ ok(() => { // RET - Tipos de Patrimônio (27/11/2026): nome obrigatório, até 6
   assert.match(P.validarTipo({ nome: 'CAMERA' }, lista), /Já existe/);
   assert.equal(P.validarTipo({ id: 't1', nome: 'NOTEBOOK' }, lista), ''); // editar o próprio tipo (só trocar a letra) vale
   assert.equal(P.validarTipo({ nome: 'Tablet' }, lista), '');
+});
+ok(() => { // P-65 (29/11/2026): grupos e tipos do Anexo A — os grupos são os 14 subgrupos de RET › INVESTIMENTO (id fixo), 3 não usam no patrimônio, nenhum nome repetido
+  assert.equal(P.GRUPOS_INICIAIS.length, 14);
+  assert.deepEqual(P.GRUPOS_INICIAIS.filter(([, , usa]) => !usa).map(([id]) => id), ['ret-g0s11', 'ret-g0s12', 'ret-g0s13']);
+  const semente = require('fs').readFileSync(require('path').join(__dirname, '..', 'dist', 'groups.js'), 'utf8');
+  P.GRUPOS_INICIAIS.forEach(([id, nome]) => { // cada id existe na semente de RET › INVESTIMENTO, com o mesmo nome (em maiúsculas)
+    const k = semente.indexOf('"id": "' + id + '",'); const m = k < 0 ? null : semente.slice(k).match(/"name": "([^"]+)"/);
+    assert.ok(m, id); assert.equal(P.chaveNome(m[1]), P.chaveNome(nome));
+  });
+  const tipos = P.GRUPOS_INICIAIS.flatMap(([, , , t]) => t);
+  assert.equal(new Set(tipos.map(P.chaveNome)).size, tipos.length);
+  tipos.forEach((t) => assert.equal(P.validarTipo({ nome: t }, []), ''));
+  P.TIPOS_INICIAIS.forEach((t) => assert.ok(tipos.includes(t))); // Notebook, Computador, Celular ganham o grupo Informática
+  assert.equal(P.chaveNome('  Câmara  de X '), 'camara de x');
+});
+ok(() => { // P-65 (29/11/2026): bloco 1 obrigatório — grupo, tipo, plaqueta, descrição, conservação e situação; sem a opção, nada disso é exigido (cadastros de antes)
+  const base = { id: 'b9', nome: 'Forno', grupoRetId: 'ret-g0', subgrupoRetId: 'ret-g0s3', tipoId: 't1', numeroPatrimonio: '000123', descricao: 'Forno turbo', conservacao: 'bom', situacaoPatrimonial: 'ativo' };
+  const v = (o) => P.validar(P.normalizar(o), { categoriaObrigatoria: false, dadosObrigatorios: true })[0];
+  assert.equal(v(base), '');
+  assert.match(v({ ...base, subgrupoRetId: '' }), /grupo/);
+  assert.match(v({ ...base, tipoId: '' }), /tipo/);
+  assert.match(v({ ...base, numeroPatrimonio: ' ' }), /plaqueta/);
+  assert.match(v({ ...base, descricao: '' }), /descrição/);
+  assert.match(v({ ...base, conservacao: '' }), /conservação/);
+  assert.equal(P.validar(P.normalizar({ id: 'b8', nome: 'Antigo' }), { categoriaObrigatoria: false })[0], '');
 });
 console.log('patrimonio-dominio: ' + n + ' grupos de verificação ok');

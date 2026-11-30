@@ -80,7 +80,7 @@ const storageWarning=()=>loadError?el('p','people-alert','Não foi possível ler
 
 /* ---------- Cadastro de Horário / Escala (um cadastro só, 19/11/2026, Rodrigo) ----------
    Horário e escala andam juntos: o cadastro guarda os dias de trabalho e o horário de cada dia (o padrão vale para todos e cada dia
-   pode ter o seu), mais as áreas, setores e locais em que é usado. Os cadastros antigos, separados (data.shifts e data.scales),
+   pode ter o seu), mais as áreas e setores em que é usado. Os cadastros antigos, separados (data.shifts e data.scales),
    continuam guardados e valendo para quem já estava vinculado, mas não são mais criados nem editados. */
 /* DES - Horário / Escala é um ATALHO (Rodrigo, 28/11/2026): abre o Horário / Escala do Organograma Multifuncional — a mesma lista, a mesma janela
    e as mesmas regras (compras/organograma-multifuncional.js). O cadastro continua aqui (cicluz-jornadas-v1), no campo `modelo` de cada horário. */
@@ -91,7 +91,7 @@ const storageWarning=()=>loadError?el('p','people-alert','Não foi possível ler
  views.shifts.reset=()=>{}}
 
 /* ---------- Lançamentos: vínculo de vários colaboradores a um Horário / Escala ---------- */
-/* Filtro pelo setor (19/11/2026, Rodrigo): o Horário / Escala ligado a áreas/setores/locais só é oferecido a quem é desses lugares.
+/* Filtro pelo setor (19/11/2026, Rodrigo): o Horário / Escala ligado a áreas/setores só é oferecido a quem é desses lugares.
    Lugares do colaborador = os marcados no cadastro dele; sem nenhum, os da ficha do cargo. Compara pelo nível mais fundo marcado no
    Horário / Escala (marcou o setor, vale o setor; marcou só a área, vale a área inteira). Cadastro sem lugar marcado serve a todos. */
 function unidadesDaPessoa(pid){const p=P.byId(pid);if(!p)return [];if(p.orgUnitIds?.length)return p.orgUnitIds;return (p.jobName&&window.CicluzJobCards?.forJobName(p.jobName)?.card?.unitIds)||[]}
@@ -299,5 +299,5 @@ function salvarModelo(item,legado){load();const at=nowIso(),{id,ativo,...modelo}
  return transact(d=>{const s=d.jornadas.find(x=>x.id===id);if(s){(s.history=s.history||[]).push({at,before:antesDe(s)});Object.assign(s,legado,{modelo,updatedAt:at})}else d.jornadas.push({id,...legado,notes:'',active:true,unitIds:[],modelo,createdAt:at,history:[]})})}
 function alternarAtivo(id){load();return transact(d=>{const x=d.jornadas.find(y=>y.id===id);if(!x)throw Error('id');x.active=!x.active;x.updatedAt=nowIso()})}
 window.showJornada=(key,opts)=>show(key,opts);
-window.CicluzJornada={load,get:()=>data,adotarHorarioNovo,salvarModelo,alternarAtivo,vinculados:id=>linkedCount('jornada',id),weekMinutes,dayInfo,weekStart,shiftFor,netOf,effective,current,upcoming,linksOf,section,calc,daysText,offText,jornadaText,weekNet,show};
+window.CicluzJornada={load,get:()=>data,adotarHorarioNovo,salvarModelo,alternarAtivo,vinculados:id=>linkedCount('jornada',id),/* Organograma Multifuncional (P-62, 29/11/2026): a pessoa ligada ao cargo do lugar recebe o horário do cargo a partir de hoje. */vincularHorario:(pid,modelId)=>{load();return addLinks('jornada',modelId,[pid],today(),null)},weekMinutes,dayInfo,weekStart,shiftFor,netOf,effective,current,upcoming,linksOf,section,calc,daysText,offText,jornadaText,weekNet,show};
 })();
