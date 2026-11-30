@@ -433,7 +433,8 @@ body.dark-theme .agenda-chat-msg.minha .agenda-chat-balao { background: color-mi
 /* Contraste AA da hora no meu balão (lilás): mais escura no claro, mais clara no escuro. */
 .agenda-chat-msg.minha .agenda-chat-hora { color: var(--panel-text, #5520ad); }
 body.dark-theme .agenda-chat-msg.minha .agenda-chat-hora { color: color-mix(in srgb, #fff 78%, transparent); }
-.agenda-chat-envio { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 8px; }
+.agenda-chat-envio { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.agenda-chat-envio > input { flex: 1 1 auto; min-width: 0; }
 .agenda-chat-enviar { width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--menu-accent); color: #fff; cursor: pointer; padding: 0; }
 .agenda-chat-enviar svg { width: 20px; height: 20px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .agenda-chat-enviar:disabled { opacity: .55; cursor: default; }
@@ -542,7 +543,9 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 /* Chat: foto e áudio dentro do balão (P-53) */
 .agenda-chat-anexo-foto { display: block; max-width: min(240px, 100%); max-height: 240px; border-radius: 10px; margin-bottom: 4px; }
 .agenda-chat-anexo-audio { display: block; width: min(240px, 100%); height: 36px; margin-bottom: 4px; }
-.agenda-chat-mais { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; border: 1px solid var(--layout-line, #e4e4e7); background: transparent; color: var(--muted, #71717a); display: grid; place-items: center; cursor: pointer; }
+.agenda-chat-mais { position: relative; width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; border: 1px solid var(--layout-line, #e4e4e7); background: transparent; color: var(--muted, #71717a); display: grid; place-items: center; cursor: pointer; }
+.agenda-chat-mais::before { content: ""; position: absolute; inset: -4px; }
+.agenda-chat-mais:hover, .agenda-chat-mais:focus-visible { background: var(--menu-accent); border-color: var(--menu-accent); color: var(--theme-surface, #fff); }
 .agenda-chat-mais svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .agenda-chat-mais.gravando { background: var(--cicluz-danger, #dc2626); border-color: var(--cicluz-danger, #dc2626); color: #fff; }
 /* Janela da lista: cor e ícone numa janela própria, em grade dentro do quadro (não são linhas de campo). */
@@ -559,3 +562,18 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 .agenda-form .transferencia-linha .compras-arvore-texto { flex: 1 1 auto; text-align: right; }
 .agenda-form .transferencia-linha .compras-arvore-campo:disabled { cursor: default; }
 .agenda-form .transferencia-linha .compras-arvore-campo:disabled svg { display: none; }
+/* Chat da atividade na lista (P-58, 0015): o balão redondo (cinza parado, §41) no fim da linha. */
+.agenda-subtarefa .agenda-chat-atividade { margin-left: auto; }
+/* Não lidas: um desenho só (balão da atividade e aba Mensagens), na cor de destaque da Agenda. */
+.agenda-novas { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--agenda-destaque); color: var(--theme-surface, #fff); font: 700 var(--ui-note)/18px var(--ui-font); text-align: center; }
+.agenda-chat-atividade .agenda-novas { position: absolute; top: -6px; right: -6px; box-shadow: 0 0 0 2px var(--theme-surface, #fff); }
+/* Aba Mensagens: uma linha por conversa — ícone, título com a última mensagem, hora e não lidas. */
+.agenda-mensagens .agenda-conversa-linha { gap: 12px; text-align: left; }
+.agenda-mensagens .agenda-conversa-icone { flex: none; display: inline-grid; place-items: center; width: var(--ui-header-icon-diameter, 30px); height: var(--ui-header-icon-diameter, 30px); border-radius: 50%; background: color-mix(in srgb, var(--menu-accent) 14%, transparent); color: var(--agenda-destaque); }
+.agenda-mensagens .agenda-conversa-icone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.agenda-mensagens .agenda-conversa-texto { display: grid; flex: 1 1 auto; min-width: 0; }
+.agenda-mensagens .agenda-conversa-texto > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-mensagens .agenda-conversa-texto > small { color: var(--muted, #73737a); font: 400 var(--ui-note)/var(--ui-subtitle-line) var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-mensagens .agenda-conversa-lado { display: grid; justify-items: end; gap: 2px; flex: none; }
+.agenda-mensagens .agenda-conversa-lado > small { color: var(--muted, #73737a); font: 400 var(--ui-note)/var(--ui-subtitle-line) var(--ui-font); }
+.agenda-mensagens .com-novas .agenda-conversa-texto > b { font-weight: 700; }

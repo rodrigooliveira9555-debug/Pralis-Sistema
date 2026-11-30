@@ -22,12 +22,13 @@ const EMPRESA = "00000000-0000-4000-8000-000000000001";
 beforeAll(async () => {
   container = await new PostgreSqlContainer("postgres:17-alpine").start();
   pool = new pg.Pool({ connectionString: container.getConnectionUri() });
-  // Cópia das migrations sem a 0014 (o journal termina na 0013).
+  // Cópia das migrations até a 0013 (o journal termina nela; as de depois ficam de fora, senão o drizzle pula a 0014).
   pasta13 = mkdtempSync(join(tmpdir(), "migr13-"));
   cpSync(pastaMigrations, pasta13, { recursive: true });
-  rmSync(join(pasta13, "0014_agenda_acoes_atividade.sql"));
   const jornal = JSON.parse(readFileSync(join(pasta13, "meta", "_journal.json"), "utf8"));
-  jornal.entries = jornal.entries.filter((e: { tag: string }) => !e.tag.startsWith("0014_"));
+  const depois = jornal.entries.filter((e: { idx: number }) => e.idx >= 14) as Array<{ tag: string }>;
+  depois.forEach((e) => rmSync(join(pasta13, e.tag + ".sql")));
+  jornal.entries = jornal.entries.filter((e: { idx: number }) => e.idx < 14);
   writeFileSync(join(pasta13, "meta", "_journal.json"), JSON.stringify(jornal));
   await migrate(drizzle(pool), { migrationsFolder: pasta13 });
 }, 180000);

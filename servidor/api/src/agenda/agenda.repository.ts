@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { agendaArquivos, agendaChatLeituras, agendaMensagens, usuarioAutenticacao } from "@cicluz/db/schema";
 import { banco } from "../banco/conexao.ts";
 
-export async function listarMensagens(empresaId: string, compromissoId: string, depois?: string) {
-  const filtros = [eq(agendaMensagens.empresaId, empresaId), eq(agendaMensagens.compromissoId, compromissoId)];
+/** atividadeId: o chat de uma atividade (0015); '' = o chat do compromisso. */
+export async function listarMensagens(empresaId: string, compromissoId: string, depois?: string, atividadeId = "") {
+  const filtros = [eq(agendaMensagens.empresaId, empresaId), eq(agendaMensagens.compromissoId, compromissoId), eq(agendaMensagens.atividadeId, atividadeId)];
   // O horário vai à tela em milissegundos; o banco guarda microssegundos: compara no mesmo grau.
   if (depois) filtros.push(sql`date_trunc('milliseconds', ${agendaMensagens.criadoEm}) > ${new Date(depois).toISOString()}::timestamptz`);
   // As 500 mais recentes, em ordem de envio.
@@ -21,29 +22,52 @@ export async function listarMensagens(empresaId: string, compromissoId: string, 
   return linhas.reverse();
 }
 
-export async function inserirMensagem(empresaId: string, compromissoId: string, autorId: string, texto: string, arquivoId: string | null = null) {
-  const [l] = await banco.insert(agendaMensagens).values({ empresaId, compromissoId, autorId, texto, arquivoId }).returning();
+export async function inserirMensagem(empresaId: string, compromissoId: string, autorId: string, texto: string, arquivoId: string | null = null, atividadeId = "") {
+  const [l] = await banco.insert(agendaMensagens).values({ empresaId, compromissoId, atividadeId, autorId, texto, arquivoId }).returning();
   return l!;
 }
 
-export async function marcarLido(empresaId: string, compromissoId: string, usuarioId: string) {
+export async function marcarLido(empresaId: string, compromissoId: string, usuarioId: string, atividadeId = "") {
   await banco
     .insert(agendaChatLeituras)
-    .values({ empresaId, compromissoId, usuarioId, lidoAte: sql`now()` })
-    .onConflictDoUpdate({ target: [agendaChatLeituras.empresaId, agendaChatLeituras.compromissoId, agendaChatLeituras.usuarioId], set: { lidoAte: sql`now()` } });
+    .values({ empresaId, compromissoId, atividadeId, usuarioId, lidoAte: sql`now()` })
+    .onConflictDoUpdate({ target: [agendaChatLeituras.empresaId, agendaChatLeituras.compromissoId, agendaChatLeituras.atividadeId, agendaChatLeituras.usuarioId], set: { lidoAte: sql`now()` } });
 }
 
-/** Mensagens de outras pessoas depois da última leitura, por compromisso. */
+/** Mensagens de outras pessoas depois da última leitura, por chat (compromisso e atividade; '' = o do compromisso). */
 export async function contarNaoLidas(empresaId: string, usuarioId: string) {
   return banco
-    .select({ compromissoId: agendaMensagens.compromissoId, total: sql<number>`count(*)::int` })
+    .select({ compromissoId: agendaMensagens.compromissoId, atividadeId: agendaMensagens.atividadeId, total: sql<number>`count(*)::int` })
     .from(agendaMensagens)
     .leftJoin(
       agendaChatLeituras,
-      and(eq(agendaChatLeituras.empresaId, agendaMensagens.empresaId), eq(agendaChatLeituras.compromissoId, agendaMensagens.compromissoId), eq(agendaChatLeituras.usuarioId, usuarioId))
+      and(
+        eq(agendaChatLeituras.empresaId, agendaMensagens.empresaId), eq(agendaChatLeituras.compromissoId, agendaMensagens.compromissoId),
+        eq(agendaChatLeituras.atividadeId, agendaMensagens.atividadeId), eq(agendaChatLeituras.usuarioId, usuarioId)
+      )
     )
     .where(and(eq(agendaMensagens.empresaId, empresaId), ne(agendaMensagens.autorId, usuarioId), sql`(${agendaChatLeituras.lidoAte} is null or ${agendaMensagens.criadoEm} > ${agendaChatLeituras.lidoAte})`))
-    .groupBy(agendaMensagens.compromissoId);
+    .groupBy(agendaMensagens.compromissoId, agendaMensagens.atividadeId);
+}
+
+/** A última mensagem de cada chat (compromisso e atividade) destes compromissos, com o nome de quem escreveu. */
+export async function ultimasPorChat(empresaId: string, ids: string[]) {
+  if (!ids.length) return [];
+  return banco
+    .selectDistinctOn([agendaMensagens.compromissoId, agendaMensagens.atividadeId], {
+      compromissoId: agendaMensagens.compromissoId, atividadeId: agendaMensagens.atividadeId, texto: agendaMensagens.texto,
+      autorNome: usuarioAutenticacao.name, criadoEm: agendaMensagens.criadoEm
+    })
+    .from(agendaMensagens)
+    .innerJoin(usuarioAutenticacao, eq(usuarioAutenticacao.id, agendaMensagens.autorId))
+    .where(and(eq(agendaMensagens.empresaId, empresaId), inArray(agendaMensagens.compromissoId, ids)))
+    .orderBy(agendaMensagens.compromissoId, agendaMensagens.atividadeId, desc(agendaMensagens.criadoEm), desc(agendaMensagens.id));
+}
+
+/** Nome de uma conta (para o aviso no chat). */
+export async function nomeDe(usuarioId: string) {
+  const [l] = await banco.select({ nome: usuarioAutenticacao.name }).from(usuarioAutenticacao).where(eq(usuarioAutenticacao.id, usuarioId)).limit(1);
+  return l?.nome ?? "";
 }
 
 const camposArquivo = {

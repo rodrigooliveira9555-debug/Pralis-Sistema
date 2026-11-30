@@ -12,7 +12,7 @@ import { ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./agenda.repository.ts";
 import { tipoDoArquivo } from "./agenda.regras.ts";
 import * as compromissos from "./compromissos.repository.ts";
-import { acessoDe, naoEncontrado, naoTransferida } from "./compromissos.service.ts";
+import { acessoDe, naoEncontrado, naoTransferida, subtarefasDe } from "./compromissos.service.ts";
 import { exigirExpediente } from "./rotina.regras.ts";
 
 // Chat e arquivos de cada compromisso. A permissão vem das tabelas da Agenda (0007), conferida a cada pedido:
@@ -38,35 +38,49 @@ const mensagem = (m: LinhaMensagem): MensagemResposta => ({
   arquivo: m.arquivoId ? { id: m.arquivoId, nome: m.arquivoNome ?? "", tipo: m.arquivoTipo ?? "" } : null
 });
 
-export async function listarMensagens(perfil: PerfilSessao, compromissoId: string, depois?: string) {
-  await exigirAcesso(perfil, compromissoId);
-  return (await repo.listarMensagens(perfil.empresa.id, compromissoId, depois)).map(mensagem);
+/**
+ * Chat de uma atividade (0015, P-58; Zé 30/11/2026: quem vê o compromisso vê e escreve no chat de cada atividade dele).
+ * atividadeId '' = o chat do compromisso. A atividade precisa existir no compromisso.
+ */
+function exigirAtividade(item: { subtarefas: unknown }, atividadeId: string) {
+  if (atividadeId && !subtarefasDe(item).some((s) => s.id === atividadeId)) throw new ErroDominio("Atividade não encontrada.", 404, "AGENDA_SUBTAREFA_NAO_ENCONTRADA");
 }
 
-export async function enviarMensagem(perfil: PerfilSessao, compromissoId: string, texto: string, arquivoId?: string) {
-  await exigirAcesso(perfil, compromissoId);
+export async function listarMensagens(perfil: PerfilSessao, compromissoId: string, depois?: string, atividadeId = "") {
+  exigirAtividade((await exigirAcesso(perfil, compromissoId)).item, atividadeId);
+  return (await repo.listarMensagens(perfil.empresa.id, compromissoId, depois, atividadeId)).map(mensagem);
+}
+
+export async function enviarMensagem(perfil: PerfilSessao, compromissoId: string, texto: string, arquivoId?: string, atividadeId = "") {
+  exigirAtividade((await exigirAcesso(perfil, compromissoId)).item, atividadeId);
   // Foto ou áudio: o arquivo precisa ser deste compromisso (e da empresa); quem não vê o compromisso já parou acima.
   const anexo = arquivoId ? await repo.obterArquivo(perfil.empresa.id, arquivoId, false) : null;
   if (arquivoId && (!anexo || anexo.compromissoId !== compromissoId)) throw new ErroDominio("Arquivo não encontrado.", 404, "ARQUIVO_NAO_ENCONTRADO");
-  const m = await repo.inserirMensagem(perfil.empresa.id, compromissoId, perfil.usuarioId, texto, anexo ? anexo.id : null);
-  await repo.marcarLido(perfil.empresa.id, compromissoId, perfil.usuarioId);
+  const m = await repo.inserirMensagem(perfil.empresa.id, compromissoId, perfil.usuarioId, texto, anexo ? anexo.id : null, atividadeId);
+  await repo.marcarLido(perfil.empresa.id, compromissoId, perfil.usuarioId, atividadeId);
   return mensagem({ ...m, autorNome: perfil.nome, arquivoId: anexo?.id ?? null, arquivoNome: anexo?.nome ?? null, arquivoTipo: anexo?.tipo ?? null });
 }
 
-export async function marcarLido(perfil: PerfilSessao, compromissoId: string) {
-  await exigirAcesso(perfil, compromissoId);
-  await repo.marcarLido(perfil.empresa.id, compromissoId, perfil.usuarioId);
+export async function marcarLido(perfil: PerfilSessao, compromissoId: string, atividadeId = "") {
+  exigirAtividade((await exigirAcesso(perfil, compromissoId)).item, atividadeId);
+  await repo.marcarLido(perfil.empresa.id, compromissoId, perfil.usuarioId, atividadeId);
 }
 
-/** Não lidas de cada compromisso que a pessoa pode ver. */
+/**
+ * Não lidas dos compromissos que a pessoa pode ver: `naoLidas` soma todos os chats de cada compromisso (o dele e os das
+ * atividades); `porChat` separa por chat ("compromisso|atividade"; atividade '' = o chat do compromisso).
+ */
 export async function naoLidas(perfil: PerfilSessao) {
   // Só dos compromissos que a pessoa vê (a mesma consulta do GET /api/agenda).
   const visiveis = new Set((await compromissos.compromissosVisiveis(perfil.empresa.id, perfil.usuarioId)).map((c) => c.id));
-  const saida: Record<string, number> = {};
+  const naoLidas: Record<string, number> = {};
+  const porChat: Record<string, number> = {};
   for (const l of await repo.contarNaoLidas(perfil.empresa.id, perfil.usuarioId)) {
-    if (visiveis.has(l.compromissoId)) saida[l.compromissoId] = l.total;
+    if (!visiveis.has(l.compromissoId)) continue;
+    naoLidas[l.compromissoId] = (naoLidas[l.compromissoId] ?? 0) + l.total;
+    porChat[l.compromissoId + "|" + l.atividadeId] = l.total;
   }
-  return saida;
+  return { naoLidas, porChat };
 }
 
 const podeExcluir = (perfil: PerfilSessao, enviadoPor: string, gestor: boolean) => gestor || enviadoPor === perfil.usuarioId;

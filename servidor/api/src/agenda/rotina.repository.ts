@@ -224,3 +224,13 @@ export async function contarNaoLidasGrupos(empresaId: string, usuarioId: string)
     .where(and(eq(agendaGrupoMensagens.empresaId, empresaId), ne(agendaGrupoMensagens.autorId, usuarioId), sql`(${agendaGrupoLeituras.lidoAte} is null or ${agendaGrupoMensagens.criadoEm} > ${agendaGrupoLeituras.lidoAte})`))
     .groupBy(agendaGrupoMensagens.grupoId);
 }
+
+/** A última mensagem de cada grupo, com o nome de quem escreveu (aba Mensagens, P-58). */
+export async function ultimasPorGrupo(empresaId: string) {
+  return banco
+    .selectDistinctOn([agendaGrupoMensagens.grupoId], { grupoId: agendaGrupoMensagens.grupoId, texto: agendaGrupoMensagens.texto, autorNome: usuarioAutenticacao.name, criadoEm: agendaGrupoMensagens.criadoEm })
+    .from(agendaGrupoMensagens)
+    .innerJoin(usuarioAutenticacao, eq(usuarioAutenticacao.id, agendaGrupoMensagens.autorId))
+    .where(eq(agendaGrupoMensagens.empresaId, empresaId))
+    .orderBy(agendaGrupoMensagens.grupoId, desc(agendaGrupoMensagens.criadoEm), desc(agendaGrupoMensagens.id));
+}

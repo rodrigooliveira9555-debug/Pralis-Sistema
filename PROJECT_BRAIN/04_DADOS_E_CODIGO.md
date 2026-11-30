@@ -77,6 +77,11 @@
   (`acoes-tela.service.ts`) soma só para o executor da atividade; completas as ações, a atividade conclui e a última
   conclui o compromisso. A migration levou cada ação antiga para uma atividade 'sub-acao-…' (título do compromisso, executor
   = primeiro responsável ou o gestor) com o progresso. O ETag do GET /api/agenda traz o formato (`FORMATO_AGENDA`).
+  **Mensagens (0015, P-58, 30/11/2026):** `agenda_mensagens.atividade_id` e `agenda_chat_leituras.atividade_id` ('' = o chat do
+  compromisso; chave da leitura com a atividade). Rotas do chat da atividade: `/api/agenda/compromissos/:id/atividades/:atividadeId/`
+  `mensagens` e `leitura`; `GET /api/agenda/chat/nao-lidas` traz `naoLidas` (soma por compromisso) e `porChat`
+  ("compromisso|atividade"); `GET /api/agenda/mensagens/conversas` (aba Mensagens) e `POST …/atividades-pelo-chat`
+  (`mensagens.service.ts`). Na tela: `CicluzAgendaConversa.abrirChatAtividade`, `renderMensagens`.
   **Respostas da P-46 (0009, 24/11/2026):** `agenda_grupos.area` (lista ligada a uma área do Acesso por Tela; membros com
   origem `area`, refeitos pela API quando as permissões mudam); `perfis_usuarios.colaborador_id` (conta ligada ao colaborador
   do cadastro, por id; um por conta); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores
