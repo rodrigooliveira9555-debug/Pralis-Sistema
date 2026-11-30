@@ -59,16 +59,16 @@
     const fo = f.folha;
     const a = C.estado.abertura;
     const acoes = el('div', 'caixa-acoes caixa-acoes-esq');
-    acoes.append(botao(fo.anexo ? 'Trocar folha (simulado)' : 'Anexar folha (simulado)', () => {
-      fo.anexo = 'folha-creare-' + a.pdv.toLowerCase() + '.jpg';
-      fo.campos = null; fo.travados = true; fo.correcao = ''; fo.periodoDe = '';
-      f.relatorioGerado = false; // anexar nova folha invalida o relatório já gerado
+    // Anexar já lê (P-66): a leitura (simulada na casca, IA no principal) acontece na hora, sem botão "Ler"; os valores lidos ficam travados.
+    acoes.append(botao(fo.anexo ? 'Trocar relatório (simulado)' : 'Anexar relatório (simulado)', () => {
+      fo.anexo = 'relatorio-fechamento-' + a.pdv.toLowerCase() + '.jpg';
+      fo.campos = lerFolhaSimulada(); fo.travados = true; fo.correcao = ''; fo.periodoDe = C.primeiraVendaPdv();
+      f.relatorioGerado = false; // anexar novo relatório invalida o relatório de vendas já gerado
       K.atualizar();
     }, 'btn secondary'));
-    if (fo.anexo && !fo.campos) acoes.append(botao('Ler folha (simulado)', () => { fo.campos = lerFolhaSimulada(); fo.periodoDe = C.primeiraVendaPdv(); fo.travados = true; K.atualizar(); }, 'btn'));
     const nos = [
-      secao('2 · Folha do CREARE', quadro(linhaLeitura('Folha anexada', fo.anexo || 'Nenhuma')),
-        U.nota('Fotografe ou anexe a folha impressa do PDV. No principal, uma IA lê os valores e eles ficam travados; aqui a leitura é simulada.'), acoes),
+      secao('2 · Relatório de fechamento do PDV', quadro(linhaLeitura('Relatório anexado', fo.anexo || 'Nenhum')),
+        U.nota('Fotografe ou anexe o relatório de fechamento impresso do PDV. A leitura acontece ao anexar e os valores lidos ficam travados; no principal uma IA lê, aqui a leitura é simulada.'), acoes),
       ...K_INICIO().bloco(), // o grupo 'Início das vendas' (só leitura) vem montado de fechamento-inicio.js
     ];
     if (fo.campos) nos.push(...gruposFolha(fo), ...K_INICIO().avisoFolha(fo));
@@ -118,8 +118,7 @@
     const c = f.contagem;
     const fo = f.folha;
     const p = [];
-    if (!fo.anexo) p.push('Anexe a folha do CREARE.');
-    else if (!fo.campos) p.push('Leia a folha (os valores precisam estar preenchidos).');
+    if (!fo.anexo) p.push('Anexe o relatório de fechamento do PDV.');
     if (centavos(c.especie) === null || centavos(c.moedas) === null) p.push('Informe cédulas e moedas no passo 1 para gerar o relatório.');
     if (K.corrigindoContagem && K.justContagem.trim().length < 5) p.push('Explique por que a contagem mudou para gerar de novo.');
     if (fo.campos && !fo.travados && fo.correcao.trim().length < 5) p.push('Explique por que o valor da folha mudou (mínimo 5 letras).');

@@ -89,3 +89,7 @@ A conta de **posto** (PDV × turno; `perfis_usuarios.posto_pdv/posto_turno`, mig
 ## O perfil da sessão traz o colaborador da conta (30/11/2026, P-66)
 
 `PerfilSessao.colaboradorId` (opcional, `perfis_usuarios.colaborador_id`, sem migration) vai ao navegador no mesmo perfil que já leva o posto. Quem usa: o Caixa, para achar o gerente responsável pelo fechamento (líder direto do cargo do colaborador). Administrador, conta de posto e conta ainda sem ligação vêm com `null`.
+
+## Administrador também pode ligar o colaborador (30/11/2026, P-66)
+
+Em Pessoas com Acesso o colaborador da conta deixa de ser forçado a vazio para o administrador (só a conta de posto continua sem). O servidor já aceitava. Motivo: o Caixa acha o gerente responsável do fechamento pelo colaborador de quem abriu o caixa; um administrador que abre caixa e não tem colaborador ligado fica sem gerente e não fecha. Quem já entrou precisa sair e entrar de novo para o perfil da sessão trazer o `colaboradorId`.

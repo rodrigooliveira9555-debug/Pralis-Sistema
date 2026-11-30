@@ -25,7 +25,6 @@
     'Falta de energia na loja', 'Oscilação ou pane elétrica', 'Internet caiu', 'Esbarrão em fio / cabo desconectado',
     'Computador travou, tive que reiniciar', 'Limpeza ou manutenção na loja', 'Atualização do sistema (Windows)', 'Outro',
   ];
-  const ICONE_CADEADO = '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
   const MOTIVO_TRAVA = 'há dinheiro sem lacre aguardando sua confirmação em Recebimentos pendentes.';
 
   let tela = null;
@@ -61,7 +60,7 @@
     conteudo.replaceChildren(
       ...blocoMensagensGerencia(),
       ...(r.pendentes.length ? [blocoRecebimentos(r.pendentes)] : []),
-      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoSaidas(), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []), blocoAcoes(r)
+      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoSangrias(), blocoSaidas(), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []), blocoAcoes(r)
     );
   }
 
@@ -219,6 +218,26 @@
     return C.recolhivel(s, 'turno-caixa-aberto');
   }
 
+  /* ---------- Sangrias: lista, lacres livres e o botão Nova sangria (antes ficava ao lado de Fechar caixa) ---------- */
+
+  /** Dinheiro enviado ao cofre neste turno, com o lacre de cada sangria; "Nova sangria" mora aqui. */
+  function blocoSangrias() {
+    const lista = C.sangriasDoCaixa();
+    const s = U.secao('Sangrias', lista.length);
+    const itens = el('div', 'compras-lista');
+    lista.forEach((x) => itens.append(U.linhaLista({
+      titulo: moeda(x.valor) + ' · lacre ' + x.lacre,
+      detalhe: 'Dinheiro ' + moeda(x.especie) + ' · moedas ' + moeda(x.moedas) + ' · ' + x.criadoEm + ' · ' + (x.situacao === 'pendente' ? 'aguardando a conferência da Tesouraria' : x.situacao === 'recebida' ? 'conferida pela Tesouraria' : x.situacao),
+    })));
+    const acoes = el('div', 'caixa-acoes caixa-acoes-esq');
+    const b = botao('Nova sangria', Dlg.novaSangria, 'btn secondary');
+    b.disabled = C.estado.status !== 'aberto' || !C.pode('operar');
+    acoes.append(b);
+    s.append(corpo(lista.length ? itens : U.nota('Nenhuma sangria realizada neste caixa.'), acoes,
+      U.nota((lista.length ? plural(lista.length, 'sangria', 'sangrias') + ' · Total ' + moeda(C.resumo().sangrias) + '. ' : '') + 'Lacres disponíveis: ' + (C.bolsasLivres().length ? C.bolsasLivres().join(' · ') : 'nenhum.'))));
+    return C.recolhivel(s, 'turno-sangrias');
+  }
+
   /* ---------- Despesas, Mercadorias e Retiradas do turno (P-66, só telas) ---------- */
 
   const ROTULO_SAIDA = Object.fromEntries(C.TIPOS_SAIDA);
@@ -295,17 +314,9 @@
     const s = U.secao('Resumo da operação');
     const cartoes = el('div', 'caixa-cartoes');
 
-    const saldo = el('div', 'caixa-cartao ancora');
-    saldo.append(el('small', null, 'Saldo do caixa'));
     const veSaldo = gerencia() || !C.aCegas();
-    if (veSaldo) {
-      saldo.append(el('strong', null, moeda(r.saldo)), el('small', null, 'Saldo físico do turno'));
-    } else {
-      const lacrado = el('span', 'caixa-lacrado');
-      lacrado.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE_CADEADO + '</svg>';
-      lacrado.append(document.createTextNode('Saldo lacrado até o fechamento'));
-      saldo.append(lacrado, el('small', null, 'O valor esperado só aparece depois da sua contagem, na etapa 4 do fechamento.'));
-    }
+    const saldo = el('div', 'caixa-cartao ancora');
+    if (veSaldo) saldo.append(el('small', null, 'Saldo do caixa'), el('strong', null, moeda(r.saldo)), el('small', null, 'Saldo físico do turno'));
 
     const entradas = el('button', 'caixa-cartao');
     entradas.type = 'button';
@@ -313,7 +324,7 @@
     entradas.onclick = Dlg.vendas;
     entradas.append(el('small', null, 'Entradas'), el('strong', null, moeda(r.entradas)),
       el('small', null, 'Vendas do PDV neste turno · ' + plural(t.vendas.length, 'venda', 'vendas') + (C.estado.abertura.pelaPrimeiraVenda ? ' · desde ' + C.estado.abertura.abertoEm + ' (primeira venda do PDV)' : '')));
-    cartoes.append(saldo, entradas);
+    cartoes.append(...(veSaldo ? [saldo] : []), entradas); // às cegas, o operador não vê o cartão do saldo (nem aviso no lugar)
     s.append(corpo(cartoes));
     if (veSaldo) s.append(...blocoDre(r));
 
@@ -324,12 +335,6 @@
         titulo: 'Transferências recebidas',
         detalhe: r.recebido ? 'Recebimentos confirmados neste turno' : 'Nenhum recebimento confirmado',
         direita: el('span', 'caixa-dinheiro', moeda(r.recebido)),
-      }),
-      U.linhaLista({
-        titulo: 'Sangrias',
-        detalhe: C.sangriasDoCaixa().length ? 'Ver histórico e lacres' : 'Nenhuma sangria realizada',
-        direita: el('span', 'caixa-dinheiro', moeda(r.sangrias)),
-        aoClicar: Dlg.sangrias,
       }),
       U.linhaLista({
         titulo: 'Vendas canceladas',
@@ -356,9 +361,8 @@
     const travado = r.pendentes.length > 0;
     const aviso = U.nota(travado
       ? 'Fechamento travado: ' + MOTIVO_TRAVA
-      : 'Confira os valores e lance tudo antes de continuar: depois de encerrar as vendas, a sangria também fica bloqueada.');
+      : 'Confira os valores e lance tudo antes de continuar: ao fechar o caixa, as vendas e a sangria ficam bloqueadas e você segue direto para o Fechamento.');
     const acoes = el('div', 'caixa-acoes');
-    acoes.append(botao('Nova sangria', Dlg.novaSangria, 'btn secondary'));
     const fechar = botao('Fechar caixa', Dlg.encerrar, 'btn');
     fechar.disabled = travado;
     if (travado) fechar.title = 'Resolva os recebimentos pendentes para fechar.';

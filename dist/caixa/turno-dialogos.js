@@ -31,47 +31,15 @@
     });
   }
 
+  /** Fechar caixa (P-66): vai direto ao Fechamento, sem janela de confirmação (como a Abertura vai direto ao Turno). O aviso de que depois não se lança mais fica na nota do bloco Encerrar turno. */
   function encerrar() {
-    const a = C.estado.abertura;
-    C.dialogo({
-      titulo: 'Confirmar encerramento das vendas',
-      rotuloSalvar: 'Encerrar vendas e ir para conferência',
-      montar: (form) => {
-        form.append(el('p', 'caixa-alerta', 'Ao confirmar, o PDV ' + a.pdv + ' para de receber vendas neste caixa na hora do encerramento.'));
-        form.append(el('p', null, 'Você seguirá para a conferência final na Tesouraria. Depois desta confirmação, não será possível voltar ao caixa aberto nem incluir novas vendas neste turno.'));
-        form.append(U.nota('Confirme somente quando a última venda já tiver passado no PDV.'));
-      },
-      salvar: () => {
-        if (C.resumo().pendentes.length) return 'Resolva os recebimentos pendentes antes de encerrar as vendas.';
-        C.iniciarFechamento();
-        U.avisar('Vendas encerradas às ' + C.hora() + '.');
-        atualizar();
-      },
-    });
+    if (C.resumo().pendentes.length) { U.avisar('Resolva os recebimentos pendentes antes de fechar o caixa.'); return; }
+    C.iniciarFechamento();
+    U.avisar('Vendas encerradas às ' + C.hora() + '.');
+    C.abrir('fechamento');
   }
 
   /* ---------- Sangria ---------- */
-
-  function sangrias() {
-    const sangrias = C.sangriasDoCaixa();
-    C.dialogo({
-      titulo: 'Sangrias deste caixa',
-      subtitulo: 'Dinheiro enviado ao cofre, com o lacre de cada sangria.',
-      montar: (form) => {
-        if (!sangrias.length) { form.append(U.vazio('Nenhuma sangria realizada neste caixa.')); } else {
-          const total = sangrias.reduce((s, x) => s + x.valor, 0);
-          form.append(U.nota(plural(sangrias.length, 'sangria', 'sangrias') + ' · Total ' + moeda(total)));
-          const lista = el('div', 'compras-lista');
-          sangrias.forEach((x) => lista.append(U.linhaLista({
-            titulo: moeda(x.valor) + ' · lacre ' + x.lacre,
-            detalhe: 'Dinheiro ' + moeda(x.especie) + ' · moedas ' + moeda(x.moedas) + ' · ' + x.criadoEm + ' · ' + (x.situacao === 'pendente' ? 'aguardando a conferência da Tesouraria' : x.situacao === 'recebida' ? 'conferida pela Tesouraria' : x.situacao),
-          })));
-          form.append(lista);
-        }
-        form.append(U.nota('Lacres disponíveis: ' + (C.bolsasLivres().length ? C.bolsasLivres().join(' · ') : 'nenhum.')));
-      },
-    });
-  }
 
   function novaSangria() {
     const e = C.estado;
@@ -258,5 +226,5 @@
     });
   }
 
-  window.CicluzCaixaTurnoDialogos = { aoMudar: (f) => { atualizar = f; }, naoRecebi, encerrar, sangrias, novaSangria, novaSaida, vendas, canceladas };
+  window.CicluzCaixaTurnoDialogos = { aoMudar: (f) => { atualizar = f; }, naoRecebi, encerrar, novaSangria, novaSaida, vendas, canceladas };
 })();
