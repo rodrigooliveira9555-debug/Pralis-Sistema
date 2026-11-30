@@ -86,6 +86,11 @@
   titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
   `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
   feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
+  **Regra de interação (0020, P-58 item 6, 30/11/2026):** `agenda_compromissos.interacao_fora` ('' / `so-expediente` /
+  `tambem-fora`) e `interacao_fora_minutos` (só com "também fora"; nulo = sem limite); no jsonb, `interacaoFora` e
+  `interacaoForaMinutos` na atividade e na subatividade ('' = a de cima). Regra única em `regras.ts` (`regraInteracao`,
+  `recusaInteracao`); o servidor confere com `exigirInteracao` (compromissos.service.ts) ao concluir e no chat
+  (403 AGENDA_FORA_DA_REGRA). FORMATO_AGENDA f20. Desfazer: `servidor/db/rollback/0020_*.sql`.
   **Perfis comportamentais (0019, P-67, 30/11/2026):** `perfil_caracteristicas` (empresa, id, traço, nome, descrição, ativa,
   ordem; nada se apaga) e `perfil_pessoas` (empresa, conta, `niveis` jsonb {traço: 0–5}, `caracteristica_ids`). Seis traços
   fixos em `regras.ts` (`TRACOS_PERFIL`, `FORMAS_PERFIL`, `combinaPerfil`). API `api/src/perfis/`: GET /api/perfis, PUT
@@ -114,7 +119,7 @@
   erro ali fica no registro e não derruba a Agenda. FORMATO_AGENDA = f16. Desfazer: `servidor/db/rollback/0016_*.sql`.
   **Respostas da P-46 (0009, 24/11/2026):** `agenda_grupos.area` (lista ligada a uma área do Acesso por Tela; membros com
   origem `area`, refeitos pela API quando as permissões mudam); `perfis_usuarios.colaborador_id` (conta ligada ao colaborador
-  do cadastro, por id; um por conta); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores
+  do cadastro, por id; um por conta; **desde 30/11/2026 só se liga em Pessoas com Acesso** — a rota da Agenda saiu); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores
   ligados; o aparelho calcula com os Horários/Escalas e manda — nada de nome nem anotação do dia); `sessoes_atividade` (última
   vez que a pessoa mexeu, por sessão: tempo parado no servidor, padrão 15 min, posto do caixa fora); `agenda_horas_fora.tipo`
   passa a nulo (hora sempre calculada, só relatório; o campo "hora fora" saiu de `agenda_config_pessoas` na tela e na API).

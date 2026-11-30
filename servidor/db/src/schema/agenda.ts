@@ -268,6 +268,11 @@ export const agendaCompromissos = pgTable(
     // Hora fora do expediente (0018, P-58 (c), Zé 27/11/2026): configuração da Agenda — '' (não definida), não remunerada,
     // comum, extra 50% ou extra 100%. A atividade e a subatividade herdam ('' nelas = a de cima). Só registro: nada vai para a folha.
     horaForaTipo: text("hora_fora_tipo").notNull().default(""),
+    // Regra de interação (0020, P-58 item 6): '' = segue a configuração da pessoa; 'so-expediente' = só no expediente;
+    // 'tambem-fora' = também fora, até interacao_fora_minutos depois ou antes do expediente (nulo = sem limite).
+    // A atividade e a subatividade herdam ('' nelas = a de cima). Vale para concluir e para o chat.
+    interacaoFora: text("interacao_fora").notNull().default(""),
+    interacaoForaMinutos: integer("interacao_fora_minutos"),
     rotinaModeloId: text("rotina_modelo_id"),
     rotinaModeloVersao: integer("rotina_modelo_versao"),
     excluidoEm: timestamp("excluido_em", { withTimezone: true }),
@@ -315,6 +320,10 @@ export const agendaCompromissos = pgTable(
       sql`(${t.vinculoTela} is null or (${t.vinculoTela} ~ ${VINCULO_TELA} and char_length(${t.vinculoTela}) <= 302)) and (${t.vinculoTitulo} is null or char_length(${t.vinculoTitulo}) between 1 and 120) and (${t.vinculoRef} is null or ${t.vinculoRef} ~ ${VINCULO_REF}) and (${t.vinculoTitulo} is null or ${t.vinculoTela} is not null)`
     ),
     check("agenda_compromissos_hora_fora_check", sql`${t.horaForaTipo} in ('', 'nao-remunerada', 'comum', 'extra-50', 'extra-100')`),
+    check(
+      "agenda_compromissos_interacao_check",
+      sql`${t.interacaoFora} in ('', 'so-expediente', 'tambem-fora') and (${t.interacaoForaMinutos} is null or (${t.interacaoFora} = 'tambem-fora' and ${t.interacaoForaMinutos} between 1 and 1440))`
+    ),
     check("agenda_compromissos_area_check", sql`${t.areaId} is null or ${t.areaId} ~ '^[A-Za-z0-9_.:-]{1,100}$'`),
     check(
       "agenda_compromissos_rotina_check",

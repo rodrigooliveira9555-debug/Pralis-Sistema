@@ -29,6 +29,7 @@ var regras = (() => {
   var regras_exports = {};
   __export(regras_exports, {
     FORMAS_PERFIL: () => FORMAS_PERFIL,
+    INTERACOES_FORA: () => INTERACOES_FORA,
     ORDENACOES: () => ORDENACOES,
     PERMISSOES: () => PERMISSOES,
     PRIORIDADES: () => PRIORIDADES,
@@ -54,11 +55,14 @@ var regras = (() => {
     podeAvaliar: () => podeAvaliar,
     podeAvaliarAtividade: () => podeAvaliarAtividade,
     proxima: () => proxima,
+    recusaInteracao: () => recusaInteracao,
+    regraInteracao: () => regraInteracao,
     responsaveis: () => responsaveis,
     somarDias: () => somarDias,
     somarMeses: () => somarMeses,
     temPonto: () => temPonto,
     temRepeticao: () => temRepeticao,
+    textoInteracao: () => textoInteracao,
     tipoDoSupervisor: () => tipoDoSupervisor,
     tracoPerfil: () => tracoPerfil,
     validar: () => validar,
@@ -131,6 +135,22 @@ var regras = (() => {
     const mediaTracos = ts.length ? ts.reduce((s, t) => s + Math.max(0, Math.min(5, Number(niveis[t]) || 0)), 0) / ts.length / 5 : 0;
     const nota = cs.length ? iguais / cs.length * 0.6 + mediaTracos * 0.4 : mediaTracos;
     return { pontos: Math.round(nota * 100), caracteristicas: iguais, deCaracteristicas: cs.length };
+  }
+  var INTERACOES_FORA = [
+    ["so-expediente", "Só no expediente"],
+    ["tambem-fora", "Também fora do expediente"]
+  ];
+  function regraInteracao(...niveis) {
+    for (const n of niveis) if (n && n.interacaoFora) return { tipo: n.interacaoFora, minutos: n.interacaoFora === "tambem-fora" ? n.interacaoForaMinutos ?? null : null };
+    return { tipo: "", minutos: null };
+  }
+  var textoInteracao = (r) => r.tipo === "so-expediente" ? "Só no expediente" : r.tipo === "tambem-fora" ? "Também fora do expediente" + (r.minutos ? " (até " + r.minutos + " min)" : " (sem limite)") : "Segue a configuração da pessoa";
+  function recusaInteracao(r, s) {
+    if (!r.tipo || s.onde === "dentro" || s.onde === "sem-expediente") return "";
+    if (r.tipo === "so-expediente") return "Esta atividade é só no expediente: faça no seu horário.";
+    if (r.tipo === "tambem-fora" && r.minutos !== null && (s.onde === "folga" || (s.minutos ?? 0) > r.minutos))
+      return "Fora do expediente, esta atividade vale só até " + r.minutos + " minutos " + (s.onde === "antes" ? "antes do início" : "depois do fim") + " do seu horário.";
+    return "";
   }
   var PERMISSOES = [["ver", "Ver"], ["editar", "Editar"], ["concluir", "Concluir"], ["excluir", "Excluir"]];
   var TIPOS_AVALIACAO = [

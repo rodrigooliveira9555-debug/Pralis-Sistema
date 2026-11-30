@@ -165,6 +165,43 @@ describe("agenda: hora fora do expediente e desempenho", () => {
   });
 
 
+  it("regra de interação (0020): só no expediente recusa fora; também fora até N min; a atividade herda ou tem a sua; vale para o chat", async () => {
+    const { gestor: admin, resp } = await cenario();
+    const hoje = horaLocal(new Date()).data;
+    const TELA = "#/saidas-mercadorias/cadastros-geral/produtos";
+    const c = await criar(admin, {
+      data: hoje, interacaoFora: "so-expediente", vinculoTela: TELA, vinculoTitulo: "Produtos", pessoas: [{ id: resp.usuarioId, ver: true }],
+      subtarefas: [
+        { titulo: "Contar", executorId: resp.usuarioId },
+        { titulo: "Etiquetar", executorId: resp.usuarioId, interacaoFora: "tambem-fora", interacaoForaMinutos: 1440 },
+        { titulo: "Guardar", executorId: resp.usuarioId, interacaoFora: "tambem-fora", interacaoForaMinutos: 1 }
+      ]
+    });
+    expect(c).toMatchObject({ interacaoFora: "so-expediente", interacaoForaMinutos: null });
+    const ativ = c.subtarefas as Array<{ id: string; interacaoFora: string; interacaoForaMinutos: number | null }>;
+    expect(ativ.map((s) => [s.interacaoFora, s.interacaoForaMinutos])).toEqual([["", null], ["tambem-fora", 1440], ["tambem-fora", 1]]);
+    // Minutos só com "também fora".
+    const ed = await pedir(admin.cookie, "PUT", `/api/agenda/compromissos/${c.id}`, { versao: c.versao, grupoId: "lista-loja", titulo: "Fechar o caixa", data: hoje, vinculoTela: TELA, vinculoTitulo: "Produtos", pessoas: [{ id: resp.usuarioId, ver: true }], subtarefas: ativ.map((s) => ({ id: s.id, titulo: "x" })), interacaoFora: "so-expediente", interacaoForaMinutos: 30 });
+    expect(ed.statusCode, ed.body).toBe(200);
+    expect(ed.json().data).toMatchObject({ interacaoFora: "so-expediente", interacaoForaMinutos: null });
+    // Fora do expediente (janela que não contém agora; a mais de 1 min do fim/início).
+    await configurar(admin, resp, { expedienteDias: TODOS_OS_DIAS, ...janelaFora() });
+    const sub = `/api/agenda/compromissos/${c.id}/subtarefas`;
+    const herda = await pedir(resp.cookie, "PUT", `${sub}/${ativ[0]!.id}`, { concluida: true });
+    expect(herda.statusCode).toBe(403);
+    expect(herda.json().title).toContain("só no expediente");
+    expect((await pedir(resp.cookie, "PUT", `${sub}/${ativ[1]!.id}`, { concluida: true })).statusCode).toBe(200);
+    const limite = await pedir(resp.cookie, "PUT", `${sub}/${ativ[2]!.id}`, { concluida: true });
+    expect(limite.statusCode).toBe(403);
+    expect(limite.json().title).toContain("só até 1 minutos");
+    // Chat do compromisso segue a regra dele; o da atividade "também fora" deixa.
+    expect((await pedir(resp.cookie, "POST", `/api/agenda/compromissos/${c.id}/mensagens`, { texto: "Oi" })).statusCode).toBe(403);
+    expect((await pedir(resp.cookie, "POST", `/api/agenda/compromissos/${c.id}/atividades/${ativ[1]!.id}/mensagens`, { texto: "Feito" })).statusCode).toBe(201);
+    // Dentro do expediente, tudo pode.
+    await configurar(admin, resp, { expedienteDias: TODOS_OS_DIAS, ...diaInteiro });
+    expect((await pedir(resp.cookie, "PUT", `${sub}/${ativ[0]!.id}`, { concluida: true })).statusCode).toBe(200);
+  });
+
   it("no prazo, fora do prazo, não feitas e em aberto; cada pessoa vê só o seu, o administrador vê todos", async () => {
     const { gestor: admin, resp, leitor } = await cenario();
     const hoje = horaLocal(new Date()).data;
