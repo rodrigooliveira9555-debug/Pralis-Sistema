@@ -325,7 +325,7 @@
    * Gravar vídeo abre a câmera no celular (no computador, o seletor de arquivos). Cada anexo vira uma linha com ícone ou miniatura, nome, tamanho e remover.
    * Tudo fica só na tela por enquanto (a transferência ainda não é gravada).
    */
-  function blocoAnexos() {
+  function blocoAnexos({ so = null } = {}) { // so: só estas opções (ex.: ['imagem', 'documento'] na prova da atividade da Agenda)
     const anexos = [];
     const lista = el('div', 'transferencia-anexos');
     const resumo = el('span', 'transferencia-linha-valor');
@@ -364,7 +364,7 @@
       ['video', 'Anexar vídeo', () => escolher('video/*', 'video')],
       ['imagem', 'Anexar imagem', () => escolher('image/*', 'imagem')],
       ['documento', 'Anexar documento', () => escolher('.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv,.txt,application/pdf', 'documento')],
-    ];
+    ].filter(([icone]) => !so || so.includes(icone));
     vistaMenu.append(el('p', 'transferencia-folha-titulo', 'Anexar'), quadro(...OPCOES.map(([icone, titulo, acao, ficaAberto]) => {
       const b = el('button', 'transferencia-linha transferencia-folha-op'); b.type = 'button';
       const c = el('span', 'transferencia-circulo transferencia-circulo-grande'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = U.svg(ICONE[icone]);

@@ -379,9 +379,13 @@ async function limparAgenda(p) {
   // Semana, mês (repetições), ano
   await p.locator('.compras-chip', { hasText: 'Semana' }).click();
   ok(await p.locator('.agenda-grade.semana .agenda-grade-coluna').count() === 7, 'Semana em grade de 7 dias');
+  // Repetição diária a partir de hoje: as próximas sempre caem nas 6 semanas do mês (a semanal do teste podia passar do
+  // fim da grade nos últimos dias do mês — falhou em 30/11/2026).
+  const diaria = await p.evaluate(async (h) => (await CicluzAgendaDados.salvarItem('', { titulo: 'Conferir a vitrine', listaId: 'lista-diretor-operacoes', data: h, repeticao: { tipo: 'dia' } })).id, hoje);
   await p.locator('.compras-chip', { hasText: 'Mês' }).click();
   ok(await p.locator('.agenda-mes-grade .agenda-mes-dia').count() === 42, 'Mês com 6 semanas');
   ok(await p.locator('.agenda-pilula.repeticao').count() > 0, 'Repetições futuras aparecem no mês');
+  if (diaria) await p.evaluate((id) => CicluzAgendaDados.excluirItem(id), diaria);
   await p.locator('.agenda-cal-listas').getByRole('button', { name: 'Gestão de Pessoas' }).click();
   ok(!(await p.locator('.agenda-pilula', { hasText: 'reunião semanal' }).count()), 'Esconder uma lista tira os compromissos dela do calendário');
   await p.locator('.agenda-cal-listas').getByRole('button', { name: 'Gestão de Pessoas' }).click();
@@ -1004,6 +1008,69 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   ok(c.vinculoTela === '' && c.acaoTela === '' && c.areaId === 'setor-teste-padaria', 'Desmarcar a tela tira a tela; a área continua');
   await limparAgenda(p);
   await p.evaluate(() => localStorage.removeItem('cicluz-location-tree-v1'));
+  await p.close();
+}
+
+/* ---------- 5e) Atividades: executor, supervisor, prazo e prova (P-58, respostas de 27/11/2026) ---------- */
+{
+  const p = await abrirPagina(390);
+  await limparAgenda(p);
+  const criado = await p.evaluate(async (r) => CicluzAgendaDados.salvarItem('', {
+    titulo: 'Reforma da sala', listaId: 'lista-diretor-operacoes', pessoas: [{ id: r, ver: true }], subtarefas: [{ titulo: 'Mudar o roteador' }],
+  }), RESP_UM.id);
+  ok(!criado.erro, 'Compromisso com uma atividade criado' + (criado.erro ? ': ' + criado.erro : ''));
+  let c = await item(p, 'Reforma da sala');
+  ok(c.subtarefas[0].executorId === c.criadoPor, 'Sem executor escolhido, o executor é o gestor');
+
+  // O gestor escolhe o executor e o prazo na janela da atividade.
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  await dialogo(p).getByLabel('Executor', { exact: true }).selectOption({ label: RESP_UM.nome });
+  await dialogo(p).getByLabel('Dias depois da data', { exact: true }).fill('2');
+  await dialogo(p).getByLabel('Hora do prazo', { exact: true }).fill('17:00');
+  await confirmar(p);
+  ok((await dialogo(p).locator('.agenda-atividade-resumo').first().textContent()).includes(RESP_UM.nome), 'O editor mostra o executor escolhido');
+  await confirmar(p);
+  // Tirar das Pessoas quem é executor é bloqueado, com o aviso.
+  await abrirLinha(p, 'Pessoas');
+  await dialogo(p).getByRole('button', { name: 'Tirar ' + RESP_UM.nome + ' do compromisso' }).click();
+  await dialogo(p).locator('.people-save-control').click();
+  ok((await dialogo(p).locator('.profiles-error').textContent()).includes('troque o executor antes'), 'Tirar das Pessoas quem é executor é bloqueado, com aviso');
+  // Desiste da mudança: Cancelar fecha só a janela de Pessoas.
+  await dialogo(p).getByRole('button', { name: 'Cancelar', exact: true }).last().click();
+  await p.waitForFunction(() => document.querySelectorAll('dialog.agenda-dialog[open]').length === 1);
+  await confirmar(p);
+  c = await item(p, 'Reforma da sala');
+  ok(c.subtarefas[0].executorId === RESP_UM.id && c.subtarefas[0].prazoDias === 2 && c.subtarefas[0].prazoHora === '17:00' && c.pessoas.some((x) => x.id === RESP_UM.id), 'Executor e prazo salvos; a pessoa continua no compromisso');
+
+  // O executor (sem "concluir" no compromisso) conclui com a foto de prova; era a única atividade: o compromisso conclui.
+  const q = await abrirPagina(1024, 844, RESP_UM);
+  await q.waitForFunction((t) => CicluzAgendaDados.dados.itens.some((i) => i.titulo === t), 'Reforma da sala', { timeout: 15000 }).catch(() => q.evaluate(() => CicluzAgendaDados.atualizar(true)));
+  await q.waitForFunction((t) => CicluzAgendaDados.dados.itens.some((i) => i.titulo === t), 'Reforma da sala', { timeout: 15000 });
+  await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linhaReforma = q.locator('.agenda-item', { hasText: 'Reforma da sala' }).first();
+  await linhaReforma.waitFor({ timeout: 15000 });
+  await linhaReforma.locator('.agenda-expandir').click();
+  ok((await q.locator('.agenda-subtarefa-texto small').first().textContent()).includes('Executor: ' + RESP_UM.nome), 'A lista mostra o executor da atividade');
+  await q.getByRole('button', { name: 'Concluir Mudar o roteador' }).click();
+  const prova = q.locator('dialog.agenda-dialog[open]').last();
+  await prova.locator('.people-save-control').click();
+  ok((await prova.locator('.profiles-error').textContent()).includes('foto'), 'Sem tela, concluir pede a foto ou o arquivo de prova');
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  // A prova usa a linha Anexar (peça única): só imagem e documento.
+  await prova.locator('.transferencia-opcao > .transferencia-linha-acao').click();
+  const opcoes = await prova.locator('.transferencia-folha-op').allTextContents();
+  ok(opcoes.join('|') === 'Anexar imagem|Anexar documento', 'A prova oferece só "Anexar imagem" e "Anexar documento" (veio: ' + opcoes.join('|') + ')');
+  const [seletor] = await Promise.all([q.waitForEvent('filechooser'), q.locator('.transferencia-folha-op', { hasText: 'Anexar imagem' }).click()]);
+  await seletor.setFiles({ name: 'feito.png', mimeType: 'image/png', buffer: PNG });
+  await prova.locator('.transferencia-anexo').first().waitFor();
+  await prova.locator('.people-save-control').click();
+  await q.waitForFunction((t) => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === t); return i && i.concluida; }, 'Reforma da sala', { timeout: 20000 });
+  c = await item(q, 'Reforma da sala');
+  ok(c.subtarefas[0].concluida && c.subtarefas[0].concluidaPor === RESP_UM.id && c.subtarefas[0].provaArquivoId && c.concluida, 'O executor concluiu com a prova e o compromisso concluiu sozinho');
+  await q.close();
+  await limparAgenda(p);
   await p.close();
 }
 
