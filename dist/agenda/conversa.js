@@ -159,8 +159,8 @@
         if (criar) {
           const botaoCriar = botao('', () => criar((m) => desenhar([m])), 'agenda-chat-mais agenda-chat-criar');
           botaoCriar.innerHTML = svg('<path d="M12 5v14M5 12h14"/>');
-          botaoCriar.title = 'Criar atividade';
-          botaoCriar.setAttribute('aria-label', 'Criar atividade pelo chat');
+          botaoCriar.title = base.includes('/atividades/') ? 'Criar subatividade' : 'Criar atividade';
+          botaoCriar.setAttribute('aria-label', (base.includes('/atividades/') ? 'Criar subatividade' : 'Criar atividade') + ' pelo chat');
           linha.append(botaoCriar);
         }
         linha.append(texto, enviar);
@@ -256,8 +256,10 @@
   function criarPeloChat(item, s, aoCriar) {
     const P = window.CicluzTransferencias.pecas;
     const membros = [...new Set([item.criadoPor, ...(item.pessoas || []).map((p) => p.id)])];
+    // No chat de uma atividade, o "+" cria uma subatividade dentro dela (P-58, 30/11/2026).
+    const oQue = s ? 'subatividade' : 'atividade';
     U.dialogo({
-      titulo: 'Nova atividade', subtitulo: (s ? s.titulo + ' · ' : '') + item.titulo, ...cor(), classe: 'agenda-dialog agenda-sub-janela', rotuloSalvar: 'Criar',
+      titulo: s ? 'Nova subatividade' : 'Nova atividade', subtitulo: (s ? s.titulo + ' · ' : '') + item.titulo, ...cor(), classe: 'agenda-dialog agenda-sub-janela', rotuloSalvar: 'Criar',
       montar: (form) => {
         form.dataset.textoLivre = '';
         const corpo = el('div', 'transferencia-tela transferencia-corpo agenda-form');
@@ -271,15 +273,15 @@
         P.abreAoTocarNaLinha(linhaDias, dias.input, dias.painel);
         const linhaHora = P.abreAoTocarNaLinha(P.linha('Hora', horaP.caixa, horaP.painel), horaP.input, horaP.painel);
         corpo.append(
-          P.secao('', P.quadro(P.linhaDe('Atividade *', tituloA), P.linhaDe('Executor *', executor))),
+          P.secao('', P.quadro(P.linhaDe(s ? 'Subatividade *' : 'Atividade *', tituloA), P.linhaDe('Executor *', executor))),
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(item.data ? 'Conta a partir da data do compromisso.' : 'O compromisso não tem data: o prazo conta quando ele ganhar uma.')),
-          U.nota('A atividade entra no compromisso e o aviso fica nesta conversa. O executor precisa estar nas Pessoas do compromisso.'),
+          U.nota(s ? 'A subatividade entra na atividade "' + s.titulo + '" e o aviso fica nesta conversa. O executor precisa estar nas Pessoas do compromisso.' : 'A atividade entra no compromisso e o aviso fica nesta conversa. O executor precisa estar nas Pessoas do compromisso.'),
         );
         setTimeout(() => tituloA.focus(), 120);
         return { tituloA, executor, dias, horaP };
       },
       salvar: async (c) => {
-        if (!c.tituloA.value.trim()) return 'Escreva a atividade.';
+        if (!c.tituloA.value.trim()) return 'Escreva a ' + oQue + '.';
         if (!c.executor.value) return 'Escolha o executor.';
         if (!c.horaP.input.checkValidity()) return c.horaP.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
         const d = c.dias.valor();
@@ -290,7 +292,7 @@
           });
           aoCriar(r.mensagem);
           A.atualizar(true);
-          U.avisar('Atividade criada.');
+          U.avisar(s ? 'Subatividade criada.' : 'Atividade criada.');
           return undefined;
         } catch (e) { return mensagemErro(e); }
       },

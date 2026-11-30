@@ -80,6 +80,11 @@
       ...(s.prazoDias !== undefined ? { prazoDias: s.prazoDias === null || s.prazoDias === '' ? null : Number(s.prazoDias) } : {}),
       ...(s.prazoHora !== undefined ? { prazoHora: s.prazoHora || '' } : {}),
       ...(Array.isArray(s.acoes) ? { acoes: s.acoes.map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' })) } : {}),
+      // Subatividades (P-58): executor '' = o da atividade; a situação (feita) só muda pelo PUT dela.
+      ...(Array.isArray(s.subatividades) ? { subatividades: s.subatividades.map((x) => ({
+        ...(x.id ? { id: x.id } : {}), titulo: String(x.titulo || '').trim(), concluida: Boolean(x.concluida), executorId: x.executorId === s.executorId ? '' : x.executorId || '',
+        prazoDias: x.prazoDias === null || x.prazoDias === undefined || x.prazoDias === '' ? null : Number(x.prazoDias), prazoHora: x.prazoHora || '',
+      })) } : {}),
     };
   }
 
@@ -357,6 +362,8 @@
 
   /** Quem pode concluir a atividade (P-58): o executor dela ou quem conclui o compromisso. */
   const podeConcluirAtividade = (i, s) => Boolean(i && s && (acesso(i).concluir || (s.executorId || i.criadoPor) === usuarioAtual()));
+  /** Subatividade: concluem o executor dela, o da atividade ou quem conclui o compromisso (Zé, 30/11/2026). */
+  const podeConcluirSub = (i, s, sa) => Boolean(i && s && sa && (podeConcluirAtividade(i, s) || sa.executorId === usuarioAtual()));
   /** Sem tela ligada, concluir a atividade pede a prova (foto ou arquivo). */
   const precisaProva = (i) => Boolean(i && !i.vinculoTela);
 
@@ -370,6 +377,22 @@
     const s = (i.subtarefas || []).find((x) => x.id === subId);
     if (!podeConcluirAtividade(i, s)) return erro('Só o executor desta atividade ou quem pode concluir o compromisso marca a atividade.');
     const r = await enviar(caminhoItem(id) + '/subtarefas/' + encodeURIComponent(subId), 'PUT', { concluida: Boolean(desejado), ...(provaArquivoId ? { provaArquivoId } : {}) });
+    if (r.erro) return r;
+    const fechou = r.dados.concluida !== i.concluida || r.dados.data !== i.data;
+    guardarItem(r.dados);
+    gravou();
+    if (fechou) atualizar(true);
+    return { ok: true };
+  }
+
+  /** Subatividade pelo estado desejado (P-58); a última (com as ações na quantidade) conclui a atividade no servidor. */
+  async function marcarSubatividade(id, subId, saId, desejado, provaArquivoId) {
+    const i = item(id);
+    if (!i) return erro('Compromisso não encontrado.');
+    const s = (i.subtarefas || []).find((x) => x.id === subId);
+    const sa = s && (s.subatividades || []).find((x) => x.id === saId);
+    if (!podeConcluirSub(i, s, sa)) return erro('Só o executor da subatividade, o da atividade ou quem pode concluir o compromisso marca a subatividade.');
+    const r = await enviar(caminhoItem(id) + '/subtarefas/' + encodeURIComponent(subId) + '/subatividades/' + encodeURIComponent(saId), 'PUT', { concluida: Boolean(desejado), ...(provaArquivoId ? { provaArquivoId } : {}) });
     if (r.erro) return r;
     const fechou = r.dados.concluida !== i.concluida || r.dados.data !== i.data;
     guardarItem(r.dados);
@@ -715,7 +738,7 @@
     atualizar, novoId, pessoas, nomePessoa, usuarioAtual, acesso, visiveis, lista, item, coluna, colunaDe, avaliar,
     alterar, renomear, definir, adicionarSubtarefa, renomearSubtarefa, excluirSubtarefa, moverSubtarefa,
     criarRelacao, rotularRelacao, excluirRelacao, relacoesVisiveis,
-    salvarItem, criarRapido, concluir, marcarSubtarefa, podeConcluirAtividade, precisaProva, alternarSinalizado, excluirItem, moverPara, adiar,
+    salvarItem, criarRapido, concluir, marcarSubtarefa, marcarSubatividade, podeConcluirAtividade, podeConcluirSub, precisaProva, alternarSinalizado, excluirItem, moverPara, adiar,
     moverColuna, reordenar, limparConcluidos,
     salvarLista, definirOrdenacao, excluirLista, salvarColuna, excluirColuna,
     previaTransferencia, transferir,

@@ -442,6 +442,20 @@
         chat.setAttribute('aria-label', 'Chat da atividade ' + s.titulo + (novas ? ', ' + novas + ' não lidas' : ''));
         sl.append(c, texto, chat);
         subs.append(sl);
+        // Subatividades (P-58): logo abaixo da atividade, recuadas; concluem o executor dela, o da atividade ou quem conclui.
+        (s.subatividades || []).forEach((sa) => {
+          const linha = el('div', 'agenda-subtarefa agenda-subatividade' + (sa.concluida ? ' concluida' : ''));
+          const cs = botao('', () => concluirAtividade(item, s, cs, sa), 'agenda-circulo pequeno');
+          cs.disabled = !A.podeConcluirSub(item, s, sa) || A.somenteLeitura;
+          if (cs.disabled && !A.somenteLeitura) cs.title = 'Só o executor da subatividade, o da atividade ou quem conclui o compromisso marca';
+          if (lst) cs.style.setProperty('--lista-cor', lst.cor);
+          cs.setAttribute('aria-label', (sa.concluida ? 'Reabrir ' : 'Concluir ') + sa.titulo);
+          cs.setAttribute('aria-pressed', String(sa.concluida));
+          const t = el('span', 'agenda-subtarefa-texto');
+          t.append(el('span', null, sa.titulo), el('small', null, resumoSub(item, s, sa)));
+          linha.append(cs, t);
+          subs.append(linha);
+        });
       });
       caixa.append(subs);
     }
@@ -559,17 +573,29 @@
     const n = (s.supervisorIds || []).length;
     if (n) partes.push(n + (n === 1 ? ' supervisor' : ' supervisores'));
     (s.acoes || []).forEach((a) => partes.push(window.CicluzAgendaRotina.rotuloAcao(item.vinculoTela, a) + ' ' + (a.feitas || 0) + '/' + a.quantidade));
+    const subs = s.subatividades || [];
+    if (subs.length) partes.push(subs.filter((x) => x.concluida).length + '/' + subs.length + (subs.length === 1 ? ' subatividade' : ' subatividades'));
+    return partes.join(' · ');
+  }
+  /** "Executor: Ana · até 03/12 17:00" da subatividade. */
+  function resumoSub(item, s, sa) {
+    const partes = ['Executor: ' + A.nomePessoa(sa.executorId || s.executorId || item.criadoPor)];
+    const p = prazoDaAtividade(item, sa);
+    if (p) partes.push('até ' + D.dataCurta(p) + (sa.prazoHora ? ' ' + sa.prazoHora : ''));
     return partes.join(' · ');
   }
   /**
    * Concluir ou reabrir uma atividade. Sem tela ligada, concluir pede a prova (Rodrigo, 27/11/2026: "manda a foto ou algo que
    * prove"): a foto ou o arquivo vai para os arquivos do compromisso e a atividade conclui com ele. Usado pela lista e pelo mapa.
    */
-  function concluirAtividade(item, s, b) {
-    if (s.concluida || !A.precisaProva(item)) return comBotao(b, A.marcarSubtarefa(item.id, s.id, !s.concluida)).then(seErro);
+  function concluirAtividade(item, s, b, sa) {
+    // sa: uma subatividade de s (P-58). Mesma regra de prova e o mesmo caminho.
+    const alvo = sa || s;
+    const marcar = (desejado, prova) => (sa ? A.marcarSubatividade(item.id, s.id, sa.id, desejado, prova) : A.marcarSubtarefa(item.id, s.id, desejado, prova));
+    if (alvo.concluida || !A.precisaProva(item)) return comBotao(b, marcar(!alvo.concluida)).then(seErro);
     const P = pecas();
     U.dialogo({
-      titulo: 'Prova da atividade', subtitulo: s.titulo, cor: COR, corTexto: COR_TEXTO, classe: 'agenda-dialog agenda-sub-janela', rotuloSalvar: 'Concluir',
+      titulo: sa ? 'Prova da subatividade' : 'Prova da atividade', subtitulo: alvo.titulo, cor: COR, corTexto: COR_TEXTO, classe: 'agenda-dialog agenda-sub-janela', rotuloSalvar: 'Concluir',
       montar: (form) => {
         const corpo = el('div', 'transferencia-tela transferencia-corpo agenda-form');
         form.append(corpo);
@@ -583,9 +609,9 @@
         try {
           const enviados = [];
           for (const f of arquivos) enviados.push(await window.CicluzAgendaConversa.enviarArquivo(item, f));
-          const r = await A.marcarSubtarefa(item.id, s.id, true, enviados[0].id);
+          const r = await marcar(true, enviados[0].id);
           if (r.erro) return r.erro;
-          U.avisar('Atividade concluída.');
+          U.avisar(sa ? 'Subatividade concluída.' : 'Atividade concluída.');
           return undefined;
         } catch (e) { return (e && e.message) || 'Não deu para enviar a prova.'; }
       },
@@ -1148,23 +1174,73 @@
         };
         if (catalogo.length) desenharAcoes();
         else caixaAcoes.append(P.secao('Ações que contam', U.nota('Escolha a tela do compromisso (Tela e área) para a atividade contar ações.')));
+        /* Subatividades (P-58): cada uma no seu quadro — Subatividade, Executor ('' = o da atividade), prazo e Tirar. */
+        const membrosSub = [...new Set(ctx.membros())];
+        let subatividades = (s.subatividades || []).map((x) => ({ ...x }));
+        const caixaSubs = el('div', 'agenda-subatividades-editor');
+        const desenharSubs = () => {
+          const secoes = subatividades.map((x, n) => {
+            const t = U.entrada('text', x.titulo || '', { maxLength: 200, placeholder: 'Ex.: Ligar para a empresa' });
+            t.oninput = () => { x.titulo = t.value; };
+            const linhaT = P.linhaDe('Subatividade', t);
+            t.setAttribute('aria-label', 'Subatividade ' + (n + 1));
+            const ex = U.seletor(membrosSub.map((id) => [id, A.nomePessoa(id)]), x.executorId || '', 'O executor da atividade');
+            ex.onchange = () => { x.executorId = ex.value; };
+            const linhaEx = P.linhaDe('Executor', ex);
+            ex.setAttribute('aria-label', 'Executor da subatividade ' + (n + 1));
+            const d = U.roletaNumero({ rotulo: 'Dias depois da data da subatividade ' + (n + 1), titulo: 'Dias depois', min: 0, max: 365, valor: x.prazoDias === null || x.prazoDias === undefined ? '' : String(x.prazoDias) });
+            const ajustarDias = () => { const v = d.valor(); x.prazoDias = v === null || v === undefined || v === '' ? null : Number(v); };
+            d.input.addEventListener('change', ajustarDias);
+            d.input.addEventListener('input', ajustarDias);
+            const linhaD = P.linhaDe('Dias depois da data', d.input);
+            d.input.setAttribute('aria-label', 'Dias depois da data da subatividade ' + (n + 1));
+            linhaD.append(d.painel);
+            P.abreAoTocarNaLinha(linhaD, d.input, d.painel);
+            const h = U.campoHora({ rotulo: 'Hora da subatividade ' + (n + 1), valor: x.prazoHora || '' });
+            h.input.addEventListener('change', () => { x.prazoHora = h.input.value; });
+            h.input.addEventListener('input', () => { x.prazoHora = h.input.value; });
+            const linhaH = P.abreAoTocarNaLinha(P.linha('Hora', h.caixa, h.painel), h.input, h.painel);
+            const tirar = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-perigo');
+            tirar.type = 'button';
+            tirar.setAttribute('aria-label', 'Tirar subatividade ' + (n + 1));
+            tirar.append(el('span', 'transferencia-linha-rotulo', 'Tirar subatividade'));
+            tirar.onclick = () => { subatividades.splice(n, 1); desenharSubs(); };
+            return P.secao('Subatividade ' + (n + 1) + (x.concluida ? ' · feita' : ''), P.quadro(linhaT, linhaEx, linhaD, linhaH, tirar));
+          });
+          const add = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-adicionar');
+          add.type = 'button';
+          const mais = el('span', 'transferencia-circulo');
+          mais.setAttribute('aria-hidden', 'true');
+          mais.innerHTML = svg(PATH_MAIS_SVG);
+          add.append(el('span', 'transferencia-linha-rotulo', 'Adicionar subatividade'), mais);
+          add.onclick = () => { subatividades.push({ titulo: '', executorId: '', prazoDias: null, prazoHora: '', concluida: false }); desenharSubs(); };
+          caixaSubs.replaceChildren(...secoes, P.secao(subatividades.length ? '' : 'Subatividades', P.quadro(add),
+            U.nota('Atividade dentro desta atividade, com executor e prazo próprios. Quando todas terminam (e as ações chegam na quantidade), a atividade conclui sozinha.')));
+        };
+        desenharSubs();
         c.append(
           P.secao('Quem faz', P.quadro(P.linhaDe('Executor', executor), linhaSup), U.nota('O executor conclui a atividade; o supervisor acompanha e avalia a execução.')),
           caixaAcoes,
+          caixaSubs,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
         );
-        return { executor, dias, hora, sup: () => [...sup], acoes: () => acoes };
+        return { executor, dias, hora, sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
       },
       aplicar: (c) => {
         if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
         const semAcao = c.acoes().findIndex((a) => !a.acao);
         if (semAcao >= 0) return 'Escolha a ação ' + (semAcao + 1) + ' (ou tire a ação).';
+        const semNome = c.subatividades().findIndex((x) => !String(x.titulo || '').trim());
+        if (semNome >= 0) return 'Escreva a subatividade ' + (semNome + 1) + ' (ou tire a subatividade).';
+        const horaRuim = c.subatividades().findIndex((x) => x.prazoHora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(x.prazoHora));
+        if (horaRuim >= 0) return 'Hora da subatividade ' + (horaRuim + 1) + ' inválida. Use HH:MM.';
         s.executorId = c.executor.value;
         s.supervisorIds = c.sup().filter((id) => id !== s.executorId);
         const d = c.dias.valor();
         s.prazoDias = d === null || d === undefined || d === '' ? (c.hora.input.value ? 0 : null) : Number(d);
         s.prazoHora = c.hora.input.value || '';
         s.acoes = c.acoes().map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' }));
+        s.subatividades = c.subatividades().map((x) => ({ ...x, titulo: String(x.titulo || '').trim(), prazoDias: x.prazoHora && (x.prazoDias === null || x.prazoDias === undefined) ? 0 : x.prazoDias }));
         depois();
         return undefined;
       },

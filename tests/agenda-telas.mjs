@@ -1111,27 +1111,79 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await chat.getByLabel('Mensagem (Enter envia)').fill('Preciso de alguém para ligar para a empresa.');
   await chat.getByLabel('Mensagem (Enter envia)').press('Enter');
   await chat.locator('.agenda-chat-texto', { hasText: 'Preciso de alguém' }).waitFor();
-  await chat.getByRole('button', { name: 'Criar atividade pelo chat' }).click();
+  // No chat de uma atividade, o "+" cria uma subatividade dentro dela (P-58, 30/11/2026).
+  await chat.getByRole('button', { name: 'Criar subatividade pelo chat' }).click();
   const nova = q.locator('dialog.agenda-dialog[open]').last();
-  await nova.getByLabel('Atividade', { exact: true }).fill('Ligar para a empresa');
+  await nova.getByLabel('Subatividade', { exact: true }).fill('Ligar para a empresa');
   await nova.getByLabel('Executor', { exact: true }).selectOption({ label: ADMIN.nome + ' (gestor)' });
   await nova.locator('.people-save-control').click();
-  await chat.locator('.agenda-chat-texto', { hasText: 'Nova atividade: "Ligar para a empresa"' }).waitFor({ timeout: 15000 });
-  ok(true, 'O executor cria a atividade pelo chat e o aviso aparece na conversa');
-  await q.waitForFunction(() => (CicluzAgendaDados.dados.itens.find((i) => i.titulo === 'Reforma da sala') || { subtarefas: [] }).subtarefas.some((s) => s.titulo === 'Ligar para a empresa'), null, { timeout: 15000 });
-  ok(true, 'A atividade nova entrou no compromisso');
+  await chat.locator('.agenda-chat-texto', { hasText: 'Nova subatividade: "Ligar para a empresa"' }).waitFor({ timeout: 15000 });
+  ok(true, 'O executor cria a subatividade pelo chat da atividade e o aviso aparece na conversa');
+  await q.waitForFunction(() => ((CicluzAgendaDados.dados.itens.find((i) => i.titulo === 'Reforma da sala') || { subtarefas: [] }).subtarefas[0] || { subatividades: [] }).subatividades.some((s) => s.titulo === 'Ligar para a empresa'), null, { timeout: 15000 });
+  ok(true, 'A subatividade nova entrou na atividade');
   await q.close();
 
   // O gestor vê a conversa na aba Mensagens, com as não lidas, e abre o chat dela.
   await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'mensagens'; CicluzAgenda.abrir(''); });
   const conversa = p.locator('.agenda-conversa-linha', { hasText: 'Mudar o roteador' });
   await conversa.waitFor({ timeout: 15000 });
-  ok((await conversa.textContent()).includes('Nova atividade') && await conversa.locator('.agenda-novas').count() === 1, 'A aba Mensagens mostra o chat da atividade com a última mensagem e as não lidas');
+  ok((await conversa.textContent()).includes('Nova subatividade') && await conversa.locator('.agenda-novas').count() === 1, 'A aba Mensagens mostra o chat da atividade com a última mensagem e as não lidas');
   await conversa.click();
   await p.locator('dialog.agenda-chat-dialog[open] .agenda-chat-texto', { hasText: 'Preciso de alguém' }).waitFor();
   ok(true, 'Tocar na conversa abre o chat da atividade');
   await p.locator('dialog.agenda-chat-dialog[open]').evaluate((d) => d.close());
   await p.evaluate(() => { CicluzAgenda.estado.visao = 'listas'; });
+  await limparAgenda(p);
+  await p.close();
+}
+
+/* ---------- 5g) Subatividades (P-58, Zé 30/11/2026) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const criado = await p.evaluate(async (r) => CicluzAgendaDados.salvarItem('', {
+    titulo: 'Reforma da sala', listaId: 'lista-diretor-operacoes', pessoas: [{ id: r, ver: true }],
+    subtarefas: [{ titulo: 'Mudar o roteador', subatividades: [{ titulo: 'Ligar para a empresa', executorId: r }] }],
+  }), RESP_UM.id);
+  ok(!criado.erro, 'Compromisso com atividade e subatividade criado' + (criado.erro ? ': ' + criado.erro : ''));
+  let c = await item(p, 'Reforma da sala');
+  ok(c.subtarefas[0].subatividades[0].executorId === RESP_UM.id && c.subtarefas[0].executorId === c.criadoPor, 'A subatividade tem o seu executor; a atividade fica com o gestor');
+
+  // O gestor acrescenta uma subatividade pela janela da atividade (executor = o da atividade).
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  await dialogo(p).getByRole('button', { name: 'Adicionar subatividade' }).click();
+  await dialogo(p).getByLabel('Subatividade 2', { exact: true }).fill('Comprar cabo');
+  await confirmar(p);
+  await confirmar(p);
+  await confirmar(p);
+  c = await item(p, 'Reforma da sala');
+  ok(c.subtarefas[0].subatividades.map((x) => x.titulo).join('|') === 'Ligar para a empresa|Comprar cabo', 'A janela da atividade acrescenta subatividade');
+
+  // O executor da subatividade conclui com a foto (sem tela); a outra é do gestor.
+  const q = await abrirPagina(1024, 844, RESP_UM);
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Reforma da sala'); return i && i.subtarefas[0].subatividades.length === 2; }, null, { timeout: 15000 }).catch(() => q.evaluate(() => CicluzAgendaDados.atualizar(true)));
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Reforma da sala'); return i && i.subtarefas[0].subatividades.length === 2; }, null, { timeout: 15000 });
+  await q.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linha = q.locator('.agenda-item', { hasText: 'Reforma da sala' }).first();
+  await linha.waitFor({ timeout: 15000 });
+  await linha.locator('.agenda-expandir').click();
+  ok(await q.locator('.agenda-subatividade').count() === 2, 'A lista mostra as subatividades abaixo da atividade');
+  ok(await q.getByRole('button', { name: 'Concluir Comprar cabo' }).isDisabled(), 'Quem não é executor da subatividade (nem da atividade) não a conclui');
+  await q.getByRole('button', { name: 'Concluir Ligar para a empresa' }).click();
+  const prova = q.locator('dialog.agenda-dialog[open]').last();
+  ok((await prova.textContent()).includes('Prova da subatividade'), 'Sem tela, concluir a subatividade pede a prova');
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  await prova.locator('.transferencia-opcao > .transferencia-linha-acao').click();
+  const [seletor] = await Promise.all([q.waitForEvent('filechooser'), q.locator('.transferencia-folha-op', { hasText: 'Anexar imagem' }).click()]);
+  await seletor.setFiles({ name: 'ligou.png', mimeType: 'image/png', buffer: PNG });
+  await prova.locator('.transferencia-anexo').first().waitFor();
+  await prova.locator('.people-save-control').click();
+  await q.waitForFunction(() => { const i = CicluzAgendaDados.dados.itens.find((x) => x.titulo === 'Reforma da sala'); return i && i.subtarefas[0].subatividades[0].concluida; }, null, { timeout: 20000 });
+  c = await item(q, 'Reforma da sala');
+  ok(c.subtarefas[0].subatividades[0].concluidaPor === RESP_UM.id && !c.subtarefas[0].concluida, 'A subatividade conclui; a atividade espera a outra');
+  await q.close();
   await limparAgenda(p);
   await p.close();
 }
