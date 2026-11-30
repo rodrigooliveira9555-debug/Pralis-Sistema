@@ -152,7 +152,11 @@
    * O estado vive na sessão (por chave), então as telas que se redesenham sozinhas (Turno) não reabrem o bloco.
    */
   const recolhidos = new Set();
-  function recolhivel(secao, chave) {
+  const vistos = new Set();
+  function recolhivel(secao, chaveBase, aberta = false) {
+    // Todo bloco recolhível nasce RECOLHIDO quando o caixa abre (P-66, Washington, 30/11/2026); a chave leva o id do caixa, então um caixa novo recomeça recolhido. aberta=true nasce aberto.
+    const chave = (C.estado.abertura ? C.estado.abertura.caixaId : '') + '|' + chaveBase;
+    if (!vistos.has(chave)) { vistos.add(chave); if (!aberta) recolhidos.add(chave); }
     const cab = secao.querySelector('.compras-secao-cab');
     const seta = U.el('button', 'caixa-seta');
     seta.type = 'button';

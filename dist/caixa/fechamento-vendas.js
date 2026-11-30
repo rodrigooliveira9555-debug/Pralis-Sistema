@@ -20,7 +20,7 @@
 
   /** A etapa devolve a lista de grupos (nós) que a tela coloca no formulário. */
   function etapa1(f) {
-    return [...blocoContagem(f), ...blocoFolha(f), ...blocoGerar(f)];
+    return [...blocoContagem(f), ...blocoFolha(f)];
   }
 
   function blocoContagem(f) {
@@ -113,59 +113,30 @@
     return nos;
   }
 
-  /** Pendências para gerar o relatório (recalculadas sem redesenhar a tela: o botão não pode trocar de lugar entre o foco e o clique). */
+  /** Pendências para conferir a maquininha (recalculadas sem redesenhar a tela: o botão não pode trocar de lugar entre o foco e o clique). */
   function pendenciasGerar(f) {
     const c = f.contagem;
     const fo = f.folha;
     const p = [];
     if (!fo.anexo) p.push('Anexe o relatório de fechamento do PDV.');
-    if (centavos(c.especie) === null || centavos(c.moedas) === null) p.push('Informe cédulas e moedas no passo 1 para gerar o relatório.');
-    if (K.corrigindoContagem && K.justContagem.trim().length < 5) p.push('Explique por que a contagem mudou para gerar de novo.');
+    if (centavos(c.especie) === null || centavos(c.moedas) === null) p.push('Informe cédulas e moedas na contagem do dinheiro.');
+    if (K.corrigindoContagem && K.justContagem.trim().length < 5) p.push('Explique por que a contagem mudou.');
     if (fo.campos && !fo.travados && fo.correcao.trim().length < 5) p.push('Explique por que o valor da folha mudou (mínimo 5 letras).');
     return p;
   }
 
-  function blocoGerar(f) {
-    const c = f.contagem;
-    const filhos = [];
-    if (f.relatorioGerado) {
-      const r = C.resumo();
-      filhos.push(quadro(linhaSituacao('Situação', 'Relatório gerado', 'positivo'), linhaLeitura('Vendas', String(C.estado.turno.vendas.length)), linhaLeitura('Total vendido', moeda(r.entradas)),
-        linhaLeitura('Vendas canceladas', String(C.estado.turno.canceladas.length)), linhaLeitura('Contagem registrada', moeda(c.registrada.total))),
-      U.nota('As vendas canceladas não entram nos totais.'));
-    }
-    const lista = el('ul', 'caixa-lista-pend');
-    const b = botao(f.relatorioGerado ? 'Gerar de novo' : 'Gerar relatório de vendas', gerarRelatorio, 'btn');
-    K.gerarRefresh = () => {
-      const p = pendenciasGerar(f);
-      lista.replaceChildren(...p.map((t) => el('li', null, t)));
-      lista.hidden = !p.length;
-      b.disabled = p.length > 0;
-    };
-    K.gerarRefresh();
-    filhos.push(lista);
-    const msg = el('div', 'caixa-pendencias');
-    msg.setAttribute('role', 'alert');
-    if (K.erroGerar) msg.append(el('b', null, K.erroGerar));
-    filhos.push(msg);
-    const acoes = el('div', 'caixa-acoes');
-    acoes.append(b);
-    filhos.push(acoes);
-    return [secao('3 · Gerar relatório de vendas', ...filhos)];
-  }
-
-  async function gerarRelatorio() {
+  /**
+   * "Conferir maquininha" já conclui a etapa 1 (P-66, Washington, 30/11/2026): não há mais "Gerar relatório de vendas". Registra a contagem (com o esperado congelado neste instante),
+   * lê na API os totais do PDV para cruzar com o relatório do PDV e marca o relatório como gerado. Devolve a mensagem de erro ou null.
+   */
+  async function concluirEtapa1() {
     const f = C.estado.fechamento;
     const c = f.contagem;
-    K.erroGerar = '';
     const especie = centavos(c.especie), moedas = centavos(c.moedas);
     const total = especie + moedas;
-    if (f.contagem.registrada && total !== f.contagem.registrada.total && K.justContagem.trim().length < 5) {
-      K.erroGerar = 'A contagem física já foi registrada. Para corrigir, explique o motivo.';
-      return K.atualizar();
-    }
+    if (c.registrada && total !== c.registrada.total && K.justContagem.trim().length < 5) return 'A contagem física já foi registrada. Para corrigir, explique o motivo.';
     const a = C.estado.abertura;
-    f.totaisApi = await C.lerTotaisDoPdv(a.pdv, a.abertoEm); // P-66: os valores do PDV para cruzar com a folha vêm da API de vendas
+    f.totaisApi = await C.lerTotaisDoPdv(a.pdv, a.abertoEm); // os valores do PDV para cruzar com o relatório vêm da API de vendas
     const esperado = C.resumo().saldo; // congelado neste instante
     const correcoes = c.registrada ? c.registrada.correcoes.slice() : [];
     if (c.registrada && total !== c.registrada.total) correcoes.push({ de: c.registrada.total, para: total, justificativa: K.justContagem.trim() });
@@ -173,10 +144,11 @@
     f.relatorioGerado = true;
     K.corrigindoContagem = false;
     K.justContagem = '';
-    U.avisar('Relatório de vendas gerado. A contagem foi registrada.');
-    K.atualizar();
+    return null;
   }
 
+  P.pendenciasEtapa1 = pendenciasGerar;
+  P.concluirEtapa1 = concluirEtapa1;
 
   P.etapa1 = etapa1;
 })();

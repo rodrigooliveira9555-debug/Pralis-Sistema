@@ -54,33 +54,16 @@
         // O quadro do valor é o primeiro item e fica fixo no topo: a linha repetida do cabeçalho sai e o texto vira nota no formulário.
         const sub = dlg.querySelector('.compras-dialog-sub');
         if (sub) sub.remove();
-
-        // Valor total: o quadro grande, na cor da origem. Embaixo dele, a soma de dinheiro físico + moedas contra o valor total.
+        // Só o VALOR TOTAL (P-66, Washington, 30/11/2026): sem a composição de dinheiro físico e moedas.
         const total = entrada('text', '', { inputMode: 'decimal', placeholder: 'R$ 0,00', autocomplete: 'off' });
-        const valor = C.quadroValor('Valor total *', total, () => conferir());
+        const valor = C.quadroValor('Valor total *', total, null);
         total.setAttribute('aria-label', 'Valor total');
-        const lFisico = C.linhaDinheiro('Dinheiro físico (R$)', '', () => conferir());
-        const lMoedas = C.linhaDinheiro('Moedas (R$)', '', () => conferir());
-        const fisico = lFisico.input;
-        const moedas = lMoedas.input;
-        // A conta é a da regra: dinheiro + moedas precisam fechar o valor total. Sinal + palavra, nunca só cor.
-        const conferir = () => {
-          const v = centavos(total.value);
-          const d = centavos(fisico.value) || 0;
-          const m = centavos(moedas.value) || 0;
-          if (v === null || (!fisico.value.trim() && !moedas.value.trim())) { valor.resumo.textContent = ''; return; }
-          const dif = d + m - v;
-          valor.resumo.textContent = dif === 0 ? '✓ Dinheiro e moedas somam o valor total.'
-            : dif < 0 ? '▼ Faltam ' + moeda(-dif) + ' para somar o valor total.' : '▲ Passam ' + moeda(dif) + ' do valor total.';
-        };
-        const gComposicao = C.grupo('Composição', [lFisico.no, lMoedas.no], U.nota(AJUDA), U.nota('Dinheiro físico e moedas precisam somar o valor total.'));
-
         let lacre = null;
         let gLacre;
         if (bolsas.length) {
           const l = C.linhaEscolha('Lacre disponível', bolsas, '', null, true);
           lacre = l.controle;
-          gLacre = C.grupo('Lacre', [l.no], U.nota('Confira fisicamente o número antes de fechar a bolsa.'));
+          gLacre = C.grupo('Lacre', [l.no], U.nota(AJUDA), U.nota('Confira fisicamente o número antes de fechar a bolsa.'));
         } else {
           gLacre = C.pecas().secao('Lacre', U.nota('Nenhum lacre disponível. Solicite à Tesouraria.'));
         }
@@ -89,18 +72,16 @@
         const gObs = C.grupo('Observação', [C.linhaCampo('Observação (opcional)', obs)]);
         // Só a Gerência vê o teto; o operador recebe a recusa sem o número.
         const notas = C.estado.perfil === 'gerente' ? [U.nota('Disponível para retorno: ' + moeda(C.resumo().saldoLivre) + '.')] : [];
-        form.append(C.formulario(valor.no, gComposicao, gLacre, gResponsavel, gObs, ...notas));
-        return { total, fisico, moedas, lacre, obs };
+        form.append(C.formulario(valor.no, gLacre, gResponsavel, gObs, ...notas));
+        return { total, lacre, obs };
       },
       salvar: (c) => {
         const valor = centavos(c.total.value);
-        const especie = centavos(c.fisico.value) || 0;
-        const moedas = centavos(c.moedas.value) || 0;
         if (!valor) return 'Informe o valor total da sangria, maior que zero.';
-        if (especie + moedas !== valor) return 'Dinheiro físico e moedas precisam somar o valor total.';
         if (!c.lacre || !c.lacre.value) return 'Escolha o lacre da sangria.';
         if (valor > C.resumo().saldoLivre) return 'Valor acima do disponível no caixa.';
-        C.registrarSangria({ valor, especie, moedas, lacre: c.lacre.value, obs: c.obs.value.trim(), responsavel: e.abertura.responsavel });
+        // Sem composição informada: o valor todo conta como dinheiro; a Tesouraria conta dinheiro e moedas na conferência (contagem cega).
+        C.registrarSangria({ valor, especie: valor, moedas: 0, lacre: c.lacre.value, obs: c.obs.value.trim(), responsavel: e.abertura.responsavel });
         U.avisar('Sangria de ' + moeda(valor) + ' registrada com o lacre ' + c.lacre.value + '.');
         atualizar();
       },
