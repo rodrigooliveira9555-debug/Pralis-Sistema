@@ -52,7 +52,7 @@ porque branco sobre #eab308 não passa no contraste.
   nele ao confirmar (`abrirCaixa`); "Recomeçar a demonstração" limpa tudo (`reiniciar`). Nenhuma
   tela guarda estado próprio do turno.
 - **Turno** (`dist/caixa/turno.js`, card "Turno do caixa"):
-  - Recebimentos pendentes (base `CaixaRecebimentosSemLacre`): quem confirma é o **operador**;
+  - Recebimentos pendentes (base `CaixaRecebimentosSemLacre`; fica **no fim do Turno, antes de Encerrar turno**, só quando há pendência): quem confirma é o **operador**;
     "da Gerência" quer dizer que a Gerência enviou o dinheiro. "Confirmar recebimento" e "Não recebi"
     (com confirmação). Só entra no saldo depois de confirmado.
   - Controle do PDV (base `CaixaIndisponibilidadeDialog`): 8 motivos do principal, "Outro" exige

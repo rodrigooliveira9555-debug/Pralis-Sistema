@@ -59,8 +59,9 @@
     const r = C.resumo();
     conteudo.replaceChildren(
       ...blocoMensagensGerencia(),
-      ...(r.pendentes.length ? [blocoRecebimentos(r.pendentes)] : []),
-      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoSangrias(), blocoSaidas(), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []), blocoAcoes(r)
+      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoSangrias(), blocoSaidas(), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []),
+      // Recebimentos pendentes ficam no fim, logo antes de Encerrar turno: é o que resta resolver antes de fechar o caixa (P-66, Washington, 30/11/2026)
+      ...(r.pendentes.length ? [blocoRecebimentos(r.pendentes)] : []), blocoAcoes(r)
     );
   }
 
