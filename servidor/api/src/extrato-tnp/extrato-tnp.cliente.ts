@@ -79,16 +79,21 @@ export async function buscarExtrato(
   }
   if (resposta.status === 400) {
     const corpo = objeto(await resposta.json().catch(() => ({})));
-    throw new ErroDominio(
-      String(corpo.mensagem ?? "Período inválido."),
-      400,
-      "EXTRATO_PERIODO_INVALIDO",
-    );
+    throw new ErroDominio(mensagemDoColetor(corpo.mensagem), 400, "EXTRATO_PERIODO_INVALIDO");
   }
   if (!resposta.ok) throw indisponivel(`status ${resposta.status}`);
   const corpo = objeto(await lerJsonLimitado(resposta));
   if (corpo.ok !== true) throw indisponivel("resposta inválida");
   return extratoDoColetor(corpo);
+}
+
+// B12: o texto vem de um serviço externo e vai para a tela. Só texto curto, sem marcação nem caractere de
+// controle; qualquer outra coisa vira a mensagem padrão.
+function mensagemDoColetor(valor: unknown): string {
+  if (typeof valor !== "string") return "Período inválido.";
+  const texto = valor.trim();
+  const controle = [...texto].some((letra) => letra.charCodeAt(0) < 32 || letra.charCodeAt(0) === 127);
+  return texto && texto.length <= 160 && !controle && !/[<>]/.test(texto) ? texto : "Período inválido.";
 }
 
 // 31 dias de extrato cabem com folga em 5 MB; acima disso a resposta é recusada sem ser lida inteira na memória.
