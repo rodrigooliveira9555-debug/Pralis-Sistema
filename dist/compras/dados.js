@@ -329,7 +329,7 @@
     return s ? g.nome + ' › ' + s.nome : g.nome;
   }
 
-  /** Locais do cadastro Área / Setor / Local do S2 (texto), com os locais usados nos exemplos. */
+  /** Locais do cadastro Área / Setor do S2 (texto), com os locais usados nos exemplos. */
   function locais() {
     const nomes = new Set();
     try {
@@ -342,15 +342,15 @@
     return [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }
 
-  /** Árvore Área › Setor › Local › Sublocal salva (cicluz-location-tree-v1), como está. */
+  /** Árvore Área › Setor › Subsetor salva (cicluz-location-tree-v1), como está. */
   function arvoreLocais() {
     try { return JSON.parse(localStorage.getItem('cicluz-location-tree-v1') || '[]'); } catch (e) { return []; }
   }
   /** Nós da árvore com o caminho completo; o vínculo do produto é pelo id do nó (localId). */
   const nosLocais = () => window.CicluzProdutoImportacao.nosDaArvore(arvoreLocais()).map((n) => ({ id: n.id, nome: n.nome, caminho: n.caminho.join(' › ') }));
   /**
-   * LUGARES do produto (Rodrigo, 29/11/2026 — Organograma Multifuncional, PROJECT_BRAIN/11 P-62): o produto pode estar em vários setores, locais e
-   * sublocais (nunca na área). É um dado do PRÓPRIO produto (`lugarIds`, ids da árvore Área › Setor › Local), editado no cadastro do produto e no
+   * LUGARES do produto (Rodrigo, 29/11/2026 — Organograma Multifuncional, PROJECT_BRAIN/11 P-62): o produto pode estar em vários setores e
+   * subsetores (nunca na área). É um dado do PRÓPRIO produto (`lugarIds`, ids da árvore Área › Setor › Subsetor), editado no cadastro do produto e no
    * organograma — um dado só. Produto gravado antes, sem `lugarIds`: os lugares vêm, só na leitura, do setor de estoque (localId) e dos setores e
    * locais de venda cujo nome bate com um lugar da árvore; ficam gravados na próxima vez que o produto for salvo. Os textos que não batem não mudam.
    */

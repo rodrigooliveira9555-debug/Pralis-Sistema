@@ -211,7 +211,7 @@
     var itens = dadosDoAparelho(chaves);
     var bytes = itens.reduce(function (soma, item) { return soma + new Blob([item.valor]).size; }, 0);
     var texto = itens.length
-      ? 'Este aparelho tem ' + itens.length + ' conjuntos de dados (' + tamanhoLegivel(bytes) + '): cadastros financeiros, contas, cargos, locais e organograma.'
+      ? 'Este aparelho tem ' + itens.length + ' conjuntos de dados (' + tamanhoLegivel(bytes) + '): cadastros financeiros, contas, cargos, áreas e setores e organograma.'
       : 'Este aparelho não tem dados salvos. O sistema começará com os dados padrão.';
     mostrarEstado('Importação inicial', texto,
       'Faça isto só no aparelho com os dados certos (o iPad em uso). Depois da importação, todos os aparelhos passam a usar o que estiver no servidor. Isto acontece uma vez só.',

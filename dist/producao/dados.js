@@ -61,7 +61,7 @@
   /* ---------- Integrações (só leitura) ---------- */
   const C = () => window.CicluzComprasDados;
 
-  /** Nós da árvore Área / Setor / Local com o caminho completo; o vínculo é pelo id do nó. */
+  /** Nós da árvore Área / Setor com o caminho completo; o vínculo é pelo id do nó. */
   function locais() {
     const r = [];
     try {

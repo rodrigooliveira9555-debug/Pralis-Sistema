@@ -1818,7 +1818,7 @@
    * Campo de escolha única em árvore (23/11/2026, Zé: no lugar dos seletores comuns de grupo e subgrupo). Parece um campo, mostra o
    * que foi escolhido e, ao tocar, abre a janela em árvore (seletorArvore, modo único). É um botão com .value (o id do nó, ou '') que
    * dispara "change" quando a escolha muda. obrigatorio: Confirmar sem nada marcado é recusado.
-   * janela(atual, escolher) e texto(valor): para árvores com janela própria (áreas, setores e locais: CicluzLocationTree.janelaUnica);
+   * janela(atual, escolher) e texto(valor): para árvores com janela própria (áreas e setores: CicluzLocationTree.janelaUnica);
    * texto devolve o que o campo mostra, ou '' quando o valor não existe mais.
    */
   function campoArvore({ rotulo, titulo, sigla, cores, iconeFolha, rotuloBusca, vazio, nos, valor = '', textoVazio = 'Selecione', obrigatorio = false, janela, texto: textoDe }) {
@@ -1861,7 +1861,7 @@
     return b;
   }
   /**
-   * Campo de UM local da árvore Área › Setor › Local (23/11/2026, Zé): o mesmo campo do grupo, abrindo a janela de áreas, setores e
+   * Campo de UM local da árvore Área › Setor › Subsetor (23/11/2026, Zé): o mesmo campo do grupo, abrindo a janela de áreas, setores e
    * locais (CicluzLocationTree.janelaUnica). .value = id do nó, ou "txt:nome" para o texto antigo sem nó (aparece com o aviso).
    * Para quem grava o NOME (área do produto, filtros): campoLocal.nomeGravado(campo) devolve o nome a gravar.
    */

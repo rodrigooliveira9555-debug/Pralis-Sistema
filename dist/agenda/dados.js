@@ -61,7 +61,7 @@
       // Tela ligada (ícone roxo de agendar / tarefa criada por uma tela): a tarefa abre essa tela.
       vinculoTela: c.vinculoTela || '', vinculoTitulo: c.vinculoTitulo || '', vinculoRef: c.vinculoRef || '',
       acaoTela: c.acaoTela || '', acaoQuantidade: c.acaoQuantidade || null, acaoFeitas: c.acaoFeitas || 0,
-      // Área (P-58): nó do DES - Área / Setor / Local, pelo id ('' = nenhuma).
+      // Área (P-58): nó do DES - Área / Setor, pelo id ('' = nenhuma).
       areaId: c.areaId || '',
       // O gestor é quem criou: o nome da tela continua `criadoPor`.
       criadoEm: c.criadoEm, criadoPor: c.gestorId, atualizadoEm: c.atualizadoEm, versao: c.versao, acesso: c.acesso || NADA,

@@ -1,9 +1,9 @@
 /*
  * DES - Organograma Multifuncional (Rodrigo, 27/11/2026) — REAL e FONTE ÚNICA desde 29/11/2026 (PROJECT_BRAIN/11, P-62).
  * O organograma NÃO tem cadastro próprio: tudo o que ele mostra é escolha do que já existe, por id.
- *  - Lugares: os itens de DES - Área / Setor / Local (cicluz-location-tree-v1), na hierarquia Área › Setor › Local › Sublocal. "Novo setor" etc. abre a
+ *  - Lugares: os itens de DES - Área / Setor (cicluz-location-tree-v1), na hierarquia Área › Setor › Subsetor. "Novo setor" etc. abre a
  *    janela do próprio cadastro; "Tirar do organograma" só esconde o lugar aqui (o cadastro não muda) e "Mostrar" o traz de volta.
- *  - No setor, local e sublocal (nunca na área): CARGO (do cadastro de Cargos, gravado como posto no lugar, com UM Horário / Escala, contratação e forma
+ *  - No setor e subsetor (nunca na área): CARGO (do cadastro de Cargos, gravado como posto no lugar, com UM Horário / Escala, contratação e forma
  *    de pagamento), PATRIMÔNIO (o bem tem um lugar só: o localId dele) e PRODUTO (vários lugares: lugarIds do próprio produto).
  *  - Dentro do cargo: a PESSOA (do cadastro de colaboradores: grava nela o cargo, o lugar e o horário do cargo; uma pessoa num lugar só).
  * O mapa mostra só os lugares; tocar no lugar abre Cargos, Patrimônio e Produtos; tocar no cargo abre o horário e as pessoas.
@@ -124,7 +124,7 @@
   const NAO_SALVOU = 'Não foi possível salvar neste aparelho. Nada foi alterado.';
   /** Lugares ativos do cadastro, na ordem dele. */
   const lugaresAtivos = () => (LT() && LT().lugares ? LT().lugares() : []).filter((l) => !l.inativo);
-  const nomeNivel = (nivel) => ['Área', 'Setor', 'Local', 'Sublocal'][nivel - 1] || '';
+  const nomeNivel = (nivel) => ['Área', 'Setor', 'Subsetor', 'Subsetor'][nivel - 1] || '';
   const COM_VINCULO = (l) => l && l.nivel > 1; // na área não entra cargo, patrimônio nem produto
   const nomeDoProduto = (p) => p.nomeCatalogo || p.descricao || 'Produto';
   const nomeDoCargo = (id) => { const c = cargosReais().find((x) => String(x.id) === String(id)); return c ? c.nome : 'Cargo fora do cadastro'; };
@@ -232,7 +232,7 @@
           grupos.push(grupo(l, 'mover', 'Cargos a mover', ICONE_CARGO, l.cargoIds.map((c) => item({ id: 'a:' + l.id + ':' + c, tipo: 'mover', nome: nomeDoCargo(c), cargoId: c, lugar: l, icone: ICONE_CARGO, meta: 'Mover para um setor' }))));
         }
       }
-      const resumo = [fs.length && l.nivel < 4 ? fs.length + ' ' + (fs.length === 1 ? nomeNivel(l.nivel + 1).toLowerCase() : ['setores', 'locais', 'sublocais'][l.nivel - 1]) : '',
+      const resumo = [fs.length && l.nivel < 4 ? fs.length + ' ' + (fs.length === 1 ? nomeNivel(l.nivel + 1).toLowerCase() : ['setores', 'subsetores', 'subsetores'][l.nivel - 1]) : '',
         COM_VINCULO(l) && l.postos.length ? l.postos.length + (l.postos.length === 1 ? ' cargo' : ' cargos') : ''].filter(Boolean).join(' · ');
       return tamanho({ id: 'l:' + l.id, tipo: 'lugar', ref: l, nome: l.nome, sigla: l.sigla, temFilhos: COM_VINCULO(l) || l.cargoIds.length > 0, meta: nomeNivel(l.nivel) + (resumo ? ' · ' + resumo : ''), filhos: [...grupos, ...fs.map(lugar)] });
     };
@@ -311,7 +311,7 @@
   function barraDoTopico(t, d) {
     const barra = el('div', 'org-mapa-topico'); barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Tópico selecionado: ' + t.nome);
     const nome = el('div', 'org-mapa-topico-nome'); nome.append(el('small', null, 'Selecionado'), el('b', null, t.nome));
-    if (t.tipo === 'lugar' && !COM_VINCULO(t.ref)) nome.append(el('small', 'org-mapa-topico-dica', 'Na área entram setores; cargo, patrimônio e produto entram no setor, local ou sublocal.'));
+    if (t.tipo === 'lugar' && !COM_VINCULO(t.ref)) nome.append(el('small', 'org-mapa-topico-dica', 'Na área entram setores; cargo, patrimônio e produto entram no setor ou subsetor.'));
     const acoes = el('div', 'org-mapa-topico-acoes');
     acoesDe(t, d).forEach(([rotulo, acao, desenho]) => acoes.append(desenho ? redondo(rotulo, desenho, acao) : U.botaoTitulo(rotulo, rotulo, acao)));
     barra.append(nome, acoes);
@@ -340,7 +340,7 @@
   const SETA_ABRIR = '<path d="m6 9 6 6 6-6"/>'; const SETA_FECHAR = '<path d="m6 15 6-6 6 6"/>';
   const rotuloSetinha = (plano) => (plano.dir === 'abrir' ? 'Expandir mais um nível' : 'Recolher um nível');
   /** "+" delicado na borda do bloco (aparece com o mouse em cima e no bloco selecionado): à direita, um lugar novo ao lado (mesmo nível, mesmo
-   *  pai); embaixo, um lugar novo dentro. Abre o próprio cadastro DES - Área / Setor / Local. */
+   *  pai); embaixo, um lugar novo dentro. Abre o próprio cadastro DES - Área / Setor. */
   const podeCriarDentro = (t) => t.tipo === 'loja' || (t.tipo === 'lugar' && t.ref.nivel < 4);
   const podeCriarAoLado = (t) => t.tipo === 'lugar';
   const criarDentro = (t) => novoLugar(t.tipo === 'loja' ? null : t.ref);
@@ -468,12 +468,12 @@
   /** Tocar: seleciona e expande (ou recolhe) um nível do que está dentro. */
   function tocar(t) { selecionado = t.id; if (planoDaSetinha(t)) passoDaSetinha(t); else { render(); focarDesenho(); } }
 
-  /* ---------- Lugares: do cadastro DES - Área / Setor / Local ---------- */
+  /* ---------- Lugares: do cadastro DES - Área / Setor ---------- */
   function novoLugar(pai) {
     LT().editarLugar({ paiId: pai ? pai.id : null, aoSalvar: (id) => { if (pai) abertos.add('l:' + pai.id); selecionado = 'l:' + id; render(); } });
   }
   function tirarDoOrganograma(l) {
-    U.confirmar('Tirar ' + l.nome + ' do organograma?', 'Some só deste desenho, com o que está abaixo dele. O cadastro DES - Área / Setor / Local e os vínculos (cargos, patrimônio, produtos, pessoas) não mudam; "Mostrar" no tópico de cima traz de volta.', 'Tirar', () => {
+    U.confirmar('Tirar ' + l.nome + ' do organograma?', 'Some só deste desenho, com o que está abaixo dele. O cadastro DES - Área / Setor e os vínculos (cargos, patrimônio, produtos, pessoas) não mudam; "Mostrar" no tópico de cima traz de volta.', 'Tirar', () => {
       if (!LT().definirNoOrganograma(l.id, false)) return NAO_SALVOU;
       selecionado = l.paiId ? 'l:' + l.paiId : 'raiz'; U.avisar(l.nome + ' saiu do organograma.'); render(); return null;
     }, { cor: cor(), corTexto: COR_TEXTO });
@@ -556,7 +556,7 @@
       selecionado = 'l:' + l.id; U.avisar(nomeDoCargo(posto.cargoId) + ' saiu de ' + l.nome + '.'); render(); return null;
     }, { cor: cor(), corTexto: COR_TEXTO });
   }
-  /** Cargo que estava ligado direto na ÁREA (antes do organograma real): vai para um setor, local ou sublocal dela, como cargo sem horário. */
+  /** Cargo que estava ligado direto na ÁREA (antes do organograma real): vai para um setor ou subsetor dela, como cargo sem horário. */
   function moverCargoDaArea(area, cargoId, d) {
     const abaixo = []; const juntar = (paiId) => d.todos.filter((x) => x.paiId === paiId).forEach((x) => { abaixo.push(x); juntar(x.id); }); juntar(area.id);
     if (!abaixo.length) { U.avisar('Cadastre um setor em ' + area.nome + ' primeiro.'); return; }
@@ -710,7 +710,7 @@
     const trilhoEscala = el('div', 'org-barras-trilho');
     for (let m = ini; m <= fim; m += passo) { const tk = el('span', 'org-barras-hora', String(Math.floor(m / 60) % 24).padStart(2, '0') + 'h'); tk.style.setProperty('--pos', pct(m)); trilhoEscala.append(tk); }
     escala.append(el('div', 'org-barras-rotulo', ''), trilhoEscala); caixa.append(escala);
-    if (!linhas.length) caixa.append(U.vazio('Nenhum cargo nos lugares do organograma.', 'Vincule um cargo com horário num setor, local ou sublocal.'));
+    if (!linhas.length) caixa.append(U.vazio('Nenhum cargo nos lugares do organograma.', 'Vincule um cargo com horário num setor ou subsetor.'));
     const faixaLoja = (trilho) => { if (!loja) return; const a = min(loja.abre); const b = min(loja.fecha) > a ? min(loja.fecha) : 1440; const f = el('span', 'org-barras-loja'); f.style.setProperty('--ini', pct(a)); f.style.setProperty('--tam', ((b - a) / total * 100) + '%'); f.setAttribute('aria-hidden', 'true'); trilho.append(f); };
     const pedaco = (trilho, cls, a, b, texto) => {
       const partes = b > a ? [[a, b]] : [[a, 1440], [0, b]];

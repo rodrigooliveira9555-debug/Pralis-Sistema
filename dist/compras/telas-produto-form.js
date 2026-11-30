@@ -215,7 +215,7 @@
         // Alerta de vínculo (pedido do Rodrigo, 09/11/2026): some quando o grupo e o local da árvore são escolhidos.
         if (p) {
           const v = S.vinculo(p);
-          const falta = [v.semGrupo && 'grupo de mercadorias do S2', v.semLocal && 'local na árvore de locais (Setor de estoque)'].filter(Boolean);
+          const falta = [v.semGrupo && 'grupo de mercadorias do S2', v.semLocal && 'setor na árvore de áreas e setores (Setor de estoque)'].filter(Boolean);
           if (falta.length) form.append(Object.assign(el('p', 'compras-alerta tom-atencao compras-alerta-vinculo'), { textContent: 'Sem vínculo: falta ' + falta.join(' e ') + '. Escolha abaixo e salve.' }));
         }
         const alertas = el('div', 'compras-alertas');
@@ -308,19 +308,19 @@
         const sub = { get value() { return arvGrupo.value.split('|')[1] || ''; } };
         s2.append(campoP('Tipo', tipo), campoP('Grupo de mercadorias *', arvGrupo, DICAS.grupo, 'Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo.', 'grupoId'));
         const sLoja = sec('Desta loja', 'Estoque, pontos de venda e preço', eLoja);
-        // Setor de estoque e Área escolhidos na árvore Área › Setor › Local do S2, num campo que abre a janela de locais (23/11/2026,
+        // Setor de estoque e Área escolhidos na árvore Área › Setor › Subsetor do S2, num campo que abre a janela de locais (23/11/2026,
         // Zé: "igual ao grupo e subgrupo"). O dado gravado não muda: o setor pelo id do nó (localId; texto antigo sem nó continua como
         // "txt:" com o aviso) e a área pelo nome, como sempre foi.
         const valorSetor = p?.localId && nosLocais.some((n) => n.id === p.localId) ? p.localId : (p?.setorEstoque ? 'txt:' + p.setorEstoque : '');
-        const setor = U.campoLocal({ rotulo: 'Setor de estoque', titulo: 'Setor de estoque do produto', valor: valorSetor, textoVazio: 'Selecione o setor ou local' });
+        const setor = U.campoLocal({ rotulo: 'Setor de estoque', titulo: 'Setor de estoque do produto', valor: valorSetor, textoVazio: 'Selecione o setor' });
         const area = U.campoLocal({ rotulo: 'Área', titulo: 'Área do produto', valor: U.campoLocal.doNome(p?.areaEstoque), textoVazio: 'Selecione a área' });
         const areaGravada = () => U.campoLocal.nomeGravado(area);
-        // Lugares do produto (P-62, 29/11/2026): setores, locais e sublocais onde o produto está — o mesmo dado que o organograma liga.
+        // Lugares do produto (P-62, 29/11/2026): setores e subsetores onde o produto está — o mesmo dado que o organograma liga.
         const LT = window.CicluzLocationTree;
         const lugaresCampo = LT ? LT.campo({ selecionados: S.lugaresDoProduto(p || {}) }) : null;
         const linhaLugares = el('div', 'compras-campo compras-largo'); linhaLugares.append(el('span', 'compras-rotulo', 'Lugares do produto'));
         if (lugaresCampo) linhaLugares.append(lugaresCampo.box);
-        linhaLugares.append(el('small', 'profiles-note', 'Setores, locais e sublocais onde o produto está. É o mesmo vínculo do DES - Organograma Multifuncional.'));
+        linhaLugares.append(el('small', 'profiles-note', 'Setores e subsetores onde o produto está. É o mesmo vínculo do DES - Organograma Multifuncional.'));
         /** Só os lugares mais de dentro: a janela marca também os níveis de cima, e a área não recebe produto. */
         const lugaresGravados = () => {
           if (!lugaresCampo) return p && Array.isArray(p.lugarIds) ? p.lugarIds : S.lugaresDoProduto(p || {});
@@ -345,7 +345,7 @@
         const saldo = entrada('text', p ? D.numero(p.saldo) + ' ' + (p.unidade || '') : '0', { readOnly: true });
         const campoMargem = campoP('Margem (%)', margem, null, '', 'margem'); campoMargem.append(notaMargem);
         sLoja.append(
-          campoP('Setor de estoque', setor, DICAS.setorEstoque, 'Escolhido na árvore Área / Setor / Local do S2.'),
+          campoP('Setor de estoque', setor, DICAS.setorEstoque, 'Escolhido na árvore Área / Setor do S2.'),
           campoP('Área', area),
           linhaLugares,
           campoP('Estoque mín.', min, DICAS.estoqueMin, '', 'estoqueMin'),

@@ -405,7 +405,7 @@
         }
         const e3 = el('div', 'compras-etapa');
         e3.append(secao('Localização', campo('Empresa proprietária', empresa, 'Preenchida com a empresa atual.'), campo('CNPJ da empresa', cnpj, cnpjDoCadastro || loc.cnpj ? 'Do cadastro de empresas.' : 'CNPJ não encontrado no cadastro de empresas: informe uma vez.'), campo('Unidade ou filial', unidadeLoc), campo('Estabelecimento', estab),
-          campo('Local do patrimônio (Área › Setor › Local)', local, S.locais().length ? 'Da árvore de DES - Cadastros Geral Colaboradores.' : 'Cadastre a árvore em Saídas · Despesas → Cadastros Geral Colaboradores.'),
+          campo('Local do patrimônio (Área › Setor › Subsetor)', local, S.locais().length ? 'Da árvore de DES - Cadastros Geral Colaboradores.' : 'Cadastre a árvore em Saídas · Despesas → Cadastros Geral Colaboradores.'),
           campo('Departamento', departamento), campo('Ambiente', ambiente), campo('Sala', sala), campo('Andar', andar), campo('Localização detalhada', localizacaoDet)),
         secao('Responsável pelo patrimônio', boxResp, campo('Responsável atual', respNome), campo('Cargo ou função', respCargo), campo('Departamento do responsável', respDep), campo('Data de atribuição', respData), campo('Tipo de responsabilidade', respTipo)),
         secao('Movimentações', el('div', 'compras-form-rodape compras-largo patrimonio-barra-mov'), tabMovs));

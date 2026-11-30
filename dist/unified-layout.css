@@ -150,9 +150,9 @@ body :is(.view,dialog,.modal) .local-search-control>input{flex:1;min-width:120px
 body :is(.view,dialog,.modal) input[hidden]{display:none!important}
 body :is(.view,dialog,.modal) .local-search-toggle{color:var(--busca-texto,var(--muted,#6e6e73))!important;border:1px solid var(--busca-borda,transparent)!important;background:var(--busca-fundo,color-mix(in srgb,var(--muted,#6e6e73) 18%,transparent))!important}
 
-/* Área / Setor / Local: preserve the chosen badge color and the menu edit accent. */
+/* Área / Setor: preserve the chosen badge color and the menu edit accent; the área (1º nível) uses --location-icon-fundo (branco, cores invertidas, 30/11/2026). */
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-row > .location-icon {
- background:var(--node-color,#7c3aed)!important;
+ background:var(--location-icon-fundo,var(--node-color,#7c3aed))!important;
  color:var(--node-ink,#fff)!important;
 }
 body dialog.location-dialog .location-preview-card .location-icon {
