@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, or, sql } from "drizzle-orm";
 import { convitesCadastro, empresas } from "@cicluz/db/schema";
 import {
   podeGravarDocumento,
@@ -27,8 +27,11 @@ type Linha = typeof convitesCadastro.$inferSelect;
 const resposta = (c: Linha): ConviteResposta => ({
   id: c.id, tipo: c.tipo, canal: c.canal, situacao: c.situacao, criadoEm: c.criadoEm.toISOString(), expiraEm: c.expiraEm.toISOString(),
   recebidoEm: c.recebidoEm ? c.recebidoEm.toISOString() : "",
-  dados: c.situacao === "recebido" ? (c.dados as CadastroFornecedorPublico) : null
+  // Recebido (espera decisão) ou aprovado e ainda não concluído (o aparelho não confirmou que criou o fornecedor).
+  dados: pendenteDeDados(c) ? (c.dados as CadastroFornecedorPublico) : null
 });
+const temDados = (d: unknown) => Boolean(d && typeof d === "object" && Object.keys(d).length);
+const pendenteDeDados = (c: Linha) => (c.situacao === "recebido" || c.situacao === "aprovado") && temDados(c.dados);
 
 export async function criar(perfil: PerfilSessao, e: ConviteCriacao) {
   if (!podeUsar(perfil)) throw semAcesso();
@@ -49,23 +52,32 @@ export async function criar(perfil: PerfilSessao, e: ConviteCriacao) {
   return { convite: resposta(c), token };
 }
 
-/** O que chegou e espera decisão, e os links ainda abertos (para cancelar). Os vencidos sem resposta não aparecem. */
+/**
+ * O que chegou e espera decisão, o aprovado que o aparelho ainda não concluiu, e os links ainda abertos (para cancelar).
+ * Os vencidos sem resposta ficam de fora já na consulta (não empurram um recebido antigo para fora do limite).
+ */
 export async function listar(perfil: PerfilSessao): Promise<ConviteResposta[]> {
   if (!podeUsar(perfil)) throw semAcesso();
   const linhas = await banco
     .select()
     .from(convitesCadastro)
-    .where(and(eq(convitesCadastro.empresaId, perfil.empresa.id), inArray(convitesCadastro.situacao, ["aberto", "recebido"])))
+    .where(and(
+      eq(convitesCadastro.empresaId, perfil.empresa.id),
+      or(
+        eq(convitesCadastro.situacao, "recebido"),
+        and(eq(convitesCadastro.situacao, "aprovado"), sql`${convitesCadastro.dados} <> '{}'::jsonb`),
+        and(eq(convitesCadastro.situacao, "aberto"), gt(convitesCadastro.expiraEm, new Date()))
+      )
+    ))
     .orderBy(desc(convitesCadastro.criadoEm))
     .limit(500);
-  const agora = Date.now();
-  return linhas.filter((c) => c.situacao === "recebido" || c.expiraEm.getTime() > agora).map(resposta);
+  return linhas.map(resposta);
 }
 
 /**
- * Aprovar ou recusar o que chegou. Na aprovação, devolve os dados uma última vez: o aparelho cria o fornecedor no documento
- * do Compras com eles. Depois da decisão os dados saem daqui (já estão no cadastro, ou foram recusados). Só uma decisão vale:
- * dois aparelhos aprovando ao mesmo tempo não criam dois fornecedores.
+ * Aprovar ou recusar o que chegou. Recusar apaga os dados na hora. Aprovar guarda a decisão e devolve os dados: o aparelho cria
+ * o fornecedor no documento do Compras e depois chama concluir, que apaga os dados daqui. Se a internet cair no meio, o aprovado
+ * continua na fila ("falta concluir") e nada se perde. Só uma decisão vale: dois aparelhos aprovando não criam dois fornecedores.
  */
 export async function decidir(perfil: PerfilSessao, id: string, aprovar: boolean) {
   if (!podeUsar(perfil)) throw semAcesso();
@@ -79,10 +91,23 @@ export async function decidir(perfil: PerfilSessao, id: string, aprovar: boolean
     if (c.situacao !== "recebido") throw conflito("Este cadastro já foi decidido por outra pessoa.", "CONVITE_JA_DECIDIDO");
     await tx
       .update(convitesCadastro)
-      .set({ situacao: aprovar ? "aprovado" : "recusado", dados: {}, decididoPor: perfil.usuarioId, decididoEm: new Date() })
+      .set({ situacao: aprovar ? "aprovado" : "recusado", ...(aprovar ? {} : { dados: {} }), decididoPor: perfil.usuarioId, decididoEm: new Date() })
       .where(eq(convitesCadastro.id, c.id));
     return { situacao: aprovar ? "aprovado" : "recusado", dados: aprovar ? (c.dados as CadastroFornecedorPublico) : null };
   });
+}
+
+/** O aparelho criou o fornecedor: os dados recebidos saem do servidor. Repetir não faz mal. */
+export async function concluir(perfil: PerfilSessao, id: string) {
+  if (!podeUsar(perfil)) throw semAcesso();
+  const [c] = await banco
+    .select({ situacao: convitesCadastro.situacao })
+    .from(convitesCadastro)
+    .where(and(eq(convitesCadastro.id, id), eq(convitesCadastro.empresaId, perfil.empresa.id)));
+  if (!c) throw new ErroDominio("Cadastro não encontrado.", 404, "CONVITE_NAO_ENCONTRADO");
+  if (c.situacao !== "aprovado") throw conflito("Este cadastro não está aprovado.", "CONVITE_NAO_APROVADO");
+  await banco.update(convitesCadastro).set({ dados: {} }).where(and(eq(convitesCadastro.id, id), eq(convitesCadastro.empresaId, perfil.empresa.id)));
+  return { situacao: "aprovado", concluido: true };
 }
 
 export async function cancelar(perfil: PerfilSessao, id: string) {

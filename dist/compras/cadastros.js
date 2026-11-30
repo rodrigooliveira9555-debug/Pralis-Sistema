@@ -318,33 +318,46 @@
     if (caixaConvites && caixaConvites.isConnected) caixaConvites.replaceChildren(...secaoConvites());
   }
   const mesmoDocumento = (doc) => { const d = D.digitos(doc || ''); return d ? S.dados.fornecedores.find((f) => D.digitos(f.documento || '') === d) : null; };
-  /** Aprovar: o servidor entrega os dados uma última vez (e os apaga de lá); o fornecedor nasce aqui e abre para revisar e completar. */
+  /**
+   * Aprovar em duas etapas, para nada se perder se a internet cair no meio: o servidor marca aprovado e devolve os dados; o fornecedor
+   * nasce aqui (com o conviteId, então repetir não cria outro) e abre para revisar; só então o servidor apaga os dados (concluir).
+   * Se faltar o concluir, o cadastro fica na fila como "Aprovado — falta concluir" e o botão Concluir cadastro termina o trabalho.
+   */
+  function criarDoConvite(c, v) {
+    const existente = S.dados.fornecedores.find((f) => f.conviteId === c.id);
+    if (existente) return existente.id;
+    const id = S.novoId('f');
+    const ok = S.transacao((d) => {
+      d.fornecedores.push({
+        id, categorias: v.categorias, tipoPessoa: v.tipoPessoa, nome: v.nome || v.razaoSocial, razaoSocial: v.tipoPessoa === 'fisica' ? '' : v.razaoSocial,
+        documento: v.documento, regimeTributario: '', endereco: { ...v.endereco }, contatoNome: v.contatoNome, whatsapp: v.whatsapp, email: v.email,
+        vendedorAniversario: '', contatoMesmo: v.tipoPessoa === 'fisica', conviteId: c.id, situacao: 'ativo',
+      });
+    });
+    return ok ? id : null;
+  }
+  async function concluirConvite(c, v) {
+    const id = criarDoConvite(c, v);
+    if (!id) { U.avisar('Não foi possível salvar o fornecedor neste navegador. O cadastro continua na fila: tente Concluir cadastro de novo.'); return; }
+    try { await apiConvites()('/convites/' + c.id + '/concluir', { metodo: 'POST' }); } catch (e) { /* fica "falta concluir" na fila; o fornecedor já existe e não se repete */ }
+    conviteCache.itens = conviteCache.itens.filter((x) => x.id !== c.id);
+    renderFornecedores();
+    U.avisar('Fornecedor cadastrado. Confira e complete o cadastro.');
+    editarFornecedor(S.dados.fornecedores.find((f) => f.id === id));
+    carregarConvites();
+  }
   async function decidirConvite(c, aprovar) {
+    const api = apiConvites();
+    if (!api) { U.avisar('Entre no sistema, com internet, para decidir.'); return; }
     try {
-      const r = await apiConvites()('/convites/' + c.id + '/decidir', { metodo: 'POST', corpo: { aprovar } });
-      if (aprovar && r.dados) {
-        const v = r.dados;
-        const id = S.novoId('f');
-        const ok = S.transacao((d) => {
-          d.fornecedores.push({
-            id, categorias: v.categorias, tipoPessoa: v.tipoPessoa, nome: v.nome || v.razaoSocial, razaoSocial: v.tipoPessoa === 'fisica' ? '' : v.razaoSocial,
-            documento: v.documento, regimeTributario: '', endereco: { ...v.endereco }, contatoNome: v.contatoNome, whatsapp: v.whatsapp, email: v.email,
-            vendedorAniversario: '', contatoMesmo: v.tipoPessoa === 'fisica', origemCadastro: 'link', situacao: 'ativo',
-          });
-        });
-        if (!ok) { U.avisar('Aprovado, mas não foi possível salvar neste navegador. Cadastre à mão: ' + v.nome); return; }
-        conviteCache.itens = conviteCache.itens.filter((x) => x.id !== c.id);
-        renderFornecedores();
-        U.avisar('Fornecedor cadastrado. Confira e complete o cadastro.');
-        editarFornecedor(S.dados.fornecedores.find((f) => f.id === id));
-      } else {
-        U.avisar('Cadastro recusado. Os dados enviados foram apagados.');
-      }
+      const r = await api('/convites/' + c.id + '/decidir', { metodo: 'POST', corpo: { aprovar } });
+      if (aprovar && r.dados) { await concluirConvite(c, r.dados); return; }
+      if (!aprovar) U.avisar('Cadastro recusado. Os dados enviados foram apagados.');
     } catch (e) { U.avisar(e && e.message ? e.message : 'Não foi possível concluir.'); }
     carregarConvites();
   }
   function secaoConvites() {
-    const recebidos = conviteCache.itens.filter((c) => c.situacao === 'recebido' && c.dados);
+    const recebidos = conviteCache.itens.filter((c) => (c.situacao === 'recebido' || c.situacao === 'aprovado') && c.dados);
     const abertos = conviteCache.itens.filter((c) => c.situacao === 'aberto');
     if (!recebidos.length && !abertos.length && !conviteCache.erro) return [];
     const sec = U.secao('Cadastros recebidos pelo link', recebidos.length || undefined);
@@ -358,11 +371,12 @@
       const end = v.endereco || {};
       const linhaEnd = [[end.logradouro, end.numero, end.complemento].filter(Boolean).join(', '), end.bairro, end.cidade && end.cidade + (end.uf ? '/' + end.uf : ''), end.cep].filter(Boolean).join(' · ');
       if (linhaEnd) quadro.append(el('span', null, linhaEnd));
-      quadro.append(el('small', 'profiles-note', 'Recebido em ' + quando(c.recebidoEm) + '.'));
+      quadro.append(el('small', 'profiles-note', 'Recebido em ' + quando(c.recebidoEm) + '.' + (c.situacao === 'aprovado' ? ' Aprovado — falta concluir o cadastro neste aparelho.' : '')));
       const igual = mesmoDocumento(v.documento);
       if (igual) quadro.append(U.situacao('Já existe fornecedor com este documento: ' + igual.nome, 'atencao'));
       const acoes = el('div', 'compras-recebido-acoes');
-      acoes.append(
+      if (c.situacao === 'aprovado') acoes.append(botao('Concluir cadastro', () => concluirConvite(c, v), 'btn'));
+      else acoes.append(
         botao('Recusar', () => U.confirmar('Recusar cadastro', 'Recusar o cadastro de ' + v.nome + '? Os dados enviados serão apagados.', 'Recusar', () => decidirConvite(c, false), coresF())),
         botao('Aprovar e revisar', () => decidirConvite(c, true), 'btn'),
       );
@@ -375,7 +389,9 @@
         const linha = el('div', 'compras-recebido-aberto');
         linha.append(el('span', null, 'Por ' + (NOME_CANAL[c.canal] || c.canal) + ', em ' + quando(c.criadoEm) + ' · vale até ' + quando(c.expiraEm)),
           botao('Cancelar link', async () => {
-            try { await apiConvites()('/convites/' + c.id + '/cancelar', { metodo: 'POST' }); U.avisar('Link cancelado: ele não abre mais.'); } catch (e) { U.avisar(e && e.message ? e.message : 'Não foi possível cancelar.'); }
+            const api = apiConvites();
+            if (!api) { U.avisar('Entre no sistema, com internet, para cancelar o link.'); return; }
+            try { await api('/convites/' + c.id + '/cancelar', { metodo: 'POST' }); U.avisar('Link cancelado: ele não abre mais.'); } catch (e) { U.avisar(e && e.message ? e.message : 'Não foi possível cancelar.'); }
             carregarConvites();
           }));
         sec.append(linha);

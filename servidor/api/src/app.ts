@@ -44,7 +44,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         : {
             // Credenciais nunca vão para o log.
             redact: {
-              paths: ["req.headers.cookie", "req.headers.authorization", 'res.headers["set-cookie"]'],
+              paths: ["req.headers.cookie", "req.headers.authorization", 'req.headers["x-convite-token"]', 'res.headers["set-cookie"]'],
               censor: "[redigido]"
             }
           },

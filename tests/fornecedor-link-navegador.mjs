@@ -58,6 +58,7 @@ f.on('pageerror', (e) => erros.push('página pública: ' + e.message));
 await f.goto(api.url + '/cadastro-fornecedor.html#' + token, { waitUntil: 'load' });
 await f.getByRole('button', { name: 'Enviar cadastro' }).waitFor();
 ok((await f.locator('#subtitulo').textContent()).includes('preencha até'), 'A página pública mostra a empresa e o prazo');
+ok(!f.url().includes('#'), 'O token sai do endereço (histórico) assim que a página o lê: ' + f.url());
 const enviar = f.getByRole('button', { name: 'Enviar cadastro' });
 await enviar.click();
 ok((await f.locator('.cf-erro').textContent()).includes('produtos'), 'Sem marcar o que oferece, não envia');
@@ -83,7 +84,8 @@ await f.emulateMedia({ colorScheme: 'light' });
 await enviar.click();
 await f.getByText('Recebemos o seu cadastro').waitFor();
 ok(true, 'O fornecedor vê a confirmação depois de enviar');
-await f.reload({ waitUntil: 'load' });
+await f.goto(api.url + '/cadastro-fornecedor.html#' + token, { waitUntil: 'load' });
+await f.reload({ waitUntil: 'load' }); // só o # mudou: recarrega para a página ler o token
 await f.getByText('já foi usado ou venceu').waitFor();
 ok(true, 'O mesmo link não abre de novo (uso único)');
 await f.goto(api.url + '/cadastro-fornecedor.html#curto', { waitUntil: 'load' });
@@ -100,7 +102,7 @@ ok(await p.evaluate(() => !CicluzComprasDados.dados.fornecedores.some((x) => x.n
 await recebido.getByRole('button', { name: 'Aprovar e revisar' }).click();
 await p.locator('dialog.compras-dialog[open]').waitFor();
 const criado = await p.evaluate(() => CicluzComprasDados.dados.fornecedores.find((x) => x.nome === 'Moinho Exemplo'));
-ok(criado && criado.documento === '11.222.333/0001-81' && criado.razaoSocial === 'Moinho Exemplo Ltda' && criado.whatsapp === '(11) 90000-0000' && criado.categorias.join() === 'produto' && criado.situacao === 'ativo' && criado.endereco.cidade === 'São Paulo' && criado.origemCadastro === 'link',
+ok(criado && criado.documento === '11.222.333/0001-81' && criado.razaoSocial === 'Moinho Exemplo Ltda' && criado.whatsapp === '(11) 90000-0000' && criado.categorias.join() === 'produto' && criado.situacao === 'ativo' && criado.endereco.cidade === 'São Paulo' && Boolean(criado.conviteId),
   'Aprovado: o fornecedor nasce com os dados enviados: ' + JSON.stringify(criado));
 ok(await p.locator('dialog.compras-dialog[open]').textContent().then((t) => t.includes('Moinho Exemplo')), 'O cadastro abre para conferir e completar');
 await p.keyboard.press('Escape');

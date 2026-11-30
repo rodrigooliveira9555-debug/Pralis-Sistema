@@ -9,7 +9,9 @@
   const titulo = document.getElementById('titulo');
   const subtitulo = document.getElementById('subtitulo');
   const R = window.CicluzFieldRules;
+  // O token sai do endereço assim que é lido (não fica no histórico de um aparelho dividido); recarregar pede abrir o link de novo.
   const token = (location.hash || '').slice(1);
+  if (token) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* segue com o endereço como está */ } }
   const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
   const digitos = (v) => String(v || '').replace(/\D/g, '');
   const el = (tag, cls, texto) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texto != null) n.textContent = texto; return n; };
@@ -18,8 +20,9 @@
   async function pedir(metodo, corpo) {
     let r;
     try {
-      r = await fetch('/api/publico/convites/' + encodeURIComponent(token), {
-        method: metodo, credentials: 'omit', headers: corpo ? { 'content-type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined,
+      // O token vai no cabeçalho, nunca no endereço (o endereço fica nos registros do servidor).
+      r = await fetch('/api/publico/convite', {
+        method: metodo, credentials: 'omit', headers: Object.assign({ 'x-convite-token': token }, corpo ? { 'content-type': 'application/json' } : {}), body: corpo ? JSON.stringify(corpo) : undefined,
       });
     } catch (e) { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
     let json = null;
@@ -72,7 +75,8 @@
 
     const apresentacao = el('section', 'cf-cartao');
     apresentacao.append(el('p', null, info.empresa + ' convidou você para se cadastrar como fornecedor. Preencha os dados abaixo e toque em Enviar cadastro.'),
-      el('p', 'cf-nota', 'O link vale para um envio só. O cadastro será conferido antes de ser ativado. Os campos com * são obrigatórios.'));
+      el('p', 'cf-nota', 'O link vale para um envio só. O cadastro será conferido antes de ser ativado. Os campos com * são obrigatórios.'),
+      el('p', 'cf-nota', 'Os dados servem só para ' + info.empresa + ' cadastrar você como fornecedor e pedir cotações. Ficam guardados à espera da conferência e, depois dela, só no cadastro de fornecedores (ou são apagados, se o cadastro for recusado).'));
 
     /* Empresa */
     const s1 = el('section', 'cf-cartao'); s1.append(el('h2', null, 'Dados da empresa'));

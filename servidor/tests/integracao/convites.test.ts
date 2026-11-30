@@ -21,7 +21,7 @@ afterAll(async () => {
 
 const { logado, pedir } = ajudaAgenda(() => app, () => pool);
 const publico = (method: "GET" | "POST", token: string, payload?: object) =>
-  app.inject({ method, url: `/api/publico/convites/${token}`, headers: { origin: ORIGEM }, ...(payload ? { payload } : {}) });
+  app.inject({ method, url: "/api/publico/convite", headers: { origin: ORIGEM, "x-convite-token": token }, ...(payload ? { payload } : {}) });
 
 const CADASTRO = {
   tipoPessoa: "juridica", categorias: ["produto"], nome: "Moinho Exemplo", razaoSocial: "Moinho Exemplo Ltda", documento: "11.222.333/0001-81",
@@ -70,6 +70,12 @@ describe("link de cadastro do fornecedor (0023)", () => {
     expect(ap.json().data).toMatchObject({ situacao: "aprovado", dados: { nome: "Moinho Exemplo" } });
     // Segunda decisão (outro aparelho): recusada, não cria outro fornecedor.
     expect((await pedir(adm.cookie, "POST", `/api/convites/${convite.id}/decidir`, { aprovar: true })).statusCode).toBe(409);
+    // Até o aparelho concluir, o aprovado fica na fila com os dados (a internet pode ter caído no meio).
+    const pendente = ((await pedir(adm.cookie, "GET", "/api/convites")).json().data as Array<{ id: string; situacao: string; dados: unknown }>).find((x) => x.id === convite.id);
+    expect(pendente).toMatchObject({ situacao: "aprovado", dados: { nome: "Moinho Exemplo" } });
+    const fim = await pedir(adm.cookie, "POST", `/api/convites/${convite.id}/concluir`);
+    expect(fim.statusCode, fim.body).toBe(200);
+    expect((await pedir(adm.cookie, "POST", `/api/convites/${convite.id}/concluir`)).statusCode).toBe(200);
     const depois = (await pool.query(`SELECT situacao, dados FROM convites_cadastro WHERE id = $1`, [convite.id])).rows[0];
     expect(depois).toEqual({ situacao: "aprovado", dados: {} });
     expect(((await pedir(adm.cookie, "GET", "/api/convites")).json().data as Array<{ id: string }>).some((x) => x.id === convite.id)).toBe(false);
@@ -85,6 +91,7 @@ describe("link de cadastro do fornecedor (0023)", () => {
     expect((await pedir(outra.cookie, "POST", `/api/convites/${convite.id}/decidir`, { aprovar: true })).statusCode).toBe(404);
     const rec = await pedir(adm.cookie, "POST", `/api/convites/${convite.id}/decidir`, { aprovar: false });
     expect(rec.json().data).toEqual({ situacao: "recusado", dados: null });
+    expect((await pedir(adm.cookie, "POST", `/api/convites/${convite.id}/concluir`)).statusCode).toBe(409);
     expect((await pool.query(`SELECT dados FROM convites_cadastro WHERE id = $1`, [convite.id])).rows[0].dados).toEqual({});
 
     const c2 = (await pedir(adm.cookie, "POST", "/api/convites", { canal: "email", prazo: { tipo: "dias-uteis", dias: 5 } })).json().data;
@@ -104,10 +111,13 @@ describe("link de cadastro do fornecedor (0023)", () => {
   it("a página pública não escreve sem a origem do site e não aceita corpo grande", async () => {
     const adm = await logado("administrador");
     const { token } = (await pedir(adm.cookie, "POST", "/api/convites", { canal: "link", prazo: { tipo: "dias-uteis", dias: 1 } })).json().data;
-    const fora = await app.inject({ method: "POST", url: `/api/publico/convites/${token}`, headers: { origin: "https://outro.invalid" }, payload: CADASTRO });
+    const fora = await app.inject({ method: "POST", url: "/api/publico/convite", headers: { origin: "https://outro.invalid", "x-convite-token": token }, payload: CADASTRO });
     expect(fora.statusCode).toBe(403);
     const grande = await publico("POST", token, { ...CADASTRO, razaoSocial: "x".repeat(40 * 1024) });
     expect(grande.statusCode).toBe(413);
     expect((await publico("POST", token, CADASTRO)).statusCode).toBe(200);
+    // Sem o cabeçalho (o token no endereço não vale): recusado sem chegar ao banco.
+    expect((await app.inject({ method: "GET", url: "/api/publico/convite", headers: { origin: ORIGEM } })).statusCode).toBe(400);
+    expect((await app.inject({ method: "GET", url: `/api/publico/convite/${token}`, headers: { origin: ORIGEM } })).statusCode).not.toBe(200);
   });
 });
