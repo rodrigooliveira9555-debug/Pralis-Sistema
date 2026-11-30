@@ -118,12 +118,14 @@ body.dark-theme .agenda-detalhe-titulo { color: color-mix(in srgb, var(--lista-c
 /* Botões de ícone (endereço, abrir a tela, bandeira, subtarefas, navegar no calendário, "+" do Kanban): o redondo de ação
    do Design System — círculo de 32 px cheio na cor do menu e desenho de 18 px na cor da superfície — com alvo de toque
    de 44 px (o ::before), sem aumentar o desenho. */
-.agenda-icone-botao { position: relative; width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--menu-accent); color: var(--theme-surface, #fff); cursor: pointer; padding: 0; text-decoration: none; }
+/* Botão redondo da Agenda (bandeira, expandir, abrir a tela, endereço, setas do calendário): §41 — cinza parado, cor do cabeçalho ao passar
+   ou com o foco (30/11/2026; antes era cheio na cor parado). O cinza é o mesmo dos redondos do sistema (--muted a 18%). */
+.agenda-icone-botao { position: relative; width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); color: var(--muted, #71717a); cursor: pointer; padding: 0; text-decoration: none; }
 .agenda-icone-botao::before { content: ""; position: absolute; inset: -6px; }
-.agenda-icone-botao:hover { background: color-mix(in srgb, var(--menu-accent) 85%, #000); }
+.agenda-icone-botao:not(:disabled):is(:hover, :focus-visible) { background: var(--menu-accent); color: var(--theme-surface, #fff); }
 .agenda-icone-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Bandeira: desligada, o redondo com a bandeira vazada; ligada, laranja (a cor de "Sinalizados") e a bandeira cheia. */
-.agenda-bandeira.ligada, .agenda-bandeira.ligada:hover { background: #ea580c; }
+.agenda-bandeira.ligada, .agenda-bandeira.ligada:not(:disabled):is(:hover, :focus-visible) { background: #ea580c; color: #fff; }
 .agenda-bandeira.ligada svg { fill: currentColor; }
 /* Seta do fim de uma linha que abre (a mesma das linhas do sistema, .account-action-toggle): só desenho, na cor do menu. */
 .agenda-linha-seta { flex: none; width: var(--row-action-size, 32px); height: var(--row-action-size, 32px); display: grid; place-items: center; color: var(--menu-accent); }
@@ -380,6 +382,10 @@ body.dark-theme .agenda-avaliacao-slot { background: color-mix(in srgb, var(--me
 .agenda-nota-opcoes.tipo-nps .compras-chip { min-width: 40px; justify-content: center; }
 .agenda-avaliar { color: #b45309; font-weight: 600; }
 body.dark-theme .agenda-avaliar { color: #fbbf24; }
+/* Rotina da área (0016): selo do modelo ("· N pessoas") e da cópia, na cor do módulo. */
+.agenda-rotina-selo { color: var(--agenda-destaque, var(--menu-accent)); font-weight: 600; }
+/* Avaliar a execução da atividade (0017): o chip ao lado do chat, só para o supervisor depois de feita. */
+.agenda-avaliar-atividade { flex: 0 0 auto; align-self: center; }
 .agenda-circulo:disabled, .agenda-icone-botao:disabled { cursor: not-allowed; opacity: .45; }
 
 /* ---------- Mapa mental ---------- */
@@ -559,7 +565,8 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 .agenda-form .agenda-pessoa { flex-wrap: wrap; row-gap: 8px; padding-top: 10px; padding-bottom: 10px; }
 .agenda-form .agenda-pessoa > .compras-chips { margin-left: auto; justify-content: flex-end; }
 /* Tela e Área (P-58): o valor do campo de árvore fica à direita, como nas outras linhas; travado (tarefa criada pela tela), sem seta nem mão. */
-.agenda-form .transferencia-linha .compras-arvore-texto { flex: 1 1 auto; text-align: right; }
+/* Caminho comprido (Loja › Padaria › Forno) em tela estreita: quebra em até duas linhas em vez de cortar o fim, que é o nó escolhido (30/11/2026). */
+.agenda-form .transferencia-linha .compras-arvore-texto { flex: 1 1 auto; text-align: right; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .agenda-form .transferencia-linha .compras-arvore-campo:disabled { cursor: default; }
 .agenda-form .transferencia-linha .compras-arvore-campo:disabled svg { display: none; }
 /* Chat da atividade na lista (P-58, 0015): o balão redondo (cinza parado, §41) no fim da linha. */

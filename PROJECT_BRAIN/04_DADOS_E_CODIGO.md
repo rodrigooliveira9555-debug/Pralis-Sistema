@@ -86,6 +86,26 @@
   titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
   `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
   feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
+  **Fornecedor ou prestador na atividade (P-58 (d), 30/11/2026, sem migration):** no jsonb, `terceiroTipo` ('' /
+  `fornecedor` / `prestador`) e `terceiroId` (o id em `cicluz-compras-v1` › fornecedores ou em `cicluz-prestadores-v1` ›
+  providers), nunca o nome; tipo sem id = nenhum. A tela resolve o nome com `CicluzComprasDados` e `CicluzProviders`.
+  **Hora fora do expediente (0018, P-58 (c), 30/11/2026):** `agenda_compromissos.hora_fora_tipo` ('' = não definida,
+  `nao-remunerada`, `comum`, `extra-50`, `extra-100`); no jsonb, `horaForaTipo` na atividade e na subatividade ('' = a de
+  cima; `remuneracaoFora` em `compromissos.service.ts` resolve). `agenda_horas_fora` ganhou `atividade_id` ('' = o
+  compromisso) e `remuneracao` (a que valia, guardada na hora); único por compromisso, pessoa e atividade. Nomes em
+  `REMUNERACOES_FORA` (regras.ts). Desempenho: `minutosPorRemuneracao`. Só registro. Desfazer: `servidor/db/rollback/0018_*.sql`.
+  **Avaliação pelo supervisor (0017, P-58, 30/11/2026):** `agenda_avaliacoes.atividade_id` ('' = nota do compromisso) e o
+  papel `supervisor` (avaliado = executor; nunca o próprio autor); único por compromisso, atividade, avaliado, papel e autor.
+  Regra única em `regras.ts` (`podeAvaliarAtividade`, `tipoDoSupervisor`, `notasDaAtividade`); rota de sempre
+  `POST /api/agenda/compromissos/:id/avaliacoes` com `atividadeId`. A nota não muda (gatilho `agenda_avaliacoes_imutavel`).
+  Desfazer: `servidor/db/rollback/0017_*.sql`.
+  **Rotina por área (0016, P-58, 30/11/2026):** `agenda_compromissos.rotina_area` (é o modelo), `rotina_modelo_id` +
+  `rotina_modelo_versao` (é a cópia de uma pessoa; chave estrangeira para o modelo na mesma empresa). Cópia com id fixo
+  `'rot-' + sha256(modelo|conta)` e `vinculo_ref` `rotina:<modelo>:<conta>`: sair e voltar reativa a mesma. Quem é da área:
+  conta ativa → `perfis_usuarios.colaborador_id` → `colaboradores_acesso` ativo com `area_ids` na área ou abaixo dela
+  (árvore de `locais`). `rotina-area.service.ts` (`sincronizarRotinas`: planeja fora, trava a versão, replaneja e aplica:
+  criar / reativar / atualizar só a definição / esconder) roda no GET /api/agenda e depois de criar, editar, mudar e excluir;
+  erro ali fica no registro e não derruba a Agenda. FORMATO_AGENDA = f16. Desfazer: `servidor/db/rollback/0016_*.sql`.
   **Respostas da P-46 (0009, 24/11/2026):** `agenda_grupos.area` (lista ligada a uma área do Acesso por Tela; membros com
   origem `area`, refeitos pela API quando as permissões mudam); `perfis_usuarios.colaborador_id` (conta ligada ao colaborador
   do cadastro, por id; um por conta); `expedientes_colaboradores` (dia a dia: trabalha/folga e horário, só dos colaboradores
