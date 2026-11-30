@@ -58,6 +58,18 @@
     return s;
   }
 
+  /** Despesas, mercadorias e retiradas lançadas no turno (P-66, só telas). */
+  function blocoSaidas(h) {
+    const l = h.saidas || [];
+    if (!l.length) return null;
+    const s = U.secao('Despesas, Mercadorias e Retiradas', l.length);
+    const nome = Object.fromEntries(C.TIPOS_SAIDA);
+    const lista = el('div', 'compras-lista');
+    l.forEach((x) => lista.append(U.linhaLista({ titulo: nome[x.tipo] + ' · ' + x.descricao, detalhe: x.hora + ' · ' + (x.forma === 'dinheiro' ? 'Dinheiro do caixa' : 'Outra forma (fora do caixa)') + ' · ' + x.por, direita: el('span', 'caixa-dinheiro', moeda(x.valor)) })));
+    s.append(corpoSecao(lista));
+    return s;
+  }
+
   function blocoFolha(h) {
     const s = U.secao('Folha digital × PDV × Maquininha');
     const campos = h.folha.campos;
@@ -132,7 +144,7 @@
 
   /** Dossiê completo (Tesouraria e Financeiro). A decisão entra por fora, em fechamentos-decisao.js. */
   function dossie(h) {
-    return [blocoQuem(h), blocoContagem(h), blocoQuebra(h), blocoFolha(h), blocoInicio(h), blocoParadas(h), blocoTransferencias(h), blocoProvas(h), blocoHistorico(h)].filter(Boolean);
+    return [blocoQuem(h), blocoContagem(h), blocoQuebra(h), blocoSaidas(h), blocoFolha(h), blocoInicio(h), blocoParadas(h), blocoTransferencias(h), blocoProvas(h), blocoHistorico(h)].filter(Boolean);
   }
 
   /** Detalhe da Gerência: sem contagem cega, diferença, folha comparada, correções nem conferência da Tesouraria. */

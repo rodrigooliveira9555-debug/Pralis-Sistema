@@ -118,7 +118,7 @@
     const r = C.resumo();
     const t = C.estado.turno;
     const mv = secao('Movimentações do turno', dl([['Entradas no PDV', moeda(r.entradas)], ['Transferências recebidas', moeda(C.estado.abertura.valorInicial + r.recebido)], ['Sangrias', moeda(r.sangrias)],
-      ['Despesas / Mercadorias / Retiradas', moeda(0)], ['Vendas canceladas', String(t.canceladas.length)],
+      ['Despesas / Mercadorias / Retiradas (dinheiro do caixa)', moeda(r.saidasDinheiro)], ['Vendas canceladas', String(t.canceladas.length)],
       ['Sangrias com lacre', C.sangriasDoCaixa().length ? C.sangriasDoCaixa().map((x) => x.lacre + ' (' + moeda(x.valor) + ')').join(' · ') : 'Nenhuma']]));
     return [s, o, mv];
   }

@@ -61,6 +61,8 @@
     envioSemLacre: ['gerente'], mensagens: ['gerente'],
   };
   const pode = (acao) => PODE[acao].includes(estado.perfil);
+  /** Os três tipos de saída lançados no turno: [chave, nome]. */
+  const TIPOS_SAIDA = [['despesa', 'Despesa'], ['mercadoria', 'Mercadoria'], ['retirada', 'Retirada']];
 
   /* ---------- Estado único ---------- */
 
@@ -80,6 +82,9 @@
   /** Vendas em dinheiro do caixa vivo: entram no saldo da conta do posto enquanto o caixa está aberto. */
   const vendasDinheiro = () => (!estado.turno ? 0 : estado.turno.vendas.reduce((s, v) => s + v.formas.filter((f) => f[0] === 'Dinheiro').reduce((x, f) => x + f[1], 0), 0));
 
+  /** Despesas, mercadorias e retiradas pagas com o DINHEIRO DO CAIXA neste turno (P-66): saem do saldo na hora. Pagas por outra forma não descontam. */
+  const saidasDinheiro = () => (!estado.turno ? 0 : estado.turno.saidas.filter((s) => s.forma === 'dinheiro').reduce((x, s) => x + s.valor, 0));
+
   /** Saldo da conta/local = inicial + entradas recebidas − saídas (pendente, recebida, divergente) + lançamentos. Nunca é gravado. */
   function saldoConta(id) {
     let s = conta(id).inicial;
@@ -88,7 +93,7 @@
       if (t.origem === id && ['pendente', 'recebida', 'divergente'].includes(t.situacao)) s -= t.valor;
     });
     estado.lancamentos.forEach((l) => { if (l.contaId === id) s += l.valor; });
-    if (vivo() && estado.abertura && estado.abertura.contaId === id) s += vendasDinheiro();
+    if (vivo() && estado.abertura && estado.abertura.contaId === id) s += vendasDinheiro() - saidasDinheiro();
     return s;
   }
 
@@ -150,6 +155,7 @@
   const novoTurno = (abertura) => ({
     pdvLigado: true, parada: null, paradas: [],
     ...vendasDoTurno(abertura),
+    saidas: [], // despesas, mercadorias e retiradas lançadas neste turno (P-66; só telas, em memória)
     comandas: D.comandas(abertura.pdv), // fictícias (P-66, item 4.5): as do caixa e as de outros PDVs, para o Caixa 1
     canceladas: D.canceladas.map((c) => ({ ...c, hora: somarMin(abertura.abertoEm, c.min), valor: totalItens(c.itens), descricao: c.itens.map(([p, q]) => q + '× ' + p).join(', ') })),
   });
@@ -181,6 +187,22 @@
     estado.transferencias.push({ id: proximoId('tr', estado.transferencias), tipo: 'sangria', origem: a.contaId, destino: 'cofre', valor, especie, moedas, valorRecebido: null, lacre: bolsa,
       situacao: 'pendente', caixaId: a.caixaId, criadoPor: responsavel, criadoEm: hora(), observacao: obs || '' });
     lacre(bolsa).situacao = 'usada_aguardando_conferencia';
+  }
+  /**
+   * Despesa, mercadoria ou retirada do turno (P-66, só as telas: o banco ainda não está estruturado e nada vai para Lançamentos). Só vale com o caixa aberto (depois de encerrar
+   * as vendas fica bloqueado, como a sangria). Paga com dinheiro do caixa, desconta do saldo e não passa do disponível (o operador recebe a recusa sem o número, contagem cega).
+   * Correção ou cancelamento de lançamento NÃO foi definido: por ora o que se lança fica. Devolve a mensagem de erro ou null.
+   */
+  function registrarSaida({ tipo, valor, descricao, forma }) {
+    if (estado.status !== 'aberto' || !estado.turno) return 'O caixa não está aberto: não dá para lançar agora.';
+    if (!TIPOS_SAIDA.some(([k]) => k === tipo)) return 'Escolha o tipo do lançamento.';
+    if (!valor || valor <= 0) return 'Informe o valor, maior que zero.';
+    const d = String(descricao || '').trim();
+    if (d.length < 3 || d.length > 120) return 'Descreva o lançamento (de 3 a 120 letras).';
+    if (forma !== 'dinheiro' && forma !== 'outra') return 'Escolha com o que foi pago.';
+    if (forma === 'dinheiro' && valor > resumo().saldoLivre) return 'Valor acima do disponível no caixa.';
+    estado.turno.saidas.push({ id: proximoId('sd', estado.turno.saidas), tipo, valor, descricao: d, forma, hora: hora(), por: estado.abertura.responsavel });
+    return null;
   }
   /** Recebimento sem lacre: o operador confirma (entra no saldo) ou diz "Não recebi" (cancela; o dinheiro volta à origem). */
   function resolverRecebimento(id, recebi) {
@@ -271,7 +293,7 @@
     const recebido = estado.transferencias.filter((x) => x.tipo === 'sem_lacre' && x.situacao === 'recebida' && x.destino === a.contaId && x.caixaId === a.caixaId).reduce((s, x) => s + x.valor, 0);
     const sangrias = sangriasDoCaixa().reduce((s, x) => s + x.valor, 0);
     const saldo = saldoConta(a.contaId);
-    return { entradas, porForma: [...porForma].map(([f, x]) => [f, x.valor, x.qtd]), recebido, sangrias, saldo, saldoLivre: Math.max(0, saldo), pendentes: pendentesSemLacre() };
+    return { entradas, porForma: [...porForma].map(([f, x]) => [f, x.valor, x.qtd]), recebido, sangrias, saidasDinheiro: saidasDinheiro(), saldo, saldoLivre: Math.max(0, saldo), pendentes: pendentesSemLacre() };
   }
 
   const novoFechamento = () => ({
@@ -305,7 +327,7 @@
     const id = a.caixaId;
     const retornoId = contado > 0 ? proximoId('tr', estado.transferencias) : null;
     // As vendas em dinheiro e a quebra/sobra passam a lançamentos da conta; o contado sai como retorno final ao Cofre (pendente).
-    estado.lancamentos.push({ contaId: a.contaId, tipo: 'vendas', valor: vendasDinheiro(), ref: id }, { contaId: a.contaId, tipo: 'fechamento', valor: diferenca, ref: id });
+    estado.lancamentos.push({ contaId: a.contaId, tipo: 'vendas', valor: vendasDinheiro(), ref: id }, { contaId: a.contaId, tipo: 'saidas', valor: -saidasDinheiro(), ref: id }, { contaId: a.contaId, tipo: 'fechamento', valor: diferenca, ref: id });
     if (retornoId) estado.transferencias.push({ id: retornoId, tipo: 'retorno_final', origem: a.contaId, destino: 'cofre', valor: contado, especie: f.contagem.registrada.especie, moedas: f.contagem.registrada.moedas, valorRecebido: null,
       lacre: lacreInformado, situacao: 'pendente', caixaId: id, criadoPor: a.responsavel, criadoEm: hora(), observacao: '' });
     lacre(lacreInformado).situacao = 'usado';
@@ -318,7 +340,7 @@
       folha: { campos: { ...f.folha.campos }, correcao: f.folha.correcao.trim() }, maquininha: { ...f.maq.valores },
       pdvForma: Object.fromEntries(['Crédito', 'Débito', 'Dinheiro', 'Pix', 'Voucher'].map((n) => [n, (r.porForma.find((x) => x[0] === n) || [n, 0])[1]])),
       paradas: estado.turno.paradas.map((p) => ({ ...p })), canceladas: estado.turno.canceladas.length,
-      inicioVendas: a.inicioVendas, periodoFolha: f.folha.periodoDe,
+      inicioVendas: a.inicioVendas, saidas: estado.turno.saidas.map((s) => ({ ...s })), periodoFolha: f.folha.periodoDe,
     };
     estado.fechamentos.unshift(registro);
     // Notificações como no principal: falta = quebra + aviso; sobra = só aviso; sem usuário de Tesouraria não há aviso.
@@ -407,7 +429,7 @@
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
-    alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
+    registrarSaida, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
     cards: (grupo = 'caixa') => CARDS.filter((c) => c[0] === grupo).map(([, id, t, d]) => [t, d, 'caixa:' + id]),
     icone: () => U.svg(ICONE),
     voltar, voltarLancamentos: voltar, voltarVendas,

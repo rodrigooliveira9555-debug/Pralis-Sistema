@@ -46,7 +46,7 @@
     const api = totaisDaApi();
     return {
       trocoInicial: C.estado.abertura.valorInicial, credito: api ? api.credito : forma('Crédito'), debito: api ? api.debito : forma('Débito'), dinheiro: api ? api.dinheiro : forma('Dinheiro'),
-      pix: api ? api.pix : forma('Pix'), voucher: api ? api.voucher : forma('Voucher'), total: api ? api.total : r.entradas, despesas: 0, sangria: r.sangrias,
+      pix: api ? api.pix : forma('Pix'), voucher: api ? api.voucher : forma('Voucher'), total: api ? api.total : r.entradas, despesas: r.saidasDinheiro, sangria: r.sangrias,
     };
   }
 
