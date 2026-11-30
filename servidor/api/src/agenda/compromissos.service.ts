@@ -68,18 +68,33 @@ function localizacaoDe(c: LinhaCompromisso) {
 }
 
 /** Atividade gravada no jsonb `subtarefas` (P-58). Os campos novos podem faltar nas atividades antigas. */
-type Subtarefa = {
+export type AcaoAtividade = { id: string; acao: string; quantidade: number; grupo: string };
+export type Subtarefa = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string;
   executorId?: string; supervisorIds?: string[]; prazoDias?: number | null; prazoHora?: string; concluidaPor?: string; provaArquivoId?: string;
+  acoes?: AcaoAtividade[];
 };
-const subtarefasDe = (c: Pick<NovoCompromisso, "subtarefas">) => (Array.isArray(c.subtarefas) ? (c.subtarefas as Subtarefa[]) : []);
-/** As atividades na forma da resposta: sem executor gravado, o executor é o gestor (toda atividade tem executor, P-58). */
-const atividadesDe = (c: Pick<LinhaCompromisso, "subtarefas" | "gestorId">): SubtarefaResposta[] =>
-  subtarefasDe(c).map((s) => ({
+export const subtarefasDe = (c: Pick<NovoCompromisso, "subtarefas">) => (Array.isArray(c.subtarefas) ? (c.subtarefas as Subtarefa[]) : []);
+/** A ocorrência em que as ações contam: a data da repetição pendente (sem data, o dia em que foi criado). */
+export const ocorrenciaDe = (c: Pick<LinhaCompromisso, "data" | "criadoEm">) => c.data ?? c.criadoEm.toISOString().slice(0, 10);
+type Progresso = { compromissoId: string; ocorrencia: string; atividadeId: string; acaoId: string; feitas: number };
+const temAcoes = (c: Pick<NovoCompromisso, "subtarefas">) => subtarefasDe(c).some((s) => (s.acoes ?? []).length);
+/**
+ * As atividades na forma da resposta: sem executor gravado, o executor é o gestor (toda atividade tem executor, P-58);
+ * cada ação traz quantas já foram feitas na ocorrência pendente (0014).
+ */
+const atividadesDe = (c: Pick<LinhaCompromisso, "id" | "subtarefas" | "gestorId" | "data" | "criadoEm">, progresso: Progresso[] = []): SubtarefaResposta[] => {
+  const oc = ocorrenciaDe(c);
+  return subtarefasDe(c).map((s) => ({
     id: s.id, titulo: s.titulo, concluida: s.concluida, concluidaEm: s.concluidaEm || "",
     executorId: s.executorId || c.gestorId, supervisorIds: s.supervisorIds ?? [], prazoDias: s.prazoDias ?? null, prazoHora: s.prazoHora ?? "",
-    concluidaPor: s.concluidaPor ?? "", provaArquivoId: s.provaArquivoId ?? ""
+    concluidaPor: s.concluidaPor ?? "", provaArquivoId: s.provaArquivoId ?? "",
+    acoes: (s.acoes ?? []).map((a) => ({
+      ...a,
+      feitas: progresso.find((p) => p.compromissoId === c.id && p.ocorrencia === oc && p.atividadeId === s.id && p.acaoId === a.id)?.feitas ?? 0
+    }))
   }));
+};
 
 /** O compromisso na forma que regras.ts entende (criadoPor = gestor). */
 export function paraRegra(c: LinhaCompromisso, pessoas: Pessoa[], notas: R.Nota[]): R.Compromisso {
@@ -95,7 +110,7 @@ export function paraRegra(c: LinhaCompromisso, pessoas: Pessoa[], notas: R.Nota[
 export const acessoDe = (c: LinhaCompromisso, pessoas: Pessoa[], usuarioId: string) =>
   R.acesso({ criadoPor: c.gestorId, pessoas }, usuarioId);
 
-function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas: LinhaAvaliacao[], adiadoAte: Date | null, usuarioId: string, acaoFeitas = 0): CompromissoResposta {
+function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas: LinhaAvaliacao[], adiadoAte: Date | null, usuarioId: string, progresso: Progresso[] = []): CompromissoResposta {
   const pessoas = pessoasDe(participantes);
   const acesso = acessoDe(c, pessoas, usuarioId);
   // Gestor vê todas as notas; responsável, só a própria autoavaliação (comparativo da tela); quem só vê, nenhuma.
@@ -107,13 +122,13 @@ function resposta(c: LinhaCompromisso, participantes: LinhaParticipante[], notas
     repeticao: repeticaoDe(c), alerta: c.alertaMinutos,
     adiadoPara: adiadoAte ? adiadoAte.toISOString() : "",
     prioridade: c.prioridade, sinalizado: c.sinalizado, etiquetas: c.etiquetas,
-    subtarefas: atividadesDe(c), pessoas,
+    subtarefas: atividadesDe(c, progresso), pessoas,
     avaliacao: { tipo: c.avaliacaoTipo, notas: visiveis },
     colunaId: c.colunaId ?? "", ordem: Number(c.ordem),
     concluida: c.concluida, concluidaEm: c.concluidaEm ? c.concluidaEm.toISOString() : "",
     origemId: c.origemId ?? "", ocorrencia: c.ocorrencia ?? "",
     vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", vinculoRef: c.vinculoRef ?? "",
-    acaoTela: c.acaoTela ?? "", acaoQuantidade: c.acaoQuantidade ?? null, acaoFeitas, areaId: c.areaId ?? "",
+    areaId: c.areaId ?? "",
     criadoEm: c.criadoEm.toISOString(), atualizadoEm: c.atualizadoEm.toISOString(),
     versao: c.versao, acesso
   };
@@ -126,8 +141,8 @@ export async function respostaDe(ex: typeof banco | TransacaoBanco, perfil: Perf
   const ps = await repo.participantesDe(ex, empresaId, [c.id]);
   const ns = await repo.avaliacoesDe(ex, empresaId, [c.id]);
   const ad = await repo.adiamentosDe(ex, empresaId, perfil.usuarioId, [c.id]);
-  const pr = c.acaoTela && c.data ? await repo.progressoDe(ex, empresaId, [c.id]) : [];
-  return resposta(c, ps, ns, ad[0]?.ate ?? null, perfil.usuarioId, pr.find((p) => p.ocorrencia === c.data)?.feitas ?? 0);
+  const pr = temAcoes(c) ? await repo.progressoDe(ex, empresaId, [c.id]) : [];
+  return resposta(c, ps, ns, ad[0]?.ate ?? null, perfil.usuarioId, pr);
 }
 
 /* ---------- Leitura ---------- */
@@ -153,10 +168,9 @@ export async function agenda(perfil: PerfilSessao): Promise<AgendaResposta> {
   const psPor = porItem(ps);
   const nsPor = porItem(ns);
   const adPor = new Map(ads.map((a) => [a.compromissoId, a.ate]));
-  const comAcao = itens.filter((c) => c.acaoTela && c.data);
+  const comAcao = itens.filter(temAcoes);
   const progresso = comAcao.length ? await repo.progressoDe(banco, empresaId, comAcao.map((c) => c.id)) : [];
-  const feitasDe = (c: LinhaCompromisso) => progresso.find((p) => p.compromissoId === c.id && p.ocorrencia === c.data)?.feitas ?? 0;
-  const compromissos = itens.map((c) => resposta(c, psPor.get(c.id) ?? [], nsPor.get(c.id) ?? [], adPor.get(c.id) ?? null, u, feitasDe(c)));
+  const compromissos = itens.map((c) => resposta(c, psPor.get(c.id) ?? [], nsPor.get(c.id) ?? [], adPor.get(c.id) ?? null, u, progresso));
 
   // Grupo visível: membro, dono, administrador, ou onde há compromisso que a pessoa vê.
   const admin = perfil.papel === "administrador";
@@ -237,10 +251,9 @@ function formularioDe(c: LinhaCompromisso, pessoas: Pessoa[]): Formulario {
     data: c.data ?? "", hora: c.hora ?? "", horaFim: c.horaFim ?? "",
     repeticao: r ? { tipo: r.tipo as never, intervalo: r.intervalo, unidade: r.unidade as never, diasSemana: r.diasSemana, fim: { tipo: r.fim.tipo as never, data: r.fim.data, vezes: r.fim.vezes } } : null,
     alerta: c.alertaMinutos, prioridade: c.prioridade as Formulario["prioridade"], sinalizado: c.sinalizado, etiquetas: c.etiquetas,
-    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora })),
+    subtarefas: atividadesDe(c).map((s) => ({ id: s.id, titulo: s.titulo, concluida: s.concluida, executorId: s.executorId, supervisorIds: s.supervisorIds, prazoDias: s.prazoDias, prazoHora: s.prazoHora, acoes: s.acoes.map(({ id, acao, quantidade, grupo }) => ({ id, acao, quantidade, grupo })) })),
     pessoas, avaliacaoTipo: c.avaliacaoTipo as Formulario["avaliacaoTipo"], colunaId: c.colunaId ?? "",
-    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "",
-    acaoTela: c.acaoTela ?? "", acaoQuantidade: c.acaoQuantidade ?? null, areaId: c.areaId ?? ""
+    vinculoTela: c.vinculoTela ?? "", vinculoTitulo: c.vinculoTitulo ?? "", areaId: c.areaId ?? ""
   };
 }
 
@@ -280,11 +293,17 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
     let prazoDias = s.prazoDias !== undefined ? s.prazoDias : antes?.prazoDias ?? null;
     if (prazoHora && prazoDias === null) prazoDias = 0;
     const concluida = antes?.concluida ?? false;
+    // Ações (0014): sem o campo, ficam as que estavam; ação nova ganha id (o progresso é por id).
+    const acoes: AcaoAtividade[] = (s.acoes !== undefined ? s.acoes : antes?.acoes ?? []).map((a) => ({
+      id: a.id || "acao-" + randomUUID().slice(0, 8), acao: a.acao, quantidade: a.quantidade, grupo: a.grupo ?? ""
+    }));
     return {
       id: s.id || "sub-" + randomUUID(), titulo: s.titulo.trim(), concluida, concluidaEm: concluida ? antes?.concluidaEm ?? "" : "",
-      executorId, supervisorIds, prazoDias, prazoHora, concluidaPor: concluida ? antes?.concluidaPor ?? "" : "", provaArquivoId: antes?.provaArquivoId ?? ""
+      executorId, supervisorIds, prazoDias, prazoHora, concluidaPor: concluida ? antes?.concluidaPor ?? "" : "", provaArquivoId: antes?.provaArquivoId ?? "",
+      acoes
     };
   });
+  if (!f.vinculoTela && subtarefas.some((s) => s.acoes!.length)) throw invalido("Ações que contam precisam de uma tela ligada ao compromisso. Escolha a tela ou tire as ações das atividades.");
   const foraDasPessoas = subtarefas.find((s) => !membros.has(s.executorId!));
   if (foraDasPessoas) throw invalido(`Quem é executor de "${foraDasPessoas.titulo}" não está nas Pessoas do compromisso; troque o executor antes.`);
   const loc = f.localizacao && (Number.isFinite(f.localizacao.lat) || f.localizacao.aviso) ? f.localizacao : null;
@@ -306,9 +325,6 @@ export function montar(f: Formulario, atual: { c: LinhaCompromisso; pessoas: Pes
     etiquetas: R.normalizarEtiquetas(f.etiquetas), subtarefas, avaliacaoTipo, colunaId: nuloSeVazio(f.colunaId),
     // Tela ligada: o nome só vale com o endereço; sem nome, mostra "Abrir a tela".
     vinculoTela: nuloSeVazio(f.vinculoTela), vinculoTitulo: f.vinculoTela ? nuloSeVazio(f.vinculoTitulo.trim()) : null,
-    // Ação programada só com tela ligada (P-53); sem quantidade, uma vez.
-    acaoTela: f.vinculoTela && f.acaoTela ? f.acaoTela : null,
-    acaoQuantidade: f.vinculoTela && f.acaoTela ? f.acaoQuantidade ?? 1 : null,
     // Área (P-58): só muda quando a tela manda o campo; a tela antiga, que não conhece a área, não a apaga.
     areaId: f.areaId === undefined ? c?.areaId ?? null : nuloSeVazio(f.areaId)
   } satisfies Partial<NovoCompromisso>;
@@ -498,9 +514,9 @@ export async function concluir(perfil: PerfilSessao, id: string, pedido: Conclus
  * concluir o compromisso. Sem tela ligada, concluir pede a prova: um arquivo (foto…) enviado a este compromisso.
  * A última atividade feita conclui o compromisso, pelo mesmo caminho do "concluir" (a repetição avança e zera as atividades).
  */
-export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: string, concluida: boolean, provaArquivoId?: string) {
+export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: string, concluida: boolean, provaArquivoId?: string, opcoes: { semExpediente?: boolean } = {}) {
   const empresaId = perfil.empresa.id;
-  const r = await gravar(perfil, async (tx) => {
+  const r = await gravar(perfil, { semExpediente: Boolean(opcoes.semExpediente) }, async (tx) => {
     const { c, acesso } = await carregar(tx, perfil, id, "ver");
     const subs = subtarefasDe(c);
     const s = subs.find((x) => x.id === subId);
@@ -519,7 +535,7 @@ export async function marcarSubtarefa(perfil: PerfilSessao, id: string, subId: s
     return { c: linha, fechar: concluida && !linha.concluida && novas.every((x) => x.concluida) };
   });
   if (r.fechar) {
-    const fim = await concluir(perfil, id, r.c.repeticaoTipo && r.c.data ? { concluida: true, ocorrencia: r.c.data } : { concluida: true }, { porAtividades: true });
+    const fim = await concluir(perfil, id, r.c.repeticaoTipo && r.c.data ? { concluida: true, ocorrencia: r.c.data } : { concluida: true }, { porAtividades: true, semExpediente: Boolean(opcoes.semExpediente) });
     return fim.compromisso;
   }
   return respostaDe(banco, perfil, r.c);
