@@ -47,8 +47,9 @@
   const iniciais = (nome) => String(nome || '?').split(/\s+/).filter((p) => /^[A-Za-zÀ-ÿ]/.test(p)).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
   const tamanho = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB');
 
-  /* ---------- Não lidas (para a linha do compromisso) ---------- */
+  /* ---------- Não lidas (para a linha do compromisso, a da atividade e a lista) ---------- */
   let naoLidas = {};
+  let naoLidasPorChat = {}; // "compromisso|atividade" (atividade '' = o chat do compromisso), 0015
   let naoLidasGrupos = {};
   let ultimaConsulta = 0;
   async function atualizarNaoLidas(forcar) {
@@ -58,9 +59,11 @@
       const auto = { automatico: true };
       const [r, g] = await Promise.all([api('/agenda/chat/nao-lidas', auto), api('/agenda/grupos-chat/nao-lidas', auto).catch(() => ({ naoLidas: naoLidasGrupos }))]);
       const novo = r.naoLidas || {};
+      const novoPorChat = r.porChat || {};
       const novoGrupos = g.naoLidas || {};
-      if (JSON.stringify(novo) !== JSON.stringify(naoLidas) || JSON.stringify(novoGrupos) !== JSON.stringify(naoLidasGrupos)) {
+      if (JSON.stringify(novo) !== JSON.stringify(naoLidas) || JSON.stringify(novoPorChat) !== JSON.stringify(naoLidasPorChat) || JSON.stringify(novoGrupos) !== JSON.stringify(naoLidasGrupos)) {
         naoLidas = novo;
+        naoLidasPorChat = novoPorChat;
         naoLidasGrupos = novoGrupos;
         document.dispatchEvent(new CustomEvent('cicluz-agenda-conversa'));
       }
@@ -73,7 +76,8 @@
    * base: '/agenda/compromissos/<id>' ou '/agenda/grupos/<id>' (as duas têm /mensagens e /leitura).
    * mostrarAutor: no grupo, o nome de quem escreveu aparece sempre (como num grupo do WhatsApp).
    */
-  function abrirConversa({ titulo, subtitulo, base, mostrarAutor = true }) {
+  /** criar: no chat de um compromisso ou de uma atividade, abre "Nova atividade pelo chat" (P-58); recebe quem desenha o aviso. */
+  function abrirConversa({ titulo, subtitulo, base, mostrarAutor = true, criar = null }) {
     if (!online()) return U.avisar('O chat precisa do servidor: entre com seu usuário.');
     let ultima = '';
     let ultimoDia = '';
@@ -152,6 +156,13 @@
             } catch (e) { estado.textContent = 'Não foi possível usar o microfone.'; gravador = null; }
           }
         }
+        if (criar) {
+          const botaoCriar = botao('', () => criar((m) => desenhar([m])), 'agenda-chat-mais agenda-chat-criar');
+          botaoCriar.innerHTML = svg('<path d="M12 5v14M5 12h14"/>');
+          botaoCriar.title = 'Criar atividade';
+          botaoCriar.setAttribute('aria-label', 'Criar atividade pelo chat');
+          linha.append(botaoCriar);
+        }
         linha.append(texto, enviar);
         form.append(lista, estado, linha);
 
@@ -217,7 +228,8 @@
           if (f.size > TAMANHO_MAXIMO) { estado.textContent = 'O arquivo passa de 10 MB.'; return; }
           estado.textContent = 'Enviando ' + rotulo.toLowerCase() + '…';
           try {
-            const arq = await enviarArquivo({ id: decodeURIComponent(base.split('/').pop()) }, f);
+            // O arquivo é do compromisso (também no chat de uma atividade dele).
+            const arq = await enviarArquivo({ id: decodeURIComponent(base.split('/')[3]) }, f);
             const m = await api(base + '/mensagens', { metodo: 'POST', corpo: { texto: rotulo, arquivoId: arq.id } });
             desenhar([m]);
             estado.textContent = '';
@@ -232,7 +244,68 @@
       },
     });
   }
-  const abrirChat = (item) => abrirConversa({ titulo: 'Chat · ' + item.titulo, subtitulo: 'Quem participa do compromisso vê esta conversa.', base: '/agenda/compromissos/' + encodeURIComponent(item.id) });
+  /**
+   * Quem cria atividade pelo chat (Zé, 30/11/2026): o gestor, quem edita o compromisso e, no chat de uma atividade, o
+   * executor dela (no áudio, quem cria é o executor do roteador).
+   */
+  function podeCriarNoChat(item, s) {
+    const ac = A.acesso(item);
+    return Boolean(!A.somenteLeitura && (ac.gestor || ac.editar || (s && (s.executorId || item.criadoPor) === A.usuarioAtual())));
+  }
+  /** "Rodrigo, liga para a empresa": a atividade nasce no compromisso, com executor e prazo, e o aviso fica no chat. */
+  function criarPeloChat(item, s, aoCriar) {
+    const P = window.CicluzTransferencias.pecas;
+    const membros = [...new Set([item.criadoPor, ...(item.pessoas || []).map((p) => p.id)])];
+    U.dialogo({
+      titulo: 'Nova atividade', subtitulo: (s ? s.titulo + ' · ' : '') + item.titulo, ...cor(), classe: 'agenda-dialog agenda-sub-janela', rotuloSalvar: 'Criar',
+      montar: (form) => {
+        form.dataset.textoLivre = '';
+        const corpo = el('div', 'transferencia-tela transferencia-corpo agenda-form');
+        form.append(corpo);
+        const tituloA = U.entrada('text', '', { maxLength: 200, placeholder: 'Ex.: Ligar para a empresa' });
+        const executor = U.seletor(membros.map((id) => [id, A.nomePessoa(id) + (id === item.criadoPor ? ' (gestor)' : '')]), '', 'Selecione');
+        const dias = U.roletaNumero({ rotulo: 'Dias depois da data', titulo: 'Dias depois', min: 0, max: 365, valor: '' });
+        const horaP = U.campoHora({ rotulo: 'Hora do prazo', valor: '' });
+        const linhaDias = P.linhaDe('Dias depois da data', dias.input);
+        linhaDias.append(dias.painel);
+        P.abreAoTocarNaLinha(linhaDias, dias.input, dias.painel);
+        const linhaHora = P.abreAoTocarNaLinha(P.linha('Hora', horaP.caixa, horaP.painel), horaP.input, horaP.painel);
+        corpo.append(
+          P.secao('', P.quadro(P.linhaDe('Atividade *', tituloA), P.linhaDe('Executor *', executor))),
+          P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(item.data ? 'Conta a partir da data do compromisso.' : 'O compromisso não tem data: o prazo conta quando ele ganhar uma.')),
+          U.nota('A atividade entra no compromisso e o aviso fica nesta conversa. O executor precisa estar nas Pessoas do compromisso.'),
+        );
+        setTimeout(() => tituloA.focus(), 120);
+        return { tituloA, executor, dias, horaP };
+      },
+      salvar: async (c) => {
+        if (!c.tituloA.value.trim()) return 'Escreva a atividade.';
+        if (!c.executor.value) return 'Escolha o executor.';
+        if (!c.horaP.input.checkValidity()) return c.horaP.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
+        const d = c.dias.valor();
+        try {
+          const r = await api('/agenda/compromissos/' + encodeURIComponent(item.id) + '/atividades-pelo-chat', {
+            metodo: 'POST',
+            corpo: { origem: s ? s.id : '', titulo: c.tituloA.value.trim(), executorId: c.executor.value, prazoDias: d === null || d === undefined || d === '' ? null : Number(d), prazoHora: c.horaP.input.value || '' },
+          });
+          aoCriar(r.mensagem);
+          A.atualizar(true);
+          U.avisar('Atividade criada.');
+          return undefined;
+        } catch (e) { return mensagemErro(e); }
+      },
+    });
+  }
+  const abrirChat = (item) => abrirConversa({
+    titulo: 'Chat · ' + item.titulo, subtitulo: 'Quem participa do compromisso vê esta conversa.', base: '/agenda/compromissos/' + encodeURIComponent(item.id),
+    criar: podeCriarNoChat(item, null) ? (desenhar) => criarPeloChat(item, null, desenhar) : null,
+  });
+  /** Chat de uma atividade (0015, P-58): quem vê o compromisso vê e escreve; o executor também cria atividade por aqui. */
+  const abrirChatAtividade = (item, s) => abrirConversa({
+    titulo: 'Chat · ' + s.titulo, subtitulo: item.titulo + ' · quem participa do compromisso vê esta conversa.',
+    base: '/agenda/compromissos/' + encodeURIComponent(item.id) + '/atividades/' + encodeURIComponent(s.id),
+    criar: podeCriarNoChat(item, s) ? (desenhar) => criarPeloChat(item, s, desenhar) : null,
+  });
   /** Chat do grupo: a lista é o grupo; conversam os membros, quem criou a lista e o administrador. */
   const abrirChatGrupo = (lista) => abrirConversa({ titulo: 'Grupo · ' + lista.nome, subtitulo: 'Conversa de quem é membro da lista "' + lista.nome + '".', base: '/agenda/grupos/' + encodeURIComponent(lista.id) });
 
@@ -322,5 +395,44 @@
     } catch (e) { throw new Error(mensagemErro(e)); }
   }
 
-  window.CicluzAgendaConversa = { secao, abrirChat, enviarArquivo, abrirChatGrupo, atualizarNaoLidas, naoLidas: () => naoLidas, naoLidasGrupos: () => naoLidasGrupos, ICONE_CHAT };
+  /* ---------- Aba Mensagens (P-58): os grupos e os chats dos compromissos e das atividades ---------- */
+  function renderMensagens(body) {
+    const P = window.CicluzTransferencias.pecas;
+    const caixa = el('div', 'transferencia-tela transferencia-corpo agenda-form agenda-mensagens');
+    body.append(caixa);
+    if (!online()) { caixa.append(U.vazio('As mensagens ficam no servidor.', 'Entre com seu usuário para usar.')); return; }
+    caixa.append(U.nota('Carregando…'));
+    api('/agenda/mensagens/conversas').then((r) => {
+      const linhas = (r.conversas || []).map((cv) => {
+        const b = el('button', 'transferencia-linha transferencia-linha-acao agenda-conversa-linha' + (cv.naoLidas ? ' com-novas' : ''));
+        b.type = 'button';
+        const icone = el('span', 'agenda-conversa-icone');
+        icone.setAttribute('aria-hidden', 'true');
+        icone.innerHTML = svg(cv.tipo === 'grupo' ? '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a5 5 0 0 1 8-4"/>' : ICONE_CHAT);
+        const texto = el('span', 'agenda-conversa-texto');
+        texto.append(el('b', null, cv.titulo), el('small', null, cv.subtitulo + (cv.ultima ? ' · ' + cv.ultima.autorNome + ': ' + cv.ultima.texto : ' · sem mensagens')));
+        const lado = el('span', 'agenda-conversa-lado');
+        if (cv.ultima) lado.append(el('small', null, hora(cv.ultima.em)));
+        if (cv.naoLidas) {
+          const n = el('span', 'agenda-novas', String(cv.naoLidas));
+          n.title = cv.naoLidas + (cv.naoLidas > 1 ? ' não lidas' : ' não lida');
+          lado.append(n);
+        }
+        b.append(icone, texto, lado);
+        b.onclick = () => {
+          if (cv.tipo === 'grupo') { const l = (A.dados.listas || []).find((x) => x.id === cv.grupoId); if (l) abrirChatGrupo(l); return; }
+          const item = A.item(cv.compromissoId);
+          if (!item) return U.avisar('Compromisso não encontrado.');
+          const s = cv.atividadeId ? (item.subtarefas || []).find((x) => x.id === cv.atividadeId) : null;
+          if (s) abrirChatAtividade(item, s); else abrirChat(item);
+        };
+        return b;
+      });
+      caixa.replaceChildren(linhas.length
+        ? P.secao('Conversas', P.quadro(...linhas), U.nota('Grupos das listas e chats dos compromissos e das atividades. Para conversar sobre uma atividade, toque no balão dela na lista.'))
+        : U.vazio('Nenhuma conversa ainda.', 'Os grupos das suas listas e os chats dos compromissos aparecem aqui.'));
+    }).catch((e) => caixa.replaceChildren(U.situacao(mensagemErro(e), 'negativo')));
+  }
+
+  window.CicluzAgendaConversa = { secao, abrirChat, abrirChatAtividade, renderMensagens, naoLidasPorChat: () => naoLidasPorChat, enviarArquivo, abrirChatGrupo, atualizarNaoLidas, naoLidas: () => naoLidas, naoLidasGrupos: () => naoLidasGrupos, ICONE_CHAT };
 })();
