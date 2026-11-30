@@ -180,6 +180,10 @@
         tipoItem.addEventListener('change', () => { const g = SV.grupoDoTipo(tipoItem.value); if (g && subgrupoEscolhido() !== g && [...grupoRet.options].some((o) => o.value === INV + '|' + g)) { grupoRet.value = INV + '|' + g; pintarTipos(); } });
         // Nome da máquina (P-64 E2): o nome configurado no computador, o mesmo do histórico de vendas; também se edita no subgrupo de VND - Grupos de Vendas.
         const nomeMaq = livre(texto(v.nomeMaquina, { maxLength: 60, placeholder: 'Ex.: TNP-PC-CXPDV-1' }));
+        // Obrigatório só quando o grupo é Informática (P-66): o asterisco acompanha o grupo (e o tipo, que traz o grupo dele).
+        const campoMaq = campo('Nome da máquina', nomeMaq);
+        const pintarObrigMaq = () => { const obrig = subgrupoEscolhido() === PD.SUBGRUPO_INFORMATICA; const rot = campoMaq.querySelector(':scope > .compras-rotulo'); const nome = obrig ? 'Nome da máquina *' : 'Nome da máquina'; if (rot) rot.textContent = nome; nomeMaq.setAttribute('aria-label', nome); };
+        pintarObrigMaq(); grupoRet.addEventListener('change', pintarObrigMaq); tipoItem.addEventListener('change', pintarObrigMaq);
         const gerar = bolinha('Gerar o próximo número de patrimônio', '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>', () => { numero.value = PD.proximoNumero(S.patrimonio.dados.bens.filter((x) => !b || x.id !== b.id)); });
         const valor = dinheiroInput(v.valor);
         const descricao = area(v.descricao, 3);
@@ -647,7 +651,7 @@
         };
         const bl1 = bloco('1. Dados do patrimônio', null,
           secao('1. Dados do patrimônio', campo('Nome simplificado *', nome), campo('Grupo *', grupoRet), campo('Tipo *', tipoItem), campoNumero, campo('Descrição *', descricao),
-            campo('Marca', marca), campo('Modelo', modelo), campo('Número de série', serie), camposTec.anoFabricacao, campo('Nome da máquina', nomeMaq), rotCons, rotSit, sitNota, ...(baixaNota ? [baixaNota] : [])),
+            campo('Marca', marca), campo('Modelo', modelo), campo('Número de série', serie), camposTec.anoFabricacao, campoMaq, rotCons, rotSit, sitNota, ...(baixaNota ? [baixaNota] : [])),
           secFotos, secProducao,
           secao('Outras informações', campo('Categoria', categoria), campo('Nome técnico', nomeTec), campo('Valor do Patrimônio (R$)', valor.no), campo('Tipo de bem', tipoBem), campo('Natureza', natureza), campo('Data de cadastro', dataCad),
             campo('Unidade de medida', unidade), campo('Quantidade de unidades', quantidade), conjunto, audio.no));

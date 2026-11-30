@@ -67,7 +67,7 @@
   const base = () => ({
     perfil: 'operador', status: 'fechado', abertura: null, turno: null, fechamento: null,
     contas: D.contas(), transferencias: D.transferencias(), lacres: D.lacres(), lancamentos: D.lancamentos(),
-    fechamentos: D.fechamentos(), caixasFicticios: D.caixasFicticios(), mensagens: [], notificacoes: [], quebras: [],
+    fechamentos: D.fechamentos(), caixasFicticios: D.caixasFicticios(), mensagens: [], notificacoes: [], quebras: [], despesasColaborador: [], alertasComandas: [],
   });
   const estado = base();
 
@@ -139,6 +139,7 @@
     vendas: D.vendas.map(([min, forma, itens], i) => novaVenda('V-' + (101 + i), somarMin(abertura.abertoEm, min), forma, itens)),
     // vendas do PDV antes da abertura no sistema: sem caixa até o ajuste do início das vendas (inicio-vendas.js, R-224)
     semCaixa: D.vendasSemCaixa.map(([min, forma, itens], i) => novaVenda('P-' + (901 + i), somarMin(abertura.abertoEm, min), forma, itens)),
+    comandas: D.comandas(abertura.pdv), // fictícias (P-66, item 4.5): as do caixa e as de outros PDVs, para o Caixa 1
     canceladas: D.canceladas.map((c) => ({ ...c, hora: somarMin(abertura.abertoEm, c.min), valor: totalItens(c.itens), descricao: c.itens.map(([p, q]) => q + '× ' + p).join(', ') })),
   });
 
@@ -298,7 +299,7 @@
       lacre: lacreInformado, situacao: 'pendente', caixaId: id, criadoPor: a.responsavel, criadoEm: hora(), observacao: '' });
     lacre(lacreInformado).situacao = 'usado';
     const registro = {
-      id, codigo: a.codigo || '', grupo: a.grupoNome || '', subgrupo: a.subgrupoNome || '', data: new Date().toLocaleDateString('pt-BR'), pdv: a.pdv, turno: a.turno, contaId: a.contaId, operador: a.responsavel, supervisor: f.gerente || a.supervisor, abertura: a.abertoEm, fechamento: hora(), fechadoPor: a.responsavel,
+      id, codigo: a.codigo || '', grupo: a.grupoNome || '', subgrupo: a.subgrupoNome || '', data: new Date().toLocaleDateString('pt-BR'), pdv: a.pdv, turno: a.turno, contaId: a.contaId, operador: a.responsavel, operadorId: a.usuarioId || '', operadorColaboradorId: a.colaboradorId || '', supervisor: f.gerente || a.supervisor, abertura: a.abertoEm, fechamento: hora(), fechadoPor: a.responsavel,
       entradas: r.entradas, transfEntrada: a.valorInicial + r.recebido, transfSaida: r.sangrias, esperado, contado, diferenca, lacreFechamento: lacreInformado, lacreReservado: a.lacreFechamento,
       observacao: String(observacao || '').trim(), retornoId, conferencias: [], anexos: { folha: 1, creare: 1, comprovantes: 1 }, desta_sessao: true,
       // Retrato do que o dossiê mostra (a tela de Fechamentos não lê o turno vivo, que some ao recomeçar).
@@ -314,6 +315,49 @@
     if (diferenca > 0) estado.notificacoes.push({ tipo: 'transferencia_divergencia', titulo: 'Sobra na conferência de fechamento - ' + a.responsavel, valor: diferenca, para: 'Tesouraria' });
     f.resultado = registro;
     estado.status = 'fechado';
+    return null;
+  }
+
+  /**
+   * Monitor de comandas (P-66, item 4.5): a média é de todas as comandas pagas; as acima dela geram alerta. Devolve { media, desteCaixa, todas, historico }.
+   * O histórico do Caixa 1 guarda cada comanda excedida uma vez só (chave PDV + número), com a hora em que o alerta foi visto.
+   */
+  function alertasDeComandas() {
+    const t = estado.turno; const a = estado.abertura;
+    if (!t || !a || !t.comandas) return null;
+    const R = window.CicluzCaixaComandasRegras;
+    const media = R.tempoMedio(t.comandas);
+    const todas = R.excedidas(t.comandas, D.COMANDAS_AGORA, media);
+    todas.forEach((c) => {
+      const chave = c.pdv + '#' + c.numero;
+      if (!estado.alertasComandas.some((x) => x.chave === chave)) estado.alertasComandas.push({ chave, numero: c.numero, pdv: c.pdv, minutos: R.minutosDe(c, D.COMANDAS_AGORA), media, texto: R.textoAlerta(c, media), em: hora() });
+    });
+    return { media, desteCaixa: todas.filter((c) => c.pdv === a.pdv), todas, historico: estado.alertasComandas };
+  }
+  /** O Caixa 1 (caixa principal) é o do PDV 1: ele recebe os alertas de comanda de todos os caixas. */
+  const caixaPrincipal = () => Boolean(estado.abertura) && estado.abertura.pdv === D.nomePdv(1);
+
+  /** Fechamento às cegas (padrão) ou normal: escolhido no cadastro do subgrupo e guardado na abertura. Sem caixa aberto vale o padrão (às cegas). */
+  const aCegas = () => !estado.abertura || estado.abertura.aCegas !== false;
+
+  /**
+   * O operador aceita a quebra do fechamento (P-66, Especificação do Módulo de Vendas, item 4.7): a falta é lançada como despesa de colaborador do tipo
+   * "Quebra de caixa", com o nome de quem operou e a data, para desconto no fim do mês. Casca: o lançamento fica só na memória (estado.despesasColaborador) e
+   * o colaborador vai pelo NOME do operador, porque o posto ainda não tem login por pessoa (P-52 item 1, P-61 item 7); a ligação por id vem com o backend.
+   * Quem sofre o desconto é o **operador logado que abriu o caixa** (Washington, 30/11/2026): o fechamento guarda o id da conta (operadorId) e o colaborador ligado a ela
+   * (operadorColaboradorId, vazio se a conta não tem). Só essa conta aceita; sem sessão (casca de demonstração) vale o operador da tela.
+   * Aceitar duas vezes não lança duas vezes. Sobra não gera despesa.
+   */
+  function aceitarQuebra(caixaId) {
+    const r = estado.fechamentos.find((x) => x.id === caixaId);
+    if (!r) return 'Fechamento não encontrado.';
+    if (!(r.diferenca < 0)) return 'Este fechamento não teve quebra.';
+    if (r.quebraAceita) return null;
+    const eu = D.usuarioSessao();
+    if (r.operadorId && eu.id && r.operadorId !== eu.id) return 'Só quem abriu o caixa pode aceitar a quebra.';
+    const despesa = { id: proximoId('dc', estado.despesasColaborador), caixaId, tipo: 'Quebra de caixa', colaborador: r.operador, usuarioId: r.operadorId || '', colaboradorId: r.operadorColaboradorId || '', valor: -r.diferenca, data: r.data, desconto: 'fim do mês' };
+    estado.despesasColaborador.push(despesa);
+    r.quebraAceita = { por: r.operador, em: hora(), despesaId: despesa.id };
     return null;
   }
 
@@ -348,11 +392,11 @@
   const TOM_SITUACAO = { aguardando_tesouraria: 'atencao', fechado_sem_pendencias: 'info', com_quebra: 'negativo', conferido_tesouraria: 'positivo', divergencia_confirmada_tesouraria: 'atencao' };
 
   window.CicluzCaixa = {
-    COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, usuarioLogado: D.usuarioLogado, horariosEmpresa: D.horariosEmpresa, estado, pode,
+    COR, COR_TEXTO, PERFIS, pdvs: D.pdvs, nomePdv: D.nomePdv, maquininhas: D.maquininhas, gruposDeVendas: D.gruposDeVendas, nomeDoComputador: D.nomeDoComputador, nomeDoEquipamento: D.nomeDoEquipamento, usuarioLogado: D.usuarioLogado, usuarioSessao: D.usuarioSessao, horariosEmpresa: D.horariosEmpresa, estado, pode,
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
-    reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
+    alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
     cards: (grupo = 'caixa') => CARDS.filter((c) => c[0] === grupo).map(([, id, t, d]) => [t, d, 'caixa:' + id]),
     icone: () => U.svg(ICONE),
     voltar, voltarLancamentos: voltar, voltarVendas,

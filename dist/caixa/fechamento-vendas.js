@@ -34,10 +34,12 @@
       return r.no;
     };
     // Contagem cega: sem valor em destaque (são dois totais contados) e nada do sistema à vista; só a soma do que foi digitado.
-    const depois = [U.nota('Aqui nada vem do sistema. Conte as cédulas e as moedas do caixa e informe os dois totais; o esperado só aparece na etapa 4.')];
+    const cega = C.aCegas();
+    const depois = [U.nota(cega ? 'Aqui nada vem do sistema. Conte as cédulas e as moedas do caixa e informe os dois totais; o esperado só aparece na etapa 4.' : 'Fechamento normal: conte as cédulas e as moedas do caixa e informe os dois totais; o esperado do sistema está à vista abaixo.')];
+    if (!cega && !c.registrada) depois.push(U.nota('Esperado (sistema): ' + moeda(C.resumo().saldo) + '.'));
     const extra = [];
     if (c.registrada) {
-      depois.push(cadeado('Contagem registrada às ' + c.registrada.em + ': ' + moeda(c.registrada.total) + (gerencia() ? ' · esperado ' + moeda(c.registrada.esperado) : '')));
+      depois.push(cadeado('Contagem registrada às ' + c.registrada.em + ': ' + moeda(c.registrada.total) + (gerencia() || !cega ? ' · esperado ' + moeda(c.registrada.esperado) : '')));
       if (!K.corrigindoContagem) {
         const ac = el('div', 'caixa-acoes caixa-acoes-esq');
         ac.append(botao('Corrigir contagem', () => { K.corrigindoContagem = true; K.atualizar(); }, 'btn secondary'));
@@ -49,7 +51,7 @@
       }
       if (c.registrada.correcoes.length) depois.push(U.nota('Correções: ' + c.registrada.correcoes.map((x) => moeda(x.de) + ' → ' + moeda(x.para) + ' (' + x.justificativa + ')').join(' · ')));
     }
-    return [secao('1 · Contagem do dinheiro (cega)', quadro(linhaDin('especie', 'Cédulas (R$)'), linhaDin('moedas', 'Moedas (R$)'), linha('Total contado', total)), ...depois), ...extra];
+    return [secao('1 · Contagem do dinheiro (' + (cega ? 'cega' : 'normal') + ')', quadro(linhaDin('especie', 'Cédulas (R$)'), linhaDin('moedas', 'Moedas (R$)'), linha('Total contado', total)), ...depois), ...extra];
   }
 
 

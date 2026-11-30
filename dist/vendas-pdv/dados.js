@@ -122,7 +122,9 @@
       if (s.active === false || (!s.patrimonioId && !s.computerId) || !jn) return;
       const pc = computadores.get(s.computerId);
       const nomePc = (doBem || (pc ? String(pc.name) : '')).trim().toUpperCase();
-      const pdv = nomePc ? pdvPorNome.get(nomePc) || null : null;
+      // Nome histórico (P-66): o nome com que as vendas chegam pela API, quando ainda não é o nome atual da máquina.
+      const hist = String(s.nomeHistorico || '').trim().toUpperCase();
+      const pdv = (nomePc && pdvPorNome.get(nomePc)) || (hist && pdvPorNome.get(hist)) || null;
       lista.push({ id: s.id, nome: g.name + ' › ' + s.name, computador: nomePc || (s.patrimonioId ? 'Equipamento sem nome da máquina' : 'Computador removido'), inicio: jn[0], fim: jn[1], pdv });
     }));
     return lista;
