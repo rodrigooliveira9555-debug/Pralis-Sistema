@@ -1126,7 +1126,8 @@ Bloqueado (alerta dos planos). Inativar.
   conhecidas}}, atualizadoEm}` — **não está na lista sincronizada**. `paraServidor()` monta o mínimo (id, nome, cargoId, areaIds,
   ativo; pai de cada área; configs) — sem CPF/salário; quem chama e para onde envia: não confirmado neste levantamento.
 
-## 14. DES - Organograma (`dist/organogram.js`)
+## 14. DES - Organograma (`dist/organogram.js`) — REMOVIDO em 29/11/2026
+> **Superado (29/11/2026, P-62):** a tela, o cartão e `organogram.js` saíram; o DES - Organograma Multifuncional (`compras/organograma-multifuncional.js`) é o organograma do sistema, ligado a Área / Setor / Local, Cargos, Horário / Escala, Patrimônio, Produtos e colaboradores por id. O dado `cicluz-organogram-positions-v1` continua guardado e o servidor ainda o projeta (`lerOrganograma`). O texto abaixo descreve como era.
 - **Menu**: Saídas · Despesas › Cadastros Geral Colaboradores › DES - Organograma (`config-organograma`).
 - **Formato** `cicluz-organogram-positions-v1` = `{ nodes: [Posicao], versions: [{date, nodes}] }`;
   `Posicao = { id, jobKey, jobName, cbo, quantity, label, children: [Posicao] }`. Cada salvamento empilha a versão anterior em

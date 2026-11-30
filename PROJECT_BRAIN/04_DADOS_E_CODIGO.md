@@ -15,7 +15,8 @@
 - `ti-groups-v1`, `ti-account-details-v1` — contas (CNT)
 - `cargos-v1`, `cargos-referencia-v1` (overrides dos 32 de referência), `salarios-vigencias-v1`,
   `job-profiles-v1`
-- `location-tree-v1` (`{tree, history}`), `organogram-positions-v1`, `cadastro-completo-v1`
+- `location-tree-v1` (`{tree, history}`; desde 29/11/2026 cada setor/local/sublocal tem `postos: [{id, cargoId, horarioId, contratacao, pagamento}]` — `cargoIds` é refeito deles — e `foraDoOrganograma` opcional; conversão única `organograma-real-v1`, cópia em `location-tree-v1-copia-antes-organograma-real`), `organogram-positions-v1` (organograma antigo: tela removida em 29/11/2026, dado guardado), `cadastro-completo-v1`
+- `teste-organograma-multifuncional-v1` (antigo teste do organograma: descartado em 29/11/2026, guardado, só lido na conversão única dos horários); produto ganhou `lugarIds` (no `dados` do servidor; sem o campo, os lugares são lidos do setor de estoque e dos locais de venda cujo nome bate)
 - `icon-library-v1`, `custom-colors-v1`
 - `compras-v1` — módulo Compras inteiro num documento (fornecedores, produtos com foto, agendas,
   cotações, pedidos, estoque, conferências). No banco desde 04/11/2026 (Zé). Regras: o Compras só grava
@@ -186,7 +187,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | `index.html` (210 KB)       | shell, views, 71 blocos `<style>`, editores de Cargos e Contas          |
 | `groups.js` (1697 linhas)   | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas          |
 | `location-tree.js`          | Área/Setor/Local/Sublocal                                              |
-| `organogram.js`             | organograma (substitui `showConfig`)                                    |
+| ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
 | `job-profiles.js`           | Ficha de Cargos (`window.showJobProfiles`)                              |
 | `complete-registration.js`  | salvar/avançar do cadastro completo                                     |
 | `financial-components.js`   | `formatSystemName`/`formatFinancialName`, `CicluzIdentity.controls`     |
@@ -217,7 +218,7 @@ A área (Área / Setor / Local) tem cargos; o cargo tem pessoas. **Vínculo semp
 - **Pessoa ↔ Cargo**: `jobKey` (id do cargo) no colaborador (`cicluz-pessoas-v1`), **junto** do `jobName` (o nome continua, nunca é apagado). O cadastro grava os dois; a função continua obrigatória.
 - **Código**: `dist/hierarquia-dominio.js` (regras puras, testadas em `tests/hierarquia-dominio.cjs`) e `dist/hierarquia.js` (cola nos dados: `CicluzHierarquia.cargos / cargoIdPorNome / arvore / migrar / relatorio`).
 - **Migração** (uma vez, marca `cicluz-hierarquia-v1`, sem apagar nada): põe o `jobKey` nas pessoas pelo nome do cargo (só quando há UM cargo com o nome) e copia para as áreas os vínculos que já existiam nas Fichas de Cargos (`unitIds` por nome). O que não casa fica no relatório (`CicluzHierarquia.relatorio()`). A migração passa pelo código de cada módulo (location-tree e people), para não ser desfeita por dado velho em memória.
-- **Ainda por fazer**: vínculo pelo Organograma; seleção em três níveis na tela Acesso por Tela; aviso ao excluir cargo que tem pessoas ou áreas (hoje o id órfão é só ignorado na árvore).
+- **Feito (29/11/2026, P-62)**: vínculo pelo Organograma Multifuncional (postos no lugar; a pessoa ligada ao cargo recebe `jobKey`, `orgUnitIds = [lugar]` e o horário do cargo). **Ainda por fazer**: seleção em três níveis na tela Acesso por Tela; aviso ao excluir cargo que tem pessoas ou áreas (hoje o id órfão é só ignorado na árvore).
 
 ## Acesso por Tela guardado e trava de ativação (24/11/2026, pedido do Rodrigo)
 - **Chave nova** `cicluz-acessos-telas-v1` = `{ version:1, configs: { "area:ID" | "cargo:ÁREA|CARGO" | "pessoa:ID": { telas:{chave:[permissões]}, acoes:[], conhecidas:[] } } }`. Opcional e aditiva (sem ela ninguém tem permissão configurada); fica **neste aparelho** (ainda não vai para o servidor). API: `CicluzHierarquia.configs / salvarConfig / removerConfig`. Abrir uma coluna cria a configuração (tudo ligado, ou cópia da de cima para cargo e colaborador); remover a coluna (com confirmação) apaga a configuração.
