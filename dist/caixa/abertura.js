@@ -203,22 +203,28 @@
     resumo.setAttribute('role', 'status');
     const linhaResumo = el('div', 'transferencia-linha transferencia-linha-resumo');
     linhaResumo.append(resumo);
+    let linhaMoedas = null;
+    let temResumo = false;
     const motivo = entrada('text', estado.motivo, { placeholder: 'Obrigatório se houver diferença', maxLength: 500 });
     motivo.oninput = () => { estado.motivo = motivo.value; };
     const atualizar = () => {
       const d = centavos(estado.dinheiro), m = centavos(estado.moedas);
-      if (d === null || m === null) { resumo.className = 'caixa-diferenca'; resumo.textContent = 'Informe o dinheiro e as moedas contados.'; return; }
+      temResumo = d !== null && m !== null;
+      if (!temResumo) { linhaResumo.remove(); return; }
+      if (!linhaResumo.isConnected && linhaMoedas && linhaMoedas.parentNode) linhaMoedas.after(linhaResumo);
       const dif = d + m - (MALOTE.dinheiro + MALOTE.moedas);
       resumo.className = 'caixa-diferenca ' + (dif < 0 ? 'falta' : dif > 0 ? 'sobra' : 'bateu');
       resumo.textContent = dif ? (dif < 0 ? '▼ Falta de ' : '▲ Sobra de ') + moeda(Math.abs(dif)) + ' em relação ao declarado.' : '✓ Sem diferença em relação ao declarado.';
     };
     const dinheiro = (rotulo, chave) => {
-      const i = entrada('text', estado[chave], { inputMode: 'decimal', placeholder: '0,00', required: true });
+      const i = C.mascaraDinheiro(entrada('text', estado[chave], { inputMode: 'decimal', placeholder: '0,00', required: true }));
       i.oninput = () => { estado[chave] = i.value; atualizar(); };
       return linhaDe(rotulo + ' *', i);
     };
     atualizar();
-    return [dinheiro('Dinheiro físico contado (R$)', 'dinheiro'), dinheiro('Moedas contadas (R$)', 'moedas'), linhaResumo, linhaDe('Motivo da divergência', motivo)];
+    const linhaDinheiroContado = dinheiro('Dinheiro físico contado (R$)', 'dinheiro');
+    linhaMoedas = dinheiro('Moedas contadas (R$)', 'moedas');
+    return [linhaDinheiroContado, linhaMoedas, ...(temResumo ? [linhaResumo] : []), linhaDe('Motivo da divergência', motivo)];
   }
 
   /** O identificador do caixa que vai nascer: CX-AAAAMMDD-<subgrupo>-NNN, o próximo número do dia para o subgrupo. */

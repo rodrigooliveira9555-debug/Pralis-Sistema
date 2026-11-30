@@ -91,7 +91,7 @@
   /** Valores lidos da folha em linhas (nome à esquerda, valor à direita); destravados, pedem o motivo da mudança. */
   function gruposFolha(fo) {
     const linhas = CAMPOS_FOLHA.map(([k, rotulo, compara]) => {
-      const i = entrada('text', fo.campos[k], { inputMode: 'decimal', readOnly: fo.travados, autocomplete: 'off' });
+      const i = C.mascaraDinheiro(entrada('text', fo.campos[k], { inputMode: 'decimal', readOnly: fo.travados, autocomplete: 'off' }));
       i.oninput = () => { fo.campos[k] = i.value; };
       return linhaCampo(rotulo + (compara ? '' : ' (só exibido)'), i);
     });
