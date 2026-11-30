@@ -1301,6 +1301,51 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
+/* ---------- 5k) Perfis comportamentais (0019, P-67): configuração fora da Agenda e "quem combina" na atividade ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  const janela = () => p.locator('dialog[open]').last();
+  const salvarJanela = async () => { await janela().locator('.people-save-control').click(); await p.waitForTimeout(300); };
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAcessos.abrir('perfis'); return null; });
+  const linhaExec = p.locator('#acessos-perfis .compras-linha', { hasText: 'Execução' }).first();
+  await linhaExec.waitFor({ timeout: 15000 });
+  ok(await p.locator('#acessos-perfis .compras-linha .perfil-forma svg').count() >= 6, 'A tela mostra os seis traços com a forma de cada um');
+  await linhaExec.click();
+  await janela().getByRole('button', { name: 'Adicionar característica' }).click();
+  await janela().getByLabel('Característica 1', { exact: true }).fill('Foco no resultado');
+  await salvarJanela();
+  await p.waitForFunction(() => (CicluzPerfis.dados() || { caracteristicas: [] }).caracteristicas.some((c) => c.nome === 'Foco no resultado'), null, { timeout: 15000 });
+  ok(true, 'Característica cadastrada no traço Execução');
+  await p.locator('#acessos-perfis .compras-linha', { hasText: RESP_UM.nome }).first().click();
+  await janela().getByRole('group', { name: 'Nível em Execução' }).getByRole('button', { name: '5', exact: true }).click();
+  await janela().getByRole('button', { name: 'Foco no resultado' }).click();
+  await salvarJanela();
+  await p.waitForFunction((id) => ((CicluzPerfis.dados() || { pessoas: [] }).pessoas.find((x) => x.usuarioId === id) || { niveis: {} }).niveis.execucao === 5, RESP_UM.id, { timeout: 15000 });
+  ok(true, 'Perfil do Responsável Um salvo (Execução 5, Foco no resultado)');
+
+  // Na Agenda: a atividade pede Execução; quem combina aparece com a nota e vira executor com "Usar".
+  const criado = await p.evaluate((r) => CicluzAgendaDados.salvarItem('', { titulo: 'Organizar o estoque', listaId: 'lista-diretor-operacoes', pessoas: [{ id: r, ver: true }], subtarefas: [{ titulo: 'Contar' }] }), RESP_UM.id);
+  ok(!criado.erro, 'Compromisso criado' + (criado.erro ? ': ' + criado.erro : ''));
+  let c = await item(p, 'Organizar o estoque');
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  await dialogo(p).getByRole('group', { name: 'Traços que a atividade pede' }).getByRole('button', { name: 'Execução' }).click();
+  await dialogo(p).getByRole('button', { name: 'Foco no resultado' }).click();
+  const usar = dialogo(p).getByRole('button', { name: 'Usar ' + RESP_UM.nome + ' como executor' });
+  await usar.waitFor({ timeout: 15000 });
+  ok((await dialogo(p).locator('.agenda-perfil-pessoa').first().textContent()).includes(RESP_UM.nome + '100% · 1 de 1'), 'Quem combina: o Responsável Um em primeiro, 100%');
+  await usar.click();
+  await confirmar(p);
+  await confirmar(p);
+  await confirmar(p);
+  c = await item(p, 'Organizar o estoque');
+  ok(c.subtarefas[0].executorId === RESP_UM.id && c.subtarefas[0].perfilTracos.join() === 'execucao' && c.subtarefas[0].perfilCaracteristicas.length === 1, 'A atividade guarda o perfil pedido e o executor sugerido');
+  await limparAgenda(p);
+  await p.close();
+}
+
 /* ---------- 6) Matriz de layout ---------- */
 {
   // Dados de exemplo pela API (títulos e nomes compridos para forçar o layout).

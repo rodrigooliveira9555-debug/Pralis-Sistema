@@ -26,7 +26,7 @@ const subParams = z.object({ id: compromissoIdSchema, subId: compromissoIdSchema
 const limiteLeitura = { rateLimit: { max: 240, timeWindow: "1 minute" } };
 
 /** Formato da resposta do GET /api/agenda: subir quando a forma muda (14 = migration 0014, ações nas atividades). */
-const FORMATO_AGENDA = "f18"; // 18 = rotina por área (0016), nota do supervisor (0017), hora fora (0018), fornecedor/prestador e subatividades na resposta
+const FORMATO_AGENDA = "f19"; // 18 = rotina por área (0016), nota do supervisor (0017), hora fora (0018), fornecedor/prestador e subatividades na resposta; 19 = perfil da atividade (0019)
 
 /**
  * Rotina por área (0016): sincroniza as cópias sem nunca derrubar o pedido (um erro aqui fica no registro e a Agenda

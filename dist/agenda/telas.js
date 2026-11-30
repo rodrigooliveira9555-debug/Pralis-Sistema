@@ -597,6 +597,7 @@
     const partes = ['Executor: ' + A.nomePessoa(s.executorId || item.criadoPor)];
     const terceiro = nomeTerceiro(s);
     if (terceiro) partes.push(terceiro);
+    if ((s.perfilTracos || []).length) partes.push('Perfil: ' + s.perfilTracos.map((t) => (window.CicluzAgendaRegras.tracoPerfil(t) || { nome: t }).nome).join(', '));
     const p = prazoDaAtividade(item, s);
     if (p) partes.push('até ' + D.dataCurta(p) + (s.prazoHora ? ' ' + s.prazoHora : ''));
     // O supervisor fiscaliza o prazo (Rodrigo, 27/11/2026): feita, diz se foi no prazo.
@@ -1210,6 +1211,82 @@
         const opcoesT = terceiros().filter((x) => x.ativo || x.valor === ligado);
         if (ligado && !opcoesT.some((x) => x.valor === ligado)) opcoesT.push({ valor: ligado, nome: nomeTerceiro(s) });
         const terceiro = U.seletor(opcoesT.map((x) => [x.valor, x.nome + (x.ativo === false ? ' (inativo)' : '')]), ligado, 'Nenhum');
+        /*
+         * Perfil que a atividade pede (0019, P-67): os traços (a forma na cor de cada um) e as características deles, cadastradas em
+         * Configurações › Perfis Comportamentais. "Quem combina" vem do servidor só com a nota (o perfil das pessoas não chega aqui).
+         */
+        let perfilTracos = [...(s.perfilTracos || [])];
+        let perfilCars = [...(s.perfilCaracteristicas || [])];
+        let catalogoPerfil = [];
+        const caixaPerfil = el('div', 'agenda-perfil');
+        const formaDe = (t) => { const f = el('span', 'perfil-forma'); f.innerHTML = RG.formaPerfilSvg(t); f.setAttribute('aria-hidden', 'true'); return f; };
+        const quemCombina = el('div', 'agenda-perfil-sugestao');
+        let pedidoSugestao = 0;
+        const sugerir = async () => {
+          const n = ++pedidoSugestao;
+          if (!perfilTracos.length && !perfilCars.length) { quemCombina.replaceChildren(); return; }
+          const r = await A.sugestaoPerfil(perfilTracos, perfilCars, membros);
+          if (n !== pedidoSugestao) return;
+          if (r.erro) { quemCombina.replaceChildren(U.nota('Sugestão indisponível: ' + r.erro)); return; }
+          const linhas = r.dados.slice(0, 5).map((x) => {
+            const l = el('div', 'transferencia-linha agenda-perfil-pessoa');
+            const nome = A.nomePessoa(x.usuarioId) + (x.usuarioId === ctx.gestorId ? ' (gestor)' : '');
+            l.append(el('span', 'transferencia-linha-rotulo', nome), el('span', 'transferencia-linha-valor', x.pontos + '%' + (x.deCaracteristicas ? ' · ' + x.caracteristicas + ' de ' + x.deCaracteristicas : '')));
+            if (x.usuarioId !== executor.value) {
+              const usar = botao('Usar', () => { executor.value = x.usuarioId; executor.dispatchEvent(new Event('change')); sugerir(); }, 'compras-chip');
+              usar.setAttribute('aria-label', 'Usar ' + nome + ' como executor');
+              l.append(usar);
+            } else l.append(el('span', 'agenda-perfil-executor', 'Executor'));
+            return l;
+          });
+          quemCombina.replaceChildren(P.secao('Quem combina', P.quadro(...linhas), U.nota('Nota de 0 a 100: características pedidas que a pessoa tem (60%) e o nível dela nos traços (40%). Preencha o perfil das pessoas em Configurações › Perfis Comportamentais.')));
+        };
+        const desenharPerfil = () => {
+          const tracos = el('div', 'compras-chips agenda-perfil-tracos');
+          tracos.setAttribute('role', 'group');
+          tracos.setAttribute('aria-label', 'Traços que a atividade pede');
+          RG.TRACOS_PERFIL.forEach((t) => {
+            const on = perfilTracos.includes(t.id);
+            const b = el('button', 'compras-chip' + (on ? ' ativo' : ''));
+            b.type = 'button';
+            b.append(formaDe(t.id), document.createTextNode(t.nome));
+            b.setAttribute('aria-pressed', String(on));
+            b.onclick = () => {
+              perfilTracos = on ? perfilTracos.filter((x) => x !== t.id) : [...perfilTracos, t.id];
+              // Tirar o traço tira as características dele.
+              if (on) perfilCars = perfilCars.filter((id) => ((catalogoPerfil.find((c) => c.id === id) || {}).traco) !== t.id);
+              desenharPerfil(); sugerir();
+            };
+            tracos.append(b);
+          });
+          const linhaT = el('div', 'transferencia-linha perfis-linha-chips');
+          linhaT.append(el('span', 'transferencia-linha-rotulo', 'Traços'), tracos);
+          const linhas = [linhaT];
+          const opcoes = catalogoPerfil.filter((c) => perfilTracos.includes(c.traco) && (c.ativa || perfilCars.includes(c.id)));
+          if (opcoes.length) {
+            const cs = el('div', 'compras-chips');
+            cs.setAttribute('role', 'group');
+            cs.setAttribute('aria-label', 'Características que a atividade pede');
+            opcoes.forEach((c) => {
+              const on = perfilCars.includes(c.id);
+              const b = el('button', 'compras-chip' + (on ? ' ativo' : ''));
+              b.type = 'button';
+              b.append(formaDe(c.traco), document.createTextNode(c.nome));
+              if (c.descricao) b.title = c.descricao;
+              b.setAttribute('aria-pressed', String(on));
+              b.onclick = () => { perfilCars = on ? perfilCars.filter((x) => x !== c.id) : [...perfilCars, c.id]; desenharPerfil(); sugerir(); };
+              cs.append(b);
+            });
+            const linhaC = el('div', 'transferencia-linha perfis-linha-chips');
+            linhaC.append(el('span', 'transferencia-linha-rotulo', 'Características'), cs);
+            linhas.push(linhaC);
+          }
+          caixaPerfil.replaceChildren(P.secao('Perfil que a atividade pede', P.quadro(...linhas),
+            U.nota(perfilTracos.length && !opcoes.length ? 'Nenhuma característica cadastrada para estes traços (Configurações › Perfis Comportamentais).' : 'Escolha os traços e, se quiser, as características: a Agenda mostra quem combina.')), quemCombina);
+        };
+        desenharPerfil();
+        A.perfisCatalogo().then((r) => { if (!r.erro) { catalogoPerfil = r.dados.caracteristicas || []; desenharPerfil(); } sugerir(); });
+        executor.addEventListener('change', () => sugerir());
         const linhaSup = el('div', 'transferencia-linha agenda-linha-supervisores');
         linhaSup.append(el('span', 'transferencia-linha-rotulo', 'Supervisores'), chips);
         /* Ações que contam (P-58, 0014): a ação da tela do compromisso, quantas vezes e, quando a tela sabe, o grupo. */
@@ -1310,6 +1387,7 @@
         desenharSubs();
         c.append(
           P.secao('Quem faz', P.quadro(P.linhaDe('Executor', executor), linhaSup), U.nota('O executor conclui a atividade; o supervisor acompanha e avalia a execução.')),
+          caixaPerfil,
           caixaAcoes,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
           P.secao('Fora do expediente', P.quadro(P.linhaDe('Hora fora do expediente', horaFora)), U.nota('Só registro: aparece no Desempenho e não vai para a folha.')),
@@ -1317,7 +1395,7 @@
             U.nota(opcoesT.length ? 'Quem de fora participa desta atividade (MER - Fornecedores ou DES - Prestadores de Serviços). Ele não entra no sistema: fica só o vínculo.' : 'Nenhum fornecedor ou prestador ativo neste aparelho. Cadastre em MER - Fornecedores ou DES - Prestadores de Serviços.')),
           caixaSubs,
         );
-        return { executor, dias, hora, horaFora, terceiro, sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
+        return { executor, dias, hora, horaFora, terceiro, perfil: () => ({ perfilTracos, perfilCaracteristicas: perfilCars }), sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
       },
       aplicar: (c) => {
         if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
@@ -1333,6 +1411,7 @@
         s.prazoDias = d === null || d === undefined || d === '' ? (c.hora.input.value ? 0 : null) : Number(d);
         s.prazoHora = c.hora.input.value || '';
         s.horaForaTipo = c.horaFora.value;
+        Object.assign(s, c.perfil());
         const [tipoT, ...idT] = c.terceiro.value ? c.terceiro.value.split(':') : [''];
         s.terceiroTipo = tipoT;
         s.terceiroId = idT.join(':');

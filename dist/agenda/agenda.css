@@ -509,7 +509,8 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 /* ===== Áudio do Rodrigo de 25/11/2026 (P-53): Agenda no padrão "linha por linha" da Nova Transferência ===== */
 /* A janela usa as peças e o CSS da referência (.transferencia-tela, .transferencia-secao/-quadro/-linha), sem regra
    paralela; aqui só o que é da Agenda. */
-.agenda-form .agenda-linha-perigo .transferencia-linha-rotulo { color: var(--cicluz-danger, #dc2626); }
+/* Também na janela de Perfis Comportamentais (Configurações), que usa as mesmas linhas "Tirar" e "Adicionar". */
+:is(.agenda-form, .perfis-dialog) .agenda-linha-perigo .transferencia-linha-rotulo { color: var(--cicluz-danger, #dc2626); }
 .agenda-form .agenda-linha-leva .transferencia-linha-valor { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agenda-form .agenda-subtarefa-edicao { gap: 12px; }
 /* Editor das atividades (P-58): o texto com o executor embaixo ocupa a linha; a seta e a lixeira ficam no fim. */
@@ -519,7 +520,7 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 /* Supervisores: os chips à direita e, se não couberem, descem para a linha de baixo. */
 .agenda-form .agenda-linha-supervisores { flex-wrap: wrap; row-gap: 8px; padding-top: 10px; padding-bottom: 10px; }
 .agenda-form .agenda-supervisores { margin-left: auto; justify-content: flex-end; }
-.agenda-form .agenda-linha-adicionar .transferencia-circulo { margin-left: auto; }
+:is(.agenda-form, .perfis-dialog) .agenda-linha-adicionar .transferencia-circulo { margin-left: auto; }
 .agenda-form .agenda-repeticao-resumo:empty { display: none; }
 .agenda-form .agenda-dias { gap: 6px; flex-wrap: nowrap; }
 .agenda-form .agenda-dias .compras-chip { min-width: 30px; padding: 0 8px; }
@@ -586,3 +587,8 @@ body.dark-theme .agenda-avatar { background: color-mix(in srgb, var(--menu-accen
 .agenda-mensagens .com-novas .agenda-conversa-texto > b { font-weight: 700; }
 /* Subatividade (P-58): logo abaixo da atividade, recuada (a lista mostra a hierarquia). */
 .agenda-subtarefas .agenda-subatividade { padding-left: 32px; }
+/* Perfil que a atividade pede (0019, P-67): a forma do traço dentro do chip; "Quem combina" com a nota e o "Usar". */
+.agenda-perfil .compras-chip .perfil-forma { width: 14px; height: 14px; margin-right: 6px; }
+.agenda-perfil-pessoa .transferencia-linha-valor { margin-left: auto; }
+.agenda-perfil-pessoa > .compras-chip, .agenda-perfil-executor { flex: none; margin-left: 10px; }
+.agenda-perfil-executor { color: var(--muted, #71717a); font: 500 var(--ui-note, 12px)/1 var(--ui-font); }

@@ -134,6 +134,13 @@
       "when": 1796051410303,
       "tag": "0018_agenda_hora_fora",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796052733065,
+      "tag": "0019_perfis_comportamentais",
+      "breakpoints": true
     }
   ]
 }

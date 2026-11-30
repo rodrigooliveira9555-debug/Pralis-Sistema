@@ -86,6 +86,12 @@
   titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
   `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
   feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
+  **Perfis comportamentais (0019, P-67, 30/11/2026):** `perfil_caracteristicas` (empresa, id, traço, nome, descrição, ativa,
+  ordem; nada se apaga) e `perfil_pessoas` (empresa, conta, `niveis` jsonb {traço: 0–5}, `caracteristica_ids`). Seis traços
+  fixos em `regras.ts` (`TRACOS_PERFIL`, `FORMAS_PERFIL`, `combinaPerfil`). API `api/src/perfis/`: GET /api/perfis, PUT
+  /api/perfis/caracteristicas (lista inteira), PUT /api/perfis/pessoas/:usuarioId, POST /api/perfis/sugestao (só a nota).
+  Atividade da Agenda: `perfilTracos` e `perfilCaracteristicas` no jsonb. Tela: `dist/acessos/perfis.js`. FORMATO_AGENDA f19.
+  Desfazer: `servidor/db/rollback/0019_*.sql`.
   **Fornecedor ou prestador na atividade (P-58 (d), 30/11/2026, sem migration):** no jsonb, `terceiroTipo` ('' /
   `fornecedor` / `prestador`) e `terceiroId` (o id em `cicluz-compras-v1` › fornecedores ou em `cicluz-prestadores-v1` ›
   providers), nunca o nome; tipo sem id = nenhum. A tela resolve o nome com `CicluzComprasDados` e `CicluzProviders`.
