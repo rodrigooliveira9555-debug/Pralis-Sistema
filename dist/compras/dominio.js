@@ -1080,6 +1080,17 @@
    * entrada: { [itemId]: { recebido, devolvido, motivo } }
    * Recebido + devolvido ≤ pendente; devolução exige motivo e fecha o item.
    */
+  /**
+   * Conversão de unidade no recebimento (P-43; Zé 30/11/2026: "receber em caixa, estoque em unidade"). A conversão do
+   * cadastro diz "Quantidade X da Unidade = Y unidades individuais" (unidades do estoque do produto). Devolve quantas
+   * unidades do estoque vale 1 da unidade escolhida: 1 na própria unidade do estoque; null se a unidade não tem conversão.
+   */
+  function fatorDaUnidade(produto, unidade) {
+    if (!produto || !unidade || unidade === produto.unidade) return 1;
+    const c = (produto.conversoes || []).find((x) => x.unidade === unidade && x.quantidade > 0 && x.unidadesIndividuais > 0);
+    return c ? c.unidadesIndividuais / c.quantidade : null;
+  }
+
   function aplicarRecebimento(status, itens, entrada) {
     if (status !== 'confirmado' && status !== 'recebido_parcial') return { erro: 'Só é possível receber pedido comprado ou recebido parcialmente.' };
     const novos = [];
@@ -1143,7 +1154,7 @@
     validarRecorrenciaPersonalizada, resumoRecorrenciaPersonalizada, resumoValorRecorrencia, aniversarioPartes, aniversarioRuim, aniversarioTexto, aniversarioCliente, MESES_ABREVIADOS,
     avaliarItem, limitesDaMargem, quantidadeDentroDaMargem, MOTIVOS, novaReferencia, COLUNAS_MATRIZ, contarMatriz,
     situacaoEstoque, SITUACOES_ESTOQUE, sugestaoReposicao, pendenciasDeTeto,
-    aplicarRecebimento, SITUACOES_PEDIDO,
+    aplicarRecebimento, fatorDaUnidade, SITUACOES_PEDIDO,
     moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco, temEndereco,
   };
 });

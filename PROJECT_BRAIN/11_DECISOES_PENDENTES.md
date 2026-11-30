@@ -72,7 +72,10 @@ de uniforme — nenhum tem dado pessoal. **Continuam só no aparelho** o ponto (
 O cadastro de produto tem "Conversões de unidade" (ex.: 1 CX = 12 unidades), herdado do cadastro do S1. Hoje o S2 **só guarda**:
 nenhuma conta usa (recebimento, estoque, produção), e o único efeito é impedir excluir uma unidade em uso. **Pergunta ao Rodrigo:**
 deve servir para receber numa unidade (caixa) e o estoque entrar em outra (unidades)? Em quais telas? Sem a resposta, nada é
-calculado com ela. | Rodrigo | regra nova de estoque |
+calculado com ela. **RESPONDIDA (Zé, 30/11/2026) e FEITA: só no Recebimento** — em "Conferir recebimento", o produto com conversão
+ganha a coluna **Unidade** (a do estoque ou, ex., "CX = 12 UN"); o que se digita em caixa vira unidades do estoque ("= 24 UN no
+estoque" aparece na linha) e o extrato guarda também como chegou (`unidadeRecebida`, `quantidadeRecebida`). Leitura da conversão:
+"Quantidade X da Unidade = Y unidades individuais (do estoque)" → 1 da unidade = Y/X do estoque (`fatorDaUnidade`, compras/dominio.js). | Rodrigo | feito |
 
 ## P-44 — Folha de pagamento de demonstração: os valores são fictícios? (23/11/2026)
 `dist/folhas-conplus-demo.js` (11/11/2026) diz que tudo é fictício e os nomes são "Colaborador Demonstração NN", mas os salários,

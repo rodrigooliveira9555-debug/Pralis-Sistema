@@ -361,6 +361,28 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const saldoDepois = await p.evaluate(() => CicluzComprasDados.produto('p-coca2l').saldo);
   ok(saldoDepois === saldoAntes + 25, 'Recebimento somou ao estoque a quantidade ajustada pelo fornecedor (25)');
   ok(await p.evaluate(() => CicluzComprasDados.dados.movimentos.length) === 2, 'Extrato com uma entrada por item');
+
+  // P-43 (Zé, 30/11/2026): receber em caixa, estoque em unidade — 1 CX = 6 do estoque; chegam 2 CX = 12 no estoque.
+  const antesCx = await p.evaluate(() => {
+    const S = CicluzComprasDados;
+    S.transacao((d) => {
+      const prod = d.produtos.find((x) => x.id === 'p-coca2l');
+      prod.conversoes = [{ unidade: 'CX', quantidade: 1, unidadesIndividuais: 6 }];
+      const ref = d.pedidos[0];
+      d.pedidos.push({ ...structuredClone(ref), id: 'ped-teste-cx', numero: 9901, status: 'confirmado', eventos: [], itens: [{ id: 'it-cx', produtoId: 'p-coca2l', pedida: 12, recebida: 0, devolvida: 0, pendente: 12 }] });
+    });
+    return S.produto('p-coca2l').saldo;
+  });
+  await p.evaluate(() => CicluzCompras.abrir('pedidos'));
+  await p.locator('#compras-pedidos .compras-linha', { hasText: '9901' }).first().click();
+  await clicarTexto(p, 'dialog.compras-dialog[open] button', 'Conferir recebimento');
+  const conf = p.locator('dialog.compras-dialog[open]').last();
+  await conf.getByLabel('Unidade do recebimento de ', { exact: false }).selectOption('CX');
+  await conf.getByLabel('Recebido de ', { exact: false }).fill('2');
+  ok((await conf.textContent()).includes('= 12'), 'A linha mostra quanto entra no estoque (2 CX = 12)');
+  await conf.locator('.people-save-control').click();
+  const cx = await p.evaluate(() => ({ saldo: CicluzComprasDados.produto('p-coca2l').saldo, mov: CicluzComprasDados.dados.movimentos.at(-1) }));
+  ok(cx.saldo === antesCx + 12 && cx.mov.unidadeRecebida === 'CX' && cx.mov.quantidadeRecebida === 2 && cx.mov.entrada === 12, 'Recebido em caixa: o estoque entra em unidade e o extrato guarda "2 CX"');
   await p.close();
 }
 
