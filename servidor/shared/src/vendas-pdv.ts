@@ -44,6 +44,17 @@ export const consultaVendasPdvSchema = z
 
 export type ConsultaVendasPdv = z.infer<typeof consultaVendasPdvSchema>;
 
+// Primeira venda do PDV no dia (Abertura do Caixa, P-66 item 1): o operador manda o NOME do PDV (o que o subgrupo guarda), não o id do S1,
+// e recebe só o instante da primeira venda aprovada. Nada de valor, produto ou nome de pessoa. "apartirDe" (HH:MM, Brasília) vale quando um caixa
+// anterior do mesmo PDV já fechou: a primeira venda é a primeira DEPOIS dele.
+export const primeiraVendaPdvSchema = z.object({
+  pdvNome: z.string().trim().min(1).max(80),
+  data: dia,
+  apartirDe: hora.optional()
+});
+export type PrimeiraVendaPdvConsulta = z.infer<typeof primeiraVendaPdvSchema>;
+export type PrimeiraVendaPdv = { pdvNome: string; dataVenda: string | null };
+
 export type PagamentoVendaPdv = {
   id: string;
   formaPagamentoId: string | null;

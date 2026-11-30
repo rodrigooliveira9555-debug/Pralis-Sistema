@@ -82,15 +82,12 @@
   }
 
   /** Paradas do computador (PDV desligado) gravadas no turno: de quando até quando e por quê. */
-  /** Início das vendas e, se houve, cada ajuste do operador (R-224): quem, quando, motivo e as duas horas. */
+  /** Início das vendas = a primeira venda do PDV, lida da API na Abertura (P-66 item 1; sem ajuste manual). */
   function blocoInicio(h) {
-    const eds = h.edicoes || [];
-    const s = U.secao('Início das vendas', eds.length);
-    const horarios = leituras([['Abertura oficial', h.abertura], ['Início das vendas', h.inicioVendas || h.abertura], ['Folha do CREARE começa às', h.periodoFolha || '—']]);
-    if (!eds.length) { s.append(corpoSecao(formulario(grupo('Horários', horarios, U.nota('Sem ajuste: o início das vendas é a abertura oficial.'))))); return s; }
-    const l = el('div', 'compras-lista');
-    eds.forEach((e) => l.append(U.linhaLista({ titulo: e.de + ' → ' + e.para, detalhe: e.por + ' · ' + e.em + ' · ' + e.motivo + ' · ' + e.trazidas + ' venda(s) passaram a ser deste caixa' + (e.devolvidas ? ', ' + e.devolvidas + ' saíram' : '') })));
-    s.append(corpoSecao(formulario(grupo('Horários', horarios)), l));
+    const s = U.secao('Início das vendas');
+    const antes = Boolean(h.inicioVendas) && h.inicioVendas !== h.abertura;
+    const horarios = leituras([['Abertura oficial', h.abertura], ['Início das vendas (primeira venda do PDV)', h.inicioVendas || h.abertura], ['Folha do CREARE começa às', h.periodoFolha || '—']]);
+    s.append(corpoSecao(formulario(grupo('Horários', horarios, U.nota(antes ? 'O PDV já vendia antes da abertura: o início das vendas é a primeira venda do PDV, lida da API de vendas.' : 'O início das vendas é a abertura oficial.')))));
     return s;
   }
 
@@ -148,7 +145,6 @@
     const itens = [];
     itens.push(U.nota(l.sessao && a.divergencia ? 'Conferência de abertura (malote): divergente, ' + moeda(a.divergencia) + ' em relação ao declarado. Motivo: ' + a.motivoDivergencia : 'Conferência de abertura do malote: convergente.'));
     if (l.status === 'fechado') itens.push(U.nota('Provas do fechamento: Folha de fechamento ' + l.anexos.folha + ' · Folha CREARE ' + l.anexos.creare + ' · Comprovante de cartão ' + l.anexos.comprovantes + '.'));
-    if (l.edicoes && l.edicoes.length) itens.push(U.nota('Início das vendas ajustado pelo operador: ' + l.edicoes.map((e) => e.de + ' → ' + e.para + ' (' + e.motivo + ')').join(' · ') + '.'));
     itens.push(U.nota('Alterado após o fechamento: não. Vendas canceladas são auditoria e não entram nos totais.'));
     itens.push(U.nota('A contagem cega, as correções e a conferência da Tesouraria não aparecem para a Gerência.'));
     s.append(corpoSecao(formulario(grupo('Responsáveis e lacres', linhas, ...itens))));
