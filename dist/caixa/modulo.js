@@ -333,7 +333,7 @@
       lacre: lacreInformado, situacao: 'pendente', caixaId: id, criadoPor: a.responsavel, criadoEm: hora(), observacao: '' });
     lacre(lacreInformado).situacao = 'usado';
     const registro = {
-      id, codigo: a.codigo || '', grupo: a.grupoNome || '', subgrupo: a.subgrupoNome || '', data: new Date().toLocaleDateString('pt-BR'), pdv: a.pdv, turno: a.turno, contaId: a.contaId, operador: a.responsavel, operadorId: a.usuarioId || '', operadorColaboradorId: a.colaboradorId || '', supervisor: f.gerente || a.supervisor, abertura: a.abertoEm, fechamento: hora(), fechadoPor: a.responsavel,
+      id, codigo: a.codigo || '', grupo: a.grupoNome || '', subgrupo: a.subgrupoNome || '', data: new Date().toLocaleDateString('pt-BR'), pdv: a.pdv, turno: a.turno, contaId: a.contaId, operador: a.responsavel, operadorId: a.usuarioId || '', operadorColaboradorId: a.colaboradorId || '', supervisor: f.gerente || a.supervisor, supervisorId: f.gerenteId || '', abertura: a.abertoEm, fechamento: hora(), fechadoPor: a.responsavel,
       entradas: r.entradas, transfEntrada: a.valorInicial + r.recebido, transfSaida: r.sangrias, esperado, contado, diferenca, lacreFechamento: lacreInformado, lacreReservado: a.lacreFechamento,
       observacao: String(observacao || '').trim(), retornoId, conferencias: [], anexos: { folha: 1, creare: 1, comprovantes: 1 }, desta_sessao: true,
       // Retrato do que o dossiê mostra (a tela de Fechamentos não lê o turno vivo, que some ao recomeçar).

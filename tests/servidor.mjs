@@ -17,6 +17,7 @@ export const SESSAO_LOCAL = { perfil: { usuarioId: 'local', nome: 'Revisão loca
 const paginaLocal = '<!doctype html><meta charset="utf-8"><title>Revisão local</title><script>var s=' + JSON.stringify(SESSAO_LOCAL)
   + ';var q=/^([1-4])([MT])$/i.exec(new URLSearchParams(location.search).get("posto")||"");'
   + 'if(q){s.perfil.nome="Posto "+q[1]+q[2].toUpperCase();s.perfil.posto={pdv:Number(q[1]),turno:q[2].toUpperCase()==="M"?"manha":"tarde"}}'
+  + 'var c=new URLSearchParams(location.search).get("colab");if(c){try{var g=(JSON.parse(localStorage.getItem("cicluz-pessoas-v1")||"{}").people||[]).find(function(p){return String(p.id)===c||String(p.name||"").toLowerCase()===c.toLowerCase()});s.perfil.colaboradorId=g?String(g.id):c}catch(e){s.perfil.colaboradorId=c}}'
   + 'sessionStorage.setItem("cicluz-sync-aba",JSON.stringify(s));location.replace("index.html")</script>';
 
 export function iniciar(porta = 0) {

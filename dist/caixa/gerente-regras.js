@@ -1,0 +1,42 @@
+/*
+ * Caixa — Gerente responsável pelo fechamento: regras puras (30/11/2026, Washington, P-66; fecha o item 7 do P-61). Sem DOM e sem armazenamento;
+ * testado em tests/caixa-gerente-regras.cjs.
+ * O gerente responsável NÃO se digita: vem do organograma, por id, como o caixa responsável vem de quem abriu. O caminho é:
+ *   conta de quem abriu o caixa → colaborador (colaboradorId) → cargo (jobKey) → Líder direto da ficha do cargo (id de outro cargo) → pessoas ativas que ocupam esse cargo.
+ * Se mais de uma pessoa ocupa o cargo líder, valem as que dividem uma área com o operador (quando houver) e o operador escolhe numa lista; nunca texto livre.
+ * Cada elo que falta devolve o motivo em texto, para a tela dizer o que cadastrar. Ids comparam como texto.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.CicluzCaixaGerenteRegras = api;
+}(typeof window !== 'undefined' ? window : globalThis, function () {
+  'use strict';
+
+  const sao = (a, b) => String(a) === String(b);
+
+  /**
+   * pessoas: [{ id, name, jobName, jobKey, areaIds, active }]; liderDoCargo(idDoCargo) → id do cargo líder ou ''; nomeDoCargo(idDoCargo) → nome para a mensagem.
+   * Devolve { situacao, candidatos: [{ id, name }], motivo }. situacao: 'ok' (um só), 'varios' (escolher), ou o elo que falta
+   * ('sem-colaborador', 'colaborador-nao-encontrado', 'sem-cargo', 'sem-lider', 'sem-pessoa').
+   */
+  function gerentesDoOperador({ colaboradorId, pessoas, liderDoCargo, nomeDoCargo }) {
+    const falta = (situacao, motivo) => ({ situacao, candidatos: [], motivo });
+    const nome = (id) => (nomeDoCargo ? nomeDoCargo(id) : '') || '';
+    const lista = Array.isArray(pessoas) ? pessoas : [];
+    const id = colaboradorId === null || colaboradorId === undefined ? '' : String(colaboradorId);
+    if (!id) return falta('sem-colaborador', 'A conta de quem abriu o caixa não está ligada a um colaborador. Ligue em Configurações › Usuários › Pessoas com Acesso.');
+    const operador = lista.find((p) => sao(p.id, id));
+    if (!operador) return falta('colaborador-nao-encontrado', 'O colaborador ligado à conta de quem abriu o caixa não foi encontrado no cadastro de pessoas.');
+    if (!operador.jobKey) return falta('sem-cargo', operador.name + ' não tem cargo. Defina o cargo no cadastro do colaborador.');
+    const lider = liderDoCargo ? liderDoCargo(operador.jobKey) : '';
+    if (!lider) return falta('sem-lider', 'O cargo ' + (nome(operador.jobKey) || operador.jobName || 'de ' + operador.name) + ' não tem Líder direto. Escolha em Cargos › ficha do cargo.');
+    let candidatos = lista.filter((p) => p.jobKey && sao(p.jobKey, lider) && p.active !== false && !sao(p.id, id));
+    if (!candidatos.length) return falta('sem-pessoa', 'Ninguém ativo ocupa o cargo líder' + (nome(lider) ? ' (' + nome(lider) + ')' : '') + '. Ligue uma pessoa a esse cargo.');
+    const daMesmaArea = candidatos.filter((p) => (p.areaIds || []).some((a) => (operador.areaIds || []).some((b) => sao(a, b))));
+    if (daMesmaArea.length) candidatos = daMesmaArea;
+    return { situacao: candidatos.length === 1 ? 'ok' : 'varios', candidatos: candidatos.map((p) => ({ id: String(p.id), name: p.name })), motivo: '' };
+  }
+
+  return { gerentesDoOperador };
+}));
