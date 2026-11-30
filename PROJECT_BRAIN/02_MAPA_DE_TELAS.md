@@ -82,7 +82,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   Responsáveis e permissões do gestor, avaliação da execução. Mapa mental (estruturas Mapa, Lógico, Organograma,
   Árvore, Linha do tempo; agrupar por lista, data, responsável, prioridade, coluna, etiqueta; relações; exporta).
 - ✅ Chat e arquivos do compromisso (servidor: tabelas `agenda_mensagens`, `agenda_chat_leituras`,
-  `agenda_arquivos`, migration 0003 aprovada pelo Zé em 05/11/2026). ⬜ Perfil comportamental: em espera (P-19).
+  `agenda_arquivos`, migration 0003 aprovada pelo Zé em 05/11/2026). ✅ Perfil comportamental: Configurações › Diversos › Perfis Comportamentais e o perfil pedido na atividade (P-67, 30/11/2026).
 
 > **05/11/2026 (reorganização por origem, vale esta):** as linhas dos cinco tópicos de OUTROS foram para os cabeçalhos Lançamentos, Relatórios, Cadastros Geral, Estoque e Pastas Documentos de cada menu de origem; OUTROS só tem Configurações. Detalhe em `DESIGN_SYSTEM.md`.
 >

@@ -82,6 +82,54 @@ export const REMUNERACOES_FORA = [
 ] as const;
 export const nomeRemuneracao = (id: string | undefined) => (REMUNERACOES_FORA.find(([k]) => k === id) || ["", "Não definida"])[1];
 
+/* ---------- Perfis comportamentais (0019, P-67; Rodrigo 25/11/2026, nota 49) ---------- */
+/**
+ * Os seis traços, fixos: nome, cor e forma (a figura que o Rodrigo mandou, enviada pelo Zé em 30/11/2026). A forma é desenhada
+ * em SVG pela tela (formaPerfilSvg). As características de cada traço são da empresa (tela Perfis Comportamentais).
+ */
+export const TRACOS_PERFIL = [
+  { id: "criatividade", nome: "Criatividade", cor: "#dc2626", forma: "barra" },
+  { id: "comunicacao", nome: "Comunicação", cor: "#ea580c", forma: "oval" },
+  { id: "conexao", nome: "Conexão", cor: "#eab308", forma: "circulo" },
+  { id: "influencia", nome: "Influência", cor: "#16a34a", forma: "triangulo" },
+  { id: "planejamento", nome: "Planejamento", cor: "#2563eb", forma: "quadrado" },
+  { id: "execucao", nome: "Execução", cor: "#7c3aed", forma: "ampulheta" }
+] as const;
+export type TracoPerfil = (typeof TRACOS_PERFIL)[number]["id"];
+/** O desenho de cada forma (viewBox 0 0 24 24, preenchido na cor do traço). */
+export const FORMAS_PERFIL: Record<string, string> = {
+  barra: '<rect x="8" y="2.5" width="8" height="19" rx="1.5"/>',
+  oval: '<ellipse cx="12" cy="12" rx="6" ry="9.5"/>',
+  circulo: '<circle cx="12" cy="12" r="8.5"/>',
+  triangulo: '<path d="M3 5h18l-9 15z"/>',
+  quadrado: '<rect x="4" y="4" width="16" height="16" rx="1.5"/>',
+  ampulheta: '<path d="M5 3h14l-7 9zM5 21h14l-7-9z"/>'
+};
+export const tracoPerfil = (id: string) => TRACOS_PERFIL.find((t) => t.id === id) || null;
+export const formaPerfilSvg = (id: string) => {
+  const t = tracoPerfil(id);
+  return t ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="' + t.cor + '">' + (FORMAS_PERFIL[t.forma] || "") + "</g></svg>" : "";
+};
+export type PerfilPessoa = { niveis?: Record<string, number>; caracteristicaIds?: string[] };
+export type PedidoPerfil = { tracos?: string[]; caracteristicaIds?: string[] };
+/**
+ * Quanto a pessoa combina com o que a atividade pede (0 a 100). Sugestão de estrutura (P-67, adotada em 30/11/2026, a confirmar
+ * com o Rodrigo): as características pedidas valem 60% (quantas a pessoa tem) e os traços valem 40% (a média do nível da pessoa,
+ * de 0 a 5, nos traços pedidos — os escolhidos e os das características). Sem característica pedida, só os traços contam; sem nada
+ * pedido, não há sugestão (null).
+ */
+export function combinaPerfil(pessoa: PerfilPessoa | null | undefined, pedido: PedidoPerfil, tracoDe: (caracteristicaId: string) => string | undefined) {
+  const cs = [...new Set(pedido.caracteristicaIds || [])];
+  const ts = [...new Set([...(pedido.tracos || []), ...cs.map(tracoDe).filter((x): x is string => Boolean(x))])];
+  if (!cs.length && !ts.length) return null;
+  const tem = new Set((pessoa && pessoa.caracteristicaIds) || []);
+  const niveis = (pessoa && pessoa.niveis) || {};
+  const iguais = cs.filter((c) => tem.has(c)).length;
+  const mediaTracos = ts.length ? ts.reduce((s, t) => s + Math.max(0, Math.min(5, Number(niveis[t]) || 0)), 0) / ts.length / 5 : 0;
+  const nota = cs.length ? (iguais / cs.length) * 0.6 + mediaTracos * 0.4 : mediaTracos;
+  return { pontos: Math.round(nota * 100), caracteristicas: iguais, deCaracteristicas: cs.length };
+}
+
 export const PERMISSOES = [["ver", "Ver"], ["editar", "Editar"], ["concluir", "Concluir"], ["excluir", "Excluir"]] as const;
 export const TIPOS_AVALIACAO = [
   ["", "Sem avaliação"],
