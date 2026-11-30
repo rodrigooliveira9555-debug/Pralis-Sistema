@@ -17,7 +17,8 @@
   `job-profiles-v1`
 - `location-tree-v1` (`{tree, history}`; desde 29/11/2026 cada setor/local/sublocal tem `postos: [{id, cargoId, horarioId, contratacao, pagamento}]` — `cargoIds` é refeito deles — e `foraDoOrganograma` opcional; conversão única `organograma-real-v1`, cópia em `location-tree-v1-copia-antes-organograma-real`), `organogram-positions-v1` (organograma antigo: tela removida em 29/11/2026, dado guardado), `cadastro-completo-v1`
 - `teste-organograma-multifuncional-v1` (antigo teste do organograma: descartado em 29/11/2026, guardado, só lido na conversão única dos horários); produto ganhou `lugarIds` (no `dados` do servidor; sem o campo, os lugares são lidos do setor de estoque e dos locais de venda cujo nome bate)
-- `organograma-posicoes-v1` (29/11/2026): `{ id do tópico do desenho: [dx, dy] }` do que foi arrastado no Organograma Multifuncional; só aparência deste aparelho, sem vínculo de cadastro; "Arrumar sozinho" apaga a chave
+- `organograma-posicoes-v1` (29/11/2026): `{ id do tópico do desenho: [dx, dy] }` do que foi arrastado no Organograma Multifuncional; só aparência deste aparelho, sem vínculo de cadastro; "Arrumar sozinho" apaga a chave; desde 30/11/2026 guarda só o ramo solto (puxado para fora da linha); a posição final ainda é empurrada no desenho para não ficar por cima de outro bloco
+- `organograma-ordem-v1` (30/11/2026): `{ id do tópico de cima: [ids dos lugares de baixo, na ordem] }` — ordem arrastada na mesma linha no Organograma Multifuncional; só aparência deste aparelho; lugar novo entra no fim; "Arrumar sozinho" apaga
 - `icon-library-v1`, `custom-colors-v1`
 - `compras-v1` — módulo Compras inteiro num documento (fornecedores, produtos com foto, agendas,
   cotações, pedidos, estoque, conferências). No banco desde 04/11/2026 (Zé). Regras: o Compras só grava

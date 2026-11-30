@@ -170,6 +170,11 @@
   let posicoes = {};
   try { const p = JSON.parse(localStorage.getItem(POS) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) posicoes = p; } catch (e) { /* sem posições */ }
   const guardarPosicoes = () => { try { if (Object.keys(posicoes).length) localStorage.setItem(POS, JSON.stringify(posicoes)); else localStorage.removeItem(POS); } catch (e) { /* só nesta visita */ } };
+  /* Ordem arrastada na mesma linha (30/11/2026): { id do tópico de cima: [ids dos lugares de baixo, na ordem] }. Também só o desenho deste aparelho. */
+  const CHAVE_ORDEM = 'cicluz-organograma-ordem-v1';
+  let ordem = {};
+  try { const p = JSON.parse(localStorage.getItem(CHAVE_ORDEM) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) ordem = p; } catch (e) { /* ordem do cadastro */ }
+  const guardarOrdem = () => { try { if (Object.keys(ordem).length) localStorage.setItem(CHAVE_ORDEM, JSON.stringify(ordem)); else localStorage.removeItem(CHAVE_ORDEM); } catch (e) { /* só nesta visita */ } };
   /** Para onde vai o próximo toque da setinha de cada tópico ('abrir' ou 'fechar'). */
   const direcao = new Map();
   const caminho = () => (typeof menuCrumb === 'function' ? menuCrumb(2, 'Cadastros Geral Colaboradores', 'DES - Organograma Multifuncional') : 'Saídas · Despesas / Cadastros Geral Colaboradores / DES - Organograma Multifuncional');
@@ -261,8 +266,8 @@
       const zoomBox = el('div', 'org-mapa-zoom'); zoomBox.append(redondo('Diminuir o organograma', '<path d="M5 12h14"/>', () => zoom(prefs.zoom - 0.1)), el('span', 'org-mapa-zoom-valor', Math.round(prefs.zoom * 100) + '%'), redondo('Aumentar o organograma', '<path d="M12 5v14M5 12h14"/>', () => zoom(prefs.zoom + 0.1)));
       const geral = el('div', 'org-mapa-geral');
       const planoLoja = planoDaSetinha(arvore);
-      if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma', planoLoja.dir === 'abrir' ? SETA_ABRIR : SETA_FECHAR, () => passoDaSetinha(arvore)));
-      if (Object.keys(posicoes).length) geral.append(redondo('Arrumar sozinho (desfaz o que foi arrastado)', '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', arrumarSozinho));
+      if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma (cada toque é um passo: abre nível por nível e depois fecha até voltar ao começo)', SETAS_CICLO, () => passoDaSetinha(arvore)));
+      if (Object.keys(posicoes).length || Object.keys(ordem).length) geral.append(redondo('Arrumar sozinho (desfaz o que foi arrastado)', '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', arrumarSozinho));
       barra.append(geral, zoomBox);
       corpo.append(barra, barraDoTopico(todos.get(selecionado), d), desenhar(arvore, todos, d));
     }
@@ -273,7 +278,7 @@
     if (alvo) { const a = area.getBoundingClientRect(); const b = alvo.getBoundingClientRect(); if (b.left < a.left || b.right > a.right) area.scrollLeft += b.left - a.left - (a.width - b.width) / 2; }
   }
   function arrumarSozinho() {
-    U.confirmar('Arrumar o organograma sozinho?', 'Os tópicos arrastados voltam para a arrumação automática. Nada muda nos cadastros.', 'Arrumar', () => { posicoes = {}; guardarPosicoes(); render(); return null; }, { cor: cor(), corTexto: COR_TEXTO });
+    U.confirmar('Arrumar o organograma sozinho?', 'Os tópicos arrastados voltam para a arrumação automática e para a ordem do cadastro. Nada muda nos cadastros.', 'Arrumar', () => { posicoes = {}; guardarPosicoes(); ordem = {}; guardarOrdem(); render(); return null; }, { cor: cor(), corTexto: COR_TEXTO });
   }
   function redondo(rotulo, desenho, acao) { const b = el('button', 'shortcut-circle compras-redondo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = U.svg(desenho); b.onclick = acao; return b; }
 
@@ -337,7 +342,8 @@
     plano.alvos.forEach((id) => (plano.dir === 'abrir' ? abertos.add(id) : abertos.delete(id)));
     direcao.set(t.id, plano.dir); render(); focarDesenho();
   }
-  const SETA_ABRIR = '<path d="m6 9 6 6 6-6"/>'; const SETA_FECHAR = '<path d="m6 15 6-6 6 6"/>';
+  /* Setas (30/11/2026): seta para baixo só expande, seta para cima só recolhe; as duas setas juntas (botão do topo) fazem o ciclo inteiro. */
+  const SETAS_CICLO = '<path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/>';
   const rotuloSetinha = (plano) => (plano.dir === 'abrir' ? 'Expandir mais um nível' : 'Recolher um nível');
   /** "+" delicado na borda do bloco (aparece com o mouse em cima e no bloco selecionado): à direita, um lugar novo ao lado (mesmo nível, mesmo
    *  pai); embaixo, um lugar novo dentro. Abre o próprio cadastro DES - Área / Setor. */
@@ -352,6 +358,16 @@
   const tintaSobre = (hex) => { const c = String(hex || '').replace('#', ''); if (c.length !== 6) return '#fff'; return (parseInt(c.slice(0, 2), 16) * 299 + parseInt(c.slice(2, 4), 16) * 587 + parseInt(c.slice(4, 6), 16) * 114) / 1000 > 150 ? '#171717' : '#fff'; };
 
   function desenhar(arvore, todos, d) {
+    // Ordem arrastada: só entre os lugares do mesmo tópico de cima; os grupos (Cargos, Patrimônio, Produtos) continuam antes deles.
+    (function ordenar(n) {
+      const o = ordem[n.id];
+      if (Array.isArray(o)) {
+        const ix = new Map(o.map((id, i) => [id, i])); const lugares = n.filhos.filter((f) => f.tipo === 'lugar');
+        const pesoDe = new Map(lugares.map((f, i) => [f.id, ix.has(f.id) ? ix.get(f.id) : o.length + i]));
+        n.filhos = [...n.filhos.filter((f) => f.tipo !== 'lugar'), ...lugares.sort((a, b) => pesoDe.get(a.id) - pesoDe.get(b.id))];
+      }
+      n.filhos.forEach(ordenar);
+    })(arvore);
     const pos = L().calcular(arvore, 'organograma', { recolhidos: new Set(), hgap: 44, vgap: 12 });
     const M = 16; const R = Math.min(20, Math.max(12, 12 / prefs.zoom)); /* área de toque do "+" com 24 px na tela no zoom pequeno; o desenho do botão é menor (delicado) */
     const area = el('div', 'org-mapa-area'); area.tabIndex = 0; area.setAttribute('role', 'tree');
@@ -361,6 +377,24 @@
     const pai = new Map(); (function ver(n) { n.filhos.forEach((f) => { pai.set(f.id, n.id); ver(f); }); })(arvore);
     const desloc = (id) => { let x = 0, y = 0; for (let k = id; k; k = pai.get(k)) { const v = posicoes[k]; if (Array.isArray(v)) { x += +v[0] || 0; y += +v[1] || 0; } } return [x, y]; };
     const onde = new Map(); pos.nos.forEach((p) => { const [x, y] = desloc(p.no.id); onde.set(p.no.id, { p, x: p.x + x, y: p.y + y }); });
+    /* Ramo solto nunca fica por cima (30/11/2026): cada tópico arrastado para fora, do mais alto para o mais baixo, é empurrado com tudo o que
+       tem embaixo para o lugar livre mais perto. Recalcula a cada desenho: se outro ramo crescer, ele sai da frente de novo. */
+    const subDe = (n, set = new Set()) => { if (onde.has(n.id)) set.add(n.id); n.filhos.forEach((f) => subDe(f, set)); return set; };
+    const profundidade = (id) => { let k = 0; for (let x = pai.get(id); x; x = pai.get(x)) k++; return k; };
+    const ajuste = new Map();
+    const FOLGA = 14;
+    Object.keys(posicoes).filter((id) => onde.has(id)).sort((a, b) => profundidade(a) - profundidade(b)).forEach((id) => {
+      const sub = subDe(todos.get(id)); const outros = [];
+      onde.forEach((o, k) => { if (!sub.has(k)) outros.push([o.x - FOLGA, o.y - FOLGA, o.x + o.p.w + FOLGA, o.y + o.p.h + FOLGA + R]); });
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      sub.forEach((k) => { const o = onde.get(k); bx0 = Math.min(bx0, o.x); by0 = Math.min(by0, o.y); bx1 = Math.max(bx1, o.x + o.p.w); by1 = Math.max(by1, o.y + o.p.h); });
+      const livre = (sx, sy) => outros.every((r) => bx1 + sx <= r[0] || bx0 + sx >= r[2] || by1 + sy <= r[1] || by0 + sy >= r[3]);
+      let achou = [0, 0];
+      busca: for (let k = 0; k <= 400; k++) {
+        for (const [sx, sy] of k ? [[0, k * 8], [k * 8, 0], [-k * 8, 0], [0, -k * 8], [k * 8, k * 8], [-k * 8, k * 8]] : [[0, 0]]) if (livre(sx, sy)) { achou = [sx, sy]; break busca; }
+      }
+      if (achou[0] || achou[1]) { ajuste.set(id, achou); sub.forEach((k) => { const o = onde.get(k); o.x += achou[0]; o.y += achou[1]; }); }
+    });
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     onde.forEach(({ p, x, y }) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + p.w); y1 = Math.max(y1, y + p.h + 2 * R); });
     if (!onde.size) { x0 = y0 = 0; x1 = y1 = 1; }
@@ -427,26 +461,46 @@
       const sub = new Set(); (function ver(n) { sub.add(n.id); n.filhos.forEach(ver); })(t);
       const timer = toque ? setTimeout(() => { if (modo === 'esperando') { modo = 'pronto'; g.classList.add('segurado'); } }, 350) : null;
       const extra = (id) => (sub.has(id) ? [dx, dy] : [0, 0]);
+      /* Como no mapa mental: perto da linha dos irmãos ele corre na mesma linha e troca de ordem (uma barrinha mostra onde entra);
+         puxado para fora da linha vira um ramo solto, que ao soltar vai para o lugar livre mais perto. */
+      const o = onde.get(t.id); const meu = Array.isArray(posicoes[t.id]) ? posicoes[t.id] : [0, 0]; const aj = ajuste.get(t.id) || [0, 0];
+      const linhaY = o.y - (+meu[1] || 0) - aj[1];
+      const todosIrmaos = t.tipo === 'lugar' && pai.has(t.id) ? todos.get(pai.get(t.id)).filhos.filter((f) => f.tipo === 'lugar' && f.id !== t.id) : [];
+      const irmaos = todosIrmaos.filter((f) => onde.has(f.id) && !posicoes[f.id]); /* os que estão na linha (os soltos não contam para a ordem visível) */
+      let naLinha = false; let entra = 0;
+      const marca = s('rect', { class: 'org-mapa-encaixe', width: 4, height: o.p.h, rx: 2, y: linhaY });
       const mover = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
         const mx = ev.clientX - ini.x, my = ev.clientY - ini.y;
         if (modo === 'esperando') { if (Math.hypot(mx, my) > 8) { modo = 'rolando'; clearTimeout(timer); } else return; }
         if (modo === 'rolando') { area.scrollLeft = ini.sl - mx; if (rolaPagina) rolaPagina.scrollTop -= ev.clientY - ultimoY; ultimoY = ev.clientY; return; }
-        if (modo === 'pronto') { if (Math.hypot(mx, my) < 6) return; modo = 'arrastando'; area.classList.add('arrastando-topico'); }
+        if (modo === 'pronto') { if (Math.hypot(mx, my) < 6) return; modo = 'arrastando'; area.classList.add('arrastando-topico'); sub.forEach((id) => { const x = grupos.get(id); if (x) camadaNos.append(x.g); }); }
         ev.preventDefault();
         dx = Math.round(mx / prefs.zoom); dy = Math.round(my / prefs.zoom);
+        naLinha = irmaos.length > 0 && Math.abs(o.y + dy - linhaY) < o.p.h * 0.8;
+        if (naLinha) {
+          dy = linhaY - o.y; const centro = o.x + dx + o.p.w / 2;
+          entra = irmaos.filter((f) => { const q = onde.get(f.id); return q.x + q.p.w / 2 < centro; }).length;
+          const antes = irmaos[entra - 1] && onde.get(irmaos[entra - 1].id); const depois = irmaos[entra] && onde.get(irmaos[entra].id);
+          const mx2 = antes && depois ? (antes.x + antes.p.w + depois.x) / 2 : antes ? antes.x + antes.p.w + 10 : depois.x - 10;
+          marca.setAttribute('x', mx2 - 2); if (!marca.parentNode) camadaLig.append(marca);
+        } else if (marca.parentNode) marca.remove();
         sub.forEach((id) => { const x = grupos.get(id); if (x) x.g.setAttribute('transform', `translate(${x.o.x + dx} ${x.o.y + dy})`); });
         linhas.forEach(({ l, linha }) => { if (sub.has(l.de) || sub.has(l.para)) linha.setAttribute('d', caminhoDa(l, extra)); });
       };
       const soltar = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
         clearTimeout(timer); window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
-        g.classList.remove('segurado'); area.classList.remove('arrastando-topico');
+        g.classList.remove('segurado'); area.classList.remove('arrastando-topico'); marca.remove();
         if (modo === 'rolando') { arrastou = true; return; }
-        if (modo !== 'arrastando' || ev.type === 'pointercancel') return;
+        if (modo !== 'arrastando' || ev.type === 'pointercancel') { if (modo === 'arrastando') render(); return; }
         arrastou = true;
-        const v = Array.isArray(posicoes[t.id]) ? posicoes[t.id] : [0, 0];
-        posicoes[t.id] = [(+v[0] || 0) + dx, (+v[1] || 0) + dy]; guardarPosicoes();
+        if (naLinha) {
+          const lista = todosIrmaos.map((f) => f.id); const ref = irmaos[entra]; lista.splice(ref ? lista.indexOf(ref.id) : lista.length, 0, t.id);
+          ordem[pai.get(t.id)] = lista; guardarOrdem(); delete posicoes[t.id]; guardarPosicoes();
+        } else {
+          posicoes[t.id] = [(+meu[0] || 0) + aj[0] + dx, (+meu[1] || 0) + aj[1] + dy]; guardarPosicoes();
+        }
         selecionado = t.id; render(); focarDesenho();
       };
       window.addEventListener('pointermove', mover, { passive: false }); window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
