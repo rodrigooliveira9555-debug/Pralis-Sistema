@@ -1098,52 +1098,59 @@
         const tela = ctx.tela();
         const catalogo = ROT.acoesDaTela(tela);
         let acoes = (s.acoes || []).map((a) => ({ ...a }));
-        const quadroAcoes = P.quadro();
+        // Cada ação no seu quadro (molde "Faixa 1, Faixa 2…" do DESIGN_SYSTEM): Ação, Quantidade, Grupo (Produtos) e Tirar.
+        const caixaAcoes = el('div', 'agenda-acoes');
         const desenharAcoes = () => {
-          const linhas = acoes.map((a, n) => {
-            const r = el('div', 'transferencia-linha agenda-acao-linha');
-            const sel = U.seletor(catalogo.map((x) => [x.id, x.rotulo]), a.acao);
-            sel.setAttribute('aria-label', 'Ação ' + (n + 1));
+          const secoes = acoes.map((a, n) => {
+            const sel = U.seletor(catalogo.map((x) => [x.id, x.rotulo]), a.acao, 'Selecione a ação');
             sel.onchange = () => { a.acao = sel.value; if (!ROT.acaoTemGrupo(a.acao)) a.grupo = ''; desenharAcoes(); };
+            const linhaAcao = P.linhaDe('Ação', sel);
+            sel.setAttribute('aria-label', 'Ação ' + (n + 1));
             const qtd = U.roletaNumero({ rotulo: 'Quantidade da ação ' + (n + 1), titulo: 'Quantidade', min: 1, max: 365, valor: String(a.quantidade || 1) });
             qtd.input.addEventListener('change', () => { a.quantidade = qtd.valor() || 1; });
             qtd.input.addEventListener('input', () => { a.quantidade = qtd.valor() || 1; });
-            const caixaQtd = el('span', 'agenda-acao-qtd');
-            caixaQtd.append(qtd.input, qtd.painel);
-            const tirar = el('button', 'transferencia-circulo transferencia-circulo-excluir');
-            tirar.type = 'button';
-            tirar.title = 'Tirar ação ' + (n + 1);
-            tirar.setAttribute('aria-label', tirar.title);
-            tirar.innerHTML = svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
-            tirar.onclick = () => { acoes.splice(n, 1); desenharAcoes(); };
-            r.append(sel, caixaQtd, tirar);
-            const saida = [r];
+            const linhaQtd = P.linhaDe('Quantidade', qtd.input);
+            qtd.input.setAttribute('aria-label', 'Quantidade da ação ' + (n + 1));
+            linhaQtd.append(qtd.painel);
+            P.abreAoTocarNaLinha(linhaQtd, qtd.input, qtd.painel);
+            const linhas = [linhaAcao, linhaQtd];
             if (ROT.acaoTemGrupo(a.acao)) {
               const grupo = ROT.campoGrupo(a.grupo || '', 'Grupo da ação ' + (n + 1));
               grupo.addEventListener('change', () => { a.grupo = grupo.value; });
-              saida.push(P.linhaDe('Grupo', grupo));
+              linhas.push(P.linhaDe('Grupo', grupo));
+              grupo.setAttribute('aria-label', 'Grupo da ação ' + (n + 1));
             }
-            return saida;
-          }).flat();
+            const tirar = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-perigo');
+            tirar.type = 'button';
+            tirar.setAttribute('aria-label', 'Tirar ação ' + (n + 1));
+            tirar.append(el('span', 'transferencia-linha-rotulo', 'Tirar ação'));
+            tirar.onclick = () => { acoes.splice(n, 1); desenharAcoes(); };
+            linhas.push(tirar);
+            return P.secao('Ação ' + (n + 1), P.quadro(...linhas));
+          });
           const add = el('button', 'transferencia-linha transferencia-linha-acao agenda-linha-adicionar');
           add.type = 'button';
           const mais = el('span', 'transferencia-circulo');
           mais.setAttribute('aria-hidden', 'true');
           mais.innerHTML = svg(PATH_MAIS_SVG);
           add.append(el('span', 'transferencia-linha-rotulo', 'Adicionar ação'), mais);
-          add.onclick = () => { acoes.push({ acao: catalogo[0].id, quantidade: 1, grupo: '' }); desenharAcoes(); };
-          quadroAcoes.replaceChildren(...linhas, ...(catalogo.length ? [add] : []));
+          add.onclick = () => { acoes.push({ acao: '', quantidade: 1, grupo: '' }); desenharAcoes(); };
+          caixaAcoes.replaceChildren(...secoes, P.secao(acoes.length ? '' : 'Ações que contam', P.quadro(add),
+            U.nota('Cada vez que o executor faz a ação na tela, conta. Quando todas chegam na quantidade (em cada repetição), a atividade conclui sozinha.')));
         };
-        desenharAcoes();
+        if (catalogo.length) desenharAcoes();
+        else caixaAcoes.append(P.secao('Ações que contam', U.nota('Escolha a tela do compromisso (Tela e área) para a atividade contar ações.')));
         c.append(
           P.secao('Quem faz', P.quadro(P.linhaDe('Executor', executor), linhaSup), U.nota('O executor conclui a atividade; o supervisor acompanha e avalia a execução.')),
-          P.secao('Ações que contam', ...(catalogo.length ? [quadroAcoes, U.nota('Cada vez que o executor faz a ação na tela, conta. Quando todas chegam na quantidade (em cada repetição), a atividade conclui sozinha.')] : [U.nota('Escolha a tela do compromisso (Tela e área) para a atividade contar ações.')])),
+          caixaAcoes,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
         );
         return { executor, dias, hora, sup: () => [...sup], acoes: () => acoes };
       },
       aplicar: (c) => {
         if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
+        const semAcao = c.acoes().findIndex((a) => !a.acao);
+        if (semAcao >= 0) return 'Escolha a ação ' + (semAcao + 1) + ' (ou tire a ação).';
         s.executorId = c.executor.value;
         s.supervisorIds = c.sup().filter((id) => id !== s.executorId);
         const d = c.dias.valor();
