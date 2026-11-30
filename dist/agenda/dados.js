@@ -84,6 +84,8 @@
       ...(s.prazoDias !== undefined ? { prazoDias: s.prazoDias === null || s.prazoDias === '' ? null : Number(s.prazoDias) } : {}),
       ...(s.prazoHora !== undefined ? { prazoHora: s.prazoHora || '' } : {}),
       ...(s.horaForaTipo !== undefined ? { horaForaTipo: s.horaForaTipo || '' } : {}),
+      // Fornecedor ou prestador ligado (P-58 (d)): pelo id do cadastro; sem o campo, o servidor mantém.
+      ...(s.terceiroTipo !== undefined ? { terceiroTipo: s.terceiroTipo || '', terceiroId: s.terceiroTipo ? s.terceiroId || '' : '' } : {}),
       ...(Array.isArray(s.acoes) ? { acoes: s.acoes.map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' })) } : {}),
       // Subatividades (P-58): executor '' = o da atividade; a situação (feita) só muda pelo PUT dela.
       ...(Array.isArray(s.subatividades) ? { subatividades: s.subatividades.map((x) => ({

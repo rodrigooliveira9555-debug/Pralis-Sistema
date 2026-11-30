@@ -65,7 +65,7 @@ function atividadesDaCopia(m: LinhaCompromisso, usuarioId: string, antes: Subtar
     const a = antes.find((x) => x.id === s.id);
     return {
       id: s.id, titulo: s.titulo, executorId: usuarioId, supervisorIds: s.supervisorIds ?? [], prazoDias: s.prazoDias ?? null, prazoHora: s.prazoHora ?? "",
-      acoes: s.acoes ?? [], horaForaTipo: s.horaForaTipo ?? "",
+      acoes: s.acoes ?? [], horaForaTipo: s.horaForaTipo ?? "", terceiroTipo: s.terceiroTipo ?? "", terceiroId: s.terceiroId ?? "",
       concluida: a?.concluida ?? false, concluidaEm: a?.concluidaEm ?? "", concluidaPor: a?.concluidaPor ?? "", provaArquivoId: a?.provaArquivoId ?? "",
       subatividades: (s.subatividades ?? []).map((x) => {
         const b = (a?.subatividades ?? []).find((y) => y.id === x.id);

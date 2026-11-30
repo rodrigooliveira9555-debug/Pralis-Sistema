@@ -1281,6 +1281,22 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await confirmar(p);
   c = await item(p, 'Fechar o caixa');
   ok(c.horaForaTipo === 'extra-50' && c.subtarefas[0].horaForaTipo === 'comum', 'Compromisso com extra 50% e a atividade com hora comum (veio ' + c.horaForaTipo + '/' + c.subtarefas[0].horaForaTipo + ')');
+
+  // Fornecedor ou prestador ligado à atividade (P-58 (d)): pelo id do cadastro; aparece no texto da atividade.
+  const prest = await p.evaluate(() => CicluzProviders.list()[0]);
+  await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
+  await abrirLinha(p, 'Atividades');
+  await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
+  await dialogo(p).getByLabel('Ligado a', { exact: true }).selectOption('prestador:' + prest.id);
+  await confirmar(p);
+  await confirmar(p);
+  await confirmar(p);
+  c = await item(p, 'Fechar o caixa');
+  ok(c.subtarefas[0].terceiroTipo === 'prestador' && c.subtarefas[0].terceiroId === prest.id, 'A atividade guarda o prestador pelo id');
+  await p.evaluate(() => { document.dispatchEvent(new Event('cicluz-close-menu')); CicluzAgenda.estado.visao = 'listas'; CicluzAgenda.estado.automatica = 'todos'; CicluzAgenda.abrir(''); });
+  const linhaC = p.locator('.agenda-item', { hasText: 'Fechar o caixa' }).first();
+  await linhaC.locator('.agenda-expandir').click();
+  ok((await p.locator('.agenda-subtarefa-texto small').first().textContent()).includes('Prestador · ' + prest.name), 'A lista mostra o prestador ligado à atividade');
   await limparAgenda(p);
   await p.close();
 }

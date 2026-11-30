@@ -575,9 +575,28 @@
   /* ---------- Atividades (P-58): executor, supervisores, prazo e prova ---------- */
   /** Data do prazo da atividade: a data do compromisso mais os dias (a mesma distância em cada repetição). */
   const prazoDaAtividade = (item, s) => (item.data && s.prazoDias !== null && s.prazoDias !== undefined && s.prazoDias !== '' ? D.somarDias(item.data, Number(s.prazoDias)) : '');
+  /**
+   * Fornecedores (MER - Fornecedores) e prestadores (DES - Prestadores de Serviços) que se ligam a uma atividade (P-58 (d)):
+   * os ativos, e o que já está ligado mesmo inativo. Valor "tipo:id" — o vínculo é pelo id do cadastro, nunca pelo nome.
+   */
+  function terceiros() {
+    const fs = ((window.CicluzComprasDados && window.CicluzComprasDados.dados) || {}).fornecedores || [];
+    const ps = window.CicluzProviders ? window.CicluzProviders.list({ activeOnly: false }) : [];
+    return [
+      ...fs.map((f) => ({ valor: 'fornecedor:' + f.id, nome: 'Fornecedor · ' + (f.nome || f.razaoSocial || 'sem nome'), ativo: f.situacao === 'ativo' })),
+      ...ps.map((p) => ({ valor: 'prestador:' + p.id, nome: 'Prestador · ' + p.name, ativo: p.active !== false })),
+    ];
+  }
+  const nomeTerceiro = (s) => {
+    if (!s.terceiroTipo || !s.terceiroId) return '';
+    const t = terceiros().find((x) => x.valor === s.terceiroTipo + ':' + s.terceiroId);
+    return t ? t.nome : (s.terceiroTipo === 'fornecedor' ? 'Fornecedor' : 'Prestador') + ' · cadastro não encontrado neste aparelho';
+  };
   /** "Executor: Ana · até 03/12 17:00 · 1 supervisor" */
   function resumoAtividade(item, s) {
     const partes = ['Executor: ' + A.nomePessoa(s.executorId || item.criadoPor)];
+    const terceiro = nomeTerceiro(s);
+    if (terceiro) partes.push(terceiro);
     const p = prazoDaAtividade(item, s);
     if (p) partes.push('até ' + D.dataCurta(p) + (s.prazoHora ? ' ' + s.prazoHora : ''));
     // O supervisor fiscaliza o prazo (Rodrigo, 27/11/2026): feita, diz se foi no prazo.
@@ -1186,6 +1205,11 @@
         const RG = window.CicluzAgendaRegras;
         const doCompromisso = 'Como o compromisso (' + RG.nomeRemuneracao(ctx.horaFora ? ctx.horaFora() : '') + ')';
         const horaFora = U.seletor(RG.REMUNERACOES_FORA.map(([k, t]) => [k, t]), s.horaForaTipo || '', doCompromisso);
+        // Fornecedor ou prestador ligado (P-58 (d)): só o vínculo; ele não entra no sistema.
+        const ligado = s.terceiroTipo && s.terceiroId ? s.terceiroTipo + ':' + s.terceiroId : '';
+        const opcoesT = terceiros().filter((x) => x.ativo || x.valor === ligado);
+        if (ligado && !opcoesT.some((x) => x.valor === ligado)) opcoesT.push({ valor: ligado, nome: nomeTerceiro(s) });
+        const terceiro = U.seletor(opcoesT.map((x) => [x.valor, x.nome + (x.ativo === false ? ' (inativo)' : '')]), ligado, 'Nenhum');
         const linhaSup = el('div', 'transferencia-linha agenda-linha-supervisores');
         linhaSup.append(el('span', 'transferencia-linha-rotulo', 'Supervisores'), chips);
         /* Ações que contam (P-58, 0014): a ação da tela do compromisso, quantas vezes e, quando a tela sabe, o grupo. */
@@ -1289,9 +1313,11 @@
           caixaAcoes,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
           P.secao('Fora do expediente', P.quadro(P.linhaDe('Hora fora do expediente', horaFora)), U.nota('Só registro: aparece no Desempenho e não vai para a folha.')),
+          P.secao('Fornecedor ou prestador', P.quadro(P.linhaDe('Ligado a', terceiro)),
+            U.nota(opcoesT.length ? 'Quem de fora participa desta atividade (MER - Fornecedores ou DES - Prestadores de Serviços). Ele não entra no sistema: fica só o vínculo.' : 'Nenhum fornecedor ou prestador ativo neste aparelho. Cadastre em MER - Fornecedores ou DES - Prestadores de Serviços.')),
           caixaSubs,
         );
-        return { executor, dias, hora, horaFora, sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
+        return { executor, dias, hora, horaFora, terceiro, sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
       },
       aplicar: (c) => {
         if (!c.hora.input.checkValidity()) return c.hora.input.validationMessage || 'Hora do prazo inválida. Use HH:MM.';
@@ -1307,6 +1333,9 @@
         s.prazoDias = d === null || d === undefined || d === '' ? (c.hora.input.value ? 0 : null) : Number(d);
         s.prazoHora = c.hora.input.value || '';
         s.horaForaTipo = c.horaFora.value;
+        const [tipoT, ...idT] = c.terceiro.value ? c.terceiro.value.split(':') : [''];
+        s.terceiroTipo = tipoT;
+        s.terceiroId = idT.join(':');
         s.acoes = c.acoes().map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' }));
         s.subatividades = c.subatividades().map((x) => ({ ...x, titulo: String(x.titulo || '').trim(), prazoDias: x.prazoHora && (x.prazoDias === null || x.prazoDias === undefined) ? 0 : x.prazoDias }));
         depois();

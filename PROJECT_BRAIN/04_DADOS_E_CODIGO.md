@@ -86,6 +86,9 @@
   titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
   `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
   feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
+  **Fornecedor ou prestador na atividade (P-58 (d), 30/11/2026, sem migration):** no jsonb, `terceiroTipo` ('' /
+  `fornecedor` / `prestador`) e `terceiroId` (o id em `cicluz-compras-v1` › fornecedores ou em `cicluz-prestadores-v1` ›
+  providers), nunca o nome; tipo sem id = nenhum. A tela resolve o nome com `CicluzComprasDados` e `CicluzProviders`.
   **Hora fora do expediente (0018, P-58 (c), 30/11/2026):** `agenda_compromissos.hora_fora_tipo` ('' = não definida,
   `nao-remunerada`, `comum`, `extra-50`, `extra-100`); no jsonb, `horaForaTipo` na atividade e na subatividade ('' = a de
   cima; `remuneracaoFora` em `compromissos.service.ts` resolve). `agenda_horas_fora` ganhou `atividade_id` ('' = o

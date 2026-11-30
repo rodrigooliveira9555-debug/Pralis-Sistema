@@ -63,7 +63,14 @@ export const subtarefaSchema = z.object({
   /** Subatividades (P-58, 30/11/2026). Sem o campo, ficam as que estavam. */
   subatividades: z.array(z.lazy(() => subatividadeSchema)).max(50).optional(),
   /** Hora fora do expediente ('' = a do compromisso). Sem o campo, fica. */
-  horaForaTipo: horaForaSchema.optional()
+  horaForaTipo: horaForaSchema.optional(),
+  /**
+   * Fornecedor ou prestador de serviço ligado à atividade (P-58 (d), Zé 30/11/2026: "só que possam ser vinculados a alguma
+   * atividade"), pelo id do cadastro (MER - Fornecedores ou DES - Prestadores de Serviços), nunca pelo nome. Sem acesso
+   * ao sistema. '' = nenhum. Sem o campo, fica.
+   */
+  terceiroTipo: z.enum(["", "fornecedor", "prestador"]).optional(),
+  terceiroId: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/, "Cadastro inválido")]).optional()
 });
 
 /**
@@ -191,6 +198,8 @@ export type SubtarefaResposta = {
   subatividades: SubatividadeResposta[];
   /** Hora fora do expediente ('' = a do compromisso). */
   horaForaTipo: string;
+  /** Fornecedor ou prestador ligado (P-58 (d)): o tipo e o id do cadastro ('' = nenhum). */
+  terceiroTipo: string; terceiroId: string;
 };
 export type SubatividadeResposta = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string; executorId: string;
