@@ -407,3 +407,17 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 **Pontos a definir do próprio PDF (item 6), sem decisão:** tolerância das divergências do cruzamento; regra do alerta de comanda (só acima da média ou com margem); quem configura o fechamento às cegas; período usado na média de tempo das comandas.
 
 **Não conferido:** nome da máquina obrigatório quando o grupo é Informática (item 3); Despesas, Mercadorias e Retiradas ligadas ao turno do caixa (item 4.3); se "Leitura Z" é o mesmo que a folha do CREARE lida no Fechamento. As dúvidas 3 a 6 do P-64 (mais de um equipamento por subgrupo, turnos 1T/2T, migração) seguem abertas.
+
+
+## P-67 — Quem vê salário e compras no S2 (30/11/2026, Marco)
+
+**Decidido** (Q14 do plano de backend e segurança de 26/11, `docs/backend-cloudflare/PLANO.md`; PR #132):
+- **Salários** (`cicluz-salarios-vigencias-v1`, `/api/salarios/vigentes`, valor da ficha em `/api/cargos`): só o administrador e quem tem "Editar cargos e salários do DP".
+- **Compras** (`cicluz-compras-v1`, com CPF/CNPJ e WhatsApp de fornecedor): lê quem tem alguma permissão de compras; grava quem solicita, cota, aprova ou recebe. Só "ver" não grava.
+- **Conta de posto do caixa:** lê o que puder e nunca grava documento.
+- **Contas antigas ainda não configuradas** (acesso de antes, sem cargo): mantêm o resto, mas **não recebem salário nem compras** até o administrador dar um cargo em Usuários. Segue o S1: negado por padrão.
+- O resto continua como antes.
+
+**Próximo passo (decidido):** depois de configurar as contas antigas, o "acesso de antes" sai de vez e o S2 fica igual ao S1.
+
+**Pendente:** o documento de cargos (`cicluz-cargos-v1`) leva o campo `valor`, que continua visível a todos. Confirmar se esse campo guarda salário real.

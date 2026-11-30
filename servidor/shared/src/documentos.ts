@@ -94,20 +94,22 @@ const GUARDA_DOCUMENTO: Partial<Record<ChaveSincronizada, { ler: readonly ChaveP
   "cicluz-compras-v1": { ler: ["compras_visualizar", ...COMPRAS_GRAVAR], gravar: COMPRAS_GRAVAR }
 };
 
-type QuemAcessa = Pick<PerfilSessao, "papel" | "permissoes" | "posto">;
+type QuemAcessa = Pick<PerfilSessao, "papel" | "permissoes" | "posto" | "legado">;
 const temAlguma = (perfil: QuemAcessa, chaves: readonly ChavePermissao[]) => chaves.some((chave) => perfil.permissoes.includes(chave));
 
+// Documento guardado pede cargo: a conta de antes ainda não configurada não o recebe, mesmo com o acesso
+// de antes (que inclui compras e salários). O administrador configura a conta em Usuários.
 export function podeLerDocumento(perfil: QuemAcessa, chave: ChaveSincronizada): boolean {
   if (perfil.papel === "administrador") return true;
   const guarda = GUARDA_DOCUMENTO[chave];
-  return !guarda || temAlguma(perfil, guarda.ler);
+  return !guarda || (!perfil.legado && temAlguma(perfil, guarda.ler));
 }
 
 export function podeGravarDocumento(perfil: QuemAcessa, chave: ChaveSincronizada): boolean {
   if (perfil.papel === "administrador") return true;
   if (perfil.posto) return false;
   const guarda = GUARDA_DOCUMENTO[chave];
-  return !guarda || temAlguma(perfil, guarda.gravar);
+  return !guarda || (!perfil.legado && temAlguma(perfil, guarda.gravar));
 }
 
 // O que vai para o navegador em GET /api/sessao: as chaves que a pessoa recebe, as que só lê (a tela não

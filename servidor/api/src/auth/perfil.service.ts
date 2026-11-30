@@ -25,6 +25,7 @@ export async function buscarPerfilUsuario(usuarioId: string): Promise<PerfilSess
     email: linha.email,
     papel: linha.papel,
     permissoes: await permissoesDoUsuario(linha.usuarioId, linha.papel, linha.acessosConfiguradosEm === null),
+    legado: linha.papel !== "administrador" && linha.acessosConfiguradosEm === null,
     posto: linha.postoPdv && linha.postoTurno ? { pdv: linha.postoPdv, turno: linha.postoTurno as Posto["turno"] } : null,
     empresa: { id: linha.empresaId, nome: linha.empresaNome, dadosImportados: linha.dadosImportadosEm !== null }
   };

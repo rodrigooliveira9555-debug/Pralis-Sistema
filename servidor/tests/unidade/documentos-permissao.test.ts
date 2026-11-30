@@ -41,6 +41,15 @@ describe("permissão por documento (B1)", () => {
     expect(podeLerDocumento(posto, SALARIOS)).toBe(false);
   });
 
+  it("conta antiga sem cargo: mantém o resto, mas salário e compras pedem cargo", () => {
+    const antiga = { ...usuario(["cargos_salarios_editar", "compras_solicitar"]), legado: true };
+    expect(podeLerDocumento(antiga, SALARIOS)).toBe(false);
+    expect(podeLerDocumento(antiga, COMPRAS)).toBe(false);
+    expect(podeGravarDocumento(antiga, COMPRAS)).toBe(false);
+    expect(podeLerDocumento(antiga, HIERARQUIA)).toBe(true);
+    expect(podeGravarDocumento(antiga, HIERARQUIA)).toBe(true);
+  });
+
   it("chaves sem guarda seguem como antes", () => {
     expect(podeLerDocumento(usuario([]), HIERARQUIA)).toBe(true);
     expect(podeGravarDocumento(usuario([]), HIERARQUIA)).toBe(true);

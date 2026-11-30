@@ -2,7 +2,6 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { ok, podeLerDocumento, type PerfilSessao } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
-import { exigirPermissao } from "../auth/permissoes.ts";
 import { proibido } from "../erros.ts";
 import { listarSituacoes } from "../projecoes/projecoes.repository.ts";
 import { reprocessarTodas } from "../projecoes/projecoes.service.ts";
@@ -85,7 +84,7 @@ export async function registrarRotasConsultas(app: FastifyInstance) {
   });
   app.get("/api/salarios/vigentes", async (request) => {
     // Salário: só administrador e quem edita cargos e salários do DP (B2), a mesma regra do documento.
-    exigirPermissao(perfilDaRequisicao(request), "cargos_salarios_editar", "Você não tem permissão para ver salários.");
+    if (!veSalario(perfilDaRequisicao(request))) throw proibido("Você não tem permissão para ver salários.", "INSUFFICIENT_PERMISSION");
     const { data } = z.object({ data: dataSchema.optional() }).parse(request.query);
     const dia = data ?? hojeSaoPaulo();
     return ok({
