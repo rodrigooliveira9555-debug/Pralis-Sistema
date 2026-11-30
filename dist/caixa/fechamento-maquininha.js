@@ -22,16 +22,15 @@
     const m = f.maq;
     const a = C.estado.abertura;
     const ac = el('div', 'caixa-acoes caixa-acoes-esq');
-    ac.append(botao(m.comprovante ? 'Trocar comprovante (simulado)' : 'Anexar comprovante (simulado)', () => {
-      m.comprovante = 'comprovante-maquininha.jpg'; m.valores = null; m.travados = false; m.salvo = false; K.atualizar(); // novo comprovante invalida o relatório salvo
-    }, 'btn secondary'));
-    if (m.comprovante && !m.valores) ac.append(botao('Ler comprovante (simulado)', () => {
+    // Anexar já lê (P-66): sem botão "Ler"; os valores lidos ficam travados (simulado na casca, IA no principal).
+    ac.append(botao(m.comprovante ? 'Trocar relatório (simulado)' : 'Anexar relatório (simulado)', () => {
       const p = lidoNoPdv();
+      m.comprovante = 'relatorio-maquininha.jpg';
       m.valores = { credito: fmt(p.credito), debito: fmt(p.debito), pix: fmt(p.pix), voucher: fmt(p.voucher) };
-      m.travados = true;
+      m.travados = true; m.salvo = false; // novo relatório invalida a conferência salva
       K.atualizar();
-    }, 'btn'));
-    const nos = [secao('Maquininha', quadro(linhaSituacao('Situação', m.salvo ? 'Revisado' : 'Pendente', m.salvo ? 'positivo' : 'atencao'), linhaLeitura('Maquininha deste caixa', a.maquininha), linhaLeitura('Comprovante anexado', m.comprovante || 'Nenhum')),
+    }, 'btn secondary'));
+    const nos = [secao('Maquininha', quadro(linhaSituacao('Situação', m.salvo ? 'Revisado' : 'Pendente', m.salvo ? 'positivo' : 'atencao'), linhaLeitura('Maquininha deste caixa', a.maquininha), linhaLeitura('Relatório anexado', m.comprovante || 'Nenhum')),
       U.nota('É a maquininha escolhida na abertura e não pode ser trocada aqui. A leitura é o acumulado do dia (na tarde, desconta a manhã; não simulado na casca).'), ac)];
     if (m.comprovante) {
       m.valores = m.valores || { credito: '', debito: '', pix: '', voucher: '' };
@@ -41,7 +40,7 @@
         return linhaCampo(rotulo, i, true);
       });
       nos.push(secao('Acumulado do dia na maquininha (R$)', quadro(...linhas),
-        m.travados ? cadeado('Valores lidos do comprovante ficam travados: na maquininha não há correção manual (decisão do Marco, 29/10).') : U.nota('Sem leitura automática: preencha os valores do comprovante.')));
+        cadeado('Valores lidos do relatório ficam travados: na maquininha não há correção manual (decisão do Marco, 29/10).')));
     }
     const msg = el('div', 'caixa-pendencias');
     msg.setAttribute('role', 'alert');
@@ -55,7 +54,7 @@
   function salvarMaq() {
     const m = C.estado.fechamento.maq;
     K.erroMaq = '';
-    if (!m.comprovante) K.erroMaq = 'Envie a foto da maquininha antes de salvar.';
+    if (!m.comprovante) K.erroMaq = 'Anexe o relatório da maquininha antes de salvar.';
     else if (FORMAS_CARTAO.some(([k]) => centavos(m.valores[k]) === null)) K.erroMaq = 'Informe crédito, débito, Pix e voucher no relatório da maquininha.';
     if (K.erroMaq) return K.atualizar();
     m.salvo = true;

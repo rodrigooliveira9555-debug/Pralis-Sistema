@@ -105,3 +105,5 @@ body.dark-theme .caixa-diferenca.bateu { background: #183a25; color: #a7e8bd; }
 .compras-secao.caixa-recolhida > :not(.compras-secao-cab) { display: none; }
 .compras-secao.caixa-recolhida > .compras-secao-cab { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .caixa-seta svg { transition: none; } }
+/* Resumo da operação: sem o cartão do saldo (às cegas), o das Entradas ocupa a linha inteira. */
+.caixa-cartoes > :only-child { grid-column: 1 / -1; }

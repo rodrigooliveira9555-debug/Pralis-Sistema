@@ -217,7 +217,7 @@
           const p = gente.find((x) => String(x.id) === v.colaboradorId);
           if (p && !u && (!ctx.nome.value || ctx.nome.dataset.auto)) { ctx.nome.value = p.name; ctx.nome.dataset.auto = '1'; }
         };
-        const blocoColab = A.grupo('Colaborador', ctx.colaborador, 'Usuário e colaborador são o mesmo cadastro. Sem permissão (do cargo ou da área) a conta entra, mas não abre nada.');
+        const blocoColab = A.grupo('Colaborador', ctx.colaborador, 'Usuário e colaborador são o mesmo cadastro. Sem permissão (do cargo ou da área) a conta entra, mas não abre nada. O Caixa usa este vínculo para achar o gerente responsável pelo fechamento; administrador também pode ligar.');
         grade.insertBefore(blocoColab, campoNome);
         form.append(grade);
         function conferirPosto() {
@@ -250,7 +250,7 @@
         const cargos = v.papel === 'administrador' ? [] : [...v.cargos];
         const precisaColab = v.tipo !== 'posto' && v.papel !== 'administrador' && !(u && !u.colaboradorId && !v.colaboradorId);
         if (precisaColab && !v.colaboradorId) return 'Escolha o colaborador dono desta conta.';
-        const colaboradorId = v.tipo === 'posto' || v.papel === 'administrador' ? null : (v.colaboradorId || null);
+        const colaboradorId = v.tipo === 'posto' ? null : (v.colaboradorId || null); // administrador também pode ligar o colaborador (P-66: o Caixa acha o gerente do fechamento por ele); só o posto não tem
         const gravar = (chamada) => (colaboradorId ? enviarAcessos().then(chamada) : chamada());
         if (!u) {
           const minimo = A.senhaMinima(estado.ctx);
