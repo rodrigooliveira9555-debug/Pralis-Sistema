@@ -139,6 +139,39 @@
     });
   }
 
+  /* ---------- Despesa, mercadoria ou retirada do turno (P-66, só telas) ---------- */
+
+  function novaSaida(tipo) {
+    const nome = (C.TIPOS_SAIDA.find(([k]) => k === tipo) || [tipo, 'Lançamento'])[1];
+    const e = C.estado;
+    C.dialogo({
+      titulo: 'Nova ' + nome.toLowerCase(),
+      subtitulo: 'Lançamento do turno, pago com o dinheiro do caixa ou por outra forma.',
+      rotuloSalvar: 'Salvar ' + nome.toLowerCase(),
+      padrao: true,
+      montar: (form, dlg) => {
+        const sub = dlg.querySelector('.compras-dialog-sub');
+        if (sub) sub.remove();
+        const total = entrada('text', '', { inputMode: 'decimal', placeholder: 'R$ 0,00', autocomplete: 'off' });
+        const valor = C.quadroValor('Valor *', total, null);
+        total.setAttribute('aria-label', 'Valor');
+        const desc = entrada('text', '', { maxLength: 120, autocomplete: 'off' });
+        const forma = C.linhaEscolha('Pago com', [['dinheiro', 'Dinheiro do caixa'], ['outra', 'Outra forma (fora do caixa)']], '', null, true);
+        const g = C.grupo('Lançamento', [C.linhaCampo('Descrição', desc, true), forma.no],
+          U.nota('Só o que sai do dinheiro do caixa desconta do saldo do turno. Demonstração: nada é gravado em Lançamentos; o banco ainda não está estruturado.'));
+        const gResp = C.grupo('Responsável', [C.linhaLeitura('Lançado por', e.abertura.responsavel)], U.nota('Preenchido com quem abriu o caixa.'));
+        form.append(C.formulario(valor.no, g, gResp));
+        return { total, desc, forma: forma.controle };
+      },
+      salvar: (c) => {
+        const erro = C.registrarSaida({ tipo, valor: centavos(c.total.value), descricao: c.desc.value, forma: c.forma.value });
+        if (erro) return erro;
+        U.avisar(nome + ' de ' + moeda(centavos(c.total.value)) + ' lançada.');
+        atualizar();
+      },
+    });
+  }
+
   /* ---------- Vendas do turno e canceladas ---------- */
 
   function itensDaVenda(itens) {
@@ -225,5 +258,5 @@
     });
   }
 
-  window.CicluzCaixaTurnoDialogos = { aoMudar: (f) => { atualizar = f; }, naoRecebi, encerrar, sangrias, novaSangria, vendas, canceladas };
+  window.CicluzCaixaTurnoDialogos = { aoMudar: (f) => { atualizar = f; }, naoRecebi, encerrar, sangrias, novaSangria, novaSaida, vendas, canceladas };
 })();
