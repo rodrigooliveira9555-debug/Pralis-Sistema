@@ -111,6 +111,42 @@ export const formaPerfilSvg = (id: string) => {
   return t ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="' + t.cor + '">' + (FORMAS_PERFIL[t.forma] || "") + "</g></svg>" : "";
 };
 export type PerfilPessoa = { niveis?: Record<string, number>; caracteristicaIds?: string[] };
+/**
+ * Questionário do perfil (0022; Zé 30/11/2026: a própria pessoa responde e o sistema calcula). Três frases por traço, de 1
+ * (discordo totalmente) a 5 (concordo totalmente). SUGESTÃO para o Rodrigo revisar: mudar uma frase não muda o perfil já salvo.
+ */
+export const QUESTIONARIO_PERFIL = [
+  { id: "cri-1", traco: "criatividade", frase: "Gosto de inventar jeitos novos de fazer as coisas." },
+  { id: "cri-2", traco: "criatividade", frase: "Quando algo dá errado, logo penso em outra saída." },
+  { id: "cri-3", traco: "criatividade", frase: "Me animo com mudanças e com coisas diferentes." },
+  { id: "com-1", traco: "comunicacao", frase: "Consigo explicar uma tarefa de um jeito que todos entendem." },
+  { id: "com-2", traco: "comunicacao", frase: "Fico à vontade para falar com clientes e com a equipe." },
+  { id: "com-3", traco: "comunicacao", frase: "Escuto com atenção antes de responder." },
+  { id: "con-1", traco: "conexao", frase: "Percebo quando um colega precisa de ajuda." },
+  { id: "con-2", traco: "conexao", frase: "Gosto de trabalhar junto com outras pessoas." },
+  { id: "con-3", traco: "conexao", frase: "Os clientes se sentem bem recebidos por mim." },
+  { id: "inf-1", traco: "influencia", frase: "Consigo convencer as pessoas com bons argumentos." },
+  { id: "inf-2", traco: "influencia", frase: "Quando o grupo trava, eu puxo a frente." },
+  { id: "inf-3", traco: "influencia", frase: "As pessoas costumam seguir as minhas sugestões." },
+  { id: "pla-1", traco: "planejamento", frase: "Organizo o que vou fazer antes de começar." },
+  { id: "pla-2", traco: "planejamento", frase: "Penso no que pode faltar antes que falte." },
+  { id: "pla-3", traco: "planejamento", frase: "Gosto de seguir um passo a passo definido." },
+  { id: "exe-1", traco: "execucao", frase: "Termino o que começo, mesmo quando é difícil." },
+  { id: "exe-2", traco: "execucao", frase: "Cumpro horários e prazos." },
+  { id: "exe-3", traco: "execucao", frase: "Faço rápido sem deixar de conferir." }
+] as const;
+/** Falta responder alguma frase? Devolve a primeira que falta (ou ''). */
+export const faltaNoQuestionario = (respostas: Record<string, number>) =>
+  (QUESTIONARIO_PERFIL.find((q) => !(Number(respostas[q.id]) >= 1 && Number(respostas[q.id]) <= 5)) || { frase: "" }).frase;
+/** Nível de 0 a 5 de cada traço: a média das três frases (1 a 5) levada para 0 a 5 (média 1 = 0; média 5 = 5). */
+export function niveisDoQuestionario(respostas: Record<string, number>) {
+  const out: Record<string, number> = {};
+  for (const t of TRACOS_PERFIL) {
+    const vs = QUESTIONARIO_PERFIL.filter((q) => q.traco === t.id).map((q) => Number(respostas[q.id]) || 0).filter((v) => v >= 1 && v <= 5);
+    out[t.id] = vs.length ? Math.round(((vs.reduce((a, b) => a + b, 0) / vs.length - 1) * 5) / 4) : 0;
+  }
+  return out;
+}
 export type PedidoPerfil = { tracos?: string[]; caracteristicaIds?: string[] };
 /**
  * Quanto a pessoa combina com o que a atividade pede (0 a 100). Sugestão de estrutura (P-67, adotada em 30/11/2026, a confirmar

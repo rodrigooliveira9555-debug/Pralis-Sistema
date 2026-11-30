@@ -418,8 +418,9 @@ body.dark-theme .compras-aviso-campo { color: #f6d38f; }
 .compras-scanner-alvo { position: absolute; inset: 18% 12%; border: 2px solid #fff; border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); }
 .compras-lote { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .compras-lote.ativa { padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--menu-accent) 10%, var(--theme-card, #fff)); border: 1px solid var(--layout-line, #dedee3); }
-.compras-paginacao { display: flex; gap: 12px; align-items: center; justify-content: center; }
-.compras-paginacao:empty { display: none; }
+/* Fim da lista contínua (30/11/2026; saiu a paginação "Página 1 de N"): "Mostrar mais" (carrega sozinho ao aparecer) ou "Fim da lista". */
+.compras-mais { display: flex; justify-content: center; padding: 8px 0 4px; }
+.compras-mais:empty { display: none; }
 .compras-card-topo { display: flex; gap: 10px; align-items: flex-start; }
 .compras-card-topo > .compras-produto-celula { flex: 1; min-width: 0; }
 .compras-card-foto-botao { padding: 0; border: 0; background: none; cursor: zoom-in; flex: 0 0 56px; }

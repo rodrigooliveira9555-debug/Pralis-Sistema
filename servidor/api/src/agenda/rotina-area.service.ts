@@ -22,18 +22,22 @@ export const idDaCopia = (modeloId: string, usuarioId: string) => "rot-" + creat
 const refDaCopia = (modeloId: string, usuarioId: string) => `rotina:${modeloId}:${usuarioId}`;
 const usuarioDaCopia = (c: Pick<LinhaCompromisso, "vinculoRef">) => (c.vinculoRef ?? "").split(":").slice(2).join(":");
 
-type Conta = { usuarioId: string; areaIds: string[] };
+type Conta = { usuarioId: string; areaIds: string[]; cargoId?: string | null };
 type Local = { id: string; paiId: string | null };
 
-/** Quem é da área (e das subáreas). null: a área não existe no cadastro — a rotina congela. */
-export function membrosDaArea(areaId: string, locais: Local[], contas: Conta[]): Set<string> | null {
+/**
+ * Quem é da área (e das subáreas) e, com cargos escolhidos, tem um deles (0021). null: a área não existe no cadastro — a
+ * rotina congela.
+ */
+export function membrosDaArea(areaId: string, locais: Local[], contas: Conta[], cargoIds: string[] = []): Set<string> | null {
   if (!locais.some((l) => l.id === areaId)) return null;
   const sub = new Set([areaId]);
   for (let mudou = true; mudou; ) {
     mudou = false;
     for (const l of locais) if (l.paiId && sub.has(l.paiId) && !sub.has(l.id)) { sub.add(l.id); mudou = true; }
   }
-  return new Set(contas.filter((c) => (c.areaIds ?? []).some((a) => sub.has(a))).map((c) => c.usuarioId));
+  const cargos = new Set(cargoIds);
+  return new Set(contas.filter((c) => (c.areaIds ?? []).some((a) => sub.has(a)) && (!cargos.size || (c.cargoId != null && cargos.has(c.cargoId)))).map((c) => c.usuarioId));
 }
 
 /** A primeira ocorrência a partir de hoje (quem entra depois não começa com dias atrasados). */
@@ -102,13 +106,16 @@ async function planejar(ex: typeof banco | TransacaoBanco, empresaId: string): P
   // Cópia de modelo que não é mais rotina (excluído ou desmarcado): a aberta sai; a concluída fica (histórico).
   for (const c of copias) if (!c.excluidoEm && !c.concluida && !modeloPorId.has(c.rotinaModeloId!)) passos.push({ tipo: "esconder", copia: c });
   for (const m of modelos) {
-    const alvo = membrosDaArea(m.areaId!, locaisE, contas);
+    const alvo = membrosDaArea(m.areaId!, locaisE, contas, m.rotinaCargoIds ?? []);
     if (!alvo) continue; // área fora do cadastro: congela
     const minhas = copias.filter((c) => c.rotinaModeloId === m.id);
     const porUsuario = new Map(minhas.map((c) => [usuarioDaCopia(c), c]));
     const esconder = minhas.filter((c) => !c.excluidoEm && !c.concluida && !alvo.has(usuarioDaCopia(c)));
     const abertas = minhas.filter((c) => !c.excluidoEm && !c.concluida).length;
-    if (esconder.length > LIMITE_REMOCAO(abertas)) {
+    // A trava só vale quando o modelo não mudou (a mudança veio de fora: Acesso por Tela). Mudar a área ou os cargos do
+    // modelo é de propósito: as cópias de quem saiu saem.
+    const modeloMudou = minhas.some((c) => !c.excluidoEm && !c.concluida && (c.rotinaModeloVersao ?? 0) < m.versao);
+    if (!modeloMudou && esconder.length > LIMITE_REMOCAO(abertas)) {
       console.warn(`[agenda] rotina ${m.id}: ${esconder.length} de ${abertas} cópias sairiam de uma vez; nada foi escondido (confira o Acesso por Tela).`);
     } else {
       esconder.forEach((c) => passos.push({ tipo: "esconder", copia: c }));

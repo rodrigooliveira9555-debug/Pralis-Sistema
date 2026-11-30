@@ -46,11 +46,17 @@ export const perfilPessoas = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    // Questionário (0022, Zé 30/11/2026: "a pessoa responde um questionário"): as respostas (pergunta → 1 a 5), de onde veio o
+    // perfil ('questionario' = a própria pessoa; 'gestor' = quem gerencia pessoas mexeu depois) e quando a pessoa respondeu.
+    respostas: jsonb("respostas").notNull().default(sql`'{}'::jsonb`),
+    origem: text("origem").notNull().default(""),
+    respondidoEm: timestamp("respondido_em", { withTimezone: true }),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
     atualizadoPor: text("atualizado_por")
   },
   (t) => [
     primaryKey({ columns: [t.empresaId, t.usuarioId] }),
+    check("perfil_pessoas_origem_check", sql`${t.origem} in ('', 'questionario', 'gestor') and jsonb_typeof(${t.respostas}) = 'object'`),
     foreignKey({ name: "perfil_pessoas_usuario_fk", columns: [t.empresaId, t.usuarioId], foreignColumns: [perfisUsuarios.empresaId, perfisUsuarios.usuarioId] }),
     check("perfil_pessoas_niveis_check", sql`jsonb_typeof(${t.niveis}) = 'object'`)
   ]

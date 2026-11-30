@@ -125,7 +125,6 @@ ok(() => assert.equal(R.ordenarProdutos(lista, 'recentes')[0].descricao, 'A'));
 ok(() => assert.equal(R.ordenarProdutos(lista, 'antigos')[0].descricao, 'B'));
 ok(() => assert.equal(R.ordenarProdutos(lista, 'za')[0].descricao, 'B'));
 ok(() => assert.equal(R.ordenarProdutos(lista, 'codigo_desc')[0].codigoInterno, '13140'));
-ok(() => assert.deepEqual(R.paginar([1, 2, 3, 4, 5], 9, 2), { itens: [5], paginas: 3, pagina: 3 }));
 
 // Fiscal puxado pelo grupo (subgrupo com regra própria vence o grupo)
 ok(() => assert.equal(F.classificarFiscal(F.TABELAS_EXEMPLO, { nome: 'X', grupo: '' }).estado, 'pendente_grupo_invalido'));

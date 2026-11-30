@@ -275,6 +275,12 @@ export const agendaCompromissos = pgTable(
     interacaoForaMinutos: integer("interacao_fora_minutos"),
     rotinaModeloId: text("rotina_modelo_id"),
     rotinaModeloVersao: integer("rotina_modelo_versao"),
+    // Rotina por área E cargo (0021, Zé 30/11/2026): só recebe quem está na área e tem um destes cargos (id do cargo:
+    // "ref:N" ou o id do cargo cadastrado — o mesmo do Acesso por Tela). Vazio = todos da área.
+    rotinaCargoIds: text("rotina_cargo_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     excluidoEm: timestamp("excluido_em", { withTimezone: true }),
     excluidoPor: text("excluido_por").references(() => usuarioAutenticacao.id),
     versao: integer("versao").notNull().default(1),
@@ -401,6 +407,40 @@ export const agendaAvaliacoes = pgTable(
     check("agenda_avaliacoes_comentario_check", sql`char_length(${t.comentario}) <= 500`),
     // Uma nota por pessoa avaliada, papel e autor (cada supervisor da atividade dá a sua).
     uniqueIndex("agenda_avaliacoes_uq").on(t.empresaId, t.compromissoId, t.atividadeId, t.avaliadoId, t.papel, t.porId)
+  ]
+);
+
+/**
+ * Nota do gestor ao fornecedor ou prestador ligado a uma atividade (0021, P-58 item 9; Zé 30/11/2026: "o gestor avalia").
+ * Uma por atividade, depois de feita; não muda nem é apagada (gatilho). O fornecedor/prestador é do cadastro do aparelho
+ * (MER - Fornecedores / DES - Prestadores de Serviços), pelo id: guardado aqui como estava na atividade.
+ */
+export const agendaAvaliacoesTerceiros = pgTable(
+  "agenda_avaliacoes_terceiros",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    empresaId: uuid("empresa_id").notNull(),
+    compromissoId: text("compromisso_id").notNull(),
+    atividadeId: text("atividade_id").notNull(),
+    terceiroTipo: text("terceiro_tipo").notNull(),
+    terceiroId: text("terceiro_id").notNull(),
+    porId: text("por_id").notNull(),
+    tipo: text("tipo").notNull(),
+    valor: smallint("valor").notNull(),
+    comentario: text("comentario").notNull().default(""),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    foreignKey({ name: "agenda_avaliacoes_terceiros_compromisso_fk", columns: [t.empresaId, t.compromissoId], foreignColumns: [agendaCompromissos.empresaId, agendaCompromissos.id] }),
+    pessoaDaEmpresa("agenda_avaliacoes_terceiros_por_fk", t.empresaId, t.porId),
+    check("agenda_avaliacoes_terceiros_tipo_check", sql`${t.terceiroTipo} in ('fornecedor', 'prestador') and ${t.terceiroId} ~ '^[A-Za-z0-9_.:-]{1,100}$'`),
+    check(
+      "agenda_avaliacoes_terceiros_valor_check",
+      sql`(${t.tipo} in ('estrelas', 'niveis') and ${t.valor} between 1 and 5) or (${t.tipo} = 'nps' and ${t.valor} between 0 and 10) or (${t.tipo} = 'feito' and ${t.valor} in (0, 1))`
+    ),
+    check("agenda_avaliacoes_terceiros_comentario_check", sql`char_length(${t.comentario}) <= 500`),
+    uniqueIndex("agenda_avaliacoes_terceiros_uq").on(t.empresaId, t.compromissoId, t.atividadeId),
+    index("agenda_avaliacoes_terceiros_terceiro_idx").on(t.empresaId, t.terceiroTipo, t.terceiroId)
   ]
 );
 

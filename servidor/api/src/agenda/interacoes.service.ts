@@ -1,10 +1,10 @@
-import { AgendaRegras as R, type AvaliacaoEnvio, type PerfilSessao, type RelacaoAgendaResposta, type RelacaoCriacao } from "@cicluz/shared";
+import { AgendaRegras as R, type AvaliacaoEnvio, type AvaliacaoTerceiroEnvio, type PerfilSessao, type RelacaoAgendaResposta, type RelacaoCriacao } from "@cicluz/shared";
 import { violouUnico } from "../acessos/acessos.service.ts";
 import type { TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
 import * as gr from "./grupos.repository.ts";
-import { carregar, gravar, invalido, notaDe, paraRegra, respostaDe } from "./compromissos.service.ts";
+import { carregar, gravar, invalido, notaDe, paraRegra, respostaDe, subtarefasDe } from "./compromissos.service.ts";
 
 // O que se faz EM um compromisso além de editar: avaliar, adiar o alerta (só para si) e ligar no mapa mental.
 
@@ -51,6 +51,40 @@ export async function avaliar(perfil: PerfilSessao, id: string, e: AvaliacaoEnvi
   } catch (erro) {
     // Duas notas iguais ao mesmo tempo: o índice único segura a segunda.
     if (violouUnico(erro, "agenda_avaliacoes_uq")) throw jaRegistrada();
+    throw erro;
+  }
+}
+
+/* ---------- Nota do gestor ao fornecedor/prestador da atividade (0021, P-58 item 9) ---------- */
+
+const terceiroJaAvaliado = () => conflito("Este fornecedor/prestador já foi avaliado nesta atividade; a nota não muda.", "AGENDA_AVALIACAO_REGISTRADA");
+
+/**
+ * Zé, 30/11/2026: "o gestor avalia". Depois de feita a atividade, o gestor do compromisso dá uma nota ao fornecedor ou prestador
+ * ligado a ela — o tipo da avaliação do compromisso; sem tipo, estrelas. Uma por atividade; não muda. Compromisso que repete:
+ * avalia na ocorrência concluída (como a nota do supervisor).
+ */
+export async function avaliarTerceiro(perfil: PerfilSessao, id: string, e: AvaliacaoTerceiroEnvio) {
+  const empresaId = perfil.empresa.id;
+  try {
+    return await gravar(perfil, async (tx) => {
+      const { c, pessoas } = await carregar(tx, perfil, id, "ver");
+      if (c.gestorId !== perfil.usuarioId) throw proibido("Quem avalia o fornecedor ou prestador é o gestor do compromisso.", "AGENDA_SEM_ACESSO");
+      const s = subtarefasDe(c).find((x) => x.id === e.atividadeId);
+      if (!s) throw new ErroDominio("Atividade não encontrada.", 404, "AGENDA_SUBTAREFA_NAO_ENCONTRADA");
+      if (!s.terceiroTipo || !s.terceiroId) throw invalido("Esta atividade não tem fornecedor nem prestador ligado.");
+      if (!s.concluida) throw invalido("A avaliação é feita depois de a atividade ser feita.");
+      if (c.repeticaoTipo) throw invalido("Compromisso que repete: avalie na ocorrência concluída.");
+      const tipo = R.tipoDoSupervisor(paraRegra(c, pessoas, []));
+      if (!R.valorValido(tipo, e.valor)) throw invalido("Escolha a nota.");
+      await repo.inserirAvaliacaoTerceiro(tx, {
+        empresaId, compromissoId: id, atividadeId: s.id, terceiroTipo: s.terceiroTipo, terceiroId: s.terceiroId, porId: perfil.usuarioId, tipo,
+        valor: e.valor, comentario: e.comentario
+      });
+      return respostaDe(tx, perfil, c);
+    });
+  } catch (erro) {
+    if (violouUnico(erro, "agenda_avaliacoes_terceiros_uq")) throw terceiroJaAvaliado();
     throw erro;
   }
 }

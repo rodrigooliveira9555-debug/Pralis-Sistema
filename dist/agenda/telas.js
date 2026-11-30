@@ -446,11 +446,15 @@
         chat.setAttribute('aria-label', 'Chat da atividade ' + s.titulo + (novas ? ', ' + novas + ' não lidas' : ''));
         // Avaliação pelo supervisor (0017, P-58): depois de feita, cada supervisor dá a nota da execução.
         const RG = window.CicluzAgendaRegras;
+        // Nota do gestor ao fornecedor/prestador (0021): atividade feita, com quem é de fora, ainda sem nota, compromisso que não repete.
+        const avaliaFora = !A.somenteLeitura && s.concluida && s.terceiroTipo && !s.avaliacaoTerceiro && item.criadoPor === A.usuarioAtual() && !D.temRepeticao(item);
+        const avFora = avaliaFora ? botao('Avaliar ' + (s.terceiroTipo === 'fornecedor' ? 'fornecedor' : 'prestador'), () => avaliarTerceiro(item, s), 'compras-chip agenda-avaliar-atividade') : null;
+        if (avFora) avFora.setAttribute('aria-label', 'Avaliar o ' + (s.terceiroTipo === 'fornecedor' ? 'fornecedor' : 'prestador') + ' de ' + s.titulo);
         if (!A.somenteLeitura && !RG.podeAvaliarAtividade(item, s.id, A.usuarioAtual()).erro) {
           const av = botao('Avaliar', () => avaliarAtividade(item, s), 'compras-chip agenda-avaliar-atividade');
           av.setAttribute('aria-label', 'Avaliar a execução de ' + s.titulo);
-          sl.append(c, texto, av, chat);
-        } else sl.append(c, texto, chat);
+          sl.append(c, texto, av, ...(avFora ? [avFora] : []), chat);
+        } else sl.append(c, texto, ...(avFora ? [avFora] : []), chat);
         subs.append(sl);
         // Subatividades (P-58): logo abaixo da atividade, recuadas; concluem o executor dela, o da atividade ou quem conclui.
         (s.subatividades || []).forEach((sa) => {
@@ -618,7 +622,7 @@
   function resumoAtividade(item, s) {
     const partes = ['Executor: ' + A.nomePessoa(s.executorId || item.criadoPor)];
     const terceiro = nomeTerceiro(s);
-    if (terceiro) partes.push(terceiro);
+    if (terceiro) partes.push(terceiro + (s.avaliacaoTerceiro ? ' (nota: ' + D.textoNota(s.avaliacaoTerceiro.tipo, s.avaliacaoTerceiro.valor) + ')' : ''));
     if ((s.perfilTracos || []).length) partes.push('Perfil: ' + s.perfilTracos.map((t) => (window.CicluzAgendaRegras.tracoPerfil(t) || { nome: t }).nome).join(', '));
     const p = prazoDaAtividade(item, s);
     if (p) partes.push('até ' + D.dataCurta(p) + (s.prazoHora ? ' ' + s.prazoHora : ''));
@@ -833,13 +837,30 @@
         const chaveRotina = P.chave('Rotina da área', rotinaArea, ['Sim', 'Não'], (x) => { rotinaArea = x; desenharTela(); });
         chaveRotina.querySelectorAll('button').forEach((b) => { b.disabled = !podeRotina; });
         const linhaRotina = !copia && (podeRotina || rotinaArea) ? P.linha('Rotina da área', chaveRotina) : null;
+        /* Cargos da rotina (0021): só recebe quem está na área E tem um destes cargos; nenhum marcado = todos da área. */
+        let rotinaCargos = new Set(v.rotinaCargoIds || []);
+        const cargosDoAparelho = (window.CicluzHierarquia && window.CicluzHierarquia.cargos ? window.CicluzHierarquia.cargos() : []);
+        const chipsCargos = el('div', 'compras-chips agenda-rotina-cargos');
+        chipsCargos.setAttribute('role', 'group');
+        chipsCargos.setAttribute('aria-label', 'Cargos da rotina');
+        const pintarCargos = () => chipsCargos.replaceChildren(...cargosDoAparelho.filter((cg) => cg.nome).map((cg) => {
+          const on = rotinaCargos.has(cg.id);
+          const b = botao(cg.nomeReduzido || cg.nome, () => { if (on) rotinaCargos.delete(cg.id); else rotinaCargos.add(cg.id); pintarCargos(); desenharTela(); }, 'compras-chip' + (on ? ' ativo' : ''));
+          b.title = cg.nome;
+          b.setAttribute('aria-pressed', String(on));
+          b.disabled = !podeRotina;
+          return b;
+        }), ...[...rotinaCargos].filter((id) => !cargosDoAparelho.some((cg) => cg.id === id)).map((id) => el('span', 'compras-chip ativo', 'Cargo ' + id + ' (fora deste aparelho)')));
+        pintarCargos();
+        const linhaCargos = el('div', 'transferencia-linha perfis-linha-chips');
+        linhaCargos.append(el('span', 'transferencia-linha-rotulo', 'Cargos'), chipsCargos);
         const notaRotina = () => (rotinaArea
-          ? U.nota('Cada pessoa da área e das subáreas recebe a sua cópia e conclui a dela; este é o modelo e não se conclui.'
+          ? U.nota('Cada pessoa da área e das subáreas' + (rotinaCargos.size ? ' com um dos cargos marcados' : ' (nenhum cargo marcado = todos)') + ' recebe a sua cópia e conclui a dela; este é o modelo e não se conclui.'
             + (atual && atual.rotinaArea ? ' Hoje: ' + atual.rotinaPessoas + (atual.rotinaPessoas === 1 ? ' pessoa.' : ' pessoas.') : ''))
           : null);
         const desenharTela = () => {
           const linhas = [linhaTela];
-          const extra = [linhaArea, ...(linhaRotina ? [linhaRotina] : [])];
+          const extra = [linhaArea, ...(linhaRotina ? [linhaRotina] : []), ...(linhaRotina && rotinaArea && cargosDoAparelho.length ? [linhaCargos] : [])];
           if (!vinculo) {
             telaQuadro.replaceChildren(P.quadro(linhaTela, ...extra), ...[notaRotina() || U.nota('Escolha a tela em que a tarefa é feita (ou use o ícone roxo de agendar na própria tela). A área liga o compromisso ao DES - Área / Setor.')]);
             return;
@@ -915,7 +936,7 @@
         if (soLeitura) corpo.querySelectorAll('input, select, textarea, button').forEach((x) => { if (!x.closest('.agenda-avaliacao-painel, .agenda-linha-leva, .agenda-abrir-tela, .agenda-form-rodape')) x.disabled = true; });
         return {
           titulo, notas, url, data, hora, horaFim, alerta, repeticao, listaSel, colunaSel, prioSel, tipoAvaliacao, etiquetas, area, horaFora, interacao,
-          sinal: () => sinalizado, rotinaArea: () => rotinaArea, pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
+          sinal: () => sinalizado, rotinaArea: () => rotinaArea, rotinaCargos: () => (rotinaArea ? [...rotinaCargos] : []), pessoas: () => pessoas, subs: () => subs, local: () => local, localizacao: () => localizacao, vinculo: () => vinculo,
         };
       },
       salvar: soLeitura ? undefined : async (c) => {
@@ -928,7 +949,7 @@
           pessoas: c.pessoas(), avaliacao: { tipo: c.tipoAvaliacao.value }, prioridade: c.prioSel.value, sinalizado: c.sinal(),
           etiquetas: c.etiquetas.value, subtarefas: c.subs(),
           vinculoTela: c.vinculo() ? c.vinculo().tela : '', vinculoTitulo: c.vinculo() ? c.vinculo().titulo : '',
-          areaId: c.area.value, rotinaArea: c.rotinaArea(), horaForaTipo: c.horaFora.value, ...c.interacao.valor(),
+          areaId: c.area.value, rotinaArea: c.rotinaArea(), rotinaCargoIds: c.rotinaCargos(), horaForaTipo: c.horaFora.value, ...c.interacao.valor(),
         });
         if (r.erro) return r.erro;
         U.avisar(atual ? 'Compromisso salvo.' : 'Compromisso criado.');
@@ -1041,6 +1062,25 @@
   }
 
   /** Escolher a nota (estrelas, 5 níveis, NPS ou feito) e registrar, com confirmação: não muda depois. */
+  /** Janela "Avaliar fornecedor/prestador" (0021): o gestor dá a nota depois de feita; registrada não muda. */
+  function avaliarTerceiro(item, s) {
+    const P = pecas();
+    U.dialogo({
+      titulo: 'Avaliar ' + (s.terceiroTipo === 'fornecedor' ? 'o fornecedor' : 'o prestador'), subtitulo: s.titulo, cor: COR, corTexto: COR_TEXTO, classe: 'agenda-dialog agenda-sub-janela',
+      montar: (form) => {
+        const corpo = el('div', 'transferencia-tela transferencia-corpo agenda-form');
+        corpo.append(
+          P.secao('Quem fez', P.quadro(P.linha(s.terceiroTipo === 'fornecedor' ? 'Fornecedor' : 'Prestador', el('span', 'transferencia-linha-valor', nomeTerceiro(s).replace(/^(Fornecedor|Prestador) · /, ''))))),
+          P.secao('Sua nota', entradaNota(item, '', () => form.closest('dialog').close(), {
+            tipo: window.CicluzAgendaRegras.tipoDoSupervisor(item), registrar: (v, com) => A.avaliarTerceiro(item.id, s.id, v, com),
+          })),
+          U.nota('Como gestor, você avalia o serviço de quem é de fora nesta atividade. A nota não muda depois de registrada e todos que veem o compromisso a veem.'),
+        );
+        form.append(corpo);
+      },
+    });
+  }
+
   /** Janela "Avaliar a execução" da atividade (0017): a mesma entrada de nota; registrada não muda. */
   function avaliarAtividade(item, s) {
     const P = pecas();

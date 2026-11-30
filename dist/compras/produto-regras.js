@@ -363,11 +363,6 @@
     return lista.slice().sort(cmp);
   }
   /** Página (1..n) de `tamanho` itens; devolve itens, total de páginas e a página corrigida. */
-  function paginar(lista, pagina, tamanho) {
-    const paginas = Math.max(1, Math.ceil(lista.length / tamanho));
-    const p = Math.min(Math.max(1, pagina), paginas);
-    return { itens: lista.slice((p - 1) * tamanho, p * tamanho), paginas, pagina: p };
-  }
   /** Frase que confirma a inativação em lote (cuidado do "excluir em lote" do oficial). */
   const fraseInativacao = (n) => 'INATIVAR ' + n + ' PRODUTOS';
 
@@ -376,6 +371,6 @@
     semelhanca, checarDuplicidade, SEMELHANCA_MINIMA,
     calcularPrecoVenda, DIAS_PROMO, TIPOS_REPETICAO, promocaoOcorreNoDia, resumoRepeticaoPromocao, compromissosDaPromocao, calcularPrecoVendaComPromocao, promocaoDentroDaValidade, promocoesSeSobrepoem, validarPromocoesDoProduto,
     validarEstoquePorEmbalagem, TECLA_BALANCA_FIXA, validarBalanca, pendenciasDeCompra,
-    ORDENACOES, ordenarProdutos, paginar, fraseInativacao,
+    ORDENACOES, ordenarProdutos, fraseInativacao,
   };
 });
