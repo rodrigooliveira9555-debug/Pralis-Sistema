@@ -69,13 +69,13 @@
     const nos = [
       secao('2 · Folha do CREARE', quadro(linhaLeitura('Folha anexada', fo.anexo || 'Nenhuma')),
         U.nota('Fotografe ou anexe a folha impressa do PDV. No principal, uma IA lê os valores e eles ficam travados; aqui a leitura é simulada.'), acoes),
-      ...K_INICIO().bloco(), // o grupo 'Início das vendas' (e o botão Ajustar início) vem montado de fechamento-inicio.js
+      ...K_INICIO().bloco(), // o grupo 'Início das vendas' (só leitura) vem montado de fechamento-inicio.js
     ];
     if (fo.campos) nos.push(...gruposFolha(fo), ...K_INICIO().avisoFolha(fo));
     return nos;
   }
 
-  const K_INICIO = () => window.CicluzCaixaFechamentoComum.inicio; // "Início das vendas" e o aviso de horário da folha (fechamento-inicio.js, R-224)
+  const K_INICIO = () => window.CicluzCaixaFechamentoComum.inicio; // "Início das vendas" e o aviso de horário da folha (fechamento-inicio.js, P-66)
 
   /** "Leitura" da folha: devolve o que o CREARE imprimiria, igual ao PDV (o operador pode corrigir). */
   function lerFolhaSimulada() {

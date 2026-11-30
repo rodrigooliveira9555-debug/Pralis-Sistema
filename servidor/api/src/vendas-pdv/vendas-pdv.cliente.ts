@@ -1,4 +1,5 @@
-import type { ConsultaVendasPdv, OpcoesVendasPdv, PaginaVendasPdv, TotaisVendasPdv, VendaPdv } from "@cicluz/shared";
+import { consultaVendasPdvSchema } from "@cicluz/shared";
+import type { ConsultaVendasPdv, OpcoesVendasPdv, PaginaVendasPdv, PrimeiraVendaPdv, PrimeiraVendaPdvConsulta, TotaisVendasPdv, VendaPdv } from "@cicluz/shared";
 import { env } from "../env.ts";
 import { ErroDominio } from "../erros.ts";
 
@@ -155,4 +156,34 @@ export async function buscarOpcoes(): Promise<OpcoesVendasPdv> {
       ativo: Boolean(t.ativo)
     }))
   };
+}
+
+/**
+ * Primeira venda aprovada do PDV no dia (a partir de uma hora, se pedido). O PDV vem pelo NOME: o id do PDV muda quando o computador é trocado (P-52 item 2),
+ * então todo PDV do S1 com esse nome entra e vale a venda mais cedo entre eles. Só o instante volta ao navegador.
+ */
+export async function buscarPrimeiraVenda(consulta: PrimeiraVendaPdvConsulta): Promise<PrimeiraVendaPdv> {
+  const nome = consulta.pdvNome.trim().toUpperCase();
+  const ids = (await buscarOpcoes()).pdvs.filter((p) => p.nome.trim().toUpperCase() === nome).map((p) => p.id);
+  if (!ids.length) throw new ErroDominio("Não achei esse PDV no Sistema Pralis.", 404, "PDV_NAO_ENCONTRADO");
+  const instantes = await Promise.all(
+    ids.map(async (pdvId) => {
+      const pagina = await buscarVendas(
+        consultaVendasPdvSchema.parse({
+          dataInicio: consulta.data,
+          dataFim: consulta.data,
+          ...(consulta.apartirDe ? { horaInicio: consulta.apartirDe } : {}),
+          pdvId,
+          status: "aprovado",
+          ordem: "asc",
+          page: 1,
+          pageSize: 1
+        })
+      );
+      return pagina.itens[0]?.dataVenda ?? null;
+    })
+  );
+  const validos = instantes.filter((i): i is string => Boolean(i) && Number.isFinite(Date.parse(i as string)));
+  validos.sort((a, b) => Date.parse(a) - Date.parse(b));
+  return { pdvNome: consulta.pdvNome.trim(), dataVenda: validos[0] ?? null };
 }

@@ -134,11 +134,22 @@
     const valor = totalItens(itens);
     return { id, hora, valor, itens, formas: Array.isArray(forma) ? forma : [[forma, valor]], descricao: itens.map(([p, q]) => q + '× ' + p).join(', ') };
   };
+  /**
+   * Vendas do turno (P-66 item 1): as do caixa e, desde o INÍCIO DAS VENDAS (a primeira venda do PDV, lida na Abertura), as do PDV que estavam sem caixa (entram sozinhas, sem
+   * ajuste manual); o que ficou antes do início segue sem caixa. Na demonstração a primeira venda sem caixa cai exatamente no início lido.
+   */
+  const vendasDoTurno = (abertura) => {
+    const Rp = window.CicluzCaixaPrimeiraVendaRegras;
+    const inicio = Rp.min(abertura.inicioVendas || abertura.abertoEm);
+    const ancora = abertura.fontePrimeiraVenda === 'demo' && inicio < Rp.min(abertura.abertoEm) ? Rp.hhmm(inicio - D.vendasSemCaixa[0][0]) : abertura.abertoEm;
+    const doCaixa = D.vendas.map(([min, forma, itens], i) => novaVenda('V-' + (101 + i), somarMin(abertura.abertoEm, min), forma, itens));
+    const sem = D.vendasSemCaixa.map(([min, forma, itens], i) => novaVenda('P-' + (901 + i), somarMin(ancora, min), forma, itens));
+    const porHora = (x, y) => Rp.min(x.hora) - Rp.min(y.hora);
+    return { vendas: [...doCaixa, ...sem.filter((v) => Rp.min(v.hora) >= inicio)].sort(porHora), semCaixa: sem.filter((v) => Rp.min(v.hora) < inicio) };
+  };
   const novoTurno = (abertura) => ({
     pdvLigado: true, parada: null, paradas: [],
-    vendas: D.vendas.map(([min, forma, itens], i) => novaVenda('V-' + (101 + i), somarMin(abertura.abertoEm, min), forma, itens)),
-    // vendas do PDV antes da abertura no sistema: sem caixa até o ajuste do início das vendas (inicio-vendas.js, R-224)
-    semCaixa: D.vendasSemCaixa.map(([min, forma, itens], i) => novaVenda('P-' + (901 + i), somarMin(abertura.abertoEm, min), forma, itens)),
+    ...vendasDoTurno(abertura),
     comandas: D.comandas(abertura.pdv), // fictícias (P-66, item 4.5): as do caixa e as de outros PDVs, para o Caixa 1
     canceladas: D.canceladas.map((c) => ({ ...c, hora: somarMin(abertura.abertoEm, c.min), valor: totalItens(c.itens), descricao: c.itens.map(([p, q]) => q + '× ' + p).join(', ') })),
   });
@@ -147,7 +158,7 @@
   function abrirCaixa(abertura) {
     const m = transferencia(abertura.maloteId);
     const caixaId = proximoId('cx', estado.fechamentos) + '-v';
-    estado.abertura = { ...abertura, caixaId, inicioVendas: abertura.abertoEm, edicoes: [] }; // início das vendas = abertura até o ajuste (R-224)
+    estado.abertura = { ...abertura, caixaId, inicioVendas: abertura.inicioVendas || abertura.abertoEm }; // início das vendas = a primeira venda do PDV (P-66 item 1); sem ela, a abertura
     m.situacao = 'recebida'; m.valorRecebido = abertura.valorInicial; m.caixaId = caixaId; m.caixaRotulo = abertura.pdv + ' · ' + abertura.turno;
     lacre(m.lacre).situacao = 'usado';
     if (abertura.divergencia) estado.notificacoes.push({ tipo: 'quebra_caixa', titulo: 'Divergência na abertura do caixa - ' + abertura.responsavel, valor: abertura.divergencia, para: 'Tesouraria' });
@@ -307,7 +318,7 @@
       folha: { campos: { ...f.folha.campos }, correcao: f.folha.correcao.trim() }, maquininha: { ...f.maq.valores },
       pdvForma: Object.fromEntries(['Crédito', 'Débito', 'Dinheiro', 'Pix', 'Voucher'].map((n) => [n, (r.porForma.find((x) => x[0] === n) || [n, 0])[1]])),
       paradas: estado.turno.paradas.map((p) => ({ ...p })), canceladas: estado.turno.canceladas.length,
-      inicioVendas: a.inicioVendas, edicoes: a.edicoes.map((e) => ({ ...e })), periodoFolha: f.folha.periodoDe,
+      inicioVendas: a.inicioVendas, periodoFolha: f.folha.periodoDe,
     };
     estado.fechamentos.unshift(registro);
     // Notificações como no principal: falta = quebra + aviso; sobra = só aviso; sem usuário de Tesouraria não há aviso.
