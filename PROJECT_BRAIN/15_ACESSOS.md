@@ -86,6 +86,8 @@
 
 A conta de **posto** (PDV × turno; `perfis_usuarios.posto_pdv/posto_turno`, migration 0004, sem migration nova) chega ao navegador em `perfil.posto` (`manha`/`tarde`). No aparelho, ela vê só **Entradas › Criar / Lançar**, só o **grupo e subgrupo do próprio posto** (o nome do subgrupo `1M`…`4T` dá o PDV e o turno) e opera como Operador, sem o "Ver como". Código: `index.html` (monta só esse menu e põe `conta-posto` no corpo), `dist/caixa/dados.js` (`postoDaSessao`, filtro em `gruposDeVendas`), `caixa-ui.js` (faixa). **Não é barreira de segurança:** as permissões `caixa_*` continuam `aplicada:false` e a API não recusa por posto; a conta de posto só não grava (B1, Q14). Parte B (pessoa que vê vários caixas por vínculo usuário × caixa) **não foi feita**: pede migration e a decisão de quem vê o quê (P-66).
 
+**Administrador com posto gravado (30/11/2026):** o menu de posto só vale para quem não é administrador (`CicluzSessao.posto`); antes, uma conta administradora com posto no banco perdia o menu inteiro e as Configurações. **Em aberto:** o servidor ainda aceita gravar posto em conta administradora (PUT de Pessoas com Acesso); impedir isso é decisão do Washington e mexe em `servidor/`.
+
 ## O perfil da sessão traz o colaborador da conta (30/11/2026, P-66)
 
 `PerfilSessao.colaboradorId` (opcional, `perfis_usuarios.colaborador_id`, sem migration) vai ao navegador no mesmo perfil que já leva o posto. Quem usa: o Caixa, para achar o gerente responsável pelo fechamento (líder direto do cargo do colaborador). Administrador, conta de posto e conta ainda sem ligação vêm com `null`.

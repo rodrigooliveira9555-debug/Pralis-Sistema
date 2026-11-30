@@ -252,5 +252,9 @@
   // Restos de uma visita anterior desta aba (ex.: recarregou antes de o lote sair).
   agendarEnvio(1500);
 
-  window.CicluzSessao = { perfil: aba.perfil, sair: sair };
+  // A conta de POSTO da sessão, num lugar só (menu e Caixa leem daqui). Administrador nunca é tratado como posto: se a conta dele tiver posto gravado,
+  // o menu inteiro some e ele fica sem acesso às Configurações para desfazer (30/11/2026, Washington viu só "Entradas" ao entrar como administrador).
+  var postoDaConta = aba.perfil.papel === 'administrador' ? null : (aba.perfil.posto && aba.perfil.posto.pdv && aba.perfil.posto.turno ? aba.perfil.posto : null);
+
+  window.CicluzSessao = { perfil: aba.perfil, posto: postoDaConta, sair: sair };
 })();
