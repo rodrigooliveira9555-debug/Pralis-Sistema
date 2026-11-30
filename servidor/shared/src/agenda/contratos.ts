@@ -56,7 +56,22 @@ export const subtarefaSchema = z.object({
   prazoDias: z.number().int().min(0, "Prazo de 0 a 365 dias").max(365, "Prazo de 0 a 365 dias").nullable().optional(),
   prazoHora: horaOuVazio.optional(),
   /** Ações que contam (0014). Sem o campo, ficam as que estavam. Só com tela ligada ao compromisso. */
-  acoes: z.array(acaoAtividadeSchema).max(20).optional()
+  acoes: z.array(acaoAtividadeSchema).max(20).optional(),
+  /** Subatividades (P-58, 30/11/2026). Sem o campo, ficam as que estavam. */
+  subatividades: z.array(z.lazy(() => subatividadeSchema)).max(50).optional()
+});
+
+/**
+ * Subatividade: atividade dentro de uma atividade (P-58; Zé 30/11/2026). Executor ('' = o executor da atividade de cima),
+ * prazo próprio (dias depois da data do compromisso + hora). Concluir é pelo PUT da subatividade (com a prova, sem tela).
+ */
+export const subatividadeSchema = z.object({
+  id: compromissoIdSchema.optional(),
+  titulo: texto(200),
+  concluida: z.boolean().default(false),
+  executorId: z.union([z.literal(""), z.string().trim().min(1).max(200)]).optional(),
+  prazoDias: z.number().int().min(0, "Prazo de 0 a 365 dias").max(365, "Prazo de 0 a 365 dias").nullable().optional(),
+  prazoHora: horaOuVazio.optional()
 });
 
 export const repeticaoSchema = z.object({
@@ -161,6 +176,12 @@ export type SubtarefaResposta = {
   executorId: string; supervisorIds: string[]; prazoDias: number | null; prazoHora: string; concluidaPor: string; provaArquivoId: string;
   /** Ações que contam (0014) e quantas já foram feitas na repetição pendente. */
   acoes: AcaoAtividadeResposta[];
+  /** Subatividades (P-58): sem executor gravado, o executor é o da atividade. */
+  subatividades: SubatividadeResposta[];
+};
+export type SubatividadeResposta = {
+  id: string; titulo: string; concluida: boolean; concluidaEm: string; executorId: string;
+  prazoDias: number | null; prazoHora: string; concluidaPor: string; provaArquivoId: string;
 };
 export type AcaoAtividadeResposta = { id: string; acao: string; quantidade: number; grupo: string; feitas: number };
 export type CompromissoResposta = {
