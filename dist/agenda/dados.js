@@ -62,6 +62,10 @@
       vinculoTela: c.vinculoTela || '', vinculoTitulo: c.vinculoTitulo || '', vinculoRef: c.vinculoRef || '',
       // Área (P-58): nó do DES - Área / Setor, pelo id ('' = nenhuma).
       areaId: c.areaId || '',
+      // Rotina da área (0016): é o modelo; ou é a cópia de uma pessoa (o id do modelo); quantas cópias abertas o modelo tem.
+      rotinaArea: Boolean(c.rotinaArea), rotinaModeloId: c.rotinaModeloId || '', rotinaPessoas: c.rotinaPessoas || 0,
+      // Hora fora do expediente (0018): '' = não definida.
+      horaForaTipo: c.horaForaTipo || '',
       // O gestor é quem criou: o nome da tela continua `criadoPor`.
       criadoEm: c.criadoEm, criadoPor: c.gestorId, atualizadoEm: c.atualizadoEm, versao: c.versao, acesso: c.acesso || NADA,
     };
@@ -79,11 +83,15 @@
       ...(Array.isArray(s.supervisorIds) ? { supervisorIds: s.supervisorIds } : {}),
       ...(s.prazoDias !== undefined ? { prazoDias: s.prazoDias === null || s.prazoDias === '' ? null : Number(s.prazoDias) } : {}),
       ...(s.prazoHora !== undefined ? { prazoHora: s.prazoHora || '' } : {}),
+      ...(s.horaForaTipo !== undefined ? { horaForaTipo: s.horaForaTipo || '' } : {}),
+      // Fornecedor ou prestador ligado (P-58 (d)): pelo id do cadastro; sem o campo, o servidor mantém.
+      ...(s.terceiroTipo !== undefined ? { terceiroTipo: s.terceiroTipo || '', terceiroId: s.terceiroTipo ? s.terceiroId || '' : '' } : {}),
       ...(Array.isArray(s.acoes) ? { acoes: s.acoes.map((a) => ({ ...(a.id ? { id: a.id } : {}), acao: a.acao, quantidade: Math.min(365, Math.max(1, Number(a.quantidade) || 1)), grupo: a.grupo || '' })) } : {}),
       // Subatividades (P-58): executor '' = o da atividade; a situação (feita) só muda pelo PUT dela.
       ...(Array.isArray(s.subatividades) ? { subatividades: s.subatividades.map((x) => ({
         ...(x.id ? { id: x.id } : {}), titulo: String(x.titulo || '').trim(), concluida: Boolean(x.concluida), executorId: x.executorId === s.executorId ? '' : x.executorId || '',
         prazoDias: x.prazoDias === null || x.prazoDias === undefined || x.prazoDias === '' ? null : Number(x.prazoDias), prazoHora: x.prazoHora || '',
+        ...(x.horaForaTipo !== undefined ? { horaForaTipo: x.horaForaTipo || '' } : {}),
       })) } : {}),
     };
   }
@@ -113,6 +121,8 @@
       vinculoTela: c.vinculoTela || '', vinculoTitulo: c.vinculoTela ? String(c.vinculoTitulo || '').trim().slice(0, 120) : '',
       // Área (P-58): só vai quando a tela conhece o campo; sem ele, o servidor mantém a que estava.
       ...(c.areaId !== undefined ? { areaId: c.areaId || '' } : {}),
+      ...(c.rotinaArea !== undefined ? { rotinaArea: Boolean(c.rotinaArea) } : {}),
+      ...(c.horaForaTipo !== undefined ? { horaForaTipo: c.horaForaTipo || '' } : {}),
     };
   }
 
@@ -514,6 +524,21 @@
   }
 
   /** Avaliação: confere no servidor; registrada não muda. */
+  /** Nota do supervisor sobre a execução de uma atividade (0017, P-58): o avaliado é o executor; o tipo vem da regra única. */
+  async function avaliarAtividade(id, atividadeId, valor, comentario) {
+    const i = item(id);
+    if (!i) return erro('Compromisso não encontrado.');
+    const pode = R.podeAvaliarAtividade(i, atividadeId, usuarioAtual());
+    if (pode.erro) return erro(pode.erro);
+    const v = Number(valor);
+    if (!R.valorValido(R.tipoDoSupervisor(i), v)) return erro('Escolha a nota.');
+    const r = await enviar(caminhoItem(id) + '/avaliacoes', 'POST', { atividadeId, valor: v, comentario: String(comentario || '').trim().slice(0, 500) });
+    if (r.erro) return r;
+    guardarItem(r.dados);
+    gravou();
+    return { ok: true };
+  }
+
   async function avaliar(id, avaliadoId, valor, comentario) {
     const i = item(id);
     if (!i) return erro('Compromisso não encontrado.');
@@ -733,9 +758,11 @@
     get situacao() { return situacao; },
     get motivoBloqueio() { return motivoBloqueio; },
     get somenteLeitura() { return situacao !== 'servidor'; },
+    /** Pode marcar "rotina da área" (0016): o administrador e quem gerencia pessoas (o servidor diz). */
+    get podeMarcarRotina() { return Boolean(ultimaResposta && ultimaResposta.podeMarcarRotina); },
     /** Pedidos ao servidor em andamento (os testes esperam chegar a zero). */
     get emAndamento() { return emAndamento; },
-    atualizar, novoId, pessoas, nomePessoa, usuarioAtual, acesso, visiveis, lista, item, coluna, colunaDe, avaliar,
+    atualizar, novoId, pessoas, nomePessoa, usuarioAtual, acesso, visiveis, lista, item, coluna, colunaDe, avaliar, avaliarAtividade,
     alterar, renomear, definir, adicionarSubtarefa, renomearSubtarefa, excluirSubtarefa, moverSubtarefa,
     criarRelacao, rotularRelacao, excluirRelacao, relacoesVisiveis,
     salvarItem, criarRapido, concluir, marcarSubtarefa, marcarSubatividade, podeConcluirAtividade, podeConcluirSub, precisaProva, alternarSinalizado, excluirItem, moverPara, adiar,

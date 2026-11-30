@@ -1,0 +1,6 @@
+ALTER TABLE "agenda_compromissos" ADD COLUMN "rotina_area" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "agenda_compromissos" ADD COLUMN "rotina_modelo_id" text;--> statement-breakpoint
+ALTER TABLE "agenda_compromissos" ADD COLUMN "rotina_modelo_versao" integer;--> statement-breakpoint
+ALTER TABLE "agenda_compromissos" ADD CONSTRAINT "agenda_compromissos_rotina_modelo_fk" FOREIGN KEY ("empresa_id","rotina_modelo_id") REFERENCES "public"."agenda_compromissos"("empresa_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "agenda_compromissos_rotina_modelo_idx" ON "agenda_compromissos" USING btree ("empresa_id","rotina_modelo_id") WHERE "agenda_compromissos"."rotina_modelo_id" is not null;--> statement-breakpoint
+ALTER TABLE "agenda_compromissos" ADD CONSTRAINT "agenda_compromissos_rotina_check" CHECK ((not "agenda_compromissos"."rotina_area" or ("agenda_compromissos"."area_id" is not null and "agenda_compromissos"."origem_id" is null and "agenda_compromissos"."rotina_modelo_id" is null)) and (("agenda_compromissos"."rotina_modelo_id" is null) = ("agenda_compromissos"."rotina_modelo_versao" is null)));

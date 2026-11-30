@@ -41,6 +41,9 @@ export const acaoAtividadeSchema = z.object({
   grupo: z.string().trim().max(200).default("")
 });
 
+/** Hora fora do expediente (0018, P-58 (c)): '' = não definida (no compromisso) ou "a de cima" (na atividade e na subatividade). Nomes: REMUNERACOES_FORA (regras.ts). */
+export const horaForaSchema = z.enum(["", "nao-remunerada", "comum", "extra-50", "extra-100"]);
+
 /**
  * Atividade do compromisso (P-58; na tela antiga, "subtarefa"). Os campos novos são opcionais: sem o campo (tela antiga,
  * mapa mental) fica o que estava. Sem executor escolhido, o executor é o gestor. `concluida` só muda pelo PUT da
@@ -58,7 +61,16 @@ export const subtarefaSchema = z.object({
   /** Ações que contam (0014). Sem o campo, ficam as que estavam. Só com tela ligada ao compromisso. */
   acoes: z.array(acaoAtividadeSchema).max(20).optional(),
   /** Subatividades (P-58, 30/11/2026). Sem o campo, ficam as que estavam. */
-  subatividades: z.array(z.lazy(() => subatividadeSchema)).max(50).optional()
+  subatividades: z.array(z.lazy(() => subatividadeSchema)).max(50).optional(),
+  /** Hora fora do expediente ('' = a do compromisso). Sem o campo, fica. */
+  horaForaTipo: horaForaSchema.optional(),
+  /**
+   * Fornecedor ou prestador de serviço ligado à atividade (P-58 (d), Zé 30/11/2026: "só que possam ser vinculados a alguma
+   * atividade"), pelo id do cadastro (MER - Fornecedores ou DES - Prestadores de Serviços), nunca pelo nome. Sem acesso
+   * ao sistema. '' = nenhum. Sem o campo, fica.
+   */
+  terceiroTipo: z.enum(["", "fornecedor", "prestador"]).optional(),
+  terceiroId: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/, "Cadastro inválido")]).optional()
 });
 
 /**
@@ -71,7 +83,9 @@ export const subatividadeSchema = z.object({
   concluida: z.boolean().default(false),
   executorId: z.union([z.literal(""), z.string().trim().min(1).max(200)]).optional(),
   prazoDias: z.number().int().min(0, "Prazo de 0 a 365 dias").max(365, "Prazo de 0 a 365 dias").nullable().optional(),
-  prazoHora: horaOuVazio.optional()
+  prazoHora: horaOuVazio.optional(),
+  /** Hora fora do expediente ('' = a da atividade). Sem o campo, fica. */
+  horaForaTipo: horaForaSchema.optional()
 });
 
 export const repeticaoSchema = z.object({
@@ -122,7 +136,11 @@ const camposCompromisso = {
   vinculoTela: z.union([z.literal(""), z.string().regex(VINCULO_TELA, "Endereço de tela inválido")]).default(""),
   vinculoTitulo: texto(120).default(""),
   // Área (0013, P-58): nó do DES - Área / Setor / Local, pelo id. '' = sem área. Sem o campo (tela antiga): fica a que estava.
-  areaId: z.union([z.literal(""), z.string().regex(AREA_ID, "Área inválida")]).optional()
+  areaId: z.union([z.literal(""), z.string().regex(AREA_ID, "Área inválida")]).optional(),
+  // Rotina da área (0016, P-58): o compromisso vira o modelo e cada pessoa da área recebe a sua cópia. Sem o campo, fica.
+  rotinaArea: z.boolean().optional(),
+  // Hora fora do expediente (0018). Sem o campo (tela antiga), fica a que estava.
+  horaForaTipo: horaForaSchema.optional()
 };
 
 /** Criar: o id vem do aparelho (ag-<uuid>), para repetir o pedido sem duplicar. */
@@ -178,10 +196,16 @@ export type SubtarefaResposta = {
   acoes: AcaoAtividadeResposta[];
   /** Subatividades (P-58): sem executor gravado, o executor é o da atividade. */
   subatividades: SubatividadeResposta[];
+  /** Hora fora do expediente ('' = a do compromisso). */
+  horaForaTipo: string;
+  /** Fornecedor ou prestador ligado (P-58 (d)): o tipo e o id do cadastro ('' = nenhum). */
+  terceiroTipo: string; terceiroId: string;
 };
 export type SubatividadeResposta = {
   id: string; titulo: string; concluida: boolean; concluidaEm: string; executorId: string;
   prazoDias: number | null; prazoHora: string; concluidaPor: string; provaArquivoId: string;
+  /** Hora fora do expediente ('' = a da atividade). */
+  horaForaTipo: string;
 };
 export type AcaoAtividadeResposta = { id: string; acao: string; quantidade: number; grupo: string; feitas: number };
 export type CompromissoResposta = {
@@ -208,6 +232,10 @@ export type CompromissoResposta = {
   vinculoTela: string; vinculoTitulo: string; vinculoRef: string;
   /** Área do DES - Área / Setor / Local ('' = nenhuma), pelo id (P-58). */
   areaId: string;
+  /** Rotina da área (0016): é o modelo; ou é a cópia de uma pessoa (o id do modelo); quantas cópias abertas o modelo tem. */
+  rotinaArea: boolean; rotinaModeloId: string; rotinaPessoas: number;
+  /** Hora fora do expediente (0018): '' = não definida. */
+  horaForaTipo: string;
   criadoEm: string; atualizadoEm: string;
   versao: number;
   /** Calculado no servidor: a tela não calcula permissão. */
@@ -225,6 +253,8 @@ export type AgendaResposta = {
   /** noServidor = a Agenda já foi levada do documento para as tabelas. Antes disso, tudo vem vazio. */
   estado: { noServidor: boolean; versao: number };
   usuarioId: string;
+  /** Pode marcar "rotina da área" (0016): o administrador e quem gerencia pessoas. */
+  podeMarcarRotina: boolean;
   grupos: GrupoAgendaResposta[];
   colunas: ColunaAgendaResposta[];
   compromissos: CompromissoResposta[];
@@ -265,7 +295,9 @@ const rotulo = z.string().trim().max(40, "O rótulo passa de 40 letras.").defaul
 export const relacaoCriacaoSchema = z.object({ id: compromissoIdSchema, de: compromissoIdSchema, para: compromissoIdSchema, rotulo });
 export const relacaoEdicaoSchema = z.object({ rotulo });
 export const avaliacaoSchema = z.object({
-  avaliadoId: z.string().trim().min(1).max(200),
+  // Com atividadeId, é a nota do supervisor sobre a execução da atividade (0017); o avaliado é o executor dela.
+  atividadeId: z.string().trim().max(100).optional(),
+  avaliadoId: z.string().trim().max(200).default(""),
   valor: z.number().int(),
   comentario: z.string().trim().max(500, "O comentário passa de 500 letras.").default("")
 });
@@ -428,6 +460,8 @@ export type DesempenhoPessoa = {
   tempoMedioRespostaHoras: number | null;
   /** Hora fora do expediente registrada no período (soma do maior registro de cada dia) e dias sem expediente com tarefa feita. */
   minutosForaExpediente: number; diasForaSemExpediente: number;
+  /** Os mesmos minutos separados pela remuneração escolhida no compromisso/atividade (0018; '' = não definida). Só registro. */
+  minutosPorRemuneracao: Record<string, number>;
 };
 export type DesempenhoResposta = { de: string; ate: string; pessoas: DesempenhoPessoa[] };
 

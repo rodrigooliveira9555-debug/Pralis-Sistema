@@ -31,6 +31,7 @@ var regras = (() => {
     ORDENACOES: () => ORDENACOES,
     PERMISSOES: () => PERMISSOES,
     PRIORIDADES: () => PRIORIDADES,
+    REMUNERACOES_FORA: () => REMUNERACOES_FORA,
     REPETICOES: () => REPETICOES,
     TIPOS_AVALIACAO: () => TIPOS_AVALIACAO,
     acesso: () => acesso,
@@ -41,16 +42,20 @@ var regras = (() => {
     horaValida: () => horaValida,
     inicioDaSemana: () => inicioDaSemana,
     isoData: () => isoData,
+    nomeRemuneracao: () => nomeRemuneracao,
     normalizarEtiquetas: () => normalizarEtiquetas,
     normalizarPessoas: () => normalizarPessoas,
+    notasDaAtividade: () => notasDaAtividade,
     pessoaResponsavel: () => pessoaResponsavel,
     podeAvaliar: () => podeAvaliar,
+    podeAvaliarAtividade: () => podeAvaliarAtividade,
     proxima: () => proxima,
     responsaveis: () => responsaveis,
     somarDias: () => somarDias,
     somarMeses: () => somarMeses,
     temPonto: () => temPonto,
     temRepeticao: () => temRepeticao,
+    tipoDoSupervisor: () => tipoDoSupervisor,
     validar: () => validar,
     valorValido: () => valorValido
   });
@@ -83,6 +88,13 @@ var regras = (() => {
     ["prioridade", "Prioridade"],
     ["titulo", "Título"]
   ];
+  var REMUNERACOES_FORA = [
+    ["nao-remunerada", "Não remunerada"],
+    ["comum", "Hora comum"],
+    ["extra-50", "Hora extra 50%"],
+    ["extra-100", "Hora extra 100%"]
+  ];
+  var nomeRemuneracao = (id) => (REMUNERACOES_FORA.find(([k]) => k === id) || ["", "Não definida"])[1];
   var PERMISSOES = [["ver", "Ver"], ["editar", "Editar"], ["concluir", "Concluir"], ["excluir", "Excluir"]];
   var TIPOS_AVALIACAO = [
     ["", "Sem avaliação"],
@@ -232,16 +244,30 @@ var regras = (() => {
     if (!responsaveis(item).includes(avaliadoId)) return { erro: "Só a execução dos responsáveis é avaliada." };
     const papel = item.criadoPor === usuarioId ? "gestor" : usuarioId === avaliadoId ? "auto" : "";
     if (!papel) return { erro: "Só o gestor e o próprio responsável avaliam." };
-    if ((item.avaliacao?.notas || []).some((n) => n.avaliadoId === avaliadoId && n.papel === papel)) return { erro: "Avaliação já registrada; ela não muda." };
+    if ((item.avaliacao?.notas || []).some((n) => !n.atividadeId && n.avaliadoId === avaliadoId && n.papel === papel)) return { erro: "Avaliação já registrada; ela não muda." };
     return { papel };
   }
+  var tipoDoSupervisor = (item) => item.avaliacao && item.avaliacao.tipo || "estrelas";
+  function podeAvaliarAtividade(item, atividadeId, usuarioId) {
+    const a = (item.subtarefas || []).find((s) => s.id === atividadeId);
+    if (!a) return { erro: "Atividade não encontrada." };
+    if (!usuarioId) return { erro: "Entre com seu usuário para avaliar." };
+    if (!(a.supervisorIds || []).includes(usuarioId)) return { erro: "Só os supervisores da atividade avaliam a execução dela." };
+    if (!a.concluida) return { erro: "A avaliação é feita depois de a atividade ser feita." };
+    if (item.repeticao && item.repeticao.tipo && item.repeticao.tipo !== "nunca") return { erro: "Compromisso que repete: avalie na ocorrência concluída." };
+    const avaliadoId = a.executorId || item.criadoPor || "";
+    if (!avaliadoId || avaliadoId === usuarioId) return { erro: "O executor não avalia a própria execução." };
+    if ((item.avaliacao?.notas || []).some((n) => n.atividadeId === atividadeId && n.porId === usuarioId)) return { erro: "Avaliação já registrada; ela não muda." };
+    return { avaliadoId };
+  }
+  var notasDaAtividade = (item, atividadeId) => (item.avaliacao?.notas || []).filter((n) => n.atividadeId === atividadeId);
   function comparativo(item, usuarioId) {
     const notas = item.avaliacao && item.avaliacao.notas || [];
     const gestor = !usuarioId || !item.criadoPor || item.criadoPor === usuarioId;
     return responsaveis(item).filter((id) => gestor || id === usuarioId).map((id) => ({
       id,
-      gestor: gestor ? notas.find((n) => n.avaliadoId === id && n.papel === "gestor") || null : null,
-      auto: notas.find((n) => n.avaliadoId === id && n.papel === "auto") || null
+      gestor: gestor ? notas.find((n) => !n.atividadeId && n.avaliadoId === id && n.papel === "gestor") || null : null,
+      auto: notas.find((n) => !n.atividadeId && n.avaliadoId === id && n.papel === "auto") || null
     }));
   }
   var temPonto = (loc) => Boolean(loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng));

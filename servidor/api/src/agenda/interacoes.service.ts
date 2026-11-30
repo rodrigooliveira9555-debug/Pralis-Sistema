@@ -18,6 +18,23 @@ export async function avaliar(perfil: PerfilSessao, id: string, e: AvaliacaoEnvi
     return await gravar(perfil, async (tx) => {
       const { c, pessoas } = await carregar(tx, perfil, id, "ver");
       const notas = await repo.avaliacoesDe(tx, empresaId, [id]);
+      if (e.atividadeId) {
+        // Nota do supervisor sobre a execução da atividade (0017, P-58).
+        const item = paraRegra(c, pessoas, notas.map(notaDe));
+        const sup = R.podeAvaliarAtividade(item, e.atividadeId, perfil.usuarioId);
+        if ("erro" in sup) {
+          if (sup.erro === "Avaliação já registrada; ela não muda.") throw jaRegistrada();
+          if (sup.erro.startsWith("Só os supervisores")) throw proibido(sup.erro, "AGENDA_SEM_ACESSO");
+          throw invalido(sup.erro);
+        }
+        const tipo = R.tipoDoSupervisor(item);
+        if (!R.valorValido(tipo, e.valor)) throw invalido("Escolha a nota.");
+        await gr.inserirAvaliacao(tx, {
+          empresaId, compromissoId: id, atividadeId: e.atividadeId, avaliadoId: sup.avaliadoId, porId: perfil.usuarioId, papel: "supervisor", tipo,
+          valor: e.valor, comentario: e.comentario
+        });
+        return respostaDe(tx, perfil, c);
+      }
       const pode = R.podeAvaliar(paraRegra(c, pessoas, notas.map(notaDe)), perfil.usuarioId, e.avaliadoId);
       if ("erro" in pode) {
         if (pode.erro === "Avaliação já registrada; ela não muda.") throw jaRegistrada();
