@@ -1221,8 +1221,8 @@
         c.append(
           P.secao('Quem faz', P.quadro(P.linhaDe('Executor', executor), linhaSup), U.nota('O executor conclui a atividade; o supervisor acompanha e avalia a execução.')),
           caixaAcoes,
-          caixaSubs,
           P.secao('Prazo', P.quadro(linhaDias, linhaHora), U.nota(ctx.dataDoCompromisso() ? 'Conta a partir da data do compromisso; quando ele repete, o prazo vai junto.' : 'O prazo conta a partir da data do compromisso: dê uma data a ele para o prazo valer.')),
+          caixaSubs,
         );
         return { executor, dias, hora, sup: () => [...sup], acoes: () => acoes, subatividades: () => subatividades };
       },
@@ -1232,7 +1232,7 @@
         if (semAcao >= 0) return 'Escolha a ação ' + (semAcao + 1) + ' (ou tire a ação).';
         const semNome = c.subatividades().findIndex((x) => !String(x.titulo || '').trim());
         if (semNome >= 0) return 'Escreva a subatividade ' + (semNome + 1) + ' (ou tire a subatividade).';
-        const horaRuim = c.subatividades().findIndex((x) => x.prazoHora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(x.prazoHora));
+        const horaRuim = c.subatividades().findIndex((x) => x.prazoHora && !window.CicluzAgendaRegras.horaValida(x.prazoHora));
         if (horaRuim >= 0) return 'Hora da subatividade ' + (horaRuim + 1) + ' inválida. Use HH:MM.';
         s.executorId = c.executor.value;
         s.supervisorIds = c.sup().filter((id) => id !== s.executorId);
