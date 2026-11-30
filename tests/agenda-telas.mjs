@@ -1356,6 +1356,29 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.close();
 }
 
+/* ---------- 5l) Fila das tarefas das telas: sem servidor, o pedido fica no aparelho e vai depois (30/11/2026) ---------- */
+{
+  const p = await abrirPagina(1024);
+  await limparAgenda(p);
+  await p.route('**/api/agenda/tarefas-de-tela', (r) => r.abort());
+  const hoje = await hojeDe(p);
+  await p.evaluate((h) => { CicluzAgendaRotina.integracaoDoColaborador({ colaboradorId: 'col-fila-teste', nome: 'Pessoa da Fila', inicio: h }); return null; }, hoje);
+  await p.waitForFunction(() => (JSON.parse(localStorage.getItem('cicluz-agenda-fila-telas-v1') || '[]')).length === 1, null, { timeout: 15000 });
+  ok(true, 'Sem servidor, o pedido da tela ficou guardado no aparelho');
+  await p.unroute('**/api/agenda/tarefas-de-tela');
+  await p.evaluate(() => CicluzAgendaDados.esvaziarFila());
+  await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+  await quieto(p);
+  ok(await p.evaluate(() => localStorage.getItem('cicluz-agenda-fila-telas-v1')) === null, 'Com o servidor de volta, a fila esvaziou');
+  ok(Boolean(await item(p, 'Integração de Pessoa da Fila')), 'A tarefa guardada chegou na Agenda');
+  // Mandar de novo não duplica (uma tarefa por referência).
+  await p.evaluate(() => CicluzAgendaRotina.integracaoDoColaborador({ colaboradorId: 'col-fila-teste', nome: 'Pessoa da Fila', inicio: '' }));
+  await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+  ok((await dados(p)).itens.filter((i) => i.titulo === 'Integração de Pessoa da Fila').length === 1, 'Repetir o pedido não cria outra tarefa');
+  await limparAgenda(p);
+  await p.close();
+}
+
 /* ---------- 6) Matriz de layout ---------- */
 {
   // Dados de exemplo pela API (títulos e nomes compridos para forçar o layout).
