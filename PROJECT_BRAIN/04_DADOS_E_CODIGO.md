@@ -86,6 +86,11 @@
   titulo, concluida, executorId ('' = o da atividade), prazoDias/prazoHora, concluidaPor, provaArquivoId}]. Concluir é pelo
   `PUT …/subtarefas/:subId/subatividades/:saId`; a atividade fica completa com as ações na quantidade E as subatividades
   feitas (`atividadeCompleta` em `compromissos.service.ts`). O "+" do chat de uma atividade cria subatividade.
+  **Regra de interação (0020, P-58 item 6, 30/11/2026):** `agenda_compromissos.interacao_fora` ('' / `so-expediente` /
+  `tambem-fora`) e `interacao_fora_minutos` (só com "também fora"; nulo = sem limite); no jsonb, `interacaoFora` e
+  `interacaoForaMinutos` na atividade e na subatividade ('' = a de cima). Regra única em `regras.ts` (`regraInteracao`,
+  `recusaInteracao`); o servidor confere com `exigirInteracao` (compromissos.service.ts) ao concluir e no chat
+  (403 AGENDA_FORA_DA_REGRA). FORMATO_AGENDA f20. Desfazer: `servidor/db/rollback/0020_*.sql`.
   **Perfis comportamentais (0019, P-67, 30/11/2026):** `perfil_caracteristicas` (empresa, id, traço, nome, descrição, ativa,
   ordem; nada se apaga) e `perfil_pessoas` (empresa, conta, `niveis` jsonb {traço: 0–5}, `caracteristica_ids`). Seis traços
   fixos em `regras.ts` (`TRACOS_PERFIL`, `FORMAS_PERFIL`, `combinaPerfil`). API `api/src/perfis/`: GET /api/perfis, PUT

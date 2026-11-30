@@ -53,6 +53,7 @@ const definicao = (m: LinhaCompromisso) => ({
   grupoId: m.grupoId, titulo: m.titulo, notas: m.notas, url: m.url, local: m.local, localLat: m.localLat, localLng: m.localLng,
   localAviso: m.localAviso, localRaio: m.localRaio, hora: m.hora, horaFim: m.horaFim, alertaMinutos: m.alertaMinutos,
   prioridade: m.prioridade, etiquetas: m.etiquetas, avaliacaoTipo: m.avaliacaoTipo, horaForaTipo: m.horaForaTipo,
+  interacaoFora: m.interacaoFora, interacaoForaMinutos: m.interacaoForaMinutos,
   vinculoTela: m.vinculoTela, vinculoTitulo: m.vinculoTitulo, areaId: m.areaId,
   repeticaoTipo: m.repeticaoTipo, repeticaoIntervalo: m.repeticaoIntervalo, repeticaoUnidade: m.repeticaoUnidade,
   repeticaoDiasSemana: m.repeticaoDiasSemana, repeticaoFimTipo: m.repeticaoFimTipo, repeticaoFimData: m.repeticaoFimData,
@@ -65,12 +66,12 @@ function atividadesDaCopia(m: LinhaCompromisso, usuarioId: string, antes: Subtar
     const a = antes.find((x) => x.id === s.id);
     return {
       id: s.id, titulo: s.titulo, executorId: usuarioId, supervisorIds: s.supervisorIds ?? [], prazoDias: s.prazoDias ?? null, prazoHora: s.prazoHora ?? "",
-      acoes: s.acoes ?? [], horaForaTipo: s.horaForaTipo ?? "", terceiroTipo: s.terceiroTipo ?? "", terceiroId: s.terceiroId ?? "", perfilTracos: s.perfilTracos ?? [], perfilCaracteristicas: s.perfilCaracteristicas ?? [],
+      acoes: s.acoes ?? [], horaForaTipo: s.horaForaTipo ?? "", terceiroTipo: s.terceiroTipo ?? "", terceiroId: s.terceiroId ?? "", perfilTracos: s.perfilTracos ?? [], perfilCaracteristicas: s.perfilCaracteristicas ?? [], interacaoFora: s.interacaoFora ?? "", interacaoForaMinutos: s.interacaoForaMinutos ?? null,
       concluida: a?.concluida ?? false, concluidaEm: a?.concluidaEm ?? "", concluidaPor: a?.concluidaPor ?? "", provaArquivoId: a?.provaArquivoId ?? "",
       subatividades: (s.subatividades ?? []).map((x) => {
         const b = (a?.subatividades ?? []).find((y) => y.id === x.id);
         return {
-          id: x.id, titulo: x.titulo, executorId: "", prazoDias: x.prazoDias ?? null, prazoHora: x.prazoHora ?? "", horaForaTipo: x.horaForaTipo ?? "",
+          id: x.id, titulo: x.titulo, executorId: "", prazoDias: x.prazoDias ?? null, prazoHora: x.prazoHora ?? "", horaForaTipo: x.horaForaTipo ?? "", interacaoFora: x.interacaoFora ?? "", interacaoForaMinutos: x.interacaoForaMinutos ?? null,
           concluida: b?.concluida ?? false, concluidaEm: b?.concluidaEm ?? "", concluidaPor: b?.concluidaPor ?? "", provaArquivoId: b?.provaArquivoId ?? ""
         };
       })

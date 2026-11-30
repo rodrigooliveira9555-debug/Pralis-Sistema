@@ -12,7 +12,7 @@ import { ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./agenda.repository.ts";
 import { tipoDoArquivo } from "./agenda.regras.ts";
 import * as compromissos from "./compromissos.repository.ts";
-import { acessoDe, naoEncontrado, naoTransferida, subtarefasDe } from "./compromissos.service.ts";
+import { acessoDe, exigirInteracao, naoEncontrado, naoTransferida, regraInteracao, subtarefasDe } from "./compromissos.service.ts";
 import { exigirExpediente } from "./rotina.regras.ts";
 
 // Chat e arquivos de cada compromisso. A permissão vem das tabelas da Agenda (0007), conferida a cada pedido:
@@ -52,7 +52,10 @@ export async function listarMensagens(perfil: PerfilSessao, compromissoId: strin
 }
 
 export async function enviarMensagem(perfil: PerfilSessao, compromissoId: string, texto: string, arquivoId?: string, atividadeId = "") {
-  exigirAtividade((await exigirAcesso(perfil, compromissoId)).item, atividadeId);
+  const { item } = await exigirAcesso(perfil, compromissoId);
+  exigirAtividade(item, atividadeId);
+  // Regra de interação (0020): escrever no chat também é interagir (o do compromisso segue a regra dele; o da atividade, a dela).
+  await exigirInteracao(banco, perfil, regraInteracao(subtarefasDe(item).find((s) => s.id === atividadeId), item));
   // Foto ou áudio: o arquivo precisa ser deste compromisso (e da empresa); quem não vê o compromisso já parou acima.
   const anexo = arquivoId ? await repo.obterArquivo(perfil.empresa.id, arquivoId, false) : null;
   if (arquivoId && (!anexo || anexo.compromissoId !== compromissoId)) throw new ErroDominio("Arquivo não encontrado.", 404, "ARQUIVO_NAO_ENCONTRADO");

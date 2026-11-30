@@ -1271,15 +1271,20 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   let c = await item(p, 'Fechar o caixa');
   await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
   await dialogo(p).getByLabel('Hora fora do expediente', { exact: true }).selectOption('extra-50');
+  // Regra de interação (0020): só no expediente; a atividade mostra que herda.
+  await dialogo(p).getByLabel('Interação fora do expediente', { exact: true }).selectOption('so-expediente');
+  ok(await dialogo(p).getByLabel('Até quantos minutos', { exact: true }).isDisabled(), '"Até quantos minutos" só vale com "também fora"');
   await abrirLinha(p, 'Atividades');
   await dialogo(p).getByRole('button', { name: 'Executor, supervisores e prazo da atividade 1' }).click();
   const sel = dialogo(p).getByLabel('Hora fora do expediente', { exact: true });
   ok((await sel.locator('option').first().textContent()) === 'Como o compromisso (Hora extra 50%)', 'A atividade mostra que herda a escolha do compromisso');
+  ok((await dialogo(p).getByLabel('Interação fora do expediente', { exact: true }).locator('option').first().textContent()) === 'Como o compromisso (Só no expediente)', 'A atividade mostra que herda a regra de interação');
   await sel.selectOption('comum');
   await confirmar(p);
   await confirmar(p);
   await confirmar(p);
   c = await item(p, 'Fechar o caixa');
+  ok(c.interacaoFora === 'so-expediente' && c.subtarefas[0].interacaoFora === '', 'Regra de interação gravada no compromisso; a atividade herda');
   ok(c.horaForaTipo === 'extra-50' && c.subtarefas[0].horaForaTipo === 'comum', 'Compromisso com extra 50% e a atividade com hora comum (veio ' + c.horaForaTipo + '/' + c.subtarefas[0].horaForaTipo + ')');
 
   // Fornecedor ou prestador ligado à atividade (P-58 (d)): pelo id do cadastro; aparece no texto da atividade.
