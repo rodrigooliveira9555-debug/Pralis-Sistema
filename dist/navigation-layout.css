@@ -220,3 +220,5 @@ body .side .nav-tree :is(summary,.children>button):is(:hover,:focus-visible){--m
 /* Visão geral: the row (.overview-item) carries the hover band, so the button only changes colour. */
 body .side .nav-tree button.overview-link:is(:hover,:focus-visible){color:var(--item-color,#7c3aed)!important}
 body .side .nav-tree summary:is(:hover,:focus-visible) :is(.menu-name,.menu-name span,.menu-name small){color:var(--menu-entry-accent)!important}
+/* Conta de posto do caixa (P-66): o menu só tem Entradas › Criar / Lançar; a Visão Geral não é dela. */
+body.conta-posto .side .nav-tree button.overview-link{display:none}

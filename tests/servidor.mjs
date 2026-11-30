@@ -13,8 +13,11 @@ const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 /** Sessão de aba de teste: sem chaves sincronizadas (nada entra na fila de envio). */
 export const SESSAO_LOCAL = { perfil: { usuarioId: 'local', nome: 'Revisão local', empresa: { id: 'local', nome: 'Local' } }, chaves: [], versoes: {} };
-const paginaLocal = '<!doctype html><meta charset="utf-8"><title>Revisão local</title><script>sessionStorage.setItem("cicluz-sync-aba",'
-  + JSON.stringify(JSON.stringify(SESSAO_LOCAL)) + ');location.replace("index.html")</script>';
+// /local.html?posto=1M (PDV 1 a 4, M ou T) entra como a conta de posto desse caixa; sem o parâmetro, como a revisão local de sempre.
+const paginaLocal = '<!doctype html><meta charset="utf-8"><title>Revisão local</title><script>var s=' + JSON.stringify(SESSAO_LOCAL)
+  + ';var q=/^([1-4])([MT])$/i.exec(new URLSearchParams(location.search).get("posto")||"");'
+  + 'if(q){s.perfil.nome="Posto "+q[1]+q[2].toUpperCase();s.perfil.posto={pdv:Number(q[1]),turno:q[2].toUpperCase()==="M"?"manha":"tarde"}}'
+  + 'sessionStorage.setItem("cicluz-sync-aba",JSON.stringify(s));location.replace("index.html")</script>';
 
 export function iniciar(porta = 0) {
   const servidor = http.createServer((req, res) => {

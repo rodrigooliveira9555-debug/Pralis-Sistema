@@ -468,3 +468,5 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 **Próximo passo (decidido):** depois de configurar as contas antigas, o "acesso de antes" sai de vez e o S2 fica igual ao S1.
 
 **Pendente:** o documento de cargos (`cicluz-cargos-v1`) leva o campo `valor`, que continua visível a todos. Confirmar se esse campo guarda salário real.
+
+**P-66 — quinta entrega, Permissão do posto (30/11/2026, branch `feat/caixa-permissao-posto-20261130`, não publicada):** o Washington mandou a ordem: (1) permissão do posto sem migration, (2) cruzar a folha com a API de vendas sem IA, (3) Despesas, Mercadorias e Retiradas no turno só nas telas (o banco ainda não está estruturado), (4) IA e API de cartão por último. Feito o (1): a conta de posto vê só Entradas › Criar / Lançar e só o próprio caixa (detalhe em `PROJECT_BRAIN/15`). **Leituras minhas:** "caixa PDV" = a conta de posto (o orquestrador perguntou se era a conta ou o cargo Caixa); a conta de posto não vê Visão Geral nem Relatórios. **Continua em aberto:** a parte B (quem não é posto e vê vários caixas por vínculo), que pede migration; e a barreira de verdade na API.
