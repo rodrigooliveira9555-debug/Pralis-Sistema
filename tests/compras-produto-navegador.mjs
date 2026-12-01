@@ -3,13 +3,13 @@ import fs from 'node:fs';
 // O catálogo fica no servidor (docs/PRODUTOS_NO_SERVIDOR_PLANO.md). O ponto de partida é uma cópia dos dados de
 // exemplo do protótipo com outros ids: eles chegam ao servidor pela transferência automática do aparelho.
 // Rodar: npm run test:telas-api  (ou node tests/compras-produto-navegador.mjs; precisa do Docker)
-import { chromium } from 'playwright';
+import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 import { iniciarApi } from './servidor-api.mjs';
 import { escolherNaArvore, escolherLocal } from './ajuda-arvore.mjs';
 
-const navegador = await chromium.launch();
+const navegador = await abrirNavegador();
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };

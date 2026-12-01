@@ -6,12 +6,12 @@
 // 2) Mapa mental. 3) Chat e arquivos (rotas do chat simuladas; o resto é a API real). 4) Pessoas, permissões e avaliação
 //    com contas reais. 5) Falhas da revisão: G3 (não apaga o que se digita), G2, S4, M4, sem internet, sair apaga a cópia.
 // 6) Matriz de layout: 320, 390, 1024 e 1900 px, claro e escuro: sem erro, sem rolagem lateral, cabeçalho e um rodapé.
-import { chromium } from 'playwright';
+import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciarApi } from './servidor-api.mjs';
 
 const api = await iniciarApi();
-const navegador = await chromium.launch();
+const navegador = await abrirNavegador();
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };

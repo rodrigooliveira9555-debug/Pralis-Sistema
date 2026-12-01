@@ -460,7 +460,8 @@
         b.style.setProperty('--nivel', String(nivel));
         if (temF) {
           b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
-          seta.title = (aberto ? 'Recolher ' : 'Expandir ') + i.nome; seta.onclick = (e) => { e.stopPropagation(); alternar(i.id); };
+          // preventDefault: a lista é redesenhada no toque e, no Safari/iPad, o mesmo toque ia para o rótulo em volta (abre/fecha a lista).
+          seta.title = (aberto ? 'Recolher ' : 'Expandir ') + i.nome; seta.onclick = (e) => { e.preventDefault(); e.stopPropagation(); alternar(i.id); };
         }
         if (!pode) { b.classList.add('so-agrupa'); b.setAttribute('aria-expanded', String(aberto)); }
         return [b, ...(aberto ? i.filhos.filter(casa).flatMap((f) => linhas(f, nivel + 1)) : [])];
