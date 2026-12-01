@@ -585,6 +585,7 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 **F1 feita (01/12/2026):** ciclos no bem de produção (vários; batida/fornada ou contínuo; kg, g, litro, unidade ou utensílio; mín./máx.; tempo por ciclo ou por unidade; peso do pedaço) e equivalência entre utensílios; sem migração (o bem antigo é lido como um ciclo até ser editado).
 **Plano:** F1 ciclos dos equipamentos e equivalência dos utensílios · F2 locais e vínculos · F3 ficha (massa base, peso unitário, equipamento principal) · F4 pedido/estoque/ordem · F5 motor de ciclo · F6 cronograma · depois canais/preço e nutrição (TBCA).
 **Respondido (Zé, 01/12/2026, segunda rodada):** (a) "sócio" = a **"Empresa do mesmo grupo"** de hoje; (b) mínimo/máximo **só o do Compras**; (c) TBCA: **a empresa baixa o arquivo, o sistema importa** (até lá, TACO); (d) "estou ciente": **só administrador ou quem gerencia a produção**.
+**F3 feita (01/12/2026):** ficha com massa base, peso por unidade, equipamento principal (um só), cargo alternativo e avisos pelos ciclos dos equipamentos (sem bloquear).
 **F2 feita (01/12/2026):** MER - Locais de Produção (cozinha, unidade, unificada/individual, unidades atendidas) e Regra por vínculo; Local de produção no produto; mínimo/máximo lidos do Compras.
 
 ### P-66 — Abertura: hardware só com o nome, horário em linha própria, 01/12/2026

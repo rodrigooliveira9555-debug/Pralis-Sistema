@@ -95,6 +95,9 @@
     const f = existente ? structuredClone(existente) : { produtoId: produtoId || '', nome: '', padrao: false, quantidadeBase: null, producaoDe: null, producaoAte: null, rendimentoBruto: null, rendimentoLiquido: null, etapas: [novaEtapa()] };
     f.etapas.forEach((e) => { if (!Array.isArray(e.ingredientes)) e.ingredientes = []; if (!Array.isArray(e.recursos)) e.recursos = []; });
     if (!existente && f.produtoId) { const c = S.config(f.produtoId); if (c && c.formato) f.quantidadeBase = D.fornada(c.formato); }
+    // Peso por unidade (P-71 F3): sugerido pela gramatura do produto (quantidade individual em g ou kg), editável.
+    const gramatura = (id) => { const p = S.produto(id); const q = p && Number(p.quantidadeIndividual); return !(q > 0) ? null : p.unidadeIndividual === 'G' ? q : p.unidadeIndividual === 'KG' ? q * 1000 : null; };
+    if (!existente && f.produtoId && f.pesoUnitarioG == null) f.pesoUnitarioG = gramatura(f.produtoId);
     const produtosOp = S.produtos().filter((p) => p.status === 'ativo').sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR')).map((p) => [p.id, p.descricao]);
     const bensOp = S.patrimonio.dados.bens.filter((b) => b.ativo !== false).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((b) => [b.id, D.nomeDe(D.CATEGORIAS, b.categoria) + ' · ' + b.nome + (PD.ciclosDoBem(b).length ? ' (' + PD.textoCiclo(PD.ciclosDoBem(b)[0], S.nomeBem) + ')' : '')]);
     const locaisOp = S.locais().map((l) => [l.id, l.caminho]);
@@ -122,11 +125,19 @@
         const liquido = entrada('number', f.rendimentoLiquido ?? '', { min: 0, step: 'any', inputMode: 'decimal' });
         const perdaTxt = el('small', 'profiles-note');
         const padrao = chave('Ficha padrão deste produto', Boolean(f.padrao), ['Sim', 'Não'], (sim) => { f.padrao = sim; });
+        // Massa base (P-71 F3, decisão do Zé 01/12/2026): o produto intermediário com ficha e estoque próprios que outros produtos usam
+        // (ex.: a massa do pão de sal, usada também na bisnaga). O motor de ciclo soma os pedidos pela massa base.
+        const massasOp = produzidos.filter(({ p }) => p.id !== f.produtoId).map(({ p }) => [p.id, p.descricao]);
+        if (f.massaBaseId && !massasOp.some(([k]) => k === f.massaBaseId)) massasOp.unshift([f.massaBaseId, S.nomeProduto(f.massaBaseId) + ' (fora da produção)']);
+        const massaBase = seletor(massasOp, f.massaBaseId || '', 'Sem massa base');
+        massaBase.onchange = () => { f.massaBaseId = massaBase.value; desenhaResumo(); };
+        const peso = entrada('text', f.pesoUnitarioG != null ? String(f.pesoUnitarioG).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'Ex.: 65' });
+        peso.oninput = () => { f.pesoUnitarioG = numOuNulo(peso.value); desenhaResumo(); };
         // Situação (30/11/2026): ficha usada em ordem não se exclui; inativa sai dos pedidos novos (o histórico fica).
         const situacao = chave('Situação', f.ativa !== false, ['Ativa', 'Inativa'], (sim) => { f.ativa = sim; if (!sim) f.padrao = false; });
         const atualizaPerda = () => { const pr = D.perda(Number(bruto.value), Number(liquido.value)); perdaTxt.textContent = pr ? 'Perda: ' + CD.numero(pr.kg) + ' kg (' + CD.numero(pr.pct * 100, 1) + '%)' : ''; };
         bruto.oninput = liquido.oninput = atualizaPerda;
-        produto.onchange = () => { f.produtoId = produto.value; const c = S.config(produto.value); if (c && c.formato && !base.value) { base.value = D.fornada(c.formato); f.quantidadeBase = Number(base.value); } desenhaResumo(); };
+        produto.onchange = () => { f.produtoId = produto.value; const c = S.config(produto.value); if (c && c.formato && !base.value) { base.value = D.fornada(c.formato); f.quantidadeBase = Number(base.value); } if (!peso.value) { const g = gramatura(produto.value); if (g) { peso.value = String(g).replace('.', ','); f.pesoUnitarioG = g; } } desenhaResumo(); };
         nome.oninput = () => { f.nome = nome.value; };
         base.oninput = () => { f.quantidadeBase = numOuNulo(base.value); desenhaResumo(); };
         de.oninput = () => { f.producaoDe = numOuNulo(de.value); };
@@ -134,7 +145,9 @@
         corpo.append(
           secao('Dados da ficha', quadro(linhaCampo('Produto *', produto), linhaCampo('Nome da ficha *', nome), linhaCampo('Ingredientes para quantas unidades? *', base), linha('Ficha padrão deste produto', padrao), ...(existente ? [linha('Situação', situacao)] : [])),
             U.nota('A ficha escala os ingredientes pela quantidade pedida. A ficha padrão é a usada nos pedidos.')),
-          secao('Produção e rendimento', quadro(linhaCampo('Produção de', de), linhaCampo('Produção até', ate), linhaCampo('Rendimento bruto (kg, cru)', bruto), linhaCampo('Rendimento líquido (kg, frio)', liquido)), perdaTxt));
+          secao('Produção e rendimento', quadro(linhaCampo('Produção de', de), linhaCampo('Produção até', ate), linhaCampo('Rendimento bruto (kg, cru)', bruto), linhaCampo('Rendimento líquido (kg, frio)', liquido)), perdaTxt),
+          secao('Massa e peso', quadro(linhaCampo('Massa base', massaBase), linhaCampo('Peso por unidade, cru (g)', peso)),
+            U.nota('Massa base: o produto intermediário (ex.: massa do pão de sal) que outros produtos também usam; coloque-o também como ingrediente para a ordem baixar do estoque. O peso por unidade vem da gramatura do produto e pode ser ajustado.')));
         atualizaPerda();
 
         // As etapas (e a linha "Adicionar etapa") são redesenhadas juntas; cada etapa, cada ingrediente e cada equipamento é um grupo de linhas.
@@ -145,7 +158,10 @@
         resumoGeral.setAttribute('aria-live', 'polite');
         // Estimativa nutricional por 100 g (P-31, Zé 30/11/2026): só consulta, não é rótulo oficial.
         const nutri = el('p', 'profiles-note producao-nutricao');
-        corpo.append(secao('Resumo', resumoGeral, nutri));
+        // Ficha inteligente (P-71 F3): massa da quantidade-base, o que o equipamento principal faz por ciclo e os avisos pelos ciclos.
+        const inteligente = el('p', 'profiles-note producao-ciclos'); inteligente.setAttribute('aria-live', 'polite');
+        const avisosBox = el('ul', 'producao-avisos');
+        corpo.append(secao('Resumo', resumoGeral, inteligente, avisosBox, nutri));
 
         function desenhaResumo() {
           const T = window.CicluzTaco;
@@ -153,6 +169,14 @@
           nutri.textContent = nt.por100g && T
             ? 'Estimativa nutricional por 100 g (consulta, não é rótulo oficial): ' + T.RESUMO.filter(([k]) => typeof nt.por100g[k] === 'number').map(([k, nome, u]) => nome + ' ' + CD.numero(nt.por100g[k], 1) + ' ' + u).join(' · ') + (nt.faltas.length ? ' · parcial: falta ' + nt.faltas.join(', ') : '')
             : 'Estimativa nutricional: ligue os produtos aos ingredientes da TACO (MER - Ingredientes Ficha Técnica / Tabela TACO).' + (nt.faltas.length ? ' Falta: ' + nt.faltas.join(', ') + '.' : '');
+          const cfg = f.produtoId ? S.config(f.produtoId) : null;
+          const bens = S.patrimonio.dados.bens;
+          const cap = D.capacidadeDoPrincipal(f, { bem: S.bem, formato: cfg && cfg.formato, bens });
+          const massa = D.massaDaBase(f);
+          const formatoTxt = cfg && cfg.formato && D.fornada(cfg.formato) && f.pesoUnitarioG > 0 ? '1 ' + S.nomeBem(cfg.formato.utensilioId) + ' = ' + D.fornada(cfg.formato) + ' ' + un(f.produtoId) + ' × ' + CD.numero(f.pesoUnitarioG) + ' g = ' + CD.numero(D.fornada(cfg.formato) * f.pesoUnitarioG / 1000) + ' kg de massa' : '';
+          inteligente.textContent = [massa != null ? 'Massa da quantidade-base: ' + CD.numero(massa) + ' kg' : '', formatoTxt,
+            cap ? 'Equipamento principal (' + cap.bem.nome + '): ' + CD.numero(cap.unidades) + ' ' + un(f.produtoId) + ' por ciclo' + (f.pesoUnitarioG > 0 ? ' = ' + CD.numero(cap.unidades * f.pesoUnitarioG / 1000) + ' kg' : '') + '; os pedidos serão arredondados nesses múltiplos' : 'Marque o equipamento principal (gargalo) para a ficha dizer quanto sai por ciclo.'].filter(Boolean).join(' · ');
+          avisosBox.replaceChildren(...D.avisosDaFicha(f, { bem: S.bem }).map((a) => el('li', 'profiles-error', a)));
           const q = f.quantidadeBase;
           if (!(q > 0)) { resumoGeral.textContent = 'Informe a quantidade-base para ver o tempo total.'; return; }
           const pl = D.planoDaFicha(f, q, S.bem);
@@ -192,7 +216,15 @@
           const nivel = seletor(D.NIVEIS, x.nivel || '', 'Selecione');
           const fde = entrada('number', x.faixaDe ?? '', { min: 0, inputMode: 'decimal' });
           const fate = entrada('number', x.faixaAte ?? '', { min: 0, inputMode: 'decimal' });
-          bem.onchange = () => { x.patrimonioId = bem.value; desenhaResumo(); };
+          // A ficha lê os ciclos do equipamento (P-71 F3): aparecem ao escolher; o principal (gargalo) é um só na ficha.
+          const cicloTxt = valorDa('');
+          const pintarCiclo = () => { const b = x.patrimonioId ? S.bem(x.patrimonioId) : null; const cs = b ? PD.ciclosDoBem(b) : []; cicloTxt.textContent = !b ? '' : cs.length ? cs.map((c) => PD.textoCiclo(c, S.nomeBem)).join(' · ') : 'Sem ciclo cadastrado (RET - Patrimônios)'; };
+          pintarCiclo();
+          const principal = chave('Equipamento principal (gargalo)', Boolean(x.principal), ['Sim', 'Não'], (sim) => { if (sim) f.etapas.forEach((et) => (et.recursos || []).forEach((y) => { y.principal = false; })); x.principal = sim; desenhaEtapas(); });
+          const altAtual = (x.cargosAlternativos || [])[0] || {};
+          const cargoOu = seletor(cargosOp, altAtual.cargoKey || '', 'Nenhum');
+          cargoOu.onchange = () => { const c = S.cargos().find((y) => y.key === cargoOu.value); x.cargosAlternativos = c ? [{ cargoKey: c.key, cargoNome: c.nome }] : []; };
+          bem.onchange = () => { x.patrimonioId = bem.value; pintarCiclo(); desenhaResumo(); };
           tempo.oninput = () => { x.tempoMin = numOuNulo(tempo.value); desenhaResumo(); };
           acomp.onchange = () => { x.acompanhamento = Number(acomp.value); desenhaResumo(); };
           nivel.onchange = () => { x.nivel = nivel.value; };
@@ -202,8 +234,8 @@
           if (x.acompanhamento == null) x.acompanhamento = 1;
           const rm = botaoExcluir('Remover equipamento ' + (k + 1), () => { e.recursos.splice(k, 1); desenhaEtapas(); });
           return secao((i + 1) + 'ª etapa · equipamento ' + (k + 1), quadro(
-            linhaCampo('Equipamento / utensílio', bem, 'Equipamento ou utensílio ' + (k + 1)), linhaCampo('Tempo (min)', tempo, 'Tempo em minutos ' + (k + 1)),
-            linhaCampo('Acompanhamento', acomp, 'Acompanhamento ' + (k + 1)), linhaCampo('Cargo', cargo, 'Cargo ' + (k + 1)), linhaCampo('Nível profissional', nivel, 'Nível profissional ' + (k + 1)),
+            linhaCampo('Equipamento / utensílio', bem, 'Equipamento ou utensílio ' + (k + 1)), linha('Ciclo do equipamento', cicloTxt), linha('Equipamento principal (gargalo)', principal), linhaCampo('Tempo (min)', tempo, 'Tempo em minutos ' + (k + 1)),
+            linhaCampo('Acompanhamento', acomp, 'Acompanhamento ' + (k + 1)), linhaCampo('Cargo', cargo, 'Cargo ' + (k + 1)), linhaCampo('Ou também (cargo)', cargoOu, 'Cargo alternativo ' + (k + 1)), linhaCampo('Nível profissional', nivel, 'Nível profissional ' + (k + 1)),
             linhaCampo('Vale de (qtd.)', fde, 'Vale de (quantidade) ' + (k + 1)), linhaCampo('Até (qtd.)', fate, 'Vale até (quantidade) ' + (k + 1)),
             linha('Remover equipamento', valorDa(''), rm)));
         }
