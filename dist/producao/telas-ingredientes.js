@@ -112,6 +112,10 @@
          * os nutrientes de cada um e mostra a estimativa nutricional. Pelo id do produto; um produto fica em um ingrediente só.
          */
         let produtoIds = [...((ing && ing.produtoIds) || [])];
+        // Marca principal (P-71, item 3.1): entre os produtos ligados, o principal (os outros são marcas alternativas).
+        let principalId = ing && ing.produtoPrincipalId && produtoIds.includes(ing.produtoPrincipalId) ? ing.produtoPrincipalId : produtoIds[0] || '';
+        const principal = U.seletor([], '', 'Sem marca principal'); principal.setAttribute('aria-label', 'Marca principal');
+        principal.onchange = () => { principalId = principal.value; };
         const qProd = el('fieldset', 'compras-fieldset compras-largo');
         const listaProd = el('div', 'compras-chips');
         listaProd.setAttribute('role', 'group');
@@ -130,22 +134,27 @@
             return b;
           }) : [el('span', 'profiles-note', 'Nenhum produto ligado.')]));
           escolher.replaceChildren(new Option('Escolha um produto para ligar', ''), ...ativos.filter((p) => !produtoIds.includes(p.id) && !outros.has(p.id)).map((p) => new Option(p.descricao, p.id)));
+          if (!produtoIds.includes(principalId)) principalId = produtoIds[0] || '';
+          principal.replaceChildren(new Option(produtoIds.length ? 'Sem marca principal' : 'Ligue um produto primeiro', ''), ...produtoIds.map((id) => new Option(S.nomeProduto(id), id)));
+          principal.value = principalId;
+          campoPrincipal.style.display = produtoIds.length > 1 ? '' : 'none';
         };
+        const campoPrincipal = campo('Marca principal', principal); campoPrincipal.classList.add('compras-largo');
         escolher.onchange = () => { if (escolher.value) { produtoIds.push(escolher.value); pintarProd(); } };
         pintarProd();
         const campoProd = campo('Ligar produto do estoque', escolher); campoProd.classList.add('compras-largo');
-        qProd.append(el('legend', null, 'Produtos do estoque'), el('p', 'profiles-note compras-largo', 'Os produtos (MER - Produtos) que são este ingrediente. A ficha técnica usa produtos: ligando aqui, ela mostra a estimativa nutricional do produto pronto.'), listaProd, campoProd);
+        qProd.append(el('legend', null, 'Produtos do estoque'), el('p', 'profiles-note compras-largo', 'Os produtos (MER - Produtos) que são este ingrediente — uma ou mais marcas. A ficha técnica usa produtos: ligando aqui, ela mostra a estimativa nutricional do produto pronto.'), listaProd, campoProd, campoPrincipal);
         form.append(qDados, qTaco, qProd);
         pintarEscolhido();
-        return { nome, situacao, codigo: () => codigo, produtoIds: () => produtoIds };
+        return { nome, situacao, codigo: () => codigo, produtoIds: () => produtoIds, principalId: () => (produtoIds.includes(principalId) ? principalId : produtoIds[0] || '') };
       },
       salvar: (c) => {
-        const novo = { id: ing ? ing.id : undefined, nome: c.nome.value.trim(), tacoCodigo: c.codigo(), ativo: c.situacao.ativo, produtoIds: c.produtoIds() };
+        const novo = { id: ing ? ing.id : undefined, nome: c.nome.value.trim(), tacoCodigo: c.codigo(), ativo: c.situacao.ativo, produtoIds: c.produtoIds(), produtoPrincipalId: c.principalId() };
         const falta = T.validarIngrediente(novo, ingredientes(), itens());
         if (falta) return falta;
         const ok = S.producao.transacao((d) => {
-          if (ing) Object.assign(d.ingredientes.find((o) => o.id === ing.id), { nome: novo.nome, tacoCodigo: novo.tacoCodigo, ativo: novo.ativo, produtoIds: novo.produtoIds, atualizadoEm: S.agoraIso() });
-          else d.ingredientes.push({ id: S.novoId('ing'), nome: novo.nome, tacoCodigo: novo.tacoCodigo, ativo: novo.ativo, produtoIds: novo.produtoIds, criadoEm: S.agoraIso() });
+          if (ing) Object.assign(d.ingredientes.find((o) => o.id === ing.id), { nome: novo.nome, tacoCodigo: novo.tacoCodigo, ativo: novo.ativo, produtoIds: novo.produtoIds, produtoPrincipalId: novo.produtoPrincipalId, atualizadoEm: S.agoraIso() });
+          else d.ingredientes.push({ id: S.novoId('ing'), nome: novo.nome, tacoCodigo: novo.tacoCodigo, ativo: novo.ativo, produtoIds: novo.produtoIds, produtoPrincipalId: novo.produtoPrincipalId, criadoEm: S.agoraIso() });
         });
         if (!ok) return 'Não foi possível salvar neste navegador.';
         U.avisar('Ingrediente salvo.');

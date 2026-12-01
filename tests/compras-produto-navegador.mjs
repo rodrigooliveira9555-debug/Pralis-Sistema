@@ -117,6 +117,12 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   await sLoja.getByLabel('Margem (%)', { exact: true }).fill('50');
   await sLoja.getByLabel('Margem (%)', { exact: true }).dispatchEvent('input');
   ok((await sLoja.getByLabel('V. Venda (calculado)', { exact: true }).inputValue()).includes('3,00'), 'Preço "auto" = custo ÷ embalagem × (1 + margem)');
+  // Preço por canal de venda (P-71): um por subgrupo de VND; vazio usa o V. Venda; mostra CMV e margem do canal.
+  const canal = sLoja.locator('.compras-canais input').first();
+  ok(await canal.count() === 1, 'Bloco de preço por canal de venda aparece com os subgrupos de VND');
+  { const t = await sLoja.locator('.compras-canais small[aria-live]').first().textContent(); ok(t.includes('CMV 66,7% · margem 50% (pelo V. Venda)'), 'Canal vazio usa o V. Venda: CMV 66,7% e margem 50%: ' + t); }
+  await canal.fill('4,00'); await canal.dispatchEvent('input');
+  ok((await sLoja.locator('.compras-canais small[aria-live]').first().textContent()).startsWith('CMV 50% · margem 100%'), 'Preço próprio do canal: CMV 50% e margem 100%');
   ok(await d.getByText('Curva ABC').count() === 0 && await d.getByText('Produto vendido por peso').count() === 0 && await d.getByText('Tolerância na separação').count() === 0, 'Curva ABC, vendido por peso e tolerância não ficam no cadastro (decisão do Zé)');
   await etapa(p, 5);
   const s3 = sec(p, 'Fiscal');

@@ -257,6 +257,7 @@
     // Produção Inteligente F3 (P-71, 01/12/2026): massa base, peso por unidade e um só equipamento principal.
     if (f.massaBaseId && f.massaBaseId === f.produtoId) return 'A massa base é outro produto (o intermediário), não o próprio produto.';
     if (f.pesoUnitarioG != null && !(f.pesoUnitarioG > 0)) return 'O peso por unidade deve ser maior que zero (ou deixe em branco).';
+    if (f.porcaoG != null && !(f.porcaoG > 0)) return 'A porção da tabela nutricional deve ser maior que zero (ou deixe em branco).';
     if (recursosDa(f).filter((r) => r.principal).length > 1) return 'Marque um só equipamento principal na ficha.';
     return '';
   }
@@ -318,6 +319,112 @@
     if (f.massaBaseId && !(f.etapas || []).some((e) => (e.ingredientes || []).some((x) => x.produtoId === f.massaBaseId))) avisos.push('A massa base não está entre os ingredientes: a ordem não vai baixá-la do estoque.');
     return avisos;
   }
+
+  /* ---------- Pedido entre unidades (P-71 F4, 01/12/2026) ----------
+   * O produto tem o modelo padrão (com ou sem estoque; conferência) e pode ter um modelo próprio por unidade (porUnidade[empresaId]).
+   * O pedido diz qual unidade pede; a cozinha é o local de produção do produto e precisa atender essa unidade. A regra entre a cozinha
+   * e a unidade sai do vínculo (regra adotada em 01/12/2026: vale o vínculo da parte que não é a matriz; se as duas forem a mesma
+   * unidade, não há tratamento entre partes). */
+  function modeloDaUnidade(c, unidadeId) {
+    const u = (c && c.porUnidade && unidadeId && c.porUnidade[unidadeId]) || {};
+    return {
+      comEstoque: typeof u.comEstoque === 'boolean' ? u.comEstoque : Boolean(c && c.comEstoque),
+      conferencia: CONFERENCIAS.some(([k]) => k === u.conferencia) ? u.conferencia : (c && c.conferencia) || 'nenhuma',
+      proprio: typeof u.comEstoque === 'boolean' || CONFERENCIAS.some(([k]) => k === u.conferencia),
+    };
+  }
+  /** '' (mesma unidade ou sem unidade), 'transferencia', 'compra_venda' ou 'a_definir'. empresas: { id, vinculo }. */
+  function tratamentoEntre(empresaCozinha, empresaPedido, regras = {}) {
+    if (!empresaCozinha || !empresaPedido || empresaCozinha.id === empresaPedido.id) return '';
+    const outra = empresaPedido.vinculo === 'matriz' ? empresaCozinha : empresaPedido;
+    return regras[outra.vinculo] || 'a_definir';
+  }
+  const nomeTratamento = (t) => (t === 'a_definir' ? 'Regra a definir' : nomeDe(TRATAMENTOS_VINCULO, t));
+  /** A cozinha atende a unidade? (sem cozinha ou sem unidade: não há o que conferir). */
+  const cozinhaAtende = (local, unidadeId) => !local || !unidadeId || unidadesAtendidas(local).includes(unidadeId);
+
+  /* ---------- Motor de ciclo (P-71 F5, 01/12/2026) ----------
+   * Para os itens a produzir de um pedido: agrupa pela massa base; converte cada produto em massa (quantidade × peso) e em utensílios;
+   * soma por massa e confere com a masseira (mín./máx.; acima do máximo, várias batidas); sugere a quantidade ideal pelo equipamento
+   * principal (fornadas cheias). Massa abaixo do mínimo da masseira, mesmo somando os produtos da mesma massa, bloqueia o envio até
+   * alguém liberar com "estou ciente" (quem e o motivo ficam gravados). A masseira é procurada na ficha da massa base e, se não houver,
+   * na ficha do próprio produto. ctx: { ficha(produtoId), config(produtoId), bem(id), bens, nome(produtoId) }. */
+  function masseiraDe(fichas, bem) {
+    const PD = patrimonioDominio();
+    for (const f of fichas) {
+      if (!f || !PD) continue;
+      for (const r of recursosDa(f)) {
+        const b = r.patrimonioId ? bem(r.patrimonioId) : null;
+        const c = b ? PD.ciclosDoBem(b).find((x) => x.tipo === 'discreto' && (x.unidade === 'KG' || x.unidade === 'G') && x.maximo > 0) : null;
+        if (c) { const k = (v) => (v == null ? null : c.unidade === 'G' ? v / 1000 : v); return { nome: b.nome, minimo: k(c.minimo), maximo: k(c.maximo) }; }
+      }
+    }
+    return null;
+  }
+  function motorDeCiclo(itens, { ficha = () => null, config = () => null, bem = () => null, bens = [], nome = (id) => id } = {}) {
+    const grupos = new Map();
+    const sugestoes = {};
+    for (const i of itens || []) {
+      if (!(i.quantidade > 0)) continue;
+      const f = ficha(i.produtoId);
+      if (!f) continue;
+      const c = config(i.produtoId) || {};
+      const chave = f.massaBaseId || i.produtoId;
+      const g = grupos.get(chave) || { chave, massaBaseId: f.massaBaseId || '', nome: f.massaBaseId ? nome(f.massaBaseId) : nome(i.produtoId), kg: 0, kgConhecido: true, produtos: [], masseira: null };
+      const kg = f.pesoUnitarioG > 0 ? arred((i.quantidade * f.pesoUnitarioG) / 1000, 3) : null;
+      if (kg == null) g.kgConhecido = false; else g.kg += kg;
+      if (!g.masseira) g.masseira = masseiraDe([f.massaBaseId ? ficha(f.massaBaseId) : null, f], bem);
+      g.produtos.push({ produtoId: i.produtoId, quantidade: i.quantidade, kg, utensilios: c.formato && fornada(c.formato) ? utensilios(i.quantidade, c.formato) : null });
+      grupos.set(chave, g);
+      const cap = capacidadeDoPrincipal(f, { bem, formato: c.formato, bens });
+      if (cap && cap.unidades > 0) {
+        const ciclos = Math.ceil(i.quantidade / cap.unidades - 1e-9);
+        // O ideal são ciclos cheios, mas sempre no passo do produto (múltiplos da assadeira ou da meia), sem passar do que o ciclo comporta.
+        const p = passo(c.formato);
+        const ideal = p ? Math.floor((ciclos * cap.unidades) / p + 1e-9) * p : ciclos * cap.unidades;
+        sugestoes[i.produtoId] = { porCiclo: cap.unidades, ciclos, ideal, completo: Math.abs(ideal - i.quantidade) < 1e-9, equipamento: cap.bem.nome };
+      }
+    }
+    const lista = [...grupos.values()].map((g) => {
+      const kg = arred(g.kg, 3); const m = g.masseira;
+      const batidas = m && m.maximo > 0 && g.kgConhecido && kg > 0 ? Math.max(1, Math.ceil(kg / m.maximo - 1e-9)) : null;
+      return { ...g, kg, batidas, kgPorBatida: batidas ? arred(kg / batidas, 3) : null, abaixoDoMinimo: Boolean(m && m.minimo != null && g.kgConhecido && kg < m.minimo) };
+    });
+    const bloqueios = lista.filter((g) => g.abaixoDoMinimo).map((g) => g.nome + ': ' + g.kg + ' kg de massa, abaixo do mínimo da ' + g.masseira.nome + ' (' + g.masseira.minimo + ' kg).');
+    return { grupos: lista, sugestoes, bloqueios };
+  }
+  /** Texto curto do grupo de massa: "Massa pão de sal: 31,2 kg em 1 batida (até 40 kg)". */
+  function textoGrupoMassa(g, numero = (v) => String(v)) {
+    if (!g.kgConhecido) return g.nome + ': falta o peso por unidade em alguma ficha.';
+    return g.nome + ': ' + numero(g.kg) + ' kg' + (g.batidas ? ' em ' + g.batidas + (g.batidas > 1 ? ' batidas de ' + numero(g.kgPorBatida) + ' kg' : ' batida') + ' (' + g.masseira.nome + (g.masseira.minimo != null ? ' ' + numero(g.masseira.minimo) + ' a ' : ' até ') + numero(g.masseira.maximo) + ' kg)' : '');
+  }
+
+  /* ---------- Tempo e cronograma (P-71 F6, 01/12/2026) ----------
+   * Etapas em sequência dentro de cada ordem; um equipamento faz uma coisa por vez (a etapa espera o equipamento ficar livre). As
+   * ordens entram pela janela de entrega. Pessoas: o cargo de cada etapa aparece, mas a quantidade de pessoas por cargo não está
+   * cadastrada, então o cronograma não espera por gente (pendência). Minutos desde a meia-noite do dia. */
+  function cronograma(ordens, { inicioMin = 0 } = {}) {
+    const livre = new Map(); const linhas = []; let fim = inicioMin;
+    const fila = [...(ordens || [])].sort((a, b) => String(a.janelaDe || '').localeCompare(String(b.janelaDe || '')) || (a.numero || 0) - (b.numero || 0));
+    for (const o of fila) {
+      let t = inicioMin;
+      for (const e of o.etapas || []) {
+        if (e.fim) continue; // etapa já concluída não ocupa o cronograma
+        const equip = [...new Set((e.recursos || []).map((r) => r.patrimonioId).filter(Boolean))];
+        const ini = Math.max(t, ...equip.map((id) => livre.get(id) ?? inicioMin));
+        const fimEtapa = ini + (Number(e.tempo) || 0);
+        equip.forEach((id) => livre.set(id, fimEtapa));
+        linhas.push({ ordemId: o.id, numero: o.numero, produtoId: o.produtoId, janelaDe: o.janelaDe || '', etapa: e.numero, processo: e.processo, inicioMin: ini, fimMin: fimEtapa, equipamentos: equip, cargos: [...new Set((e.recursos || []).map((r) => r.cargoNome).filter(Boolean))] });
+        t = fimEtapa; fim = Math.max(fim, fimEtapa);
+      }
+    }
+    const fimPorOrdem = {};
+    linhas.forEach((l) => { fimPorOrdem[l.ordemId] = Math.max(fimPorOrdem[l.ordemId] || 0, l.fimMin); });
+    return { linhas: linhas.sort((a, b) => a.inicioMin - b.inicioMin || a.numero - b.numero), fimMin: fim, fimPorOrdem };
+  }
+  /** "HH:MM" de minutos desde a meia-noite (passa de 24 h: "+1d"). */
+  const horaDosMinutos = (m) => { const d = Math.floor(m / 1440); const r = Math.round(m - d * 1440); return String(Math.floor(r / 60)).padStart(2, '0') + ':' + String(r % 60).padStart(2, '0') + (d > 0 ? ' (+' + d + 'd)' : ''); };
+  const minutosDaHora = (h) => { const m = /^(\d{2}):(\d{2})/.exec(String(h || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
   /* ---------- Estoque (decisões do Zé, 05/11: usa o saldo do Compras e baixa os ingredientes) ---------- */
 
@@ -515,6 +622,7 @@
     centavos, custoMinuto, custoDoPlano, valorSugerido,
     agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, nutricaoDaFicha, capacidadeDoBem,
     massaDaBase, capacidadeDoPrincipal, avisosDaFicha,
+    modeloDaUnidade, tratamentoEntre, nomeTratamento, cozinhaAtende, motorDeCiclo, textoGrupoMassa, cronograma, horaDosMinutos, minutosDaHora,
     MODELOS_LOCAL, TRATAMENTOS_VINCULO, REGRAS_VINCULO_PADRAO, regrasVinculo, validarLocalProducao, unidadesAtendidas,
   };
 });

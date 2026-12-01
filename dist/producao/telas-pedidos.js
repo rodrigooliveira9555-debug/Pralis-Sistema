@@ -18,7 +18,7 @@
   const un = (produtoId) => { const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
 
   /** Tabela de quantidades: valida o passo e mostra quantos utensílios dá. qtd: { produtoId: valor } */
-  function tabelaQuantidades(produtoIds, qtd, { opcional = true } = {}) {
+  function tabelaQuantidades(produtoIds, qtd, { opcional = true, aoMudar = null } = {}) {
     const box = el('div');
     box.append(U.tabela([
       ['Produto', (id) => {
@@ -41,13 +41,55 @@
           dica.textContent = m || (c.formato ? CD.numero(D.utensilios(v, c.formato), 2) + ' × ' + S.nomeBem(c.formato.utensilioId).toLowerCase() : '');
           dica.classList.toggle('producao-erro', Boolean(m));
         };
-        i.oninput = () => { qtd[id] = String(i.value).trim() === '' ? null : Number(i.value); mostra(); };
+        i.oninput = () => { qtd[id] = String(i.value).trim() === '' ? null : Number(i.value); mostra(); if (aoMudar) aoMudar(); };
         mostra();
         w.append(i, dica);
         return w;
       }],
     ], produtoIds, { vazioTexto: 'Nenhum produto.' }));
     return box;
+  }
+
+  /* Unidade que pede (P-71 F4): só aparece quando há empresas em Configurações › Empresa. */
+  const opcoesUnidade = () => S.empresas().map((e) => [e.id, (e.nomeFantasia || e.razaoSocial || 'Empresa') + ' · ' + S.nomeVinculo(e.vinculo)]);
+  const seletorUnidade = (valor) => { const op = opcoesUnidade(); if (!op.length) return null; return seletor(op, valor || (op.length === 1 ? op[0][0] : ''), 'Selecione'); };
+
+  /**
+   * Painel do motor de ciclo (P-71 F5): para as quantidades digitadas, a massa por massa base, as batidas, as fornadas sugeridas pelo
+   * equipamento principal (com "Usar"), e o bloqueio abaixo do mínimo com o "estou ciente" (motivo) para quem pode liberar.
+   * Prévia: considera tudo como produção (o estoque livre é descontado só ao enviar).
+   */
+  function painelMotor(produtoIds, qtd, redesenhar) {
+    const box = el('div', 'producao-motor compras-largo'); box.setAttribute('aria-live', 'polite');
+    const ciente = { marcado: false, motivo: '' };
+    const quem = SV.quemLibera();
+    const cienteCx = el('label', 'compras-interruptor'); const cienteIn = entrada('checkbox');
+    cienteCx.append(cienteIn, el('span', null, 'Estou ciente: produzir mesmo abaixo do mínimo da máquina'));
+    const motivo = entrada('text', '', { placeholder: 'Motivo (ex.: encomenda pequena)' }); motivo.dataset.textoLivre = '';
+    cienteIn.onchange = () => { ciente.marcado = cienteIn.checked; motivo.style.display = cienteIn.checked ? '' : 'none'; };
+    motivo.oninput = () => { ciente.motivo = motivo.value; };
+    motivo.style.display = 'none';
+    function atualizar() {
+      const itens = produtoIds.filter((id) => qtd[id] > 0).map((id) => ({ produtoId: id, quantidade: qtd[id] }));
+      const r = SV.motorDosItens(itens);
+      const linhas = [];
+      r.grupos.forEach((g) => linhas.push(el('li', g.abaixoDoMinimo ? 'producao-erro' : null, D.textoGrupoMassa(g, (v) => CD.numero(v)))));
+      Object.entries(r.sugestoes).forEach(([id, s]) => {
+        if (s.completo) { linhas.push(el('li', null, S.nomeProduto(id) + ': ' + s.ciclos + (s.ciclos > 1 ? ' ciclos' : ' ciclo') + ' cheio(s) no ' + s.equipamento + ' (' + s.porCiclo + ' por ciclo).')); return; }
+        const li = el('li', null, S.nomeProduto(id) + ': o ' + s.equipamento + ' faz ' + s.porCiclo + ' por ciclo; sugestão ' + CD.numero(s.ideal) + ' (' + s.ciclos + (s.ciclos > 1 ? ' ciclos cheios' : ' ciclo cheio') + '). ');
+        li.append(botao('Usar ' + CD.numero(s.ideal), () => { qtd[id] = s.ideal; redesenhar(); }, 'btn secondary'));
+        linhas.push(li);
+      });
+      const ul = el('ul', 'producao-avisos'); ul.append(...linhas);
+      const partes = [el('span', 'compras-rotulo', 'Motor de ciclo'), linhas.length ? ul : el('p', 'profiles-note', itens.length ? 'Sem peso por unidade ou equipamento principal nas fichas: sem sugestão.' : 'Digite as quantidades para ver massa, batidas e sugestões.')];
+      if (r.bloqueios.length) {
+        partes.push(el('p', 'profiles-error', 'Abaixo do mínimo da máquina: ' + r.bloqueios.join(' ') + ' Ajuste a quantidade ou peça a mesma massa em outro produto.'));
+        if (quem) partes.push(cienteCx, motivo); else partes.push(el('p', 'profiles-note', 'Só o administrador ou quem lança a produção pode liberar abaixo do mínimo.'));
+      }
+      box.replaceChildren(...partes);
+    }
+    atualizar();
+    return { box, atualizar, ciente: () => (ciente.marcado ? { motivo: ciente.motivo } : null) };
   }
 
   /* =====================================================================
@@ -139,6 +181,8 @@
         const s3 = sec('Quem pede');
         const resp = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), a?.responsavelId || '', 'Selecione');
         s3.append(campo('Responsável pelo pedido *', resp, 'Pessoas com Acesso. Na hora agendada, o pedido vira tarefa na Agenda dela.'));
+        const unidade = seletorUnidade(a?.unidadeId);
+        if (unidade) s3.append(campo('Unidade que pede *', unidade, 'A cozinha de cada produto precisa atender esta unidade (MER - Locais de Produção).'));
         const s4 = sec('Produtos');
         s4.classList.add('compras-fieldset-lista');
         const caixa = el('div', 'compras-largo');
@@ -152,12 +196,12 @@
           if (ids.length) { caixa.append(el('span', 'compras-rotulo', 'Quantidade pré-programada (opcional)')); caixa.append(tabelaQuantidades(ids, qtd)); }
         };
         desenha();
-        return { inicio, hora, repeticao, aPartir, de, ate, entrega, resp };
+        return { inicio, hora, repeticao, aPartir, de, ate, entrega, resp, unidade };
       },
       salvar: (c) => {
         const quantidades = {};
         [...marcados].forEach((id) => { if (qtd[id] != null) quantidades[id] = qtd[id]; });
-        const r = SV.salvarAgenda({ produtoIds: [...marcados], quantidades, inicio: c.inicio.value, hora: c.hora.value, regra: c.repeticao.regra(), termino: c.repeticao.termino(), janelaDe: c.de.value, janelaAte: c.ate.value, entrega: c.entrega.value, responsavelId: c.resp.value }, a, c.aPartir?.value);
+        const r = SV.salvarAgenda({ produtoIds: [...marcados], quantidades, inicio: c.inicio.value, hora: c.hora.value, regra: c.repeticao.regra(), termino: c.repeticao.termino(), janelaDe: c.de.value, janelaAte: c.ate.value, entrega: c.entrega.value, responsavelId: c.resp.value, unidadeId: c.unidade ? c.unidade.value : '' }, a, c.aPartir?.value);
         if (r.erro) return r.erro;
         U.avisar('Agendamento salvo.');
       },
@@ -217,7 +261,7 @@
       lista.forEach((p) => box.append(U.linhaLista({
         icone: p.origem === 'extra' ? 'raio' : 'lista',
         titulo: 'Nº ' + p.numero + ' · ' + CD.dataCurta(p.dataEntrega) + ' · janela ' + janelaTxt(p),
-        detalhe: [p.origem === 'extra' ? 'Pedido extra' : 'Agendado', p.itens.length + ' produto(s)', S.responsavel(p.responsavelId), progresso(p)].filter(Boolean).join(' · '),
+        detalhe: [p.origem === 'extra' ? 'Pedido extra' : 'Agendado', p.unidadeId ? S.nomeEmpresa(p.unidadeId) : '', p.itens.length + ' produto(s)', S.responsavel(p.responsavelId), progresso(p)].filter(Boolean).join(' · '),
         direita: [situacaoPedido(p), acao(p)],
       })));
       sec.append(box);
@@ -231,14 +275,23 @@
     U.dialogo({
       titulo: 'Pedido nº ' + p.numero, subtitulo: 'Entrega ' + CD.dataLonga(p.dataEntrega) + ' · janela ' + janelaTxt(p), largo: true,
       montar: (form) => {
-        form.append(tabelaQuantidades(p.itens.map((i) => i.produtoId), qtd), U.nota('Quantidade vazia: o produto não vai neste pedido. Ao enviar, cada produto vira uma ordem de produção com a ficha padrão.'));
+        const ids = p.itens.map((i) => i.produtoId);
+        const unidade = seletorUnidade(p.unidadeId);
+        if (unidade) form.append(campo('Unidade que pede *', unidade));
+        const area = el('div');
+        let motor = null;
+        const redesenhar = () => { area.replaceChildren(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() })); motor.atualizar(); };
+        motor = painelMotor(ids, qtd, redesenhar);
+        area.append(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() }));
+        form.append(area, motor.box, U.nota('Quantidade vazia: o produto não vai neste pedido. Ao enviar, cada produto vira uma ordem de produção com a ficha padrão.'));
         const rod = el('div', 'compras-form-rodape');
         rod.append(botao('Cancelar este pedido', () => { form.closest('dialog').close(); U.confirmar('Cancelar pedido', 'Cancelar o pedido nº ' + p.numero + '?', 'Cancelar pedido', () => { const r = SV.cancelarPedido(p.id); if (r.erro) return r.erro; U.avisar('Pedido cancelado.'); }); }, 'btn secondary perigo-texto'));
         form.append(rod);
+        return { unidade, motor };
       },
       rotuloSalvar: 'Enviar à produção',
-      salvar: () => {
-        const r = SV.enviarPedido(p.id, p.itens.map((i) => ({ produtoId: i.produtoId, quantidade: qtd[i.produtoId] ?? null })));
+      salvar: (c) => {
+        const r = SV.enviarPedido(p.id, p.itens.map((i) => ({ produtoId: i.produtoId, quantidade: qtd[i.produtoId] ?? null })), undefined, { unidadeId: c.unidade ? c.unidade.value : undefined, ciente: c.motor.ciente() });
         if (r.erro) return r.erro;
         U.avisar('Pedido enviado à produção.');
       },
@@ -263,17 +316,23 @@
         const obs = entrada('text', '');
         obs.dataset.textoLivre = '';
         s1.append(campo('Dia *', dia), campo('Janela de: *', de), campo('Até *', ate), campo('Quem está pedindo *', resp), campo('Observação', obs));
+        const unidade = seletorUnidade('');
+        if (unidade) s1.append(campo('Unidade que pede *', unidade));
         const s2 = sec('Produtos');
         s2.classList.add('compras-fieldset-lista');
         const box = el('div', 'compras-largo');
-        box.append(tabelaQuantidades(produzidos.map(({ p }) => p.id), qtd));
-        s2.append(box);
-        return { dia, de, ate, resp, obs };
+        const ids = produzidos.map(({ p }) => p.id);
+        let motor = null;
+        const redesenhar = () => { box.replaceChildren(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() })); motor.atualizar(); };
+        motor = painelMotor(ids, qtd, redesenhar);
+        box.append(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() }));
+        s2.append(box, motor.box);
+        return { dia, de, ate, resp, obs, unidade, motor };
       },
       rotuloSalvar: 'Enviar à produção',
       salvar: (c) => {
         const itens = Object.entries(qtd).filter(([, v]) => v != null).map(([produtoId, quantidade]) => ({ produtoId, quantidade }));
-        const r = SV.pedidoExtra({ dataEntrega: c.dia.value, janelaDe: c.de.value, janelaAte: c.ate.value, itens, responsavelId: c.resp.value, observacao: c.obs.value });
+        const r = SV.pedidoExtra({ dataEntrega: c.dia.value, janelaDe: c.de.value, janelaAte: c.ate.value, itens, responsavelId: c.resp.value, observacao: c.obs.value, unidadeId: c.unidade ? c.unidade.value : '', ciente: c.motor.ciente() });
         if (r.erro) return r.erro;
         U.avisar('Pedido extra enviado à produção.');
       },
@@ -286,18 +345,25 @@
       titulo: 'Pedido nº ' + p.numero, subtitulo: 'Entrega ' + CD.dataLonga(p.dataEntrega) + ' · janela ' + janelaTxt(p), largo: true,
       montar: (form) => {
         const meta = el('p', 'compras-meta');
-        [['Situação', (D.SITUACOES_PEDIDO[p.status] || [p.status])[0]], ['Origem', p.origem === 'extra' ? 'Pedido extra' : 'Agendado'], ['Pedido por', S.responsavel(p.responsavelId)], p.observacao ? ['Obs.', p.observacao] : null]
+        // Prazo estimado (P-71 F6): pelo cronograma do dia (etapas em sequência, equipamentos um por vez).
+        const cron = ['enviado'].includes(p.status) ? SV.cronogramaDoDia(p.dataEntrega) : null;
+        const fimPedido = cron ? Math.max(0, ...ordens.filter((o) => cron.fimPorOrdem[o.id] != null).map((o) => cron.fimPorOrdem[o.id])) : 0;
+        const prazo = fimPedido ? D.horaDosMinutos(fimPedido) + (D.minutosDaHora(p.janelaDe) != null && fimPedido > D.minutosDaHora(p.janelaDe) && p.dataEntrega === S.hojeIso() ? ' (depois do início da janela)' : '') : '';
+        [['Situação', (D.SITUACOES_PEDIDO[p.status] || [p.status])[0]], ['Origem', p.origem === 'extra' ? 'Pedido extra' : 'Agendado'], ['Pedido por', S.responsavel(p.responsavelId)], p.unidadeId ? ['Unidade', S.nomeEmpresa(p.unidadeId)] : null, prazo ? ['Pronto por volta de', prazo] : null, p.observacao ? ['Obs.', p.observacao] : null]
           .filter(Boolean).forEach(([k, v]) => { const s = el('span'); s.append(k + ' ', el('b', null, v)); meta.append(s); });
         form.append(meta, U.tabela([
           ['Produto', (i) => S.nomeProduto(i.produtoId)],
           ['Pedido', (i) => CD.numero(i.quantidade) + ' ' + un(i.produtoId), 'num'],
           ['Do estoque', (i) => (i.doEstoque ? CD.numero(i.doEstoque) : '—'), 'num'],
           ['Produzir', (i) => CD.numero(i.produzir ?? i.quantidade), 'num'],
+          ['Cozinha', (i) => (i.localProducaoId ? S.nomeLocalProducao(i.localProducaoId) + (i.tratamento ? ' · ' + D.nomeTratamento(i.tratamento) : '') : '—')],
           ['Ordem', (i) => { const o = ordens.find((x) => x.produtoId === i.produtoId); if (!o) return '—'; const [t, tom] = D.SITUACOES_ORDEM[D.situacaoOrdem(o)]; return U.situacao('Nº ' + o.numero + ' · ' + t, tom); }],
           ['Real', (i) => (i.real != null ? CD.numero(i.real) : '—'), 'num'],
           ['Sobra', (i) => (i.sobra != null ? CD.numero(i.sobra) : '—'), 'num'],
           ['Descarte', (i) => (i.descarte != null ? CD.numero(i.descarte) : '—'), 'num'],
         ], p.itens));
+        if ((p.motor || []).length) form.append(U.nota('Massa: ' + p.motor.map((g) => g.nome + ' ' + CD.numero(g.kg) + ' kg' + (g.batidas ? ' em ' + g.batidas + (g.batidas > 1 ? ' batidas' : ' batida') : '')).join(' · ')));
+        if (p.ciente) form.append(el('p', 'profiles-error', 'Liberado abaixo do mínimo da máquina por ' + (p.ciente.nome || 'quem enviou') + ': ' + p.ciente.motivo));
         if (p.status === 'enviado') {
           const rod = el('div', 'compras-form-rodape');
           rod.append(botao('Abrir no mapa de produção', () => { form.closest('dialog').close(); M.abrir('mapa', p.dataEntrega); }), botao('Cancelar pedido', () => { form.closest('dialog').close(); U.confirmar('Cancelar pedido', 'Cancelar o pedido nº ' + p.numero + '?', 'Cancelar pedido', () => { const r = SV.cancelarPedido(p.id); if (r.erro) return r.erro; U.avisar('Pedido cancelado.'); }); }, 'btn secondary perigo-texto'));

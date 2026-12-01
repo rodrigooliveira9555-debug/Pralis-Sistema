@@ -112,6 +112,20 @@
     return arredondar(unit * (1 + m));
   }
 
+  /* ---------- Preço por canal de venda (Produção Inteligente, P-71 item 1, Zé 01/12/2026) ----------
+   * Os canais são os subgrupos de VND - Grupos de Vendas (CAIXA PDV, NFE (EMPRESAS), DELIVERY (IFOOD)…). O custo é um só (o do produto);
+   * cada canal pode ter o próprio preço (vazio = o V. Venda do produto). CMV % = custo ÷ preço do canal (decisão do Zé). Margem do canal =
+   * a mesma conta da margem do produto neste sistema: (preço ÷ custo) − 1. precos: { subgrupoId: número }. */
+  function indicadoresDoCanal({ custoUnitario, preco }) {
+    const c = Number(custoUnitario); const p = Number(preco);
+    return { cmv: c > 0 && p > 0 ? c / p : null, margem: c > 0 && p > 0 ? p / c - 1 : null };
+  }
+  const precoNoCanal = (produto, canalId) => { const v = produto && produto.precosCanal ? produto.precosCanal[canalId] : null; return v > 0 ? Number(v) : Number(produto && produto.precoVenda) || 0; };
+  function validarPrecosCanal(precos) {
+    for (const [k, v] of Object.entries(precos || {})) if (v != null && !(Number(v) > 0)) return 'O preço do canal precisa ser maior que zero (ou deixe em branco para usar o V. Venda): ' + k + '.';
+    return '';
+  }
+
   /* ---------- Promoções ---------- */
   // Dias no formato do S1: [seg, ter, qua, qui, sex, sab, dom].
   const DIAS_PROMO = [['seg', 'Seg'], ['ter', 'Ter'], ['qua', 'Qua'], ['qui', 'Qui'], ['sex', 'Sex'], ['sab', 'Sáb'], ['dom', 'Dom']];
@@ -369,7 +383,7 @@
   return {
     arredondar, montarDescricao, montarValidacaoQtd, montarComoSeCompra, normalizarTextosProduto,
     semelhanca, checarDuplicidade, SEMELHANCA_MINIMA,
-    calcularPrecoVenda, DIAS_PROMO, TIPOS_REPETICAO, promocaoOcorreNoDia, resumoRepeticaoPromocao, compromissosDaPromocao, calcularPrecoVendaComPromocao, promocaoDentroDaValidade, promocoesSeSobrepoem, validarPromocoesDoProduto,
+    calcularPrecoVenda, indicadoresDoCanal, precoNoCanal, validarPrecosCanal, DIAS_PROMO, TIPOS_REPETICAO, promocaoOcorreNoDia, resumoRepeticaoPromocao, compromissosDaPromocao, calcularPrecoVendaComPromocao, promocaoDentroDaValidade, promocoesSeSobrepoem, validarPromocoesDoProduto,
     validarEstoquePorEmbalagem, TECLA_BALANCA_FIXA, validarBalanca, pendenciasDeCompra,
     ORDENACOES, ordenarProdutos, fraseInativacao,
   };

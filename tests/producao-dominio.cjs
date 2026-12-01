@@ -298,4 +298,66 @@ t('ficha inteligente: massa base, peso, equipamento principal e avisos pelos cic
   assert.equal(D.validarFicha({ ...pao, massaBaseId: '', pesoUnitarioG: null }), '', 'ficha antiga, sem os campos novos, continua válida');
 });
 
+t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da especificação)', () => {
+  // F4: modelo por unidade e regra entre a cozinha e a unidade.
+  const c = { comEstoque: true, conferencia: '1', porUnidade: { franq: { comEstoque: false, conferencia: '2' }, filial: { conferencia: '' } } };
+  assert.deepEqual(D.modeloDaUnidade(c, 'franq'), { comEstoque: false, conferencia: '2', proprio: true });
+  assert.deepEqual(D.modeloDaUnidade(c, 'filial'), { comEstoque: true, conferencia: '1', proprio: false });
+  assert.deepEqual(D.modeloDaUnidade(c, ''), { comEstoque: true, conferencia: '1', proprio: false });
+  const matriz = { id: 'm', vinculo: 'matriz' }; const franquia = { id: 'f', vinculo: 'franquia' }; const grupo = { id: 'g', vinculo: 'grupo' };
+  const regras = D.regrasVinculo();
+  assert.equal(D.tratamentoEntre(matriz, franquia, regras), 'compra_venda');
+  assert.equal(D.tratamentoEntre(franquia, matriz, regras), 'compra_venda', 'a cozinha da franquia atendendo a matriz: vale o vínculo da franquia');
+  assert.equal(D.tratamentoEntre(matriz, matriz, regras), '');
+  assert.equal(D.tratamentoEntre(matriz, grupo, regras), 'a_definir');
+  assert.equal(D.cozinhaAtende({ modelo: 'unificada', atende: ['m', 'f'] }, 'f'), true);
+  assert.equal(D.cozinhaAtende({ modelo: 'individual', empresaId: 'm' }, 'f'), false);
+  // F5: motor de ciclo. Massa do pão de sal (masseira 3 a 40 kg na ficha da massa); pão 65 g; bisnaga de queijo 65 g, mesma massa.
+  const PD = require('../dist/producao/patrimonio-dominio.js');
+  const bens = [
+    PD.normalizar({ id: 'u60', nome: 'ASSADEIRA 60X70', categoria: 'UTS' }),
+    PD.normalizar({ id: 'forno', nome: 'FORNO TURBO', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'u60', maximo: 8 }] }),
+    PD.normalizar({ id: 'masseira', nome: 'MASSEIRA', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'KG', minimo: 3, maximo: 40 }] }),
+  ];
+  const bem = (id) => bens.find((b) => b.id === id);
+  const fichas = {
+    massa: { produtoId: 'massa', etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: 'masseira', tempoMin: 15 }] }] },
+    pao: { produtoId: 'pao', massaBaseId: 'massa', pesoUnitarioG: 65, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'forno', tempoMin: 25, principal: true }] }] },
+    bisnaga: { produtoId: 'bisnaga', massaBaseId: 'massa', pesoUnitarioG: 65, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'forno', tempoMin: 25 }] }] },
+  };
+  const configs = { pao: { formato: { utensilioId: 'u60', colunas: 5, linhas: 6 } }, bisnaga: { formato: { utensilioId: 'u60', colunas: 5, linhas: 6, aceitaMeia: true } } };
+  const ctx = { ficha: (id) => fichas[id], config: (id) => configs[id], bem, bens, nome: (id) => ({ massa: 'MASSA PÃO DE SAL', pao: 'PÃO DE SAL', bisnaga: 'BISNAGA QUEIJO' })[id] };
+  // 2 fornadas de pão (480 un) = 31,2 kg: cabem numa batida de 40 kg.
+  let r = D.motorDeCiclo([{ produtoId: 'pao', quantidade: 480 }], ctx);
+  assert.equal(r.grupos.length, 1);
+  assert.deepEqual([r.grupos[0].nome, r.grupos[0].kg, r.grupos[0].batidas, r.grupos[0].abaixoDoMinimo], ['MASSA PÃO DE SAL', 31.2, 1, false]);
+  assert.deepEqual(r.sugestoes.pao, { porCiclo: 240, ciclos: 2, ideal: 480, completo: true, equipamento: 'FORNO TURBO' });
+  assert.equal(D.textoGrupoMassa(r.grupos[0]), 'MASSA PÃO DE SAL: 31.2 kg em 1 batida (MASSEIRA 3 a 40 kg)');
+  // 200 pães: sugere completar a fornada (240). Com passo de 18 (assadeira 6x6 com meia), o ideal fica no passo: 612 de um ciclo de 615.
+  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 36 }], { ...ctx, config: () => ({ formato: { utensilioId: 'u60', colunas: 6, linhas: 6, aceitaMeia: true } }), ficha: (id) => (id === 'pao' ? { ...fichas.pao, etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: 'masseira', principal: true }] }] } : fichas[id]) }).sugestoes.pao.ideal, 612);
+  assert.deepEqual(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 200 }], ctx).sugestoes.pao.ideal, 240);
+  // 900 pães = 58,5 kg: 2 batidas.
+  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 900 }], ctx).grupos[0].batidas, 2);
+  // 5 bisnagas sozinhas (0,325 kg) ficam abaixo do mínimo: bloqueia; junto com o pão de sal, a mesma massa completa a batida.
+  r = D.motorDeCiclo([{ produtoId: 'bisnaga', quantidade: 5 }], ctx);
+  assert.equal(r.bloqueios.length, 1);
+  assert.match(r.bloqueios[0], /abaixo do mínimo da MASSEIRA \(3 kg\)/);
+  r = D.motorDeCiclo([{ produtoId: 'bisnaga', quantidade: 5 }, { produtoId: 'pao', quantidade: 240 }], ctx);
+  assert.deepEqual([r.grupos.length, r.grupos[0].kg, r.bloqueios.length], [1, 15.925, 0]);
+  // F6: cronograma. Duas ordens disputam o mesmo forno: a segunda espera.
+  const ordens = [
+    { id: 'o2', numero: 2, produtoId: 'b', janelaDe: '08:00', etapas: [{ numero: 1, processo: 'misturar', tempo: 10, recursos: [{ patrimonioId: 'masseira', cargoNome: 'PADEIRO' }] }, { numero: 2, processo: 'assar', tempo: 30, recursos: [{ patrimonioId: 'forno' }] }] },
+    { id: 'o1', numero: 1, produtoId: 'a', janelaDe: '06:00', etapas: [{ numero: 1, processo: 'misturar', tempo: 15, recursos: [{ patrimonioId: 'masseira' }] }, { numero: 2, processo: 'assar', tempo: 25, recursos: [{ patrimonioId: 'forno' }] }] },
+  ];
+  const cr = D.cronograma(ordens, { inicioMin: 300 }); // começa às 05:00
+  const de = (o, e) => cr.linhas.find((l) => l.ordemId === o && l.etapa === e);
+  assert.deepEqual([de('o1', 1).inicioMin, de('o1', 1).fimMin, de('o1', 2).inicioMin, de('o1', 2).fimMin], [300, 315, 315, 340], 'a ordem da janela 06:00 vai primeiro');
+  assert.deepEqual([de('o2', 1).inicioMin, de('o2', 2).inicioMin, de('o2', 2).fimMin], [315, 340, 370], 'a masseira e o forno esperam ficar livres');
+  assert.equal(cr.fimMin, 370); assert.equal(D.horaDosMinutos(cr.fimPorOrdem.o1), '05:40'); assert.equal(D.horaDosMinutos(1500), '01:00 (+1d)');
+  assert.deepEqual(de('o2', 1).cargos, ['PADEIRO']);
+  assert.equal(D.minutosDaHora('06:30'), 390);
+  // Etapa concluída não ocupa o cronograma.
+  assert.equal(D.cronograma([{ ...ordens[1], etapas: [{ ...ordens[1].etapas[0], fim: 'x' }, ordens[1].etapas[1]] }], { inicioMin: 0 }).fimMin, 25);
+});
+
 console.log('producao-dominio: ' + n + ' grupos de verificação ok');
