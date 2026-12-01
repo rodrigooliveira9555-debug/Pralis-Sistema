@@ -1,0 +1,82 @@
+/*
+ * Horário de funcionamento dos caixas PDV (01/12/2026, pedido do Washington): para cada subgrupo de CAIXA PDV (1M, 1T, 2M…) o horário de funcionamento
+ * de VND - Horário de Funcionamento ganha TRÊS faixas, tiradas de Configurações › Empresa › Horários Empresa: a comum de segunda a sexta, a de sábado e a de feriado.
+ * O turno do subgrupo escolhe a coluna: M = Manhã, T = Tarde. Domingo não entra (sem faixa de domingo vale a linha Domingo de Horários Empresa).
+ * Regras puras testadas em tests/horarios-dos-caixas.cjs. A rotina só ACRESCENTA: nunca mexe em subgrupo que já tem horário, e o horário de cada caixa tem id fixo
+ * (hf-caixa-1m…), então rodar de novo, ou em outro aparelho que sincroniza os mesmos dados, não duplica nada.
+ * Atenção: o horário do caixa é uma CÓPIA do que Horários Empresa tinha na hora; mudar Horários Empresa depois não muda os horários dos caixas (edita-se em VND - Horário de Funcionamento).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CicluzHorariosDosCaixas = api; api.aplicarQuandoPronto(root); }
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const MARCA = 'cicluz-horarios-caixas-pdv-v1';
+
+  /** 'm' ou 't' do nome do subgrupo ("1M" → 'm', "3T" → 't'); '' se não for um caixa PDV. */
+  const turnoDe = (nome) => { const m = /^[1-9]([MT])$/i.exec(String(nome || '').trim()); return m ? m[1].toLowerCase() : ''; };
+  const nomeDoHorario = (nome) => 'Caixa ' + String(nome).trim().toUpperCase();
+  const idDoHorario = (nome) => 'hf-caixa-' + String(nome).trim().toLowerCase();
+
+  /**
+   * As faixas do caixa a partir do quadro de Horários Empresa ("doc"): segunda a sexta (dias que têm a mesma faixa ficam juntos, normalmente uma só),
+   * sábado e feriado, todas do turno do caixa. Dia sem faixa válida não entra; sem nenhuma, devolve [].
+   * Devolve [{ dias: ['1','2',…], abre, fecha }] com os dias no formato do cadastro de horários ('1' = segunda … '6' = sábado, 'feriado').
+   */
+  function faixasDoCaixa(doc, turno) {
+    const t = String(turno || '').toLowerCase();
+    if (!doc || !doc.dias || (t !== 'm' && t !== 't')) return [];
+    const faixa = (k) => { const x = doc.dias[k] && doc.dias[k][t]; return x && HORA.test(String(x.abre || '')) && HORA.test(String(x.fecha || '')) && x.abre !== x.fecha ? { abre: x.abre, fecha: x.fecha } : null; };
+    const grupos = [];
+    ['1', '2', '3', '4', '5'].forEach((k) => {
+      const x = faixa(k); if (!x) return;
+      const g = grupos.find((y) => y.abre === x.abre && y.fecha === x.fecha);
+      if (g) g.dias.push(k); else grupos.push({ dias: [k], abre: x.abre, fecha: x.fecha });
+    });
+    ['6', 'feriado'].forEach((k) => { const x = faixa(k); if (x) grupos.push({ dias: [k], abre: x.abre, fecha: x.fecha }); });
+    return grupos;
+  }
+
+  /** As três faixas estão todas lá: segunda a sexta (os cinco dias), sábado e feriado. Horários Empresa pela metade não vira horário de caixa: espera estar completo. */
+  function completo(faixas) {
+    const dias = new Set((faixas || []).flatMap((f) => f.dias));
+    return ['1', '2', '3', '4', '5', '6', 'feriado'].every((d) => dias.has(d));
+  }
+
+  /**
+   * Cria o horário de cada caixa PDV que ainda não tem horário e liga o subgrupo a ele. Só roda com os dados à mão (Horários Empresa preenchido, grupos e horários
+   * carregados); sem eles, não faz nada e tenta de novo na próxima abertura. A marca de "feito" só é gravada quando nenhum caixa ficou pendente.
+   * Devolve { criados, vinculados, pendentes: ['3T'…] } ou null quando não pôde rodar.
+   */
+  function aplicar(janela) {
+    try {
+      const w = janela || (typeof window !== 'undefined' ? window : null); if (!w) return null;
+      if (w.localStorage.getItem(MARCA)) return null;
+      const G = w.CicluzGruposVendas; const HF = w.CicluzHorarioFuncionamento; const H = w.CicluzHorariosEmpresaDominio; const S = w.CicluzComprasDados;
+      if (!G || !HF || !HF.criarHorario || !H || !S || !S.dados || !S.dados.horariosEmpresa) return null;
+      const doc = H.normalizar(S.dados.horariosEmpresa);
+      const alvo = G.subgruposDeCaixaPdv();
+      if (!alvo.length) return null;
+      let criados = 0; let vinculados = 0; const pendentes = [];
+      alvo.forEach((s) => {
+        if (s.horarioId) return; // já tem horário: não se mexe
+        const faixas = faixasDoCaixa(doc, turnoDe(s.nome));
+        if (!completo(faixas)) { pendentes.push(s.nome); return; } // falta dia em Horários Empresa: não grava cópia pela metade
+        const r = HF.criarHorario({ id: idDoHorario(s.nome), nome: nomeDoHorario(s.nome), sigla: s.nome.toUpperCase(), faixas });
+        if (!r.ok) { pendentes.push(s.nome); return; }
+        if (!r.jaExistia) criados += 1;
+        if (G.definirHorario(s.id, r.item.id)) vinculados += 1; else pendentes.push(s.nome);
+      });
+      if (!pendentes.length) w.localStorage.setItem(MARCA, new Date().toISOString());
+      return { criados, vinculados, pendentes };
+    } catch (e) { return null; }
+  }
+  function aplicarQuandoPronto(w) {
+    if (!w || !w.document) return;
+    if (w.document.readyState === 'loading') w.addEventListener('DOMContentLoaded', () => aplicar(w)); else aplicar(w);
+  }
+
+  return { turnoDe, nomeDoHorario, idDoHorario, faixasDoCaixa, completo, aplicar, aplicarQuandoPronto, MARCA };
+}));
