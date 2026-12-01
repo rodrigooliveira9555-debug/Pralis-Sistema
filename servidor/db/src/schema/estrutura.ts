@@ -175,7 +175,10 @@ export const perfisCargosRequisitos = pgTable(
   ]
 );
 
-// "cicluz-location-tree-v1": Área (1) › Setor (2) › Local (3) › Sublocal (4).
+// "cicluz-location-tree-v1" (P-72, 01/12/2026): área dentro de área sem limite de níveis; setor só dentro de
+// área ou de setor, no máximo Setor › Subsetor › Subsetor; raiz é sempre área. `nivel` é a profundidade na
+// árvore (1 = raiz). As regras que dependem do pai (área dentro de setor, 3 níveis de setor) são conferidas na
+// leitura do documento (api/src/projecoes/estrutura.leitura.ts), que avisa e grava o tipo deduzido.
 export const locais = pgTable(
   "locais",
   {
@@ -183,6 +186,7 @@ export const locais = pgTable(
     id: text("id").notNull(),
     paiId: text("pai_id"),
     nivel: integer("nivel").notNull(),
+    tipo: text("tipo").notNull(),
     ordem: integer("ordem").notNull(),
     nome: text("nome").notNull(),
     icone: text("icone"),
@@ -193,8 +197,10 @@ export const locais = pgTable(
   (t) => [
     primaryKey({ columns: [t.empresaId, t.id] }),
     foreignKey({ columns: [t.empresaId, t.paiId], foreignColumns: [t.empresaId, t.id], name: "locais_pai_fk" }),
-    check("locais_nivel_check", sql`${t.nivel} between 1 and 4`),
-    check("locais_raiz_check", sql`(${t.nivel} = 1) = (${t.paiId} is null)`)
+    check("locais_nivel_check", sql`${t.nivel} >= 1`),
+    check("locais_raiz_check", sql`(${t.nivel} = 1) = (${t.paiId} is null)`),
+    check("locais_tipo_check", sql`${t.tipo} in ('area', 'setor')`),
+    check("locais_raiz_area_check", sql`${t.paiId} is not null or ${t.tipo} = 'area'`)
   ]
 );
 

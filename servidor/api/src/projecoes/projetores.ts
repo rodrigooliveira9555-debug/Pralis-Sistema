@@ -21,7 +21,9 @@ export type Projetor = {
   // Suba quando a regra de leitura mudar: o próximo boot reconstrói o assunto em todas as empresas.
   versaoRegra: number;
   chaves: ChaveSincronizada[];
-  projetar(tx: TransacaoBanco, empresaId: string, valores: Map<string, string>): Promise<void>;
+  // Pode devolver um aviso: a projeção deu certo, mas há dado fora da regra que foi gravado com um valor
+  // deduzido (fica "ok" com a mensagem, para alguém corrigir na tela). Sem aviso: nada a devolver.
+  projetar(tx: TransacaoBanco, empresaId: string, valores: Map<string, string>): Promise<string | null | void>;
 };
 
 export function lerJson(valor: string | undefined, assunto: string): unknown {
@@ -85,12 +87,15 @@ const perfis: Projetor = {
   }
 };
 
+// Regra 2 (P-72, 01/12/2026): grava o tipo (área/setor) de cada nó e aceita área dentro de área sem limite.
 const locais: Projetor = {
   assunto: "locais",
-  versaoRegra: 1,
+  versaoRegra: 2,
   chaves: ["cicluz-location-tree-v1"],
   async projetar(tx, empresaId, valores) {
-    await substituirLocais(tx, empresaId, lerLocais(lerJson(valores.get("cicluz-location-tree-v1"), "Locais")));
+    const dados = lerLocais(lerJson(valores.get("cicluz-location-tree-v1"), "Locais"));
+    await substituirLocais(tx, empresaId, dados);
+    return dados.aviso;
   }
 };
 

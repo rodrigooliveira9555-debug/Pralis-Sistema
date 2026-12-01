@@ -72,8 +72,8 @@ async function projetarUmaVez(tx: TransacaoBanco, empresaId: string, projetor: P
   const base = { empresaId, assunto: projetor.assunto, versoes, versaoRegra: projetor.versaoRegra };
   try {
     // Savepoint: se a projeção falhar, desfaz só ela; a gravação do documento continua valendo.
-    await tx.transaction(async (ponto) => projetor.projetar(ponto, empresaId, valores));
-    await registrarSituacao(tx, { ...base, situacao: "ok", mensagem: null });
+    const aviso = await tx.transaction(async (ponto) => projetor.projetar(ponto, empresaId, valores));
+    await registrarSituacao(tx, { ...base, situacao: "ok", mensagem: aviso ? aviso.slice(0, LIMITE_MENSAGEM) : null });
   } catch (erro) {
     const causa = causaNoBanco(erro);
     // Deadlock / serialização: transitório, quem chamou tenta de novo.

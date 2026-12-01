@@ -169,6 +169,13 @@
       "when": 1796067602275,
       "tag": "0023_convites_cadastro",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796168447118,
+      "tag": "0024_locais_tipo_area_setor",
+      "breakpoints": true
     }
   ]
 }

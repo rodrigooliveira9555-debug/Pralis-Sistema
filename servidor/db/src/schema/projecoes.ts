@@ -19,6 +19,7 @@ export const projecoes = pgTable(
     versoes: jsonb("versoes").$type<Record<string, number>>().notNull(),
     // Versão da regra de projeção no código: subir o número força reconstruir tudo no próximo boot.
     versaoRegra: integer("versao_regra").notNull(),
+    // "falha": por que não montou. "ok": null, ou um aviso (dado fora da regra gravado com valor deduzido, ex. locais P-72).
     mensagem: text("mensagem"),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
   },

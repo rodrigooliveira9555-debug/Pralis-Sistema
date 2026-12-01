@@ -1,3 +1,4 @@
+import { LIMITE_NIVEIS_LOCAIS, tipoDoLocal, type TipoLocal } from "@cicluz/shared";
 import { dataObrigatoria, decimalExato, ErroProjecao, inteiro, lista, objeto, texto, textoObrigatorio } from "./leitura.ts";
 
 // Leitura pura (sem banco) dos documentos de contas, cargos, salários, perfis de cargo, locais,
@@ -156,21 +157,41 @@ function dataOuNula(valor: unknown) {
   return limpo && !Number.isNaN(Date.parse(limpo)) ? new Date(limpo) : null;
 }
 
+// Quantos nós fora da regra a mensagem cita pelo nome (o resto vira "e mais N").
+const AVISOS_CITADOS = 3;
+
 export function lerLocais(documento: unknown) {
-  if (documento === null) return { locais: [], transferencias: [] };
+  if (documento === null) return { locais: [], transferencias: [], aviso: null };
   // Formato legado: a árvore direto como lista.
   const raiz = Array.isArray(documento) ? { tree: documento, history: [] } : objeto(documento, "Locais");
-  const locais = percorrerArvore(lista(raiz["tree"], "Locais"), "Locais", 4).map(({ id, paiId, nivel, ordem, no }) => ({
-    id,
-    paiId,
-    nivel,
-    ordem,
-    nome: textoObrigatorio(no["name"], `Local ${id}, nome`),
-    icone: no["icon"] === undefined ? null : String(no["icon"]),
-    modoIdentidade: texto(no["identityMode"]),
-    sigla: texto(no["sigla"]),
-    cor: texto(no["color"])
-  }));
+  // Tipo de cada nó (P-72): o gravado, ou o deduzido em documento antigo. A leitura é em largura, então o pai
+  // já está resolvido quando o filho chega. Nó fora da regra NÃO derruba a projeção: vai com o tipo deduzido
+  // e entra no aviso (situação "ok" com mensagem), para alguém corrigir na tela.
+  const resolvidos = new Map<string, { tipo: TipoLocal; niveisSetor: number }>();
+  const problemas: string[] = [];
+  const locais = percorrerArvore(lista(raiz["tree"], "Locais"), "Locais", LIMITE_NIVEIS_LOCAIS).map(({ id, paiId, nivel, ordem, no }) => {
+    const nome = textoObrigatorio(no["name"], `Local ${id}, nome`);
+    const { tipo, niveisSetor, problema } = tipoDoLocal(no["tipo"], paiId === null ? null : (resolvidos.get(paiId) ?? null));
+    resolvidos.set(id, { tipo, niveisSetor });
+    if (problema) problemas.push(`"${nome.slice(0, 40)}": ${problema}`);
+    return {
+      id,
+      paiId,
+      nivel,
+      tipo,
+      ordem,
+      nome,
+      icone: no["icon"] === undefined ? null : String(no["icon"]),
+      modoIdentidade: texto(no["identityMode"]),
+      sigla: texto(no["sigla"]),
+      cor: texto(no["color"])
+    };
+  });
+  const aviso = problemas.length
+    ? `Locais fora da regra de Área/Setor, gravados com o tipo deduzido: ${problemas.slice(0, AVISOS_CITADOS).join("; ")}` +
+      (problemas.length > AVISOS_CITADOS ? `; e mais ${problemas.length - AVISOS_CITADOS}` : "") +
+      ". Corrija em DES - Área / Setor / Local."
+    : null;
   const transferencias = lista(raiz["history"], "Transferências de locais").map((bruto, ordem) => {
     const onde = `Transferência de local ${ordem + 1}`;
     const item = objeto(bruto, onde);
@@ -186,7 +207,7 @@ export function lerLocais(documento: unknown) {
       copiaOrigem: item["sourceSnapshot"] ?? null
     };
   });
-  return { locais, transferencias };
+  return { locais, transferencias, aviso };
 }
 
 export function lerOrganograma(documento: unknown) {

@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { finGrupos, locais, produtos, produtosCodigo } from "@cicluz/db/schema";
-import type { FiltroProdutos, GrupoParaCasar, LocalParaCasar } from "@cicluz/shared";
+import { LIMITE_NIVEIS_LOCAIS, type FiltroProdutos, type GrupoParaCasar, type LocalParaCasar } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaProduto = typeof produtos.$inferSelect;
@@ -241,7 +241,8 @@ export async function locaisParaCasar(empresaId: string, executor: Executor = ba
   const caminho = (l: (typeof linhas)[number]): string[] => {
     const c: string[] = [];
     let atual: (typeof linhas)[number] | undefined = l;
-    for (let i = 0; atual && i < 6; i++) { c.unshift(atual.nome); atual = atual.paiId ? porId.get(atual.paiId) : undefined; }
+    // Área dentro de área não tem limite (P-72): o caminho vai até a raiz, com a mesma trava da projeção.
+    for (let i = 0; atual && i < LIMITE_NIVEIS_LOCAIS; i++) { c.unshift(atual.nome); atual = atual.paiId ? porId.get(atual.paiId) : undefined; }
     return c;
   };
   return linhas.map((l) => ({ id: l.id, nome: l.nome, caminho: caminho(l) }));
