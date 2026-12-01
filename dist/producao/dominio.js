@@ -403,17 +403,33 @@
    * Etapas em sequência dentro de cada ordem; um equipamento faz uma coisa por vez (a etapa espera o equipamento ficar livre). As
    * ordens entram pela janela de entrega. Pessoas: o cargo de cada etapa aparece, mas a quantidade de pessoas por cargo não está
    * cadastrada, então o cronograma não espera por gente (pendência). Minutos desde a meia-noite do dia. */
-  function cronograma(ordens, { inicioMin = 0 } = {}) {
+  /*
+   * Pessoas (pendência (h) da P-71, 01/12/2026): com a equipe cadastrada ({ 'NOME DO CARGO': quantas pessoas }), cada linha da etapa que tem
+   * cargo e acompanhamento ocupa uma pessoa desse cargo (ou do cargo alternativo) enquanto a etapa dura; sem pessoa livre, a etapa espera.
+   * Cargo fora da equipe cadastrada (ou equipe vazia) não limita, como antes.
+   */
+  const chaveCargo = (s) => String(s || '').trim().toLocaleUpperCase('pt-BR');
+  function cronograma(ordens, { inicioMin = 0, equipe = {} } = {}) {
     const livre = new Map(); const linhas = []; let fim = inicioMin;
+    const pessoas = new Map(Object.entries(equipe || {}).filter(([, n]) => Number(n) > 0).map(([k, n]) => [chaveCargo(k), Array.from({ length: Math.floor(Number(n)) }, () => inicioMin)]));
+    const vagas = (r) => [r.cargoNome, ...((r.cargosAlternativos || []).map((x) => x.cargoNome))].map(chaveCargo).filter((k) => pessoas.has(k));
     const fila = [...(ordens || [])].sort((a, b) => String(a.janelaDe || '').localeCompare(String(b.janelaDe || '')) || (a.numero || 0) - (b.numero || 0));
     for (const o of fila) {
       let t = inicioMin;
       for (const e of o.etapas || []) {
         if (e.fim) continue; // etapa já concluída não ocupa o cronograma
         const equip = [...new Set((e.recursos || []).map((r) => r.patrimonioId).filter(Boolean))];
-        const ini = Math.max(t, ...equip.map((id) => livre.get(id) ?? inicioMin));
+        let ini = Math.max(t, ...equip.map((id) => livre.get(id) ?? inicioMin));
+        // Para cada linha com cargo controlado, a pessoa (do cargo ou do alternativo) que fica livre primeiro.
+        const escolhas = (e.recursos || []).filter((r) => r.cargoNome && Number(r.acompanhamento ?? 1) > 0 && vagas(r).length).map((r) => {
+          let melhor = null;
+          vagas(r).forEach((k) => pessoas.get(k).forEach((livreEm, i) => { if (!melhor || livreEm < melhor.livreEm) melhor = { k, i, livreEm }; }));
+          return melhor;
+        });
+        escolhas.forEach((x) => { ini = Math.max(ini, x.livreEm); });
         const fimEtapa = ini + (Number(e.tempo) || 0);
         equip.forEach((id) => livre.set(id, fimEtapa));
+        escolhas.forEach((x) => { pessoas.get(x.k)[x.i] = fimEtapa; });
         linhas.push({ ordemId: o.id, numero: o.numero, produtoId: o.produtoId, janelaDe: o.janelaDe || '', etapa: e.numero, processo: e.processo, inicioMin: ini, fimMin: fimEtapa, equipamentos: equip, cargos: [...new Set((e.recursos || []).map((r) => r.cargoNome).filter(Boolean))] });
         t = fimEtapa; fim = Math.max(fim, fimEtapa);
       }

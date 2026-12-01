@@ -384,12 +384,17 @@
         const de = entrada('time', hh(agora.getHours() + 1));
         const ate = entrada('time', hh(agora.getHours() + 4));
         const resp = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), '', 'Selecione');
-        form.append(campo('Dia *', dia), campo('Pronto entre: *', de), campo('E *', ate), campo('Aprovado por *', resp), tabelaQuantidades([x.produtoId], qtd, { opcional: false }));
-        return { dia, de, ate, resp };
+        const area = el('div');
+        let motor = null;
+        const redesenhar = () => { area.replaceChildren(tabelaQuantidades([x.produtoId], qtd, { opcional: false, aoMudar: () => motor.atualizar() })); motor.atualizar(); };
+        motor = painelMotor([x.produtoId], qtd, redesenhar);
+        area.append(tabelaQuantidades([x.produtoId], qtd, { opcional: false, aoMudar: () => motor.atualizar() }));
+        form.append(campo('Dia *', dia), campo('Pronto entre: *', de), campo('E *', ate), campo('Aprovado por *', resp), area, motor.box);
+        return { dia, de, ate, resp, motor };
       },
       rotuloSalvar: 'Aprovar e produzir',
       salvar: (c) => {
-        const r = SV.aprovarReposicao({ produtoId: x.produtoId, quantidade: qtd[x.produtoId], dataEntrega: c.dia.value, janelaDe: c.de.value, janelaAte: c.ate.value, responsavelId: c.resp.value });
+        const r = SV.aprovarReposicao({ produtoId: x.produtoId, quantidade: qtd[x.produtoId], dataEntrega: c.dia.value, janelaDe: c.de.value, janelaAte: c.ate.value, responsavelId: c.resp.value, ciente: c.motor.ciente() });
         if (r.erro) return r.erro;
         U.avisar('Reposição aprovada: a ordem está no mapa de produção.');
         renderPedidos();

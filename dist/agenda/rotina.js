@@ -535,6 +535,7 @@
     'producao-locais': [
       { id: 'producao:salvar-local', rotulo: 'Cadastrar ou editar local de produção' },
       { id: 'producao:regras-vinculo', rotulo: 'Editar regra por vínculo' },
+      { id: 'producao:equipe', rotulo: 'Editar a equipe da produção' },
     ],
   };
   const ehTelaDoMenu = (endereco) => /^#\/(?!agenda\/)[a-z0-9-]+\/./.test(String(endereco || ''));
