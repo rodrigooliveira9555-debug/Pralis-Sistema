@@ -34,6 +34,7 @@
     if (c.formato) partes.push(D.resumoFormato(c.formato, S.nomeBem(c.formato.utensilioId), unidadeDe(p)));
     else partes.push('Sem utensílio de fornada');
     partes.push(c.comEstoque ? 'com estoque' : 'sem estoque');
+    if (c.localProducaoId) partes.push('feito em ' + S.nomeLocalProducao(c.localProducaoId));
     if (p && (p.estoqueMin != null || p.estoqueMax != null)) partes.push('mín. ' + CD.numero(p.estoqueMin) + ' · máx. ' + CD.numero(p.estoqueMax));
     return partes.join(' · ');
   }
@@ -133,6 +134,12 @@
         const dicaMult = el('small', 'profiles-note');
         s2.append(estL, minMax, campo('Produção máxima por pedido', prodMax), campo('Local do estoque', localEst), dicaMult);
 
+        // Onde é produzido (P-71 F2): o local de produção (cozinha) cadastrado em MER - Locais de Produção.
+        const sLocal = sec('Onde é produzido');
+        const opcLp = S.locaisProducao().filter((x) => x.ativo !== false || x.id === c?.localProducaoId).map((x) => [x.id, x.nome + (x.ativo === false ? ' (inativo)' : '')]);
+        const localProd = seletor(opcLp, c?.localProducaoId || '', opcLp.length ? 'Sem local escolhido' : 'Cadastre em MER - Locais de Produção');
+        sLocal.append(campo('Local de produção', localProd, 'A cozinha que faz este produto; quem ela atende fica no cadastro do local.'));
+
         const s3 = sec('Abastecimento');
         const conf = seletor(D.CONFERENCIAS, c?.conferencia || 'nenhuma');
         s3.append(campo('Conferência', conf, '2 etapas: confere na saída da produção e de novo na chegada à loja, por outra pessoa.'));
@@ -159,14 +166,14 @@
           rod.append(botao(c.ativo === false ? 'Religar à produção' : 'Desligar da produção', () => { const r = SV.desligarProducao(c.produtoId); if (r.erro) return U.avisar(r.erro); form.closest('dialog').close(); U.avisar('Produto atualizado.'); }));
           form.append(rod);
         }
-        return { produto, processo, formatoAtual, estInput, prodMax, localEst, conf };
+        return { produto, processo, formatoAtual, estInput, prodMax, localEst, localProd, conf };
       },
       rotuloSalvar: 'Salvar produto',
       salvar: (x) => {
         const n = (i) => (String(i.value).trim() === '' ? null : Number(i.value));
         const r = SV.salvarConfig({
           produtoId: x.produto.value, processoPrincipal: x.processo.value, formato: x.formatoAtual(), comEstoque: x.estInput.checked,
-          producaoMax: n(x.prodMax), localEstoqueId: x.localEst.value, conferencia: x.conf.value,
+          producaoMax: n(x.prodMax), localProducaoId: x.localProd.value, localEstoqueId: x.localEst.value, conferencia: x.conf.value,
         });
         if (r.erro) return r.erro;
         U.avisar('Produto salvo.');

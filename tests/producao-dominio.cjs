@@ -241,4 +241,25 @@ t('estimativa nutricional da ficha por 100 g (P-31)', () => {
   assert.ok(sem.faltas.includes('far sem ingrediente da TACO'));
 });
 
+t('locais de produção e regra por vínculo (P-71 F2)', () => {
+  const empresas = [{ id: 'e1', vinculo: 'matriz' }, { id: 'e2', vinculo: 'filial' }, { id: 'e3', vinculo: 'franquia' }];
+  const base = { nome: 'Cozinha Central', localId: 'a-lj', empresaId: 'e1', modelo: 'unificada', atende: ['e1', 'e2', 'e3'] };
+  assert.equal(D.validarLocalProducao(base, { empresas }), '');
+  assert.match(D.validarLocalProducao({ ...base, nome: 'x' }, { empresas }), /nome/);
+  assert.match(D.validarLocalProducao(base, { empresas, existentes: [{ id: 'outro', nome: 'cozinha  central' }] }), /Já existe/);
+  assert.match(D.validarLocalProducao({ ...base, localId: '' }, { empresas }), /onde fica/i);
+  assert.match(D.validarLocalProducao({ ...base, modelo: 'x' }, { empresas }), /modelo/);
+  assert.match(D.validarLocalProducao({ ...base, empresaId: '' }, { empresas }), /unidade/);
+  assert.match(D.validarLocalProducao({ ...base, atende: [] }, { empresas }), /Marque as unidades/);
+  assert.match(D.validarLocalProducao({ ...base, atende: ['e9'] }, { empresas }), /não existe mais/);
+  assert.equal(D.validarLocalProducao({ ...base, empresaId: '', atende: [] }, { empresas: [] }), '', 'sem empresa cadastrada, o local fica sem unidade');
+  assert.deepEqual(D.unidadesAtendidas(base), ['e1', 'e2', 'e3']);
+  assert.deepEqual(D.unidadesAtendidas({ ...base, modelo: 'individual' }), ['e1']);
+  // Padrão do exemplo da especificação; o resto fica a definir; o gravado vale por cima.
+  const r = D.regrasVinculo();
+  assert.deepEqual([r.matriz, r.filial, r.franquia, r.parceira, r.grupo, r.associado], ['transferencia', 'transferencia', 'compra_venda', 'compra_venda', undefined, undefined]);
+  assert.equal(D.regrasVinculo({ grupo: 'transferencia', franquia: '' }).grupo, 'transferencia');
+  assert.equal(D.regrasVinculo({ franquia: '' }).franquia, '');
+});
+
 console.log('producao-dominio: ' + n + ' grupos de verificação ok');
