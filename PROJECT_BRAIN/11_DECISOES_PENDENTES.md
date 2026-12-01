@@ -631,7 +631,7 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 - **Início e fim antigos do subgrupo:** nada mais os lê. O Washington disse que **não precisa guardar**: falta a **aprovação da limpeza** (é mudança em dado salvo no aparelho).
 - **VND - Computadores:** o Washington disse que pode excluir. Antes é preciso que **nenhum subgrupo dependa só do computador** (a lista aparece no alto da Vendas dos PDVs); depois, a exclusão tira a tela, o menu, os dados e a leitura de reserva.
 - **Sem mudança (decisões de 01/12/2026):** pergunta 13: "só em testes ainda", segue em aberto; leitura por IA: **leitura fictícia por enquanto**; conferência de cartão (tela do PR #160): **aguardar**; saídas do turno: só em memória, sem migration; pontos facultativos: fora do sistema.
-- **Feriados do DES (escala) são "outra coisa":** o Washington disse que os feriados ligados ao DES de colaboradores não têm a ver com o cadastro de feriados da empresa. Hoje os dois usam a mesma lista (`cicluz-jornadas-v1.holidays`). **Aguarda decisão** de como separar (ver a mensagem do dia).
+- **Feriados do DES (escala) são "outra coisa":** o Washington disse que os feriados ligados ao DES de colaboradores não têm a ver com o cadastro de feriados da empresa. ~~Hoje os dois usam a mesma lista.~~ **RESOLVIDO no mesmo dia: duas listas separadas** (ver "Feriados: separação das listas" abaixo).
 
 ### Para o Rodrigo confirmar — lista de 01/12/2026
 Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Responder Sim, Não ou "mudar para…".
@@ -659,3 +659,10 @@ Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Re
 
 **Feriados**
 18. **Cadastro geral** em Configurações › Empresa › Feriados, com a **carga de 60 feriados** de 2026 a 2030 de Juiz de Fora/MG (nacionais, Sexta-feira Santa, Corpus Christi e Santo Antônio, pela Lei municipal 8.733/1995); pontos facultativos ficam de fora.
+
+### P-66 — Feriados: separação das listas, 01/12/2026
+**Regra:** a lista de feriados da **empresa** (Configurações › Empresa › Feriados) e a lista de feriados do **DES - Escala Individual** são **independentes**. **Quem decidiu:** Washington ("separar em duas listas"); o Rodrigo ainda não confirmou.
+**Substitui:** a regra de hoje mais cedo ("o cadastro é geral e a Escala lê a mesma lista") e o bloco de feriados que eu tinha **tirado** da Escala Individual (voltou).
+**Onde ficam:** empresa em `cicluz-compras-v1.feriadosEmpresa`; DES em `cicluz-jornadas-v1.holidays`.
+**Quem lê a da empresa:** Abertura de Caixa, Vendas dos PDVs e o prazo em dias úteis do convite de fornecedor. **A do DES:** só a Escala Individual (e quem usa a escala, como a Rotina da Agenda).
+**Migração (aprovada pelo Washington, uma vez por aparelho, sem perda):** copiou para a empresa o que as escalas tinham (sem repetir id nem data ativa) e tirou das escalas **só** os 60 da carga de 2026 a 2030. O que já era do DES **continua no DES** e, por não dar para saber qual foi cadastrado onde, também aparece na empresa: dá para cancelar de um lado sem afetar o outro.

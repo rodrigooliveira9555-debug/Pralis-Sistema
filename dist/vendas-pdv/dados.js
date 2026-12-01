@@ -101,7 +101,7 @@
   /** Turno do posto pelo nome do subgrupo ("1M" → M, "3T" → T); '' quando o nome não é de um caixa PDV (sem Horários Empresa para ele). */
   const letraDo = (nome) => { const m = /^[1-9]([MT])$/i.exec(String(nome || '').trim()); return m ? m[1].toUpperCase() : ''; };
   const isoDe = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const feriadoEm = (iso) => { try { return window.CicluzJornada && window.CicluzJornada.feriadoEm ? Boolean(window.CicluzJornada.feriadoEm(iso)) : false; } catch (e) { return false; } };
+  const feriadoEm = (iso) => { try { return window.CicluzFeriados && window.CicluzFeriados.feriadoEm ? Boolean(window.CicluzFeriados.feriadoEm(iso)) : false; } catch (e) { return false; } };
   const quadroEmpresa = () => { try { const H = window.CicluzHorariosEmpresaDominio; const d = window.CicluzComprasDados && window.CicluzComprasDados.dados; return H && d && d.horariosEmpresa ? H.normalizar(d.horariosEmpresa) : null; } catch (e) { return null; } };
   /** A faixa { abre, fecha } de um subgrupo num dia (Date): horário do caixa, senão Horários Empresa do turno; feriado cadastrado vale a faixa Feriado. */
   function faixaDoSubgrupoNoDia(s, horarios, data) {

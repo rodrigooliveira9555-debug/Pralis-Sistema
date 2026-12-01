@@ -156,5 +156,5 @@
   const rodar = () => { separarDoDes(); aplicarCargaInicial(); };
   if (window.CicluzJornada && window.CicluzJornada.feriadosParaMigrar && window.CicluzFeriadosCarga) rodar(); else window.addEventListener('DOMContentLoaded', rodar);
   A.registrar('feriados', abrir);
-  window.CicluzFeriados = { abrir, novo: () => editar(null), cadastrarModelo, feriadoEm, separarDoDes };
+  window.CicluzFeriados = { abrir, novo: () => editar(null), cadastrarModelo, feriadoEm, ativos: ativosDaEmpresa, separarDoDes };
 })();

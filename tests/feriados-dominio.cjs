@@ -79,4 +79,28 @@ ok(() => { // faltantes: só o que não tem registro na data (ativo ou cancelado
   assert.equal(depois.length, 61);
   assert.equal(F.ordenados(depois).filter((h) => !h.cancelledAt).length, 60); // 61 menos o cancelado
 });
+ok(() => { // separação das listas: copia para a empresa o que falta; tira do DES só a carga de 2026 a 2030; nada se perde
+  const doDes = [
+    { id: 'c1', date: '2026-01-01', name: 'Confraternização Universal', origem: 'carga-2026-2030' },
+    { id: 'c2', date: '2026-12-25', name: 'Natal', origem: 'carga-2026-2030' },
+    { id: 'm1', date: '2026-07-07', name: 'Inauguração da loja' }, // manual do DES: continua no DES e vai à empresa
+    { id: 'm2', date: '2026-12-25', name: 'Natal da casa' }, // manual na mesma data de um da carga: não duplica data ativa na empresa
+    { id: 'x1', date: '2026-05-05', name: 'Cancelado antigo', cancelledAt: '2026-06-01T00:00:00Z' },
+  ];
+  const p = F.planoDeSeparacao(doDes, []);
+  assert.deepEqual(p.copiar.map((h) => h.id), ['c1', 'c2', 'm1', 'x1']); // m2 repete a data de c2
+  assert.deepEqual(p.retirarIds, ['c1', 'c2']); // só a carga sai das escalas
+  assert.equal(doDes.length, 5); // o plano não mexe na lista de origem
+  // já copiado antes (mesmo id): não copia de novo, e rodar de novo não acrescenta nada
+  const empresa = p.copiar;
+  const p2 = F.planoDeSeparacao(doDes, empresa);
+  assert.deepEqual(p2.copiar, []);
+  // a empresa já tem a data ativa com outro registro: não repete a data
+  assert.deepEqual(F.planoDeSeparacao([{ id: 'n1', date: '2026-01-01', name: 'Outro' }], [{ id: 'e1', date: '2026-01-01', name: 'Ano Novo' }]).copiar, []);
+  // cancelado na empresa não bloqueia a data de outro registro ativo
+  assert.deepEqual(F.planoDeSeparacao([{ id: 'n2', date: '2026-01-01', name: 'Outro' }], [{ id: 'e2', date: '2026-01-01', name: 'Ano Novo', cancelledAt: 'x' }]).copiar.map((h) => h.id), ['n2']);
+  // entradas ruins não quebram
+  assert.deepEqual(F.planoDeSeparacao(undefined, undefined), { copiar: [], retirarIds: [] });
+  assert.deepEqual(F.planoDeSeparacao([null, {}, { id: 'z' }], null), { copiar: [], retirarIds: [] });
+});
 console.log('feriados-dominio: ' + n + ' grupos de verificação ok');

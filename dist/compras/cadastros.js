@@ -262,9 +262,9 @@
   async function conviteCadastro(canal, prazo, mensagem) {
     const api = apiConvites();
     if (!api) throw new Error('Entre no sistema, com internet, para gerar o link de cadastro.');
-    // Feriados do aparelho (Configurações › Empresa › Feriados): o prazo em dias úteis pula esses dias.
+    // Feriados da empresa (Configurações › Empresa › Feriados): o prazo em dias úteis pula esses dias.
     let feriados = [];
-    try { feriados = (window.CicluzJornada ? window.CicluzJornada.feriados() : []).map((h) => h.date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-500); } catch (e) { feriados = []; }
+    try { feriados = (window.CicluzFeriados ? window.CicluzFeriados.ativos() : []).map((h) => h.date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-500); } catch (e) { feriados = []; }
     const r = await api('/convites', { metodo: 'POST', corpo: { canal, prazo, feriados } });
     const url = location.origin + '/cadastro-fornecedor.html#' + r.token;
     const texto = [mensagem, 'Prazo para preencher: até ' + quando(r.convite.expiraEm) + '.', url].filter(Boolean).join('\n');
