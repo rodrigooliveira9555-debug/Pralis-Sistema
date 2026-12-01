@@ -1,0 +1,332 @@
+<title>Apresentação Produção Inteligente</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: coluna única de leitura (roteiro), com tabelas de checklist roláveis por conta própria */
+:root {
+  --bg: #f6f7f5; --surface: #ffffff; --fg: #1c2420; --muted: #5b6862; --line: #dde3df;
+  --accent: #1f6b57; --accent-soft: #e3f0eb;
+  --ok: #1d7a4a; --ok-bg: #e2f3e9; --part: #8a5a00; --part-bg: #fbf0d6; --dep: #9a3b2e; --dep-bg: #f8e4df;
+  --f-display: "Archivo", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #131816; --surface: #1b2220; --fg: #e6ece9; --muted: #9caaa3; --line: #2c3532;
+  --accent: #6fc7a9; --accent-soft: #1d3029;
+  --ok: #7fd3a3; --ok-bg: #173023; --part: #f0c46a; --part-bg: #352a12; --dep: #f2a091; --dep-bg: #3a1f1a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #131816; --surface: #1b2220; --fg: #e6ece9; --muted: #9caaa3; --line: #2c3532;
+  --accent: #6fc7a9; --accent-soft: #1d3029;
+  --ok: #7fd3a3; --ok-bg: #173023; --part: #f0c46a; --part-bg: #352a12; --dep: #f2a091; --dep-bg: #3a1f1a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 17px; line-height: 1.55; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 48px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 800; letter-spacing: -0.01em; }
+h2 { font-size: 26px; font-weight: 700; }
+h3 { font-size: 20px; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lead { color: var(--muted); max-width: 62ch; }
+header { display: grid; gap: 14px; }
+.totais { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.total { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.total b { font-family: var(--f-display); font-size: 26px; }
+.total.ok { background: var(--ok-bg); color: var(--ok); }
+.total.part { background: var(--part-bg); color: var(--part); }
+.total.dep { background: var(--dep-bg); color: var(--dep); }
+nav { display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 600; }
+nav a, a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+section { display: grid; gap: 20px; }
+.caixa { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 12px; min-width: 0; }
+.cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+code, .mono { font-family: var(--f-mono); font-size: 15px; }
+.cmd code { background: var(--accent-soft); color: var(--fg); padding: 6px 10px; border-radius: 6px; word-break: break-all; }
+button.copiar { font: 600 14px var(--f-body); color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+ul, ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; }
+.dados div { min-width: 0; }
+.dados dt { font-weight: 700; }
+.dados dd { margin: 2px 0 0; color: var(--muted); }
+dl { margin: 0; }
+.passos { display: grid; gap: 28px; counter-reset: passo; }
+.passo { display: grid; gap: 12px; padding-top: 24px; border-top: 1px solid var(--line); }
+.passo-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.passo-num { font-family: var(--f-display); font-weight: 800; color: var(--accent); font-size: 20px; font-variant-numeric: tabular-nums; }
+.tela { font-size: 14px; color: var(--muted); }
+.fala { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; color: var(--muted); font-style: italic; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.tabela { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { width: 42%; }
+td:nth-child(2) { width: 120px; white-space: nowrap; }
+.pill { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.part { background: var(--part-bg); color: var(--part); }
+.pill.dep { background: var(--dep-bg); color: var(--dep); }
+.nota-dep { color: var(--dep); font-weight: 600; }
+.falta { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.falta .caixa h3 { font-size: 17px; }
+footer { color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">CICLUZ · Módulo de Produção</span>
+    <h1>Produção Inteligente</h1>
+    <p class="lead">Roteiro da apresentação ao Rodrigo (02/12/2026) e checklist de tudo o que a especificação pede. A demonstração usa só dados fictícios, no notebook. Nada vai para o sistema publicado.</p>
+    <div class="totais" aria-label="Resumo do checklist">
+      <div class="total ok"><b>37</b> feitos e publicados</div>
+      <div class="total part"><b>4</b> feitos em parte</div>
+      <div class="total dep"><b>2</b> dependem de vocês</div>
+    </div>
+    <nav aria-label="Seções">
+      <a href="#abrir">Como abrir</a><a href="#roteiro">Roteiro</a><a href="#checklist">Checklist</a><a href="#falta">O que falta</a>
+    </nav>
+  </header>
+
+  <section id="abrir">
+    <h2>Como abrir a demonstração</h2>
+    <div class="caixa">
+      <p>Cinco minutos antes, no notebook, na pasta do projeto, rode no terminal:</p>
+      <div class="cmd"><code id="cmd-demo">npm run demo</code><button class="copiar" type="button" data-copiar="cmd-demo">Copiar</button></div>
+      <p>No Chrome, abra <code>http://localhost:8000/demo-producao.html</code>. O sistema abre com os dados de demonstração e avisa "Dados de demonstração carregados".</p>
+      <p>Para recomeçar do zero depois de um ensaio, abra <code>http://localhost:8000/demo-producao.html?refazer=1</code>.</p>
+    </div>
+    <dl class="dados">
+      <div><dt>Empresas</dt><dd>Matriz, Filial Centro e Franquia Bairro Novo</dd></div>
+      <div><dt>Cozinha</dt><dd>Cozinha Central, unificada, atende as três</dd></div>
+      <div><dt>Máquinas</dt><dd>Masseira de 3 a 40 kg · forno turbo com 8 assadeiras 60x70 · divisora de 30 pedaços (20 a 100 g) · modeladora contínua</dd></div>
+      <div><dt>Assadeiras</dt><dd>1 de 60x70 = 2 de 35x70</dd></div>
+      <div><dt>Produtos</dt><dd>Massa do pão de sal (massa base), pão de sal 65 g e bisnaga de queijo 65 g, cada um com ficha</dd></div>
+      <div><dt>Equipe</dt><dd>1 padeiro e 2 ajudantes</dd></div>
+      <div><dt>Pedidos</dt><dd>Filial "para fazer" (240 pães + 30 bisnagas) e Franquia já na produção (480 pães, que gerou 31,2 kg de massa)</dd></div>
+      <div><dt>Preço por canal</dt><dd>No pão de sal, com CMV % e margem</dd></div>
+    </dl>
+  </section>
+
+  <section id="roteiro">
+    <h2>Roteiro tela por tela</h2>
+    <p class="lead">Cerca de 20 minutos. No menu à esquerda: Saídas · Mercadorias → Cadastros Geral Produção e Lançamentos Produção; e Saídas · Retiradas → Cadastros Geral → RET - Patrimônios.</p>
+    <div class="passos">
+      <article class="passo">
+        <div class="passo-cab"><span class="passo-num">1</span><h3>Máquinas e assadeiras</h3><span class="tela">RET - Patrimônios · especificação, item 2</span></div>
+        <ul>
+          <li><b>Masseira 40 kg (demo)</b> → Editar → Ciclos de produção: "Batida/fornada: 3 a 40 kg · 12 min por ciclo".</li>
+          <li><b>Forno turbo</b>: o ciclo é em utensílio, "até 8 Assadeira 60x70".</li>
+          <li><b>Divisora</b>: 30 pedaços, peso do pedaço de 20 a 100 g. <b>Modeladora</b>: contínua, 60 por minuto.</li>
+          <li><b>Assadeira 60x70</b> → Dados técnicos → Equivalência: 1 = 2 assadeiras 35x70.</li>
+        </ul>
+        <p class="fala">"Cada máquina diz quanto faz por vez, e a assadeira grande vale duas pequenas. O sistema usa isso para calcular tudo."</p>
+        <figure><img src="img/demo-01-patrimonio.png" alt="Tela de patrimônios com a masseira, o forno, a divisora e as assadeiras da demonstração" loading="lazy"></figure>
+      </article>
+      <article class="passo">
+        <div class="passo-cab"><span class="passo-num">2</span><h3>Cozinha, unidades e regra por vínculo</h3><span class="tela">MER - Locais de Produção · item 1</span></div>
+        <ul>
+          <li><b>Cozinha Central (demo)</b>: da Matriz, unificada, atende Matriz, Filial e Franquia.</li>
+          <li><b>Regra por vínculo</b>: Matriz e Filial fazem transferência interna. Franquia e Loja parceira, compra e venda com nota. Grupo e Associado ficam a definir.</li>
+          <li><b>Equipe da produção</b>: Padeiro 1, Ajudante 2.</li>
+        </ul>
+        <p class="fala">"A loja pede, e o sistema sabe qual cozinha faz e se é transferência ou venda."</p>
+        <figure><img src="img/demo-02-locais.png" alt="Tela de locais de produção com a Cozinha Central e a regra por vínculo" loading="lazy"></figure>
+      </article>
+      <article class="passo">
+        <div class="passo-cab"><span class="passo-num">3</span><h3>Produtos da produção</h3><span class="tela">MER - Produtos da Produção · itens 1 e 4</span></div>
+        <ul>
+          <li><b>Pão de sal (demo)</b> → Editar: "Este produto tem estoque? Sim"; mínimo 120 e máximo 480, vindos do cadastro do produto; assadeira 60x70 com 6 × 5 = 30 por assadeira.</li>
+          <li>Local de produção: Cozinha Central. Em "Por unidade", a Franquia pede direto da produção e confere em 2 etapas.</li>
+          <li><b>Massa do pão de sal</b> → "Produzir esta massa junto com os pedidos" está ligado.</li>
+        </ul>
+        <p class="fala">"Perguntas de sim ou não, que viram configuração. É o item 7 da especificação."</p>
+        <figure><img src="img/demo-03-produtos.png" alt="Tela de produtos da produção com as perguntas de estoque e conferência" loading="lazy"></figure>
+      </article>
+      <article class="passo">
+        <div class="passo-cab"><span class="passo-num">4</span><h3>Ficha técnica inteligente</h3><span class="tela">MER - Ficha Técnica de Produtos · item 3</span></div>
+        <ul>
+          <li><b>Pão de sal</b> → Editar → Massa e peso: massa base = Massa do pão de sal; 65 g por unidade; porção de 50 g.</li>
+          <li>Cada equipamento mostra o próprio ciclo. O forno é o equipamento principal. O cargo é Padeiro ou Ajudante, com o nível.</li>
+          <li>Resumo: "1 assadeira 60x70 = 30 un × 65 g = <b>1,95 kg</b> de massa · Equipamento principal (forno): <b>240 un por ciclo = 15,6 kg</b>". São os números da especificação.</li>
+          <li>Estimativa nutricional por 100 g e por porção.</li>
+        </ul>
+        <figure><img src="img/demo-08-ficha.png" alt="Ficha técnica do pão de sal com o resumo de 1,95 kg por assadeira e 240 unidades por ciclo do forno" loading="lazy"></figure>
+      </article>
+      <article class="passo">
+        <div class="passo-cab"><span class="passo-num">5</span><h3>Pedido com o motor de ciclo</h3><span class="tela">MER - Pedidos de Produção · itens 4 e 5</span></div>
+        <ul>
+          <li><b>Repor estoque</b>: o pão de sal está abaixo do mínimo (60 de 120), e aparece a sugestão de reposição.</li>
+          <li><b>Para fazer</b> → Pedido nº 1 (Filial) → Fazer o pedido. O painel Motor de ciclo mostra a massa somada pela massa base ("13,65 kg em 1 batida"), o forno com 1 ciclo e ocupação 0,88 (pão e bisnaga dividem a fornada) e "cabem mais 30 para completar o ciclo", com o botão <b>Usar</b>.</li>
+          <li><b>Bloqueio ao vivo</b>: no + (pedido extra), peça 15 pães da Franquia. Isso dá 0,98 kg, abaixo do mínimo da masseira, e o pedido trava. Marque "Estou ciente" e escreva o motivo para liberar.</li>
+          <li>Envie o pedido da Filial. A massa é gerada sozinha antes do pão.</li>
+        </ul>
+        <figure><img src="img/demo-06-fazer-pedido.png" alt="Pedido da Filial com o painel do motor de ciclo mostrando ocupação do forno e a sugestão de completar" loading="lazy"></figure>
+      </article>
+      <article class="passo">
+        <div class="passo-cab"><span class="passo-num">6</span><h3>Mapa e cronograma</h3><span class="tela">MER - Mapa de Produção · item 6</span></div>
+        <ul>
+          <li><b>Cronograma estimado</b>: hora de cada etapa, máquina e quem faz. A massa vem antes do pão; a máquina e a pessoa esperam ficar livres; no fim, "tudo pronto por volta de…".</li>
+          <li>No pedido aparece "Pronto por volta de", o prazo para a loja.</li>
+          <li>Os cartões por etapa podem ser vistos por horário, turno, processo, setor, cargo ou produto. Iniciar e concluir marcam a hora.</li>
+        </ul>
+        <figure><img src="img/demo-07-mapa.png" alt="Mapa de produção com o cronograma estimado por etapa" loading="lazy"></figure>
+      </article>
+      <article class="passo">
+        <div class="passo-cab"><span class="passo-num">7</span><h3>Preço por canal</h3><span class="tela">MER - Produtos · item 1</span></div>
+        <ul>
+          <li><b>Pão de sal (demo)</b> → bloco do preço → Preço por canal de venda: um preço por canal (subgrupos de VND), com CMV % e margem de cada um.</li>
+          <li>Na lista, o botão <b>Preços por canal</b> baixa a planilha com uma coluna por canal.</li>
+        </ul>
+      </article>
+      <article class="passo">
+        <div class="passo-cab"><span class="passo-num">8</span><h3>Perguntas para o Rodrigo</h3></div>
+        <p>A mensagem pronta está em <code>docs/MENSAGEM_RODRIGO_PRODUCAO_20261201.md</code>, com as decisões e, f, g, i, j e k.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="checklist">
+    <h2>Checklist da especificação</h2>
+    <p class="lead">Item por item do documento "Especificação – Módulo de Produção Inteligente".</p>
+
+    <h3>1. Entidades estruturais</h3>
+    <div class="tabela"><table>
+      <thead><tr><th>Item</th><th>Situação</th><th>Onde / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Empresa/unidade com nome, razão social, CNPJ e tipo de vínculo</td><td><span class="pill ok">Feito</span></td><td>Configurações › Empresa. "Sócio" = "Empresa do mesmo grupo". <span class="nota-dep">Falta cadastrar as empresas reais.</span></td></tr>
+        <tr><td>Local de venda (ponto A); produto em vários locais</td><td><span class="pill ok">Feito</span></td><td>Lugares do produto no Compras</td></tr>
+        <tr><td>Local de produção (ponto B): unidade, vínculo, modelo unificado ou individual</td><td><span class="pill ok">Feito</span></td><td>MER - Locais de Produção</td></tr>
+        <tr><td>Regra por vínculo configurável (transferência × compra e venda)</td><td><span class="pill ok">Feito</span></td><td>Só a configuração; emitir nota fiscal está fora do escopo</td></tr>
+        <tr><td>Produto com locais de venda, local de produção, ficha e mínimo/máximo</td><td><span class="pill ok">Feito</span></td><td>Mínimo e máximo só no Compras</td></tr>
+        <tr><td>Canais de venda e preço; custo único; CMV % e margem por canal; exportar</td><td><span class="pill ok">Feito</span></td><td>Preço por canal e planilha. <span class="nota-dep">Confirmar a fórmula da margem (j) e o custo usado (k).</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2. Equipamentos e utensílios</h3>
+    <div class="tabela"><table>
+      <thead><tr><th>Item</th><th>Situação</th><th>Onde / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Equipamento × utensílio (utensílio como unidade de capacidade)</td><td><span class="pill ok">Feito</span></td><td>RET - Patrimônios (categoria UTS)</td></tr>
+        <tr><td>Vários ciclos por equipamento: discreto/contínuo, unidade, mín./máx., tempo</td><td><span class="pill ok">Feito</span></td><td>Bloco "Ciclos de produção"</td></tr>
+        <tr><td>Utensílio com dimensões e equivalência (60x70 = 2 × 35x70)</td><td><span class="pill ok">Feito</span></td><td>Medidas e "Equivalência"</td></tr>
+        <tr><td>Exemplos: masseira, forno turbo, divisora, modeladora contínua</td><td><span class="pill ok">Feito</span></td><td>Estão na demonstração. <span class="nota-dep">Falta cadastrar as máquinas reais.</span></td></tr>
+        <tr><td>Equipamento principal (gargalo); quantidades em múltiplos dele</td><td><span class="pill ok">Feito</span></td><td>Chave na ficha; o motor sugere ciclos cheios</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>3. Ficha técnica por etapas</h3>
+    <div class="tabela"><table>
+      <thead><tr><th>Item</th><th>Situação</th><th>Onde / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Ingredientes, rendimento, peso unitário, capacidade por utensílio</td><td><span class="pill ok">Feito</span></td><td>Ficha (peso e massa) e produto da produção (assadeira)</td></tr>
+        <tr><td>Massa base que liga vários produtos</td><td><span class="pill ok">Feito</span></td><td>Massa base = produto intermediário</td></tr>
+        <tr><td>Etapas ordenáveis (pré-pesagem até forno/fritura)</td><td><span class="pill ok">Feito</span></td><td>9 processos; subir e descer etapa</td></tr>
+        <tr><td>Por etapa: equipamentos, utensílios, tempo, profissionais (cargo "um ou outro" e nível)</td><td><span class="pill ok">Feito</span></td><td>Os 5 níveis de hoje</td></tr>
+        <tr><td>A ficha interpreta sozinha: puxa o ciclo do equipamento e valida</td><td><span class="pill ok">Feito</span></td><td>Avisos de peso da divisora e de mínimo/máximo da masseira</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>3.1 Ingrediente, matéria-prima e tabela nutricional</h3>
+    <div class="tabela"><table>
+      <thead><tr><th>Item</th><th>Situação</th><th>Onde / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Ingrediente técnico ligado ao produto de compra e à tabela</td><td><span class="pill ok">Feito</span></td><td>MER - Ingredientes</td></tr>
+        <tr><td>Várias marcas por ingrediente, com uma principal</td><td><span class="pill ok">Feito</span></td><td>"Marca principal"</td></tr>
+        <tr><td>TACO</td><td><span class="pill ok">Feito</span></td><td>Já está no sistema</td></tr>
+        <tr><td>TBCA (principal)</td><td><span class="pill dep">Depende</span></td><td>Falta o arquivo: alguém se cadastra no site da USP e baixa; eu importo</td></tr>
+        <tr><td>USDA (opcional)</td><td><span class="pill dep">Depende</span></td><td>Opcional; dá para importar se quiserem</td></tr>
+        <tr><td>Guardar a fonte e permitir reimportar</td><td><span class="pill part">Em parte</span></td><td>A tabela guarda nome e data; reimportar substitui. A fonte por item entra com a TBCA</td></tr>
+        <tr><td>Tabela nutricional por porção e por 100 g, com rendimento e perda de cocção</td><td><span class="pill part">Em parte</span></td><td>Estimativa por 100 g e por porção. O rótulo oficial (açúcares, gordura trans, %VD) depende da TBCA</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>4. Fluxo de pedido</h3>
+    <div class="tabela"><table>
+      <thead><tr><th>Item</th><th>Situação</th><th>Onde / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Modelo A (com estoque): abaixo do mínimo, ordem até o máximo</td><td><span class="pill ok">Feito</span></td><td>"Repor estoque", aprovada por alguém (decisão de 05/11)</td></tr>
+        <tr><td>Modelo B (sem estoque): loja → produção → entrega</td><td><span class="pill ok">Feito</span></td><td></td></tr>
+        <tr><td>Abastecimento com ou sem conferência</td><td><span class="pill ok">Feito</span></td><td>Nenhuma, 1 ou 2 etapas</td></tr>
+        <tr><td>Configurável por produto e por loja, com perguntas simples</td><td><span class="pill ok">Feito</span></td><td>Perguntas sim/não e o bloco "Por unidade"</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>5. Motor de ciclo inteligente</h3>
+    <div class="tabela"><table>
+      <thead><tr><th>Item</th><th>Situação</th><th>Onde / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Agrupar por massa base</td><td><span class="pill ok">Feito</span></td><td></td></tr>
+        <tr><td>Converter em massa e em utensílios</td><td><span class="pill ok">Feito</span></td><td></td></tr>
+        <tr><td>Somar e validar na masseira; acima do máximo, várias batidas</td><td><span class="pill ok">Feito</span></td><td>Mínimo conferido por batida</td></tr>
+        <tr><td>Validar no forno: múltiplos do ciclo ou meia assadeira</td><td><span class="pill ok">Feito</span></td><td>O forno repete a fornada quando não cabe numa só</td></tr>
+        <tr><td>Sugerir a quantidade ideal</td><td><span class="pill ok">Feito</span></td><td>Produtos dividem a fornada; botão "Usar"</td></tr>
+        <tr><td>Abaixo do mínimo: completar ou bloquear e liberar com "estou ciente"</td><td><span class="pill ok">Feito</span></td><td><span class="nota-dep">Confirmar quem libera (f).</span></td></tr>
+        <tr><td>Gerar sozinho a ordem da massa base</td><td><span class="pill ok">Feito</span></td><td>Opção desligada por padrão. <span class="nota-dep">Rodrigo decide (i).</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>6. Estimativa de tempo e alocação</h3>
+    <div class="tabela"><table>
+      <thead><tr><th>Item</th><th>Situação</th><th>Onde / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Ciclos por etapa × tempo, em sequência</td><td><span class="pill ok">Feito</span></td><td></td></tr>
+        <tr><td>Disponibilidade de equipamentos</td><td><span class="pill ok">Feito</span></td><td>Um por vez</td></tr>
+        <tr><td>Disponibilidade de profissionais (cargo + nível)</td><td><span class="pill part">Em parte</span></td><td>Conta por cargo; o nível não entra (a equipe é cadastrada por cargo). <span class="nota-dep">Falta a equipe real.</span></td></tr>
+        <tr><td>Tempo total e cronograma por etapa</td><td><span class="pill ok">Feito</span></td><td>Mapa de Produção</td></tr>
+        <tr><td>Prazo para a loja e ordem do dia para a produção</td><td><span class="pill ok">Feito</span></td><td>"Pronto por volta de" e cronograma</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>7. Princípios de UX e 8. Ordem de desenvolvimento</h3>
+    <div class="tabela"><table>
+      <thead><tr><th>Item</th><th>Situação</th><th>Onde / observação</th></tr></thead>
+      <tbody>
+        <tr><td>Assistentes com perguntas sim/não</td><td><span class="pill part">Em parte</span></td><td>As perguntas estão nos cadastros; não há um assistente "próximo, próximo" separado</td></tr>
+        <tr><td>Sugestões automáticas em vez de erros</td><td><span class="pill ok">Feito</span></td><td>Motor com "Usar"</td></tr>
+        <tr><td>Cadastro simples, complexidade no motor</td><td><span class="pill ok">Feito</span></td><td></td></tr>
+        <tr><td>F1 → F6 na ordem</td><td><span class="pill ok">Feito</span></td><td>PRs #162, #163, #166, #171, #173 e #178</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="falta">
+    <h2>O que falta para os 100%</h2>
+    <div class="falta">
+      <div class="caixa">
+        <h3>Depende de vocês</h3>
+        <ol>
+          <li><b>Decisões do Rodrigo</b>: (e) regra entre cozinha e loja; (f) quem libera "estou ciente"; (g) início do cronograma às 05:00; (i) massa automática e se desconta o estoque da massa; (j) fórmula da margem; (k) custo da ficha × custo de compra.</li>
+          <li><b>TBCA</b>: baixar o arquivo. Depois disso entram a fonte por item e o rótulo completo.</li>
+          <li><b>Cadastros reais</b>: empresas, máquinas com ciclos, fichas com peso e equipamento principal, equipe e feriados.</li>
+        </ol>
+      </div>
+      <div class="caixa">
+        <h3>Posso fazer, se quiserem</h3>
+        <ol>
+          <li>Assistente passo a passo de configuração do produto.</li>
+          <li>Nível do profissional no cronograma (exige a equipe por cargo e nível).</li>
+          <li>Importação da USDA (opcional na especificação).</li>
+        </ol>
+        <p class="tela">Fora do sistema: emitir a nota fiscal entre unidades. A especificação pede só a configuração.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Testes verdes no Chrome (o notebook). No motor do Safari (iPad) apareceu e foi corrigido o defeito da escolha em árvore, em que a setinha fechava a lista.</footer>
+</div>
+
+<script>
+document.querySelectorAll('button.copiar').forEach((b) => {
+  b.addEventListener('click', () => {
+    const alvo = document.getElementById(b.dataset.copiar);
+    const texto = alvo.textContent;
+    const selecionar = () => { const r = document.createRange(); r.selectNodeContents(alvo); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selecionado'; };
+    try { navigator.clipboard.writeText(texto).then(() => { b.textContent = 'Copiado'; }, selecionar); } catch (e) { selecionar(); }
+  });
+});
+</script>
