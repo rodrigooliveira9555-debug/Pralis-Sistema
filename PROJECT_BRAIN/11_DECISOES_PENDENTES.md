@@ -684,3 +684,12 @@ Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Re
 **Substitui:** o Aceitar da tela final, depois de fechar o caixa (P-66, primeira leva, pergunta 1, e a especificação, item 4.7).
 **Efeito:** `f.quebraAceita` guarda quem aceitou, a hora e o **valor**; se a falta mudar (nova contagem), o aceite não vale mais. `fecharCaixa` recusa sem aceite válido e, ao fechar, lança a despesa de colaborador (DES - Quebra de caixa) com a hora do aceite. Só aceita a conta de quem abriu o caixa (`podeAceitarQuebra`); em "Ver como: Gerente" a tela manda trocar para Operador.
 **Leitura minha, a confirmar:** o aceite fica **antes** do fechamento, então o lançamento só nasce no fechamento (não existe quebra aceita de um caixa que não fechou).
+
+## P-72 — Organograma: área dentro de área e tudo por horário (01/12/2026, Rodrigo)
+**Regra (decidida):**
+1. **Área pode ficar dentro de outra área, sem limite de níveis**, e uma área pode ter **áreas e setores lado a lado** (ex.: Gestão › área Produção e Gestão › setor Direção Geral). **Setor só dentro de área** (setor) **ou de setor** (subsetor), no máximo Setor › Subsetor › Subsetor. Área nunca dentro de setor; setor nunca solto na Loja. Ex.: Gestão › Produção › Panificação.
+2. **Cargo, patrimônio e produto só em setor ou subsetor, e sempre por horário**: Setor › Horário › Cargos (› Pessoas) / Patrimônio / Produtos. Primeiro se vincula o **horário** no setor; depois, no horário, o cargo, o bem ou o produto. **O mesmo bem ou produto pode estar em vários horários** do mesmo setor (o bem continua num setor só).
+3. **O que já existe sem horário** (cargo do setor sem horário, bem e produto ligados ao setor) **continua no cadastro, mas some do organograma** até ser ligado a um horário.
+**Substitui:** o tipo do lugar pela profundidade (1º nível = Área, 2º = Setor, 3º e 4º = Subsetor, máximo 4) e os grupos Cargos / Patrimônio / Produtos direto no setor (P-62, 29/11/2026).
+**Efeito nos dados:** cada lugar passa a guardar o próprio tipo (conversão única, com cópia antes); os vínculos por horário ficam no próprio lugar, sem mudar Patrimônio nem Produtos. Detalhe em PROJECT_BRAIN/04 quando entrar.
+**Em andamento:** branch feat/organograma-expandir-ciclo-arrastar-20261201.
