@@ -172,7 +172,7 @@
   **Transferência feita no ar em 23/11/2026**; depois dela a chave `cicluz-produtos-arquivo-v1` saiu da sincronização e do código.
 - **Equipe e massa base (P-71, 01/12/2026, sem migração):** `cicluz-producao-v1` › `parametros.equipe: { 'NOME DO CARGO': pessoas }`;
   configuração do produto `gerarComPedidos` (massa base gerada com o pedido; ordens com `origem: 'massa_base'`); ordem de reposição liberada
-  abaixo do mínimo guarda `ciente`. Convite do fornecedor: `POST /api/convites` aceita `feriados: ['AAAA-MM-DD']` (do aparelho).
+  abaixo do mínimo guarda `ciente`. Convite do fornecedor: `POST /api/convites` aceita `feriados: ['AAAA-MM-DD']` (os feriados da empresa, `cicluz-compras-v1.feriadosEmpresa`, mandados pela tela).
 - **Ingrediente e porção (P-71 item 3.1, 01/12/2026, sem migração):** `ingredientes[].produtoPrincipalId` (marca principal entre os
   `produtoIds`) e `fichas[].porcaoG` (porção da tabela nutricional estimada).
 - **Preço por canal (P-71 item 1, 01/12/2026, sem migração):** no produto do Compras, `precosCanal: { subgrupoVndId: preço }` (no servidor,
