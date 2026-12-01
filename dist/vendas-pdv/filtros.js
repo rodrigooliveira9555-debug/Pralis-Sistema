@@ -57,7 +57,7 @@
     /* Mais filtros. */
     const grupos = D.gruposDeVendas();
     const forma = seletor(estado.opcoes.formasPagamento.map((x) => [x.id, x.nome]), f.formaPagamentoId, 'Todos');
-    const grupo = seletor(grupos.map((g) => [g.id, g.nome + ' · ' + g.computador + ' · ' + g.inicio + '–' + g.fim]), f.grupoId, grupos.length ? 'Todos' : 'Sem grupos com computador');
+    const grupo = seletor(grupos.map((g) => [g.id, g.nome + ' · ' + g.computador + ' · ' + (g.inicio ? g.inicio + '–' + g.fim : 'sem horário hoje')]), f.grupoId, grupos.length ? 'Todos' : 'Sem grupos com computador');
     grupo.disabled = !grupos.length;
     const turno = seletor(estado.opcoes.turnos.filter((t) => t.ativo).map((t) => [t.id, t.nome + ' (' + t.horaInicio.slice(0, 5) + '–' + t.horaFim.slice(0, 5) + ')']), f.turnoId, 'Todos');
     const status = seletor([['aprovado', 'Aprovadas'], ['aguardando_aprovacao', 'Aguardando aprovação'], ['cancelado', 'Canceladas']], f.status, 'Todas');
@@ -73,9 +73,10 @@
     grupo.onchange = () => {
       const g = grupos.find((x) => x.id === grupo.value);
       f.grupoId = grupo.value;
-      f.janelaInicio = g ? g.inicio : ''; f.janelaFim = g ? g.fim : '';
+      f.janelaInicio = ''; f.janelaFim = ''; // a janela é calculada ao consultar (dados.js: janelaDoGrupo), com o horário do caixa de cada dia do período
       avisoGrupo.hidden = !(g && !g.pdv);
       if (g && !g.pdv) avisoGrupo.textContent = 'O computador ' + g.computador + ' não existe no Sistema Pralis: vale só o horário do grupo, em todos os PDVs.';
+      else if (g && !g.inicio) { avisoGrupo.hidden = false; avisoGrupo.textContent = 'Este grupo não tem horário para hoje: a consulta vai sem janela de horário (o dia inteiro). Cadastre em VND - Horário de Funcionamento ou Horários Empresa.'; }
       if (g && g.pdv) { aoEscolherPdv(g.pdv.id); return; }
       aplicar();
     };

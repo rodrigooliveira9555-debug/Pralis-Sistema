@@ -624,3 +624,38 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 **Quem decidiu:** Washington (o Rodrigo ainda não confirmou).
 **Substitui:** em parte a regra de 30/11/2026 ("traga o horário cadastrado em Empresa; só um PDV específico muda no subgrupo"): agora **todo** caixa PDV tem horário próprio, copiado de Horários Empresa.
 **Consequências a saber:** (1) é **cópia**: mudar Horários Empresa depois não muda os caixas; (2) domingo não está nas faixas (vale a linha Domingo de Horários Empresa); (3) só gera quando Horários Empresa está completo (cinco dias úteis, sábado e feriado, no turno); (4) com o horário próprio ligado, a Vendas dos PDVs ainda lê primeiro o início e o fim antigos do subgrupo (dúvida 5, peça 1, **ainda não feita**).
+
+### P-64, dúvida 5 (peça 1) respondida e feita — Vendas dos PDVs usa o horário do caixa, 01/12/2026
+**Regra:** a Vendas dos PDVs passa a ler o horário novo dos caixas (a mesma regra da Abertura: horário do caixa, senão Horários Empresa do turno; feriado vale a faixa Feriado). **Quem decidiu:** Washington (o Rodrigo ainda não confirmou). **Substitui:** a leitura do início e fim antigos do subgrupo.
+- **"Mantendo a regra se existe a primeira venda no PDV":** a regra da **Abertura** (hora de abertura = primeira venda do PDV na API; sem venda, a hora do sistema) **não mudou**. Na Vendas dos PDVs eu **não** apliquei a primeira venda à janela (a janela vem só do horário); **a confirmar** se era para aplicar também lá.
+- **Início e fim antigos do subgrupo:** nada mais os lê. O Washington disse que **não precisa guardar**: falta a **aprovação da limpeza** (é mudança em dado salvo no aparelho).
+- **VND - Computadores:** o Washington disse que pode excluir. Antes é preciso que **nenhum subgrupo dependa só do computador** (a lista aparece no alto da Vendas dos PDVs); depois, a exclusão tira a tela, o menu, os dados e a leitura de reserva.
+- **Sem mudança (decisões de 01/12/2026):** pergunta 13: "só em testes ainda", segue em aberto; leitura por IA: **leitura fictícia por enquanto**; conferência de cartão (tela do PR #160): **aguardar**; saídas do turno: só em memória, sem migration; pontos facultativos: fora do sistema.
+- **Feriados do DES (escala) são "outra coisa":** o Washington disse que os feriados ligados ao DES de colaboradores não têm a ver com o cadastro de feriados da empresa. Hoje os dois usam a mesma lista (`cicluz-jornadas-v1.holidays`). **Aguarda decisão** de como separar (ver a mensagem do dia).
+
+### Para o Rodrigo confirmar — lista de 01/12/2026
+Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Responder Sim, Não ou "mudar para…".
+
+**Dinheiro e fechamento do caixa**
+1. **Quebra:** ao aceitar, vira despesa em DES - Quebra de caixa e o desconto chega à folha por DES - Folha de Pagamento; só quem abriu o caixa aceita; sobra só avisa; quem fecha vê antes o valor que será descontado.
+2. **Voucher** é venda de cartão e fica fora do dinheiro do caixa.
+3. **Saídas do turno:** só o pago com dinheiro do caixa reduz o saldo e o esperado.
+4. **Divergências:** tolerância zero, só informando.
+5. **Troca de maquininha:** registrar hora e motivo (leitura minha: a hora não passa de agora nem fica antes da abertura; motivo em texto livre).
+6. **Correção ou cancelamento de lançamento do turno:** só o administrador, ciente de que foi lançado errado; o administrador age como operador e gerente.
+7. **Hora de abertura:** a da primeira venda do PDV na API; sem venda, a hora do sistema; **sem limite de 60 minutos** (a R-224 deixa de valer).
+8. **Alerta de comanda:** acima da média das comandas pagas do dia, sem margem.
+9. **Fechamento sem conta ligada a colaborador:** bloqueia, sem caminho alternativo.
+10. **Administrador nunca é conta de posto** (o servidor recusa).
+11. **Casos do P-52:** o 3293 não foi fechamento parcial; o PDV 4 pode ser de suporte (abrir sem vender é normal).
+
+**Equipamento e horários**
+12. **Nome da máquina** vem do Patrimônio (obrigatório em Informática); VND - Computadores sai quando nenhum subgrupo depender dele.
+13. **Um equipamento por subgrupo**; o mesmo equipamento pode atender 1M e 1T.
+14. **Cada caixa PDV tem horário próprio**, copiado de Horários Empresa: faixas Normal (Seg a Sex), Sábado e Feriado; domingo vale Horários Empresa; mudar Horários Empresa depois **não** muda os caixas.
+15. **Abertura:** o Hardware mostra só o nome da máquina; o horário vem em linha própria.
+16. **Feriado:** sendo feriado, vale só a linha Feriado, nos dois turnos, sem cair no dia da semana.
+17. **Vendas dos PDVs** usa o horário do caixa.
+
+**Feriados**
+18. **Cadastro geral** em Configurações › Empresa › Feriados, com a **carga de 60 feriados** de 2026 a 2030 de Juiz de Fora/MG (nacionais, Sexta-feira Santa, Corpus Christi e Santo Antônio, pela Lei municipal 8.733/1995); pontos facultativos ficam de fora.

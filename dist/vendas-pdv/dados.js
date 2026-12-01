@@ -36,7 +36,10 @@
   function params(extra = {}) {
     const f = estado.filtro;
     const p = new URLSearchParams({ dataInicio: f.dataInicio, dataFim: f.dataFim });
-    ['horaInicio', 'horaFim', 'janelaInicio', 'janelaFim', 'pdvId', 'formaPagamentoId', 'turnoId', 'status', 'produto'].forEach((k) => { if (f[k]) p.set(k, f[k]); });
+    // A janela do grupo de vendas acompanha as datas: é recalculada aqui, com o horário do caixa de cada dia do período.
+    const jg = f.grupoId ? janelaDoGrupo(f.grupoId, f.dataInicio, f.dataFim) : null;
+    ['horaInicio', 'horaFim', 'janelaInicio', 'janelaFim', 'pdvId', 'formaPagamentoId', 'turnoId', 'status', 'produto'].forEach((k) => { if (jg && (k === 'janelaInicio' || k === 'janelaFim')) return; if (f[k]) p.set(k, f[k]); });
+    if (jg) { p.set('janelaInicio', jg.inicio); p.set('janelaFim', jg.fim); }
     Object.entries(extra).forEach(([k, v]) => { if (v === null) p.delete(k); else p.set(k, String(v)); });
     return p;
   }
@@ -95,6 +98,38 @@
     try { return JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1') || 'null') || {}; } catch (e) { return {}; }
   }
 
+  /** Turno do posto pelo nome do subgrupo ("1M" → M, "3T" → T); '' quando o nome não é de um caixa PDV (sem Horários Empresa para ele). */
+  const letraDo = (nome) => { const m = /^[1-9]([MT])$/i.exec(String(nome || '').trim()); return m ? m[1].toUpperCase() : ''; };
+  const isoDe = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const feriadoEm = (iso) => { try { return window.CicluzJornada && window.CicluzJornada.feriadoEm ? Boolean(window.CicluzJornada.feriadoEm(iso)) : false; } catch (e) { return false; } };
+  const quadroEmpresa = () => { try { const H = window.CicluzHorariosEmpresaDominio; const d = window.CicluzComprasDados && window.CicluzComprasDados.dados; return H && d && d.horariosEmpresa ? H.normalizar(d.horariosEmpresa) : null; } catch (e) { return null; } };
+  /** A faixa { abre, fecha } de um subgrupo num dia (Date): horário do caixa, senão Horários Empresa do turno; feriado cadastrado vale a faixa Feriado. */
+  function faixaDoSubgrupoNoDia(s, horarios, data) {
+    const R = window.CicluzCaixaAberturaRegras; if (!R || !R.faixaDoPosto) return null;
+    return R.faixaDoPosto({ horario: s.horarioId ? horarios.get(s.horarioId) || null : null, doc: quadroEmpresa(), letra: letraDo(s.name), data, feriado: feriadoEm(isoDe(data)) });
+  }
+  const faixaDeHoje = (s, horarios) => faixaDoSubgrupoNoDia(s, horarios, new Date());
+  /**
+   * A janela diária que vai à API para o período escolhido: do primeiro "abre" ao último "fecha" entre os dias do período (a API aceita UMA janela para todos os dias).
+   * Num dia só é exatamente o horário daquele dia (com feriado); em vários dias é a mais larga entre eles. Sem horário em nenhum dia, null (consulta o dia inteiro).
+   */
+  function janelaDoGrupo(grupoId, dataInicio, dataFim) {
+    const alvo = (hierarquia().vendas || []).flatMap((g) => g.children || []).find((s) => s.id === grupoId); if (!alvo) return null;
+    const HF = window.CicluzHorarioFuncionamento; const horarios = new Map((HF ? HF.itens() : []).map((x) => [x.id, x]));
+    const ini = new Date(dataInicio + 'T12:00:00'); const fim = new Date(dataFim + 'T12:00:00');
+    if (isNaN(ini) || isNaN(fim) || fim < ini) return null;
+    let abre = ''; let fecha = '';
+    for (let d = ini, n = 0; d <= fim && n < 400; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12), n++) {
+      const f = faixaDoSubgrupoNoDia(alvo, horarios, d); if (!f) continue;
+      if (!abre || f.abre < abre) abre = f.abre; if (!fecha || f.fecha > fecha) fecha = f.fecha;
+    }
+    return abre && fecha ? { inicio: abre, fim: fecha } : null;
+  }
+  /** Subgrupos de caixa que só têm o computador antigo (VND - Computadores) e nenhum bem do Patrimônio: precisam ser ligados a um bem. */
+  function subgruposSoComComputador() {
+    return (hierarquia().vendas || []).filter((g) => g.active !== false).flatMap((g) => (g.children || []).filter((s) => s.active !== false && s.computerId && !s.patrimonioId).map((s) => g.name + ' › ' + s.name));
+  }
+
   /**
    * Subgrupos de "VND - Grupos de Vendas" que têm computador e horário. O computador do S2 se liga ao PDV do
    * Sistema Pralis pelo NOME do equipamento (é o nome do computador no CREARE, ex.: TNP-PC-CXPDV-1): os dois
@@ -106,26 +141,21 @@
     (h.computadores || []).forEach((g) => (g.children || []).forEach((c) => computadores.set(c.id, c)));
     const pdvPorNome = new Map(estado.opcoes.pdvs.map((p) => [String(p.nome).trim().toUpperCase(), p]));
     const lista = [];
-    // Horário de funcionamento (P-64 E1, 29/11/2026): o subgrupo novo se liga a um horário de VND - Horário de Funcionamento; a janela é do
-    // primeiro "abre" ao último "fecha" das faixas (aproximação: a janela por dia da semana entra na E3). O subgrupo antigo usa o próprio início / fim.
+    // Horário (Washington, 01/12/2026): a janela do grupo vem do horário do CAIXA (o cadastro de VND - Horário de Funcionamento ligado ao subgrupo; sem faixa no dia,
+    // Horários Empresa do turno M ou T), a mesma regra da Abertura de Caixa, por dia e com feriado. O início e o fim antigos do subgrupo NÃO são mais lidos.
     const HF = window.CicluzHorarioFuncionamento; const horarios = new Map((HF ? HF.itens() : []).map((x) => [x.id, x]));
-    const janela = (s) => {
-      if (s.startTime && s.endTime) return [s.startTime, s.endTime];
-      const hf = s.horarioId && horarios.get(s.horarioId); const fx = hf ? (hf.faixas || []).filter((f) => f.abre && f.fecha) : [];
-      if (!fx.length) return null;
-      return [fx.map((f) => f.abre).sort()[0], fx.map((f) => f.fecha).sort().slice(-1)[0]];
-    };
+    const janelaDe = (s) => { const f = faixaDeHoje(s, horarios); return f ? [f.abre, f.fecha] : null; };
     (h.vendas || []).filter((g) => g.active !== false).forEach((g) => (g.children || []).forEach((s) => {
-      const jn = janela(s);
+      const jn = janelaDe(s);
       // Equipamento (P-64 E2): o nome da máquina vem do bem do Patrimônio (patrimonioId); o subgrupo antigo usa o computador de VND - Computadores.
       const SV = window.CicluzProducaoServico; const doBem = s.patrimonioId && SV ? SV.nomeDaMaquina(s.patrimonioId) : '';
-      if (s.active === false || (!s.patrimonioId && !s.computerId) || !jn) return;
+      if (s.active === false || (!s.patrimonioId && !s.computerId)) return; // sem equipamento não há PDV para ligar; sem horário hoje o grupo aparece e a consulta vai sem janela
       const pc = computadores.get(s.computerId);
       const nomePc = (doBem || (pc ? String(pc.name) : '')).trim().toUpperCase();
       // Nome histórico (P-66): o nome com que as vendas chegam pela API, quando ainda não é o nome atual da máquina.
       const hist = String(s.nomeHistorico || '').trim().toUpperCase();
       const pdv = (nomePc && pdvPorNome.get(nomePc)) || (hist && pdvPorNome.get(hist)) || null;
-      lista.push({ id: s.id, nome: g.name + ' › ' + s.name, computador: nomePc || (s.patrimonioId ? 'Equipamento sem nome da máquina' : 'Computador removido'), inicio: jn[0], fim: jn[1], pdv });
+      lista.push({ id: s.id, nome: g.name + ' › ' + s.name, computador: nomePc || (s.patrimonioId ? 'Equipamento sem nome da máquina' : 'Computador removido'), inicio: jn ? jn[0] : '', fim: jn ? jn[1] : '', horarioId: s.horarioId || '', letra: letraDo(s.name), pdv });
     }));
     return lista;
   }
@@ -151,7 +181,7 @@
   }
 
   window.CicluzVendasPdvDados = {
-    estado, situacao, carregarOpcoes, consultar, gruposDeVendas, reiniciarFiltro, abasPdv, mensagemErro,
+    estado, situacao, carregarOpcoes, consultar, gruposDeVendas, janelaDoGrupo, subgruposSoComComputador, reiniciarFiltro, abasPdv, mensagemErro,
     hojeIso, somarDias, moeda, numero, hora, dataCurta, nomePagamento, ROTULO_STATUS,
   };
 })();
