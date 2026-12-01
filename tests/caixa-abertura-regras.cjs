@@ -55,6 +55,19 @@ ok(() => { // horário cadastrado para o dia da semana e o turno (Horários Empr
   assert.deepEqual(R.faixaDoDia(doc, '1', 'M'), { abre: '06:00', fecha: '13:51' }); // o dia também pode vir como chave
   assert.equal(R.faixaDoDia({ dias: { '1': { m: { abre: '6:00', fecha: '13:51' } } } }, segunda, 'M'), null); // hora fora do formato
 });
+ok(() => { // feriado cadastrado: a faixa "Feriado" vence; sem ela vale o dia da semana (leitura minha, dúvida 6)
+  const terca = new Date(2026, 11, 1);
+  const doc = { dias: { '2': { m: { abre: '06:00', fecha: '13:51' }, t: { abre: '13:51', fecha: '22:00' } }, feriado: { m: { abre: '07:00', fecha: '12:00' }, t: { abre: '', fecha: '' } } } };
+  assert.deepEqual(R.faixaDoDia(doc, terca, 'M', true), { abre: '07:00', fecha: '12:00', doFeriado: true });
+  assert.deepEqual(R.faixaDoDia(doc, terca, 'M', false), { abre: '06:00', fecha: '13:51' });
+  assert.deepEqual(R.faixaDoDia(doc, terca, 'M'), { abre: '06:00', fecha: '13:51' }); // sem o quarto argumento: dia da semana
+  assert.deepEqual(R.faixaDoDia(doc, terca, 'T', true), { abre: '13:51', fecha: '22:00' }); // feriado sem faixa de tarde: dia da semana
+  assert.equal(R.faixaDoDia({ dias: { feriado: { m: { abre: '07:00', fecha: '12:00' } } } }, terca, 'M', true).doFeriado, true);
+  const h = { ativo: true, faixas: [{ dias: ['2'], abre: '06:00', fecha: '20:00' }, { dias: ['feriado'], abre: '08:00', fecha: '14:00' }] };
+  assert.deepEqual(R.faixaDoHorario(h, terca, true), { abre: '08:00', fecha: '14:00', doFeriado: true });
+  assert.deepEqual(R.faixaDoHorario(h, terca, false), { abre: '06:00', fecha: '20:00' });
+  assert.deepEqual(R.faixaDoHorario({ ativo: true, faixas: [{ dias: ['2'], abre: '06:00', fecha: '20:00' }] }, terca, true), { abre: '06:00', fecha: '20:00' }); // horário sem faixa de feriado
+});
 ok(() => { // a linha de horário da Abertura, separada do hardware
   const faixa = { abre: '06:00', fecha: '13:51' };
   assert.equal(R.textoDoHorarioDoDia('Segunda-feira', faixa), 'Segunda-feira: 06:00 às 13:51');

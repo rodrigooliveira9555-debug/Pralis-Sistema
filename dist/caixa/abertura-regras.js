@@ -60,29 +60,35 @@
   /**
    * O horário cadastrado para o dia e o turno: "doc" é o quadro de Horários Empresa (dias × turnos m/t/f; o dia é o da semana do JavaScript, 0 = domingo),
    * "data" é uma Date e "letra" é M ou T (a do subgrupo). Devolve { abre, fecha } ou null se o dia não tem as duas horas válidas nesse turno.
-   * Não há calendário de feriados: vale sempre o dia da semana.
+   * "feriado" (verdadeiro quando hoje é feriado cadastrado em Configurações › Empresa › Feriados): vale a faixa "Feriado" do quadro; feriado sem faixa de feriado nesse turno
+   * cai no dia da semana (leitura minha, a confirmar: PROJECT_BRAIN/11, dúvida 6).
    */
-  function faixaDoDia(doc, data, letra) {
+  function faixaDoDia(doc, data, letra, feriado) {
     const l = String(letra == null ? '' : letra).toLowerCase();
     const t = l === 'm' || l === 't' ? l : '';
     const dia = data instanceof Date ? String(data.getDay()) : String(data);
-    const f = t && doc && doc.dias && doc.dias[dia] && doc.dias[dia][t];
-    if (!f || !HORA.test(String(f.abre || '')) || !HORA.test(String(f.fecha || ''))) return null;
-    return { abre: f.abre, fecha: f.fecha };
+    const valida = (f) => f && HORA.test(String(f.abre || '')) && HORA.test(String(f.fecha || ''));
+    const doDia = (k) => t && doc && doc.dias && doc.dias[k] && doc.dias[k][t];
+    const deFeriado = Boolean(feriado) && valida(doDia('feriado'));
+    const f = deFeriado ? doDia('feriado') : doDia(dia);
+    if (!valida(f)) return null;
+    return deFeriado ? { abre: f.abre, fecha: f.fecha, doFeriado: true } : { abre: f.abre, fecha: f.fecha };
   }
 
   /**
    * O horário PRÓPRIO do subgrupo (P-66, Washington, 30/11/2026: o horário vem de Horários Empresa e, para um PDV específico que precise mudar, muda-se no subgrupo).
    * "horario" é o cadastro de VND - Horário de Funcionamento ligado ao subgrupo ({ ativo, faixas: [{ dias, abre, fecha }] }); "data" é uma Date. Devolve { abre, fecha } do dia
-   * da semana (sem calendário de feriados) ou null. Com mais de uma faixa no dia (ex.: fecha no almoço), abre na mais cedo e fecha na última (leitura minha). Horário desativado não vale.
+   * da semana (ou da faixa "feriado" quando hoje é feriado e o horário tem faixa de feriado) ou null. Com mais de uma faixa no dia (ex.: fecha no almoço), abre na mais cedo e fecha na última (leitura minha). Horário desativado não vale.
    */
-  function faixaDoHorario(horario, data) {
+  function faixaDoHorario(horario, data, feriado) {
     if (!horario || horario.ativo === false) return null;
     const dia = data instanceof Date ? String(data.getDay()) : String(data);
-    const faixas = (horario.faixas || []).filter((f) => f && Array.isArray(f.dias) && f.dias.includes(dia) && HORA.test(String(f.abre || '')) && HORA.test(String(f.fecha || '')));
+    const dosDias = (k) => (horario.faixas || []).filter((f) => f && Array.isArray(f.dias) && f.dias.includes(k) && HORA.test(String(f.abre || '')) && HORA.test(String(f.fecha || '')));
+    const deFeriado = Boolean(feriado) && dosDias('feriado').length > 0;
+    const faixas = deFeriado ? dosDias('feriado') : dosDias(dia);
     if (!faixas.length) return null;
     faixas.sort((a, b) => (a.abre < b.abre ? -1 : a.abre > b.abre ? 1 : 0));
-    return { abre: faixas[0].abre, fecha: faixas[faixas.length - 1].fecha };
+    return deFeriado ? { abre: faixas[0].abre, fecha: faixas[faixas.length - 1].fecha, doFeriado: true } : { abre: faixas[0].abre, fecha: faixas[faixas.length - 1].fecha };
   }
 
   /** A linha de horário da Abertura: "Segunda-feira: 06:00 às 13:51"; sem faixa no dia, "Segunda-feira: sem horário cadastrado". */
