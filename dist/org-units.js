@@ -25,9 +25,15 @@ function seed(){try{if(localStorage.getItem(SEED_KEY))return}catch{return}const 
  try{localStorage.setItem(KEY,JSON.stringify({tree:st.tree,history:st.history}));localStorage.setItem(SEED_KEY,JSON.stringify({at:new Date().toISOString(),source:'PRALIS-Areas-Setores-Subsetores.pdf',added}))}catch{}}
 seed();
 const LEVELS=['Área','Setor','Subsetor','Subsetor'];
-/* Flat list with level, parent, area and path; inactive nodes are flagged, never hidden from history. */
-function flat(){const st=read(),out=[];if(!st)return out;const walk=(pool,level,parent,area,path)=>{for(const n of pool){const p=path?path+' › '+n.name:n.name,a=area||n;out.push({id:n.id,name:n.name,level,levelName:LEVELS[level-1],parentId:parent?.id||null,areaId:a.id,areaName:a.name,color:a.color||n.color,path:p,inactive:!!n.inactive||!!parent?.inactiveChain,inactiveChain:!!n.inactive||!!parent?.inactiveChain});walk(n.children||[],level+1,{id:n.id,inactiveChain:!!n.inactive||!!parent?.inactiveChain},a,p)}};walk(st.tree,1,null,null,'');return out}
+/* Nível do lugar pelo TIPO, não pela profundidade (Rodrigo, 01/12/2026 — PROJECT_BRAIN/11, P-72): área pode ficar dentro de área, sem limite;
+   setor só dentro de área (Setor) ou de setor (Subsetor, até Setor › Subsetor › Subsetor). 1 = Área, 2 = Setor, 3 e 4 = Subsetor.
+   nivelPai: 0 na raiz. Nó sem tipo (árvore antiga) segue a regra antiga: na raiz é área, embaixo de alguém é setor; embaixo de setor é sempre setor.
+   Fonte única: location-tree.js, organograma e quem lê CicluzOrg usam esta conta. */
+const nivelDoLugar=(n,nivelPai)=>nivelPai>=2?Math.min(nivelPai+1,4):(n&&n.tipo==='area')||(!(n&&n.tipo)&&!nivelPai)?1:2;
+/* Flat list with level, parent, area and path; inactive nodes are flagged, never hidden from history. level = nível pelo tipo (nivelDoLugar);
+   depth = profundidade na árvore; areaId = a área mais próxima acima (ou ele mesmo, se for área). */
+function flat(){const st=read(),out=[];if(!st)return out;const walk=(pool,nivelPai,depth,parent,area,path)=>{for(const n of pool){const level=nivelDoLugar(n,nivelPai),p=path?path+' › '+n.name:n.name,a=level===1?n:area||n;out.push({id:n.id,name:n.name,level,depth,levelName:LEVELS[level-1],parentId:parent?.id||null,areaId:a.id,areaName:a.name,color:a.color||n.color,path:p,inactive:!!n.inactive||!!parent?.inactiveChain,inactiveChain:!!n.inactive||!!parent?.inactiveChain});walk(n.children||[],level,depth+1,{id:n.id,inactiveChain:!!n.inactive||!!parent?.inactiveChain},a,p)}};walk(st.tree,0,1,null,null,'');return out}
 const byId=id=>flat().find(x=>x.id===id)||null;
 /* Valid selection: every chosen setor/local must sit under a chosen área (and a local under a chosen setor). */
-window.CicluzOrg={LEVELS,flat,byId,areas:()=>flat().filter(x=>x.level===1),childrenOf:id=>flat().filter(x=>x.parentId===id),pathOf:id=>byId(id)?.path||'',namesOf:(ids,level)=>(ids||[]).map(byId).filter(x=>x&&(!level||x.level===level)).map(x=>x.name)};
+window.CicluzOrg={LEVELS,nivelDoLugar,flat,byId,areas:()=>flat().filter(x=>x.level===1),childrenOf:id=>flat().filter(x=>x.parentId===id),pathOf:id=>byId(id)?.path||'',namesOf:(ids,level)=>(ids||[]).map(byId).filter(x=>x&&(!level||x.level===level)).map(x=>x.name)};
 })();

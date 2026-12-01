@@ -10,11 +10,14 @@ const vm = require('vm');
 const igual = (a, b, msg) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), msg);
 
 const codigo = fs.readFileSync(path.join(__dirname, '..', 'dist', 'location-tree.js'), 'utf8');
+const codigoOrg = fs.readFileSync(path.join(__dirname, '..', 'dist', 'org-units.js'), 'utf8'); // nivelDoLugar (fonte única do tipo, P-72); carrega antes, como no index.html
 function carregar(armazem) {
+  if (!('cicluz-org-seed-v1' in armazem)) armazem['cicluz-org-seed-v1'] = 'teste'; // sem a semente do PDF
   const localStorage = { getItem: (k) => (k in armazem ? armazem[k] : null), setItem: (k, v) => { armazem[k] = String(v); }, removeItem: (k) => { delete armazem[k]; } };
   const ctx = { localStorage, window: {}, crypto: globalThis.crypto, Intl, structuredClone, alert: () => {}, console,
     icons: { groups: '', overview: '', team: '', records: '', settings: '' }, jobIcons: {}, CicluzIconLibrary: { custom: [] }, showConfig: () => {} };
-  vm.createContext(ctx); vm.runInContext(codigo, ctx);
+  vm.createContext(ctx); vm.runInContext(codigoOrg, ctx); vm.runInContext(codigo, ctx);
+  ctx.window.CicluzLocationTree.org = ctx.window.CicluzOrg;
   return ctx.window.CicluzLocationTree;
 }
 const arvore = () => ({ tree: [
@@ -28,8 +31,10 @@ let grupos = 0;
   const LT = carregar(armazem);
   const flag = JSON.parse(armazem['cicluz-organograma-real-v1']);
   assert.strictEqual(flag.postos, 3); assert.strictEqual(flag.cargosNaArea, 1);
-  assert.strictEqual(armazem['cicluz-location-tree-v1-copia-antes-organograma-real'], JSON.stringify(arvore()), 'cópia inteira antes');
+  assert.strictEqual(armazem['cicluz-location-tree-v1-copia-antes-tipos'], JSON.stringify(arvore()), 'cópia inteira antes da primeira gravação (tipos)');
+  assert.strictEqual(JSON.parse(armazem['cicluz-locais-tipo-v1']).completados, 5);
   const L = LT.lugares(); const por = (id) => L.find((x) => x.id === id);
+  igual(L.map((x) => x.tipo), ['area', 'setor', 'setor', 'setor', 'setor'], 'tipo pela regra antiga: 1º nível área, o resto setor');
   igual(por('a1').postos, []); igual(por('a1').cargoIds, ['ref:0'], 'a área fica com os seus');
   igual(por('s1').postos.map((p) => [p.cargoId, p.horarioId]), [['ref:3', ''], ['ref:5', '']]);
   igual(por('l1').postos.map((p) => p.cargoId), ['ref:3']);
@@ -63,37 +68,55 @@ let grupos = 0;
   assert.ok(!JSON.parse(armazem['cicluz-location-tree-v1']).tree[0].children[0].children[0].hasOwnProperty('foraDoOrganograma'));
   grupos++;
 }
-{ // moverLugar (01/12/2026): arrastar para outra linha muda o pai no cadastro, com tudo o que está embaixo, mesmo id
-  const armazem = { 'cicluz-location-tree-v1': JSON.stringify(arvore()) };
+{ // moverLugar (01/12/2026, regras da P-72): área vai para a Loja ou para dentro de área, sem limite; setor só dentro de área ou de setor (até Setor › Subsetor › Subsetor)
+  const base = arvore();
+  base.tree.push({ id: 'a2', name: 'Produção', color: '#16a34a', children: [{ id: 'p1', name: 'Panificação', children: [] }] }, { id: 'a3', name: 'Qualidade', color: '#db2777', children: [] });
+  const armazem = { 'cicluz-location-tree-v1': JSON.stringify(base) };
   const LT = carregar(armazem);
   const L = () => LT.lugares(); const por = (id) => L().find((x) => x.id === id);
   const gravado = () => armazem['cicluz-location-tree-v1'];
   const antes = gravado();
   // recusas: nada gravado
-  assert.strictEqual(LT.moverLugar('s1', 's2').ok, false, 'Caixa › Principal › Gaveta dentro de Limpeza passaria de 4 níveis');
+  assert.strictEqual(LT.moverLugar('s1', null).ok, false, 'setor nunca solto na Loja');
+  assert.strictEqual(LT.moverLugar('a2', 's2').ok, false, 'área não entra em setor');
+  assert.strictEqual(LT.moverLugar('s1', 's2').ok, false, 'Caixa › Principal › Gaveta dentro de Limpeza passaria de Setor › Subsetor › Subsetor');
   assert.strictEqual(LT.moverLugar('s1', 'l1').ok, false, 'dentro de quem está embaixo dele');
   assert.strictEqual(LT.moverLugar('s1', 's1').ok, false, 'dentro dele mesmo');
-  assert.strictEqual(LT.moverLugar('s1', null).ok, false, 'setor com cargo não vira área');
   assert.strictEqual(LT.moverLugar('zz', null).ok, false, 'lugar fora do cadastro');
   assert.strictEqual(gravado(), antes, 'recusado: nada gravado');
-  // Principal (com Gaveta embaixo e o cargo) passa para dentro de Limpeza: subsetor dela, Gaveta junto, mesmo posto
+  // área dentro de área: Produção (com Panificação) para dentro de Operação de Loja; continua área, com a cor dela; Panificação continua setor
+  assert.ok(LT.moverLugar('a2', 'a1').ok);
+  igual([por('a2').paiId, por('a2').tipo, por('a2').nivel, por('a2').cor, por('p1').nivel, por('p1').cor, por('p1').areaId], ['a1', 'area', 1, '#16a34a', 2, '#16a34a', 'a2']);
+  assert.strictEqual(LT.moverLugar('a1', 'a2').ok, false, 'área dentro de quem está embaixo dela');
+  // sem limite de áreas: Qualidade dentro de Produção (3 áreas uma dentro da outra) e Limpeza dentro de Qualidade, como setor
+  assert.ok(LT.moverLugar('a3', 'a2').ok);
+  assert.ok(LT.moverLugar('s2', 'a3').ok);
+  igual([por('a3').nivel, por('s2').nivel, por('s2').nivelNome, por('s2').areaId], [1, 2, 'Setor', 'a3']);
+  igual(LT.org.flat().filter((x) => ['a1', 'a2', 'a3', 's2'].includes(x.id)).map((x) => [x.id, x.level, x.depth, x.areaId]), [['a1', 1, 1, 'a1'], ['a2', 1, 2, 'a2'], ['a3', 1, 3, 'a3'], ['s2', 2, 4, 'a3']], 'CicluzOrg pelo tipo; profundidade 4 sem virar subsetor');
+  // Principal (com Gaveta e o cargo) para dentro de Limpeza: subsetor, Gaveta junto, mesmo posto
   const postoAntes = por('l1').postos;
   assert.ok(LT.moverLugar('l1', 's2').ok);
   igual([por('l1').paiId, por('l1').nivel, por('u1').paiId, por('u1').nivel], ['s2', 3, 'l1', 4]);
   igual(por('l1').postos, postoAntes, 'cargo vai junto, mesmo id de posto');
   // Gaveta sobe para setor de Operação de Loja, antes de Caixa
   assert.ok(LT.moverLugar('u1', 'a1', 's1').ok);
-  igual(L().filter((x) => x.paiId === 'a1').map((x) => x.id), ['u1', 's1', 's2']);
-  assert.strictEqual(por('u1').nivel, 2);
-  // Limpeza (sem cargo próprio, com Principal embaixo) vira área, antes de Operação de Loja
-  assert.ok(LT.moverLugar('s2', null, 'a1').ok);
-  igual(L().filter((x) => x.nivel === 1).map((x) => x.id), ['s2', 'a1']);
-  igual([por('l1').nivel, por('l1').cor], [2, por('s2').cor], 'Principal sobe para setor e pega a cor da área nova');
-  // a área Operação de Loja (cargo antigo ref:0) vira setor de Limpeza: o cargo antigo vira cargo sem horário
-  assert.ok(LT.moverLugar('a1', 's2').ok);
-  igual(por('a1').postos.map((p) => [p.cargoId, p.horarioId]), [['ref:0', '']]);
-  igual(por('a1').cargoIds, ['ref:0']);
-  igual(L().map((x) => [x.id, x.nivel]), [['s2', 1], ['l1', 2], ['a1', 2], ['u1', 3], ['s1', 3]]);
+  igual(L().filter((x) => x.paiId === 'a1').map((x) => x.id), ['u1', 's1', 'a2']);
+  igual([por('u1').nivel, por('u1').tipo], [2, 'setor']);
+  // o tipo gravado vale numa carga nova (não volta para a regra da profundidade)
+  const LT2 = carregar(armazem);
+  igual(LT2.lugares().find((x) => x.id === 'a3').nivel, 1, 'área na profundidade 3 continua área');
+  grupos++;
+}
+{ // árvore sem tipo vinda do servidor depois da conversão: o tipo é completado de novo na leitura
+  const armazem = { 'cicluz-location-tree-v1': JSON.stringify(arvore()) };
+  carregar(armazem);
+  armazem['cicluz-location-tree-v1'] = JSON.stringify(arvore()); // login trouxe a árvore antiga, a marca já existe
+  const LT = carregar(armazem);
+  igual(LT.lugares().map((x) => x.tipo), ['area', 'setor', 'setor', 'setor', 'setor']);
+  assert.ok(JSON.parse(armazem['cicluz-location-tree-v1']).tree[0].tipo === 'area', 'gravado com tipo');
+  const copia = armazem['cicluz-location-tree-v1-copia-antes-tipos'];
+  carregar(armazem);
+  assert.strictEqual(armazem['cicluz-location-tree-v1-copia-antes-tipos'], copia, 'a cópia de antes não é refeita');
   grupos++;
 }
 { // moverLugar sem espaço no aparelho: volta tudo como estava
