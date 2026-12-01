@@ -1748,7 +1748,7 @@ function showFinancialGroup(key,originIcon,editId){
   // "Novo horário" abre o cadastro por cima e volta com o horário já escolhido. O início / fim antigos ficam gravados (nada se perde) até a E4.
   const HF=window.CicluzHorarioFuncionamento,UX=window.CicluzComprasUI;const resumoH=h=>(h.faixas||[]).map(f=>HF.textoDaFaixa(f)).join(' · ');
   horario=UX.escolhaNaLinha({rotulo:'Horário de funcionamento',modelo:'transferencia',valor:item?.horarioId||'',textoVazio:'Selecione o horário',rotuloBusca:'Buscar horário',vazio:'Nenhum horário cadastrado em VND - Horário de Funcionamento.',itens:()=>(HF?HF.itens():[]).filter(h=>h.ativo!==false||h.id===item?.horarioId).map(h=>({id:h.id,nome:h.nome,detalhe:(h.ativo===false?'Inativo · ':'')+resumoH(h),html:HF.selo(h),cor:cfg.color}))});
-  const qHorario=quadroT();qHorario.append(horario);
+  const qHorario=quadroT();qHorario.append(horario);{const nota=document.createElement('p');nota.className='profiles-note';nota.textContent='Sem horário escolhido aqui, vale o de Configurações › Empresa › Horários Empresa para o dia da semana. A Abertura de Caixa mostra o horário do dia.';qHorario.append(nota)}
   if(HF&&HF.novo){const linhaNovo=document.createElement('div');linhaNovo.className='compras-form-rodape compras-item-acoes';const bNovo=UX.botaoAdicionarItem('Novo horário',()=>HF.novo(h=>{if(h)horario.value=h.id}));linhaNovo.append(bNovo);qHorario.append(linhaNovo)}
   form.append(secaoT('Horário de funcionamento',qHorario));
   const SV=window.CicluzProducaoServico;

@@ -55,13 +55,13 @@ ok(() => { // horário cadastrado para o dia da semana e o turno (Horários Empr
   assert.deepEqual(R.faixaDoDia(doc, '1', 'M'), { abre: '06:00', fecha: '13:51' }); // o dia também pode vir como chave
   assert.equal(R.faixaDoDia({ dias: { '1': { m: { abre: '6:00', fecha: '13:51' } } } }, segunda, 'M'), null); // hora fora do formato
 });
-ok(() => { // o hardware como a tela mostra: <hardware>-<abre>as<fecha>-<turno>
+ok(() => { // a linha de horário da Abertura, separada do hardware
   const faixa = { abre: '06:00', fecha: '13:51' };
-  assert.equal(R.rotuloDoHardware({ hardware: 'TNP-PC-CXPDV-1', faixa, letra: 'M' }), 'TNP-PC-CXPDV-1-06:00as13:51-M');
-  assert.equal(R.rotuloDoHardware({ hardware: ' TNP-PC-CXPDV-2 ', faixa: { abre: '13:51', fecha: '22:00' }, letra: 't' }), 'TNP-PC-CXPDV-2-13:51as22:00-T');
-  assert.equal(R.rotuloDoHardware({ hardware: 'TNP-PC-CXPDV-1', faixa: null, letra: 'M' }), 'TNP-PC-CXPDV-1-M'); // sem horário cadastrado
-  assert.equal(R.rotuloDoHardware({ hardware: '', faixa, letra: 'M' }), '');
-  assert.equal(R.rotuloDoHardware({ hardware: null, faixa, letra: 'M' }), '');
+  assert.equal(R.textoDoHorarioDoDia('Segunda-feira', faixa), 'Segunda-feira: 06:00 às 13:51');
+  assert.equal(R.textoDoHorarioDoDia('Sábado', { abre: '22:00', fecha: '02:00' }), 'Sábado: 22:00 às 02:00 (dia seguinte)');
+  assert.equal(R.textoDoHorarioDoDia('Domingo', null), 'Domingo: sem horário cadastrado');
+  assert.equal(R.textoDoHorarioDoDia('', faixa), 'Hoje: 06:00 às 13:51');
+  assert.equal(R.rotuloDoHardware, undefined); // o nome sai sozinho, sem horário nem turno
 });
 ok(() => { // horário PRÓPRIO do subgrupo (VND - Horário de Funcionamento): vale o do dia da semana; sem faixa no dia, desativado ou vazio, null (aí vale Horários Empresa)
   const segunda = new Date(2026, 10, 30); // segunda-feira
