@@ -54,16 +54,18 @@
     return S ? { grupoId: G.id, subgrupoId: S.id } : null;
   }
 
-  /** Árvore de locais do S2 (cicluz-location-tree-v1: [{ id, name, children }]) achatada, com o caminho. */
+  /** Árvore de locais do S2 (cicluz-location-tree-v1: [{ id, name, children }]) achatada, com o caminho. nivel = 1 área, 2 setor, 3-4 subsetor,
+   *  pelo TIPO do lugar (P-72: área dentro de área) — CicluzOrg.nivelDoLugar no navegador; fora dele (testes de regra pura), a profundidade. */
   function nosDaArvore(arvore) {
     const nos = [];
-    const andar = (lista, caminho) => (lista || []).forEach((n) => {
+    const O = typeof window !== 'undefined' && window.CicluzOrg && window.CicluzOrg.nivelDoLugar;
+    const andar = (lista, caminho, nivelPai) => (lista || []).forEach((n) => {
       if (!n || !n.name) return;
-      const c = caminho.concat(n.name);
-      nos.push({ id: n.id, nome: n.name, caminho: c, nivel: c.length });
-      andar(n.children, c);
+      const c = caminho.concat(n.name); const nivel = O ? O(n, nivelPai) : c.length;
+      nos.push({ id: n.id, nome: n.name, caminho: c, nivel });
+      andar(n.children, c, nivel);
     });
-    andar(Array.isArray(arvore) ? arvore : (arvore && arvore.tree) || [], []);
+    andar(Array.isArray(arvore) ? arvore : (arvore && arvore.tree) || [], [], 0);
     return nos;
   }
   const VAZIOS = new Set(['', '-', '.']);

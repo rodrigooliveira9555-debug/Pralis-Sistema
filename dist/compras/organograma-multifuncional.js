@@ -125,7 +125,26 @@
   /** Lugares ativos do cadastro, na ordem dele. */
   const lugaresAtivos = () => (LT() && LT().lugares ? LT().lugares() : []).filter((l) => !l.inativo);
   const nomeNivel = (nivel) => ['Área', 'Setor', 'Subsetor', 'Subsetor'][nivel - 1] || '';
-  const COM_VINCULO = (l) => l && l.nivel > 1; // na área não entra cargo, patrimônio nem produto
+  const COM_VINCULO = (l) => l && l.tipo === 'setor'; // na área não entra cargo, patrimônio nem produto (P-72: o tipo vem do cadastro)
+  /* POR HORÁRIO (Rodrigo, 01/12/2026 — PROJECT_BRAIN/11, P-72): Setor › Horário › Cargos (› Pessoas) / Patrimônio / Produtos. Primeiro o horário no setor,
+     depois o cargo, o bem ou o produto no horário. Horários do setor = os ligados (l.horarios) e os dos cargos dele, só os que existem no cadastro.
+     O bem e o produto continuam com o lugar deles (bem.localId, produto.lugarIds): o que mudou de lugar lá não aparece aqui. Sem horário = fora do desenho. */
+  const horariosDoLugar = (l) => { const hs = [...l.horarios]; l.postos.forEach((p) => { if (p.horarioId && !hs.includes(p.horarioId)) hs.push(p.horarioId); }); return hs.filter((h) => horarioPorId(h)); };
+  const bensNoHorario = (l, hid, d) => { const doLugar = d.bens.get(l.id) || []; return (l.bensPorHorario[hid] || []).map((id) => doLugar.find((b) => String(b.id) === id)).filter(Boolean); };
+  const produtosNoHorario = (l, hid, d) => { const doLugar = d.produtos.get(l.id) || []; return (l.produtosPorHorario[hid] || []).map((id) => doLugar.find((p) => String(p.id) === id)).filter(Boolean); };
+  /** O que está no setor e não aparece no organograma por não ter horário (Rodrigo: "some, mas avise quantos"). */
+  function foraDoDesenho(l, d) {
+    const hs = new Set(horariosDoLugar(l)); const em = (m) => new Set(Object.entries(m).filter(([h]) => hs.has(h)).flatMap(([, ids]) => ids));
+    const bens = em(l.bensPorHorario); const prods = em(l.produtosPorHorario);
+    return { cargos: l.postos.filter((p) => !hs.has(p.horarioId)).length, bens: (d.bens.get(l.id) || []).filter((b) => !bens.has(String(b.id))).length, produtos: (d.produtos.get(l.id) || []).filter((p) => !prods.has(String(p.id))).length };
+  }
+  const textoFora = (f) => [f.cargos && f.cargos + (f.cargos === 1 ? ' cargo' : ' cargos'), f.bens && f.bens + (f.bens === 1 ? ' bem' : ' bens'), f.produtos && f.produtos + (f.produtos === 1 ? ' produto' : ' produtos')].filter(Boolean).join(', ');
+  /** Grava horários e vínculos do setor, partindo do que está gravado e mudando só o que "mudar" devolve. */
+  function gravarVinculos(l, mudar) {
+    const atual = LT().lugares().find((x) => x.id === l.id); if (!atual) return false;
+    const v = mudar({ horarios: [...atual.horarios], bensPorHorario: structuredClone(atual.bensPorHorario), produtosPorHorario: structuredClone(atual.produtosPorHorario) });
+    return LT().definirVinculosPorHorario(l.id, v);
+  }
   const nomeDoProduto = (p) => p.nomeCatalogo || p.descricao || 'Produto';
   const nomeDoCargo = (id) => { const c = cargosReais().find((x) => String(x.id) === String(id)); return c ? c.nome : 'Cargo fora do cadastro'; };
   /** Tudo o que o organograma lê numa passada (lugares, produtos por lugar, bens por lugar, pessoas por posto). */
@@ -188,7 +207,6 @@
   const ICONE_BEM = '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
   const ICONE_PRODUTO = '<path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>';
   const ICONE_PESSOA = '<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a6 6 0 0 1 14 0v1"/>';
-  const ICONE_FALTA = '<path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/>';
   const ICONE_TIRAR = '<path d="M5 12h14"/>';
   const ICONE_OLHO = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
   const FONTE = 'Montserrat, Arial, sans-serif';
@@ -217,35 +235,42 @@
     };
     const visiveis = (paiId) => d.todos.filter((l) => l.paiId === paiId && !l.fora);
     const item = (x) => tamanho({ filhos: [], ...x });
-    const grupo = (l, qual, nome, icone, itens) => {
-      const id = 'g:' + l.id + ':' + qual;
-      return tamanho({ id, tipo: 'grupo', qual, lugar: l, nome: nome + ' (' + itens.length + ')', icone, temFilhos: itens.length > 0, meta: abertos.has(id) ? 'Toque para fechar' : (itens.length ? 'Toque para ver' : 'Nenhum ainda'), filhos: abertos.has(id) ? itens : [] });
+    /** Grupo Cargos / Patrimônio / Produtos: dentro de um horário do setor (horarioId) ou, na área, "Cargos a mover". */
+    const grupo = (l, qual, nome, icone, itens, horarioId) => {
+      const id = 'g:' + l.id + ':' + (horarioId ? horarioId + ':' : '') + qual;
+      return tamanho({ id, tipo: 'grupo', qual, lugar: l, horarioId, nome: nome + ' (' + itens.length + ')', icone, temFilhos: itens.length > 0, meta: abertos.has(id) ? 'Toque para fechar' : (itens.length ? 'Toque para ver' : 'Nenhum ainda'), filhos: abertos.has(id) ? itens : [] });
     };
     const posto = (l, p) => {
-      const id = 'p:' + p.id; const h = p.horarioId ? horarioPorId(p.horarioId) : null; const gente = pessoasDoPosto(l, p, d.pessoas);
+      const id = 'p:' + p.id; const gente = pessoasDoPosto(l, p, d.pessoas);
+      const filhos = !abertos.has(id) ? [] : (gente.length ? gente.map((x) => item({ id: 'u:' + p.id + ':' + x.id, tipo: 'pessoa', nome: x.name, ref: x, posto: p, lugar: l, horarioId: p.horarioId, icone: ICONE_PESSOA, meta: 'Colaborador' }))
+        : [item({ id: 'v:' + p.id, tipo: 'vaga', nome: 'Sem pessoa', posto: p, lugar: l, horarioId: p.horarioId, icone: ICONE_PESSOA, meta: 'Use Vincular pessoa' })]);
+      return tamanho({ id, tipo: 'posto', ref: p, lugar: l, horarioId: p.horarioId, nome: nomeDoCargo(p.cargoId), icone: ICONE_CARGO, temFilhos: true,
+        meta: gente.length + (gente.length === 1 ? ' pessoa' : ' pessoas') + (nomePagamento(p) ? ' · ' + nomePagamento(p) : ''), filhos });
+    };
+    /** Horário / escala ligado ao setor: embaixo dele, os cargos, o patrimônio e os produtos daquele horário. */
+    const turno = (l, hid) => {
+      const h = horarioPorId(hid); const id = 'h:' + l.id + ':' + hid;
+      const postos = l.postos.filter((p) => p.horarioId === hid); const bens = bensNoHorario(l, hid, d); const prods = produtosNoHorario(l, hid, d);
       const filhos = !abertos.has(id) ? [] : [
-        h ? item({ id: 'h:' + p.id, tipo: 'horario', nome: h.nome, ref: h, posto: p, lugar: l, icone: ICONE_RELOGIO, meta: 'Horário / Escala' })
-          : item({ id: 'f:' + p.id, tipo: 'falta', nome: 'Sem horário / escala', posto: p, lugar: l, icone: ICONE_FALTA, meta: 'Toque em Editar cargo' }),
-        ...(gente.length ? gente.map((x) => item({ id: 'u:' + p.id + ':' + x.id, tipo: 'pessoa', nome: x.name, ref: x, posto: p, lugar: l, icone: ICONE_PESSOA, meta: 'Colaborador' }))
-          : [item({ id: 'v:' + p.id, tipo: 'vaga', nome: 'Sem pessoa', posto: p, lugar: l, icone: ICONE_PESSOA, meta: 'Use Vincular pessoa' })]),
+        grupo(l, 'cargos', 'Cargos', ICONE_CARGO, postos.map((p) => posto(l, p)), hid),
+        grupo(l, 'patrimonio', 'Patrimônio', ICONE_BEM, bens.map((b) => item({ id: 'b:' + hid + ':' + b.id, tipo: 'bem', nome: b.nome || 'Bem', ref: b, lugar: l, horarioId: hid, icone: ICONE_BEM, meta: b.numeroPatrimonio ? 'Patrimônio ' + b.numeroPatrimonio : 'Patrimônio' })), hid),
+        grupo(l, 'produtos', 'Produtos', ICONE_PRODUTO, prods.map((p) => item({ id: 'm:' + l.id + ':' + hid + ':' + p.id, tipo: 'produto', nome: nomeDoProduto(p), ref: p, lugar: l, horarioId: hid, icone: ICONE_PRODUTO, meta: p.codigoInterno ? 'Código ' + p.codigoInterno : 'Produto' })), hid),
       ];
-      return tamanho({ id, tipo: 'posto', ref: p, lugar: l, nome: nomeDoCargo(p.cargoId), icone: ICONE_CARGO, falta: !h, temFilhos: true,
-        meta: (h ? '' : 'Sem horário · ') + gente.length + (gente.length === 1 ? ' pessoa' : ' pessoas') + (nomePagamento(p) ? ' · ' + nomePagamento(p) : ''), filhos });
+      const conta = [postos.length && postos.length + (postos.length === 1 ? ' cargo' : ' cargos'), bens.length && bens.length + (bens.length === 1 ? ' bem' : ' bens'), prods.length && prods.length + (prods.length === 1 ? ' produto' : ' produtos')].filter(Boolean).join(' · ');
+      return tamanho({ id, tipo: 'horario', ref: h, lugar: l, horarioId: hid, nome: h.nome, icone: ICONE_RELOGIO, temFilhos: true, meta: 'Horário / Escala' + (conta ? ' · ' + conta : ''), filhos });
     };
     const lugar = (l) => {
-      const fs = visiveis(l.id); const grupos = [];
+      const fs = visiveis(l.id); const grupos = []; const hs = COM_VINCULO(l) ? horariosDoLugar(l) : [];
       if (abertos.has('l:' + l.id)) {
-        if (COM_VINCULO(l)) {
-          grupos.push(grupo(l, 'cargos', 'Cargos', ICONE_CARGO, l.postos.map((p) => posto(l, p))));
-          grupos.push(grupo(l, 'patrimonio', 'Patrimônio', ICONE_BEM, (d.bens.get(l.id) || []).map((b) => item({ id: 'b:' + b.id, tipo: 'bem', nome: b.nome || 'Bem', ref: b, lugar: l, icone: ICONE_BEM, meta: b.numeroPatrimonio ? 'Patrimônio ' + b.numeroPatrimonio : 'Patrimônio' }))));
-          grupos.push(grupo(l, 'produtos', 'Produtos', ICONE_PRODUTO, (d.produtos.get(l.id) || []).map((p) => item({ id: 'm:' + l.id + ':' + p.id, tipo: 'produto', nome: nomeDoProduto(p), ref: p, lugar: l, icone: ICONE_PRODUTO, meta: p.codigoInterno ? 'Código ' + p.codigoInterno : 'Produto' }))));
-        } else if (l.cargoIds.length) {
+        if (COM_VINCULO(l)) grupos.push(...hs.map((h) => turno(l, h)));
+        else if (l.cargoIds.length) {
           grupos.push(grupo(l, 'mover', 'Cargos a mover', ICONE_CARGO, l.cargoIds.map((c) => item({ id: 'a:' + l.id + ':' + c, tipo: 'mover', nome: nomeDoCargo(c), cargoId: c, lugar: l, icone: ICONE_CARGO, meta: 'Mover para um setor' }))));
         }
       }
-      const resumo = [fs.length && l.nivel < 4 ? fs.length + ' ' + (fs.length === 1 ? nomeNivel(l.nivel + 1).toLowerCase() : ['setores', 'subsetores', 'subsetores'][l.nivel - 1]) : '',
-        COM_VINCULO(l) && l.postos.length ? l.postos.length + (l.postos.length === 1 ? ' cargo' : ' cargos') : ''].filter(Boolean).join(' · ');
-      const temFilhos = COM_VINCULO(l) || l.cargoIds.length > 0;
+      const fa = fs.filter((x) => x.tipo === 'area').length; const fsets = fs.length - fa;
+      const resumo = [fa && fa + (fa === 1 ? ' área' : ' áreas'), fsets && fsets + ' ' + (l.tipo === 'area' ? (fsets === 1 ? 'setor' : 'setores') : (fsets === 1 ? 'subsetor' : 'subsetores')),
+        hs.length && hs.length + (hs.length === 1 ? ' horário' : ' horários')].filter(Boolean).join(' · ');
+      const temFilhos = (COM_VINCULO(l) && hs.length > 0) || (!COM_VINCULO(l) && l.cargoIds.length > 0);
       return tamanho({ id: 'l:' + l.id, tipo: 'lugar', ref: l, nome: l.nome, sigla: l.sigla, temFilhos, temAbaixo: temFilhos || fs.length > 0, meta: nomeNivel(l.nivel) + (resumo ? ' · ' + resumo : ''), filhos: recolhidos.has('l:' + l.id) ? [] : [...grupos, ...fs.map(lugar)] });
     };
     const areas = visiveis(null);
@@ -297,16 +322,15 @@
       case 'lugar': return [
         ['Editar ' + nomeNivel(l.nivel).toLowerCase(), () => LT().editarLugar({ id: l.id, aoSalvar: () => render(), excluir: { legenda: 'Excluir do organograma', rotulo: 'Tirar ' + l.nome + ' e tudo abaixo dele', acao: () => tirarDoOrganograma(l) } }), LAPIS],
         ...(l.nivel < 4 ? escondidos(l.id, d) : []),
-        ...(COM_VINCULO(l) ? [['Vincular cargo', () => editarPosto(l, null)], ['Vincular patrimônio', () => vincularBens(l, d)], ['Vincular produto', () => vincularProdutos(l, d)]] : []),
+        ...(COM_VINCULO(l) ? [['Vincular horário', () => vincularHorario(l)]] : []),
       ];
-      case 'grupo': return t.qual === 'cargos' ? [['Vincular cargo', () => editarPosto(l, null)]] : t.qual === 'patrimonio' ? [['Vincular patrimônio', () => vincularBens(l, d)]] : t.qual === 'produtos' ? [['Vincular produto', () => vincularProdutos(l, d)]] : [];
+      case 'grupo': return t.qual === 'cargos' ? [['Vincular cargo', () => editarPosto(l, null, t.horarioId)]] : t.qual === 'patrimonio' ? [['Vincular patrimônio', () => vincularBens(l, d, t.horarioId)]] : t.qual === 'produtos' ? [['Vincular produto', () => vincularProdutos(l, d, t.horarioId)]] : [];
       case 'posto': return [['Editar cargo', () => editarPosto(l, t.ref), LAPIS], ['Vincular pessoa', () => vincularPessoa(l, t.ref, d)]];
-      case 'horario': return [['Editar horário', () => editarHorario(t.ref), LAPIS], ['Vincular pessoa', () => vincularPessoa(l, t.posto, d)]];
-      case 'falta': return [['Editar cargo', () => editarPosto(l, t.posto), LAPIS]];
+      case 'horario': return [['Editar horário', () => editarHorario(t.ref), LAPIS], ['Vincular cargo', () => editarPosto(l, null, t.horarioId)], ['Vincular patrimônio', () => vincularBens(l, d, t.horarioId)], ['Vincular produto', () => vincularProdutos(l, d, t.horarioId)], ['Tirar ' + t.nome + ' de ' + l.nome, () => tirarHorario(l, t.horarioId, d), ICONE_TIRAR]];
       case 'vaga': return [['Vincular pessoa', () => vincularPessoa(l, t.posto, d)]];
       case 'pessoa': return [['Tirar ' + t.nome + ' deste lugar', () => tirarPessoa(l, t.ref), ICONE_TIRAR]];
-      case 'bem': return [['Tirar ' + t.nome + ' deste lugar', () => tirarBem(l, t.ref), ICONE_TIRAR]];
-      case 'produto': return [['Tirar ' + t.nome + ' deste lugar', () => tirarProduto(l, t.ref, d), ICONE_TIRAR]];
+      case 'bem': return [['Tirar ' + t.nome + ' deste horário', () => tirarDoHorario(l, t.horarioId, 'bem', t.ref.id, t.nome), ICONE_TIRAR]];
+      case 'produto': return [['Tirar ' + t.nome + ' deste horário', () => tirarDoHorario(l, t.horarioId, 'produto', t.ref.id, t.nome), ICONE_TIRAR]];
       case 'mover': return [['Mover para um setor', () => moverCargoDaArea(l, t.cargoId, d)]];
       default: return [];
     }
@@ -315,15 +339,16 @@
   function escondidos(paiId, d) {
     const fora = d.todos.filter((x) => x.paiId === paiId && x.fora);
     if (!fora.length) return [];
-    const nivel = paiId ? d.porId.get(paiId).nivel + 1 : 1;
+    const nivel = fora[0].nivel; // pelo tipo do próprio lugar escondido (dentro de área pode ser área ou setor, P-72)
     return [['Mostrar ' + (fora.length === 1 ? nomeNivel(nivel).toLowerCase() + ' escondid' + (nivel === 1 ? 'a' : 'o') : fora.length + ' escondidos'), () => mostrarEscondidos(fora, nivel), ICONE_OLHO]];
   }
-  const podeAbrir = (t) => ['lugar', 'grupo', 'posto'].includes(t.tipo);
+  const podeAbrir = (t) => ['lugar', 'horario', 'grupo', 'posto'].includes(t.tipo);
 
   function barraDoTopico(t, d) {
     const barra = el('div', 'org-mapa-topico'); barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Tópico selecionado: ' + t.nome);
     const nome = el('div', 'org-mapa-topico-nome'); nome.append(el('small', null, 'Selecionado'), el('b', null, t.nome));
-    if (t.tipo === 'lugar' && !COM_VINCULO(t.ref)) nome.append(el('small', 'org-mapa-topico-dica', 'Na área entram setores; cargo, patrimônio e produto entram no setor ou subsetor.'));
+    if (t.tipo === 'lugar' && !COM_VINCULO(t.ref)) nome.append(el('small', 'org-mapa-topico-dica', 'Na área entram áreas e setores; horário, cargo, patrimônio e produto entram no setor ou subsetor.'));
+    if (t.tipo === 'lugar' && COM_VINCULO(t.ref)) { const fora = textoFora(foraDoDesenho(t.ref, d)); nome.append(el('small', 'org-mapa-topico-dica', fora ? 'Fora do organograma por estar sem horário: ' + fora + '. Ligue a um horário para aparecer.' : 'Primeiro o horário; depois, nele, o cargo, o patrimônio e o produto.')); }
     const acoes = el('div', 'org-mapa-topico-acoes');
     acoesDe(t, d).forEach(([rotulo, acao, desenho]) => acoes.append(desenho ? redondo(rotulo, desenho, acao) : U.botaoTitulo(rotulo, rotulo, acao)));
     barra.append(nome, acoes);
@@ -362,8 +387,8 @@
   const podeCriarDentro = (t) => t.tipo === 'loja' || (t.tipo === 'lugar' && t.ref.nivel < 4);
   const podeCriarAoLado = (t) => t.tipo === 'lugar';
   const criarDentro = (t) => novoLugar(t.tipo === 'loja' ? null : t.ref);
-  const criarAoLado = (t, d) => novoLugar(t.ref.paiId ? d.porId.get(t.ref.paiId) : null);
-  const rotuloDentro = (t) => (t.tipo === 'loja' ? 'Nova área' : 'Novo ' + nomeNivel(t.ref.nivel + 1).toLowerCase() + ' dentro de ' + t.nome);
+  const criarAoLado = (t, d) => novoLugar(t.ref.paiId ? d.porId.get(t.ref.paiId) : null, t.ref.tipo); // ao lado: do mesmo tipo (área ao lado de área)
+  const rotuloDentro = (t) => (t.tipo === 'loja' ? 'Nova área' : t.ref.tipo === 'area' ? 'Nova área ou setor dentro de ' + t.nome : 'Novo ' + nomeNivel(t.ref.nivel + 1).toLowerCase() + ' dentro de ' + t.nome);
   const rotuloAoLado = (t) => (t.ref.nivel === 1 ? 'Nova área ao lado de ' : 'Novo ' + nomeNivel(t.ref.nivel).toLowerCase() + ' ao lado de ') + t.nome;
   const MAIS = '<path d="M12 7v10M7 12h10"/>';
   /** Letra sobre a cor do lugar (área com as cores invertidas): escura nas cores claras, branca nas escuras. */
@@ -422,7 +447,7 @@
     const semExtra = () => [0, 0];
     pos.ligacoes.forEach((l) => {
       const filho = todos.get(l.para);
-      const linha = s('path', { d: caminhoDa(l, semExtra), class: 'org-mapa-ligacao' + (filho && filho.tipo === 'falta' ? ' falta' : '') });
+      const linha = s('path', { d: caminhoDa(l, semExtra), class: 'org-mapa-ligacao' });
       const dono = filho && (filho.tipo === 'lugar' ? filho.ref : filho.lugar);
       if (dono) linha.style.setProperty('--no-cor', dono.cor);
       camadaLig.append(linha); linhas.push({ l, linha });
@@ -488,10 +513,11 @@
       const alturaDe = (id) => 1 + Math.max(0, ...lugaresDoCadastro.filter((x) => x.paiId === id).map((x) => alturaDe(x.id)));
       /** Por que o lugar t não pode entrar no tópico n (Loja ou lugar); '' quando pode. */
       const motivoLugar = (n) => {
-        const nivel = n.tipo === 'loja' ? 1 : n.ref.nivel + 1;
-        if (nivel + alturaDe(t.ref.id) - 1 > 4) return 'Passaria de 4 níveis (Área › Setor › Subsetor › Subsetor).';
-        if (nivel === 1 && t.ref.nivel > 1 && t.ref.postos.length) return 'A área não leva cargo: tire os cargos de ' + t.nome + ' ou passe-os para um setor antes.';
-        return '';
+        // P-72: área vai para a Loja ou para dentro de área, sem limite; setor só dentro de área ou de setor, até Setor › Subsetor › Subsetor
+        if (t.ref.tipo === 'area') return n.tipo === 'loja' || n.ref.tipo === 'area' ? '' : 'Área não entra em setor: solte numa área ou na Loja.';
+        if (n.tipo === 'loja') return 'Setor fica sempre dentro de uma área.';
+        const nivel = n.ref.tipo === 'area' ? 2 : n.ref.nivel + 1;
+        return nivel + alturaDe(t.ref.id) - 1 > 4 ? 'Passaria de Setor › Subsetor › Subsetor.' : '';
       };
       const lugarDoNo = (n) => (n.tipo === 'lugar' ? n.ref : n.lugar);
       const dentroDe = (n, cx, cy, folga) => { const q = onde.get(n.id); return cx >= q.x + q.p.w * folga && cx <= q.x + q.p.w * (1 - folga) && cy >= q.y && cy <= q.y + q.p.h; };
@@ -500,8 +526,9 @@
         const candidatos = [...todos.values()].filter((n) => !sub.has(n.id) && onde.has(n.id));
         if (t.tipo === 'posto') {
           const n = candidatos.find((x) => lugarDoNo(x) && dentroDe(x, cx, cy, 0)); const l = n && lugarDoNo(n);
-          if (!l || l.id === t.lugar.id) return null;
-          return { tipo: 'cargo', no: n, lugar: l, motivo: COM_VINCULO(l) ? '' : 'Na área não entra cargo: solte num setor ou subsetor.' };
+          if (!l || (l.id === t.lugar.id && n.horarioId === t.horarioId)) return null;
+          if (!COM_VINCULO(l)) return { tipo: 'cargo', no: n, lugar: l, motivo: 'Na área não entra cargo: solte num horário de um setor ou subsetor.' };
+          return { tipo: 'cargo', no: n, lugar: l, horarioId: n.horarioId, motivo: n.horarioId ? '' : 'O cargo entra num horário: solte em cima de um horário do setor (P-72).' };
         }
         if (t.tipo !== 'lugar') return null;
         const dentro = candidatos.find((x) => (x.tipo === 'lugar' || x.tipo === 'loja') && dentroDe(x, cx, cy, 0.25));
@@ -560,7 +587,7 @@
         if (destino) {
           selecionado = t.id; render();
           if (destino.motivo) U.avisar(destino.motivo);
-          else if (destino.tipo === 'cargo') passarCargo(t.lugar, t.ref, destino.lugar, d);
+          else if (destino.tipo === 'cargo') passarCargo(t.lugar, t.ref, destino.lugar, destino.horarioId, d);
           else passarLugar(t, destino.no, destino.tipo === 'linha' ? destino.fila[destino.entra] : null, d);
           return;
         }
@@ -595,12 +622,11 @@
    *  Entra antes de "antes" (bloco da linha de destino) ou no fim. A ordem arrastada (só do desenho) acompanha. */
   function passarLugar(t, para, antes, d) {
     const l = t.ref; const novoPaiId = para.tipo === 'loja' ? null : para.ref.id;
-    const nivel = novoPaiId ? para.ref.nivel + 1 : 1;
+    const area = l.tipo === 'area'; const virar = area ? 'área' + (novoPaiId ? ' dentro de ' + para.nome : ' da loja') : (para.ref.tipo === 'area' ? 'setor de ' : 'subsetor de ') + para.nome;
     const abaixo = []; (function juntar(id) { d.todos.filter((x) => x.paiId === id).forEach((x) => { abaixo.push(x); juntar(x.id); }); })(l.id);
-    const texto = l.nome + ' passa a ser ' + (nivel === 1 ? 'área da loja' : nomeNivel(nivel).toLowerCase() + ' de ' + para.nome) + ' no cadastro DES - Área / Setor'
-      + (abaixo.length ? ', levando ' + abaixo.length + (abaixo.length === 1 ? ' lugar' : ' lugares') + ' de baixo' : '') + '. Cargos, pessoas, patrimônio e produtos continuam ligados a ele.'
-      + (nivel > 1 && l.nivel === 1 && l.cargoIds.length ? ' Os cargos antigos da área viram cargos sem horário.' : '');
-    U.confirmar('Passar ' + l.nome + ' para ' + (nivel === 1 ? 'área' : para.nome) + '?', texto, 'Passar', () => {
+    const texto = l.nome + ' passa a ser ' + virar + ' no cadastro DES - Área / Setor'
+      + (abaixo.length ? ', levando ' + abaixo.length + (abaixo.length === 1 ? ' lugar' : ' lugares') + ' de baixo' : '') + '. Horários, cargos, pessoas, patrimônio e produtos continuam ligados a ele.';
+    U.confirmar('Passar ' + l.nome + ' para ' + (novoPaiId ? para.nome : 'a Loja') + '?', texto, 'Passar', () => {
       const r = LT().moverLugar(l.id, novoPaiId, antes ? antes.ref.id : null);
       if (!r.ok) return r.motivo;
       const de = l.paiId ? 'l:' + l.paiId : 'raiz'; const chave = novoPaiId ? 'l:' + novoPaiId : 'raiz';
@@ -608,30 +634,39 @@
       if (Array.isArray(ordem[chave])) { const lista = ordem[chave].filter((id) => id !== t.id); const i = antes ? lista.indexOf(antes.id) : -1; lista.splice(i < 0 ? lista.length : i, 0, t.id); ordem[chave] = lista; }
       guardarOrdem(); delete posicoes[t.id]; guardarPosicoes();
       mostrarLugar(l.id, false);
-      selecionado = t.id; U.avisar(l.nome + ' agora é ' + (nivel === 1 ? 'área' : nomeNivel(nivel).toLowerCase() + ' de ' + para.nome) + '.'); render(); return null;
+      selecionado = t.id; U.avisar(l.nome + ' agora é ' + virar + '.'); render(); return null;
     }, { cor: cor(), corTexto: COR_TEXTO });
   }
-  /** Cargo arrastado para outro setor/subsetor: o posto (mesmo id, horário, contratação) sai de um e entra no outro; as pessoas dele vão junto
-   *  (o lugar delas troca; cargo e horário ficam). Se alguma gravação falhar, volta o que já tinha gravado. */
-  function passarCargo(de, posto, para, d) {
-    const gente = pessoasDoPosto(de, posto, d.pessoas); const nome = nomeDoCargo(posto.cargoId);
-    U.confirmar('Passar ' + nome + ' para ' + para.nome + '?', 'O cargo sai de ' + de.nome + ' e entra em ' + para.nome + ', com o mesmo horário'
-      + (gente.length ? '; ' + (gente.length === 1 ? gente[0].name + ' vai junto' : gente.length + ' pessoas vão junto') + ' (o lugar no cadastro delas passa a ser ' + para.nome + ')' : '') + '.', 'Passar', () => {
-      const postosDe = LT().postosDe(de.id); const postosPara = LT().postosDe(para.id);
-      if (!LT().definirPostos(para.id, [...postosPara, posto])) return NAO_SALVOU;
-      if (!LT().definirPostos(de.id, postosDe.filter((x) => x.id !== posto.id))) { LT().definirPostos(para.id, postosPara); return NAO_SALVOU; }
+  /** Cargo arrastado para um horário (do mesmo setor ou de outro; P-72: o cargo fica sempre num horário): o posto (mesmo id, contratação, pagamento)
+   *  passa a ser daquele setor e daquele horário; as pessoas dele vão junto (o lugar delas troca e, se o horário mudou, o horário delas passa a ser
+   *  o novo a partir de hoje, como em Vincular pessoa). Se alguma gravação falhar, volta o que já tinha gravado. */
+  function passarCargo(de, posto, para, hid, d) {
+    const gente = pessoasDoPosto(de, posto, d.pessoas); const nome = nomeDoCargo(posto.cargoId); const h = horarioPorId(hid); const onde = (h ? h.nome + ' · ' : '') + para.nome;
+    const outroLugar = de.id !== para.id; const outroHorario = posto.horarioId !== hid;
+    if (LT().postosDe(para.id).some((x) => x.id !== posto.id && String(x.cargoId) === String(posto.cargoId) && x.horarioId === hid)) { U.avisar(nome + ' com este horário já está em ' + para.nome + '.'); return; }
+    const pessoas = gente.length === 1 ? gente[0].name : gente.length + ' pessoas';
+    U.confirmar('Passar ' + nome + ' para ' + onde + '?', 'O cargo ' + (outroLugar ? 'sai de ' + de.nome + ' e entra em ' + onde : 'passa para o horário ' + (h ? h.nome : '')) + '.'
+      + (gente.length ? ' ' + pessoas + (gente.length === 1 ? ' vai junto' : ' vão junto') + (outroLugar ? ' (o lugar no cadastro passa a ser ' + para.nome + ')' : '') + (outroHorario ? ', com o horário ' + (h ? h.nome : 'novo') + ' a partir de hoje' : '') + '.' : ''), 'Passar', () => {
+      const postosDe = LT().postosDe(de.id); const postosPara = LT().postosDe(para.id); const novo = { ...posto, horarioId: hid };
+      if (outroLugar) {
+        if (!LT().definirPostos(para.id, [...postosPara, novo])) return NAO_SALVOU;
+        if (!LT().definirPostos(de.id, postosDe.filter((x) => x.id !== posto.id))) { LT().definirPostos(para.id, postosPara); return NAO_SALVOU; }
+      } else if (!LT().definirPostos(de.id, postosDe.map((x) => (x.id === posto.id ? novo : x)))) return NAO_SALVOU;
       const ids = new Set(gente.map((p) => p.id));
-      if (ids.size && !PES().transact((dd) => dd.people.forEach((x) => { if (ids.has(x.id)) x.orgUnitIds = [...new Set((x.orgUnitIds || []).map((id) => (id === de.id ? para.id : id)))]; }))) {
+      if (outroLugar && ids.size && !PES().transact((dd) => dd.people.forEach((x) => { if (ids.has(x.id)) x.orgUnitIds = [...new Set((x.orgUnitIds || []).map((id) => (id === de.id ? para.id : id)))]; }))) {
         LT().definirPostos(de.id, postosDe); LT().definirPostos(para.id, postosPara); return NAO_SALVOU;
       }
-      mostrarLugar(para.id); abertos.add('g:' + para.id + ':cargos'); selecionado = 'p:' + posto.id;
-      U.avisar(nome + ' agora é de ' + para.nome + (gente.length ? ', com ' + (gente.length === 1 ? gente[0].name : gente.length + ' pessoas') : '') + '.'); render(); return null;
+      gravarVinculos(para, (v) => ({ ...v, horarios: v.horarios.includes(hid) ? v.horarios : [...v.horarios, hid] }));
+      const semHorario = outroHorario ? gente.filter((p) => horarioAtualDe(p.id) !== hid && !(J().vincularHorario && J().vincularHorario(p.id, hid))) : [];
+      mostrarNoHorario(para, hid, 'cargos'); abertos.add('p:' + posto.id); selecionado = 'p:' + posto.id;
+      U.avisar(nome + ' agora é de ' + onde + (gente.length ? ', com ' + pessoas : '') + '.' + (semHorario.length ? ' O horário de ' + semHorario.map((p) => p.name).join(', ') + ' não foi gravado: ligue em DES - Lançamento de Horário / Escala.' : '')); render(); return null;
     }, { cor: cor(), corTexto: COR_TEXTO });
   }
 
   /* ---------- Lugares: do cadastro DES - Área / Setor ---------- */
-  function novoLugar(pai) {
-    LT().editarLugar({ paiId: pai ? pai.id : null, aoSalvar: (id) => { if (pai) mostrarLugar(pai.id); else recolhidos.delete('raiz'); selecionado = 'l:' + id; render(); } });
+  /** Novo lugar no cadastro DES - Área / Setor. Dentro de área a janela pergunta Área ou Setor (tipo = o que vem marcado). */
+  function novoLugar(pai, tipo) {
+    LT().editarLugar({ paiId: pai ? pai.id : null, tipo, aoSalvar: (id) => { if (pai) mostrarLugar(pai.id); else recolhidos.delete('raiz'); selecionado = 'l:' + id; render(); } });
   }
   function tirarDoOrganograma(l) {
     U.confirmar('Tirar ' + l.nome + ' do organograma?', 'Some só deste desenho, com o que está abaixo dele. O cadastro DES - Área / Setor e os vínculos (cargos, patrimônio, produtos, pessoas) não mudam; "Mostrar" no tópico de cima traz de volta.', 'Tirar', () => {
@@ -646,15 +681,16 @@
   }
 
   /* ---------- Cargo no lugar (posto): do cadastro de Cargos, com UM horário / escala ---------- */
-  function editarPosto(l, posto) {
+  /** Cargo no lugar (posto). hid: o horário de onde se abriu (já vem marcado). opcoes.cargoId: cargo já escolhido; opcoes.aoSalvar: depois de gravar. */
+  function editarPosto(l, posto, hid, opcoes = {}) {
     const reais = cargosReais();
     U.dialogo({
       titulo: (posto ? 'Cargo' : 'Vincular cargo') + ' em ' + l.nome, cor: cor(), corTexto: COR_TEXTO,
       montar: (form) => {
         const q = el('fieldset', 'compras-fieldset org-cargo-bloco'); q.append(el('legend', null, 'Cargo'));
         const itens = () => reais.map((r) => { const j = dadosDoCargo(r.id); return { id: String(r.id), nome: r.nome, html: iconeDoCargo(j), detalhe: detalheDoCargo(j) }; });
-        const seletor = U.escolhaNaLinha({ rotulo: 'Cargo *', itens, valor: posto ? String(posto.cargoId) : '', textoVazio: reais.length ? 'Selecione um cargo' : 'Nenhum cargo cadastrado', vazio: 'Nenhum cargo cadastrado em DES - Cargos C/Salários.' });
-        const marcados = new Set(posto && posto.horarioId ? [posto.horarioId] : []);
+        const seletor = U.escolhaNaLinha({ rotulo: 'Cargo *', itens, valor: posto ? String(posto.cargoId) : String(opcoes.cargoId || ''), textoVazio: reais.length ? 'Selecione um cargo' : 'Nenhum cargo cadastrado', vazio: 'Nenhum cargo cadastrado em DES - Cargos C/Salários.' });
+        const marcados = new Set(posto && posto.horarioId ? [posto.horarioId] : hid ? [hid] : []);
         const horarios = el('div', 'compras-vinculos-lista'); horarios.setAttribute('role', 'group'); horarios.setAttribute('aria-label', 'Horário / escala do cargo');
         const st = { contratacao: posto && posto.contratacao ? posto.contratacao : 'clt', pagamento: posto && posto.pagamento ? posto.pagamento : 'mensalista' };
         const contas = el('div', 'org-contas'); contas.setAttribute('role', 'status');
@@ -703,7 +739,8 @@
         const novo = { id: posto ? posto.id : '', cargoId, horarioId, contratacao: c.st.contratacao, pagamento: c.st.pagamento };
         const lista = posto ? atuais.map((x) => (x.id === posto.id ? novo : x)) : [...atuais, novo];
         if (!LT().definirPostos(l.id, lista)) return NAO_SALVOU;
-        mostrarLugar(l.id); abertos.add('g:' + l.id + ':cargos');
+        gravarVinculos(l, (v) => ({ ...v, horarios: v.horarios.includes(horarioId) ? v.horarios : [...v.horarios, horarioId] })); // o horário fica ligado ao setor
+        mostrarNoHorario(l, horarioId, 'cargos'); if (opcoes.aoSalvar) opcoes.aoSalvar();
         U.avisar((posto ? 'Alterado: ' : 'Vinculado: ') + nomeDoCargo(cargoId) + ' em ' + l.nome + '.');
         render();
       },
@@ -717,20 +754,18 @@
       selecionado = 'l:' + l.id; U.avisar(nomeDoCargo(posto.cargoId) + ' saiu de ' + l.nome + '.'); render(); return null;
     }, { cor: cor(), corTexto: COR_TEXTO });
   }
-  /** Cargo que estava ligado direto na ÁREA (antes do organograma real): vai para um setor ou subsetor dela, como cargo sem horário. */
+  /** Cargo que estava ligado direto na ÁREA (antes do organograma real): vai para um setor ou subsetor dela, já com o horário (P-72: cargo só no horário). */
   function moverCargoDaArea(area, cargoId, d) {
     const abaixo = []; const juntar = (paiId) => d.todos.filter((x) => x.paiId === paiId).forEach((x) => { abaixo.push(x); juntar(x.id); }); juntar(area.id);
-    if (!abaixo.length) { U.avisar('Cadastre um setor em ' + area.nome + ' primeiro.'); return; }
+    if (!abaixo.some(COM_VINCULO)) { U.avisar('Cadastre um setor em ' + area.nome + ' primeiro.'); return; }
     const montar = (paiId) => abaixo.filter((x) => x.paiId === paiId).map((x) => ({ id: x.id, nome: x.nome, ativo: true, sigla: x.sigla, cor: x.cor, semEstado: true, filhos: montar(x.id) }));
     U.seletorArvore({ titulo: 'Mover ' + nomeDoCargo(cargoId) + ' para', cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar lugar', vazio: 'Nenhum setor.', unico: true,
       nos: () => montar(area.id), marcados: new Set(),
       aoConfirmar: (ids) => {
-        const destino = [...ids][0]; if (!destino) return;
-        const ps = LT().postosDe(destino);
-        if (!ps.some((x) => String(x.cargoId) === String(cargoId))) ps.push({ cargoId, horarioId: '' });
-        if (!LT().definirPostos(destino, ps) || !LT().definirCargosDaArea(area.id, LT().cargosDaArea(area.id).filter((x) => String(x) !== String(cargoId)))) { U.avisar(NAO_SALVOU); return; }
-        mostrarLugar(destino); abertos.add('g:' + destino + ':cargos'); selecionado = 'l:' + destino;
-        U.avisar(nomeDoCargo(cargoId) + ' foi para ' + d.porId.get(destino).nome + ', sem horário: escolha o horário em Editar cargo.'); render();
+        const destino = d.porId.get([...ids][0]); if (!destino) return;
+        if (!COM_VINCULO(destino)) { U.avisar('Escolha um setor ou subsetor: ' + destino.nome + ' é área.'); return; }
+        // a janela do cargo, com o cargo escolhido: só sai da área depois de gravar com o horário
+        editarPosto(destino, null, '', { cargoId, aoSalvar: () => { if (!LT().definirCargosDaArea(area.id, LT().cargosDaArea(area.id).filter((x) => String(x) !== String(cargoId)))) U.avisar('O cargo entrou em ' + destino.nome + ', mas continua também na lista da área: ' + NAO_SALVOU); } });
       } });
   }
 
@@ -762,58 +797,101 @@
     }, { cor: cor(), corTexto: COR_TEXTO });
   }
 
-  /* ---------- Patrimônio: o bem tem um lugar só (localId do próprio bem) ---------- */
-  function vincularBens(l, d) {
-    let lista = []; try { lista = PRD().patrimonio.dados.bens.filter((b) => b.ativo !== false && b.localId !== l.id); } catch (e) { lista = []; }
-    U.seletorArvore({ titulo: 'Vincular patrimônio em ' + l.nome, cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar bem', iconeFolha: U.svg(ICONE_BEM), vazio: 'Nenhum bem ativo fora deste lugar em RET - Patrimônios.',
-      nos: () => lista.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')).map((b) => ({ id: b.id, nome: b.nome || 'Bem', ativo: true, folha: true, semEstado: true, conta: b.localId && d.porId.get(b.localId) ? 'Hoje em ' + d.porId.get(b.localId).nome : 'Sem lugar' })),
+  /* ---------- Horário no setor (P-72, 01/12/2026): primeiro o horário; nele entram cargo, patrimônio e produto ---------- */
+  /** Deixa à vista o horário do setor e o grupo (cargos, patrimonio ou produtos) dentro dele. */
+  function mostrarNoHorario(l, hid, qual) { mostrarLugar(l.id); abertos.add('h:' + l.id + ':' + hid); if (qual) abertos.add('g:' + l.id + ':' + hid + ':' + qual); selecionado = 'h:' + l.id + ':' + hid; }
+  function vincularHorario(l) {
+    const ja = new Set(horariosDoLugar(l)); const marcados = new Set();
+    U.dialogo({
+      titulo: 'Vincular horário em ' + l.nome, cor: cor(), corTexto: COR_TEXTO,
+      montar: (form) => {
+        const q = el('fieldset', 'compras-fieldset'); q.append(el('legend', null, 'Horário / Escala'));
+        const lista = el('div', 'compras-vinculos-lista'); lista.setAttribute('role', 'group'); lista.setAttribute('aria-label', 'Horários / escalas para ' + l.nome);
+        const pintar = () => {
+          const hs = todosHorarios().filter((h) => h.ativo && !ja.has(h.id));
+          lista.replaceChildren(...hs.map((h) => { const x = U.interruptor(h.nome, marcados.has(h.id), textoDoHorario(h)); x.input.onchange = () => { if (x.input.checked) marcados.add(h.id); else marcados.delete(h.id); }; return x; }));
+          if (!hs.length) lista.append(U.nota(ja.size ? 'Todos os horários / escalas ativos já estão em ' + l.nome + '. Use "Novo Horário / Escala".' : 'Nenhum horário / escala cadastrado. Use "Novo Horário / Escala".'));
+        };
+        pintar(); q.append(lista);
+        const rodape = el('div', 'compras-form-rodape'); rodape.append(U.botaoTitulo('Novo Horário / Escala', 'Criar horário / escala', () => editarHorario(null, (h) => { marcados.add(h.id); pintar(); })));
+        form.append(q, rodape, U.nota('Depois, no horário, vincule o cargo, o patrimônio e o produto. Um setor pode ter vários horários.'));
+      },
+      salvar: () => {
+        if (!marcados.size) return 'Marque pelo menos um horário / escala.';
+        if (!gravarVinculos(l, (v) => ({ ...v, horarios: [...v.horarios, ...marcados] }))) return NAO_SALVOU;
+        const primeiro = [...marcados][0]; mostrarNoHorario(l, primeiro);
+        U.avisar(marcados.size === 1 ? horarioPorId(primeiro).nome + ' em ' + l.nome + '.' : marcados.size + ' horários em ' + l.nome + '.'); render();
+      },
+    });
+  }
+  /** Tira o horário do setor só quando ele está vazio: os cargos, o patrimônio e os produtos dele saem antes (nada some sem querer). */
+  function tirarHorario(l, hid, d) {
+    const h = horarioPorId(hid); const nome = h ? h.nome : 'o horário';
+    const n = l.postos.filter((p) => p.horarioId === hid).length + bensNoHorario(l, hid, d).length + produtosNoHorario(l, hid, d).length;
+    if (n) { U.avisar('Tire antes os cargos, o patrimônio e os produtos de ' + nome + ' em ' + l.nome + '.'); return; }
+    U.confirmar('Tirar ' + nome + ' de ' + l.nome + '?', 'O horário / escala continua no cadastro; só deixa de estar neste setor.', 'Tirar', () => {
+      if (!gravarVinculos(l, (v) => { const b = { ...v.bensPorHorario }; const p = { ...v.produtosPorHorario }; delete b[hid]; delete p[hid]; return { horarios: v.horarios.filter((x) => x !== hid), bensPorHorario: b, produtosPorHorario: p }; })) return NAO_SALVOU;
+      selecionado = 'l:' + l.id; U.avisar(nome + ' saiu de ' + l.nome + '.'); render(); return null;
+    }, { cor: cor(), corTexto: COR_TEXTO });
+  }
+  /** Tira o bem ou o produto SÓ deste horário: ele continua no setor (e nos outros horários onde estiver). */
+  function tirarDoHorario(l, hid, qual, id, nome) {
+    const campo = qual === 'bem' ? 'bensPorHorario' : 'produtosPorHorario'; const h = horarioPorId(hid);
+    U.confirmar('Tirar ' + nome + ' de ' + (h ? h.nome : 'este horário') + '?', (qual === 'bem' ? 'O bem continua em ' : 'O produto continua em ') + l.nome + ' e nos outros horários onde estiver.', 'Tirar', () => {
+      if (!gravarVinculos(l, (v) => ({ ...v, [campo]: { ...v[campo], [hid]: (v[campo][hid] || []).filter((x) => x !== String(id)) } }))) return NAO_SALVOU;
+      selecionado = 'g:' + l.id + ':' + hid + ':' + (qual === 'bem' ? 'patrimonio' : 'produtos'); U.avisar(nome + ' saiu do horário.'); render(); return null;
+    }, { cor: cor(), corTexto: COR_TEXTO });
+  }
+
+  /* ---------- Patrimônio: o bem tem um lugar só (localId do próprio bem); no setor, entra em um ou mais horários ---------- */
+  function vincularBens(l, d, hid) {
+    const noHorario = new Set(bensNoHorario(l, hid, d).map((b) => String(b.id)));
+    let lista = []; try { lista = PRD().patrimonio.dados.bens.filter((b) => b.ativo !== false && !noHorario.has(String(b.id))); } catch (e) { lista = []; }
+    const h = horarioPorId(hid); const onde = (h ? h.nome + ' · ' : '') + l.nome;
+    U.seletorArvore({ titulo: 'Vincular patrimônio em ' + onde, cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar bem', iconeFolha: U.svg(ICONE_BEM), vazio: 'Nenhum bem ativo fora deste horário em RET - Patrimônios.',
+      nos: () => lista.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')).map((b) => ({ id: b.id, nome: b.nome || 'Bem', ativo: true, folha: true, semEstado: true, conta: b.localId === l.id ? 'Já em ' + l.nome + ', em outro horário ou sem horário' : b.localId && d.porId.get(b.localId) ? 'Hoje em ' + d.porId.get(b.localId).nome : 'Sem lugar' })),
       marcados: new Set(),
       aoConfirmar: (ids) => {
         const escolhidos = lista.filter((b) => ids.has(b.id)); if (!escolhidos.length) return;
-        const movidos = escolhidos.filter((b) => b.localId);
+        const movidos = escolhidos.filter((b) => b.localId && b.localId !== l.id); const semLugar = escolhidos.filter((b) => b.localId !== l.id);
         const gravar = () => {
-          if (!PRD().patrimonio.transacao((dd) => { dd.bens.filter((b) => ids.has(b.id)).forEach((b) => { b.localId = l.id; b.atualizadoEm = new Date().toISOString(); }); })) return NAO_SALVOU;
-          mostrarLugar(l.id); abertos.add('g:' + l.id + ':patrimonio'); U.avisar(escolhidos.length + (escolhidos.length === 1 ? ' bem em ' : ' bens em ') + l.nome + '.'); render(); return null;
+          const antes = LT().lugares().find((x) => x.id === l.id);
+          if (!gravarVinculos(l, (v) => ({ ...v, horarios: v.horarios.includes(hid) ? v.horarios : [...v.horarios, hid], bensPorHorario: { ...v.bensPorHorario, [hid]: [...(v.bensPorHorario[hid] || []), ...escolhidos.map((b) => String(b.id))] } }))) return NAO_SALVOU;
+          const fora = new Set(semLugar.map((b) => b.id));
+          if (fora.size && !PRD().patrimonio.transacao((dd) => { dd.bens.filter((b) => fora.has(b.id)).forEach((b) => { b.localId = l.id; b.atualizadoEm = new Date().toISOString(); }); })) {
+            LT().definirVinculosPorHorario(l.id, antes); return NAO_SALVOU;
+          }
+          mostrarNoHorario(l, hid, 'patrimonio'); U.avisar(escolhidos.length + (escolhidos.length === 1 ? ' bem em ' : ' bens em ') + onde + '.'); render(); return null;
         };
         if (movidos.length) U.confirmar('Mudar o lugar de ' + movidos.length + (movidos.length === 1 ? ' bem?' : ' bens?'), 'O bem tem um lugar só: ' + movidos.map((b) => b.nome + ' sai de ' + ((d.porId.get(b.localId) || {}).nome || 'onde estava')).join('; ') + '.', 'Mudar', gravar, { cor: cor(), corTexto: COR_TEXTO });
         else { const e = gravar(); if (e) U.avisar(e); }
       } });
   }
-  function tirarBem(l, b) {
-    U.confirmar('Tirar ' + (b.nome || 'o bem') + ' de ' + l.nome + '?', 'O bem fica sem lugar até ser ligado a outro.', 'Tirar', () => {
-      if (!PRD().patrimonio.transacao((dd) => { const x = dd.bens.find((y) => y.id === b.id); if (x) { x.localId = ''; x.atualizadoEm = new Date().toISOString(); } })) return NAO_SALVOU;
-      selecionado = 'g:' + l.id + ':patrimonio'; U.avisar((b.nome || 'Bem') + ' saiu de ' + l.nome + '.'); render(); return null;
-    }, { cor: cor(), corTexto: COR_TEXTO });
-  }
 
-  /* ---------- Produtos: vários lugares (lugarIds do próprio produto, no cadastro de Produtos) ---------- */
+  /* ---------- Produtos: vários lugares (lugarIds do próprio produto, no cadastro de Produtos); no setor, entra em um ou mais horários ---------- */
   /** Grava os lugares de um produto. O catálogo fica no servidor: grava lá, com a versão aberta (como o cadastro do produto). */
   function gravarLugaresDoProduto(p, ids) {
     const S = CD(); const P = window.CicluzProdutos;
     if (!S.emModoServidor() || !P || !P.conectado()) return Promise.reject(new Error(S.emModoServidor() ? 'Sem conexão com o servidor: o cadastro de produtos só grava conectado.' : 'Os produtos ainda estão sendo levados para o servidor. Peça ao administrador para abrir o S2 e tente de novo.'));
     return P.editar({ ...p, lugarIds: ids });
   }
-  function vincularProdutos(l, d) {
-    let lista = []; try { const S = CD(); const nos = window.CicluzProdutoImportacao.nosDaArvore(S.arvoreLocais()); lista = S.dados.produtos.filter((p) => p.status !== 'inativo' && !S.lugaresDoProduto(p, nos).includes(l.id)).map((p) => ({ p, lugares: S.lugaresDoProduto(p, nos) })); } catch (e) { lista = []; }
-    U.seletorArvore({ titulo: 'Vincular produto em ' + l.nome, cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar produto', iconeFolha: U.svg(ICONE_PRODUTO), vazio: 'Nenhum produto ativo fora deste lugar.',
+  function vincularProdutos(l, d, hid) {
+    const noHorario = new Set(produtosNoHorario(l, hid, d).map((p) => String(p.id))); const h = horarioPorId(hid); const onde = (h ? h.nome + ' · ' : '') + l.nome;
+    let lista = []; try { const S = CD(); const nos = window.CicluzProdutoImportacao.nosDaArvore(S.arvoreLocais()); lista = S.dados.produtos.filter((p) => p.status !== 'inativo' && !noHorario.has(String(p.id))).map((p) => ({ p, lugares: S.lugaresDoProduto(p, nos) })); } catch (e) { lista = []; }
+    U.seletorArvore({ titulo: 'Vincular produto em ' + onde, cores: { cor: cor(), corTexto: COR_TEXTO }, rotuloBusca: 'Buscar produto', iconeFolha: U.svg(ICONE_PRODUTO), vazio: 'Nenhum produto ativo fora deste horário.',
       nos: () => lista.slice().sort((a, b) => nomeDoProduto(a.p).localeCompare(nomeDoProduto(b.p), 'pt-BR')).map(({ p, lugares }) => ({ id: p.id, nome: nomeDoProduto(p), ativo: true, folha: true, semEstado: true, conta: lugares.length ? lugares.map((id) => (d.porId.get(id) || {}).nome).filter(Boolean).join(', ') : 'Sem lugar' })),
       marcados: new Set(),
       aoConfirmar: (ids) => {
         const escolhidos = lista.filter((x) => ids.has(x.p.id)); if (!escolhidos.length) return;
-        Promise.allSettled(escolhidos.map((x) => gravarLugaresDoProduto(x.p, [...x.lugares, l.id]))).then((r) => {
-          const ok = r.filter((x) => x.status === 'fulfilled').length; const erro = r.find((x) => x.status === 'rejected');
-          mostrarLugar(l.id); abertos.add('g:' + l.id + ':produtos');
-          U.avisar((ok ? ok + (ok === 1 ? ' produto em ' : ' produtos em ') + l.nome + '.' : '') + (erro ? ' Não gravou: ' + (erro.reason && erro.reason.message || 'erro') : ''));
+        // quem ainda não está no setor entra nele primeiro (no servidor); só o que ficou no setor entra no horário
+        Promise.allSettled(escolhidos.map((x) => (x.lugares.includes(l.id) ? Promise.resolve() : gravarLugaresDoProduto(x.p, [...x.lugares, l.id])).then(() => x.p.id))).then((r) => {
+          const ok = r.filter((x) => x.status === 'fulfilled').map((x) => String(x.value)); const erro = r.find((x) => x.status === 'rejected');
+          const gravou = ok.length && gravarVinculos(l, (v) => ({ ...v, horarios: v.horarios.includes(hid) ? v.horarios : [...v.horarios, hid], produtosPorHorario: { ...v.produtosPorHorario, [hid]: [...(v.produtosPorHorario[hid] || []), ...ok] } }));
+          mostrarNoHorario(l, hid, 'produtos');
+          U.avisar((gravou ? ok.length + (ok.length === 1 ? ' produto em ' : ' produtos em ') + onde + '.' : ok.length ? 'Entraram no setor, mas não no horário: ' + NAO_SALVOU : '') + (erro ? ' Não gravou: ' + (erro.reason && erro.reason.message || 'erro') : ''));
           render();
         });
       } });
-  }
-  function tirarProduto(l, p, d) {
-    U.confirmar('Tirar ' + nomeDoProduto(p) + ' de ' + l.nome + '?', 'O produto continua nos outros lugares dele.', 'Tirar', () => {
-      let lugares = []; try { lugares = CD().lugaresDoProduto(p); } catch (e) { lugares = []; }
-      gravarLugaresDoProduto(p, lugares.filter((id) => id !== l.id)).then(() => { selecionado = 'g:' + l.id + ':produtos'; U.avisar(nomeDoProduto(p) + ' saiu de ' + l.nome + '.'); render(); }, (e) => U.avisar('Não gravou: ' + (e.message || 'erro')));
-      return null;
-    }, { cor: cor(), corTexto: COR_TEXTO });
   }
 
   /* ---------- BARRA (Rodrigo, 29/11/2026) ----------
@@ -897,7 +975,7 @@
       linha.title = (x.pessoa ? x.pessoa.name : 'Sem pessoa') + ' — ' + nomeCargo + ' — ' + resumo;
       linha.setAttribute('aria-label', linha.title);
       linha.append(rot, trilho);
-      const abrirCargo = () => { prefs.visao = 'organograma'; guardarPrefs(); mostrarLugar(x.l.id); abertos.add('g:' + x.l.id + ':cargos'); abertos.add('p:' + x.p.id); selecionado = 'p:' + x.p.id; render(); };
+      const abrirCargo = () => { prefs.visao = 'organograma'; guardarPrefs(); if (x.p.horarioId) mostrarNoHorario(x.l, x.p.horarioId, 'cargos'); else mostrarLugar(x.l.id); abertos.add('p:' + x.p.id); selecionado = 'p:' + x.p.id; render(); };
       linha.onclick = abrirCargo; linha.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); abrirCargo(); } };
       caixa.append(linha);
     });

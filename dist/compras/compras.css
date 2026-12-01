@@ -1236,7 +1236,6 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-mapa-area:focus-visible { border-color: var(--menu-accent); }
 .org-mapa-svg { display: block; margin: 0 auto; font-family: Montserrat, Arial, sans-serif; }
 .org-mapa-ligacao { fill: none; stroke: color-mix(in srgb, var(--no-cor, var(--menu-accent)) 55%, transparent); stroke-width: 2; }
-.org-mapa-ligacao.falta { stroke-dasharray: 4 4; }
 .org-mapa-no { cursor: pointer; touch-action: none; }
 /* Área com as cores invertidas (Rodrigo, 29/11/2026): bloco na cor da área, sigla em quadradinho branco com a letra na cor da área. */
 .org-mapa-no.area .org-mapa-caixa { fill: var(--no-cor); stroke: var(--no-cor); }
@@ -1268,13 +1267,11 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-mapa-no:not(.tipo-lugar, .tipo-loja) .org-mapa-id { fill: color-mix(in srgb, var(--muted, #6e6e73) 18%, transparent); }
 .org-mapa-no.aberto .org-mapa-caixa { stroke: color-mix(in srgb, var(--menu-accent) 55%, var(--layout-line, #dedee3)); }
 .org-mapa-icone { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.org-mapa-no:not(.tipo-lugar, .tipo-loja, .tipo-falta) .org-mapa-icone { stroke: var(--muted, #6e6e73); }
-.org-mapa-no.tipo-falta .org-mapa-icone { stroke: #dc2626; }
+.org-mapa-no:not(.tipo-lugar, .tipo-loja) .org-mapa-icone { stroke: var(--muted, #6e6e73); }
 .org-mapa-sigla { fill: #fff; font-size: 10.5px; font-weight: 700; }
 .org-mapa-nome { fill: var(--layout-ink, #27272a); font-size: 13px; font-weight: 600; }
 .org-mapa-no.tipo-loja .org-mapa-nome { font-size: 15px; font-weight: 700; }
 .org-mapa-meta { fill: var(--muted, #6e6e73); font-size: 11px; font-weight: 500; }
-.org-mapa-no.tipo-falta .org-mapa-meta, .org-mapa-no.tipo-falta .org-mapa-nome { fill: #dc2626; }
 .org-mapa-no.tipo-vaga .org-mapa-nome { fill: var(--muted, #6e6e73); }
 /* Tela estreita: o nome do tópico ocupa a linha de cima e os botões descem para a linha de baixo (nada fica por cima do nome). */
 @media (max-width: 480px) {

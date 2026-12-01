@@ -133,7 +133,11 @@ function moverLugar(id,novoPaiId,antesDeId){const n=acharNoPorId(id);const paiAn
  const antes=structuredClone(tree);const lista=paiAntes?paiAntes.children:tree;lista.splice(lista.indexOf(n),1);
  const destino=novoPai?(novoPai.children=novoPai.children||[]):tree;const ix=antesDeId?destino.findIndex(x=>x.id===antesDeId):-1;destino.splice(ix<0?destino.length:ix,0,n);
  if(gravarArvore())return{ok:true};tree=antes;return{ok:false,motivo:'Não foi possível salvar neste aparelho. Nada foi alterado.'}}
-window.CicluzLocationTree={moverLugar,cargosDaArea,definirCargosDaArea,areasComCargos,postosDe,definirPostos,lugares,editarLugar,definirNoOrganograma,NIVEIS:levels,seletor:seletorDeLocais,campo:campoDeLocais,janelaUnica,caminhoDe,idPorNome,nomeDe,mesmoNome:(a,b)=>dobrarNome(a)===dobrarNome(b)};
+/** Vínculos por horário do setor (Rodrigo, 01/12/2026 — P-72): horarios = horários / escalas ligados ao setor, em ordem; bensPorHorario e produtosPorHorario =
+ *  { horarioId: [ids] }. O bem continua com o lugar dele (bem.localId) e o produto com os lugares dele (lugarIds): quem lê filtra pelo lugar atual.
+ *  Só setor e subsetor. Grava os três juntos; se não gravar, volta como estava. */
+function definirVinculosPorHorario(id,{horarios,bensPorHorario,produtosPorHorario}){const n=acharNoPorId(id);if(!n||n.tipo!=='setor')return false;const antes={horarios:n.horarios,bensPorHorario:n.bensPorHorario,produtosPorHorario:n.produtosPorHorario};const limpar=m=>Object.fromEntries(Object.entries(m||{}).map(([h,ids])=>[h,[...new Set((ids||[]).map(String))]]).filter(([,ids])=>ids.length));n.horarios=[...new Set((horarios||[]).map(String).filter(Boolean))];n.bensPorHorario=limpar(bensPorHorario);n.produtosPorHorario=limpar(produtosPorHorario);if(gravarArvore())return true;Object.assign(n,antes);return false}
+window.CicluzLocationTree={moverLugar,definirVinculosPorHorario,cargosDaArea,definirCargosDaArea,areasComCargos,postosDe,definirPostos,lugares,editarLugar,definirNoOrganograma,NIVEIS:levels,seletor:seletorDeLocais,campo:campoDeLocais,janelaUnica,caminhoDe,idPorNome,nomeDe,mesmoNome:(a,b)=>dobrarNome(a)===dobrarNome(b)};
 /* Editor de área, setor e subsetor em formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): janela do sistema (U.dialogo) com grupos de título pequeno
    acima e quadro de linhas de 52 px. Dados (nome e situação), Identificador (modo, 3 caracteres, cor, paleta, ícones e prévia) e Cargos. As peças vêm de CicluzTransferencias.pecas, que
    carrega depois deste arquivo: são lidas só ao abrir. A cor da janela é a da origem; a cor do item aparece na prévia. Antes: janela própria com rótulo em cima, cabeçalho próprio e cartões. */
@@ -149,12 +153,12 @@ function editor(node,pool,level,parent,aoSalvar,excluir,opcoes={}){const U=windo
  const historyKey='cicluz-custom-colors-v1';let history=[];try{history=JSON.parse(localStorage.getItem(historyKey)||'[]').filter(v=>/^#[0-9a-f]{6}$/i.test(v))}catch{}
  const remember=()=>{if(!swatches.includes(color.value)&&!history.includes(color.value)){history.push(color.value);try{localStorage.setItem(historyKey,JSON.stringify(history))}catch{}}};
  const nota=texto=>{const n=document.createElement('small');n.className='profiles-note';n.textContent=texto;return n};
- U.dialogo({titulo:tituloBase,subtitulo:document.querySelector('.view.show .head p')?.textContent||document.getElementById('crumb')?.textContent||'',classe:'compras-form-padrao transferencia-tela',cor:'var(--section-accent,#ef4444)',corTexto:'var(--section-text,#9c1c1c)',
+ const subtitulo=opcoes.subtitulo||document.querySelector('.view.show .head p')?.textContent||document.getElementById('crumb')?.textContent||'';U.dialogo({titulo:tituloBase,subtitulo,classe:'compras-form-padrao transferencia-tela',cor:'var(--section-accent,#ef4444)',corTexto:'var(--section-text,#9c1c1c)',
   montar:(form,d)=>{tituloJanela=d.querySelector('h2');
    name=document.createElement('input');name.required=true;name.maxLength=120;name.value=node?.name||opcoes.nome||'';
    const linhaSit=linha('Situação '+(fem?'da área':level===2?'do setor':'do subsetor'),chave(nivel+(fem?' ativa':' ativo'),ativo,fem?['Ativa','Inativa']:['Ativo','Inativo'],v=>{ativo=v}));
    /* Dentro de uma área (P-72): escolher se o novo é área ou setor; trocar reabre a janela com o nome já digitado. */
-    const linhaTipo=!node&&opcoes.escolherTipo?linha('Tipo',chave('Área',level===1,['Área','Setor'],v=>{d.close();editor(null,pool,v?1:2,parent,aoSalvar,excluir,{escolherTipo:true,nome:name.value})})):null;
+    const linhaTipo=!node&&opcoes.escolherTipo?(()=>{const ch=U.chips([['area','Área'],['setor','Setor']],level===1?'area':'setor',v=>{d.close();editor(null,pool,v==='area'?1:2,parent,aoSalvar,excluir,{escolherTipo:true,nome:name.value,subtitulo})});ch.setAttribute('aria-label','Área ou setor');return linha('Área ou setor',ch)})():null;
     const qDados=quadro(...(linhaTipo?[linhaTipo]:[]),linhaDe('Nome '+(fem?'da ':'do ')+nomeNivel+' *',name),linhaSit,nota('Inativo não aparece para novos vínculos; o histórico é mantido.'+(level>1?' Cargos, patrimônio e produtos deste lugar se ligam no DES - Organograma Multifuncional.':'')));
    const temp=document.createElement('div');identifier=CicluzIdentity.controls(temp,{identityMode:node?.identityMode||'text',sigla:node?(node.sigla||initials(node)):''},()=>refresh(),{suggest:()=>name.value});
    identifier.code.addEventListener('input',()=>identifier.code.setCustomValidity(''));
