@@ -175,8 +175,6 @@
   let ordem = {};
   try { const p = JSON.parse(localStorage.getItem(CHAVE_ORDEM) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) ordem = p; } catch (e) { /* ordem do cadastro */ }
   const guardarOrdem = () => { try { if (Object.keys(ordem).length) localStorage.setItem(CHAVE_ORDEM, JSON.stringify(ordem)); else localStorage.removeItem(CHAVE_ORDEM); } catch (e) { /* só nesta visita */ } };
-  /** Para onde vai o próximo toque da setinha de cada tópico ('abrir' ou 'fechar'). */
-  const direcao = new Map();
   const caminho = () => (typeof menuCrumb === 'function' ? menuCrumb(2, 'Cadastros Geral Colaboradores', 'DES - Organograma Multifuncional') : 'Saídas · Despesas / Cadastros Geral Colaboradores / DES - Organograma Multifuncional');
   const ICONE_RELOGIO = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
   const ICONE_BEM = '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
@@ -266,13 +264,13 @@
       const zoomBox = el('div', 'org-mapa-zoom'); zoomBox.append(redondo('Diminuir o organograma', '<path d="M5 12h14"/>', () => zoom(prefs.zoom - 0.1)), el('span', 'org-mapa-zoom-valor', Math.round(prefs.zoom * 100) + '%'), redondo('Aumentar o organograma', '<path d="M12 5v14M5 12h14"/>', () => zoom(prefs.zoom + 0.1)));
       const geral = el('div', 'org-mapa-geral');
       const planoLoja = planoDaSetinha(arvore);
-      if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma (cada toque é um passo: abre nível por nível e depois fecha até voltar ao começo)', SETAS_CICLO, () => passoDaSetinha(arvore)));
+      if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma (cada toque abre mais um nível; com tudo aberto, recolhe tudo e recomeça)', SETAS_CICLO, () => passoDaSetinha(arvore)));
       if (Object.keys(posicoes).length || Object.keys(ordem).length) geral.append(redondo('Arrumar sozinho (desfaz o que foi arrastado)', '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', arrumarSozinho));
       barra.append(geral, zoomBox);
       corpo.append(barra, barraDoTopico(todos.get(selecionado), d), desenhar(arvore, todos, d));
     }
     sec.append(corpo);
-    const texto = 'Tudo vem dos cadastros: aqui só se escolhe e liga. Toque no bloco para expandir um nível (com tudo aberto, recolhe); o + na borda cria um lugar ao lado ou dentro; dois toques abrem o cadastro; segure e arraste para mover no desenho. A Barra mostra o horário de cada pessoa no dia.';
+    const texto = 'Tudo vem dos cadastros: aqui só se escolhe e liga. Toque no bloco para expandir mais um nível (com tudo aberto, recolhe tudo); o + na borda cria um lugar ao lado ou dentro; dois toques abrem o cadastro; segure e arraste para mudar de ordem, soltar no desenho ou passar para outra linha (outro setor ou área). A Barra mostra o horário de cada pessoa no dia.';
     tela.body.replaceChildren(U.infoDaLista(sec, texto, 'organograma-multifuncional'));
     const area = tela.body.querySelector('.org-mapa-area'); const alvo = area && area.querySelector('.org-mapa-no.selecionado');
     if (alvo) { const a = area.getBoundingClientRect(); const b = alvo.getBoundingClientRect(); if (b.left < a.left || b.right > a.right) area.scrollLeft += b.left - a.left - (a.width - b.width) / 2; }
@@ -323,28 +321,25 @@
     return barra;
   }
 
-  /** Expandir (Rodrigo, 29/11/2026): cada toque no bloco abre mais um nível embaixo dele (lugares, grupos, cargos, até as pessoas); com tudo aberto,
-   *  cada toque fecha um nível, de baixo para cima, até ficar só o bloco, e recomeça. O botão cinza do topo faz o mesmo com a loja inteira.
-   *  Devolve null quando não há o que abrir. */
+  /** Expandir (Rodrigo, 01/12/2026 — supera o "recolhe um nível por toque" de 29/11): cada toque no bloco abre mais um nível embaixo dele
+   *  (lugares, grupos, cargos, até as pessoas); com tudo aberto, o toque seguinte recolhe TUDO o que está embaixo dele de uma vez (fica só o
+   *  bloco) e o ciclo recomeça. O botão cinza do topo faz o mesmo com o organograma inteiro. Devolve null quando não há o que abrir. */
   function planoDaSetinha(t) {
     const nos = []; (function ver(n, nv) { nos.push([n, nv]); n.filhos.forEach((f) => ver(f, nv + 1)); })(t, 0);
     const abrivel = ([n]) => podeAbrir(n) && n.temFilhos;
     const fechados = nos.filter((x) => abrivel(x) && !abertos.has(x[0].id));
+    if (fechados.length) { const nv = Math.min(...fechados.map((x) => x[1])); return { dir: 'abrir', alvos: fechados.filter((x) => x[1] === nv).map((x) => x[0].id) }; }
     const jaAbertos = nos.filter((x) => abrivel(x) && abertos.has(x[0].id));
-    if (!fechados.length && !jaAbertos.length) return null;
-    let dir = direcao.get(t.id) || 'abrir';
-    if (dir === 'abrir' && !fechados.length) dir = 'fechar'; else if (dir === 'fechar' && !jaAbertos.length) dir = 'abrir';
-    const nv = dir === 'abrir' ? Math.min(...fechados.map((x) => x[1])) : Math.max(...jaAbertos.map((x) => x[1]));
-    return { dir, alvos: (dir === 'abrir' ? fechados : jaAbertos).filter((x) => x[1] === nv).map((x) => x[0].id) };
+    return jaAbertos.length ? { dir: 'fechar', alvos: jaAbertos.map((x) => x[0].id) } : null;
   }
   function passoDaSetinha(t) {
     const plano = planoDaSetinha(t); if (!plano) return;
     plano.alvos.forEach((id) => (plano.dir === 'abrir' ? abertos.add(id) : abertos.delete(id)));
-    direcao.set(t.id, plano.dir); render(); focarDesenho();
+    render(); focarDesenho();
   }
   /* Setas (30/11/2026): seta para baixo só expande, seta para cima só recolhe; as duas setas juntas (botão do topo) fazem o ciclo inteiro. */
   const SETAS_CICLO = '<path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/>';
-  const rotuloSetinha = (plano) => (plano.dir === 'abrir' ? 'Expandir mais um nível' : 'Recolher um nível');
+  const rotuloSetinha = (plano) => (plano.dir === 'abrir' ? 'Expandir mais um nível' : 'Recolher tudo');
   /** "+" delicado na borda do bloco (aparece com o mouse em cima e no bloco selecionado): à direita, um lugar novo ao lado (mesmo nível, mesmo
    *  pai); embaixo, um lugar novo dentro. Abre o próprio cadastro DES - Área / Setor. */
   const podeCriarDentro = (t) => t.tipo === 'loja' || (t.tipo === 'lugar' && t.ref.nivel < 4);
@@ -371,7 +366,7 @@
     const pos = L().calcular(arvore, 'organograma', { recolhidos: new Set(), hgap: 44, vgap: 12 });
     const M = 16; const R = Math.min(20, Math.max(12, 12 / prefs.zoom)); /* área de toque do "+" com 24 px na tela no zoom pequeno; o desenho do botão é menor (delicado) */
     const area = el('div', 'org-mapa-area'); area.tabIndex = 0; area.setAttribute('role', 'tree');
-    area.setAttribute('aria-label', 'Organograma da loja. Enter: expandir mais um nível (com tudo aberto, recolhe um); +: novo lugar dentro; menos: tirar do organograma; F2: editar. Segure e arraste um bloco para mudar de lugar no desenho.');
+    area.setAttribute('aria-label', 'Organograma da loja. Enter: expandir mais um nível (com tudo aberto, recolhe tudo); +: novo lugar dentro; menos: tirar do organograma; F2: editar. Segure e arraste um bloco para mudar de ordem ou passar para outra linha.');
     const s = (tag, at = {}) => { const e = document.createElementNS(NS, tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
     // Posição: a automática mais o que foi arrastado no tópico e nos de cima dele.
     const pai = new Map(); (function ver(n) { n.filhos.forEach((f) => { pai.set(f.id, n.id); ver(f); }); })(arvore);
@@ -519,7 +514,7 @@
     return area;
   }
   function focarDesenho() { const area = tela && tela.body.querySelector('.org-mapa-area'); if (area) area.focus({ preventScroll: true }); }
-  /** Tocar: seleciona e expande (ou recolhe) um nível do que está dentro. */
+  /** Tocar: seleciona e expande mais um nível do que está dentro (com tudo aberto, recolhe tudo). */
   function tocar(t) { selecionado = t.id; if (planoDaSetinha(t)) passoDaSetinha(t); else { render(); focarDesenho(); } }
 
   /* ---------- Lugares: do cadastro DES - Área / Setor ---------- */
