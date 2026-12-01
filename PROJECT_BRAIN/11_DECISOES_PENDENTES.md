@@ -586,3 +586,10 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 **Plano:** F1 ciclos dos equipamentos e equivalência dos utensílios · F2 locais e vínculos · F3 ficha (massa base, peso unitário, equipamento principal) · F4 pedido/estoque/ordem · F5 motor de ciclo · F6 cronograma · depois canais/preço e nutrição (TBCA).
 **Respondido (Zé, 01/12/2026, segunda rodada):** (a) "sócio" = a **"Empresa do mesmo grupo"** de hoje; (b) mínimo/máximo **só o do Compras**; (c) TBCA: **a empresa baixa o arquivo, o sistema importa** (até lá, TACO); (d) "estou ciente": **só administrador ou quem gerencia a produção**.
 **F2 feita (01/12/2026):** MER - Locais de Produção (cozinha, unidade, unificada/individual, unidades atendidas) e Regra por vínculo; Local de produção no produto; mínimo/máximo lidos do Compras.
+
+### P-66 — Abertura: hardware só com o nome, horário em linha própria, 01/12/2026
+**Quem decidiu:** Washington (viu o hardware com a hora na Abertura e o subgrupo sem horário no cadastro); o Rodrigo ainda não confirmou.
+
+- **Hardware = só o nome da máquina**, sem horário e sem a letra do turno (o 1M/1T já aparece na linha do subgrupo). **Horário de funcionamento** vira linha própria, conferida pelo dia: segunda a domingo e **feriado**. **Feito** (segunda a domingo); **feriado não**: falta o cadastro de feriados (cadastro nosso).
+- No cadastro do subgrupo, a seção Horário de funcionamento passa a dizer que, sem horário escolhido, vale o de Horários Empresa (era a causa de "não tem o horário" no cadastro).
+- **Pergunta aberta:** criar agora o cadastro de feriados (datas) para a Abertura escolher a faixa "Feriado" nesses dias? E a faixa do feriado substitui a do dia da semana (dúvida 6)?

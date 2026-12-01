@@ -3,7 +3,7 @@
  * O roteiro da abertura (texto de reforço do Washington): escolher o grupo de vendas e o subgrupo (1M, 1T, 2M…), o sistema recupera o resto
  * (o hardware do subgrupo com o horário do dia), o operador confere o valor inicial e, ao confirmar, nasce um registro de
  * caixa com um IDENTIFICADOR ÚNICO, no formato proposto pelo texto: CX-AAAAMMDD-<subgrupo>-NNN (ex.: CX-20261127-1M-001).
- * O hardware aparece como TNP-PC-CXPDV-1-06:00as13:51-M (hardware, horário do dia da semana em Horários Empresa, letra do turno do subgrupo).
+ * O hardware aparece só com o NOME da máquina (TNP-PC-CXPDV-1); o horário do dia da semana vem numa linha própria (Washington, 01/12/2026; antes era TNP-PC-CXPDV-1-06:00as13:51-M).
  * Na casca, o subgrupo de PDV (nome no formato "1M", "2T"…) aponta para a conta de posto "Caixa 1M" (contaId cx-1m) que recebe o malote;
  * esse elo é pelo código do nome do subgrupo, só enquanto não há backend (o vínculo por id fica para depois, PROJECT_BRAIN/11).
  */
@@ -85,12 +85,12 @@
     return { abre: faixas[0].abre, fecha: faixas[faixas.length - 1].fecha };
   }
 
-  /** O hardware como a Abertura o mostra: <hardware>-<abre>as<fecha>-<turno>, ex.: TNP-PC-CXPDV-1-06:00as13:51-M. Sem horário cadastrado, sai sem a parte do horário; sem hardware, vazio. */
-  function rotuloDoHardware({ hardware, faixa, letra }) {
-    const h = String(hardware == null ? '' : hardware).trim();
-    if (!h) return '';
-    return [h, faixa ? faixa.abre + 'as' + faixa.fecha : '', String(letra == null ? '' : letra).toUpperCase()].filter(Boolean).join('-');
+  /** A linha de horário da Abertura: "Segunda-feira: 06:00 às 13:51"; sem faixa no dia, "Segunda-feira: sem horário cadastrado". */
+  function textoDoHorarioDoDia(nomeDoDia, faixa) {
+    const dia = String(nomeDoDia || 'Hoje').trim();
+    const h = faixa ? horarioDeReferencia(faixa.abre, faixa.fecha) : '';
+    return dia + ': ' + (h || 'sem horário cadastrado');
   }
 
-  return { HORA, TURNOS, postoDoSubgrupo, sufixoDoSubgrupo, codigoDoCaixa, horarioDeReferencia, faixaDoDia, faixaDoHorario, rotuloDoHardware };
+  return { HORA, TURNOS, postoDoSubgrupo, sufixoDoSubgrupo, codigoDoCaixa, horarioDeReferencia, faixaDoDia, faixaDoHorario, textoDoHorarioDoDia };
 }));

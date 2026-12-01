@@ -1,8 +1,8 @@
 /*
  * Caixa — Abertura (casca), em formulário linha por linha (padrão da Nova Transferência: grupo, quadro, linhas).
  * Refeita em 27/11/2026 (pedido do Washington, com o roteiro da abertura); desde 29/11/2026 (Rodrigo) o grupo de vendas e o subgrupo (1M, 1T, 2M…)
- * são escolhidos na tela do grupo, no Criar / Lançar (vendas.js), e aqui só aparecem. Com o subgrupo aparece só o HARDWARE dele, no formato TNP-PC-CXPDV-1-06:00as13:51-M:
- * o computador do subgrupo, o horário cadastrado em Horários Empresa para o DIA DA SEMANA de hoje e a letra do turno do subgrupo (M ou T).
+ * são escolhidos na tela do grupo, no Criar / Lançar (vendas.js), e aqui só aparecem. Com o subgrupo aparecem duas linhas: o HARDWARE (só o nome da máquina, ex.: TNP-PC-CXPDV-1)
+ * e o HORÁRIO DE FUNCIONAMENTO do dia da semana de hoje (Horários Empresa, ou o horário próprio do subgrupo), em linha separada (Washington, 01/12/2026).
  * Depois de escolher a maquininha aparece o lacre do malote. Não há mais Estabelecimento, Operador, Horário de referência nem Responsável,
  * Supervisor e Usuário logado na tela (quem opera e quem supervisiona virão do nível hierárquico e das permissões; o operador é o usuário que entrou
  * e é gravado no registro). "Conferir e abrir caixa" abre direto e leva ao Turno, sem diálogo de confirmação. A data e o horário EFETIVO são os do clique.
@@ -39,8 +39,8 @@
   }
   const nomeDoDia = (d) => (window.CicluzHorariosEmpresaDominio ? window.CicluzHorariosEmpresaDominio.nomeDoDia(String(d.getDay())) : '') || 'hoje';
   /**
-   * O hardware do posto como a tela mostra: <computador>-<abre>as<fecha>-<turno> (ex.: TNP-PC-CXPDV-1-06:00as13:51-M). O computador é o do subgrupo
-   * (VND - Grupos de Vendas); sem ele no cadastro vale o PDV da conta de posto. O horário é o de Horários Empresa para o dia da semana de hoje e o turno do subgrupo.
+   * O hardware do posto (só o nome, ex.: TNP-PC-CXPDV-1) e a faixa do dia. O nome é o do equipamento do subgrupo (VND - Grupos de Vendas); sem ele no cadastro
+   * vale o PDV da conta de posto. A faixa é a de Horários Empresa para o dia da semana de hoje e o turno do subgrupo, ou a do horário próprio do subgrupo.
    */
   function hardwareDoPosto(sub, p) {
     const doCadastro = C.nomeDoEquipamento(sub); // o nome da máquina do equipamento (Patrimônio) ou, no subgrupo antigo, o computador
@@ -48,7 +48,7 @@
     // O horário de Horários Empresa, a não ser que o subgrupo tenha o dele (um PDV que precise mudar, P-66): aí vale o do subgrupo.
     const proprio = C.horarioDoSubgrupo(sub);
     const faixa = proprio ? proprio.faixa : R.faixaDoDia(C.horariosEmpresa(), new Date(), p.letra);
-    return { nome, doCadastro: Boolean(doCadastro), faixa, doSubgrupo: proprio ? proprio.nome : '', rotulo: R.rotuloDoHardware({ hardware: nome, faixa, letra: p.letra }) };
+    return { nome, doCadastro: Boolean(doCadastro), faixa, doSubgrupo: proprio ? proprio.nome : '' };
   }
   const limparMalote = () => Object.assign(estado, { lacre: '', encontrado: false, conferido: null, dinheiro: '', moedas: '', motivo: '', erroLacre: '' });
   const operador = () => C.usuarioLogado() || 'Usuário não identificado';
@@ -166,7 +166,7 @@
       linhaLeitura('Grupo de vendas', g ? g.nome : '—'),
       linhaLeitura('Subgrupo de vendas', subgrupoAtual() ? subgrupoAtual().nome : '—'),
       linhaLeitura('Usuário logado', operador()),
-      ...(hw ? [linhaLeitura('Hardware', hw.rotulo)] : []),
+      ...(hw ? [linhaLeitura('Hardware', hw.nome), linhaLeitura('Horário de funcionamento', R.textoDoHorarioDoDia(nomeDoDia(new Date()), hw.faixa))] : []),
       ...(p ? linhasDoPeriodo() : []),
       maqs.length ? escolha('Maquininha de cartão', maqs.map((m) => [m.id, m.rotulo]), 'maquininha', render) : linha('Maquininha de cartão *', valorDa('Nenhuma cadastrada')),
     ];
@@ -180,7 +180,7 @@
     }
     if (hw && !hw.doCadastro) notas.push(U.nota('O subgrupo ainda não tem computador cadastrado: vale o PDV da conta (' + p.pdv + '). Cadastre em Entradas › Cadastros Geral › VND - Grupos de Vendas › subgrupo.'));
     if (hw && hw.doSubgrupo) notas.push(U.nota('O horário vem do próprio subgrupo (' + hw.doSubgrupo + '), não de Horários Empresa.'));
-    if (hw && !hw.faixa) notas.push(U.nota('Sem horário da ' + p.turno + ' para ' + nomeDoDia(new Date()).toLocaleLowerCase('pt-BR') + ' em Configurações › Empresa › Horários Empresa: o hardware sai sem a hora.'));
+    if (hw && !hw.faixa) notas.push(U.nota('Sem horário da ' + p.turno + ' para ' + nomeDoDia(new Date()).toLocaleLowerCase('pt-BR') + ' em Configurações › Empresa › Horários Empresa: o horário de funcionamento fica sem hora.'));
     if (p) notas.push(U.nota('A hora de abertura é a da primeira venda do PDV, lida da API de vendas (VND - API Vendas Geral TNP / CREARE), mesmo que seja antes de você confirmar; sem venda do PDV na API, vale a hora atual. As vendas do PDV a partir dela entram neste caixa. Não há ajuste manual.'));
     notas.push(U.nota('A maquininha é obrigatória para o relatório final deste turno; escolhida ela, aparece o lacre do malote.' + (maqs.length ? '' : ' Cadastre as máquinas em Entradas › Cadastros Geral › VND - Tipos de Operadoras Cartões (etapa Cadastro das máquinas).')));
     return secao('Identificação da operação', quadro(...linhas), ...notas);
@@ -282,7 +282,7 @@
     // O turno nasce no estado único: o saldo inicial é o declarado (confere) ou o contado (divergência).
     // "responsavel" guarda o operador (o usuário que entrou): é o campo que Turno, Fechamento e dossiê já leem; supervisor não existe mais na abertura.
     C.abrirCaixa({
-      codigo, grupoId: g.id, grupoNome: g.nome, subgrupoId: sub.id, subgrupoNome: sub.nome, hardware: hw.nome, hardwareRotulo: hw.rotulo, horarioReferencia: referencia, dataOperacao: hoje(),
+      codigo, grupoId: g.id, grupoNome: g.nome, subgrupoId: sub.id, subgrupoNome: sub.nome, hardware: hw.nome, horarioReferencia: referencia, dataOperacao: hoje(),
       pdv: p.pdv, turno: p.turno, pelaPrimeiraVenda, fontePrimeiraVenda: estado.pv ? estado.pv.fonte : '', usuario: operador(), usuarioId: C.usuarioSessao().id, colaboradorId: C.usuarioSessao().colaboradorId, abertoEm,
       lacre: estado.lacre.trim(), maquininha: maq, maquininhaId: maquina.id,
       responsavel: operador(), supervisor: '',
