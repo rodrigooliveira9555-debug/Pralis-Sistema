@@ -264,7 +264,10 @@
   function montar() {
     partes = { topo: topo(), erro: el('div'), resultados: el('div', 'vendas-pdv-resultados') };
     const filtros = FILTROS.montar({ aoMudar: (o) => (o && o.remontar ? montar() : consultar()), aoEscolherPdv: (id) => { estado.filtro.pdvId = ''; escolherPdv(id); } });
-    tela.body.replaceChildren(partes.topo.barra, filtros, partes.erro, partes.resultados);
+    // Subgrupos que só têm o computador antigo (sem bem no Patrimônio): a lista, para ligar cada um a um bem (Washington, 01/12/2026).
+    const soComputador = D.subgruposSoComComputador();
+    const aviso = soComputador.length ? [U.nota('Sem bem do Patrimônio (só o computador antigo): ' + soComputador.join(', ') + '. Ligue cada um a um bem em Entradas › Cadastros Geral › VND - Grupos de Vendas › subgrupo › Dados do equipamento.')] : [];
+    tela.body.replaceChildren(partes.topo.barra, ...aviso, filtros, partes.erro, partes.resultados);
     consultar();
     programar();
   }
