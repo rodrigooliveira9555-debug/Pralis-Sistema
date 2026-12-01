@@ -49,7 +49,7 @@
   }
 
   /** Barras: nome, valor, a parte do total e "N vendas". Tocar filtra (de novo, solta). */
-  function barras(linhas, { marcado, aoTocar, vazio }) {
+  function barras(linhas, { marcado, aoTocar, vazio, detalhe }) {
     if (!linhas.length) return U.vazio(vazio);
     const total = linhas.reduce((t, l) => t + l.total, 0);
     const lista = el('ul', 'vendas-pdv-barras');
@@ -59,7 +59,11 @@
       b.type = 'button';
       b.setAttribute('aria-pressed', String(marcado === l.id));
       const cima = el('span', 'vendas-pdv-barra-topo');
-      cima.append(el('b', null, l.nome), el('span', 'vendas-pdv-barra-valor', moeda(l.total)));
+      const linhaPequena = detalhe ? detalhe(l) : '';
+      const nome = el('span', 'cartao-api-barra-nome');
+      nome.append(el('b', null, l.nome));
+      if (linhaPequena) nome.append(el('small', 'cartao-api-barra-serie', linhaPequena));
+      cima.append(nome, el('span', 'vendas-pdv-barra-valor', moeda(l.total)));
       const trilho = el('span', 'vendas-pdv-trilho');
       const cheio = el('span', 'vendas-pdv-cheio');
       cheio.style.setProperty('--parte', (parte / 100).toFixed(4));
@@ -80,7 +84,7 @@
     const caixa = el('div', 'vendas-pdv-lado cartao-api-analise' + (f.serie ? ' sem-maquininha' : ''));
     if (!f.serie) {
       const s = U.secao('Por maquininha');
-      s.append(corpo(barras(D.agrupar(D.filtradas({ ignorar: ['serie'] }), (v) => v.serie, (v) => v.maquininha), { aoTocar: aoEscolherMaquininha, vazio: 'Nenhuma venda aprovada neste filtro.' })));
+      s.append(corpo(barras(D.agrupar(D.filtradas({ ignorar: ['serie'] }), (v) => v.serie, (v) => v.maquininha), { aoTocar: aoEscolherMaquininha, vazio: 'Nenhuma venda aprovada neste filtro.', detalhe: (l) => l.id })));
       caixa.append(s);
     }
     const formas = U.secao('Por forma de pagamento');
