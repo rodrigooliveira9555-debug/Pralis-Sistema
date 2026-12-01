@@ -97,5 +97,14 @@
     return dia + ': ' + (h || 'sem horário cadastrado');
   }
 
-  return { HORA, TURNOS, postoDoSubgrupo, sufixoDoSubgrupo, codigoDoCaixa, horarioDeReferencia, faixaDoDia, faixaDoHorario, textoDoHorarioDoDia };
+  /**
+   * O horário de um posto (caixa PDV) num dia: o do horário LIGADO ao subgrupo (faixaDoHorario) e, se ele não tem faixa nesse dia, o de Horários Empresa para o turno
+   * (faixaDoDia). Com "feriado", vale só a faixa Feriado de um dos dois. É a MESMA regra da Abertura de Caixa e da Vendas dos PDVs (Washington, 01/12/2026).
+   * horario: o cadastro de VND - Horário de Funcionamento ligado ao subgrupo (ou null); doc: o quadro de Horários Empresa; letra: M ou T; data: Date.
+   */
+  function faixaDoPosto({ horario, doc, letra, data, feriado }) {
+    return faixaDoHorario(horario, data, feriado) || faixaDoDia(doc, data, letra, feriado);
+  }
+
+  return { HORA, TURNOS, postoDoSubgrupo, sufixoDoSubgrupo, codigoDoCaixa, horarioDeReferencia, faixaDoDia, faixaDoHorario, faixaDoPosto, textoDoHorarioDoDia };
 }));
