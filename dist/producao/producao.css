@@ -140,3 +140,6 @@
 .patrimonio-resp-lista{display:grid;gap:6px;margin:6px 0}
 /* Locais de produção (P-71 F2): as chaves das unidades atendidas, uma por linha. */
 .producao-atende { display: grid; gap: 6px; margin: 6px 0; }
+/* Ficha inteligente (P-71 F3): avisos pelos ciclos dos equipamentos, um por linha. */
+.producao-avisos { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.producao-avisos:empty { display: none; }

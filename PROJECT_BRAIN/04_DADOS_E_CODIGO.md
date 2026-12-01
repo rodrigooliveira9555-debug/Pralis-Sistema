@@ -170,6 +170,9 @@
   existe; o catálogo passa a valer na conclusão, que só acontece se TODOS chegaram; aí o documento fica só com o estado e o
   arquivo antigo é apagado. O primeiro código de produto novo é 13130 (último antes do S2: 13129), regra só no servidor.
   **Transferência feita no ar em 23/11/2026**; depois dela a chave `cicluz-produtos-arquivo-v1` saiu da sincronização e do código.
+- **Ficha inteligente (P-71 F3, 01/12/2026, sem migração):** em `cicluz-producao-v1` › `fichas[]`, campos novos opcionais `massaBaseId`
+  (produto intermediário) e `pesoUnitarioG`; no recurso da etapa, `principal` (um só por ficha) e `cargosAlternativos: [{ cargoKey,
+  cargoNome }]`. Regras: `dominio.js` (`massaDaBase`, `capacidadeDoPrincipal`, `avisosDaFicha`).
 - **Locais de produção e regra por vínculo (P-71 F2, 01/12/2026, sem migração):** em `cicluz-producao-v1`, coleção nova `locaisProducao:
   [{ id, nome, localId (nó da árvore), empresaId (Configurações › Empresa), modelo ('unificada' | 'individual'), atende: [empresaId], ativo }]`
   e `parametros.regrasVinculo: { vinculo: 'transferencia' | 'compra_venda' | '' }`; a configuração do produto ganhou `localProducaoId` e

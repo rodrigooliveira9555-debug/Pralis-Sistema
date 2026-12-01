@@ -269,6 +269,10 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   const padeiro = await cargoSel.evaluate((s) => [...s.options].find((o) => /^padeiro$/i.test(o.textContent.trim()))?.value);
   ok(Boolean(padeiro), 'Lista de cargos vem do cadastro de Cargos (tem Padeiro)');
   await cargoSel.selectOption(padeiro);
+  // Cargo "um OU outro" (P-71 F3): um cargo alternativo na mesma linha.
+  const cargoOu = etapa(0).getByLabel('Cargo alternativo 1', { exact: true });
+  const outroCargo = await cargoOu.evaluate((s, pd) => [...s.options].find((o) => o.value && o.value !== pd)?.value, padeiro);
+  await cargoOu.selectOption(outroCargo);
   await d.getByRole('button', { name: 'Adicionar etapa', exact: true }).click();
   await etapa(1).getByLabel('Processo', { exact: true }).selectOption('misturar');
   await etapa(1).getByRole('button', { name: 'Adicionar ingrediente', exact: true }).click();
@@ -277,6 +281,12 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await etapa(1).getByLabel('Unidade do ingrediente 1', { exact: true }).selectOption('KG');
   await etapa(1).getByRole('button', { name: 'Adicionar equipamento / tempo', exact: true }).click();
   await etapa(1).getByLabel('Equipamento ou utensílio 1', { exact: true }).selectOption(masseiraId);
+  // A ficha lê o ciclo do equipamento (P-71 F3) e o principal (gargalo) diz quanto sai por ciclo.
+  ok(await etapa(1).locator('.transferencia-linha-valor', { hasText: 'Batida/fornada: 3 a 40 kg · 12 min por ciclo' }).count() === 1, 'Ao escolher a masseira, a ficha mostra o ciclo dela');
+  await d.getByLabel('Peso por unidade, cru (g)', { exact: true }).fill('65');
+  await etapa(1).locator('.transferencia-linha:has-text("Equipamento principal (gargalo)") .account-status-switch, .transferencia-linha:has-text("Equipamento principal (gargalo)") [role=switch]').first().click();
+  ok((await d.locator('.producao-ciclos').textContent()).includes('Equipamento principal (MASSEIRA 40 KG): 615 un por ciclo'), 'Principal em peso: 40 kg ÷ 65 g = 615 un por ciclo');
+  ok((await d.locator('.producao-avisos').textContent()).includes('abaixo do mínimo (3 kg)'), '36 un × 65 g = 2,34 kg: avisa que fica abaixo do mínimo da masseira');
   await etapa(1).getByLabel('Tempo em minutos 1', { exact: true }).fill('20');
   await etapa(1).getByLabel('Acompanhamento 1', { exact: true }).selectOption('0');
   ok((await etapa(1).locator('.producao-etapa-resumo').textContent()).includes('Tempo 20 min · equipe 0 min'), 'Masseira sem acompanhamento: tempo de equipe zero');
@@ -290,6 +300,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   dados = await prod(p);
   ok(dados.fichas.length === 1 && dados.fichas[0].padrao && dados.fichas[0].etapas.length === 3, 'Ficha salva como padrão, com 3 etapas');
   ok(/^padeiro$/i.test(dados.fichas[0].etapas[0].recursos[0].cargoNome) && /^(ref|local):/.test(dados.fichas[0].etapas[0].recursos[0].cargoKey), 'Etapa guarda o cargo (chave + nome) e o nível');
+  ok(dados.fichas[0].pesoUnitarioG === 65 && dados.fichas[0].etapas[1].recursos[0].principal === true && dados.fichas[0].etapas[0].recursos[0].cargosAlternativos.length === 1, 'Ficha guarda o peso, o equipamento principal e o cargo alternativo');
   ok(await p.locator('#producao-fichas .compras-situacao', { hasText: 'Padrão' }).count() === 1, 'Lista marca a ficha padrão');
   // Custos: sem parâmetros o custo sai parcial; com eles, só falta o que não tem cargo
   ok((await p.locator('#producao-fichas .compras-linha small').first().textContent()).includes('parcial: falta'), 'Sem parâmetros, a ficha mostra custo parcial e o que falta');
