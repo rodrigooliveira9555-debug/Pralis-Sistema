@@ -20,6 +20,8 @@
   const nomeDoHorario = (nome) => 'Caixa ' + String(nome).trim().toUpperCase();
   const idDoHorario = (nome) => 'hf-caixa-' + String(nome).trim().toLowerCase();
   const MARCA_NOMES = 'cicluz-horarios-caixas-nomes-v1';
+  const MARCA_ANTIGO = 'cicluz-subgrupos-horario-antigo-movido-v1';
+  const CHAVE_COPIA = 'cicluz-subgrupos-horario-antigo-v1';
   /** Nome da faixa pelos dias dela: feriado → Feriado; sábado → Sábado; o resto (segunda a sexta) → Normal. */
   const nomeDaFaixa = (f) => (f.dias.includes('feriado') ? 'Feriado' : f.dias.includes('6') ? 'Sábado' : 'Normal');
 
@@ -77,6 +79,35 @@
       return { criados, vinculados, pendentes };
     } catch (e) { return null; }
   }
+  /**
+   * A chave de cópia do início e fim antigos: acrescenta ao que já está lá (por subgrupo, sem repetir) e nunca perde o que já foi copiado. "itens" vêm de subgruposComHorarioAntigo().
+   */
+  function planoDaCopia(itens, copiaAtual, agoraIso) {
+    const base = copiaAtual && Array.isArray(copiaAtual.itens) ? copiaAtual : { version: 1, itens: [] };
+    const ja = new Set(base.itens.map((x) => x.subgrupoId));
+    const novos = (itens || []).filter((x) => x && x.id && !ja.has(x.id)).map((x) => ({ grupoId: x.grupoId, grupoNome: x.grupoNome, subgrupoId: x.id, subgrupoNome: x.nome, startTime: x.startTime || '', endTime: x.endTime || '', movidoEm: agoraIso }));
+    return { version: 1, movidoEm: base.movidoEm || agoraIso, itens: base.itens.concat(novos) };
+  }
+  /**
+   * Move o início e o fim antigos dos subgrupos para a chave de cópia e os tira do subgrupo (uma vez por aparelho). Ordem à prova de falha: grava a cópia, CONFERE que ela guardou todos,
+   * só então tira do subgrupo; a marca de "feito" só vem no fim. Se algo falhar no meio, nada se perde e tenta de novo na próxima abertura.
+   */
+  function moverHorarioAntigo(janela) {
+    try {
+      const w = janela || (typeof window !== 'undefined' ? window : null); if (!w || w.localStorage.getItem(MARCA_ANTIGO)) return null;
+      const G = w.CicluzGruposVendas; if (!G || !G.subgruposComHorarioAntigo || !G.limparHorarioAntigo) return null;
+      const itens = G.subgruposComHorarioAntigo(); const agora = new Date().toISOString();
+      if (!itens.length) { w.localStorage.setItem(MARCA_ANTIGO, agora); return { movidos: 0 }; }
+      const atual = JSON.parse(w.localStorage.getItem(CHAVE_COPIA) || 'null');
+      w.localStorage.setItem(CHAVE_COPIA, JSON.stringify(planoDaCopia(itens, atual, agora)));
+      const conferida = JSON.parse(w.localStorage.getItem(CHAVE_COPIA) || 'null');
+      const guardados = new Set(((conferida && conferida.itens) || []).map((x) => x.subgrupoId));
+      if (!itens.every((x) => guardados.has(x.id))) return null; // a cópia não guardou tudo: não tira nada
+      if (!G.limparHorarioAntigo(itens.map((x) => x.id))) return null;
+      w.localStorage.setItem(MARCA_ANTIGO, agora);
+      return { movidos: itens.length };
+    } catch (e) { return null; }
+  }
   /** Horários dos caixas criados antes do campo Nome da faixa ganham os nomes (Normal, Sábado, Feriado); uma vez por aparelho. */
   function nomearFaixasDosCaixas(janela) {
     try {
@@ -89,9 +120,9 @@
   }
   function aplicarQuandoPronto(w) {
     if (!w || !w.document) return;
-    const rodar = () => { aplicar(w); nomearFaixasDosCaixas(w); };
+    const rodar = () => { aplicar(w); nomearFaixasDosCaixas(w); moverHorarioAntigo(w); };
     if (w.document.readyState === 'loading') w.addEventListener('DOMContentLoaded', rodar); else rodar();
   }
 
-  return { turnoDe, nomeDoHorario, idDoHorario, nomeDaFaixa, faixasDoCaixa, completo, aplicar, nomearFaixasDosCaixas, aplicarQuandoPronto, MARCA };
+  return { turnoDe, nomeDoHorario, idDoHorario, nomeDaFaixa, faixasDoCaixa, completo, aplicar, nomearFaixasDosCaixas, planoDaCopia, moverHorarioAntigo, aplicarQuandoPronto, MARCA };
 }));

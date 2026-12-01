@@ -49,4 +49,19 @@ ok(() => { // nome da faixa pelos dias (para dar nome aos horários já criados 
   assert.equal(C.nomeDaFaixa({ dias: ['6'] }), 'Sábado');
   assert.equal(C.nomeDaFaixa({ dias: ['feriado'] }), 'Feriado');
 });
+ok(() => { // a cópia do início e fim antigos: acrescenta, não repete e nunca perde o que já está copiado
+  const itens = [{ grupoId: 'g0', grupoNome: 'CAIXA PDV', id: 's1', nome: '1M', startTime: '06:00', endTime: '13:30' }, { grupoId: 'g0', grupoNome: 'CAIXA PDV', id: 's2', nome: '1T', startTime: '13:30', endTime: '' }];
+  const p = C.planoDaCopia(itens, null, '2026-12-01T10:00:00Z');
+  assert.equal(p.version, 1); assert.equal(p.movidoEm, '2026-12-01T10:00:00Z');
+  assert.deepEqual(p.itens.map((x) => [x.subgrupoId, x.subgrupoNome, x.startTime, x.endTime]), [['s1', '1M', '06:00', '13:30'], ['s2', '1T', '13:30', '']]);
+  assert.equal(p.itens[0].grupoNome, 'CAIXA PDV');
+  // rodar de novo, com a cópia já feita: nada repete
+  const p2 = C.planoDaCopia(itens, p, '2026-12-02T10:00:00Z');
+  assert.equal(p2.itens.length, 2); assert.equal(p2.movidoEm, '2026-12-01T10:00:00Z');
+  // subgrupo novo com horário antigo entra; o que estava na cópia continua, mesmo que não venha mais na lista
+  const p3 = C.planoDaCopia([{ grupoId: 'g0', grupoNome: 'CAIXA PDV', id: 's3', nome: '2M', startTime: '06:00', endTime: '13:30' }], p, '2026-12-03T10:00:00Z');
+  assert.deepEqual(p3.itens.map((x) => x.subgrupoId), ['s1', 's2', 's3']);
+  assert.equal(C.planoDaCopia([], null, 'x').itens.length, 0);
+  assert.equal(C.planoDaCopia(undefined, { itens: 'ruim' }, 'x').itens.length, 0);
+});
 console.log('horarios-dos-caixas: ' + n + ' grupos de verificação ok');
