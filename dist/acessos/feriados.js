@@ -50,22 +50,45 @@
   }
 
   let tela = null;
+  /** Os anos abertos (o agrupador de cada ano): começa só com o ano de hoje; o que o usuário abre ou fecha fica enquanto a tela estiver aberta. */
+  const abertos = new Set([String(new Date().getFullYear())]);
+  const SETA_ABERTA = '<path d="m6 15 6-6 6 6"/>'; const SETA_FECHADA = '<path d="m6 9 6 6 6-6"/>';
+  const textoDoContador = (n, ano) => n + (n === 1 ? ' feriado' : ' feriados') + (ano ? ' em ' + ano : ' cadastrados');
+  /** Uma linha de feriado: nome; data e dia da semana. */
+  function linhaDoFeriado(x, linhas) {
+    return U.linhaLista({
+      icone: CALENDARIO, titulo: x.name, detalhe: dataBR(x.date) + (diaDaSemana(x.date) ? ' · ' + diaDaSemana(x.date) : ''),
+      acoes: { rotulo: x.name, lista: linhas, aoEditar: () => editar(x), aoExcluir: () => cancelar(x) },
+    });
+  }
+  /** A lista por ano (01/12/2026, Washington): uma seção por ano, do mais antigo para o mais novo, cada uma com a quantidade de feriados do ano. */
   function render() {
     if (!tela) return;
     const itens = F.ordenados(lista());
-    const ponta = U.pontaDaLista(itens.length, itens.length + (itens.length === 1 ? ' feriado cadastrado' : ' feriados cadastrados'));
-    const sec = U.secao('Feriados', undefined, ponta);
-    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Feriado', 'Cadastrar um feriado', () => editar(null)));
-    const linhas = el('div', 'compras-lista');
-    if (!itens.length) linhas.append(U.vazio('Nenhum feriado cadastrado.', 'Cadastre a data e o nome de cada feriado da empresa.'));
-    itens.forEach((x) => {
-      linhas.append(U.linhaLista({
-        icone: CALENDARIO, titulo: x.name, detalhe: dataBR(x.date) + (diaDaSemana(x.date) ? ' · ' + diaDaSemana(x.date) : ''),
-        acoes: { rotulo: x.name, lista: linhas, aoEditar: () => editar(x), aoExcluir: () => cancelar(x) },
-      }));
+    const porAno = new Map();
+    itens.forEach((x) => { const ano = x.date.slice(0, 4); if (!porAno.has(ano)) porAno.set(ano, []); porAno.get(ano).push(x); });
+    const topo = U.secao('Feriados', undefined, U.pontaDaLista(itens.length, textoDoContador(itens.length)));
+    topo.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Feriado', 'Cadastrar um feriado', () => editar(null)));
+    if (itens.length && ![...porAno.keys()].some((a) => abertos.has(a))) abertos.add([...porAno.keys()][0]); // nunca tudo fechado sem o usuário ter fechado
+    const anos = [...porAno.entries()].map(([ano, doAno]) => {
+      const seta = el('button', 'shortcut-circle compras-redondo'); seta.type = 'button';
+      const ponta = U.pontaDaLista(doAno.length, textoDoContador(doAno.length, ano)); ponta.append(seta); // contador e seta juntos, na ponta direita
+      const sec = U.secao(ano, undefined, ponta);
+      const linhas = el('div', 'compras-lista');
+      doAno.forEach((x) => linhas.append(linhaDoFeriado(x, linhas)));
+      /** O agrupador do ano: a seta no fim do cabeçalho abre e fecha as linhas (tocar no título também). */
+      const pintar = () => {
+        const aberto = abertos.has(ano); const r = (aberto ? 'Recolher ' : 'Expandir ') + ano;
+        seta.innerHTML = U.svg(aberto ? SETA_ABERTA : SETA_FECHADA); seta.title = r; seta.setAttribute('aria-label', r); seta.setAttribute('aria-expanded', String(aberto));
+        if (aberto) sec.append(linhas); else linhas.remove();
+      };
+      seta.onclick = () => { if (abertos.has(ano)) abertos.delete(ano); else abertos.add(ano); pintar(); };
+      sec.querySelector('.compras-secao-cab').addEventListener('click', (e) => { if (!e.target.closest('button')) seta.click(); });
+      pintar();
+      return sec;
     });
-    sec.append(linhas);
-    tela.body.replaceChildren(U.nota('Datas que a empresa trata como feriado, digitadas aqui: a plataforma não traz lista de feriados. Valem para a empresa toda; a Escala Individual marca o dia e a Abertura de Caixa usa a faixa "Feriado" de Horários Empresa.'), sec);
+    const vazio = itens.length ? [] : [U.vazio('Nenhum feriado cadastrado.', 'Cadastre a data e o nome de cada feriado da empresa.')];
+    tela.body.replaceChildren(U.nota('Datas que a empresa trata como feriado, digitadas aqui: a plataforma não traz lista de feriados. Valem para a empresa toda; a Escala Individual marca o dia e a Abertura de Caixa usa a faixa "Feriado" de Horários Empresa.'), topo, ...vazio, ...anos);
   }
   function abrir() {
     if (!tela) tela = A.criarTela({ id: 'acessos-feriados', titulo: 'Feriados', tela: 'feriados' });
