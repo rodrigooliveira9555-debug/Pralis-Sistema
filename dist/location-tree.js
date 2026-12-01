@@ -110,7 +110,19 @@ function editarLugar({id,paiId,aoSalvar,excluir}={}){if(id){const n=acharNoPorId
 /** O lugar aparece ou não no organograma (Rodrigo, 29/11/2026: no tópico se escolhe o que já existe no cadastro). Tirar não apaga nada do cadastro. */
 function definirNoOrganograma(id,mostrar){const n=acharNoPorId(id);if(!n)return false;const antes=n.foraDoOrganograma;if(mostrar)delete n.foraDoOrganograma;else n.foraDoOrganograma=true;if(gravarArvore())return true;if(antes)n.foraDoOrganograma=antes;else delete n.foraDoOrganograma;return false}
 function areasComCargos(){const out=[];const andar=lista=>lista.forEach(n=>{out.push({id:n.id,name:n.name,cargoIds:[...(n.cargoIds||[])]});andar(n.children||[])});andar(tree);return out}
-window.CicluzLocationTree={cargosDaArea,definirCargosDaArea,areasComCargos,postosDe,definirPostos,lugares,editarLugar,definirNoOrganograma,NIVEIS:levels,seletor:seletorDeLocais,campo:campoDeLocais,janelaUnica,caminhoDe,idPorNome,nomeDe,mesmoNome:(a,b)=>dobrarNome(a)===dobrarNome(b)};
+/** Passar um lugar (com tudo o que tem embaixo) para dentro de outro, ou para área (novoPaiId null) — arrastar para outra linha no Organograma
+ *  Multifuncional (Rodrigo, 01/12/2026). Mesmo id: pessoas, bens e produtos continuam ligados a ele e aos de baixo. Entra antes de antesDeId
+ *  (irmão no destino) ou no fim. Regras: no máximo 4 níveis; a área não leva cargo (setor com cargo não vira área); área que vira setor leva os
+ *  cargos antigos como cargos sem horário (a mesma conversão do organograma real). Devolve {ok:true} ou {ok:false,motivo}. */
+function moverLugar(id,novoPaiId,antesDeId){const n=acharNoPorId(id);const paiAntes=n?paiDe(id):undefined;if(!n||paiAntes===undefined)return{ok:false,motivo:'Lugar fora do cadastro.'};
+ const novoPai=novoPaiId?acharNoPorId(novoPaiId):null;if(novoPaiId&&!novoPai)return{ok:false,motivo:'Destino fora do cadastro.'};if(novoPaiId&&(novoPaiId===id||acharNoPorId(novoPaiId,n.children||[])))return{ok:false,motivo:'Não dá para pôr um lugar dentro dele mesmo.'};
+ const altura=no=>1+Math.max(0,...(no.children||[]).map(altura));const nivel=novoPai?nivelDe(novoPaiId)+1:1;if(nivel+altura(n)-1>4)return{ok:false,motivo:'Passaria de 4 níveis (Área › Setor › Subsetor › Subsetor).'};
+ const nivelAntes=nivelDe(id);if(nivel===1&&nivelAntes>1&&(n.postos||[]).length)return{ok:false,motivo:'A área não leva cargo: tire os cargos de '+n.name+' ou passe-os para um setor antes.'};
+ const antes=structuredClone(tree);const lista=paiAntes?paiAntes.children:tree;lista.splice(lista.indexOf(n),1);
+ if(nivelAntes===1&&nivel>1){const ps=[...(n.postos||[])];(n.cargoIds||[]).forEach(c=>{if(!ps.some(p=>String(p.cargoId)===String(c)))ps.push(postoNovo(c))});n.postos=ps;n.cargoIds=cargoIdsDosPostos(ps)}
+ const destino=novoPai?(novoPai.children=novoPai.children||[]):tree;const ix=antesDeId?destino.findIndex(x=>x.id===antesDeId):-1;destino.splice(ix<0?destino.length:ix,0,n);
+ if(gravarArvore())return{ok:true};tree=antes;return{ok:false,motivo:'Não foi possível salvar neste aparelho. Nada foi alterado.'}}
+window.CicluzLocationTree={moverLugar,cargosDaArea,definirCargosDaArea,areasComCargos,postosDe,definirPostos,lugares,editarLugar,definirNoOrganograma,NIVEIS:levels,seletor:seletorDeLocais,campo:campoDeLocais,janelaUnica,caminhoDe,idPorNome,nomeDe,mesmoNome:(a,b)=>dobrarNome(a)===dobrarNome(b)};
 /* Editor de área, setor e subsetor em formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): janela do sistema (U.dialogo) com grupos de título pequeno
    acima e quadro de linhas de 52 px. Dados (nome e situação), Identificador (modo, 3 caracteres, cor, paleta, ícones e prévia) e Cargos. As peças vêm de CicluzTransferencias.pecas, que
    carrega depois deste arquivo: são lidas só ao abrir. A cor da janela é a da origem; a cor do item aparece na prévia. Antes: janela própria com rótulo em cima, cabeçalho próprio e cartões. */

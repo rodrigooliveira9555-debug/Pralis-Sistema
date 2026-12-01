@@ -63,6 +63,51 @@ let grupos = 0;
   assert.ok(!JSON.parse(armazem['cicluz-location-tree-v1']).tree[0].children[0].children[0].hasOwnProperty('foraDoOrganograma'));
   grupos++;
 }
+{ // moverLugar (01/12/2026): arrastar para outra linha muda o pai no cadastro, com tudo o que está embaixo, mesmo id
+  const armazem = { 'cicluz-location-tree-v1': JSON.stringify(arvore()) };
+  const LT = carregar(armazem);
+  const L = () => LT.lugares(); const por = (id) => L().find((x) => x.id === id);
+  const gravado = () => armazem['cicluz-location-tree-v1'];
+  const antes = gravado();
+  // recusas: nada gravado
+  assert.strictEqual(LT.moverLugar('s1', 's2').ok, false, 'Caixa › Principal › Gaveta dentro de Limpeza passaria de 4 níveis');
+  assert.strictEqual(LT.moverLugar('s1', 'l1').ok, false, 'dentro de quem está embaixo dele');
+  assert.strictEqual(LT.moverLugar('s1', 's1').ok, false, 'dentro dele mesmo');
+  assert.strictEqual(LT.moverLugar('s1', null).ok, false, 'setor com cargo não vira área');
+  assert.strictEqual(LT.moverLugar('zz', null).ok, false, 'lugar fora do cadastro');
+  assert.strictEqual(gravado(), antes, 'recusado: nada gravado');
+  // Principal (com Gaveta embaixo e o cargo) passa para dentro de Limpeza: subsetor dela, Gaveta junto, mesmo posto
+  const postoAntes = por('l1').postos;
+  assert.ok(LT.moverLugar('l1', 's2').ok);
+  igual([por('l1').paiId, por('l1').nivel, por('u1').paiId, por('u1').nivel], ['s2', 3, 'l1', 4]);
+  igual(por('l1').postos, postoAntes, 'cargo vai junto, mesmo id de posto');
+  // Gaveta sobe para setor de Operação de Loja, antes de Caixa
+  assert.ok(LT.moverLugar('u1', 'a1', 's1').ok);
+  igual(L().filter((x) => x.paiId === 'a1').map((x) => x.id), ['u1', 's1', 's2']);
+  assert.strictEqual(por('u1').nivel, 2);
+  // Limpeza (sem cargo próprio, com Principal embaixo) vira área, antes de Operação de Loja
+  assert.ok(LT.moverLugar('s2', null, 'a1').ok);
+  igual(L().filter((x) => x.nivel === 1).map((x) => x.id), ['s2', 'a1']);
+  igual([por('l1').nivel, por('l1').cor], [2, por('s2').cor], 'Principal sobe para setor e pega a cor da área nova');
+  // a área Operação de Loja (cargo antigo ref:0) vira setor de Limpeza: o cargo antigo vira cargo sem horário
+  assert.ok(LT.moverLugar('a1', 's2').ok);
+  igual(por('a1').postos.map((p) => [p.cargoId, p.horarioId]), [['ref:0', '']]);
+  igual(por('a1').cargoIds, ['ref:0']);
+  igual(L().map((x) => [x.id, x.nivel]), [['s2', 1], ['l1', 2], ['a1', 2], ['u1', 3], ['s1', 3]]);
+  grupos++;
+}
+{ // moverLugar sem espaço no aparelho: volta tudo como estava
+  const salvo = JSON.stringify(arvore()); let atual = salvo;
+  const armazem = {}; Object.defineProperty(armazem, 'cicluz-location-tree-v1', { enumerable: true, configurable: true, get: () => atual, set: (v) => { atual = v; } });
+  const LT = carregar(armazem);
+  const depoisDaCarga = atual;
+  Object.defineProperty(armazem, 'cicluz-location-tree-v1', { enumerable: true, configurable: true, get: () => atual, set: () => { throw new Error('cheio'); } });
+  const r = LT.moverLugar('s2', 's1');
+  assert.strictEqual(r.ok, false); assert.ok(/Nada foi alterado/.test(r.motivo));
+  assert.strictEqual(atual, depoisDaCarga, 'nada gravado');
+  igual(LT.lugares().find((x) => x.id === 's2').paiId, 'a1', 'na memória também voltou');
+  grupos++;
+}
 { // aparelho sem árvore salva: nada quebra, marca gravada
   const armazem = {};
   const LT = carregar(armazem);
