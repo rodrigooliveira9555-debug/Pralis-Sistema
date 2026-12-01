@@ -135,23 +135,26 @@
 
   /* ---------- navegação das etapas ---------- */
 
+  /**
+   * As etapas do fechamento no MESMO padrão do seletor de dias de Horários Empresa (Washington, 01/12/2026): o quadro fixo do alto na cor da origem, o rótulo, os círculos (1 a 4; o da etapa atual
+   * vira branco; a bolinha marca as etapas já feitas) e, embaixo, o nome da etapa. As classes e o CSS são os do seletor de dias (hr-dia, hr-dia-nome, transferencia-valor-cab), sem estilo novo.
+   */
   function blocoNavegacao(f) {
-    const nav = el('nav', 'caixa-trilha caixa-etapas');
-    nav.setAttribute('aria-label', 'Etapas do fechamento');
-    const ol = el('ol');
-    ETAPAS.forEach((nome, i) => {
-      const li = el('li', i + 1 < f.etapa ? 'feito' : i + 1 === f.etapa ? 'atual' : 'futuro');
-      if (i + 1 === f.etapa) li.setAttribute('aria-current', 'step');
-      const b = botao(nome, () => { f.etapa = i + 1; atualizar(); }, 'caixa-etapa-btn');
-      const num = el('span', 'caixa-trilha-marca', String(i + 1));
-      num.setAttribute('aria-hidden', 'true');
-      li.append(num, b);
-      ol.append(li);
+    const raiz = el('div', 'transferencia-tela caixa-etapas');
+    const cab = el('div', 'transferencia-valor-cab');
+    const circulos = el('div', 'compras-chips hr-dias caixa-etapas-circulos'); circulos.setAttribute('role', 'group'); circulos.setAttribute('aria-label', 'Etapa do fechamento');
+    const nome = el('span', 'hr-dia-nome', f.etapa + ' · ' + ETAPAS[f.etapa - 1]); nome.setAttribute('aria-live', 'polite');
+    ETAPAS.forEach((titulo, i) => {
+      const n = i + 1;
+      const b = botao(String(n), () => { f.etapa = n; atualizar(); }, 'compras-chip hr-dia' + (n === f.etapa ? ' ativo' : '') + (n < f.etapa ? ' tem' : ''));
+      b.title = titulo; b.setAttribute('aria-label', 'Etapa ' + n + ': ' + titulo + (n < f.etapa ? ' (feita)' : n === f.etapa ? ' (atual)' : ''));
+      if (n === f.etapa) b.setAttribute('aria-current', 'step');
+      circulos.append(b);
     });
-    nav.append(ol);
-    return nav;
+    cab.append(el('span', 'transferencia-valor-rotulo', 'Etapa do fechamento'), circulos, nome);
+    raiz.append(cab);
+    return raiz;
   }
-
   function blocoRodape(f) {
     const acoes = el('div', 'caixa-acoes');
     if (f.etapa > 1) acoes.append(botao('Voltar', () => { f.etapa -= 1; atualizar(); }, 'btn secondary'));
