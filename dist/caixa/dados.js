@@ -75,7 +75,7 @@
    */
   /** O feriado cadastrado em Configurações › Empresa › Feriados para HOJE ({ id, date, name }) ou null. */
   function feriadoDeHoje() {
-    try { const J = window.CicluzJornada; const F = window.CicluzFeriadosDominio; return J && F ? J.feriadoEm(F.isoDe(new Date())) : null; } catch (e) { return null; }
+    try { const FE = window.CicluzFeriados; const F = window.CicluzFeriadosDominio; return FE && F ? FE.feriadoEm(F.isoDe(new Date())) : null; } catch (e) { return null; }
   }
   function horarioDoSubgrupo(sub) {
     try {

@@ -40,5 +40,23 @@
     return '';
   }
 
-  return { dataValida, ativos, ordenados, noDia, isoDe, validar };
+  /**
+   * O plano para separar a lista do DES (escala) da lista da empresa (01/12/2026): "doDes" são os feriados guardados nas escalas; "daEmpresa", os que a empresa já tem.
+   * copiar: o que ainda não está na empresa (por id) e não repete uma data que a empresa já tem ATIVA; cancelado vem junto, para a carga não ressuscitar. Nada é perdido: o que
+   * não foi da carga CONTINUA no DES e também aparece na empresa. retirarIds: só os registros da carga de 2026 a 2030 (origem 'carga-…'), que eram da empresa e saem das escalas.
+   */
+  function planoDeSeparacao(doDes, daEmpresa) {
+    const ids = new Set((Array.isArray(daEmpresa) ? daEmpresa : []).filter(Boolean).map((h) => h.id));
+    const datasAtivas = new Set(ativos(daEmpresa).map((h) => h.date));
+    const copiar = [];
+    (Array.isArray(doDes) ? doDes : []).filter((h) => h && h.id && h.date).forEach((h) => {
+      if (ids.has(h.id)) return;
+      if (!h.cancelledAt) { if (datasAtivas.has(h.date)) return; datasAtivas.add(h.date); }
+      ids.add(h.id); copiar.push({ ...h });
+    });
+    const retirarIds = (Array.isArray(doDes) ? doDes : []).filter((h) => h && h.id && String(h.origem || '').startsWith('carga-')).map((h) => h.id);
+    return { copiar, retirarIds };
+  }
+
+  return { dataValida, ativos, ordenados, noDia, isoDe, validar, planoDeSeparacao };
 }));
