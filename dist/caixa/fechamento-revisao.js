@@ -21,6 +21,8 @@
     const l = [];
     if (!f.contagem.registrada) l.push('Registre a contagem do dinheiro em Vendas e gere o relatório.');
     if (!f.lacre) l.push('Informe o lacre de fechamento.');
+    const falta = f.contagem.registrada && f.contagem.registrada.diferenca < 0 ? -f.contagem.registrada.diferenca : 0;
+    if (falta && !(f.quebraAceita && f.quebraAceita.valor === falta)) l.push(C.estado.perfil === 'operador' ? 'Aceite a quebra de ' + moeda(falta) + ' (será descontada da sua folha de pagamento).' : 'A quebra de ' + moeda(falta) + ' precisa ser aceita pelo operador que abriu o caixa (Ver como: Operador).');
     if (f.contagem.registrada && f.contagem.registrada.diferenca !== 0 && !f.observacao.trim()) l.push(f.contagem.registrada.diferenca < 0 ? 'Explique a falta na observação.' : 'Explique a sobra na observação.');
     if (!f.gerenteOk) l.push(f.gerenteBusca && f.gerenteBusca.motivo ? 'Gerente responsável: ' + f.gerenteBusca.motivo : 'Escolha o gerente responsável.');
     if (f.maq.itens.some((i) => !i.comprovante)) l.push('Anexe o relatório de cada maquininha.');
@@ -40,7 +42,19 @@
       alerta.setAttribute('role', 'status');
       alerta.textContent = d < 0 ? '▼ A falta de ' + moeda(-d) + ' gera quebra de caixa e notifica a Tesouraria. A observação é obrigatória.'
         : d > 0 ? '▲ Há sobra de ' + moeda(d) + '; não há quebra positiva, mas a Tesouraria será notificada. A observação é obrigatória.' : '✓ Confere com o sistema.';
-      nos.push(secao('Esperado × contado', dl([['Esperado (sistema)', moeda(reg.esperado)], ['Contado', moeda(reg.total)], ['Diferença', (d > 0 ? '+' : '') + moeda(d)]]), alerta));
+      // A quebra (P-66, item 4.7) é aceita AQUI, logo abaixo do alerta da falta, na primeira vez que ela aparece (Washington, 01/12/2026); a tela final só informa.
+      const quebra = [];
+      if (d < 0) {
+        const faltaCt = -d; const operador = C.estado.perfil === 'operador';
+        if (f.quebraAceita && f.quebraAceita.valor === faltaCt) quebra.push(U.nota('Quebra aceita por ' + f.quebraAceita.por + ' às ' + f.quebraAceita.em + '. Ao fechar o caixa, é lançada em DES - Quebra de caixa (despesa de colaborador) de ' + moeda(faltaCt) + ', descontada da folha de pagamento (DES - Folha de Pagamento) no fim do mês.'));
+        else if (operador) {
+          quebra.push(U.nota('Confira a quebra acima: ' + moeda(faltaCt) + ' serão descontados da sua folha de pagamento (DES - Folha de Pagamento) no fim do mês. Ao aceitar, ela é lançada em DES - Quebra de caixa, com o seu nome e a data.'));
+          const ac = el('div', 'caixa-acoes caixa-acoes-esq');
+          ac.append(botao('Aceitar', () => { const e = C.podeAceitarQuebra(); if (e) { U.avisar(e); return; } f.quebraAceita = { por: a.responsavel, em: C.hora(), valor: faltaCt }; K.atualizar(); }, 'btn'));
+          quebra.push(ac);
+        } else quebra.push(U.nota('A quebra de ' + moeda(faltaCt) + ' será descontada do operador que abriu o caixa; só ele aceita (Ver como: Operador).'));
+      }
+      nos.push(secao('Esperado × contado', dl([['Esperado (sistema)', moeda(reg.esperado)], ['Contado', moeda(reg.total)], ['Diferença', (d > 0 ? '+' : '') + moeda(d)]]), alerta, ...quebra));
     } else nos.push(secao('Esperado × contado', U.nota('Registre a contagem do dinheiro na etapa 1 para ver o esperado × contado.')));
 
     const ac = el('div', 'caixa-acoes caixa-acoes-esq');
