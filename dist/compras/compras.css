@@ -1231,7 +1231,8 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-mapa-geral { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .org-mapa-zoom { display: flex; align-items: center; gap: 6px; }
 .org-mapa-zoom-valor { min-width: 40px; text-align: center; font-size: 12px; color: var(--muted, #6e6e73); }
-.org-mapa-topico-dica { font-size: 11px; color: var(--muted, #6e6e73); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A dica quebra linha (01/12/2026): o aviso "Fora do organograma por estar sem horário: 3 cargos…" não pode perder o número no celular. */
+.org-mapa-topico-dica { font-size: 11px; color: var(--muted, #6e6e73); overflow-wrap: anywhere; }
 .org-mapa-area { overflow-x: auto; overflow-y: hidden; min-height: 240px; border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; background: color-mix(in srgb, var(--muted, #6e6e73) 6%, var(--theme-card, #fff)); outline: none; }
 .org-mapa-area:focus-visible { border-color: var(--menu-accent); }
 .org-mapa-svg { display: block; margin: 0 auto; font-family: Montserrat, Arial, sans-serif; }
