@@ -25,7 +25,9 @@ export const conviteCriacaoSchema = z.object({
   prazo: z.union([
     z.object({ tipo: z.literal("dias-uteis"), dias: z.number().int().min(1).max(30) }),
     z.object({ tipo: z.literal("data"), data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"), hora: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/)]).default("") })
-  ])
+  ]),
+  // Feriados cadastrados no aparelho de quem envia (Configurações › Empresa › Feriados, 01/12/2026): não contam como dia útil do prazo.
+  feriados: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data de feriado inválida")).max(500).default([])
 }).strict();
 export type ConviteCriacao = z.infer<typeof conviteCriacaoSchema>;
 
@@ -59,10 +61,11 @@ export const conviteDecisaoSchema = z.object({ aprovar: z.boolean() }).strict();
 
 /**
  * Até quando o link vale. "N dias úteis": até 23:59 (horário de Brasília) do N-ésimo dia de segunda a sexta depois de hoje
- * (feriado ainda não conta: não há calendário de feriados no sistema). "Data e hora": até a hora escolhida (sem hora, 23:59).
+ * (pulando os feriados informados pelo aparelho, do cadastro de feriados da empresa, desde 01/12/2026). "Data e hora": até a hora escolhida (sem hora, 23:59).
  * O Brasil não tem horário de verão desde 2019: Brasília é sempre -03:00. Devolve null se a data já passou ou passa de 60 dias.
  */
-export function prazoDoConvite(prazo: ConviteCriacao["prazo"], agora: Date): Date | null {
+export function prazoDoConvite(prazo: ConviteCriacao["prazo"], agora: Date, feriados: readonly string[] = []): Date | null {
+  const folga = new Set(feriados);
   const BRT = 3 * 3600000;
   if (prazo.tipo === "data") {
     const fim = new Date(`${prazo.data}T${prazo.hora || "23:59"}:59-03:00`);
@@ -74,7 +77,7 @@ export function prazoDoConvite(prazo: ConviteCriacao["prazo"], agora: Date): Dat
   while (faltam > 0) {
     dia.setUTCDate(dia.getUTCDate() + 1);
     const semana = dia.getUTCDay();
-    if (semana !== 0 && semana !== 6) faltam--;
+    if (semana !== 0 && semana !== 6 && !folga.has(dia.toISOString().slice(0, 10))) faltam--;
   }
   const ymd = dia.toISOString().slice(0, 10);
   return new Date(`${ymd}T23:59:59-03:00`);
