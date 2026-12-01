@@ -2,7 +2,7 @@
  * Horário de funcionamento dos caixas PDV (01/12/2026, pedido do Washington): para cada subgrupo de CAIXA PDV (1M, 1T, 2M…) o horário de funcionamento
  * de VND - Horário de Funcionamento ganha TRÊS faixas, tiradas de Configurações › Empresa › Horários Empresa: a comum de segunda a sexta, a de sábado e a de feriado.
  * O turno do subgrupo escolhe a coluna: M = Manhã, T = Tarde. Domingo não entra (sem faixa de domingo vale a linha Domingo de Horários Empresa).
- * Regras puras testadas em tests/horarios-dos-caixas.cjs. A rotina só ACRESCENTA: nunca mexe em subgrupo que já tem horário, e o horário de cada caixa tem id fixo
+ * Cada faixa tem NOME (Normal, Sábado, Feriado). Regras puras testadas em tests/horarios-dos-caixas.cjs. A rotina só ACRESCENTA: nunca mexe em subgrupo que já tem horário, e o horário de cada caixa tem id fixo
  * (hf-caixa-1m…), então rodar de novo, ou em outro aparelho que sincroniza os mesmos dados, não duplica nada.
  * Atenção: o horário do caixa é uma CÓPIA do que Horários Empresa tinha na hora; mudar Horários Empresa depois não muda os horários dos caixas (edita-se em VND - Horário de Funcionamento).
  */
@@ -19,11 +19,14 @@
   const turnoDe = (nome) => { const m = /^[1-9]([MT])$/i.exec(String(nome || '').trim()); return m ? m[1].toLowerCase() : ''; };
   const nomeDoHorario = (nome) => 'Caixa ' + String(nome).trim().toUpperCase();
   const idDoHorario = (nome) => 'hf-caixa-' + String(nome).trim().toLowerCase();
+  const MARCA_NOMES = 'cicluz-horarios-caixas-nomes-v1';
+  /** Nome da faixa pelos dias dela: feriado → Feriado; sábado → Sábado; o resto (segunda a sexta) → Normal. */
+  const nomeDaFaixa = (f) => (f.dias.includes('feriado') ? 'Feriado' : f.dias.includes('6') ? 'Sábado' : 'Normal');
 
   /**
    * As faixas do caixa a partir do quadro de Horários Empresa ("doc"): segunda a sexta (dias que têm a mesma faixa ficam juntos, normalmente uma só),
    * sábado e feriado, todas do turno do caixa. Dia sem faixa válida não entra; sem nenhuma, devolve [].
-   * Devolve [{ dias: ['1','2',…], abre, fecha }] com os dias no formato do cadastro de horários ('1' = segunda … '6' = sábado, 'feriado').
+   * Devolve [{ nome: 'Normal' | 'Sábado' | 'Feriado', dias: ['1','2',…], abre, fecha }] com os dias no formato do cadastro de horários ('1' = segunda … '6' = sábado, 'feriado').
    */
   function faixasDoCaixa(doc, turno) {
     const t = String(turno || '').toLowerCase();
@@ -33,9 +36,10 @@
     ['1', '2', '3', '4', '5'].forEach((k) => {
       const x = faixa(k); if (!x) return;
       const g = grupos.find((y) => y.abre === x.abre && y.fecha === x.fecha);
-      if (g) g.dias.push(k); else grupos.push({ dias: [k], abre: x.abre, fecha: x.fecha });
+      if (g) g.dias.push(k); else grupos.push({ nome: 'Normal', dias: [k], abre: x.abre, fecha: x.fecha });
     });
-    ['6', 'feriado'].forEach((k) => { const x = faixa(k); if (x) grupos.push({ dias: [k], abre: x.abre, fecha: x.fecha }); });
+    grupos.forEach((g, i) => { if (i > 0) g.nome = 'Normal ' + (i + 1); }); // segunda a sexta diferentes: Normal, Normal 2…
+    [['6', 'Sábado'], ['feriado', 'Feriado']].forEach(([k, nome]) => { const x = faixa(k); if (x) grupos.push({ nome, dias: [k], abre: x.abre, fecha: x.fecha }); });
     return grupos;
   }
 
@@ -73,10 +77,21 @@
       return { criados, vinculados, pendentes };
     } catch (e) { return null; }
   }
+  /** Horários dos caixas criados antes do campo Nome da faixa ganham os nomes (Normal, Sábado, Feriado); uma vez por aparelho. */
+  function nomearFaixasDosCaixas(janela) {
+    try {
+      const w = janela || (typeof window !== 'undefined' ? window : null); if (!w || w.localStorage.getItem(MARCA_NOMES)) return null;
+      const HF = w.CicluzHorarioFuncionamento; if (!HF || !HF.nomearFaixasSemNome) return null;
+      const existentes = HF.nomearFaixasSemNome('hf-caixa-', nomeDaFaixa);
+      if (existentes > 0) w.localStorage.setItem(MARCA_NOMES, new Date().toISOString());
+      return existentes;
+    } catch (e) { return null; }
+  }
   function aplicarQuandoPronto(w) {
     if (!w || !w.document) return;
-    if (w.document.readyState === 'loading') w.addEventListener('DOMContentLoaded', () => aplicar(w)); else aplicar(w);
+    const rodar = () => { aplicar(w); nomearFaixasDosCaixas(w); };
+    if (w.document.readyState === 'loading') w.addEventListener('DOMContentLoaded', rodar); else rodar();
   }
 
-  return { turnoDe, nomeDoHorario, idDoHorario, faixasDoCaixa, completo, aplicar, aplicarQuandoPronto, MARCA };
+  return { turnoDe, nomeDoHorario, idDoHorario, nomeDaFaixa, faixasDoCaixa, completo, aplicar, nomearFaixasDosCaixas, aplicarQuandoPronto, MARCA };
 }));

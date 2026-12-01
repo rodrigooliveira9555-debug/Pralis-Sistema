@@ -236,11 +236,14 @@
     pintar();
     const aberto = U.campoHora({ rotulo: 'Abre às', valor: f ? f.abre : '' });
     const fechado = U.campoHora({ rotulo: 'Fecha às', valor: f ? f.fecha : '' });
-    q.append(titulo, linhaCampo('Dias *', grupo), linhaCampo('Abre às *', aberto.caixa, aberto.painel), linhaCampo('Fecha às *', fechado.caixa, fechado.painel));
+    // Nome da faixa (Washington, 01/12/2026): opcional, ex.: Normal, Sábado, Feriado; sem nome a faixa aparece como "Faixa N".
+    const nomeFaixa = entrada('text', f && f.nome ? f.nome : '', { autocomplete: 'off', maxLength: 30, placeholder: 'Ex.: Normal, Sábado, Feriado' });
+    nomeFaixa.setAttribute('aria-label', 'Nome da faixa');
+    q.append(titulo, linhaCampo('Nome da faixa', nomeFaixa), linhaCampo('Dias *', grupo), linhaCampo('Abre às *', aberto.caixa, aberto.painel), linhaCampo('Fecha às *', fechado.caixa, fechado.painel));
     return {
       no: q, aberto, fechado, id: f ? f.id : novoId('fx'),
       numerar: (n) => { titulo.textContent = 'Faixa ' + n; grupo.setAttribute('aria-label', 'Dias da faixa ' + n); },
-      valor: () => ({ dias: ORDEM.filter((d) => dias.has(d)), abre: aberto.input.value, fecha: fechado.input.value }),
+      valor: () => ({ nome: nomeFaixa.value.trim().replace(/\s+/g, ' '), dias: ORDEM.filter((d) => dias.has(d)), abre: aberto.input.value, fecha: fechado.input.value }),
     };
   }
 
@@ -315,7 +318,7 @@
     const fx = [];
     for (const f of Array.isArray(faixas) ? faixas : []) {
       if (!f || !Array.isArray(f.dias) || !f.dias.length || !HORA.test(String(f.abre)) || !HORA.test(String(f.fecha)) || f.abre === f.fecha) return { ok: false, erro: 'Faixa inválida.' };
-      fx.push({ id: novoId('fx'), dias: f.dias.slice(), abre: f.abre, fecha: f.fecha });
+      fx.push({ id: novoId('fx'), ...(f.nome ? { nome: String(f.nome).trim().slice(0, 30) } : {}), dias: f.dias.slice(), abre: f.abre, fecha: f.fecha });
     }
     if (!fx.length) return { ok: false, erro: 'Inclua pelo menos uma faixa de dias e horas.' };
     const choque = cruzamento(fx);
@@ -324,5 +327,35 @@
     const ok = gravar((d) => { d.itens.push({ ...item, criadoEm: new Date().toISOString() }); });
     return ok ? { ok: true, item, jaExistia: false } : { ok: false, erro: 'Não foi possível salvar neste aparelho.' };
   }
-  window.CicluzHorarioFuncionamento = { criarHorario, abrir, textoDosDias, textoDaFaixa, cruzamento, converterV1, itens: () => { if (!erroLeitura) ler(); return dados.itens.slice(); }, novo: (aoSalvar) => editar(null, aoSalvar), selo: htmlIdentidade };
+  /** As faixas de um horário como cartões só de leitura (mesmo desenho da janela de edição): nome (ou "Faixa N"), dias, Abre às e Fecha às. */
+  function cartoesDasFaixas(h) {
+    const caixa = el('div', 'compras-etapa');
+    (h && h.faixas ? h.faixas : []).forEach((f, i) => {
+      const nome = f.nome || ('Faixa ' + (i + 1));
+      const q = el('fieldset', 'compras-fieldset');
+      const grupo = el('div', 'compras-chips compras-dias-grade'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Dias da faixa ' + nome);
+      const dias = new Set(f.dias);
+      DIAS.forEach(([chave, curto, longo]) => {
+        const b = botao(curto, () => {}, 'compras-chip' + (dias.has(chave) ? ' ativo' : ''));
+        b.type = 'button'; b.tabIndex = -1; b.title = longo; b.setAttribute('aria-label', longo); b.setAttribute('aria-pressed', String(dias.has(chave)));
+        grupo.append(b);
+      });
+      q.append(el('legend', null, nome), linhaCampo('Dias', grupo), linhaCampo('Abre às', el('span', null, f.abre)), linhaCampo('Fecha às', el('span', null, f.fecha + (f.fecha < f.abre ? ' (dia seguinte)' : ''))));
+      U.iconarLinhas(q);
+      caixa.append(q);
+    });
+    return caixa;
+  }
+  /**
+   * Dá nome às faixas SEM nome dos horários cujo id começa com o prefixo (os horários dos caixas PDV, hf-caixa-…): nomeDe(faixa) devolve o nome. Só preenche o que falta; grava uma vez.
+   * Devolve quantos horários com o prefixo existem (0 = ainda não há nenhum) para quem chama saber se já pode marcar como feito.
+   */
+  function nomearFaixasSemNome(prefixo, nomeDe) {
+    if (!erroLeitura) ler();
+    const alvo = dados.itens.filter((x) => String(x.id).startsWith(prefixo));
+    const falta = alvo.some((x) => x.faixas.some((f) => !f.nome));
+    if (falta) gravar((d) => { d.itens.filter((x) => String(x.id).startsWith(prefixo)).forEach((x) => x.faixas.forEach((f) => { if (!f.nome) f.nome = nomeDe(f); })); });
+    return alvo.length;
+  }
+  window.CicluzHorarioFuncionamento = { criarHorario, cartoesDasFaixas, nomearFaixasSemNome, abrir, textoDosDias, textoDaFaixa, cruzamento, converterV1, itens: () => { if (!erroLeitura) ler(); return dados.itens.slice(); }, novo: (aoSalvar) => editar(null, aoSalvar), selo: htmlIdentidade };
 })();
