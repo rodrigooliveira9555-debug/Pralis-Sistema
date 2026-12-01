@@ -164,6 +164,14 @@
   if (!VISOES.some((v) => v[0] === prefs.visao)) prefs.visao = 'organograma';
   const guardarPrefs = () => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) { /* só nesta visita */ } };
   let tela = null; const abertos = new Set(); let selecionado = 'raiz';
+  /** Lugares (e a Loja) recolhidos por inteiro: nada embaixo deles aparece, nem os lugares de baixo (Rodrigo, 01/12/2026). Só nesta visita, como abertos. */
+  const recolhidos = new Set();
+  /** Deixa o lugar à vista (a Loja e os de cima dele deixam de estar recolhidos) e, com abrir, abre os grupos dele. */
+  function mostrarLugar(lugarId, abrir = true) {
+    const porId = new Map(lugaresAtivos().map((x) => [x.id, x])); recolhidos.delete('raiz');
+    for (let x = porId.get(lugarId); x; x = x.paiId ? porId.get(x.paiId) : null) recolhidos.delete('l:' + x.id);
+    if (abrir) abertos.add('l:' + lugarId);
+  }
   /* Posição arrastada (29/11/2026): só o desenho muda, o cadastro não. { id do tópico: [dx, dy] } somado à arrumação automática; o tópico leva
      junto tudo o que está embaixo dele. Chave nova e própria deste aparelho; "Arrumar sozinho" apaga. */
   const POS = 'cicluz-organograma-posicoes-v1';
@@ -237,10 +245,11 @@
       }
       const resumo = [fs.length && l.nivel < 4 ? fs.length + ' ' + (fs.length === 1 ? nomeNivel(l.nivel + 1).toLowerCase() : ['setores', 'subsetores', 'subsetores'][l.nivel - 1]) : '',
         COM_VINCULO(l) && l.postos.length ? l.postos.length + (l.postos.length === 1 ? ' cargo' : ' cargos') : ''].filter(Boolean).join(' · ');
-      return tamanho({ id: 'l:' + l.id, tipo: 'lugar', ref: l, nome: l.nome, sigla: l.sigla, temFilhos: COM_VINCULO(l) || l.cargoIds.length > 0, meta: nomeNivel(l.nivel) + (resumo ? ' · ' + resumo : ''), filhos: [...grupos, ...fs.map(lugar)] });
+      const temFilhos = COM_VINCULO(l) || l.cargoIds.length > 0;
+      return tamanho({ id: 'l:' + l.id, tipo: 'lugar', ref: l, nome: l.nome, sigla: l.sigla, temFilhos, temAbaixo: temFilhos || fs.length > 0, meta: nomeNivel(l.nivel) + (resumo ? ' · ' + resumo : ''), filhos: recolhidos.has('l:' + l.id) ? [] : [...grupos, ...fs.map(lugar)] });
     };
     const areas = visiveis(null);
-    return tamanho({ id: 'raiz', tipo: 'loja', nome: 'Loja', meta: areas.length + (areas.length === 1 ? ' área' : ' áreas'), filhos: areas.map(lugar) });
+    return tamanho({ id: 'raiz', tipo: 'loja', nome: 'Loja', temAbaixo: areas.length > 0, meta: areas.length + (areas.length === 1 ? ' área' : ' áreas'), filhos: recolhidos.has('raiz') ? [] : areas.map(lugar) });
   }
 
   function render() {
@@ -323,18 +332,26 @@
 
   /** Expandir (Rodrigo, 01/12/2026 — supera o "recolhe um nível por toque" de 29/11): cada toque no bloco abre mais um nível embaixo dele
    *  (lugares, grupos, cargos, até as pessoas); com tudo aberto, o toque seguinte recolhe TUDO o que está embaixo dele de uma vez (fica só o
-   *  bloco) e o ciclo recomeça. O botão cinza do topo faz o mesmo com o organograma inteiro. Devolve null quando não há o que abrir. */
+   *  bloco) e o ciclo recomeça. O botão cinza do topo faz o mesmo com o organograma inteiro. Devolve null quando não há o que abrir.
+   *  Recolhido, o lugar não mostra nem os lugares de baixo; ao abrir de novo, aparece só o nível de baixo (os lugares de baixo vêm recolhidos). */
   function planoDaSetinha(t) {
     const nos = []; (function ver(n, nv) { nos.push([n, nv]); n.filhos.forEach((f) => ver(f, nv + 1)); })(t, 0);
-    const abrivel = ([n]) => podeAbrir(n) && n.temFilhos;
-    const fechados = nos.filter((x) => abrivel(x) && !abertos.has(x[0].id));
-    if (fechados.length) { const nv = Math.min(...fechados.map((x) => x[1])); return { dir: 'abrir', alvos: fechados.filter((x) => x[1] === nv).map((x) => x[0].id) }; }
-    const jaAbertos = nos.filter((x) => abrivel(x) && abertos.has(x[0].id));
-    return jaAbertos.length ? { dir: 'fechar', alvos: jaAbertos.map((x) => x[0].id) } : null;
+    const fechado = (n) => (recolhidos.has(n.id) && n.temAbaixo) || (podeAbrir(n) && n.temFilhos && !abertos.has(n.id));
+    const fechados = nos.filter((x) => fechado(x[0]));
+    if (fechados.length) { const nv = Math.min(...fechados.map((x) => x[1])); return { dir: 'abrir', alvos: fechados.filter((x) => x[1] === nv).map((x) => x[0]) }; }
+    return nos.length > 1 ? { dir: 'fechar', alvos: nos.map((x) => x[0]) } : null;
   }
   function passoDaSetinha(t) {
     const plano = planoDaSetinha(t); if (!plano) return;
-    plano.alvos.forEach((id) => (plano.dir === 'abrir' ? abertos.add(id) : abertos.delete(id)));
+    if (plano.dir === 'fechar') { plano.alvos.forEach((n) => { abertos.delete(n.id); recolhidos.delete(n.id); }); recolhidos.add(t.id); }
+    else plano.alvos.forEach((n) => {
+      if (recolhidos.has(n.id)) {
+        recolhidos.delete(n.id);
+        const paiId = n.tipo === 'loja' ? null : n.ref.id;
+        lugaresAtivos().filter((x) => x.paiId === paiId && !x.fora).forEach((x) => recolhidos.add('l:' + x.id));
+      }
+      if (podeAbrir(n) && n.temFilhos) abertos.add(n.id);
+    });
     render(); focarDesenho();
   }
   /* Setas (30/11/2026): seta para baixo só expande, seta para cima só recolhe; as duas setas juntas (botão do topo) fazem o ciclo inteiro. */
@@ -420,8 +437,8 @@
     };
     pos.nos.forEach((p) => {
       const t = p.no; const o = onde.get(t.id);
-      const g = s('g', { class: 'org-mapa-no tipo-' + t.tipo + (t.tipo === 'lugar' && t.ref.nivel === 1 ? ' area' : '') + (t.id === selecionado ? ' selecionado' : '') + (podeAbrir(t) && abertos.has(t.id) ? ' aberto' : ''), transform: `translate(${o.x} ${o.y})`, role: 'treeitem', 'aria-label': t.nome + ', ' + t.meta, 'data-id': t.id });
-      if (podeAbrir(t)) g.setAttribute('aria-expanded', String(abertos.has(t.id)));
+      const g = s('g', { class: 'org-mapa-no tipo-' + t.tipo + (t.tipo === 'lugar' && t.ref.nivel === 1 ? ' area' : '') + (t.id === selecionado ? ' selecionado' : '') + (podeAbrir(t) && abertos.has(t.id) && !recolhidos.has(t.id) ? ' aberto' : ''), transform: `translate(${o.x} ${o.y})`, role: 'treeitem', 'aria-label': t.nome + ', ' + t.meta, 'data-id': t.id });
+      if (podeAbrir(t) || t.temAbaixo) g.setAttribute('aria-expanded', String(t.filhos.length > 0));
       if (t.tipo === 'lugar') { g.style.setProperty('--no-cor', t.ref.cor); g.style.setProperty('--no-tinta', tintaSobre(t.ref.cor)); }
       const dicaMouse = s('title'); dicaMouse.textContent = t.nome + ' — ' + t.meta; g.append(dicaMouse);
       g.append(s('rect', { class: 'org-mapa-caixa', width: p.w, height: p.h, rx: 10 }));
@@ -590,7 +607,7 @@
       if (Array.isArray(ordem[de])) ordem[de] = ordem[de].filter((id) => id !== t.id);
       if (Array.isArray(ordem[chave])) { const lista = ordem[chave].filter((id) => id !== t.id); const i = antes ? lista.indexOf(antes.id) : -1; lista.splice(i < 0 ? lista.length : i, 0, t.id); ordem[chave] = lista; }
       guardarOrdem(); delete posicoes[t.id]; guardarPosicoes();
-      if (novoPaiId) abertos.add(chave);
+      mostrarLugar(l.id, false);
       selecionado = t.id; U.avisar(l.nome + ' agora é ' + (nivel === 1 ? 'área' : nomeNivel(nivel).toLowerCase() + ' de ' + para.nome) + '.'); render(); return null;
     }, { cor: cor(), corTexto: COR_TEXTO });
   }
@@ -607,14 +624,14 @@
       if (ids.size && !PES().transact((dd) => dd.people.forEach((x) => { if (ids.has(x.id)) x.orgUnitIds = [...new Set((x.orgUnitIds || []).map((id) => (id === de.id ? para.id : id)))]; }))) {
         LT().definirPostos(de.id, postosDe); LT().definirPostos(para.id, postosPara); return NAO_SALVOU;
       }
-      abertos.add('l:' + para.id); abertos.add('g:' + para.id + ':cargos'); selecionado = 'p:' + posto.id;
+      mostrarLugar(para.id); abertos.add('g:' + para.id + ':cargos'); selecionado = 'p:' + posto.id;
       U.avisar(nome + ' agora é de ' + para.nome + (gente.length ? ', com ' + (gente.length === 1 ? gente[0].name : gente.length + ' pessoas') : '') + '.'); render(); return null;
     }, { cor: cor(), corTexto: COR_TEXTO });
   }
 
   /* ---------- Lugares: do cadastro DES - Área / Setor ---------- */
   function novoLugar(pai) {
-    LT().editarLugar({ paiId: pai ? pai.id : null, aoSalvar: (id) => { if (pai) abertos.add('l:' + pai.id); selecionado = 'l:' + id; render(); } });
+    LT().editarLugar({ paiId: pai ? pai.id : null, aoSalvar: (id) => { if (pai) mostrarLugar(pai.id); else recolhidos.delete('raiz'); selecionado = 'l:' + id; render(); } });
   }
   function tirarDoOrganograma(l) {
     U.confirmar('Tirar ' + l.nome + ' do organograma?', 'Some só deste desenho, com o que está abaixo dele. O cadastro DES - Área / Setor e os vínculos (cargos, patrimônio, produtos, pessoas) não mudam; "Mostrar" no tópico de cima traz de volta.', 'Tirar', () => {
@@ -686,7 +703,7 @@
         const novo = { id: posto ? posto.id : '', cargoId, horarioId, contratacao: c.st.contratacao, pagamento: c.st.pagamento };
         const lista = posto ? atuais.map((x) => (x.id === posto.id ? novo : x)) : [...atuais, novo];
         if (!LT().definirPostos(l.id, lista)) return NAO_SALVOU;
-        abertos.add('l:' + l.id); abertos.add('g:' + l.id + ':cargos');
+        mostrarLugar(l.id); abertos.add('g:' + l.id + ':cargos');
         U.avisar((posto ? 'Alterado: ' : 'Vinculado: ') + nomeDoCargo(cargoId) + ' em ' + l.nome + '.');
         render();
       },
@@ -712,7 +729,7 @@
         const ps = LT().postosDe(destino);
         if (!ps.some((x) => String(x.cargoId) === String(cargoId))) ps.push({ cargoId, horarioId: '' });
         if (!LT().definirPostos(destino, ps) || !LT().definirCargosDaArea(area.id, LT().cargosDaArea(area.id).filter((x) => String(x) !== String(cargoId)))) { U.avisar(NAO_SALVOU); return; }
-        abertos.add('l:' + destino); abertos.add('g:' + destino + ':cargos'); selecionado = 'l:' + destino;
+        mostrarLugar(destino); abertos.add('g:' + destino + ':cargos'); selecionado = 'l:' + destino;
         U.avisar(nomeDoCargo(cargoId) + ' foi para ' + d.porId.get(destino).nome + ', sem horário: escolha o horário em Editar cargo.'); render();
       } });
   }
@@ -756,7 +773,7 @@
         const movidos = escolhidos.filter((b) => b.localId);
         const gravar = () => {
           if (!PRD().patrimonio.transacao((dd) => { dd.bens.filter((b) => ids.has(b.id)).forEach((b) => { b.localId = l.id; b.atualizadoEm = new Date().toISOString(); }); })) return NAO_SALVOU;
-          abertos.add('l:' + l.id); abertos.add('g:' + l.id + ':patrimonio'); U.avisar(escolhidos.length + (escolhidos.length === 1 ? ' bem em ' : ' bens em ') + l.nome + '.'); render(); return null;
+          mostrarLugar(l.id); abertos.add('g:' + l.id + ':patrimonio'); U.avisar(escolhidos.length + (escolhidos.length === 1 ? ' bem em ' : ' bens em ') + l.nome + '.'); render(); return null;
         };
         if (movidos.length) U.confirmar('Mudar o lugar de ' + movidos.length + (movidos.length === 1 ? ' bem?' : ' bens?'), 'O bem tem um lugar só: ' + movidos.map((b) => b.nome + ' sai de ' + ((d.porId.get(b.localId) || {}).nome || 'onde estava')).join('; ') + '.', 'Mudar', gravar, { cor: cor(), corTexto: COR_TEXTO });
         else { const e = gravar(); if (e) U.avisar(e); }
@@ -785,7 +802,7 @@
         const escolhidos = lista.filter((x) => ids.has(x.p.id)); if (!escolhidos.length) return;
         Promise.allSettled(escolhidos.map((x) => gravarLugaresDoProduto(x.p, [...x.lugares, l.id]))).then((r) => {
           const ok = r.filter((x) => x.status === 'fulfilled').length; const erro = r.find((x) => x.status === 'rejected');
-          abertos.add('l:' + l.id); abertos.add('g:' + l.id + ':produtos');
+          mostrarLugar(l.id); abertos.add('g:' + l.id + ':produtos');
           U.avisar((ok ? ok + (ok === 1 ? ' produto em ' : ' produtos em ') + l.nome + '.' : '') + (erro ? ' Não gravou: ' + (erro.reason && erro.reason.message || 'erro') : ''));
           render();
         });
@@ -880,7 +897,7 @@
       linha.title = (x.pessoa ? x.pessoa.name : 'Sem pessoa') + ' — ' + nomeCargo + ' — ' + resumo;
       linha.setAttribute('aria-label', linha.title);
       linha.append(rot, trilho);
-      const abrirCargo = () => { prefs.visao = 'organograma'; guardarPrefs(); abertos.add('l:' + x.l.id); abertos.add('g:' + x.l.id + ':cargos'); abertos.add('p:' + x.p.id); selecionado = 'p:' + x.p.id; render(); };
+      const abrirCargo = () => { prefs.visao = 'organograma'; guardarPrefs(); mostrarLugar(x.l.id); abertos.add('g:' + x.l.id + ':cargos'); abertos.add('p:' + x.p.id); selecionado = 'p:' + x.p.id; render(); };
       linha.onclick = abrirCargo; linha.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); abrirCargo(); } };
       caixa.append(linha);
     });
