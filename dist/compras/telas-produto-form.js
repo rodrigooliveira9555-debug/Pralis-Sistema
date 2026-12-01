@@ -805,7 +805,7 @@
         localVenda1: c.local1.value.trim(), localVenda2: c.local2.value.trim(), setorVenda1: c.setor1.value.trim(), setorVenda2: c.setor2.value.trim(), areaVenda: c.areaVenda.value || null,
         custo: num(c.custo.value), margem: margemPct == null ? null : margemPct / 100, auto, precoVenda: c.precoCalculado(),
         // Preço por canal (P-71): só os canais preenchidos; os de antes, de canal que não existe mais, ficam guardados.
-        precosCanal: { ...Object.fromEntries(Object.entries((p && p.precosCanal) || {}).filter(([k]) => !c.precosCanal.some((x) => x.canal.id === k))), ...Object.fromEntries(c.precosCanal.filter((x) => String(x.input.value).trim() !== '').map((x) => [x.canal.id, num(x.input.value)])) },
+        precosCanal: { ...Object.fromEntries(Object.entries((p && p.precosCanal) || {}).filter(([k]) => !c.precosCanal.some((x) => x.canal.id === k))), ...Object.fromEntries(c.precosCanal.filter((x) => String(x.input.value).trim() !== '').map((x) => [x.canal.id, Math.round(num(x.input.value) * 100) / 100])) }, // centavos: 2 casas
         transformacao: tipo === 'transformacao' ? { precisao: c.precisao.value || null, quantidade: c.qtdTransf.value === '' ? null : Number(c.qtdTransf.value), unidade: c.unidTransf.value || null, produtoReceituario: c.receituario.value.trim() || null, refReceituario: c.refRec.value.trim() || null } : null,
         promocoes: promos, conversoes: convs.map((x) => ({ unidade: x.unidade, quantidade: Number(x.quantidade) || 1, unidadesIndividuais: Number(x.unidadesIndividuais) || 1 })),
       };

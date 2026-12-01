@@ -341,7 +341,8 @@
   }
   const nomeTratamento = (t) => (t === 'a_definir' ? 'Regra a definir' : nomeDe(TRATAMENTOS_VINCULO, t));
   /** A cozinha atende a unidade? (sem cozinha ou sem unidade: não há o que conferir). */
-  const cozinhaAtende = (local, unidadeId) => !local || !unidadeId || unidadesAtendidas(local).includes(unidadeId);
+  // Cozinha cadastrada antes das empresas (sem unidade dona e sem unidades marcadas) conta como ainda não configurada: não bloqueia.
+  const cozinhaAtende = (local, unidadeId) => !local || !unidadeId || (!local.empresaId && !(local.atende || []).length) || unidadesAtendidas(local).includes(unidadeId);
 
   /* ---------- Motor de ciclo (P-71 F5, 01/12/2026) ----------
    * Para os itens a produzir de um pedido: agrupa pela massa base; converte cada produto em massa (quantidade × peso) e em utensílios;
@@ -351,9 +352,11 @@
    * na ficha do próprio produto. ctx: { ficha(produtoId), config(produtoId), bem(id), bens, nome(produtoId) }. */
   function masseiraDe(fichas, bem) {
     const PD = patrimonioDominio();
+    // Primeiro os equipamentos das etapas de misturar (a masseira); só depois qualquer ciclo em peso (um forno antigo com "capacidade em kg" não passa na frente).
+    const ordenados = (f) => [...(f.etapas || []).filter((e) => e.processo === 'misturar'), ...(f.etapas || []).filter((e) => e.processo !== 'misturar')].flatMap((e) => e.recursos || []);
     for (const f of fichas) {
       if (!f || !PD) continue;
-      for (const r of recursosDa(f)) {
+      for (const r of ordenados(f)) {
         const b = r.patrimonioId ? bem(r.patrimonioId) : null;
         const c = b ? PD.ciclosDoBem(b).find((x) => x.tipo === 'discreto' && (x.unidade === 'KG' || x.unidade === 'G') && x.maximo > 0) : null;
         if (c) { const k = (v) => (v == null ? null : c.unidade === 'G' ? v / 1000 : v); return { nome: b.nome, minimo: k(c.minimo), maximo: k(c.maximo) }; }
@@ -388,9 +391,11 @@
     const lista = [...grupos.values()].map((g) => {
       const kg = arred(g.kg, 3); const m = g.masseira;
       const batidas = m && m.maximo > 0 && g.kgConhecido && kg > 0 ? Math.max(1, Math.ceil(kg / m.maximo - 1e-9)) : null;
-      return { ...g, kg, batidas, kgPorBatida: batidas ? arred(kg / batidas, 3) : null, abaixoDoMinimo: Boolean(m && m.minimo != null && g.kgConhecido && kg < m.minimo) };
+      const kgPorBatida = batidas ? arred(kg / batidas, 3) : null;
+      // O mínimo vale para cada batida (41 kg numa masseira de 30 a 40 = 2 batidas de 20,5 kg, abaixo do mínimo).
+      return { ...g, kg, batidas, kgPorBatida, abaixoDoMinimo: Boolean(m && m.minimo != null && g.kgConhecido && (kgPorBatida != null ? kgPorBatida : kg) < m.minimo) };
     });
-    const bloqueios = lista.filter((g) => g.abaixoDoMinimo).map((g) => g.nome + ': ' + g.kg + ' kg de massa, abaixo do mínimo da ' + g.masseira.nome + ' (' + g.masseira.minimo + ' kg).');
+    const bloqueios = lista.filter((g) => g.abaixoDoMinimo).map((g) => g.nome + ': ' + (g.batidas > 1 ? g.batidas + ' batidas de ' + g.kgPorBatida + ' kg' : g.kg + ' kg de massa') + ', abaixo do mínimo da ' + g.masseira.nome + ' (' + g.masseira.minimo + ' kg).');
     return { grupos: lista, sugestoes, bloqueios };
   }
   /** Texto curto do grupo de massa: "Massa pão de sal: 31,2 kg em 1 batida (até 40 kg)". */
@@ -413,9 +418,12 @@
     const livre = new Map(); const linhas = []; let fim = inicioMin;
     const pessoas = new Map(Object.entries(equipe || {}).filter(([, n]) => Number(n) > 0).map(([k, n]) => [chaveCargo(k), Array.from({ length: Math.floor(Number(n)) }, () => inicioMin)]));
     const vagas = (r) => [r.cargoNome, ...((r.cargosAlternativos || []).map((x) => x.cargoNome))].map(chaveCargo).filter((k) => pessoas.has(k));
-    const fila = [...(ordens || [])].sort((a, b) => String(a.janelaDe || '').localeCompare(String(b.janelaDe || '')) || (a.numero || 0) - (b.numero || 0));
+    const ehMassa = (o) => (o.origem === 'massa_base' ? 0 : 1);
+    const fila = [...(ordens || [])].sort((a, b) => String(a.janelaDe || '').localeCompare(String(b.janelaDe || '')) || ehMassa(a) - ehMassa(b) || (a.numero || 0) - (b.numero || 0));
+    // As outras ordens do mesmo pedido começam depois que a massa base dele fica pronta.
+    const fimMassa = {};
     for (const o of fila) {
-      let t = inicioMin;
+      let t = o.origem !== 'massa_base' && o.pedidoId && fimMassa[o.pedidoId] != null ? Math.max(inicioMin, fimMassa[o.pedidoId]) : inicioMin;
       for (const e of o.etapas || []) {
         if (e.fim) continue; // etapa já concluída não ocupa o cronograma
         const equip = [...new Set((e.recursos || []).map((r) => r.patrimonioId).filter(Boolean))];
@@ -433,6 +441,7 @@
         linhas.push({ ordemId: o.id, numero: o.numero, produtoId: o.produtoId, janelaDe: o.janelaDe || '', etapa: e.numero, processo: e.processo, inicioMin: ini, fimMin: fimEtapa, equipamentos: equip, cargos: [...new Set((e.recursos || []).map((r) => r.cargoNome).filter(Boolean))] });
         t = fimEtapa; fim = Math.max(fim, fimEtapa);
       }
+      if (o.origem === 'massa_base' && o.pedidoId) fimMassa[o.pedidoId] = Math.max(fimMassa[o.pedidoId] || 0, t);
     }
     const fimPorOrdem = {};
     linhas.forEach((l) => { fimPorOrdem[l.ordemId] = Math.max(fimPorOrdem[l.ordemId] || 0, l.fimMin); });

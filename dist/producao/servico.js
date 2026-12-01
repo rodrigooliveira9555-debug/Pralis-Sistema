@@ -273,6 +273,11 @@
     // Local de produção (P-71 F2): opcional; se vier, tem de existir e estar ativo.
     c.localProducaoId = texto(c.localProducaoId);
     c.gerarComPedidos = Boolean(c.gerarComPedidos);
+    if (c.gerarComPedidos) {
+      const pm = S.produto(c.produtoId);
+      if (!['KG', 'G'].includes(String((pm && pm.unidade) || '').toUpperCase())) return erro('Para produzir a massa junto com os pedidos, a unidade do produto da massa precisa ser KG ou G (a ordem é feita em peso).');
+      if (!c.comEstoque) return erro('Para produzir a massa junto com os pedidos, a massa precisa ter estoque: a ordem da massa entra no estoque e o pão a consome.');
+    }
     if (c.localProducaoId) { const lp = S.localProducao(c.localProducaoId); if (!lp) return erro('O local de produção escolhido não existe mais.'); if (lp.ativo === false && (!S.config(c.produtoId) || S.config(c.produtoId).localProducaoId !== c.localProducaoId)) return erro('O local de produção escolhido está inativo.'); }
     const ok = P.transacao((d) => {
       const atual = d.produtos.find((x) => x.produtoId === c.produtoId);
@@ -420,8 +425,12 @@
      (o que vai sair do estoque + o que a ordem deles já pôs no estoque e ainda não foi abastecido). */
   const ABERTOS = ['enviado', 'pronto'];
   function reservado(produtoId, excetoPedidoId) {
-    return P.dados.pedidos.filter((p) => ABERTOS.includes(p.status) && p.id !== excetoPedidoId)
+    const doPedido = P.dados.pedidos.filter((p) => ABERTOS.includes(p.status) && p.id !== excetoPedidoId)
       .reduce((s, p) => s + p.itens.filter((i) => i.produtoId === produtoId).reduce((t, i) => t + (i.doEstoque || 0) + Math.min(i.entrouEstoque || 0, i.produzir || 0), 0), 0);
+    // Massa base feita para um pedido (P-71): já está no saldo, mas é daquele pedido até as outras ordens dele a consumirem.
+    const daMassa = P.dados.ordens.filter((o) => o.origem === 'massa_base' && o.produtoId === produtoId && o.estoqueLancado && o.status !== 'cancelada' && o.pedidoId !== excetoPedidoId
+      && P.dados.ordens.some((x) => x.pedidoId === o.pedidoId && x.origem !== 'massa_base' && x.status !== 'cancelada' && !x.estoqueLancado)).reduce((s, o) => s + o.quantidade, 0);
+    return D.arred(doPedido + daMassa);
   }
   const saldo = (produtoId) => Number((S.produto(produtoId) || {}).saldo) || 0;
   const estoqueLivre = (produtoId, excetoPedidoId) => D.arred(saldo(produtoId) - reservado(produtoId, excetoPedidoId));
@@ -434,6 +443,17 @@
     return empresas.some((e) => e.id === unidadeId) ? '' : 'A unidade escolhida não existe mais em Configurações › Empresa.';
   }
   const empresaPorId = (id) => S.empresas().find((e) => e.id === id) || null;
+  /** Prévia do motor igual ao envio: o que vai ser produzido (o total menos o que sai do estoque livre, pelo modelo da unidade). */
+  function previaDoMotor(itens, { unidadeId = '', pedidoId } = {}) {
+    const aProduzir = (itens || []).filter((i) => i.quantidade > 0).map((i) => {
+      const c = S.config(i.produtoId);
+      if (!c) return null;
+      const modelo = D.modeloDaUnidade(c, unidadeId);
+      const { produzir } = modelo.comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), c.formato) : { produzir: i.quantidade };
+      return produzir > 0 ? { produtoId: i.produtoId, quantidade: produzir } : null;
+    }).filter(Boolean);
+    return motorDosItens(aProduzir);
+  }
   /** Motor de ciclo (P-71 F5) para itens a produzir: [{ produtoId, quantidade }]. */
   const motorDosItens = (itens) => D.motorDeCiclo(itens, { ficha: (id) => S.fichaPadrao(id), config: (id) => S.config(id), bem: S.bem, bens: S.patrimonio.dados.bens, nome: S.nomeProduto });
   /** Quem pode liberar abaixo do mínimo da máquina ("estou ciente"): administrador ou quem lança a produção (Zé, 01/12/2026). */
@@ -476,7 +496,7 @@
       if (String(ciente.motivo || '').trim().length < 3) return { erro: 'Escreva o motivo para liberar abaixo do mínimo.', bloqueio: true, motor };
       cienteGravado = { ...quem, motivo: String(ciente.motivo).trim(), em: S.agoraIso(), bloqueios: motor.bloqueios };
     }
-    const resumoMotor = motor.grupos.map((g) => ({ nome: g.nome, massaBaseId: g.massaBaseId, kg: g.kg, batidas: g.batidas, abaixoDoMinimo: g.abaixoDoMinimo }));
+    const resumoMotor = motor.grupos.map((g) => ({ nome: g.nome, massaBaseId: g.massaBaseId, kg: g.kg, kgConhecido: g.kgConhecido, batidas: g.batidas, abaixoDoMinimo: g.abaixoDoMinimo }));
     return { itens: plano, motor: resumoMotor, ciente: cienteGravado };
   }
   /**
@@ -486,7 +506,7 @@
    */
   function criarOrdensDaMassa(d, pedido) {
     for (const g of pedido.motor || []) {
-      if (!g.massaBaseId || !(g.kg > 0)) continue;
+      if (!g.massaBaseId || !(g.kg > 0) || g.kgConhecido === false) continue; // falta o peso em alguma ficha: não gera massa a menos
       const c = d.produtos.find((x) => x.produtoId === g.massaBaseId);
       const prod = S.produto(g.massaBaseId);
       const temFicha = d.fichas.some((x) => x.produtoId === g.massaBaseId && x.ativa !== false);
@@ -536,7 +556,7 @@
   function enviarPedido(pedidoId, itensEntrada, responsavelId, { unidadeId, ciente } = {}) {
     const atual = P.dados.pedidos.find((x) => x.id === pedidoId);
     const unidade = unidadeId !== undefined ? texto(unidadeId) : (atual && atual.unidadeId) || '';
-    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null), pedidoId, { unidadeId: unidade, ciente });
+    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null && Number(i.quantidade) !== 0), pedidoId, { unidadeId: unidade, ciente });
     if (plano.erro) return { erro: plano.erro, bloqueio: Boolean(plano.bloqueio), motor: plano.motor };
     const ok = P.transacao((d) => {
       const p = d.pedidos.find((x) => x.id === pedidoId);
@@ -557,7 +577,7 @@
     if (!dataEntrega) return erro('Informe o dia.');
     if (!janelaDe || !janelaAte || janelaAte <= janelaDe) return erro('Informe a janela de demanda (de … até …).');
     if (!responsavelId) return erro('Escolha quem está pedindo.');
-    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null), undefined, { unidadeId: texto(unidadeId), ciente });
+    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null && Number(i.quantidade) !== 0), undefined, { unidadeId: texto(unidadeId), ciente });
     if (plano.erro) return { erro: plano.erro, bloqueio: Boolean(plano.bloqueio), motor: plano.motor };
     let id;
     const ok = P.transacao((d) => {
@@ -623,6 +643,16 @@
    * Ordem pronta: baixa os ingredientes da ficha (consumo da produção) e, se o produto trabalha com estoque,
    * põe a produção no saldo. Ingrediente sem conversão de unidade fica como pendência na ordem.
    */
+  /**
+   * A ordem mexe no estoque? A de pedido segue o modelo gravado no item (o da unidade, P-71 F4); a de reposição e a de massa base, a
+   * configuração do produto; pedido antigo (sem o campo), a configuração.
+   */
+  function ordemComEstoque(o, d = P.dados) {
+    const ped = o.pedidoId && o.origem !== 'massa_base' ? d.pedidos.find((p) => p.id === o.pedidoId) : null;
+    const item = ped && ped.itens.find((i) => i.produtoId === o.produtoId);
+    if (item && typeof item.comEstoque === 'boolean') return item.comEstoque;
+    return Boolean((S.config(o.produtoId) || {}).comEstoque);
+  }
   function lancarEstoque() {
     for (const o of P.dados.ordens.filter((x) => x.status !== 'cancelada' && !x.estoqueLancado && D.situacaoOrdem(x) === 'pronta')) {
       const pendencias = [];
@@ -636,9 +666,8 @@
             if (q == null) { pendencias.push((prod ? prod.descricao : 'Ingrediente') + ': sem conversão de ' + x.unidade + ' para ' + (prod ? prod.unidade : '?')); return; }
             if (q > 0) movimento(d, prod, 'consumo_producao', -q, extra);
           }));
-          const c = S.config(o.produtoId);
           const feito = d.produtos.find((p) => p.id === o.produtoId);
-          if (c && c.comEstoque && feito) movimento(d, feito, 'entrada_producao', o.quantidade, extra);
+          if (ordemComEstoque(o) && feito) movimento(d, feito, 'entrada_producao', o.quantidade, extra);
         });
         if (!ok) continue;
       }
@@ -646,10 +675,9 @@
         const x = d.ordens.find((y) => y.id === o.id);
         x.estoqueLancado = S.agoraIso();
         if (!jaLancado) x.pendenciasEstoque = pendencias;
-        const c = S.config(o.produtoId);
-        const ped = x.pedidoId && d.pedidos.find((p) => p.id === x.pedidoId);
+        const ped = x.pedidoId && x.origem !== 'massa_base' && d.pedidos.find((p) => p.id === x.pedidoId);
         const item = ped && ped.itens.find((i) => i.produtoId === x.produtoId);
-        if (item && c && c.comEstoque) item.entrouEstoque = D.arred((item.entrouEstoque || 0) + x.quantidade);
+        if (item && ordemComEstoque(x, d)) item.entrouEstoque = D.arred((item.entrouEstoque || 0) + x.quantidade);
       });
     }
   }
@@ -754,7 +782,7 @@
     const msg = D.validarFechamento(itens);
     if (msg) return erro(msg);
     // Decisão do Zé (05/11): a sobra de produto com estoque volta para o saldo; o descarte só fica registrado.
-    const voltam = p.itens.map((i, k) => ({ i, sobra: itens[k].sobra || 0 })).filter(({ i, sobra }) => sobra > 0 && (S.config(i.produtoId) || {}).comEstoque
+    const voltam = p.itens.map((i, k) => ({ i, sobra: itens[k].sobra || 0 })).filter(({ i, sobra }) => sobra > 0 && (typeof i.comEstoque === 'boolean' ? i.comEstoque : (S.config(i.produtoId) || {}).comEstoque)
       && !C().dados.movimentos.some((m) => m.tipo === 'sobra_retorno' && m.producaoPedidoId === p.id && m.produtoId === i.produtoId));
     if (voltam.length && !C().transacao((d) => voltam.forEach(({ i, sobra }) => {
       const prod = d.produtos.find((x) => x.id === i.produtoId);
@@ -904,7 +932,7 @@
   };
 
   window.CicluzProducaoServico = {
-    motorDosItens, quemLibera, cronogramaDoDia,
+    motorDosItens, previaDoMotor, quemLibera, cronogramaDoDia,
     salvarLocalProducao: contar('producao:salvar-local', salvarLocalProducao), excluirLocalProducao, usosDoLocalProducao,
     salvarRegrasVinculo: contar('producao:regras-vinculo', salvarRegrasVinculo), regrasVinculo, salvarEquipe: contar('producao:equipe', salvarEquipe),
     salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
