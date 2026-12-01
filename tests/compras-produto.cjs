@@ -143,5 +143,9 @@ ok(() => assert.equal(R.precoNoCanal({ precoVenda: 3, precosCanal: { ifood: 4.5 
 ok(() => assert.equal(R.precoNoCanal({ precoVenda: 3, precosCanal: { ifood: 4.5 } }, 'pdv'), 3));
 ok(() => assert.match(R.validarPrecosCanal({ ifood: 0 }), /maior que zero/));
 ok(() => assert.equal(R.validarPrecosCanal({ ifood: 4.5, pdv: null }), ''));
+ok(() => { // planilha dos preços por canal: cada canal leva o seu preço (vazio = V. Venda); CSV com ; e vírgula decimal
+  const csv = R.csvPrecosPorCanal([{ codigoInterno: '13001', codigoBarras: '789', descricao: 'PÃO; DE SAL', custo: 24, qtdEmbalagem: 12, precoVenda: 3, precosCanal: { ifood: 4.5 } }], [{ id: 'pdv', nome: 'CAIXA PDV' }, { id: 'ifood', nome: 'DELIVERY (IFOOD)' }]);
+  assert.equal(csv, '\uFEFFCódigo interno;Código de barras;Descrição;Custo unitário;V. Venda;Preço CAIXA PDV;Preço DELIVERY (IFOOD)\r\n13001;789;"PÃO; DE SAL";2,00;3,00;3,00;4,50\r\n');
+});
 
 console.log(checks + ' checks do cadastro de produtos passaram');

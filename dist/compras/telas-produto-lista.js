@@ -117,7 +117,9 @@
     const admin = imp && imp.podeImportar()
       ? [U.botaoTitulo('Importar', 'Importar do app de produtos', () => imp.importar(render), '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>'), U.botaoTitulo('Revincular', 'Revincular grupo e local', () => imp.revincularTudo(render), '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>')]
       : [];
-    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Produto', 'Cadastrar produto', () => PF.editarProduto(null, render)), verInativos, ...admin);
+    // Preços por canal (P-71, item 1): baixa a planilha dos produtos ativos com o preço de cada canal de venda (subgrupos de VND).
+    const exportar = U.botaoTitulo('Preços por canal', 'Baixar a planilha dos preços por canal de venda', exportarPrecosCanal, '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>');
+    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Produto', 'Cadastrar produto', () => PF.editarProduto(null, render)), verInativos, exportar, ...admin);
     sec.append(emCards ? cards(pag.itens, b) : linhas(pag.itens, b, ponta));
     // Fim da lista: ao aparecer na tela, carrega o próximo lote sozinho; o botão fica para quem usa teclado ou leitor de tela.
     const mais = el('div', 'compras-mais');
@@ -275,4 +277,18 @@
   }
 
   window.CicluzComprasProdutos = { abrir, pendencias, render };
+  /** Baixa a planilha (CSV) dos preços por canal dos produtos ativos. */
+  function exportarPrecosCanal() {
+    const R = window.CicluzProdutoRegras;
+    const canais = PF.canaisDeVenda();
+    if (!canais.length) { U.avisar('Nenhum canal de venda: cadastre os subgrupos em VND - Grupos de Vendas.'); return; }
+    const ativos = S.dados.produtos.filter((p) => p.status === 'ativo');
+    const csv = R.csvPrecosPorCanal(ativos, canais);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'precos-por-canal-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    U.avisar('Planilha com ' + ativos.length + ' produto(s) e ' + canais.length + ' canal(is).');
+  }
 })();
