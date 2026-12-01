@@ -15,6 +15,10 @@ manda para o local de produção certo. Interface simples (perguntas sim/não), 
 | 2 | Filiais, franquias, parceiros | **Mesmo sistema**: as unidades são a lista de empresas de Configurações › Empresa (`cicluz-compras-v1` › `empresas[]`, com `vinculo`). Pedido de uma unidade para a cozinha de outra acontece dentro da mesma conta. |
 | 3 | Canais de venda com preço próprio | **Os subgrupos de venda (VND) que já existem**: CAIXA PDV, NFE (EMPRESAS), DELIVERY (IFOOD); subgrupo novo vira canal novo. Custo único; CMV % = custo ÷ preço do canal; margem por canal. |
 | 4 | Nível do profissional | **Manter os 5** de hoje (ajudante, iniciante, intermediário, avançado, especialista); os 3 da especificação estão dentro deles. |
+| 5 | "Sócio" | É a **"Empresa do mesmo grupo"** que já existe (mesmos donos); nada novo. |
+| 6 | Mínimo e máximo de estoque | **Só o do cadastro do produto (Compras).** A Produção lê de lá e arredonda a reposição para o passo do utensílio; a configuração da Produção não guarda cópia (no ar não havia nenhuma em 01/12/2026). Fica na Produção só a produção máxima por pedido. |
+| 7 | TBCA | **Alguém da empresa se cadastra na TBCA (USP) e baixa o arquivo; o sistema importa** (com a fonte e reimportação). Até lá vale a TACO. |
+| 8 | "Estou ciente" abaixo do mínimo da máquina | **Só administrador ou quem gerencia a produção** libera; fica gravado quem e o motivo. |
 
 ## O que já existe × o que falta (levantamento de 01/12/2026, main 9e22e23)
 
@@ -42,7 +46,11 @@ manda para o local de produção certo. Interface simples (perguntas sim/não), 
   `dist/producao/patrimonio-dominio.js` (`ciclosDoBem`, `validarCiclo`, `fatorUtensilio`, `maximoNoUtensilio`, `textoCiclo`); os lotes da
   Produção leem o primeiro ciclo por batida em peso ou unidade (`dominio.js capacidadeDoBem`). O ciclo em utensílio e o contínuo ficam
   guardados para o motor (F5).
-- **F2 — Locais e vínculos:** tipo do local (venda/exposição, produção), local de produção no produto, unidade (empresa) do local, regra
+- **F2 — Locais e vínculos:** **Feita (01/12/2026):** tela **MER - Locais de Produção** (Cadastros Geral Produção): cozinha (nó da árvore de
+  locais), unidade dona (empresa de Configurações › Empresa), modelo unificada/individual e unidades atendidas; **Regra por vínculo**
+  (transferência interna × compra e venda com nota fiscal; padrão do exemplo da especificação: matriz e filial = transferência, franquia
+  e loja parceira = compra e venda; grupo e associado a definir). O produto da Produção ganhou **Local de produção**. Mínimo/máximo só no
+  Compras (decisão 6). Pedido entre unidades usando a regra fica para a F4. Texto do plano de antes: tipo do local (venda/exposição, produção), local de produção no produto, unidade (empresa) do local, regra
   por vínculo (transferência × compra e venda — só a configuração; documento fiscal fica fora).
 - **F3 — Ficha técnica:** massa base (ficha que usa produto intermediário), peso unitário, equipamento principal, cargo "um OU outro",
   validação pelos ciclos.

@@ -532,6 +532,10 @@
     'producao-fichas': [{ id: 'producao:salvar-ficha', rotulo: 'Editar ficha técnica' }],
     'producao-produtos': [{ id: 'producao:configurar-produto', rotulo: 'Editar produto da produção' }],
     'producao-custos': [{ id: 'producao:parametros', rotulo: 'Editar parâmetros de custo' }],
+    'producao-locais': [
+      { id: 'producao:salvar-local', rotulo: 'Cadastrar ou editar local de produção' },
+      { id: 'producao:regras-vinculo', rotulo: 'Editar regra por vínculo' },
+    ],
   };
   const ehTelaDoMenu = (endereco) => /^#\/(?!agenda\/)[a-z0-9-]+\/./.test(String(endereco || ''));
   const acoesDaTela = (endereco) => (ehTelaDoMenu(endereco)

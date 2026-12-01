@@ -8,7 +8,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
-import { escolherNaArvore } from './ajuda-arvore.mjs';
+import { escolherNaArvore, escolherLocal } from './ajuda-arvore.mjs';
 
 const { servidor, url } = await iniciar();
 // Microfone de mentira do Chromium, para testar a observação em áudio do bem sem aparelho nem permissão.
@@ -70,8 +70,8 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   c = await cardsDe('Relatórios');
   ok(c === 'MER - Mercadorias|MER - Pedidos|MER - Produção', 'Relatórios de Mercadorias com MER - Produção: ' + c);
   c = await cardsDe('Cadastros Geral Produção');
-  ok(c === 'MER - Produtos da Produção|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Produtos da Produção', 'produtos'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Parâmetros de Custo', 'custos']]) {
+  ok(c === 'MER - Produtos da Produção|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Produtos da Produção', 'produtos'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Parâmetros de Custo', 'custos'], ['Cadastros Geral Produção', 'MER - Locais de Produção', 'locais']]) {
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
     const tela = p.locator('#producao-' + id);
@@ -235,14 +235,18 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   ok((await d.locator('.compras-texto-auto').textContent()).includes('par'), 'Largura ímpar com meia: avisa que precisa ser par');
   await d.getByLabel('Quantos na largura *', { exact: true }).fill('6');
   ok((await d.locator('.compras-texto-auto').textContent()).includes('36 un · meia 18 un'), 'Resumo da fornada: 36 e meia 18');
-  await d.getByLabel('Estoque mínimo', { exact: true }).fill('20');
+  // Mínimo e máximo: um só, o do cadastro do produto (Compras) — P-71, 01/12/2026. A configuração só mostra.
+  ok((await d.locator('[aria-live]', { hasText: 'Estoque mínimo e máximo: preencha no cadastro do produto' }).count()) === 1 && await d.getByLabel('Estoque mínimo', { exact: true }).count() === 0, 'Sem campo de mínimo na Produção: avisa que é no cadastro do produto');
+  await p.evaluate(() => CicluzComprasDados.transacao((x) => { const pr = x.produtos.find((y) => y.id === 'p-pao-teste'); pr.estoqueMin = 36; pr.estoqueMax = 216; }));
+  await d.getByLabel('Quantos na altura *', { exact: true }).fill('6');
+  ok((await d.locator('[aria-live]', { hasText: 'Estoque mínimo 36' }).textContent()).includes('máximo 216'), 'Mostra o mínimo e o máximo do produto');
+  await d.getByLabel('Produção máxima por pedido', { exact: true }).fill('20');
   await salvar(p);
-  ok((await erroDialogo(p)).includes('múltiplo de 18'), 'Mínimo fora do passo é recusado');
-  await d.getByLabel('Estoque mínimo', { exact: true }).fill('36');
-  await d.getByLabel('Estoque máximo', { exact: true }).fill('216');
+  ok((await erroDialogo(p)).includes('múltiplo de 18'), 'Produção máxima fora do passo é recusada');
+  await d.getByLabel('Produção máxima por pedido', { exact: true }).fill('');
   await salvar(p); await fechado(p);
   let dados = await prod(p);
-  ok(dados.produtos[0].formato.colunas === 6 && dados.produtos[0].formato.aceitaMeia && dados.produtos[0].estoqueMin === 36, 'Configuração de produção salva');
+  ok(dados.produtos[0].formato.colunas === 6 && dados.produtos[0].formato.aceitaMeia && !('estoqueMin' in dados.produtos[0]) && !('estoqueMax' in dados.produtos[0]), 'Configuração de produção salva, sem cópia do mínimo e do máximo');
   ok((await p.locator('#producao-produtos .compras-situacao').first().textContent()) === 'Sem ficha', 'Produto sem ficha é sinalizado');
 
   // Ficha técnica pela interface
@@ -305,6 +309,40 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   ok(custo.energia === 1.17, 'C3: masseira a gás 20 min × 3,5 kg/h × R$ 1/kg = R$ 1,17 (' + custo.energia + ')');
   ok(custo.maoDeObra > 0 && custo.faltas.join() === 'salário do cargo ou horas por mês', 'C2 calculado para a etapa com cargo; a etapa sem cargo fica como falta');
   ok(custo.total === Math.round((custo.ingredientes + custo.maoDeObra + custo.energia) * 100) / 100 && custo.unitario === Math.round(custo.total / 36 * 100) / 100, 'C4: total e custo por unidade');
+  // Locais de produção e regra por vínculo (P-71 F2, 01/12/2026). Duas empresas fictícias: a matriz e uma franquia.
+  await p.evaluate(() => CicluzComprasDados.transacao((x) => { x.empresas = [{ id: 'emp-m', vinculo: 'matriz', nomeFantasia: 'Loja Matriz Teste', razaoSocial: 'Matriz Teste Ltda' }, { id: 'emp-f', vinculo: 'franquia', nomeFantasia: 'Franquia Teste', razaoSocial: 'Franquia Teste Ltda' }]; }));
+  await p.evaluate(() => CicluzProducao.abrir('locais'));
+  ok((await p.locator('#producao-locais .compras-linha', { hasText: 'Filial' }).textContent()).includes('Transferência interna') && (await p.locator('#producao-locais .compras-linha', { hasText: 'Empresa do mesmo grupo' }).textContent()).includes('A definir'), 'Regra por vínculo: padrão da especificação (filial = transferência) e "a definir" no grupo');
+  await p.locator('#producao-locais button', { hasText: 'Novo Local' }).click();
+  let dl = dialogo(p);
+  await dl.getByLabel('Nome *', { exact: true }).fill('Cozinha Central');
+  await dl.getByLabel('Modelo *', { exact: true }).selectOption('unificada');
+  await salvar(p);
+  ok((await erroDialogo(p)).includes('Escolha onde fica'), 'Local de produção pede onde fica');
+  await escolherLocal(p, dl.getByRole('button', { name: 'Onde fica *', exact: true }), ['Operação de Loja']);
+  await salvar(p);
+  ok((await erroDialogo(p)).includes('Marque as unidades'), 'Unificada pede as unidades atendidas');
+  await dl.getByLabel('Franquia Teste · Franquia').check();
+  await dl.getByLabel('Loja Matriz Teste · Matriz').check();
+  await salvar(p); await fechado(p);
+  dados = await prod(p);
+  const lp = dados.locaisProducao[0];
+  ok(dados.locaisProducao.length === 1 && lp.nome === 'Cozinha Central' && lp.empresaId === 'emp-m' && lp.modelo === 'unificada' && lp.atende.sort().join() === 'emp-f,emp-m' && lp.localId, 'Local de produção salvo: unidade, modelo e unidades atendidas');
+  ok((await p.locator('#producao-locais .compras-linha', { hasText: 'Cozinha Central' }).textContent()).includes('atende Loja Matriz Teste, Franquia Teste'), 'A lista mostra quem a cozinha atende');
+  await p.locator('#producao-locais button', { hasText: 'Editar' }).first().click();
+  await dialogo(p).getByLabel('Empresa do mesmo grupo', { exact: true }).selectOption('transferencia');
+  await salvar(p); await fechado(p);
+  ok((await prod(p)).parametros.regrasVinculo.grupo === 'transferencia', 'Regra por vínculo gravada');
+  // O produto diz onde é produzido.
+  await p.evaluate(() => CicluzProducao.abrir('produtos'));
+  await p.locator('#producao-produtos button', { hasText: 'Editar' }).first().click();
+  await dialogo(p).getByLabel('Local de produção', { exact: true }).selectOption({ label: 'Cozinha Central' });
+  await salvar(p); await fechado(p);
+  ok((await prod(p)).produtos[0].localProducaoId === lp.id && (await p.locator('#producao-produtos .compras-linha').first().textContent()).includes('feito em Cozinha Central'), 'Produto ligado ao local de produção');
+  await p.evaluate(() => CicluzProducao.abrir('locais'));
+  await p.locator('#producao-locais .compras-linha', { hasText: 'Cozinha Central' }).locator('.compras-acoes-seta, [aria-label*="Mostrar ações"]').first().click().catch(() => {});
+  const r = await p.evaluate((id) => CicluzProducaoServico.excluirLocalProducao(id), lp.id);
+  ok(r.erro && r.erro.includes('Inative'), 'Local usado por produto não é excluído: ' + r.erro);
   await p.evaluate(() => CicluzProducao.abrir('fichas'));
   await p.locator('#producao-fichas button.btn', { hasText: 'Duplicar' }).click();
   ok((await prod(p)).fichas.length === 2 && !(await prod(p)).fichas[1].padrao, 'Duplicar cria uma variante que não é padrão');
@@ -520,7 +558,7 @@ async function semear(p) {
     SV.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '06:00', janelaAte: '08:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 54 }], responsavelId: 'conta-jose', observacao: 'Teste' });
   });
 }
-const telas = ['patrimonio', 'produtos', 'fichas', 'custos', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
+const telas = ['patrimonio', 'produtos', 'fichas', 'custos', 'locais', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');
