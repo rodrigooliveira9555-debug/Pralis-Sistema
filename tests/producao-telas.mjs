@@ -394,8 +394,12 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('72');
   { const t = await d.locator('.compras-produto-celula small').allTextContents(); ok(t.some((x) => x.includes('2 × assadeira')), '72 un = 2 assadeiras: ' + t.join(' | ')); }
   await d.getByLabel('Responsável pelo pedido *', { exact: true }).selectOption('conta-jose');
+  // Unidade que pede (P-71 F4): com empresas cadastradas, é obrigatória.
+  await salvar(p);
+  ok((await erroDialogo(p)).includes('Escolha a unidade que pede'), 'Com empresas cadastradas, o agendamento pede a unidade');
+  await d.getByLabel('Unidade que pede *', { exact: true }).selectOption('emp-m');
   await salvar(p); await fechado(p);
-  ok((await prod(p)).agendas.length === 1, 'Agendamento salvo');
+  ok((await prod(p)).agendas.length === 1 && (await prod(p)).agendas[0].unidadeId === 'emp-m', 'Agendamento salvo com a unidade');
   await p.locator('#producao-agendamento .compras-datas .compras-chip').first().click();
   await dialogo(p).getByRole('button', { name: 'Gerar o pedido agora (simulação)' }).click();
   dados = await prod(p);
@@ -405,9 +409,13 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
 
   await p.evaluate(() => CicluzProducao.abrir('pedidos'));
   await p.locator('#producao-pedidos button', { hasText: 'Fazer o pedido' }).click();
+  // Motor de ciclo (P-71 F5): 72 pães × 65 g = 4,68 kg, uma batida na masseira; a sugestão fica no passo da assadeira.
+  ok((await dialogo(p).locator('.producao-motor').textContent()).includes('4,68 kg em 1 batida'), 'O pedido mostra a massa e as batidas pela masseira');
+  ok((await dialogo(p).locator('.producao-motor button', { hasText: 'Usar 612' }).count()) === 1, 'Sugestão de ciclo cheio no passo do produto (612)');
   await salvar(p); await fechado(p);
   dados = await prod(p);
   ok(dados.pedidos[0].status === 'enviado' && dados.ordens.length === 1, 'Enviar à produção cria a ordem');
+  ok(dados.pedidos[0].unidadeId === 'emp-m' && dados.pedidos[0].itens[0].localProducaoId === lp.id && dados.pedidos[0].itens[0].tratamento === '' && dados.ordens[0].localProducaoId === lp.id && dados.pedidos[0].motor[0].kg === 4.68, 'Pedido e ordem guardam unidade, cozinha e massa; mesma unidade, sem regra entre partes');
   const ordem = dados.ordens[0];
   ok(ordem.etapas.length === 3 && ordem.etapas[1].lotes === 2 && ordem.etapas[1].tempo === 40, 'Capacidade: 60 kg na masseira de 40 kg = 2 processos, tempo dobra (40 min)');
   ok(ordem.etapas[0].ingredientes[0].quantidade === 60, 'Ingredientes escalados para 72 un (30 kg → 60 kg)');
@@ -417,14 +425,23 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   d = dialogo(p);
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('18');
   await d.getByLabel('Quem está pedindo *', { exact: true }).selectOption('conta-ana');
+  await d.getByLabel('Unidade que pede *', { exact: true }).selectOption('emp-f');
+  // 18 × 65 g = 1,17 kg: abaixo do mínimo da masseira (3 kg). Bloqueia até alguém liberar com "estou ciente" e o motivo.
+  ok((await d.locator('.producao-motor .profiles-error').textContent()).includes('abaixo do mínimo'), 'Abaixo do mínimo da masseira: o pedido avisa');
+  await salvar(p);
+  ok((await erroDialogo(p)).includes('Abaixo do mínimo da máquina'), 'Sem "estou ciente", não envia');
+  await d.getByLabel('Estou ciente: produzir mesmo abaixo do mínimo da máquina').check();
+  await d.getByPlaceholder('Motivo (ex.: encomenda pequena)').fill('Encomenda pequena da franquia');
   await salvar(p); await fechado(p);
   dados = await prod(p);
   ok(dados.pedidos.length === 2 && dados.pedidos[1].origem === 'extra' && dados.pedidos[1].status === 'enviado' && dados.ordens.length === 2, 'Pedido extra vai direto para a produção');
+  ok(dados.pedidos[1].ciente && dados.pedidos[1].ciente.motivo === 'Encomenda pequena da franquia' && dados.pedidos[1].unidadeId === 'emp-f' && dados.pedidos[1].itens[0].tratamento === 'compra_venda', 'Liberado com motivo gravado; cozinha da matriz para a franquia = compra e venda');
 
   const farinhaAntes = await saldoDe(p, 'p-farinha');
   // Mapa de produção
   await p.evaluate((dia) => CicluzProducao.abrir('mapa', dia), diaEntrega);
   ok(await p.locator('#producao-mapa .producao-tarefa').count() === 3, 'Mapa mostra as 3 etapas da ordem do dia');
+  ok((await p.locator('#producao-mapa .producao-cronograma summary').textContent()).includes('Cronograma estimado · tudo pronto por volta de') && await p.locator('#producao-mapa .producao-cronograma li').count() === 3, 'Mapa mostra o cronograma estimado das etapas (P-71 F6)');
   ok((await p.locator('#producao-mapa .producao-tarefa').first().textContent()).toLowerCase().includes('padeiro · ajudante'), 'Mapa mostra cargo e nível da etapa');
   ok(await p.locator('#producao-mapa .producao-tarefa').nth(1).getByRole('button', { name: 'Concluir' }).count() === 0, 'Etapa só começa depois da anterior');
   for (let i = 0; i < 3; i++) {
@@ -478,10 +495,10 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   const doEstoque = await p.evaluate(() => {
     CicluzComprasDados.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 100; });
     const antes = CicluzProducaoDados.producao.dados.ordens.length;
-    const r = CicluzProducaoServico.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '15:00', janelaAte: '16:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-ana' });
+    const r = CicluzProducaoServico.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '15:00', janelaAte: '16:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     const ped = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === r.id);
     const livre = CicluzProducaoServico.estoqueLivre('p-pao-teste');
-    const r2 = CicluzProducaoServico.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '16:00', janelaAte: '17:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana' });
+    const r2 = CicluzProducaoServico.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '16:00', janelaAte: '17:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m', ciente: { motivo: 'Teste: completar o estoque' } });
     const ped2 = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === r2.id);
     return { status: ped.status, novas: CicluzProducaoDados.producao.dados.ordens.length - antes, livre, item2: ped2.itens[0] };
   });
@@ -506,7 +523,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
     const c = CicluzProducaoDados.config('p-pao-teste');
     SV.salvarConfig({ ...c, conferencia: '2', comEstoque: false });
     const hoje = CicluzProducaoDados.hojeIso();
-    const { id } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '10:00', janelaAte: '12:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-jose' });
+    const { id } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '10:00', janelaAte: '12:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-jose', unidadeId: 'emp-m', ciente: { motivo: 'Teste de conferência' } });
     const o = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id);
     o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir'));
     const semConferente = SV.abastecer(id, { 'p-pao-teste': 36 }, '');
@@ -515,7 +532,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
     const outra = SV.conferirNaLoja(id, { 'p-pao-teste': 34 }, 'conta-ana');
     const ped = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === id);
     // Só a curva A: produto fora da curva (sem vendas) não espera a conferência na loja
-    const { id: id2 } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '12:00', janelaAte: '13:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 18 }], responsavelId: 'conta-jose' });
+    const { id: id2 } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '12:00', janelaAte: '13:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 18 }], responsavelId: 'conta-jose', unidadeId: 'emp-m', ciente: { motivo: 'Teste de conferência' } });
     const o2 = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id2);
     o2.etapas.forEach((e) => SV.marcarEtapa(o2.id, e.numero, 'concluir'));
     const curva = SV.abastecer(id2, { 'p-pao-teste': 18 }, 'conta-jose', 'curva');
@@ -599,6 +616,15 @@ for (const largura of [320, 390, 1024]) {
       ok(m.rodapes === 1, 'Um rodapé: ' + rotulo + ' (' + m.rodapes + ')');
       combinacoes++;
     }
+    // Pedido extra com o painel do motor de ciclo (P-71 F5): sem rolagem lateral.
+    await p.evaluate(() => CicluzProducao.abrir('pedidos'));
+    await mais(p);
+    await dialogo(p).locator('input.producao-qtd').first().fill('18');
+    await p.waitForTimeout(100);
+    const mp = await medir(p);
+    ok(mp.lateral <= 0 && mp.dialogoLateral <= 1 && await dialogo(p).locator('.producao-motor').count() === 1, 'Pedido extra com o motor sem rolagem lateral: ' + largura + 'px ' + (escuro ? 'escuro' : 'claro') + ' (' + mp.dialogoLateral + 'px)');
+    await p.locator('dialog.compras-dialog[open] .people-close-control').click();
+    await fechado(p);
     // Editor da ficha (o diálogo mais largo)
     await p.evaluate(() => CicluzProducao.abrir('fichas'));
     await p.locator('#producao-fichas button.btn', { hasText: 'Editar' }).first().click();

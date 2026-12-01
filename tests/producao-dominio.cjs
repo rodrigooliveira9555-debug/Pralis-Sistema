@@ -333,7 +333,8 @@ t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da
   assert.deepEqual([r.grupos[0].nome, r.grupos[0].kg, r.grupos[0].batidas, r.grupos[0].abaixoDoMinimo], ['MASSA PÃO DE SAL', 31.2, 1, false]);
   assert.deepEqual(r.sugestoes.pao, { porCiclo: 240, ciclos: 2, ideal: 480, completo: true, equipamento: 'FORNO TURBO' });
   assert.equal(D.textoGrupoMassa(r.grupos[0]), 'MASSA PÃO DE SAL: 31.2 kg em 1 batida (MASSEIRA 3 a 40 kg)');
-  // 200 pães: sugere completar a fornada (240).
+  // 200 pães: sugere completar a fornada (240). Com passo de 18 (assadeira 6x6 com meia), o ideal fica no passo: 612 de um ciclo de 615.
+  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 36 }], { ...ctx, config: () => ({ formato: { utensilioId: 'u60', colunas: 6, linhas: 6, aceitaMeia: true } }), ficha: (id) => (id === 'pao' ? { ...fichas.pao, etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: 'masseira', principal: true }] }] } : fichas[id]) }).sugestoes.pao.ideal, 612);
   assert.deepEqual(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 200 }], ctx).sugestoes.pao.ideal, 240);
   // 900 pães = 58,5 kg: 2 batidas.
   assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 900 }], ctx).grupos[0].batidas, 2);

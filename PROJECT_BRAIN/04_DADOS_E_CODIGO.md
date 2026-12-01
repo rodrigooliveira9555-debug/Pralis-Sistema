@@ -170,6 +170,13 @@
   existe; o catálogo passa a valer na conclusão, que só acontece se TODOS chegaram; aí o documento fica só com o estado e o
   arquivo antigo é apagado. O primeiro código de produto novo é 13130 (último antes do S2: 13129), regra só no servidor.
   **Transferência feita no ar em 23/11/2026**; depois dela a chave `cicluz-produtos-arquivo-v1` saiu da sincronização e do código.
+- **Preço por canal (P-71 item 1, 01/12/2026, sem migração):** no produto do Compras, `precosCanal: { subgrupoVndId: preço }` (no servidor,
+  dentro de `produtos.dados`); vazio = o `precoVenda`. Regras: `produto-regras.js` (`indicadoresDoCanal`, `precoNoCanal`).
+- **Pedido entre unidades, motor e cronograma (P-71 F4–F6, 01/12/2026, sem migração):** em `cicluz-producao-v1`: `agendas[].unidadeId`;
+  `pedidos[]` ganham `unidadeId`, `motor: [{ nome, massaBaseId, kg, batidas, abaixoDoMinimo }]` e, se liberado abaixo do mínimo,
+  `ciente: { usuarioId, nome, motivo, em, bloqueios }`; cada item do pedido guarda `comEstoque`, `conferencia`, `localProducaoId` e
+  `tratamento`; `ordens[]` ganham `localProducaoId`, `unidadeId`, `tratamento`; a configuração do produto ganhou `porUnidade: { empresaId:
+  { comEstoque: true | false | null, conferencia } }`. O cronograma é calculado (não é gravado).
 - **Ficha inteligente (P-71 F3, 01/12/2026, sem migração):** em `cicluz-producao-v1` › `fichas[]`, campos novos opcionais `massaBaseId`
   (produto intermediário) e `pesoUnitarioG`; no recurso da etapa, `principal` (um só por ficha) e `cargosAlternativos: [{ cargoKey,
   cargoNome }]`. Regras: `dominio.js` (`massaDaBase`, `capacidadeDoPrincipal`, `avisosDaFicha`).

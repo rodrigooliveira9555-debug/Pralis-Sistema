@@ -378,7 +378,10 @@
       const cap = capacidadeDoPrincipal(f, { bem, formato: c.formato, bens });
       if (cap && cap.unidades > 0) {
         const ciclos = Math.ceil(i.quantidade / cap.unidades - 1e-9);
-        sugestoes[i.produtoId] = { porCiclo: cap.unidades, ciclos, ideal: ciclos * cap.unidades, completo: ehMultiplo(i.quantidade, cap.unidades), equipamento: cap.bem.nome };
+        // O ideal são ciclos cheios, mas sempre no passo do produto (múltiplos da assadeira ou da meia), sem passar do que o ciclo comporta.
+        const p = passo(c.formato);
+        const ideal = p ? Math.floor((ciclos * cap.unidades) / p + 1e-9) * p : ciclos * cap.unidades;
+        sugestoes[i.produtoId] = { porCiclo: cap.unidades, ciclos, ideal, completo: Math.abs(ideal - i.quantidade) < 1e-9, equipamento: cap.bem.nome };
       }
     }
     const lista = [...grupos.values()].map((g) => {

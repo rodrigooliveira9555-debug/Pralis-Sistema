@@ -136,4 +136,12 @@ ok(() => assert.equal(F.fiscalDoProduto({ nome: 'PRODUTO NOVO', nomeGrupo: 'MERC
 ok(() => assert.equal(F.CAMPOS_FISCAIS.length, 27));
 ok(() => assert.equal(F.candidatosDeCodigo('2000150012345')[1], '15'));
 
+// Preço por canal de venda (P-71): CMV % = custo ÷ preço do canal; margem = preço ÷ custo − 1; vazio usa o V. Venda.
+ok(() => assert.deepEqual(R.indicadoresDoCanal({ custoUnitario: 2, preco: 4 }), { cmv: 0.5, margem: 1 }));
+ok(() => assert.deepEqual(R.indicadoresDoCanal({ custoUnitario: 0, preco: 4 }), { cmv: null, margem: null }));
+ok(() => assert.equal(R.precoNoCanal({ precoVenda: 3, precosCanal: { ifood: 4.5 } }, 'ifood'), 4.5));
+ok(() => assert.equal(R.precoNoCanal({ precoVenda: 3, precosCanal: { ifood: 4.5 } }, 'pdv'), 3));
+ok(() => assert.match(R.validarPrecosCanal({ ifood: 0 }), /maior que zero/));
+ok(() => assert.equal(R.validarPrecosCanal({ ifood: 4.5, pdv: null }), ''));
+
 console.log(checks + ' checks do cadastro de produtos passaram');
