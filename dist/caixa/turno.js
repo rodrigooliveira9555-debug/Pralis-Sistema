@@ -9,7 +9,7 @@
  * Contagem cega (R-232): o operador não vê o saldo; a sangria acima do disponível só diz "acima do
  * disponível no caixa", sem número.
  *
- * Formulário linha por linha (padrão da Nova Transferência, 27/11/2026): o "Caixa aberto" é um grupo de linhas de leitura e a janela
+ * Formulário linha por linha (padrão da Nova Transferência, 27/11/2026): a janela
  * "PDV desligado" lista os motivos como linhas com chave Sim/Não (o "Outro" abre a linha de descrição dentro do quadro). Os cartões de
  * resumo, as listas e os botões de ação ficam como estão (não são formulário).
  */
@@ -59,7 +59,8 @@
     const r = C.resumo();
     conteudo.replaceChildren(
       ...blocoMensagensGerencia(),
-      blocoPdv(), blocoCaixaAberto(), blocoResumo(r), blocoSangrias(), blocoSaidas(), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []),
+      // Ordem (Washington, 01/12/2026): Controle do PDV, as Comandas logo abaixo (e os alertas de todos os caixas, no Caixa 1), depois o Resumo da operação, Sangrias e Despesas.
+      blocoPdv(), blocoComandas(), ...(C.caixaPrincipal() ? [blocoAlertasPrincipal()] : []), blocoResumo(r), blocoSangrias(), blocoSaidas(),
       // Recebimentos pendentes ficam no fim, logo antes de Encerrar turno: é o que resta resolver antes de fechar o caixa (P-66, Washington, 30/11/2026)
       ...(r.pendentes.length ? [blocoRecebimentos(r.pendentes)] : []), blocoAcoes(r)
     );
@@ -202,25 +203,6 @@
     });
   }
 
-  /* ---------- 3. Caixa aberto ---------- */
-
-  function blocoCaixaAberto() {
-    const a = C.estado.abertura;
-    const t = C.estado.turno;
-    const s = U.secao('Caixa aberto');
-    s.querySelector('.compras-secao-cab').append(U.situacao('Operação em andamento', 'positivo'));
-    const leituras = [
-      ...(a.codigo ? [['Identificador do caixa', a.codigo], ['Grupo › subgrupo', a.grupoNome + ' › ' + a.subgrupoNome]] : []),
-      ['PDV', a.pdv], ['Turno', a.turno], ['Aberto em', a.abertoEm],
-      ['Operador', a.responsavel], ...(a.supervisor ? [['Supervisor', a.supervisor]] : []), ['Maquininha', a.maquininha],
-      ['Lacre do malote de abertura', a.lacre],
-      ['Lacres para sangria', C.bolsasLivres().length ? C.bolsasLivres().join(' · ') : 'Nenhum disponível'],
-      ['Lacre reservado para fechar este caixa', a.lacreFechamento],
-    ];
-    s.append(corpo(C.formulario(C.grupo(null, leituras.map(([t, v]) => C.linhaLeitura(t, v))))));
-    return C.recolhivel(s, 'turno-caixa-aberto');
-  }
-
   /* ---------- Sangrias: lista, lacres livres e o botão Nova sangria (antes ficava ao lado de Fechar caixa) ---------- */
 
   /** Dinheiro enviado ao cofre neste turno, com o lacre de cada sangria; "Nova sangria" mora aqui. */
@@ -359,7 +341,7 @@
       titulo: forma, detalhe: plural(qtd, 'venda', 'vendas'), direita: el('span', 'caixa-dinheiro', moeda(valor)),
     })));
     s.append(formas);
-    return C.recolhivel(s, 'turno-resumo-operacao');
+    return C.recolhivel(s, 'turno-resumo-operacao', true); // nasce expandido (Washington, 01/12/2026)
   }
 
   /* ---------- 5. Ações: nova sangria e encerrar vendas ---------- */
