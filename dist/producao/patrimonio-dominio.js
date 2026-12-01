@@ -184,6 +184,99 @@
 
   /* ---------- Normalização (formato salvo) ---------- */
   const lista = (v) => (Array.isArray(v) ? v : []);
+
+  /* ---------- Ciclos de produção e equivalência de utensílios (Produção Inteligente, P-71 F1, 01/12/2026) ----------
+   * Equipamento é o que transforma; utensílio (assadeira, bacia) é suporte e serve de unidade de capacidade. Um equipamento pode ter
+   * vários ciclos: por batida/fornada (discreto) ou contínuo (por tempo); unidade kg, g, litro, unidade ou um utensílio cadastrado;
+   * mínimo e máximo por ciclo; tempo por ciclo ou por unidade. Ex.: masseira 3 a 40 kg; forno turbo até 8 assadeiras 60x70 (ou 16 de
+   * 35x70, pela equivalência); divisora 30 pedaços de 20 a 100 g. O bem gravado antes com uma "capacidade" é lido como um ciclo por
+   * batida (máximo = a capacidade) até ser editado; ao salvar, a tela grava só os ciclos. */
+  const TIPOS_CICLO = [['discreto', 'Por batida ou fornada'], ['continuo', 'Contínuo (por tempo)']];
+  const UNIDADES_CICLO = [['KG', 'kg'], ['G', 'g'], ['LT', 'litro'], ['UN', 'unidade'], ['UTS', 'utensílio']];
+  const TEMPO_POR = [['ciclo', 'por ciclo'], ['unidade', 'por unidade']];
+  const numOuNulo = (v) => (v == null || txt(v) === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  function normalizarCiclo(c) {
+    const o = c && typeof c === 'object' ? c : {};
+    const unidade = naLista(UNIDADES_CICLO, o.unidade) ? o.unidade : '';
+    return {
+      id: txt(o.id), tipo: naLista(TIPOS_CICLO, o.tipo) ? o.tipo : 'discreto', unidade, utensilioId: unidade === 'UTS' ? txt(o.utensilioId) : '',
+      minimo: numOuNulo(o.minimo), maximo: numOuNulo(o.maximo), tempoMin: numOuNulo(o.tempoMin), tempoPor: naLista(TEMPO_POR, o.tempoPor) ? o.tempoPor : 'ciclo',
+      pesoPecaMinG: unidade === 'UN' ? numOuNulo(o.pesoPecaMinG) : null, pesoPecaMaxG: unidade === 'UN' ? numOuNulo(o.pesoPecaMaxG) : null,
+    };
+  }
+  /** Ciclos do bem; o de antes (uma capacidade, sem ciclos) vira um ciclo por batida com máximo = a capacidade. */
+  function ciclosDoBem(b) {
+    if (!b) return [];
+    const proprios = lista(b.ciclos).map(normalizarCiclo);
+    if (proprios.length) return proprios;
+    const cap = b.capacidade;
+    if (cap && Number(cap.valor) > 0 && naLista(UNIDADES_CICLO, cap.unidade)) return [normalizarCiclo({ id: 'capacidade', tipo: 'discreto', unidade: cap.unidade, maximo: cap.valor })];
+    return [];
+  }
+  /** Mensagem do primeiro problema do ciclo ('' = em ordem). n = posição (1, 2…) para a mensagem. */
+  function validarCiclo(c, { bens = [], n = 1 } = {}) {
+    const q = 'Ciclo ' + n + ': ';
+    if (!naLista(TIPOS_CICLO, c.tipo)) return q + 'escolha o tipo.';
+    if (!c.unidade) return q + 'escolha a unidade.';
+    if (c.unidade === 'UTS') {
+      if (!c.utensilioId) return q + 'escolha o utensílio.';
+      const u = bens.find((x) => x.id === c.utensilioId);
+      if (!u) return q + 'o utensílio escolhido não existe mais.';
+      if (!CATEGORIAS_UTENSILIO.includes(u.categoria)) return q + 'o item escolhido não é um utensílio.';
+    }
+    if (!(c.maximo > 0)) return q + (c.tipo === 'continuo' ? 'informe quanto produz no tempo do ciclo.' : 'informe a capacidade máxima.');
+    if (c.minimo != null && (c.minimo < 0 || c.minimo > c.maximo)) return q + 'o mínimo deve ficar entre zero e o máximo.';
+    if (c.tempoMin != null && !(c.tempoMin > 0)) return q + 'o tempo deve ser maior que zero.';
+    if (c.tipo === 'continuo' && !(c.tempoMin > 0)) return q + 'no contínuo, informe o tempo em que produz o máximo.';
+    if (c.pesoPecaMinG != null || c.pesoPecaMaxG != null) {
+      if (!(c.pesoPecaMinG > 0) || !(c.pesoPecaMaxG > 0)) return q + 'informe o peso do pedaço de e até (g).';
+      if (c.pesoPecaMinG > c.pesoPecaMaxG) return q + 'o peso do pedaço "de" não pode passar do "até".';
+    }
+    return '';
+  }
+  /** Equivalência do utensílio: "1 deste = quantidade daquele" (ex.: 1 assadeira 60x70 = 2 de 35x70). */
+  const normalizarEquivalencias = (v) => lista(v).filter((e) => e && txt(e.utensilioId)).map((e) => ({ utensilioId: txt(e.utensilioId), quantidade: numOuNulo(e.quantidade) }));
+  function validarEquivalencias(b, bens = []) {
+    const vistos = new Set();
+    for (const e of lista(b.equivalencias)) {
+      if (e.utensilioId === b.id) return 'Um utensílio não equivale a ele mesmo.';
+      const u = bens.find((x) => x.id === e.utensilioId);
+      if (!u) return 'Um utensílio da equivalência não existe mais.';
+      if (!CATEGORIAS_UTENSILIO.includes(u.categoria)) return 'A equivalência só vale entre utensílios.';
+      if (vistos.has(e.utensilioId)) return 'O mesmo utensílio aparece duas vezes na equivalência.';
+      vistos.add(e.utensilioId);
+      if (!(e.quantidade > 0)) return 'Na equivalência, informe quantos daquele utensílio valem um deste.';
+    }
+    return '';
+  }
+  /** Quantos "para" valem 1 "de" (direto ou pelo caminho inverso); null se não há equivalência cadastrada. */
+  function fatorUtensilio(deId, paraId, bens = []) {
+    if (!deId || !paraId) return null;
+    if (deId === paraId) return 1;
+    const por = (id) => bens.find((x) => x.id === id);
+    const direto = lista(por(deId) && por(deId).equivalencias).find((e) => e.utensilioId === paraId);
+    if (direto && direto.quantidade > 0) return direto.quantidade;
+    const inverso = lista(por(paraId) && por(paraId).equivalencias).find((e) => e.utensilioId === deId);
+    if (inverso && inverso.quantidade > 0) return 1 / inverso.quantidade;
+    return null;
+  }
+  const numBR = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+  /** O ciclo em uma linha (lista, resumo, ficha): "Por batida: 3 a 40 kg · 12 min por ciclo". nomeBem(id) dá o nome do utensílio. */
+  function textoCiclo(c, nomeBem = () => '') {
+    if (!c || !(c.maximo > 0)) return '';
+    const un = c.unidade === 'UTS' ? (nomeBem(c.utensilioId) || 'utensílio') : (UNIDADES_CICLO.find(([k]) => k === c.unidade) || [, ''])[1];
+    const faixa = c.minimo != null && c.minimo > 0 ? numBR(c.minimo) + ' a ' + numBR(c.maximo) : 'até ' + numBR(c.maximo);
+    const peca = c.pesoPecaMinG != null && c.pesoPecaMaxG != null ? ' (pedaço de ' + numBR(c.pesoPecaMinG) + ' a ' + numBR(c.pesoPecaMaxG) + ' g)' : '';
+    if (c.tipo === 'continuo') return 'Contínuo: ' + faixa + ' ' + un + ' a cada ' + numBR(c.tempoMin) + ' min' + peca;
+    const tempo = c.tempoMin != null ? ' · ' + numBR(c.tempoMin) + ' min ' + (c.tempoPor === 'unidade' ? 'por unidade' : 'por ciclo') : '';
+    return 'Por batida/fornada: ' + faixa + ' ' + un + peca + tempo;
+  }
+  /** Máximo do ciclo em outro utensílio (ex.: forno de 8 assadeiras 60x70 = 16 de 35x70); null se não converte. */
+  function maximoNoUtensilio(ciclo, utensilioId, bens = []) {
+    if (!ciclo || ciclo.unidade !== 'UTS' || !(ciclo.maximo > 0)) return null;
+    const f = fatorUtensilio(ciclo.utensilioId, utensilioId, bens);
+    return f == null ? null : r2(ciclo.maximo * f);
+  }
   function normalizar(b) {
     const o = { ...b };
     const inteiro = (v) => (txt(v) === '' ? null : Number(v));
@@ -195,6 +288,9 @@
     // Dados do cadastro de 18/11/2026 (todos opcionais; cadastro antigo abre e salva igual).
     o.usadoNaProducao = Boolean(o.usadoNaProducao); o.informarEspecificacao = Boolean(o.informarEspecificacao);
     o.utensiliosIds = [...new Set(lista(o.utensiliosIds).filter(Boolean))];
+    // Ciclos de produção e equivalência (P-71 F1): campos novos, opcionais; o bem antigo continua com `capacidade` até ser editado.
+    o.ciclos = lista(o.ciclos).map(normalizarCiclo);
+    o.equivalencias = normalizarEquivalencias(o.equivalencias);
     // Responsáveis (19/11/2026): colaboradores vinculados ao local, por id; o campo antigo "responsavel" continua sendo o primeiro.
     o.responsaveis = lista(o.responsaveis).filter((r) => r && (r.colaboradorId || txt(r.nome))).map((r) => ({ colaboradorId: r.colaboradorId || '', nome: txt(r.nome), cargo: txt(r.cargo) }));
     o.materiais = lista(o.materiais).map(txt).filter((m, i, a) => m && a.findIndex((x) => x.toLowerCase() === m.toLowerCase()) === i);
@@ -234,6 +330,8 @@
       }
       if (!o.categoria && categoriaObrigatoria) return 'Escolha a categoria.';
       if (o.capacidade && o.capacidade.valor != null && !(o.capacidade.valor > 0)) return 'A capacidade de produção deve ser maior que zero.';
+      for (const [i, c] of lista(o.ciclos).entries()) { const erro = validarCiclo(c, { bens, n: i + 1 }); if (erro) return erro; }
+      const erroEq = validarEquivalencias(o, bens); if (erroEq) return erroEq;
       for (const u of lista(o.utensiliosIds)) {
         if (u === o.id) return 'Um patrimônio não pode usar a si mesmo como utensílio.';
         if (!bens.some((x) => x.id === u)) return 'Um utensílio selecionado não existe mais.';
@@ -424,6 +522,7 @@
     SUBGRUPO_INFORMATICA, TIPOS_INICIAIS, validarTipo, GRUPOS_INICIAIS, chaveNome, CATEGORIAS_PATRIMONIO, CATEGORIAS_PRODUCAO, CATEGORIAS_UTENSILIO, UNIDADES_MEDIDA, UNIDADES_DIMENSAO, UNIDADES_PESO, VOLTAGENS, TIPOS_ENERGIA, UNIDADES_GAS, MATERIAIS, TECNICAS_OCULTAS,
     CATEGORIAS_NOVAS, TIPOS_BEM, NATUREZAS, SITUACOES, CONSERVACAO, TIPOS_IMAGEM, TIPOS_DOCUMENTO, TIPOS_RESPONSABILIDADE, TIPOS_MOVIMENTACAO, TIPOS_AQUISICAO, METODOS_DEPRECIACAO,
     TIPOS_MANUTENCAO, SITUACOES_MANUTENCAO, SITUACOES_PECA, MOTIVOS_BAIXA, RESULTADOS_INSPECAO, TIPOS_ARQUIVO_IMAGEM, TIPOS_ARQUIVO_DOCUMENTO, LIMITES, TECNICAS,
+    TIPOS_CICLO, UNIDADES_CICLO, TEMPO_POR, normalizarCiclo, ciclosDoBem, validarCiclo, textoCiclo, validarEquivalencias, fatorUtensilio, maximoNoUtensilio,
     camposTecnicos, totalPeca, totaisComponentes, valorTotalAquisicao, prazoRestante, proximoNumero, criaCiclo, valorDoConjunto, normalizar, validar, mudancas, dataValida, r2,
   };
 });

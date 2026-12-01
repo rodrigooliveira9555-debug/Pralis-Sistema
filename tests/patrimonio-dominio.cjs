@@ -238,4 +238,43 @@ ok(() => { // P-66 (30/11/2026): bem do grupo Informática precisa do nome da m�
   assert.equal(v({ ...base, nomeMaquina: 'TNP-PC-CXPDV-1' }), '');
   assert.equal(v({ ...base, subgrupoRetId: 'ret-g0s3' }), ''); // outro grupo: nome da máquina opcional
 });
+ok(() => { // Produção Inteligente F1 (P-71, 01/12/2026): ciclos do equipamento e equivalência dos utensílios
+  const a6070 = P.normalizar({ id: 'u1', nome: 'ASSADEIRA 60X70', categoria: 'UTS', equivalencias: [{ utensilioId: 'u2', quantidade: 2 }] });
+  const a3570 = P.normalizar({ id: 'u2', nome: 'ASSADEIRA 35X70', categoria: 'UTS' });
+  const bens = [a6070, a3570];
+  const forno = P.normalizar({ id: 'f1', nome: 'FORNO TURBO', categoria: 'MAC', ciclos: [{ id: 'c1', tipo: 'discreto', unidade: 'UTS', utensilioId: 'u1', minimo: 0.5, maximo: 8, tempoMin: 25 }] });
+  const vf = (b) => P.validar(b, { bens: [...bens, b], hoje: '2026-12-01' })[0];
+  assert.equal(vf(forno), '');
+  assert.equal(P.maximoNoUtensilio(forno.ciclos[0], 'u2', bens), 16); // 8 de 60x70 = 16 de 35x70
+  assert.equal(P.fatorUtensilio('u2', 'u1', bens), 0.5); // pelo caminho inverso
+  assert.equal(P.fatorUtensilio('u1', 'x', bens), null);
+  assert.equal(P.textoCiclo(forno.ciclos[0], (id) => bens.find((b) => b.id === id).nome), 'Por batida/fornada: 0,5 a 8 ASSADEIRA 60X70 · 25 min por ciclo');
+  // Masseira 3 a 40 kg; divisora 30 pedaços de 20 a 100 g; modeladora contínua.
+  const masseira = P.normalizar({ id: 'm1', nome: 'MASSEIRA', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'KG', minimo: 3, maximo: 40, tempoMin: 12 }] });
+  const divisora = P.normalizar({ id: 'd1', nome: 'DIVISORA', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UN', maximo: 30, pesoPecaMinG: 20, pesoPecaMaxG: 100 }] });
+  const modeladora = P.normalizar({ id: 'mo', nome: 'MODELADORA', categoria: 'MAC', ciclos: [{ tipo: 'continuo', unidade: 'UN', maximo: 60, tempoMin: 1 }] });
+  [masseira, divisora, modeladora].forEach((b) => assert.equal(vf(b), '', b.nome));
+  assert.equal(P.textoCiclo(divisora.ciclos[0]), 'Por batida/fornada: até 30 unidade (pedaço de 20 a 100 g)');
+  assert.equal(P.textoCiclo(modeladora.ciclos[0]), 'Contínuo: até 60 unidade a cada 1 min');
+  // Erros: sem máximo, mínimo acima do máximo, utensílio que não é utensílio, contínuo sem tempo, peso do pedaço invertido.
+  const comCiclo = (c) => P.normalizar({ id: 'e1', nome: 'X', categoria: 'MAC', ciclos: [c] });
+  assert.match(vf(comCiclo({ tipo: 'discreto', unidade: 'KG' })), /Ciclo 1: informe a capacidade máxima/);
+  assert.match(vf(comCiclo({ tipo: 'discreto', unidade: 'KG', minimo: 50, maximo: 40 })), /mínimo/);
+  assert.match(vf(comCiclo({ tipo: 'discreto', unidade: 'UTS', utensilioId: 'm1', maximo: 4 })), /Ciclo 1: escolha o utensílio|não existe|não é um utensílio/);
+  assert.match(vf(comCiclo({ tipo: 'continuo', unidade: 'UN', maximo: 60 })), /contínuo/);
+  assert.match(vf(comCiclo({ tipo: 'discreto', unidade: 'UN', maximo: 30, pesoPecaMinG: 100, pesoPecaMaxG: 20 })), /pedaço/);
+  // Equivalência: consigo mesmo, repetida ou com quantidade zero.
+  const eq = (e) => P.validar(P.normalizar({ id: 'u1', nome: 'A', categoria: 'UTS', equivalencias: e }), { bens, hoje: '2026-12-01' })[0];
+  assert.match(eq([{ utensilioId: 'u1', quantidade: 2 }]), /ele mesmo/);
+  assert.match(eq([{ utensilioId: 'u2', quantidade: 2 }, { utensilioId: 'u2', quantidade: 3 }]), /duas vezes/);
+  assert.match(eq([{ utensilioId: 'u2', quantidade: 0 }]), /quantos/);
+  // Bem antigo (só "capacidade"): lido como um ciclo por batida até ser editado; a Produção usa o mesmo número nos lotes.
+  const antigo = P.normalizar({ id: 'v1', nome: 'MASSEIRA VELHA', categoria: 'MAC', capacidade: { valor: 25, unidade: 'KG' } });
+  assert.deepEqual(P.ciclosDoBem(antigo).map((c) => [c.tipo, c.unidade, c.maximo]), [['discreto', 'KG', 25]]);
+  const PDm = require('../dist/producao/dominio.js');
+  assert.deepEqual(PDm.capacidadeDoBem(antigo), { valor: 25, unidade: 'KG' });
+  assert.deepEqual(PDm.capacidadeDoBem(masseira), { valor: 40, unidade: 'KG' });
+  assert.equal(PDm.capacidadeDoBem(forno), null); // ciclo em utensílio: entra no motor (F5), não nos lotes por peso
+  assert.equal(PDm.lotes(PDm.capacidadeDoBem(masseira), { kg: 40.7 }), 2);
+});
 console.log('patrimonio-dominio: ' + n + ' grupos de verificação ok');

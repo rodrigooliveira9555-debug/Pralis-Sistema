@@ -157,6 +157,20 @@
     return Math.max(1, Math.ceil(carga / cap - 1e-9));
   }
 
+  /** Domínio do Patrimônio (fonte única dos ciclos): no Node, pelo require; no navegador, já carregado antes desta página. */
+  const patrimonioDominio = () => (typeof module === 'object' && module.exports ? require('./patrimonio-dominio.js') : self.CicluzPatrimonioDominio);
+  /**
+   * Capacidade que repete o processo (lotes): o primeiro ciclo por batida do bem em peso, volume ou unidade (o ciclo em utensílio e o
+   * contínuo entram no motor de ciclo, F5). Bem antigo sem ciclos: a capacidade de antes.
+   */
+  function capacidadeDoBem(bem) {
+    if (!bem) return null;
+    const PD = patrimonioDominio();
+    const ciclos = PD ? PD.ciclosDoBem(bem) : [];
+    const c = ciclos.find((x) => x.tipo === 'discreto' && ['KG', 'G', 'UN'].includes(x.unidade) && x.maximo > 0);
+    return c ? { valor: c.maximo, unidade: c.unidade } : null;
+  }
+
   /**
    * Plano de uma ficha para uma quantidade: por etapa, os ingredientes escalados, os recursos que valem
    * naquela faixa, os lotes e os tempos. patrimonio(id) devolve o bem (para a capacidade).
@@ -167,7 +181,7 @@
       const kg = arred(ingredientes.reduce((s, x) => s + emKg(x.quantidade, x.unidade), 0));
       const recursos = (e.recursos || []).filter((r) => naFaixa(r, qtd)).map((r) => {
         const bem = r.patrimonioId ? patrimonio(r.patrimonioId) : null;
-        const n = lotes(bem && bem.capacidade, { kg, quantidade: qtd });
+        const n = lotes(capacidadeDoBem(bem), { kg, quantidade: qtd });
         const tempo = arred((Number(r.tempoMin) || 0) * n, 2);
         return { ...r, bem, lotes: n, tempo, tempoEquipe: tempoEfetivo(tempo, r.acompanhamento) };
       });
@@ -399,6 +413,6 @@
     tempoEfetivo, naFaixa, emKg, ingredientesPara, lotes, planoDaFicha, perda, validarFicha,
     converter, aProduzir, sugestaoReposicao, turnoDe,
     centavos, custoMinuto, custoDoPlano, valorSugerido,
-    agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, nutricaoDaFicha,
+    agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, nutricaoDaFicha, capacidadeDoBem,
   };
 });
