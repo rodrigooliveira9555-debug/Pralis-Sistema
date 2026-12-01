@@ -638,7 +638,7 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Responder Sim, Não ou "mudar para…".
 
 **Dinheiro e fechamento do caixa**
-1. **Quebra:** ao aceitar, vira despesa em DES - Quebra de caixa e o desconto chega à folha por DES - Folha de Pagamento; só quem abriu o caixa aceita; sobra só avisa; quem fecha vê antes o valor que será descontado.
+1. **Quebra:** ao aceitar, vira despesa em DES - Quebra de caixa e o desconto chega à folha por DES - Folha de Pagamento; só quem abriu o caixa aceita; sobra só avisa; quem fecha vê antes o valor que será descontado. **O aceite é dado na etapa 4 do Fechamento, logo abaixo do alerta da falta, antes de encerrar** (decidido pelo Washington em 01/12/2026; antes era depois de fechar).
 2. **Voucher** é venda de cartão e fica fora do dinheiro do caixa.
 3. **Saídas do turno:** só o pago com dinheiro do caixa reduz o saldo e o esperado.
 4. **Divergências:** tolerância zero, só informando.
@@ -678,3 +678,9 @@ Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Re
 **Substitui:** em parte a resposta da pergunta 9 de 30/11/2026 ("não há caminho alternativo de fechamento"): continua valendo para quem **não** é administrador.
 **Efeito:** `resolverGerente` (`caixa/fechamento.js`): `gerentePorAdministrador`, `gerente` = nome do administrador logado, `gerenteId` vazio; a revisão final e o registro do fechamento mostram esse nome; a tela avisa o motivo original. O administrador age como operador e gerente no Caixa (decisão de 30/11/2026).
 **Leitura minha, a confirmar:** vale para **qualquer** elo que falte no organograma (não só conta sem colaborador); com **mais de um** candidato continua a escolha da lista.
+
+### P-66 — Quebra: o aceite na etapa 4, 01/12/2026
+**Regra:** quando a falta aparece pela primeira vez no Fechamento (etapa 4, Esperado × contado), o texto da quebra e o botão **Aceitar** ficam logo abaixo dela; **sem aceitar não encerra**. **Quem decidiu:** Washington (o Rodrigo ainda não confirmou).
+**Substitui:** o Aceitar da tela final, depois de fechar o caixa (P-66, primeira leva, pergunta 1, e a especificação, item 4.7).
+**Efeito:** `f.quebraAceita` guarda quem aceitou, a hora e o **valor**; se a falta mudar (nova contagem), o aceite não vale mais. `fecharCaixa` recusa sem aceite válido e, ao fechar, lança a despesa de colaborador (DES - Quebra de caixa) com a hora do aceite. Só aceita a conta de quem abriu o caixa (`podeAceitarQuebra`); em "Ver como: Gerente" a tela manda trocar para Operador.
+**Leitura minha, a confirmar:** o aceite fica **antes** do fechamento, então o lançamento só nasce no fechamento (não existe quebra aceita de um caixa que não fechou).

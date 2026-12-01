@@ -373,6 +373,8 @@
     const contado = f.contagem.registrada.total;
     const diferenca = diferencaDe(contado, esperado);
     if (diferenca !== 0 && !String(observacao || '').trim()) return 'Observação obrigatória quando a contagem física do fechamento divergir.';
+    // A quebra é aceita na etapa 4, logo abaixo do alerta da falta (Washington, 01/12/2026): sem o aceite do valor atual, não fecha.
+    if (diferenca < 0 && !(f.quebraAceita && f.quebraAceita.valor === -diferenca)) return 'Aceite a quebra na etapa Fechamento antes de fechar o caixa.';
     const id = a.caixaId;
     const retornoId = contado > 0 ? proximoId('tr', estado.transferencias) : null;
     // As vendas em dinheiro e a quebra/sobra passam a lançamentos da conta; o contado sai como retorno final ao Cofre (pendente).
@@ -392,6 +394,8 @@
       pelaPrimeiraVenda: Boolean(a.pelaPrimeiraVenda), saidas: estado.turno.saidas.map((s) => ({ ...s })), periodoFolha: f.folha.periodoDe,
     };
     estado.fechamentos.unshift(registro);
+    // O aceite dado na etapa 4 já lança a quebra como despesa de colaborador (DES - Quebra de caixa), com a hora em que foi dado.
+    if (diferenca < 0) aceitarQuebra(id, f.quebraAceita.em);
     // Notificações como no principal: falta = quebra + aviso; sobra = só aviso; sem usuário de Tesouraria não há aviso.
     if (diferenca < 0) estado.notificacoes.push({ tipo: 'quebra_caixa', titulo: 'Quebra de caixa - ' + a.responsavel, valor: diferenca, para: 'Tesouraria' });
     if (diferenca > 0) estado.notificacoes.push({ tipo: 'transferencia_divergencia', titulo: 'Sobra na conferência de fechamento - ' + a.responsavel, valor: diferenca, para: 'Tesouraria' });
@@ -430,7 +434,13 @@
    * (operadorColaboradorId, vazio se a conta não tem). Só essa conta aceita; sem sessão (casca de demonstração) vale o operador da tela.
    * Aceitar duas vezes não lança duas vezes. Sobra não gera despesa.
    */
-  function aceitarQuebra(caixaId) {
+  /** Quem pode aceitar a quebra: só a conta de quem abriu o caixa (a mesma regra de aceitarQuebra, para a etapa 4 do Fechamento checar antes). Devolve o erro em texto ou null. */
+  function podeAceitarQuebra() {
+    const a = estado.abertura; const eu = D.usuarioSessao();
+    if (a && a.usuarioId && eu.id && a.usuarioId !== eu.id) return 'Só quem abriu o caixa pode aceitar a quebra.';
+    return null;
+  }
+  function aceitarQuebra(caixaId, quando) {
     const r = estado.fechamentos.find((x) => x.id === caixaId);
     if (!r) return 'Fechamento não encontrado.';
     if (!(r.diferenca < 0)) return 'Este fechamento não teve quebra.';
@@ -439,7 +449,7 @@
     if (r.operadorId && eu.id && r.operadorId !== eu.id) return 'Só quem abriu o caixa pode aceitar a quebra.';
     const despesa = { id: proximoId('dc', estado.despesasColaborador), caixaId, tipo: 'Quebra de caixa', colaborador: r.operador, usuarioId: r.operadorId || '', colaboradorId: r.operadorColaboradorId || '', valor: -r.diferenca, data: r.data, desconto: 'fim do mês' };
     estado.despesasColaborador.push(despesa);
-    r.quebraAceita = { por: r.operador, em: hora(), despesaId: despesa.id };
+    r.quebraAceita = { por: r.operador, em: quando || hora(), despesaId: despesa.id };
     return null;
   }
 
@@ -478,7 +488,7 @@
     moeda, centavos, hora, somarMin, totalItens,
     conta, saldoConta, contaDoPosto, transferencia, malotes, malotePorLacre, lacreExiste, lacre, bolsasLivres, pendentesSemLacre, sangriasDoCaixa,
     criarMalote, criarSemLacre, abrirCaixa, registrarSangria, resolverRecebimento, confirmarTransferencia, quemOpera, criarTransferencia, conferirTransferencia, recusarConferencia, ajustarSaldo, resumo, iniciarFechamento, fecharCaixa, diferencaDe, caixas, caixasAbertos,
-    somaMaquininhas, registrarSaida, corrigirSaida, cancelarSaida, ehAdministrador, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
+    somaMaquininhas, registrarSaida, corrigirSaida, cancelarSaida, ehAdministrador, podeAceitarQuebra, TIPOS_SAIDA, alertasDeComandas, caixaPrincipal, comandasAgora: D.COMANDAS_AGORA, aCegas, aceitarQuebra, vendasDinheiro, reiniciar, aoReiniciar, situacaoDe, ROTULO_SITUACAO, TOM_SITUACAO,
     cards: (grupo = 'caixa') => CARDS.filter((c) => c[0] === grupo).map(([, id, t, d]) => [t, d, 'caixa:' + id]),
     icone: () => U.svg(ICONE),
     voltar, voltarLancamentos: voltar, voltarVendas,
