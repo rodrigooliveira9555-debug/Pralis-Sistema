@@ -72,6 +72,27 @@
     tela.ativar();
     render();
   }
+  /**
+   * Carga inicial de 2026 a 2030 (Brasil, Minas Gerais, Zona da Mata, Juiz de Fora; acessos/feriados-carga.js): só ACRESCENTA o que falta. Uma vez por navegador (a marca
+   * guarda que já rodou, então o feriado que alguém cancelar não volta); rodar de novo à mão, por cadastrarModelo(), também não duplica nem mexe no que existe.
+   */
+  const MARCA_CARGA = 'cicluz-feriados-carga-2026-2030-v1';
+  function cadastrarModelo() {
+    const C = window.CicluzFeriadosCarga; const j = J();
+    if (!C || !j || !j.incluirFeriados) return { ok: false, erro: 'Feriados ainda não carregaram.', incluidos: 0, ignorados: 0 };
+    const r = j.incluirFeriados(C.LOTE, 'carga-2026-2030');
+    if (r.ok) render();
+    return r;
+  }
+  function aplicarCargaInicial() {
+    try {
+      if (localStorage.getItem(MARCA_CARGA)) return;
+      const r = cadastrarModelo();
+      if (r.ok) localStorage.setItem(MARCA_CARGA, new Date().toISOString());
+    } catch (e) { /* sem armazenamento: a carga não roda e nada se perde */ }
+  }
+  // As escalas (schedules.js) e a carga já carregaram antes deste arquivo; se não, espera a página montar.
+  if (J() && J().incluirFeriados && window.CicluzFeriadosCarga) aplicarCargaInicial(); else window.addEventListener('DOMContentLoaded', aplicarCargaInicial);
   A.registrar('feriados', abrir);
-  window.CicluzFeriados = { abrir, novo: () => editar(null) };
+  window.CicluzFeriados = { abrir, novo: () => editar(null), cadastrarModelo };
 })();
