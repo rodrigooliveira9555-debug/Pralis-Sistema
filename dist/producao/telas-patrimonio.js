@@ -267,7 +267,7 @@
       if (!bens.length) { linhas.append(U.vazio('Nenhum patrimônio cadastrado.', 'Use o "+" para cadastrar: por exemplo, a masseira de 40 kg e as assadeiras.')); return; }
       if (!vis.length) { linhas.append(U.vazio('Nada neste filtro.')); return; }
       const cab = U.cabecalhoColunas('grade-patrimonio', [
-        { chave: 'nome', rotulo: 'Nome simplificado' }, { chave: 'numero', rotulo: 'Número do patrimônio', ocultavel: true }, { chave: 'imagem', rotulo: 'Imagem', ocultavel: true }, { chave: 'categoria', rotulo: 'Categoria', ocultavel: true },
+        { chave: 'nome', rotulo: 'Nome simplificado' }, { chave: 'maquina', rotulo: 'Nome da máquina', ocultavel: true }, { chave: 'numero', rotulo: 'Número do patrimônio', ocultavel: true }, { chave: 'imagem', rotulo: 'Imagem', ocultavel: true }, { chave: 'categoria', rotulo: 'Categoria', ocultavel: true },
         { chave: 'marca', rotulo: 'Marca', ocultavel: true }, { chave: 'modelo', rotulo: 'Modelo', ocultavel: true }, { chave: 'serie', rotulo: 'Número de série', ocultavel: true }, { chave: 'empresa', rotulo: 'Empresa', ocultavel: true },
         { chave: 'unidade', rotulo: 'Unidade', ocultavel: true }, { chave: 'setor', rotulo: 'Setor', ocultavel: true }, { chave: 'responsavel', rotulo: 'Responsável', ocultavel: true }, { chave: 'qtd', rotulo: 'Quantidade', ocultavel: true },
         { chave: 'valor', rotulo: 'Valor', ocultavel: true }, { chave: 'conservacao', rotulo: 'Estado de conservação', ocultavel: true }, { chave: 'avisos', rotulo: 'Avisos', ocultavel: true }, { chave: 'estado', rotulo: 'Situação' },
@@ -284,7 +284,7 @@
     if (im) { const img = el('img'); img.alt = 'Imagem de ' + b.nome; mini.append(img); urlDe(im.id).then((u) => { if (u) img.src = u; else mini.textContent = '—'; }); } else mini.textContent = '—';
     const row = U.linhaLista({
       icones: [{ icone: ICO.caixa, rotulo: nomeDe(D.CATEGORIAS, b.categoria) }], grade: 'grade-patrimonio',
-      colunas: [{ chave: 'nome', conteudo: b.nome }, { chave: 'numero', conteudo: b.numeroPatrimonio }, { chave: 'imagem', conteudo: mini }, { chave: 'categoria', conteudo: nomeDe(D.CATEGORIAS, b.categoria) }, { chave: 'marca', conteudo: b.marca }, { chave: 'modelo', conteudo: b.modelo },
+      colunas: [{ chave: 'nome', conteudo: b.nome }, { chave: 'maquina', conteudo: b.nomeMaquina || '—' }, { chave: 'numero', conteudo: b.numeroPatrimonio }, { chave: 'imagem', conteudo: mini }, { chave: 'categoria', conteudo: nomeDe(D.CATEGORIAS, b.categoria) }, { chave: 'marca', conteudo: b.marca }, { chave: 'modelo', conteudo: b.modelo },
         { chave: 'serie', conteudo: b.numeroSerie }, { chave: 'empresa', conteudo: l.empresa }, { chave: 'unidade', conteudo: l.unidade }, { chave: 'setor', conteudo: setorDe(b) }, { chave: 'responsavel', conteudo: r.nome },
         { chave: 'qtd', conteudo: b.quantidade != null ? b.quantidade + (b.unidade ? ' ' + b.unidade : '') : '' }, { chave: 'valor', conteudo: dinheiro(b.valor) }, { chave: 'conservacao', conteudo: nomeDe(PD.CONSERVACAO, b.conservacao) }, { chave: 'avisos', conteudo: [avisoManutencao(b)].filter(Boolean) }],
       estado: b.statusCadastro === 'recebido' ? 'Recebido' : nomeDe(PD.SITUACOES, situacaoDe(b)),
