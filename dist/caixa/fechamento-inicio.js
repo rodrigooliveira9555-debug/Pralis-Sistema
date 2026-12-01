@@ -19,6 +19,7 @@
     const t = C.estado.turno;
     const leituras = [
       ['Abertura' + (a.pelaPrimeiraVenda ? ' (primeira venda do PDV)' : ''), a.abertoEm + (a.pelaPrimeiraVenda && a.fontePrimeiraVenda === 'demo' ? ' (simulada)' : '')],
+      ...(C.estado.fechamento && C.estado.fechamento.corte ? [['Corte das vendas', C.estado.fechamento.corte]] : []), // era do bloco do gerente, que saiu do topo
       ['Vendas deste caixa', String(t.vendas.length)],
       ['Vendas do PDV sem caixa', t.semCaixa.length ? String(t.semCaixa.length) : 'Nenhuma'],
     ];

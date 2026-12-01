@@ -24,14 +24,11 @@
   let tela = null;
   let corpo = null;
   let faixa = null;
-  let gerenteDialogoVisto = false;
 
   function abrir() {
     if (!tela) tela = C.criarTela({ id: 'caixa-fechamento', titulo: 'VND - Fechamento de Caixa', caminho: C.caminhoDoGrupo() + ' / Fechamento de Caixa', voltar: C.voltarVendas });
     tela.ativar();
     montar();
-    const f = C.estado.fechamento;
-    if (C.estado.status === 'em_fechamento' && f && !f.gerenteOk && !gerenteDialogoVisto) { gerenteDialogoVisto = true; resolverGerente(f); if (!f.gerenteOk && f.gerenteBusca && f.gerenteBusca.situacao === 'varios') dialogoGerente(); }
   }
   function montar() {
     faixa = C.faixaDemo('Demonstração: dados fictícios, nada é gravado. A leitura da folha e do comprovante (IA no principal) é simulada por botão.', atualizar, ['operador', 'gerente']);
@@ -41,7 +38,7 @@
   }
   /** Redesenha o formulário: a faixa "Ver como" fica sempre no topo e os grupos da etapa vêm depois. */
   const mostrar = (...nos) => corpo.replaceChildren(faixa, ...nos);
-  C.aoReiniciar(() => { gerenteDialogoVisto = false; K.erroGerar = K.erroMaq = K.justContagem = ''; K.corrigindoContagem = false; if (tela) montar(); });
+  C.aoReiniciar(() => { K.erroGerar = K.erroMaq = K.justContagem = ''; K.corrigindoContagem = false; if (tela) montar(); });
 
   /* ---------- tela ---------- */
 
@@ -56,7 +53,9 @@
       acoes.append(botao(e.status === 'aberto' ? 'Ir para o Turno' : 'Ir para a Abertura', () => C.abrir(e.status === 'aberto' ? 'turno' : 'abertura'), 'btn'));
       return mostrar(secao('Fechamento ainda não iniciado', U.nota('O fechamento começa depois de "Fechar caixa" → "Encerrar vendas e ir para conferência" no Turno do caixa.'), acoes));
     }
-    mostrar(blocoGerente(f), blocoNavegacao(f), ...[P.etapa1, P.etapa2, P.etapa3, P.etapa4][f.etapa - 1](f), blocoRodape(f));
+    // O gerente responsável NÃO aparece mais no topo (Washington, 01/12/2026): resolve-se aqui, em silêncio (o relatório final já o mostra), e a escolha fica na etapa 4, Fechamento.
+    resolverGerente(f);
+    mostrar(blocoNavegacao(f), ...[P.etapa1, P.etapa2, P.etapa3, P.etapa4][f.etapa - 1](f), blocoRodape(f));
   }
 
   /* ---------- gerente responsável ---------- */
@@ -103,10 +102,12 @@
     }
     return secao('Gerente responsável',
       quadro(linhaSituacao('Situação', f.gerenteOk ? 'Confirmado: ' + f.gerente : varios ? 'Falta escolher' : 'Sem gerente definido', f.gerenteOk ? 'positivo' : 'atencao'),
-        linhaLeitura('Responsável pelo caixa', C.estado.abertura.responsavel), linhaLeitura('Gerente responsável', f.gerenteOk ? f.gerente : '—'), linhaLeitura('Corte das vendas', f.corte)),
+        linhaLeitura('Responsável pelo caixa', C.estado.abertura.responsavel), linhaLeitura('Gerente responsável', f.gerenteOk ? f.gerente : '—')),
       U.nota('O responsável pelo caixa (R-226) é quem abriu. O gerente responsável vem do organograma: é o líder direto do cargo de quem abriu.'),
       ...(f.gerentePorAdministrador ? [U.nota('Administrador: assume como gerente responsável porque o organograma não definiu um' + (f.gerenteMotivoOriginal ? ' (' + f.gerenteMotivoOriginal.split('. ')[0].replace(/\.$/, '') + ')' : '') + '.')] : []), ...itens);
   }
+
+  K.blocoGerente = blocoGerente; // a etapa 4 (fechamento-revisao.js) o mostra
 
   /** Só com mais de uma pessoa no cargo líder: escolher numa lista (nunca digitar). */
   function dialogoGerente() {
