@@ -1,0 +1,82 @@
+// Configurações → Empresa → Feriados: regras puras (dist/acessos/feriados-dominio.js).
+const assert = require('node:assert/strict');
+const F = require('../dist/acessos/feriados-dominio.js');
+const C = require('../dist/acessos/feriados-carga.js');
+let n = 0; const ok = (f) => { f(); n++; };
+
+ok(() => { // data de calendário real
+  assert.equal(F.dataValida('2026-12-25'), true);
+  assert.equal(F.dataValida('2028-02-29'), true);
+  assert.equal(F.dataValida('2026-02-29'), false);
+  assert.equal(F.dataValida('2026-13-01'), false);
+  assert.equal(F.dataValida('25/12/2026'), false);
+  assert.equal(F.dataValida(''), false);
+  assert.equal(F.dataValida(null), false);
+});
+ok(() => { // validar: data, nome, tamanho e data repetida (só entre os ativos; o próprio feriado em edição não conta)
+  const lista = [{ id: 'a', date: '2026-12-25', name: 'Natal' }, { id: 'b', date: '2026-12-08', name: 'Velho', cancelledAt: '2026-11-01T00:00:00Z' }];
+  assert.equal(F.validar({ date: '2026-12-26', name: 'Dia extra' }, lista), '');
+  assert.match(F.validar({ date: '', name: 'X1' }, lista), /data/i);
+  assert.match(F.validar({ date: '2026-12-26', name: ' ' }, lista), /nome/i);
+  assert.match(F.validar({ date: '2026-12-26', name: 'x'.repeat(61) }, lista), /60/);
+  assert.match(F.validar({ date: '2026-12-25', name: 'Outro' }, lista), /Natal/); // já existe nesta data
+  assert.equal(F.validar({ date: '2026-12-25', name: 'Natal do Senhor' }, lista, 'a'), ''); // editando o próprio
+  assert.equal(F.validar({ date: '2026-12-08', name: 'Imaculada' }, lista), ''); // a data do cancelado fica livre
+});
+ok(() => { // ativos, ordem e consulta do dia
+  const lista = [{ id: 'a', date: '2026-12-25', name: 'Natal' }, { id: 'b', date: '2026-01-01', name: 'Ano Novo' }, { id: 'c', date: '2026-05-01', name: 'Trabalho', cancelledAt: 'x' }];
+  assert.deepEqual(F.ordenados(lista).map((h) => h.id), ['b', 'a']);
+  assert.equal(F.noDia(lista, '2026-12-25').name, 'Natal');
+  assert.equal(F.noDia(lista, '2026-05-01'), null); // cancelado não vale
+  assert.equal(F.noDia(lista, '2026-07-07'), null);
+  assert.equal(F.noDia(null, '2026-12-25'), null);
+  assert.deepEqual(F.ordenados(undefined), []);
+});
+ok(() => { // 'AAAA-MM-DD' da data local
+  assert.equal(F.isoDe(new Date(2026, 11, 1, 23, 59)), '2026-12-01');
+  assert.equal(F.isoDe(new Date(2026, 0, 5)), '2026-01-05');
+});
+ok(() => { // carga 2026 a 2030: 12 por ano, 60 no total, sem data repetida, em ordem cronológica
+  assert.equal(C.LOTE.length, 60);
+  C.ANOS.forEach((a) => assert.equal(C.LOTE.filter((x) => x.date.startsWith(a + '-')).length, 12, 'ano ' + a));
+  assert.equal(new Set(C.LOTE.map((x) => x.date)).size, 60);
+  assert.deepEqual(C.LOTE.map((x) => x.date), C.LOTE.map((x) => x.date).slice().sort());
+  C.LOTE.forEach((x) => { assert.equal(F.dataValida(x.date), true, x.date); assert.equal(F.validar(x, []), '', x.date + ' ' + x.name); });
+});
+ok(() => { // as datas móveis conferem com a Páscoa: Sexta-feira Santa = Páscoa - 2; Corpus Christi = Páscoa + 60
+  assert.deepEqual(C.pascoa(2026), { mes: 4, dia: 5 });
+  assert.deepEqual(C.pascoa(2028), { mes: 4, dia: 16 });
+  const dosNomes = (nome) => C.LOTE.filter((x) => x.name === nome);
+  assert.equal(dosNomes('Sexta-feira Santa').length, 5);
+  dosNomes('Sexta-feira Santa').forEach((x) => assert.equal(x.date, C.aPartirDaPascoa(Number(x.date.slice(0, 4)), -2), x.date));
+  dosNomes('Corpus Christi').forEach((x) => assert.equal(x.date, C.aPartirDaPascoa(Number(x.date.slice(0, 4)), 60), x.date));
+  // as referências de ponto facultativo do pedido também conferem (Carnaval = Páscoa - 48 e - 47; Cinzas = - 46)
+  assert.equal(C.aPartirDaPascoa(2028, -47), '2028-02-29');
+  assert.equal(C.aPartirDaPascoa(2030, -48), '2030-03-04');
+  assert.equal(C.aPartirDaPascoa(2029, -46), '2029-02-14');
+});
+ok(() => { // fora da carga: pontos facultativos e datas sem fundamento legal
+  const datas = new Set(C.LOTE.map((x) => x.date.slice(5)));
+  ['02-16', '02-17', '02-18', '10-28', '12-24', '12-31', '07-16', '08-15'].forEach((md) => assert.equal(datas.has(md), false, md));
+  // 31/05 só aparece quando o Corpus Christi (móvel) cai nele: em 2029. Nunca como aniversário da cidade.
+  assert.deepEqual(C.LOTE.filter((x) => x.date.slice(5) === '05-31').map((x) => x.date + ' ' + x.name), ['2029-05-31 Corpus Christi']);
+  const nomes = C.LOTE.map((x) => x.name.toLowerCase()).join('|');
+  ['carnaval', 'cinzas', 'servidor', 'véspera', 'páscoa', 'aniversário', 'assunção'].forEach((p) => assert.equal(nomes.includes(p), false, p));
+});
+ok(() => { // faltantes: só o que não tem registro na data (ativo ou cancelado); rodar de novo não acrescenta nada
+  assert.equal(C.faltantes([]).length, 60);
+  assert.equal(C.faltantes(undefined).length, 60);
+  const existentes = [
+    { id: 'a', date: '2026-12-25', name: 'Natal da casa' }, // outro nome na mesma data: não é sobrescrito
+    { id: 'b', date: '2026-01-01', name: 'Confraternização Universal', cancelledAt: '2026-11-01T00:00:00Z' }, // cancelado: não volta
+    { id: 'c', date: '2026-07-07', name: 'Inauguração da loja' }, // fora da carga: preservado, não interfere
+  ];
+  const falta = C.faltantes(existentes);
+  assert.equal(falta.length, 58);
+  assert.equal(falta.some((x) => x.date === '2026-12-25' || x.date === '2026-01-01'), false);
+  const depois = existentes.concat(falta.map((x, i) => ({ id: 'n' + i, ...x })));
+  assert.equal(C.faltantes(depois).length, 0); // idempotente
+  assert.equal(depois.length, 61);
+  assert.equal(F.ordenados(depois).filter((h) => !h.cancelledAt).length, 60); // 61 menos o cancelado
+});
+console.log('feriados-dominio: ' + n + ' grupos de verificação ok');

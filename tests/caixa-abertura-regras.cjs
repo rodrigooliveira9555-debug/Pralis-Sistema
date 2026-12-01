@@ -55,6 +55,22 @@ ok(() => { // horário cadastrado para o dia da semana e o turno (Horários Empr
   assert.deepEqual(R.faixaDoDia(doc, '1', 'M'), { abre: '06:00', fecha: '13:51' }); // o dia também pode vir como chave
   assert.equal(R.faixaDoDia({ dias: { '1': { m: { abre: '6:00', fecha: '13:51' } } } }, segunda, 'M'), null); // hora fora do formato
 });
+ok(() => { // feriado cadastrado: primeiro se olha o dia; sendo feriado, vale SÓ a faixa Feriado, nos dois turnos, sem cair no dia da semana (Washington, 01/12/2026, dúvida 6)
+  const terca = new Date(2026, 11, 1);
+  const doc = { dias: { '2': { m: { abre: '06:00', fecha: '13:51' }, t: { abre: '13:51', fecha: '22:00' } }, feriado: { m: { abre: '07:00', fecha: '12:00' }, t: { abre: '', fecha: '' } } } };
+  assert.deepEqual(R.faixaDoDia(doc, terca, 'M', true), { abre: '07:00', fecha: '12:00', doFeriado: true });
+  assert.deepEqual(R.faixaDoDia(doc, terca, 'M', false), { abre: '06:00', fecha: '13:51' });
+  assert.deepEqual(R.faixaDoDia(doc, terca, 'M'), { abre: '06:00', fecha: '13:51' }); // sem o quarto argumento: dia da semana
+  assert.equal(R.faixaDoDia(doc, terca, 'T', true), null); // feriado sem faixa de tarde: não cai no dia da semana (a linha Feriado sempre tem os dois turnos)
+  const docFer = { dias: { '2': { m: { abre: '06:00', fecha: '13:51' }, t: { abre: '13:51', fecha: '22:00' } }, feriado: { m: { abre: '07:00', fecha: '12:00' }, t: { abre: '08:00', fecha: '14:00' } } } };
+  assert.deepEqual(R.faixaDoDia(docFer, terca, 'M', true), { abre: '07:00', fecha: '12:00', doFeriado: true }); // os dois turnos do feriado
+  assert.deepEqual(R.faixaDoDia(docFer, terca, 'T', true), { abre: '08:00', fecha: '14:00', doFeriado: true });
+  assert.equal(R.faixaDoDia({ dias: { feriado: { m: { abre: '07:00', fecha: '12:00' } } } }, terca, 'M', true).doFeriado, true);
+  const h = { ativo: true, faixas: [{ dias: ['2'], abre: '06:00', fecha: '20:00' }, { dias: ['feriado'], abre: '08:00', fecha: '14:00' }] };
+  assert.deepEqual(R.faixaDoHorario(h, terca, true), { abre: '08:00', fecha: '14:00', doFeriado: true });
+  assert.deepEqual(R.faixaDoHorario(h, terca, false), { abre: '06:00', fecha: '20:00' });
+  assert.equal(R.faixaDoHorario({ ativo: true, faixas: [{ dias: ['2'], abre: '06:00', fecha: '20:00' }] }, terca, true), null); // horário próprio sem faixa de feriado: null (aí vale a linha Feriado de Horários Empresa)
+});
 ok(() => { // a linha de horário da Abertura, separada do hardware
   const faixa = { abre: '06:00', fecha: '13:51' };
   assert.equal(R.textoDoHorarioDoDia('Segunda-feira', faixa), 'Segunda-feira: 06:00 às 13:51');

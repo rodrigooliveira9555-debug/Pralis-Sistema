@@ -16,7 +16,7 @@
   U.ICONES.acessos = ICONE;
 
   const CARDS = {
-    'Empresa': [['empresa', 'Dados da Empresa', 'CNPJ, razão social, regime tributário, endereço e responsáveis'], ['horarios', 'Horários Empresa', 'Manhã, tarde e funcionamento, de segunda a domingo e feriado'], ['empresa-estrutura', 'Estrutura de Dados da Empresa', 'Em definição']],
+    'Empresa': [['empresa', 'Dados da Empresa', 'CNPJ, razão social, regime tributário, endereço e responsáveis'], ['horarios', 'Horários Empresa', 'Manhã, tarde e funcionamento, de segunda a domingo e feriado'], ['feriados', 'Feriados', 'Datas de feriado da empresa, para a escala e a abertura do caixa'], ['empresa-estrutura', 'Estrutura de Dados da Empresa', 'Em definição']],
     // Diversos (19/11/2026, pedido do Rodrigo): cadastros gerais que não são da empresa nem de acesso. O Salário Mínimo Vigente saiu de Empresa e veio para cá.
     'Diversos': [['salario-minimo', 'Salário Mínimo Vigente', 'Valor e início da vigência; base dos contratos'],
       // Perfis Comportamentais (30/11/2026, P-67): fora da Agenda, como o Rodrigo pediu; a Agenda só usa.
