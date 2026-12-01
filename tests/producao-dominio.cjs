@@ -323,7 +323,7 @@ t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da
   const fichas = {
     massa: { produtoId: 'massa', etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: 'masseira', tempoMin: 15 }] }] },
     pao: { produtoId: 'pao', massaBaseId: 'massa', pesoUnitarioG: 65, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'forno', tempoMin: 25, principal: true }] }] },
-    bisnaga: { produtoId: 'bisnaga', massaBaseId: 'massa', pesoUnitarioG: 65, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'forno', tempoMin: 25 }] }] },
+    bisnaga: { produtoId: 'bisnaga', massaBaseId: 'massa', pesoUnitarioG: 65, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'forno', tempoMin: 25, principal: true }] }] },
   };
   const configs = { pao: { formato: { utensilioId: 'u60', colunas: 5, linhas: 6 } }, bisnaga: { formato: { utensilioId: 'u60', colunas: 5, linhas: 6, aceitaMeia: true } } };
   const ctx = { ficha: (id) => fichas[id], config: (id) => configs[id], bem, bens, nome: (id) => ({ massa: 'MASSA PÃO DE SAL', pao: 'PÃO DE SAL', bisnaga: 'BISNAGA QUEIJO' })[id] };
@@ -331,7 +331,10 @@ t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da
   let r = D.motorDeCiclo([{ produtoId: 'pao', quantidade: 480 }], ctx);
   assert.equal(r.grupos.length, 1);
   assert.deepEqual([r.grupos[0].nome, r.grupos[0].kg, r.grupos[0].batidas, r.grupos[0].abaixoDoMinimo], ['MASSA PÃO DE SAL', 31.2, 1, false]);
-  assert.deepEqual(r.sugestoes.pao, { porCiclo: 240, ciclos: 2, ideal: 480, completo: true, equipamento: 'FORNO TURBO' });
+  assert.deepEqual([r.sugestoes.pao.porCiclo, r.sugestoes.pao.ciclos, r.sugestoes.pao.ideal, r.sugestoes.pao.completo, r.sugestoes.pao.equipamento], [240, 2, 480, true, 'FORNO TURBO']);
+  // Pão e bisnaga no mesmo forno dividem a fornada: 180 pães (0,75) + 30 bisnagas (0,125) = 0,875 de 1 fornada; cabem mais 30 pães ou 30 bisnagas.
+  const junto = D.motorDeCiclo([{ produtoId: 'pao', quantidade: 180 }, { produtoId: 'bisnaga', quantidade: 30 }], ctx).sugestoes;
+  assert.deepEqual([junto.pao.ciclos, junto.pao.ocupacao, junto.pao.completar, junto.pao.ideal, junto.bisnaga.completar, junto.bisnaga.ideal, junto.bisnaga.junto], [1, 0.875, 30, 210, 30, 60, ['pao']]);
   assert.equal(D.textoGrupoMassa(r.grupos[0]), 'MASSA PÃO DE SAL: 31.2 kg em 1 batida (MASSEIRA 3 a 40 kg)');
   // 200 pães: sugere completar a fornada (240). Com passo de 18 (assadeira 6x6 com meia), o ideal fica no passo: 612 de um ciclo de 615.
   assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 36 }], { ...ctx, config: () => ({ formato: { utensilioId: 'u60', colunas: 6, linhas: 6, aceitaMeia: true } }), ficha: (id) => (id === 'pao' ? { ...fichas.pao, etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: 'masseira', principal: true }] }] } : fichas[id]) }).sugestoes.pao.ideal, 612);
@@ -396,6 +399,21 @@ t('achados da revisão (01/12/2026): mínimo por batida, cozinha sem empresa, ma
   ];
   const cr = D.cronograma(ordens, { inicioMin: 0 });
   assert.deepEqual([cr.fimPorOrdem.massa, cr.linhas.find((l) => l.ordemId === 'pao').inicioMin, cr.fimPorOrdem.pao], [15, 15, 35]);
+});
+
+t('o forno com ciclo em assadeiras repete a fornada (01/12/2026)', () => {
+  const PD = require('../dist/producao/patrimonio-dominio.js');
+  const bens = [PD.normalizar({ id: 'u60', nome: 'A60', categoria: 'UTS', equivalencias: [{ utensilioId: 'u35', quantidade: 2 }] }), PD.normalizar({ id: 'u35', nome: 'A35', categoria: 'UTS' }),
+    PD.normalizar({ id: 'forno', nome: 'FORNO', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'u60', maximo: 8 }] })];
+  const bem = (id) => bens.find((b) => b.id === id);
+  const ficha = { quantidadeBase: 240, etapas: [{ processo: 'assar', ingredientes: [], recursos: [{ patrimonioId: 'forno', tempoMin: 25, acompanhamento: 0 }] }] };
+  const formato = { utensilioId: 'u60', colunas: 6, linhas: 5 };
+  assert.equal(D.planoDaFicha(ficha, 240, bem, { formato, bens }).etapas[0].recursos[0].lotes, 1);
+  const p480 = D.planoDaFicha(ficha, 480, bem, { formato, bens }).etapas[0];
+  assert.deepEqual([p480.recursos[0].lotes, p480.tempo], [2, 50], '480 pães = 2 fornadas de 240 = 50 min');
+  // Na assadeira menor (35x70, 15 por assadeira), o forno leva 16: 240 por fornada também.
+  assert.equal(D.planoDaFicha(ficha, 480, bem, { formato: { utensilioId: 'u35', colunas: 3, linhas: 5 }, bens }).etapas[0].recursos[0].lotes, 2);
+  assert.equal(D.planoDaFicha(ficha, 480, bem).etapas[0].recursos[0].lotes, 1, 'sem o formato (chamada antiga), não repete');
 });
 
 console.log('producao-dominio: ' + n + ' grupos de verificação ok');

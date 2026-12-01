@@ -195,25 +195,30 @@
    * Capacidade que repete o processo (lotes): o primeiro ciclo por batida do bem em peso, volume ou unidade (o ciclo em utensílio e o
    * contínuo entram no motor de ciclo, F5). Bem antigo sem ciclos: a capacidade de antes.
    */
-  function capacidadeDoBem(bem) {
+  function capacidadeDoBem(bem, { formato = null, bens = [] } = {}) {
     if (!bem) return null;
     const PD = patrimonioDominio();
     const ciclos = PD ? PD.ciclosDoBem(bem) : [];
     const c = ciclos.find((x) => x.tipo === 'discreto' && ['KG', 'G', 'UN'].includes(x.unidade) && x.maximo > 0);
-    return c ? { valor: c.maximo, unidade: c.unidade } : null;
+    if (c) return { valor: c.maximo, unidade: c.unidade };
+    // Ciclo em utensílio (forno: 8 assadeiras): vira unidades do produto pela fornada (e pela equivalência das assadeiras), para repetir
+    // a fornada quando o pedido não cabe numa só (01/12/2026: 480 pães num forno de 240 = 2 fornadas).
+    const u = formato && fornada(formato) ? ciclos.find((x) => x.tipo === 'discreto' && x.unidade === 'UTS' && x.maximo > 0) : null;
+    const fator = u && PD ? PD.fatorUtensilio(u.utensilioId, formato.utensilioId, bens) : null;
+    return fator ? { valor: Math.floor(u.maximo * fator * fornada(formato) + 1e-9), unidade: 'UN' } : null;
   }
 
   /**
    * Plano de uma ficha para uma quantidade: por etapa, os ingredientes escalados, os recursos que valem
    * naquela faixa, os lotes e os tempos. patrimonio(id) devolve o bem (para a capacidade).
    */
-  function planoDaFicha(ficha, qtd, patrimonio = () => null) {
+  function planoDaFicha(ficha, qtd, patrimonio = () => null, ctx = {}) {
     const etapas = (ficha.etapas || []).filter((e) => naFaixa(e, qtd)).map((e, i) => {
       const ingredientes = ingredientesPara(e, ficha, qtd);
       const kg = arred(ingredientes.reduce((s, x) => s + emKg(x.quantidade, x.unidade), 0));
       const recursos = (e.recursos || []).filter((r) => naFaixa(r, qtd)).map((r) => {
         const bem = r.patrimonioId ? patrimonio(r.patrimonioId) : null;
-        const n = lotes(capacidadeDoBem(bem), { kg, quantidade: qtd });
+        const n = lotes(capacidadeDoBem(bem, ctx), { kg, quantidade: qtd });
         const tempo = arred((Number(r.tempoMin) || 0) * n, 2);
         return { ...r, bem, lotes: n, tempo, tempoEquipe: tempoEfetivo(tempo, r.acompanhamento) };
       });
@@ -367,6 +372,7 @@
   function motorDeCiclo(itens, { ficha = () => null, config = () => null, bem = () => null, bens = [], nome = (id) => id } = {}) {
     const grupos = new Map();
     const sugestoes = {};
+    const equipamentos = new Map();
     for (const i of itens || []) {
       if (!(i.quantidade > 0)) continue;
       const f = ficha(i.produtoId);
@@ -381,11 +387,24 @@
       grupos.set(chave, g);
       const cap = capacidadeDoPrincipal(f, { bem, formato: c.formato, bens });
       if (cap && cap.unidades > 0) {
-        const ciclos = Math.ceil(i.quantidade / cap.unidades - 1e-9);
-        // O ideal são ciclos cheios, mas sempre no passo do produto (múltiplos da assadeira ou da meia), sem passar do que o ciclo comporta.
-        const p = passo(c.formato);
-        const ideal = p ? Math.floor((ciclos * cap.unidades) / p + 1e-9) * p : ciclos * cap.unidades;
-        sugestoes[i.produtoId] = { porCiclo: cap.unidades, ciclos, ideal, completo: Math.abs(ideal - i.quantidade) < 1e-9, equipamento: cap.bem.nome };
+        // Produtos com o mesmo equipamento principal dividem o ciclo (ex.: pão de sal e bisnaga na mesma fornada): soma a ocupação.
+        const e = equipamentos.get(cap.bem.id) || { equipamento: cap.bem.nome, ocupacao: 0, produtos: [] };
+        e.ocupacao += i.quantidade / cap.unidades;
+        e.produtos.push({ produtoId: i.produtoId, quantidade: i.quantidade, porCiclo: cap.unidades, passo: passo(c.formato) });
+        equipamentos.set(cap.bem.id, e);
+      }
+    }
+    // Sugestão: ciclos cheios do equipamento principal. Cada produto pode completar a sobra do último ciclo (no passo dele).
+    for (const e of equipamentos.values()) {
+      const ciclos = Math.max(1, Math.ceil(e.ocupacao - 1e-9));
+      const sobra = Math.max(0, ciclos - e.ocupacao);
+      for (const x of e.produtos) {
+        const cabe = sobra * x.porCiclo;
+        // O total ideal fica no passo do produto (múltiplos da assadeira ou da meia), sem passar do que cabe.
+        const total = x.passo ? Math.floor((x.quantidade + cabe) / x.passo + 1e-9) * x.passo : Math.floor(x.quantidade + cabe + 1e-9);
+        const completar = Math.max(0, arred(total - x.quantidade, 3));
+        sugestoes[x.produtoId] = { porCiclo: x.porCiclo, ciclos, ideal: arred(x.quantidade + completar, 3), completar, completo: completar <= 0, equipamento: e.equipamento,
+          ocupacao: arred(e.ocupacao, 3), junto: e.produtos.filter((y) => y.produtoId !== x.produtoId).map((y) => y.produtoId) };
       }
     }
     const lista = [...grupos.values()].map((g) => {

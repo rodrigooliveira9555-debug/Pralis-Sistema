@@ -452,7 +452,10 @@
       const { produzir } = modelo.comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), c.formato) : { produzir: i.quantidade };
       return produzir > 0 ? { produtoId: i.produtoId, quantidade: produzir } : null;
     }).filter(Boolean);
-    return motorDosItens(aProduzir);
+    const r = motorDosItens(aProduzir);
+    // A sugestão do motor é sobre o que se produz; na tela, o número vale para o total pedido (soma o que sai do estoque).
+    for (const [id, s] of Object.entries(r.sugestoes)) { const pedido = (itens.find((i) => i.produtoId === id) || {}).quantidade || 0; const prod = (aProduzir.find((x) => x.produtoId === id) || {}).quantidade || 0; s.ideal = D.arred(pedido - prod + s.ideal, 3); }
+    return r;
   }
   /** Motor de ciclo (P-71 F5) para itens a produzir: [{ produtoId, quantidade }]. */
   const motorDosItens = (itens) => D.motorDeCiclo(itens, { ficha: (id) => S.fichaPadrao(id), config: (id) => S.config(id), bem: S.bem, bens: S.patrimonio.dados.bens, nome: S.nomeProduto });
@@ -525,7 +528,7 @@
     {
       const i = { produtoId, quantidade };
       const f = d.fichas.find((x) => x.produtoId === i.produtoId && x.padrao && x.ativa !== false) || d.fichas.find((x) => x.produtoId === i.produtoId && x.ativa !== false);
-      const plano = D.planoDaFicha(f, i.quantidade, S.bem);
+      const plano = D.planoDaFicha(f, i.quantidade, S.bem, { formato: (S.config(i.produtoId) || {}).formato, bens: S.patrimonio.dados.bens });
       d.ordens.push({
         id: S.novoId('op'), numero: proximoNumero(d.ordens), pedidoId: pedidoId || null, origem, aprovadoPor: aprovadoPor || null, produtoId: i.produtoId, fichaId: f.id,
         quantidade: i.quantidade, dataEntrega, janelaDe, janelaAte, status: 'ativa',
@@ -914,7 +917,7 @@
     if (!(q > 0)) return null;
     const par = S.parametros();
     const cu = window.CicluzComprasServico.custoUnitario;
-    const plano = D.planoDaFicha(ficha, q, S.bem);
+    const plano = D.planoDaFicha(ficha, q, S.bem, { formato: (S.config(ficha.produtoId) || {}).formato, bens: S.patrimonio.dados.bens });
     const r = D.custoDoPlano(plano, {
       custoIngrediente: (x) => { const prod = S.produto(x.produtoId); const conv = D.converter(x.quantidade, x.unidade, prod); const c = prod ? cu(prod) : 0; return conv == null || !(c > 0) ? null : conv * c; },
       custoMinuto: (rec) => { const cg = S.cargo(rec.cargoKey, rec.cargoNome); return cg ? D.custoMinuto(cg.salario, par) : null; },
