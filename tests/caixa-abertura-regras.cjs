@@ -71,6 +71,18 @@ ok(() => { // feriado cadastrado: primeiro se olha o dia; sendo feriado, vale S�
   assert.deepEqual(R.faixaDoHorario(h, terca, false), { abre: '06:00', fecha: '20:00' });
   assert.equal(R.faixaDoHorario({ ativo: true, faixas: [{ dias: ['2'], abre: '06:00', fecha: '20:00' }] }, terca, true), null); // horário próprio sem faixa de feriado: null (aí vale a linha Feriado de Horários Empresa)
 });
+ok(() => { // faixaDoPosto: a MESMA regra da Abertura e da Vendas dos PDVs — horário do próprio caixa; sem faixa no dia, Horários Empresa do turno; feriado vale só a linha Feriado
+  const terca = new Date(2026, 11, 1); const domingo = new Date(2026, 11, 6);
+  const caixa = { ativo: true, faixas: [{ dias: ['1', '2', '3', '4', '5'], abre: '06:00', fecha: '13:59' }, { dias: ['6'], abre: '06:00', fecha: '12:30' }, { dias: ['feriado'], abre: '06:00', fecha: '12:30' }] };
+  const doc = { dias: { '0': { m: { abre: '07:00', fecha: '12:00' }, t: { abre: '', fecha: '' } }, '2': { m: { abre: '05:00', fecha: '13:00' } }, feriado: { m: { abre: '08:00', fecha: '11:00' }, t: { abre: '08:00', fecha: '11:00' } } } };
+  assert.deepEqual(R.faixaDoPosto({ horario: caixa, doc, letra: 'M', data: terca, feriado: false }), { abre: '06:00', fecha: '13:59' }); // o do caixa vence o da empresa
+  assert.deepEqual(R.faixaDoPosto({ horario: caixa, doc, letra: 'M', data: domingo, feriado: false }), { abre: '07:00', fecha: '12:00' }); // domingo não está no caixa: vale Horários Empresa
+  assert.equal(R.faixaDoPosto({ horario: caixa, doc, letra: 'T', data: domingo, feriado: false }), null); // sem faixa nenhuma
+  assert.deepEqual(R.faixaDoPosto({ horario: caixa, doc, letra: 'M', data: terca, feriado: true }), { abre: '06:00', fecha: '12:30', doFeriado: true }); // feriado: a faixa Feriado do caixa
+  assert.deepEqual(R.faixaDoPosto({ horario: null, doc, letra: 'T', data: terca, feriado: true }), { abre: '08:00', fecha: '11:00', doFeriado: true }); // sem horário no caixa: a linha Feriado da empresa, nos dois turnos
+  assert.deepEqual(R.faixaDoPosto({ horario: null, doc, letra: 'M', data: terca, feriado: false }), { abre: '05:00', fecha: '13:00' });
+  assert.equal(R.faixaDoPosto({ horario: null, doc: null, letra: 'M', data: terca, feriado: false }), null);
+});
 ok(() => { // a linha de horário da Abertura, separada do hardware
   const faixa = { abre: '06:00', fecha: '13:51' };
   assert.equal(R.textoDoHorarioDoDia('Segunda-feira', faixa), 'Segunda-feira: 06:00 às 13:51');
