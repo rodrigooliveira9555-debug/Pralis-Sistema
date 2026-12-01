@@ -81,4 +81,9 @@ manda para o local de produção certo. Interface simples (perguntas sim/não), 
   preço** no sistema hoje: quando houver, cada canal leva o seu preço (`precoNoCanal`).
 - Texto do plano de antes: **Canais e preço (item 1)** e **3.1 nutrição** entram como entregas próprias depois de F3 (dependem da ficha).
 
+- **3.1 Ingrediente × compra × nutrição:** **Parte feita (01/12/2026):** **marca principal** do ingrediente (entre os produtos ligados) e
+  **porção da tabela** na ficha (estimativa por 100 g e por porção, sobre o rendimento líquido, que já desconta a perda de cocção). Continua
+  **estimativa de consulta** (P-31), não rótulo oficial. **Falta:** importar a **TBCA** (aguarda o arquivo que a empresa vai baixar) e o
+  USDA (opcional); formato completo de rotulagem (açúcares, gordura trans e %VD não existem na TACO).
+
 Pontos que ainda precisam de resposta estão no doc 11 (P-71).

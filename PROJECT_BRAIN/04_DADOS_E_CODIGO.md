@@ -170,6 +170,8 @@
   existe; o catálogo passa a valer na conclusão, que só acontece se TODOS chegaram; aí o documento fica só com o estado e o
   arquivo antigo é apagado. O primeiro código de produto novo é 13130 (último antes do S2: 13129), regra só no servidor.
   **Transferência feita no ar em 23/11/2026**; depois dela a chave `cicluz-produtos-arquivo-v1` saiu da sincronização e do código.
+- **Ingrediente e porção (P-71 item 3.1, 01/12/2026, sem migração):** `ingredientes[].produtoPrincipalId` (marca principal entre os
+  `produtoIds`) e `fichas[].porcaoG` (porção da tabela nutricional estimada).
 - **Preço por canal (P-71 item 1, 01/12/2026, sem migração):** no produto do Compras, `precosCanal: { subgrupoVndId: preço }` (no servidor,
   dentro de `produtos.dados`); vazio = o `precoVenda`. Regras: `produto-regras.js` (`indicadoresDoCanal`, `precoNoCanal`).
 - **Pedido entre unidades, motor e cronograma (P-71 F4–F6, 01/12/2026, sem migração):** em `cicluz-producao-v1`: `agendas[].unidadeId`;

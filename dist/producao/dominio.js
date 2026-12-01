@@ -257,6 +257,7 @@
     // Produção Inteligente F3 (P-71, 01/12/2026): massa base, peso por unidade e um só equipamento principal.
     if (f.massaBaseId && f.massaBaseId === f.produtoId) return 'A massa base é outro produto (o intermediário), não o próprio produto.';
     if (f.pesoUnitarioG != null && !(f.pesoUnitarioG > 0)) return 'O peso por unidade deve ser maior que zero (ou deixe em branco).';
+    if (f.porcaoG != null && !(f.porcaoG > 0)) return 'A porção da tabela nutricional deve ser maior que zero (ou deixe em branco).';
     if (recursosDa(f).filter((r) => r.principal).length > 1) return 'Marque um só equipamento principal na ficha.';
     return '';
   }

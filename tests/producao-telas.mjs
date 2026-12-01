@@ -382,7 +382,20 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   ok(nutri.por100g && typeof nutri.por100g.kcal === 'number', 'Produto ligado ao ingrediente da TACO: a ficha calcula a estimativa por 100 g');
   await p.locator('#producao-fichas button.btn', { hasText: 'Editar' }).first().click();
   ok((await dialogo(p).textContent()).includes('Estimativa nutricional por 100 g (consulta, não é rótulo oficial)'), 'A ficha mostra a estimativa nutricional no Resumo');
+  // Tabela por porção (P-71, item 3.1): com a porção preenchida, a estimativa sai também por porção.
+  await dialogo(p).getByLabel('Porção para a tabela nutricional (g)', { exact: true }).fill('50');
+  ok((await dialogo(p).locator('.producao-nutricao').textContent()).includes('Por porção de 50 g'), 'A ficha mostra a estimativa por porção');
   await dialogo(p).evaluate((d) => d.close());
+  // Marca principal do ingrediente (item 3.1): com mais de um produto ligado, escolhe-se o principal.
+  await p.evaluate(() => CicluzProducao.abrir('ingredientes'));
+  await p.locator('#producao-ingredientes .compras-linha', { hasText: 'Ingrediente de teste' }).click();
+  const dIng = dialogo(p);
+  ok(await dIng.getByLabel('Marca principal', { exact: true }).isHidden(), 'Com um produto só, não pede a marca principal');
+  const outroProd = await dIng.getByLabel('Ligar produto do estoque', { exact: true }).evaluate((s) => [...s.options].find((o) => o.value)?.value);
+  await dIng.getByLabel('Ligar produto do estoque', { exact: true }).selectOption(outroProd);
+  await dIng.getByLabel('Marca principal', { exact: true }).selectOption(outroProd);
+  await salvar(p); await fechado(p);
+  ok((await prod(p)).ingredientes.find((x) => x.id === 'ing-teste-nutri').produtoPrincipalId === outroProd, 'Ingrediente guarda a marca principal entre os produtos ligados');
 
   // Agendamento → pedido
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));
