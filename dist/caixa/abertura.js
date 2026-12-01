@@ -225,7 +225,8 @@
       linhaLeitura('Malote declarado', moeda(MALOTE.dinheiro + MALOTE.moedas)),
       linhaLeitura('Dinheiro', moeda(MALOTE.dinheiro)),
       linhaLeitura('Moedas', moeda(MALOTE.moedas)),
-      linhaLeitura('Lacres para sangria', MALOTE.lacresSangria.join(' · ')),
+      // Um lacre por linha (Washington, 01/12/2026)
+      ...(MALOTE.lacresSangria.length ? MALOTE.lacresSangria.map((l, i) => linhaLeitura('Lacre para sangria ' + (i + 1), l)) : [linhaLeitura('Lacres para sangria', 'Nenhum')]),
       linhaLeitura('Lacre para fechar o caixa', MALOTE.lacreFechamento)));
     const opcoes = U.chips([['sim', 'Sim, confere'], ['nao', 'Não confere']], estado.conferido === null ? '' : estado.conferido ? 'sim' : 'nao', (v) => { estado.conferido = v === 'sim'; render(); });
     const linhas = [linha('Confere com o recebido? *', opcoes)];

@@ -338,7 +338,7 @@
   }
 
   const novoFechamento = () => ({
-    etapa: 1, gerente: '', gerenteOk: false, corte: hora(),
+    etapa: 1, gerente: '', gerenteOk: false, maisValor: '', corte: hora(),
     contagem: { especie: '', moedas: '', registrada: null }, // registrada = { total, esperado, diferenca, correcoes[] }
     folha: { anexo: null, campos: null, travados: true, correcao: '', periodoDe: '' }, relatorioGerado: false,
     // Maquininhas do caixa (P-66, Washington, 30/11/2026): a da abertura e, se uma falhar, descarregar ou for trocada no dia, quantas mais forem usadas; a SOMA dos relatórios tem de bater com o cartão vendido.
