@@ -569,3 +569,12 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 - **P-64, dúvida 3: "VND - Computadores" FICA.** Isto cancela o passo E4 do plano ("VND - Computadores sai"). **Ponto aberto:** o subgrupo hoje lê o equipamento do Patrimônio (nome da máquina) e, no subgrupo antigo, o computador (`computerId`); com o cadastro de Computadores mantido, falta dizer **qual é a fonte do nome da máquina** (Patrimônio ou Computadores) e se o campo `computerId` do subgrupo continua.
 - **P-64, dúvida 4: um subgrupo só pode ter UM equipamento.** É o que o cadastro já faz (um bem por subgrupo). **A outra metade da pergunta não foi respondida:** o mesmo equipamento em vários subgrupos (1M e 1T no mesmo caixa). Pelo P-52 ("a mesma máquina serve aos dois turnos do PDV") a leitura é que **pode**; fica como leitura minha, a confirmar.
 - **P-64, dúvidas 5 (migrar horários e computadores gravados) e 6 (dois horários no mesmo dia): o Washington pediu para explicar melhor;** explicação dada no chat, sem decisão ainda.
+
+### P-66 — pergunta 12, segunda leva, 01/12/2026
+**Quem decidiu:** Washington; o Rodrigo ainda não confirmou.
+
+- **Mesmo equipamento em vários subgrupos: PODE.** Exemplo dado: **TNP-PC-CXPDV-1 atende 1M e 1T** (a mesma máquina serve aos dois turnos do PDV, como já dizia o P-52). O cadastro do subgrupo não trava essa repetição; um subgrupo continua com **um** equipamento só.
+- **Caixa que abre e não vende nada: PODE ocorrer.** Testado em localhost (casca, 01/12/2026): com zero venda o resumo, as etapas 1 a 3 do Fechamento e o fechamento final funcionam, sem NaN, com esperado = contado quando a contagem bate; a leitura simulada dá zero em tudo. Com a API real e sem venda, o mapeamento dos totais devolve zeros (testado na função pura); **a rota real não foi testada**.
+- **Feriados: cadastro NOSSO** (não o calendário nacional). **Não existe ainda:** falta o cadastro de feriados e a regra de como a faixa "Feriado" age no dia (substitui a do dia da semana?); hoje a faixa "Feriado" é ignorada e vale o dia da semana.
+- **Fonte do nome da máquina (Patrimônio ou Computadores):** o Washington pediu para explicar o fluxo atual dos dois; explicação dada no chat, sem decisão ainda.
+- **Migração dos horários e computadores antigos (P-64, dúvida 5):** sem resposta. Precisa: em quais dias valem os horários antigos; subgrupo sem bem no Patrimônio fica sem equipamento ou se cria o bem; tabela de "o que vira o quê" aprovada antes de mexer.
