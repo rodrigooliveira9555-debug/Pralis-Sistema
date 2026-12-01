@@ -42,6 +42,7 @@
     ['produtos', 'MER - Produtos da Produção', 'Como se pede: utensílio, fornada, mínimo e máximo', 'forno'],
     ['fichas', 'MER - Ficha Técnica de Produtos', 'Etapas, ingredientes, equipamentos e tempos', 'ficha'],
     ['custos', 'MER - Parâmetros de Custo', 'Horas por mês, encargos, preço do kWh e do gás', 'cifrao'],
+    ['locais', 'MER - Locais de Produção', 'Cozinhas, unidades que atendem e regra por vínculo', 'predio'],
     ['ingredientes', 'MER - Ingredientes Ficha Técnica / Tabela TACO', 'Ingredientes ligados à tabela de nutrição pelo código', 'nutricao'],
   ];
   const icone = (target) => {

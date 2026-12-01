@@ -53,7 +53,8 @@
   }
 
   // "ingredientes" (18/11/2026): coleção nova e opcional; documento antigo sem ela ganha a lista vazia ao abrir, sem migração.
-  const producao = criarArmazem('cicluz-producao-v1', ['produtos', 'fichas', 'agendas', 'ocorrencias', 'pedidos', 'ordens', 'ingredientes'], 'cicluz-producao-mudou');
+  // "locaisProducao" (P-71 F2, 01/12/2026): coleção nova e opcional, mesma regra (documento antigo ganha a lista vazia, sem migração).
+  const producao = criarArmazem('cicluz-producao-v1', ['produtos', 'fichas', 'agendas', 'ocorrencias', 'pedidos', 'ordens', 'ingredientes', 'locaisProducao'], 'cicluz-producao-mudou');
   // Tabela TACO importada pelo usuário (vazia = vale a oficial que vem no sistema, em producao/taco-dados.js).
   const taco = criarArmazem('cicluz-taco-v1', ['linhas', 'colunas'], 'cicluz-taco-mudou');
   const patrimonio = criarArmazem('cicluz-patrimonio-v1', ['bens', 'tipos'], 'cicluz-patrimonio-mudou'); // "tipos" (27/11/2026): lista editável de Tipo do bem (desde o P-65, cada tipo com o grupoId = subgrupo de RET › INVESTIMENTO); coleção nova e opcional, sem migração
@@ -131,6 +132,14 @@
   /** Parâmetros dos custos (preenchidos em Saídas · Mercadorias → Cadastros Geral Produção → MER - Parâmetros de Custo). */
   const parametros = () => producao.dados.parametros || {};
 
+  /** Locais de produção (cozinhas) e unidades (empresas de Configurações › Empresa, só leitura; vínculo pelo id). */
+  const locaisProducao = () => producao.dados.locaisProducao;
+  const localProducao = (id) => locaisProducao().find((l) => l.id === id);
+  const nomeLocalProducao = (id) => { if (!id) return ''; const l = localProducao(id); return l ? l.nome : 'Local de produção não encontrado'; };
+  const empresas = () => { try { return window.CicluzEmpresa ? window.CicluzEmpresa.todas() : []; } catch (e) { return []; } };
+  const nomeEmpresa = (id) => { const e = empresas().find((x) => x.id === id); return e ? (e.nomeFantasia || e.razaoSocial || 'Empresa') : id ? 'Empresa não encontrada' : ''; };
+  const nomeVinculo = (id) => { const v = window.CicluzEmpresa ? window.CicluzEmpresa.VINCULOS : []; return (v.find(([k]) => k === id) || [])[1] || id; };
+
   const novoId = (prefixo) => C().novoId(prefixo);
   const agoraIso = () => new Date().toISOString();
   const hojeIso = () => C().hojeIso();
@@ -140,6 +149,7 @@
     locais, local, nomeLocal, produtos, produto, nomeProduto, unidades,
     fornecedores, nomeFornecedor, gruposDespesa, nomeGrupoDespesa,
     bem, nomeBem, cargos, cargo, nomeCargo, parametros, config, ficha, fichasDo, fichaPadrao, produzidos,
+    locaisProducao, localProducao, nomeLocalProducao, empresas, nomeEmpresa, nomeVinculo,
     novoId, agoraIso, hojeIso,
     get RESPONSAVEIS() { return C().RESPONSAVEIS; },
     responsavel: (id) => C().responsavel(id),

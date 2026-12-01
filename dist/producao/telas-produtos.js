@@ -34,7 +34,8 @@
     if (c.formato) partes.push(D.resumoFormato(c.formato, S.nomeBem(c.formato.utensilioId), unidadeDe(p)));
     else partes.push('Sem utensílio de fornada');
     partes.push(c.comEstoque ? 'com estoque' : 'sem estoque');
-    if (c.estoqueMin != null || c.estoqueMax != null) partes.push('mín. ' + CD.numero(c.estoqueMin) + ' · máx. ' + CD.numero(c.estoqueMax));
+    if (c.localProducaoId) partes.push('feito em ' + S.nomeLocalProducao(c.localProducaoId));
+    if (p && (p.estoqueMin != null || p.estoqueMax != null)) partes.push('mín. ' + CD.numero(p.estoqueMin) + ' · máx. ' + CD.numero(p.estoqueMax));
     return partes.join(' · ');
   }
 
@@ -125,13 +126,19 @@
         const estInput = entrada('checkbox');
         estInput.checked = c ? Boolean(c.comEstoque) : true;
         estL.append(estInput, el('span', null, 'Trabalha com estoque (pronto ou cru) — "é com estoque tudo, na verdade"'));
-        const min = entrada('number', c?.estoqueMin ?? '', { min: 0, inputMode: 'decimal' });
-        const max = entrada('number', c?.estoqueMax ?? '', { min: 0, inputMode: 'decimal' });
+        // Mínimo e máximo: um só, o do cadastro do produto no Compras (P-71, Zé 01/12/2026). Aqui só aparece; edita-se no produto.
+        const minMax = el('p', 'profiles-note compras-largo'); minMax.setAttribute('aria-live', 'polite');
         const prodMax = entrada('number', c?.producaoMax ?? '', { min: 0, inputMode: 'decimal' });
         // Local do estoque escolhido na árvore Área › Setor › Subsetor (23/11/2026, Zé), como o setor de estoque do produto. Grava o id do nó.
         const localEst = U.campoLocal({ rotulo: 'Local do estoque', titulo: 'Local do estoque do produto', valor: c?.localEstoqueId || '', textoVazio: 'Sem local' });
         const dicaMult = el('small', 'profiles-note');
-        s2.append(estL, campo('Estoque mínimo', min), campo('Estoque máximo', max), campo('Produção máxima por pedido', prodMax), campo('Local do estoque', localEst), dicaMult);
+        s2.append(estL, minMax, campo('Produção máxima por pedido', prodMax), campo('Local do estoque', localEst), dicaMult);
+
+        // Onde é produzido (P-71 F2): o local de produção (cozinha) cadastrado em MER - Locais de Produção.
+        const sLocal = sec('Onde é produzido');
+        const opcLp = S.locaisProducao().filter((x) => x.ativo !== false || x.id === c?.localProducaoId).map((x) => [x.id, x.nome + (x.ativo === false ? ' (inativo)' : '')]);
+        const localProd = seletor(opcLp, c?.localProducaoId || '', opcLp.length ? 'Sem local escolhido' : 'Cadastre em MER - Locais de Produção');
+        sLocal.append(campo('Local de produção', localProd, 'A cozinha que faz este produto; quem ela atende fica no cadastro do local.'));
 
         const s3 = sec('Abastecimento');
         const conf = seletor(D.CONFERENCIAS, c?.conferencia || 'nenhuma');
@@ -146,7 +153,10 @@
             const erroF = D.validarFormato(fa);
             resumoF.textContent = erroF && erroF.includes('par') ? erroF : D.resumoFormato(fa, utensilio.selectedOptions[0]?.textContent || 'Utensílio', un) + ' · pedidos de ' + D.passo(fa) + ' em ' + D.passo(fa);
           } else resumoF.textContent = temInput.checked ? 'Preencha largura e altura para ver a fornada.' : '';
-          dicaMult.textContent = fa && D.passo(fa) ? 'Mínimo, máximo e produção máxima: múltiplos de ' + D.passo(fa) + ' ' + un + ' (' + D.multiplos(D.passo(fa), D.passo(fa) * 4).join(', ') + '…).' : '';
+          dicaMult.textContent = fa && D.passo(fa) ? 'Produção máxima: múltiplos de ' + D.passo(fa) + ' ' + un + ' (' + D.multiplos(D.passo(fa), D.passo(fa) * 4).join(', ') + '…). A reposição arredonda para o mesmo passo.' : '';
+          const pr = S.produto(produto.value);
+          const tem = pr && (pr.estoqueMin != null && pr.estoqueMin !== '' || pr.estoqueMax != null && pr.estoqueMax !== '');
+          minMax.textContent = !pr ? '' : tem ? 'Estoque mínimo ' + CD.numero(pr.estoqueMin) + ' · máximo ' + CD.numero(pr.estoqueMax) + ' ' + un + ' (do cadastro do produto; muda-se lá, em MER - Produtos).' : 'Estoque mínimo e máximo: preencha no cadastro do produto (MER - Produtos). Sem mínimo, a Produção não sugere reposição.';
         };
         [temInput, utensilio, colunas, linhas, meiaInput, produto].forEach((x) => { x.addEventListener('input', atualiza); x.addEventListener('change', atualiza); });
         atualiza();
@@ -156,14 +166,14 @@
           rod.append(botao(c.ativo === false ? 'Religar à produção' : 'Desligar da produção', () => { const r = SV.desligarProducao(c.produtoId); if (r.erro) return U.avisar(r.erro); form.closest('dialog').close(); U.avisar('Produto atualizado.'); }));
           form.append(rod);
         }
-        return { produto, processo, formatoAtual, estInput, min, max, prodMax, localEst, conf };
+        return { produto, processo, formatoAtual, estInput, prodMax, localEst, localProd, conf };
       },
       rotuloSalvar: 'Salvar produto',
       salvar: (x) => {
         const n = (i) => (String(i.value).trim() === '' ? null : Number(i.value));
         const r = SV.salvarConfig({
           produtoId: x.produto.value, processoPrincipal: x.processo.value, formato: x.formatoAtual(), comEstoque: x.estInput.checked,
-          estoqueMin: n(x.min), estoqueMax: n(x.max), producaoMax: n(x.prodMax), localEstoqueId: x.localEst.value, conferencia: x.conf.value,
+          producaoMax: n(x.prodMax), localProducaoId: x.localProd.value, localEstoqueId: x.localEst.value, conferencia: x.conf.value,
         });
         if (r.erro) return r.erro;
         U.avisar('Produto salvo.');

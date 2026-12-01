@@ -170,6 +170,15 @@
   existe; o catálogo passa a valer na conclusão, que só acontece se TODOS chegaram; aí o documento fica só com o estado e o
   arquivo antigo é apagado. O primeiro código de produto novo é 13130 (último antes do S2: 13129), regra só no servidor.
   **Transferência feita no ar em 23/11/2026**; depois dela a chave `cicluz-produtos-arquivo-v1` saiu da sincronização e do código.
+- **Locais de produção e regra por vínculo (P-71 F2, 01/12/2026, sem migração):** em `cicluz-producao-v1`, coleção nova `locaisProducao:
+  [{ id, nome, localId (nó da árvore), empresaId (Configurações › Empresa), modelo ('unificada' | 'individual'), atende: [empresaId], ativo }]`
+  e `parametros.regrasVinculo: { vinculo: 'transferencia' | 'compra_venda' | '' }`; a configuração do produto ganhou `localProducaoId` e
+  **deixou de guardar** `estoqueMin`/`estoqueMax` (a Produção lê os do produto no Compras). Tela: `dist/producao/telas-locais.js`.
+- **Ciclos de produção e equivalência (P-71 F1, 01/12/2026, sem migração):** em `cicluz-patrimonio-v1` › `bens[]`, campos novos opcionais
+  `ciclos: [{ id, tipo ('discreto' | 'continuo'), unidade ('KG' | 'G' | 'LT' | 'UN' | 'UTS'), utensilioId, minimo, maximo, tempoMin,
+  tempoPor ('ciclo' | 'unidade'), pesoPecaMinG, pesoPecaMaxG }]` e, no utensílio, `equivalencias: [{ utensilioId, quantidade }]` (1 deste =
+  quantidade daquele). O bem antigo com `capacidade` é lido como um ciclo por batida até ser editado; ao salvar, o bem de produção grava
+  `ciclos` e `capacidade: null`. Regras: `dist/producao/patrimonio-dominio.js`.
 - **Link de cadastro do fornecedor (P-29, 30/11/2026, migration 0023):** tabela `convites_cadastro` (empresa, `tipo` = 'fornecedor',
   `token_hash` = sha-256 do token — o token só existe no link —, `canal`, `criado_por`, `expira_em`, `situacao` aberto → recebido →
   aprovado | recusado, ou cancelado; `dados` jsonb com o que o fornecedor enviou, apagado ao recusar ou ao concluir). API

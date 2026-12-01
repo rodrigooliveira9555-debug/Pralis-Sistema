@@ -41,9 +41,10 @@ t('rosca: meia cabe 2 → pedido mínimo 2', () => {
   assert.match(D.validarQuantidade(3, rosca), /múltiplos de 2/);
 });
 t('configuração do produto: mínimo ≤ máximo e múltiplos', () => {
-  assert.match(D.validarConfigProduto({ estoqueMin: 108, estoqueMax: 36 }, assadeira), /mínimo não pode ser maior/);
-  assert.match(D.validarConfigProduto({ estoqueMin: 20 }, assadeira), /múltiplo de 18/);
-  assert.equal(D.validarConfigProduto({ estoqueMin: 36, estoqueMax: 108, producaoMax: 216 }, assadeira), '');
+  // Mínimo e máximo saíram da configuração (moram no produto do Compras, P-71); fica a produção máxima no passo.
+  assert.match(D.validarConfigProduto({ producaoMax: 20 }, assadeira), /múltiplo de 18/);
+  assert.equal(D.validarConfigProduto({ producaoMax: 216 }, assadeira), '');
+  assert.equal(D.validarConfigProduto({}, assadeira), '');
 });
 
 /* Ficha */
@@ -126,12 +127,13 @@ t('com estoque: sai do livre, o que falta é produzido no passo', () => {
   assert.deepEqual(D.aProduzir(10, -5, null), { doEstoque: 0, produzir: 10 });
 });
 t('sugestão de reposição', () => {
-  const c = { estoqueMin: 36, estoqueMax: 108, formato: assadeira };
-  assert.equal(D.sugestaoReposicao(40, c), 0, 'acima do mínimo');
-  assert.equal(D.sugestaoReposicao(20, c), 90, 'completa até o máximo, no passo (88 → 90)');
-  assert.equal(D.sugestaoReposicao(20, { ...c, producaoMax: 54 }), 54, 'limitada à produção máxima');
-  assert.equal(D.sugestaoReposicao(10, { estoqueMin: 36, formato: assadeira }), 36, 'sem máximo, completa até o mínimo');
-  assert.equal(D.sugestaoReposicao(0, { estoqueMax: 100 }), 0, 'sem mínimo não sugere');
+  const c = { formato: assadeira }; const est = { estoqueMin: 36, estoqueMax: 108 }; // mínimo e máximo do produto (Compras)
+  assert.equal(D.sugestaoReposicao(40, c, est), 0, 'acima do mínimo');
+  assert.equal(D.sugestaoReposicao(20, c, est), 90, 'completa até o máximo, no passo (88 → 90)');
+  assert.equal(D.sugestaoReposicao(20, { ...c, producaoMax: 54 }, est), 54, 'limitada à produção máxima');
+  assert.equal(D.sugestaoReposicao(10, c, { estoqueMin: 36 }), 36, 'sem máximo, completa até o mínimo');
+  assert.equal(D.sugestaoReposicao(0, c, { estoqueMax: 100 }), 0, 'sem mínimo não sugere');
+  assert.equal(D.sugestaoReposicao(0, c, { estoqueMin: '', estoqueMax: '' }), 0, 'campo vazio do Compras não sugere');
 });
 
 /* Mapa */
@@ -237,6 +239,27 @@ t('estimativa nutricional da ficha por 100 g (P-31)', () => {
   const sem = D.nutricaoDaFicha(ficha, { ...ctx, valoresDe: () => null });
   assert.equal(sem.por100g, null);
   assert.ok(sem.faltas.includes('far sem ingrediente da TACO'));
+});
+
+t('locais de produção e regra por vínculo (P-71 F2)', () => {
+  const empresas = [{ id: 'e1', vinculo: 'matriz' }, { id: 'e2', vinculo: 'filial' }, { id: 'e3', vinculo: 'franquia' }];
+  const base = { nome: 'Cozinha Central', localId: 'a-lj', empresaId: 'e1', modelo: 'unificada', atende: ['e1', 'e2', 'e3'] };
+  assert.equal(D.validarLocalProducao(base, { empresas }), '');
+  assert.match(D.validarLocalProducao({ ...base, nome: 'x' }, { empresas }), /nome/);
+  assert.match(D.validarLocalProducao(base, { empresas, existentes: [{ id: 'outro', nome: 'cozinha  central' }] }), /Já existe/);
+  assert.match(D.validarLocalProducao({ ...base, localId: '' }, { empresas }), /onde fica/i);
+  assert.match(D.validarLocalProducao({ ...base, modelo: 'x' }, { empresas }), /modelo/);
+  assert.match(D.validarLocalProducao({ ...base, empresaId: '' }, { empresas }), /unidade/);
+  assert.match(D.validarLocalProducao({ ...base, atende: [] }, { empresas }), /Marque as unidades/);
+  assert.match(D.validarLocalProducao({ ...base, atende: ['e9'] }, { empresas }), /não existe mais/);
+  assert.equal(D.validarLocalProducao({ ...base, empresaId: '', atende: [] }, { empresas: [] }), '', 'sem empresa cadastrada, o local fica sem unidade');
+  assert.deepEqual(D.unidadesAtendidas(base), ['e1', 'e2', 'e3']);
+  assert.deepEqual(D.unidadesAtendidas({ ...base, modelo: 'individual' }), ['e1']);
+  // Padrão do exemplo da especificação; o resto fica a definir; o gravado vale por cima.
+  const r = D.regrasVinculo();
+  assert.deepEqual([r.matriz, r.filial, r.franquia, r.parceira, r.grupo, r.associado], ['transferencia', 'transferencia', 'compra_venda', 'compra_venda', undefined, undefined]);
+  assert.equal(D.regrasVinculo({ grupo: 'transferencia', franquia: '' }).grupo, 'transferencia');
+  assert.equal(D.regrasVinculo({ franquia: '' }).franquia, '');
 });
 
 console.log('producao-dominio: ' + n + ' grupos de verificação ok');

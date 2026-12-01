@@ -30,8 +30,6 @@
     if (!texto(b.nome)) return 'Informe o nome do bem.';
     if (b.categoria ? !D.CATEGORIAS.some((c) => c[0] === b.categoria) : opcoes.categoriaObrigatoria !== false) return 'Escolha a categoria.';
     if (b.valor != null && !(b.valor >= 0)) return 'O valor não pode ser negativo.';
-    if (b.capacidade && !(b.capacidade.valor > 0)) return 'A capacidade deve ser maior que zero (ou deixe em branco).';
-    if (b.capacidade && !b.capacidade.unidade) return 'Escolha a unidade da capacidade.';
     if (b.medidas && (!(b.medidas.largura > 0) || !(b.medidas.comprimento > 0))) return 'Preencha largura e comprimento, ou deixe os dois em branco.';
     if (b.consumoHora != null && !(b.consumoHora > 0)) return 'O consumo por hora deve ser maior que zero (ou deixe em branco).';
     const np = texto(b.numeroPatrimonio);
@@ -260,10 +258,15 @@
     }
     const m2 = D.validarConfigProduto(c, c.formato);
     if (m2) return erro(m2);
+    // Mínimo e máximo moram só no cadastro do produto (Compras): a configuração da Produção não guarda cópia.
+    delete c.estoqueMin; delete c.estoqueMax;
     if (!D.CONFERENCIAS.some((x) => x[0] === c.conferencia)) c.conferencia = 'nenhuma';
+    // Local de produção (P-71 F2): opcional; se vier, tem de existir e estar ativo.
+    c.localProducaoId = texto(c.localProducaoId);
+    if (c.localProducaoId) { const lp = S.localProducao(c.localProducaoId); if (!lp) return erro('O local de produção escolhido não existe mais.'); if (lp.ativo === false && (!S.config(c.produtoId) || S.config(c.produtoId).localProducaoId !== c.localProducaoId)) return erro('O local de produção escolhido está inativo.'); }
     const ok = P.transacao((d) => {
       const atual = d.produtos.find((x) => x.produtoId === c.produtoId);
-      if (atual) Object.assign(atual, c, { atualizadoEm: S.agoraIso() });
+      if (atual) { Object.assign(atual, c, { atualizadoEm: S.agoraIso() }); delete atual.estoqueMin; delete atual.estoqueMax; }
       else d.produtos.push({ ativo: true, ...c, criadoEm: S.agoraIso() });
     });
     return ok ? { ok: true } : erro(NAO_SALVOU);
@@ -584,9 +587,10 @@
   }
   /** Produtos com estoque abaixo do mínimo (contando o livre e o que já está em reposição). */
   function sugestoesReposicao() {
-    return S.produzidos().filter(({ c }) => c.comEstoque && c.estoqueMin != null).map(({ c, p }) => {
+    // Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
+    return S.produzidos().filter(({ c, p }) => c.comEstoque && p.estoqueMin != null && p.estoqueMin !== '').map(({ c, p }) => {
       const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
-      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: c.estoqueMin, maximo: c.estoqueMax, quantidade: D.sugestaoReposicao(livre, c) };
+      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, c, p) };
     }).filter((x) => x.quantidade > 0);
   }
   function aprovarReposicao({ produtoId, quantidade, dataEntrega, janelaDe, janelaAte, responsavelId }) {
@@ -691,6 +695,43 @@
     if (p.horasMes != null && !(p.horasMes > 0)) return erro('As horas por mês devem ser maiores que zero.');
     return P.transacao((d) => { d.parametros = { ...p, atualizadoEm: S.agoraIso() }; }) ? { ok: true } : erro(NAO_SALVOU);
   }
+  /* =================== Locais de produção e regra por vínculo (P-71 F2) =================== */
+  function salvarLocalProducao(entrada) {
+    const empresas = S.empresas();
+    const l = {
+      id: entrada.id || '', nome: texto(entrada.nome), localId: texto(entrada.localId), empresaId: texto(entrada.empresaId),
+      modelo: entrada.modelo, atende: [...new Set((entrada.atende || []).filter(Boolean))], ativo: entrada.ativo !== false,
+    };
+    const msg = D.validarLocalProducao(l, { existentes: S.locaisProducao(), empresas });
+    if (msg) return erro(msg);
+    if (l.modelo === 'individual') l.atende = l.empresaId ? [l.empresaId] : [];
+    const id = l.id || S.novoId('lp');
+    const ok = P.transacao((d) => {
+      const atual = d.locaisProducao.find((x) => x.id === id);
+      if (atual) Object.assign(atual, l, { id, atualizadoEm: S.agoraIso() });
+      else d.locaisProducao.push({ ...l, id, criadoEm: S.agoraIso() });
+    });
+    return ok ? { ok: true, id } : erro(NAO_SALVOU);
+  }
+  /** Produtos que dizem que são feitos neste local (configuração da Produção). */
+  const usosDoLocalProducao = (id) => P.dados.produtos.filter((c) => c.localProducaoId === id).map((c) => S.nomeProduto(c.produtoId));
+  /** Excluir só o que ninguém usa; usado, a pessoa inativa (nada se perde). */
+  function excluirLocalProducao(id) {
+    const usos = usosDoLocalProducao(id);
+    if (usos.length) return erro('Este local é usado por ' + usos.length + ' produto(s) (' + usos.slice(0, 3).join(', ') + (usos.length > 3 ? '…' : '') + '). Inative em vez de excluir.');
+    return P.transacao((d) => { d.locaisProducao = d.locaisProducao.filter((x) => x.id !== id); }) ? { ok: true } : erro(NAO_SALVOU);
+  }
+  /** Regras por vínculo: { vinculo: 'transferencia' | 'compra_venda' | '' (a definir) }. Grava todas (o padrão vira escolha da pessoa). */
+  function salvarRegrasVinculo(entrada) {
+    const regras = {};
+    for (const [k, v] of Object.entries(entrada || {})) {
+      if (v && !D.TRATAMENTOS_VINCULO.some(([t]) => t === v)) return erro('Tratamento inválido para o vínculo ' + S.nomeVinculo(k) + '.');
+      regras[k] = v || '';
+    }
+    return P.transacao((d) => { d.parametros = { ...(d.parametros || {}), regrasVinculo: regras, regrasAtualizadasEm: S.agoraIso() }; }) ? { ok: true } : erro(NAO_SALVOU);
+  }
+  const regrasVinculo = () => D.regrasVinculo(S.parametros().regrasVinculo);
+
   /** Margem do grupo: a mesma do cadastro de produtos do Compras (tabela fiscal do grupo). */
   function margemGrupo(prod) {
     const F = window.CicluzProdutoFiscal;
@@ -757,6 +798,8 @@
   };
 
   window.CicluzProducaoServico = {
+    salvarLocalProducao: contar('producao:salvar-local', salvarLocalProducao), excluirLocalProducao, usosDoLocalProducao,
+    salvarRegrasVinculo: contar('producao:regras-vinculo', salvarRegrasVinculo), regrasVinculo,
     salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
     gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,

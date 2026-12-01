@@ -118,18 +118,50 @@
     return '';
   }
 
-  /** Mínimo e máximo de estoque do produto produzido: múltiplos do passo, mínimo ≤ máximo. */
+  /**
+   * Configuração do produto produzido: a produção máxima por pedido, em múltiplos do passo. O estoque mínimo e máximo é um só, o do
+   * cadastro do produto no Compras (P-71, Zé 01/12/2026); a reposição arredonda para o passo.
+   */
   function validarConfigProduto(c, f) {
     const p = passo(f);
-    for (const [k, rotulo] of [['estoqueMin', 'O estoque mínimo'], ['estoqueMax', 'O estoque máximo'], ['producaoMax', 'A produção máxima']]) {
-      const v = c[k];
-      if (v == null || v === '') continue;
-      if (!(v > 0)) return rotulo + ' deve ser maior que zero.';
-      if (p && !ehMultiplo(v, p)) return rotulo + ' deve ser múltiplo de ' + p + '.';
-    }
-    if (c.estoqueMin != null && c.estoqueMax != null && c.estoqueMin > c.estoqueMax) return 'O estoque mínimo não pode ser maior que o máximo.';
+    const v = c.producaoMax;
+    if (v == null || v === '') return '';
+    if (!(v > 0)) return 'A produção máxima deve ser maior que zero.';
+    if (p && !ehMultiplo(v, p)) return 'A produção máxima deve ser múltiplo de ' + p + '.';
     return '';
   }
+
+  /* ---------- Locais de produção e regra por vínculo (Produção Inteligente, P-71 F2, 01/12/2026) ----------
+   * Local de produção (ponto B): a cozinha, num nó da árvore de locais, de uma unidade (empresa de Configurações › Empresa). Modelo
+   * UNIFICADA atende várias unidades; INDIVIDUAL, só a própria. O local de venda/exposição (ponto A) é o lugar do produto no Compras
+   * (lugarIds). A regra por vínculo diz como a produção passa de uma parte à outra: transferência interna ou compra e venda com nota
+   * fiscal (só a configuração; nenhum documento é emitido aqui). Padrão pelo exemplo da especificação: matriz e filial = transferência;
+   * franquia e loja parceira = compra e venda. "Empresa do mesmo grupo" (o "sócio" da especificação, Zé 01/12) e associado ficam a definir. */
+  const MODELOS_LOCAL = [['unificada', 'Unificada (atende várias unidades)'], ['individual', 'Individual (só a própria unidade)']];
+  const TRATAMENTOS_VINCULO = [['transferencia', 'Transferência interna'], ['compra_venda', 'Compra e venda (com nota fiscal)']];
+  const REGRAS_VINCULO_PADRAO = { matriz: 'transferencia', filial: 'transferencia', franquia: 'compra_venda', parceira: 'compra_venda' };
+  /** Regras em uso: as gravadas por cima do padrão; '' = a definir. */
+  const regrasVinculo = (salvas) => ({ ...REGRAS_VINCULO_PADRAO, ...(salvas && typeof salvas === 'object' ? salvas : {}) });
+  const chaveTexto = (s) => String(s || '').replace(/\s+/g, ' ').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  /** Mensagem do primeiro problema do local ('' = em ordem). empresas: [{ id }] cadastradas; existentes: os outros locais. */
+  function validarLocalProducao(l, { existentes = [], empresas = [] } = {}) {
+    const nome = String(l.nome || '').trim();
+    if (nome.length < 2) return 'Informe o nome do local de produção (ex.: Cozinha Central).';
+    if (existentes.some((x) => x.id !== l.id && chaveTexto(x.nome) === chaveTexto(nome))) return 'Já existe um local de produção com o nome "' + nome + '".';
+    if (!l.localId) return 'Escolha onde fica (área ou setor da árvore de locais).';
+    if (!MODELOS_LOCAL.some(([k]) => k === l.modelo)) return 'Escolha o modelo: unificada ou individual.';
+    if (empresas.length) {
+      if (!l.empresaId) return 'Escolha a unidade (empresa) dona da cozinha.';
+      if (!empresas.some((e) => e.id === l.empresaId)) return 'A unidade escolhida não existe mais em Configurações › Empresa.';
+      if (l.modelo === 'unificada') {
+        if (!(l.atende || []).length) return 'Marque as unidades que esta cozinha atende.';
+        if ((l.atende || []).some((id) => !empresas.some((e) => e.id === id))) return 'Uma unidade marcada não existe mais em Configurações › Empresa.';
+      }
+    }
+    return '';
+  }
+  /** Unidades que o local atende: a própria (individual) ou as marcadas (unificada). */
+  const unidadesAtendidas = (l) => (!l ? [] : l.modelo === 'individual' ? (l.empresaId ? [l.empresaId] : []) : [...new Set(l.atende || [])]);
 
   /* ---------- Ficha técnica ---------- */
 
@@ -157,6 +189,20 @@
     return Math.max(1, Math.ceil(carga / cap - 1e-9));
   }
 
+  /** Domínio do Patrimônio (fonte única dos ciclos): no Node, pelo require; no navegador, já carregado antes desta página. */
+  const patrimonioDominio = () => (typeof module === 'object' && module.exports ? require('./patrimonio-dominio.js') : self.CicluzPatrimonioDominio);
+  /**
+   * Capacidade que repete o processo (lotes): o primeiro ciclo por batida do bem em peso, volume ou unidade (o ciclo em utensílio e o
+   * contínuo entram no motor de ciclo, F5). Bem antigo sem ciclos: a capacidade de antes.
+   */
+  function capacidadeDoBem(bem) {
+    if (!bem) return null;
+    const PD = patrimonioDominio();
+    const ciclos = PD ? PD.ciclosDoBem(bem) : [];
+    const c = ciclos.find((x) => x.tipo === 'discreto' && ['KG', 'G', 'UN'].includes(x.unidade) && x.maximo > 0);
+    return c ? { valor: c.maximo, unidade: c.unidade } : null;
+  }
+
   /**
    * Plano de uma ficha para uma quantidade: por etapa, os ingredientes escalados, os recursos que valem
    * naquela faixa, os lotes e os tempos. patrimonio(id) devolve o bem (para a capacidade).
@@ -167,7 +213,7 @@
       const kg = arred(ingredientes.reduce((s, x) => s + emKg(x.quantidade, x.unidade), 0));
       const recursos = (e.recursos || []).filter((r) => naFaixa(r, qtd)).map((r) => {
         const bem = r.patrimonioId ? patrimonio(r.patrimonioId) : null;
-        const n = lotes(bem && bem.capacidade, { kg, quantidade: qtd });
+        const n = lotes(capacidadeDoBem(bem), { kg, quantidade: qtd });
         const tempo = arred((Number(r.tempoMin) || 0) * n, 2);
         return { ...r, bem, lotes: n, tempo, tempoEquipe: tempoEfetivo(tempo, r.acompanhamento) };
       });
@@ -240,10 +286,15 @@
     return { doEstoque, produzir };
   }
 
-  /** Reposição sugerida quando o estoque livre fica abaixo do mínimo: completa até o máximo (ou o mínimo). */
-  function sugestaoReposicao(livre, c) {
-    if (!c || c.estoqueMin == null || livre >= c.estoqueMin) return 0;
-    const alvo = c.estoqueMax != null ? c.estoqueMax : c.estoqueMin;
+  /**
+   * Reposição sugerida quando o estoque livre fica abaixo do mínimo: completa até o máximo (ou o mínimo), no passo do utensílio e até a
+   * produção máxima. c = configuração da Produção (formato, producaoMax); estoque = { estoqueMin, estoqueMax } do produto no Compras.
+   */
+  function sugestaoReposicao(livre, c, estoque) {
+    const min = estoque && estoque.estoqueMin != null && estoque.estoqueMin !== '' ? Number(estoque.estoqueMin) : null;
+    const max = estoque && estoque.estoqueMax != null && estoque.estoqueMax !== '' ? Number(estoque.estoqueMax) : null;
+    if (!c || min == null || !(min > 0) || livre >= min) return 0;
+    const alvo = max != null && max > 0 ? max : min;
     let q = alvo - livre;
     const p = passo(c.formato);
     if (p) q = Math.ceil(q / p - 1e-9) * p;
@@ -399,6 +450,7 @@
     tempoEfetivo, naFaixa, emKg, ingredientesPara, lotes, planoDaFicha, perda, validarFicha,
     converter, aProduzir, sugestaoReposicao, turnoDe,
     centavos, custoMinuto, custoDoPlano, valorSugerido,
-    agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, nutricaoDaFicha,
+    agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, nutricaoDaFicha, capacidadeDoBem,
+    MODELOS_LOCAL, TRATAMENTOS_VINCULO, REGRAS_VINCULO_PADRAO, regrasVinculo, validarLocalProducao, unidadesAtendidas,
   };
 });
