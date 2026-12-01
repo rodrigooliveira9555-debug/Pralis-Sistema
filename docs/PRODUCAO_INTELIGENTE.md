@@ -1,0 +1,48 @@
+# Produção Inteligente — especificação de 01/12/2026, o que já existe e o plano
+
+Fonte: PDF "Especificação – Módulo de Produção Inteligente" (versão "(1)", 4 páginas, recebida do Zé em 01/12/2026). A versão "(1)"
+tem tudo da outra e acrescenta **canais de venda e preço** (item 1) e **ingrediente × matéria-prima × tabela nutricional** (item 3.1).
+Complementa `docs/PRODUCAO_ESPECIFICACAO.md` (base de 05/11/2026), que continua valendo onde não foi mudado aqui.
+
+Objetivo do documento: "Uber da produção" — a loja pede; o sistema calcula as quantidades viáveis, as etapas, os recursos e o tempo, e
+manda para o local de produção certo. Interface simples (perguntas sim/não), complexidade no motor.
+
+## Decisões do Zé (01/12/2026)
+
+| # | Pergunta | Decisão |
+|---|---|---|
+| 1 | Massa base | **Produto intermediário** com ficha e estoque próprios (grupo FAB. PRÓPRIA BASE, como a decisão 1 de 05/11). Os produtos que usam a massa apontam para ela; o motor soma os pedidos pela massa. |
+| 2 | Filiais, franquias, parceiros | **Mesmo sistema**: as unidades são a lista de empresas de Configurações › Empresa (`cicluz-compras-v1` › `empresas[]`, com `vinculo`). Pedido de uma unidade para a cozinha de outra acontece dentro da mesma conta. |
+| 3 | Canais de venda com preço próprio | **Os subgrupos de venda (VND) que já existem**: CAIXA PDV, NFE (EMPRESAS), DELIVERY (IFOOD); subgrupo novo vira canal novo. Custo único; CMV % = custo ÷ preço do canal; margem por canal. |
+| 4 | Nível do profissional | **Manter os 5** de hoje (ajudante, iniciante, intermediário, avançado, especialista); os 3 da especificação estão dentro deles. |
+
+## O que já existe × o que falta (levantamento de 01/12/2026, main 9e22e23)
+
+| Item da especificação | Hoje | Falta |
+|---|---|---|
+| 1 Empresa/unidade e vínculo | `empresas[]` com vínculo matriz/filial/grupo/franquia/parceira/associado (`dist/acessos/empresa.js:71`) | "Sócio" não existe (o mais perto é "grupo"); empresa não ligada a locais, pedidos nem ordens; tratamento por vínculo (transferência × compra e venda) |
+| 1 Locais de venda e de produção | Árvore Área › Setor › Subsetor (`cicluz-location-tree-v1`); produto com `localId` (estoque) e `lugarIds[]`; etapa da ficha com `localId` | Tipo do local (venda/exposição × produção); local de produção no produto; modelo UNIFICADA × INDIVIDUAL |
+| 1 Produto | Mínimo/máximo no Compras **e** na config da Produção (duplicado); um preço `precoVenda` | Preço por canal, CMV e margem por canal; acabar com o mínimo/máximo em dois lugares |
+| 2 Equipamentos e utensílios | Bem "usado na produção" com **uma** capacidade {valor, unidade}; utensílios usados; medidas do utensílio; capacidade repete o lote (`dominio.js lotes`) | **Ciclos** (vários por equipamento: discreto/contínuo, unidade incl. utensílio, mín./máx., tempo por ciclo ou por unidade); **equivalência** entre utensílios; faixa de peso por pedaço (divisora) |
+| 2 Equipamento principal (gargalo) | — | Marcar na ficha; arredondar a quantidade aos múltiplos dele |
+| 3 Ficha técnica por etapas | Etapas com processo, ingredientes, equipamentos, tempo, cargo e nível, faixas; rendimento bruto/líquido; quanto cabe no utensílio fica no produto (`formato`) | Peso unitário na ficha (hoje vem do produto); massa base ligando ficha a ficha; "um OU outro" cargo; a ficha puxar os ciclos do equipamento e validar |
+| 3.1 Ingrediente × compra × nutrição | Ingrediente com TACO e produtos de compra (`produtoIds`); estimativa nutricional por 100 g (consulta) | Marca principal; TBCA (e USDA opcional) com fonte e reimportação; tabela por porção com perda de cocção, no formato de rótulo |
+| 4 Fluxo de pedido | Agenda → pedido → ordens; estoque livre; reposição abaixo do mínimo (aprovada); conferência 0/1/2 etapas | Destino/unidade do pedido; modelo com/sem estoque por produto **e loja**; assistente sim/não |
+| 5 Motor de ciclo | Lotes por capacidade | Agrupar por massa base; masseira mín./máx. e batidas; forno em múltiplos ou meia; sugestão de quantidade; abaixo do mínimo completar com a mesma massa ou "estou ciente" (usuário e motivo) |
+| 6 Tempo e alocação | Tempo por etapa × lotes; mapa por horário/turno/processo/setor/cargo/produto | Cronograma respeitando sequência e disponibilidade de equipamentos e pessoas; prazo de entrega para a loja |
+
+## Plano (a ordem da especificação)
+
+- **F1 — Ciclos dos equipamentos e equivalência dos utensílios (Patrimônio).** O bem de produção passa de uma capacidade para uma
+  lista de ciclos; o utensílio ganha "1 deste = N daquele". Sem migração em massa: o bem antigo com `capacidade` é lido como um ciclo
+  (por batida, mesma unidade, máximo = a capacidade) até ser editado; ao salvar, grava só `ciclos`.
+- **F2 — Locais e vínculos:** tipo do local (venda/exposição, produção), local de produção no produto, unidade (empresa) do local, regra
+  por vínculo (transferência × compra e venda — só a configuração; documento fiscal fica fora).
+- **F3 — Ficha técnica:** massa base (ficha que usa produto intermediário), peso unitário, equipamento principal, cargo "um OU outro",
+  validação pelos ciclos.
+- **F4 — Pedido, estoque e ordem:** destino do pedido, modelo com/sem estoque por produto e loja, assistente sim/não.
+- **F5 — Motor de ciclo** (itens 1 a 6 do motor).
+- **F6 — Tempo e cronograma.**
+- **Canais e preço (item 1)** e **3.1 nutrição** entram como entregas próprias depois de F3 (dependem da ficha).
+
+Pontos que ainda precisam de resposta estão no doc 11 (P-71).
