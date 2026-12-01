@@ -249,11 +249,74 @@
       }
       for (const r of e.recursos || []) {
         if (!(r.tempoMin >= 0)) return n + 'o tempo não pode ser negativo.';
+        if (r.principal && !r.patrimonioId) return n + 'o equipamento principal precisa de um equipamento escolhido.';
         if (!(r.acompanhamento >= 0 && r.acompanhamento <= 1)) return n + 'o acompanhamento vai de 0% a 100%.';
         if (r.faixaDe != null && r.faixaAte != null && r.faixaDe > r.faixaAte) return n + 'a faixa do equipamento está invertida.';
       }
     }
+    // Produção Inteligente F3 (P-71, 01/12/2026): massa base, peso por unidade e um só equipamento principal.
+    if (f.massaBaseId && f.massaBaseId === f.produtoId) return 'A massa base é outro produto (o intermediário), não o próprio produto.';
+    if (f.pesoUnitarioG != null && !(f.pesoUnitarioG > 0)) return 'O peso por unidade deve ser maior que zero (ou deixe em branco).';
+    if (recursosDa(f).filter((r) => r.principal).length > 1) return 'Marque um só equipamento principal na ficha.';
     return '';
+  }
+
+  /* ---------- Ficha inteligente (P-71 F3, 01/12/2026): massa base, peso, equipamento principal e os ciclos ----------
+   * A ficha lê os ciclos do equipamento (Patrimônio) e avisa — sem bloquear — o que o motor de ciclo (F5) vai precisar resolver:
+   * peso do pedaço fora da faixa da divisora, massa abaixo do mínimo ou acima do máximo da masseira. O equipamento principal (gargalo)
+   * diz quantas unidades saem por ciclo; os pedidos serão arredondados nos múltiplos dele (F5). */
+  const recursosDa = (f) => (f.etapas || []).flatMap((e) => e.recursos || []);
+  const principalDa = (f) => recursosDa(f).find((r) => r.principal && r.patrimonioId) || null;
+  /** Massa crua da quantidade-base, em kg (quantidade × peso por unidade). */
+  const massaDaBase = (f) => (f.quantidadeBase > 0 && f.pesoUnitarioG > 0 ? arred((f.quantidadeBase * f.pesoUnitarioG) / 1000, 3) : null);
+  /**
+   * Quantas unidades do produto o equipamento principal faz por ciclo. Ciclo em utensílio: máximo × (unidades por utensílio, do formato
+   * do produto), convertendo pela equivalência se o utensílio do ciclo for outro. Ciclo em peso: máximo ÷ peso por unidade. Em unidade: o
+   * máximo. Devolve { unidades, ciclo } ou null.
+   */
+  function capacidadeDoPrincipal(f, { bem = () => null, formato = null, bens = [] } = {}) {
+    const r = principalDa(f);
+    const b = r ? bem(r.patrimonioId) : null;
+    const PD = patrimonioDominio();
+    if (!b || !PD) return null;
+    for (const c of PD.ciclosDoBem(b)) {
+      if (!(c.maximo > 0)) continue;
+      if (c.unidade === 'UTS' && formato && fornada(formato)) {
+        const fator = PD.fatorUtensilio(c.utensilioId, formato.utensilioId, bens);
+        if (fator != null) return { unidades: Math.floor(c.maximo * fator * fornada(formato) + 1e-9), ciclo: c, bem: b };
+      }
+      if ((c.unidade === 'KG' || c.unidade === 'G') && f.pesoUnitarioG > 0) {
+        const g = c.unidade === 'KG' ? c.maximo * 1000 : c.maximo;
+        return { unidades: Math.floor(g / f.pesoUnitarioG + 1e-9), ciclo: c, bem: b };
+      }
+      if (c.unidade === 'UN') return { unidades: Math.floor(c.maximo), ciclo: c, bem: b };
+    }
+    return null;
+  }
+  /** Avisos da ficha pelos ciclos dos equipamentos (texto para a pessoa; nada bloqueia). */
+  function avisosDaFicha(f, { bem = () => null } = {}) {
+    const PD = patrimonioDominio();
+    const avisos = [];
+    if (!PD) return avisos;
+    const massa = massaDaBase(f);
+    const vistos = new Set();
+    for (const r of recursosDa(f)) {
+      const b = r.patrimonioId ? bem(r.patrimonioId) : null;
+      if (!b || vistos.has(b.id)) continue;
+      vistos.add(b.id);
+      for (const c of PD.ciclosDoBem(b)) {
+        if (c.unidade === 'UN' && c.pesoPecaMinG != null && c.pesoPecaMaxG != null && f.pesoUnitarioG > 0 && (f.pesoUnitarioG < c.pesoPecaMinG || f.pesoUnitarioG > c.pesoPecaMaxG)) {
+          avisos.push(b.nome + ': o peso por unidade (' + f.pesoUnitarioG + ' g) fica fora da faixa do pedaço (' + c.pesoPecaMinG + ' a ' + c.pesoPecaMaxG + ' g).');
+        }
+        if ((c.unidade === 'KG' || c.unidade === 'G') && massa != null && c.tipo === 'discreto') {
+          const k = (v) => (v == null ? null : c.unidade === 'G' ? v / 1000 : v);
+          if (k(c.minimo) != null && massa < k(c.minimo)) avisos.push(b.nome + ': a massa da quantidade-base (' + massa + ' kg) fica abaixo do mínimo (' + k(c.minimo) + ' kg); o pedido precisa completar com a mesma massa ou alguém libera com "estou ciente".');
+          if (k(c.maximo) != null && massa > k(c.maximo)) avisos.push(b.nome + ': a massa da quantidade-base (' + massa + ' kg) passa do máximo (' + k(c.maximo) + ' kg) e vira ' + Math.ceil(massa / k(c.maximo) - 1e-9) + ' batidas.');
+        }
+      }
+    }
+    if (f.massaBaseId && !(f.etapas || []).some((e) => (e.ingredientes || []).some((x) => x.produtoId === f.massaBaseId))) avisos.push('A massa base não está entre os ingredientes: a ordem não vai baixá-la do estoque.');
+    return avisos;
   }
 
   /* ---------- Estoque (decisões do Zé, 05/11: usa o saldo do Compras e baixa os ingredientes) ---------- */
@@ -451,6 +514,7 @@
     converter, aProduzir, sugestaoReposicao, turnoDe,
     centavos, custoMinuto, custoDoPlano, valorSugerido,
     agrupar, situacaoOrdem, relatorio, validarFechamento, minutos, pct, nutricaoDaFicha, capacidadeDoBem,
+    massaDaBase, capacidadeDoPrincipal, avisosDaFicha,
     MODELOS_LOCAL, TRATAMENTOS_VINCULO, REGRAS_VINCULO_PADRAO, regrasVinculo, validarLocalProducao, unidadesAtendidas,
   };
 });
