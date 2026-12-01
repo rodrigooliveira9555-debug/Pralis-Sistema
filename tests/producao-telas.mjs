@@ -354,6 +354,11 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await p.locator('#producao-locais .compras-linha', { hasText: 'Cozinha Central' }).locator('.compras-acoes-seta, [aria-label*="Mostrar ações"]').first().click().catch(() => {});
   const r = await p.evaluate((id) => CicluzProducaoServico.excluirLocalProducao(id), lp.id);
   ok(r.erro && r.erro.includes('Inative'), 'Local usado por produto não é excluído: ' + r.erro);
+  // Equipe da produção (pendência h): quantas pessoas de cada cargo; o cronograma espera a pessoa livre.
+  await p.locator('#producao-locais button', { hasText: 'Editar' }).nth(1).click();
+  await dialogo(p).getByLabel('PADEIRO', { exact: true }).fill('1');
+  await salvar(p); await fechado(p);
+  ok((await prod(p)).parametros.equipe.PADEIRO === 1 && (await p.locator('#producao-locais .compras-linha', { hasText: 'PADEIRO' }).textContent()).includes('1 pessoa'), 'Equipe da produção salva (1 padeiro)');
   await p.evaluate(() => CicluzProducao.abrir('fichas'));
   await p.locator('#producao-fichas button.btn', { hasText: 'Duplicar' }).click();
   ok((await prod(p)).fichas.length === 2 && !(await prod(p)).fichas[1].padrao, 'Duplicar cria uma variante que não é padrão');
@@ -529,6 +534,23 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   // Bem em uso não é excluído
   const exclusao = await p.evaluate((id) => CicluzProducaoServico.excluirBem(id), masseiraId);
   ok(exclusao.erro && exclusao.erro.includes('ficha'), 'Bem usado em ficha não pode ser excluído');
+
+  // Massa base junto com o pedido (pendência i): ligada no produto da massa, o pedido de pão gera antes a ordem da massa (kg somados).
+  const massa = await p.evaluate((masseira) => {
+    const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
+    CicluzComprasDados.transacao((d) => { d.produtos.push(CicluzComprasDados.normalizarProduto({ id: 'p-massa-teste', descricao: 'MASSA PÃO DE SAL', nomeCatalogo: 'MASSA PÃO DE SAL', tipo: 'revenda', grupoId: 'g10', subgrupoId: 'g10s0', unidade: 'KG', status: 'ativo', liberadoCompra: false, saldo: 0 })); });
+    const cfg = SV.salvarConfig({ produtoId: 'p-massa-teste', processoPrincipal: 'misturar', formato: null, comEstoque: true, conferencia: 'nenhuma', gerarComPedidos: true });
+    const ficha = SV.salvarFicha({ produtoId: 'p-massa-teste', nome: 'Massa', padrao: true, quantidadeBase: 10, etapas: [{ processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: masseira, tempoMin: 10, acompanhamento: 1 }] }] });
+    P.transacao((d) => { d.fichas.filter((f) => f.produtoId === 'p-pao-teste').forEach((f) => { f.massaBaseId = 'p-massa-teste'; }); });
+    CicluzComprasDados.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
+    const r = SV.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '18:00', janelaAte: '19:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
+    const ords = P.dados.ordens.filter((o) => o.pedidoId === r.id).map((o) => [o.origem, o.produtoId, o.quantidade]);
+    // Volta ao normal para os passos seguintes.
+    SV.cancelarPedido(r.id);
+    P.transacao((d) => { d.fichas.filter((f) => f.produtoId === 'p-pao-teste').forEach((f) => { delete f.massaBaseId; }); d.produtos.find((x) => x.produtoId === 'p-massa-teste').ativo = false; });
+    return { cfg: cfg.ok || cfg.erro, ficha: ficha.ok || ficha.erro, erro: r.erro || '', ords };
+  }, masseiraId);
+  ok(massa.ords.length === 2 && massa.ords[0][0] === 'massa_base' && massa.ords[0][1] === 'p-massa-teste' && massa.ords[0][2] === 4.68 && massa.ords[1][1] === 'p-pao-teste', 'Massa base ligada: o pedido gera antes a ordem da massa (72 × 65 g = 4,68 kg): ' + JSON.stringify(massa));
 
   /* ---------- 2) Conferência em 2 etapas ---------- */
   const r2 = await p.evaluate(() => {

@@ -853,5 +853,5 @@
     return dlg;
   }
 
-  window.CicluzProdutoForm = { editarProduto };
+  window.CicluzProdutoForm = { editarProduto, canaisDeVenda };
 })();

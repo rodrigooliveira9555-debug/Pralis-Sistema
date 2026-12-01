@@ -81,6 +81,10 @@ manda para o local de produção certo. Interface simples (perguntas sim/não), 
   preço** no sistema hoje: quando houver, cada canal leva o seu preço (`precoNoCanal`).
 - Texto do plano de antes: **Canais e preço (item 1)** e **3.1 nutrição** entram como entregas próprias depois de F3 (dependem da ficha).
 
+- **Pendências fechadas (01/12/2026, tarde):** equipe por cargo no cronograma (MER - Locais de Produção › Equipe da produção); opção
+  "Produzir esta massa junto com os pedidos" no produto intermediário (desligada por padrão; gera a ordem da massa em kg antes das ordens
+  do pedido); reposição de estoque pelo motor de ciclo; botão "Preços por canal" em MER - Produtos (planilha CSV com uma coluna por
+  canal); o prazo em dias úteis do link do fornecedor pula os feriados cadastrados.
 - **3.1 Ingrediente × compra × nutrição:** **Parte feita (01/12/2026):** **marca principal** do ingrediente (entre os produtos ligados) e
   **porção da tabela** na ficha (estimativa por 100 g e por porção, sobre o rendimento líquido, que já desconta a perda de cocção). Continua
   **estimativa de consulta** (P-31), não rótulo oficial. **Falta:** importar a **TBCA** (aguarda o arquivo que a empresa vai baixar) e o

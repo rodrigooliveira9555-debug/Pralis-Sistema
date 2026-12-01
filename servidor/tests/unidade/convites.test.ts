@@ -23,6 +23,13 @@ describe("convites: documento e prazo", () => {
     expect(prazoDoConvite({ tipo: "dias-uteis", dias: 5 }, segunda)?.toISOString()).toBe("2026-12-08T02:59:59.000Z"); // segunda 07/12
   });
 
+  it("feriado cadastrado não conta como dia útil", () => {
+    const sexta = new Date("2026-11-28T01:00:00Z"); // sexta 27/11, 22:00 de Brasília
+    // 1 dia útil seria segunda 30/11; com 30/11 feriado, vai para terça 01/12.
+    expect(prazoDoConvite({ tipo: "dias-uteis", dias: 1 }, sexta, ["2026-11-30"])?.toISOString()).toBe("2026-12-02T02:59:59.000Z");
+    expect(prazoDoConvite({ tipo: "dias-uteis", dias: 1 }, sexta, ["2026-11-29"])?.toISOString()).toBe("2026-12-01T02:59:59.000Z"); // domingo já não contava
+  });
+
   it("data e hora: sem hora vale o dia todo; passado e mais de 60 dias são recusados", () => {
     const agora = new Date("2026-11-30T12:00:00Z");
     expect(prazoDoConvite({ tipo: "data", data: "2026-12-10", hora: "14:30" }, agora)?.toISOString()).toBe("2026-12-10T17:30:59.000Z");

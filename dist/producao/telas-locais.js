@@ -55,10 +55,19 @@
     const listaR = el('div', 'compras-lista');
     vinculos.forEach(([k, nome]) => listaR.append(U.linhaLista({ icone: 'predio', titulo: nome, detalhe: nomeDe(D.TRATAMENTOS_VINCULO, regras[k]) || 'A definir' })));
     secR.append(listaR);
+    // Equipe da produção (P-71, pendência h): quantas pessoas de cada cargo; o cronograma espera a pessoa livre.
+    const equipe = S.parametros().equipe || {};
+    const secE = U.secao('Equipe da produção', undefined, botao('Editar', editarEquipe, 'btn'));
+    const listaE = el('div', 'compras-lista');
+    const nomesE = Object.keys(equipe);
+    if (!nomesE.length) listaE.append(U.vazio('Equipe não cadastrada.', 'Sem a equipe, o cronograma só espera pelas máquinas, não pelas pessoas.'));
+    nomesE.sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach((k) => listaE.append(U.linhaLista({ icone: 'predio', titulo: k, detalhe: equipe[k] + (equipe[k] === 1 ? ' pessoa' : ' pessoas') })));
+    secE.append(listaE);
     const semEmpresas = !S.empresas().length;
     tela.body.replaceChildren(
       U.infoDaLista(sec, 'A cozinha fica num lugar da árvore de locais e pertence a uma unidade (Configurações › Empresa). Unificada atende várias unidades; individual, só a própria.' + (semEmpresas ? ' Nenhuma empresa cadastrada ainda: cadastre em Configurações › Empresa para escolher a unidade.' : ''), 'producao-locais'),
       U.infoDaLista(secR, 'Como a produção passa de uma unidade para outra, pelo tipo de vínculo: transferência interna ou compra e venda com nota fiscal. Só configuração: nenhum documento é emitido aqui.', 'producao-regras-vinculo'),
+      U.infoDaLista(secE, 'Quantas pessoas de cada cargo trabalham na produção. O cronograma do Mapa de Produção espera a pessoa (do cargo ou do cargo alternativo da ficha) ficar livre.', 'producao-equipe'),
     );
   }
 
@@ -112,6 +121,28 @@
         });
         if (r.erro) return r.erro;
         U.avisar('Local de produção salvo.');
+      },
+    });
+  }
+
+  function editarEquipe() {
+    const atual = S.parametros().equipe || {};
+    // Os cargos do cadastro de Cargos e os que já estão na equipe (mesmo que o nome tenha saído do cadastro).
+    const nomes = [...new Set([...S.cargos().map((c) => c.nome.toLocaleUpperCase('pt-BR')), ...Object.keys(atual)])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    U.dialogo({
+      titulo: 'Equipe da produção',
+      montar: (form) => {
+        const ctx = {};
+        if (!nomes.length) form.append(U.nota('Nenhum cargo cadastrado (Configurações › Cargos).'));
+        nomes.forEach((k) => { ctx[k] = entrada('number', atual[k] ?? '', { min: 0, step: 1, inputMode: 'numeric', placeholder: '0' }); form.append(campo(k, ctx[k])); });
+        form.append(U.nota('Vazio ou 0: o cargo não limita o cronograma.'));
+        return ctx;
+      },
+      rotuloSalvar: 'Salvar equipe',
+      salvar: (ctx) => {
+        const r = SV.salvarEquipe(Object.fromEntries(Object.entries(ctx).map(([k, i]) => [k, i.value])));
+        if (r.erro) return r.erro;
+        U.avisar('Equipe salva.');
       },
     });
   }

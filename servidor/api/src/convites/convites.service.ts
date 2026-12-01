@@ -36,7 +36,7 @@ const pendenteDeDados = (c: Linha) => (c.situacao === "recebido" || c.situacao =
 export async function criar(perfil: PerfilSessao, e: ConviteCriacao) {
   if (!podeUsar(perfil)) throw semAcesso();
   const agora = new Date();
-  const expiraEm = prazoDoConvite(e.prazo, agora);
+  const expiraEm = prazoDoConvite(e.prazo, agora, e.feriados);
   if (!expiraEm) throw new ErroDominio("Escolha um prazo depois de agora e em até 60 dias.", 400, "CONVITE_PRAZO_INVALIDO");
   const [contagem] = await banco
     .select({ abertos: sql<number>`count(*)::int` })

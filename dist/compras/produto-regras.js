@@ -121,6 +121,20 @@
     return { cmv: c > 0 && p > 0 ? c / p : null, margem: c > 0 && p > 0 ? p / c - 1 : null };
   }
   const precoNoCanal = (produto, canalId) => { const v = produto && produto.precosCanal ? produto.precosCanal[canalId] : null; return v > 0 ? Number(v) : Number(produto && produto.precoVenda) || 0; };
+  /**
+   * Planilha (CSV com ";", para o Excel em português) dos preços por canal: cada canal leva o seu preço (item 1 da especificação da
+   * Produção Inteligente: "na exportação ou integração, cada canal leva o seu preço"). canais: [{ id, nome }].
+   */
+  function csvPrecosPorCanal(produtos, canais) {
+    const n = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? '' : Number(v).toFixed(2).replace('.', ','));
+    const t = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const cab = ['Código interno', 'Código de barras', 'Descrição', 'Custo unitário', 'V. Venda', ...canais.map((c) => 'Preço ' + c.nome)];
+    const linhas = (produtos || []).map((p) => {
+      const custoUn = (Number(p.custo) || 0) / (Number(p.qtdEmbalagem) || 1);
+      return [t(p.codigoInterno), t(p.codigoBarras), t(p.descricao || p.nomeCatalogo), n(custoUn), n(p.precoVenda), ...canais.map((c) => n(precoNoCanal(p, c.id)))].join(';');
+    });
+    return '\uFEFF' + [cab.map(t).join(';'), ...linhas].join('\r\n') + '\r\n';
+  }
   function validarPrecosCanal(precos) {
     for (const [k, v] of Object.entries(precos || {})) if (v != null && !(Number(v) > 0)) return 'O preço do canal precisa ser maior que zero (ou deixe em branco para usar o V. Venda): ' + k + '.';
     return '';
@@ -383,7 +397,7 @@
   return {
     arredondar, montarDescricao, montarValidacaoQtd, montarComoSeCompra, normalizarTextosProduto,
     semelhanca, checarDuplicidade, SEMELHANCA_MINIMA,
-    calcularPrecoVenda, indicadoresDoCanal, precoNoCanal, validarPrecosCanal, DIAS_PROMO, TIPOS_REPETICAO, promocaoOcorreNoDia, resumoRepeticaoPromocao, compromissosDaPromocao, calcularPrecoVendaComPromocao, promocaoDentroDaValidade, promocoesSeSobrepoem, validarPromocoesDoProduto,
+    calcularPrecoVenda, indicadoresDoCanal, precoNoCanal, validarPrecosCanal, csvPrecosPorCanal, DIAS_PROMO, TIPOS_REPETICAO, promocaoOcorreNoDia, resumoRepeticaoPromocao, compromissosDaPromocao, calcularPrecoVendaComPromocao, promocaoDentroDaValidade, promocoesSeSobrepoem, validarPromocoesDoProduto,
     validarEstoquePorEmbalagem, TECLA_BALANCA_FIXA, validarBalanca, pendenciasDeCompra,
     ORDENACOES, ordenarProdutos, fraseInativacao,
   };

@@ -58,7 +58,7 @@
     tit.append(el('b', null, t.produto + ' · ' + t.quantidadeTexto), el('small', null, e.numero + 'ª etapa · ' + D.nomeDe(D.PROCESSOS, e.processo) + (e.parte ? ' · ' + D.nomeDe(D.PARTES, e.parte) : '')));
     cab.append(tit, U.situacao(e.fim ? 'Concluída ' + horaDe(e.fim) : e.inicio ? 'Começou ' + horaDe(e.inicio) : t.anteriorFeita ? 'A fazer' : 'Aguarda a etapa anterior', e.fim ? 'positivo' : e.inicio ? 'info' : t.anteriorFeita ? 'atencao' : 'neutro'));
     const det = [];
-    det.push('Ordem nº ' + o.numero + (o.origem === 'reposicao' ? ' (reposição de estoque)' : ''), 'janela ' + t.janela, 'tempo ' + D.minutos(e.tempo) + ' (equipe ' + D.minutos(e.tempoEquipe) + ')');
+    det.push('Ordem nº ' + o.numero + (o.origem === 'reposicao' ? ' (reposição de estoque)' : o.origem === 'massa_base' ? ' (massa base do pedido)' : ''), 'janela ' + t.janela, 'tempo ' + D.minutos(e.tempo) + ' (equipe ' + D.minutos(e.tempoEquipe) + ')');
     const bens = e.recursos.filter((r) => r.patrimonioId).map((r) => S.nomeBem(r.patrimonioId) + (r.lotes > 1 ? ' — ' + r.lotes + ' processos' : ''));
     if (bens.length) det.push([...new Set(bens)].join(', '));
     const niveis = [...new Set(e.recursos.map((r) => [r.cargoKey || r.cargoNome ? S.nomeCargo(r.cargoKey, r.cargoNome) : '', D.nomeDe(D.NIVEIS, r.nivel)].filter(Boolean).join(' · ')).filter(Boolean))];

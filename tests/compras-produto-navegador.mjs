@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // Cadastro de produtos no navegador com a API de verdade (Playwright + Chromium + Postgres limpo, dados fictícios).
 // O catálogo fica no servidor (docs/PRODUTOS_NO_SERVIDOR_PLANO.md). O ponto de partida é uma cópia dos dados de
 // exemplo do protótipo com outros ids: eles chegam ao servidor pela transferência automática do aparelho.
@@ -18,7 +19,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 /** Dados de exemplo do protótipo (semente do Compras), com os ids dos produtos trocados (os de exemplo não vão ao servidor). */
 async function sementeComOutrosIds() {
   const { servidor, url } = await iniciar();
-  const ctx = await navegador.newContext();
+  const ctx = await navegador.newContext({ acceptDownloads: true });
   await ctx.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
   const p = await ctx.newPage();
   await p.goto(url, { waitUntil: 'load' });
@@ -236,6 +237,10 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   /* ---------- 4) Lista contínua e lote (a tela não tem mais filtros nem ordenação: busca pela lupa do rodapé) ---------- */
   ok((await p.locator('#compras-produtos .grade-produto:not(.compras-linha-cabecalho)').first().innerText()).includes('BISCOITO'), 'Lista começa pelos mais recentes');
   ok(await p.getByText(/Página \d+ de/).count() === 0 && await p.locator('#compras-produtos .grade-produto:not(.compras-linha-cabecalho)').count() > 12, 'Lista contínua: sem páginas, os produtos seguem na mesma lista');
+  // Planilha dos preços por canal (P-71, item 1): o botão baixa um CSV com uma coluna de preço por canal de venda.
+  const [baixado] = await Promise.all([p.waitForEvent('download'), p.locator('#compras-produtos .compras-secao-cab button', { hasText: 'Preços por canal' }).click()]);
+  const conteudo = fs.readFileSync(await baixado.path(), 'utf8');
+  ok(baixado.suggestedFilename().startsWith('precos-por-canal-') && conteudo.split('\r\n')[0].includes('Preço ') && conteudo.includes('V. Venda'), 'Baixa a planilha dos preços por canal: ' + conteudo.split('\r\n')[0]);
   await p.getByRole('checkbox', { name: 'Selecionar BISCOITO INTEGRAL AVEIA' }).first().check();
   await p.getByRole('checkbox', { name: 'Selecionar BISCOITO INTEGRAL AVEIA' }).last().check();
   await p.getByRole('button', { name: 'Inativar selecionados' }).click();

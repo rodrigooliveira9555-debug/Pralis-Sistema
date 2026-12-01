@@ -135,6 +135,11 @@
         s2.append(estL, minMax, campo('Produção máxima por pedido', prodMax), campo('Local do estoque', localEst), dicaMult);
 
         // Onde é produzido (P-71 F2): o local de produção (cozinha) cadastrado em MER - Locais de Produção.
+        // Massa base (P-71, pendência i): se este produto é uma massa base, produzi-la junto com os pedidos dos produtos que a usam.
+        const sMassa = sec('Se for massa base');
+        const massaL = el('label', 'compras-interruptor compras-largo'); const massaIn = entrada('checkbox'); massaIn.checked = Boolean(c && c.gerarComPedidos);
+        massaL.append(massaIn, el('span', null, 'Produzir esta massa junto com os pedidos dos produtos que a usam'));
+        sMassa.append(massaL, U.nota('Ligado: o pedido de pão de sal (com esta massa base na ficha) gera antes a ordem desta massa, na quantidade somada (kg). Precisa da ficha desta massa e da unidade KG ou G. Desligado: a massa sai do estoque, como hoje.'));
         const sLocal = sec('Onde é produzido');
         const opcLp = S.locaisProducao().filter((x) => x.ativo !== false || x.id === c?.localProducaoId).map((x) => [x.id, x.nome + (x.ativo === false ? ' (inativo)' : '')]);
         const localProd = seletor(opcLp, c?.localProducaoId || '', opcLp.length ? 'Sem local escolhido' : 'Cadastre em MER - Locais de Produção');
@@ -180,14 +185,14 @@
           rod.append(botao(c.ativo === false ? 'Religar à produção' : 'Desligar da produção', () => { const r = SV.desligarProducao(c.produtoId); if (r.erro) return U.avisar(r.erro); form.closest('dialog').close(); U.avisar('Produto atualizado.'); }));
           form.append(rod);
         }
-        return { produto, processo, formatoAtual, estInput, prodMax, localEst, localProd, conf, porUnidade };
+        return { produto, processo, formatoAtual, estInput, prodMax, localEst, localProd, conf, porUnidade, massaIn };
       },
       rotuloSalvar: 'Salvar produto',
       salvar: (x) => {
         const n = (i) => (String(i.value).trim() === '' ? null : Number(i.value));
         const r = SV.salvarConfig({
           produtoId: x.produto.value, processoPrincipal: x.processo.value, formato: x.formatoAtual(), comEstoque: x.estInput.checked,
-          producaoMax: n(x.prodMax), localProducaoId: x.localProd.value,
+          producaoMax: n(x.prodMax), localProducaoId: x.localProd.value, gerarComPedidos: x.massaIn.checked,
           porUnidade: Object.fromEntries(Object.entries(x.porUnidade).map(([id, s]) => [id, { comEstoque: s.est.value === 'sim' ? true : s.est.value === 'nao' ? false : null, conferencia: s.cf.value }])), localEstoqueId: x.localEst.value, conferencia: x.conf.value,
         });
         if (r.erro) return r.erro;

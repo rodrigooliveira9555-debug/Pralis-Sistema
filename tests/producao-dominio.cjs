@@ -360,4 +360,16 @@ t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da
   assert.equal(D.cronograma([{ ...ordens[1], etapas: [{ ...ordens[1].etapas[0], fim: 'x' }, ordens[1].etapas[1]] }], { inicioMin: 0 }).fimMin, 25);
 });
 
+t('cronograma com a equipe por cargo (pendência h da P-71)', () => {
+  const etapa = (n, tempo, cargo, extra = {}) => ({ numero: n, processo: 'modelar', tempo, recursos: [{ cargoNome: cargo, acompanhamento: 1, ...extra }] });
+  const ordens = [{ id: 'a', numero: 1, janelaDe: '06:00', etapas: [etapa(1, 30, 'PADEIRO')] }, { id: 'b', numero: 2, janelaDe: '06:00', etapas: [etapa(1, 30, 'Padeiro')] }];
+  assert.equal(D.cronograma(ordens, { inicioMin: 0 }).fimMin, 30, 'sem equipe cadastrada, ninguém espera por gente');
+  assert.equal(D.cronograma(ordens, { inicioMin: 0, equipe: { PADEIRO: 1 } }).fimMin, 60, 'um padeiro: a segunda espera');
+  assert.equal(D.cronograma(ordens, { inicioMin: 0, equipe: { PADEIRO: 2 } }).fimMin, 30, 'dois padeiros: ao mesmo tempo');
+  const comAlt = [ordens[0], { ...ordens[1], etapas: [etapa(1, 30, 'PADEIRO', { cargosAlternativos: [{ cargoNome: 'AJUDANTE' }] })] }];
+  assert.equal(D.cronograma(comAlt, { inicioMin: 0, equipe: { PADEIRO: 1, AJUDANTE: 1 } }).fimMin, 30, 'padeiro OU ajudante: o ajudante assume');
+  const semAcomp = [ordens[0], { ...ordens[1], etapas: [etapa(1, 30, 'PADEIRO', { acompanhamento: 0 })] }];
+  assert.equal(D.cronograma(semAcomp, { inicioMin: 0, equipe: { PADEIRO: 1 } }).fimMin, 30, 'máquina sozinha (sem acompanhamento) não ocupa a pessoa');
+});
+
 console.log('producao-dominio: ' + n + ' grupos de verificação ok');
