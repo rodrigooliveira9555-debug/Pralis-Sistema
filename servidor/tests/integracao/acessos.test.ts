@@ -238,6 +238,41 @@ describe("contas de posto e cargos na criação", () => {
     expect(tarde.json().data.posto).toEqual({ pdv: 1, turno: "tarde" });
   });
 
+  it("administrador nunca é conta de posto: nem criando, nem editando", async () => {
+    const admin = await contaLogada("administrador");
+    const adminComPosto = await app.inject({
+      method: "POST",
+      url: "/api/usuarios",
+      headers: comSessao(admin.cookie),
+      payload: { nome: "Chefe PDV", email: "chefe.pdv@teste.local", papel: "administrador", senha: "senha-inicial-123", posto: { pdv: 2, turno: "manha" } }
+    });
+    expect(adminComPosto.statusCode).toBe(409);
+    expect(adminComPosto.json().code).toBe("ADMIN_WITH_POSTO");
+
+    const posto = await app.inject({
+      method: "POST",
+      url: "/api/usuarios",
+      headers: comSessao(admin.cookie),
+      payload: { nome: "PDV2 Manhã", email: "pdv2.manha@teste.local", papel: "usuario", senha: "senha-inicial-123", posto: { pdv: 2, turno: "manha" } }
+    });
+    expect(posto.statusCode).toBe(201);
+
+    // Tornar administrador uma conta que tem posto, sem tirar o posto, é recusado.
+    const promover = await app.inject({ method: "PATCH", url: `/api/usuarios/${posto.json().data.id}`, headers: comSessao(admin.cookie), payload: { papel: "administrador" } });
+    expect(promover.statusCode).toBe(409);
+    expect(promover.json().code).toBe("ADMIN_WITH_POSTO");
+
+    // Dar um posto a um administrador é recusado.
+    const darPosto = await app.inject({ method: "PATCH", url: `/api/usuarios/${admin.usuarioId}`, headers: comSessao(admin.cookie), payload: { posto: { pdv: 3, turno: "manha" } } });
+    expect(darPosto.statusCode).toBe(409);
+    expect(darPosto.json().code).toBe("ADMIN_WITH_POSTO");
+
+    // Tirando o posto na mesma edição, a promoção vale.
+    const promoverSemPosto = await app.inject({ method: "PATCH", url: `/api/usuarios/${posto.json().data.id}`, headers: comSessao(admin.cookie), payload: { papel: "administrador", posto: null } });
+    expect(promoverSemPosto.statusCode).toBe(200);
+    expect(promoverSemPosto.json().data).toMatchObject({ papel: "administrador", posto: null });
+  });
+
   it("quem só gerencia usuários não cria administrador nem mexe em administrador", async () => {
     const admin = await contaLogada("administrador");
     const rh = await contaLogada("usuario", admin.empresaNome);

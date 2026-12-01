@@ -551,3 +551,12 @@ PDF "Especificação – Módulo de Vendas (Sistema Padaria)", baixado em 30/11/
 **Substitui:** a dúvida "se Leitura Z é o mesmo que a folha do CREARE lida no Fechamento" (lista "Não conferido" do P-66) e a hipótese de que ela seria o fechamento fiscal do dia (explicação da terceira leva).
 **Efeito no código:** nenhum. A etapa 1 do Fechamento já lê o relatório de fechamento do PDV ao anexar, e o Relatório final já o compara com o PDV e a maquininha. Não existe um passo "Leitura Z" à parte a criar.
 **Em aberto na pergunta 12:** casos 3293 e 4M do P-52 e dúvidas 3 a 6 do P-64 (mais de um equipamento por subgrupo, turnos 1T/2T, migração), que seguem com o Washington.
+
+### P-66 — respostas de 01/12/2026
+**Quem decidiu:** Washington; o Rodrigo ainda não confirmou as regras de dinheiro.
+
+- **Migration das saídas do turno (Despesas, Mercadorias e Retiradas ligadas ao caixa e ao turno): NÃO por enquanto.** O Washington só precisa ver a tela. Segue só nas telas do Turno, em memória; nada de SQL preparado. Supera a abertura da pergunta 7 ("sem migration por ora, explique melhor depois"): a explicação foi dada (a tabela `lancamentos` não tem campo de caixa, turno nem forma de pagamento).
+- **Menu do Rodrigo: resolvido** ("deu certo"). Era o menu de conta de posto aparecendo para administrador; a correção está na main (`CicluzSessao.posto`).
+- **Impedir gravar posto em conta administradora: FEITO.** O servidor recusa (409, `ADMIN_WITH_POSTO`) criar administrador com posto, dar posto a um administrador e tornar administrador uma conta com posto sem tirá-lo na mesma edição; o formulário de Pessoas com Acesso esconde o "Tipo de conta" quando o papel é administrador e envia sem posto. Sem migration. **Não existia** essa trava (a decisão foi do Washington em 01/12/2026). Os dados que já estão gravados ficam como estão; o menu já ignora o posto de administrador.
+- **Pergunta 13 (valores reais de `categoriaFechamentoCaixa`):** sem resposta.
+- **Pergunta 12 (casos 3293 e 4M do P-52, dúvidas 3 a 6 do P-64):** o Washington pediu para explicar de novo; sem resposta ainda.

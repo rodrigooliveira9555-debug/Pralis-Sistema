@@ -36,6 +36,10 @@ function erroSenhaCurta() {
 const erroPostoEmUso = (posto: Posto, dono?: string) =>
   conflito(`O posto ${rotuloPosto(posto)} já é da conta ${dono ?? "de outra pessoa"}.`, "POSTO_IN_USE");
 
+// Administrador nunca é conta de posto (Washington, 01/12/2026): o menu de posto esconde quase tudo e o administrador ficaria sem as Configurações para desfazer.
+const erroAdministradorComPosto = () =>
+  conflito("Administrador não pode ser conta de posto. Escolha conta de pessoa ou tire o posto.", "ADMIN_WITH_POSTO");
+
 const erroColaboradorEmUso = () => conflito("Este colaborador já tem uma conta de acesso.", "COLABORADOR_IN_USE");
 
 // O colaborador da conta precisa existir na empresa (foi enviado pelo aparelho). Administrador e conta de posto não têm colaborador.
@@ -64,6 +68,7 @@ async function criarConta(dados: {
 }) {
   if (dados.senha.length < senhaMinimaAutenticacao) throw erroSenhaCurta();
   if (await emailJaCadastrado(dados.email)) throw conflito("Este e-mail já tem conta.", "EMAIL_ALREADY_EXISTS");
+  if (dados.papel === "administrador" && dados.posto) throw erroAdministradorComPosto();
   await exigirPostoLivre(dados.empresaId, dados.posto);
 
   const contexto = await auth.$context;
@@ -189,6 +194,10 @@ export async function editarUsuario(perfil: PerfilSessao, usuarioId: string, dad
   if (proprio && (dados.ativo === false || dados.papel === "usuario")) {
     throw conflito("Você não pode tirar o seu próprio acesso de administrador.", "SELF_LOCKOUT");
   }
+  // O resultado da edição não pode ser administrador COM posto: vale ao dar um posto a um administrador e ao tornar administrador uma conta que tem posto (sem tirá-lo na mesma edição).
+  const papelFinal = dados.papel ?? alvo.papel;
+  const postoFinal = dados.posto !== undefined ? dados.posto : alvo.postoPdv && alvo.postoTurno ? { pdv: alvo.postoPdv, turno: alvo.postoTurno } : null;
+  if (papelFinal === "administrador" && postoFinal && (dados.posto || dados.papel === "administrador")) throw erroAdministradorComPosto();
   if (dados.posto) await exigirPostoLivre(perfil.empresa.id, dados.posto, usuarioId);
   await exigirColaboradorDaEmpresa(perfil.empresa.id, dados.colaboradorId);
   // Quem não é administrador: não mexe nos próprios cargos, nem em quem tem acesso que ele não tem,

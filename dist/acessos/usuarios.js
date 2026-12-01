@@ -176,7 +176,9 @@
       montar: (form) => {
         const ctx = {};
         const grade = U.el('div', 'acessos-form');
-        grade.append(A.grupo('Tipo de conta', U.chips([['pessoa', 'Pessoa'], ['posto', 'Posto do caixa']], v.tipo, (x) => { v.tipo = x; mostrar(); })));
+        // Administrador nunca é conta de posto (Washington, 01/12/2026; o servidor também recusa): com papel de administrador o tipo de conta some e vale "pessoa".
+        const grupoTipo = A.grupo('Tipo de conta', U.chips([['pessoa', 'Pessoa'], ['posto', 'Posto do caixa']], v.tipo, (x) => { v.tipo = x; mostrar(); }));
+        grade.append(grupoTipo);
         const blocoPosto = U.el('div', 'acessos-form-linha');
         const pdv = U.seletor(pdvs().map((n) => [String(n), 'PDV' + n]), String(v.posto.pdv));
         pdv.onchange = () => { v.posto.pdv = Number(pdv.value); conferirPosto(); };
@@ -229,6 +231,8 @@
           }
         }
         function mostrar() {
+          if (v.papel === 'administrador') v.tipo = 'pessoa';
+          grupoTipo.hidden = v.papel === 'administrador';
           blocoPosto.hidden = v.tipo !== 'posto';
           blocoColab.hidden = v.tipo === 'posto' || v.papel === 'administrador';
           avisoPosto.hidden = v.tipo !== 'posto';
@@ -244,7 +248,7 @@
       enviar: (ctx) => {
         const nome = ctx.nome.value.trim();
         if (nome.length < 2) return 'Informe o nome.';
-        const posto = v.tipo === 'posto' ? { pdv: v.posto.pdv, turno: v.posto.turno } : null;
+        const posto = v.tipo === 'posto' && v.papel !== 'administrador' ? { pdv: v.posto.pdv, turno: v.posto.turno } : null;
         const dono = posto && donoDoPosto();
         if (dono) return 'O posto ' + rotuloPosto(posto, turnos()) + ' já é da conta ' + dono.nome + '. Escolha outro ou edite a conta dele.';
         const cargos = v.papel === 'administrador' ? [] : [...v.cargos];
