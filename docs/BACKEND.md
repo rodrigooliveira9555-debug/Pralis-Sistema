@@ -94,6 +94,18 @@ nunca vai ao navegador. Período de até 31 dias; dinheiro em centavos; pendente
 - `TNP_EXTRATO_EMPRESA_ID`: o id da empresa do S2 que pode ver o extrato (outra empresa recebe 403).
 Sem as três, a tela mostra "O extrato ainda não foi ligado". Permissão: `extrato_bancario_visualizar`.
 
+## Vendas de cartão (Stone, 30/11/2026)
+
+As telas VND - API Cartões TNP / HORA / LI (Entradas › API) chamam `GET /api/cartoes?fonte=tnp|hora|lisboa&desde=&ate=`
+e `/api/cartoes/situacao?fonte=` (módulo `api/src/cartoes/`), que repassam ao painel Stone do negócio
+(`D:\Stone-HORA-Teste`, `GET /api/v1/dados`) com o token no cabeçalho; a resposta passa pela lista branca
+`cartoes.formato.ts`. Período de até 31 dias; dinheiro em centavos. Variáveis (só no Coolify), por negócio (`TNP`, `HORA`, `LISBOA`):
+- `CARTOES_<NEGOCIO>_URL`: endereço https do painel Stone.
+- `CARTOES_<NEGOCIO>_TOKEN`: o mesmo valor de `S2_TOKEN` do painel (32 caracteres ou mais).
+- `CARTOES_<NEGOCIO>_EMPRESA_ID`: o id da empresa do S2 que pode ver (outra empresa recebe 403).
+Sem as três, a tela mostra "A leitura dos cartões ainda não foi ligada". Permissão: `cartoes_visualizar` (só o administrador até ser entregue por cargo).
+Taxa, líquido e data de recebimento só aparecem quando a Stone devolver (API de Conciliação, D+1, ainda não liberada).
+
 ## Rodar no computador
 
 ```bash

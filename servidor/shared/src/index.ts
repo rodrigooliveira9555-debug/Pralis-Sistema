@@ -11,4 +11,5 @@ export * from "./agenda/contratos.ts";
 export * from "./produtos.ts";
 export * from "./vendas-pdv.ts";
 export * from "./extrato-tnp.ts";
+export * from "./cartoes.ts";
 export * from "./convites.ts";
