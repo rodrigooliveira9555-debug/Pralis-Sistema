@@ -82,8 +82,10 @@
         seta.innerHTML = U.svg(aberto ? SETA_ABERTA : SETA_FECHADA); seta.title = r; seta.setAttribute('aria-label', r); seta.setAttribute('aria-expanded', String(aberto));
         if (aberto) sec.append(linhas); else linhas.remove();
       };
-      seta.onclick = () => { if (abertos.has(ano)) abertos.delete(ano); else abertos.add(ano); pintar(); };
-      sec.querySelector('.compras-secao-cab').addEventListener('click', (e) => { if (!e.target.closest('button')) seta.click(); });
+      const alternar = () => { if (abertos.has(ano)) abertos.delete(ano); else abertos.add(ano); pintar(); };
+      // O clique na seta NÃO sobe para o cabeçalho: pintar() troca o desenho dela no meio do clique, e o cabeçalho (que também alterna) contaria o mesmo toque de novo e o desfaria.
+      seta.onclick = (e) => { e.stopPropagation(); alternar(); };
+      sec.querySelector('.compras-secao-cab').addEventListener('click', alternar);
       pintar();
       return sec;
     });
