@@ -1248,6 +1248,8 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-mapa-area.arrastando-topico, .org-mapa-area.arrastando-topico .org-mapa-no { cursor: grabbing; }
 /* Arrastar na mesma linha: barrinha que mostra onde o tópico entra na ordem. */
 .org-mapa-encaixe { fill: var(--menu-accent); pointer-events: none; }
+/* Arrastar para outra linha (01/12/2026): o bloco onde o tópico vai entrar ao soltar ganha o contorno grosso na cor da tela. */
+.org-mapa-no.destino .org-mapa-caixa { stroke: var(--menu-accent); stroke-width: 3; }
 /* "+" delicado na borda do bloco (à direita: lugar ao lado; embaixo: lugar dentro): aparece com o mouse em cima e no bloco selecionado. */
 .org-mapa-mais { cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .12s; }
 .org-mapa-no:is(:hover, .selecionado) .org-mapa-mais, .org-mapa-mais:focus-visible { opacity: 1; pointer-events: auto; }

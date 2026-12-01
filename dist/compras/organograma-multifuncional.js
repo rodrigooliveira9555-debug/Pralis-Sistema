@@ -457,13 +457,59 @@
       const timer = toque ? setTimeout(() => { if (modo === 'esperando') { modo = 'pronto'; g.classList.add('segurado'); } }, 350) : null;
       const extra = (id) => (sub.has(id) ? [dx, dy] : [0, 0]);
       /* Como no mapa mental: perto da linha dos irmãos ele corre na mesma linha e troca de ordem (uma barrinha mostra onde entra);
-         puxado para fora da linha vira um ramo solto, que ao soltar vai para o lugar livre mais perto. */
+         puxado para fora da linha vira um ramo solto, que ao soltar vai para o lugar livre mais perto.
+         Outra linha (Rodrigo, 01/12/2026): o lugar solto no meio de outro bloco (Loja, área, setor) entra dentro dele; solto entre os blocos de
+         outra linha entra naquela linha, no ponto da barrinha — nos dois casos passa a pertencer ao novo tópico de cima NO CADASTRO, com tudo o
+         que tem embaixo, depois da confirmação. O cargo solto em cima de outro setor (ou de algo dele) passa para lá com as pessoas dele. */
       const o = onde.get(t.id); const meu = Array.isArray(posicoes[t.id]) ? posicoes[t.id] : [0, 0]; const aj = ajuste.get(t.id) || [0, 0];
       const linhaY = o.y - (+meu[1] || 0) - aj[1];
       const todosIrmaos = t.tipo === 'lugar' && pai.has(t.id) ? todos.get(pai.get(t.id)).filhos.filter((f) => f.tipo === 'lugar' && f.id !== t.id) : [];
       const irmaos = todosIrmaos.filter((f) => onde.has(f.id) && !posicoes[f.id]); /* os que estão na linha (os soltos não contam para a ordem visível) */
-      let naLinha = false; let entra = 0;
+      let naLinha = false; let entra = 0; let destino = null; let realce = null;
       const marca = s('rect', { class: 'org-mapa-encaixe', width: 4, height: o.p.h, rx: 2, y: linhaY });
+      const lugaresDoCadastro = LT().lugares();
+      const alturaDe = (id) => 1 + Math.max(0, ...lugaresDoCadastro.filter((x) => x.paiId === id).map((x) => alturaDe(x.id)));
+      /** Por que o lugar t não pode entrar no tópico n (Loja ou lugar); '' quando pode. */
+      const motivoLugar = (n) => {
+        const nivel = n.tipo === 'loja' ? 1 : n.ref.nivel + 1;
+        if (nivel + alturaDe(t.ref.id) - 1 > 4) return 'Passaria de 4 níveis (Área › Setor › Subsetor › Subsetor).';
+        if (nivel === 1 && t.ref.nivel > 1 && t.ref.postos.length) return 'A área não leva cargo: tire os cargos de ' + t.nome + ' ou passe-os para um setor antes.';
+        return '';
+      };
+      const lugarDoNo = (n) => (n.tipo === 'lugar' ? n.ref : n.lugar);
+      const dentroDe = (n, cx, cy, folga) => { const q = onde.get(n.id); return cx >= q.x + q.p.w * folga && cx <= q.x + q.p.w * (1 - folga) && cy >= q.y && cy <= q.y + q.p.h; };
+      /** Para onde o tópico arrastado iria se soltasse agora (centro do bloco em cx, cy). */
+      const acharDestino = (cx, cy) => {
+        const candidatos = [...todos.values()].filter((n) => !sub.has(n.id) && onde.has(n.id));
+        if (t.tipo === 'posto') {
+          const n = candidatos.find((x) => lugarDoNo(x) && dentroDe(x, cx, cy, 0)); const l = n && lugarDoNo(n);
+          if (!l || l.id === t.lugar.id) return null;
+          return { tipo: 'cargo', no: n, lugar: l, motivo: COM_VINCULO(l) ? '' : 'Na área não entra cargo: solte num setor ou subsetor.' };
+        }
+        if (t.tipo !== 'lugar') return null;
+        const dentro = candidatos.find((x) => (x.tipo === 'lugar' || x.tipo === 'loja') && dentroDe(x, cx, cy, 0.25));
+        if (dentro) return dentro.id === pai.get(t.id) ? null : { tipo: 'dentro', no: dentro, motivo: motivoLugar(dentro) };
+        let melhor = null;
+        candidatos.filter((n) => (n.tipo === 'lugar' || n.tipo === 'loja') && n.id !== pai.get(t.id)).forEach((n) => {
+          const fila = n.filhos.filter((f) => f.tipo === 'lugar' && onde.has(f.id) && !posicoes[f.id] && !sub.has(f.id)); if (!fila.length) return;
+          const ys = onde.get(fila[0].id).y; const dist = Math.abs(cy - o.p.h / 2 - ys);
+          const xs = fila.map((f) => onde.get(f.id)); const x0 = Math.min(...xs.map((q) => q.x)) - 40; const x1 = Math.max(...xs.map((q) => q.x + q.p.w)) + 40;
+          if (dist < o.p.h * 0.8 && cx >= x0 && cx <= x1 && (!melhor || dist < melhor.dist)) melhor = { tipo: 'linha', no: n, fila, dist, y: ys };
+        });
+        if (!melhor) return null;
+        melhor.entra = melhor.fila.filter((f) => { const q = onde.get(f.id); return q.x + q.p.w / 2 < cx; }).length;
+        melhor.motivo = motivoLugar(melhor.no);
+        return melhor;
+      };
+      const pintarRealce = (id) => {
+        if (realce === id) return; if (realce && grupos.get(realce)) grupos.get(realce).g.classList.remove('destino');
+        realce = id; if (id && grupos.get(id)) grupos.get(id).g.classList.add('destino');
+      };
+      const barraEntre = (fila, i, y) => {
+        const antes = fila[i - 1] && onde.get(fila[i - 1].id); const depois = fila[i] && onde.get(fila[i].id);
+        const xm = antes && depois ? (antes.x + antes.p.w + depois.x) / 2 : antes ? antes.x + antes.p.w + 10 : depois.x - 10;
+        marca.setAttribute('x', xm - 2); marca.setAttribute('y', y); if (!marca.parentNode) camadaLig.append(marca);
+      };
       const mover = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
         const mx = ev.clientX - ini.x, my = ev.clientY - ini.y;
@@ -472,24 +518,35 @@
         if (modo === 'pronto') { if (Math.hypot(mx, my) < 6) return; modo = 'arrastando'; area.classList.add('arrastando-topico'); sub.forEach((id) => { const x = grupos.get(id); if (x) camadaNos.append(x.g); }); }
         ev.preventDefault();
         dx = Math.round(mx / prefs.zoom); dy = Math.round(my / prefs.zoom);
-        naLinha = irmaos.length > 0 && Math.abs(o.y + dy - linhaY) < o.p.h * 0.8;
+        const centro = o.x + dx + o.p.w / 2;
+        destino = acharDestino(centro, o.y + dy + o.p.h / 2);
+        if (destino && destino.tipo === 'linha') destino = Math.abs(o.y + dy - linhaY) < o.p.h * 0.8 && irmaos.length ? null : destino; /* a linha dele mesmo ganha da de fora */
+        naLinha = !destino && irmaos.length > 0 && Math.abs(o.y + dy - linhaY) < o.p.h * 0.8;
         if (naLinha) {
-          dy = linhaY - o.y; const centro = o.x + dx + o.p.w / 2;
+          dy = linhaY - o.y;
           entra = irmaos.filter((f) => { const q = onde.get(f.id); return q.x + q.p.w / 2 < centro; }).length;
-          const antes = irmaos[entra - 1] && onde.get(irmaos[entra - 1].id); const depois = irmaos[entra] && onde.get(irmaos[entra].id);
-          const mx2 = antes && depois ? (antes.x + antes.p.w + depois.x) / 2 : antes ? antes.x + antes.p.w + 10 : depois.x - 10;
-          marca.setAttribute('x', mx2 - 2); if (!marca.parentNode) camadaLig.append(marca);
+          barraEntre(irmaos, entra, linhaY);
+        } else if (destino && destino.tipo === 'linha' && !destino.motivo) {
+          dy = destino.y - o.y; barraEntre(destino.fila, destino.entra, destino.y);
         } else if (marca.parentNode) marca.remove();
+        pintarRealce(destino && !destino.motivo ? destino.no.id : null);
         sub.forEach((id) => { const x = grupos.get(id); if (x) x.g.setAttribute('transform', `translate(${x.o.x + dx} ${x.o.y + dy})`); });
         linhas.forEach(({ l, linha }) => { if (sub.has(l.de) || sub.has(l.para)) linha.setAttribute('d', caminhoDa(l, extra)); });
       };
       const soltar = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
         clearTimeout(timer); window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
-        g.classList.remove('segurado'); area.classList.remove('arrastando-topico'); marca.remove();
+        g.classList.remove('segurado'); area.classList.remove('arrastando-topico'); marca.remove(); pintarRealce(null);
         if (modo === 'rolando') { arrastou = true; return; }
         if (modo !== 'arrastando' || ev.type === 'pointercancel') { if (modo === 'arrastando') render(); return; }
         arrastou = true;
+        if (destino) {
+          selecionado = t.id; render();
+          if (destino.motivo) U.avisar(destino.motivo);
+          else if (destino.tipo === 'cargo') passarCargo(t.lugar, t.ref, destino.lugar, d);
+          else passarLugar(t, destino.no, destino.tipo === 'linha' ? destino.fila[destino.entra] : null, d);
+          return;
+        }
         if (naLinha) {
           const lista = todosIrmaos.map((f) => f.id); const ref = irmaos[entra]; lista.splice(ref ? lista.indexOf(ref.id) : lista.length, 0, t.id);
           ordem[pai.get(t.id)] = lista; guardarOrdem(); delete posicoes[t.id]; guardarPosicoes();
@@ -516,6 +573,44 @@
   function focarDesenho() { const area = tela && tela.body.querySelector('.org-mapa-area'); if (area) area.focus({ preventScroll: true }); }
   /** Tocar: seleciona e expande mais um nível do que está dentro (com tudo aberto, recolhe tudo). */
   function tocar(t) { selecionado = t.id; if (planoDaSetinha(t)) passoDaSetinha(t); else { render(); focarDesenho(); } }
+
+  /** Arrastar para outra linha (Rodrigo, 01/12/2026): o lugar passa a pertencer ao tópico de cima novo NO CADASTRO, com tudo o que tem embaixo.
+   *  Entra antes de "antes" (bloco da linha de destino) ou no fim. A ordem arrastada (só do desenho) acompanha. */
+  function passarLugar(t, para, antes, d) {
+    const l = t.ref; const novoPaiId = para.tipo === 'loja' ? null : para.ref.id;
+    const nivel = novoPaiId ? para.ref.nivel + 1 : 1;
+    const abaixo = []; (function juntar(id) { d.todos.filter((x) => x.paiId === id).forEach((x) => { abaixo.push(x); juntar(x.id); }); })(l.id);
+    const texto = l.nome + ' passa a ser ' + (nivel === 1 ? 'área da loja' : nomeNivel(nivel).toLowerCase() + ' de ' + para.nome) + ' no cadastro DES - Área / Setor'
+      + (abaixo.length ? ', levando ' + abaixo.length + (abaixo.length === 1 ? ' lugar' : ' lugares') + ' de baixo' : '') + '. Cargos, pessoas, patrimônio e produtos continuam ligados a ele.'
+      + (nivel > 1 && l.nivel === 1 && l.cargoIds.length ? ' Os cargos antigos da área viram cargos sem horário.' : '');
+    U.confirmar('Passar ' + l.nome + ' para ' + (nivel === 1 ? 'área' : para.nome) + '?', texto, 'Passar', () => {
+      const r = LT().moverLugar(l.id, novoPaiId, antes ? antes.ref.id : null);
+      if (!r.ok) return r.motivo;
+      const de = l.paiId ? 'l:' + l.paiId : 'raiz'; const chave = novoPaiId ? 'l:' + novoPaiId : 'raiz';
+      if (Array.isArray(ordem[de])) ordem[de] = ordem[de].filter((id) => id !== t.id);
+      if (Array.isArray(ordem[chave])) { const lista = ordem[chave].filter((id) => id !== t.id); const i = antes ? lista.indexOf(antes.id) : -1; lista.splice(i < 0 ? lista.length : i, 0, t.id); ordem[chave] = lista; }
+      guardarOrdem(); delete posicoes[t.id]; guardarPosicoes();
+      if (novoPaiId) abertos.add(chave);
+      selecionado = t.id; U.avisar(l.nome + ' agora é ' + (nivel === 1 ? 'área' : nomeNivel(nivel).toLowerCase() + ' de ' + para.nome) + '.'); render(); return null;
+    }, { cor: cor(), corTexto: COR_TEXTO });
+  }
+  /** Cargo arrastado para outro setor/subsetor: o posto (mesmo id, horário, contratação) sai de um e entra no outro; as pessoas dele vão junto
+   *  (o lugar delas troca; cargo e horário ficam). Se alguma gravação falhar, volta o que já tinha gravado. */
+  function passarCargo(de, posto, para, d) {
+    const gente = pessoasDoPosto(de, posto, d.pessoas); const nome = nomeDoCargo(posto.cargoId);
+    U.confirmar('Passar ' + nome + ' para ' + para.nome + '?', 'O cargo sai de ' + de.nome + ' e entra em ' + para.nome + ', com o mesmo horário'
+      + (gente.length ? '; ' + (gente.length === 1 ? gente[0].name + ' vai junto' : gente.length + ' pessoas vão junto') + ' (o lugar no cadastro delas passa a ser ' + para.nome + ')' : '') + '.', 'Passar', () => {
+      const postosDe = LT().postosDe(de.id); const postosPara = LT().postosDe(para.id);
+      if (!LT().definirPostos(para.id, [...postosPara, posto])) return NAO_SALVOU;
+      if (!LT().definirPostos(de.id, postosDe.filter((x) => x.id !== posto.id))) { LT().definirPostos(para.id, postosPara); return NAO_SALVOU; }
+      const ids = new Set(gente.map((p) => p.id));
+      if (ids.size && !PES().transact((dd) => dd.people.forEach((x) => { if (ids.has(x.id)) x.orgUnitIds = [...new Set((x.orgUnitIds || []).map((id) => (id === de.id ? para.id : id)))]; }))) {
+        LT().definirPostos(de.id, postosDe); LT().definirPostos(para.id, postosPara); return NAO_SALVOU;
+      }
+      abertos.add('l:' + para.id); abertos.add('g:' + para.id + ':cargos'); selecionado = 'p:' + posto.id;
+      U.avisar(nome + ' agora é de ' + para.nome + (gente.length ? ', com ' + (gente.length === 1 ? gente[0].name : gente.length + ' pessoas') : '') + '.'); render(); return null;
+    }, { cor: cor(), corTexto: COR_TEXTO });
+  }
 
   /* ---------- Lugares: do cadastro DES - Área / Setor ---------- */
   function novoLugar(pai) {
