@@ -12,6 +12,7 @@
   const SV = window.CicluzProducaoServico;
   const U = window.CicluzComprasUI;
   const CD = window.CicluzComprasDominio;
+  const PD = window.CicluzPatrimonioDominio;
   const M = window.CicluzProducao;
   const { el, botao, entrada, seletor } = U;
 
@@ -95,7 +96,7 @@
     f.etapas.forEach((e) => { if (!Array.isArray(e.ingredientes)) e.ingredientes = []; if (!Array.isArray(e.recursos)) e.recursos = []; });
     if (!existente && f.produtoId) { const c = S.config(f.produtoId); if (c && c.formato) f.quantidadeBase = D.fornada(c.formato); }
     const produtosOp = S.produtos().filter((p) => p.status === 'ativo').sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR')).map((p) => [p.id, p.descricao]);
-    const bensOp = S.patrimonio.dados.bens.filter((b) => b.ativo !== false).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((b) => [b.id, D.nomeDe(D.CATEGORIAS, b.categoria) + ' · ' + b.nome + (b.capacidade ? ' (' + CD.numero(b.capacidade.valor) + ' ' + b.capacidade.unidade.toLowerCase() + ')' : '')]);
+    const bensOp = S.patrimonio.dados.bens.filter((b) => b.ativo !== false).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((b) => [b.id, D.nomeDe(D.CATEGORIAS, b.categoria) + ' · ' + b.nome + (PD.ciclosDoBem(b).length ? ' (' + PD.textoCiclo(PD.ciclosDoBem(b)[0], S.nomeBem) + ')' : '')]);
     const locaisOp = S.locais().map((l) => [l.id, l.caminho]);
     const unidadesOp = S.unidades();
 

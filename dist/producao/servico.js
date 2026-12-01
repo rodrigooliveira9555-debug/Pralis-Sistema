@@ -30,8 +30,6 @@
     if (!texto(b.nome)) return 'Informe o nome do bem.';
     if (b.categoria ? !D.CATEGORIAS.some((c) => c[0] === b.categoria) : opcoes.categoriaObrigatoria !== false) return 'Escolha a categoria.';
     if (b.valor != null && !(b.valor >= 0)) return 'O valor não pode ser negativo.';
-    if (b.capacidade && !(b.capacidade.valor > 0)) return 'A capacidade deve ser maior que zero (ou deixe em branco).';
-    if (b.capacidade && !b.capacidade.unidade) return 'Escolha a unidade da capacidade.';
     if (b.medidas && (!(b.medidas.largura > 0) || !(b.medidas.comprimento > 0))) return 'Preencha largura e comprimento, ou deixe os dois em branco.';
     if (b.consumoHora != null && !(b.consumoHora > 0)) return 'O consumo por hora deve ser maior que zero (ou deixe em branco).';
     const np = texto(b.numeroPatrimonio);

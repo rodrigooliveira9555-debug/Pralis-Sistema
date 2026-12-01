@@ -202,13 +202,8 @@
         const rotSit = el('div', 'compras-campo compras-largo'); rotSit.append(el('span', 'compras-rotulo', 'Situação patrimonial *'), chipsSit);
         const rotCons = el('div', 'compras-campo compras-largo'); rotCons.append(el('span', 'compras-rotulo', 'Estado de conservação *'), chipsCons);
         const sitNota = el('p', 'profiles-note compras-largo', 'Situação não é exclusão: o cadastro e o histórico continuam. Para dar baixa, use o botão Baixar da lista ou da ficha.');
-        // Produção (só MAC, MOB e as categorias antigas equivalentes): capacidade, unidade e utensílios usados.
-        const usoProd = U.quadroSituacao('Este equipamento ou mobiliário é utilizado na produção?', v.usadoNaProducao != null ? Boolean(v.usadoNaProducao) : Boolean(v.capacidade), { textos: ['Sim', 'Não'], aoMudar: () => pintarProducao() });
-        const opcCap = [...PD.UNIDADES_MEDIDA];
-        if (v.capacidade && v.capacidade.unidade && !opcCap.some(([k]) => k === v.capacidade.unidade)) opcCap.push([v.capacidade.unidade, v.capacidade.unidade + ' (cadastro anterior)']);
-        const capValor = entrada('text', v.capacidade ? String(v.capacidade.valor).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'Ex.: 50' });
-        const capUn = seletor(opcCap, (v.capacidade && v.capacidade.unidade) || '', 'Unidade');
-        const capResumo = el('p', 'profiles-note compras-largo'); capResumo.setAttribute('aria-live', 'polite');
+        // Produção (só MAC, MOB e as categorias antigas equivalentes): ciclos de produção e utensílios usados.
+        const usoProd = U.quadroSituacao('Este equipamento ou mobiliário é utilizado na produção?', v.usadoNaProducao != null ? Boolean(v.usadoNaProducao) : Boolean(v.capacidade || (v.ciclos || []).length), { textos: ['Sim', 'Não'], aoMudar: () => pintarProducao() });
         const usaUt = U.quadroSituacao('Este equipamento utiliza algum utensílio?', Boolean((v.utensiliosIds || []).length), { textos: ['Sim', 'Não'], aoMudar: () => pintarProducao() });
         let utensilios = [...(v.utensiliosIds || [])];
         const bensTodos = () => S.patrimonio.dados.bens;
@@ -225,14 +220,55 @@
         const barraUt = el('div', 'compras-form-rodape'); barraUt.append(selUt, addUt);
         const boxUt = el('div', 'compras-largo patrimonio-condicional'); boxUt.append(el('span', 'compras-rotulo', 'Selecionar utensílios utilizados'), barraUt, listaUt, msgUt, novoUt,
           el('small', 'profiles-note', 'A lista vem de UTS - Utensílios e Ferramentas. O utensílio cadastrado aqui fica salvo na hora, completo, com a categoria UTS; o equipamento só é salvo ao final.'));
-        const boxProd = el('div', 'patrimonio-condicional compras-largo'); boxProd.append(campo('Quantidade da capacidade', capValor), campo('Unidade de medida da capacidade', capUn), capResumo, usaUt, boxUt);
-        capUn.setAttribute('aria-label', 'Unidade de medida da capacidade'); capValor.setAttribute('aria-label', 'Quantidade da capacidade');
-        function pintarCap() { const n = num(capValor); capResumo.textContent = n != null && n > 0 && capUn.value ? 'Capacidade de produção: ' + CD.numero(n) + ' ' + capUn.value : ''; }
-        [capValor, capUn].forEach((x) => { x.addEventListener('input', pintarCap); x.addEventListener('change', pintarCap); });
+        /* Ciclos de produção (Produção Inteligente, P-71 F1, 01/12/2026): vários por equipamento, cada um num quadro "Ciclo N" com
+         * Excluir / Adicionar embaixo (U.acoesDaLista). Ex.: masseira 3 a 40 kg; forno turbo até 8 assadeiras 60x70; divisora 30 pedaços
+         * de 20 a 100 g; modeladora contínua (quanto produz em X minutos). O bem antigo, com uma capacidade, abre com ela como o Ciclo 1. */
+        const decimal = (x, ph) => entrada('text', x != null ? String(x).replace('.', ',') : '', { inputMode: 'decimal', placeholder: ph });
+        const utensiliosAtivos = () => bensTodos().filter((x) => PD.CATEGORIAS_UTENSILIO.includes(x.categoria) && x.ativo !== false && x.situacaoPatrimonial !== 'baixado' && (!b || x.id !== b.id)).sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR'));
+        const nomeDoBem = (id) => { const x = bensTodos().find((y) => y.id === id); return x ? x.nome : ''; };
+        const ciclos = []; const listaCiclos = el('div', 'compras-etapa compras-largo');
+        const numerarCiclos = () => ciclos.forEach((x, i) => x.numerar(i + 1));
+        const acoesCiclo = U.acoesDaLista({ adicionar: 'Adicionar ciclo', excluir: 'Excluir ciclo', aoAdicionar: () => { const x = novoCiclo(); x.no.scrollIntoView({ block: 'nearest' }); x.foco(); } });
+        function quadroCiclo(c0) {
+          const c = c0 || {};
+          const q = el('fieldset', 'compras-fieldset'); const titulo = el('legend');
+          const tipo = seletor(PD.TIPOS_CICLO, c.tipo || 'discreto');
+          const unid = seletor(PD.UNIDADES_CICLO, c.unidade || '', 'Escolha');
+          const opcUt = utensiliosAtivos().map((x) => [x.id, rotuloBem(x)]);
+          if (c.utensilioId && !opcUt.some(([k]) => k === c.utensilioId)) opcUt.push([c.utensilioId, (nomeDoBem(c.utensilioId) || 'Utensílio') + ' (inativo ou baixado)']);
+          const ut = seletor(opcUt, c.utensilioId || '', opcUt.length ? 'Escolha o utensílio' : 'Nenhum utensílio cadastrado (UTS)');
+          const minimo = decimal(c.minimo, 'Ex.: 3'); const maximo = decimal(c.maximo, 'Ex.: 40');
+          const tempo = decimal(c.tempoMin, 'minutos'); const tempoPor = seletor(PD.TEMPO_POR, c.tempoPor || 'ciclo');
+          const pesoDe = decimal(c.pesoPecaMinG, 'g'); const pesoAte = decimal(c.pesoPecaMaxG, 'g');
+          const cUt = campo('Utensílio *', ut); const cMax = campo('Máximo por ciclo *', maximo); const cTempo = campo('Tempo (minutos)', tempo); const cPor = campo('O tempo vale', tempoPor);
+          const cPesoDe = campo('Peso do pedaço: de (g)', pesoDe); const cPesoAte = campo('Peso do pedaço: até (g)', pesoAte);
+          const resumo = el('p', 'profiles-note compras-largo'); resumo.setAttribute('aria-live', 'polite');
+          const valor = () => ({ id: c.id && c.id !== 'capacidade' ? c.id : S.novoId('ciclo'), tipo: tipo.value, unidade: unid.value, utensilioId: unid.value === 'UTS' ? ut.value : '', minimo: num(minimo), maximo: num(maximo), tempoMin: num(tempo),
+            tempoPor: tipo.value === 'continuo' ? 'ciclo' : tempoPor.value, pesoPecaMinG: unid.value === 'UN' ? num(pesoDe) : null, pesoPecaMaxG: unid.value === 'UN' ? num(pesoAte) : null });
+          const rotulo = (cx, t) => { cx.querySelector('.compras-rotulo').textContent = t; cx.lastElementChild.setAttribute('aria-label', t); };
+          function pintar() {
+            const continuo = tipo.value === 'continuo';
+            mostrar(cUt, unid.value === 'UTS'); mostrar(cPor, !continuo); mostrar(cPesoDe, unid.value === 'UN'); mostrar(cPesoAte, unid.value === 'UN');
+            rotulo(cMax, continuo ? 'Quanto produz no tempo *' : 'Máximo por ciclo *'); rotulo(cTempo, continuo ? 'Em quantos minutos *' : 'Tempo (minutos)');
+            resumo.textContent = PD.textoCiclo(PD.normalizarCiclo(valor()), nomeDoBem);
+          }
+          [tipo, unid, ut, minimo, maximo, tempo, tempoPor, pesoDe, pesoAte].forEach((x) => { x.addEventListener('input', pintar); x.addEventListener('change', pintar); });
+          q.append(titulo, campo('Tipo do ciclo *', tipo), campo('Unidade *', unid), cUt, campo('Mínimo por ciclo', minimo), cMax, cTempo, cPor, cPesoDe, cPesoAte, resumo);
+          pintar();
+          return { no: q, numerar: (n) => { titulo.textContent = 'Ciclo ' + n; }, valor, foco: () => tipo.focus() };
+        }
+        function novoCiclo(c) {
+          const x = quadroCiclo(c); ciclos.push(x);
+          listaCiclos.append(x.no, acoesCiclo.item({ aoExcluir: () => { ciclos.splice(ciclos.indexOf(x), 1); x.no.remove(); numerarCiclos(); } }));
+          numerarCiclos(); acoesCiclo.pintar(); return x;
+        }
+        PD.ciclosDoBem(v).forEach((c) => novoCiclo(c));
+        const notaCiclos = U.nota('Ciclo: quanto o equipamento faz de uma vez (masseira 3 a 40 kg; forno 8 assadeiras) ou, no contínuo, quanto produz em X minutos (modeladora). Pode ter mais de um ciclo; a Produção usa o ciclo em peso ou unidade para repetir o processo quando a carga passa do máximo.');
+        const boxProd = el('div', 'patrimonio-condicional compras-largo'); boxProd.append(el('span', 'compras-rotulo compras-largo', 'Ciclos de produção'), listaCiclos, acoesCiclo.vazio, notaCiclos, usaUt, boxUt);
         const secProducao = secao('Produção', usoProd, boxProd);
         function pintarProducao() {
           const ehProd = PD.CATEGORIAS_PRODUCAO.includes(categoria.value);
-          mostrar(secProducao, ehProd); mostrar(boxProd, ehProd && usoProd.ativo); mostrar(boxUt, usaUt.ativo); pintarCap();
+          mostrar(secProducao, ehProd); mostrar(boxProd, ehProd && usoProd.ativo); mostrar(boxUt, usaUt.ativo);
         }
         // Dados técnicos (bloco 2): "Informar dados técnicos?" é a chave do bloco e continua gravada como informarEspecificacao.
         const tec0 = v.tecnicas || {};
@@ -479,7 +515,27 @@
         const notaTec = el('p', 'profiles-note compras-largo');
         // Medidas úteis do utensílio para a Produção (formas, assadeiras): campos de hoje, sem mudança. A capacidade fica no bloco 1 (Produção).
         const larg = entrada('text', v.medidas ? String(v.medidas.largura).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'cm' }); const comp = entrada('text', v.medidas ? String(v.medidas.comprimento).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'cm' });
-        const prod = secao('Medidas para a produção', campo('Largura (cm)', larg), campo('Comprimento (cm)', comp), U.nota('Medidas úteis do utensílio (forma, assadeira) usadas pela Produção.'));
+        /* Equivalência do utensílio (P-71 F1): "1 deste = N daquele" (ex.: 1 assadeira 60x70 = 2 de 35x70). O forno com capacidade em um
+         * utensílio passa a valer também no outro. */
+        const equivs = []; const listaEq = el('div', 'compras-etapa compras-largo');
+        const acoesEq = U.acoesDaLista({ adicionar: 'Adicionar equivalência', excluir: 'Excluir equivalência', aoAdicionar: () => { const x = novaEq(); x.no.scrollIntoView({ block: 'nearest' }); x.foco(); } });
+        function quadroEq(e0) {
+          const e = e0 || {};
+          const q = el('fieldset', 'compras-fieldset'); const titulo = el('legend');
+          const opc = bensTodos().filter((x) => PD.CATEGORIAS_UTENSILIO.includes(x.categoria) && (!b || x.id !== b.id) && x.ativo !== false).sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')).map((x) => [x.id, x.nome + (x.numeroPatrimonio ? ' · ' + x.numeroPatrimonio : '')]);
+          const outro = seletor(opc, e.utensilioId || '', opc.length ? 'Escolha o utensílio' : 'Nenhum outro utensílio cadastrado');
+          const qtd = entrada('text', e.quantidade != null ? String(e.quantidade).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'Ex.: 2' });
+          q.append(titulo, campo('1 deste vale *', qtd), campo('Do utensílio *', outro));
+          return { no: q, numerar: (n) => { titulo.textContent = 'Equivalência ' + n; }, valor: () => ({ utensilioId: outro.value, quantidade: num(qtd) }), foco: () => qtd.focus() };
+        }
+        function novaEq(e) {
+          const x = quadroEq(e); equivs.push(x);
+          listaEq.append(x.no, acoesEq.item({ aoExcluir: () => { equivs.splice(equivs.indexOf(x), 1); x.no.remove(); equivs.forEach((y, i) => y.numerar(i + 1)); } }));
+          equivs.forEach((y, i) => y.numerar(i + 1)); acoesEq.pintar(); return x;
+        }
+        (v.equivalencias || []).forEach((e) => novaEq(e));
+        const prod = secao('Medidas para a produção', campo('Largura (cm)', larg), campo('Comprimento (cm)', comp), U.nota('Medidas úteis do utensílio (forma, assadeira) usadas pela Produção.'),
+          el('span', 'compras-rotulo compras-largo', 'Equivalência com outros utensílios'), listaEq, acoesEq.vazio, U.nota('Ex.: 1 assadeira 60x70 = 2 assadeiras 35x70. Assim, o forno que leva 8 de 60x70 também vale como 16 de 35x70.'));
         // Ficha técnica do equipamento: um documento (PDF ou imagem) anexado ou digitalizado; Substituir troca, Remover tira antes de salvar.
         let ficha = v.fichaTecnica && v.fichaTecnica.id ? { ...v.fichaTecnica } : null;
         const fichaIn = entradaArquivo(PD.TIPOS_ARQUIVO_DOCUMENTO.join(','), false, false); const fichaBox = el('div', 'patrimonio-ficha-tec'); const fichaMsg = el('p', 'profiles-error'); fichaMsg.setAttribute('role', 'alert');
@@ -665,7 +721,7 @@
 
         /* ---------- Leitura e salvamento ---------- */
         function ler() {
-          const cap = num(capValor); const l = num(larg); const co = num(comp);
+          const l = num(larg); const co = num(comp);
           const prodCat = PD.CATEGORIAS_PRODUCAO.includes(categoria.value); const en = energia.value; const gv = num(gasValor); const pw = num(potW); const kw = num(kwh);
           const al = num(dimAlt); const la = num(dimLarg); const pr = num(dimProf); const pe = num(pesoVal);
           const tecnicas = {}; PD.TECNICAS.forEach(([k]) => { const x = camposTec[k].entrada.value.trim(); if (x) tecnicas[k] = x; });
@@ -681,7 +737,9 @@
             localizacao: { empresa: empresa.value.trim(), cnpj: cnpj.value.trim(), unidade: unidadeLoc.value.trim(), estabelecimento: estab.value.trim(), departamento: departamento.value.trim(), ambiente: ambiente.value.trim(), sala: sala.value.trim(), andar: andar.value.trim(), detalhe: localizacaoDet.value.trim() },
             responsavel: { colaboradorId: respSel.size ? [...respSel.values()][0].colaboradorId : '', nome: respNome.value.trim(), cargo: respCargo.value.trim(), departamento: respDep.value.trim(), dataAtribuicao: respData.value, tipo: respTipo.value },
             movimentacoes: movs, responsaveis: [...respSel.values()],
-            tecnicas, capacidade: prodCat ? (usoProd.ativo && cap != null ? { valor: cap, unidade: capUn.value } : null) : (v.capacidade || null), medidas: l != null || co != null ? { largura: l, comprimento: co } : null,
+            // Ciclos (P-71 F1): o bem de produção grava a lista de ciclos e deixa de gravar a capacidade de antes (um caminho só).
+            tecnicas, ciclos: prodCat ? (usoProd.ativo ? ciclos.map((x) => x.valor()) : []) : (v.ciclos || []), capacidade: prodCat ? null : (v.capacidade || null),
+            equivalencias: PD.CATEGORIAS_UTENSILIO.includes(categoria.value) ? equivs.map((x) => x.valor()).filter((e) => e.utensilioId || e.quantidade != null) : (v.equivalencias || []), medidas: l != null || co != null ? { largura: l, comprimento: co } : null,
             energia: en, consumoGas: en === 'gas' && gv != null ? { valor: gv, unidade: gasUn.value } : null, potenciaW: en === 'eletrica' ? pw : null,
             consumoHora: en === 'gas' ? (gv != null && gasUn.value === 'kg/h' ? gv : null) : en === 'eletrica' ? kw : null,
             pecas, composto: composto.ativo, vinculados: composto.ativo ? vinculados : [],
