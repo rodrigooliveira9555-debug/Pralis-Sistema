@@ -235,14 +235,18 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   ok((await d.locator('.compras-texto-auto').textContent()).includes('par'), 'Largura ímpar com meia: avisa que precisa ser par');
   await d.getByLabel('Quantos na largura *', { exact: true }).fill('6');
   ok((await d.locator('.compras-texto-auto').textContent()).includes('36 un · meia 18 un'), 'Resumo da fornada: 36 e meia 18');
-  await d.getByLabel('Estoque mínimo', { exact: true }).fill('20');
+  // Mínimo e máximo: um só, o do cadastro do produto (Compras) — P-71, 01/12/2026. A configuração só mostra.
+  ok((await d.locator('[aria-live]', { hasText: 'Estoque mínimo e máximo: preencha no cadastro do produto' }).count()) === 1 && await d.getByLabel('Estoque mínimo', { exact: true }).count() === 0, 'Sem campo de mínimo na Produção: avisa que é no cadastro do produto');
+  await p.evaluate(() => CicluzComprasDados.transacao((x) => { const pr = x.produtos.find((y) => y.id === 'p-pao-teste'); pr.estoqueMin = 36; pr.estoqueMax = 216; }));
+  await d.getByLabel('Quantos na altura *', { exact: true }).fill('6');
+  ok((await d.locator('[aria-live]', { hasText: 'Estoque mínimo 36' }).textContent()).includes('máximo 216'), 'Mostra o mínimo e o máximo do produto');
+  await d.getByLabel('Produção máxima por pedido', { exact: true }).fill('20');
   await salvar(p);
-  ok((await erroDialogo(p)).includes('múltiplo de 18'), 'Mínimo fora do passo é recusado');
-  await d.getByLabel('Estoque mínimo', { exact: true }).fill('36');
-  await d.getByLabel('Estoque máximo', { exact: true }).fill('216');
+  ok((await erroDialogo(p)).includes('múltiplo de 18'), 'Produção máxima fora do passo é recusada');
+  await d.getByLabel('Produção máxima por pedido', { exact: true }).fill('');
   await salvar(p); await fechado(p);
   let dados = await prod(p);
-  ok(dados.produtos[0].formato.colunas === 6 && dados.produtos[0].formato.aceitaMeia && dados.produtos[0].estoqueMin === 36, 'Configuração de produção salva');
+  ok(dados.produtos[0].formato.colunas === 6 && dados.produtos[0].formato.aceitaMeia && !('estoqueMin' in dados.produtos[0]) && !('estoqueMax' in dados.produtos[0]), 'Configuração de produção salva, sem cópia do mínimo e do máximo');
   ok((await p.locator('#producao-produtos .compras-situacao').first().textContent()) === 'Sem ficha', 'Produto sem ficha é sinalizado');
 
   // Ficha técnica pela interface

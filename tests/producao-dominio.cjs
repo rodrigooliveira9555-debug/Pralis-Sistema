@@ -41,9 +41,10 @@ t('rosca: meia cabe 2 → pedido mínimo 2', () => {
   assert.match(D.validarQuantidade(3, rosca), /múltiplos de 2/);
 });
 t('configuração do produto: mínimo ≤ máximo e múltiplos', () => {
-  assert.match(D.validarConfigProduto({ estoqueMin: 108, estoqueMax: 36 }, assadeira), /mínimo não pode ser maior/);
-  assert.match(D.validarConfigProduto({ estoqueMin: 20 }, assadeira), /múltiplo de 18/);
-  assert.equal(D.validarConfigProduto({ estoqueMin: 36, estoqueMax: 108, producaoMax: 216 }, assadeira), '');
+  // Mínimo e máximo saíram da configuração (moram no produto do Compras, P-71); fica a produção máxima no passo.
+  assert.match(D.validarConfigProduto({ producaoMax: 20 }, assadeira), /múltiplo de 18/);
+  assert.equal(D.validarConfigProduto({ producaoMax: 216 }, assadeira), '');
+  assert.equal(D.validarConfigProduto({}, assadeira), '');
 });
 
 /* Ficha */
@@ -126,12 +127,13 @@ t('com estoque: sai do livre, o que falta é produzido no passo', () => {
   assert.deepEqual(D.aProduzir(10, -5, null), { doEstoque: 0, produzir: 10 });
 });
 t('sugestão de reposição', () => {
-  const c = { estoqueMin: 36, estoqueMax: 108, formato: assadeira };
-  assert.equal(D.sugestaoReposicao(40, c), 0, 'acima do mínimo');
-  assert.equal(D.sugestaoReposicao(20, c), 90, 'completa até o máximo, no passo (88 → 90)');
-  assert.equal(D.sugestaoReposicao(20, { ...c, producaoMax: 54 }), 54, 'limitada à produção máxima');
-  assert.equal(D.sugestaoReposicao(10, { estoqueMin: 36, formato: assadeira }), 36, 'sem máximo, completa até o mínimo');
-  assert.equal(D.sugestaoReposicao(0, { estoqueMax: 100 }), 0, 'sem mínimo não sugere');
+  const c = { formato: assadeira }; const est = { estoqueMin: 36, estoqueMax: 108 }; // mínimo e máximo do produto (Compras)
+  assert.equal(D.sugestaoReposicao(40, c, est), 0, 'acima do mínimo');
+  assert.equal(D.sugestaoReposicao(20, c, est), 90, 'completa até o máximo, no passo (88 → 90)');
+  assert.equal(D.sugestaoReposicao(20, { ...c, producaoMax: 54 }, est), 54, 'limitada à produção máxima');
+  assert.equal(D.sugestaoReposicao(10, c, { estoqueMin: 36 }), 36, 'sem máximo, completa até o mínimo');
+  assert.equal(D.sugestaoReposicao(0, c, { estoqueMax: 100 }), 0, 'sem mínimo não sugere');
+  assert.equal(D.sugestaoReposicao(0, c, { estoqueMin: '', estoqueMax: '' }), 0, 'campo vazio do Compras não sugere');
 });
 
 /* Mapa */
