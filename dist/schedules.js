@@ -195,15 +195,15 @@ function periodStats(pid,days){const r={work:0,off:0,none:0,sundayWork:0,sundayO
   if(dow===0&&i.work!=null){i.work?r.sundayWork++:r.sundayOff++}if(i.holiday&&i.work!=null){i.work?r.holidayWork++:r.holidayOff++}}return r}
 const sessionUser=()=>{try{return JSON.parse(sessionStorage.getItem('cicluz-sync-aba')||'null')?.perfil?.nome||''}catch{return ''}};
 
-{const V=makeView('calendar','DES - Escala Individual','Lançamentos Colaboradores','Escala de cada colaborador por semana, com os horários alternativos, de domingo e de feriado. O DP define quem trabalha e quem folga em cada dia: a plataforma não distribui folgas. Dias sem lançamento mostram apenas os dias do modelo de escala vinculado. Semana de segunda a domingo.');
- const pSel=el('select'),modeBar=el('div','people-banner-tools'),nav=el('div','people-banner-tools'),title=el('h3','uniforms-heading'),area=el('div'),setBox=el('div'),holBox=el('div');
+{const V=makeView('calendar','DES - Escala Individual','Lançamentos Colaboradores','Escala de cada colaborador por semana, com os horários alternativos, de domingo e de feriado. O DP define quem trabalha e quem folga em cada dia: a plataforma não distribui folgas. Dias sem lançamento mostram apenas os dias do modelo de escala vinculado. Semana de segunda a domingo. Os feriados vêm de Configurações › Empresa › Feriados.');
+ const pSel=el('select'),modeBar=el('div','people-banner-tools'),nav=el('div','people-banner-tools'),title=el('h3','uniforms-heading'),area=el('div'),setBox=el('div');
  pSel.setAttribute('aria-label','Colaborador');const top=el('div','form-fields uniforms-form');top.dataset.quadro='Colaborador';top.append(lbl('Colaborador *',pSel,'uniforms-wide'));
  let mode='week',ref=today(),flash='',want='';
  const modeBtns={};for(const [k,n] of [['week','Semanal'],['month','Mensal'],['year','Anual']]){const b=button(n,()=>{mode=k;render()},'btn');b.dataset.mode=k;modeBtns[k]=b;modeBar.append(b)}
  const step=n=>{ref=mode==='week'?isoAdd(ref,7*n):mode==='month'?(()=>{const d=new Date(monthStart(ref)+'T12:00:00');d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,10)})():(()=>{const d=new Date(ref+'T12:00:00');d.setFullYear(d.getFullYear()+n);return d.toISOString().slice(0,10)})();render()};
  nav.append(button('Anterior',()=>step(-1)),button('Próximo',()=>step(1)),button('Hoje',()=>{ref=today();render()}));
  const person=()=>P.byId(pSel.value);
- window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(top);V.body.append(top,modeBar,nav,title,area,setBox,holBox);
+ window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(top);V.body.append(top,modeBar,nav,title,area,setBox);
  pSel.addEventListener('change',render);
  const sitText=x=>x.work==null?'Sem escala':x.work?'Trabalha ('+slotName(x.slot)+')':'Folga';
 
@@ -259,19 +259,11 @@ const sessionUser=()=>{try{return JSON.parse(sessionStorage.getItem('cicluz-sync
   setBox.append(f);const hist=data.sets.filter(s=>s.personId===p.id).sort((a,b)=>b.from.localeCompare(a.from)||b.createdAt.localeCompare(a.createdAt));
   if(hist.length){const {t,tb}=table(['A partir de','Alt. 2','Alt. 3','Domingo','Feriado']);const nm=id=>id?(jornadaById(id)||shiftById(id))?.name||'—':'—';for(const s of hist){const tr=el('tr');tr.append(el('td',null,dateBR(s.from)),el('td',null,nm(s.alt2)),el('td',null,nm(s.alt3)),el('td',null,nm(s.sunday)),el('td',null,nm(s.holiday)));tb.append(tr)}const w=el('div','uniforms-table-wrap');w.append(t);setBox.append(el('h4',null,'Histórico dos horários'),w)}}
 
- /* Feriados (manual) */
- function holidaysView(){holBox.replaceChildren();holBox.append(el('h3','uniforms-heading','Feriados'),el('p','profiles-note','Cadastre manualmente os feriados que valem para a escala. A plataforma não traz lista de feriados.'));
-  const f=el('form','form-fields uniforms-form');f.dataset.quadro='Feriados';f.noValidate=true;const d=DB.field('Data *'),n=el('input');n.maxLength=60;const {error,status}=messages(),act=el('div','uniforms-wide actions'),sv=el('button','btn','Cadastrar feriado');sv.type='submit';act.append(sv);f.append(d.label,lbl('Nome do feriado *',n),error,status,act);
-  f.onsubmit=e=>{e.preventDefault();error.textContent=status.textContent='';load();const iso=d.iso(),nm=n.value.trim(),errs=[];if(!iso)errs.push('Informe a data (DD/MM/AAAA).');if(!nm)errs.push('Informe o nome do feriado.');if(iso&&holidayOn(iso))errs.push('Já existe um feriado cadastrado nesta data.');if(errs.length){error.textContent=errs.join(' ');return}
-   if(!transact(x=>x.holidays.push({id:newId(),date:iso,name:nm,createdAt:nowIso()}))){error.textContent='Não foi possível salvar neste navegador.';return}render()};
-  holBox.append(f);window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(f);const list=data.holidays.filter(h=>!h.cancelledAt).sort((a,b)=>a.date.localeCompare(b.date));
-  if(!list.length){holBox.append(el('p','profiles-note','Nenhum feriado cadastrado.'));return}
-  const {t,tb}=table(['Data','Feriado','Ações']);for(const h of list){const tr=el('tr'),a=el('td','uniforms-row-actions');a.append(iconButton('Cancelar feriado '+h.name,ICON.ban,()=>confirmDialog('Cancelar este feriado?',h.name+' em '+dateBR(h.date)+' deixa de valer para a escala. O registro não é apagado.','Cancelar feriado',()=>{transact(x=>{x.holidays.find(y=>y.id===h.id).cancelledAt=nowIso()});render();return null},()=>{})));tr.append(el('td',null,dateBR(h.date)),el('td',null,h.name),a);tb.append(tr)}const w=el('div','uniforms-table-wrap');w.append(t);holBox.append(w)}
 
  function render(){load();area.replaceChildren();setBox.replaceChildren();const keep=want||pSel.value;want='';pSel.replaceChildren(new Option('Selecione o colaborador',''));for(const p of P.selectable().filter(x=>x.active).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')))pSel.add(new Option(p.name+(p.jobName?' · '+p.jobName:''),p.id));pSel.value=keep;
   for(const k in modeBtns)modeBtns[k].setAttribute('aria-pressed',String(k===mode));
   title.textContent=mode==='week'?'Semana de '+dateBR(weekStart(ref))+' a '+dateBR(isoAdd(weekStart(ref),6)):mode==='month'?MONTHS[+ref.slice(5,7)-1]+' de '+ref.slice(0,4):'Ano '+ref.slice(0,4);
-  const p=person();holidaysView();if(!p){area.append(el('p','profiles-note','Selecione o colaborador para ver e editar a escala.'));return}
+  const p=person();if(!p){area.append(el('p','profiles-note','Selecione o colaborador para ver e editar a escala.'));return}
   const w=storageWarning();if(w)area.append(w);(mode==='week'?weekView:mode==='month'?monthView:yearView)(p);setsView(p)}
  V.render=opts=>{if(opts?.personId)want=opts.personId;render()};V.reset=()=>{};
 }
@@ -299,5 +291,9 @@ function salvarModelo(item,legado){load();const at=nowIso(),{id,ativo,...modelo}
  return transact(d=>{const s=d.jornadas.find(x=>x.id===id);if(s){(s.history=s.history||[]).push({at,before:antesDe(s)});Object.assign(s,legado,{modelo,updatedAt:at})}else d.jornadas.push({id,...legado,notes:'',active:true,unitIds:[],modelo,createdAt:at,history:[]})})}
 function alternarAtivo(id){load();return transact(d=>{const x=d.jornadas.find(y=>y.id===id);if(!x)throw Error('id');x.active=!x.active;x.updatedAt=nowIso()})}
 window.showJornada=(key,opts)=>show(key,opts);
-window.CicluzJornada={load,get:()=>data,adotarHorarioNovo,salvarModelo,alternarAtivo,vinculados:id=>linkedCount('jornada',id),/* Organograma Multifuncional (P-62, 29/11/2026): a pessoa ligada ao cargo do lugar recebe o horário do cargo a partir de hoje. */vincularHorario:(pid,modelId)=>{load();return addLinks('jornada',modelId,[pid],today(),null)},weekMinutes,dayInfo,weekStart,shiftFor,netOf,effective,current,upcoming,linksOf,section,calc,daysText,offText,jornadaText,weekNet,show};
+/* Feriados (01/12/2026, Washington): o cadastro é GERAL e mora em Configurações › Empresa › Feriados (acessos/feriados.js); aqui ficam só a leitura e a gravação dos dados, que continuam neste armazenamento (data.holidays), sem migração. */
+const feriadosAtivos=()=>{load();return data.holidays.filter(h=>!h.cancelledAt).map(h=>({...h}))};
+function salvarFeriado({id,date,name}){load();const F=window.CicluzFeriadosDominio;const msg=F?F.validar({date,name},data.holidays,id):'Regras de feriado ainda não carregaram.';if(msg)return {ok:false,erro:msg};const nm=String(name).trim();const ok=transact(d=>{if(id){const x=d.holidays.find(y=>y.id===id&&!y.cancelledAt);if(!x)throw Error('id');x.date=date;x.name=nm;x.updatedAt=nowIso()}else d.holidays.push({id:newId(),date,name:nm,createdAt:nowIso()})});return ok?{ok:true}:{ok:false,erro:'Não foi possível salvar neste navegador.'}}
+const cancelarFeriado=id=>{load();return transact(d=>{const x=d.holidays.find(y=>y.id===id&&!y.cancelledAt);if(!x)throw Error('id');x.cancelledAt=nowIso()})};
+window.CicluzJornada={load,get:()=>data,feriados:feriadosAtivos,feriadoEm:iso=>{load();return holidayOn(iso)},salvarFeriado,cancelarFeriado,adotarHorarioNovo,salvarModelo,alternarAtivo,vinculados:id=>linkedCount('jornada',id),/* Organograma Multifuncional (P-62, 29/11/2026): a pessoa ligada ao cargo do lugar recebe o horário do cargo a partir de hoje. */vincularHorario:(pid,modelId)=>{load();return addLinks('jornada',modelId,[pid],today(),null)},weekMinutes,dayInfo,weekStart,shiftFor,netOf,effective,current,upcoming,linksOf,section,calc,daysText,offText,jornadaText,weekNet,show};
 })();

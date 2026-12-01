@@ -47,8 +47,9 @@
     const nome = doCadastro || p.pdv;
     // O horário de Horários Empresa, a não ser que o subgrupo tenha o dele (um PDV que precise mudar, P-66): aí vale o do subgrupo.
     const proprio = C.horarioDoSubgrupo(sub);
-    const faixa = proprio ? proprio.faixa : R.faixaDoDia(C.horariosEmpresa(), new Date(), p.letra);
-    return { nome, doCadastro: Boolean(doCadastro), faixa, doSubgrupo: proprio ? proprio.nome : '' };
+    const feriado = C.feriadoDeHoje();
+    const faixa = proprio ? proprio.faixa : R.faixaDoDia(C.horariosEmpresa(), new Date(), p.letra, Boolean(feriado));
+    return { nome, doCadastro: Boolean(doCadastro), faixa, doSubgrupo: proprio ? proprio.nome : '', feriado: faixa && faixa.doFeriado && feriado ? feriado.name : '' };
   }
   const limparMalote = () => Object.assign(estado, { lacre: '', encontrado: false, conferido: null, dinheiro: '', moedas: '', motivo: '', erroLacre: '' });
   const operador = () => C.usuarioLogado() || 'Usuário não identificado';
@@ -166,7 +167,7 @@
       linhaLeitura('Grupo de vendas', g ? g.nome : '—'),
       linhaLeitura('Subgrupo de vendas', subgrupoAtual() ? subgrupoAtual().nome : '—'),
       linhaLeitura('Usuário logado', operador()),
-      ...(hw ? [linhaLeitura('Hardware', hw.nome), linhaLeitura('Horário de funcionamento', R.textoDoHorarioDoDia(nomeDoDia(new Date()), hw.faixa))] : []),
+      ...(hw ? [linhaLeitura('Hardware', hw.nome), linhaLeitura('Horário de funcionamento', R.textoDoHorarioDoDia(hw.feriado ? 'Feriado (' + hw.feriado + ')' : nomeDoDia(new Date()), hw.faixa))] : []),
       ...(p ? linhasDoPeriodo() : []),
       maqs.length ? escolha('Maquininha de cartão', maqs.map((m) => [m.id, m.rotulo]), 'maquininha', render) : linha('Maquininha de cartão *', valorDa('Nenhuma cadastrada')),
     ];

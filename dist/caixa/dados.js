@@ -73,13 +73,17 @@
    * O horário PRÓPRIO do subgrupo, se ele tem um de VND - Horário de Funcionamento ligado e ele vale hoje: { nome, faixa: { abre, fecha } }; senão null e vale Horários Empresa
    * (P-66, Washington, 30/11/2026). Vínculo por id (horarioId do subgrupo).
    */
+  /** O feriado cadastrado em Configurações › Empresa › Feriados para HOJE ({ id, date, name }) ou null. */
+  function feriadoDeHoje() {
+    try { const J = window.CicluzJornada; const F = window.CicluzFeriadosDominio; return J && F ? J.feriadoEm(F.isoDe(new Date())) : null; } catch (e) { return null; }
+  }
   function horarioDoSubgrupo(sub) {
     try {
       const id = sub && sub.horarioId;
       const HF = window.CicluzHorarioFuncionamento;
       if (!id || !HF) return null;
       const h = HF.itens().find((x) => x.id === id);
-      const faixa = h && window.CicluzCaixaAberturaRegras.faixaDoHorario(h, new Date());
+      const faixa = h && window.CicluzCaixaAberturaRegras.faixaDoHorario(h, new Date(), Boolean(feriadoDeHoje()));
       return faixa ? { nome: h.nome, faixa } : null;
     } catch (e) { return null; }
   }
@@ -211,5 +215,5 @@
     { min: 88, id: 'CRE-000236', forma: 'Pix', autorizadoPor: 'Patrícia Souza', motivo: 'Produto lançado errado', justificativa: 'Lançado pão de forma em vez de pão integral.', itens: [['Pão de forma', 1, 1190]] },
   ];
 
-  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, horarioDoSubgrupo, usuarioLogado, usuarioSessao, postoDaSessao, horariosEmpresa, comandas, COMANDAS_AGORA, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
+  window.CicluzCaixaDados = { pdvs, nomePdv, maquininhas, gruposDeVendas, nomeDoComputador, nomeDoEquipamento, horarioDoSubgrupo, feriadoDeHoje, usuarioLogado, usuarioSessao, postoDaSessao, horariosEmpresa, comandas, COMANDAS_AGORA, contas, transferencias, lacres, lancamentos, fechamentos, caixasFicticios, vendas, vendasSemCaixa, canceladas };
 })();

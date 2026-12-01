@@ -590,6 +590,14 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 ### P-66 — Abertura: hardware só com o nome, horário em linha própria, 01/12/2026
 **Quem decidiu:** Washington (viu o hardware com a hora na Abertura e o subgrupo sem horário no cadastro); o Rodrigo ainda não confirmou.
 
-- **Hardware = só o nome da máquina**, sem horário e sem a letra do turno (o 1M/1T já aparece na linha do subgrupo). **Horário de funcionamento** vira linha própria, conferida pelo dia: segunda a domingo e **feriado**. **Feito** (segunda a domingo); **feriado não**: falta o cadastro de feriados (cadastro nosso).
+- **Hardware = só o nome da máquina**, sem horário e sem a letra do turno (o 1M/1T já aparece na linha do subgrupo). **Horário de funcionamento** vira linha própria, conferida pelo dia: segunda a domingo e **feriado**. **Feito** (segunda a domingo); ~~feriado não: falta o cadastro de feriados~~ **SUPERADO em 01/12/2026**: ver "Feriados: cadastro geral" abaixo.
 - No cadastro do subgrupo, a seção Horário de funcionamento passa a dizer que, sem horário escolhido, vale o de Horários Empresa (era a causa de "não tem o horário" no cadastro).
-- **Pergunta aberta:** criar agora o cadastro de feriados (datas) para a Abertura escolher a faixa "Feriado" nesses dias? E a faixa do feriado substitui a do dia da semana (dúvida 6)?
+- ~~Pergunta aberta: criar o cadastro de feriados~~ **RESPONDIDA (01/12/2026)**: criar, em Configurações › Empresa › Feriados. A parte "a faixa do feriado substitui a do dia da semana" (dúvida 6) segue **sem resposta**; implementei a leitura mais natural (a faixa Feriado vence no dia do feriado; sem faixa de feriado, vale o dia da semana).
+
+### P-66 — Feriados: cadastro geral, 01/12/2026
+**Quem decidiu:** Washington ("o cadastro de feriado não é vinculado a colaborador, ele é geral"); o Rodrigo ainda não confirmou.
+
+- **Onde:** Configurações › Empresa › Feriados, ao lado de Horários Empresa (que já tem a coluna Feriado). Data e nome; cancelar não apaga; sem datas repetidas.
+- **Substitui:** o bloco "Feriados" no pé de DES - Escala Individual (**removido**: nada de dois caminhos). Os feriados já cadastrados continuam valendo: os dados ficam onde estavam (`cicluz-jornadas-v1.holidays`), **sem migração**.
+- **Quem lê:** DES - Escala Individual (marca o dia) e a Abertura de Caixa (faixa "Feriado" de Horários Empresa ou do horário do subgrupo).
+- **Leitura minha, a confirmar (dúvida 6):** no dia do feriado vale a faixa Feriado; se o turno não tem faixa de feriado, vale o dia da semana. Antes de produção: decidir se os dados de feriado devem sair do armazenamento das escalas para o da empresa (exigiria migração com flag; não feito).

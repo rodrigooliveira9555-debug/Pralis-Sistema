@@ -1,0 +1,77 @@
+/*
+ * Configurações → Empresa → Feriados (01/12/2026, pedido do Washington): o cadastro de feriados da empresa. É GERAL: não é de colaborador nem de escala.
+ * As datas são digitadas aqui (a plataforma não traz lista). Cancelar não apaga o registro; o feriado só deixa de valer.
+ * Os dados continuam no armazenamento do módulo de escalas (CicluzJornada: feriados, salvarFeriado, cancelarFeriado), onde já estavam: sem migração.
+ * Quem lê: DES - Escala Individual (marca o dia) e a Abertura de Caixa (usa a faixa "Feriado" de Horários Empresa no dia do feriado).
+ * A janela segue o padrão linha por linha da Nova Transferência. Regras em feriados-dominio.js (testadas).
+ */
+(function () {
+  'use strict';
+  const A = window.CicluzAcessos; const U = window.CicluzComprasUI; const F = window.CicluzFeriadosDominio;
+  if (!A || !U || !F) return;
+  const { el, entrada } = U;
+  const cores = { cor: A.COR, corTexto: A.COR_TEXTO };
+  const J = () => window.CicluzJornada;
+  const lista = () => (J() ? J().feriados() : []);
+  const dataBR = (iso) => window.CicluzDateFields.display(iso);
+  const diaDaSemana = (iso) => { const H = window.CicluzHorariosEmpresaDominio; return H && F.dataValida(iso) ? H.nomeDoDia(String(new Date(iso + 'T12:00:00').getDay())) : ''; };
+  const CALENDARIO = '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>';
+
+  function editar(item) {
+    const { linha, quadro, secao, abreAoTocarNaLinha, linhaDe } = window.CicluzTransferencias.pecas;
+    U.dialogo({
+      titulo: item ? 'Editar feriado' : 'Novo feriado', ...cores, classe: 'compras-form-padrao transferencia-tela', rotuloSalvar: 'Salvar',
+      montar: (form, dlg) => {
+        const repetido = dlg.querySelector('.compras-dialog-sub'); if (repetido) repetido.remove(); // o caminho já está no cabeçalho
+        const data = U.campoData({ rotulo: 'Data do feriado *', valor: item ? item.date : '' });
+        const nome = entrada('text', item ? item.name : '', { placeholder: 'Ex.: Natal', maxLength: 60, autocomplete: 'off' });
+        const linhaData = abreAoTocarNaLinha(linha('Data do feriado *', data.caixa, data.painel), data.input, data.painel);
+        const corpo = el('div', 'transferencia-corpo');
+        corpo.append(secao('Feriado', quadro(linhaData, linhaDe('Nome do feriado *', nome))),
+          U.nota('O feriado vale para a empresa toda. Em Horários Empresa, a faixa "Feriado" é a que a Abertura de Caixa usa nesta data.'));
+        form.append(corpo);
+        return { data, nome };
+      },
+      salvar: (c) => {
+        if (c.data.input.value && !c.data.valor()) return 'Confira a data: use DD/MM/AA.';
+        const novo = { id: item ? item.id : undefined, date: c.data.valor() || '', name: c.nome.value.trim() };
+        const falta = F.validar(novo, lista(), novo.id); if (falta) return falta;
+        const r = J().salvarFeriado(novo);
+        if (!r.ok) return r.erro || 'Não foi possível salvar. Tente de novo.';
+        U.avisar('Feriado salvo.'); render(); return undefined;
+      },
+    });
+  }
+  function cancelar(item) {
+    U.confirmar('Cancelar feriado', item.name + ' em ' + dataBR(item.date) + ' deixa de valer. O registro não é apagado.', 'Cancelar feriado', () => {
+      if (!J().cancelarFeriado(item.id)) return 'Não foi possível cancelar. Tente de novo.';
+      U.avisar('Feriado cancelado.'); render(); return undefined;
+    }, cores);
+  }
+
+  let tela = null;
+  function render() {
+    if (!tela) return;
+    const itens = F.ordenados(lista());
+    const ponta = U.pontaDaLista(itens.length, itens.length + (itens.length === 1 ? ' feriado cadastrado' : ' feriados cadastrados'));
+    const sec = U.secao('Feriados', undefined, ponta);
+    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Feriado', 'Cadastrar um feriado', () => editar(null)));
+    const linhas = el('div', 'compras-lista');
+    if (!itens.length) linhas.append(U.vazio('Nenhum feriado cadastrado.', 'Cadastre a data e o nome de cada feriado da empresa.'));
+    itens.forEach((x) => {
+      linhas.append(U.linhaLista({
+        icone: CALENDARIO, titulo: x.name, detalhe: dataBR(x.date) + (diaDaSemana(x.date) ? ' · ' + diaDaSemana(x.date) : ''),
+        acoes: { rotulo: x.name, lista: linhas, aoEditar: () => editar(x), aoExcluir: () => cancelar(x) },
+      }));
+    });
+    sec.append(linhas);
+    tela.body.replaceChildren(U.nota('Datas que a empresa trata como feriado, digitadas aqui: a plataforma não traz lista de feriados. Valem para a empresa toda; a Escala Individual marca o dia e a Abertura de Caixa usa a faixa "Feriado" de Horários Empresa.'), sec);
+  }
+  function abrir() {
+    if (!tela) tela = A.criarTela({ id: 'acessos-feriados', titulo: 'Feriados', tela: 'feriados' });
+    tela.ativar();
+    render();
+  }
+  A.registrar('feriados', abrir);
+  window.CicluzFeriados = { abrir, novo: () => editar(null) };
+})();
