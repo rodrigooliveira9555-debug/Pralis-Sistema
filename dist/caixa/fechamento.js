@@ -79,7 +79,14 @@
   function resolverGerente(f) {
     if (f.gerenteOk) return;
     f.gerenteBusca = gerentes();
-    if (f.gerenteBusca.situacao === 'ok') { const g = f.gerenteBusca.candidatos[0]; f.gerente = g.name; f.gerenteId = g.id; f.gerenteOk = true; }
+    const s = f.gerenteBusca.situacao;
+    if (s === 'ok') { const g = f.gerenteBusca.candidatos[0]; f.gerente = g.name; f.gerenteId = g.id; f.gerenteOk = true; return; }
+    // Administrador (Washington, 01/12/2026): quando o organograma não resolve o gerente (conta sem colaborador, sem cargo, sem líder…), o administrador assume como gerente responsável
+    // e fecha; o administrador age como operador e gerente no Caixa. Com mais de um candidato (varios) vale a escolha normal da lista.
+    if (s !== 'varios' && C.ehAdministrador()) {
+      f.gerenteMotivoOriginal = f.gerenteBusca.motivo || '';
+      f.gerente = window.CicluzCaixaDados.usuarioLogado() || 'Administrador'; f.gerenteId = ''; f.gerenteOk = true; f.gerentePorAdministrador = true;
+    }
   }
 
   function blocoGerente(f) {
@@ -97,7 +104,8 @@
     return secao('Gerente responsável',
       quadro(linhaSituacao('Situação', f.gerenteOk ? 'Confirmado: ' + f.gerente : varios ? 'Falta escolher' : 'Sem gerente definido', f.gerenteOk ? 'positivo' : 'atencao'),
         linhaLeitura('Responsável pelo caixa', C.estado.abertura.responsavel), linhaLeitura('Gerente responsável', f.gerenteOk ? f.gerente : '—'), linhaLeitura('Corte das vendas', f.corte)),
-      U.nota('O responsável pelo caixa (R-226) é quem abriu. O gerente responsável vem do organograma: é o líder direto do cargo de quem abriu.'), ...itens);
+      U.nota('O responsável pelo caixa (R-226) é quem abriu. O gerente responsável vem do organograma: é o líder direto do cargo de quem abriu.'),
+      ...(f.gerentePorAdministrador ? [U.nota('Administrador: assume como gerente responsável porque o organograma não definiu um' + (f.gerenteMotivoOriginal ? ' (' + f.gerenteMotivoOriginal.split('. ')[0].replace(/\.$/, '') + ')' : '') + '.')] : []), ...itens);
   }
 
   /** Só com mais de uma pessoa no cargo líder: escolher numa lista (nunca digitar). */
