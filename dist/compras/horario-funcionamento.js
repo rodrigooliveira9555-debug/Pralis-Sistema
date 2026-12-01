@@ -300,5 +300,29 @@
   // itens() relê o aparelho: o horário pode ter chegado do servidor (chave sincronizada desde 29/11/2026, P-64) ou ter sido criado em outra tela.
   // novo(aoSalvar): o "cria e volta" — abre o cadastro de um horário novo por cima da tela e devolve o horário salvo. selo(h): o desenho do
   // identificador (sigla ou ícone), para as listas de escolha de outras telas. textoDaFaixa(f): "Seg a Sex 06:00–20:00".
-  window.CicluzHorarioFuncionamento = { abrir, textoDosDias, textoDaFaixa, cruzamento, converterV1, itens: () => { if (!erroLeitura) ler(); return dados.itens.slice(); }, novo: (aoSalvar) => editar(null, aoSalvar), selo: htmlIdentidade };
+  /**
+   * Cria um horário feito por código (a rotina dos caixas PDV: dist/compras/horarios-dos-caixas.js), com as mesmas regras da janela de cadastro: nome único, sigla, faixas válidas que
+   * não se cruzam. Com id que já existe, não cria nada e devolve o que já está lá. Devolve { ok, item, jaExistia } ou { ok: false, erro }.
+   */
+  function criarHorario({ id, nome, sigla, faixas }) {
+    if (!erroLeitura) ler();
+    if (id) { const ja = dados.itens.find((x) => x.id === id); if (ja) return { ok: true, item: ja, jaExistia: true }; }
+    const n = String(nome || '').trim().replace(/s+/g, ' ');
+    if (n.length < 2) return { ok: false, erro: 'Informe o nome do horário.' };
+    if (dados.itens.some((x) => mesmoNome(x.nome, n))) return { ok: false, erro: 'Já existe um horário com o nome "' + n + '".' };
+    const sg = compactar(sigla || siglaDoNome(n));
+    if (!sg) return { ok: false, erro: 'Informe a sigla do horário.' };
+    const fx = [];
+    for (const f of Array.isArray(faixas) ? faixas : []) {
+      if (!f || !Array.isArray(f.dias) || !f.dias.length || !HORA.test(String(f.abre)) || !HORA.test(String(f.fecha)) || f.abre === f.fecha) return { ok: false, erro: 'Faixa inválida.' };
+      fx.push({ id: novoId('fx'), dias: f.dias.slice(), abre: f.abre, fecha: f.fecha });
+    }
+    if (!fx.length) return { ok: false, erro: 'Inclua pelo menos uma faixa de dias e horas.' };
+    const choque = cruzamento(fx);
+    if (choque) return { ok: false, erro: 'As faixas se cruzam em ' + choque.dia + '.' };
+    const item = { id: id || novoId(), nome: n, identidade: { modo: 'sigla', sigla: sg, icone: 'relogio' }, faixas: fx, ativo: true };
+    const ok = gravar((d) => { d.itens.push({ ...item, criadoEm: new Date().toISOString() }); });
+    return ok ? { ok: true, item, jaExistia: false } : { ok: false, erro: 'Não foi possível salvar neste aparelho.' };
+  }
+  window.CicluzHorarioFuncionamento = { criarHorario, abrir, textoDosDias, textoDaFaixa, cruzamento, converterV1, itens: () => { if (!erroLeitura) ler(); return dados.itens.slice(); }, novo: (aoSalvar) => editar(null, aoSalvar), selo: htmlIdentidade };
 })();

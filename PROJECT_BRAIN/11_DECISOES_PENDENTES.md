@@ -617,3 +617,9 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 **Quem decidiu:** Washington (o Rodrigo ainda não confirmou).
 **Substitui:** a leitura minha de 01/12/2026 (feriado sem faixa de turno caía no dia da semana).
 **Efeito no código:** `faixaDoDia` e `faixaDoHorario` (Abertura de Caixa) com feriado devolvem só a faixa Feriado; a linha Feriado de Horários Empresa deve ter Manhã e Tarde (o Washington disse que sempre terá). Se não tiver, a Abertura mostra "Feriado (nome): sem horário cadastrado" e um aviso para cadastrar; o horário do dia da semana **não** aparece. Horário próprio do subgrupo sem faixa de feriado não vale no feriado: vale a linha Feriado de Horários Empresa.
+
+### P-66 — Horário de funcionamento dos caixas PDV, 01/12/2026
+**Regra:** para cada caixa PDV (1M a 4T), o horário de funcionamento tem três faixas, tiradas de Horários Empresa: a comum de segunda a sexta, a de sábado e a de feriado.
+**Quem decidiu:** Washington (o Rodrigo ainda não confirmou).
+**Substitui:** em parte a regra de 30/11/2026 ("traga o horário cadastrado em Empresa; só um PDV específico muda no subgrupo"): agora **todo** caixa PDV tem horário próprio, copiado de Horários Empresa.
+**Consequências a saber:** (1) é **cópia**: mudar Horários Empresa depois não muda os caixas; (2) domingo não está nas faixas (vale a linha Domingo de Horários Empresa); (3) só gera quando Horários Empresa está completo (cinco dias úteis, sábado e feriado, no turno); (4) com o horário próprio ligado, a Vendas dos PDVs ainda lê primeiro o início e o fim antigos do subgrupo (dúvida 5, peça 1, **ainda não feita**).
