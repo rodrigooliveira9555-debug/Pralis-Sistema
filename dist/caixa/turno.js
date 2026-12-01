@@ -346,21 +346,37 @@
 
   /* ---------- 5. Ações: nova sangria e encerrar vendas ---------- */
 
+  /**
+   * A lembrança do último lançamento (Washington, 01/12/2026): antes de fechar o caixa o operador responde "Há mais algum valor a lançar?". Sem resposta ou com "Sim", "Fechar caixa" fica travado e
+   * a tela manda lançar o que falta (sangria, recebimento ou despesa) nos blocos acima. A resposta "Não" só vale para os lançamentos que existem agora: qualquer lançamento novo, correção ou
+   * cancelamento depois dela apaga a resposta e a pergunta volta.
+   */
+  function assinaturaDosLancamentos(r) {
+    const t = C.estado.turno;
+    return C.sangriasDoCaixa().length + '|' + t.saidas.map((x) => x.id + ':' + (x.correcoes ? x.correcoes.length : 0) + (x.cancelada ? 'c' : '')).join(',') + '|' + r.recebido;
+  }
   function blocoAcoes(r) {
+    const t = C.estado.turno;
     const s = U.secao('Encerrar turno');
     const travado = r.pendentes.length > 0;
+    const assinatura = assinaturaDosLancamentos(r);
+    if (t.maisValorAssinatura !== assinatura) { t.maisValor = ''; t.maisValorAssinatura = assinatura; } // lançamento novo: a pergunta volta
     const aviso = U.nota(travado
       ? 'Fechamento travado: ' + MOTIVO_TRAVA
       : 'Confira os valores e lance tudo antes de continuar: ao fechar o caixa, as vendas e a sangria ficam bloqueadas e você segue direto para o Fechamento.');
     const acoes = el('div', 'caixa-acoes');
     const fechar = botao('Fechar caixa', Dlg.encerrar, 'btn');
-    fechar.disabled = travado;
-    if (travado) fechar.title = 'Resolva os recebimentos pendentes para fechar.';
+    const notaSim = U.nota('Lance o que falta (sangria, recebimento ou despesa) nos blocos desta tela e responda de novo.'); notaSim.hidden = t.maisValor !== 'Sim';
+    const pergunta = C.linhaEscolha('Há mais algum valor a lançar?', ['Não', 'Sim'], t.maisValor || '', (v) => { t.maisValor = v; notaSim.hidden = v !== 'Sim'; pintar(); });
+    const pintar = () => {
+      fechar.disabled = travado || t.maisValor !== 'Não';
+      fechar.title = travado ? 'Resolva os recebimentos pendentes para fechar.' : t.maisValor === 'Sim' ? 'Lance o que falta antes de fechar o caixa.' : t.maisValor !== 'Não' ? 'Responda se há mais algum valor a lançar.' : '';
+    };
+    pintar();
     acoes.append(fechar);
-    s.append(corpo(aviso, acoes));
+    s.append(corpo(C.formulario(C.grupo(null, [pergunta.no])), notaSim, aviso, acoes));
     return s;
   }
-
   // Recomeçar a demonstração volta o "Ver como" para Operador: a faixa precisa ser refeita junto.
   C.aoReiniciar(() => { if (tela) montar(); });
   C.registrar('turno', abrir);

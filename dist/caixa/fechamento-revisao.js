@@ -22,8 +22,6 @@
     if (!f.contagem.registrada) l.push('Registre a contagem do dinheiro em Vendas e gere o relatório.');
     if (!f.lacre) l.push('Informe o lacre de fechamento.');
     if (f.contagem.registrada && f.contagem.registrada.diferenca !== 0 && !f.observacao.trim()) l.push(f.contagem.registrada.diferenca < 0 ? 'Explique a falta na observação.' : 'Explique a sobra na observação.');
-    if (f.maisValor === 'Sim') l.push('Lance o valor que falta (sangria, recebimento ou despesa) no Turno do caixa e volte a este passo.');
-    else if (f.maisValor !== 'Não') l.push('Responda se há mais algum valor a lançar.');
     if (!f.gerenteOk) l.push(f.gerenteBusca && f.gerenteBusca.motivo ? 'Gerente responsável: ' + f.gerenteBusca.motivo : 'Escolha o gerente responsável.');
     if (f.maq.itens.some((i) => !i.comprovante)) l.push('Anexe o relatório de cada maquininha.');
     if (!f.folhaFechamento) l.push('Anexe a foto da folha de fechamento.');
@@ -59,10 +57,6 @@
       U.nota('Observação: máximo 500 caracteres. (No principal também dá para ditar por voz.)')));
     nos.push(K.blocoGerente(f)); // o gerente responsável mora aqui (Washington, 01/12/2026), com a escolha quando há mais de um candidato
 
-    // A pergunta "Há mais algum valor a lançar?" fica ANTES do botão de encerrar (Washington, 01/12/2026): com "Sim" o botão fica travado e a tela manda voltar aos lançamentos (Turno).
-    const notaSim = U.nota('Lance antes de fechar o que falta (sangria, recebimento ou despesa) no Turno do caixa e volte a este passo.'); notaSim.hidden = f.maisValor !== 'Sim';
-    const pergunta = linhaEscolha('Há mais algum valor a lançar?', ['Não', 'Sim'], f.maisValor || '', (v) => { f.maisValor = v; notaSim.hidden = v !== 'Sim'; if (K.fecharRefresh) K.fecharRefresh(); });
-    nos.push(secao('Último passo', quadro(pergunta.no), notaSim));
 
     // Pendências e botão são atualizados no lugar (digitar a observação não pode trocar o botão antes do clique).
     const box = el('div', 'caixa-pendencias');
