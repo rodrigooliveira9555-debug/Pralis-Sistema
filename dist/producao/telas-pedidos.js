@@ -59,7 +59,7 @@
    * equipamento principal (com "Usar"), e o bloqueio abaixo do mínimo com o "estou ciente" (motivo) para quem pode liberar.
    * Prévia: considera tudo como produção (o estoque livre é descontado só ao enviar).
    */
-  function painelMotor(produtoIds, qtd, redesenhar) {
+  function painelMotor(produtoIds, qtd, redesenhar, { unidade = () => '', pedidoId } = {}) {
     const box = el('div', 'producao-motor compras-largo'); box.setAttribute('aria-live', 'polite');
     const ciente = { marcado: false, motivo: '' };
     const quem = SV.quemLibera();
@@ -69,9 +69,14 @@
     cienteIn.onchange = () => { ciente.marcado = cienteIn.checked; motivo.style.display = cienteIn.checked ? '' : 'none'; };
     motivo.oninput = () => { ciente.motivo = motivo.value; };
     motivo.style.display = 'none';
+    let ultimoBloqueio = '';
     function atualizar() {
       const itens = produtoIds.filter((id) => qtd[id] > 0).map((id) => ({ produtoId: id, quantidade: qtd[id] }));
-      const r = SV.motorDosItens(itens);
+      // Mesma conta do envio: só o que vai ser produzido (o estoque livre da unidade sai antes).
+      const r = SV.previaDoMotor(itens, { unidadeId: unidade(), pedidoId });
+      // Mudou o bloqueio: o "estou ciente" volta a ficar desmarcado (a pessoa relê antes de liberar).
+      const bloqueioAgora = r.bloqueios.join(' ');
+      if (bloqueioAgora !== ultimoBloqueio) { ultimoBloqueio = bloqueioAgora; cienteIn.checked = false; ciente.marcado = false; motivo.style.display = 'none'; }
       const linhas = [];
       r.grupos.forEach((g) => linhas.push(el('li', g.abaixoDoMinimo ? 'producao-erro' : null, D.textoGrupoMassa(g, (v) => CD.numero(v)))));
       Object.entries(r.sugestoes).forEach(([id, s]) => {
@@ -281,9 +286,10 @@
         const area = el('div');
         let motor = null;
         const redesenhar = () => { area.replaceChildren(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() })); motor.atualizar(); };
-        motor = painelMotor(ids, qtd, redesenhar);
+        motor = painelMotor(ids, qtd, redesenhar, { unidade: () => (unidade ? unidade.value : p.unidadeId || ''), pedidoId: p.id });
+        if (unidade) unidade.addEventListener('change', () => motor.atualizar());
         area.append(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() }));
-        form.append(area, motor.box, U.nota('Quantidade vazia: o produto não vai neste pedido. Ao enviar, cada produto vira uma ordem de produção com a ficha padrão.'));
+        form.append(area, motor.box, U.nota('Quantidade vazia ou zero: o produto não vai neste pedido. Ao enviar, cada produto vira uma ordem de produção com a ficha padrão.'));
         const rod = el('div', 'compras-form-rodape');
         rod.append(botao('Cancelar este pedido', () => { form.closest('dialog').close(); U.confirmar('Cancelar pedido', 'Cancelar o pedido nº ' + p.numero + '?', 'Cancelar pedido', () => { const r = SV.cancelarPedido(p.id); if (r.erro) return r.erro; U.avisar('Pedido cancelado.'); }); }, 'btn secondary perigo-texto'));
         form.append(rod);
@@ -324,7 +330,8 @@
         const ids = produzidos.map(({ p }) => p.id);
         let motor = null;
         const redesenhar = () => { box.replaceChildren(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() })); motor.atualizar(); };
-        motor = painelMotor(ids, qtd, redesenhar);
+        motor = painelMotor(ids, qtd, redesenhar, { unidade: () => (unidade ? unidade.value : '') });
+        if (unidade) unidade.addEventListener('change', () => motor.atualizar());
         box.append(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() }));
         s2.append(box, motor.box);
         return { dia, de, ate, resp, obs, unidade, motor };

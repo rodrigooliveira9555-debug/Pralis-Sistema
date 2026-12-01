@@ -552,6 +552,48 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   }, masseiraId);
   ok(massa.ords.length === 2 && massa.ords[0][0] === 'massa_base' && massa.ords[0][1] === 'p-massa-teste' && massa.ords[0][2] === 4.68 && massa.ords[1][1] === 'p-pao-teste', 'Massa base ligada: o pedido gera antes a ordem da massa (72 × 65 g = 4,68 kg): ' + JSON.stringify(massa));
 
+  // Achados da revisão (01/12/2026), com o serviço de verdade.
+  const rev = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const S = CicluzProducaoDados; const P = S.producao; const C = CicluzComprasDados;
+    const hoje = S.hojeIso(); const saldo = () => S.produto('p-pao-teste').saldo;
+    const c0 = structuredClone(S.config('p-pao-teste'));
+    const concluir = (id) => { const o = P.dados.ordens.find((x) => x.pedidoId === id && x.origem !== 'massa_base'); o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir')); SV.lancarEstoque(); };
+    const out = {};
+    // 1a) Produto com estoque, unidade "direto da produção": o saldo não muda no fim (nada entra, nada sai).
+    SV.salvarConfig({ ...c0, comEstoque: true, conferencia: 'nenhuma', porUnidade: { 'emp-m': { comEstoque: false, conferencia: '' } } });
+    C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 10; });
+    let r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '20:00', janelaAte: '21:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
+    out.erro1 = r.erro || '';
+    concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
+    out.saldo1 = saldo();
+    // 1b) Produto sem estoque, unidade "sai do estoque": o que entra pela ordem é o que sai no abastecimento.
+    SV.salvarConfig({ ...c0, comEstoque: false, conferencia: 'nenhuma', porUnidade: { 'emp-m': { comEstoque: true, conferencia: '' } } });
+    C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
+    r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '21:00', janelaAte: '22:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
+    concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
+    out.saldo2 = saldo();
+    // 2) A prévia desconta o estoque livre como o envio: 36 livres em 72 pedidos = produzir 36 (2,34 kg), abaixo do mínimo.
+    SV.salvarConfig({ ...c0, comEstoque: true, conferencia: 'nenhuma', porUnidade: {} });
+    { const reservadoHoje = saldo() - SV.estoqueLivre('p-pao-teste'); C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 36 + reservadoHoje; }); out.livre = SV.estoqueLivre('p-pao-teste'); }
+    out.previa = SV.previaDoMotor([{ produtoId: 'p-pao-teste', quantidade: 72 }], { unidadeId: 'emp-m' }).bloqueios.length;
+    out.semEstoque = SV.motorDosItens([{ produtoId: 'p-pao-teste', quantidade: 72 }]).bloqueios.length;
+    // 5) "Produzir a massa junto" só com estoque.
+    out.massaSemEstoque = (SV.salvarConfig({ ...structuredClone(S.config('p-massa-teste')), ativo: true, comEstoque: false, gerarComPedidos: true }).erro || '');
+    // Quem libera: sem a permissão, "estou ciente" é recusado.
+    const perfil = window.CicluzSessao.perfil;
+    window.CicluzSessao.perfil = { usuarioId: 'u-sem', nome: 'Sem permissão', papel: 'usuario', permissoes: [] };
+    r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '22:00', janelaAte: '23:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m', ciente: { motivo: 'Tentativa' } });
+    window.CicluzSessao.perfil = perfil;
+    out.semPermissao = r.erro || '';
+    SV.salvarConfig({ ...c0, porUnidade: {} });
+    return out;
+  });
+  ok(rev.erro1 === '' && rev.saldo1 === 10, 'Unidade "direto da produção": o estoque termina igual (nada fantasma): ' + JSON.stringify(rev));
+  ok(rev.saldo2 === 0, 'Unidade "sai do estoque" em produto sem estoque: o que entra é o que sai (saldo 0)');
+  ok(rev.previa === 1 && rev.semEstoque === 0, 'A prévia do motor desconta o estoque livre, como o envio (o bloqueio aparece antes de enviar)');
+  ok(rev.massaSemEstoque.includes('precisa ter estoque'), 'Massa junto com os pedidos só com estoque');
+  ok(rev.semPermissao.includes('Só o administrador'), 'Sem a permissão, "estou ciente" é recusado');
+
   /* ---------- 2) Conferência em 2 etapas ---------- */
   const r2 = await p.evaluate(() => {
     const SV = CicluzProducaoServico;

@@ -372,4 +372,30 @@ t('cronograma com a equipe por cargo (pendência h da P-71)', () => {
   assert.equal(D.cronograma(semAcomp, { inicioMin: 0, equipe: { PADEIRO: 1 } }).fimMin, 30, 'máquina sozinha (sem acompanhamento) não ocupa a pessoa');
 });
 
+t('achados da revisão (01/12/2026): mínimo por batida, cozinha sem empresa, massa antes do pão, masseira certa', () => {
+  const PD = require('../dist/producao/patrimonio-dominio.js');
+  const bens = [
+    PD.normalizar({ id: 'm30', nome: 'MASSEIRA GRANDE', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'KG', minimo: 30, maximo: 40 }] }),
+    PD.normalizar({ id: 'fornoVelho', nome: 'FORNO VELHO', categoria: 'MAC', capacidade: { valor: 20, unidade: 'KG' } }),
+  ];
+  const bem = (id) => bens.find((b) => b.id === id);
+  const ficha = { produtoId: 'pao', pesoUnitarioG: 1000, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'fornoVelho' }] }, { processo: 'misturar', recursos: [{ patrimonioId: 'm30' }] }] };
+  const ctx = { ficha: () => ficha, config: () => ({}), bem, bens, nome: () => 'PÃO' };
+  // 41 kg numa masseira de 30 a 40: 2 batidas de 20,5 kg, cada uma abaixo do mínimo.
+  const r = D.motorDeCiclo([{ produtoId: 'pao', quantidade: 41 }], ctx);
+  assert.equal(r.grupos[0].masseira.nome, 'MASSEIRA GRANDE', 'a masseira é a da etapa de misturar, não o forno antigo com capacidade em kg');
+  assert.deepEqual([r.grupos[0].batidas, r.grupos[0].kgPorBatida, r.bloqueios.length], [2, 20.5, 1]);
+  assert.match(r.bloqueios[0], /2 batidas de 20.5 kg/);
+  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 70 }], ctx).bloqueios.length, 0, '70 kg = 2 batidas de 35 kg: ok');
+  // Cozinha cadastrada antes das empresas não trava os pedidos.
+  assert.equal(D.cozinhaAtende({ modelo: 'unificada', empresaId: '', atende: [] }, 'f'), true);
+  // A ordem da massa base vai antes e o pão do mesmo pedido espera por ela.
+  const ordens = [
+    { id: 'pao', numero: 2, pedidoId: 'p1', janelaDe: '06:00', etapas: [{ numero: 1, processo: 'assar', tempo: 20, recursos: [{ patrimonioId: 'forno' }] }] },
+    { id: 'massa', numero: 1, pedidoId: 'p1', origem: 'massa_base', janelaDe: '06:00', etapas: [{ numero: 1, processo: 'misturar', tempo: 15, recursos: [{ patrimonioId: 'm30' }] }] },
+  ];
+  const cr = D.cronograma(ordens, { inicioMin: 0 });
+  assert.deepEqual([cr.fimPorOrdem.massa, cr.linhas.find((l) => l.ordemId === 'pao').inicioMin, cr.fimPorOrdem.pao], [15, 15, 35]);
+});
+
 console.log('producao-dominio: ' + n + ' grupos de verificação ok');

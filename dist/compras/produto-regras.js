@@ -127,11 +127,12 @@
    */
   function csvPrecosPorCanal(produtos, canais) {
     const n = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? '' : Number(v).toFixed(2).replace('.', ','));
-    const t = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    // Texto que começa com = + - @ vira fórmula no Excel: entra com apóstrofo na frente.
+    const t = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const cab = ['Código interno', 'Código de barras', 'Descrição', 'Custo unitário', 'V. Venda', ...canais.map((c) => 'Preço ' + c.nome)];
     const linhas = (produtos || []).map((p) => {
-      const custoUn = (Number(p.custo) || 0) / (Number(p.qtdEmbalagem) || 1);
-      return [t(p.codigoInterno), t(p.codigoBarras), t(p.descricao || p.nomeCatalogo), n(custoUn), n(p.precoVenda), ...canais.map((c) => n(precoNoCanal(p, c.id)))].join(';');
+      const custoUn = p.custo == null || p.custo === '' ? null : (Number(p.custo) || 0) / (Number(p.qtdEmbalagem) || 1);
+      return [t(p.codigoInterno), t(p.codigoBarras), t(p.descricao || p.nomeCatalogo), n(custoUn), n(p.precoVenda), ...canais.map((c) => { const v = precoNoCanal(p, c.id); return n(v > 0 ? v : null); })].join(';');
     });
     return '\uFEFF' + [cab.map(t).join(';'), ...linhas].join('\r\n') + '\r\n';
   }
