@@ -39,6 +39,7 @@
     // A janela do grupo de vendas acompanha as datas: é recalculada aqui, com o horário do caixa de cada dia do período.
     const jg = f.grupoId ? janelaDoGrupo(f.grupoId, f.dataInicio, f.dataFim) : null;
     ['horaInicio', 'horaFim', 'janelaInicio', 'janelaFim', 'pdvId', 'formaPagamentoId', 'turnoId', 'status', 'produto'].forEach((k) => { if (jg && (k === 'janelaInicio' || k === 'janelaFim')) return; if (f[k]) p.set(k, f[k]); });
+    estado.janelaAplicada = jg || null; // a tela mostra qual janela foi usada
     if (jg) { p.set('janelaInicio', jg.inicio); p.set('janelaFim', jg.fim); }
     Object.entries(extra).forEach(([k, v]) => { if (v === null) p.delete(k); else p.set(k, String(v)); });
     return p;
@@ -63,6 +64,7 @@
     estado.erro = '';
     try {
       const f = estado.filtro;
+      await resolverPrimeiraVenda(); // a primeira venda do PDV (um dia só) entra na janela do grupo, como na Abertura
       const pdvsAtivos = estado.opcoes.pdvs.filter((p) => p.ativo);
       const [vendas, totais, canceladas, ...porPdv] = await Promise.all([
         api('/vendas-pdv?' + params({ ordem: estado.ordem, page: estado.pagina, pageSize: estado.porPagina })),
@@ -113,6 +115,34 @@
    * A janela diária que vai à API para o período escolhido: do primeiro "abre" ao último "fecha" entre os dias do período (a API aceita UMA janela para todos os dias).
    * Num dia só é exatamente o horário daquele dia (com feriado); em vários dias é a mais larga entre eles. Sem horário em nenhum dia, null (consulta o dia inteiro).
    */
+  /** A primeira venda do PDV do grupo escolhido, lida para a data do filtro (só com UM dia): { chave: 'grupo|data', hora: 'HH:MM:SS' } ou vazio. */
+  estado.primeiraVenda = { chave: '', hora: '' };
+  /** O piso do turno: no turno da TARDE (1T), o fechamento do turno da MANHÃ do mesmo PDV (1M) no dia, em minutos; a primeira venda vale a partir do minuto seguinte (como o caixa anterior na Abertura). */
+  function pisoDoTurno(grupoId, dataIso) {
+    const RP = window.CicluzCaixaPrimeiraVendaRegras; if (!RP) return null;
+    const alvo = (hierarquia().vendas || []).flatMap((g) => (g.children || []).map((s) => ({ g, s }))).find((x) => x.s.id === grupoId); if (!alvo) return null;
+    const m = /^([1-9])T$/i.exec(String(alvo.s.name).trim()); if (!m) return null;
+    const manha = (alvo.g.children || []).find((s) => String(s.name).trim().toUpperCase() === m[1] + 'M'); if (!manha) return null;
+    const HF = window.CicluzHorarioFuncionamento; const horarios = new Map((HF ? HF.itens() : []).map((x) => [x.id, x]));
+    const f = faixaDoSubgrupoNoDia(manha, horarios, new Date(dataIso + 'T12:00:00'));
+    return f ? RP.min(f.fecha) : null;
+  }
+  async function resolverPrimeiraVenda() {
+    const f = estado.filtro; estado.primeiraVenda = { chave: '', hora: '' };
+    if (!f.grupoId || f.dataInicio !== f.dataFim) return; // com vários dias a API só aceita uma janela: vale o horário do caixa
+    const g = gruposDeVendas().find((x) => x.id === f.grupoId); const RP = window.CicluzCaixaPrimeiraVendaRegras;
+    if (!g || !g.pdv || !RP) return;
+    try {
+      const q = new URLSearchParams({ pdvNome: g.pdv.nome, data: f.dataInicio });
+      const piso = pisoDoTurno(f.grupoId, f.dataInicio);
+      const depois = RP.apartirDe(piso); if (depois) q.set('apartirDe', depois);
+      const r = await api('/vendas-pdv/primeira?' + q.toString());
+      let hora = r && r.dataVenda ? RP.horaDeInstante(r.dataVenda) : '';
+      // Nunca antes do minuto seguinte ao fechamento do turno anterior (o mesmo piso da Abertura), mesmo que a rota devolva uma venda mais cedo.
+      if (hora && piso !== null && RP.seg(hora) < (piso + 1) * 60) hora = RP.hhmmss((piso + 1) * 60);
+      estado.primeiraVenda = { chave: f.grupoId + '|' + f.dataInicio, hora };
+    } catch (e) { /* sem a primeira venda (rota fora do ar ou sem permissão): vale o horário do caixa */ }
+  }
   function janelaDoGrupo(grupoId, dataInicio, dataFim) {
     const alvo = (hierarquia().vendas || []).flatMap((g) => g.children || []).find((s) => s.id === grupoId); if (!alvo) return null;
     const HF = window.CicluzHorarioFuncionamento; const horarios = new Map((HF ? HF.itens() : []).map((x) => [x.id, x]));
@@ -123,7 +153,11 @@
       const f = faixaDoSubgrupoNoDia(alvo, horarios, d); if (!f) continue;
       if (!abre || f.abre < abre) abre = f.abre; if (!fecha || f.fecha > fecha) fecha = f.fecha;
     }
-    return abre && fecha ? { inicio: abre, fim: fecha } : null;
+    if (!abre || !fecha) return null;
+    // Um dia só e com primeira venda do PDV: o início é ela (a mesma regra da Abertura); senão, o horário do caixa.
+    const RP = window.CicluzCaixaPrimeiraVendaRegras; const pv = estado.primeiraVenda;
+    if (RP && dataInicio === dataFim && pv && pv.chave === grupoId + '|' + dataInicio && pv.hora) { const j = RP.janelaDoTurno({ abre, fecha, primeira: pv.hora }); return { inicio: j.inicio, fim: j.fim, daPrimeiraVenda: j.daPrimeiraVenda, primeiraVenda: pv.hora }; }
+    return { inicio: abre, fim: fecha, daPrimeiraVenda: false, primeiraVenda: '' };
   }
   /** Subgrupos de caixa que só têm o computador antigo (VND - Computadores) e nenhum bem do Patrimônio: precisam ser ligados a um bem. */
   function subgruposSoComComputador() {

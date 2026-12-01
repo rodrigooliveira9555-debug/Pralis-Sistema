@@ -104,6 +104,8 @@
       grade.append(numeroGrande('Canceladas', numero(c.quantidade), c.quantidade ? moeda(c.totalGeral) + ' dentro do total' : '', c.quantidade ? 'negativo' : ''));
     }
     s.append(corpo(grade));
+    const ja = estado.janelaAplicada;
+    if (ja) s.append(corpo(U.nota('Janela do caixa: ' + ja.inicio + ' às ' + ja.fim + (ja.daPrimeiraVenda ? ' (o início é a primeira venda do PDV, às ' + ja.primeiraVenda + '; o fim é o horário do caixa).' : estado.filtro.dataInicio === estado.filtro.dataFim ? ' (horário do caixa: o PDV não tem venda neste turno para marcar o início).' : ' (horário do caixa; em vários dias vale a janela mais larga e a primeira venda não entra).'))));
     if (estado.filtro.formaPagamentoId) s.append(corpo(U.nota('Com um tipo de pagamento escolhido, o total é só a parte paga nele (como no Sistema Pralis).')));
     return s;
   }

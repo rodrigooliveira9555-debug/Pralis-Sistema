@@ -49,4 +49,13 @@ ok(() => { // a partir de quando pedir à API
   assert.equal(R.apartirDe(null), '');
   assert.equal(R.apartirDe(undefined), '');
 });
+ok(() => { // janela da Vendas dos PDVs: início = primeira venda do PDV (se existe); fim = fecha do horário do caixa
+  assert.deepEqual(R.janelaDoTurno({ abre: '06:00', fecha: '13:59', primeira: '06:13:48' }), { inicio: '06:13', fim: '13:59', daPrimeiraVenda: true });
+  assert.deepEqual(R.janelaDoTurno({ abre: '06:00', fecha: '13:59', primeira: '05:50:02' }), { inicio: '05:50', fim: '13:59', daPrimeiraVenda: true }); // antes do abre: vale a primeira venda
+  assert.deepEqual(R.janelaDoTurno({ abre: '06:00', fecha: '13:59', primeira: '' }), { inicio: '06:00', fim: '13:59', daPrimeiraVenda: false }); // sem venda: o horário do caixa
+  assert.deepEqual(R.janelaDoTurno({ abre: '06:00', fecha: '13:59', primeira: null }), { inicio: '06:00', fim: '13:59', daPrimeiraVenda: false });
+  assert.deepEqual(R.janelaDoTurno({ abre: '06:00', fecha: '13:59', primeira: 'lixo' }), { inicio: '06:00', fim: '13:59', daPrimeiraVenda: false });
+  assert.deepEqual(R.janelaDoTurno({ abre: '06:00', fecha: '13:59', primeira: '14:10:00' }), { inicio: '06:00', fim: '13:59', daPrimeiraVenda: false }); // primeira venda depois do fecha: o PDV não vendeu no turno
+  assert.deepEqual(R.janelaDoTurno({ abre: '13:59', fecha: '22:00', primeira: '14:02:30' }), { inicio: '14:02', fim: '22:00', daPrimeiraVenda: true }); // turno da tarde
+});
 console.log('caixa-primeira-venda-regras: ' + n + ' grupos de verificação ok');

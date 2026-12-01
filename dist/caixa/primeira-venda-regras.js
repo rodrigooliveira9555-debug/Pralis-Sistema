@@ -45,5 +45,18 @@
   /** A hora a partir da qual pedir a primeira venda à API: o minuto seguinte ao fechamento do caixa anterior; vazio se não houve. */
   const apartirDe = (piso) => (piso === null || piso === undefined ? '' : hhmm(piso + 1));
 
-  return { horaValida, min, seg, hhmm, hhmmss, horaDeInstante, horaDeAbertura, apartirDe };
+  /**
+   * A janela de horário de um caixa num dia, para a Vendas dos PDVs (Washington, 01/12/2026): o INÍCIO é a primeira venda do PDV, quando existe (a mesma regra da Abertura, mesmo que seja
+   * antes do "abre" do horário); sem primeira venda, o "abre" do horário do caixa. O FIM é sempre o "fecha" do horário. Se a primeira venda cair depois do fim (o PDV não vendeu no turno),
+   * vale o horário do caixa inteiro. Devolve { inicio, fim, daPrimeiraVenda } com horas "HH:MM".
+   */
+  function janelaDoTurno({ abre, fecha, primeira }) {
+    if (horaValida(primeira)) {
+      const inicio = hhmm(Math.floor(seg(primeira) / 60));
+      if (inicio <= fecha) return { inicio, fim: fecha, daPrimeiraVenda: true };
+    }
+    return { inicio: abre, fim: fecha, daPrimeiraVenda: false };
+  }
+
+  return { horaValida, min, seg, hhmm, hhmmss, horaDeInstante, horaDeAbertura, apartirDe, janelaDoTurno };
 }));
