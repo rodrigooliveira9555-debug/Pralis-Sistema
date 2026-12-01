@@ -646,7 +646,7 @@ Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Re
 6. **Correção ou cancelamento de lançamento do turno:** só o administrador, ciente de que foi lançado errado; o administrador age como operador e gerente.
 7. **Hora de abertura:** a da primeira venda do PDV na API; sem venda, a hora do sistema; **sem limite de 60 minutos** (a R-224 deixa de valer).
 8. **Alerta de comanda:** acima da média das comandas pagas do dia, sem margem.
-9. **Fechamento sem conta ligada a colaborador:** bloqueia, sem caminho alternativo.
+9. **Fechamento sem conta ligada a colaborador:** bloqueia, **exceto para o administrador**, que assume como gerente responsável (decidido pelo Washington em 01/12/2026 por travar os testes; ver "Fechamento: administrador assume como gerente" abaixo).
 10. **Administrador nunca é conta de posto** (o servidor recusa).
 11. **Casos do P-52:** o 3293 não foi fechamento parcial; o PDV 4 pode ser de suporte (abrir sem vender é normal).
 
@@ -672,3 +672,9 @@ Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Re
 **Regra:** na Vendas dos PDVs, com um dia só e um grupo de vendas escolhido, o **início** da janela é a **primeira venda do PDV** no dia (como na Abertura); sem venda, o "abre" do horário do caixa; o **fim** é o "fecha" do horário do caixa. **Quem decidiu:** Washington (o Rodrigo ainda não confirmou).
 **Leituras minhas, a confirmar:** (1) no turno da **tarde** o piso é o "fecha" do turno da **manhã** do mesmo PDV (a Vendas dos PDVs não conhece o fechamento do caixa anterior, que é do Caixa); (2) em **vários dias** não se usa a primeira venda (a API aceita uma janela só, igual para todos os dias); (3) primeira venda **depois** do "fecha" vale o horário inteiro.
 **Rota usada:** `/api/vendas-pdv/primeira` (a mesma da Abertura; vale para quem tem "vendas_pdv_visualizar"). Rota fora do ar ou sem permissão: vale o horário do caixa, sem erro.
+
+### P-66 — Fechamento: administrador assume como gerente, 01/12/2026
+**Regra:** no Fechamento, se o organograma não resolve o gerente responsável e a sessão é de **administrador**, o administrador assume como gerente responsável e o fechamento segue. **Quem decidiu:** Washington (a trava estava travando os testes); o Rodrigo ainda não confirmou.
+**Substitui:** em parte a resposta da pergunta 9 de 30/11/2026 ("não há caminho alternativo de fechamento"): continua valendo para quem **não** é administrador.
+**Efeito:** `resolverGerente` (`caixa/fechamento.js`): `gerentePorAdministrador`, `gerente` = nome do administrador logado, `gerenteId` vazio; a revisão final e o registro do fechamento mostram esse nome; a tela avisa o motivo original. O administrador age como operador e gerente no Caixa (decisão de 30/11/2026).
+**Leitura minha, a confirmar:** vale para **qualquer** elo que falte no organograma (não só conta sem colaborador); com **mais de um** candidato continua a escolha da lista.
