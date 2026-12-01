@@ -191,10 +191,11 @@
    * mínimo e máximo por ciclo; tempo por ciclo ou por unidade. Ex.: masseira 3 a 40 kg; forno turbo até 8 assadeiras 60x70 (ou 16 de
    * 35x70, pela equivalência); divisora 30 pedaços de 20 a 100 g. O bem gravado antes com uma "capacidade" é lido como um ciclo por
    * batida (máximo = a capacidade) até ser editado; ao salvar, a tela grava só os ciclos. */
-  const TIPOS_CICLO = [['discreto', 'Por batida ou fornada'], ['continuo', 'Contínuo (por tempo)']];
+  const TIPOS_CICLO = [['discreto', 'Batida/fornada'], ['continuo', 'Contínuo']];
   const UNIDADES_CICLO = [['KG', 'kg'], ['G', 'g'], ['LT', 'litro'], ['UN', 'unidade'], ['UTS', 'utensílio']];
   const TEMPO_POR = [['ciclo', 'por ciclo'], ['unidade', 'por unidade']];
-  const numOuNulo = (v) => (v == null || txt(v) === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  // Vazio = null; texto que não é número fica NaN para a validação avisar (não some em silêncio).
+  const numOuNulo = (v) => (v == null || txt(v) === '' ? null : Number(v));
   function normalizarCiclo(c) {
     const o = c && typeof c === 'object' ? c : {};
     const unidade = naLista(UNIDADES_CICLO, o.unidade) ? o.unidade : '';
@@ -216,6 +217,7 @@
   /** Mensagem do primeiro problema do ciclo ('' = em ordem). n = posição (1, 2…) para a mensagem. */
   function validarCiclo(c, { bens = [], n = 1 } = {}) {
     const q = 'Ciclo ' + n + ': ';
+    if (['minimo', 'maximo', 'tempoMin', 'pesoPecaMinG', 'pesoPecaMaxG'].some((k) => Number.isNaN(c[k]))) return q + 'confira os números (use vírgula para decimais).';
     if (!naLista(TIPOS_CICLO, c.tipo)) return q + 'escolha o tipo.';
     if (!c.unidade) return q + 'escolha a unidade.';
     if (c.unidade === 'UTS') {

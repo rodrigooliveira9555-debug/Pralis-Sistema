@@ -36,6 +36,12 @@ manda para o local de produção certo. Interface simples (perguntas sim/não), 
 - **F1 — Ciclos dos equipamentos e equivalência dos utensílios (Patrimônio).** O bem de produção passa de uma capacidade para uma
   lista de ciclos; o utensílio ganha "1 deste = N daquele". Sem migração em massa: o bem antigo com `capacidade` é lido como um ciclo
   (por batida, mesma unidade, máximo = a capacidade) até ser editado; ao salvar, grava só `ciclos`.
+  **Feita (01/12/2026):** no cadastro do bem de produção, "Ciclos de produção" com Adicionar/Excluir ciclo (tipo Batida/fornada ou
+  Contínuo; unidade kg, g, litro, unidade ou utensílio; mínimo, máximo, tempo por ciclo ou por unidade; peso do pedaço quando a unidade é
+  unidade); no utensílio, "Equivalência com outros utensílios" (1 deste vale N daquele; vale nos dois sentidos). Regras em
+  `dist/producao/patrimonio-dominio.js` (`ciclosDoBem`, `validarCiclo`, `fatorUtensilio`, `maximoNoUtensilio`, `textoCiclo`); os lotes da
+  Produção leem o primeiro ciclo por batida em peso ou unidade (`dominio.js capacidadeDoBem`). O ciclo em utensílio e o contínuo ficam
+  guardados para o motor (F5).
 - **F2 — Locais e vínculos:** tipo do local (venda/exposição, produção), local de produção no produto, unidade (empresa) do local, regra
   por vínculo (transferência × compra e venda — só a configuração; documento fiscal fica fora).
 - **F3 — Ficha técnica:** massa base (ficha que usa produto intermediário), peso unitário, equipamento principal, cargo "um OU outro",

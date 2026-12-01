@@ -107,8 +107,20 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await preencherBloco1(d, { grupo: 'ret-g0|ret-g0s3', tipo: 'Masseira', plaqueta: 'T-001', descricao: 'Masseira 40 kg' });
   await d.getByLabel('Categoria', { exact: true }).selectOption('MAC');
   await d.locator('.account-status:has-text("utilizado na produção") .account-status-switch').click();
-  await d.getByLabel('Quantidade da capacidade', { exact: true }).fill('40');
-  await d.getByLabel('Unidade de medida da capacidade', { exact: true }).selectOption('KG');
+  // Ciclos de produção (P-71 F1, 01/12/2026): lista com "Adicionar ciclo"; a masseira faz de 3 a 40 kg por batida em 12 min.
+  await d.getByRole('button', { name: 'Adicionar ciclo' }).click();
+  const ciclo1 = d.locator('fieldset:has(> legend:text-is("Ciclo 1"))');
+  await ciclo1.getByLabel('Unidade *', { exact: true }).selectOption('KG');
+  await ciclo1.getByLabel('Mínimo por ciclo', { exact: true }).fill('3');
+  await ciclo1.getByLabel('Máximo por ciclo *', { exact: true }).fill('40');
+  await ciclo1.getByLabel('Tempo (minutos)', { exact: true }).fill('12');
+  ok((await ciclo1.locator('[aria-live]').textContent()) === 'Por batida/fornada: 3 a 40 kg · 12 min por ciclo', 'O ciclo se resume numa linha enquanto é preenchido');
+  await ciclo1.getByLabel('Tipo do ciclo *', { exact: true }).selectOption('continuo');
+  ok(await ciclo1.getByLabel('Quanto produz no tempo *', { exact: true }).isVisible() && await ciclo1.getByLabel('Em quantos minutos *', { exact: true }).isVisible() && await ciclo1.getByLabel('O tempo vale', { exact: true }).isHidden(), 'Contínuo: pede quanto produz em quantos minutos');
+  await ciclo1.getByLabel('Tipo do ciclo *', { exact: true }).selectOption('discreto');
+  await ciclo1.getByLabel('Unidade *', { exact: true }).selectOption('UTS');
+  ok(await ciclo1.getByLabel('Utensílio *', { exact: true }).isVisible(), 'Ciclo em utensílio pede qual utensílio');
+  await ciclo1.getByLabel('Unidade *', { exact: true }).selectOption('KG');
   await abrirBloco(d, 'Informar dados técnicos?');
   // Energia e consumo ficam no bloco 2 (Dados técnicos).
   await d.getByLabel('Tipo de Energia', { exact: true }).selectOption('gas');
@@ -127,7 +139,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await d.getByLabel('Comprimento (cm)', { exact: true }).fill('68');
   await salvar(p); await fechado(p);
   const bens = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens);
-  ok(bens.length === 2 && bens[0].nome === 'MASSEIRA 40 KG' && bens[0].capacidade.valor === 40 && bens[0].consumoHora === 3.5, 'Bem salvo com capacidade e consumo (nome em maiúsculas)');
+  ok(bens.length === 2 && bens[0].nome === 'MASSEIRA 40 KG' && bens[0].ciclos.length === 1 && bens[0].ciclos[0].maximo === 40 && bens[0].ciclos[0].minimo === 3 && bens[0].ciclos[0].tempoMin === 12 && bens[0].capacidade == null && bens[0].consumoHora === 3.5, 'Bem salvo com o ciclo (3 a 40 kg, 12 min), sem a capacidade de antes, e com o consumo (nome em maiúsculas)');
   ok(bens[0].ativo === true && bens[0].situacaoPatrimonial === 'ativo', 'Bem novo fica ativo (a Produção só escolhe bens ativos)');
   ok(await p.locator('#producao-patrimonio .compras-linha.grade-patrimonio:not(.compras-linha-cabecalho)').count() === 2, 'Lista mostra os 2 bens');
   const masseiraId = bens[0].id;
@@ -177,7 +189,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await salvar(p); await fechado(p);
   let masseira = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens[0]);
   ok(masseira.pecas.length === 1 && masseira.pecas[0].nome === 'CORREIA' && masseira.pecas[0].ultimaTroca === '2026-06-20' && masseira.pecas[0].intervaloMeses === 6 && masseira.pecas[0].proximaTroca === '2026-12-20' && masseira.pecas[0].id && masseira.pecas[0].quantidade === 1, 'Peça salva com id, nome, quantidade e data da substituição');
-  ok(masseira.revisao.proxima === '2020-01-15' && masseira.capacidade.valor === 40 && masseira.consumoHora === 3.5, 'Revisão salva sem perder o que o bem já tinha');
+  ok(masseira.revisao.proxima === '2020-01-15' && masseira.ciclos[0].maximo === 40 && masseira.consumoHora === 3.5, 'Revisão salva sem perder o que o bem já tinha');
   ok(masseira.audio && masseira.audio.id && masseira.audio.seconds >= 1 && await p.evaluate(async (id) => !!(await CicluzDocuments.files.get(id)), masseira.audio.id), 'Áudio guardado no aparelho e referenciado pelo bem');
   ok((await p.locator('#producao-patrimonio .compras-linha', { hasText: 'MASSEIRA' }).locator('.compras-situacao').textContent()) === 'Manutenção vencida', 'Lista avisa a revisão vencida');
   // Recarrega: tudo continua lá, e o áudio pode ser ouvido ou descartado
