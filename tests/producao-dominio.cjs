@@ -262,4 +262,40 @@ t('locais de produção e regra por vínculo (P-71 F2)', () => {
   assert.equal(D.regrasVinculo({ franquia: '' }).franquia, '');
 });
 
+t('ficha inteligente: massa base, peso, equipamento principal e avisos pelos ciclos (P-71 F3, exemplos da especificação)', () => {
+  const PD = require('../dist/producao/patrimonio-dominio.js');
+  const bens = [
+    PD.normalizar({ id: 'u60', nome: 'ASSADEIRA 60X70', categoria: 'UTS', equivalencias: [{ utensilioId: 'u35', quantidade: 2 }] }),
+    PD.normalizar({ id: 'u35', nome: 'ASSADEIRA 35X70', categoria: 'UTS' }),
+    PD.normalizar({ id: 'forno', nome: 'FORNO TURBO', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'u60', minimo: 0.5, maximo: 8, tempoMin: 25 }] }),
+    PD.normalizar({ id: 'masseira', nome: 'MASSEIRA', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'KG', minimo: 3, maximo: 40 }] }),
+    PD.normalizar({ id: 'divisora', nome: 'DIVISORA', categoria: 'MAC', ciclos: [{ tipo: 'discreto', unidade: 'UN', maximo: 30, pesoPecaMinG: 20, pesoPecaMaxG: 100 }] }),
+  ];
+  const bem = (id) => bens.find((b) => b.id === id);
+  const etapa = (recursos, ingredientes = []) => ({ processo: 'forno', ingredientes, recursos });
+  // Pão de sal: 30 un de 65 g por assadeira 60x70 (5 × 6); forno de 8 assadeiras = 240 un = 15,6 kg por fornada.
+  const formato60 = { utensilioId: 'u60', colunas: 5, linhas: 6 };
+  const pao = { produtoId: 'p-pao', nome: 'Do zero', quantidadeBase: 240, pesoUnitarioG: 65, massaBaseId: 'p-massa', etapas: [etapa([{ patrimonioId: 'masseira', tempoMin: 15, acompanhamento: 1 }, { patrimonioId: 'forno', tempoMin: 25, acompanhamento: 0, principal: true }], [{ produtoId: 'p-massa', quantidade: 15.6, unidade: 'KG' }])] };
+  assert.equal(D.validarFicha(pao), '');
+  assert.equal(D.massaDaBase(pao), 15.6);
+  assert.equal(D.capacidadeDoPrincipal(pao, { bem, formato: formato60, bens }).unidades, 240);
+  // Mesmo forno, produto na assadeira 35x70 (15 un): pela equivalência, 16 assadeiras = 240 un.
+  assert.equal(D.capacidadeDoPrincipal(pao, { bem, formato: { utensilioId: 'u35', colunas: 3, linhas: 5 }, bens }).unidades, 240);
+  // Principal em peso (masseira 40 kg): 40 000 g ÷ 65 g = 615 un.
+  const comMasseira = { ...pao, etapas: [etapa([{ patrimonioId: 'masseira', tempoMin: 15, acompanhamento: 1, principal: true }], pao.etapas[0].ingredientes)] };
+  assert.equal(D.capacidadeDoPrincipal(comMasseira, { bem, bens }).unidades, 615);
+  assert.deepEqual(D.avisosDaFicha(pao, { bem }), []);
+  // Avisos: abaixo do mínimo da masseira, acima do máximo, peso fora da divisora, massa base fora dos ingredientes.
+  assert.match(D.avisosDaFicha({ ...pao, quantidadeBase: 30 }, { bem }).join(' '), /abaixo do mínimo \(3 kg\)/);
+  assert.match(D.avisosDaFicha({ ...pao, quantidadeBase: 1000 }, { bem }).join(' '), /passa do máximo \(40 kg\) e vira 2 batidas/);
+  const comDivisora = { ...pao, pesoUnitarioG: 120, etapas: [etapa([{ patrimonioId: 'divisora', tempoMin: 5, acompanhamento: 1 }], pao.etapas[0].ingredientes)] };
+  assert.match(D.avisosDaFicha(comDivisora, { bem }).join(' '), /fora da faixa do pedaço \(20 a 100 g\)/);
+  assert.match(D.avisosDaFicha({ ...pao, etapas: [etapa([])] }, { bem }).join(' '), /massa base não está entre os ingredientes/);
+  // Validação: dois principais, massa base = o próprio produto, peso zero.
+  assert.match(D.validarFicha({ ...pao, etapas: [etapa([{ patrimonioId: 'forno', tempoMin: 1, acompanhamento: 0, principal: true }, { patrimonioId: 'masseira', tempoMin: 1, acompanhamento: 1, principal: true }])] }), /um só equipamento principal/);
+  assert.match(D.validarFicha({ ...pao, massaBaseId: 'p-pao' }), /massa base é outro produto/);
+  assert.match(D.validarFicha({ ...pao, pesoUnitarioG: 0 }), /peso por unidade/);
+  assert.equal(D.validarFicha({ ...pao, massaBaseId: '', pesoUnitarioG: null }), '', 'ficha antiga, sem os campos novos, continua válida');
+});
+
 console.log('producao-dominio: ' + n + ' grupos de verificação ok');

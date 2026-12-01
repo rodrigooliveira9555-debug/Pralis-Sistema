@@ -52,7 +52,11 @@ manda para o local de produção certo. Interface simples (perguntas sim/não), 
   e loja parceira = compra e venda; grupo e associado a definir). O produto da Produção ganhou **Local de produção**. Mínimo/máximo só no
   Compras (decisão 6). Pedido entre unidades usando a regra fica para a F4. Texto do plano de antes: tipo do local (venda/exposição, produção), local de produção no produto, unidade (empresa) do local, regra
   por vínculo (transferência × compra e venda — só a configuração; documento fiscal fica fora).
-- **F3 — Ficha técnica:** massa base (ficha que usa produto intermediário), peso unitário, equipamento principal, cargo "um OU outro",
+- **F3 — Ficha técnica:** **Feita (01/12/2026):** bloco "Massa e peso" (massa base = produto intermediário; peso por unidade cru, sugerido
+  pela gramatura do produto); em cada equipamento da etapa, o ciclo dele aparece ao escolher, a chave "Equipamento principal (gargalo)"
+  (um só por ficha) e "Ou também (cargo)"; o Resumo mostra a massa da quantidade-base, "1 assadeira = N un × g = kg de massa", quanto
+  o principal faz por ciclo (com a equivalência das assadeiras) e os avisos pelos ciclos (peso fora da divisora, massa abaixo do mínimo
+  ou acima do máximo da masseira, massa base fora dos ingredientes). Só avisa: bloquear e arredondar é do motor (F5). Texto do plano: massa base (ficha que usa produto intermediário), peso unitário, equipamento principal, cargo "um OU outro",
   validação pelos ciclos.
 - **F4 — Pedido, estoque e ordem:** destino do pedido, modelo com/sem estoque por produto e loja, assistente sim/não.
 - **F5 — Motor de ciclo** (itens 1 a 6 do motor).
