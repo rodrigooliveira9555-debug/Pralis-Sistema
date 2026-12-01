@@ -49,7 +49,7 @@
     const proprio = C.horarioDoSubgrupo(sub);
     const feriado = C.feriadoDeHoje();
     const faixa = proprio ? proprio.faixa : R.faixaDoDia(C.horariosEmpresa(), new Date(), p.letra, Boolean(feriado));
-    return { nome, doCadastro: Boolean(doCadastro), faixa, doSubgrupo: proprio ? proprio.nome : '', feriado: faixa && faixa.doFeriado && feriado ? feriado.name : '' };
+    return { nome, doCadastro: Boolean(doCadastro), faixa, doSubgrupo: proprio ? proprio.nome : '', feriado: feriado ? feriado.name : '' };
   }
   const limparMalote = () => Object.assign(estado, { lacre: '', encontrado: false, conferido: null, dinheiro: '', moedas: '', motivo: '', erroLacre: '' });
   const operador = () => C.usuarioLogado() || 'Usuário não identificado';
@@ -181,7 +181,8 @@
     }
     if (hw && !hw.doCadastro) notas.push(U.nota('O subgrupo ainda não tem computador cadastrado: vale o PDV da conta (' + p.pdv + '). Cadastre em Entradas › Cadastros Geral › VND - Grupos de Vendas › subgrupo.'));
     if (hw && hw.doSubgrupo) notas.push(U.nota('O horário vem do próprio subgrupo (' + hw.doSubgrupo + '), não de Horários Empresa.'));
-    if (hw && !hw.faixa) notas.push(U.nota('Sem horário da ' + p.turno + ' para ' + nomeDoDia(new Date()).toLocaleLowerCase('pt-BR') + ' em Configurações › Empresa › Horários Empresa: o horário de funcionamento fica sem hora.'));
+    if (hw && !hw.faixa) notas.push(U.nota(hw.feriado ? 'Hoje é feriado (' + hw.feriado + ') e a linha Feriado de Horários Empresa não tem horário da ' + p.turno + ': cadastre em Configurações › Empresa › Horários Empresa. No feriado não vale o horário do dia da semana.'
+      : 'Sem horário da ' + p.turno + ' para ' + nomeDoDia(new Date()).toLocaleLowerCase('pt-BR') + ' em Configurações › Empresa › Horários Empresa: o horário de funcionamento fica sem hora.'));
     if (p) notas.push(U.nota('A hora de abertura é a da primeira venda do PDV, lida da API de vendas (VND - API Vendas Geral TNP / CREARE), mesmo que seja antes de você confirmar; sem venda do PDV na API, vale a hora atual. As vendas do PDV a partir dela entram neste caixa. Não há ajuste manual.'));
     notas.push(U.nota('A maquininha é obrigatória para o relatório final deste turno; escolhida ela, aparece o lacre do malote.' + (maqs.length ? '' : ' Cadastre as máquinas em Entradas › Cadastros Geral › VND - Tipos de Operadoras Cartões (etapa Cadastro das máquinas).')));
     return secao('Identificação da operação', quadro(...linhas), ...notas);
