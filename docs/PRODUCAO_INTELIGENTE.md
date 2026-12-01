@@ -58,9 +58,32 @@ manda para o local de produção certo. Interface simples (perguntas sim/não), 
   o principal faz por ciclo (com a equivalência das assadeiras) e os avisos pelos ciclos (peso fora da divisora, massa abaixo do mínimo
   ou acima do máximo da masseira, massa base fora dos ingredientes). Só avisa: bloquear e arredondar é do motor (F5). Texto do plano: massa base (ficha que usa produto intermediário), peso unitário, equipamento principal, cargo "um OU outro",
   validação pelos ciclos.
-- **F4 — Pedido, estoque e ordem:** destino do pedido, modelo com/sem estoque por produto e loja, assistente sim/não.
+- **F4 — Pedido, estoque e ordem:** **Feita (01/12/2026):** agendamento, pedido e pedido extra têm **Unidade que pede** (obrigatória
+  quando há empresas cadastradas); a cozinha do produto precisa atender a unidade; cada item guarda a cozinha e a **regra entre as
+  partes** (regra adotada: vale o vínculo da parte que não é a matriz; mesma unidade = sem regra; sem regra gravada = "a definir");
+  o produto da Produção ganhou perguntas sim/não ("Este produto tem estoque?", "Precisa de conferência no recebimento?") e o bloco
+  **Por unidade** (pede do estoque? conferência?), que vale por cima do padrão; o abastecimento usa o modelo gravado no pedido.
+- **F5 — Motor de ciclo:** **Feita (01/12/2026):** no pedido, o painel "Motor de ciclo" soma a massa por massa base, mostra as batidas
+  pela masseira (procurada na ficha da massa base, senão na do produto), sugere ciclos cheios do equipamento principal no passo do
+  produto (botão "Usar") e, abaixo do mínimo da masseira (mesmo somando a mesma massa), **bloqueia** o envio até "Estou ciente" com
+  motivo, liberado só por administrador ou quem tem "Lançar pedido e ordem de produção" (`producao_lancar`). Fica gravado no pedido.
+- **F6 — Tempo e cronograma:** **Feita (01/12/2026):** cronograma pelas etapas em sequência e um equipamento por vez (a etapa espera o
+  equipamento ficar livre), com a ordem pela janela; no Mapa de Produção, "Cronograma estimado" (início–fim, ordem, etapa, equipamento,
+  cargo); no pedido, "Pronto por volta de". Hoje começa agora; outro dia, às 05:00. **Não conta a quantidade de pessoas por cargo**
+  (não está cadastrada).
+- Texto do plano de antes (F4): destino do pedido, modelo com/sem estoque por produto e loja, assistente sim/não.
 - **F5 — Motor de ciclo** (itens 1 a 6 do motor).
 - **F6 — Tempo e cronograma.**
-- **Canais e preço (item 1)** e **3.1 nutrição** entram como entregas próprias depois de F3 (dependem da ficha).
+- **Canais e preço (item 1):** **Feito (01/12/2026):** no cadastro do produto (MER - Produtos, bloco do preço), "Preço por canal de venda":
+  um preço por subgrupo ativo de VND - Grupos de Vendas (vazio = o V. Venda); ao lado, CMV % (custo ÷ preço do canal, decisão do Zé) e
+  margem (preço ÷ custo − 1, a mesma conta da margem do produto, regra adotada). Custo = custo da embalagem ÷ quantidade da embalagem (o
+  do Compras). Guardado em `precosCanal` do produto (no servidor, dentro de `dados`). **Não há exportação/integração de produtos com
+  preço** no sistema hoje: quando houver, cada canal leva o seu preço (`precoNoCanal`).
+- Texto do plano de antes: **Canais e preço (item 1)** e **3.1 nutrição** entram como entregas próprias depois de F3 (dependem da ficha).
+
+- **3.1 Ingrediente × compra × nutrição:** **Parte feita (01/12/2026):** **marca principal** do ingrediente (entre os produtos ligados) e
+  **porção da tabela** na ficha (estimativa por 100 g e por porção, sobre o rendimento líquido, que já desconta a perda de cocção). Continua
+  **estimativa de consulta** (P-31), não rótulo oficial. **Falta:** importar a **TBCA** (aguarda o arquivo que a empresa vai baixar) e o
+  USDA (opcional); formato completo de rotulagem (açúcares, gordura trans e %VD não existem na TACO).
 
 Pontos que ainda precisam de resposta estão no doc 11 (P-71).

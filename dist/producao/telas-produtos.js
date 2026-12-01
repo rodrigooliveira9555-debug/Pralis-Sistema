@@ -125,7 +125,7 @@
         const estL = el('label', 'compras-interruptor compras-largo');
         const estInput = entrada('checkbox');
         estInput.checked = c ? Boolean(c.comEstoque) : true;
-        estL.append(estInput, el('span', null, 'Trabalha com estoque (pronto ou cru) — "é com estoque tudo, na verdade"'));
+        estL.append(estInput, el('span', null, 'Este produto tem estoque? (pronto ou cru)'));
         // Mínimo e máximo: um só, o do cadastro do produto no Compras (P-71, Zé 01/12/2026). Aqui só aparece; edita-se no produto.
         const minMax = el('p', 'profiles-note compras-largo'); minMax.setAttribute('aria-live', 'polite');
         const prodMax = entrada('number', c?.producaoMax ?? '', { min: 0, inputMode: 'decimal' });
@@ -142,7 +142,21 @@
 
         const s3 = sec('Abastecimento');
         const conf = seletor(D.CONFERENCIAS, c?.conferencia || 'nenhuma');
-        s3.append(campo('Conferência', conf, '2 etapas: confere na saída da produção e de novo na chegada à loja, por outra pessoa.'));
+        s3.append(campo('Precisa de conferência no recebimento?', conf, '2 etapas: confere na saída da produção e de novo na chegada à loja, por outra pessoa.'));
+        // Modelo por unidade (P-71 F4): cada unidade pode pedir do estoque ou direto à produção, e conferir ou não, por perguntas sim/não.
+        const empresas = S.empresas();
+        const porUnidade = {};
+        if (empresas.length) {
+          const sU = sec('Por unidade (se for diferente do produto)');
+          empresas.forEach((e) => {
+            const u = (c && c.porUnidade && c.porUnidade[e.id]) || {};
+            const nomeU = (e.nomeFantasia || e.razaoSocial || 'Empresa');
+            const est = seletor([['', 'Igual ao produto'], ['sim', 'Sim, sai do estoque'], ['nao', 'Não, direto da produção']], u.comEstoque === true ? 'sim' : u.comEstoque === false ? 'nao' : '');
+            const cf = seletor([['', 'Igual ao produto'], ...D.CONFERENCIAS], u.conferencia || '');
+            porUnidade[e.id] = { est, cf };
+            sU.append(campo(nomeU + ': pede do estoque?', est), campo(nomeU + ': conferência no recebimento', cf));
+          });
+        }
 
         const formatoAtual = () => (temInput.checked ? { utensilioId: utensilio.value, colunas: Number(colunas.value) || 0, linhas: Number(linhas.value) || 0, exatidao: exatidao.value, aceitaMeia: meiaInput.checked } : null);
         const atualiza = () => {
@@ -166,14 +180,15 @@
           rod.append(botao(c.ativo === false ? 'Religar à produção' : 'Desligar da produção', () => { const r = SV.desligarProducao(c.produtoId); if (r.erro) return U.avisar(r.erro); form.closest('dialog').close(); U.avisar('Produto atualizado.'); }));
           form.append(rod);
         }
-        return { produto, processo, formatoAtual, estInput, prodMax, localEst, localProd, conf };
+        return { produto, processo, formatoAtual, estInput, prodMax, localEst, localProd, conf, porUnidade };
       },
       rotuloSalvar: 'Salvar produto',
       salvar: (x) => {
         const n = (i) => (String(i.value).trim() === '' ? null : Number(i.value));
         const r = SV.salvarConfig({
           produtoId: x.produto.value, processoPrincipal: x.processo.value, formato: x.formatoAtual(), comEstoque: x.estInput.checked,
-          producaoMax: n(x.prodMax), localProducaoId: x.localProd.value, localEstoqueId: x.localEst.value, conferencia: x.conf.value,
+          producaoMax: n(x.prodMax), localProducaoId: x.localProd.value,
+          porUnidade: Object.fromEntries(Object.entries(x.porUnidade).map(([id, s]) => [id, { comEstoque: s.est.value === 'sim' ? true : s.est.value === 'nao' ? false : null, conferencia: s.cf.value }])), localEstoqueId: x.localEst.value, conferencia: x.conf.value,
         });
         if (r.erro) return r.erro;
         U.avisar('Produto salvo.');

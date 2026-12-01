@@ -108,6 +108,16 @@
     const resumo = U.nota(ordensDia.size ? ordensDia.size + ' ordem(ns) · ' + falta.length + ' etapa(s) por fazer · tempo de equipe restante ' + D.minutos(falta.reduce((s, t) => s + (t.etapa.tempoEquipe || 0), 0)) : 'Nenhuma ordem de produção neste dia. As ordens nascem quando a loja envia um pedido.');
     const vis = estado.concluidas ? todas : todas.filter((t) => !t.etapa.fim);
     const corpo = [topo, resumo];
+    // Cronograma estimado (P-71 F6): o que fazer, em que ordem e com quem; a etapa espera o equipamento ficar livre.
+    const cron = SV.cronogramaDoDia(estado.dia);
+    if (cron.linhas.length) {
+      const det = el('details', 'producao-cronograma');
+      det.append(el('summary', null, 'Cronograma estimado · tudo pronto por volta de ' + D.horaDosMinutos(cron.fimMin)));
+      const ul = el('ul');
+      cron.linhas.forEach((l) => ul.append(el('li', null, D.horaDosMinutos(l.inicioMin) + '–' + D.horaDosMinutos(l.fimMin) + ' · ordem nº ' + l.numero + ' · ' + S.nomeProduto(l.produtoId) + ' · ' + l.etapa + 'ª etapa, ' + D.nomeDe(D.PROCESSOS, l.processo) + (l.equipamentos.length ? ' · ' + l.equipamentos.map(S.nomeBem).join(', ') : '') + (l.cargos.length ? ' · ' + l.cargos.join(' ou ') : ''))));
+      det.append(ul, U.nota('Etapas em sequência e um equipamento por vez; ' + (estado.dia === S.hojeIso() ? 'começando agora' : 'começando às 05:00') + '. A quantidade de pessoas por cargo ainda não entra na conta.'));
+      corpo.push(det);
+    }
     D.agrupar(vis, estado.visao).forEach((g) => {
       const sec = U.secao(g.titulo, g.tarefas.length);
       const grade = el('div', 'producao-mapa-grade');

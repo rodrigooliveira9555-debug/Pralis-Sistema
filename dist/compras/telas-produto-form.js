@@ -153,6 +153,13 @@
   // Campos fiscais que já têm campo próprio no quadro; os outros aparecem ao ligar "Ver os 27 campos fiscais".
   const FISCAIS_NO_TOPO = ['ncm', 'cest', 'categoriaFiscal'];
 
+  /** Canais de venda (P-71): os subgrupos ativos de VND - Grupos de Vendas, só leitura; vínculo pelo id do subgrupo. */
+  function canaisDeVenda() {
+    let lista = null;
+    try { if (typeof financialGroups !== 'undefined') lista = financialGroups.vendas; } catch (e) { /* ainda não carregado */ }
+    if (!lista) { try { lista = (JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1') || 'null') || {}).vendas; } catch (e) { lista = null; } }
+    return (Array.isArray(lista) ? lista : []).filter((g) => g && g.active !== false).flatMap((g) => (g.children || []).filter((s) => s && s.active !== false).map((s) => ({ id: s.id, nome: s.name, grupo: g.name })));
+  }
   /** Campo com rótulo, dica opcional (só com ajuda ligada) e nota fixa opcional. */
   function campoP(rotulo, no, dica, nota, nomeCampo) {
     const l = el('label', 'compras-campo');
@@ -344,6 +351,17 @@
         const calculado = entrada('text', '', { readOnly: true });
         const saldo = entrada('text', p ? D.numero(p.saldo) + ' ' + (p.unidade || '') : '0', { readOnly: true });
         const campoMargem = campoP('Margem (%)', margem, null, '', 'margem'); campoMargem.append(notaMargem);
+        // Preço por canal de venda (P-71, Zé 01/12/2026): um preço por subgrupo de VND (vazio = o V. Venda); CMV % e margem por canal.
+        const canais = canaisDeVenda();
+        const precosCanal = canais.map((cn) => {
+          const v = p && p.precosCanal && p.precosCanal[cn.id] > 0 ? D.moeda(p.precosCanal[cn.id]) : '';
+          const i = entrada('text', v, { inputMode: 'decimal', placeholder: 'Igual ao V. Venda' });
+          const nota = el('small', 'profiles-note'); nota.setAttribute('aria-live', 'polite');
+          const campoC = campoP('Preço ' + cn.nome, i, null, ''); campoC.append(nota);
+          return { canal: cn, input: i, nota, campo: campoC };
+        });
+        const blocoCanais = el('div', 'compras-largo compras-canais');
+        if (canais.length) blocoCanais.append(el('span', 'compras-rotulo', 'Preço por canal de venda'), ...precosCanal.map((x) => x.campo), el('small', 'profiles-note', 'Canais = subgrupos de VND - Grupos de Vendas. CMV % = custo ÷ preço do canal; margem = preço ÷ custo − 1 (a mesma conta da margem do produto).'));
         sLoja.append(
           campoP('Setor de estoque', setor, DICAS.setorEstoque, 'Escolhido na árvore Área / Setor do S2.'),
           campoP('Área', area),
@@ -357,6 +375,7 @@
           campoMargem, auto,
           campoP('V. Venda pontual', pontual),
           campoP('V. Venda (calculado)', calculado, null, 'Recalculado ao salvar: prévia e valor gravado nunca divergem.'),
+          blocoCanais,
           campoP('Estoque atual', saldo, null, 'Só o recebimento conferido altera o saldo.'),
           listaLocais,
         );
@@ -626,6 +645,8 @@
           pontual.disabled = auto.input.checked;
           const preco = precoCalculado();
           calculado.value = D.moeda(preco);
+          const custoUn = (num(custo.value) || 0) / (Number(qtdEmb.value) || 1);
+          precosCanal.forEach((x) => { const pc = num(x.input.value) > 0 ? num(x.input.value) : preco; const ind = R.indicadoresDoCanal({ custoUnitario: custoUn, preco: pc }); x.nota.textContent = ind.cmv == null ? 'Sem custo ou sem preço: CMV e margem aparecem quando os dois existirem.' : 'CMV ' + D.numero(ind.cmv * 100, 1) + '% · margem ' + D.numero(ind.margem * 100, 1) + '%' + (num(x.input.value) > 0 ? '' : ' (pelo V. Venda)'); });
           const ehTransf = tipo.value === 'transformacao';
           caixaTransf.style.display = ehTransf ? '' : 'none';
           s4.style.display = ehTransf ? 'none' : '';
@@ -643,7 +664,7 @@
           atualizar();
         });
         ean.addEventListener('input', () => { avisarEanRepetido(); atualizar(); });
-        [nome, gramatura, medida, balanca, emb, cde, qtdEmb, medCompra, aprox, tipo, custo, margem, pontual, precisao, qtdTransf, unidTransf, fNcm, fCest, fCat, ...Object.values(camposFiscais).filter((c) => c.manual).map((c) => c.i)].forEach((x) => x.addEventListener('input', atualizar));
+        [nome, gramatura, medida, balanca, emb, cde, qtdEmb, medCompra, aprox, tipo, custo, margem, pontual, precisao, qtdTransf, unidTransf, fNcm, fCest, fCat, ...Object.values(camposFiscais).filter((c) => c.manual).map((c) => c.i), ...precosCanal.map((x) => x.input)].forEach((x) => x.addEventListener('input', atualizar));
         [ajuda.input, auto.input, liberado.input].forEach((x) => x.addEventListener('change', atualizar));
         atualizar();
         atualizarFiscal();
@@ -705,7 +726,7 @@
 
         return {
           alertas, status, ajuda, liberado, foto, ean, marca, nome, gramatura, medida, balanca, validade, emb, cde, qtdEmb, medCompra, aprox,
-          tipo, grupo, sub, setor, area, areaGravada, lugaresGravados, min, max, local1, local2, setor1, setor2, areaVenda, custo, margem, auto, pontual,
+          tipo, grupo, sub, setor, area, areaGravada, lugaresGravados, min, max, local1, local2, setor1, setor2, areaVenda, custo, margem, auto, pontual, precosCanal,
           precisao, qtdTransf, unidTransf, receituario, refRec, fNcm, fCest, fCat, descricaoAtual, precoCalculado, atualizarFiscal, fiscaisDigitados, form,
           irParaEtapaDe: (no) => { const k = etapasNo.indexOf(no.closest('.compras-etapa')); if (k >= 0 && k !== atual) ir(k); },
         };
@@ -739,6 +760,7 @@
       R.validarEstoquePorEmbalagem({ quantidadeCaixa: qtdEmbalagem, estoqueMin, estoqueMax }).forEach((e) => erros.push([e.mensagem, e.campo]));
       const margemPct = c.margem.value === '' ? null : num(c.margem.value);
       if (margemPct != null && (margemPct < 0 || margemPct > 1000)) erros.push(['A margem precisa ficar entre 0% e 1000%.', 'margem']);
+      for (const x of c.precosCanal) if (String(x.input.value).trim() !== '' && !(num(x.input.value) > 0)) erros.push(['O preço do canal ' + x.canal.nome + ' precisa ser maior que zero (ou deixe em branco para usar o V. Venda).', 'margem']);
       const convs = conversoes.filter((x) => x.unidade);
       if (new Set(convs.map((x) => x.unidade)).size !== convs.length) erros.push(['A mesma unidade aparece em duas conversões.']);
       if (convs.some((x) => !(x.quantidade > 0) || !(x.unidadesIndividuais > 0))) erros.push(['Quantidade e unidades individuais da conversão precisam ser maiores que zero.']);
@@ -782,6 +804,8 @@
         ...localDoSetor(c.setor.value), areaEstoque: c.areaGravada(), lugarIds: c.lugaresGravados(), estoqueMin, estoqueMax,
         localVenda1: c.local1.value.trim(), localVenda2: c.local2.value.trim(), setorVenda1: c.setor1.value.trim(), setorVenda2: c.setor2.value.trim(), areaVenda: c.areaVenda.value || null,
         custo: num(c.custo.value), margem: margemPct == null ? null : margemPct / 100, auto, precoVenda: c.precoCalculado(),
+        // Preço por canal (P-71): só os canais preenchidos; os de antes, de canal que não existe mais, ficam guardados.
+        precosCanal: { ...Object.fromEntries(Object.entries((p && p.precosCanal) || {}).filter(([k]) => !c.precosCanal.some((x) => x.canal.id === k))), ...Object.fromEntries(c.precosCanal.filter((x) => String(x.input.value).trim() !== '').map((x) => [x.canal.id, num(x.input.value)])) },
         transformacao: tipo === 'transformacao' ? { precisao: c.precisao.value || null, quantidade: c.qtdTransf.value === '' ? null : Number(c.qtdTransf.value), unidade: c.unidTransf.value || null, produtoReceituario: c.receituario.value.trim() || null, refReceituario: c.refRec.value.trim() || null } : null,
         promocoes: promos, conversoes: convs.map((x) => ({ unidade: x.unidade, quantidade: Number(x.quantidade) || 1, unidadesIndividuais: Number(x.unidadesIndividuais) || 1 })),
       };

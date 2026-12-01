@@ -133,6 +133,9 @@
         massaBase.onchange = () => { f.massaBaseId = massaBase.value; desenhaResumo(); };
         const peso = entrada('text', f.pesoUnitarioG != null ? String(f.pesoUnitarioG).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'Ex.: 65' });
         peso.oninput = () => { f.pesoUnitarioG = numOuNulo(peso.value); desenhaResumo(); };
+        // Porção da tabela nutricional (P-71, item 3.1): a estimativa sai por 100 g e por porção (o rendimento líquido já desconta a perda de cocção).
+        const porcao = entrada('text', f.porcaoG != null ? String(f.porcaoG).replace('.', ',') : '', { inputMode: 'decimal', placeholder: 'Ex.: 50' });
+        porcao.oninput = () => { f.porcaoG = numOuNulo(porcao.value); desenhaResumo(); };
         // Situação (30/11/2026): ficha usada em ordem não se exclui; inativa sai dos pedidos novos (o histórico fica).
         const situacao = chave('Situação', f.ativa !== false, ['Ativa', 'Inativa'], (sim) => { f.ativa = sim; if (!sim) f.padrao = false; });
         const atualizaPerda = () => { const pr = D.perda(Number(bruto.value), Number(liquido.value)); perdaTxt.textContent = pr ? 'Perda: ' + CD.numero(pr.kg) + ' kg (' + CD.numero(pr.pct * 100, 1) + '%)' : ''; };
@@ -146,7 +149,7 @@
           secao('Dados da ficha', quadro(linhaCampo('Produto *', produto), linhaCampo('Nome da ficha *', nome), linhaCampo('Ingredientes para quantas unidades? *', base), linha('Ficha padrão deste produto', padrao), ...(existente ? [linha('Situação', situacao)] : [])),
             U.nota('A ficha escala os ingredientes pela quantidade pedida. A ficha padrão é a usada nos pedidos.')),
           secao('Produção e rendimento', quadro(linhaCampo('Produção de', de), linhaCampo('Produção até', ate), linhaCampo('Rendimento bruto (kg, cru)', bruto), linhaCampo('Rendimento líquido (kg, frio)', liquido)), perdaTxt),
-          secao('Massa e peso', quadro(linhaCampo('Massa base', massaBase), linhaCampo('Peso por unidade, cru (g)', peso)),
+          secao('Massa e peso', quadro(linhaCampo('Massa base', massaBase), linhaCampo('Peso por unidade, cru (g)', peso), linhaCampo('Porção para a tabela nutricional (g)', porcao)),
             U.nota('Massa base: o produto intermediário (ex.: massa do pão de sal) que outros produtos também usam; coloque-o também como ingrediente para a ordem baixar do estoque. O peso por unidade vem da gramatura do produto e pode ser ajustado.')));
         atualizaPerda();
 
@@ -167,7 +170,9 @@
           const T = window.CicluzTaco;
           const nt = SV.nutricaoDaFicha(f);
           nutri.textContent = nt.por100g && T
-            ? 'Estimativa nutricional por 100 g (consulta, não é rótulo oficial): ' + T.RESUMO.filter(([k]) => typeof nt.por100g[k] === 'number').map(([k, nome, u]) => nome + ' ' + CD.numero(nt.por100g[k], 1) + ' ' + u).join(' · ') + (nt.faltas.length ? ' · parcial: falta ' + nt.faltas.join(', ') : '')
+            ? 'Estimativa nutricional por 100 g (consulta, não é rótulo oficial): ' + T.RESUMO.filter(([k]) => typeof nt.por100g[k] === 'number').map(([k, nome, u]) => nome + ' ' + CD.numero(nt.por100g[k], 1) + ' ' + u).join(' · ')
+              + (f.porcaoG > 0 ? '. Por porção de ' + CD.numero(f.porcaoG) + ' g: ' + T.RESUMO.filter(([k]) => typeof nt.por100g[k] === 'number').map(([k, nome, u]) => nome + ' ' + CD.numero(nt.por100g[k] * f.porcaoG / 100, 1) + ' ' + u).join(' · ') : '')
+              + (f.rendimentoLiquido > 0 ? ' (sobre o rendimento líquido, já com a perda de cocção)' : '') + (nt.faltas.length ? ' · parcial: falta ' + nt.faltas.join(', ') : '')
             : 'Estimativa nutricional: ligue os produtos aos ingredientes da TACO (MER - Ingredientes Ficha Técnica / Tabela TACO).' + (nt.faltas.length ? ' Falta: ' + nt.faltas.join(', ') + '.' : '');
           const cfg = f.produtoId ? S.config(f.produtoId) : null;
           const bens = S.patrimonio.dados.bens;
