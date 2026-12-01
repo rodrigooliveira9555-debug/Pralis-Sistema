@@ -148,4 +148,9 @@ ok(() => { // planilha dos preços por canal: cada canal leva o seu preço (vazi
   assert.equal(csv, '\uFEFFCódigo interno;Código de barras;Descrição;Custo unitário;V. Venda;Preço CAIXA PDV;Preço DELIVERY (IFOOD)\r\n13001;789;"PÃO; DE SAL";2,00;3,00;3,00;4,50\r\n');
 });
 
+ok(() => { // planilha: custo vazio sai em branco (não 0,00); texto que começa com = não vira fórmula
+  const csv = R.csvPrecosPorCanal([{ codigoInterno: '=1+1', descricao: 'X', custo: null, qtdEmbalagem: 1, precoVenda: null }], [{ id: 'pdv', nome: 'PDV' }]);
+  assert.equal(csv.split('\r\n')[1], "'=1+1;;X;;;");
+});
+
 console.log(checks + ' checks do cadastro de produtos passaram');

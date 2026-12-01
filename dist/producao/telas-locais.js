@@ -40,8 +40,9 @@
     if (!locais.length) linhas.append(U.vazio('Nenhum local de produção cadastrado.', 'Use "Novo Local": a cozinha, a unidade dona e quem ela atende.'));
     locais.forEach((l) => {
       const atende = D.unidadesAtendidas(l).map(S.nomeEmpresa).filter(Boolean);
+      const semUnidade = S.empresas().length && !l.empresaId;
       const detalhe = [S.nomeLocal(l.localId), l.empresaId ? S.nomeEmpresa(l.empresaId) : '', nomeDe(D.MODELOS_LOCAL, l.modelo).replace(/ \(.*/, ''), atende.length ? 'atende ' + atende.join(', ') : ''].filter(Boolean).join(' · ');
-      const linha = U.linhaLista({ icone: 'predio', titulo: l.nome, detalhe, estado: l.ativo === false ? 'Inativo' : 'Ativo',
+      const linha = U.linhaLista({ icone: 'predio', titulo: l.nome, detalhe: semUnidade ? detalhe + ' · sem unidade: edite para escolher a unidade e quem ela atende' : detalhe, estado: l.ativo === false ? 'Inativo' : semUnidade ? 'Completar' : 'Ativo',
         acoes: { rotulo: l.nome, lista: linhas, aoEditar: () => formulario(l), aoExcluir: () => excluir(l) } });
       if (l.ativo === false) linha.classList.add('inativo');
       linhas.append(linha);
