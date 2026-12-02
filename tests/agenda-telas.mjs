@@ -1214,7 +1214,8 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
   const chave = dialogo(p).locator('.transferencia-linha', { hasText: 'Rotina da área' }).first();
   ok(await chave.count() === 1 && (await dialogo(p).textContent()).includes('recebe a sua cópia e conclui a dela'), 'O formulário mostra a chave "Rotina da área" e explica o modelo');
-  ok(await dialogo(p).getByRole('group', { name: 'Cargos da rotina' }).count() === 1, 'Rotina da área: escolhe os cargos (nenhum = todos da área)');
+  // Pelo elemento (não pela árvore de acessibilidade): sem cargos no teste o grupo fica vazio, e o WebKit não expõe grupo vazio.
+  ok(await dialogo(p).locator('[role=group][aria-label="Cargos da rotina"]').count() === 1, 'Rotina da área: escolhe os cargos (nenhum = todos da área)');
   await dialogo(p).evaluate((d) => d.close());
 
   // A cópia (montada pelo servidor para cada pessoa) abre só para ver: mudar é no modelo.
