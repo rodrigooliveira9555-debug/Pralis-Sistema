@@ -46,7 +46,10 @@
     abas.setAttribute('aria-label', 'Maquininha');
     [{ serie: '', nome: 'Todas' }, ...D.maquininhas()].forEach((m) => {
       const marcada = estado.filtro.serie === m.serie;
-      const b = el('button', 'vendas-pdv-aba' + (marcada ? ' ativa' : ''), m.nome);
+      // Nome da maquininha e, embaixo, a série em letra pequena ("Todas" não tem série).
+      const b = el('button', 'vendas-pdv-aba' + (marcada ? ' ativa' : ''));
+      b.append(el('span', 'cartao-api-aba-nome', m.nome));
+      if (m.serie) b.append(el('small', 'cartao-api-aba-serie', m.serie));
       b.type = 'button';
       b.title = m.serie ? 'Série ' + m.serie : 'Todas as maquininhas';
       b.setAttribute('aria-label', m.serie ? m.nome + ', série ' + m.serie : 'Todas as maquininhas');

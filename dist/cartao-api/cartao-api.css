@@ -10,8 +10,15 @@
 .cartao-api-analise { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cartao-api-analise.sem-maquininha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* Abas das maquininhas: nome numa linha só ("PDV 1"); no celular as abas rolam de lado (nunca a página). */
-.cartao-api-view .vendas-pdv-aba { white-space: nowrap; }
+/* Abas das maquininhas: o nome numa linha só e a série pequena embaixo; no celular as abas rolam de lado (nunca a página). */
+.cartao-api-view .vendas-pdv-aba { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; padding-block: 4px; white-space: nowrap; }
+.cartao-api-aba-nome { line-height: 18px; }
+.cartao-api-aba-serie, .cartao-api-barra-serie { font: 400 var(--ui-note, 11px)/14px var(--ui-font); font-variant-numeric: tabular-nums; }
+.cartao-api-aba-serie { opacity: .75; }
+
+/* Por maquininha: o nome com a série pequena embaixo, sem empurrar o valor. */
+.cartao-api-barra-nome { display: grid; min-width: 0; text-align: left; }
+.cartao-api-barra-serie { color: var(--navigation-ink, #71717a); }
 
 /* NSU: algarismos de largura fixa, sem quebrar. */
 .cartao-api-nsu { font-variant-numeric: tabular-nums; white-space: nowrap; }
