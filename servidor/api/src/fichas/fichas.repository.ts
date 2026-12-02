@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { produtos, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
+import { documentos, produtos, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaRegra = typeof produtosRegraPedido.$inferSelect;
@@ -75,4 +75,52 @@ export async function tiposProcessoAtivos(empresaId: string) {
     .from(tiposProcesso)
     .where(and(eq(tiposProcesso.empresaId, empresaId), eq(tiposProcesso.ativo, true)))
     .orderBy(asc(tiposProcesso.nome));
+}
+
+/* ---------- Ficha completa (RN02; Zé, 02/12/2026: Etapa 1 + ficha técnica padrão ativa, até existir a Etapa 5) ---------- */
+/** Produtos com ficha técnica ativa no documento da Produção (cicluz-producao-v1 › fichas). */
+export function produtosComFichaTecnica(documento: unknown): Set<string> {
+  const fichas = (documento as { fichas?: unknown } | null)?.fichas;
+  const lista = (Array.isArray(fichas) ? fichas : []) as { produtoId?: unknown; ativa?: unknown }[];
+  return new Set(lista.filter((f) => f.ativa !== false && typeof f.produtoId === "string").map((f) => f.produtoId as string));
+}
+export async function documentoDaProducao(empresaId: string, executor: Executor = banco): Promise<unknown> {
+  const [linha] = await executor
+    .select({ valor: documentos.valor })
+    .from(documentos)
+    .where(and(eq(documentos.empresaId, empresaId), eq(documentos.chave, "cicluz-producao-v1")))
+    .limit(1);
+  if (!linha) return null;
+  try {
+    return JSON.parse(linha.valor) as unknown;
+  } catch {
+    return null;
+  }
+}
+/**
+ * Acerta a situação da ficha de todo fabricado: completa = tem a Etapa 1 E uma ficha técnica ativa; senão, pendente. É o sistema
+ * que muda (não a pessoa): não sobe a versão do produto, para não atrapalhar quem está editando o cadastro.
+ */
+export async function recalcularSituacaoFicha(tx: TransacaoBanco, empresaId: string, comFichaTecnica: Set<string>) {
+  const ids = [...comFichaTecnica];
+  const naLista = ids.length ? sql`p.id in (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})` : sql`false`;
+  const nova = sql`(case when exists (select 1 from ${produtosRegraPedido} r where r.empresa_id = p.empresa_id and r.produto_id = p.id)
+    and ${naLista} then 'completa' else 'pendente' end)`;
+  await tx.execute(sql`update ${produtos} p set situacao_ficha = ${nova}
+    where p.empresa_id = ${empresaId} and p.origem = 'fabricado' and p.situacao_ficha is distinct from ${nova}`);
+}
+/** Todas as regras de pedido da empresa, com o produto e quanto cabe em cada utensílio (para o resumo da Produção). */
+export async function regrasDaEmpresa(empresaId: string) {
+  const [regras, utensilios] = await Promise.all([
+    banco
+      .select({ produto: { id: produtos.id, nome: produtos.nome, papel: produtos.papelProducao, situacao: produtos.situacaoFicha, status: produtos.status }, regra: produtosRegraPedido })
+      .from(produtosRegraPedido)
+      .innerJoin(produtos, and(eq(produtos.empresaId, produtosRegraPedido.empresaId), eq(produtos.id, produtosRegraPedido.produtoId)))
+      .where(and(eq(produtosRegraPedido.empresaId, empresaId), eq(produtos.origem, "fabricado"))),
+    banco
+      .select({ produtoId: produtosUtensilios.produtoId, utensilioId: produtosUtensilios.utensilioId, quantidade: produtosUtensilios.quantidade })
+      .from(produtosUtensilios)
+      .where(eq(produtosUtensilios.empresaId, empresaId))
+  ]);
+  return { regras, utensilios };
 }

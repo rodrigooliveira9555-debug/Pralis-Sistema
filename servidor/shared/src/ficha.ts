@@ -210,3 +210,27 @@ export type FichaResposta = {
   ficha: FichaEtapa1;
   versaoRegra: number | null;
 };
+
+/** O que a Produção lê de cada fabricado (GET /api/fichas/resumo): a regra de pedido pronta para o motor. */
+export type RegraDoResumo = {
+  produtoId: string;
+  nome: string;
+  papel: "final" | "base";
+  situacaoFicha: "pendente" | "completa";
+  montagem: boolean;
+  baseDoEstoque: boolean | null;
+  baseProdutoId: string | null;
+  equipamentoId: string | null;
+  unidade: UnidadeFicha;
+  minimo: number | null;
+  multiplo: boolean;
+  maximo: number | null;
+  utensilioPadraoId: string | null;
+  /** Quanto do produto cabe em 1 utensílio padrão (E1.13). */
+  porUtensilio: number | null;
+  /** Quantos utensílios padrão cabem num ciclo do equipamento (Patrimônio). */
+  utensiliosPorCiclo: number | null;
+  capacidadeHora: number | null;
+  modelo: ModeloPedido | null;
+  modoEstoque: ModoEstoque | null;
+};

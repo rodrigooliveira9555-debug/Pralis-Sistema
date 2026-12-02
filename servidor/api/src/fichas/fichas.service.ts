@@ -13,6 +13,7 @@ import {
   type OpcoesFicha,
   type PapelProducao,
   type PerfilSessao,
+  type RegraDoResumo,
   type UnidadeFicha
 } from "@cicluz/shared";
 import { exigirPermissao } from "../auth/permissoes.ts";
@@ -24,9 +25,13 @@ import { criarNaTransacao, exigirEditarProdutos, papeisDosGruposDa } from "../pr
 import {
   atualizarRegra,
   basesComRegra,
+  documentoDaProducao,
   inserirRegra,
   listarFabricados,
   obterRegra,
+  produtosComFichaTecnica,
+  recalcularSituacaoFicha,
+  regrasDaEmpresa,
   tiposProcessoAtivos,
   trocarUtensilios,
   type LinhaRegra,
@@ -191,6 +196,8 @@ export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
     const produtoId = await criarNaTransacao(tx, perfil, entrada);
     await inserirRegra(tx, { empresaId, produtoId, ...regra, atualizadoPor: perfil.usuarioId });
     await trocarUtensilios(tx, empresaId, produtoId, regra.equipamentoId ? f.utensilios : []);
+    // Com a ficha técnica já feita, a ficha nasce completa (RN02).
+    await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(await documentoDaProducao(empresaId, tx)));
     return produtoId;
   });
   return obter(perfil, id);
@@ -229,6 +236,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
       throw alterada();
     }
     await trocarUtensilios(tx, empresaId, produtoId, regra.equipamentoId ? f.utensilios : []);
+    await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(await documentoDaProducao(empresaId, tx)));
   });
   return obter(perfil, produtoId);
 }
@@ -280,4 +288,36 @@ export async function obter(perfil: PerfilSessao, produtoId: string): Promise<Fi
     ficha: fichaDe(p, regra),
     versaoRegra: regra?.regra.versao ?? null
   };
+}
+
+/* ---------- Resumo para a Produção (passo 5): a regra de pedido de cada fabricado, pronta para o motor ---------- */
+export async function resumo(perfil: PerfilSessao): Promise<RegraDoResumo[]> {
+  exigirVer(perfil);
+  const empresaId = perfil.empresa.id;
+  const [{ regras, utensilios }, bens] = await Promise.all([regrasDaEmpresa(empresaId), listarBens(empresaId)]);
+  const paraFicha = bens.map((x) => ({ id: x.bem.id, dados: (x.bem.dados ?? {}) as Record<string, unknown> }));
+  return regras.map(({ produto, regra }): RegraDoResumo => {
+    const doPadrao = utensilios.find((u) => u.produtoId === produto.id && u.utensilioId === regra.utensilioPadraoId);
+    const equipamento = paraFicha.find((b) => b.id === regra.equipamentoId);
+    return {
+      produtoId: produto.id,
+      nome: produto.nome,
+      papel: (produto.papel ?? "final") as RegraDoResumo["papel"],
+      situacaoFicha: (produto.situacao ?? "pendente") as RegraDoResumo["situacaoFicha"],
+      montagem: !regra.equipamentoId && regra.baseDoEstoque != null,
+      baseDoEstoque: regra.baseDoEstoque,
+      baseProdutoId: regra.baseProdutoId,
+      equipamentoId: regra.equipamentoId,
+      unidade: regra.unidade as UnidadeFicha,
+      minimo: numeroOuNulo(regra.minimo),
+      multiplo: regra.multiplo,
+      maximo: numeroOuNulo(regra.maximo),
+      utensilioPadraoId: regra.utensilioPadraoId,
+      porUtensilio: doPadrao ? Number(doPadrao.quantidade) : null,
+      utensiliosPorCiclo: equipamento && regra.utensilioPadraoId ? utensiliosPorCiclo(equipamento, regra.utensilioPadraoId, paraFicha) : null,
+      capacidadeHora: numeroOuNulo(regra.capacidadeHora),
+      modelo: regra.modelo as RegraDoResumo["modelo"],
+      modoEstoque: regra.modoEstoque as RegraDoResumo["modoEstoque"]
+    };
+  });
 }

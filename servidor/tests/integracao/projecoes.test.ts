@@ -201,7 +201,8 @@ describe("contas, cargos, salários, locais e organograma em tabelas", () => {
     const admin = await empresaComDados([{ chave: HIERARQUIA, valor: financeiro([regra()]) }]);
     const resposta = await app.inject({ method: "POST", url: "/api/projecoes/reprocessar", headers: comSessao(admin.cookie) });
     expect(resposta.statusCode).toBe(200);
-    expect(resposta.json().data.assuntos.length).toBe(8);
+    // 9 assuntos desde 02/12/2026: + a situação da ficha do produto (Etapa 1 + ficha técnica).
+    expect(resposta.json().data.assuntos.length).toBe(9);
   });
 });
 

@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { fichaEdicaoSchema, fichaEtapa1Schema, ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
-import { criar, editar, listar, obter, opcoes } from "./fichas.service.ts";
+import { criar, editar, listar, obter, opcoes, resumo } from "./fichas.service.ts";
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 
@@ -11,6 +11,9 @@ export async function registrarRotasFichas(app: FastifyInstance) {
   app.get("/api/fichas", async (request) => ok(await listar(perfilDaRequisicao(request))));
 
   app.get("/api/fichas/opcoes", async (request) => ok(await opcoes(perfilDaRequisicao(request))));
+
+  // A Produção lê daqui a regra de pedido de cada fabricado (guarda no aparelho para funcionar sem internet).
+  app.get("/api/fichas/resumo", async (request) => ok(await resumo(perfilDaRequisicao(request))));
 
   app.get("/api/fichas/item/:id", async (request) => {
     const { id } = idParams.parse(request.params);

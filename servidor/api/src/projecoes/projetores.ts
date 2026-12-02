@@ -14,6 +14,7 @@ import {
 import { lerFinanceiro } from "./financeiro.leitura.ts";
 import { substituirFinanceiro } from "./financeiro.repository.ts";
 import { ErroProjecao } from "./leitura.ts";
+import { produtosComFichaTecnica, recalcularSituacaoFicha } from "../fichas/fichas.repository.ts";
 
 // Um projetor por assunto: de quais documentos ele depende e como reconstrói as tabelas.
 export type Projetor = {
@@ -114,4 +115,15 @@ const identidade: Projetor = {
   }
 };
 
-export const PROJETORES: Projetor[] = [financeiro, contas, cargos, salarios, perfis, locais, organograma, identidade];
+// Ficha do Produto (passo 5; Zé, 02/12/2026): a ficha fica COMPLETA quando o fabricado tem a Etapa 1 e uma ficha técnica ativa (a ficha
+// técnica de hoje é o conteúdo da futura Etapa 5). Recalcula a cada gravação do documento da Produção e na subida da API.
+const situacaoFicha: Projetor = {
+  assunto: "situacao-ficha",
+  versaoRegra: 1,
+  chaves: ["cicluz-producao-v1"],
+  async projetar(tx, empresaId, valores) {
+    await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(lerJson(valores.get("cicluz-producao-v1"), "Produção")));
+  }
+};
+
+export const PROJETORES: Projetor[] = [financeiro, contas, cargos, salarios, perfis, locais, organograma, identidade, situacaoFicha];
