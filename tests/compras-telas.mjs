@@ -4,13 +4,13 @@
 //    → decisão na cotação → recebimento → estoque.
 // 2) Matriz de layout: todas as telas de Compras em 320, 390 e 1024 px, temas claro e escuro:
 //    sem erro de página, sem rolagem lateral, cabeçalho e um único rodapé visíveis.
-import { chromium } from 'playwright';
+import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 import { escolherNaArvore } from './ajuda-arvore.mjs';
 
 const { servidor, url } = await iniciar();
-const navegador = await chromium.launch();
+const navegador = await abrirNavegador();
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };

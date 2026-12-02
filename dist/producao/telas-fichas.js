@@ -54,7 +54,7 @@
       const lista = el('div', 'compras-lista');
       if (!fichas.length) lista.append(U.vazio('Sem ficha técnica.', 'Sem ficha, o produto não pode ser pedido à produção.'));
       fichas.forEach((f) => {
-        const plano = D.planoDaFicha(f, f.quantidadeBase, S.bem);
+        const plano = D.planoDaFicha(f, f.quantidadeBase, S.bem, { formato: c.formato, bens: S.patrimonio.dados.bens });
         const linhaF = (U.linhaLista({
           icone: 'ficha', titulo: f.nome,
           detalhe: f.etapas.length + (f.etapas.length > 1 ? ' etapas' : ' etapa') + ' · para ' + CD.numero(f.quantidadeBase) + ' ' + un(p.id) + ' · tempo ' + D.minutos(plano.tempo) + ' · equipe ' + D.minutos(plano.tempoEquipe) + textoCusto(SV.custoDaFicha(f), p.id),
@@ -184,13 +184,14 @@
           avisosBox.replaceChildren(...D.avisosDaFicha(f, { bem: S.bem }).map((a) => el('li', 'profiles-error', a)));
           const q = f.quantidadeBase;
           if (!(q > 0)) { resumoGeral.textContent = 'Informe a quantidade-base para ver o tempo total.'; return; }
-          const pl = D.planoDaFicha(f, q, S.bem);
+          const ctxPlano = { formato: (S.config(f.produtoId) || {}).formato, bens: S.patrimonio.dados.bens };
+          const pl = D.planoDaFicha(f, q, S.bem, ctxPlano);
           const c = f.produtoId ? SV.custoDaFicha(f) : null;
           resumoGeral.textContent = 'Para ' + CD.numero(q) + ' ' + un(f.produtoId) + ': tempo total ' + D.minutos(pl.tempo) + ' · tempo de equipe ' + D.minutos(pl.tempoEquipe) + (pl.etapas.some((e) => e.lotes > 1) ? ' · alguma etapa passa da capacidade e se repete' : '')
             + (c ? '. Custo: ingredientes ' + CD.moeda(c.ingredientes) + ' + mão de obra ' + CD.moeda(c.maoDeObra) + ' + energia ' + CD.moeda(c.energia) + ' = ' + CD.moeda(c.total) + ' (' + CD.moeda(c.unitario) + '/' + un(f.produtoId) + ')' + (c.sugerido != null ? ' · valor sugerido ' + CD.moeda(c.sugerido) : '') + (c.faltas.length ? ' · custo parcial: falta ' + c.faltas.join(', ') : '') : '');
           etapasBox.querySelectorAll('[data-etapa-resumo]').forEach((n) => {
             const i = Number(n.dataset.etapaResumo);
-            const e = D.planoDaFicha({ ...f, etapas: [f.etapas[i]] }, q, S.bem).etapas[0];
+            const e = D.planoDaFicha({ ...f, etapas: [f.etapas[i]] }, q, S.bem, ctxPlano).etapas[0];
             const semConversao = e ? e.ingredientes.filter((x) => x.produtoId && x.quantidade > 0 && D.converter(x.quantidade, x.unidade, S.produto(x.produtoId)) == null).map((x) => S.nomeProduto(x.produtoId)) : [];
             n.textContent = (semConversao.length ? 'Sem conversão para a unidade do estoque (não vai baixar): ' + semConversao.join(', ') + '. ' : '') + (e ? 'Tempo ' + D.minutos(e.tempo) + ' · equipe ' + D.minutos(e.tempoEquipe) + (e.kg ? ' · ' + CD.numero(e.kg) + ' kg de ingredientes' : '') + (e.lotes > 1 ? ' · ' + e.lotes + ' processos (passa da capacidade)' : '') : 'Fora da faixa para a quantidade-base.');
           });

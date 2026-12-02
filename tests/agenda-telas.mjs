@@ -6,12 +6,12 @@
 // 2) Mapa mental. 3) Chat e arquivos (rotas do chat simuladas; o resto é a API real). 4) Pessoas, permissões e avaliação
 //    com contas reais. 5) Falhas da revisão: G3 (não apaga o que se digita), G2, S4, M4, sem internet, sair apaga a cópia.
 // 6) Matriz de layout: 320, 390, 1024 e 1900 px, claro e escuro: sem erro, sem rolagem lateral, cabeçalho e um rodapé.
-import { chromium } from 'playwright';
+import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciarApi } from './servidor-api.mjs';
 
 const api = await iniciarApi();
-const navegador = await chromium.launch();
+const navegador = await abrirNavegador();
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };
@@ -1214,7 +1214,8 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   await p.evaluate((id) => CicluzAgenda.editar(id), c.id);
   const chave = dialogo(p).locator('.transferencia-linha', { hasText: 'Rotina da área' }).first();
   ok(await chave.count() === 1 && (await dialogo(p).textContent()).includes('recebe a sua cópia e conclui a dela'), 'O formulário mostra a chave "Rotina da área" e explica o modelo');
-  ok(await dialogo(p).getByRole('group', { name: 'Cargos da rotina' }).count() === 1, 'Rotina da área: escolhe os cargos (nenhum = todos da área)');
+  // Pelo elemento (não pela árvore de acessibilidade): sem cargos no teste o grupo fica vazio, e o WebKit não expõe grupo vazio.
+  ok(await dialogo(p).locator('[role=group][aria-label="Cargos da rotina"]').count() === 1, 'Rotina da área: escolhe os cargos (nenhum = todos da área)');
   await dialogo(p).evaluate((d) => d.close());
 
   // A cópia (montada pelo servidor para cada pessoa) abre só para ver: mudar é no modelo.

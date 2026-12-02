@@ -5,14 +5,14 @@
 //    ordens (capacidade dobra o tempo) → mapa (etapas em sequência) → abastecimento → fechamento.
 // 2) Conferência em 2 etapas e proteções (bem em uso, pessoa diferente na loja).
 // 3) Matriz de layout: as 7 telas e o editor de ficha em 320, 390 e 1024 px, claro e escuro.
-import { chromium } from 'playwright';
+import { abrirNavegador, ehWebkit } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 import { escolherNaArvore, escolherLocal } from './ajuda-arvore.mjs';
 
 const { servidor, url } = await iniciar();
 // Microfone de mentira do Chromium, para testar a observação em áudio do bem sem aparelho nem permissão.
-const navegador = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+const navegador = await abrirNavegador(['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']);
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };
@@ -179,18 +179,21 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await salvar(p);
   ok((await d.locator('input.date-mask-input[aria-label="Próxima manutenção prevista"]').evaluate((i) => i.validationMessage)).includes('DD/MM/AA') && await p.locator('dialog.compras-dialog[open]').count() === 1, 'Data de revisão impossível é recusada (aviso de data da plataforma; o cadastro não fecha)');
   await d.locator('input.date-mask-input[aria-label="Próxima manutenção prevista"]').fill('15/01/20');
-  await d.locator('button', { hasText: 'Gravar áudio' }).click();
-  await d.locator('button', { hasText: 'Parar gravação' }).waitFor();
-  await salvar(p);
-  ok((await erroDialogo(p)).includes('Pare a gravação'), 'Não salva com a gravação em andamento');
-  await p.waitForTimeout(700);
-  await d.locator('button', { hasText: 'Parar gravação' }).click();
-  await d.locator('audio:not([hidden])').waitFor();
+  // O WebKit de teste não tem microfone (o iPad tem): lá o áudio fica de fora; no Chromium usa o microfone falso.
+  if (!ehWebkit) {
+    await d.locator('button', { hasText: 'Gravar áudio' }).click();
+    await d.locator('button', { hasText: 'Parar gravação' }).waitFor();
+    await salvar(p);
+    ok((await erroDialogo(p)).includes('Pare a gravação'), 'Não salva com a gravação em andamento');
+    await p.waitForTimeout(700);
+    await d.locator('button', { hasText: 'Parar gravação' }).click();
+    await d.locator('audio:not([hidden])').waitFor();
+  }
   await salvar(p); await fechado(p);
   let masseira = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens[0]);
   ok(masseira.pecas.length === 1 && masseira.pecas[0].nome === 'CORREIA' && masseira.pecas[0].ultimaTroca === '2026-06-20' && masseira.pecas[0].intervaloMeses === 6 && masseira.pecas[0].proximaTroca === '2026-12-20' && masseira.pecas[0].id && masseira.pecas[0].quantidade === 1, 'Peça salva com id, nome, quantidade e data da substituição');
   ok(masseira.revisao.proxima === '2020-01-15' && masseira.ciclos[0].maximo === 40 && masseira.consumoHora === 3.5, 'Revisão salva sem perder o que o bem já tinha');
-  ok(masseira.audio && masseira.audio.id && masseira.audio.seconds >= 1 && await p.evaluate(async (id) => !!(await CicluzDocuments.files.get(id)), masseira.audio.id), 'Áudio guardado no aparelho e referenciado pelo bem');
+  if (!ehWebkit) ok(masseira.audio && masseira.audio.id && masseira.audio.seconds >= 1 && await p.evaluate(async (id) => !!(await CicluzDocuments.files.get(id)), masseira.audio.id), 'Áudio guardado no aparelho e referenciado pelo bem');
   ok((await p.locator('#producao-patrimonio .compras-linha', { hasText: 'MASSEIRA' }).locator('.compras-situacao').textContent()) === 'Manutenção vencida', 'Lista avisa a revisão vencida');
   // Recarrega: tudo continua lá, e o áudio pode ser ouvido ou descartado
   await p.reload({ waitUntil: 'load' });
@@ -207,11 +210,10 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   ok((await d.locator('.patrimonio-tabela-box tbody tr').first().innerText()).includes('CORREIA'), 'Edição traz a peça');
   await abrirBloco(d, MANUT);
   ok(await d.locator('input.date-mask-input[aria-label="Próxima manutenção prevista"]').inputValue() === '15/01/20', 'Edição traz a data da manutenção');
-  await d.locator('button', { hasText: 'Ouvir áudio' }).click();
-  await d.locator('audio:not([hidden])').waitFor();
+  if (!ehWebkit) { await d.locator('button', { hasText: 'Ouvir áudio' }).click(); await d.locator('audio:not([hidden])').waitFor(); }
   await abrirBloco(d, MANUT);
   await d.locator('.account-status:has-text("Exige manutenção periódica?") .account-status-switch').click();
-  await d.locator('button', { hasText: 'Descartar áudio' }).click();
+  if (!ehWebkit) await d.locator('button', { hasText: 'Descartar áudio' }).click();
   await salvar(p); await fechado(p);
   masseira = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens[0]);
   ok(masseira.audio === null && masseira.revisao === null && masseira.pecas.length === 1, 'Descartar o áudio e desligar a manutenção periódica tiram os dois do bem; a peça fica');

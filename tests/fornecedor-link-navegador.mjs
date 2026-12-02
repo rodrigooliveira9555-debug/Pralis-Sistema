@@ -1,12 +1,12 @@
 // Link de cadastro do fornecedor (P-29), de ponta a ponta: navegador + API de verdade + Postgres limpo. Quem compra gera o link,
 // o fornecedor (sem login, outro navegador) preenche e envia uma vez, e o cadastro só vira fornecedor quando alguém aprova.
 // Dados 100% fictícios (CNPJ/CPF de exemplo). Rodar: node tests/fornecedor-link-navegador.mjs (precisa do Docker).
-import { chromium } from 'playwright';
+import { abrirNavegador, ehWebkit } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciarApi } from './servidor-api.mjs';
 
 const api = await iniciarApi();
-const navegador = await chromium.launch();
+const navegador = await abrirNavegador();
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };
@@ -18,7 +18,7 @@ const COMPRAS = {
   conferenciaAgendas: [], conferencias: [], unidades: [], historicoNomes: [], codigoInternoApp: 13213,
 };
 
-const contexto = await navegador.newContext({ viewport: { width: 1024, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+const contexto = await navegador.newContext({ viewport: { width: 1024, height: 900 }, permissions: ehWebkit ? [] : ['clipboard-read', 'clipboard-write'] }); // o WebKit do teste não tem essa permissão: lá o link aparece na tela para copiar
 await api.entrar(contexto, { 'cicluz-compras-v1': COMPRAS });
 await semFontes(contexto);
 // O WhatsApp não é aberto de verdade: a janela recebe uma página vazia no lugar.
@@ -45,7 +45,7 @@ async function gerarLink(acao) {
 }
 const { painel, token } = await gerarLink((x) => x.getByRole('button', { name: 'Só gerar e copiar o link' }).click());
 ok(/^[A-Za-z0-9_-]{43}$/.test(token), 'O link leva um token de 43 letras');
-ok(/vale até/i.test(await painel.locator('[role=status]').textContent()), 'A tela diz até quando o link vale');
+{ const t = await painel.locator('[role=status]').textContent(); ok(/vale até/i.test(t) || (ehWebkit && t.includes('cadastro-fornecedor.html')), 'A tela diz até quando o link vale (ou mostra o link para copiar): ' + t); }
 await painel.locator('button[aria-label="Fechar"]').click();
 await p.locator('.view.show .compras-convites', { hasText: '1 link enviado aguardando' }).waitFor();
 ok(true, 'A lista mostra o link aguardando o fornecedor');

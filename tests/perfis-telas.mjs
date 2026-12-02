@@ -1,13 +1,13 @@
 // Verificação de navegador da tela Perfis Comportamentais (0019, P-67) com a API de verdade (Playwright + Postgres limpo).
 // Rodar: node tests/perfis-telas.mjs [pasta-das-fotos]. Matriz 320, 390 e 1024 px, claro e escuro: a lista e as duas janelas
 // (traço e pessoa) sem erro e sem rolagem lateral; as formas dos seis traços aparecem. Dados fictícios.
-import { chromium } from 'playwright';
+import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciarApi } from './servidor-api.mjs';
 
 const fotos = process.argv[2] || '';
 const api = await iniciarApi();
-const navegador = await chromium.launch();
+const navegador = await abrirNavegador();
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };

@@ -1,6 +1,6 @@
 // Produtos no servidor, de ponta a ponta (docs/PRODUTOS_NO_SERVIDOR_PLANO.md, fases 2 e 3): navegador + API de verdade
 // + Postgres limpo. Dados 100% fictícios. Rodar: node tests/produtos-servidor-navegador.mjs (precisa do Docker).
-import { chromium } from 'playwright';
+import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { iniciarApi } from './servidor-api.mjs';
@@ -9,7 +9,7 @@ import { escolherNaArvore, escolherLocal } from './ajuda-arvore.mjs';
 const require = createRequire(import.meta.url);
 const XLSX = require('../dist/vendor/sheetjs/xlsx.full.min.js');
 const api = await iniciarApi();
-const navegador = await chromium.launch();
+const navegador = await abrirNavegador();
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };

@@ -1,0 +1,111 @@
+/*
+ * Demonstração da Produção Inteligente (P-71) para apresentar ao Rodrigo — SÓ NA REVISÃO LOCAL (npm run demo).
+ * Não está em dist/ nem no site publicado: o servidor local (tests/servidor.mjs) injeta este arquivo no index.html quando o
+ * endereço tem ?demo=producao. Grava DADOS FICTÍCIOS no navegador do notebook (localhost), pelos mesmos serviços das telas.
+ * Roda uma vez (marca cicluz-demo-producao-v1); para recomeçar do zero: http://localhost:8000/demo-producao.html?refazer=1
+ */
+(function () {
+  'use strict';
+  const MARCA = 'cicluz-demo-producao-v1';
+  const PESSOAS = [{ id: 'demo-ana', nome: 'Ana (demonstração)' }, { id: 'demo-bruno', nome: 'Bruno (demonstração)' }, { id: 'demo-carla', nome: 'Carla (demonstração)' }];
+  const pronto = () => window.CicluzProducaoServico && window.CicluzComprasDados && window.CicluzProducaoDados && window.CicluzLocationTree && window.CicluzEmpresa && window.CicluzAgendaDados && window.CicluzComprasUI && window.CicluzProdutoForm;
+
+  function esperar(n = 0) {
+    if (pronto()) return iniciar();
+    if (n > 200) return console.warn('Demonstração: o sistema não terminou de carregar.');
+    setTimeout(() => esperar(n + 1), 100);
+  }
+
+  function iniciar() {
+    // Sem servidor não há Pessoas com Acesso: na demonstração, três pessoas fictícias pedem, aprovam e conferem.
+    window.CicluzAgendaDados.pessoas = () => PESSOAS;
+    let feito = false;
+    try { feito = Boolean(localStorage.getItem(MARCA)); } catch (e) { feito = false; }
+    if (feito) return;
+    try { semear(); localStorage.setItem(MARCA, new Date().toISOString()); window.CicluzComprasUI.avisar('Dados de demonstração carregados (fictícios, só neste notebook).'); }
+    catch (e) { console.error('Demonstração: falhou ao carregar os dados', e); window.CicluzComprasUI.avisar('Não foi possível carregar a demonstração: ' + e.message); }
+  }
+
+  const exigir = (r, oque) => { if (!r || r.erro) throw new Error(oque + ': ' + (r && r.erro)); return r; };
+
+  function semear() {
+    const C = window.CicluzComprasDados; const S = window.CicluzProducaoDados; const SV = window.CicluzProducaoServico;
+    const hoje = S.hojeIso();
+    const sub = (grupo) => { try { const g = (financialGroups.mercadorias || []).find((x) => x.id === grupo); return g && g.children && g.children[0] ? g.children[0].id : ''; } catch (e) { return ''; } };
+    const canais = window.CicluzProdutoForm.canaisDeVenda();
+
+    /* 1) Empresas (unidades) e produtos — fictícios. */
+    C.transacao((d) => {
+      d.empresas = [
+        { id: 'emp-demo-matriz', vinculo: 'matriz', nomeFantasia: 'Padaria Modelo — Matriz', razaoSocial: 'Padaria Modelo Ltda (demonstração)', situacao: 'ativa' },
+        { id: 'emp-demo-filial', vinculo: 'filial', nomeFantasia: 'Padaria Modelo — Filial Centro', razaoSocial: 'Padaria Modelo Ltda (demonstração)', situacao: 'ativa' },
+        { id: 'emp-demo-franquia', vinculo: 'franquia', nomeFantasia: 'Franquia Bairro Novo', razaoSocial: 'Bairro Novo Pães Ltda (demonstração)', situacao: 'ativa' },
+      ];
+      const produto = (x) => d.produtos.push(C.normalizarProduto({ tipo: 'revenda', status: 'ativo', liberadoCompra: false, saldo: 0, ...x }));
+      produto({ id: 'p-demo-massa', descricao: 'MASSA PÃO DE SAL (DEMO)', nomeCatalogo: 'MASSA PÃO DE SAL (DEMO)', grupoId: 'g11', subgrupoId: sub('g11'), unidade: 'KG' });
+      produto({ id: 'p-demo-pao', descricao: 'PÃO DE SAL (DEMO)', nomeCatalogo: 'PÃO DE SAL (DEMO)', grupoId: 'g10', subgrupoId: sub('g10'), unidade: 'UN', quantidadeIndividual: 65, unidadeIndividual: 'G',
+        estoqueMin: 120, estoqueMax: 480, saldo: 60, custo: 0.38, qtdEmbalagem: 1, precoVenda: 0.95, auto: false,
+        precosCanal: Object.fromEntries(canais.slice(0, 3).map((c, i) => [c.id, [0.95, 1.30, 1.10][i]])) });
+      produto({ id: 'p-demo-bisnaga', descricao: 'BISNAGA DE QUEIJO (DEMO)', nomeCatalogo: 'BISNAGA DE QUEIJO (DEMO)', grupoId: 'g10', subgrupoId: sub('g10'), unidade: 'UN', quantidadeIndividual: 65, unidadeIndividual: 'G', custo: 0.55, qtdEmbalagem: 1, precoVenda: 1.60, auto: false });
+    });
+
+    /* 2) Patrimônio: assadeiras (com equivalência) e máquinas com os ciclos da especificação. */
+    const a35 = exigir(SV.salvarBem({ nome: 'Assadeira 35x70 (demo)', categoria: 'UTS', medidas: { largura: 35, comprimento: 70 } }), 'assadeira 35x70').id;
+    const a60 = exigir(SV.salvarBem({ nome: 'Assadeira 60x70 (demo)', categoria: 'UTS', medidas: { largura: 60, comprimento: 70 }, equivalencias: [{ utensilioId: a35, quantidade: 2 }] }), 'assadeira 60x70').id;
+    const maquina = (nome, ciclos, extra = {}) => exigir(SV.salvarBem({ nome, categoria: 'MAC', usadoNaProducao: true, ciclos, ...extra }), nome).id;
+    const masseira = maquina('Masseira 40 kg (demo)', [{ tipo: 'discreto', unidade: 'KG', minimo: 3, maximo: 40, tempoMin: 12, tempoPor: 'ciclo' }], { energia: 'eletrica', potenciaW: 3000 });
+    const forno = maquina('Forno turbo (demo)', [{ tipo: 'discreto', unidade: 'UTS', utensilioId: a60, minimo: 0.5, maximo: 8, tempoMin: 25, tempoPor: 'ciclo' }], { utensiliosIds: [a60, a35] });
+    const divisora = maquina('Divisora (demo)', [{ tipo: 'discreto', unidade: 'UN', maximo: 30, tempoMin: 2, tempoPor: 'ciclo', pesoPecaMinG: 20, pesoPecaMaxG: 100 }]);
+    const modeladora = maquina('Modeladora (demo)', [{ tipo: 'continuo', unidade: 'UN', maximo: 60, tempoMin: 1 }]);
+
+    /* 3) Cozinha que atende as três unidades; regra por vínculo fica no padrão. */
+    const localId = window.CicluzLocationTree.idPorNome('Operação de Loja') || (S.locais()[0] || {}).id || '';
+    const cozinha = exigir(SV.salvarLocalProducao({ nome: 'Cozinha Central (demo)', localId, empresaId: 'emp-demo-matriz', modelo: 'unificada', atende: ['emp-demo-matriz', 'emp-demo-filial', 'emp-demo-franquia'] }), 'cozinha').id;
+
+    /* 4) Produtos ligados à produção: massa (gerada com o pedido), pão (assadeira 60x70, 6 × 5) e bisnaga (35x70, 3 × 5). */
+    exigir(SV.salvarConfig({ produtoId: 'p-demo-massa', processoPrincipal: 'misturar', formato: null, comEstoque: true, conferencia: 'nenhuma', gerarComPedidos: true, localProducaoId: cozinha }), 'config da massa');
+    exigir(SV.salvarConfig({ produtoId: 'p-demo-pao', processoPrincipal: 'assar', formato: { utensilioId: a60, colunas: 6, linhas: 5, exatidao: 'exato', aceitaMeia: true }, comEstoque: true, conferencia: '1', localProducaoId: cozinha,
+      porUnidade: { 'emp-demo-franquia': { comEstoque: false, conferencia: '2' } } }), 'config do pão');
+    exigir(SV.salvarConfig({ produtoId: 'p-demo-bisnaga', processoPrincipal: 'assar', formato: { utensilioId: a35, colunas: 3, linhas: 5, exatidao: 'exato', aceitaMeia: false }, comEstoque: false, conferencia: 'nenhuma', localProducaoId: cozinha }), 'config da bisnaga');
+
+    /* 5) Fichas: massa base, pão e bisnaga (mesma massa), com cargos, níveis e o equipamento principal. */
+    const cargo = (re) => S.cargos().find((c) => re.test(c.nome)) || null;
+    const padeiro = cargo(/^padeiro$/i); const ajudante = cargo(/^ajudante$/i);
+    const quem = (c, nivel, alt) => ({ cargoKey: c ? c.key : '', cargoNome: c ? c.nome : '', nivel, cargosAlternativos: alt ? [{ cargoKey: alt.key, cargoNome: alt.nome }] : [] });
+    exigir(SV.salvarFicha({ produtoId: 'p-demo-massa', nome: 'Massa do pão de sal', padrao: true, quantidadeBase: 40, rendimentoBruto: 40, rendimentoLiquido: 40, etapas: [
+      { processo: 'pre-pesar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 25, unidade: 'KG' }], recursos: [{ patrimonioId: '', tempoMin: 10, acompanhamento: 1, ...quem(ajudante, 'iniciante') }] },
+      { processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: masseira, tempoMin: 12, acompanhamento: 1, principal: true, ...quem(padeiro, 'intermediario') }] },
+    ] }), 'ficha da massa');
+    exigir(SV.salvarFicha({ produtoId: 'p-demo-pao', nome: 'Do zero', padrao: true, quantidadeBase: 240, pesoUnitarioG: 65, massaBaseId: 'p-demo-massa', porcaoG: 50, rendimentoBruto: 15.6, rendimentoLiquido: 13.8, etapas: [
+      { processo: 'misturar', parte: 'massa', ingredientes: [{ produtoId: 'p-demo-massa', quantidade: 15.6, unidade: 'KG' }], recursos: [
+        { patrimonioId: divisora, tempoMin: 1, acompanhamento: 1, ...quem(ajudante, 'iniciante') },
+        { patrimonioId: modeladora, tempoMin: 15, acompanhamento: 1, ...quem(padeiro, 'intermediario', ajudante) }] },
+      { processo: 'armazenar', ingredientes: [], recursos: [{ patrimonioId: '', tempoMin: 60, acompanhamento: 0 }] },
+      { processo: 'assar', ingredientes: [], recursos: [{ patrimonioId: forno, tempoMin: 25, acompanhamento: 0.2, principal: true, ...quem(padeiro, 'intermediario') }] },
+    ] }), 'ficha do pão');
+    exigir(SV.salvarFicha({ produtoId: 'p-demo-bisnaga', nome: 'Bisnaga de queijo', padrao: true, quantidadeBase: 30, pesoUnitarioG: 65, massaBaseId: 'p-demo-massa', etapas: [
+      { processo: 'misturar', parte: 'massa', ingredientes: [{ produtoId: 'p-demo-massa', quantidade: 1.95, unidade: 'KG' }], recursos: [{ patrimonioId: modeladora, tempoMin: 5, acompanhamento: 1, ...quem(padeiro, 'intermediario', ajudante) }] },
+      { processo: 'assar', ingredientes: [], recursos: [{ patrimonioId: forno, tempoMin: 25, acompanhamento: 0.2, principal: true, ...quem(padeiro, 'intermediario') }] },
+    ] }), 'ficha da bisnaga');
+
+    /* 6) Ingrediente ligado à TACO (estimativa nutricional), custos, equipe. */
+    const T = window.CicluzTaco;
+    const farinha = T ? T.itensDe(SV.tacoEmUso()).find((i) => /^farinha, de trigo/i.test(i.descricao)) : null;
+    if (farinha) S.producao.transacao((d) => { d.ingredientes.push({ id: 'ing-demo-farinha', nome: 'Farinha de trigo', tacoCodigo: farinha.codigo, ativo: true, produtoIds: ['p-farinha'], produtoPrincipalId: 'p-farinha', criadoEm: S.agoraIso() }); });
+    exigir(SV.salvarParametros({ horasMes: 220, encargosPct: 80, precoKwh: 0.95, precoGasKg: 8 }), 'parâmetros de custo');
+    const equipe = {}; if (padeiro) equipe[padeiro.nome] = 1; if (ajudante) equipe[ajudante.nome] = 2;
+    exigir(SV.salvarEquipe(equipe), 'equipe');
+
+    /* 7) Pedidos: um agendado da Filial "para fazer" (para enviar ao vivo) e um extra da Franquia já na produção. */
+    exigir(SV.salvarAgenda({ produtoIds: ['p-demo-pao', 'p-demo-bisnaga'], quantidades: { 'p-demo-pao': 240, 'p-demo-bisnaga': 30 }, inicio: hoje, hora: '23:59', regra: { tipo: 'diaria' }, termino: null,
+      janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'demo-ana', unidadeId: 'emp-demo-filial' }), 'agendamento');
+    const agenda = S.producao.dados.agendas[S.producao.dados.agendas.length - 1];
+    const proxima = SV.proximasDatas(agenda)[0];
+    if (proxima) SV.processarAgendas({ agendaId: agenda.id, previsto: proxima.previsto });
+    const hora = (h) => String(Math.min(23, h)).padStart(2, '0') + ':00';
+    const agora = new Date().getHours();
+    exigir(SV.pedidoExtra({ dataEntrega: hoje, janelaDe: hora(agora + 2), janelaAte: hora(agora + 4), itens: [{ produtoId: 'p-demo-pao', quantidade: 480 }], responsavelId: 'demo-bruno', unidadeId: 'emp-demo-franquia', observacao: 'Pedido de demonstração' }), 'pedido extra');
+  }
+
+  if (document.readyState === 'complete') esperar(); else window.addEventListener('load', () => esperar());
+})();

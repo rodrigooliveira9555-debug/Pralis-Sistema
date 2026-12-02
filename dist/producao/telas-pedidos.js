@@ -79,9 +79,12 @@
       if (bloqueioAgora !== ultimoBloqueio) { ultimoBloqueio = bloqueioAgora; cienteIn.checked = false; ciente.marcado = false; motivo.style.display = 'none'; }
       const linhas = [];
       r.grupos.forEach((g) => linhas.push(el('li', g.abaixoDoMinimo ? 'producao-erro' : null, D.textoGrupoMassa(g, (v) => CD.numero(v)))));
+      // Equipamento principal: quantos ciclos e quanto do último ciclo está ocupado (somando os produtos que dividem o ciclo).
+      const vistos = new Set();
+      Object.values(r.sugestoes).forEach((s) => { if (vistos.has(s.equipamento)) return; vistos.add(s.equipamento); linhas.push(el('li', null, s.equipamento + ': ' + s.ciclos + (s.ciclos > 1 ? ' ciclos' : ' ciclo') + ', ocupação ' + CD.numero(s.ocupacao, 2) + ' de ' + s.ciclos + (s.ocupacao >= s.ciclos - 1e-9 ? ' (cheio)' : '') + '.')); });
       Object.entries(r.sugestoes).forEach(([id, s]) => {
-        if (s.completo) { linhas.push(el('li', null, S.nomeProduto(id) + ': ' + s.ciclos + (s.ciclos > 1 ? ' ciclos' : ' ciclo') + ' cheio(s) no ' + s.equipamento + ' (' + s.porCiclo + ' por ciclo).')); return; }
-        const li = el('li', null, S.nomeProduto(id) + ': o ' + s.equipamento + ' faz ' + s.porCiclo + ' por ciclo; sugestão ' + CD.numero(s.ideal) + ' (' + s.ciclos + (s.ciclos > 1 ? ' ciclos cheios' : ' ciclo cheio') + '). ');
+        if (s.completo) return;
+        const li = el('li', null, S.nomeProduto(id) + ': cabem mais ' + CD.numero(s.completar) + ' para completar o ciclo do ' + s.equipamento + (s.junto.length ? ' (junto com ' + s.junto.map(S.nomeProduto).join(', ') + ')' : '') + '. ');
         li.append(botao('Usar ' + CD.numero(s.ideal), () => { qtd[id] = s.ideal; redesenhar(); }, 'btn secondary'));
         linhas.push(li);
       });

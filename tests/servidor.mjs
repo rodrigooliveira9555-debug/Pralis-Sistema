@@ -20,9 +20,33 @@ const paginaLocal = '<!doctype html><meta charset="utf-8"><title>Revisão local<
   + 'var c=new URLSearchParams(location.search).get("colab");if(c){try{var g=(JSON.parse(localStorage.getItem("cicluz-pessoas-v1")||"{}").people||[]).find(function(p){return String(p.id)===c||String(p.name||"").toLowerCase()===c.toLowerCase()});s.perfil.colaboradorId=g?String(g.id):c}catch(e){s.perfil.colaboradorId=c}}'
   + 'sessionStorage.setItem("cicluz-sync-aba",JSON.stringify(s));location.replace("index.html")</script>';
 
+/*
+ * Demonstração da Produção Inteligente (npm run demo): /demo-producao.html abre a sessão local como administrador e vai para o
+ * index.html?demo=producao; neste endereço o servidor injeta tests/demo-producao.js, que grava dados FICTÍCIOS só neste navegador.
+ * ?refazer=1 apaga os dados do localhost antes (recomeça a demonstração do zero). Nada disso existe no site publicado.
+ */
+const paginaDemo = '<!doctype html><meta charset="utf-8"><title>Demonstração</title><script>'
+  + 'if(new URLSearchParams(location.search).get("refazer")){try{localStorage.clear();indexedDB.databases&&indexedDB.databases().then(function(l){l.forEach(function(b){indexedDB.deleteDatabase(b.name)})})}catch(e){}}'
+  + 'var s=' + JSON.stringify(SESSAO_LOCAL) + ';s.perfil.papel="administrador";sessionStorage.setItem("cicluz-sync-aba",JSON.stringify(s));'
+  + 'setTimeout(function(){location.replace("index.html?demo=producao")},300)</script>';
+const arquivoDemo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'demo-producao.js');
+
 export function iniciar(porta = 0) {
   const servidor = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split('?')[0]);
+    if (p === '/demo-producao.html') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(paginaDemo);
+    }
+    if (p === '/demo-producao.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(fs.readFileSync(arquivoDemo));
+    }
+    if ((p === '/' || p === '/index.html') && /[?&]demo=producao\b/.test(req.url)) {
+      const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8').replace('</body>', '<script src="/demo-producao.js"></script></body>');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(html);
+    }
     if (p === '/local.html') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(paginaLocal);
@@ -56,4 +80,5 @@ export function iniciar(porta = 0) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { url } = await iniciar(Number(process.argv[2]) || 8000);
   console.log('S2 em ' + url + 'local.html (revisão local, sem backend)');
+  console.log('Demonstração da Produção Inteligente: ' + url + 'demo-producao.html  (recomeçar do zero: ' + url + 'demo-producao.html?refazer=1)');
 }
