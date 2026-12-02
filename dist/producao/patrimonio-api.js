@@ -29,9 +29,17 @@
   const texto = (v) => String(v == null ? '' : v).trim();
   const clonar = (v) => JSON.parse(JSON.stringify(v));
 
+  // cache: { em, bens (formato da tela), tiposProcesso, versoes: { id: versão no servidor }, pendentes: [ids ainda não enviados] }.
+  // versoes e pendentes ficam guardados: uma mudança feita quando a rede caiu é enviada depois, mesmo se a página for recarregada.
   let cache = null;
   try { cache = JSON.parse(localStorage.getItem(CHAVE_RESUMO) || 'null'); } catch (e) { cache = null; }
-  if (!cache || !Array.isArray(cache.bens)) cache = { em: null, bens: [], tiposProcesso: [] };
+  const completarCache = (c) => {
+    const x = c && Array.isArray(c.bens) ? c : { em: null, bens: [], tiposProcesso: [] };
+    if (!x.versoes || typeof x.versoes !== 'object') x.versoes = Object.fromEntries(x.bens.filter((b) => b.versaoServidor != null).map((b) => [b.id, b.versaoServidor]));
+    if (!Array.isArray(x.pendentes)) x.pendentes = [];
+    return x;
+  };
+  cache = completarCache(cache);
   function gravarCache() { try { localStorage.setItem(CHAVE_RESUMO, JSON.stringify(cache)); } catch (e) { /* segue em memória */ } }
 
   /* ---------- Conversão ---------- */
@@ -61,53 +69,77 @@
   const ativo = (doc) => Boolean(doc && doc[MARCA]);
   let motivo = '';
 
-  /** Busca o resumo no servidor e guarda no aparelho. Sem conexão, fica o que já estava guardado. */
+  /**
+   * Busca o resumo no servidor e guarda no aparelho. Sem conexão, fica o que já estava guardado. Com mudança ainda na fila,
+   * primeiro tenta enviá-la (o resumo não pode apagar o que a pessoa fez e ainda não chegou ao servidor).
+   */
   async function atualizar() {
     if (!conectado()) return cache;
+    if (cache.pendentes.length) { await enviarFila(); if (cache.pendentes.length) return cache; }
     const r = await api('/resumo');
-    cache = { em: new Date().toISOString(), bens: (r.bens || []).map(deApi), tiposProcesso: r.tiposProcesso || [] };
+    const bens = (r.bens || []).map(deApi);
+    cache = { em: new Date().toISOString(), bens, tiposProcesso: r.tiposProcesso || [], versoes: Object.fromEntries(bens.map((b) => [b.id, b.versaoServidor])), pendentes: [] };
     gravarCache();
     aoMudar();
     return cache;
   }
 
-  /* Fila: cada id que mudou é enviado uma vez, com o estado MAIS RECENTE do cache e a versão do servidor daquele momento. */
-  const pendentes = new Set();
-  let enviando = false;
-  async function enviarFila() {
-    if (enviando) return;
-    enviando = true;
-    try {
-      while (pendentes.size) {
-        const id = pendentes.values().next().value;
-        pendentes.delete(id);
-        const b = cache.bens.find((x) => x.id === id);
-        const servidor = enviados.get(id);
-        try {
-          let r = null;
-          if (b && servidor == null) r = await api('/bens', { metodo: 'POST', corpo: { id, ...paraApi(b) } });
-          else if (b) r = await api('/bens/' + encodeURIComponent(id), { metodo: 'PUT', corpo: { ...paraApi(b), versao: servidor } });
-          else if (servidor != null) { await api('/bens/' + encodeURIComponent(id) + '?versao=' + servidor, { metodo: 'DELETE' }); enviados.delete(id); }
-          if (r) {
-            enviados.set(id, r.versao);
-            const atual = cache.bens.find((x) => x.id === id);
-            // Só a versão do servidor e os vínculos conferidos: o resto pode ter mudado de novo na tela (vai no próximo envio).
-            if (atual) { atual.versaoServidor = r.versao; atual.processoIds = r.processoIds; atual.utensiliosIds = r.utensilioIds; }
-            gravarCache();
-          }
-        } catch (e) {
-          pendentes.clear();
-          avisar('O Patrimônio não foi salvo no servidor: ' + (e && e.message ? e.message : 'erro desconhecido') + ' A tela voltou ao que está no servidor.');
-          await atualizar().catch(() => undefined);
-          lembrarVersoes();
-        }
-      }
-    } finally { enviando = false; }
+  /*
+   * Fila: cada id que mudou é enviado uma vez, com o estado MAIS RECENTE do cache e a versão do servidor daquele momento.
+   * - Rede fora (status 0): a mudança fica na fila (guardada no aparelho) e volta a ser enviada quando a conexão voltar.
+   * - O servidor recusou (versão velha, número repetido, utensílio em uso...): a fila é descartada e a tela volta ao que
+   *   está no servidor, com o aviso do motivo.
+   */
+  let enviando = null;
+  // Bem que mudou de novo enquanto o envio anterior dele estava a caminho: continua na fila depois da resposta.
+  let emEnvio = null;
+  const mudouNoEnvio = new Set();
+  let avisouRede = false;
+  function enviarFila() {
+    if (!enviando) enviando = enviarTudo().finally(() => { enviando = null; });
+    return enviando;
   }
-  // Versão do servidor de cada bem (o que já existe lá): começa pelo resumo e acompanha cada envio.
-  const enviados = new Map();
-  function lembrarVersoes() { enviados.clear(); cache.bens.forEach((b) => { if (b.versaoServidor != null) enviados.set(b.id, b.versaoServidor); }); }
-  lembrarVersoes();
+  async function enviarTudo() {
+    while (cache.pendentes.length && conectado()) {
+      const id = cache.pendentes[0];
+      emEnvio = id;
+      const b = cache.bens.find((x) => x.id === id);
+      const servidor = cache.versoes[id];
+      try {
+        let r = null;
+        if (b && servidor == null) r = await api('/bens', { metodo: 'POST', corpo: { id, ...paraApi(b) } });
+        else if (b) r = await api('/bens/' + encodeURIComponent(id), { metodo: 'PUT', corpo: { ...paraApi(b), versao: servidor } });
+        else if (servidor != null) { await api('/bens/' + encodeURIComponent(id) + '?versao=' + servidor, { metodo: 'DELETE' }); delete cache.versoes[id]; }
+        if (r) {
+          cache.versoes[id] = r.versao;
+          const atual = cache.bens.find((x) => x.id === id);
+          // Só a versão do servidor e os vínculos conferidos: o resto pode ter mudado de novo na tela (vai no próximo envio).
+          if (atual) { atual.versaoServidor = r.versao; atual.processoIds = r.processoIds; atual.utensiliosIds = r.utensilioIds; }
+        }
+        emEnvio = null;
+        if (mudouNoEnvio.has(id)) mudouNoEnvio.delete(id);
+        else cache.pendentes = cache.pendentes.filter((x) => x !== id);
+        gravarCache();
+        avisouRede = false;
+      } catch (e) {
+        emEnvio = null;
+        mudouNoEnvio.clear();
+        if (e && e.status === 0) {
+          if (!avisouRede) avisar('Sem conexão: a mudança no Patrimônio ficou guardada neste aparelho e vai para o servidor quando a conexão voltar.');
+          avisouRede = true;
+          return;
+        }
+        cache.pendentes = [];
+        gravarCache();
+        avisar('O Patrimônio não foi salvo no servidor: ' + (e && e.message ? e.message : 'erro desconhecido') + ' A tela voltou ao que está no servidor.');
+        await atualizar().catch(() => undefined);
+        return;
+      }
+    }
+  }
+  // Conexão de volta, ou de tempos em tempos enquanto houver fila: tenta de novo.
+  window.addEventListener('online', () => { if (cache.pendentes.length) enviarFila(); });
+  setInterval(() => { if (cache.pendentes.length && !enviando) enviarFila(); }, 30000);
 
   const externo = {
     colecao: 'bens',
@@ -124,8 +156,11 @@
     gravar(antes, depois) {
       const porIdAntes = new Map((antes || []).map((b) => [b.id, b]));
       const porIdDepois = new Map((depois || []).map((b) => [b.id, b]));
-      for (const [id, b] of porIdDepois) if (!porIdAntes.has(id) || !igual(porIdAntes.get(id), b)) pendentes.add(id);
-      for (const id of porIdAntes.keys()) if (!porIdDepois.has(id)) pendentes.add(id);
+      const mudaram = [];
+      for (const [id, b] of porIdDepois) if (!porIdAntes.has(id) || !igual(porIdAntes.get(id), b)) mudaram.push(id);
+      for (const id of porIdAntes.keys()) if (!porIdDepois.has(id)) mudaram.push(id);
+      for (const id of mudaram) if (id === emEnvio) mudouNoEnvio.add(id);
+      cache.pendentes = [...new Set([...cache.pendentes, ...mudaram])];
       cache.bens = clonar(depois || []);
       gravarCache();
       enviarFila();
@@ -139,7 +174,7 @@
   // Outra aba atualizou o resumo: esta também passa a usar.
   window.addEventListener('storage', (e) => {
     if (e.key !== CHAVE_RESUMO || !e.newValue) return;
-    try { const novo = JSON.parse(e.newValue); if (novo && Array.isArray(novo.bens)) { cache = novo; lembrarVersoes(); aoMudar(); } } catch (err) { /* ignora */ }
+    try { const novo = JSON.parse(e.newValue); if (novo && Array.isArray(novo.bens)) { cache = completarCache(novo); aoMudar(); } } catch (err) { /* ignora */ }
   });
 
   /* ---------- Transferência dos bens do aparelho (uma vez por empresa) ---------- */
@@ -157,7 +192,6 @@
     // Conclusão: monta os vínculos com utensílios (todos os bens já estão lá).
     await api('/transferencia', { metodo: 'POST', corpo: { bens: [], concluir: true } });
     await atualizar();
-    lembrarVersoes();
     return { faltando: [], total: bens.length, concluida: true };
   }
 
@@ -165,7 +199,7 @@
     if (!conectado()) return;
     const doc = docAtual();
     try {
-      if (ativo(doc)) { await atualizar(); lembrarVersoes(); return; }
+      if (ativo(doc)) { await atualizar(); return; }
       const p = perfil();
       if (!p || p.papel !== 'administrador' || !doc) return;
       const bens = Array.isArray(doc.bens) ? doc.bens : [];
