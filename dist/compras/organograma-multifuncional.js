@@ -185,10 +185,12 @@
   let tela = null; const abertos = new Set(); let selecionado = 'raiz';
   /** Lugares (e a Loja) recolhidos por inteiro: nada embaixo deles aparece, nem os lugares de baixo (Rodrigo, 01/12/2026). Só nesta visita, como abertos. */
   const recolhidos = new Set();
+  /** Lugares escondidos um a um pelo ciclo do toque (01/12/2026): o setor some e a área irmã dele continua ("área com área" fica por último). */
+  const ocultosNoCiclo = new Set();
   /** Deixa o lugar à vista (a Loja e os de cima dele deixam de estar recolhidos) e, com abrir, abre os grupos dele. */
   function mostrarLugar(lugarId, abrir = true) {
     const porId = new Map(lugaresAtivos().map((x) => [x.id, x])); recolhidos.delete('raiz');
-    for (let x = porId.get(lugarId); x; x = x.paiId ? porId.get(x.paiId) : null) recolhidos.delete('l:' + x.id);
+    for (let x = porId.get(lugarId); x; x = x.paiId ? porId.get(x.paiId) : null) { recolhidos.delete('l:' + x.id); ocultosNoCiclo.delete('l:' + x.id); }
     if (abrir) abertos.add('l:' + lugarId);
   }
   /* Posição arrastada (29/11/2026): só o desenho muda, o cadastro não. { id do tópico: [dx, dy] } somado à arrumação automática; o tópico leva
@@ -262,7 +264,7 @@
       return tamanho({ id, tipo: 'horario', ref: h, lugar: l, horarioId: hid, nome: h.nome, icone: ICONE_RELOGIO, temFilhos: true, meta: 'Horário / Escala' + (conta ? ' · ' + conta : ''), filhos });
     };
     const lugar = (l) => {
-      const fs = visiveis(l.id); const grupos = []; const hs = COM_VINCULO(l) ? horariosDoLugar(l) : [];
+      const fs = visiveis(l.id); const mostra = fs.filter((x) => !ocultosNoCiclo.has('l:' + x.id)); const grupos = []; const hs = COM_VINCULO(l) ? horariosDoLugar(l) : [];
       if (abertos.has('l:' + l.id)) {
         if (COM_VINCULO(l)) grupos.push(...hs.map((h) => turno(l, h)));
         else if (l.cargoIds.length) {
@@ -273,10 +275,10 @@
       const resumo = [fa && fa + (fa === 1 ? ' área' : ' áreas'), fsets && fsets + ' ' + (l.tipo === 'area' ? (fsets === 1 ? 'setor' : 'setores') : (fsets === 1 ? 'subsetor' : 'subsetores')),
         hs.length && hs.length + (hs.length === 1 ? ' horário' : ' horários')].filter(Boolean).join(' · ');
       const temFilhos = (COM_VINCULO(l) && hs.length > 0) || (!COM_VINCULO(l) && l.cargoIds.length > 0);
-      return tamanho({ id: 'l:' + l.id, tipo: 'lugar', ref: l, nome: l.nome, sigla: l.sigla, temFilhos, temAbaixo: temFilhos || fs.length > 0, meta: nomeNivel(l.nivel) + (resumo ? ' · ' + resumo : ''), filhos: recolhidos.has('l:' + l.id) ? [] : [...grupos, ...fs.map(lugar)] });
+      return tamanho({ id: 'l:' + l.id, tipo: 'lugar', ref: l, nome: l.nome, sigla: l.sigla, temFilhos, temAbaixo: temFilhos || fs.length > 0, meta: nomeNivel(l.nivel) + (resumo ? ' · ' + resumo : ''), temEscondidos: mostra.length < fs.length, filhos: recolhidos.has('l:' + l.id) ? [] : [...grupos, ...mostra.map(lugar)] });
     };
     const areas = visiveis(null);
-    return tamanho({ id: 'raiz', tipo: 'loja', nome: 'Loja', temAbaixo: areas.length > 0, meta: areas.length + (areas.length === 1 ? ' área' : ' áreas'), filhos: recolhidos.has('raiz') ? [] : areas.map(lugar) });
+    return tamanho({ id: 'raiz', tipo: 'loja', nome: 'Loja', temAbaixo: areas.length > 0, meta: areas.length + (areas.length === 1 ? ' área' : ' áreas'), temEscondidos: areas.some((x) => ocultosNoCiclo.has('l:' + x.id)), filhos: recolhidos.has('raiz') ? [] : areas.filter((x) => !ocultosNoCiclo.has('l:' + x.id)).map(lugar) });
   }
 
   function render() {
@@ -364,24 +366,33 @@
   const direcao = new Map(); /* para onde vai o próximo toque de cada bloco: abrir ou fechar */
   function planoDaSetinha(t) {
     const nos = []; (function ver(n, nv) { nos.push([n, nv]); n.filhos.forEach((f) => ver(f, nv + 1)); })(t, 0);
-    const fechado = (n) => (recolhidos.has(n.id) && n.temAbaixo) || (podeAbrir(n) && n.temFilhos && !abertos.has(n.id));
+    const fechado = (n) => (recolhidos.has(n.id) && n.temAbaixo) || (podeAbrir(n) && n.temFilhos && !abertos.has(n.id)) || (!recolhidos.has(n.id) && n.temEscondidos);
     const fechados = nos.filter((x) => fechado(x[0]));
     let dir = direcao.get(t.id) || 'abrir';
     if (dir === 'abrir' && !fechados.length) dir = 'fechar'; else if (dir === 'fechar' && nos.length < 2) dir = 'abrir';
     if (dir === 'abrir') { if (!fechados.length) return null; const nv = Math.min(...fechados.map((x) => x[1])); return { dir, alvos: fechados.filter((x) => x[1] === nv).map((x) => x[0]) }; }
     if (nos.length < 2) return null;
-    // fecha o nível mais de baixo: quem está logo acima dele deixa de mostrar o que tem embaixo
-    const fundo = Math.max(...nos.map((x) => x[1]));
-    return { dir, alvos: nos.filter((x) => x[1] === fundo - 1 && x[0].filhos.length).map((x) => x[0]) };
+    /* Fecha (Rodrigo, 01/12/2026): primeiro o que é da própria área tocada (setores, horários, cargos…), de baixo para cima; depois o das áreas de dentro,
+       uma camada de área por vez; sobra "área com área" e só então as áreas de dentro recolhem, também de baixo para cima. camada = quantas áreas
+       há entre o bloco tocado e o tópico; os alvos são os tópicos que somem neste toque. */
+    const eArea = (n) => n.tipo === 'lugar' && n.ref.tipo === 'area';
+    const camada = new Map([[t.id, 0]]); const pai = new Map();
+    (function ver(n) { n.filhos.forEach((f) => { pai.set(f.id, n); camada.set(f.id, camada.get(n.id) + (n !== t && eArea(n) ? 1 : 0)); ver(f); }); })(t);
+    const abaixo = nos.filter((x) => x[1] > 0); const comuns = abaixo.filter((x) => !eArea(x[0]));
+    const grupo = comuns.length ? (() => { const c = Math.min(...comuns.map((x) => camada.get(x[0].id))); return comuns.filter((x) => camada.get(x[0].id) === c); })() : abaixo;
+    const fundo = Math.max(...grupo.map((x) => x[1]));
+    return { dir, alvos: grupo.filter((x) => x[1] === fundo).map((x) => x[0]), pai };
   }
   function passoDaSetinha(t) {
     const plano = planoDaSetinha(t); if (!plano) return;
-    if (plano.dir === 'fechar') plano.alvos.forEach((n) => { abertos.delete(n.id); if (n.tipo === 'lugar' || n.tipo === 'loja') recolhidos.add(n.id); });
+    // some o tópico: o lugar é escondido sozinho (os irmãos de outro tipo ficam); o resto (horário, grupo, cargo, pessoa…) some fechando o de cima
+    if (plano.dir === 'fechar') plano.alvos.forEach((n) => { if (n.tipo === 'lugar') ocultosNoCiclo.add(n.id); else { const p = plano.pai.get(n.id); if (p) abertos.delete(p.id); } });
     else plano.alvos.forEach((n) => {
+      if (!recolhidos.has(n.id) && n.temEscondidos) { const paiId = n.tipo === 'loja' ? null : n.ref.id; lugaresAtivos().filter((x) => x.paiId === paiId).forEach((x) => ocultosNoCiclo.delete('l:' + x.id)); }
       if (recolhidos.has(n.id)) {
         recolhidos.delete(n.id);
         const paiId = n.tipo === 'loja' ? null : n.ref.id;
-        lugaresAtivos().filter((x) => x.paiId === paiId && !x.fora).forEach((x) => recolhidos.add('l:' + x.id));
+        lugaresAtivos().filter((x) => x.paiId === paiId && !x.fora).forEach((x) => { recolhidos.add('l:' + x.id); ocultosNoCiclo.delete('l:' + x.id); });
       }
       if (podeAbrir(n) && n.temFilhos) abertos.add(n.id);
     });

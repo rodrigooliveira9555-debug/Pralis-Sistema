@@ -84,9 +84,9 @@ let grupos = 0;
   assert.strictEqual(LT.moverLugar('s1', 's1').ok, false, 'dentro dele mesmo');
   assert.strictEqual(LT.moverLugar('zz', null).ok, false, 'lugar fora do cadastro');
   assert.strictEqual(gravado(), antes, 'recusado: nada gravado');
-  // área dentro de área: Produção (com Panificação) para dentro de Operação de Loja; continua área, com a cor dela; Panificação continua setor
+  // área dentro de área: Produção (com Panificação) para dentro de Operação de Loja; continua área, mas com a cor da área de cima (só a área da Loja escolhe a cor); Panificação continua setor
   assert.ok(LT.moverLugar('a2', 'a1').ok);
-  igual([por('a2').paiId, por('a2').tipo, por('a2').nivel, por('a2').cor, por('p1').nivel, por('p1').cor, por('p1').areaId], ['a1', 'area', 1, '#16a34a', 2, '#16a34a', 'a2']);
+  igual([por('a2').paiId, por('a2').tipo, por('a2').nivel, por('a2').cor, por('p1').nivel, por('p1').cor, por('p1').areaId], ['a1', 'area', 1, '#2563eb', 2, '#2563eb', 'a2']);
   assert.strictEqual(LT.moverLugar('a1', 'a2').ok, false, 'área dentro de quem está embaixo dela');
   // sem limite de áreas: Qualidade dentro de Produção (3 áreas uma dentro da outra) e Limpeza dentro de Qualidade, como setor
   assert.ok(LT.moverLugar('a3', 'a2').ok);
