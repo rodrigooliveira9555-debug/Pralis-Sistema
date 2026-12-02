@@ -24,9 +24,11 @@ async function sessao(papel: "administrador" | "usuario" = "administrador", empr
 const chamar = (cookie: string, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) =>
   app.inject({ method, url: "/api/patrimonio" + url, headers: comSessao(cookie), ...(payload === undefined ? {} : { payload: payload as object }) });
 
-const bem = (id: string, extra: Record<string, unknown> = {}) => ({
-  id, numero: null, nome: "BEM " + id, categoria: "MAC", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra
+// Corpo do bem sem o id (edição) e com o id (criação e transferência).
+const campos = (id: string, extra: Record<string, unknown> = {}) => ({
+  numero: null, nome: "BEM " + id, categoria: "MAC", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra
 });
+const bem = (id: string, extra: Record<string, unknown> = {}) => ({ id, ...campos(id, extra) });
 
 describe("patrimônio no servidor", () => {
   it("tipos de processo: cria, não repete o nome (sem diferenciar maiúscula) e renomeia", async () => {
@@ -63,7 +65,7 @@ describe("patrimônio no servidor", () => {
     expect((await chamar(cookie, "POST", "/bens", bem("bem-c", { processoIds: ["proc-x"] }))).json().code).toBe("PROCESSO_INEXISTENTE");
     expect((await chamar(cookie, "POST", "/bens", bem("bem-d", { utensilioIds: ["bem-nao-existe"] }))).json().code).toBe("UTENSILIO_INEXISTENTE");
 
-    const { id: _id, ...semId } = bem("bem-a", { numero: "PAT-000007", nome: "BEM A EDITADO" });
+    const semId = campos("bem-a", { numero: "PAT-000007", nome: "BEM A EDITADO" });
     const ed = await chamar(cookie, "PUT", "/bens/bem-a", { ...semId, versao: 1 });
     expect([ed.statusCode, ed.json().data.versao, ed.json().data.nome]).toEqual([200, 2, "BEM A EDITADO"]);
     const velha = await chamar(cookie, "PUT", "/bens/bem-a", { ...semId, versao: 1 });
@@ -88,7 +90,7 @@ describe("patrimônio no servidor", () => {
     const b = await sessao();
     expect((await chamar(b.cookie, "GET", "/resumo")).json().data.bens).toEqual([]);
     expect((await chamar(b.cookie, "GET", "/bens/bem-so-da-a")).statusCode).toBe(404);
-    const { id: _id, ...semId } = bem("bem-so-da-a");
+    const semId = campos("bem-so-da-a");
     expect((await chamar(b.cookie, "PUT", "/bens/bem-so-da-a", { ...semId, versao: 1 })).statusCode).toBe(404);
   });
 
