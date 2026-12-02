@@ -84,6 +84,21 @@ try {
   await espere(() => CicluzProducaoDados.patrimonio.dados.bens.some((b) => b.id === 'bem-assadeira'));
   ok(await p.evaluate(async () => (await CicluzSync.api('/patrimonio/resumo')).bens.some((b) => b.id === 'bem-assadeira')), 'utensílio em uso continua no servidor e volta na tela');
 
+  // Uma recusa desfaz só aquele bem: o número repetido do computador volta, e a mudança da masseira, feita junto, chega.
+  await p.evaluate((idMasseira) => {
+    const pc = CicluzProducaoDados.bem('bem-pc');
+    CicluzProducaoDados.patrimonio.transacao((d) => { d.bens.find((b) => b.id === 'bem-pc').numeroPatrimonio = 'PAT-000001'; d.bens.find((b) => b.id === idMasseira).nome = 'MASSEIRA ESPIRAL'; });
+    return pc;
+  }, r3.id);
+  await espere(async (id) => (await CicluzSync.api('/patrimonio/bens/' + id)).nome === 'MASSEIRA ESPIRAL', r3.id);
+  await espere(() => (CicluzProducaoDados.bem('bem-pc') || {}).numeroPatrimonio === '' && JSON.parse(localStorage.getItem('cicluz-patrimonio-resumo-v1')).pendentes.length === 0);
+  ok(true, 'recusa de um bem (número repetido) volta só ele; a outra mudança da mesma vez chegou ao servidor');
+
+  // "Tipo do bem" fica no documento (não no servidor) e continua sendo salvo no modo servidor.
+  // (o mesmo caminho de salvarTipoDoBem: d.tipos.push dentro da transação, com tiposIniciais já marcado)
+  await p.evaluate(() => CicluzProducaoDados.patrimonio.transacao((d) => { d.tipos.push({ id: 'tipo-teste', nome: 'Masseira de teste', ativo: true, grupoId: '' }); d.tiposIniciais = true; }));
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).tipos.some((t) => t.nome === 'Masseira de teste')), 'tipo do bem novo fica salvo no documento no modo servidor');
+
   /* ---------- 4) Rede fora: a mudança fica guardada e vai quando volta ---------- */
   await contexto.setOffline(true);
   const r4 = await p.evaluate(() => { const b = CicluzProducaoDados.bem('bem-pc'); return CicluzProducaoServico.salvarBem({ ...b, nome: 'Computador do caixa' }); });

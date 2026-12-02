@@ -57,7 +57,9 @@ export type BemResposta = {
 // montados na conclusão, quando todos os bens já chegaram (o utensílio pode estar num lote depois do equipamento).
 export const transferenciaPatrimonioSchema = z.object({
   bens: z.array(z.object({ ...camposBem, id })).max(200, "Mande no máximo 200 bens por lote"),
-  concluir: z.boolean().default(false)
+  concluir: z.boolean().default(false),
+  // Primeiro lote: apaga o que ficou de uma tentativa que não concluiu (nunca o que já foi concluído).
+  recomecar: z.boolean().default(false)
 });
 export type TransferenciaPatrimonio = z.infer<typeof transferenciaPatrimonioSchema>;
 

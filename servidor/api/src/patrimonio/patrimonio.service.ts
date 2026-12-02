@@ -11,6 +11,7 @@ import type {
   TransferenciaPatrimonio
 } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+import { violouUnico } from "../acessos/acessos.service.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import {
   atualizarComVersao,
@@ -30,6 +31,7 @@ import {
   nomeDeProcessoEmUso,
   obterBem,
   travarTransferencia,
+  apagarNaoConcluidos,
   trocarVinculos,
   type BemComVinculos,
   type NovoBem
@@ -47,6 +49,15 @@ function exigirAdministrador(perfil: PerfilSessao) {
 const naoEncontrado = () => new ErroDominio("Bem não encontrado no Patrimônio", 404, "NOT_FOUND");
 const alterado = () =>
   conflito("Outra pessoa alterou este bem enquanto você editava. Feche e abra de novo para ver a versão atual.", "BEM_ALTERADO");
+// Duas gravações ao mesmo tempo passam juntas pela conferência e esbarram no banco: vira 409 com a mensagem certa, não 500.
+function traduzirErroDoBanco(erro: unknown): never {
+  const pg = ((erro as { cause?: unknown })?.cause ?? erro) as { code?: string };
+  if (violouUnico(erro, "patrimonio_bens_numero_uq")) throw conflito("Já existe um bem com este número de patrimônio.", "NUMERO_EM_USO");
+  if (violouUnico(erro, "patrimonio_bens_empresa_id_id_pk")) throw conflito("Este bem já está cadastrado.", "BEM_JA_EXISTE");
+  if (violouUnico(erro, "tipos_processo_nome_uq")) throw conflito("Já existe um processo com este nome.", "PROCESSO_REPETIDO");
+  if (pg?.code === "23503") throw conflito("Um vínculo mudou ao mesmo tempo (utensílio ou processo em uso, ou que não existe mais). Atualize a tela.", "VINCULO_MUDOU");
+  throw erro;
+}
 const vazioParaNulo = (v: string | null | undefined) => (v === undefined || v === null || v.trim() === "" ? null : v.trim());
 const unicos = (ids: readonly string[]) => [...new Set(ids)];
 
@@ -117,7 +128,7 @@ export async function criar(perfil: PerfilSessao, entrada: BemCriacao) {
     const { processos, utensilios } = await conferir(tx, empresaId, entrada.id, entrada);
     await inserirBem(tx, { empresaId, id: entrada.id, ...colunas(entrada), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
     await trocarVinculos(tx, empresaId, entrada.id, processos, utensilios);
-  });
+  }).catch(traduzirErroDoBanco);
   return obter(perfil, entrada.id);
 }
 
@@ -129,7 +140,7 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: BemEdica
     const { processos, utensilios } = await conferir(tx, empresaId, id, entrada);
     if (!(await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...colunas(entrada), atualizadoPor: perfil.usuarioId }))) throw alterado();
     await trocarVinculos(tx, empresaId, id, processos, utensilios);
-  });
+  }).catch(traduzirErroDoBanco);
   return obter(perfil, id);
 }
 
@@ -145,7 +156,7 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
       throw conflito(`Este utensílio entra em: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { equipamentos: usam.map((u) => u.id) });
     }
     if (!(await excluirComVersao(tx, empresaId, id, versao))) throw alterado();
-  });
+  }).catch(traduzirErroDoBanco);
   return { excluido: id };
 }
 
@@ -157,6 +168,9 @@ export async function transferir(perfil: PerfilSessao, lote: TransferenciaPatrim
   const empresaId = perfil.empresa.id;
   await banco.transaction(async (tx) => {
     await travarTransferencia(tx, empresaId);
+    // Recomeço: o que ficou de uma tentativa que não concluiu (bens ainda com os vínculos guardados) sai, e entra o documento como
+    // está agora. O que já foi concluído nunca é apagado aqui.
+    if (lote.recomecar) await apagarNaoConcluidos(tx, empresaId);
     const linhas: NovoBem[] = lote.bens.map((b) => ({
       empresaId,
       id: b.id,
@@ -202,7 +216,7 @@ export async function criarTipoProcesso(perfil: PerfilSessao, entrada: TipoProce
   const empresaId = perfil.empresa.id;
   if (await nomeDeProcessoEmUso(empresaId, entrada.nome, null)) throw conflito(`Já existe o processo ${entrada.nome}.`, "PROCESSO_REPETIDO");
   const id = "proc-" + randomUUID();
-  await inserirTipoProcesso(empresaId, id, entrada.nome, entrada.ativo);
+  await inserirTipoProcesso(empresaId, id, entrada.nome, entrada.ativo).catch(traduzirErroDoBanco);
   return (await listarTiposProcesso(empresaId)).find((t) => t.id === id)!;
 }
 
@@ -211,6 +225,6 @@ export async function editarTipoProcesso(perfil: PerfilSessao, id: string, entra
   exigirGravar(perfil);
   const empresaId = perfil.empresa.id;
   if (await nomeDeProcessoEmUso(empresaId, entrada.nome, id)) throw conflito(`Já existe o processo ${entrada.nome}.`, "PROCESSO_REPETIDO");
-  if (!(await atualizarTipoProcesso(empresaId, id, entrada.nome, entrada.ativo))) throw new ErroDominio("Processo não encontrado", 404, "NOT_FOUND");
+  if (!(await atualizarTipoProcesso(empresaId, id, entrada.nome, entrada.ativo).catch(traduzirErroDoBanco))) throw new ErroDominio("Processo não encontrado", 404, "NOT_FOUND");
   return (await listarTiposProcesso(empresaId)).find((t) => t.id === id)!;
 }

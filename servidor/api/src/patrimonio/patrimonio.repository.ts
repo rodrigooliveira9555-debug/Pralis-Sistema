@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
@@ -99,6 +99,14 @@ export async function travarTransferencia(tx: TransacaoBanco, empresaId: string)
 export async function inserirSeNaoExiste(tx: TransacaoBanco, linhas: NovoBem[]) {
   if (!linhas.length) return;
   await tx.insert(patrimonioBens).values(linhas).onConflictDoNothing();
+}
+/** Bens de uma transferência que não concluiu (ainda com os vínculos guardados): saem para entrar o documento de agora. */
+export async function apagarNaoConcluidos(tx: TransacaoBanco, empresaId: string) {
+  const ids = (await bensComVinculosPendentes(tx, empresaId)).map((b) => b.id);
+  if (!ids.length) return;
+  await tx.delete(patrimonioBemProcessos).where(and(eq(patrimonioBemProcessos.empresaId, empresaId), inArray(patrimonioBemProcessos.bemId, ids)));
+  await tx.delete(patrimonioBemUtensilios).where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), or(inArray(patrimonioBemUtensilios.bemId, ids), inArray(patrimonioBemUtensilios.utensilioId, ids))));
+  await tx.delete(patrimonioBens).where(and(eq(patrimonioBens.empresaId, empresaId), inArray(patrimonioBens.id, ids)));
 }
 export async function bensComVinculosPendentes(tx: TransacaoBanco, empresaId: string) {
   return tx

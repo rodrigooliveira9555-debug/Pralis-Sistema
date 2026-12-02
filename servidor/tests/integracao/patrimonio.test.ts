@@ -114,6 +114,23 @@ describe("patrimônio no servidor", () => {
     expect((await chamar(admin.cookie, "GET", "/bens/bem-forno")).json().data.nome).toBe("BEM bem-forno");
   });
 
+  it("transferência que não concluiu: recomeçar apaga só o que não foi concluído e entra o documento de agora", async () => {
+    const { cookie } = await sessao();
+    const t = (bens: unknown[], extra: Record<string, unknown> = {}) => chamar(cookie, "POST", "/transferencia", { bens, ...extra });
+    // 1ª tentativa: B repete o número de A e fica de fora; a transferência não conclui.
+    const r1 = (await t([bem("bem-a", { numero: "10" }), bem("bem-b", { numero: "10" })], { recomecar: true })).json().data;
+    expect(r1.faltando.map((x: { id: string }) => x.id)).toEqual(["bem-b"]);
+    // No aparelho, A virou 11 e entrou C com o 10. Recomeçando, nada fica preso ao número velho de A.
+    const r2 = (await t([bem("bem-a", { numero: "11" }), bem("bem-b", { numero: "12" }), bem("bem-c", { numero: "10" })], { recomecar: true })).json().data;
+    expect(r2.faltando).toEqual([]);
+    expect((await t([], { concluir: true })).statusCode).toBe(200);
+    const bens = (await chamar(cookie, "GET", "/resumo")).json().data.bens.map((b: { id: string; numero: string }) => [b.id, b.numero]);
+    expect(bens.sort()).toEqual([["bem-a", "11"], ["bem-b", "12"], ["bem-c", "10"]]);
+    // Depois de concluída, recomeçar não apaga nada do que já está lá.
+    await t([], { recomecar: true });
+    expect((await chamar(cookie, "GET", "/resumo")).json().data.bens).toHaveLength(3);
+  });
+
   it("sem sessão não entra", async () => {
     const r = await app.inject({ method: "GET", url: "/api/patrimonio/resumo" });
     expect(r.statusCode).toBe(401);

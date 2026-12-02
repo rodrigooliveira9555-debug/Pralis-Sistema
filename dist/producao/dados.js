@@ -26,7 +26,13 @@
     let erroLeitura = false;
     let motivoFalha = '';
     const externoAtivo = () => Boolean(externo && externo.ativo(doc));
-    const montar = () => { dados = externoAtivo() ? Object.assign({}, doc, { [externo.colecao]: externo.lista() }) : doc; };
+    // Com a coleção externa, as telas veem uma CÓPIA do documento (sem a coleção antiga) mais a coleção do servidor: assim uma
+    // mudança feita na transação não altera o documento por baixo (a comparação do que mudou fica certa e o erro volta atrás inteiro).
+    const montar = () => {
+      if (!externoAtivo()) { dados = doc; return; }
+      const resto = Object.assign({}, doc); delete resto[externo.colecao];
+      dados = Object.assign(structuredClone(resto), { [externo.colecao]: externo.lista() });
+    };
     try {
       const salvo = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (salvo) { if (!valido(salvo)) throw new Error('formato'); doc = completar(salvo); }
@@ -55,7 +61,7 @@
             const textoDoc = JSON.stringify(novoDoc);
             if (textoDoc !== JSON.stringify(doc)) localStorage.setItem(KEY, textoDoc);
             doc = novoDoc;
-            externo.gravar(antes[c], dados[c]);
+            if (JSON.stringify(antes[c]) !== JSON.stringify(dados[c])) externo.gravar(antes[c], dados[c]);
           } else {
             localStorage.setItem(KEY, texto);
             doc = dados;
