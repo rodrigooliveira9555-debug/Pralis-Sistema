@@ -252,6 +252,93 @@ textarea:focus-visible {
   color: var(--erro);
 }
 
+.aviso-ok {
+  border-color: var(--sucesso);
+  color: var(--sucesso);
+}
+
+/* Campos: 42px de altura e fonte 16px (o iPhone não amplia a tela ao tocar). */
+.campo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rotulo {
+  color: var(--texto-suave);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.campo input {
+  width: 100%;
+  min-height: var(--campo-altura);
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 16px var(--ui-font);
+}
+
+.campo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.campo-linha .campo {
+  flex: 1 1 200px;
+}
+
+.botao:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Lista de cadastro */
+.lista {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.item-inativo {
+  border-style: dashed;
+}
+
+.item-principal {
+  display: grid;
+  flex: 1 1 180px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.item-principal small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.item-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .carregando {
   margin: 24px;
   color: var(--texto-suave);

@@ -1,8 +1,16 @@
 import { Tela } from "../moldura/Tela";
+import { irPara } from "../navegacao";
 import { useSessao } from "../sessao/sessao";
 
-// Página inicial de /novo/. Vira a lista das telas novas conforme elas chegam; a primeira será o
-// cadastro de Tipos de processo (passo 2 do plano da Ficha do Produto).
+// Página inicial de /novo/: a lista das telas novas, que cresce conforme elas chegam.
+const TELAS = [
+  {
+    rota: "tipos-processo",
+    titulo: "Tipos de processo",
+    detalhe: "Como o produto fica pronto (assa, frita, cozinha…), usado pelo Patrimônio e pela Ficha do Produto",
+  },
+];
+
 export function Inicio() {
   const perfil = useSessao();
   const primeiroNome = perfil.nome.split(/\s+/)[0] ?? perfil.nome;
@@ -14,9 +22,19 @@ export function Inicio() {
         Aqui ficam as telas novas do sistema. Você continua logado: o login, o tema Luz/Sombra e a saída são os mesmos
         do site.
       </p>
-      <p className="texto-suave">
-        A primeira tela nova será o cadastro de Tipos de processo, usado pela Ficha do Produto.
-      </p>
+      <ul className="lista" aria-label="Telas novas">
+        {TELAS.map((t) => (
+          <li key={t.rota} className="item">
+            <div className="item-principal">
+              <strong>{t.titulo}</strong>
+              <small>{t.detalhe}</small>
+            </div>
+            <button type="button" className="botao" onClick={() => irPara(t.rota)}>
+              Abrir
+            </button>
+          </li>
+        ))}
+      </ul>
     </Tela>
   );
 }
