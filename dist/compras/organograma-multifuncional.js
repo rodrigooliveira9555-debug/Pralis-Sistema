@@ -203,6 +203,36 @@
   const CHAVE_ORDEM = 'cicluz-organograma-ordem-v1';
   let ordem = {};
   try { const p = JSON.parse(localStorage.getItem(CHAVE_ORDEM) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) ordem = p; } catch (e) { /* ordem do cadastro */ }
+  /* Forma dos blocos de baixo (Rodrigo, 01/12/2026): { id do tópico: 'lado' | 'lista-esq' | 'lista-dir', '*': padrão do organograma }. Só o desenho
+     deste aparelho, como a ordem e as posições; "Arrumar sozinho" apaga. */
+  const CHAVE_FORMAS = 'cicluz-organograma-formas-v1';
+  let formas = {};
+  try { const p = JSON.parse(localStorage.getItem(CHAVE_FORMAS) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) formas = p; } catch (e) { /* lado a lado */ }
+  const guardarFormas = () => { try { if (Object.keys(formas).length) localStorage.setItem(CHAVE_FORMAS, JSON.stringify(formas)); else localStorage.removeItem(CHAVE_FORMAS); } catch (e) { /* só nesta visita */ } };
+  const FORMAS = [['lado', 'Lado a lado, linha por cima', '<path d="M12 3v5M6 8h12M6 8v4M18 8v4"/><rect x="3" y="13" width="6" height="6" rx="1.5"/><rect x="15" y="13" width="6" height="6" rx="1.5"/>'],
+    ['lista-esq', 'Em lista, linha pela esquerda', '<path d="M5 3v15M5 9h5M5 18h5"/><rect x="10" y="6" width="10" height="6" rx="1.5"/><rect x="10" y="15" width="10" height="6" rx="1.5"/>'],
+    ['lista-dir', 'Em lista, linha pela direita', '<path d="M19 3v15M19 9h-5M19 18h-5"/><rect x="4" y="6" width="10" height="6" rx="1.5"/><rect x="4" y="15" width="10" height="6" rx="1.5"/>']];
+  const formaDe = (id) => formas[id] || formas['*'] || 'lado';
+  /** Menu das formas, aberto no botão do canto do bloco (ou no do topo, id '*'): escolher muda só como ficam os blocos de baixo daquele. */
+  function menuDeFormas(id, nome, ancora) {
+    document.querySelectorAll('.org-forma-menu').forEach((m) => m.remove());
+    const m = el('div', 'org-forma-menu'); m.style.setProperty('--menu-accent', cor()); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Como ficam os blocos de baixo de ' + nome);
+    m.append(el('small', null, id === '*' ? 'Padrão do organograma' : 'Blocos de baixo de ' + nome));
+    const atual = id === '*' ? (formas['*'] || 'lado') : formaDe(id);
+    const fechar = () => { m.remove(); document.removeEventListener('pointerdown', fora, true); document.removeEventListener('keydown', tecla, true); };
+    const fora = (e) => { if (!m.contains(e.target)) fechar(); }; const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); fechar(); } };
+    FORMAS.forEach(([v, rotulo, desenho]) => {
+      const b = el('button', 'org-forma-opcao' + (v === atual ? ' ativo' : '')); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(v === atual));
+      b.innerHTML = U.svg(desenho); b.append(el('span', null, rotulo));
+      b.onclick = () => { if (id !== '*' && v === (formas['*'] || 'lado')) delete formas[id]; else formas[id] = v; if (id === '*' && v === 'lado') delete formas['*']; guardarFormas(); fechar(); render(); focarDesenho(); };
+      m.append(b);
+    });
+    document.body.append(m);
+    const r = ancora.getBoundingClientRect(); const largura = m.offsetWidth; const altura = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - largura - 8, r.left + r.width / 2 - largura / 2)) + 'px';
+    m.style.top = (r.bottom + altura + 8 > innerHeight ? Math.max(8, r.top - altura - 6) : r.bottom + 6) + 'px';
+    setTimeout(() => { document.addEventListener('pointerdown', fora, true); document.addEventListener('keydown', tecla, true); m.querySelector('.ativo')?.focus(); }, 0);
+  }
   const guardarOrdem = () => { try { if (Object.keys(ordem).length) localStorage.setItem(CHAVE_ORDEM, JSON.stringify(ordem)); else localStorage.removeItem(CHAVE_ORDEM); } catch (e) { /* só nesta visita */ } };
   const caminho = () => (typeof menuCrumb === 'function' ? menuCrumb(2, 'Cadastros Geral Colaboradores', 'DES - Organograma Multifuncional') : 'Saídas · Despesas / Cadastros Geral Colaboradores / DES - Organograma Multifuncional');
   const ICONE_RELOGIO = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
@@ -303,7 +333,8 @@
       const geral = el('div', 'org-mapa-geral');
       const planoLoja = planoDaSetinha(arvore);
       if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma (cada toque abre mais um nível; com tudo aberto, cada toque fecha um nível, de baixo para cima, até esconder tudo, e recomeça)', SETAS_CICLO, () => passoDaSetinha(arvore)));
-      if (Object.keys(posicoes).length || Object.keys(ordem).length) geral.append(redondo('Arrumar sozinho (desfaz o que foi arrastado)', '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', arrumarSozinho));
+      const bPadrao = redondo('Como ficam os blocos de baixo em todo o organograma', FORMAS.find((x) => x[0] === (formas['*'] || 'lado'))[2], () => menuDeFormas('*', 'todo o organograma', bPadrao)); geral.append(bPadrao);
+      if (Object.keys(posicoes).length || Object.keys(ordem).length || Object.keys(formas).length) geral.append(redondo('Arrumar sozinho (desfaz o que foi arrastado)', '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', arrumarSozinho));
       barra.append(geral, zoomBox);
       corpo.append(barra, barraDoTopico(todos.get(selecionado), d), desenhar(arvore, todos, d));
     }
@@ -314,7 +345,7 @@
     if (alvo) { const a = area.getBoundingClientRect(); const b = alvo.getBoundingClientRect(); if (b.left < a.left || b.right > a.right) area.scrollLeft += b.left - a.left - (a.width - b.width) / 2; }
   }
   function arrumarSozinho() {
-    U.confirmar('Arrumar o organograma sozinho?', 'Os tópicos arrastados voltam para a arrumação automática e para a ordem do cadastro. Nada muda nos cadastros.', 'Arrumar', () => { posicoes = {}; guardarPosicoes(); ordem = {}; guardarOrdem(); render(); return null; }, { cor: cor(), corTexto: COR_TEXTO });
+    U.confirmar('Arrumar o organograma sozinho?', 'Os tópicos arrastados voltam para a arrumação automática e para a ordem do cadastro, e os blocos de baixo voltam a ficar lado a lado. Nada muda nos cadastros.', 'Arrumar', () => { posicoes = {}; guardarPosicoes(); ordem = {}; guardarOrdem(); formas = {}; guardarFormas(); render(); return null; }, { cor: cor(), corTexto: COR_TEXTO });
   }
   function redondo(rotulo, desenho, acao) { const b = el('button', 'shortcut-circle compras-redondo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = U.svg(desenho); b.onclick = acao; return b; }
 
@@ -424,7 +455,7 @@
       }
       n.filhos.forEach(ordenar);
     })(arvore);
-    const pos = L().calcular(arvore, 'organograma', { recolhidos: new Set(), hgap: 44, vgap: 12 });
+    const pos = L().calcular(arvore, 'organograma', { recolhidos: new Set(), hgap: 44, vgap: 12, forma: (n) => formaDe(n.id) });
     const M = 16; const R = Math.min(20, Math.max(12, 12 / prefs.zoom)); /* área de toque do "+" com 24 px na tela no zoom pequeno; o desenho do botão é menor (delicado) */
     const area = el('div', 'org-mapa-area'); area.tabIndex = 0; area.setAttribute('role', 'tree');
     area.setAttribute('aria-label', 'Organograma da loja. Enter: expandir mais um nível (com tudo aberto, fecha um nível, de baixo para cima); +: novo lugar dentro; menos: tirar do organograma; F2: editar. Segure e arraste um bloco para mudar de ordem ou passar para outra linha.');
@@ -460,6 +491,10 @@
     const linhas = []; const grupos = new Map();
     const caminhoDa = (l, extra) => {
       const a = onde.get(l.de), b = onde.get(l.para); const ea = extra(l.de), eb = extra(l.para);
+      if (l.tipo === 'lista') { // em lista: o tronco desce do canto do de cima e entra pela lateral de cada um
+        const dir = l.lado === 'dir'; const xa = a.x + ea[0] + (dir ? a.p.w - Math.min(18, a.p.w / 2) : Math.min(18, a.p.w / 2)); const yb = b.y + eb[1] + b.p.h / 2;
+        return `M${xa} ${a.y + ea[1] + a.p.h}V${yb}H${b.x + eb[0] + (dir ? b.p.w : 0)}`;
+      }
       const xa = a.x + ea[0] + a.p.w / 2, ya = a.y + ea[1] + a.p.h, xb = b.x + eb[0] + b.p.w / 2, yb = b.y + eb[1]; const my = (ya + yb) / 2;
       return `M${xa} ${ya}V${my}H${xb}V${yb}`;
     };
@@ -498,6 +533,7 @@
       // "+" delicado na borda: à direita (lugar ao lado) e embaixo (lugar dentro).
       if (podeCriarAoLado(t)) g.append(botaoNoTopico(p.w + 3, p.h / 2, rotuloAoLado(t), MAIS, () => criarAoLado(t, d)));
       if (podeCriarDentro(t)) g.append(botaoNoTopico(p.w / 2, p.h + 3, rotuloDentro(t), MAIS, () => criarDentro(t)));
+      if (t.filhos.length > 1 || (t.filhos.length && formas[t.id])) { const fm = FORMAS.find((x) => x[0] === formaDe(t.id)); const bf = botaoNoTopico(p.w - 2, 2, 'Como ficam os blocos de baixo de ' + t.nome + ' (hoje: ' + fm[1].toLowerCase() + ')', fm[2], () => menuDeFormas(t.id, t.nome, bf)); bf.classList.add('org-mapa-forma'); g.append(bf); }
       // Um toque expande (espera um instante para o duplo clique, que abre o cadastro, onde se exclui).
       let espera = null;
       g.addEventListener('click', () => { if (arrastou) { arrastou = false; return; } clearTimeout(espera); espera = setTimeout(() => tocar(t), 240); });

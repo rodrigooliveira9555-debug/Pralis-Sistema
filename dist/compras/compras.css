@@ -1262,6 +1262,14 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .org-mapa-mais-anel { fill: var(--theme-card, #fff); stroke: var(--menu-accent); stroke-width: 1.4; }
 .org-mapa-mais:hover .org-mapa-mais-anel { fill: color-mix(in srgb, var(--menu-accent) 12%, var(--theme-card, #fff)); }
 .org-mapa-mais-icone { fill: none; stroke: var(--menu-accent); stroke-width: 2.2; stroke-linecap: round; }
+/* Forma dos blocos de baixo (01/12/2026): botão no canto de cima do bloco (como o "+") e o menu com as três formas. */
+.org-mapa-forma .org-mapa-mais-icone { stroke-width: 1.8; }
+.org-forma-menu { position: fixed; z-index: 1001; display: grid; gap: 2px; min-width: 240px; padding: 8px; background: var(--theme-card, #fff); color: var(--layout-ink, #27272a); border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.org-forma-menu small { padding: 4px 8px 6px; font-size: 11px; color: var(--muted, #6e6e73); }
+.org-forma-opcao { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: 500 13px/18px var(--ui-font); text-align: left; cursor: pointer; }
+.org-forma-opcao svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.org-forma-opcao:hover, .org-forma-opcao:focus-visible { background: color-mix(in srgb, var(--menu-accent) 10%, transparent); }
+.org-forma-opcao.ativo { color: var(--menu-accent); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .org-mapa-mais { transition: none; } }
 .org-mapa-caixa { fill: var(--theme-card, #fff); stroke: var(--layout-line, #dedee3); stroke-width: 1; }
 .org-mapa-no:hover .org-mapa-caixa { stroke: var(--menu-accent); }

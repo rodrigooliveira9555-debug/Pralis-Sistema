@@ -13,7 +13,9 @@
   'use strict';
   const ESTRUTURAS = [['mapa', 'Mapa'], ['logico', 'Lógico (à direita)'], ['organograma', 'Organograma'], ['arvore', 'Árvore'], ['linha', 'Linha do tempo']];
 
-  function calcular(raiz, estrutura = 'mapa', { recolhidos = new Set(), hgap = 56, vgap = 14 } = {}) {
+  /** forma (só no organograma, 01/12/2026): (n) => 'lado' | 'lista-esq' | 'lista-dir' — como ficam os filhos de cada nó: lado a lado embaixo
+   *  (linha chegando por cima) ou um embaixo do outro, com o tronco descendo e a linha chegando pela esquerda ou pela direita deles. */
+  function calcular(raiz, estrutura = 'mapa', { recolhidos = new Set(), hgap = 56, vgap = 14, forma = null } = {}) {
     const filhos = (n) => (recolhidos.has(n.id) ? [] : n.filhos || []);
     const nos = [];
     const ligacoes = [];
@@ -65,7 +67,41 @@
       return prox;
     }
 
-    if (estrutura === 'organograma') {
+    /* Organograma com forma por nó: medir devolve a caixa da subárvore { w, h } e onde o nó fica nela (dx); pôr coloca a partir do canto. */
+    const RECUO = 36; const TRONCO = 18; const GAP = 24; const VG = 48;
+    const formaDe = (n) => (forma && forma(n)) || 'lado';
+    function medir(n) {
+      const f = filhos(n); const m = f.map(medir); const fm = formaDe(n);
+      if (!f.length) return (n._c = { w: n.w, h: n.h, dx: 0 });
+      if (fm === 'lado') {
+        const soma = m.reduce((t, c) => t + c.w, 0) + GAP * (f.length - 1); const w = Math.max(n.w, soma);
+        return (n._c = { w, h: n.h + VG + Math.max(...m.map((c) => c.h)), dx: (w - n.w) / 2 });
+      }
+      const w = Math.max(n.w, RECUO + Math.max(...m.map((c) => c.w)));
+      return (n._c = { w, h: n.h + vgap + m.reduce((t, c) => t + c.h, 0) + vgap * (f.length - 1), dx: fm === 'lista-dir' ? w - n.w : 0 });
+    }
+    function por_(n, esquerda, topo, nivel) {
+      const c = n._c; const p = pos(n, esquerda + c.dx, topo, nivel, 1); const f = filhos(n); const fm = formaDe(n);
+      if (fm === 'lado') {
+        const soma = f.reduce((t, k) => t + k._c.w, 0) + GAP * Math.max(0, f.length - 1);
+        let x = esquerda + (c.w - soma) / 2;
+        f.forEach((k) => { const pk = por_(k, x, topo + n.h + VG, nivel + 1); ligacoes.push({ de: n.id, para: k.id, tipo: 'cotovelo-v', x1: p.x + p.w / 2, y1: p.y + p.h, x2: pk.x + pk.w / 2, y2: pk.y }); x += k._c.w + GAP; });
+      } else {
+        let y = topo + n.h + vgap; const dir = fm === 'lista-dir';
+        f.forEach((k) => {
+          const x = dir ? p.x + p.w - RECUO - k._c.w : p.x + RECUO;
+          const pk = por_(k, x, y, nivel + 1);
+          ligacoes.push({ de: n.id, para: k.id, tipo: 'lista', lado: dir ? 'dir' : 'esq', x1: dir ? p.x + p.w - Math.min(TRONCO, p.w / 2) : p.x + Math.min(TRONCO, p.w / 2), y1: p.y + p.h, x2: dir ? pk.x + pk.w : pk.x, y2: pk.y + pk.h / 2 });
+          y += k._c.h + vgap;
+        });
+      }
+      return p;
+    }
+
+    if (estrutura === 'organograma' && forma) {
+      medir(raiz);
+      por_(raiz, 0, 0, 0);
+    } else if (estrutura === 'organograma') {
       largura(raiz, 24);
       vertical(raiz, 0, 0, 0, 24, 48);
     } else if (estrutura === 'arvore') {

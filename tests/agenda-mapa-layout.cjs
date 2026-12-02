@@ -41,6 +41,26 @@ ok(() => assert.equal(linha.ligacoes.filter((l) => l.eixo).length, raiz.filhos.l
 const recolhido = L.calcular(raiz, 'logico', { recolhidos: new Set([raiz.filhos[3].id]) });
 ok(() => assert.equal(recolhido.nos.length, ids.length - (1 + 5 + [0, 1, 2, 0, 1].reduce((t, x) => t + x, 0)) + 1, 'recolher esconde os descendentes'));
 
+// Organograma com forma por nó (01/12/2026): lado a lado = igual ao de antes; em lista = um embaixo do outro, linha entrando pela lateral
+{
+  const no = (id, filhos = []) => ({ id, w: 100, h: 40, filhos });
+  const arv = () => no('r', [no('a', [no('a1'), no('a2')]), no('b')]);
+  const antes = L.calcular(arv(), 'organograma');
+  const lado = L.calcular(arv(), 'organograma', { forma: () => 'lado' });
+  ok(() => assert.deepEqual(lado.nos.map((p) => [p.id, p.x, p.y]), antes.nos.map((p) => [p.id, p.x, p.y]), 'forma lado a lado = organograma de antes'));
+  const esq = L.calcular(arv(), 'organograma', { forma: (n) => (n.id === 'a' ? 'lista-esq' : 'lado') });
+  const p = (r, id) => r.por.get(id);
+  ok(() => assert.equal(p(esq, 'a1').x, p(esq, 'a').x + 36, 'lista à esquerda: recuo de 36 para a direita do tronco'));
+  ok(() => assert.equal(p(esq, 'a2').x, p(esq, 'a1').x, 'lista: mesmo x, um embaixo do outro'));
+  ok(() => assert.ok(p(esq, 'a2').y > p(esq, 'a1').y + p(esq, 'a1').h, 'lista: o segundo vem depois do primeiro, sem encostar'));
+  const lig = esq.ligacoes.find((l) => l.para === 'a2');
+  ok(() => assert.deepEqual([lig.tipo, lig.lado, lig.x2, lig.y2], ['lista', 'esq', p(esq, 'a2').x, p(esq, 'a2').y + 20], 'lista à esquerda: a linha entra pela esquerda, no meio do bloco'));
+  const dir = L.calcular(arv(), 'organograma', { forma: (n) => (n.id === 'a' ? 'lista-dir' : 'lado') });
+  ok(() => assert.equal(p(dir, 'a1').x + 100, p(dir, 'a').x + 100 - 36, 'lista à direita: a borda direita recua 36 do tronco'));
+  ok(() => assert.equal(dir.ligacoes.find((l) => l.para === 'a1').x2, p(dir, 'a1').x + 100, 'lista à direita: a linha entra pela direita'));
+  const todos = [...dir.nos]; for (const x of todos) for (const y of todos) if (x !== y) ok(() => assert.ok(x.x + x.w <= y.x || y.x + y.w <= x.x || x.y + x.h <= y.y || y.y + y.h <= x.y, 'sem blocos um por cima do outro: ' + x.id + '/' + y.id));
+}
+
 // Quebra de texto
 const medir = (t) => t.length * 7;
 ok(() => assert.deepEqual(L.quebrar('Conferir câmara fria da produção', 100, medir), ['Conferir', 'câmara fria da', 'produção']));
