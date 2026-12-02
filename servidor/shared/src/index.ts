@@ -14,3 +14,4 @@ export * from "./extrato-tnp.ts";
 export * from "./cartoes.ts";
 export * from "./convites.ts";
 export * from "./patrimonio.ts";
+export * from "./ficha.ts";
