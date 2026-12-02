@@ -18,6 +18,8 @@
   const B = S.patrimonio;
   const erro = (m) => ({ erro: m });
   const NAO_SALVOU = 'Não foi possível salvar neste navegador.';
+  // Patrimônio no servidor: sem conexão o armazém recusa e diz por quê (producao/patrimonio-api.js).
+  const naoSalvouBem = () => erro(B.motivoFalha || NAO_SALVOU);
   const PD = () => window.CicluzPatrimonioDominio;
   const proximoNumero = (lista) => lista.reduce((m, x) => Math.max(m, x.numero || 0), 0) + 1;
   const texto = (v) => String(v == null ? '' : v).trim();
@@ -110,7 +112,7 @@
       }
       else { id = S.novoId('bem'); d.bens.push({ ativo: true, ...b, id, criadoEm: S.agoraIso() }); }
     });
-    return ok ? { ok: true, id } : erro(NAO_SALVOU);
+    return ok ? { ok: true, id } : naoSalvouBem();
   }
   /* ---------- Nome da máquina (P-64 E2, 29/11/2026, Rodrigo) ----------
    * O nome configurado no computador (ex.: TNP-PC-CXPDV-1), o mesmo que o histórico de vendas traz em cada venda. Mora SÓ no bem; o subgrupo de
@@ -133,7 +135,7 @@
     if (novo === texto(b.nomeMaquina)) return { ok: true };
     const msg = maquinaRepetida(id, novo); if (msg) return erro(msg);
     const ok = B.transacao((d) => { const x = d.bens.find((y) => y.id === id); x.nomeMaquina = novo; x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['nomeMaquina'] }].slice(-100); x.atualizadoEm = S.agoraIso(); });
-    return ok ? { ok: true } : erro(NAO_SALVOU);
+    return ok ? { ok: true } : naoSalvouBem();
   }
   /* ---------- Tipo do bem: lista editável (27/11/2026) ----------
    * Notebook, Computador, Celular… Cada tipo é { id, nome, ativo }; o bem guarda só o id (vínculo por id). Na primeira vez a lista nasce com
@@ -204,13 +206,13 @@
       else { id = S.novoId('tipo'); d.tipos.push({ id, nome, ativo: entrada.ativo !== false, grupoId }); }
       d.tiposIniciais = true;
     });
-    return ok ? { ok: true, id } : erro(NAO_SALVOU);
+    return ok ? { ok: true, id } : naoSalvouBem();
   }
   /** Tipo em uso por algum patrimônio não se apaga: o caminho é inativar (some das escolhas novas e continua nos bens). */
   function excluirTipoDoBem(id) {
     const q = usosDoTipo(id);
     if (q) return erro('Este tipo está em ' + q + (q === 1 ? ' patrimônio' : ' patrimônios') + '. Inative-o em vez de excluir.');
-    return B.transacao((d) => { d.tipos = d.tipos.filter((x) => x.id !== id); d.tiposIniciais = true; }) ? { ok: true } : erro(NAO_SALVOU);
+    return B.transacao((d) => { d.tipos = d.tipos.filter((x) => x.id !== id); d.tiposIniciais = true; }) ? { ok: true } : naoSalvouBem();
   }
   /** Onde o bem é usado (formatos e fichas), para não apagar algo referenciado. */
   function usosDoBem(id) {
@@ -222,10 +224,10 @@
   function excluirBem(id) {
     const usos = usosDoBem(id);
     if (usos.length) return erro('Este bem é usado em: ' + usos.slice(0, 3).join(', ') + (usos.length > 3 ? '…' : '') + '. Inative-o em vez de excluir.');
-    return B.transacao((d) => { d.bens = d.bens.filter((x) => x.id !== id); }) ? { ok: true } : erro(NAO_SALVOU);
+    return B.transacao((d) => { d.bens = d.bens.filter((x) => x.id !== id); }) ? { ok: true } : naoSalvouBem();
   }
   function alternarBem(id) {
-    return B.transacao((d) => { const x = d.bens.find((b) => b.id === id); x.ativo = x.ativo === false; if (x.situacaoPatrimonial) x.situacaoPatrimonial = x.ativo ? 'ativo' : 'inativo'; }) ? { ok: true } : erro(NAO_SALVOU);
+    return B.transacao((d) => { const x = d.bens.find((b) => b.id === id); x.ativo = x.ativo === false; if (x.situacaoPatrimonial) x.situacaoPatrimonial = x.ativo ? 'ativo' : 'inativo'; }) ? { ok: true } : naoSalvouBem();
   }
   /**
    * Baixa patrimonial: processo à parte, com motivo e data, que só marca o bem como baixado (inativo para a Produção).
@@ -244,7 +246,7 @@
       x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['baixa', 'situacaoPatrimonial'] }].slice(-100);
       x.atualizadoEm = S.agoraIso();
     });
-    return ok ? { ok: true } : erro(NAO_SALVOU);
+    return ok ? { ok: true } : naoSalvouBem();
   }
 
   /* =================== Produto da produção =================== */
