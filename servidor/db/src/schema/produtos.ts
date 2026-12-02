@@ -37,10 +37,24 @@ export const produtos = pgTable(
     criadoPor: text("criado_por"),
     atualizadoPor: text("atualizado_por"),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
-    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+    // Passo 3 da Ficha do Produto (migration 0025, SQL aprovado pelo Zé em 02/12/2026): origem do produto, papel na
+    // produção (final ou base; P-72 resposta 1: não existe "ambos") e situação da ficha (só o fabricado).
+    origem: text("origem").notNull().default("comprado"),
+    papelProducao: text("papel_producao"),
+    situacaoFicha: text("situacao_ficha"),
+    // Ponto de vínculo do responsável (P-72 resposta 9): setor e cargo do módulo Gestão de Pessoas, ainda a criar.
+    setorResponsavelId: text("setor_responsavel_id"),
+    cargoResponsavelId: text("cargo_responsavel_id")
   },
   (t) => [
     primaryKey({ columns: [t.empresaId, t.id] }),
+    check("produtos_origem_check", sql`${t.origem} in ('comprado', 'fabricado')`),
+    check(
+      "produtos_papel_check",
+      sql`(${t.origem} = 'comprado' and ${t.papelProducao} is null and ${t.situacaoFicha} is null) or (${t.origem} = 'fabricado' and ${t.papelProducao} in ('final', 'base') and ${t.situacaoFicha} in ('pendente', 'completa'))`
+    ),
+    index("produtos_origem_idx").on(t.empresaId, t.origem, t.papelProducao),
     check("produtos_tipo_check", sql`${t.tipo} in ('revenda', 'transformacao')`),
     check("produtos_status_check", sql`${t.status} in ('ativo', 'inativo')`),
     check("produtos_valores_check", sql`coalesce(${t.custo}, 0) >= 0 and coalesce(${t.precoVenda}, 0) >= 0`),
