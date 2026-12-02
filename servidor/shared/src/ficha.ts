@@ -83,7 +83,8 @@ export type FichaEtapa1 = z.infer<typeof fichaEtapa1Schema>;
 export const fichaEdicaoSchema = z.object({
   ficha: fichaEtapa1Schema,
   versaoProduto: z.number().int().positive(),
-  versaoRegra: z.number().int().positive()
+  // null: o produto fabricado ainda não tem a Etapa 1 (ex.: os que já existiam antes da Ficha) — a primeira gravação a cria.
+  versaoRegra: z.number().int().positive().nullable()
 });
 
 /* ---------- Quantidade do pedido (Bloco C) ---------- */
@@ -176,3 +177,36 @@ export function utensiliosPorCiclo(equipamento: BemParaFicha, utensilioId: strin
 }
 
 const numero = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+
+/* ---------- Contrato da API (/api/fichas) ---------- */
+export type EquipamentoDaFicha = {
+  id: string;
+  nome: string;
+  numero: string | null;
+  processoIds: string[];
+  modo: "ciclo" | "continuo";
+  utensilios: { id: string; nome: string; porCiclo: number | null }[];
+  // RI05: o que falta ao equipamento; pendente não pode ser escolhido na Ficha.
+  faltas: string[];
+};
+export type BaseDaFicha = { id: string; nome: string; minimo: number | null; multiplo: boolean; unidade: UnidadeFicha };
+export type OpcoesFicha = {
+  tiposProcesso: { id: string; nome: string }[];
+  equipamentos: EquipamentoDaFicha[];
+  bases: BaseDaFicha[];
+  marcaPadrao: string;
+};
+export type ItemDasFichas = {
+  id: string;
+  codigoInterno: string;
+  nome: string;
+  papel: "final" | "base" | null;
+  situacaoFicha: "pendente" | "completa" | null;
+  ativo: boolean;
+  temEtapa1: boolean;
+};
+export type FichaResposta = {
+  produto: { id: string; codigoInterno: string; nome: string; papel: "final" | "base"; situacaoFicha: "pendente" | "completa"; versao: number };
+  ficha: FichaEtapa1;
+  versaoRegra: number | null;
+};
