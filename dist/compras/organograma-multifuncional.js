@@ -538,7 +538,8 @@
           return { tipo: 'cargo', no: n, lugar: l, horarioId: n.horarioId, motivo: n.horarioId ? '' : 'O cargo entra num horário: solte em cima de um horário do setor (P-72).' };
         }
         if (t.tipo !== 'lugar') return null;
-        const dentro = candidatos.find((x) => (x.tipo === 'lugar' || x.tipo === 'loja') && dentroDe(x, cx, cy, 0.25));
+        // Em cima do bloco (menos uma beiradinha de 8%) = entra DENTRO dele; nos vãos entre os blocos = entra na linha. Com o zoom pequeno o bloco fica estreito: a área de "dentro" tem que ser quase o bloco todo (01/12/2026).
+        const dentro = candidatos.find((x) => (x.tipo === 'lugar' || x.tipo === 'loja') && dentroDe(x, cx, cy, 0.08));
         if (dentro) return dentro.id === pai.get(t.id) ? null : { tipo: 'dentro', no: dentro, motivo: motivoLugar(dentro) };
         let melhor = null;
         candidatos.filter((n) => (n.tipo === 'lugar' || n.tipo === 'loja') && n.id !== pai.get(t.id)).forEach((n) => {
