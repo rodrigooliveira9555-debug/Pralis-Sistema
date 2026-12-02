@@ -85,7 +85,10 @@ const camposProduto = {
   margem: opcional(decimal(6, "Margem")),
   precoVenda: opcional(decimal(2, "Preço de venda")),
   calculoAutomatico: z.boolean(),
-  dados: dadosSchema.default({})
+  dados: dadosSchema.default({}),
+  // Ponto de vínculo do responsável (P-72, resposta 9); o módulo Gestão de Pessoas ainda não existe.
+  setorResponsavelId: opcional(texto(80)),
+  cargoResponsavelId: opcional(texto(80))
 };
 export const produtoCriacaoSchema = z.object(camposProduto);
 export const produtoEdicaoSchema = z.object({ ...camposProduto, versao: z.number().int().positive() });
@@ -162,8 +165,59 @@ export type ProdutoResposta = {
   versao: number;
   semGrupo: boolean;
   semLocal: boolean;
+  // Passo 3 da Ficha do Produto (0025): origem e papel saem do GRUPO (regra abaixo); a situação da ficha só no fabricado.
+  origem: OrigemProduto;
+  papelProducao: PapelProducao | null;
+  situacaoFicha: "pendente" | "completa" | null;
+  setorResponsavelId: string | null;
+  cargoResponsavelId: string | null;
+  // Fora da regra (P-72, resposta 6): nada trava agora; a lista mostra o alerta até alguém editar e corrigir.
+  nomeComNumero: boolean;
+  barrasRepetido: boolean;
   atualizadoEm: string;
 };
+
+/* ---------- Origem do produto: comprado ou fabricado (Ficha do Produto, passo 3) ---------- */
+export type OrigemProduto = "comprado" | "fabricado";
+export type PapelProducao = "final" | "base";
+// O grupo de mercadorias diz se o produto é fabricado e qual o papel: a marca `papelProducao` do grupo (no documento
+// cicluz-financial-hierarchy-v1, posta pela migração dos grupos em groups.js), lida pelo ID do grupo. Ponte, só até a
+// marca chegar ao documento: os nomes de antes e os de agora (P-72, resposta 4).
+const NOMES_DOS_GRUPOS: Record<PapelProducao, readonly string[]> = {
+  final: ["FAB. PROPRIA", "FAB. PROPRIA PROD FINAL"],
+  base: ["FAB. PROPRIA BASE", "FAB. PROPRIA PROD BASE"]
+};
+type GrupoDaArvore = { id?: unknown; name?: unknown; papelProducao?: unknown };
+/** Papel na produção de cada grupo de mercadorias (id → final | base), a partir do documento da árvore de grupos. */
+export function papeisDosGrupos(hierarquia: unknown): Map<string, PapelProducao> {
+  const grupos = (hierarquia as { mercadorias?: unknown } | null)?.mercadorias;
+  const lista = (Array.isArray(grupos) ? grupos : []) as GrupoDaArvore[];
+  const papeis = new Map<string, PapelProducao>();
+  const marcados = lista.filter((g) => g.papelProducao === "final" || g.papelProducao === "base");
+  for (const g of marcados) if (typeof g.id === "string") papeis.set(g.id, g.papelProducao as PapelProducao);
+  if (marcados.length) return papeis;
+  for (const g of lista) {
+    const nome = limparNome(g.name);
+    const papel = (Object.keys(NOMES_DOS_GRUPOS) as PapelProducao[]).find((p) => NOMES_DOS_GRUPOS[p].includes(nome));
+    if (papel && typeof g.id === "string") papeis.set(g.id, papel);
+  }
+  return papeis;
+}
+/**
+ * Origem, papel e situação da ficha de um produto pelo grupo dele. O fabricado nasce com a ficha PENDENTE (não gera ordem
+ * de produção até a ficha ficar completa, RN02) e mantém a situação que já tinha enquanto continuar fabricado.
+ */
+export function origemPeloGrupo(
+  grupoId: string | null | undefined,
+  papeis: Map<string, PapelProducao>,
+  situacaoAtual: "pendente" | "completa" | null = null
+): { origem: OrigemProduto; papelProducao: PapelProducao | null; situacaoFicha: "pendente" | "completa" | null } {
+  const papel = grupoId ? papeis.get(grupoId) : undefined;
+  if (!papel) return { origem: "comprado", papelProducao: null, situacaoFicha: null };
+  return { origem: "fabricado", papelProducao: papel, situacaoFicha: situacaoAtual ?? "pendente" };
+}
+/** RN03: o nome do produto não leva número (peso e unidade vêm na pergunta seguinte). */
+export const nomeTemNumero = (nome: string) => /\d/.test(nome);
 export type PaginaProdutos = {
   itens: ProdutoResposta[];
   total: number;
