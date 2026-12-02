@@ -9,7 +9,8 @@ servidor/
              (controller → service → repository)
   db/        Drizzle — schema + migrations SQL (db/migrations) + dados/cargos-referencia.json
   shared/    Zod — contratos e a lista de chaves sincronizadas (fonte única)
-  web/       app das telas novas (Nuxt 4 + Vuetify + TS, igual ao web-vue do principal), em /app/
+  web/       app Nuxt 4 + Vuetify + TS (só Lançamentos), em /app/; nenhuma tela nova nasce mais aqui (CLAUDE.md 7.1)
+  telas/     telas novas em React + TypeScript (Vite), em /novo/ — padrão desde 02/12/2026 (ver telas/README.md)
   tests/     Vitest + Testcontainers (Postgres real em container)
   Dockerfile, docker-compose.coolify.yml   deploy no Coolify (a imagem gera o app e a API o entrega)
 dist/
@@ -47,7 +48,12 @@ dist/
 9. **Usuários** (nome do usuário no rodapé do menu): todos trocam a própria senha; o administrador
    cria contas, muda papel, tira/devolve acesso (encerra as sessões na hora) e define senha nova.
 
-10. **App novo (`/app/`)**: telas novas nascem aqui, gravando direto na API (banco como fonte da
+10. **Telas novas (`/novo/`, React + TypeScript, desde 02/12/2026):** toda tela nova nasce em
+   `servidor/telas` (decisão do Rodrigo, CLAUDE.md seção 7). Mesmo login e mesma saída do site; a imagem
+   do Coolify gera as telas e a API as entrega em `/novo/`; a Vercel repassa `/novo/*` para a API.
+   Como rodar e testar: `servidor/telas/README.md`.
+
+   **App Nuxt (`/app/`)**: nasceu aqui, gravando direto na API (banco como fonte da
    verdade). Usa o mesmo login (`entrar.html`) e a mesma saída (`entrar.html?sair=1`) do site. A
    primeira tela é **Lançamentos** (Despesas, Mercadorias, Retiradas; Entradas só consulta), com as
    regras do Sistema Pralis: ver `PROJECT_BRAIN/13_LANCAMENTOS.md`. O menu "Lançamentos" do site

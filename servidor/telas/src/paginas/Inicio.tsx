@@ -8,16 +8,7 @@ export function Inicio() {
   const primeiroNome = perfil.nome.split(/\s+/)[0] ?? perfil.nome;
 
   return (
-    <Tela
-      origem="formularios"
-      titulo="Telas novas"
-      subtitulo="React + TypeScript"
-      acoes={
-        <a className="botao botao-cheio" href="/index.html">
-          Voltar ao sistema
-        </a>
-      }
-    >
+    <Tela origem="formularios" titulo="Telas novas" subtitulo="React + TypeScript">
       <h2 className="secao-titulo">Olá, {primeiroNome}.</h2>
       <p className="texto-suave">
         Aqui ficam as telas novas do sistema. Você continua logado: o login, o tema Luz/Sombra e a saída são os mesmos

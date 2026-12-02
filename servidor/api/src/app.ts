@@ -36,6 +36,7 @@ const rotasComAutenticacaoPropria = new Set<string>(["/health", "/api/auth/*", .
 
 const pastaSite = fileURLToPath(new URL("../../../dist", import.meta.url));
 const pastaApp = fileURLToPath(new URL("../../web/.output/public", import.meta.url));
+const pastaTelas = fileURLToPath(new URL("../../telas/dist", import.meta.url));
 
 export async function buildApp(): Promise<FastifyInstance> {
   const opcoes: FastifyServerOptions = {
@@ -146,12 +147,18 @@ export async function buildApp(): Promise<FastifyInstance> {
   // App das telas novas (Nuxt gerado em web/.output/public), em /app/ no mesmo domínio do site.
   // Em produção o Vercel repassa /app/* e /api/* para cá; rota interna do app sem arquivo cai no
   // index.html dele (SPA).
-  if (existsSync(pastaApp)) {
-    await app.register(fastifyStatic, { root: pastaApp, prefix: "/app/", decorateReply: false });
+  // Telas novas em React (servidor/telas, gerado em telas/dist), em /novo/, pelo mesmo caminho.
+  const spas = [
+    { prefixo: "/app/", pasta: pastaApp },
+    { prefixo: "/novo/", pasta: pastaTelas }
+  ].filter((spa) => existsSync(spa.pasta));
+  for (const spa of spas) {
+    await app.register(fastifyStatic, { root: spa.pasta, prefix: spa.prefixo, decorateReply: false });
+  }
+  if (spas.length > 0) {
     app.setNotFoundHandler((request, reply) => {
-      if (request.method === "GET" && request.url.startsWith("/app/")) {
-        return reply.type("text/html").send(readFileSync(join(pastaApp, "index.html")));
-      }
+      const spa = request.method === "GET" ? spas.find((s) => request.url.startsWith(s.prefixo)) : undefined;
+      if (spa) return reply.type("text/html").send(readFileSync(join(spa.pasta, "index.html")));
       return reply.status(404).send(problema(404, "Não encontrado", "NOT_FOUND"));
     });
   }

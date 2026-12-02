@@ -56,7 +56,8 @@ export function Tela({ origem, titulo, subtitulo, acoes, children }: Props) {
               aria-label={tema === "sombra" ? "Ativar tema claro (Luz)" : "Ativar tema escuro (Sombra)"}
               title={tema === "sombra" ? "Luz" : "Sombra"}
             >
-              <span aria-hidden="true">{tema === "sombra" ? "☀" : "☾"}</span>
+              {/* ︎: símbolo em texto, na cor do botão (sem ele o Safari desenha o sol como emoji). */}
+              <span aria-hidden="true">{tema === "sombra" ? "☀︎" : "☾︎"}</span>
             </button>
             <button
               type="button"
