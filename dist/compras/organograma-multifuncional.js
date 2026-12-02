@@ -209,9 +209,11 @@
   let formas = {};
   try { const p = JSON.parse(localStorage.getItem(CHAVE_FORMAS) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) formas = p; } catch (e) { /* lado a lado */ }
   const guardarFormas = () => { try { if (Object.keys(formas).length) localStorage.setItem(CHAVE_FORMAS, JSON.stringify(formas)); else localStorage.removeItem(CHAVE_FORMAS); } catch (e) { /* só nesta visita */ } };
-  const FORMAS = [['lado', 'Lado a lado, linha por cima', '<path d="M12 3v5M6 8h12M6 8v4M18 8v4"/><rect x="3" y="13" width="6" height="6" rx="1.5"/><rect x="15" y="13" width="6" height="6" rx="1.5"/>'],
-    ['lista-esq', 'Em lista, linha pela esquerda', '<path d="M5 3v15M5 9h5M5 18h5"/><rect x="10" y="6" width="10" height="6" rx="1.5"/><rect x="10" y="15" width="10" height="6" rx="1.5"/>'],
-    ['lista-dir', 'Em lista, linha pela direita', '<path d="M19 3v15M19 9h-5M19 18h-5"/><rect x="4" y="6" width="10" height="6" rx="1.5"/><rect x="4" y="15" width="10" height="6" rx="1.5"/>']];
+  const FORMAS = [['lado', 'De cima para baixo, lado a lado', '<path d="M12 3v5M6 8h12M6 8v4M18 8v4"/><rect x="3" y="13" width="6" height="6" rx="1.5"/><rect x="15" y="13" width="6" height="6" rx="1.5"/>'],
+    ['lista-esq', 'De cima para baixo, em lista, linha pela esquerda', '<path d="M5 3v15M5 9h5M5 18h5"/><rect x="10" y="6" width="10" height="6" rx="1.5"/><rect x="10" y="15" width="10" height="6" rx="1.5"/>'],
+    ['lista-dir', 'De cima para baixo, em lista, linha pela direita', '<path d="M19 3v15M19 9h-5M19 18h-5"/><rect x="4" y="6" width="10" height="6" rx="1.5"/><rect x="4" y="15" width="10" height="6" rx="1.5"/>'],
+    ['direita', 'Para a direita (hierarquia na horizontal)', '<rect x="2" y="9" width="6" height="6" rx="1.5"/><path d="M8 12h4M12 6v12M12 6h3M12 18h3"/><rect x="15" y="3" width="7" height="6" rx="1.5"/><rect x="15" y="15" width="7" height="6" rx="1.5"/>'],
+    ['esquerda', 'Para a esquerda (hierarquia na horizontal)', '<rect x="16" y="9" width="6" height="6" rx="1.5"/><path d="M16 12h-4M12 6v12M12 6H9M12 18H9"/><rect x="2" y="3" width="7" height="6" rx="1.5"/><rect x="2" y="15" width="7" height="6" rx="1.5"/>']];
   /* A forma vale do bloco escolhido PARA BAIXO, em toda a hierarquia (Rodrigo, 01/12/2026): cada tópico usa a sua, ou a do mais próximo acima que
      tem uma, ou o padrão. Escolher num bloco tira as escolhas dos de baixo dele (passa a valer a dele em tudo). Calculado a cada desenho em n._forma. */
   function herdarFormas(arvore) { (function ver(n, deCima) { n._formaDeCima = deCima; n._forma = formas[n.id] || deCima; n.filhos.forEach((c) => ver(c, n._forma)); })(arvore, formas['*'] || 'lado'); }
@@ -501,6 +503,10 @@
     const linhas = []; const grupos = new Map();
     const caminhoDa = (l, extra) => {
       const a = onde.get(l.de), b = onde.get(l.para); const ea = extra(l.de), eb = extra(l.para);
+      if (l.tipo === 'horiz') { // hierarquia na horizontal: sai da lateral do de cima e entra pela lateral do de baixo, em cotovelo
+        const dir = l.lado === 'dir'; const xa = a.x + ea[0] + (dir ? a.p.w : 0), ya = a.y + ea[1] + a.p.h / 2, xb = b.x + eb[0] + (dir ? 0 : b.p.w), yb = b.y + eb[1] + b.p.h / 2; const mx = (xa + xb) / 2;
+        return `M${xa} ${ya}H${mx}V${yb}H${xb}`;
+      }
       if (l.tipo === 'lista') { // em lista: o tronco desce do canto do de cima e entra pela lateral de cada um
         const dir = l.lado === 'dir'; const xa = a.x + ea[0] + (dir ? a.p.w - Math.min(18, a.p.w / 2) : Math.min(18, a.p.w / 2)); const yb = b.y + eb[1] + b.p.h / 2;
         return `M${xa} ${a.y + ea[1] + a.p.h}V${yb}H${b.x + eb[0] + (dir ? b.p.w : 0)}`;

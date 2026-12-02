@@ -67,22 +67,36 @@
       return prox;
     }
 
-    /* Organograma com forma por nó: medir devolve a caixa da subárvore { w, h } e onde o nó fica nela (dx); pôr coloca a partir do canto. */
-    const RECUO = 36; const TRONCO = 18; const GAP = 24; const VG = 48;
+    /* Organograma com forma por nó: medir devolve a caixa da subárvore { w, h } e onde o nó fica nela (dx, dy); pôr coloca a partir do canto.
+       'direita' / 'esquerda' (01/12/2026): a hierarquia corre na horizontal — os de baixo ficam ao lado, um embaixo do outro, e a linha sai da lateral. */
+    const RECUO = 36; const TRONCO = 18; const GAP = 24; const VG = 48; const HG = 44;
     const formaDe = (n) => (forma && forma(n)) || 'lado';
     function medir(n) {
       const f = filhos(n); const m = f.map(medir); const fm = formaDe(n);
-      if (!f.length) return (n._c = { w: n.w, h: n.h, dx: 0 });
+      if (!f.length) return (n._c = { w: n.w, h: n.h, dx: 0, dy: 0 });
+      if (fm === 'direita' || fm === 'esquerda') {
+        const soma = m.reduce((t, c) => t + c.h, 0) + vgap * (f.length - 1); const h = Math.max(n.h, soma); const w = n.w + HG + Math.max(...m.map((c) => c.w));
+        return (n._c = { w, h, dx: fm === 'esquerda' ? w - n.w : 0, dy: (h - n.h) / 2 });
+      }
       if (fm === 'lado') {
         const soma = m.reduce((t, c) => t + c.w, 0) + GAP * (f.length - 1); const w = Math.max(n.w, soma);
-        return (n._c = { w, h: n.h + VG + Math.max(...m.map((c) => c.h)), dx: (w - n.w) / 2 });
+        return (n._c = { w, h: n.h + VG + Math.max(...m.map((c) => c.h)), dx: (w - n.w) / 2, dy: 0 });
       }
       const w = Math.max(n.w, RECUO + Math.max(...m.map((c) => c.w)));
-      return (n._c = { w, h: n.h + vgap + m.reduce((t, c) => t + c.h, 0) + vgap * (f.length - 1), dx: fm === 'lista-dir' ? w - n.w : 0 });
+      return (n._c = { w, h: n.h + vgap + m.reduce((t, c) => t + c.h, 0) + vgap * (f.length - 1), dx: fm === 'lista-dir' ? w - n.w : 0, dy: 0 });
     }
     function por_(n, esquerda, topo, nivel) {
-      const c = n._c; const p = pos(n, esquerda + c.dx, topo, nivel, 1); const f = filhos(n); const fm = formaDe(n);
-      if (fm === 'lado') {
+      const c = n._c; const p = pos(n, esquerda + c.dx, topo + c.dy, nivel, 1); const f = filhos(n); const fm = formaDe(n);
+      if (fm === 'direita' || fm === 'esquerda') {
+        const dir = fm === 'direita'; const soma = f.reduce((t, k) => t + k._c.h, 0) + vgap * Math.max(0, f.length - 1);
+        let y = topo + (c.h - soma) / 2;
+        f.forEach((k) => {
+          const x = dir ? p.x + p.w + HG : p.x - HG - k._c.w;
+          const pk = por_(k, x, y, nivel + 1);
+          ligacoes.push({ de: n.id, para: k.id, tipo: 'horiz', lado: dir ? 'dir' : 'esq', x1: dir ? p.x + p.w : p.x, y1: p.y + p.h / 2, x2: dir ? pk.x : pk.x + pk.w, y2: pk.y + pk.h / 2 });
+          y += k._c.h + vgap;
+        });
+      } else if (fm === 'lado') {
         const soma = f.reduce((t, k) => t + k._c.w, 0) + GAP * Math.max(0, f.length - 1);
         let x = esquerda + (c.w - soma) / 2;
         f.forEach((k) => { const pk = por_(k, x, topo + n.h + VG, nivel + 1); ligacoes.push({ de: n.id, para: k.id, tipo: 'cotovelo-v', x1: p.x + p.w / 2, y1: p.y + p.h, x2: pk.x + pk.w / 2, y2: pk.y }); x += k._c.w + GAP; });

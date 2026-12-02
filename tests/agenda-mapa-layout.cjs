@@ -59,6 +59,19 @@ ok(() => assert.equal(recolhido.nos.length, ids.length - (1 + 5 + [0, 1, 2, 0, 1
   ok(() => assert.equal(p(dir, 'a1').x + 100, p(dir, 'a').x + 100 - 36, 'lista à direita: a borda direita recua 36 do tronco'));
   ok(() => assert.equal(dir.ligacoes.find((l) => l.para === 'a1').x2, p(dir, 'a1').x + 100, 'lista à direita: a linha entra pela direita'));
   const todos = [...dir.nos]; for (const x of todos) for (const y of todos) if (x !== y) ok(() => assert.ok(x.x + x.w <= y.x || y.x + y.w <= x.x || x.y + x.h <= y.y || y.y + y.h <= x.y, 'sem blocos um por cima do outro: ' + x.id + '/' + y.id));
+  // Hierarquia na horizontal: para a direita / para a esquerda (os de baixo ao lado, um embaixo do outro, linha saindo da lateral)
+  const hd = L.calcular(arv(), 'organograma', { forma: (n) => (n.id === 'a' ? 'direita' : 'lado') });
+  ok(() => assert.equal(p(hd, 'a1').x, p(hd, 'a').x + 100 + 44, 'para a direita: os de baixo começam 44 depois da borda direita'));
+  ok(() => assert.equal(p(hd, 'a2').x, p(hd, 'a1').x, 'para a direita: um embaixo do outro'));
+  ok(() => assert.equal(p(hd, 'a').y + 20, (p(hd, 'a1').y + p(hd, 'a2').y + 40) / 2, 'para a direita: o de cima fica no meio dos de baixo'));
+  const lh = hd.ligacoes.find((l) => l.para === 'a2');
+  ok(() => assert.deepEqual([lh.tipo, lh.lado, lh.x1, lh.x2], ['horiz', 'dir', p(hd, 'a').x + 100, p(hd, 'a2').x], 'para a direita: sai da direita do de cima e entra pela esquerda'));
+  const he = L.calcular(arv(), 'organograma', { forma: (n) => (n.id === 'a' ? 'esquerda' : 'lado') });
+  ok(() => assert.equal(p(he, 'a1').x + 100, p(he, 'a').x - 44, 'para a esquerda: os de baixo terminam 44 antes da borda esquerda'));
+  ok(() => assert.equal(he.ligacoes.find((l) => l.para === 'a1').x2, p(he, 'a1').x + 100, 'para a esquerda: entra pela direita dos de baixo'));
+  const herda = L.calcular(arv(), 'organograma', { forma: () => 'direita' });
+  ok(() => assert.ok(p(herda, 'a1').x > p(herda, 'a').x && p(herda, 'a').x > p(herda, 'r').x, 'tudo para a direita: cada nível mais à direita'));
+  for (const r of [hd, he, herda]) { const t = [...r.nos]; for (const x of t) for (const y of t) if (x !== y) ok(() => assert.ok(x.x + x.w <= y.x || y.x + y.w <= x.x || x.y + x.h <= y.y || y.y + y.h <= x.y, 'horizontal sem blocos um por cima do outro: ' + x.id + '/' + y.id)); }
 }
 
 // Quebra de texto
