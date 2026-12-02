@@ -1,0 +1,75 @@
+import { useState, type ReactNode } from "react";
+import { sairDoSistema } from "../api/cliente";
+import { voltaSegura } from "../navegacao";
+import { useSessao } from "../sessao/sessao";
+import { estiloDaOrigem, type Origem } from "../tema/cores";
+import { salvarTema, temaSalvo, type Tema } from "../tema/tema";
+
+type Props = {
+  origem: Origem;
+  titulo: string;
+  subtitulo?: string;
+  /** Ações do rodapé, à direita (padrão do site: marca/usuário à esquerda, ações à direita). */
+  acoes?: ReactNode;
+  children: ReactNode;
+};
+
+// Moldura padrão de toda tela nova: cabeçalho na cor da origem, conteúdo e rodapé em três retângulos
+// (DESIGN_SYSTEM). O "Voltar" leva à tela do site que abriu esta (?volta=), ou ao início do sistema.
+export function Tela({ origem, titulo, subtitulo, acoes, children }: Props) {
+  const perfil = useSessao();
+  const [tema, setTema] = useState<Tema>(temaSalvo);
+  const volta = voltaSegura(new URLSearchParams(window.location.search).get("volta"));
+
+  function alternarTema() {
+    const novo: Tema = tema === "sombra" ? "luz" : "sombra";
+    salvarTema(novo);
+    setTema(novo);
+  }
+
+  return (
+    <div className="area">
+      <a href="#conteudo" className="pular">
+        Pular para o conteúdo
+      </a>
+      <div className="tela" style={estiloDaOrigem(origem, tema)}>
+        <header className="tela-topo">
+          <a className="botao-icone" href={volta} aria-label="Voltar ao sistema" title="Voltar">
+            <span aria-hidden="true">←</span>
+          </a>
+          <div>
+            <h1>{titulo}</h1>
+            {subtitulo ? <p>{subtitulo}</p> : null}
+          </div>
+        </header>
+        <main id="conteudo" className="tela-conteudo" tabIndex={-1}>
+          {children}
+        </main>
+        <footer className="tela-rodape">
+          <span className="usuario">{perfil.nome}</span>
+          <div className="acoes">
+            {acoes}
+            <button
+              type="button"
+              className="botao-icone"
+              onClick={alternarTema}
+              aria-label={tema === "sombra" ? "Ativar tema claro (Luz)" : "Ativar tema escuro (Sombra)"}
+              title={tema === "sombra" ? "Luz" : "Sombra"}
+            >
+              <span aria-hidden="true">{tema === "sombra" ? "☀" : "☾"}</span>
+            </button>
+            <button
+              type="button"
+              className="botao-icone"
+              onClick={sairDoSistema}
+              aria-label="Sair do sistema"
+              title="Sair"
+            >
+              <span aria-hidden="true">⏻</span>
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,266 @@
+/* Tema único das telas React (CLAUDE.md 7.3, item 4). Tokens copiados do visual atual:
+   dist/ui-foundation.css, dist/theme-surfaces.css e DESIGN_SYSTEM.md (mesmos valores do app Nuxt).
+   Tela em três retângulos de cantos 12px separados por 6px; título 16px, subtítulo 11px; campos de
+   42px com fonte 16px (o iPhone não amplia); Montserrat. Sem !important. */
+
+:root {
+  --ui-font: Montserrat, system-ui, sans-serif;
+  --canto: 12px;
+  --respiro: 6px;
+  --recuo: 14px;
+  --rodape: 58px;
+  --campo-altura: 42px;
+  --titulo: 16px;
+  --subtitulo: 11px;
+  --ease-saida: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --faixa: linear-gradient(
+    90deg,
+    #ff0000 0% 13.043%,
+    #ff8000 17.391% 30.435%,
+    #f2d000 34.783% 47.826%,
+    #00e833 52.174% 65.217%,
+    #0055ff 69.565% 82.609%,
+    #8000ff 86.957% 100%
+  );
+
+  /* Luz */
+  --fundo: #f5f5f7;
+  --superficie: #ffffff;
+  --texto: #1d1d1f;
+  /* Cinza do menu escurecido para passar de 4,5:1 no branco. */
+  --texto-suave: #6e6e73;
+  --borda: #8a8a93;
+  --erro: #c24141;
+  --sucesso: #15803d;
+  --alerta: #b45309;
+  --cor-origem: #7c3aed;
+  --cor-origem-texto: #7c3aed;
+}
+
+:root[data-tema="sombra"] {
+  --fundo: #151419;
+  --superficie: #222128;
+  --texto: #f2f2f5;
+  --texto-suave: #b5b3be;
+  --borda: #75737e;
+  --erro: #f87171;
+  --sucesso: #4ade80;
+  --alerta: #fbbf24;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--ui-font);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Foco sempre visível, com contraste nos dois temas. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.pular {
+  position: fixed;
+  z-index: 3000;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  transform: translateY(-200%);
+}
+
+.pular:focus {
+  transform: none;
+}
+
+/* Área: as telas ocupam a janela inteira com o respiro de 6px nas bordas. */
+.area {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: var(--respiro);
+  outline: none;
+}
+
+/* Tela padrão: cabeçalho no tom forte da origem; conteúdo e rodapé como retângulos independentes. */
+.tela {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--respiro);
+  min-width: 0;
+}
+
+.tela-topo,
+.tela-conteudo,
+.tela-rodape {
+  border-radius: var(--canto);
+}
+
+.tela-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--rodape);
+  padding: 8px var(--recuo);
+  background: var(--cor-origem);
+  color: #fff;
+}
+
+.tela-topo h1 {
+  margin: 0;
+  font-size: var(--titulo);
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.tela-topo p {
+  margin: 0;
+  font-size: var(--subtitulo);
+  line-height: 14px;
+}
+
+.tela-topo :focus-visible {
+  outline-color: #fff;
+}
+
+.tela-topo .botao-icone {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #fff;
+}
+
+.tela-conteudo {
+  flex: 1;
+  min-width: 0;
+  padding: 18px var(--recuo);
+  background: var(--superficie);
+  overflow-wrap: anywhere;
+}
+
+.tela-rodape {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--rodape);
+  padding: 8px var(--recuo) max(8px, env(safe-area-inset-bottom));
+  background: var(--superficie);
+}
+
+.tela-rodape .acoes {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.usuario {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--texto-suave);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Botões */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--campo-altura);
+  padding: 0 16px;
+  border: 1px solid var(--cor-origem-texto);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cor-origem-texto);
+  font: 600 14px/1 var(--ui-font);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.botao-cheio {
+  border-color: var(--cor-origem);
+  background: var(--cor-origem);
+  color: #fff;
+}
+
+.botao-icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Textos de apoio */
+.secao-titulo {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.texto-suave {
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aviso {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aviso-erro {
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
+.carregando {
+  margin: 24px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none;
+    animation: none;
+  }
+}

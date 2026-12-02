@@ -1,0 +1,27 @@
+import { useEffect, useState, type ComponentType } from "react";
+import { rotaDoCaminho } from "./navegacao";
+import { Inicio } from "./paginas/Inicio";
+import { NaoEncontrada } from "./paginas/NaoEncontrada";
+import { ProvedorSessao } from "./sessao/sessao";
+
+// Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
+const ROTAS: Record<string, ComponentType> = {
+  "": Inicio,
+};
+
+export function App() {
+  const [rota, setRota] = useState(() => rotaDoCaminho(window.location.pathname));
+
+  useEffect(() => {
+    const aoNavegar = () => setRota(rotaDoCaminho(window.location.pathname));
+    window.addEventListener("popstate", aoNavegar);
+    return () => window.removeEventListener("popstate", aoNavegar);
+  }, []);
+
+  const Pagina = ROTAS[rota] ?? NaoEncontrada;
+  return (
+    <ProvedorSessao>
+      <Pagina />
+    </ProvedorSessao>
+  );
+}
