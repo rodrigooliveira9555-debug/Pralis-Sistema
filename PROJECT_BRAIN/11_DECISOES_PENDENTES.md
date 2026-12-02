@@ -592,6 +592,40 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 **F3 feita (01/12/2026):** ficha com massa base, peso por unidade, equipamento principal (um só), cargo alternativo e avisos pelos ciclos dos equipamentos (sem bloquear).
 **F2 feita (01/12/2026):** MER - Locais de Produção (cozinha, unidade, unificada/individual, unidades atendidas) e Regra por vínculo; Local de produção no produto; mínimo/máximo lidos do Compras.
 
+## P-72 — Ficha do Produto de Produção, Etapa 1 (PDF de 17 páginas, 02/12/2026)
+Documento do Rodrigo "Ficha do Produto de Produção — Etapa 1 (Conceito)". **Regra de precedência dele:** onde as especificações anteriores (P-71) ou o código divergirem, **vale este documento**. Ele pede um relatório de confronto **antes de alterar código**, e só depois a aprovação.
+**Feito (02/12/2026):** relatório em `docs/ficha-produto/confronto-ficha-etapa1.html` (PDF ao lado): 54 linhas de confronto; 14 convergentes, 17 parciais, 13 divergentes, 10 não implementadas; conflitos de modelo A–D; plano de 9 passos (≈ 31–38 dias). **Nenhum código alterado.**
+**Mudanças de rumo que ele traz:**
+- o fabricado **nasce na Ficha**, não no Compras;
+- "processo" (assa, frita…) vira cadastro da empresa, ligado ao equipamento (N:N);
+- o produto usa **vários utensílios** em un ou kg;
+- o mínimo é **escolhido** e o múltiplo vira interruptor;
+- ciclos **só informam**, sem sugerir arredondar;
+- 3 modelos de pedido, com o **estoque de horário**;
+- horário limite por **leitura reversa**;
+- cadastro geral em 5 etapas, com só 3 unidades e preço sugerido com os centavos para cima em múltiplos de 5.
+
+**Aguardando o Rodrigo:** aprovação do plano e as 12 dúvidas da seção 5 do relatório:
+1. base não vendido;
+2. montado sem equipamento;
+3. sugestão do motor na ordem;
+4. migração dos fabricados pelo grupo;
+5. conversão das unidades DZ/G/ML/MI/CX;
+6. nomes com número e código de barras repetido;
+7. processo × etapa;
+8. etapas 2–4 em JS ou React;
+9. quem aprova o estoque automático;
+10. o que é "grupo de equipamentos de produção";
+11. arredondamento do preço;
+12. `/novo/` na Vercel ou no Cloudflare.
+
+## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
+O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
+1. como e quando sair da Vercel sem o site ficar fora do ar;
+2. se o `servidor/web` (Nuxt, só Lançamentos) vira React agora ou na vez dele;
+3. quando o servidor passa a NestJS (os módulos atuais são Fastify puro);
+4. se a Produção e o Patrimônio vão para tabelas antes da Ficha (recomendado no relatório da P-72).
+
 ### P-66 — Abertura: hardware só com o nome, horário em linha própria, 01/12/2026
 **Quem decidiu:** Washington (viu o hardware com a hora na Abertura e o subgrupo sem horário no cadastro); o Rodrigo ainda não confirmou.
 
