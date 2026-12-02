@@ -1,5 +1,8 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  arredondarAoPedido,
   AVISO_NOME_COM_NUMERO,
   ciclosDoPedido,
   conferirQuantidade,
@@ -7,7 +10,9 @@ import {
   horarioLimite,
   horasDoPedido,
   modoDoEquipamento,
+  motivoSemPedido,
   opcoesDeMinimo,
+  passoDaRegra,
   textoCiclos,
   utensiliosPorCiclo
 } from "@cicluz/shared";
@@ -76,5 +81,30 @@ describe("Etapa 1: identidade e pedido", () => {
     expect(horarioLimite("09:00", 150)).toEqual({ hora: "06:30", diaAnterior: false });
     expect(horarioLimite("01:00", 120)).toEqual({ hora: "23:00", diaAnterior: true });
     expect(horarioLimite("09:00", null)).toBeNull();
+  });
+});
+
+describe("regras da ficha para o motor da Produção (passo 5)", () => {
+  it("arquivo gerado dist/producao/ficha-regras.js igual à fonte", () => {
+    const script = fileURLToPath(new URL("../../scripts/gerar-regras-ficha.mjs", import.meta.url));
+    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
+  });
+
+  it("o que falta produzir sobe ao mínimo e ao próximo múltiplo, e para no máximo", () => {
+    const r = { minimo: 30, multiplo: true, maximo: 600 };
+    expect(passoDaRegra(r)).toBe(30);
+    expect(passoDaRegra({ ...r, multiplo: false })).toBe(0);
+    expect(arredondarAoPedido(0, r)).toBe(0);
+    expect(arredondarAoPedido(10, r)).toBe(30);
+    expect(arredondarAoPedido(45, r)).toBe(60);
+    expect(arredondarAoPedido(45, { ...r, multiplo: false })).toBe(45);
+    expect(arredondarAoPedido(700, r)).toBe(600);
+    expect(arredondarAoPedido(12, null)).toBe(12);
+  });
+
+  it("RN01/RN02: sem Etapa 1 ou com a ficha pendente, o pedido não sai", () => {
+    expect(motivoSemPedido("PÃO DE SAL", null)).toMatch(/Etapa 1/);
+    expect(motivoSemPedido("PÃO DE SAL", { situacaoFicha: "pendente" })).toMatch(/ficha técnica/);
+    expect(motivoSemPedido("PÃO DE SAL", { situacaoFicha: "completa" })).toBe("");
   });
 });
