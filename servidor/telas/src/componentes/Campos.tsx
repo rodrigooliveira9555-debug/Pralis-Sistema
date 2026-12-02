@@ -1,0 +1,121 @@
+import { useId, type ReactNode } from "react";
+
+// Peças de formulário das telas novas (fonte única): campo com rótulo e aviso, escolha em cartões e interruptor sim/não.
+// Campos com 42 px e fonte 16 px (o iPhone não amplia). Enter não salva: nenhum campo fica dentro de <form>.
+
+type CampoProps = {
+  rotulo: string;
+  aviso?: string | undefined;
+  dica?: string | undefined;
+  children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode;
+};
+/** Rótulo em cima, campo, e embaixo a dica ou o aviso (o aviso em vermelho, lido pelo leitor de tela). */
+export function Campo({ rotulo, aviso, dica, children }: CampoProps) {
+  const id = useId();
+  const descricao = aviso || dica ? id + "-desc" : undefined;
+  return (
+    <div className="campo">
+      <label className="rotulo" htmlFor={id}>
+        {rotulo}
+      </label>
+      {children({
+        id,
+        ...(descricao ? { "aria-describedby": descricao } : {}),
+        ...(aviso ? { "aria-invalid": true } : {}),
+      })}
+      {aviso ? (
+        <small id={descricao} className="campo-aviso" role="alert">
+          {aviso}
+        </small>
+      ) : dica ? (
+        <small id={descricao} className="campo-dica">
+          {dica}
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+export type Opcao<T extends string> = {
+  valor: T;
+  titulo: string;
+  detalhe?: string | undefined;
+  desabilitada?: boolean | undefined;
+};
+
+/** Escolha de UMA opção em cartões (grupo de rádio). */
+export function EscolhaUnica<T extends string>(props: {
+  rotulo: string;
+  opcoes: Opcao<T>[];
+  valor: T | null;
+  aoEscolher: (v: T) => void;
+  aviso?: string | undefined;
+}) {
+  const nome = useId();
+  // Grupo com rótulo ligado (e não fieldset + legend): o Safari não quebra o texto de um <legend> longo e ele sai da tela no celular.
+  return (
+    <div className="escolha" role="radiogroup" aria-labelledby={nome + "-rotulo"}>
+      <span id={nome + "-rotulo"} className="rotulo">
+        {props.rotulo}
+      </span>
+      <div className="escolha-opcoes">
+        {props.opcoes.map((o) => (
+          <label key={o.valor} className={"cartao" + (o.desabilitada ? " cartao-desabilitado" : "")}>
+            <input
+              type="radio"
+              name={nome}
+              checked={props.valor === o.valor}
+              disabled={o.desabilitada}
+              onChange={() => props.aoEscolher(o.valor)}
+            />
+            <span className="cartao-texto">
+              <strong>{o.titulo}</strong>
+              {o.detalhe ? <small>{o.detalhe}</small> : null}
+            </span>
+          </label>
+        ))}
+      </div>
+      {props.aviso ? (
+        <small className="campo-aviso" role="alert">
+          {props.aviso}
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+/** Interruptor sim/não (o "toggle" do documento do Rodrigo). */
+export function Interruptor(props: {
+  rotulo: string;
+  ligado: boolean;
+  aoMudar: (v: boolean) => void;
+  textos?: [string, string];
+}) {
+  const [sim, nao] = props.textos ?? ["Sim", "Não"];
+  return (
+    <div className="interruptor-linha">
+      <span className="rotulo-forte">{props.rotulo}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={props.ligado}
+        aria-label={props.rotulo}
+        className="interruptor"
+        onClick={() => props.aoMudar(!props.ligado)}
+      >
+        <span className="interruptor-bola" aria-hidden="true" />
+        <span className="interruptor-texto">{props.ligado ? sim : nao}</span>
+      </button>
+    </div>
+  );
+}
+
+/** Número digitado com vírgula ou ponto; vazio = null. */
+export function lerNumero(texto: string): number | null {
+  const t = texto.trim().replace(/\./g, "").replace(",", ".");
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+export const escreverNumero = (n: number | null | undefined) =>
+  n == null ? "" : n.toLocaleString("pt-BR", { maximumFractionDigits: 3, useGrouping: false });

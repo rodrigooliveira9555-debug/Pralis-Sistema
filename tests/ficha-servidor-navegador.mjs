@@ -1,0 +1,150 @@
+// Ficha do Produto, Etapa 1, de ponta a ponta (passo 4): navegador + API de verdade + Postgres limpo. Dados 100% fictícios.
+// Rodar: (cd servidor && npm run build:telas) && node tests/ficha-servidor-navegador.mjs (precisa do Docker).
+import { abrirNavegador } from './navegador.mjs';
+import assert from 'node:assert/strict';
+import { iniciarApi } from './servidor-api.mjs';
+
+const api = await iniciarApi();
+const navegador = await abrirNavegador();
+const erros = [];
+let verificacoes = 0;
+const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; console.log('ok  ' + msg); };
+
+const GRUPOS = {
+  mercadorias: [
+    { id: 'g10', name: 'FAB. PRÓPRIA PROD FINAL', papelProducao: 'final', active: true, icon: 0, children: [{ id: 'g10s0', name: 'PANIFICAÇÃO', active: true, icon: 0 }] },
+    { id: 'g11', name: 'FAB. PRÓPRIA PROD BASE', papelProducao: 'base', active: true, icon: 0, children: [] },
+  ],
+  despesas: [], vendas: [], retiradas: [], 'tipos-venda': [], bandeiras: [], operadoras: [], _papelProducao: true,
+};
+
+const contexto = await navegador.newContext({ viewport: { width: 1024, height: 900 } });
+await api.entrar(contexto, { 'cicluz-financial-hierarchy-v1': GRUPOS });
+const post = async (caminho, data) => {
+  const r = await contexto.request.post(api.url + '/api' + caminho, { data, headers: { origin: api.url } });
+  if (!r.ok()) throw new Error(caminho + ': ' + r.status() + ' ' + (await r.text()));
+  return (await r.json()).data;
+};
+// Patrimônio pronto: processo Assa e o forno turbo com as assadeiras (8 de 70x60 por ciclo; 1 de 70x60 = 2 de 70x30).
+const assa = await post('/patrimonio/tipos-processo', { nome: 'Assa' });
+const bem = (id, extra) => post('/patrimonio/bens', { id, numero: null, nome: id, categoria: 'MAC', situacao: 'ativo', localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
+await bem('bem-6060', { categoria: 'UTS', nome: 'ASSADEIRA 70X60', dados: { equivalencias: [{ utensilioId: 'bem-7030', quantidade: 2 }] } });
+await bem('bem-7030', { categoria: 'UTS', nome: 'ASSADEIRA 70X30' });
+await bem('bem-forno', { nome: 'FORNO TURBO', processoIds: [assa.id], utensilioIds: ['bem-6060', 'bem-7030'], dados: { energia: 'gas', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'bem-6060', maximo: 8 }] } });
+await bem('bem-velho', { nome: 'FORNO VELHO', processoIds: [assa.id], dados: { energia: 'gas' } });
+
+const p = await contexto.newPage();
+p.on('pageerror', (e) => erros.push(e.message));
+await p.route('https://fonts.googleapis.com/**', (r) => r.abort());
+await p.route('https://fonts.gstatic.com/**', (r) => r.abort());
+
+async function semRolagemLateral(rotulo) {
+  for (const tema of ['luz', 'sombra']) {
+    await p.evaluate((t) => { localStorage.setItem('cicluz-tema', t); document.documentElement.dataset.tema = t; }, tema);
+    for (const largura of [320, 390, 1024]) {
+      await p.setViewportSize({ width: largura, height: 800 });
+      const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      // Se passar da largura, diz quem passou (o elemento mais fundo que sai da tela).
+      const quem = sobra > 0 ? await p.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && ![...e.children].some((f) => f.getBoundingClientRect().right > document.documentElement.clientWidth + 1)).slice(0, 3).map((e) => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right)).join(', ')) : '';
+      ok(sobra <= 0, `${rotulo}: ${largura}px ${tema} sem rolagem horizontal${quem ? ' (passou: ' + quem + ')' : ''}`);
+      if (process.env.FOTOS && ((largura === 390 && tema === 'sombra') || (largura === 1024 && tema === 'luz'))) {
+        await p.screenshot({ path: `${process.env.FOTOS}/ficha-${rotulo.replace(/\W+/g, '-')}-${largura}-${tema}.png`, fullPage: true });
+      }
+    }
+  }
+  await p.setViewportSize({ width: 1024, height: 900 });
+  await p.evaluate(() => { localStorage.setItem('cicluz-tema', 'luz'); document.documentElement.dataset.tema = 'luz'; });
+}
+
+try {
+  /* ---------- 1) Nova ficha, etapa por etapa ---------- */
+  await p.goto(api.url + '/novo/fichas');
+  await p.getByRole('heading', { name: 'Ficha do Produto' }).waitFor();
+  await p.getByText('Nenhum produto fabricado ainda.').waitFor();
+  ok(true, 'lista vazia no começo');
+  await p.getByRole('button', { name: 'Nova ficha' }).click();
+  await p.getByText('Etapa 1 · Identidade').waitFor();
+
+  // A: avançar sem nada mostra os avisos; nome com número perde o número e mostra o aviso de RN03.
+  await p.getByRole('button', { name: 'Avançar' }).click();
+  ok(await p.getByText('Diga se o produto é final ou base').isVisible(), 'avançar vazio: aviso do final ou base');
+  await p.getByLabel('Qual o nome do produto?').fill('Pão de sal 50');
+  ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'Pão de sal ', 'o número digitado no nome não entra');
+  ok(await p.getByText('Peso e unidade de medida vêm na pergunta seguinte.').isVisible(), 'aviso de RN03 embaixo do nome');
+  ok((await p.getByLabel('Marca').inputValue()).length > 0, 'marca vem preenchida com a da empresa');
+  await p.getByText('Produto final', { exact: true }).click();
+  await semRolagemLateral('etapa A');
+  await p.getByRole('button', { name: 'Avançar' }).click();
+
+  // B: como fica pronto → equipamento (o pendente não aparece) → utensílios e quanto cabe.
+  await p.getByText('Etapa 1 · Como fica pronto').waitFor();
+  await p.getByText('Assa', { exact: true }).click();
+  ok(await p.getByText('FORNO TURBO', { exact: true }).isVisible(), 'forno turbo aparece para o processo Assa');
+  ok(await p.locator('.cartao', { hasText: 'FORNO VELHO' }).count() === 0, 'forno sem ciclo (pendente) não aparece como opção (RI05)');
+  ok(await p.getByText(/Pendentes no Patrimônio.*FORNO VELHO/).isVisible(), 'o pendente é explicado, com o que falta');
+  await p.getByText('FORNO TURBO', { exact: true }).click();
+  await p.getByText('ASSADEIRA 70X60 · 8 por ciclo').click();
+  await p.getByLabel('Quanto cabe em 1 ASSADEIRA 70X60 (un)').fill('30');
+  await p.getByText('ASSADEIRA 70X30 · 16 por ciclo').click();
+  await p.getByLabel('Quanto cabe em 1 ASSADEIRA 70X30 (un)').fill('15');
+  await semRolagemLateral('etapa B');
+  await p.getByRole('button', { name: 'Avançar' }).click();
+
+  // C: mínimo pelas opções do E1.13; máximo com os ciclos em tempo real (sem arredondar).
+  await p.getByText('Etapa 1 · Quantidade do pedido').waitFor();
+  ok(await p.getByText('1 ASSADEIRA 70X60 = 30 un').isVisible() && await p.getByText('1 ASSADEIRA 70X30 = 15 un').isVisible(), 'opções de mínimo geradas pelos utensílios');
+  await p.getByText('1 ASSADEIRA 70X60 = 30 un').click();
+  await p.getByLabel('Qual é o pedido máximo? (un)').fill('45');
+  ok(await p.getByText(/múltiplos de 30/).first().isVisible(), 'máximo fora dos múltiplos: aviso na hora');
+  await p.getByLabel('Qual é o pedido máximo? (un)').fill('360');
+  ok(await p.getByText('Isso equivale a 1,5 ciclos.', { exact: false }).first().isVisible(), 'E1.23: "Isso equivale a 1,5 ciclos", sem arredondar');
+  await semRolagemLateral('etapa C');
+  await p.getByRole('button', { name: 'Avançar' }).click();
+
+  // D: modelo de pedido (estoque de horário ainda indisponível) e o modo do estoque.
+  await p.getByText('Etapa 1 · Pedido e tempo').waitFor();
+  ok(await p.locator('.cartao-desabilitado', { hasText: 'Estoque por horário' }).count() === 1, 'estoque por horário aparece, mas indisponível (passo 7)');
+  await p.getByText('Pede ao estoque', { exact: true }).click();
+  await p.getByText('Semiautomático', { exact: true }).click();
+  await p.getByLabel('Estoque mínimo (un)').fill('60');
+  await p.getByLabel('Estoque máximo (un)').fill('300');
+  await semRolagemLateral('etapa D');
+  await p.getByRole('button', { name: 'Salvar' }).click();
+  await p.getByText(/Etapa 1 salva/).waitFor();
+  ok(true, 'Etapa 1 salva');
+
+  const lista = await p.evaluate(async () => (await fetch('/api/fichas', { credentials: 'same-origin' })).json());
+  const item = lista.data[0];
+  ok(lista.data.length === 1 && item.nome === 'PÃO DE SAL' && item.temEtapa1 && item.situacaoFicha === 'pendente', 'servidor: PÃO DE SAL com a Etapa 1 e a ficha pendente');
+  const produto = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
+  ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60, 'produto nasceu fabricado no grupo PROD FINAL, com o estoque mínimo no produto (fonte única)');
+  const continuar = p.getByRole('link', { name: 'Continuar: Loja, Promoção e Fiscal' });
+  ok((await continuar.getAttribute('href')) === '/index.html?produto=' + item.id, 'botão leva às Etapas 2 a 4 no cadastro do produto');
+
+  /* ---------- 2) Abrir de novo: tudo volta preenchido ---------- */
+  await p.getByRole('button', { name: 'Voltar à lista' }).click();
+  await p.getByRole('button', { name: 'Abrir' }).click();
+  await p.getByText('Etapa 1 · Identidade').waitFor();
+  ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'PÃO DE SAL', 'ao abrir, o nome volta');
+  await p.getByRole('button', { name: 'Avançar' }).click();
+  await p.getByRole('button', { name: 'Avançar' }).click();
+  ok(await p.getByLabel('Qual é o pedido máximo? (un)').inputValue() === '360', 'ao abrir, o máximo volta');
+  await p.getByLabel('Qual é o pedido máximo? (un)').fill('600');
+  await p.getByRole('button', { name: 'Avançar' }).click();
+  await p.getByRole('button', { name: 'Salvar' }).click();
+  await p.getByText(/Etapa 1 salva/).waitFor();
+  const depois = await p.evaluate(async (id) => (await fetch('/api/fichas/item/' + id, { credentials: 'same-origin' })).json(), item.id);
+  ok(depois.data.ficha.maximo === 600 && depois.data.versaoRegra === 2, 'edição gravada (versão 2 da regra)');
+
+  /* ---------- 3) O cadastro antigo abre pelo link, para as Etapas 2 a 4 ---------- */
+  await p.goto(api.url + '/index.html?produto=' + encodeURIComponent(item.id), { waitUntil: 'load' });
+  await p.locator('dialog.compras-dialog[open]').waitFor({ timeout: 30000 });
+  ok(await p.locator('dialog.compras-dialog[open]').getByLabel('Nome do produto', { exact: true }).inputValue() === 'PÃO DE SAL', 'o link abre o cadastro do produto da Ficha');
+  ok(!new URL(p.url()).searchParams.has('produto'), 'o parâmetro sai do endereço (recarregar não reabre)');
+
+  ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
+  console.log(`\n${verificacoes} verificações da Ficha do Produto passaram.`);
+} finally {
+  await navegador.close();
+  api.parar();
+}

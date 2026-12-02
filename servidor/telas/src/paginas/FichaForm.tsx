@@ -1,0 +1,892 @@
+import {
+  AVISO_FICHA_INCOMPLETA,
+  AVISO_NOME_COM_NUMERO,
+  ciclosDoPedido,
+  conferirQuantidade,
+  fichaEtapa1Schema,
+  horasDoPedido,
+  opcoesDeMinimo,
+  textoCiclos,
+  type FichaEtapa1,
+  type FichaResposta,
+  type ModeloPedido,
+  type ModoEstoque,
+  type OpcoesFicha,
+  type UnidadeFicha,
+} from "@cicluz/shared";
+import { useEffect, useMemo, useState } from "react";
+import { chamarApi, ErroApi } from "../api/cliente";
+import { Campo, EscolhaUnica, escreverNumero, Interruptor, lerNumero } from "../componentes/Campos";
+import { reduzirFoto } from "../componentes/foto";
+import { Tela } from "../moldura/Tela";
+import { irPara } from "../navegacao";
+
+// Ficha do Produto de Produção — Etapa 1 (documento do Rodrigo, seção 8.1, e respostas da P-72). Uma pergunta por bloco, na ordem:
+// A Identidade · B Como fica pronto · C Quantidade do pedido · D Modelo de pedido e tempo (só o produto final).
+// As regras são as do shared (as mesmas do servidor, que confere de novo ao salvar).
+
+type Rascunho = {
+  ativo: boolean;
+  nome: string;
+  marca: string;
+  foto: string | null;
+  papel: "final" | "base" | null;
+  processoId: string | null;
+  montagem: boolean;
+  equipamentoId: string | null;
+  utensilios: Record<string, string>; // utensílios marcados → quanto cabe (texto do campo)
+  capacidadeHora: string;
+  baseDoEstoque: boolean | null;
+  baseProdutoId: string | null;
+  unidade: UnidadeFicha;
+  utensilioPadraoId: string | null;
+  minimo: string; // contínuo: digitado
+  multiplo: boolean;
+  maximo: string;
+  modelo: ModeloPedido | null;
+  modoEstoque: ModoEstoque | null;
+  estoqueMin: string;
+  estoqueMax: string;
+  todoDia: boolean;
+  janelaInicio: string;
+  janelaFim: string;
+  horarioLimite: string;
+};
+
+const vazio = (marca: string): Rascunho => ({
+  ativo: true,
+  nome: "",
+  marca,
+  foto: null,
+  papel: null,
+  processoId: null,
+  montagem: false,
+  equipamentoId: null,
+  utensilios: {},
+  capacidadeHora: "",
+  baseDoEstoque: null,
+  baseProdutoId: null,
+  unidade: "un",
+  utensilioPadraoId: null,
+  minimo: "",
+  multiplo: true,
+  maximo: "",
+  modelo: null,
+  modoEstoque: null,
+  estoqueMin: "",
+  estoqueMax: "",
+  todoDia: true,
+  janelaInicio: "",
+  janelaFim: "",
+  horarioLimite: "",
+});
+
+function deFicha(f: FichaEtapa1): Rascunho {
+  return {
+    ativo: f.ativo,
+    nome: f.nome,
+    marca: f.marca ?? "",
+    foto: f.foto,
+    papel: f.papel,
+    processoId: f.processoId,
+    montagem: f.montagem,
+    equipamentoId: f.equipamentoId,
+    utensilios: Object.fromEntries(f.utensilios.map((u) => [u.utensilioId, escreverNumero(u.quantidade)])),
+    capacidadeHora: escreverNumero(f.capacidadeHora),
+    baseDoEstoque: f.baseDoEstoque,
+    baseProdutoId: f.baseProdutoId,
+    unidade: f.unidade,
+    utensilioPadraoId: f.utensilioPadraoId,
+    minimo: escreverNumero(f.minimo),
+    multiplo: f.multiplo,
+    maximo: escreverNumero(f.maximo),
+    modelo: f.modelo,
+    modoEstoque: f.modoEstoque,
+    estoqueMin: escreverNumero(f.estoqueMin),
+    estoqueMax: escreverNumero(f.estoqueMax),
+    todoDia: !f.janelaInicio,
+    janelaInicio: f.janelaInicio ?? "",
+    janelaFim: f.janelaFim ?? "",
+    horarioLimite: f.horarioLimite ?? "",
+  };
+}
+
+/** O rascunho no formato do contrato (o que vai para o servidor e para a validação). */
+function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown> {
+  const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId);
+  const continuo = eq?.modo === "continuo";
+  const utensilios =
+    r.montagem || continuo
+      ? []
+      : Object.entries(r.utensilios).map(([utensilioId, q]) => ({ utensilioId, quantidade: lerNumero(q) ?? 0 }));
+  const padrao = utensilios.find((u) => u.utensilioId === r.utensilioPadraoId);
+  const final = r.papel === "final";
+  return {
+    ativo: r.ativo,
+    nome: r.nome,
+    marca: r.marca.trim() || null,
+    foto: r.foto,
+    papel: r.papel,
+    processoId: r.processoId,
+    montagem: r.montagem,
+    equipamentoId: r.montagem ? null : r.equipamentoId,
+    utensilios,
+    capacidadeHora: continuo ? lerNumero(r.capacidadeHora) : null,
+    baseDoEstoque: r.montagem ? r.baseDoEstoque : null,
+    baseProdutoId: r.montagem && r.baseDoEstoque === false ? r.baseProdutoId : null,
+    unidade: r.unidade,
+    minimo: r.montagem ? null : continuo ? lerNumero(r.minimo) : padrao ? padrao.quantidade : null,
+    utensilioPadraoId: r.montagem || continuo ? null : r.utensilioPadraoId,
+    multiplo: r.multiplo,
+    maximo: lerNumero(r.maximo),
+    modelo: final ? r.modelo : null,
+    modoEstoque: final && r.modelo === "estoque" ? r.modoEstoque : null,
+    estoqueMin: final && r.modelo === "estoque" ? lerNumero(r.estoqueMin) : null,
+    estoqueMax: final && r.modelo === "estoque" ? lerNumero(r.estoqueMax) : null,
+    janelaInicio: final && r.modelo === "direto" && !r.todoDia ? r.janelaInicio || null : null,
+    janelaFim: final && r.modelo === "direto" && !r.todoDia ? r.janelaFim || null : null,
+    horarioLimite: final && r.modelo === "direto" ? r.horarioLimite || null : null,
+  };
+}
+
+// Em que etapa cada campo é perguntado (para mostrar o aviso na etapa certa e não deixar avançar com erro).
+const ETAPA_DO_CAMPO: Record<string, number> = {
+  ativo: 0,
+  nome: 0,
+  marca: 0,
+  foto: 0,
+  papel: 0,
+  processoId: 1,
+  montagem: 1,
+  equipamentoId: 1,
+  utensilios: 1,
+  capacidadeHora: 1,
+  baseDoEstoque: 1,
+  baseProdutoId: 1,
+  unidade: 2,
+  minimo: 2,
+  utensilioPadraoId: 2,
+  multiplo: 2,
+  maximo: 2,
+  modelo: 3,
+  modoEstoque: 3,
+  estoqueMin: 3,
+  estoqueMax: 3,
+  janelaInicio: 3,
+  janelaFim: 3,
+  horarioLimite: 3,
+};
+const ETAPAS = ["Identidade", "Como fica pronto", "Quantidade do pedido", "Pedido e tempo"];
+
+function errosDe(r: Rascunho, op: OpcoesFicha | null): Record<string, string> {
+  const erros: Record<string, string> = {};
+  if (!r.papel) erros["papel"] = "Diga se o produto é final ou base";
+  const v = fichaEtapa1Schema.safeParse(paraFicha(r, op));
+  if (!v.success)
+    for (const i of v.error.issues) {
+      const k = String(i.path[0] ?? "nome");
+      if (!erros[k]) erros[k] = i.message;
+    }
+  // Utensílio marcado sem a quantidade (o contrato só vê o número).
+  for (const [, q] of Object.entries(r.utensilios))
+    if (!r.montagem && !((lerNumero(q) ?? 0) > 0))
+      erros["utensilios"] = "Informe quanto cabe em cada utensílio marcado";
+  return erros;
+}
+
+type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta" };
+type Salvo = { produtoId: string; codigoInterno: string; nome: string; papel: "final" | "base" };
+
+export function FichaForm({ produtoId }: { produtoId: string | null }) {
+  const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
+  const [op, setOp] = useState<OpcoesFicha | null>(null);
+  const [r, setR] = useState<Rascunho>(vazio(""));
+  const [versoes, setVersoes] = useState<{ produto: number; regra: number | null } | null>(null);
+  const [etapa, setEtapa] = useState(0);
+  const [mostrarErros, setMostrarErros] = useState(false);
+  const [avisoNome, setAvisoNome] = useState("");
+  const [erroServidor, setErroServidor] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [salvo, setSalvo] = useState<Salvo | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    Promise.all([
+      chamarApi<OpcoesFicha>("/fichas/opcoes"),
+      produtoId ? chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(produtoId)}`) : null,
+    ])
+      .then(([opcoes, ficha]) => {
+        if (!ativo) return;
+        setOp(opcoes);
+        if (ficha) {
+          setR(deFicha(ficha.ficha));
+          setVersoes({ produto: ficha.produto.versao, regra: ficha.versaoRegra });
+        } else setR(vazio(opcoes.marcaPadrao));
+        setCarga({ situacao: "pronta" });
+      })
+      .catch(
+        (e: unknown) =>
+          ativo && setCarga({ situacao: "erro", mensagem: e instanceof Error ? e.message : "Erro ao carregar." }),
+      );
+    return () => {
+      ativo = false;
+    };
+  }, [produtoId]);
+
+  const mudar = <K extends keyof Rascunho>(k: K, v: Rascunho[K]) => setR((x) => ({ ...x, [k]: v }));
+  const erros = useMemo(() => errosDe(r, op), [r, op]);
+  const etapas = r.papel === "base" ? ETAPAS.slice(0, 3) : ETAPAS;
+  const errosDaEtapa = (n: number) => Object.entries(erros).filter(([k]) => (ETAPA_DO_CAMPO[k] ?? 0) === n);
+  const aviso = (k: string) => (mostrarErros && (ETAPA_DO_CAMPO[k] ?? 0) <= etapa ? erros[k] : undefined);
+
+  const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId) ?? null;
+  const continuo = eq?.modo === "continuo";
+
+  function avancar() {
+    setMostrarErros(true);
+    if (errosDaEtapa(etapa).length) return;
+    setMostrarErros(false);
+    setEtapa((n) => Math.min(n + 1, etapas.length - 1));
+  }
+
+  async function salvar() {
+    setMostrarErros(true);
+    setErroServidor("");
+    const primeira = Object.keys(erros)
+      .map((k) => ETAPA_DO_CAMPO[k] ?? 0)
+      .sort()[0];
+    if (primeira !== undefined) {
+      setEtapa(Math.min(primeira, etapas.length - 1));
+      return;
+    }
+    setSalvando(true);
+    try {
+      const ficha = paraFicha(r, op);
+      const resposta =
+        produtoId && versoes
+          ? await chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(produtoId)}`, {
+              metodo: "PUT",
+              corpo: { ficha, versaoProduto: versoes.produto, versaoRegra: versoes.regra },
+            })
+          : await chamarApi<FichaResposta>("/fichas", { metodo: "POST", corpo: ficha });
+      setSalvo({
+        produtoId: resposta.produto.id,
+        codigoInterno: resposta.produto.codigoInterno,
+        nome: resposta.produto.nome,
+        papel: resposta.produto.papel,
+      });
+      setVersoes({ produto: resposta.produto.versao, regra: resposta.versaoRegra });
+    } catch (e) {
+      setErroServidor(e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível salvar.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  const titulo = produtoId ? "Ficha do Produto" : "Nova ficha";
+  const voltarPara = { rota: "fichas", rotulo: "a lista de fichas" };
+  if (carga.situacao !== "pronta" || !op) {
+    return (
+      <Tela origem="mercadorias" titulo={titulo} voltarPara={voltarPara}>
+        {carga.situacao === "erro" ? (
+          <p className="aviso aviso-erro" role="alert">
+            {carga.mensagem}
+          </p>
+        ) : (
+          <p className="texto-suave" role="status">
+            Carregando…
+          </p>
+        )}
+      </Tela>
+    );
+  }
+
+  if (salvo) {
+    const etapasSeguintes = salvo.papel === "final" ? "Loja, Promoção e Fiscal" : "Fiscal";
+    return (
+      <Tela origem="mercadorias" titulo={titulo} subtitulo={salvo.nome} voltarPara={voltarPara}>
+        <p className="aviso aviso-ok" role="status">
+          Etapa 1 salva. {salvo.nome} (código {salvo.codigoInterno}) está no cadastro de produtos com a ficha pendente:
+          só gera ordem de produção quando o processo produtivo (Etapa 5) estiver completo.
+        </p>
+        <div className="botoes">
+          <a className="botao botao-cheio" href={`/index.html?produto=${encodeURIComponent(salvo.produtoId)}`}>
+            Continuar: {etapasSeguintes}
+          </a>
+          <button type="button" className="botao" onClick={() => irPara("fichas")}>
+            Voltar à lista
+          </button>
+        </div>
+      </Tela>
+    );
+  }
+
+  const utensiliosMarcados = eq ? eq.utensilios.filter((u) => r.utensilios[u.id] != null) : [];
+  const opcoesMinimo = opcoesDeMinimo(
+    utensiliosMarcados.map((u) => ({
+      utensilioId: u.id,
+      nome: u.nome,
+      quantidade: lerNumero(r.utensilios[u.id] ?? "") ?? 0,
+    })),
+    r.unidade,
+  );
+  const padrao = utensiliosMarcados.find((u) => u.id === r.utensilioPadraoId);
+  const qPadrao = padrao ? lerNumero(r.utensilios[padrao.id] ?? "") : null;
+  const maximo = lerNumero(r.maximo);
+  const minimoAtual = r.montagem ? null : continuo ? lerNumero(r.minimo) : qPadrao;
+  const ciclosMax =
+    maximo && qPadrao && padrao?.porCiclo ? textoCiclos(ciclosDoPedido(maximo, qPadrao, padrao.porCiclo)) : "";
+  const horasMax = maximo && continuo ? horasDoPedido(maximo, lerNumero(r.capacidadeHora) ?? 0) : null;
+  const avisoMaximo =
+    maximo != null ? conferirQuantidade(maximo, { minimo: minimoAtual, multiplo: r.multiplo, maximo: null }) : "";
+  const equipamentosDoProcesso = op.equipamentos.filter((e) => r.processoId && e.processoIds.includes(r.processoId));
+  const prontos = equipamentosDoProcesso.filter((e) => !e.faltas.length);
+  const pendentes = equipamentosDoProcesso.filter((e) => e.faltas.length);
+  const base = op.bases.find((b) => b.id === r.baseProdutoId);
+
+  return (
+    <Tela
+      origem="mercadorias"
+      titulo={titulo}
+      subtitulo={`Etapa 1 · ${etapas[etapa]}`}
+      voltarPara={voltarPara}
+      acoes={
+        <>
+          {etapa > 0 ? (
+            <button
+              type="button"
+              className="botao"
+              onClick={() => {
+                setMostrarErros(false);
+                setEtapa(etapa - 1);
+              }}
+            >
+              Voltar
+            </button>
+          ) : null}
+          {etapa < etapas.length - 1 ? (
+            <button type="button" className="botao botao-cheio" onClick={avancar}>
+              Avançar
+            </button>
+          ) : (
+            <button type="button" className="botao botao-cheio" onClick={() => void salvar()} disabled={salvando}>
+              {salvando ? "Salvando…" : "Salvar"}
+            </button>
+          )}
+        </>
+      }
+    >
+      <ol className="etapas" aria-label="Etapas da ficha">
+        {etapas.map((t, i) => (
+          <li
+            key={t}
+            aria-current={i === etapa ? "step" : undefined}
+            className={i === etapa ? "etapa etapa-atual" : i < etapa ? "etapa etapa-feita" : "etapa"}
+          >
+            <span className="etapa-numero" aria-hidden="true">
+              {String.fromCharCode(65 + i)}
+            </span>
+            <span className="etapa-texto">{t}</span>
+          </li>
+        ))}
+      </ol>
+      {erroServidor ? (
+        <p className="aviso aviso-erro" role="alert">
+          {erroServidor}
+        </p>
+      ) : null}
+
+      {etapa === 0 ? (
+        <div className="bloco">
+          <Interruptor rotulo="Este produto está ativo?" ligado={r.ativo} aoMudar={(v) => mudar("ativo", v)} />
+          <Campo
+            rotulo="Qual o nome do produto?"
+            aviso={avisoNome || aviso("nome")}
+            dica="Só o nome, sem peso nem unidade."
+          >
+            {(p) => (
+              <input
+                {...p}
+                value={r.nome}
+                maxLength={200}
+                autoComplete="off"
+                placeholder="Ex.: Pão de sal"
+                onChange={(e) => {
+                  const t = e.target.value;
+                  const semNumero = t.replace(/\d/g, "");
+                  setAvisoNome(semNumero !== t ? AVISO_NOME_COM_NUMERO : "");
+                  mudar("nome", semNumero);
+                }}
+              />
+            )}
+          </Campo>
+          <Campo rotulo="Marca" aviso={aviso("marca")} dica="Vem com a marca da empresa; pode mudar.">
+            {(p) => (
+              <input
+                {...p}
+                value={r.marca}
+                maxLength={120}
+                autoComplete="off"
+                onChange={(e) => mudar("marca", e.target.value)}
+              />
+            )}
+          </Campo>
+          <FotoDoProduto foto={r.foto} aoMudar={(f) => mudar("foto", f)} />
+          <EscolhaUnica
+            rotulo="Esse produto é final ou base?"
+            valor={r.papel}
+            aviso={aviso("papel")}
+            aoEscolher={(v) =>
+              setR((x) => ({ ...x, papel: v, ...(v === "base" ? { modelo: null, modoEstoque: null } : {}) }))
+            }
+            opcoes={[
+              {
+                valor: "final",
+                titulo: "Produto final",
+                detalhe: "Vendido na loja (ex.: pão de sal, brigadeiro individual)",
+              },
+              {
+                valor: "base",
+                titulo: "Produto base",
+                detalhe: "Entra em outros produtos e nunca é vendido (ex.: massa de brigadeiro)",
+              },
+            ]}
+          />
+        </div>
+      ) : null}
+
+      {etapa === 1 ? (
+        <div className="bloco">
+          {op.tiposProcesso.length === 0 ? (
+            <p className="aviso" role="alert">
+              Nenhum tipo de processo cadastrado.{" "}
+              <button type="button" className="link" onClick={() => irPara("tipos-processo")}>
+                Cadastrar tipos de processo
+              </button>
+            </p>
+          ) : null}
+          <EscolhaUnica
+            rotulo="Como este produto fica pronto?"
+            valor={r.montagem ? "__montagem" : r.processoId}
+            aviso={aviso("processoId")}
+            aoEscolher={(v) =>
+              setR((x) =>
+                v === "__montagem"
+                  ? {
+                      ...x,
+                      montagem: true,
+                      processoId: null,
+                      equipamentoId: null,
+                      utensilios: {},
+                      utensilioPadraoId: null,
+                    }
+                  : {
+                      ...x,
+                      montagem: false,
+                      processoId: v,
+                      equipamentoId: null,
+                      utensilios: {},
+                      utensilioPadraoId: null,
+                      baseDoEstoque: null,
+                      baseProdutoId: null,
+                    },
+              )
+            }
+            opcoes={[
+              ...op.tiposProcesso.map((t) => ({ valor: t.id, titulo: t.nome })),
+              {
+                valor: "__montagem",
+                titulo: "Só montagem",
+                detalhe: "Sem equipamento: junta bases já prontas (ex.: torta confeitada)",
+              },
+            ]}
+          />
+
+          {!r.montagem && r.processoId ? (
+            prontos.length === 0 ? (
+              <p className="aviso aviso-erro" role="alert">
+                Cadastre o equipamento no Patrimônio
+                {pendentes.length
+                  ? ` (pendente: ${pendentes.map((e) => `${e.nome} — falta ${e.faltas.join(", ")}`).join("; ")})`
+                  : ""}
+                .
+              </p>
+            ) : (
+              <>
+                <EscolhaUnica
+                  rotulo="Em qual equipamento?"
+                  valor={r.equipamentoId}
+                  aviso={aviso("equipamentoId")}
+                  aoEscolher={(v) => setR((x) => ({ ...x, equipamentoId: v, utensilios: {}, utensilioPadraoId: null }))}
+                  opcoes={prontos.map((e) => ({
+                    valor: e.id,
+                    titulo: e.nome,
+                    detalhe:
+                      e.modo === "continuo" ? "Contínuo (produz por hora)" : `${e.utensilios.length} utensílio(s)`,
+                  }))}
+                />
+                {pendentes.length ? (
+                  <p className="texto-suave">
+                    Pendentes no Patrimônio (não aparecem aqui):{" "}
+                    {pendentes.map((e) => `${e.nome} — falta ${e.faltas.join(", ")}`).join("; ")}.
+                  </p>
+                ) : null}
+              </>
+            )
+          ) : null}
+
+          {eq && !continuo ? (
+            <div className="escolha" role="group" aria-labelledby="ficha-utensilios-rotulo">
+              <span id="ficha-utensilios-rotulo" className="rotulo">
+                Quais utensílios este produto usa no {eq.nome}? E quanto cabe em cada um?
+              </span>
+              <EscolhaUnica
+                rotulo="Unidade"
+                valor={r.unidade}
+                aoEscolher={(v) => mudar("unidade", v)}
+                opcoes={[
+                  { valor: "un", titulo: "Unidade" },
+                  { valor: "kg", titulo: "Quilo" },
+                ]}
+              />
+              {eq.utensilios.length === 0 ? (
+                <p className="aviso" role="alert">
+                  Este equipamento não tem utensílios no Patrimônio.
+                </p>
+              ) : null}
+              {eq.utensilios.map((u) => {
+                const marcado = r.utensilios[u.id] != null;
+                return (
+                  <div key={u.id} className="linha-utensilio">
+                    <label className="marcar">
+                      <input
+                        type="checkbox"
+                        checked={marcado}
+                        onChange={() =>
+                          setR((x) => {
+                            const prox = { ...x.utensilios };
+                            if (marcado) delete prox[u.id];
+                            else prox[u.id] = "";
+                            return {
+                              ...x,
+                              utensilios: prox,
+                              utensilioPadraoId: marcado && x.utensilioPadraoId === u.id ? null : x.utensilioPadraoId,
+                            };
+                          })
+                        }
+                      />
+                      <span>
+                        {u.nome}
+                        {u.porCiclo ? ` · ${escreverNumero(u.porCiclo)} por ciclo` : ""}
+                      </span>
+                    </label>
+                    {marcado ? (
+                      <Campo rotulo={`Quanto cabe em 1 ${u.nome} (${r.unidade})`}>
+                        {(p) => (
+                          <input
+                            {...p}
+                            inputMode="decimal"
+                            value={r.utensilios[u.id] ?? ""}
+                            placeholder="Ex.: 30"
+                            onChange={(e) =>
+                              setR((x) => ({ ...x, utensilios: { ...x.utensilios, [u.id]: e.target.value } }))
+                            }
+                          />
+                        )}
+                      </Campo>
+                    ) : null}
+                  </div>
+                );
+              })}
+              {aviso("utensilios") ? (
+                <small className="campo-aviso" role="alert">
+                  {aviso("utensilios")}
+                </small>
+              ) : null}
+            </div>
+          ) : null}
+
+          {eq && continuo ? (
+            <>
+              <EscolhaUnica
+                rotulo="Unidade"
+                valor={r.unidade}
+                aoEscolher={(v) => mudar("unidade", v)}
+                opcoes={[
+                  { valor: "un", titulo: "Unidade" },
+                  { valor: "kg", titulo: "Quilo" },
+                ]}
+              />
+              <Campo rotulo={`Capacidade por hora (${r.unidade})`} aviso={aviso("capacidadeHora")}>
+                {(p) => (
+                  <input
+                    {...p}
+                    inputMode="decimal"
+                    value={r.capacidadeHora}
+                    onChange={(e) => mudar("capacidadeHora", e.target.value)}
+                  />
+                )}
+              </Campo>
+            </>
+          ) : null}
+
+          {r.montagem ? (
+            <>
+              <EscolhaUnica
+                rotulo="A base que usa equipamento vem de onde?"
+                valor={r.baseDoEstoque == null ? null : r.baseDoEstoque ? "estoque" : "hora"}
+                aviso={aviso("baseDoEstoque")}
+                aoEscolher={(v) =>
+                  setR((x) => ({
+                    ...x,
+                    baseDoEstoque: v === "estoque",
+                    baseProdutoId: v === "estoque" ? null : x.baseProdutoId,
+                  }))
+                }
+                opcoes={[
+                  { valor: "estoque", titulo: "Do estoque", detalhe: "O produto é pedido de 1 em 1" },
+                  {
+                    valor: "hora",
+                    titulo: "Feita na hora",
+                    detalhe: "O pedido segue o ciclo da base (ex.: 5 massas na assadeira)",
+                  },
+                ]}
+              />
+              {r.baseDoEstoque === false ? (
+                op.bases.length === 0 ? (
+                  <p className="aviso" role="alert">
+                    Nenhum produto base com a Etapa 1 ainda. Faça primeiro a ficha da base.
+                  </p>
+                ) : (
+                  <EscolhaUnica
+                    rotulo="Qual base é feita na hora?"
+                    valor={r.baseProdutoId}
+                    aviso={aviso("baseProdutoId")}
+                    aoEscolher={(v) => mudar("baseProdutoId", v)}
+                    opcoes={op.bases.map((b) => ({
+                      valor: b.id,
+                      titulo: b.nome,
+                      detalhe: b.minimo
+                        ? `Mínimo ${escreverNumero(b.minimo)} ${b.unidade}${b.multiplo ? ", em múltiplos" : ""}`
+                        : "Sem mínimo",
+                    }))}
+                  />
+                )
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
+      {etapa === 2 ? (
+        <div className="bloco">
+          {r.montagem ? (
+            <p className="texto-suave">
+              {r.baseDoEstoque
+                ? "Base do estoque: o pedido sai de 1 em 1."
+                : base
+                  ? `Herda da base ${base.nome}: mínimo ${escreverNumero(base.minimo)} ${base.unidade}${base.multiplo ? ", em múltiplos" : ""}.`
+                  : "Escolha a base na etapa anterior."}
+            </p>
+          ) : continuo ? (
+            <Campo rotulo={`Qual é o pedido mínimo? (${r.unidade})`} aviso={aviso("minimo")}>
+              {(p) => (
+                <input {...p} inputMode="decimal" value={r.minimo} onChange={(e) => mudar("minimo", e.target.value)} />
+              )}
+            </Campo>
+          ) : (
+            <EscolhaUnica
+              rotulo="Qual é o pedido mínimo?"
+              valor={r.utensilioPadraoId}
+              aviso={aviso("minimo") || aviso("utensilioPadraoId")}
+              aoEscolher={(v) => mudar("utensilioPadraoId", v)}
+              opcoes={opcoesMinimo.map((o) => ({ valor: o.utensilioId, titulo: o.rotulo }))}
+            />
+          )}
+          {!r.montagem ? (
+            <Interruptor
+              rotulo="O pedido sai em múltiplos do mínimo?"
+              ligado={r.multiplo}
+              aoMudar={(v) => mudar("multiplo", v)}
+            />
+          ) : null}
+          <Campo
+            rotulo={`Qual é o pedido máximo? (${r.unidade})`}
+            aviso={aviso("maximo") || avisoMaximo || undefined}
+            dica={
+              ciclosMax
+                ? `${ciclosMax} É só referência: a produção junta produtos na mesma fornada.`
+                : horasMax
+                  ? `Isso equivale a ${escreverNumero(Math.round(horasMax * 100) / 100)} hora(s) no equipamento.`
+                  : "Pode passar de um ciclo."
+            }
+          >
+            {(p) => (
+              <input {...p} inputMode="decimal" value={r.maximo} onChange={(e) => mudar("maximo", e.target.value)} />
+            )}
+          </Campo>
+        </div>
+      ) : null}
+
+      {etapa === 3 && r.papel === "final" ? (
+        <div className="bloco">
+          <EscolhaUnica
+            rotulo="Como a loja recebe este produto?"
+            valor={r.modelo}
+            aviso={aviso("modelo")}
+            aoEscolher={(v) => setR((x) => ({ ...x, modelo: v, modoEstoque: v === "estoque" ? x.modoEstoque : null }))}
+            opcoes={[
+              { valor: "estoque", titulo: "Pede ao estoque", detalhe: "O estoque repõe quando baixa do mínimo" },
+              { valor: "direto", titulo: "Pede direto à produção", detalhe: "A produção abastece a loja" },
+              {
+                valor: "estoque_horario",
+                titulo: "Estoque por horário",
+                detalhe: "Chega com a configuração dos estoques de horário",
+                desabilitada: true,
+              },
+            ]}
+          />
+          {r.modelo === "estoque" ? (
+            <>
+              <EscolhaUnica
+                rotulo="Como sai o pedido ao estoque?"
+                valor={r.modoEstoque}
+                aviso={aviso("modoEstoque")}
+                aoEscolher={(v) => mudar("modoEstoque", v)}
+                opcoes={[
+                  { valor: "automatico", titulo: "Automático", detalhe: "Abaixo do mínimo, a ordem sai sozinha" },
+                  {
+                    valor: "semiautomatico",
+                    titulo: "Semiautomático",
+                    detalhe: "A ordem é gerada e espera o aval do responsável",
+                  },
+                  { valor: "manual", titulo: "Manual", detalhe: "Alguém pede" },
+                ]}
+              />
+              <div className="campo-linha">
+                <Campo rotulo={`Estoque mínimo (${r.unidade})`} aviso={aviso("estoqueMin")}>
+                  {(p) => (
+                    <input
+                      {...p}
+                      inputMode="decimal"
+                      value={r.estoqueMin}
+                      onChange={(e) => mudar("estoqueMin", e.target.value)}
+                    />
+                  )}
+                </Campo>
+                <Campo rotulo={`Estoque máximo (${r.unidade})`} aviso={aviso("estoqueMax")}>
+                  {(p) => (
+                    <input
+                      {...p}
+                      inputMode="decimal"
+                      value={r.estoqueMax}
+                      onChange={(e) => mudar("estoqueMax", e.target.value)}
+                    />
+                  )}
+                </Campo>
+              </div>
+            </>
+          ) : null}
+          {r.modelo === "direto" ? (
+            <>
+              <Interruptor
+                rotulo="Atende da abertura ao fechamento da loja?"
+                ligado={r.todoDia}
+                aoMudar={(v) => mudar("todoDia", v)}
+              />
+              {!r.todoDia ? (
+                <div className="campo-linha">
+                  <Campo rotulo="Janela: início" aviso={aviso("janelaInicio")}>
+                    {(p) => (
+                      <input
+                        {...p}
+                        inputMode="numeric"
+                        placeholder="HH:MM"
+                        maxLength={5}
+                        value={r.janelaInicio}
+                        onChange={(e) => mudar("janelaInicio", hhmm(e.target.value))}
+                      />
+                    )}
+                  </Campo>
+                  <Campo rotulo="Janela: fim" aviso={aviso("janelaFim")}>
+                    {(p) => (
+                      <input
+                        {...p}
+                        inputMode="numeric"
+                        placeholder="HH:MM"
+                        maxLength={5}
+                        value={r.janelaFim}
+                        onChange={(e) => mudar("janelaFim", hhmm(e.target.value))}
+                      />
+                    )}
+                  </Campo>
+                </div>
+              ) : null}
+              <Campo
+                rotulo="Horário limite do pedido"
+                aviso={aviso("horarioLimite")}
+                dica={AVISO_FICHA_INCOMPLETA + "."}
+              >
+                {(p) => (
+                  <input
+                    {...p}
+                    inputMode="numeric"
+                    placeholder="HH:MM"
+                    maxLength={5}
+                    value={r.horarioLimite}
+                    onChange={(e) => mudar("horarioLimite", hhmm(e.target.value))}
+                  />
+                )}
+              </Campo>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </Tela>
+  );
+}
+
+/** Máscara HH:MM enquanto digita (só números; os dois pontos entram sozinhos). */
+function hhmm(texto: string): string {
+  const d = texto.replace(/\D/g, "").slice(0, 4);
+  return d.length > 2 ? d.slice(0, 2) + ":" + d.slice(2) : d;
+}
+
+function FotoDoProduto({ foto, aoMudar }: { foto: string | null; aoMudar: (f: string | null) => void }) {
+  const [erro, setErro] = useState("");
+  return (
+    <div className="campo">
+      <span className="rotulo">Foto do produto (opcional)</span>
+      <div className="foto-linha">
+        {foto ? <img className="foto-previa" src={foto} alt="Foto do produto" /> : null}
+        <label className="botao">
+          {foto ? "Trocar foto" : "Escolher foto"}
+          <input
+            className="escondido"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              const arquivo = e.target.files?.[0];
+              e.target.value = "";
+              if (!arquivo) return;
+              setErro("");
+              reduzirFoto(arquivo)
+                .then(aoMudar)
+                .catch((x: unknown) => setErro(x instanceof Error ? x.message : "Foto inválida."));
+            }}
+          />
+        </label>
+        {foto ? (
+          <button type="button" className="botao" onClick={() => aoMudar(null)}>
+            Remover
+          </button>
+        ) : null}
+      </div>
+      {erro ? (
+        <small className="campo-aviso" role="alert">
+          {erro}
+        </small>
+      ) : null}
+    </div>
+  );
+}
