@@ -300,13 +300,13 @@
       const zoomBox = el('div', 'org-mapa-zoom'); zoomBox.append(redondo('Diminuir o organograma', '<path d="M5 12h14"/>', () => zoom(prefs.zoom - 0.1)), el('span', 'org-mapa-zoom-valor', Math.round(prefs.zoom * 100) + '%'), redondo('Aumentar o organograma', '<path d="M12 5v14M5 12h14"/>', () => zoom(prefs.zoom + 0.1)));
       const geral = el('div', 'org-mapa-geral');
       const planoLoja = planoDaSetinha(arvore);
-      if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma (cada toque abre mais um nível; com tudo aberto, recolhe tudo e recomeça)', SETAS_CICLO, () => passoDaSetinha(arvore)));
+      if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma (cada toque abre mais um nível; com tudo aberto, cada toque fecha um nível, de baixo para cima, até esconder tudo, e recomeça)', SETAS_CICLO, () => passoDaSetinha(arvore)));
       if (Object.keys(posicoes).length || Object.keys(ordem).length) geral.append(redondo('Arrumar sozinho (desfaz o que foi arrastado)', '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', arrumarSozinho));
       barra.append(geral, zoomBox);
       corpo.append(barra, barraDoTopico(todos.get(selecionado), d), desenhar(arvore, todos, d));
     }
     sec.append(corpo);
-    const texto = 'Tudo vem dos cadastros: aqui só se escolhe e liga. Toque no bloco para expandir mais um nível (com tudo aberto, recolhe tudo); o + na borda cria um lugar ao lado ou dentro; dois toques abrem o cadastro; segure e arraste para mudar de ordem, soltar no desenho ou passar para outra linha (outro setor ou área). A Barra mostra o horário de cada pessoa no dia.';
+    const texto = 'Tudo vem dos cadastros: aqui só se escolhe e liga. Toque no bloco para expandir mais um nível (com tudo aberto, cada toque fecha um nível, de baixo para cima); o + na borda cria um lugar ao lado ou dentro; dois toques abrem o cadastro; segure e arraste para mudar de ordem, soltar no desenho ou passar para outra linha (outro setor ou área). A Barra mostra o horário de cada pessoa no dia.';
     tela.body.replaceChildren(U.infoDaLista(sec, texto, 'organograma-multifuncional'));
     const area = tela.body.querySelector('.org-mapa-area'); const alvo = area && area.querySelector('.org-mapa-no.selecionado');
     if (alvo) { const a = area.getBoundingClientRect(); const b = alvo.getBoundingClientRect(); if (b.left < a.left || b.right > a.right) area.scrollLeft += b.left - a.left - (a.width - b.width) / 2; }
@@ -357,20 +357,26 @@
     return barra;
   }
 
-  /** Expandir (Rodrigo, 01/12/2026 — supera o "recolhe um nível por toque" de 29/11): cada toque no bloco abre mais um nível embaixo dele
-   *  (lugares, grupos, cargos, até as pessoas); com tudo aberto, o toque seguinte recolhe TUDO o que está embaixo dele de uma vez (fica só o
-   *  bloco) e o ciclo recomeça. O botão cinza do topo faz o mesmo com o organograma inteiro. Devolve null quando não há o que abrir.
-   *  Recolhido, o lugar não mostra nem os lugares de baixo; ao abrir de novo, aparece só o nível de baixo (os lugares de baixo vêm recolhidos). */
+  /** Ciclo do toque (Rodrigo, 01/12/2026, versão vigente): cada toque no bloco ABRE mais um nível embaixo dele (lugares, áreas de dentro, horários,
+   *  grupos, cargos, até as pessoas) até tudo aberto; depois cada toque FECHA um nível, de baixo para cima, até não sobrar nada embaixo do bloco
+   *  (nem os lugares de baixo), e o ciclo recomeça. O botão cinza do topo faz o mesmo com o organograma inteiro. Devolve null quando não há o que abrir
+   *  nem fechar. Recolhido, o lugar não mostra nem os lugares de baixo; ao abrir de novo, aparece só o nível de baixo (os lugares de baixo vêm recolhidos). */
+  const direcao = new Map(); /* para onde vai o próximo toque de cada bloco: abrir ou fechar */
   function planoDaSetinha(t) {
     const nos = []; (function ver(n, nv) { nos.push([n, nv]); n.filhos.forEach((f) => ver(f, nv + 1)); })(t, 0);
     const fechado = (n) => (recolhidos.has(n.id) && n.temAbaixo) || (podeAbrir(n) && n.temFilhos && !abertos.has(n.id));
     const fechados = nos.filter((x) => fechado(x[0]));
-    if (fechados.length) { const nv = Math.min(...fechados.map((x) => x[1])); return { dir: 'abrir', alvos: fechados.filter((x) => x[1] === nv).map((x) => x[0]) }; }
-    return nos.length > 1 ? { dir: 'fechar', alvos: nos.map((x) => x[0]) } : null;
+    let dir = direcao.get(t.id) || 'abrir';
+    if (dir === 'abrir' && !fechados.length) dir = 'fechar'; else if (dir === 'fechar' && nos.length < 2) dir = 'abrir';
+    if (dir === 'abrir') { if (!fechados.length) return null; const nv = Math.min(...fechados.map((x) => x[1])); return { dir, alvos: fechados.filter((x) => x[1] === nv).map((x) => x[0]) }; }
+    if (nos.length < 2) return null;
+    // fecha o nível mais de baixo: quem está logo acima dele deixa de mostrar o que tem embaixo
+    const fundo = Math.max(...nos.map((x) => x[1]));
+    return { dir, alvos: nos.filter((x) => x[1] === fundo - 1 && x[0].filhos.length).map((x) => x[0]) };
   }
   function passoDaSetinha(t) {
     const plano = planoDaSetinha(t); if (!plano) return;
-    if (plano.dir === 'fechar') { plano.alvos.forEach((n) => { abertos.delete(n.id); recolhidos.delete(n.id); }); recolhidos.add(t.id); }
+    if (plano.dir === 'fechar') plano.alvos.forEach((n) => { abertos.delete(n.id); if (n.tipo === 'lugar' || n.tipo === 'loja') recolhidos.add(n.id); });
     else plano.alvos.forEach((n) => {
       if (recolhidos.has(n.id)) {
         recolhidos.delete(n.id);
@@ -379,11 +385,11 @@
       }
       if (podeAbrir(n) && n.temFilhos) abertos.add(n.id);
     });
-    render(); focarDesenho();
+    direcao.set(t.id, plano.dir); render(); focarDesenho();
   }
   /* Setas (30/11/2026): seta para baixo só expande, seta para cima só recolhe; as duas setas juntas (botão do topo) fazem o ciclo inteiro. */
   const SETAS_CICLO = '<path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/>';
-  const rotuloSetinha = (plano) => (plano.dir === 'abrir' ? 'Expandir mais um nível' : 'Recolher tudo');
+  const rotuloSetinha = (plano) => (plano.dir === 'abrir' ? 'Expandir mais um nível' : 'Recolher um nível');
   /** "+" delicado na borda do bloco (aparece com o mouse em cima e no bloco selecionado): à direita, um lugar novo ao lado (mesmo nível, mesmo
    *  pai); embaixo, um lugar novo dentro. Abre o próprio cadastro DES - Área / Setor. */
   const podeCriarDentro = (t) => t.tipo === 'loja' || (t.tipo === 'lugar' && t.ref.nivel < 4);
@@ -410,7 +416,7 @@
     const pos = L().calcular(arvore, 'organograma', { recolhidos: new Set(), hgap: 44, vgap: 12 });
     const M = 16; const R = Math.min(20, Math.max(12, 12 / prefs.zoom)); /* área de toque do "+" com 24 px na tela no zoom pequeno; o desenho do botão é menor (delicado) */
     const area = el('div', 'org-mapa-area'); area.tabIndex = 0; area.setAttribute('role', 'tree');
-    area.setAttribute('aria-label', 'Organograma da loja. Enter: expandir mais um nível (com tudo aberto, recolhe tudo); +: novo lugar dentro; menos: tirar do organograma; F2: editar. Segure e arraste um bloco para mudar de ordem ou passar para outra linha.');
+    area.setAttribute('aria-label', 'Organograma da loja. Enter: expandir mais um nível (com tudo aberto, fecha um nível, de baixo para cima); +: novo lugar dentro; menos: tirar do organograma; F2: editar. Segure e arraste um bloco para mudar de ordem ou passar para outra linha.');
     const s = (tag, at = {}) => { const e = document.createElementNS(NS, tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
     // Posição: a automática mais o que foi arrastado no tópico e nos de cima dele.
     const pai = new Map(); (function ver(n) { n.filhos.forEach((f) => { pai.set(f.id, n.id); ver(f); }); })(arvore);
@@ -623,38 +629,43 @@
     return area;
   }
   function focarDesenho() { const area = tela && tela.body.querySelector('.org-mapa-area'); if (area) area.focus({ preventScroll: true }); }
-  /** Tocar: seleciona e expande mais um nível do que está dentro (com tudo aberto, recolhe tudo). */
+  /** Tocar: seleciona e dá um passo do ciclo (abre um nível; com tudo aberto, fecha um nível de baixo para cima). */
   function tocar(t) { selecionado = t.id; if (planoDaSetinha(t)) passoDaSetinha(t); else { render(); focarDesenho(); } }
 
-  /** Arrastar para outra linha (Rodrigo, 01/12/2026): o lugar passa a pertencer ao tópico de cima novo NO CADASTRO, com tudo o que tem embaixo.
-   *  Entra antes de "antes" (bloco da linha de destino) ou no fim. A ordem arrastada (só do desenho) acompanha. */
+  /** Soltou, já muda (Rodrigo, 01/12/2026 — supera a janela de confirmação, que parecia erro): o lugar passa para o novo tópico de cima no cadastro,
+   *  com tudo o que tem embaixo, e o aviso embaixo traz "Desfazer" (8 s), que devolve ao pai e à posição de antes, com a ordem e o desenho de antes. */
   function passarLugar(t, para, antes, d) {
     const l = t.ref; const novoPaiId = para.tipo === 'loja' ? null : para.ref.id;
-    const area = l.tipo === 'area'; const virar = area ? 'área' + (novoPaiId ? ' dentro de ' + para.nome : ' da loja') : (para.ref.tipo === 'area' ? 'setor de ' : 'subsetor de ') + para.nome;
-    const abaixo = []; (function juntar(id) { d.todos.filter((x) => x.paiId === id).forEach((x) => { abaixo.push(x); juntar(x.id); }); })(l.id);
-    const texto = l.nome + ' passa a ser ' + virar + ' no cadastro DES - Área / Setor'
-      + (abaixo.length ? ', levando ' + abaixo.length + (abaixo.length === 1 ? ' lugar' : ' lugares') + ' de baixo' : '') + '. Horários, cargos, pessoas, patrimônio e produtos continuam ligados a ele.';
-    U.confirmar('Passar ' + l.nome + ' para ' + (novoPaiId ? para.nome : 'a Loja') + '?', texto, 'Passar', () => {
-      const r = LT().moverLugar(l.id, novoPaiId, antes ? antes.ref.id : null);
-      if (!r.ok) return r.motivo;
-      const de = l.paiId ? 'l:' + l.paiId : 'raiz'; const chave = novoPaiId ? 'l:' + novoPaiId : 'raiz';
-      if (Array.isArray(ordem[de])) ordem[de] = ordem[de].filter((id) => id !== t.id);
-      if (Array.isArray(ordem[chave])) { const lista = ordem[chave].filter((id) => id !== t.id); const i = antes ? lista.indexOf(antes.id) : -1; lista.splice(i < 0 ? lista.length : i, 0, t.id); ordem[chave] = lista; }
-      guardarOrdem(); delete posicoes[t.id]; guardarPosicoes();
-      mostrarLugar(l.id, false);
-      selecionado = t.id; U.avisar(l.nome + ' agora é ' + virar + '.'); render(); return null;
-    }, { cor: cor(), corTexto: COR_TEXTO });
+    const virar = l.tipo === 'area' ? 'área' + (novoPaiId ? ' dentro de ' + para.nome : ' da loja') : (para.ref.tipo === 'area' ? 'setor de ' : 'subsetor de ') + para.nome;
+    const irmaosAntes = LT().lugares().filter((x) => x.paiId === l.paiId); const depoisDele = irmaosAntes[irmaosAntes.findIndex((x) => x.id === l.id) + 1];
+    const desenhoAntes = { ordem: structuredClone(ordem), posicoes: structuredClone(posicoes) };
+    const r = LT().moverLugar(l.id, novoPaiId, antes ? antes.ref.id : null);
+    if (!r.ok) { U.avisar(r.motivo); return; }
+    const de = l.paiId ? 'l:' + l.paiId : 'raiz'; const chave = novoPaiId ? 'l:' + novoPaiId : 'raiz';
+    if (Array.isArray(ordem[de])) ordem[de] = ordem[de].filter((id) => id !== t.id);
+    if (Array.isArray(ordem[chave])) { const lista = ordem[chave].filter((id) => id !== t.id); const i = antes ? lista.indexOf(antes.id) : -1; lista.splice(i < 0 ? lista.length : i, 0, t.id); ordem[chave] = lista; }
+    guardarOrdem(); delete posicoes[t.id]; guardarPosicoes();
+    mostrarLugar(l.id, false); selecionado = t.id; render();
+    U.avisar(l.nome + ' agora é ' + virar + '.', { rotulo: 'Desfazer', fazer: () => {
+      const v = LT().moverLugar(l.id, l.paiId, depoisDele ? depoisDele.id : null);
+      if (!v.ok) { U.avisar('Não deu para desfazer: ' + v.motivo); return; }
+      ordem = desenhoAntes.ordem; guardarOrdem(); posicoes = desenhoAntes.posicoes; guardarPosicoes();
+      mostrarLugar(l.id, false); selecionado = t.id; render(); U.avisar(l.nome + ' voltou para onde estava.');
+    } });
   }
   /** Cargo arrastado para um horário (do mesmo setor ou de outro; P-72: o cargo fica sempre num horário): o posto (mesmo id, contratação, pagamento)
    *  passa a ser daquele setor e daquele horário; as pessoas dele vão junto (o lugar delas troca e, se o horário mudou, o horário delas passa a ser
-   *  o novo a partir de hoje, como em Vincular pessoa). Se alguma gravação falhar, volta o que já tinha gravado. */
+   *  o novo a partir de hoje, como em Vincular pessoa). Se alguma gravação falhar, volta o que já tinha gravado.
+   *  Soltou, já muda, com "Desfazer" no aviso (01/12/2026); só pergunta antes quando muda o horário de pessoas, porque isso vira lançamento de horário. */
   function passarCargo(de, posto, para, hid, d) {
     const gente = pessoasDoPosto(de, posto, d.pessoas); const nome = nomeDoCargo(posto.cargoId); const h = horarioPorId(hid); const onde = (h ? h.nome + ' · ' : '') + para.nome;
     const outroLugar = de.id !== para.id; const outroHorario = posto.horarioId !== hid;
     if (LT().postosDe(para.id).some((x) => x.id !== posto.id && String(x.cargoId) === String(posto.cargoId) && x.horarioId === hid)) { U.avisar(nome + ' com este horário já está em ' + para.nome + '.'); return; }
     const pessoas = gente.length === 1 ? gente[0].name : gente.length + ' pessoas';
-    U.confirmar('Passar ' + nome + ' para ' + onde + '?', 'O cargo ' + (outroLugar ? 'sai de ' + de.nome + ' e entra em ' + onde : 'passa para o horário ' + (h ? h.nome : '')) + '.'
-      + (gente.length ? ' ' + pessoas + (gente.length === 1 ? ' vai junto' : ' vão junto') + (outroLugar ? ' (o lugar no cadastro passa a ser ' + para.nome + ')' : '') + (outroHorario ? ', com o horário ' + (h ? h.nome : 'novo') + ' a partir de hoje' : '') + '.' : ''), 'Passar', () => {
+    const pergunta = 'O cargo ' + (outroLugar ? 'sai de ' + de.nome + ' e entra em ' + onde : 'passa para o horário ' + (h ? h.nome : '')) + '.'
+      + (gente.length ? ' ' + pessoas + (gente.length === 1 ? ' vai junto' : ' vão junto') + (outroLugar ? ' (o lugar no cadastro passa a ser ' + para.nome + ')' : '') + (outroHorario ? ', com o horário ' + (h ? h.nome : 'novo') + ' a partir de hoje' : '') + '.' : '');
+    const pessoasAntes = new Map(gente.map((p) => [p.id, [...(p.orgUnitIds || [])]]));
+    const fazer = () => {
       const postosDe = LT().postosDe(de.id); const postosPara = LT().postosDe(para.id); const novo = { ...posto, horarioId: hid };
       if (outroLugar) {
         if (!LT().definirPostos(para.id, [...postosPara, novo])) return NAO_SALVOU;
@@ -667,8 +678,16 @@
       gravarVinculos(para, (v) => ({ ...v, horarios: v.horarios.includes(hid) ? v.horarios : [...v.horarios, hid] }));
       const semHorario = outroHorario ? gente.filter((p) => horarioAtualDe(p.id) !== hid && !(J().vincularHorario && J().vincularHorario(p.id, hid))) : [];
       mostrarNoHorario(para, hid, 'cargos'); abertos.add('p:' + posto.id); selecionado = 'p:' + posto.id;
-      U.avisar(nome + ' agora é de ' + onde + (gente.length ? ', com ' + pessoas : '') + '.' + (semHorario.length ? ' O horário de ' + semHorario.map((p) => p.name).join(', ') + ' não foi gravado: ligue em DES - Lançamento de Horário / Escala.' : '')); render(); return null;
-    }, { cor: cor(), corTexto: COR_TEXTO });
+      U.avisar(nome + ' agora é de ' + onde + (gente.length ? ', com ' + pessoas : '') + '.' + (semHorario.length ? ' O horário de ' + semHorario.map((p) => p.name).join(', ') + ' não foi gravado: ligue em DES - Lançamento de Horário / Escala.' : ''),
+        outroHorario && gente.length ? undefined : { rotulo: 'Desfazer', fazer: () => {
+          if (!LT().definirPostos(de.id, postosDe) || (outroLugar && !LT().definirPostos(para.id, postosPara))) { U.avisar('Não deu para desfazer: ' + NAO_SALVOU); return; }
+          if (outroLugar && pessoasAntes.size) PES().transact((dd) => dd.people.forEach((x) => { if (pessoasAntes.has(x.id)) x.orgUnitIds = pessoasAntes.get(x.id); }));
+          mostrarNoHorario(de, posto.horarioId, 'cargos'); selecionado = 'p:' + posto.id; render(); U.avisar(nome + ' voltou para ' + de.nome + '.');
+        } });
+      render(); return null;
+    };
+    if (outroHorario && gente.length) U.confirmar('Passar ' + nome + ' para ' + onde + '?', pergunta, 'Passar', fazer, { cor: cor(), corTexto: COR_TEXTO });
+    else { const e = fazer(); if (e) U.avisar(e); }
   }
 
   /* ---------- Lugares: do cadastro DES - Área / Setor ---------- */

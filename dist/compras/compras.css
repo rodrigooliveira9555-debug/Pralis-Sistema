@@ -372,6 +372,11 @@ body.dark-theme .compras-texto-auto { color: #a7e8bd; }
 /* Aviso (snackbar) */
 .compras-aviso { position: fixed; left: 50%; bottom: calc(var(--screen-footer-height, 58px) + 24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 1000; background: #27272a; color: #fff; padding: 10px 16px; border-radius: 10px; font: 500 13px/18px var(--ui-font); transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); }
 .compras-aviso.show { opacity: 1; transform: translate(-50%, 0); }
+/* Aviso com ação (01/12/2026, "Desfazer" do arrastar no organograma): o botão recebe o toque só enquanto o aviso está à vista. */
+.compras-aviso { display: flex; align-items: center; gap: 12px; }
+.compras-aviso.show:has(.compras-aviso-acao) { pointer-events: auto; }
+.compras-aviso-acao { flex: none; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #fde047; font: 700 13px/18px var(--ui-font); cursor: pointer; }
+.compras-aviso-acao:hover, .compras-aviso-acao:focus-visible { background: rgba(255, 255, 255, .12); }
 
 @media (max-width: 600px) {
   .compras-linha { padding: 8px 10px; }

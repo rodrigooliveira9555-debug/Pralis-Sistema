@@ -1209,8 +1209,8 @@
     });
   }
 
-  /** Mensagem curta de retorno (equivalente ao snackbar do S1). */
-  function avisar(texto) {
+  /** Mensagem curta de retorno (equivalente ao snackbar do S1). acao = { rotulo, fazer }: um botão no aviso (ex.: "Desfazer"), que fica 8 s à vista. */
+  function avisar(texto, acao) {
     let a = document.getElementById('compras-aviso');
     if (!a) {
       a = el('div', 'compras-aviso');
@@ -1218,10 +1218,11 @@
       a.setAttribute('role', 'status');
       document.body.append(a);
     }
-    a.textContent = texto;
+    a.replaceChildren(el('span', null, texto));
+    if (acao) a.append(botao(acao.rotulo, () => { a.classList.remove('show'); acao.fazer(); }, 'compras-aviso-acao'));
     a.classList.add('show');
     clearTimeout(a._t);
-    a._t = setTimeout(() => a.classList.remove('show'), 3500);
+    a._t = setTimeout(() => a.classList.remove('show'), acao ? 8000 : 3500);
   }
 
   /**
