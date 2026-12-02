@@ -208,6 +208,7 @@
   const CHAVE_FORMAS = 'cicluz-organograma-formas-v1';
   let formas = {};
   try { const p = JSON.parse(localStorage.getItem(CHAVE_FORMAS) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) formas = p; } catch (e) { /* lado a lado */ }
+  if (formas['*']) { if (!formas.raiz) formas.raiz = formas['*']; delete formas['*']; } // "todo o organograma" = a Loja para baixo (01/12/2026)
   const guardarFormas = () => { try { if (Object.keys(formas).length) localStorage.setItem(CHAVE_FORMAS, JSON.stringify(formas)); else localStorage.removeItem(CHAVE_FORMAS); } catch (e) { /* só nesta visita */ } };
   const FORMAS = [['lado', 'De cima para baixo, lado a lado', '<path d="M12 3v5M6 8h12M6 8v4M18 8v4"/><rect x="3" y="13" width="6" height="6" rx="1.5"/><rect x="15" y="13" width="6" height="6" rx="1.5"/>'],
     ['lista-esq', 'De cima para baixo, em lista, linha pela esquerda', '<path d="M5 3v15M5 9h5M5 18h5"/><rect x="10" y="6" width="10" height="6" rx="1.5"/><rect x="10" y="15" width="10" height="6" rx="1.5"/>'],
@@ -216,24 +217,23 @@
     ['esquerda', 'Para a esquerda (hierarquia na horizontal)', '<rect x="16" y="9" width="6" height="6" rx="1.5"/><path d="M16 12h-4M12 6v12M12 6H9M12 18H9"/><rect x="2" y="3" width="7" height="6" rx="1.5"/><rect x="2" y="15" width="7" height="6" rx="1.5"/>']];
   /* A forma vale do bloco escolhido PARA BAIXO, em toda a hierarquia (Rodrigo, 01/12/2026): cada tópico usa a sua, ou a do mais próximo acima que
      tem uma, ou o padrão. Escolher num bloco tira as escolhas dos de baixo dele (passa a valer a dele em tudo). Calculado a cada desenho em n._forma. */
-  function herdarFormas(arvore) { (function ver(n, deCima) { n._formaDeCima = deCima; n._forma = formas[n.id] || deCima; n.filhos.forEach((c) => ver(c, n._forma)); })(arvore, formas['*'] || 'lado'); }
+  function herdarFormas(arvore) { (function ver(n, deCima) { n._formaDeCima = deCima; n._forma = formas[n.id] || deCima; n.filhos.forEach((c) => ver(c, n._forma)); })(arvore, 'lado'); }
   const descendentesDe = (n, out = []) => { n.filhos.forEach((c) => { out.push(c.id); descendentesDe(c, out); }); return out; };
   /** Menu das formas, aberto no botão do canto do bloco (ou no do topo, id '*'): escolher muda só como ficam os blocos de baixo daquele. */
-  /** no: o tópico do desenho (ou null = o organograma inteiro). */
+  /** no: o tópico selecionado; a escolha vale dele para baixo (a Loja = o organograma inteiro). */
   function menuDeFormas(no, ancora) {
-    const id = no ? no.id : '*'; const nome = no ? no.nome : 'todo o organograma';
+    const id = no.id; const nome = no.nome;
     document.querySelectorAll('.org-forma-menu').forEach((m) => m.remove());
     const m = el('div', 'org-forma-menu'); m.style.setProperty('--menu-accent', cor()); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Forma de ' + nome + ' para baixo');
-    m.append(el('small', null, no ? 'De ' + nome + ' para baixo' : 'Todo o organograma'));
-    const atual = no ? no._forma : (formas['*'] || 'lado');
+    m.append(el('small', null, 'De ' + nome + ' para baixo'));
+    const atual = no._forma;
     const fechar = () => { m.remove(); document.removeEventListener('pointerdown', fora, true); document.removeEventListener('keydown', tecla, true); };
     const fora = (e) => { if (!m.contains(e.target)) fechar(); }; const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); fechar(); } };
     FORMAS.forEach(([v, rotulo, desenho]) => {
       const b = el('button', 'org-forma-opcao' + (v === atual ? ' ativo' : '')); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(v === atual));
       b.innerHTML = U.svg(desenho); b.append(el('span', null, rotulo));
       b.onclick = () => {
-        if (no) { descendentesDe(no).forEach((k) => delete formas[k]); if (v === no._formaDeCima) delete formas[id]; else formas[id] = v; } // dali para baixo
-        else { formas = v === 'lado' ? {} : { '*': v }; } // o organograma inteiro: vale para todos
+        descendentesDe(no).forEach((k) => delete formas[k]); if (v === no._formaDeCima) delete formas[id]; else formas[id] = v; // dali para baixo, só nesta hierarquia
         guardarFormas(); fechar(); render(); focarDesenho();
       };
       m.append(b);
@@ -336,7 +336,7 @@
     } else if (prefs.visao === 'barra') {
       corpo.append(barra, barras(d));
     } else {
-      const arvore = arvoreDoMapa(d);
+      const arvore = arvoreDoMapa(d); herdarFormas(arvore);
       const todos = new Map(); (function ver(n) { todos.set(n.id, n); n.filhos.forEach(ver); })(arvore);
       if (!todos.has(selecionado)) selecionado = 'raiz';
       const zoom = (z) => { prefs.zoom = Math.min(2, Math.max(0.4, Math.round(z * 10) / 10)); guardarPrefs(); render(); };
@@ -344,7 +344,6 @@
       const geral = el('div', 'org-mapa-geral');
       const planoLoja = planoDaSetinha(arvore);
       if (planoLoja) geral.append(redondo(rotuloSetinha(planoLoja) + ' em todo o organograma (cada toque abre mais um nível; com tudo aberto, cada toque fecha um nível, de baixo para cima, até esconder tudo, e recomeça)', SETAS_CICLO, () => passoDaSetinha(arvore)));
-      const bPadrao = redondo('Como ficam os blocos de baixo em todo o organograma', FORMAS.find((x) => x[0] === (formas['*'] || 'lado'))[2], () => menuDeFormas(null, bPadrao)); geral.append(bPadrao);
       if (Object.keys(posicoes).length || Object.keys(ordem).length || Object.keys(formas).length) geral.append(redondo('Arrumar sozinho (desfaz o que foi arrastado)', '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', arrumarSozinho));
       barra.append(geral, zoomBox);
       corpo.append(barra, barraDoTopico(todos.get(selecionado), d), desenhar(arvore, todos, d));
@@ -397,6 +396,8 @@
     if (t.tipo === 'lugar' && COM_VINCULO(t.ref)) { const fora = textoFora(foraDoDesenho(t.ref, d)); nome.append(el('small', 'org-mapa-topico-dica', fora ? 'Fora do organograma por estar sem horário: ' + fora + '. Ligue a um horário para aparecer.' : 'Primeiro o horário; depois, nele, o cargo, o patrimônio e o produto.')); }
     const acoes = el('div', 'org-mapa-topico-acoes');
     acoesDe(t, d).forEach(([rotulo, acao, desenho]) => acoes.append(desenho ? redondo(rotulo, desenho, acao) : U.botaoTitulo(rotulo, rotulo, acao)));
+    // Forma (Rodrigo, 01/12/2026): vale do SELECIONADO para baixo, só naquela hierarquia; com a Loja selecionada, vale para o organograma inteiro.
+    if (t.filhos.length || t._forma !== 'lado' || t.tipo === 'loja') { const fm = FORMAS.find((x) => x[0] === t._forma) || FORMAS[0]; const bf = redondo('Forma de ' + t.nome + ' para baixo (hoje: ' + fm[1].toLowerCase() + ')', fm[2], () => menuDeFormas(t, bf)); acoes.prepend(bf); }
     barra.append(nome, acoes);
     return barra;
   }
@@ -466,7 +467,6 @@
       }
       n.filhos.forEach(ordenar);
     })(arvore);
-    herdarFormas(arvore);
     const pos = L().calcular(arvore, 'organograma', { recolhidos: new Set(), hgap: 44, vgap: 12, forma: (n) => n._forma });
     const M = 16; const R = Math.min(20, Math.max(12, 12 / prefs.zoom)); /* área de toque do "+" com 24 px na tela no zoom pequeno; o desenho do botão é menor (delicado) */
     const area = el('div', 'org-mapa-area'); area.tabIndex = 0; area.setAttribute('role', 'tree');

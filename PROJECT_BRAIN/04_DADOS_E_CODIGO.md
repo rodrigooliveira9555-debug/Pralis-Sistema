@@ -19,7 +19,7 @@
 - `teste-organograma-multifuncional-v1` (antigo teste do organograma: descartado em 29/11/2026, guardado, só lido na conversão única dos horários); produto ganhou `lugarIds` (no `dados` do servidor; sem o campo, os lugares são lidos do setor de estoque e dos locais de venda cujo nome bate)
 - `organograma-posicoes-v1` (29/11/2026): `{ id do tópico do desenho: [dx, dy] }` do que foi arrastado no Organograma Multifuncional; só aparência deste aparelho, sem vínculo de cadastro; "Arrumar sozinho" apaga a chave; desde 30/11/2026 guarda só o ramo solto (puxado para fora da linha); a posição final ainda é empurrada no desenho para não ficar por cima de outro bloco
 - `organograma-ordem-v1` (30/11/2026): `{ id do tópico de cima: [ids dos lugares de baixo, na ordem] }` — ordem arrastada na mesma linha no Organograma Multifuncional; só aparência deste aparelho; lugar novo entra no fim; "Arrumar sozinho" apaga
-- `organograma-formas-v1` (01/12/2026): `{ id do tópico do desenho: 'lado' | 'lista-esq' | 'lista-dir', '*': padrão }` — como ficam os blocos de baixo de cada tópico no Organograma Multifuncional; só aparência deste aparelho; "Arrumar sozinho" apaga.
+- `organograma-formas-v1` (01/12/2026): `{ id do tópico do desenho: 'lado' | 'lista-esq' | 'lista-dir' | 'direita' | 'esquerda' } (raiz = a Loja, vale para tudo; a chave antiga '*' vira raiz na leitura)` — como ficam os blocos de baixo de cada tópico no Organograma Multifuncional; só aparência deste aparelho; "Arrumar sozinho" apaga.
 - `icon-library-v1`, `custom-colors-v1`
 - `compras-v1` — módulo Compras inteiro num documento (fornecedores, produtos com foto, agendas,
   cotações, pedidos, estoque, conferências). No banco desde 04/11/2026 (Zé). Regras: o Compras só grava
