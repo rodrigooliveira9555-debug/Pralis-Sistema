@@ -18,6 +18,7 @@ import { registrarRotasConvites, ROTAS_PUBLICAS_CONVITES } from "./convites/conv
 import { registrarRotasDocumentos } from "./documentos/documentos.controller.ts";
 import { registrarRotasLancamentos } from "./lancamentos/lancamentos.controller.ts";
 import { registrarRotasPerfis } from "./perfis/perfis.controller.ts";
+import { registrarRotasPatrimonio } from "./patrimonio/patrimonio.controller.ts";
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
 import { env, origensWebPermitidas } from "./env.ts";
 import { ErroDominio, proibido } from "./erros.ts";
@@ -136,6 +137,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasConsultas(app);
   await registrarRotasLancamentos(app);
   await registrarRotasProdutos(app);
+  await registrarRotasPatrimonio(app);
   await registrarRotasAgenda(app);
   await registrarRotasPerfis(app);
   await registrarRotasConvites(app);
