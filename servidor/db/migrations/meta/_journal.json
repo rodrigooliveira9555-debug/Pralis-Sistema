@@ -169,6 +169,13 @@
       "when": 1796067602275,
       "tag": "0023_convites_cadastro",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796242281562,
+      "tag": "0024_patrimonio",
+      "breakpoints": true
     }
   ]
 }
