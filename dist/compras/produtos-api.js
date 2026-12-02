@@ -14,7 +14,9 @@
   // Campos que são colunas na API ou estado do aparelho: o resto do produto vai em `dados`.
   const FORA_DE_DADOS = ['id', 'codigoInterno', 'codigoBarras', 'nomeCatalogo', 'descricao', 'marca', 'tipo', 'status', 'liberadoCompra',
     'grupoId', 'subgrupoId', 'localId', 'custo', 'margem', 'precoVenda', 'auto', 'versao', 'appId', 'appLojaId', 'semGrupo', 'semLocal',
-    'saldo', 'vendas3m', 'compras3m', 'lucro3m', 'arquivado', 'origemApp'];
+    'saldo', 'vendas3m', 'compras3m', 'lucro3m', 'arquivado', 'origemApp',
+    // Ficha do Produto, passo 3: origem e papel saem do grupo, no servidor; os alertas são calculados lá.
+    'origem', 'papelProducao', 'situacaoFicha', 'setorResponsavelId', 'cargoResponsavelId', 'nomeComNumero', 'barrasRepetido'];
 
   const perfil = () => window.CicluzSessao && window.CicluzSessao.perfil;
   const conectado = () => { const p = perfil(); return Boolean(p && p.usuarioId && p.usuarioId !== 'local' && window.CicluzSync && window.CicluzSync.api); };
@@ -41,6 +43,9 @@
       marca: r.marca || '', tipo: r.tipo, status: r.status, liberadoCompra: r.liberadoCompra, grupoId: r.grupoId, subgrupoId: r.subgrupoId,
       localId: r.localId, custo: num(r.custo), margem: num(r.margem), precoVenda: num(r.precoVenda), auto: Boolean(r.calculoAutomatico),
       versao: r.versao, appId: r.appId || null, semGrupo: Boolean(r.semGrupo), semLocal: Boolean(r.semLocal),
+      origem: r.origem || 'comprado', papelProducao: r.papelProducao || null, situacaoFicha: r.situacaoFicha || null,
+      setorResponsavelId: r.setorResponsavelId || null, cargoResponsavelId: r.cargoResponsavelId || null,
+      nomeComNumero: Boolean(r.nomeComNumero), barrasRepetido: Boolean(r.barrasRepetido),
     };
   }
   /** Dinheiro com no máximo 2 casas: só tira o ruído de ponto flutuante; valor com mais casas é recusado (nunca arredonda calado). */
@@ -61,6 +66,7 @@
       liberadoCompra: Boolean(p.liberadoCompra), grupoId: p.grupoId || null, subgrupoId: p.subgrupoId || null, localId: p.localId || null,
       custo: dinheiro(p.custo, 'Custo'), margem: p.margem == null || p.margem === '' ? null : Math.round(Number(p.margem) * 1e6) / 1e6,
       precoVenda: dinheiro(p.precoVenda, 'Preço de venda'), calculoAutomatico: Boolean(p.auto), dados,
+      setorResponsavelId: p.setorResponsavelId || null, cargoResponsavelId: p.cargoResponsavelId || null,
     };
   }
 

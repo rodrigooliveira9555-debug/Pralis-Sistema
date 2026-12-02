@@ -29,10 +29,14 @@ export function separarGrupo(texto: unknown): { grupo: string; sub: string } | n
   return i >= 0 ? { grupo: t.slice(0, i).trim(), sub: t.slice(i + 3).trim() } : { grupo: t, sub: "" };
 }
 export type GrupoParaCasar = { id: string; nome: string; subgrupos: { id: string; nome: string }[] };
+// O app de produtos ainda chama os grupos dos fabricados pelo nome de antes; no S2 eles foram renomeados (P-72, resposta 4, 02/12/2026).
+// Mesma tabela de dist/compras/produto-importacao.js.
+const NOME_NO_S2: Readonly<Record<string, string>> = { "FAB. PROPRIA": "FAB. PROPRIA PROD FINAL", "FAB. PROPRIA BASE": "FAB. PROPRIA PROD BASE" };
 export function casarGrupo(texto: unknown, grupos: GrupoParaCasar[]): { grupoId: string; subgrupoId: string | null } | null {
   const g = separarGrupo(texto);
   if (!g) return null;
-  const G = grupos.find((x) => limparNome(x.nome) === g.grupo);
+  const novo = NOME_NO_S2[g.grupo];
+  const G = grupos.find((x) => limparNome(x.nome) === g.grupo) ?? (novo ? grupos.find((x) => limparNome(x.nome) === novo) : undefined);
   if (!G) return null;
   if (!g.sub) return { grupoId: G.id, subgrupoId: null };
   const S = G.subgrupos.find((x) => limparNome(x.nome) === g.sub);

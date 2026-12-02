@@ -44,10 +44,13 @@
    * Casa o texto do app com os grupos de mercadorias do S2 ({ id, nome, subgrupos: [{ id, nome }] }).
    * Só casamento exato depois de normalizar. Com subgrupo no texto, o subgrupo tem de existir também.
    */
+  // O app de produtos ainda chama os grupos dos fabricados pelo nome de antes; no S2 eles foram renomeados (P-72, resposta 4, 02/12/2026).
+  // Mesma tabela de servidor/shared/src/produtos.ts.
+  const NOME_NO_S2 = { 'FAB. PROPRIA': 'FAB. PROPRIA PROD FINAL', 'FAB. PROPRIA BASE': 'FAB. PROPRIA PROD BASE' };
   function casarGrupo(texto, grupos) {
     const g = separarGrupo(texto);
     if (!g) return null;
-    const G = (grupos || []).find((x) => limpar(x.nome) === g.grupo);
+    const G = (grupos || []).find((x) => limpar(x.nome) === g.grupo) || (NOME_NO_S2[g.grupo] && (grupos || []).find((x) => limpar(x.nome) === NOME_NO_S2[g.grupo]));
     if (!G) return null;
     if (!g.sub) return { grupoId: G.id, subgrupoId: null };
     const S = (G.subgrupos || []).find((x) => limpar(x.nome) === g.sub);

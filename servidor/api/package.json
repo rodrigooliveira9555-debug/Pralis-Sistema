@@ -11,7 +11,8 @@
     "start": "tsx src/server.ts",
     "check": "tsc -p tsconfig.json --noEmit",
     "usuario:criar": "tsx --env-file-if-exists=../.env src/scripts/criar-usuario.ts",
-    "projecoes:reprocessar": "tsx --env-file-if-exists=../.env src/scripts/reprocessar-projecoes.ts"
+    "projecoes:reprocessar": "tsx --env-file-if-exists=../.env src/scripts/reprocessar-projecoes.ts",
+    "produtos:origem": "tsx --env-file-if-exists=../.env src/scripts/recalcular-origem-produtos.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.6.20",

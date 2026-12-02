@@ -1576,3 +1576,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-recebido-aberto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--layout-line, #dedee3); font-size: 12px; }
 .compras-convites { display: grid; gap: 10px; }
 .compras-convites-caixa { display: contents; }
+
+/* Produto fora da regra (P-72 resposta 6): o "!" ao lado do nome pede para editar e corrigir (nome com número, código de barras repetido). */
+.compras-alerta-regra { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; background: #b45309; color: #fff; font-size: 12px; font-weight: 700; line-height: 1; vertical-align: middle; cursor: help; }
+body.dark-theme .compras-alerta-regra { background: #fbbf24; color: #222128; }

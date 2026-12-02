@@ -160,7 +160,7 @@
   /** Sem produto ligado à produção não há o que pedir: explica o caminho e leva até o cadastro. */
   function semProdutos() {
     U.confirmar('Nenhum produto ligado à produção',
-      'Para pedir à produção, primeiro diga como cada produto é feito: 1) cadastre o produto em Saídas · Mercadorias → Cadastros Geral → MER - Produtos (grupo FAB. PRÓPRIA); 2) ligue-o em Saídas · Mercadorias → Cadastros Geral Produção → MER - Produtos da Produção (assadeira e fornada); 3) crie a ficha técnica dele.',
+      'Para pedir à produção, primeiro diga como cada produto é feito: 1) cadastre o produto em Saídas · Mercadorias → Cadastros Geral → MER - Produtos (grupo FAB. PRÓPRIA PROD FINAL ou PROD BASE); 2) ligue-o em Saídas · Mercadorias → Cadastros Geral Produção → MER - Produtos da Produção (assadeira e fornada); 3) crie a ficha técnica dele.',
       'Abrir MER - Produtos da Produção', () => { M.abrir('produtos'); });
   }
 

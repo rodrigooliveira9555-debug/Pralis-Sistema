@@ -189,6 +189,13 @@
   [{ id, nome, localId (nó da árvore), empresaId (Configurações › Empresa), modelo ('unificada' | 'individual'), atende: [empresaId], ativo }]`
   e `parametros.regrasVinculo: { vinculo: 'transferencia' | 'compra_venda' | '' }`; a configuração do produto ganhou `localProducaoId` e
   **deixou de guardar** `estoqueMin`/`estoqueMax` (a Produção lê os do produto no Compras). Tela: `dist/producao/telas-locais.js`.
+- **Origem do produto (passo 3 da Ficha do Produto, 02/12/2026; migration `0025_produtos_origem`):**
+  - **Colunas novas em `produtos`:** `origem` (comprado | fabricado), `papel_producao` (final | base, só no fabricado; não existe "ambos"), `situacao_ficha` (pendente | completa, só no fabricado; CHECK no banco) e os pontos de vínculo `setor_responsavel_id` / `cargo_responsavel_id` (Gestão de Pessoas, a criar).
+  - **Regra (no servidor):** a origem sai do GRUPO do produto, pelo id. O grupo traz a marca `papelProducao` no documento `cicluz-financial-hierarchy-v1` › `mercadorias[]`.
+  - **Migração da árvore** (`groups.js`, marca `_papelProducao` no documento, uma vez): FAB. PRÓPRIA → FAB. PRÓPRIA PROD FINAL ('final') e FAB. PRÓPRIA BASE → FAB. PRÓPRIA PROD BASE ('base'). Só renomeia se ainda tem o nome antigo; o id não muda.
+  - **Ponte:** enquanto a marca não chega, o servidor reconhece os nomes de antes e os de agora. A importação do app casa o nome antigo com o grupo renomeado.
+  - **Fabricados que já existem:** `npm run produtos:origem --workspace @cicluz/api`, uma vez no deploy, depois das migrations. É idempotente.
+  - **Alertas na lista (sem trava):** `nomeComNumero` e `barrasRepetido` aparecem como "!" ao lado do nome.
 - **Bens do Patrimônio no servidor (passo 2 da Ficha do Produto, 02/12/2026; migration `0024_patrimonio`):**
   - **Tabelas:** `patrimonio_bens` (empresa+id; número único; nome, categoria, situação, local; o resto do bem em `dados` jsonb, no formato da tela), `tipos_processo` ("como fica pronto"), `patrimonio_bem_processos` e `patrimonio_bem_utensilios` (N:N com chave estrangeira; os vínculos NÃO se repetem em `dados`).
   - **API:** `/api/patrimonio` (`servidor/api/src/patrimonio/`).

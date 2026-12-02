@@ -1,5 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { casarGrupo, casarLocal, limparNome, produtoCriacaoSchema, separarGrupo, vinculoManualDe } from "@cicluz/shared";
+import { casarGrupo, casarLocal, limparNome, nomeTemNumero, origemPeloGrupo, papeisDosGrupos, produtoCriacaoSchema, separarGrupo, vinculoManualDe } from "@cicluz/shared";
+
+// Origem pelo grupo (Ficha do Produto, passo 3; P-72 resposta 4).
+describe("origem do produto pelo grupo", () => {
+  it("a marca papelProducao do grupo manda, pelo id, mesmo com outro nome", () => {
+    const papeis = papeisDosGrupos({ mercadorias: [{ id: "g10", name: "MASSAS", papelProducao: "base" }, { id: "g3", name: "FAB. PRÓPRIA" }] });
+    expect([...papeis]).toEqual([["g10", "base"]]);
+  });
+  it("sem marca no documento ainda: os nomes de antes e os de agora", () => {
+    const papeis = papeisDosGrupos({ mercadorias: [{ id: "g10", name: "FAB. PRÓPRIA" }, { id: "g11", name: "FAB. PRÓPRIA PROD BASE" }, { id: "g3", name: "BEBIDAS" }] });
+    expect([...papeis].sort()).toEqual([["g10", "final"], ["g11", "base"]]);
+  });
+  it("fabricado nasce com a ficha pendente e mantém a situação que já tinha; comprado não tem papel nem ficha", () => {
+    const papeis = new Map([["g10", "final" as const]]);
+    expect(origemPeloGrupo("g10", papeis)).toEqual({ origem: "fabricado", papelProducao: "final", situacaoFicha: "pendente" });
+    expect(origemPeloGrupo("g10", papeis, "completa")).toEqual({ origem: "fabricado", papelProducao: "final", situacaoFicha: "completa" });
+    expect(origemPeloGrupo("g3", papeis, "completa")).toEqual({ origem: "comprado", papelProducao: null, situacaoFicha: null });
+    expect(origemPeloGrupo(null, papeis)).toEqual({ origem: "comprado", papelProducao: null, situacaoFicha: null });
+  });
+  it("documento ausente ou estranho não quebra", () => {
+    expect(papeisDosGrupos(null).size).toBe(0);
+    expect(papeisDosGrupos({ mercadorias: "x" }).size).toBe(0);
+  });
+  it("nome do app de antes casa com o grupo renomeado; RN03 nome com número", () => {
+    const grupos = [{ id: "g10", nome: "FAB. PRÓPRIA PROD FINAL", subgrupos: [{ id: "g10s0", nome: "PANIFICAÇÃO" }] }];
+    expect(casarGrupo("MER FAB. PROPRIA - PANIFICACAO", grupos)).toEqual({ grupoId: "g10", subgrupoId: "g10s0" });
+    expect([nomeTemNumero("PÃO 50G"), nomeTemNumero("PÃO DE SAL")]).toEqual([true, false]);
+  });
+});
 
 // Regras puras dos produtos no servidor (shared/src/produtos.ts). Dados fictícios.
 const WJ = "⁠";

@@ -40,7 +40,12 @@ t('normalização tira U+2060, acento, caixa e espaços', () => {
   assert.equal(I.separarGrupo(''), null);
 });
 
-t('grupo casa só exato depois de normalizar', () => {
+t('nome antigo do app casa com o grupo renomeado no S2 (P-72, 02/12/2026)', () => {
+  const renomeados = [{ id: 'g10', nome: 'FAB. PRÓPRIA PROD FINAL', subgrupos: [{ id: 'g10s0', nome: 'PANIFICAÇÃO' }] }, { id: 'g11', nome: 'FAB. PRÓPRIA PROD BASE', subgrupos: [] }];
+  assert.deepEqual(I.casarGrupo('MER FAB. PROPRIA - PANIFICACAO', renomeados), { grupoId: 'g10', subgrupoId: 'g10s0' });
+  assert.deepEqual(I.casarGrupo('MER FAB. PROPRIA BASE', renomeados), { grupoId: 'g11', subgrupoId: null });
+});
+('grupo casa só exato depois de normalizar', () => {
   assert.deepEqual(I.casarGrupo('MER BEBIDAS - ISOTONICOS', GRUPOS), { grupoId: 'g3', subgrupoId: 'g3s3' });
   assert.deepEqual(I.casarGrupo('MER INATIVOS', GRUPOS), { grupoId: 'g15', subgrupoId: null });
   assert.equal(I.casarGrupo('MER BEBIDAS - VINHOS', GRUPOS), null, 'subgrupo inexistente não casa "parecido"');

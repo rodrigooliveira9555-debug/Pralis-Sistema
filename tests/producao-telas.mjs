@@ -226,9 +226,9 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   // Desde 28/11/2026 a árvore abre na linha (U.escolhaNaLinha): o grupo só agrupa (sem a marca redonda) e o escolhido aparece no resumo do campo.
   const campoProduto = d.getByRole('button', { name: 'Produto', exact: true });
   await campoProduto.click();
-  ok(await d.locator('.compras-escolha-lista:not([hidden]) .compras-hier-linha.so-agrupa', { has: p.locator('.compras-hier-texto > b', { hasText: /^FAB\. PRÓPRIA$/i }) }).count() === 1, 'Na árvore do produto da produção, o grupo não é marcável (só o produto)');
+  ok(await d.locator('.compras-escolha-lista:not([hidden]) .compras-hier-linha.so-agrupa', { has: p.locator('.compras-hier-texto > b', { hasText: /^FAB\. PRÓPRIA PROD FINAL$/i }) }).count() === 1, 'Na árvore do produto da produção, o grupo não é marcável (só o produto)');
   await campoProduto.click();
-  await escolherNaArvore(p, campoProduto, { grupo: 'FAB. PRÓPRIA', subgrupo: 'PANIFICAÇÃO', item: 'PÃO DE SAL' });
+  await escolherNaArvore(p, campoProduto, { grupo: 'FAB. PRÓPRIA PROD FINAL', subgrupo: 'PANIFICAÇÃO', item: 'PÃO DE SAL' });
   ok(/^PÃO DE SAL$/i.test((await campoProduto.locator('.compras-escolha-resumo b').textContent()).trim()), 'O campo mostra o produto escolhido na árvore');
   ok((await d.getByLabel('Utensílio *', { exact: true }).locator('option').nth(1).textContent()).startsWith('ASSADEIRA'), 'Utensílios aparecem primeiro na lista');
   await d.getByLabel('Utensílio *', { exact: true }).selectOption(assadeiraId);

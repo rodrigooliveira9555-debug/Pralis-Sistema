@@ -172,7 +172,9 @@ describe("produtos no servidor", () => {
     const a = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, nome: "PÃO 50G", descricao: "PÃO 50G", codigoBarras: "7890000000001" } })).json().data;
     const b = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, codigoBarras: "7890000000001" } })).json().data;
     const c = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: novo })).json().data;
-    expect([a.nomeComNumero, a.barrasRepetido]).toEqual([true, true]);
+    // "a" de novo: quando foi criado, o "b" com o mesmo código ainda não existia.
+    const a2 = (await app.inject({ method: "GET", url: `/api/produtos/item/${a.id}`, headers: comSessao(cookie) })).json().data;
+    expect([a.nomeComNumero, a2.barrasRepetido]).toEqual([true, true]);
     expect([b.nomeComNumero, b.barrasRepetido]).toEqual([false, true]);
     expect([c.nomeComNumero, c.barrasRepetido]).toEqual([false, false]);
   });

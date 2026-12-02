@@ -19,6 +19,7 @@ const GRUPOS = {
   mercadorias: [
     { id: 'g3', name: 'BEBIDAS', active: true, icon: 0, children: [{ id: 'g3s0', name: 'REFRIGERANTES', active: true, icon: 0 }] },
     { id: 'g7', name: 'MERCEARIA', active: true, icon: 0, children: [{ id: 'g7s0', name: 'ALIMENTOS BÁSICOS', active: true, icon: 0 }] },
+    { id: 'g10', name: 'FAB. PRÓPRIA', active: true, icon: 0, children: [{ id: 'g10s0', name: 'PANIFICAÇÃO', active: true, icon: 0 }] },
   ],
   despesas: [], vendas: [], retiradas: [], 'tipos-venda': [], bandeiras: [], operadoras: [],
 };
@@ -130,8 +131,16 @@ await fechado().catch(async () => { throw new Error('Não salvou: ' + (await dlg
 const criado = await p.evaluate(() => CicluzComprasDados.dados.produtos.find((x) => x.nomeCatalogo === 'PÃO DE QUEIJO TESTE'));
 ok(criado && criado.codigoInterno === '13214' && criado.codigoBarras === '13214', 'Criado com o código do servidor (acima do maior do app) e barras = código: ' + (criado && criado.codigoInterno));
 
-/* ---------- 5) Sem internet: os ativos continuam do resumo guardado ---------- */
-await p.route('**/api/**', (r) => r.abort());
+/* ---------- 4b) Ficha do Produto, passo 3: grupos renomeados, origem pelo grupo e o "!" de dado fora da regra ---------- */
+const arvore = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1')).mercadorias.find((g) => g.id === 'g10'));
+ok(arvore.name === 'FAB. PRÓPRIA PROD FINAL' && arvore.papelProducao === 'final', 'grupo FAB. PRÓPRIA renomeado para FAB. PRÓPRIA PROD FINAL e marcado como final, mesmo id');
+const fabricado = await p.evaluate(() => CicluzSync.api('/produtos', { metodo: 'POST', corpo: { nome: 'BROA', descricao: 'BROA', tipo: 'transformacao', status: 'ativo', liberadoCompra: true, calculoAutomatico: false, grupoId: 'g10', subgrupoId: 'g10s0', dados: {} } }));
+ok(fabricado.origem === 'fabricado' && fabricado.papelProducao === 'final' && fabricado.situacaoFicha === 'pendente', 'produto do grupo de fabricação sai fabricado final com a ficha pendente');
+const alerta = linhaProduto('PRODUTO 13001').locator('.compras-alerta-regra');
+ok(await alerta.count() === 1 && (await alerta.getAttribute('aria-label')).includes('nome com número'), 'lista mostra o "!" no produto com número no nome');
+ok(await linhaProduto('BOLO CASEIRO').locator('.compras-alerta-regra').count() === 0, 'produto dentro da regra não tem o "!"');
+
+/* ---------- 5) Sem internet: os ativos continuam do resumo guardado ---------- */await p.route('**/api/**', (r) => r.abort());
 await p.reload({ waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzComprasDados && window.CicluzProdutos);
 const semRede = await p.evaluate(() => ({ modo: CicluzProdutos.modoServidor(), n: CicluzComprasDados.dados.produtos.length, saldo: (CicluzComprasDados.dados.produtos.find((x) => x.id === 'pi-13001') || {}).saldo }));
@@ -155,7 +164,7 @@ await dlg().locator('.compras-importacao-linha', { hasText: 'Ativos' }).first().
 await dlg().locator('.people-save-control').click();
 await fechado();
 const aposImportar = await p.evaluate(async () => (await CicluzSync.api('/produtos?status=todos&tamanho=100&ordem=codigo')).itens.map((x) => [x.codigoInterno, x.status, x.precoVenda, x.semGrupo]));
-ok(aposImportar.length === 6, 'Importação: 2 novos no servidor e o 13001 atualizado, sem duplicar: ' + JSON.stringify(aposImportar));
+ok(aposImportar.length === 7, 'Importação: 2 novos no servidor e o 13001 atualizado, sem duplicar (7 com a BROA do passo 4b): ' + JSON.stringify(aposImportar));
 ok(JSON.stringify(aposImportar.find((x) => x[0] === '13001')) === JSON.stringify(['13001', 'ativo', '8.25', false]), 'Preço do app atualizado no 13001');
 ok(await p.evaluate(() => CicluzComprasDados.dados.produtos.find((x) => x.id === 'pi-13001').saldo === 12), 'Importar não mexe no saldo do aparelho');
 

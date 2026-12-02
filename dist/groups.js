@@ -321,7 +321,8 @@ const groupSeed={
     },
     {
       "id": "g10",
-      "name": "FAB. PRÓPRIA",
+      "name": "FAB. PRÓPRIA PROD FINAL",
+      "papelProducao": "final",
       "active": true,
       "icon": 0,
       "children": [
@@ -389,7 +390,8 @@ const groupSeed={
     },
     {
       "id": "g11",
-      "name": "FAB. PRÓPRIA BASE",
+      "name": "FAB. PRÓPRIA PROD BASE",
+      "papelProducao": "base",
       "active": true,
       "icon": 0,
       "children": [
@@ -1644,6 +1646,11 @@ for(const key of ['tipos-venda','bandeiras','operadoras'])if(!Array.isArray(fina
 // Taxas na BANDEIRA (Rodrigo, 28/11/2026): as vigências que estavam na operadora (fees.brands[id da bandeira]) passam para bandeira.taxas, ligadas àquela
 // operadora (operadoraIds) e com a situação dela (fees.brandStatus → ativa). Nada é apagado: fees continua na operadora, sem uso. Uma vez só (marcador).
 if(!localStorage.getItem('cicluz-taxas-na-bandeira-v1')){let mudou=false;for(const op of financialGroups.operadoras||[])for(const [bid,regras] of Object.entries(op.fees?.brands||{})){const b=(financialGroups.bandeiras||[]).find(x=>x.id===bid);if(!b||!Array.isArray(regras)||!regras.length)continue;b.taxas=Array.isArray(b.taxas)?b.taxas:[];for(const r of regras){b.taxas.push({...r,operadoraIds:[op.id],ativa:op.fees?.brandStatus?.[bid]==='ativa'});mudou=true}}let ok=true;if(mudou){try{localStorage.setItem(groupStorage,JSON.stringify(financialGroups))}catch{ok=false}}if(ok)try{localStorage.setItem('cicluz-taxas-na-bandeira-v1','1')}catch{}}
+// Ficha do Produto (P-72, resposta 4, Rodrigo, 02/12/2026): os grupos dos fabricados ganham o PAPEL NA PRODUÇÃO (papelProducao 'final' | 'base',
+// lido pelo servidor pelo ID do grupo para dar a origem do produto) e o nome novo — FAB. PRÓPRIA → FAB. PRÓPRIA PROD FINAL, FAB. PRÓPRIA BASE →
+// FAB. PRÓPRIA PROD BASE —, este SÓ se ainda têm o nome antigo. Uma vez por conjunto de dados (marca no próprio documento, vai junto para o
+// servidor e para os outros aparelhos). Nada se apaga; o id do grupo não muda.
+if(!financialGroups._papelProducao){const papeis=[['FAB. PRÓPRIA','FAB. PRÓPRIA PROD FINAL','final'],['FAB. PRÓPRIA BASE','FAB. PRÓPRIA PROD BASE','base']];for(const g of financialGroups.mercadorias||[]){const p=papeis.find(([antigo,novo])=>normalized(String(g.name||''))===normalized(antigo)||normalized(String(g.name||''))===normalized(novo));if(!p||g.papelProducao)continue;g.papelProducao=p[2];if(normalized(String(g.name||''))===normalized(p[0]))g.name=p[1]}financialGroups._papelProducao=true;try{localStorage.setItem(groupStorage,JSON.stringify(financialGroups))}catch{}}
 // RET › INVESTIMENTO com os grupos do Anexo A do Formulário de Cadastro de Patrimônio (P-65, Rodrigo, 29/11/2026): os 6 subgrupos de antes mantêm o id e
 // ganham o nome novo SÓ se ainda têm o nome antigo (o que já foi lançado neles fica: MÁQ./EQUIP. → MÁQUINAS, MOB./BALCÕES → MOBILIÁRIO, UTEN./FERRA. → UTENSÍLIOS);
 // entram os que faltam (Equipamentos, Informática, Vitrines / Balcões, Ferramentas, Veículos e os 3 de material, que não usam no patrimônio). Nada se apaga.
