@@ -32,7 +32,7 @@ type Resp = { id: string; titulo: string; data: string; versao: number; concluid
 async function areas(gestor: Conta, resp: Conta, leitor: Conta) {
   const q = (sql: string, v: unknown[]) => pool.query(sql, v);
   const e = gestor.empresaId;
-  await q(`INSERT INTO locais (empresa_id, id, pai_id, nivel, ordem, nome) VALUES ($1,'area-loja',NULL,1,0,'Loja'), ($1,'setor-padaria','area-loja',2,0,'Padaria'), ($1,'area-fin',NULL,1,1,'Financeiro')`, [e]);
+  await q(`INSERT INTO locais (empresa_id, id, pai_id, nivel, ordem, nome, tipo) VALUES ($1,'area-loja',NULL,1,0,'Loja','area'), ($1,'setor-padaria','area-loja',2,0,'Padaria','setor'), ($1,'area-fin',NULL,1,1,'Financeiro','area')`, [e]); // tipo obrigatório desde a 0024 (P-72)
   await q(`INSERT INTO colaboradores_acesso (id, empresa_id, nome, cargo_id, area_ids, ativo) VALUES ($2,$1,'Pessoa Um','ref:1',ARRAY['setor-padaria'],true), ($3,$1,'Pessoa Dois','ref:1',ARRAY['area-fin'],true)`, [e, "col-" + resp.usuarioId, "col-" + leitor.usuarioId]);
   // Conta ligada a colaborador só entra com cargo e permissão no Acesso por Tela (0009).
   const config = JSON.stringify({ telas: { "vz-lan-vnd---vendas": ["lan", "ver"] }, acoes: [] });
