@@ -189,6 +189,14 @@
   [{ id, nome, localId (nó da árvore), empresaId (Configurações › Empresa), modelo ('unificada' | 'individual'), atende: [empresaId], ativo }]`
   e `parametros.regrasVinculo: { vinculo: 'transferencia' | 'compra_venda' | '' }`; a configuração do produto ganhou `localProducaoId` e
   **deixou de guardar** `estoqueMin`/`estoqueMax` (a Produção lê os do produto no Compras). Tela: `dist/producao/telas-locais.js`.
+- **Bens do Patrimônio no servidor (passo 2 da Ficha do Produto, 02/12/2026; migration `0024_patrimonio`):**
+  - **Tabelas:** `patrimonio_bens` (empresa+id; número único; nome, categoria, situação, local; o resto do bem em `dados` jsonb, no formato da tela), `tipos_processo` ("como fica pronto"), `patrimonio_bem_processos` e `patrimonio_bem_utensilios` (N:N com chave estrangeira; os vínculos NÃO se repetem em `dados`).
+  - **API:** `/api/patrimonio` (`servidor/api/src/patrimonio/`).
+  - **Modo servidor:** vale quando o documento `cicluz-patrimonio-v1` tem a marca `bensNoServidor` (data). A marca é gravada pelo primeiro aparelho de administrador conectado, ao concluir a transferência (lotes de 200 que só inserem, nunca sobrescrevem).
+  - **Telas:** continuam lendo `S.patrimonio.dados.bens`, agora vindo do resumo `cicluz-patrimonio-resumo-v1` (não sincronizado). Esse resumo guarda também `versoes` e `pendentes`: a fila do que ainda não chegou ao servidor.
+  - **Gravação:** passa pela transação do armazém (`producao/dados.js`, parâmetro `externo`), que entrega a `producao/patrimonio-api.js` os bens de antes e de depois.
+  - **O que fica no documento:** `tipos` e as marcas continuam no documento. Os `bens` antigos **ficam guardados como estavam** (não são mais lidos nem gravados); tirá-los é outra entrega.
+  - **Campo novo do bem:** `processoIds` (PT.01).
 - **Ciclos de produção e equivalência (P-71 F1, 01/12/2026, sem migração):** em `cicluz-patrimonio-v1` › `bens[]`, campos novos opcionais
   `ciclos: [{ id, tipo ('discreto' | 'continuo'), unidade ('KG' | 'G' | 'LT' | 'UN' | 'UTS'), utensilioId, minimo, maximo, tempoMin,
   tempoPor ('ciclo' | 'unidade'), pesoPecaMinG, pesoPecaMaxG }]` e, no utensílio, `equivalencias: [{ utensilioId, quantidade }]` (1 deste =
