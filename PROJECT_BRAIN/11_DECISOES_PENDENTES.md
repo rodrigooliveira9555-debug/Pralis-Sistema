@@ -619,9 +619,57 @@ Documento do Rodrigo "Ficha do Produto de Produção — Etapa 1 (Conceito)". **
 11. arredondamento do preço;
 12. `/novo/` na Vercel ou no Cloudflare.
 
+### P-72 — RESPONDIDA (Rodrigo, 02/12/2026)
+PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** começar pelos passos 1 a 3, com o plano de arquivos antes do código e o SQL antes de cada migration.
+1. **Final ou base, sem "ambos".**
+   - A Ficha pergunta "esse produto é final ou base?".
+   - O base nunca é vendido e não tem preço: só identidade, código interno e ficha técnica.
+   - A quantidade do base sai sozinha da ficha técnica dos finais pedidos e gera a ordem do base. Isso **responde a P-71 (i)**: sim, a base gera a própria ordem.
+   - Vendido em pote = outro produto final, com a base dentro.
+2. **Montado sem equipamento.**
+   - Se a base com equipamento vem do estoque, pede-se de 1 em 1.
+   - Se a base é feita na hora, o mínimo e os múltiplos vêm do ciclo dela. Exemplo: pão de ló, 5 na 70x60 ou 2 na 30x70.
+3. **Ordem de produção:** não sugere nem trava. O pedido já nasce amarrado ao equipamento, ao utensílio e à quantidade da Etapa 1. **Saem** a sugestão "completar a fornada" e o "estou ciente" do motor (P-71).
+4. **Migração dos fabricados aprovada, com os grupos renomeados.**
+   - FAB. PRÓPRIA → **FAB. PRÓPRIA PROD FINAL** (final).
+   - FAB. PRÓPRIA BASE → **FAB. PRÓPRIA PROD BASE** (base).
+   - Todos com a ficha **pendente** até revisar a Etapa 1.
+   - Mostrar o SQL antes de aplicar.
+5. **Só 3 unidades (kg, L, un), aprovado.**
+   - DZ → 12 un, G → kg, ML → L.
+   - **A dúzia sai também da venda.**
+   - Mostrar o SQL antes.
+6. **Dados fora da regra (nome com número, código de barras repetido): corrigir todos agora.**
+   - Nada para de funcionar: a listagem de produtos mostra um **ícone de alerta (exclamação)** em cada produto fora da regra.
+   - Quando tudo estiver corrigido, liga-se a trava, inclusive o UNIQUE do código de barras.
+7. **Duas listas com nomes diferentes:**
+   - "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento;
+   - as 9 etapas fixas continuam como etapas da ficha técnica (Etapa 5).
+8. **Etapas 2 a 4: opção (a).** A Ficha abre essas etapas no formulário atual, num caminho só. Loja, Promoção e Fiscal ainda serão refinadas.
+9. **Pedido por estoque, três modos:**
+   - **automático:** abaixo do mínimo, a ordem sai sozinha;
+   - **semiautomático:** a ordem é gerada, mas só segue com o aval de um responsável;
+   - **manual:** alguém pede.
+
+   Quem aprova e é avisado: **o responsável do setor/cargo do produto.**
+10. **Equipamentos de produção:** **sem categoria nova.** Ficam no grupo "Equipamentos" do Patrimônio; é o vínculo com área e setor que diz que são da produção.
+11. **Preço sugerido:** arredonda para cima. **O valor do arredondamento não fica fixo no código:** é uma opção no cabeçalho da tabela de preços, ao lado de produto, margem e porcentagem. Exemplo com 5: 7,31 → 7,35 e 7,35 → 7,35.
+12. **`/novo/` pode ser publicado na Vercel**, enquanto o site não sai dela.
+
+**Módulo novo anunciado (Gestão de Pessoas, ainda a criar):**
+- **Estrutura:** Área › Setor › Subsetor, com cadastro de cargo e de colaborador.
+- **Área:** não tem ficha.
+- **Setor:**
+  - todo setor tem ficha, com horário, escala e regime;
+  - nela se vinculam colaboradores, produtos, patrimônio e atividades;
+  - tem um gestor e pertence a uma área.
+- **Responsável:** todo procedimento (inclusive a ordem de produção) aponta um setor/cargo responsável.
+
+**Pedido do Rodrigo:** deixar o ponto de vínculo pronto no código antes de o módulo existir.
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
-1. como e quando sair da Vercel sem o site ficar fora do ar;
+1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
 2. se o `servidor/web` (Nuxt, só Lançamentos) vira React agora ou na vez dele;
 3. quando o servidor passa a NestJS (os módulos atuais são Fastify puro);
 4. se a Produção e o Patrimônio vão para tabelas antes da Ficha (recomendado no relatório da P-72).
