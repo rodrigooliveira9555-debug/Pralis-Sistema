@@ -3,7 +3,8 @@
  * documento versionado, gravação transacional, relê o que outra aba gravou e avisa as telas.
  * Com login, as duas chaves vão para o banco pela sincronização do S2 (servidor/shared/src/documentos.ts).
  *
- *  - cicluz-producao-v1:   configuração de produção por produto, fichas técnicas, agendamentos,
+ *  - cicluz-producao-v1:   configuração extra da produção por produto (a regra de pedido vem da Ficha do Produto, no servidor:
+ *                          producao/fichas-api.js), fichas técnicas, agendamentos,
  *                          pedidos de produção e ordens (vínculo com o produto do Compras pelo id).
  *  - cicluz-patrimonio-v1: bens (RET - Patrimônios). Antes desta versão a tela não salvava nada.
  *
@@ -141,12 +142,28 @@
 
   const bem = (id) => patrimonio.dados.bens.find((b) => b.id === id);
   const nomeBem = (id) => { const b = bem(id); return b ? b.nome : 'Bem não encontrado'; };
+  /**
+   * Regra de pedido da Ficha do Produto (servidor, /api/fichas/resumo; producao/fichas-api.js): mínimo, múltiplos, máximo, utensílio
+   * padrão, ciclos, modelo de pedido, papel (final/base) e a situação da ficha. null = o fabricado ainda não fez a Etapa 1.
+   */
+  const regra = (produtoId) => (window.CicluzFichasApi ? window.CicluzFichasApi.regra(produtoId) : null);
+  /**
+   * Configuração EXTRA do produto na Produção (MER - Produção do Produto, desde 02/12/2026): só o que a Ficha não tem — local de
+   * produção (localProducaoId), local do estoque (localEstoqueId), conferência no recebimento e o modelo por unidade (porUnidade).
+   * Pode não existir (vale o padrão). Configurações antigas continuam no documento com os campos de antes (formato, comEstoque,
+   * producaoMax, gerarComPedidos, processoPrincipal, ativo): ficam guardadas, mas não são mais lidas (quem diz isso agora é a Ficha).
+   */
   const config = (produtoId) => producao.dados.produtos.find((c) => c.produtoId === produtoId);
   const ficha = (id) => producao.dados.fichas.find((f) => f.id === id);
   const fichasDo = (produtoId) => producao.dados.fichas.filter((f) => f.produtoId === produtoId);
   const fichaPadrao = (produtoId) => fichasDo(produtoId).find((f) => f.padrao && f.ativa !== false) || fichasDo(produtoId).find((f) => f.ativa !== false);
-  /** Produtos com produção própria ligada (configurados em Saídas · Mercadorias → Cadastros Geral Produção). */
-  const produzidos = () => producao.dados.produtos.filter((c) => c.ativo !== false).map((c) => ({ c, p: produto(c.produtoId) })).filter((x) => x.p && x.p.status === 'ativo');
+  /**
+   * Produtos fabricados com a Etapa 1 da Ficha do Produto (têm regra) e ativos no Compras: { r (regra), p (produto), c (configuração
+   * extra, ou { produtoId } se ainda não houver) }. O produto fabricado nasce na Ficha; não há mais "ligar à produção" aqui.
+   */
+  const produzidos = () => (window.CicluzFichasApi ? window.CicluzFichasApi.regras() : [])
+    .map((r) => ({ r, p: produto(r.produtoId), c: config(r.produtoId) || { produtoId: r.produtoId } }))
+    .filter((x) => x.p && x.p.status === 'ativo');
 
   /**
    * Cargos do cadastro de Cargos do S2 (jobsCurrent, em index.html). O S2 não tem id fixo de cargo: a chave é
@@ -181,7 +198,7 @@
     producao, patrimonio, taco, criarArmazem,
     locais, local, nomeLocal, produtos, produto, nomeProduto, unidades,
     fornecedores, nomeFornecedor, gruposDespesa, nomeGrupoDespesa,
-    bem, nomeBem, cargos, cargo, nomeCargo, parametros, config, ficha, fichasDo, fichaPadrao, produzidos,
+    bem, nomeBem, cargos, cargo, nomeCargo, parametros, regra, config, ficha, fichasDo, fichaPadrao, produzidos,
     locaisProducao, localProducao, nomeLocalProducao, empresas, nomeEmpresa, nomeVinculo,
     novoId, agoraIso, hojeIso,
     get RESPONSAVEIS() { return C().RESPONSAVEIS; },
