@@ -218,6 +218,8 @@
     if (!tela) {
       tela = U.criarTela({ id: 'des-organograma-multifuncional', titulo: 'DES - Organograma Multifuncional', caminho: caminho(), icone: 'cadastro', voltar: () => menuBack(2, 'Cadastros Geral Colaboradores')(), cor: cor(), corTexto: COR_TEXTO });
       U.atalho(tela, 'Nova área', 'M12 5v14M5 12h14', () => novoLugar(null), { criar: true });
+      // Abre mostrando só a Loja e as áreas (Rodrigo, 01/12/2026): cada toque desce um nível; com tudo aberto, o toque seguinte recolhe tudo.
+      lugaresAtivos().filter((l) => !l.paiId && !l.fora).forEach((l) => recolhidos.add('l:' + l.id));
     }
     tela.ativar();
     render();
@@ -504,10 +506,15 @@
          outra linha entra naquela linha, no ponto da barrinha — nos dois casos passa a pertencer ao novo tópico de cima NO CADASTRO, com tudo o
          que tem embaixo, depois da confirmação. O cargo solto em cima de outro setor (ou de algo dele) passa para lá com as pessoas dele. */
       const o = onde.get(t.id); const meu = Array.isArray(posicoes[t.id]) ? posicoes[t.id] : [0, 0]; const aj = ajuste.get(t.id) || [0, 0];
+      /* O destino é a PONTA do mouse / dedo (01/12/2026), não o centro do bloco: pegar o bloco pela beirada não muda para onde ele vai. */
+      const r0 = g.getBoundingClientRect(); const pega = [(e.clientX - r0.left) / prefs.zoom, (e.clientY - r0.top) / prefs.zoom];
       const linhaY = o.y - (+meu[1] || 0) - aj[1];
       const todosIrmaos = t.tipo === 'lugar' && pai.has(t.id) ? todos.get(pai.get(t.id)).filhos.filter((f) => f.tipo === 'lugar' && f.id !== t.id) : [];
       const irmaos = todosIrmaos.filter((f) => onde.has(f.id) && !posicoes[f.id]); /* os que estão na linha (os soltos não contam para a ordem visível) */
       let naLinha = false; let entra = 0; let destino = null; let realce = null;
+      /* A linha dele mesmo só vale entre os irmãos (01/12/2026): todos os setores ficam na mesma altura do desenho; passando dos irmãos, é a linha de outro tópico. */
+      const minhaFaixa = [o, ...irmaos.map((f) => onde.get(f.id))].reduce((a, q) => [Math.min(a[0], q.x - 40), Math.max(a[1], q.x + q.p.w + 40)], [Infinity, -Infinity]);
+      const naMinhaLinha = (px, py) => irmaos.length > 0 && Math.abs(py - linhaY - o.p.h / 2) < o.p.h * 0.8 && px >= minhaFaixa[0] && px <= minhaFaixa[1];
       const marca = s('rect', { class: 'org-mapa-encaixe', width: 4, height: o.p.h, rx: 2, y: linhaY });
       const lugaresDoCadastro = LT().lugares();
       const alturaDe = (id) => 1 + Math.max(0, ...lugaresDoCadastro.filter((x) => x.paiId === id).map((x) => alturaDe(x.id)));
@@ -521,7 +528,7 @@
       };
       const lugarDoNo = (n) => (n.tipo === 'lugar' ? n.ref : n.lugar);
       const dentroDe = (n, cx, cy, folga) => { const q = onde.get(n.id); return cx >= q.x + q.p.w * folga && cx <= q.x + q.p.w * (1 - folga) && cy >= q.y && cy <= q.y + q.p.h; };
-      /** Para onde o tópico arrastado iria se soltasse agora (centro do bloco em cx, cy). */
+      /** Para onde o tópico arrastado iria se soltasse agora (ponta do mouse / dedo em cx, cy, no desenho). */
       const acharDestino = (cx, cy) => {
         const candidatos = [...todos.values()].filter((n) => !sub.has(n.id) && onde.has(n.id));
         if (t.tipo === 'posto') {
@@ -536,7 +543,7 @@
         let melhor = null;
         candidatos.filter((n) => (n.tipo === 'lugar' || n.tipo === 'loja') && n.id !== pai.get(t.id)).forEach((n) => {
           const fila = n.filhos.filter((f) => f.tipo === 'lugar' && onde.has(f.id) && !posicoes[f.id] && !sub.has(f.id)); if (!fila.length) return;
-          const ys = onde.get(fila[0].id).y; const dist = Math.abs(cy - o.p.h / 2 - ys);
+          const ys = onde.get(fila[0].id).y; const dist = Math.abs(cy - ys - o.p.h / 2);
           const xs = fila.map((f) => onde.get(f.id)); const x0 = Math.min(...xs.map((q) => q.x)) - 40; const x1 = Math.max(...xs.map((q) => q.x + q.p.w)) + 40;
           if (dist < o.p.h * 0.8 && cx >= x0 && cx <= x1 && (!melhor || dist < melhor.dist)) melhor = { tipo: 'linha', no: n, fila, dist, y: ys };
         });
@@ -562,10 +569,10 @@
         if (modo === 'pronto') { if (Math.hypot(mx, my) < 6) return; modo = 'arrastando'; area.classList.add('arrastando-topico'); sub.forEach((id) => { const x = grupos.get(id); if (x) camadaNos.append(x.g); }); }
         ev.preventDefault();
         dx = Math.round(mx / prefs.zoom); dy = Math.round(my / prefs.zoom);
-        const centro = o.x + dx + o.p.w / 2;
-        destino = acharDestino(centro, o.y + dy + o.p.h / 2);
-        if (destino && destino.tipo === 'linha') destino = Math.abs(o.y + dy - linhaY) < o.p.h * 0.8 && irmaos.length ? null : destino; /* a linha dele mesmo ganha da de fora */
-        naLinha = !destino && irmaos.length > 0 && Math.abs(o.y + dy - linhaY) < o.p.h * 0.8;
+        const centro = o.x + dx + pega[0]; const altura = o.y + dy + pega[1]; // a ponta do mouse / dedo, no desenho
+        destino = acharDestino(centro, altura);
+        if (destino && destino.tipo === 'linha' && naMinhaLinha(centro, altura)) destino = null; /* entre os irmãos, a linha dele mesmo ganha */
+        naLinha = !destino && naMinhaLinha(centro, altura);
         if (naLinha) {
           dy = linhaY - o.y;
           entra = irmaos.filter((f) => { const q = onde.get(f.id); return q.x + q.p.w / 2 < centro; }).length;
