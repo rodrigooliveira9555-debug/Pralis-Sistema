@@ -32,7 +32,6 @@
   const CATEGORIAS = [...PAT.CATEGORIAS_PATRIMONIO, ['utensilio', 'Utensílio'], ['maquina', 'Máquina'], ['equipamento', 'Equipamento'], ['mobiliario', 'Mobiliário'], ...NOVAS];
   const ENERGIAS = [['nenhuma', 'Não consome'], ['eletrica', 'Energia elétrica'], ['gas', 'Gás'], ['solar', 'Energia solar']];
   const UNIDADE_CONSUMO = { eletrica: 'kWh por hora', gas: 'kg de gás por hora' };
-  const EXATIDOES = [['exato', 'Exato'], ['aproximado', 'Aproximado']];
   const ACOMPANHAMENTOS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
   const CONFERENCIAS = [['nenhuma', 'Sem conferência'], ['1', 'Conferência em 1 etapa (saída da produção)'], ['2', 'Conferência em 2 etapas (saída e chegada na loja)']];
   const VISOES = [['horario', 'Por horário'], ['turno', 'Por turno'], ['processo', 'Por processo'], ['setor', 'Por setor'], ['cargo', 'Por cargo'], ['produto', 'Por produto']];
@@ -76,60 +75,30 @@
     return iso <= limite.toISOString().slice(0, 10) ? 'proxima' : '';
   }
 
-  /* ---------- Formato de pedido (utensílio de fornada) ---------- */
+  /* ---------- Regra de pedido da Ficha do Produto (passo 5, 02/12/2026) ----------
+   * Quem diz como o produto é pedido é a Ficha do Produto (servidor; resumo em producao/fichas-api.js): mínimo, múltiplos, máximo,
+   * utensílio padrão e quanto cabe nele. As regras puras da Ficha (conferir a quantidade, arredondar, ciclos, motivo sem pedido) são
+   * escritas uma vez, em servidor/shared/src/ficha-regras.ts, e geradas para cá (producao/ficha-regras.js). */
+  const fichaRegras = () => (typeof module === 'object' && module.exports ? require('./ficha-regras.js') : self.CicluzFichaRegras);
 
-  /** Quantos cabem num utensílio inteiro (largura × altura). */
+  /** Quantos cabem num utensílio (formato { colunas, linhas }: o da regra tem colunas = quanto cabe e linhas = 1). */
   const fornada = (f) => (f && f.colunas > 0 && f.linhas > 0 ? f.colunas * f.linhas : 0);
-  /** Meia fornada: divide a largura, que precisa ser par [15:43]. Sem meia, devolve 0. */
-  const meia = (f) => (f && f.aceitaMeia && f.colunas % 2 === 0 ? (f.colunas / 2) * f.linhas : 0);
-  /** Menor quantidade pedível: meia, se o utensílio aceita; senão, a fornada inteira. */
-  const passo = (f) => meia(f) || fornada(f);
-
-  function validarFormato(f) {
-    if (!f) return 'Informe o formato.';
-    if (!f.utensilioId) return 'Escolha o utensílio (cadastre em RET - Patrimônios).';
-    if (!(Number.isInteger(f.colunas) && f.colunas > 0)) return 'A quantidade na largura deve ser um número inteiro maior que zero.';
-    if (!(Number.isInteger(f.linhas) && f.linhas > 0)) return 'A quantidade na altura deve ser um número inteiro maior que zero.';
-    if (f.aceitaMeia && f.colunas % 2 !== 0) return 'Para aceitar meia, a quantidade na largura precisa ser par (a meia divide a largura).';
-    return '';
-  }
-
-  const ehMultiplo = (qtd, p) => p > 0 && qtd > 0 && Math.abs(qtd / p - Math.round(qtd / p)) < 1e-6;
-  /** Quantos utensílios a quantidade ocupa (ex.: 54 un em fornada de 36 = 1,5). */
-  const utensilios = (qtd, f) => (fornada(f) ? arred(qtd / fornada(f), 2) : 0);
-  /** Múltiplos do passo até o teto (lista da planilha, colunas AC–AE). */
-  function multiplos(p, ate) {
-    if (!(p > 0)) return [];
-    const r = [];
-    for (let q = p; q <= ate + EPS && r.length < 400; q += p) r.push(arred(q));
-    return r;
-  }
-  function resumoFormato(f, nomeUtensilio, unidade = 'un') {
-    if (!fornada(f)) return '';
-    const m = meia(f);
-    return nomeUtensilio + ' · ' + f.colunas + ' × ' + f.linhas + ' = ' + fornada(f) + ' ' + unidade + (m ? ' · meia ' + m + ' ' + unidade : ' · sem meia');
-  }
-  /** Mensagem de erro se a quantidade não respeita o passo do produto. */
-  function validarQuantidade(qtd, f, unidade = 'un') {
-    if (!(qtd > 0)) return 'Informe uma quantidade maior que zero.';
-    const p = passo(f);
-    if (!p) return '';
-    if (!ehMultiplo(qtd, p)) return 'Use múltiplos de ' + p + ' ' + unidade + (meia(f) ? ' (meia fornada)' : ' (fornada inteira)') + '.';
-    return '';
-  }
-
   /**
-   * Configuração do produto produzido: a produção máxima por pedido, em múltiplos do passo. O estoque mínimo e máximo é um só, o do
-   * cadastro do produto no Compras (P-71, Zé 01/12/2026); a reposição arredonda para o passo.
+   * O "formato" que o motor e o plano usam, tirado da regra da Ficha: o utensílio padrão e quanto cabe nele. Sem utensílio padrão ou sem
+   * a quantidade, null (o produto não é pedido por utensílio).
    */
-  function validarConfigProduto(c, f) {
-    const p = passo(f);
-    const v = c.producaoMax;
-    if (v == null || v === '') return '';
-    if (!(v > 0)) return 'A produção máxima deve ser maior que zero.';
-    if (p && !ehMultiplo(v, p)) return 'A produção máxima deve ser múltiplo de ' + p + '.';
-    return '';
+  const formatoDaRegra = (r) => (r && r.utensilioPadraoId && r.porUtensilio > 0 ? { utensilioId: r.utensilioPadraoId, colunas: r.porUtensilio, linhas: 1, aceitaMeia: false } : null);
+  /** Quantos utensílios a quantidade ocupa (ex.: 54 un em utensílio de 36 = 1,5). */
+  const utensilios = (qtd, f) => (fornada(f) ? arred(qtd / fornada(f), 2) : 0);
+  /** Mensagem se a quantidade não respeita a regra da Ficha (mínimo, múltiplos, máximo); '' = em ordem. Sem regra, só pede > 0. */
+  function validarQuantidade(qtd, regra) {
+    if (!(qtd > 0)) return 'Informe uma quantidade maior que zero.';
+    return regra ? fichaRegras().conferirQuantidade(qtd, regra) : '';
   }
+  /** Mensagem de por que o produto não pode ser pedido à produção ('' = pode): sem a Etapa 1 ou com a ficha pendente (RN02). */
+  const motivoSemPedido = (nome, regra) => fichaRegras().motivoSemPedido(nome, regra || null);
+  /** O produto trabalha com estoque? Produto base sempre (P-72 resposta 1); o final, quando o modelo de pedido da Ficha é "estoque". */
+  const comEstoqueDaRegra = (r) => Boolean(r && (r.papel === 'base' || r.modelo === 'estoque'));
 
   /* ---------- Locais de produção e regra por vínculo (Produção Inteligente, P-71 F2, 01/12/2026) ----------
    * Local de produção (ponto B): a cozinha, num nó da árvore de locais, de uma unidade (empresa de Configurações › Empresa). Modelo
@@ -268,9 +237,9 @@
   }
 
   /* ---------- Ficha inteligente (P-71 F3, 01/12/2026): massa base, peso, equipamento principal e os ciclos ----------
-   * A ficha lê os ciclos do equipamento (Patrimônio) e avisa — sem bloquear — o que o motor de ciclo (F5) vai precisar resolver:
-   * peso do pedaço fora da faixa da divisora, massa abaixo do mínimo ou acima do máximo da masseira. O equipamento principal (gargalo)
-   * diz quantas unidades saem por ciclo; os pedidos serão arredondados nos múltiplos dele (F5). */
+   * A ficha lê os ciclos do equipamento (Patrimônio) e avisa — sem bloquear — o que o motor de ciclo (F5) mostra: peso do pedaço fora
+   * da faixa da divisora, massa abaixo do mínimo ou acima do máximo da masseira. O equipamento principal (gargalo) diz quantas unidades
+   * saem por ciclo (informação; o pedido segue a regra da Ficha do Produto). */
   const recursosDa = (f) => (f.etapas || []).flatMap((e) => e.recursos || []);
   const principalDa = (f) => recursosDa(f).find((r) => r.principal && r.patrimonioId) || null;
   /** Massa crua da quantidade-base, em kg (quantidade × peso por unidade). */
@@ -316,7 +285,7 @@
         }
         if ((c.unidade === 'KG' || c.unidade === 'G') && massa != null && c.tipo === 'discreto') {
           const k = (v) => (v == null ? null : c.unidade === 'G' ? v / 1000 : v);
-          if (k(c.minimo) != null && massa < k(c.minimo)) avisos.push(b.nome + ': a massa da quantidade-base (' + massa + ' kg) fica abaixo do mínimo (' + k(c.minimo) + ' kg); o pedido precisa completar com a mesma massa ou alguém libera com "estou ciente".');
+          if (k(c.minimo) != null && massa < k(c.minimo)) avisos.push(b.nome + ': a massa da quantidade-base (' + massa + ' kg) fica abaixo do mínimo (' + k(c.minimo) + ' kg).');
           if (k(c.maximo) != null && massa > k(c.maximo)) avisos.push(b.nome + ': a massa da quantidade-base (' + massa + ' kg) passa do máximo (' + k(c.maximo) + ' kg) e vira ' + Math.ceil(massa / k(c.maximo) - 1e-9) + ' batidas.');
         }
       }
@@ -329,11 +298,12 @@
    * O produto tem o modelo padrão (com ou sem estoque; conferência) e pode ter um modelo próprio por unidade (porUnidade[empresaId]).
    * O pedido diz qual unidade pede; a cozinha é o local de produção do produto e precisa atender essa unidade. A regra entre a cozinha
    * e a unidade sai do vínculo (regra adotada em 01/12/2026: vale o vínculo da parte que não é a matriz; se as duas forem a mesma
-   * unidade, não há tratamento entre partes). */
-  function modeloDaUnidade(c, unidadeId) {
+   * unidade, não há tratamento entre partes). Desde 02/12/2026 o "com estoque" padrão vem da Ficha (comEstoqueDaRegra); a configuração
+   * extra (c) guarda a conferência e o que muda por unidade. */
+  function modeloDaUnidade(c, unidadeId, comEstoquePadrao) {
     const u = (c && c.porUnidade && unidadeId && c.porUnidade[unidadeId]) || {};
     return {
-      comEstoque: typeof u.comEstoque === 'boolean' ? u.comEstoque : Boolean(c && c.comEstoque),
+      comEstoque: typeof u.comEstoque === 'boolean' ? u.comEstoque : Boolean(comEstoquePadrao),
       conferencia: CONFERENCIAS.some(([k]) => k === u.conferencia) ? u.conferencia : (c && c.conferencia) || 'nenhuma',
       proprio: typeof u.comEstoque === 'boolean' || CONFERENCIAS.some(([k]) => k === u.conferencia),
     };
@@ -349,12 +319,13 @@
   // Cozinha cadastrada antes das empresas (sem unidade dona e sem unidades marcadas) conta como ainda não configurada: não bloqueia.
   const cozinhaAtende = (local, unidadeId) => !local || !unidadeId || (!local.empresaId && !(local.atende || []).length) || unidadesAtendidas(local).includes(unidadeId);
 
-  /* ---------- Motor de ciclo (P-71 F5, 01/12/2026) ----------
+  /* ---------- Motor de ciclo (P-71 F5, 01/12/2026; revisto em 02/12/2026) ----------
    * Para os itens a produzir de um pedido: agrupa pela massa base; converte cada produto em massa (quantidade × peso) e em utensílios;
-   * soma por massa e confere com a masseira (mín./máx.; acima do máximo, várias batidas); sugere a quantidade ideal pelo equipamento
-   * principal (fornadas cheias). Massa abaixo do mínimo da masseira, mesmo somando os produtos da mesma massa, bloqueia o envio até
-   * alguém liberar com "estou ciente" (quem e o motivo ficam gravados). A masseira é procurada na ficha da massa base e, se não houver,
-   * na ficha do próprio produto. ctx: { ficha(produtoId), config(produtoId), bem(id), bens, nome(produtoId) }. */
+   * soma por massa e confere com a masseira (mín./máx.; acima do máximo, várias batidas) e diz quantos ciclos o pedido ocupa no
+   * equipamento da Ficha (somando os produtos que dividem o mesmo equipamento). TUDO É INFORMAÇÃO: pela resposta 3 do Rodrigo à P-72,
+   * o motor não sugere completar a fornada e não trava abaixo do mínimo (saíram as sugestões, o "Usar" e o "estou ciente"). A
+   * masseira é procurada na ficha da massa base e, se não houver, na ficha do próprio produto.
+   * ctx: { ficha(produtoId), regra(produtoId), bem(id), bens, nome(produtoId) }. */
   function masseiraDe(fichas, bem) {
     const PD = patrimonioDominio();
     // Primeiro os equipamentos das etapas de misturar (a masseira); só depois qualquer ciclo em peso (um forno antigo com "capacidade em kg" não passa na frente).
@@ -369,53 +340,41 @@
     }
     return null;
   }
-  function motorDeCiclo(itens, { ficha = () => null, config = () => null, bem = () => null, bens = [], nome = (id) => id } = {}) {
+  function motorDeCiclo(itens, { ficha = () => null, regra = () => null, bem = () => null, nome = (id) => id } = {}) {
     const grupos = new Map();
-    const sugestoes = {};
     const equipamentos = new Map();
+    const FR = fichaRegras();
     for (const i of itens || []) {
       if (!(i.quantidade > 0)) continue;
+      const r = regra(i.produtoId);
+      // Ciclos no equipamento da Ficha (RN06/RN07): quantidade ÷ (quanto cabe no utensílio × utensílios por ciclo). Produtos com o mesmo
+      // equipamento somam (ex.: pão de sal e bisnaga na mesma fornada). Só informação.
+      const ciclos = r && r.equipamentoId ? FR.ciclosDoPedido(i.quantidade, r.porUtensilio, r.utensiliosPorCiclo) : null;
+      if (ciclos != null) {
+        const e = equipamentos.get(r.equipamentoId) || { equipamentoId: r.equipamentoId, equipamento: (bem(r.equipamentoId) || {}).nome || 'Equipamento', ciclos: 0, produtos: [] };
+        e.ciclos += ciclos;
+        e.produtos.push(i.produtoId);
+        equipamentos.set(r.equipamentoId, e);
+      }
       const f = ficha(i.produtoId);
       if (!f) continue;
-      const c = config(i.produtoId) || {};
+      const formato = formatoDaRegra(r);
       const chave = f.massaBaseId || i.produtoId;
       const g = grupos.get(chave) || { chave, massaBaseId: f.massaBaseId || '', nome: f.massaBaseId ? nome(f.massaBaseId) : nome(i.produtoId), kg: 0, kgConhecido: true, produtos: [], masseira: null };
       const kg = f.pesoUnitarioG > 0 ? arred((i.quantidade * f.pesoUnitarioG) / 1000, 3) : null;
       if (kg == null) g.kgConhecido = false; else g.kg += kg;
       if (!g.masseira) g.masseira = masseiraDe([f.massaBaseId ? ficha(f.massaBaseId) : null, f], bem);
-      g.produtos.push({ produtoId: i.produtoId, quantidade: i.quantidade, kg, utensilios: c.formato && fornada(c.formato) ? utensilios(i.quantidade, c.formato) : null });
+      g.produtos.push({ produtoId: i.produtoId, quantidade: i.quantidade, kg, utensilios: formato ? utensilios(i.quantidade, formato) : null });
       grupos.set(chave, g);
-      const cap = capacidadeDoPrincipal(f, { bem, formato: c.formato, bens });
-      if (cap && cap.unidades > 0) {
-        // Produtos com o mesmo equipamento principal dividem o ciclo (ex.: pão de sal e bisnaga na mesma fornada): soma a ocupação.
-        const e = equipamentos.get(cap.bem.id) || { equipamento: cap.bem.nome, ocupacao: 0, produtos: [] };
-        e.ocupacao += i.quantidade / cap.unidades;
-        e.produtos.push({ produtoId: i.produtoId, quantidade: i.quantidade, porCiclo: cap.unidades, passo: passo(c.formato) });
-        equipamentos.set(cap.bem.id, e);
-      }
-    }
-    // Sugestão: ciclos cheios do equipamento principal. Cada produto pode completar a sobra do último ciclo (no passo dele).
-    for (const e of equipamentos.values()) {
-      const ciclos = Math.max(1, Math.ceil(e.ocupacao - 1e-9));
-      const sobra = Math.max(0, ciclos - e.ocupacao);
-      for (const x of e.produtos) {
-        const cabe = sobra * x.porCiclo;
-        // O total ideal fica no passo do produto (múltiplos da assadeira ou da meia), sem passar do que cabe.
-        const total = x.passo ? Math.floor((x.quantidade + cabe) / x.passo + 1e-9) * x.passo : Math.floor(x.quantidade + cabe + 1e-9);
-        const completar = Math.max(0, arred(total - x.quantidade, 3));
-        sugestoes[x.produtoId] = { porCiclo: x.porCiclo, ciclos, ideal: arred(x.quantidade + completar, 3), completar, completo: completar <= 0, equipamento: e.equipamento,
-          ocupacao: arred(e.ocupacao, 3), junto: e.produtos.filter((y) => y.produtoId !== x.produtoId).map((y) => y.produtoId) };
-      }
     }
     const lista = [...grupos.values()].map((g) => {
       const kg = arred(g.kg, 3); const m = g.masseira;
       const batidas = m && m.maximo > 0 && g.kgConhecido && kg > 0 ? Math.max(1, Math.ceil(kg / m.maximo - 1e-9)) : null;
       const kgPorBatida = batidas ? arred(kg / batidas, 3) : null;
-      // O mínimo vale para cada batida (41 kg numa masseira de 30 a 40 = 2 batidas de 20,5 kg, abaixo do mínimo).
+      // O mínimo vale para cada batida (41 kg numa masseira de 30 a 40 = 2 batidas de 20,5 kg, abaixo do mínimo). Só informa: não trava.
       return { ...g, kg, batidas, kgPorBatida, abaixoDoMinimo: Boolean(m && m.minimo != null && g.kgConhecido && (kgPorBatida != null ? kgPorBatida : kg) < m.minimo) };
     });
-    const bloqueios = lista.filter((g) => g.abaixoDoMinimo).map((g) => g.nome + ': ' + (g.batidas > 1 ? g.batidas + ' batidas de ' + g.kgPorBatida + ' kg' : g.kg + ' kg de massa') + ', abaixo do mínimo da ' + g.masseira.nome + ' (' + g.masseira.minimo + ' kg).');
-    return { grupos: lista, sugestoes, bloqueios };
+    return { grupos: lista, ciclos: [...equipamentos.values()].map((e) => ({ ...e, ciclos: arred(e.ciclos, 3) })) };
   }
   /** Texto curto do grupo de massa: "Massa pão de sal: 31,2 kg em 1 batida (até 40 kg)". */
   function textoGrupoMassa(g, numero = (v) => String(v)) {
@@ -491,28 +450,27 @@
     return c ? arred(q / c[0], 4) : null;
   }
 
-  /** Produto com estoque: o pedido sai do que está livre; o que faltar vira produção, arredondada ao passo. */
-  function aProduzir(qtd, livre, formato) {
+  /**
+   * Produto com estoque: o pedido sai do que está livre; o que faltar vira produção, arredondada pela regra da Ficha (sobe ao mínimo e
+   * ao próximo múltiplo, sem passar do máximo: arredondarAoPedido).
+   */
+  function aProduzir(qtd, livre, regra) {
     const doEstoque = arred(Math.max(0, Math.min(qtd, livre || 0)));
     const falta = arred(qtd - doEstoque);
-    const p = passo(formato);
-    const produzir = falta > 0 ? (p ? arred(Math.ceil(falta / p - 1e-9) * p) : falta) : 0;
+    const produzir = falta > 0 ? arred(fichaRegras().arredondarAoPedido(falta, regra || null)) : 0;
     return { doEstoque, produzir };
   }
 
   /**
-   * Reposição sugerida quando o estoque livre fica abaixo do mínimo: completa até o máximo (ou o mínimo), no passo do utensílio e até a
-   * produção máxima. c = configuração da Produção (formato, producaoMax); estoque = { estoqueMin, estoqueMax } do produto no Compras.
+   * Reposição sugerida quando o estoque livre fica abaixo do mínimo: completa até o máximo (ou o mínimo), arredondada pela regra da Ficha
+   * (mínimo, múltiplos e o máximo do pedido). estoque = { estoqueMin, estoqueMax } do produto no Compras (fonte única, P-71).
    */
-  function sugestaoReposicao(livre, c, estoque) {
+  function sugestaoReposicao(livre, regra, estoque) {
     const min = estoque && estoque.estoqueMin != null && estoque.estoqueMin !== '' ? Number(estoque.estoqueMin) : null;
     const max = estoque && estoque.estoqueMax != null && estoque.estoqueMax !== '' ? Number(estoque.estoqueMax) : null;
-    if (!c || min == null || !(min > 0) || livre >= min) return 0;
+    if (!regra || min == null || !(min > 0) || livre >= min) return 0;
     const alvo = max != null && max > 0 ? max : min;
-    let q = alvo - livre;
-    const p = passo(c.formato);
-    if (p) q = Math.ceil(q / p - 1e-9) * p;
-    if (c.producaoMax != null && q > c.producaoMax) q = c.producaoMax;
+    const q = fichaRegras().arredondarAoPedido(alvo - livre, regra);
     return q > 0 ? arred(q) : 0;
   }
 
@@ -657,10 +615,10 @@
   const pct = (f) => Math.round((Number(f) || 0) * 100) + '%';
 
   return {
-    PROCESSOS, PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, EXATIDOES, ACOMPANHAMENTOS, CONFERENCIAS, VISOES,
+    PROCESSOS, PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, ACOMPANHAMENTOS, CONFERENCIAS, VISOES,
     SITUACOES_PEDIDO, SITUACOES_ORDEM, nomeDe, arred,
     AVISO_MANUTENCAO_DIAS, proximaData, situacaoManutencao,
-    fornada, meia, passo, validarFormato, ehMultiplo, utensilios, multiplos, resumoFormato, validarQuantidade, validarConfigProduto,
+    fichaRegras, fornada, formatoDaRegra, utensilios, validarQuantidade, motivoSemPedido, comEstoqueDaRegra,
     tempoEfetivo, naFaixa, emKg, ingredientesPara, lotes, planoDaFicha, perda, validarFicha,
     converter, aProduzir, sugestaoReposicao, turnoDe,
     centavos, custoMinuto, custoDoPlano, valorSugerido,

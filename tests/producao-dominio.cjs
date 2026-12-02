@@ -5,46 +5,44 @@ const D = require('../dist/producao/dominio.js');
 let n = 0;
 const t = (nome, fn) => { fn(); n++; };
 
-/* Formato: exemplo da planilha, ASSAD 58X68 (6 TIRAS), 6 × 6 = 36, meia 18 */
-const assadeira = { utensilioId: 'b1', colunas: 6, linhas: 6, aceitaMeia: true };
-t('fornada, meia e passo do pão de sal', () => {
-  assert.equal(D.fornada(assadeira), 36);
-  assert.equal(D.meia(assadeira), 18);
-  assert.equal(D.passo(assadeira), 18);
-  assert.equal(D.passo({ ...assadeira, aceitaMeia: false }), 36);
+/*
+ * Regra de pedido da Ficha do Produto (passo 5, 02/12/2026): a Produção lê a regra do servidor (/api/fichas/resumo). Exemplo: pão de sal
+ * na assadeira 58x68 com 36 un, pedido mínimo de 18 em múltiplos de 18.
+ */
+const regra = (x = {}) => ({ produtoId: 'p-pao', nome: 'PÃO DE SAL', papel: 'final', situacaoFicha: 'completa', montagem: false, baseDoEstoque: null, baseProdutoId: null,
+  equipamentoId: null, unidade: 'un', minimo: 18, multiplo: true, maximo: null, utensilioPadraoId: 'b1', porUtensilio: 36, utensiliosPorCiclo: null, capacidadeHora: null,
+  modelo: 'estoque', modoEstoque: null, ...x });
+t('formato tirado da regra da Ficha (utensílio padrão e quanto cabe)', () => {
+  assert.deepEqual(D.formatoDaRegra(regra()), { utensilioId: 'b1', colunas: 36, linhas: 1, aceitaMeia: false });
+  assert.equal(D.fornada(D.formatoDaRegra(regra())), 36);
+  assert.equal(D.utensilios(54, D.formatoDaRegra(regra())), 1.5);
+  assert.equal(D.formatoDaRegra(regra({ utensilioPadraoId: null })), null, 'sem utensílio padrão, não é pedido por utensílio');
+  assert.equal(D.formatoDaRegra(regra({ porUtensilio: null })), null);
+  assert.equal(D.formatoDaRegra(null), null);
 });
-t('meia só com largura par', () => {
-  assert.equal(D.meia({ utensilioId: 'b', colunas: 5, linhas: 8, aceitaMeia: true }), 0);
-  assert.match(D.validarFormato({ utensilioId: 'b', colunas: 5, linhas: 8, aceitaMeia: true }), /par/);
-  assert.equal(D.validarFormato({ utensilioId: 'b', colunas: 8, linhas: 5, aceitaMeia: true }), '');
-  assert.equal(D.meia({ utensilioId: 'b', colunas: 8, linhas: 5, aceitaMeia: true }), 20); // inteira 8×5, meia 4×5
+t('quantidade pedida confere com a regra da Ficha (mínimo, múltiplos, máximo)', () => {
+  assert.equal(D.validarQuantidade(108, regra()), '');
+  assert.match(D.validarQuantidade(40, regra()), /múltiplos de 18/);
+  assert.match(D.validarQuantidade(9, regra({ multiplo: false })), /menor que o mínimo \(18\)/);
+  assert.equal(D.validarQuantidade(25, regra({ multiplo: false })), '', 'sem múltiplos, qualquer quantidade a partir do mínimo');
+  assert.match(D.validarQuantidade(72, regra({ maximo: 54 })), /máximo \(54\)/);
+  assert.match(D.validarQuantidade(0, regra()), /maior que zero/);
+  assert.equal(D.validarQuantidade(7, null), '', 'sem regra, qualquer quantidade maior que zero');
 });
-t('formato exige utensílio e inteiros', () => {
-  assert.match(D.validarFormato({ colunas: 6, linhas: 6 }), /utensílio/);
-  assert.match(D.validarFormato({ utensilioId: 'b', colunas: 1.5, linhas: 6 }), /inteiro/);
-  assert.match(D.validarFormato({ utensilioId: 'b', colunas: 6, linhas: 0 }), /altura/);
+t('RN02: sem a Etapa 1 ou com a ficha pendente, o produto não é pedido (motivo)', () => {
+  assert.equal(D.motivoSemPedido('PÃO DE SAL', regra()), '');
+  assert.match(D.motivoSemPedido('PÃO DE SAL', null), /Faça a Etapa 1 da Ficha do Produto de PÃO DE SAL/);
+  assert.match(D.motivoSemPedido('PÃO DE SAL', regra({ situacaoFicha: 'pendente' })), /ficha de PÃO DE SAL está pendente/);
 });
-t('múltiplos e quantidade pedida', () => {
-  assert.ok(D.ehMultiplo(54, 18));
-  assert.ok(!D.ehMultiplo(40, 18));
-  assert.deepEqual(D.multiplos(18, 72), [18, 36, 54, 72]);
-  assert.equal(D.utensilios(54, assadeira), 1.5);
-  assert.equal(D.validarQuantidade(108, assadeira), '');
-  assert.match(D.validarQuantidade(40, assadeira), /múltiplos de 18/);
-  assert.match(D.validarQuantidade(0, assadeira), /maior que zero/);
-  assert.equal(D.validarQuantidade(7, null), '', 'sem formato, qualquer quantidade');
-  assert.equal(D.resumoFormato(assadeira, 'Assadeira 58×68'), 'Assadeira 58×68 · 6 × 6 = 36 un · meia 18 un');
+t('com estoque: o base sempre; o final, pelo modelo de pedido da Ficha', () => {
+  assert.equal(D.comEstoqueDaRegra(regra()), true);
+  assert.equal(D.comEstoqueDaRegra(regra({ modelo: 'direto' })), false);
+  assert.equal(D.comEstoqueDaRegra(regra({ modelo: 'estoque_horario' })), false);
+  assert.equal(D.comEstoqueDaRegra(regra({ papel: 'base', modelo: null })), true);
+  assert.equal(D.comEstoqueDaRegra(null), false);
 });
-t('rosca: meia cabe 2 → pedido mínimo 2', () => {
-  const rosca = { utensilioId: 'b', colunas: 4, linhas: 1, aceitaMeia: true };
-  assert.equal(D.passo(rosca), 2);
-  assert.match(D.validarQuantidade(3, rosca), /múltiplos de 2/);
-});
-t('configuração do produto: mínimo ≤ máximo e múltiplos', () => {
-  // Mínimo e máximo saíram da configuração (moram no produto do Compras, P-71); fica a produção máxima no passo.
-  assert.match(D.validarConfigProduto({ producaoMax: 20 }, assadeira), /múltiplo de 18/);
-  assert.equal(D.validarConfigProduto({ producaoMax: 216 }, assadeira), '');
-  assert.equal(D.validarConfigProduto({}, assadeira), '');
+t('o que saiu do caminho antigo (formato da tela antiga, meia, sugestão, "estou ciente")', () => {
+  for (const k of ['meia', 'passo', 'validarFormato', 'ehMultiplo', 'multiplos', 'resumoFormato', 'validarConfigProduto', 'EXATIDOES']) assert.equal(D[k], undefined, k + ' saiu');
 });
 
 /* Ficha */
@@ -120,20 +118,22 @@ t('conversão da ficha para a unidade do estoque', () => {
   assert.equal(D.converter(1, 'KG', { unidade: 'UN', quantidadeIndividual: 0, transformacao: { quantidade: 5000, unidade: 'G' } }), 0.2, 'pela transformação do receituário');
   assert.equal(D.converter(40, 'UN', { unidade: 'DZ' }), null, 'sem caminho de conversão');
 });
-t('com estoque: sai do livre, o que falta é produzido no passo', () => {
-  assert.deepEqual(D.aProduzir(72, 100, assadeira), { doEstoque: 72, produzir: 0 });
-  assert.deepEqual(D.aProduzir(72, 40, assadeira), { doEstoque: 40, produzir: 36 }, 'faltam 32 → 36 (múltiplo de 18)');
-  assert.deepEqual(D.aProduzir(72, 0, assadeira), { doEstoque: 0, produzir: 72 });
+t('com estoque: sai do livre, o que falta é produzido pela regra da Ficha', () => {
+  assert.deepEqual(D.aProduzir(72, 100, regra()), { doEstoque: 72, produzir: 0 });
+  assert.deepEqual(D.aProduzir(72, 40, regra()), { doEstoque: 40, produzir: 36 }, 'faltam 32 → 36 (múltiplo de 18)');
+  assert.deepEqual(D.aProduzir(72, 64, regra()), { doEstoque: 64, produzir: 18 }, 'faltam 8 → sobe ao mínimo (18)');
+  assert.deepEqual(D.aProduzir(72, 0, regra()), { doEstoque: 0, produzir: 72 });
   assert.deepEqual(D.aProduzir(10, -5, null), { doEstoque: 0, produzir: 10 });
 });
 t('sugestão de reposição', () => {
-  const c = { formato: assadeira }; const est = { estoqueMin: 36, estoqueMax: 108 }; // mínimo e máximo do produto (Compras)
-  assert.equal(D.sugestaoReposicao(40, c, est), 0, 'acima do mínimo');
-  assert.equal(D.sugestaoReposicao(20, c, est), 90, 'completa até o máximo, no passo (88 → 90)');
-  assert.equal(D.sugestaoReposicao(20, { ...c, producaoMax: 54 }, est), 54, 'limitada à produção máxima');
-  assert.equal(D.sugestaoReposicao(10, c, { estoqueMin: 36 }), 36, 'sem máximo, completa até o mínimo');
-  assert.equal(D.sugestaoReposicao(0, c, { estoqueMax: 100 }), 0, 'sem mínimo não sugere');
-  assert.equal(D.sugestaoReposicao(0, c, { estoqueMin: '', estoqueMax: '' }), 0, 'campo vazio do Compras não sugere');
+  const est = { estoqueMin: 36, estoqueMax: 108 }; // mínimo e máximo do produto (Compras)
+  assert.equal(D.sugestaoReposicao(40, regra(), est), 0, 'acima do mínimo');
+  assert.equal(D.sugestaoReposicao(20, regra(), est), 90, 'completa até o máximo, nos múltiplos (88 → 90)');
+  assert.equal(D.sugestaoReposicao(20, regra({ maximo: 54 }), est), 54, 'limitada ao máximo do pedido (Ficha)');
+  assert.equal(D.sugestaoReposicao(10, regra(), { estoqueMin: 36 }), 36, 'sem máximo, completa até o mínimo');
+  assert.equal(D.sugestaoReposicao(0, regra(), { estoqueMax: 100 }), 0, 'sem mínimo não sugere');
+  assert.equal(D.sugestaoReposicao(0, regra(), { estoqueMin: '', estoqueMax: '' }), 0, 'campo vazio do Compras não sugere');
+  assert.equal(D.sugestaoReposicao(0, null, est), 0, 'sem a regra da Ficha não sugere');
 });
 
 /* Mapa */
@@ -300,10 +300,13 @@ t('ficha inteligente: massa base, peso, equipamento principal e avisos pelos cic
 
 t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da especificação)', () => {
   // F4: modelo por unidade e regra entre a cozinha e a unidade.
-  const c = { comEstoque: true, conferencia: '1', porUnidade: { franq: { comEstoque: false, conferencia: '2' }, filial: { conferencia: '' } } };
-  assert.deepEqual(D.modeloDaUnidade(c, 'franq'), { comEstoque: false, conferencia: '2', proprio: true });
-  assert.deepEqual(D.modeloDaUnidade(c, 'filial'), { comEstoque: true, conferencia: '1', proprio: false });
-  assert.deepEqual(D.modeloDaUnidade(c, ''), { comEstoque: true, conferencia: '1', proprio: false });
+  // O "com estoque" padrão vem da Ficha (3º parâmetro); a configuração extra guarda a conferência e o que muda por unidade.
+  const c = { conferencia: '1', porUnidade: { franq: { comEstoque: false, conferencia: '2' }, filial: { conferencia: '' } } };
+  assert.deepEqual(D.modeloDaUnidade(c, 'franq', true), { comEstoque: false, conferencia: '2', proprio: true });
+  assert.deepEqual(D.modeloDaUnidade(c, 'filial', true), { comEstoque: true, conferencia: '1', proprio: false });
+  assert.deepEqual(D.modeloDaUnidade(c, '', true), { comEstoque: true, conferencia: '1', proprio: false });
+  assert.deepEqual(D.modeloDaUnidade({ ...c, comEstoque: true }, '', false), { comEstoque: false, conferencia: '1', proprio: false }, 'o comEstoque antigo da configuração não é mais lido');
+  assert.deepEqual(D.modeloDaUnidade({ porUnidade: { x: { comEstoque: true } } }, 'x', false), { comEstoque: true, conferencia: 'nenhuma', proprio: true }, 'a unidade ainda pode sobrescrever');
   const matriz = { id: 'm', vinculo: 'matriz' }; const franquia = { id: 'f', vinculo: 'franquia' }; const grupo = { id: 'g', vinculo: 'grupo' };
   const regras = D.regrasVinculo();
   assert.equal(D.tratamentoEntre(matriz, franquia, regras), 'compra_venda');
@@ -325,28 +328,31 @@ t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da
     pao: { produtoId: 'pao', massaBaseId: 'massa', pesoUnitarioG: 65, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'forno', tempoMin: 25, principal: true }] }] },
     bisnaga: { produtoId: 'bisnaga', massaBaseId: 'massa', pesoUnitarioG: 65, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'forno', tempoMin: 25, principal: true }] }] },
   };
-  const configs = { pao: { formato: { utensilioId: 'u60', colunas: 5, linhas: 6 } }, bisnaga: { formato: { utensilioId: 'u60', colunas: 5, linhas: 6, aceitaMeia: true } } };
-  const ctx = { ficha: (id) => fichas[id], config: (id) => configs[id], bem, bens, nome: (id) => ({ massa: 'MASSA PÃO DE SAL', pao: 'PÃO DE SAL', bisnaga: 'BISNAGA QUEIJO' })[id] };
-  // 2 fornadas de pão (480 un) = 31,2 kg: cabem numa batida de 40 kg.
+  // Regras da Ficha: os dois na assadeira 60x70 (30 un), forno de 8 assadeiras por ciclo = 240 un por fornada.
+  const regrasFicha = { pao: regra({ produtoId: 'pao', equipamentoId: 'forno', utensilioPadraoId: 'u60', porUtensilio: 30, utensiliosPorCiclo: 8, minimo: 30 }),
+    bisnaga: regra({ produtoId: 'bisnaga', equipamentoId: 'forno', utensilioPadraoId: 'u60', porUtensilio: 30, utensiliosPorCiclo: 8, minimo: 15 }) };
+  const ctx = { ficha: (id) => fichas[id], regra: (id) => regrasFicha[id] || null, bem, bens, nome: (id) => ({ massa: 'MASSA PÃO DE SAL', pao: 'PÃO DE SAL', bisnaga: 'BISNAGA QUEIJO' })[id] };
+  // 2 fornadas de pão (480 un) = 31,2 kg: cabem numa batida de 40 kg; no forno, 2 ciclos.
   let r = D.motorDeCiclo([{ produtoId: 'pao', quantidade: 480 }], ctx);
   assert.equal(r.grupos.length, 1);
   assert.deepEqual([r.grupos[0].nome, r.grupos[0].kg, r.grupos[0].batidas, r.grupos[0].abaixoDoMinimo], ['MASSA PÃO DE SAL', 31.2, 1, false]);
-  assert.deepEqual([r.sugestoes.pao.porCiclo, r.sugestoes.pao.ciclos, r.sugestoes.pao.ideal, r.sugestoes.pao.completo, r.sugestoes.pao.equipamento], [240, 2, 480, true, 'FORNO TURBO']);
-  // Pão e bisnaga no mesmo forno dividem a fornada: 180 pães (0,75) + 30 bisnagas (0,125) = 0,875 de 1 fornada; cabem mais 30 pães ou 30 bisnagas.
-  const junto = D.motorDeCiclo([{ produtoId: 'pao', quantidade: 180 }, { produtoId: 'bisnaga', quantidade: 30 }], ctx).sugestoes;
-  assert.deepEqual([junto.pao.ciclos, junto.pao.ocupacao, junto.pao.completar, junto.pao.ideal, junto.bisnaga.completar, junto.bisnaga.ideal, junto.bisnaga.junto], [1, 0.875, 30, 210, 30, 60, ['pao']]);
+  assert.deepEqual(r.ciclos, [{ equipamentoId: 'forno', equipamento: 'FORNO TURBO', ciclos: 2, produtos: ['pao'] }]);
+  assert.equal(r.grupos[0].produtos[0].utensilios, 16, '480 un em assadeira de 30 = 16 assadeiras');
+  // Pão e bisnaga no mesmo forno dividem a fornada: 180 pães (0,75) + 30 bisnagas (0,125) = 0,875 de 1 fornada. Só informa (sem sugestão).
+  const junto = D.motorDeCiclo([{ produtoId: 'pao', quantidade: 180 }, { produtoId: 'bisnaga', quantidade: 30 }], ctx);
+  assert.deepEqual([junto.ciclos.length, junto.ciclos[0].ciclos, junto.ciclos[0].produtos], [1, 0.875, ['pao', 'bisnaga']]);
+  assert.equal(D.fichaRegras().textoCiclos(junto.ciclos[0].ciclos), 'Isso equivale a 0,88 ciclos.');
+  assert.ok(!('sugestoes' in junto) && !('bloqueios' in junto), 'P-72 resposta 3: o motor não sugere completar a fornada nem trava');
   assert.equal(D.textoGrupoMassa(r.grupos[0]), 'MASSA PÃO DE SAL: 31.2 kg em 1 batida (MASSEIRA 3 a 40 kg)');
-  // 200 pães: sugere completar a fornada (240). Com passo de 18 (assadeira 6x6 com meia), o ideal fica no passo: 612 de um ciclo de 615.
-  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 36 }], { ...ctx, config: () => ({ formato: { utensilioId: 'u60', colunas: 6, linhas: 6, aceitaMeia: true } }), ficha: (id) => (id === 'pao' ? { ...fichas.pao, etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: 'masseira', principal: true }] }] } : fichas[id]) }).sugestoes.pao.ideal, 612);
-  assert.deepEqual(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 200 }], ctx).sugestoes.pao.ideal, 240);
   // 900 pães = 58,5 kg: 2 batidas.
   assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 900 }], ctx).grupos[0].batidas, 2);
-  // 5 bisnagas sozinhas (0,325 kg) ficam abaixo do mínimo: bloqueia; junto com o pão de sal, a mesma massa completa a batida.
+  // 5 bisnagas sozinhas (0,325 kg) ficam abaixo do mínimo: o motor só informa; junto com o pão de sal, a mesma massa completa a batida.
   r = D.motorDeCiclo([{ produtoId: 'bisnaga', quantidade: 5 }], ctx);
-  assert.equal(r.bloqueios.length, 1);
-  assert.match(r.bloqueios[0], /abaixo do mínimo da MASSEIRA \(3 kg\)/);
+  assert.equal(r.grupos[0].abaixoDoMinimo, true);
   r = D.motorDeCiclo([{ produtoId: 'bisnaga', quantidade: 5 }, { produtoId: 'pao', quantidade: 240 }], ctx);
-  assert.deepEqual([r.grupos.length, r.grupos[0].kg, r.bloqueios.length], [1, 15.925, 0]);
+  assert.deepEqual([r.grupos.length, r.grupos[0].kg, r.grupos[0].abaixoDoMinimo], [1, 15.925, false]);
+  // Sem regra (fabricado sem a Etapa 1): o motor ainda soma a massa pela ficha técnica, mas não há ciclo da Ficha.
+  assert.deepEqual(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 240 }], { ...ctx, regra: () => null }).ciclos, []);
   // F6: cronograma. Duas ordens disputam o mesmo forno: a segunda espera.
   const ordens = [
     { id: 'o2', numero: 2, produtoId: 'b', janelaDe: '08:00', etapas: [{ numero: 1, processo: 'misturar', tempo: 10, recursos: [{ patrimonioId: 'masseira', cargoNome: 'PADEIRO' }] }, { numero: 2, processo: 'assar', tempo: 30, recursos: [{ patrimonioId: 'forno' }] }] },
@@ -383,13 +389,13 @@ t('achados da revisão (01/12/2026): mínimo por batida, cozinha sem empresa, ma
   ];
   const bem = (id) => bens.find((b) => b.id === id);
   const ficha = { produtoId: 'pao', pesoUnitarioG: 1000, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'fornoVelho' }] }, { processo: 'misturar', recursos: [{ patrimonioId: 'm30' }] }] };
-  const ctx = { ficha: () => ficha, config: () => ({}), bem, bens, nome: () => 'PÃO' };
-  // 41 kg numa masseira de 30 a 40: 2 batidas de 20,5 kg, cada uma abaixo do mínimo.
+  const ctx = { ficha: () => ficha, bem, bens, nome: () => 'PÃO' };
+  // 41 kg numa masseira de 30 a 40: 2 batidas de 20,5 kg, cada uma abaixo do mínimo (informação, não trava).
   const r = D.motorDeCiclo([{ produtoId: 'pao', quantidade: 41 }], ctx);
   assert.equal(r.grupos[0].masseira.nome, 'MASSEIRA GRANDE', 'a masseira é a da etapa de misturar, não o forno antigo com capacidade em kg');
-  assert.deepEqual([r.grupos[0].batidas, r.grupos[0].kgPorBatida, r.bloqueios.length], [2, 20.5, 1]);
-  assert.match(r.bloqueios[0], /2 batidas de 20.5 kg/);
-  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 70 }], ctx).bloqueios.length, 0, '70 kg = 2 batidas de 35 kg: ok');
+  assert.deepEqual([r.grupos[0].batidas, r.grupos[0].kgPorBatida, r.grupos[0].abaixoDoMinimo], [2, 20.5, true]);
+  assert.equal(D.textoGrupoMassa(r.grupos[0]), 'PÃO: 41 kg em 2 batidas de 20.5 kg (MASSEIRA GRANDE 30 a 40 kg)');
+  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 70 }], ctx).grupos[0].abaixoDoMinimo, false, '70 kg = 2 batidas de 35 kg: ok');
   // Cozinha cadastrada antes das empresas não trava os pedidos.
   assert.equal(D.cozinhaAtende({ modelo: 'unificada', empresaId: '', atende: [] }, 'f'), true);
   // A ordem da massa base vai antes e o pão do mesmo pedido espera por ela.
