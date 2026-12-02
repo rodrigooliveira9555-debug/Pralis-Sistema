@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Parecer da equipe técnica · CICLUZ S2</title>
+<style>
+@page { size: A4; margin: 18mm 17mm 20mm; }
+:root {
+  --ink: #1b2230; --muted: #5a6372; --line: #d9dde4; --soft: #f3f5f8;
+  --accent: #245e86; --accent-soft: #e6eff6;
+  --ok: #1f7a4d; --ok-bg: #e3f3ea; --part: #8a5a00; --part-bg: #fbf0d4; --pend: #9b3326; --pend-bg: #f8e3df;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 10.1pt; line-height: 1.45; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1 { font-size: 23pt; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 14.5pt; font-weight: 700; margin-bottom: 8px; }
+h3 { font-size: 11pt; font-weight: 700; margin: 12px 0 4px; }
+p { margin: 0 0 8px; }
+.eyebrow { font-size: 8pt; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.topo { border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 16px; }
+.topo .sub { font-size: 11.5pt; color: var(--muted); margin-top: 6px; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 8.8pt; color: var(--muted); margin-top: 10px; }
+.meta b { color: var(--ink); }
+section { margin-bottom: 14px; }
+.fim { break-inside: avoid; }
+h2, .eyebrow { break-after: avoid; }
+.duas { break-inside: avoid; }
+.veredito { background: var(--accent-soft); border-left: 4px solid var(--accent); padding: 12px 14px; margin-bottom: 10px; }
+.veredito p:last-child { margin: 0; }
+.veredito .frase { font-size: 12pt; font-weight: 600; margin-bottom: 8px; }
+ul, ol { margin: 0 0 8px; padding-left: 18px; }
+li { margin-bottom: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 9.2pt; margin: 4px 0 10px; break-inside: auto; }
+tr { break-inside: avoid; }
+th { text-align: left; font-size: 7.8pt; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom: 1.5px solid var(--ink); padding: 5px 7px; }
+td { vertical-align: top; padding: 4px 7px; border-bottom: 1px solid var(--line); }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td b { font-weight: 600; }
+.chip { display: inline-block; font-size: 7.8pt; font-weight: 700; padding: 1px 7px; border-radius: 9px; white-space: nowrap; }
+.ok { background: var(--ok-bg); color: var(--ok); }
+.part { background: var(--part-bg); color: var(--part); }
+.pend { background: var(--pend-bg); color: var(--pend); }
+.dec { background: var(--accent-soft); color: var(--accent); }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.caixa { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; break-inside: avoid; }
+.caixa h3 { margin-top: 0; }
+.passos { counter-reset: p; list-style: none; padding: 0; }
+.passos li { position: relative; padding-left: 26px; margin-bottom: 7px; }
+.passos li::before { counter-increment: p; content: counter(p); position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 8pt; font-weight: 700; text-align: center; line-height: 18px; }
+.nota { font-size: 8.6pt; color: var(--muted); }
+code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; background: var(--soft); padding: 0 3px; border-radius: 3px; }
+.fim { border-top: 2px solid var(--ink); padding-top: 12px; }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="eyebrow">CICLUZ · Gestão de Padaria · Parecer da equipe técnica</div>
+  <h1>A tecnologia está certa. O que falta é unificar e operar.</h1>
+  <p class="sub">Nossa leitura do "Parecer Técnico — A tecnologia do sistema CICLUZ S2 está certa", conferida contra o código, com a lista do que é preciso para o S2 virar um sistema de verdade.</p>
+  <div class="meta">
+    <span><b>Base:</b> código da versão principal do S2 em 02/12/2026</span>
+    <span><b>Feito por:</b> equipe de desenvolvimento (análise sênior)</span>
+    <span><b>Data:</b> 2 de dezembro de 2026</span>
+  </div>
+</header>
+
+<section>
+  <div class="eyebrow">1 · Resumo</div>
+  <h2>Em poucas linhas</h2>
+  <div class="veredito">
+    <p class="frase">Concordamos com a conclusão: manter TypeScript, Node.js, Fastify e PostgreSQL, e não recomeçar.</p>
+    <p>Mas o parecer olha quase só para o servidor. O maior risco do sistema hoje está em outro lugar: nas telas, que somam quatro vezes mais código que o servidor e não têm conferência de tipos, e nos dados que ainda moram nos aparelhos.</p>
+  </div>
+  <ul>
+    <li><b>Linguagem do servidor: certa.</b> TypeScript é a escolha de mercado, e o servidor está bem montado.</li>
+    <li><b>Linguagem das telas: precisa de plano.</b> São cerca de 58.700 linhas de JavaScript puro. Recomendamos levar para TypeScript aos poucos, sem reescrever nada.</li>
+    <li><b>Existem dois jeitos de fazer tela.</b> O site em JavaScript puro e um app novo em Vue/Nuxt, com visual próprio. É preciso decidir um só.</li>
+    <li><b>Regras de negócio ainda existem em dobro.</b> Só Agenda e Lançamentos usam a mesma regra nas telas e no servidor. Compras, Produção e Caixa têm regras escritas à mão nas telas.</li>
+    <li><b>Para virar sistema, faltam peças de operação, não de linguagem:</b> endereço próprio, cópias de segurança testadas, monitoramento, ambiente de teste e emissão fiscal.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="eyebrow">2 · O que conferimos</div>
+  <h2>O sistema em números</h2>
+  <table>
+    <thead><tr><th style="width:28%">Parte</th><th>O que encontramos no código</th></tr></thead>
+    <tbody>
+      <tr><td><b>Telas do site</b></td><td>256 arquivos e cerca de 58.700 linhas em JavaScript puro, sem etapa de montagem (build). É onde está a maior parte do sistema.</td></tr>
+      <tr><td><b>Servidor</b></td><td>123 arquivos e cerca de 14.200 linhas em TypeScript. Node.js 24 (versão de suporte longo), Fastify 5, Zod 4, Drizzle e Better Auth. Bem organizado.</td></tr>
+      <tr><td><b>App novo</b></td><td>Nuxt 4, Vue 3 e Vuetify, com 12 arquivos (cerca de 550 linhas). Por enquanto, só a tela de Lançamentos.</td></tr>
+      <tr><td><b>Banco de dados</b></td><td>PostgreSQL com 67 tabelas e 24 mudanças de estrutura registradas (migrations).</td></tr>
+      <tr><td><b>Dados ainda no aparelho</b></td><td>34 tipos de dado ainda vão e voltam como "pacote" inteiro entre o aparelho e o servidor. Agenda, Produtos e Lançamentos já estão em tabelas próprias.</td></tr>
+      <tr><td><b>Dívida nas telas</b></td><td>517 regras de estilo forçadas (<code>!important</code>), 30 vigias que corrigem o estilo depois de a tela abrir (<code>MutationObserver</code>) e 242 acessos diretos ao armazenamento do aparelho.</td></tr>
+      <tr><td><b>Testes</b></td><td>35 arquivos de teste do servidor, que rodam com banco de dados de verdade, e testes de tela no Chrome e no motor do Safari.</td></tr>
+      <tr><td><b>Endereço do servidor</b></td><td>É provisório: um endereço técnico com o número do servidor, sem domínio próprio da empresa.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="eyebrow">3 · Ponto a ponto</div>
+  <h2>Onde concordamos e onde ajustamos</h2>
+  <table>
+    <thead><tr><th style="width:30%">O parecer diz</th><th>Nossa leitura</th><th style="width:13%">Situação</th></tr></thead>
+    <tbody>
+      <tr><td>TypeScript é a nº 1 do GitHub em 2025 e 2026.</td><td>O dado de 2025 confere (GitHub Octoverse 2025); o de 2026 não conferimos. O argumento que importa é outro: uma língua só, gente disponível para contratar e peças maduras.</td><td><span class="chip ok">Concordamos</span></td></tr>
+      <tr><td>Segurança não depende da linguagem.</td><td>Correto. Quem protege são as permissões, as validações e a configuração.</td><td><span class="chip ok">Concordamos</span></td></tr>
+      <tr><td>Trocar de linguagem ou recomeçar não faz sentido.</td><td>Correto. Seriam meses refazendo login, permissões, cadastros e migração de dados, sem ganho de segurança.</td><td><span class="chip ok">Concordamos</span></td></tr>
+      <tr><td>Mesma língua nas telas e no servidor: cada regra é escrita uma vez.</td><td>Vale só em parte. Agenda e Lançamentos usam regras geradas do código do servidor. Compras, Produção e Caixa têm regras escritas à mão nas telas, e quando forem para o servidor vão existir em dobro. Isso inclui contas de dinheiro.</td><td><span class="chip part">Em parte</span></td></tr>
+      <tr><td>As telas continuam as mesmas.</td><td>Hoje há duas tecnologias de tela: o site em JavaScript puro e o app novo em Vue/Nuxt/Vuetify, com visual diferente. São dois caminhos para o mesmo ato.</td><td><span class="chip dec">Decidir</span></td></tr>
+      <tr><td>Ligar a proteção do navegador é "rápido".</td><td>Confirmamos que a proteção (CSP) está desligada no servidor, e no site só existe a regra contra ser aberto dentro de outra página. A página do fornecedor já tem a proteção completa. No site principal não é rápido: os 30 vigias de estilo e os scripts dentro do HTML precisam de ajuste antes.</td><td><span class="chip part">Ajuste</span></td></tr>
+      <tr><td>Entregas de 1 e 2/12: Compras no servidor (fornecedores, unidades, funções, catálogo).</td><td>Não encontramos essas entregas na versão principal do S2 que conferimos. Devem estar em outro repositório ou ramo. Precisamos do endereço para conferir antes de assinar embaixo.</td><td><span class="chip pend">Conferir</span></td></tr>
+      <tr><td>Lista de segurança em 6 itens.</td><td>Concordamos com a ordem. Acrescentamos endereço próprio, monitor de erros, ambiente de teste e compilar o servidor antes de publicar (hoje ele roda o TypeScript direto em produção).</td><td><span class="chip ok">Concordamos</span></td></tr>
+      <tr><td>Comparação com Python, Go, Rust, Java e C#.</td><td>Justa. Só um detalhe: a velocidade do Python não pesaria para uma padaria. O motivo real para não trocar é ter uma língua só e não refazer o que já existe.</td><td><span class="chip ok">Concordamos</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="eyebrow">4 · Linguagem</div>
+  <h2>Nossa recomendação de linguagem</h2>
+  <div class="duas">
+    <div class="caixa">
+      <h3>Servidor: TypeScript (manter)</h3>
+      <p>Node.js 24, Fastify, Zod para conferir o que chega, Drizzle para falar com o banco e PostgreSQL. Não há o que trocar.</p>
+      <p class="nota">As regras mais importantes, como valores que não podem ser negativos, vínculos e itens que não podem se repetir, devem ficar também no próprio banco. Assim nenhum caminho grava dado errado.</p>
+    </div>
+    <div class="caixa">
+      <h3>Telas: de JavaScript para TypeScript, aos poucos</h3>
+      <ol class="passos">
+        <li>Ligar a conferência de tipos nos arquivos de regra das telas: dinheiro, produção e compras. Quem usa o sistema não percebe nada.</li>
+        <li>Escrever cada regra de negócio uma vez só, em TypeScript, e gerar a cópia das telas automaticamente, como já é feito na Agenda e nos Lançamentos. Começar pela conta de dinheiro em centavos e pelo motor de produção.</li>
+        <li>Usar uma ferramenta leve de montagem (Vite ou esbuild) só quando o passo 2 pedir.</li>
+      </ol>
+    </div>
+  </div>
+  <h3>A decisão das telas: um caminho só</h3>
+  <p>Nossa recomendação é <b>não ampliar o app em Vue/Nuxt agora</b>. Há duas saídas limpas:</p>
+  <ul>
+    <li><b>A) Manter o site atual e levar para TypeScript aos poucos.</b> É a nossa preferência: custa menos, aproveita as 58 mil linhas que funcionam e segue o padrão visual já combinado.</li>
+    <li><b>B) Migrar tudo para Vue/Nuxt com um plano.</b> Faz sentido se a diretoria quiser essa estrutura de longo prazo. Leva meses, vai tela por tela e exige alinhar o visual ao padrão do sistema.</li>
+  </ul>
+  <p>O pior cenário é deixar as duas crescerem juntas. É uma reunião só, com Zé, Marco e Rodrigo.</p>
+</section>
+
+<section>
+  <div class="eyebrow">5 · O que é preciso para virar sistema</div>
+  <h2>A lista de materiais</h2>
+  <table>
+    <thead><tr><th style="width:19%">Camada</th><th>O que usar</th><th style="width:15%">Hoje</th></tr></thead>
+    <tbody>
+      <tr><td><b>Linguagem</b></td><td>TypeScript no servidor e nas regras; nas telas, JavaScript migrando para TypeScript aos poucos.</td><td><span class="chip ok">Servidor</span> <span class="chip part">Telas</span></td></tr>
+      <tr><td><b>Servidor</b></td><td>Node.js 24 LTS, Fastify 5 e Zod 4.</td><td><span class="chip ok">Pronto</span></td></tr>
+      <tr><td><b>Banco</b></td><td>PostgreSQL com Drizzle e migrations numeradas, com regras críticas no próprio banco.</td><td><span class="chip ok">Pronto</span></td></tr>
+      <tr><td><b>Login e permissão</b></td><td>Better Auth, permissão por cargo e separação por empresa. Falta o login em duas etapas para administradores.</td><td><span class="chip part">Quase</span></td></tr>
+      <tr><td><b>Dados dos aparelhos</b></td><td>Levar os 34 tipos de dado do "pacote" para tabelas, módulo a módulo, com migração marcada e sem apagar nada.</td><td><span class="chip part">Em curso</span></td></tr>
+      <tr><td><b>Endereço</b></td><td>Domínio próprio com HTTPS para o servidor, no lugar do endereço técnico provisório.</td><td><span class="chip pend">Falta</span></td></tr>
+      <tr><td><b>Hospedagem</b></td><td>Vercel (telas) e Coolify (servidor e banco) atendem bem nesta fase. Falta documentar quem tem acesso e como subir uma versão.</td><td><span class="chip ok">Serve</span></td></tr>
+      <tr><td><b>Cópias de segurança</b></td><td>Cópia diária automática do banco, guardada fora do servidor, e um teste de restauração por mês.</td><td><span class="chip pend">Falta</span></td></tr>
+      <tr><td><b>Ambiente de teste</b></td><td>Uma cópia do sistema igual à real, com dados fictícios, para conferir antes de publicar.</td><td><span class="chip pend">Falta</span></td></tr>
+      <tr><td><b>Monitoramento</b></td><td>Registro de erros (Sentry, ou GlitchTip hospedado por nós), aviso se o servidor cair e os registros que o Fastify já gera.</td><td><span class="chip pend">Falta</span></td></tr>
+      <tr><td><b>Segurança</b></td><td>Proteção do navegador (CSP), alerta de peças desatualizadas (Dependabot), registro de quem alterou o quê, CPF fora do aparelho (LGPD) e teste de invasão externo.</td><td><span class="chip part">Em parte</span></td></tr>
+      <tr><td><b>Testes</b></td><td>Servidor com banco real; telas no Chrome e no Safari; conferência de tipos em cada publicação.</td><td><span class="chip ok">Bom</span></td></tr>
+      <tr><td><b>Integrações</b></td><td>PDV (já entra), maquininhas, contabilidade (Questor) e emissão fiscal (NF-e/NFC-e) por um emissor terceirizado contratado.</td><td><span class="chip dec">Decidir fiscal</span></td></tr>
+      <tr><td><b>Sem internet</b></td><td>Decidir se a loja precisa funcionar offline. Se precisar, o site passa a guardar e enviar depois (PWA com fila).</td><td><span class="chip dec">Decidir</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="eyebrow">6 · Ordem</div>
+  <h2>O que fazer, nesta ordem</h2>
+  <table>
+    <thead><tr><th style="width:21%">Quando</th><th>O quê</th></tr></thead>
+    <tbody>
+      <tr><td><b>Semanas 1 e 2</b><br><span class="nota">rápido, muito ganho</span></td><td>Domínio próprio; cópia automática do banco com uma restauração testada; aviso de erro e de queda; alerta de peças desatualizadas; compilar o servidor antes de publicar.</td></tr>
+      <tr><td><b>Semanas 2 e 3</b></td><td>Reunião para decidir a tecnologia das telas; ligar a proteção do navegador no servidor; conferência de tipos nas regras de dinheiro.</td></tr>
+      <tr><td><b>Meses 1 a 3</b></td><td>Um módulo por vez no servidor: Compras (fases 2 a 5), Financeiro e Caixa, Produção. Cada um tira o seu dado do "pacote" e passa a ter a regra escrita uma vez só.</td></tr>
+      <tr><td><b>Antes de abrir para todas as lojas</b></td><td>Login em duas etapas para administradores, registro de alterações, CPF fora do aparelho e teste de invasão por empresa externa.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="fim">
+  <div class="eyebrow">7 · Conclusão</div>
+  <h2>Nossa opinião</h2>
+  <p>O parecer acerta no essencial: não há motivo técnico para trocar de linguagem nem para recomeçar. O que acrescentamos é onde o esforço precisa ir agora:</p>
+  <ul>
+    <li>ficar com um jeito só de fazer tela;</li>
+    <li>escrever cada regra uma vez só;</li>
+    <li>tirar os dados dos aparelhos;</li>
+    <li>completar a operação: endereço próprio, cópias testadas e monitoramento.</li>
+  </ul>
+  <p>É isso, e não a linguagem, que transforma o protótipo num sistema em que as lojas podem confiar.</p>
+  <p class="nota">Os números deste documento foram medidos no código em 02/12/2026. Fontes de mercado: GitHub Octoverse 2025 e Stack Overflow Developer Survey 2025. Não conferimos o ranking de 2026 citado no parecer original.</p>
+</section>
+
+</body>
+</html>

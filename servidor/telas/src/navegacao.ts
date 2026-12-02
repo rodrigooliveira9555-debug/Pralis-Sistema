@@ -9,6 +9,12 @@ export function rotaDoCaminho(caminho: string): string {
   return caminho.slice(BASE.length).replace(/\/+$/, "").split("/")[0] ?? "";
 }
 
+/** Segundo pedaço do caminho (o id dentro da tela): "/novo/fichas/p-1" → "p-1"; sem ele, "". */
+export function idDoCaminho(caminho: string): string {
+  if (!caminho.startsWith(BASE)) return "";
+  return decodeURIComponent(caminho.slice(BASE.length).replace(/\/+$/, "").split("/")[1] ?? "");
+}
+
 /**
  * Para onde o "Voltar ao sistema" leva. Só aceita caminho do próprio site (começa com uma barra e não
  * com duas): um endereço de fora no ?volta= não pode virar um link para outro domínio.
@@ -18,7 +24,9 @@ export function voltaSegura(valor: string | null | undefined): string {
   return valor;
 }
 
+/** Vai para outra tela nova sem recarregar; o ?volta= (para onde o "Voltar ao sistema" leva) vai junto. */
 export function irPara(rota: string): void {
-  window.history.pushState(null, "", BASE + rota);
+  const volta = new URLSearchParams(window.location.search).get("volta");
+  window.history.pushState(null, "", BASE + rota + (volta ? "?volta=" + encodeURIComponent(volta) : ""));
   window.dispatchEvent(new PopStateEvent("popstate"));
 }

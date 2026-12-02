@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { rotaDoCaminho, voltaSegura } from "./navegacao";
+import { idDoCaminho, rotaDoCaminho, voltaSegura } from "./navegacao";
+
+describe("idDoCaminho", () => {
+  it("pega o id depois da tela", () => {
+    expect(idDoCaminho("/novo/fichas/p-123")).toBe("p-123");
+    expect(idDoCaminho("/novo/fichas/")).toBe("");
+    expect(idDoCaminho("/novo/fichas")).toBe("");
+  });
+});
 
 describe("rotaDoCaminho", () => {
   it("a raiz de /novo/ é a página inicial", () => {
