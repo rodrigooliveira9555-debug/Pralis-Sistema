@@ -6,6 +6,7 @@ import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { ParametrosDp } from "./paginas/dp/ParametrosDp";
 import { QuadroLotacao } from "./paginas/dp/QuadroLotacao";
 import { ReajusteSalariosTela } from "./paginas/dp/ReajusteSalarios";
+import { CargosTela } from "./paginas/dp/Cargos";
 import { Produtos } from "./paginas/Produtos";
 import { ProducaoProduto } from "./paginas/ProducaoProduto";
 import { EstoquesHorario } from "./paginas/EstoquesHorario";
@@ -23,6 +24,7 @@ const ROTAS: Record<string, ComponentType> = {
   "parametros-dp": ParametrosDp,
   "quadro-lotacao": QuadroLotacao,
   "reajuste-salarios": ReajusteSalariosTela,
+  cargos: CargosTela,
 };
 
 export function App() {

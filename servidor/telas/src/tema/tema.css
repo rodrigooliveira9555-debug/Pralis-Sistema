@@ -1361,3 +1361,102 @@ label.botao {
     justify-items: stretch;
   }
 }
+
+/* DES - Cargos C/Salários (DP bloco 03d). O selo do cargo é branco no roxo que o cadastro sempre gravou (COR_CARGO,
+   #7c3aed: contraste 5,7:1 com o branco). O desenho do ícone é máscara CSS na cor do texto em volta. */
+.cargo-selo {
+  --cargo-cor: #7c3aed;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--cargo-cor);
+  color: #fff;
+}
+
+.cargo-selo-sigla {
+  font: 700 11px/1 var(--ui-font);
+  letter-spacing: 0.02em;
+}
+
+.cargo-desenho {
+  display: inline-block;
+  background: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+/* Nome longo em no máximo duas linhas, nome inteiro no title (regra das listas de 24/11/2026). */
+.cargo-nome {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.cargo-salario {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.cargo-salario small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.cargo-confirmar {
+  flex: 1 1 100%;
+}
+
+.cargo-confirmar .item-acoes {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.cargo-icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.cargo-icone-escolha {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.cargo-icone-escolha[aria-checked="true"] {
+  border: 2px solid var(--cor-origem);
+  color: var(--cor-origem-texto);
+}
+
+.cargo-icone-escolha:focus-visible {
+  outline: 2px solid var(--cor-origem);
+  outline-offset: 2px;
+}
+
+.cargo-sigla-campo {
+  text-transform: uppercase;
+  max-width: 120px;
+}
+
+@media (max-width: 520px) {
+  .cargo-salario {
+    justify-items: start;
+    flex: 1 1 100%;
+    padding-left: 42px;
+  }
+}
