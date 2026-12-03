@@ -447,6 +447,15 @@ estavam em `cicluz-jornadas-v1` ficam lá congelados, como cópia. No servidor, 
 `dp_parametros_editar`. **Em aberto (decisão do Rodrigo):** o 12x36 é gravado com os 7 dias como possíveis (a tabela repete isso); os horários de
 exemplo `hr-exemplo-*` têm o mesmo id em todo aparelho (o primeiro que subir vale para todos).
 
+## Postos e vagas previstas no servidor (03/12/2026, DP bloco 03b)
+O posto (cargo dentro do setor/subsetor em `cicluz-location-tree-v1`, P-62) ganhou `vagas` (inteiro de 0 a 99; sem o campo ou fora disso, vale 1).
+A projeção `locais` (versão da regra 2, reconstruída no boot) passou a montar também a tabela **`postos`** (migration 0033: empresa, id, local, cargo,
+horário, contratação, pagamento, `vagas_previstas` com CHECK 0–99; chave estrangeira para `locais`). Posto sem cargo ou com id repetido faz a projeção
+falhar e a tabela guarda a última versão boa. `GET /api/dp/postos` devolve lugares e postos com o nome do cargo (os de referência pela tabela
+`cargos`; os criados na empresa pelo documento `cicluz-cargos-v1`, porque o id da tela não é a `chave` da tabela) e do horário, para
+administrador, `pessoas_visualizar` ou `dp_parametros_editar` (403 `DP_POSTOS_SEM_ACESSO`). **Ocupado não vai ao servidor:** a tela conta no
+aparelho (`cicluz-pessoas-v1`, P-11) até o bloco 04.
+
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
