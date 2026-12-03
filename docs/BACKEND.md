@@ -106,6 +106,16 @@ e `/api/cartoes/situacao?fonte=` (módulo `api/src/cartoes/`), que repassam ao p
 Sem as três, a tela mostra "A leitura dos cartões ainda não foi ligada". Permissão: `cartoes_visualizar` (só o administrador até ser entregue por cargo).
 Taxa, líquido e data de recebimento só aparecem quando a Stone devolver (API de Conciliação, D+1, ainda não liberada).
 
+## Dados pessoais do DP criptografados (D-02, 03/12/2026)
+CPF, telefone, e-mail, dados bancários e salário do DP ficam no banco **cifrados campo a campo**
+(`servidor/api/src/cripto/`):
+- AES-256-GCM com IV aleatório; o contexto do campo (ex.: `colaboradores.cpf`) entra como dado autenticado, então um
+  valor copiado para outra coluna não abre. Formato gravado: `v1:<idChave>:<iv>:<tag>:<cifra>`.
+- Busca por CPF/e-mail/telefone pelo **hash** (HMAC-SHA256 do valor normalizado), gravado ao lado da cifra.
+- A chave mestra é a variável **`DADOS_PESSOAIS_CHAVE`** (32 bytes em base64: `openssl rand -base64 32`), criada pelo
+  Marco **só no painel do Coolify**. Vazia: o sistema sobe e as rotas de dado pessoal respondem 503. Mal formada: o
+  boot falha. **Nunca troque a chave sem migrar os dados**: o que já foi gravado não abre mais.
+
 ## Rodar no computador
 
 ```bash
