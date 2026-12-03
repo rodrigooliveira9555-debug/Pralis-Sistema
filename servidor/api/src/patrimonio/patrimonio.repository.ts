@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
-import { patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, tiposProcesso } from "@cicluz/db/schema";
+import { patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaBem = typeof patrimonioBens.$inferSelect;
@@ -71,6 +71,15 @@ export async function equipamentosQueUsam(tx: TransacaoBanco, empresaId: string,
     .from(patrimonioBemUtensilios)
     .innerJoin(patrimonioBens, and(eq(patrimonioBens.empresaId, patrimonioBemUtensilios.empresaId), eq(patrimonioBens.id, patrimonioBemUtensilios.bemId)))
     .where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), eq(patrimonioBemUtensilios.utensilioId, utensilioId)));
+}
+
+/** Produtos que têm este bem (balcão ou vitrine) como local de venda (passo 6, 0027). */
+export async function produtosQueVendemNo(tx: TransacaoBanco, empresaId: string, bemId: string) {
+  return tx
+    .select({ id: produtos.id, nome: produtos.nome })
+    .from(produtosLocaisVenda)
+    .innerJoin(produtos, and(eq(produtos.empresaId, produtosLocaisVenda.empresaId), eq(produtos.id, produtosLocaisVenda.produtoId)))
+    .where(and(eq(produtosLocaisVenda.empresaId, empresaId), eq(produtosLocaisVenda.bemId, bemId)));
 }
 
 export async function excluirComVersao(tx: TransacaoBanco, empresaId: string, id: string, versao: number) {

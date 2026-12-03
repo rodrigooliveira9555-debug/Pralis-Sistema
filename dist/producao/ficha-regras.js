@@ -28,13 +28,21 @@ var regras = (() => {
   // servidor/shared/src/ficha-regras.ts
   var ficha_regras_exports = {};
   __export(ficha_regras_exports, {
+    CAMPOS_DA_FICHA: () => CAMPOS_DA_FICHA,
+    GRUPO_LOCAIS_DE_VENDA: () => GRUPO_LOCAIS_DE_VENDA,
+    MAX_LOCAIS_VENDA: () => MAX_LOCAIS_VENDA,
+    aceitaPromocao: () => aceitaPromocao,
     arredondarAoPedido: () => arredondarAoPedido,
     ciclosDoPedido: () => ciclosDoPedido,
     conferirQuantidade: () => conferirQuantidade,
+    ehFabricado: () => ehFabricado,
+    ehLocalDeVenda: () => ehLocalDeVenda,
+    ehVendido: () => ehVendido,
     horarioLimite: () => horarioLimite,
     horasDoPedido: () => horasDoPedido,
     modoDoEquipamento: () => modoDoEquipamento,
     motivoSemPedido: () => motivoSemPedido,
+    nomeDaOrdem: () => nomeDaOrdem,
     opcoesDeMinimo: () => opcoesDeMinimo,
     passoDaRegra: () => passoDaRegra,
     textoCiclos: () => textoCiclos,
@@ -109,6 +117,18 @@ var regras = (() => {
     if (p) q = Math.ceil(q / p - 1e-9) * p;
     if (r.maximo != null && q > r.maximo + 1e-9) q = p ? Math.floor(r.maximo / p + 1e-9) * p : r.maximo;
     return Math.round(q * 1e3) / 1e3;
+  }
+  var ehFabricado = (p) => p.origem === "fabricado";
+  var ehVendido = (p) => !(p.origem === "fabricado" && p.papelProducao === "base");
+  var aceitaPromocao = (p) => p.origem === "fabricado" ? p.papelProducao === "final" : p.tipo === "revenda";
+  var CAMPOS_DA_FICHA = "situação, nome, marca, foto, grupo e estoque mínimo e máximo";
+  var GRUPO_LOCAIS_DE_VENDA = "ret-g0s8";
+  var MAX_LOCAIS_VENDA = 10;
+  function ehLocalDeVenda(situacao, subgrupoRetId) {
+    return subgrupoRetId === GRUPO_LOCAIS_DE_VENDA && situacao !== "inativo" && situacao !== "baixado";
+  }
+  function nomeDaOrdem(i) {
+    return ["Primário", "Secundário", "Terciário"][i] ?? `${i + 1}º`;
   }
   function motivoSemPedido(nome, r) {
     if (!r) return `Faça a Etapa 1 da Ficha do Produto de ${nome} (como se pede) antes de pedir à produção.`;

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { documentos, finGrupos, locais, produtos, produtosCodigo } from "@cicluz/db/schema";
+import { documentos, finGrupos, locais, patrimonioBens, produtos, produtosCodigo, produtosLocaisVenda } from "@cicluz/db/schema";
 import type { FiltroProdutos, GrupoParaCasar, LocalParaCasar } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
@@ -27,7 +27,12 @@ const semLocalSql = sql<boolean>`(
 const nomeComNumeroSql = sql<boolean>`("produtos"."nome" ~ '[0-9]')`;
 const barrasRepetidoSql = sql<boolean>`("produtos"."codigo_barras" is not null and exists (select 1 from ${produtos} o
   where o.empresa_id = "produtos"."empresa_id" and o.codigo_barras = "produtos"."codigo_barras" and o.id <> "produtos"."id"))`;
-const colunasComAlerta = { produto: produtos, semGrupo: semGrupoSql, semLocal: semLocalSql, nomeComNumero: nomeComNumeroSql, barrasRepetido: barrasRepetidoSql };
+// Locais de venda em ordem (passo 6, 0027); mesma regra do nome da tabela escrito.
+const locaisVendaSql = sql<string[]>`coalesce((select array_agg(lv.bem_id order by lv.ordem) from ${produtosLocaisVenda} lv
+  where lv.empresa_id = "produtos"."empresa_id" and lv.produto_id = "produtos"."id"), '{}'::text[])`;
+const colunasComAlerta = {
+  produto: produtos, semGrupo: semGrupoSql, semLocal: semLocalSql, nomeComNumero: nomeComNumeroSql, barrasRepetido: barrasRepetidoSql, locaisVendaIds: locaisVendaSql
+};
 // Sem acento e sem caixa nos dois lados (o banco não tem a extensão unaccent).
 const ACENTOS = ["áàâãäéèêëíìîïóòôõöúùûüç", "aaaaaeeeeiiiiooooouuuuc"] as const;
 const dobrarSql = (coluna: SQL | AnyPgColumn) => sql`translate(lower(coalesce(${coluna}, '')), ${ACENTOS[0]}, ${ACENTOS[1]})`;
@@ -254,6 +259,20 @@ export async function locaisParaCasar(empresaId: string, executor: Executor = ba
     return c;
   };
   return linhas.map((l) => ({ id: l.id, nome: l.nome, caminho: caminho(l) }));
+}
+
+/* ---------- Locais de venda (passo 6, 0027) ---------- */
+export async function bensDosLocais(tx: TransacaoBanco, empresaId: string, ids: string[]) {
+  if (!ids.length) return [];
+  return tx
+    .select({ id: patrimonioBens.id, nome: patrimonioBens.nome, situacao: patrimonioBens.situacao, dados: patrimonioBens.dados })
+    .from(patrimonioBens)
+    .where(and(eq(patrimonioBens.empresaId, empresaId), inArray(patrimonioBens.id, ids)));
+}
+/** Troca a lista inteira (a ordem é a posição no array, começando em 1). */
+export async function trocarLocaisVenda(tx: TransacaoBanco, empresaId: string, produtoId: string, ids: string[]) {
+  await tx.delete(produtosLocaisVenda).where(and(eq(produtosLocaisVenda.empresaId, empresaId), eq(produtosLocaisVenda.produtoId, produtoId)));
+  if (ids.length) await tx.insert(produtosLocaisVenda).values(ids.map((bemId, i) => ({ empresaId, produtoId, bemId, ordem: i + 1 })));
 }
 
 /* ---------- Origem do produto (Ficha do Produto, passo 3) ---------- */

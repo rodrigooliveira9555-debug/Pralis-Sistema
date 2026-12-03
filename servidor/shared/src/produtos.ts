@@ -92,7 +92,13 @@ const camposProduto = {
   dados: dadosSchema.default({}),
   // Ponto de vínculo do responsável (P-72, resposta 9); o módulo Gestão de Pessoas ainda não existe.
   setorResponsavelId: opcional(texto(80)),
-  cargoResponsavelId: opcional(texto(80))
+  cargoResponsavelId: opcional(texto(80)),
+  // Locais de venda (passo 6, 0027): ids dos balcões e vitrines do Patrimônio, em ordem. Sem o campo, os que estão ficam.
+  locaisVendaIds: z
+    .array(texto(80).min(1))
+    .max(10, "No máximo 10 locais de venda")
+    .refine((ids) => new Set(ids).size === ids.length, "O mesmo local de venda está repetido")
+    .optional()
 };
 export const produtoCriacaoSchema = z.object(camposProduto);
 export const produtoEdicaoSchema = z.object({ ...camposProduto, versao: z.number().int().positive() });
@@ -178,6 +184,7 @@ export type ProdutoResposta = {
   // Fora da regra (P-72, resposta 6): nada trava agora; a lista mostra o alerta até alguém editar e corrigir.
   nomeComNumero: boolean;
   barrasRepetido: boolean;
+  locaisVendaIds: string[];
   atualizadoEm: string;
 };
 
