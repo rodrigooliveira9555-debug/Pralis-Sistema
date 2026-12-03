@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// Parâmetros do DP com vigência (bloco 02, migration 0026). Dados fictícios.
+// Parâmetros do DP com vigência (bloco 02, migration 0031). Dados fictícios.
 
 let app: FastifyInstance;
 let pool: typeof Conexao.pool;
@@ -23,9 +23,11 @@ beforeAll(async () => {
   const a = await criarConta("administrador");
   admin = { cookie: (await entrar(app, a.email, a.senha)).cookie, empresaId: a.empresaId };
   const l = await criarConta("usuario", a.empresaNome);
+  await configurada(l.usuarioId);
   await darPermissao(a.empresaId, l.usuarioId, "pessoas_visualizar");
   leitor = (await entrar(app, l.email, l.senha)).cookie;
   const s = await criarConta("usuario", a.empresaNome);
+  await configurada(s.usuarioId);
   semAcesso = (await entrar(app, s.email, s.senha)).cookie;
   const o = await criarConta("administrador");
   outraEmpresa = (await entrar(app, o.email, o.senha)).cookie;
@@ -35,6 +37,12 @@ afterAll(async () => {
   await app.close();
   await pool.end();
 });
+
+// Conta criada direto pelo service nasce "de antes" (legado = acesso de antes, tudo liberado); marcada como configurada, ela
+// passa a seguir só os cargos de acesso, como a conta criada pela tela.
+async function configurada(usuarioId: string) {
+  await pool.query(`UPDATE perfis_usuarios SET acessos_configurados_em = now() WHERE usuario_id = $1`, [usuarioId]);
+}
 
 // Cargo de acesso direto no banco, só para montar o cenário (a conta comum nasce sem acesso).
 async function darPermissao(empresaId: string, usuarioId: string, chave: string) {
