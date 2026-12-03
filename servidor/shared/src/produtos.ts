@@ -2,8 +2,8 @@ import { z } from "zod";
 import type { ChavePermissao } from "./acessos.ts";
 
 // Produtos no servidor (docs/PRODUTOS_NO_SERVIDOR_PLANO.md). Contrato da API e regras puras usadas pela API.
-// As regras de casar grupo/local por nome vieram de dist/compras/produto-importacao.js (importação de 09/11);
-// a tela passa a usar a API na fase 2, e a cópia da tela sai nessa entrega.
+// Produtos no servidor (docs/PRODUTOS_NO_SERVIDOR_PLANO.md). Contrato da API e regras puras usadas pela API.
+// As regras de casar grupo/local por nome moram em produto/importacao.ts (a mesma fonte da importação do app).
 
 /* ---------- Permissões (decisão do Zé, 09/11/2026: as de Compras) ---------- */
 export const PERMISSAO_VER_PRODUTOS: ChavePermissao[] = ["compras_visualizar"];
@@ -11,49 +11,10 @@ export const PERMISSAO_VER_PRODUTOS: ChavePermissao[] = ["compras_visualizar"];
 export const PERMISSAO_EDITAR_PRODUTOS: ChavePermissao[] = ["compras_solicitar", "compras_cotar", "compras_aprovar", "compras_receber"];
 // Importar do app de produtos e revincular continuam só do administrador (como na tela de hoje).
 
-/* ---------- Normalização e casamento por nome (só exato depois de normalizar) ---------- */
-const FORMATO = /[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]/g;
-export function limparNome(s: unknown): string {
-  return String(s ?? "")
-    .replace(FORMATO, "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toUpperCase();
-}
-export function separarGrupo(texto: unknown): { grupo: string; sub: string } | null {
-  const t = limparNome(texto).replace(/^MER\.?\s+/, "");
-  if (!t) return null;
-  const i = t.indexOf(" - ");
-  return i >= 0 ? { grupo: t.slice(0, i).trim(), sub: t.slice(i + 3).trim() } : { grupo: t, sub: "" };
-}
-export type GrupoParaCasar = { id: string; nome: string; subgrupos: { id: string; nome: string }[] };
-// O app de produtos ainda chama os grupos dos fabricados pelo nome de antes; no S2 eles foram renomeados (P-72, resposta 4, 02/12/2026).
-// Mesma tabela de dist/compras/produto-importacao.js.
-const NOME_NO_S2: Readonly<Record<string, string>> = { "FAB. PROPRIA": "FAB. PROPRIA PROD FINAL", "FAB. PROPRIA BASE": "FAB. PROPRIA PROD BASE" };
-export function casarGrupo(texto: unknown, grupos: GrupoParaCasar[]): { grupoId: string; subgrupoId: string | null } | null {
-  const g = separarGrupo(texto);
-  if (!g) return null;
-  const novo = NOME_NO_S2[g.grupo];
-  const G = grupos.find((x) => limparNome(x.nome) === g.grupo) ?? (novo ? grupos.find((x) => limparNome(x.nome) === novo) : undefined);
-  if (!G) return null;
-  if (!g.sub) return { grupoId: G.id, subgrupoId: null };
-  const S = G.subgrupos.find((x) => limparNome(x.nome) === g.sub);
-  return S ? { grupoId: G.id, subgrupoId: S.id } : null;
-}
-export type LocalParaCasar = { id: string; nome: string; caminho: string[] };
-const VAZIOS = new Set(["", "-", "."]);
-// Primeiro texto que casa com UM nó (nome ou caminho "ÁREA - SETOR - …"); nome repetido é ambíguo e não casa.
-export function casarLocal(textos: unknown[], nos: LocalParaCasar[]): string | null {
-  for (const bruto of textos) {
-    const t = limparNome(bruto);
-    if (VAZIOS.has(t)) continue;
-    const achados = nos.filter((n) => limparNome(n.nome) === t || limparNome(n.caminho.join(" - ")) === t);
-    if (achados.length === 1) return achados[0]!.id;
-  }
-  return null;
-}
+/* ---------- Normalização e casamento por nome ----------
+   Fonte única em produto/importacao.ts (sem zod): o servidor, a tela nova e a cópia gerada do site usam as mesmas funções. */
+import { limparNome } from "./produto/importacao.ts";
+export { limparNome, separarGrupo, casarGrupo, casarLocal, type GrupoParaCasar, type LocalParaCasar } from "./produto/importacao.ts";
 
 /* ---------- Contrato ---------- */
 const TETO = 99_999_999_999;

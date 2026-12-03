@@ -112,7 +112,12 @@ function deFicha(f: FichaEtapa1): Rascunho {
     janelaInicio: f.janelaInicio ?? "",
     janelaFim: f.janelaFim ?? "",
     horarioLimite: f.horarioLimite ?? "",
-    estoquesHorario: Object.fromEntries(f.estoquesHorario.map((e) => [e.estoqueId, { quantidadePadrao: escreverNumero(e.quantidadePadrao), horarioLimite: e.horarioLimite ?? "" }])),
+    estoquesHorario: Object.fromEntries(
+      f.estoquesHorario.map((e) => [
+        e.estoqueId,
+        { quantidadePadrao: escreverNumero(e.quantidadePadrao), horarioLimite: e.horarioLimite ?? "" },
+      ]),
+    ),
   };
 }
 
@@ -153,7 +158,11 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
     horarioLimite: final && r.modelo === "direto" ? r.horarioLimite || null : null,
     estoquesHorario:
       final && r.modelo === "estoque_horario"
-        ? Object.entries(r.estoquesHorario).map(([estoqueId, e]) => ({ estoqueId, quantidadePadrao: lerNumero(e.quantidadePadrao), horarioLimite: e.horarioLimite || null }))
+        ? Object.entries(r.estoquesHorario).map(([estoqueId, e]) => ({
+            estoqueId,
+            quantidadePadrao: lerNumero(e.quantidadePadrao),
+            horarioLimite: e.horarioLimite || null,
+          }))
         : [],
   };
 }
@@ -323,7 +332,10 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           só gera ordem de produção quando o processo produtivo (Etapa 5) estiver completo.
         </p>
         <div className="botoes">
-          <a className="botao botao-cheio" href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?volta=${encodeURIComponent("/novo/fichas")}`}>
+          <a
+            className="botao botao-cheio"
+            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?volta=${encodeURIComponent("/novo/fichas")}`}
+          >
             Continuar: {etapasSeguintes}
           </a>
           <button type="button" className="botao" onClick={() => irPara("fichas")}>
@@ -825,18 +837,34 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                             }
                           />
                           <span>
-                            {e.nome} · {e.janelaInicio}–{e.janelaFim} · {e.forma === "automatico" ? "automático (pedido fixo diário)" : "manual (o gerente pede)"}
+                            {e.nome} · {e.janelaInicio}–{e.janelaFim} ·{" "}
+                            {e.forma === "automatico" ? "automático (pedido fixo diário)" : "manual (o gerente pede)"}
                           </span>
                         </label>
                         {marcado ? (
                           <div className="campo-linha">
-                            <Campo rotulo={`Quantidade fixa diária em ${e.nome}`} dica={e.forma === "automatico" ? "Obrigatória: vai sozinha todo dia. Respeita o mínimo e os múltiplos." : "Opcional no estoque manual."}>
+                            <Campo
+                              rotulo={`Quantidade fixa diária em ${e.nome}`}
+                              dica={
+                                e.forma === "automatico"
+                                  ? "Obrigatória: vai sozinha todo dia. Respeita o mínimo e os múltiplos."
+                                  : "Opcional no estoque manual."
+                              }
+                            >
                               {(p) => (
                                 <input
                                   {...p}
                                   inputMode="decimal"
                                   value={marcado.quantidadePadrao}
-                                  onChange={(ev) => setR((x) => ({ ...x, estoquesHorario: { ...x.estoquesHorario, [e.id]: { ...marcado, quantidadePadrao: ev.target.value } } }))}
+                                  onChange={(ev) =>
+                                    setR((x) => ({
+                                      ...x,
+                                      estoquesHorario: {
+                                        ...x.estoquesHorario,
+                                        [e.id]: { ...marcado, quantidadePadrao: ev.target.value },
+                                      },
+                                    }))
+                                  }
                                 />
                               )}
                             </Campo>
@@ -846,7 +874,15 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                                   {...p}
                                   type="time"
                                   value={marcado.horarioLimite}
-                                  onChange={(ev) => setR((x) => ({ ...x, estoquesHorario: { ...x.estoquesHorario, [e.id]: { ...marcado, horarioLimite: ev.target.value } } }))}
+                                  onChange={(ev) =>
+                                    setR((x) => ({
+                                      ...x,
+                                      estoquesHorario: {
+                                        ...x.estoquesHorario,
+                                        [e.id]: { ...marcado, horarioLimite: ev.target.value },
+                                      },
+                                    }))
+                                  }
                                 />
                               )}
                             </Campo>
@@ -858,7 +894,10 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               ) : (
                 <p className="texto-suave">Nenhum estoque de horário cadastrado ainda.</p>
               )}
-              <a className="link" href={`/novo/estoques-horario?volta=${encodeURIComponent(window.location.pathname + window.location.search)}`}>
+              <a
+                className="link"
+                href={`/novo/estoques-horario?volta=${encodeURIComponent(window.location.pathname + window.location.search)}`}
+              >
                 Cadastrar estoque de horário
               </a>
               {aviso("estoquesHorario") ? (

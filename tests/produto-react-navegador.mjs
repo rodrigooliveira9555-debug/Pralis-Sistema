@@ -36,7 +36,7 @@ async function lista(api, documentos, largura = 1024) {
   await p.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await p.route('https://fonts.gstatic.com/**', (r) => r.abort());
   await p.goto(api.url + '/index.html', { waitUntil: 'load' });
-  await p.waitForFunction(() => window.CicluzComprasProdutos && CicluzProdutos.modoServidor() && CicluzComprasDados.dados.produtos.length > 0, null, { timeout: 60000 });
+  await p.waitForFunction(() => window.CicluzProdutos && CicluzProdutos.modoServidor() && CicluzComprasDados.dados.produtos.length > 0, null, { timeout: 60000 });
   await p.waitForFunction(() => window.CicluzAgendaDados && !['carregando', 'cache'].includes(CicluzAgendaDados.situacao), null, { timeout: 30000 });
   await p.evaluate(async () => {
     if (CicluzAgendaDados.situacao !== 'nao-transferida') return;
@@ -44,9 +44,16 @@ async function lista(api, documentos, largura = 1024) {
     const r = await CicluzAgendaDados.transferir({ documentoVersao: previa.documento.versao, gestorSemCriador: CicluzSessao.perfil.usuarioId });
     if (r.erro) throw new Error(r.erro);
   });
-  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzCompras.abrir('produtos'); });
+  await p.waitForFunction(() => !CicluzSync.pendentes(), null, { timeout: 30000 });
+  await abrirLista(p);
   return p;
 }
+/** A lista MER - Produtos (tela nova em React). */
+async function abrirLista(p) {
+  await p.goto(new URL(p.url()).origin + '/novo/produtos', { waitUntil: 'load' });
+  await p.locator('.lista-conta').waitFor({ timeout: 30000 });
+}
+const novoProduto = (p) => p.getByRole('link', { name: 'Novo produto', exact: true }).click();
 const campo = (p, rotulo) => p.getByLabel(rotulo, { exact: true });
 const etapa = (p, n) => p.locator('.etapas .etapa-botao').nth(n - 1).click();
 async function noReact(p) {
@@ -75,9 +82,9 @@ const SEMENTE = await sementeComOutrosIds();
 /* ---------- 1) Criar pela lista, com os campos do cadastro, gravar e reabrir ---------- */
 {
   const p = await lista(api, SEMENTE);
-  await p.locator('.view.show .people-add-control').click();
+  await novoProduto(p);
   await noReact(p);
-  ok(new URL(p.url()).searchParams.get('volta')?.startsWith('/index.html'), '"+" da lista abre o cadastro novo em /novo/produtos/novo, com a volta para a lista');
+  ok(new URL(p.url()).searchParams.get('volta') === '/novo/produtos', '"Novo produto" da lista abre o cadastro novo em /novo/produtos/novo, com a volta para a lista');
   await p.getByRole('switch', { name: 'Habilitar ajuda' }).click();
   ok(await p.getByText(DICA_NOME).first().isVisible(), 'Dicas aparecem com "Habilitar ajuda" ligado');
   ok((await p.getByRole('switch', { name: 'Liberado para compra' }).getAttribute('aria-checked')) === 'true', 'Produto novo nasce liberado para compra (exceção do Zé)');
@@ -183,14 +190,12 @@ const SEMENTE = await sementeComOutrosIds();
 
   // Voltar à lista (Cancelar leva para a volta) e o produto está nela.
   await p.getByRole('link', { name: 'Cancelar' }).click();
-  await p.waitForFunction(() => window.CicluzComprasDados && CicluzProdutos.modoServidor(), null, { timeout: 60000 });
-  await p.waitForFunction(() => CicluzComprasDados.dados.produtos.some((x) => x.nomeCatalogo === 'BISCOITO INTEGRAL AVEIA'), null, { timeout: 30000 });
-  ok(true, 'Voltar leva ao site e a lista tem o produto editado');
+  await p.waitForURL(/\/novo\/produtos$/, { timeout: 30000 });
+  await p.locator('ul.produtos > li.produto', { hasText: 'BISCOITO INTEGRAL AVEIA' }).waitFor({ timeout: 30000 });
+  ok(true, 'Cancelar volta à lista e ela tem o produto editado');
 
   /* ---------- 2) Duplicidade e EAN repetido ---------- */
-  await p.waitForFunction(() => window.CicluzComprasProdutos);
-  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzCompras.abrir('produtos'); });
-  await p.locator('.view.show .people-add-control').click();
+  await novoProduto(p);
   await noReact(p);
   await campo(p, 'Código de barras').fill('7899999000011');
   ok(await p.getByText('com este código de barras neste catálogo').count() === 1, 'Aviso de EAN repetido enquanto digita');
@@ -246,9 +251,9 @@ const SEMENTE = await sementeComOutrosIds();
   };
   const apiAntiga = await iniciarApi();
   const p = await lista(apiAntiga, { ...SEMENTE, 'cicluz-compras-v1': antigo() }, 390);
-  const cardAntigo = p.locator('#compras-produtos .compras-card', { hasText: 'Produto Antigo' });
-  ok(await cardAntigo.count() === 1, 'Produto antigo aparece na lista (em cards no celular)');
-  await cardAntigo.getByRole('button', { name: 'Editar' }).click();
+  const linhaAntigo = p.locator('ul.produtos > li.produto', { hasText: 'Produto Antigo' });
+  ok(await linhaAntigo.count() === 1, 'Produto antigo aparece na lista (no celular)');
+  await linhaAntigo.getByRole('link', { name: /^Editar / }).click();
   await noReact(p);
   ok((await campo(p, 'Nome do produto *').inputValue()) === 'Produto Antigo', 'Cadastro do produto antigo abre na tela nova');
   ok((await campo(p, 'Código de barras').inputValue()) === '789123', 'EAN antigo vira código de barras');

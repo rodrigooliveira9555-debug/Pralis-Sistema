@@ -137,13 +137,13 @@
 
   /* ---------- Bolinhas: topo 20% dos últimos 3 meses ---------- */
 
-  /** Recebe [{ id, valor }] e devolve um Set de ids no topo (ceil 20% dos positivos; empate na fronteira entra). */
+  /**
+   * Recebe [{ id, valor }] e devolve um Set de ids no topo (ceil 20% dos positivos; empate na fronteira entra). Fonte única:
+   * servidor/shared/src/produto/regras.ts (no site, a cópia gerada produto-regras.js; nos testes em Node, o mesmo arquivo).
+   */
   function topoDoRanking(itens) {
-    const positivos = itens.filter((i) => Number(i.valor) > 0).sort((a, b) => b.valor - a.valor);
-    if (!positivos.length) return new Set();
-    const k = Math.ceil(positivos.length * 0.2);
-    const corte = positivos[k - 1].valor;
-    return new Set(positivos.filter((i) => i.valor >= corte).map((i) => i.id));
+    const R = typeof self !== 'undefined' && self.CicluzProdutoRegras ? self.CicluzProdutoRegras : require('./produto-regras.js');
+    return R.topoDoRanking(itens);
   }
 
   /* ---------- Fornecedor ---------- */

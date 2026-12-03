@@ -9,6 +9,20 @@ type Estado =
 
 const ContextoSessao = createContext<PerfilSessao | null>(null);
 
+// Sem conexão: o perfil que a entrada do site guardou nesta aba (cicluz-sync-aba, o mesmo que o site usa sem internet). Serve só para
+// mostrar a tela com o que está no aparelho; nada passa a valer no servidor por isso (cada rota confere a sessão ao gravar).
+function perfilGuardadoNaAba(): PerfilSessao | null {
+  try {
+    const aba = JSON.parse(sessionStorage.getItem("cicluz-sync-aba") ?? "null") as {
+      perfil?: Partial<PerfilSessao>;
+    } | null;
+    const p = aba?.perfil;
+    return p && typeof p.usuarioId === "string" && typeof p.papel === "string" ? (p as PerfilSessao) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ProvedorSessao({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<Estado>({ situacao: "carregando" });
 
@@ -18,6 +32,11 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
       .then((dados) => ativo && setEstado({ situacao: "pronta", perfil: dados.perfil }))
       .catch((erro: unknown) => {
         if (!ativo || (erro instanceof ErroApi && erro.status === 401)) return; // já foi para a entrada
+        const guardado = erro instanceof ErroApi && erro.status === 0 ? perfilGuardadoNaAba() : null;
+        if (guardado) {
+          setEstado({ situacao: "pronta", perfil: guardado });
+          return;
+        }
         const mensagem = erro instanceof Error ? erro.message : "Não foi possível falar com o servidor.";
         setEstado({ situacao: "erro", mensagem });
       });

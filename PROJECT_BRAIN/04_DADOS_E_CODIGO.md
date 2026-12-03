@@ -159,6 +159,9 @@
   Produto importado novo tem id `pi-<código interno>`. Reimportar casa por `appId`, senão pelo código interno. Os 19
   produtos de exemplo (`p-…`) e os registros que citam algum deles saem na primeira importação. Código:
   `dist/compras/produto-importacao.js` (regras), `telas-produto-importacao.js` (tela), SheetJS 0.20.3 em `dist/vendor/sheetjs`.
+  *(Desde 03/12/2026 as regras vêm de `servidor/shared/src/produto/importacao.ts` — o `produto-importacao.js` é gerado — e a tela é a
+  janela "Importar do app de produtos" da lista nova, `servidor/telas/src/paginas/produto/ImportarApp.tsx`, que manda tudo direto ao
+  servidor em lotes de 500; `telas-produto-importacao.js` saiu.)*
 - **Produtos no servidor (09/11/2026, docs/PRODUTOS_NO_SERVIDOR_PLANO.md) — SUBSTITUI o catálogo dentro do
   `cicluz-compras-v1` e o arquivo `cicluz-produtos-arquivo-v1`.** O catálogo mora na tabela `produtos` (migration 0006; colunas
   do que busca/filtra/ordena/é dinheiro + `dados` jsonb com o resto do cadastro no formato da tela; mesmo id de antes) e o
@@ -203,9 +206,18 @@
     - A Ficha grava também a medida base do cadastro geral pela unidade dela (`dados.unidadeIndividual` UN/KG, `quantidadeIndividual` 0).
 - **Cadastro de produtos em React (MER - Produtos, 03/12/2026, Zé — decisão técnica que troca a resposta 8 do Rodrigo, opção a, pela b):**
   - **Tela:** `/novo/produtos/novo` e `/novo/produtos/<id>` (`servidor/telas/src/paginas/produto/`): as 6 etapas de antes (geral, produção/
-    transformação, específico, promoção, fiscal, revisão). A lista continua no site (`dist/compras/telas-produto-lista.js`) e abre a tela
-    nova com `?volta=` (o endereço `#/…` da lista). **Saiu** o formulário antigo (`dist/compras/telas-produto-form.js`), o leitor de código
-    e o histórico de nomes de `telas-produto-extras.js`, e o CSS que só eles usavam.
+    transformação, específico, promoção, fiscal, revisão). **Saiu** o formulário antigo (`dist/compras/telas-produto-form.js`), o leitor de
+    código e o histórico de nomes de `telas-produto-extras.js`, e o CSS que só eles usavam.
+  - **Lista (03/12/2026):** `/novo/produtos` (`ListaProdutos.tsx` + `lista.ts`). O cartão MER - Produtos do site abre a lista nova com
+    `?volta=`. Ativos do resumo do servidor (`/api/produtos/resumo`); inativos paginados no servidor; estado da loja (saldo e números dos 3
+    meses), fornecedor aprovado e preço-base lidos do `cicluz-compras-v1` (só leitura). Busca, lista contínua de 30, colunas escolhidas
+    (`cicluz-produtos-colunas-v2` no aparelho, só preferência), "!" de fora da regra, bolinhas do ranking (`topoDoRanking` no shared),
+    inativar em lote com a frase (o fabricado fica: inativa na Ficha), planilha de preços por canal, Importar e Revincular (administrador).
+    **Saiu** `dist/compras/telas-produto-lista.js`, `telas-produto-importacao.js` e o CSS que só eles usavam; `produtos-api.js` ficou com o
+    que as outras telas do Compras usam. **Sem internet:** a lista lê, só para mostrar, o resumo dos ativos que o site guarda
+    (`cicluz-produtos-resumo-v1`) e os documentos guardados no aparelho, com o aviso de quando é; inativos, inativar, importar e
+    revincular ficam desligados. As telas novas usam o perfil da aba (`cicluz-sync-aba`, sessionStorage) quando a sessão não responde por
+    falta de conexão (o servidor continua conferindo a sessão em cada gravação). Nenhuma chave nova.
   - **Regras:** `servidor/shared/src/produto/regras.ts` e `fiscal.ts` (fonte única). `dist/compras/produto-regras.js` e `produto-fiscal.js`
     passaram a ser **gerados** (`node servidor/scripts/gerar-regras-produto.mjs`; teste de conferência). O servidor confere promoções,
     balança e estoque pela embalagem com a mesma fonte.

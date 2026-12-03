@@ -53,6 +53,7 @@ var regras = (() => {
     promocoesSeSobrepoem: () => promocoesSeSobrepoem,
     resumoRepeticaoPromocao: () => resumoRepeticaoPromocao,
     semelhanca: () => semelhanca,
+    topoDoRanking: () => topoDoRanking,
     validarBalanca: () => validarBalanca,
     validarEstoquePorEmbalagem: () => validarEstoquePorEmbalagem,
     validarPrecosCanal: () => validarPrecosCanal,
@@ -431,6 +432,13 @@ var regras = (() => {
     };
     const cmp = comparadores[chave] || (() => 0);
     return lista.slice().sort(cmp);
+  }
+  function topoDoRanking(itens) {
+    const positivos = itens.filter((i) => Number(i.valor) > 0).sort((a, b) => Number(b.valor) - Number(a.valor));
+    if (!positivos.length) return /* @__PURE__ */ new Set();
+    const k = Math.ceil(positivos.length * 0.2);
+    const corte = Number(positivos[k - 1].valor);
+    return new Set(positivos.filter((i) => Number(i.valor) >= corte).map((i) => i.id));
   }
   var fraseInativacao = (n) => "INATIVAR " + n + " PRODUTOS";
   return __toCommonJS(regras_exports);

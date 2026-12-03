@@ -462,5 +462,13 @@ export function ordenarProdutos<P extends ParaOrdenar>(lista: readonly P[], chav
   const cmp = comparadores[chave] || (() => 0);
   return lista.slice().sort(cmp);
 }
+/** Bolinhas da lista (mais vende, mais compramos, mais lucro nos últimos 3 meses): os 20% do topo do ranking, empates incluídos. */
+export function topoDoRanking(itens: readonly { id: string; valor: unknown }[]): Set<string> {
+  const positivos = itens.filter((i) => Number(i.valor) > 0).sort((a, b) => Number(b.valor) - Number(a.valor));
+  if (!positivos.length) return new Set();
+  const k = Math.ceil(positivos.length * 0.2);
+  const corte = Number(positivos[k - 1]!.valor);
+  return new Set(positivos.filter((i) => Number(i.valor) >= corte).map((i) => i.id));
+}
 /** Frase que confirma a inativação em lote (cuidado do "excluir em lote" do oficial). */
 export const fraseInativacao = (n: number) => "INATIVAR " + n + " PRODUTOS";
