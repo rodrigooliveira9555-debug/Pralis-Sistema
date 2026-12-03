@@ -143,6 +143,8 @@
     try { pessoas = PES().selectable().filter((p) => p.active); } catch (e) { pessoas = []; }
     return { todos, porId, visivel, produtos, bens, pessoas };
   }
+  /** Vagas previstas do posto (DP bloco 03b): posto gravado antes conta 1. */
+  const vagasDoPosto = (p) => (Number.isInteger(p.vagas) && p.vagas >= 0 && p.vagas <= 99 ? p.vagas : 1);
   const horarioAtualDe = (pid) => { try { const l = J().current(pid, 'jornada'); return l ? l.modelId : ''; } catch (e) { return ''; } };
   /** Pessoas do posto: do cadastro de colaboradores, com o cargo do posto e o lugar; com dois postos do mesmo cargo no lugar, decide o horário dela. */
   function pessoasDoPosto(lugar, posto, pessoas) {
@@ -224,7 +226,7 @@
           : [item({ id: 'v:' + p.id, tipo: 'vaga', nome: 'Sem pessoa', posto: p, lugar: l, icone: ICONE_PESSOA, meta: 'Use Vincular pessoa' })]),
       ];
       return tamanho({ id, tipo: 'posto', ref: p, lugar: l, nome: nomeDoCargo(p.cargoId), icone: ICONE_CARGO, falta: !h, temFilhos: true,
-        meta: (h ? '' : 'Sem horário · ') + gente.length + (gente.length === 1 ? ' pessoa' : ' pessoas') + (nomePagamento(p) ? ' · ' + nomePagamento(p) : ''), filhos });
+        meta: (h ? '' : 'Sem horário · ') + gente.length + ' de ' + vagasDoPosto(p) + (vagasDoPosto(p) === 1 ? ' vaga' : ' vagas') + (nomePagamento(p) ? ' · ' + nomePagamento(p) : ''), filhos });
     };
     const lugar = (l) => {
       const fs = visiveis(l.id); const grupos = [];
@@ -576,7 +578,10 @@
         const linha = (rotulo, no) => { const x = el('div', 'compras-campo compras-largo org-linha-horarios'); x.append(el('span', 'compras-rotulo', rotulo), no); return x; };
         const listaH = el('div', 'org-horarios'); listaH.append(horarios);
         pintarPagamento();
-        q.append(U.notaNaLinha(seletor, el('small', 'profiles-note', 'A lista vem de DES - Cargos C/Salários; cargo novo se cria lá.')), linha('Horário / Escala *', listaH), linha('Contratação *', contratacao), linha('Forma de pagamento *', pagamentoBox), linha('Horas', contas));
+        // Vagas previstas do posto (DP bloco 03b, Marco 03/12/2026): quantas pessoas o cargo neste lugar, com este horário, deve ter. O DES - Quadro de Lotação compara com as ocupadas.
+        const vagas = U.roletaNumero({ rotulo: 'Vagas previstas', titulo: 'Vagas previstas', min: 0, max: 99, valor: String(posto && Number.isInteger(posto.vagas) ? posto.vagas : 1) });
+        const linhaVagas = linha('Vagas previstas *', vagas.input); linhaVagas.append(vagas.painel);
+        q.append(U.notaNaLinha(seletor, el('small', 'profiles-note', 'A lista vem de DES - Cargos C/Salários; cargo novo se cria lá.')), linha('Horário / Escala *', listaH), linhaVagas, linha('Contratação *', contratacao), linha('Forma de pagamento *', pagamentoBox), linha('Horas', contas));
         form.append(q, rodapeH, U.nota('Cada cargo tem um horário / escala. Para outro turno, vincule o cargo de novo com o outro horário.'));
         U.iconarLinhas(q);
         if (posto) {
@@ -584,7 +589,7 @@
           const lx = el('div', 'compras-campo'); lx.append(el('span', 'compras-rotulo', 'Tirar o cargo de ' + l.nome), U.botaoRemover('Tirar ' + nomeDoCargo(posto.cargoId) + ' de ' + l.nome, () => tirarPosto(l, posto, form.closest('dialog'))));
           qx.append(lx); form.append(qx);
         }
-        return { seletor, marcados, st };
+        return { seletor, marcados, st, vagas };
       },
       salvar: (c) => {
         const cargoId = c.seletor.value;
@@ -593,7 +598,9 @@
         if (!horarioId || !horarioPorId(horarioId)) return 'Escolha o horário / escala do cargo.';
         const atuais = LT().postosDe(l.id);
         if (atuais.some((x) => x.id !== (posto && posto.id) && String(x.cargoId) === cargoId && x.horarioId === horarioId)) return nomeDoCargo(cargoId) + ' com este horário já está em ' + l.nome + '.';
-        const novo = { id: posto ? posto.id : '', cargoId, horarioId, contratacao: c.st.contratacao, pagamento: c.st.pagamento };
+        const textoVagas = c.vagas.input.value.trim(), vagas = Number(textoVagas);
+        if (!/^d{1,2}$/.test(textoVagas)) { c.vagas.input.focus(); return 'Informe as vagas previstas: um número de 0 a 99.'; }
+        const novo = { id: posto ? posto.id : '', cargoId, horarioId, contratacao: c.st.contratacao, pagamento: c.st.pagamento, vagas };
         const lista = posto ? atuais.map((x) => (x.id === posto.id ? novo : x)) : [...atuais, novo];
         if (!LT().definirPostos(l.id, lista)) return NAO_SALVOU;
         abertos.add('l:' + l.id); abertos.add('g:' + l.id + ':cargos');
