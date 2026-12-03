@@ -191,7 +191,8 @@ export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
       nome, descricao: nome, marca: f.marca, codigoBarras: null, tipo: "transformacao", status: f.ativo ? "ativo" : "inativo",
       // O fabricado não é comprado: nasce sem liberação de compra.
       liberadoCompra: false, grupoId, subgrupoId: null, localId: null, custo: null, margem: null, precoVenda: null, calculoAutomatico: false,
-      dados: { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax }
+      // Medida base do cadastro geral pela unidade da Ficha (un → UN, kg → KG); muda no cadastro do produto, se precisar.
+      dados: { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax, unidadeIndividual: f.unidade === "kg" ? "KG" : "UN", quantidadeIndividual: 0 }
     });
     const produtoId = await criarNaTransacao(tx, perfil, entrada);
     await inserirRegra(tx, { empresaId, produtoId, ...regra, atualizadoPor: perfil.usuarioId });

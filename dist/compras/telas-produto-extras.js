@@ -10,52 +10,6 @@
   const M = window.CicluzCompras;
   const { el, botao, campo, entrada } = U;
 
-  /* ---------- Leitor de código de barras pela câmera ---------- */
-  /**
-   * Abre a câmera traseira e preenche o EAN na primeira leitura. O S1 usa a biblioteca @zxing/browser;
-   * aqui é o leitor nativo do navegador (BarcodeDetector), com o mesmo comportamento visível.
-   */
-  function lerCodigoDeBarras(aoLer) {
-    let fluxo = null;
-    let ativo = true;
-    let jaLeu = false;
-    U.dialogo({
-      titulo: 'Ler código de barras',
-      montar: (form) => {
-        const video = el('video', 'compras-scanner-video');
-        video.muted = true; video.autoplay = true; video.playsInline = true;
-        const moldura = el('div', 'compras-scanner');
-        moldura.append(video, el('span', 'compras-scanner-alvo'));
-        const msg = el('p', 'profiles-note', 'Aponte a câmera para o código de barras. Nada é enviado sem você confirmar.');
-        const erro = el('p', 'profiles-error');
-        form.append(moldura, msg, erro);
-        (async () => {
-          if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
-            erro.textContent = 'Este navegador não lê código pela câmera. Use o leitor USB ou digite o código.';
-            return;
-          }
-          try {
-            fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-            video.srcObject = fluxo;
-            const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
-            const procurar = async () => {
-              if (!ativo || jaLeu) return;
-              try {
-                const achados = await detector.detect(video);
-                if (achados.length && !jaLeu) { jaLeu = true; aoLer(achados[0].rawValue); form.closest('dialog').close(); return; }
-              } catch (e) { /* quadro ainda não pronto */ }
-              requestAnimationFrame(procurar);
-            };
-            video.addEventListener('playing', procurar, { once: true });
-          } catch (e) {
-            erro.textContent = e && e.name === 'NotFoundError' ? 'Nenhuma câmera encontrada neste aparelho. Use o leitor USB ou digite o código.' : 'Não foi possível acessar a câmera. Permita o acesso e tente de novo.';
-          }
-        })();
-      },
-      aoFechar: () => { ativo = false; if (fluxo) fluxo.getTracks().forEach((t) => t.stop()); },
-    });
-  }
-
   /* ---------- Foto ---------- */
   const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
   const LIMITE_FOTO = 8 * 1024 * 1024;
@@ -145,26 +99,6 @@
     });
   }
 
-  /* ---------- Histórico de nomes ---------- */
-  function historicoDeNomes(produto) {
-    // O servidor grava cada troca de nome no próprio produto (historicoNomes); as de antes ficaram no documento do Compras.
-    const doServidor = Array.isArray(produto.historicoNomes) ? produto.historicoNomes : [];
-    const lista = S.dados.historicoNomes.filter((h) => h.produtoId === produto.id).concat(doServidor).sort((a, b) => String(b.alteradoEm).localeCompare(String(a.alteradoEm))).slice(0, 200);
-    U.dialogo({
-      titulo: 'Histórico de nomes',
-      subtitulo: 'Alterações registradas para este produto',
-      montar: (form) => {
-        form.append(U.tabela([
-          ['Data', (h) => new Date(h.alteradoEm).toLocaleString('pt-BR')],
-          ['Nome anterior', (h) => h.nomeAnterior],
-          ['Novo nome', (h) => h.nomeNovo],
-          ['Alterado por', (h) => h.alteradoPor || 'Usuário removido'],
-        ], lista, { vazioTexto: 'Nenhuma alteração de nome registrada.' }));
-        if (lista.length === 200) form.append(U.nota('Exibindo as 200 alterações mais recentes.'));
-      },
-    });
-  }
-
   /* ---------- Cadastro de Unidades de medida ---------- */
   let telaU = null;
   function abrirUnidades() {
@@ -246,5 +180,5 @@
   }
 
   M.registrar('unidades', abrirUnidades);
-  window.CicluzProdutoExtras = { lerCodigoDeBarras, campoFoto, fotoAmpliada, historicoDeNomes };
+  window.CicluzProdutoExtras = { campoFoto, fotoAmpliada };
 })();

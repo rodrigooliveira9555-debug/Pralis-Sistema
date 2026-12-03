@@ -497,6 +497,11 @@ textarea:focus-visible {
   border-color: var(--cor-origem);
 }
 
+.interruptor:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .interruptor[aria-checked="true"] .interruptor-bola {
   background: var(--cor-origem);
 }
@@ -542,6 +547,8 @@ textarea:focus-visible {
 
 .escondido {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -568,6 +575,327 @@ textarea:focus-visible {
   margin: 24px;
   color: var(--texto-suave);
   font-size: 13px;
+}
+
+/* Botão que leva um campo escondido dentro (ex.: escolher a foto): o campo fica preso ao botão, sem empurrar a tela. */
+label.botao {
+  position: relative;
+}
+
+/* Lista, campo de texto longo e campo-botão (abre uma janela de escolha): o mesmo desenho do campo de digitar. */
+.campo select,
+.campo textarea,
+.campo-escolha,
+.bloco > .campo > select {
+  width: 100%;
+  min-height: var(--campo-altura);
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 16px var(--ui-font);
+}
+
+.campo input:read-only,
+.campo input:disabled,
+.campo select:disabled {
+  background: var(--fundo);
+  color: var(--texto-suave);
+}
+
+.campo-escolha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.campo-escolha > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.campo-com-botao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campo-com-botao input {
+  flex: 1 1 180px;
+}
+
+.botao-perigo {
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
+/* Janela (dialog) das escolhas e da câmera */
+.janela {
+  width: min(560px, calc(100vw - 2 * var(--respiro)));
+  max-height: calc(100dvh - 2 * var(--respiro));
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.janela::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.janela-topo,
+.janela-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px var(--recuo);
+}
+
+.janela-topo h2 {
+  margin: 0;
+  font-size: var(--titulo);
+  font-weight: 600;
+}
+
+.janela-conteudo {
+  display: grid;
+  gap: 10px;
+  padding: 0 var(--recuo) var(--recuo);
+  overflow-y: auto;
+}
+
+.janela-busca {
+  width: 100%;
+  min-height: var(--campo-altura);
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 16px var(--ui-font);
+}
+
+.arvore-lista {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arvore-lista li[data-nivel="2"] { padding-inline-start: 18px; }
+.arvore-lista li[data-nivel="3"] { padding-inline-start: 36px; }
+.arvore-lista li[data-nivel="4"] { padding-inline-start: 54px; }
+.arvore-lista li[data-nivel="5"] { padding-inline-start: 72px; }
+
+.arvore-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.arvore-item input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cor-origem);
+}
+
+.arvore-item-desabilitado {
+  color: var(--texto-suave);
+  cursor: default;
+}
+
+/* Etapas tocáveis do cadastro de produto */
+.etapa-botao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Promoções */
+.promocao {
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.promocao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.promocao-quando {
+  display: grid;
+  gap: 12px;
+}
+
+.promocao-resumo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dias-lista {
+  display: grid;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.dia-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+  font: 14px var(--ui-font);
+  cursor: pointer;
+}
+
+.dia-linha:last-child {
+  border-bottom: 0;
+}
+
+.dia-linha[aria-pressed="true"] {
+  color: var(--cor-origem-texto);
+  font-weight: 600;
+}
+
+.grade-escolha {
+  display: grid;
+  gap: 4px;
+}
+
+.grade-escolha.em-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.grade-escolha.em-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.grade-celula {
+  min-height: 40px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 14px var(--ui-font);
+  cursor: pointer;
+}
+
+.grade-celula[aria-pressed="true"] {
+  border-color: var(--cor-origem);
+  background: var(--cor-origem);
+  color: #fff;
+}
+
+/* Locais de venda (balcões e vitrines do Patrimônio, em ordem) */
+.locais-venda {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.locais-venda-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: var(--campo-altura);
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.locais-venda-ordem {
+  min-width: 78px;
+  color: var(--cor-origem-texto);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.locais-venda-nome {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.canais {
+  display: grid;
+  gap: 10px;
+}
+
+.grade-fiscal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+}
+
+.conversao {
+  align-items: flex-end;
+}
+
+.historico summary {
+  min-height: var(--campo-altura);
+  padding: 10px 0;
+  color: var(--cor-origem-texto);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Revisão: cada etapa só para ler, com "Editar" */
+.revisao {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.revisao > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--borda);
+  font-size: 13px;
+}
+
+.revisao dt {
+  color: var(--texto-suave);
+}
+
+.revisao dd {
+  margin: 0;
+}
+
+.leitor-video {
+  width: 100%;
+  border-radius: 10px;
+  background: #000;
 }
 
 /* Celular: o rodapé precisa caber inteiro (Voltar/Avançar, tema e Sair). O nome de quem está logado sai daqui no celular. */
