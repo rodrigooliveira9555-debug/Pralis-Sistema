@@ -44,11 +44,15 @@ function linhaCargo(cargo: CargoTela, chave: string, origem: "referencia" | "loc
 }
 
 // Mesma montagem de jobsCurrent(): os locais ("local:i") e os de referência ("ref:i"), com a
-// alteração local por cima e sem os de referência excluídos.
+// alteração local por cima e sem os de referência excluídos (nem os cadastrados desativados).
 export function lerCargos(catalogo: CargoTela[], locaisDoc: unknown, alteracoesDoc: unknown) {
   const locais = locaisDoc === null ? [] : lista(locaisDoc, "Cargos");
   const alteracoes = alteracoesDoc === null ? {} : objeto(alteracoesDoc, "Cargos de referência");
-  const linhas = locais.map((bruto, i) => linhaCargo(objeto(bruto, `Cargo ${i + 1}`), `local:${i}`, "local", i, `Cargo ${i + 1}`));
+  // Cargo desativado (DP bloco 03d) fica no documento, no mesmo lugar (a posição é a chave do salário), e sai da tabela.
+  const linhas = locais.flatMap((bruto, i) => {
+    const cargo = objeto(bruto, `Cargo ${i + 1}`);
+    return cargo["inativo"] === true ? [] : [linhaCargo(cargo, `local:${i}`, "local", i, `Cargo ${i + 1}`)];
+  });
   catalogo.forEach((cargo, i) => {
     const alteracao = alteracoes[String(i)] === undefined ? null : objeto(alteracoes[String(i)], `Cargo de referência ${i + 1}`);
     if (alteracao?.["deleted"] === true) return;
