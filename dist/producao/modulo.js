@@ -38,7 +38,10 @@
   const RELATORIOS = [
     ['relatorios', 'MER - Produção', 'Mais produzidos, mais vendidos, sobra e descarte', 'relatorio'],
   ];
+  // A Ficha do Produto (passo 4, tela nova em React) é onde o fabricado nasce. "MER - Produtos da Produção" sai no passo 5, junto com
+  // o motor lendo a Ficha (Zé, 02/12/2026: os passos 4 e 5 são publicados juntos, para nunca haver dois caminhos no ar).
   const CADASTROS = [
+    ['ficha-produto', 'MER - Ficha do Produto', 'O produto fabricado nasce aqui: como fica pronto e como se pede', 'ficha'],
     ['produtos', 'MER - Produtos da Produção', 'Como se pede: utensílio, fornada, mínimo e máximo', 'forno'],
     ['fichas', 'MER - Ficha Técnica de Produtos', 'Etapas, ingredientes, equipamentos e tempos', 'ficha'],
     ['custos', 'MER - Parâmetros de Custo', 'Horas por mês, encargos, preço do kWh e do gás', 'cifrao'],
@@ -57,6 +60,8 @@
   const voltarPatrimonio = () => menuBack(4, 'Cadastros Geral')();
 
   function registrar(nome, abrir) { telas[nome] = abrir; }
+  // Tela nova (React, /novo/): a seta "Voltar" de lá volta para cá.
+  registrar('ficha-produto', () => location.assign('/novo/fichas?volta=' + encodeURIComponent(location.pathname + location.search + location.hash)));
   function abrir(nome, ...args) {
     const t = telas[nome];
     if (t) return t(...args);

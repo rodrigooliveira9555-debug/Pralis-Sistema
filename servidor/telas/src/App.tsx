@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { rotaDoCaminho } from "./navegacao";
+import { Fichas } from "./paginas/Fichas";
 import { Inicio } from "./paginas/Inicio";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { TiposProcesso } from "./paginas/TiposProcesso";
@@ -9,6 +10,7 @@ import { ProvedorSessao } from "./sessao/sessao";
 const ROTAS: Record<string, ComponentType> = {
   "": Inicio,
   "tipos-processo": TiposProcesso,
+  fichas: Fichas,
 };
 
 export function App() {

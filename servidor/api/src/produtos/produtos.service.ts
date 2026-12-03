@@ -152,22 +152,29 @@ function colunas(entrada: ProdutoCriacao) {
 // Código interno gerado AQUI, com a linha de produtos_codigo travada: dois aparelhos ao mesmo tempo não repetem.
 export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
   exigirEditar(perfil);
-  const empresaId = perfil.empresa.id;
-  const id = await banco.transaction(async (tx) => {
-    const ultimo = await travarUltimoCodigo(tx, empresaId, ULTIMO_CODIGO_DE_PRODUTO);
-    const proximo = ultimo + 1;
-    if (proximo >= FAIXA_PRODUTO) throw new ErroDominio("Faixa de código interno de produto esgotada", 409, "CODIGO_ESGOTADO");
-    const codigoInterno = String(proximo).padStart(5, "0");
-    const novoId = "p-" + randomUUID();
-    const c = colunas(entrada);
-    const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx));
-    // Código de barras vazio recebe o código interno (regra do app de produtos).
-    await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...c, ...origem, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
-    await gravarUltimoCodigo(tx, empresaId, proximo);
-    return novoId;
-  });
+  const id = await banco.transaction((tx) => criarNaTransacao(tx, perfil, entrada));
   return obter(perfil, id);
 }
+
+/** Cria o produto dentro de uma transação que já existe (a Ficha cria o produto e a regra de pedido juntos). Devolve o id. */
+export async function criarNaTransacao(tx: TransacaoBanco, perfil: PerfilSessao, entrada: ProdutoCriacao) {
+  exigirEditar(perfil);
+  const empresaId = perfil.empresa.id;
+  const ultimo = await travarUltimoCodigo(tx, empresaId, ULTIMO_CODIGO_DE_PRODUTO);
+  const proximo = ultimo + 1;
+  if (proximo >= FAIXA_PRODUTO) throw new ErroDominio("Faixa de código interno de produto esgotada", 409, "CODIGO_ESGOTADO");
+  const codigoInterno = String(proximo).padStart(5, "0");
+  const novoId = "p-" + randomUUID();
+  const c = colunas(entrada);
+  const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx));
+  // Código de barras vazio recebe o código interno (regra do app de produtos).
+  await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...c, ...origem, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
+  await gravarUltimoCodigo(tx, empresaId, proximo);
+  return novoId;
+}
+/** Papel na produção de cada grupo da empresa (para a Ficha achar o grupo do fabricado). */
+export const papeisDosGruposDa = (empresaId: string, executor?: Parameters<typeof arvoreDeGrupos>[1]) => papeisDe(empresaId, executor);
+export { exigirEditar as exigirEditarProdutos };
 
 export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoEdicao) {
   exigirEditar(perfil);

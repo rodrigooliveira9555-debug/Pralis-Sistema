@@ -294,6 +294,29 @@
     });
   }
 
+  /*
+   * Ficha do Produto (passo 4): a Ficha (tela nova, /novo/fichas) abre aqui o cadastro do produto para as Etapas 2 a 4 (Loja,
+   * Promoção e Fiscal; P-72 resposta 8, opção a — um caminho só): /index.html?produto=<id>. O parâmetro sai do endereço ao abrir,
+   * para recarregar a página não abrir o produto de novo.
+   */
+  function abrirPeloEndereco() {
+    const id = new URLSearchParams(location.search).get('produto');
+    if (!id) return;
+    const url = new URL(location.href);
+    url.searchParams.delete('produto');
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    (async () => {
+      const P = window.CicluzProdutos;
+      if (P && P.conectado()) { try { await P.atualizar(); } catch (e) { /* segue com o resumo guardado */ } }
+      let p = S.produto(id);
+      if (!p && P && P.conectado()) { try { p = await P.obter(id); } catch (e) { p = null; } }
+      if (!p) { U.avisar('Produto não encontrado.'); return; }
+      abrir();
+      PF.editarProduto(p, render);
+    })();
+  }
+  setTimeout(abrirPeloEndereco, 0);
+
   window.CicluzComprasProdutos = { abrir, pendencias, render };
   /** Baixa a planilha (CSV) dos preços por canal dos produtos ativos. */
   function exportarPrecosCanal() {

@@ -339,10 +339,246 @@ textarea:focus-visible {
   gap: 6px;
 }
 
+/* Avisos e dicas embaixo do campo */
+.campo-aviso {
+  color: var(--erro);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.campo-dica {
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.rotulo-forte {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Blocos e etapas do formulário */
+.bloco {
+  display: grid;
+  gap: 16px;
+}
+
+.etapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.etapa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.etapa-numero {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--borda);
+  color: var(--superficie);
+  font-weight: 700;
+}
+
+.etapa-atual {
+  border-color: var(--cor-origem-texto);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.etapa-atual .etapa-numero,
+.etapa-feita .etapa-numero {
+  background: var(--cor-origem);
+  color: #fff;
+}
+
+/* Escolha em cartões (rádio): o cartão inteiro é tocável, com o círculo de marcar do próprio navegador. */
+.escolha {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.escolha-opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+
+.cartao {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: var(--campo-altura);
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.cartao:has(input:checked) {
+  border-color: var(--cor-origem-texto);
+  box-shadow: inset 0 0 0 1px var(--cor-origem-texto);
+}
+
+.cartao input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--cor-origem);
+}
+
+.cartao-desabilitado {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cartao-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.cartao-texto small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+/* Interruptor sim/não */
+.interruptor-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--campo-altura);
+  padding: 0 14px 0 6px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto);
+  font: 600 14px var(--ui-font);
+  cursor: pointer;
+}
+
+.interruptor-bola {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--borda);
+}
+
+.interruptor[aria-checked="true"] {
+  border-color: var(--cor-origem);
+}
+
+.interruptor[aria-checked="true"] .interruptor-bola {
+  background: var(--cor-origem);
+}
+
+/* Utensílios do produto */
+.linha-utensilio {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.marcar input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cor-origem);
+}
+
+/* Foto */
+.foto-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.foto-previa {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.escondido {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-origem-texto);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .carregando {
   margin: 24px;
   color: var(--texto-suave);
   font-size: 13px;
+}
+
+/* Celular: o rodapé precisa caber inteiro (Voltar/Avançar, tema e Sair). O nome de quem está logado sai daqui no celular. */
+@media (max-width: 479px) {
+  .tela-rodape .usuario {
+    display: none;
+  }
+
+  .tela-rodape .botao {
+    padding: 0 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

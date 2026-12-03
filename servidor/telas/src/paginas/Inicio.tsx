@@ -5,6 +5,11 @@ import { useSessao } from "../sessao/sessao";
 // Página inicial de /novo/: a lista das telas novas, que cresce conforme elas chegam.
 const TELAS = [
   {
+    rota: "fichas",
+    titulo: "Ficha do Produto",
+    detalhe: "O produto fabricado nasce aqui: identidade, como fica pronto e como se pede",
+  },
+  {
     rota: "tipos-processo",
     titulo: "Tipos de processo",
     detalhe: "Como o produto fica pronto (assa, frita, cozinha…), usado pelo Patrimônio e pela Ficha do Produto",

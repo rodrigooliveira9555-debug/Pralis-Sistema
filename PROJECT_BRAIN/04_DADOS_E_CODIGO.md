@@ -189,6 +189,17 @@
   [{ id, nome, localId (nó da árvore), empresaId (Configurações › Empresa), modelo ('unificada' | 'individual'), atende: [empresaId], ativo }]`
   e `parametros.regrasVinculo: { vinculo: 'transferencia' | 'compra_venda' | '' }`; a configuração do produto ganhou `localProducaoId` e
   **deixou de guardar** `estoqueMin`/`estoqueMax` (a Produção lê os do produto no Compras). Tela: `dist/producao/telas-locais.js`.
+- **Ficha do Produto, Etapa 1 (passo 4, 02/12/2026; migration `0026_fichas_etapa1`):**
+  - **Tabelas:**
+    - `produtos_regra_pedido`, 1 por fabricado: processo, equipamento principal, montado (base do estoque ou base feita na hora), unidade, mínimo e utensílio padrão, múltiplos, máximo, capacidade por hora, modelo de pedido, modo do estoque, janela e horário limite;
+    - `produtos_utensilios`: quanto cabe em cada utensílio.
+  - **Estoque mín./máx. (E1.31):** NÃO é coluna. Fica no produto (`dados.estoqueMin/estoqueMax`), fonte única.
+  - **API:** `/api/fichas` (`servidor/api/src/fichas/`). O produto, a regra e os utensílios são gravados numa transação só.
+  - **Grupo do produto:** o de fabricação do papel, automático (Zé, 02/12/2026). O subgrupo é escolhido na Etapa 2.
+  - **Tela:** React, em `/novo/fichas` (`servidor/telas/src/paginas/FichaForm.tsx`).
+    - Cartão "MER - Ficha do Produto" em Cadastros Geral Produção.
+    - As Etapas 2 a 4 abrem o cadastro antigo por `/index.html?produto=<id>`.
+  - **MER - Produtos da Produção:** a tela antiga sai no passo 5. Os passos 4 e 5 são publicados juntos.
 - **Origem do produto (passo 3 da Ficha do Produto, 02/12/2026; migration `0025_produtos_origem`):**
   - **Colunas novas em `produtos`:** `origem` (comprado | fabricado), `papel_producao` (final | base, só no fabricado; não existe "ambos"), `situacao_ficha` (pendente | completa, só no fabricado; CHECK no banco) e os pontos de vínculo `setor_responsavel_id` / `cargo_responsavel_id` (Gestão de Pessoas, a criar).
   - **Regra (no servidor):** a origem sai do GRUPO do produto, pelo id. O grupo traz a marca `papelProducao` no documento `cicluz-financial-hierarchy-v1` › `mercadorias[]`.
