@@ -134,7 +134,13 @@ ok(criado && criado.codigoInterno === '13214' && criado.codigoBarras === '13214'
 /* ---------- 4b) Ficha do Produto, passo 3: grupos renomeados, origem pelo grupo e o "!" de dado fora da regra ---------- */
 const arvore = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1')).mercadorias.find((g) => g.id === 'g10'));
 ok(arvore.name === 'FAB. PRÓPRIA PROD FINAL' && arvore.papelProducao === 'final', 'grupo FAB. PRÓPRIA renomeado para FAB. PRÓPRIA PROD FINAL e marcado como final, mesmo id');
-const fabricado = await p.evaluate(() => CicluzSync.api('/produtos', { metodo: 'POST', corpo: { nome: 'BROA', descricao: 'BROA', tipo: 'transformacao', status: 'ativo', liberadoCompra: true, calculoAutomatico: false, grupoId: 'g10', subgrupoId: 'g10s0', dados: {} } }));
+// Passo 6: o cadastro de produtos não cria fabricado (nasce na Ficha); o que já existia no grupo de fabricação chega pela transferência.
+const recusado = await p.evaluate(() => CicluzSync.api('/produtos', { metodo: 'POST', corpo: { nome: 'BROA', descricao: 'BROA', tipo: 'transformacao', status: 'ativo', liberadoCompra: true, calculoAutomatico: false, grupoId: 'g10', subgrupoId: 'g10s0', dados: {} } }).then(() => 'criou', (e) => e.message));
+ok(/nasce na Ficha/.test(recusado), 'cadastro de produtos recusa criar fabricado: ' + recusado);
+const fabricado = await p.evaluate(async () => {
+  await CicluzSync.api('/produtos/transferencia', { metodo: 'POST', corpo: { produtos: [{ id: 'p-broa', codigoInterno: '13300', nome: 'BROA', descricao: 'BROA', tipo: 'transformacao', status: 'ativo', liberadoCompra: true, calculoAutomatico: false, grupoId: 'g10', subgrupoId: 'g10s0', dados: {} }], maiorCodigo: 0 } });
+  return CicluzSync.api('/produtos/item/p-broa');
+});
 ok(fabricado.origem === 'fabricado' && fabricado.papelProducao === 'final' && fabricado.situacaoFicha === 'pendente', 'produto do grupo de fabricação sai fabricado final com a ficha pendente');
 const alerta = linhaProduto('PRODUTO 13001').locator('.compras-alerta-regra');
 ok(await alerta.count() === 1 && (await alerta.getAttribute('aria-label')).includes('nome com número'), 'lista mostra o "!" no produto com número no nome');

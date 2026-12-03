@@ -16,7 +16,9 @@
     'grupoId', 'subgrupoId', 'localId', 'custo', 'margem', 'precoVenda', 'auto', 'versao', 'appId', 'appLojaId', 'semGrupo', 'semLocal',
     'saldo', 'vendas3m', 'compras3m', 'lucro3m', 'arquivado', 'origemApp',
     // Ficha do Produto, passo 3: origem e papel saem do grupo, no servidor; os alertas são calculados lá.
-    'origem', 'papelProducao', 'situacaoFicha', 'setorResponsavelId', 'cargoResponsavelId', 'nomeComNumero', 'barrasRepetido'];
+    'origem', 'papelProducao', 'situacaoFicha', 'setorResponsavelId', 'cargoResponsavelId', 'nomeComNumero', 'barrasRepetido',
+    // Passo 6: locais de venda (ids dos balcões e vitrines do Patrimônio, em ordem), numa tabela própria no servidor.
+    'locaisVendaIds'];
 
   const perfil = () => window.CicluzSessao && window.CicluzSessao.perfil;
   const conectado = () => { const p = perfil(); return Boolean(p && p.usuarioId && p.usuarioId !== 'local' && window.CicluzSync && window.CicluzSync.api); };
@@ -46,6 +48,7 @@
       origem: r.origem || 'comprado', papelProducao: r.papelProducao || null, situacaoFicha: r.situacaoFicha || null,
       setorResponsavelId: r.setorResponsavelId || null, cargoResponsavelId: r.cargoResponsavelId || null,
       nomeComNumero: Boolean(r.nomeComNumero), barrasRepetido: Boolean(r.barrasRepetido),
+      locaisVendaIds: Array.isArray(r.locaisVendaIds) ? r.locaisVendaIds : [],
     };
   }
   /** Dinheiro com no máximo 2 casas: só tira o ruído de ponto flutuante; valor com mais casas é recusado (nunca arredonda calado). */
@@ -67,6 +70,8 @@
       custo: dinheiro(p.custo, 'Custo'), margem: p.margem == null || p.margem === '' ? null : Math.round(Number(p.margem) * 1e6) / 1e6,
       precoVenda: dinheiro(p.precoVenda, 'Preço de venda'), calculoAutomatico: Boolean(p.auto), dados,
       setorResponsavelId: p.setorResponsavelId || null, cargoResponsavelId: p.cargoResponsavelId || null,
+      // Sem a lista (produto que nunca a teve no aparelho), o servidor mantém a que tem.
+      ...(Array.isArray(p.locaisVendaIds) ? { locaisVendaIds: p.locaisVendaIds } : {}),
     };
   }
 
