@@ -1167,6 +1167,18 @@ label.botao {
   color: var(--alerta);
 }
 
+/* DES - Parâmetros do DP: o valor que vale hoje fica à direita do nome, com a data e o aviso de mudança agendada */
+.parametro-dp-valor {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  text-align: right;
+}
+
+.parametro-dp-valor small {
+  font-size: 12px;
+}
+
 .leitor-video {
   width: 100%;
   border-radius: 10px;

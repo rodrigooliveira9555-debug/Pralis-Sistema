@@ -1,5 +1,14 @@
 # CICLUZ — referência de interface
 
+## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02)
+Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". Por isso o cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. É tela nova em React (`/novo/parametros-dp`). O cartão abre com `?volta=` e a seta volta para o menu. No menu, o alvo `novo:<rota>` abre qualquer tela nova.
+- **Tela:** é uma lista por grupo (Ponto · Aviso de ausência · Reincidência de ocorrências · Uniformes). Cada linha mostra o nome e a ajuda à esquerda, e à direita o valor de hoje com "desde dd/mm/aaaa", ou "padrão · fonte". Quando há mudança agendada, aparece "Muda para X em dd/mm/aaaa" na cor de alerta. Os percentuais de uniforme levam "Validar com o contador". Botão **Mudar** (ou **Histórico** para quem só vê).
+- **Janela:** o histórico vem primeiro (vigências, do mais novo ao padrão, com motivo, quem gravou e quando). Embaixo fica **Nova vigência**: Valor · A partir de · Motivo. Os botões são **Cancelar · Salvar** e Enter não salva. A data é hoje ou depois, porque o passado não muda; o banco também barra. Uma mudança agendada tem **Cancelar mudança**, com confirmação **Sim, cancelar / Manter** em vermelho. A vigência que já começou não se apaga.
+- **Permissão:** quem tem `dp_parametros_editar` edita, quem tem "Ver colaboradores" só vê, e sem acesso aparece uma mensagem dizendo o que pedir.
+- **Dados:** tabela `dp_parametros` (migração 0031), com cada mudança registrada em `auditoria` (0030). Os padrões ficam em `shared/src/dp/parametros.ts`.
+- **Pendente (decisão):** DES - Ponto Eletrônico Importação ainda tem a sua **Tolerância (min)** local (`cicluz-ponto-tolerancia`). Vai passar a ler a "Tolerância por marcação" daqui.
+- Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/parametros-dp-telas.mjs`).
+
 ## DES - Área / Setor: "Local" sai do nome; ícone da área invertido (30/11/2026, Rodrigo — VERSÃO VIGENTE)
 Decisão do Rodrigo. **Supera** os nomes "Local" e "Sublocal" e o título "DES - Área / Setor / Local" em todo o sistema (os textos mais antigos deste arquivo e do PROJECT_BRAIN que dizem Local / Sublocal leem-se Subsetor).
 - **Níveis:** Área › Setor › Subsetor › Subsetor (o 3º e o 4º nível se chamam Subsetor). Só muda o nome que aparece; os dados gravados (`cicluz-location-tree-v1`, ids, níveis) **não mudam**. Tela e cartão: **DES - Área / Setor**; janela de escolha e campos: **"Áreas e setores"**; busca "Buscar área, setor ou subsetor". Campos de estoque escolhidos na árvore: "Setor de estoque". Ficam com o nome "local" o que é outra coisa: "Local do patrimônio", "Local de venda", "Local de exposição".
