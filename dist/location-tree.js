@@ -89,7 +89,9 @@ function definirCargosDaArea(id,ids){const n=acharNoPorId(id);if(!n)return false
    ou sublocal vira um posto SEM horário no mesmo lugar. Nada é apagado. */
 const FLAG_POSTOS='cicluz-organograma-real-v1';
 function novoIdLugar(){return crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
-const postoNovo=cargoId=>({id:'pt-'+novoIdLugar(),cargoId:String(cargoId),horarioId:'',contratacao:'clt',pagamento:'mensalista'});
+const postoNovo=cargoId=>({id:'pt-'+novoIdLugar(),cargoId:String(cargoId),horarioId:'',contratacao:'clt',pagamento:'mensalista',vagas:1});
+/* Vagas previstas do posto (DP bloco 03b, Marco 03/12/2026): inteiro de 0 a 99; posto gravado antes conta 1. */
+const vagasDe=p=>Number.isInteger(p&&p.vagas)&&p.vagas>=0&&p.vagas<=99?p.vagas:1;
 function nivelDe(id,lista=tree,nivel=1){for(const n of lista){if(n.id===id)return nivel;const f=nivelDe(id,n.children||[],nivel+1);if(f)return f}return 0}
 function paiDe(id,lista=tree,pai=null){for(const n of lista){if(n.id===id)return pai;const f=paiDe(id,n.children||[],n);if(f!==undefined)return f}return undefined}
 const cargoIdsDosPostos=postos=>[...new Set(postos.map(p=>String(p.cargoId)).filter(Boolean))];
@@ -101,7 +103,7 @@ migrarPostos();
 /** Postos do lugar (cópia). */
 function postosDe(id){return structuredClone(acharNoPorId(id)?.postos||[])}
 /** Grava os postos do setor ou subsetor e refaz cargoIds. A área não recebe posto. */
-function definirPostos(id,postos){const n=acharNoPorId(id);if(!n||nivelDe(id)<2)return false;const antes={postos:n.postos,cargoIds:n.cargoIds};n.postos=postos.map(p=>({id:p.id||'pt-'+novoIdLugar(),cargoId:String(p.cargoId),horarioId:p.horarioId||'',contratacao:p.contratacao||'clt',pagamento:p.pagamento||'mensalista'}));n.cargoIds=cargoIdsDosPostos(n.postos);if(gravarArvore())return true;Object.assign(n,antes);return false}
+function definirPostos(id,postos){const n=acharNoPorId(id);if(!n||nivelDe(id)<2)return false;const antes={postos:n.postos,cargoIds:n.cargoIds};n.postos=postos.map(p=>({id:p.id||'pt-'+novoIdLugar(),cargoId:String(p.cargoId),horarioId:p.horarioId||'',contratacao:p.contratacao||'clt',pagamento:p.pagamento||'mensalista',vagas:vagasDe(p)}));n.cargoIds=cargoIdsDosPostos(n.postos);if(gravarArvore())return true;Object.assign(n,antes);return false}
 /** Lugares em lista (área, setor, subsetor), na ordem do cadastro, com nível, pai, cor e postos. */
 function lugares(){const out=[];const andar=(lista,nivel,pai)=>lista.forEach(n=>{const x={id:n.id,nome:n.name,sigla:abbreviation(n.sigla||n.name)||'?',cor:(pai&&pai.cor)||n.color||colors[0],nivel,nivelNome:levels[nivel-1],paiId:pai?pai.id:null,inativo:!!n.inactive||!!(pai&&pai.inativo),fora:!!n.foraDoOrganograma,cargoIds:[...(n.cargoIds||[])],postos:structuredClone(n.postos||[])};out.push(x);andar(n.children||[],nivel+1,x)});andar(tree,1,null);return out}
 /** Abre a janela do cadastro para criar (paiId = onde; sem paiId = área) ou editar (id) um lugar; aoSalvar recebe o id do lugar gravado. */

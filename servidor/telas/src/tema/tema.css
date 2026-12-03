@@ -1179,10 +1179,316 @@ label.botao {
   font-size: 12px;
 }
 
+/* DES - Quadro de Lotação: quatro números no topo e, em cada posto, "3 de 4" com o medidor (enche da esquerda ao abrir) e a situação */
+.lotacao-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.lotacao-numero {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+  background: var(--superficie);
+}
+
+.lotacao-numero strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lotacao-numero small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.lotacao-numero-alerta strong {
+  color: var(--alerta);
+}
+
+.lotacao-valor {
+  display: grid;
+  grid-template-columns: auto 96px auto;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lotacao-medidor {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--borda) 30%, transparent);
+}
+
+.lotacao-medidor > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sucesso);
+  transform-origin: left center;
+  animation: lotacao-encher 520ms var(--ease-saida) both;
+}
+
+.lotacao-medidor[data-situacao="falta"] > span,
+.lotacao-medidor[data-situacao="acima"] > span {
+  background: var(--alerta);
+}
+
+@keyframes lotacao-encher {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 479px) {
+  .lotacao-valor {
+    grid-template-columns: auto 1fr auto;
+    width: 100%;
+  }
+}
+
 .leitor-video {
   width: 100%;
   border-radius: 10px;
   background: #000;
+}
+
+/* DES - API Dados Contábeis TNP / Contabilidade Conplus: abas, registros do layout em blocos que abrem e fecham, a grade de
+   campos (uma coluna no celular, até quatro no computador), a conferência e a prévia do arquivo. */
+.conplus-abas {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.conplus-aba {
+  flex: none;
+  min-height: var(--campo-altura);
+  padding: 0 14px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto);
+  font: 600 14px/1 var(--ui-font);
+  cursor: pointer;
+}
+
+.conplus-aba-ativa {
+  border-color: var(--cor-origem);
+  background: var(--cor-origem);
+  color: #fff;
+}
+
+.conplus-acoes .botao,
+.conplus-cartao .botao {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.conplus-cartao {
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+}
+
+.conplus-linha-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px 12px;
+  margin: 0 0 12px;
+}
+
+.conplus-formulario {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.conplus-registro {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+  background: var(--superficie);
+}
+
+.conplus-registro > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.conplus-registro > summary::-webkit-details-marker {
+  display: none;
+}
+
+.conplus-registro[open] > summary {
+  border-bottom: 1px solid var(--borda);
+}
+
+.conplus-registro > :not(summary) {
+  margin: 12px;
+}
+
+.conplus-registro-sigla {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--cor-origem);
+  color: #fff;
+  font-weight: 700;
+}
+
+.conplus-registro-nome {
+  flex: 1 1 140px;
+  font-weight: 600;
+}
+
+.conplus-registro-meta {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.conplus-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 10px 12px;
+}
+
+.conplus-faixa-titulo {
+  display: grid;
+  gap: 2px;
+  grid-column: 1 / -1;
+  padding-top: 8px;
+  border-top: 1px dashed var(--borda);
+}
+
+.conplus-campo .rotulo {
+  overflow-wrap: anywhere;
+}
+
+.conplus-campo .campo-dica,
+.conplus-campo .campo-aviso {
+  min-height: 1.3em;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.conplus-campo-fixo {
+  border-style: dashed;
+  color: var(--texto-suave);
+}
+
+.conplus-campo-erro input,
+.conplus-campo-erro select {
+  border-color: var(--erro);
+}
+
+.conplus-apontamentos {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.conplus-apontamentos-erro {
+  color: var(--erro);
+}
+
+.conplus-apontamentos-alerta {
+  color: var(--alerta);
+}
+
+.conplus-apontamentos .link {
+  text-align: left;
+}
+
+.conplus-prontidao {
+  margin: 0 0 16px;
+}
+
+.conplus-prontidao-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+
+.conplus-prontidao-bloco {
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+}
+
+.conplus-previa-linhas {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+
+.conplus-previa-linhas code,
+.conplus-tabela code {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.conplus-previa-meta {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.conplus-colar {
+  width: 100%;
+  font:
+    14px/1.4 ui-monospace,
+    monospace;
+}
+
+.conplus-tabela-rolagem {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.conplus-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.conplus-tabela th,
+.conplus-tabela td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  vertical-align: top;
+}
+
+.conplus-tabela-erro td {
+  color: var(--erro);
 }
 
 /* Celular: o rodapé precisa caber inteiro (Voltar/Avançar, tema e Sair). O nome de quem está logado sai daqui no celular. */

@@ -88,9 +88,10 @@ const perfis: Projetor = {
   }
 };
 
+// versaoRegra 2 (03/12/2026, DP bloco 03b): a leitura passou a montar também os postos com as vagas previstas.
 const locais: Projetor = {
   assunto: "locais",
-  versaoRegra: 1,
+  versaoRegra: 2,
   chaves: ["cicluz-location-tree-v1"],
   async projetar(tx, empresaId, valores) {
     await substituirLocais(tx, empresaId, lerLocais(lerJson(valores.get("cicluz-location-tree-v1"), "Locais")));
