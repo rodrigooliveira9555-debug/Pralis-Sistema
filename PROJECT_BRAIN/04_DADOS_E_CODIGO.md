@@ -447,6 +447,21 @@ estavam em `cicluz-jornadas-v1` ficam lá congelados, como cópia. No servidor, 
 `dp_parametros_editar`. **Em aberto (decisão do Rodrigo):** o 12x36 é gravado com os 7 dias como possíveis (a tabela repete isso); os horários de
 exemplo `hr-exemplo-*` têm o mesmo id em todo aparelho (o primeiro que subir vale para todos).
 
+## Cadastro de cargos (03/12/2026, DP bloco 03d)
+A tela React **DES - Cargos C/Salários** (`/novo/cargos`) grava nos mesmos documentos que o site lê em `jobsCurrent()`: `cicluz-cargos-v1`
+(cargos cadastrados, chave `local:<posição>`) e `cicluz-cargos-referencia-v1` (`{ "<i>": { data, deleted } }` por cima do catálogo de 32,
+chave `ref:<i>`), pelo `PUT /api/documentos` com a versão lida (409 = outro aparelho gravou antes). O catálogo sai de
+`db/dados/cargos-referencia.json` por `GET /api/dp/cargos-referencia` (com login). Sem migration. Regras puras em `shared/src/dp/cargos.ts`
+(`Cargos`), testadas em `tests/unidade/dp-cargos.test.ts`; só a tela as aplica, porque o documento é livre.
+- **A posição é a chave do salário** (`cicluz-salarios-vigencias-v1` guarda `key: "local:N"` + nome). Por isso (decisão do Marco, 03/12/2026):
+  cargo novo vai para o **fim** do array e **excluir vira desativar** (`inativo: true` no cadastrado; `deleted: true` no de referência). Antes,
+  o cargo novo entrava no começo (`unshift`) e a exclusão tirava do meio (`splice`): os dois deslocavam a chave dos outros e o salário se perdia.
+- Desativado fica no documento e sai de `jobsCurrent()` (site) e de `/api/cargos` (projeção `estrutura`, que agora pula `inativo` sem mudar as
+  chaves). Postos e pessoas ligam pelo id do cargo (UUID ou `ref:N`), não pela posição.
+- Nome repetido entre os ativos é recusado (Pessoas e Horas extras escolhem o cargo pelo nome). A tela não mexe no `valor`/`ano` da ficha
+  (salário de referência antigo); o salário vigente vem só da Atualização Salários.
+- **Atenção (já existia):** os documentos de cargos são lidos por qualquer conta e trazem o `valor` da ficha; o catálogo de referência também.
+
 ## Reajuste coletivo de salários (03/12/2026, DP bloco 03c)
 A tela React **DES - Atualização Salários Dissídio Coletivo** (`/novo/reajuste-salarios`) grava no mesmo documento de sempre,
 `cicluz-salarios-vigencias-v1` (`[{ start, note, values: [{ key, nome, valor }] }]`), pelo `PUT /api/documentos` com a versão lida (409 = outro
