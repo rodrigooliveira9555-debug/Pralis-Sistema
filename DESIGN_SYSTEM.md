@@ -586,7 +586,7 @@ Pedido do Rodrigo. **No cadastro de cliente pessoa física não existe mais "Dat
 - Cada produto é um cartão `.produto` (seleção, foto, nome com "!" e bolinhas, código · marca · grupo e o vínculo que falta, colunas, situação, Editar e Inativar) — no computador, uma linha. Selo da compra quebra linha em vez de vazar. Bolinhas com as cores do Compras (vende verde `#157f3c`, compra amarelo `#d4a106`, lucro azul `#2563eb`).
 - Lista contínua: 30 por vez, mais ao chegar no fim (com o botão "Mostrar mais" para teclado e leitor de tela).
 - Conferido em 320/390/1024, claro e escuro (`tests/produtos-servidor-navegador.mjs`).
-- **Limite:** a lista nova precisa do servidor; sem internet ela avisa "Sem conexão com o servidor" (as outras telas do Compras seguem com o resumo guardado no aparelho).
+- **Sem internet** (como a lista antiga): mostra os ativos guardados no aparelho com o aviso `.aviso-alerta.sem-conexao` (de quando é a lista + "Tentar de novo"); Inativos, Importar, Revincular e Inativar ficam desligados.
 
 ## MER - Produtos — cadastro em 5 etapas e lista em linhas (17/11/2026)
 Pedido do Rodrigo. Só o layout mudou; campos, regras e o que é salvo são os mesmos.

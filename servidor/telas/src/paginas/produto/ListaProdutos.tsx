@@ -47,6 +47,14 @@ const colunasSalvas = (): Coluna[] => {
   }
   return COLUNAS.map(([c]) => c);
 };
+/** " (de 03/12/26 às 14:05)": de quando é a lista guardada no aparelho (datas DD/MM/AA do sistema). */
+function dataDoAparelho(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const dia = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return ` (de ${dia} às ${hora})`;
+}
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível falar com o servidor.";
 
@@ -105,6 +113,8 @@ export function ListaProdutos() {
   }, [verInativos, busca, buscarInativos]);
 
   const dados = carga.situacao === "pronta" ? carga.dados : null;
+  // Sem conexão: a lista é a guardada no aparelho; o que grava (e os inativos, que só o servidor tem) fica desligado.
+  const semConexao = dados?.guardadoEm ?? null;
   const ativos = useMemo(
     () => (dados ? ordenarRecentes(dados.ativos.filter((p) => casaBusca(p, busca))) : []),
     [dados, busca],
@@ -258,6 +268,7 @@ export function ListaProdutos() {
           <button
             type="button"
             className="botao"
+            disabled={Boolean(semConexao)}
             onClick={() => {
               setVerInativos(!verInativos);
               setLimite(LOTE);
@@ -280,6 +291,7 @@ export function ListaProdutos() {
                 type="button"
                 className="botao"
                 aria-label="Importar do app de produtos"
+                disabled={Boolean(semConexao)}
                 onClick={() => setImportando(true)}
               >
                 Importar
@@ -288,6 +300,7 @@ export function ListaProdutos() {
                 type="button"
                 className="botao"
                 aria-label="Revincular grupo e local"
+                disabled={Boolean(semConexao)}
                 onClick={() => void revincular()}
               >
                 Revincular
@@ -307,6 +320,17 @@ export function ListaProdutos() {
           </details>
         </div>
       </div>
+      {semConexao ? (
+        <div className="aviso aviso-alerta sem-conexao" role="status">
+          <p>
+            Sem conexão com o servidor: mostrando os produtos ativos guardados neste aparelho
+            {dataDoAparelho(semConexao)}. Inativos, inativar, importar e revincular precisam de conexão.
+          </p>
+          <button type="button" className="botao" onClick={() => void recarregar()}>
+            Tentar de novo
+          </button>
+        </div>
+      ) : null}
       {aviso ? (
         <p
           className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
@@ -328,7 +352,12 @@ export function ListaProdutos() {
           <button type="button" className="botao" onClick={() => setSelecionados(new Set())}>
             Limpar seleção
           </button>
-          <button type="button" className="botao botao-perigo" onClick={() => setConfirmar([...selecionados])}>
+          <button
+            type="button"
+            className="botao botao-perigo"
+            disabled={Boolean(semConexao)}
+            onClick={() => setConfirmar([...selecionados])}
+          >
             Inativar selecionados
           </button>
         </div>
@@ -491,6 +520,7 @@ export function ListaProdutos() {
                           type="button"
                           className="botao botao-perigo"
                           aria-label={`Inativar ${p.nome}`}
+                          disabled={Boolean(semConexao)}
                           onClick={() => setConfirmar([p.id])}
                         >
                           Inativar

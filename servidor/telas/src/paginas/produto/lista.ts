@@ -1,9 +1,10 @@
 import { ProdutoRegras, type GrupoParaCasar, type PaginaProdutos, type ProdutoResposta } from "@cicluz/shared";
-import { chamarApi } from "../../api/cliente";
+import { chamarApi, ErroApi } from "../../api/cliente";
 
 // MER - Produtos, a lista (tela nova em React; substitui dist/compras/telas-produto-lista.js): o que ela lê e as contas de cada linha.
 // Ativos: o resumo do servidor (/api/produtos/resumo). Inativos: a listagem paginada do servidor. O estado da loja (saldo e números
 // dos últimos 3 meses), o catálogo de fornecedores e o preço-base ficam no documento do Compras (cicluz-compras-v1), só leitura aqui.
+// Sem conexão, os ativos e os documentos vêm do que o site guarda no aparelho (só leitura; gravar precisa do servidor).
 
 export const LOTE = 30;
 export type Estado = { saldo: number; vendas3m: number; compras3m: number; lucro3m: number };
@@ -17,6 +18,8 @@ export type DadosDaLista = {
   comFornecedor: Set<string>;
   referencia: Map<string, number>;
   bolinhas: { vende: Set<string>; compra: Set<string>; lucro: Set<string> };
+  /** Sem conexão: a lista é a guardada no aparelho, desta data (ISO). Com conexão: null. */
+  guardadoEm: string | null;
 };
 
 type Documento = { chave: string; valor: string; versao: number };
@@ -31,17 +34,89 @@ const ler = (docs: Documento[], chave: string): unknown => {
 type NoBruto = { id?: unknown; name?: unknown; active?: unknown; children?: unknown };
 const lista = (v: unknown): NoBruto[] => (Array.isArray(v) ? (v as NoBruto[]) : []);
 
+const CHAVES = ["cicluz-financial-hierarchy-v1", "cicluz-location-tree-v1", "cicluz-compras-v1"];
+/** Resumo dos ativos que o site guarda no aparelho (dist/compras/produtos-api.js), no formato do site. Só leitura aqui. */
+const CHAVE_RESUMO_DO_SITE = "cicluz-produtos-resumo-v1";
+
+/**
+ * Do servidor; sem conexão, do que o site guardou neste aparelho (o resumo dos ativos e os documentos sincronizados), como a lista
+ * antiga fazia. `guardadoEm` diz que a lista é a do aparelho e de quando ela é.
+ */
 export async function carregar(): Promise<DadosDaLista> {
-  const chaves = ["cicluz-financial-hierarchy-v1", "cicluz-location-tree-v1", "cicluz-compras-v1"].join(",");
-  const [resumo, { documentos }] = await Promise.all([
-    chamarApi<{ produtos: ProdutoResposta[] }>("/produtos/resumo"),
-    chamarApi<{ documentos: Documento[] }>(`/documentos?chaves=${encodeURIComponent(chaves)}`),
-  ]);
-  const hierarquia = ler(documentos, "cicluz-financial-hierarchy-v1") as {
+  try {
+    const [resumo, { documentos }] = await Promise.all([
+      chamarApi<{ produtos: ProdutoResposta[] }>("/produtos/resumo"),
+      chamarApi<{ documentos: Documento[] }>(`/documentos?chaves=${encodeURIComponent(CHAVES.join(","))}`),
+    ]);
+    return montar(resumo.produtos, (chave) => ler(documentos, chave), null);
+  } catch (e) {
+    const guardado = e instanceof ErroApi && e.status === 0 ? doAparelho() : null;
+    if (!guardado) throw e;
+    return guardado;
+  }
+}
+
+function lerDoAparelho(chave: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(chave) ?? "null") as unknown;
+  } catch {
+    return null;
+  }
+}
+function doAparelho(): DadosDaLista | null {
+  const resumo = lerDoAparelho(CHAVE_RESUMO_DO_SITE) as { ativado?: unknown; em?: unknown; produtos?: unknown } | null;
+  if (!resumo?.ativado || !Array.isArray(resumo.produtos)) return null;
+  const em = typeof resumo.em === "string" ? resumo.em : "";
+  const produtos = (resumo.produtos as Record<string, unknown>[]).map((p) => doFormatoDoSite(p, em));
+  return montar(produtos, lerDoAparelho, em || "sem data");
+}
+
+/** Produto do resumo do site (o deApi de produtos-api.js) de volta ao formato da API, para a lista mostrar igual. */
+const texto = (v: unknown) => (v == null || v === "" ? null : String(v));
+export function doFormatoDoSite(p: Record<string, unknown>, em: string): ProdutoResposta {
+  const dados = Object.fromEntries(Object.entries(p).filter(([k, v]) => !FORA_DE_DADOS.includes(k) && v !== undefined));
+  const papel = p["papelProducao"];
+  const ficha = p["situacaoFicha"];
+  return {
+    id: String(p["id"]),
+    codigoInterno: String(p["codigoInterno"] ?? ""),
+    codigoBarras: texto(p["codigoBarras"]),
+    nome: String(p["nomeCatalogo"] || p["descricao"] || ""),
+    descricao: String(p["descricao"] || p["nomeCatalogo"] || ""),
+    marca: texto(p["marca"]),
+    tipo: p["tipo"] === "transformacao" ? "transformacao" : "revenda",
+    status: p["status"] === "inativo" ? "inativo" : "ativo",
+    liberadoCompra: Boolean(p["liberadoCompra"]),
+    grupoId: texto(p["grupoId"]),
+    subgrupoId: texto(p["subgrupoId"]),
+    localId: texto(p["localId"]),
+    custo: texto(p["custo"]),
+    margem: texto(p["margem"]),
+    precoVenda: texto(p["precoVenda"]),
+    calculoAutomatico: Boolean(p["auto"]),
+    dados,
+    appId: texto(p["appId"]),
+    versao: Number(p["versao"]) || 0,
+    semGrupo: Boolean(p["semGrupo"]),
+    semLocal: Boolean(p["semLocal"]),
+    origem: p["origem"] === "fabricado" ? "fabricado" : "comprado",
+    papelProducao: papel === "final" || papel === "base" ? papel : null,
+    situacaoFicha: ficha === "pendente" || ficha === "completa" ? ficha : null,
+    setorResponsavelId: texto(p["setorResponsavelId"]),
+    cargoResponsavelId: texto(p["cargoResponsavelId"]),
+    nomeComNumero: Boolean(p["nomeComNumero"]),
+    barrasRepetido: Boolean(p["barrasRepetido"]),
+    locaisVendaIds: Array.isArray(p["locaisVendaIds"]) ? (p["locaisVendaIds"] as unknown[]).map(String) : [],
+    atualizadoEm: em,
+  };
+}
+
+function montar(ativos: ProdutoResposta[], doc: (chave: string) => unknown, guardadoEm: string | null): DadosDaLista {
+  const hierarquia = doc("cicluz-financial-hierarchy-v1") as {
     mercadorias?: unknown;
     vendas?: unknown;
   } | null;
-  const compras = ler(documentos, "cicluz-compras-v1") as {
+  const compras = doc("cicluz-compras-v1") as {
     produtos?: unknown;
     catalogo?: unknown;
     precosBase?: unknown;
@@ -84,17 +159,17 @@ export async function carregar(): Promise<DadosDaLista> {
       .filter((p) => !p.ate)
       .map((p) => [String(p.produtoId), Number(p.valor)]),
   );
-  const ativos = resumo.produtos;
   const ranking = (k: keyof Estado) =>
     ProdutoRegras.topoDoRanking(ativos.map((p) => ({ id: p.id, valor: estado.get(p.id)?.[k] ?? 0 })));
   return {
     ativos,
     grupos,
     canais,
-    arvore: ler(documentos, "cicluz-location-tree-v1"),
+    arvore: doc("cicluz-location-tree-v1"),
     estado,
     comFornecedor,
     referencia,
+    guardadoEm,
     bolinhas: { vende: ranking("vendas3m"), compra: ranking("compras3m"), lucro: ranking("lucro3m") },
   };
 }

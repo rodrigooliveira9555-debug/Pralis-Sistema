@@ -257,6 +257,24 @@ textarea:focus-visible {
   color: var(--sucesso);
 }
 
+.aviso-alerta {
+  border-color: var(--alerta);
+}
+
+/* Sem conexão (lista guardada no aparelho): o texto e o "Tentar de novo" ao lado; no celular o botão desce. */
+.sem-conexao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sem-conexao p {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+}
+
 /* Campos: 42px de altura e fonte 16px (o iPhone não amplia a tela ao tocar). */
 .campo {
   display: grid;

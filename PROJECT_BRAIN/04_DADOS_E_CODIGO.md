@@ -214,8 +214,10 @@
     (`cicluz-produtos-colunas-v2` no aparelho, só preferência), "!" de fora da regra, bolinhas do ranking (`topoDoRanking` no shared),
     inativar em lote com a frase (o fabricado fica: inativa na Ficha), planilha de preços por canal, Importar e Revincular (administrador).
     **Saiu** `dist/compras/telas-produto-lista.js`, `telas-produto-importacao.js` e o CSS que só eles usavam; `produtos-api.js` ficou com o
-    que as outras telas do Compras usam. **Limite:** a lista nova precisa do servidor (sem internet mostra "Sem conexão"); as outras telas
-    do Compras seguem usando o resumo guardado no aparelho.
+    que as outras telas do Compras usam. **Sem internet:** a lista lê, só para mostrar, o resumo dos ativos que o site guarda
+    (`cicluz-produtos-resumo-v1`) e os documentos guardados no aparelho, com o aviso de quando é; inativos, inativar, importar e
+    revincular ficam desligados. As telas novas usam o perfil da aba (`cicluz-sync-aba`, sessionStorage) quando a sessão não responde por
+    falta de conexão (o servidor continua conferindo a sessão em cada gravação). Nenhuma chave nova.
   - **Regras:** `servidor/shared/src/produto/regras.ts` e `fiscal.ts` (fonte única). `dist/compras/produto-regras.js` e `produto-fiscal.js`
     passaram a ser **gerados** (`node servidor/scripts/gerar-regras-produto.mjs`; teste de conferência). O servidor confere promoções,
     balança e estoque pela embalagem com a mesma fonte.

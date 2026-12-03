@@ -181,7 +181,7 @@ ok(await alerta.count() === 1 && (await alerta.getAttribute('aria-label')).inclu
 ok(await linhaProduto('BOLO CASEIRO').locator('.alerta-regra').count() === 0, 'produto dentro da regra não tem o "!"');
 
 /* ---------- 5) Sem internet ---------- */
-// As telas do Compras no site seguem com o resumo guardado; a lista nova precisa do servidor e diz isso, sem tela em branco.
+// As telas do Compras no site e a lista nova seguem com o que o site guardou no aparelho (resumo dos ativos e documentos); só leitura.
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzComprasDados && CicluzProdutos.modoServidor(), null, { timeout: 60000 });
 await p.waitForFunction(() => CicluzComprasDados.dados.produtos.length === 4, null, { timeout: 30000 });
@@ -191,9 +191,23 @@ await p.waitForFunction(() => window.CicluzComprasDados && window.CicluzProdutos
 const semRede = await p.evaluate(() => ({ n: CicluzComprasDados.dados.produtos.length, saldo: (CicluzComprasDados.dados.produtos.find((x) => x.id === 'pi-13001') || {}).saldo }));
 ok(semRede.n === 4 && semRede.saldo === 12, 'Sem internet: as telas do Compras seguem com os 4 ativos e o saldo: ' + JSON.stringify(semRede));
 await p.goto(api.url + '/novo/produtos', { waitUntil: 'load' });
-await p.locator('.aviso-erro').first().waitFor({ timeout: 30000 });
-ok((await p.locator('.aviso-erro').first().textContent()).includes('Sem conexão'), 'Sem internet: a lista nova avisa que está sem conexão com o servidor');
+await p.locator('.sem-conexao').waitFor({ timeout: 30000 });
+ok((await p.locator('.sem-conexao').textContent()).includes('guardados neste aparelho'), 'Sem internet: a lista nova abre e avisa que mostra o que está guardado no aparelho');
+await quantasLinhas(4);
+ok((await estoqueDe('PRODUTO 13001')).trim().startsWith('12') && await linhaProduto('PRODUTO 13001').locator('.alerta-regra').count() === 1, 'Sem internet: os 4 ativos com o estoque da loja e o "!"');
+ok((await linhaProduto('BOLO CASEIRO').textContent()).includes('MERCEARIA'), 'Sem internet: o grupo vem da árvore guardada');
+await campoBusca.pressSequentially('bolo', { delay: 40 });
+await quantasLinhas(1);
+await campoBusca.fill('');
+ok(await p.getByRole('button', { name: 'Inativos', exact: true }).isDisabled() && await p.getByRole('button', { name: 'Importar do app de produtos' }).isDisabled()
+  && await p.getByRole('button', { name: 'Revincular grupo e local' }).isDisabled() && await p.getByRole('button', { name: 'Inativar BOLO CASEIRO' }).isDisabled(), 'Sem internet: busca funciona; o que grava e os inativos ficam desligados');
+await p.setViewportSize({ width: 320, height: 900 });
+ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Sem internet, 320px: o aviso não estoura a largura');
+await p.setViewportSize({ width: 1024, height: 900 });
 await p.unroute('**/api/**');
+await p.getByRole('button', { name: 'Tentar de novo' }).click();
+await p.locator('.sem-conexao').waitFor({ state: 'detached', timeout: 30000 });
+ok(await p.getByRole('button', { name: 'Inativos', exact: true }).isEnabled(), 'Com a conexão de volta, "Tentar de novo" lê do servidor e libera tudo');
 await irParaLista();
 
 /* ---------- 6) Importar do app direto para o servidor ---------- */
