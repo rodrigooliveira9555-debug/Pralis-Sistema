@@ -1,5 +1,46 @@
 # 12 — Plano de backend (copiando a estrutura do Sistema Pralis)
 
+## Arquitetura decidida pelo Rodrigo — documento datado de 03/12/2026 (recebido em 02/12/2026)
+Fonte: PDF "Arquitetura Técnica — Sistema da Padaria (S2) e Plataforma Cicluz". O padrão de código que
+vem dele está no `CLAUDE.md`, seção 7 (PR #190). Aqui fica só o que é arquitetura.
+
+**Quem decidiu:** Rodrigo. **Substitui:** a hospedagem na Vercel (site) e o Vue/Nuxt como caminho das
+telas (`servidor/web`); o Fastify puro passa a ser "Fastify agora, módulos novos prontos para NestJS
+sobre Fastify".
+
+- **Três alas, um corredor:** núcleo compartilhado (login único, agenda, cadastro de pessoas) · ala
+  corporativa (padaria/S2: vendas, caixa, compras, produção, financeiro, patrimônio) · ala Cicluz
+  (autoconhecimento: aulas em vídeo, agenda, perguntas com dado pessoal sensível). **Cada ala com o
+  seu banco.** Começa num projeto só, em módulos; a Cicluz vira sistema próprio quando crescer.
+- **Tecnologias:** TypeScript em tudo · React + TypeScript nas telas · React Native no celular ·
+  Node + NestJS sobre Fastify · PostgreSQL (só ele) · Redis (cache e tempo real) · Zod · Better Auth.
+- **Infraestrutura, sem Vercel:** Coolify (servidor, banco, Redis, filas) · Cloudflare (telas, R2
+  para fotos e vídeos, domínio, HTTPS, proteção) · Resend (e-mails do login) · vídeo da Cicluz em
+  serviço próprio com proteção contra download (ex.: Bunny ou Vimeo).
+- **Muitos usuários:** servidores iguais lado a lado · Redis entre eles · filas para IA, nota fiscal,
+  emissão fiscal e envios em massa · conexões controladas e cópia só leitura para relatórios.
+  Arquivos nunca dentro do banco (R2; o banco guarda endereço, loja, data e quem enviou).
+- **Fiscal e não fiscal:** todas as vendas e todos os produtos no mesmo banco, cada um marcado
+  "fiscal" ou "não fiscal"; relatórios mostram o total real e cada parte; acesso só da diretoria.
+- **Segurança:** HTTPS; disco do banco criptografado; acesso por cargo com registro de quem viu ou
+  alterou; duas etapas no login de administrador. Padaria: campo a campo só dado pessoal (CPF,
+  dados bancários, salário). Cicluz: identidade criptografada campo a campo; perfil sensível só com o
+  número do aluno, em banco separado; respostas abertas criptografadas; chaves em cofre fora do banco;
+  contato aberto só na memória na hora do envio; busca por CPF por hash; consentimento com opção de
+  apagar tudo; notificação neutra; conteúdo delicado validado por psicólogo; revisão por advogado de
+  LGPD antes de lançar.
+- **Ordem:** semanas 1–2 = backup diário fora do servidor (com teste mensal de restauração), domínio
+  próprio com HTTPS, aviso de erro e de queda, alerta de dependência velha, compilar o servidor antes
+  de publicar · depois = alinhar React + TS com Zé e Marco, ambiente de teste igual ao real com dado
+  fictício, núcleo compartilhado em NestJS · meses seguintes = telas para React uma por vez (Compras
+  por último), dados dos aparelhos para o servidor módulo a módulo sem apagar nada, ala Cicluz ·
+  antes de todas as lojas = duas etapas no login, registro de alterações, CPF fora dos aparelhos e
+  teste de invasão externo.
+
+**O que ainda não está decidido (doc 11, P-73):** como sair da Vercel sem o site ficar fora do ar; se
+o `servidor/web` (Nuxt, só Lançamentos) é migrado para React ou fica até a vez dele; quando o
+servidor passa a NestJS (os módulos atuais são Fastify puro).
+
 > **Status (03/11/2026): implementado** na branch `feat/backend-login-20261103`. Fase 0 (login, empresas, perfis, usuários) e fases 1 a 3 como **tabelas derivadas**: as telas continuam gravando o documento e o servidor reconstrói as tabelas relacionais de cada assunto na mesma transação (decisão do Marco: telas intactas). Fase 4 (colaboradores) depende da P-11. Fase 5 (importação) = importação inicial pela tela de entrada. Deploy: Coolify (decidido), ainda não feito. Detalhes em `docs/BACKEND.md`.
 
 ## Recomendação (SUPERADA em 03/11/2026, ver status acima)
