@@ -12,7 +12,7 @@ import { baixarTxt, carimbo, conferirCom } from "./dados";
 // Questor ignora o que já gravou. A coluna 2 é o código da empresa no Questor (resposta da ConPlus de 03/12/2026).
 
 const digitos = (v: string) => v.replace(/\D/g, "");
-const NOVO = { contrato: "", evento: "", referencia: "", valor: "0,00" };
+const NOVO = { contrato: "", evento: "", referencia: "", valor: "" };
 
 export function AbaEventos() {
   const { empresas, tabelas, carregarTabelas, contratos } = useConplus();
@@ -72,6 +72,7 @@ export function AbaEventos() {
       periodo,
       ...novo,
       referencia: novo.referencia || "0,00",
+      valor: novo.valor || "0,00",
     });
     if (!r.success) {
       setErro(r.error.issues[0]?.message ?? "Confira os campos.");

@@ -66,7 +66,8 @@ export function Previa({ linhas }: { linhas: readonly string[] }) {
       <ol className="conplus-previa-linhas">
         {linhas.map((l, i) => {
           const reg = l.charAt(0);
-          const total = l.split(";").length;
+          // O ";" a mais no fim (aceito pela ConPlus, como no exemplo da linha E) não é coluna.
+          const total = l.split(";").length - (l.endsWith(";") ? 1 : 0);
           return (
             <li key={i}>
               <span className="conplus-previa-meta">
