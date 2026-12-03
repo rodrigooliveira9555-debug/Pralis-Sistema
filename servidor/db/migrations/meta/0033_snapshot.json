@@ -1,5 +1,5 @@
 {
-  "id": "b2211d28-25dc-42c9-bbc3-5ba57e4f8818",
+  "id": "f093823e-652e-48c2-9150-393e1a88e2e1",
   "prevId": "6d2828e9-371a-46d1-be1f-e45fcf3929c5",
   "version": "7",
   "dialect": "postgresql",
@@ -4922,508 +4922,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.conplus_codigos": {
-      "name": "conplus_codigos",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tabela": {
-          "name": "tabela",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cnpj": {
-          "name": "cnpj",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "codigo": {
-          "name": "codigo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "descricao": {
-          "name": "descricao",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dados": {
-          "name": "dados",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "importado_em": {
-          "name": "importado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "importado_por": {
-          "name": "importado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "conplus_codigos_empresa_id_empresas_id_fk": {
-          "name": "conplus_codigos_empresa_id_empresas_id_fk",
-          "tableFrom": "conplus_codigos",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "conplus_codigos_importado_por_user_id_fk": {
-          "name": "conplus_codigos_importado_por_user_id_fk",
-          "tableFrom": "conplus_codigos",
-          "tableTo": "user",
-          "columnsFrom": [
-            "importado_por"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "conplus_codigos_empresa_id_tabela_cnpj_codigo_pk": {
-          "name": "conplus_codigos_empresa_id_tabela_cnpj_codigo_pk",
-          "columns": [
-            "empresa_id",
-            "tabela",
-            "cnpj",
-            "codigo"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "conplus_codigos_tabela_check": {
-          "name": "conplus_codigos_tabela_check",
-          "value": "\"conplus_codigos\".\"tabela\" ~ '^[a-z][a-z_]*$'"
-        },
-        "conplus_codigos_cnpj_check": {
-          "name": "conplus_codigos_cnpj_check",
-          "value": "\"conplus_codigos\".\"cnpj\" = '' OR \"conplus_codigos\".\"cnpj\" ~ '^[0-9]{14}$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.conplus_contratos": {
-      "name": "conplus_contratos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cnpj": {
-          "name": "cnpj",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "contrato": {
-          "name": "contrato",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome_cifrado": {
-          "name": "nome_cifrado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cpf_cifrado": {
-          "name": "cpf_cifrado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cpf_busca": {
-          "name": "cpf_busca",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "data_admissao": {
-          "name": "data_admissao",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "data_demissao": {
-          "name": "data_demissao",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "codigo_estab": {
-          "name": "codigo_estab",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "codigo_tipo_contrato": {
-          "name": "codigo_tipo_contrato",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "descr_tipo_contrato": {
-          "name": "descr_tipo_contrato",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "origem": {
-          "name": "origem",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "conplus_contratos_cpf_busca_idx": {
-          "name": "conplus_contratos_cpf_busca_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "cpf_busca",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "conplus_contratos_empresa_id_empresas_id_fk": {
-          "name": "conplus_contratos_empresa_id_empresas_id_fk",
-          "tableFrom": "conplus_contratos",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "conplus_contratos_atualizado_por_user_id_fk": {
-          "name": "conplus_contratos_atualizado_por_user_id_fk",
-          "tableFrom": "conplus_contratos",
-          "tableTo": "user",
-          "columnsFrom": [
-            "atualizado_por"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "conplus_contratos_empresa_cnpj_contrato_uq": {
-          "name": "conplus_contratos_empresa_cnpj_contrato_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "cnpj",
-            "contrato"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "conplus_contratos_cnpj_check": {
-          "name": "conplus_contratos_cnpj_check",
-          "value": "\"conplus_contratos\".\"cnpj\" ~ '^[0-9]{14}$'"
-        },
-        "conplus_contratos_contrato_check": {
-          "name": "conplus_contratos_contrato_check",
-          "value": "\"conplus_contratos\".\"contrato\" > 0"
-        },
-        "conplus_contratos_origem_check": {
-          "name": "conplus_contratos_origem_check",
-          "value": "\"conplus_contratos\".\"origem\" IN ('conplus', 'manual')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.conplus_eventos": {
-      "name": "conplus_eventos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cnpj": {
-          "name": "cnpj",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "periodo": {
-          "name": "periodo",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "contrato": {
-          "name": "contrato",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "seq": {
-          "name": "seq",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "evento": {
-          "name": "evento",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "referencia_centesimos": {
-          "name": "referencia_centesimos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "valor_centavos": {
-          "name": "valor_centavos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "criado_por": {
-          "name": "criado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "conplus_eventos_empresa_id_empresas_id_fk": {
-          "name": "conplus_eventos_empresa_id_empresas_id_fk",
-          "tableFrom": "conplus_eventos",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "conplus_eventos_criado_por_user_id_fk": {
-          "name": "conplus_eventos_criado_por_user_id_fk",
-          "tableFrom": "conplus_eventos",
-          "tableTo": "user",
-          "columnsFrom": [
-            "criado_por"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "conplus_eventos_chave_uq": {
-          "name": "conplus_eventos_chave_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "cnpj",
-            "periodo",
-            "contrato",
-            "seq"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "conplus_eventos_cnpj_check": {
-          "name": "conplus_eventos_cnpj_check",
-          "value": "\"conplus_eventos\".\"cnpj\" ~ '^[0-9]{14}$'"
-        },
-        "conplus_eventos_positivos_check": {
-          "name": "conplus_eventos_positivos_check",
-          "value": "\"conplus_eventos\".\"periodo\" > 0 AND \"conplus_eventos\".\"contrato\" > 0 AND \"conplus_eventos\".\"seq\" > 0 AND \"conplus_eventos\".\"evento\" > 0"
-        },
-        "conplus_eventos_valores_check": {
-          "name": "conplus_eventos_valores_check",
-          "value": "\"conplus_eventos\".\"referencia_centesimos\" >= 0 AND \"conplus_eventos\".\"valor_centavos\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.conplus_eventos_seq": {
-      "name": "conplus_eventos_seq",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cnpj": {
-          "name": "cnpj",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "periodo": {
-          "name": "periodo",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "contrato": {
-          "name": "contrato",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ultimo": {
-          "name": "ultimo",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "conplus_eventos_seq_empresa_id_empresas_id_fk": {
-          "name": "conplus_eventos_seq_empresa_id_empresas_id_fk",
-          "tableFrom": "conplus_eventos_seq",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "conplus_eventos_seq_empresa_id_cnpj_periodo_contrato_pk": {
-          "name": "conplus_eventos_seq_empresa_id_cnpj_periodo_contrato_pk",
-          "columns": [
-            "empresa_id",
-            "cnpj",
-            "periodo",
-            "contrato"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "conplus_eventos_seq_ultimo_check": {
-          "name": "conplus_eventos_seq_ultimo_check",
-          "value": "\"conplus_eventos_seq\".\"ultimo\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.documentos": {
       "name": "documentos",
       "schema": "",
@@ -5881,6 +5379,132 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.postos": {
+      "name": "postos",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "local_id": {
+          "name": "local_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "horario_id": {
+          "name": "horario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contratacao": {
+          "name": "contratacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pagamento": {
+          "name": "pagamento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vagas_previstas": {
+          "name": "vagas_previstas",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "postos_empresa_local_idx": {
+          "name": "postos_empresa_local_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "local_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "postos_empresa_id_empresas_id_fk": {
+          "name": "postos_empresa_id_empresas_id_fk",
+          "tableFrom": "postos",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "postos_local_fk": {
+          "name": "postos_local_fk",
+          "tableFrom": "postos",
+          "tableTo": "locais",
+          "columnsFrom": [
+            "empresa_id",
+            "local_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "postos_empresa_id_id_pk": {
+          "name": "postos_empresa_id_id_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "postos_vagas_previstas_check": {
+          "name": "postos_vagas_previstas_check",
+          "value": "\"postos\".\"vagas_previstas\" between 0 and 99"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.cargos": {

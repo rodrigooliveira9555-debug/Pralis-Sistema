@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// Área ConPlus no servidor (migration 0033). Dados fictícios: CPFs válidos inventados, empresa de homologação da ConPlus.
+// Área ConPlus no servidor (migration 0034). Dados fictícios: CPFs válidos inventados, empresa de homologação da ConPlus.
 // A chave de dados pessoais é gerada aqui, só para o teste.
 process.env["DADOS_PESSOAIS_CHAVE"] = randomBytes(32).toString("base64");
 

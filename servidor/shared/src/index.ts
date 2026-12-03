@@ -21,3 +21,4 @@ export * from "./ficha.ts";
 export * from "./dp/horarios.ts";
 export * from "./dp/parametros.ts";
 export * as Conplus from "./conplus/index.ts";
+export * from "./dp/postos.ts";

@@ -12,7 +12,7 @@ import { ProvedorConplus } from "./contexto";
 
 // DES - API Dados Contábeis TNP / Contabilidade Conplus. Lugar: Saídas · Despesas › API (Marco, 27/11/2026; especificação do
 // Rodrigo: "cada bloco tem Cadastros, Lançamentos e APIs"). Troca com o DP da ConPlus por arquivo, sem a API paga: o S2 gera
-// o .txt que a ConPlus importa no Questor e lê o que volta. Códigos, contratos e eventos ficam no servidor (migration 0033).
+// o .txt que a ConPlus importa no Questor e lê o que volta. Códigos, contratos e eventos ficam no servidor (migration 0034).
 
 const ABAS = [
   ["admissao", "Admissão"],

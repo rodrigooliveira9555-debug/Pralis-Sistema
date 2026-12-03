@@ -14,7 +14,7 @@ Diz o `servidor/telas/README.md`: "dado novo vai para tabela no servidor, nunca 
 dados que hoje ficam no aparelho (`cicluz-conplus-v1`) passam para tabelas no servidor. O CPF e o nome vão cifrados
 com a cifra do DP (#201, `DADOS_PESSOAIS_CHAVE`).
 
-## Tabelas (migration nova, número a confirmar: 0032 é provavelmente do bloco 03a do DP)
+## Tabelas (migration 0034; a 0032 e a 0033 ficaram com os blocos 03a e 03b do DP)
 ```sql
 -- Códigos do Questor, das planilhas que a ConPlus mandou ("Tabelas de codigos"): uma linha por código.
 CREATE TABLE "conplus_codigos" (

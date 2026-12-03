@@ -12,6 +12,7 @@ import {
   perfisCargos,
   perfisCargosRequisitos,
   perfisRequisitos,
+  postos,
   salariosValores,
   salariosVigencias
 } from "@cicluz/db/schema";
@@ -32,6 +33,7 @@ type TabelaDaEmpresa =
   | typeof perfisRequisitos
   | typeof perfisAreas
   | typeof locaisTransferencias
+  | typeof postos
   | typeof locais
   | typeof organogramaVersoes
   | typeof organogramaPosicoes
@@ -71,11 +73,13 @@ export async function substituirPerfis(tx: TransacaoBanco, empresaId: string, da
 }
 
 export async function substituirLocais(tx: TransacaoBanco, empresaId: string, dados: ReturnType<typeof lerLocais>) {
-  await apagar(tx, empresaId, locaisTransferencias, locais);
+  await apagar(tx, empresaId, postos, locaisTransferencias, locais);
   // A leitura entrega em largura (pai antes dos filhos); a FK do pai é conferida no fim de cada
   // INSERT, então pai e filho no mesmo bloco também valem.
   await emBlocos(comEmpresa(empresaId, dados.locais), (bloco) => tx.insert(locais).values(bloco));
   await emBlocos(comEmpresa(empresaId, dados.transferencias), (bloco) => tx.insert(locaisTransferencias).values(bloco));
+  // Postos depois dos lugares (FK do local).
+  await emBlocos(comEmpresa(empresaId, dados.postos), (bloco) => tx.insert(postos).values(bloco));
 }
 
 export async function substituirOrganograma(tx: TransacaoBanco, empresaId: string, dados: ReturnType<typeof lerOrganograma>) {

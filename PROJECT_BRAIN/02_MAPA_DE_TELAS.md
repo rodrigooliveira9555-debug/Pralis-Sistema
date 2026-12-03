@@ -43,7 +43,7 @@ Texto fixo "reunirá os principais números".
   campo, preenchida a partir do Cadastro completo deste aparelho, só leitura, com "O que falta"; .txt em Windows-1252), **Eventos do
   mês** (registro E, SEQ no servidor), **Ler arquivo** (coluna a coluna), **Códigos** (planilhas da ConPlus importadas para o
   servidor, por empresa), **Colaboradores** (contratos com nome e CPF cifrados) e **Retorno** (resumo do CSV das folhas). Dados no
-  servidor (migration 0033, tabelas `conplus_*`); acesso: admin ou permissão `conplus_operar`. A área antiga em JS puro
+  servidor (migration 0034, tabelas `conplus_*`); acesso: admin ou permissão `conplus_operar`. A área antiga em JS puro
   (`dist/conplus/`, dados no aparelho) foi **removida**. As telas DES - Folha de Pagamento… ligam "Func:" ao CPF pelos contratos do
   servidor. Ligação com o cadastro: P-57 (doc 11).
 

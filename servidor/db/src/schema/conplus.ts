@@ -3,7 +3,7 @@ import { check, date, index, integer, jsonb, pgTable, primaryKey, text, timestam
 import { usuarioAutenticacao } from "./autenticacao.ts";
 import { empresas } from "./cadastro.ts";
 
-// Área ConPlus (0033): troca por arquivo com o DP da ConPlus (Questor), sem a API paga (decisão do Marco, 27/11/2026).
+// Área ConPlus (0034): troca por arquivo com o DP da ConPlus (Questor), sem a API paga (decisão do Marco, 27/11/2026).
 // "cnpj" é a empresa do grupo na ConPlus (TNP, Lisboa, Burpiz, Instituto Cicluz), 14 dígitos; empresa_id é a empresa do S2.
 
 // Tabelas de códigos da ConPlus (Cargos, Escalas, Municípios, Períodos de cálculo, Eventos…). Reimportar uma tabela troca
