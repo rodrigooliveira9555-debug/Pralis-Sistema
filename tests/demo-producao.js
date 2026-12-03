@@ -62,11 +62,23 @@
     const localId = window.CicluzLocationTree.idPorNome('Operação de Loja') || (S.locais()[0] || {}).id || '';
     const cozinha = exigir(SV.salvarLocalProducao({ nome: 'Cozinha Central (demo)', localId, empresaId: 'emp-demo-matriz', modelo: 'unificada', atende: ['emp-demo-matriz', 'emp-demo-filial', 'emp-demo-franquia'] }), 'cozinha').id;
 
-    /* 4) Produtos ligados à produção: massa (gerada com o pedido), pão (assadeira 60x70, 6 × 5) e bisnaga (35x70, 3 × 5). */
-    exigir(SV.salvarConfig({ produtoId: 'p-demo-massa', processoPrincipal: 'misturar', formato: null, comEstoque: true, conferencia: 'nenhuma', gerarComPedidos: true, localProducaoId: cozinha }), 'config da massa');
-    exigir(SV.salvarConfig({ produtoId: 'p-demo-pao', processoPrincipal: 'assar', formato: { utensilioId: a60, colunas: 6, linhas: 5, exatidao: 'exato', aceitaMeia: true }, comEstoque: true, conferencia: '1', localProducaoId: cozinha,
-      porUnidade: { 'emp-demo-franquia': { comEstoque: false, conferencia: '2' } } }), 'config do pão');
-    exigir(SV.salvarConfig({ produtoId: 'p-demo-bisnaga', processoPrincipal: 'assar', formato: { utensilioId: a35, colunas: 3, linhas: 5, exatidao: 'exato', aceitaMeia: false }, comEstoque: false, conferencia: 'nenhuma', localProducaoId: cozinha }), 'config da bisnaga');
+    /*
+     * 4) Ficha do Produto (Etapa 1). Sem servidor na revisão local, a regra de pedido entra no resumo guardado no aparelho, no mesmo formato
+     * que producao/fichas-api.js grava a partir de /api/fichas/resumo: massa (produto base, gerada com o pedido), pão (assadeira 60x70 com 30,
+     * pedido de 30 em 30, do estoque) e bisnaga (35x70 com 15, de 15 em 15, direto da produção). Forno de 8 assadeiras 60x70 (16 de 35x70).
+     * A ficha técnica de cada um vem no passo 5, então a situação já entra "completa" (no servidor, ela é calculada).
+     */
+    const regra = (x) => ({ situacaoFicha: 'completa', montagem: false, baseDoEstoque: null, baseProdutoId: null, unidade: 'un', minimo: null, multiplo: false, maximo: null,
+      utensilioPadraoId: null, porUtensilio: null, utensiliosPorCiclo: null, capacidadeHora: null, modelo: null, modoEstoque: null, ...x });
+    localStorage.setItem(window.CicluzFichasApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), regras: [
+      regra({ produtoId: 'p-demo-massa', nome: 'MASSA PÃO DE SAL (DEMO)', papel: 'base', unidade: 'kg', equipamentoId: masseira }),
+      regra({ produtoId: 'p-demo-pao', nome: 'PÃO DE SAL (DEMO)', papel: 'final', equipamentoId: forno, minimo: 30, multiplo: true, utensilioPadraoId: a60, porUtensilio: 30, utensiliosPorCiclo: 8, modelo: 'estoque' }),
+      regra({ produtoId: 'p-demo-bisnaga', nome: 'BISNAGA DE QUEIJO (DEMO)', papel: 'final', equipamentoId: forno, minimo: 15, multiplo: true, utensilioPadraoId: a35, porUtensilio: 15, utensiliosPorCiclo: 16, modelo: 'direto' }),
+    ] }));
+    // MER - Produção do Produto: só a cozinha, a conferência e o que muda por unidade (a franquia pede direto e confere em 2 etapas).
+    exigir(SV.salvarConfig({ produtoId: 'p-demo-massa', conferencia: 'nenhuma', localProducaoId: cozinha }), 'produção da massa');
+    exigir(SV.salvarConfig({ produtoId: 'p-demo-pao', conferencia: '1', localProducaoId: cozinha, porUnidade: { 'emp-demo-franquia': { comEstoque: false, conferencia: '2' } } }), 'produção do pão');
+    exigir(SV.salvarConfig({ produtoId: 'p-demo-bisnaga', conferencia: 'nenhuma', localProducaoId: cozinha }), 'produção da bisnaga');
 
     /* 5) Fichas: massa base, pão e bisnaga (mesma massa), com cargos, níveis e o equipamento principal. */
     const cargo = (re) => S.cargos().find((c) => re.test(c.nome)) || null;
@@ -104,7 +116,8 @@
     if (proxima) SV.processarAgendas({ agendaId: agenda.id, previsto: proxima.previsto });
     const hora = (h) => String(Math.min(23, h)).padStart(2, '0') + ':00';
     const agora = new Date().getHours();
-    exigir(SV.pedidoExtra({ dataEntrega: hoje, janelaDe: hora(agora + 2), janelaAte: hora(agora + 4), itens: [{ produtoId: 'p-demo-pao', quantidade: 480 }], responsavelId: 'demo-bruno', unidadeId: 'emp-demo-franquia', observacao: 'Pedido de demonstração' }), 'pedido extra');
+    // Janela de 2 horas que cabe no dia mesmo à noite (depois das 21h, de 21:00 às 23:00).
+    exigir(SV.pedidoExtra({ dataEntrega: hoje, janelaDe: hora(Math.min(agora + 2, 21)), janelaAte: hora(Math.min(agora + 4, 23)), itens: [{ produtoId: 'p-demo-pao', quantidade: 480 }], responsavelId: 'demo-bruno', unidadeId: 'emp-demo-franquia', observacao: 'Pedido de demonstração' }), 'pedido extra');
   }
 
   if (document.readyState === 'complete') esperar(); else window.addEventListener('load', () => esperar());
