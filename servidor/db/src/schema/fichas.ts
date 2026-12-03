@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, numeric, pgTable, primaryKey, smallint, text, time, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, time, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { patrimonioBens, tiposProcesso } from "./patrimonio.ts";
 import { produtos } from "./produtos.ts";
 
@@ -64,6 +64,76 @@ export const produtosLocaisVenda = pgTable(
     foreignKey({ columns: [t.empresaId, t.bemId], foreignColumns: [patrimonioBens.empresaId, patrimonioBens.id], name: "produtos_locais_venda_bem_fk" }),
     index("produtos_locais_venda_bem_idx").on(t.empresaId, t.bemId),
     check("produtos_locais_venda_ordem_check", sql`${t.ordem} >= 1`)
+  ]
+);
+
+// MER - Produção do Produto (plano React, item 2; migration 0028, SQL aprovado pelo Zé em 03/12/2026): o que a Ficha não tem —
+// a cozinha (local de produção, MER - Locais de Produção, pelo id), o local do estoque (nó da árvore), a conferência no recebimento e
+// o que muda por unidade ({ empresaId: { comEstoque: true | false | null, conferencia: '' | 'nenhuma' | '1' | '2' } }). Antes ficava em
+// cicluz-producao-v1 › produtos[] (copiado uma vez; o documento fica como estava).
+export const produtosProducao = pgTable(
+  "produtos_producao",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    produtoId: text("produto_id").notNull(),
+    localProducaoId: text("local_producao_id"),
+    localEstoqueId: text("local_estoque_id"),
+    conferencia: text("conferencia").notNull().default("nenhuma"),
+    porUnidade: jsonb("por_unidade").notNull().default({}),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "produtos_producao_pk", columns: [t.empresaId, t.produtoId] }),
+    foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "produtos_producao_produto_fk" }),
+    check("produtos_producao_conferencia_check", sql`${t.conferencia} in ('nenhuma', '1', '2')`)
+  ]
+);
+
+// Estoque de horário (documento da Ficha, 8.3 EH.01–EH.06 e E1.32; migration 0029, SQL aprovado pelo Zé em 03/12/2026): o cadastro
+// (Configuração de estoque) e quais estoques atendem cada produto, com a quantidade fixa diária (EH.04) e o horário limite (EH.05;
+// manual enquanto a ficha não tem o tempo de processo, RN11). Janelas do mesmo produto não se sobrepõem: conferido no servidor.
+export const estoquesHorario = pgTable(
+  "estoques_horario",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    nome: text("nome").notNull(), // EH.01
+    janelaInicio: time("janela_inicio").notNull(), // EH.02
+    janelaFim: time("janela_fim").notNull(),
+    forma: text("forma").notNull(), // EH.03 automatico | manual
+    regraSobra: text("regra_sobra").notNull(), // EH.06 proximo | reaproveitamento | perda
+    ativo: boolean("ativo").notNull().default(true),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por"),
+    atualizadoPor: text("atualizado_por"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "estoques_horario_pk", columns: [t.empresaId, t.id] }),
+    uniqueIndex("estoques_horario_nome_uq").on(t.empresaId, sql`lower(btrim(${t.nome}))`),
+    check("estoques_horario_janela_check", sql`${t.janelaFim} > ${t.janelaInicio}`),
+    check("estoques_horario_forma_check", sql`${t.forma} in ('automatico', 'manual')`),
+    check("estoques_horario_sobra_check", sql`${t.regraSobra} in ('proximo', 'reaproveitamento', 'perda')`)
+  ]
+);
+export const produtosEstoquesHorario = pgTable(
+  "produtos_estoques_horario",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    estoqueId: text("estoque_id").notNull(),
+    produtoId: text("produto_id").notNull(),
+    quantidadePadrao: numeric("quantidade_padrao", { precision: 12, scale: 3 }), // EH.04 (forma automática)
+    horarioLimite: time("horario_limite") // EH.05 manual
+  },
+  (t) => [
+    primaryKey({ name: "produtos_estoques_horario_pk", columns: [t.empresaId, t.estoqueId, t.produtoId] }),
+    foreignKey({ columns: [t.empresaId, t.estoqueId], foreignColumns: [estoquesHorario.empresaId, estoquesHorario.id], name: "produtos_estoques_horario_estoque_fk" }),
+    foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "produtos_estoques_horario_produto_fk" }),
+    index("produtos_estoques_horario_produto_idx").on(t.empresaId, t.produtoId),
+    check("produtos_estoques_horario_quantidade_check", sql`${t.quantidadePadrao} is null or ${t.quantidadePadrao} > 0`)
   ]
 );
 

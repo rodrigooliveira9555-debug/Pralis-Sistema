@@ -197,6 +197,20 @@
       "when": 1796261966864,
       "tag": "0027_produtos_locais_venda",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796284942236,
+      "tag": "0028_produtos_producao",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796284958293,
+      "tag": "0029_estoques_horario",
+      "breakpoints": true
     }
   ]
 }
