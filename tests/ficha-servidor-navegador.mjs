@@ -32,6 +32,8 @@ await bem('bem-6060', { categoria: 'UTS', nome: 'ASSADEIRA 70X60', dados: { equi
 await bem('bem-7030', { categoria: 'UTS', nome: 'ASSADEIRA 70X30' });
 await bem('bem-forno', { nome: 'FORNO TURBO', processoIds: [assa.id], utensilioIds: ['bem-6060', 'bem-7030'], dados: { energia: 'gas', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'bem-6060', maximo: 8 }] } });
 await bem('bem-velho', { nome: 'FORNO VELHO', processoIds: [assa.id], dados: { energia: 'gas' } });
+// Balcão do grupo Vitrines / Balcões (local de venda, passo 6).
+await bem('bem-vasca', { categoria: 'MOB', nome: 'VASCA DE PÃO', dados: { grupoRetId: 'ret-g0', subgrupoRetId: 'ret-g0s8' } });
 
 const p = await contexto.newPage();
 p.on('pageerror', (e) => erros.push(e.message));
@@ -141,6 +143,21 @@ try {
   await p.locator('dialog.compras-dialog[open]').waitFor({ timeout: 30000 });
   ok(await p.locator('dialog.compras-dialog[open]').getByLabel('Nome do produto', { exact: true }).inputValue() === 'PÃO DE SAL', 'o link abre o cadastro do produto da Ficha');
   ok(!new URL(p.url()).searchParams.has('produto'), 'o parâmetro sai do endereço (recarregar não reabre)');
+
+  /* ---------- 4) Passo 6: no cadastro, o fabricado só muda Loja, Promoção e Fiscal ---------- */
+  const dlgP = p.locator('dialog.compras-dialog[open]');
+  ok(/vêm da Ficha do Produto/.test(await dlgP.locator('.compras-alerta-ficha').textContent()) && (await dlgP.locator('.compras-alerta-ficha a').getAttribute('href')).startsWith('/novo/fichas/' + item.id), 'aviso de que a Etapa 1 vem da Ficha, com o link para ela');
+  ok(await dlgP.getByLabel('Nome do produto', { exact: true }).evaluate((i) => i.readOnly) && await dlgP.getByLabel('Situação do produto').isDisabled(), 'nome e situação do fabricado só para ler');
+  await dlgP.getByRole('button', { name: /Cadastro promoção/ }).first().click();
+  ok(await dlgP.getByRole('button', { name: 'Adicionar promoção' }).isVisible(), 'promoção liberada para o fabricado final');
+  await dlgP.getByRole('button', { name: /Cadastro específico/ }).first().click();
+  ok(await dlgP.getByLabel('Estoque mín.', { exact: true }).evaluate((i) => i.readOnly), 'estoque mínimo do fabricado só para ler (vem da Ficha)');
+  await dlgP.getByLabel('Adicionar local de venda').selectOption({ label: 'VASCA DE PÃO' });
+  ok(/Primário/.test(await dlgP.locator('.compras-locais-venda-item').first().textContent()), 'balcão do Patrimônio entra como local primário');
+  await dlgP.locator('.people-save-control').click();
+  await dlgP.waitFor({ state: 'detached', timeout: 30000 }).catch(async () => { throw new Error('Não salvou: ' + (await dlgP.locator('.compras-alertas').allTextContents()).join(' | ')); });
+  const comLocal = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
+  ok(JSON.stringify(comLocal.data.locaisVendaIds) === '["bem-vasca"]' && comLocal.data.nome === 'PÃO DE SAL', 'salvo pelo cadastro: local de venda gravado e o nome da Ficha intacto');
 
   ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
   console.log(`\n${verificacoes} verificações da Ficha do Produto passaram.`);

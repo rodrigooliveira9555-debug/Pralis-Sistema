@@ -1,0 +1,137 @@
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+
+// Ficha do Produto, passo 6: Etapas 2 a 4 (Loja, Promoção, Fiscal) no cadastro de produtos atual (P-72 resposta 8, opção a) e os
+// locais de venda vindos do Patrimônio (migration 0027). Dados 100% fictícios.
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  app = await criarApp();
+});
+
+afterAll(async () => {
+  await app.close();
+  const { pool } = await import("../../api/src/banco/conexao.ts");
+  await pool.end();
+});
+
+const GRUPOS = {
+  mercadorias: [
+    { id: "g10", name: "FAB. PRÓPRIA PROD FINAL", papelProducao: "final", active: true, icon: 0, children: [{ id: "g10s0", name: "PANIFICAÇÃO", active: true, icon: 0 }, { id: "g10s1", name: "CONFEITARIA", active: true, icon: 0 }] },
+    { id: "g11", name: "FAB. PRÓPRIA PROD BASE", papelProducao: "base", active: true, icon: 0, children: [] },
+    { id: "g3", name: "BEBIDAS", active: true, icon: 0, children: [] }
+  ],
+  despesas: [], vendas: [], retiradas: [], "tipos-venda": [], bandeiras: [], operadoras: []
+};
+const VITRINES = "ret-g0s8";
+const PROMO = { tipo: "valor", valor: 0.5, descontoFracao: null, agendada: false, dataInicio: "", horaInicio: "", horaFim: "", dias: [true, true, true, true, true, true, true], validaAte: "", repeticao: { tipo: "diaria", intervalo: 1 } };
+
+async function loja() {
+  const admin = await criarConta("administrador");
+  const { cookie } = await entrar(app, admin.email, admin.senha);
+  const chamar = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) =>
+    app.inject({ method, url: "/api" + url, headers: comSessao(cookie), ...(payload === undefined ? {} : { payload: payload as object }) });
+  await chamar("POST", "/documentos/importacao", { itens: [{ chave: "cicluz-financial-hierarchy-v1", valor: JSON.stringify(GRUPOS) }] });
+  const bem = (id: string, extra: Record<string, unknown>) =>
+    chamar("POST", "/patrimonio/bens", { id, numero: null, nome: id, categoria: "MOB", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
+  await bem("bem-vasca", { nome: "VASCA DE PÃO", dados: { grupoRetId: "ret-g0", subgrupoRetId: VITRINES } });
+  await bem("bem-vitrine", { nome: "VITRINE REFRIGERADA", dados: { grupoRetId: "ret-g0", subgrupoRetId: VITRINES } });
+  await bem("bem-velha", { nome: "VITRINE VELHA", situacao: "baixado", dados: { grupoRetId: "ret-g0", subgrupoRetId: VITRINES } });
+  await bem("bem-forno", { nome: "FORNO", categoria: "MAC", dados: { grupoRetId: "ret-g0", subgrupoRetId: "ret-g0s1" } });
+  const assa = (await chamar("POST", "/patrimonio/tipos-processo", { nome: "Assa" })).json().data;
+  return { admin, cookie, chamar, assa };
+}
+
+/** Fabricado final pela Ficha (montado, sem equipamento: o mais simples que a Ficha aceita). */
+async function fabricado(chamar: Awaited<ReturnType<typeof loja>>["chamar"], nome: string, papel: "final" | "base" = "final") {
+  const ficha = { nome, papel, montagem: true, baseDoEstoque: true, minimo: 1, multiplo: true, ...(papel === "final" ? { modelo: "direto" } : {}), estoqueMin: 5, estoqueMax: 20 };
+  const r = await chamar("POST", "/fichas", ficha);
+  expect(r.statusCode).toBe(201);
+  return (await chamar("GET", `/produtos/item/${r.json().data.produto.id}`)).json().data;
+}
+/** O que a tela do cadastro de produtos manda ao salvar: o produto como veio, com as mudanças. */
+const SO_DA_RESPOSTA = ["id", "codigoInterno", "semGrupo", "semLocal", "origem", "papelProducao", "situacaoFicha", "nomeComNumero", "barrasRepetido", "appId", "atualizadoEm", "locaisVendaIds"];
+const comoVeio = (p: Record<string, unknown>, mudancas: Record<string, unknown> = {}) => ({
+  ...Object.fromEntries(Object.entries(p).filter(([k]) => !SO_DA_RESPOSTA.includes(k))),
+  ...mudancas
+});
+
+describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de produtos", () => {
+  it("fabricado: o que é da Etapa 1 só muda na Ficha; loja, promoção, fiscal e subgrupo mudam no cadastro", async () => {
+    const { chamar } = await loja();
+    const p = await fabricado(chamar, "Sonho");
+    const salvar = (mudancas: Record<string, unknown>) => chamar("PUT", `/produtos/item/${p.id}`, comoVeio(p, mudancas));
+    for (const mudanca of [{ nome: "SONHO DE CREME" }, { status: "inativo" }, { marca: "OUTRA" }, { grupoId: "g3" }, { tipo: "revenda" }, { dados: { ...p.dados, estoqueMin: 9 } }, { dados: { ...p.dados, fotoUrl: "data:image/png;base64,AA" } }]) {
+      const r = await salvar(mudanca);
+      expect([r.statusCode, r.json().code], JSON.stringify(mudanca)).toEqual([409, "CAMPO_DA_FICHA"]);
+    }
+    const ok = await salvar({
+      subgrupoId: "g10s1", precoVenda: "7.35", custo: "2.10", locaisVendaIds: ["bem-vitrine", "bem-vasca"],
+      dados: { ...p.dados, promocoes: [PROMO], fiscal: { ncm: "19059090" } }
+    });
+    expect(ok.statusCode).toBe(200);
+    const salvo = ok.json().data;
+    expect([salvo.subgrupoId, salvo.precoVenda, salvo.locaisVendaIds, salvo.dados.promocoes.length, salvo.dados.fiscal.ncm, salvo.origem]).toEqual(["g10s1", "7.35", ["bem-vitrine", "bem-vasca"], 1, "19059090", "fabricado"]);
+    // A ordem é a da lista: trocar a ordem troca o primário.
+    const trocou = (await chamar("PUT", `/produtos/item/${p.id}`, comoVeio(salvo, { locaisVendaIds: ["bem-vasca", "bem-vitrine"] }))).json().data;
+    expect(trocou.locaisVendaIds).toEqual(["bem-vasca", "bem-vitrine"]);
+    // Sem o campo, os locais ficam (quem não conhece o campo não apaga).
+    const semCampo = (await chamar("PUT", `/produtos/item/${p.id}`, comoVeio(trocou, { custo: "2.20" }))).json().data;
+    expect(semCampo.locaisVendaIds).toEqual(["bem-vasca", "bem-vitrine"]);
+    // O resumo (que a tela guarda no aparelho) leva os locais.
+    const doResumo = (await chamar("GET", "/produtos/resumo")).json().data.produtos.find((x: { id: string }) => x.id === p.id);
+    expect(doResumo.locaisVendaIds).toEqual(["bem-vasca", "bem-vitrine"]);
+  });
+
+  it("produto base não é vendido: sem promoção e sem local de venda; comprado de transformação sem promoção", async () => {
+    const { chamar } = await loja();
+    const base = await fabricado(chamar, "Massa de sonho", "base");
+    const comPromo = await chamar("PUT", `/produtos/item/${base.id}`, comoVeio(base, { dados: { ...base.dados, promocoes: [PROMO] } }));
+    expect([comPromo.statusCode, comPromo.json().title]).toEqual([400, "O produto base não é vendido: não tem promoção."]);
+    const comLocal = await chamar("PUT", `/produtos/item/${base.id}`, comoVeio(base, { locaisVendaIds: ["bem-vasca"] }));
+    expect([comLocal.statusCode, comLocal.json().title]).toEqual([400, "O produto base não é vendido: não tem local de venda."]);
+    // O fiscal do base continua no cadastro.
+    expect((await chamar("PUT", `/produtos/item/${base.id}`, comoVeio(base, { dados: { ...base.dados, fiscal: { ncm: "19012000" } } }))).statusCode).toBe(200);
+    const novo = { nome: "FARINHA", descricao: "FARINHA", tipo: "transformacao", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g3", dados: { promocoes: [PROMO] } };
+    expect((await chamar("POST", "/produtos", novo)).json().title).toBe("Promoção vale só para produto de revenda ou fabricado final.");
+    expect((await chamar("POST", "/produtos", { ...novo, tipo: "revenda" })).statusCode).toBe(201);
+  });
+
+  it("locais de venda: só balcões e vitrines em uso do Patrimônio; o baixado que o produto já tinha continua; bem em uso não é excluído", async () => {
+    const { chamar } = await loja();
+    const novo = { nome: "ÁGUA", descricao: "ÁGUA", tipo: "revenda", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g3", dados: {} };
+    expect((await chamar("POST", "/produtos", { ...novo, locaisVendaIds: ["bem-forno"] })).json().title).toMatch(/FORNO não é um balcão ou vitrine/);
+    expect((await chamar("POST", "/produtos", { ...novo, locaisVendaIds: ["bem-velha"] })).json().title).toMatch(/VITRINE VELHA não é um balcão ou vitrine/);
+    expect((await chamar("POST", "/produtos", { ...novo, locaisVendaIds: ["bem-nao-existe"] })).json().title).toMatch(/não existe mais/);
+    expect((await chamar("POST", "/produtos", { ...novo, locaisVendaIds: ["bem-vasca", "bem-vasca"] })).json().code).toBe("VALIDATION_ERROR");
+    const criado = await chamar("POST", "/produtos", { ...novo, locaisVendaIds: ["bem-vitrine"] });
+    expect([criado.statusCode, criado.json().data.locaisVendaIds]).toEqual([201, ["bem-vitrine"]]);
+    // A vitrine é baixada depois: o produto continua com ela e salva normalmente (só não dá para escolher de novo).
+    const vitrine = (await chamar("GET", "/patrimonio/bens/bem-vitrine")).json().data;
+    expect((await chamar("PUT", "/patrimonio/bens/bem-vitrine", { ...vitrine, situacao: "baixado" })).statusCode).toBe(200);
+    const p = criado.json().data;
+    const resalvo = await chamar("PUT", `/produtos/item/${p.id}`, comoVeio(p, { custo: "1.00", locaisVendaIds: ["bem-vitrine", "bem-vasca"] }));
+    expect([resalvo.statusCode, resalvo.json().data.locaisVendaIds]).toEqual([200, ["bem-vitrine", "bem-vasca"]]);
+    // Excluir o balcão que é local de venda: recusado com o nome do produto.
+    const vasca = (await chamar("GET", "/patrimonio/bens/bem-vasca")).json().data;
+    const excluir = await chamar("DELETE", `/patrimonio/bens/bem-vasca?versao=${vasca.versao}`);
+    expect([excluir.statusCode, excluir.json().code, excluir.json().title]).toEqual([409, "BEM_EM_USO", "Este bem é local de venda de: ÁGUA. Inative-o em vez de excluir."]);
+  });
+
+  it("outra empresa não usa os balcões desta nem vê os locais dela", async () => {
+    const a = await loja();
+    const b = await loja();
+    const novo = { nome: "SUCO", descricao: "SUCO", tipo: "revenda", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g3", dados: {} };
+    const pa = (await a.chamar("POST", "/produtos", { ...novo, locaisVendaIds: ["bem-vasca"] })).json().data;
+    // Mesmos ids de bem nas duas empresas (cada uma tem o seu): o da B não aparece no produto da A, e o produto da B começa vazio.
+    const pb = (await b.chamar("POST", "/produtos", novo)).json().data;
+    expect(pb.locaisVendaIds).toEqual([]);
+    expect((await a.chamar("GET", `/produtos/item/${pa.id}`)).json().data.locaisVendaIds).toEqual(["bem-vasca"]);
+    expect((await b.chamar("GET", `/produtos/item/${pa.id}`)).statusCode).toBe(404);
+    // A B apaga a vasca dela: a da A continua.
+    const vascaB = (await b.chamar("GET", "/patrimonio/bens/bem-vasca")).json().data;
+    expect((await b.chamar("DELETE", `/patrimonio/bens/bem-vasca?versao=${vascaB.versao}`)).statusCode).toBe(200);
+    expect((await a.chamar("GET", `/produtos/item/${pa.id}`)).json().data.locaisVendaIds).toEqual(["bem-vasca"]);
+  });
+});

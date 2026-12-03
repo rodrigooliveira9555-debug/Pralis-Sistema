@@ -17,6 +17,16 @@
   const FR = () => D.fichaRegras();
   const amanha = () => CD.isoData(CD.somarDias(new Date(), 1));
   const janelaTxt = (x) => x.janelaDe + '–' + x.janelaAte;
+  /**
+   * Janela de demanda sugerida no pedido extra e na reposição: começa daqui a 1 hora e dura `horas`, sempre dentro do dia (à noite
+   * ela antes passava da meia-noite e o "até" ficava igual ao "de", e o pedido não salvava). A pessoa ajusta se precisar.
+   */
+  function janelaSugerida(agora, horas) {
+    const inicio = Math.min(agora.getHours() + 1, 22);
+    const fim = Math.min(inicio + horas, 23);
+    const hh = (h) => String(h).padStart(2, '0') + ':00';
+    return { de: hh(inicio), ate: hh(fim) };
+  }
   const un = (produtoId) => { const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
   /** Produtos que a loja pode pedir: os fabricados com a Etapa 1, menos o produto base (nunca é vendido, P-72 resposta 1). */
   const pediveis = () => S.produzidos().filter(({ r }) => r.papel !== 'base').sort((x, y) => x.p.descricao.localeCompare(y.p.descricao, 'pt-BR'));
@@ -321,9 +331,9 @@
         const s1 = sec('Para quando');
         const dia = entrada('date', S.hojeIso(), { min: S.hojeIso() });
         const agora = new Date();
-        const hh = (h) => String(Math.min(23, h)).padStart(2, '0') + ':00';
-        const de = entrada('time', hh(agora.getHours() + 1));
-        const ate = entrada('time', hh(agora.getHours() + 3));
+        const j = janelaSugerida(agora, 2);
+        const de = entrada('time', j.de);
+        const ate = entrada('time', j.ate);
         const resp = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), '', 'Selecione');
         const obs = entrada('text', '');
         obs.dataset.textoLivre = '';
@@ -392,9 +402,9 @@
       montar: (form) => {
         const dia = entrada('date', S.hojeIso(), { min: S.hojeIso() });
         const agora = new Date();
-        const hh = (h) => String(Math.min(23, h)).padStart(2, '0') + ':00';
-        const de = entrada('time', hh(agora.getHours() + 1));
-        const ate = entrada('time', hh(agora.getHours() + 4));
+        const j = janelaSugerida(agora, 3);
+        const de = entrada('time', j.de);
+        const ate = entrada('time', j.ate);
         const resp = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), '', 'Selecione');
         const motor = painelMotor([x.produtoId], qtd);
         const area = tabelaQuantidades([x.produtoId], qtd, { opcional: false, aoMudar: () => motor.atualizar() });

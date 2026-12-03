@@ -26,6 +26,14 @@ body.dark-theme :is(.compras-view, .compras-dialog) .btn.secondary { color: #a7e
 .compras-conversao-linha { display: grid; grid-template-columns: minmax(0, 2fr) minmax(80px, 1fr) minmax(80px, 1fr) auto; gap: 8px; align-items: end; }
 .compras-conversao-linha > .compras-remover { margin-bottom: 5px; } /* centraliza o botão de 32 px na altura do campo de 42 px */
 @media (max-width: 600px) { .compras-conversao-linha { grid-template-columns: 1fr 1fr auto; } .compras-conversao-linha > label:first-child { grid-column: 1 / -1; } }
+/* Locais de venda (Ficha do Produto, passo 6): balcões e vitrines do Patrimônio em ordem; uma linha por local, o primeiro é o primário. */
+.compras-locais-venda-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.compras-locais-venda-lista:empty { display: none; }
+.compras-locais-venda-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: var(--ui-field-height); padding: 4px 4px 4px 12px; border: 1px solid var(--ui-border-base); border-radius: var(--ui-field-radius); }
+.compras-locais-venda-ordem { font-size: var(--ui-label); font-weight: 700; color: var(--menu-accent); min-width: 78px; }
+.compras-locais-venda-nome { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.compras-locais-venda-acoes { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.compras-foto-ficha img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--ui-field-radius); }
 .compras-item-urgente { display: grid; grid-template-columns: minmax(0, 3fr) minmax(90px, 1fr) auto; gap: 8px; align-items: end; }
 .compras-item-urgente > small { grid-column: 1 / -1; margin: -4px 0 4px; }
 .compras-vai-para { font-size: 12px; }

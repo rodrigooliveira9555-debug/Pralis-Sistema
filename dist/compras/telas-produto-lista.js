@@ -284,10 +284,14 @@
         if (c.conf.value.trim().toUpperCase() !== frase) return 'Digite exatamente ' + frase + '.';
         let alterados = 0;
         if (!S.emModoServidor() || !window.CicluzProdutos.conectado()) return 'Sem conexão com o servidor: inativar só funciona conectado.';
-        const alvos = S.dados.produtos.filter((p) => ids.includes(p.id) && p.status !== 'inativo');
+        const marcados = S.dados.produtos.filter((p) => ids.includes(p.id) && p.status !== 'inativo');
+        // O fabricado se inativa na Ficha do Produto (a situação é da Etapa 1): fica de fora, com o aviso.
+        const alvos = marcados.filter((p) => !window.CicluzFichaRegras.ehFabricado(p));
+        const fabricados = marcados.length - alvos.length;
+        const sobra = fabricados ? ' ' + fabricados + ' fabricado(s) ficaram ativos: inative na Ficha do Produto.' : '';
         (async () => {
           for (const p of alvos) { await window.CicluzProdutos.editar({ ...p, status: 'inativo', liberadoCompra: false }); alterados++; }
-        })().then(() => { ids.forEach((id) => selecionados.delete(id)); U.avisar(alterados + ' produto(s) inativado(s).'); render(); })
+        })().then(() => { ids.forEach((id) => selecionados.delete(id)); U.avisar(alterados + ' produto(s) inativado(s).' + sobra); render(); })
           .catch((e) => { U.avisar(alterados + ' inativado(s); parou no servidor: ' + e.message); render(); });
         return undefined;
       },

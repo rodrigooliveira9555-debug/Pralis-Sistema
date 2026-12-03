@@ -112,7 +112,7 @@ describe("produtos no servidor", () => {
       method: "PUT", url: "/api/produtos/item/pi-13002", headers: comSessao(cookie),
       payload: { nome: p.nome, descricao: p.descricao, tipo: p.tipo, status: p.status, liberadoCompra: p.liberadoCompra, calculoAutomatico: false, custo: p.custo, precoVenda: p.precoVenda, grupoId: p.grupoId, subgrupoId: p.subgrupoId, localId: p.localId, dados: p.dados, versao, ...extra }
     });
-    const ok = await editar(p.versao, { grupoId: "g10", subgrupoId: "g10s0" });
+    const ok = await editar(p.versao, { grupoId: "g3", subgrupoId: "g3s0" });
     expect(ok.statusCode).toBe(200);
     expect(ok.json().data.dados.vinculoManual).toEqual({ grupo: true });
     expect(ok.json().data.semGrupo).toBe(false);
@@ -122,7 +122,7 @@ describe("produtos no servidor", () => {
     await importar(cookie, [importado("13002", { origemGrupo: "" })]);
     await app.inject({ method: "POST", url: "/api/produtos/revincular", headers: comSessao(cookie) });
     const final = (await app.inject({ method: "GET", url: "/api/produtos/item/pi-13002", headers: comSessao(cookie) })).json().data;
-    expect([final.grupoId, final.subgrupoId]).toEqual(["g10", "g10s0"]);
+    expect([final.grupoId, final.subgrupoId]).toEqual(["g3", "g3s0"]);
   });
 
   it("alerta 'sem grupo' e 'sem local' não some porque OUTRA empresa tem um grupo ou local com o mesmo id", async () => {
@@ -137,17 +137,20 @@ describe("produtos no servidor", () => {
     expect([p.semGrupo, p.semLocal]).toEqual([true, true]);
   });
 
-  it("origem pelo grupo (Ficha do Produto, passo 3): FAB. PRÓPRIA é fabricado final com ficha pendente; trocar de grupo volta a comprado", async () => {
+  it("origem pelo grupo (passo 3): FAB. PRÓPRIA é fabricado final com ficha pendente; o cadastro de produtos não cria fabricado (passo 6)", async () => {
     const { cookie } = await empresaPronta();
-    const fab = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g10", subgrupoId: "g10s0" } })).json().data;
-    expect([fab.origem, fab.papelProducao, fab.situacaoFicha]).toEqual(["fabricado", "final", "pendente"]);
+    // O fabricado nasce na Ficha; pelo cadastro de produtos, o grupo de fabricação é recusado (criar ou mudar para ele).
+    const recusado = await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g10", subgrupoId: "g10s0" } });
+    expect([recusado.statusCode, recusado.json().code]).toEqual([409, "FABRICADO_NA_FICHA"]);
     const comprado = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g3" } })).json().data;
     expect([comprado.origem, comprado.papelProducao, comprado.situacaoFicha]).toEqual(["comprado", null, null]);
-    const editado = (await app.inject({
-      method: "PUT", url: `/api/produtos/item/${fab.id}`, headers: comSessao(cookie),
-      payload: { ...novo, grupoId: "g3", subgrupoId: null, versao: fab.versao }
-    })).json().data;
-    expect([editado.origem, editado.papelProducao, editado.situacaoFicha]).toEqual(["comprado", null, null]);
+    const virar = await app.inject({ method: "PUT", url: `/api/produtos/item/${comprado.id}`, headers: comSessao(cookie), payload: { ...novo, grupoId: "g10", versao: comprado.versao } });
+    expect([virar.statusCode, virar.json().code]).toEqual([409, "FABRICADO_NA_FICHA"]);
+    // O que já existia num grupo de fabricação (transferido do aparelho) é fabricado final com a ficha pendente.
+    const lote = { produtos: [{ ...novo, id: "p-fab", codigoInterno: "13400", grupoId: "g10", subgrupoId: "g10s0" }], maiorCodigo: 13400 };
+    await app.inject({ method: "POST", url: "/api/produtos/transferencia", headers: comSessao(cookie), payload: lote });
+    const fab = (await app.inject({ method: "GET", url: "/api/produtos/item/p-fab", headers: comSessao(cookie) })).json().data;
+    expect([fab.origem, fab.papelProducao, fab.situacaoFicha]).toEqual(["fabricado", "final", "pendente"]);
   });
 
   it("origem pela MARCA do grupo (papelProducao), pelo id, mesmo com outro nome; e o recálculo da migração", async () => {
@@ -155,7 +158,8 @@ describe("produtos no servidor", () => {
     const { cookie } = await entrar(app, admin.email, admin.senha);
     const grupos = { ...GRUPOS, mercadorias: [{ id: "g11", name: "MASSAS DA CASA", active: true, icon: 0, papelProducao: "base", children: [] }, GRUPOS.mercadorias[0]] };
     await app.inject({ method: "POST", url: "/api/documentos/importacao", headers: comSessao(cookie), payload: { itens: [{ chave: "cicluz-financial-hierarchy-v1", valor: JSON.stringify(grupos) }] } });
-    const base = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g11" } })).json().data;
+    await app.inject({ method: "POST", url: "/api/produtos/transferencia", headers: comSessao(cookie), payload: { produtos: [{ ...novo, id: "p-massa", codigoInterno: "13401", grupoId: "g11" }], maiorCodigo: 13401 } });
+    const base = (await app.inject({ method: "GET", url: "/api/produtos/item/p-massa", headers: comSessao(cookie) })).json().data;
     expect([base.origem, base.papelProducao, base.situacaoFicha]).toEqual(["fabricado", "base", "pendente"]);
     // Produto gravado antes da 0025 (comprado por padrão): o recálculo o acerta, uma vez, sem mexer no resto.
     const { pool } = await import("../../api/src/banco/conexao.ts");

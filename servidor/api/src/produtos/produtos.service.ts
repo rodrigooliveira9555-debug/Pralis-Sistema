@@ -3,7 +3,11 @@ import {
   DADOS_DO_S2,
   PERMISSAO_EDITAR_PRODUTOS,
   PERMISSAO_VER_PRODUTOS,
+  CAMPOS_DA_FICHA,
+  aceitaPromocao,
   casarGrupo,
+  ehLocalDeVenda,
+  ehVendido,
   casarLocal,
   origemPeloGrupo,
   papeisDosGrupos,
@@ -23,6 +27,8 @@ import { conflito, ErroDominio, proibido } from "../erros.ts";
 import {
   arvoreDeGrupos,
   atualizarComVersao,
+  bensDosLocais,
+  trocarLocaisVenda,
   gravarOrigem,
   produtosParaOrigem,
   atualizarVinculo,
@@ -61,7 +67,7 @@ function exigirAdministrador(perfil: PerfilSessao) {
   if (perfil.papel !== "administrador") throw proibido("Só o administrador importa do app de produtos e revincula.", "ADMIN_ONLY");
 }
 
-function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: boolean; nomeComNumero: boolean; barrasRepetido: boolean }): ProdutoResposta {
+function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: boolean; nomeComNumero: boolean; barrasRepetido: boolean; locaisVendaIds: string[] | null }): ProdutoResposta {
   const p = linha.produto;
   return {
     id: p.id, codigoInterno: p.codigoInterno, codigoBarras: p.codigoBarras, nome: p.nome, descricao: p.descricao, marca: p.marca,
@@ -71,7 +77,8 @@ function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: b
     semGrupo: Boolean(linha.semGrupo), semLocal: Boolean(linha.semLocal),
     origem: p.origem as ProdutoResposta["origem"], papelProducao: p.papelProducao as ProdutoResposta["papelProducao"],
     situacaoFicha: p.situacaoFicha as ProdutoResposta["situacaoFicha"], setorResponsavelId: p.setorResponsavelId, cargoResponsavelId: p.cargoResponsavelId,
-    nomeComNumero: Boolean(linha.nomeComNumero), barrasRepetido: Boolean(linha.barrasRepetido), atualizadoEm: p.atualizadoEm.toISOString()
+    nomeComNumero: Boolean(linha.nomeComNumero), barrasRepetido: Boolean(linha.barrasRepetido),
+    locaisVendaIds: linha.locaisVendaIds ?? [], atualizadoEm: p.atualizadoEm.toISOString()
   };
 }
 // Origem pelo grupo (Ficha do Produto, passo 3): o papel de cada grupo sai da árvore de grupos da empresa (documento sincronizado).
@@ -149,10 +156,65 @@ function colunas(entrada: ProdutoCriacao) {
   };
 }
 
+/* ---------- Etapas 2 a 4 da Ficha no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
+const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 400, "PRODUTO_INVALIDO", { campo });
+const NASCE_NA_FICHA = "O produto fabricado nasce na Ficha do Produto (Saídas · Mercadorias › Cadastros Geral Produção › MER - Ficha do Produto).";
+type Classe = { tipo: string; origem: string; papelProducao: string | null };
+
+/** Promoção só onde vale (revenda ou fabricado final) e local de venda só no que é vendido (o base não é). */
+function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined) {
+  const promocoes = dados["promocoes"];
+  if (Array.isArray(promocoes) && promocoes.length && !aceitaPromocao(c)) {
+    throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
+  }
+  if (locaisVendaIds?.length && !ehVendido(c)) throw invalido("O produto base não é vendido: não tem local de venda.", "locaisVendaIds");
+}
+
+/** Os locais novos na lista têm de ser balcões ou vitrines do Patrimônio em uso; os que o produto já tinha continuam valendo. */
+async function conferirLocais(tx: TransacaoBanco, empresaId: string, ids: string[], jaTinha: readonly string[]) {
+  const novos = ids.filter((id) => !jaTinha.includes(id));
+  const bens = new Map((await bensDosLocais(tx, empresaId, novos)).map((b) => [b.id, b]));
+  for (const id of novos) {
+    const b = bens.get(id);
+    if (!b) throw invalido("Um dos locais de venda não existe mais no Patrimônio. Atualize a tela.", "locaisVendaIds");
+    if (!ehLocalDeVenda(b.situacao, (b.dados as Record<string, unknown> | null)?.["subgrupoRetId"])) {
+      throw invalido(`${b.nome} não é um balcão ou vitrine em uso no Patrimônio (grupo Vitrines / Balcões).`, "locaisVendaIds");
+    }
+  }
+}
+
+/** No fabricado, o que é da Etapa 1 só muda na Ficha: o cadastro de produtos manda o mesmo valor ou é recusado. */
+function conferirCamposDaFicha(atual: LinhaProduto, c: ReturnType<typeof colunas>) {
+  const d0 = (atual.dados ?? {}) as Record<string, unknown>;
+  const d1 = c.dados as Record<string, unknown>;
+  const numero = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
+  const mudou = [
+    c.status !== atual.status,
+    c.nome !== atual.nome.trim(),
+    (c.marca ?? null) !== (atual.marca?.trim() || null),
+    c.tipo !== atual.tipo,
+    c.grupoId !== atual.grupoId,
+    (d1["fotoUrl"] ?? null) !== (d0["fotoUrl"] ?? null),
+    numero(d1["estoqueMin"]) !== numero(d0["estoqueMin"]),
+    numero(d1["estoqueMax"]) !== numero(d0["estoqueMax"])
+  ].some(Boolean);
+  if (mudou) throw conflito(`No produto fabricado, ${CAMPOS_DA_FICHA} se mudam na Ficha do Produto.`, "CAMPO_DA_FICHA");
+}
+
 // Código interno gerado AQUI, com a linha de produtos_codigo travada: dois aparelhos ao mesmo tempo não repetem.
 export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
   exigirEditar(perfil);
-  const id = await banco.transaction((tx) => criarNaTransacao(tx, perfil, entrada));
+  const id = await banco.transaction(async (tx) => {
+    // O cadastro de produtos não cria fabricado: ele nasce na Ficha (RN01), que chama criarNaTransacao direto.
+    if (origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(perfil.empresa.id, tx)).origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
+    conferirVenda({ tipo: entrada.tipo, origem: "comprado", papelProducao: null }, entrada.dados, entrada.locaisVendaIds);
+    const novoId = await criarNaTransacao(tx, perfil, entrada);
+    if (entrada.locaisVendaIds?.length) {
+      await conferirLocais(tx, perfil.empresa.id, entrada.locaisVendaIds, []);
+      await trocarLocaisVenda(tx, perfil.empresa.id, novoId, entrada.locaisVendaIds);
+    }
+    return novoId;
+  });
   return obter(perfil, id);
 }
 
@@ -188,8 +250,16 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     if (c.grupoId !== atual.produto.grupoId || c.subgrupoId !== atual.produto.subgrupoId) manual.grupo = true;
     if (c.localId !== atual.produto.localId) manual.local = true;
     const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx), situacaoDe(atual.produto));
+    // Passo 6: o fabricado tem a Etapa 1 na Ficha; o comprado não vira fabricado por aqui (o fabricado nasce na Ficha).
+    if (atual.produto.origem === "fabricado") conferirCamposDaFicha(atual.produto, c);
+    else if (origem.origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
+    conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds);
     const gravado = await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...c, ...origem, dados: { ...c.dados, vinculoManual: manual }, atualizadoPor: perfil.usuarioId });
     if (!gravado) throw conflito("Outra pessoa alterou este produto enquanto você editava. Feche e abra de novo para ver a versão atual.", "PRODUTO_ALTERADO");
+    if (entrada.locaisVendaIds) {
+      await conferirLocais(tx, empresaId, entrada.locaisVendaIds, atual.locaisVendaIds ?? []);
+      await trocarLocaisVenda(tx, empresaId, id, entrada.locaisVendaIds);
+    }
   });
   return obter(perfil, id);
 }

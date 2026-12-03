@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, integer, numeric, pgTable, primaryKey, text, time, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, integer, numeric, pgTable, primaryKey, smallint, text, time, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { patrimonioBens, tiposProcesso } from "./patrimonio.ts";
 import { produtos } from "./produtos.ts";
 
@@ -44,6 +44,26 @@ export const produtosRegraPedido = pgTable(
     check("produtos_regra_pedido_modelo_check", sql`${t.modelo} is null or ${t.modelo} in ('estoque', 'direto', 'estoque_horario')`),
     check("produtos_regra_pedido_modo_check", sql`${t.modoEstoque} is null or ${t.modoEstoque} in ('automatico', 'semiautomatico', 'manual')`),
     check("produtos_regra_pedido_janela_check", sql`${t.janelaInicio} is null or ${t.janelaFim} is null or ${t.janelaFim} > ${t.janelaInicio}`)
+  ]
+);
+
+// Locais de venda do produto (G3.07 / E2.03; passo 6, migration 0027, SQL aprovado pelo Zé em 02/12/2026): lista ordenada
+// (1 = primário, 2 = secundário…) dos balcões e vitrines do Patrimônio. Os textos antigos (dados.localVenda1/2) ficam guardados.
+export const produtosLocaisVenda = pgTable(
+  "produtos_locais_venda",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    produtoId: text("produto_id").notNull(),
+    bemId: text("bem_id").notNull(),
+    ordem: smallint("ordem").notNull()
+  },
+  (t) => [
+    primaryKey({ name: "produtos_locais_venda_pk", columns: [t.empresaId, t.produtoId, t.bemId] }),
+    unique("produtos_locais_venda_ordem_uq").on(t.empresaId, t.produtoId, t.ordem),
+    foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "produtos_locais_venda_produto_fk" }),
+    foreignKey({ columns: [t.empresaId, t.bemId], foreignColumns: [patrimonioBens.empresaId, patrimonioBens.id], name: "produtos_locais_venda_bem_fk" }),
+    index("produtos_locais_venda_bem_idx").on(t.empresaId, t.bemId),
+    check("produtos_locais_venda_ordem_check", sql`${t.ordem} >= 1`)
   ]
 );
 

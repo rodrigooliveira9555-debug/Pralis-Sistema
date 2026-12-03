@@ -19,6 +19,7 @@ import {
   bensComVinculosPendentes,
   donoDoNumero,
   equipamentosQueUsam,
+  produtosQueVendemNo,
   excluirComVersao,
   gravarDados,
   idsDeBens,
@@ -154,6 +155,11 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
     if (usam.length) {
       const nomes = usam.slice(0, 3).map((u) => u.nome).join(", ") + (usam.length > 3 ? "…" : "");
       throw conflito(`Este utensílio entra em: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { equipamentos: usam.map((u) => u.id) });
+    }
+    const vendem = await produtosQueVendemNo(tx, empresaId, id);
+    if (vendem.length) {
+      const nomes = vendem.slice(0, 3).map((p) => p.nome).join(", ") + (vendem.length > 3 ? "…" : "");
+      throw conflito(`Este bem é local de venda de: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { produtos: vendem.map((p) => p.id) });
     }
     if (!(await excluirComVersao(tx, empresaId, id, versao))) throw alterado();
   }).catch(traduzirErroDoBanco);

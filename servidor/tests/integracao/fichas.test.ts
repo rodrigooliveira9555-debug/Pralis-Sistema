@@ -119,8 +119,10 @@ describe("Ficha do Produto, Etapa 1", () => {
     expect(virouBase.json().data.produto.papel).toBe("base");
     expect((await chamar(cookie, "GET", `/produtos/item/${f.produto.id}`)).json().data.grupoId).toBe("g11");
 
-    // Fabricado criado antes da Ficha (no MER - Produtos, grupo de fabricação): aparece na lista sem a Etapa 1 e a primeira gravação a cria.
-    const antigo = (await chamar(cookie, "POST", "/produtos", { nome: "BROA", descricao: "BROA", tipo: "transformacao", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g10", dados: {} })).json().data;
+    // Fabricado que veio de antes da Ficha (transferido do aparelho, grupo de fabricação): aparece sem a Etapa 1 e a primeira gravação a cria.
+    const lote = { produtos: [{ id: "p-broa", codigoInterno: "13500", nome: "BROA", descricao: "BROA", tipo: "transformacao", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g10", dados: {} }], maiorCodigo: 13500 };
+    expect((await chamar(cookie, "POST", "/produtos/transferencia", lote)).statusCode).toBe(200);
+    const antigo = { id: "p-broa" };
     expect((await chamar(cookie, "GET", "/fichas")).json().data.find((x: { id: string }) => x.id === antigo.id).temEtapa1).toBe(false);
     const semRegra = (await chamar(cookie, "GET", `/fichas/item/${antigo.id}`)).json().data;
     expect(semRegra.versaoRegra).toBeNull();

@@ -114,6 +114,31 @@ export function arredondarAoPedido(quantidade: number, r: RegraDePedido | null |
   if (r.maximo != null && q > r.maximo + 1e-9) q = p ? Math.floor(r.maximo / p + 1e-9) * p : r.maximo;
   return Math.round(q * 1000) / 1000;
 }
+/* ---------- Etapas 2 a 4 no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
+type ProdutoParaEtapas = { tipo?: string | null; origem?: string | null; papelProducao?: string | null };
+/** O produto nasceu (ou foi migrado) na Ficha: os campos da Etapa 1 só mudam lá. */
+export const ehFabricado = (p: ProdutoParaEtapas) => p.origem === "fabricado";
+/** P-72 resposta 1: o produto base nunca é vendido (sem preço, sem local de venda, sem promoção). */
+export const ehVendido = (p: ProdutoParaEtapas) => !(p.origem === "fabricado" && p.papelProducao === "base");
+/** Promoção: o produto de revenda e, desde a Ficha, o fabricado final ("liberar para o fabricado"). */
+export const aceitaPromocao = (p: ProdutoParaEtapas) => (p.origem === "fabricado" ? p.papelProducao === "final" : p.tipo === "revenda");
+/** O que, no fabricado, é da Etapa 1 da Ficha: no cadastro de produtos fica só para ler. */
+export const CAMPOS_DA_FICHA = "situação, nome, marca, foto, grupo e estoque mínimo e máximo";
+
+/*
+ * G3.07 / E2.03: os locais de venda são os balcões e vitrines do Patrimônio, em ordem (1 = primário, 2 = secundário…): os bens do
+ * grupo "Vitrines / Balcões" (subgrupo de RET › Investimento, pelo id), que não estejam inativos nem baixados.
+ */
+export const GRUPO_LOCAIS_DE_VENDA = "ret-g0s8";
+export const MAX_LOCAIS_VENDA = 10;
+export function ehLocalDeVenda(situacao: string | null | undefined, subgrupoRetId: unknown): boolean {
+  return subgrupoRetId === GRUPO_LOCAIS_DE_VENDA && situacao !== "inativo" && situacao !== "baixado";
+}
+/** Nome de cada posição na lista de locais de venda. */
+export function nomeDaOrdem(i: number): string {
+  return ["Primário", "Secundário", "Terciário"][i] ?? `${i + 1}º`;
+}
+
 /** RN01/RN02: por que o produto ainda não pode ser pedido à produção ('' = pode). */
 export function motivoSemPedido(nome: string, r: { situacaoFicha: "pendente" | "completa" } | null | undefined): string {
   if (!r) return `Faça a Etapa 1 da Ficha do Produto de ${nome} (como se pede) antes de pedir à produção.`;

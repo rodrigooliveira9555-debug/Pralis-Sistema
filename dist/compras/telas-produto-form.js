@@ -30,8 +30,6 @@
     setorEstoque: 'Onde o produto fica armazenado.',
     estoqueMin: 'Quantidade mínima desejada no estoque.',
     estoqueMax: 'Quantidade máxima desejada no estoque.',
-    local1: 'Onde o produto é exposto para venda.',
-    local2: 'Segundo local de exposição, quando houver.',
     setor1: 'Setor em que o produto é vendido. Não é o setor de estoque.',
     setor2: 'Segundo setor de venda, quando o produto for vendido em mais de um.',
     precisao: 'EXATOS (peso fixo) ou APROXIMADOS (varia um pouco).',
@@ -200,8 +198,70 @@
     return { localId: valor, setorEstoque: no ? no.nome : '' };
   }
 
+  /*
+   * Locais de venda (Ficha do Produto, passo 6; G3.07 / E2.03): os balcões e vitrines do Patrimônio, em ordem (primário,
+   * secundário…), gravados pelo id do bem. Quais bens servem é regra da Ficha (CicluzFichaRegras.ehLocalDeVenda, gerada de
+   * servidor/shared/src/ficha-regras.ts). Os textos de antes (localVenda1/2) ficam guardados e aparecem só como lembrete.
+   */
+  function bensDoPatrimonio() {
+    const PD = window.CicluzProducaoDados;
+    return PD && PD.patrimonio && PD.patrimonio.dados && Array.isArray(PD.patrimonio.dados.bens) ? PD.patrimonio.dados.bens : [];
+  }
+  function campoLocaisVenda(iniciais, antigos) {
+    const RF = window.CicluzFichaRegras;
+    let bens = bensDoPatrimonio();
+    const doBem = (id) => bens.find((b) => b.id === id);
+    const nomeDoBem = (id) => { const b = doBem(id); return b ? b.nome + (b.numeroPatrimonio ? ' · ' + b.numeroPatrimonio : '') : 'Bem que não está mais no Patrimônio'; };
+    const escolhidos = iniciais.slice();
+    const box = el('div', 'compras-campo compras-largo compras-locais-venda');
+    box.dataset.campo = 'locaisVendaIds';
+    const rotulo = el('span', 'compras-rotulo', 'Locais de venda');
+    rotulo.id = 'compras-locais-venda-' + Date.now();
+    const lista = el('ol', 'compras-locais-venda-lista');
+    lista.setAttribute('aria-labelledby', rotulo.id);
+    const add = seletor([], '', 'Adicionar balcão ou vitrine');
+    add.setAttribute('aria-label', 'Adicionar local de venda');
+    const nota = el('small', 'profiles-note');
+    const antes = antigos.filter(Boolean);
+    function desenhar() {
+      lista.replaceChildren();
+      escolhidos.forEach((id, i) => {
+        const li = el('li', 'compras-locais-venda-item');
+        li.append(el('span', 'compras-locais-venda-ordem', RF.nomeDaOrdem(i)), el('span', 'compras-locais-venda-nome', nomeDoBem(id)));
+        const acoes = el('span', 'compras-locais-venda-acoes');
+        if (i > 0) acoes.append(botao('Subir', () => { escolhidos.splice(i - 1, 0, escolhidos.splice(i, 1)[0]); desenhar(); }, 'btn secondary compras-botao-campo'));
+        acoes.append(U.botaoRemover('Tirar ' + nomeDoBem(id) + ' dos locais de venda', () => { escolhidos.splice(i, 1); desenhar(); }));
+        li.append(acoes);
+        lista.append(li);
+      });
+      const livres = bens.filter((b) => RF.ehLocalDeVenda(b.situacaoPatrimonial, b.subgrupoRetId) && !escolhidos.includes(b.id));
+      add.replaceChildren(new Option(livres.length ? 'Adicionar balcão ou vitrine' : 'Nenhum outro balcão ou vitrine no Patrimônio', ''), ...livres.map((b) => new Option(nomeDoBem(b.id), b.id)));
+      add.value = '';
+      add.disabled = !livres.length || escolhidos.length >= RF.MAX_LOCAIS_VENDA;
+      nota.textContent = (escolhidos.length ? 'O primeiro da lista é o local primário. ' : 'Sem local de venda. ')
+        + 'Vêm de RET - Patrimônios, grupo Vitrines / Balcões.'
+        + (!escolhidos.length && antes.length ? ' Antes estava escrito: ' + antes.map((t) => '"' + t + '"').join(' e ') + ' (fica guardado).' : '');
+    }
+    add.addEventListener('change', () => { if (add.value) { escolhidos.push(add.value); desenhar(); } });
+    box.append(rotulo, lista, add, nota);
+    desenhar();
+    // A lista de bens chega do servidor quando o S2 abre (producao/patrimonio-api.js): se chegar com a janela aberta, redesenha;
+    // e pede a mais nova ao abrir o cadastro. Sai sozinho quando a janela fecha.
+    const aoMudarBens = () => { if (!box.isConnected) { document.removeEventListener('cicluz-patrimonio-mudou', aoMudarBens); return; } bens = bensDoPatrimonio(); desenhar(); };
+    document.addEventListener('cicluz-patrimonio-mudou', aoMudarBens);
+    const PA = window.CicluzPatrimonioApi;
+    if (PA && PA.conectado()) PA.atualizar().catch(() => { /* sem rede: fica a lista guardada */ });
+    return { no: box, ids: () => escolhidos.slice(), nomes: () => escolhidos.map(nomeDoBem) };
+  }
+
   function editarProduto(p, aoSalvar) {
     const novo = !p;
+    // Ficha do Produto, passo 6 (P-72 resposta 8, opção a): o fabricado abre aqui só para Loja, Promoção e Fiscal; o que é da
+    // Etapa 1 (situação, nome, marca, foto, grupo, estoque mínimo e máximo) fica só para ler, com o link para a Ficha. O base não
+    // é vendido (P-72 resposta 1): sem preço de venda, sem local de venda e sem promoção. O servidor confere as mesmas regras.
+    const RF = window.CicluzFichaRegras;
+    const fabricado = Boolean(p && RF.ehFabricado(p));
+    const vendido = !p || RF.ehVendido(p);
     const grupos = S.gruposMercadoria();
     const unidades = S.unidades();
     const locais = S.locais();
@@ -225,6 +285,13 @@
           const falta = [v.semGrupo && 'grupo de mercadorias do S2', v.semLocal && 'setor na árvore de áreas e setores (Setor de estoque)'].filter(Boolean);
           if (falta.length) form.append(Object.assign(el('p', 'compras-alerta tom-atencao compras-alerta-vinculo'), { textContent: 'Sem vínculo: falta ' + falta.join(' e ') + '. Escolha abaixo e salve.' }));
         }
+        if (fabricado) {
+          const aviso = el('p', 'compras-alerta tom-info compras-alerta-ficha');
+          const link = el('a', null, 'Abrir a Ficha');
+          link.href = '/novo/fichas/' + encodeURIComponent(p.id) + '?volta=' + encodeURIComponent(location.pathname + location.search + location.hash);
+          aviso.append('Produto fabricado' + (p.papelProducao === 'base' ? ' base (não é vendido)' : '') + ': ' + RF.CAMPOS_DA_FICHA + ' vêm da Ficha do Produto. ', link);
+          form.append(aviso);
+        }
         const alertas = el('div', 'compras-alertas');
         form.append(alertas);
         // Cadastro em 5 etapas (pedido do Rodrigo, 17/11/2026), com a barra de etapas única do sistema. Só o lugar dos
@@ -245,6 +312,7 @@
         // Ativo/inativo no quadro padrão "Situação" com interruptor (regra de 15/11/2026). Inativar desliga a liberação.
         const situacao = U.quadroSituacao('Situação do produto', (p?.status || 'ativo') === 'ativo', { dica: 'Produto inativo sai de uso nesta loja. Nada é apagado.', aoMudar: (ativo) => { if (!ativo) liberado.input.checked = false; atualizar(); } });
         const status = { get value() { return situacao.ativo ? 'ativo' : 'inativo'; } };
+        if (fabricado) situacao.querySelector('.account-status-switch').disabled = true; // situação do fabricado: na Ficha
         const ajuda = interruptor('Habilitar ajuda', p?.habilitarAjuda);
         const liberado = interruptor('Liberado para compra', p ? p.liberadoCompra : true, 'Só produto liberado aparece no agendamento e na solicitação de compra.');
         const ean = entrada('text', p?.codigoBarras || '', { inputMode: 'numeric', maxLength: 20 });
@@ -267,7 +335,14 @@
         const campoValidade = campoP('Validade na balança (dias) *', validade, null, 'Informe o número de dias definido para este produto.', 'validadeBalanca');
         ean.setAttribute('aria-label', 'Código de barras');
         const fotoBox = el('div', 'compras-largo');
-        fotoBox.append(foto.no);
+        if (fabricado) {
+          // Foto do fabricado: a da Ficha, só para ver.
+          const linhaFoto = el('div', 'compras-campo compras-foto-ficha');
+          linhaFoto.append(el('span', 'compras-rotulo', 'Foto'));
+          if (p.fotoUrl) { const img = el('img'); img.src = p.fotoUrl; img.alt = 'Foto de ' + (p.nomeCatalogo || p.descricao); linhaFoto.append(img); } else linhaFoto.append(el('small', 'profiles-note', 'Sem foto.'));
+          fotoBox.append(linhaFoto);
+        } else fotoBox.append(foto.no);
+        [nome, marca].forEach((i) => { i.readOnly = fabricado; });
         s1.append(situacao, ajuda, liberado, fotoBox, eanCampo);
         if (!novo) {
           s1.append(campoP('Código interno', entrada('text', p.codigoInterno || '—', { readOnly: true })));
@@ -302,6 +377,10 @@
         /* ===== Revenda ou transformação ===== */
         const s2 = sec('Revenda ou transformação', 'Classificação e operação do produto', eTransf);
         const tipo = seletor([['revenda', 'Revenda'], ['transformacao', 'Transformação']], p?.tipo || 'revenda');
+        tipo.disabled = fabricado;
+        // O cadastro de produtos não cria fabricado (ele nasce na Ficha): os grupos de fabricação não aparecem aqui. No fabricado, só o
+        // grupo dele, para escolher o subgrupo; o grupo muda na Ficha (final ou base).
+        const gruposDaArvore = fabricado ? grupos.filter((g) => g.id === p.grupoId) : grupos.filter((g) => !g.papelProducao || g.id === p?.grupoId);
         // Grupo e subgrupo num campo só, escolhidos na árvore do cadastro MER - Grupos de Mercadorias (23/11/2026, Zé): toca no
         // grupo, abre os subgrupos, marca um. O valor continua gravado como grupoId e subgrupoId (sem migração).
         const gAtual = grupos.find((g) => g.id === p?.grupoId);
@@ -309,11 +388,13 @@
         const arvGrupo = U.campoArvore({
           rotulo: 'Grupo de mercadorias', titulo: 'Grupo de mercadorias do produto', sigla: 'MER', rotuloBusca: 'Buscar grupo ou subgrupo',
           vazio: 'Nenhum grupo de mercadorias cadastrado em Saídas › Cadastros Geral › MER - Grupos de Mercadorias.',
-          nos: () => U.arvoreGruposMercadoria(grupos, { atual: valorGrupo }), valor: valorGrupo, textoVazio: 'Selecione o grupo ou subgrupo',
+          nos: () => U.arvoreGruposMercadoria(gruposDaArvore, { atual: valorGrupo }), valor: valorGrupo, textoVazio: 'Selecione o grupo ou subgrupo',
         });
         const grupo = { get value() { return arvGrupo.value.split('|')[0] || ''; }, addEventListener: (...a) => arvGrupo.addEventListener(...a) };
         const sub = { get value() { return arvGrupo.value.split('|')[1] || ''; } };
-        s2.append(campoP('Tipo', tipo), campoP('Grupo de mercadorias *', arvGrupo, DICAS.grupo, 'Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo.', 'grupoId'));
+        s2.append(campoP('Tipo', tipo), campoP('Grupo de mercadorias *', arvGrupo, DICAS.grupo, fabricado
+          ? 'O grupo de fabricação vem da Ficha (final ou base); aqui se escolhe só o subgrupo.'
+          : 'Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo. Produto fabricado nasce na Ficha do Produto.', 'grupoId'));
         const sLoja = sec('Desta loja', 'Estoque, pontos de venda e preço', eLoja);
         // Setor de estoque e Área escolhidos na árvore Área › Setor › Subsetor do S2, num campo que abre a janela de locais (23/11/2026,
         // Zé: "igual ao grupo e subgrupo"). O dado gravado não muda: o setor pelo id do nó (localId; texto antigo sem nó continua como
@@ -337,10 +418,11 @@
         };
         const min = entrada('number', p?.estoqueMin ?? '', { min: 0, step: 'any' });
         const max = entrada('number', p?.estoqueMax ?? '', { min: 0, step: 'any' });
+        [min, max].forEach((i) => { i.readOnly = fabricado; }); // E1.31: no fabricado, o estoque mínimo e máximo são da Ficha
         const listaLocais = el('datalist'); listaLocais.id = 'compras-locais-' + Date.now();
         locais.forEach((l) => listaLocais.append(new Option(l)));
         const comLista = (v) => { const i = entrada('text', v || '', { maxLength: 120 }); i.setAttribute('list', listaLocais.id); return i; };
-        const local1 = comLista(p?.localVenda1); const local2 = comLista(p?.localVenda2);
+        const locaisVenda = campoLocaisVenda(Array.isArray(p?.locaisVendaIds) ? p.locaisVendaIds : [], [p?.localVenda1, p?.localVenda2]);
         const setor1 = comLista(p?.setorVenda1); const setor2 = comLista(p?.setorVenda2);
         const areaVenda = seletor(AREAS_VENDA, p?.areaVenda || '', 'Sem área');
         const custo = entrada('text', p?.custo != null ? D.moeda(p.custo).replace(/\s/g, ' ') : '', { inputMode: 'decimal', placeholder: 'R$ 0,00' });
@@ -362,20 +444,28 @@
         });
         const blocoCanais = el('div', 'compras-largo compras-canais');
         if (canais.length) blocoCanais.append(el('span', 'compras-rotulo', 'Preço por canal de venda'), ...precosCanal.map((x) => x.campo), el('small', 'profiles-note', 'Canais = subgrupos de VND - Grupos de Vendas. CMV % = custo ÷ preço do canal; margem = preço ÷ custo − 1 (a mesma conta da margem do produto).'));
-        sLoja.append(
-          campoP('Setor de estoque', setor, DICAS.setorEstoque, 'Escolhido na árvore Área / Setor do S2.'),
-          campoP('Área', area),
-          linhaLugares,
-          campoP('Estoque mín.', min, DICAS.estoqueMin, '', 'estoqueMin'),
-          campoP('Estoque máx.', max, DICAS.estoqueMax, '', 'estoqueMax'),
-          campoP('Local de venda primário', local1, DICAS.local1), campoP('Local de venda secundário', local2, DICAS.local2),
+        const notaEstoqueFicha = fabricado ? 'Vem da Ficha do Produto.' : '';
+        // O que é de venda (locais, setores e área de venda, margem e preços) não aparece no produto base, que não é vendido.
+        const deVenda = vendido ? [
+          locaisVenda.no,
           campoP('Setor de venda primário', setor1, DICAS.setor1), campoP('Setor de venda secundário', setor2, DICAS.setor2),
           campoP('Área da loja (Relatório Gerentes)', areaVenda),
-          campoP('Custo', custo, null, 'Custo da embalagem de compra.'),
+        ] : [];
+        const deVendaPreco = vendido ? [
           campoMargem, auto,
           campoP('V. Venda pontual', pontual),
           campoP('V. Venda (calculado)', calculado, null, 'Recalculado ao salvar: prévia e valor gravado nunca divergem.'),
           blocoCanais,
+        ] : [el('p', 'profiles-note compras-largo', 'Produto base: não é vendido, por isso não tem preço de venda, local de venda nem promoção.')];
+        sLoja.append(
+          campoP('Setor de estoque', setor, DICAS.setorEstoque, 'Escolhido na árvore Área / Setor do S2.'),
+          campoP('Área', area),
+          linhaLugares,
+          campoP('Estoque mín.', min, DICAS.estoqueMin, notaEstoqueFicha, 'estoqueMin'),
+          campoP('Estoque máx.', max, DICAS.estoqueMax, notaEstoqueFicha, 'estoqueMax'),
+          ...deVenda,
+          campoP('Custo', custo, null, 'Custo da embalagem de compra.'),
+          ...deVendaPreco,
           campoP('Estoque atual', saldo, null, 'Só o recebimento conferido altera o saldo.'),
           listaLocais,
         );
@@ -422,9 +512,11 @@
           campoP('CST PIS/COFINS (automático)', leitura.cstPisCofins), campoP('CST reforma', leitura.cstReforma), campoP('cClassTrib', leitura.cClassTrib),
           campoP('IBS %', leitura.aliquotaIbs), campoP('CBS %', leitura.aliquotaCbs), todos, gradeFiscal);
 
-        /* ===== Promoção (só revenda) ===== */
+        /* ===== Promoção (revenda e, desde a Ficha, o fabricado final; o base não é vendido) ===== */
         const s4 = sec('Promoção', 'Condições e período de oferta', ePromo);
-        const notaPromo = el('p', 'profiles-note', 'Promoção vale só para produto de Revenda. Este produto está como Transformação (etapa 2).');
+        const notaPromo = el('p', 'profiles-note', vendido
+          ? 'Promoção vale para produto de Revenda e para o fabricado final. Este produto está como Transformação (etapa 2).'
+          : 'O produto base não é vendido: não tem promoção.');
         ePromo.append(notaPromo);
         const listaPromo = el('div', 'compras-largo compras-promocoes');
         const precoPromo = el('p', 'compras-texto-auto compras-largo');
@@ -632,6 +724,7 @@
             if (outro) avisoEan.textContent = 'Já existe ' + (outro.nomeCatalogo || outro.descricao) + ' com este código de barras neste catálogo. Confira antes de cadastrar de novo.';
           }, 500);
         }
+        function podePromocao() { return RF.aceitaPromocao({ tipo: tipo.value, origem: fabricado ? 'fabricado' : 'comprado', papelProducao: p?.papelProducao }); }
         function atualizar() {
           form.classList.toggle('com-ajuda', ajuda.input.checked);
           const pes = balanca.value === 'sim';
@@ -649,8 +742,9 @@
           precosCanal.forEach((x) => { const pc = num(x.input.value) > 0 ? num(x.input.value) : preco; const ind = R.indicadoresDoCanal({ custoUnitario: custoUn, preco: pc }); x.nota.textContent = ind.cmv == null ? 'Sem custo ou sem preço: CMV e margem aparecem quando os dois existirem.' : 'CMV ' + D.numero(ind.cmv * 100, 1) + '% · margem ' + D.numero(ind.margem * 100, 1) + '%' + (num(x.input.value) > 0 ? '' : ' (pelo V. Venda)'); });
           const ehTransf = tipo.value === 'transformacao';
           caixaTransf.style.display = ehTransf ? '' : 'none';
-          s4.style.display = ehTransf ? 'none' : '';
-          notaPromo.style.display = ehTransf ? '' : 'none';
+          const comPromocao = podePromocao();
+          s4.style.display = comPromocao ? '' : 'none';
+          notaPromo.style.display = comPromocao ? 'none' : '';
           notaTransf.style.display = ehTransf ? 'none' : '';
           validacaoQtd.value = R.montarValidacaoQtd(descricao.value, precisao.value, qtdTransf.value, unidTransf.value);
           const comPromo = R.calcularPrecoVendaComPromocao({ precoVenda: preco, promocoes: promocoes });
@@ -703,7 +797,8 @@
               const rotulo = base.endsWith(' *') ? base.slice(0, -2) : base;
               por(rotulo, no.type === 'checkbox' ? (no.checked ? 'Sim' : 'Não') : valorDe(no));
             });
-            if (k === 3 && tipo.value !== 'transformacao') {
+            if (k === 2 && vendido) por('Locais de venda', locaisVenda.nomes().map((n, j) => RF.nomeDaOrdem(j) + ': ' + n).join(' · ') || 'Sem local de venda');
+            if (k === 3 && podePromocao()) {
               por('Promoções', promocoes.length ? String(promocoes.length) : 'Sem promoção');
               promocoes.forEach((pr, j) => por('Promoção ' + (j + 1) + ' · quando vale', pr.agendada ? R.resumoRepeticaoPromocao(pr) : 'Sem agendamento: vale todos os dias, o dia todo.'));
             }
@@ -726,7 +821,7 @@
 
         return {
           alertas, status, ajuda, liberado, foto, ean, marca, nome, gramatura, medida, balanca, validade, emb, cde, qtdEmb, medCompra, aprox,
-          tipo, grupo, sub, setor, area, areaGravada, lugaresGravados, min, max, local1, local2, setor1, setor2, areaVenda, custo, margem, auto, pontual, precosCanal,
+          tipo, grupo, sub, setor, area, areaGravada, lugaresGravados, min, max, locaisVenda, setor1, setor2, areaVenda, custo, margem, auto, pontual, precosCanal,
           precisao, qtdTransf, unidTransf, receituario, refRec, fNcm, fCest, fCat, descricaoAtual, precoCalculado, atualizarFiscal, fiscaisDigitados, form,
           irParaEtapaDe: (no) => { const k = etapasNo.indexOf(no.closest('.compras-etapa')); if (k >= 0 && k !== atual) ir(k); },
         };
@@ -756,8 +851,9 @@
       if (Number(c.qtdEmb.value) !== qtdEmbalagem && c.qtdEmb.value !== '') erros.push(['A Qt. embalagem precisa ser um número inteiro a partir de 1.', 'qtdEmbalagem']);
       const estoqueMin = c.min.value === '' ? null : num(c.min.value);
       const estoqueMax = c.max.value === '' ? null : num(c.max.value);
-      if (estoqueMin != null && estoqueMax != null && estoqueMin > estoqueMax) erros.push(['O máximo não pode ser menor que o mínimo.', 'estoqueMax']);
-      R.validarEstoquePorEmbalagem({ quantidadeCaixa: qtdEmbalagem, estoqueMin, estoqueMax }).forEach((e) => erros.push([e.mensagem, e.campo]));
+      // No fabricado o estoque mínimo e máximo vêm da Ficha, que já os conferiu.
+      if (!fabricado && estoqueMin != null && estoqueMax != null && estoqueMin > estoqueMax) erros.push(['O máximo não pode ser menor que o mínimo.', 'estoqueMax']);
+      if (!fabricado) R.validarEstoquePorEmbalagem({ quantidadeCaixa: qtdEmbalagem, estoqueMin, estoqueMax }).forEach((e) => erros.push([e.mensagem, e.campo]));
       const margemPct = c.margem.value === '' ? null : num(c.margem.value);
       if (margemPct != null && (margemPct < 0 || margemPct > 1000)) erros.push(['A margem precisa ficar entre 0% e 1000%.', 'margem']);
       for (const x of c.precosCanal) if (String(x.input.value).trim() !== '' && !(num(x.input.value) > 0)) erros.push(['O preço do canal ' + x.canal.nome + ' precisa ser maior que zero (ou deixe em branco para usar o V. Venda).', 'margem']);
@@ -765,7 +861,7 @@
       if (new Set(convs.map((x) => x.unidade)).size !== convs.length) erros.push(['A mesma unidade aparece em duas conversões.']);
       if (convs.some((x) => !(x.quantidade > 0) || !(x.unidadesIndividuais > 0))) erros.push(['Quantidade e unidades individuais da conversão precisam ser maiores que zero.']);
       const tipo = c.tipo.value;
-      const promos = tipo === 'revenda' ? promocoes.map((x) => ({ ...x })) : [];
+      const promos = RF.aceitaPromocao({ tipo, origem: fabricado ? 'fabricado' : 'comprado', papelProducao: p?.papelProducao }) ? promocoes.map((x) => ({ ...x })) : [];
       R.validarPromocoesDoProduto(promos).forEach((m) => erros.push([m]));
       if (erros.length) return mostrarErro(c, erros[0][0], erros[0][1]);
 
@@ -802,7 +898,7 @@
         descricao, embalagem: c.emb.value, cDe: c.emb.value ? c.cde.value : null, qtdEmbalagem, medidaCompra: c.medCompra.value, compraAproximada: c.aprox.value === 'sim',
         tipo, grupoId: c.grupo.value, subgrupoId: c.sub.value,
         ...localDoSetor(c.setor.value), areaEstoque: c.areaGravada(), lugarIds: c.lugaresGravados(), estoqueMin, estoqueMax,
-        localVenda1: c.local1.value.trim(), localVenda2: c.local2.value.trim(), setorVenda1: c.setor1.value.trim(), setorVenda2: c.setor2.value.trim(), areaVenda: c.areaVenda.value || null,
+        locaisVendaIds: vendido ? c.locaisVenda.ids() : [], setorVenda1: c.setor1.value.trim(), setorVenda2: c.setor2.value.trim(), areaVenda: c.areaVenda.value || null,
         custo: num(c.custo.value), margem: margemPct == null ? null : margemPct / 100, auto, precoVenda: c.precoCalculado(),
         // Preço por canal (P-71): só os canais preenchidos; os de antes, de canal que não existe mais, ficam guardados.
         precosCanal: { ...Object.fromEntries(Object.entries((p && p.precosCanal) || {}).filter(([k]) => !c.precosCanal.some((x) => x.canal.id === k))), ...Object.fromEntries(c.precosCanal.filter((x) => String(x.input.value).trim() !== '').map((x) => [x.canal.id, Math.round(num(x.input.value) * 100) / 100])) }, // centavos: 2 casas
@@ -810,6 +906,20 @@
         promocoes: promos, conversoes: convs.map((x) => ({ unidade: x.unidade, quantidade: Number(x.quantidade) || 1, unidadesIndividuais: Number(x.unidadesIndividuais) || 1 })),
       };
       campos = R.normalizarTextosProduto(campos);
+      // Fabricado: o que é da Etapa 1 vai como está (só muda na Ficha; o servidor recusa outro valor). Base: o que é de venda fica
+      // como estava guardado (não aparece, não é apagado).
+      if (fabricado) {
+        Object.assign(campos, {
+          status: p.status, liberadoCompra: p.status === 'inativo' ? false : campos.liberadoCompra, fotoUrl: p.fotoUrl || null, marca: p.marca || '',
+          nomeCatalogo: p.nomeCatalogo, tipo: p.tipo, grupoId: p.grupoId, estoqueMin: p.estoqueMin ?? null, estoqueMax: p.estoqueMax ?? null,
+        });
+      }
+      if (!vendido) {
+        Object.assign(campos, {
+          margem: p.margem ?? null, auto: Boolean(p.auto), precoVenda: p.precoVenda ?? null, precosCanal: p.precosCanal || {},
+          setorVenda1: p.setorVenda1 || '', setorVenda2: p.setorVenda2 || '', areaVenda: p.areaVenda || null,
+        });
+      }
       // Vínculo escolhido à mão: o "Revincular" não desfaz.
       if (p) {
         const manual = { ...(p.vinculoManual || {}) };

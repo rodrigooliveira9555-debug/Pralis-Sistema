@@ -109,8 +109,8 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   await escolherLocal(p, sLoja.getByRole('button', { name: 'Área', exact: true }), ['Operação de Loja']);
   await sLoja.getByLabel('Estoque mín.', { exact: true }).fill('12');
   await sLoja.getByLabel('Estoque máx.', { exact: true }).fill('48');
-  await sLoja.getByLabel('Local de venda primário', { exact: true }).fill('balcão');
-  await sLoja.getByLabel('Local de venda secundário', { exact: true }).fill('caixa');
+  // Locais de venda (passo 6): vêm dos balcões e vitrines do Patrimônio; esta loja de teste não tem nenhum, então o campo avisa.
+  ok(await sLoja.getByLabel('Adicionar local de venda').isDisabled() && /Sem local de venda/.test(await sLoja.locator('.compras-locais-venda .profiles-note').textContent()), 'Locais de venda: sem balcão no Patrimônio, a lista fica vazia e avisa');
   await sLoja.getByLabel('Setor de venda primário', { exact: true }).fill('mercearia');
   await sLoja.getByLabel('Setor de venda secundário', { exact: true }).fill('caixa');
   await sLoja.getByLabel('Área da loja (Relatório Gerentes)', { exact: true }).selectOption('biscoitos');
@@ -162,7 +162,7 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   const esperado = {
     descricao: 'BISCOITO INTEGRAL 200 G', codigoBarras: '7899999000011', marca: 'MARCA TESTE', quantidadeIndividual: 200, unidadeIndividual: 'G',
     pesavel: true, teclaBalanca: 0, validadeBalanca: 15, embalagem: 'CX', cDe: 'C/', qtdEmbalagem: 12, medidaCompra: 'UN', compraAproximada: true,
-    tipo: 'revenda', estoqueMin: 12, estoqueMax: 48, localVenda1: 'BALCÃO', localVenda2: 'CAIXA', setorVenda1: 'MERCEARIA', setorVenda2: 'CAIXA',
+    tipo: 'revenda', estoqueMin: 12, estoqueMax: 48, setorVenda1: 'MERCEARIA', setorVenda2: 'CAIXA',
     areaVenda: 'biscoitos', custo: 24, margem: 0.5, auto: true, precoVenda: 3,
     habilitarAjuda: true, liberadoCompra: true, status: 'ativo',
   };
@@ -182,11 +182,11 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   const d2 = dlg(p);
   const valores = await d2.evaluate((dd) => {
     const v = (rot) => { const e = [...dd.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === rot); return e ? (e.type === 'checkbox' ? e.checked : e.value) : undefined; };
-    return { nome: v('Nome do produto'), gram: v('Gramatura'), medida: v('Medida base'), ean: v('Código de barras'), bal: v('Vai para balança?'), val: v('Validade na balança (dias)'), emb: v('Embalagem'), qtd: v('Qt. embalagem'), min: v('Estoque mín.'), max: v('Estoque máx.'), l2: v('Local de venda secundário'), s2: v('Setor de venda secundário'), area: v('Área da loja (Relatório Gerentes)'), margem: v('Margem (%)'), cest: v('Código CEST'), desc: v('Descrição (automática)') };
+    return { nome: v('Nome do produto'), gram: v('Gramatura'), medida: v('Medida base'), ean: v('Código de barras'), bal: v('Vai para balança?'), val: v('Validade na balança (dias)'), emb: v('Embalagem'), qtd: v('Qt. embalagem'), min: v('Estoque mín.'), max: v('Estoque máx.'), s2: v('Setor de venda secundário'), area: v('Área da loja (Relatório Gerentes)'), margem: v('Margem (%)'), cest: v('Código CEST'), desc: v('Descrição (automática)') };
   });
   ok(valores.nome === 'BISCOITO INTEGRAL' && valores.gram === '200' && valores.medida === 'G' && valores.ean === '7899999000011', 'Reaberto: identificação');
   ok(valores.bal === 'sim' && valores.val === '15' && valores.emb === 'CX' && valores.qtd === '12', 'Reaberto: balança e como se compra');
-  ok(valores.min === '12' && valores.max === '48' && valores.l2 === 'CAIXA' && valores.s2 === 'CAIXA' && valores.area === 'biscoitos', 'Reaberto: estoque e venda');
+  ok(valores.min === '12' && valores.max === '48' && valores.s2 === 'CAIXA' && valores.area === 'biscoitos', 'Reaberto: estoque e venda');
   ok(valores.margem === '50' && valores.cest === '1234567', 'Reaberto: comercial e fiscal');
   ok(await d2.locator('.compras-foto img').count() >= 1 && await d2.locator('.compras-promo').count() === 1 && await d2.locator('.compras-conversoes .compras-conversao-linha').count() === 1, 'Reaberto: foto, promoção e conversão');
   // Remover dentro do cadastro: botão redondo com lixeira, cinza parado e vermelho ao passar o mouse (§41/§43, 26/11/2026).

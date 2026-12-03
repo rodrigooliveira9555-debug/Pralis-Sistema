@@ -308,7 +308,8 @@
     if (!lista) {
       try { lista = (JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1') || 'null') || {}).mercadorias; } catch (e) { lista = null; }
     }
-    return (Array.isArray(lista) ? lista : []).map((g) => ({ id: g.id, nome: g.name, ativo: g.active !== false, subgrupos: (g.children || []).map((s) => ({ id: s.id, nome: s.name, ativo: s.active !== false })) }));
+    // papelProducao: a marca do grupo de fabricação (FAB. PRÓPRIA PROD FINAL / PROD BASE), a mesma que o servidor lê.
+    return (Array.isArray(lista) ? lista : []).map((g) => ({ id: g.id, nome: g.name, ativo: g.active !== false, papelProducao: g.papelProducao || null, subgrupos: (g.children || []).map((s) => ({ id: s.id, nome: s.name, ativo: s.active !== false })) }));
   }
   /** Grupos de Retiradas (RET) do cadastro financeiro do S2 — é onde ficam os grupos de patrimônio (ex.: Investimento › Máquinas e Equipamentos). */
   function gruposRetirada() {
