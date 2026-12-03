@@ -9,6 +9,10 @@ import * as repo from "./horarios.repository.ts";
 const podeVer = (perfil: PerfilSessao) =>
   perfil.papel === "administrador" || tem(perfil, "pessoas_visualizar") || tem(perfil, "dp_parametros_editar");
 
+// Ordem do português ("Sáb" antes de "Seg"): o banco ordena pela collation dele, que na CI é byte a byte.
+const porNome = (a: { nome: string; id: string }, b: { nome: string; id: string }) =>
+  a.nome.localeCompare(b.nome, "pt-BR") || a.id.localeCompare(b.id);
+
 // O banco devolve "HH:MM:SS"; a tela usa "HH:MM".
 const hhmm = (valor: string | null) => (valor === null ? null : valor.slice(0, 5));
 
@@ -17,7 +21,7 @@ export async function listar(perfil: PerfilSessao): Promise<HorariosDpResposta> 
   const empresaId = perfil.empresa.id;
   const [linhas, situacoes] = await Promise.all([repo.horariosDaEmpresa(empresaId), listarSituacoes(empresaId)]);
   const registro = situacoes.find((s) => s.assunto === "horarios");
-  const horarios: HorarioDp[] = linhas.map((linha) => ({
+  const horarios: HorarioDp[] = [...linhas].sort(porNome).map((linha) => ({
     ...linha,
     entrada: hhmm(linha.entrada),
     saida: hhmm(linha.saida),
