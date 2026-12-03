@@ -1,0 +1,230 @@
+import { randomUUID } from "node:crypto";
+import type {
+  BemCriacao,
+  BemEdicao,
+  BemResposta,
+  PerfilSessao,
+  ResumoPatrimonio,
+  SituacaoBem,
+  TipoProcesso,
+  TipoProcessoEntrada,
+  TransferenciaPatrimonio
+} from "@cicluz/shared";
+import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+import { violouUnico } from "../acessos/acessos.service.ts";
+import { conflito, ErroDominio, proibido } from "../erros.ts";
+import {
+  atualizarComVersao,
+  atualizarTipoProcesso,
+  bensComVinculosPendentes,
+  donoDoNumero,
+  equipamentosQueUsam,
+  excluirComVersao,
+  gravarDados,
+  idsDeBens,
+  idsDeProcessos,
+  inserirBem,
+  inserirSeNaoExiste,
+  inserirTipoProcesso,
+  listarBens,
+  listarTiposProcesso,
+  nomeDeProcessoEmUso,
+  obterBem,
+  travarTransferencia,
+  apagarNaoConcluidos,
+  trocarVinculos,
+  type BemComVinculos,
+  type NovoBem
+} from "./patrimonio.repository.ts";
+
+// Quem pode, sem regra nova (era assim no documento cicluz-patrimonio-v1): toda conta ativa vê e grava; a
+// conta de posto do caixa só vê; transferir os bens do aparelho é do administrador (como em Produtos).
+function exigirGravar(perfil: PerfilSessao) {
+  if (perfil.posto) throw proibido("A conta do caixa não altera o Patrimônio.", "POSTO_SO_LE");
+}
+function exigirAdministrador(perfil: PerfilSessao) {
+  if (perfil.papel !== "administrador") throw proibido("Só o administrador transfere os bens do aparelho para o servidor.", "ADMIN_ONLY");
+}
+
+const naoEncontrado = () => new ErroDominio("Bem não encontrado no Patrimônio", 404, "NOT_FOUND");
+const alterado = () =>
+  conflito("Outra pessoa alterou este bem enquanto você editava. Feche e abra de novo para ver a versão atual.", "BEM_ALTERADO");
+// Duas gravações ao mesmo tempo passam juntas pela conferência e esbarram no banco: vira 409 com a mensagem certa, não 500.
+function traduzirErroDoBanco(erro: unknown): never {
+  const pg = ((erro as { cause?: unknown })?.cause ?? erro) as { code?: string };
+  if (violouUnico(erro, "patrimonio_bens_numero_uq")) throw conflito("Já existe um bem com este número de patrimônio.", "NUMERO_EM_USO");
+  if (violouUnico(erro, "patrimonio_bens_empresa_id_id_pk")) throw conflito("Este bem já está cadastrado.", "BEM_JA_EXISTE");
+  if (violouUnico(erro, "tipos_processo_nome_uq")) throw conflito("Já existe um processo com este nome.", "PROCESSO_REPETIDO");
+  if (pg?.code === "23503") throw conflito("Um vínculo mudou ao mesmo tempo (utensílio ou processo em uso, ou que não existe mais). Atualize a tela.", "VINCULO_MUDOU");
+  throw erro;
+}
+const vazioParaNulo = (v: string | null | undefined) => (v === undefined || v === null || v.trim() === "" ? null : v.trim());
+const unicos = (ids: readonly string[]) => [...new Set(ids)];
+
+function resposta(l: BemComVinculos): BemResposta {
+  const b = l.bem;
+  return {
+    id: b.id,
+    numero: b.numero,
+    nome: b.nome,
+    categoria: b.categoria,
+    situacao: b.situacao as SituacaoBem,
+    localId: b.localId,
+    processoIds: l.processoIds ?? [],
+    utensilioIds: l.utensilioIds ?? [],
+    dados: (b.dados ?? {}) as Record<string, unknown>,
+    versao: b.versao,
+    atualizadoEm: b.atualizadoEm.toISOString()
+  };
+}
+
+function colunas(entrada: Omit<BemCriacao, "id" | "processoIds" | "utensilioIds">) {
+  return {
+    numero: vazioParaNulo(entrada.numero),
+    nome: entrada.nome,
+    categoria: vazioParaNulo(entrada.categoria),
+    situacao: entrada.situacao,
+    localId: vazioParaNulo(entrada.localId),
+    dados: entrada.dados
+  };
+}
+
+/** Confere número repetido e se os processos e utensílios existem, com mensagem clara (antes do erro do banco). */
+async function conferir(tx: TransacaoBanco, empresaId: string, id: string, entrada: { numero: string | null; processoIds: string[]; utensilioIds: string[] }) {
+  const numero = vazioParaNulo(entrada.numero);
+  if (numero) {
+    const dono = await donoDoNumero(tx, empresaId, numero);
+    if (dono && dono.id !== id) throw conflito(`Já existe um bem com o número de patrimônio ${numero} (${dono.nome}).`, "NUMERO_EM_USO");
+  }
+  const processos = unicos(entrada.processoIds);
+  const existentes = await idsDeProcessos(empresaId, processos, tx);
+  if (processos.some((p) => !existentes.has(p))) throw new ErroDominio("Um dos processos escolhidos não existe mais. Atualize a tela.", 400, "PROCESSO_INEXISTENTE");
+  const utensilios = unicos(entrada.utensilioIds).filter((u) => u !== id);
+  const bens = await idsDeBens(empresaId, utensilios, tx);
+  if (utensilios.some((u) => !bens.has(u))) throw new ErroDominio("Um dos utensílios escolhidos não existe mais no Patrimônio. Atualize a tela.", 400, "UTENSILIO_INEXISTENTE");
+  return { processos, utensilios };
+}
+
+/* ---------- Consultas ---------- */
+export async function resumo(_perfil: PerfilSessao): Promise<ResumoPatrimonio> {
+  const empresaId = _perfil.empresa.id;
+  const [bens, tipos] = await Promise.all([listarBens(empresaId), listarTiposProcesso(empresaId)]);
+  return { bens: bens.map(resposta), tiposProcesso: tipos };
+}
+
+export async function obter(perfil: PerfilSessao, id: string) {
+  const linha = await obterBem(perfil.empresa.id, id);
+  if (!linha) throw naoEncontrado();
+  return resposta(linha);
+}
+
+/* ---------- Cadastro ---------- */
+// O id vem da tela (bem-<uuid>), como sempre foi: as fichas, os contratos e os subgrupos já apontam para ele.
+export async function criar(perfil: PerfilSessao, entrada: BemCriacao) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    if ((await idsDeBens(empresaId, [entrada.id], tx)).size) throw conflito("Este bem já está cadastrado.", "BEM_JA_EXISTE");
+    const { processos, utensilios } = await conferir(tx, empresaId, entrada.id, entrada);
+    await inserirBem(tx, { empresaId, id: entrada.id, ...colunas(entrada), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
+    await trocarVinculos(tx, empresaId, entrada.id, processos, utensilios);
+  }).catch(traduzirErroDoBanco);
+  return obter(perfil, entrada.id);
+}
+
+export async function editar(perfil: PerfilSessao, id: string, entrada: BemEdicao) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    if (!(await obterBem(empresaId, id, tx))) throw naoEncontrado();
+    const { processos, utensilios } = await conferir(tx, empresaId, id, entrada);
+    if (!(await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...colunas(entrada), atualizadoPor: perfil.usuarioId }))) throw alterado();
+    await trocarVinculos(tx, empresaId, id, processos, utensilios);
+  }).catch(traduzirErroDoBanco);
+  return obter(perfil, id);
+}
+
+/** Excluir só o que não está em uso (RI03); o caminho para o que está em uso é inativar ou dar baixa. */
+export async function excluir(perfil: PerfilSessao, id: string, versao: number) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    if (!(await obterBem(empresaId, id, tx))) throw naoEncontrado();
+    const usam = await equipamentosQueUsam(tx, empresaId, id);
+    if (usam.length) {
+      const nomes = usam.slice(0, 3).map((u) => u.nome).join(", ") + (usam.length > 3 ? "…" : "");
+      throw conflito(`Este utensílio entra em: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { equipamentos: usam.map((u) => u.id) });
+    }
+    if (!(await excluirComVersao(tx, empresaId, id, versao))) throw alterado();
+  }).catch(traduzirErroDoBanco);
+  return { excluido: id };
+}
+
+/* ---------- Transferência dos bens do aparelho (uma vez por empresa; nunca sobrescreve) ---------- */
+// Os lotes só inserem. Os vínculos com processos e utensílios ficam guardados no bem até a conclusão, quando
+// todos já chegaram; o que apontar para bem ou processo que não existe fica guardado no próprio bem (não se perde).
+export async function transferir(perfil: PerfilSessao, lote: TransferenciaPatrimonio) {
+  exigirAdministrador(perfil);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    await travarTransferencia(tx, empresaId);
+    // Recomeço: o que ficou de uma tentativa que não concluiu (bens ainda com os vínculos guardados) sai, e entra o documento como
+    // está agora. O que já foi concluído nunca é apagado aqui.
+    if (lote.recomecar) await apagarNaoConcluidos(tx, empresaId);
+    const linhas: NovoBem[] = lote.bens.map((b) => ({
+      empresaId,
+      id: b.id,
+      ...colunas(b),
+      dados: { ...b.dados, _vinculosPendentes: { processoIds: b.processoIds, utensilioIds: b.utensilioIds } },
+      criadoPor: perfil.usuarioId,
+      atualizadoPor: perfil.usuarioId
+    }));
+    await inserirSeNaoExiste(tx, linhas);
+    if (lote.concluir) await montarVinculosPendentes(tx, empresaId);
+  });
+  const presentes = await idsDeBens(empresaId, lote.bens.map((b) => b.id));
+  return {
+    recebidos: lote.bens.length,
+    presentes: presentes.size,
+    faltando: lote.bens.filter((b) => !presentes.has(b.id)).map((b) => ({ id: b.id, numero: b.numero, nome: b.nome }))
+  };
+}
+
+async function montarVinculosPendentes(tx: TransacaoBanco, empresaId: string) {
+  const pendentes = await bensComVinculosPendentes(tx, empresaId);
+  for (const p of pendentes) {
+    const dados = { ...(p.dados as Record<string, unknown>) };
+    const v = (dados["_vinculosPendentes"] ?? {}) as { processoIds?: string[]; utensilioIds?: string[] };
+    delete dados["_vinculosPendentes"];
+    const processos = unicos(v.processoIds ?? []);
+    const utensilios = unicos(v.utensilioIds ?? []).filter((u) => u !== p.id);
+    const [procOk, bensOk] = await Promise.all([idsDeProcessos(empresaId, processos, tx), idsDeBens(empresaId, utensilios, tx)]);
+    const semCadastro = utensilios.filter((u) => !bensOk.has(u));
+    if (semCadastro.length) dados["utensiliosSemCadastro"] = semCadastro;
+    await gravarDados(tx, empresaId, p.id, dados);
+    await trocarVinculos(tx, empresaId, p.id, processos.filter((x) => procOk.has(x)), utensilios.filter((u) => bensOk.has(u)));
+  }
+}
+
+/* ---------- Tipos de processo ---------- */
+export async function tiposDeProcesso(perfil: PerfilSessao): Promise<TipoProcesso[]> {
+  return listarTiposProcesso(perfil.empresa.id);
+}
+
+export async function criarTipoProcesso(perfil: PerfilSessao, entrada: TipoProcessoEntrada) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  if (await nomeDeProcessoEmUso(empresaId, entrada.nome, null)) throw conflito(`Já existe o processo ${entrada.nome}.`, "PROCESSO_REPETIDO");
+  const id = "proc-" + randomUUID();
+  await inserirTipoProcesso(empresaId, id, entrada.nome, entrada.ativo).catch(traduzirErroDoBanco);
+  return (await listarTiposProcesso(empresaId)).find((t) => t.id === id)!;
+}
+
+// Renomear não mexe nos equipamentos (o vínculo é pelo id). Processo em uso não se apaga: inativa (RI03).
+export async function editarTipoProcesso(perfil: PerfilSessao, id: string, entrada: TipoProcessoEntrada) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  if (await nomeDeProcessoEmUso(empresaId, entrada.nome, id)) throw conflito(`Já existe o processo ${entrada.nome}.`, "PROCESSO_REPETIDO");
+  if (!(await atualizarTipoProcesso(empresaId, id, entrada.nome, entrada.ativo).catch(traduzirErroDoBanco))) throw new ErroDominio("Processo não encontrado", 404, "NOT_FOUND");
+  return (await listarTiposProcesso(empresaId)).find((t) => t.id === id)!;
+}

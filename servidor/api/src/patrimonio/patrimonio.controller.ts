@@ -1,0 +1,47 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { bemCriacaoSchema, bemEdicaoSchema, bemExclusaoSchema, LIMITE_CORPO_LOTE, ok, tipoProcessoSchema, transferenciaPatrimonioSchema } from "@cicluz/shared";
+import { perfilDaRequisicao } from "../auth/guards.ts";
+import { limitePorUsuario } from "../auth/limites.ts";
+import { criar, criarTipoProcesso, editar, editarTipoProcesso, excluir, obter, resumo, tiposDeProcesso, transferir } from "./patrimonio.service.ts";
+
+const idParams = z.object({ id: z.string().trim().min(1).max(80) });
+const limiteTransferencia = limitePorUsuario(60);
+
+// Patrimônio no servidor (passo 2 da Ficha do Produto). Toda rota exige sessão (perfilDaRequisicao) e lê só a
+// empresa da sessão.
+export async function registrarRotasPatrimonio(app: FastifyInstance) {
+  app.get("/api/patrimonio/resumo", async (request) => ok(await resumo(perfilDaRequisicao(request))));
+
+  app.get("/api/patrimonio/bens/:id", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await obter(perfilDaRequisicao(request), id));
+  });
+
+  app.post("/api/patrimonio/bens", async (request, reply) =>
+    reply.status(201).send(ok(await criar(perfilDaRequisicao(request), bemCriacaoSchema.parse(request.body)))));
+
+  app.put("/api/patrimonio/bens/:id", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await editar(perfilDaRequisicao(request), id, bemEdicaoSchema.parse(request.body)));
+  });
+
+  app.delete("/api/patrimonio/bens/:id", async (request) => {
+    const { id } = idParams.parse(request.params);
+    const { versao } = bemExclusaoSchema.parse(request.query);
+    return ok(await excluir(perfilDaRequisicao(request), id, versao));
+  });
+
+  app.post("/api/patrimonio/transferencia", { bodyLimit: LIMITE_CORPO_LOTE, config: limiteTransferencia }, async (request) =>
+    ok(await transferir(perfilDaRequisicao(request), transferenciaPatrimonioSchema.parse(request.body))));
+
+  app.get("/api/patrimonio/tipos-processo", async (request) => ok(await tiposDeProcesso(perfilDaRequisicao(request))));
+
+  app.post("/api/patrimonio/tipos-processo", async (request, reply) =>
+    reply.status(201).send(ok(await criarTipoProcesso(perfilDaRequisicao(request), tipoProcessoSchema.parse(request.body)))));
+
+  app.put("/api/patrimonio/tipos-processo/:id", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await editarTipoProcesso(perfilDaRequisicao(request), id, tipoProcessoSchema.parse(request.body)));
+  });
+}

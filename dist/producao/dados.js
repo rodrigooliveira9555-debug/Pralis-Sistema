@@ -12,22 +12,42 @@
 (function () {
   'use strict';
 
-  function criarArmazem(KEY, COLECOES, evento) {
+  /**
+   * externo (opcional): uma coleção que mora no SERVIDOR (hoje só os bens do Patrimônio, producao/patrimonio-api.js). Quando
+   * externo.ativo(documento) for verdadeiro, as telas veem essa coleção vinda do servidor, cada transação entrega a lista de
+   * antes e a de depois para externo.gravar e o documento guarda só o resto (a coleção antiga fica como estava, sem apagar).
+   */
+  function criarArmazem(KEY, COLECOES, evento, externo) {
     const vazio = () => Object.assign({ versao: 1 }, Object.fromEntries(COLECOES.map((c) => [c, []])));
     const completar = (d) => { for (const c of COLECOES) if (!Array.isArray(d[c])) d[c] = []; return d; };
     const valido = (d) => d && typeof d === 'object' && !Array.isArray(d);
-    let dados = vazio();
+    let doc = vazio(); // como está no localStorage
+    let dados = doc; // o que as telas veem
     let erroLeitura = false;
+    let motivoFalha = '';
+    const externoAtivo = () => Boolean(externo && externo.ativo(doc));
+    // Com a coleção externa, as telas veem uma CÓPIA do documento (sem a coleção antiga) mais a coleção do servidor: assim uma
+    // mudança feita na transação não altera o documento por baixo (a comparação do que mudou fica certa e o erro volta atrás inteiro).
+    const montar = () => {
+      if (!externoAtivo()) { dados = doc; return; }
+      const resto = Object.assign({}, doc); delete resto[externo.colecao];
+      dados = Object.assign(structuredClone(resto), { [externo.colecao]: externo.lista() });
+    };
     try {
       const salvo = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (salvo) { if (!valido(salvo)) throw new Error('formato'); dados = completar(salvo); }
+      if (salvo) { if (!valido(salvo)) throw new Error('formato'); doc = completar(salvo); }
     } catch (e) { erroLeitura = true; }
+    montar();
 
     function transacao(mudanca) {
       try {
         const atual = JSON.parse(localStorage.getItem(KEY) || 'null');
-        if (valido(atual)) dados = completar(atual);
+        if (valido(atual)) doc = completar(atual);
       } catch (e) { /* mantém a cópia em memória */ }
+      montar();
+      motivoFalha = '';
+      const comExterno = externoAtivo();
+      if (comExterno && !externo.podeGravar()) { motivoFalha = externo.motivo; return false; }
       const antes = structuredClone(dados);
       const textoAntes = JSON.stringify(dados);
       try {
@@ -35,7 +55,18 @@
         const r = mudanca(dados);
         const texto = JSON.stringify(dados);
         if (texto !== textoAntes) {
-          localStorage.setItem(KEY, texto);
+          if (comExterno) {
+            const c = externo.colecao;
+            const novoDoc = Object.assign({}, dados, { [c]: doc[c] });
+            const textoDoc = JSON.stringify(novoDoc);
+            if (textoDoc !== JSON.stringify(doc)) localStorage.setItem(KEY, textoDoc);
+            doc = novoDoc;
+            if (JSON.stringify(antes[c]) !== JSON.stringify(dados[c])) externo.gravar(antes[c], dados[c]);
+          } else {
+            localStorage.setItem(KEY, texto);
+            doc = dados;
+          }
+          montar();
           document.dispatchEvent(new CustomEvent(evento));
         }
         return r === undefined ? true : r;
@@ -47,9 +78,10 @@
     }
     window.addEventListener('storage', (e) => {
       if (e.key !== KEY || !e.newValue) return;
-      try { const novo = JSON.parse(e.newValue); if (valido(novo)) { dados = completar(novo); document.dispatchEvent(new CustomEvent(evento, { detail: { externo: true } })); } } catch (err) { /* ignora */ }
+      try { const novo = JSON.parse(e.newValue); if (valido(novo)) { doc = completar(novo); montar(); document.dispatchEvent(new CustomEvent(evento, { detail: { externo: true } })); } } catch (err) { /* ignora */ }
     });
-    return { KEY, get dados() { return dados; }, get erroLeitura() { return erroLeitura; }, transacao };
+    if (externo) externo.ligar(() => { montar(); document.dispatchEvent(new CustomEvent(evento, { detail: { externo: true } })); }, () => doc);
+    return { KEY, get dados() { return dados; }, get erroLeitura() { return erroLeitura; }, get motivoFalha() { return motivoFalha; }, get noServidor() { return externoAtivo(); }, transacao };
   }
 
   // "ingredientes" (18/11/2026): coleção nova e opcional; documento antigo sem ela ganha a lista vazia ao abrir, sem migração.
@@ -57,7 +89,8 @@
   const producao = criarArmazem('cicluz-producao-v1', ['produtos', 'fichas', 'agendas', 'ocorrencias', 'pedidos', 'ordens', 'ingredientes', 'locaisProducao'], 'cicluz-producao-mudou');
   // Tabela TACO importada pelo usuário (vazia = vale a oficial que vem no sistema, em producao/taco-dados.js).
   const taco = criarArmazem('cicluz-taco-v1', ['linhas', 'colunas'], 'cicluz-taco-mudou');
-  const patrimonio = criarArmazem('cicluz-patrimonio-v1', ['bens', 'tipos'], 'cicluz-patrimonio-mudou'); // "tipos" (27/11/2026): lista editável de Tipo do bem (desde o P-65, cada tipo com o grupoId = subgrupo de RET › INVESTIMENTO); coleção nova e opcional, sem migração
+  // Bens no servidor (passo 2 da Ficha do Produto): producao/patrimonio-api.js, carregado antes deste arquivo.
+  const patrimonio = criarArmazem('cicluz-patrimonio-v1', ['bens', 'tipos'], 'cicluz-patrimonio-mudou', window.CicluzPatrimonioApi ? window.CicluzPatrimonioApi.externo : null); // "tipos" (27/11/2026): lista editável de Tipo do bem (desde o P-65, cada tipo com o grupoId = subgrupo de RET › INVESTIMENTO); coleção nova e opcional, sem migração
 
   /* ---------- Integrações (só leitura) ---------- */
   const C = () => window.CicluzComprasDados;

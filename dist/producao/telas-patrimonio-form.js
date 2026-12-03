@@ -264,7 +264,25 @@
         }
         PD.ciclosDoBem(v).forEach((c) => novoCiclo(c));
         const notaCiclos = U.nota('Ciclo: quanto o equipamento faz de uma vez (masseira 3 a 40 kg; forno 8 assadeiras) ou, no contínuo, quanto produz em X minutos (modeladora). Pode ter mais de um ciclo; a Produção usa o ciclo em peso ou unidade para repetir o processo quando a carga passa do máximo.');
-        const boxProd = el('div', 'patrimonio-condicional compras-largo'); boxProd.append(el('span', 'compras-rotulo compras-largo', 'Ciclos de produção'), listaCiclos, acoesCiclo.vazio, notaCiclos, usaUt, boxUt);
+        /* PT.01 (Ficha do Produto, passo 2): quais processos o equipamento faz ("como fica pronto": assa, frita, cozinha...). Os tipos
+         * de processo moram no servidor (cadastro na tela nova /novo/tipos-processo); antes de o Patrimônio ir para o servidor, só avisa. */
+        const PA = window.CicluzPatrimonioApi;
+        let processos = [...(v.processoIds || [])];
+        const boxProc = el('div', 'compras-largo');
+        boxProc.append(el('span', 'compras-rotulo', 'Quais processos este equipamento faz?'));
+        const linkTipos = el('a', 'btn secondary', 'Cadastrar tipos de processo');
+        linkTipos.href = '/novo/tipos-processo?volta=' + encodeURIComponent(location.pathname + location.search + location.hash);
+        const tiposProc = PA && S.patrimonio.noServidor ? PA.tiposProcesso().filter((t) => t.ativo || processos.includes(t.id)) : [];
+        if (!S.patrimonio.noServidor) boxProc.append(el('p', 'profiles-note', 'Disponível depois que o Patrimônio estiver no servidor.'));
+        else if (!tiposProc.length) boxProc.append(el('p', 'profiles-note', 'Nenhum tipo de processo cadastrado ainda (assa, frita, cozinha…).'), linkTipos);
+        else {
+          boxProc.append(U.cartoesEscolha({
+            rotulo: 'Processos que este equipamento faz',
+            opcoes: tiposProc.map((t) => ({ id: t.id, titulo: t.nome, detalhe: t.ativo ? '' : 'Inativo', icone: 'cadastro', marcado: processos.includes(t.id) })),
+            aoMudar: (ids) => { processos = ids; },
+          }), linkTipos);
+        }
+        const boxProd = el('div', 'patrimonio-condicional compras-largo'); boxProd.append(boxProc, el('span', 'compras-rotulo compras-largo', 'Ciclos de produção'), listaCiclos, acoesCiclo.vazio, notaCiclos, usaUt, boxUt);
         const secProducao = secao('Produção', usoProd, boxProd);
         function pintarProducao() {
           const ehProd = PD.CATEGORIAS_PRODUCAO.includes(categoria.value);
@@ -731,6 +749,7 @@
             nomeTecnico: nomeTec.value, descricao: descricao.value, tipoBem: tipoBem.value, natureza: natureza.value, situacaoPatrimonial: situacaoP, conservacao: conserv, dataCadastro: dataCad.value, codigoInterno: v.codigoInterno || '', // o campo saiu da tela (19/11/2026); o valor que já existia fica guardado
             unidade: unidade.value, quantidade: inteiro(quantidade), conjunto: conjunto.ativo, observacoes: v.observacoes || '', // as observações antigas ficam guardadas; a descrição detalhada e o áudio as substituem
             usadoNaProducao: prodCat ? usoProd.ativo : Boolean(v.usadoNaProducao), utensiliosIds: prodCat ? (usoProd.ativo && usaUt.ativo ? utensilios : []) : (v.utensiliosIds || []),
+          processoIds: prodCat && usoProd.ativo && S.patrimonio.noServidor ? processos : (v.processoIds || []),
             informarEspecificacao: espec.ativo, materiais: materiais.valor(), fichaTecnica: ficha,
             dimensoesFisicas: al != null || la != null || pr != null || pe != null ? { altura: al, largura: la, profundidade: pr, unidade: dimUn.value, peso: pe, pesoUnidade: pesoUn.value } : null,
             imagens, documentos,

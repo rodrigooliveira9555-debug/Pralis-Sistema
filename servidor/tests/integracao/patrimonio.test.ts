@@ -1,0 +1,138 @@
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+
+// Patrimônio no servidor (passo 2 da Ficha do Produto, migration 0024). Dados 100% fictícios.
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  app = await criarApp();
+});
+
+afterAll(async () => {
+  await app.close();
+  const { pool } = await import("../../api/src/banco/conexao.ts");
+  await pool.end();
+});
+
+async function sessao(papel: "administrador" | "usuario" = "administrador", empresa?: string) {
+  const conta = await criarConta(papel, empresa);
+  const { cookie } = await entrar(app, conta.email, conta.senha);
+  return { conta, cookie };
+}
+
+const chamar = (cookie: string, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) =>
+  app.inject({ method, url: "/api/patrimonio" + url, headers: comSessao(cookie), ...(payload === undefined ? {} : { payload: payload as object }) });
+
+// Corpo do bem sem o id (edição) e com o id (criação e transferência).
+const campos = (id: string, extra: Record<string, unknown> = {}) => ({
+  numero: null, nome: "BEM " + id, categoria: "MAC", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra
+});
+const bem = (id: string, extra: Record<string, unknown> = {}) => ({ id, ...campos(id, extra) });
+
+describe("patrimônio no servidor", () => {
+  it("tipos de processo: cria, não repete o nome (sem diferenciar maiúscula) e renomeia", async () => {
+    const { cookie } = await sessao();
+    const r = await chamar(cookie, "POST", "/tipos-processo", { nome: "  Assa  " });
+    expect(r.statusCode).toBe(201);
+    const assa = r.json().data;
+    expect([assa.nome, assa.ativo, assa.usos]).toEqual(["Assa", true, 0]);
+    expect((await chamar(cookie, "POST", "/tipos-processo", { nome: "ASSA" })).statusCode).toBe(409);
+    const ren = await chamar(cookie, "PUT", `/tipos-processo/${assa.id}`, { nome: "Assar", ativo: false });
+    expect([ren.json().data.nome, ren.json().data.ativo]).toEqual(["Assar", false]);
+  });
+
+  it("equipamento com processos e utensílios: grava os vínculos em tabela e devolve no resumo", async () => {
+    const { cookie } = await sessao();
+    const assa = (await chamar(cookie, "POST", "/tipos-processo", { nome: "Assa" })).json().data;
+    expect((await chamar(cookie, "POST", "/bens", bem("bem-assadeira", { categoria: "UTS", nome: "ASSADEIRA 70X60" }))).statusCode).toBe(201);
+    const forno = await chamar(cookie, "POST", "/bens", bem("bem-forno", { nome: "FORNO TURBO", numero: "PAT-000001", processoIds: [assa.id], utensilioIds: ["bem-assadeira"], dados: { ciclos: [{ tipo: "discreto", maximo: 8 }] } }));
+    expect(forno.statusCode).toBe(201);
+    expect([forno.json().data.processoIds, forno.json().data.utensilioIds, forno.json().data.versao]).toEqual([[assa.id], ["bem-assadeira"], 1]);
+    // Os vínculos não se repetem dentro de dados.
+    expect(forno.json().data.dados).toEqual({ ciclos: [{ tipo: "discreto", maximo: 8 }] });
+
+    const resumo = (await chamar(cookie, "GET", "/resumo")).json().data;
+    expect(resumo.bens.map((b: { id: string }) => b.id).sort()).toEqual(["bem-assadeira", "bem-forno"]);
+    expect(resumo.tiposProcesso.find((t: { id: string }) => t.id === assa.id).usos).toBe(1);
+  });
+
+  it("recusa número de patrimônio repetido, processo ou utensílio que não existe e versão velha", async () => {
+    const { cookie } = await sessao();
+    await chamar(cookie, "POST", "/bens", bem("bem-a", { numero: "PAT-000007" }));
+    const repetido = await chamar(cookie, "POST", "/bens", bem("bem-b", { numero: "PAT-000007" }));
+    expect([repetido.statusCode, repetido.json().code]).toEqual([409, "NUMERO_EM_USO"]);
+    expect((await chamar(cookie, "POST", "/bens", bem("bem-c", { processoIds: ["proc-x"] }))).json().code).toBe("PROCESSO_INEXISTENTE");
+    expect((await chamar(cookie, "POST", "/bens", bem("bem-d", { utensilioIds: ["bem-nao-existe"] }))).json().code).toBe("UTENSILIO_INEXISTENTE");
+
+    const semId = campos("bem-a", { numero: "PAT-000007", nome: "BEM A EDITADO" });
+    const ed = await chamar(cookie, "PUT", "/bens/bem-a", { ...semId, versao: 1 });
+    expect([ed.statusCode, ed.json().data.versao, ed.json().data.nome]).toEqual([200, 2, "BEM A EDITADO"]);
+    const velha = await chamar(cookie, "PUT", "/bens/bem-a", { ...semId, versao: 1 });
+    expect([velha.statusCode, velha.json().code]).toEqual([409, "BEM_ALTERADO"]);
+  });
+
+  it("não exclui utensílio que entra num equipamento (RI03); exclui o que não está em uso", async () => {
+    const { cookie } = await sessao();
+    await chamar(cookie, "POST", "/bens", bem("bem-tabuleiro", { categoria: "UTS" }));
+    await chamar(cookie, "POST", "/bens", bem("bem-lastro", { nome: "FORNO DE LASTRO", utensilioIds: ["bem-tabuleiro"] }));
+    const emUso = await chamar(cookie, "DELETE", "/bens/bem-tabuleiro?versao=1");
+    expect([emUso.statusCode, emUso.json().code]).toEqual([409, "BEM_EM_USO"]);
+    expect(emUso.json().title).toContain("FORNO DE LASTRO");
+    expect((await chamar(cookie, "DELETE", "/bens/bem-lastro?versao=1")).statusCode).toBe(200);
+    expect((await chamar(cookie, "DELETE", "/bens/bem-tabuleiro?versao=1")).statusCode).toBe(200);
+    expect((await chamar(cookie, "GET", "/resumo")).json().data.bens).toEqual([]);
+  });
+
+  it("outra empresa não vê nem altera os bens", async () => {
+    const a = await sessao();
+    await chamar(a.cookie, "POST", "/bens", bem("bem-so-da-a"));
+    const b = await sessao();
+    expect((await chamar(b.cookie, "GET", "/resumo")).json().data.bens).toEqual([]);
+    expect((await chamar(b.cookie, "GET", "/bens/bem-so-da-a")).statusCode).toBe(404);
+    const semId = campos("bem-so-da-a");
+    expect((await chamar(b.cookie, "PUT", "/bens/bem-so-da-a", { ...semId, versao: 1 })).statusCode).toBe(404);
+  });
+
+  it("transferência: só o administrador; lotes só inserem; vínculos montados na conclusão; nada se perde", async () => {
+    const admin = await sessao();
+    const usuario = await sessao("usuario", admin.conta.empresaNome);
+    expect((await chamar(usuario.cookie, "POST", "/transferencia", { bens: [], concluir: true })).statusCode).toBe(403);
+
+    // O equipamento vem num lote ANTES do utensílio; e aponta para um utensílio que não existe mais.
+    const l1 = await chamar(admin.cookie, "POST", "/transferencia", { bens: [bem("bem-forno", { utensilioIds: ["bem-assadeira", "bem-sumiu"] })] });
+    expect(l1.json().data).toEqual({ recebidos: 1, presentes: 1, faltando: [] });
+    const l2 = await chamar(admin.cookie, "POST", "/transferencia", { bens: [bem("bem-assadeira", { categoria: "UTS" })], concluir: true });
+    expect(l2.json().data.presentes).toBe(1);
+
+    const forno = (await chamar(admin.cookie, "GET", "/bens/bem-forno")).json().data;
+    expect(forno.utensilioIds).toEqual(["bem-assadeira"]);
+    expect(forno.dados).toEqual({ utensiliosSemCadastro: ["bem-sumiu"] });
+
+    // Repetir não sobrescreve o que já está no servidor.
+    await chamar(admin.cookie, "POST", "/transferencia", { bens: [bem("bem-forno", { nome: "OUTRO NOME" })], concluir: true });
+    expect((await chamar(admin.cookie, "GET", "/bens/bem-forno")).json().data.nome).toBe("BEM bem-forno");
+  });
+
+  it("transferência que não concluiu: recomeçar apaga só o que não foi concluído e entra o documento de agora", async () => {
+    const { cookie } = await sessao();
+    const t = (bens: unknown[], extra: Record<string, unknown> = {}) => chamar(cookie, "POST", "/transferencia", { bens, ...extra });
+    // 1ª tentativa: B repete o número de A e fica de fora; a transferência não conclui.
+    const r1 = (await t([bem("bem-a", { numero: "10" }), bem("bem-b", { numero: "10" })], { recomecar: true })).json().data;
+    expect(r1.faltando.map((x: { id: string }) => x.id)).toEqual(["bem-b"]);
+    // No aparelho, A virou 11 e entrou C com o 10. Recomeçando, nada fica preso ao número velho de A.
+    const r2 = (await t([bem("bem-a", { numero: "11" }), bem("bem-b", { numero: "12" }), bem("bem-c", { numero: "10" })], { recomecar: true })).json().data;
+    expect(r2.faltando).toEqual([]);
+    expect((await t([], { concluir: true })).statusCode).toBe(200);
+    const bens = (await chamar(cookie, "GET", "/resumo")).json().data.bens.map((b: { id: string; numero: string }) => [b.id, b.numero]);
+    expect(bens.sort()).toEqual([["bem-a", "11"], ["bem-b", "12"], ["bem-c", "10"]]);
+    // Depois de concluída, recomeçar não apaga nada do que já está lá.
+    await t([], { recomecar: true });
+    expect((await chamar(cookie, "GET", "/resumo")).json().data.bens).toHaveLength(3);
+  });
+
+  it("sem sessão não entra", async () => {
+    const r = await app.inject({ method: "GET", url: "/api/patrimonio/resumo" });
+    expect(r.statusCode).toBe(401);
+  });
+});

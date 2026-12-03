@@ -1,0 +1,151 @@
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, tiposProcesso } from "@cicluz/db/schema";
+import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+
+export type LinhaBem = typeof patrimonioBens.$inferSelect;
+export type NovoBem = typeof patrimonioBens.$inferInsert;
+type Executor = typeof banco | TransacaoBanco;
+
+// Vínculos lidos junto com o bem (ordenados para a resposta ser estável). As colunas do bem vão com o nome da
+// tabela escrito: interpoladas, sairiam sem ele e casariam com a coluna da subconsulta (vínculo de outra empresa).
+const processoIdsSql = sql<string[]>`coalesce((select array_agg(p.tipo_processo_id order by p.tipo_processo_id) from ${patrimonioBemProcessos} p
+  where p.empresa_id = "patrimonio_bens"."empresa_id" and p.bem_id = "patrimonio_bens"."id"), '{}')`;
+const utensilioIdsSql = sql<string[]>`coalesce((select array_agg(u.utensilio_id order by u.utensilio_id) from ${patrimonioBemUtensilios} u
+  where u.empresa_id = "patrimonio_bens"."empresa_id" and u.bem_id = "patrimonio_bens"."id"), '{}')`;
+const colunasComVinculos = { bem: patrimonioBens, processoIds: processoIdsSql, utensilioIds: utensilioIdsSql };
+export type BemComVinculos = { bem: LinhaBem; processoIds: string[]; utensilioIds: string[] };
+
+export async function listarBens(empresaId: string): Promise<BemComVinculos[]> {
+  return banco.select(colunasComVinculos).from(patrimonioBens).where(eq(patrimonioBens.empresaId, empresaId)).orderBy(asc(patrimonioBens.nome));
+}
+
+export async function obterBem(empresaId: string, id: string, executor: Executor = banco): Promise<BemComVinculos | null> {
+  const [linha] = await executor
+    .select(colunasComVinculos)
+    .from(patrimonioBens)
+    .where(and(eq(patrimonioBens.empresaId, empresaId), eq(patrimonioBens.id, id)))
+    .limit(1);
+  return linha ?? null;
+}
+
+export async function idsDeBens(empresaId: string, ids: string[], executor: Executor = banco) {
+  if (!ids.length) return new Set<string>();
+  const r = await executor.select({ id: patrimonioBens.id }).from(patrimonioBens).where(and(eq(patrimonioBens.empresaId, empresaId), inArray(patrimonioBens.id, ids)));
+  return new Set(r.map((x) => x.id));
+}
+
+export async function idsDeProcessos(empresaId: string, ids: string[], executor: Executor = banco) {
+  if (!ids.length) return new Set<string>();
+  const r = await executor.select({ id: tiposProcesso.id }).from(tiposProcesso).where(and(eq(tiposProcesso.empresaId, empresaId), inArray(tiposProcesso.id, ids)));
+  return new Set(r.map((x) => x.id));
+}
+
+/** Número de patrimônio já usado por OUTRO bem (a tela mostra a mensagem antes do erro do banco). */
+export async function donoDoNumero(tx: TransacaoBanco, empresaId: string, numero: string) {
+  const [linha] = await tx
+    .select({ id: patrimonioBens.id, nome: patrimonioBens.nome })
+    .from(patrimonioBens)
+    .where(and(eq(patrimonioBens.empresaId, empresaId), eq(patrimonioBens.numero, numero)))
+    .limit(1);
+  return linha ?? null;
+}
+
+export async function inserirBem(tx: TransacaoBanco, linha: NovoBem) {
+  await tx.insert(patrimonioBens).values(linha);
+}
+
+// Grava só se a versão ainda é a que a tela tinha; devolve true ou false (alguém salvou antes).
+export async function atualizarComVersao(tx: TransacaoBanco, empresaId: string, id: string, versao: number, dados: Partial<NovoBem>) {
+  const [linha] = await tx
+    .update(patrimonioBens)
+    .set({ ...dados, versao: sql`${patrimonioBens.versao} + 1`, atualizadoEm: new Date() })
+    .where(and(eq(patrimonioBens.empresaId, empresaId), eq(patrimonioBens.id, id), eq(patrimonioBens.versao, versao)))
+    .returning({ id: patrimonioBens.id });
+  return Boolean(linha);
+}
+
+/** Equipamentos em que o bem entra como utensílio (impede excluir um utensílio em uso, RI03). */
+export async function equipamentosQueUsam(tx: TransacaoBanco, empresaId: string, utensilioId: string) {
+  return tx
+    .select({ id: patrimonioBens.id, nome: patrimonioBens.nome })
+    .from(patrimonioBemUtensilios)
+    .innerJoin(patrimonioBens, and(eq(patrimonioBens.empresaId, patrimonioBemUtensilios.empresaId), eq(patrimonioBens.id, patrimonioBemUtensilios.bemId)))
+    .where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), eq(patrimonioBemUtensilios.utensilioId, utensilioId)));
+}
+
+export async function excluirComVersao(tx: TransacaoBanco, empresaId: string, id: string, versao: number) {
+  await tx.delete(patrimonioBemProcessos).where(and(eq(patrimonioBemProcessos.empresaId, empresaId), eq(patrimonioBemProcessos.bemId, id)));
+  await tx.delete(patrimonioBemUtensilios).where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), eq(patrimonioBemUtensilios.bemId, id)));
+  const r = await tx
+    .delete(patrimonioBens)
+    .where(and(eq(patrimonioBens.empresaId, empresaId), eq(patrimonioBens.id, id), eq(patrimonioBens.versao, versao)))
+    .returning({ id: patrimonioBens.id });
+  return r.length > 0;
+}
+
+/** Troca os vínculos do bem pelos da tela (a tabela é a fonte; o que sai, sai). */
+export async function trocarVinculos(tx: TransacaoBanco, empresaId: string, bemId: string, processoIds: string[], utensilioIds: string[]) {
+  await tx.delete(patrimonioBemProcessos).where(and(eq(patrimonioBemProcessos.empresaId, empresaId), eq(patrimonioBemProcessos.bemId, bemId)));
+  await tx.delete(patrimonioBemUtensilios).where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), eq(patrimonioBemUtensilios.bemId, bemId)));
+  if (processoIds.length) await tx.insert(patrimonioBemProcessos).values(processoIds.map((tipoProcessoId) => ({ empresaId, bemId, tipoProcessoId })));
+  if (utensilioIds.length) await tx.insert(patrimonioBemUtensilios).values(utensilioIds.map((utensilioId) => ({ empresaId, bemId, utensilioId })));
+}
+
+/* ---------- Transferência (uma vez por empresa) ---------- */
+export async function travarTransferencia(tx: TransacaoBanco, empresaId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"patrimonio:" + empresaId}))`);
+}
+// Insere só o que não existe (mesmo id ou mesmo número de patrimônio): nunca sobrescreve.
+export async function inserirSeNaoExiste(tx: TransacaoBanco, linhas: NovoBem[]) {
+  if (!linhas.length) return;
+  await tx.insert(patrimonioBens).values(linhas).onConflictDoNothing();
+}
+/** Bens de uma transferência que não concluiu (ainda com os vínculos guardados): saem para entrar o documento de agora. */
+export async function apagarNaoConcluidos(tx: TransacaoBanco, empresaId: string) {
+  const ids = (await bensComVinculosPendentes(tx, empresaId)).map((b) => b.id);
+  if (!ids.length) return;
+  await tx.delete(patrimonioBemProcessos).where(and(eq(patrimonioBemProcessos.empresaId, empresaId), inArray(patrimonioBemProcessos.bemId, ids)));
+  await tx.delete(patrimonioBemUtensilios).where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), or(inArray(patrimonioBemUtensilios.bemId, ids), inArray(patrimonioBemUtensilios.utensilioId, ids))));
+  await tx.delete(patrimonioBens).where(and(eq(patrimonioBens.empresaId, empresaId), inArray(patrimonioBens.id, ids)));
+}
+export async function bensComVinculosPendentes(tx: TransacaoBanco, empresaId: string) {
+  return tx
+    .select({ id: patrimonioBens.id, dados: patrimonioBens.dados })
+    .from(patrimonioBens)
+    .where(and(eq(patrimonioBens.empresaId, empresaId), sql`${patrimonioBens.dados} ? '_vinculosPendentes'`));
+}
+export async function gravarDados(tx: TransacaoBanco, empresaId: string, id: string, dados: Record<string, unknown>) {
+  await tx.update(patrimonioBens).set({ dados }).where(and(eq(patrimonioBens.empresaId, empresaId), eq(patrimonioBens.id, id)));
+}
+
+/* ---------- Tipos de processo ---------- */
+export async function listarTiposProcesso(empresaId: string) {
+  return banco
+    .select({
+      id: tiposProcesso.id,
+      nome: tiposProcesso.nome,
+      ativo: tiposProcesso.ativo,
+      usos: sql<number>`(select count(*) from ${patrimonioBemProcessos} p where p.empresa_id = "tipos_processo"."empresa_id" and p.tipo_processo_id = "tipos_processo"."id")`.mapWith(Number)
+    })
+    .from(tiposProcesso)
+    .where(eq(tiposProcesso.empresaId, empresaId))
+    .orderBy(asc(tiposProcesso.nome));
+}
+export async function nomeDeProcessoEmUso(empresaId: string, nome: string, menosId: string | null) {
+  const r = await banco
+    .select({ id: tiposProcesso.id })
+    .from(tiposProcesso)
+    .where(and(eq(tiposProcesso.empresaId, empresaId), sql`lower(${tiposProcesso.nome}) = lower(${nome})`));
+  return r.some((x) => x.id !== menosId);
+}
+export async function inserirTipoProcesso(empresaId: string, id: string, nome: string, ativo: boolean) {
+  await banco.insert(tiposProcesso).values({ empresaId, id, nome, ativo });
+}
+export async function atualizarTipoProcesso(empresaId: string, id: string, nome: string, ativo: boolean) {
+  const r = await banco
+    .update(tiposProcesso)
+    .set({ nome, ativo, atualizadoEm: new Date() })
+    .where(and(eq(tiposProcesso.empresaId, empresaId), eq(tiposProcesso.id, id)))
+    .returning({ id: tiposProcesso.id });
+  return r.length > 0;
+}

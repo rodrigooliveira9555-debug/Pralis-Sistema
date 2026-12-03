@@ -13,3 +13,4 @@ export * from "./vendas-pdv.ts";
 export * from "./extrato-tnp.ts";
 export * from "./cartoes.ts";
 export * from "./convites.ts";
+export * from "./patrimonio.ts";
