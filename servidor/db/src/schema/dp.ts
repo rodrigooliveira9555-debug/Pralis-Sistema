@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, time, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, smallint, text, time, timestamp, uuid } from "drizzle-orm/pg-core";
 import { usuarioAutenticacao } from "./autenticacao.ts";
 import { empresas } from "./cadastro.ts";
+import { locais } from "./estrutura.ts";
 
 // Parâmetros do DP com vigência (bloco 02, 0026). Cada linha diz "a partir desta data, vale este valor"; o que vale num dia
 // é a linha mais recente já começada (sem linha, o padrão de shared/src/dp/parametros.ts). O banco recusa alterar qualquer
@@ -56,5 +57,31 @@ export const horarios = pgTable(
   (tabela) => [
     primaryKey({ columns: [tabela.empresaId, tabela.id] }),
     index("horarios_empresa_ativo_idx").on(tabela.empresaId, tabela.ativo)
+  ]
+);
+
+// Postos (bloco 03b, 0033): o cargo com UM horário dentro de um setor, local ou sublocal (P-62), com as vagas previstas (decisão do
+// Marco, 03/12/2026: a quantidade prevista é por posto). Vêm do documento cicluz-location-tree-v1, na mesma projeção de "locais".
+// cargo_id é o id do cargo na tela ("ref:N" no de referência, o id próprio no cadastrado); horario_id aponta para horarios sem FK
+// (o modelo pode chegar depois, de outro aparelho).
+export const postos = pgTable(
+  "postos",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    id: text("id").notNull(),
+    localId: text("local_id").notNull(),
+    cargoId: text("cargo_id").notNull(),
+    horarioId: text("horario_id"),
+    contratacao: text("contratacao").notNull(),
+    pagamento: text("pagamento").notNull(),
+    vagasPrevistas: smallint("vagas_previstas").notNull().default(1)
+  },
+  (tabela) => [
+    primaryKey({ columns: [tabela.empresaId, tabela.id] }),
+    foreignKey({ columns: [tabela.empresaId, tabela.localId], foreignColumns: [locais.empresaId, locais.id], name: "postos_local_fk" }),
+    check("postos_vagas_previstas_check", sql`${tabela.vagasPrevistas} between 0 and 99`),
+    index("postos_empresa_local_idx").on(tabela.empresaId, tabela.localId)
   ]
 );
