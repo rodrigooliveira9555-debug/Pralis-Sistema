@@ -17,6 +17,18 @@
     {
       "source": "/app/:path+",
       "destination": "https://fxudskvwoszq3bqvxo1qeqaz.187.77.54.180.sslip.io/app/:path+"
+    },
+    {
+      "source": "/novo",
+      "destination": "https://fxudskvwoszq3bqvxo1qeqaz.187.77.54.180.sslip.io/novo/"
+    },
+    {
+      "source": "/novo/",
+      "destination": "https://fxudskvwoszq3bqvxo1qeqaz.187.77.54.180.sslip.io/novo/"
+    },
+    {
+      "source": "/novo/:path+",
+      "destination": "https://fxudskvwoszq3bqvxo1qeqaz.187.77.54.180.sslip.io/novo/:path+"
     }
   ],
   "headers": [

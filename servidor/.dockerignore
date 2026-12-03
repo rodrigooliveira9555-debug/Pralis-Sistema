@@ -9,3 +9,4 @@ tests/*
 web/.nuxt
 web/.output
 web/.data
+telas/dist

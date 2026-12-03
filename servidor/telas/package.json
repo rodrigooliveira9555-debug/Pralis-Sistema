@@ -1,0 +1,28 @@
+{
+  "name": "@cicluz/telas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3200",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "formato": "prettier --check \"src/**/*.{ts,tsx,css}\" index.html vite.config.ts",
+    "formatar": "prettier --write \"src/**/*.{ts,tsx,css}\" index.html vite.config.ts"
+  },
+  "dependencies": {
+    "@cicluz/shared": "0.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.0",
+    "vitest": "^4.0.16"
+  }
+}
