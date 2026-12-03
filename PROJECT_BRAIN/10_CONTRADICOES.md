@@ -28,6 +28,10 @@ Regra: **vale a mais recente do DS**. Os trechos antigos devem ser marcados como
 | Menu principal | excluído da padronização × recebeu ajustes autorizados | fora do padrão, ajustes pontuais autorizados | DS 234/305 |
 | Controles do menu principal | 3 círculos → 2 + seta → 3 + seta à direita do nome | 3 + seta | DS "Menu inicial" |
 | Barra de rolagem | fina 6 px → removida | removida | — |
+| Telas | JavaScript puro em `dist/` (agentes `cicluz-frontend`, AGENTS.md) + Nuxt em `servidor/web` → React + TS em toda tela nova (Rodrigo, 02/12/2026) | React + TS para tela nova; as antigas ficam até a vez delas | descrição do agente `cicluz-frontend` ("HTML/JS/CSS estático, sem build"); transição na P-73 |
+| Hospedagem | Vercel (site) + Coolify (API) → Coolify + Cloudflare, sem Vercel | sem Vercel (a fazer) | `vercel.json` e `docs/BACKEND.md`; transição na P-73 |
+| Produto fabricado | nasce no Compras e é ligado na Produção (P-71) → nasce na Ficha do Produto (P-72) | Ficha (a implementar) | `docs/PRODUCAO_INTELIGENTE.md` (F2/F3) |
+
 
 **Duas decisões em aberto** (espaço entre quadros de Taxas e ações não aplicáveis) estão no doc 11.
 

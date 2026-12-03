@@ -20,6 +20,7 @@ export * from "./patrimonio.ts";
 export * from "./ficha.ts";
 export * from "./dp/horarios.ts";
 export * from "./dp/parametros.ts";
+export * as Conplus from "./conplus/index.ts";
 export * from "./dp/postos.ts";
 export * from "./nome-sistema.ts";
 export * as ReajusteSalarios from "./dp/reajuste.ts";
