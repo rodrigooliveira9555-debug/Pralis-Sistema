@@ -56,6 +56,8 @@ export function ReajusteSalariosTela() {
   const [confirmando, setConfirmando] = useState<R.AtualizacaoSalarial | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [feito, setFeito] = useState<string | null>(null);
+  const [busca, setBusca] = useState("");
+  const [ordemAZ, setOrdemAZ] = useState(false);
   const campos = useRef<Array<HTMLInputElement | null>>([]);
   const salvarRef = useRef<HTMLButtonElement | null>(null);
 
@@ -82,6 +84,16 @@ export function ReajusteSalariosTela() {
   const dados = estado.situacao === "pronta" ? estado.dados : null;
   const dataVigente = /^\d{4}-\d{2}-\d{2}$/.test(inicio) ? inicio : hoje;
   const avisosData = dados ? R.avisosDaData(inicio, hoje, dados.historico) : [];
+  // Busca e A–Z vieram da tela antiga (header-normalize.js). Enter segue a ordem que está na tela.
+  const visiveis = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase("pt-BR");
+    const lista = (dados?.cargos ?? []).filter(
+      (c) => !termo || `${c.nome} ${c.cbo ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo),
+    );
+    return ordemAZ
+      ? [...lista].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base", numeric: true }))
+      : lista;
+  }, [dados, busca, ordemAZ]);
 
   const mudarValor = (chave: string, texto: string) => {
     setValores((v) => ({ ...v, [chave]: texto }));
@@ -255,8 +267,17 @@ export function ReajusteSalariosTela() {
             <p className="texto-suave">
               Cargo em branco continua com o salário de antes. Enter confirma e vai para o próximo cargo.
             </p>
+            <div className="campo-linha">
+              <Campo rotulo="Buscar cargo" dica="O valor digitado fica guardado mesmo com o cargo escondido">
+                {(p) => <input {...p} type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />}
+              </Campo>
+              <button type="button" className="botao" aria-pressed={ordemAZ} onClick={() => setOrdemAZ((o) => !o)}>
+                {ordemAZ ? "Ordem do cadastro" : "Ordenar A–Z"}
+              </button>
+            </div>
+            {visiveis.length === 0 ? <p className="texto-suave">Nenhum cargo com "{busca.trim()}".</p> : null}
             <ul className="lista" aria-label="Novo salário por cargo">
-              {estado.dados.cargos.map((c, i) => (
+              {visiveis.map((c, i) => (
                 <LinhaCargo
                   key={c.chave}
                   cargo={c}
