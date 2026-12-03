@@ -645,7 +645,7 @@ PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** come
 7. **Duas listas com nomes diferentes:**
    - "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento;
    - as 9 etapas fixas continuam como etapas da ficha técnica (Etapa 5).
-8. **Etapas 2 a 4: opção (a).** A Ficha abre essas etapas no formulário atual, num caminho só. Loja, Promoção e Fiscal ainda serão refinadas.
+8. ~~**Etapas 2 a 4: opção (a).** A Ficha abre essas etapas no formulário atual, num caminho só.~~ **SUPERADA em 03/12/2026** (Zé, decisão técnica): opção **(b)**. O cadastro de produtos inteiro foi para React + TypeScript (/novo/produtos, PR #198) e a Ficha abre as Etapas 2 a 4 nele. Continua um caminho só. Loja, Promoção e Fiscal ainda serão refinadas.
 9. **Pedido por estoque, três modos:**
    - **automático:** abaixo do mínimo, a ordem sai sozinha;
    - **semiautomático:** a ordem é gerada, mas só segue com o aval de um responsável;
@@ -667,6 +667,45 @@ PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** come
 
 **Pedido do Rodrigo:** deixar o ponto de vínculo pronto no código antes de o módulo existir.
 
+## P-74 — Estoque de horário (operação) e cadastro geral (seção 9): o que falta decidir (03/12/2026)
+O cadastro dos estoques de horário (EH.01 a EH.06) e a ligação com o produto na Ficha (E1.32) estão feitos (migration 0029, PR #199).
+Ficam para o Rodrigo decidir:
+
+**Estoque de horário: a operação do dia**
+1. **Pedido automático (pedido fixo diário).** Em que momento ele sai para a produção: no horário limite? Na véspera? A que horas?
+2. **Pedido manual do gerente.**
+   - Depois do horário limite, o sistema trava o pedido ou só avisa?
+   - Quem pode pedir: só o gerente, ou o responsável do setor/cargo do produto (resposta 9 da P-72)?
+3. **Loja puxando pelo celular do setor (RN12).**
+   - Quem pode puxar?
+   - Puxa sempre no utensílio padrão da Ficha (ex.: 1 assadeira)?
+   - O celular é de um setor fixo, ou a pessoa escolhe o setor?
+4. **Sobra no fim da janela (RN13).**
+   - O sistema aplica a regra sozinho, ou alguém conta e confirma a sobra?
+   - "Passa para o próximo estoque": é o próximo do mesmo dia que atende o mesmo produto? E se não houver?
+   - "Reaproveitamento (processo próprio)": vira o quê no sistema? Um estoque de reaproveitamento, uma ordem ou uma baixa com motivo?
+5. **Onde fica o cadastro.** Ficou em "MER - Estoques de Horário", em Cadastros Geral Produção. O documento fala em "Configuração de estoque". O lugar está bom?
+
+**Cadastro geral (seção 9): mexe no formato de TODOS os produtos (migração em massa: pede aprovação antes)**
+6. **Embalagem em níveis (G1.06/G1.07) com só 3 unidades.** DZ → 12 un, G → kg e ML → L já estão decididos.
+   - **MI (milheiro):** vira 1.000 un?
+   - **CX:** passa a ser só um nível de embalagem ("caixa → 20 unidades → 860 ml")?
+   - "A dúzia sai também da venda": como fica o preço do que era vendido por dúzia (preço por unidade = preço da dúzia ÷ 12)?
+7. **Peso variável (G1.08).**
+   - Junta "quantidade aproximada" com "vai para balança", ou a balança (TNP) continua separada?
+   - "Peso real informado na entrada da nota": em qual tela isso entra?
+8. **Vendido / insumo / embalagem ou material de uso (G2.01–G2.03).**
+   - Substitui o tipo "revenda/transformação"?
+   - Para migrar os produtos de hoje: revenda → vendido, transformação → insumo? Algum pode ser os dois?
+9. **Nome final (G1.09: nome + marca + conteúdo, ex.: "Talento Garoto 85 g").**
+   - Substitui a descrição de hoje ("NOME 85 G")? A descrição vai para o PDV e para o app de produtos.
+   - O conteúdo sai como "85 g" ou como "0,085 kg"?
+10. **Preço sugerido (G3.05, resposta 11).** O valor do arredondamento fica "no cabeçalho da tabela de preços". Qual tela é essa: a lista de produtos, a planilha de preços por canal ou uma tela nova de tabela de preços? Esse valor vale por empresa?
+11. **Reajuste automático (G3.06).**
+    - Quando o custo muda (na conferência da nota), o preço muda sozinho, ou só avisa?
+    - Vale para os canais de venda também?
+12. **Insumo (G2.05–G2.07).** O nome comum e a TACO passam a ser editados no próprio produto, gravando no MER - Ingredientes de hoje (um caminho só)?
+13. **Transferível (G2.08).** Só o campo agora (sim/não), sem o módulo?
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
