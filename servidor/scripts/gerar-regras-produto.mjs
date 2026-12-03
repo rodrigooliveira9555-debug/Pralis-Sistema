@@ -1,4 +1,4 @@
-// Gera dist/compras/produto-regras.js (window.CicluzProdutoRegras) e dist/compras/produto-fiscal.js (window.CicluzProdutoFiscal),
+// Gera dist/compras/produto-regras.js (window.CicluzProdutoRegras), produto-fiscal.js (window.CicluzProdutoFiscal) e produto-importacao.js (window.CicluzProdutoImportacao),
 // e também module.exports para os testes em Node, a partir de servidor/shared/src/produto/regras.ts e fiscal.ts: a fonte única
 // das regras do cadastro de produtos (a tela nova em React importa a fonte; o site antigo usa a cópia gerada).
 //   node servidor/scripts/gerar-regras-produto.mjs            → grava os arquivos
@@ -11,7 +11,8 @@ import { build } from "esbuild";
 const raiz = (caminho) => fileURLToPath(new URL("../../" + caminho, import.meta.url));
 export const ALVOS = [
   { fonte: "servidor/shared/src/produto/regras.ts", destino: "dist/compras/produto-regras.js", global: "CicluzProdutoRegras", sobre: "Regras puras do cadastro de produtos (descrição, como se compra, preço, promoções, duplicidade, estoque, balança)." },
-  { fonte: "servidor/shared/src/produto/fiscal.ts", destino: "dist/compras/produto-fiscal.js", global: "CicluzProdutoFiscal", sobre: "Fiscal do produto puxado pelo grupo (porte do fiscal-motor do S1)." }
+  { fonte: "servidor/shared/src/produto/fiscal.ts", destino: "dist/compras/produto-fiscal.js", global: "CicluzProdutoFiscal", sobre: "Fiscal do produto puxado pelo grupo (porte do fiscal-motor do S1)." },
+  { fonte: "servidor/shared/src/produto/importacao.ts", destino: "dist/compras/produto-importacao.js", global: "CicluzProdutoImportacao", sobre: "Importação dos produtos do app (backup XLSX) e o casamento de grupo e local por nome." }
 ];
 
 export async function gerar(alvo) {
