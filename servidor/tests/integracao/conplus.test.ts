@@ -93,7 +93,7 @@ describe("área ConPlus: tabelas de códigos", () => {
       [CNPJ, 1]
     ]);
     const itens = (await chamar(operador, "GET", "/codigos/escalas")).json<{ data: Conplus.ItensCodigosResposta }>().data.itens;
-    expect(itens.map((x) => x.cnpj + ":" + x.codigo).sort()).toEqual([`${CNPJ}:3`, `${OUTRO}:9`]);
+    expect(itens.map((x) => x.cnpj + ":" + x.codigo).sort()).toEqual([`${OUTRO}:9`, `${CNPJ}:3`]);
   });
 
   it("tabela geral não aceita CNPJ; tabela por empresa exige; código repetido é recusado", async () => {
@@ -138,7 +138,8 @@ describe("área ConPlus: contratos", () => {
   });
 
   it("vínculo à mão só para contrato que não veio da planilha", async () => {
-    const daPlanilha = await chamar(operador, "POST", "/contratos", { cnpj: CNPJ, contrato: 7, nome: "X", cpf: "900.100.237-47" });
+    // Corpo válido (nome com 2+ letras), para a recusa vir da regra do contrato da planilha e não da validação.
+    const daPlanilha = await chamar(operador, "POST", "/contratos", { cnpj: CNPJ, contrato: 7, nome: "OUTRO NOME", cpf: "900.100.237-47" });
     expect(daPlanilha.statusCode).toBe(409);
     const novo = await chamar(operador, "POST", "/contratos", { cnpj: CNPJ, contrato: 50, nome: "VINCULO TESTE", cpf: "900.100.237-47" });
     expect(novo.json().data).toEqual({ novos: 1, atualizados: 0, iguais: 0 });
