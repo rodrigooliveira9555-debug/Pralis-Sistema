@@ -166,6 +166,8 @@ export type VigenciaParametroDp = {
 
 export type ParametroDpResposta = {
   chave: ChaveParametroDp;
+  // O valor de antes da primeira vigência gravada (o padrão da especificação).
+  padrao: number;
   // O que vale hoje: a vigência mais recente já começada, ou o padrão (vigenteDesde null).
   atual: { valor: number; vigenteDesde: string | null };
   // A próxima mudança já agendada (começa depois de hoje), se houver.

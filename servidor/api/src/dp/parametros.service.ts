@@ -34,7 +34,7 @@ export async function listar(perfil: PerfilSessao): Promise<ParametrosDpResposta
   if (!podeVer(perfil)) throw proibido("Você não tem acesso aos parâmetros do DP.", "DP_PARAMETROS_SEM_ACESSO");
   const dia = hoje();
   const linhas = await repo.vigenciasDaEmpresa(perfil.empresa.id);
-  const parametros: ParametroDpResposta[] = PARAMETROS_DP.map(({ chave }) => {
+  const parametros: ParametroDpResposta[] = PARAMETROS_DP.map(({ chave, padrao }) => {
     const historico: VigenciaParametroDp[] = linhas
       .filter((linha) => linha.chave === chave)
       .map((linha) => ({
@@ -45,7 +45,7 @@ export async function listar(perfil: PerfilSessao): Promise<ParametrosDpResposta
         criadoEm: linha.criadoEm.toISOString()
       }));
     const futuras = historico.filter((v) => v.vigenteDesde > dia);
-    return { chave, atual: valorNaData(chave, historico, dia), proxima: futuras.at(-1) ?? null, historico };
+    return { chave, padrao, atual: valorNaData(chave, historico, dia), proxima: futuras.at(-1) ?? null, historico };
   });
   return { hoje: dia, podeEditar: podeEditar(perfil), parametros };
 }

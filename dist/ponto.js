@@ -6,14 +6,16 @@
    Sinaliza: marcação fora da tolerância, marcação faltando, dia previsto sem marcação e marcação em dia de folga.
    Contas (só de horas, nenhuma de dinheiro): horas do dia = (saída − entrada) − (volta − saída do almoço); diferença = realizado − previsto.
    Só entram na soma os dias que o arquivo cobriu (dias em que alguém tem marcação) — dia ainda não importado não vira "sem marcação".
-   A tolerância em minutos é escolhida na tela (começa em 0: qualquer minuto de diferença é sinalizado) e fica guardada neste aparelho.
+   A tolerância é a "Tolerância por marcação" oficial de DES - Parâmetros do DP (API /dp/parametros, com vigência): cada dia usa o
+   valor que valia naquele dia. Sem conseguir ler o servidor, a conta usa 0 (tudo é sinalizado) e a tela avisa. (03/12/2026: substitui
+   o campo "Tolerância (min)" guardado no aparelho, cicluz-ponto-tolerancia — era um segundo lugar para o mesmo valor.)
    Dados: cicluz-ponto-v1 = { version:1, marcacoes: { <id do colaborador>: { 'AAAA-MM-DD': [e1, s1, e2, s2] } } } (horas 'HH:MM' ou '').
    É dado real de pessoas: fica só neste aparelho e nunca entra em teste, print ou log. */
 (() => {
   'use strict';
   const U = window.CicluzComprasUI, F = window.CicluzFolhaCustos, CF = window.CicluzPontoConferencia; if (!U || !F || !CF) return;
   const { el } = U;
-  const KEY = 'cicluz-ponto-v1', PREF = 'cicluz-ponto-tolerancia';
+  const KEY = 'cicluz-ponto-v1';
   const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   const MARCAS = ['Entrada', 'Saída almoço', 'Entrada', 'Saída'];
@@ -27,7 +29,20 @@
   function carregar() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { if (s.version !== 1 || typeof s.marcacoes !== 'object' || !s.marcacoes) throw new Error('formato'); dados = CF.normalizar(s); } falhou = false; } catch (e) { falhou = true; } }
   function gravar(mudar) { if (falhou) return false; const antes = JSON.stringify(dados); try { mudar(dados); localStorage.setItem(KEY, JSON.stringify(dados)); return true; } catch (e) { dados = JSON.parse(antes); return false; } }
   function pessoas() { const P = window.CicluzPeople; if (!P) return []; P.load(); return (P.get().people || []).map((p) => ({ id: p.id, nome: p.name, cpf: String(p.cpf || '').replace(/\D/g, ''), cargo: p.jobName || '', ativo: p.status === 'ATIVO' })); }
-  const tolerancia = () => { try { const n = parseInt(localStorage.getItem(PREF) || '0', 10); return Number.isInteger(n) && n >= 0 && n <= 120 ? n : 0; } catch (e) { return 0; } };
+  /* Tolerância oficial: { estado: 'carregando' | 'ok' | 'falhou', padrao, historico (da vigência mais nova para a mais antiga), mensagem }. */
+  let oficial = { estado: 'carregando', padrao: 0, historico: [], mensagem: '' };
+  /** Minutos de tolerância que valiam no dia (AAAA-MM-DD): a vigência mais nova já começada nesse dia; sem nenhuma, o padrão. */
+  const toleranciaNoDia = (dia) => { if (oficial.estado !== 'ok') return 0; const v = oficial.historico.find((x) => x.vigenteDesde <= dia); return v ? v.valor : oficial.padrao; };
+  async function lerTolerancia() {
+    try {
+      const r = await window.CicluzSync.api('/dp/parametros'), t = (r.parametros || []).find((p) => p.chave === 'tolerancia_marcacao_min');
+      if (!t || typeof t.padrao !== 'number') throw new Error('A resposta não trouxe a tolerância.');
+      oficial = { estado: 'ok', padrao: t.padrao, historico: t.historico || [], mensagem: '' };
+    } catch (e) {
+      oficial = { estado: 'falhou', padrao: 0, historico: [], mensagem: e && e.status === 403 ? 'Sem acesso a DES - Parâmetros do DP.' : 'Sem conexão com o servidor.' };
+    }
+    if (tela && !lido) desenhar();
+  }
 
   /* ---------- Horas ---------- */
   const minutos = (t) => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
@@ -62,7 +77,7 @@
     if (I.folga) { if (!temReal) { r.estado = 'Folga'; return r; } r.div = real.map(Boolean); r.netI = 0; r.netR = liquido(real) || 0; r.estado = 'Marcação em dia de folga'; r.alerta = true; r.conta = true; r.dif = r.netR; return r; }
     r.netI = I.net;
     if (!temReal) { if (!coberto) return r; r.div = I.marcas.map(Boolean); r.netR = 0; r.estado = 'Sem marcação'; r.alerta = true; r.conta = true; r.dif = I.net == null ? null : -I.net; return r; }
-    r.div = I.marcas.map((h, i) => (h || real[i]) ? (!h || !real[i] || longe(h, real[i], tol)) : false);
+    r.div = I.marcas.map((h, i) => (h || real[i]) ? (!h || !real[i] || longe(h, real[i], tol(dia))) : false);
     const net = liquido(real); r.netR = net || 0; r.conta = true; r.dif = I.net == null ? null : r.netR - I.net;
     if (net == null) { r.estado = 'Marcação incompleta'; r.alerta = true; } else if (r.div.some(Boolean)) { r.estado = 'Divergente'; r.alerta = true; } else r.estado = 'Conforme';
     return r;
@@ -87,7 +102,7 @@
   let tela = null, mes = mesHoje(), pessoaId = '', lido = null, modo = 'mes', dia = '', relatorio = false;
   function abrir() {
     if (!tela) tela = U.criarTela({ id: 'ponto-eletronico', titulo: 'DES - Ponto Eletrônico Importação', caminho: 'Saídas · Despesas / Lançamentos Colaboradores / DES - Ponto Eletrônico Importação', icone: 'cadastro', voltar: () => menuBack(2, 'Lançamentos Colaboradores')(), ...cores() });
-    tela.ativar(); carregar(); if (window.CicluzJornada) window.CicluzJornada.load(); lido = null; relatorio = false; if (!dia || !dia.startsWith(mes)) dia = mes === mesHoje() ? hojeIso() : mes + '-01'; desenhar();
+    tela.ativar(); carregar(); oficial = { estado: 'carregando', padrao: 0, historico: [], mensagem: '' }; lerTolerancia(); if (window.CicluzJornada) window.CicluzJornada.load(); lido = null; relatorio = false; if (!dia || !dia.startsWith(mes)) dia = mes === mesHoje() ? hojeIso() : mes + '-01'; desenhar();
   }
   function desenhar() { if (lido) desenharImportacao(); else desenharPainel(); }
   /* ---------- Conferência: ponto importado (Conplus) × ponto manual (Cicluz) ---------- */
@@ -106,7 +121,7 @@
   function consolidar(p, ym, tol, cob) {
     const s = resumo(p.id, ym, tol, cob), manuais = dados.manuais[p.id] || {}; let divMarcas = 0, semMarcacao = 0, pendencias = 0;
     for (const [dia, a] of s.dias) {
-      const c = CF.comparar(CF.importadoDe(dados, p.id, dia), CF.manualDe(dados, p.id, dia), tol); divMarcas += c.divergentes;
+      const c = CF.comparar(CF.importadoDe(dados, p.id, dia), CF.manualDe(dados, p.id, dia), tol(dia)); divMarcas += c.divergentes;
       if (a.estado === 'Sem marcação') semMarcacao++;
       if (a.alerta || c.situacao === 'divergente') pendencias++;
     }
@@ -115,7 +130,7 @@
 
   /** Uma linha de conferência (colaborador × dia): Conplus, manual e situação lado a lado. */
   function linhaConferencia(p, dia, tol, cob, primeira, comHoras) {
-    const imp = CF.importadoDe(dados, p.id, dia), man = CF.manualDe(dados, p.id, dia), cmp = CF.comparar(imp, man, tol), I = ideal(p.id, dia), a = analisar(p.id, dia, tol, cob.has(dia));
+    const imp = CF.importadoDe(dados, p.id, dia), man = CF.manualDe(dados, p.id, dia), cmp = CF.comparar(imp, man, tol(dia)), I = ideal(p.id, dia), a = analisar(p.id, dia, tol, cob.has(dia));
     const tr = el('tr', 'ponto-linha-conf'); tr.append(primeira);
     if (!imp) { const td = el('td', 'ponto-hora ponto-sem-conplus ponto-grupo-ini', I.folga ? 'Folga' : cob.has(dia) ? 'Sem marcação importada' : 'Aguardando importação Conplus'); td.colSpan = 4; tr.append(td); }
     else imp.forEach((h, i) => tr.append(cel(h, cmp.div[i], i === 0 ? ' ponto-grupo-ini' : '')));
@@ -196,19 +211,23 @@
   }
 
   function desenharPainel() {
-    const tol = tolerancia(), cob = cobertos(mes), todos = pessoas(), gente = todos.filter((p) => p.ativo || dados.marcacoes[p.id] || dados.manuais[p.id]).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    const tol = toleranciaNoDia, cob = cobertos(mes), todos = pessoas(), gente = todos.filter((p) => p.ativo || dados.marcacoes[p.id] || dados.manuais[p.id]).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     if (pessoaId && !gente.some((p) => p.id === pessoaId)) pessoaId = '';
     const barra = el('div', 'folha-barra ponto-barra');
     const nav = modo === 'dia'
       ? navegador(rotuloDia(dia).toUpperCase(), 'Dia anterior', 'Próximo dia', () => { dia = andarDia(dia, -1); mes = dia.slice(0, 7); desenhar(); }, () => { dia = andarDia(dia, 1); mes = dia.slice(0, 7); desenhar(); })
       : navegador(rotuloMes(mes), 'Mês anterior', 'Próximo mês', () => { mes = andarMes(mes, -1); desenhar(); }, () => { mes = andarMes(mes, 1); desenhar(); });
     const selPessoa = U.seletor(gente.map((p) => [p.id, p.nome]), pessoaId, 'Todos (resumo do mês)'); selPessoa.onchange = () => { pessoaId = selPessoa.value; desenhar(); };
-    const campoTol = U.entrada('text', String(tol), { inputMode: 'numeric', maxLength: 3 }); campoTol.oninput = () => { campoTol.value = campoTol.value.replace(/\D/g, '').slice(0, 3); };
-    campoTol.onchange = () => { const n = Math.min(120, parseInt(campoTol.value || '0', 10) || 0); try { localStorage.setItem(PREF, String(n)); } catch (e) { /* preferência do aparelho */ } desenhar(); };
+    // Tolerância só para ler: muda em DES - Parâmetros do DP (Cadastros Geral Colaboradores), com vigência.
+    const hojeTol = toleranciaNoDia(hojeIso()), proxima = oficial.estado === 'ok' ? oficial.historico.filter((x) => x.vigenteDesde > hojeIso()).pop() : null;
+    const infoTol = el('div', 'ponto-tolerancia' + (oficial.estado === 'falhou' ? ' ponto-tolerancia-falhou' : ''));
+    infoTol.append(el('strong', null, 'Tolerância: ' + (oficial.estado === 'carregando' ? 'carregando…' : hojeTol + ' min por marcação')),
+      el('small', null, oficial.estado === 'falhou' ? oficial.mensagem + ' Contando com 0 min.' : proxima ? 'Muda para ' + proxima.valor + ' min em ' + proxima.vigenteDesde.split('-').reverse().join('/') + ' · DES - Parâmetros do DP' : 'Definida em DES - Parâmetros do DP'));
+    infoTol.setAttribute('role', 'status');
     const arquivo = el('input'); arquivo.type = 'file'; arquivo.accept = '.csv,text/csv,text/plain'; arquivo.hidden = true; arquivo.setAttribute('aria-label', 'Arquivo do ponto (CSV)');
     arquivo.onchange = () => { const f = arquivo.files && arquivo.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => { const r = F.lerCsv(fr.result); if (!r.titulos.length || !r.linhas.length) { U.avisar('Não achei linhas nesse arquivo. Confira se é uma planilha em CSV com títulos na primeira linha.'); return; } lido = { nome: f.name, ...r, mapa: sugerir(r.titulos) }; desenhar(); }; fr.onerror = () => U.avisar('Não foi possível ler o arquivo.'); fr.readAsText(f); };
     const importar = U.botaoTitulo('Importar Ponto', 'Escolher a planilha (CSV) exportada do relógio de ponto', () => arquivo.click(), '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>');
-    const filtros = el('div', 'ponto-filtros'); filtros.append(...(modo === 'mes' ? [U.campo('Colaborador', selPessoa)] : []), U.campo('Tolerância (min)', campoTol));
+    const filtros = el('div', 'ponto-filtros'); filtros.append(...(modo === 'mes' ? [U.campo('Colaborador', selPessoa)] : []), infoTol);
     const visao = U.chips([['dia', 'Diária'], ['mes', 'Mensal']], modo, (v) => { modo = v; relatorio = false; if (v === 'dia') dia = dia.startsWith(mes) ? dia : mes + '-01'; desenhar(); });
     const gerar = U.botaoTitulo('Gerar relatório', 'Gerar o relatório de conferência projetado × realizado da competência', () => { relatorio = true; modo = 'mes'; desenhar(); }, '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/>');
     barra.append(nav, visao, filtros);

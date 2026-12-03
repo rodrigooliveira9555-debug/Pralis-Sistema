@@ -34,6 +34,7 @@ function resposta() {
       const futuras = historico.filter((v) => v.vigenteDesde > HOJE);
       return {
         chave,
+        padrao: PADROES[chave],
         atual: ja[0] ? { valor: ja[0].valor, vigenteDesde: ja[0].vigenteDesde } : { valor: PADROES[chave], vigenteDesde: null },
         proxima: futuras.at(-1) ?? null,
         historico,

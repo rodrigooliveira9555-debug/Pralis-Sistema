@@ -60,6 +60,7 @@ describe("parâmetros do DP", () => {
     expect(status).toBe(200);
     expect(dados.podeEditar).toBe(false);
     expect(tolerancia(dados).atual).toEqual({ valor: 10, vigenteDesde: null });
+    expect(tolerancia(dados).padrao).toBe(10);
   });
 
   it("conta sem acesso não vê", async () => {
