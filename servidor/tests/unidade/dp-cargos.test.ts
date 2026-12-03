@@ -80,7 +80,7 @@ describe("validar", () => {
 
   it("arruma o nome, corta o reduzido em 15 e grava sempre a cor de antes", () => {
     const r = C.validarCargo(form({ nome: "auxiliar de confeitaria noturno" }), [], null);
-    expect(r.ok && [r.dados.nome, r.dados.nomeReduzido, r.dados.color]).toEqual([
+    expect(r.ok && [r.dados.nome, r.dados.nomeReduzido, r.dados["color"]]).toEqual([
       "Auxiliar de Confeitaria Noturno",
       "Auxiliar de Con",
       "#7c3aed"

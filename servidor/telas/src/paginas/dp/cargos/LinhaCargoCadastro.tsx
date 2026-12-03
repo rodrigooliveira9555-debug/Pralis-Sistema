@@ -1,4 +1,4 @@
-import { Cargos as C, ReajusteSalarios as R } from "@cicluz/shared";
+import { type Cargos as C, ReajusteSalarios as R } from "@cicluz/shared";
 import { IconeCargo } from "./IconeCargo";
 import type { IconeBiblioteca } from "./icones";
 
