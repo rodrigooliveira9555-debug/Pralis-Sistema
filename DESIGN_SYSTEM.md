@@ -1,5 +1,14 @@
 # CICLUZ — referência de interface
 
+## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02)
+Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". Por isso o cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. É tela nova em React (`/novo/parametros-dp`). O cartão abre com `?volta=` e a seta volta para o menu. No menu, o alvo `novo:<rota>` abre qualquer tela nova.
+- **Tela:** é uma lista por grupo (Ponto · Aviso de ausência · Reincidência de ocorrências · Uniformes). Cada linha mostra o nome e a ajuda à esquerda, e à direita o valor de hoje com "desde dd/mm/aaaa", ou "padrão · fonte". Quando há mudança agendada, aparece "Muda para X em dd/mm/aaaa" na cor de alerta. Os percentuais de uniforme levam "Validar com o contador". Botão **Mudar** (ou **Histórico** para quem só vê).
+- **Janela:** o histórico vem primeiro (vigências, do mais novo ao padrão, com motivo, quem gravou e quando). Embaixo fica **Nova vigência**: Valor · A partir de · Motivo. Os botões são **Cancelar · Salvar** e Enter não salva. A data é hoje ou depois, porque o passado não muda; o banco também barra. Uma mudança agendada tem **Cancelar mudança**, com confirmação **Sim, cancelar / Manter** em vermelho. A vigência que já começou não se apaga.
+- **Permissão:** quem tem `dp_parametros_editar` edita, quem tem "Ver colaboradores" só vê, e sem acesso aparece uma mensagem dizendo o que pedir.
+- **Dados:** tabela `dp_parametros` (migração 0031), com cada mudança registrada em `auditoria` (0030). Os padrões ficam em `shared/src/dp/parametros.ts`.
+- **Usada por:** DES - Ponto Eletrônico Importação, que lê a "Tolerância por marcação" daqui, com o valor que valia em cada dia. O campo local `cicluz-ponto-tolerancia` foi apagado (03/12/2026, decisão do Marco).
+- Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/parametros-dp-telas.mjs`).
+
 ## DES - Área / Setor: "Local" sai do nome; ícone da área invertido (30/11/2026, Rodrigo — VERSÃO VIGENTE)
 Decisão do Rodrigo. **Supera** os nomes "Local" e "Sublocal" e o título "DES - Área / Setor / Local" em todo o sistema (os textos mais antigos deste arquivo e do PROJECT_BRAIN que dizem Local / Sublocal leem-se Subsetor).
 - **Níveis:** Área › Setor › Subsetor › Subsetor (o 3º e o 4º nível se chamam Subsetor). Só muda o nome que aparece; os dados gravados (`cicluz-location-tree-v1`, ids, níveis) **não mudam**. Tela e cartão: **DES - Área / Setor**; janela de escolha e campos: **"Áreas e setores"**; busca "Buscar área, setor ou subsetor". Campos de estoque escolhidos na árvore: "Setor de estoque". Ficam com o nome "local" o que é outra coisa: "Local do patrimônio", "Local de venda", "Local de exposição".
@@ -276,12 +285,12 @@ Pedido do Washington. No cadastro do **grupo** de DES, MER e RET, logo abaixo do
 
 ## DES - Ponto Eletrônico Importação (19/11/2026)
 Pedido do Rodrigo. Cartão em Lançamentos Colaboradores, logo abaixo de Período de Teste. Uma tela só, com as peças da folha de pagamento:
-- **Barra**: ‹ mês › (redondos de 32 px), campo **Colaborador** ("Todos (resumo do mês)" ou uma pessoa), campo **Tolerância (min)** e botão **Importar Ponto**.
+- **Barra**: ‹ mês › (redondos de 32 px), campo **Colaborador** ("Todos (resumo do mês)" ou uma pessoa), a **Tolerância** só para ler (ver abaixo) e o botão **Importar Ponto**.
 - **Por mês** (todos): uma linha por colaborador — dias previstos, dias com marcação, dias com divergência, previsto, realizado e **diferença acumulada**. Tocar na linha abre o dia a dia.
 - **Por dia** (um colaborador): uma linha por dia do mês e as quatro marcações (Entrada · Saída almoço · Entrada · Saída), cada uma com **Idealizado | Realizado** lado a lado; depois Horas do dia (Previsto · Realizado · Diferença) e Situação. Linha de total presa embaixo.
 - **Idealizado** = o Horário / Escala vinculado ao colaborador naquele dia (`CicluzJornada.effective`). Sem vínculo, o colaborador aparece como "Sem Horário / Escala vinculado" e não há comparação.
 - **Sinalização** (mesmo destaque da Diferença da folha, na cor da origem): marcação além da tolerância, marcação faltando, dia previsto sem marcação, marcação em dia de folga.
-- **Tolerância**: escolhida na tela, guardada neste aparelho (`cicluz-ponto-tolerancia`); começa em 0. O valor oficial ainda é decisão do Rodrigo.
+- **Tolerância** (atualizado em 03/12/2026): é a "Tolerância por marcação" de **DES - Parâmetros do DP** (padrão de 5 min, CLT art. 58 §1º), e cada dia usa o valor que valia naquele dia. A barra mostra o valor e a próxima mudança agendada, sem campo. Sem servidor ou sem acesso, a conta usa 0 e a tela avisa. O antigo campo do aparelho (`cicluz-ponto-tolerancia`) saiu.
 - **Contas** (só horas): horas do dia = (saída − entrada) − intervalo; diferença = realizado − previsto. Só entram na soma os dias que o arquivo cobriu.
 - **Importação**: planilha CSV, uma linha por colaborador e dia; o sistema sugere qual coluna é o quê, mostra a conferência e só então grava. Importar de novo substitui só os dias repetidos. Colaborador achado pelo CPF e, sem CPF, pelo nome.
 - Dados: chave nova `cicluz-ponto-v1` (`marcacoes[idDoColaborador]['AAAA-MM-DD'] = [e1, s1, e2, s2]`), opcional, sem migração, só neste aparelho.

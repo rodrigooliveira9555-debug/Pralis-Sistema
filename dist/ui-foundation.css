@@ -543,6 +543,10 @@ input.compras-selecao-bolinha:disabled{opacity:.45;cursor:not-allowed}
 .ponto-barra>:nth-child(2){display:flex;align-items:center;align-self:flex-end;min-height:var(--campo-altura,42px)}
 .ponto-filtros>label:first-child{flex:1 1 200px;max-width:340px}
 .ponto-filtros>label:last-child{flex:0 0 120px}
+/* Tolerância oficial (DES - Parâmetros do DP), só leitura, ao lado dos filtros. */
+.ponto-tolerancia{display:grid;gap:2px;min-height:var(--campo-altura,42px);align-content:center;color:var(--ui-label-color)}
+.ponto-tolerancia small{font-size:12px;opacity:.85}
+.ponto-tolerancia-falhou small{color:#b45309;opacity:1}
 .folha-tabela :is(td.ponto-hora,td.ponto-estado){text-align:center;font-variant-numeric:tabular-nums}
 .folha-tabela td.ponto-estado{text-align:left}
 .ponto-tabela th.folha-sub{min-width:84px}

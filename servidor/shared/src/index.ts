@@ -18,3 +18,4 @@ export * from "./cartoes.ts";
 export * from "./convites.ts";
 export * from "./patrimonio.ts";
 export * from "./ficha.ts";
+export * from "./dp/parametros.ts";
