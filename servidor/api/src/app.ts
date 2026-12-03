@@ -13,6 +13,7 @@ import { registrarRotasAcessos } from "./acessos/acessos.controller.ts";
 import { registrarRotasAcessosPorTela } from "./acessos-por-tela/acessos-por-tela.controller.ts";
 import { registrarRotasAgenda } from "./agenda/agenda.controller.ts";
 import { registrarRotasAuth } from "./auth/auth.controller.ts";
+import { registrarRotasConplus } from "./conplus/conplus.controller.ts";
 import { registrarRotasConsultas } from "./consultas/consultas.controller.ts";
 import { registrarRotasConvites, ROTAS_PUBLICAS_CONVITES } from "./convites/convites.controller.ts";
 import { registrarRotasDocumentos } from "./documentos/documentos.controller.ts";
@@ -146,6 +147,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasPerfis(app);
   await registrarRotasDpParametros(app);
   await registrarRotasDpHorarios(app);
+  await registrarRotasConplus(app);
   await registrarRotasConvites(app);
   await registrarRotasVendasPdv(app);
   await registrarRotasComandasCreare(app);

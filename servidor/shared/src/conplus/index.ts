@@ -7,3 +7,4 @@ export * from "./codigos.ts";
 export * from "./contratos.ts";
 export * from "./eventos.ts";
 export * from "./cadastro.ts";
+export * from "./api.ts";
