@@ -127,6 +127,8 @@ try {
   ok(true, 'tela nova cadastra processos e recusa nome repetido');
   await t.getByRole('button', { name: 'Inativar' }).last().click();
   await t.getByText('Frita inativado.').waitFor();
+  // A lista recarrega depois da mensagem: espera o item inativo aparecer antes de contar.
+  await t.locator('.item-inativo').first().waitFor();
   ok(await t.locator('.item-inativo').count() === 1, 'inativar não apaga: o processo fica na lista, marcado como inativo');
   const largura = await t.evaluate(() => { document.documentElement.style.width = '320px'; return document.documentElement.scrollWidth - document.documentElement.clientWidth; });
   ok(largura <= 0, 'tela de Tipos de processo sem rolagem horizontal');
