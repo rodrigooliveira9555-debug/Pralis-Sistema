@@ -157,10 +157,11 @@ function dataOuNula(valor: unknown) {
 }
 
 export function lerLocais(documento: unknown) {
-  if (documento === null) return { locais: [], transferencias: [] };
+  if (documento === null) return { locais: [], transferencias: [], postos: [] };
   // Formato legado: a árvore direto como lista.
   const raiz = Array.isArray(documento) ? { tree: documento, history: [] } : objeto(documento, "Locais");
-  const locais = percorrerArvore(lista(raiz["tree"], "Locais"), "Locais", 4).map(({ id, paiId, nivel, ordem, no }) => ({
+  const arvore = percorrerArvore(lista(raiz["tree"], "Locais"), "Locais", 4);
+  const locais = arvore.map(({ id, paiId, nivel, ordem, no }) => ({
     id,
     paiId,
     nivel,
@@ -186,7 +187,34 @@ export function lerLocais(documento: unknown) {
       copiaOrigem: item["sourceSnapshot"] ?? null
     };
   });
-  return { locais, transferencias };
+  return { locais, transferencias, postos: lerPostos(arvore) };
+}
+
+// Postos (DP bloco 03b, P-62): o cargo com um horário no setor, local ou sublocal, com as vagas previstas. A área não tem posto
+// (o que estiver gravado nela é ignorado, como a tela faz). Vagas fora de 0 a 99 contam 1, como em location-tree.js (vagasDe).
+function lerPostos(arvore: ReturnType<typeof percorrerArvore>) {
+  const vistos = new Set<string>();
+  return arvore
+    .filter(({ nivel }) => nivel > 1)
+    .flatMap(({ id: localId, no }) =>
+      lista(no["postos"], `Local ${localId}, postos`).map((bruto, posicao) => {
+        const onde = `Posto ${posicao + 1} de ${texto(no["name"]) ?? localId}`;
+        const posto = objeto(bruto, onde);
+        const id = textoObrigatorio(posto["id"], `${onde}, id`);
+        if (vistos.has(id)) throw new ErroProjecao(`${onde}: id ${id} repetido`);
+        vistos.add(id);
+        const vagas = posto["vagas"];
+        return {
+          id,
+          localId,
+          cargoId: textoObrigatorio(posto["cargoId"], `${onde}, cargo`),
+          horarioId: texto(posto["horarioId"]),
+          contratacao: texto(posto["contratacao"]) ?? "clt",
+          pagamento: texto(posto["pagamento"]) ?? "mensalista",
+          vagasPrevistas: Number.isInteger(vagas) && (vagas as number) >= 0 && (vagas as number) <= 99 ? (vagas as number) : 1
+        };
+      })
+    );
 }
 
 export function lerOrganograma(documento: unknown) {
