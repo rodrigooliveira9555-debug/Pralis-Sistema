@@ -12,6 +12,8 @@ import {
   substituirSalarios
 } from "./estrutura.repository.ts";
 import { lerFinanceiro } from "./financeiro.leitura.ts";
+import { lerHorarios } from "./horarios.leitura.ts";
+import { substituirHorarios } from "./horarios.repository.ts";
 import { substituirFinanceiro } from "./financeiro.repository.ts";
 import { ErroProjecao } from "./leitura.ts";
 import { produtosComFichaTecnica, recalcularSituacaoFicha } from "../fichas/fichas.repository.ts";
@@ -126,4 +128,14 @@ const situacaoFicha: Projetor = {
   }
 };
 
-export const PROJETORES: Projetor[] = [financeiro, contas, cargos, salarios, perfis, locais, organograma, identidade, situacaoFicha];
+// DES - Horários e Escalas de trabalho (DP bloco 03a, 03/12/2026): os modelos que o posto e o cargo usam pelo id.
+const horarios: Projetor = {
+  assunto: "horarios",
+  versaoRegra: 1,
+  chaves: ["cicluz-horarios-v1"],
+  async projetar(tx, empresaId, valores) {
+    await substituirHorarios(tx, empresaId, lerHorarios(lerJson(valores.get("cicluz-horarios-v1"), "Horários")));
+  }
+};
+
+export const PROJETORES: Projetor[] = [financeiro, contas, cargos, salarios, perfis, locais, organograma, identidade, situacaoFicha, horarios];

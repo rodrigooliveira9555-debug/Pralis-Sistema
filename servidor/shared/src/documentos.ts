@@ -55,6 +55,10 @@ export const CHAVES_SINCRONIZADAS = [
   // pelo id, então o horário precisa valer em todos os aparelhos. Sem dado pessoal (nome, sigla/ícone e faixas de dias e horas).
   // A versão 1 (cicluz-horarios-funcionamento-v1) fica só no aparelho, como cópia de segurança da conversão.
   "cicluz-horarios-funcionamento-v2",
+  // DES - Horários e Escalas de trabalho (03/12/2026, DP bloco 03a): os modelos de horário/escala (jornadas, turnos e escalas antigas).
+  // O posto (cicluz-location-tree-v1) e o cargo (cicluz-job-profiles-v1) apontam para eles pelo id, então valem em todos os aparelhos.
+  // Sem dado pessoal: quem trabalha em qual horário, exceções e anotações do dia ficam em cicluz-jornadas-v1, só no aparelho (P-11).
+  "cicluz-horarios-v1",
   // Marcas de importação dos seeds. Precisam acompanhar os dados (e ir no mesmo lote): sem elas,
   // um aparelho novo reimportaria o seed por cima do que veio do servidor.
   "cicluz-financial-import-complete-v3-ret",
@@ -77,7 +81,9 @@ export const CHAVES_ADOTADAS_DO_APARELHO = [
   // 23/11/2026: as telas destas chaves nunca apagam a chave; o que já foi digitado no aparelho sobe na primeira entrada.
   "cicluz-taco-v1", "cicluz-prestadores-v1", "cicluz-gp-config-v1", "cicluz-exames-complementares-v1", "cicluz-ocorrencias-matriz-v1", "cicluz-uniformes-tipos-v1",
   // 29/11/2026: a tela de horários nunca apaga a chave; o que já foi cadastrado no aparelho sobe na primeira entrada.
-  "cicluz-horarios-funcionamento-v2"
+  "cicluz-horarios-funcionamento-v2",
+  // 03/12/2026: os modelos de horário/escala nunca são apagados (só desativados); os do aparelho sobem na primeira entrada.
+  "cicluz-horarios-v1"
 ] as const satisfies readonly ChaveSincronizada[];
 
 export function chaveSincronizada(chave: string): chave is ChaveSincronizada {

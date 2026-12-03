@@ -436,6 +436,17 @@ cliente pessoa física com contrato) e em cada representante dele (`representaca
 (`CicluzPaises.nacionalidade`). **Sem migração:** o texto antigo fica como estava; quando é reconhecido, o cadastro abre com o país marcado e o
 texto só muda quando a pessoa escolhe o gênero; texto não reconhecido aparece como "(cadastro anterior)".
 
+## Modelos de Horário / Escala vão ao servidor (03/12/2026, DP bloco 03a)
+Os **modelos** de horário/escala saíram de `cicluz-jornadas-v1` para o documento novo **`cicluz-horarios-v1`** (`{ version: 1, jornadas, shifts, scales }`),
+sincronizado e adotado do aparelho na primeira entrada (`servidor/shared/src/documentos.ts`). Motivo: o posto (`cicluz-location-tree-v1`) e o cargo
+(`cicluz-job-profiles-v1`) apontam para o horário pelo id, e o id ficava sem modelo em outro aparelho. **Sem dado pessoal:** vínculos (`links`, `sets`),
+exceções, feriados do DES e anotações do dia seguem em `cicluz-jornadas-v1`, só no aparelho (P-11). `schedules.js` junta os dois na memória (`data` não
+mudou, nem `window.CicluzJornada`); ao carregar, o modelo que só o aparelho tem entra no documento novo pelo id (o do documento vence); os modelos que
+estavam em `cicluz-jornadas-v1` ficam lá congelados, como cópia. No servidor, a projeção `horarios` monta a tabela `horarios` (migration 0032, dias
+0 = domingo … 6 = sábado, horas HH:MM, carga em minutos) e `GET /api/dp/horarios` devolve os modelos para administrador, `pessoas_visualizar` ou
+`dp_parametros_editar`. **Em aberto (decisão do Rodrigo):** o 12x36 é gravado com os 7 dias como possíveis (a tabela repete isso); os horários de
+exemplo `hr-exemplo-*` têm o mesmo id em todo aparelho (o primeiro que subir vale para todos).
+
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)

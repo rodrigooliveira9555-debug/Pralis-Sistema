@@ -5,14 +5,27 @@
 'use strict';
 const P=window.CicluzPeople,U=window.CicluzUniformUI,DB=window.CicluzDateBR;if(!P||!U||!DB)return;
 const {el,button,iconButton,svg,ICON,fold,newId,dateBR,today,dialog,confirmDialog}=U;
-const KEY='cicluz-jornadas-v1',ACCENT='var(--section-accent,#ef4444)';
+const KEY='cicluz-jornadas-v1',MODELOS='cicluz-horarios-v1',PARTES_MODELO=['jornadas','shifts','scales'],ACCENT='var(--section-accent,#ef4444)';
 const DAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],DAY_NAMES=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 const CLOCK='M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z';
 
 /* ---------- Data ---------- */
-let data={version:1,shifts:[],scales:[],jornadas:[],links:[],exceptions:[],sets:[],holidays:[],days:{},dayLog:[]},loadError=false;
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!['shifts','scales','links','exceptions'].every(k=>Array.isArray(s[k])))throw Error('format');data=s}for(const k of ['jornadas','sets','holidays','dayLog'])if(!Array.isArray(data[k]))data[k]=[];if(!data.days||typeof data.days!=='object'||Array.isArray(data.days))data.days={};loadError=false}catch{loadError=true}}
-function transact(change){const before=structuredClone(data);try{if(loadError)throw Error('read');change(data);localStorage.setItem(KEY,JSON.stringify(data));return true}catch{data=before;return false}}
+/* Dois documentos (DP bloco 03a, 03/12/2026): os MODELOS de horário/escala (jornadas, shifts e scales) moram em cicluz-horarios-v1, que
+   vai ao servidor e vale em todos os aparelhos (o posto e o cargo apontam para eles pelo id); quem trabalha em qual horário (links, sets),
+   exceções, feriados do DES e anotações do dia ficam em cicluz-jornadas-v1, só neste aparelho (dado pessoal, P-11). Na memória, `data`
+   continua um objeto só. Os modelos que estavam em cicluz-jornadas-v1 ficam lá congelados, como cópia; ao carregar, o que só este
+   aparelho tem entra no documento dos modelos (pelo id; o do documento vence). Modelo nunca é apagado (só desativado): juntar é seguro. */
+let data={version:1,shifts:[],scales:[],jornadas:[],links:[],exceptions:[],sets:[],holidays:[],days:{},dayLog:[]},loadError=false,legado={jornadas:[],shifts:[],scales:[]};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!['shifts','scales','links','exceptions'].every(k=>Array.isArray(s[k])))throw Error('format');data=s}for(const k of ['jornadas','sets','holidays','dayLog'])if(!Array.isArray(data[k]))data[k]=[];if(!data.days||typeof data.days!=='object'||Array.isArray(data.days))data.days={};
+ const m=JSON.parse(localStorage.getItem(MODELOS)||'null');if(m&&(m.version!==1||!PARTES_MODELO.every(k=>Array.isArray(m[k]))))throw Error('format');
+ const modelos=m||{version:1,jornadas:[],shifts:[],scales:[]},copia={};let juntou=false;
+ for(const k of PARTES_MODELO){copia[k]=s&&Array.isArray(s[k])?s[k]:[];const ids=new Set(modelos[k].map(x=>x.id));for(const x of copia[k])if(!ids.has(x.id)){modelos[k].push(structuredClone(x));ids.add(x.id);juntou=true}data[k]=modelos[k]}
+ legado=copia;if(juntou)localStorage.setItem(MODELOS,JSON.stringify(modelos));loadError=false}catch{loadError=true}}
+/* Grava cada documento só se mudou (o dos modelos sobe ao servidor). Se a segunda gravação falhar, a primeira volta ao que era. */
+function transact(change){const before=structuredClone(data),antes={[KEY]:localStorage.getItem(KEY),[MODELOS]:localStorage.getItem(MODELOS)};
+ try{if(loadError)throw Error('read');change(data);const modelos={version:1},pessoas={...data};for(const k of PARTES_MODELO){modelos[k]=data[k];pessoas[k]=legado[k]}
+  for(const [chave,valor] of [[MODELOS,JSON.stringify(modelos)],[KEY,JSON.stringify(pessoas)]])if(valor!==antes[chave])localStorage.setItem(chave,valor);return true}
+ catch{data=before;for(const chave of [KEY,MODELOS])try{if(localStorage.getItem(chave)!==antes[chave]){if(antes[chave]==null)localStorage.removeItem(chave);else localStorage.setItem(chave,antes[chave])}}catch{}return false}}
 load();
 const nowIso=()=>new Date().toISOString();
 const shiftById=id=>data.shifts.find(s=>s.id===id),scaleById=id=>data.scales.find(s=>s.id===id);
