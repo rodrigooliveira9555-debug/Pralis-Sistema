@@ -86,56 +86,12 @@
     if (!eraServidor && modoServidor()) document.dispatchEvent(new CustomEvent('cicluz-produtos-modo-servidor'));
     return cache;
   }
-  const ORDEM = { recentes: 'recentes', antigos: 'recentes', az: 'nome', za: 'nome', codigo_asc: 'codigo', codigo_desc: 'codigo' };
-  /** Página do catálogo inteiro (inclusive inativos) no servidor. */
-  async function listar(filtro) {
-    const q = new URLSearchParams();
-    if (filtro.busca) q.set('busca', filtro.busca);
-    q.set('status', filtro.status || 'todos');
-    if (filtro.tipo) q.set('tipo', filtro.tipo);
-    if (filtro.grupo) q.set('grupoId', filtro.grupo);
-    if (filtro.vinculo) q.set('vinculo', filtro.vinculo);
-    q.set('ordem', ORDEM[filtro.ordem] || 'recentes');
-    q.set('pagina', String(filtro.pagina || 1));
-    q.set('tamanho', String(filtro.tamanho || 12));
-    const r = await api('/produtos?' + q.toString());
-    return { ...r, itens: r.itens.map(deApi) };
-  }
-  const obter = async (id) => deApi(await api('/produtos/item/' + encodeURIComponent(id)));
-
   /* ---------- Gravação ---------- */
   // Agenda (P-53/P-58): cadastrar, editar, inativar e ativar produto são contados pelo SERVIDOR ao gravar (produtos.service.ts), com o
   // grupo do produto; a tela não conta mais (03/12/2026), para valer igual na tela nova e aqui, sem contar duas vezes.
-  async function criar(p) {
-    const r = deApi(await api('/produtos', { metodo: 'POST', corpo: paraApi(p) }));
-    await atualizar().catch(() => undefined);
-    return r;
-  }
   async function editar(p) {
     const r = deApi(await api('/produtos/item/' + encodeURIComponent(p.id), { metodo: 'PUT', corpo: { ...paraApi(p), versao: p.versao } }));
     await atualizar().catch(() => undefined);
-    return r;
-  }
-  /** Importação do app: produtos montados por produto-importacao.js (ativos e inativos), em lotes de 500. */
-  async function importar(montado, aoAndar) {
-    const todos = montado.produtos.concat(montado.inativos || []);
-    const total = { novos: 0, atualizados: 0 };
-    for (let i = 0; i < todos.length; i += LOTE) {
-      const produtos = todos.slice(i, i + LOTE).map((p) => {
-        const origem = p.origemApp || {};
-        return { ...paraApi(p), liberadoCompra: undefined, codigoInterno: String(p.codigoInterno), appId: p.appId, appLojaId: p.appLojaId || null,
-          origemGrupo: origem.grupo || '', origemLocais: origem.locais ? String(origem.locais).split(' | ').filter(Boolean) : [] };
-      });
-      const r = await api('/produtos/importacao', { metodo: 'POST', corpo: { produtos, maiorCodigoApp: montado.maiorCodigoApp || 0 } });
-      total.novos += r.novos; total.atualizados += r.atualizados;
-      if (aoAndar) aoAndar(Math.min(i + LOTE, todos.length), todos.length);
-    }
-    await atualizar();
-    return total;
-  }
-  async function revincular() {
-    const r = await api('/produtos/revincular', { metodo: 'POST' });
-    await atualizar();
     return r;
   }
 
@@ -163,5 +119,6 @@
     return { faltando, invalidos };
   }
 
-  window.CicluzProdutos = { CHAVE_RESUMO, conectado, modoServidor, ativos, atualizar, listar, obter, criar, editar, importar, revincular, transferir, deApi, paraApi };
+  // A lista e o cadastro de produtos são telas novas (React, /novo/produtos) e falam direto com a API; aqui fica o que o site ainda usa.
+  window.CicluzProdutos = { CHAVE_RESUMO, conectado, modoServidor, ativos, atualizar, editar, transferir, deApi, paraApi };
 })();

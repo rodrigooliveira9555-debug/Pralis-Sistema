@@ -62,7 +62,11 @@ export function LerCodigo(props: { aoLer: (codigo: string) => void; aoFechar: ()
       <div className="janela-conteudo">
         <video ref={video} className="leitor-video" muted autoPlay playsInline />
         <p className="texto-suave">Aponte a câmera para o código de barras. Nada é enviado sem você confirmar.</p>
-        {erro ? <p className="aviso aviso-erro" role="alert">{erro}</p> : null}
+        {erro ? (
+          <p className="aviso aviso-erro" role="alert">
+            {erro}
+          </p>
+        ) : null}
       </div>
     </dialog>
   );

@@ -58,14 +58,15 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(agendaBotao.length === 0, 'O agendamento saiu do menu Agenda (um caminho só, pelos Lançamentos): ' + agendaBotao.join());
 
   // "+" fixo do menu rápido aciona a criação da tela (header-add-circle)
-  // MER - Produtos: o "+" abre o cadastro na tela nova (React, /novo/produtos/novo), com a volta para a lista.
+  // MER - Produtos: o cartão abre a lista na tela nova (React, /novo/produtos), com a volta para o menu. O cadastro e o "Novo
+  // produto" moram lá (tests/produtos-servidor-navegador.mjs e produto-react-navegador.mjs).
   {
-    await p.evaluate(() => CicluzCompras.abrir('produtos'));
-    // A ida é barrada aqui (o teste segue nesta página): basta ver que o "+" pediu o endereço certo.
-    await p.route('**/novo/produtos/**', (r) => r.fulfill({ status: 204 })); // 204: o navegador fica na página
-    const [pedido] = await Promise.all([p.waitForRequest(/\/novo\/produtos\/novo\?volta=/, { timeout: 15000 }), p.locator('.view.show .people-add-control').click()]);
-    await p.unroute('**/novo/produtos/**');
-    ok(new URL(pedido.url()).searchParams.get('volta').startsWith('/'), '"+" de produtos abre o cadastro na tela nova (/novo/produtos/novo), com a volta para a lista');
+    await p.evaluate(() => menuBack(3, 'Cadastros Geral')());
+    // A ida é barrada aqui (o teste segue nesta página): basta ver que o cartão pediu o endereço certo.
+    await p.route('**/novo/produtos**', (r) => r.fulfill({ status: 204 })); // 204: o navegador fica na página
+    const [pedido] = await Promise.all([p.waitForRequest(/\/novo\/produtos\?volta=/, { timeout: 15000 }), p.locator('#sector-content .section-card', { hasText: 'MER - Produtos' }).click()]);
+    await p.unroute('**/novo/produtos**');
+    ok(new URL(pedido.url()).searchParams.get('volta').startsWith('/'), 'Cartão MER - Produtos abre a lista na tela nova (/novo/produtos), com a volta para o site');
   }
   for (const [tela, titulo] of [['fornecedores', 'Cadastro fornecedor'], ['cotacao', 'Pedido urgente'], ['conferencias', 'Agendar conferência']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
@@ -397,7 +398,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
 }
 
 /* ---------- 2) Matriz de layout ---------- */
-const telas = ['agendamento', 'solicitacao', 'cotacao', 'pedidos', 'conferencias', 'estoque', 'cadastro', 'unidades', 'fornecedores', 'produtos'];
+// MER - Produtos é tela nova (React, /novo/produtos): as larguras dela são conferidas em tests/produtos-servidor-navegador.mjs.
+const telas = ['agendamento', 'solicitacao', 'cotacao', 'pedidos', 'conferencias', 'estoque', 'cadastro', 'unidades', 'fornecedores'];
 let combinacoes = 0;
 for (const largura of [320, 390, 1024]) {
   const p = await abrirPagina(largura);

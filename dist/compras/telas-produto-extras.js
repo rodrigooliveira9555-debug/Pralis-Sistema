@@ -180,5 +180,5 @@
   }
 
   M.registrar('unidades', abrirUnidades);
-  window.CicluzProdutoExtras = { campoFoto, fotoAmpliada };
+  window.CicluzProdutoExtras = { campoFoto };
 })();

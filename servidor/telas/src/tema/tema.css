@@ -691,10 +691,18 @@ label.botao {
   list-style: none;
 }
 
-.arvore-lista li[data-nivel="2"] { padding-inline-start: 18px; }
-.arvore-lista li[data-nivel="3"] { padding-inline-start: 36px; }
-.arvore-lista li[data-nivel="4"] { padding-inline-start: 54px; }
-.arvore-lista li[data-nivel="5"] { padding-inline-start: 72px; }
+.arvore-lista li[data-nivel="2"] {
+  padding-inline-start: 18px;
+}
+.arvore-lista li[data-nivel="3"] {
+  padding-inline-start: 36px;
+}
+.arvore-lista li[data-nivel="4"] {
+  padding-inline-start: 54px;
+}
+.arvore-lista li[data-nivel="5"] {
+  padding-inline-start: 72px;
+}
 
 .arvore-item {
   display: flex;
@@ -793,8 +801,12 @@ label.botao {
   gap: 4px;
 }
 
-.grade-escolha.em-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.grade-escolha.em-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grade-escolha.em-7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.grade-escolha.em-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 
 .grade-celula {
   min-height: 40px;
@@ -890,6 +902,228 @@ label.botao {
 
 .revisao dd {
   margin: 0;
+}
+
+/* MER - Produtos: lista (linhas no computador, cartões no celular) */
+.lista-topo {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lista-busca input {
+  width: 100%;
+}
+
+.lista-conta {
+  margin-bottom: 8px;
+}
+
+.colunas {
+  position: relative;
+}
+
+.colunas summary {
+  list-style: none;
+}
+
+.colunas summary::-webkit-details-marker {
+  display: none;
+}
+
+.colunas-menu {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.lote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--cor-origem-texto);
+  border-radius: 10px;
+}
+
+.produtos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.produto {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.produto-inativo {
+  border-style: dashed;
+}
+
+.produto-marca {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cor-origem);
+}
+
+.produto-foto {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--fundo);
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.produto-sem-foto {
+  cursor: default;
+}
+
+.produto-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.produto-principal {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.produto-principal small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.produto-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.produto-colunas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+}
+
+.produto-colunas dt {
+  color: var(--texto-suave);
+  font-size: 11px;
+}
+
+.produto-colunas dd {
+  margin: 0;
+}
+
+/* O selo da compra pode ser longo (o que falta para comprar): quebra linha dentro da coluna em vez de vazar no celular. */
+.produto-colunas > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.produto-colunas .etiqueta {
+  padding-block: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.produto-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .produto {
+    grid-template-columns: auto auto minmax(220px, 1.4fr) minmax(0, 2.2fr) auto;
+  }
+
+  .produto-colunas,
+  .produto-acoes {
+    grid-column: auto;
+  }
+}
+
+.alerta-regra {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--alerta);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bolinha {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* As mesmas cores das bolinhas do Compras no site (.b-vende, .b-compra, .b-lucro em dist/compras/compras.css): verde, amarelo e azul. */
+.bolinha-vende {
+  background: #157f3c;
+}
+.bolinha-compra {
+  background: #d4a106;
+}
+.bolinha-lucro {
+  background: #2563eb;
+}
+
+.texto-alerta {
+  color: var(--alerta);
+}
+
+.texto-erro {
+  color: var(--erro);
+}
+
+.lista-fim {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+}
+
+.foto-ampliada {
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+  border-radius: 10px;
 }
 
 /* Etiqueta de situação na linha da lista (ex.: Ficha completa / pendente) */

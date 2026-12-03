@@ -48,7 +48,8 @@
     if (nome === 'horario-funcionamento') return window.CicluzHorarioFuncionamento.abrir();
     // DES - Organograma Multifuncional (Saídas · Despesas › Cadastros Geral Colaboradores) — ambiente de teste, 27/11/2026.
     if (nome === 'organograma-multifuncional') return window.CicluzOrganogramaMultifuncional.abrir();
-    if (nome === 'produtos') return window.CicluzComprasProdutos.abrir();
+    // MER - Produtos: tela nova (React, /novo/produtos, 03/12/2026); o Voltar de lá volta para esta tela do site.
+    if (nome === 'produtos') return location.assign('/novo/produtos?volta=' + encodeURIComponent(location.pathname + location.search + location.hash));
     const t = telas[nome];
     if (t) return t();
     console.warn('Compras: tela não encontrada', nome);
