@@ -128,6 +128,27 @@ describe("Ficha do Produto, Etapa 1", () => {
     expect([criada.statusCode, criada.json().data.versaoRegra, criada.json().data.ficha.minimo]).toEqual([200, 1, 30]);
   });
 
+  it("RN02: a ficha fica completa com a Etapa 1 e a ficha técnica ativa; o resumo entrega a regra pronta para o motor", async () => {
+    const { cookie, assa } = await cozinha();
+    const f = (await chamar(cookie, "POST", "/fichas", paoDeSal(assa.id))).json().data;
+    expect(f.produto.situacaoFicha).toBe("pendente");
+    // A ficha técnica (hoje no documento da Produção) chega: o servidor recalcula ao gravar o documento.
+    const doc = (fichas: unknown[]) => JSON.stringify({ versao: 1, produtos: [], fichas, agendas: [], ocorrencias: [], pedidos: [], ordens: [], ingredientes: [], locaisProducao: [] });
+    const g1 = await chamar(cookie, "PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: true, etapas: [] }]), versaoBase: 0 }] });
+    expect(g1.statusCode).toBeLessThan(300);
+    expect((await chamar(cookie, "GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("completa");
+    // Ficha técnica desativada: volta a pendente.
+    await chamar(cookie, "PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: false, etapas: [] }]), versaoBase: 1 }] });
+    expect((await chamar(cookie, "GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("pendente");
+
+    const resumo = (await chamar(cookie, "GET", "/fichas/resumo")).json().data;
+    expect(resumo).toEqual([{
+      produtoId: f.produto.id, nome: "PÃO DE SAL", papel: "final", situacaoFicha: "pendente", montagem: false, baseDoEstoque: null, baseProdutoId: null,
+      equipamentoId: "bem-forno", unidade: "un", minimo: 30, multiplo: true, maximo: 600, utensilioPadraoId: "bem-6060", porUtensilio: 30,
+      utensiliosPorCiclo: 8, capacidadeHora: null, modelo: "estoque", modoEstoque: "automatico"
+    }]);
+  });
+
   it("sem o grupo de fabricação, a Ficha avisa e não cria nada; outra empresa não vê; quem não altera produtos não cria", async () => {
     const semGrupo = await cozinha({ ...GRUPOS, mercadorias: [GRUPOS.mercadorias[2]] });
     const r = await chamar(semGrupo.cookie, "POST", "/fichas", paoDeSal(semGrupo.assa.id));

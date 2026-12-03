@@ -1,8 +1,9 @@
 // Verificação de navegador da Produção e do Patrimônio (Playwright + Chromium, isolado, dados fictícios).
 // Rodar: node tests/producao-telas.mjs (faz parte de npm run test:telas)
-// 1) Fluxo pela interface: menu → Patrimônio (bens com capacidade) → produto da produção (assadeira,
-//    meia, múltiplos) → ficha técnica (etapas, ingredientes, tempos) → agendamento → pedido →
-//    ordens (capacidade dobra o tempo) → mapa (etapas em sequência) → abastecimento → fechamento.
+// 1) Fluxo pela interface: menu → Patrimônio (bens com capacidade) → MER - Produção do Produto (a regra
+//    vem da Ficha do Produto; aqui só os extras) → ficha técnica (etapas, ingredientes, tempos) → trava
+//    RN02 (ficha pendente) → agendamento → pedido (ciclos só como informação) → ordens (capacidade dobra
+//    o tempo) → mapa (etapas em sequência) → abastecimento → fechamento.
 // 2) Conferência em 2 etapas e proteções (bem em uso, pessoa diferente na loja).
 // 3) Matriz de layout: as 7 telas e o editor de ficha em 320, 390 e 1024 px, claro e escuro.
 import { abrirNavegador, ehWebkit } from './navegador.mjs';
@@ -59,6 +60,19 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   d.produtos.push(CicluzComprasDados.normalizarProduto({ id: 'p-pao-teste', descricao: 'PÃO DE SAL', nomeCatalogo: 'PÃO DE SAL', tipo: 'revenda', grupoId: 'g10', subgrupoId: 'g10s0', unidade: 'UN', status: 'ativo', liberadoCompra: false, saldo: 0 }));
 }));
 
+/*
+ * Regra de pedido da Ficha do Produto (passo 5, 02/12/2026): sem servidor, a Produção lê o resumo guardado no aparelho
+ * (cicluz-fichas-resumo-v1, o mesmo formato que producao/fichas-api.js grava: { em, regras: [RegraDoResumo] }). Dados fictícios.
+ */
+const CHAVE_REGRAS = 'cicluz-fichas-resumo-v1';
+const regraTeste = (x) => ({ nome: 'PÃO DE SAL', papel: 'final', situacaoFicha: 'completa', montagem: false, baseDoEstoque: null, baseProdutoId: null, equipamentoId: null, unidade: 'un',
+  minimo: null, multiplo: false, maximo: null, utensilioPadraoId: null, porUtensilio: null, utensiliosPorCiclo: null, capacidadeHora: null, modelo: 'estoque', modoEstoque: null, ...x });
+const gravarRegras = (p, regras) => p.evaluate(([k, r]) => { localStorage.setItem(k, JSON.stringify({ em: new Date().toISOString(), regras: r })); document.dispatchEvent(new CustomEvent('cicluz-producao-mudou')); }, [CHAVE_REGRAS, regras]);
+const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
+  const c = JSON.parse(localStorage.getItem(k)); c.regras = c.regras.map((r) => (r.produtoId === id ? { ...r, ...m } : r));
+  localStorage.setItem(k, JSON.stringify(c)); document.dispatchEvent(new CustomEvent('cicluz-producao-mudou'));
+}, [CHAVE_REGRAS, produtoId, mudanca]);
+
 /* ---------- 1) Fluxo pela interface ---------- */
 {
   const p = await abrirPagina(1024);
@@ -70,8 +84,9 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   c = await cardsDe('Relatórios');
   ok(c === 'MER - Mercadorias|MER - Pedidos|MER - Produção', 'Relatórios de Mercadorias com MER - Produção: ' + c);
   c = await cardsDe('Cadastros Geral Produção');
-  ok(c === 'MER - Ficha do Produto|MER - Produtos da Produção|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Produtos da Produção', 'produtos'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Parâmetros de Custo', 'custos'], ['Cadastros Geral Produção', 'MER - Locais de Produção', 'locais']]) {
+  ok(c === 'MER - Ficha do Produto|MER - Produção do Produto|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
+  ok((await p.locator('#sector-content .section-card', { hasText: 'MER - Produção do Produto' }).textContent()).includes('Cozinha, local do estoque, conferência e por unidade'), 'O cartão antigo virou MER - Produção do Produto, só com os extras');
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Produção do Produto', 'produtos'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Parâmetros de Custo', 'custos'], ['Cadastros Geral Produção', 'MER - Locais de Produção', 'locais']]) {
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
     const tela = p.locator('#producao-' + id);
@@ -82,12 +97,13 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   ok(agenda === 'Agenda|Configurações da Agenda', 'Menu Agenda sem os agendamentos de compras e de produção: ' + agenda);
   ok(await p.locator('#asset-view').count() === 0, 'A prévia antiga de Patrimônios (que não salvava) saiu');
 
-  // Sem produto ligado, o "+" do agendamento explica o caminho e leva ao cadastro
+  // Sem produto com a Ficha do Produto, o "+" do agendamento explica o caminho e leva à Ficha (tela nova /novo/fichas)
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));
   await mais(p);
-  ok((await dialogo(p).locator('h2').textContent()) === 'Nenhum produto ligado à produção', 'Agendamento sem produto explica o que falta');
-  await salvar(p); await fechado(p);
-  ok(await p.locator('#producao-produtos.show').count() === 1, '...e leva a MER - Produtos da Produção');
+  ok((await dialogo(p).locator('h2').textContent()) === 'Nenhum produto com a Ficha do Produto', 'Agendamento sem produto explica o que falta');
+  await dialogo(p).locator('.people-save-control[aria-label="Abrir a Ficha do Produto"]').waitFor();
+  ok((await dialogo(p).textContent()).includes('faça a Etapa 1'), '...e leva à Ficha do Produto (botão "Abrir a Ficha do Produto")');
+  await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
 
   // Patrimônio: pelo card de Retiradas → Cadastros Geral
   await p.evaluate(() => menuBack(4, 'Cadastros Geral')());
@@ -218,45 +234,40 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   masseira = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens[0]);
   ok(masseira.audio === null && masseira.revisao === null && masseira.pecas.length === 1, 'Descartar o áudio e desligar a manutenção periódica tiram os dois do bem; a peça fica');
 
-  // Produto da produção
+  // MER - Produção do Produto (02/12/2026): o fabricado nasce na Ficha do Produto; aqui só cozinha, local do estoque, conferência e por unidade.
+  // Configuração de antes da Ficha, com os campos que saíram (formato, sem estoque, produção máxima 54): fica guardada no documento, sem uso.
+  await p.evaluate((u) => CicluzProducaoDados.producao.transacao((x) => { x.produtos.push({ produtoId: 'p-pao-teste', processoPrincipal: 'assar', formato: { utensilioId: u, colunas: 6, linhas: 6, exatidao: 'exato', aceitaMeia: true }, comEstoque: false, producaoMax: 54, gerarComPedidos: false, conferencia: 'nenhuma', ativo: true }); }), assadeiraId);
   await p.evaluate(() => CicluzProducao.abrir('produtos'));
-  await mais(p);
-  d = dialogo(p);
-  // Produto escolhido na árvore grupo › subgrupo › produto (23/11/2026, Zé); grupo e subgrupo não são marcáveis aqui.
-  // Desde 28/11/2026 a árvore abre na linha (U.escolhaNaLinha): o grupo só agrupa (sem a marca redonda) e o escolhido aparece no resumo do campo.
-  const campoProduto = d.getByRole('button', { name: 'Produto', exact: true });
-  await campoProduto.click();
-  ok(await d.locator('.compras-escolha-lista:not([hidden]) .compras-hier-linha.so-agrupa', { has: p.locator('.compras-hier-texto > b', { hasText: /^FAB\. PRÓPRIA PROD FINAL$/i }) }).count() === 1, 'Na árvore do produto da produção, o grupo não é marcável (só o produto)');
-  await campoProduto.click();
-  await escolherNaArvore(p, campoProduto, { grupo: 'FAB. PRÓPRIA PROD FINAL', subgrupo: 'PANIFICAÇÃO', item: 'PÃO DE SAL' });
-  ok(/^PÃO DE SAL$/i.test((await campoProduto.locator('.compras-escolha-resumo b').textContent()).trim()), 'O campo mostra o produto escolhido na árvore');
-  ok((await d.getByLabel('Utensílio *', { exact: true }).locator('option').nth(1).textContent()).startsWith('ASSADEIRA'), 'Utensílios aparecem primeiro na lista');
-  await d.getByLabel('Utensílio *', { exact: true }).selectOption(assadeiraId);
-  await d.getByLabel('Quantos na largura *', { exact: true }).fill('5');
-  await d.getByLabel('Quantos na altura *', { exact: true }).fill('6');
-  ok((await d.locator('.compras-texto-auto').textContent()).includes('par'), 'Largura ímpar com meia: avisa que precisa ser par');
-  await d.getByLabel('Quantos na largura *', { exact: true }).fill('6');
-  ok((await d.locator('.compras-texto-auto').textContent()).includes('36 un · meia 18 un'), 'Resumo da fornada: 36 e meia 18');
-  // Mínimo e máximo: um só, o do cadastro do produto (Compras) — P-71, 01/12/2026. A configuração só mostra.
-  ok((await d.locator('[aria-live]', { hasText: 'Estoque mínimo e máximo: preencha no cadastro do produto' }).count()) === 1 && await d.getByLabel('Estoque mínimo', { exact: true }).count() === 0, 'Sem campo de mínimo na Produção: avisa que é no cadastro do produto');
+  ok(await p.locator('#producao-produtos [aria-label="Ligar produto à produção"], #producao-produtos [title="Ligar produto à produção"]').count() === 0, 'Sem "+" para ligar produto: o fabricado nasce na Ficha do Produto');
+  ok((await p.locator('#producao-produtos').textContent()).includes('Nenhum produto com a Etapa 1 da Ficha do Produto'), 'Fabricado sem a Etapa 1 não aparece (mesmo com a configuração antiga)');
+  ok((await p.locator('#producao-produtos a', { hasText: 'Abrir a Ficha do Produto' }).getAttribute('href')).startsWith('/novo/fichas?volta='), 'Nota com o link para a Ficha do Produto (tela nova)');
+  ok((await p.evaluate(() => CicluzProducaoServico.salvarConfig({ produtoId: 'p-pao-teste', conferencia: '1' }).erro || '')).includes('Faça a Etapa 1'), 'Sem a Etapa 1, a Produção do Produto não grava');
+  // A Etapa 1 feita na Ficha: o resumo do servidor chega com a regra (aqui gravado no aparelho, ficha ainda pendente).
   await p.evaluate(() => CicluzComprasDados.transacao((x) => { const pr = x.produtos.find((y) => y.id === 'p-pao-teste'); pr.estoqueMin = 36; pr.estoqueMax = 216; }));
-  await d.getByLabel('Quantos na altura *', { exact: true }).fill('6');
-  ok((await d.locator('[aria-live]', { hasText: 'Estoque mínimo 36' }).textContent()).includes('máximo 216'), 'Mostra o mínimo e o máximo do produto');
-  await d.getByLabel('Produção máxima por pedido', { exact: true }).fill('20');
-  await salvar(p);
-  ok((await erroDialogo(p)).includes('múltiplo de 18'), 'Produção máxima fora do passo é recusada');
-  await d.getByLabel('Produção máxima por pedido', { exact: true }).fill('');
+  await gravarRegras(p, [regraTeste({ produtoId: 'p-pao-teste', situacaoFicha: 'pendente', minimo: 18, multiplo: true, utensilioPadraoId: assadeiraId, porUtensilio: 36, equipamentoId: masseiraId, utensiliosPorCiclo: 4 })]);
+  const linhaPao = p.locator('#producao-produtos .compras-linha', { hasText: 'PÃO DE SAL' });
+  const detalhePao = await linhaPao.textContent();
+  ok(detalhePao.includes('mínimo 18 un, em múltiplos') && detalhePao.includes('ASSADEIRA 58X68 (6 TIRAS) com 36 un') && detalhePao.includes('Pede ao estoque') && detalhePao.includes('Ficha pendente'), 'A lista mostra, só para ler, a regra da Ficha e a situação: ' + detalhePao);
+  ok((await linhaPao.locator('a', { hasText: 'Abrir a Ficha' }).getAttribute('href')).startsWith('/novo/fichas/p-pao-teste?volta='), '"Abrir a Ficha" leva à Ficha deste produto');
+  await linhaPao.getByRole('button', { name: 'Editar' }).click();
+  d = dialogo(p);
+  for (const rotulo of ['Produto *', 'Principal processo', 'Utensílio *', 'Quantos na largura *', 'Exatidão', 'Produção máxima por pedido']) ok(await d.getByLabel(rotulo, { exact: true }).count() === 0, 'A Produção do Produto não pergunta o que a Ficha já tem: ' + rotulo);
+  const textoForm = await d.textContent();
+  ok(!textoForm.includes('Este produto tem estoque?') && !textoForm.includes('Produzir esta massa junto') && !textoForm.includes('Desligar da produção') && !textoForm.includes('meia'), 'Sem "tem estoque?", sem massa junto com os pedidos e sem desligar da produção');
+  ok(textoForm.includes('Estoque mínimo 36') && textoForm.includes('máximo 216') && textoForm.includes('falta a ficha técnica'), 'Mostra, só para ler, o mínimo e o máximo do produto e o motivo da ficha pendente');
+  ok(await d.getByLabel('Local de produção', { exact: true }).count() === 1 && await d.getByLabel('Precisa de conferência no recebimento?', { exact: true }).count() === 1 && await d.getByRole('button', { name: 'Local do estoque' }).count() === 1, 'Edita só os extras: local de produção, local do estoque e conferência');
+  await d.getByLabel('Precisa de conferência no recebimento?', { exact: true }).selectOption('nenhuma');
   await salvar(p); await fechado(p);
   let dados = await prod(p);
-  ok(dados.produtos[0].formato.colunas === 6 && dados.produtos[0].formato.aceitaMeia && !('estoqueMin' in dados.produtos[0]) && !('estoqueMax' in dados.produtos[0]), 'Configuração de produção salva, sem cópia do mínimo e do máximo');
-  ok((await p.locator('#producao-produtos .compras-situacao').first().textContent()) === 'Sem ficha', 'Produto sem ficha é sinalizado');
+  ok(dados.produtos.length === 1 && dados.produtos[0].conferencia === 'nenhuma' && dados.produtos[0].localProducaoId === '' && dados.produtos[0].formato.colunas === 6 && dados.produtos[0].producaoMax === 54 && dados.produtos[0].comEstoque === false && !('estoqueMin' in dados.produtos[0]), 'Salvar grava só os extras; os campos antigos ficam no documento como estavam (sem apagar)');
 
   // Ficha técnica pela interface
-  await p.locator('#producao-produtos button', { hasText: 'Fichas' }).click();
-  ok(await p.locator('#producao-fichas.show').count() === 1, '"Fichas" abre as fichas do produto');
+  await p.evaluate(() => CicluzProducao.abrir('fichas', 'p-pao-teste'));
+  ok(await p.locator('#producao-fichas.show').count() === 1 && (await p.locator('#producao-fichas').textContent()).includes('Ficha do Produto: pedido em múltiplos de 18 un · ASSADEIRA 58X68 (6 TIRAS) com 36 un'), 'As fichas técnicas mostram como se pede, pela Ficha do Produto');
   await mais(p);
   d = dialogo(p);
-  ok((await d.getByLabel('Ingredientes para quantas unidades?', { exact: true }).inputValue()) === '36', 'Quantidade-base começa na fornada');
+  ok((await d.getByLabel('Ingredientes para quantas unidades?', { exact: true }).inputValue()) === '18', 'Quantidade-base começa no pedido mínimo da Ficha (18)');
+  await d.getByLabel('Ingredientes para quantas unidades?', { exact: true }).fill('36');
   await d.getByLabel('Nome da ficha', { exact: true }).fill('Do zero');
   const etapa = (n) => d.locator('[data-etapa]').nth(n);
   await etapa(0).getByLabel('Processo', { exact: true }).selectOption('pre-pesar');
@@ -404,15 +415,42 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await salvar(p); await fechado(p);
   ok((await prod(p)).ingredientes.find((x) => x.id === 'ing-teste-nutri').produtoPrincipalId === outroProd, 'Ingrediente guarda a marca principal entre os produtos ligados');
 
+  // RN02 (decisão do Zé, 02/12/2026): com a ficha pendente, o pedido do produto não sai — a tela mostra o motivo e o serviço recusa.
+  await p.evaluate(() => CicluzProducao.abrir('pedidos'));
+  await mais(p);
+  d = dialogo(p);
+  ok(await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).isDisabled() && (await d.locator('.producao-erro').first().textContent()).includes('A ficha de PÃO DE SAL está pendente'), 'Ficha pendente: o campo fica desabilitado e a tela mostra o motivo');
+  await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
+  await p.evaluate(() => CicluzProducao.abrir('agendamento'));
+  await mais(p);
+  d = dialogo(p);
+  ok(await d.getByRole('checkbox', { name: 'Marcar PÃO DE SAL' }).isDisabled() && (await d.locator('.compras-produto-celula small.producao-erro').textContent()).includes('está pendente'), 'Agendamento: produto com a ficha pendente não pode ser marcado (mostra o motivo)');
+  await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
+  const trava = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const S = CicluzProducaoDados; const antes = S.producao.dados.ordens.length;
+    const extra = SV.pedidoExtra({ dataEntrega: S.hojeIso(), janelaDe: '06:00', janelaAte: '07:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
+    const agenda = SV.salvarAgenda({ produtoIds: ['p-pao-teste'], quantidades: {}, inicio: S.hojeIso(), hora: '23:59', regra: { tipo: 'diaria' }, termino: null, janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'conta-ana', unidadeId: 'emp-m' });
+    const reposicao = SV.aprovarReposicao({ produtoId: 'p-pao-teste', quantidade: 36, dataEntrega: S.hojeIso(), janelaDe: '06:00', janelaAte: '07:00', responsavelId: 'conta-ana' });
+    return { extra: extra.erro || '', agenda: agenda.erro || '', reposicao: reposicao.erro || '', novas: S.producao.dados.ordens.length - antes, semEtapa1: SV.motivoSemPedido('p-farinha') };
+  });
+  ok([trava.extra, trava.agenda, trava.reposicao].every((x) => x.includes('está pendente')) && trava.novas === 0, 'RN02 no serviço: pedido extra, agendamento e reposição recusados, nenhuma ordem sai: ' + JSON.stringify(trava));
+  ok(trava.semEtapa1.includes('Faça a Etapa 1 da Ficha do Produto'), 'Sem a Etapa 1, o motivo pede a Etapa 1');
+  // A ficha técnica ativa completa a ficha (o servidor calcula e o resumo chega): agora pode pedir.
+  await mudarRegra(p, 'p-pao-teste', { situacaoFicha: 'completa' });
+
   // Agendamento → pedido
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));
   await mais(p);
   d = dialogo(p);
   await d.getByRole('checkbox', { name: 'Marcar PÃO DE SAL' }).check();
+  ok((await d.locator('.compras-produto-celula small').first().textContent()).includes('De 18 em 18 un · ASSADEIRA 58X68 (6 TIRAS)'), 'O agendamento mostra como se pede, pela Ficha');
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('40');
-  ok((await d.locator('.producao-erro').textContent()).includes('múltiplos de 18'), 'Quantidade fora do passo avisa na hora');
+  ok((await d.locator('.producao-erro').textContent()).includes('múltiplos de 18'), 'Quantidade fora dos múltiplos da Ficha avisa na hora');
+  await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('9');
+  ok((await d.locator('.producao-erro').textContent()).includes('menor que o mínimo (18)'), 'Abaixo do pedido mínimo da Ficha avisa na hora');
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('72');
-  { const t = await d.locator('.compras-produto-celula small').allTextContents(); ok(t.some((x) => x.includes('2 × assadeira')), '72 un = 2 assadeiras: ' + t.join(' | ')); }
+  ok(await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).getAttribute('step') === '18', 'O campo de quantidade anda nos múltiplos da Ficha (step 18)');
+  { const t = await d.locator('.compras-produto-celula small').allTextContents(); ok(t.some((x) => x.includes('Isso equivale a 0,5 ciclos.')), '72 un = 0,5 ciclo (36 por assadeira × 4 por ciclo), só informação: ' + t.join(' | ')); }
   await d.getByLabel('Responsável pelo pedido *', { exact: true }).selectOption('conta-jose');
   // Unidade que pede (P-71 F4): com empresas cadastradas, é obrigatória.
   await salvar(p);
@@ -429,9 +467,10 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
 
   await p.evaluate(() => CicluzProducao.abrir('pedidos'));
   await p.locator('#producao-pedidos button', { hasText: 'Fazer o pedido' }).click();
-  // Motor de ciclo (P-71 F5): 72 pães × 65 g = 4,68 kg, uma batida na masseira; a sugestão fica no passo da assadeira.
-  ok((await dialogo(p).locator('.producao-motor').textContent()).includes('4,68 kg em 1 batida'), 'O pedido mostra a massa e as batidas pela masseira');
-  ok((await dialogo(p).locator('.producao-motor button', { hasText: 'Usar 612' }).count()) === 1, 'Sugestão de ciclo cheio no passo do produto (612)');
+  // Motor de ciclo (P-71 F5): 72 pães × 65 g = 4,68 kg, uma batida na masseira; os ciclos do equipamento da Ficha só como informação.
+  const motorTxt = await dialogo(p).locator('.producao-motor').textContent();
+  ok(motorTxt.includes('4,68 kg em 1 batida') && motorTxt.includes('MASSEIRA 40 KG: Isso equivale a 0,5 ciclos.'), 'O pedido mostra a massa, as batidas e os ciclos (informação): ' + motorTxt);
+  ok(await dialogo(p).locator('.producao-motor button').count() === 0 && !motorTxt.includes('cabem mais'), 'P-72 resposta 3: sem sugestão de completar a fornada e sem botão "Usar"');
   await salvar(p); await fechado(p);
   dados = await prod(p);
   ok(dados.pedidos[0].status === 'enviado' && dados.ordens.length === 1, 'Enviar à produção cria a ordem');
@@ -446,16 +485,13 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('18');
   await d.getByLabel('Quem está pedindo *', { exact: true }).selectOption('conta-ana');
   await d.getByLabel('Unidade que pede *', { exact: true }).selectOption('emp-f');
-  // 18 × 65 g = 1,17 kg: abaixo do mínimo da masseira (3 kg). Bloqueia até alguém liberar com "estou ciente" e o motivo.
-  ok((await d.locator('.producao-motor .profiles-error').textContent()).includes('abaixo do mínimo'), 'Abaixo do mínimo da masseira: o pedido avisa');
-  await salvar(p);
-  ok((await erroDialogo(p)).includes('Abaixo do mínimo da máquina'), 'Sem "estou ciente", não envia');
-  await d.getByLabel('Estou ciente: produzir mesmo abaixo do mínimo da máquina').check();
-  await d.getByPlaceholder('Motivo (ex.: encomenda pequena)').fill('Encomenda pequena da franquia');
+  // 18 × 65 g = 1,17 kg: abaixo do mínimo da masseira (3 kg). P-72 resposta 3: só informa; não trava nem pede "estou ciente".
+  ok((await d.locator('.producao-motor').textContent()).includes('Abaixo do mínimo da masseira (só informação)') && await d.locator('.producao-motor .profiles-error').count() === 0, 'Abaixo do mínimo da masseira: o pedido informa, sem trava');
+  ok(await d.getByText('Estou ciente', { exact: false }).count() === 0, 'Sem "estou ciente"');
   await salvar(p); await fechado(p);
   dados = await prod(p);
-  ok(dados.pedidos.length === 2 && dados.pedidos[1].origem === 'extra' && dados.pedidos[1].status === 'enviado' && dados.ordens.length === 2, 'Pedido extra vai direto para a produção');
-  ok(dados.pedidos[1].ciente && dados.pedidos[1].ciente.motivo === 'Encomenda pequena da franquia' && dados.pedidos[1].unidadeId === 'emp-f' && dados.pedidos[1].itens[0].tratamento === 'compra_venda', 'Liberado com motivo gravado; cozinha da matriz para a franquia = compra e venda');
+  ok(dados.pedidos.length === 2 && dados.pedidos[1].origem === 'extra' && dados.pedidos[1].status === 'enviado' && dados.ordens.length === 2, 'Pedido extra vai direto para a produção, mesmo abaixo do mínimo da masseira');
+  ok(!dados.pedidos[1].ciente && dados.pedidos[1].unidadeId === 'emp-f' && dados.pedidos[1].itens[0].tratamento === 'compra_venda', 'Sem registro de liberação; cozinha da matriz para a franquia = compra e venda');
 
   const farinhaAntes = await saldoDe(p, 'p-farinha');
   // Mapa de produção
@@ -469,7 +505,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
     await p.waitForTimeout(60);
   }
   ok((await prod(p)).pedidos[0].status === 'pronto', 'Todas as etapas concluídas: pedido pronto');
-  ok(await saldoDe(p, 'p-pao-teste') === 72, 'Produto com estoque: a produção pronta entra no saldo do Compras (72)');
+  ok(await saldoDe(p, 'p-pao-teste') === 72, 'Produto com estoque (Ficha: pede ao estoque; o "comEstoque: false" antigo não é lido): a produção pronta entra no saldo do Compras (72)');
   ok(Math.abs((farinhaAntes - await saldoDe(p, 'p-farinha')) - 4.8) < 1e-6, 'Baixa dos ingredientes: 120 kg de farinha = 4,8 sacos de 25 kg');
   ok(await p.evaluate(() => CicluzComprasDados.dados.movimentos.filter((m) => m.tipo === 'consumo_producao').length) === 2, 'Extrato do Compras com o consumo da produção');
   ok((await prod(p)).ordens[0].estoqueLancado && (await prod(p)).pedidos[0].itens[0].entrouEstoque === 72, 'Ordem marcada como lançada no estoque');
@@ -509,7 +545,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   await dialogo(p).getByLabel('Aprovado por *', { exact: true }).selectOption('conta-rodrigo');
   await salvar(p); await fechado(p);
   dados = await prod(p);
-  ok(dados.ordens.length === ordensAntes + 1 && dados.ordens.at(-1).origem === 'reposicao' && dados.ordens.at(-1).quantidade === 216 && dados.ordens.at(-1).aprovadoPor === 'conta-rodrigo', 'Aprovada: ordem de reposição até o máximo (216)');
+  ok(dados.ordens.length === ordensAntes + 1 && dados.ordens.at(-1).origem === 'reposicao' && dados.ordens.at(-1).quantidade === 216 && dados.ordens.at(-1).aprovadoPor === 'conta-rodrigo', 'Aprovada: ordem de reposição até o máximo (216; a "produção máxima 54" antiga não é lida)');
   ok(await p.locator('#producao-pedidos .compras-secao-cab h3', { hasText: 'Repor estoque' }).count() === 0, 'Com a reposição em andamento, a sugestão some');
   // Pedido atendido pelo estoque: não gera ordem e já fica pronto
   const doEstoque = await p.evaluate(() => {
@@ -518,13 +554,13 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
     const r = CicluzProducaoServico.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '15:00', janelaAte: '16:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     const ped = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === r.id);
     const livre = CicluzProducaoServico.estoqueLivre('p-pao-teste');
-    const r2 = CicluzProducaoServico.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '16:00', janelaAte: '17:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m', ciente: { motivo: 'Teste: completar o estoque' } });
+    const r2 = CicluzProducaoServico.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '16:00', janelaAte: '17:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     const ped2 = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === r2.id);
     return { status: ped.status, novas: CicluzProducaoDados.producao.dados.ordens.length - antes, livre, item2: ped2.itens[0] };
   });
   ok(doEstoque.status === 'pronto', 'Pedido coberto pelo estoque já fica pronto para abastecer');
   ok(doEstoque.livre === 64, 'Estoque livre desconta o reservado (100 − 36)');
-  ok(doEstoque.item2.doEstoque === 64 && doEstoque.item2.produzir === 18 && doEstoque.novas === 1, 'Faltaram 8: sai 64 do estoque e produz 18 (meia fornada)');
+  ok(doEstoque.item2.doEstoque === 64 && doEstoque.item2.produzir === 18 && doEstoque.novas === 1, 'Faltaram 8: sai 64 do estoque e produz 18 (sobe ao pedido mínimo da Ficha)');
 
   // Relatórios
   await p.evaluate(() => CicluzProducao.abrir('relatorios'));
@@ -537,72 +573,82 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
   const exclusao = await p.evaluate((id) => CicluzProducaoServico.excluirBem(id), masseiraId);
   ok(exclusao.erro && exclusao.erro.includes('ficha'), 'Bem usado em ficha não pode ser excluído');
 
-  // Massa base junto com o pedido (pendência i): ligada no produto da massa, o pedido de pão gera antes a ordem da massa (kg somados).
-  const massa = await p.evaluate((masseira) => {
+  // Massa base junto com o pedido (pendência i; P-72 resposta 1): o produto BASE da Ficha nunca é vendido; o pedido de pão gera antes a
+  // ordem da massa (kg somados) — sempre para o papel 'base', sem interruptor — e só com a ficha do base completa (RN02).
+  const massa = await p.evaluate(([masseira, k]) => {
     const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
     CicluzComprasDados.transacao((d) => { d.produtos.push(CicluzComprasDados.normalizarProduto({ id: 'p-massa-teste', descricao: 'MASSA PÃO DE SAL', nomeCatalogo: 'MASSA PÃO DE SAL', tipo: 'revenda', grupoId: 'g10', subgrupoId: 'g10s0', unidade: 'KG', status: 'ativo', liberadoCompra: false, saldo: 0 })); });
-    const cfg = SV.salvarConfig({ produtoId: 'p-massa-teste', processoPrincipal: 'misturar', formato: null, comEstoque: true, conferencia: 'nenhuma', gerarComPedidos: true });
     const ficha = SV.salvarFicha({ produtoId: 'p-massa-teste', nome: 'Massa', padrao: true, quantidadeBase: 10, etapas: [{ processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: masseira, tempoMin: 10, acompanhamento: 1 }] }] });
     P.transacao((d) => { d.fichas.filter((f) => f.produtoId === 'p-pao-teste').forEach((f) => { f.massaBaseId = 'p-massa-teste'; }); });
     CicluzComprasDados.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
-    const r = SV.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '18:00', janelaAte: '19:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
-    const ords = P.dados.ordens.filter((o) => o.pedidoId === r.id).map((o) => [o.origem, o.produtoId, o.quantidade]);
+    const c0 = JSON.parse(localStorage.getItem(k));
+    const base = { ...c0.regras[0], produtoId: 'p-massa-teste', nome: 'MASSA PÃO DE SAL', papel: 'base', unidade: 'kg', minimo: null, multiplo: false, utensilioPadraoId: null, porUtensilio: null, equipamentoId: null, utensiliosPorCiclo: null, modelo: null };
+    const gravar = (lista) => localStorage.setItem(k, JSON.stringify({ ...c0, regras: lista }));
+    const pedir = (de, ate) => { const r = SV.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: de, janelaAte: ate, itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' }); const ords = P.dados.ordens.filter((o) => o.pedidoId === r.id).map((o) => [o.origem, o.produtoId, o.quantidade]); SV.cancelarPedido(r.id); return { erro: r.erro || '', ords }; };
+    gravar([...c0.regras, { ...base, situacaoFicha: 'pendente' }]);
+    const pendente = pedir('17:00', '18:00');
+    gravar([...c0.regras, base]);
+    const completa = pedir('18:00', '19:00');
+    const naoSeVende = SV.motivoSemPedido('p-massa-teste');
     // Volta ao normal para os passos seguintes.
-    SV.cancelarPedido(r.id);
-    P.transacao((d) => { d.fichas.filter((f) => f.produtoId === 'p-pao-teste').forEach((f) => { delete f.massaBaseId; }); d.produtos.find((x) => x.produtoId === 'p-massa-teste').ativo = false; });
-    return { cfg: cfg.ok || cfg.erro, ficha: ficha.ok || ficha.erro, erro: r.erro || '', ords };
-  }, masseiraId);
-  ok(massa.ords.length === 2 && massa.ords[0][0] === 'massa_base' && massa.ords[0][1] === 'p-massa-teste' && massa.ords[0][2] === 4.68 && massa.ords[1][1] === 'p-pao-teste', 'Massa base ligada: o pedido gera antes a ordem da massa (72 × 65 g = 4,68 kg): ' + JSON.stringify(massa));
+    gravar(c0.regras);
+    P.transacao((d) => { d.fichas.filter((f) => f.produtoId === 'p-pao-teste').forEach((f) => { delete f.massaBaseId; }); });
+    return { ficha: ficha.ok || ficha.erro, pendente, completa, naoSeVende, semConfig: !P.dados.produtos.some((x) => x.produtoId === 'p-massa-teste') };
+  }, [masseiraId, CHAVE_REGRAS]);
+  const ordsMassa = massa.completa.ords;
+  ok(ordsMassa.length === 2 && ordsMassa[0][0] === 'massa_base' && ordsMassa[0][1] === 'p-massa-teste' && ordsMassa[0][2] === 4.68 && ordsMassa[1][1] === 'p-pao-teste' && massa.semConfig, 'Produto base da Ficha: o pedido gera antes a ordem da massa (72 × 65 g = 4,68 kg), sem interruptor nem configuração: ' + JSON.stringify(massa));
+  ok(massa.pendente.erro === '' && massa.pendente.ords.length === 1 && massa.pendente.ords[0][1] === 'p-pao-teste', 'Base com a ficha pendente: a ordem da massa não sai (RN02); o pão segue');
+  ok(massa.naoSeVende.includes('é produto base'), 'O produto base não é pedido à produção (P-72 resposta 1)');
 
   // Achados da revisão (01/12/2026), com o serviço de verdade.
-  const rev = await p.evaluate(() => {
+  const rev = await p.evaluate((k) => {
     const SV = CicluzProducaoServico; const S = CicluzProducaoDados; const P = S.producao; const C = CicluzComprasDados;
     const hoje = S.hojeIso(); const saldo = () => S.produto('p-pao-teste').saldo;
-    const c0 = structuredClone(S.config('p-pao-teste'));
+    const regras0 = localStorage.getItem(k);
+    // O modelo de pedido (com ou sem estoque) vem da Ficha do Produto; o que muda por unidade fica na Produção do Produto.
+    const modelo = (m) => { const c = JSON.parse(regras0); c.regras = c.regras.map((x) => (x.produtoId === 'p-pao-teste' ? { ...x, modelo: m } : x)); localStorage.setItem(k, JSON.stringify(c)); };
     const concluir = (id) => { const o = P.dados.ordens.find((x) => x.pedidoId === id && x.origem !== 'massa_base'); o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir')); SV.lancarEstoque(); };
     const out = {};
-    // 1a) Produto com estoque, unidade "direto da produção": o saldo não muda no fim (nada entra, nada sai).
-    SV.salvarConfig({ ...c0, comEstoque: true, conferencia: 'nenhuma', porUnidade: { 'emp-m': { comEstoque: false, conferencia: '' } } });
+    // 1a) Ficha "pede ao estoque", unidade "direto da produção": o saldo não muda no fim (nada entra, nada sai).
+    modelo('estoque'); SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma', porUnidade: { 'emp-m': { comEstoque: false, conferencia: '' } } });
     C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 10; });
     let r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '20:00', janelaAte: '21:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     out.erro1 = r.erro || '';
     concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
     out.saldo1 = saldo();
-    // 1b) Produto sem estoque, unidade "sai do estoque": o que entra pela ordem é o que sai no abastecimento.
-    SV.salvarConfig({ ...c0, comEstoque: false, conferencia: 'nenhuma', porUnidade: { 'emp-m': { comEstoque: true, conferencia: '' } } });
+    // 1b) Ficha "direto da produção", unidade "sai do estoque": o que entra pela ordem é o que sai no abastecimento.
+    modelo('direto'); SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma', porUnidade: { 'emp-m': { comEstoque: true, conferencia: '' } } });
     C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
     r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '21:00', janelaAte: '22:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
     out.saldo2 = saldo();
-    // 2) A prévia desconta o estoque livre como o envio: 36 livres em 72 pedidos = produzir 36 (2,34 kg), abaixo do mínimo.
-    SV.salvarConfig({ ...c0, comEstoque: true, conferencia: 'nenhuma', porUnidade: {} });
+    // 2) A prévia desconta o estoque livre como o envio: 36 livres em 72 pedidos = produzir 36 (2,34 kg) em vez de 72 (4,68 kg).
+    modelo('estoque'); SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma', porUnidade: {} });
     { const reservadoHoje = saldo() - SV.estoqueLivre('p-pao-teste'); C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 36 + reservadoHoje; }); out.livre = SV.estoqueLivre('p-pao-teste'); }
-    out.previa = SV.previaDoMotor([{ produtoId: 'p-pao-teste', quantidade: 72 }], { unidadeId: 'emp-m' }).bloqueios.length;
-    out.semEstoque = SV.motorDosItens([{ produtoId: 'p-pao-teste', quantidade: 72 }]).bloqueios.length;
-    // 5) "Produzir a massa junto" só com estoque.
-    out.massaSemEstoque = (SV.salvarConfig({ ...structuredClone(S.config('p-massa-teste')), ativo: true, comEstoque: false, gerarComPedidos: true }).erro || '');
-    // Quem libera: sem a permissão, "estou ciente" é recusado.
-    const perfil = window.CicluzSessao.perfil;
-    window.CicluzSessao.perfil = { usuarioId: 'u-sem', nome: 'Sem permissão', papel: 'usuario', permissoes: [] };
-    r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '22:00', janelaAte: '23:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m', ciente: { motivo: 'Tentativa' } });
-    window.CicluzSessao.perfil = perfil;
-    out.semPermissao = r.erro || '';
-    SV.salvarConfig({ ...c0, porUnidade: {} });
+    out.previa = SV.previaDoMotor([{ produtoId: 'p-pao-teste', quantidade: 72 }], { unidadeId: 'emp-m' }).grupos[0].kg;
+    out.semEstoque = SV.motorDosItens([{ produtoId: 'p-pao-teste', quantidade: 72 }]).grupos[0].kg;
+    // 3) A Produção do Produto grava só os extras: o que vier a mais (formato, estoque, produção máxima, massa junto) é ignorado.
+    const antes = structuredClone(S.config('p-pao-teste'));
+    SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma', porUnidade: {}, comEstoque: true, producaoMax: 18, formato: null, gerarComPedidos: true, ativo: false });
+    const depois = S.config('p-pao-teste');
+    out.soExtras = ['comEstoque', 'producaoMax', 'formato', 'gerarComPedidos', 'ativo'].every((c) => JSON.stringify(depois[c]) === JSON.stringify(antes[c]));
+    out.saiu = ['desligarProducao', 'quemLibera'].filter((f) => f in SV);
+    localStorage.setItem(k, regras0);
     return out;
-  });
+  }, CHAVE_REGRAS);
   ok(rev.erro1 === '' && rev.saldo1 === 10, 'Unidade "direto da produção": o estoque termina igual (nada fantasma): ' + JSON.stringify(rev));
-  ok(rev.saldo2 === 0, 'Unidade "sai do estoque" em produto sem estoque: o que entra é o que sai (saldo 0)');
-  ok(rev.previa === 1 && rev.semEstoque === 0, 'A prévia do motor desconta o estoque livre, como o envio (o bloqueio aparece antes de enviar)');
-  ok(rev.massaSemEstoque.includes('precisa ter estoque'), 'Massa junto com os pedidos só com estoque');
-  ok(rev.semPermissao.includes('Só o administrador'), 'Sem a permissão, "estou ciente" é recusado');
+  ok(rev.saldo2 === 0, 'Ficha "direto" com a unidade "sai do estoque": o que entra é o que sai (saldo 0)');
+  ok(rev.previa === 2.34 && rev.semEstoque === 4.68, 'A prévia do motor desconta o estoque livre, como o envio');
+  ok(rev.soExtras, 'A Produção do Produto grava só os extras (o resto vem da Ficha)');
+  ok(rev.saiu.length === 0, 'Saíram "desligar da produção" e "quem libera" (estou ciente): ' + rev.saiu.join(', '));
 
   /* ---------- 2) Conferência em 2 etapas ---------- */
+  await mudarRegra(p, 'p-pao-teste', { modelo: 'direto' });
   const r2 = await p.evaluate(() => {
     const SV = CicluzProducaoServico;
-    const c = CicluzProducaoDados.config('p-pao-teste');
-    SV.salvarConfig({ ...c, conferencia: '2', comEstoque: false });
+    SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: '2', porUnidade: {} });
     const hoje = CicluzProducaoDados.hojeIso();
-    const { id } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '10:00', janelaAte: '12:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-jose', unidadeId: 'emp-m', ciente: { motivo: 'Teste de conferência' } });
+    const { id } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '10:00', janelaAte: '12:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-jose', unidadeId: 'emp-m' });
     const o = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id);
     o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir'));
     const semConferente = SV.abastecer(id, { 'p-pao-teste': 36 }, '');
@@ -611,7 +657,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
     const outra = SV.conferirNaLoja(id, { 'p-pao-teste': 34 }, 'conta-ana');
     const ped = CicluzProducaoDados.producao.dados.pedidos.find((x) => x.id === id);
     // Só a curva A: produto fora da curva (sem vendas) não espera a conferência na loja
-    const { id: id2 } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '12:00', janelaAte: '13:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 18 }], responsavelId: 'conta-jose', unidadeId: 'emp-m', ciente: { motivo: 'Teste de conferência' } });
+    const { id: id2 } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '12:00', janelaAte: '13:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 18 }], responsavelId: 'conta-jose', unidadeId: 'emp-m' });
     const o2 = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id2);
     o2.etapas.forEach((e) => SV.marcarEtapa(o2.id, e.numero, 'concluir'));
     const curva = SV.abastecer(id2, { 'p-pao-teste': 18 }, 'conta-jose', 'curva');
@@ -652,18 +698,20 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
 
 async function semear(p) {
   await criarPao(p);
-  await p.evaluate(() => {
+  await p.evaluate(([k, base]) => {
     const SV = CicluzProducaoServico;
     const b = SV.salvarBem({ nome: 'Assadeira 58x68', categoria: 'utensilio', medidas: { largura: 58, comprimento: 68 } });
     const m = SV.salvarBem({ nome: 'Masseira 40 kg', categoria: 'maquina', capacidade: { valor: 40, unidade: 'KG' }, energia: 'eletrica', consumoHora: 3 });
-    SV.salvarConfig({ produtoId: 'p-pao-teste', formato: { utensilioId: b.id, colunas: 6, linhas: 6, exatidao: 'exato', aceitaMeia: true }, comEstoque: true, conferencia: 'nenhuma' });
+    // Regra da Ficha do Produto (resumo do servidor guardado no aparelho): pedido de 18 em 18, assadeira com 36, 2 assadeiras por ciclo.
+    localStorage.setItem(k, JSON.stringify({ em: new Date().toISOString(), regras: [{ ...base, produtoId: 'p-pao-teste', minimo: 18, multiplo: true, utensilioPadraoId: b.id, porUtensilio: 36, equipamentoId: m.id, utensiliosPorCiclo: 2 }] }));
+    SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma' });
     SV.salvarFicha({ produtoId: 'p-pao-teste', nome: 'Do zero', quantidadeBase: 36, etapas: [
       { processo: 'pre-pesar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 5, unidade: 'KG' }], recursos: [{ patrimonioId: '', tempoMin: 15, acompanhamento: 1, nivel: 'ajudante' }] },
       { processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: m.id, tempoMin: 20, acompanhamento: 0 }] },
     ] });
     SV.salvarAgenda({ produtoIds: ['p-pao-teste'], quantidades: {}, inicio: CicluzComprasDominio.isoData(CicluzComprasDominio.somarDias(new Date(), 1)), hora: '18:00', regra: { tipo: 'diaria' }, termino: { tipo: 'nunca' }, janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'conta-jose' });
     SV.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '06:00', janelaAte: '08:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 54 }], responsavelId: 'conta-jose', observacao: 'Teste' });
-  });
+  }, [CHAVE_REGRAS, regraTeste({})]);
 }
 const telas = ['patrimonio', 'produtos', 'fichas', 'custos', 'locais', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
 let combinacoes = 0;

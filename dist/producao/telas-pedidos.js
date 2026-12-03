@@ -1,8 +1,9 @@
 /*
  * MER - Agenda de Produção e MER - Pedidos de Produção (os dois em Saídas · Mercadorias → Lançamentos Produção).
  * "O mesmo fluxo do pedido… a máscara é a mesma… só que um vai para a cotação, o outro vai para o
- * mapa de produção" [33:35]: reaproveita o campo de repetição do Compras; muda a janela de demanda,
- * a entrega (mesmo dia ou dia seguinte) e as quantidades em múltiplos da meia fornada.
+ * mapa de produção" [33:35]: reaproveita o campo de repetição do Compras; muda a janela de demanda e
+ * a entrega (mesmo dia ou dia seguinte). Desde 02/12/2026 a quantidade segue a regra da Ficha do Produto
+ * (mínimo, múltiplos, máximo) e só o produto com a ficha completa pode ser pedido (RN02).
  */
 (function () {
   'use strict';
@@ -13,32 +14,61 @@
   const CD = window.CicluzComprasDominio;
   const M = window.CicluzProducao;
   const { el, botao, campo, entrada, seletor } = U;
+  const FR = () => D.fichaRegras();
   const amanha = () => CD.isoData(CD.somarDias(new Date(), 1));
   const janelaTxt = (x) => x.janelaDe + '–' + x.janelaAte;
   const un = (produtoId) => { const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
+  /** Produtos que a loja pode pedir: os fabricados com a Etapa 1, menos o produto base (nunca é vendido, P-72 resposta 1). */
+  const pediveis = () => S.produzidos().filter(({ r }) => r.papel !== 'base').sort((x, y) => x.p.descricao.localeCompare(y.p.descricao, 'pt-BR'));
 
-  /** Tabela de quantidades: valida o passo e mostra quantos utensílios dá. qtd: { produtoId: valor } */
+  /** Como se pede, pela regra da Ficha: "De 18 em 18 un · máximo 216 · ASSADEIRA". */
+  function textoRegra(id) {
+    const r = S.regra(id);
+    if (!r) return 'Sem a Etapa 1 da Ficha do Produto';
+    const passo = FR().passoDaRegra(r);
+    const partes = [passo ? 'De ' + CD.numero(passo) + ' em ' + CD.numero(passo) + ' ' + un(id) : r.minimo != null ? 'Mínimo ' + CD.numero(r.minimo) + ' ' + un(id) : 'Quantidade livre'];
+    if (r.maximo != null) partes.push('máximo ' + CD.numero(r.maximo));
+    if (r.utensilioPadraoId) partes.push(S.nomeBem(r.utensilioPadraoId));
+    return partes.join(' · ');
+  }
+  /** Ciclos (RN06/RN07) ou horas no contínuo, só como informação: "Isso equivale a 1,5 ciclos." */
+  function textoCiclosDe(id, q) {
+    const r = S.regra(id);
+    if (!r || !(q > 0)) return '';
+    const ciclos = FR().ciclosDoPedido(q, r.porUtensilio, r.utensiliosPorCiclo);
+    if (ciclos != null) return FR().textoCiclos(ciclos);
+    const horas = FR().horasDoPedido(q, r.capacidadeHora);
+    return horas != null ? 'Isso equivale a ' + CD.numero(Math.round(horas * 100) / 100, 2) + (Math.round(horas * 100) === 100 ? ' hora de produção.' : ' horas de produção.') : '';
+  }
+
+  /**
+   * Tabela de quantidades: confere com a regra da Ficha e mostra os ciclos. Produto que não pode ser pedido (sem a Etapa 1 ou com a
+   * ficha pendente) fica com o campo desabilitado, sem quantidade, e o motivo. qtd: { produtoId: valor }
+   */
   function tabelaQuantidades(produtoIds, qtd, { opcional = true, aoMudar = null } = {}) {
     const box = el('div');
     box.append(U.tabela([
       ['Produto', (id) => {
-        const c = S.config(id) || {};
         const s = el('span', 'compras-produto-celula');
-        s.append(el('b', null, S.nomeProduto(id)), el('small', null, (c.formato ? 'De ' + D.passo(c.formato) + ' em ' + D.passo(c.formato) + ' ' + un(id) + ' · ' + S.nomeBem(c.formato.utensilioId) : 'Quantidade livre') + (c.comEstoque ? ' · estoque livre ' + CD.numero(SV.estoqueLivre(id)) : '')));
+        s.append(el('b', null, S.nomeProduto(id)), el('small', null, textoRegra(id) + (D.comEstoqueDaRegra(S.regra(id)) ? ' · estoque livre ' + CD.numero(SV.estoqueLivre(id)) : '')));
         return s;
       }],
       ['Quantidade', (id) => {
-        const c = S.config(id) || {};
+        const r = S.regra(id);
+        const motivo = SV.motivoSemPedido(id);
         const w = el('span', 'compras-produto-celula');
-        const i = entrada('number', qtd[id] ?? '', { min: 0, step: c.formato ? D.passo(c.formato) : 'any', inputMode: 'decimal', placeholder: opcional ? '—' : '0' });
+        if (motivo) qtd[id] = null; // RN02: o pedido deste produto não sai
+        const i = entrada('number', qtd[id] ?? '', { min: 0, step: FR().passoDaRegra(r) || 'any', inputMode: 'decimal', placeholder: opcional ? '—' : '0' });
         i.className = 'producao-qtd';
+        i.disabled = Boolean(motivo);
         i.setAttribute('aria-label', 'Quantidade de ' + S.nomeProduto(id));
         const dica = el('small');
         const mostra = () => {
+          if (motivo) { dica.textContent = motivo; dica.classList.add('producao-erro'); return; }
           const v = Number(i.value);
-          if (!String(i.value).trim()) { dica.textContent = ''; return; }
-          const m = D.validarQuantidade(v, c.formato, un(id));
-          dica.textContent = m || (c.formato ? CD.numero(D.utensilios(v, c.formato), 2) + ' × ' + S.nomeBem(c.formato.utensilioId).toLowerCase() : '');
+          if (!String(i.value).trim()) { dica.textContent = ''; dica.classList.remove('producao-erro'); return; }
+          const m = D.validarQuantidade(v, r);
+          dica.textContent = m || textoCiclosDe(id, v);
           dica.classList.toggle('producao-erro', Boolean(m));
         };
         i.oninput = () => { qtd[id] = String(i.value).trim() === '' ? null : Number(i.value); mostra(); if (aoMudar) aoMudar(); };
@@ -55,49 +85,23 @@
   const seletorUnidade = (valor) => { const op = opcoesUnidade(); if (!op.length) return null; return seletor(op, valor || (op.length === 1 ? op[0][0] : ''), 'Selecione'); };
 
   /**
-   * Painel do motor de ciclo (P-71 F5): para as quantidades digitadas, a massa por massa base, as batidas, as fornadas sugeridas pelo
-   * equipamento principal (com "Usar"), e o bloqueio abaixo do mínimo com o "estou ciente" (motivo) para quem pode liberar.
-   * Prévia: considera tudo como produção (o estoque livre é descontado só ao enviar).
+   * Painel do motor de ciclo (P-71 F5): para as quantidades digitadas, a massa por massa base, as batidas na masseira e quantos ciclos o
+   * pedido ocupa no equipamento da Ficha (somando os produtos que dividem o mesmo equipamento). Só informação: pela resposta 3 do Rodrigo
+   * à P-72, não sugere completar a fornada e não trava abaixo do mínimo. Mesma conta do envio (o estoque livre da unidade sai antes).
    */
-  function painelMotor(produtoIds, qtd, redesenhar, { unidade = () => '', pedidoId } = {}) {
+  function painelMotor(produtoIds, qtd, { unidade = () => '', pedidoId } = {}) {
     const box = el('div', 'producao-motor compras-largo'); box.setAttribute('aria-live', 'polite');
-    const ciente = { marcado: false, motivo: '' };
-    const quem = SV.quemLibera();
-    const cienteCx = el('label', 'compras-interruptor'); const cienteIn = entrada('checkbox');
-    cienteCx.append(cienteIn, el('span', null, 'Estou ciente: produzir mesmo abaixo do mínimo da máquina'));
-    const motivo = entrada('text', '', { placeholder: 'Motivo (ex.: encomenda pequena)' }); motivo.dataset.textoLivre = '';
-    cienteIn.onchange = () => { ciente.marcado = cienteIn.checked; motivo.style.display = cienteIn.checked ? '' : 'none'; };
-    motivo.oninput = () => { ciente.motivo = motivo.value; };
-    motivo.style.display = 'none';
-    let ultimoBloqueio = '';
     function atualizar() {
       const itens = produtoIds.filter((id) => qtd[id] > 0).map((id) => ({ produtoId: id, quantidade: qtd[id] }));
-      // Mesma conta do envio: só o que vai ser produzido (o estoque livre da unidade sai antes).
       const r = SV.previaDoMotor(itens, { unidadeId: unidade(), pedidoId });
-      // Mudou o bloqueio: o "estou ciente" volta a ficar desmarcado (a pessoa relê antes de liberar).
-      const bloqueioAgora = r.bloqueios.join(' ');
-      if (bloqueioAgora !== ultimoBloqueio) { ultimoBloqueio = bloqueioAgora; cienteIn.checked = false; ciente.marcado = false; motivo.style.display = 'none'; }
       const linhas = [];
-      r.grupos.forEach((g) => linhas.push(el('li', g.abaixoDoMinimo ? 'producao-erro' : null, D.textoGrupoMassa(g, (v) => CD.numero(v)))));
-      // Equipamento principal: quantos ciclos e quanto do último ciclo está ocupado (somando os produtos que dividem o ciclo).
-      const vistos = new Set();
-      Object.values(r.sugestoes).forEach((s) => { if (vistos.has(s.equipamento)) return; vistos.add(s.equipamento); linhas.push(el('li', null, s.equipamento + ': ' + s.ciclos + (s.ciclos > 1 ? ' ciclos' : ' ciclo') + ', ocupação ' + CD.numero(s.ocupacao, 2) + ' de ' + s.ciclos + (s.ocupacao >= s.ciclos - 1e-9 ? ' (cheio)' : '') + '.')); });
-      Object.entries(r.sugestoes).forEach(([id, s]) => {
-        if (s.completo) return;
-        const li = el('li', null, S.nomeProduto(id) + ': cabem mais ' + CD.numero(s.completar) + ' para completar o ciclo do ' + s.equipamento + (s.junto.length ? ' (junto com ' + s.junto.map(S.nomeProduto).join(', ') + ')' : '') + '. ');
-        li.append(botao('Usar ' + CD.numero(s.ideal), () => { qtd[id] = s.ideal; redesenhar(); }, 'btn secondary'));
-        linhas.push(li);
-      });
+      r.grupos.forEach((g) => linhas.push(el('li', null, D.textoGrupoMassa(g, (v) => CD.numero(v)) + (g.abaixoDoMinimo ? '. Abaixo do mínimo da masseira (só informação).' : ''))));
+      r.ciclos.forEach((e) => linhas.push(el('li', null, e.equipamento + ': ' + FR().textoCiclos(e.ciclos) + (e.produtos.length > 1 ? ' (' + e.produtos.map(S.nomeProduto).join(', ') + ')' : ''))));
       const ul = el('ul', 'producao-avisos'); ul.append(...linhas);
-      const partes = [el('span', 'compras-rotulo', 'Motor de ciclo'), linhas.length ? ul : el('p', 'profiles-note', itens.length ? 'Sem peso por unidade ou equipamento principal nas fichas: sem sugestão.' : 'Digite as quantidades para ver massa, batidas e sugestões.')];
-      if (r.bloqueios.length) {
-        partes.push(el('p', 'profiles-error', 'Abaixo do mínimo da máquina: ' + r.bloqueios.join(' ') + ' Ajuste a quantidade ou peça a mesma massa em outro produto.'));
-        if (quem) partes.push(cienteCx, motivo); else partes.push(el('p', 'profiles-note', 'Só o administrador ou quem lança a produção pode liberar abaixo do mínimo.'));
-      }
-      box.replaceChildren(...partes);
+      box.replaceChildren(el('span', 'compras-rotulo', 'Motor de ciclo'), linhas.length ? ul : el('p', 'profiles-note', itens.length ? 'Sem peso por unidade nas fichas técnicas nem ciclo na Ficha do Produto: nada a mostrar.' : 'Digite as quantidades para ver a massa, as batidas e os ciclos.'));
     }
     atualizar();
-    return { box, atualizar, ciente: () => (ciente.marcado ? { motivo: ciente.motivo } : null) };
+    return { box, atualizar };
   }
 
   /* =====================================================================
@@ -120,7 +124,7 @@
     topo.append(U.nota('O pedido da loja para a produção, programado: produtos, janela de demanda (ex.: 06:00–08:00) e repetição. Na hora marcada, o pedido aparece em MER - Pedidos de Produção para conferir as quantidades e enviar.'));
     const sec = U.secao('Agendamentos', ativas.length);
     const lista = el('div', 'compras-lista');
-    if (!S.produzidos().length) lista.append(U.vazio('Nenhum produto ligado à produção.', 'Ligue os produtos em Saídas · Mercadorias → Cadastros Geral Produção → MER - Produtos da Produção.'));
+    if (!pediveis().length) lista.append(U.vazio('Nenhum produto com a Ficha do Produto.', 'Cadastre o produto fabricado em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha do Produto.'));
     else if (!ativas.length) lista.append(U.vazio('Nenhum agendamento.', 'Crie o primeiro com o "+".'));
     ativas.forEach((a) => {
       const box = el('div', 'compras-agenda');
@@ -157,15 +161,15 @@
     });
   }
 
-  /** Sem produto ligado à produção não há o que pedir: explica o caminho e leva até o cadastro. */
+  /** Sem produto com a Ficha do Produto não há o que pedir: explica o caminho e leva até a Ficha. */
   function semProdutos() {
-    U.confirmar('Nenhum produto ligado à produção',
-      'Para pedir à produção, primeiro diga como cada produto é feito: 1) cadastre o produto em Saídas · Mercadorias → Cadastros Geral → MER - Produtos (grupo FAB. PRÓPRIA PROD FINAL ou PROD BASE); 2) ligue-o em Saídas · Mercadorias → Cadastros Geral Produção → MER - Produtos da Produção (assadeira e fornada); 3) crie a ficha técnica dele.',
-      'Abrir MER - Produtos da Produção', () => { M.abrir('produtos'); });
+    U.confirmar('Nenhum produto com a Ficha do Produto',
+      'Para pedir à produção, o produto fabricado nasce na Ficha do Produto: 1) faça a Etapa 1 em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha do Produto (como fica pronto e como se pede); 2) crie a ficha técnica dele em MER - Ficha Técnica de Produtos, para a ficha ficar completa.',
+      'Abrir a Ficha do Produto', () => { M.abrir('ficha-produto'); });
   }
 
   function formularioAgenda(a) {
-    const produzidos = S.produzidos().sort((x, y) => x.p.descricao.localeCompare(y.p.descricao, 'pt-BR'));
+    const produzidos = pediveis();
     if (!produzidos.length && !a) return semProdutos();
     const marcados = new Set(a ? a.produtoIds : []);
     const qtd = { ...(a?.quantidades || {}) };
@@ -197,8 +201,9 @@
         s4.append(U.nota('Marque os produtos. A quantidade é opcional: preenchida, o pedido já nasce com ela (pedido pré-programado); vazia, quem pede informa na hora.'), caixa);
         const desenha = () => {
           caixa.replaceChildren(U.tabela([
-            ['', ({ p }) => { const c = entrada('checkbox'); c.checked = marcados.has(p.id); c.setAttribute('aria-label', 'Marcar ' + p.descricao); c.onchange = () => { c.checked ? marcados.add(p.id) : marcados.delete(p.id); desenha(); }; return c; }, 'centro'],
-            ['Produto', ({ p, c }) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, p.descricao), el('small', null, c.formato ? 'De ' + D.passo(c.formato) + ' em ' + D.passo(c.formato) : 'Quantidade livre')); return s; }],
+            // RN02: produto com a ficha pendente não pode ser marcado (o que já estava marcado pode ser desmarcado).
+            ['', ({ p }) => { const c = entrada('checkbox'); c.checked = marcados.has(p.id); c.disabled = Boolean(SV.motivoSemPedido(p.id)) && !c.checked; c.setAttribute('aria-label', 'Marcar ' + p.descricao); c.onchange = () => { c.checked ? marcados.add(p.id) : marcados.delete(p.id); desenha(); }; return c; }, 'centro'],
+            ['Produto', ({ p }) => { const s = el('span', 'compras-produto-celula'); const motivo = SV.motivoSemPedido(p.id); s.append(el('b', null, p.descricao), el('small', motivo ? 'producao-erro' : null, motivo || textoRegra(p.id))); return s; }],
           ], produzidos, { vazioTexto: 'Nenhum produto ligado à produção.' }));
           const ids = produzidos.filter(({ p }) => marcados.has(p.id)).map(({ p }) => p.id);
           if (ids.length) { caixa.append(el('span', 'compras-rotulo', 'Quantidade pré-programada (opcional)')); caixa.append(tabelaQuantidades(ids, qtd)); }
@@ -286,21 +291,19 @@
         const ids = p.itens.map((i) => i.produtoId);
         const unidade = seletorUnidade(p.unidadeId);
         if (unidade) form.append(campo('Unidade que pede *', unidade));
-        const area = el('div');
-        let motor = null;
-        const redesenhar = () => { area.replaceChildren(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() })); motor.atualizar(); };
-        motor = painelMotor(ids, qtd, redesenhar, { unidade: () => (unidade ? unidade.value : p.unidadeId || ''), pedidoId: p.id });
+        const motor = painelMotor(ids, qtd, { unidade: () => (unidade ? unidade.value : p.unidadeId || ''), pedidoId: p.id });
         if (unidade) unidade.addEventListener('change', () => motor.atualizar());
-        area.append(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() }));
-        form.append(area, motor.box, U.nota('Quantidade vazia ou zero: o produto não vai neste pedido. Ao enviar, cada produto vira uma ordem de produção com a ficha padrão.'));
+        const area = tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() });
+        motor.atualizar();
+        form.append(area, motor.box, U.nota('Quantidade vazia ou zero: o produto não vai neste pedido. Ao enviar, cada produto vira uma ordem de produção com a ficha padrão. Produto com a ficha pendente não vai (veja o motivo).'));
         const rod = el('div', 'compras-form-rodape');
         rod.append(botao('Cancelar este pedido', () => { form.closest('dialog').close(); U.confirmar('Cancelar pedido', 'Cancelar o pedido nº ' + p.numero + '?', 'Cancelar pedido', () => { const r = SV.cancelarPedido(p.id); if (r.erro) return r.erro; U.avisar('Pedido cancelado.'); }); }, 'btn secondary perigo-texto'));
         form.append(rod);
-        return { unidade, motor };
+        return { unidade };
       },
       rotuloSalvar: 'Enviar à produção',
       salvar: (c) => {
-        const r = SV.enviarPedido(p.id, p.itens.map((i) => ({ produtoId: i.produtoId, quantidade: qtd[i.produtoId] ?? null })), undefined, { unidadeId: c.unidade ? c.unidade.value : undefined, ciente: c.motor.ciente() });
+        const r = SV.enviarPedido(p.id, p.itens.map((i) => ({ produtoId: i.produtoId, quantidade: qtd[i.produtoId] ?? null })), undefined, { unidadeId: c.unidade ? c.unidade.value : undefined });
         if (r.erro) return r.erro;
         U.avisar('Pedido enviado à produção.');
       },
@@ -308,7 +311,7 @@
   }
 
   function pedidoExtra() {
-    const produzidos = S.produzidos().sort((x, y) => x.p.descricao.localeCompare(y.p.descricao, 'pt-BR'));
+    const produzidos = pediveis();
     if (!produzidos.length) return semProdutos();
     const qtd = {};
     U.dialogo({
@@ -331,18 +334,16 @@
         s2.classList.add('compras-fieldset-lista');
         const box = el('div', 'compras-largo');
         const ids = produzidos.map(({ p }) => p.id);
-        let motor = null;
-        const redesenhar = () => { box.replaceChildren(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() })); motor.atualizar(); };
-        motor = painelMotor(ids, qtd, redesenhar, { unidade: () => (unidade ? unidade.value : '') });
+        const motor = painelMotor(ids, qtd, { unidade: () => (unidade ? unidade.value : '') });
         if (unidade) unidade.addEventListener('change', () => motor.atualizar());
         box.append(tabelaQuantidades(ids, qtd, { aoMudar: () => motor.atualizar() }));
         s2.append(box, motor.box);
-        return { dia, de, ate, resp, obs, unidade, motor };
+        return { dia, de, ate, resp, obs, unidade };
       },
       rotuloSalvar: 'Enviar à produção',
       salvar: (c) => {
         const itens = Object.entries(qtd).filter(([, v]) => v != null).map(([produtoId, quantidade]) => ({ produtoId, quantidade }));
-        const r = SV.pedidoExtra({ dataEntrega: c.dia.value, janelaDe: c.de.value, janelaAte: c.ate.value, itens, responsavelId: c.resp.value, observacao: c.obs.value, unidadeId: c.unidade ? c.unidade.value : '', ciente: c.motor.ciente() });
+        const r = SV.pedidoExtra({ dataEntrega: c.dia.value, janelaDe: c.de.value, janelaAte: c.ate.value, itens, responsavelId: c.resp.value, observacao: c.obs.value, unidadeId: c.unidade ? c.unidade.value : '' });
         if (r.erro) return r.erro;
         U.avisar('Pedido extra enviado à produção.');
       },
@@ -373,7 +374,8 @@
           ['Descarte', (i) => (i.descarte != null ? CD.numero(i.descarte) : '—'), 'num'],
         ], p.itens));
         if ((p.motor || []).length) form.append(U.nota('Massa: ' + p.motor.map((g) => g.nome + ' ' + CD.numero(g.kg) + ' kg' + (g.batidas ? ' em ' + g.batidas + (g.batidas > 1 ? ' batidas' : ' batida') : '')).join(' · ')));
-        if (p.ciente) form.append(el('p', 'profiles-error', 'Liberado abaixo do mínimo da máquina por ' + (p.ciente.nome || 'quem enviou') + ': ' + p.ciente.motivo));
+        // Histórico: pedido enviado antes de 02/12/2026 com o antigo "estou ciente" (a liberação não existe mais; o registro fica).
+        if (p.ciente) form.append(el('p', 'profiles-note', 'Registro antigo: liberado abaixo do mínimo da máquina por ' + (p.ciente.nome || 'quem enviou') + ': ' + p.ciente.motivo));
         if (p.status === 'enviado') {
           const rod = el('div', 'compras-form-rodape');
           rod.append(botao('Abrir no mapa de produção', () => { form.closest('dialog').close(); M.abrir('mapa', p.dataEntrega); }), botao('Cancelar pedido', () => { form.closest('dialog').close(); U.confirmar('Cancelar pedido', 'Cancelar o pedido nº ' + p.numero + '?', 'Cancelar pedido', () => { const r = SV.cancelarPedido(p.id); if (r.erro) return r.erro; U.avisar('Pedido cancelado.'); }); }, 'btn secondary perigo-texto'));
@@ -394,17 +396,14 @@
         const de = entrada('time', hh(agora.getHours() + 1));
         const ate = entrada('time', hh(agora.getHours() + 4));
         const resp = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), '', 'Selecione');
-        const area = el('div');
-        let motor = null;
-        const redesenhar = () => { area.replaceChildren(tabelaQuantidades([x.produtoId], qtd, { opcional: false, aoMudar: () => motor.atualizar() })); motor.atualizar(); };
-        motor = painelMotor([x.produtoId], qtd, redesenhar);
-        area.append(tabelaQuantidades([x.produtoId], qtd, { opcional: false, aoMudar: () => motor.atualizar() }));
+        const motor = painelMotor([x.produtoId], qtd);
+        const area = tabelaQuantidades([x.produtoId], qtd, { opcional: false, aoMudar: () => motor.atualizar() });
         form.append(campo('Dia *', dia), campo('Pronto entre: *', de), campo('E *', ate), campo('Aprovado por *', resp), area, motor.box);
-        return { dia, de, ate, resp, motor };
+        return { dia, de, ate, resp };
       },
       rotuloSalvar: 'Aprovar e produzir',
       salvar: (c) => {
-        const r = SV.aprovarReposicao({ produtoId: x.produtoId, quantidade: qtd[x.produtoId], dataEntrega: c.dia.value, janelaDe: c.de.value, janelaAte: c.ate.value, responsavelId: c.resp.value, ciente: c.motor.ciente() });
+        const r = SV.aprovarReposicao({ produtoId: x.produtoId, quantidade: qtd[x.produtoId], dataEntrega: c.dia.value, janelaDe: c.de.value, janelaAte: c.ate.value, responsavelId: c.resp.value });
         if (r.erro) return r.erro;
         U.avisar('Reposição aprovada: a ordem está no mapa de produção.');
         renderPedidos();

@@ -214,10 +214,9 @@
     if (q) return erro('Este tipo está em ' + q + (q === 1 ? ' patrimônio' : ' patrimônios') + '. Inative-o em vez de excluir.');
     return B.transacao((d) => { d.tipos = d.tipos.filter((x) => x.id !== id); d.tiposIniciais = true; }) ? { ok: true } : naoSalvouBem();
   }
-  /** Onde o bem é usado (formatos e fichas), para não apagar algo referenciado. */
+  /** Onde o bem é usado nas fichas técnicas, para não apagar algo referenciado (o utensílio da Ficha do Produto o servidor confere). */
   function usosDoBem(id) {
     const usos = [];
-    P.dados.produtos.forEach((c) => { if (c.formato && c.formato.utensilioId === id) usos.push('formato de ' + S.nomeProduto(c.produtoId)); });
     P.dados.fichas.forEach((f) => { if (f.etapas.some((e) => (e.recursos || []).some((r) => r.patrimonioId === id))) usos.push('ficha ' + f.nome + ' (' + S.nomeProduto(f.produtoId) + ')'); });
     return usos;
   }
@@ -249,49 +248,53 @@
     return ok ? { ok: true } : naoSalvouBem();
   }
 
-  /* =================== Produto da produção =================== */
+  /* =================== Produção do produto (configuração extra) =================== */
 
+  /**
+   * MER - Produção do Produto (02/12/2026): grava SÓ o que a Ficha do Produto não tem — local de produção (cozinha), local do estoque,
+   * conferência no recebimento e o modelo por unidade. Como se pede, com ou sem estoque, máximo, utensílio e massa base vêm da Ficha.
+   * Os campos antigos que já estão no documento (formato, comEstoque, producaoMax, gerarComPedidos, processoPrincipal, ativo) ficam
+   * guardados como estavam: não são apagados nem lidos.
+   */
   function salvarConfig(entrada) {
-    const c = { ...entrada };
-    if (!c.produtoId || !S.produto(c.produtoId)) return erro('Escolha o produto.');
-    if (c.formato) {
-      const m = D.validarFormato(c.formato);
-      if (m) return erro(m);
-    }
-    const m2 = D.validarConfigProduto(c, c.formato);
-    if (m2) return erro(m2);
-    // Mínimo e máximo moram só no cadastro do produto (Compras): a configuração da Produção não guarda cópia.
-    delete c.estoqueMin; delete c.estoqueMax;
-    if (!D.CONFERENCIAS.some((x) => x[0] === c.conferencia)) c.conferencia = 'nenhuma';
-    // Modelo por unidade (P-71 F4): { empresaId: { comEstoque: true | false | null (igual ao produto), conferencia: '' | 'nenhuma' | '1' | '2' } }.
+    const produtoId = texto(entrada && entrada.produtoId);
+    if (!produtoId || !S.produto(produtoId)) return erro('Escolha o produto.');
+    if (!S.regra(produtoId)) return erro(D.motivoSemPedido(S.nomeProduto(produtoId), null));
+    const conferencia = D.CONFERENCIAS.some((x) => x[0] === entrada.conferencia) ? entrada.conferencia : 'nenhuma';
+    // Modelo por unidade (P-71 F4): { empresaId: { comEstoque: true | false | null (igual à Ficha), conferencia: '' | 'nenhuma' | '1' | '2' } }.
     const empresasIds = new Set(S.empresas().map((e) => e.id));
     const porUnidade = {};
-    for (const [id, u] of Object.entries(c.porUnidade || {})) {
+    for (const [id, u] of Object.entries(entrada.porUnidade || {})) {
       if (!empresasIds.has(id) || !u) continue;
       const v = { comEstoque: typeof u.comEstoque === 'boolean' ? u.comEstoque : null, conferencia: D.CONFERENCIAS.some(([k]) => k === u.conferencia) ? u.conferencia : '' };
       if (v.comEstoque !== null || v.conferencia) porUnidade[id] = v;
     }
-    c.porUnidade = porUnidade;
-    // Local de produção (P-71 F2): opcional; se vier, tem de existir e estar ativo.
-    c.localProducaoId = texto(c.localProducaoId);
-    c.gerarComPedidos = Boolean(c.gerarComPedidos);
-    if (c.gerarComPedidos) {
-      const pm = S.produto(c.produtoId);
-      if (!['KG', 'G'].includes(String((pm && pm.unidade) || '').toUpperCase())) return erro('Para produzir a massa junto com os pedidos, a unidade do produto da massa precisa ser KG ou G (a ordem é feita em peso).');
-      if (!c.comEstoque) return erro('Para produzir a massa junto com os pedidos, a massa precisa ter estoque: a ordem da massa entra no estoque e o pão a consome.');
-    }
-    if (c.localProducaoId) { const lp = S.localProducao(c.localProducaoId); if (!lp) return erro('O local de produção escolhido não existe mais.'); if (lp.ativo === false && (!S.config(c.produtoId) || S.config(c.produtoId).localProducaoId !== c.localProducaoId)) return erro('O local de produção escolhido está inativo.'); }
+    // Local de produção (P-71 F2): opcional; se vier, tem de existir e estar ativo (o que já estava escolhido continua valendo).
+    const localProducaoId = texto(entrada.localProducaoId);
+    if (localProducaoId) { const lp = S.localProducao(localProducaoId); if (!lp) return erro('O local de produção escolhido não existe mais.'); if (lp.ativo === false && (!S.config(produtoId) || S.config(produtoId).localProducaoId !== localProducaoId)) return erro('O local de produção escolhido está inativo.'); }
+    const extras = { localProducaoId, localEstoqueId: texto(entrada.localEstoqueId), conferencia, porUnidade };
     const ok = P.transacao((d) => {
-      const atual = d.produtos.find((x) => x.produtoId === c.produtoId);
-      if (atual) { Object.assign(atual, c, { atualizadoEm: S.agoraIso() }); delete atual.estoqueMin; delete atual.estoqueMax; }
-      else d.produtos.push({ ativo: true, ...c, criadoEm: S.agoraIso() });
+      const atual = d.produtos.find((x) => x.produtoId === produtoId);
+      if (atual) Object.assign(atual, extras, { atualizadoEm: S.agoraIso() });
+      else d.produtos.push({ produtoId, ...extras, criadoEm: S.agoraIso() });
     });
     return ok ? { ok: true } : erro(NAO_SALVOU);
   }
-  function desligarProducao(produtoId) {
-    if (P.dados.pedidos.some((p) => ['rascunho', 'enviado', 'pronto', 'conferencia_loja'].includes(p.status) && p.itens.some((i) => i.produtoId === produtoId))) return erro('Há pedidos em andamento com este produto. Termine-os antes.');
-    return P.transacao((d) => { const c = d.produtos.find((x) => x.produtoId === produtoId); c.ativo = c.ativo === false; }) ? { ok: true } : erro(NAO_SALVOU);
+
+  /* ---------- O que a Ficha do Produto diz (regra de pedido) ---------- */
+  /** '' se o produto pode ser pedido à produção; senão, o motivo (sem a Etapa 1 ou ficha pendente: RN02; produto base). */
+  function motivoSemPedido(produtoId) {
+    const r = S.regra(produtoId);
+    const m = D.motivoSemPedido(S.nomeProduto(produtoId), r);
+    if (m) return m;
+    // P-72 resposta 1: o produto base nunca é vendido; a quantidade dele sai da ficha técnica dos produtos finais pedidos.
+    if (r.papel === 'base') return S.nomeProduto(produtoId) + ' é produto base: não é pedido à produção; a ordem dele sai junto com o pedido dos produtos que o usam.';
+    return '';
   }
+  /** Com estoque pelo que a Ficha diz (o "comEstoque" antigo da configuração não é mais lido). */
+  const comEstoquePadrao = (produtoId) => D.comEstoqueDaRegra(S.regra(produtoId));
+  /** Modelo da unidade: o padrão da Ficha com o que a configuração extra muda por unidade. */
+  const modeloDe = (produtoId, unidadeId) => D.modeloDaUnidade(S.config(produtoId), unidadeId, comEstoquePadrao(produtoId));
 
   /* =================== Fichas técnicas =================== */
 
@@ -349,10 +352,11 @@
     if (!a.responsavelId) return 'Escolha quem faz o pedido.';
     if (a.termino && a.termino.tipo === 'data' && a.termino.data && a.termino.data < a.inicio) return 'O término não pode ser antes do início.';
     for (const id of a.produtoIds) {
-      const c = S.config(id);
-      if (!c || c.ativo === false) return 'Produto sem produção ligada: ' + S.nomeProduto(id);
+      // RN02: só o produto com a ficha completa entra no pedido (sem a Etapa 1 ou com a ficha pendente, mostra o motivo).
+      const motivo = motivoSemPedido(id);
+      if (motivo) return motivo;
       const q = a.quantidades && a.quantidades[id];
-      if (q != null) { const m = D.validarQuantidade(q, c.formato); if (m) return S.nomeProduto(id) + ': ' + m; }
+      if (q != null) { const m = D.validarQuantidade(q, S.regra(id)); if (m) return S.nomeProduto(id) + ': ' + m; }
     }
     return '';
   }
@@ -447,75 +451,58 @@
   const empresaPorId = (id) => S.empresas().find((e) => e.id === id) || null;
   /** Prévia do motor igual ao envio: o que vai ser produzido (o total menos o que sai do estoque livre, pelo modelo da unidade). */
   function previaDoMotor(itens, { unidadeId = '', pedidoId } = {}) {
-    const aProduzir = (itens || []).filter((i) => i.quantidade > 0).map((i) => {
-      const c = S.config(i.produtoId);
-      if (!c) return null;
-      const modelo = D.modeloDaUnidade(c, unidadeId);
-      const { produzir } = modelo.comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), c.formato) : { produzir: i.quantidade };
+    const aProduzir = (itens || []).filter((i) => i.quantidade > 0 && !motivoSemPedido(i.produtoId)).map((i) => {
+      const { produzir } = modeloDe(i.produtoId, unidadeId).comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), S.regra(i.produtoId)) : { produzir: i.quantidade };
       return produzir > 0 ? { produtoId: i.produtoId, quantidade: produzir } : null;
     }).filter(Boolean);
-    const r = motorDosItens(aProduzir);
-    // A sugestão do motor é sobre o que se produz; na tela, o número vale para o total pedido (soma o que sai do estoque).
-    for (const [id, s] of Object.entries(r.sugestoes)) { const pedido = (itens.find((i) => i.produtoId === id) || {}).quantidade || 0; const prod = (aProduzir.find((x) => x.produtoId === id) || {}).quantidade || 0; s.ideal = D.arred(pedido - prod + s.ideal, 3); }
-    return r;
+    return motorDosItens(aProduzir);
   }
-  /** Motor de ciclo (P-71 F5) para itens a produzir: [{ produtoId, quantidade }]. */
-  const motorDosItens = (itens) => D.motorDeCiclo(itens, { ficha: (id) => S.fichaPadrao(id), config: (id) => S.config(id), bem: S.bem, bens: S.patrimonio.dados.bens, nome: S.nomeProduto });
-  /** Quem pode liberar abaixo do mínimo da máquina ("estou ciente"): administrador ou quem lança a produção (Zé, 01/12/2026). */
-  function quemLibera() {
-    const p = window.CicluzSessao && window.CicluzSessao.perfil;
-    if (!p) return null;
-    const pode = p.papel === 'administrador' || p.usuarioId === 'local' || (Array.isArray(p.permissoes) && p.permissoes.includes('producao_lancar'));
-    return pode ? { usuarioId: p.usuarioId, nome: p.nome || '' } : null;
-  }
+  /** Motor de ciclo (P-71 F5) para itens a produzir: [{ produtoId, quantidade }]. Só informação (P-72 resposta 3). */
+  const motorDosItens = (itens) => D.motorDeCiclo(itens, { ficha: (id) => S.fichaPadrao(id), regra: S.regra, bem: S.bem, nome: S.nomeProduto });
   /**
    * Valida e planeja: com estoque, sai do livre e só o que falta vira ordem (decisão do Zé, 05/11). Desde a F4 (P-71), o modelo vale por
-   * unidade, a cozinha do produto precisa atender a unidade e cada item guarda a regra entre as partes; o motor de ciclo (F5) confere a
-   * massa contra a masseira e, abaixo do mínimo, só segue com "estou ciente" (ciente = { motivo }) de quem pode liberar.
+   * unidade, a cozinha do produto precisa atender a unidade e cada item guarda a regra entre as partes. Desde 02/12/2026 a regra de
+   * pedido vem da Ficha do Produto e só sai ordem com a ficha completa (RN02); o motor de ciclo só informa (não trava abaixo do mínimo).
    */
-  function planejarItens(itens, pedidoId, { unidadeId = '', ciente = null } = {}) {
+  function planejarItens(itens, pedidoId, { unidadeId = '' } = {}) {
     if (!itens.length) return { erro: 'Ponha a quantidade de ao menos um produto.' };
     const mu = validarUnidade(unidadeId);
     if (mu) return { erro: mu };
     const regras = regrasVinculo();
     const plano = [];
     for (const i of itens) {
-      const c = S.config(i.produtoId);
-      if (!c || c.ativo === false) return { erro: 'Produto sem produção ligada: ' + S.nomeProduto(i.produtoId) };
-      const m = D.validarQuantidade(i.quantidade, c.formato, (S.produto(i.produtoId) || {}).unidade || 'un');
+      const motivo = motivoSemPedido(i.produtoId);
+      if (motivo) return { erro: motivo };
+      const r = S.regra(i.produtoId);
+      const m = D.validarQuantidade(i.quantidade, r);
       if (m) return { erro: S.nomeProduto(i.produtoId) + ': ' + m };
-      const modelo = D.modeloDaUnidade(c, unidadeId);
+      const c = S.config(i.produtoId) || {};
+      const modelo = modeloDe(i.produtoId, unidadeId);
       const lp = c.localProducaoId ? S.localProducao(c.localProducaoId) : null;
       if (!D.cozinhaAtende(lp, unidadeId)) return { erro: S.nomeProduto(i.produtoId) + ': a cozinha ' + lp.nome + ' não atende a unidade ' + S.nomeEmpresa(unidadeId) + ' (MER - Locais de Produção).' };
-      const { doEstoque, produzir } = modelo.comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), c.formato) : { doEstoque: 0, produzir: i.quantidade };
+      const { doEstoque, produzir } = modelo.comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), r) : { doEstoque: 0, produzir: i.quantidade };
       if (produzir > 0 && !S.fichaPadrao(i.produtoId)) return { erro: S.nomeProduto(i.produtoId) + ' ainda não tem ficha técnica. Cadastre em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha Técnica de Produtos.' };
       const tratamento = lp ? D.tratamentoEntre(empresaPorId(lp.empresaId), empresaPorId(unidadeId), regras) : '';
       plano.push({ produtoId: i.produtoId, quantidade: i.quantidade, doEstoque, produzir, comEstoque: modelo.comEstoque, conferencia: modelo.conferencia, localProducaoId: lp ? lp.id : '', tratamento });
     }
     const motor = motorDosItens(plano.filter((x) => x.produzir > 0).map((x) => ({ produtoId: x.produtoId, quantidade: x.produzir })));
-    let cienteGravado = null;
-    if (motor.bloqueios.length) {
-      if (!ciente) return { erro: 'Abaixo do mínimo da máquina: ' + motor.bloqueios.join(' ') + ' Ajuste a quantidade (veja a sugestão) ou libere com "estou ciente".', bloqueio: true, motor };
-      const quem = quemLibera();
-      if (!quem) return { erro: 'Só o administrador ou quem lança a produção pode liberar abaixo do mínimo da máquina.', bloqueio: true, motor };
-      if (String(ciente.motivo || '').trim().length < 3) return { erro: 'Escreva o motivo para liberar abaixo do mínimo.', bloqueio: true, motor };
-      cienteGravado = { ...quem, motivo: String(ciente.motivo).trim(), em: S.agoraIso(), bloqueios: motor.bloqueios };
-    }
     const resumoMotor = motor.grupos.map((g) => ({ nome: g.nome, massaBaseId: g.massaBaseId, kg: g.kg, kgConhecido: g.kgConhecido, batidas: g.batidas, abaixoDoMinimo: g.abaixoDoMinimo }));
-    return { itens: plano, motor: resumoMotor, ciente: cienteGravado };
+    return { itens: plano, motor: resumoMotor };
   }
   /**
-   * Massa base junto com o pedido (pendência (i) da P-71, 01/12/2026): opção do produto intermediário ("gerarComPedidos", desligada por
-   * padrão). Ligada, o pedido que produz produtos com essa massa base gera antes a ordem da massa, na quantidade somada pelo motor de ciclo
-   * (só quando a unidade da massa é KG ou G, para a conta fechar; sem ficha da massa, não gera).
+   * Massa base junto com o pedido (pendência (i) da P-71, 01/12/2026; P-72 resposta 1, 02/12/2026): o produto BASE nunca é vendido; o
+   * pedido que produz produtos com essa massa base (ficha técnica, massaBaseId) gera antes a ordem dela, na quantidade somada pelo motor
+   * de ciclo, e a massa entra no estoque (o base trabalha sempre com estoque) reservada para o pedido. Vale sempre para o papel 'base' da
+   * Ficha (o antigo interruptor "gerarComPedidos" saiu). Só com a ficha do base COMPLETA (RN02) e a unidade KG ou G (a conta é em peso);
+   * sem isso, não gera (a massa sai do estoque, como antes).
    */
   function criarOrdensDaMassa(d, pedido) {
     for (const g of pedido.motor || []) {
       if (!g.massaBaseId || !(g.kg > 0) || g.kgConhecido === false) continue; // falta o peso em alguma ficha: não gera massa a menos
-      const c = d.produtos.find((x) => x.produtoId === g.massaBaseId);
+      const r = S.regra(g.massaBaseId);
       const prod = S.produto(g.massaBaseId);
       const temFicha = d.fichas.some((x) => x.produtoId === g.massaBaseId && x.ativa !== false);
-      if (!c || c.ativo === false || !c.gerarComPedidos || !prod || !temFicha || !['KG', 'G'].includes(String(prod.unidade || '').toUpperCase())) continue;
+      if (!r || r.papel !== 'base' || D.motivoSemPedido(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(String(prod.unidade || '').toUpperCase())) continue;
       const quantidade = D.arred(String(prod.unidade).toUpperCase() === 'G' ? g.kg * 1000 : g.kg, 3);
       criarOrdem(d, { pedidoId: pedido.id, origem: 'massa_base', produtoId: g.massaBaseId, quantidade, dataEntrega: pedido.dataEntrega, janelaDe: pedido.janelaDe, janelaAte: pedido.janelaAte, unidadeId: pedido.unidadeId });
     }
@@ -530,7 +517,7 @@
     {
       const i = { produtoId, quantidade };
       const f = d.fichas.find((x) => x.produtoId === i.produtoId && x.padrao && x.ativa !== false) || d.fichas.find((x) => x.produtoId === i.produtoId && x.ativa !== false);
-      const plano = D.planoDaFicha(f, i.quantidade, S.bem, { formato: (S.config(i.produtoId) || {}).formato, bens: S.patrimonio.dados.bens });
+      const plano = D.planoDaFicha(f, i.quantidade, S.bem, { formato: D.formatoDaRegra(S.regra(i.produtoId)), bens: S.patrimonio.dados.bens });
       d.ordens.push({
         id: S.novoId('op'), numero: proximoNumero(d.ordens), pedidoId: pedidoId || null, origem, aprovadoPor: aprovadoPor || null, produtoId: i.produtoId, fichaId: f.id,
         quantidade: i.quantidade, dataEntrega, janelaDe, janelaAte, status: 'ativa',
@@ -558,16 +545,16 @@
     if (!p || !agendaRotina()) return;
     if (p.status === 'enviado') agendaRotina().producaoParaLancar({ pedidoId, numero: p.numero, data: p.dataEntrega, hora: p.janelaDe });
   }
-  function enviarPedido(pedidoId, itensEntrada, responsavelId, { unidadeId, ciente } = {}) {
+  function enviarPedido(pedidoId, itensEntrada, responsavelId, { unidadeId } = {}) {
     const atual = P.dados.pedidos.find((x) => x.id === pedidoId);
     const unidade = unidadeId !== undefined ? texto(unidadeId) : (atual && atual.unidadeId) || '';
-    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null && Number(i.quantidade) !== 0), pedidoId, { unidadeId: unidade, ciente });
-    if (plano.erro) return { erro: plano.erro, bloqueio: Boolean(plano.bloqueio), motor: plano.motor };
+    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null && Number(i.quantidade) !== 0), pedidoId, { unidadeId: unidade });
+    if (plano.erro) return { erro: plano.erro };
     const ok = P.transacao((d) => {
       const p = d.pedidos.find((x) => x.id === pedidoId);
       if (p.status !== 'rascunho') throw new Error('estado');
       p.itens = plano.itens;
-      p.unidadeId = unidade; p.motor = plano.motor; if (plano.ciente) p.ciente = plano.ciente;
+      p.unidadeId = unidade; p.motor = plano.motor;
       p.status = 'enviado';
       p.enviadoEm = S.agoraIso();
       p.eventos.push({ tipo: 'enviado', em: S.agoraIso(), por: responsavelId || p.responsavelId });
@@ -578,16 +565,16 @@
     return ok ? { ok: true } : erro('Este pedido já foi enviado ou não pôde ser salvo.');
   }
   /** Pedido extra (pelo celular, durante o dia): já vai enviado. Provisório: pedido separado (pergunta 5). */
-  function pedidoExtra({ dataEntrega, janelaDe, janelaAte, itens: itensEntrada, responsavelId, observacao, unidadeId = '', ciente = null }) {
+  function pedidoExtra({ dataEntrega, janelaDe, janelaAte, itens: itensEntrada, responsavelId, observacao, unidadeId = '' }) {
     if (!dataEntrega) return erro('Informe o dia.');
     if (!janelaDe || !janelaAte || janelaAte <= janelaDe) return erro('Informe a janela de demanda (de … até …).');
     if (!responsavelId) return erro('Escolha quem está pedindo.');
-    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null && Number(i.quantidade) !== 0), undefined, { unidadeId: texto(unidadeId), ciente });
-    if (plano.erro) return { erro: plano.erro, bloqueio: Boolean(plano.bloqueio), motor: plano.motor };
+    const plano = planejarItens(itensEntrada.filter((i) => i.quantidade != null && Number(i.quantidade) !== 0), undefined, { unidadeId: texto(unidadeId) });
+    if (plano.erro) return { erro: plano.erro };
     let id;
     const ok = P.transacao((d) => {
       id = S.novoId('pp');
-      const p = { id, numero: proximoNumero(d.pedidos), origem: 'extra', status: 'enviado', dataEntrega, janelaDe, janelaAte, responsavelId, unidadeId: texto(unidadeId), observacao: texto(observacao), itens: plano.itens, motor: plano.motor, ...(plano.ciente ? { ciente: plano.ciente } : {}), criadoEm: S.agoraIso(), enviadoEm: S.agoraIso(), eventos: [{ tipo: 'enviado', em: S.agoraIso(), por: responsavelId }] };
+      const p = { id, numero: proximoNumero(d.pedidos), origem: 'extra', status: 'enviado', dataEntrega, janelaDe, janelaAte, responsavelId, unidadeId: texto(unidadeId), observacao: texto(observacao), itens: plano.itens, motor: plano.motor, criadoEm: S.agoraIso(), enviadoEm: S.agoraIso(), eventos: [{ tipo: 'enviado', em: S.agoraIso(), por: responsavelId }] };
       d.pedidos.push(p);
       criarOrdens(d, p);
     });
@@ -649,14 +636,14 @@
    * põe a produção no saldo. Ingrediente sem conversão de unidade fica como pendência na ordem.
    */
   /**
-   * A ordem mexe no estoque? A de pedido segue o modelo gravado no item (o da unidade, P-71 F4); a de reposição e a de massa base, a
-   * configuração do produto; pedido antigo (sem o campo), a configuração.
+   * A ordem mexe no estoque? A de pedido segue o modelo gravado no item (o da unidade, P-71 F4); a de reposição e a de massa base, o que
+   * a Ficha diz (o base sempre com estoque); pedido antigo (sem o campo), a Ficha.
    */
   function ordemComEstoque(o, d = P.dados) {
     const ped = o.pedidoId && o.origem !== 'massa_base' ? d.pedidos.find((p) => p.id === o.pedidoId) : null;
     const item = ped && ped.itens.find((i) => i.produtoId === o.produtoId);
     if (item && typeof item.comEstoque === 'boolean') return item.comEstoque;
-    return Boolean((S.config(o.produtoId) || {}).comEstoque);
+    return comEstoquePadrao(o.produtoId);
   }
   function lancarEstoque() {
     for (const o of P.dados.ordens.filter((x) => x.status !== 'cancelada' && !x.estoqueLancado && D.situacaoOrdem(x) === 'pronta')) {
@@ -691,34 +678,28 @@
   function emReposicao(produtoId) {
     return P.dados.ordens.filter((o) => o.origem === 'reposicao' && o.produtoId === produtoId && o.status !== 'cancelada' && !o.estoqueLancado).reduce((s, o) => s + o.quantidade, 0);
   }
-  /** Produtos com estoque abaixo do mínimo (contando o livre e o que já está em reposição). */
+  /**
+   * Produtos finais com estoque (Ficha: modelo "estoque") abaixo do mínimo, contando o livre e o que já está em reposição. Só os que podem
+   * ser pedidos (ficha completa, RN02). O produto base não entra: a quantidade dele vem dos pedidos dos finais (P-72 resposta 1).
+   */
   function sugestoesReposicao() {
     // Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
-    return S.produzidos().filter(({ c, p }) => c.comEstoque && p.estoqueMin != null && p.estoqueMin !== '').map(({ c, p }) => {
+    return S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && !motivoSemPedido(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
       const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
-      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, c, p) };
+      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p) };
     }).filter((x) => x.quantidade > 0);
   }
-  function aprovarReposicao({ produtoId, quantidade, dataEntrega, janelaDe, janelaAte, responsavelId, ciente = null }) {
-    const c = S.config(produtoId);
-    if (!c || !c.comEstoque) return erro('Este produto não trabalha com estoque.');
-    const m = D.validarQuantidade(quantidade, c.formato, (S.produto(produtoId) || {}).unidade || 'un');
+  function aprovarReposicao({ produtoId, quantidade, dataEntrega, janelaDe, janelaAte, responsavelId }) {
+    const motivo = motivoSemPedido(produtoId);
+    if (motivo) return erro(motivo);
+    if (!comEstoquePadrao(produtoId)) return erro('Este produto não trabalha com estoque (Ficha do Produto: modelo de pedido).');
+    const m = D.validarQuantidade(quantidade, S.regra(produtoId));
     if (m) return erro(m);
     if (!S.fichaPadrao(produtoId)) return erro(S.nomeProduto(produtoId) + ' ainda não tem ficha técnica.');
     if (!dataEntrega) return erro('Informe o dia.');
     if (!janelaDe || !janelaAte || janelaAte <= janelaDe) return erro('Informe até quando precisa ficar pronto (de … até …).');
     if (!responsavelId) return erro('Escolha quem aprovou.');
-    // A reposição também passa pelo motor de ciclo (P-71): abaixo do mínimo da máquina, só com "estou ciente" de quem pode liberar.
-    const motor = motorDosItens([{ produtoId, quantidade }]);
-    let cienteGravado = null;
-    if (motor.bloqueios.length) {
-      if (!ciente) return { erro: 'Abaixo do mínimo da máquina: ' + motor.bloqueios.join(' ') + ' Ajuste a quantidade ou libere com "estou ciente".', bloqueio: true };
-      const quem = quemLibera();
-      if (!quem) return { erro: 'Só o administrador ou quem lança a produção pode liberar abaixo do mínimo da máquina.', bloqueio: true };
-      if (String(ciente.motivo || '').trim().length < 3) return { erro: 'Escreva o motivo para liberar abaixo do mínimo.', bloqueio: true };
-      cienteGravado = { ...quem, motivo: String(ciente.motivo).trim(), em: S.agoraIso(), bloqueios: motor.bloqueios };
-    }
-    return P.transacao((d) => { criarOrdem(d, { origem: 'reposicao', produtoId, quantidade, dataEntrega, janelaDe, janelaAte, aprovadoPor: responsavelId }); if (cienteGravado) d.ordens[d.ordens.length - 1].ciente = cienteGravado; }) ? { ok: true } : erro(NAO_SALVOU);
+    return P.transacao((d) => { criarOrdem(d, { origem: 'reposicao', produtoId, quantidade, dataEntrega, janelaDe, janelaAte, aprovadoPor: responsavelId }); }) ? { ok: true } : erro(NAO_SALVOU);
   }
 
   /* =================== Abastecimento e fechamento =================== */
@@ -741,7 +722,7 @@
     if (conf !== 'nenhuma' && !conferenteId) return erro('Este pedido tem conferência: escolha quem conferiu.');
     for (const i of p.itens) { const v = reais[i.produtoId]; if (!(v >= 0)) return erro('Informe quanto foi de ' + S.nomeProduto(i.produtoId) + ' (pode ser 0).'); }
     // Produto com estoque: o que foi para a loja sai do saldo do Compras (uma vez por pedido e produto).
-    const comEstoque = p.itens.filter((i) => (typeof i.comEstoque === 'boolean' ? i.comEstoque : (S.config(i.produtoId) || {}).comEstoque) && reais[i.produtoId] > 0
+    const comEstoque = p.itens.filter((i) => (typeof i.comEstoque === 'boolean' ? i.comEstoque : comEstoquePadrao(i.produtoId)) && reais[i.produtoId] > 0
       && !C().dados.movimentos.some((m) => m.tipo === 'saida_abastecimento' && m.producaoPedidoId === p.id && m.produtoId === i.produtoId));
     if (comEstoque.length && !C().transacao((d) => comEstoque.forEach((i) => {
       const prod = d.produtos.find((x) => x.id === i.produtoId);
@@ -787,7 +768,7 @@
     const msg = D.validarFechamento(itens);
     if (msg) return erro(msg);
     // Decisão do Zé (05/11): a sobra de produto com estoque volta para o saldo; o descarte só fica registrado.
-    const voltam = p.itens.map((i, k) => ({ i, sobra: itens[k].sobra || 0 })).filter(({ i, sobra }) => sobra > 0 && (typeof i.comEstoque === 'boolean' ? i.comEstoque : (S.config(i.produtoId) || {}).comEstoque)
+    const voltam = p.itens.map((i, k) => ({ i, sobra: itens[k].sobra || 0 })).filter(({ i, sobra }) => sobra > 0 && (typeof i.comEstoque === 'boolean' ? i.comEstoque : comEstoquePadrao(i.produtoId))
       && !C().dados.movimentos.some((m) => m.tipo === 'sobra_retorno' && m.producaoPedidoId === p.id && m.produtoId === i.produtoId));
     if (voltam.length && !C().transacao((d) => voltam.forEach(({ i, sobra }) => {
       const prod = d.produtos.find((x) => x.id === i.produtoId);
@@ -919,7 +900,7 @@
     if (!(q > 0)) return null;
     const par = S.parametros();
     const cu = window.CicluzComprasServico.custoUnitario;
-    const plano = D.planoDaFicha(ficha, q, S.bem, { formato: (S.config(ficha.produtoId) || {}).formato, bens: S.patrimonio.dados.bens });
+    const plano = D.planoDaFicha(ficha, q, S.bem, { formato: D.formatoDaRegra(S.regra(ficha.produtoId)), bens: S.patrimonio.dados.bens });
     const r = D.custoDoPlano(plano, {
       custoIngrediente: (x) => { const prod = S.produto(x.produtoId); const conv = D.converter(x.quantidade, x.unidade, prod); const c = prod ? cu(prod) : 0; return conv == null || !(c > 0) ? null : conv * c; },
       custoMinuto: (rec) => { const cg = S.cargo(rec.cargoKey, rec.cargoNome); return cg ? D.custoMinuto(cg.salario, par) : null; },
@@ -937,13 +918,13 @@
   };
 
   window.CicluzProducaoServico = {
-    motorDosItens, previaDoMotor, quemLibera, cronogramaDoDia,
+    motorDosItens, previaDoMotor, motivoSemPedido, cronogramaDoDia,
     salvarLocalProducao: contar('producao:salvar-local', salvarLocalProducao), excluirLocalProducao, usosDoLocalProducao,
     salvarRegrasVinculo: contar('producao:regras-vinculo', salvarRegrasVinculo), regrasVinculo, salvarEquipe: contar('producao:equipe', salvarEquipe),
     salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
     gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,
-    salvarConfig: contar('producao:configurar-produto', salvarConfig), desligarProducao,
+    salvarConfig: contar('producao:configurar-produto', salvarConfig),
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
