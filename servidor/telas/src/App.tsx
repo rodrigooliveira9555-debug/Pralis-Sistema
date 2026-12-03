@@ -4,6 +4,8 @@ import { Fichas } from "./paginas/Fichas";
 import { Inicio } from "./paginas/Inicio";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { Produtos } from "./paginas/Produtos";
+import { ProducaoProduto } from "./paginas/ProducaoProduto";
+import { EstoquesHorario } from "./paginas/EstoquesHorario";
 import { TiposProcesso } from "./paginas/TiposProcesso";
 import { ProvedorSessao } from "./sessao/sessao";
 
@@ -13,6 +15,8 @@ const ROTAS: Record<string, ComponentType> = {
   "tipos-processo": TiposProcesso,
   fichas: Fichas,
   produtos: Produtos,
+  "producao-produto": ProducaoProduto,
+  "estoques-horario": EstoquesHorario,
 };
 
 export function App() {

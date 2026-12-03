@@ -220,6 +220,26 @@
   - **Histórico de nomes:** gravado pelo servidor no próprio produto (`dados.historicoNomes`, com quem e quando); o que estava em
     `cicluz-compras-v1 › historicoNomes` fica lá e a tela mostra os dois juntos.
   - **Leitura:** `GET /api/documentos?chaves=a,b` devolve só esses documentos (grupos, árvore de locais, Compras).
+  - **Ações de tela da Agenda:** `produtos:cadastrar|alterar|excluir|ativar` (com o grupo) e `producao:configurar-produto` são contadas pelo
+    SERVIDOR ao gravar (antes, pela tela). `produtos-api.js` não conta mais.
+- **MER - Produção do Produto no servidor (03/12/2026, migration `0028_produtos_producao`, SQL aprovado pelo Zé):**
+  - Tabela `produtos_producao` `{ produto, local_producao_id, local_estoque_id, conferencia ('nenhuma'|'1'|'2'), por_unidade jsonb, versao }`.
+  - **Cópia única** de `cicluz-producao-v1 › produtos[]` para a tabela (só o produto que ainda não tem a linha), feita ao ler o resumo. O
+    documento fica como estava, sem uso.
+  - Leitura: vem em `GET /api/fichas/resumo` (`regra.producao`, `regra.versaoProducao`); a Produção do site usa `S.config(id)` = isso.
+    Gravação: `PUT /api/fichas/item/:id/producao` `{ producao, versao }` (cozinha conferida em `locaisProducao` do documento; unidades
+    conferidas em `cicluz-compras-v1 › empresas`).
+  - Tela: React `/novo/producao-produto`. **Saiu** `dist/producao/telas-produtos.js` e o `salvarConfig` do serviço.
+- **Estoques de horário (03/12/2026, migration `0029_estoques_horario`, SQL aprovado pelo Zé; documento da Ficha 8.3):**
+  - `estoques_horario` (EH.01 nome único, EH.02 janela, EH.03 forma automático|manual, EH.06 sobra próximo|reaproveitamento|perda, ativo).
+  - `produtos_estoques_horario` (E1.32): quais estoques atendem o produto, com `quantidade_padrao` (EH.04, obrigatória no automático e
+    dentro do mínimo/múltiplos) e `horario_limite` (EH.05, manual enquanto a ficha não tem o tempo de processo). Janelas do mesmo
+    produto não se cruzam (servidor). Gravado pela Ficha (`estoquesHorario` na Etapa 1, só no modelo 3).
+  - API `/api/estoques-horario` (listar, criar, editar); tela React `/novo/estoques-horario` (cartão "MER - Estoques de Horário" em
+    Cadastros Geral Produção). O resumo da Produção leva `regra.estoquesHorario`.
+  - **Ainda não existe a operação do dia** (pedido do gerente, a loja puxando pelo celular do setor, o saldo do estoque, a regra da
+    sobra no fim da janela, o pedido automático diário): depende das respostas do Rodrigo (doc 11). Até lá, o motor trata o modelo
+    3 como "sem estoque".
   - **Produção lendo a Ficha (passo 5, 02/12/2026, sem migração):** a regra de pedido é lida do servidor, `GET /api/fichas/resumo`
     (`RegraDoResumo`, `servidor/shared/src/ficha.ts`), por `dist/producao/fichas-api.js` (`window.CicluzFichasApi`). O resumo fica
     guardado no aparelho em `cicluz-fichas-resumo-v1` (`{ em, regras: [...] }`, localStorage, NÃO sincronizado; sem internet vale o

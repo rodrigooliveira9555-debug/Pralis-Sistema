@@ -66,7 +66,7 @@ const criarPao = (p) => p.evaluate(() => CicluzComprasDados.transacao((d) => {
  */
 const CHAVE_REGRAS = 'cicluz-fichas-resumo-v1';
 const regraTeste = (x) => ({ nome: 'PÃO DE SAL', papel: 'final', situacaoFicha: 'completa', montagem: false, baseDoEstoque: null, baseProdutoId: null, equipamentoId: null, unidade: 'un',
-  minimo: null, multiplo: false, maximo: null, utensilioPadraoId: null, porUtensilio: null, utensiliosPorCiclo: null, capacidadeHora: null, modelo: 'estoque', modoEstoque: null, ...x });
+  minimo: null, multiplo: false, maximo: null, utensilioPadraoId: null, porUtensilio: null, utensiliosPorCiclo: null, capacidadeHora: null, modelo: 'estoque', modoEstoque: null, producao: null, versaoProducao: null, estoquesHorario: [], ...x });
 const gravarRegras = (p, regras) => p.evaluate(([k, r]) => { localStorage.setItem(k, JSON.stringify({ em: new Date().toISOString(), regras: r })); document.dispatchEvent(new CustomEvent('cicluz-producao-mudou')); }, [CHAVE_REGRAS, regras]);
 const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   const c = JSON.parse(localStorage.getItem(k)); c.regras = c.regras.map((r) => (r.produtoId === id ? { ...r, ...m } : r));
@@ -84,9 +84,9 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   c = await cardsDe('Relatórios');
   ok(c === 'MER - Mercadorias|MER - Pedidos|MER - Produção', 'Relatórios de Mercadorias com MER - Produção: ' + c);
   c = await cardsDe('Cadastros Geral Produção');
-  ok(c === 'MER - Ficha do Produto|MER - Produção do Produto|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
+  ok(c === 'MER - Ficha do Produto|MER - Produção do Produto|MER - Estoques de Horário|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
   ok((await p.locator('#sector-content .section-card', { hasText: 'MER - Produção do Produto' }).textContent()).includes('Cozinha, local do estoque, conferência e por unidade'), 'O cartão antigo virou MER - Produção do Produto, só com os extras');
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Produção do Produto', 'produtos'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Parâmetros de Custo', 'custos'], ['Cadastros Geral Produção', 'MER - Locais de Produção', 'locais']]) {
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Parâmetros de Custo', 'custos'], ['Cadastros Geral Produção', 'MER - Locais de Produção', 'locais']]) {
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
     const tela = p.locator('#producao-' + id);
@@ -234,33 +234,24 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   masseira = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens[0]);
   ok(masseira.audio === null && masseira.revisao === null && masseira.pecas.length === 1, 'Descartar o áudio e desligar a manutenção periódica tiram os dois do bem; a peça fica');
 
-  // MER - Produção do Produto (02/12/2026): o fabricado nasce na Ficha do Produto; aqui só cozinha, local do estoque, conferência e por unidade.
-  // Configuração de antes da Ficha, com os campos que saíram (formato, sem estoque, produção máxima 54): fica guardada no documento, sem uso.
-  await p.evaluate((u) => CicluzProducaoDados.producao.transacao((x) => { x.produtos.push({ produtoId: 'p-pao-teste', processoPrincipal: 'assar', formato: { utensilioId: u, colunas: 6, linhas: 6, exatidao: 'exato', aceitaMeia: true }, comEstoque: false, producaoMax: 54, gerarComPedidos: false, conferencia: 'nenhuma', ativo: true }); }), assadeiraId);
-  await p.evaluate(() => CicluzProducao.abrir('produtos'));
-  ok(await p.locator('#producao-produtos [aria-label="Ligar produto à produção"], #producao-produtos [title="Ligar produto à produção"]').count() === 0, 'Sem "+" para ligar produto: o fabricado nasce na Ficha do Produto');
-  ok((await p.locator('#producao-produtos').textContent()).includes('Nenhum produto com a Etapa 1 da Ficha do Produto'), 'Fabricado sem a Etapa 1 não aparece (mesmo com a configuração antiga)');
-  ok((await p.locator('#producao-produtos a', { hasText: 'Abrir a Ficha do Produto' }).getAttribute('href')).startsWith('/novo/fichas?volta='), 'Nota com o link para a Ficha do Produto (tela nova)');
-  ok((await p.evaluate(() => CicluzProducaoServico.salvarConfig({ produtoId: 'p-pao-teste', conferencia: '1' }).erro || '')).includes('Faça a Etapa 1'), 'Sem a Etapa 1, a Produção do Produto não grava');
-  // A Etapa 1 feita na Ficha: o resumo do servidor chega com a regra (aqui gravado no aparelho, ficha ainda pendente).
+  // MER - Produção do Produto e Estoques de Horário (03/12/2026): telas novas (React), com os dados no servidor. Os cartões levam até elas
+  // (a ida é barrada aqui, com 204, para o teste seguir nesta página).
+  for (const [titulo, caminho] of [['MER - Produção do Produto', '/novo/producao-produto?volta='], ['MER - Estoques de Horário', '/novo/estoques-horario?volta=']]) {
+    await p.evaluate(() => menuBack(3, 'Cadastros Geral Produção')());
+    await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
+    const [pedido] = await Promise.all([p.waitForRequest((r) => r.url().includes(caminho), { timeout: 15000 }), p.locator('#sector-content .section-card', { hasText: titulo }).click()]);
+    await p.unroute('**/novo/**');
+    ok(Boolean(pedido), titulo + ' abre a tela nova, com a volta para cá');
+  }
+  // Configuração de antes (documento da Produção, com os campos que saíram): copiada uma vez para o servidor e guardada sem uso aqui.
+  await p.evaluate((u) => CicluzProducaoDados.producao.transacao((x) => { x.produtos.push({ produtoId: 'p-pao-teste', processoPrincipal: 'assar', formato: { utensilioId: u, colunas: 6, linhas: 6, exatidao: 'exato', aceitaMeia: true }, comEstoque: false, producaoMax: 54, gerarComPedidos: false, conferencia: '2', ativo: true }); }), assadeiraId);
+  ok(await p.evaluate(() => CicluzProducaoDados.config('p-pao-teste') === undefined), 'A Produção não lê mais a configuração do documento: sem a Etapa 1, não há configuração');
+  // A Etapa 1 feita na Ficha: o resumo do servidor chega com a regra e a Produção do Produto (aqui gravado no aparelho, ficha pendente).
   await p.evaluate(() => CicluzComprasDados.transacao((x) => { const pr = x.produtos.find((y) => y.id === 'p-pao-teste'); pr.estoqueMin = 36; pr.estoqueMax = 216; }));
-  await gravarRegras(p, [regraTeste({ produtoId: 'p-pao-teste', situacaoFicha: 'pendente', minimo: 18, multiplo: true, utensilioPadraoId: assadeiraId, porUtensilio: 36, equipamentoId: masseiraId, utensiliosPorCiclo: 4 })]);
-  const linhaPao = p.locator('#producao-produtos .compras-linha', { hasText: 'PÃO DE SAL' });
-  const detalhePao = await linhaPao.textContent();
-  ok(detalhePao.includes('mínimo 18 un, em múltiplos') && detalhePao.includes('ASSADEIRA 58X68 (6 TIRAS) com 36 un') && detalhePao.includes('Pede ao estoque') && detalhePao.includes('Ficha pendente'), 'A lista mostra, só para ler, a regra da Ficha e a situação: ' + detalhePao);
-  ok((await linhaPao.locator('a', { hasText: 'Abrir a Ficha' }).getAttribute('href')).startsWith('/novo/fichas/p-pao-teste?volta='), '"Abrir a Ficha" leva à Ficha deste produto');
-  await linhaPao.getByRole('button', { name: 'Editar' }).click();
-  d = dialogo(p);
-  for (const rotulo of ['Produto *', 'Principal processo', 'Utensílio *', 'Quantos na largura *', 'Exatidão', 'Produção máxima por pedido']) ok(await d.getByLabel(rotulo, { exact: true }).count() === 0, 'A Produção do Produto não pergunta o que a Ficha já tem: ' + rotulo);
-  const textoForm = await d.textContent();
-  ok(!textoForm.includes('Este produto tem estoque?') && !textoForm.includes('Produzir esta massa junto') && !textoForm.includes('Desligar da produção') && !textoForm.includes('meia'), 'Sem "tem estoque?", sem massa junto com os pedidos e sem desligar da produção');
-  ok(textoForm.includes('Estoque mínimo 36') && textoForm.includes('máximo 216') && textoForm.includes('falta a ficha técnica'), 'Mostra, só para ler, o mínimo e o máximo do produto e o motivo da ficha pendente');
-  ok(await d.getByLabel('Local de produção', { exact: true }).count() === 1 && await d.getByLabel('Precisa de conferência no recebimento?', { exact: true }).count() === 1 && await d.getByRole('button', { name: 'Local do estoque' }).count() === 1, 'Edita só os extras: local de produção, local do estoque e conferência');
-  await d.getByLabel('Precisa de conferência no recebimento?', { exact: true }).selectOption('nenhuma');
-  await salvar(p); await fechado(p);
+  await gravarRegras(p, [regraTeste({ produtoId: 'p-pao-teste', situacaoFicha: 'pendente', minimo: 18, multiplo: true, utensilioPadraoId: assadeiraId, porUtensilio: 36, equipamentoId: masseiraId, utensiliosPorCiclo: 4, producao: { localProducaoId: null, localEstoqueId: null, conferencia: 'nenhuma', porUnidade: {} } })]);
+  ok(await p.evaluate(() => CicluzProducaoDados.config('p-pao-teste').conferencia === 'nenhuma'), 'A Produção lê a Produção do Produto do resumo do servidor');
   let dados = await prod(p);
-  ok(dados.produtos.length === 1 && dados.produtos[0].conferencia === 'nenhuma' && dados.produtos[0].localProducaoId === '' && dados.produtos[0].formato.colunas === 6 && dados.produtos[0].producaoMax === 54 && dados.produtos[0].comEstoque === false && !('estoqueMin' in dados.produtos[0]), 'Salvar grava só os extras; os campos antigos ficam no documento como estavam (sem apagar)');
-
+  ok(dados.produtos.length === 1 && dados.produtos[0].formato.colunas === 6 && dados.produtos[0].producaoMax === 54 && dados.produtos[0].conferencia === '2', 'A configuração antiga fica no documento como estava (sem apagar)');
   // Ficha técnica pela interface
   await p.evaluate(() => CicluzProducao.abrir('fichas', 'p-pao-teste'));
   ok(await p.locator('#producao-fichas.show').count() === 1 && (await p.locator('#producao-fichas').textContent()).includes('Ficha do Produto: pedido em múltiplos de 18 un · ASSADEIRA 58X68 (6 TIRAS) com 36 un'), 'As fichas técnicas mostram como se pede, pela Ficha do Produto');
@@ -357,12 +348,9 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await dialogo(p).getByLabel('Empresa do mesmo grupo', { exact: true }).selectOption('transferencia');
   await salvar(p); await fechado(p);
   ok((await prod(p)).parametros.regrasVinculo.grupo === 'transferencia', 'Regra por vínculo gravada');
-  // O produto diz onde é produzido.
-  await p.evaluate(() => CicluzProducao.abrir('produtos'));
-  await p.locator('#producao-produtos button', { hasText: 'Editar' }).first().click();
-  await dialogo(p).getByLabel('Local de produção', { exact: true }).selectOption({ label: 'Cozinha Central' });
-  await salvar(p); await fechado(p);
-  ok((await prod(p)).produtos[0].localProducaoId === lp.id && (await p.locator('#producao-produtos .compras-linha').first().textContent()).includes('feito em Cozinha Central'), 'Produto ligado ao local de produção');
+  // O produto diz onde é produzido (gravado pela tela nova no servidor; chega no resumo da Ficha).
+  await mudarRegra(p, 'p-pao-teste', { producao: { localProducaoId: lp.id, localEstoqueId: null, conferencia: 'nenhuma', porUnidade: {} } });
+  ok(await p.evaluate((id) => CicluzProducaoDados.config('p-pao-teste').localProducaoId === id, lp.id), 'Produto ligado ao local de produção');
   await p.evaluate(() => CicluzProducao.abrir('locais'));
   await p.locator('#producao-locais .compras-linha', { hasText: 'Cozinha Central' }).locator('.compras-acoes-seta, [aria-label*="Mostrar ações"]').first().click().catch(() => {});
   const r = await p.evaluate((id) => CicluzProducaoServico.excluirLocalProducao(id), lp.id);
@@ -606,32 +594,30 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
     const hoje = S.hojeIso(); const saldo = () => S.produto('p-pao-teste').saldo;
     const regras0 = localStorage.getItem(k);
     // O modelo de pedido (com ou sem estoque) vem da Ficha do Produto; o que muda por unidade fica na Produção do Produto.
-    const modelo = (m) => { const c = JSON.parse(regras0); c.regras = c.regras.map((x) => (x.produtoId === 'p-pao-teste' ? { ...x, modelo: m } : x)); localStorage.setItem(k, JSON.stringify(c)); };
+    // A Produção do Produto chega do servidor no resumo da Ficha (regra.producao): aqui gravada no aparelho junto com o modelo.
+    const modelo = (m, conferencia = 'nenhuma', porUnidade = {}) => { const c = JSON.parse(regras0); c.regras = c.regras.map((x) => (x.produtoId === 'p-pao-teste' ? { ...x, modelo: m, producao: { localProducaoId: null, localEstoqueId: null, conferencia, porUnidade } } : x)); localStorage.setItem(k, JSON.stringify(c)); };
     const concluir = (id) => { const o = P.dados.ordens.find((x) => x.pedidoId === id && x.origem !== 'massa_base'); o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir')); SV.lancarEstoque(); };
     const out = {};
     // 1a) Ficha "pede ao estoque", unidade "direto da produção": o saldo não muda no fim (nada entra, nada sai).
-    modelo('estoque'); SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma', porUnidade: { 'emp-m': { comEstoque: false, conferencia: '' } } });
+    modelo('estoque', 'nenhuma', { 'emp-m': { comEstoque: false, conferencia: '' } });
     C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 10; });
     let r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '20:00', janelaAte: '21:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     out.erro1 = r.erro || '';
     concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
     out.saldo1 = saldo();
     // 1b) Ficha "direto da produção", unidade "sai do estoque": o que entra pela ordem é o que sai no abastecimento.
-    modelo('direto'); SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma', porUnidade: { 'emp-m': { comEstoque: true, conferencia: '' } } });
+    modelo('direto', 'nenhuma', { 'emp-m': { comEstoque: true, conferencia: '' } });
     C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
     r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '21:00', janelaAte: '22:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
     out.saldo2 = saldo();
     // 2) A prévia desconta o estoque livre como o envio: 36 livres em 72 pedidos = produzir 36 (2,34 kg) em vez de 72 (4,68 kg).
-    modelo('estoque'); SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma', porUnidade: {} });
+    modelo('estoque');
     { const reservadoHoje = saldo() - SV.estoqueLivre('p-pao-teste'); C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 36 + reservadoHoje; }); out.livre = SV.estoqueLivre('p-pao-teste'); }
     out.previa = SV.previaDoMotor([{ produtoId: 'p-pao-teste', quantidade: 72 }], { unidadeId: 'emp-m' }).grupos[0].kg;
     out.semEstoque = SV.motorDosItens([{ produtoId: 'p-pao-teste', quantidade: 72 }]).grupos[0].kg;
-    // 3) A Produção do Produto grava só os extras: o que vier a mais (formato, estoque, produção máxima, massa junto) é ignorado.
-    const antes = structuredClone(S.config('p-pao-teste'));
-    SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma', porUnidade: {}, comEstoque: true, producaoMax: 18, formato: null, gerarComPedidos: true, ativo: false });
-    const depois = S.config('p-pao-teste');
-    out.soExtras = ['comEstoque', 'producaoMax', 'formato', 'gerarComPedidos', 'ativo'].every((c) => JSON.stringify(depois[c]) === JSON.stringify(antes[c]));
+    // 3) A Produção do Produto não grava mais pelo site (a tela nova grava no servidor): só os extras chegam na configuração.
+    out.soExtras = typeof SV.salvarConfig === 'undefined' && Object.keys(S.config('p-pao-teste')).sort().join() === 'conferencia,localEstoqueId,localProducaoId,porUnidade,produtoId';
     out.saiu = ['desligarProducao', 'quemLibera'].filter((f) => f in SV);
     localStorage.setItem(k, regras0);
     return out;
@@ -639,14 +625,13 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(rev.erro1 === '' && rev.saldo1 === 10, 'Unidade "direto da produção": o estoque termina igual (nada fantasma): ' + JSON.stringify(rev));
   ok(rev.saldo2 === 0, 'Ficha "direto" com a unidade "sai do estoque": o que entra é o que sai (saldo 0)');
   ok(rev.previa === 2.34 && rev.semEstoque === 4.68, 'A prévia do motor desconta o estoque livre, como o envio');
-  ok(rev.soExtras, 'A Produção do Produto grava só os extras (o resto vem da Ficha)');
+  ok(rev.soExtras, 'A Produção do Produto não grava pelo site e só traz os extras (o resto vem da Ficha)');
   ok(rev.saiu.length === 0, 'Saíram "desligar da produção" e "quem libera" (estou ciente): ' + rev.saiu.join(', '));
 
   /* ---------- 2) Conferência em 2 etapas ---------- */
-  await mudarRegra(p, 'p-pao-teste', { modelo: 'direto' });
+  await mudarRegra(p, 'p-pao-teste', { modelo: 'direto', producao: { localProducaoId: null, localEstoqueId: null, conferencia: '2', porUnidade: {} } });
   const r2 = await p.evaluate(() => {
     const SV = CicluzProducaoServico;
-    SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: '2', porUnidade: {} });
     const hoje = CicluzProducaoDados.hojeIso();
     const { id } = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '10:00', janelaAte: '12:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-jose', unidadeId: 'emp-m' });
     const o = CicluzProducaoDados.producao.dados.ordens.find((x) => x.pedidoId === id);
@@ -703,8 +688,8 @@ async function semear(p) {
     const b = SV.salvarBem({ nome: 'Assadeira 58x68', categoria: 'utensilio', medidas: { largura: 58, comprimento: 68 } });
     const m = SV.salvarBem({ nome: 'Masseira 40 kg', categoria: 'maquina', capacidade: { valor: 40, unidade: 'KG' }, energia: 'eletrica', consumoHora: 3 });
     // Regra da Ficha do Produto (resumo do servidor guardado no aparelho): pedido de 18 em 18, assadeira com 36, 2 assadeiras por ciclo.
-    localStorage.setItem(k, JSON.stringify({ em: new Date().toISOString(), regras: [{ ...base, produtoId: 'p-pao-teste', minimo: 18, multiplo: true, utensilioPadraoId: b.id, porUtensilio: 36, equipamentoId: m.id, utensiliosPorCiclo: 2 }] }));
-    SV.salvarConfig({ produtoId: 'p-pao-teste', conferencia: 'nenhuma' });
+    // A Produção do Produto (sem conferência) vem junto no resumo, como o servidor manda.
+    localStorage.setItem(k, JSON.stringify({ em: new Date().toISOString(), regras: [{ ...base, produtoId: 'p-pao-teste', minimo: 18, multiplo: true, utensilioPadraoId: b.id, porUtensilio: 36, equipamentoId: m.id, utensiliosPorCiclo: 2, producao: { localProducaoId: null, localEstoqueId: null, conferencia: 'nenhuma', porUnidade: {} } }] }));
     SV.salvarFicha({ produtoId: 'p-pao-teste', nome: 'Do zero', quantidadeBase: 36, etapas: [
       { processo: 'pre-pesar', ingredientes: [{ produtoId: 'p-farinha', quantidade: 5, unidade: 'KG' }], recursos: [{ patrimonioId: '', tempoMin: 15, acompanhamento: 1, nivel: 'ajudante' }] },
       { processo: 'misturar', ingredientes: [], recursos: [{ patrimonioId: m.id, tempoMin: 20, acompanhamento: 0 }] },
@@ -713,7 +698,8 @@ async function semear(p) {
     SV.pedidoExtra({ dataEntrega: CicluzProducaoDados.hojeIso(), janelaDe: '06:00', janelaAte: '08:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 54 }], responsavelId: 'conta-jose', observacao: 'Teste' });
   }, [CHAVE_REGRAS, regraTeste({})]);
 }
-const telas = ['patrimonio', 'produtos', 'fichas', 'custos', 'locais', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
+// MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
+const telas = ['patrimonio', 'fichas', 'custos', 'locais', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');

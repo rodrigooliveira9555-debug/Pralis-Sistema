@@ -892,6 +892,29 @@ label.botao {
   margin: 0;
 }
 
+/* Etiqueta de situação na linha da lista (ex.: Ficha completa / pendente) */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.etiqueta-ok {
+  border-color: var(--sucesso);
+  color: var(--sucesso);
+}
+
+.etiqueta-alerta {
+  border-color: var(--alerta);
+  color: var(--alerta);
+}
+
 .leitor-video {
   width: 100%;
   border-radius: 10px;
