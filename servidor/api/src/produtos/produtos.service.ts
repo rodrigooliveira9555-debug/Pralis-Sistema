@@ -3,6 +3,7 @@ import {
   DADOS_DO_S2,
   PERMISSAO_EDITAR_PRODUTOS,
   PERMISSAO_VER_PRODUTOS,
+  ProdutoRegras,
   CAMPOS_DA_FICHA,
   aceitaPromocao,
   casarGrupo,
@@ -161,13 +162,26 @@ const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 
 const NASCE_NA_FICHA = "O produto fabricado nasce na Ficha do Produto (Saídas · Mercadorias › Cadastros Geral Produção › MER - Ficha do Produto).";
 type Classe = { tipo: string; origem: string; papelProducao: string | null };
 
-/** Promoção só onde vale (revenda ou fabricado final) e local de venda só no que é vendido (o base não é). */
+/**
+ * Regras do cadastro conferidas também aqui (antes só a tela conferia), com a mesma fonte da tela (ProdutoRegras): promoção só
+ * onde vale (revenda ou fabricado final) e sem sobreposição; local de venda só no que é vendido (o base não é); balança com validade;
+ * estoque mínimo e máximo pela embalagem (no fabricado, o estoque é da Ficha, que confere o dela).
+ */
 function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined) {
   const promocoes = dados["promocoes"];
-  if (Array.isArray(promocoes) && promocoes.length && !aceitaPromocao(c)) {
-    throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
+  if (Array.isArray(promocoes) && promocoes.length) {
+    if (!aceitaPromocao(c)) throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
+    const erro = ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
+    if (erro) throw invalido(erro, "promocoes");
   }
   if (locaisVendaIds?.length && !ehVendido(c)) throw invalido("O produto base não é vendido: não tem local de venda.", "locaisVendaIds");
+  const balanca = ProdutoRegras.validarBalanca({ pesavel: dados["pesavel"], validadeBalanca: dados["validadeBalanca"] })[0];
+  if (balanca) throw invalido(balanca, "validadeBalanca");
+  if (c.origem !== "fabricado") {
+    const numero = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
+    const estoque = ProdutoRegras.validarEstoquePorEmbalagem({ quantidadeCaixa: numero(dados["qtdEmbalagem"]), estoqueMin: numero(dados["estoqueMin"]), estoqueMax: numero(dados["estoqueMax"]) })[0];
+    if (estoque) throw invalido(estoque.mensagem, estoque.campo);
+  }
 }
 
 /** Os locais novos na lista têm de ser balcões ou vitrines do Patrimônio em uso; os que o produto já tinha continuam valendo. */

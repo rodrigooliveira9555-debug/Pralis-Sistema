@@ -119,6 +119,15 @@ describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de pr
     expect([excluir.statusCode, excluir.json().code, excluir.json().title]).toEqual([409, "BEM_EM_USO", "Este bem é local de venda de: ÁGUA. Inative-o em vez de excluir."]);
   });
 
+  it("o servidor confere as regras do cadastro com a mesma fonte da tela: promoções sobrepostas, balança e estoque pela embalagem", async () => {
+    const { chamar } = await loja();
+    const novo = { nome: "LEITE", descricao: "LEITE", tipo: "revenda", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g3" };
+    expect((await chamar("POST", "/produtos", { ...novo, dados: { promocoes: [PROMO, PROMO] } })).json().title).toBe("Promoções 1 e 2 se sobrepõem no mesmo dia e horário.");
+    expect((await chamar("POST", "/produtos", { ...novo, dados: { pesavel: true } })).json().title).toBe("Informe a validade da balança em dias (0 a 999).");
+    expect((await chamar("POST", "/produtos", { ...novo, dados: { qtdEmbalagem: 12, estoqueMin: 10, estoqueMax: 48 } })).json().title).toMatch(/não pode ser menor que a Qt. embalagem \(12\)/);
+    expect((await chamar("POST", "/produtos", { ...novo, dados: { qtdEmbalagem: 12, estoqueMin: 12, estoqueMax: 48, pesavel: true, validadeBalanca: 15, promocoes: [PROMO] } })).statusCode).toBe(201);
+  });
+
   it("outra empresa não usa os balcões desta nem vê os locais dela", async () => {
     const a = await loja();
     const b = await loja();
