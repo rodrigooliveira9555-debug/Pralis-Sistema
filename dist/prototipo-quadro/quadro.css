@@ -1,0 +1,253 @@
+/* Protótipo visual do Quadro de Tarefas. Não faz parte do produto: não entra no menu nem no deploy.
+   Sem rolagem interna: a página rola e só ela. Acima de 960 px o quadro é uma tabela; abaixo, cada tela vira um cartão. */
+:root{
+  --fundo:#f7f7f8;--superficie:#fff;--tinta:#27272a;--tinta-suave:#606066;--tinta-leve:#a2a0aa;
+  --borda:#e4e4e7;--borda-forte:#d4d4d8;--roxo:#7c3aed;--roxo-fundo:#f1ebfd;
+  --ok:#15803d;--ok-fundo:#e6f4ea;--atencao:#b45309;--atencao-fundo:#fdf1dc;--erro:#b91c1c;--erro-fundo:#fdeaea;
+  --neutro-fundo:#f0f0f2;--raio:12px;--campo:42px;--h-topo:53px;
+  --faixa:color-mix(in srgb,var(--roxo) 9%,transparent);
+  --fonte:Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  color-scheme:light
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-tema="claro"]){
+    --fundo:#17161b;--superficie:#201f26;--tinta:#f4f4f5;--tinta-suave:#d4d4d8;--tinta-leve:#9896a1;
+    --borda:#33323b;--borda-forte:#4a4953;--roxo:#a78bfa;--roxo-fundo:#2c2540;
+    --ok:#4ade80;--ok-fundo:#17301f;--atencao:#fbbf24;--atencao-fundo:#352a12;--erro:#f87171;--erro-fundo:#3a1b1b;
+    --neutro-fundo:#2a2931;color-scheme:dark
+  }
+}
+:root[data-tema="escuro"]{
+  --fundo:#17161b;--superficie:#201f26;--tinta:#f4f4f5;--tinta-suave:#d4d4d8;--tinta-leve:#9896a1;
+  --borda:#33323b;--borda-forte:#4a4953;--roxo:#a78bfa;--roxo-fundo:#2c2540;
+  --ok:#4ade80;--ok-fundo:#17301f;--atencao:#fbbf24;--atencao-fundo:#352a12;--erro:#f87171;--erro-fundo:#3a1b1b;
+  --neutro-fundo:#2a2931;color-scheme:dark
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:400 14px/18px var(--fonte)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--roxo);outline-offset:2px}
+
+/* Topo */
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;min-height:var(--h-topo);background:var(--superficie);border-bottom:1px solid var(--borda);position:sticky;top:0;z-index:5}
+.topo-marca{display:flex;align-items:center;gap:10px;min-width:0}
+.marca-sigla{display:grid;place-items:center;width:30px;height:30px;border-radius:26%;background:var(--roxo);color:#fff;font-weight:700}
+.marca-texto{display:flex;flex-direction:column;min-width:0}
+.marca-texto strong{font-size:14px;line-height:16px;letter-spacing:.04em}
+.marca-texto small{font-size:11px;line-height:13px;color:var(--tinta-suave)}
+.tema{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--borda-forte);border-radius:50%;background:transparent;padding:0}
+.tema svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Página */
+.tela{max-width:1100px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.aviso{padding:10px 12px;border:1px dashed var(--borda-forte);border-radius:var(--raio);background:var(--superficie);font-size:12px;line-height:17px;color:var(--tinta-suave)}
+.aviso strong{color:var(--tinta)}
+.aviso-simula{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.aviso-simula .btn-acao{min-height:32px}
+.cabeca .trilha{margin:0;font-size:11px;line-height:14px;color:var(--tinta-suave);text-transform:uppercase;letter-spacing:.06em}
+.cabeca h1{margin:2px 0 0;font-size:16px;line-height:20px;font-weight:600}
+.cabeca .sub{margin:2px 0 0;font-size:11px;line-height:14px;color:var(--tinta-suave)}
+
+/* Abas */
+.abas{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.abas button{flex:0 0 auto;min-height:var(--campo);padding:0 16px;border:1px solid var(--borda-forte);border-radius:999px;background:var(--superficie);font-weight:600;font-size:12px}
+.abas button[aria-selected="true"]{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.painel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.painel[hidden]{display:none}
+
+/* Quadros (overflow:clip mantém os cantos e deixa o cabeçalho da tabela preso ao rolar a página) */
+.quadro{background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);overflow:hidden;overflow:clip;min-width:0}
+.quadro-titulo{margin:0;padding:12px 14px;font-size:14px;line-height:20px;font-weight:600;border-bottom:1px solid var(--borda)}
+.quadro-nota{margin:0;padding:10px 14px;font-size:11px;line-height:16px;color:var(--tinta-suave);border-top:1px solid var(--borda)}
+.fases-texto{margin:0;padding:10px 14px;font-size:12px;line-height:18px;color:var(--tinta-suave)}
+.suave{color:var(--tinta-suave)}
+.vazio{padding:20px 14px;text-align:center;color:var(--tinta-suave)}
+
+/* Marca redonda com check (padrão do sistema) = check manual */
+.marca{display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;padding:0;border:1.5px solid var(--borda-forte);border-radius:50%;background:transparent;color:transparent}
+.marca svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+[data-estado="feito"] .marca,.marca-alvo[aria-pressed="true"] .marca{background:var(--ok);border-color:var(--ok);color:#fff}
+.marca-alvo{display:grid;place-items:center;min-width:32px;min-height:32px;margin:-5px;background:none;border:0;padding:0}
+.marca-alvo:disabled{cursor:not-allowed}
+.marca-alvo:disabled .marca{opacity:.45}
+.fase-cel{display:grid;place-items:center;min-width:30px;min-height:30px;margin:0;padding:0;background:none;border:0}
+.fase-cel:disabled{cursor:not-allowed}
+.fase-cel:disabled .marca{opacity:.4}
+
+/* Check da máquina: ícone de computador (✓ verde, ✗ vermelho, contorno cinza se ainda não rodou) */
+.duplo{display:flex;align-items:center;justify-content:center;gap:4px}
+.auto-marca{display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;border:1.5px solid var(--borda-forte);border-radius:8px;color:transparent}
+.auto-marca .ico-pc{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.auto-marca[data-auto="ok"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.auto-marca[data-auto="falha"]{background:var(--erro);border-color:var(--erro);color:#fff}
+.auto-marca[data-auto="pend"]{color:var(--tinta-leve);border-style:dashed}
+.leg-duplo{display:flex;justify-content:center;gap:6px;margin-top:3px;color:var(--tinta-leve)}
+.leg-duplo svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* Prazo */
+.prazo{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border:1px solid var(--borda-forte);border-radius:999px;font-size:11px;line-height:14px;background:transparent;white-space:nowrap}
+.prazo svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.prazo input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.prazo.indefinido{color:var(--tinta-suave);border-style:dashed}
+.prazo.vencido{border-color:var(--erro);color:var(--erro);background:var(--erro-fundo)}
+
+/* Situação: cor sempre acompanhada de texto */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;line-height:15px;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-fundo);color:var(--ok)}
+.chip.atencao{background:var(--atencao-fundo);color:var(--atencao)}
+.chip.erro{background:var(--erro-fundo);color:var(--erro)}
+.chip.neutro{background:var(--neutro-fundo);color:var(--tinta-suave)}
+
+/* Barras e percentuais */
+.barra{height:8px;border-radius:999px;background:var(--neutro-fundo);overflow:hidden;min-width:60px}
+.barra>i{display:block;height:100%;border-radius:999px;background:var(--roxo)}
+.barra.cheia>i{background:var(--ok)}
+.geral{display:flex;flex-direction:column;gap:12px;padding:14px}
+.geral-topo{display:flex;align-items:baseline;gap:10px}
+.geral-topo b{font-size:28px;line-height:32px;font-weight:600}
+.geral-topo span{font-size:11px;line-height:14px;color:var(--tinta-suave)}
+.fases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fase{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--borda);border-radius:10px;min-width:0}
+.fase small{font-size:11px;line-height:14px;color:var(--tinta-suave)}
+.fase b{font-size:14px;line-height:18px}
+.fase span{font-size:11px;line-height:14px}
+
+/* Filtros e campos */
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:12px 14px}
+.filtros label,.campos label{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:18px;color:var(--tinta-suave);min-width:0}
+.filtros :is(select,input),.campos :is(select,input[type=text]){height:var(--campo);padding:10px 12px;border:1px solid var(--borda-forte);border-radius:8px;background:var(--superficie);font-size:14px;min-width:0;width:100%}
+.filtros select,.campos select{appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px 18px;background-position:right 10px center}
+.acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:10px 14px 0}
+.btn-acao{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--borda-forte);border-radius:999px;background:var(--superficie);font-size:12px;font-weight:600}
+.btn-acao.primario{background:var(--roxo);border-color:var(--roxo);color:#fff}
+
+/* Responsável com lápis */
+.resp-btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 8px;margin-inline:-8px;border:1px dashed transparent;border-radius:8px;background:none;font-size:12px;color:var(--tinta-suave)}
+.resp-btn:hover{border-color:var(--borda-forte)}
+.resp-btn svg{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.resp-outros{display:block;font-size:10px;line-height:13px;color:var(--atencao)}
+
+/* Ícones de menu, grupo e tela (os do menu lateral do sistema) */
+.ico-menu{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:26%;color:#fff}
+.ico-menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico-grupo{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px}
+.ico-grupo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico-tela{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:26%;color:#fff;font-size:9px;line-height:11px;font-weight:700;letter-spacing:.02em}
+.ico-tela svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Quadro: tabela (acima de 960 px) ---------- */
+.tabela-fases{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;border-top:1px solid var(--borda)}
+.tabela-fases :is(th,td){padding:6px 10px;border-bottom:1px solid var(--borda);text-align:left;vertical-align:middle;background:var(--superficie)}
+.tabela-fases th{position:sticky;top:var(--h-topo);z-index:2;background:var(--neutro-fundo);font-size:11px;line-height:14px;font-weight:500;color:var(--tinta-suave)}
+.tabela-fases td{height:52px}
+.tabela-fases .c-resp{width:112px;font-size:12px;color:var(--tinta-suave)}
+.tabela-fases .c-prazo{width:112px}
+.tabela-fases .c-fase{width:72px;padding-inline:4px;text-align:center}
+.tabela-fases .c-menu b{display:block;font-weight:500;overflow-wrap:anywhere}
+.tabela-fases .c-menu .chip{margin-top:2px}
+.tabela-fases .c-menu .cel{display:flex;align-items:center;gap:10px}
+.tabela-fases .c-menu .cel-texto{flex:1 1 auto;min-width:0}
+/* cada fase é um bloco: divisória vertical e faixa alternada (2, 4 e 6) */
+.tabela-fases :is(th,td).c-fase{border-left:1px solid var(--borda-forte)}
+.tabela-fases :is(th,td).c-prazo+.c-fase{border-left-width:2px}
+.tabela-fases :is(th,td).c-fase:nth-child(odd){background-image:linear-gradient(var(--faixa),var(--faixa))}
+/* linhas de menu e de grupo (cabeçalhos que expandem e recolhem) e de tela */
+.tabela-fases .grupo-linha td{padding:0;height:auto;background:var(--neutro-fundo)}
+.tabela-fases tr.grupo-item td{padding:0;height:auto;background:var(--superficie)}
+.tabela-fases tr.tela-linha td{background-color:var(--fundo);height:48px}
+.tabela-fases tr.tela-linha .c-menu{padding-left:26px;border-left:3px solid var(--borda-forte)}
+.tabela-fases tr.tela-linha .c-menu b{font-weight:400;font-size:12px;line-height:16px}
+.tabela-fases tr.destaque td{background-color:var(--roxo-fundo)}
+
+/* cabeçalho de menu e de grupo: ícone, nome com responsável, status de conclusão e seta à direita */
+.gcab{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;cursor:pointer;color:var(--tinta)}
+.gcab.grupo{padding-left:22px;min-height:52px}
+.gcab-texto{flex:1 1 auto;min-width:0}
+.gcab-texto b{display:block;font-weight:600;overflow-wrap:anywhere}
+.gcab.grupo .gcab-texto b{font-size:13px}
+.gcab-sub{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:11px;line-height:14px;color:var(--tinta-suave)}
+.gcab .resp-btn{margin-inline:0;min-height:28px;border-color:var(--borda-forte)}
+.gcab-status{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.gcab-prog{display:flex;align-items:center;gap:8px;flex:0 0 130px}
+.gcab-prog .barra{flex:1;min-width:40px;background:var(--borda-forte)}
+.gcab-prog span{font-size:11px;line-height:14px;font-weight:600;min-width:32px;text-align:right}
+.gseta{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none}
+.gseta-vazio{flex:0 0 32px;width:32px;height:32px}
+.gseta .seta{width:18px;height:18px;fill:none;stroke:var(--tinta-suave);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.gseta[aria-expanded="true"] .seta{transform:rotate(180deg)}
+
+/* ---------- Processo de desenvolvimento: cascata e passos ---------- */
+.verif-itens,.verif-obs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.verif-item{display:flex;gap:8px;align-items:flex-start;color:var(--tinta)}
+.verif-r{flex:0 0 18px;text-align:center;font-weight:700}
+.verif-r[data-r="ok"]{color:var(--ok)}
+.verif-r[data-r="falha"]{color:var(--erro)}
+.verif-obs li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.verif-obs .chip{white-space:normal}
+
+/* ---------- Aviso e janelas ---------- */
+.acao-aviso{position:fixed;left:14px;right:14px;bottom:14px;z-index:30;max-width:560px;margin:0 auto;padding:12px 14px;border:1px solid var(--ok);border-radius:var(--raio);background:var(--ok-fundo);color:var(--tinta);font-size:12px;line-height:17px;box-shadow:0 4px 14px #0003}
+.acao-aviso[hidden]{display:none}
+.dlg{width:calc(100% - 32px);max-width:440px;padding:0;border:1px solid var(--borda);border-radius:var(--raio);background:var(--superficie);color:var(--tinta)}
+.dlg::backdrop{background:#0008}
+.dlg-form{display:flex;flex-direction:column}
+.dlg-titulo{margin:0;padding:14px;font-size:14px;line-height:20px;font-weight:600;border-bottom:1px solid var(--borda)}
+.campos{display:flex;flex-direction:column;gap:12px;padding:14px}
+.dlg-info{margin:0;font-size:12px;line-height:17px;color:var(--tinta-suave)}
+.dlg-erro{margin:0;font-size:12px;line-height:17px;color:var(--erro);font-weight:600}
+.dlg-erro[hidden]{display:none}
+.escolhas{display:flex;flex-direction:column;gap:8px}
+.campos .escolha{flex-direction:row;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--borda-forte);border-radius:10px;color:var(--tinta);font-size:13px;line-height:18px}
+.escolha input{flex:0 0 auto;margin-top:2px;accent-color:var(--roxo)}
+.escolha:has(input:checked){border-color:var(--roxo);background:var(--roxo-fundo)}
+.dlg-acoes{display:flex;justify-content:flex-end;gap:8px;padding:12px 14px;border-top:1px solid var(--borda)}
+.marcas-area{max-height:34vh;overflow:auto;border:1px solid var(--borda);border-radius:10px}
+.marcas{display:flex;flex-direction:column}
+.campos .marca-item{flex-direction:row;align-items:flex-start;gap:10px;padding:8px 12px;border-top:1px solid var(--borda);color:var(--tinta);font-size:13px;line-height:18px}
+.marca-item:first-child{border-top:0}
+.marca-item.tela{padding-left:34px;font-size:12px;color:var(--tinta-suave)}
+.marca-item input{flex:0 0 auto;margin-top:2px;accent-color:var(--roxo)}
+
+/* ---------- Telas estreitas: cada tela vira um cartão, sem rolagem lateral e sem rolagem interna ---------- */
+@media (max-width:960px){
+  .filtros{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fases{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+  .tabela-fases,.tabela-fases tbody,.tabela-fases tr{display:block}
+  .tabela-fases{table-layout:auto}
+  .tabela-fases thead{display:none}
+  .tabela-fases td{display:block;height:auto}
+  /* cabeçalho de menu e de grupo: ícone, nome e seta na primeira linha; prazo, atrasadas e % na segunda */
+  .gcab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:6px 10px;padding:10px 14px}
+  .gcab>.ico-menu,.gcab>.ico-grupo{grid-column:1;grid-row:1}
+  .gcab-texto{grid-column:2;grid-row:1}
+  .gcab>.gseta,.gcab>.gseta-vazio{grid-column:3;grid-row:1}
+  .gcab-status{grid-column:2 / -1;grid-row:2;flex-wrap:wrap;gap:6px 8px}
+  .gcab-prog{flex:1 1 130px}
+  /* tela: nome, responsável e prazo no alto; as seis fases em três colunas, cada uma com o nome em cima */
+  .tabela-fases tr.tela-linha{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 6px;padding:10px 14px 14px 11px;background:var(--fundo);border-bottom:1px solid var(--borda);border-left:3px solid var(--borda-forte)}
+  .tabela-fases tr.tela-linha.destaque{background:var(--roxo-fundo)}
+  .tabela-fases tr.tela-linha td{padding:0;border:0;background-color:transparent;height:auto}
+  .tabela-fases tr.tela-linha .c-menu{grid-column:1 / -1;padding:0 0 8px;border-left:0}
+  .tabela-fases tr.tela-linha .c-resp{grid-column:1 / span 3;align-self:center;width:auto}
+  .tabela-fases tr.tela-linha .c-prazo{grid-column:4 / span 3;justify-self:end;align-self:center;width:auto}
+  .tabela-fases tr.tela-linha td.c-fase{grid-column:span 2;margin-top:8px;padding:6px 2px 8px;width:auto;border:1px solid var(--borda);border-radius:8px}
+  .tabela-fases tr.tela-linha td.c-fase::before{content:attr(data-rotulo);display:block;margin-bottom:4px;font-size:10px;line-height:12px;color:var(--tinta-suave);text-align:center}
+}
+@media (max-width:420px){
+  .filtros{grid-template-columns:1fr}
+  .gcab{padding-inline:10px;gap:6px 8px}
+  .gcab.grupo{padding-left:14px}
+  .tabela-fases tr.tela-linha{padding-inline:8px 10px}
+}
+
+/* Aberto dentro do sistema (menu Desenvolvimento e Migração): sem topo nem título próprios */
+.embutido{--h-topo:0px}
+.embutido .topo,.embutido .cabeca,.embutido .abas{display:none}
+.embutido .tela{padding-top:10px}
+
+/* o computador do quadro abre a verificação da máquina */
+button.auto-marca{padding:0;background:transparent;cursor:pointer}
