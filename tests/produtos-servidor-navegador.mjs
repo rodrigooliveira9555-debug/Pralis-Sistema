@@ -4,7 +4,6 @@ import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { iniciarApi } from './servidor-api.mjs';
-import { escolherNaArvore, escolherLocal } from './ajuda-arvore.mjs';
 
 const require = createRequire(import.meta.url);
 const XLSX = require('../dist/vendor/sheetjs/xlsx.full.min.js');
@@ -95,42 +94,56 @@ ok((await linhas())[0].includes('BOLO CASEIRO'), 'Busca nos ativos (resumo do ap
 await campoBusca.fill('');
 await quantasLinhas(2);
 
-/* ---------- 3) Editar pela API; conflito de versão ---------- */
+/* ---------- 3) Editar pela tela nova (React, /novo/produtos); conflito de versão ---------- */
 const dlg = () => p.locator('dialog.compras-dialog[open]').last();
 const fechado = () => p.waitForFunction(() => !document.querySelector('dialog.compras-dialog[open]'), null, { timeout: 15000 })
   .catch(async () => { throw new Error('Diálogo não fechou: ' + (await p.locator('dialog.compras-dialog[open]').last().locator('.compras-alertas, .profiles-error').allTextContents()).join(' | ')); });
 const linhaProduto = (nome) => p.locator('#compras-produtos .grade-produto:not(.compras-linha-cabecalho)', { hasText: nome });
-// Etapa 3 ("Cadastro específico"): estoque mínimo e máximo desta loja.
-const irEtapa = (n) => dlg().locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
+// O cadastro do produto é a tela nova: a lista abre /novo/produtos/<id> e o "Cancelar" volta para o site.
+const noCadastro = async () => { await p.waitForURL(/\/novo\/produtos\//, { timeout: 30000 }); await p.locator('.tela-conteudo .etapas').waitFor({ timeout: 30000 }); };
+const etapa = (n) => p.locator('.etapas .etapa-botao').nth(n - 1).click();
+const salvar = async () => { await p.getByRole('button', { name: 'Salvar', exact: true }).click(); await p.locator('.aviso-ok, .aviso-erro').first().waitFor({ timeout: 30000 }); };
+const avisoErro = async () => (await p.locator('.aviso-erro').count() ? p.locator('.aviso-erro').first().textContent() : '');
+const escolher = async (botao, caminho) => {
+  await p.getByRole('button', { name: botao, exact: true }).click();
+  const janela = p.locator('dialog.janela[open]');
+  await janela.getByRole('searchbox', { name: 'Buscar' }).fill(caminho.split(' › ').pop());
+  await janela.locator('label.arvore-item', { hasText: caminho }).first().click();
+};
+const voltarALista = async () => {
+  await p.getByRole('link', { name: 'Cancelar' }).click();
+  await p.waitForFunction(() => window.CicluzComprasProdutos && window.CicluzProdutos && CicluzProdutos.modoServidor(), null, { timeout: 60000 });
+  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzCompras.abrir('produtos'); });
+};
 await linhaProduto('BOLO CASEIRO').click();
-await irEtapa(3);
-await dlg().getByLabel('Estoque mín.', { exact: true }).fill('12');
-await dlg().locator('.people-save-control').click();
-await fechado();
-const editado = await p.evaluate(async () => CicluzSync.api('/produtos/item/p-feito-no-s2'));
+await noCadastro();
+await etapa(3);
+await p.getByLabel('Estoque mín.', { exact: true }).fill('12');
+await salvar();
+ok(!(await avisoErro()), 'Salvou sem erro: ' + await avisoErro());
+const editado = await p.evaluate(async () => (await (await fetch('/api/produtos/item/p-feito-no-s2', { credentials: 'same-origin' })).json()).data);
 ok(editado.dados.estoqueMin === 12 && editado.versao === 2, 'Edição gravada no servidor (versão 2)');
-ok(await p.evaluate(() => CicluzComprasDados.dados.produtos.find((x) => x.id === 'p-feito-no-s2').saldo === 3), 'Editar o cadastro não mexe no saldo do aparelho');
 // Outra pessoa salva antes: a tela recusa com aviso, sem sobrescrever.
-await linhaProduto('BOLO CASEIRO').click();
-await irEtapa(3);
-await p.evaluate(async () => { const x = await CicluzSync.api('/produtos/item/p-feito-no-s2'); await CicluzSync.api('/produtos/item/p-feito-no-s2', { metodo: 'PUT', corpo: { nome: x.nome, descricao: x.descricao, tipo: x.tipo, status: x.status, liberadoCompra: x.liberadoCompra, calculoAutomatico: x.calculoAutomatico, grupoId: x.grupoId, subgrupoId: x.subgrupoId, localId: x.localId, custo: x.custo, precoVenda: x.precoVenda, dados: x.dados, versao: x.versao } }); });
-await dlg().getByLabel('Estoque mín.', { exact: true }).fill('18');
-await dlg().locator('.people-save-control').click();
-await dlg().locator('.compras-alerta.tom-negativo').waitFor({ timeout: 15000 });
-ok((await dlg().locator('.compras-alerta.tom-negativo').textContent()).includes('Outra pessoa alterou'), 'Versão velha: aviso de que outra pessoa salvou antes');
-await dlg().locator('.people-close-control').click();
-await fechado();
+await p.evaluate(async () => { const x = (await (await fetch('/api/produtos/item/p-feito-no-s2', { credentials: 'same-origin' })).json()).data; await fetch('/api/produtos/item/p-feito-no-s2', { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: x.nome, descricao: x.descricao, tipo: x.tipo, status: x.status, liberadoCompra: x.liberadoCompra, calculoAutomatico: x.calculoAutomatico, grupoId: x.grupoId, subgrupoId: x.subgrupoId, localId: x.localId, custo: x.custo, precoVenda: x.precoVenda, dados: x.dados, versao: x.versao }) }); });
+await p.getByLabel('Estoque mín.', { exact: true }).fill('18');
+await salvar();
+ok((await avisoErro()).includes('Outra pessoa alterou'), 'Versão velha: aviso de que outra pessoa salvou antes');
+await voltarALista();
+ok(await p.evaluate(() => CicluzComprasDados.dados.produtos.find((x) => x.id === 'p-feito-no-s2').saldo === 3), 'Editar o cadastro não mexe no saldo do aparelho');
 
 /* ---------- 4) Criar: o servidor gera o código ---------- */
 await p.locator('.view.show .people-add-control').click();
-await dlg().getByLabel('Nome do produto', { exact: true }).fill('Pão de Queijo Teste');
-await irEtapa(2); // o grupo de mercadorias fica na 2ª etapa do cadastro
-await escolherNaArvore(p, dlg().getByRole('button', { name: 'Grupo de mercadorias', exact: true }), { grupo: 'MERCEARIA' });
-await dlg().locator('.people-save-control').click();
-await fechado().catch(async () => { throw new Error('Não salvou: ' + (await dlg().locator('.compras-alertas, .profiles-error').allTextContents()).join(' | ')); });
+await noCadastro();
+await p.getByLabel('Nome do produto *', { exact: true }).fill('Pão de Queijo Teste');
+await etapa(2); // o grupo de mercadorias fica na 2ª etapa do cadastro
+await escolher('Grupo de mercadorias', 'MERCEARIA');
+await etapa(6);
+await salvar();
+ok(!(await avisoErro()), 'Criou sem erro: ' + await avisoErro());
+await voltarALista();
+await p.waitForFunction(() => CicluzComprasDados.dados.produtos.some((x) => x.nomeCatalogo === 'PÃO DE QUEIJO TESTE'), null, { timeout: 30000 });
 const criado = await p.evaluate(() => CicluzComprasDados.dados.produtos.find((x) => x.nomeCatalogo === 'PÃO DE QUEIJO TESTE'));
 ok(criado && criado.codigoInterno === '13214' && criado.codigoBarras === '13214', 'Criado com o código do servidor (acima do maior do app) e barras = código: ' + (criado && criado.codigoInterno));
-
 /* ---------- 4b) Ficha do Produto, passo 3: grupos renomeados, origem pelo grupo e o "!" de dado fora da regra ---------- */
 const arvore = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1')).mercadorias.find((g) => g.id === 'g10'));
 ok(arvore.name === 'FAB. PRÓPRIA PROD FINAL' && arvore.papelProducao === 'final', 'grupo FAB. PRÓPRIA renomeado para FAB. PRÓPRIA PROD FINAL e marcado como final, mesmo id');
@@ -188,14 +201,15 @@ await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visib
 await linhaProduto('NOVO DO APP').waitFor({ timeout: 15000 });
 ok((await linhaProduto('NOVO DO APP').textContent()).includes('Sem grupo'), 'A linha do produto importado sem grupo mostra o alerta "Sem grupo" (texto na linha fina)');
 await linhaProduto('NOVO DO APP').click();
-ok((await dlg().locator('.compras-alerta-vinculo').textContent()).includes('grupo de mercadorias'), 'Formulário mostra o alerta de vínculo');
-await irEtapa(2);
-await escolherNaArvore(p, dlg().getByRole('button', { name: 'Grupo de mercadorias', exact: true }), { grupo: 'MERCEARIA' });
-await irEtapa(3);
-await escolherLocal(p, dlg().getByRole('button', { name: 'Setor de estoque', exact: true }), ['LJ', 'VITRINES']);
-await dlg().locator('.people-save-control').click();
-await fechado();
-const vinculado = await p.evaluate(async () => (await CicluzSync.api('/produtos?status=todos&busca=novo%20do%20app')).itens[0]);
+await noCadastro();
+ok((await p.locator('.tela-conteudo > .aviso', { hasText: 'Sem vínculo' }).textContent()).includes('grupo de mercadorias'), 'O cadastro mostra o alerta de vínculo');
+await etapa(2);
+await escolher('Grupo de mercadorias', 'MERCEARIA');
+await etapa(3);
+await escolher('Setor de estoque', 'LJ › VITRINES');
+await salvar();
+ok(!(await avisoErro()), 'Vinculou sem erro: ' + await avisoErro());
+await voltarALista();const vinculado = await p.evaluate(async () => (await CicluzSync.api('/produtos?status=todos&busca=novo%20do%20app')).itens[0]);
 ok(vinculado.grupoId === 'g7' && vinculado.localId === 's-vit' && !vinculado.semGrupo && !vinculado.semLocal && vinculado.dados.vinculoManual.grupo && vinculado.dados.vinculoManual.local, 'Grupo e local escolhidos à mão: alerta some e fica marcado como manual');
 
 /* ---------- 6d) Revincular depois que a árvore muda (no aparelho → servidor) ---------- */

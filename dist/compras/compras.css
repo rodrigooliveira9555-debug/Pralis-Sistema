@@ -23,17 +23,7 @@ body.dark-theme :is(.compras-view, .compras-dialog) .btn.secondary { color: #a7e
 .compras-abas { flex: 0 0 auto; align-self: flex-start; }
 .profiles-controls > .compras-abas { flex: 1 1 100%; }
 /* Linha da conversão de unidade (23/11/2026): unidade, quantidade, unidades individuais e o remover redondo na ponta. */
-.compras-conversao-linha { display: grid; grid-template-columns: minmax(0, 2fr) minmax(80px, 1fr) minmax(80px, 1fr) auto; gap: 8px; align-items: end; }
-.compras-conversao-linha > .compras-remover { margin-bottom: 5px; } /* centraliza o botão de 32 px na altura do campo de 42 px */
-@media (max-width: 600px) { .compras-conversao-linha { grid-template-columns: 1fr 1fr auto; } .compras-conversao-linha > label:first-child { grid-column: 1 / -1; } }
-/* Locais de venda (Ficha do Produto, passo 6): balcões e vitrines do Patrimônio em ordem; uma linha por local, o primeiro é o primário. */
-.compras-locais-venda-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.compras-locais-venda-lista:empty { display: none; }
-.compras-locais-venda-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: var(--ui-field-height); padding: 4px 4px 4px 12px; border: 1px solid var(--ui-border-base); border-radius: var(--ui-field-radius); }
-.compras-locais-venda-ordem { font-size: var(--ui-label); font-weight: 700; color: var(--menu-accent); min-width: 78px; }
-.compras-locais-venda-nome { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
-.compras-locais-venda-acoes { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.compras-foto-ficha img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--ui-field-radius); }
+
 .compras-item-urgente { display: grid; grid-template-columns: minmax(0, 3fr) minmax(90px, 1fr) auto; gap: 8px; align-items: end; }
 .compras-item-urgente > small { grid-column: 1 / -1; margin: -4px 0 4px; }
 .compras-vai-para { font-size: 12px; }
@@ -370,7 +360,7 @@ body.dark-theme .compras-texto-auto { color: #a7e8bd; }
 .compras-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted, #73737a); margin: 0; }
 .compras-meta b { color: var(--layout-ink, #3f3f46); font-weight: 600; }
 .compras-grade { display: grid; gap: 10px; }
-.compras-grade-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
 .compras-bloco { border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; background: var(--theme-card, #fff); }
 .compras-bloco h4 { margin: 0; font: 600 13px/18px var(--ui-font); }
 .compras-oferta { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--layout-line, #dedee3); }
@@ -399,31 +389,18 @@ body.dark-theme .compras-texto-auto { color: #a7e8bd; }
 .compras-fieldset .profiles-controls > select { flex: 1 1 180px; width: auto; min-width: 0; }
 
 /* Cadastro de produtos (04/11/2026) */
-.compras-form-produto:not(.com-ajuda) .compras-dica { display: none; }
-.compras-fieldset-sub { margin: -4px 0 0; font: 400 var(--ui-subtitle, 11px)/var(--ui-subtitle-line, 14px) var(--ui-font); color: var(--muted, #73737a); }
-.compras-alertas:empty { display: none; }
+
 .compras-alerta { margin: 0; padding: 10px 14px; border-radius: 10px; display: grid; gap: 6px; }
 .compras-alerta p, .compras-alerta ul { margin: 0; }
 .compras-alerta .btn { justify-self: start; }
-.compras-aviso-campo { margin: 0; font-size: 12px; color: #8a5300; }
-body.dark-theme .compras-aviso-campo { color: #f6d38f; }
-.compras-aviso-campo:empty { display: none; }
-.compras-campo-com-botao { display: flex; gap: 8px; align-items: stretch; }
-.compras-campo-com-botao > input { flex: 1; min-width: 0; }
-.compras-subbloco { border-top: 1px dashed var(--layout-line, #dedee3); padding-top: 10px; display: grid; gap: 10px; }
-.compras-subbloco h4 { margin: 0; font: 600 13px/18px var(--ui-font); }
-.compras-fiscal-topo { display: grid; gap: 4px; justify-items: start; }
-.compras-fiscal-topo p { margin: 0; }
-.compras-promocoes, .compras-conversoes { display: grid; gap: 10px; }
+
 .compras-foto { display: grid; gap: 8px; }
 .compras-foto-area { border: 1px dashed var(--layout-line, #dedee3); border-radius: 12px; padding: 12px; display: grid; gap: 4px; justify-items: center; text-align: center; min-height: 84px; align-content: center; }
 .compras-foto-area.arrastando { border-color: var(--menu-accent); background: color-mix(in srgb, var(--menu-accent) 8%, transparent); }
 .compras-foto-area img { max-height: 160px; max-width: 100%; object-fit: contain; cursor: zoom-in; border-radius: 8px; }
 .compras-foto-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .compras-foto-ampliada { width: 100%; max-height: 72vh; object-fit: contain; }
-.compras-scanner { position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
-.compras-scanner-video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.compras-scanner-alvo { position: absolute; inset: 18% 12%; border: 2px solid #fff; border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); }
+
 .compras-lote { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .compras-lote.ativa { padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--menu-accent) 10%, var(--theme-card, #fff)); border: 1px solid var(--layout-line, #dedee3); }
 /* Fim da lista contínua (30/11/2026; saiu a paginação "Página 1 de N"): "Mostrar mais" (carrega sozinho ao aparecer) ou "Fim da lista". */
@@ -433,10 +410,7 @@ body.dark-theme .compras-aviso-campo { color: #f6d38f; }
 .compras-card-topo > .compras-produto-celula { flex: 1; min-width: 0; }
 .compras-card-foto-botao { padding: 0; border: 0; background: none; cursor: zoom-in; flex: 0 0 56px; }
 .compras-card-foto { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; }
-.compras-form-produto > .compras-etapa, .compras-form-produto > .stepper-wrap, .compras-form-produto > .compras-alertas, .compras-form-produto > .compras-alerta, .compras-form-produto > .compras-form-rodape { grid-column: 1 / -1; }
-.compras-form-produto .stepper-wrap { margin: 4px 0 8px; }
-.compras-form-produto .compras-fieldset { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); align-items: start; }
-@media (min-width: 601px) { .compras-form-produto [data-campo="codigoBarras"] { grid-column: span 2; } }
+
 /* Linha de ações substituída pelo rodapé fixo: fora da vista, mas presente para o ✓ repassar o clique. */
 /* Linha Cancelar · Salvar à vista nas janelas simples (Design System, 19/11/2026): fora do quadro, à direita, sem faixa de fundo. */
 .compras-dialog .compras-dialog-acoes:not(.compras-dialog-acoes-rodape) { position: static; background: transparent; padding: 12px 0 0; }
@@ -673,16 +647,9 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 
 /* ---------- MER - Produtos (17/11/2026): dias da promoção em lista, campos fiscais abertos pelo interruptor e etapa Revisão ---------- */
 /* Dias da semana: um cartão com uma linha por dia e o visto à direita no dia marcado (referência: repetição semanal dos Lembretes). */
-.compras-dias-lista{max-width:420px;border:1px solid var(--layout-line,#dedee3);border-radius:12px;background:var(--theme-card,#fff);overflow:hidden}
-.compras-dia-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0 14px;border:0;border-bottom:1px solid var(--layout-line,#dedee3);background:transparent;color:inherit;font:400 var(--ui-text,14px)/18px var(--ui-font);text-align:left;cursor:pointer}
-.compras-dia-linha:last-child{border-bottom:0}
+
 /* O diálogo (.location-dialog [aria-pressed=true]) pinta de lilás o que está marcado; aqui a linha fica branca, só com o visto. */
-.compras-dias-lista .compras-dia-linha[aria-pressed]{background:transparent}
-.compras-dia-linha svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--menu-accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
-.compras-dia-linha.marcado{font-weight:600}
-.compras-dia-linha.marcado svg{visibility:visible}
-.compras-dia-linha:focus-visible{outline:2px solid var(--menu-accent);outline-offset:-2px}
-.compras-grade-fiscal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 14px;align-items:start}
+
 /* Promoção com repetição (17/11/2026): grade de 1 a 31 (mensal) e dos meses (anual); a célula marcada fica cheia na cor do menu. */
 .compras-grade-escolha{display:grid;max-width:420px;border:1px solid var(--layout-line,#dedee3);border-radius:12px;background:var(--theme-card,#fff);overflow:hidden}
 .compras-grade-escolha.em-7{grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -690,7 +657,7 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 .compras-grade-escolha .compras-grade-celula{min-height:44px;padding:0;border:0;border-radius:0;box-shadow:inset -1px -1px 0 var(--layout-line,#dedee3);background:var(--theme-card,#fff);color:inherit;font:400 var(--ui-text,14px)/18px var(--ui-font);cursor:pointer}
 .compras-grade-escolha .compras-grade-celula[aria-pressed=true]{background:var(--menu-accent);color:var(--theme-surface,#fff);font-weight:600}
 .compras-grade-escolha .compras-grade-celula:focus-visible{outline:2px solid var(--menu-accent);outline-offset:-2px}
-.compras-promo>.compras-recorr-resumo{margin:10px 0}
+
 /* Data de aniversário (17/11/2026): campo DD/MM com o botão do calendário ao lado; o painel traz a grade dos meses e a dos dias. */
 .compras-aniv-campo{display:flex;align-items:center;gap:8px}
 .compras-aniv-campo>input{flex:1;min-width:0}
@@ -998,8 +965,6 @@ body.dark-theme { --mascara-fundo: 24%; }
 }
 /* Número e nome do valor bem legíveis nos dois temas (o cinza do tema escuro apagava o "R$ 0,00") e Notas/Moedas no escuro com sombra clara em vez do marrom. */
 .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela { --ui-placeholder: rgba(255, 255, 255, .95); }
-@media (hover: hover) {
-}
 /* Caixa do valor sem moldura: só o sombreado ao passar o mouse, igual nos dois temas. */
 .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela, .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:hover, .transferencia-tela .transferencia-valor-cab input.transferencia-calc-tela:focus { --ui-border-base: transparent; --ui-control-accent: transparent; border-color: transparent; }
 /* Tempo de aceite: a linha "Contar em" com as três opções, o campo de dias com − e +, e o resumo. */
@@ -1035,8 +1000,7 @@ body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-val
 @media (max-width: 600px) { :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset { grid-template-columns: minmax(0, 1fr); } }
 /* Outros filhos comuns do grupo: interruptores (Sim/Não), texto de apoio sob o título e blocos largos viram linhas do mesmo quadro. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-interruptor { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 16px; box-sizing: border-box; }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > p.compras-fieldset-sub { margin: 0; padding: 12px 16px 4px; border: 0; color: var(--muted, #73737a); font: 400 12px/16px var(--ui-font); }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > p.compras-fieldset-sub + * { }
+
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-largo:not(.compras-campo):not(.compras-interruptor):not(.account-status):not(.compras-atividades) { padding: 12px 16px; box-sizing: border-box; } /* as listas de atividades têm o espaço das setinhas (29/11/2026) */
 /* CABEÇALHO COM A CURVA "PARA BAIXO" EM TODAS AS ABAS (Rodrigo, 26/11/2026): o desenho da Nova Transferência vale para todas as telas e janelas — fio de baixo do cabeçalho na cor dele e duas curvas laranja (cor da origem) de 16 px nos cantos, logo abaixo do cabeçalho. */
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel { position: relative; }

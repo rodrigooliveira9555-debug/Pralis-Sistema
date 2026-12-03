@@ -3,6 +3,7 @@ import { rotaDoCaminho } from "./navegacao";
 import { Fichas } from "./paginas/Fichas";
 import { Inicio } from "./paginas/Inicio";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
+import { Produtos } from "./paginas/Produtos";
 import { TiposProcesso } from "./paginas/TiposProcesso";
 import { ProvedorSessao } from "./sessao/sessao";
 
@@ -11,6 +12,7 @@ const ROTAS: Record<string, ComponentType> = {
   "": Inicio,
   "tipos-processo": TiposProcesso,
   fichas: Fichas,
+  produtos: Produtos,
 };
 
 export function App() {

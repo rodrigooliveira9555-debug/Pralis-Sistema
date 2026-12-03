@@ -58,7 +58,16 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok(agendaBotao.length === 0, 'O agendamento saiu do menu Agenda (um caminho só, pelos Lançamentos): ' + agendaBotao.join());
 
   // "+" fixo do menu rápido aciona a criação da tela (header-add-circle)
-  for (const [tela, titulo] of [['produtos', 'Cadastro produto'], ['fornecedores', 'Cadastro fornecedor'], ['cotacao', 'Pedido urgente'], ['conferencias', 'Agendar conferência']]) {
+  // MER - Produtos: o "+" abre o cadastro na tela nova (React, /novo/produtos/novo), com a volta para a lista.
+  {
+    await p.evaluate(() => CicluzCompras.abrir('produtos'));
+    // A ida é barrada aqui (o teste segue nesta página): basta ver que o "+" pediu o endereço certo.
+    await p.route('**/novo/produtos/**', (r) => r.fulfill({ status: 204 })); // 204: o navegador fica na página
+    const [pedido] = await Promise.all([p.waitForRequest(/\/novo\/produtos\/novo\?volta=/, { timeout: 15000 }), p.locator('.view.show .people-add-control').click()]);
+    await p.unroute('**/novo/produtos/**');
+    ok(new URL(pedido.url()).searchParams.get('volta').startsWith('/'), '"+" de produtos abre o cadastro na tela nova (/novo/produtos/novo), com a volta para a lista');
+  }
+  for (const [tela, titulo] of [['fornecedores', 'Cadastro fornecedor'], ['cotacao', 'Pedido urgente'], ['conferencias', 'Agendar conferência']]) {
     await p.evaluate((n) => CicluzCompras.abrir(n), tela);
     await p.locator('.view.show .people-add-control').click();
     ok(await p.locator('dialog.compras-dialog[open]', { hasText: titulo }).count() === 1, '"+" abre ' + titulo);

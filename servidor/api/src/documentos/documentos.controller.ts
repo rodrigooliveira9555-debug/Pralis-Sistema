@@ -11,8 +11,11 @@ const limiteEscrita = limitePorUsuario(120);
 const limiteCopias = limitePorUsuario(10);
 
 export async function registrarRotasDocumentos(app: FastifyInstance) {
+  // ?chaves=a,b: só esses documentos (as telas novas leem só o que usam); sem o parâmetro, todos (o site antigo).
   app.get("/api/documentos", async (request) => {
-    return ok({ documentos: await listar(perfilDaRequisicao(request)) });
+    const pedidas = String((request.query as { chaves?: unknown }).chaves ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+    const todos = await listar(perfilDaRequisicao(request));
+    return ok({ documentos: pedidas.length ? todos.filter((d) => pedidas.includes(d.chave)) : todos });
   });
 
   // Leve: só as versões, para a aba aberta saber se outro aparelho gravou algo novo.

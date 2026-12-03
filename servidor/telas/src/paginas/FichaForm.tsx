@@ -310,7 +310,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           só gera ordem de produção quando o processo produtivo (Etapa 5) estiver completo.
         </p>
         <div className="botoes">
-          <a className="botao botao-cheio" href={`/index.html?produto=${encodeURIComponent(salvo.produtoId)}`}>
+          <a className="botao botao-cheio" href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?volta=${encodeURIComponent("/novo/fichas")}`}>
             Continuar: {etapasSeguintes}
           </a>
           <button type="button" className="botao" onClick={() => irPara("fichas")}>

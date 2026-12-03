@@ -121,7 +121,7 @@ try {
   const produto = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
   ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60, 'produto nasceu fabricado no grupo PROD FINAL, com o estoque mínimo no produto (fonte única)');
   const continuar = p.getByRole('link', { name: 'Continuar: Loja, Promoção e Fiscal' });
-  ok((await continuar.getAttribute('href')) === '/index.html?produto=' + item.id, 'botão leva às Etapas 2 a 4 no cadastro do produto');
+  ok((await continuar.getAttribute('href')) === '/novo/produtos/' + item.id + '?volta=' + encodeURIComponent('/novo/fichas'), 'botão leva às Etapas 2 a 4 no cadastro do produto (tela nova), voltando para as fichas');
 
   /* ---------- 2) Abrir de novo: tudo volta preenchido ---------- */
   await p.getByRole('button', { name: 'Voltar à lista' }).click();
@@ -138,26 +138,28 @@ try {
   const depois = await p.evaluate(async (id) => (await fetch('/api/fichas/item/' + id, { credentials: 'same-origin' })).json(), item.id);
   ok(depois.data.ficha.maximo === 600 && depois.data.versaoRegra === 2, 'edição gravada (versão 2 da regra)');
 
-  /* ---------- 3) O cadastro antigo abre pelo link, para as Etapas 2 a 4 ---------- */
-  await p.goto(api.url + '/index.html?produto=' + encodeURIComponent(item.id), { waitUntil: 'load' });
-  await p.locator('dialog.compras-dialog[open]').waitFor({ timeout: 30000 });
-  ok(await p.locator('dialog.compras-dialog[open]').getByLabel('Nome do produto', { exact: true }).inputValue() === 'PÃO DE SAL', 'o link abre o cadastro do produto da Ficha');
-  ok(!new URL(p.url()).searchParams.has('produto'), 'o parâmetro sai do endereço (recarregar não reabre)');
+  /* ---------- 3) O cadastro do produto (tela nova) abre pelo link, para as Etapas 2 a 4 ---------- */
+  await continuar.click();
+  await p.waitForURL(/\/novo\/produtos\//, { timeout: 30000 });
+  await p.locator('.tela-conteudo .etapas').waitFor({ timeout: 30000 });
+  ok(await p.getByLabel('Nome do produto *', { exact: true }).inputValue() === 'PÃO DE SAL', 'o link abre o cadastro do produto da Ficha');
 
   /* ---------- 4) Passo 6: no cadastro, o fabricado só muda Loja, Promoção e Fiscal ---------- */
-  const dlgP = p.locator('dialog.compras-dialog[open]');
-  ok(/vêm da Ficha do Produto/.test(await dlgP.locator('.compras-alerta-ficha').textContent()) && (await dlgP.locator('.compras-alerta-ficha a').getAttribute('href')).startsWith('/novo/fichas/' + item.id), 'aviso de que a Etapa 1 vem da Ficha, com o link para ela');
-  ok(await dlgP.getByLabel('Nome do produto', { exact: true }).evaluate((i) => i.readOnly) && await dlgP.getByLabel('Situação do produto').isDisabled(), 'nome e situação do fabricado só para ler');
-  await dlgP.getByRole('button', { name: /Cadastro promoção/ }).first().click();
-  ok(await dlgP.getByRole('button', { name: 'Adicionar promoção' }).isVisible(), 'promoção liberada para o fabricado final');
-  await dlgP.getByRole('button', { name: /Cadastro específico/ }).first().click();
-  ok(await dlgP.getByLabel('Estoque mín.', { exact: true }).evaluate((i) => i.readOnly), 'estoque mínimo do fabricado só para ler (vem da Ficha)');
-  await dlgP.getByLabel('Adicionar local de venda').selectOption({ label: 'VASCA DE PÃO' });
-  ok(/Primário/.test(await dlgP.locator('.compras-locais-venda-item').first().textContent()), 'balcão do Patrimônio entra como local primário');
-  await dlgP.locator('.people-save-control').click();
-  await dlgP.waitFor({ state: 'detached', timeout: 30000 }).catch(async () => { throw new Error('Não salvou: ' + (await dlgP.locator('.compras-alertas').allTextContents()).join(' | ')); });
-  const comLocal = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
-  ok(JSON.stringify(comLocal.data.locaisVendaIds) === '["bem-vasca"]' && comLocal.data.nome === 'PÃO DE SAL', 'salvo pelo cadastro: local de venda gravado e o nome da Ficha intacto');
+  const avisoFicha = p.locator('.tela-conteudo > .aviso', { hasText: 'vêm da Ficha do Produto' });
+  ok(await avisoFicha.count() === 1 && (await avisoFicha.getByRole('link', { name: 'Abrir a Ficha' }).getAttribute('href')).startsWith('/novo/fichas/' + item.id), 'aviso de que a Etapa 1 vem da Ficha, com o link para ela');
+  ok(await p.getByLabel('Nome do produto *', { exact: true }).evaluate((i) => i.readOnly) && await p.getByRole('switch', { name: 'Situação do produto' }).isDisabled(), 'nome e situação do fabricado só para ler');
+  await p.locator('.etapas .etapa-botao').nth(1).click();
+  ok(await p.getByLabel('Tipo', { exact: true }).isDisabled() && !(await p.getByText('MERCEARIA').count()), 'tipo travado e só o grupo de fabricação dele (para o subgrupo)');
+  await p.locator('.etapas .etapa-botao').nth(3).click();
+  ok(await p.getByRole('button', { name: '+ Adicionar promoção' }).isVisible(), 'promoção liberada para o fabricado final');
+  await p.locator('.etapas .etapa-botao').nth(2).click();
+  ok(await p.getByLabel('Estoque mín.', { exact: true }).evaluate((i) => i.readOnly), 'estoque mínimo do fabricado só para ler (vem da Ficha)');
+  await p.getByLabel('Adicionar local de venda').selectOption({ label: 'VASCA DE PÃO' });
+  ok(/Primário/.test(await p.locator('.locais-venda-item').first().textContent()), 'balcão do Patrimônio entra como local primário');
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await p.locator('.aviso-ok, .aviso-erro').first().waitFor({ timeout: 30000 });
+  ok(!(await p.locator('.aviso-erro').count()), 'salvou o fabricado: ' + (await p.locator('.aviso-erro').count() ? await p.locator('.aviso-erro').textContent() : ''));
+  const comLocal = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);  ok(JSON.stringify(comLocal.data.locaisVendaIds) === '["bem-vasca"]' && comLocal.data.nome === 'PÃO DE SAL', 'salvo pelo cadastro: local de venda gravado e o nome da Ficha intacto');
 
   ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
   console.log(`\n${verificacoes} verificações da Ficha do Produto passaram.`);

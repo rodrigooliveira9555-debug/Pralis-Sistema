@@ -9,6 +9,8 @@ export * from "./agenda.ts";
 export * as AgendaRegras from "./agenda/regras.ts";
 export * from "./agenda/contratos.ts";
 export * from "./produtos.ts";
+export * as ProdutoRegras from "./produto/regras.ts";
+export * as ProdutoFiscal from "./produto/fiscal.ts";
 export * from "./vendas-pdv.ts";
 export * from "./extrato-tnp.ts";
 export * from "./cartoes.ts";

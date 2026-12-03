@@ -13,7 +13,6 @@
   const U = window.CicluzComprasUI;
   const R = window.CicluzProdutoRegras;
   const X = window.CicluzProdutoExtras;
-  const PF = window.CicluzProdutoForm;
   const { el, botao, campo, entrada } = U;
   const voltarCadastros = () => menuBack(3, 'Cadastros Geral')();
   /** Lista contínua (Rodrigo, 27/11/2026: "isso é um padrão"): mostra LOTE e, ao chegar no fim, mais LOTE. Sem páginas. */
@@ -38,7 +37,7 @@
     if (!tela) {
       tela = U.criarTela({ id: 'compras-produtos', titulo: 'MER - Produtos', caminho: 'Saídas · Mercadorias / Cadastros Geral / MER - Produtos', icone: 'produto', voltar: voltarCadastros });
       // É esta ação que o "+" fixo do rodapé aciona (a mesma do botão "Novo Produto" do cabeçalho da lista).
-      U.atalho(tela, 'Novo produto', 'M12 5v14M5 12h14', () => PF.editarProduto(null, render), { criar: true });
+      U.atalho(tela, 'Novo produto', 'M12 5v14M5 12h14', () => abrirCadastro(null), { criar: true });
     }
     tela.ativar();
     render();
@@ -119,7 +118,7 @@
       : [];
     // Preços por canal (P-71, item 1): baixa a planilha dos produtos ativos com o preço de cada canal de venda (subgrupos de VND).
     const exportar = U.botaoTitulo('Preços por canal', 'Baixar a planilha dos preços por canal de venda', exportarPrecosCanal, '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>');
-    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Produto', 'Cadastrar produto', () => PF.editarProduto(null, render)), verInativos, exportar, ...admin);
+    sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Produto', 'Cadastrar produto', () => abrirCadastro(null)), verInativos, exportar, ...admin);
     sec.append(emCards ? cards(pag.itens, b) : linhas(pag.itens, b, ponta));
     // Fim da lista: ao aparecer na tela, carrega o próximo lote sozinho; o botão fica para quem usa teclado ou leitor de tela.
     const mais = el('div', 'compras-mais');
@@ -215,7 +214,7 @@
           { chave: 'compra', conteudo: situacaoCompra(p) },
         ],
         estado: p.status === 'ativo' ? 'Ativo' : 'Inativo',
-        acoes: { rotulo, lista: box, aoEditar: () => PF.editarProduto(p, render), aoExcluir: () => (p.status === 'ativo' ? inativar([p.id]) : U.avisar('Este produto já está inativo.')) },
+        acoes: { rotulo, lista: box, aoEditar: () => abrirCadastro(p), aoExcluir: () => (p.status === 'ativo' ? inativar([p.id]) : U.avisar('Este produto já está inativo.')) },
       });
       if (p.status !== 'ativo') r.classList.add('inativo');
       r.querySelector('.compras-linha-icones').prepend(selecao(p));
@@ -252,7 +251,7 @@
       const rodape = el('div', 'compras-linha-info');
       const venda = p.precoVenda ? D.moeda(p.precoVenda) : 'sem preço de venda';
       const promo = p.precoVenda && precoAtual(p) < p.precoVenda ? ' · promoção ' + D.moeda(precoAtual(p)) : '';
-      rodape.append(el('b', null, venda + promo), situacaoCompra(p), botao('Editar', () => PF.editarProduto(p, render)));
+      rodape.append(el('b', null, venda + promo), situacaoCompra(p), botao('Editar', () => abrirCadastro(p)));
       c.append(topo, dl, rodape);
       grid.append(c);
     });
@@ -299,33 +298,25 @@
   }
 
   /*
-   * Ficha do Produto (passo 4): a Ficha (tela nova, /novo/fichas) abre aqui o cadastro do produto para as Etapas 2 a 4 (Loja,
-   * Promoção e Fiscal; P-72 resposta 8, opção a — um caminho só): /index.html?produto=<id>. O parâmetro sai do endereço ao abrir,
-   * para recarregar a página não abrir o produto de novo.
+   * Cadastro do produto: tela nova em React (/novo/produtos; servidor/telas/src/paginas/produto). O "Voltar" de lá volta para esta
+   * lista: o endereço #/… do site reabre a tela de onde saiu. A lista relê o resumo do servidor ao abrir.
    */
-  function abrirPeloEndereco() {
-    const id = new URLSearchParams(location.search).get('produto');
-    if (!id) return;
-    const url = new URL(location.href);
-    url.searchParams.delete('produto');
-    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-    (async () => {
-      const P = window.CicluzProdutos;
-      if (P && P.conectado()) { try { await P.atualizar(); } catch (e) { /* segue com o resumo guardado */ } }
-      let p = S.produto(id);
-      if (!p && P && P.conectado()) { try { p = await P.obter(id); } catch (e) { p = null; } }
-      if (!p) { U.avisar('Produto não encontrado.'); return; }
-      abrir();
-      PF.editarProduto(p, render);
-    })();
+  function abrirCadastro(p) {
+    location.assign('/novo/produtos/' + (p ? encodeURIComponent(p.id) : 'novo') + '?volta=' + encodeURIComponent(location.pathname + location.search + location.hash));
   }
-  setTimeout(abrirPeloEndereco, 0);
+  /** Canais de venda (P-71): os subgrupos ativos de VND - Grupos de Vendas, só leitura; vínculo pelo id do subgrupo. */
+  function canaisDeVenda() {
+    let lista = null;
+    try { if (typeof financialGroups !== 'undefined') lista = financialGroups.vendas; } catch (e) { /* ainda não carregado */ }
+    if (!lista) { try { lista = (JSON.parse(localStorage.getItem('cicluz-financial-hierarchy-v1') || 'null') || {}).vendas; } catch (e) { lista = null; } }
+    return (Array.isArray(lista) ? lista : []).filter((g) => g && g.active !== false).flatMap((g) => (g.children || []).filter((s) => s && s.active !== false).map((s) => ({ id: s.id, nome: s.name, grupo: g.name })));
+  }
 
   window.CicluzComprasProdutos = { abrir, pendencias, render };
   /** Baixa a planilha (CSV) dos preços por canal dos produtos ativos. */
   function exportarPrecosCanal() {
     const R = window.CicluzProdutoRegras;
-    const canais = PF.canaisDeVenda();
+    const canais = canaisDeVenda();
     if (!canais.length) { U.avisar('Nenhum canal de venda: cadastre os subgrupos em VND - Grupos de Vendas.'); return; }
     const ativos = S.dados.produtos.filter((p) => p.status === 'ativo');
     const csv = R.csvPrecosPorCanal(ativos, canais);

@@ -90,6 +90,7 @@ export function Interruptor(props: {
   ligado: boolean;
   aoMudar: (v: boolean) => void;
   textos?: [string, string];
+  desabilitado?: boolean;
 }) {
   const [sim, nao] = props.textos ?? ["Sim", "Não"];
   return (
@@ -101,6 +102,7 @@ export function Interruptor(props: {
         aria-checked={props.ligado}
         aria-label={props.rotulo}
         className="interruptor"
+        disabled={props.desabilitado}
         onClick={() => props.aoMudar(!props.ligado)}
       >
         <span className="interruptor-bola" aria-hidden="true" />

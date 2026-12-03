@@ -1,0 +1,264 @@
+// Cadastro de produtos em React (/novo/produtos) no navegador, com a API de verdade (Playwright + Chromium + Postgres limpo,
+// dados fictícios). Substitui o teste do formulário antigo (dist/compras/telas-produto-form.js, apagado): a lista do site
+// abre a tela nova, que cria, edita, confere as regras do shared e volta para a lista.
+// Rodar: npm run test:telas-api  (ou node tests/produto-react-navegador.mjs; precisa do Docker)
+import assert from 'node:assert/strict';
+import { abrirNavegador } from './navegador.mjs';
+import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
+import { iniciarApi } from './servidor-api.mjs';
+
+const navegador = await abrirNavegador();
+const erros = [];
+let verificacoes = 0;
+const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DwnwEIGP4zMDAAAA0EAf0ZHZ0yAAAAAElFTkSuQmCC', 'base64');
+
+/** Dados de exemplo do protótipo (semente do Compras), com os ids dos produtos trocados (os de exemplo não vão ao servidor). */
+async function sementeComOutrosIds() {
+  const { servidor, url } = await iniciar();
+  const ctx = await navegador.newContext();
+  await ctx.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
+  const p = await ctx.newPage();
+  await p.goto(url, { waitUntil: 'load' });
+  await p.waitForFunction(() => window.CicluzComprasDados);
+  const [texto, hierarquia, arvore] = await p.evaluate(() => ['cicluz-compras-v1', 'cicluz-financial-hierarchy-v1', 'cicluz-location-tree-v1'].map((k) => localStorage.getItem(k)));
+  await ctx.close(); servidor.close();
+  // A tela nova lê os grupos e a árvore de locais do servidor: vão junto com os dados de exemplo.
+  return { 'cicluz-compras-v1': texto.replace(/"(p-[a-z0-9-]+)"/g, (m, id) => '"x' + id + '"'), 'cicluz-financial-hierarchy-v1': hierarquia, 'cicluz-location-tree-v1': arvore };
+}
+
+/** O site com a API: leva os produtos e a Agenda para o servidor e abre a lista MER - Produtos. */
+async function lista(api, documentos, largura = 1024) {
+  const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 } });
+  await api.entrar(ctx, documentos);
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => erros.push(largura + 'px: ' + e.message));
+  await p.route('https://fonts.googleapis.com/**', (r) => r.abort());
+  await p.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  await p.goto(api.url + '/index.html', { waitUntil: 'load' });
+  await p.waitForFunction(() => window.CicluzComprasProdutos && CicluzProdutos.modoServidor() && CicluzComprasDados.dados.produtos.length > 0, null, { timeout: 60000 });
+  await p.waitForFunction(() => window.CicluzAgendaDados && !['carregando', 'cache'].includes(CicluzAgendaDados.situacao), null, { timeout: 30000 });
+  await p.evaluate(async () => {
+    if (CicluzAgendaDados.situacao !== 'nao-transferida') return;
+    const previa = await CicluzSync.api('/agenda/transferencia');
+    const r = await CicluzAgendaDados.transferir({ documentoVersao: previa.documento.versao, gestorSemCriador: CicluzSessao.perfil.usuarioId });
+    if (r.erro) throw new Error(r.erro);
+  });
+  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzCompras.abrir('produtos'); });
+  return p;
+}
+const campo = (p, rotulo) => p.getByLabel(rotulo, { exact: true });
+const etapa = (p, n) => p.locator('.etapas .etapa-botao').nth(n - 1).click();
+async function noReact(p) {
+  await p.waitForURL(/\/novo\/produtos\//, { timeout: 30000 });
+  await p.locator('.tela-conteudo .etapas').waitFor({ timeout: 30000 });
+}
+/** Escolhe na janela de árvore: busca pelo texto e marca o que tem exatamente esse caminho. */
+async function escolher(p, botao, caminho) {
+  await p.getByRole('button', { name: botao, exact: true }).click();
+  const janela = p.locator('dialog.janela[open]');
+  await janela.waitFor({ timeout: 10000 }).catch(async (e) => { await p.screenshot({ path: process.env.TEMP + '/produto-react-falha.png', fullPage: true }); throw new Error('Janela de ' + botao + ' não abriu: ' + e.message.split('\n')[0]); });
+  await janela.getByRole('searchbox', { name: 'Buscar' }).fill(caminho.split(' › ').pop(), { timeout: 5000 }).catch(async (e) => { await p.screenshot({ path: process.env.TEMP + '/produto-react-falha.png' }); throw new Error('Sem busca na janela de ' + botao + ': ' + (await janela.innerText()).slice(0, 300) + ' | docs: ' + (await p.evaluate(async () => JSON.stringify((await (await fetch('/api/documentos', { credentials: 'same-origin' })).json()).data.documentos.map((d) => d.chave + ':' + d.valor.length))))); });
+  await janela.locator('label.arvore-item', { hasText: caminho }).first().click();
+}
+async function salvar(p) {
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await p.locator('.aviso-ok, .aviso-erro, .tela-conteudo > .aviso[role=alert]').first().waitFor({ timeout: 30000 });
+  const erro = p.locator('.aviso-erro');
+  if (await erro.count()) throw new Error('Não salvou: ' + (await erro.first().textContent()));
+}
+const avisoOk = (p) => p.locator('.aviso-ok').textContent();
+const DICA_NOME = 'Nome do produto, sem gramatura.';
+const api = await iniciarApi();
+const SEMENTE = await sementeComOutrosIds();
+
+/* ---------- 1) Criar pela lista, com os campos do cadastro, gravar e reabrir ---------- */
+{
+  const p = await lista(api, SEMENTE);
+  await p.locator('.view.show .people-add-control').click();
+  await noReact(p);
+  ok(new URL(p.url()).searchParams.get('volta')?.startsWith('/index.html'), '"+" da lista abre o cadastro novo em /novo/produtos/novo, com a volta para a lista');
+  await p.getByRole('switch', { name: 'Habilitar ajuda' }).click();
+  ok(await p.getByText(DICA_NOME).first().isVisible(), 'Dicas aparecem com "Habilitar ajuda" ligado');
+  ok((await p.getByRole('switch', { name: 'Liberado para compra' }).getAttribute('aria-checked')) === 'true', 'Produto novo nasce liberado para compra (exceção do Zé)');
+  await p.locator('input[type=file]').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+  await p.locator('img.foto-previa').waitFor();
+  await campo(p, 'Código de barras').fill('7899999000011');
+  await campo(p, 'Marca').fill('Marca Teste');
+  await campo(p, 'Nome do produto *').fill('Biscoito Integral');
+  await campo(p, 'Gramatura').fill('200');
+  await campo(p, 'Medida base *').selectOption('G');
+  await campo(p, 'Vai para balança? *').selectOption('sim');
+  await campo(p, 'Validade na balança (dias) *').fill('15');
+  ok((await campo(p, 'Descrição (automática)').inputValue()) === 'BISCOITO INTEGRAL 200 G', 'Descrição gerada: nome + gramatura + medida');
+  await campo(p, 'Embalagem').selectOption('CX');
+  await campo(p, 'C/ ou DE').selectOption('C/');
+  await campo(p, 'Qt. embalagem').fill('12');
+  await campo(p, 'Medida de compra').selectOption('UN');
+  await campo(p, 'Quantidade da embalagem').selectOption('sim');
+  ok((await campo(p, 'Como se compra (automático)').inputValue()) === 'BISCOITO INTEGRAL 200 G - CAIXA COM BISCOITO INTEGRAL 200 G APROXIMADAMENTE 12UN', 'Como se compra no formato do S1');
+  await p.getByRole('button', { name: '+ Adicionar conversão' }).click();
+  await campo(p, 'Unidade').selectOption('CX');
+  await campo(p, 'Unidades individuais').fill('12');
+  await etapa(p, 2);
+  ok(!(await p.getByText('FAB. PRÓPRIA PROD FINAL').count()), 'Os grupos de fabricação não aparecem: o fabricado nasce na Ficha');
+  await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
+  ok((await p.getByRole('button', { name: 'Grupo de mercadorias', exact: true }).textContent()).includes('MERCEARIA'), 'Campo de grupo mostra o que foi escolhido na árvore');
+  await etapa(p, 3);
+  ok((await campo(p, 'Margem (%)').inputValue()) === '25', 'Trocar o grupo copia a margem padrão do grupo');
+  await escolher(p, 'Setor de estoque', 'Operação de Loja › Caixa › Principal');
+  ok((await p.getByRole('button', { name: 'Setor de estoque', exact: true }).textContent()).includes('Operação de Loja › Caixa › Principal'), 'Setor de estoque mostra o caminho escolhido na árvore');
+  await escolher(p, 'Área', 'Operação de Loja');
+  await campo(p, 'Estoque mín.').fill('12');
+  await campo(p, 'Estoque máx.').fill('48');
+  ok(await p.getByLabel('Adicionar local de venda').isDisabled(), 'Locais de venda: sem balcão no Patrimônio, a lista fica vazia');
+  await campo(p, 'Setor de venda primário').fill('mercearia');
+  await campo(p, 'Setor de venda secundário').fill('caixa');
+  await campo(p, 'Área da loja (Relatório Gerentes)').selectOption('biscoitos');
+  await campo(p, 'Custo').fill('24,00');
+  await campo(p, 'Margem (%)').fill('50');
+  ok((await campo(p, 'V. Venda (calculado)').inputValue()).includes('3,00'), 'Preço "auto" = custo ÷ embalagem × (1 + margem)');
+  const canal = p.locator('.canais input').first();
+  ok(await canal.count() === 1, 'Bloco de preço por canal de venda aparece com os subgrupos de VND');
+  ok((await p.locator('.canais .campo-dica').first().textContent()).includes('CMV 66,7% · margem 50% (pelo V. Venda)'), 'Canal vazio usa o V. Venda: CMV 66,7% e margem 50%');
+  await canal.fill('4,00');
+  ok((await p.locator('.canais .campo-dica').first().textContent()).startsWith('CMV 50% · margem 100%'), 'Preço próprio do canal: CMV 50% e margem 100%');
+  await etapa(p, 5);
+  await campo(p, 'Código CEST').fill('1234567');
+  await campo(p, 'Categoria').fill('biscoitos');
+  ok(await p.locator('.tela-conteudo .aviso[role=status]').first().isVisible(), 'Fiscal mostra o estado da classificação');
+  await etapa(p, 4);
+  await p.getByRole('button', { name: '+ Adicionar promoção' }).click();
+  await campo(p, 'Promoção 1: tipo').selectOption('desconto');
+  await campo(p, 'Promoção 1: desconto %').fill('10');
+  await p.getByRole('switch', { name: 'Promoção 1: agendar promoção' }).click();
+  const hoje = new Date();
+  const iso = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0') + '-' + String(hoje.getDate()).padStart(2, '0');
+  await campo(p, 'Promoção 1: data de início').fill(iso);
+  await campo(p, 'Promoção 1: hora de início').fill('08:00');
+  await campo(p, 'Promoção 1: hora de término').fill('10:00');
+  await campo(p, 'Promoção 1: terminar repetição').fill(String(hoje.getFullYear() + 1) + '-12-31');
+  await p.getByRole('button', { name: 'Promoção 1: Dom' }).click();
+  ok((await p.getByRole('button', { name: 'Promoção 1: Dom' }).getAttribute('aria-pressed')) === 'false', 'Tocar no dia desmarca o dia');
+  ok((await p.locator('.promocao-resumo').textContent()).startsWith('Vale toda semana: segunda-feira'), 'Resumo da repetição acompanha a escolha');
+  await etapa(p, 6);
+  ok(await p.getByRole('region', { name: 'Cadastro promoção' }).getByText('Vale toda semana').count() === 1, 'Revisão mostra quando a promoção vale');
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+  // "SUCO UVA INTEGRAL" tem 63% de semelhança (≥ 55): o aviso de nome parecido pede confirmação.
+  await p.getByText('Há produtos com nome parecido').waitFor();
+  ok(await p.getByText(/SUCO UVA INTEGRAL · \d+% parecido/).count() === 1, 'Nome parecido (semelhança ≥ 55) pede confirmação');
+  await p.getByRole('button', { name: 'Cadastrar mesmo assim' }).click();
+  await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
+  ok(/Produto salvo com o código 13130\. 1 promoção na Agenda\./.test(await avisoOk(p)), 'Salvo com o código do servidor e a promoção na Agenda: ' + await avisoOk(p));
+  ok(/\/novo\/produtos\/p-/.test(p.url()), 'Depois de criar, o endereço passa a ser o do produto (salvar de novo edita)');
+  const id = decodeURIComponent(new URL(p.url()).pathname.split('/').pop());
+  const g = await p.evaluate(async (x) => (await (await fetch('/api/produtos/item/' + x, { credentials: 'same-origin' })).json()).data, id);
+  const d = g.dados;
+  const esperado = {
+    descricao: 'BISCOITO INTEGRAL 200 G', codigoBarras: '7899999000011', marca: 'MARCA TESTE', nome: 'BISCOITO INTEGRAL', tipo: 'revenda', custo: '24.00', precoVenda: '3.00', calculoAutomatico: true, liberadoCompra: true, status: 'ativo'
+  };
+  for (const [k, v] of Object.entries(esperado)) ok(g[k] === v, 'Persistiu ' + k + ' (' + JSON.stringify(g[k]) + ')');
+  const esperadoDados = { quantidadeIndividual: 200, unidadeIndividual: 'G', pesavel: true, teclaBalanca: 0, validadeBalanca: 15, embalagem: 'CX', cDe: 'C/', qtdEmbalagem: 12, medidaCompra: 'UN', compraAproximada: true, estoqueMin: 12, estoqueMax: 48, setorVenda1: 'MERCEARIA', setorVenda2: 'CAIXA', areaVenda: 'biscoitos', habilitarAjuda: true, setorEstoque: 'PRINCIPAL', areaEstoque: 'Operação de Loja' };
+  for (const [k, v] of Object.entries(esperadoDados)) ok(d[k] === v, 'Persistiu ' + k + ' (' + JSON.stringify(d[k]) + ')');
+  ok(Number(g.margem) === 0.5 && d.fotoUrl.startsWith('data:image/jpeg') && g.localId, 'Margem, foto (reduzida no navegador) e setor pelo id do nó');
+  ok(d.fiscal.cest === '1234567' && d.fiscal.categoriaFiscal === 'BISCOITOS' && d.fiscal.cstPisCofins === '01', 'Fiscal: manuais gravados e CST puxado pelo grupo');
+  ok(d.promocoes.length === 1 && d.promocoes[0].descontoFracao === 0.1 && d.promocoes[0].dias[6] === false && d.promocoes[0].agendaItemIds.length === 1, 'Promoção gravada com a ligação da Agenda');
+  ok(d.conversoes.length === 1 && d.conversoes[0].unidade === 'CX' && d.conversoes[0].unidadesIndividuais === 12, 'Conversão gravada');
+  ok(Object.values(d.precosCanal)[0] === 4, 'Preço do canal gravado');
+
+  // Reabrir pelo endereço e conferir que os campos voltam preenchidos.
+  await p.reload({ waitUntil: 'load' });
+  await p.locator('.etapas').waitFor();
+  ok((await campo(p, 'Nome do produto *').inputValue()) === 'BISCOITO INTEGRAL' && (await campo(p, 'Gramatura').inputValue()) === '200' && (await campo(p, 'Medida base *').inputValue()) === 'G', 'Reaberto: identificação');
+  ok((await campo(p, 'Vai para balança? *').inputValue()) === 'sim' && (await campo(p, 'Validade na balança (dias) *').inputValue()) === '15' && (await campo(p, 'Qt. embalagem').inputValue()) === '12', 'Reaberto: balança e como se compra');
+  await etapa(p, 3);
+  ok((await campo(p, 'Estoque mín.').inputValue()) === '12' && (await campo(p, 'Setor de venda secundário').inputValue()) === 'CAIXA' && (await campo(p, 'Margem (%)').inputValue()) === '50', 'Reaberto: estoque, venda e margem');
+  await etapa(p, 1);
+  // Histórico de nomes: o servidor grava a troca de nome no próprio produto.
+  await campo(p, 'Nome do produto *').fill('Biscoito Integral Aveia');
+  await salvar(p);
+  ok((await avisoOk(p)).startsWith('Produto salvo.'), 'Editar e salvar de novo');
+  await p.locator('details.historico summary').click();
+  ok(await p.locator('details.historico').getByText('BISCOITO INTEGRAL → BISCOITO INTEGRAL AVEIA').count() === 1, 'Histórico de nomes mostra a troca');
+
+  // Voltar à lista (Cancelar leva para a volta) e o produto está nela.
+  await p.getByRole('link', { name: 'Cancelar' }).click();
+  await p.waitForFunction(() => window.CicluzComprasDados && CicluzProdutos.modoServidor(), null, { timeout: 60000 });
+  await p.waitForFunction(() => CicluzComprasDados.dados.produtos.some((x) => x.nomeCatalogo === 'BISCOITO INTEGRAL AVEIA'), null, { timeout: 30000 });
+  ok(true, 'Voltar leva ao site e a lista tem o produto editado');
+
+  /* ---------- 2) Duplicidade e EAN repetido ---------- */
+  await p.waitForFunction(() => window.CicluzComprasProdutos);
+  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzCompras.abrir('produtos'); });
+  await p.locator('.view.show .people-add-control').click();
+  await noReact(p);
+  await campo(p, 'Código de barras').fill('7899999000011');
+  ok(await p.getByText('com este código de barras neste catálogo').count() === 1, 'Aviso de EAN repetido enquanto digita');
+  await campo(p, 'Código de barras').fill('');
+  await campo(p, 'Nome do produto *').fill('Biscoito Integral Aveia');
+  await campo(p, 'Medida base *').selectOption('G');
+  await etapa(p, 2);
+  await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
+  await etapa(p, 6);
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+  ok(await p.getByText('Produto repetido?').count() === 1, 'Nome igual pede confirmação');
+  await p.getByRole('button', { name: 'Cadastrar mesmo assim' }).click();
+  await p.locator('.aviso-ok').waitFor();
+  ok(/código 13131/.test(await avisoOk(p)), '"Cadastrar mesmo assim" grava');
+  const segundo = await p.evaluate(async (x) => (await (await fetch('/api/produtos/item/' + x, { credentials: 'same-origin' })).json()).data, decodeURIComponent(new URL(p.url()).pathname.split('/').pop()));
+  ok(segundo.codigoBarras === segundo.codigoInterno && segundo.codigoInterno === '13131', 'EAN vazio recebe o código interno');
+
+  /* ---------- 3) Validações do S1 (na tela e, de novo, no servidor) ---------- */
+  await p.goto(api.url + '/novo/produtos/novo', { waitUntil: 'load' });
+  await p.locator('.etapas').waitFor();
+  await campo(p, 'Nome do produto *').fill('Produto Validação');
+  await campo(p, 'Qt. embalagem').fill('10');
+  await etapa(p, 2);
+  await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
+  await etapa(p, 3);
+  await campo(p, 'Estoque mín.').fill('15');
+  await etapa(p, 6);
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+  ok(await p.getByText('Estoque mínimo deve ser múltiplo da Qt. embalagem (10)').first().isVisible(), 'Mínimo precisa ser múltiplo da embalagem (a tela vai para a etapa do erro)');
+
+  /* ---------- 4) Larguras e temas: sem rolagem para o lado ---------- */
+  for (const tema of ['luz', 'sombra']) {
+    await p.evaluate((t) => { localStorage.setItem('cicluz-tema', t); document.documentElement.dataset.tema = t; }, tema);
+    for (const largura of [320, 390, 1024]) {
+      await p.setViewportSize({ width: largura, height: 800 });
+      for (let n = 1; n <= 6; n++) {
+        await etapa(p, n);
+        const sobra = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (sobra > 0) console.log('ESTOURA', largura, tema, n, await p.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 0.5).slice(-6).map((e) => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right) + ' ' + (e.getAttribute('aria-label') || e.textContent.slice(0, 30))).join(' || ')));
+        ok(sobra <= 0, `Sem rolagem lateral em ${largura}px (${tema}), etapa ${n}: ${sobra}px`);
+      }
+    }
+  }
+  await p.close();
+}
+
+/* ---------- 5) Produto antigo, sem os campos novos, continua abrindo ---------- */
+{
+  const antigo = () => {
+    const dados = { versao: 1, fornecedores: [], produtos: [{ id: 'p-velho', codigo: 'PR-1001', ean: '789123', descricao: 'Produto Antigo', marca: 'X', tipo: 'revenda', grupoId: 'g3', subgrupoId: '', unidade: 'UN', embalagem: 'CX', cDe: 'C/', qtdEmbalagem: 6, medidaCompra: 'UN', liberadoCompra: true, status: 'ativo', saldo: 5, estoqueMin: 6, estoqueMax: 12, areaEstoque: '', setorEstoque: '', localVenda: 'Balcão', curvaAbc: 'A', custo: 10, margem: 0.3, vendas3m: 1, compras3m: 1, lucro3m: 1 }] };
+    for (const c of ['catalogo', 'precosBase', 'historico', 'agendas', 'ocorrencias', 'solicitacoes', 'rodadas', 'convites', 'pedidos', 'movimentos', 'conferenciaAgendas', 'conferencias']) dados[c] = [];
+    return JSON.stringify(dados);
+  };
+  const apiAntiga = await iniciarApi();
+  const p = await lista(apiAntiga, { ...SEMENTE, 'cicluz-compras-v1': antigo() }, 390);
+  const cardAntigo = p.locator('#compras-produtos .compras-card', { hasText: 'Produto Antigo' });
+  ok(await cardAntigo.count() === 1, 'Produto antigo aparece na lista (em cards no celular)');
+  await cardAntigo.getByRole('button', { name: 'Editar' }).click();
+  await noReact(p);
+  ok((await campo(p, 'Nome do produto *').inputValue()) === 'Produto Antigo', 'Cadastro do produto antigo abre na tela nova');
+  ok((await campo(p, 'Código de barras').inputValue()) === '789123', 'EAN antigo vira código de barras');
+  await etapa(p, 3);
+  ok((await campo(p, 'Estoque atual').inputValue()).startsWith('5'), 'Saldo do produto antigo preservado');
+  await p.close();
+  apiAntiga.parar();
+}
+
+await navegador.close();
+api.parar();
+assert.deepEqual(erros, [], 'Erros de página: ' + erros.join(' | '));
+console.log(verificacoes + ' verificações do cadastro de produtos (React) no navegador passaram');

@@ -199,7 +199,27 @@
   - **Grupo do produto:** o de fabricação do papel, automático (Zé, 02/12/2026). O subgrupo é escolhido na Etapa 2.
   - **Tela:** React, em `/novo/fichas` (`servidor/telas/src/paginas/FichaForm.tsx`).
     - Cartão "MER - Ficha do Produto" em Cadastros Geral Produção.
-    - As Etapas 2 a 4 abrem o cadastro antigo por `/index.html?produto=<id>`.
+    - As Etapas 2 a 4 abrem o cadastro do produto (tela nova) por `/novo/produtos/<id>?volta=/novo/fichas` (antes `/index.html?produto=`, que saiu).
+    - A Ficha grava também a medida base do cadastro geral pela unidade dela (`dados.unidadeIndividual` UN/KG, `quantidadeIndividual` 0).
+- **Cadastro de produtos em React (MER - Produtos, 03/12/2026, Zé — decisão técnica que troca a resposta 8 do Rodrigo, opção a, pela b):**
+  - **Tela:** `/novo/produtos/novo` e `/novo/produtos/<id>` (`servidor/telas/src/paginas/produto/`): as 6 etapas de antes (geral, produção/
+    transformação, específico, promoção, fiscal, revisão). A lista continua no site (`dist/compras/telas-produto-lista.js`) e abre a tela
+    nova com `?volta=` (o endereço `#/…` da lista). **Saiu** o formulário antigo (`dist/compras/telas-produto-form.js`), o leitor de código
+    e o histórico de nomes de `telas-produto-extras.js`, e o CSS que só eles usavam.
+  - **Regras:** `servidor/shared/src/produto/regras.ts` e `fiscal.ts` (fonte única). `dist/compras/produto-regras.js` e `produto-fiscal.js`
+    passaram a ser **gerados** (`node servidor/scripts/gerar-regras-produto.mjs`; teste de conferência). O servidor confere promoções,
+    balança e estoque pela embalagem com a mesma fonte.
+  - **Fabricado (passo 6):** situação, nome, marca, foto, grupo, tipo e estoque mín./máx. só mudam na Ficha (o servidor recusa outro valor,
+    `CAMPO_DA_FICHA`); o cadastro de produtos não cria fabricado (`FABRICADO_NA_FICHA`). Promoção: revenda e fabricado final. Base: sem
+    preço de venda, local de venda nem promoção (o que estava guardado fica).
+  - **Locais de venda (0027 `produtos_locais_venda`):** `{ produto, bem, ordem }`, os balcões e vitrines do Patrimônio (bens do grupo
+    `ret-g0s8` "Vitrines / Balcões", nem inativos nem baixados). Os textos antigos `dados.localVenda1/2` ficam guardados, sem uso. Bem que
+    é local de venda não é excluído (inativar).
+  - **Promoção → Agenda:** feita pelo SERVIDOR ao salvar (`servidor/api/src/produtos/promocoes-agenda.ts`), lista "Promoções"; a ligação
+    fica em `dados.promocoes[].agendaItemIds`. A resposta de criar/editar traz `agenda: { total, falhas }`.
+  - **Histórico de nomes:** gravado pelo servidor no próprio produto (`dados.historicoNomes`, com quem e quando); o que estava em
+    `cicluz-compras-v1 › historicoNomes` fica lá e a tela mostra os dois juntos.
+  - **Leitura:** `GET /api/documentos?chaves=a,b` devolve só esses documentos (grupos, árvore de locais, Compras).
   - **Produção lendo a Ficha (passo 5, 02/12/2026, sem migração):** a regra de pedido é lida do servidor, `GET /api/fichas/resumo`
     (`RegraDoResumo`, `servidor/shared/src/ficha.ts`), por `dist/producao/fichas-api.js` (`window.CicluzFichasApi`). O resumo fica
     guardado no aparelho em `cicluz-fichas-resumo-v1` (`{ em, regras: [...] }`, localStorage, NÃO sincronizado; sem internet vale o

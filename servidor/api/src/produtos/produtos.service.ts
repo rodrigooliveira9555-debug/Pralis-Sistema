@@ -3,6 +3,7 @@ import {
   DADOS_DO_S2,
   PERMISSAO_EDITAR_PRODUTOS,
   PERMISSAO_VER_PRODUTOS,
+  ProdutoRegras,
   CAMPOS_DA_FICHA,
   aceitaPromocao,
   casarGrupo,
@@ -24,10 +25,12 @@ import {
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { exigirPermissao } from "../auth/permissoes.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
+import { sincronizarPromocoesNaAgenda } from "./promocoes-agenda.ts";
 import {
   arvoreDeGrupos,
   atualizarComVersao,
   bensDosLocais,
+  gravarPromocoes,
   trocarLocaisVenda,
   gravarOrigem,
   produtosParaOrigem,
@@ -161,13 +164,26 @@ const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 
 const NASCE_NA_FICHA = "O produto fabricado nasce na Ficha do Produto (Saídas · Mercadorias › Cadastros Geral Produção › MER - Ficha do Produto).";
 type Classe = { tipo: string; origem: string; papelProducao: string | null };
 
-/** Promoção só onde vale (revenda ou fabricado final) e local de venda só no que é vendido (o base não é). */
+/**
+ * Regras do cadastro conferidas também aqui (antes só a tela conferia), com a mesma fonte da tela (ProdutoRegras): promoção só
+ * onde vale (revenda ou fabricado final) e sem sobreposição; local de venda só no que é vendido (o base não é); balança com validade;
+ * estoque mínimo e máximo pela embalagem (no fabricado, o estoque é da Ficha, que confere o dela).
+ */
 function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined) {
   const promocoes = dados["promocoes"];
-  if (Array.isArray(promocoes) && promocoes.length && !aceitaPromocao(c)) {
-    throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
+  if (Array.isArray(promocoes) && promocoes.length) {
+    if (!aceitaPromocao(c)) throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
+    const erro = ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
+    if (erro) throw invalido(erro, "promocoes");
   }
   if (locaisVendaIds?.length && !ehVendido(c)) throw invalido("O produto base não é vendido: não tem local de venda.", "locaisVendaIds");
+  const balanca = ProdutoRegras.validarBalanca({ pesavel: dados["pesavel"], validadeBalanca: dados["validadeBalanca"] })[0];
+  if (balanca) throw invalido(balanca, "validadeBalanca");
+  if (c.origem !== "fabricado") {
+    const numero = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
+    const estoque = ProdutoRegras.validarEstoquePorEmbalagem({ quantidadeCaixa: numero(dados["qtdEmbalagem"]), estoqueMin: numero(dados["estoqueMin"]), estoqueMax: numero(dados["estoqueMax"]) })[0];
+    if (estoque) throw invalido(estoque.mensagem, estoque.campo);
+  }
 }
 
 /** Os locais novos na lista têm de ser balcões ou vitrines do Patrimônio em uso; os que o produto já tinha continuam valendo. */
@@ -201,6 +217,9 @@ function conferirCamposDaFicha(atual: LinhaProduto, c: ReturnType<typeof colunas
   if (mudou) throw conflito(`No produto fabricado, ${CAMPOS_DA_FICHA} se mudam na Ficha do Produto.`, "CAMPO_DA_FICHA");
 }
 
+/** O histórico de nomes é escrito só pelo servidor: o que vier da tela não vale. */
+const semHistorico = (dados: Record<string, unknown>) => Object.fromEntries(Object.entries(dados).filter(([k]) => k !== "historicoNomes"));
+
 // Código interno gerado AQUI, com a linha de produtos_codigo travada: dois aparelhos ao mesmo tempo não repetem.
 export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
   exigirEditar(perfil);
@@ -208,14 +227,14 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
     // O cadastro de produtos não cria fabricado: ele nasce na Ficha (RN01), que chama criarNaTransacao direto.
     if (origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(perfil.empresa.id, tx)).origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
     conferirVenda({ tipo: entrada.tipo, origem: "comprado", papelProducao: null }, entrada.dados, entrada.locaisVendaIds);
-    const novoId = await criarNaTransacao(tx, perfil, entrada);
+    const novoId = await criarNaTransacao(tx, perfil, { ...entrada, dados: semHistorico(entrada.dados) });
     if (entrada.locaisVendaIds?.length) {
       await conferirLocais(tx, perfil.empresa.id, entrada.locaisVendaIds, []);
       await trocarLocaisVenda(tx, perfil.empresa.id, novoId, entrada.locaisVendaIds);
     }
     return novoId;
   });
-  return obter(perfil, id);
+  return comAgenda(perfil, id, []);
 }
 
 /** Cria o produto dentro de uma transação que já existe (a Ficha cria o produto e a regra de pedido juntos). Devolve o id. */
@@ -241,6 +260,7 @@ export { exigirEditar as exigirEditarProdutos };
 export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoEdicao) {
   exigirEditar(perfil);
   const empresaId = perfil.empresa.id;
+  let promocoesAntes: ProdutoRegras.Promocao[] = [];
   await banco.transaction(async (tx) => {
     const atual = await obterProduto(empresaId, id, tx);
     if (!atual) throw naoEncontrado();
@@ -254,14 +274,36 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     if (atual.produto.origem === "fabricado") conferirCamposDaFicha(atual.produto, c);
     else if (origem.origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
     conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds);
-    const gravado = await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...c, ...origem, dados: { ...c.dados, vinculoManual: manual }, atualizadoPor: perfil.usuarioId });
+    // Histórico de nomes (quem mudou e quando) fica no próprio produto, gravado aqui: a tela não escreve histórico.
+    const dadosAtuais = (atual.produto.dados ?? {}) as Record<string, unknown>;
+    const historico = Array.isArray(dadosAtuais["historicoNomes"]) ? (dadosAtuais["historicoNomes"] as unknown[]) : [];
+    const historicoNomes = c.nome !== atual.produto.nome
+      ? [...historico, { nomeAnterior: atual.produto.nome, nomeNovo: c.nome, alteradoPor: perfil.nome, alteradoPorId: perfil.usuarioId, alteradoEm: new Date().toISOString() }]
+      : historico;
+    promocoesAntes = Array.isArray(dadosAtuais["promocoes"]) ? (dadosAtuais["promocoes"] as ProdutoRegras.Promocao[]) : [];
+    const gravado = await atualizarComVersao(tx, empresaId, id, entrada.versao, {
+      ...c, ...origem, dados: { ...semHistorico(c.dados), vinculoManual: manual, ...(historicoNomes.length ? { historicoNomes } : {}) }, atualizadoPor: perfil.usuarioId
+    });
     if (!gravado) throw conflito("Outra pessoa alterou este produto enquanto você editava. Feche e abra de novo para ver a versão atual.", "PRODUTO_ALTERADO");
     if (entrada.locaisVendaIds) {
       await conferirLocais(tx, empresaId, entrada.locaisVendaIds, atual.locaisVendaIds ?? []);
       await trocarLocaisVenda(tx, empresaId, id, entrada.locaisVendaIds);
     }
   });
-  return obter(perfil, id);
+  return comAgenda(perfil, id, promocoesAntes);
+}
+
+/**
+ * Depois de gravar: a promoção agendada vira compromisso na Agenda (promocoes-agenda.ts) e a ligação (agendaItemIds) volta para o
+ * produto. A Agenda que falhar não desfaz o produto: a resposta leva `agenda` com o total e as falhas, para a tela avisar.
+ */
+async function comAgenda(perfil: PerfilSessao, id: string, promocoesAntes: ProdutoRegras.Promocao[]): Promise<ProdutoResposta> {
+  const salvo = await obter(perfil, id);
+  const promocoes = Array.isArray(salvo.dados["promocoes"]) ? (salvo.dados["promocoes"] as ProdutoRegras.Promocao[]) : [];
+  if (!promocoes.length && !promocoesAntes.some((p) => p.agendaItemIds?.length)) return salvo;
+  const agenda = await sincronizarPromocoesNaAgenda(perfil, { codigoInterno: salvo.codigoInterno, nome: salvo.nome, status: salvo.status, promocoes }, promocoesAntes);
+  if (JSON.stringify(agenda.promocoes) !== JSON.stringify(promocoes)) await gravarPromocoes(perfil.empresa.id, id, agenda.promocoes);
+  return { ...(await obter(perfil, id)), agenda: { total: agenda.total, falhas: agenda.falhas } };
 }
 
 /* ---------- Importação do app de produtos (lotes de até 500) ---------- */
