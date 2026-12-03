@@ -151,6 +151,24 @@
     const falta = [v.semGrupo && 'Sem grupo', v.semLocal && 'Sem local'].filter(Boolean);
     return falta.length ? U.situacao(falta.join(' · '), 'atencao') : null;
   };
+  /**
+   * Fora da regra (Ficha do Produto, P-72 resposta 6, Rodrigo 02/12/2026): nome com número ou código de barras repetido. Nada trava;
+   * o "!" ao lado do nome pede para editar e corrigir. Depois que tudo estiver corrigido, liga-se a trava. Os dois vêm do servidor;
+   * fora do modo servidor, o nome é conferido aqui.
+   */
+  const foraDaRegra = (p) => [
+    (p.nomeComNumero != null ? p.nomeComNumero : /\d/.test(p.nomeCatalogo || p.descricao || '')) && 'nome com número (peso e unidade vão em campo próprio)',
+    p.barrasRepetido && 'código de barras igual ao de outro produto',
+  ].filter(Boolean);
+  const iconeRegra = (p) => {
+    const f = foraDaRegra(p);
+    if (!f.length) return '';
+    const i = el('span', 'compras-alerta-regra', '!');
+    i.setAttribute('role', 'img');
+    i.setAttribute('aria-label', 'Corrigir: ' + f.join('; '));
+    i.title = 'Corrigir: ' + f.join('; ');
+    return i;
+  };
   /** O alerta de vínculo em texto, para a linha fina da lista (a linha tem a altura padrão e não comporta uma etiqueta). */
   const textoVinculo = (p) => { const v = vinculoDe(p); return [v.semGrupo && 'Sem grupo', v.semLocal && 'Sem local'].filter(Boolean).join(' · '); };
   const situacaoCompra = (p) => {
@@ -182,7 +200,7 @@
       const rotulo = p.nomeCatalogo || p.descricao;
       const nome = el('span', 'compras-produto-celula');
       const linhaNome = el('span', 'compras-produto-linha');
-      linhaNome.append(el('b', null, rotulo), U.bolinhasDe(p.id, b));
+      linhaNome.append(el('b', null, rotulo), iconeRegra(p), U.bolinhasDe(p.id, b));
       const meta = el('small', null, [p.codigoInterno || 'Sem código', p.marca || 'Sem marca', S.nomeGrupo(p.grupoId, p.subgrupoId)].join(' · '));
       const falta = textoVinculo(p); if (falta) meta.append(' · ', el('span', 'compras-alerta-texto', falta));
       nome.append(linhaNome, meta);
@@ -225,7 +243,7 @@
       titulo.append(el('b', null, p.nomeCatalogo || p.descricao), U.bolinhasDe(p.id, b));
       if (p.nomeCatalogo) titulo.append(el('small', null, p.descricao));
       titulo.append(el('small', null, p.codigoInterno || 'sem código'));
-      { const al = alertaVinculo(p); if (al) titulo.append(al); }
+      { const al = alertaVinculo(p); if (al) titulo.append(al); const ir = iconeRegra(p); if (ir) titulo.append(ir); }
       topo.append(titulo, selecao(p));
       const dl = el('dl');
       const gram = Number(p.quantidadeIndividual) > 0 ? D.numero(p.quantidadeIndividual) + ' ' + (p.unidadeIndividual || '') : '—';

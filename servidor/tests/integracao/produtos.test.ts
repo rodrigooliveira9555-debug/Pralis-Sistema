@@ -125,6 +125,60 @@ describe("produtos no servidor", () => {
     expect([final.grupoId, final.subgrupoId]).toEqual(["g10", "g10s0"]);
   });
 
+  it("alerta 'sem grupo' e 'sem local' não some porque OUTRA empresa tem um grupo ou local com o mesmo id", async () => {
+    await empresaPronta(); // outra empresa com g3 e s-vit
+    const admin = await criarConta("administrador");
+    const { cookie } = await entrar(app, admin.email, admin.senha);
+    await app.inject({
+      method: "POST", url: "/api/documentos/importacao", headers: comSessao(cookie),
+      payload: { itens: [{ chave: "cicluz-financial-hierarchy-v1", valor: JSON.stringify({ ...GRUPOS, mercadorias: [] }) }, { chave: "cicluz-location-tree-v1", valor: JSON.stringify({ tree: [], history: [] }) }] }
+    });
+    const p = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g3", localId: "s-vit" } })).json().data;
+    expect([p.semGrupo, p.semLocal]).toEqual([true, true]);
+  });
+
+  it("origem pelo grupo (Ficha do Produto, passo 3): FAB. PRÓPRIA é fabricado final com ficha pendente; trocar de grupo volta a comprado", async () => {
+    const { cookie } = await empresaPronta();
+    const fab = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g10", subgrupoId: "g10s0" } })).json().data;
+    expect([fab.origem, fab.papelProducao, fab.situacaoFicha]).toEqual(["fabricado", "final", "pendente"]);
+    const comprado = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g3" } })).json().data;
+    expect([comprado.origem, comprado.papelProducao, comprado.situacaoFicha]).toEqual(["comprado", null, null]);
+    const editado = (await app.inject({
+      method: "PUT", url: `/api/produtos/item/${fab.id}`, headers: comSessao(cookie),
+      payload: { ...novo, grupoId: "g3", subgrupoId: null, versao: fab.versao }
+    })).json().data;
+    expect([editado.origem, editado.papelProducao, editado.situacaoFicha]).toEqual(["comprado", null, null]);
+  });
+
+  it("origem pela MARCA do grupo (papelProducao), pelo id, mesmo com outro nome; e o recálculo da migração", async () => {
+    const admin = await criarConta("administrador");
+    const { cookie } = await entrar(app, admin.email, admin.senha);
+    const grupos = { ...GRUPOS, mercadorias: [{ id: "g11", name: "MASSAS DA CASA", active: true, icon: 0, papelProducao: "base", children: [] }, GRUPOS.mercadorias[0]] };
+    await app.inject({ method: "POST", url: "/api/documentos/importacao", headers: comSessao(cookie), payload: { itens: [{ chave: "cicluz-financial-hierarchy-v1", valor: JSON.stringify(grupos) }] } });
+    const base = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g11" } })).json().data;
+    expect([base.origem, base.papelProducao, base.situacaoFicha]).toEqual(["fabricado", "base", "pendente"]);
+    // Produto gravado antes da 0025 (comprado por padrão): o recálculo o acerta, uma vez, sem mexer no resto.
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await pool.query("update produtos set origem = 'comprado', papel_producao = null, situacao_ficha = null where id = $1", [base.id]);
+    const { recalcularOrigem } = await import("../../api/src/produtos/produtos.service.ts");
+    expect(await recalcularOrigem(admin.empresaId)).toEqual({ fabricados: 1, comprados: 0 });
+    const depois = (await app.inject({ method: "GET", url: `/api/produtos/item/${base.id}`, headers: comSessao(cookie) })).json().data;
+    expect([depois.origem, depois.papelProducao, depois.situacaoFicha, depois.versao]).toEqual(["fabricado", "base", "pendente", 2]);
+    expect(await recalcularOrigem(admin.empresaId)).toEqual({ fabricados: 0, comprados: 0 });
+  });
+
+  it("alertas de dado fora da regra: nome com número e código de barras repetido (nada trava)", async () => {
+    const { cookie } = await empresaPronta();
+    const a = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, nome: "PÃO 50G", descricao: "PÃO 50G", codigoBarras: "7890000000001" } })).json().data;
+    const b = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, codigoBarras: "7890000000001" } })).json().data;
+    const c = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: novo })).json().data;
+    // "a" de novo: quando foi criado, o "b" com o mesmo código ainda não existia.
+    const a2 = (await app.inject({ method: "GET", url: `/api/produtos/item/${a.id}`, headers: comSessao(cookie) })).json().data;
+    expect([a.nomeComNumero, a2.barrasRepetido]).toEqual([true, true]);
+    expect([b.nomeComNumero, b.barrasRepetido]).toEqual([false, true]);
+    expect([c.nomeComNumero, c.barrasRepetido]).toEqual([false, false]);
+  });
+
   it("dinheiro com mais de 2 casas é recusado, sem arredondar calado", async () => {
     const { cookie } = await empresaPronta();
     const r = await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, custo: "0.455" } });

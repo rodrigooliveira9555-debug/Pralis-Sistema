@@ -5,6 +5,8 @@ import {
   PERMISSAO_VER_PRODUTOS,
   casarGrupo,
   casarLocal,
+  origemPeloGrupo,
+  papeisDosGrupos,
   vinculoManualDe,
   type FiltroProdutos,
   type ImportacaoProdutos,
@@ -15,11 +17,14 @@ import {
   type ProdutoResposta,
   type TransferenciaProdutos
 } from "@cicluz/shared";
-import { banco } from "../banco/conexao.ts";
+import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { exigirPermissao } from "../auth/permissoes.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import {
+  arvoreDeGrupos,
   atualizarComVersao,
+  gravarOrigem,
+  produtosParaOrigem,
   atualizarVinculo,
   catalogoAtivado,
   contarProdutos,
@@ -56,16 +61,24 @@ function exigirAdministrador(perfil: PerfilSessao) {
   if (perfil.papel !== "administrador") throw proibido("Só o administrador importa do app de produtos e revincula.", "ADMIN_ONLY");
 }
 
-function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: boolean }): ProdutoResposta {
+function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: boolean; nomeComNumero: boolean; barrasRepetido: boolean }): ProdutoResposta {
   const p = linha.produto;
   return {
     id: p.id, codigoInterno: p.codigoInterno, codigoBarras: p.codigoBarras, nome: p.nome, descricao: p.descricao, marca: p.marca,
     tipo: p.tipo as ProdutoResposta["tipo"], status: p.status as ProdutoResposta["status"], liberadoCompra: p.liberadoCompra,
     grupoId: p.grupoId, subgrupoId: p.subgrupoId, localId: p.localId, custo: p.custo, margem: p.margem, precoVenda: p.precoVenda,
     calculoAutomatico: p.calculoAutomatico, dados: (p.dados ?? {}) as Record<string, unknown>, appId: p.appId, versao: p.versao,
-    semGrupo: Boolean(linha.semGrupo), semLocal: Boolean(linha.semLocal), atualizadoEm: p.atualizadoEm.toISOString()
+    semGrupo: Boolean(linha.semGrupo), semLocal: Boolean(linha.semLocal),
+    origem: p.origem as ProdutoResposta["origem"], papelProducao: p.papelProducao as ProdutoResposta["papelProducao"],
+    situacaoFicha: p.situacaoFicha as ProdutoResposta["situacaoFicha"], setorResponsavelId: p.setorResponsavelId, cargoResponsavelId: p.cargoResponsavelId,
+    nomeComNumero: Boolean(linha.nomeComNumero), barrasRepetido: Boolean(linha.barrasRepetido), atualizadoEm: p.atualizadoEm.toISOString()
   };
 }
+// Origem pelo grupo (Ficha do Produto, passo 3): o papel de cada grupo sai da árvore de grupos da empresa (documento sincronizado).
+type Situacao = "pendente" | "completa" | null;
+const papeisDe = async (empresaId: string, executor?: Parameters<typeof arvoreDeGrupos>[1]) => papeisDosGrupos(await arvoreDeGrupos(empresaId, executor));
+const situacaoDe = (p: { origem: string; situacaoFicha: string | null } | null | undefined): Situacao =>
+  p && p.origem === "fabricado" ? (p.situacaoFicha as Situacao) : null;
 const naoEncontrado = () => new ErroDominio("Produto não encontrado", 404, "NOT_FOUND");
 const nulo = <T>(v: T | null | undefined) => (v === undefined || v === "" ? null : v);
 
@@ -95,8 +108,9 @@ export async function transferir(perfil: PerfilSessao, lote: TransferenciaProdut
     const jaNoServidor = await idsExistentes(empresaId, lote.produtos.map((p) => p.id));
     // Produto antigo sem código interno (e que ainda não está no servidor) recebe o próximo código.
     let ultimo = Math.max(ULTIMO_CODIGO_DE_PRODUTO, lote.maiorCodigo, await maiorCodigoGravado(tx, empresaId));
+    const papeis = await papeisDe(empresaId, tx);
     const linhas: NovoProduto[] = lote.produtos.filter((p) => !jaNoServidor.has(p.id)).map((p) => {
-      const c = colunas(p);
+      const c = { ...colunas(p), ...origemPeloGrupo(nulo(p.grupoId), papeis) };
       let codigoInterno = nulo(p.codigoInterno);
       if (!codigoInterno) {
         ultimo += 1;
@@ -130,7 +144,8 @@ function colunas(entrada: ProdutoCriacao) {
     tipo: entrada.tipo, status: entrada.status, liberadoCompra: entrada.status === "inativo" ? false : entrada.liberadoCompra,
     grupoId: nulo(entrada.grupoId), subgrupoId: nulo(entrada.subgrupoId), localId: nulo(entrada.localId),
     custo: nulo(entrada.custo), margem: nulo(entrada.margem), precoVenda: nulo(entrada.precoVenda),
-    calculoAutomatico: entrada.calculoAutomatico, dados: entrada.dados
+    calculoAutomatico: entrada.calculoAutomatico, dados: entrada.dados,
+    setorResponsavelId: nulo(entrada.setorResponsavelId), cargoResponsavelId: nulo(entrada.cargoResponsavelId)
   };
 }
 
@@ -145,8 +160,9 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
     const codigoInterno = String(proximo).padStart(5, "0");
     const novoId = "p-" + randomUUID();
     const c = colunas(entrada);
+    const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx));
     // Código de barras vazio recebe o código interno (regra do app de produtos).
-    await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...c, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
+    await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...c, ...origem, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
     await gravarUltimoCodigo(tx, empresaId, proximo);
     return novoId;
   });
@@ -164,7 +180,8 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     // Grupo ou local trocado à mão: o "Revincular" não desfaz.
     if (c.grupoId !== atual.produto.grupoId || c.subgrupoId !== atual.produto.subgrupoId) manual.grupo = true;
     if (c.localId !== atual.produto.localId) manual.local = true;
-    const gravado = await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...c, dados: { ...c.dados, vinculoManual: manual }, atualizadoPor: perfil.usuarioId });
+    const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx), situacaoDe(atual.produto));
+    const gravado = await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...c, ...origem, dados: { ...c.dados, vinculoManual: manual }, atualizadoPor: perfil.usuarioId });
     if (!gravado) throw conflito("Outra pessoa alterou este produto enquanto você editava. Feche e abra de novo para ver a versão atual.", "PRODUTO_ALTERADO");
   });
   return obter(perfil, id);
@@ -174,7 +191,7 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
 export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
   exigirAdministrador(perfil);
   const empresaId = perfil.empresa.id;
-  const [grupos, nos] = await Promise.all([gruposParaCasar(empresaId), locaisParaCasar(empresaId)]);
+  const [grupos, nos, papeis] = await Promise.all([gruposParaCasar(empresaId), locaisParaCasar(empresaId), papeisDe(empresaId)]);
   return banco.transaction(async (tx) => {
     const existentes = await produtosPorAppOuCodigo(tx, empresaId, lote.produtos.map((p) => p.appId), lote.produtos.map((p) => p.codigoInterno));
     const porApp = new Map(existentes.filter((p) => p.appId).map((p) => [p.appId!, p]));
@@ -193,8 +210,9 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
       const casadoLocal = casarLocal(n.origemLocais, nos);
       const doS2 = Object.fromEntries(DADOS_DO_S2.filter((c) => c in dadosAtuais).map((c) => [c, dadosAtuais[c]]));
       const c = colunas({ ...n, liberadoCompra: n.liberadoCompra ?? true });
+      const grupoFinal = manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null;
       linhas.push({
-        empresaId, id, codigoInterno: n.codigoInterno, ...c,
+        empresaId, id, codigoInterno: n.codigoInterno, ...c, ...origemPeloGrupo(grupoFinal, papeis, situacaoDe(atual)),
         // Liberado para compra é do S2: produto que já existe mantém; novo ativo nasce liberado; inativo nunca.
         liberadoCompra: n.status === "inativo" ? false : atual ? atual.liberadoCompra : true,
         grupoId: manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null,
@@ -236,6 +254,28 @@ export async function revincular(perfil: PerfilSessao) {
         mudaram++;
       }
     }
+    // Grupo trocado pelo revincular pode mudar a origem (fabricado ou comprado).
+    await recalcularNaTransacao(tx, empresaId);
     return { mudaram };
   });
+}
+
+/* ---------- Origem de todos os produtos pelo grupo (migração dos fabricados, P-72 resposta 4) ---------- */
+// Recalcula comprado/fabricado e final/base de cada produto pelo grupo dele; o fabricado que já era fabricado mantém a situação
+// da ficha, e o que passa a ser fabricado nasce com a ficha PENDENTE. Só grava o que muda (idempotente: rodar de novo não muda nada).
+async function recalcularNaTransacao(tx: TransacaoBanco, empresaId: string) {
+  const papeis = await papeisDe(empresaId, tx);
+  let fabricados = 0;
+  let comprados = 0;
+  for (const p of await produtosParaOrigem(tx, empresaId)) {
+    const o = origemPeloGrupo(p.grupoId, papeis, situacaoDe(p));
+    if (o.origem === p.origem && o.papelProducao === p.papelProducao && o.situacaoFicha === p.situacaoFicha) continue;
+    await gravarOrigem(tx, empresaId, p.id, o);
+    if (o.origem === "fabricado") fabricados++;
+    else comprados++;
+  }
+  return { fabricados, comprados };
+}
+export async function recalcularOrigem(empresaId: string) {
+  return banco.transaction((tx) => recalcularNaTransacao(tx, empresaId));
 }

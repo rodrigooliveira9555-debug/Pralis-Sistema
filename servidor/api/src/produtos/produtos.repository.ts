@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { finGrupos, locais, produtos, produtosCodigo } from "@cicluz/db/schema";
+import { documentos, finGrupos, locais, produtos, produtosCodigo } from "@cicluz/db/schema";
 import type { FiltroProdutos, GrupoParaCasar, LocalParaCasar } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
@@ -8,20 +8,26 @@ export type LinhaProduto = typeof produtos.$inferSelect;
 export type NovoProduto = typeof produtos.$inferInsert;
 type Executor = typeof banco | TransacaoBanco;
 
-/* ---------- Alerta de vínculo, calculado na consulta (grupos e locais são tabelas derivadas) ---------- */
+/* ---------- Alertas calculados na consulta (grupos e locais são tabelas derivadas) ----------
+ * As colunas do produto vão com o nome da tabela ESCRITO ("produtos"."..."): interpoladas pelo drizzle saem sem ele e, dentro
+ * da subconsulta, casariam com a coluna da tabela de dentro (ex.: g.empresa_id = g.empresa_id), e o grupo ou o local de OUTRA
+ * empresa apagaria o alerta (achado em 02/12/2026; teste "alerta 'sem grupo' e 'sem local' não some..."). */
 const semGrupoSql = sql<boolean>`(
-  ${produtos.grupoId} is null
-  or not exists (select 1 from ${finGrupos} g where g.empresa_id = ${produtos.empresaId} and g.colecao = 'mercadorias'
-                 and g.item_id = ${produtos.grupoId} and g.pai_id is null)
-  or (${produtos.subgrupoId} is not null and not exists (select 1 from ${finGrupos} s where s.empresa_id = ${produtos.empresaId}
-                 and s.colecao = 'mercadorias' and s.item_id = ${produtos.subgrupoId} and s.pai_id = ${produtos.grupoId}))
+  "produtos"."grupo_id" is null
+  or not exists (select 1 from ${finGrupos} g where g.empresa_id = "produtos"."empresa_id" and g.colecao = 'mercadorias'
+                 and g.item_id = "produtos"."grupo_id" and g.pai_id is null)
+  or ("produtos"."subgrupo_id" is not null and not exists (select 1 from ${finGrupos} s where s.empresa_id = "produtos"."empresa_id"
+                 and s.colecao = 'mercadorias' and s.item_id = "produtos"."subgrupo_id" and s.pai_id = "produtos"."grupo_id"))
 )`;
 const semLocalSql = sql<boolean>`(
-  ${produtos.localId} is null
-  or not exists (select 1 from ${locais} l where l.empresa_id = ${produtos.empresaId} and l.id = ${produtos.localId})
+  "produtos"."local_id" is null
+  or not exists (select 1 from ${locais} l where l.empresa_id = "produtos"."empresa_id" and l.id = "produtos"."local_id")
 )`;
-const colunasComAlerta = { produto: produtos, semGrupo: semGrupoSql, semLocal: semLocalSql };
-
+// Fora da regra (P-72, resposta 6): só alerta; a trava liga depois que tudo estiver corrigido.
+const nomeComNumeroSql = sql<boolean>`("produtos"."nome" ~ '[0-9]')`;
+const barrasRepetidoSql = sql<boolean>`("produtos"."codigo_barras" is not null and exists (select 1 from ${produtos} o
+  where o.empresa_id = "produtos"."empresa_id" and o.codigo_barras = "produtos"."codigo_barras" and o.id <> "produtos"."id"))`;
+const colunasComAlerta = { produto: produtos, semGrupo: semGrupoSql, semLocal: semLocalSql, nomeComNumero: nomeComNumeroSql, barrasRepetido: barrasRepetidoSql };
 // Sem acento e sem caixa nos dois lados (o banco não tem a extensão unaccent).
 const ACENTOS = ["áàâãäéèêëíìîïóòôõöúùûüç", "aaaaaeeeeiiiiooooouuuuc"] as const;
 const dobrarSql = (coluna: SQL | AnyPgColumn) => sql`translate(lower(coalesce(${coluna}, '')), ${ACENTOS[0]}, ${ACENTOS[1]})`;
@@ -206,6 +212,9 @@ export async function gravarProdutos(tx: TransacaoBanco, linhas: NovoProduto[]) 
         dados: sql`excluded.dados`,
         appId: sql`excluded.app_id`,
         appLojaId: sql`excluded.app_loja_id`,
+        origem: sql`excluded.origem`,
+        papelProducao: sql`excluded.papel_producao`,
+        situacaoFicha: sql`excluded.situacao_ficha`,
         atualizadoPor: sql`excluded.atualizado_por`,
         atualizadoEm: sql`now()`,
         versao: sql`${produtos.versao} + 1`
@@ -245,4 +254,33 @@ export async function locaisParaCasar(empresaId: string, executor: Executor = ba
     return c;
   };
   return linhas.map((l) => ({ id: l.id, nome: l.nome, caminho: caminho(l) }));
+}
+
+/* ---------- Origem do produto (Ficha do Produto, passo 3) ---------- */
+// Árvore de grupos da empresa como a tela gravou (documento sincronizado): de onde sai o papel na produção de cada grupo.
+export async function arvoreDeGrupos(empresaId: string, executor: Executor = banco): Promise<unknown> {
+  const [linha] = await executor
+    .select({ valor: documentos.valor })
+    .from(documentos)
+    .where(and(eq(documentos.empresaId, empresaId), eq(documentos.chave, "cicluz-financial-hierarchy-v1")))
+    .limit(1);
+  if (!linha) return null;
+  try {
+    return JSON.parse(linha.valor) as unknown;
+  } catch {
+    return null;
+  }
+}
+export async function produtosParaOrigem(tx: TransacaoBanco, empresaId: string) {
+  return tx
+    .select({ id: produtos.id, grupoId: produtos.grupoId, origem: produtos.origem, papelProducao: produtos.papelProducao, situacaoFicha: produtos.situacaoFicha })
+    .from(produtos)
+    .where(eq(produtos.empresaId, empresaId))
+    .for("update");
+}
+export async function gravarOrigem(tx: TransacaoBanco, empresaId: string, id: string, v: { origem: string; papelProducao: string | null; situacaoFicha: string | null }) {
+  await tx
+    .update(produtos)
+    .set({ ...v, versao: sql`${produtos.versao} + 1`, atualizadoEm: new Date() })
+    .where(and(eq(produtos.empresaId, empresaId), eq(produtos.id, id)));
 }

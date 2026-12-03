@@ -97,7 +97,7 @@
         if (fixo) fixo.disabled = true;
         const produto = c ? fixo : { get value() { return arvProduto.value.replace(/^prd:/, ''); }, addEventListener: (...a) => arvProduto.addEventListener(...a) };
         const processo = seletor(D.PROCESSOS, c?.processoPrincipal || '', 'Selecione');
-        s0.append(campo('Produto *', c ? fixo : arvProduto, c ? null : 'Não achou? Cadastre antes em Saídas · Mercadorias → Cadastros Geral → MER - Produtos (grupo FAB. PRÓPRIA).'), campo('Principal processo', processo));
+        s0.append(campo('Produto *', c ? fixo : arvProduto, c ? null : 'Não achou? Cadastre antes em Saídas · Mercadorias → Cadastros Geral → MER - Produtos (grupo FAB. PRÓPRIA PROD FINAL ou PROD BASE).'), campo('Principal processo', processo));
 
         const s1 = sec('Como se pede: utensílio de fornada');
         const temFormato = el('label', 'compras-interruptor compras-largo');

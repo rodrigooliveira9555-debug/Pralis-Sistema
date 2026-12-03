@@ -146,8 +146,8 @@
       regra('BISCOITOS', '01', 'TRIBUTADO', 4.5, 18, 'NORMAL', 0.35),
       regra('CONGELADOS', '01', 'TRIBUTADO', 4.5, 18, 'NORMAL', 0.4),
       regra('POLPA DE FRUTA', '01', 'TRIBUTADO', 4.5, 18, 'NORMAL', 0.5),
-      regra('FAB. PRÓPRIA', '01', 'TRIBUTADO', 4.5, 7, 'NORMAL', 0.7),
-      regra('FAB. PRÓPRIA BASE', '06', 'ISENTO', 0, 0, 'ISENTO', null),
+      regra('FAB. PRÓPRIA PROD FINAL', '01', 'TRIBUTADO', 4.5, 7, 'NORMAL', 0.7),
+      regra('FAB. PRÓPRIA PROD BASE', '06', 'ISENTO', 0, 0, 'ISENTO', null),
       regra('MATERIAL LIMPEZA', '49', 'USO E CONSUMO', 0, 18, 'NORMAL', null),
     ],
     produtos: new Map([
