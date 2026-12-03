@@ -193,6 +193,26 @@ Transcrição e resumo no cofre do Obsidian (`C:\projetos\PRALIS\46 - Áudio Rod
 O **VND - Horário de Funcionamento** (Entradas › Vendas › Cadastros Geral, 25/11/2026) guarda horários **com nome**, cada um com os dias em que vale e a hora de abrir e de fechar (`cicluz-horarios-funcionamento-v1`). O novo **Horários Empresa** guarda o horário **por dia e por turno**. Os dois dizem "a que horas a empresa abre e fecha": é o mesmo ato em dois caminhos (regra 1 do CLAUDE.md). **Nada foi removido nem migrado**, porque mexer em dados salvos e escolher qual dos dois fica é decisão do Washington e do Rodrigo; hoje nenhuma outra tela lê nenhum dos dois. Opções: (a) ficar só com Horários Empresa e migrar os horários com nome (migração, pede aprovação); (b) manter os dois, cada um com um papel dito por escrito (ex.: o nomeado vale para vendas e o quadro, para a empresa); (c) tirar o novo. Recomendação: (a), depois de responder o P-55.
 
 ## P-57 — Área ConPlus: laboratório da troca por arquivo com o DP (27/11/2026, Marco)
+**Atualização 03/12/2026 (Marco: "programar na nova linguagem igual o DP, dentro do S2, já testando e funcionando"):** a área foi
+reescrita em React + TS em `/novo/conplus` (Saídas › API › DES - API Dados Contábeis TNP / Contabilidade Conplus), com regras em
+`servidor/shared/src/conplus/`, API `/api/conplus/*`, migration 0034 (`conplus_codigos`, `conplus_contratos`, `conplus_eventos`,
+`conplus_eventos_seq`) e permissão `conplus_operar`. `dist/conplus/`, `tests/conplus-dominio.cjs` e a chave `cicluz-conplus-v1` foram
+**removidos** (dados do laboratório não migrados). Os modelos A–D continuam saindo idênticos, byte a byte (teste em
+`servidor/tests/unidade/conplus-regras.test.ts`). Os de-para em texto do laboratório deram lugar às **planilhas de códigos da própria
+ConPlus** importadas por empresa. O que vale abaixo de "Feito (laboratório)" é histórico.
+**Resposta da ConPlus (e-mail de 03/12/2026, com as planilhas de códigos e de colaboradores) — aplicada no código:**
+- Entrega: o arquivo vai **por e-mail para a analista**, com no mínimo **24 h** antes da contratação. A importação manual no Questor
+  **não confere** os campos; por isso o S2 confere tudo antes de gerar.
+- Registro E: coluna 2 = **código da empresa no Questor** (TNP 257, Lisboa 33, Burpiz 208, Instituto 426, homologação 8999), não o
+  CNPJ; coluna 3 = período da planilha **Períodos de cálculo**. Cada empresa tem **só a matriz**.
+- Modelo A–D sem mudança. **Deixaram de ser obrigatórios:** A12 e B3. **Passaram a ser obrigatórios:** B30 (TMPRESID), B75, E7 e E8.
+  Códigos: A19 aceita também 3 e 4; B67 = 05; A11 até 26; A10 com a lista do eSocial.
+- **Adiantamento:** Instituto (CNPJ 56.941.765/0001-80) usa RECEBEADTO = 3; as outras empresas usam PERCADTO 40,00, e o RECEBEADTO
+  fica **pendente com o DP** (a tela mostra como pendência, não inventa).
+- "Func:" do relatório da folha = **CODIGOFUNCCONTR** (confirma o item 3 abaixo).
+- A planilha de colaboradores tem de ficar com **acesso restrito**: no S2 ela vai para o servidor com nome e CPF cifrados e só admin ou
+  `conplus_operar` vê; a planilha original não entra no repositório.
+- **Ainda pendente com a ConPlus:** o código de "União estável" (Concubinato 5 ou Outros 6).
 **Contexto:** Marco decidiu em 27/11/2026 não pagar a API da ConPlus; a troca com o DP (Questor) passa a ser por arquivo no layout `.nli` (registrado como **P-59**, abaixo).
 **Feito (laboratório isolado):** Saídas · Despesas › API › **DES - ConPlus Arquivo (Laboratório)** (`dist/conplus/`). Gera o .txt de admissão (A 21, B 85, C 67, D 31 colunas; uma pessoa por arquivo; C e D só com dado) e o de eventos (E 13 colunas), em Windows-1252, `;`, sem cabeçalho, CR+LF; confere como a API (contagem de colunas, data dd/mm/aaaa, decimal com vírgula, CPF com pontuação, obrigatórios, nenhum negativo, TIPOJORNADA ≠ 0, banco/agência no pagamento em conta, linha C/D vazia, D com o CPF e a admissão do A), com o erro na linha e na coluna; lê um .txt coluna a coluna; guarda o de-para e o vínculo CPF ↔ contrato. **Aceite:** o arquivo gerado a partir do modelo da doc sai idêntico, byte a byte, ao modelo testado pela ConPlus em 24/11/2026 (teste em `tests/conplus-dominio.cjs` e conferido no navegador).
 **Decidido aqui (técnico, reversível):**
@@ -285,6 +305,8 @@ Transcrição e resumo no cofre do Obsidian (`C:\projetos\PRALIS\48 - Áudio Rod
    - os `.nli` e os manuais (a pasta do WorkDrive pede login no Zoho);
    - as tabelas de códigos por CNPJ: cargos, escalas, filiais, eventos, municípios, bancos e sindicatos;
    - a lista CPF → código do contrato dos colaboradores ativos.
+   - **Atualização 03/12/2026:** a ConPlus confirmou a importação manual (por e-mail à analista, 24 h antes) e mandou as tabelas
+     de códigos e a lista de colaboradores; tudo entra pela área `/novo/conplus` (P-57).
 2. **P-11:** o Cadastro completo hoje fica só no aparelho, então o arquivo só pode ser gerado nele, ou a P-11 precisa ser decidida antes.
 3. **Campos que o S2 ainda não coleta:**
    - data de admissão gravada;
@@ -593,6 +615,127 @@ Documento "Especificação – Módulo de Produção Inteligente" (versão "(1)"
 **F4, F5 e F6 feitas (01/12/2026):** unidade no pedido, cozinha que atende, regra entre as partes e modelo por unidade; motor de ciclo com sugestões e "estou ciente"; cronograma no mapa e prazo no pedido. **Regras adotadas sem resposta (confirmar com o Rodrigo):** (e) a regra entre a cozinha e a unidade segue o vínculo da parte que não é a matriz; (f) "quem gerencia a produção" = permissão `producao_lancar` (ou administrador); (g) o cronograma de um dia futuro começa às 05:00 (turno da manhã). **Ainda a decidir:** (h) quantas pessoas de cada cargo trabalham por turno (sem isso o cronograma não espera por gente); (i) a massa base deve gerar sozinha a ordem do produto intermediário?
 **F3 feita (01/12/2026):** ficha com massa base, peso por unidade, equipamento principal (um só), cargo alternativo e avisos pelos ciclos dos equipamentos (sem bloquear).
 **F2 feita (01/12/2026):** MER - Locais de Produção (cozinha, unidade, unificada/individual, unidades atendidas) e Regra por vínculo; Local de produção no produto; mínimo/máximo lidos do Compras.
+
+## P-72 — Ficha do Produto de Produção, Etapa 1 (PDF de 17 páginas, 02/12/2026)
+Documento do Rodrigo "Ficha do Produto de Produção — Etapa 1 (Conceito)". **Regra de precedência dele:** onde as especificações anteriores (P-71) ou o código divergirem, **vale este documento**. Ele pede um relatório de confronto **antes de alterar código**, e só depois a aprovação.
+**Feito (02/12/2026):** relatório em `docs/ficha-produto/confronto-ficha-etapa1.html` (PDF ao lado): 54 linhas de confronto; 14 convergentes, 17 parciais, 13 divergentes, 10 não implementadas; conflitos de modelo A–D; plano de 9 passos (≈ 31–38 dias). **Nenhum código alterado.**
+**Mudanças de rumo que ele traz:**
+- o fabricado **nasce na Ficha**, não no Compras;
+- "processo" (assa, frita…) vira cadastro da empresa, ligado ao equipamento (N:N);
+- o produto usa **vários utensílios** em un ou kg;
+- o mínimo é **escolhido** e o múltiplo vira interruptor;
+- ciclos **só informam**, sem sugerir arredondar;
+- 3 modelos de pedido, com o **estoque de horário**;
+- horário limite por **leitura reversa**;
+- cadastro geral em 5 etapas, com só 3 unidades e preço sugerido com os centavos para cima em múltiplos de 5.
+
+**Aguardando o Rodrigo:** aprovação do plano e as 12 dúvidas da seção 5 do relatório:
+1. base não vendido;
+2. montado sem equipamento;
+3. sugestão do motor na ordem;
+4. migração dos fabricados pelo grupo;
+5. conversão das unidades DZ/G/ML/MI/CX;
+6. nomes com número e código de barras repetido;
+7. processo × etapa;
+8. etapas 2–4 em JS ou React;
+9. quem aprova o estoque automático;
+10. o que é "grupo de equipamentos de produção";
+11. arredondamento do preço;
+12. `/novo/` na Vercel ou no Cloudflare.
+
+### P-72 — RESPONDIDA (Rodrigo, 02/12/2026)
+PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** começar pelos passos 1 a 3, com o plano de arquivos antes do código e o SQL antes de cada migration.
+1. **Final ou base, sem "ambos".**
+   - A Ficha pergunta "esse produto é final ou base?".
+   - O base nunca é vendido e não tem preço: só identidade, código interno e ficha técnica.
+   - A quantidade do base sai sozinha da ficha técnica dos finais pedidos e gera a ordem do base. Isso **responde a P-71 (i)**: sim, a base gera a própria ordem.
+   - Vendido em pote = outro produto final, com a base dentro.
+2. **Montado sem equipamento.**
+   - Se a base com equipamento vem do estoque, pede-se de 1 em 1.
+   - Se a base é feita na hora, o mínimo e os múltiplos vêm do ciclo dela. Exemplo: pão de ló, 5 na 70x60 ou 2 na 30x70.
+3. **Ordem de produção:** não sugere nem trava. O pedido já nasce amarrado ao equipamento, ao utensílio e à quantidade da Etapa 1. **Saem** a sugestão "completar a fornada" e o "estou ciente" do motor (P-71).
+4. **Migração dos fabricados aprovada, com os grupos renomeados.**
+   - FAB. PRÓPRIA → **FAB. PRÓPRIA PROD FINAL** (final).
+   - FAB. PRÓPRIA BASE → **FAB. PRÓPRIA PROD BASE** (base).
+   - Todos com a ficha **pendente** até revisar a Etapa 1.
+   - Mostrar o SQL antes de aplicar.
+5. **Só 3 unidades (kg, L, un), aprovado.**
+   - DZ → 12 un, G → kg, ML → L.
+   - **A dúzia sai também da venda.**
+   - Mostrar o SQL antes.
+6. **Dados fora da regra (nome com número, código de barras repetido): corrigir todos agora.**
+   - Nada para de funcionar: a listagem de produtos mostra um **ícone de alerta (exclamação)** em cada produto fora da regra.
+   - Quando tudo estiver corrigido, liga-se a trava, inclusive o UNIQUE do código de barras.
+7. **Duas listas com nomes diferentes:**
+   - "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento;
+   - as 9 etapas fixas continuam como etapas da ficha técnica (Etapa 5).
+8. ~~**Etapas 2 a 4: opção (a).** A Ficha abre essas etapas no formulário atual, num caminho só.~~ **SUPERADA em 03/12/2026** (Zé, decisão técnica): opção **(b)**. O cadastro de produtos inteiro foi para React + TypeScript (/novo/produtos, PR #198) e a Ficha abre as Etapas 2 a 4 nele. Continua um caminho só. Loja, Promoção e Fiscal ainda serão refinadas.
+9. **Pedido por estoque, três modos:**
+   - **automático:** abaixo do mínimo, a ordem sai sozinha;
+   - **semiautomático:** a ordem é gerada, mas só segue com o aval de um responsável;
+   - **manual:** alguém pede.
+
+   Quem aprova e é avisado: **o responsável do setor/cargo do produto.**
+10. **Equipamentos de produção:** **sem categoria nova.** Ficam no grupo "Equipamentos" do Patrimônio; é o vínculo com área e setor que diz que são da produção.
+11. **Preço sugerido:** arredonda para cima. **O valor do arredondamento não fica fixo no código:** é uma opção no cabeçalho da tabela de preços, ao lado de produto, margem e porcentagem. Exemplo com 5: 7,31 → 7,35 e 7,35 → 7,35.
+12. **`/novo/` pode ser publicado na Vercel**, enquanto o site não sai dela.
+
+**Módulo novo anunciado (Gestão de Pessoas, ainda a criar):**
+- **Estrutura:** Área › Setor › Subsetor, com cadastro de cargo e de colaborador.
+- **Área:** não tem ficha.
+- **Setor:**
+  - todo setor tem ficha, com horário, escala e regime;
+  - nela se vinculam colaboradores, produtos, patrimônio e atividades;
+  - tem um gestor e pertence a uma área.
+- **Responsável:** todo procedimento (inclusive a ordem de produção) aponta um setor/cargo responsável.
+
+**Pedido do Rodrigo:** deixar o ponto de vínculo pronto no código antes de o módulo existir.
+
+## P-74 — Estoque de horário (operação) e cadastro geral (seção 9): o que falta decidir (03/12/2026)
+O cadastro dos estoques de horário (EH.01 a EH.06) e a ligação com o produto na Ficha (E1.32) estão feitos (migration 0029, PR #199).
+Ficam para o Rodrigo decidir:
+
+**Estoque de horário: a operação do dia**
+1. **Pedido automático (pedido fixo diário).** Em que momento ele sai para a produção: no horário limite? Na véspera? A que horas?
+2. **Pedido manual do gerente.**
+   - Depois do horário limite, o sistema trava o pedido ou só avisa?
+   - Quem pode pedir: só o gerente, ou o responsável do setor/cargo do produto (resposta 9 da P-72)?
+3. **Loja puxando pelo celular do setor (RN12).**
+   - Quem pode puxar?
+   - Puxa sempre no utensílio padrão da Ficha (ex.: 1 assadeira)?
+   - O celular é de um setor fixo, ou a pessoa escolhe o setor?
+4. **Sobra no fim da janela (RN13).**
+   - O sistema aplica a regra sozinho, ou alguém conta e confirma a sobra?
+   - "Passa para o próximo estoque": é o próximo do mesmo dia que atende o mesmo produto? E se não houver?
+   - "Reaproveitamento (processo próprio)": vira o quê no sistema? Um estoque de reaproveitamento, uma ordem ou uma baixa com motivo?
+5. **Onde fica o cadastro.** Ficou em "MER - Estoques de Horário", em Cadastros Geral Produção. O documento fala em "Configuração de estoque". O lugar está bom?
+
+**Cadastro geral (seção 9): mexe no formato de TODOS os produtos (migração em massa: pede aprovação antes)**
+6. **Embalagem em níveis (G1.06/G1.07) com só 3 unidades.** DZ → 12 un, G → kg e ML → L já estão decididos.
+   - **MI (milheiro):** vira 1.000 un?
+   - **CX:** passa a ser só um nível de embalagem ("caixa → 20 unidades → 860 ml")?
+   - "A dúzia sai também da venda": como fica o preço do que era vendido por dúzia (preço por unidade = preço da dúzia ÷ 12)?
+7. **Peso variável (G1.08).**
+   - Junta "quantidade aproximada" com "vai para balança", ou a balança (TNP) continua separada?
+   - "Peso real informado na entrada da nota": em qual tela isso entra?
+8. **Vendido / insumo / embalagem ou material de uso (G2.01–G2.03).**
+   - Substitui o tipo "revenda/transformação"?
+   - Para migrar os produtos de hoje: revenda → vendido, transformação → insumo? Algum pode ser os dois?
+9. **Nome final (G1.09: nome + marca + conteúdo, ex.: "Talento Garoto 85 g").**
+   - Substitui a descrição de hoje ("NOME 85 G")? A descrição vai para o PDV e para o app de produtos.
+   - O conteúdo sai como "85 g" ou como "0,085 kg"?
+10. **Preço sugerido (G3.05, resposta 11).** O valor do arredondamento fica "no cabeçalho da tabela de preços". Qual tela é essa: a lista de produtos, a planilha de preços por canal ou uma tela nova de tabela de preços? Esse valor vale por empresa?
+11. **Reajuste automático (G3.06).**
+    - Quando o custo muda (na conferência da nota), o preço muda sozinho, ou só avisa?
+    - Vale para os canais de venda também?
+12. **Insumo (G2.05–G2.07).** O nome comum e a TACO passam a ser editados no próprio produto, gravando no MER - Ingredientes de hoje (um caminho só)?
+13. **Transferível (G2.08).** Só o campo agora (sim/não), sem o módulo?
+## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
+O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
+1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
+2. se o `servidor/web` (Nuxt, só Lançamentos) vira React agora ou na vez dele;
+3. quando o servidor passa a NestJS (os módulos atuais são Fastify puro);
+4. se a Produção e o Patrimônio vão para tabelas antes da Ficha (recomendado no relatório da P-72).
 
 ### P-66 — Abertura: hardware só com o nome, horário em linha própria, 01/12/2026
 **Quem decidiu:** Washington (viu o hardware com a hora na Abertura e o subgrupo sem horário no cadastro); o Rodrigo ainda não confirmou.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { lerChaveMestra } from "./cripto/dados-pessoais.ts";
 
 const segredoDev = "dev-secret-change-me-dev-secret-change-me";
 
@@ -49,7 +50,22 @@ const envSchema = z.object({
   CARTOES_HORA_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default(""),
   CARTOES_LISBOA_URL: z.union([z.literal(""), z.string().url()]).default(""),
   CARTOES_LISBOA_TOKEN: z.string().default(""),
-  CARTOES_LISBOA_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default("")
+  CARTOES_LISBOA_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default(""),
+  // Chave mestra dos dados pessoais do DP (D-02): 32 bytes em base64 (openssl rand -base64 32), só no painel do
+  // Coolify. Vazio = o sistema sobe, mas qualquer gravação/leitura de CPF ou salário falha com aviso claro.
+  // Preenchida errado = o boot falha (melhor parar do que gravar com chave quebrada).
+  DADOS_PESSOAIS_CHAVE: z
+    .string()
+    .default("")
+    .refine((valor) => {
+      if (!valor) return true;
+      try {
+        lerChaveMestra(valor);
+        return true;
+      } catch {
+        return false;
+      }
+    }, "DADOS_PESSOAIS_CHAVE precisa ter 32 bytes em base64 (gere com: openssl rand -base64 32)")
 });
 
 const lido = envSchema.parse(process.env);

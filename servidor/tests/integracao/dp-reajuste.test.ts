@@ -32,7 +32,15 @@ const get = async (url: string) => {
 
 describe("salário vigente com o nome do cargo como o site grava", () => {
   it("cargo de referência em maiúsculas acha o salário gravado com o nome formatado; nome errado não acha", async () => {
-    const { cargos } = (await get("/api/cargos")) as { cargos: Array<{ chave: string; nome: string }> };
+    // Empresa nova: a tabela de cargos só é montada quando um documento de cargos é gravado (não depende de outro teste).
+    const cargosDoc = await app.inject({
+      method: "PUT",
+      url: "/api/documentos",
+      headers: comSessao(admin),
+      payload: { itens: [{ chave: "cicluz-cargos-referencia-v1", valor: "{}", versaoBase: 0 }] }
+    });
+    expect(cargosDoc.statusCode).toBe(200);
+    const { cargos } =(await get("/api/cargos")) as { cargos: Array<{ chave: string; nome: string }> };
     const maiusculo = cargos.find((c) => c.chave.startsWith("ref:") && c.nome === c.nome.toLocaleUpperCase("pt-BR"));
     expect(maiusculo).toBeDefined();
     const nomeTela = formatarNomeSistema(maiusculo!.nome);

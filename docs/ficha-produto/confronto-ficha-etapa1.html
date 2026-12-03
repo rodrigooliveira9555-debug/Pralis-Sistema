@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Confronto · Ficha do Produto de Produção · CICLUZ S2</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm; }
+:root {
+  --ink: #1b2230; --muted: #5a6372; --line: #d9dde4; --soft: #f3f5f8;
+  --accent: #245e86; --accent-soft: #e6eff6;
+  --ok: #1f7a4d; --ok-bg: #e3f3ea; --part: #8a5a00; --part-bg: #fbf0d4; --pend: #9b3326; --pend-bg: #f8e3df;
+  --nao: #4b4f58; --nao-bg: #e7e8eb;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1 { font-size: 20pt; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 13pt; font-weight: 700; margin-bottom: 7px; }
+h3 { font-size: 10.4pt; font-weight: 700; margin: 10px 0 4px; }
+p { margin: 0 0 7px; }
+.eyebrow { font-size: 7.8pt; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+.topo { border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 14px; }
+.topo .sub { font-size: 10.8pt; color: var(--muted); margin-top: 5px; }
+.meta { display: flex; flex-wrap: wrap; gap: 3px 20px; font-size: 8.5pt; color: var(--muted); margin-top: 8px; }
+.meta b { color: var(--ink); }
+section { margin-bottom: 13px; }
+h2, h3, .eyebrow { break-after: avoid; }
+.veredito { background: var(--accent-soft); border-left: 4px solid var(--accent); padding: 10px 13px; margin-bottom: 9px; }
+.veredito p:last-child { margin: 0; }
+.veredito .frase { font-size: 11pt; font-weight: 600; margin-bottom: 6px; }
+ul, ol { margin: 0 0 7px; padding-left: 17px; }
+li { margin-bottom: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 8.4pt; margin: 3px 0 9px; }
+tr { break-inside: avoid; }
+th { text-align: left; font-size: 7.2pt; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); border-bottom: 1.5px solid var(--ink); padding: 4px 5px; }
+td { vertical-align: top; padding: 3px 5px; border-bottom: 1px solid var(--line); }
+td:first-child { font-weight: 600; }
+.quebra { break-before: page; }
+tr.grupo td { background: var(--soft); font-weight: 700; font-size: 8pt; letter-spacing: 0.03em; padding-top: 5px; }
+.chip { display: inline-block; font-size: 7.2pt; font-weight: 700; padding: 1px 6px; border-radius: 9px; white-space: nowrap; }
+.ok { background: var(--ok-bg); color: var(--ok); }
+.part { background: var(--part-bg); color: var(--part); }
+.div { background: var(--pend-bg); color: var(--pend); }
+.nao { background: var(--nao-bg); color: var(--nao); }
+.e { white-space: nowrap; color: var(--muted); }
+.caixa { border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; break-inside: avoid; margin-bottom: 8px; }
+.caixa h3 { margin-top: 0; }
+.passos { counter-reset: p; list-style: none; padding: 0; }
+.passos li { position: relative; padding-left: 25px; margin-bottom: 6px; break-inside: avoid; }
+.passos li::before { counter-increment: p; content: counter(p); position: absolute; left: 0; top: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 7.6pt; font-weight: 700; text-align: center; line-height: 17px; }
+.nota { font-size: 8.2pt; color: var(--muted); }
+code { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; background: var(--soft); padding: 0 3px; border-radius: 3px; }
+.fim { border-top: 2px solid var(--ink); padding-top: 10px; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="eyebrow">CICLUZ · S2 · Relatório de confronto</div>
+  <h1>Ficha do Produto de Produção: teoria × código</h1>
+  <div class="sub">Cada item da especificação comparado com o que já está programado, como pede a seção 7.5. Nenhum código foi alterado.</div>
+  <div class="meta">
+    <span><b>Base:</b> "Ficha do Produto de Produção — Etapa 1 (Conceito)", 17 páginas</span>
+    <span><b>Código:</b> ramo <code>main</code>, commit <code>0c875f0</code></span>
+    <span><b>Data:</b> 02/12/2026</span>
+  </div>
+</header>
+
+<section>
+  <div class="eyebrow">1 · Resumo</div>
+  <div class="veredito">
+    <p class="frase">Cerca de um quarto da especificação já está igual; contando os parciais pela metade, ≈ 42%. O que falta tem um centro só: hoje o produto fabricado nasce no Compras e a Produção só o "liga" depois. Na especificação, ele nasce na Ficha.</p>
+    <p>A tabela da seção 2 tem 54 linhas (entidades, RN01 a RN14, RI01 a RI05 e os campos E1, PT, UT, EH e G; alguns campos parecidos dividem a mesma linha):</p>
+    <ul>
+      <li><b>14 convergentes</b> (26%);</li>
+      <li><b>17 parciais</b> (31%);</li>
+      <li><b>13 divergentes</b> (24%);</li>
+      <li><b>10 não implementados</b> (19%).</li>
+    </ul>
+    <p>Somando os parciais pela metade, a convergência fica em <b>≈ 42%</b>. O que já existe de verdade:</p>
+    <ul>
+      <li>os ciclos e utensílios dos equipamentos no Patrimônio;</li>
+      <li>o equipamento principal;</li>
+      <li>a ficha técnica por etapas (a base da futura Etapa 5);</li>
+      <li>as etapas de Loja, Promoção e Fiscal do cadastro de produto.</li>
+    </ul>
+  </div>
+  <h3>Os 3 maiores riscos</h3>
+  <ol>
+    <li><b>Dois caminhos para o mesmo produto.</b> Se a Ficha nascer ao lado do cadastro atual (MER - Produtos + MER - Produtos da Produção), o fabricado passa a ter duas portas de entrada. A virada tem de levar junto os produtos fabricados que já existem, sem perder nenhum. Isso exige migração e aprovação.</li>
+    <li><b>Patrimônio e Produção ainda moram no aparelho.</b> <code>cicluz-patrimonio-v1</code> e <code>cicluz-producao-v1</code> sincronizam como um documento inteiro, sem tabela no servidor. A especificação pede relações N:N (equipamento × processo, equipamento × utensílio, produto × utensílio), e o padrão novo (CLAUDE.md 7.4) diz que dado novo vai para tabela. A Ficha não pode apontar para equipamentos que só existem num documento do aparelho: primeiro o Patrimônio precisa ir para o servidor.</li>
+    <li><b>Tela nova só em React + TypeScript.</b> A Ficha é tela nova, e ainda não existe a base React: Vite, o caminho <code>/novo/</code>, a mesma sessão do login e o tema copiado do visual atual (CLAUDE.md 7.3). As Etapas 2 a 4 devem "reutilizar os componentes do cadastro geral", mas esses componentes são JavaScript puro. Isso precisa de uma decisão (dúvida 8) para não criarmos uma segunda versão deles.</li>
+  </ol>
+</section>
+
+<section class="quebra">
+  <div class="eyebrow">2 · Tabela de confronto</div>
+  <p class="nota">Status: <span class="chip ok">convergente</span> <span class="chip part">parcial</span> <span class="chip div">divergente</span> <span class="chip nao">não implementado</span>. Os convergentes só são citados. Esforço: B baixo · M médio · A alto.</p>
+  <table>
+    <colgroup><col style="width:16%"><col style="width:31%"><col style="width:12%"><col style="width:36%"><col style="width:5%"></colgroup>
+    <thead><tr><th>Item</th><th>O que existe no código</th><th>Status</th><th>Como adaptar ao documento</th><th>Esf.</th></tr></thead>
+    <tbody>
+      <tr class="grupo"><td colspan="5">Entrada do fabricado e status da ficha</td></tr>
+      <tr><td>RN01</td><td>O fabricado nasce em MER - Produtos (Compras, <code>telas-produto-form.js</code>) e é ligado em MER - Produtos da Produção (<code>producao/telas-produtos.js</code>).</td><td><span class="chip div">divergente</span></td><td>A Etapa 1 da Ficha cria o produto na mesma tabela <code>produtos</code>, com origem = fabricado. MER - Produtos passa a cadastrar só o comprado; o fabricado abre pela Ficha. A tela de "ligar" sai.</td><td class="e">A</td></tr>
+      <tr><td>FichaProduto · RN02</td><td>Só existe "Sem ficha"; a reposição recusa produto sem ficha padrão (<code>servico.js:705</code>).</td><td><span class="chip part">parcial</span></td><td>Tabela <code>fichas_produto</code> com etapa atual (1–6) e status pendente/completa. Ordem de produção só com status completa (Etapa 5 pronta).</td><td class="e">M</td></tr>
+      <tr><td>Produto: origem, tipo, vendido, base</td><td>Banco só tem <code>tipo</code> revenda/transformação (CHECK). "Base" é uma convenção do grupo FAB. PRÓPRIA BASE.</td><td><span class="chip nao">não impl.</span></td><td>Colunas <code>origem</code> (comprado/fabricado), <code>vendido</code>, <code>base</code> e <code>tipo</code> calculado (final/base/ambos), conforme E1.05 a E1.07. Migration com valor inicial tirado do grupo atual.</td><td class="e">M</td></tr>
+
+      <tr class="grupo"><td colspan="5">Etapa 1 · Bloco A (Identidade)</td></tr>
+      <tr><td>E1.01 · E1.04</td><td colspan="2">Ativo e foto existem no produto. <span class="chip ok">convergente</span></td><td>Reaproveitar.</td><td class="e">—</td></tr>
+      <tr><td>E1.02 · G1.03 · RN03</td><td>O nome aceita número. Não existe o aviso, nem na tela nem no Zod (<code>shared/src/produtos.ts</code>).</td><td><span class="chip nao">não impl.</span></td><td>Regra no <code>shared</code> (Zod), valendo na tela e no servidor: bloqueia dígito e mostra "Peso e unidade de medida vêm na pergunta seguinte". Nome antigo com número não trava até ser editado (dúvida 6).</td><td class="e">B</td></tr>
+      <tr><td>E1.03 marca da empresa</td><td>A marca é texto livre e vem vazia.</td><td><span class="chip part">parcial</span></td><td>No fabricado, vem preenchida com o nome da empresa e pode ser editada.</td><td class="e">B</td></tr>
+
+      <tr class="grupo"><td colspan="5">Etapa 1 · Bloco B (Como fica pronto)</td></tr>
+      <tr><td>TipoProcesso · E1.10</td><td>Lista fixa no código, com 9 grupos de <b>etapa</b> ("Assar / fritar / cozinhar / refogar" é um item só) (<code>producao/dominio.js:14</code>).</td><td><span class="chip div">divergente</span></td><td>Cadastro de Tipo de Processo mantido pela empresa (assa, frita, cozinha, refoga, modela…). A lista de 9 continua como <b>etapa</b> da ficha técnica (Etapa 5); são coisas diferentes (dúvida 7).</td><td class="e">M</td></tr>
+      <tr><td>EquipamentoProcesso · PT.01 · E1.11</td><td>Não existe: a ficha lista todos os bens ativos.</td><td><span class="chip nao">não impl.</span></td><td>Relação N:N no Patrimônio (PT.01). E1.11 filtra pelo processo; com a lista vazia, mostra "Cadastre o equipamento no Patrimônio".</td><td class="e">M</td></tr>
+      <tr><td>Utensílio · UT.01–03 · EquipamentoUtensilio · PT.04</td><td>O utensílio é um bem da categoria UTS, com medidas. O equipamento guarda os utensílios e quantos cabem por ciclo; a equivalência 70x60 ↔ 70x30 já existe.</td><td><span class="chip part">parcial</span></td><td>Falta a pergunta pelo lado do utensílio ("em quais equipamentos entra?", UT.03), lendo e gravando a mesma relação.</td><td class="e">B</td></tr>
+      <tr><td>ProdutoUtensilio · E1.12 · E1.13</td><td>O produto escolhe <b>um</b> utensílio, sem filtrar pelo equipamento, e informa colunas × linhas em unidade (<code>formato</code>).</td><td><span class="chip div">divergente</span></td><td>Vários utensílios do equipamento escolhido, cada um com a quantidade em un ou kg. O <code>formato</code> antigo vira a primeira linha na migração.</td><td class="e">M</td></tr>
+      <tr><td>E1.14 contínuo</td><td>O contínuo existe no bem (máximo em X minutos), mas não no produto, e o motor não o usa.</td><td><span class="chip part">parcial</span></td><td>Pergunta da capacidade por hora no produto quando o equipamento é contínuo.</td><td class="e">B</td></tr>
+      <tr><td>RN08 equipamento principal</td><td colspan="2">"Equipamento principal", um por ficha. <span class="chip ok">convergente</span></td><td>Passa a vir do E1.11 (Etapa 1), não da ficha técnica.</td><td class="e">B</td></tr>
+
+      <tr class="grupo"><td colspan="5">Etapa 1 · Bloco C (Quantidade do pedido)</td></tr>
+      <tr><td>E1.20 mínimo</td><td>É calculado sozinho, como meia fornada ou fornada inteira (<code>passo</code>, <code>dominio.js:86</code>).</td><td><span class="chip div">divergente</span></td><td>A pessoa escolhe entre opções geradas pelo E1.13 ("1 assadeira 70x60 = 30 un"). Grava o mínimo e o utensílio padrão.</td><td class="e">M</td></tr>
+      <tr><td>E1.21 múltiplos</td><td>É sempre obrigatório (<code>validarQuantidade</code>).</td><td><span class="chip part">parcial</span></td><td>Vira um interruptor, ligado por padrão.</td><td class="e">B</td></tr>
+      <tr><td>E1.22 máximo</td><td colspan="2"><code>producaoMax</code>, múltiplo do passo. <span class="chip ok">convergente</span></td><td>Passa a ser múltiplo do mínimo novo.</td><td class="e">B</td></tr>
+      <tr><td>E1.23 · RN06 · RN07 ciclos</td><td>A ficha mostra "N un por ciclo". O motor <b>sugere completar</b> a fornada (botão "Usar") e trava abaixo do mínimo com "estou ciente". A fornada com mais de um produto já existe.</td><td><span class="chip div">divergente</span></td><td>Na Ficha e no pedido, mostrar só "Isso equivale a N ciclos", em tempo real, sem sugerir arredondar. O que fazer com a sugestão do motor na ordem de produção é a dúvida 3.</td><td class="e">B</td></tr>
+
+      <tr class="grupo"><td colspan="5">Etapa 1 · Bloco D (Modelo de pedido e tempo)</td></tr>
+      <tr><td>RegraPedido · E1.30 · RN09</td><td>Existem "com estoque" (mín./máx. do Compras) e "sem estoque" (agenda ou pedido com janela), mas espalhados pela config do produto, sem os 3 modelos nomeados.</td><td><span class="chip part">parcial</span></td><td>Tabela <code>regras_pedido</code> com modelo, mínimo, múltiplo, máximo, mín./máx. de estoque, janela e horário limite.</td><td class="e">M</td></tr>
+      <tr><td>Modelo 1 · estoque automático</td><td>Abaixo do mínimo, o sistema faz uma sugestão que alguém aprova (<code>servico.js:693</code>).</td><td><span class="chip div">divergente</span></td><td>Abaixo do mínimo, a ordem sai sozinha. Quem é avisado é a dúvida 9.</td><td class="e">M</td></tr>
+      <tr><td>Modelo 2 · E1.33 janela</td><td colspan="2">Agenda de produção e pedido com janela de/até. <span class="chip ok">convergente</span></td><td>A janela passa a ser gravada na regra do produto.</td><td class="e">B</td></tr>
+      <tr><td>E1.34 · RN10 · RN11 horário limite</td><td>O cronograma só calcula <b>para frente</b> ("Pronto por volta de").</td><td><span class="chip nao">não impl.</span></td><td>Leitura reversa: fim da janela − tempo total. A ficha técnica atual <b>já tem os tempos por etapa</b>, então dá para calcular. Sem tempo, o campo fica manual com o aviso.</td><td class="e">M</td></tr>
+      <tr><td>Modelo 3 · EstoqueHorario · EH.01–06 · E1.32</td><td>Não existe.</td><td><span class="chip nao">não impl.</span></td><td>Cadastro em Configuração de estoque (nome, janela sem sobrepor, automático/manual, quantidade fixa diária, horário limite, regra de sobra) e ligação com o produto.</td><td class="e">A</td></tr>
+      <tr><td>RN12 · loja pelo celular</td><td>Existe pedido extra pelo celular, mas não estoque por janela nem pedido por utensílio.</td><td><span class="chip nao">não impl.</span></td><td>A tela do setor lista só o que tem saldo naquele estoque; pede "1 assadeira" e baixa o saldo.</td><td class="e">A</td></tr>
+      <tr><td>RN13 sobra</td><td>No fechamento há sobra e descarte; a sobra volta ao saldo.</td><td><span class="chip part">parcial</span></td><td>Regra padrão por estoque de horário: próximo estoque, reaproveitamento ou perda.</td><td class="e">M</td></tr>
+      <tr><td>RN14 inteligência</td><td>Existe só o relatório pedido × produzido × sobra.</td><td><span class="chip nao">não impl.</span></td><td>Consumo por janela, sobra projetada pelo ritmo de saída e histórico do mesmo dia da semana. Depende do modelo 3 estar em uso.</td><td class="e">A</td></tr>
+
+      <tr class="grupo"><td colspan="5">Patrimônio (seção 8.4)</td></tr>
+      <tr><td>PT.03 · PT.05 · RI02</td><td colspan="2">Ciclo/contínuo, cap. mín./máx. e a ficha buscando os dados do bem pelo id. <span class="chip ok">convergente</span></td><td>Reaproveitar.</td><td class="e">—</td></tr>
+      <tr><td>PT.02 potência</td><td>Só é pedida se a energia for elétrica.</td><td><span class="chip part">parcial</span></td><td>Obrigatória nos equipamentos de produção.</td><td class="e">B</td></tr>
+      <tr><td>Obrigatoriedade · RI05</td><td>A seção Produção aparece em MAC e MOB, mas os ciclos são opcionais. O bem sem ciclo aparece na ficha com "Sem ciclo cadastrado".</td><td><span class="chip div">divergente</span></td><td>Equipamento de produção sem PT.01 a PT.05 fica <b>pendente</b> e não aparece no E1.11. O que é "grupo de produção" é a dúvida 10.</td><td class="e">M</td></tr>
+      <tr><td>RI01 criar o que falta</td><td>Do equipamento já dá para criar o utensílio sem perder o que foi digitado; da ficha, não.</td><td><span class="chip part">parcial</span></td><td>Na Ficha, oferecer "novo processo / equipamento / utensílio" sem perder o que foi digitado.</td><td class="e">M</td></tr>
+      <tr><td>RI03 em uso</td><td>Excluir bem em uso é bloqueado; inativar não avisa.</td><td><span class="chip part">parcial</span></td><td>Inativar mostra a lista das fichas afetadas. Vale também para processo e utensílio.</td><td class="e">B</td></tr>
+      <tr><td>RI04 mudar capacidade</td><td>Não existe.</td><td><span class="chip nao">não impl.</span></td><td>Mudar capacidade ou utensílios gera um aviso "revisar" nas fichas que usam o equipamento.</td><td class="e">B</td></tr>
+
+      <tr class="grupo"><td colspan="5">Cadastro de Produto Geral (seção 9)</td></tr>
+      <tr><td>G1.01 · G1.04 · G1.05 · G2.04 · G3.01 · G3.03</td><td colspan="2">Ativo, marca separada, foto, grupo de mercadorias, código interno único por empresa e setor do estoque. <span class="chip ok">convergente</span></td><td>Reaproveitar.</td><td class="e">—</td></tr>
+      <tr><td>Nomes das etapas</td><td>São 6: Cadastro geral, Produção/transformação, Específico, Promoção, Fiscal, Revisão.</td><td><span class="chip div">divergente</span></td><td>Básico · Produção · Loja · Promoção · Fiscal (+ a revisão no fim). Hoje não existe nenhuma etapa chamada "cadastro simples" no produto; só a renomeação das outras.</td><td class="e">B</td></tr>
+      <tr><td>G1.02 código de barras único</td><td>Repetido só gera aviso e "Cadastrar mesmo assim"; o banco não tem UNIQUE.</td><td><span class="chip div">divergente</span></td><td>UNIQUE por empresa, depois de verificar e resolver os repetidos que já existem (dúvida 6).</td><td class="e">M</td></tr>
+      <tr><td>G1.06 · G1.07 · só 3 unidades</td><td>Um nível só (embalagem + quantidade + medida). As unidades incluem DZ, G, ML e MI.</td><td><span class="chip div">divergente</span></td><td>"Como se compra" em linguagem do dia a dia e "o que tem dentro" em níveis, até chegar a quilo, litro ou unidade. Mexe no formato de todos os produtos: <b>migração em massa, só com aprovação</b> (dúvida 5).</td><td class="e">A</td></tr>
+      <tr><td>G1.08 peso variável</td><td>São dois campos parecidos ("aproximado" e "pesável").</td><td><span class="chip part">parcial</span></td><td>Juntar num só, com o peso real informado na entrada da nota.</td><td class="e">B</td></tr>
+      <tr><td>G1.09 nome final</td><td>NOME + gramatura em MAIÚSCULAS, <b>sem a marca</b>.</td><td><span class="chip div">divergente</span></td><td>Nome + marca + conteúdo ("Talento Garoto 85 g").</td><td class="e">B</td></tr>
+      <tr><td>G2.01 · G2.02 · G2.03</td><td>Só existe o tipo revenda/transformação.</td><td><span class="chip nao">não impl.</span></td><td>Perguntas vendido / insumo / embalagem ou material de uso. É a mesma coluna nova do bloco "Produto" acima.</td><td class="e">M</td></tr>
+      <tr><td>G2.05 · G2.06 · G2.07</td><td>O nome comum e a TACO ficam em MER - Ingredientes (Produção), fora do produto. TBCA ainda não existe. As conversões são parciais.</td><td><span class="chip part">parcial</span></td><td>Mostrar e editar dentro da Etapa 2 do produto, gravando no mesmo cadastro de ingredientes (um caminho só).</td><td class="e">M</td></tr>
+      <tr><td>G2.08 transferível</td><td>Não existe.</td><td><span class="chip nao">não impl.</span></td><td>Campo previsto, sem módulo.</td><td class="e">B</td></tr>
+      <tr><td>G3.02 · G3.04</td><td>Mín./máx. e margem herdada existem, mas a margem do grupo vem de uma <b>tabela fictícia</b>.</td><td><span class="chip part">parcial</span></td><td>Tabela real de margem por grupo.</td><td class="e">M</td></tr>
+      <tr><td>G3.05 preço sugerido</td><td>Arredonda para 2 casas (<code>Math.round</code>).</td><td><span class="chip div">divergente</span></td><td>Centavos arredondados <b>para cima</b>, em múltiplos de 5. É fórmula de dinheiro: está decidida no documento, mas confirmo antes (dúvida 11).</td><td class="e">B</td></tr>
+      <tr><td>G3.06 reajuste automático</td><td>Só recalcula ao salvar.</td><td><span class="chip part">parcial</span></td><td>Recalcular quando o custo muda.</td><td class="e">M</td></tr>
+      <tr><td>G3.07 · E2.03 locais de venda</td><td>Dois campos de texto livre, sugeridos pela árvore de locais.</td><td><span class="chip div">divergente</span></td><td>Lista ordenada dos balcões e vitrines do Patrimônio (primário, secundário…).</td><td class="e">M</td></tr>
+      <tr><td>Promoção (E3 / etapa 4)</td><td>Existe completa, mas <b>só para revenda</b>, e fica dentro do produto (jsonb).</td><td><span class="chip part">parcial</span></td><td>Liberar para o fabricado.</td><td class="e">B</td></tr>
+      <tr><td>Fiscal (E4 / etapa 5)</td><td>Bloco simples e aprofundado existem, mas as tabelas de regra são de exemplo.</td><td><span class="chip part">parcial</span></td><td>A estrutura serve. As tabelas reais dependem do contador.</td><td class="e">M</td></tr>
+      <tr><td>DadosLoja · Promocao · DadosFiscais como tabelas</td><td>Ficam em colunas do produto e no jsonb <code>dados</code>.</td><td><span class="chip part">parcial</span></td><td>Manter no produto por enquanto. Separar em tabelas só quando relatório ou fiscal precisar (não muda a regra).</td><td class="e">—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="eyebrow">3 · Conflitos de modelo</div>
+  <p>Estes são os pontos em que a estrutura atual <b>impede</b> a regra. Não dá para resolver só mudando a tela.</p>
+  <div class="caixa">
+    <h3>A. A porta de entrada está no lugar errado</h3>
+    <p>O produto fabricado é criado no formulário do Compras e "ligado" à Produção numa segunda tela. Para o RN01 valer, a criação do fabricado precisa sair do Compras e ir para a Ficha. Os fabricados que já existem precisam receber origem = fabricado (migração lida do grupo FAB. PRÓPRIA / FAB. PRÓPRIA BASE).</p>
+  </div>
+  <div class="caixa">
+    <h3>B. As relações N:N não cabem num documento do aparelho</h3>
+    <p>Processo × equipamento, utensílio × equipamento e produto × utensílio precisam de tabela com chave estrangeira. Só assim o banco impede, por exemplo, apagar um utensílio em uso (RI03). Hoje o Patrimônio é um documento JSON sincronizado inteiro (<code>cicluz-patrimonio-v1</code>). A ordem RI01 (Processo → Utensílio → Equipamento → Ficha) é a mesma ordem da mudança para o servidor.</p>
+  </div>
+  <div class="caixa">
+    <h3>C. "Processo" significa duas coisas</h3>
+    <p>No código, processo é a <b>etapa</b> da receita (receber, pré-pesar, misturar, assar…, 9 grupos fixos). No documento, é <b>o que deixa o produto pronto</b> (assa, frita…) e se liga ao equipamento. As duas listas precisam conviver com nomes diferentes. Sem isso, a Etapa 5 e a Etapa 1 vão brigar pela mesma palavra.</p>
+  </div>
+  <div class="caixa">
+    <h3>D. Formato de um utensílio só × vários utensílios em un ou kg</h3>
+    <p><code>formato</code> (colunas × linhas de um utensílio) é a base do <code>passo</code>, do mínimo e da conta de ciclos do motor. Trocar para "vários utensílios, cada um com sua quantidade" muda a conta de ciclos. Por isso o motor precisa ser ajustado na mesma entrega, com os 31 testes de <code>producao-dominio</code> refeitos.</p>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">4 · Plano de ajuste, do que destrava mais para o que destrava menos</div>
+  <p class="nota">Cada passo é uma entrega com ramo próprio, PR e testes. Os passos com migration mostram o SQL e <b>esperam aprovação</b>. Nada é publicado sem autorização do Rodrigo (CLAUDE.md 7.7).</p>
+  <ol class="passos">
+    <li><b>Base React (CLAUDE.md 7.3), uma vez.</b> Vite + React + TS em pasta própria, publicada em <code>/novo/</code> junto ao site; mesma sessão do login; tema copiado do visual atual; ESLint, Prettier e checagem de tipos. Sem isso, nenhuma tela nova pode ser feita. <span class="e">M · 2–3 dias</span></li>
+    <li><b>Patrimônio de produção no servidor.</b> Tabelas de tipo de processo, equipamento, utensílio, equipamento × processo e equipamento × utensílio, com Zod no <code>shared</code>. Migração de <code>cicluz-patrimonio-v1</code> sem apagar nada. Mais RI03, RI04, RI05 e a obrigatoriedade PT.01 a PT.05. <span class="e">A · 4–5 dias</span></li>
+    <li><b>Produto: origem e tipo.</b> Colunas <code>origem</code>, <code>vendido</code>, <code>base</code> e <code>tipo</code> calculado. Nome sem número no Zod. Marca da empresa no fabricado. Migração dos fabricados existentes pelo grupo. <span class="e">M · 2 dias</span></li>
+    <li><b>Ficha, Etapa 1 (React).</b> Blocos A a D, gravando produto, ficha (pendente), regra de pedido e produto × utensílio. Ciclos mostrados sem sugestão. Horário limite por leitura reversa, usando os tempos da ficha técnica. A tela antiga de "ligar produto" sai no mesmo PR. <span class="e">A · 5–6 dias</span></li>
+    <li><b>Motor ajustado ao modelo novo.</b> Mínimo escolhido, múltiplo opcional, vários utensílios e ordem de produção só com ficha completa (RN02). <span class="e">M · 2–3 dias</span></li>
+    <li><b>Etapas 2 a 4 da Ficha.</b> Loja, Promoção (liberada para o fabricado) e Fiscal, pelo caminho que o Rodrigo escolher (dúvida 8). Locais de venda vindos do Patrimônio. <span class="e">M · 3 dias</span></li>
+    <li><b>Estoque de horário.</b> Cadastro EH, ligação com o produto, pedido automático ou manual, tela do setor por utensílio, regra de sobra. <span class="e">A · 5–7 dias</span></li>
+    <li><b>Cadastro geral (seção 9)</b>, depois das decisões das dúvidas 5, 6 e 11: nomes das etapas, embalagem em níveis com 3 unidades, nome final com marca, código de barras único, preço sugerido em múltiplos de 5 e locais de venda. <span class="e">A · 5–7 dias</span></li>
+    <li><b>Inteligência por janela (RN14).</b> Precisa de algumas semanas de uso real do estoque de horário. <span class="e">M · 3 dias</span></li>
+  </ol>
+  <p class="nota">Soma: <b>≈ 31 a 38 dias de trabalho</b>. Os passos 1, 2 e 3 podem andar em paralelo; a Ficha (passo 4) depende dos três.</p>
+</section>
+
+<section>
+  <div class="eyebrow">5 · Dúvidas para o Rodrigo decidir</div>
+  <ol>
+    <li><b>Produto base não vendido</b> (ex.: massa de pão de sal). A Etapa 1 fica só com a identidade e o "como se pede" vem da ficha do produto final? (O documento já deixa isso em aberto.)</li>
+    <li><b>Produto montado, sem equipamento</b> (sanduíche, torta confeitada). Qual é o "como se pede": mínimo e máximo em unidades, sem ciclo? (Também já está em aberto no documento.)</li>
+    <li><b>Ciclos na ordem de produção.</b> Hoje o motor sugere completar a fornada e trava abaixo do mínimo do equipamento com "estou ciente". O RN06 vale também ali (só informar), ou vale só na Ficha e no pedido da loja?</li>
+    <li><b>Fabricados que já existem.</b> Posso migrar assim: grupo FAB. PRÓPRIA → final e vendido; FAB. PRÓPRIA BASE → base e não vendido; todos com a ficha <b>pendente</b> até revisar a Etapa 1?</li>
+    <li><b>Só 3 unidades.</b> Como converter os produtos atuais em DZ, G, ML, MI e CX? Por exemplo: DZ → 12 unidades; G → quilo; ML → litro. A dúzia deixa de existir também na venda?</li>
+    <li><b>Dados antigos fora da regra nova:</b> nomes com número e códigos de barras repetidos. Ficam como estão até alguém editar, ou é preciso corrigir todos antes de travar?</li>
+    <li><b>Processo × etapa.</b> Confirma que "como fica pronto" (assa, frita…) é uma lista nova, diferente das 9 etapas da ficha técnica (receber, pré-pesar, misturar…)?</li>
+    <li><b>Etapas 2 a 4 da Ficha × componentes em JavaScript.</b> O documento pede os mesmos componentes do cadastro geral, e eles são JavaScript puro. Opções: (a) a Ficha abre essas etapas no formulário atual até ele ser migrado, mantendo um caminho só; ou (b) migrar já esses três blocos para React e usá-los nos dois cadastros. A (b) adianta parte da migração do Compras, que estava prevista para o fim.</li>
+    <li><b>Estoque automático.</b> Abaixo do mínimo, a ordem sai sem ninguém aprovar? Quem é avisado?</li>
+    <li><b>"Grupo de equipamentos de produção."</b> É uma categoria nova do Patrimônio, ou continuam as MAC e MOB marcadas "usado na produção"?</li>
+    <li><b>Preço sugerido.</b> Confirma "arredondar os centavos para cima, em múltiplos de 5"? Exemplo: R$ 7,31 → R$ 7,35 e R$ 7,35 → R$ 7,35.</li>
+    <li><b>Telas novas fora da Vercel.</b> Enquanto o site não sai da Vercel, o <code>/novo/</code> pode ser publicado nela, ou a base React já nasce no Cloudflare?</li>
+  </ol>
+</section>
+
+<section class="fim">
+  <div class="eyebrow">Próximo passo</div>
+  <p>Com as respostas das dúvidas e a aprovação deste plano, começo pelos passos 1 a 3 (base React, Patrimônio no servidor, origem do produto). Cada um vem com o plano de arquivos e dados antes do código, e o SQL de cada migration antes de aplicar.</p>
+  <p class="nota">Feito pela equipe técnica (Zé + Claude Code) a partir da leitura do código no ramo <code>main</code>. Os números de convergência são contagem por item, não por esforço.</p>
+</section>
+
+</body>
+</html>

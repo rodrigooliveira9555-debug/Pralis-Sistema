@@ -96,10 +96,15 @@ function build(tipo,headers,rows,map,opts){const F=Object.fromEntries(FIELDS[tip
 /* ---------- Armazenamento SÓ em memória ---------- */
 const store={folha05:new Map(),folha20:new Map(),rescisao:new Map(),ferias:new Map()};let seq=0;
 const has=t=>store[t]?.size>0;
-/* Sem CPF na linha (os relatórios da ConPlus não trazem): o código do funcionário é procurado no vínculo CPF ↔ contrato da área ConPlus
-   (conplus/aba-retorno.js). Que esse código é o CODIGOFUNCCONTR ainda é a confirmar com o CSV real da ConPlus. */
+/* Sem CPF na linha (os relatórios da ConPlus não trazem): o código do funcionário ("Func:" = CODIGOFUNCCONTR, confirmado pela ConPlus
+   em 03/12/2026) é procurado nos contratos da área ConPlus, que ficam no servidor (/api/conplus/contratos, tela /novo/conplus).
+   A lista é buscada quando o arquivo é escolhido; sem acesso à área ConPlus, a ligação fica só pelo CPF. */
+let contratosConplus=[];
+async function carregarContratosConplus(){try{const r=await fetch('/api/conplus/contratos',{credentials:'same-origin'});if(!r.ok)return;const j=await r.json();contratosConplus=Array.isArray(j?.data)?j.data:[]}catch{contratosConplus=[]}}
+/* Mesmo critério de cpfDoContrato (shared/src/conplus/contratos.ts): com CNPJ, só nessa empresa; sem, só se o contrato for de uma empresa só. */
+function cpfDoContrato(contrato,cnpj){const c=Number(String(contrato).trim());if(!Number.isInteger(c)||c<=0)return '';const d=String(cnpj||'').replace(/\D/g,'');const achados=contratosConplus.filter(x=>x.contrato===c&&(d.length!==14||x.cnpj===d));return achados.length===1?String(achados[0].cpf||''):''}
 function link(d){const P=window.CicluzPeople;if(!P)return {ok:false};let cpf=String(d.cpf||'').replace(/\D/g,''),por='CPF';
- if(!cpf&&d.codigo&&window.CicluzConplus?.cpfDoContrato){cpf=String(window.CicluzConplus.cpfDoContrato(d.codigo,d.cnpj)||'').replace(/\D/g,'');por='contrato (área ConPlus)'}
+ if(!cpf&&d.codigo){cpf=cpfDoContrato(d.codigo,d.cnpj).replace(/\D/g,'');por='contrato (área ConPlus)'}
  if(cpf.length!==11)return {ok:false};try{P.load?.();const hits=P.get().people.filter(p=>String(p.cpf||'').replace(/\D/g,'')===cpf);if(hits.length===1)return {ok:true,por,nome:hits[0].name}}catch{}return {ok:false}}
 function commit(tipo,records,arquivo){let novos=0,subst=0;const T=window.CicluzFolhas.TIPOS[tipo];void T;
  for(const d of records){const key=KEYS[tipo]({...d,competencia:d.competencia||''}).map(x=>String(x??'')).join('|');const old=store[tipo].get(key);if(old)subst++;else novos++;
@@ -108,7 +113,7 @@ const source={listar:t=>structuredClone([...store[t].values()]),obter:(t,id)=>{c
 
 /* ---------- Tela de prévia e confirmação ---------- */
 function pick(tipo,after){const inp=document.createElement('input');inp.type='file';inp.accept='.csv,.txt,text/csv,text/plain';inp.hidden=true;document.body.append(inp);
- inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;if(f.size>20*1024*1024){alert('Arquivo acima de 20 MB.');return}
+ inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;if(f.size>20*1024*1024){alert('Arquivo acima de 20 MB.');return}await carregarContratosConplus();
   let r;try{r=await readText(f)}catch{alert('Não foi possível ler o arquivo.');return}preview(tipo,f.name,r,after)};inp.click()}
 function preview(tipo,name,{text,enc},after){const delim=detectDelim(text),all=parseCSV(text,delim);
  const T=window.CicluzFolhas.TIPOS[tipo];
