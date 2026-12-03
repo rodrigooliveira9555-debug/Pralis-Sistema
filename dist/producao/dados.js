@@ -148,12 +148,13 @@
    */
   const regra = (produtoId) => (window.CicluzFichasApi ? window.CicluzFichasApi.regra(produtoId) : null);
   /**
-   * Configuração EXTRA do produto na Produção (MER - Produção do Produto, desde 02/12/2026): só o que a Ficha não tem — local de
-   * produção (localProducaoId), local do estoque (localEstoqueId), conferência no recebimento e o modelo por unidade (porUnidade).
-   * Pode não existir (vale o padrão). Configurações antigas continuam no documento com os campos de antes (formato, comEstoque,
-   * producaoMax, gerarComPedidos, processoPrincipal, ativo): ficam guardadas, mas não são mais lidas (quem diz isso agora é a Ficha).
+   * Configuração EXTRA do produto na Produção (MER - Produção do Produto): só o que a Ficha não tem — local de produção
+   * (localProducaoId), local do estoque (localEstoqueId), conferência no recebimento e o modelo por unidade (porUnidade). Desde
+   * 03/12/2026 mora no SERVIDOR (tabela produtos_producao, tela React /novo/producao-produto) e chega no resumo da Ficha
+   * (regra.producao). Pode não existir (vale o padrão). O que estava em cicluz-producao-v1 › produtos[] foi copiado uma vez para a
+   * tabela e fica no documento, sem uso (nada é apagado).
    */
-  const config = (produtoId) => producao.dados.produtos.find((c) => c.produtoId === produtoId);
+  const config = (produtoId) => { const r = regra(produtoId); return r && r.producao ? { produtoId, ...r.producao } : undefined; };
   const ficha = (id) => producao.dados.fichas.find((f) => f.id === id);
   const fichasDo = (produtoId) => producao.dados.fichas.filter((f) => f.produtoId === produtoId);
   const fichaPadrao = (produtoId) => fichasDo(produtoId).find((f) => f.padrao && f.ativa !== false) || fichasDo(produtoId).find((f) => f.ativa !== false);

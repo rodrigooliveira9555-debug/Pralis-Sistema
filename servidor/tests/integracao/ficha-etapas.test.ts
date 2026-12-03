@@ -154,6 +154,29 @@ describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de pr
     expect((await chamar("GET", `/agenda/compromissos/${idAgenda}`)).statusCode).toBe(404);
   });
 
+  it("cadastrar e inativar produto contam para a atividade da Agenda pelo servidor (vale para a tela nova e para a lista)", async () => {
+    const { admin, chamar } = await loja();
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await pool.query(`INSERT INTO agenda_estado (empresa_id) VALUES ($1)`, [admin.empresaId]);
+    const criada = (await chamar("POST", "/agenda/grupos", { id: "lista-" + admin.empresaId.slice(0, 8), nome: "Loja", cor: "#2563eb" })).json();
+    const lista = { id: criada.data?.grupo?.id ?? criada.data?.id };
+    expect(lista.id, JSON.stringify(criada)).toBeTruthy();
+    const hoje = new Date();
+    const iso = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0") + "-" + String(hoje.getDate()).padStart(2, "0");
+    const idTarefa = "ag-" + admin.empresaId.slice(0, 8);
+    const criadaTarefa = await chamar("POST", "/agenda/compromissos", {
+      id: idTarefa, grupoId: lista.id, titulo: "Cuidar do mix", data: iso, pessoas: [{ id: admin.usuarioId, ver: true }],
+      vinculoTela: "#/saidas-mercadorias/cadastros-geral/compras-produtos", vinculoTitulo: "MER - Produtos",
+      subtarefas: [{ titulo: "Cadastrar e inativar", executorId: admin.usuarioId, acoes: [{ acao: "produtos:cadastrar", quantidade: 1 }, { acao: "produtos:excluir", quantidade: 1 }] }]
+    });
+    expect(criadaTarefa.statusCode, criadaTarefa.body).toBeLessThan(300);
+    const novo = { nome: "CHÁ", descricao: "CHÁ", tipo: "revenda", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g3", dados: {} };
+    const p = (await chamar("POST", "/produtos", novo)).json().data;
+    await chamar("PUT", `/produtos/item/${p.id}`, comoVeio(p, { status: "inativo", liberadoCompra: false }));
+    const depois = (await chamar("GET", `/agenda/compromissos/${idTarefa}`)).json().data;
+    expect(depois.subtarefas[0].acoes.map((a: { acao: string; feitas: number }) => [a.acao, a.feitas])).toEqual([["produtos:cadastrar", 1], ["produtos:excluir", 1]]);
+  });
+
   it("outra empresa não usa os balcões desta nem vê os locais dela", async () => {
     const a = await loja();
     const b = await loja();

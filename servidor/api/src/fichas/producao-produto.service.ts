@@ -10,6 +10,7 @@ import {
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
 import { exigirEditarProdutos } from "../produtos/produtos.service.ts";
+import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { obterRegra } from "./fichas.repository.ts";
 import {
   atualizarEstoqueHorario,
@@ -147,5 +148,7 @@ export async function salvarProducao(perfil: PerfilSessao, produtoId: string, p:
     } else if (!(await atualizarProducao(tx, empresaId, produtoId, versao, dados))) throw alterado();
   });
   const salvo = await producaoDoProduto(empresaId, produtoId);
+  // Ação de tela da Agenda "Editar produto da produção" (antes contada pela tela antiga).
+  await acaoFeita(perfil, "producao:configurar-produto", 1).catch(() => undefined);
   return { producao: doProduto(salvo!), versao: salvo!.versao };
 }

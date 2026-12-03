@@ -248,38 +248,9 @@
     return ok ? { ok: true } : naoSalvouBem();
   }
 
-  /* =================== Produção do produto (configuração extra) =================== */
-
-  /**
-   * MER - Produção do Produto (02/12/2026): grava SÓ o que a Ficha do Produto não tem — local de produção (cozinha), local do estoque,
-   * conferência no recebimento e o modelo por unidade. Como se pede, com ou sem estoque, máximo, utensílio e massa base vêm da Ficha.
-   * Os campos antigos que já estão no documento (formato, comEstoque, producaoMax, gerarComPedidos, processoPrincipal, ativo) ficam
-   * guardados como estavam: não são apagados nem lidos.
-   */
-  function salvarConfig(entrada) {
-    const produtoId = texto(entrada && entrada.produtoId);
-    if (!produtoId || !S.produto(produtoId)) return erro('Escolha o produto.');
-    if (!S.regra(produtoId)) return erro(D.motivoSemPedido(S.nomeProduto(produtoId), null));
-    const conferencia = D.CONFERENCIAS.some((x) => x[0] === entrada.conferencia) ? entrada.conferencia : 'nenhuma';
-    // Modelo por unidade (P-71 F4): { empresaId: { comEstoque: true | false | null (igual à Ficha), conferencia: '' | 'nenhuma' | '1' | '2' } }.
-    const empresasIds = new Set(S.empresas().map((e) => e.id));
-    const porUnidade = {};
-    for (const [id, u] of Object.entries(entrada.porUnidade || {})) {
-      if (!empresasIds.has(id) || !u) continue;
-      const v = { comEstoque: typeof u.comEstoque === 'boolean' ? u.comEstoque : null, conferencia: D.CONFERENCIAS.some(([k]) => k === u.conferencia) ? u.conferencia : '' };
-      if (v.comEstoque !== null || v.conferencia) porUnidade[id] = v;
-    }
-    // Local de produção (P-71 F2): opcional; se vier, tem de existir e estar ativo (o que já estava escolhido continua valendo).
-    const localProducaoId = texto(entrada.localProducaoId);
-    if (localProducaoId) { const lp = S.localProducao(localProducaoId); if (!lp) return erro('O local de produção escolhido não existe mais.'); if (lp.ativo === false && (!S.config(produtoId) || S.config(produtoId).localProducaoId !== localProducaoId)) return erro('O local de produção escolhido está inativo.'); }
-    const extras = { localProducaoId, localEstoqueId: texto(entrada.localEstoqueId), conferencia, porUnidade };
-    const ok = P.transacao((d) => {
-      const atual = d.produtos.find((x) => x.produtoId === produtoId);
-      if (atual) Object.assign(atual, extras, { atualizadoEm: S.agoraIso() });
-      else d.produtos.push({ produtoId, ...extras, criadoEm: S.agoraIso() });
-    });
-    return ok ? { ok: true } : erro(NAO_SALVOU);
-  }
+  /* =================== Produção do produto (configuração extra) ===================
+   * MER - Produção do Produto (cozinha, local do estoque, conferência e por unidade) é gravada pela tela nova (/novo/producao-produto)
+   * no servidor (PUT /api/fichas/item/:id/producao) e lida aqui por S.config (resumo da Ficha). Não há mais gravação pelo documento. */
 
   /* ---------- O que a Ficha do Produto diz (regra de pedido) ---------- */
   /** '' se o produto pode ser pedido à produção; senão, o motivo (sem a Etapa 1 ou ficha pendente: RN02; produto base). */
@@ -812,7 +783,8 @@
     return ok ? { ok: true, id } : erro(NAO_SALVOU);
   }
   /** Produtos que dizem que são feitos neste local (configuração da Produção). */
-  const usosDoLocalProducao = (id) => P.dados.produtos.filter((c) => c.localProducaoId === id).map((c) => S.nomeProduto(c.produtoId));
+  // Quem usa a cozinha: a Produção do Produto, que vem do servidor no resumo da Ficha.
+  const usosDoLocalProducao = (id) => (window.CicluzFichasApi ? window.CicluzFichasApi.regras() : []).filter((r) => r.producao && r.producao.localProducaoId === id).map((r) => S.nomeProduto(r.produtoId));
   /** Excluir só o que ninguém usa; usado, a pessoa inativa (nada se perde). */
   function excluirLocalProducao(id) {
     const usos = usosDoLocalProducao(id);
@@ -924,7 +896,6 @@
     salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
     gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,
-    salvarConfig: contar('producao:configurar-produto', salvarConfig),
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
