@@ -211,6 +211,13 @@
       "when": 1796284958293,
       "tag": "0029_estoques_horario",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796320929736,
+      "tag": "0030_auditoria_generica",
+      "breakpoints": true
     }
   ]
 }
