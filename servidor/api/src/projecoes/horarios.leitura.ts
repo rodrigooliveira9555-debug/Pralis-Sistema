@@ -44,7 +44,8 @@ export function lerHorarios(documento: unknown) {
     if (vistos.has(id)) throw new ErroProjecao(`Horário ${id}: id repetido`);
     vistos.add(id);
     const onde = `Horário ${texto(item["name"]) ?? id}`;
-    const { history: _historico, ...semHistorico } = item;
+    const semHistorico = { ...item };
+    delete semHistorico["history"];
 
     if (item["modelo"] !== undefined && item["modelo"] !== null) {
       const m = objeto(item["modelo"], `${onde}, modelo`);
