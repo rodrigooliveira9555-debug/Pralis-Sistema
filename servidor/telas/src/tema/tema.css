@@ -1278,3 +1278,86 @@ label.botao {
     animation: none;
   }
 }
+
+/* DES - Atualização Salários Dissídio Coletivo: cada cargo com o salário de hoje à esquerda e o novo à direita (com a variação) */
+.reajuste-valor {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  width: 160px;
+}
+
+.reajuste-valor input {
+  width: 100%;
+  min-height: var(--campo-altura);
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 16px var(--ui-font);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.reajuste-valor input[aria-invalid="true"] {
+  border-color: var(--erro);
+}
+
+.reajuste-valor small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reajuste-aviso {
+  flex: 1 1 100%;
+}
+
+.reajuste-acoes {
+  justify-content: flex-end;
+}
+
+.reajuste-confirmar .item-acoes {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.reajuste-historico {
+  flex: 1 1 100%;
+}
+
+.reajuste-historico summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  cursor: pointer;
+}
+
+.reajuste-historico summary small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.reajuste-historico-valores {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.reajuste-historico-valores li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .reajuste-valor {
+    width: 100%;
+    justify-items: stretch;
+  }
+}

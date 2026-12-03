@@ -83,7 +83,21 @@ export function formatarCentavos(centavos: number): string {
   return (centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export type LinhaReajuste = { chave: string; nome: string; texto: string };
+// Avisos da data de início (não impedem gravar): retroativa e atualização posterior que continua valendo.
+export function avisosDaData(inicio: string, hoje: string, historico: AtualizacaoSalarial[]): string[] {
+  if (!DATA.test(inicio)) return [];
+  const avisos: string[] = [];
+  if (inicio < hoje) avisos.push(`Retroativa: começa em ${dataBr(inicio)}, antes de hoje. Confira a folha dos meses desde essa data.`);
+  const depois = historico
+    .filter((h) => h.start > inicio)
+    .map((h) => h.start)
+    .sort();
+  if (depois.length)
+    avisos.push(`Já existe atualização a partir de ${dataBr(depois[0]!)}: ela continua valendo da data dela em diante.`);
+  return avisos;
+}
+
+export type LinhaReajuste ={ chave: string; nome: string; texto: string };
 
 export type ResultadoReajuste =
   | { ok: true; atualizacao: AtualizacaoSalarial; avisos: string[] }
@@ -108,10 +122,7 @@ export function validarReajuste(entrada: {
   if (!DATA.test(inicio)) return falha("Informe o início da vigência.");
   if (historico.some((h) => h.start === inicio))
     return falha(`Já existe uma atualização com início em ${dataBr(inicio)}. O que já foi gravado não muda: escolha outra data.`);
-  if (inicio < hoje) avisos.push(`Retroativa: começa em ${dataBr(inicio)}, antes de hoje. Confira a folha dos meses desde essa data.`);
-  const depois = historico.filter((h) => h.start > inicio).map((h) => h.start).sort();
-  if (depois.length)
-    avisos.push(`Já existe atualização a partir de ${dataBr(depois[0]!)}: ela continua valendo da data dela em diante.`);
+  avisos.push(...avisosDaData(inicio, hoje, historico));
 
   const preenchidas = entrada.linhas.filter((l) => l.texto.trim());
   if (!preenchidas.length) return falha("Preencha o novo salário de pelo menos um cargo.");
