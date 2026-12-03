@@ -43,18 +43,19 @@
     filtros.append(sel);
     const corpo = [topo, filtros];
     if (!produzidos.length) {
-      corpo.push(U.vazio('Nenhum produto ligado à produção.', 'Primeiro ligue o produto em Saídas · Mercadorias → Cadastros Geral Produção → MER - Produtos da Produção.'));
-      corpo.push(botao('Abrir MER - Produtos da Produção', () => M.abrir('produtos'), 'btn'));
+      corpo.push(U.vazio('Nenhum produto com a Ficha do Produto.', 'O produto fabricado nasce em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha do Produto (Etapa 1); depois a ficha técnica dele é feita aqui.'));
+      corpo.push(botao('Abrir a Ficha do Produto', () => M.abrir('ficha-produto'), 'btn'));
       tela.body.replaceChildren(...corpo);
       return;
     }
-    produzidos.filter(({ p }) => !filtroProduto || p.id === filtroProduto).sort((a, b) => a.p.descricao.localeCompare(b.p.descricao, 'pt-BR')).forEach(({ p, c }) => {
+    produzidos.filter(({ p }) => !filtroProduto || p.id === filtroProduto).sort((a, b) => a.p.descricao.localeCompare(b.p.descricao, 'pt-BR')).forEach(({ p, r }) => {
       const fichas = S.fichasDo(p.id);
+      const formato = D.formatoDaRegra(r);
       const sec = U.secao(p.descricao, fichas.length, botao('Nova ficha', () => editor(null, p.id)));
       const lista = el('div', 'compras-lista');
       if (!fichas.length) lista.append(U.vazio('Sem ficha técnica.', 'Sem ficha, o produto não pode ser pedido à produção.'));
       fichas.forEach((f) => {
-        const plano = D.planoDaFicha(f, f.quantidadeBase, S.bem, { formato: c.formato, bens: S.patrimonio.dados.bens });
+        const plano = D.planoDaFicha(f, f.quantidadeBase, S.bem, { formato, bens: S.patrimonio.dados.bens });
         const linhaF = (U.linhaLista({
           icone: 'ficha', titulo: f.nome,
           detalhe: f.etapas.length + (f.etapas.length > 1 ? ' etapas' : ' etapa') + ' · para ' + CD.numero(f.quantidadeBase) + ' ' + un(p.id) + ' · tempo ' + D.minutos(plano.tempo) + ' · equipe ' + D.minutos(plano.tempoEquipe) + textoCusto(SV.custoDaFicha(f), p.id),
@@ -69,7 +70,8 @@
         lista.append(linhaF);
       });
       sec.append(lista);
-      if (c.formato) sec.append(U.nota('Pedido em múltiplos de ' + D.passo(c.formato) + ' ' + un(p.id) + ' (' + S.nomeBem(c.formato.utensilioId) + ').'));
+      const passo = D.fichaRegras().passoDaRegra(r);
+      if (passo || formato) sec.append(U.nota('Ficha do Produto: ' + [passo ? 'pedido em múltiplos de ' + CD.numero(passo) + ' ' + un(p.id) : '', formato ? S.nomeBem(formato.utensilioId) + ' com ' + CD.numero(D.fornada(formato)) + ' ' + un(p.id) : ''].filter(Boolean).join(' · ') + '.'));
       corpo.push(sec);
     });
     tela.body.replaceChildren(...corpo);
@@ -94,7 +96,9 @@
     const produzidos = S.produzidos();
     const f = existente ? structuredClone(existente) : { produtoId: produtoId || '', nome: '', padrao: false, quantidadeBase: null, producaoDe: null, producaoAte: null, rendimentoBruto: null, rendimentoLiquido: null, etapas: [novaEtapa()] };
     f.etapas.forEach((e) => { if (!Array.isArray(e.ingredientes)) e.ingredientes = []; if (!Array.isArray(e.recursos)) e.recursos = []; });
-    if (!existente && f.produtoId) { const c = S.config(f.produtoId); if (c && c.formato) f.quantidadeBase = D.fornada(c.formato); }
+    // Quantidade-base padrão da ficha nova: o pedido mínimo da Ficha do Produto (editável).
+    const minimoDa = (id) => { const r = S.regra(id); return r && r.minimo > 0 ? r.minimo : null; };
+    if (!existente && f.produtoId) f.quantidadeBase = minimoDa(f.produtoId);
     // Peso por unidade (P-71 F3): sugerido pela gramatura do produto (quantidade individual em g ou kg), editável.
     const gramatura = (id) => { const p = S.produto(id); const q = p && Number(p.quantidadeIndividual); return !(q > 0) ? null : p.unidadeIndividual === 'G' ? q : p.unidadeIndividual === 'KG' ? q * 1000 : null; };
     if (!existente && f.produtoId && f.pesoUnitarioG == null) f.pesoUnitarioG = gramatura(f.produtoId);
@@ -140,7 +144,7 @@
         const situacao = chave('Situação', f.ativa !== false, ['Ativa', 'Inativa'], (sim) => { f.ativa = sim; if (!sim) f.padrao = false; });
         const atualizaPerda = () => { const pr = D.perda(Number(bruto.value), Number(liquido.value)); perdaTxt.textContent = pr ? 'Perda: ' + CD.numero(pr.kg) + ' kg (' + CD.numero(pr.pct * 100, 1) + '%)' : ''; };
         bruto.oninput = liquido.oninput = atualizaPerda;
-        produto.onchange = () => { f.produtoId = produto.value; const c = S.config(produto.value); if (c && c.formato && !base.value) { base.value = D.fornada(c.formato); f.quantidadeBase = Number(base.value); } if (!peso.value) { const g = gramatura(produto.value); if (g) { peso.value = String(g).replace('.', ','); f.pesoUnitarioG = g; } } desenhaResumo(); };
+        produto.onchange = () => { f.produtoId = produto.value; const m = minimoDa(produto.value); if (m && !base.value) { base.value = m; f.quantidadeBase = m; } if (!peso.value) { const g = gramatura(produto.value); if (g) { peso.value = String(g).replace('.', ','); f.pesoUnitarioG = g; } } desenhaResumo(); };
         nome.oninput = () => { f.nome = nome.value; };
         base.oninput = () => { f.quantidadeBase = numOuNulo(base.value); desenhaResumo(); };
         de.oninput = () => { f.producaoDe = numOuNulo(de.value); };
@@ -174,17 +178,17 @@
               + (f.porcaoG > 0 ? '. Por porção de ' + CD.numero(f.porcaoG) + ' g: ' + T.RESUMO.filter(([k]) => typeof nt.por100g[k] === 'number').map(([k, nome, u]) => nome + ' ' + CD.numero(nt.por100g[k] * f.porcaoG / 100, 1) + ' ' + u).join(' · ') : '')
               + (f.rendimentoLiquido > 0 ? ' (sobre o rendimento líquido, já com a perda de cocção)' : '') + (nt.faltas.length ? ' · parcial: falta ' + nt.faltas.join(', ') : '')
             : 'Estimativa nutricional: ligue os produtos aos ingredientes da TACO (MER - Ingredientes Ficha Técnica / Tabela TACO).' + (nt.faltas.length ? ' Falta: ' + nt.faltas.join(', ') + '.' : '');
-          const cfg = f.produtoId ? S.config(f.produtoId) : null;
+          const formato = f.produtoId ? D.formatoDaRegra(S.regra(f.produtoId)) : null;
           const bens = S.patrimonio.dados.bens;
-          const cap = D.capacidadeDoPrincipal(f, { bem: S.bem, formato: cfg && cfg.formato, bens });
+          const cap = D.capacidadeDoPrincipal(f, { bem: S.bem, formato, bens });
           const massa = D.massaDaBase(f);
-          const formatoTxt = cfg && cfg.formato && D.fornada(cfg.formato) && f.pesoUnitarioG > 0 ? '1 ' + S.nomeBem(cfg.formato.utensilioId) + ' = ' + D.fornada(cfg.formato) + ' ' + un(f.produtoId) + ' × ' + CD.numero(f.pesoUnitarioG) + ' g = ' + CD.numero(D.fornada(cfg.formato) * f.pesoUnitarioG / 1000) + ' kg de massa' : '';
+          const formatoTxt = formato && f.pesoUnitarioG > 0 ? '1 ' + S.nomeBem(formato.utensilioId) + ' = ' + CD.numero(D.fornada(formato)) + ' ' + un(f.produtoId) + ' × ' + CD.numero(f.pesoUnitarioG) + ' g = ' + CD.numero(D.fornada(formato) * f.pesoUnitarioG / 1000) + ' kg de massa' : '';
           inteligente.textContent = [massa != null ? 'Massa da quantidade-base: ' + CD.numero(massa) + ' kg' : '', formatoTxt,
-            cap ? 'Equipamento principal (' + cap.bem.nome + '): ' + CD.numero(cap.unidades) + ' ' + un(f.produtoId) + ' por ciclo' + (f.pesoUnitarioG > 0 ? ' = ' + CD.numero(cap.unidades * f.pesoUnitarioG / 1000) + ' kg' : '') + '; os pedidos serão arredondados nesses múltiplos' : 'Marque o equipamento principal (gargalo) para a ficha dizer quanto sai por ciclo.'].filter(Boolean).join(' · ');
+            cap ? 'Equipamento principal (' + cap.bem.nome + '): ' + CD.numero(cap.unidades) + ' ' + un(f.produtoId) + ' por ciclo' + (f.pesoUnitarioG > 0 ? ' = ' + CD.numero(cap.unidades * f.pesoUnitarioG / 1000) + ' kg' : '') : 'Marque o equipamento principal (gargalo) para a ficha dizer quanto sai por ciclo.'].filter(Boolean).join(' · ');
           avisosBox.replaceChildren(...D.avisosDaFicha(f, { bem: S.bem }).map((a) => el('li', 'profiles-error', a)));
           const q = f.quantidadeBase;
           if (!(q > 0)) { resumoGeral.textContent = 'Informe a quantidade-base para ver o tempo total.'; return; }
-          const ctxPlano = { formato: (S.config(f.produtoId) || {}).formato, bens: S.patrimonio.dados.bens };
+          const ctxPlano = { formato: D.formatoDaRegra(S.regra(f.produtoId)), bens: S.patrimonio.dados.bens };
           const pl = D.planoDaFicha(f, q, S.bem, ctxPlano);
           const c = f.produtoId ? SV.custoDaFicha(f) : null;
           resumoGeral.textContent = 'Para ' + CD.numero(q) + ' ' + un(f.produtoId) + ': tempo total ' + D.minutos(pl.tempo) + ' · tempo de equipe ' + D.minutos(pl.tempoEquipe) + (pl.etapas.some((e) => e.lotes > 1) ? ' · alguma etapa passa da capacidade e se repete' : '')

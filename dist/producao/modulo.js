@@ -38,11 +38,11 @@
   const RELATORIOS = [
     ['relatorios', 'MER - Produção', 'Mais produzidos, mais vendidos, sobra e descarte', 'relatorio'],
   ];
-  // A Ficha do Produto (passo 4, tela nova em React) é onde o fabricado nasce. "MER - Produtos da Produção" sai no passo 5, junto com
-  // o motor lendo a Ficha (Zé, 02/12/2026: os passos 4 e 5 são publicados juntos, para nunca haver dois caminhos no ar).
+  // A Ficha do Produto (passo 4, tela nova em React) é onde o fabricado nasce e onde mora como ele é pedido. A tela antiga "MER - Produtos
+  // da Produção" virou "MER - Produção do Produto" no passo 5 (Zé, 02/12/2026) e ficou só com o que a Ficha não tem.
   const CADASTROS = [
     ['ficha-produto', 'MER - Ficha do Produto', 'O produto fabricado nasce aqui: como fica pronto e como se pede', 'ficha'],
-    ['produtos', 'MER - Produtos da Produção', 'Como se pede: utensílio, fornada, mínimo e máximo', 'forno'],
+    ['produtos', 'MER - Produção do Produto', 'Cozinha, local do estoque, conferência e por unidade', 'forno'],
     ['fichas', 'MER - Ficha Técnica de Produtos', 'Etapas, ingredientes, equipamentos e tempos', 'ficha'],
     ['custos', 'MER - Parâmetros de Custo', 'Horas por mês, encargos, preço do kWh e do gás', 'cifrao'],
     ['locais', 'MER - Locais de Produção', 'Cozinhas, unidades que atendem e regra por vínculo', 'predio'],
