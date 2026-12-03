@@ -56,7 +56,8 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   estoque com sugestão aprovada), MER - Mapa de Produção (por horário, processo, setor ou produto; iniciar/concluir etapa
   em sequência; capacidade repete o processo), MER - Abastecimento (real, conferência em 1 ou 2 etapas, todos ou só a
   curva A, sobra que volta ao estoque e descarte). **Relatórios**: MER - Produção. **Cadastros Geral Produção**:
-  MER - Produtos da Produção (utensílio, fornada, meia, múltiplos, mínimo/máximo), MER - Ficha Técnica de Produtos (várias por produto; etapas com ingredientes, equipamento, tempo, acompanhamento, cargo
+  MER - Ficha do Produto (tela nova /novo/fichas: o fabricado nasce aqui, com como se pede), MER - Produção do Produto (desde
+  02/12/2026, só cozinha, local do estoque, conferência e por unidade; a regra da Ficha aparece só para ler), MER - Ficha Técnica de Produtos (várias por produto; etapas com ingredientes, equipamento, tempo, acompanhamento, cargo
   e nível; custo C1–C5 e valor sugerido) e MER - Parâmetros de Custo. Usa o estoque do Compras (entrada da produção, consumo
   de ingredientes, abastecimento, sobra). Especificação: `docs/PRODUCAO_ESPECIFICACAO.md`.
 - ⬜ **Relatórios**: MER - Mercadorias e MER - Pedidos (espaços reservados).

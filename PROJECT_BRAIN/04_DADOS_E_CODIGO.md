@@ -172,7 +172,8 @@
   **Transferência feita no ar em 23/11/2026**; depois dela a chave `cicluz-produtos-arquivo-v1` saiu da sincronização e do código.
 - **Equipe e massa base (P-71, 01/12/2026, sem migração):** `cicluz-producao-v1` › `parametros.equipe: { 'NOME DO CARGO': pessoas }`;
   configuração do produto `gerarComPedidos` (massa base gerada com o pedido; ordens com `origem: 'massa_base'`); ordem de reposição liberada
-  abaixo do mínimo guarda `ciente`. Convite do fornecedor: `POST /api/convites` aceita `feriados: ['AAAA-MM-DD']` (os feriados da empresa, `cicluz-compras-v1.feriadosEmpresa`, mandados pela tela).
+  abaixo do mínimo guarda `ciente`. *(Desde 02/12/2026 o `gerarComPedidos` e o `ciente` não são mais lidos nem gravados: ver "Produção
+  lendo a Ficha", abaixo.)* Convite do fornecedor: `POST /api/convites` aceita `feriados: ['AAAA-MM-DD']` (os feriados da empresa, `cicluz-compras-v1.feriadosEmpresa`, mandados pela tela).
 - **Ingrediente e porção (P-71 item 3.1, 01/12/2026, sem migração):** `ingredientes[].produtoPrincipalId` (marca principal entre os
   `produtoIds`) e `fichas[].porcaoG` (porção da tabela nutricional estimada).
 - **Preço por canal (P-71 item 1, 01/12/2026, sem migração):** no produto do Compras, `precosCanal: { subgrupoVndId: preço }` (no servidor,
@@ -199,7 +200,26 @@
   - **Tela:** React, em `/novo/fichas` (`servidor/telas/src/paginas/FichaForm.tsx`).
     - Cartão "MER - Ficha do Produto" em Cadastros Geral Produção.
     - As Etapas 2 a 4 abrem o cadastro antigo por `/index.html?produto=<id>`.
-  - **MER - Produtos da Produção:** a tela antiga sai no passo 5. Os passos 4 e 5 são publicados juntos.
+  - **Produção lendo a Ficha (passo 5, 02/12/2026, sem migração):** a regra de pedido é lida do servidor, `GET /api/fichas/resumo`
+    (`RegraDoResumo`, `servidor/shared/src/ficha.ts`), por `dist/producao/fichas-api.js` (`window.CicluzFichasApi`). O resumo fica
+    guardado no aparelho em `cicluz-fichas-resumo-v1` (`{ em, regras: [...] }`, localStorage, NÃO sincronizado; sem internet vale o
+    último); atualiza ao abrir a página. As regras puras vêm de `dist/producao/ficha-regras.js` (gerado do shared; não editar).
+    - `S.regra(id)`; `S.produzidos()` = fabricados com a Etapa 1 e ativos no Compras (`{ r, p, c }`). Sem a Etapa 1 o produto não
+      aparece na Produção.
+    - Quantidade: `conferirQuantidade` (mínimo, múltiplos, máximo); arredondamento de produção e reposição: `arredondarAoPedido`;
+      utensílio do plano/motor: `D.formatoDaRegra(r)` (utensílio padrão e quanto cabe); máximo = `regra.maximo`.
+    - Com estoque: produto base sempre; final quando `regra.modelo === 'estoque'` (o `porUnidade[empresa].comEstoque` ainda sobrescreve).
+      Estoque mín./máx. continuam no produto do Compras.
+    - **RN02:** só sai ordem/pedido com `situacaoFicha === 'completa'`; senão a tela mostra `motivoSemPedido` e o campo fica desabilitado
+      (pedido, pedido extra, agenda e reposição; o serviço também recusa).
+    - **Produto base (P-72 resposta 1):** não é pedido; a ordem dele sai antes, com o pedido dos finais que o usam (`massaBaseId` da ficha
+      técnica), sempre (saiu o interruptor `gerarComPedidos`), só com a ficha do base completa e unidade KG/G.
+    - **Motor (P-72 resposta 3):** só informa massa, batidas e "Isso equivale a N ciclos"; saíram a sugestão, o "Usar" e o "estou ciente".
+      Pedidos antigos com `ciente` guardam o registro (mostrado como histórico).
+  - **MER - Produção do Produto** (era "MER - Produtos da Produção", `dist/producao/telas-produtos.js`): mostra a regra só para ler, com
+    o link "Abrir a Ficha", e grava em `cicluz-producao-v1 › produtos[]` só `localProducaoId`, `localEstoqueId`, `conferencia` e
+    `porUnidade`. **Os campos antigos** (`formato`, `comEstoque`, `producaoMax`, `gerarComPedidos`, `processoPrincipal`, `ativo`)
+    **ficam no documento como estavam, sem uso** (não são lidos nem apagados).
 - **Origem do produto (passo 3 da Ficha do Produto, 02/12/2026; migration `0025_produtos_origem`):**
   - **Colunas novas em `produtos`:** `origem` (comprado | fabricado), `papel_producao` (final | base, só no fabricado; não existe "ambos"), `situacao_ficha` (pendente | completa, só no fabricado; CHECK no banco) e os pontos de vínculo `setor_responsavel_id` / `cargo_responsavel_id` (Gestão de Pessoas, a criar).
   - **Regra (no servidor):** a origem sai do GRUPO do produto, pelo id. O grupo traz a marca `papelProducao` no documento `cicluz-financial-hierarchy-v1` › `mercadorias[]`.
