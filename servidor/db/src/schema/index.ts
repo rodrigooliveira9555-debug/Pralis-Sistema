@@ -1,6 +1,7 @@
 import * as acessos from "./acessos.ts";
 import * as acessosPorTela from "./acessos-por-tela.ts";
 import * as agenda from "./agenda.ts";
+import * as auditoria from "./auditoria.ts";
 import * as autenticacao from "./autenticacao.ts";
 import * as cadastro from "./cadastro.ts";
 import * as documentos from "./documentos.ts";
@@ -17,6 +18,7 @@ import * as projecoes from "./projecoes.ts";
 export * from "./acessos.ts";
 export * from "./acessos-por-tela.ts";
 export * from "./agenda.ts";
+export * from "./auditoria.ts";
 export * from "./autenticacao.ts";
 export * from "./cadastro.ts";
 export * from "./documentos.ts";
@@ -30,5 +32,5 @@ export * from "./perfis.ts";
 export * from "./produtos.ts";
 export * from "./projecoes.ts";
 
-export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...autenticacao, ...cadastro, ...convites, ...documentos, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...patrimonio, ...perfis, ...produtos, ...projecoes };
+export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...auditoria, ...autenticacao, ...cadastro, ...convites, ...documentos, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...patrimonio, ...perfis, ...produtos, ...projecoes };
 export type Schema = typeof schema;
