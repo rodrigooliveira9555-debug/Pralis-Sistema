@@ -98,7 +98,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   exige transferir antes (`preserve-history.js`).
 - ✅ **Cargos** — 32 de referência (`index.html:198`): nome, nome reduzido (≤15, automático), ícone,
   cor, categoria, CBO, título CBO, salário de referência, ano, sinônimos, descrição.
-- ✅ **Atualização salarial** — valor por cargo + início de vigência; `salaryAsOf` (linha 239).
+- ✅ **Atualização salarial** — tela React `/novo/reajuste-salarios` desde 03/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, percentual opcional, redução bloqueada; o site lê com `salaryAsOf`.
   "Atualizar lista" preserva valores digitados e não grava vigência.
 - ✅ **Ficha de Cargos** (`job-profiles.js`) — matriz área × cargo, 8 grupos (Formação, Experiência,
   Certificações, Competências técnicas/comportamentais, Entregas individuais/grupo/coletivas).
