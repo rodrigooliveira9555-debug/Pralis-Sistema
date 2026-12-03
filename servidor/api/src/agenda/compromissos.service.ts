@@ -518,6 +518,23 @@ export async function mudar(perfil: PerfilSessao, id: string, entrada: Compromis
   }, { antesDe, reabrirSeMudarColuna: campos.colunaId !== undefined, soOrdem: Object.entries(campos).every(([k, v]) => v === undefined || k === "colunaId" || k === "sinalizado") });
 }
 
+/*
+ * Compromisso que nasce de outro cadastro (hoje: a promoção agendada do produto, produtos/promocoes-agenda.ts). O cadastro manda
+ * só no que é dele — título, notas, data, hora e repetição —; o resto (pessoas, etiquetas, atividades…) fica como está na Agenda.
+ * Sem o compromisso (excluído na Agenda), devolve null e quem chama cria outro.
+ */
+export async function atualizarPeloCadastro(perfil: PerfilSessao, id: string, campos: Pick<Formulario, "titulo" | "notas" | "data" | "hora" | "horaFim" | "repeticao">) {
+  const c = await repo.compromisso(banco, perfil.empresa.id, id);
+  if (!c || c.excluidoEm) return null;
+  return aplicar(perfil, id, c.versao, (atual, pessoas) => ({ ...formularioDe(atual, pessoas), ...campos }));
+}
+/** Tira o compromisso que o cadastro tinha criado (a promoção saiu, encerrou ou o produto foi inativado). Já excluído: nada a fazer. */
+export async function excluirPeloCadastro(perfil: PerfilSessao, id: string) {
+  const c = await repo.compromisso(banco, perfil.empresa.id, id);
+  if (!c || c.excluidoEm) return;
+  await excluir(perfil, id, c.versao);
+}
+
 async function aplicar(
   perfil: PerfilSessao, id: string, versao: number,
   formulario: (atual: LinhaCompromisso, pessoas: Pessoa[]) => Formulario,

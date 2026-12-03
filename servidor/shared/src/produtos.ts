@@ -186,6 +186,8 @@ export type ProdutoResposta = {
   barrasRepetido: boolean;
   locaisVendaIds: string[];
   atualizadoEm: string;
+  // Só na resposta de criar e editar: quantos compromissos a promoção agendada deixou na Agenda e o que a Agenda recusou.
+  agenda?: { total: number; falhas: string[] };
 };
 
 /* ---------- Origem do produto: comprado ou fabricado (Ficha do Produto, passo 3) ---------- */

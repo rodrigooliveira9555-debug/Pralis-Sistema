@@ -172,7 +172,7 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   ok(g.promocoes.length === 1 && g.promocoes[0].descontoFracao === 0.1 && g.promocoes[0].dias[6] === false && g.promocoes[0].validaAte === '2026-12-31', 'Promoção gravada (desconto, dias, horário e validade)');
   // Promoção agendada vira compromisso na Agenda; a ligação (agendaItemIds) fica gravada no produto DO SERVIDOR (no modo
   // servidor o produto não mora no documento do Compras, então gravar só lá se perderia).
-  const ligacao = await p.evaluate(async (id) => { const s = await CicluzSync.api('/produtos/item/' + id); const ids = ((s.dados.promocoes || [])[0] || {}).agendaItemIds || []; return { ids, existem: ids.filter((x) => CicluzAgendaDados.item(x)).length, titulo: ids[0] && CicluzAgendaDados.item(ids[0]).titulo }; }, g.id);
+  const ligacao = await p.evaluate(async (id) => { const s = await CicluzSync.api('/produtos/item/' + id); const ids = ((s.dados.promocoes || [])[0] || {}).agendaItemIds || []; const comp = await Promise.all(ids.map((x) => CicluzSync.api('/agenda/compromissos/' + x).catch(() => null))); return { ids, existem: comp.filter(Boolean).length, titulo: comp[0] && comp[0].titulo }; }, g.id);
   ok(ligacao.ids.length >= 1 && ligacao.existem === ligacao.ids.length && /BISCOITO INTEGRAL/.test(ligacao.titulo), 'Promoção agendada: compromisso na Agenda e ligação gravada no servidor (' + JSON.stringify(ligacao) + ')');
   ok(g.conversoes.length === 1 && g.conversoes[0].unidade === 'CX' && g.conversoes[0].unidadesIndividuais === 12, 'Conversão gravada');
   ok(g.localId && g.setorEstoque === 'PRINCIPAL' && g.areaEstoque === 'Operação de Loja', 'Setor (pelo id do nó, com o nome) e área (pelo nome) gravados como antes: ' + [g.localId, g.setorEstoque, g.areaEstoque].join(' / '));
@@ -201,7 +201,7 @@ const etapa = (p, n) => dlg(p).locator('.stepper-wrap--etapa .stepper-etapa-chip
   await sec(p, 'Produto').getByLabel('Nome do produto', { exact: true }).fill('Biscoito Integral Aveia');
   await salvarDialogo(p);
   await esperarFechar(p);
-  const hist = await p.evaluate(() => CicluzComprasDados.dados.historicoNomes);
+  const hist = await p.evaluate(async () => { const x = CicluzComprasDados.dados.produtos.find((y) => y.nomeCatalogo === 'BISCOITO INTEGRAL AVEIA'); return (await CicluzSync.api('/produtos/item/' + x.id)).dados.historicoNomes || []; });
   ok(hist.length === 1 && hist[0].nomeAnterior === 'BISCOITO INTEGRAL' && hist[0].nomeNovo === 'BISCOITO INTEGRAL AVEIA', 'Histórico de nomes registrado');
 
   /* ---------- 2) Duplicidade e EAN repetido ---------- */

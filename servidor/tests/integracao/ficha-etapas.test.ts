@@ -128,6 +128,32 @@ describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de pr
     expect((await chamar("POST", "/produtos", { ...novo, dados: { qtdEmbalagem: 12, estoqueMin: 12, estoqueMax: 48, pesavel: true, validadeBalanca: 15, promocoes: [PROMO] } })).statusCode).toBe(201);
   });
 
+  it("promoção agendada vira compromisso na Agenda pelo servidor; inativar o produto tira; o nome trocado fica no histórico", async () => {
+    const { admin, chamar } = await loja();
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await pool.query(`INSERT INTO agenda_estado (empresa_id) VALUES ($1)`, [admin.empresaId]); // a Agenda da empresa já está no servidor
+    const hoje = new Date();
+    const iso = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0") + "-" + String(hoje.getDate()).padStart(2, "0");
+    const agendada = { ...PROMO, agendada: true, dataInicio: iso, horaInicio: "08:00", horaFim: "10:00", repeticao: { tipo: "diaria", intervalo: 1 } };
+    const novo = { nome: "CAFÉ", descricao: "CAFÉ", tipo: "revenda", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g3", dados: { promocoes: [agendada] } };
+    const r = await chamar("POST", "/produtos", novo);
+    expect(r.statusCode).toBe(201);
+    const p = r.json().data;
+    expect(p.agenda).toEqual({ total: 1, falhas: [] });
+    const [idAgenda] = p.dados.promocoes[0].agendaItemIds;
+    const compromisso = (await chamar("GET", `/agenda/compromissos/${idAgenda}`)).json().data;
+    expect([compromisso.titulo, compromisso.data, compromisso.hora]).toEqual(["Promoção: CAFÉ por R$ 0,50", iso, "08:00"]);
+    // Trocar o nome atualiza o mesmo compromisso e fica no histórico de nomes do produto.
+    const renomeado = (await chamar("PUT", `/produtos/item/${p.id}`, comoVeio(p, { nome: "CAFÉ TORRADO", descricao: "CAFÉ TORRADO" }))).json().data;
+    expect(renomeado.dados.promocoes[0].agendaItemIds).toEqual([idAgenda]);
+    expect((await chamar("GET", `/agenda/compromissos/${idAgenda}`)).json().data.titulo).toBe("Promoção: CAFÉ TORRADO por R$ 0,50");
+    expect(renomeado.dados.historicoNomes.map((h: { nomeAnterior: string; nomeNovo: string }) => [h.nomeAnterior, h.nomeNovo])).toEqual([["CAFÉ", "CAFÉ TORRADO"]]);
+    // Inativar o produto tira o compromisso da Agenda e a ligação.
+    const inativo = (await chamar("PUT", `/produtos/item/${p.id}`, comoVeio(renomeado, { status: "inativo", liberadoCompra: false }))).json().data;
+    expect([inativo.agenda.total, inativo.dados.promocoes[0].agendaItemIds]).toEqual([0, undefined]);
+    expect((await chamar("GET", `/agenda/compromissos/${idAgenda}`)).statusCode).toBe(404);
+  });
+
   it("outra empresa não usa os balcões desta nem vê os locais dela", async () => {
     const a = await loja();
     const b = await loja();

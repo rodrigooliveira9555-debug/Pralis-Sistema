@@ -269,6 +269,13 @@ export async function bensDosLocais(tx: TransacaoBanco, empresaId: string, ids: 
     .from(patrimonioBens)
     .where(and(eq(patrimonioBens.empresaId, empresaId), inArray(patrimonioBens.id, ids)));
 }
+/** Ligação promoção → compromissos da Agenda (agendaItemIds) gravada de volta no produto, depois da Agenda responder. */
+export async function gravarPromocoes(empresaId: string, id: string, promocoes: unknown[]) {
+  await banco
+    .update(produtos)
+    .set({ dados: sql`jsonb_set(${produtos.dados}, '{promocoes}', ${JSON.stringify(promocoes)}::jsonb)`, versao: sql`${produtos.versao} + 1`, atualizadoEm: new Date() })
+    .where(and(eq(produtos.empresaId, empresaId), eq(produtos.id, id)));
+}
 /** Troca a lista inteira (a ordem é a posição no array, começando em 1). */
 export async function trocarLocaisVenda(tx: TransacaoBanco, empresaId: string, produtoId: string, ids: string[]) {
   await tx.delete(produtosLocaisVenda).where(and(eq(produtosLocaisVenda.empresaId, empresaId), eq(produtosLocaisVenda.produtoId, produtoId)));

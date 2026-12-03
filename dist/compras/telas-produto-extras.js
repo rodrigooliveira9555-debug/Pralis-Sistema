@@ -147,7 +147,9 @@
 
   /* ---------- Histórico de nomes ---------- */
   function historicoDeNomes(produto) {
-    const lista = S.dados.historicoNomes.filter((h) => h.produtoId === produto.id).sort((a, b) => b.alteradoEm.localeCompare(a.alteradoEm)).slice(0, 200);
+    // O servidor grava cada troca de nome no próprio produto (historicoNomes); as de antes ficaram no documento do Compras.
+    const doServidor = Array.isArray(produto.historicoNomes) ? produto.historicoNomes : [];
+    const lista = S.dados.historicoNomes.filter((h) => h.produtoId === produto.id).concat(doServidor).sort((a, b) => String(b.alteradoEm).localeCompare(String(a.alteradoEm))).slice(0, 200);
     U.dialogo({
       titulo: 'Histórico de nomes',
       subtitulo: 'Alterações registradas para este produto',
