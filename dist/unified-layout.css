@@ -14,7 +14,7 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head:not(.header-identity-collapsed)>.shortcut-actions{grid-column:1/-1!important;grid-row:2!important;display:flex!important;align-items:center;justify-content:flex-end;gap:5px;width:100%;flex-wrap:wrap}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head:not(.header-identity-collapsed)>.fixed-header-tools{grid-row:3!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head+.content{position:relative;z-index:5;background:var(--layout-gap)!important;color:var(--layout-ink)!important;margin-top:-12px;border-radius:20px 20px 0 0;padding:14px!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.card,.process,.record,.job-item,.account-editor,.location-row){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.card,.process,.record,.account-editor,.location-row){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(input,select,textarea):where(:not(.compras-selecao-bolinha)):where(:not([type=checkbox])){background-color:var(--theme-field,#fff)!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]{display:flex!important;flex-direction:column;gap:0!important;border:1px solid var(--layout-line);border-radius:14px;overflow:hidden;background:var(--theme-card,#fff)}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]>.record{margin:0!important;padding:10px 12px!important;min-height:48px!important;border:0!important;border-bottom:1px solid var(--layout-line)!important;border-radius:0!important;box-shadow:none!important;transform:none!important}
@@ -31,13 +31,13 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .content p{color:var(--layout-ink)}
 body #process :is(.panel,.card,.process){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important;border-radius:14px}
 
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-list-state,.financial-count,.job-item small){color:var(--layout-ink)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-list-state,.financial-count){color:var(--layout-ink)!important}
 /* Information blocks remain white in either theme; gray is only the shared spacing surface. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.job-identity,.account-identity,.icon-live-preview,.form-note,.identity-advanced,.location-tree){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.job-identity,.account-identity,.icon-live-preview,.dep-card) :is(label,p,small,strong,b,summary){color:var(--layout-ink)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-identity,.icon-live-preview,.form-note,.identity-advanced,.location-tree){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-identity,.icon-live-preview,.dep-card) :is(label,p,small,strong,b,summary){color:var(--layout-ink)!important}
 /* Nested information sections and tables keep the common neutral surface. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.job-preview,.next-card,.process,.card,.panel){border-color:var(--layout-line)!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.job-preview,.next-card){background:#fff!important;color:var(--layout-ink)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.next-card,.process,.card,.panel){border-color:var(--layout-line)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.next-card){background:#fff!important;color:var(--layout-ink)!important}
 body:is(.dark-theme,:not(.dark-theme)) .view :is(table,td){background:#fff;color:var(--layout-ink);border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) .view th{background:var(--layout-gap)!important;color:var(--layout-ink)!important}
 /* Native dialogs and the existing modal share one header, field and spacing treatment. */
@@ -68,8 +68,8 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-action-toggle,.financial-expand,.financial-add-child,.card-arrow,.menu-item-move,.location-expand,.location-move){color:var(--navigation-ink,#a2a0aa)!important}
 /* Edit follows the tab accent; destructive actions stay red. */
 /* Botões da linha aberta (editar, excluir, inativar), Rodrigo 29/11/2026: cinza como os botões de dentro do quadro; a cor (--linha-acao-cor) só ao passar o mouse. */
-body:is(.dark-theme,:not(.dark-theme)) #sector-view .account-row-actions>button,body:is(.dark-theme,:not(.dark-theme)) #jobs-view .job-actions>button{background:var(--linha-acao-fundo,color-mix(in srgb,var(--muted,#8e8e93) 18%,transparent))!important;color:var(--linha-acao-texto,var(--muted,#71717a))!important;border-color:transparent!important}
-:is(.account-row-actions,.job-actions)>button:not(:disabled):is(:hover,:focus-visible){--linha-acao-fundo:var(--linha-acao-cor,var(--menu-accent,var(--panel-color,#7c3aed)));--linha-acao-texto:#fff}
+body:is(.dark-theme,:not(.dark-theme)) #sector-view .account-row-actions>button{background:var(--linha-acao-fundo,color-mix(in srgb,var(--muted,#8e8e93) 18%,transparent))!important;color:var(--linha-acao-texto,var(--muted,#71717a))!important;border-color:transparent!important}
+:is(.account-row-actions)>button:not(:disabled):is(:hover,:focus-visible){--linha-acao-fundo:var(--linha-acao-cor,var(--menu-accent,var(--panel-color,#7c3aed)));--linha-acao-texto:#fff}
 body:is(.dark-theme,:not(.dark-theme)) .view :is(.location-edit,.location-delete){color:var(--menu-accent,var(--panel-color,#7c3aed))!important}
 
 /* Shared compact forms and card-brand fee groups. */
@@ -85,15 +85,15 @@ body .view :is(.record-grid)>:is(.record,.financial-group):not(:last-child){bord
 body #sector-view.financial-groups .financial-group>.account-list-row,body #sector-view.financial-groups .financial-subgroups>.account-list-row{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 body #sector-view.financial-groups .financial-subgroups>.account-list-row{border-top:1px solid var(--layout-line)!important}
 
-:is(.account-row-actions,.job-actions)>button:is([aria-label^="Excluir"],[title^="Excluir"],[aria-label^="Inativar"],[aria-label^="Desativar"],.job-delete-action){--linha-acao-cor:var(--cicluz-danger,#ef4444)}
+:is(.account-row-actions)>button:is([aria-label^="Excluir"],[title^="Excluir"],[aria-label^="Inativar"],[aria-label^="Desativar"]){--linha-acao-cor:var(--cicluz-danger,#ef4444)}
 body:is(.dark-theme,:not(.dark-theme)) .view .location-delete{color:#ef4444!important}
 /* Editor spacing has one neutral surface between white information blocks. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo,#job-form){background:var(--layout-gap)!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo,#job-form)>:is(label,.account-status,.account-field-group){background:var(--theme-card,#fff)!important;border:1px solid var(--layout-line)!important;border-radius:10px!important;padding:12px!important;box-sizing:border-box;min-width:0}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo,#job-form)>:is(.actions,.financial-parent-context){background:var(--layout-gap)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo){background:var(--layout-gap)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo)>:is(label,.account-status,.account-field-group){background:var(--theme-card,#fff)!important;border:1px solid var(--layout-line)!important;border-radius:10px!important;padding:12px!important;box-sizing:border-box;min-width:0}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo)>:is(.actions,.financial-parent-context){background:var(--layout-gap)!important}
 
 /* Every editor, including dynamic dialogs, uses the neutral form surround. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.form-step,.form-fields,.job-identity,.account-identity){border-color:var(--layout-line)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.form-step,.form-fields,.account-identity){border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) dialog form{background:var(--layout-gap)!important;gap:8px}
 /* Action panels slide inside fixed rows and never change row height. */
 body #sector-view.financial-groups .account-list-row{height:52px!important;min-height:52px!important;max-height:52px!important;flex-wrap:nowrap!important;overflow:hidden!important}
@@ -107,9 +107,9 @@ body dialog.transfer-dialog form>.actions{display:grid!important;grid-template-c
 body:is(.dark-theme,:not(.dark-theme)) dialog.transfer-dialog form>.actions>button{max-width:none!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;padding:8px 12px!important;margin:0!important;line-height:18px!important;white-space:normal;display:flex!important;align-items:center;justify-content:center}
 
 /* A single outer field frame; no nested input frames inside white editor blocks. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-editor,.form-fields,#job-form) :is(label,.job-identity,.account-identity,.account-status){border-color:var(--layout-line)!important;box-shadow:none!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-editor,#job-form)>:is(.job-identity,.account-identity){padding:12px!important;border-radius:10px!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-editor,.form-fields,#job-form)>:is(label,.job-identity,.account-identity):focus-within{border-color:var(--navigation-ink,#a2a0aa)!important;outline:2px solid color-mix(in srgb,var(--navigation-ink,#a2a0aa) 22%,transparent);outline-offset:var(--ui-focus-offset,1px)}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-editor,.form-fields) :is(label,.account-identity,.account-status){border-color:var(--layout-line)!important;box-shadow:none!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-editor)>:is(.account-identity){padding:12px!important;border-radius:10px!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-editor,.form-fields)>:is(label,.account-identity):focus-within{border-color:var(--navigation-ink,#a2a0aa)!important;outline:2px solid color-mix(in srgb,var(--navigation-ink,#a2a0aa) 22%,transparent);outline-offset:var(--ui-focus-offset,1px)}
 
 /* Card-brand fees follow the same continuous framed layout. */
 
@@ -136,16 +136,16 @@ body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-c
 body #sector-view.financial-groups .financial-subgroups{background:var(--layout-gap)!important;border-left-color:var(--layout-line)!important}
 body #sector-view.financial-groups .financial-subgroups>.account-list-row::before{background:var(--layout-line)!important}
 /* Cross-tab review: plain labels around one framed information field. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block{background:var(--linha-fundo,transparent)!important;border:0!important;border-radius:var(--linha-raio,0)!important;box-shadow:var(--linha-sombra,none)!important;outline:0!important;padding:0!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block :is(input,select,textarea):where(:not([aria-invalid=true])){border:1px solid var(--layout-line)!important;border-radius:var(--ui-field-radius)!important;box-shadow:none!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block :is(input,select,textarea):focus-visible{border-color:var(--navigation-ink,#a2a0aa)!important;outline:2px solid #a2a0aa38!important;outline-offset:var(--ui-focus-offset,1px)}
-body .view :is(.job-main,.job-copy,.job-copy>b,.location-name,.account-list-row>b){font-family:var(--ui-font)!important;font-size:var(--ui-text)!important;line-height:var(--ui-text-line)!important;color:var(--layout-ink)!important;text-align:left!important;letter-spacing:normal!important}
-body .view :is(.job-copy>b,.location-name,.account-list-row>b){font-weight:500!important}
-body .view :is(.job-item,.account-list-row,.location-row){margin-top:0!important;margin-bottom:0!important;border-color:var(--layout-line)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block{background:var(--linha-fundo,transparent)!important;border:0!important;border-radius:var(--linha-raio,0)!important;box-shadow:var(--linha-sombra,none)!important;outline:0!important;padding:0!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block :is(input,select,textarea):where(:not([aria-invalid=true])){border:1px solid var(--layout-line)!important;border-radius:var(--ui-field-radius)!important;box-shadow:none!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block :is(input,select,textarea):focus-visible{border-color:var(--navigation-ink,#a2a0aa)!important;outline:2px solid #a2a0aa38!important;outline-offset:var(--ui-focus-offset,1px)}
+body .view :is(.location-name,.account-list-row>b){font-family:var(--ui-font)!important;font-size:var(--ui-text)!important;line-height:var(--ui-text-line)!important;color:var(--layout-ink)!important;text-align:left!important;letter-spacing:normal!important}
+body .view :is(.location-name,.account-list-row>b){font-weight:500!important}
+body .view :is(.account-list-row,.location-row){margin-top:0!important;margin-bottom:0!important;border-color:var(--layout-line)!important}
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore)>.location-area-frame{margin:0!important;padding:0!important}
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-area-frame>.location-row{min-height:var(--arvore-linha,52px)!important;padding:var(--arvore-respiro,4px 12px)!important}
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-children .location-row{min-height:var(--arvore-sublinha,40px)!important;padding:2px 4px!important}
-body .view :is(.location-move,.menu-item-move,.drag-handle,.job-drag-handle,.account-action-toggle,.location-expand,.job-toggle,.location-preview-arrow){color:var(--navigation-ink,#a2a0aa)!important}
+body .view :is(.location-move,.menu-item-move,.drag-handle,.account-action-toggle,.location-expand,.location-preview-arrow){color:var(--navigation-ink,#a2a0aa)!important}
 body :is(.view,dialog,.modal) .local-search-control{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 body :is(.view,dialog,.modal) .local-search-control>input{flex:1;min-width:120px}
 body :is(.view,dialog,.modal) input[hidden]{display:none!important}
@@ -231,8 +231,6 @@ body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-r
 
 /* Header identity rings and transient registration navigation. */
 body:is(.dark-theme,:not(.dark-theme)) dialog.location-dialog .location-dialog-header>.location-icon:not(.location-header-mark){display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;min-width:30px;flex:0 0 30px;box-sizing:border-box;border:1px solid #fff!important;border-radius:50%;background:transparent!important;color:#fff!important}
-body #job-edit>.panel>.head>.config-inherit-icon{border:1px solid #fff!important;border-radius:50%!important}
-body #job-edit .icon-live-preview::after{color:var(--navigation-ink,#a2a0aa)!important}
 body #cadastro-completo .form-actions>[hidden]{display:none!important}
 body #cadastro-completo .form-actions>div{margin-left:auto}
 body #cadastro-completo :is(#prev-step,#next-step){box-sizing:border-box;width:auto;min-width:var(--acao-largura);height:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;border-radius:10px;padding:0 var(--acao-respiro) 0 16px;font:600 12px/1.25 var(--ui-font)}
@@ -253,6 +251,6 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head
 /* One theme-aware interaction for navigation lists, records and hierarchy menus. */
 :root{--menu-hover-tint:12%}
 body.dark-theme{--menu-hover-tint:20%}
-body :is(#sector-view,.view).view.app-screen-shell>.panel>.content :is(.record,.account-list-row,.job-item,.location-row):is(:hover,:focus-visible){--menu-entry-accent:var(--item-color,var(--node-color,var(--card-color,var(--menu-accent,#7c3aed))));background:color-mix(in srgb,var(--menu-entry-accent) var(--menu-hover-tint),var(--theme-card,#fff))!important;color:var(--menu-entry-accent)!important}
-body :is(#sector-view,.view).view.app-screen-shell>.panel>.content :is(.record,.account-list-row,.job-item,.location-row):is(:hover,:focus-visible) :is(b,small,.card-arrow,.account-list-state,.job-copy,.location-name,.financial-count){color:var(--menu-entry-accent)!important}
-body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.content :is(.job-icon,.location-icon,.icon-live-badge,.origin-icon){background:var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;color:var(--icon-ink,var(--node-ink,var(--theme-surface,#fff)))!important;border:1px solid var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;box-sizing:border-box;border-radius:var(--icon-radius,50%)}
+body :is(#sector-view,.view).view.app-screen-shell>.panel>.content :is(.record,.account-list-row,.location-row):is(:hover,:focus-visible){--menu-entry-accent:var(--item-color,var(--node-color,var(--card-color,var(--menu-accent,#7c3aed))));background:color-mix(in srgb,var(--menu-entry-accent) var(--menu-hover-tint),var(--theme-card,#fff))!important;color:var(--menu-entry-accent)!important}
+body :is(#sector-view,.view).view.app-screen-shell>.panel>.content :is(.record,.account-list-row,.location-row):is(:hover,:focus-visible) :is(b,small,.card-arrow,.account-list-state,.location-name,.financial-count){color:var(--menu-entry-accent)!important}
+body :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.content :is(.location-icon,.icon-live-badge,.origin-icon){background:var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;color:var(--icon-ink,var(--node-ink,var(--theme-surface,#fff)))!important;border:1px solid var(--icon-accent,var(--node-color,var(--item-color,var(--card-color,var(--menu-accent,#7c3aed)))))!important;box-sizing:border-box;border-radius:var(--icon-radius,50%)}

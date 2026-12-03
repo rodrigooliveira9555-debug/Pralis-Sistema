@@ -105,7 +105,7 @@ function cargoDe(dados: DadosCargo, chave: string, id: string, origem: Cargo["or
 export function montarCargos(catalogo: DadosCargo[], locais: unknown[], alteracoes: AlteracoesReferencia): Cargo[] {
   const lista: Cargo[] = [];
   locais.forEach((bruto, i) => {
-    if (!ehObjeto(bruto) || typeof bruto.nome !== "string") return;
+    if (!ehObjeto(bruto) || typeof bruto["nome"] !== "string") return;
     const dados = bruto as DadosCargo;
     lista.push(cargoDe(dados, `local:${i}`, textoDe(dados.id) || `local:${i}`, "local", i, dados.inativo === true));
   });

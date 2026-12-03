@@ -199,7 +199,7 @@ body:not(.mobile-menu-visible):has(.view.app-screen-shell.show) .main{margin-lef
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header>.fixed-header-tools{position:absolute;bottom:calc(100% + var(--footer-inset));right:var(--footer-inset);width:340px;max-width:calc(100% - 2 * var(--footer-inset));padding:10px;border:1px solid var(--layout-line,#dedee3);border-radius:10px;background:#fff;color:var(--layout-ink,#606066);z-index:9;display:block;box-sizing:border-box}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header>.fixed-header-tools[hidden]{display:none!important}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-search>input[hidden]{display:none!important}
-body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header>.fixed-header-tools :is(.jobs-toolbar,.financial-list-controls,.location-toolbar){margin:0!important;padding:0!important;background:transparent!important;border:0!important;display:grid!important;gap:8px}
+body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header>.fixed-header-tools :is(.financial-list-controls,.location-toolbar){margin:0!important;padding:0!important;background:transparent!important;border:0!important;display:grid!important;gap:8px}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header>.fixed-header-tools :is(input,select){width:100%!important;max-width:100%!important;min-width:0!important}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header>.fixed-header-tools [hidden]{display:none!important}
 /* Regra de 15/11/2026: toda janela abre na tela inteira, sem moldura e sem fundo sombreado. */
@@ -219,8 +219,7 @@ body dialog.app-screen-shell>.panel>.head{z-index:0!important}
 body dialog.app-screen-shell>.panel>.content{position:relative;z-index:1}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell{--shell-icon-stroke:2.2}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view,dialog,.dialog).app-screen-shell>.panel>.head :is(h2,h3,p,.header-identity,.header-identity *){color:var(--theme-surface,#fff)!important;-webkit-text-fill-color:var(--theme-surface,#fff)!important;opacity:1!important}
-body :is(#sector-view,.view,dialog,.dialog).app-screen-shell :is(.sector-icon,.card-inherited-icon,.job-icon,.location-icon,.origin-icon,.shortcut-circle,.account-action-toggle,.job-action-toggle,.icon-choice,.account-icon-dot) svg,
-body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header button:not(.people-home-logo) svg{stroke-width:var(--shell-icon-stroke)!important}
+body :is(#sector-view,.view,dialog,.dialog).app-screen-shell :is(.sector-icon,.card-inherited-icon,.location-icon,.origin-icon,.shortcut-circle,.account-action-toggle,.icon-choice,.account-icon-dot) svg,body :is(#sector-view,.view,dialog,.dialog).app-screen-shell .people-bottom-header button:not(.people-home-logo) svg{stroke-width:var(--shell-icon-stroke)!important}
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell :is(.people-metric-control,.sort-az,.financial-text-badge,.location-initials){font-weight:700!important}
 @media(max-width:600px){
  body:is(.dark-theme,:not(.dark-theme)):not(.mobile-menu-visible):has(.view.app-screen-shell.show) .main{padding:0!important;background:var(--layout-gap,#f5f5f7)!important}
