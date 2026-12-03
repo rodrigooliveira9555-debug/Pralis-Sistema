@@ -8,6 +8,7 @@ import {
   opcoesDeMinimo,
   textoCiclos,
   type FichaEtapa1,
+  type EstoqueHorario,
   type FichaResposta,
   type ModeloPedido,
   type ModoEstoque,
@@ -51,6 +52,8 @@ type Rascunho = {
   janelaInicio: string;
   janelaFim: string;
   horarioLimite: string;
+  // E1.32: estoques de horário marcados → quantidade fixa diária (EH.04) e horário limite (EH.05), como texto do campo.
+  estoquesHorario: Record<string, { quantidadePadrao: string; horarioLimite: string }>;
 };
 
 const vazio = (marca: string): Rascunho => ({
@@ -79,6 +82,7 @@ const vazio = (marca: string): Rascunho => ({
   janelaInicio: "",
   janelaFim: "",
   horarioLimite: "",
+  estoquesHorario: {},
 });
 
 function deFicha(f: FichaEtapa1): Rascunho {
@@ -108,6 +112,7 @@ function deFicha(f: FichaEtapa1): Rascunho {
     janelaInicio: f.janelaInicio ?? "",
     janelaFim: f.janelaFim ?? "",
     horarioLimite: f.horarioLimite ?? "",
+    estoquesHorario: Object.fromEntries(f.estoquesHorario.map((e) => [e.estoqueId, { quantidadePadrao: escreverNumero(e.quantidadePadrao), horarioLimite: e.horarioLimite ?? "" }])),
   };
 }
 
@@ -146,6 +151,10 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
     janelaInicio: final && r.modelo === "direto" && !r.todoDia ? r.janelaInicio || null : null,
     janelaFim: final && r.modelo === "direto" && !r.todoDia ? r.janelaFim || null : null,
     horarioLimite: final && r.modelo === "direto" ? r.horarioLimite || null : null,
+    estoquesHorario:
+      final && r.modelo === "estoque_horario"
+        ? Object.entries(r.estoquesHorario).map(([estoqueId, e]) => ({ estoqueId, quantidadePadrao: lerNumero(e.quantidadePadrao), horarioLimite: e.horarioLimite || null }))
+        : [],
   };
 }
 
@@ -175,6 +184,7 @@ const ETAPA_DO_CAMPO: Record<string, number> = {
   janelaInicio: 3,
   janelaFim: 3,
   horarioLimite: 3,
+  estoquesHorario: 3,
 };
 const ETAPAS = ["Identidade", "Como fica pronto", "Quantidade do pedido", "Pedido e tempo"];
 
@@ -200,6 +210,7 @@ type Salvo = { produtoId: string; codigoInterno: string; nome: string; papel: "f
 export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [op, setOp] = useState<OpcoesFicha | null>(null);
+  const [estoques, setEstoques] = useState<EstoqueHorario[]>([]);
   const [r, setR] = useState<Rascunho>(vazio(""));
   const [versoes, setVersoes] = useState<{ produto: number; regra: number | null } | null>(null);
   const [etapa, setEtapa] = useState(0);
@@ -214,10 +225,12 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
     Promise.all([
       chamarApi<OpcoesFicha>("/fichas/opcoes"),
       produtoId ? chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(produtoId)}`) : null,
+      chamarApi<EstoqueHorario[]>("/estoques-horario"),
     ])
-      .then(([opcoes, ficha]) => {
+      .then(([opcoes, ficha, eh]) => {
         if (!ativo) return;
         setOp(opcoes);
+        setEstoques(eh);
         if (ficha) {
           setR(deFicha(ficha.ficha));
           setVersoes({ produto: ficha.produto.versao, regra: ficha.versaoRegra });
@@ -741,8 +754,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               {
                 valor: "estoque_horario",
                 titulo: "Estoque por horário",
-                detalhe: "Chega com a configuração dos estoques de horário",
-                desabilitada: true,
+                detalhe: "A loja puxa aos poucos de um estoque com janela (ex.: Pães 1, 6h–9h)",
               },
             ]}
           />
@@ -786,6 +798,75 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                 </Campo>
               </div>
             </>
+          ) : null}
+          {r.modelo === "estoque_horario" ? (
+            <div className="campo" role="group" aria-labelledby="rotulo-estoques-horario">
+              <span id="rotulo-estoques-horario" className="rotulo">
+                Quais estoques de horário atendem este produto?
+              </span>
+              {estoques.filter((e) => e.ativo || r.estoquesHorario[e.id]).length ? (
+                estoques
+                  .filter((e) => e.ativo || r.estoquesHorario[e.id])
+                  .map((e) => {
+                    const marcado = r.estoquesHorario[e.id];
+                    return (
+                      <div key={e.id} className="linha-utensilio">
+                        <label className="marcar">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(marcado)}
+                            onChange={(ev) =>
+                              setR((x) => {
+                                const lista = { ...x.estoquesHorario };
+                                if (ev.target.checked) lista[e.id] = { quantidadePadrao: "", horarioLimite: "" };
+                                else delete lista[e.id];
+                                return { ...x, estoquesHorario: lista };
+                              })
+                            }
+                          />
+                          <span>
+                            {e.nome} · {e.janelaInicio}–{e.janelaFim} · {e.forma === "automatico" ? "automático (pedido fixo diário)" : "manual (o gerente pede)"}
+                          </span>
+                        </label>
+                        {marcado ? (
+                          <div className="campo-linha">
+                            <Campo rotulo={`Quantidade fixa diária em ${e.nome}`} dica={e.forma === "automatico" ? "Obrigatória: vai sozinha todo dia. Respeita o mínimo e os múltiplos." : "Opcional no estoque manual."}>
+                              {(p) => (
+                                <input
+                                  {...p}
+                                  inputMode="decimal"
+                                  value={marcado.quantidadePadrao}
+                                  onChange={(ev) => setR((x) => ({ ...x, estoquesHorario: { ...x.estoquesHorario, [e.id]: { ...marcado, quantidadePadrao: ev.target.value } } }))}
+                                />
+                              )}
+                            </Campo>
+                            <Campo rotulo={`Horário limite do pedido em ${e.nome}`} dica={AVISO_FICHA_INCOMPLETA + "."}>
+                              {(p) => (
+                                <input
+                                  {...p}
+                                  type="time"
+                                  value={marcado.horarioLimite}
+                                  onChange={(ev) => setR((x) => ({ ...x, estoquesHorario: { ...x.estoquesHorario, [e.id]: { ...marcado, horarioLimite: ev.target.value } } }))}
+                                />
+                              )}
+                            </Campo>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })
+              ) : (
+                <p className="texto-suave">Nenhum estoque de horário cadastrado ainda.</p>
+              )}
+              <a className="link" href={`/novo/estoques-horario?volta=${encodeURIComponent(window.location.pathname + window.location.search)}`}>
+                Cadastrar estoque de horário
+              </a>
+              {aviso("estoquesHorario") ? (
+                <small className="campo-aviso" role="alert">
+                  {aviso("estoquesHorario")}
+                </small>
+              ) : null}
+            </div>
           ) : null}
           {r.modelo === "direto" ? (
             <>

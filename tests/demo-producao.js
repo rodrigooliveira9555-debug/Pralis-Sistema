@@ -69,16 +69,14 @@
      * A ficha técnica de cada um vem no passo 5, então a situação já entra "completa" (no servidor, ela é calculada).
      */
     const regra = (x) => ({ situacaoFicha: 'completa', montagem: false, baseDoEstoque: null, baseProdutoId: null, unidade: 'un', minimo: null, multiplo: false, maximo: null,
-      utensilioPadraoId: null, porUtensilio: null, utensiliosPorCiclo: null, capacidadeHora: null, modelo: null, modoEstoque: null, ...x });
+      utensilioPadraoId: null, porUtensilio: null, utensiliosPorCiclo: null, capacidadeHora: null, modelo: null, modoEstoque: null, versaoProducao: null, estoquesHorario: [], ...x });
+    // MER - Produção do Produto (no servidor, tabela produtos_producao; chega no resumo): a cozinha, a conferência e o que muda por unidade.
+    const producao = (conferencia, porUnidade = {}) => ({ producao: { localProducaoId: cozinha, localEstoqueId: null, conferencia, porUnidade } });
     localStorage.setItem(window.CicluzFichasApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), regras: [
-      regra({ produtoId: 'p-demo-massa', nome: 'MASSA PÃO DE SAL (DEMO)', papel: 'base', unidade: 'kg', equipamentoId: masseira }),
-      regra({ produtoId: 'p-demo-pao', nome: 'PÃO DE SAL (DEMO)', papel: 'final', equipamentoId: forno, minimo: 30, multiplo: true, utensilioPadraoId: a60, porUtensilio: 30, utensiliosPorCiclo: 8, modelo: 'estoque' }),
-      regra({ produtoId: 'p-demo-bisnaga', nome: 'BISNAGA DE QUEIJO (DEMO)', papel: 'final', equipamentoId: forno, minimo: 15, multiplo: true, utensilioPadraoId: a35, porUtensilio: 15, utensiliosPorCiclo: 16, modelo: 'direto' }),
+      regra({ produtoId: 'p-demo-massa', nome: 'MASSA PÃO DE SAL (DEMO)', papel: 'base', unidade: 'kg', equipamentoId: masseira, ...producao('nenhuma') }),
+      regra({ produtoId: 'p-demo-pao', nome: 'PÃO DE SAL (DEMO)', papel: 'final', equipamentoId: forno, minimo: 30, multiplo: true, utensilioPadraoId: a60, porUtensilio: 30, utensiliosPorCiclo: 8, modelo: 'estoque', ...producao('1', { 'emp-demo-franquia': { comEstoque: false, conferencia: '2' } }) }),
+      regra({ produtoId: 'p-demo-bisnaga', nome: 'BISNAGA DE QUEIJO (DEMO)', papel: 'final', equipamentoId: forno, minimo: 15, multiplo: true, utensilioPadraoId: a35, porUtensilio: 15, utensiliosPorCiclo: 16, modelo: 'direto', ...producao('nenhuma') }),
     ] }));
-    // MER - Produção do Produto: só a cozinha, a conferência e o que muda por unidade (a franquia pede direto e confere em 2 etapas).
-    exigir(SV.salvarConfig({ produtoId: 'p-demo-massa', conferencia: 'nenhuma', localProducaoId: cozinha }), 'produção da massa');
-    exigir(SV.salvarConfig({ produtoId: 'p-demo-pao', conferencia: '1', localProducaoId: cozinha, porUnidade: { 'emp-demo-franquia': { comEstoque: false, conferencia: '2' } } }), 'produção do pão');
-    exigir(SV.salvarConfig({ produtoId: 'p-demo-bisnaga', conferencia: 'nenhuma', localProducaoId: cozinha }), 'produção da bisnaga');
 
     /* 5) Fichas: massa base, pão e bisnaga (mesma massa), com cargos, níveis e o equipamento principal. */
     const cargo = (re) => S.cargos().find((c) => re.test(c.nome)) || null;

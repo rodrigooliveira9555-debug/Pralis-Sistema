@@ -57,7 +57,12 @@ export const fichaEtapa1Schema = z
     estoqueMax: z.number().finite().nonnegative().nullable().default(null),
     janelaInicio: hora.nullable().default(null), // E1.33 (vazio = da abertura ao fechamento)
     janelaFim: hora.nullable().default(null),
-    horarioLimite: hora.nullable().default(null) // E1.34 manual enquanto a ficha não tem o tempo de processo
+    horarioLimite: hora.nullable().default(null), // E1.34 manual enquanto a ficha não tem o tempo de processo
+    // E1.32: quais estoques de horário atendem o produto (modelo 3), com a quantidade fixa diária (EH.04) e o horário limite (EH.05).
+    estoquesHorario: z
+      .array(z.object({ estoqueId: id, quantidadePadrao: positivo("Quantidade fixa diária").nullable().default(null), horarioLimite: hora.nullable().default(null) }))
+      .max(20)
+      .default([])
   })
   .superRefine((f, ctx) => {
     const erro = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
@@ -79,6 +84,15 @@ export const fichaEtapa1Schema = z
     if (f.estoqueMin != null && f.estoqueMax != null && f.estoqueMin >= f.estoqueMax) erro("estoqueMax", "O estoque mínimo deve ser menor que o máximo");
     if ((f.janelaInicio == null) !== (f.janelaFim == null)) erro("janelaFim", "Informe o início e o fim da janela, ou deixe os dois vazios");
     if (f.janelaInicio && f.janelaFim && f.janelaFim <= f.janelaInicio) erro("janelaFim", "O fim da janela deve ser depois do início");
+    if (f.modelo === "estoque_horario" && !f.estoquesHorario.length) erro("estoquesHorario", "Escolha ao menos um estoque de horário");
+    if (f.modelo !== "estoque_horario" && f.estoquesHorario.length) erro("estoquesHorario", "Estoque de horário só vale para o modelo 3");
+    const eh = f.estoquesHorario.map((e) => e.estoqueId);
+    if (new Set(eh).size !== eh.length) erro("estoquesHorario", "Estoque de horário repetido");
+    // EH.04: a quantidade fixa diária respeita o mínimo e os múltiplos do pedido.
+    for (const e of f.estoquesHorario) {
+      const aviso = conferirQuantidade(e.quantidadePadrao, { minimo: f.minimo, multiplo: f.multiplo, maximo: f.maximo });
+      if (aviso) erro("estoquesHorario", aviso.replace("A quantidade", "A quantidade fixa diária"));
+    }
   });
 export type FichaEtapa1 = z.infer<typeof fichaEtapa1Schema>;
 export const fichaEdicaoSchema = z.object({
@@ -146,4 +160,58 @@ export type RegraDoResumo = {
   capacidadeHora: number | null;
   modelo: ModeloPedido | null;
   modoEstoque: ModoEstoque | null;
+  /** MER - Produção do Produto (0028): cozinha, local do estoque, conferência e por unidade. null = ainda não configurado. */
+  producao: ProducaoDoProduto | null;
+  /** Versão da Produção do Produto (para gravar sem sobrescrever outra pessoa). null = ainda não configurado. */
+  versaoProducao: number | null;
+  /** E1.32: os estoques de horário que atendem o produto (modelo 3). */
+  estoquesHorario: EstoqueHorarioDoProduto[];
+};
+
+/* ---------- MER - Produção do Produto (plano React, item 2; migration 0028) ---------- */
+export const CONFERENCIAS = ["nenhuma", "1", "2"] as const;
+export type Conferencia = (typeof CONFERENCIAS)[number];
+const porUnidadeSchema = z.record(
+  texto(80).min(1),
+  z.object({ comEstoque: z.boolean().nullable().default(null), conferencia: z.union([z.literal(""), z.enum(CONFERENCIAS)]).default("") })
+);
+export const producaoDoProdutoSchema = z.object({
+  localProducaoId: id.nullable().default(null), // a cozinha (MER - Locais de Produção)
+  localEstoqueId: id.nullable().default(null), // nó da árvore Área › Setor › Subsetor
+  conferencia: z.enum(CONFERENCIAS).default("nenhuma"),
+  porUnidade: porUnidadeSchema.default({}) // P-71 F4: o que muda por unidade (empresa de Configurações › Empresa)
+});
+export type ProducaoDoProduto = z.infer<typeof producaoDoProdutoSchema>;
+export const producaoDoProdutoEdicaoSchema = z.object({
+  producao: producaoDoProdutoSchema,
+  // null: o produto ainda não tem a configuração (a primeira gravação a cria).
+  versao: z.number().int().positive().nullable()
+});
+
+/* ---------- Estoque de horário (documento da Ficha 8.3, EH.01–EH.06; migration 0029) ---------- */
+export const FORMAS_ESTOQUE_HORARIO = ["automatico", "manual"] as const; // EH.03
+export const REGRAS_SOBRA = ["proximo", "reaproveitamento", "perda"] as const; // EH.06
+export const estoqueHorarioSchema = z
+  .object({
+    nome: texto(60).min(1, "Informe o nome do estoque"), // EH.01
+    janelaInicio: hora, // EH.02
+    janelaFim: hora,
+    forma: z.enum(FORMAS_ESTOQUE_HORARIO),
+    regraSobra: z.enum(REGRAS_SOBRA),
+    ativo: z.boolean().default(true)
+  })
+  .refine((e) => e.janelaFim > e.janelaInicio, { path: ["janelaFim"], message: "O fim da janela deve ser depois do início" });
+export type EstoqueHorarioEntrada = z.infer<typeof estoqueHorarioSchema>;
+export const estoqueHorarioEdicaoSchema = z.object({ estoque: estoqueHorarioSchema, versao: z.number().int().positive() });
+export type EstoqueHorario = EstoqueHorarioEntrada & { id: string; versao: number; produtos: number };
+export type EstoqueHorarioDoProduto = {
+  estoqueId: string;
+  nome: string;
+  janelaInicio: string;
+  janelaFim: string;
+  forma: (typeof FORMAS_ESTOQUE_HORARIO)[number];
+  regraSobra: (typeof REGRAS_SOBRA)[number];
+  ativo: boolean;
+  quantidadePadrao: number | null;
+  horarioLimite: string | null;
 };

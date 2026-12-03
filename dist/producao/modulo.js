@@ -43,6 +43,7 @@
   const CADASTROS = [
     ['ficha-produto', 'MER - Ficha do Produto', 'O produto fabricado nasce aqui: como fica pronto e como se pede', 'ficha'],
     ['produtos', 'MER - Produção do Produto', 'Cozinha, local do estoque, conferência e por unidade', 'forno'],
+    ['estoques-horario', 'MER - Estoques de Horário', 'Janela, pedido automático ou manual e o que fazer com a sobra', 'relogio'],
     ['fichas', 'MER - Ficha Técnica de Produtos', 'Etapas, ingredientes, equipamentos e tempos', 'ficha'],
     ['custos', 'MER - Parâmetros de Custo', 'Horas por mês, encargos, preço do kWh e do gás', 'cifrao'],
     ['locais', 'MER - Locais de Produção', 'Cozinhas, unidades que atendem e regra por vínculo', 'predio'],
@@ -61,7 +62,11 @@
 
   function registrar(nome, abrir) { telas[nome] = abrir; }
   // Tela nova (React, /novo/): a seta "Voltar" de lá volta para cá.
-  registrar('ficha-produto', () => location.assign('/novo/fichas?volta=' + encodeURIComponent(location.pathname + location.search + location.hash)));
+  const telaNova = (caminho) => () => location.assign(caminho + '?volta=' + encodeURIComponent(location.pathname + location.search + location.hash));
+  registrar('ficha-produto', telaNova('/novo/fichas'));
+  // MER - Produção do Produto e os estoques de horário: telas novas (React), com os dados no servidor (0028 e 0029, 03/12/2026).
+  registrar('produtos', telaNova('/novo/producao-produto'));
+  registrar('estoques-horario', telaNova('/novo/estoques-horario'));
   function abrir(nome, ...args) {
     const t = telas[nome];
     if (t) return t(...args);

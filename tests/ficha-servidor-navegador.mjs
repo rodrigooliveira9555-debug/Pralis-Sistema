@@ -103,9 +103,9 @@ try {
   await semRolagemLateral('etapa C');
   await p.getByRole('button', { name: 'Avançar' }).click();
 
-  // D: modelo de pedido (estoque de horário ainda indisponível) e o modo do estoque.
+  // D: modelo de pedido (o estoque de horário já pode ser escolhido: cadastro em MER - Estoques de Horário) e o modo do estoque.
   await p.getByText('Etapa 1 · Pedido e tempo').waitFor();
-  ok(await p.locator('.cartao-desabilitado', { hasText: 'Estoque por horário' }).count() === 1, 'estoque por horário aparece, mas indisponível (passo 7)');
+  ok(await p.locator('.cartao', { hasText: 'Estoque por horário' }).count() === 1 && await p.locator('.cartao-desabilitado', { hasText: 'Estoque por horário' }).count() === 0, 'estoque por horário disponível (cadastro dos estoques de horário pronto)');
   await p.getByText('Pede ao estoque', { exact: true }).click();
   await p.getByText('Semiautomático', { exact: true }).click();
   await p.getByLabel('Estoque mínimo (un)').fill('60');

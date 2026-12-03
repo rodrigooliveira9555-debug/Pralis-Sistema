@@ -26,6 +26,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { exigirPermissao } from "../auth/permissoes.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { sincronizarPromocoesNaAgenda } from "./promocoes-agenda.ts";
+import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import {
   arvoreDeGrupos,
   atualizarComVersao,
@@ -234,7 +235,9 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
     }
     return novoId;
   });
-  return comAgenda(perfil, id, []);
+  const salvo = await comAgenda(perfil, id, []);
+  await contarNaAgenda(perfil, "produtos:cadastrar", salvo);
+  return salvo;
 }
 
 /** Cria o produto dentro de uma transação que já existe (a Ficha cria o produto e a regra de pedido juntos). Devolve o id. */
@@ -261,9 +264,11 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
   exigirEditar(perfil);
   const empresaId = perfil.empresa.id;
   let promocoesAntes: ProdutoRegras.Promocao[] = [];
+  let statusAntes = "";
   await banco.transaction(async (tx) => {
     const atual = await obterProduto(empresaId, id, tx);
     if (!atual) throw naoEncontrado();
+    statusAntes = atual.produto.status;
     const manual = { ...vinculoManualDe(atual.produto.dados) };
     const c = colunas(entrada);
     // Grupo ou local trocado à mão: o "Revincular" não desfaz.
@@ -290,7 +295,22 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
       await trocarLocaisVenda(tx, empresaId, id, entrada.locaisVendaIds);
     }
   });
-  return comAgenda(perfil, id, promocoesAntes);
+  const salvo = await comAgenda(perfil, id, promocoesAntes);
+  await contarNaAgenda(perfil, statusAntes === "ativo" && salvo.status === "inativo" ? "produtos:excluir" : statusAntes === "inativo" && salvo.status === "ativo" ? "produtos:ativar" : "produtos:alterar", salvo);
+  return salvo;
+}
+
+/**
+ * Ações de tela da Agenda (P-53/P-58): cadastrar, editar, inativar e ativar produto contam para a tarefa ligada a elas, com o grupo
+ * do produto. Contado AQUI, ao gravar (antes a tela contava): vale para a tela nova e para a lista do site. Falha na Agenda não
+ * desfaz o produto.
+ */
+async function contarNaAgenda(perfil: PerfilSessao, acao: string, p: ProdutoResposta) {
+  try {
+    await acaoFeita(perfil, acao, 1, new Date(), undefined, p.grupoId ? p.grupoId + (p.subgrupoId ? "|" + p.subgrupoId : "") : "");
+  } catch {
+    // Agenda ainda não está no servidor, ou fora do expediente: o produto já está salvo.
+  }
 }
 
 /**

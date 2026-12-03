@@ -37,6 +37,8 @@ import {
   type LinhaRegra,
   type NovaRegra
 } from "./fichas.repository.ts";
+import { extrasDaEmpresa, gravarEstoquesDaFicha } from "./producao-produto.service.ts";
+import { estoquesDosProdutos } from "./producao-produto.repository.ts";
 
 // Ficha do Produto de Produção — Etapa 1 (passo 4). O produto fabricado NASCE aqui (RN01): o produto entra no cadastro geral com
 // a origem "fabricado", o papel (final ou base) e a ficha PENDENTE (RN02: só gera ordem com a ficha completa, Etapa 5), no grupo
@@ -45,7 +47,7 @@ import {
 // Quem pode (regra adotada, a confirmar com o Rodrigo — "quem pode cadastrar fichas" está nos pontos em aberto do documento dele):
 // ver = quem vê produtos ou a produção; cadastrar e alterar = quem altera produtos (a Ficha cria um produto).
 const PERMISSAO_VER_FICHAS: ChavePermissao[] = [...PERMISSAO_VER_PRODUTOS, "producao_visualizar", "producao_lancar"];
-const exigirVer = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_VER_FICHAS, "Você não tem acesso às fichas de produto.");
+export const exigirVer = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_VER_FICHAS, "Você não tem acesso às fichas de produto.");
 
 const numeroOuNulo = (v: string | null) => (v == null ? null : Number(v));
 const horaCurta = (v: string | null) => (v ? v.slice(0, 5) : null);
@@ -197,6 +199,7 @@ export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
     const produtoId = await criarNaTransacao(tx, perfil, entrada);
     await inserirRegra(tx, { empresaId, produtoId, ...regra, atualizadoPor: perfil.usuarioId });
     await trocarUtensilios(tx, empresaId, produtoId, regra.equipamentoId ? f.utensilios : []);
+    await gravarEstoquesDaFicha(tx, empresaId, produtoId, f);
     // Com a ficha técnica já feita, a ficha nasce completa (RN02).
     await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(await documentoDaProducao(empresaId, tx)));
     return produtoId;
@@ -237,13 +240,18 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
       throw alterada();
     }
     await trocarUtensilios(tx, empresaId, produtoId, regra.equipamentoId ? f.utensilios : []);
+    await gravarEstoquesDaFicha(tx, empresaId, produtoId, f);
     await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(await documentoDaProducao(empresaId, tx)));
   });
   return obter(perfil, produtoId);
 }
 
 /* ---------- Ler ---------- */
-function fichaDe(p: { nome: string; marca: string | null; status: string; papelProducao: string | null; dados: unknown }, r: { regra: LinhaRegra; utensilios: { utensilioId: string; quantidade: string }[] } | null): FichaEtapa1 {
+function fichaDe(
+  p: { nome: string; marca: string | null; status: string; papelProducao: string | null; dados: unknown },
+  r: { regra: LinhaRegra; utensilios: { utensilioId: string; quantidade: string }[] } | null,
+  estoques: FichaEtapa1["estoquesHorario"] = []
+): FichaEtapa1 {
   const dados = (p.dados ?? {}) as Record<string, unknown>;
   const regra = r?.regra;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -271,14 +279,15 @@ function fichaDe(p: { nome: string; marca: string | null; status: string; papelP
     estoqueMax: num(dados["estoqueMax"]),
     janelaInicio: horaCurta(regra?.janelaInicio ?? null),
     janelaFim: horaCurta(regra?.janelaFim ?? null),
-    horarioLimite: horaCurta(regra?.horarioLimite ?? null)
+    horarioLimite: horaCurta(regra?.horarioLimite ?? null),
+    estoquesHorario: estoques
   };
 }
 
 export async function obter(perfil: PerfilSessao, produtoId: string): Promise<FichaResposta> {
   exigirVer(perfil);
   const empresaId = perfil.empresa.id;
-  const [linha, regra] = await Promise.all([obterProduto(empresaId, produtoId), obterRegra(empresaId, produtoId)]);
+  const [linha, regra, ligacoes] = await Promise.all([obterProduto(empresaId, produtoId), obterRegra(empresaId, produtoId), estoquesDosProdutos(empresaId)]);
   if (!linha || linha.produto.origem !== "fabricado") throw naoEncontrada();
   const p = linha.produto;
   return {
@@ -286,7 +295,7 @@ export async function obter(perfil: PerfilSessao, produtoId: string): Promise<Fi
       id: p.id, codigoInterno: p.codigoInterno, nome: p.nome, papel: (p.papelProducao ?? "final") as PapelProducao,
       situacaoFicha: (p.situacaoFicha ?? "pendente") as "pendente" | "completa", versao: p.versao
     },
-    ficha: fichaDe(p, regra),
+    ficha: fichaDe(p, regra, ligacoes.filter((x) => x.ligacao.produtoId === produtoId).map((x) => ({ estoqueId: x.estoque.id, quantidadePadrao: x.ligacao.quantidadePadrao == null ? null : Number(x.ligacao.quantidadePadrao), horarioLimite: horaCurta(x.ligacao.horarioLimite) }))),
     versaoRegra: regra?.regra.versao ?? null
   };
 }
@@ -295,7 +304,7 @@ export async function obter(perfil: PerfilSessao, produtoId: string): Promise<Fi
 export async function resumo(perfil: PerfilSessao): Promise<RegraDoResumo[]> {
   exigirVer(perfil);
   const empresaId = perfil.empresa.id;
-  const [{ regras, utensilios }, bens] = await Promise.all([regrasDaEmpresa(empresaId), listarBens(empresaId)]);
+  const [{ regras, utensilios }, bens, extras] = await Promise.all([regrasDaEmpresa(empresaId), listarBens(empresaId), extrasDaEmpresa(empresaId)]);
   const paraFicha = bens.map((x) => ({ id: x.bem.id, dados: (x.bem.dados ?? {}) as Record<string, unknown> }));
   return regras.map(({ produto, regra }): RegraDoResumo => {
     const doPadrao = utensilios.find((u) => u.produtoId === produto.id && u.utensilioId === regra.utensilioPadraoId);
@@ -318,7 +327,10 @@ export async function resumo(perfil: PerfilSessao): Promise<RegraDoResumo[]> {
       utensiliosPorCiclo: equipamento && regra.utensilioPadraoId ? utensiliosPorCiclo(equipamento, regra.utensilioPadraoId, paraFicha) : null,
       capacidadeHora: numeroOuNulo(regra.capacidadeHora),
       modelo: regra.modelo as RegraDoResumo["modelo"],
-      modoEstoque: regra.modoEstoque as RegraDoResumo["modoEstoque"]
+      modoEstoque: regra.modoEstoque as RegraDoResumo["modoEstoque"],
+      producao: extras.porProduto.get(produto.id)?.producao ?? null,
+      versaoProducao: extras.porProduto.get(produto.id)?.versao ?? null,
+      estoquesHorario: extras.estoquesPorProduto.get(produto.id) ?? []
     };
   });
 }
