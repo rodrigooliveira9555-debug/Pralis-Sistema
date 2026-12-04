@@ -1,4 +1,5 @@
 import {
+  conferirQuantidade,
   faltasDoEquipamento,
   modoDoEquipamento,
   PERMISSAO_VER_PRODUTOS,
@@ -220,6 +221,25 @@ export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
   return obter(perfil, id);
 }
 
+/**
+ * Base feita na hora: os montados que a usam herdam o mínimo e os múltiplos dela (o resumo lê da base atual). Se o mínimo novo deixar o
+ * máximo ou a quantidade fixa diária de um montado fora da regra, a base não muda calada: pede para revisar o montado antes.
+ */
+async function conferirMontadosDaBase(empresaId: string, baseId: string, novo: { minimo: number | null; multiplo: boolean }) {
+  const { regras } = await regrasDaEmpresa(empresaId);
+  const montados = regras.filter((x) => !x.regra.equipamentoId && x.regra.baseDoEstoque === false && x.regra.baseProdutoId === baseId);
+  if (!montados.length) return;
+  const ligacoes = await estoquesDosProdutos(empresaId);
+  const fora = montados.filter(({ produto, regra }) => {
+    const r = { minimo: novo.minimo, multiplo: novo.multiplo, maximo: null };
+    if (conferirQuantidade(numeroOuNulo(regra.maximo), r)) return true;
+    return ligacoes.some((l) => l.ligacao.produtoId === produto.id && conferirQuantidade(numeroOuNulo(l.ligacao.quantidadePadrao), r));
+  });
+  if (fora.length) {
+    throw conflito(`Com este mínimo, o máximo ou a quantidade fixa diária destes montados sai da regra: ${fora.map((x) => x.produto.nome).join(", ")}. Revise a Ficha deles antes.`, "MONTADO_FORA_DA_REGRA");
+  }
+}
+
 /* ---------- Editar a Etapa 1 ---------- */
 export async function editar(perfil: PerfilSessao, produtoId: string, entrada: { ficha: FichaEtapa1; versaoProduto: number; versaoRegra: number | null }) {
   exigirEditarProdutos(perfil);
@@ -228,6 +248,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
   const op = await montarOpcoes(perfil);
   const regra = regraConferida(f, op);
   if (f.montagem && f.baseProdutoId === produtoId) throw invalido("O produto não pode ser a base dele mesmo.", "baseProdutoId");
+  await conferirMontadosDaBase(empresaId, produtoId, regraDoPedido(regra, f));
   await banco.transaction(async (tx) => {
     const atual = await obterProduto(empresaId, produtoId, tx);
     if (!atual || atual.produto.origem !== "fabricado") throw naoEncontrada();

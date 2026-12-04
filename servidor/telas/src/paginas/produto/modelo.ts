@@ -464,7 +464,9 @@ export function errosDe(r: Rascunho, classe: Classe, novo: boolean, temGrupoAnte
     e.push({ mensagem: m, etapa: 0, campo: "validadeBalanca" }),
   );
   const qtd = Math.max(1, Math.trunc(Number(r.qtdEmbalagem) || 1));
-  if (r.qtdEmbalagem !== "" && Number(r.qtdEmbalagem) !== qtd)
+  // No fabricado não liberado para compra, "Como se compra" não aparece: não confere o que a pessoa não vê.
+  const comoSeCompraAparece = !classe.fabricado || r.liberadoCompra;
+  if (comoSeCompraAparece && r.qtdEmbalagem !== "" && Number(r.qtdEmbalagem) !== qtd)
     e.push({
       mensagem: "A Qt. embalagem precisa ser um número inteiro a partir de 1.",
       etapa: 0,

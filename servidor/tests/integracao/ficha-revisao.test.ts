@@ -87,12 +87,14 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
       calculoAutomatico: false, custo: 1, precoVenda: 2, origemGrupo: "MER " + WJ + "BEBIDAS", origemLocais: [], dados: { unidade: "UN" }, ...extra
     });
     const importar = (produtos: unknown[]) => chamar("POST", "/produtos/importacao", { produtos, maiorCodigoApp: 90000 });
-    expect((await importar([doApp("80001")])).statusCode).toBe(200);
+    expect((await importar([doApp("80001", { dados: { unidade: "UN", embalagem: "CX" } })])).statusCode).toBe(200);
     const comprado = (await chamar("GET", "/produtos/item/pi-80001")).json().data;
     expect((await chamar("PUT", "/produtos/item/pi-80001", comoVeio(comprado, { dados: { ...comprado.dados, precosCanal: { ifood: 3.5 } } }))).statusCode).toBe(200);
     // Reimporta os dois: o comprado e, com o mesmo código interno, o fabricado.
     expect((await importar([doApp("80001"), doApp(f.produto.codigoInterno)])).statusCode).toBe(200);
-    expect((await chamar("GET", "/produtos/item/pi-80001")).json().data.dados.precosCanal).toEqual({ ifood: 3.5 });
+    const reimportado = (await chamar("GET", "/produtos/item/pi-80001")).json().data;
+    // O que só o S2 tem fica; o que o app apagou (a embalagem) sai também no S2.
+    expect([reimportado.dados.precosCanal, reimportado.dados.embalagem]).toEqual([{ ifood: 3.5 }, undefined]);
     const fab = (await chamar("GET", `/produtos/item/${f.produto.id}`)).json().data;
     expect([fab.nome, fab.grupoId, fab.origem, fab.papelProducao, fab.dados.estoqueMax]).toEqual(["PÃO DE SAL", "g10", "fabricado", "final", 300]);
     expect((await chamar("POST", "/produtos/revincular")).statusCode).toBe(200);
@@ -125,9 +127,13 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
     const errada = await chamar("POST", "/fichas", { ...torta, estoquesHorario: [{ estoqueId: eh.id, quantidadePadrao: 7, horarioLimite: null }] });
     expect([errada.statusCode, errada.json().title]).toEqual([400, expect.stringMatching(/múltiplos de 5/)]);
     const certa = (await chamar("POST", "/fichas", { ...torta, estoquesHorario: [{ estoqueId: eh.id, quantidadePadrao: 10, horarioLimite: null }] })).json().data;
-    // A base passa a caber 4 por assadeira: o resumo do montado já sai com o mínimo novo.
-    await chamar("PUT", `/fichas/item/${lo.produto.id}`, { ficha: { ...paoDeSal(assa.id), nome: "Pão de ló", papel: "base", utensilios: [{ utensilioId: "bem-6060", quantidade: 4 }], minimo: 4, maximo: null, modelo: null, modoEstoque: null, estoqueMin: null, estoqueMax: null }, versaoProduto: lo.produto.versao, versaoRegra: lo.versaoRegra });
+    // A base muda o que cabe por assadeira. Com 4, a quantidade fixa 10 da torta sai da regra: a base não muda calada.
+    const base = (q: number) => ({ ficha: { ...paoDeSal(assa.id), nome: "Pão de ló", papel: "base", utensilios: [{ utensilioId: "bem-6060", quantidade: q }], minimo: q, maximo: null, modelo: null, modoEstoque: null, estoqueMin: null, estoqueMax: null }, versaoProduto: lo.produto.versao, versaoRegra: lo.versaoRegra });
+    const recusada = await chamar("PUT", `/fichas/item/${lo.produto.id}`, base(4));
+    expect([recusada.statusCode, recusada.json().code]).toEqual([409, "MONTADO_FORA_DA_REGRA"]);
+    // Com 2, a torta continua certa e o resumo dela já sai com o mínimo novo.
+    expect((await chamar("PUT", `/fichas/item/${lo.produto.id}`, base(2))).statusCode).toBe(200);
     const resumo = (await chamar("GET", "/fichas/resumo")).json().data;
-    expect(resumo.find((x: { produtoId: string }) => x.produtoId === certa.produto.id).minimo).toBe(4);
+    expect(resumo.find((x: { produtoId: string }) => x.produtoId === certa.produto.id).minimo).toBe(2);
   });
 });

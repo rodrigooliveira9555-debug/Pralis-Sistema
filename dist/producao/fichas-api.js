@@ -20,17 +20,20 @@
   // A cópia guarda de qual empresa é: aparelho usado por duas empresas não usa as regras da outra (vale sem internet também).
   const empresaAtual = () => { const p = perfil(); return (p && p.empresa && p.empresa.id) || null; };
   let textoLido = null;
+  let empresaLida = null;
   let lista = [];
   let emMemoria = null; // resposta do servidor que o aparelho não conseguiu guardar (armazenamento cheio): vale até recarregar
   function ler() {
     if (emMemoria) return emMemoria;
     let texto = null;
     try { texto = localStorage.getItem(CHAVE); } catch (e) { texto = null; }
-    if (texto === textoLido) return lista;
+    // Relê também quando a sessão carrega (a empresa passa a ser conhecida) ou troca.
+    const empresa = empresaAtual();
+    if (texto === textoLido && empresa === empresaLida) return lista;
     textoLido = texto;
+    empresaLida = empresa;
     try {
       const salvo = JSON.parse(texto || 'null');
-      const empresa = empresaAtual();
       const daOutra = salvo && salvo.empresaId && empresa && salvo.empresaId !== empresa;
       lista = salvo && !daOutra && Array.isArray(salvo.regras) ? salvo.regras.filter((r) => r && typeof r.produtoId === 'string') : [];
     } catch (e) { lista = []; }
@@ -73,7 +76,8 @@
   }
 
   // Outra aba atualizou o resumo: esta redesenha também.
-  window.addEventListener('storage', (e) => { if (e.key === CHAVE) { textoLido = null; avisarTelas(); } });
+  // A cópia em memória (aparelho sem espaço) sai quando outra aba grava uma mais nova.
+  window.addEventListener('storage', (e) => { if (e.key === CHAVE) { emMemoria = null; textoLido = null; avisarTelas(); } });
   // Ao abrir a página, atualiza uma vez (depois que a sessão e a sincronização carregaram).
   setTimeout(atualizar, 0);
   // Ficha técnica criada ou inativada na Produção muda a situação da ficha no servidor depois que o dado sobe: busca de novo alguns

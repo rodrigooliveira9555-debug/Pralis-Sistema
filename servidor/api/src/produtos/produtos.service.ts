@@ -161,6 +161,16 @@ function colunas(entrada: ProdutoCriacao) {
   };
 }
 
+/** JSON com as chaves em ordem, para comparar o que veio da tela com o que o banco devolveu. */
+function jsonEstavel(v: unknown): string {
+  if (Array.isArray(v)) return "[" + v.map(jsonEstavel).join(",") + "]";
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return "{" + Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => JSON.stringify(k) + ":" + jsonEstavel(o[k])).join(",") + "}";
+  }
+  return JSON.stringify(v ?? null);
+}
+
 /* ---------- Etapas 2 a 4 da Ficha no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
 const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 400, "PRODUTO_INVALIDO", { campo });
 const NASCE_NA_FICHA = "O produto fabricado nasce na Ficha do Produto (Saídas · Mercadorias › Cadastros Geral Produção › MER - Ficha do Produto).";
@@ -173,11 +183,13 @@ type Classe = { tipo: string; origem: string; papelProducao: string | null };
  */
 function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined, antes?: Record<string, unknown>) {
   // Na edição, só o que mudou: inativar ou ligar um lugar não trava por promoção ou estoque antigos fora da regra.
-  const igual = (k: string) => Boolean(antes) && JSON.stringify(antes![k] ?? null) === JSON.stringify(dados[k] ?? null);
+  // Comparação sem depender da ordem das chaves (o banco guarda jsonb e reordena).
+  const igual = (k: string) => Boolean(antes) && jsonEstavel(antes![k] ?? null) === jsonEstavel(dados[k] ?? null);
   const promocoes = dados["promocoes"];
-  if (Array.isArray(promocoes) && promocoes.length && !igual("promocoes")) {
+  if (Array.isArray(promocoes) && promocoes.length) {
+    // Onde a promoção vale é conferido sempre (o produto pode ter mudado de tipo); as regras da própria promoção, só se ela mudou.
     if (!aceitaPromocao(c)) throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
-    const erro = ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
+    const erro = igual("promocoes") ? undefined : ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
     if (erro) throw invalido(erro, "promocoes");
   }
   if (locaisVendaIds?.length && !ehVendido(c)) throw invalido("O produto base não é vendido: não tem local de venda.", "locaisVendaIds");
@@ -349,6 +361,20 @@ async function comAgenda(perfil: PerfilSessao, id: string, promocoesAntes: Produ
   return { ...(await obter(perfil, id)), agenda: { total: agenda.total, falhas: agenda.falhas } };
 }
 
+/**
+ * No fabricado, o que é da Etapa 1 dentro de `dados` (foto, estoque mín./máx.) fica como a Ficha deixou: com o valor dela, ou sem a
+ * chave se a Ficha tirou (a foto tirada na Ficha não volta com a do app).
+ */
+function daFichaNo(dados: Record<string, unknown>, daFicha: Record<string, unknown> | null) {
+  if (!daFicha) return dados;
+  const d = { ...dados };
+  for (const k of DADOS_DA_FICHA) {
+    if (k in daFicha) d[k] = daFicha[k];
+    else delete d[k];
+  }
+  return d;
+}
+
 /* ---------- Importação do app de produtos (lotes de até 500) ---------- */
 export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
   exigirAdministrador(perfil);
@@ -372,10 +398,9 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
       const manual = { ...vinculoManualDe(dadosAtuais), ...(fabricado ? { grupo: true } : {}) };
       const casadoGrupo = casarGrupo(n.origemGrupo ?? "", grupos);
       const casadoLocal = casarLocal(n.origemLocais, nos);
-      const doApp = (n.dados ?? {}) as Record<string, unknown>;
-      // O que só o S2 escreve (preço por canal, promoções, lugares, histórico de nomes…) fica: o app não manda e antes era apagado.
-      const doS2 = Object.fromEntries(Object.entries(dadosAtuais).filter(([k]) => (DADOS_DO_S2 as readonly string[]).includes(k) || !(k in doApp)));
-      const daFicha = fabricado ? Object.fromEntries(DADOS_DA_FICHA.filter((k) => k in dadosAtuais).map((k) => [k, dadosAtuais[k]])) : {};
+      // O que só o S2 escreve (DADOS_DO_S2: preço por canal, lugares, histórico de nomes…) fica; o que o app manda segue o app, inclusive
+      // o campo que ele apagou.
+      const doS2 = Object.fromEntries(DADOS_DO_S2.filter((k) => k in dadosAtuais).map((k) => [k, dadosAtuais[k]]));
       const c = {
         ...colunas({ ...n, liberadoCompra: n.liberadoCompra ?? true }),
         ...(fabricado ? { nome: atual!.nome, descricao: atual!.descricao, marca: atual!.marca, status: atual!.status } : {})
@@ -388,7 +413,7 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
         grupoId: manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null,
         subgrupoId: manual.grupo ? atual!.subgrupoId : casadoGrupo?.subgrupoId ?? null,
         localId: manual.local ? atual!.localId : casadoLocal,
-        dados: { ...n.dados, ...doS2, ...daFicha, ...(fabricado ? { vinculoManual: manual } : {}), origemApp: { grupo: n.origemGrupo ?? "", locais: n.origemLocais } },
+        dados: daFichaNo({ ...n.dados, ...doS2, ...(fabricado ? { vinculoManual: manual } : {}), origemApp: { grupo: n.origemGrupo ?? "", locais: n.origemLocais } }, fabricado ? dadosAtuais : null),
         appId: n.appId, appLojaId: nulo(n.appLojaId),
         criadoPor: atual?.criadoPor ?? perfil.usuarioId, atualizadoPor: perfil.usuarioId
       });

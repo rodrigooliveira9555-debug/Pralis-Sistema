@@ -220,15 +220,18 @@ function errosDe(r: Rascunho, op: OpcoesFicha | null): Record<string, string> {
 // RI01: sair para criar o que falta (estoque de horário, tipo de processo) ou abrir outra tela não perde o que foi digitado. O
 // rascunho fica só nesta aba (sessionStorage), até salvar ou descartar; não é dado do sistema.
 const chaveRascunho = (produtoId: string | null) => "cicluz-ficha-rascunho:" + (produtoId ?? "nova");
-function lerRascunho(produtoId: string | null): { r: Rascunho; etapa: number } | null {
+// O rascunho guarda sobre qual versão foi feito: se a ficha mudou no servidor depois, ele não volta (não passa por cima de outra pessoa).
+type Versoes = { produto: number; regra: number | null } | null;
+type RascunhoGuardado = { r: Rascunho; etapa: number; versoes: Versoes };
+function lerRascunho(produtoId: string | null): RascunhoGuardado | null {
   try {
     const t = sessionStorage.getItem(chaveRascunho(produtoId));
-    return t ? (JSON.parse(t) as { r: Rascunho; etapa: number }) : null;
+    return t ? (JSON.parse(t) as RascunhoGuardado) : null;
   } catch {
     return null;
   }
 }
-function gravarRascunho(produtoId: string | null, valor: { r: Rascunho; etapa: number } | null) {
+function gravarRascunho(produtoId: string | null, valor: RascunhoGuardado | null) {
   try {
     if (valor) sessionStorage.setItem(chaveRascunho(produtoId), JSON.stringify(valor));
     else sessionStorage.removeItem(chaveRascunho(produtoId));
@@ -260,12 +263,13 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const [salvo, setSalvo] = useState<Salvo | null>(null);
   const [inicial, setInicial] = useState<Rascunho | null>(null);
   const [recuperado, setRecuperado] = useState(false);
+  const [descartado, setDescartado] = useState(false);
 
   // Guarda o rascunho enquanto difere do que está salvo; igual ao salvo, apaga.
   useEffect(() => {
     if (carga.situacao !== "pronta" || salvo || !inicial) return;
-    gravarRascunho(produtoId, JSON.stringify(r) === JSON.stringify(inicial) ? null : { r, etapa });
-  }, [r, etapa, carga.situacao, salvo, inicial, produtoId]);
+    gravarRascunho(produtoId, JSON.stringify(r) === JSON.stringify(inicial) ? null : { r, etapa, versoes });
+  }, [r, etapa, versoes, carga.situacao, salvo, inicial, produtoId]);
 
   useEffect(() => {
     let ativo = true;
@@ -279,10 +283,17 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
         setOp(opcoes);
         setEstoques(eh);
         const doServidor = ficha ? deFicha(ficha.ficha) : vazio(opcoes.marcaPadrao);
-        if (ficha) setVersoes({ produto: ficha.produto.versao, regra: ficha.versaoRegra });
+        const agora: Versoes = ficha ? { produto: ficha.produto.versao, regra: ficha.versaoRegra } : null;
+        setVersoes(agora);
         setInicial(doServidor);
         const rascunho = lerRascunho(produtoId);
-        if (rascunho && JSON.stringify(rascunho.r) !== JSON.stringify(doServidor)) {
+        // Feito sobre outra versão (alguém salvou a ficha depois): não volta, para não apagar o que a outra pessoa gravou.
+        const mesmaVersao = rascunho && JSON.stringify(rascunho.versoes ?? null) === JSON.stringify(agora);
+        if (rascunho && !mesmaVersao) {
+          gravarRascunho(produtoId, null);
+          setDescartado(true);
+        }
+        if (rascunho && mesmaVersao && JSON.stringify(rascunho.r) !== JSON.stringify(doServidor)) {
           setR(rascunho.r);
           setEtapa(rascunho.etapa);
           setRecuperado(true);
@@ -348,6 +359,8 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
       });
       setVersoes({ produto: resposta.produto.versao, regra: resposta.versaoRegra });
     } catch (e) {
+      // Outra pessoa salvou antes: o rascunho sai, para "fechar e abrir de novo" trazer a versão atual.
+      if (e instanceof ErroApi && e.codigo === "FICHA_ALTERADA") gravarRascunho(produtoId, null);
       setErroServidor(e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally {
       setSalvando(false);
@@ -478,6 +491,12 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
       {erroServidor ? (
         <p className="aviso aviso-erro" role="alert">
           {erroServidor}
+        </p>
+      ) : null}
+      {descartado ? (
+        <p className="aviso" role="status">
+          A ficha foi alterada por outra pessoa depois do que você tinha digitado: ficou a versão salva, e o rascunho
+          saiu.
         </p>
       ) : null}
       {recuperado ? (
