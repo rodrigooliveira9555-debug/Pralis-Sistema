@@ -41,8 +41,9 @@ import {
 
 // Quem pode, sem regra nova (era assim no documento cicluz-patrimonio-v1): toda conta ativa vê e grava; a
 // conta de posto do caixa só vê; transferir os bens do aparelho é do administrador (como em Produtos).
+// O administrador grava mesmo com um caixa ligado à conta dele (04/12/2026: a conta do dono tem o PDV 1 e não salvava nada).
 function exigirGravar(perfil: PerfilSessao) {
-  if (perfil.posto) throw proibido("A conta do caixa não altera o Patrimônio.", "POSTO_SO_LE");
+  if (perfil.posto && perfil.papel !== "administrador") throw proibido("A conta do caixa não altera o Patrimônio.", "POSTO_SO_LE");
 }
 function exigirAdministrador(perfil: PerfilSessao) {
   if (perfil.papel !== "administrador") throw proibido("Só o administrador transfere os bens do aparelho para o servidor.", "ADMIN_ONLY");
