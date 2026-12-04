@@ -31,6 +31,18 @@ const campos = (id: string, extra: Record<string, unknown> = {}) => ({
 const bem = (id: string, extra: Record<string, unknown> = {}) => ({ id, ...campos(id, extra) });
 
 describe("patrimônio no servidor", () => {
+  it("caixa ligado à conta: o administrador grava; a conta que é só do caixa só vê", async () => {
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    const comCaixa = async (papel: "administrador" | "usuario") => {
+      const { conta, cookie } = await sessao(papel);
+      await pool.query(`UPDATE perfis_usuarios SET posto_pdv = 1, posto_turno = 'manha' WHERE usuario_id = $1`, [conta.usuarioId]);
+      return cookie;
+    };
+    expect((await chamar(await comCaixa("administrador"), "POST", "/tipos-processo", { nome: "Assa" })).statusCode).toBe(201);
+    const caixa = await chamar(await comCaixa("usuario"), "POST", "/tipos-processo", { nome: "Frita" });
+    expect([caixa.statusCode, caixa.json().code]).toEqual([403, "POSTO_SO_LE"]);
+  });
+
   it("tipos de processo: cria, não repete o nome (sem diferenciar maiúscula) e renomeia", async () => {
     const { cookie } = await sessao();
     const r = await chamar(cookie, "POST", "/tipos-processo", { nome: "  Assa  " });
