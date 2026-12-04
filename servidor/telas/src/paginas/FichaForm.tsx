@@ -260,6 +260,10 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const etapas = r.papel === "base" ? ETAPAS.slice(0, 3) : ETAPAS;
   const errosDaEtapa = (n: number) => Object.entries(erros).filter(([k]) => (ETAPA_DO_CAMPO[k] ?? 0) === n);
   const aviso = (k: string) => (mostrarErros && (ETAPA_DO_CAMPO[k] ?? 0) <= etapa ? erros[k] : undefined);
+  // Avançar ou Salvar barrado: aviso no topo. Cada campo de ETAPA_DO_CAMPO mostra o próprio aviso; o erro sem campo na
+  // tela vai escrito aqui, para o botão nunca parecer quebrado (bug de 04/12/2026, a foto do app travava calada).
+  const barrados = mostrarErros ? errosDaEtapa(etapa) : [];
+  const semCampo = [...new Set(barrados.filter(([k]) => !(k in ETAPA_DO_CAMPO)).map(([, m]) => m))];
 
   const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId) ?? null;
   const continuo = eq?.modo === "continuo";
@@ -420,6 +424,11 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           {erroServidor}
         </p>
       ) : null}
+      {barrados.length ? (
+        <p className="aviso aviso-erro" role="alert">
+          Para seguir, corrija o que está marcado nesta etapa.{semCampo.length ? " " + semCampo.join("; ") + "." : ""}
+        </p>
+      ) : null}
 
       {etapa === 0 ? (
         <div className="bloco">
@@ -456,7 +465,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               />
             )}
           </Campo>
-          <FotoDoProduto foto={r.foto} aoMudar={(f) => mudar("foto", f)} />
+          <FotoDoProduto foto={r.foto} aviso={aviso("foto")} aoMudar={(f) => mudar("foto", f)} />
           <EscolhaUnica
             rotulo="Esse produto é final ou base?"
             valor={r.papel}
@@ -972,8 +981,17 @@ function hhmm(texto: string): string {
   return d.length > 2 ? d.slice(0, 2) + ":" + d.slice(2) : d;
 }
 
-function FotoDoProduto({ foto, aoMudar }: { foto: string | null; aoMudar: (f: string | null) => void }) {
-  const [erro, setErro] = useState("");
+function FotoDoProduto({
+  foto,
+  aviso,
+  aoMudar,
+}: {
+  foto: string | null;
+  aviso: string | undefined;
+  aoMudar: (f: string | null) => void;
+}) {
+  const [erroArquivo, setErro] = useState("");
+  const erro = erroArquivo || aviso;
   return (
     <div className="campo">
       <span className="rotulo">Foto do produto (opcional)</span>

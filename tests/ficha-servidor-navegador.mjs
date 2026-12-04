@@ -161,6 +161,24 @@ try {
   ok(!(await p.locator('.aviso-erro').count()), 'salvou o fabricado: ' + (await p.locator('.aviso-erro').count() ? await p.locator('.aviso-erro').textContent() : ''));
   const comLocal = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);  ok(JSON.stringify(comLocal.data.locaisVendaIds) === '["bem-vasca"]' && comLocal.data.nome === 'PÃO DE SAL', 'salvo pelo cadastro: local de venda gravado e o nome da Ficha intacto');
 
+  /* ---------- 5) Bug de 04/12/2026: a foto que o produto já tinha (endereço do app de produtos) travava o Avançar, calado ---------- */
+  const fichaAtual = (await p.evaluate(async (id) => (await fetch('/api/fichas/item/' + id, { credentials: 'same-origin' })).json(), item.id)).data;
+  const gravouFoto = await p.evaluate(async ({ id, corpo }) => (await fetch('/api/fichas/item/' + id, {
+    method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo),
+  })).status, { id: item.id, corpo: { ficha: { ...fichaAtual.ficha, foto: api.url + '/cicluz-simbolo.png' }, versaoProduto: fichaAtual.produto.versao, versaoRegra: fichaAtual.versaoRegra } });
+  ok(gravouFoto === 200, 'servidor aceita a foto por endereço web, como a do app de produtos (status ' + gravouFoto + ')');
+  await p.goto(api.url + '/novo/fichas/' + item.id);
+  await p.getByText('Etapa 1 · Identidade').waitFor();
+  ok(await p.locator('img.foto-previa').getAttribute('src') === api.url + '/cicluz-simbolo.png', 'a Ficha mostra a foto que veio do produto');
+  await p.getByRole('button', { name: 'Avançar' }).click();
+  await p.getByText('Etapa 1 · Como fica pronto').waitFor({ timeout: 5000 });
+  ok(true, 'com a foto do app, o Avançar leva à etapa B');
+  await p.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await p.getByLabel('Qual o nome do produto?').fill('');
+  await p.getByRole('button', { name: 'Avançar' }).click();
+  ok(await p.getByRole('alert').filter({ hasText: 'Para seguir, corrija o que está marcado nesta etapa.' }).count() === 1
+    && await p.getByText('Informe o nome do produto', { exact: true }).isVisible(), 'Avançar barrado avisa no topo e o campo diz o que falta');
+
   ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
   console.log(`\n${verificacoes} verificações da Ficha do Produto passaram.`);
 } finally {

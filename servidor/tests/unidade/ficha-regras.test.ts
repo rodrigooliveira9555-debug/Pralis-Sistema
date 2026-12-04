@@ -37,6 +37,14 @@ describe("Etapa 1: identidade e pedido", () => {
     expect(r.error?.issues[0]?.message).toBe(AVISO_NOME_COM_NUMERO);
   });
 
+  it("E1.04: a foto que o produto já tem (endereço do app de produtos) é aceita; só imagem ou endereço web", () => {
+    // Bug de 04/12/2026: o produto importado do app traz foto_url (https://…); a Ficha recusava e o Avançar travava sem aviso.
+    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "https://imagens.exemplo.com/produtos/mini-pao.jpg" }).success).toBe(true);
+    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "data:image/jpeg;base64,AAAA" }).success).toBe(true);
+    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "javascript:alert(1)" }).success).toBe(false);
+    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "data:text/html;base64,AAAA" }).success).toBe(false);
+  });
+
   it("ficha completa do pão de sal passa; o base não tem modelo de pedido e o final tem", () => {
     expect(fichaEtapa1Schema.safeParse(base).success).toBe(true);
     expect(fichaEtapa1Schema.safeParse({ ...base, papel: "base" }).success).toBe(false);

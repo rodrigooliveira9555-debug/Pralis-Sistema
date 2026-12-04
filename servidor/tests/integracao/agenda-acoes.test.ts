@@ -44,18 +44,18 @@ describe("agenda: ações por atividade (P-58, 0014)", () => {
   it("conta só para o executor; na quantidade, a atividade e o compromisso concluem", async () => {
     const { gestor: admin, resp, fora } = await cenario();
     const t = await criar(admin, { data: hoje(), pessoas: [{ id: resp.usuarioId, ver: true }], ...atividade(resp.usuarioId, [{ acao: "produtos:excluir", quantidade: 3 }]) });
-    expect(t.subtarefas[0].acoes[0]).toMatchObject({ acao: "produtos:excluir", quantidade: 3, grupo: "", feitas: 0 });
+    expect(t.subtarefas[0]?.acoes[0]).toMatchObject({ acao: "produtos:excluir", quantidade: 3, grupo: "", feitas: 0 });
     // Quem não é o executor (nem o gestor) faz a ação: não conta.
     expect((await fazer(fora, "produtos:excluir")).json().data.tarefas).toEqual([]);
     expect((await fazer(admin, "produtos:excluir")).json().data.tarefas).toEqual([]);
     expect((await fazer(resp, "produtos:alterar")).json().data.tarefas).toEqual([]);
     const r1 = (await fazer(resp, "produtos:excluir", 2)).json().data.tarefas;
-    expect(r1).toMatchObject([{ id: t.id, atividadeId: t.subtarefas[0].id, feitas: 2, quantidade: 3, concluiu: false }]);
-    expect((await doItem(resp, t.id)).subtarefas[0].acoes[0].feitas).toBe(2);
+    expect(r1).toMatchObject([{ id: t.id, atividadeId: t.subtarefas[0]?.id, feitas: 2, quantidade: 3, concluiu: false }]);
+    expect((await doItem(resp, t.id)).subtarefas[0]?.acoes[0]?.feitas).toBe(2);
     const r2 = (await fazer(resp, "produtos:excluir")).json().data.tarefas;
     expect(r2).toMatchObject([{ id: t.id, feitas: 3, quantidade: 3, concluiu: true }]);
     const fim = await doItem(admin, t.id);
-    expect(fim.subtarefas[0].concluida).toBe(true);
+    expect(fim.subtarefas[0]?.concluida).toBe(true);
     expect(fim.concluida).toBe(true);
     expect((await fazer(resp, "produtos:excluir")).json().data.tarefas).toEqual([]);
   });
@@ -77,13 +77,13 @@ describe("agenda: ações por atividade (P-58, 0014)", () => {
     // Produto de outro grupo: não conta nas ações com grupo.
     expect((await fazer(resp, "produtos:excluir", 1, { grupo: "g-bebidas|s1" })).json().data.tarefas).toEqual([]);
     const conf = (await fazer(resp, "produtos:excluir", 1, { grupo: "g-confeitaria|s-bolos" })).json().data.tarefas;
-    expect(conf).toMatchObject([{ acaoId: a.acoes[0].id, feitas: 1, concluiu: false }]);
+    expect(conf).toMatchObject([{ acaoId: a?.acoes[0]?.id, feitas: 1, concluiu: false }]);
     await fazer(resp, "produtos:excluir", 1, { grupo: "g-panificacao" });
     const ult = (await fazer(resp, "produtos:cadastrar")).json().data.tarefas;
-    expect(ult).toMatchObject([{ acaoId: a.acoes[2].id, feitas: 1, concluiu: true }]);
+    expect(ult).toMatchObject([{ acaoId: a?.acoes[2]?.id, feitas: 1, concluiu: true }]);
     const depois = await doItem(resp, t.id);
     expect(depois.subtarefas.map((s) => s.concluida)).toEqual([true, false]);
-    expect(depois.subtarefas[0].acoes.map((x) => x.feitas)).toEqual([1, 1, 1]);
+    expect(depois.subtarefas[0]?.acoes.map((x) => x.feitas)).toEqual([1, 1, 1]);
     // Ainda falta a outra atividade: o compromisso continua aberto.
     expect(depois.concluida).toBe(false);
   });
@@ -99,8 +99,8 @@ describe("agenda: ações por atividade (P-58, 0014)", () => {
     expect(depois.concluida).toBe(false);
     expect(depois.data > hoje()).toBe(true);
     expect(depois.subtarefas[0]).toMatchObject({ concluida: false });
-    expect(depois.subtarefas[0].acoes[0].feitas).toBe(0);
-    expect((await doItem(resp, futura.id)).subtarefas[0].acoes[0].feitas).toBe(0);
+    expect(depois.subtarefas[0]?.acoes[0]?.feitas).toBe(0);
+    expect((await doItem(resp, futura.id)).subtarefas[0]?.acoes[0]?.feitas).toBe(0);
   });
 
   it("ação só com tela ligada; ação e quantidade inválidas são recusadas; a tela antiga não apaga as ações", async () => {
@@ -112,9 +112,9 @@ describe("agenda: ações por atividade (P-58, 0014)", () => {
     expect((await pedir(admin.cookie, "POST", "/api/agenda/compromissos", { id: novoId(), grupoId: "lista-loja", titulo: "X", vinculoTela: TELA, subtarefas: [{ titulo: "X", acoes: [{ acao: "produtos:excluir", quantidade: 0 }] }] })).statusCode).toBe(400);
     expect((await fazer(admin, "nada")).statusCode).toBe(400);
     const t = await criar(admin, { pessoas: [{ id: resp.usuarioId, ver: true }], ...atividade(resp.usuarioId, [{ acao: "produtos:excluir", quantidade: 2 }]) });
-    const velha = await pedir(admin.cookie, "PUT", `/api/agenda/compromissos/${t.id}`, { versao: 1, grupoId: "lista-loja", titulo: "Atualizar o mix", vinculoTela: TELA, vinculoTitulo: "MER - Produtos", pessoas: [{ id: resp.usuarioId, ver: true }], subtarefas: [{ id: t.subtarefas[0].id, titulo: "Inativar", concluida: false }] });
+    const velha = await pedir(admin.cookie, "PUT", `/api/agenda/compromissos/${t.id}`, { versao: 1, grupoId: "lista-loja", titulo: "Atualizar o mix", vinculoTela: TELA, vinculoTitulo: "MER - Produtos", pessoas: [{ id: resp.usuarioId, ver: true }], subtarefas: [{ id: t.subtarefas[0]?.id, titulo: "Inativar", concluida: false }] });
     expect(velha.statusCode, velha.body).toBe(200);
-    expect(velha.json().data.subtarefas[0].acoes).toMatchObject([{ acao: "produtos:excluir", quantidade: 2 }]);
+    expect(velha.json().data.subtarefas[0]?.acoes).toMatchObject([{ acao: "produtos:excluir", quantidade: 2 }]);
   });
 });
 
@@ -132,7 +132,7 @@ describe("agenda: ação geral \"Salvar algo nesta tela\" (P-53, 26/11/2026)", (
     // A tarefa da outra tela continua esperando.
     const outra = await doItem(resp, la.id);
     expect(outra.concluida).toBe(false);
-    expect(outra.subtarefas[0].acoes[0].feitas).toBe(0);
+    expect(outra.subtarefas[0]?.acoes[0]?.feitas).toBe(0);
     expect((await salvar(OUTRA)).json().data.tarefas).toMatchObject([{ id: la.id, feitas: 1, quantidade: 1, concluiu: true }]);
   });
 });
