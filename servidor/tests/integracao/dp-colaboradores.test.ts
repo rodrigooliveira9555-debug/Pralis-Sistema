@@ -71,7 +71,13 @@ beforeAll(async () => {
     method: "POST",
     url: "/api/documentos/importacao",
     headers: comSessao(admin),
-    payload: { itens: [{ chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore) }] }
+    // Os cargos de referência entram na tabela cargos pela projeção (o nome do cargo do posto vem dela).
+    payload: {
+      itens: [
+        { chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore) },
+        { chave: "cicluz-cargos-referencia-v1", valor: "{}" }
+      ]
+    }
   });
   expect(importacao.statusCode).toBe(201);
   const l = await criarConta("usuario", a.empresaNome);
@@ -105,7 +111,7 @@ async function darPermissao(empresa: string, usuarioId: string, chave: string) {
 type Resposta = ColaboradoresResposta & { id?: string };
 const pedir = async (cookie: string, method: "GET" | "POST" | "PUT", url: string, payload?: unknown) => {
   const r = await app.inject({ method, url, headers: comSessao(cookie), ...(payload ? { payload } : {}) });
-  return { status: r.statusCode, corpo: r.json<{ data: Resposta; error?: { code: string; message: string } }>() };
+  return { status: r.statusCode, corpo: r.json<{ data: Resposta; title?: string; code?: string; details?: { id?: string } }>() };
 };
 const dados = (cpf: string, extra: Record<string, unknown> = {}) => ({
   nome: "Ana Teste Fictícia",
@@ -142,8 +148,8 @@ describe("cadastro de colaboradores", () => {
     const formatado = `${CPF_A.slice(0, 3)}.${CPF_A.slice(3, 6)}.${CPF_A.slice(6, 9)}-${CPF_A.slice(9)}`;
     const r = await pedir(admin, "POST", "/api/dp/colaboradores", dados(formatado, { postoId: null }));
     expect(r.status).toBe(409);
-    expect(r.corpo.error?.code).toBe("COLABORADOR_CPF_REPETIDO");
-    expect(r.corpo.error?.message).toContain("Ana Teste Fictícia");
+    expect(r.corpo.code).toBe("COLABORADOR_CPF_REPETIDO");
+    expect(r.corpo.title).toContain("Ana Teste Fictícia");
   });
 
   it("recusa CPF inválido", async () => {
@@ -214,7 +220,7 @@ describe("cadastro de colaboradores", () => {
     expect((await pedir(admin, "POST", `/api/dp/colaboradores/${id}/situacao`, { situacao: "inativo", versao: 4 })).status).toBe(200);
     // Depois de candidato, o CPF não muda mais.
     const cpf = await pedir(admin, "PUT", `/api/dp/colaboradores/${id}`, { ...dados(CPF_B), versao: 5 });
-    expect(cpf.corpo.error?.code).toBe("COLABORADOR_CPF_TRAVADO");
+    expect(cpf.corpo.code).toBe("COLABORADOR_CPF_TRAVADO");
 
     const b = await pedir(admin, "POST", "/api/dp/colaboradores", { ...dados(CPF_B, { nome: "Bruno Teste" }), postoId: "pt-padeiro" });
     const idB = b.corpo.data.id!;
