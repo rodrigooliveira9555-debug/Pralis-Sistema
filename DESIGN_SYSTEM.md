@@ -17,6 +17,13 @@ Pedido do Rodrigo (conversa de 03/12/2026, §12): tela única, informa a vigênc
 - **Dados:** o mesmo documento `cicluz-salarios-vigencias-v1`, que sobe ao servidor pela sincronização de sempre.
 - Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/reajuste-salarios-telas.mjs`).
 
+## DES - Cargos C/Salários: tela de sempre com as regras do cadastro (04/12/2026, Gestão de Pessoas bloco 03d)
+**Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#jobs-view`: lista em colunas, Novo Cargo, seta com a gaveta de ações, Cadastro do cargo, barra de baixo do site). A tela React `/novo/cargos` e o arquivo de ícones dela saíram.
+- **O que mudou só por dentro (decisões do Marco, 03/12/2026):** cargo novo entra no **fim** da lista (antes entrava no começo e mudava a chave `local:N` de todos, que é a chave do salário); **excluir virou desativar**: na gaveta, a lixeira diz "Desativar", pede duas confirmações como antes ("Desativar cargo?" → "Sim, desativar") e o cargo fica no mesmo lugar; o inativo aparece no fim da lista com "Inativo" no lugar do ano e a gaveta mostra **Reativar** (uma confirmação). **Nome repetido entre cargos ativos é recusado** (aviso no campo do nome); reativar com nome de outro ativo também é recusado. Editar um inativo não o reativa.
+- **Regras:** cópia gerada `dist/dp/cargos-regras.js` (fonte: `servidor/shared/src/dp/cargos.ts`; gerar de novo com `node servidor/scripts/gerar-regras-cargos.mjs`).
+- **Dados:** os documentos de sempre (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`), que sobem ao servidor pela sincronização. Inativo: `inativo: true` no cadastrado, `deleted: true` no de referência.
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/cargos-telas.mjs`).
+
 ## DES - Quadro de Lotação e Vagas previstas (03/12/2026, Gestão de Pessoas bloco 03b)
 Lugar: o pedido original do Rodrigo é o "Quadro de Lotação e Escala" (PROJECT_BRAIN/11, P-62), dentro de DES, como todo o DP ("Gestão de Pessoas fica dentro de DES"). O quadro é relatório, então o cartão fica em **Saídas · Despesas › Relatórios**, no fim da lista, com ícone de pessoas em grade (escolha do Marco, 03/12/2026). É tela nova em React (`/novo/quadro-lotacao`), aberta com `?volta=` para a lista de Relatórios.
 - **Vagas previstas (Organograma Multifuncional):** a janela do cargo no lugar (o posto) ganhou a linha **Vagas previstas *** depois de Horário / Escala, com a roleta de números (0 a 99, nasce com 1). O mapa mostra "N de M vagas" no cargo. Posto antigo sem o campo conta 1.

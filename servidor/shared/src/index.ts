@@ -24,3 +24,4 @@ export * as Conplus from "./conplus/index.ts";
 export * from "./dp/postos.ts";
 export * from "./nome-sistema.ts";
 export * as ReajusteSalarios from "./dp/reajuste.ts";
+export * as Cargos from "./dp/cargos.ts";

@@ -99,7 +99,8 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **Área → Setor → Local → Sublocal** (`location-tree.js`) — nome, sigla, cor, ícone; excluir
   exige transferir antes (`preserve-history.js`).
 - ✅ **Cargos** — 32 de referência (`index.html:198`): nome, nome reduzido (≤15, automático), ícone,
-  cor, categoria, CBO, título CBO, salário de referência, ano, sinônimos, descrição.
+  cor, categoria, CBO, título CBO, salário de referência, ano, sinônimos, descrição. Desde 04/12/2026 (DP 03d, mesma tela):
+  novo entra no fim, excluir virou desativar/reativar e nome repetido entre ativos é recusado (`dist/dp/cargos-regras.js`).
 - ✅ **Atualização salarial** — tela do site (`#salary-view`) com as regras do reajuste desde 04/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, data repetida recusada, retroativa confirmada, redução bloqueada; o site lê com `salaryAsOf`.
   "Atualizar lista" preserva valores digitados e não grava vigência.
 - ✅ **Ficha de Cargos** (`job-profiles.js`) — matriz área × cargo, 8 grupos (Formação, Experiência,

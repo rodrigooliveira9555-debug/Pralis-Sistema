@@ -1509,7 +1509,7 @@ Funções em cadeia (a última vence): `renderJobs` (255 → **289**), `editJob`
 **Lista**: busca "Buscar cargo ou CBO"; filtro de categoria; colunas Cargo, Categoria, CBO ("a conferir" se vazio), Setor (da Ficha de Cargos), Salário (`'R$ '+valor`), Ano. Botão "Novo Cargo"; editar; excluir em 2 etapas. Preferência `cicluz-cargos-colunas`.
 
 **Formulário** — quadro "Dados do cargo": **Nome do cargo*** (≤120, `formatSystemName`); Nome reduzido (≤15, auto a partir do nome); Ícone do cargo (biblioteca); Cor do ícone (**ignorada no salvar: grava sempre `#7c3aed`**); Identidade ícone×sigla; Categoria (≤80); Descrição resumida. Quadro "CBO": **Código CBO** (placeholder "0000-00", **sem máscara e sem validação**); Título CBO; link "Buscar CBO no site do governo"; Nomes relacionados ao CBO. Quadro "Salário de referência": Salário de referência (R$) e Ano de referência — **somente leitura**, vêm da Atualização salarial.
-- Sem checagem de duplicidade de nome/CBO. Novo cargo entra no TOPO (`unshift`). Ao salvar, o salário vigente do dia é copiado para `valor`/`ano` do cargo.
+- ~~Sem checagem de duplicidade de nome/CBO. Novo cargo entra no TOPO (`unshift`).~~ **Corrigido em 04/12/2026 (DP 03d):** nome repetido entre ativos é recusado, novo entra no FIM e excluir virou desativar (`inativo`/`deleted`, sem mudar a posição); regras em `dist/dp/cargos-regras.js`. Ao salvar, o salário vigente do dia é copiado para `valor`/`ano` do cargo.
 
 **Persistência**:
 - `cicluz-cargos-v1` (array): `{id, icon, color, nome, nomeReduzido, categoria, cbo, titulo, valor("1.234,56"), ano, sinonimos, descricao, origem:'local', identityMode?, sigla?}`. Migração sem flag (24/11/2026): cargo local sem `id` ganha UUID.
