@@ -14,7 +14,7 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head:not(.header-identity-collapsed)>.shortcut-actions{grid-column:1/-1!important;grid-row:2!important;display:flex!important;align-items:center;justify-content:flex-end;gap:5px;width:100%;flex-wrap:wrap}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head:not(.header-identity-collapsed)>.fixed-header-tools{grid-row:3!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head+.content{position:relative;z-index:5;background:var(--layout-gap)!important;color:var(--layout-ink)!important;margin-top:-12px;border-radius:20px 20px 0 0;padding:14px!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.card,.process,.record,.job-item,.account-editor,.location-row){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.card,.process,.record,.job-item,.salary-row,.account-editor,.location-row){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(input,select,textarea):where(:not(.compras-selecao-bolinha)):where(:not([type=checkbox])){background-color:var(--theme-field,#fff)!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]{display:flex!important;flex-direction:column;gap:0!important;border:1px solid var(--layout-line);border-radius:14px;overflow:hidden;background:var(--theme-card,#fff)}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .record-grid[data-navigation-menu=true]>.record{margin:0!important;padding:10px 12px!important;min-height:48px!important;border:0!important;border-bottom:1px solid var(--layout-line)!important;border-radius:0!important;box-shadow:none!important;transform:none!important}
@@ -31,13 +31,13 @@ body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view>.panel>.head
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view .content p{color:var(--layout-ink)}
 body #process :is(.panel,.card,.process){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important;border-radius:14px}
 
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-list-state,.financial-count,.job-item small){color:var(--layout-ink)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.account-list-state,.financial-count,.job-item small,.salary-row small){color:var(--layout-ink)!important}
 /* Information blocks remain white in either theme; gray is only the shared spacing surface. */
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.job-identity,.account-identity,.icon-live-preview,.form-note,.identity-advanced,.location-tree){background:#fff!important;color:var(--layout-ink)!important;border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.job-identity,.account-identity,.icon-live-preview,.dep-card) :is(label,p,small,strong,b,summary){color:var(--layout-ink)!important}
 /* Nested information sections and tables keep the common neutral surface. */
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.job-preview,.next-card,.process,.card,.panel){border-color:var(--layout-line)!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.job-preview,.next-card){background:#fff!important;color:var(--layout-ink)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.job-preview,.salary-item,.next-card,.process,.card,.panel){border-color:var(--layout-line)!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(.location-identity,.location-preview-card,.job-preview,.salary-item,.next-card){background:#fff!important;color:var(--layout-ink)!important}
 body:is(.dark-theme,:not(.dark-theme)) .view :is(table,td){background:#fff;color:var(--layout-ink);border-color:var(--layout-line)!important}
 body:is(.dark-theme,:not(.dark-theme)) .view th{background:var(--layout-gap)!important;color:var(--layout-ink)!important}
 /* Native dialogs and the existing modal share one header, field and spacing treatment. */
@@ -58,7 +58,7 @@ body .view>.panel>.head>.shortcut-actions>:not(.mobile-menu-open){margin-left:0!
 body .mobile-menu-open svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* Compact spacing for internal menus and information lists. */
 :root{--layout-item-gap:4px}
-body .view .record-grid:not([data-navigation-menu=true]){gap:var(--layout-item-gap)!important}
+body .view .record-grid:not([data-navigation-menu=true]),body .view #salary-list{gap:var(--layout-item-gap)!important}
 body #sector-view.financial-groups .financial-group{margin:0!important;border:0!important}
 body #sector-view .account-list-row{min-height:52px!important;padding-top:8px!important;padding-bottom:8px!important}
 body #sector-view .financial-subgroups>.account-list-row{min-height:40px!important;padding-top:5px!important;padding-bottom:5px!important}
@@ -79,9 +79,9 @@ body .view :is(.account-editor,.form-fields,.form-demo){row-gap:8px!important}
 body #sector-view.financial-groups .financial-subgroups{gap:0!important;margin-top:0!important;margin-bottom:0!important}
 
 /* One continuous frame for registry lists; rows are divided without gaps. */
-body .view :is(.record-grid){gap:0!important;border:1px solid var(--layout-line)!important;border-radius:14px!important;overflow:hidden;background:var(--theme-card,#fff)!important}
-body .view :is(.record-grid)>:is(.record,.financial-group){margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-body .view :is(.record-grid)>:is(.record,.financial-group):not(:last-child){border-bottom:1px solid var(--layout-line)!important}
+body .view :is(.record-grid,#salary-list){gap:0!important;border:1px solid var(--layout-line)!important;border-radius:14px!important;overflow:hidden;background:var(--theme-card,#fff)!important}
+body .view :is(.record-grid,#salary-list)>:is(.record,.financial-group,.salary-row){margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body .view :is(.record-grid,#salary-list)>:is(.record,.financial-group,.salary-row):not(:last-child){border-bottom:1px solid var(--layout-line)!important}
 body #sector-view.financial-groups .financial-group>.account-list-row,body #sector-view.financial-groups .financial-subgroups>.account-list-row{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 body #sector-view.financial-groups .financial-subgroups>.account-list-row{border-top:1px solid var(--layout-line)!important}
 
@@ -135,13 +135,14 @@ body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-c
 /* Gray hierarchy surrounds also apply to expanding card subgroups. */
 body #sector-view.financial-groups .financial-subgroups{background:var(--layout-gap)!important;border-left-color:var(--layout-line)!important}
 body #sector-view.financial-groups .financial-subgroups>.account-list-row::before{background:var(--layout-line)!important}
+body #salary-view .salary-row[hidden],body #salary-view #salary-search[hidden]{display:none!important}
 /* Cross-tab review: plain labels around one framed information field. */
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block{background:var(--linha-fundo,transparent)!important;border:0!important;border-radius:var(--linha-raio,0)!important;box-shadow:var(--linha-sombra,none)!important;outline:0!important;padding:0!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block :is(input,select,textarea):where(:not([aria-invalid=true])){border:1px solid var(--layout-line)!important;border-radius:var(--ui-field-radius)!important;box-shadow:none!important}
 body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view#sector-view,#job-edit,#job-form,.view,dialog,.modal) .single-field-block.single-field-block.single-field-block :is(input,select,textarea):focus-visible{border-color:var(--navigation-ink,#a2a0aa)!important;outline:2px solid #a2a0aa38!important;outline-offset:var(--ui-focus-offset,1px)}
-body .view :is(.job-main,.job-copy,.job-copy>b,.location-name,.account-list-row>b){font-family:var(--ui-font)!important;font-size:var(--ui-text)!important;line-height:var(--ui-text-line)!important;color:var(--layout-ink)!important;text-align:left!important;letter-spacing:normal!important}
+body .view :is(.job-main,.job-copy,.job-copy>b,.location-name,.account-list-row>b,.salary-job-identity){font-family:var(--ui-font)!important;font-size:var(--ui-text)!important;line-height:var(--ui-text-line)!important;color:var(--layout-ink)!important;text-align:left!important;letter-spacing:normal!important}
 body .view :is(.job-copy>b,.location-name,.account-list-row>b){font-weight:500!important}
-body .view :is(.job-item,.account-list-row,.location-row){margin-top:0!important;margin-bottom:0!important;border-color:var(--layout-line)!important}
+body .view :is(.job-item,.salary-row,.account-list-row,.location-row){margin-top:0!important;margin-bottom:0!important;border-color:var(--layout-line)!important}
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore)>.location-area-frame{margin:0!important;padding:0!important}
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-area-frame>.location-row{min-height:var(--arvore-linha,52px)!important;padding:var(--arvore-respiro,4px 12px)!important}
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-children .location-row{min-height:var(--arvore-sublinha,40px)!important;padding:2px 4px!important}
@@ -209,8 +210,24 @@ body .footer-action-pair:not(.compras-etapas-nav)>.footer-save-accent{order:1!im
 
 
 
+/* Salary uses the Cargos identity rows, with an independent aligned value column. */
+body #salary-view{--salary-value-width:160px;--salary-row-inset:12px;--salary-column-gap:16px}
+body:is(.dark-theme,:not(.dark-theme)) #salary-view .salary-row{
+ display:grid!important;grid-template-columns:minmax(0,1fr) var(--salary-value-width)!important;align-items:center!important;
+ gap:var(--salary-column-gap)!important;padding:3px var(--salary-row-inset)!important;min-height:51px;/* 51 px: a mesma altura das linhas do menu de Cadastros Geral (18/11/2026, Rodrigo) */box-sizing:border-box;
+ border:0!important;border-bottom:1px solid var(--layout-line)!important;background:#fff!important;
+}
+body #salary-view .salary-job-identity{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important}
+body #salary-view .job-copy{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+body #salary-view .job-copy small{color:var(--navigation-ink,#a2a0aa);font-size:11px;line-height:1.5}
+body #salary-view .salary-row input{width:100%!important;min-width:0!important;min-inline-size:0!important;max-width:var(--salary-value-width);box-sizing:border-box;height:var(--ui-field-height)!important;margin:0!important;padding:10px var(--ui-field-padding-right,10px) 10px 10px!important;border:0!important;border-radius:var(--ui-field-radius)!important;background:transparent;text-align:right}
 /* A lista dos cargos é um quadro (padrão da Transferência): moldura de 14 px; a margem de -1 px esconde o fio da última linha. */
-
+body #salary-view #salary-list{border:1px solid var(--layout-line);border-radius:14px;overflow:hidden}
+body #salary-view #salary-list>.salary-row:last-child{margin-bottom:-1px}
+body #salary-view .form-actions{margin-top:20px}
+@media(max-width:600px){
+ body #salary-view{--salary-value-width:clamp(140px,40vw,160px);--salary-row-inset:10px;--salary-column-gap:10px}
+}
 /* Location action drawers stay on one line and open inside their own row. */
 body :is(#sector-view .location-tree,.location-tree.unidades-arvore) .location-node>.location-row{
  --menu-accent:#7c3aed;display:flex!important;flex-wrap:nowrap!important;align-items:center;
