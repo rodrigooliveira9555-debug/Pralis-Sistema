@@ -121,7 +121,8 @@ try {
   const produto = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
   ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60, 'produto nasceu fabricado no grupo PROD FINAL, com o estoque mínimo no produto (fonte única)');
   const continuar = p.getByRole('link', { name: 'Continuar: Loja, Promoção e Fiscal' });
-  ok((await continuar.getAttribute('href')) === '/novo/produtos/' + item.id + '?volta=' + encodeURIComponent('/novo/fichas'), 'botão leva às Etapas 2 a 4 no cadastro do produto (tela nova), voltando para as fichas');
+  // Abre o cadastro direto na Loja (etapa 2) e volta para as fichas (levando junto a volta ao site, se veio do site).
+  ok(String(await continuar.getAttribute('href')).startsWith('/novo/produtos/' + item.id + '?etapa=2&volta=' + encodeURIComponent('/novo/fichas')), 'botão leva às Etapas 2 a 4 no cadastro do produto (tela nova, na Loja), voltando para as fichas');
 
   /* ---------- 2) Abrir de novo: tudo volta preenchido ---------- */
   await p.getByRole('button', { name: 'Voltar à lista' }).click();
@@ -142,6 +143,8 @@ try {
   await continuar.click();
   await p.waitForURL(/\/novo\/produtos\//, { timeout: 30000 });
   await p.locator('.tela-conteudo .etapas').waitFor({ timeout: 30000 });
+  ok(/Cadastro da loja/.test(await p.locator('.etapas [aria-current="step"]').textContent()), 'o link abre o cadastro direto na Loja (Etapa 2 da Ficha)');
+  await p.locator('.etapas .etapa-botao').nth(0).click();
   ok(await p.getByLabel('Nome do produto *', { exact: true }).inputValue() === 'PÃO DE SAL', 'o link abre o cadastro do produto da Ficha');
 
   /* ---------- 4) Passo 6: no cadastro, o fabricado só muda Loja, Promoção e Fiscal ---------- */

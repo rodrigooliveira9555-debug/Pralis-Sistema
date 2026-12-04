@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Campo, Interruptor, lerNumero } from "../../componentes/Campos";
 import { lerMoeda, moeda } from "./modelo";
 
-// Promoções do produto (etapa "Cadastro promoção"): o mesmo editor do formulário de antes, com a repetição no modelo dos
+// Promoções do produto (etapa "Cadastro de promoção"): o mesmo editor do formulário de antes, com a repetição no modelo dos
 // Lembretes (pedido do Rodrigo, 17/11/2026). A regra de quando a promoção vale é ProdutoRegras (shared), a mesma do servidor,
 // que também cria os compromissos na Agenda ao salvar o produto.
 

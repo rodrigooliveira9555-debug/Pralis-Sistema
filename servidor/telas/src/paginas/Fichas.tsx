@@ -24,8 +24,25 @@ function situacaoDe(f: ItemDasFichas) {
   return f.situacaoFicha === "completa" ? "Ficha completa" : "Ficha pendente (falta o processo produtivo)";
 }
 
+const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+type Filtro = "todas" | "sem-etapa1" | "pendentes" | "completas";
+const FILTROS: { valor: Filtro; rotulo: string }[] = [
+  { valor: "todas", rotulo: "Todas" },
+  { valor: "sem-etapa1", rotulo: "Falta a Etapa 1" },
+  { valor: "pendentes", rotulo: "Pendentes" },
+  { valor: "completas", rotulo: "Completas" },
+];
+function passa(f: ItemDasFichas, filtro: Filtro) {
+  if (filtro === "sem-etapa1") return !f.temEtapa1;
+  if (filtro === "pendentes") return f.temEtapa1 && f.situacaoFicha !== "completa";
+  if (filtro === "completas") return f.temEtapa1 && f.situacaoFicha === "completa";
+  return true;
+}
+
 function ListaDeFichas() {
   const [estado, setEstado] = useState<Estado>({ situacao: "carregando" });
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("todas");
   useEffect(() => {
     chamarApi<ItemDasFichas[]>("/fichas")
       .then((itens) => setEstado({ situacao: "pronta", itens }))
@@ -60,8 +77,58 @@ function ListaDeFichas() {
       ) : estado.itens.length === 0 ? (
         <p className="texto-suave">Nenhum produto fabricado ainda.</p>
       ) : (
+        <ListaFiltrada itens={estado.itens} busca={busca} filtro={filtro} aoBuscar={setBusca} aoFiltrar={setFiltro} />
+      )}
+    </Tela>
+  );
+}
+
+function ListaFiltrada({
+  itens,
+  busca,
+  filtro,
+  aoBuscar,
+  aoFiltrar,
+}: {
+  itens: ItemDasFichas[];
+  busca: string;
+  filtro: Filtro;
+  aoBuscar: (t: string) => void;
+  aoFiltrar: (f: Filtro) => void;
+}) {
+  const termo = semAcento(busca.trim());
+  const visiveis = itens.filter(
+    (f) => passa(f, filtro) && (!termo || semAcento(f.nome).includes(termo) || f.codigoInterno.includes(termo)),
+  );
+  return (
+    <>
+      <div className="campo-linha">
+        <label className="campo">
+          <span className="rotulo">Buscar</span>
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => aoBuscar(e.target.value)}
+            placeholder="Nome ou código"
+            autoComplete="off"
+          />
+        </label>
+        <label className="campo">
+          <span className="rotulo">Mostrar</span>
+          <select value={filtro} onChange={(e) => aoFiltrar(e.target.value as Filtro)}>
+            {FILTROS.map((x) => (
+              <option key={x.valor} value={x.valor}>
+                {x.rotulo} ({itens.filter((f) => passa(f, x.valor)).length})
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {visiveis.length === 0 ? (
+        <p className="texto-suave">Nenhuma ficha com esse filtro.</p>
+      ) : (
         <ul className="lista" aria-label="Produtos fabricados">
-          {estado.itens.map((f) => (
+          {visiveis.map((f) => (
             <li key={f.id} className={f.ativo ? "item" : "item item-inativo"}>
               <div className="item-principal">
                 <strong>{f.nome}</strong>
@@ -77,6 +144,6 @@ function ListaDeFichas() {
           ))}
         </ul>
       )}
-    </Tela>
+    </>
   );
 }

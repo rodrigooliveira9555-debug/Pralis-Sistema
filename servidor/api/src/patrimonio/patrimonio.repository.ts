@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
-import { patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, tiposProcesso } from "@cicluz/db/schema";
+import { patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaBem = typeof patrimonioBens.$inferSelect;
@@ -73,6 +73,22 @@ export async function equipamentosQueUsam(tx: TransacaoBanco, empresaId: string,
     .where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), eq(patrimonioBemUtensilios.utensilioId, utensilioId)));
 }
 
+/** Produtos cuja Ficha (Etapa 1) usa este bem como equipamento principal ou como utensílio (RI03). */
+export async function fichasQueUsam(tx: TransacaoBanco, empresaId: string, bemId: string) {
+  const comoEquipamento = tx
+    .select({ id: produtos.id, nome: produtos.nome })
+    .from(produtosRegraPedido)
+    .innerJoin(produtos, and(eq(produtos.empresaId, produtosRegraPedido.empresaId), eq(produtos.id, produtosRegraPedido.produtoId)))
+    .where(and(eq(produtosRegraPedido.empresaId, empresaId), eq(produtosRegraPedido.equipamentoId, bemId)));
+  const comoUtensilio = tx
+    .select({ id: produtos.id, nome: produtos.nome })
+    .from(produtosUtensilios)
+    .innerJoin(produtos, and(eq(produtos.empresaId, produtosUtensilios.empresaId), eq(produtos.id, produtosUtensilios.produtoId)))
+    .where(and(eq(produtosUtensilios.empresaId, empresaId), eq(produtosUtensilios.utensilioId, bemId)));
+  const todos = [...(await comoEquipamento), ...(await comoUtensilio)];
+  return [...new Map(todos.map((p) => [p.id, p])).values()];
+}
+
 /** Produtos que têm este bem (balcão ou vitrine) como local de venda (passo 6, 0027). */
 export async function produtosQueVendemNo(tx: TransacaoBanco, empresaId: string, bemId: string) {
   return tx
@@ -134,7 +150,8 @@ export async function listarTiposProcesso(empresaId: string) {
       id: tiposProcesso.id,
       nome: tiposProcesso.nome,
       ativo: tiposProcesso.ativo,
-      usos: sql<number>`(select count(*) from ${patrimonioBemProcessos} p where p.empresa_id = "tipos_processo"."empresa_id" and p.tipo_processo_id = "tipos_processo"."id")`.mapWith(Number)
+      usos: sql<number>`(select count(*) from ${patrimonioBemProcessos} p where p.empresa_id = "tipos_processo"."empresa_id" and p.tipo_processo_id = "tipos_processo"."id")`.mapWith(Number),
+      fichas: sql<number>`(select count(*) from ${produtosRegraPedido} r where r.empresa_id = "tipos_processo"."empresa_id" and r.processo_id = "tipos_processo"."id")`.mapWith(Number)
     })
     .from(tiposProcesso)
     .where(eq(tiposProcesso.empresaId, empresaId))

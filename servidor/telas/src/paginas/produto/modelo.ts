@@ -80,12 +80,13 @@ const UNIDADES_INICIAIS = [
   "POTE",
   "EMB",
 ];
-// Nomes das etapas definidos pelo Rodrigo (17/11/2026).
+// Nomes das etapas: os do documento da Ficha do Produto (Rodrigo, 02/12/2026, seções 1 e 9: básico, produção, loja, promoção e
+// fiscal), que substituem os de 17/11/2026 (geral, produção/transformação, específico…). Só os nomes; o conteúdo da seção 9 espera a P-74.
 export const ETAPAS = [
-  "Cadastro geral",
-  "Cadastro produção/transformação",
-  "Cadastro específico",
-  "Cadastro promoção",
+  "Cadastro básico",
+  "Cadastro de produção",
+  "Cadastro da loja",
+  "Cadastro de promoção",
   "Cadastro fiscal",
   "Revisão dos dados",
 ] as const;
@@ -463,7 +464,9 @@ export function errosDe(r: Rascunho, classe: Classe, novo: boolean, temGrupoAnte
     e.push({ mensagem: m, etapa: 0, campo: "validadeBalanca" }),
   );
   const qtd = Math.max(1, Math.trunc(Number(r.qtdEmbalagem) || 1));
-  if (r.qtdEmbalagem !== "" && Number(r.qtdEmbalagem) !== qtd)
+  // No fabricado não liberado para compra, "Como se compra" não aparece: não confere o que a pessoa não vê.
+  const comoSeCompraAparece = !classe.fabricado || r.liberadoCompra;
+  if (comoSeCompraAparece && r.qtdEmbalagem !== "" && Number(r.qtdEmbalagem) !== qtd)
     e.push({
       mensagem: "A Qt. embalagem precisa ser um número inteiro a partir de 1.",
       etapa: 0,

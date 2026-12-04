@@ -202,7 +202,11 @@ export type PaginaProdutos = {
 
 /* ---------- Reimportação: o que é do S2 não volta ao valor do app ---------- */
 // No `dados`, estes campos são do S2 (não existem no app) e sobrevivem à reimportação.
-export const DADOS_DO_S2 = ["conversoes", "pesavel", "teclaBalanca", "validadeBalanca", "areaEstoque", "areaVenda", "vinculoManual"] as const;
+// O que só o S2 escreve em `dados` (o app de produtos não tem): a reimportação do app mantém. Preço por canal, lugares e histórico de
+// nomes entraram em 04/12/2026 (antes a reimportação os apagava). O resto (o que o app manda) segue o app, inclusive o que ele apagou.
+export const DADOS_DO_S2 = ["conversoes", "pesavel", "teclaBalanca", "validadeBalanca", "areaEstoque", "areaVenda", "vinculoManual", "precosCanal", "lugarIds", "historicoNomes"] as const;
+/** No fabricado, o que é da Etapa 1 da Ficha dentro de `dados` (a importação do app não troca). */
+export const DADOS_DA_FICHA = ["fotoUrl", "estoqueMin", "estoqueMax"] as const;
 export type VinculoManual = { grupo?: boolean; local?: boolean };
 export function vinculoManualDe(dados: unknown): VinculoManual {
   const v = (dados as { vinculoManual?: unknown } | null)?.vinculoManual;
