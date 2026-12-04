@@ -51,7 +51,15 @@ export function ColaboradoresTela() {
   }, []);
 
   useEffect(() => {
-    void carregar();
+    void carregar().then((lista) => {
+      // O site (Exame Admissional, Organograma) abre um cadastro direto: /novo/colaboradores?id=…
+      const id = new URLSearchParams(window.location.search).get("id");
+      const alvo = id ? lista?.colaboradores.find((x) => x.id === id) : undefined;
+      if (alvo) {
+        setAba(alvo.situacao);
+        if (alvo.situacao !== "cancelado" && lista?.podeEditar) setEditando(alvo);
+      }
+    });
   }, [carregar]);
 
   const dados = estado.situacao === "pronta" ? estado.dados : null;
