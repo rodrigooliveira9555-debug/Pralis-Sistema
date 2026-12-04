@@ -27,19 +27,24 @@ function nomesDosCadastrados(valor: string | null) {
   return nomes;
 }
 
-export async function listar(perfil: PerfilSessao): Promise<PostosDpResposta> {
-  if (!podeVer(perfil)) throw proibido("Você não tem acesso ao quadro de lotação.", "DP_POSTOS_SEM_ACESSO");
-  const empresaId = perfil.empresa.id;
-  const [lugares, linhas, referencia, documento, situacoes] = await Promise.all([
+// Lugares e postos com o nome do cargo, sem conferir permissão (quem chama confere). Usado aqui e no cadastro de colaboradores.
+export async function postosComNomes(empresaId: string) {
+  const [lugares, linhas, referencia, documento] = await Promise.all([
     repo.lugaresDaEmpresa(empresaId),
     repo.postosDaEmpresa(empresaId),
     repo.cargosDeReferencia(empresaId),
-    repo.documentoDeCargos(empresaId),
-    listarSituacoes(empresaId)
+    repo.documentoDeCargos(empresaId)
   ]);
   const nomes = nomesDosCadastrados(documento);
   for (const cargo of referencia) nomes.set(cargo.chave, cargo.nome);
   const postos: PostoDp[] = linhas.map((linha) => ({ ...linha, cargoNome: nomes.get(linha.cargoId) ?? null }));
+  return { lugares, postos };
+}
+
+export async function listar(perfil: PerfilSessao): Promise<PostosDpResposta> {
+  if (!podeVer(perfil)) throw proibido("Você não tem acesso ao quadro de lotação.", "DP_POSTOS_SEM_ACESSO");
+  const empresaId = perfil.empresa.id;
+  const [{ lugares, postos }, situacoes] = await Promise.all([postosComNomes(empresaId), listarSituacoes(empresaId)]);
   const registro = situacoes.find((s) => s.assunto === "locais");
   return {
     lugares,
