@@ -1434,7 +1434,7 @@ Abre pelo menu (acima) ou `CicluzSimpleForm.edit(id)` / "Abrir/Editar Cadastro S
 
 Botões: "Cancelar" (confirma descarte), **"Salvar Cadastro"**. Mensagem final: "…está disponível no Exame Admissional."
 
-### 3.2 DES - Completo Colaborador C/Dependente (Cadastro Completo)
+### 3.2 DES - Completo Colaborador C/Dependente (Cadastro Completo) — **a mesma tela do site, gravando no servidor (cifrado) desde 04/12/2026 (DP 04b)**; `cicluz-cadastro-completo-v1` e `fields/summary/deps` do aparelho saíram (PROJECT_BRAIN/04, "Cadastro Completo no servidor"). O texto abaixo descreve o caminho de antes.
 Formulário em `index.html` l. 232–236 (assistente em 4 etapas, `CicluzStepper`): **"CPF e dados pessoais" › "Comprovante e endereço" › "Outros documentos" › "Dependentes"**; botões `#prev-step`/`#next-step` (na última vira "Salvar"); `complete-registration.js` l. 8 acrescenta "Avançar etapa" no cabeçalho.
 
 **Lista**: seção "Colaboradores", colunas Colaborador | CPF | Função | Cadastro completo (Concluído/Pendente); itens = quem tem `complete` ou `inAdmission && completeReady`. Preferência `cicluz-colab-completo-colunas`.
@@ -1764,7 +1764,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 1. **Entrevista**: `interviews.js` não carregado; menu "Entrevistas" é placeholder. O fluxo real começa no Cadastro Simples.
 2. **Período de Teste** está entre o APTO e o Cadastro Completo (não está no pedido original de fluxo, mas é o que o código faz).
 3. **`admissionDate` e `rg` nunca são gravados** na pessoa, mas são lidos (lista "Admissão" sempre "—"; Contrato não calcula experiência). Não existe campo "Data de admissão" em lugar nenhum do fluxo de admissão.
-4. **Cadastro Completo grava em dois lugares** (`cicluz-cadastro-completo-v1` global + `people[i].complete`), ambos por posição de campo.
+4. ~~**Cadastro Completo grava em dois lugares** (`cicluz-cadastro-completo-v1` global + `people[i].complete`), ambos por posição de campo.~~ **Corrigido em 04/12/2026 (DP 04b):** um lugar só, o servidor, por rótulo de campo.
 5. **Dois caminhos para o resultado do exame** (Registrar Resultado sem ASO × Receber/Conferir ASO).
 6. **Duas convenções de data** (DD/MM/AA × DD/MM/AAAA); nascimento com AA<50 vira 20xx no Completo.
 7. **Vínculos por nome que restam**: cargo↔salário (posição+nome), cargo na Ficha/uniformes (nome+CBO), horas extras (nome do cargo), referência de pagamento (nome do setor), empresa do exame (nome, lista fixa no código), folha Conplus (guarda nome), importações de ponto/folha com fallback por nome (risco com homônimos).

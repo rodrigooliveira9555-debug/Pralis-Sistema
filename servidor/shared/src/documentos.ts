@@ -9,8 +9,8 @@ import type { PerfilSessao } from "./sessao.ts";
 // Ficam FORA, de propósito:
 // - preferências de tela de cada aparelho (tema, ordem e visibilidade de menus, ordenação, barra
 //   de busca): são do aparelho, não da empresa;
-// - "cicluz-cadastro-completo-v1": tem CPF e dados pessoais. Só entra com decisão registrada sobre
-//   LGPD (PROJECT_BRAIN/11, P-11).
+// - "cicluz-cadastro-completo-v1": era o rascunho do Cadastro Completo, com CPF. Desde o DP bloco 04b o
+//   Completo vai cifrado para a tabela colaborador_completo e o site apaga essa chave do aparelho.
 export const CHAVES_SINCRONIZADAS = [
   // Financeiro: grupos (VND/DES/MER/RET), tipos de venda, bandeiras, operadoras e taxas.
   "cicluz-financial-hierarchy-v1",

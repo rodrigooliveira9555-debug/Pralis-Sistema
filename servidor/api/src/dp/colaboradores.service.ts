@@ -32,12 +32,12 @@ const podeVer = (perfil: PerfilSessao) =>
 const podeEditar = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
 const hoje = () => diaNegocio(new Date());
 
-const CTX = { cpf: "colaboradores.cpf", whatsapp: "colaboradores.whatsapp", email: "colaboradores.email" } as const;
+export const CTX = { cpf: "colaboradores.cpf", whatsapp: "colaboradores.whatsapp", email: "colaboradores.email" } as const;
 
-function exigirEditar(perfil: PerfilSessao) {
+export function exigirEditar(perfil: PerfilSessao) {
   if (!podeEditar(perfil)) throw proibido("Cadastrar pessoas é de quem tem a permissão de editar pessoas.", "COLABORADORES_SEM_ACESSO");
 }
-const naoEncontrado = () => new ErroDominio("Colaborador não encontrado.", 404, "COLABORADOR_NAO_ENCONTRADO");
+export const naoEncontrado = () => new ErroDominio("Colaborador não encontrado.", 404, "COLABORADOR_NAO_ENCONTRADO");
 const mudouAntes = () =>
   conflito("Outro aparelho mudou este cadastro agora. Recarregue e confira antes de gravar.", "COLABORADOR_VERSAO");
 const finalTelefone = (v: string | null) => (v ? `…${v.slice(-4)}` : null);
@@ -138,41 +138,52 @@ async function exigirPosto(tx: TransacaoBanco, empresaId: string, postoId: strin
   return posto;
 }
 
+// Candidato novo (Simples, ou o Completo sem cadastro antes, bloco 04b). O CPF repetido é barrado antes e pelo índice único.
+export async function inserirCandidato(
+  tx: TransacaoBanco,
+  perfil: PerfilSessao,
+  chaves: ChavesDadosPessoais,
+  dados: { nome: string; cpf: string; whatsapp: string; email: string | null; nascimento: string; turno: string | null; postoId: string | null },
+  origem: string
+) {
+  const empresaId = perfil.empresa.id;
+  const cpfHash = hashBusca(chaves, "cpf", dados.cpf);
+  const id = randomUUID();
+  await cpfRepetido(tx, empresaId, cpfHash);
+  if (dados.postoId) await exigirPosto(tx, empresaId, dados.postoId);
+  const gravou = await repo.inserir(tx, {
+    empresaId,
+    id,
+    nome: dados.nome,
+    cpfCifrado: cifrar(chaves, dados.cpf, CTX.cpf),
+    cpfHash,
+    whatsappCifrado: cifrar(chaves, dados.whatsapp, CTX.whatsapp),
+    emailCifrado: dados.email ? cifrar(chaves, dados.email, CTX.email) : null,
+    nascimento: dados.nascimento,
+    turno: dados.turno
+  });
+  // Dois envios ao mesmo tempo com o mesmo CPF: o índice único barra o segundo.
+  if (!gravou) await cpfRepetido(tx, empresaId, cpfHash);
+  if (dados.postoId) await repo.abrirPosto(tx, { empresaId, colaboradorId: id, postoId: dados.postoId, inicio: hoje(), criadoPor: perfil.usuarioId });
+  const linha = await repo.colaborador(tx, empresaId, id);
+  if (linha) await sincronizarAcesso(tx, empresaId, linha);
+  await registrarAuditoria(tx, {
+    empresaId,
+    atorId: perfil.usuarioId,
+    entidade: "colaboradores",
+    entidadeId: id,
+    acao: "criou",
+    depois: { nome: dados.nome, cpf: mascararCpf(dados.cpf), situacao: "candidato", turno: dados.turno, postoId: dados.postoId },
+    motivo: origem
+  });
+  return id;
+}
+
 export async function criar(perfil: PerfilSessao, corpo: unknown) {
   exigirEditar(perfil);
   const envio = novoColaboradorSchema.parse(corpo);
   const chaves = chavesDadosPessoais();
-  const empresaId = perfil.empresa.id;
-  const cpfHash = hashBusca(chaves, "cpf", envio.cpf);
-  const id = randomUUID();
-  await banco.transaction(async (tx) => {
-    await cpfRepetido(tx, empresaId, cpfHash);
-    if (envio.postoId) await exigirPosto(tx, empresaId, envio.postoId);
-    const gravou = await repo.inserir(tx, {
-      empresaId,
-      id,
-      nome: envio.nome,
-      cpfCifrado: cifrar(chaves, envio.cpf, CTX.cpf),
-      cpfHash,
-      whatsappCifrado: cifrar(chaves, envio.whatsapp, CTX.whatsapp),
-      emailCifrado: envio.email ? cifrar(chaves, envio.email, CTX.email) : null,
-      nascimento: envio.nascimento,
-      turno: envio.turno
-    });
-    // Dois envios ao mesmo tempo com o mesmo CPF: o índice único barra o segundo.
-    if (!gravou) await cpfRepetido(tx, empresaId, cpfHash);
-    if (envio.postoId) await repo.abrirPosto(tx, { empresaId, colaboradorId: id, postoId: envio.postoId, inicio: hoje(), criadoPor: perfil.usuarioId });
-    const linha = await repo.colaborador(tx, empresaId, id);
-    if (linha) await sincronizarAcesso(tx, empresaId, linha);
-    await registrarAuditoria(tx, {
-      empresaId,
-      atorId: perfil.usuarioId,
-      entidade: "colaboradores",
-      entidadeId: id,
-      acao: "criou",
-      depois: { nome: envio.nome, cpf: mascararCpf(envio.cpf), situacao: "candidato", turno: envio.turno, postoId: envio.postoId }
-    });
-  });
+  const id = await banco.transaction((tx) => inserirCandidato(tx, perfil, chaves, envio, "Cadastro Simples"));
   return { id, ...(await listar(perfil)) };
 }
 

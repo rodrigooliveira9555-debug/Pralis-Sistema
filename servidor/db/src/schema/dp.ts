@@ -143,3 +143,29 @@ export const colaboradorPostos = pgTable(
     index("colaborador_postos_posto_idx").on(tabela.empresaId, tabela.postoId).where(sql`${tabela.fim} IS NULL`)
   ]
 );
+
+// Cadastro Completo (bloco 04b, 0036): um por colaborador (decisão do Marco, 04/12/2026). Dados pessoais, endereço e dependentes num
+// documento só, cifrado (contexto "colaboradores.completo", D-02): o banco não vê nada além do número de dependentes. Ler e gravar é
+// de quem edita colaboradores. O nome, o CPF e o nascimento continuam em colaboradores (a mesma pessoa, sem cópia solta).
+export const colaboradorCompleto = pgTable(
+  "colaborador_completo",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    dadosCifrados: text("dados_cifrados").notNull(),
+    dependentes: integer("dependentes").notNull().default(0),
+    concluidoPor: text("concluido_por").notNull(),
+    concluidoEm: timestamp("concluido_em", { withTimezone: true }).notNull().defaultNow(),
+    versao: integer("versao").notNull().default(1),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "colaborador_completo_pk", columns: [tabela.empresaId, tabela.colaboradorId] }),
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_completo_colaborador_fk"
+    }),
+    check("colaborador_completo_dependentes_check", sql`${tabela.dependentes} between 0 and 100`)
+  ]
+);
