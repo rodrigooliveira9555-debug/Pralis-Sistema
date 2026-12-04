@@ -500,9 +500,26 @@ Migration **0035** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   no mesmo formato, por cima das etapas da admissão que continuam no aparelho (exame, período de teste, completo, desligamento) até o bloco 05;
   quem não está no servidor sai da cópia (as pessoas de demonstração também). Ativar, inativar e desligar chamam a API; o Organograma
   Multifuncional vincula e tira a pessoa do posto pela API (`CicluzPeople.vincularPosto`). Os ~26 leitores de `CicluzPeople` não mudaram.
-- **Ainda no aparelho até o 04b:** o Cadastro Completo (dados pessoais e documentos). **Atenção:** a cópia do aparelho guarda o CPF inteiro
-  para quem edita pessoas (o ConPlus lê de lá) até o 04b.
+- **Cadastro Completo:** foi para o servidor no bloco 04b (seção abaixo). **Atenção:** a cópia do aparelho (`cicluz-pessoas-v1`) ainda guarda o
+  CPF inteiro para quem edita pessoas, porque o ConPlus lê de lá; os dados do Completo não ficam mais no aparelho.
 - Testes: `servidor/tests/integracao/dp-colaboradores.test.ts` (banco, CI), `tests/colaboradores-telas.mjs` (navegador).
+
+## Cadastro Completo no servidor (04/12/2026, DP bloco 04b)
+Migration **0036** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0036_dp_colaborador_completo.sql`):
+- **`colaborador_completo`** — chave (empresa, colaborador) com FK para `colaboradores`; `dados` = o Completo inteiro **cifrado** (AES-256-GCM,
+  contexto `colaboradores.completo`); `dependentes` (contagem, CHECK 0–100); `versao` (concorrência otimista); concluído/atualizado.
+- **Contrato:** `shared/src/dp/completo.ts` (Zod) — dados pessoais, endereço e contato, "Tem dependentes?" e a lista de dependentes (nome,
+  nascimento e parentesco obrigatórios; marcas de imposto de renda, salário-família, plano de saúde, auxílio-creche). CPF conferido pelo dígito.
+- **API** (`api/src/dp/completo.*`), só para quem edita colaboradores: `GET /api/dp/colaboradores/:id/completo`, `PUT /:id/completo`
+  (o CPF tem de ser o da pessoa: 400 `COMPLETO_CPF_DIFERENTE`; versão errada: 409 `COMPLETO_VERSAO`; atualiza o nascimento da pessoa) e
+  `POST /api/dp/colaboradores/completo` (sem pessoa escolhida: CPF novo cria o candidato e grava o Completo, 201; CPF existente: 409
+  `COLABORADOR_CPF_REPETIDO` com `{id, nome}`, e o site oferece **Completar** o cadastro dessa pessoa). Auditoria com o CPF mascarado.
+- **Site:** `dist/dp/cadastro-completo.js` traduz a tela de 4 etapas para o contrato pelo rótulo de cada campo e fala com a API; `people.js`
+  decide quando gravar; `collaborators.js` lê o Completo da ficha no servidor. O aparelho guarda só `complete.status/token/dependents`.
+  `cicluz-cadastro-completo-v1` (rascunho com CPF, só daquele navegador) é apagado ao abrir o site. Fotos e arquivos anexados seguem no
+  IndexedDB do aparelho (fora do 04b).
+- **Fora do 04b:** o contrato de experiência (vai no bloco 05, com a admissão).
+- Testes: `servidor/tests/integracao/dp-completo.test.ts` (banco, CI), `servidor/tests/unidade/dp-completo.test.ts`, `tests/completo-telas.mjs`.
 
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do

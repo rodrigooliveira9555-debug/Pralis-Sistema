@@ -9,11 +9,13 @@ const ROTULOS={
  dependente:{'Nome completo':'nome','Data de nascimento':'nascimento','Parentesco':'parentesco','Sexo':'sexo','Estado civil':'estadoCivil','Escolaridade':'escolaridade','Nacionalidade':'nacionalidade','CPF':'cpf'},
  marcas:{'Imposto de renda':'impostoRenda','Salário-família':'salarioFamilia','Plano de saúde':'planoSaude','Auxílio-creche':'auxilioCreche'}
 };
-const rotulo=x=>{const l=x.closest('label');return l?[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').replace(/\s*\*\s*$/,'').trim():''};
+/* O rótulo é o texto do <label>; o padrão de campos do site (compras-ui) o embrulha depois em span.compras-rotulo. */
+const rotulo=x=>{const l=x.closest('label');if(!l)return'';const r=l.querySelector('.compras-rotulo');return(r?r.textContent:[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('')).replace(/\s*\*\s*$/,'').trim()};
 const campos=raiz=>raiz?[...raiz.querySelectorAll('input,select,textarea')].filter(x=>x.type!=='file'&&!x.dataset.dateDisplay&&!x.dataset.datePicker):[];
 const quadro=(steps,nome)=>steps.querySelector('[data-quadro="'+nome+'"]');
 function lerQuadro(raiz,mapa,destino){for(const x of campos(raiz)){const k=mapa[rotulo(x)];if(k)destino[k]=x.value.trim()}return destino}
-function escreverQuadro(raiz,mapa,origem){for(const x of campos(raiz)){const k=mapa[rotulo(x)];if(k&&k in origem)x.value=origem[k]??''}}
+/* CPF volta com a máscara da tela (000.000.000-00): o field-validation.js exige esse formato para salvar. */
+function escreverQuadro(raiz,mapa,origem){for(const x of campos(raiz)){const k=mapa[rotulo(x)];if(k&&k in origem)x.value=k==='cpf'?cpfBR(origem[k]??''):origem[k]??''}}
 
 /* Tela → dados do contrato. */
 function coletar(steps){

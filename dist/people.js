@@ -222,13 +222,13 @@ if(completeView&&steps){completeView.querySelector('.form-note').after(banner);
   const r=await CC.gravarSemVinculo(dados);if(r.ok){await sincronizar();concluido(r.data.id,r.data.completo);return}
   if(r.codigo!=='COLABORADOR_CPF_REPETIDO'||!r.detalhes?.id){statusCompleto(r.erro);return}
   const id=r.detalhes.id,nome=r.detalhes.nome||'esta pessoa',atual=await CC.ler(id);if(!atual.ok){statusCompleto(atual.erro);return}const ja=atual.data.completo;
-  statusCompleto('Nada foi gravado ainda.');
-  confirmDialog('Já existe cadastro com este CPF','O CPF é de '+nome+'. '+(ja?'Esse cadastro já tem Cadastro Completo, que será trocado por estes dados. ':'')+'Completar o cadastro de '+nome+' com estes dados?','Completar',async()=>{const g=await CC.gravar(id,dados,ja?.versao??null);if(!g.ok)return g.erro;await sincronizar();concluido(id,g.data.completo);return null},()=>statusCompleto('Nada foi gravado. Confira o CPF digitado.'))}
+  statusCompleto('Nada foi gravado: este CPF já tem cadastro. Confirme para completar o cadastro de '+nome+'.');
+  confirmDialog('Já existe cadastro com este CPF','O CPF é de '+nome+'. '+(ja?'Esse cadastro já tem Cadastro Completo, que será trocado por estes dados. ':'')+'Completar o cadastro de '+nome+' com estes dados?','Completar',async()=>{const g=await CC.gravar(id,dados,ja?.versao??null);if(!g.ok)return g.erro;await sincronizar();concluido(id,g.data.completo);return null},()=>{})}
  window.addEventListener('hashchange',openFromHash);setTimeout(openFromHash,0);
  /* Tabela de entrada (mesmo padrão de VND - Clientes). O formulário em etapas e o vínculo com o Cadastro Simples seguem como estavam. */
  {const ct=completeView.querySelector('.content'),fb=el('div','gp-form');[...ct.children].forEach(c=>{if(c.id!=='back-forms')fb.append(c)});ct.append(fb)}
  let entradaC=null;
- const abrirFormCompleto=id=>{completeView.dataset.entrada='form-lista';completeView.classList.remove('gp-lista');if(!id){window.CicluzCadastroCompleto?.preencher(steps,null);statusCompleto('')}bindComplete(id||null,!!id);completeView.querySelector('.content').scrollTo({top:0})};
+ const abrirFormCompleto=id=>{completeView.dataset.entrada='form-lista';completeView.classList.remove('gp-lista');if(!id){window.CicluzCadastroCompleto?.preencher(steps,null);statusCompleto('');try{showStep(0)}catch{}}bindComplete(id||null,!!id);completeView.querySelector('.content').scrollTo({top:0})};
  const renderCompleteList=()=>{load();const G=window.CicluzGPEntrada;if(!G||!window.CicluzComprasUI)return;
   if(!entradaC){entradaC=G.criar({grade:'grade-colab-c',titulo:'Colaboradores',rotuloNovo:'Novo Colaborador',dicaNovo:'Cadastrar colaborador',preferencia:'cicluz-colab-completo-colunas',
    colunas:[{chave:'nome',rotulo:'Colaborador'},{chave:'cpf',rotulo:'CPF',ocultavel:true},{chave:'funcao',rotulo:'Função',ocultavel:true},{chave:'estado',rotulo:'Cadastro completo'}],

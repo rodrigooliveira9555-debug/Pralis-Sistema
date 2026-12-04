@@ -17,6 +17,14 @@ Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES…
 - **Quem salva:** administrador ou "Editar colaboradores"; os outros veem e não salvam.
 - Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/colaboradores-telas.mjs`).
 
+## DES - Completo Colaborador C/Dependente grava no servidor, com a tela de sempre (04/12/2026, Gestão de Pessoas bloco 04b)
+**O desenho não muda** (regra do Marco, 04/12/2026). Continua a tela do site: cabeçalho na cor da origem com ícone e caminho, a lista de entrada "Colaboradores" com **Novo Colaborador**, o formulário de 4 etapas (CPF e dados pessoais · Comprovante e endereço · Outros documentos · Dependentes), a seta "Avançar etapa" no cabeçalho e a barra de baixo do site.
+- **O que mudou só por dentro:** Salvar grava no servidor, cifrado (`/api/dp/colaboradores/:id/completo`), e abrir uma pessoa lê do servidor ("Cadastro Completo de … aberto do servidor."). O aparelho guarda só a etapa (concluído, data, nº de dependentes), nunca os dados.
+- **Sem escolher a pessoa (Novo Colaborador):** CPF novo cria o candidato com o Completo. CPF que já tem cadastro: nada é gravado e aparece "Já existe cadastro com este CPF" — "O CPF é de <nome>… Completar o cadastro de <nome> com estes dados?" com **Completar** (não cria uma segunda pessoa).
+- **Saiu:** o rascunho deste navegador (`cicluz-cadastro-completo-v1`, com CPF) é apagado ao abrir o site. A nota do formulário diz: "Os dados preenchidos são gravados no servidor, protegidos, e só quem edita colaboradores vê. Fotos e arquivos anexados ainda não são guardados ao fechar a página."
+- **Ficha do colaborador:** o quadro do Cadastro Completo e os dependentes vêm do servidor.
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/completo-telas.mjs`).
+
 ## DES - Atualização Salários Dissídio Coletivo: tela de sempre com as regras do reajuste (04/12/2026, Gestão de Pessoas bloco 03c)
 Pedido do Rodrigo (conversa de 03/12/2026, §12): tela única, informa a vigência, preenche cargo por cargo e o **Enter confirma e pula para o próximo**. **Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#salary-view`: Início da vigência, um campo por cargo, **Salvar atualização**, Atualizações registradas, barra de baixo do site). A tela React `/novo/reajuste-salarios` de 03/12/2026 foi apagada.
 - **O que mudou só por dentro:** Enter pula para o próximo cargo (no último, vai para Salvar atualização); as regras vêm da cópia gerada `dist/dp/reajuste-regras.js` (fonte: `servidor/shared/src/dp/reajuste.ts`; gerar de novo com `node servidor/scripts/gerar-regras-reajuste.mjs`).
