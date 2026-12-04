@@ -100,6 +100,10 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   exige transferir antes (`preserve-history.js`).
 - ✅ **Simples Colaborador** — tela do site (`#cadastro-simples`, people.js) gravando no servidor desde 04/12/2026 (DP 04a): candidatos e colaboradores no servidor
   (CPF, WhatsApp e e-mail cifrados), abas por situação, um posto por vez com histórico; CPF repetido recusado.
+- ✅ **Parâmetros do DP** — tela do site (`dist/dp/parametros-dp.js`) desde 04/12/2026; antes era React em `/novo/parametros-dp` (apagada).
+  Valores com vigência no servidor (`dp_parametros`), histórico e Nova vigência na janela.
+- ✅ **Quadro de Lotação** (em DES › Relatórios) — tela do site (`dist/dp/quadro-lotacao.js`) desde 04/12/2026; antes React em
+  `/novo/quadro-lotacao` (apagada). Vagas previstas × colaboradores ativos por posto, tudo do servidor.
 - ✅ **Completo Colaborador C/Dependente** — tela do site (`#cadastro-completo`, 4 etapas, people.js + `dp/cadastro-completo.js`) gravando no
   servidor, cifrado, desde 04/12/2026 (DP 04b); sem pessoa escolhida, CPF já cadastrado oferece "Completar" (nunca duplica). Fotos ainda no aparelho.
 - ✅ **Cargos** — 32 de referência (`index.html:198`): nome, nome reduzido (≤15, automático), ícone,

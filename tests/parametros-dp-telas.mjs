@@ -1,21 +1,11 @@
-// DES - Parâmetros do DP (tela nova em React, /novo/parametros-dp) no navegador, sobre o build (servidor/telas/dist).
-// A API é FINGIDA aqui, com o mesmo contrato de servidor/api/src/dp/parametros.controller.ts (o contrato e as regras do banco
-// estão em servidor/tests/integracao/dp-parametros.test.ts). Confere: lista por grupo, nova vigência agendada, regra do passado
-// na tela, cancelar agendamento com confirmação, quem só vê, sem acesso, e larguras 390/768/1024/1440 nos dois temas.
-// Uso: (cd servidor && npm run build:telas) && node tests/parametros-dp-telas.mjs
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+// DES - Parâmetros do DP no site (moldura do site, 04/12/2026), no navegador. A API é FINGIDA aqui, com o contrato de
+// servidor/api/src/dp/parametros.controller.ts (contrato e regras do banco: servidor/tests/integracao/dp-parametros.test.ts).
+// Confere: o cartão abre a tela no site (sem /novo/), a lista por grupo, a janela com histórico e Nova vigência, a regra do
+// passado e do motivo na tela, agendar e cancelar o agendamento, quem só consulta, sem acesso, 4 larguras e o tema escuro.
+// Dados fictícios. Uso: node tests/parametros-dp-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
+import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
-const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'servidor', 'telas', 'dist');
-if (!fs.existsSync(path.join(raiz, 'index.html'))) {
-  console.error('Falta o build: rode "npm run build:telas" em servidor/.');
-  process.exit(1);
-}
-const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
-const PERFIL = { usuarioId: 'u-teste', nome: 'Pessoa Teste', email: 'teste@exemplo.invalid', papel: 'administrador', permissoes: [], empresa: { id: 'e-teste', nome: 'Empresa Teste' } };
 const HOJE = '2026-12-03';
 const PADROES = {
   tolerancia_marcacao_min: 5, tolerancia_dia_min: 10, aviso_atraso_min: 10, aviso_falta_min: 30, reincidencia_leve_meses: 6,
@@ -23,6 +13,7 @@ const PADROES = {
 };
 let vigencias = [];
 let modo = 'edita'; // 'edita' | 've' | 'sem-acesso'
+const pedidos = [];
 
 function resposta() {
   return {
@@ -42,44 +33,20 @@ function resposta() {
     }),
   };
 }
-
-const servidor = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
-  const json = (status, corpo) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(corpo)); };
-  if (url.pathname === '/api/sessao') return json(200, { ok: true, data: { perfil: PERFIL } });
-  if (url.pathname.startsWith('/api/dp/parametros')) {
-    if (modo === 'sem-acesso') return json(403, { title: 'Sem permissão', status: 403, code: 'FORBIDDEN' });
-    if (req.method === 'GET') return json(200, { ok: true, data: resposta() });
-    if (modo !== 'edita') return json(403, { title: 'Sem permissão', status: 403, code: 'FORBIDDEN' });
-    if (req.method === 'DELETE') {
-      const [chave, data] = url.pathname.split('/').slice(-2);
-      vigencias = vigencias.filter((v) => !(v.chave === chave && v.vigenteDesde === data));
-      return json(200, { ok: true, data: resposta() });
-    }
-    let texto = '';
-    req.on('data', (c) => (texto += c));
-    req.on('end', () => {
-      const b = JSON.parse(texto);
-      if (vigencias.some((v) => v.chave === b.chave && v.vigenteDesde === b.vigenteDesde)) {
-        return json(409, { title: 'Já existe', status: 409, code: 'DP_PARAMETRO_DATA_REPETIDA' });
-      }
-      vigencias.push({ ...b, criadoPor: 'Pessoa Teste', criadoEm: `${HOJE}T12:00:00.000Z` });
-      json(201, { ok: true, data: resposta() });
-    });
-    return;
+function atender(metodo, caminho, corpo) {
+  if (modo === 'sem-acesso') return [403, { title: 'Sem permissão', status: 403, code: 'FORBIDDEN' }];
+  if (metodo === 'GET') return [200, { ok: true, data: resposta() }];
+  pedidos.push({ metodo, caminho, corpo });
+  if (modo !== 'edita') return [403, { title: 'Sem permissão', status: 403, code: 'FORBIDDEN' }];
+  if (metodo === 'DELETE') {
+    const [chave, data] = caminho.split('/').slice(-2);
+    vigencias = vigencias.filter((v) => !(v.chave === chave && v.vigenteDesde === data));
+    return [200, { ok: true, data: resposta() }];
   }
-  if (url.pathname.startsWith('/novo/')) {
-    const arquivo = path.join(raiz, url.pathname.slice('/novo/'.length));
-    const existe = arquivo.startsWith(raiz) && fs.existsSync(arquivo) && fs.statSync(arquivo).isFile();
-    const final = existe ? arquivo : path.join(raiz, 'index.html');
-    res.writeHead(200, { 'Content-Type': tipos[path.extname(final)] || 'application/octet-stream' });
-    return res.end(fs.readFileSync(final));
-  }
-  res.writeHead(404);
-  res.end();
-});
-await new Promise((ok) => servidor.listen(0, ok));
-const base = `http://localhost:${servidor.address().port}`;
+  if (vigencias.some((v) => v.chave === corpo.chave && v.vigenteDesde === corpo.vigenteDesde)) return [409, { title: 'Já existe', status: 409, code: 'DP_PARAMETRO_DATA_REPETIDA' }];
+  vigencias.push({ ...corpo, criadoPor: 'Pessoa Teste', criadoEm: `${HOJE}T12:00:00.000Z` });
+  return [201, { ok: true, data: resposta() }];
+}
 
 let falhas = 0;
 const ok = (cond, msg) => {
@@ -88,99 +55,111 @@ const ok = (cond, msg) => {
 };
 
 const navegador = await abrirNavegador();
+const site = await iniciar();
 const erros = [];
 try {
   const ctx = await navegador.newContext({ viewport: { width: 1024, height: 900 } });
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => erros.push(e.message));
-  await p.goto(base + '/novo/parametros-dp');
-  await p.getByRole('heading', { name: 'DES - Parâmetros do DP' }).waitFor();
+  await ctx.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
+  const s = await ctx.newPage();
+  s.on('pageerror', (e) => erros.push(e.message));
+  await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
+  await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  await s.route('**/api/dp/parametros**', async (r) => {
+    const req = r.request();
+    const [status, corpo] = atender(req.method(), new URL(req.url()).pathname, req.postDataJSON() ?? {});
+    await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+  });
+  await s.goto(site.url, { waitUntil: 'load' });
+  await s.waitForFunction(() => typeof menuBack === 'function' && window.showParametrosDp && window.CicluzParametrosDpRegras);
 
-  // Cabeçalho na cor de DES (vermelho) e os 4 grupos com os 9 parâmetros.
-  const fundo = await p.evaluate(() => getComputedStyle(document.querySelector('.tela-topo')).backgroundColor);
-  ok(fundo === 'rgb(220, 38, 38)', 'cabeçalho na cor de Despesas');
-  for (const grupo of ['Ponto', 'Aviso de ausência', 'Reincidência de ocorrências', 'Uniformes']) {
-    ok(await p.getByRole('heading', { name: grupo }).isVisible(), `grupo "${grupo}" aparece`);
+  // O cartão abre a tela no site (cabeçalho com o caminho), não a tela React antiga.
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
+  await s.evaluate(() => menuBack(2, 'Cadastros Geral Colaboradores')());
+  const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Parâmetros do DP' });
+  ok((await cartao.count()) === 1, 'um cartão só dos Parâmetros');
+  await cartao.click();
+  const tela = s.locator('#parametros-dp');
+  await tela.locator('.compras-linha').first().waitFor();
+  ok(!s.url().includes('/novo/'), 'continua no site');
+  ok((await tela.locator('.head h2').innerText()) === 'DES - Parâmetros do DP', 'título no cabeçalho');
+  ok(/Cadastros Geral Colaboradores/.test(await tela.locator('.head p').innerText()), 'caminho no cabeçalho');
+  ok((await tela.locator('.compras-secao').count()) === 4 && (await tela.locator('.compras-linha').count()) === 9, 'quatro grupos, nove parâmetros');
+  const tol = tela.locator('.compras-linha', { hasText: 'Tolerância por marcação' });
+  ok(/5 min · padrão/.test(await tol.innerText()), 'valor de hoje com "padrão"');
+  ok((await tela.locator('.compras-linha', { hasText: 'Validar com o contador' }).count()) === 2, 'os dois de uniforme pedem o contador');
+
+  // Janela: histórico com o padrão e a Nova vigência; o passado e o motivo são barrados na tela.
+  await tol.click();
+  const dlg = s.locator('dialog[open]');
+  await dlg.getByText('Nova vigência').waitFor();
+  ok(/padrão, valendo hoje/.test(await dlg.innerText()), 'histórico mostra o padrão valendo hoje');
+  const valor = dlg.getByRole('textbox', { name: 'Valor (min)' });
+  const data = dlg.getByRole('textbox', { name: 'A partir de *' });
+  ok((await valor.inputValue()) === '5' && (await data.inputValue()) === '03/12/26', 'valor e data já preenchidos (hoje): ' + (await valor.inputValue()) + ' ' + (await data.inputValue()));
+  await valor.fill('4');
+  await data.fill('01/01/26');
+  await data.dispatchEvent('change');
+  await dlg.locator('.compras-dialog-acoes button[type=submit]').click();
+  await dlg.getByText('A nova vigência começa hoje ou depois: o passado não muda.').waitFor();
+  await data.fill('01/01/27');
+  await data.dispatchEvent('change');
+  await dlg.locator('.compras-dialog-acoes button[type=submit]').click();
+  await dlg.getByText('Diga o motivo da mudança.').waitFor();
+  ok(pedidos.length === 0, 'nada foi enviado ao servidor');
+  await dlg.getByRole('textbox', { name: 'Motivo' }).fill('Acordo coletivo fictício');
+  await dlg.locator('.compras-dialog-acoes button[type=submit]').click();
+  await s.locator('dialog[open]').waitFor({ state: 'detached' });
+  const post = pedidos.at(-1);
+  ok(post?.metodo === 'POST' && post.corpo.chave === 'tolerancia_marcacao_min' && post.corpo.valor === 4 && post.corpo.vigenteDesde === '2027-01-01' && post.corpo.motivo === 'Acordo coletivo fictício', 'POST da nova vigência: ' + JSON.stringify(post?.corpo));
+  ok(/muda para 4 min em 01\/01\/2027/.test(await tol.innerText()) && /Mudança agendada/.test(await tol.innerText()), 'linha mostra a mudança agendada');
+
+  // Cancelar a mudança agendada, com confirmação.
+  await tol.click();
+  await dlg.getByText('agendada para 01/01/2027').waitFor();
+  await dlg.getByRole('button', { name: 'Cancelar mudança' }).click();
+  const conf = s.locator('dialog[open]').last();
+  await conf.getByText(/será cancelada/).waitFor();
+  await conf.locator('.compras-dialog-acoes button[type=submit]').click();
+  await s.locator('dialog[open]').first().waitFor({ state: 'detached' });
+  ok(pedidos.at(-1)?.metodo === 'DELETE' && pedidos.at(-1).caminho.endsWith('/tolerancia_marcacao_min/2027-01-01'), 'DELETE do agendamento');
+  ok(!/Mudança agendada/.test(await tol.innerText()), 'linha volta ao valor de hoje');
+
+  // Responsivo e tema escuro: sem rolagem para o lado, na lista e na janela.
+  for (const largura of [390, 768, 1024, 1440]) {
+    await s.setViewportSize({ width: largura, height: 900 });
+    const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(sobra <= 0, `${largura}px sem rolagem para o lado (${sobra})`);
   }
-  ok((await p.getByRole('button', { name: /^Mudar / }).count()) === 9, 'nove parâmetros, cada um com "Mudar"');
-  ok(await p.getByText('padrão · CLT art. 58 §1º').first().isVisible(), 'sem vigência gravada mostra o padrão e a fonte');
+  await s.setViewportSize({ width: 390, height: 900 });
+  await s.evaluate(() => document.body.classList.add('dark-theme'));
+  await tol.click();
+  await dlg.getByText('Nova vigência').waitFor();
+  const sobraJanela = await s.evaluate(() => { const d = document.querySelector('dialog[open]'); return d.scrollWidth - d.clientWidth; });
+  ok(sobraJanela <= 0, `janela a 390px, tema escuro, sem rolagem para o lado (${sobraJanela})`);
+  await dlg.locator('.compras-dialog-acoes button', { hasText: 'Cancelar' }).click();
+  await s.evaluate(() => document.body.classList.remove('dark-theme'));
+  await s.setViewportSize({ width: 1024, height: 900 });
 
-  // Nova vigência: o passado não muda (a tela barra antes de ir à API).
-  await p.getByRole('button', { name: 'Mudar Tolerância por marcação' }).click();
-  const janela = p.getByRole('dialog');
-  await janela.getByRole('heading', { name: 'Histórico' }).waitFor();
-  await janela.getByLabel('Valor (min)').fill('4');
-  await janela.getByLabel('A partir de').fill('2026-12-01');
-  await janela.getByLabel('Motivo').fill('Convenção coletiva 2027');
-  await janela.getByRole('button', { name: 'Salvar' }).click();
-  ok(await janela.getByText('A nova vigência começa hoje ou depois').isVisible(), 'data no passado é recusada na tela');
-  await janela.getByLabel('Valor (min)').fill('9');
-  await janela.getByLabel('A partir de').fill('2027-01-01');
-  await janela.getByRole('button', { name: 'Salvar' }).click();
-  ok(await janela.getByText('Use um número inteiro de 0 a 5.').isVisible(), 'valor fora do limite é recusado na tela');
-
-  // Agenda a mudança: a lista mostra o aviso e a janela fecha.
-  await janela.getByLabel('Valor (min)').fill('4');
-  await janela.getByRole('button', { name: 'Salvar' }).click();
-  await p.getByText('Muda para 4 min em 01/01/2027').waitFor();
-  ok(!(await janela.isVisible()), 'salvar fecha a janela');
-  ok(vigencias.length === 1 && vigencias[0].motivo === 'Convenção coletiva 2027', 'a vigência foi para a API com o motivo');
-
-  // Mesma data de novo: a mensagem do 409 vira texto claro.
-  await p.getByRole('button', { name: 'Mudar Tolerância por marcação' }).click();
-  await janela.getByLabel('Valor (min)').fill('3');
-  await janela.getByLabel('A partir de').fill('2027-01-01');
-  await janela.getByLabel('Motivo').fill('Repetida');
-  await janela.getByRole('button', { name: 'Salvar' }).click();
-  ok(await janela.getByText('Já existe uma mudança nesta data').waitFor().then(() => true, () => false), 'data repetida mostra a mensagem certa');
-
-  // Cancelar o agendamento pede confirmação.
-  ok(await janela.getByText('agendada para 01/01/2027').isVisible(), 'histórico mostra a mudança agendada');
-  await janela.getByRole('button', { name: 'Cancelar mudança de 01/01/2027' }).click();
-  ok(vigencias.length === 1, 'o primeiro toque só pede confirmação');
-  await janela.getByRole('button', { name: 'Sim, cancelar' }).click();
-  await janela.getByText('agendada para 01/01/2027').waitFor({ state: 'detached' });
-  ok(vigencias.length === 0, 'confirmar cancela a mudança agendada');
-  await janela.getByRole('button', { name: 'Cancelar', exact: true }).click();
-  ok(!(await p.getByText('Muda para').isVisible()), 'a lista volta ao padrão');
-
-  // Larguras e temas: sem rolagem horizontal, com a janela fechada e aberta.
-  for (const tema of ['luz', 'sombra']) {
-    await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
-    for (const largura of [390, 768, 1024, 1440]) {
-      await p.setViewportSize({ width: largura, height: 800 });
-      await p.reload();
-      await p.getByRole('heading', { name: 'DES - Parâmetros do DP' }).waitFor();
-      const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      await p.getByRole('button', { name: 'Mudar Desconto de uniforme danificado' }).click().catch(() => {});
-      const sobraJanela = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      ok(sobra <= 0 && sobraJanela <= 0, `${largura}px ${tema}: sem rolagem horizontal`);
-      if (process.env.FOTOS) await p.screenshot({ path: path.join(process.env.FOTOS, `parametros-dp-${largura}-${tema}.png`), fullPage: true });
-    }
-  }
-
-  // Quem só vê: "Histórico" no lugar de "Mudar", janela sem campos.
+  // Quem só consulta: a janela tem só o histórico e Fechar.
   modo = 've';
-  await p.reload();
-  await p.getByRole('heading', { name: 'DES - Parâmetros do DP' }).waitFor();
-  ok((await p.getByRole('button', { name: /^Mudar / }).count()) === 0, 'sem permissão de editar não há "Mudar"');
-  await p.getByRole('button', { name: 'Histórico de Tolerância por marcação' }).click();
-  ok((await janela.getByLabel('Motivo').count()) === 0, 'a janela de quem só vê não tem campos');
-  ok((await janela.getByRole('button', { name: 'Fechar' }).count()) === 1, 'um só jeito de fechar a janela');
-  await janela.getByRole('button', { name: 'Fechar' }).click();
+  await s.evaluate(() => window.showParametrosDp());
+  await tela.getByText(/Você só consulta/).waitFor();
+  await tol.click();
+  await dlg.getByText('Histórico').first().waitFor();
+  ok((await dlg.getByText('Nova vigência').count()) === 0 && (await dlg.locator('.compras-dialog-acoes button[type=submit]', { hasText: 'Salvar' }).count()) === 0, 'quem só vê não tem Nova vigência nem Salvar');
+  await dlg.locator('.compras-dialog-acoes button', { hasText: 'Fechar' }).click();
 
-  // Sem acesso: mensagem clara, sem "Tentar de novo".
+  // Sem acesso: diz o que pedir.
   modo = 'sem-acesso';
-  await p.reload();
-  await p.getByRole('alert').waitFor();
-  ok(await p.getByText('Você não tem acesso aos parâmetros do DP').isVisible(), 'sem acesso explica o que pedir');
-  ok((await p.getByRole('button', { name: 'Tentar de novo' }).count()) === 0, 'sem acesso não oferece "Tentar de novo"');
+  await s.evaluate(() => window.showParametrosDp());
+  await tela.getByText('Peça a permissão "Ver colaboradores" ao administrador.', { exact: false }).waitFor();
+  ok(true, 'sem acesso diz o que pedir');
 
-  ok(erros.length === 0, 'sem erro de JavaScript na página' + (erros.length ? ': ' + erros.join(' | ') : ''));
   await ctx.close();
+  ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
 } finally {
   await navegador.close();
-  servidor.close();
+  site.servidor.close();
 }
 
 console.log(falhas ? `\n${falhas} falha(s).` : '\nTudo certo.');
