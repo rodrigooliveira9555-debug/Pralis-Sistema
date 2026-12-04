@@ -19,6 +19,7 @@ import {
   bensComVinculosPendentes,
   donoDoNumero,
   equipamentosQueUsam,
+  fichasQueUsam,
   produtosQueVendemNo,
   excluirComVersao,
   gravarDados,
@@ -155,6 +156,12 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
     if (usam.length) {
       const nomes = usam.slice(0, 3).map((u) => u.nome).join(", ") + (usam.length > 3 ? "…" : "");
       throw conflito(`Este utensílio entra em: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { equipamentos: usam.map((u) => u.id) });
+    }
+    // RI03: o que uma Ficha usa não se exclui (antes o banco barrava com "um vínculo mudou ao mesmo tempo").
+    const fichas = await fichasQueUsam(tx, empresaId, id);
+    if (fichas.length) {
+      const nomes = fichas.slice(0, 3).map((p) => p.nome).join(", ") + (fichas.length > 3 ? "…" : "");
+      throw conflito(`Este bem é usado na Ficha do Produto de: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { produtos: fichas.map((p) => p.id) });
     }
     const vendem = await produtosQueVendemNo(tx, empresaId, id);
     if (vendem.length) {

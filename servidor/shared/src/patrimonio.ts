@@ -72,7 +72,8 @@ export const tipoProcessoSchema = z.object({
   ativo: z.boolean().default(true)
 });
 export type TipoProcessoEntrada = z.infer<typeof tipoProcessoSchema>;
-export type TipoProcesso = { id: string; nome: string; ativo: boolean; usos: number };
+/** usos = equipamentos que fazem o processo; fichas = produtos cuja Ficha diz que fica pronto por ele (RI03). */
+export type TipoProcesso = { id: string; nome: string; ativo: boolean; usos: number; fichas: number };
 
 export type ResumoPatrimonio = { bens: BemResposta[]; tiposProcesso: TipoProcesso[] };
 

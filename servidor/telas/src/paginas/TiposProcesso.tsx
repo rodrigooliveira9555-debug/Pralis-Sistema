@@ -18,6 +18,7 @@ export function TiposProcesso() {
   const [editando, setEditando] = useState<{ id: string; nome: string } | null>(null);
   const [aviso, setAviso] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [confirmando, setConfirmando] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -79,6 +80,16 @@ export function TiposProcesso() {
   }
 
   function alternar(tipo: TipoProcesso) {
+    // RI03: inativar o que uma Ficha usa avisa antes (as fichas terão de ser revistas) e pede o segundo clique.
+    if (tipo.ativo && tipo.fichas > 0 && confirmando !== tipo.id) {
+      setConfirmando(tipo.id);
+      setAviso({
+        tipo: "erro",
+        texto: `${tipo.nome} está em ${tipo.fichas === 1 ? "1 Ficha do Produto" : `${tipo.fichas} Fichas do Produto`}. Inativado, elas terão de escolher outro processo ao serem editadas. Clique em Inativar de novo para confirmar.`,
+      });
+      return;
+    }
+    setConfirmando(null);
     const corpo = { nome: tipo.nome, ativo: !tipo.ativo };
     void executar(
       () => chamarApi(`/patrimonio/tipos-processo/${tipo.id}`, { metodo: "PUT", corpo }),
@@ -149,6 +160,7 @@ export function TiposProcesso() {
                   <small>
                     {t.ativo ? "Ativo" : "Inativo"} ·{" "}
                     {t.usos === 0 ? "nenhum equipamento" : t.usos === 1 ? "1 equipamento" : `${t.usos} equipamentos`}
+                    {t.fichas ? ` · ${t.fichas === 1 ? "1 ficha" : `${t.fichas} fichas`}` : ""}
                   </small>
                 </div>
               )}

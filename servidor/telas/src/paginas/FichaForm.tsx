@@ -128,7 +128,10 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
   const utensilios =
     r.montagem || continuo
       ? []
-      : Object.entries(r.utensilios).map(([utensilioId, q]) => ({ utensilioId, quantidade: lerNumero(q) ?? 0 }));
+      : Object.entries(r.utensilios)
+          // Utensílio que saiu do equipamento no Patrimônio (RI04) não vai: a tela avisa para revisar.
+          .filter(([utensilioId]) => !eq || eq.utensilios.some((u) => u.id === utensilioId))
+          .map(([utensilioId, q]) => ({ utensilioId, quantidade: lerNumero(q) ?? 0 }));
   const padrao = utensilios.find((u) => u.utensilioId === r.utensilioPadraoId);
   const final = r.papel === "final";
   return {
@@ -207,14 +210,41 @@ function errosDe(r: Rascunho, op: OpcoesFicha | null): Record<string, string> {
       if (!erros[k]) erros[k] = i.message;
     }
   // Utensílio marcado sem a quantidade (o contrato só vê o número).
-  for (const [, q] of Object.entries(r.utensilios))
-    if (!r.montagem && !((lerNumero(q) ?? 0) > 0))
+  const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId);
+  for (const [id, q] of Object.entries(r.utensilios))
+    if (!r.montagem && (!eq || eq.utensilios.some((u) => u.id === id)) && !((lerNumero(q) ?? 0) > 0))
       erros["utensilios"] = "Informe quanto cabe em cada utensílio marcado";
   return erros;
 }
 
+// RI01: sair para criar o que falta (estoque de horário, tipo de processo) ou abrir outra tela não perde o que foi digitado. O
+// rascunho fica só nesta aba (sessionStorage), até salvar ou descartar; não é dado do sistema.
+const chaveRascunho = (produtoId: string | null) => "cicluz-ficha-rascunho:" + (produtoId ?? "nova");
+function lerRascunho(produtoId: string | null): { r: Rascunho; etapa: number } | null {
+  try {
+    const t = sessionStorage.getItem(chaveRascunho(produtoId));
+    return t ? (JSON.parse(t) as { r: Rascunho; etapa: number }) : null;
+  } catch {
+    return null;
+  }
+}
+function gravarRascunho(produtoId: string | null, valor: { r: Rascunho; etapa: number } | null) {
+  try {
+    if (valor) sessionStorage.setItem(chaveRascunho(produtoId), JSON.stringify(valor));
+    else sessionStorage.removeItem(chaveRascunho(produtoId));
+  } catch {
+    // Aba sem armazenamento (modo privado): segue sem rascunho.
+  }
+}
+
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta" };
-type Salvo = { produtoId: string; codigoInterno: string; nome: string; papel: "final" | "base" };
+type Salvo = {
+  produtoId: string;
+  codigoInterno: string;
+  nome: string;
+  papel: "final" | "base";
+  situacao: "pendente" | "completa";
+};
 
 export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
@@ -228,6 +258,14 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const [erroServidor, setErroServidor] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState<Salvo | null>(null);
+  const [inicial, setInicial] = useState<Rascunho | null>(null);
+  const [recuperado, setRecuperado] = useState(false);
+
+  // Guarda o rascunho enquanto difere do que está salvo; igual ao salvo, apaga.
+  useEffect(() => {
+    if (carga.situacao !== "pronta" || salvo || !inicial) return;
+    gravarRascunho(produtoId, JSON.stringify(r) === JSON.stringify(inicial) ? null : { r, etapa });
+  }, [r, etapa, carga.situacao, salvo, inicial, produtoId]);
 
   useEffect(() => {
     let ativo = true;
@@ -240,10 +278,15 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
         if (!ativo) return;
         setOp(opcoes);
         setEstoques(eh);
-        if (ficha) {
-          setR(deFicha(ficha.ficha));
-          setVersoes({ produto: ficha.produto.versao, regra: ficha.versaoRegra });
-        } else setR(vazio(opcoes.marcaPadrao));
+        const doServidor = ficha ? deFicha(ficha.ficha) : vazio(opcoes.marcaPadrao);
+        if (ficha) setVersoes({ produto: ficha.produto.versao, regra: ficha.versaoRegra });
+        setInicial(doServidor);
+        const rascunho = lerRascunho(produtoId);
+        if (rascunho && JSON.stringify(rascunho.r) !== JSON.stringify(doServidor)) {
+          setR(rascunho.r);
+          setEtapa(rascunho.etapa);
+          setRecuperado(true);
+        } else setR(doServidor);
         setCarga({ situacao: "pronta" });
       })
       .catch(
@@ -295,11 +338,13 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               corpo: { ficha, versaoProduto: versoes.produto, versaoRegra: versoes.regra },
             })
           : await chamarApi<FichaResposta>("/fichas", { metodo: "POST", corpo: ficha });
+      gravarRascunho(produtoId, null);
       setSalvo({
         produtoId: resposta.produto.id,
         codigoInterno: resposta.produto.codigoInterno,
         nome: resposta.produto.nome,
         papel: resposta.produto.papel,
+        situacao: resposta.produto.situacaoFicha,
       });
       setVersoes({ produto: resposta.produto.versao, regra: resposta.versaoRegra });
     } catch (e) {
@@ -332,13 +377,15 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
     return (
       <Tela origem="mercadorias" titulo={titulo} subtitulo={salvo.nome} voltarPara={voltarPara}>
         <p className="aviso aviso-ok" role="status">
-          Etapa 1 salva. {salvo.nome} (código {salvo.codigoInterno}) está no cadastro de produtos com a ficha pendente:
-          só gera ordem de produção quando o processo produtivo (Etapa 5) estiver completo.
+          Etapa 1 salva. {salvo.nome} (código {salvo.codigoInterno}) está no cadastro de produtos
+          {salvo.situacao === "completa"
+            ? " com a ficha completa: já pode ser pedido à produção."
+            : " com a ficha pendente: só gera ordem de produção quando a ficha técnica (processo produtivo) estiver feita."}
         </p>
         <div className="botoes">
           <a
             className="botao botao-cheio"
-            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?volta=${encodeURIComponent("/novo/fichas")}`}
+            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?volta=${encodeURIComponent(voltaDaFicha())}`}
           >
             Continuar: {etapasSeguintes}
           </a>
@@ -372,6 +419,14 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const prontos = equipamentosDoProcesso.filter((e) => !e.faltas.length);
   const pendentes = equipamentosDoProcesso.filter((e) => e.faltas.length);
   const base = op.bases.find((b) => b.id === r.baseProdutoId);
+  // RI04: o que a ficha usa e não está mais no Patrimônio (inativado, ficou pendente ou o utensílio saiu do equipamento).
+  const revisar: string[] = [];
+  if (!r.montagem && r.processoId && !op.tiposProcesso.some((t) => t.id === r.processoId))
+    revisar.push("o processo escolhido foi inativado");
+  if (!r.montagem && r.equipamentoId && !eq) revisar.push("o equipamento escolhido foi inativado ou excluído");
+  if (eq?.faltas.length) revisar.push(`o equipamento ${eq.nome} ficou pendente (falta ${eq.faltas.join(", ")})`);
+  const sairam = eq ? Object.keys(r.utensilios).filter((id) => !eq.utensilios.some((u) => u.id === id)).length : 0;
+  if (sairam) revisar.push(sairam === 1 ? "um utensílio saiu do equipamento" : `${sairam} utensílios saíram do equipamento`);
 
   return (
     <Tela
@@ -424,6 +479,28 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           {erroServidor}
         </p>
       ) : null}
+      {recuperado ? (
+        <p className="aviso" role="status">
+          Voltamos com o que você tinha digitado e ainda não salvou.{" "}
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              if (inicial) setR(inicial);
+              setEtapa(0);
+              setRecuperado(false);
+              gravarRascunho(produtoId, null);
+            }}
+          >
+            Descartar e voltar ao que está salvo
+          </button>
+        </p>
+      ) : null}
+      {revisar.length ? (
+        <p className="aviso aviso-erro" role="alert">
+          O Patrimônio mudou depois que esta ficha foi salva: {revisar.join("; ")}. Revise a etapa Como fica pronto.
+        </p>
+      ) : null}
       {barrados.length ? (
         <p className="aviso aviso-erro" role="alert">
           Para seguir, corrija o que está marcado nesta etapa.{semCampo.length ? " " + semCampo.join("; ") + "." : ""}
@@ -436,7 +513,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           <Campo
             rotulo="Qual o nome do produto?"
             aviso={avisoNome || aviso("nome")}
-            dica="Só o nome, sem peso nem unidade."
+            dica="Só o nome, sem peso nem unidade: o peso (ex.: 50 g) vai na quantidade do cadastro do produto e entra na descrição."
           >
             {(p) => (
               <input
@@ -494,9 +571,9 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           {op.tiposProcesso.length === 0 ? (
             <p className="aviso" role="alert">
               Nenhum tipo de processo cadastrado.{" "}
-              <button type="button" className="link" onClick={() => irPara("tipos-processo")}>
+              <a className="link" href={`/novo/tipos-processo?volta=${encodeURIComponent(aqui())}`}>
                 Cadastrar tipos de processo
-              </button>
+              </a>
             </p>
           ) : null}
           <EscolhaUnica
@@ -856,7 +933,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                               rotulo={`Quantidade fixa diária em ${e.nome}`}
                               dica={
                                 e.forma === "automatico"
-                                  ? "Obrigatória: vai sozinha todo dia. Respeita o mínimo e os múltiplos."
+                                  ? "Obrigatória no estoque automático (pedido fixo diário). Respeita o mínimo e os múltiplos."
                                   : "Opcional no estoque manual."
                               }
                             >
@@ -905,7 +982,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               )}
               <a
                 className="link"
-                href={`/novo/estoques-horario?volta=${encodeURIComponent(window.location.pathname + window.location.search)}`}
+                href={`/novo/estoques-horario?volta=${encodeURIComponent(aqui())}`}
               >
                 Cadastrar estoque de horário
               </a>
@@ -974,6 +1051,14 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
     </Tela>
   );
 }
+
+/** Para onde o cadastro volta depois do "Continuar": a lista de fichas, levando junto a volta ao site (se veio do site). */
+function voltaDaFicha(): string {
+  const volta = new URLSearchParams(window.location.search).get("volta");
+  return "/novo/fichas" + (volta && !volta.startsWith("/novo/") ? "?volta=" + encodeURIComponent(volta) : "");
+}
+/** Esta tela, para a outra tela nova voltar a ela (o rascunho fica guardado na aba). */
+const aqui = () => window.location.pathname + window.location.search;
 
 /** Máscara HH:MM enquanto digita (só números; os dois pontos entram sozinhos). */
 function hhmm(texto: string): string {
