@@ -109,47 +109,6 @@ export const mascararCpf = (cpf: string) => {
   return d.length === 11 ? `•••.${d.slice(3, 6)}.${d.slice(6, 9)}-••` : "—";
 };
 
-export const formatarCpf = (cpf: string) => {
-  const d = soDigitos(cpf).slice(0, 11);
-  return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
-};
-
-export const formatarWhatsapp = (v: string) => {
-  const d = soDigitos(v).slice(0, 11);
-  if (d.length <= 2) return d;
-  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  const meio = d.length === 11 ? 7 : 6;
-  return `(${d.slice(0, 2)}) ${d.slice(2, meio)}-${d.slice(meio)}`;
-};
-
-export const ROTULO_CONTRATACAO: Record<string, string> = { clt: "CLT", prestador: "Prestador" };
-export const ROTULO_PAGAMENTO: Record<string, string> = {
-  mensalista: "Mensalista",
-  horista: "Horista",
-  parcial: "Tempo parcial",
-  intermitente: "Intermitente",
-  hora: "Por hora",
-  dia: "Por dia",
-  mes: "Por mês",
-  servico: "Por serviço"
-};
-
-// O que vem do posto e o que falta, sem inventar valor (aceite do bloco 04: "vincular a um posto mostra o que falta").
-export type ItemHerdado = { rotulo: string; valor: string | null; falta: string | null };
-
-export function herdadoDoPosto(vinculo: PostoDoColaborador | null): ItemHerdado[] {
-  if (!vinculo) return [{ rotulo: "Posto", valor: null, falta: "Sem posto: escolha a vaga para herdar cargo, lugar e horário." }];
-  const p = vinculo.posto;
-  if (!p) return [{ rotulo: "Posto", valor: null, falta: "O posto saiu do Organograma. Escolha outro." }];
-  return [
-    { rotulo: "Cargo", valor: p.cargoNome, falta: p.cargoNome ? null : "Cargo fora do cadastro de cargos." },
-    { rotulo: "Lugar", valor: vinculo.localNome, falta: vinculo.localNome ? null : "Lugar fora do organograma." },
-    { rotulo: "Horário", valor: p.horarioNome, falta: p.horarioNome ? null : "Posto sem horário: defina em Editar cargo, no Organograma." },
-    { rotulo: "Contratação", valor: ROTULO_CONTRATACAO[p.contratacao] ?? p.contratacao, falta: null },
-    { rotulo: "Pagamento", valor: ROTULO_PAGAMENTO[p.pagamento] ?? p.pagamento, falta: null }
-  ];
-}
-
 // Um dia antes (AAAA-MM-DD), para encerrar o posto anterior.
 export function diaAnterior(dia: string) {
   const d = new Date(`${dia}T12:00:00Z`);
