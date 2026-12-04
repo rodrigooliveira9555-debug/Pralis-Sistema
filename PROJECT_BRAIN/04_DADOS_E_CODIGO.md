@@ -448,25 +448,24 @@ estavam em `cicluz-jornadas-v1` ficam lá congelados, como cópia. No servidor, 
 exemplo `hr-exemplo-*` têm o mesmo id em todo aparelho (o primeiro que subir vale para todos).
 
 ## Cadastro de cargos (03/12/2026, DP bloco 03d)
-A tela React **DES - Cargos C/Salários** (`/novo/cargos`) grava nos mesmos documentos que o site lê em `jobsCurrent()`: `cicluz-cargos-v1`
-(cargos cadastrados, chave `local:<posição>`) e `cicluz-cargos-referencia-v1` (`{ "<i>": { data, deleted } }` por cima do catálogo de 32,
-chave `ref:<i>`), pelo `PUT /api/documentos` com a versão lida (409 = outro aparelho gravou antes). O catálogo sai de
-`db/dados/cargos-referencia.json` por `GET /api/dp/cargos-referencia` (com login). Sem migration. Regras puras em `shared/src/dp/cargos.ts`
-(`Cargos`), testadas em `tests/unidade/dp-cargos.test.ts`; só a tela as aplica, porque o documento é livre.
+A tela de sempre do site, **DES - Cargos C/Salários** (`#jobs-view`; o desenho não muda, regra do Marco de 04/12/2026), grava nos mesmos
+documentos que o site lê em `jobsCurrent()`: `cicluz-cargos-v1` (cargos cadastrados, chave `local:<posição>`) e `cicluz-cargos-referencia-v1`
+(`{ "<i>": { data, deleted } }` por cima do catálogo de 32 embutido no `index.html`, chave `ref:<i>`), pela sincronização de documentos do site.
+Sem migration. Regras puras em `shared/src/dp/cargos.ts` (`Cargos`), usadas pela tela na cópia gerada `dist/dp/cargos-regras.js` e testadas em
+`tests/unidade/dp-cargos.test.ts` (que também confere a cópia); só a tela as aplica, porque o documento é livre.
 - **A posição é a chave do salário** (`cicluz-salarios-vigencias-v1` guarda `key: "local:N"` + nome). Por isso (decisão do Marco, 03/12/2026):
   cargo novo vai para o **fim** do array e **excluir vira desativar** (`inativo: true` no cadastrado; `deleted: true` no de referência). Antes,
   o cargo novo entrava no começo (`unshift`) e a exclusão tirava do meio (`splice`): os dois deslocavam a chave dos outros e o salário se perdia.
 - Desativado fica no documento e sai de `jobsCurrent()` (site) e de `/api/cargos` (projeção `estrutura`, que agora pula `inativo` sem mudar as
   chaves). Postos e pessoas ligam pelo id do cargo (UUID ou `ref:N`), não pela posição.
-- Nome repetido entre os ativos é recusado (Pessoas e Horas extras escolhem o cargo pelo nome). A tela não mexe no `valor`/`ano` da ficha
-  (salário de referência antigo); o salário vigente vem só da Atualização Salários.
+- Nome repetido entre os ativos é recusado (Pessoas e Horas extras escolhem o cargo pelo nome); inativo pode repetir e só conta ao reativar.
+  O `valor`/`ano` da ficha (salário de referência antigo) continua no formulário de sempre; o salário vigente vem da Atualização Salários.
 - **Atenção (já existia):** os documentos de cargos são lidos por qualquer conta e trazem o `valor` da ficha; o catálogo de referência também.
 
 ## Reajuste coletivo de salários (03/12/2026, DP bloco 03c)
-A tela React **DES - Atualização Salários Dissídio Coletivo** (`/novo/reajuste-salarios`) grava no mesmo documento de sempre,
-`cicluz-salarios-vigencias-v1` (`[{ start, note, values: [{ key, nome, valor }] }]`), pelo `PUT /api/documentos` com a versão lida (409 = outro
-aparelho gravou antes). Sem migration: a projeção `salarios` continua montando `salarios_vigencias`/`salarios_valores` e o site continua lendo o
-salário vigente do documento (`salaryAsOf`). Regras puras em `shared/src/dp/reajuste.ts` (`ReajusteSalarios`); só a tela as aplica, porque o
+A tela de sempre do site, **DES - Atualização Salários Dissídio Coletivo** (`#salary-view`), grava no mesmo documento de sempre,
+`cicluz-salarios-vigencias-v1` (`[{ start, note, values: [{ key, nome, valor }] }]`), pela sincronização de documentos do site. Sem migration: a projeção `salarios` continua montando `salarios_vigencias`/`salarios_valores` e o site continua lendo o
+salário vigente do documento (`salaryAsOf`). Regras puras em `shared/src/dp/reajuste.ts` (`ReajusteSalarios`), usadas pela tela na cópia gerada `dist/dp/reajuste-regras.js`; só a tela as aplica, porque o
 documento é livre (o histórico de versões do documento guarda quem gravou e quando). **Nome do cargo:** o site grava o nome formatado
 (`formatSystemName`: "FAXINEIRO" → "Faxineiro"); a cópia em TypeScript é `formatarNomeSistema` (`shared/src/nome-sistema.ts`, conferida contra a do
 site em `tests/unidade/dp-reajuste.test.ts`). **Correção:** `GET /api/salarios/vigentes` comparava o nome cru da tabela `cargos` e não achava o

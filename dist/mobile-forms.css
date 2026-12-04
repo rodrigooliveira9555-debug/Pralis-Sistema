@@ -2,7 +2,7 @@
 @media(max-width:1024px){
  html{scroll-padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));-webkit-text-size-adjust:100%;text-size-adjust:100%}
  body .main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
- body :is(#sector-view,.view,dialog,.modal) :is(input:where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):where(:not([type=hidden])):where(:not([type=button])):where(:not([type=submit])),select,textarea){scroll-margin-block:24px}
+ body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) :is(input:where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):where(:not([type=hidden])):where(:not([type=button])):where(:not([type=submit])),select,textarea){scroll-margin-block:24px}
  body :is(.view,dialog,.modal) :is(.form-actions,.foot,.confirm-actions,.icon-empty-actions),body :is(form,.account-editor)>.actions{gap:12px;flex-wrap:wrap;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));min-width:0}
  body :is(.view,dialog,.modal) :is(.form-actions,.foot,.confirm-actions,.icon-empty-actions) button,body :is(form,.account-editor)>.actions button{min-height:44px}
  body dialog{box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
@@ -12,9 +12,9 @@
  body .job-inline-search input{width:100%;min-width:0;flex:1 1 120px}
 }
 /* Circular badges must not shrink into ovals in narrow flex rows. */
-body :is(.icon-choice,.account-icon-dot,.shortcut-circle,.location-icon,.location-add,.sector-icon,.card-inherited-icon,.config-inherit-icon,.icon-live-badge,.menu-icon-circle,.money-icon){--circle-size:32px;box-sizing:border-box!important;aspect-ratio:1/1;flex:0 0 var(--circle-size)!important;width:var(--circle-size)!important;min-width:var(--circle-size)!important;max-width:var(--circle-size)!important;height:var(--circle-size)!important;min-height:var(--circle-size)!important;max-height:var(--circle-size)!important;border-radius:var(--icon-radius,50%)!important;align-self:center}
+body :is(.icon-choice,.account-icon-dot,.shortcut-circle,.location-icon,.location-add,.sector-icon,.card-inherited-icon,.config-inherit-icon,.icon-live-badge,.job-icon,.menu-icon-circle,.money-icon){--circle-size:32px;box-sizing:border-box!important;aspect-ratio:1/1;flex:0 0 var(--circle-size)!important;width:var(--circle-size)!important;min-width:var(--circle-size)!important;max-width:var(--circle-size)!important;height:var(--circle-size)!important;min-height:var(--circle-size)!important;max-height:var(--circle-size)!important;border-radius:var(--icon-radius,50%)!important;align-self:center}
 /* Row icons (list rows and main menu items) are rounded squares; every other circle keeps 50%. */
-body :is(.record,.account-list-row,.location-row) :is(.card-inherited-icon,.location-icon){--icon-radius:var(--row-icon-radius,26%)}
+body :is(.record,.account-list-row,.location-row,.job-item,.salary-row) :is(.card-inherited-icon,.location-icon,.job-icon){--icon-radius:var(--row-icon-radius,26%)}
 body .side :is(.money-icon,.menu-icon-circle){--icon-radius:var(--row-icon-radius,26%)}
 body :is(.identity-pick,.location-sigla-field,.icon-live-preview) :is(.icon-choice,.account-icon-dot,.icon-live-badge){--icon-radius:var(--row-icon-radius,26%)}
 body :is(.menu-icon-circle,.money-icon,.config-inherit-icon){--circle-size:38px}
@@ -25,9 +25,9 @@ body :is(.location-icon,.card-inherited-icon){--circle-size:30px}
 @media(max-width:600px){
  body .main,body .view,body .view>.panel,body .view>.panel>.content{min-width:0;max-width:100%;box-sizing:border-box}
  body .view>.panel>.content{overflow-x:hidden}
- body :is(.view,dialog,.modal) :is(.form-fields,.form-demo form,.account-editor,.location-dialog form){grid-template-columns:minmax(0,1fr)!important}
- body :is(.view,dialog,.modal) :is(.form-fields,.account-editor)>*{min-width:0;max-width:100%;box-sizing:border-box;grid-column:1/-1!important}
- body :is(.view,dialog,.modal) :is(.form-fields,.account-editor)>label{grid-column:1/-1!important}
+ body :is(.view,dialog,.modal) :is(.form-fields,.form-demo form,.account-editor,#job-form,.location-dialog form){grid-template-columns:minmax(0,1fr)!important}
+ body :is(.view,dialog,.modal) :is(.form-fields,.account-editor,#job-form)>*{min-width:0;max-width:100%;box-sizing:border-box;grid-column:1/-1!important}
+ body :is(.view,dialog,.modal) :is(.form-fields,.account-editor,#job-form)>label{grid-column:1/-1!important}
  body .view>.panel>.head>.fixed-header-tools{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
  body .view .head .fixed-header-tools .header-query-controls,
  body .view .head .fixed-header-tools .header-query-controls:has(input.header-search-open):has(select:not([hidden])),
@@ -47,7 +47,7 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
 @media(max-width:1024px){
  body .main,body .view,body .view>.panel,body .view>.panel>.content{min-width:0;max-width:100%;box-sizing:border-box}
  body .view>.panel>.content{overflow-x:hidden}
- body :is(.form-demo,.form-fields,.form-step,.dep-card,.account-editor){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+ body :is(.form-demo,.form-fields,.form-step,.dep-card,.account-editor,#job-form){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
  body :is(.form-demo,.form-step,.dep-card) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
  body :is(.view,dialog,.modal){overscroll-behavior-x:none}
 }

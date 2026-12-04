@@ -1,6 +1,6 @@
 /* Single role-based type and form scale. Edit these tokens, not individual screens. */
 :root{--margem-lateral:14px;--ui-font:Montserrat,system-ui,sans-serif;--ui-header-icon-diameter:30px;--ui-header-icon-inset:4.5px;--ui-title:16px;--ui-title-line:20px;--ui-subtitle:11px;--ui-subtitle-line:14px;--ui-text:14px;--ui-input-size:14px;--ui-text-line:18px;--ui-note:11px;--ui-field-height:42px;--ui-field-radius:8px;--row-icon-radius:26%;--row-action-size:32px;--row-action-gap:6px;--ui-title-weight:600;--ui-section-title:14px;--ui-section-title-line:20px;--ui-section-title-weight:600;--ui-header-tint:14%;--ui-border-tint:25%;--ui-hover-tint:8%;--ui-focus-tint:14%;--acao-largura:128px;--acao-circulo:28px;--acao-respiro:5px;--divisao-inicio:56px}
-body .view>.panel>.head h2,body #sector-view .panel>.head h2{font-family:var(--ui-font)!important;font-size:var(--ui-title)!important;font-weight:var(--ui-title-weight)!important;line-height:var(--ui-title-line)!important;letter-spacing:normal!important}
+body .view>.panel>.head h2,body #sector-view .panel>.head h2,body #jobs-view .panel>.head h2,body #salary-view .panel>.head h2{font-family:var(--ui-font)!important;font-size:var(--ui-title)!important;font-weight:var(--ui-title-weight)!important;line-height:var(--ui-title-line)!important;letter-spacing:normal!important}
 body .view>.panel>.head p{font-family:var(--ui-font)!important;font-size:var(--ui-subtitle)!important;font-weight:400!important;line-height:var(--ui-subtitle-line)!important;letter-spacing:normal!important}
 body .view .form-fields,body .view .form-demo .content,body .view .account-editor,body .location-dialog form{font-family:var(--ui-font);font-size:var(--ui-text);line-height:var(--ui-text-line)}
 body .view .form-fields label,body .view .form-demo label,body .view .account-editor label,body .location-dialog label{font:400 var(--ui-text)/var(--ui-text-line) var(--ui-font)!important;letter-spacing:normal!important}
@@ -12,9 +12,9 @@ body #sector-view .record>b,body .view .record.section-card>b{font-family:var(--
 /* Headings share the neutral ink of the principal menu. */
 :root{--ui-purple-title:#4b2679;--ui-purple-subtitle:#785c9b}
 .view{--panel-text:var(--ui-purple-title)}
-body .view>.panel>.head h2,body #sector-view .panel>.head h2{color:var(--navigation-ink)!important}
+body .view>.panel>.head h2,body #sector-view .panel>.head h2,body #jobs-view .panel>.head h2,body #salary-view .panel>.head h2,body #job-edit .panel>.head h2{color:var(--navigation-ink)!important}
 body .view>.panel>.head p{color:var(--navigation-ink)!important}
-body.dark-theme .view>.panel>.head h2,body.dark-theme #sector-view .panel>.head h2{color:var(--navigation-ink)!important}
+body.dark-theme .view>.panel>.head h2,body.dark-theme #sector-view .panel>.head h2,body.dark-theme #jobs-view .panel>.head h2,body.dark-theme #salary-view .panel>.head h2,body.dark-theme #job-edit .panel>.head h2{color:var(--navigation-ink)!important}
 body.dark-theme .view>.panel>.head p{color:var(--navigation-ink)!important}
 
 /* Canonical controls: includes legacy views, dynamic editors, dialogs and queries. */
@@ -27,15 +27,15 @@ body.dark-theme{--ui-situacao-ok:#4ade80;--ui-situacao-atencao:#fbbf24;--ui-situ
 body.dark-theme{--ui-label-color:#d4d4d8;--ui-input-color:#f4f4f5;--ui-placeholder:#a1a1aa;--ui-control-bg:#24232b;--ui-border-base:#62626b;--ui-border-tema:#62626b;--ui-focus-ring:24%}
 body :is(.view,dialog,.modal){--ui-control-accent:var(--navigation-ink,#a2a0aa)}
 
-body :is(#sector-view,.view,dialog,.modal) label{font:var(--ui-label-weight) var(--ui-label)/var(--ui-label-line,18px) var(--ui-font)!important;color:var(--ui-label-color)!important;letter-spacing:normal!important}
-body :is(#sector-view,.view,dialog,.modal) :is(input:where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):where(:not([type=hidden])):where(:not([type=button])):where(:not([type=submit])),select,textarea){--ui-control-accent:var(--navigation-ink,#a2a0aa);box-sizing:border-box!important;min-width:0;font:400 var(--ui-input-size)/20px var(--ui-font)!important;letter-spacing:normal!important;color:var(--ui-input-color)!important;background:var(--ui-control-bg)!important;border:1px solid var(--ui-border-base)!important;border-radius:var(--ui-field-radius)!important;padding:10px var(--ui-field-padding-right,12px) 10px var(--ui-field-padding-left,12px)!important;box-shadow:none!important;outline:none!important;transition:border-color .15s,box-shadow .15s}
-body :is(#sector-view,.view,dialog,.modal) :is(input:where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):where(:not([type=hidden])):where(:not([type=button])):where(:not([type=submit])),select){height:var(--ui-field-height)!important;min-height:var(--ui-field-height)!important}
-body :is(#sector-view,.view,dialog,.modal) textarea{min-height:84px!important;resize:vertical}
-body :is(#sector-view,.view,dialog,.modal) :is(input,textarea)::placeholder{font:inherit!important;color:var(--ui-placeholder)!important;opacity:1}
-body :is(#sector-view,.view,dialog,.modal) :is(input,select,textarea):where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):hover:where(:not(:disabled)){border-color:color-mix(in srgb,var(--ui-control-accent) 50%,var(--ui-border-base))!important}
-body :is(#sector-view,.view,dialog,.modal) :is(input,select,textarea):where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):focus{border-color:var(--ui-control-accent)!important;outline:none!important;box-shadow:var(--ui-focus-shadow,0 0 0 3px color-mix(in srgb,var(--ui-control-accent) var(--ui-focus-ring),transparent))!important}
-body :is(#sector-view,.view,dialog,.modal) :is(input,select,textarea):disabled{opacity:.6;cursor:not-allowed}
-body :is(#sector-view,.view,dialog,.modal) :is(input,select,textarea)[aria-invalid=true]{border-color:var(--menu-accent,#ef4444)!important}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) label{font:var(--ui-label-weight) var(--ui-label)/var(--ui-label-line,18px) var(--ui-font)!important;color:var(--ui-label-color)!important;letter-spacing:normal!important}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) :is(input:where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):where(:not([type=hidden])):where(:not([type=button])):where(:not([type=submit])),select,textarea){--ui-control-accent:var(--navigation-ink,#a2a0aa);box-sizing:border-box!important;min-width:0;font:400 var(--ui-input-size)/20px var(--ui-font)!important;letter-spacing:normal!important;color:var(--ui-input-color)!important;background:var(--ui-control-bg)!important;border:1px solid var(--ui-border-base)!important;border-radius:var(--ui-field-radius)!important;padding:10px var(--ui-field-padding-right,12px) 10px var(--ui-field-padding-left,12px)!important;box-shadow:none!important;outline:none!important;transition:border-color .15s,box-shadow .15s}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) :is(input:where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):where(:not([type=hidden])):where(:not([type=button])):where(:not([type=submit])),select){height:var(--ui-field-height)!important;min-height:var(--ui-field-height)!important}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) textarea{min-height:84px!important;resize:vertical}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) :is(input,textarea)::placeholder{font:inherit!important;color:var(--ui-placeholder)!important;opacity:1}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) :is(input,select,textarea):where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):hover:where(:not(:disabled)){border-color:color-mix(in srgb,var(--ui-control-accent) 50%,var(--ui-border-base))!important}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) :is(input,select,textarea):where(:not([type=checkbox])):where(:not([type=radio])):where(:not([type=color])):where(:not([type=range])):focus{border-color:var(--ui-control-accent)!important;outline:none!important;box-shadow:var(--ui-focus-shadow,0 0 0 3px color-mix(in srgb,var(--ui-control-accent) var(--ui-focus-ring),transparent))!important}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) :is(input,select,textarea):disabled{opacity:.6;cursor:not-allowed}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) :is(input,select,textarea)[aria-invalid=true]{border-color:var(--menu-accent,#ef4444)!important}
 
 /* Uniform heading roles, including nested overview panels and dynamic dialogs. */
 /* Bound the native date renderer as well as its outer box (notably on Safari). */
@@ -55,8 +55,8 @@ body :is(.view,dialog,.modal) :is(input[type=checkbox],input[type=radio]){accent
 /* Select uses the same 18px / 1.8 stroke chevron as shared menu controls. */
 :root{--ui-select-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");--ui-select-up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 15 6-6 6 6'/%3E%3C/svg%3E")}
 body.dark-theme{--ui-select-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4d8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");--ui-select-up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4d8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 15 6-6 6 6'/%3E%3C/svg%3E")}
-body :is(#sector-view,.view,dialog,.modal) select:where(:not([multiple])){appearance:none!important;background-image:var(--ui-select-down)!important;background-repeat:no-repeat!important;background-size:18px 18px!important;background-position:right 12px center!important;padding-right:40px!important}
-body :is(#sector-view,.view,dialog,.modal) select:open{background-image:var(--ui-select-up)!important}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) select:where(:not([multiple])){appearance:none!important;background-image:var(--ui-select-down)!important;background-repeat:no-repeat!important;background-size:18px 18px!important;background-position:right 12px center!important;padding-right:40px!important}
+body :is(#sector-view,#job-edit,#jobs-view,#salary-view,.view,dialog,.modal) select:open{background-image:var(--ui-select-up)!important}
 /* Shared inline icon library, using the same circular grid in every editor. */
 :is(.view,.location-dialog) .identity-advanced{display:block!important}
 :is(.view,.location-dialog) .job-inline-tools[hidden],:is(.view,.location-dialog) .job-inline-tools [hidden]{display:none!important}
@@ -76,7 +76,17 @@ body :is(#sector-view,.view,dialog,.modal) select:open{background-image:var(--ui
 
 /* Icon-library headings share the same role as field labels. */
 body :is(.view,dialog) .identity-advanced>summary{font:var(--ui-label-weight) var(--ui-label)/var(--ui-label-line,18px) var(--ui-font)!important;color:var(--ui-label-color)!important;letter-spacing:normal!important}
+/* Row actions are solid round buttons; the glyph is a cut-out in the surface colour behind them. */
+#jobs-view .job-actions{align-self:center;align-items:center;justify-content:center;gap:var(--row-action-gap);padding:0!important;transition:width .2s;width:0}
+#jobs-view .job-item.actions-open .job-actions{width:76px;padding:0!important}
+#jobs-view .job-actions>button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:var(--row-action-size)!important;min-width:var(--row-action-size)!important;height:var(--row-action-size)!important;min-height:0;flex:0 0 var(--row-action-size);padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;color:var(--theme-surface,#fff)!important}
+#jobs-view .job-actions>.job-edit-action{order:0;background:var(--menu-accent,var(--panel-color,#7c3aed))!important}
+#jobs-view .job-actions>.job-delete-action{order:1;background:var(--cicluz-danger,#e34343)!important}
+#jobs-view .job-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body .job-icon-trash{background:var(--cicluz-danger,#e34343)!important;color:#fff!important;border-color:var(--cicluz-danger,#e34343)!important}
+
+#jobs-view .job-item{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#jobs-view .job-main{flex:1 1 0;min-width:0}
 :is(.view,.location-dialog) .job-more-options,:is(.view,.location-dialog) .job-inline-tools>.btn:not(.acao-com-circulo){display:block;width:100%;max-width:none;box-sizing:border-box}
 :is(.view,.location-dialog) .job-inline-tools .job-icon-style{flex:1 1 0;min-width:0}
 
@@ -117,8 +127,8 @@ body :is(#sector-view,.view,dialog) .identity-advanced[data-library-manager] but
 body :is(#sector-view,.view,dialog) :is(.identity-pick,.location-sigla-field) [hidden]{display:none!important}
 
 /* One layout for identification: name, then full-width icon choices. */
-body :is(.view,dialog) :is(.account-identity,.location-identity){grid-template-columns:minmax(0,1fr)!important;gap:8px!important;align-items:start!important}
-body :is(.view,dialog) :is(.account-identity,.location-identity)>*{grid-column:1!important;min-width:0;max-width:100%;box-sizing:border-box}
+body :is(.view,dialog) :is(.job-identity,.account-identity,.location-identity){grid-template-columns:minmax(0,1fr)!important;gap:8px!important;align-items:start!important}
+body :is(.view,dialog) :is(.job-identity,.account-identity,.location-identity)>*{grid-column:1!important;min-width:0;max-width:100%;box-sizing:border-box}
 body :is(.view,dialog) .identity-pick{display:flex!important;flex-direction:column!important;gap:var(--layout-item-gap,4px)!important;margin:0!important;padding:0!important}
 
 body :is(#sector-view,.view,dialog) :is(.identity-pick,.location-sigla-field){min-width:0;width:100%;box-sizing:border-box;align-items:stretch}
@@ -312,7 +322,7 @@ body .uniforms-table tr.is-attention>*{background:color-mix(in srgb,#ef4444 7%,t
 .uniforms-simple-search{display:grid;gap:6px;max-width:420px}
 /* Searchable ENUMs align with the plain fields beside them: no composite-block frame around label + magnifier + select. */
 body .view label.uniforms-enum,body dialog label.uniforms-enum{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
-body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo)>label.uniforms-enum.uniforms-enum{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+body:is(.dark-theme,:not(.dark-theme)) :is(#sector-view,.view).view :is(form.account-editor,.form-fields,.form-demo,#job-form)>label.uniforms-enum.uniforms-enum{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
 .uniforms-enum>.uniforms-enum-label{font:inherit;color:inherit}
 /* Dentro das janelas de lançamento, o título de campo composto usa a letra do rótulo (vinha com a letra do corpo, maior). */
 .uniforms-form .uniforms-enum-label.compras-rotulo{font:var(--ui-label-weight,500) var(--ui-label,12px)/18px var(--ui-font);color:var(--ui-label-color,#3f3f46)}
@@ -553,6 +563,7 @@ body :is(.location-tree.unidades-arvore .location-row,.uniforms-options .uniform
 body :is(.location-tree.unidades-arvore .location-row,.uniforms-options .uniforms-escolha,.compras-hier-linha)>input.compras-hier-caixa:checked{box-shadow:inset 0 0 0 11px var(--node-color,var(--menu-accent,#7c3aed));border-color:var(--node-color,var(--menu-accent,#7c3aed))} /* preenchimento por sombra interna: o fundo dos campos da tela é fixado por uma regra geral */
 /* Identidade do cadastro (U.blocoIcone): o desenho dentro do quadradinho. As demais medidas vêm das regras do cadastro de grupo (.job-identity, .identity-pick, .account-icon-dot, .icon-live-preview). */
 .icone-do-quadradinho{display:inline-flex;width:18px;height:18px}
+.uniforms-form>.job-identity{padding:12px;border-radius:10px}
 .uniforms-form>label.compras-campo{align-self:start}
 /* DES - Horário / Escala: horário de cada dia de trabalho, um bloco por dia. */
 /* Mensagem de erro ou de aviso vazia não ocupa lugar no quadro (deixava um vão antes dos botões). */.form-fields>:is(.profiles-error,.profiles-note):empty{display:none}
@@ -962,3 +973,5 @@ body :is(.view,dialog,.modal,#sector-view) .local-search-toggle:not(:disabled):i
 body :is(dialog,.modal,#sector-view,.view) .form-fields[data-quadro] > label:has(> .compras-campo-icone) { position: relative; text-indent: 0; }
 body :is(dialog,.modal,#sector-view,.view) .form-fields[data-quadro] > label:has(> .compras-campo-icone) > .compras-rotulo { padding-left: 44px; text-indent: 0; }
 body :is(dialog,.modal,#sector-view,.view) .form-fields[data-quadro] > label > .compras-campo-icone { display: grid; place-items: center; position: absolute; left: 14px; top: 16px; width: 20px; height: 20px; margin: 0; text-indent: 0; color: var(--menu-accent, #ef4444); }
+/* DES - Atualização Salários: o cargo com valor recusado (redução, valor inválido) fica com a borda de erro (DP bloco 03c). */
+#salary-list input[aria-invalid="true"]{border-color:#d73737;outline-color:#d73737}
