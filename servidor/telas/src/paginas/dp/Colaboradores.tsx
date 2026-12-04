@@ -59,7 +59,7 @@ export function ColaboradoresTela() {
 
   useEffect(() => {
     void carregar().then((lista) => {
-      // O site (Exame Admissional, Organograma) abre um cadastro direto: /novo/colaboradores?id=…
+      // O site (Acompanhamento e ficha individual) abre um cadastro direto: /novo/colaboradores?id=…
       const id = new URLSearchParams(window.location.search).get("id");
       const alvo = id ? lista?.colaboradores.find((x) => x.id === id) : undefined;
       if (alvo) {

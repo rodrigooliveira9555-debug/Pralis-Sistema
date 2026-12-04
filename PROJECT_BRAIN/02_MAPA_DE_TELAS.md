@@ -98,6 +98,8 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **Organograma Multifuncional** (`compras/organograma-multifuncional.js`) — real desde 29/11/2026 (P-62): lugares de Área / Setor / Local (com Sublocal), cargos com horário, patrimônio, produtos e pessoas, tudo por id; visões Organograma e Barra.
 - ✅ **Área → Setor → Local → Sublocal** (`location-tree.js`) — nome, sigla, cor, ícone; excluir
   exige transferir antes (`preserve-history.js`).
+- ✅ **Simples Colaborador** — tela React `/novo/colaboradores` desde 03/12/2026 (DP 04a): candidatos e colaboradores no servidor
+  (CPF, WhatsApp e e-mail cifrados), abas por situação, um posto por vez com histórico; CPF repetido recusado.
 - ✅ **Cargos** — tela React `/novo/cargos` desde 03/12/2026 (DP 03d): 32 de referência (`db/dados/cargos-referencia.json`, servidos em
   `GET /api/dp/cargos-referencia`) + os cadastrados; nome, nome reduzido (≤15, automático), ícone ou 3 caracteres, categoria, CBO, título CBO,
   sinônimos, descrição; salário só leitura. Excluir = desativar; cargo novo entra no fim.
