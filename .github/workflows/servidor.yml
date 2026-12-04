@@ -41,10 +41,16 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Lint
         run: npm run lint
-      - name: Typecheck (shared, db, api)
+      - name: Typecheck (shared, db, api, testes e telas React)
         run: |
           npm run check --workspace @cicluz/shared
           npm run check --workspace @cicluz/db
           npm run check --workspace @cicluz/api
+          npm run check --workspace @cicluz/tests
+          npm run check --workspace @cicluz/telas
+      - name: Telas React (formato e regras)
+        run: |
+          npm run formato
+          npm run test:telas
       - name: Testes (unitários e integração com Postgres)
         run: npm run test --workspace @cicluz/tests

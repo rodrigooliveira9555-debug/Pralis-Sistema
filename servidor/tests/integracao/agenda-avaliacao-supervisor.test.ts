@@ -53,7 +53,7 @@ describe("agenda: avaliação da execução pelo supervisor (0017)", () => {
     expect(r.statusCode, r.body).toBe(201);
     expect((r.json().data as Resp).avaliacao.notas).toMatchObject([{ atividadeId: a.id, avaliadoId: resp.usuarioId, porId: leitor.usuarioId, papel: "supervisor", valor: 4 }]);
     expect((await avaliar(leitor, c.id, { atividadeId: a.id, valor: 5 })).statusCode).toBe(409);
-    const [{ tipo }] = (await pool.query(`SELECT tipo FROM agenda_avaliacoes WHERE compromisso_id = $1`, [c.id])).rows as Array<{ tipo: string }>;
+    const tipo = ((await pool.query(`SELECT tipo FROM agenda_avaliacoes WHERE compromisso_id = $1`, [c.id])).rows as Array<{ tipo: string }>)[0]?.tipo;
     expect(tipo).toBe("estrelas");
     // O gestor vê a nota; o executor e quem só vê, não.
     expect((await doItem(gestor, c.id)).avaliacao.notas).toHaveLength(1);

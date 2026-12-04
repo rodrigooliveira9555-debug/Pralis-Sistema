@@ -26,7 +26,7 @@ const { cenario, pedir, agenda } = ajudaAgenda(() => app, () => pool);
 const hoje = () => horaLocal(new Date()).data;
 const somar = (dia: string, n: number) => { const d = new Date(dia + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 type Ativ = { id: string; titulo: string; executorId: string; concluida: boolean };
-type Resp = { id: string; titulo: string; data: string; versao: number; concluida: boolean; rotinaArea: boolean; rotinaModeloId: string; rotinaPessoas: number; subtarefas: Ativ[]; pessoas: Array<{ id: string; responsavel: boolean }> };
+type Resp = { id: string; titulo: string; data: string; versao: number; concluida: boolean; rotinaArea: boolean; rotinaModeloId: string; rotinaPessoas: number; rotinaCargoIds?: string[]; subtarefas: Ativ[]; pessoas: Array<{ id: string; responsavel: boolean }> };
 
 /** Áreas fictícias (Loja › Padaria; Financeiro) e os colaboradores ligados às contas: resp na Padaria, leitor no Financeiro. */
 async function areas(gestor: Conta, resp: Conta, leitor: Conta) {
