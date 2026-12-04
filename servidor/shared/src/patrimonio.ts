@@ -50,6 +50,8 @@ export type BemResposta = {
   dados: Record<string, unknown>;
   versao: number;
   atualizadoEm: string;
+  /** RI05: o que falta ao equipamento de produção para a Ficha poder escolhê-lo (vazio = completo ou não é equipamento). */
+  faltas: string[];
 };
 
 // Transferência dos bens que estavam no aparelho (documento cicluz-patrimonio-v1) para a tabela, uma vez por

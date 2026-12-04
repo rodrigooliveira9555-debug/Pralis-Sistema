@@ -20,7 +20,7 @@ import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, EscolhaUnica, escreverNumero, Interruptor, lerNumero } from "../componentes/Campos";
 import { reduzirFoto } from "../componentes/foto";
 import { Tela } from "../moldura/Tela";
-import { irPara } from "../navegacao";
+import { irPara, TELA_FICHA_TECNICA, TELA_PATRIMONIO } from "../navegacao";
 
 // Ficha do Produto de Produção — Etapa 1 (documento do Rodrigo, seção 8.1, e respostas da P-72). Uma pergunta por bloco, na ordem:
 // A Identidade · B Como fica pronto · C Quantidade do pedido · D Modelo de pedido e tempo (só o produto final).
@@ -402,6 +402,9 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           >
             Continuar: {etapasSeguintes}
           </a>
+          <a className="botao" href={TELA_FICHA_TECNICA}>
+            Etapas 5 e 6: processo produtivo e nutricional
+          </a>
           <button type="button" className="botao" onClick={() => irPara("fichas")}>
             Voltar à lista
           </button>
@@ -640,7 +643,11 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                 {pendentes.length
                   ? ` (pendente: ${pendentes.map((e) => `${e.nome} — falta ${e.faltas.join(", ")}`).join("; ")})`
                   : ""}
-                .
+                .{" "}
+                <a className="link" href={TELA_PATRIMONIO}>
+                  Abrir o Patrimônio
+                </a>{" "}
+                (o que você digitou aqui fica guardado).
               </p>
             ) : (
               <>

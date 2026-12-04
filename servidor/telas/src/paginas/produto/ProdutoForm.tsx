@@ -14,7 +14,7 @@ import { EscolhaNaArvore, VariosNaArvore, type NoArvore } from "../../componente
 import { Campo, Interruptor } from "../../componentes/Campos";
 import { reduzirFoto } from "../../componentes/foto";
 import { Tela } from "../../moldura/Tela";
-import { voltaSegura } from "../../navegacao";
+import { TELA_FICHA_TECNICA, voltaSegura } from "../../navegacao";
 import { LerCodigo } from "./LerCodigo";
 import {
   AREAS_VENDA,
@@ -1437,6 +1437,14 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
               {modoFicha ? "Voltar à Etapa 1" : "Abrir a Ficha"}
             </a>
           )}
+          {modoFicha ? (
+            <>
+              {" · "}
+              <a className="link" href={TELA_FICHA_TECNICA}>
+                Ir para as Etapas 5 e 6
+              </a>
+            </>
+          ) : null}
         </p>
       ) : null}
       {produto && (produto.semGrupo || produto.semLocal) ? (

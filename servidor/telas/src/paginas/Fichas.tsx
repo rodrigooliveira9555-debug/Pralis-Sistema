@@ -2,7 +2,7 @@ import type { ItemDasFichas } from "@cicluz/shared";
 import { useEffect, useState } from "react";
 import { chamarApi } from "../api/cliente";
 import { Tela } from "../moldura/Tela";
-import { idDoCaminho, irPara } from "../navegacao";
+import { idDoCaminho, irPara, TELA_FICHA_TECNICA } from "../navegacao";
 import { FichaForm } from "./FichaForm";
 
 // Ficha do Produto de Produção (Etapa 1): /novo/fichas é a lista dos fabricados; /novo/fichas/nova e /novo/fichas/<id> abrem a ficha.
@@ -63,8 +63,10 @@ function ListaDeFichas() {
       }
     >
       <p className="texto-suave">
-        O produto fabricado nasce aqui. Depois da Etapa 1 ele já está no cadastro de produtos, com a ficha pendente: só
-        gera ordem de produção quando a ficha estiver completa.
+        A ficha tem 6 etapas: 1 Identidade e como se pede · 2 Dados da loja · 3 Promoção · 4 Dados fiscais · 5 Processo
+        produtivo · 6 Tabela nutricional (as duas últimas ficam na ficha técnica). O produto fabricado nasce aqui.
+        Depois da Etapa 1 ele já está no cadastro de produtos, com a ficha pendente: só gera ordem de produção quando a
+        ficha estiver completa.
       </p>
       {estado.situacao === "carregando" ? (
         <p className="texto-suave" role="status">
@@ -147,6 +149,11 @@ function ListaFiltrada({
                     href={`/novo/produtos/${encodeURIComponent(f.id)}?ficha=1&etapa=${f.papel === "base" ? 4 : 2}&volta=${encodeURIComponent("/novo/fichas")}`}
                   >
                     {f.papel === "base" ? "Etapa 4" : "Etapas 2 a 4"}
+                  </a>
+                ) : null}
+                {f.temEtapa1 ? (
+                  <a className="botao" href={TELA_FICHA_TECNICA}>
+                    Etapas 5 e 6
                   </a>
                 ) : null}
               </div>
