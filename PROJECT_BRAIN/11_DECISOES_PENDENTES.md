@@ -735,6 +735,36 @@ Ficam para o Rodrigo decidir:
     - Vale para os canais de venda também?
 12. **Insumo (G2.05–G2.07).** O nome comum e a TACO passam a ser editados no próprio produto, gravando no MER - Ingredientes de hoje (um caminho só)?
 13. **Transferível (G2.08).** Só o campo agora (sim/não), sem o módulo?
+## P-75 — Revisão da Ficha, do cadastro de produtos e da Produção (04/12/2026)
+Feita depois da publicação dos PRs #192–#200. Os defeitos técnicos foram corrigidos no ramo `fix/revisao-ficha-produtos-20261204`.
+Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele**.
+
+**Adotado (a confirmar):**
+- Um produto base com a ficha pendente não trava o pedido do final que o usa (`dist/producao/servico.js`, ordem da massa).
+- O estoque de horário conta como "sem estoque" na Produção até a operação do dia ser decidida (P-74, itens 1 a 4).
+- PT.04 ao pé da letra: um equipamento por ciclo sem utensílio fica **pendente**. Exemplo: a masseira sem a cuba cadastrada como utensílio.
+- A descrição que vai para o PDV segue a regra do cadastro (nome + quantidade + unidade), também quando a Ficha salva. O peso sai do nome e vai para a quantidade do cadastro. Isso não decide a P-74, item 9 (nome final): só para de uma tela desfazer a outra.
+- Trocar de final para base na Ficha pede antes tirar os locais de venda e as promoções. Nada some sem aviso.
+- O rascunho da Ficha fica só na aba do navegador (sessionStorage) até salvar. Não é dado do sistema.
+
+**Feito só em parte, ou não feito (não estava registrado):**
+- **RN10/RN11:** o horário limite por leitura reversa espera o tempo de processo da Etapa 5. Até lá o horário é manual, com o aviso.
+- **RN14:** consumo por janela, sobra projetada e histórico do mesmo dia da semana. Depende da operação do estoque de horário (P-74).
+- **Resposta 9:** automático, semiautomático e manual estão gravados na Ficha, mas a Produção ainda não usa. A reposição continua como sugestão que qualquer responsável aprova.
+- **RI04:** o aviso aparece dentro da Ficha, quando alguém a abre. Ninguém é avisado na hora em que o Patrimônio muda.
+
+**Perguntas para o Rodrigo:**
+1. **RN01, venda sem a Etapa 1.** Hoje 560 fabricados ainda não têm a Etapa 1 e continuam sendo vendidos. A venda deve travar até a Etapa 1 ser feita? Travar agora tira esses produtos do PDV.
+2. **Preço do produto base.** O preço antigo do base fica guardado, sem aparecer. Apagar ou manter guardado?
+3. **Grupo do fabricado (E2.02).** Hoje o grupo fica fixo em FAB. PRÓPRIA PROD FINAL ou PROD BASE, e só o subgrupo é escolhido. O documento manda escolher o grupo na Etapa 2. O que vale?
+4. **Equipamento de produção (resposta 10).** Hoje vale a categoria MAC. Deve valer, em vez disso, o "É utilizado na produção?" do Patrimônio, ou o vínculo com área e setor?
+5. **Pedido ao estoque, nos modos automático, semiautomático e manual.**
+   - Em que momento a ordem sai?
+   - Quem aprova o semiautomático: o responsável do setor ou do cargo do produto?
+6. **Ordem da massa do base.** A quantidade sai exata, das fichas técnicas dos finais? Ou arredonda para o mínimo e os múltiplos da Ficha do base (por exemplo, a cuba de 25 kg)?
+7. **"Pede do estoque? sim/não" por unidade** (P-71 F4, em MER - Produção do Produto). Esse campo convive com os 3 modelos da Ficha. Quando os dois discordam, qual vale?
+8. **Masseira.** O utensílio dela é a cuba? Todo equipamento por ciclo precisa de ao menos um utensílio (PT.04)?
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
