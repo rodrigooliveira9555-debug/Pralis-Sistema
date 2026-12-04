@@ -1263,6 +1263,12 @@ label.botao {
 
 /* DES - API Dados Contábeis TNP / Contabilidade Conplus: abas, registros do layout em blocos que abrem e fecham, a grade de
    campos (uma coluna no celular, até quatro no computador), a conferência e a prévia do arquivo. */
+/* Área ConPlus: só o conteúdo, dentro da moldura do S2 (src/embutida/conplus.tsx). */
+.conplus-conteudo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .conplus-abas {
   display: flex;
   gap: 6px;

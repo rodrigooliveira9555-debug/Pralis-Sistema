@@ -1,5 +1,5 @@
 import { Conplus } from "@cicluz/shared";
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Campo } from "../../componentes/Campos";
 import { JanelaPessoa, QuadroProntidao } from "./AdmissaoCadastro";
 import {
@@ -67,10 +67,12 @@ export function AbaAdmissao({
     });
   }, [adiado, empresa, tabelas, contratos]);
 
+  const raiz = useRef<HTMLDivElement>(null);
   const mudar = useCallback((chave: string, n: number, v: string) => setForm((f) => mudarValor(f, chave, n, v)), []);
 
   function irPara(bloco: string, coluna: number) {
-    const det = document.querySelector<HTMLDetailsElement>(`details[data-bloco="${bloco}"]`);
+    // Procura dentro da própria aba: a área mora numa sombra (Shadow DOM) dentro da moldura do S2.
+    const det = raiz.current?.querySelector<HTMLDetailsElement>(`details[data-bloco="${bloco}"]`);
     if (!det) return;
     det.open = true;
     const campo = det.querySelector<HTMLElement>(`[data-coluna="${coluna}"] :is(input, select)`);
@@ -126,7 +128,7 @@ export function AbaAdmissao({
   const problemasDe = (bloco: string) => resultado?.problemas.get(bloco) ?? vazio;
 
   return (
-    <div className="bloco">
+    <div className="bloco" ref={raiz}>
       <p className="texto-suave">
         Uma pessoa por arquivo. A e B são obrigatórios; C só vai se tiver algum dado e cada dependente vira uma linha D.
         O formulário não é guardado.
