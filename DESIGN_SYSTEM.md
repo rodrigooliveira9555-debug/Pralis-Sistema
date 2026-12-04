@@ -9,6 +9,14 @@ Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES…
 - **Usada por:** DES - Ponto Eletrônico Importação, que lê a "Tolerância por marcação" daqui, com o valor que valia em cada dia. O campo local `cicluz-ponto-tolerancia` foi apagado (03/12/2026, decisão do Marco).
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/parametros-dp-telas.mjs`).
 
+## DES - Atualização Salários Dissídio Coletivo: tela de sempre com as regras do reajuste (04/12/2026, Gestão de Pessoas bloco 03c)
+Pedido do Rodrigo (conversa de 03/12/2026, §12): tela única, informa a vigência, preenche cargo por cargo e o **Enter confirma e pula para o próximo**. **Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#salary-view`: Início da vigência, um campo por cargo, **Salvar atualização**, Atualizações registradas, barra de baixo do site). A tela React `/novo/reajuste-salarios` de 03/12/2026 foi apagada.
+- **O que mudou só por dentro:** Enter pula para o próximo cargo (no último, vai para Salvar atualização); as regras vêm da cópia gerada `dist/dp/reajuste-regras.js` (fonte: `servidor/shared/src/dp/reajuste.ts`; gerar de novo com `node servidor/scripts/gerar-regras-reajuste.mjs`).
+- **Regras (decisões do Marco, 03/12/2026):** cargo em branco continua com o salário de antes; atualização gravada nunca muda e **data repetida é recusada**; data no passado pergunta antes ("Retroativa… confira a folha dos meses desde essa data"); **salário menor que o que vale na data é bloqueado** (CF art. 7º, VI): o alerta diz qual cargo e o campo fica com a borda de erro; valores em centavos certos.
+- **Ficou de fora (precisaria mudar a tela):** o percentual sugerido e o motivo da atualização, que a tela React tinha. Voltam só se o Marco pedir.
+- **Dados:** o mesmo documento `cicluz-salarios-vigencias-v1`, que sobe ao servidor pela sincronização de sempre.
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/reajuste-salarios-telas.mjs`).
+
 ## DES - Quadro de Lotação e Vagas previstas (03/12/2026, Gestão de Pessoas bloco 03b)
 Lugar: o pedido original do Rodrigo é o "Quadro de Lotação e Escala" (PROJECT_BRAIN/11, P-62), dentro de DES, como todo o DP ("Gestão de Pessoas fica dentro de DES"). O quadro é relatório, então o cartão fica em **Saídas · Despesas › Relatórios**, no fim da lista, com ícone de pessoas em grade (escolha do Marco, 03/12/2026). É tela nova em React (`/novo/quadro-lotacao`), aberta com `?volta=` para a lista de Relatórios.
 - **Vagas previstas (Organograma Multifuncional):** a janela do cargo no lugar (o posto) ganhou a linha **Vagas previstas *** depois de Horário / Escala, com a roleta de números (0 a 99, nasce com 1). O mapa mostra "N de M vagas" no cargo. Posto antigo sem o campo conta 1.

@@ -262,7 +262,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Cadastros Geral Colaboradores | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → mostra `#cadastro-completo` | `dist/index.html` (formulário em 4 etapas) + `dist/complete-registration.js` + `dist/people.js` | Real, só no aparelho (`cicluz-cadastro-completo-v1`, fora da sincronização por ter CPF — P-11). Link `#cadastro-completo/<token>` tratado por `people.js` |
 | Cadastros Geral Colaboradores | DES - Área / Setor / Local | Organizar grupos e subgrupos em quatro níveis | `config-area` → `showConfig('area')` → `showLocationTree()` | `dist/location-tree.js` (+ `org-units.js`) | Real, sincronizado (`cicluz-location-tree-v1`, `cicluz-location-custom-colors-v1`) |
 | Cadastros Geral Colaboradores | DES - Cargos C/Salários | Cadastro e organização de cargos | `jobs` → `showJobs()` / `editJob()` | `dist/index.html` (linhas 251–330) + `dist/hierarquia.js` | Real, sincronizado (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`, `cicluz-salarios-vigencias-v1`) |
-| Cadastros Geral Colaboradores | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `showSalaryUpdate()` | `dist/index.html` (linha 309) | Real, sincronizado (`cicluz-salarios-vigencias-v1`) |
+| Cadastros Geral Colaboradores | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) | `dist/index.html` (linha 309) | Real, sincronizado (`cicluz-salarios-vigencias-v1`) |
 | Cadastros Geral Colaboradores | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` | `dist/job-profiles.js` | Real, sincronizado (`cicluz-job-profiles-v1`) |
 | Cadastros Geral Colaboradores | DES - Organograma | Estrutura da empresa | `config-organograma` → `showConfig('organograma')` → `showOrganogram()` | `dist/organogram.js` | Real, sincronizado (`cicluz-organogram-positions-v1`) |
 | Cadastros Geral Colaboradores | DES - Horário / Escala | Dias de trabalho, horário de cada dia e setor | `jornada-shifts` → `showJornada('shifts')` | `dist/schedules.js` | Real, só no aparelho (`cicluz-jornadas-v1`); o dia a dia calculado vai ao servidor pela Agenda (`agenda/rotina.js`) |
@@ -1295,7 +1295,7 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 | **Cadastros Geral Colaboradores** | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` |
 | | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → `#cadastro-completo` |
 | | DES - Cargos C/Salários | Cadastro e organização de cargos | `jobs` → `showJobs()` |
-| | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `showSalaryUpdate()` |
+| | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) |
 | | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` |
 | | DES - Horário / Escala | Dias de trabalho, horário de cada dia e setor | `jornada-shifts` → `showJornada('shifts')` |
 | | DES - Tipos de Ocorrência | Categorias, modelos e regras de suspensão | `occurrence-catalog` |
