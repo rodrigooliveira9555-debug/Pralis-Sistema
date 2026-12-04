@@ -137,9 +137,19 @@ function ListaFiltrada({
                   {f.ativo ? "" : " · Inativo"}
                 </small>
               </div>
-              <button type="button" className="botao" onClick={() => irPara("fichas/" + encodeURIComponent(f.id))}>
-                {f.temEtapa1 ? "Abrir" : "Fazer a Etapa 1"}
-              </button>
+              <div className="item-acoes">
+                <button type="button" className="botao" onClick={() => irPara("fichas/" + encodeURIComponent(f.id))}>
+                  {f.temEtapa1 ? "Etapa 1" : "Fazer a Etapa 1"}
+                </button>
+                {f.temEtapa1 ? (
+                  <a
+                    className="botao"
+                    href={`/novo/produtos/${encodeURIComponent(f.id)}?ficha=1&etapa=${f.papel === "base" ? 4 : 2}&volta=${encodeURIComponent("/novo/fichas")}`}
+                  >
+                    {f.papel === "base" ? "Etapa 4" : "Etapas 2 a 4"}
+                  </a>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

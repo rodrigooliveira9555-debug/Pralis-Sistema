@@ -386,7 +386,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   }
 
   if (salvo) {
-    const etapasSeguintes = salvo.papel === "final" ? "Loja, Promoção e Fiscal" : "Fiscal";
+    const etapasSeguintes = salvo.papel === "final" ? "Etapa 2 (Dados da loja)" : "Etapa 4 (Dados fiscais)";
     return (
       <Tela origem="mercadorias" titulo={titulo} subtitulo={salvo.nome} voltarPara={voltarPara}>
         <p className="aviso aviso-ok" role="status">
@@ -398,7 +398,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
         <div className="botoes">
           <a
             className="botao botao-cheio"
-            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?etapa=${salvo.papel === "final" ? 2 : 4}&volta=${encodeURIComponent(voltaDaFicha())}`}
+            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?ficha=1&etapa=${salvo.papel === "final" ? 2 : 4}&volta=${encodeURIComponent(voltaDaFicha())}`}
           >
             Continuar: {etapasSeguintes}
           </a>
@@ -446,7 +446,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
     <Tela
       origem="mercadorias"
       titulo={titulo}
-      subtitulo={`Etapa 1 · ${etapas[etapa]}`}
+      subtitulo={`Etapa 1 de 6 · ${etapas[etapa]}`}
       voltarPara={voltarPara}
       acoes={
         <>
