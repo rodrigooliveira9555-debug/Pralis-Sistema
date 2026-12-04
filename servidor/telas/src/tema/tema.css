@@ -1263,7 +1263,9 @@ label.botao {
 
 /* DES - API Dados Contábeis TNP / Contabilidade Conplus: abas, registros do layout em blocos que abrem e fecham, a grade de
    campos (uma coluna no celular, até quatro no computador), a conferência e a prévia do arquivo. */
-.conplus-abas {
+/* Abas em pílula (ConPlus e DES - Simples Colaborador) */
+.conplus-abas,
+.abas {
   display: flex;
   gap: 6px;
   margin: 0 0 14px;
@@ -1272,7 +1274,8 @@ label.botao {
   scrollbar-width: thin;
 }
 
-.conplus-aba {
+.conplus-aba,
+.aba {
   flex: none;
   min-height: var(--campo-altura);
   padding: 0 14px;
@@ -1284,7 +1287,8 @@ label.botao {
   cursor: pointer;
 }
 
-.conplus-aba-ativa {
+.conplus-aba-ativa,
+.aba-ativa {
   border-color: var(--cor-origem);
   background: var(--cor-origem);
   color: #fff;

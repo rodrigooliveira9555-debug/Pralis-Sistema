@@ -9,6 +9,14 @@ Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES…
 - **Usada por:** DES - Ponto Eletrônico Importação, que lê a "Tolerância por marcação" daqui, com o valor que valia em cada dia. O campo local `cicluz-ponto-tolerancia` foi apagado (03/12/2026, decisão do Marco).
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/parametros-dp-telas.mjs`).
 
+## DES - Simples Colaborador grava no servidor, com a tela de sempre (04/12/2026, Gestão de Pessoas bloco 04a)
+**Regra do Marco (04/12/2026): levar uma tela ao servidor não muda o desenho.** A tela continua a do site — cabeçalho na cor da origem com ícone e caminho, a lista de entrada "Candidatos" (`grade-colab-s`) com **Novo Colaborador**, o formulário de sempre (foto do documento com leitura, Nome completo, CPF, WhatsApp, E-mail, Data de nascimento, Turno) com **Cancelar · Salvar Cadastro**, e a barra de baixo do site (início, busca, menu, agenda, +, ‹ ✕ ✓ …). A tela React `/novo/colaboradores` de 03/12/2026 foi **apagada** (tinha outra moldura e outros botões).
+- **O que mudou só por dentro:** Salvar Cadastro grava no servidor (POST/PUT `/api/dp/colaboradores`, CPF cifrado) e relê; o aparelho guarda uma cópia.
+- **Função e Áreas e setores viraram o campo Posto** (decisão do Marco, 03/12/2026: um posto por pessoa, P-62): a lista mostra "cargo · horário · lugar" dos postos do Organograma Multifuncional, com "Sem posto (banco de reservas)". Trocar o posto vale a partir de hoje e fecha o anterior; o histórico fica no servidor.
+- **CPF:** só muda enquanto a pessoa é candidata. CPF repetido: "Já existe cadastro com este CPF" com **Abrir cadastro existente** (regra de 04/11/2026).
+- **Quem salva:** administrador ou "Editar colaboradores"; os outros veem e não salvam.
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/colaboradores-telas.mjs`).
+
 ## DES - Atualização Salários Dissídio Coletivo: tela de sempre com as regras do reajuste (04/12/2026, Gestão de Pessoas bloco 03c)
 Pedido do Rodrigo (conversa de 03/12/2026, §12): tela única, informa a vigência, preenche cargo por cargo e o **Enter confirma e pula para o próximo**. **Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#salary-view`: Início da vigência, um campo por cargo, **Salvar atualização**, Atualizações registradas, barra de baixo do site). A tela React `/novo/reajuste-salarios` de 03/12/2026 foi apagada.
 - **O que mudou só por dentro:** Enter pula para o próximo cargo (no último, vai para Salvar atualização); as regras vêm da cópia gerada `dist/dp/reajuste-regras.js` (fonte: `servidor/shared/src/dp/reajuste.ts`; gerar de novo com `node servidor/scripts/gerar-regras-reajuste.mjs`).
@@ -869,7 +877,7 @@ Estrutura organizacional (06/11/2026): a fonte é a árvore DES - Área / Setor 
 
 Ficha de Cargo e Matriz de Exigências (06/11/2026): a Ficha de Cargos existente ganhou a ficha por cargo (chave estável do catálogo) com identificação, unidades (áreas/setores/locais por id), líderes, autonomia, valores, comprometimento (contrato e regimento como exigência, nunca como assinado), atividades, respeito, qualidade, resultado (salário só se autorizado), horários e escalas compatíveis (referência aos modelos de schedules.js), imprimir, duplicar quando pedido e desativar. Hard e Soft Skills são os grupos de exigência já existentes: a Matriz de Exigências (cargos por área nas colunas, contagens, filtro, ordenação e Ranking) e a ficha marcam a mesma lista. Operador de Caixa recebe uma vez os itens da FICHA Caixa enviada; valores de premiação não foram importados.
 
-Colaborador com um cargo e várias unidades (06/11/2026): o Cadastro Simples mantém Função como seleção única e ganhou Áreas, setores e locais (opcional, vários, por id), filtrados pela ficha do cargo; combinação inválida é recusada com aviso; vazio não bloqueia. Para compatibilidade, o texto de setor passa a ser os setores escolhidos. Troca de cargo e de unidades fica no histórico da pessoa.
+Colaborador com um cargo e várias unidades (06/11/2026; **superado em 04/12/2026**: Função e Áreas viraram o campo Posto, um por pessoa — veja "DES - Simples Colaborador grava no servidor"): o Cadastro Simples mantém Função como seleção única e ganhou Áreas, setores e locais (opcional, vários, por id), filtrados pela ficha do cargo; combinação inválida é recusada com aviso; vazio não bloqueia. Para compatibilidade, o texto de setor passa a ser os setores escolhidos. Troca de cargo e de unidades fica no histórico da pessoa.
 
 Contrato de Trabalho (06/11/2026): Cadastros Geral Colaboradores › DES - Contrato de Trabalho reúne os dados dos cadastros (empresa só do exame do próprio colaborador; horário com intervalo individual e escala pela data de início) e mostra o que falta. Sem modelo oficial aprovado (PDF com confirmação), só a ficha demonstrativa (marcada como não contrato). Gerar registra uma versão congelada e cria o registro em Documentações › Contrato de Trabalho (agora com vários registros, um por versão), onde o assinado é anexado e conferido: Gerado → Aguardando assinatura → Anexado, aguardando conferência → Assinado e conferido. A plataforma não escreve cláusulas nem preenche o texto do modelo.
 
@@ -1574,7 +1582,7 @@ A especificação técnica ("Informar especificação técnica?") fica na etapa 
 
 ## Tabelas de entrada de Gestão de Pessoas e edição
 - Simples Colaborador, Completo Colaborador e Cargos C/Salários abrem numa tabela no padrão de VND - Clientes, feita por `gp-entrada.js` (blocos de `CicluzComprasUI`). Colunas próprias de cada tela; formulário e regras não mudam. Novo/linha abre o formulário existente; Voltar leva à tabela e, da tabela, ao menu. Entradas externas (exame, link do candidato) abrem direto o formulário.
-- Grade de colunas por tela em `compras/compras.css` (`grade-colab-s`, `grade-colab-c`, `grade-cargo`). Para uma nova tabela: nova grade + chaves ocultáveis `oculta-<chave>`; não criar tabela própria.
+- Grade de colunas por tela em `compras/compras.css` (`grade-colab-s`, `grade-colab-c`; `grade-cargo` saiu com a tela React de Cargos de 03/12/2026). Para uma nova tabela: nova grade + chaves ocultáveis `oculta-<chave>`; não criar tabela própria.
 - Cargos: a linha mantém a classe `job-item` (ordem por arrastar e busca do rodapé dependem dela).
 - Edição: cabeçalho com título e caminho; situação com o interruptor `account-status` (nunca checkbox); Cancelar à esquerda e Salvar à direita. `U.dialogo` mostra o caminho de navegação sob o título.
 

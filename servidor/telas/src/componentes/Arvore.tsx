@@ -29,7 +29,16 @@ export function Janela(props: {
     if (!props.aberta && d.open) d.close();
   }, [props.aberta]);
   return (
-    <dialog ref={ref} className="janela" onClose={props.aoFechar} aria-label={props.titulo}>
+    // O "close" de uma janela aberta DENTRO desta (ex.: escolher o posto no cadastro) sobe pela árvore do React: só fecha esta
+    // quando o evento é dela mesma.
+    <dialog
+      ref={ref}
+      className="janela"
+      onClose={(e) => {
+        if (e.target === e.currentTarget) props.aoFechar();
+      }}
+      aria-label={props.titulo}
+    >
       <div className="janela-topo">
         <h2>{props.titulo}</h2>
         <button type="button" className="botao-icone" aria-label="Fechar" onClick={props.aoFechar}>

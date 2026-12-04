@@ -1,6 +1,6 @@
-import type { LugarDp, PostoDp } from "@cicluz/shared";
+import type { ColaboradorResumo, LugarDp, PostoDp } from "@cicluz/shared";
 import { describe, expect, it } from "vitest";
-import { lerAparelho, montarQuadro, situacaoDaLinha } from "./lotacao";
+import { montarQuadro, ocupadasPorPosto, situacaoDaLinha } from "./lotacao";
 
 // Dados fictícios.
 const lugar = (id: string, paiId: string | null, nivel: number, ordem: number, nome: string): LugarDp => ({
@@ -39,17 +39,11 @@ describe("Quadro de Lotação: regras", () => {
     expect(situacaoDaLinha(0, 0)).toEqual({ situacao: "sem-vaga", diferenca: 0 });
   });
 
-  it("conta só pessoa ativa com o cargo e o lugar; grupos na ordem da árvore com o caminho", () => {
-    const pessoas = [
-      { id: "1", status: "ATIVO", jobKey: "ref:3", orgUnitIds: ["s1"] },
-      { id: "2", status: "ATIVO", jobKey: "ref:3", orgUnitIds: ["s2"] },
-      { id: "3", status: "ATIVO", jobKey: "ref:9", orgUnitIds: ["s1"] },
-    ];
+  it("conta pelo posto aberto de cada colaborador; grupos na ordem da árvore com o caminho", () => {
     const { grupos, resumo } = montarQuadro(
       LUGARES,
       [posto("p2", "s2", "ref:5", 2), posto("p1", "s1", "ref:3", 4)],
-      pessoas,
-      new Map(),
+      new Map([["p1", 1]]),
     );
     expect(grupos.map((g) => g.caminho)).toEqual(["Loja › Caixa", "Loja › Padaria"]);
     expect(grupos[0]!.linhas[0]).toMatchObject({ ocupadas: 1, situacao: "falta", diferenca: 3 });
@@ -57,41 +51,29 @@ describe("Quadro de Lotação: regras", () => {
     expect(resumo).toEqual({ previstas: 6, ocupadas: 1, faltam: 5, acima: 0 });
   });
 
-  it("dois postos do mesmo cargo no lugar: o horário atual da pessoa decide; sem horário vai para o primeiro", () => {
-    const pessoas = [
-      { id: "1", status: "ATIVO", jobKey: "ref:3", orgUnitIds: ["s1"] },
-      { id: "2", status: "ATIVO", jobKey: "ref:3", orgUnitIds: ["s1"] },
-      { id: "3", status: "ATIVO", jobKey: "ref:3", orgUnitIds: ["s1"] },
-    ];
-    const postos = [posto("m", "s1", "ref:3", 2, "hr-manha"), posto("t", "s1", "ref:3", 1, "hr-tarde")];
-    const { grupos, resumo } = montarQuadro(LUGARES, postos, pessoas, new Map([["2", "hr-tarde"]]));
-    expect(grupos[0]!.linhas.map((l) => [l.posto.id, l.ocupadas, l.situacao])).toEqual([
-      ["m", 2, "completo"],
-      ["t", 1, "completo"],
+  it("ocupado = colaborador ATIVO com posto aberto (candidato, inativo e sem posto não contam)", () => {
+    const c = (id: string, situacao: ColaboradorResumo["situacao"], postoId: string | null): ColaboradorResumo => ({
+      id,
+      nome: id,
+      situacao,
+      turno: null,
+      versao: 1,
+      criadoEm: "2026-12-03T10:00:00Z",
+      posto: postoId ? { postoId, inicio: "2026-12-01", posto: null, localNome: null } : null,
+      contato: null,
+      cpf: null,
+    });
+    const conta = ocupadasPorPosto([
+      c("1", "ativo", "m"),
+      c("2", "ativo", "m"),
+      c("3", "candidato", "m"),
+      c("4", "inativo", "t"),
+      c("5", "ativo", null),
+      c("6", "ativo", "t"),
     ]);
-    expect(resumo).toEqual({ previstas: 3, ocupadas: 3, faltam: 0, acima: 0 });
-  });
-
-  it("lê o aparelho: só ATIVO; horário atual é o último vínculo já começado", () => {
-    const itens: Record<string, string> = {
-      "cicluz-pessoas-v1": JSON.stringify({
-        version: 1,
-        people: [
-          { id: "1", status: "ATIVO" },
-          { id: "2", status: "INATIVO" },
-        ],
-      }),
-      "cicluz-jornadas-v1": JSON.stringify({
-        links: [
-          { personId: "1", kind: "jornada", modelId: "hr-a", from: "2026-01-01", createdAt: "a" },
-          { personId: "1", kind: "jornada", modelId: "hr-b", from: "2026-11-01", createdAt: "b" },
-          { personId: "1", kind: "jornada", modelId: "hr-futuro", from: "2027-01-01", createdAt: "c" },
-        ],
-      }),
-    };
-    const { pessoas, horarioAtual } = lerAparelho({ getItem: (k) => itens[k] ?? null }, "2026-12-03");
-    expect(pessoas!.map((p) => p.id)).toEqual(["1"]);
-    expect(horarioAtual.get("1")).toBe("hr-b");
-    expect(lerAparelho({ getItem: () => null }, "2026-12-03").pessoas).toBeNull();
+    expect([...conta.entries()]).toEqual([
+      ["m", 2],
+      ["t", 1],
+    ]);
   });
 });

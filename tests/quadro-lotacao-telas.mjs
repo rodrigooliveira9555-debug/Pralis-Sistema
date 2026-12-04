@@ -1,6 +1,6 @@
 // DES - Quadro de Lotação (tela nova em React, /novo/quadro-lotacao) no navegador, sobre o build (servidor/telas/dist), e o cartão
 // em DES › Relatórios do site. A API é FINGIDA, com o contrato de servidor/api/src/dp/postos.controller.ts (o contrato e as regras do
-// banco estão em servidor/tests/integracao/dp-postos.test.ts). As pessoas vêm do localStorage, como no aparelho. Dados fictícios.
+// banco estão em servidor/tests/integracao/dp-postos.test.ts). As pessoas vêm de GET /api/dp/colaboradores (bloco 04a). Dados fictícios.
 // Uso: (cd servidor && npm run build:telas) && node tests/quadro-lotacao-telas.mjs
 import http from 'node:http';
 import fs from 'node:fs';
@@ -28,6 +28,8 @@ const DADOS = {
   situacao: { assunto: 'locais', situacao: 'ok', mensagem: null },
 };
 let modo = 'ok'; // 'ok' | 'sem-acesso' | 'falha'
+const C = (id, situacao, postoId) => ({ id, nome: 'Pessoa ' + id, situacao, turno: 'Manhã', versao: 1, criadoEm: '2026-12-01T10:00:00Z', posto: postoId ? { postoId, inicio: '2026-12-01', posto: null, localNome: null } : null, contato: null, cpf: null });
+let pessoas = [];
 
 const servidor = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -37,6 +39,7 @@ const servidor = http.createServer((req, res) => {
     if (modo === 'sem-acesso') return json(403, { title: 'Sem permissão', status: 403, code: 'FORBIDDEN' });
     return json(200, { ok: true, data: modo === 'falha' ? { ...DADOS, situacao: { assunto: 'locais', situacao: 'falha', mensagem: 'Posto 1 de Caixa: id pt-1 repetido' } } : DADOS });
   }
+  if (url.pathname === '/api/dp/colaboradores') return json(200, { ok: true, data: { hoje: '2026-12-03', podeVer: true, podeEditar: false, colaboradores: pessoas } });
   if (url.pathname.startsWith('/novo/')) {
     const arquivo = path.join(raiz, url.pathname.slice('/novo/'.length));
     const existe = arquivo.startsWith(raiz) && fs.existsSync(arquivo) && fs.statSync(arquivo).isFile();
@@ -55,16 +58,8 @@ const ok = (cond, msg) => {
   console.log(`${cond ? 'ok  ' : 'FALHOU'} ${msg}`);
   if (!cond) falhas++;
 };
-const PESSOAS = {
-  version: 1,
-  people: [
-    { id: '1', status: 'ATIVO', jobKey: 'ref:3', orgUnitIds: ['s1'] },
-    { id: '2', status: 'ATIVO', jobKey: 'ref:3', orgUnitIds: ['s1'] },
-    { id: '3', status: 'ATIVO', jobKey: 'ref:3', orgUnitIds: ['s1'] },
-    { id: '4', status: 'INATIVO', jobKey: 'ref:3', orgUnitIds: ['s1'] },
-  ],
-};
-const JORNADAS = { links: [{ personId: '3', kind: 'jornada', modelId: 'hr-t', from: '2026-01-01', createdAt: 'a' }] };
+// Ocupa quem está ATIVO com o posto aberto; inativo e candidato no mesmo posto não contam.
+const PESSOAS = [C('1', 'ativo', 'm'), C('2', 'ativo', 'm'), C('3', 'ativo', 't'), C('4', 'inativo', 'm'), C('5', 'candidato', 't'), C('6', 'ativo', null)];
 
 const navegador = await abrirNavegador();
 const site = await iniciar();
@@ -76,17 +71,18 @@ try {
   await p.goto(base + '/novo/quadro-lotacao');
   await p.getByRole('heading', { name: 'DES - Quadro de Lotação' }).waitFor();
 
-  // Sem o cadastro de pessoas no aparelho: aviso e tudo em 0.
-  ok(await p.getByText('Este aparelho não tem o cadastro de colaboradores').isVisible(), 'sem cadastro no aparelho: avisa');
-  ok((await p.getByRole('img', { name: '0 de 2 vagas ocupadas' }).count()) === 1, 'sem cadastro: 0 de 2');
+  // Sem colaboradores no servidor: tudo em 0, sem aviso de aparelho.
+  await p.getByRole('heading', { name: 'Loja › Caixa' }).waitFor();
+  ok((await p.getByRole('img', { name: '0 de 2 vagas ocupadas' }).count()) === 1, 'sem colaboradores: 0 de 2');
+  ok((await p.getByText('Este aparelho').count()) === 0, 'nada fala mais em cadastro do aparelho');
 
-  // Com pessoas: o horário atual decide entre os dois postos do mesmo cargo; inativo não conta.
-  await p.evaluate(([a, b]) => { localStorage.setItem('cicluz-pessoas-v1', a); localStorage.setItem('cicluz-jornadas-v1', b); }, [JSON.stringify(PESSOAS), JSON.stringify(JORNADAS)]);
+  // Com colaboradores: conta pelo posto aberto de cada um.
+  pessoas = PESSOAS;
   await p.reload();
   await p.getByRole('heading', { name: 'Loja › Caixa' }).waitFor();
   const caixa = p.getByRole('list', { name: 'Loja › Caixa' });
-  ok(await caixa.getByRole('img', { name: '2 de 2 vagas ocupadas' }).isVisible(), 'manhã: 2 de 2 (pessoa sem horário vai para o primeiro posto)');
-  ok(await caixa.getByRole('img', { name: '1 de 1 vaga ocupada' }).isVisible(), 'tarde: 1 de 1 pelo horário atual');
+  ok(await caixa.getByRole('img', { name: '2 de 2 vagas ocupadas' }).isVisible(), 'manhã: 2 de 2 (inativo no mesmo posto não conta)');
+  ok(await caixa.getByRole('img', { name: '1 de 1 vaga ocupada' }).isVisible(), 'tarde: 1 de 1 (candidato não conta)');
   ok((await caixa.getByText('Completo').count()) === 2, 'os dois postos do caixa completos');
   ok(await p.getByText('Cargo fora do cadastro').isVisible() && await p.getByText('Sem vaga prevista').isVisible(), 'cargo sem nome e posto sem vaga aparecem claros');
   const titulos = await p.locator('main h2').allTextContents();

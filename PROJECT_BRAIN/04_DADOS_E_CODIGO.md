@@ -477,8 +477,32 @@ A projeção `locais` (versão da regra 2, reconstruída no boot) passou a monta
 horário, contratação, pagamento, `vagas_previstas` com CHECK 0–99; chave estrangeira para `locais`). Posto sem cargo ou com id repetido faz a projeção
 falhar e a tabela guarda a última versão boa. `GET /api/dp/postos` devolve lugares e postos com o nome do cargo (os de referência pela tabela
 `cargos`; os criados na empresa pelo documento `cicluz-cargos-v1`, porque o id da tela não é a `chave` da tabela) e do horário, para
-administrador, `pessoas_visualizar` ou `dp_parametros_editar` (403 `DP_POSTOS_SEM_ACESSO`). **Ocupado não vai ao servidor:** a tela conta no
-aparelho (`cicluz-pessoas-v1`, P-11) até o bloco 04.
+administrador, `pessoas_visualizar` ou `dp_parametros_editar` (403 `DP_POSTOS_SEM_ACESSO`). **Ocupado:** desde o bloco 04a vem do servidor
+(colaboradores ativos com posto aberto, `ocupadasPorPosto`); antes a tela contava no aparelho.
+
+## Cadastro de colaboradores no servidor (03/12/2026, DP bloco 04a)
+Migration **0035** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0035_dp_colaboradores.sql`):
+- **`colaboradores`** — empresa, id, nome, situação (`candidato | ativo | inativo | cancelado`, CHECK), turno, CPF/WhatsApp/e-mail **cifrados**
+  (AES-256-GCM, contextos `colaboradores.cpf/whatsapp/email`, `api/src/cripto/dados-pessoais.ts`), `cpf_hash` (HMAC, índice único
+  `colaboradores_cpf_uq` por empresa), nascimento, `versao` (concorrência otimista), criado/atualizado.
+- **`colaborador_postos`** — colaborador, `posto_id` (sem FK: `postos` é projeção refeita a cada gravação de `cicluz-location-tree-v1`; o
+  serviço confere que o posto existe), início, fim (CHECK fim ≥ início). Índice parcial `colaborador_postos_um_aberto` (WHERE fim IS NULL):
+  **um posto aberto por pessoa** no banco.
+- **API** (`api/src/dp/colaboradores.*`): `GET/POST /api/dp/colaboradores`, `PUT /:id`, `POST /:id/situacao`, `POST /:id/posto`,
+  `GET /:id/postos`. Contrato em `shared/src/dp/colaboradores.ts` (Zod; CPF conferido pelo dígito). Toda escrita vai à `auditoria` com o
+  CPF mascarado. Erros: 409 `COLABORADOR_CPF_REPETIDO` (com o id do existente), 409 `COLABORADOR_VERSAO`, `COLABORADOR_CPF_TRAVADO` (CPF
+  só muda em candidato). Situações: candidato → ativo | cancelado; ativo → inativo; inativo → ativo; cancelado é final e fecha o posto.
+  Posto: no mesmo dia do início do atual é correção; senão o anterior fecha no dia anterior; sem data futura nem antes do posto atual.
+- **Leitura por nível:** qualquer conta com login recebe nome, situação e posto (as escolhas de pessoa do site precisam); contato só para quem vê
+  pessoas; CPF inteiro só para quem edita.
+- **`colaboradores_acesso`** acompanha: id, nome, cargo do posto, área = lugar do posto, ativo = situação ativo.
+- **Site:** `people.js` lê `GET /api/dp/colaboradores` (`sincronizar`, ao abrir e ao voltar à aba) e refaz a cópia em `cicluz-pessoas-v1`
+  no mesmo formato, por cima das etapas da admissão que continuam no aparelho (exame, período de teste, completo, desligamento) até o bloco 05;
+  quem não está no servidor sai da cópia (as pessoas de demonstração também). Ativar, inativar e desligar chamam a API; o Organograma
+  Multifuncional vincula e tira a pessoa do posto pela API (`CicluzPeople.vincularPosto`). Os ~26 leitores de `CicluzPeople` não mudaram.
+- **Ainda no aparelho até o 04b:** o Cadastro Completo (dados pessoais e documentos). **Atenção:** a cópia do aparelho guarda o CPF inteiro
+  para quem edita pessoas (o ConPlus lê de lá) até o 04b.
+- Testes: `servidor/tests/integracao/dp-colaboradores.test.ts` (banco, CI), `tests/colaboradores-telas.mjs` (navegador).
 
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do

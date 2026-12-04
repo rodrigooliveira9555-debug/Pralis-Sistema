@@ -6,19 +6,38 @@ const {el,button,iconButton,svg,ICON,fold,newId,dateBR,confirmDialog}=U;
 const KEY='cicluz-pessoas-v1',ACCENT='var(--section-accent,#ef4444)';
 
 /* ---------- Registry ---------- */
+/* Desde 03/12/2026 (DP bloco 04a) o cadastro (nome, CPF, contato, posto e situação) mora no servidor, com CPF cifrado
+   (GET /api/dp/colaboradores), e só muda em DES - Simples Colaborador ou pelas ações daqui que chamam a API.
+   Este aparelho guarda as etapas da admissão (exame, período de teste, cadastro completo, desligamento) até o bloco 05 e uma cópia
+   do cadastro para abrir sem internet: a cada leitura do servidor a cópia é refeita e quem não está no servidor sai daqui. */
 let data={version:1,people:[],exams:[],companies:[]},loadError=false;
-function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved){if(saved.version!==1||!Array.isArray(saved.people))throw Error('format');saved.exams=Array.isArray(saved.exams)?saved.exams:[];saved.companies=Array.isArray(saved.companies)?saved.companies:[];data=saved}loadError=false}catch{loadError=true}if(!loadError&&!data.seeded)seed()}
+const SITUACAO={candidato:'CANDIDATO',ativo:'ATIVO',inativo:'INATIVO',cancelado:'CANCELADO'};
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved){if(saved.version!==1||!Array.isArray(saved.people))throw Error('format');saved.exams=Array.isArray(saved.exams)?saved.exams:[];saved.companies=Array.isArray(saved.companies)?saved.companies:[];saved.people=saved.people.filter(p=>!p.demo);data=saved}loadError=false}catch{loadError=true}}
 function transact(change){const before=structuredClone(data);try{if(loadError)throw Error('read');change(data);localStorage.setItem(KEY,JSON.stringify(data));return true}catch{data=before;return false}}
-/* The earlier demonstration collaborators keep their ids so existing uniform and occurrence records stay linked. */
-function seed(){const now=new Date().toISOString();transact(d=>{for(const c of D.demoCollaborators)if(!d.people.some(p=>p.id===c.id))d.people.push({id:c.id,name:c.name,jobName:c.jobName,status:c.active?'ATIVO':'INATIVO',demo:true,createdAt:now,history:[{at:now,text:'Colaborador demonstrativo incluído no cadastro único.'}]});d.seeded=true})}
-load();
+/* O que vem do servidor por cima do que o aparelho tem da admissão. CPF inteiro só para quem edita pessoas; os outros veem o mascarado. */
+function doServidor(c,antes={}){const pt=c.posto&&c.posto.posto,ct=c.contato||{};return {...antes,id:c.id,name:c.nome,status:SITUACAO[c.situacao]||'CANDIDATO',cpf:c.cpf||ct.cpfMascarado||'',whatsapp:ct.whatsapp||'',email:ct.email||'',birthDate:ct.nascimento||antes.birthDate||'',shift:c.turno||'',postoId:c.posto?c.posto.postoId:'',jobKey:pt?pt.cargoId:'',jobName:pt?(pt.cargoNome||''):'',orgUnitIds:pt?[pt.localId]:[],sector:(c.posto&&c.posto.localNome)||'',versao:c.versao,createdAt:antes.createdAt||c.criadoEm,flow:antes.flow||2,simple:antes.simple&&antes.simple.status==='ok'?antes.simple:{status:'ok',savedAt:c.criadoEm,okAt:c.criadoEm},history:antes.history||[]}}
+let lendo=null,lidoEm=0,permissoes={podeVer:false,podeEditar:false};
+const podeEditar=()=>permissoes.podeEditar;
+/* Lê o cadastro do servidor, refaz a cópia e avisa as telas abertas (evento cicluz-pessoas-atualizadas). Sem internet, fica a cópia. */
+function sincronizar(){if(lendo)return lendo;lendo=fetch('/api/dp/colaboradores',{credentials:'same-origin',headers:{'X-Cicluz-Automatico':'1'}}).then(r=>r.ok?r.json():null).then(j=>{const lista=j&&j.data&&j.data.colaboradores;if(!Array.isArray(lista))return false;permissoes={podeVer:!!j.data.podeVer,podeEditar:!!j.data.podeEditar};load();if(loadError)return false;const antes=new Map(data.people.map(p=>[p.id,p]));const ok=transact(d=>{d.people=lista.map(c=>doServidor(c,antes.get(c.id)))});lidoEm=Date.now();if(ok)window.dispatchEvent(new Event('cicluz-pessoas-atualizadas'));return ok}).catch(()=>false).finally(()=>{lendo=null});return lendo}
+/* Muda no servidor e relê; devolve a mensagem de erro (ou null), como as ações daqui sempre devolveram. */
+async function gravarNoServidor(caminho,corpo){try{const r=await fetch('/api/dp/colaboradores/'+caminho,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)});if(!r.ok){let m='';try{m=(await r.json()).title||''}catch{}return m||'Não foi possível gravar no servidor. Confira a internet e tente de novo.'}await sincronizar();return null}catch{return 'Sem conexão com o servidor. Nada foi alterado.'}}
+/* Chamada do Cadastro Simples: devolve {ok,data} ou {ok:false,erro,repetido} (repetido = id de quem já tem o CPF). */
+async function chamarServidor(metodo,caminho,corpo){try{const r=await fetch('/api/dp/colaboradores'+(caminho?'/'+caminho:''),{method:metodo,credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)});let j=null;try{j=await r.json()}catch{}
+ if(r.ok)return {ok:true,data:j&&j.data};const versao=j&&j.code==='COLABORADOR_VERSAO';return {ok:false,repetido:j&&j.code==='COLABORADOR_CPF_REPETIDO'&&j.details?j.details.id:null,erro:versao?'Outro aparelho mudou este cadastro agora. Feche e abra de novo antes de gravar.':(j&&j.title)||'Não foi possível gravar no servidor. Confira a internet e tente de novo.'}}
+ catch{return {ok:false,erro:'Sem conexão com o servidor. Nada foi gravado.'}}}
+const mudarSituacao=(id,situacao)=>{const p=byId(id);return gravarNoServidor(encodeURIComponent(id)+'/situacao',{situacao,versao:p&&p.versao})};
+/* Posto da pessoa (um por vez, P-62), a partir de hoje; postoId nulo tira do posto. Usado pelo Organograma Multifuncional. */
+const vincularPosto=(id,postoId)=>{const p=byId(id);return gravarNoServidor(encodeURIComponent(id)+'/posto',{postoId,inicio:U.today(),versao:p&&p.versao})};
+load();sincronizar();
+window.addEventListener('focus',()=>{if(Date.now()-lidoEm>30000)sincronizar()});
 const byId=id=>data.people.find(p=>p.id===id);
 const log=(p,text)=>{(p.history=p.history||[]).push({at:new Date().toISOString(),text})};
-const maskCpf=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===11?'•••.'+d.slice(3,6)+'.'+d.slice(6,9)+'-••':'—'};
+const maskCpf=v=>{if(String(v||'').includes('•'))return String(v);const d=String(v||'').replace(/\D/g,'');return d.length===11?'•••.'+d.slice(3,6)+'.'+d.slice(6,9)+'-••':'—'};
 const admissionExams=p=>data.exams.filter(e=>e.personId===p.id&&e.type==='ADMISSIONAL'&&e.scheduleStatus!=='Cancelado').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
 const isApto=p=>admissionExams(p).some(e=>e.result==='APTO');
 /* Who appears in uniforms and occurrences: registered collaborators, not candidates. */
-function selectable(){load();return data.people.filter(p=>p.status==='ATIVO'||p.status==='INATIVO').map(p=>({id:p.id,name:p.name,jobName:p.jobName||'',jobKey:p.jobKey||'',orgUnitIds:p.orgUnitIds||[],active:p.status==='ATIVO'}))}
+function selectable(){load();return data.people.filter(p=>p.status==='ATIVO'||p.status==='INATIVO').map(p=>({id:p.id,name:p.name,jobName:p.jobName||'',jobKey:p.jobKey||'',orgUnitIds:p.orgUnitIds||[],postoId:p.postoId||'',active:p.status==='ATIVO'}))}
 
 /* Período de Teste deadlines, computed from today's date whenever a screen renders; no background jobs. */
 const dayDiff=(a,b)=>Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5);
@@ -56,18 +75,21 @@ function stepper(p){const ss=stages(p),now=ss.findIndex(s=>s.state!=='done'&&s.s
 const linkFor=p=>p.complete?.token?location.origin+location.pathname+'#cadastro-completo/'+p.complete.token:'';
 function generateLink(id){const p=byId(id);if(!p||!completeReady(p))return null;if(p.complete?.token)return linkFor(p);transact(d=>{const x=d.people.find(y=>y.id===id);x.complete={...(x.complete||{}),token:newId(),linkAt:new Date().toISOString(),status:x.complete?.status||'pendente'};log(x,'Link do Cadastro Completo gerado (demonstração local).')});return linkFor(byId(id))}
 async function copyLink(id){const link=linkFor(byId(id));if(!link)return false;try{await navigator.clipboard.writeText(link);return true}catch{const t=el('textarea');t.value=link;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();return ok}}
-function activate(id){const p=byId(id);if(!p||p.complete?.status!=='concluido'||!completeReady(p)||p.status==='ATIVO')return 'Para ativar, o exame admissional deve estar APTO, o Período de Teste aprovado e o Cadastro Completo concluído.';{const acesso=window.CicluzHierarquia?.acessoDe(id);if(acesso&&!acesso.ok)return 'Para começar a usar o sistema, o colaborador precisa de permissões. '+acesso.motivo}return transact(d=>{const x=d.people.find(y=>y.id===id);x.status='ATIVO';x.activatedAt=new Date().toISOString();log(x,'Colaborador ativado pelo DP.')})?null:'Não foi possível salvar neste navegador.'}
+function activate(id){const p=byId(id);if(!p||p.complete?.status!=='concluido'||!completeReady(p)||p.status==='ATIVO')return 'Para ativar, o exame admissional deve estar APTO, o Período de Teste aprovado e o Cadastro Completo concluído.';{const acesso=window.CicluzHierarquia?.acessoDe(id);if(acesso&&!acesso.ok)return 'Para começar a usar o sistema, o colaborador precisa de permissões. '+acesso.motivo}return mudarSituacao(id,'ativo').then(e=>e||(transact(d=>{const x=d.people.find(y=>y.id===id);if(x){x.activatedAt=new Date().toISOString();log(x,'Colaborador ativado pelo DP.')}})?null:'Ativado no servidor; o histórico deste aparelho não foi salvo.'))}
 /* Desligamento: the collaborator stays ATIVO while it is in progress; only the DP's confirmation makes it INATIVO. Nothing is deleted. */
 const inDismissal=p=>p?.status==='ATIVO'&&p.dismissal?.status==='andamento';
 const dismissalExams=p=>data.exams.filter(e=>e.personId===p.id&&e.type==='DEMISSIONAL'&&e.scheduleStatus!=='Cancelado'&&(!p.dismissal?.startedAt||String(e.createdAt)>=p.dismissal.startedAt)).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
 function startDismissal(id){const p=byId(id);if(!p||p.status!=='ATIVO')return 'Somente colaboradores ativos podem iniciar o desligamento.';if(inDismissal(p))return null;
  return transact(d=>{const x=d.people.find(y=>y.id===id);if(x.dismissal)(x.pastDismissals=x.pastDismissals||[]).push(x.dismissal);x.dismissal={status:'andamento',startedAt:new Date().toISOString()};log(x,'Desligamento iniciado: em andamento, encaminhado ao Exame Demissional.')})?null:'Não foi possível salvar neste navegador.'}
 function concludeDismissal(id,{date,notes}){const p=byId(id);if(!inDismissal(p))return 'Este colaborador não tem desligamento em andamento.';const exam=dismissalExams(p)[0];
- return transact(d=>{const x=d.people.find(y=>y.id===id),now=new Date().toISOString();x.status='INATIVO';x.dismissal={...x.dismissal,status:'concluido',date,notes:notes||'',examId:exam?.id||null,examResult:exam?exam.result:null,concludedAt:now};log(x,'Desligamento concluído pelo DP em '+dateBR(date)+'; colaborador marcado como inativo. Exame demissional: '+(exam?exam.result+' ('+exam.scheduleStatus+')':'não registrado')+'.')})?null:'Não foi possível salvar neste navegador.'}
+ return mudarSituacao(id,'inativo').then(e=>e||(transact(d=>{const x=d.people.find(y=>y.id===id),now=new Date().toISOString();x.dismissal={...x.dismissal,status:'concluido',date,notes:notes||'',examId:exam?.id||null,examResult:exam?exam.result:null,concludedAt:now};log(x,'Desligamento concluído pelo DP em '+dateBR(date)+'; colaborador marcado como inativo. Exame demissional: '+(exam?exam.result+' ('+exam.scheduleStatus+')':'não registrado')+'.')})?null:'Inativado no servidor; o histórico deste aparelho não foi salvo.'))}
 function cancelDismissal(id){const p=byId(id);if(!inDismissal(p))return null;return transact(d=>{const x=d.people.find(y=>y.id===id);x.dismissal={...x.dismissal,status:'cancelado',cancelledAt:new Date().toISOString()};log(x,'Desligamento cancelado pelo DP; colaborador segue ativo.')})?null:'Não foi possível salvar neste navegador.'}
-function setInactive(id,inactive){return transact(d=>{const x=d.people.find(y=>y.id===id);x.status=inactive?'INATIVO':'ATIVO';log(x,inactive?'Colaborador marcado como inativo.':'Colaborador reativado.')})?null:'Não foi possível salvar neste navegador.'}
+function setInactive(id,inactive){return mudarSituacao(id,inactive?'inativo':'ativo').then(e=>e||(transact(d=>{const x=d.people.find(y=>y.id===id);if(x)log(x,inactive?'Colaborador marcado como inativo.':'Colaborador reativado.')})?null:'Gravado no servidor; o histórico deste aparelho não foi salvo.'))}
+
 
 /* ---------- Etapa 1: Cadastro Simples — the admission starts here ---------- */
+/* Desde 04/12/2026 (DP bloco 04a) a tela continua a mesma, mas grava no servidor (POST/PUT /api/dp/colaboradores, CPF cifrado) e relê.
+   "Função" e "Áreas e setores" viraram o POSTO (cargo com horário num lugar do Organograma Multifuncional; um por pessoa, P-62). */
 const simpleView=document.getElementById('cadastro-simples'),simpleFields=simpleView?.querySelector('.form-fields');
 if(simpleView&&simpleFields){
  const DB=window.CicluzDateBR;
@@ -85,21 +107,15 @@ if(simpleView&&simpleFields){
  /* Text input with e-mail keyboard: format is checked here, so the browser bubble never pre-empts the message. */
  const email=el('input');email.type='text';email.inputMode='email';email.autocomplete='email';email.maxLength=120;email.placeholder='nome@exemplo.com';email.addEventListener('focusout',e=>e.stopPropagation());
  const birth=DB.field('Data de nascimento *');
- const job=U.enumField('Função *','Buscar função');
+ const job=U.enumField('Posto','Buscar cargo ou lugar');
  const shift=el('select');shift.add(new Option('Selecione',''));SHIFTS.forEach(s=>shift.add(new Option(s,s)));
  const dup=el('div');
- /* One cargo (Função) and, optionally, several áreas/setores by id (Estrutura organizacional). Options follow the
-   cargo's Ficha when it lists units; still-valid choices survive a change of cargo. Empty never blocks the flow. */
-const orgBox=el('fieldset','people-org');const orgPicked=new Set();const orgList=el('div','people-org-list'),orgNote=el('p','profiles-note'),orgErr=el('p','people-org-error');orgBox.append(el('legend',null,'Áreas e setores (opcional)'),orgNote,orgList,orgErr);
-function orgAllowed(){const O=window.CicluzOrg;if(!O)return [];const all=O.flat().filter(n=>!n.inactive||orgPicked.has(n.id));const card=window.CicluzJobCards?.forJobName(job.select.value)?.card;const ids=card?.unitIds?.length?new Set(card.unitIds):null;return ids?all.filter(n=>ids.has(n.id)||orgPicked.has(n.id)):all}
-function renderOrg(){const list=orgAllowed();const card=window.CicluzJobCards?.forJobName(job.select.value)?.card;orgList.replaceChildren();
- orgNote.textContent=!list.length?'Nenhuma área cadastrada em DES - Área / Setor.':card?.unitIds?.length?'Mostrando as unidades ligadas à Ficha do cargo '+job.select.value+'.':'Sem ficha de cargo com unidades: todas as unidades ativas são exibidas.';
- /* A escolha usa a mesma árvore da tela DES - Área / Setor: no cadastro fica o botão com o resumo e a árvore abre em janela (19/11/2026, Rodrigo). */
- if(list.length)orgList.append(window.CicluzLocationTree.campo({conjunto:orgPicked,permitidos:new Set(list.map(n=>n.id)),aoMudar:paintOrg}).box);paintOrg()}
-function paintOrg(){orgErr.textContent=''} /* desde 19/11/2026 um nível de baixo pode ser marcado sem o de cima: não há mais combinação inválida */
-function orgSet(ids){orgPicked.clear();for(const id of ids||[])orgPicked.add(id);renderOrg()}
-job.select.addEventListener('change',()=>{const allowed=new Set(orgAllowed().map(n=>n.id));for(const id of [...orgPicked])if(!allowed.has(id))orgPicked.delete(id);renderOrg()});
-simpleFields.append(lbl('Nome completo *',nameIn),lbl('CPF *',cpfIn),lbl('WhatsApp *',phone),lbl('E-mail',email),birth.label,job.label,lbl('Turno *',shift),orgBox);
+ /* Postos do Organograma Multifuncional (GET /api/dp/postos): cargo · horário · lugar. Vazio = banco de reservas. */
+ let dp={lugares:[],postos:[]};
+ function caminhoDo(id){const por=new Map(dp.lugares.map(l=>[l.id,l]));const nomes=[];let l=por.get(id);while(l){nomes.unshift(l.nome);l=l.paiId?por.get(l.paiId):null}return nomes.join(' › ')}
+ const rotuloPosto=p=>[p.cargoNome||'Cargo sem nome',p.horarioNome,caminhoDo(p.localId)].filter(Boolean).join(' · ');
+ function lerPostos(){return fetch('/api/dp/postos',{credentials:'same-origin',headers:{'X-Cicluz-Automatico':'1'}}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.data&&Array.isArray(j.data.postos)){dp=j.data;jobOptions()}}).catch(()=>{})}
+simpleFields.append(lbl('Nome completo *',nameIn),lbl('CPF *',cpfIn),lbl('WhatsApp *',phone),lbl('E-mail',email),birth.label,job.label,lbl('Turno *',shift));
  const err=el('p','profiles-error');err.setAttribute('role','alert');const msg=el('p','profiles-note');msg.setAttribute('role','status');
  const title=el('h3','uniforms-heading','Cadastro simples');simpleFields.before(title);
  /* Foto do documento: o aparelho lê nome, CPF e data de nascimento (nada sai do navegador) e só preenche os campos; a imagem não é guardada aqui, ela vai depois para a pasta do colaborador em Documentos. */
@@ -116,15 +132,16 @@ simpleFields.append(lbl('Nome completo *',nameIn),lbl('CPF *',cpfIn),lbl('WhatsA
  const actions=el('div','actions people-simple-actions');const saveBtn=button('Salvar Cadastro',()=>saveSimple(true),'btn');actions.append(button('Cancelar',cancelSimple),saveBtn);
  simpleFields.after(dup,err,msg,actions);
  let editing=null,dirty=false,busy=false;
- function jobOptions(cur=job.select.value){let jobs=[];try{jobs=[...new Set(jobsCurrent().map(e=>e.j.nome))].sort((a,b)=>a.localeCompare(b,'pt-BR'))}catch{}const q=fold(job.search.value);job.select.replaceChildren(new Option('Selecione a função',''));for(const j of jobs)if(j===cur||fold(j).includes(q))job.select.add(new Option(j,j));if(cur&&!jobs.includes(cur))job.select.add(new Option(cur,cur));job.select.value=cur}
+ const locked=()=>!!(editing&&byId(editing)?.status!=='CANDIDATO');
+ function jobOptions(cur=job.select.value){const q=fold(job.search.value),lista=dp.postos.map(p=>[p.id,rotuloPosto(p)]).sort((x,y)=>x[1].localeCompare(y[1],'pt-BR'));job.select.replaceChildren(new Option('Sem posto (banco de reservas)',''));for(const [id,t] of lista)if(id===cur||fold(t).includes(q))job.select.add(new Option(t,id));if(cur&&!lista.some(x=>x[0]===cur)){const p=editing&&byId(editing);job.select.add(new Option((p&&p.jobName)||'Posto fora do organograma',cur))}job.select.value=cur}
  job.search.addEventListener('input',()=>jobOptions());
  /* One person per CPF: an existing record is opened instead of creating another. */
  function duplicateOf(){const cpf=cpfIn.value.replace(/\D/g,'');if(cpf.length!==11)return null;return data.people.find(p=>p.cpf===cpf&&p.id!==editing)||null}
  function checkDuplicate(){dup.replaceChildren();const other=duplicateOf();if(!other)return null;const box=el('p','people-alert');box.append(el('span',null,'Já existe cadastro com este CPF: '+other.name+' ('+({ATIVO:'colaborador ativo',INATIVO:'colaborador inativo',CANDIDATO:'candidato em admissão'})[other.status]+'). '));
   box.append(other.status==='CANDIDATO'?button('Abrir cadastro existente',()=>{dirty=false;selectCandidate(other.id)},'btn'):button('Ver em Colaboradores Cadastrados',()=>window.showCollaborators?.({personId:other.id}),'btn'));dup.append(box);return other}
  cpfIn.addEventListener('input',()=>queueMicrotask(checkDuplicate));
- function paintButtons(){saveBtn.disabled=busy||loadError;const locked=!!(editing&&byId(editing)?.simple?.status==='ok');cpfIn.readOnly=locked;cpfIn.tabIndex=locked?-1:0;cpfIn.title=locked?'CPF confirmado no Cadastro Simples OK.':''}
- function fill(p){editing=p?.id||null;nameIn.value=p?.name||'';cpfIn.value=p?.cpf?F.cpfMask(p.cpf):'';phone.value=p?.whatsapp?PH.mask(p.whatsapp):'';email.value=p?.email||'';birth.set(p?.birthDate||'');jobOptions(p?.jobName||'');shift.value=p?.shift||'';orgSet(p?.orgUnitIds||[]);title.textContent=p?'Cadastro simples de '+p.name:'Cadastro simples';dirty=false;err.textContent='';dup.replaceChildren();paintButtons()}
+ function paintButtons(){saveBtn.disabled=busy||loadError||!podeEditar();const locked=!!(editing&&byId(editing)?.status!=='CANDIDATO');cpfIn.readOnly=locked;cpfIn.tabIndex=locked?-1:0;cpfIn.title=locked?'O CPF só muda enquanto a pessoa é candidata.':''}
+ function fill(p){editing=p?.id||null;nameIn.value=p?.name||'';cpfIn.value=p?.cpf?F.cpfMask(p.cpf):'';phone.value=p?.whatsapp?PH.mask(p.whatsapp):'';email.value=p?.email||'';birth.set(p?.birthDate||'');jobOptions(p?.postoId||'');shift.value=p?.shift||'';title.textContent=p?'Cadastro simples de '+p.name:'Cadastro simples';dirty=false;err.textContent='';dup.replaceChildren();paintButtons()}
  function selectCandidate(id){if(dirty&&editing!==id){confirmDialog('Descartar alterações?','As alterações não salvas serão descartadas.','Descartar',()=>{loadCandidate(id);return null},()=>{});return}loadCandidate(id)}
  function loadCandidate(id){load();fill(id?byId(id):null);msg.textContent=id?(byId(id).simple?.status==='ok'?'Cadastro já marcado como OK; alterações salvas continuam válidas.':'Complete os campos e salve.'):''}
  /* Any correction clears the previous message, so it never contradicts the browser's own field warning. */
@@ -137,14 +154,19 @@ simpleFields.append(lbl('Nome completo *',nameIn),lbl('CPF *',cpfIn),lbl('WhatsA
   if(!PH.valid(phone.value))errors.push(phone.value?'WhatsApp inválido. Use DDD + número, ex.: (32) 99999-9999.':'Informe o WhatsApp.');
   if(email.value.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()))errors.push('E-mail em formato inválido.');
   if(!birth.node.value)errors.push('Informe a data de nascimento.');else if(!b)errors.push('Data de nascimento inválida (DD/MM/AAAA).');else if(b>U.today())errors.push('A data de nascimento não pode ser futura.');
-  if(!job.select.value)errors.push('Selecione a função.');if(!shift.value)errors.push('Selecione o turno.');return errors}
+  if(!shift.value)errors.push('Selecione o turno.');return errors}
  /* Salvar keeps the stage in progress; Marcar como OK is the official conclusion, confirmed once. */
  function saveSimple(markOk){if(busy)return;err.textContent='';msg.textContent='';const errors=validateSimple();if(errors.length){err.textContent=errors.join(' ');return}
-  const name=nameIn.value.trim(),cur=editing&&byId(editing);const commit=()=>{busy=true;paintButtons();const now=new Date().toISOString(),fields={name,cpf:cpfIn.value.replace(/\D/g,''),whatsapp:PH.digits(phone.value),email:email.value.trim(),birthDate:birth.iso(),jobName:job.select.value,jobKey:window.CicluzHierarquia?.cargoIdPorNome(job.select.value)||cur?.jobKey||'',shift:shift.value,orgUnitIds:[...orgPicked]};{const sec=window.CicluzOrg?.namesOf(fields.orgUnitIds,2)||[];if(sec.length)fields.sector=sec.join(', ')}let id=editing;
-   const ok=transact(d=>{let x=id&&d.people.find(y=>y.id===id);if(!x){x={id:newId(),status:'CANDIDATO',flow:2,createdAt:now,history:[]};d.people.push(x);id=x.id;log(x,'Candidato incluído pelo Cadastro Simples.')}if(x.simple?.status==='ok')fields.cpf=x.cpf;if(x.jobName&&x.jobName!==fields.jobName)log(x,'Cargo alterado de '+x.jobName+' para '+(fields.jobName||'—')+'.');if(JSON.stringify(x.orgUnitIds||[])!==JSON.stringify(fields.orgUnitIds))log(x,'Áreas/setores: '+((window.CicluzOrg?.namesOf(fields.orgUnitIds)||[]).join(', ')||'nenhum')+'.');Object.assign(x,fields);const wasOk=x.simple?.status==='ok';x.simple={status:markOk||wasOk?'ok':'andamento',savedAt:now,okAt:markOk&&!wasOk?now:x.simple?.okAt};log(x,markOk&&!wasOk?'Cadastro Simples marcado como OK; liberado para o Exame Admissional.':'Cadastro Simples salvo'+(wasOk?' (já concluído).':' (em andamento).'))});
-   busy=false;if(!ok){if(!cur)id=null;paintButtons();err.textContent='Não foi possível salvar neste navegador.';return null}fill(byId(id));renderSimpleList();
-   msg.textContent=markOk?'Cadastro Simples concluído: '+name+' está disponível no Exame Admissional.':'Cadastro salvo: '+name+' (em andamento). Marque como OK para concluir a etapa.';return null};
-  if(markOk&&cur?.simple?.status!=='ok')confirmDialog('Salvar Cadastro?','O Cadastro Simples de '+name+' será salvo e concluído (OK), e o candidato ficará disponível no Exame Admissional.','Salvar Cadastro',commit,()=>{});else commit()}
+  const name=nameIn.value.trim(),cur=editing&&byId(editing);
+  const commit=async()=>{busy=true;paintButtons();const campos={nome:name,cpf:cpfIn.value.replace(/\D/g,''),whatsapp:PH.digits(phone.value),email:email.value.trim(),nascimento:birth.iso(),turno:shift.value},postoId=job.select.value||null;let id=editing;
+   let r;if(!cur){r=await chamarServidor('POST','',{...campos,postoId});if(r.ok)id=r.data.id}
+   else{const mudou=cur.name!==name||cur.whatsapp!==campos.whatsapp||(cur.email||'')!==campos.email.toLowerCase()||cur.birthDate!==campos.nascimento||cur.shift!==campos.turno||(!locked()&&cur.cpf!==campos.cpf);let versao=cur.versao;
+    r={ok:true};if(mudou){r=await chamarServidor('PUT',encodeURIComponent(id),{...campos,versao});if(r.ok)versao=(r.data.colaboradores.find(x=>x.id===id)||{}).versao||versao+1}
+    if(r.ok&&(cur.postoId||'')!==(postoId||''))r=await chamarServidor('POST',encodeURIComponent(id)+'/posto',{postoId,inicio:U.today(),versao})}
+   busy=false;if(!r.ok){paintButtons();err.textContent=r.erro;if(r.repetido){const box=el('p','people-alert');box.append(el('span',null,r.erro+' '),button('Abrir cadastro existente',()=>{dirty=false;dup.replaceChildren();selectCandidate(r.repetido)},'btn'));dup.replaceChildren(box);err.textContent=''}return null}
+   await sincronizar();const x=byId(id);if(x)transact(d=>{const y=d.people.find(z=>z.id===id);if(y)log(y,cur?'Cadastro Simples alterado.':'Candidato incluído pelo Cadastro Simples.')});fill(byId(id));renderSimpleList();
+   msg.textContent=cur?'Cadastro salvo: '+name+'.':'Cadastro Simples concluído: '+name+' está disponível no Exame Admissional.';return null};
+  if(markOk&&!cur)confirmDialog('Salvar Cadastro?','O Cadastro Simples de '+name+' será salvo e concluído (OK), e o candidato ficará disponível no Exame Admissional.','Salvar Cadastro',commit,()=>{});else commit()}
  /* Tabela de entrada (mesmo padrão de VND - Clientes). O formulário abaixo continua o mesmo; ele aparece ao tocar em Novo Colaborador ou numa linha. */
  let entradaS=null;
  const etapaDe=p=>{const all=stages(p),cur=all.find(s=>s.state!=='done'&&s.state!=='legacy')||all[all.length-1];return cur.label+': '+cur.text};
@@ -164,7 +186,7 @@ simpleFields.append(lbl('Nome completo *',nameIn),lbl('CPF *',cpfIn),lbl('WhatsA
   voltar.onclick=e=>{if(simpleView.dataset.entrada!=='form-lista'){original&&original.call(voltar,e);return}
    const sair=()=>{dirty=false;delete simpleView.dataset.entrada;resetSimple();msg.textContent='';err.textContent='';modoSimples('lista')};
    if(dirty)confirmDialog('Descartar alterações?','As alterações não salvas serão descartadas. Nenhum cadastro salvo é excluído.','Descartar',()=>{sair();return null},()=>{});else sair()}}
- new MutationObserver(()=>{if(simpleView.classList.contains('show')&&!simpleView.dataset.peopleShown){simpleView.dataset.peopleShown='1';load();if(editing&&!byId(editing))fill(null);jobOptions();modoSimples(simpleView.dataset.entrada?'form':'lista')}else if(!simpleView.classList.contains('show')){delete simpleView.dataset.peopleShown;delete simpleView.dataset.entrada}}).observe(simpleView,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(simpleView.classList.contains('show')&&!simpleView.dataset.peopleShown){simpleView.dataset.peopleShown='1';load();if(editing&&!byId(editing))fill(null);jobOptions();lerPostos();sincronizar().then(()=>{if(!simpleView.dataset.entrada)renderSimpleList()});modoSimples(simpleView.dataset.entrada?'form':'lista')}else if(!simpleView.classList.contains('show')){delete simpleView.dataset.peopleShown;delete simpleView.dataset.entrada}}).observe(simpleView,{attributes:true,attributeFilter:['class']});
  {const ct=simpleView.querySelector('.content'),fb=el('div','gp-form');[...ct.children].forEach(c=>{if(c.id!=='back-simple')fb.append(c)});ct.append(fb)}
  resetSimple();
  window.CicluzSimpleForm={edit:id=>{simpleView.dataset.entrada='form';simpleView.classList.remove('gp-lista');openView('cadastro-simples',menuCrumb(2,'Cadastros Geral Colaboradores','DES - Simples Colaborador'));loadCandidate(id)}};
@@ -229,5 +251,5 @@ function bindComplete(id,fill){boundId=id;renderBanner();syncPick?.(id||'');docu
 function openComplete(id){const p=byId(id);if(!p?.complete?.token)return false;if(location.hash==='#cadastro-completo/'+p.complete.token)openFromHash();else location.hash='cadastro-completo/'+p.complete.token;return true}
 function openView(id,crumb){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));document.getElementById(id).classList.add('show');const c=document.getElementById('crumb');if(c)c.textContent=crumb}
 
-window.CicluzPeople={load,transact,get:()=>data,failed:()=>loadError,byId,selectable,stages,nextStep,stepper,isApto,admissionExams,maskCpf,log,isFlow2,examReady,trialReady,completeReady,inAdmission,trialInfo,trialDays,trialAlerts,dayDiff,linkFor,generateLink,copyLink,openComplete,activate,setInactive,inDismissal,dismissalExams,startDismissal,concludeDismissal,cancelDismissal,editSimple:id=>window.CicluzSimpleForm?.edit(id),openView};
+window.CicluzPeople={load,transact,get:()=>data,failed:()=>loadError,byId,selectable,stages,nextStep,stepper,isApto,admissionExams,maskCpf,log,isFlow2,examReady,trialReady,completeReady,inAdmission,trialInfo,trialDays,trialAlerts,dayDiff,linkFor,generateLink,copyLink,openComplete,activate,setInactive,inDismissal,dismissalExams,startDismissal,concludeDismissal,cancelDismissal,editSimple:id=>window.CicluzSimpleForm?.edit(id),sincronizar,vincularPosto,openView};
 })();

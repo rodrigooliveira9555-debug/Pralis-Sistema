@@ -103,12 +103,9 @@ save.type='submit';actions.append(cancelBtn,save,sendWrap);
 const companyNote=el('p','uniforms-wide profiles-note');
 const authHelp=el('p','uniforms-wide profiles-note','Pessoa da empresa que autorizou este encaminhamento. Aparece nos detalhes do exame como "Autorizado por"; nomes e telefones já usados ficam sugeridos para a mesma empresa.');
 const sectorList=el('datalist');sectorList.id='exam-new-sector-options';newSector.setAttribute('list',sectorList.id);const sectorHint=el('p','uniforms-wide profiles-note');sectorHint.setAttribute('aria-live','polite');
-/* Person not registered yet: the existing Cadastro Simples opens, and a return button brings the new person back here. */
-const simpleLink=el('div','uniforms-wide people-banner-tools');let beforeIds=[];
-const returnBox=el('div','form-note exam-return');returnBox.hidden=true;
-simpleLink.append(button('Pessoa não cadastrada? Abrir Cadastro Simples',()=>{P.load();beforeIds=P.get().people.map(p=>p.id);returnBox.hidden=false;window.CicluzSimpleForm?.edit(null)}));
-returnBox.append(el('span',null,'Você veio do Exame Ocupacional. Depois de salvar o Cadastro Simples, volte ao exame: a pessoa cadastrada já vem selecionada quando puder seguir para o exame.'),button('Voltar ao Exame Ocupacional',()=>{returnBox.hidden=true;P.load();const created=P.get().people.filter(p=>!beforeIds.includes(p.id)).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0];showExams(created?{personId:created.id}:{})},'btn'));
-document.getElementById('cadastro-simples')?.querySelector('.content')?.prepend(returnBox);
+/* Pessoa não cadastrada: abre DES - Simples Colaborador (tela nova), que volta para cá ao terminar. */
+const simpleLink=el('div','uniforms-wide people-banner-tools');
+simpleLink.append(button('Pessoa não cadastrada? Abrir Cadastro Simples',()=>P.editSimple(null)));
 const changeNodes=[section('Se trocar de função e setor'),lbl('Novo cargo',newJob),lbl('Novo setor',newSector),sectorList,sectorHint,lbl('CBO',cbo)];
 form.append(formTitle,
  section('Exame'),lbl('Tipo de exame clínico *',type),lbl('Possui exames complementares?',complementary),compBox,
