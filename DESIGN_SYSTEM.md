@@ -11,6 +11,12 @@ cor da origem com o caminho, barra de baixo (início, busca, Voltar, Fechar…) 
 - Dentro da sombra o `document` não enxerga a tela: procurar elementos sempre a partir de um `ref` do próprio componente.
 - Primeira tela assim: a área ConPlus (Saídas › API). As telas do DP em `/novo/` (Parâmetros do DP, Quadro de Lotação)
   ainda abrem na página própria.
+- **Conferência do arquivo ConPlus** (Marco, 04/12/2026: "tem como ela ficar mais profissional? ta mt grande", sobre a lista
+  aberta de 72 problemas): uma linha de situação ("Nada para conferir ainda" · "N pendências antes de baixar" · "Pronto
+  para baixar") e o botão **Ver quais**, que abre a lista compacta com rolagem própria; cada item leva ao campo. Na
+  Admissão o campo só fica vermelho depois que a pessoa passou por ele, ou de uma vez quando o formulário veio pronto
+  (modelo, cadastro, arquivo lido) ou ao clicar **Baixar .txt** com pendência, que abre a lista e leva ao primeiro
+  campo. A prévia do arquivo fica fechada em **Ver o arquivo**.
 
 ## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02)
 Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". Por isso o cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. É tela nova em React (`/novo/parametros-dp`). O cartão abre com `?volta=` e a seta volta para o menu. No menu, o alvo `novo:<rota>` abre qualquer tela nova.

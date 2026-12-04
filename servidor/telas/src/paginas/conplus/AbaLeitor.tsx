@@ -141,6 +141,7 @@ export function AbaLeitor({ aoLevarParaAdmissao }: { aoLevarParaAdmissao: (linha
             conferencia={r}
             igualAoModelo={ehAdmissao && Conplus.igualAoModelo(r.linhas.map((l) => l.bruta))}
             aoEscolher={(a) => abrirLinha(a.linha, a.coluna)}
+            abertaDeInicio
           />
           {ehAdmissao ? (
             <div className="botoes">

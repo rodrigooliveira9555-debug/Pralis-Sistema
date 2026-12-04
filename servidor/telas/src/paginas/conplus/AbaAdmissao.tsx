@@ -47,6 +47,11 @@ export function AbaAdmissao({
   const [pronto, setPronto] = useState<Pronto>(null);
   const [escolhendo, setEscolhendo] = useState<PessoaAparelho[] | null>(null);
   const [aviso, setAviso] = useState("");
+  // Marco, 04/12/2026: com o formulário vazio nada fica vermelho. O problema de um campo aparece depois que a pessoa
+  // passou por ele, ou de uma vez quando o formulário veio pronto (modelo, cadastro, arquivo lido) ou ao tentar baixar.
+  const [mostrarTudo, setMostrarTudo] = useState(Boolean(linhasLidas));
+  const [vistos, setVistos] = useState<ReadonlySet<string>>(() => new Set());
+  const [pedidoParaAbrir, setPedidoParaAbrir] = useState(0);
 
   useEffect(() => {
     if (linhasLidas) aoUsarLinhas();
@@ -69,6 +74,20 @@ export function AbaAdmissao({
 
   const raiz = useRef<HTMLDivElement>(null);
   const mudar = useCallback((chave: string, n: number, v: string) => setForm((f) => mudarValor(f, chave, n, v)), []);
+  const sair = useCallback(
+    (chave: string, n: number) =>
+      setVistos((s) => {
+        const k = chave + ":" + n;
+        return s.has(k) ? s : new Set(s).add(k);
+      }),
+    [],
+  );
+
+  function recomecar(novo: Formulario, mostrar: boolean) {
+    setForm(novo);
+    setMostrarTudo(mostrar);
+    setVistos(new Set());
+  }
 
   function irPara(bloco: string, coluna: number) {
     // Procura dentro da própria aba: a área mora numa sombra (Shadow DOM) dentro da moldura do S2.
@@ -103,7 +122,7 @@ export function AbaAdmissao({
   function preencher(p: PessoaAparelho) {
     if (!empresa) return;
     const r = Conplus.montarDaPessoa(p, empresa.cnpj.replace(/\D/g, ""), tabelas);
-    setForm({ a: r.a, b: r.b, c: r.c, d: r.d });
+    recomecar({ a: r.a, b: r.b, c: r.c, d: r.d }, true);
     setPronto({ nome: p.name ?? "", pendencias: r.pendencias });
     setEscolhendo(null);
     setAviso(`${r.pendencias.length} pendência(s): veja "O que falta".`);
@@ -112,7 +131,13 @@ export function AbaAdmissao({
   function baixar() {
     if (!resultado || !empresa) return;
     if (resultado.conferencia.erros.length) {
-      setAviso("Corrija os problemas antes de baixar.");
+      // Mostra tudo, abre a lista e leva ao primeiro campo com pendência.
+      setAviso("");
+      setMostrarTudo(true);
+      setPedidoParaAbrir((x) => x + 1);
+      const primeiro = resultado.conferencia.erros.find((a) => a.coluna && resultado.blocoDaLinha[a.linha - 1]);
+      const bloco = primeiro && resultado.blocoDaLinha[primeiro.linha - 1];
+      if (primeiro && bloco) irPara(bloco, primeiro.coluna);
       return;
     }
     const problema = baixarTxt(nomeDoArquivoAdmissao(empresa, carimbo()), resultado.texto);
@@ -125,7 +150,11 @@ export function AbaAdmissao({
   const fixos = (c: Conplus.Coluna) => valorFixo(c, empresa, form);
   const opcoes = (c: Conplus.Coluna) => opcoesDaTabela(tabelas, c.tabela, empresa.cnpj);
   const vazio = new Map<number, string>();
-  const problemasDe = (bloco: string) => resultado?.problemas.get(bloco) ?? vazio;
+  const todosDe = (bloco: string) => resultado?.problemas.get(bloco) ?? vazio;
+  const problemasDe = (bloco: string) =>
+    mostrarTudo ? todosDe(bloco) : new Map([...todosDe(bloco)].filter(([n]) => vistos.has(bloco + ":" + n)));
+  const temDado = (v: Conplus.Valores) => Object.values(v).some((x) => String(x ?? "").trim() !== "");
+  const semDados = !mostrarTudo && !vistos.size && !form.d.length && ![form.a, form.b, form.c].some(temDado);
 
   return (
     <div className="bloco" ref={raiz}>
@@ -154,7 +183,7 @@ export function AbaAdmissao({
           onClick={() => {
             setCnpj(Conplus.CNPJ_HOMOLOGACAO);
             setPronto(null);
-            setForm(formularioDoModelo());
+            recomecar(formularioDoModelo(), true);
             setAviso("");
           }}
         >
@@ -164,19 +193,14 @@ export function AbaAdmissao({
           type="button"
           className="botao"
           onClick={() => {
-            setForm(formularioVazio());
+            recomecar(formularioVazio(), false);
             setPronto(null);
             setAviso("");
           }}
         >
           Limpar
         </button>
-        <button
-          type="button"
-          className="botao botao-cheio"
-          disabled={!resultado || resultado.conferencia.erros.length > 0}
-          onClick={baixar}
-        >
+        <button type="button" className="botao botao-cheio" disabled={!resultado} onClick={baixar}>
           Baixar .txt
         </button>
       </div>
@@ -197,8 +221,10 @@ export function AbaAdmissao({
             fixos={fixos}
             opcoes={opcoes}
             problemas={problemasDe(r)}
+            pendentes={todosDe(r).size}
             aberto={r === "A"}
             aoMudar={(n, v) => mudar(r, n, v)}
+            aoSair={(n) => sair(r, n)}
           />
         ))}
         {form.d.map((dep, i) => (
@@ -211,7 +237,9 @@ export function AbaAdmissao({
             fixos={fixos}
             opcoes={opcoes}
             problemas={problemasDe("D" + i)}
+            pendentes={todosDe("D" + i).size}
             aoMudar={(n, v) => mudar("D" + i, n, v)}
+            aoSair={(n) => sair("D" + i, n)}
           >
             <button
               type="button"
@@ -239,6 +267,8 @@ export function AbaAdmissao({
           <Conferencia
             conferencia={resultado.conferencia}
             igualAoModelo={resultado.igualAoModelo}
+            semDados={semDados}
+            pedidoParaAbrir={pedidoParaAbrir}
             aoEscolher={(a) => {
               const bloco = resultado.blocoDaLinha[a.linha - 1];
               if (bloco) irPara(bloco, a.coluna);
