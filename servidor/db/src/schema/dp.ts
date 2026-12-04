@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, smallint, text, time, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, smallint, text, time, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { usuarioAutenticacao } from "./autenticacao.ts";
 import { empresas } from "./cadastro.ts";
 import { locais } from "./estrutura.ts";
@@ -83,5 +83,63 @@ export const postos = pgTable(
     foreignKey({ columns: [tabela.empresaId, tabela.localId], foreignColumns: [locais.empresaId, locais.id], name: "postos_local_fk" }),
     check("postos_vagas_previstas_check", sql`${tabela.vagasPrevistas} between 0 and 99`),
     index("postos_empresa_local_idx").on(tabela.empresaId, tabela.localId)
+  ]
+);
+
+// Colaboradores (bloco 04a, 0035): um cadastro só para candidato e colaborador (decisão do Marco, 03/12/2026), com a situação
+// candidato → ativo → inativo, ou cancelado. CPF, WhatsApp e e-mail ficam cifrados (api/src/cripto/dados-pessoais.ts, D-02); o
+// CPF repetido é barrado pelo hash de busca, sem o banco ver o número. Regime não mora aqui: contratação e pagamento vêm do posto.
+// O id é o mesmo de colaboradores_acesso e de perfis_usuarios.colaborador_id.
+export const colaboradores = pgTable(
+  "colaboradores",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    id: text("id").notNull(),
+    situacao: text("situacao").notNull().default("candidato"),
+    nome: text("nome").notNull(),
+    cpfCifrado: text("cpf_cifrado").notNull(),
+    cpfHash: text("cpf_hash").notNull(),
+    whatsappCifrado: text("whatsapp_cifrado"),
+    emailCifrado: text("email_cifrado"),
+    // Sem cifra: fora da lista da D-02; serve aos aniversariantes do mês.
+    nascimento: date("nascimento", { mode: "string" }),
+    // Preferência do candidato sem posto; com posto, vale o horário do posto.
+    turno: text("turno"),
+    versao: integer("versao").notNull().default(1),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ columns: [tabela.empresaId, tabela.id] }),
+    check("colaboradores_situacao_check", sql`${tabela.situacao} IN ('candidato','ativo','inativo','cancelado')`),
+    uniqueIndex("colaboradores_cpf_uq").on(tabela.empresaId, tabela.cpfHash)
+  ]
+);
+
+// Posto de cada colaborador (bloco 04a, 0035): UM por vez (P-62, decisão do Marco 03/12/2026). Trocar encerra o anterior com a data
+// de fim; o histórico fica. posto_id sem FK: a tabela postos é refeita a cada gravação do organograma (a API confere que ele existe).
+export const colaboradorPostos = pgTable(
+  "colaborador_postos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    postoId: text("posto_id").notNull(),
+    inicio: date("inicio", { mode: "string" }).notNull(),
+    fim: date("fim", { mode: "string" }),
+    criadoPor: text("criado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_postos_colaborador_fk"
+    }),
+    check("colaborador_postos_fim_check", sql`${tabela.fim} IS NULL OR ${tabela.fim} >= ${tabela.inicio}`),
+    uniqueIndex("colaborador_postos_um_aberto").on(tabela.empresaId, tabela.colaboradorId).where(sql`${tabela.fim} IS NULL`),
+    index("colaborador_postos_posto_idx").on(tabela.empresaId, tabela.postoId).where(sql`${tabela.fim} IS NULL`)
   ]
 );
