@@ -143,6 +143,8 @@ try {
   await continuar.click();
   await p.waitForURL(/\/novo\/produtos\//, { timeout: 30000 });
   await p.locator('.tela-conteudo .etapas').waitFor({ timeout: 30000 });
+  ok(/Cadastro da loja/.test(await p.locator('.etapas [aria-current="step"]').textContent()), 'o link abre o cadastro direto na Loja (Etapa 2 da Ficha)');
+  await p.locator('.etapas .etapa-botao').nth(0).click();
   ok(await p.getByLabel('Nome do produto *', { exact: true }).inputValue() === 'PÃO DE SAL', 'o link abre o cadastro do produto da Ficha');
 
   /* ---------- 4) Passo 6: no cadastro, o fabricado só muda Loja, Promoção e Fiscal ---------- */
