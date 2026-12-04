@@ -38,7 +38,7 @@ Texto fixo "reunirá os principais números".
 - 🟨 Financeiro · Lançamentos financeiros (`#launch`)
 - 🟨 Financeiro · Grupo de despesas (`#groups`)
 - ⬜ Gerência, DP, Fiscal, Financeiro, Diretor Geral (5)
-- 🟨 **Saídas › API › DES - API Dados Contábeis TNP / Contabilidade Conplus** → tela React `/novo/conplus` (03/12/2026, Marco; lugar
+- 🟨 **Saídas › API › DES - API Dados Contábeis TNP / Contabilidade Conplus** → área em React aberta **dentro da moldura do S2** (`dist/conplus/tela.js` + `/novo/embutida/conplus.js`) (03/12/2026, Marco; moldura do S2 em 04/12/2026; lugar
   definido por Marco em 27/11/2026). Troca com o DP da ConPlus (Questor) por arquivo. Abas: **Admissão** (registros A/B/C/D campo a
   campo, preenchida a partir do Cadastro completo deste aparelho, só leitura, com "O que falta"; .txt em Windows-1252), **Eventos do
   mês** (registro E, SEQ no servidor), **Ler arquivo** (coluna a coluna), **Códigos** (planilhas da ConPlus importadas para o

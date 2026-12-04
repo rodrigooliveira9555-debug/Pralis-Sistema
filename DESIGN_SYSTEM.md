@@ -1,5 +1,23 @@
 # CICLUZ — referência de interface
 
+## Telas em React dentro da moldura do S2 (04/12/2026, Marco — VERSÃO VIGENTE)
+
+Decisão do Marco ao ver a área ConPlus aberta numa página própria (`/novo/conplus`, só com a seta ← e o rodapé das telas novas):
+"a tela certa é assim", apontando VND - API Cartões HORA / Stone. Tela feita em React abre **na moldura do S2**: cabeçalho na
+cor da origem com o caminho, barra de baixo (início, busca, Voltar, Fechar…) e Voltar para o submenu de onde veio.
+- O S2 cria a tela com `CicluzComprasUI.criarTela` e importa o conteúdo React de `/novo/embutida/<tela>.js` (build
+  `servidor/telas/vite.embutida.config.ts`, nome fixo, CSS dentro). O conteúdo mora numa sombra (Shadow DOM), que separa o
+  estilo do S2 do tema React nos dois sentidos; o tema Luz/Sombra segue o botão do S2 (`body.dark-theme`).
+- Dentro da sombra o `document` não enxerga a tela: procurar elementos sempre a partir de um `ref` do próprio componente.
+- Primeira tela assim: a área ConPlus (Saídas › API). As telas do DP em `/novo/` (Parâmetros do DP, Quadro de Lotação)
+  ainda abrem na página própria.
+- **Conferência do arquivo ConPlus** (Marco, 04/12/2026: "tem como ela ficar mais profissional? ta mt grande", sobre a lista
+  aberta de 72 problemas): uma linha de situação ("Nada para conferir ainda" · "N pendências antes de baixar" · "Pronto
+  para baixar") e o botão **Ver quais**, que abre a lista compacta com rolagem própria; cada item leva ao campo. Na
+  Admissão o campo só fica vermelho depois que a pessoa passou por ele, ou de uma vez quando o formulário veio pronto
+  (modelo, cadastro, arquivo lido) ou ao clicar **Baixar .txt** com pendência, que abre a lista e leva ao primeiro
+  campo. A prévia do arquivo fica fechada em **Ver o arquivo**.
+
 ## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02)
 Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". Por isso o cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. É tela nova em React (`/novo/parametros-dp`). O cartão abre com `?volta=` e a seta volta para o menu. No menu, o alvo `novo:<rota>` abre qualquer tela nova.
 - **Tela:** é uma lista por grupo (Ponto · Aviso de ausência · Reincidência de ocorrências · Uniformes). Cada linha mostra o nome e a ajuda à esquerda, e à direita o valor de hoje com "desde dd/mm/aaaa", ou "padrão · fonte". Quando há mudança agendada, aparece "Muda para X em dd/mm/aaaa" na cor de alerta. Os percentuais de uniforme levam "Validar com o contador". Botão **Mudar** (ou **Histórico** para quem só vê).

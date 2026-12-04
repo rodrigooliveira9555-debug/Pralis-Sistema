@@ -1263,6 +1263,12 @@ label.botao {
 
 /* DES - API Dados Contábeis TNP / Contabilidade Conplus: abas, registros do layout em blocos que abrem e fecham, a grade de
    campos (uma coluna no celular, até quatro no computador), a conferência e a prévia do arquivo. */
+/* Área ConPlus: só o conteúdo, dentro da moldura do S2 (src/embutida/conplus.tsx). */
+.conplus-conteudo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .conplus-abas {
   display: flex;
   gap: 6px;
@@ -1403,26 +1409,151 @@ label.botao {
   border-color: var(--erro);
 }
 
-.conplus-apontamentos {
-  display: grid;
-  gap: 4px;
+/* Conferência do arquivo (Marco, 04/12/2026: a lista inteira aberta era grande demais): uma linha de situação com
+   o botão "Ver quais"; a lista abre compacta, com altura limitada, e cada item leva ao campo. */
+.conplus-situacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
   margin: 0 0 12px;
-  padding-left: 18px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--borda);
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.conplus-situacao-pendente {
+  border-left-color: var(--alerta);
+}
+
+.conplus-situacao-ok {
+  border-left-color: var(--sucesso);
+}
+
+.conplus-situacao-ok strong {
+  color: var(--sucesso);
+}
+
+.conplus-situacao-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.conplus-situacao-texto span {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.conplus-situacao-botao {
+  min-height: 36px;
+  padding: 0 14px;
   font-size: 13px;
-  line-height: 1.45;
+}
+
+.conplus-pendencias {
+  max-height: min(320px, 50dvh);
+  margin: -4px 0 12px;
+  overflow-y: auto;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  overscroll-behavior: contain;
+}
+
+.conplus-apontamentos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conplus-apontamentos + .conplus-apontamentos {
+  border-top: 1px solid var(--borda);
+}
+
+.conplus-apontamentos li + li {
+  border-top: 1px solid color-mix(in srgb, var(--borda) 35%, transparent);
+}
+
+.conplus-apontamento {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 4px 12px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: 13px/1.4 var(--ui-font);
+  text-align: left;
+}
+
+button.conplus-apontamento {
+  cursor: pointer;
+}
+
+button.conplus-apontamento:hover {
+  background: color-mix(in srgb, var(--cor-origem) 7%, transparent);
+}
+
+.conplus-apontamento-onde {
+  color: var(--texto-suave);
+  font:
+    600 12px/1.4 ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+
+.conplus-apontamento-campo {
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.conplus-apontamentos-erro {
+.conplus-apontamento-msg {
+  overflow-wrap: anywhere;
+}
+
+.conplus-apontamentos-erro .conplus-apontamento-msg {
   color: var(--erro);
 }
 
-.conplus-apontamentos-alerta {
+.conplus-apontamentos-alerta .conplus-apontamento-msg {
   color: var(--alerta);
 }
 
-.conplus-apontamentos .link {
-  text-align: left;
+@media (max-width: 560px) {
+  .conplus-apontamento {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .conplus-apontamento-msg {
+    grid-column: 2;
+  }
+}
+
+.conplus-previa {
+  margin: 0 0 12px;
+}
+
+.conplus-previa > summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--cor-origem-texto);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.conplus-previa[open] > summary {
+  margin-bottom: 8px;
 }
 
 .conplus-prontidao {
