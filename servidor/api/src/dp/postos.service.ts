@@ -5,9 +5,12 @@ import { listarSituacoes } from "../projecoes/projecoes.repository.ts";
 import * as repo from "./postos.repository.ts";
 
 // DES - Quadro de Lotação (DP bloco 03b): lugares e postos com as vagas previstas. Vê quem cuida de pessoas (mesma regra de
-// DES - Parâmetros do DP e dos horários).
+// DES - Parâmetros do DP e dos horários) e, desde o bloco 04a, quem edita pessoas (escolhe o posto no cadastro).
 const podeVer = (perfil: PerfilSessao) =>
-  perfil.papel === "administrador" || tem(perfil, "pessoas_visualizar") || tem(perfil, "dp_parametros_editar");
+  perfil.papel === "administrador" ||
+  tem(perfil, "pessoas_visualizar") ||
+  tem(perfil, "pessoas_editar") ||
+  tem(perfil, "dp_parametros_editar");
 
 // Id → nome dos cargos cadastrados, lido do documento da tela ([{ id, nome, ... }]). Documento ilegível = sem nomes (o quadro mostra o id).
 function nomesDosCadastrados(valor: string | null) {

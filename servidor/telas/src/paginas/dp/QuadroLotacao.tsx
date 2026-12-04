@@ -1,16 +1,16 @@
-import { diaNegocio, type PostosDpResposta } from "@cicluz/shared";
+import type { ColaboradoresResposta, PostosDpResposta } from "@cicluz/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
 import { Tela } from "../../moldura/Tela";
-import { lerAparelho, montarQuadro, type LinhaLotacao } from "./lotacao";
+import { montarQuadro, ocupadasPorPosto, type LinhaLotacao } from "./lotacao";
 
 // DES - Quadro de Lotação (Gestão de Pessoas, bloco 03b): vagas previstas × pessoas, por posto (cargo + horário no lugar).
 // Fica em DES › Relatórios (decisão do Marco, 03/12/2026: é relatório; as vagas se mudam no Organograma Multifuncional, P-62).
-// O previsto vem do servidor; o ocupado, das pessoas deste aparelho até o bloco 04.
+// Previsto e ocupado vêm do servidor: vagas dos postos e colaboradores ativos em cada posto (bloco 04a).
 
 type Estado =
   | { situacao: "carregando" }
-  | { situacao: "pronta"; dados: PostosDpResposta }
+  | { situacao: "pronta"; dados: PostosDpResposta; ocupadas: Map<string, number> }
   | { situacao: "erro"; mensagem: string; semAcesso: boolean };
 
 const ROTULO: Record<LinhaLotacao["situacao"], (d: number) => string> = {
@@ -26,7 +26,11 @@ export function QuadroLotacao() {
   const carregar = useCallback(async () => {
     setEstado({ situacao: "carregando" });
     try {
-      setEstado({ situacao: "pronta", dados: await chamarApi<PostosDpResposta>("/dp/postos") });
+      const [dados, pessoas] = await Promise.all([
+        chamarApi<PostosDpResposta>("/dp/postos"),
+        chamarApi<ColaboradoresResposta>("/dp/colaboradores"),
+      ]);
+      setEstado({ situacao: "pronta", dados, ocupadas: ocupadasPorPosto(pessoas.colaboradores) });
     } catch (erro) {
       setEstado({
         situacao: "erro",
@@ -40,13 +44,9 @@ export function QuadroLotacao() {
     void carregar();
   }, [carregar]);
 
-  const aparelho = useMemo(() => lerAparelho(window.localStorage, diaNegocio(new Date())), []);
   const quadro = useMemo(
-    () =>
-      estado.situacao === "pronta"
-        ? montarQuadro(estado.dados.lugares, estado.dados.postos, aparelho.pessoas ?? [], aparelho.horarioAtual)
-        : null,
-    [estado, aparelho],
+    () => (estado.situacao === "pronta" ? montarQuadro(estado.dados.lugares, estado.dados.postos, estado.ocupadas) : null),
+    [estado],
   );
 
   return (
@@ -75,11 +75,6 @@ export function QuadroLotacao() {
               Os lugares no servidor estão na última versão boa: {estado.dados.situacao.mensagem}
             </p>
           ) : null}
-          {aparelho.pessoas === null ? (
-            <p className="aviso aviso-alerta" role="status">
-              Este aparelho não tem o cadastro de colaboradores: as pessoas aparecem como 0.
-            </p>
-          ) : null}
 
           <section aria-labelledby="lotacao-resumo" className="lotacao-resumo">
             <h2 id="lotacao-resumo" className="secao-titulo">
@@ -92,8 +87,8 @@ export function QuadroLotacao() {
               <Numero rotulo="Acima do previsto" valor={quadro.resumo.acima} alerta={quadro.resumo.acima > 0} />
             </ul>
             <p className="texto-suave">
-              As vagas se mudam no DES - Organograma Multifuncional, na janela do cargo. As pessoas vêm do cadastro de
-              colaboradores deste aparelho.
+              As vagas se mudam no DES - Organograma Multifuncional, na janela do cargo. As pessoas são os colaboradores
+              ativos de cada posto (DES - Simples Colaborador).
             </p>
           </section>
 
