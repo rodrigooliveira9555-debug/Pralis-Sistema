@@ -65,7 +65,7 @@ try {
   await p.getByText('Nenhum produto fabricado ainda.').waitFor();
   ok(true, 'lista vazia no começo');
   await p.getByRole('button', { name: 'Nova ficha' }).click();
-  await p.getByText('Etapa 1 · Identidade').waitFor();
+  await p.getByText('Etapa 1 de 6 · Identidade').waitFor();
 
   // A: avançar sem nada mostra os avisos; nome com número perde o número e mostra o aviso de RN03.
   await p.getByRole('button', { name: 'Avançar' }).click();
@@ -79,7 +79,7 @@ try {
   await p.getByRole('button', { name: 'Avançar' }).click();
 
   // B: como fica pronto → equipamento (o pendente não aparece) → utensílios e quanto cabe.
-  await p.getByText('Etapa 1 · Como fica pronto').waitFor();
+  await p.getByText('Etapa 1 de 6 · Como fica pronto').waitFor();
   await p.getByText('Assa', { exact: true }).click();
   ok(await p.getByText('FORNO TURBO', { exact: true }).isVisible(), 'forno turbo aparece para o processo Assa');
   ok(await p.locator('.cartao', { hasText: 'FORNO VELHO' }).count() === 0, 'forno sem ciclo (pendente) não aparece como opção (RI05)');
@@ -93,7 +93,7 @@ try {
   await p.getByRole('button', { name: 'Avançar' }).click();
 
   // C: mínimo pelas opções do E1.13; máximo com os ciclos em tempo real (sem arredondar).
-  await p.getByText('Etapa 1 · Quantidade do pedido').waitFor();
+  await p.getByText('Etapa 1 de 6 · Quantidade do pedido').waitFor();
   ok(await p.getByText('1 ASSADEIRA 70X60 = 30 un').isVisible() && await p.getByText('1 ASSADEIRA 70X30 = 15 un').isVisible(), 'opções de mínimo geradas pelos utensílios');
   await p.getByText('1 ASSADEIRA 70X60 = 30 un').click();
   await p.getByLabel('Qual é o pedido máximo? (un)').fill('45');
@@ -104,7 +104,7 @@ try {
   await p.getByRole('button', { name: 'Avançar' }).click();
 
   // D: modelo de pedido (o estoque de horário já pode ser escolhido: cadastro em MER - Estoques de Horário) e o modo do estoque.
-  await p.getByText('Etapa 1 · Pedido e tempo').waitFor();
+  await p.getByText('Etapa 1 de 6 · Pedido e tempo').waitFor();
   ok(await p.locator('.cartao', { hasText: 'Estoque por horário' }).count() === 1 && await p.locator('.cartao-desabilitado', { hasText: 'Estoque por horário' }).count() === 0, 'estoque por horário disponível (cadastro dos estoques de horário pronto)');
   await p.getByText('Pede ao estoque', { exact: true }).click();
   await p.getByText('Semiautomático', { exact: true }).click();
@@ -120,14 +120,14 @@ try {
   ok(lista.data.length === 1 && item.nome === 'PÃO DE SAL' && item.temEtapa1 && item.situacaoFicha === 'pendente', 'servidor: PÃO DE SAL com a Etapa 1 e a ficha pendente');
   const produto = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
   ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60, 'produto nasceu fabricado no grupo PROD FINAL, com o estoque mínimo no produto (fonte única)');
-  const continuar = p.getByRole('link', { name: 'Continuar: Loja, Promoção e Fiscal' });
+  const continuar = p.getByRole('link', { name: 'Continuar: Etapa 2 (Dados da loja)' });
   // Abre o cadastro direto na Loja (etapa 2) e volta para as fichas (levando junto a volta ao site, se veio do site).
-  ok(String(await continuar.getAttribute('href')).startsWith('/novo/produtos/' + item.id + '?etapa=2&volta=' + encodeURIComponent('/novo/fichas')), 'botão leva às Etapas 2 a 4 no cadastro do produto (tela nova, na Loja), voltando para as fichas');
+  ok(String(await continuar.getAttribute('href')).startsWith('/novo/produtos/' + item.id + '?ficha=1&etapa=2&volta=' + encodeURIComponent('/novo/fichas')), 'botão leva às Etapas 2 a 4 no cadastro do produto (tela nova, na Loja), voltando para as fichas');
 
   /* ---------- 2) Abrir de novo: tudo volta preenchido ---------- */
   await p.getByRole('button', { name: 'Voltar à lista' }).click();
-  await p.getByRole('button', { name: 'Abrir' }).click();
-  await p.getByText('Etapa 1 · Identidade').waitFor();
+  await p.getByRole('button', { name: 'Etapa 1', exact: true }).click();
+  await p.getByText('Etapa 1 de 6 · Identidade').waitFor();
   ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'PÃO DE SAL', 'ao abrir, o nome volta');
   await p.getByRole('button', { name: 'Avançar' }).click();
   await p.getByRole('button', { name: 'Avançar' }).click();
@@ -143,20 +143,20 @@ try {
   await continuar.click();
   await p.waitForURL(/\/novo\/produtos\//, { timeout: 30000 });
   await p.locator('.tela-conteudo .etapas').waitFor({ timeout: 30000 });
-  ok(/Cadastro da loja/.test(await p.locator('.etapas [aria-current="step"]').textContent()), 'o link abre o cadastro direto na Loja (Etapa 2 da Ficha)');
-  await p.locator('.etapas .etapa-botao').nth(0).click();
-  ok(await p.getByLabel('Nome do produto *', { exact: true }).inputValue() === 'PÃO DE SAL', 'o link abre o cadastro do produto da Ficha');
+  // Modo Ficha: só as Etapas 2 a 4 da Ficha, na ordem dela (documento do Rodrigo, seções 2 e 8.2).
+  ok((await p.locator('.etapas .etapa-botao').count()) === 3 && /Dados da loja/.test(await p.locator('.etapas [aria-current="step"]').textContent()), 'a Ficha continua na Etapa 2 (Dados da loja), com só as Etapas 2, 3 e 4');
+  ok(await p.getByRole('heading', { name: 'Ficha do Produto' }).count() === 1 && !(await p.getByText('Como se compra').count()), 'título da Ficha e nada do cadastro de compra');
 
-  /* ---------- 4) Passo 6: no cadastro, o fabricado só muda Loja, Promoção e Fiscal ---------- */
-  const avisoFicha = p.locator('.tela-conteudo > .aviso', { hasText: 'vêm da Ficha do Produto' });
-  ok(await avisoFicha.count() === 1 && (await avisoFicha.getByRole('link', { name: 'Abrir a Ficha' }).getAttribute('href')).startsWith('/novo/fichas/' + item.id), 'aviso de que a Etapa 1 vem da Ficha, com o link para ela');
-  ok(await p.getByLabel('Nome do produto *', { exact: true }).evaluate((i) => i.readOnly) && await p.getByRole('switch', { name: 'Situação do produto' }).isDisabled(), 'nome e situação do fabricado só para ler');
+  /* ---------- 4) Etapa 2: código interno, grupo, local de venda e preço; Etapa 3: promoção ---------- */
+  ok(await p.getByLabel('Código interno').inputValue() === item.codigoInterno && await p.getByText('Grupo de mercadorias *').count() === 1, 'Etapa 2 mostra o código interno e o grupo (E2.01 e E2.02)');
+  ok(await p.getByLabel('Estoque mín.', { exact: true }).evaluate((i) => i.readOnly), 'estoque mínimo do fabricado só para ler (vem da Etapa 1)');
   await p.locator('.etapas .etapa-botao').nth(1).click();
-  ok(await p.getByLabel('Tipo', { exact: true }).isDisabled() && !(await p.getByText('MERCEARIA').count()), 'tipo travado e só o grupo de fabricação dele (para o subgrupo)');
-  await p.locator('.etapas .etapa-botao').nth(3).click();
-  ok(await p.getByRole('button', { name: '+ Adicionar promoção' }).isVisible(), 'promoção liberada para o fabricado final');
-  await p.locator('.etapas .etapa-botao').nth(2).click();
-  ok(await p.getByLabel('Estoque mín.', { exact: true }).evaluate((i) => i.readOnly), 'estoque mínimo do fabricado só para ler (vem da Ficha)');
+  ok(await p.getByRole('button', { name: '+ Adicionar promoção' }).isVisible(), 'Etapa 3: promoção liberada para o fabricado final');
+  await p.locator('.etapas .etapa-botao').nth(0).click();
+  // E2.04: sem preço de venda maior que zero a Ficha não segue.
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+  ok(await p.getByText('Informe o preço de venda (maior que zero).').count() >= 1, 'sem preço, a Etapa 2 avisa e não salva');
+  await p.getByLabel('V. Venda pontual').fill('1,50');
   await p.getByLabel('Adicionar local de venda').selectOption({ label: 'VASCA DE PÃO' });
   ok(/Primário/.test(await p.locator('.locais-venda-item').first().textContent()), 'balcão do Patrimônio entra como local primário');
   await p.getByRole('button', { name: 'Salvar', exact: true }).click();
@@ -171,10 +171,10 @@ try {
   })).status, { id: item.id, corpo: { ficha: { ...fichaAtual.ficha, foto: api.url + '/cicluz-simbolo.png' }, versaoProduto: fichaAtual.produto.versao, versaoRegra: fichaAtual.versaoRegra } });
   ok(gravouFoto === 200, 'servidor aceita a foto por endereço web, como a do app de produtos (status ' + gravouFoto + ')');
   await p.goto(api.url + '/novo/fichas/' + item.id);
-  await p.getByText('Etapa 1 · Identidade').waitFor();
+  await p.getByText('Etapa 1 de 6 · Identidade').waitFor();
   ok(await p.locator('img.foto-previa').getAttribute('src') === api.url + '/cicluz-simbolo.png', 'a Ficha mostra a foto que veio do produto');
   await p.getByRole('button', { name: 'Avançar' }).click();
-  await p.getByText('Etapa 1 · Como fica pronto').waitFor({ timeout: 5000 });
+  await p.getByText('Etapa 1 de 6 · Como fica pronto').waitFor({ timeout: 5000 });
   ok(true, 'com a foto do app, o Avançar leva à etapa B');
   await p.getByRole('button', { name: 'Voltar', exact: true }).click();
   await p.getByLabel('Qual o nome do produto?').fill('');

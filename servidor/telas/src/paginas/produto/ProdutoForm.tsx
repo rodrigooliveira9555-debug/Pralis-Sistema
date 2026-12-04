@@ -220,7 +220,23 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       ].sort((a, b) => String(b.alteradoEm).localeCompare(String(a.alteradoEm)))
     : [];
 
+  // Modo Ficha (documento do Rodrigo, seção 2 e 8.2): aberto pela Ficha do Produto, o cadastro mostra só as Etapas 2 a 4 dela (Dados
+  // da loja, Promoção, Dados fiscais), na ordem dela, com os mesmos componentes. O base não é vendido: vai direto para a Etapa 4.
+  const modoFicha = Boolean(
+    produto && classe.fabricado && new URLSearchParams(window.location.search).get("ficha") === "1",
+  );
+  const visiveis = modoFicha ? (classe.vendido ? [2, 3, 4] : [4]) : ETAPAS.map((_, i) => i);
+  const etapaAtual = visiveis.includes(etapa) ? etapa : (visiveis[0] ?? 0);
+  const ROTULOS_FICHA: Record<number, string> = {
+    2: "Etapa 2 · Dados da loja",
+    3: "Etapa 3 · Promoção",
+    4: "Etapa 4 · Dados fiscais",
+  };
+  const rotuloDe = (i: number) => (modoFicha ? (ROTULOS_FICHA[i] ?? "") : (ETAPAS[i] ?? ""));
+  const posicao = visiveis.indexOf(etapaAtual);
+
   function ir(n: number) {
+    if (!visiveis.includes(n)) return;
     setEtapa(Math.max(0, Math.min(ETAPAS.length - 1, n)));
     window.scrollTo({ top: 0 });
   }
@@ -229,6 +245,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     setErroServidor("");
     setAviso("");
     const lista = errosDe(rasc, classe, novo, Boolean(produto?.grupoId));
+    // E2.04: na Ficha, o produto final só segue com o preço de venda maior que zero.
+    if (modoFicha && classe.vendido && !(preco > 0))
+      lista.push({ mensagem: "Informe o preço de venda (maior que zero).", etapa: 2, campo: "pontual" });
     setErros(lista);
     const primeiro = lista[0];
     if (primeiro) {
@@ -680,6 +699,40 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     </>
   );
 
+  // E2.02: o grupo aparece na etapa de produção do cadastro e, no modo Ficha, na Etapa 2 (Dados da loja).
+  const campoGrupo = (
+    <Campo
+      rotulo="Grupo de mercadorias *"
+      aviso={avisoDe("grupo")}
+      dica={
+        classe.fabricado
+          ? "O grupo de fabricação vem da Ficha (final ou base); aqui se escolhe só o subgrupo."
+          : "Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo. Produto fabricado nasce na Ficha do Produto."
+      }
+    >
+      {() => (
+        <EscolhaNaArvore
+          rotulo="Grupo de mercadorias"
+          titulo="Grupo de mercadorias do produto"
+          nos={nosGrupo}
+          valor={valorGrupo}
+          vazio="Selecione o grupo ou subgrupo"
+          semNos="Nenhum grupo de mercadorias cadastrado em Saídas › Cadastros Geral › MER - Grupos de Mercadorias."
+          aoEscolher={(v) => {
+            const [g = "", s = ""] = v.split("|");
+            const n = {
+              ...rasc,
+              grupoId: classe.fabricado && produto ? (produto.grupoId ?? "") : g,
+              subgrupoId: s,
+            };
+            const m = margemDoGrupo(op, n);
+            setR({ ...n, margem: m != null ? String(Math.round(m * 10000) / 100).replace(".", ",") : n.margem }); // S1: trocar o grupo copia a margem padrão
+          }}
+        />
+      )}
+    </Campo>
+  );
+
   const producao = (
     <>
       <Secao titulo="Revenda ou transformação" sub="Classificação e operação do produto">
@@ -697,36 +750,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             />
           )}
         </Campo>
-        <Campo
-          rotulo="Grupo de mercadorias *"
-          aviso={avisoDe("grupo")}
-          dica={
-            classe.fabricado
-              ? "O grupo de fabricação vem da Ficha (final ou base); aqui se escolhe só o subgrupo."
-              : "Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo. Produto fabricado nasce na Ficha do Produto."
-          }
-        >
-          {() => (
-            <EscolhaNaArvore
-              rotulo="Grupo de mercadorias"
-              titulo="Grupo de mercadorias do produto"
-              nos={nosGrupo}
-              valor={valorGrupo}
-              vazio="Selecione o grupo ou subgrupo"
-              semNos="Nenhum grupo de mercadorias cadastrado em Saídas › Cadastros Geral › MER - Grupos de Mercadorias."
-              aoEscolher={(v) => {
-                const [g = "", s = ""] = v.split("|");
-                const n = {
-                  ...rasc,
-                  grupoId: classe.fabricado && produto ? (produto.grupoId ?? "") : g,
-                  subgrupoId: s,
-                };
-                const m = margemDoGrupo(op, n);
-                setR({ ...n, margem: m != null ? String(Math.round(m * 10000) / 100).replace(".", ",") : n.margem }); // S1: trocar o grupo copia a margem padrão
-              }}
-            />
-          )}
-        </Campo>
+        {campoGrupo}
       </Secao>
       <Secao titulo="Transformação" sub="Quantidade, unidade e receituário">
         {rasc.tipo === "transformacao" ? (
@@ -815,6 +839,12 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const notaFicha = classe.fabricado ? "Vem da Ficha do Produto." : undefined;
   const loja = (
     <Secao titulo="Desta loja" sub="Estoque, pontos de venda e preço">
+      {modoFicha && produto ? (
+        <>
+          <Campo rotulo="Código interno">{(p) => <input {...p} readOnly value={produto.codigoInterno} />}</Campo>
+          {campoGrupo}
+        </>
+      ) : null}
       <Campo rotulo="Setor de estoque" dica={dica(DICAS.setorEstoque) ?? "Escolhido na árvore Área / Setor do S2."}>
         {() => (
           <EscolhaNaArvore
@@ -1332,21 +1362,21 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     </>
   );
 
-  const conteudo = [geral, producao, loja, promocao, fiscalEtapa, revisao][etapa];
-  const ultima = etapa === ETAPAS.length - 1;
+  const conteudo = [geral, producao, loja, promocao, fiscalEtapa, revisao][etapaAtual];
+  const ultima = posicao === visiveis.length - 1;
   return (
     <Tela
       origem="mercadorias"
-      titulo={titulo}
+      titulo={modoFicha ? "Ficha do Produto" : titulo}
       subtitulo={
         produto
-          ? "Código interno " + produto.codigoInterno + " · " + ETAPAS[etapa]
+          ? (modoFicha ? produto.nome : "Código interno " + produto.codigoInterno) + " · " + rotuloDe(etapaAtual)
           : "O código interno é gerado pelo servidor ao salvar."
       }
       acoes={
         <>
-          {etapa > 0 ? (
-            <button type="button" className="botao" onClick={() => ir(etapa - 1)}>
+          {posicao > 0 ? (
+            <button type="button" className="botao" onClick={() => ir(visiveis[posicao - 1] ?? etapaAtual)}>
               Voltar
             </button>
           ) : null}
@@ -1359,7 +1389,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             </button>
           ) : null}
           {!ultima ? (
-            <button type="button" className="botao botao-cheio" onClick={() => ir(etapa + 1)}>
+            <button type="button" className="botao botao-cheio" onClick={() => ir(visiveis[posicao + 1] ?? etapaAtual)}>
               Avançar
             </button>
           ) : null}
@@ -1367,30 +1397,31 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       }
     >
       <ol className="etapas" aria-label="Etapas do cadastro do produto">
-        {ETAPAS.map((t, i) => (
+        {visiveis.map((i) => (
           <li
-            key={t}
-            aria-current={i === etapa ? "step" : undefined}
-            className={i === etapa ? "etapa etapa-atual" : i < etapa ? "etapa etapa-feita" : "etapa"}
+            key={i}
+            aria-current={i === etapaAtual ? "step" : undefined}
+            className={i === etapaAtual ? "etapa etapa-atual" : i < etapaAtual ? "etapa etapa-feita" : "etapa"}
           >
             <button
               type="button"
               className="etapa-botao"
               onClick={() => ir(i)}
-              aria-label={"Etapa " + (i + 1) + ": " + t}
+              aria-label={modoFicha ? rotuloDe(i) : "Etapa " + (i + 1) + ": " + rotuloDe(i)}
             >
               <span className="etapa-numero" aria-hidden="true">
-                {i + 1}
+                {modoFicha ? i : i + 1}
               </span>
-              <span className="etapa-texto">{t}</span>
+              <span className="etapa-texto">{modoFicha ? rotuloDe(i).replace(/^Etapa \d · /, "") : rotuloDe(i)}</span>
             </button>
           </li>
         ))}
       </ol>
       {classe.fabricado && produto ? (
         <p className="aviso" role="note">
-          Produto fabricado{produto.papelProducao === "base" ? " base (não é vendido)" : ""}: {CAMPOS_DA_FICHA} vêm da
-          Ficha do Produto.{" "}
+          {modoFicha
+            ? "Etapa 1 (identidade e como se pede) feita. Depois da Etapa 4 vêm a Etapa 5 (processo produtivo, em MER - Fichas Técnicas) e a Etapa 6 (tabela nutricional). "
+            : `Produto fabricado${produto.papelProducao === "base" ? " base (não é vendido)" : ""}: ${CAMPOS_DA_FICHA} vêm da Ficha do Produto. `}
           {JSON.stringify(rasc) !== salvoR ? (
             <span>Salve as alterações desta tela antes de abrir a Ficha (senão elas se perdem).</span>
           ) : (
@@ -1403,7 +1434,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                 encodeURIComponent(window.location.pathname + window.location.search)
               }
             >
-              Abrir a Ficha
+              {modoFicha ? "Voltar à Etapa 1" : "Abrir a Ficha"}
             </a>
           )}
         </p>
