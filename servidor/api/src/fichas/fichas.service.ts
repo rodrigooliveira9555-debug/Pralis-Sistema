@@ -3,7 +3,9 @@ import {
   modoDoEquipamento,
   PERMISSAO_VER_PRODUTOS,
   produtoCriacaoSchema,
+  ProdutoRegras,
   utensiliosPorCiclo,
+  vinculoManualDe,
   type BaseDaFicha,
   type ChavePermissao,
   type EquipamentoDaFicha,
@@ -59,17 +61,18 @@ function equipamentoDaFicha(b: BemComVinculos, todos: BemComVinculos[]): Equipam
   const bens = todos.map((x) => ({ id: x.bem.id, dados: (x.bem.dados ?? {}) as Record<string, unknown> }));
   const dados = (b.bem.dados ?? {}) as Record<string, unknown>;
   const eu = { id: b.bem.id, dados };
+  const utensilios = b.utensilioIds
+    .map((u) => todos.find((x) => x.bem.id === u))
+    .filter((u): u is BemComVinculos => Boolean(u) && u!.bem.situacao === "ativo");
   return {
     id: b.bem.id,
     nome: b.bem.nome,
     numero: b.bem.numero,
     processoIds: b.processoIds,
     modo: modoDoEquipamento(eu),
-    utensilios: b.utensilioIds
-      .map((u) => todos.find((x) => x.bem.id === u))
-      .filter((u): u is BemComVinculos => Boolean(u) && u!.bem.situacao === "ativo")
-      .map((u) => ({ id: u.bem.id, nome: u.bem.nome, porCiclo: utensiliosPorCiclo(eu, u.bem.id, bens) })),
-    faltas: faltasDoEquipamento({ ...dados, categoria: b.bem.categoria, processoIds: b.processoIds })
+    utensilios: utensilios.map((u) => ({ id: u.bem.id, nome: u.bem.nome, porCiclo: utensiliosPorCiclo(eu, u.bem.id, bens) })),
+    // Por ciclo sem utensílio (ex.: masseira sem a cuba cadastrada) fica pendente: antes aparecia na Ficha e não salvava.
+    faltas: faltasDoEquipamento({ ...dados, categoria: b.bem.categoria, processoIds: b.processoIds, utensilioIds: utensilios.map((u) => u.bem.id) })
   };
 }
 
@@ -179,6 +182,13 @@ async function grupoDoPapel(tx: TransacaoBanco, empresaId: string, papel: PapelP
 }
 
 const nomeDoProduto = (nome: string) => nome.trim().replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
+// A descrição (vai para o PDV) segue a mesma regra do cadastro de produtos: nome + quantidade + unidade individual. Antes a Ficha
+// gravava só o nome e o cadastro regravava "NOME 50 G": cada tela desfazia a outra.
+const descricaoDo = (nome: string, dados: Record<string, unknown>) => ProdutoRegras.montarDescricao(nome, dados["quantidadeIndividual"], dados["unidadeIndividual"]) || nome;
+/** O pedido como a Produção vai usar (no montado, o mínimo herdado da base), para conferir a quantidade fixa diária. */
+const regraDoPedido = (r: { minimo?: string | null | undefined; multiplo?: boolean | undefined }, f: FichaEtapa1) => ({ minimo: r.minimo == null ? null : Number(r.minimo), multiplo: r.multiplo ?? true, maximo: f.maximo });
+/** E1.31 só existe no "pede ao estoque": nos outros modelos (e no base) o estoque mínimo e máximo do produto fica como estava. */
+const usaEstoqueMinMax = (f: FichaEtapa1) => f.papel === "final" && f.modelo === "estoque";
 
 /* ---------- Criar (o produto nasce na Ficha) ---------- */
 export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
@@ -189,17 +199,20 @@ export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
   const id = await banco.transaction(async (tx) => {
     const grupoId = await grupoDoPapel(tx, empresaId, f.papel);
     const nome = nomeDoProduto(f.nome);
+    const medida = f.unidade === "kg" ? "KG" : "UN";
+    // Medida base do cadastro geral pela unidade da Ficha (un → UN, kg → KG); muda no cadastro do produto, se precisar. "unidade" é a
+    // de estoque, a que a Produção lê (sem ela, a ordem da massa do base nunca saía).
+    const dados = { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax, unidadeIndividual: medida, quantidadeIndividual: 0, unidade: medida, criadoEm: new Date().toISOString() };
     const entrada = produtoCriacaoSchema.parse({
-      nome, descricao: nome, marca: f.marca, codigoBarras: null, tipo: "transformacao", status: f.ativo ? "ativo" : "inativo",
+      nome, descricao: descricaoDo(nome, dados), marca: f.marca, codigoBarras: null, tipo: "transformacao", status: f.ativo ? "ativo" : "inativo",
       // O fabricado não é comprado: nasce sem liberação de compra.
       liberadoCompra: false, grupoId, subgrupoId: null, localId: null, custo: null, margem: null, precoVenda: null, calculoAutomatico: false,
-      // Medida base do cadastro geral pela unidade da Ficha (un → UN, kg → KG); muda no cadastro do produto, se precisar.
-      dados: { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax, unidadeIndividual: f.unidade === "kg" ? "KG" : "UN", quantidadeIndividual: 0 }
+      dados
     });
     const produtoId = await criarNaTransacao(tx, perfil, entrada);
     await inserirRegra(tx, { empresaId, produtoId, ...regra, atualizadoPor: perfil.usuarioId });
     await trocarUtensilios(tx, empresaId, produtoId, regra.equipamentoId ? f.utensilios : []);
-    await gravarEstoquesDaFicha(tx, empresaId, produtoId, f);
+    await gravarEstoquesDaFicha(tx, empresaId, produtoId, f, regraDoPedido(regra, f));
     // Com a ficha técnica já feita, a ficha nasce completa (RN02).
     await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(await documentoDaProducao(empresaId, tx)));
     return produtoId;
@@ -222,12 +235,22 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
     // Trocar final ↔ base troca o grupo de fabricação (a origem continua saindo do grupo); o subgrupo volta a ser escolhido.
     const mudouPapel = p.papelProducao !== f.papel;
     const grupoId = mudouPapel ? await grupoDoPapel(tx, empresaId, f.papel) : p.grupoId;
-    const dados: Record<string, unknown> = { ...((p.dados ?? {}) as Record<string, unknown>), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax };
+    const dados: Record<string, unknown> = { ...((p.dados ?? {}) as Record<string, unknown>) };
+    if (usaEstoqueMinMax(f)) Object.assign(dados, { estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax });
     if (f.foto) dados["fotoUrl"] = f.foto;
     else delete dados["fotoUrl"];
+    // Grupo trocado pela Ficha é escolha de alguém: a importação e o "Revincular" do app não desfazem (antes o base voltava a final).
+    if (mudouPapel) dados["vinculoManual"] = { ...vinculoManualDe(dados), grupo: true };
+    if (mudouPapel && f.papel === "base") {
+      // P-72 resposta 1: o base não é vendido. Local de venda e promoção não somem calados: quem troca tira antes no cadastro.
+      const promocoes = Array.isArray(dados["promocoes"]) ? (dados["promocoes"] as unknown[]) : [];
+      if (atual.locaisVendaIds?.length || promocoes.length) {
+        throw conflito("Para virar produto base (que não é vendido), tire antes os locais de venda e as promoções no cadastro do produto (Loja e Promoção).", "BASE_COM_VENDA");
+      }
+    }
     const nome = nomeDoProduto(f.nome);
     const gravouProduto = await atualizarComVersao(tx, empresaId, produtoId, entrada.versaoProduto, {
-      nome, descricao: nome, marca: f.marca, status: f.ativo ? "ativo" : "inativo", liberadoCompra: f.ativo ? p.liberadoCompra : false,
+      nome, descricao: descricaoDo(nome, dados), marca: f.marca, status: f.ativo ? "ativo" : "inativo", liberadoCompra: f.ativo ? p.liberadoCompra : false,
       grupoId, subgrupoId: mudouPapel ? null : p.subgrupoId, papelProducao: f.papel, dados, atualizadoPor: perfil.usuarioId
     });
     const alterada = () => conflito("Outra pessoa alterou esta ficha enquanto você editava. Feche e abra de novo para ver a versão atual.", "FICHA_ALTERADA");
@@ -240,7 +263,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
       throw alterada();
     }
     await trocarUtensilios(tx, empresaId, produtoId, regra.equipamentoId ? f.utensilios : []);
-    await gravarEstoquesDaFicha(tx, empresaId, produtoId, f);
+    await gravarEstoquesDaFicha(tx, empresaId, produtoId, f, regraDoPedido(regra, f));
     await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(await documentoDaProducao(empresaId, tx)));
   });
   return obter(perfil, produtoId);
@@ -306,7 +329,12 @@ export async function resumo(perfil: PerfilSessao): Promise<RegraDoResumo[]> {
   const empresaId = perfil.empresa.id;
   const [{ regras, utensilios }, bens, extras] = await Promise.all([regrasDaEmpresa(empresaId), listarBens(empresaId), extrasDaEmpresa(empresaId)]);
   const paraFicha = bens.map((x) => ({ id: x.bem.id, dados: (x.bem.dados ?? {}) as Record<string, unknown> }));
-  return regras.map(({ produto, regra }): RegraDoResumo => {
+  const regraDe = new Map(regras.map((x) => [x.produto.id, x.regra]));
+  return regras.map(({ produto, regra: propria }): RegraDoResumo => {
+    // Montado com a base feita na hora: mínimo, múltiplos e unidade são os da base AGORA (antes ficava a cópia do dia em que a ficha
+    // do montado foi salva, e a base podia ter mudado).
+    const base = !propria.equipamentoId && propria.baseDoEstoque === false && propria.baseProdutoId ? regraDe.get(propria.baseProdutoId) : undefined;
+    const regra = base ? { ...propria, minimo: base.minimo, multiplo: base.multiplo, unidade: base.unidade } : propria;
     const doPadrao = utensilios.find((u) => u.produtoId === produto.id && u.utensilioId === regra.utensilioPadraoId);
     const equipamento = paraFicha.find((b) => b.id === regra.equipamentoId);
     return {

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  DADOS_DA_FICHA,
   DADOS_DO_S2,
   PERMISSAO_EDITAR_PRODUTOS,
   PERMISSAO_VER_PRODUTOS,
@@ -344,11 +345,19 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
       if (vistos.has(id)) throw new ErroDominio(`Produto repetido no lote: código ${n.codigoInterno}`, 400, "PRODUTO_REPETIDO_NO_LOTE");
       vistos.add(id);
       const dadosAtuais = (atual?.dados ?? {}) as Record<string, unknown>;
-      const manual = vinculoManualDe(dadosAtuais);
+      // Fabricado: grupo (final ou base) e Etapa 1 são da Ficha; o app não desfaz.
+      const fabricado = atual?.origem === "fabricado";
+      const manual = { ...vinculoManualDe(dadosAtuais), ...(fabricado ? { grupo: true } : {}) };
       const casadoGrupo = casarGrupo(n.origemGrupo ?? "", grupos);
       const casadoLocal = casarLocal(n.origemLocais, nos);
-      const doS2 = Object.fromEntries(DADOS_DO_S2.filter((c) => c in dadosAtuais).map((c) => [c, dadosAtuais[c]]));
-      const c = colunas({ ...n, liberadoCompra: n.liberadoCompra ?? true });
+      const doApp = (n.dados ?? {}) as Record<string, unknown>;
+      // O que só o S2 escreve (preço por canal, promoções, lugares, histórico de nomes…) fica: o app não manda e antes era apagado.
+      const doS2 = Object.fromEntries(Object.entries(dadosAtuais).filter(([k]) => (DADOS_DO_S2 as readonly string[]).includes(k) || !(k in doApp)));
+      const daFicha = fabricado ? Object.fromEntries(DADOS_DA_FICHA.filter((k) => k in dadosAtuais).map((k) => [k, dadosAtuais[k]])) : {};
+      const c = {
+        ...colunas({ ...n, liberadoCompra: n.liberadoCompra ?? true }),
+        ...(fabricado ? { nome: atual!.nome, descricao: atual!.descricao, marca: atual!.marca, status: atual!.status } : {})
+      };
       const grupoFinal = manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null;
       linhas.push({
         empresaId, id, codigoInterno: n.codigoInterno, ...c, ...origemPeloGrupo(grupoFinal, papeis, situacaoDe(atual)),
@@ -357,7 +366,7 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
         grupoId: manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null,
         subgrupoId: manual.grupo ? atual!.subgrupoId : casadoGrupo?.subgrupoId ?? null,
         localId: manual.local ? atual!.localId : casadoLocal,
-        dados: { ...n.dados, ...doS2, origemApp: { grupo: n.origemGrupo ?? "", locais: n.origemLocais } },
+        dados: { ...n.dados, ...doS2, ...daFicha, ...(fabricado ? { vinculoManual: manual } : {}), origemApp: { grupo: n.origemGrupo ?? "", locais: n.origemLocais } },
         appId: n.appId, appLojaId: nulo(n.appLojaId),
         criadoPor: atual?.criadoPor ?? perfil.usuarioId, atualizadoPor: perfil.usuarioId
       });
@@ -385,7 +394,8 @@ export async function revincular(perfil: PerfilSessao) {
       const dados = (p.dados ?? {}) as { origemApp?: { grupo?: string; locais?: string[] } };
       const origem = dados.origemApp;
       if (!origem) continue;
-      const manual = vinculoManualDe(p.dados);
+      // Fabricado: o grupo (final ou base) é da Ficha.
+      const manual = { ...vinculoManualDe(p.dados), ...(p.origem === "fabricado" ? { grupo: true } : {}) };
       const g = manual.grupo ? { grupoId: p.grupoId, subgrupoId: p.subgrupoId } : casarGrupo(origem.grupo ?? "", grupos) ?? { grupoId: null, subgrupoId: null };
       const localId = manual.local ? p.localId : casarLocal(origem.locais ?? [], nos);
       if (g.grupoId !== p.grupoId || g.subgrupoId !== p.subgrupoId || localId !== p.localId) {
