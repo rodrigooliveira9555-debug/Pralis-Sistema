@@ -24,6 +24,10 @@ export function voltaSegura(valor: string | null | undefined): string {
   return valor;
 }
 
+/** Telas do site antigo que a Ficha usa: o Patrimônio (PT) e a ficha técnica (Etapas 5 e 6 da Ficha do Produto). */
+export const TELA_PATRIMONIO = "/index.html#/saidas-retiradas/cadastros-geral/asset";
+export const TELA_FICHA_TECNICA = "/index.html#/saidas-mercadorias/cadastros-geral-producao/producao-fichas";
+
 /** Vai para outra tela nova sem recarregar; o ?volta= (para onde o "Voltar ao sistema" leva) vai junto. */
 export function irPara(rota: string): void {
   const pedida = new URLSearchParams(window.location.search).get("volta");

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { faltasDoEquipamento } from "@cicluz/shared";
 import type {
   BemCriacao,
   BemEdicao,
@@ -77,7 +78,8 @@ function resposta(l: BemComVinculos): BemResposta {
     utensilioIds: l.utensilioIds ?? [],
     dados: (b.dados ?? {}) as Record<string, unknown>,
     versao: b.versao,
-    atualizadoEm: b.atualizadoEm.toISOString()
+    atualizadoEm: b.atualizadoEm.toISOString(),
+    faltas: b.situacao === "ativo" ? faltasDoEquipamento({ ...((b.dados ?? {}) as Record<string, unknown>), categoria: b.categoria, processoIds: l.processoIds ?? [], utensilioIds: l.utensilioIds ?? [] }) : []
   };
 }
 
