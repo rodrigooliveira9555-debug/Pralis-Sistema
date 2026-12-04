@@ -194,7 +194,7 @@ O **VND - Horário de Funcionamento** (Entradas › Vendas › Cadastros Geral, 
 
 ## P-57 — Área ConPlus: laboratório da troca por arquivo com o DP (27/11/2026, Marco)
 **Atualização 03/12/2026 (Marco: "programar na nova linguagem igual o DP, dentro do S2, já testando e funcionando"):** a área foi
-reescrita em React + TS em `/novo/conplus` (Saídas › API › DES - API Dados Contábeis TNP / Contabilidade Conplus), com regras em
+reescrita em React + TS, aberta dentro da moldura do S2 (Saídas › API › DES - API Dados Contábeis TNP / Contabilidade Conplus), com regras em
 `servidor/shared/src/conplus/`, API `/api/conplus/*`, migration 0034 (`conplus_codigos`, `conplus_contratos`, `conplus_eventos`,
 `conplus_eventos_seq`) e permissão `conplus_operar`. `dist/conplus/`, `tests/conplus-dominio.cjs` e a chave `cicluz-conplus-v1` foram
 **removidos** (dados do laboratório não migrados). Os modelos A–D continuam saindo idênticos, byte a byte (teste em
@@ -306,7 +306,7 @@ Transcrição e resumo no cofre do Obsidian (`C:\projetos\PRALIS\48 - Áudio Rod
    - as tabelas de códigos por CNPJ: cargos, escalas, filiais, eventos, municípios, bancos e sindicatos;
    - a lista CPF → código do contrato dos colaboradores ativos.
    - **Atualização 03/12/2026:** a ConPlus confirmou a importação manual (por e-mail à analista, 24 h antes) e mandou as tabelas
-     de códigos e a lista de colaboradores; tudo entra pela área `/novo/conplus` (P-57).
+     de códigos e a lista de colaboradores; tudo entra pela área ConPlus de Saídas › API (P-57).
 2. **P-11:** o Cadastro completo hoje fica só no aparelho, então o arquivo só pode ser gerado nele, ou a P-11 precisa ser decidida antes.
 3. **Campos que o S2 ainda não coleta:**
    - data de admissão gravada;
