@@ -11,8 +11,8 @@
   let context='',nativeSearch=null,nativeSearchButton=null,nativeSort=null,nativeExpand=null,nativeBack=null,nativeClose=null,nativeAdd=null;
   const adoptedInputs=new Map(),profileSearchHosts=new WeakMap(),proxies=new Map();
   let sortDirection=null,sortMode=0,originalOrders=new WeakMap();
-  const rowsFor=container=>[...container.children].filter(n=>n.matches('.record,.financial-group,.location-node,.account-list-row,tr,.list-row'));
-  const rowContainers=()=>[...content.querySelectorAll('.record-grid,.financial-subgroups,.location-tree,.location-children,tbody')].filter(c=>!c.closest('dialog'));
+  const rowsFor=container=>[...container.children].filter(n=>n.matches('.record,.financial-group,.job-item,.salary-row,.location-node,.account-list-row,tr,.list-row'));
+  const rowContainers=()=>[...content.querySelectorAll('.record-grid,.financial-subgroups,.jobs-list,#jobs-list,#salary-list,.location-tree,.location-children,tbody')].filter(c=>!c.closest('dialog'));
   const rowName=row=>row.querySelector('.job-copy b,.job-main b,.location-name,b,td')?.textContent||row.textContent;
   const rowId=row=>row.dataset.target||row.dataset.id||row.dataset.menuItemKey||row.querySelector('[data-id]')?.dataset.id||rowName(row);
   function rememberOriginalRows(){for(const container of rowContainers()){let order=originalOrders.get(container);if(!order){order=new Map();originalOrders.set(container,order)}for(const row of rowsFor(container))if(!order.has(rowId(row)))order.set(rowId(row),order.size)}}
@@ -323,7 +323,7 @@ refreshMode();action.title=label;row.append(handle,action,power,ou,pin);inner.ap
    const nativeSave=sources.find(b=>b.matches('.header-save-circle'));
    nativeAdd=sources.find(b=>b.matches('.header-add-circle'))||null;add.setAttribute('aria-disabled',String(!nativeAdd||nativeAdd.disabled));add.title=nativeAdd?(nativeAdd.getAttribute('aria-label')||nativeAdd.title||'Adicionar'):'Adicionar — indisponível nesta tela';add.setAttribute('aria-label',add.title);
    nativeBack=sources.find(b=>/^Voltar(?:\s|$)/i.test(b.getAttribute('aria-label')||b.title||''))||null;nativeClose=sources.find(b=>/^Fechar(?:\s|$)/i.test(b.getAttribute('aria-label')||b.title||''))||null;back.disabled=(!nativeBack||nativeBack.disabled)&&!inDialog();
-   const list=!!content.querySelector('.record-grid,.location-tree,tbody,.record');
+   const list=!!content.querySelector('.record-grid,.job-item,.salary-row,.location-tree,tbody,.record');
    searchToggle.dataset.available=String(!!nativeSearchButton||list);sort.dataset.available=String(!!nativeSort||list);dateButton.dataset.available=String(records().some(row=>rowDate(row)));expand.dataset.available=String(!!nativeExpand||!!content.querySelector('details'));
    for(const b of [sold,bought,profit,result])b.dataset.available=String(list);
    expand.dataset.nativeDisabled=String(nativeExpand?.disabled||false);

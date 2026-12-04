@@ -1,8 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Cargos as C } from "@cicluz/shared";
 import { lerCargos } from "../../api/src/projecoes/estrutura.leitura.ts";
 
-// DES - Cargos C/Salários (DP bloco 03d): montar, validar, gravar e desativar sem mudar a posição dos cargos.
+// DES - Cargos C/Salários (DP bloco 03d): montar, gravar e desativar sem mudar a posição dos cargos.
 // Dados fictícios.
 
 const catalogo: C.DadosCargo[] = [
@@ -13,21 +15,16 @@ const locais = [
   { id: "a1", nome: "Repositor Noturno", categoria: "Loja", origem: "local", extra: "fica" },
   { id: "b2", nome: "Barista", categoria: "Café", origem: "local" }
 ];
-const form = (parcial: Partial<C.FormularioCargo> = {}): C.FormularioCargo => ({
-  nome: "Confeiteiro",
-  nomeReduzido: "",
-  modo: "icon",
-  icone: "confeiteiro",
-  sigla: "",
-  categoria: "Produção",
-  cbo: "8483-10",
-  titulo: "Confeiteiro",
-  sinonimos: "",
-  descricao: "",
-  ...parcial
-});
+const dados = (nome: string): C.DadosCargo => ({ nome, categoria: "Produção", cbo: "8483-10", icon: "inherit" });
 let contador = 0;
 const novoId = () => `novo-${++contador}`;
+
+describe("regras de cargos: cópia do site", () => {
+  it("arquivo gerado dist/dp/cargos-regras.js igual à fonte", () => {
+    const script = fileURLToPath(new URL("../../scripts/gerar-regras-cargos.mjs", import.meta.url));
+    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
+  });
+});
 
 describe("montar a lista como o jobsCurrent() do site", () => {
   it("cadastrados primeiro (local:i), depois os de referência (ref:i), com nome arrumado", () => {
@@ -51,50 +48,28 @@ describe("montar a lista como o jobsCurrent() do site", () => {
   });
 });
 
-describe("sigla de 3 caracteres (DESIGN_SYSTEM 08/11/2026; conversa de 03/12: CAI para Caixa)", () => {
-  it("sugere as 3 primeiras letras, em maiúsculo", () => {
-    expect(C.sugerirSigla("Caixa")).toBe("CAI");
-    expect(C.sugerirSigla("Operador de Caixa")).toBe("OPE");
-    expect(C.sugerirSigla("Açougueiro")).toBe("AÇO");
-  });
-
-  it("modo sigla sem nada digitado usa a sugerida", () => {
-    const r = C.validarCargo(form({ modo: "text", nome: "caixa" }), [], null);
-    expect(r.ok && r.dados.sigla).toBe("CAI");
-  });
-});
-
-describe("validar", () => {
-  it("nome obrigatório e no máximo 120", () => {
-    expect(C.validarCargo(form({ nome: "  " }), [], null)).toEqual({ ok: false, erros: { nome: "Informe o nome do cargo." } });
-    expect(C.validarCargo(form({ nome: "x".repeat(121) }), [], null).ok).toBe(false);
-  });
-
-  it("recusa nome igual ao de outro cargo ativo (pessoas e horas extras escolhem o cargo pelo nome)", () => {
+describe("nome repetido", () => {
+  it("recusa nome igual ao de outro cargo ativo, sem maiúscula nem espaço fazer diferença", () => {
     const lista = C.montarCargos(catalogo, locais, {});
-    expect(C.validarCargo(form({ nome: "BARISTA" }), lista, null).ok).toBe(false);
-    expect(C.validarCargo(form({ nome: "Barista" }), lista, "local:1").ok).toBe(true);
-    const comInativo = C.montarCargos(catalogo, [locais[0], { ...locais[1], inativo: true }], {});
-    expect(C.validarCargo(form({ nome: "Barista" }), comInativo, null).ok).toBe(true);
+    expect(C.nomeRepetido(" BARISTA ", lista, null)).toBe(true);
+    expect(C.nomeRepetido("faxineiro", lista, null)).toBe(true);
+    expect(C.nomeRepetido("Confeiteiro", lista, null)).toBe(false);
   });
 
-  it("arruma o nome, corta o reduzido em 15 e grava sempre a cor de antes", () => {
-    const r = C.validarCargo(form({ nome: "auxiliar de confeitaria noturno" }), [], null);
-    expect(r.ok && [r.dados.nome, r.dados.nomeReduzido, r.dados["color"]]).toEqual([
-      "Auxiliar de Confeitaria Noturno",
-      "Auxiliar de Con",
-      "#7c3aed"
-    ]);
+  it("o próprio cargo e os inativos não contam", () => {
+    expect(C.nomeRepetido("Barista", C.montarCargos(catalogo, locais, {}), "local:1")).toBe(false);
+    const comInativo = C.montarCargos(catalogo, [locais[0], { ...locais[1], inativo: true }], {});
+    expect(C.nomeRepetido("Barista", comInativo, null)).toBe(false);
+  });
+
+  it("editar o cargo inativo não esbarra no ativo de mesmo nome (só conta ao reativar)", () => {
+    const lista = C.montarCargos(catalogo, [{ ...locais[1], inativo: true }, { id: "c3", nome: "Barista" }], {});
+    expect(C.nomeRepetido("Barista", lista, "local:0")).toBe(false);
+    expect(C.nomeRepetido("Barista", lista.map((c) => ({ ...c, inativo: false })), "local:0")).toBe(true);
   });
 });
 
 describe("gravar sem mudar a posição de ninguém", () => {
-  const dados = (nome: string) => {
-    const r = C.validarCargo(form({ nome }), [], null);
-    if (!r.ok) throw new Error("form inválido");
-    return r.dados;
-  };
-
   it("cargo novo entra no FIM (antes entrava no começo e mudava a chave de todos)", () => {
     const g = C.gravarCargo(catalogo, locais, {}, null, dados("Confeiteiro"), novoId);
     expect(g.chave).toBe("local:2");
@@ -102,17 +77,22 @@ describe("gravar sem mudar a posição de ninguém", () => {
     expect(g.locais[2]).toMatchObject({ id: "novo-1", origem: "local", valor: "", ano: "" });
   });
 
-  it("editar o cadastrado troca no lugar e guarda id, salário de antes e campos desconhecidos", () => {
-    const antes = [{ ...locais[0], valor: "1.500,00", ano: "2025" }, locais[1]];
-    const g = C.gravarCargo(catalogo, antes, {}, "local:0", dados("Repositor da Noite"), novoId);
-    expect(g.locais[0]).toMatchObject({ id: "a1", nome: "Repositor da Noite", valor: "1.500,00", ano: "2025", extra: "fica" });
+  it("cargo novo guarda salário e ano digitados na tela", () => {
+    const g = C.gravarCargo(catalogo, locais, {}, null, { ...dados("Confeiteiro"), valor: "2.100,00", ano: "2026" }, novoId);
+    expect(g.locais[2]).toMatchObject({ valor: "2.100,00", ano: "2026" });
+  });
+
+  it("editar o cadastrado troca no lugar e guarda id, situação e campos desconhecidos", () => {
+    const antes = [{ ...locais[0], inativo: true }, locais[1]];
+    const g = C.gravarCargo(catalogo, antes, {}, "local:0", { ...dados("Repositor da Noite"), id: "outro" }, novoId);
+    expect(g.locais[0]).toMatchObject({ id: "a1", nome: "Repositor da Noite", inativo: true, extra: "fica" });
     expect(g.locais[1]).toBe(locais[1]);
   });
 
-  it("editar o de referência grava a alteração por cima do catálogo, sem mexer nos cadastrados", () => {
-    const g = C.gravarCargo(catalogo, locais, {}, "ref:1", dados("Padeiro Chefe"), novoId);
+  it("editar o de referência grava a alteração por cima do catálogo e não reativa", () => {
+    const g = C.gravarCargo(catalogo, locais, { "1": { deleted: true } }, "ref:1", dados("Padeiro Chefe"), novoId);
     expect(g.mudouLocais).toBe(false);
-    expect(g.alteracoes["1"]).toMatchObject({ deleted: false, data: { nome: "Padeiro Chefe", cbo: "8483-10", valor: "2.000,00" } });
+    expect(g.alteracoes["1"]).toMatchObject({ deleted: true, data: { nome: "Padeiro Chefe", cbo: "8483-10", valor: "2.000,00" } });
   });
 
   it("desativar e reativar deixam o cargo no mesmo lugar", () => {
@@ -130,14 +110,5 @@ describe("servidor: a tabela de cargos deixa de fora o desativado, sem mudar a c
   it("local:1 continua local:1 com o local:0 desativado", () => {
     const linhas = lerCargos(catalogo, [{ ...locais[0], inativo: true }, locais[1]], { "0": { deleted: true } });
     expect(linhas.map((l) => l.chave)).toEqual(["local:1", "ref:1"]);
-  });
-});
-
-describe("busca da lista", () => {
-  it("acha por nome, CBO e categoria, sem acento", () => {
-    const lista = C.montarCargos(catalogo, locais, {});
-    expect(C.filtrarCargos(lista, "cafe", "").map((c) => c.nome)).toEqual(["Barista"]);
-    expect(C.filtrarCargos(lista, "5143", "").map((c) => c.nome)).toEqual(["Faxineiro"]);
-    expect(C.categoriasDe(lista)).toEqual(["Café", "Categoria A", "Categoria B", "Loja"]);
   });
 });

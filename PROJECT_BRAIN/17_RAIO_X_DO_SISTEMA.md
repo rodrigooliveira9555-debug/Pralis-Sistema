@@ -261,8 +261,8 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → mostra `#cadastro-simples` | `dist/people.js` (+ `gp-entrada.js`) | Real, só no aparelho (`cicluz-pessoas-v1`) |
 | Cadastros Geral Colaboradores | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → mostra `#cadastro-completo` | `dist/index.html` (formulário em 4 etapas) + `dist/complete-registration.js` + `dist/people.js` | Real, só no aparelho (`cicluz-cadastro-completo-v1`, fora da sincronização por ter CPF — P-11). Link `#cadastro-completo/<token>` tratado por `people.js` |
 | Cadastros Geral Colaboradores | DES - Área / Setor / Local | Organizar grupos e subgrupos em quatro níveis | `config-area` → `showConfig('area')` → `showLocationTree()` | `dist/location-tree.js` (+ `org-units.js`) | Real, sincronizado (`cicluz-location-tree-v1`, `cicluz-location-custom-colors-v1`) |
-| Cadastros Geral Colaboradores | DES - Cargos C/Salários | Cadastro e organização de cargos | `novo:cargos` (tela React, 03/12/2026) | `servidor/telas/src/paginas/dp/Cargos.tsx` + `dist/cargo-icones.js` + `dist/hierarquia.js` | Real, sincronizado (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`, `cicluz-salarios-vigencias-v1`) |
-| Cadastros Geral Colaboradores | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `novo:reajuste-salarios` (tela React, 03/12/2026) | `dist/index.html` (linha 309) | Real, sincronizado (`cicluz-salarios-vigencias-v1`) |
+| Cadastros Geral Colaboradores | DES - Cargos C/Salários | Cadastro e organização de cargos | `jobs` → `showJobs()` / `editJob()` | `dist/index.html` (linhas 251–330) + `dist/hierarquia.js` | Real, sincronizado (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`, `cicluz-salarios-vigencias-v1`) |
+| Cadastros Geral Colaboradores | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) | `dist/index.html` (linha 309) | Real, sincronizado (`cicluz-salarios-vigencias-v1`) |
 | Cadastros Geral Colaboradores | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` | `dist/job-profiles.js` | Real, sincronizado (`cicluz-job-profiles-v1`) |
 | Cadastros Geral Colaboradores | DES - Organograma | Estrutura da empresa | `config-organograma` → `showConfig('organograma')` → `showOrganogram()` | `dist/organogram.js` | Real, sincronizado (`cicluz-organogram-positions-v1`) |
 | Cadastros Geral Colaboradores | DES - Horário / Escala | Dias de trabalho, horário de cada dia e setor | `jornada-shifts` → `showJornada('shifts')` | `dist/schedules.js` | Real, só no aparelho (`cicluz-jornadas-v1`); o dia a dia calculado vai ao servidor pela Agenda (`agenda/rotina.js`) |
@@ -1294,8 +1294,8 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 |---|---|---|---|
 | **Cadastros Geral Colaboradores** | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` |
 | | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → `#cadastro-completo` |
-| | DES - Cargos C/Salários | Cadastro e organização de cargos | `novo:cargos` (tela React, 03/12/2026) |
-| | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `novo:reajuste-salarios` (tela React, 03/12/2026) |
+| | DES - Cargos C/Salários | Cadastro e organização de cargos | `jobs` → `showJobs()` |
+| | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) |
 | | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` |
 | | DES - Horário / Escala | Dias de trabalho, horário de cada dia e setor | `jornada-shifts` → `showJornada('shifts')` |
 | | DES - Tipos de Ocorrência | Categorias, modelos e regras de suspensão | `occurrence-catalog` |
@@ -1503,13 +1503,13 @@ Grava `people[i].trial` em `cicluz-pessoas-v1`. Alertas (`trialAlerts`): "Vence 
 ### 3.5 Entrevista — `interviews.js` (NÃO carregado) e placeholder em `avaliacoes.js`
 Se fosse carregado: Nome completo do candidato*, CPF* (DV + duplicidade), Data da entrevista* (DD/MM/AAAA), Horário (HH:MM), Status da entrevista* (Agendada, Realizada, Aprovado para continuidade, Não aprovado, Cancelada), Observações; criava pessoa `CANDIDATO` e permitia excluir. Registros antigos dele continuam em `cicluz-pessoas-v1` (campo `interview`). O menu AGENDA › "Entrevistas" mostra só "Tela reservada… Aguardando as orientações do Rodrigo".
 
-### 3.6 DES - Cargos C/Salários — **tela React `/novo/cargos` desde 03/12/2026 (DP 03d)**; o texto abaixo descreve a tela antiga, apagada do `dist/index.html`. No site ficaram `jobsCurrent()` (sem os desativados), `salaryAsOf`, `jobIcons` (de `cargo-icones.js`) e o registro dos ícones próprios.
+### 3.6 DES - Cargos C/Salários — **inline em `dist/index.html`** (l. 251–378; não há arquivo próprio)
 Funções em cadeia (a última vence): `renderJobs` (255 → **289**), `editJob` (8 camadas, 255 → **376**), `#job-form.onsubmit` (255 → **305**), `jobsCurrent` (287 → **313**, embrulha com salário vigente).
 
 **Lista**: busca "Buscar cargo ou CBO"; filtro de categoria; colunas Cargo, Categoria, CBO ("a conferir" se vazio), Setor (da Ficha de Cargos), Salário (`'R$ '+valor`), Ano. Botão "Novo Cargo"; editar; excluir em 2 etapas. Preferência `cicluz-cargos-colunas`.
 
 **Formulário** — quadro "Dados do cargo": **Nome do cargo*** (≤120, `formatSystemName`); Nome reduzido (≤15, auto a partir do nome); Ícone do cargo (biblioteca); Cor do ícone (**ignorada no salvar: grava sempre `#7c3aed`**); Identidade ícone×sigla; Categoria (≤80); Descrição resumida. Quadro "CBO": **Código CBO** (placeholder "0000-00", **sem máscara e sem validação**); Título CBO; link "Buscar CBO no site do governo"; Nomes relacionados ao CBO. Quadro "Salário de referência": Salário de referência (R$) e Ano de referência — **somente leitura**, vêm da Atualização salarial.
-- Sem checagem de duplicidade de nome/CBO. Novo cargo entra no TOPO (`unshift`). Ao salvar, o salário vigente do dia é copiado para `valor`/`ano` do cargo.
+- ~~Sem checagem de duplicidade de nome/CBO. Novo cargo entra no TOPO (`unshift`).~~ **Corrigido em 04/12/2026 (DP 03d):** nome repetido entre ativos é recusado, novo entra no FIM e excluir virou desativar (`inativo`/`deleted`, sem mudar a posição); regras em `dist/dp/cargos-regras.js`. Ao salvar, o salário vigente do dia é copiado para `valor`/`ano` do cargo.
 
 **Persistência**:
 - `cicluz-cargos-v1` (array): `{id, icon, color, nome, nomeReduzido, categoria, cbo, titulo, valor("1.234,56"), ano, sinonimos, descricao, origem:'local', identityMode?, sigla?}`. Migração sem flag (24/11/2026): cargo local sem `id` ganha UUID.

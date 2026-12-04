@@ -98,10 +98,10 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **Organograma Multifuncional** (`compras/organograma-multifuncional.js`) — real desde 29/11/2026 (P-62): lugares de Área / Setor / Local (com Sublocal), cargos com horário, patrimônio, produtos e pessoas, tudo por id; visões Organograma e Barra.
 - ✅ **Área → Setor → Local → Sublocal** (`location-tree.js`) — nome, sigla, cor, ícone; excluir
   exige transferir antes (`preserve-history.js`).
-- ✅ **Cargos** — tela React `/novo/cargos` desde 03/12/2026 (DP 03d): 32 de referência (`db/dados/cargos-referencia.json`, servidos em
-  `GET /api/dp/cargos-referencia`) + os cadastrados; nome, nome reduzido (≤15, automático), ícone ou 3 caracteres, categoria, CBO, título CBO,
-  sinônimos, descrição; salário só leitura. Excluir = desativar; cargo novo entra no fim.
-- ✅ **Atualização salarial** — tela React `/novo/reajuste-salarios` desde 03/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, percentual opcional, redução bloqueada; o site lê com `salaryAsOf`.
+- ✅ **Cargos** — 32 de referência (`index.html:198`): nome, nome reduzido (≤15, automático), ícone,
+  cor, categoria, CBO, título CBO, salário de referência, ano, sinônimos, descrição. Desde 04/12/2026 (DP 03d, mesma tela):
+  novo entra no fim, excluir virou desativar/reativar e nome repetido entre ativos é recusado (`dist/dp/cargos-regras.js`).
+- ✅ **Atualização salarial** — tela do site (`#salary-view`) com as regras do reajuste desde 04/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, data repetida recusada, retroativa confirmada, redução bloqueada; o site lê com `salaryAsOf`.
   "Atualizar lista" preserva valores digitados e não grava vigência.
 - ✅ **Ficha de Cargos** (`job-profiles.js`) — matriz área × cargo, 8 grupos (Formação, Experiência,
   Certificações, Competências técnicas/comportamentais, Entregas individuais/grupo/coletivas).
