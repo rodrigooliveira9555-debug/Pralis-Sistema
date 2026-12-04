@@ -385,7 +385,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
         <div className="botoes">
           <a
             className="botao botao-cheio"
-            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?volta=${encodeURIComponent(voltaDaFicha())}`}
+            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?etapa=${salvo.papel === "final" ? 2 : 4}&volta=${encodeURIComponent(voltaDaFicha())}`}
           >
             Continuar: {etapasSeguintes}
           </a>
@@ -426,7 +426,8 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   if (!r.montagem && r.equipamentoId && !eq) revisar.push("o equipamento escolhido foi inativado ou excluído");
   if (eq?.faltas.length) revisar.push(`o equipamento ${eq.nome} ficou pendente (falta ${eq.faltas.join(", ")})`);
   const sairam = eq ? Object.keys(r.utensilios).filter((id) => !eq.utensilios.some((u) => u.id === id)).length : 0;
-  if (sairam) revisar.push(sairam === 1 ? "um utensílio saiu do equipamento" : `${sairam} utensílios saíram do equipamento`);
+  if (sairam)
+    revisar.push(sairam === 1 ? "um utensílio saiu do equipamento" : `${sairam} utensílios saíram do equipamento`);
 
   return (
     <Tela
@@ -980,10 +981,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               ) : (
                 <p className="texto-suave">Nenhum estoque de horário cadastrado ainda.</p>
               )}
-              <a
-                className="link"
-                href={`/novo/estoques-horario?volta=${encodeURIComponent(aqui())}`}
-              >
+              <a className="link" href={`/novo/estoques-horario?volta=${encodeURIComponent(aqui())}`}>
                 Cadastrar estoque de horário
               </a>
               {aviso("estoquesHorario") ? (

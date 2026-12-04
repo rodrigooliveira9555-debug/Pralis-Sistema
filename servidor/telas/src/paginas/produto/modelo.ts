@@ -80,12 +80,13 @@ const UNIDADES_INICIAIS = [
   "POTE",
   "EMB",
 ];
-// Nomes das etapas definidos pelo Rodrigo (17/11/2026).
+// Nomes das etapas: os do documento da Ficha do Produto (Rodrigo, 02/12/2026, seções 1 e 9: básico, produção, loja, promoção e
+// fiscal), que substituem os de 17/11/2026 (geral, produção/transformação, específico…). Só os nomes; o conteúdo da seção 9 espera a P-74.
 export const ETAPAS = [
-  "Cadastro geral",
-  "Cadastro produção/transformação",
-  "Cadastro específico",
-  "Cadastro promoção",
+  "Cadastro básico",
+  "Cadastro de produção",
+  "Cadastro da loja",
+  "Cadastro de promoção",
   "Cadastro fiscal",
   "Revisão dos dados",
 ] as const;

@@ -171,9 +171,11 @@ type Classe = { tipo: string; origem: string; papelProducao: string | null };
  * onde vale (revenda ou fabricado final) e sem sobreposição; local de venda só no que é vendido (o base não é); balança com validade;
  * estoque mínimo e máximo pela embalagem (no fabricado, o estoque é da Ficha, que confere o dela).
  */
-function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined) {
+function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined, antes?: Record<string, unknown>) {
+  // Na edição, só o que mudou: inativar ou ligar um lugar não trava por promoção ou estoque antigos fora da regra.
+  const igual = (k: string) => Boolean(antes) && JSON.stringify(antes![k] ?? null) === JSON.stringify(dados[k] ?? null);
   const promocoes = dados["promocoes"];
-  if (Array.isArray(promocoes) && promocoes.length) {
+  if (Array.isArray(promocoes) && promocoes.length && !igual("promocoes")) {
     if (!aceitaPromocao(c)) throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
     const erro = ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
     if (erro) throw invalido(erro, "promocoes");
@@ -181,11 +183,29 @@ function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds
   if (locaisVendaIds?.length && !ehVendido(c)) throw invalido("O produto base não é vendido: não tem local de venda.", "locaisVendaIds");
   const balanca = ProdutoRegras.validarBalanca({ pesavel: dados["pesavel"], validadeBalanca: dados["validadeBalanca"] })[0];
   if (balanca) throw invalido(balanca, "validadeBalanca");
-  if (c.origem !== "fabricado") {
+  if (c.origem !== "fabricado" && !(igual("qtdEmbalagem") && igual("estoqueMin") && igual("estoqueMax"))) {
     const numero = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
     const estoque = ProdutoRegras.validarEstoquePorEmbalagem({ quantidadeCaixa: numero(dados["qtdEmbalagem"]), estoqueMin: numero(dados["estoqueMin"]), estoqueMax: numero(dados["estoqueMax"]) })[0];
     if (estoque) throw invalido(estoque.mensagem, estoque.campo);
   }
+}
+
+/**
+ * Preço por canal maior que zero e margem de 0% a 1000%: a tela já conferia, o servidor não (o Organograma grava sem a tela). Só o que
+ * mudou é conferido: dado antigo fora da regra não impede salvar outra coisa do produto.
+ */
+function conferirPrecos(dados: Record<string, unknown>, margem: unknown, antes?: { dados: unknown; margem: unknown }) {
+  const canais = (dados["precosCanal"] ?? {}) as Record<string, unknown>;
+  const canaisAntes = ((antes?.dados as Record<string, unknown> | null)?.["precosCanal"] ?? {}) as Record<string, unknown>;
+  for (const [canal, valor] of Object.entries(canais)) {
+    if (antes && canaisAntes[canal] === valor) continue;
+    if (!(typeof valor === "number" && Number.isFinite(valor) && valor > 0)) {
+      throw invalido("O preço do canal precisa ser maior que zero (ou deixe em branco para usar o V. Venda).", "canal-" + canal);
+    }
+  }
+  const m = margem == null || margem === "" ? null : Number(margem);
+  const mAntes = antes?.margem == null ? null : Number(antes.margem);
+  if (m != null && m !== mAntes && !(m >= 0 && m <= 10)) throw invalido("A margem precisa ficar entre 0% e 1000%.", "margem");
 }
 
 /** Os locais novos na lista têm de ser balcões ou vitrines do Patrimônio em uso; os que o produto já tinha continuam valendo. */
@@ -229,6 +249,7 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
     // O cadastro de produtos não cria fabricado: ele nasce na Ficha (RN01), que chama criarNaTransacao direto.
     if (origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(perfil.empresa.id, tx)).origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
     conferirVenda({ tipo: entrada.tipo, origem: "comprado", papelProducao: null }, entrada.dados, entrada.locaisVendaIds);
+    conferirPrecos(entrada.dados, entrada.margem);
     const novoId = await criarNaTransacao(tx, perfil, { ...entrada, dados: semHistorico(entrada.dados) });
     if (entrada.locaisVendaIds?.length) {
       await conferirLocais(tx, perfil.empresa.id, entrada.locaisVendaIds, []);
@@ -279,7 +300,8 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     // Passo 6: o fabricado tem a Etapa 1 na Ficha; o comprado não vira fabricado por aqui (o fabricado nasce na Ficha).
     if (atual.produto.origem === "fabricado") conferirCamposDaFicha(atual.produto, c);
     else if (origem.origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
-    conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds);
+    conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds, (atual.produto.dados ?? {}) as Record<string, unknown>);
+    conferirPrecos(c.dados as Record<string, unknown>, c.margem, { dados: atual.produto.dados, margem: atual.produto.margem });
     // Histórico de nomes (quem mudou e quando) fica no próprio produto, gravado aqui: a tela não escreve histórico.
     const dadosAtuais = (atual.produto.dados ?? {}) as Record<string, unknown>;
     const historico = Array.isArray(dadosAtuais["historicoNomes"]) ? (dadosAtuais["historicoNomes"] as unknown[]) : [];

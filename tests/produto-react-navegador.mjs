@@ -149,7 +149,7 @@ const SEMENTE = await sementeComOutrosIds();
   ok((await p.getByRole('button', { name: 'Promoção 1: Dom' }).getAttribute('aria-pressed')) === 'false', 'Tocar no dia desmarca o dia');
   ok((await p.locator('.promocao-resumo').textContent()).startsWith('Vale toda semana: segunda-feira'), 'Resumo da repetição acompanha a escolha');
   await etapa(p, 6);
-  ok(await p.getByRole('region', { name: 'Cadastro promoção' }).getByText('Vale toda semana').count() === 1, 'Revisão mostra quando a promoção vale');
+  ok(await p.getByRole('region', { name: 'Cadastro de promoção' }).getByText('Vale toda semana').count() === 1, 'Revisão mostra quando a promoção vale');
   await p.getByRole('button', { name: 'Salvar', exact: true }).click();
   // "SUCO UVA INTEGRAL" tem 63% de semelhança (≥ 55): o aviso de nome parecido pede confirmação.
   await p.getByText('Há produtos com nome parecido').waitFor();

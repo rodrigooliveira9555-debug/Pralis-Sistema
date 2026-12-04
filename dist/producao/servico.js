@@ -473,8 +473,10 @@
       const r = S.regra(g.massaBaseId);
       const prod = S.produto(g.massaBaseId);
       const temFicha = d.fichas.some((x) => x.produtoId === g.massaBaseId && x.ativa !== false);
-      if (!r || r.papel !== 'base' || D.motivoSemPedido(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(String(prod.unidade || '').toUpperCase())) continue;
-      const quantidade = D.arred(String(prod.unidade).toUpperCase() === 'G' ? g.kg * 1000 : g.kg, 3);
+      // Unidade de estoque do base; o criado na Ficha antes de 04/12 não a tinha: vale a unidade da Ficha (kg).
+      const unidade = String((prod && prod.unidade) || (r && r.unidade === 'kg' ? 'KG' : '')).toUpperCase();
+      if (!r || r.papel !== 'base' || D.motivoSemPedido(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(unidade)) continue;
+      const quantidade = D.arred(unidade === 'G' ? g.kg * 1000 : g.kg, 3);
       criarOrdem(d, { pedidoId: pedido.id, origem: 'massa_base', produtoId: g.massaBaseId, quantidade, dataEntrega: pedido.dataEntrega, janelaDe: pedido.janelaDe, janelaAte: pedido.janelaAte, unidadeId: pedido.unidadeId });
     }
   }
