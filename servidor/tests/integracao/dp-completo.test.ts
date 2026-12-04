@@ -97,7 +97,7 @@ async function darPermissao(empresa: string, usuarioId: string, chave: string) {
 type Resposta = ColaboradoresResposta & C.CompletoResposta & { id?: string };
 const pedir = async (cookie: string, method: "GET" | "POST" | "PUT", url: string, payload?: unknown) => {
   const r = await app.inject({ method, url, headers: comSessao(cookie), ...(payload ? { payload } : {}) });
-  return { status: r.statusCode, corpo: r.json<{ data: Resposta; error?: { code: string; message: string; details?: { id?: string; nome?: string } } }>() };
+  return { status: r.statusCode, corpo: r.json<{ data: Resposta; title?: string; code?: string; details?: { id?: string; nome?: string } }>() };
 };
 const completo = (cpf: string, extra: { dependentes?: unknown[] } = {}) => ({
   pessoais: {
@@ -195,14 +195,14 @@ describe("cadastro completo", () => {
     for (const versao of [1, null]) {
       const r = await pedir(admin, "PUT", `/api/dp/colaboradores/${id}/completo`, { dados: completo(CPF_A), versao });
       expect(r.status).toBe(409);
-      expect(r.corpo.error?.code).toBe("COMPLETO_VERSAO");
+      expect(r.corpo.code).toBe("COMPLETO_VERSAO");
     }
   });
 
   it("recusa CPF de outra pessoa, campo obrigatório vazio e dependente com 'não tem dependentes'", async () => {
     const outro = await pedir(admin, "PUT", `/api/dp/colaboradores/${id}/completo`, { dados: completo(CPF_B), versao: 2 });
     expect(outro.status).toBe(400);
-    expect(outro.corpo.error?.code).toBe("COMPLETO_CPF_DIFERENTE");
+    expect(outro.corpo.code).toBe("COMPLETO_CPF_DIFERENTE");
     const semMae = completo(CPF_A);
     semMae.pessoais.nomeMae = " ";
     expect((await pedir(admin, "PUT", `/api/dp/colaboradores/${id}/completo`, { dados: semMae, versao: 2 })).status).toBe(400);
@@ -221,8 +221,8 @@ describe("cadastro completo", () => {
   it("promoção pelo CPF: sem pessoa escolhida, o CPF que já existe diz quem é (sem duplicar)", async () => {
     const r = await pedir(admin, "POST", "/api/dp/colaboradores/completo", { dados: completo(CPF_A) });
     expect(r.status).toBe(409);
-    expect(r.corpo.error?.code).toBe("COLABORADOR_CPF_REPETIDO");
-    expect(r.corpo.error?.details).toMatchObject({ id, nome: "Bruna Teste Fictícia" });
+    expect(r.corpo.code).toBe("COLABORADOR_CPF_REPETIDO");
+    expect(r.corpo.details).toMatchObject({ id, nome: "Bruna Teste Fictícia" });
   });
 
   it("CPF novo sem pessoa escolhida: cria o candidato e grava o Completo nele", async () => {
