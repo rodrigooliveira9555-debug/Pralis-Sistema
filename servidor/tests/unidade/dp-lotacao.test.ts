@@ -1,6 +1,7 @@
-import type { ColaboradorResumo, LugarDp, PostoDp } from "@cicluz/shared";
+import { Lotacao, type ColaboradorResumo, type LugarDp, type PostoDp } from "@cicluz/shared";
 import { describe, expect, it } from "vitest";
-import { montarQuadro, ocupadasPorPosto, situacaoDaLinha } from "./lotacao";
+
+const { montarQuadro, ocupadasPorPosto, situacaoDaLinha } = Lotacao;
 
 // Dados fictícios.
 const lugar = (id: string, paiId: string | null, nivel: number, ordem: number, nome: string): LugarDp => ({

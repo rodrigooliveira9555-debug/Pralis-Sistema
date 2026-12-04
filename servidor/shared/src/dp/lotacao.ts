@@ -1,6 +1,8 @@
-import type { ColaboradorResumo, LugarDp, PostoDp } from "@cicluz/shared";
+import type { ColaboradorResumo } from "./colaboradores.ts";
+import type { LugarDp, PostoDp } from "./postos.ts";
 
-// DES - Quadro de Lotação (DP bloco 03b): previsto × ocupado, sem React (testável). O previsto vem do servidor (GET /api/dp/postos).
+// DES - Quadro de Lotação (DP bloco 03b): previsto × ocupado, sem dependências. O site usa a cópia gerada
+// (dist/dp/lotacao-regras.js, gerar-regras-dp.mjs). O previsto vem do servidor (GET /api/dp/postos).
 // Desde o bloco 04a (03/12/2026) o ocupado também: colaborador ATIVO com o posto aberto (GET /api/dp/colaboradores). Um posto por
 // pessoa (P-62), então ninguém conta em dois postos e o horário deixou de ser adivinhado.
 
@@ -11,7 +13,7 @@ export type LinhaLotacao = {
   diferenca: number;
 };
 export type GrupoLotacao = { lugar: LugarDp; caminho: string; linhas: LinhaLotacao[] };
-export type Resumo = { previstas: number; ocupadas: number; faltam: number; acima: number };
+export type ResumoLotacao = { previstas: number; ocupadas: number; faltam: number; acima: number };
 
 /** Quantos colaboradores ativos estão em cada posto (id do posto → pessoas). */
 export function ocupadasPorPosto(colaboradores: readonly ColaboradorResumo[]) {
@@ -54,7 +56,7 @@ export function montarQuadro(lugares: LugarDp[], postos: PostoDp[], ocupadas: Ma
     });
     grupos.push({ lugar, caminho: caminho(lugar), linhas });
   }
-  const resumo: Resumo = { previstas: 0, ocupadas: 0, faltam: 0, acima: 0 };
+  const resumo: ResumoLotacao = { previstas: 0, ocupadas: 0, faltam: 0, acima: 0 };
   for (const { linhas } of grupos)
     for (const l of linhas) {
       resumo.previstas += l.posto.vagasPrevistas;
