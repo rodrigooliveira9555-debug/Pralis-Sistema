@@ -258,7 +258,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Relatórios | DES - Cadastro Colaborador | Ficha individual e acompanhamento da admissão | `collaborators` → `showCollaborators()` | `dist/collaborators.js` | Real (lê Pessoas, exames, ocorrências e uniformes pelo id) |
 | Cadastros Geral | DES - Grupos de Despesas | (vazia) | `ti-despesas` | `dist/groups.js` | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
 | Cadastros Geral | DES - Fornecedores | (vazia) | `compras:fornecedores-des` → `CicluzComprasCadastros.abrirFornecedores('des')` | `dist/compras/cadastros.js` | Real, sincronizado (`cicluz-compras-v1`; mesmo cadastro de MER - Fornecedores, na cor de Despesas) |
-| Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `novo:colaboradores` (tela React, 03/12/2026) | `servidor/telas/src/paginas/dp/Colaboradores.tsx` + `dist/people.js` (cópia do servidor) | Real, no servidor (`colaboradores`, `colaborador_postos`; CPF cifrado) |
+| Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) | `dist/index.html` (`#cadastro-simples`) + `dist/people.js` (grava pela API e guarda cópia) | Real, no servidor (`colaboradores`, `colaborador_postos`; CPF cifrado) |
 | Cadastros Geral Colaboradores | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → mostra `#cadastro-completo` | `dist/index.html` (formulário em 4 etapas) + `dist/complete-registration.js` + `dist/people.js` | Real, só no aparelho (`cicluz-cadastro-completo-v1`, fora da sincronização por ter CPF — P-11). Link `#cadastro-completo/<token>` tratado por `people.js` |
 | Cadastros Geral Colaboradores | DES - Área / Setor / Local | Organizar grupos e subgrupos em quatro níveis | `config-area` → `showConfig('area')` → `showLocationTree()` | `dist/location-tree.js` (+ `org-units.js`) | Real, sincronizado (`cicluz-location-tree-v1`, `cicluz-location-custom-colors-v1`) |
 | Cadastros Geral Colaboradores | DES - Cargos C/Salários | Cadastro e organização de cargos | `novo:cargos` (tela React, 03/12/2026) | `servidor/telas/src/paginas/dp/Cargos.tsx` + `dist/cargo-icones.js` + `dist/hierarquia.js` | Real, sincronizado (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`, `cicluz-salarios-vigencias-v1`) |
@@ -1292,7 +1292,7 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 
 | Grupo do menu | Cartão (rótulo exato) | Subtítulo | target → função |
 |---|---|---|---|
-| **Cadastros Geral Colaboradores** | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `novo:colaboradores` (tela React, 03/12/2026) |
+| **Cadastros Geral Colaboradores** | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) |
 | | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → `#cadastro-completo` |
 | | DES - Cargos C/Salários | Cadastro e organização de cargos | `novo:cargos` (tela React, 03/12/2026) |
 | | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `novo:reajuste-salarios` (tela React, 03/12/2026) |
@@ -1413,7 +1413,7 @@ API `window.CicluzPeople` (l. 232): `load, transact, get, failed, byId, selectab
 
 ## 3. TELAS E CADASTROS — CAMPO A CAMPO
 
-### 3.1 DES - Simples Colaborador (Cadastro Simples) — **tela React `/novo/colaboradores` desde 03/12/2026 (DP 04a)**; o texto abaixo descreve o formulário antigo, apagado do `people.js` e do `index.html`. O site abre a tela nova por `CicluzPeople.editSimple(id)`.
+### 3.1 DES - Simples Colaborador (Cadastro Simples) — **a mesma tela do site, gravando no servidor desde 04/12/2026 (DP 04a; Função e Áreas viraram Posto)**; o texto abaixo descreve o formulário de antes, que era do `people.js` e do `index.html`. Outras telas abrem o cadastro por `CicluzPeople.editSimple(id)`.
 Abre pelo menu (acima) ou `CicluzSimpleForm.edit(id)` / "Abrir/Editar Cadastro Simples" (ficha). O HTML estático antigo (`index.html` l. 145, que tinha "Data de admissão") é apagado pelo JS (l. 77).
 
 **Lista** (`CicluzGPEntrada.criar`): seção "Candidatos", botão "Novo Colaborador"; colunas Colaborador | CPF (mascarado) | Função | Turno | Etapa atual. Itens = `inAdmission`, mais recentes primeiro. Ações na gaveta: abrir, "Exame Admissional", "Período de Teste", "Ver acompanhamento". Sem lixeira (nada se exclui). Preferência de colunas: `localStorage['cicluz-colab-simples-colunas']`.
