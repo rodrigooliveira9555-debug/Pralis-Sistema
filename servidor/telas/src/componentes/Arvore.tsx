@@ -14,7 +14,7 @@ export type NoArvore = {
 
 const dobrar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
 
-function Janela(props: {
+export function Janela(props: {
   titulo: string;
   aberta: boolean;
   aoFechar: () => void;

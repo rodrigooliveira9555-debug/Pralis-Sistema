@@ -70,4 +70,16 @@ let grupos = 0;
   assert.ok(armazem['cicluz-organograma-real-v1']);
   grupos++;
 }
+{ // vagas previstas do posto (DP bloco 03b): de 0 a 99; gravado antes ou fora da faixa conta 1
+  const armazem = { 'cicluz-location-tree-v1': JSON.stringify(arvore()) };
+  const LT = carregar(armazem);
+  const [p1, p2] = LT.postosDe('s1');
+  assert.ok(LT.definirPostos('s1', [{ ...p1, vagas: 4 }, { ...p2, vagas: 0 }]));
+  igual(LT.postosDe('s1').map((p) => p.vagas), [4, 0], 'grava 4 e 0');
+  assert.ok(LT.definirPostos('s1', [{ ...p1, vagas: 150 }, { ...p2, vagas: '3' }]));
+  igual(LT.postosDe('s1').map((p) => p.vagas), [1, 1], 'fora da faixa ou texto vira 1');
+  const salvo = JSON.parse(armazem['cicluz-location-tree-v1']).tree[0].children[0].postos;
+  igual(salvo.map((p) => p.vagas), [1, 1], 'vai para o documento sincronizado');
+  grupos++;
+}
 console.log('organograma-postos: ' + grupos + ' grupos de verificação ok');
