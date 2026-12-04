@@ -45,7 +45,8 @@ export function QuadroLotacao() {
   }, [carregar]);
 
   const quadro = useMemo(
-    () => (estado.situacao === "pronta" ? montarQuadro(estado.dados.lugares, estado.dados.postos, estado.ocupadas) : null),
+    () =>
+      estado.situacao === "pronta" ? montarQuadro(estado.dados.lugares, estado.dados.postos, estado.ocupadas) : null,
     [estado],
   );
 

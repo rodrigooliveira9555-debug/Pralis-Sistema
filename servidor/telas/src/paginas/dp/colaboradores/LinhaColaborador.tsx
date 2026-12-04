@@ -18,7 +18,8 @@ export const ACOES: Partial<Record<SituacaoColaborador, AcaoSituacao>> = {
   candidato: {
     para: "cancelado",
     botao: "Cancelar candidatura",
-    pergunta: (n) => `Cancelar a candidatura de ${n}? A vaga fica livre; o cadastro e o histórico ficam, sem voltar atrás.`,
+    pergunta: (n) =>
+      `Cancelar a candidatura de ${n}? A vaga fica livre; o cadastro e o histórico ficam, sem voltar atrás.`,
     confirmar: "Sim, cancelar",
     feito: (n) => `Candidatura de ${n} cancelada.`,
     perigo: true,
@@ -69,13 +70,22 @@ export function LinhaColaborador({ c, ...p }: Props) {
       </div>
       {p.podeEditar ? (
         p.confirmando && acao ? (
-          <div className="aviso aviso-alerta cargo-confirmar" role="alertdialog" aria-label={`Confirmar ${acao.botao.toLowerCase()} de ${c.nome}`}>
+          <div
+            className="aviso aviso-alerta cargo-confirmar"
+            role="alertdialog"
+            aria-label={`Confirmar ${acao.botao.toLowerCase()} de ${c.nome}`}
+          >
             <p>{acao.pergunta(c.nome)}</p>
             <div className="item-acoes">
               <button type="button" className="botao" onClick={p.aoVoltar}>
                 Voltar
               </button>
-              <button type="button" className={"botao " + (acao.perigo ? "botao-perigo" : "botao-cheio")} disabled={p.ocupado} onClick={p.aoConfirmar}>
+              <button
+                type="button"
+                className={"botao " + (acao.perigo ? "botao-perigo" : "botao-cheio")}
+                disabled={p.ocupado}
+                onClick={p.aoConfirmar}
+              >
                 {p.ocupado ? "Gravando…" : acao.confirmar}
               </button>
             </div>

@@ -31,11 +31,7 @@ export function situacaoDaLinha(previstas: number, ocupadas: number): Pick<Linha
 }
 
 /** Grupos por lugar (só os que têm posto), na ordem da árvore, com o caminho "Área › Setor › Local". */
-export function montarQuadro(
-  lugares: LugarDp[],
-  postos: PostoDp[],
-  ocupadas: Map<string, number>,
-) {
+export function montarQuadro(lugares: LugarDp[], postos: PostoDp[], ocupadas: Map<string, number>) {
   const porId = new Map(lugares.map((l) => [l.id, l]));
   const filhos = new Map<string | null, LugarDp[]>();
   for (const l of lugares) filhos.set(l.paiId, [...(filhos.get(l.paiId) ?? []), l]);

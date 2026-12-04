@@ -63,7 +63,14 @@ describe("Quadro de Lotação: regras", () => {
       contato: null,
       cpf: null,
     });
-    const conta = ocupadasPorPosto([c("1", "ativo", "m"), c("2", "ativo", "m"), c("3", "candidato", "m"), c("4", "inativo", "t"), c("5", "ativo", null), c("6", "ativo", "t")]);
+    const conta = ocupadasPorPosto([
+      c("1", "ativo", "m"),
+      c("2", "ativo", "m"),
+      c("3", "candidato", "m"),
+      c("4", "inativo", "t"),
+      c("5", "ativo", null),
+      c("6", "ativo", "t"),
+    ]);
     expect([...conta.entries()]).toEqual([
       ["m", 2],
       ["t", 1],

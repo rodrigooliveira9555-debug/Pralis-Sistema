@@ -96,7 +96,18 @@ export function JanelaColaborador(p: Props) {
     p.aoSalvar({ campos: form, postoId: postoId || null, mudouPosto, inicio: c ? inicio : p.hoje });
   }
 
-  const texto = (rotulo: string, campo: keyof Form, extra: { ph?: string; max?: number; modo?: "numeric" | "tel" | "email"; formatar?: (v: string) => string; somenteLeitura?: boolean; dica?: string } = {}) => (
+  const texto = (
+    rotulo: string,
+    campo: keyof Form,
+    extra: {
+      ph?: string;
+      max?: number;
+      modo?: "numeric" | "tel" | "email";
+      formatar?: (v: string) => string;
+      somenteLeitura?: boolean;
+      dica?: string;
+    } = {},
+  ) => (
     <Campo rotulo={rotulo} aviso={erros[campo]} dica={extra.dica}>
       {(props) => (
         <input
@@ -148,7 +159,13 @@ export function JanelaColaborador(p: Props) {
         </div>
         <Campo rotulo="Data de nascimento *" aviso={erros.nascimento}>
           {(props) => (
-            <input {...props} type="date" max={p.hoje} value={form.nascimento} onChange={(e) => mudar("nascimento", e.target.value)} />
+            <input
+              {...props}
+              type="date"
+              max={p.hoje}
+              value={form.nascimento}
+              onChange={(e) => mudar("nascimento", e.target.value)}
+            />
           )}
         </Campo>
         <EscolhaUnica
@@ -176,7 +193,9 @@ export function JanelaColaborador(p: Props) {
             semNos="Nenhum posto no Organograma Multifuncional. Cadastre o cargo no lugar primeiro."
             limpar
           />
-          <small className="campo-dica">Cargo com horário num lugar do Organograma. Uma pessoa fica num posto só.</small>
+          <small className="campo-dica">
+            Cargo com horário num lugar do Organograma. Uma pessoa fica num posto só.
+          </small>
         </div>
         {c && mudouPosto ? (
           <Campo rotulo={postoId ? "A troca vale a partir de *" : "Sai do posto a partir de *"} aviso={erros.inicio}>
@@ -207,7 +226,9 @@ export function JanelaColaborador(p: Props) {
               {historico.map((h) => (
                 <li key={`${h.postoId}-${h.inicio}`} className="item">
                   <div className="item-principal">
-                    <strong>{[h.cargoNome ?? "Posto fora do organograma", h.localNome].filter(Boolean).join(" · ")}</strong>
+                    <strong>
+                      {[h.cargoNome ?? "Posto fora do organograma", h.localNome].filter(Boolean).join(" · ")}
+                    </strong>
                     <small>
                       {dataBr(h.inicio)} {h.fim ? `até ${dataBr(h.fim)}` : "até hoje"}
                     </small>
@@ -232,4 +253,3 @@ export function JanelaColaborador(p: Props) {
     </Janela>
   );
 }
-

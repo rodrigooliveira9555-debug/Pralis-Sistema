@@ -12,7 +12,8 @@ import { ACOES, LinhaColaborador } from "./colaboradores/LinhaColaborador";
 // completo, ativação, desligamento) continuam no site até o bloco 05 e leem este mesmo cadastro.
 
 type Dados = { lista: ColaboradoresResposta; postos: PostosDpResposta };
-type Estado = { situacao: "carregando" } | { situacao: "pronta"; dados: Dados } | { situacao: "erro"; mensagem: string };
+type Estado =
+  { situacao: "carregando" } | { situacao: "pronta"; dados: Dados } | { situacao: "erro"; mensagem: string };
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi && e.codigo === "COLABORADOR_VERSAO"
@@ -21,7 +22,11 @@ const mensagemDe = (e: unknown) =>
       ? e.message
       : "Não foi possível falar com o servidor.";
 const idRepetido = (e: unknown) =>
-  e instanceof ErroApi && e.codigo === "COLABORADOR_CPF_REPETIDO" && e.detalhes && typeof e.detalhes === "object" && "id" in e.detalhes
+  e instanceof ErroApi &&
+  e.codigo === "COLABORADOR_CPF_REPETIDO" &&
+  e.detalhes &&
+  typeof e.detalhes === "object" &&
+  "id" in e.detalhes
     ? String(e.detalhes.id)
     : null;
 
@@ -40,7 +45,9 @@ export function ColaboradoresTela() {
     try {
       const [lista, postos] = await Promise.all([
         chamarApi<ColaboradoresResposta>("/dp/colaboradores"),
-        chamarApi<PostosDpResposta>("/dp/postos").catch(() => ({ lugares: [], postos: [] }) as unknown as PostosDpResposta),
+        chamarApi<PostosDpResposta>("/dp/postos").catch(
+          () => ({ lugares: [], postos: [] }) as unknown as PostosDpResposta,
+        ),
       ]);
       setEstado({ situacao: "pronta", dados: { lista, postos } });
       return lista;
@@ -208,8 +215,8 @@ export function ColaboradoresTela() {
           </div>
           {aba === "candidato" ? (
             <p className="texto-suave">
-              Depois do cadastro vêm o Exame Admissional, o Período de Teste e o Cadastro Completo; a ativação é a última etapa, em
-              DES - Cadastro Colaborador.
+              Depois do cadastro vêm o Exame Admissional, o Período de Teste e o Cadastro Completo; a ativação é a
+              última etapa, em DES - Cadastro Colaborador.
             </p>
           ) : null}
           {erro && !editando ? (

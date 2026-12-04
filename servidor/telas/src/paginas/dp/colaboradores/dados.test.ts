@@ -44,7 +44,11 @@ describe("árvore de postos", () => {
       ["p1", 3, false],
       ["p2", 3, false],
     ]);
-    expect(nos[2]).toMatchObject({ rotulo: "Padeiro · Manhã", caminho: ["Operação", "Padaria", "Padeiro · Manhã"], detalhe: "2 vagas" });
+    expect(nos[2]).toMatchObject({
+      rotulo: "Padeiro · Manhã",
+      caminho: ["Operação", "Padaria", "Padeiro · Manhã"],
+      detalhe: "2 vagas",
+    });
     expect(nos[3]).toMatchObject({ rotulo: "Cargo fora do cadastro", detalhe: "1 vaga" });
   });
 });
@@ -52,8 +56,16 @@ describe("árvore de postos", () => {
 describe("o que vem do posto", () => {
   it("sem posto e posto sem horário dizem o que falta, sem inventar valor", () => {
     expect(herdadoDoPosto(null)[0]?.falta).toMatch(/Sem posto/);
-    const itens = herdadoDoPosto({ postoId: "p1", inicio: "2026-12-03", posto: posto("p1", "s1", { horarioNome: null, pagamento: "dia", contratacao: "prestador" }), localNome: "Padaria" });
-    expect(itens.find((i) => i.rotulo === "Horário")).toMatchObject({ valor: null, falta: expect.stringMatching(/sem horário/) });
+    const itens = herdadoDoPosto({
+      postoId: "p1",
+      inicio: "2026-12-03",
+      posto: posto("p1", "s1", { horarioNome: null, pagamento: "dia", contratacao: "prestador" }),
+      localNome: "Padaria",
+    });
+    expect(itens.find((i) => i.rotulo === "Horário")).toMatchObject({
+      valor: null,
+      falta: expect.stringMatching(/sem horário/),
+    });
     expect(itens.find((i) => i.rotulo === "Contratação")?.valor).toBe("Prestador");
     expect(itens.find((i) => i.rotulo === "Pagamento")?.valor).toBe("Por dia");
   });
@@ -61,8 +73,19 @@ describe("o que vem do posto", () => {
 
 describe("regras do cadastro", () => {
   it("valida CPF, WhatsApp, e-mail e turno", () => {
-    const base = { nome: "Ana Teste", cpf: "529.982.247-25", whatsapp: "(32) 99999-0001", email: "", nascimento: "1990-01-01", turno: "Manhã" };
-    expect(dadosColaboradorSchema.parse(base)).toMatchObject({ cpf: "52998224725", whatsapp: "32999990001", email: null });
+    const base = {
+      nome: "Ana Teste",
+      cpf: "529.982.247-25",
+      whatsapp: "(32) 99999-0001",
+      email: "",
+      nascimento: "1990-01-01",
+      turno: "Manhã",
+    };
+    expect(dadosColaboradorSchema.parse(base)).toMatchObject({
+      cpf: "52998224725",
+      whatsapp: "32999990001",
+      email: null,
+    });
     expect(dadosColaboradorSchema.safeParse({ ...base, cpf: "529.982.247-24" }).success).toBe(false);
     expect(dadosColaboradorSchema.safeParse({ ...base, whatsapp: "9999" }).success).toBe(false);
     expect(dadosColaboradorSchema.safeParse({ ...base, email: "ana@" }).success).toBe(false);

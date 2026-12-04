@@ -3,11 +3,7 @@ import type { NoArvore } from "../../../componentes/Arvore";
 
 // DES - Simples Colaborador (DP bloco 04a): o que a tela calcula sem React (testável).
 
-const dobrar = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLocaleLowerCase("pt-BR");
+const dobrar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
 
 /** Lugares na ordem do organograma (pai antes dos filhos, cada nível pela ordem gravada). */
 export function lugaresEmOrdem(lugares: readonly LugarDp[]) {
@@ -20,7 +16,8 @@ export function lugaresEmOrdem(lugares: readonly LugarDp[]) {
   return emOrdem;
 }
 
-export const rotuloDoPosto = (p: PostoDp) => [p.cargoNome ?? "Cargo fora do cadastro", p.horarioNome].filter(Boolean).join(" · ");
+export const rotuloDoPosto = (p: PostoDp) =>
+  [p.cargoNome ?? "Cargo fora do cadastro", p.horarioNome].filter(Boolean).join(" · ");
 
 /** Árvore de escolha do posto: os lugares aparecem como caminho (não se escolhem); os postos são as folhas. Lugar sem posto some. */
 export function nosDosPostos(lugares: readonly LugarDp[], postos: readonly PostoDp[]): NoArvore[] {
@@ -44,7 +41,13 @@ export function nosDosPostos(lugares: readonly LugarDp[], postos: readonly Posto
     nos.push({ id: `lugar:${l.id}`, rotulo: l.nome, caminho, nivel: l.nivel, desabilitado: true });
     for (const p of postos.filter((x) => x.localId === l.id)) {
       const vagas = p.vagasPrevistas === 1 ? "1 vaga" : `${p.vagasPrevistas} vagas`;
-      nos.push({ id: p.id, rotulo: rotuloDoPosto(p), caminho: [...caminho, rotuloDoPosto(p)], nivel: l.nivel + 1, detalhe: vagas });
+      nos.push({
+        id: p.id,
+        rotulo: rotuloDoPosto(p),
+        caminho: [...caminho, rotuloDoPosto(p)],
+        nivel: l.nivel + 1,
+        detalhe: vagas,
+      });
     }
   }
   return nos;
@@ -66,7 +69,9 @@ export function filtrar(lista: readonly ColaboradorResumo[], situacao: SituacaoC
       (c) =>
         !t ||
         dobrar(
-          [c.nome, c.posto?.posto?.cargoNome, c.posto?.localNome, c.contato?.cpfMascarado, c.contato?.email].filter(Boolean).join(" "),
+          [c.nome, c.posto?.posto?.cargoNome, c.posto?.localNome, c.contato?.cpfMascarado, c.contato?.email]
+            .filter(Boolean)
+            .join(" "),
         ).includes(t),
     );
 }
