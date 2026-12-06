@@ -63,6 +63,7 @@ describe("Quadro de Lotação: regras", () => {
       posto: postoId ? { postoId, inicio: "2026-12-01", posto: null, localNome: null } : null,
       contato: null,
       cpf: null,
+      admissao: null,
     });
     const conta = ocupadasPorPosto([
       c("1", "ativo", "m"),

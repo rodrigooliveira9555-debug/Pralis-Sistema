@@ -23,6 +23,8 @@ const pessoa = (id, nome, situacao, cpf, postoId) => ({
   contato: { cpfMascarado: mascara(cpf), whatsapp: '32999990001', email: null, nascimento: '1990-05-10' }, cpf,
 });
 const colaboradores = [pessoa('c1', 'Ana Teste', 'candidato', '52998224725', 'pd'), pessoa('c2', 'Bruno Teste', 'ativo', '11144477735', 'cx')];
+// Bloco 05a: o período de teste vem do servidor (a cópia antiga do aparelho, de 01/12, é trocada por esta).
+colaboradores[0].admissao = { periodoTeste: { inicio: '2026-12-02', fim: '2026-12-31', dias: 30, cancelado: false, observacoes: '', decisao: null, decididoEm: null, versao: 1, criadoEm: '2026-12-02T10:00:00Z', atualizadoEm: '2026-12-02T10:00:00Z' }, completoEm: null, ativadoEm: null };
 const pedidos = [];
 const resposta = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, colaboradores });
 
@@ -84,10 +86,10 @@ try {
   await s.waitForFunction(() => typeof menuBack === 'function' && window.CicluzPeople && window.CicluzSimpleForm);
   await s.waitForFunction(() => window.CicluzPeople.get().people.some((x) => x.name === 'Bruno Teste'));
 
-  // O aparelho é refeito pelo servidor; as etapas da admissão que só o aparelho tem ficam.
-  const doAparelho = await s.evaluate(() => window.CicluzPeople.get().people.map((x) => ({ id: x.id, name: x.name, status: x.status, postoId: x.postoId, trial: !!x.trial, simple: x.simple && x.simple.status })));
+  // O aparelho é refeito pelo servidor, inclusive as etapas da admissão (bloco 05a).
+  const doAparelho = await s.evaluate(() => window.CicluzPeople.get().people.map((x) => ({ id: x.id, name: x.name, status: x.status, postoId: x.postoId, trial: x.trial && x.trial.start, simple: x.simple && x.simple.status })));
   ok(doAparelho.map((x) => x.id).join(',') === 'c1,c2', 'só quem está no servidor fica (sem demonstração e sem o "só no aparelho"): ' + doAparelho.map((x) => x.id).join(','));
-  ok(doAparelho[0].name === 'Ana Teste' && doAparelho[0].trial && doAparelho[0].simple === 'ok', 'nome vem do servidor e as etapas do aparelho ficam');
+  ok(doAparelho[0].name === 'Ana Teste' && doAparelho[0].trial === '2026-12-02' && doAparelho[0].simple === 'ok', 'nome e período de teste vêm do servidor (a cópia do aparelho sai): ' + doAparelho[0].trial);
   ok(doAparelho[1].status === 'ATIVO' && doAparelho[1].postoId === 'cx', 'situação e posto vêm do servidor');
   const sel = await s.evaluate(() => window.CicluzPeople.selectable().map((x) => x.id + ':' + x.jobName + ':' + x.postoId));
   ok(sel.join('|') === 'c2:Operador de Caixa:cx', 'escolhas de pessoa: ativos e inativos com o cargo do posto: ' + sel.join('|'));

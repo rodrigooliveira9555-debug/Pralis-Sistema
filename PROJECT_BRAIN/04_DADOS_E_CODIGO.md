@@ -497,7 +497,8 @@ Migration **0035** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   pessoas; CPF inteiro só para quem edita.
 - **`colaboradores_acesso`** acompanha: id, nome, cargo do posto, área = lugar do posto, ativo = situação ativo.
 - **Site:** `people.js` lê `GET /api/dp/colaboradores` (`sincronizar`, ao abrir e ao voltar à aba) e refaz a cópia em `cicluz-pessoas-v1`
-  no mesmo formato, por cima das etapas da admissão que continuam no aparelho (exame, período de teste, completo, desligamento) até o bloco 05;
+  no mesmo formato; desde o bloco 05a as etapas da admissão (exame, período de teste, completo, ativação) também vêm do servidor e só o
+  desligamento continua no aparelho (até o 05c);
   quem não está no servidor sai da cópia (as pessoas de demonstração também). Ativar, inativar e desligar chamam a API; o Organograma
   Multifuncional vincula e tira a pessoa do posto pela API (`CicluzPeople.vincularPosto`). Os ~26 leitores de `CicluzPeople` não mudaram.
 - **Cadastro Completo:** foi para o servidor no bloco 04b (seção abaixo). **Atenção:** a cópia do aparelho (`cicluz-pessoas-v1`) ainda guarda o
@@ -520,6 +521,38 @@ Migration **0036** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   IndexedDB do aparelho (fora do 04b).
 - **Fora do 04b:** o contrato de experiência (vai no bloco 05, com a admissão).
 - Testes: `servidor/tests/integracao/dp-completo.test.ts` (banco, CI), `servidor/tests/unidade/dp-completo.test.ts`, `tests/completo-telas.mjs`.
+
+## Admissão no servidor: exames, Período de Teste e ativação (06/12/2026, DP bloco 05a)
+**Decisões do Marco (06/12/2026):** (1) a trilha é a do site — Cadastro Simples → Exame Admissional APTO → Período de Teste aprovado →
+Cadastro Completo → Colaborador Cadastrado — e a pasta/checklist entra depois (05b); (2) sem arquivo agora: ASO e documentos seguem no
+aparelho até o 05d (bucket R2); (3) os **5 tipos** de exame vão para o servidor (a tela de exames lança todos; validade, periodicidade e
+bloqueio no retorno ficam no bloco 06).
+Migration **0037** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0037_dp_admissao.sql`):
+- **`colaborador_exames`** — chave (empresa, id), FK para `colaboradores`; colunas abertas só para a trava: `tipo` (admissional, periodico,
+  retorno, mudanca_funcao, demissional), `agenda` (pendente, agendado, realizado, cancelado), `data`, `hora` (HH:MM), `resultado` (aguardando,
+  apto, nao_apto), `resultado_em`; o encaminhamento inteiro (empresa, cópia dos dados da pessoa com CPF/RG, unidade, encaminhador, ASO) vai
+  **cifrado** em `dados_cifrados` (contexto `colaboradores.exame`). Agendado exige dia e hora (CHECK). **Um APTO admissional por pessoa**
+  (índice único parcial).
+- **`colaborador_periodo_teste`** — um por pessoa; `inicio`, `fim` (CHECK fim ≥ início), `cancelado`, `observacoes`, `decisao` (aprovado,
+  reprovado) com `decidido_por`/`decidido_em` (CHECK: os dois juntos). A situação (aguardando início, em andamento, prazo encerrado) sai das datas.
+- **`colaboradores.ativado_em` / `ativado_por`** — a primeira ativação; reativar depois de inativo não muda.
+- **Contrato:** `shared/src/dp/admissao.ts` (`Admissao`): esquemas do exame, do ASO e do período; `situacaoPeriodo`, `diasDoPeriodo`,
+  `faltaParaAtivar`. `ColaboradorResumo.admissao` = `{ periodoTeste, completoEm, ativadoEm }` para quem vê pessoas.
+- **API** (`api/src/dp/admissao.controller.ts`, `exames.service.ts`, `periodo-teste.service.ts`), só para quem edita pessoas:
+  `GET/POST /api/dp/exames`, `PUT /api/dp/exames/:id`, `DELETE /api/dp/exames/:id?versao=N`; `PUT /api/dp/colaboradores/:id/periodo-teste`
+  e `POST .../periodo-teste/decisao`. Regras: admissional só de candidato (400 `EXAME_ADMISSIONAL_SO_CANDIDATO`); APTO/NÃO APTO só com
+  Realizado; segundo APTO admissional 409 `EXAME_APTO_REPETIDO`; o APTO que já liberou o período (ou pessoa já ativada) não muda nem sai
+  (400 `EXAME_APTO_TRAVADO`); período só depois do APTO (400 `PERIODO_SEM_APTO`) e só de candidato; decisão uma vez (409 `PERIODO_DECIDIDO`);
+  versões erradas 409 `EXAME_VERSAO` / `PERIODO_VERSAO`. **Trava da ativação** em `POST /api/dp/colaboradores/:id/situacao` (candidato →
+  ativo): sem APTO, período aprovado e Completo, 400 `COLABORADOR_ADMISSAO_INCOMPLETA` com `details.falta`. Auditoria sem CPF, RG nem guia.
+- **Site:** `dist/dp/admissao-api.js` converte o formato das telas antigas (exams.js, exam-aso.js, trial.js) para o da API; `people.js` lê os
+  exames (só quem edita) e as etapas da lista de pessoas. **Os exames ficam só na memória** (`cicluz-pessoas-v1` é gravado com `exams: []`);
+  `trial`, `activatedAt` e o "Completo concluído" vêm do servidor. O aparelho guarda só: lista de empresas/autorizadores do encaminhamento,
+  anotações do histórico, link demonstrativo do Completo, desligamento (05c) e o arquivo do ASO (IndexedDB, 05d). A assinatura desenhada da
+  guia continua só na memória da tela (como antes).
+- **Fora do 05a:** pasta e checklist de admissão (05b), checklist de demissão (05c), arquivos no R2 (05d), validade/periodicidade (06).
+- Testes: `servidor/tests/integracao/dp-admissao.test.ts` e `dp-colaboradores.test.ts` (banco, CI), `servidor/tests/unidade/dp-admissao.test.ts`,
+  `tests/admissao-telas.mjs` (navegador).
 
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do

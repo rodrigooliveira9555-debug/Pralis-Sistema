@@ -1,5 +1,5 @@
 /* Exames ocupacionais — andamento do exame (10 situações), recebimento do ASO (físico ou WhatsApp, lançado à mão), conferência e alertas.
-   Só frontend: o arquivo do ASO fica no IndexedDB de Documentações (nunca no localStorage); a aptidão é sempre a que consta no ASO do médico e só
+   Desde o bloco 05a o exame e o ASO gravam no servidor (dist/dp/admissao-api.js); o arquivo do ASO segue no IndexedDB de Documentações até o 05d (nunca no localStorage); a aptidão é sempre a que consta no ASO do médico e só
    vale depois da conferência do DP. Nada é recebido automaticamente: não há bot, OCR nem integração. */
 (()=>{
 'use strict';
@@ -23,8 +23,9 @@ const asoState=x=>!x.aso?'Sem ASO':x.aso.checkedAt?'ASO conferido':'ASO aguardan
 
 /* ---------- Recebimento do ASO ---------- */
 const guardApto=(x,result)=>{const person=P.byId(x.personId);return x.type==='ADMISSIONAL'&&x.result==='APTO'&&result!=='APTO'&&(person?.trial||person?.complete?.token||person?.status==='ATIVO')?'Este APTO já liberou as próximas etapas de '+x.personName+'; não é possível alterá-lo nesta demonstração.':null};
-function applyConclusion(d,e,aso,result){const pp=d.people.find(y=>y.id===e.personId);e.aso=aso;e.scheduleStatus='Realizado';e.result=result;e.updatedAt=new Date().toISOString();
- P.log(pp,'ASO '+(aso.origin==='WhatsApp'?'recebido por WhatsApp':'recebido fisicamente')+' e conferido — exame '+nice(e.type).toLowerCase()+': '+result+' (conforme o ASO).'+(e.type==='ADMISSIONAL'&&result==='APTO'?(P.isFlow2(pp)?' Período de Teste liberado.':' Cadastro Completo liberado.'):e.type==='ADMISSIONAL'&&result==='NÃO APTO'?' Fluxo de admissão não avança automaticamente.':''))}
+/* Bloco 05a: o ASO e o resultado gravam no servidor junto com o exame; aqui fica só o texto da anotação. */
+function conclusao(e,aso,result){const pp=P.byId(e.personId);
+ return 'ASO '+(aso.origin==='WhatsApp'?'recebido por WhatsApp':'recebido fisicamente')+' e conferido — exame '+nice(e.type).toLowerCase()+': '+result+' (conforme o ASO).'+(e.type==='ADMISSIONAL'&&result==='APTO'?(P.isFlow2(pp)?' Período de Teste liberado.':' Cadastro Completo liberado.'):e.type==='ADMISSIONAL'&&result==='NÃO APTO'?' Fluxo de admissão não avança automaticamente.':'')}
 function openAso(x,after=()=>{}){x=P.get().exams.find(e=>e.id===x.id)||x;const prev=x.aso;
  G.modal('Receber ASO — '+x.personName+' · '+nice(x.type),(field,f)=>{
   f.append(el('p','profiles-note','Lançamento manual do ASO recebido. Anexar a imagem não torna o colaborador apto: o resultado é o que consta no ASO assinado pelo médico e só vale depois da sua conferência.'));
@@ -44,13 +45,13 @@ function openAso(x,after=()=>{}){x=P.get().exams.find(e=>e.id===x.id)||x;const p
   const g=c.ck.checked?guardApto(x,c.apt.value):null;if(g)errs.push(g);if(errs.length)return errs.join(' ');
   let meta=prev?.file||null;if(file){const r=await G.storeFile(file);if(r.error)return r.error;meta=r.meta}
   const aso={origin:c.origin.value,file:meta,issuedAt:iso,receivedAt:rv,doctor:c.doctor.value.trim(),crm:c.crm.value.trim(),aptidao:c.apt.value,nextPeriodicAt:c.next.iso()||'',recordedAt:new Date().toISOString(),recordedBy:G.userName(),checkedAt:c.ck.checked?new Date().toISOString():null,checkedBy:c.ck.checked?G.userName():''};
-  const ok=P.transact(d=>{const e=d.exams.find(y=>y.id===x.id);if(c.ck.checked)applyConclusion(d,e,aso,aso.aptidao);else{e.aso=aso;e.scheduleStatus='Realizado';e.updatedAt=new Date().toISOString();P.log(d.people.find(y=>y.id===e.personId),'ASO '+(aso.origin==='WhatsApp'?'recebido por WhatsApp':'recebido fisicamente')+' — aguardando conferência do DP.')}});
-  if(!ok)return 'Não foi possível salvar neste navegador.';after();return null},'Salvar ASO')}
+  const r=await P.salvarExame({...x,aso,scheduleStatus:'Realizado',...(c.ck.checked?{result:aso.aptidao}:{})});if(r.erro)return r.erro;
+  P.anotar(x.personId,c.ck.checked?conclusao(x,aso,aso.aptidao):'ASO '+(aso.origin==='WhatsApp'?'recebido por WhatsApp':'recebido fisicamente')+' — aguardando conferência do DP.');after();return null},'Salvar ASO')}
 function conferAso(x,after=()=>{}){x=P.get().exams.find(e=>e.id===x.id)||x;const a=x.aso;if(!a)return;
  G.modal('Conferir ASO — '+x.personName,(field,f)=>{f.append(el('p','profiles-note','ASO recebido '+(a.origin==='WhatsApp'?'por WhatsApp':'fisicamente')+' em '+dateBR(a.receivedAt)+', emitido em '+dateBR(a.issuedAt)+(a.doctor?' por '+a.doctor+(a.crm?' (CRM '+a.crm+')':''):'')+'. Resultado lançado: '+a.aptidao+'.'));
   const see=button('Ver arquivo do ASO',()=>G.viewFile('ASO — '+x.personName,a.file),'btn secondary');f.append(see);const lc=el('label','jornada-check'),ck=el('input');ck.type='checkbox';lc.append(ck,el('span',null,'Conferi o documento: o resultado '+a.aptidao+' é o que consta no ASO assinado pelo médico.'));f.append(lc);return {ck}},
  c=>{if(!c.ck.checked)return 'Marque a conferência para concluir.';const g=guardApto(x,a.aptidao);if(g)return g;
-  const ok=P.transact(d=>{const e=d.exams.find(y=>y.id===x.id);applyConclusion(d,e,{...e.aso,checkedAt:new Date().toISOString(),checkedBy:G.userName()},e.aso.aptidao)});if(!ok)return 'Não foi possível salvar neste navegador.';after();return null},'Concluir conferência')}
+  const aso={...a,checkedAt:new Date().toISOString(),checkedBy:G.userName()};return P.salvarExame({...x,aso,scheduleStatus:'Realizado',result:a.aptidao}).then(r=>{if(r.erro)return r.erro;P.anotar(x.personId,conclusao(x,aso,a.aptidao));after();return null})},'Concluir conferência')}
 
 /* ---------- Alertas ---------- */
 function alerts(){const exams=P.get().exams.filter(e=>e.scheduleStatus!=='Cancelado'),t=today(),s=G.settings(),lim=isoPlus(t,s.nextDays);
@@ -69,5 +70,6 @@ function renderAlerts(box){box.replaceChildren();if(!G.officialWhatsapp()){const
 /* ---------- Histórico para a ficha (referências aos registros originais; sem dado clínico) ---------- */
 function historyRows(personId){const PR=window.CicluzProviders;return P.get().exams.filter(e=>e.personId===personId).sort((a,b)=>String(b.date||b.createdAt).localeCompare(String(a.date||a.createdAt))).map(e=>{const r=PR?.resolve(e.unit);return {id:e.id,type:e.type,date:e.date,provider:r?.provider.name||'',address:r?(r.address.label+' — '+r.address.street+', '+r.address.city):'',status:statusOf(e)[0],result:e.result,aso:asoState(e),file:e.aso?.file||null,changes:(P.byId(personId)?.history||[]).filter(h=>/exame|ASO/i.test(h.text||'')).length}})}
 
-window.CicluzExamFlow={statusOf,openAso,conferAso,renderAlerts,alerts,historyRows,asoState,markPrepared:id=>P.transact(d=>{const e=d.exams.find(x=>x.id===id);if(e&&!e.preparedAt)e.preparedAt=new Date().toISOString()})};
+window.CicluzExamFlow={statusOf,openAso,conferAso,renderAlerts,alerts,historyRows,asoState,/* Grava no servidor e devolve false: a lista se refaz quando a leitura voltar (evento cicluz-pessoas-atualizadas). */
+ markPrepared:id=>{const e=P.get().exams.find(x=>x.id===id);if(e&&!e.preparedAt)P.salvarExame({...e,preparedAt:new Date().toISOString()});return false}};
 })();
