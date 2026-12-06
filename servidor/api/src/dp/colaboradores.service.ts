@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  Admissao as A,
   diaAnterior,
   diaNegocio,
   edicaoColaboradorSchema,
@@ -21,6 +22,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { chavesDadosPessoais } from "../cripto/chaves.ts";
 import { cifrar, decifrar, hashBusca, type ChavesDadosPessoais } from "../cripto/dados-pessoais.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
+import * as admissao from "./admissao.repository.ts";
 import * as repo from "./colaboradores.repository.ts";
 import { postosComNomes } from "./postos.service.ts";
 
@@ -72,7 +74,8 @@ function resumo(
   vinculo: { postoId: string; inicio: string } | undefined,
   mapas: Awaited<ReturnType<typeof postosComNomes>>,
   chaves: ChavesDadosPessoais | null,
-  comCpf: boolean
+  comCpf: boolean,
+  etapas: A.AdmissaoResumo | null
 ): ColaboradorResumo {
   const posto = vinculo ? (mapas.postos.find((p) => p.id === vinculo.postoId) ?? null) : null;
   const local = posto ? mapas.lugares.find((l) => l.id === posto.localId) : undefined;
@@ -94,7 +97,8 @@ function resumo(
             nascimento: linha.nascimento
           }
         : null,
-    cpf: comCpf ? cpf : null
+    cpf: comCpf ? cpf : null,
+    admissao: etapas
   };
 }
 
@@ -103,17 +107,24 @@ export async function listar(perfil: PerfilSessao): Promise<ColaboradoresRespost
   const ver = podeVer(perfil);
   const editar = podeEditar(perfil);
   const chaves = ver ? chavesDadosPessoais() : null;
-  const [linhas, abertos, mapas] = await Promise.all([
+  const [linhas, abertos, mapas, periodos, completos] = await Promise.all([
     repo.colaboradoresDaEmpresa(empresaId),
     repo.postosAbertosDaEmpresa(empresaId),
-    postosComNomes(empresaId)
+    postosComNomes(empresaId),
+    ver ? admissao.periodosDaEmpresa(empresaId) : [],
+    ver ? admissao.completosDaEmpresa(empresaId) : []
   ]);
   const porColaborador = new Map(abertos.map((a) => [a.colaboradorId, a]));
+  const periodoDe = new Map(periodos.map((p) => [p.colaboradorId, admissao.periodoDaLinha(p)]));
+  const completoDe = new Map(completos.map((c) => [c.colaboradorId, c.concluidoEm.toISOString()]));
+  // Etapas da admissão (bloco 05a) só para quem vê pessoas; os exames vêm de GET /api/dp/exames (só quem edita).
+  const etapas = (l: Linha): A.AdmissaoResumo | null =>
+    ver ? { periodoTeste: periodoDe.get(l.id) ?? null, completoEm: completoDe.get(l.id) ?? null, ativadoEm: l.ativadoEm?.toISOString() ?? null } : null;
   return {
     hoje: hoje(),
     podeVer: ver,
     podeEditar: editar,
-    colaboradores: linhas.map((l) => resumo(l, porColaborador.get(l.id), mapas, chaves, editar))
+    colaboradores: linhas.map((l) => resumo(l, porColaborador.get(l.id), mapas, chaves, editar, etapas(l)))
   };
 }
 
@@ -241,7 +252,28 @@ export async function mudarSituacao(perfil: PerfilSessao, id: string, corpo: unk
     if (!podeMudarSituacao(de, envio.situacao)) {
       throw new ErroDominio(`Não dá para passar de ${ROTULO_SITUACAO[de]} para ${ROTULO_SITUACAO[envio.situacao]}.`, 400, "COLABORADOR_SITUACAO");
     }
-    const nova = await repo.atualizar(tx, empresaId, id, envio.versao, { situacao: envio.situacao });
+    // Candidato só vira colaborador com exame admissional APTO, período de teste aprovado e Cadastro Completo (bloco 05a).
+    const ativando = de === "candidato" && envio.situacao === "ativo";
+    if (ativando) {
+      const periodo = await admissao.periodo(tx, empresaId, id);
+      const falta = A.faltaParaAtivar({
+        exameApto: !!(await admissao.aptoAdmissional(tx, empresaId, id)),
+        periodoAprovado: periodo?.decisao === "aprovado",
+        completo: await admissao.temCompleto(tx, empresaId, id)
+      });
+      if (falta.length) {
+        throw new ErroDominio(
+          `Para ativar ${atual.nome}, falta: ${falta.map((f) => A.FALTA_PARA_ATIVAR[f]).join(", ")}.`,
+          400,
+          "COLABORADOR_ADMISSAO_INCOMPLETA",
+          { falta }
+        );
+      }
+    }
+    const nova = await repo.atualizar(tx, empresaId, id, envio.versao, {
+      situacao: envio.situacao,
+      ...(ativando && !atual.ativadoEm ? { ativadoEm: new Date(), ativadoPor: perfil.usuarioId } : {})
+    });
     if (!nova) throw mudouAntes();
     // Candidatura cancelada libera a vaga: o posto aberto termina hoje (o histórico fica).
     if (envio.situacao === "cancelado") {

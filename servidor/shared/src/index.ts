@@ -25,6 +25,7 @@ export * from "./dp/postos.ts";
 export * from "./dp/colaboradores.ts";
 export * as Lotacao from "./dp/lotacao.ts";
 export * as CadastroCompleto from "./dp/completo.ts";
+export * as Admissao from "./dp/admissao.ts";
 export * from "./nome-sistema.ts";
 export * as ReajusteSalarios from "./dp/reajuste.ts";
 export * as Cargos from "./dp/cargos.ts";

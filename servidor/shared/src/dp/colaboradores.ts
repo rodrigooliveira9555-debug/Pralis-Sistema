@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { cpfValido } from "../convites.ts";
+import type { AdmissaoResumo } from "./admissao.ts";
 import type { PostoDp } from "./postos.ts";
 
 // DES - Simples Colaborador (DP bloco 04a): o cadastro de pessoas no servidor. Decisões do Marco (03/12/2026): um cadastro só
 // para candidato e colaborador; contratação e pagamento vêm do posto (não do colaborador); um posto por vez (P-62).
-// CPF, WhatsApp e e-mail ficam cifrados no banco (D-02). As etapas da admissão (exame, período de teste, cadastro completo,
-// desligamento) continuam no aparelho até o bloco 05.
+// CPF, WhatsApp e e-mail ficam cifrados no banco (D-02). Exame, período de teste e ativação estão no servidor desde o bloco 05a
+// (./admissao.ts); o desligamento continua no aparelho até o 05c.
 
 export const SITUACOES_COLABORADOR = ["candidato", "ativo", "inativo", "cancelado"] as const;
 export type SituacaoColaborador = (typeof SITUACOES_COLABORADOR)[number];
@@ -19,8 +20,8 @@ export const ROTULO_SITUACAO: Record<SituacaoColaborador, string> = {
 // Os turnos que o cadastro simples já oferecia (dist/index.html, DES - Simples Colaborador).
 export const TURNOS_COLABORADOR = ["Manhã", "Tarde", "Integral"] as const;
 
-// Mudanças permitidas. Ativar o candidato é a última etapa da admissão (site: Colaboradores Cadastrados, que confere exame, período
-// de teste e cadastro completo); cancelado é final (candidato que desistiu ou não foi aprovado) e fica no histórico.
+// Mudanças permitidas. Ativar o candidato é a última etapa da admissão (site: Colaboradores Cadastrados); desde o bloco 05a a API
+// exige exame admissional APTO, período de teste aprovado e Cadastro Completo (admissao.ts, faltaParaAtivar); cancelado é final (candidato que desistiu ou não foi aprovado) e fica no histórico.
 export const MUDANCAS_SITUACAO: Record<SituacaoColaborador, readonly SituacaoColaborador[]> = {
   candidato: ["ativo", "cancelado"],
   ativo: ["inativo"],
@@ -98,6 +99,8 @@ export type ColaboradorResumo = {
   contato: { cpfMascarado: string; whatsapp: string | null; email: string | null; nascimento: string | null } | null;
   // CPF inteiro só para quem edita pessoas: o aparelho precisa dele no Cadastro Completo e na ConPlus até o bloco 04b.
   cpf: string | null;
+  // Período de teste, Cadastro Completo e ativação (bloco 05a), só para quem vê pessoas.
+  admissao: AdmissaoResumo | null;
 };
 
 export type ColaboradoresResposta = { hoje: string; podeVer: boolean; podeEditar: boolean; colaboradores: ColaboradorResumo[] };
