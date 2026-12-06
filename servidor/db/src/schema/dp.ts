@@ -107,6 +107,10 @@ export const colaboradores = pgTable(
     nascimento: date("nascimento", { mode: "string" }),
     // Preferência do candidato sem posto; com posto, vale o horário do posto.
     turno: text("turno"),
+    // Quando o DP ativou a pessoa pela primeira vez (bloco 05a, 0037): só com exame admissional APTO, período de teste aprovado e
+    // Cadastro Completo (a API confere). Reativar depois de inativo não muda.
+    ativadoEm: timestamp("ativado_em", { withTimezone: true }),
+    ativadoPor: text("ativado_por"),
     versao: integer("versao").notNull().default(1),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
@@ -167,5 +171,82 @@ export const colaboradorCompleto = pgTable(
       name: "colaborador_completo_colaborador_fk"
     }),
     check("colaborador_completo_dependentes_check", sql`${tabela.dependentes} between 0 and 100`)
+  ]
+);
+
+// Exames ocupacionais (bloco 05a, 0037; decisão do Marco, 06/12/2026: os 5 tipos no servidor, regras de validade e periodicidade no
+// bloco 06). As colunas são o que a trava da admissão precisa ler (tipo, agenda, resultado); o encaminhamento inteiro (empresa, cópia
+// dos dados da pessoa, unidade, ASO) fica num documento cifrado (contexto "colaboradores.exame", D-02). Um APTO admissional por pessoa.
+export const colaboradorExames = pgTable(
+  "colaborador_exames",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    tipo: text("tipo").notNull(),
+    agenda: text("agenda").notNull().default("pendente"),
+    data: date("data", { mode: "string" }),
+    hora: text("hora"),
+    resultado: text("resultado").notNull().default("aguardando"),
+    resultadoEm: timestamp("resultado_em", { withTimezone: true }),
+    dadosCifrados: text("dados_cifrados").notNull(),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "colaborador_exames_pk", columns: [tabela.empresaId, tabela.id] }),
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_exames_colaborador_fk"
+    }),
+    check(
+      "colaborador_exames_tipo_check",
+      sql`${tabela.tipo} IN ('admissional','periodico','retorno','mudanca_funcao','demissional')`
+    ),
+    check("colaborador_exames_agenda_check", sql`${tabela.agenda} IN ('pendente','agendado','realizado','cancelado')`),
+    check("colaborador_exames_resultado_check", sql`${tabela.resultado} IN ('aguardando','apto','nao_apto')`),
+    check("colaborador_exames_hora_check", sql`${tabela.hora} IS NULL OR ${tabela.hora} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+    check(
+      "colaborador_exames_agendado_check",
+      sql`${tabela.agenda} <> 'agendado' OR (${tabela.data} IS NOT NULL AND ${tabela.hora} IS NOT NULL)`
+    ),
+    uniqueIndex("colaborador_exames_um_apto")
+      .on(tabela.empresaId, tabela.colaboradorId)
+      .where(sql`${tabela.tipo} = 'admissional' AND ${tabela.resultado} = 'apto'`)
+  ]
+);
+
+// Período de Teste (bloco 05a, 0037): um por candidato, entre o exame admissional APTO e o Cadastro Completo. A situação (aguardando
+// início, em andamento, prazo encerrado) sai das datas; a decisão é sempre do DP (aprovado ou reprovado), com quem e quando.
+export const colaboradorPeriodoTeste = pgTable(
+  "colaborador_periodo_teste",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    inicio: date("inicio", { mode: "string" }).notNull(),
+    fim: date("fim", { mode: "string" }).notNull(),
+    cancelado: boolean("cancelado").notNull().default(false),
+    observacoes: text("observacoes"),
+    decisao: text("decisao"),
+    decididoPor: text("decidido_por"),
+    decididoEm: timestamp("decidido_em", { withTimezone: true }),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "colaborador_periodo_teste_pk", columns: [tabela.empresaId, tabela.colaboradorId] }),
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_periodo_teste_colaborador_fk"
+    }),
+    check("colaborador_periodo_teste_datas_check", sql`${tabela.fim} >= ${tabela.inicio}`),
+    check("colaborador_periodo_teste_decisao_check", sql`${tabela.decisao} IS NULL OR ${tabela.decisao} IN ('aprovado','reprovado')`),
+    check("colaborador_periodo_teste_decidido_check", sql`(${tabela.decisao} IS NULL) = (${tabela.decididoEm} IS NULL)`)
   ]
 );
