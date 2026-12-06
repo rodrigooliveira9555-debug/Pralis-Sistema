@@ -80,6 +80,7 @@
     ['DES - Ocorrências', chamar('showOccurrences'), true],
     ['DES - Período de Teste', chamar('showTrial'), true],
     ['DES - Admissão / Contratação', chamar('showAdmission'), false],
+    ['DES - Demissão / Desligamento', chamar('showDismissal'), false],
     ['DES - Tipos de Uniforme', chamar('showUniformTypes'), true],
     ['DES - Horário / Escala', chamar('showJornada', 'shifts'), true],
     ['DES - Tipos de Ocorrência', chamar('showOccurrenceCatalog'), false],

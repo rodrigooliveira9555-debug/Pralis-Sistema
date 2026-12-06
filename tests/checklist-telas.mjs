@@ -97,14 +97,14 @@ try {
   await ficha.getByRole('button', { name: 'Editar Capacitação inicial' }).click();
   const jan = s.locator('dialog[open]', { hasText: 'Capacitação inicial — Ana Teste' });
   await jan.getByLabel('Situação').selectOption('entregue');
-  await jan.getByLabel('Data em que foi feita').fill(br(HOJE));
+  await jan.getByLabel('Data em que foi feito').fill(br(HOJE));
   await jan.getByLabel('Responsável pela pendência').selectOption('u1');
   await jan.getByRole('button', { name: 'Salvar', exact: true }).first().click();
   await tela.getByText('Capacitação inicial de Ana Teste salvo.').waitFor();
   const cap = pedidos.at(-1);
   ok(cap.metodo === 'PUT' && cap.caminho === '/api/dp/colaboradores/c1/checklist/admissao/capacitacao' && cap.corpo.situacao === 'entregue' && cap.corpo.concluidoEm === HOJE
     && cap.corpo.responsavelId === 'u1' && cap.corpo.versao === null, 'PUT da capacitação: ' + JSON.stringify(cap.corpo));
-  ok(new RegExp('Feita em ' + br(HOJE)).test(await ficha.locator('tbody tr', { hasText: 'Capacitação inicial' }).innerText()), 'a linha mostra a capacitação feita');
+  ok(new RegExp('Feito em ' + br(HOJE)).test(await ficha.locator('tbody tr', { hasText: 'Capacitação inicial' }).innerText()), 'a linha mostra a capacitação feita');
 
   // Uniforme não aplicável exige o motivo.
   await ficha.getByRole('button', { name: 'Editar Uniforme do cargo entregue' }).click();

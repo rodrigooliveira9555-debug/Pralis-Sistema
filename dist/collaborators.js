@@ -36,27 +36,15 @@ function renderList(){P.load();lTable.replaceChildren();const q=fold(fText.value
   const nameBtn=button(p.name,()=>openFile(p.id),'profiles-job-link');const nc=el('td');nc.append(nameBtn);
   if(P.inDismissal(p))st.append(' ',pill('Desligamento em andamento','p-yellow'));
   tr.append(nc,el('td',null,P.maskCpf(p.cpf)),el('td',null,p.jobName||'—'),el('td',null,p.sector||'—'),el('td',null,dateBR(p.admissionDate)),st,el('td',null,lastDone(p)));
-  const a=el('td','uniforms-row-actions');a.append(iconButton('Visualizar Colaborador',ICON.eye,()=>openFile(p.id)));if(canActivate(p))a.append(iconButton('Ativar Colaborador',ICON.ok,()=>activateDialog(p),'is-accent'));if(P.inDismissal(p))a.append(iconButton('Exame Demissional de '+p.name,ICON.calendar,()=>openDismissalExam(p)),iconButton('Concluir Desligamento',ICON.ok,()=>concludeDialog(p),'is-accent'));else if(p.status==='ATIVO')a.append(iconButton('Desligar / Marcar como inativo',ICON.power,()=>startDialog(p)));if(p.status==='INATIVO')a.append(iconButton('Reativar colaborador',ICON.power,()=>inactiveDialog(p,false),'is-accent'));tr.append(a);tbody.append(tr)}
+  const a=el('td','uniforms-row-actions');a.append(iconButton('Visualizar Colaborador',ICON.eye,()=>openFile(p.id)));if(canActivate(p))a.append(iconButton('Ativar Colaborador',ICON.ok,()=>activateDialog(p),'is-accent'));if(p.status==='ATIVO')a.append(iconButton((P.inDismissal(p)?'Abrir desligamento de ':'Desligar ')+p.name,ICON.power,()=>window.showDismissal?.({personId:p.id})));if(p.status==='INATIVO')a.append(iconButton('Reativar colaborador',ICON.power,()=>inactiveDialog(p,false),'is-accent'));tr.append(a);tbody.append(tr)}
  table.append(thead,tbody);lTable.append(table)}
 function activateDialog(p,after=refresh){confirmDialog('Ativar colaborador?',p.name+' concluiu o Exame Admissional (APTO), o Período de Teste (aprovado) e o Cadastro Completo. Ao ativar, passa a constar como colaborador ativo e fica disponível em Ocorrências e Uniformes.','Ativar Colaborador',()=>P.activate(p.id),after)}
 function inactiveDialog(p,inactive){confirmDialog(inactive?'Marcar como inativo?':'Reativar colaborador?',inactive?p.name+' continuará com todo o histórico, marcado como inativo. Nenhum desligamento é executado pelo sistema.':p.name+' voltará a constar como ativo.','Confirmar',()=>P.setInactive(p.id,inactive),refresh)}
 function refresh(){if(!fileBox.hidden&&currentFile)openFile(currentFile);else selectTab(active)}
 
 /* ---------- Desligamento ---------- */
-/* Starting only records "em andamento" and opens the existing exam form as DEMISSIONAL; the collaborator stays active. */
-function startDialog(p){confirmDialog('Iniciar desligamento?','O desligamento de '+p.name+' ficará em andamento e você será encaminhado ao Exame Demissional, com os dados do colaborador preenchidos. '+p.name+' continua ativo até o DP confirmar a conclusão do desligamento. Nenhum dado é excluído.','Iniciar Desligamento',()=>P.startDismissal(p.id),()=>{if(P.inDismissal(P.byId(p.id)))openDismissalExam(p);else refresh()})}
-const openDismissalExam=p=>window.showExams?.({personId:p.id,type:'DEMISSIONAL'});
+/* Bloco 05c: iniciar, concluir e cancelar ficam só em DES - Demissão / Desligamento (dismissal.js); a ficha mostra a situação e leva para lá. */
 const examSituation=e=>!e?'Nenhum exame demissional registrado':e.type+' · '+e.scheduleStatus+(e.date?' em '+dateBR(e.date)+(e.time?' '+e.time:''):'')+' · resultado: '+e.result;
-/* The system flags what needs analysis; the decision to conclude stays with the DP. */
-function concludeDialog(p,after=()=>{if(view.classList.contains('show'))refresh()}){p=P.byId(p.id);if(!P.inDismissal(p))return;const exam=P.dismissalExams(p)[0];
- const warn=!exam?'Não há exame demissional registrado para este desligamento.':exam.result==='NÃO APTO'?'O exame demissional teve resultado NÃO APTO (inapto). Avalie a situação antes de concluir.':exam.result!=='APTO'?'O exame demissional ainda está pendente ('+exam.scheduleStatus+', '+exam.result.toLowerCase()+').':'';
- dialog('Concluir desligamento — '+p.name,(f,form)=>{form.append(dl([['Colaborador',p.name],['Desligamento iniciado em',dateBR(p.dismissal.startedAt.slice(0,10))],['Exame demissional',examSituation(exam)]]));
-  const date=window.CicluzDateBR.field('Data do desligamento *');date.set(U.today());form.append(date.label);const notes=f('Observações',el('textarea'));notes.rows=3;notes.addEventListener('focusout',e=>e.stopPropagation());
-  let ack=null;if(warn){const box=el('div','people-alert');box.append(el('p',null,warn+' O sistema não toma decisões trabalhistas: confirme somente após a análise do DP.'));const l=el('label','profiles-choice');ack=el('input');ack.type='checkbox';ack.setAttribute('aria-label','Ciente da situação do exame');l.append(ack,' Estou ciente e o DP analisou esta situação.');box.append(l);form.append(box)}
-  form.append(el('p','profiles-note','Ao confirmar, o colaborador passa a Inativo. Dados cadastrais, documentos, exames, ocorrências, uniformes e histórico são preservados.'));return {date,notes,ack}},
-  ({date,notes,ack})=>{const iso=date.iso();if(!iso)return 'Informe a data do desligamento (DD/MM/AAAA).';if(ack&&!ack.checked)return 'Marque que o DP analisou a situação do exame antes de concluir.';return P.concludeDismissal(p.id,{date:iso,notes:notes.value.trim()})},'Concluir Desligamento',after)}
-function cancelDialog(p){confirmDialog('Cancelar desligamento?','O desligamento de '+p.name+' será cancelado e o colaborador segue ativo. Exames já registrados permanecem no histórico.','Cancelar desligamento',()=>P.cancelDismissal(p.id),refresh)}
-window.CicluzDismissal={conclude:(id,after)=>concludeDialog(P.byId(id),after)};
 
 /* ---------- Acompanhamento ---------- */
 const tp=tabPanel.tracking;const cand=enumField('Candidato','Buscar candidato');const trackBox=el('div','people-track');const trackTable=el('div','uniforms-table-wrap');const trackStatus=el('p','profiles-note');trackStatus.setAttribute('role','status');
@@ -86,8 +74,7 @@ function openFile(id){P.load();const p=P.byId(id);if(!p)return selectTab('list')
  const registered=p.status==='ATIVO'||p.status==='INATIVO';const [st,sc]=STATUS_PILL[p.status]||[p.status,''];
  const top=el('div','people-file-top');top.append(pill(st,sc),el('span','profiles-note',p.demo?'Colaborador demonstrativo':P.nextStep(p)));
  const tools=el('div','people-banner-tools');tools.append(button('← Voltar à lista',()=>back()));
- if(P.inDismissal(p))tools.append(button('Exame Demissional',()=>openDismissalExam(p),'btn'),button('Concluir Desligamento',()=>concludeDialog(p),'btn'),button('Cancelar desligamento',()=>cancelDialog(p)));
- else if(p.status==='ATIVO')tools.append(button('Desligar / Marcar como inativo',()=>startDialog(p)));
+ if(p.status==='ATIVO'||p.dismissal)tools.append(button(p.dismissal?'Abrir desligamento':'Desligar colaborador',()=>window.showDismissal?.({personId:p.id})));
  if(registered){tools.append(button('Registrar Ocorrência',()=>window.CicluzOccurrences?.show({collaboratorId:p.id}),'btn'),button('Registrar Uniforme',()=>window.showUniforms?.('launch',{collaboratorId:p.id}),'btn'),button('Agendar Exame',()=>window.showExams?.({personId:p.id})))}
  else tools.append(nextActions(p));
  if(!p.demo)tools.append(button('Editar Cadastro Simples',()=>P.editSimple(p.id)));if(canActivate(p))tools.append(button('Ativar Colaborador',()=>activateDialog(p),'btn'));
