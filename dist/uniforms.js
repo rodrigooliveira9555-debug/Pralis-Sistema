@@ -269,7 +269,11 @@ function renderOverview(){rOverview.replaceChildren();const entries=Object.entri
 function showUniforms(tab='launch',opts={}){D.recarregar();document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Uniformes';load();resetForm();selectTab(tabPanels[tab]?tab:'launch');if(opts.collaboratorId){collab.node.value=opts.collaboratorId;collab.node.dispatchEvent(new Event('change'));openEditor(form,'Novo lançamento de uniforme',resetForm)}normalizeHeaderActions(view)}
 window.showUniforms=showUniforms;
 /* Shared with Compras de Uniformes: one store, one set of components. */
-window.CicluzUniformStore={load,transact,get:()=>data,failed:()=>loadError,jobs:()=>jobsWithStored()}
+/* Bloco 05b: quanto do previsto para o cargo a pessoa já tem (por peça, somando os tamanhos), para o checklist de admissão. Só lê. */
+function previstoDoColaborador(personId){load();const c=collaborators().find(x=>x.id===personId),ref=c&&referenceFor(c);if(!ref||!ref.items.length)return {referencia:false,previsto:0,entregue:0};let previsto=0,entregue=0;
+ for(const pc of new Set(ref.items.map(r=>piece(uniformName(r.uniformId))))){const plan=ref.items.filter(r=>piece(uniformName(r.uniformId))===pc).reduce((a,r)=>a+Number(r.quantity||0),0),held=D.uniforms.filter(u=>piece(u.name)===pc).reduce((a,u)=>a+Math.max(S.held(data.movements,c.id,u.id),0),0);previsto+=plan;entregue+=Math.min(held,plan)}
+ return {referencia:true,previsto,entregue}}
+window.CicluzUniformStore={load,transact,get:()=>data,failed:()=>loadError,jobs:()=>jobsWithStored(),previstoDoColaborador}
 window.CicluzUniformReceipt={types:RECEIPT_TYPES,lines:m=>receiptLines(m),open:id=>{load();const m=data.movements.find(x=>x.id===id);if(m)receiptDialog(m)}};;
 window.CicluzUniformUI={openExternal,el,button,iconButton,svg,ICON,fold,newId,money,moneyInput,cents,dateBR,today,enumField,dialog,confirmDialog,openEditor,closeEditor,blocoIcone,previaIcone,botaoSituacao,soJanela,quadroHistorico,unitPicker,padronizarCampos,campoSituacao,iconize,iconizeActions,uniformName,STATUS};
 window.addEventListener('storage',e=>{if(e.key===KEY){load();if(view.classList.contains('show'))renderTab()}});
