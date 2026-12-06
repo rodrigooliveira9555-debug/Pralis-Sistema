@@ -247,7 +247,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Lançamentos Colaboradores | DES - Período de Teste | Acompanhamento e decisão do DP após o exame APTO | `trial` → `showTrial()` | `dist/trial.js` | Real, no servidor desde 06/12/2026 (DP 05a, `/api/dp/colaboradores/:id/periodo-teste`) |
 | Lançamentos Colaboradores | DES - Ponto Eletrônico Importação | Importar o relógio de ponto e conferir o idealizado com o realizado | `ponto` → `showPontoEletronico()` | `dist/ponto.js` (+ `ponto-conferencia.js`) | Real, só no aparelho (`cicluz-ponto-v1`, fora da sincronização por LGPD/P-11) |
 | Lançamentos Colaboradores | DES - Folha de Pagamento Importação Contabilidade | Importar o realizado da folha entregue pela contabilidade | `folha-importacao` → `showFolhaImportacao()` | `dist/folha-custos.js` (+ `folhas-csv.js`) | Real, só no aparelho (`cicluz-folha-custos-v1`, fora por P-11) |
-| Lançamentos Colaboradores | DES - Admissão / Contratação | (vazia) | `vz-lan-des-admissa-o-contratac-a-o` | — | Vazio |
+| Lançamentos Colaboradores | DES - Admissão / Contratação | `dist/admission.js` | `admission` | `/api/dp/checklist` | Real, no servidor desde 06/12/2026 (DP 05b: checklist; situação lida das telas de origem, parte delas ainda no aparelho) |
 | Lançamentos Colaboradores | DES - Demissão / Desligamento | (vazia) | `vz-lan-des-demissa-o-desligamento` | — | Vazio |
 | Lançamentos Colaboradores | DES - Capacitação / Desenvolvimento | (vazia) | `vz-lan-des-capacitac-a-o-desenvolvimento` | — | Vazio |
 | Relatórios | DES - Despesas | (vazia) | `vz-rel-des-despesas` | — | Vazio |
