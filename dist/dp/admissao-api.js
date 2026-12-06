@@ -18,6 +18,7 @@
     EXAME_VERSAO: 'Outro aparelho mudou este exame agora. Feche e abra de novo antes de gravar.',
     PERIODO_VERSAO: 'Outro aparelho mudou este período de teste agora. Feche e abra de novo antes de gravar.',
     COLABORADOR_VERSAO: 'Outro aparelho mudou este cadastro agora. Feche e abra de novo antes de gravar.',
+    CHECKLIST_VERSAO: 'Outro aparelho mudou este item agora. Feche e abra de novo antes de gravar.',
   };
 
   async function pedir(metodo, caminho, corpo) {
@@ -103,5 +104,15 @@
     return r.ok ? {} : { erro: r.erro };
   }
 
-  window.CicluzAdmissaoApi = { exameDoServidor, exameParaServidor, periodoDoServidor, lerExames, gravarExame, excluirExame, gravarPeriodo, decidirPeriodo };
+  // ---------- Checklist de admissão (bloco 05b) ----------
+  async function lerChecklist(processo) {
+    const r = await pedir('GET', 'checklist?processo=' + encodeURIComponent(processo));
+    return r.ok && r.data ? r.data : { erro: r.status === 403 ? 'Só quem edita pessoas vê o checklist de admissão.' : r.erro };
+  }
+  async function gravarItemChecklist(id, processo, item, corpo) {
+    const r = await pedir('PUT', 'colaboradores/' + encodeURIComponent(id) + '/checklist/' + encodeURIComponent(processo) + '/' + encodeURIComponent(item), corpo);
+    return r.ok ? { dados: r.data } : { erro: r.erro };
+  }
+
+  window.CicluzAdmissaoApi = { exameDoServidor, exameParaServidor, periodoDoServidor, lerExames, gravarExame, excluirExame, gravarPeriodo, decidirPeriodo, lerChecklist, gravarItemChecklist };
 })();

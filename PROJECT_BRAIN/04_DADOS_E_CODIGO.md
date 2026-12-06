@@ -554,6 +554,28 @@ Migration **0037** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
 - Testes: `servidor/tests/integracao/dp-admissao.test.ts` e `dp-colaboradores.test.ts` (banco, CI), `servidor/tests/unidade/dp-admissao.test.ts`,
   `tests/admissao-telas.mjs` (navegador).
 
+
+## Checklist de admissão: DES - Admissão / Contratação (06/12/2026, DP bloco 05b)
+**Decisões do Marco (06/12/2026):** (1) o checklist **lê a situação de cada item da tela dele** e o servidor guarda **só o que é manual**;
+(2) a **trava da ativação continua a do 05a** (APTO + período aprovado + Completo): "admissão regularizada" é um estado à parte, não trava.
+Migration **0038** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0038_dp_checklist.sql`):
+- **`colaborador_checklist`** — chave (empresa, colaborador, processo, item), FK para `colaboradores`; `processo` admissao|demissao (o 05c
+  usa a mesma tabela); `situacao` só NULL, `entregue` ou `nao_aplicavel` (CHECK); `concluido_em` obrigatório só com `entregue`; observação
+  até 500 e obrigatória no não aplicável; `responsavel_id` (conta ativa da empresa, sem as contas de posto do caixa), `prazo`, `versao`.
+- **Itens da admissão** (`shared/src/dp/checklist.ts`, `Checklist.ITENS`; a tela tem a mesma lista e um teste confere): Cadastro Simples,
+  Exame Admissional APTO, Período de Teste aprovado, Cadastro Completo, Colaborador ativado (etapas do servidor, `P.stages`); Documentos
+  assinados (os 12 termos de DES - Documentos Colaboradores, sem o contrato), Contrato de Trabalho (categoria `contrato` de Documentos) e
+  Uniforme do cargo (previsto × entregue por peça, `CicluzUniformStore.previstoDoColaborador`) — esses três ainda no aparelho; Capacitação
+  inicial (sem tela: o DP marca feita, com a data, ou não aplicável). Só a Capacitação aceita "feita"; só ela e o Uniforme aceitam "não
+  aplicável" (Documentos e Contrato já têm o não aplicável na própria tela). Itens das etapas: só responsável, prazo e observação.
+- **API** (só quem edita pessoas): `GET /api/dp/checklist?processo=admissao` (linhas da empresa + lista de responsáveis) e
+  `PUT /api/dp/colaboradores/:id/checklist/:processo/:item`. Erros: `CHECKLIST_ITEM_INVALIDO`, `CHECKLIST_SITUACAO`,
+  `CHECKLIST_RESPONSAVEL_INVALIDO`, `CHECKLIST_PESSOA_TRAVADA` (admissão só de candidato ou ativo), 409 `CHECKLIST_VERSAO`. Auditoria
+  `colaborador_checklist`, id `<pessoa>:<processo>:<item>`, sem dado pessoal.
+- **Site:** `dist/admission.js` no cartão que estava vazio (rota `admission`, `window.showAdmission`); chamadas em `dist/dp/admissao-api.js`.
+- **Limite honesto:** como Documentos, Contrato e Uniformes ainda moram no aparelho, "regularizada" é calculada na tela e pode diferir entre
+  aparelhos até esses cadastros irem ao servidor (Documentos no 05d; Uniformes no bloco 07).
+- Testes: `servidor/tests/integracao/dp-checklist.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`, `tests/checklist-telas.mjs`.
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)

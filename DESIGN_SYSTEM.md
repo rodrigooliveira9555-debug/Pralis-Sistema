@@ -25,6 +25,17 @@ Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES…
 - **Ficha do colaborador:** o quadro do Cadastro Completo e os dependentes vêm do servidor.
 - Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/completo-telas.mjs`).
 
+## DES - Admissão / Contratação: checklist da admissão no cartão que estava vazio (06/12/2026, Gestão de Pessoas bloco 05b)
+Fonte do lugar: o cartão já existia em **Lançamentos Colaboradores** (pedido do Rodrigo, ícone do prédio com a seta — seção "ícones dos três
+cartões" abaixo). A tela segue o padrão das telas do DP do site: cabeçalho na cor da origem, nota curta, campo **Colaborador** com busca,
+tabela `uniforms-table` (Item · Situação · Responsável · Prazo · Observação · Ações) e a lista **Admissões em aberto**.
+- **Situação:** pílula da própria fonte (verde feito, amarela pendente/em andamento, vermelha bloqueada; sem cor = não aplicável). Pendência
+  sem dono mostra a pílula vermelha **Sem responsável**; prazo vencido pinta a linha (`is-attention`).
+- **Ações:** lápis abre a janela padrão (Cancelar · Salvar) com Responsável, Prazo e Observação — e Situação só na Capacitação (Pendente,
+  Feita com a data, Não aplicável) e no Uniforme (Segue os lançamentos / Não aplicável, com motivo obrigatório). Olho abre a tela de origem
+  (Exames, Período de Teste, Documentos, Uniformes). Nenhum botão de ativar aqui: ativar continua em DES - Cadastro Colaborador.
+- Conferido em 390/768/1024/1440 sem rolagem lateral da página (no celular a tabela rola dentro do quadro, como as outras).
+
 ## DES - Exames Ocupacionais e DES - Período de Teste gravam no servidor, com as telas de sempre (06/12/2026, Gestão de Pessoas bloco 05a)
 **O desenho não muda** (regra do Marco, 04/12/2026). As duas telas continuam as do site (cabeçalho na cor da origem, histórico em tabela,
 janela de lançamento com Cancelar · Salvar, Registrar Resultado, Receber/Conferir ASO, Aprovar Continuidade).

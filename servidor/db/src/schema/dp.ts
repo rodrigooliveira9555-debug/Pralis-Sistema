@@ -250,3 +250,41 @@ export const colaboradorPeriodoTeste = pgTable(
     check("colaborador_periodo_teste_decidido_check", sql`(${tabela.decisao} IS NULL) = (${tabela.decididoEm} IS NULL)`)
   ]
 );
+
+// Checklist de admissão e de demissão (bloco 05b, 0038; o 05c usa a mesma tabela com processo 'demissao'). A situação de cada item
+// sai da fonte dele (exame, período, Cadastro Completo, ativação no servidor; documentos, contrato e uniforme nas telas de sempre);
+// aqui fica só o que é manual: quem responde pela pendência, o prazo, a observação e, nos itens sem fonte (capacitação) ou sem
+// "não aplicável" na própria tela (uniforme), a situação marcada pelo DP. Uma linha por item; a lista de itens está no shared.
+export const colaboradorChecklist = pgTable(
+  "colaborador_checklist",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    processo: text("processo").notNull(),
+    item: text("item").notNull(),
+    situacao: text("situacao"),
+    concluidoEm: date("concluido_em", { mode: "string" }),
+    responsavelId: text("responsavel_id"),
+    prazo: date("prazo", { mode: "string" }),
+    observacao: text("observacao"),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "colaborador_checklist_pk", columns: [tabela.empresaId, tabela.colaboradorId, tabela.processo, tabela.item] }),
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_checklist_colaborador_fk"
+    }),
+    check("colaborador_checklist_processo_check", sql`${tabela.processo} IN ('admissao','demissao')`),
+    check("colaborador_checklist_item_check", sql`${tabela.item} ~ '^[a-z_]{2,30}$'`),
+    check("colaborador_checklist_situacao_check", sql`${tabela.situacao} IS NULL OR ${tabela.situacao} IN ('entregue','nao_aplicavel')`),
+    check("colaborador_checklist_concluido_check", sql`(${tabela.situacao} IS NOT DISTINCT FROM 'entregue') = (${tabela.concluidoEm} IS NOT NULL)`),
+    check("colaborador_checklist_motivo_check", sql`${tabela.situacao} IS DISTINCT FROM 'nao_aplicavel' OR ${tabela.observacao} IS NOT NULL`),
+    check("colaborador_checklist_observacao_check", sql`${tabela.observacao} IS NULL OR length(${tabela.observacao}) <= 500`)
+  ]
+);
