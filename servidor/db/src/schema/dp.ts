@@ -288,3 +288,42 @@ export const colaboradorChecklist = pgTable(
     check("colaborador_checklist_observacao_check", sql`${tabela.observacao} IS NULL OR length(${tabela.observacao}) <= 500`)
   ]
 );
+
+// Desligamento (DP bloco 05c, 0039): sai do aparelho e vai ao servidor. Um em andamento por pessoa (índice único parcial); concluir
+// inativa a pessoa na mesma transação; cancelar mantém ativa. Os anteriores ficam como histórico (nunca se apagam).
+export const colaboradorDesligamentos = pgTable(
+  "colaborador_desligamentos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    situacao: text("situacao").notNull().default("andamento"),
+    iniciadoPor: text("iniciado_por").notNull(),
+    iniciadoEm: timestamp("iniciado_em", { withTimezone: true }).notNull().defaultNow(),
+    dataDesligamento: date("data_desligamento", { mode: "string" }),
+    observacoes: text("observacoes"),
+    exameId: text("exame_id"),
+    concluidoPor: text("concluido_por"),
+    concluidoEm: timestamp("concluido_em", { withTimezone: true }),
+    canceladoPor: text("cancelado_por"),
+    canceladoEm: timestamp("cancelado_em", { withTimezone: true }),
+    versao: integer("versao").notNull().default(1)
+  },
+  (tabela) => [
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_desligamentos_colaborador_fk"
+    }),
+    uniqueIndex("colaborador_desligamentos_um_andamento")
+      .on(tabela.empresaId, tabela.colaboradorId)
+      .where(sql`${tabela.situacao} = 'andamento'`),
+    check("colaborador_desligamentos_situacao_check", sql`${tabela.situacao} IN ('andamento','concluido','cancelado')`),
+    check(
+      "colaborador_desligamentos_concluido_check",
+      sql`(${tabela.situacao} = 'concluido') = (${tabela.dataDesligamento} IS NOT NULL AND ${tabela.concluidoEm} IS NOT NULL)`
+    ),
+    check("colaborador_desligamentos_cancelado_check", sql`(${tabela.situacao} = 'cancelado') = (${tabela.canceladoEm} IS NOT NULL)`),
+    check("colaborador_desligamentos_observacoes_check", sql`${tabela.observacoes} IS NULL OR length(${tabela.observacoes}) <= 1000`)
+  ]
+);
