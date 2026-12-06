@@ -25,6 +25,17 @@ Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES…
 - **Ficha do colaborador:** o quadro do Cadastro Completo e os dependentes vêm do servidor.
 - Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/completo-telas.mjs`).
 
+## DES - Exames Ocupacionais e DES - Período de Teste gravam no servidor, com as telas de sempre (06/12/2026, Gestão de Pessoas bloco 05a)
+**O desenho não muda** (regra do Marco, 04/12/2026). As duas telas continuam as do site (cabeçalho na cor da origem, histórico em tabela,
+janela de lançamento com Cancelar · Salvar, Registrar Resultado, Receber/Conferir ASO, Aprovar Continuidade).
+- **O que mudou só por dentro:** salvar o encaminhamento, registrar o resultado, receber/conferir o ASO, excluir o exame, salvar o período e
+  registrar a decisão gravam no servidor; enquanto grava, a janela mostra "Gravando no servidor…" e o Salvar fica desligado. O histórico se
+  refaz quando outro aparelho grava.
+- **Mensagens novas (vêm do servidor):** "Outro aparelho mudou este exame agora. Feche e abra de novo antes de gravar." e o equivalente do
+  período; "<nome> já possui exame admissional APTO."; ativar sem as etapas: "Para ativar <nome>, falta: …".
+- **Saiu:** exames e período de teste guardados no aparelho (`cicluz-pessoas-v1` não guarda mais exame: tem CPF, RG e a aptidão).
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/admissao-telas.mjs`).
+
 ## DES - Atualização Salários Dissídio Coletivo: tela de sempre com as regras do reajuste (04/12/2026, Gestão de Pessoas bloco 03c)
 Pedido do Rodrigo (conversa de 03/12/2026, §12): tela única, informa a vigência, preenche cargo por cargo e o **Enter confirma e pula para o próximo**. **Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#salary-view`: Início da vigência, um campo por cargo, **Salvar atualização**, Atualizações registradas, barra de baixo do site). A tela React `/novo/reajuste-salarios` de 03/12/2026 foi apagada.
 - **O que mudou só por dentro:** Enter pula para o próximo cargo (no último, vai para Salvar atualização); as regras vêm da cópia gerada `dist/dp/reajuste-regras.js` (fonte: `servidor/shared/src/dp/reajuste.ts`; gerar de novo com `node servidor/scripts/gerar-regras-reajuste.mjs`).
