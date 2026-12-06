@@ -213,6 +213,18 @@ describe("cadastro de colaboradores", () => {
   });
 
   it("situação: candidato → ativo → inativo → ativo; cancelado só de candidato e libera a vaga", async () => {
+    // Desde o bloco 05a, ativar exige as etapas da admissão (regras em dp-admissao.test.ts); aqui elas entram direto no banco.
+    const semEtapas = await pedir(admin, "POST", `/api/dp/colaboradores/${id}/situacao`, { situacao: "ativo", versao: 3 });
+    expect(semEtapas.corpo.code).toBe("COLABORADOR_ADMISSAO_INCOMPLETA");
+    await pool.query(
+      `INSERT INTO colaborador_exames (empresa_id, id, colaborador_id, tipo, agenda, resultado, dados_cifrados, criado_por) VALUES ($1, $2, $3, 'admissional', 'realizado', 'apto', 'x', 'teste')`,
+      [empresaId, `ex-${id}`, id]
+    );
+    await pool.query(
+      `INSERT INTO colaborador_periodo_teste (empresa_id, colaborador_id, inicio, fim, decisao, decidido_por, decidido_em, criado_por) VALUES ($1, $2, $3, $3, 'aprovado', 'teste', now(), 'teste')`,
+      [empresaId, id, hoje]
+    );
+    await pool.query(`INSERT INTO colaborador_completo (empresa_id, colaborador_id, dados_cifrados, concluido_por) VALUES ($1, $2, 'x', 'teste')`, [empresaId, id]);
     const ativar = await pedir(admin, "POST", `/api/dp/colaboradores/${id}/situacao`, { situacao: "ativo", versao: 3 });
     expect(ativar.status).toBe(200);
     expect((await pool.query(`SELECT ativo FROM colaboradores_acesso WHERE id = $1`, [id])).rows[0].ativo).toBe(true);
