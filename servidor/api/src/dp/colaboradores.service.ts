@@ -24,6 +24,7 @@ import { cifrar, decifrar, hashBusca, type ChavesDadosPessoais } from "../cripto
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import * as admissao from "./admissao.repository.ts";
 import * as repo from "./colaboradores.repository.ts";
+import * as desligamentos from "./desligamento.repository.ts";
 import { postosComNomes } from "./postos.service.ts";
 
 // DES - Simples Colaborador (DP bloco 04a). Todo login lê nome, situação e posto (as telas de escolha do site precisam); contato
@@ -57,7 +58,7 @@ async function cpfRepetido(tx: TransacaoBanco, empresaId: string, cpfHash: strin
 }
 
 // O acesso (colaboradores_acesso) acompanha o cadastro: nome, cargo e lugar do posto aberto, ativo só na situação "ativo".
-async function sincronizarAcesso(tx: TransacaoBanco, empresaId: string, linha: Linha) {
+export async function sincronizarAcesso(tx: TransacaoBanco, empresaId: string, linha: Linha) {
   const aberto = await repo.postoAberto(tx, empresaId, linha.id);
   const posto = aberto ? await repo.posto(tx, empresaId, aberto.postoId) : null;
   await repo.gravarAcesso(tx, empresaId, {
@@ -107,19 +108,30 @@ export async function listar(perfil: PerfilSessao): Promise<ColaboradoresRespost
   const ver = podeVer(perfil);
   const editar = podeEditar(perfil);
   const chaves = ver ? chavesDadosPessoais() : null;
-  const [linhas, abertos, mapas, periodos, completos] = await Promise.all([
+  const [linhas, abertos, mapas, periodos, completos, saidas] = await Promise.all([
     repo.colaboradoresDaEmpresa(empresaId),
     repo.postosAbertosDaEmpresa(empresaId),
     postosComNomes(empresaId),
     ver ? admissao.periodosDaEmpresa(empresaId) : [],
-    ver ? admissao.completosDaEmpresa(empresaId) : []
+    ver ? admissao.completosDaEmpresa(empresaId) : [],
+    ver ? desligamentos.desligamentosDaEmpresa(empresaId) : []
   ]);
   const porColaborador = new Map(abertos.map((a) => [a.colaboradorId, a]));
   const periodoDe = new Map(periodos.map((p) => [p.colaboradorId, admissao.periodoDaLinha(p)]));
   const completoDe = new Map(completos.map((c) => [c.colaboradorId, c.concluidoEm.toISOString()]));
+  // Desligamento (bloco 05c): o mais recente de cada pessoa (a lista já vem do mais novo para o mais velho).
+  const saidaDe = new Map<string, ReturnType<typeof desligamentos.resumo>>();
+  for (const s of saidas) if (!saidaDe.has(s.colaboradorId)) saidaDe.set(s.colaboradorId, desligamentos.resumo(s));
   // Etapas da admissão (bloco 05a) só para quem vê pessoas; os exames vêm de GET /api/dp/exames (só quem edita).
   const etapas = (l: Linha): A.AdmissaoResumo | null =>
-    ver ? { periodoTeste: periodoDe.get(l.id) ?? null, completoEm: completoDe.get(l.id) ?? null, ativadoEm: l.ativadoEm?.toISOString() ?? null } : null;
+    ver
+      ? {
+          periodoTeste: periodoDe.get(l.id) ?? null,
+          completoEm: completoDe.get(l.id) ?? null,
+          ativadoEm: l.ativadoEm?.toISOString() ?? null,
+          desligamento: saidaDe.get(l.id) ?? null
+        }
+      : null;
   return {
     hoje: hoje(),
     podeVer: ver,
@@ -249,6 +261,14 @@ export async function mudarSituacao(perfil: PerfilSessao, id: string, corpo: unk
     if (!atual) throw naoEncontrado();
     if (atual.versao !== envio.versao) throw mudouAntes();
     const de = atual.situacao as SituacaoColaborador;
+    // Com desligamento em andamento, inativar é concluir o desligamento (bloco 05c): nada de segundo caminho.
+    if (envio.situacao !== "ativo" && (await desligamentos.ultimo(tx, empresaId, id))?.situacao === "andamento") {
+      throw new ErroDominio(
+        "Este colaborador tem desligamento em andamento: conclua ou cancele em DES - Demissão / Desligamento.",
+        400,
+        "COLABORADOR_EM_DESLIGAMENTO"
+      );
+    }
     if (!podeMudarSituacao(de, envio.situacao)) {
       throw new ErroDominio(`Não dá para passar de ${ROTULO_SITUACAO[de]} para ${ROTULO_SITUACAO[envio.situacao]}.`, 400, "COLABORADOR_SITUACAO");
     }

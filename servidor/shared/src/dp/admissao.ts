@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DesligamentoResumo } from "./desligamento.ts";
 
 // Admissão no servidor (DP bloco 05a, migration 0037). Decisões do Marco (06/12/2026): a trilha é a do site (Cadastro Simples →
 // Exame Admissional APTO → Período de Teste aprovado → Cadastro Completo → Colaborador Cadastrado); os 5 tipos de exame ficam no
@@ -151,4 +152,10 @@ export function faltaParaAtivar(e: { exameApto: boolean; periodoAprovado: boolea
 }
 
 // O que a lista de pessoas mostra da admissão (para quem vê pessoas). Os exames vêm em GET /api/dp/exames, só para quem edita.
-export type AdmissaoResumo = { periodoTeste: PeriodoTeste | null; completoEm: string | null; ativadoEm: string | null };
+// desligamento (bloco 05c): o mais recente da pessoa, de qualquer situação (o cancelado some quando outro começa).
+export type AdmissaoResumo = {
+  periodoTeste: PeriodoTeste | null;
+  completoEm: string | null;
+  ativadoEm: string | null;
+  desligamento: DesligamentoResumo | null;
+};

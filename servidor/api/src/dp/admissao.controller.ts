@@ -5,6 +5,7 @@ import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as exames from "./exames.service.ts";
 import * as periodo from "./periodo-teste.service.ts";
 import * as checklist from "./checklist.service.ts";
+import * as desligamento from "./desligamento.service.ts";
 
 const params = z.object({ id: z.string().trim().min(1).max(120) });
 const itemParams = z.object({ id: z.string().trim().min(1).max(120), processo: z.string().max(20), item: z.string().max(40) });
@@ -37,4 +38,14 @@ export async function registrarRotasDpAdmissao(app: FastifyInstance) {
     const x = itemParams.parse(request.params);
     return ok(await checklist.gravar(perfilDaRequisicao(request), x.id, x.processo, x.item, request.body));
   });
+  // Desligamento (bloco 05c): iniciar, concluir (inativa) e cancelar; só no cartão DES - Demissão / Desligamento.
+  app.post("/api/dp/colaboradores/:id/desligamento", async (request) =>
+    ok(await desligamento.iniciar(perfilDaRequisicao(request), params.parse(request.params).id))
+  );
+  app.post("/api/dp/colaboradores/:id/desligamento/concluir", async (request) =>
+    ok(await desligamento.concluir(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
+  );
+  app.post("/api/dp/colaboradores/:id/desligamento/cancelar", async (request) =>
+    ok(await desligamento.cancelar(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
+  );
 }

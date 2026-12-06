@@ -27,6 +27,7 @@ export * as Lotacao from "./dp/lotacao.ts";
 export * as CadastroCompleto from "./dp/completo.ts";
 export * as Admissao from "./dp/admissao.ts";
 export * as Checklist from "./dp/checklist.ts";
+export * as Desligamento from "./dp/desligamento.ts";
 export * from "./nome-sistema.ts";
 export * as ReajusteSalarios from "./dp/reajuste.ts";
 export * as Cargos from "./dp/cargos.ts";
