@@ -413,6 +413,10 @@ export function margemDoGrupo(op: Opcoes, r: Rascunho): number | null {
     ProdutoFiscal.grupoParaFiscal(ProdutoFiscal.TABELAS_EXEMPLO, n.nomeGrupo, n.nomeSubgrupo),
   );
 }
+/** G1.09: nome final (nome + marca + conteúdo), gravado à parte; a descrição do PDV não muda. */
+export function nomeFinalDe(r: Rascunho) {
+  return ProdutoRegras.montarNomeFinal(r.nome, r.marca, r.gramatura, r.medida);
+}
 export function descricaoDe(r: Rascunho) {
   if (!r.nome.trim() || !r.medida) return "";
   return ProdutoRegras.montarDescricao(r.nome, r.gramatura, r.medida);
@@ -573,6 +577,7 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
         unidadesIndividuais: lerNumero(c.unidadesIndividuais) || 1,
       })),
     fiscal,
+    nomeExibicao: nomeFinalDe(r),
   };
   if (!p) dados = { ...dados, unidade: r.medidaCompra || r.medida || "UN", criadoEm: new Date().toISOString() };
   let c: Record<string, unknown> = ProdutoRegras.normalizarTextosProduto<Record<string, unknown>>({

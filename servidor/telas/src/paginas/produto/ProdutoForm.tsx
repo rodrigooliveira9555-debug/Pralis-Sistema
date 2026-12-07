@@ -29,6 +29,7 @@ import {
   classeDe,
   deProduto,
   descricaoDe,
+  nomeFinalDe,
   errosDe,
   fiscalAtual,
   locaisDeVendaLivres,
@@ -504,6 +505,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             </>
           ) : null}
         </Linha>
+        <Campo rotulo="Nome final (automático)" dica="Nome + marca + conteúdo. Ex.: TALENTO GAROTO 85 G.">
+          {(p) => <input {...p} readOnly value={nomeFinalDe(rasc)} />}
+        </Campo>
         <Campo rotulo="Descrição (automática)">{(p) => <input {...p} readOnly value={descricao} />}</Campo>
         {produto ? (
           <details className="historico">
@@ -1169,6 +1173,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         ["Medida base", rasc.medida],
         ["Vai para balança?", rasc.balanca ? "Sim" : "Não"],
         ...(rasc.balanca ? ([["Validade na balança (dias)", rasc.validadeBalanca]] as [string, string][]) : []),
+        ["Nome final", nomeFinalDe(rasc)],
         ["Descrição", descricao],
         ["Como se compra", legendaCompra(rasc)],
         [
