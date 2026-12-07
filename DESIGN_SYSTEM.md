@@ -50,6 +50,18 @@ cabeçalho na cor da origem, nota, campo **Colaborador**, tabela Item · Situaç
 - Itens manuais mostram "Feito em dd/mm/aaaa" (a admissão passou a usar a mesma palavra: "Feito", não "Feita").
 - Conferido em 390/768/1024/1440 sem rolagem lateral da página (`tests/desligamento-telas.mjs`).
 
+## DES - Exames Ocupacionais: seção "Exames por cargo" (06/12/2026, Gestão de Pessoas bloco 06)
+Fonte do lugar: decisão do Marco — **dentro de DES - Exames Ocupacionais, sem cartão novo** (PROJECT_BRAIN/11, 06). A seção usa as peças que a
+tela já tinha: título `uniforms-heading`, nota `profiles-note`, busca **Buscar cargo** (o site recolhe no botão redondo de busca) e a tabela
+`uniforms-table` Cargo · Periódico a cada · Exames sugeridos · Observação · Ações, abaixo do histórico de exames.
+- Cargo sem configuração mostra a pílula amarela **Sem periódico definido**; o lápis abre a janela de sempre (`U.dialog`): "Exame periódico a
+  cada (meses)" (1 a 60 ou vazio), a lista de complementares em caixas de marcar (a mesma da guia, sem "Outros") e Observação.
+- **Guia nova:** ao escolher a pessoa, os complementares sugeridos do cargo dela já vêm marcados ("Possui exames complementares?" = SIM);
+  nada muda se o DP já marcou algum.
+- **Configuração GP:** saiu o campo da antecedência do aviso do periódico; a nota aponta para **DES - Parâmetros do DP** (grupo Exames
+  ocupacionais) e para Exames por cargo.
+- Conferido em 390/768/1024/1440 sem rolagem lateral da página (`tests/exames-cargo-telas.mjs`).
+
 ## DES - Exames Ocupacionais e DES - Período de Teste gravam no servidor, com as telas de sempre (06/12/2026, Gestão de Pessoas bloco 05a)
 **O desenho não muda** (regra do Marco, 04/12/2026). As duas telas continuam as do site (cabeçalho na cor da origem, histórico em tabela,
 janela de lançamento com Cancelar · Salvar, Registrar Resultado, Receber/Conferir ASO, Aprovar Continuidade).
