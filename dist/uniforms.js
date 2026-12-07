@@ -144,7 +144,7 @@ const RC=window.CicluzUniformCargo,piece=n=>RC.semTamanho(n);
 function vinculoDe(c){if(!c)return null;const job=jobFor(c);return RC.vinculoDoCargo(data.references,job?.key||null,job?.full||c.jobName||null)}
 function excessosDoRascunho(){const c=collaboratorById(collab.node.value),type=typeField.node.value;if(!c||type!=='ENTREGUE'||!draft.items.size)return [];
  const mov={id:draft.editingId||'rascunho',date:dateInput.value,collaboratorId:c.id,type,status:'ATIVO',items:[...draft.items].map(([uniformId,v])=>({uniformId,quantity:Number(v.quantity)||0}))};
- return RC.excessos(mov,data.movements,vinculoDe(c),D.uniforms)}
+ return RC.excessos(mov,data.movements,vinculoDe(c),D.uniforms,editingMovement())}
 /* Referenced pieces of the selected collaborator's cargo; null when there is no reference (nothing is invented) or for returns. */
 function jobPieces(){if(typeField.node.value==='DEVOLVIDO')return null;const v=vinculoDe(collaboratorById(collab.node.value));return v?new Set(v.items.map(r=>piece(uniformName(r.uniformId)))):null}
 function renderPicker(){const q=fold(pickerSearch.node.value),allowed=allowedUniforms(),t=currentTotals();pickerList.replaceChildren();let shown=0;const jp=jobPieces(),c=collaboratorById(collab.node.value);

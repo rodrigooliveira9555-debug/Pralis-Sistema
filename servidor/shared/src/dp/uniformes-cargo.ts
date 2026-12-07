@@ -65,6 +65,7 @@ const dataBR = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(
 const nomeDe = (pecas: Peca[], id: string) => pecas.find((p) => p.id === id)?.name ?? id;
 // Grupo de uma peça = nome sem tamanho; sem nome conhecido, o próprio código (nunca junta com outra).
 const grupoDe = (pecas: Peca[], id: string) => semTamanho(nomeDe(pecas, id)) || id;
+export const grupoDaPeca = grupoDe;
 const idsDoGrupo = (pecas: Peca[], grupo: string, extras: string[]) =>
   [...new Set([...pecas.map((p) => p.id), ...extras])].filter((id) => grupoDe(pecas, id) === grupo);
 
@@ -108,8 +109,9 @@ export function situacaoDoCargo(movements: Movimento[], pessoa: string, vinculo:
 
 export type Excesso = { grupo: string; maximo: number; comEle: number; pedido: number; message: string };
 // Peças de uma ENTREGA que passam do máximo do cargo. Vazio = pode gravar sem exceção. Cancelado, outros tipos e cargo sem vínculo
-// não travam. O próprio lançamento (na correção) não conta no que já está com a pessoa.
-export function excessos(movimento: Movimento, movements: Movimento[], vinculo: Vinculo | null, pecas: Peca[]): Excesso[] {
+// não travam. O próprio lançamento (na correção) não conta no que já está com a pessoa. Na correção (anterior = a versão gravada),
+// só trava a peça cuja quantidade aumentou: corrigir a data de uma entrega antiga não pede exceção por causa de entregas posteriores.
+export function excessos(movimento: Movimento, movements: Movimento[], vinculo: Vinculo | null, pecas: Peca[], anterior?: Movimento | null): Excesso[] {
   if (movimento.type !== "ENTREGUE" || movimento.status === "CANCELADO" || !vinculo?.items.length) return [];
   const situacao = situacaoDoCargo(movements, movimento.collaboratorId, vinculo, pecas, movimento.id);
   const pedidos = new Map<string, number>();
@@ -117,8 +119,12 @@ export function excessos(movimento: Movimento, movements: Movimento[], vinculo: 
     const grupo = grupoDe(pecas, i.uniformId);
     pedidos.set(grupo, (pedidos.get(grupo) ?? 0) + i.quantity);
   }
+  const antes = new Map<string, number>();
+  if (anterior && anterior.type === "ENTREGUE" && anterior.status !== "CANCELADO")
+    for (const i of anterior.items) antes.set(grupoDe(pecas, i.uniformId), (antes.get(grupoDe(pecas, i.uniformId)) ?? 0) + i.quantity);
   const lista: Excesso[] = [];
   for (const [grupo, pedido] of pedidos) {
+    if (pedido <= (antes.get(grupo) ?? 0)) continue;
     const linha = situacao.linhas.find((l) => l.grupo === grupo);
     const maximo = linha?.previsto ?? 0;
     const ids = linha?.ids ?? idsDoGrupo(pecas, grupo, movimento.items.map((i) => i.uniformId));

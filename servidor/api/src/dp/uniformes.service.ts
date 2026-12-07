@@ -162,7 +162,8 @@ export async function gravarMovimento(perfil: PerfilSessao, id: string | null, c
     const pecas = await pecasConhecidas(tx, empresaId, t, itens.map((i) => i.pecaId));
     const erros = S.validateMovement(movimentoTela(novo), estado, pecas);
     if (erros.length) throw saldo(erros);
-    const excecao = conferirMaximo(perfil, t, { chave: cargoChave, nome: pessoa.cargoNome }, movimentoTela(novo), estado.movements, pecas, envio.excecaoMotivo);
+    const excecao = conferirMaximo(perfil, t, { chave: cargoChave, nome: pessoa.cargoNome }, movimentoTela(novo), estado.movements, pecas, envio.excecaoMotivo,
+      antes ? { tela: movimentoTela(antes), excecaoMotivo: antes.excecaoMotivo, excecaoPor: antes.excecaoPor } : null);
     // O termo assinado vale para as peças que estavam no lançamento: corrigir as peças pede termo novo.
     const termoAssinadoEm = antes && antes.tipo === envio.tipo && mesmosItens(antes.itens, itens) ? antes.termoAssinadoEm : null;
     const campos = { tipo: envio.tipo, data: envio.data, colaboradorId: envio.colaboradorId, devolucaoDe: envio.devolucaoDe, ...pessoa, ...excecao, termoAssinadoEm };

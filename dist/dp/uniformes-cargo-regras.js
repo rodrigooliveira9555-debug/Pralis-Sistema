@@ -31,6 +31,7 @@ var regras = (() => {
     CATALOGO_BASE: () => CATALOGO_BASE,
     dobrar: () => dobrar,
     excessos: () => excessos,
+    grupoDaPeca: () => grupoDaPeca,
     idDoCatalogo: () => idDoCatalogo,
     pecasDoCatalogoBase: () => pecasDoCatalogoBase,
     semTamanho: () => semTamanho,
@@ -139,6 +140,7 @@ var regras = (() => {
   var dataBR = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso;
   var nomeDe = (pecas, id) => pecas.find((p) => p.id === id)?.name ?? id;
   var grupoDe = (pecas, id) => semTamanho(nomeDe(pecas, id)) || id;
+  var grupoDaPeca = grupoDe;
   var idsDoGrupo = (pecas, grupo, extras) => [.../* @__PURE__ */ new Set([...pecas.map((p) => p.id), ...extras])].filter((id) => grupoDe(pecas, id) === grupo);
   var comElePorGrupo = (movements, pessoa, ids, skipId) => ids.reduce((n, id) => n + Math.max(held(movements, pessoa, id, skipId), 0), 0);
   function ultimaEntrega(movements, pessoa, ids, skipId) {
@@ -168,7 +170,7 @@ var regras = (() => {
     const atendido = linhas.reduce((n, l) => n + Math.min(l.comEle, l.previsto), 0);
     return { linhas, previsto, atendido, percentual: previsto ? Math.round(atendido * 100 / previsto) : 0 };
   }
-  function excessos(movimento, movements, vinculo, pecas) {
+  function excessos(movimento, movements, vinculo, pecas, anterior) {
     if (movimento.type !== "ENTREGUE" || movimento.status === "CANCELADO" || !vinculo?.items.length) return [];
     const situacao = situacaoDoCargo(movements, movimento.collaboratorId, vinculo, pecas, movimento.id);
     const pedidos = /* @__PURE__ */ new Map();
@@ -176,8 +178,12 @@ var regras = (() => {
       const grupo = grupoDe(pecas, i.uniformId);
       pedidos.set(grupo, (pedidos.get(grupo) ?? 0) + i.quantity);
     }
+    const antes = /* @__PURE__ */ new Map();
+    if (anterior && anterior.type === "ENTREGUE" && anterior.status !== "CANCELADO")
+      for (const i of anterior.items) antes.set(grupoDe(pecas, i.uniformId), (antes.get(grupoDe(pecas, i.uniformId)) ?? 0) + i.quantity);
     const lista = [];
     for (const [grupo, pedido] of pedidos) {
+      if (pedido <= (antes.get(grupo) ?? 0)) continue;
       const linha = situacao.linhas.find((l) => l.grupo === grupo);
       const maximo = linha?.previsto ?? 0;
       const ids = linha?.ids ?? idsDoGrupo(pecas, grupo, movimento.items.map((i) => i.uniformId));
