@@ -428,10 +428,13 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await mudarRegra(p, 'p-pao-teste', { situacaoFicha: 'completa' });
 
   // Agendamento → pedido
+  // P-76: a loja pede ao estoque de 18 em 18 (como a produção), para estes avisos; o de 1 em 1 padrão é conferido mais adiante.
+  await mudarRegra(p, 'p-pao-teste', { pedidoLoja: 18 });
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));
   await mais(p);
   d = dialogo(p);
   await d.getByRole('checkbox', { name: 'Marcar PÃO DE SAL' }).check();
+  ok((await d.locator('.compras-produto-celula small').first().textContent()).startsWith('Loja: de 18 em 18 un do estoque · produção:'), 'No pede ao estoque, o agendamento mostra a regra da loja e a da produção');
   ok((await d.locator('.compras-produto-celula small').first().textContent()).includes('De 18 em 18 un · ASSADEIRA 58X68 (6 TIRAS)'), 'O agendamento mostra como se pede, pela Ficha');
   await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).fill('40');
   ok((await d.locator('.producao-erro').textContent()).includes('múltiplos de 18'), 'Quantidade fora dos múltiplos da Ficha avisa na hora');
@@ -531,7 +534,8 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(await p.locator('#producao-pedidos .compras-secao-cab h3', { hasText: 'Repor estoque' }).count() === 1, 'Estoque abaixo do mínimo aparece em "Repor estoque"');
   const ordensAntes = (await prod(p)).ordens.length;
   await p.locator('#producao-pedidos button', { hasText: 'Aprovar e produzir' }).click();
-  await dialogo(p).getByLabel('Aprovado por *', { exact: true }).selectOption('conta-rodrigo');
+  ok((await p.locator('#producao-pedidos').textContent()).includes('aguarda o aval'), 'Semiautomático (ou sem o modo): a sugestão espera o aval');
+  await dialogo(p).getByLabel('Aval de *', { exact: true }).selectOption('conta-rodrigo');
   await salvar(p); await fechado(p);
   dados = await prod(p);
   ok(dados.ordens.length === ordensAntes + 1 && dados.ordens.at(-1).origem === 'reposicao' && dados.ordens.at(-1).quantidade === 216 && dados.ordens.at(-1).aprovadoPor === 'conta-rodrigo', 'Aprovada: ordem de reposição até o máximo (216; a "produção máxima 54" antiga não é lida)');
@@ -550,6 +554,48 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(doEstoque.status === 'pronto', 'Pedido coberto pelo estoque já fica pronto para abastecer');
   ok(doEstoque.livre === 64, 'Estoque livre desconta o reservado (100 − 36)');
   ok(doEstoque.item2.doEstoque === 64 && doEstoque.item2.produzir === 18 && doEstoque.novas === 1, 'Faltaram 8: sai 64 do estoque e produz 18 (sobe ao pedido mínimo da Ficha)');
+
+  // P-76: a loja pede ao estoque de N em N (vazio = de 1 em 1); o estoque pede à produção pela regra da Ficha (de 18 em 18).
+  await mudarRegra(p, 'p-pao-teste', { pedidoLoja: null });
+  const loja = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const hoje = CicluzProducaoDados.hojeIso();
+    const pedir = (q, de) => SV.pedidoExtra({ dataEntrega: hoje, janelaDe: de, janelaAte: '23:00', itens: [{ produtoId: 'p-pao-teste', quantidade: q }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
+    const um = pedir(5, '20:00');
+    return { um: um.erro || 'ok' };
+  });
+  ok(loja.um === 'ok', 'Pede ao estoque: a loja pede 5 (de 1 em 1), sem o mínimo de 18 da produção: ' + loja.um);
+  await mudarRegra(p, 'p-pao-teste', { pedidoLoja: 6 });
+  const loja6 = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const hoje = CicluzProducaoDados.hojeIso();
+    const pedir = (q, de) => SV.pedidoExtra({ dataEntrega: hoje, janelaDe: de, janelaAte: '23:00', itens: [{ produtoId: 'p-pao-teste', quantidade: q }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
+    return { cinco: pedir(5, '21:00').erro || 'ok', doze: pedir(12, '21:30').erro || 'ok' };
+  });
+  ok(loja6.cinco !== 'ok' && loja6.doze === 'ok', 'De 6 em 6: 5 é recusado, 12 passa: ' + JSON.stringify(loja6));
+  await mudarRegra(p, 'p-pao-teste', { pedidoLoja: null });
+
+  // P-76 (resposta 9): o modo do pedido ao estoque. Manual: sem sugestão. Automático: a ordem sai sozinha (sem aval).
+  const modos = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
+    // Tira a reposição aprovada acima (cancelada) e baixa o saldo para ficar abaixo do mínimo.
+    P.transacao((d) => d.ordens.filter((o) => o.origem === 'reposicao').forEach((o) => { o.status = 'cancelada'; }));
+    CicluzComprasDados.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
+    return { antes: SV.sugestoesReposicao().length };
+  });
+  await mudarRegra(p, 'p-pao-teste', { modoEstoque: 'manual' });
+  const manual = await p.evaluate(() => ({ sugestoes: CicluzProducaoServico.sugestoesReposicao().length, criadas: CicluzProducaoServico.reporAutomatico() }));
+  ok(modos.antes === 1 && manual.sugestoes === 0 && manual.criadas === 0, 'Manual: abaixo do mínimo, nenhuma sugestão nem ordem: ' + JSON.stringify({ modos, manual }));
+  await mudarRegra(p, 'p-pao-teste', { modoEstoque: 'automatico' });
+  const auto = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
+    // A tela de Pedidos aberta já repõe sozinha quando a regra muda; chamar de novo não repete.
+    SV.reporAutomatico();
+    const ativas = P.dados.ordens.filter((x) => x.origem === 'reposicao' && x.status !== 'cancelada');
+    const o = ativas.at(-1);
+    return { ativas: ativas.length, de_novo: SV.reporAutomatico(), sugestoes: SV.sugestoesReposicao().length, ordem: o && { aprovadoPor: o.aprovadoPor, dia: o.dataEntrega === CicluzProducaoDados.hojeIso(), quantidade: o.quantidade } };
+  });
+  ok(auto.ativas === 1 && auto.ordem.aprovadoPor === 'automatico' && auto.ordem.dia && auto.ordem.quantidade > 0 && auto.sugestoes === 0, 'Automático: a ordem de reposição sai sozinha, para hoje, sem sugestão: ' + JSON.stringify(auto));
+  ok(auto.de_novo === 0, 'Automático: com a reposição em andamento, não repete a ordem');
+  await mudarRegra(p, 'p-pao-teste', { modoEstoque: null });
 
   // Relatórios
   await p.evaluate(() => CicluzProducao.abrir('relatorios'));

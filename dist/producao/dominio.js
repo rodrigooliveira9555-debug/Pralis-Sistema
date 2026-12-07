@@ -99,6 +99,23 @@
   const motivoSemPedido = (nome, regra) => fichaRegras().motivoSemPedido(nome, regra || null);
   /** O produto trabalha com estoque? Produto base sempre (P-72 resposta 1); o final, quando o modelo de pedido da Ficha é "estoque". */
   const comEstoqueDaRegra = (r) => Boolean(r && (r.papel === 'base' || r.modelo === 'estoque'));
+  /** P-76 (call de 04/12): como a loja pede. No "pede ao estoque", de N em N ao estoque (vazio = de 1 em 1); nos outros, pela Ficha. */
+  const regraDaLoja = (r) => (r ? fichaRegras().regraDaLoja(r) : r);
+  /**
+   * P-76 (resposta 9): como sai a reposição do "pede ao estoque" abaixo do mínimo. 'automatica': a ordem sai sozinha; 'aval'
+   * (semiautomático): a sugestão espera o aval do responsável do setor; '' (manual): sem sugestão. Sem o modo escolhido, 'aval' (como era).
+   */
+  const reposicaoDoModo = (r) => (r && r.modoEstoque === 'manual' ? '' : r && r.modoEstoque === 'automatico' ? 'automatica' : 'aval');
+  /**
+   * Janela de demanda sugerida no pedido extra e na reposição (também na automática): começa daqui a 1 hora e dura horas, sempre
+   * dentro do dia (à noite ela antes passava da meia-noite e o "até" ficava igual ao "de", e o pedido não salvava).
+   */
+  function janelaSugerida(agora, horas) {
+    const inicio = Math.min(agora.getHours() + 1, 22);
+    const fim = Math.min(inicio + horas, 23);
+    const hh = (h) => String(h).padStart(2, '0') + ':00';
+    return { de: hh(inicio), ate: hh(fim) };
+  }
 
   /* ---------- Locais de produção e regra por vínculo (Produção Inteligente, P-71 F2, 01/12/2026) ----------
    * Local de produção (ponto B): a cozinha, num nó da árvore de locais, de uma unidade (empresa de Configurações › Empresa). Modelo
@@ -620,7 +637,7 @@
     PROCESSOS, PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, ACOMPANHAMENTOS, CONFERENCIAS, VISOES,
     SITUACOES_PEDIDO, SITUACOES_ORDEM, nomeDe, arred,
     AVISO_MANUTENCAO_DIAS, proximaData, situacaoManutencao,
-    fichaRegras, fornada, formatoDaRegra, utensilios, validarQuantidade, motivoSemPedido, comEstoqueDaRegra,
+    fichaRegras, fornada, formatoDaRegra, utensilios, validarQuantidade, motivoSemPedido, comEstoqueDaRegra, regraDaLoja, reposicaoDoModo, janelaSugerida,
     tempoEfetivo, naFaixa, emKg, ingredientesPara, lotes, planoDaFicha, perda, validarFicha,
     converter, aProduzir, sugestaoReposicao, turnoDe,
     centavos, custoMinuto, custoDoPlano, valorSugerido,
