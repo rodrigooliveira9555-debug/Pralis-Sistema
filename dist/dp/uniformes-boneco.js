@@ -72,7 +72,9 @@
       card.dataset.zona = zonaDe(linha); card.tabIndex = -1;
       card.classList.add(total > linha.previsto ? 'is-excedido' : total >= linha.previsto ? 'is-completo' : 'is-pendente');
       const topo = el('div', 'boneco-peca-topo'), icone = el('span', 'boneco-peca-icone');
-      icone.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (op.icone(pecaPorId.get(linha.ids[0])) || '') + '"/></svg>';
+      // O ícone do cadastro vem como desenho pronto (<path …/>) ou só como o traço (d); os dois servem.
+      const desenho = op.icone(pecaPorId.get(linha.ids[0])) || '';
+      icone.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (desenho.trim().startsWith('<') ? desenho : '<path d="' + desenho + '"/>') + '</svg>';
       const nome = el('div', 'boneco-peca-nome'), curta = pecaCurta(linha.grupo);
       nome.append(el('b', null, linha.grupo),
         el('span', 'boneco-peca-conta', curta + ' ' + linha.comEle + ' de ' + linha.previsto + (linha.pendente ? ' — pendente entregar ' + linha.pendente : ' — completo')),
