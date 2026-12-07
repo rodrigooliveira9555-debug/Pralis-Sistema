@@ -24,12 +24,12 @@ const diaLocal=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+String(d.g
 function etapasDoServidor(ad,complete){const e=complete?(({fields,summary,deps,...x})=>x)(complete):{},dl=ad&&ad.desligamento;
  return {complete:ad&&ad.completoEm?{...e,status:'concluido',savedAt:ad.completoEm}:e.token?{token:e.token,linkAt:e.linkAt,status:'pendente'}:undefined,trial:ad&&ad.periodoTeste?A.periodoDoServidor(ad.periodoTeste,U.today()):undefined,activatedAt:(ad&&ad.ativadoEm)||undefined,
   dismissal:dl&&dl.situacao!=='cancelado'?{status:dl.situacao,startedAt:dl.iniciadoEm,startedDay:diaLocal(dl.iniciadoEm),date:dl.dataDesligamento||'',notes:dl.observacoes||'',examId:dl.exameId||null,concludedAt:dl.concluidoEm||null,versao:dl.versao}:undefined,pastDismissals:undefined}}
-let lendo=null,lidoEm=0,permissoes={podeVer:false,podeEditar:false};
+let lendo=null,lidoEm=0,permissoes={podeVer:false,podeEditar:false,podeVerSaude:false};
 const podeEditar=()=>permissoes.podeEditar;
 /* Lê o cadastro do servidor, refaz a cópia e avisa as telas abertas (evento cicluz-pessoas-atualizadas). Sem internet, fica a cópia. */
-function sincronizar(){if(lendo)return lendo;lendo=(async()=>{try{const r=await fetch('/api/dp/colaboradores',{credentials:'same-origin',headers:{'X-Cicluz-Automatico':'1'}});const j=r.ok?await r.json():null;const lista=j&&j.data&&j.data.colaboradores;if(!Array.isArray(lista))return false;permissoes={podeVer:!!j.data.podeVer,podeEditar:!!j.data.podeEditar};
- /* Exames (bloco 05a): só quem edita pessoas lê; ficam só na memória. */
- const exames=permissoes.podeEditar?await A.lerExames():[];if(exames){const nomes=new Map(lista.map(c=>[c.id,c.nome]));examesServidor=exames.map(x=>A.exameDoServidor(x,nomes.get(x.colaboradorId)))}
+function sincronizar(){if(lendo)return lendo;lendo=(async()=>{try{const r=await fetch('/api/dp/colaboradores',{credentials:'same-origin',headers:{'X-Cicluz-Automatico':'1'}});const j=r.ok?await r.json():null;const lista=j&&j.data&&j.data.colaboradores;if(!Array.isArray(lista))return false;permissoes={podeVer:!!j.data.podeVer,podeEditar:!!j.data.podeEditar,podeVerSaude:!!j.data.podeVerSaude};
+ /* Exames (bloco 05a): dado de saúde — só quem edita pessoas e tem a permissão de saúde lê (bloco 02); ficam só na memória. */
+ const exames=permissoes.podeVerSaude?await A.lerExames():[];if(exames){const nomes=new Map(lista.map(c=>[c.id,c.nome]));examesServidor=exames.map(x=>A.exameDoServidor(x,nomes.get(x.colaboradorId)))}
  load();if(loadError)return false;const antes=new Map(data.people.map(p=>[p.id,p]));const ok=transact(d=>{d.people=lista.map(c=>doServidor(c,antes.get(c.id)))});lidoEm=Date.now();if(ok)window.dispatchEvent(new Event('cicluz-pessoas-atualizadas'));return ok}catch{return false}finally{lendo=null}})();return lendo}
 /* Depois de gravar: espera a leitura em andamento (que pode ter começado antes da gravação) e lê de novo. */
 async function reler(){if(lendo)await lendo;return sincronizar()}
@@ -277,5 +277,5 @@ function bindComplete(id,fill){boundId=id;versaoCompleto=null;renderBanner();syn
 function openComplete(id){const p=byId(id);if(!p?.complete?.token)return false;if(location.hash==='#cadastro-completo/'+p.complete.token)openFromHash();else location.hash='cadastro-completo/'+p.complete.token;return true}
 function openView(id,crumb){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));document.getElementById(id).classList.add('show');const c=document.getElementById('crumb');if(c)c.textContent=crumb}
 
-window.CicluzPeople={load,transact,get:()=>data,failed:()=>loadError,byId,selectable,stages,nextStep,stepper,isApto,admissionExams,maskCpf,log,isFlow2,examReady,trialReady,completeReady,inAdmission,trialInfo,trialDays,trialAlerts,dayDiff,linkFor,generateLink,copyLink,openComplete,activate,setInactive,inDismissal,dismissalExams,startDismissal,concludeDismissal,cancelDismissal,editSimple:id=>window.CicluzSimpleForm?.edit(id),sincronizar,vincularPosto,openView,anotar,salvarExame,excluirExame,salvarPeriodo,decidirPeriodo};
+window.CicluzPeople={load,transact,get:()=>data,failed:()=>loadError,byId,selectable,stages,nextStep,stepper,isApto,admissionExams,maskCpf,log,isFlow2,examReady,trialReady,completeReady,inAdmission,trialInfo,trialDays,trialAlerts,dayDiff,linkFor,generateLink,copyLink,openComplete,activate,setInactive,inDismissal,dismissalExams,startDismissal,concludeDismissal,cancelDismissal,editSimple:id=>window.CicluzSimpleForm?.edit(id),sincronizar,vincularPosto,openView,anotar,salvarExame,excluirExame,salvarPeriodo,decidirPeriodo,podeVerSaude:()=>permissoes.podeVerSaude};
 })();

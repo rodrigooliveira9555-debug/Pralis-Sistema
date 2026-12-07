@@ -30,7 +30,7 @@ const exames = [{ id: 'ex2', colaboradorId: 'c2', tipo: 'demissional', agenda: '
 const responsaveis = [{ id: 'u1', nome: 'Dora DP' }];
 const itens = [];
 const pedidos = [];
-const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, colaboradores });
+const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores });
 const erro = (status, code, title) => [status, { title, status, code }];
 const daPessoa = (id) => colaboradores.find((c) => c.id === id);
 
