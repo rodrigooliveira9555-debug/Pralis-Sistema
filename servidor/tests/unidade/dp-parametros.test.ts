@@ -33,7 +33,8 @@ describe("parâmetros do DP: catálogo e envio", () => {
       reincidencia_media_meses: 12,
       reincidencia_grave_meses: 12,
       desconto_uniforme_danificado_pct: 50,
-      desconto_uniforme_nao_devolvido_pct: 100
+      desconto_uniforme_nao_devolvido_pct: 100,
+      aviso_periodico_dias: 30
     });
     for (const p of PARAMETROS_DP) {
       expect(p.padrao).toBeGreaterThanOrEqual(p.minimo);
