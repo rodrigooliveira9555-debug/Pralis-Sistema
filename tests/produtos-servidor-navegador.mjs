@@ -154,6 +154,7 @@ ok((await estoqueDe('BOLO CASEIRO')).trim().startsWith('3'), 'Editar o cadastro 
 
 /* ---------- 4) Criar: o servidor gera o código ---------- */
 await p.getByRole('link', { name: 'Novo produto', exact: true }).click();
+await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
 await noCadastro();
 await p.getByLabel('Nome do produto *', { exact: true }).fill('Pão de Queijo Teste');
 await etapa(2); // o grupo de mercadorias fica na 2ª etapa do cadastro

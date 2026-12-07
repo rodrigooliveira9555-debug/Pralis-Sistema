@@ -65,7 +65,7 @@ try {
   await p.getByText('Nenhum produto fabricado ainda.').waitFor();
   ok(true, 'lista vazia no começo');
   await p.getByRole('button', { name: 'Nova ficha' }).click();
-  await p.getByText('Etapa 1 de 6 · Identidade').waitFor();
+  await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
 
   // A: avançar sem nada mostra os avisos; nome com número perde o número e mostra o aviso de RN03.
   await p.getByRole('button', { name: 'Avançar' }).click();
@@ -76,10 +76,8 @@ try {
   ok((await p.getByLabel('Marca').inputValue()).length > 0, 'marca vem preenchida com a da empresa');
   await p.getByText('Produto final', { exact: true }).click();
   await semRolagemLateral('etapa A');
-  await p.getByRole('button', { name: 'Avançar' }).click();
 
-  // B: como fica pronto → equipamento (o pendente não aparece) → utensílios e quanto cabe.
-  await p.getByText('Etapa 1 de 6 · Como fica pronto').waitFor();
+  // Na mesma tela (call de 04/12): como fica pronto → equipamento (o pendente não aparece) → utensílios e quanto cabe.
   await p.getByText('Assa', { exact: true }).click();
   ok(await p.getByText('FORNO TURBO', { exact: true }).isVisible(), 'forno turbo aparece para o processo Assa');
   ok(await p.locator('.cartao', { hasText: 'FORNO VELHO' }).count() === 0, 'forno sem ciclo (pendente) não aparece como opção (RI05)');
@@ -90,10 +88,8 @@ try {
   await p.getByText('ASSADEIRA 70X30 · 16 por ciclo').click();
   await p.getByLabel('Quanto cabe em 1 ASSADEIRA 70X30 (un)').fill('15');
   await semRolagemLateral('etapa B');
-  await p.getByRole('button', { name: 'Avançar' }).click();
 
-  // C: mínimo pelas opções do E1.13; máximo com os ciclos em tempo real (sem arredondar).
-  await p.getByText('Etapa 1 de 6 · Quantidade do pedido').waitFor();
+  // Ainda na mesma tela: mínimo pelas opções do E1.13; máximo com os ciclos em tempo real (sem arredondar).
   ok(await p.getByText('1 ASSADEIRA 70X60 = 30 un').isVisible() && await p.getByText('1 ASSADEIRA 70X30 = 15 un').isVisible(), 'opções de mínimo geradas pelos utensílios');
   await p.getByText('1 ASSADEIRA 70X60 = 30 un').click();
   await p.getByLabel('Qual é o pedido máximo? (un)').fill('45');
@@ -104,8 +100,17 @@ try {
   await p.getByRole('button', { name: 'Avançar' }).click();
 
   // D: modelo de pedido (o estoque de horário já pode ser escolhido: cadastro em MER - Estoques de Horário) e o modo do estoque.
-  await p.getByText('Etapa 1 de 6 · Pedido e tempo').waitFor();
+  await p.getByText('Etapa 1 de 6 · Estoque e pedido').waitFor();
   ok(await p.locator('.cartao', { hasText: 'Estoque por horário' }).count() === 1 && await p.locator('.cartao-desabilitado', { hasText: 'Estoque por horário' }).count() === 0, 'estoque por horário disponível (cadastro dos estoques de horário pronto)');
+  // Horário criado ali mesmo, com o +, já marcado para o produto (call de 04/12).
+  await p.getByText('Estoque por horário', { exact: true }).click();
+  await p.getByRole('button', { name: '+ Novo horário' }).click();
+  await p.getByLabel('Nome do estoque').fill('Pães teste');
+  await p.getByLabel('Atende das').fill('0600');
+  await p.getByLabel('Até as').fill('0900');
+  await p.getByRole('button', { name: 'Criar horário' }).click();
+  await p.getByText(/Pães teste · 06:00–09:00/).waitFor({ timeout: 15000 });
+  ok(await p.getByRole('checkbox', { name: /Pães teste/ }).isChecked(), 'o + cria o horário e já marca para o produto');
   await p.getByText('Pede ao estoque', { exact: true }).click();
   await p.getByText('Semiautomático', { exact: true }).click();
   await p.getByLabel('Estoque mínimo (un)').fill('60');
@@ -127,10 +132,8 @@ try {
   /* ---------- 2) Abrir de novo: tudo volta preenchido ---------- */
   await p.getByRole('button', { name: 'Voltar à lista' }).click();
   await p.getByRole('button', { name: 'Etapa 1', exact: true }).click();
-  await p.getByText('Etapa 1 de 6 · Identidade').waitFor();
+  await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
   ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'PÃO DE SAL', 'ao abrir, o nome volta');
-  await p.getByRole('button', { name: 'Avançar' }).click();
-  await p.getByRole('button', { name: 'Avançar' }).click();
   ok(await p.getByLabel('Qual é o pedido máximo? (un)').inputValue() === '360', 'ao abrir, o máximo volta');
   await p.getByLabel('Qual é o pedido máximo? (un)').fill('600');
   await p.getByRole('button', { name: 'Avançar' }).click();
@@ -171,11 +174,11 @@ try {
   })).status, { id: item.id, corpo: { ficha: { ...fichaAtual.ficha, foto: api.url + '/cicluz-simbolo.png' }, versaoProduto: fichaAtual.produto.versao, versaoRegra: fichaAtual.versaoRegra } });
   ok(gravouFoto === 200, 'servidor aceita a foto por endereço web, como a do app de produtos (status ' + gravouFoto + ')');
   await p.goto(api.url + '/novo/fichas/' + item.id);
-  await p.getByText('Etapa 1 de 6 · Identidade').waitFor();
+  await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
   ok(await p.locator('img.foto-previa').getAttribute('src') === api.url + '/cicluz-simbolo.png', 'a Ficha mostra a foto que veio do produto');
   await p.getByRole('button', { name: 'Avançar' }).click();
-  await p.getByText('Etapa 1 de 6 · Como fica pronto').waitFor({ timeout: 5000 });
-  ok(true, 'com a foto do app, o Avançar leva à etapa B');
+  await p.getByText('Etapa 1 de 6 · Estoque e pedido').waitFor({ timeout: 5000 });
+  ok(true, 'com a foto do app, o Avançar leva ao estoque');
   await p.getByRole('button', { name: 'Voltar', exact: true }).click();
   await p.getByLabel('Qual o nome do produto?').fill('');
   await p.getByRole('button', { name: 'Avançar' }).click();

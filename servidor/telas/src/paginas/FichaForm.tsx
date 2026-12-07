@@ -177,28 +177,29 @@ const ETAPA_DO_CAMPO: Record<string, number> = {
   marca: 0,
   foto: 0,
   papel: 0,
-  processoId: 1,
-  montagem: 1,
-  equipamentoId: 1,
-  utensilios: 1,
-  capacidadeHora: 1,
-  baseDoEstoque: 1,
-  baseProdutoId: 1,
-  unidade: 2,
-  minimo: 2,
-  utensilioPadraoId: 2,
-  multiplo: 2,
-  maximo: 2,
-  modelo: 3,
-  modoEstoque: 3,
-  estoqueMin: 3,
-  estoqueMax: 3,
-  janelaInicio: 3,
-  janelaFim: 3,
-  horarioLimite: 3,
-  estoquesHorario: 3,
+  processoId: 0,
+  montagem: 0,
+  equipamentoId: 0,
+  utensilios: 0,
+  capacidadeHora: 0,
+  baseDoEstoque: 0,
+  baseProdutoId: 0,
+  unidade: 0,
+  minimo: 0,
+  utensilioPadraoId: 0,
+  multiplo: 0,
+  maximo: 0,
+  modelo: 1,
+  modoEstoque: 1,
+  estoqueMin: 1,
+  estoqueMax: 1,
+  janelaInicio: 1,
+  janelaFim: 1,
+  horarioLimite: 1,
+  estoquesHorario: 1,
 };
-const ETAPAS = ["Identidade", "Como fica pronto", "Quantidade do pedido", "Pedido e tempo"];
+// Call com o Rodrigo (04/12/2026): o básico, como se produz e como se pede "tudo junto" numa tela; o estoque é um bloco à parte.
+const ETAPAS = ["Produto e como se pede", "Estoque e pedido"];
 
 function errosDe(r: Rascunho, op: OpcoesFicha | null): Record<string, string> {
   const erros: Record<string, string> = {};
@@ -311,7 +312,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
 
   const mudar = <K extends keyof Rascunho>(k: K, v: Rascunho[K]) => setR((x) => ({ ...x, [k]: v }));
   const erros = useMemo(() => errosDe(r, op), [r, op]);
-  const etapas = r.papel === "base" ? ETAPAS.slice(0, 3) : ETAPAS;
+  const etapas = r.papel === "base" ? ETAPAS.slice(0, 1) : ETAPAS;
   const errosDaEtapa = (n: number) => Object.entries(erros).filter(([k]) => (ETAPA_DO_CAMPO[k] ?? 0) === n);
   const aviso = (k: string) => (mostrarErros && (ETAPA_DO_CAMPO[k] ?? 0) <= etapa ? erros[k] : undefined);
   // Avançar ou Salvar barrado: aviso no topo. Cada campo de ETAPA_DO_CAMPO mostra o próprio aviso; o erro sem campo na
@@ -532,6 +533,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
 
       {etapa === 0 ? (
         <div className="bloco">
+          <p className="secao-titulo">Cadastro básico</p>
           <Interruptor rotulo="Este produto está ativo?" ligado={r.ativo} aoMudar={(v) => mudar("ativo", v)} />
           <Campo
             rotulo="Qual o nome do produto?"
@@ -589,8 +591,9 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
         </div>
       ) : null}
 
-      {etapa === 1 ? (
+      {etapa === 0 ? (
         <div className="bloco">
+          <p className="secao-titulo">Como se produz</p>
           {op.tiposProcesso.length === 0 ? (
             <p className="aviso" role="alert">
               Nenhum tipo de processo cadastrado.{" "}
@@ -816,15 +819,16 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
         </div>
       ) : null}
 
-      {etapa === 2 ? (
+      {etapa === 0 ? (
         <div className="bloco">
+          <p className="secao-titulo">Como se pede</p>
           {r.montagem ? (
             <p className="texto-suave">
               {r.baseDoEstoque
                 ? "Base do estoque: o pedido sai de 1 em 1."
                 : base
                   ? `Herda da base ${base.nome}: mínimo ${escreverNumero(base.minimo)} ${base.unidade}${base.multiplo ? ", em múltiplos" : ""}.`
-                  : "Escolha a base na etapa anterior."}
+                  : "Escolha a base acima, em Como se produz."}
             </p>
           ) : continuo ? (
             <Campo rotulo={`Qual é o pedido mínimo? (${r.unidade})`} aviso={aviso("minimo")}>
@@ -866,7 +870,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
         </div>
       ) : null}
 
-      {etapa === 3 && r.papel === "final" ? (
+      {etapa === 1 && r.papel === "final" ? (
         <div className="bloco">
           <EscolhaUnica
             rotulo="Como a loja recebe este produto?"
@@ -1007,9 +1011,15 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               ) : (
                 <p className="texto-suave">Nenhum estoque de horário cadastrado ainda.</p>
               )}
-              <a className="link" href={`/novo/estoques-horario?volta=${encodeURIComponent(aqui())}`}>
-                Cadastrar estoque de horário
-              </a>
+              <NovoHorario
+                aoCriar={(e) => {
+                  setEstoques((lista) => [...lista, e]);
+                  setR((x) => ({
+                    ...x,
+                    estoquesHorario: { ...x.estoquesHorario, [e.id]: { quantidadePadrao: "", horarioLimite: "" } },
+                  }));
+                }}
+              />
               {aviso("estoquesHorario") ? (
                 <small className="campo-aviso" role="alert">
                   {aviso("estoquesHorario")}
@@ -1083,6 +1093,111 @@ function voltaDaFicha(): string {
 }
 /** Esta tela, para a outra tela nova voltar a ela (o rascunho fica guardado na aba). */
 const aqui = () => window.location.pathname + window.location.search;
+
+/**
+ * Call com o Rodrigo (04/12/2026): no estoque por horário, os horários são cadastrados ali mesmo, com um "+". Grava no mesmo cadastro
+ * de MER - Estoques de Horário (a mesma rota) e já marca o horário novo para este produto.
+ */
+function NovoHorario({ aoCriar }: { aoCriar: (e: EstoqueHorario) => void }) {
+  const [aberto, setAberto] = useState(false);
+  const [nome, setNome] = useState("");
+  const [inicio, setInicio] = useState("");
+  const [fim, setFim] = useState("");
+  const [forma, setForma] = useState<"manual" | "automatico">("manual");
+  const [sobra, setSobra] = useState<"proximo" | "reaproveitamento" | "perda">("proximo");
+  const [erro, setErro] = useState("");
+  const [gravando, setGravando] = useState(false);
+  if (!aberto)
+    return (
+      <button type="button" className="botao" onClick={() => setAberto(true)}>
+        + Novo horário
+      </button>
+    );
+  async function criar() {
+    setErro("");
+    setGravando(true);
+    try {
+      const e = await chamarApi<EstoqueHorario>("/estoques-horario", {
+        metodo: "POST",
+        corpo: { nome: nome.trim(), janelaInicio: inicio, janelaFim: fim, forma, regraSobra: sobra, ativo: true },
+      });
+      aoCriar(e);
+      setAberto(false);
+      setNome("");
+      setInicio("");
+      setFim("");
+    } catch (x) {
+      setErro(x instanceof Error ? x.message : "Não foi possível criar o horário.");
+    } finally {
+      setGravando(false);
+    }
+  }
+  return (
+    <div className="bloco" role="group" aria-label="Novo horário">
+      <Campo rotulo="Nome do estoque" dica='Ex.: "Pães 6", "Salgados manhã"'>
+        {(p) => <input {...p} value={nome} maxLength={60} onChange={(e) => setNome(e.target.value)} />}
+      </Campo>
+      <div className="campo-linha">
+        <Campo rotulo="Atende das">
+          {(p) => (
+            <input
+              {...p}
+              inputMode="numeric"
+              placeholder="HH:MM"
+              maxLength={5}
+              value={inicio}
+              onChange={(e) => setInicio(hhmm(e.target.value))}
+            />
+          )}
+        </Campo>
+        <Campo rotulo="Até as">
+          {(p) => (
+            <input
+              {...p}
+              inputMode="numeric"
+              placeholder="HH:MM"
+              maxLength={5}
+              value={fim}
+              onChange={(e) => setFim(hhmm(e.target.value))}
+            />
+          )}
+        </Campo>
+      </div>
+      <EscolhaUnica
+        rotulo="Como é feito o pedido à produção?"
+        valor={forma}
+        aoEscolher={(v) => setForma(v)}
+        opcoes={[
+          { valor: "manual", titulo: "Manual", detalhe: "O gerente pede" },
+          { valor: "automatico", titulo: "Automático", detalhe: "Pedido fixo diário" },
+        ]}
+      />
+      <EscolhaUnica
+        rotulo="O que fazer com a sobra no fim da janela?"
+        valor={sobra}
+        aoEscolher={(v) => setSobra(v)}
+        opcoes={[
+          { valor: "proximo", titulo: "Passa para o próximo estoque" },
+          { valor: "reaproveitamento", titulo: "Reaproveitamento" },
+          { valor: "perda", titulo: "Perda" },
+        ]}
+      />
+      {erro ? (
+        <p className="aviso aviso-erro" role="alert">
+          {erro}
+        </p>
+      ) : null}
+      <div className="botoes">
+        <button type="button" className="botao botao-cheio" disabled={gravando} onClick={() => void criar()}>
+          {gravando ? "Criando…" : "Criar horário"}
+        </button>
+        <button type="button" className="botao" onClick={() => setAberto(false)}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /** Máscara HH:MM enquanto digita (só números; os dois pontos entram sozinhos). */
 function hhmm(texto: string): string {

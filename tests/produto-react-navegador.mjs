@@ -53,7 +53,18 @@ async function abrirLista(p) {
   await p.goto(new URL(p.url()).origin + '/novo/produtos', { waitUntil: 'load' });
   await p.locator('.lista-conta').waitFor({ timeout: 30000 });
 }
-const novoProduto = (p) => p.getByRole('link', { name: 'Novo produto', exact: true }).click();
+/** Novo produto: a lista abre a escolha (terceiros ou fabricação própria) e segue como produto de terceiros. */
+async function novoProduto(p) {
+  await p.getByRole('link', { name: 'Novo produto', exact: true }).click();
+  await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
+}
+/** Como se compra em perguntas: em embalagem → qual → dentro vem unidades → quantas. */
+async function compraEmCaixa(p, qtd) {
+  await p.getByRole('radio', { name: /^Em embalagem/ }).click();
+  await campo(p, 'Qual embalagem?').selectOption('CX');
+  await p.getByRole('radio', { name: 'Unidades', exact: true }).click();
+  await campo(p, 'Quantas unidades vêm em 1 caixa?').fill(String(qtd));
+}
 const campo = (p, rotulo) => p.getByLabel(rotulo, { exact: true });
 const etapa = (p, n) => p.locator('.etapas .etapa-botao').nth(n - 1).click();
 async function noReact(p) {
@@ -82,7 +93,10 @@ const SEMENTE = await sementeComOutrosIds();
 /* ---------- 1) Criar pela lista, com os campos do cadastro, gravar e reabrir ---------- */
 {
   const p = await lista(api, SEMENTE);
-  await novoProduto(p);
+  await p.getByRole('link', { name: 'Novo produto', exact: true }).click();
+  await p.getByText('Este produto é…').waitFor({ timeout: 30000 });
+  ok(await p.getByRole('radio', { name: /^Produto de terceiros/ }).count() === 1 && await p.getByRole('radio', { name: /^Produto de fabricação própria/ }).count() === 1, 'Novo produto começa pela escolha: terceiros ou fabricação própria (call de 04/12)');
+  await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
   await noReact(p);
   ok(new URL(p.url()).searchParams.get('volta') === '/novo/produtos', '"Novo produto" da lista abre o cadastro novo em /novo/produtos/novo, com a volta para a lista');
   await p.getByRole('switch', { name: 'Habilitar ajuda' }).click();
@@ -93,17 +107,14 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Código de barras').fill('7899999000011');
   await campo(p, 'Marca').fill('Marca Teste');
   await campo(p, 'Nome do produto *').fill('Biscoito Integral');
-  await campo(p, 'Gramatura').fill('200');
-  await campo(p, 'Medida base *').selectOption('G');
+  await compraEmCaixa(p, 12);
+  await campo(p, 'Cada unidade tem quanto?').fill('200');
+  await campo(p, 'Em quê? *').selectOption('G');
   await campo(p, 'Vai para balança? *').selectOption('sim');
   await campo(p, 'Validade na balança (dias) *').fill('15');
   ok((await campo(p, 'Descrição (automática)').inputValue()) === 'BISCOITO INTEGRAL 200 G', 'Descrição gerada: nome + gramatura + medida');
-  await campo(p, 'Embalagem').selectOption('CX');
-  await campo(p, 'C/ ou DE').selectOption('C/');
-  await campo(p, 'Qt. embalagem').fill('12');
-  await campo(p, 'Medida de compra').selectOption('UN');
-  await campo(p, 'Quantidade da embalagem').selectOption('sim');
-  ok((await campo(p, 'Como se compra (automático)').inputValue()) === 'BISCOITO INTEGRAL 200 G - CAIXA COM BISCOITO INTEGRAL 200 G APROXIMADAMENTE 12UN', 'Como se compra no formato do S1');
+  await p.getByRole('switch', { name: 'A quantidade é aproximada (peso variável)?' }).click();
+  ok((await campo(p, 'Como fica no pedido de compra').inputValue()) === 'Compra-se caixa de BISCOITO INTEGRAL com aproximadamente 12 unidades de 200 G', 'Como se compra em perguntas, com a frase no fim');
   await p.getByRole('button', { name: '+ Adicionar conversão' }).click();
   await campo(p, 'Unidade').selectOption('CX');
   await campo(p, 'Unidades individuais').fill('12');
@@ -176,8 +187,8 @@ const SEMENTE = await sementeComOutrosIds();
   // Reabrir pelo endereço e conferir que os campos voltam preenchidos.
   await p.reload({ waitUntil: 'load' });
   await p.locator('.etapas').waitFor();
-  ok((await campo(p, 'Nome do produto *').inputValue()) === 'BISCOITO INTEGRAL' && (await campo(p, 'Gramatura').inputValue()) === '200' && (await campo(p, 'Medida base *').inputValue()) === 'G', 'Reaberto: identificação');
-  ok((await campo(p, 'Vai para balança? *').inputValue()) === 'sim' && (await campo(p, 'Validade na balança (dias) *').inputValue()) === '15' && (await campo(p, 'Qt. embalagem').inputValue()) === '12', 'Reaberto: balança e como se compra');
+  ok((await campo(p, 'Nome do produto *').inputValue()) === 'BISCOITO INTEGRAL' && (await campo(p, 'Cada unidade tem quanto?').inputValue()) === '200' && (await campo(p, 'Em quê? *').inputValue()) === 'G', 'Reaberto: identificação');
+  ok((await campo(p, 'Vai para balança? *').inputValue()) === 'sim' && (await campo(p, 'Validade na balança (dias) *').inputValue()) === '15' && (await campo(p, 'Quantas unidades vêm em 1 caixa?').inputValue()) === '12', 'Reaberto: balança e como se compra');
   await etapa(p, 3);
   ok((await campo(p, 'Estoque mín.').inputValue()) === '12' && (await campo(p, 'Setor de venda secundário').inputValue()) === 'CAIXA' && (await campo(p, 'Margem (%)').inputValue()) === '50', 'Reaberto: estoque, venda e margem');
   await etapa(p, 1);
@@ -201,7 +212,8 @@ const SEMENTE = await sementeComOutrosIds();
   ok(await p.getByText('com este código de barras neste catálogo').count() === 1, 'Aviso de EAN repetido enquanto digita');
   await campo(p, 'Código de barras').fill('');
   await campo(p, 'Nome do produto *').fill('Biscoito Integral Aveia');
-  await campo(p, 'Medida base *').selectOption('G');
+  await p.getByRole('radio', { name: /^Por unidade/ }).click();
+  await campo(p, 'Em quê? *').selectOption('G');
   await etapa(p, 2);
   await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
   await etapa(p, 6);
@@ -215,9 +227,10 @@ const SEMENTE = await sementeComOutrosIds();
 
   /* ---------- 3) Validações do S1 (na tela e, de novo, no servidor) ---------- */
   await p.goto(api.url + '/novo/produtos/novo', { waitUntil: 'load' });
+  await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
   await p.locator('.etapas').waitFor();
   await campo(p, 'Nome do produto *').fill('Produto Validação');
-  await campo(p, 'Qt. embalagem').fill('10');
+  await compraEmCaixa(p, 10);
   await etapa(p, 2);
   await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
   await etapa(p, 3);
