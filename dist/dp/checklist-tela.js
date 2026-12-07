@@ -67,6 +67,8 @@ function criar(cfg){
   status.textContent='Lendo o checklist no servidor…';aviso.textContent='';pick.search.value='';opcoes(opts.personId||'');pintar();normalizeHeaderActions(view);await carregar();status.textContent='';aviso.textContent=erroLeitura;if(opts.personId)opcoes(opts.personId);pintar()}
  /* Gravação em outra tela (exame, período, desligamento, documentos lidos de novo) refaz o checklist aberto. */
  window.addEventListener('cicluz-pessoas-atualizadas',()=>{if(view.classList.contains('show'))pintar()});
+ /* Bloco 07a: o item do uniforme lê o que a pessoa tem no servidor; repinta quando a leitura chega. */
+ window.addEventListener('cicluz-uniformes-atualizados',()=>{if(view.classList.contains('show'))pintar()});
  return {show,pintar,resumo,status,visivel:()=>view.classList.contains('show')}}
 
 window.CicluzChecklistTela={criar,manualFeito};
