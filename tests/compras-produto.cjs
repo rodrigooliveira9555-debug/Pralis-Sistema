@@ -44,6 +44,14 @@ ok(() => assert.ok(R.semelhanca('ABC', 'XYZ') < 55));
 ok(() => assert.equal(R.calcularPrecoVenda({ auto: true, custo: 12, quantidadeCaixa: 6, margem: 0.5, margemGrupo: 0.3 }), 3));
 ok(() => assert.equal(R.calcularPrecoVenda({ auto: true, custo: 12, quantidadeCaixa: 6, margem: null, margemGrupo: 0.3 }), 2.6));
 ok(() => assert.equal(R.calcularPrecoVenda({ auto: false, precoManual: 9.999 }), 10));
+// G3.05 (P-72 resposta 11; P-76): o preço sugerido arredonda PARA CIMA em múltiplos do valor da empresa; o digitado fica como foi digitado.
+ok(() => assert.equal(R.arredondarPrecoParaCima(7.31, 5), 7.35));
+ok(() => assert.equal(R.arredondarPrecoParaCima(7.35, 5), 7.35));
+ok(() => assert.equal(R.arredondarPrecoParaCima(7.36, 10), 7.4));
+ok(() => assert.equal(R.arredondarPrecoParaCima(2.333, 1), 2.34));
+ok(() => assert.equal(R.arredondarPrecoParaCima(2.6000000000000005, 1), 2.6));
+ok(() => assert.equal(R.calcularPrecoVenda({ auto: true, custo: 4.87, margem: 0.5, passoCentavos: 5 }), 7.35));
+ok(() => assert.equal(R.calcularPrecoVenda({ auto: false, precoManual: 7.31, passoCentavos: 5 }), 7.31));
 
 // Promoções por dia, horário e validade; desempate pelo menor preço
 const seg10h = new Date(2026, 10, 2, 10, 0); // segunda 02/11/2026 10:00

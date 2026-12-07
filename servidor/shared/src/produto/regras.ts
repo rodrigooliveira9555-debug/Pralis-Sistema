@@ -131,14 +131,38 @@ export function checarDuplicidade<P extends ProdutoParaDuplicidade>(novo: Produt
 
 /* ---------- Preço ---------- */
 
-export type EntradaPreco = { auto: boolean; custo?: unknown; quantidadeCaixa?: unknown; margem?: number | null; margemGrupo?: unknown; precoManual?: unknown; temProduto?: boolean };
-/** Preço de venda = custo unitário × (1 + margem); margem do produto tem prioridade sobre a do grupo (regras.ts). */
-export function calcularPrecoVenda({ auto, custo = 0, quantidadeCaixa = 1, margem, margemGrupo = 0, precoManual = 0, temProduto = true }: EntradaPreco): number {
+/**
+ * G3.05 (P-72 resposta 11; P-76): o preço sugerido arredonda PARA CIMA, em múltiplos de `passoCentavos` (o valor da empresa; 1 = só nos
+ * centavos). Exemplo com 5: 7,31 → 7,35 e 7,35 → 7,35. A conta é em centavos inteiros (o resto de ponto flutuante não sobe um passo).
+ */
+export function arredondarPrecoParaCima(valor: unknown, passoCentavos: unknown = 1): number {
+  const passo = Math.min(100, Math.max(1, Math.round(Number(passoCentavos) || 1)));
+  const centavos = Math.round((Number(valor) || 0) * 1e6) / 1e4; // tira o ruído de ponto flutuante antes de subir
+  if (!(centavos > 0)) return 0;
+  return (Math.ceil(centavos / passo - 1e-9) * passo) / 100;
+}
+
+export type EntradaPreco = {
+  auto: boolean;
+  custo?: unknown;
+  quantidadeCaixa?: unknown;
+  margem?: number | null;
+  margemGrupo?: unknown;
+  precoManual?: unknown;
+  temProduto?: boolean;
+  /** G3.05: o arredondamento da empresa, em centavos (1 = só nos centavos). */
+  passoCentavos?: unknown;
+};
+/**
+ * Preço de venda = custo unitário × (1 + margem); margem do produto tem prioridade sobre a do grupo (regras.ts). No cálculo automático
+ * (o preço sugerido), arredonda para cima em múltiplos do valor da empresa (G3.05). O preço digitado fica como foi digitado.
+ */
+export function calcularPrecoVenda({ auto, custo = 0, quantidadeCaixa = 1, margem, margemGrupo = 0, precoManual = 0, temProduto = true, passoCentavos = 1 }: EntradaPreco): number {
   if (!auto) return arredondar(precoManual);
   if (!temProduto) return 0;
   const unit = (Number(custo) || 0) / (Number(quantidadeCaixa) || 1);
   const m = margem != null ? Number(margem) : Number(margemGrupo) || 0;
-  return arredondar(unit * (1 + m));
+  return arredondarPrecoParaCima(unit * (1 + m), passoCentavos);
 }
 
 /* ---------- Preço por canal de venda (Produção Inteligente, P-71 item 1, Zé 01/12/2026) ----------

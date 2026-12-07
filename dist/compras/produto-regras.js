@@ -34,6 +34,7 @@ var regras = (() => {
     TECLA_BALANCA_FIXA: () => TECLA_BALANCA_FIXA,
     TIPOS_REPETICAO: () => TIPOS_REPETICAO,
     arredondar: () => arredondar,
+    arredondarPrecoParaCima: () => arredondarPrecoParaCima,
     calcularPrecoVenda: () => calcularPrecoVenda,
     calcularPrecoVendaComPromocao: () => calcularPrecoVendaComPromocao,
     checarDuplicidade: () => checarDuplicidade,
@@ -155,12 +156,18 @@ var regras = (() => {
     if (porNome) mensagens.push('Já existe o produto "' + String(porNome.descricao) + '" nesta loja.');
     return { porBarras, porNome, parecidos, bloqueia: Boolean(porBarras || porNome), mensagens };
   }
-  function calcularPrecoVenda({ auto, custo = 0, quantidadeCaixa = 1, margem, margemGrupo = 0, precoManual = 0, temProduto = true }) {
+  function arredondarPrecoParaCima(valor, passoCentavos = 1) {
+    const passo = Math.min(100, Math.max(1, Math.round(Number(passoCentavos) || 1)));
+    const centavos = Math.round((Number(valor) || 0) * 1e6) / 1e4;
+    if (!(centavos > 0)) return 0;
+    return Math.ceil(centavos / passo - 1e-9) * passo / 100;
+  }
+  function calcularPrecoVenda({ auto, custo = 0, quantidadeCaixa = 1, margem, margemGrupo = 0, precoManual = 0, temProduto = true, passoCentavos = 1 }) {
     if (!auto) return arredondar(precoManual);
     if (!temProduto) return 0;
     const unit = (Number(custo) || 0) / (Number(quantidadeCaixa) || 1);
     const m = margem != null ? Number(margem) : Number(margemGrupo) || 0;
-    return arredondar(unit * (1 + m));
+    return arredondarPrecoParaCima(unit * (1 + m), passoCentavos);
   }
   function indicadoresDoCanal({ custoUnitario, preco }) {
     const c = Number(custoUnitario);

@@ -323,6 +323,13 @@
       "when": 1796661535432,
       "tag": "0045_estoques_horario_dia",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796670343485,
+      "tag": "0046_produtos_o_que_e",
+      "breakpoints": true
     }
   ]
 }
