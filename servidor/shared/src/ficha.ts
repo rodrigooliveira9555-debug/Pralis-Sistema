@@ -7,6 +7,9 @@ import { nomeTemNumero } from "./produtos.ts";
 
 export const UNIDADES_FICHA = ["un", "kg"] as const;
 export type UnidadeFicha = (typeof UNIDADES_FICHA)[number];
+/** Unidade da quantidade individual (gramatura) do cadastro de produtos: a mesma lista do cadastro geral. */
+export const MEDIDAS_INDIVIDUAIS = ["UN", "KG", "G", "LT", "ML"] as const;
+export type MedidaIndividual = (typeof MEDIDAS_INDIVIDUAIS)[number];
 export const MODELOS_PEDIDO = ["estoque", "direto", "estoque_horario"] as const;
 export type ModeloPedido = (typeof MODELOS_PEDIDO)[number];
 // P-72, resposta 9: pedido por estoque em três modos.
@@ -37,6 +40,12 @@ export const fichaEtapa1Schema = z
       .nullable()
       .default(null), // E1.04
     papel: z.enum(["final", "base"]), // P-72 resposta 1: "esse produto é final ou base?" (sem "ambos")
+    // P-76 (call de 04/12): "cada unidade pesa quanto?" é a quantidade individual (gramatura) do cadastro, que entra na descrição e no
+    // nome final. Um campo só, gravado no produto. Quantidade 0 = sem peso na descrição. null = não muda o que o produto tem.
+    pesoUnidade: z
+      .object({ quantidade: z.number().finite().nonnegative().max(1_000_000, "Peso grande demais"), medida: z.enum(MEDIDAS_INDIVIDUAIS) })
+      .nullable()
+      .default(null),
     // Bloco B — Como fica pronto
     processoId: id.nullable().default(null), // E1.10
     montagem: z.boolean().default(false), // sem equipamento (P-72 resposta 2)
@@ -58,6 +67,9 @@ export const fichaEtapa1Schema = z
     // Bloco D — Modelo de pedido e tempo (só o final; o base é pedido pela ficha do final que o usa)
     modelo: z.enum(MODELOS_PEDIDO).nullable().default(null), // E1.30
     modoEstoque: z.enum(MODOS_ESTOQUE).nullable().default(null), // P-72 resposta 9
+    // P-76 (resposta 9 e call de 04/12): o setor (árvore de áreas e setores) que responde pelo pedido: dá o aval no semiautomático e pede
+    // no manual. O cargo entra quando houver a Gestão de Pessoas. É o mesmo "setor responsável" do cadastro do produto.
+    setorResponsavelId: id.nullable().default(null),
     estoqueMin: z.number().finite().nonnegative().nullable().default(null), // E1.31 (o mesmo do produto, fonte única)
     estoqueMax: z.number().finite().nonnegative().nullable().default(null),
     janelaInicio: hora.nullable().default(null), // E1.33 (vazio = da abertura ao fechamento)
@@ -116,7 +128,9 @@ export type EquipamentoDaFicha = {
   nome: string;
   numero: string | null;
   processoIds: string[];
-  modo: "ciclo" | "continuo";
+  modo: "ciclo" | "continuo" | "batida";
+  /** Batida (ciclo em peso ou volume, sem utensílio): quanto cabe numa batida, ex.: 40 KG. */
+  porBatida: { maximo: number; unidade: string } | null;
   utensilios: { id: string; nome: string; porCiclo: number | null }[];
   // RI05: o que falta ao equipamento; pendente não pode ser escolhido na Ficha.
   faltas: string[];

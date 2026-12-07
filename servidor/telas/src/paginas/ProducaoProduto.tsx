@@ -1,9 +1,10 @@
 import { CONFERENCIAS, type ProducaoDoProduto, type RegraDoResumo } from "@cicluz/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
-import { EscolhaNaArvore, type NoArvore } from "../componentes/Arvore";
+import { EscolhaNaArvore, nosDaArvoreDeLocais, type NoArvore } from "../componentes/Arvore";
 import { Campo } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
+import { LISTA_FABRICADOS } from "../navegacao";
 
 // MER - Produção do Produto (tela nova; dados na tabela produtos_producao, 0028). O produto fabricado nasce na Ficha do Produto: lá ficam
 // como ele é pedido (mínimo, múltiplos, máximo, utensílio) e o modelo de pedido. Aqui, só o que a Ficha não tem: a cozinha (local de
@@ -68,24 +69,7 @@ async function carregar(): Promise<{ regras: RegraDoResumo[]; op: Opcoes }> {
     empresas?: unknown;
     empresa?: { nomeFantasia?: string; razaoSocial?: string; cnpj?: string };
   } | null;
-  const arvore = ler("cicluz-location-tree-v1");
-  type No = { id?: unknown; name?: unknown; children?: unknown };
-  const nos: NoArvore[] = [];
-  const andar = (lista: No[], caminho: string[]) =>
-    lista.forEach((n) => {
-      if (typeof n.id !== "string" || typeof n.name !== "string") return;
-      const c = [...caminho, n.name];
-      nos.push({ id: n.id, rotulo: n.name, caminho: c, nivel: c.length });
-      andar(Array.isArray(n.children) ? (n.children as No[]) : [], c);
-    });
-  andar(
-    (Array.isArray(arvore)
-      ? arvore
-      : Array.isArray((arvore as { tree?: unknown } | null)?.tree)
-        ? (arvore as { tree: unknown[] }).tree
-        : []) as No[],
-    [],
-  );
+  const nos = nosDaArvoreDeLocais(ler("cicluz-location-tree-v1"));
   const empresas = Array.isArray(compras?.empresas)
     ? (compras.empresas as { id?: unknown; nomeFantasia?: string; razaoSocial?: string }[]).map((e) => ({
         id: String(e.id),
@@ -258,30 +242,18 @@ export function ProducaoProduto() {
           </section>
           {op.empresas.length ? (
             <section className="bloco" aria-label="Por unidade">
-              <h2 className="secao-titulo">Por unidade (se for diferente do que a Ficha diz)</h2>
+              <h2 className="secao-titulo">Conferência por unidade (se for diferente do produto)</h2>
+              <p className="texto-suave">
+                Pedir do estoque ou direto da produção segue a Ficha do Produto (modelo de pedido), igual para todas as
+                unidades.
+              </p>
               {op.empresas.map((e) => {
+                // O "pede do estoque?" antigo da unidade (comEstoque) fica guardado como estava, mas não é mais lido (P-76).
                 const u = editando.p.porUnidade[e.id] ?? { comEstoque: null, conferencia: "" };
                 const muda = (x: Partial<typeof u>) =>
                   mudar({ porUnidade: { ...editando.p.porUnidade, [e.id]: { ...u, ...x } } });
                 return (
                   <div key={e.id} className="campo-linha">
-                    <Campo rotulo={`${e.nome}: pede do estoque?`}>
-                      {(p) => (
-                        <select
-                          {...p}
-                          value={u.comEstoque === true ? "sim" : u.comEstoque === false ? "nao" : ""}
-                          onChange={(ev) =>
-                            muda({
-                              comEstoque: ev.target.value === "sim" ? true : ev.target.value === "nao" ? false : null,
-                            })
-                          }
-                        >
-                          <option value="">Igual à Ficha</option>
-                          <option value="sim">Sim, sai do estoque</option>
-                          <option value="nao">Não, direto da produção</option>
-                        </select>
-                      )}
-                    </Campo>
                     <Campo rotulo={`${e.nome}: conferência no recebimento`}>
                       {(p) => (
                         <select
@@ -321,8 +293,8 @@ export function ProducaoProduto() {
                 onChange={(e) => setBusca(e.target.value)}
               />
             </div>
-            <a className="botao" href={`/novo/fichas?volta=${volta}`}>
-              Abrir a Ficha do Produto
+            <a className="botao" href={`/novo/${LISTA_FABRICADOS}&volta=${volta}`}>
+              Produtos fabricados
             </a>
           </div>
           {carga.regras.length === 0 ? (

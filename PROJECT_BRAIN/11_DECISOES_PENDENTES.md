@@ -738,6 +738,7 @@ PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** come
 **Pedido do Rodrigo:** deixar o ponto de vínculo pronto no código antes de o módulo existir.
 
 ## P-74 — Estoque de horário (operação) e cadastro geral (seção 9): o que falta decidir (03/12/2026)
+**DECIDIDA em 07/12/2026 (Zé, com base no que o Rodrigo já tinha dito) → ver P-76.** As perguntas ficam abaixo como registro.
 O cadastro dos estoques de horário (EH.01 a EH.06) e a ligação com o produto na Ficha (E1.32) estão feitos (migration 0029, PR #199).
 Ficam para o Rodrigo decidir:
 
@@ -777,6 +778,7 @@ Ficam para o Rodrigo decidir:
 12. **Insumo (G2.05–G2.07).** O nome comum e a TACO passam a ser editados no próprio produto, gravando no MER - Ingredientes de hoje (um caminho só)?
 13. **Transferível (G2.08).** Só o campo agora (sim/não), sem o módulo?
 ## P-75 — Revisão da Ficha, do cadastro de produtos e da Produção (04/12/2026)
+**DECIDIDA em 07/12/2026 (Zé, com base no que o Rodrigo já tinha dito) → ver P-76.** ~~PT.04 ao pé da letra: a masseira sem a cuba fica pendente~~ **SUPERADA em 07/12/2026** → ciclo em kg ou litro dispensa utensílio (P-76).
 Feita depois da publicação dos PRs #192–#200. Os defeitos técnicos foram corrigidos no ramo `fix/revisao-ficha-produtos-20261204`.
 Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele**.
 
@@ -805,6 +807,80 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
 6. **Ordem da massa do base.** A quantidade sai exata, das fichas técnicas dos finais? Ou arredonda para o mínimo e os múltiplos da Ficha do base (por exemplo, a cuba de 25 kg)?
 7. **"Pede do estoque? sim/não" por unidade** (P-71 F4, em MER - Produção do Produto). Esse campo convive com os 3 modelos da Ficha. Quando os dois discordam, qual vale?
 8. **Masseira.** O utensílio dela é a cuba? Todo equipamento por ciclo precisa de ao menos um utensílio (PT.04)?
+
+## P-76 — Pendências da Ficha e do cadastro decididas pelo Zé (07/12/2026)
+**Quem decidiu:** Zé, em 07/12/2026, com base no que o Rodrigo já tinha dito. Ele não quis responder de novo ao que já tinha falado. Cada item cita de onde veio. Se o Rodrigo discordar de algum, muda só aquele item.
+
+**Substitui:** as perguntas abertas da P-74, da P-75 e as 8 dúvidas da call de 04/12 (`docs/ficha-produto/call-rodrigo-20261204-cadastro-unico.html`).
+
+### Itens que já tinham resposta do Rodrigo
+- **Grupo do fabricado (P-75 n.º 3):** fica o grupo FAB. PRÓPRIA PROD FINAL ou BASE, e o subgrupo (Panificação, Confeitaria…) é escolhido na Etapa 2.
+  - Fonte: resposta 4 (o grupo define a origem) e a planilha "NOVO SISTEMA PRALÍS", que usa "FAB. PROPRIA - PANIFICAÇÃO".
+- **Pedido ao estoque (P-75 n.º 5):** três modos.
+  - Automático: abaixo do mínimo, a ordem sai sozinha.
+  - Semiautomático: a ordem nasce e espera o aval do responsável do setor do produto.
+  - Manual: sem sugestão.
+  - Fonte: resposta 9.
+- **Ordem da massa do base (P-75 n.º 6):** sai exata, somada das fichas técnicas dos finais pedidos. As batidas da masseira são só informadas.
+  - Fonte: respostas 1 e 3.
+- **Preço guardado do base (P-75 n.º 2):** fica guardado e não aparece. O base não é vendido.
+  - Fonte: resposta 1 e a regra "nunca apagar dados".
+- **Um cadastro só (call 04/12):** a porta de entrada é MER - Produtos → Novo produto, onde se escolhe terceiros ou fabricação própria. "MER - Ficha do Produto" deixa de ser porta: os fabricados viram um filtro da lista de produtos.
+- **Vários equipamentos (call 04/12):** um equipamento principal define o mínimo e os ciclos. Os outros entram na Etapa 5, por etapa do processo.
+  - Fonte: RN08 e a Etapa 5.
+- **Quem pede ao estoque (call 04/12):** um setor da árvore de áreas e setores. O cargo entra quando houver a Gestão de Pessoas.
+  - Fonte: resposta 9 e a call.
+- **Duas regras de pedido (call 04/12):**
+  - Loja → estoque: de quanto em quanto a loja pede (padrão: de 1 em 1).
+  - Estoque → produção: o utensílio da Etapa 1 (ex.: caixa de 48).
+- **Peso da unidade (call 04/12):** é a mesma gramatura (quantidade individual) do cadastro, que entra na descrição e no nome final. É um campo só.
+- **Repetição do pedido direto (call 04/12):** usa o "agendar pedido" que a Produção já tem, com repetição e tarefa na Agenda.
+
+### Itens que são recomendação, com base nas ideias do Rodrigo
+- **Venda sem a Etapa 1 (RN01, P-75 n.º 1):** não trava agora. A lista marca com "!" e tem o filtro "Fabricados sem a Etapa 1". A trava liga quando todos estiverem feitos. Fabricado novo já nasce na Ficha.
+  - Fonte: é o mesmo caminho que ele escolheu na resposta 6.
+- **Equipamento de produção (resposta 10, P-75 n.º 4):** é o bem marcado "É utilizado na produção? = Sim" no Patrimônio, ou com o local num setor da área de produção (nome começando por PROD, nele ou acima na árvore). Deixa de valer a categoria MAC. Bem de antes da pergunta, com ciclo ou capacidade, conta como Sim (é o que a tela do Patrimônio já mostra).
+- **"Pede do estoque?" por unidade × os 3 modelos (P-75 n.º 7):** vale o modelo da Ficha. Sai o "pede do estoque" por unidade (o valor antigo fica guardado e não é mais lido); fica só a conferência por unidade.
+  - Fonte: a regra de precedência do documento da Ficha.
+- **Equipamento sem utensílio (P-75 n.º 8):** se o ciclo é em kg ou litro (masseira 40 kg, fritadeira 20 L), dispensa utensílio, e a Ficha pede a unidade e o mínimo digitado e informa quantas batidas o máximo dá. O ciclo contado em utensílios exige utensílio.
+  - Fonte: call ("fritadeira, não vai nenhum utensílio") e a planilha.
+- **Freezer:** o processo "Armazena" é cadastrado pela empresa. O freezer é o equipamento e a caixa é o utensílio (ex.: coxinha, 48 por caixa).
+- **Estoque de horário no dia a dia (P-74, itens 1 a 5):**
+  - O pedido automático é gerado à meia-noite, para o dia, um por janela.
+  - O pedido manual é feito pelo responsável do setor até o horário limite. Depois disso o sistema avisa, não trava.
+  - A loja puxa pelo celular: vê só o que tem saldo na janela atual e pede pelo utensílio padrão.
+  - No fim da janela, alguém lança a sobra (como a coluna SOBRA da planilha), e o sistema aplica a regra do estoque: próximo, reaproveitamento (baixa com esse motivo) ou perda.
+  - O cadastro continua em MER - Estoques de Horário, e há o "+" na Ficha.
+- **Cadastro geral, seção 9 (P-74, itens 6 a 13):**
+  - MI = 1.000 unidades.
+  - CX passa a ser só embalagem.
+  - O que era vendido por dúzia passa a preço por unidade = preço da dúzia ÷ 12.
+  - O peso variável junta com o "aproximado". A balança (TNP) continua separada. O peso real entra na conferência do recebimento.
+  - Revenda vira "vendido" e transformação vira "insumo" (pode ter os dois).
+  - O PDV continua com a descrição; o nome final fica à parte.
+  - O arredondamento do preço sugerido vai no cabeçalho de "Preços por canal" e vale por empresa.
+  - O reajuste automático só muda o preço se estiver ligado; senão, avisa.
+  - Nome comum do insumo e TACO são editados no próprio produto e gravam em MER - Ingredientes.
+  - Transferível: só o campo, por enquanto.
+  - **Qualquer migração em massa tem o SQL aprovado pelo Zé antes.**
+
+### Dependem de gente da produção, não do Rodrigo
+- **Conferência dos 72 pães da planilha** (`docs/ficha-produto/conferencia-etapa1-panificacao.csv`).
+- **Receita real do pão de sal**, para a Etapa 5.
+
+### Onde está no sistema
+- **Parte 1 (ramo `feat/decisoes-p76-parte1`):**
+  - equipamento de produção pelo uso na produção ou pelo local;
+  - masseira e fritadeira por batida, sem utensílio;
+  - vale o modelo da Ficha para todas as unidades;
+  - um cadastro só: os fabricados são um filtro de MER - Produtos, e o cartão "MER - Ficha do Produto" saiu;
+  - equipamento principal, setor responsável e peso da unidade na Ficha.
+- **Falta:**
+  - os modos do pedido ao estoque na Produção (automático, semiautomático e manual);
+  - a regra loja → estoque;
+  - o pedido direto com repetição;
+  - a operação do estoque de horário;
+  - a seção 9, com o SQL aprovado pelo Zé antes.
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**

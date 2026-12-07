@@ -298,14 +298,16 @@
    * O produto tem o modelo padrão (com ou sem estoque; conferência) e pode ter um modelo próprio por unidade (porUnidade[empresaId]).
    * O pedido diz qual unidade pede; a cozinha é o local de produção do produto e precisa atender essa unidade. A regra entre a cozinha
    * e a unidade sai do vínculo (regra adotada em 01/12/2026: vale o vínculo da parte que não é a matriz; se as duas forem a mesma
-   * unidade, não há tratamento entre partes). Desde 02/12/2026 o "com estoque" padrão vem da Ficha (comEstoqueDaRegra); a configuração
-   * extra (c) guarda a conferência e o que muda por unidade. */
+   * unidade, não há tratamento entre partes). O "com estoque" vem só da Ficha (comEstoqueDaRegra): desde a P-76 (07/12/2026) vale o
+   * modelo de pedido da Ficha para todas as unidades, e o "pede do estoque?" por unidade (porUnidade[x].comEstoque, ainda guardado) não é
+   * mais lido. Por unidade muda só a conferência no recebimento. */
   function modeloDaUnidade(c, unidadeId, comEstoquePadrao) {
     const u = (c && c.porUnidade && unidadeId && c.porUnidade[unidadeId]) || {};
+    const propria = CONFERENCIAS.some(([k]) => k === u.conferencia);
     return {
-      comEstoque: typeof u.comEstoque === 'boolean' ? u.comEstoque : Boolean(comEstoquePadrao),
-      conferencia: CONFERENCIAS.some(([k]) => k === u.conferencia) ? u.conferencia : (c && c.conferencia) || 'nenhuma',
-      proprio: typeof u.comEstoque === 'boolean' || CONFERENCIAS.some(([k]) => k === u.conferencia),
+      comEstoque: Boolean(comEstoquePadrao),
+      conferencia: propria ? u.conferencia : (c && c.conferencia) || 'nenhuma',
+      proprio: propria,
     };
   }
   /** '' (mesma unidade ou sem unidade), 'transferencia', 'compra_venda' ou 'a_definir'. empresas: { id, vinculo }. */

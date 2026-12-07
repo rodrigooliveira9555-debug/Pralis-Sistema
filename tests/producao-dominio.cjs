@@ -302,11 +302,11 @@ t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da
   // F4: modelo por unidade e regra entre a cozinha e a unidade.
   // O "com estoque" padrão vem da Ficha (3º parâmetro); a configuração extra guarda a conferência e o que muda por unidade.
   const c = { conferencia: '1', porUnidade: { franq: { comEstoque: false, conferencia: '2' }, filial: { conferencia: '' } } };
-  assert.deepEqual(D.modeloDaUnidade(c, 'franq', true), { comEstoque: false, conferencia: '2', proprio: true });
+  assert.deepEqual(D.modeloDaUnidade(c, 'franq', true), { comEstoque: true, conferencia: '2', proprio: true }, 'P-76: vale o modelo da Ficha; o comEstoque da unidade não é mais lido');
   assert.deepEqual(D.modeloDaUnidade(c, 'filial', true), { comEstoque: true, conferencia: '1', proprio: false });
   assert.deepEqual(D.modeloDaUnidade(c, '', true), { comEstoque: true, conferencia: '1', proprio: false });
   assert.deepEqual(D.modeloDaUnidade({ ...c, comEstoque: true }, '', false), { comEstoque: false, conferencia: '1', proprio: false }, 'o comEstoque antigo da configuração não é mais lido');
-  assert.deepEqual(D.modeloDaUnidade({ porUnidade: { x: { comEstoque: true } } }, 'x', false), { comEstoque: true, conferencia: 'nenhuma', proprio: true }, 'a unidade ainda pode sobrescrever');
+  assert.deepEqual(D.modeloDaUnidade({ porUnidade: { x: { comEstoque: true } } }, 'x', false), { comEstoque: false, conferencia: 'nenhuma', proprio: false }, 'P-76: a unidade não sobrescreve mais o com estoque');
   const matriz = { id: 'm', vinculo: 'matriz' }; const franquia = { id: 'f', vinculo: 'franquia' }; const grupo = { id: 'g', vinculo: 'grupo' };
   const regras = D.regrasVinculo();
   assert.equal(D.tratamentoEntre(matriz, franquia, regras), 'compra_venda');

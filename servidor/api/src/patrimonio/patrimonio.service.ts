@@ -30,6 +30,7 @@ import {
   inserirSeNaoExiste,
   inserirTipoProcesso,
   listarBens,
+  locaisDaProducao,
   listarTiposProcesso,
   nomeDeProcessoEmUso,
   obterBem,
@@ -65,7 +66,7 @@ function traduzirErroDoBanco(erro: unknown): never {
 const vazioParaNulo = (v: string | null | undefined) => (v === undefined || v === null || v.trim() === "" ? null : v.trim());
 const unicos = (ids: readonly string[]) => [...new Set(ids)];
 
-function resposta(l: BemComVinculos): BemResposta {
+function resposta(l: BemComVinculos, locaisProducao: Set<string> = new Set()): BemResposta {
   const b = l.bem;
   return {
     id: b.id,
@@ -79,7 +80,7 @@ function resposta(l: BemComVinculos): BemResposta {
     dados: (b.dados ?? {}) as Record<string, unknown>,
     versao: b.versao,
     atualizadoEm: b.atualizadoEm.toISOString(),
-    faltas: b.situacao === "ativo" ? faltasDoEquipamento({ ...((b.dados ?? {}) as Record<string, unknown>), categoria: b.categoria, processoIds: l.processoIds ?? [], utensilioIds: l.utensilioIds ?? [] }) : []
+    faltas: b.situacao === "ativo" ? faltasDoEquipamento({ ...((b.dados ?? {}) as Record<string, unknown>), categoria: b.categoria, localNaProducao: Boolean(b.localId && locaisProducao.has(b.localId)), processoIds: l.processoIds ?? [], utensilioIds: l.utensilioIds ?? [] }) : []
   };
 }
 
@@ -113,14 +114,14 @@ async function conferir(tx: TransacaoBanco, empresaId: string, id: string, entra
 /* ---------- Consultas ---------- */
 export async function resumo(_perfil: PerfilSessao): Promise<ResumoPatrimonio> {
   const empresaId = _perfil.empresa.id;
-  const [bens, tipos] = await Promise.all([listarBens(empresaId), listarTiposProcesso(empresaId)]);
-  return { bens: bens.map(resposta), tiposProcesso: tipos };
+  const [bens, tipos, producao] = await Promise.all([listarBens(empresaId), listarTiposProcesso(empresaId), locaisDaProducao(empresaId)]);
+  return { bens: bens.map((b) => resposta(b, producao)), tiposProcesso: tipos };
 }
 
 export async function obter(perfil: PerfilSessao, id: string) {
-  const linha = await obterBem(perfil.empresa.id, id);
+  const [linha, producao] = await Promise.all([obterBem(perfil.empresa.id, id), locaisDaProducao(perfil.empresa.id)]);
   if (!linha) throw naoEncontrado();
-  return resposta(linha);
+  return resposta(linha, producao);
 }
 
 /* ---------- Cadastro ---------- */
