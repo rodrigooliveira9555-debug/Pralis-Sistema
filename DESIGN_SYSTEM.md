@@ -402,6 +402,20 @@ Excluir** — a linha oferece Editar e **Cancelar** (com a janela de confirmaç�
 unitário de venda). Erros do servidor (saldo, outro aparelho mudou o registro, sem conexão) aparecem **dentro da janela**, que fica aberta;
 nada é dado como gravado antes da resposta do servidor. O quadro abaixo grava no servidor só os cargos que mudaram.
 
+## Boneco do uniforme no lançamento (07/12/2026, DP bloco 07b)
+Pedido do Rodrigo (pelo Marco). No "Novo lançamento de uniforme", depois do colaborador, o quadro **Uniforme do cargo** ocupa o lugar da
+antiga "Referência do cargo" (apagada). Em cima: o nome do cargo, "N de M peças com o colaborador", o seletor **Mulher · Homem** (dois
+botões com `aria-pressed`) e o **% entregue** com barra (`role=progressbar`). À esquerda, o **boneco** (SVG com volume: camisa creme com gola
+marrom e a logo da Pralis, calça preta, boné, avental e crachá só quando o cargo usa); cada peça do cargo é clicável e de teclado, com o
+marcador "1/3" e cor pelo estado: pendente (cor da tela), completo (verde) e acima do máximo (vermelho); peça que o cargo não usa fica
+apagada e sem clique. À direita, **um cartão por peça** (tamanhos juntos): "BONÉ 1 de 3 — pendente entregar 2", a última entrega, o
+**Tamanho** (lista) e os botões de número **Entregar agora** (1 até o máximo); clicar na peça do boneco leva ao cartão. O número acima do
+máximo fica travado para quem não é administrador; para o administrador aparece a caixa **Motivo da entrega acima do máximo *** (10 a
+500 caracteres). Botão "Selecionar pendentes". Em telas até 760 px, boneco em cima e cartões embaixo, sem rolagem para o lado.
+Movimento só em `transform`/`opacity` (realce do cartão ao chegar pelo clique) e nenhum com `prefers-reduced-motion`. O desenho é
+**exemplo** até chegar o uniforme oficial. **Termo:** no histórico, a entrega mostra a pílula "Termo assinado" / "Termo pendente" e o
+botão "Marcar termo assinado" (data) ou "Desfazer marcação". Classes `.boneco-*`, `.uniforms-excecao`, `.uniforms-termo` em `ui-foundation.css`.
+
 ## Quadro Tipo de Uniforme × Cargo ("batalha naval") (19/11/2026)
 Ideia do Rodrigo. **Supera**, no mesmo dia, o quadro "Vínculo com cargo" dentro da janela do tipo de uniforme (apagado) e a tela "DES - Uniformes por Cargo". O vínculo tem **um lugar só**: em DES - Tipos de Uniforme, o botão **Vínculo Tipo de Uniforme / Cargo**, ao lado de "Novo Tipo de Uniforme", abre uma janela com a tabela: **linhas = tipos de uniforme** (separados pelo grupo, com o ícone da peça), **colunas = cargos**, **célula = quantidade de peças** daquele uniforme para aquele cargo. Célula vazia = o cargo não usa a peça; a preenchida ganha a borda na cor da tela. Só números; zero não é aceito. **Ajustes pedidos pelo Rodrigo no mesmo dia:** os nomes dos **cargos ficam na vertical** (lidos de baixo para cima), com colunas de 48 px; a célula é um campo curto, sem moldura própria (a grade desenha o quadro), e a preenchida ganha o contorno na cor da tela; a **quantidade vai de 0 a 3** (vazio ou 0 = o cargo não usa a peça); a **faixa do grupo** tem o nome preso na mesma coluna das peças, em maiúsculas na cor da tela, com filete à esquerda e a contagem de peças; todas as linhas têm a mesma altura e a mesma borda. A tabela rola **por dentro do quadro** (para os lados e para baixo — a janela não rola para o lado); a **linha dos cargos e a coluna das peças ficam presas**. Em cima há o filtro por grupo de uniforme, a busca de cargo e a contagem de vínculos preenchidos. Cancelar · Salvar como em toda janela; nada é gravado antes do Salvar. A lista de tipos mostra quantos cargos cada peça tem. **Dados:** os mesmos de antes — `references[cargo].items = [{uniformId, quantity}]` em `cicluz-uniformes-v1`. Sem migração. **Padrão para reusar:** quando o cadastro é o cruzamento de duas listas com um número no meio, usa-se este quadro (classes `.matriz-uniformes`, `.matriz-tabela` em `ui-foundation.css`).
 
