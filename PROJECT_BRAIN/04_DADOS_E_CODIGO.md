@@ -497,8 +497,8 @@ Migration **0035** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   pessoas; CPF inteiro só para quem edita.
 - **`colaboradores_acesso`** acompanha: id, nome, cargo do posto, área = lugar do posto, ativo = situação ativo.
 - **Site:** `people.js` lê `GET /api/dp/colaboradores` (`sincronizar`, ao abrir e ao voltar à aba) e refaz a cópia em `cicluz-pessoas-v1`
-  no mesmo formato; desde o bloco 05a as etapas da admissão (exame, período de teste, completo, ativação) também vêm do servidor e só o
-  desligamento continua no aparelho (até o 05c);
+  no mesmo formato; desde o bloco 05a as etapas da admissão (exame, período de teste, completo, ativação) também vêm do servidor e, desde o 05c, o
+  desligamento também;
   quem não está no servidor sai da cópia (as pessoas de demonstração também). Ativar, inativar e desligar chamam a API; o Organograma
   Multifuncional vincula e tira a pessoa do posto pela API (`CicluzPeople.vincularPosto`). Os ~26 leitores de `CicluzPeople` não mudaram.
 - **Cadastro Completo:** foi para o servidor no bloco 04b (seção abaixo). **Atenção:** a cópia do aparelho (`cicluz-pessoas-v1`) ainda guarda o
@@ -576,6 +576,35 @@ Migration **0038** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
 - **Limite honesto:** como Documentos, Contrato e Uniformes ainda moram no aparelho, "regularizada" é calculada na tela e pode diferir entre
   aparelhos até esses cadastros irem ao servidor (Documentos no 05d; Uniformes no bloco 07).
 - Testes: `servidor/tests/integracao/dp-checklist.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`, `tests/checklist-telas.mjs`.
+
+## Desligamento no servidor e checklist da demissão: DES - Demissão / Desligamento (06/12/2026, DP bloco 05c)
+**Decisões do Marco (06/12/2026):** (1) **iniciar, concluir e cancelar ficam só no cartão DES - Demissão / Desligamento**; a ficha de
+DES - Cadastro Colaborador e Exames Ocupacionais só mostram a situação e levam ao cartão ("Desligar colaborador" / "Abrir desligamento");
+(2) o **checklist não trava a conclusão**: a janela de concluir lista o que está em aberto e o DP marca que analisou. SQL da 0039 aprovado.
+Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`):
+- **`colaborador_desligamentos`** — id, empresa, colaborador (FK); `situacao` andamento|concluido|cancelado (CHECK); quem/quando iniciou,
+  concluiu e cancelou; `data_desligamento`, `observacoes` (até 1000), `exame_id` (o demissional usado), `versao`. CHECK: concluído ⇔ data e
+  `concluido_em`; cancelado ⇔ `cancelado_em`. **Um em andamento por pessoa** (índice único parcial). Histórico: cancelados e concluídos ficam.
+- **Regras** (`api/src/dp/desligamento.service.ts`): iniciar só de **ativo** (`DESLIGAMENTO_SO_ATIVO`, 409 `DESLIGAMENTO_EM_ANDAMENTO`);
+  concluir exige o andamento na versão (`DESLIGAMENTO_SEM_ANDAMENTO`, 409 `DESLIGAMENTO_VERSAO`), data não antes do início no dia de Brasília
+  (`DESLIGAMENTO_DATA`) e, **sem exame demissional APTO** criado depois do início, a ciência do DP (`DESLIGAMENTO_CIENCIA`); na mesma
+  transação a pessoa vira **inativa** e o acesso dela acompanha (`sincronizarAcesso`). Cancelar mantém ativo. Enquanto há andamento, a
+  situação não muda por fora (`COLABORADOR_EM_DESLIGAMENTO`). Auditoria `colaborador_desligamentos` (criou/alterou) e `colaboradores`
+  (desativou), sem CPF.
+- **API** (só quem edita pessoas): `POST /api/dp/colaboradores/:id/desligamento`, `.../desligamento/concluir` {versao, dataDesligamento,
+  observacoes, ciente}, `.../desligamento/cancelar` {versao}; devolvem a lista. `ColaboradorResumo.admissao.desligamento` = o último.
+- **Itens da demissão** (`Checklist.ITENS.demissao`, mesma tabela da 0038): Exame Demissional (de Exames), Uniformes devolvidos (peças ainda
+  com a pessoa, `CicluzUniformStore.pecasComColaborador`; ou não aplicável), Patrimônio e crachá devolvidos, Lançamentos conferidos, Dados da
+  rescisão ao contador (os três manuais: feito com data ou não aplicável) e Desligamento concluído (do servidor). Checklist da demissão só
+  depois de iniciar (`CHECKLIST_PESSOA_TRAVADA`).
+- **Site:** `dist/dismissal.js` (rota `dismissal`, `window.showDismissal`) sobre a tela comum `dist/dp/checklist-tela.js` (a mesma do
+  `admission.js`). `people.js` lê o desligamento do servidor e grava pelos POSTs acima. **Saiu:** o desligamento guardado no aparelho
+  (`dismissal`/`pastDismissals` em `cicluz-pessoas-v1`), as janelas de iniciar/concluir/cancelar de `collaborators.js` e o "Concluir
+  Desligamento" da linha do exame em `exams.js` (`window.CicluzDismissal`).
+- **Limites honestos:** desligamento em andamento que só existia no aparelho **não foi migrado** (Marco aceitou: recomeçar no cartão); as
+  linhas manuais do checklist da demissão são por pessoa, não por desligamento — cancelar e reiniciar reaproveita o que foi marcado.
+- Testes: `servidor/tests/integracao/dp-desligamento.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`,
+  `tests/desligamento-telas.mjs`.
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
