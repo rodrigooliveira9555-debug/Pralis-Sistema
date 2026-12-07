@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type { PainelDoDia, ProdutoDoEstoqueNoDia } from "@cicluz/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
@@ -45,9 +46,9 @@ async function padaria(sobraPaes2: "perda" | "proximo" = "perda") {
     minimo: 30, utensilioPadraoId: "bem-assadeira", multiplo: true, modelo: "estoque_horario",
     estoquesHorario: [{ estoqueId: paes1.id, quantidadePadrao: null, horarioLimite: null }, { estoqueId: paes2.id, quantidadePadrao: null, horarioLimite: null }]
   })).json().data.produto;
-  const painel = async () => (await chamar("GET", `/estoques-horario/dia?data=${DIA}`)).json().data;
-  const doPao = (p: { estoques: { estoqueId: string; produtos: { produtoId: string }[] }[] }, estoqueId: string) =>
-    p.estoques.find((e) => e.estoqueId === estoqueId)!.produtos.find((x) => x.produtoId === pao.id) as { saldo: number; entrou: number; puxado: number; utensilio: unknown; proximo: unknown };
+  const painel = async (): Promise<PainelDoDia> => (await chamar("GET", `/estoques-horario/dia?data=${DIA}`)).json().data;
+  const doPao = (p: PainelDoDia, estoqueId: string): ProdutoDoEstoqueNoDia =>
+    p.estoques.find((e) => e.estoqueId === estoqueId)!.produtos.find((x) => x.produtoId === pao.id)!;
   return { chamar, paes1, paes2, pao, painel, doPao };
 }
 
