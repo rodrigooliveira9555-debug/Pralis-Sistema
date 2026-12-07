@@ -40,7 +40,6 @@ function collaborators(){return window.CicluzPeople?.selectable()||[]}
 function collaboratorById(id){return collaborators().find(c=>c.id===id)}
 function jobCatalog(){try{return jobsCurrent().map(e=>({key:e.key.startsWith('ref:')?e.key:'custom:'+JSON.stringify([e.j.nome,e.j.cbo||'']),name:e.j.nomeReduzido||e.j.nome,full:e.j.nome,cbo:e.j.cbo||''}))}catch{return []}}
 function jobFor(collab){if(!collab?.jobName)return null;const target=fold(collab.jobName);return jobCatalog().find(j=>fold(j.full)===target||fold(j.name)===target)||null}
-function referenceFor(collab){const job=jobFor(collab);return job?{job,items:data.references[job.key]?.items||[]}:null}
 
 /* View shell, same structure as the other internal views. */
 const view=el('section','view');view.id='uniforms-view';view.style.setProperty('--menu-accent',ACCENT);
@@ -115,15 +114,19 @@ const picker=el('div','uniforms-wide uniforms-picker');const pickerSearch=field(
 picker.append(pickerSearch.label,pickerNote,showAllWrap,pickerList);
 const reference=el('div','uniforms-wide uniforms-reference');
 const items=el('div','uniforms-wide uniforms-items');
+/* Bloco 07b: entrega acima do máximo do cargo — só o administrador grava, com o motivo (fica no lançamento e na auditoria). */
+const excecao=el('div','uniforms-wide uniforms-excecao'),excecaoTexto=el('p','profiles-note'),excecaoCampo=field('Motivo da entrega acima do máximo *',el('textarea'));excecao.hidden=true;excecaoCampo.node.maxLength=500;excecao.append(excecaoTexto,excecaoCampo.label);
+function paintExcecao(){const lista=excessosDoRascunho();excecao.hidden=!lista.length;excecaoCampo.label.hidden=!data.podeAutorizarExcecao;if(!lista.length)return;
+ excecaoTexto.textContent=lista.map(e=>e.message).join(' ')+(data.podeAutorizarExcecao?' Como administrador, você pode autorizar: informe o motivo.':' Só um administrador autoriza entrega acima do máximo. Ajuste a quantidade ou peça a um administrador.')}
 const formError=el('p','uniforms-wide profiles-error');formError.setAttribute('role','alert');const formStatus=el('p','uniforms-wide profiles-note');formStatus.setAttribute('role','status');
 const formActions=el('div','uniforms-wide actions');const cancelEdit=button('Cancelar',()=>{resetForm();formStatus.textContent='Lançamento descartado.'});const saveButton=el('button','btn','Salvar');saveButton.type='submit';formActions.append(cancelEdit,saveButton);
-form.append(formTitle,date.label,collab.label,jobField.label,statusField.label,reference,picker,items,typeField.label,origin.label,formError,formStatus,formActions);
+form.append(formTitle,date.label,collab.label,jobField.label,statusField.label,reference,picker,items,excecao,typeField.label,origin.label,formError,formStatus,formActions);
 const history=el('div','uniforms-history');launch.append(form,history);soJanela(form,'Dados do lançamento',formTitle);
 function novoLancamento(){resetForm();openEditor(form,'Novo lançamento de uniforme',resetForm)}
 
 /* Draft: selected uniforms keep their own quantity and price text while typing. */
 let draft={editingId:null,items:new Map()};
-function resetForm(){closeEditor(form);draft={editingId:null,items:new Map()};formTitle.textContent='Novo lançamento';dateInput.value=today();collabSearch.node.value='';collab.node.value='';typeField.node.value='';origin.node.value='';pickerSearch.node.value='';formError.textContent='';renderForm()}
+function resetForm(){closeEditor(form);draft={editingId:null,items:new Map()};formTitle.textContent='Novo lançamento';dateInput.value=today();collabSearch.node.value='';collab.node.value='';typeField.node.value='';origin.node.value='';pickerSearch.node.value='';excecaoCampo.node.value='';formError.textContent='';renderForm()}
 function editingMovement(){return draft.editingId?data.movements.find(m=>m.id===draft.editingId):null}
 function currentTotals(){return S.totals(data,D.uniforms.map(u=>u.id))}
 /* Balance available to the draft: an edited outflow gives its own quantity back. */
@@ -136,25 +139,31 @@ function renderCollaborators(){const q=fold(collabSearch.node.value),selected=co
 function renderCollaboratorInfo(){const c=collaboratorById(collab.node.value),own=editingMovement();const job=c?jobFor(c):null;jobField.node.value=c?(job?.name||c.jobName||'Não informado'):own&&own.collaboratorId===collab.node.value?own.jobName||'':'';const active=c?c.active:own&&own.collaboratorId===collab.node.value?own.collaboratorActive:null;statusField.node.value=active===null?'':active?'Ativo':'Inativo';statusField.label.classList.toggle('is-inactive',active===false)}
 function renderOrigins(){const isReturn=typeField.node.value==='DEVOLVIDO';origin.label.hidden=!isReturn;if(!isReturn){origin.node.value='';return}const selected=origin.node.value,list=collab.node.value?S.returnOrigins(data.movements,collab.node.value,draft.editingId):[];origin.node.replaceChildren(new Option(list.length?'Sem vínculo — limitar ao total retirado pelo colaborador':'Nenhuma retirada anterior deste colaborador',''));for(const m of list.sort((a,b)=>b.date.localeCompare(a.date)))origin.node.add(new Option(dateBR(m.date)+' · '+m.type+' · '+m.items.map(i=>uniformName(i.uniformId).split(' - ').pop()+' ×'+i.quantity).join(', '),m.id));origin.node.value=list.some(m=>m.id===selected)?selected:''}
 function allowedUniforms(){if(typeField.node.value==='DEVOLVIDO'&&origin.node.value){const m=data.movements.find(x=>x.id===origin.node.value);return new Set(m?m.items.map(i=>i.uniformId):[])}return null}
-const SIZE=/\s+(PP|P|M|G|GG|XG|XGG|EG|EGG|UC)$/i,piece=n=>String(n||'').replace(SIZE,'');
+/* Bloco 07b: peça sem tamanho e vínculo do cargo pelas regras do servidor (dist/dp/uniformes-cargo-regras.js). */
+const RC=window.CicluzUniformCargo,piece=n=>RC.semTamanho(n);
+function vinculoDe(c){if(!c)return null;const job=jobFor(c);return RC.vinculoDoCargo(data.references,job?.key||null,job?.full||c.jobName||null)}
+function excessosDoRascunho(){const c=collaboratorById(collab.node.value),type=typeField.node.value;if(!c||type!=='ENTREGUE'||!draft.items.size)return [];
+ const mov={id:draft.editingId||'rascunho',date:dateInput.value,collaboratorId:c.id,type,status:'ATIVO',items:[...draft.items].map(([uniformId,v])=>({uniformId,quantity:Number(v.quantity)||0}))};
+ return RC.excessos(mov,data.movements,vinculoDe(c),D.uniforms)}
 /* Referenced pieces of the selected collaborator's cargo; null when there is no reference (nothing is invented) or for returns. */
-function jobPieces(){if(typeField.node.value==='DEVOLVIDO')return null;const c=collaboratorById(collab.node.value),ref=c&&referenceFor(c);return ref?.items.length?new Set(ref.items.map(r=>piece(uniformName(r.uniformId)))):null}
+function jobPieces(){if(typeField.node.value==='DEVOLVIDO')return null;const v=vinculoDe(collaboratorById(collab.node.value));return v?new Set(v.items.map(r=>piece(uniformName(r.uniformId)))):null}
 function renderPicker(){const q=fold(pickerSearch.node.value),allowed=allowedUniforms(),t=currentTotals();pickerList.replaceChildren();let shown=0;const jp=jobPieces(),c=collaboratorById(collab.node.value);
  showAllWrap.hidden=!jp;const filter=jp&&!showAll.checked?jp:null;
- pickerNote.textContent=!c?'Selecione o colaborador para ver as peças do cargo.':typeField.node.value==='DEVOLVIDO'?'Devolução: todos os uniformes, limitados ao que o colaborador retirou.':jp?(filter?'Mostrando as peças previstas para o cargo '+(referenceFor(c)?.job.name||'')+' (todos os tamanhos).':'Mostrando todos os uniformes, inclusive fora da referência do cargo.'):'Sem referência de uniformes para este cargo: todos os uniformes são exibidos. Vincule em Cadastros Geral Colaboradores → DES - Tipos de Uniforme (Vínculo com cargo).';
+ pickerNote.textContent=!c?'Selecione o colaborador para ver as peças do cargo.':typeField.node.value==='DEVOLVIDO'?'Devolução: todos os uniformes, limitados ao que o colaborador retirou.':jp?(filter?'Mostrando as peças previstas para o cargo '+(vinculoDe(c)?.jobName||'')+' (todos os tamanhos).':'Mostrando todos os uniformes, inclusive fora da referência do cargo.'):'Sem referência de uniformes para este cargo: todos os uniformes são exibidos. Vincule em Cadastros Geral Colaboradores → DES - Tipos de Uniforme (Vínculo com cargo).';
  for(const u of D.uniforms){if(u.active===false&&!draft.items.has(u.id))continue;if(allowed&&!allowed.has(u.id)&&!draft.items.has(u.id))continue;if(filter&&!filter.has(piece(u.name))&&!draft.items.has(u.id))continue;if(q&&!fold(u.name+' '+u.category).includes(q))continue;
   /* Mesma linha do cadastro DES - Tipos de Uniforme (ícone da peça, nome, categoria · grupo), com a caixa de marcar à esquerda do ícone (19/11/2026, Rodrigo). */
   const check=el('input');check.type='checkbox';check.className='compras-hier-caixa';check.value=u.id;check.checked=draft.items.has(u.id);check.setAttribute('aria-label','Selecionar '+u.name);check.onclick=e=>e.stopPropagation();check.onchange=()=>{if(check.checked)draft.items.set(u.id,{quantity:'1',price:moneyInput(data.stock[u.id]?.price)});else draft.items.delete(u.id);renderItems()};
   const info=t[u.id].configured||t[u.id].balance!==0?'Saldo '+available(u.id,t):'Estoque não configurado',cu=window.CicluzComprasUI,desenho=window.CicluzUniformTypes?.iconeDaPeca(u)||ICON.shirt;
   const row=cu?cu.linhaLista({icone:desenho,titulo:u.name,detalhe:u.category+' · grupo '+u.family,direita:el('span','account-list-state',info),aoClicar:()=>check.click()}):el('label','compras-linha');if(!cu)row.append(el('span',null,u.name));row.classList.add('uniforms-escolha');row.prepend(check);pickerList.append(row);shown++}
  if(!shown)pickerList.append(el('p','profiles-note',allowed?'Nenhum uniforme desta movimentação corresponde à busca.':'Nenhum uniforme encontrado.'))}
-function renderReference(){reference.replaceChildren();const c=collaboratorById(collab.node.value);if(!c)return;const ref=referenceFor(c);const box=el('div','uniforms-reference-box');
- if(!ref){box.append(el('p','profiles-note','Cargo do colaborador não encontrado no cadastro de Cargos; sem referência de uniformes.'));reference.append(box);return}
- box.append(el('b',null,'Referência do cargo '+ref.job.name));
- if(!ref.items.length){box.append(el('p','profiles-note','Nenhuma quantidade de referência configurada para este cargo. Vincule em Cadastros Geral Colaboradores → DES - Tipos de Uniforme (Vínculo com cargo).'));reference.append(box);return}
- const list=el('ul','uniforms-reference-list');for(const r of ref.items){const li=el('li');li.append(el('span',null,uniformName(r.uniformId)),el('small',null,'Previsto '+r.quantity+' · com o colaborador '+Math.max(S.held(data.movements,c.id,r.uniformId),0)));list.append(li)}box.append(list);
- if(typeField.node.value!=='DEVOLVIDO')box.append(button('Selecionar itens previstos',()=>{for(const r of ref.items)if(!draft.items.has(r.uniformId)&&uniformById.has(r.uniformId))draft.items.set(r.uniformId,{quantity:String(r.quantity),price:moneyInput(data.stock[r.uniformId]?.price)});renderPicker();renderItems()}));reference.append(box)}
-function renderItems(){items.replaceChildren();const type=typeField.node.value,priced=type==='VENDIDO',isReturn=type==='DEVOLVIDO';
+/* Bloco 07b: o boneco (dist/dp/uniformes-boneco.js) ocupa o lugar da lista "Referência do cargo": previsto × com o colaborador,
+   % entregue, última entrega, e escolher a peça, o tamanho e o número preenche a lista abaixo (nada grava antes do Salvar). */
+function renderReference(){reference.replaceChildren();const c=collaboratorById(collab.node.value);if(!c||!window.CicluzUniformBoneco)return;const job=jobFor(c),tipo=typeField.node.value;
+ reference.append(window.CicluzUniformBoneco.painel({pessoaId:c.id,cargoNome:job?.name||c.jobName||'',vinculo:vinculoDe(c),movements:data.movements,pecas:D.uniforms,skipId:draft.editingId,selecao:draft.items,
+  podeEntregar:!!data.podeEditar&&tipo!=='DEVOLVIDO'&&tipo!=='DESCARTADO',podeAutorizar:!!data.podeAutorizarExcecao,icone:u=>(u&&window.CicluzUniformTypes?.iconeDaPeca(u))||ICON.shirt,
+  aoEscolher:mudancas=>{for(const {id,quantidade} of mudancas){if(!quantidade)draft.items.delete(id);else draft.items.set(id,{quantity:String(quantidade),price:draft.items.get(id)?.price??moneyInput(data.stock[id]?.price)})}
+   if(!typeField.node.value)typeField.node.value='ENTREGUE';renderOrigins();renderPicker();renderReference();renderItems()}}))}
+function renderItems(){paintExcecao();items.replaceChildren();const type=typeField.node.value,priced=type==='VENDIDO',isReturn=type==='DEVOLVIDO';
  if(!draft.items.size){items.append(el('p','profiles-note','Nenhum uniforme selecionado. Cada uniforme escolhido recebe sua própria quantidade.'));return}
  const wrap=el('div','uniforms-table-wrap'),table=el('table','uniforms-table uniforms-items-table'),thead=el('thead'),hr=el('tr');for(const h of ['Uniforme',isReturn?'Limite de devolução':'Saldo disponível','Quantidade',...(priced?['Valor unitário','Subtotal']:[]),''])hr.append(el('th',null,h));thead.append(hr);table.append(thead);const tbody=el('tbody'),t=currentTotals();
  const total=el('output','uniforms-total');
@@ -163,16 +172,14 @@ function renderItems(){items.replaceChildren();const type=typeField.node.value,p
   const qtd=el('input');qtd.type='number';qtd.min='1';qtd.step='1';qtd.inputMode='numeric';qtd.value=v.quantity;qtd.setAttribute('aria-label','Quantidade de '+uniformName(id));qtd.addEventListener('keydown',e=>{if(['e','E','+','-','.',','].includes(e.key))e.preventDefault()});const qCell=el('td'),stepper=el('div','uniforms-stepper');const max=isReturn?Math.max(limit,0):t[id].configured?Math.max(limit,0):Infinity;
   const minus=iconButton('Diminuir quantidade de '+uniformName(id),'M5 12h14',()=>step(-1)),plus=iconButton('Aumentar quantidade de '+uniformName(id),ICON.plus,()=>step(1));
   function paintSteps(){const n=parseInt(qtd.value,10)||0;minus.disabled=n<=1;plus.disabled=n>=max}
-  function step(d){const n=Math.max(1,Math.min(max===Infinity?Number.MAX_SAFE_INTEGER:Math.max(max,1),(parseInt(qtd.value,10)||0)+d));qtd.value=String(n);v.quantity=qtd.value;paintSub();paintSteps();paintRef()}
+  function step(d){const n=Math.max(1,Math.min(max===Infinity?Number.MAX_SAFE_INTEGER:Math.max(max,1),(parseInt(qtd.value,10)||0)+d));qtd.value=String(n);v.quantity=qtd.value;paintSub();paintSteps();paintRef();paintExcecao();renderReference()}
   stepper.append(minus,qtd,plus);qCell.append(stepper);tr.append(qCell);
   const refNote=el('small','uniforms-ref-note');tr.firstChild.append(refNote);
-  function paintRef(){refNote.textContent='';if(isReturn||type==='DESCARTADO')return;const c=collaboratorById(collab.node.value),ref=c&&referenceFor(c);if(!ref?.items.length)return;const pc=piece(uniformName(id));
-   const planned=ref.items.filter(r=>piece(uniformName(r.uniformId))===pc).reduce((a,r)=>a+Number(r.quantity||0),0);if(!planned){refNote.textContent='Fora da referência do cargo.';return}
-   const held=D.uniforms.filter(u=>piece(u.name)===pc).reduce((a,u)=>a+Math.max(S.held(data.movements,c.id,u.id,draft.editingId),0),0),q=parseInt(qtd.value,10)||0;
-   if(held+q>planned)refNote.textContent='Acima do previsto para o cargo: previsto '+planned+', com o colaborador '+held+'. Será uma entrega adicional.'}
+  function paintRef(){refNote.textContent='';if(type!=='ENTREGUE')return;const v=vinculoDe(collaboratorById(collab.node.value));if(!v)return;const g=piece(uniformName(id)),e=excessosDoRascunho().find(x=>x.grupo===g);
+   if(e)refNote.textContent=e.maximo?'Acima do máximo do cargo ('+e.maximo+').':'Fora do vínculo do cargo.'}
   let sub;if(priced){const price=el('input');price.type='text';price.inputMode='numeric';price.dataset.money='true';price.placeholder='R$ 0,00';price.value=v.price;price.setAttribute('aria-label','Valor unitário de '+uniformName(id));const pCell=el('td');pCell.append(price);tr.append(pCell);sub=el('td','uniforms-num');tr.append(sub);price.addEventListener('input',()=>{v.price=price.value;paintSub()})}
   function paintSub(){if(!sub)return;const p=cents(v.price),q=Number(v.quantity);sub.textContent=p&&Number.isInteger(q)&&q>0?money(p*q):'—';refreshTotal()}
-  qtd.addEventListener('input',()=>{v.quantity=qtd.value;paintSub();paintSteps();paintRef()});paintSub();paintSteps();paintRef();
+  qtd.addEventListener('input',()=>{v.quantity=qtd.value;paintSub();paintSteps();paintRef();paintExcecao();renderReference()});paintSub();paintSteps();paintRef();
   const rm=el('td');rm.append(iconButton('Remover '+uniformName(id),ICON.trash,()=>{draft.items.delete(id);renderPicker();renderItems()},'is-danger'));tr.append(rm);tbody.append(tr)}
  {const heads=[...hr.children].map(h=>h.textContent);for(const r of tbody.rows)[...r.cells].forEach((c,i)=>{if(heads[i])c.dataset.label=heads[i]})}table.append(tbody);wrap.append(table);items.append(wrap);if(priced){refreshTotal();items.append(total);if([...draft.items.keys()].some(id=>!Number.isInteger(data.stock[id]?.price)))items.append(el('p','profiles-note','Valores unitários sem cadastro podem ser informados aqui; configure o preço padrão em Controle de Estoque.'))}}
 function renderForm(){if(!dateInput.value)dateInput.value=today();renderCollaborators();renderCollaboratorInfo();renderOrigins();renderPicker();renderReference();renderItems();saveButton.disabled=loadError}
@@ -188,24 +195,43 @@ form.onsubmit=async e=>{e.preventDefault();formError.textContent='';formStatus.t
   items:[...draft.items].map(([uniformId,v])=>({uniformId,quantity:Number(v.quantity),...(type==='VENDIDO'?{unitPrice:cents(v.price)}:{}),...(type==='DEVOLVIDO'&&origin.node.value?{returnOf:origin.node.value}:{})}))};
  /* As mesmas regras do servidor, antes de enviar: o erro aparece com o nome da peça e sem esperar a rede. */
  const errors=S.validateMovement(movement,data,D.uniforms);if(errors.length){formError.textContent=errors.map(x=>x.message).join(' ');return}
+ const acima=excessosDoRascunho();if(acima.length){const motivo=excecaoCampo.node.value.trim();
+  if(!data.podeAutorizarExcecao){formError.textContent=acima.map(x=>x.message).join(' ')+' Só um administrador autoriza entrega acima do máximo.';return}
+  if(motivo.length<10){formError.textContent='Informe o motivo da entrega acima do máximo (pelo menos 10 letras).';excecaoCampo.node.focus();return}movement.excecaoMotivo=motivo}
  saveButton.disabled=true;const r=await API().gravarMovimento(movement);saveButton.disabled=false;
  if(r.erro){formError.textContent=r.erro+' O formulário foi mantido.';return}aplicar(r.estado);const salvo=data.movements.find(m=>m.id===r.id)||movement;
  const message=(own?'Lançamento corrigido':'Lançamento salvo')+': '+salvo.type+' · '+salvo.items.map(i=>uniformName(i.uniformId)+' ×'+i.quantity).join(', ')+'.';resetForm();renderHistory();formStatus.textContent=message;if(RECEIPT_TYPES.has(salvo.type))formStatus.append(' ',button('Ver comprovante',()=>receiptDialog(salvo),'btn'))};
 
-function editMovement(m){if(m.status==='CANCELADO')return;selectTab('launch');draft={editingId:m.id,items:new Map(m.items.map(i=>[i.uniformId,{quantity:String(i.quantity),price:moneyInput(i.unitPrice)}]))};formTitle.textContent='Editar lançamento de '+dateBR(m.date);dateInput.value=m.date;collabSearch.node.value='';collab.node.value='';renderCollaborators();collab.node.value=m.collaboratorId;if(collab.node.value!==m.collaboratorId){collab.node.add(new Option(m.collaboratorName+' (preservado)',m.collaboratorId));collab.node.value=m.collaboratorId}typeField.node.value=m.type;renderForm();if(m.type==='DEVOLVIDO'){origin.node.value=m.returnOf||'';renderPicker();renderItems()}formError.textContent='';formStatus.textContent='Editando: ao salvar, o lançamento fica marcado como corrigido e a versão anterior é preservada nos detalhes.';openEditor(form,formTitle.textContent,resetForm);dateInput.focus({preventScroll:true})}
+function editMovement(m){if(m.status==='CANCELADO')return;selectTab('launch');draft={editingId:m.id,items:new Map(m.items.map(i=>[i.uniformId,{quantity:String(i.quantity),price:moneyInput(i.unitPrice)}]))};formTitle.textContent='Editar lançamento de '+dateBR(m.date);dateInput.value=m.date;collabSearch.node.value='';collab.node.value='';renderCollaborators();collab.node.value=m.collaboratorId;if(collab.node.value!==m.collaboratorId){collab.node.add(new Option(m.collaboratorName+' (preservado)',m.collaboratorId));collab.node.value=m.collaboratorId}typeField.node.value=m.type;excecaoCampo.node.value=m.excecaoMotivo||'';renderForm();if(m.type==='DEVOLVIDO'){origin.node.value=m.returnOf||'';renderPicker();renderItems()}formError.textContent='';formStatus.textContent='Editando: ao salvar, o lançamento fica marcado como corrigido e a versão anterior é preservada nos detalhes.';openEditor(form,formTitle.textContent,resetForm);dateInput.focus({preventScroll:true})}
 
 /* ---------- Seção 1: histórico ---------- */
 const historyStatus=el('p','profiles-note');historyStatus.setAttribute('role','status');const historyTable=el('div','uniforms-table-wrap');
 const pintarQuadro=quadroHistorico(history,'Lançamento de Uniforme','Novo lançamento de entrega, venda, devolução ou descarte',()=>novoLancamento(),[historyStatus,historyTable]);
 function collaboratorActive(m){const c=collaboratorById(m.collaboratorId);return c?c.active:m.collaboratorActive!==false}
 const RECEIPT_TYPES=new Set(['ENTREGUE','VENDIDO','DEVOLVIDO']),RECEIPT_ICON='M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM10 8h4M10 12h4';
-function receiptLines(m){return ['Comprovante de '+({ENTREGUE:'entrega',VENDIDO:'venda',DEVOLVIDO:'devolução'})[m.type]+' de uniforme'+(m.status==='CANCELADO'?' (LANÇAMENTO CANCELADO)':''),'Colaborador: '+m.collaboratorName,'Cargo: '+(m.jobName||'—'),'Data: '+dateBR(m.date),'Peças:',...m.items.map(i=>'• '+uniformName(i.uniformId)+' — '+i.quantity+' un.'),...(m.type==='VENDIDO'?['Valor total: '+money(S.saleTotal(m))]:[]),'Lançamento: '+m.id.slice(0,8)]}
+/* Bloco 07b: a entrega vira termo de responsabilidade (ESP §3 e §4.3): peças, quantidades, valor de venda e a autorização de desconto.
+   Cláusula: rascunho do bloco 07b (Marco, 07/12/2026) — confirmar com o contador antes de colher assinaturas. */
+const TERMO_CLAUSULA='Declaro que recebi as peças acima, em perfeito estado, para uso exclusivo no trabalho, e que devo devolvê-las ao fim do contrato ou quando a empresa pedir. Autorizo, nos termos do art. 462, §1º, da CLT, o desconto em folha ou na rescisão do valor de venda informado acima, de acordo com o regimento interno, em caso de peça não devolvida ou devolvida danificada por mau uso.';
+function termoLines(m){const venda=id=>data.stock[id]?.price;let total=0,falta=false;
+ const linhas=m.items.map(i=>{const p=venda(i.uniformId);if(Number.isInteger(p))total+=p*i.quantity;else falta=true;return '• '+uniformName(i.uniformId)+' — '+i.quantity+' un.'+(Number.isInteger(p)?' × '+money(p)+' = '+money(p*i.quantity):' (valor de venda não cadastrado)')});
+ return ['Termo de responsabilidade — entrega de uniforme'+(m.status==='CANCELADO'?' (LANÇAMENTO CANCELADO)':''),'Colaborador: '+m.collaboratorName,'Cargo: '+(m.jobName||'—'),'Data da entrega: '+dateBR(m.date),'Peças e valor de venda:',...linhas,'Valor de venda total: '+money(total)+(falta?' (sem as peças sem valor cadastrado)':''),
+  ...(m.excecaoMotivo?['Entrega acima do máximo do cargo, autorizada por um administrador: '+m.excecaoMotivo]:[]),TERMO_CLAUSULA,m.termoAssinadoEm?'Termo assinado em '+dateBR(m.termoAssinadoEm):'Termo ainda não assinado','Lançamento: '+m.id.slice(0,8)]}
+function receiptLines(m){if(m.type==='ENTREGUE')return termoLines(m);return ['Comprovante de '+({ENTREGUE:'entrega',VENDIDO:'venda',DEVOLVIDO:'devolução'})[m.type]+' de uniforme'+(m.status==='CANCELADO'?' (LANÇAMENTO CANCELADO)':''),'Colaborador: '+m.collaboratorName,'Cargo: '+(m.jobName||'—'),'Data: '+dateBR(m.date),'Peças:',...m.items.map(i=>'• '+uniformName(i.uniformId)+' — '+i.quantity+' un.'),...(m.type==='VENDIDO'?['Valor total: '+money(S.saleTotal(m))]:[]),'Lançamento: '+m.id.slice(0,8)]}
 function printReceipt(m){const fr=el('iframe');fr.title='Impressão do comprovante';fr.className='uniforms-print-frame';const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
  fr.srcdoc='<!doctype html><meta charset="utf-8"><title>Comprovante</title><body style="font:14px Arial;margin:32px">'+receiptLines(m).map(l=>'<p>'+esc(l)+'</p>').join('')+'<p style="margin-top:48px">Assinatura do colaborador: ______________________________</p></body>';
  fr.onload=()=>{try{fr.contentWindow.print()}finally{setTimeout(()=>fr.remove(),60000)}};document.body.append(fr)}
 function receiptDialog(m){dialog('Comprovante — '+m.collaboratorName,(f,form)=>{const box=el('div','uniforms-receipt');for(const l of receiptLines(m))box.append(el('p',null,l));
-  form.append(box,el('p','profiles-note','Comprovante demonstrativo gerado a partir do lançamento. Não foi enviado nem guardado fora deste navegador; para valer como recibo, imprima e colha a assinatura. Fica disponível também na ficha do colaborador e em Documentações.'));
+  form.append(box,el('p','profiles-note',m.type==='ENTREGUE'?'Imprima, colha a assinatura do colaborador e marque abaixo a data em que ele assinou. O termo assinado em PDF na pasta do colaborador entra quando o armazenamento de arquivos estiver pronto. Fica disponível também na ficha do colaborador e em Documentações.':'Comprovante gerado a partir do lançamento; para valer como recibo, imprima e colha a assinatura. Fica disponível também na ficha do colaborador e em Documentações.'));
+  if(m.type==='ENTREGUE'&&m.status!=='CANCELADO'&&data.podeEditar)form.append(termoAssinado(m,box));
   const p=window.CicluzPeople?.byId(m.collaboratorId),tools=el('div','people-banner-tools');tools.append(button('Imprimir',()=>printReceipt(m)),button('Compartilhar no WhatsApp',()=>openExternal('https://wa.me/'+(p?.whatsapp?'55'+p.whatsapp:'')+'?text='+encodeURIComponent(receiptLines(m).join('\n'))),'btn'));form.append(tools)},null)}
+/* Data em que o colaborador assinou o termo (vai ao servidor; sem ela, nenhum desconto de uniforme vale). */
+function termoAssinado(m,box){const area=el('div','uniforms-termo'),aviso=el('p','profiles-error');aviso.setAttribute('role','alert');
+ const pintar=atual=>{area.replaceChildren();if(atual.termoAssinadoEm){area.append(el('p','profiles-note','Termo assinado em '+dateBR(atual.termoAssinadoEm)+'.'),button('Desfazer marcação',()=>enviar(atual,null)),aviso);return}
+  const campo=el('input');campo.type='date';campo.value=today();campo.min=atual.date;campo.max=today();campo.setAttribute('aria-label','Data em que o termo foi assinado');const rot=el('label',null,'Data da assinatura');rot.append(campo);
+  area.append(rot,button('Marcar termo assinado',()=>enviar(atual,campo.value),'btn'),aviso)};
+ async function enviar(atual,dataAssinatura){aviso.textContent='';const r=await API().marcarTermo(atual,dataAssinatura);if(r.erro){aviso.textContent=r.erro;return}aplicar(r.estado);renderHistory();
+  const novo=data.movements.find(x=>x.id===atual.id)||atual;box.replaceChildren(...receiptLines(novo).map(l=>el('p',null,l)));pintar(novo)}
+ pintar(m);return area}
 function renderHistory(){historyTable.replaceChildren();pintarQuadro(data.movements.length);
  const list=[...data.movements].sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
  historyStatus.textContent=list.length?list.length+' lançamento(s), do mais recente ao mais antigo.':'Nenhum lançamento registrado.';
@@ -215,7 +241,7 @@ function renderHistory(){historyTable.replaceChildren();pintarQuadro(data.moveme
   const pill=(text,cls)=>{const td=el('td');td.append(el('span','pill '+cls,text));return td};
   const uniformsCell=el('td','uniforms-lines'),qtyCell=el('td','uniforms-lines uniforms-num');for(const i of m.items){uniformsCell.append(el('span',null,uniformName(i.uniformId)));qtyCell.append(el('span',null,String(i.quantity)))}
   const [statusText,statusCls]=STATUS[m.status]||[m.status,''];
-  tr.append(el('td',null,dateBR(m.date)),el('td',null,m.collaboratorName),pill(active?'Ativo':'Inativo',active?'p-green':'p-red'),el('td',null,m.jobName||'—'),el('td',null,typeLabel(m.type)),uniformsCell,qtyCell,el('td','uniforms-num',m.type==='VENDIDO'?money(S.saleTotal(m)):'—'),pill(statusText,statusCls));
+  tr.append(el('td',null,dateBR(m.date)),el('td',null,m.collaboratorName),pill(active?'Ativo':'Inativo',active?'p-green':'p-red'),el('td',null,m.jobName||'—'),el('td',null,typeLabel(m.type)),uniformsCell,qtyCell,el('td','uniforms-num',m.type==='VENDIDO'?money(S.saleTotal(m)):'—'),pill(statusText,statusCls));if(m.type==='ENTREGUE'&&m.status!=='CANCELADO')tr.lastChild.append(' ',el('span','pill '+(m.termoAssinadoEm?'p-green':'p-yellow'),m.termoAssinadoEm?'Termo assinado':'Termo pendente'));
   const actions=el('td','uniforms-row-actions');actions.append(iconButton('Visualizar detalhes',ICON.eye,()=>showDetails(m)));if(RECEIPT_TYPES.has(m.type))actions.append(iconButton('Comprovante de '+m.collaboratorName,RECEIPT_ICON,()=>receiptDialog(m)));if(m.status!=='CANCELADO'&&data.podeEditar)actions.append(iconButton('Editar lançamento',ICON.edit,()=>editMovement(m),'is-accent'),iconButton('Cancelar lançamento',ICON.ban,()=>cancelMovement(m)));tr.append(actions);tbody.append(tr)}
  table.append(tbody);historyTable.append(table)}
 function describe(m){return dateBR(m.date)+' · '+m.collaboratorName+' · '+m.type+' · '+m.items.map(i=>uniformName(i.uniformId)+' ×'+i.quantity).join(', ')}
@@ -259,9 +285,8 @@ function showUniforms(tab='launch',opts={}){D.recarregar();document.querySelecto
 window.showUniforms=showUniforms;
 /* Shared with Compras de Uniformes: one store, one set of components. */
 /* Bloco 05b: quanto do previsto para o cargo a pessoa já tem (por peça, somando os tamanhos), para o checklist de admissão. Só lê. */
-function previstoDoColaborador(personId){load();const c=collaborators().find(x=>x.id===personId),ref=c&&referenceFor(c);if(!ref||!ref.items.length)return {referencia:false,previsto:0,entregue:0};let previsto=0,entregue=0;
- for(const pc of new Set(ref.items.map(r=>piece(uniformName(r.uniformId))))){const plan=ref.items.filter(r=>piece(uniformName(r.uniformId))===pc).reduce((a,r)=>a+Number(r.quantity||0),0),held=D.uniforms.filter(u=>piece(u.name)===pc).reduce((a,u)=>a+Math.max(S.held(data.movements,c.id,u.id),0),0);previsto+=plan;entregue+=Math.min(held,plan)}
- return {referencia:true,previsto,entregue}}
+function previstoDoColaborador(personId){load();const c=collaborators().find(x=>x.id===personId),v=vinculoDe(c);if(!v)return {referencia:false,previsto:0,entregue:0};
+ const s=RC.situacaoDoCargo(data.movements,c.id,v,D.uniforms);return {referencia:true,previsto:s.previsto,entregue:s.atendido}}
 /* Bloco 05c: quantas peças ainda estão com a pessoa (todas as peças e tamanhos), para o checklist da demissão. Só lê. */
 function pecasComColaborador(personId){load();return D.uniforms.reduce((a,u)=>a+Math.max(S.held(data.movements,personId,u.id),0),0)}
 /* A ficha do colaborador, os comprovantes e os checklists leem a cópia em memória: ela é pedida assim que o cadastro de pessoas
