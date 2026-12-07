@@ -5,7 +5,8 @@
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
-const HOJE = new Date().toISOString().slice(0, 10);
+// Dia local, como o site (U.today()); em UTC, depois das 21h de Brasília o teste já estaria no dia seguinte.
+const HOJE = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const mascara = (cpf) => '•••.' + cpf.slice(3, 6) + '.' + cpf.slice(6, 9) + '-••';
 const pessoa = (id, nome, situacao, cpf) => ({
   id, nome, situacao, turno: 'Manhã', versao: 1, criadoEm: '2026-12-01T10:00:00Z', posto: null,

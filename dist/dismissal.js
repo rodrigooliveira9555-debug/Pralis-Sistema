@@ -30,7 +30,7 @@ const pessoas=()=>P.get().people.filter(p=>!p.demo&&(p.status==='ATIVO'||(p.stat
 
 /* Situação do desligamento e os três atos, acima do checklist. */
 function topo(p,box){const d=atual(p),tools=el('div','people-banner-tools');
- box.append(el('p','people-next',!d?p.name+' está ativo, sem desligamento em andamento. Iniciar não inativa: o DP conclui depois.':d.status==='andamento'?'Desligamento em andamento desde '+dateBR(d.startedAt.slice(0,10))+'. '+p.name+' segue ativo até o DP concluir.':'Desligamento concluído em '+dateBR(d.date)+': '+p.name+' está inativo.'));
+ box.append(el('p','people-next',!d?p.name+' está ativo, sem desligamento em andamento. Iniciar não inativa: o DP conclui depois.':d.status==='andamento'?'Desligamento em andamento desde '+dateBR(d.startedDay)+'. '+p.name+' segue ativo até o DP concluir.':'Desligamento concluído em '+dateBR(d.date)+': '+p.name+' está inativo.'));
  if(!d&&p.status==='ATIVO')tools.append(button('Iniciar desligamento',()=>iniciar(p),'btn'));
  if(d?.status==='andamento')tools.append(button('Exame Demissional',()=>window.showExams?.({personId:p.id,type:'DEMISSIONAL'}),'btn'),button('Concluir desligamento',()=>concluir(p),'btn'),button('Cancelar desligamento',()=>cancelar(p)));
  if(tools.childElementCount)box.append(tools)}
@@ -41,7 +41,7 @@ function cancelar(p){confirmDialog('Cancelar desligamento?','O desligamento de '
 function concluir(p){p=P.byId(p.id);if(!P.inDismissal(p))return;const e=exameDo(p),abertos=tela.resumo(p).abertos.filter(l=>l.def.id!=='conclusao'&&l.def.id!=='exame');
  const avisos=[!e?'Não há exame demissional registrado para este desligamento.':e.result==='NÃO APTO'?'O exame demissional teve resultado NÃO APTO (inapto).':e.result!=='APTO'?'O exame demissional ainda está pendente ('+e.scheduleStatus+', '+e.result.toLowerCase()+').':'',
   abertos.length?'Checklist em aberto: '+abertos.map(l=>l.def.nome).join(', ')+'.':''].filter(Boolean);
- dialog('Concluir desligamento — '+p.name,(f,form)=>{const d=el('dl','profiles-info');for(const [k,v] of [['Colaborador',p.name],['Desligamento iniciado em',dateBR(p.dismissal.startedAt.slice(0,10))],['Exame demissional',examSituation(e)]])d.append(el('dt',null,k),el('dd',null,v));form.append(d);
+ dialog('Concluir desligamento — '+p.name,(f,form)=>{const d=el('dl','profiles-info');for(const [k,v] of [['Colaborador',p.name],['Desligamento iniciado em',dateBR(p.dismissal.startedDay)],['Exame demissional',examSituation(e)]])d.append(el('dt',null,k),el('dd',null,v));form.append(d);
   const date=window.CicluzDateBR.field('Data do desligamento *');date.set(U.today());form.append(date.label);const notes=f('Observações',el('textarea'));notes.rows=3;notes.maxLength=1000;notes.addEventListener('focusout',e=>e.stopPropagation());
   let ack=null;if(avisos.length){const box=el('div','people-alert');for(const a of avisos)box.append(el('p',null,a));box.append(el('p',null,'O sistema não toma decisões trabalhistas: confirme somente após a análise do DP.'));const l=el('label','profiles-choice');ack=el('input');ack.type='checkbox';ack.setAttribute('aria-label','Ciente das pendências');l.append(ack,' Estou ciente e o DP analisou esta situação.');box.append(l);form.append(box)}
   form.append(el('p','profiles-note','Ao confirmar, o colaborador passa a Inativo. Dados cadastrais, documentos, exames, ocorrências, uniformes e histórico são preservados.'));return {date,notes,ack}},

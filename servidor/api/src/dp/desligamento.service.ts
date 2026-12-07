@@ -1,4 +1,4 @@
-import { Desligamento as D, type ColaboradoresResposta, type PerfilSessao } from "@cicluz/shared";
+import { Desligamento as D, diaNegocio, type ColaboradoresResposta, type PerfilSessao } from "@cicluz/shared";
 import { registrarAuditoria } from "../auditoria/auditoria.repository.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
@@ -58,7 +58,7 @@ export async function concluir(perfil: PerfilSessao, id: string, corpo: unknown)
     if (pessoa.situacao !== "ativo") {
       throw new ErroDominio("O colaborador precisa estar ativo para concluir o desligamento.", 400, "DESLIGAMENTO_SO_ATIVO");
     }
-    if (envio.dataDesligamento < d.iniciadoEm.toISOString().slice(0, 10)) {
+    if (envio.dataDesligamento < diaNegocio(d.iniciadoEm)) {
       throw new ErroDominio("A data do desligamento não pode ser anterior ao início do desligamento.", 400, "DESLIGAMENTO_DATA");
     }
     const exame = await repo.exameDemissional(tx, empresaId, id, d.iniciadoEm);
