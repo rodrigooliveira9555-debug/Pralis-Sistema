@@ -18,6 +18,7 @@ export * from "./cartoes.ts";
 export * from "./convites.ts";
 export * from "./patrimonio.ts";
 export * from "./ficha.ts";
+export * from "./estoque-horario-dia.ts";
 export * from "./dp/horarios.ts";
 export * from "./dp/parametros.ts";
 export * as Conplus from "./conplus/index.ts";

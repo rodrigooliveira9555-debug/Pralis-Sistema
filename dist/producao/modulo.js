@@ -34,6 +34,7 @@
     ['pedidos', 'MER - Pedidos de Produção', 'A loja pede; pedido extra pelo celular', 'lista'],
     ['mapa', 'MER - Mapa de Produção', 'Por horário, processo, setor ou produto', 'mapa'],
     ['abastecimento', 'MER - Abastecimento', 'Entrega na loja, conferência, sobra e descarte', 'entrega'],
+    ['estoque-horario-dia', 'MER - Estoque de Horário do Dia', 'A loja puxa pelo celular; no fim da janela, a sobra', 'relogio'],
   ];
   const RELATORIOS = [
     ['relatorios', 'MER - Produção', 'Mais produzidos, mais vendidos, sobra e descarte', 'relatorio'],
@@ -69,6 +70,8 @@
   // MER - Produção do Produto e os estoques de horário: telas novas (React), com os dados no servidor (0028 e 0029, 03/12/2026).
   registrar('produtos', telaNova('/novo/producao-produto'));
   registrar('estoques-horario', telaNova('/novo/estoques-horario'));
+  // P-76: o estoque de horário no dia a dia (tela nova, dados em tabela, 0045).
+  registrar('estoque-horario-dia', telaNova('/novo/estoque-horario-dia'));
   function abrir(nome, ...args) {
     const t = telas[nome];
     if (t) return t(...args);

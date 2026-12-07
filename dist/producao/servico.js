@@ -414,6 +414,79 @@
     return ok ? criados : 0;
   }
 
+  /* =================== Estoque de horário: o pedido do dia (P-76, itens 1 a 3 da P-74) =================== */
+  /**
+   * Um pedido por estoque de horário e dia, criado a partir da meia-noite (quando a Produção abre no dia), para a janela do estoque, com
+   * os produtos da Ficha (modelo "estoque por horário", ficha completa). Automático (pedido fixo diário): vai direto para a produção, com
+   * a quantidade fixa de cada produto; se não puder sair sozinho (ex.: mais de uma unidade e nenhuma escolhida), fica "para fazer" com o
+   * motivo. Manual: fica "para fazer", com a quantidade fixa já posta (se houver), para o responsável do setor pedir até o horário
+   * limite; depois dele a tela avisa, não trava.
+   */
+  function processarEstoquesHorario() {
+    const hoje = S.hojeIso();
+    const porEstoque = new Map();
+    for (const { r, p } of S.produzidos()) {
+      if (r.papel === 'base' || r.modelo !== 'estoque_horario' || motivoSemPedido(p.id)) continue;
+      for (const e of r.estoquesHorario || []) {
+        if (e.ativo === false) continue;
+        const g = porEstoque.get(e.estoqueId) || { e, itens: [] };
+        g.itens.push({ produtoId: p.id, quantidade: e.quantidadePadrao != null ? e.quantidadePadrao : null, horarioLimite: e.horarioLimite || '' });
+        porEstoque.set(e.estoqueId, g);
+      }
+    }
+    const empresas = S.empresas();
+    const unidadeId = empresas.length === 1 ? empresas[0].id : '';
+    const jaTem = (d, e) => d.pedidos.some((x) => x.origem === 'estoque_horario' && x.estoqueHorarioId === e.estoqueId && x.dataEntrega === hoje);
+    let criados = 0;
+    for (const { e, itens } of porEstoque.values()) {
+      if (jaTem(P.dados, e)) continue;
+      const limite = itens.map((i) => i.horarioLimite).filter(Boolean).sort()[0] || '';
+      const comum = { origem: 'estoque_horario', estoqueHorarioId: e.estoqueId, estoqueHorarioNome: e.nome, horarioLimite: limite, dataEntrega: hoje, janelaDe: e.janelaInicio, janelaAte: e.janelaFim, unidadeId };
+      const plano = e.forma === 'automatico' ? planejarItens(itens.filter((i) => i.quantidade > 0).map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })), undefined, { unidadeId }) : null;
+      let id = null;
+      const ok = P.transacao((d) => {
+        if (jaTem(d, e)) return;
+        id = S.novoId('pp');
+        const base = { id, numero: proximoNumero(d.pedidos), ...comum, criadoEm: S.agoraIso() };
+        if (plano && !plano.erro) {
+          const p = { ...base, status: 'enviado', responsavelId: 'automatico', itens: plano.itens, motor: plano.motor, enviadoEm: S.agoraIso(), eventos: [{ tipo: 'enviado', em: S.agoraIso(), por: 'automatico' }] };
+          d.pedidos.push(p);
+          criarOrdens(d, p);
+        } else {
+          d.pedidos.push({ ...base, status: 'rascunho', responsavelId: '', observacao: plano ? 'O pedido automático não saiu sozinho: ' + plano.erro : '', itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })), eventos: [] });
+        }
+      });
+      if (ok && id) { criados++; if (plano && !plano.erro) agendaPedidoEnviado(id); }
+    }
+    enviarEntradasHorario();
+    return criados;
+  }
+  /** Passou do horário limite do pedido manual do estoque de horário? (só avisa; P-76) */
+  const horaLocal = (d = new Date()) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const passouDoLimite = (p) => Boolean(p.origem === 'estoque_horario' && p.status === 'rascunho' && p.horarioLimite && p.dataEntrega === S.hojeIso() && horaLocal() > p.horarioLimite);
+  /**
+   * O pedido do estoque de horário foi abastecido: o real de cada produto entra no estoque da janela (servidor, /api/estoques-horario/dia).
+   * Sem internet, fica marcado para mandar depois; o servidor não repete o mesmo pedido e produto.
+   */
+  let enviandoHorario = false;
+  async function enviarEntradasHorario() {
+    const api = window.CicluzSync && window.CicluzSync.api;
+    if (!api || enviandoHorario) return;
+    const pendentes = P.dados.pedidos.filter((p) => p.origem === 'estoque_horario' && p.abastecidoEm && p.itens.some((i) => i.real > 0 && !i.entradaHorarioEm));
+    if (!pendentes.length) return;
+    enviandoHorario = true;
+    try {
+      for (const p of pendentes) {
+        for (const i of p.itens.filter((x) => x.real > 0 && !x.entradaHorarioEm)) {
+          try {
+            await api('/estoques-horario/dia/entrada', { metodo: 'POST', corpo: { data: p.dataEntrega, estoqueId: p.estoqueHorarioId, produtoId: i.produtoId, quantidade: i.real, origemId: p.id } });
+            P.transacao((d) => { const x = d.pedidos.find((y) => y.id === p.id); const it = x && x.itens.find((y) => y.produtoId === i.produtoId); if (it) it.entradaHorarioEm = S.agoraIso(); });
+          } catch (e) { console.warn('Estoque de horário: a entrada fica para depois', e); return; }
+        }
+      }
+    } finally { enviandoHorario = false; }
+  }
+
   /* =================== Pedido de produção =================== */
 
   /* Estoque livre do produto produzido: saldo do Compras menos o que pedidos em andamento já reservaram
@@ -752,7 +825,7 @@
       x.status = naLoja ? 'conferencia_loja' : 'abastecido';
       resultado = x.status;
       x.eventos.push({ tipo: 'abastecido', em: S.agoraIso(), por: conferenteId || null });
-    }) ? (reporAutomatico(), { ok: true, status: resultado }) : erro(NAO_SALVOU);
+    }) ? (reporAutomatico(), enviarEntradasHorario(), { ok: true, status: resultado }) : erro(NAO_SALVOU);
   }
   /** Conferência em 2 etapas: a loja confere o que chegou. */
   function conferirNaLoja(pedidoId, recebidos, conferenteId) {
@@ -941,6 +1014,6 @@
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
     marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),
     conferenciaDoPedido, abastecer: contar('producao:abastecer', abastecer), conferirNaLoja: contar('producao:conferir-loja', conferirNaLoja), fecharFolha,
-    estoqueLivre, lancarEstoque, sugestoesReposicao, reporAutomatico, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
+    estoqueLivre, lancarEstoque, sugestoesReposicao, reporAutomatico, processarEstoquesHorario, enviarEntradasHorario, passouDoLimite, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
   };
 })();

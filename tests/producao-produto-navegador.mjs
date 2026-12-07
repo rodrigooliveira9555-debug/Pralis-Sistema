@@ -110,6 +110,53 @@ await p.evaluate(() => window.CicluzFichasApi.atualizar());
 const doSite = await p.evaluate((id) => ({ c: CicluzProducaoDados.config(id), r: CicluzFichasApi.regra(id) }), pao.id);
 ok(doSite.c && doSite.c.conferencia === '1' && doSite.c.localEstoqueId === 's-estoque' && doSite.r.estoquesHorario.length === 2, 'A Produção do site lê a configuração e os estoques do resumo do servidor');
 
+/* ---------- 4b) P-76: o estoque de horário no dia a dia (MER - Estoque de Horário do Dia) ---------- */
+{
+  const doisDigitos = (n) => String(n).padStart(2, '0');
+  const iso = (d) => d.getFullYear() + '-' + doisDigitos(d.getMonth() + 1) + '-' + doisDigitos(d.getDate());
+  const hoje = iso(new Date());
+  const ontem = iso(new Date(Date.now() - 86400000));
+  // Um estoque o dia todo (é "agora" a qualquer hora) com a coxinha; o pão está em Pães 1 e Pães 2 (ontem, já encerradas).
+  const diaTodo = await chamar('POST', '/estoques-horario', { nome: 'Dia todo', janelaInicio: '00:00', janelaFim: '23:59', forma: 'manual', regraSobra: 'perda', ativo: true });
+  const coxinha = (await chamar('POST', '/fichas', { nome: 'Coxinha', papel: 'final', montagem: true, baseDoEstoque: true, modelo: 'estoque_horario', estoquesHorario: [{ estoqueId: diaTodo.id, quantidadePadrao: null, horarioLimite: null }] })).produto;
+  const estoques = await chamar('GET', '/estoques-horario');
+  const paes1 = estoques.find((e) => e.nome === 'Pães 1');
+  await chamar('POST', '/estoques-horario/dia/entrada', { data: hoje, estoqueId: diaTodo.id, produtoId: coxinha.id, quantidade: 10, origemId: 'pp-teste-1' });
+  await chamar('POST', '/estoques-horario/dia/entrada', { data: ontem, estoqueId: paes1.id, produtoId: pao.id, quantidade: 20, origemId: 'pp-teste-2' });
+  await p.setViewportSize({ width: 390, height: 800 });
+  await p.goto(api.url + '/novo/estoque-horario-dia', { waitUntil: 'load' });
+  const agora = p.locator('section', { hasText: 'Dia todo' });
+  await agora.getByText('Agora').waitFor({ timeout: 30000 });
+  ok((await agora.textContent()).includes('Saldo 10 un'), 'Na janela de agora, a loja vê o que tem saldo: ' + (await agora.textContent()));
+  await agora.getByLabel('Quanto? (un)').fill('4');
+  await agora.getByRole('button', { name: 'Puxar COXINHA' }).click();
+  await p.getByText('Puxado: 4 un de COXINHA.').waitFor({ timeout: 30000 });
+  let painel = await chamar('GET', '/estoques-horario/dia?data=' + hoje);
+  ok(painel.estoques.find((e) => e.nome === 'Dia todo').produtos[0].saldo === 6, 'A loja puxou 4: ficam 6 no estoque');
+  // Ontem: Pães 1 encerrada, a sobra contada (18 de 20) vai para Pães 2.
+  await p.getByRole('button', { name: 'Dia anterior' }).click();
+  const encerrada = p.locator('section', { hasText: 'Pães 1' });
+  await encerrada.getByText('Janela encerrada: lance a sobra').waitFor({ timeout: 30000 });
+  ok((await encerrada.textContent()).includes('vai para Pães 2'), 'A sobra de Pães 1 vai para Pães 2 (regra do estoque)');
+  await encerrada.getByLabel('Sobra contada de PÃO DE SAL (un)').fill('18');
+  await encerrada.getByRole('button', { name: 'Lançar a sobra e fechar Pães 1' }).click();
+  await p.getByText('Sobra de Pães 1 lançada.').waitFor({ timeout: 30000 });
+  painel = await chamar('GET', '/estoques-horario/dia?data=' + ontem);
+  const de = (nome) => painel.estoques.find((e) => e.nome === nome);
+  ok(de('Pães 1').fechado && de('Pães 1').produtos[0].saldo === 0 && de('Pães 2').produtos.find((x) => x.produtoId === pao.id).saldo === 18, 'Sobra lançada: Pães 1 fechada, 18 em Pães 2 (a contagem vale)');
+  for (const tema of ['luz', 'sombra']) {
+    await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
+    for (const largura of [320, 390, 1024]) {
+      await p.setViewportSize({ width: largura, height: 800 });
+      await p.goto(api.url + '/novo/estoque-horario-dia', { waitUntil: 'load' });
+      await p.locator('section', { hasText: 'Dia todo' }).waitFor({ timeout: 30000 });
+      const sobra = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(sobra <= 0, 'Sem rolagem lateral: estoque-horario-dia ' + largura + 'px ' + tema + ' (' + sobra + ')');
+    }
+  }
+  await p.setViewportSize({ width: 1024, height: 800 });
+}
+
 /* ---------- 5) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);

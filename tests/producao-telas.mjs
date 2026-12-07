@@ -80,7 +80,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   // Lugar de cada tela pela lógica do vídeo do Rodrigo (06/11), igual ao Compras
   const cardsDe = async (sub) => { await p.evaluate((x) => menuBack(3, x)(), sub); return (await p.locator('#sector-content .section-card b').allTextContents()).join('|'); };
   let c = await cardsDe('Lançamentos Produção');
-  ok(c === 'MER - Agenda de Produção|MER - Pedidos de Produção|MER - Mapa de Produção|MER - Abastecimento', 'Lançamentos Produção: agenda → pedidos → mapa → abastecimento: ' + c);
+  ok(c === 'MER - Agenda de Produção|MER - Pedidos de Produção|MER - Mapa de Produção|MER - Abastecimento|MER - Estoque de Horário do Dia', 'Lançamentos Produção: agenda → pedidos → mapa → abastecimento → estoque de horário do dia (P-76): ' + c);
   c = await cardsDe('Relatórios');
   ok(c === 'MER - Mercadorias|MER - Pedidos|MER - Produção', 'Relatórios de Mercadorias com MER - Produção: ' + c);
   c = await cardsDe('Cadastros Geral Produção');
@@ -596,6 +596,33 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(auto.ativas === 1 && auto.ordem.aprovadoPor === 'automatico' && auto.ordem.dia && auto.ordem.quantidade > 0 && auto.sugestoes === 0, 'Automático: a ordem de reposição sai sozinha, para hoje, sem sugestão: ' + JSON.stringify(auto));
   ok(auto.de_novo === 0, 'Automático: com a reposição em andamento, não repete a ordem');
   await mudarRegra(p, 'p-pao-teste', { modoEstoque: null });
+
+  // P-76: o pedido do dia de cada estoque de horário. Automático: vai direto à produção com a quantidade fixa; uma vez por dia.
+  const eh = (forma, extra = {}) => ({ estoqueId: 'eh-teste', nome: 'Pães teste', janelaInicio: '06:00', janelaFim: '09:00', forma, regraSobra: 'proximo', ativo: true, quantidadePadrao: 36, horarioLimite: null, ...extra });
+  await mudarRegra(p, 'p-pao-teste', { modelo: 'estoque_horario', modoEstoque: null, estoquesHorario: [eh('automatico')] });
+  const auto2 = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
+    SV.processarEstoquesHorario(); SV.processarEstoquesHorario();
+    const dele = P.dados.pedidos.filter((x) => x.origem === 'estoque_horario' && x.estoqueHorarioId === 'eh-teste' && x.dataEntrega === CicluzProducaoDados.hojeIso());
+    const x = dele[0];
+    return { quantos: dele.length, empresas: CicluzProducaoDados.empresas().length, status: x && x.status, janela: x && x.janelaDe + '-' + x.janelaAte, itens: x && x.itens.map((i) => i.quantidade), obs: x && x.observacao, ordens: x ? P.dados.ordens.filter((o) => o.pedidoId === x.id).length : 0 };
+  });
+  ok(auto2.quantos === 1 && auto2.janela === '06:00-09:00' && JSON.stringify(auto2.itens) === '[36]', 'Estoque automático: um pedido por dia, na janela do estoque, com a quantidade fixa: ' + JSON.stringify(auto2));
+  ok(auto2.empresas === 1 ? auto2.status === 'enviado' && auto2.ordens === 1 : auto2.status === 'rascunho' && auto2.obs.includes('não saiu sozinho'), 'Com uma unidade, vai direto à produção; com várias, fica para fazer com o motivo: ' + JSON.stringify(auto2));
+  // Manual: fica para fazer; depois do horário limite a tela só avisa.
+  await p.evaluate(() => CicluzProducaoDados.producao.transacao((d) => d.pedidos.filter((x) => x.origem === 'estoque_horario').forEach((x) => { x.status = 'cancelado'; x.dataEntrega = '2000-01-01'; })));
+  await mudarRegra(p, 'p-pao-teste', { estoquesHorario: [eh('manual', { horarioLimite: '00:00', quantidadePadrao: null })] });
+  const manual2 = await p.evaluate(() => {
+    const SV = CicluzProducaoServico; const P = CicluzProducaoDados.producao;
+    SV.processarEstoquesHorario();
+    const x = P.dados.pedidos.find((y) => y.origem === 'estoque_horario' && y.dataEntrega === CicluzProducaoDados.hojeIso());
+    return { status: x && x.status, limite: x && x.horarioLimite, passou: x ? SV.passouDoLimite(x) : null };
+  });
+  ok(manual2.status === 'rascunho' && manual2.limite === '00:00' && manual2.passou === true, 'Estoque manual: o pedido fica para fazer e, depois do horário limite, a tela avisa (não trava): ' + JSON.stringify(manual2));
+  await p.evaluate(() => CicluzProducao.abrir('pedidos'));
+  ok((await p.locator('#producao-pedidos').textContent()).includes('passou do horário limite (00:00)'), 'A lista dos pedidos mostra o aviso do horário limite');
+  await p.evaluate(() => CicluzProducaoDados.producao.transacao((d) => d.pedidos.filter((x) => x.origem === 'estoque_horario').forEach((x) => { x.status = 'cancelado'; x.dataEntrega = '2000-01-01'; })));
+  await mudarRegra(p, 'p-pao-teste', { modelo: 'estoque', estoquesHorario: [] });
 
   // Relatórios
   await p.evaluate(() => CicluzProducao.abrir('relatorios'));
