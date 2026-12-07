@@ -68,6 +68,16 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
     expect([depois.dados.estoqueMin, depois.dados.estoqueMax, depois.descricao]).toEqual([60, 300, "PÃO DE SAL UN"]);
   });
 
+  it("E1.13: quanto cabe em un ou kg por utensílio; o pedido sai na unidade do utensílio do mínimo", async () => {
+    const { chamar, assa } = await cozinha();
+    const r = await chamar("POST", "/fichas", paoDeSal(assa.id, { nome: "Massa crua", utensilios: [{ utensilioId: "bem-6060", quantidade: 2.5, unidade: "kg" }], minimo: 2.5, maximo: null }));
+    expect(r.statusCode).toBe(201);
+    const f = r.json().data;
+    expect([f.ficha.utensilios[0].unidade, f.ficha.unidade]).toEqual(["kg", "kg"]);
+    const resumo = (await chamar("GET", "/fichas/resumo")).json().data;
+    expect(resumo.find((x: { produtoId: string }) => x.produtoId === f.produto.id).unidade).toBe("kg");
+  });
+
   it("trocar final por base com local de venda pede para tirar antes", async () => {
     const { chamar, assa } = await cozinha();
     const f = (await chamar("POST", "/fichas", paoDeSal(assa.id, semEstoque))).json().data;

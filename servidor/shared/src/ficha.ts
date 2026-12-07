@@ -41,12 +41,16 @@ export const fichaEtapa1Schema = z
     processoId: id.nullable().default(null), // E1.10
     montagem: z.boolean().default(false), // sem equipamento (P-72 resposta 2)
     equipamentoId: id.nullable().default(null), // E1.11 — equipamento principal
-    utensilios: z.array(z.object({ utensilioId: id, quantidade: positivo("Quantidade no utensílio") })).max(30).default([]), // E1.12/E1.13
+    // E1.12/E1.13: quanto cabe em cada utensílio, em un ou kg POR utensílio (documento da Ficha). A unidade do pedido é a do utensílio do mínimo.
+    utensilios: z
+      .array(z.object({ utensilioId: id, quantidade: positivo("Quantidade no utensílio"), unidade: z.enum(UNIDADES_FICHA).default("un") }))
+      .max(30)
+      .default([]),
     capacidadeHora: positivo("Capacidade por hora").nullable().default(null), // E1.14 (contínuo)
     baseDoEstoque: z.boolean().nullable().default(null), // montado: a base com equipamento vem do estoque?
     baseProdutoId: id.nullable().default(null), // montado: base feita na hora (herda o ciclo dela)
     // Bloco C — Quantidade do pedido
-    unidade: z.enum(UNIDADES_FICHA).default("un"),
+    unidade: z.enum(UNIDADES_FICHA).default("un"), // por ciclo: a do utensílio do mínimo (o servidor confere); contínuo: a da capacidade por hora
     minimo: positivo("Pedido mínimo").nullable().default(null), // E1.20
     utensilioPadraoId: id.nullable().default(null), // E1.20
     multiplo: z.boolean().default(true), // E1.21

@@ -87,7 +87,7 @@ ok(lista.includes('06:00–09:00 · Automático (pedido fixo diário) · sobra: 
 /* ---------- 3) Ficha: o produto escolhe os estoques de horário (E1.32) ---------- */
 await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(pao.id), { waitUntil: 'load' });
 await p.locator('.etapas').waitFor({ timeout: 30000 });
-for (let i = 0; i < 3; i++) await p.getByRole('button', { name: 'Avançar' }).click();
+await p.getByRole('button', { name: 'Avançar' }).click(); // a Etapa 1 é uma tela só (call de 04/12): Avançar vai ao estoque
 await p.getByText('Estoque por horário', { exact: true }).click();
 await p.getByLabel(/Pães 1 · 06:00–09:00/).check();
 await p.getByLabel(/Pães 2 · 09:00–12:00/).check();

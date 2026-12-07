@@ -295,6 +295,13 @@
       "when": 1796617192484,
       "tag": "0041_dp_uniformes",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796652163110,
+      "tag": "0042_produtos_utensilios_unidade",
+      "breakpoints": true
     }
   ]
 }

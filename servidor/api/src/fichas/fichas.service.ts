@@ -141,6 +141,8 @@ function regraConferida(f: FichaEtapa1, op: OpcoesFicha): Omit<NovaRegra, "empre
       const doEquipamento = new Set(eq.utensilios.map((u) => u.id));
       if (f.utensilios.some((u) => !doEquipamento.has(u.utensilioId))) throw invalido("Um dos utensílios não é deste equipamento.", "utensilios");
       const padrao = f.utensilios.find((u) => u.utensilioId === f.utensilioPadraoId);
+      // E1.13 por utensílio: o pedido sai na unidade do utensílio do mínimo.
+      if (padrao) unidade = padrao.unidade;
       // E1.20: o mínimo é o que cabe em 1 utensílio escolhido.
       if (!padrao || Math.abs(padrao.quantidade - (f.minimo ?? 0)) > 1e-9) throw invalido("O pedido mínimo é o que cabe em um dos utensílios escolhidos.", "minimo");
     } else {
@@ -202,7 +204,7 @@ export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
   const id = await banco.transaction(async (tx) => {
     const grupoId = await grupoDoPapel(tx, empresaId, f.papel);
     const nome = nomeDoProduto(f.nome);
-    const medida = f.unidade === "kg" ? "KG" : "UN";
+    const medida = regra.unidade === "kg" ? "KG" : "UN";
     // Medida base do cadastro geral pela unidade da Ficha (un → UN, kg → KG); muda no cadastro do produto, se precisar. "unidade" é a
     // de estoque, a que a Produção lê (sem ela, a ordem da massa do base nunca saía).
     const dados = { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax, unidadeIndividual: medida, quantidadeIndividual: 0, unidade: medida, criadoEm: new Date().toISOString() };
@@ -297,7 +299,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
 /* ---------- Ler ---------- */
 function fichaDe(
   p: { nome: string; marca: string | null; status: string; papelProducao: string | null; dados: unknown },
-  r: { regra: LinhaRegra; utensilios: { utensilioId: string; quantidade: string }[] } | null,
+  r: { regra: LinhaRegra; utensilios: { utensilioId: string; quantidade: string; unidade: string }[] } | null,
   estoques: FichaEtapa1["estoquesHorario"] = []
 ): FichaEtapa1 {
   const dados = (p.dados ?? {}) as Record<string, unknown>;
@@ -312,7 +314,7 @@ function fichaDe(
     processoId: regra?.processoId ?? null,
     montagem: Boolean(regra && !regra.equipamentoId && regra.baseDoEstoque != null),
     equipamentoId: regra?.equipamentoId ?? null,
-    utensilios: (r?.utensilios ?? []).map((u) => ({ utensilioId: u.utensilioId, quantidade: Number(u.quantidade) })),
+    utensilios: (r?.utensilios ?? []).map((u) => ({ utensilioId: u.utensilioId, quantidade: Number(u.quantidade), unidade: (u.unidade === "kg" ? "kg" : "un") as UnidadeFicha })),
     capacidadeHora: numeroOuNulo(regra?.capacidadeHora ?? null),
     baseDoEstoque: regra?.baseDoEstoque ?? null,
     baseProdutoId: regra?.baseProdutoId ?? null,

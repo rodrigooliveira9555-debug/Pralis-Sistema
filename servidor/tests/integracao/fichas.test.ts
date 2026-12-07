@@ -57,7 +57,7 @@ describe("Ficha do Produto, Etapa 1", () => {
     const f = r.json().data;
     expect([f.produto.nome, f.produto.papel, f.produto.situacaoFicha, f.versaoRegra]).toEqual(["PÃO DE SAL", "final", "pendente", 1]);
     expect(f.ficha.marca).toBeNull();
-    expect(f.ficha.utensilios).toEqual([{ utensilioId: "bem-6060", quantidade: 30 }, { utensilioId: "bem-7030", quantidade: 15 }]);
+    expect(f.ficha.utensilios).toEqual([{ utensilioId: "bem-6060", quantidade: 30, unidade: "un" }, { utensilioId: "bem-7030", quantidade: 15, unidade: "un" }]);
     expect([f.ficha.minimo, f.ficha.maximo, f.ficha.modoEstoque, f.ficha.estoqueMin]).toEqual([30, 600, "automatico", 60]);
     const produto = (await chamar(cookie, "GET", `/produtos/item/${f.produto.id}`)).json().data;
     expect([produto.origem, produto.grupoId, produto.tipo, produto.liberadoCompra, produto.dados.estoqueMax]).toEqual(["fabricado", "g10", "transformacao", false, 300]);
