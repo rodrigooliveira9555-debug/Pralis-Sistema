@@ -48,6 +48,8 @@
       date: x.data || '', time: x.hora || '', scheduleStatus: AGENDA[x.agenda], result: RESULTADO[x.resultado],
       referrer: { name: d.encaminhador.nome, date: d.encaminhador.data },
       ...(d.preparadoEm ? { preparedAt: d.preparadoEm } : {}), ...(d.aso ? { aso: asoDoServidor(d.aso) } : {}),
+      // Bloco 06: vencimento calculado pelo servidor (data do ASO ou APTO + periodicidade do cargo); só leitura.
+      dueAt: x.venceEm || '',
       createdAt: x.criadoEm, updatedAt: x.atualizadoEm,
     };
   }
@@ -114,5 +116,15 @@
     return r.ok ? { dados: r.data } : { erro: r.erro };
   }
 
-  window.CicluzAdmissaoApi = { exameDoServidor, exameParaServidor, periodoDoServidor, lerExames, gravarExame, excluirExame, gravarPeriodo, decidirPeriodo, lerChecklist, gravarItemChecklist };
+  // ---------- Exames por cargo (bloco 06) ----------
+  async function lerExamesCargo() {
+    const r = await pedir('GET', 'exames-cargo');
+    return r.ok && r.data ? r.data : { erro: r.status === 403 ? 'Só quem edita pessoas vê os exames por cargo.' : r.erro };
+  }
+  async function gravarExamesCargo(chave, corpo) {
+    const r = await pedir('PUT', 'exames-cargo/' + encodeURIComponent(chave), corpo);
+    return r.ok ? { dados: r.data } : { erro: r.erro };
+  }
+
+  window.CicluzAdmissaoApi = { exameDoServidor, exameParaServidor, periodoDoServidor, lerExames, gravarExame, excluirExame, gravarPeriodo, decidirPeriodo, lerChecklist, gravarItemChecklist, lerExamesCargo, gravarExamesCargo };
 })();
