@@ -1,6 +1,7 @@
 // Gera as cópias para o site das regras das telas do DP que leem do servidor, a partir da fonte única em servidor/shared:
 //   dist/dp/parametros-regras.js (window.CicluzParametrosDpRegras) ← shared/src/dp/parametros-definicoes.ts
 //   dist/dp/lotacao-regras.js    (window.CicluzLotacaoRegras)      ← shared/src/dp/lotacao.ts
+//   dist/dp/uniformes-saldo-regras.js (window.CicluzUniformStock) ← shared/src/dp/uniformes-saldo.ts
 //   node servidor/scripts/gerar-regras-dp.mjs            → grava os arquivos
 //   node servidor/scripts/gerar-regras-dp.mjs --conferir → sai com erro se algum estiver diferente da fonte
 // O teste "arquivos gerados iguais à fonte" (dp-telas-site.test.ts) roda o --conferir.
@@ -28,6 +29,12 @@ export const ALVOS = [
     destino: "dist/dp/exames-vencimento-regras.js",
     global: "CicluzExamesVencimentoRegras",
     descricao: "Exames ocupacionais: vencimento do periódico (ASO ou periodicidade do cargo) e situação do aviso."
+  },
+  {
+    fonte: "servidor/shared/src/dp/uniformes-saldo.ts",
+    destino: "dist/dp/uniformes-saldo-regras.js",
+    global: "CicluzUniformStock",
+    descricao: "Uniformes: saldo do estoque, o que a pessoa tem, devolução e a conferência de cada lançamento (bloco 07a)."
   }
 ];
 
