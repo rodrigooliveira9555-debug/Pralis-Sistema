@@ -123,7 +123,7 @@ export async function assuntosDefasados(empresaId: string): Promise<Projetor[]> 
   const versaoAtual = new Map(documentosAtuais.map((doc) => [doc.chave, doc.versao]));
   return PROJETORES.filter((projetor) => {
     const registrada = registradas.find((r) => r.assunto === projetor.assunto);
-    if (!registrada) return projetor.chaves.some((chave) => versaoAtual.has(chave));
+    if (!registrada) return projetor.semDocumento === true || projetor.chaves.some((chave) => versaoAtual.has(chave));
     if (registrada.versaoRegra !== projetor.versaoRegra) return true;
     return projetor.chaves.some((chave) => (registrada.versoes[chave] ?? 0) !== (versaoAtual.get(chave) ?? 0));
   });
