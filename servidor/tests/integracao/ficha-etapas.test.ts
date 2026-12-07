@@ -133,8 +133,8 @@ describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de pr
     const { admin, chamar } = await loja();
     const { pool } = await import("../../api/src/banco/conexao.ts");
     await pool.query(`INSERT INTO agenda_estado (empresa_id) VALUES ($1)`, [admin.empresaId]); // a Agenda da empresa já está no servidor
-    // O dia da Agenda é o de Brasília (horaLocal no servidor); com o dia da máquina, a CI (UTC) falhava depois das 21h.
-    const iso = diaNegocio(new Date());
+    const hoje = new Date();
+    const iso = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0") + "-" + String(hoje.getDate()).padStart(2, "0");
     const agendada = { ...PROMO, agendada: true, dataInicio: iso, horaInicio: "08:00", horaFim: "10:00", repeticao: { tipo: "diaria", intervalo: 1 } };
     const novo = { nome: "CAFÉ", descricao: "CAFÉ", tipo: "revenda", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g3", dados: { promocoes: [agendada] } };
     const r = await chamar("POST", "/produtos", novo);
