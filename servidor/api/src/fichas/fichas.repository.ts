@@ -113,7 +113,7 @@ export async function recalcularSituacaoFicha(tx: TransacaoBanco, empresaId: str
 export async function regrasDaEmpresa(empresaId: string) {
   const [regras, utensilios] = await Promise.all([
     banco
-      .select({ produto: { id: produtos.id, nome: produtos.nome, papel: produtos.papelProducao, situacao: produtos.situacaoFicha, status: produtos.status }, regra: produtosRegraPedido })
+      .select({ produto: { id: produtos.id, nome: produtos.nome, papel: produtos.papelProducao, situacao: produtos.situacaoFicha, status: produtos.status, setorResponsavelId: produtos.setorResponsavelId }, regra: produtosRegraPedido })
       .from(produtosRegraPedido)
       .innerJoin(produtos, and(eq(produtos.empresaId, produtosRegraPedido.empresaId), eq(produtos.id, produtosRegraPedido.produtoId)))
       .where(and(eq(produtosRegraPedido.empresaId, empresaId), eq(produtos.origem, "fabricado"))),

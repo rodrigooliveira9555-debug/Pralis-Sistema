@@ -45,7 +45,7 @@ import {
   type NovaRegra
 } from "./fichas.repository.ts";
 import { extrasDaEmpresa, gravarEstoquesDaFicha } from "./producao-produto.service.ts";
-import { estoquesDosProdutos, localExiste } from "./producao-produto.repository.ts";
+import { estoquesDosProdutos, localExiste, nomesDeLocais } from "./producao-produto.repository.ts";
 
 // Ficha do Produto de Produção — Etapa 1 (passo 4). O produto fabricado NASCE aqui (RN01): o produto entra no cadastro geral com
 // a origem "fabricado", o papel (final ou base) e a ficha PENDENTE (RN02: só gera ordem com a ficha completa, Etapa 5), no grupo
@@ -178,6 +178,7 @@ function regraConferida(f: FichaEtapa1, op: OpcoesFicha): Omit<NovaRegra, "empre
     capacidadeHora: f.montagem || f.capacidadeHora == null || op.equipamentos.find((e) => e.id === f.equipamentoId)?.modo !== "continuo" ? null : String(f.capacidadeHora),
     modelo: f.papel === "final" ? f.modelo : null,
     modoEstoque: f.papel === "final" && f.modelo === "estoque" ? f.modoEstoque : null,
+    pedidoLoja: f.papel === "final" && f.modelo === "estoque" && f.pedidoLoja != null ? String(f.pedidoLoja) : null,
     janelaInicio: f.janelaInicio,
     janelaFim: f.janelaFim,
     horarioLimite: f.horarioLimite
@@ -350,6 +351,7 @@ function fichaDe(
     maximo: numeroOuNulo(regra?.maximo ?? null),
     modelo: (regra?.modelo ?? null) as FichaEtapa1["modelo"],
     modoEstoque: (regra?.modoEstoque ?? null) as FichaEtapa1["modoEstoque"],
+    pedidoLoja: numeroOuNulo(regra?.pedidoLoja ?? null),
     estoqueMin: num(dados["estoqueMin"]),
     estoqueMax: num(dados["estoqueMax"]),
     janelaInicio: horaCurta(regra?.janelaInicio ?? null),
@@ -379,7 +381,7 @@ export async function obter(perfil: PerfilSessao, produtoId: string): Promise<Fi
 export async function resumo(perfil: PerfilSessao): Promise<RegraDoResumo[]> {
   exigirVer(perfil);
   const empresaId = perfil.empresa.id;
-  const [{ regras, utensilios }, bens, extras] = await Promise.all([regrasDaEmpresa(empresaId), listarBens(empresaId), extrasDaEmpresa(empresaId)]);
+  const [{ regras, utensilios }, bens, extras, nomesDosLocais] = await Promise.all([regrasDaEmpresa(empresaId), listarBens(empresaId), extrasDaEmpresa(empresaId), nomesDeLocais(empresaId)]);
   const paraFicha = bens.map((x) => ({ id: x.bem.id, dados: (x.bem.dados ?? {}) as Record<string, unknown> }));
   const regraDe = new Map(regras.map((x) => [x.produto.id, x.regra]));
   return regras.map(({ produto, regra: propria }): RegraDoResumo => {
@@ -408,6 +410,9 @@ export async function resumo(perfil: PerfilSessao): Promise<RegraDoResumo[]> {
       capacidadeHora: numeroOuNulo(regra.capacidadeHora),
       modelo: regra.modelo as RegraDoResumo["modelo"],
       modoEstoque: regra.modoEstoque as RegraDoResumo["modoEstoque"],
+      pedidoLoja: numeroOuNulo(regra.pedidoLoja),
+      setorResponsavelId: produto.setorResponsavelId,
+      setorResponsavelNome: produto.setorResponsavelId ? (nomesDosLocais.get(produto.setorResponsavelId) ?? null) : null,
       producao: extras.porProduto.get(produto.id)?.producao ?? null,
       versaoProducao: extras.porProduto.get(produto.id)?.versao ?? null,
       estoquesHorario: extras.estoquesPorProduto.get(produto.id) ?? []

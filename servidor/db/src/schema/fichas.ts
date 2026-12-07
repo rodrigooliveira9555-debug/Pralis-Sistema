@@ -23,6 +23,8 @@ export const produtosRegraPedido = pgTable(
     capacidadeHora: numeric("capacidade_hora", { precision: 12, scale: 3 }), // E1.14 contínuo
     modelo: text("modelo"), // E1.30 (null no produto base)
     modoEstoque: text("modo_estoque"),
+    // P-76 (call de 04/12): de quanto em quanto a loja pede ao estoque (null = de 1 em 1). O estoque pede à produção pela regra da Ficha.
+    pedidoLoja: numeric("pedido_loja", { precision: 12, scale: 3 }),
     janelaInicio: time("janela_inicio"), // E1.33
     janelaFim: time("janela_fim"),
     horarioLimite: time("horario_limite"), // E1.34 manual enquanto a ficha não tem o tempo de processo
@@ -43,6 +45,7 @@ export const produtosRegraPedido = pgTable(
     check("produtos_regra_pedido_capacidade_check", sql`${t.capacidadeHora} is null or ${t.capacidadeHora} > 0`),
     check("produtos_regra_pedido_modelo_check", sql`${t.modelo} is null or ${t.modelo} in ('estoque', 'direto', 'estoque_horario')`),
     check("produtos_regra_pedido_modo_check", sql`${t.modoEstoque} is null or ${t.modoEstoque} in ('automatico', 'semiautomatico', 'manual')`),
+    check("produtos_regra_pedido_pedido_loja_check", sql`${t.pedidoLoja} is null or ${t.pedidoLoja} > 0`),
     check("produtos_regra_pedido_janela_check", sql`${t.janelaInicio} is null or ${t.janelaFim} is null or ${t.janelaFim} > ${t.janelaInicio}`)
   ]
 );
