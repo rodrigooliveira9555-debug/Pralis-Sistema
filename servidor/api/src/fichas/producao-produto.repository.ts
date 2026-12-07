@@ -64,6 +64,11 @@ export async function documento(empresaId: string, chave: string, executor: Exec
   if (!l) return null;
   try { return JSON.parse(l.valor) as unknown; } catch { return null; }
 }
+/** Nome de cada local da árvore de áreas e setores (para dizer de qual setor é o aval). */
+export async function nomesDeLocais(empresaId: string): Promise<Map<string, string>> {
+  const linhas = await banco.select({ id: locais.id, nome: locais.nome }).from(locais).where(eq(locais.empresaId, empresaId));
+  return new Map(linhas.map((l) => [l.id, l.nome]));
+}
 export async function localExiste(empresaId: string, id: string) {
   const [l] = await banco.select({ id: locais.id }).from(locais).where(and(eq(locais.empresaId, empresaId), eq(locais.id, id))).limit(1);
   return Boolean(l);

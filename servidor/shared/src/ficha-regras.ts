@@ -125,6 +125,15 @@ export function arredondarAoPedido(quantidade: number, r: RegraDePedido | null |
   if (r.maximo != null && q > r.maximo + 1e-9) q = p ? Math.floor(r.maximo / p + 1e-9) * p : r.maximo;
   return Math.round(q * 1000) / 1000;
 }
+/**
+ * P-76 (call de 04/12/2026): duas regras de pedido. No "pede ao estoque", a loja pede ao estoque de N em N (pedidoLoja; vazio = de 1
+ * em 1), sem o máximo da produção; o estoque pede à produção pela regra da Ficha (ex.: 1 assadeira de 30). Nos outros modelos, a loja
+ * pede direto pela regra da Ficha.
+ */
+export function regraDaLoja<R extends RegraDePedido & { modelo?: string | null; pedidoLoja?: number | null; utensilioPadraoId?: string | null }>(r: R): R {
+  if (r.modelo !== "estoque") return r;
+  return { ...r, minimo: r.pedidoLoja != null && r.pedidoLoja > 0 ? r.pedidoLoja : 1, multiplo: true, maximo: null, utensilioPadraoId: null };
+}
 /* ---------- Etapas 2 a 4 no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
 type ProdutoParaEtapas = { tipo?: string | null; origem?: string | null; papelProducao?: string | null };
 /** O produto nasceu (ou foi migrado) na Ficha: os campos da Etapa 1 só mudam lá. */

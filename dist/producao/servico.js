@@ -7,7 +7,8 @@
  *
  * Estoque (decisões do Zé, 05/11/2026): usa o saldo do produto no Compras. Produto com estoque: o pedido
  * sai do estoque livre e só o que falta vira ordem; a ordem pronta entra no saldo; o abastecimento sai dele.
- * Toda ordem pronta baixa os ingredientes da ficha. Abaixo do mínimo, a reposição é SUGESTÃO para aprovar.
+ * Toda ordem pronta baixa os ingredientes da ficha. Abaixo do mínimo, a reposição segue o modo da Ficha (P-76): automático (a ordem sai
+ * sozinha), semiautomático (sugestão que espera o aval) ou manual (sem sugestão).
  */
 (function () {
   'use strict';
@@ -344,7 +345,7 @@
       const motivo = motivoSemPedido(id);
       if (motivo) return motivo;
       const q = a.quantidades && a.quantidades[id];
-      if (q != null) { const m = D.validarQuantidade(q, S.regra(id)); if (m) return S.nomeProduto(id) + ': ' + m; }
+      if (q != null) { const m = D.validarQuantidade(q, D.regraDaLoja(S.regra(id))); if (m) return S.nomeProduto(id) + ': ' + m; }
     }
     return '';
   }
@@ -462,7 +463,8 @@
       const motivo = motivoSemPedido(i.produtoId);
       if (motivo) return { erro: motivo };
       const r = S.regra(i.produtoId);
-      const m = D.validarQuantidade(i.quantidade, r);
+      // P-76: a loja pede pela regra dela (no "pede ao estoque", de N em N); o que falta produzir segue a regra da Ficha (aProduzir).
+      const m = D.validarQuantidade(i.quantidade, D.regraDaLoja(r));
       if (m) return { erro: S.nomeProduto(i.produtoId) + ': ' + m };
       const c = S.config(i.produtoId) || {};
       const modelo = modeloDe(i.produtoId, unidadeId);
@@ -664,20 +666,39 @@
     }
   }
 
-  /* =================== Reposição (sugestão para aprovar, decisão do Zé 05/11) =================== */
-  function emReposicao(produtoId) {
-    return P.dados.ordens.filter((o) => o.origem === 'reposicao' && o.produtoId === produtoId && o.status !== 'cancelada' && !o.estoqueLancado).reduce((s, o) => s + o.quantidade, 0);
+  /* =================== Reposição (P-76, resposta 9: automático, semiautomático ou manual, pela Ficha) =================== */
+  function emReposicao(produtoId, d = P.dados) {
+    return d.ordens.filter((o) => o.origem === 'reposicao' && o.produtoId === produtoId && o.status !== 'cancelada' && !o.estoqueLancado).reduce((s, o) => s + o.quantidade, 0);
   }
   /**
-   * Produtos finais com estoque (Ficha: modelo "estoque") abaixo do mínimo, contando o livre e o que já está em reposição. Só os que podem
-   * ser pedidos (ficha completa, RN02). O produto base não entra: a quantidade dele vem dos pedidos dos finais (P-72 resposta 1).
+   * Produtos finais com estoque (Ficha: modelo "estoque") abaixo do mínimo, contando o livre e o que já está em reposição, no modo pedido
+   * (D.reposicaoDoModo). Só os que podem ser pedidos (ficha completa, RN02). O produto base não entra: a quantidade dele vem dos pedidos
+   * dos finais (P-72 resposta 1). Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
    */
-  function sugestoesReposicao() {
-    // Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
-    return S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && !motivoSemPedido(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
+  function abaixoDoMinimo(modo) {
+    return S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && D.reposicaoDoModo(r) === modo && !motivoSemPedido(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
       const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
-      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p) };
+      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p), setor: r.setorResponsavelNome || '' };
     }).filter((x) => x.quantidade > 0);
+  }
+  /** Semiautomático (e o produto sem o modo escolhido): a sugestão espera o aval. O manual não tem sugestão. */
+  const sugestoesReposicao = () => abaixoDoMinimo('aval');
+  /**
+   * Automático: abaixo do mínimo, a ordem de reposição sai sozinha, para hoje, na janela sugerida (daqui a 1 hora, por 3 horas). Roda ao
+   * abrir os Pedidos e o Mapa de produção e depois do abastecimento (quando o estoque baixa). Outro aparelho que já repôs não repete: o
+   * que está em reposição é conferido de novo dentro da gravação.
+   */
+  function reporAutomatico() {
+    const lista = abaixoDoMinimo('automatica').filter((x) => S.fichaPadrao(x.produtoId));
+    if (!lista.length) return 0;
+    const j = D.janelaSugerida(new Date(), 3);
+    let criadas = 0;
+    const ok = P.transacao((d) => lista.forEach((x) => {
+      if (emReposicao(x.produtoId, d) > emReposicao(x.produtoId)) return;
+      criarOrdem(d, { origem: 'reposicao', produtoId: x.produtoId, quantidade: x.quantidade, dataEntrega: S.hojeIso(), janelaDe: j.de, janelaAte: j.ate, aprovadoPor: 'automatico' });
+      criadas++;
+    }));
+    return ok ? criadas : 0;
   }
   function aprovarReposicao({ produtoId, quantidade, dataEntrega, janelaDe, janelaAte, responsavelId }) {
     const motivo = motivoSemPedido(produtoId);
@@ -731,7 +752,7 @@
       x.status = naLoja ? 'conferencia_loja' : 'abastecido';
       resultado = x.status;
       x.eventos.push({ tipo: 'abastecido', em: S.agoraIso(), por: conferenteId || null });
-    }) ? { ok: true, status: resultado } : erro(NAO_SALVOU);
+    }) ? (reporAutomatico(), { ok: true, status: resultado }) : erro(NAO_SALVOU);
   }
   /** Conferência em 2 etapas: a loja confere o que chegou. */
   function conferirNaLoja(pedidoId, recebidos, conferenteId) {
@@ -920,6 +941,6 @@
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
     marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),
     conferenciaDoPedido, abastecer: contar('producao:abastecer', abastecer), conferirNaLoja: contar('producao:conferir-loja', conferirNaLoja), fecharFolha,
-    estoqueLivre, lancarEstoque, sugestoesReposicao, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
+    estoqueLivre, lancarEstoque, sugestoesReposicao, reporAutomatico, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
   };
 })();

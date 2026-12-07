@@ -23,7 +23,7 @@ import { EscolhaNaArvore, nosDaArvoreDeLocais, type NoArvore } from "../componen
 import { Campo, EscolhaUnica, escreverNumero, Interruptor, lerNumero } from "../componentes/Campos";
 import { reduzirFoto } from "../componentes/foto";
 import { Tela } from "../moldura/Tela";
-import { irPara, LISTA_FABRICADOS, TELA_FICHA_TECNICA, TELA_PATRIMONIO } from "../navegacao";
+import { irPara, LISTA_FABRICADOS, TELA_AGENDA_PRODUCAO, TELA_FICHA_TECNICA, TELA_PATRIMONIO } from "../navegacao";
 
 // Ficha do Produto de Produção — Etapa 1 (documento do Rodrigo, seção 8.1, e respostas da P-72). Uma pergunta por bloco, na ordem:
 // A Identidade · B Como fica pronto · C Quantidade do pedido · D Modelo de pedido e tempo (só o produto final).
@@ -55,6 +55,7 @@ type Rascunho = {
   modoEstoque: ModoEstoque | null;
   estoqueMin: string;
   estoqueMax: string;
+  pedidoLoja: string; // P-76: de quanto em quanto a loja pede ao estoque (vazio = de 1 em 1)
   todoDia: boolean;
   janelaInicio: string;
   janelaFim: string;
@@ -89,6 +90,7 @@ const vazio = (marca: string): Rascunho => ({
   modoEstoque: null,
   estoqueMin: "",
   estoqueMax: "",
+  pedidoLoja: "",
   todoDia: true,
   janelaInicio: "",
   janelaFim: "",
@@ -123,6 +125,7 @@ function deFicha(f: FichaEtapa1): Rascunho {
     modoEstoque: f.modoEstoque,
     estoqueMin: escreverNumero(f.estoqueMin),
     estoqueMax: escreverNumero(f.estoqueMax),
+    pedidoLoja: escreverNumero(f.pedidoLoja),
     todoDia: !f.janelaInicio,
     janelaInicio: f.janelaInicio ?? "",
     janelaFim: f.janelaFim ?? "",
@@ -189,6 +192,7 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
     modoEstoque: final && r.modelo === "estoque" ? r.modoEstoque : null,
     estoqueMin: final && r.modelo === "estoque" ? lerNumero(r.estoqueMin) : null,
     estoqueMax: final && r.modelo === "estoque" ? lerNumero(r.estoqueMax) : null,
+    pedidoLoja: final && r.modelo === "estoque" ? lerNumero(r.pedidoLoja) : null,
     janelaInicio: final && r.modelo === "direto" && !r.todoDia ? r.janelaInicio || null : null,
     janelaFim: final && r.modelo === "direto" && !r.todoDia ? r.janelaFim || null : null,
     horarioLimite: final && r.modelo === "direto" ? r.horarioLimite || null : null,
@@ -228,6 +232,7 @@ const ETAPA_DO_CAMPO: Record<string, number> = {
   modoEstoque: 1,
   estoqueMin: 1,
   estoqueMax: 1,
+  pedidoLoja: 1,
   janelaInicio: 1,
   janelaFim: 1,
   horarioLimite: 1,
@@ -1030,7 +1035,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                   {
                     valor: "semiautomatico",
                     titulo: "Semiautomático",
-                    detalhe: "A ordem é gerada e espera o aval do responsável",
+                    detalhe: "A ordem é gerada e espera o aval do responsável do setor",
                   },
                   { valor: "manual", titulo: "Manual", detalhe: "Alguém pede" },
                 ]}
@@ -1057,6 +1062,21 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                   )}
                 </Campo>
               </div>
+              <Campo
+                rotulo={`De quanto em quanto a loja pede ao estoque? (${unidadePedido})`}
+                aviso={aviso("pedidoLoja")}
+                dica={`Vazio: de 1 em 1. O estoque pede à produção pelo pedido mínimo acima${minimoAtual ? ` (${escreverNumero(minimoAtual)} ${unidadePedido})` : ""}.`}
+              >
+                {(p) => (
+                  <input
+                    {...p}
+                    inputMode="decimal"
+                    placeholder="1"
+                    value={r.pedidoLoja}
+                    onChange={(e) => mudar("pedidoLoja", e.target.value)}
+                  />
+                )}
+              </Campo>
             </>
           ) : null}
           {r.modelo === "estoque_horario" ? (
@@ -1160,6 +1180,13 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           ) : null}
           {r.modelo === "direto" ? (
             <>
+              <p className="texto-suave">
+                O pedido que se repete (todo dia, toda semana) é agendado em{" "}
+                <a className="link" href={TELA_AGENDA_PRODUCAO}>
+                  MER - Agenda de Produção
+                </a>
+                : na hora marcada ele vira pedido e tarefa na Agenda de quem pede.
+              </p>
               <Interruptor
                 rotulo="Atende da abertura ao fechamento da loja?"
                 ligado={r.todoDia}

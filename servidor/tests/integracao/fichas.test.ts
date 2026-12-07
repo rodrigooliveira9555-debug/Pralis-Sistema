@@ -147,7 +147,7 @@ describe("Ficha do Produto, Etapa 1", () => {
     expect(resumo).toEqual([{
       produtoId: f.produto.id, nome: "PÃO DE SAL", papel: "final", situacaoFicha: "pendente", montagem: false, baseDoEstoque: null, baseProdutoId: null,
       equipamentoId: "bem-forno", unidade: "un", minimo: 30, multiplo: true, maximo: 600, utensilioPadraoId: "bem-6060", porUtensilio: 30,
-      utensiliosPorCiclo: 8, capacidadeHora: null, modelo: "estoque", modoEstoque: "automatico", producao: null, versaoProducao: null, estoquesHorario: []
+      utensiliosPorCiclo: 8, capacidadeHora: null, modelo: "estoque", modoEstoque: "automatico", pedidoLoja: null, setorResponsavelId: null, setorResponsavelNome: null, producao: null, versaoProducao: null, estoquesHorario: []
     }]);
   });
 

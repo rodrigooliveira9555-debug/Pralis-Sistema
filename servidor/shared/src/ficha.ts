@@ -70,6 +70,8 @@ export const fichaEtapa1Schema = z
     // P-76 (resposta 9 e call de 04/12): o setor (árvore de áreas e setores) que responde pelo pedido: dá o aval no semiautomático e pede
     // no manual. O cargo entra quando houver a Gestão de Pessoas. É o mesmo "setor responsável" do cadastro do produto.
     setorResponsavelId: id.nullable().default(null),
+    // P-76 (call de 04/12): no "pede ao estoque", de quanto em quanto a loja pede ao estoque (null = de 1 em 1).
+    pedidoLoja: positivo("Pedido da loja").nullable().default(null),
     estoqueMin: z.number().finite().nonnegative().nullable().default(null), // E1.31 (o mesmo do produto, fonte única)
     estoqueMax: z.number().finite().nonnegative().nullable().default(null),
     janelaInicio: hora.nullable().default(null), // E1.33 (vazio = da abertura ao fechamento)
@@ -98,6 +100,7 @@ export const fichaEtapa1Schema = z
     if (f.papel === "final" && !f.modelo) erro("modelo", "Escolha como a loja recebe este produto");
     if (f.modelo === "estoque" && !f.modoEstoque) erro("modoEstoque", "Escolha como sai o pedido ao estoque");
     if (f.modelo !== "estoque" && f.modoEstoque) erro("modoEstoque", "O modo só vale para o pedido ao estoque");
+    if (f.modelo !== "estoque" && f.pedidoLoja != null) erro("pedidoLoja", "O pedido da loja ao estoque só vale para o pedido ao estoque");
     if (f.estoqueMin != null && f.estoqueMax != null && f.estoqueMin >= f.estoqueMax) erro("estoqueMax", "O estoque mínimo deve ser menor que o máximo");
     if ((f.janelaInicio == null) !== (f.janelaFim == null)) erro("janelaFim", "Informe o início e o fim da janela, ou deixe os dois vazios");
     if (f.janelaInicio && f.janelaFim && f.janelaFim <= f.janelaInicio) erro("janelaFim", "O fim da janela deve ser depois do início");
@@ -179,6 +182,11 @@ export type RegraDoResumo = {
   capacidadeHora: number | null;
   modelo: ModeloPedido | null;
   modoEstoque: ModoEstoque | null;
+  /** P-76: no "pede ao estoque", de quanto em quanto a loja pede ao estoque (null = de 1 em 1). */
+  pedidoLoja: number | null;
+  /** P-76: o setor que responde pelo pedido (dá o aval no semiautomático) e o nome dele na árvore de áreas e setores. */
+  setorResponsavelId: string | null;
+  setorResponsavelNome: string | null;
   /** MER - Produção do Produto (0028): cozinha, local do estoque, conferência e por unidade. null = ainda não configurado. */
   producao: ProducaoDoProduto | null;
   /** Versão da Produção do Produto (para gravar sem sobrescrever outra pessoa). null = ainda não configurado. */

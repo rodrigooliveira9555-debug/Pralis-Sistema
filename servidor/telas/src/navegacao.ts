@@ -27,6 +27,8 @@ export function voltaSegura(valor: string | null | undefined): string {
 /** Telas do site antigo que a Ficha usa: o Patrimônio (PT) e a ficha técnica (Etapas 5 e 6 da Ficha do Produto). */
 export const TELA_PATRIMONIO = "/index.html#/saidas-retiradas/cadastros-geral/asset";
 export const TELA_FICHA_TECNICA = "/index.html#/saidas-mercadorias/cadastros-geral-producao/producao-fichas";
+/** MER - Agenda de Produção: o pedido direto com repetição (todo dia, toda semana) e a tarefa na Agenda de quem pede (P-76). */
+export const TELA_AGENDA_PRODUCAO = "/index.html#/saidas-mercadorias/lancamentos-producao/producao-agendamento";
 
 /** Lista dos fabricados (P-76: um cadastro só; a lista de fichas virou um filtro de MER - Produtos). */
 export const LISTA_FABRICADOS = "produtos?mostrar=fabricados";

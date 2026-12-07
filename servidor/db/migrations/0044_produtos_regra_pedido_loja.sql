@@ -1,0 +1,2 @@
+ALTER TABLE "produtos_regra_pedido" ADD COLUMN "pedido_loja" numeric(12, 3);--> statement-breakpoint
+ALTER TABLE "produtos_regra_pedido" ADD CONSTRAINT "produtos_regra_pedido_pedido_loja_check" CHECK ("produtos_regra_pedido"."pedido_loja" is null or "produtos_regra_pedido"."pedido_loja" > 0);

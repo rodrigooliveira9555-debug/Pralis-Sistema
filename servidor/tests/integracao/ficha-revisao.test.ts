@@ -146,6 +146,20 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
     expect([outro.statusCode, outro.json().details.campo]).toEqual([400, "setorResponsavelId"]);
   });
 
+  it("P-76: a loja pede ao estoque de N em N (só no pede ao estoque); o resumo leva o modo, o pedido da loja e o setor", async () => {
+    const { chamar, assa } = await cozinha();
+    const arvore = [{ id: "a-prod", name: "PRODUÇÃO", children: [{ id: "s-pan", name: "PANIFICAÇÃO", children: [] }] }];
+    expect((await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore), versaoBase: 0 }] })).statusCode).toBe(200);
+    const r = await chamar("POST", "/fichas", paoDeSal(assa.id, { modoEstoque: "semiautomatico", pedidoLoja: 6, setorResponsavelId: "s-pan" }));
+    expect(r.statusCode).toBe(201);
+    const f = r.json().data;
+    expect(f.ficha.pedidoLoja).toBe(6);
+    const resumo = (await chamar("GET", "/fichas/resumo")).json().data.find((x: { produtoId: string }) => x.produtoId === f.produto.id);
+    expect([resumo.modoEstoque, resumo.pedidoLoja, resumo.setorResponsavelId, resumo.setorResponsavelNome]).toEqual(["semiautomatico", 6, "s-pan", "PANIFICAÇÃO"]);
+    const direto = await chamar("POST", "/fichas", paoDeSal(assa.id, { nome: "Broa", ...semEstoque, pedidoLoja: 6 }));
+    expect([direto.statusCode, direto.json().code]).toEqual([400, "VALIDATION_ERROR"]);
+  });
+
   it("Patrimônio: o que a Ficha usa não se exclui; o processo conta as fichas", async () => {
     const { chamar, assa } = await cozinha();
     await chamar("POST", "/fichas", paoDeSal(assa.id));

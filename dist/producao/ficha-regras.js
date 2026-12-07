@@ -46,6 +46,7 @@ var regras = (() => {
     nomeDaOrdem: () => nomeDaOrdem,
     opcoesDeMinimo: () => opcoesDeMinimo,
     passoDaRegra: () => passoDaRegra,
+    regraDaLoja: () => regraDaLoja,
     textoCiclos: () => textoCiclos,
     utensiliosPorCiclo: () => utensiliosPorCiclo
   });
@@ -123,6 +124,10 @@ var regras = (() => {
     if (p) q = Math.ceil(q / p - 1e-9) * p;
     if (r.maximo != null && q > r.maximo + 1e-9) q = p ? Math.floor(r.maximo / p + 1e-9) * p : r.maximo;
     return Math.round(q * 1e3) / 1e3;
+  }
+  function regraDaLoja(r) {
+    if (r.modelo !== "estoque") return r;
+    return { ...r, minimo: r.pedidoLoja != null && r.pedidoLoja > 0 ? r.pedidoLoja : 1, multiplo: true, maximo: null, utensilioPadraoId: null };
   }
   var ehFabricado = (p) => p.origem === "fabricado";
   var ehVendido = (p) => !(p.origem === "fabricado" && p.papelProducao === "base");

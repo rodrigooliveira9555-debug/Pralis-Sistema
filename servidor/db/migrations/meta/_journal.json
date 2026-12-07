@@ -309,6 +309,13 @@
       "when": 1796653597863,
       "tag": "0043_produtos_utensilios_unidade",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796658900203,
+      "tag": "0044_produtos_regra_pedido_loja",
+      "breakpoints": true
     }
   ]
 }

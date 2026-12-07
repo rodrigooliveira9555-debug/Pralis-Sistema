@@ -875,10 +875,12 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
   - vale o modelo da Ficha para todas as unidades;
   - um cadastro só: os fabricados são um filtro de MER - Produtos, e o cartão "MER - Ficha do Produto" saiu;
   - equipamento principal, setor responsável e peso da unidade na Ficha.
+- **Parte 2 (ramo `feat/decisoes-p76-parte2`, migration 0044):**
+  - a reposição segue o modo da Ficha: o automático sai sozinho (para hoje, na janela sugerida, quando a tela de Pedidos ou o Mapa abre e depois do abastecimento); o semiautomático vira sugestão que espera o aval; o manual não sugere;
+  - a loja pede ao estoque de N em N (`pedido_loja`, vazio = de 1 em 1); o estoque pede à produção pela regra da Ficha;
+  - no pedido direto, a Ficha leva à MER - Agenda de Produção (repetição e tarefa na Agenda).
+  - **Limite conhecido:** o aval do semiautomático mostra o setor responsável, mas qualquer responsável da lista pode dar o aval. Restringir ao responsável do setor precisa ligar a pessoa ao setor (Gestão de Pessoas, ainda não existe).
 - **Falta:**
-  - os modos do pedido ao estoque na Produção (automático, semiautomático e manual);
-  - a regra loja → estoque;
-  - o pedido direto com repetição;
   - a operação do estoque de horário;
   - a seção 9, com o SQL aprovado pelo Zé antes.
 
