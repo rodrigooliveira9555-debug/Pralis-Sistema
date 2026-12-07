@@ -78,6 +78,15 @@ try {
   await espere(async (id) => { try { return (await CicluzSync.api('/patrimonio/bens/' + id)).nome === 'MASSEIRA'; } catch (e) { return false; } }, r3.id);
   ok(true, 'o bem novo chegou ao servidor com o mesmo id da tela');
 
+  // UT.03: pelo utensílio, escolher em quais equipamentos ele entra. Grava no vínculo do equipamento (o mesmo do PT.04) e chega ao servidor.
+  const ligou = await p.evaluate((id) => CicluzProducaoServico.ligarUtensilioAosEquipamentos('bem-assadeira', ['bem-forno', id]), r3.id);
+  ok(ligou.ok, 'utensílio ligado ao forno e à masseira pela tela do utensílio');
+  await espere(async (id) => { try { return (await CicluzSync.api('/patrimonio/bens/' + id)).utensilioIds.includes('bem-assadeira'); } catch (e) { return false; } }, r3.id);
+  ok(await p.evaluate(async () => (await CicluzSync.api('/patrimonio/bens/bem-forno')).utensilioIds.includes('bem-assadeira')), 'UT.03: no servidor, a masseira passou a ter a assadeira e o forno continuou com ela');
+  await p.evaluate((id) => CicluzProducaoServico.ligarUtensilioAosEquipamentos('bem-assadeira', ['bem-forno']), r3.id);
+  await espere(async (id) => { try { return !(await CicluzSync.api('/patrimonio/bens/' + id)).utensilioIds.includes('bem-assadeira'); } catch (e) { return false; } }, r3.id);
+  ok(true, 'UT.03: desmarcar tira o utensílio do equipamento');
+
   /* ---------- 3) O servidor recusa: a tela volta ao que está lá ---------- */
   // A assadeira entra no forno: o servidor não deixa excluir (RI03) e a tela volta a mostrá-la.
   await p.evaluate(() => CicluzProducaoServico.excluirBem('bem-assadeira'));
