@@ -36,6 +36,7 @@ var regras = (() => {
     pecasDoCatalogoBase: () => pecasDoCatalogoBase,
     semTamanho: () => semTamanho,
     situacaoDoCargo: () => situacaoDoCargo,
+    situacaoNosUniformes: () => situacaoNosUniformes,
     tamanhoDe: () => tamanhoDe,
     vinculoDoCargo: () => vinculoDoCargo
   });
@@ -194,6 +195,15 @@ var regras = (() => {
       lista.push({ grupo, maximo, comEle, pedido, message });
     }
     return lista;
+  }
+  function situacaoNosUniformes(p) {
+    if (p.situacao === "ativo") return { ativo: true, texto: "Ativo" };
+    if (p.situacao === "inativo") return { ativo: false, texto: "Inativo" };
+    if (!p.periodo) return null;
+    if (p.situacao === "cancelado") return { ativo: false, texto: "Admissão cancelada" };
+    if (p.situacao !== "candidato") return null;
+    if (p.periodo.cancelado || p.periodo.decisao === "reprovado") return { ativo: false, texto: "Período de teste encerrado" };
+    return { ativo: true, texto: "Em período de teste" };
   }
   return __toCommonJS(uniformes_cargo_exports);
 })();
