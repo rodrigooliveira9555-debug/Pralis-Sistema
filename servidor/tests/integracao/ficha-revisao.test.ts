@@ -43,8 +43,8 @@ async function cozinha() {
   const bem = (id: string, extra: Record<string, unknown>) =>
     chamar("POST", "/patrimonio/bens", { id, numero: null, nome: id, categoria: "MAC", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
   await bem("bem-6060", { categoria: "UTS", nome: "ASSADEIRA 70X60" });
-  await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060"], dados: { energia: "gas", ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
-  await bem("bem-masseira", { nome: "MASSEIRA", processoIds: [mistura.id], dados: { energia: "gas", ciclos: [{ tipo: "discreto", unidade: "KG", maximo: 40 }] } });
+  await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060"], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
+  await bem("bem-masseira", { nome: "MASSEIRA", processoIds: [mistura.id], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "KG", maximo: 40 }] } });
   await bem("bem-vitrine", { categoria: "MOB", nome: "VITRINE", dados: { grupoRetId: "ret-g0", subgrupoRetId: "ret-g0s8" } });
   return { cookie, chamar, assa };
 }
