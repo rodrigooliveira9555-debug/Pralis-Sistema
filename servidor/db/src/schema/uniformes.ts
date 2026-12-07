@@ -84,6 +84,11 @@ export const uniformeMovimentos = pgTable(
     cargoNome: text("cargo_nome"),
     devolucaoDe: text("devolucao_de"),
     situacao: text("situacao").notNull().default("ativo"),
+    // Bloco 07b (0042): entrega acima do máximo do cargo, autorizada por um administrador (quem e por quê), e a data em que o
+    // colaborador assinou o termo de responsabilidade da entrega (sem ela, nenhum desconto de uniforme vale — CLT art. 462 §1º).
+    excecaoMotivo: text("excecao_motivo"),
+    excecaoPor: text("excecao_por"),
+    termoAssinadoEm: date("termo_assinado_em", { mode: "string" }),
     versao: integer("versao").notNull().default(1),
     criadoPor: text("criado_por").notNull(),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -104,6 +109,11 @@ export const uniformeMovimentos = pgTable(
     check("uniforme_movimentos_tipo_check", sql`${tabela.tipo} IN ('entregue','vendido','devolvido','descartado')`),
     check("uniforme_movimentos_situacao_check", sql`${tabela.situacao} IN ('ativo','corrigido','cancelado')`),
     check("uniforme_movimentos_origem_check", sql`${tabela.devolucaoDe} IS NULL OR ${tabela.tipo} = 'devolvido'`),
+    check(
+      "uniforme_movimentos_excecao_check",
+      sql`(${tabela.excecaoMotivo} IS NULL AND ${tabela.excecaoPor} IS NULL) OR (${tabela.tipo} = 'entregue' AND ${tabela.excecaoPor} IS NOT NULL AND char_length(${tabela.excecaoMotivo}) BETWEEN 10 AND 500)`
+    ),
+    check("uniforme_movimentos_termo_check", sql`${tabela.termoAssinadoEm} IS NULL OR ${tabela.tipo} = 'entregue'`),
     index("uniforme_movimentos_colaborador_idx").on(tabela.empresaId, tabela.colaboradorId)
   ]
 );

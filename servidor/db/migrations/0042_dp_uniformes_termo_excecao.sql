@@ -1,0 +1,5 @@
+ALTER TABLE "uniforme_movimentos" ADD COLUMN "excecao_motivo" text;--> statement-breakpoint
+ALTER TABLE "uniforme_movimentos" ADD COLUMN "excecao_por" text;--> statement-breakpoint
+ALTER TABLE "uniforme_movimentos" ADD COLUMN "termo_assinado_em" date;--> statement-breakpoint
+ALTER TABLE "uniforme_movimentos" ADD CONSTRAINT "uniforme_movimentos_excecao_check" CHECK (("uniforme_movimentos"."excecao_motivo" IS NULL AND "uniforme_movimentos"."excecao_por" IS NULL) OR ("uniforme_movimentos"."tipo" = 'entregue' AND "uniforme_movimentos"."excecao_por" IS NOT NULL AND char_length("uniforme_movimentos"."excecao_motivo") BETWEEN 10 AND 500));--> statement-breakpoint
+ALTER TABLE "uniforme_movimentos" ADD CONSTRAINT "uniforme_movimentos_termo_check" CHECK ("uniforme_movimentos"."termo_assinado_em" IS NULL OR "uniforme_movimentos"."tipo" = 'entregue');
