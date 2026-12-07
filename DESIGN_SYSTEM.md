@@ -2216,3 +2216,10 @@ Tudo o que foi decidido na rodada do Organograma Multifuncional e da Nova Transf
 - Caixa de marcar sempre 22 px; as regras de campo de texto do quadro (`.compras-fieldset > .compras-campo :is(input…)`, `.account-editor input`) não pegam caixas de marcar nem rádios.
 - Painel que tem campos dentro (ex.: o de cor) mora na raiz da janela, não dentro da linha — as regras da linha pegariam os campos dele.
 - Comentário no código sempre em linha própria (um comentário no fim da linha já apagou código três vezes nesta rodada).
+
+## Sem a permissão de saúde: Exames, Período de Teste e checklists dizem por quê (06/12/2026, Gestão de Pessoas bloco 02)
+Nada de tela nova nem de botão novo: quem edita pessoas mas não tem "Ver atestados, CID e exames" vê, no lugar da lista vazia, o quadro
+de aviso de sempre (`people-alert`): em **DES - Exames Ocupacionais**, dentro do quadro do histórico ("Seu acesso não inclui dado de
+saúde (exames e ASO). Peça ao administrador a permissão…"); em **DES - Período de Teste**, no topo, com "quem tem exame APTO não aparece";
+nos checklists da **admissão** e da **demissão**, a linha do exame fica "Sem acesso a dado de saúde" (situação bloqueada). A seção Exames
+por cargo continua igual. Conferido em 390/768/1024/1440 (`tests/saude-permissao-telas.mjs`).

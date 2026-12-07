@@ -43,7 +43,7 @@
    entra mas não acessa nada). Corrigido depois da revisão de segurança de 06/11.
 7. **Postos do caixa:** conta de posto = PDV × turno (PDV1–PDV4 × Manhã/Tarde, como o doc 73 do
    principal), uma conta por posto na empresa. Criar a conta pelo posto já marca o cargo Caixa.
-8. **Cargos sugeridos** (opcionais, editáveis): Caixa, Tesouraria, Gerência, Compras, DP, Financeiro,
+8. **Cargos sugeridos** (opcionais, editáveis): Caixa, Tesouraria, Gerência, **Líder** (DP bloco 02), Compras, DP, Financeiro,
    Diretor de Operações, Diretor Geral — inspirados em `db/src/referencia-permissoes.ts` do
    principal. **Precisa do Rodrigo:** conferir o que cada um libera.
 
@@ -95,3 +95,24 @@ A conta de **posto** (PDV × turno; `perfis_usuarios.posto_pdv/posto_turno`, mig
 ## Administrador também pode ligar o colaborador (30/11/2026, P-66)
 
 Em Pessoas com Acesso o colaborador da conta deixa de ser forçado a vazio para o administrador (só a conta de posto continua sem). O servidor já aceitava. Motivo: o Caixa acha o gerente responsável do fechamento pelo colaborador de quem abriu o caixa; um administrador que abre caixa e não tem colaborador ligado fica sem gerente e não fecha. Quem já entrou precisa sair e entrar de novo para o perfil da sessão trazer o `colaboradorId`.
+
+## Dado de saúde só para o perfil DP (06/12/2026, DP bloco 02)
+
+Fonte: plano GP §0.6 ("Atestado, CID, ASO e afastamento: só o perfil DP vê, com log de cada acesso") e PDF §6 (perfis Colaborador,
+Líder, DP, Direção). Marco mandou fazer o bloco 02 seguindo o recomendado; decisões abaixo, registradas também no doc 11.
+- **Regra (API):** exames e ASO (`/api/dp/exames`, ler e gravar) exigem **editar pessoas E `dp_saude_visualizar`** ("Ver atestados,
+  CID e exames"); o administrador sempre. Recusa: 403 `DP_SEM_ACESSO_SAUDE`. A lista de colaboradores diz `podeVerSaude`. Atestado e
+  CID usarão a mesma regra quando forem ao servidor (bloco 08). Exames por cargo (configuração, não é dado de saúde) continua com editar.
+- **Log de cada acesso:** toda leitura de exames grava na auditoria `visualizou` (entidade `colaborador_exames`, id `lista`, quantos
+  exames e pessoas vieram). Recusa não grava. **Ainda não há tela para ler a auditoria** (só o banco).
+- **Conta antiga sem cargo (legado) NÃO herda saúde** (`dp_saude_visualizar` entrou em `SO_ADMINISTRADOR_ANTES`, como o faturamento
+  em 24/11): o administrador entrega.
+- **Cargos sugeridos:** novo **Líder** (só `pessoas_visualizar`: vê as pessoas, sem saúde); **DP** continua com tudo de pessoas,
+  saúde incluída; **Diretor Geral** passa a vir **sem saúde**. Valem só para cargos criados pelos sugeridos daqui em diante; cargo já
+  gravado não muda.
+- **Ficou para depois:** perfil **Colaborador** (a própria pasta) depende de login do colaborador, que não existe; o Líder ver **só a
+  equipe dele** depende do vínculo líder ↔ setor (hoje vê todos, sem saúde); `dp_ocorrencias_confirmar` e `dp_ponto_aprovar` entram
+  com os blocos 08 e 10.
+- **Atenção antes do deploy:** como as telas de cargos de acesso e exceções foram removidas (item 10), **não há tela para dar a
+  permissão de saúde** a quem não é administrador. Quem faz o DP em produção e não é administrador fica sem ver exames até o cargo dele
+  ter a permissão (ou até o Acesso por Tela ganhar backend).
