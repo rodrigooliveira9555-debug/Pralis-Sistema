@@ -1,6 +1,8 @@
 import {
   conferirQuantidade,
   ehEquipamentoDeProducao,
+  MEDIDAS_INDIVIDUAIS,
+  type MedidaIndividual,
   faltasDoEquipamento,
   capacidadeDaBatida,
   modoDoEquipamento,
@@ -43,7 +45,7 @@ import {
   type NovaRegra
 } from "./fichas.repository.ts";
 import { extrasDaEmpresa, gravarEstoquesDaFicha } from "./producao-produto.service.ts";
-import { estoquesDosProdutos } from "./producao-produto.repository.ts";
+import { estoquesDosProdutos, localExiste } from "./producao-produto.repository.ts";
 
 // Ficha do Produto de Produção — Etapa 1 (passo 4). O produto fabricado NASCE aqui (RN01): o produto entra no cadastro geral com
 // a origem "fabricado", o papel (final ou base) e a ficha PENDENTE (RN02: só gera ordem com a ficha completa, Etapa 5), no grupo
@@ -204,25 +206,32 @@ const regraDoPedido = (r: { minimo?: string | null | undefined; multiplo?: boole
 /** E1.31 só existe no "pede ao estoque": nos outros modelos (e no base) o estoque mínimo e máximo do produto fica como estava. */
 const usaEstoqueMinMax = (f: FichaEtapa1) => f.papel === "final" && f.modelo === "estoque";
 
+/** O setor responsável tem de existir na árvore de áreas e setores da empresa. */
+async function conferirSetor(empresaId: string, f: FichaEtapa1) {
+  if (f.setorResponsavelId && !(await localExiste(empresaId, f.setorResponsavelId))) throw invalido("Este setor não existe mais na árvore de áreas e setores.", "setorResponsavelId");
+}
+
 /* ---------- Criar (o produto nasce na Ficha) ---------- */
 export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
   exigirEditarProdutos(perfil);
   const empresaId = perfil.empresa.id;
   const op = await montarOpcoes(perfil);
   const regra = regraConferida(f, op);
+  await conferirSetor(empresaId, f);
   const id = await banco.transaction(async (tx) => {
     const grupoId = await grupoDoPapel(tx, empresaId, f.papel);
     const nome = nomeDoProduto(f.nome);
     const medida = regra.unidade === "kg" ? "KG" : "UN";
     // Medida base do cadastro geral pela unidade da Ficha (un → UN, kg → KG); muda no cadastro do produto, se precisar. "unidade" é a
     // de estoque, a que a Produção lê (sem ela, a ordem da massa do base nunca saía).
-    const dados = { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax, unidadeIndividual: medida, quantidadeIndividual: 0, unidade: medida, criadoEm: new Date().toISOString() };
+    const peso = f.pesoUnidade ?? { quantidade: 0, medida };
+    const dados = { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax, unidadeIndividual: peso.medida, quantidadeIndividual: peso.quantidade, unidade: medida, criadoEm: new Date().toISOString() };
     const dadosComNome = { ...dados, nomeExibicao: nomeFinalDo(nome, f.marca, dados) };
     const entrada = produtoCriacaoSchema.parse({
       nome, descricao: descricaoDo(nome, dados), marca: f.marca, codigoBarras: null, tipo: "transformacao", status: f.ativo ? "ativo" : "inativo",
       // O fabricado não é comprado: nasce sem liberação de compra.
       liberadoCompra: false, grupoId, subgrupoId: null, localId: null, custo: null, margem: null, precoVenda: null, calculoAutomatico: false,
-      dados: dadosComNome
+      setorResponsavelId: f.setorResponsavelId, dados: dadosComNome
     });
     const produtoId = await criarNaTransacao(tx, perfil, entrada);
     await inserirRegra(tx, { empresaId, produtoId, ...regra, atualizadoPor: perfil.usuarioId });
@@ -262,6 +271,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
   const op = await montarOpcoes(perfil);
   const regra = regraConferida(f, op);
   if (f.montagem && f.baseProdutoId === produtoId) throw invalido("O produto não pode ser a base dele mesmo.", "baseProdutoId");
+  await conferirSetor(empresaId, f);
   await conferirMontadosDaBase(empresaId, produtoId, regraDoPedido(regra, f));
   await banco.transaction(async (tx) => {
     const atual = await obterProduto(empresaId, produtoId, tx);
@@ -274,6 +284,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
     if (usaEstoqueMinMax(f)) Object.assign(dados, { estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax });
     if (f.foto) dados["fotoUrl"] = f.foto;
     else delete dados["fotoUrl"];
+    if (f.pesoUnidade) Object.assign(dados, { quantidadeIndividual: f.pesoUnidade.quantidade, unidadeIndividual: f.pesoUnidade.medida });
     // Grupo trocado pela Ficha é escolha de alguém: a importação e o "Revincular" do app não desfazem (antes o base voltava a final).
     if (mudouPapel) dados["vinculoManual"] = { ...vinculoManualDe(dados), grupo: true };
     if (mudouPapel && f.papel === "base") {
@@ -287,7 +298,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
     dados["nomeExibicao"] = nomeFinalDo(nome, f.marca, dados);
     const gravouProduto = await atualizarComVersao(tx, empresaId, produtoId, entrada.versaoProduto, {
       nome, descricao: descricaoDo(nome, dados), marca: f.marca, status: f.ativo ? "ativo" : "inativo", liberadoCompra: f.ativo ? p.liberadoCompra : false,
-      grupoId, subgrupoId: mudouPapel ? null : p.subgrupoId, papelProducao: f.papel, dados, atualizadoPor: perfil.usuarioId
+      grupoId, subgrupoId: mudouPapel ? null : p.subgrupoId, papelProducao: f.papel, setorResponsavelId: f.setorResponsavelId, dados, atualizadoPor: perfil.usuarioId
     });
     const alterada = () => conflito("Outra pessoa alterou esta ficha enquanto você editava. Feche e abra de novo para ver a versão atual.", "FICHA_ALTERADA");
     if (!gravouProduto) throw alterada();
@@ -307,7 +318,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
 
 /* ---------- Ler ---------- */
 function fichaDe(
-  p: { nome: string; marca: string | null; status: string; papelProducao: string | null; dados: unknown },
+  p: { nome: string; marca: string | null; status: string; papelProducao: string | null; setorResponsavelId: string | null; dados: unknown },
   r: { regra: LinhaRegra; utensilios: { utensilioId: string; quantidade: string; unidade: string }[] } | null,
   estoques: FichaEtapa1["estoquesHorario"] = []
 ): FichaEtapa1 {
@@ -320,6 +331,11 @@ function fichaDe(
     marca: p.marca,
     foto: typeof dados["fotoUrl"] === "string" ? (dados["fotoUrl"] as string) : null,
     papel: (p.papelProducao ?? "final") as PapelProducao,
+    pesoUnidade: {
+      quantidade: num(dados["quantidadeIndividual"]) ?? 0,
+      medida: (MEDIDAS_INDIVIDUAIS as readonly string[]).includes(String(dados["unidadeIndividual"])) ? (dados["unidadeIndividual"] as MedidaIndividual) : "UN"
+    },
+    setorResponsavelId: p.setorResponsavelId,
     processoId: regra?.processoId ?? null,
     montagem: Boolean(regra && !regra.equipamentoId && regra.baseDoEstoque != null),
     equipamentoId: regra?.equipamentoId ?? null,

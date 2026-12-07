@@ -5,11 +5,13 @@ import {
   conferirQuantidade,
   fichaEtapa1Schema,
   horasDoPedido,
+  MEDIDAS_INDIVIDUAIS,
   opcoesDeMinimo,
   textoCiclos,
   type FichaEtapa1,
   type EstoqueHorario,
   type FichaResposta,
+  type MedidaIndividual,
   type ModeloPedido,
   type ModoEstoque,
   type OpcoesFicha,
@@ -17,6 +19,7 @@ import {
 } from "@cicluz/shared";
 import { useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
+import { EscolhaNaArvore, nosDaArvoreDeLocais, type NoArvore } from "../componentes/Arvore";
 import { Campo, EscolhaUnica, escreverNumero, Interruptor, lerNumero } from "../componentes/Campos";
 import { reduzirFoto } from "../componentes/foto";
 import { Tela } from "../moldura/Tela";
@@ -32,6 +35,9 @@ type Rascunho = {
   marca: string;
   foto: string | null;
   papel: "final" | "base" | null;
+  pesoQuantidade: string; // P-76: a quantidade individual (gramatura) do cadastro
+  pesoMedida: MedidaIndividual;
+  setorResponsavelId: string | null; // P-76: o setor que responde pelo pedido
   processoId: string | null;
   montagem: boolean;
   equipamentoId: string | null;
@@ -63,6 +69,9 @@ const vazio = (marca: string): Rascunho => ({
   marca,
   foto: null,
   papel: null,
+  pesoQuantidade: "",
+  pesoMedida: "G",
+  setorResponsavelId: null,
   processoId: null,
   montagem: false,
   equipamentoId: null,
@@ -94,6 +103,9 @@ function deFicha(f: FichaEtapa1): Rascunho {
     marca: f.marca ?? "",
     foto: f.foto,
     papel: f.papel,
+    pesoQuantidade: f.pesoUnidade && f.pesoUnidade.quantidade > 0 ? escreverNumero(f.pesoUnidade.quantidade) : "",
+    pesoMedida: f.pesoUnidade?.medida ?? "G",
+    setorResponsavelId: f.setorResponsavelId,
     processoId: f.processoId,
     montagem: f.montagem,
     equipamentoId: f.equipamentoId,
@@ -155,6 +167,9 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
     marca: r.marca.trim() || null,
     foto: r.foto,
     papel: r.papel,
+    // Sem peso: quantidade 0 (a descrição fica sem peso), na medida escolhida.
+    pesoUnidade: { quantidade: lerNumero(r.pesoQuantidade) ?? 0, medida: r.pesoMedida },
+    setorResponsavelId: final ? r.setorResponsavelId : null,
     processoId: r.processoId,
     montagem: r.montagem,
     equipamentoId: r.montagem ? null : r.equipamentoId,
@@ -192,6 +207,8 @@ const ETAPA_DO_CAMPO: Record<string, number> = {
   marca: 0,
   foto: 0,
   papel: 0,
+  pesoUnidade: 0,
+  setorResponsavelId: 1,
   processoId: 0,
   montagem: 0,
   equipamentoId: 0,
@@ -269,6 +286,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [op, setOp] = useState<OpcoesFicha | null>(null);
   const [estoques, setEstoques] = useState<EstoqueHorario[]>([]);
+  const [setores, setSetores] = useState<NoArvore[]>([]);
   const [r, setR] = useState<Rascunho>(vazio(""));
   const [versoes, setVersoes] = useState<{ produto: number; regra: number | null } | null>(null);
   const [etapa, setEtapa] = useState(0);
@@ -293,11 +311,15 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
       chamarApi<OpcoesFicha>("/fichas/opcoes"),
       produtoId ? chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(produtoId)}`) : null,
       chamarApi<EstoqueHorario[]>("/estoques-horario"),
+      chamarApi<{ documentos: { chave: string; valor: string }[] }>("/documentos?chaves=cicluz-location-tree-v1").catch(
+        () => ({ documentos: [] }),
+      ),
     ])
-      .then(([opcoes, ficha, eh]) => {
+      .then(([opcoes, ficha, eh, docs]) => {
         if (!ativo) return;
         setOp(opcoes);
         setEstoques(eh);
+        setSetores(nosDosSetores(docs.documentos[0]?.valor));
         const doServidor = ficha ? deFicha(ficha.ficha) : vazio(opcoes.marcaPadrao);
         const agora: Versoes = ficha ? { produto: ficha.produto.versao, regra: ficha.versaoRegra } : null;
         setVersoes(agora);
@@ -608,6 +630,38 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               },
             ]}
           />
+          <div className="campo-linha">
+            <Campo
+              rotulo="Cada unidade pesa quanto? (opcional)"
+              aviso={aviso("pesoUnidade")}
+              dica="É a quantidade do cadastro do produto: entra na descrição e no nome final (ex.: PÃO DE SAL 50 G). Vazio: sem peso na descrição."
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  inputMode="decimal"
+                  value={r.pesoQuantidade}
+                  placeholder="Ex.: 50"
+                  onChange={(e) => mudar("pesoQuantidade", e.target.value)}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Em quê? (peso da unidade)">
+              {(p) => (
+                <select
+                  {...p}
+                  value={r.pesoMedida}
+                  onChange={(e) => mudar("pesoMedida", e.target.value as MedidaIndividual)}
+                >
+                  {MEDIDAS_INDIVIDUAIS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Campo>
+          </div>
         </div>
       ) : null}
 
@@ -675,7 +729,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
             ) : (
               <>
                 <EscolhaUnica
-                  rotulo="Em qual equipamento?"
+                  rotulo="Qual é o equipamento principal?"
                   valor={r.equipamentoId}
                   aviso={aviso("equipamentoId")}
                   aoEscolher={(v) => setR((x) => ({ ...x, equipamentoId: v, utensilios: {}, utensilioPadraoId: null }))}
@@ -690,6 +744,10 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                           : `${e.utensilios.length} utensílio(s)`,
                   }))}
                 />
+                <p className="texto-suave">
+                  O principal define o mínimo e os ciclos. Os outros equipamentos entram na Etapa 5, em cada etapa do
+                  processo.
+                </p>
                 {pendentes.length ? (
                   <p className="texto-suave">
                     Pendentes no Patrimônio (não aparecem aqui):{" "}
@@ -922,6 +980,23 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
 
       {etapa === 1 && r.papel === "final" ? (
         <div className="bloco">
+          <Campo
+            rotulo="Qual setor responde pelo pedido?"
+            aviso={aviso("setorResponsavelId")}
+            dica="No semiautomático, o responsável deste setor dá o aval; no manual, é quem pede. É o mesmo setor responsável do cadastro do produto."
+          >
+            {() => (
+              <EscolhaNaArvore
+                rotulo="Setor responsável"
+                titulo="Setor que responde pelo pedido"
+                nos={setores}
+                valor={r.setorResponsavelId ?? ""}
+                vazio="Sem setor"
+                limpar
+                aoEscolher={(v) => mudar("setorResponsavelId", v || null)}
+              />
+            )}
+          </Campo>
           <EscolhaUnica
             rotulo="Como a loja recebe este produto?"
             valor={r.modelo}
@@ -1247,6 +1322,15 @@ function NovoHorario({ aoCriar }: { aoCriar: (e: EstoqueHorario) => void }) {
       </div>
     </div>
   );
+}
+
+/** A árvore de áreas e setores, para a escolha do setor responsável. */
+function nosDosSetores(valor: string | undefined): NoArvore[] {
+  try {
+    return nosDaArvoreDeLocais(valor ? JSON.parse(valor) : null);
+  } catch {
+    return [];
+  }
 }
 
 /** Máscara HH:MM enquanto digita (só números; os dois pontos entram sozinhos). */

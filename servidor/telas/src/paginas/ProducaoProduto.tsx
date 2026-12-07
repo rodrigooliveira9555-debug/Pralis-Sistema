@@ -1,7 +1,7 @@
 import { CONFERENCIAS, type ProducaoDoProduto, type RegraDoResumo } from "@cicluz/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
-import { EscolhaNaArvore, type NoArvore } from "../componentes/Arvore";
+import { EscolhaNaArvore, nosDaArvoreDeLocais, type NoArvore } from "../componentes/Arvore";
 import { Campo } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
 
@@ -68,24 +68,7 @@ async function carregar(): Promise<{ regras: RegraDoResumo[]; op: Opcoes }> {
     empresas?: unknown;
     empresa?: { nomeFantasia?: string; razaoSocial?: string; cnpj?: string };
   } | null;
-  const arvore = ler("cicluz-location-tree-v1");
-  type No = { id?: unknown; name?: unknown; children?: unknown };
-  const nos: NoArvore[] = [];
-  const andar = (lista: No[], caminho: string[]) =>
-    lista.forEach((n) => {
-      if (typeof n.id !== "string" || typeof n.name !== "string") return;
-      const c = [...caminho, n.name];
-      nos.push({ id: n.id, rotulo: n.name, caminho: c, nivel: c.length });
-      andar(Array.isArray(n.children) ? (n.children as No[]) : [], c);
-    });
-  andar(
-    (Array.isArray(arvore)
-      ? arvore
-      : Array.isArray((arvore as { tree?: unknown } | null)?.tree)
-        ? (arvore as { tree: unknown[] }).tree
-        : []) as No[],
-    [],
-  );
+  const nos = nosDaArvoreDeLocais(ler("cicluz-location-tree-v1"));
   const empresas = Array.isArray(compras?.empresas)
     ? (compras.empresas as { id?: unknown; nomeFantasia?: string; razaoSocial?: string }[]).map((e) => ({
         id: String(e.id),

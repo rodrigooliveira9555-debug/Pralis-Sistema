@@ -129,6 +129,23 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
     expect([comUtensilio.statusCode, comUtensilio.json().details.campo]).toEqual([400, "utensilios"]);
   });
 
+  it("P-76: o peso da unidade é a gramatura do cadastro (descrição e nome final); o setor responsável vem da árvore", async () => {
+    const { chamar, assa } = await cozinha();
+    const arvore = [{ id: "a-prod", name: "PRODUÇÃO", children: [{ id: "s-pan", name: "PANIFICAÇÃO", children: [] }] }];
+    expect((await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore), versaoBase: 0 }] })).statusCode).toBe(200);
+    const r = await chamar("POST", "/fichas", paoDeSal(assa.id, { pesoUnidade: { quantidade: 50, medida: "G" }, setorResponsavelId: "s-pan" }));
+    expect(r.statusCode).toBe(201);
+    const f = r.json().data;
+    expect([f.ficha.pesoUnidade, f.ficha.setorResponsavelId]).toEqual([{ quantidade: 50, medida: "G" }, "s-pan"]);
+    const p = (await chamar("GET", `/produtos/item/${f.produto.id}`)).json().data;
+    expect([p.descricao, p.dados.quantidadeIndividual, p.dados.unidadeIndividual, p.dados.unidade, p.setorResponsavelId]).toEqual(["PÃO DE SAL 50 G", 50, "G", "UN", "s-pan"]);
+    // Sem mandar o peso (null), o que o produto tem fica; o setor que não existe é recusado.
+    const e = await chamar("PUT", `/fichas/item/${f.produto.id}`, { ficha: paoDeSal(assa.id, { maximo: 900, setorResponsavelId: "s-pan" }), versaoProduto: f.produto.versao, versaoRegra: f.versaoRegra });
+    expect([e.statusCode, e.json().data.ficha.pesoUnidade]).toEqual([200, { quantidade: 50, medida: "G" }]);
+    const outro = await chamar("POST", "/fichas", paoDeSal(assa.id, { nome: "Broa", setorResponsavelId: "nao-existe" }));
+    expect([outro.statusCode, outro.json().details.campo]).toEqual([400, "setorResponsavelId"]);
+  });
+
   it("Patrimônio: o que a Ficha usa não se exclui; o processo conta as fichas", async () => {
     const { chamar, assa } = await cozinha();
     await chamar("POST", "/fichas", paoDeSal(assa.id));

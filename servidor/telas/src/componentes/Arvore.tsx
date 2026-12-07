@@ -12,6 +12,23 @@ export type NoArvore = {
   detalhe?: string | undefined;
 };
 
+/** Árvore de áreas e setores (documento cicluz-location-tree-v1, já lido do JSON) achatada para as escolhas acima. */
+export function nosDaArvoreDeLocais(valor: unknown): NoArvore[] {
+  type No = { id?: unknown; name?: unknown; children?: unknown };
+  const lista = (v: unknown): No[] => (Array.isArray(v) ? (v as No[]) : []);
+  const nos: NoArvore[] = [];
+  const andar = (itens: No[], caminho: string[]) => {
+    for (const n of itens) {
+      if (typeof n.id !== "string" || typeof n.name !== "string") continue;
+      const c = [...caminho, n.name];
+      nos.push({ id: n.id, rotulo: n.name, caminho: c, nivel: c.length });
+      andar(lista(n.children), c);
+    }
+  };
+  andar(Array.isArray(valor) ? (valor as No[]) : lista((valor as { tree?: unknown } | null)?.tree), []);
+  return nos;
+}
+
 const dobrar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
 
 export function Janela(props: {
