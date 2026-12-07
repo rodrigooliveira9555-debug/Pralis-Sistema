@@ -5,6 +5,7 @@ import { banco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
 import * as repo from "./checklist.repository.ts";
 import * as pessoas from "./colaboradores.repository.ts";
+import * as desligamentos from "./desligamento.repository.ts";
 import { exigirEditar, naoEncontrado } from "./colaboradores.service.ts";
 
 // DES - Admissão / Contratação (DP bloco 05b): a parte manual do checklist (responsável, prazo, observação e a situação dos itens que
@@ -50,6 +51,13 @@ export async function gravar(perfil: PerfilSessao, id: string, processo: unknown
     if (!pessoa) throw naoEncontrado();
     if (p === "admissao" && pessoa.situacao !== "candidato" && pessoa.situacao !== "ativo") {
       throw new ErroDominio("O checklist de admissão é de candidato ou de colaborador ativo.", 400, "CHECKLIST_PESSOA_TRAVADA");
+    }
+    // Demissão (bloco 05c): só de quem tem desligamento em andamento ou concluído (a rescisão pode fechar depois).
+    if (p === "demissao") {
+      const d = await desligamentos.ultimo(tx, empresaId, id);
+      if (!d || d.situacao === "cancelado") {
+        throw new ErroDominio("Inicie o desligamento antes de mexer no checklist da demissão.", 400, "CHECKLIST_PESSOA_TRAVADA");
+      }
     }
     if (envio.responsavelId && !(await repo.responsaveis(tx, empresaId)).some((r) => r.id === envio.responsavelId)) {
       throw new ErroDominio("Escolha um responsável com conta ativa na empresa.", 400, "CHECKLIST_RESPONSAVEL_INVALIDO");

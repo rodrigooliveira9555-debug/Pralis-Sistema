@@ -248,7 +248,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Lançamentos Colaboradores | DES - Ponto Eletrônico Importação | Importar o relógio de ponto e conferir o idealizado com o realizado | `ponto` → `showPontoEletronico()` | `dist/ponto.js` (+ `ponto-conferencia.js`) | Real, só no aparelho (`cicluz-ponto-v1`, fora da sincronização por LGPD/P-11) |
 | Lançamentos Colaboradores | DES - Folha de Pagamento Importação Contabilidade | Importar o realizado da folha entregue pela contabilidade | `folha-importacao` → `showFolhaImportacao()` | `dist/folha-custos.js` (+ `folhas-csv.js`) | Real, só no aparelho (`cicluz-folha-custos-v1`, fora por P-11) |
 | Lançamentos Colaboradores | DES - Admissão / Contratação | `dist/admission.js` | `admission` | `/api/dp/checklist` | Real, no servidor desde 06/12/2026 (DP 05b: checklist; situação lida das telas de origem, parte delas ainda no aparelho) |
-| Lançamentos Colaboradores | DES - Demissão / Desligamento | (vazia) | `vz-lan-des-demissa-o-desligamento` | — | Vazio |
+| Lançamentos Colaboradores | DES - Demissão / Desligamento | `dist/dismissal.js` | `dismissal` | `/api/dp/colaboradores/:id/desligamento`, `/api/dp/checklist` | Real, no servidor desde 06/12/2026 (DP 05c: iniciar/concluir/cancelar só aqui + checklist da demissão) |
 | Lançamentos Colaboradores | DES - Capacitação / Desenvolvimento | (vazia) | `vz-lan-des-capacitac-a-o-desenvolvimento` | — | Vazio |
 | Relatórios | DES - Despesas | (vazia) | `vz-rel-des-despesas` | — | Vazio |
 | Relatórios | DES - Folha de Pagamento | Custo da folha por colaborador: projetado, realizado e diferença | `folha-custos` → `showFolhaCustos()` | `dist/folha-custos.js` | Real, só no aparelho (`cicluz-folha-custos-v1`) |
@@ -1334,7 +1334,7 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
       │
  Colaborador ativo: Horário/Escala, Ocorrências, Uniformes, Documentos, Contrato, Ponto, Folha, Avaliações, Exames periódicos
       │
-[6] Desligamento: iniciar (exame DEMISSIONAL) → concluir ⇒ status='INATIVO' (ou cancelar ⇒ segue ATIVO)
+[6] Desligamento (servidor, só em DES - Demissão / Desligamento): iniciar → exame DEMISSIONAL → concluir ⇒ status='INATIVO' (ou cancelar ⇒ segue ATIVO)
       └─ Reativar ⇒ volta a ATIVO
 ```
 

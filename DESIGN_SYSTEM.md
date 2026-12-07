@@ -32,9 +32,23 @@ tabela `uniforms-table` (Item · Situação · Responsável · Prazo · Observa�
 - **Situação:** pílula da própria fonte (verde feito, amarela pendente/em andamento, vermelha bloqueada; sem cor = não aplicável). Pendência
   sem dono mostra a pílula vermelha **Sem responsável**; prazo vencido pinta a linha (`is-attention`).
 - **Ações:** lápis abre a janela padrão (Cancelar · Salvar) com Responsável, Prazo e Observação — e Situação só na Capacitação (Pendente,
-  Feita com a data, Não aplicável) e no Uniforme (Segue os lançamentos / Não aplicável, com motivo obrigatório). Olho abre a tela de origem
+  Feito com a data, Não aplicável) e no Uniforme (Segue os lançamentos / Não aplicável, com motivo obrigatório). Olho abre a tela de origem
   (Exames, Período de Teste, Documentos, Uniformes). Nenhum botão de ativar aqui: ativar continua em DES - Cadastro Colaborador.
 - Conferido em 390/768/1024/1440 sem rolagem lateral da página (no celular a tabela rola dentro do quadro, como as outras).
+
+## DES - Demissão / Desligamento: desligamento e checklist da demissão no cartão que estava vazio (06/12/2026, Gestão de Pessoas bloco 05c)
+Fonte do lugar: o cartão já existia em **Lançamentos Colaboradores** (pedido do Rodrigo, prédio com a seta saindo — seção dos ícones abaixo);
+os botões ficam **só aqui** por decisão do Marco (PROJECT_BRAIN/11, 05c). A tela é a **mesma do checklist da admissão** (`dp/checklist-tela.js`):
+cabeçalho na cor da origem, nota, campo **Colaborador**, tabela Item · Situação · Responsável · Prazo · Observação · Ações e a lista
+**Desligamentos em aberto**.
+- **Acima da tabela:** a situação do desligamento numa frase e a barra `people-banner-tools` — sem desligamento: **Iniciar desligamento**;
+  em andamento: **Exame Demissional**, **Concluir desligamento** e **Cancelar desligamento** (as janelas de confirmação de sempre).
+- **Concluir:** a janela de sempre (colaborador, início, exame, Data do desligamento, Observações) e, se houver exame não APTO ou item em
+  aberto, o quadro `people-alert` com a lista e a caixa "Estou ciente e o DP analisou esta situação." — sem ela, não conclui.
+- **Ficha de DES - Cadastro Colaborador:** saíram os botões de iniciar/concluir/cancelar; fica **Desligar colaborador** (ou **Abrir
+  desligamento**) que leva a este cartão com a pessoa escolhida. Na linha do exame demissional, o ícone leva para cá.
+- Itens manuais mostram "Feito em dd/mm/aaaa" (a admissão passou a usar a mesma palavra: "Feito", não "Feita").
+- Conferido em 390/768/1024/1440 sem rolagem lateral da página (`tests/desligamento-telas.mjs`).
 
 ## DES - Exames Ocupacionais e DES - Período de Teste gravam no servidor, com as telas de sempre (06/12/2026, Gestão de Pessoas bloco 05a)
 **O desenho não muda** (regra do Marco, 04/12/2026). As duas telas continuam as do site (cabeçalho na cor da origem, histórico em tabela,

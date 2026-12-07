@@ -274,6 +274,13 @@
       "when": 1796597199040,
       "tag": "0038_dp_checklist",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796600515910,
+      "tag": "0039_dp_desligamento",
+      "breakpoints": true
     }
   ]
 }

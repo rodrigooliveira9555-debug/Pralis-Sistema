@@ -6,7 +6,7 @@ import type { PostoDp } from "./postos.ts";
 // DES - Simples Colaborador (DP bloco 04a): o cadastro de pessoas no servidor. Decisões do Marco (03/12/2026): um cadastro só
 // para candidato e colaborador; contratação e pagamento vêm do posto (não do colaborador); um posto por vez (P-62).
 // CPF, WhatsApp e e-mail ficam cifrados no banco (D-02). Exame, período de teste e ativação estão no servidor desde o bloco 05a
-// (./admissao.ts); o desligamento continua no aparelho até o 05c.
+// (./admissao.ts); o desligamento também, desde o 05c (./desligamento.ts).
 
 export const SITUACOES_COLABORADOR = ["candidato", "ativo", "inativo", "cancelado"] as const;
 export type SituacaoColaborador = (typeof SITUACOES_COLABORADOR)[number];

@@ -18,9 +18,12 @@ function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if
 function transact(change){const before=structuredClone(data);try{if(loadError)throw Error('read');change(data);localStorage.setItem(KEY,JSON.stringify({...data,exams:[]}));return true}catch{data=before;return false}}
 /* O que vem do servidor por cima do que o aparelho tem da admissão. CPF inteiro só para quem edita pessoas; os outros veem o mascarado. */
 function doServidor(c,antes={}){const pt=c.posto&&c.posto.posto,ct=c.contato||{};return {...antes,id:c.id,name:c.nome,status:SITUACAO[c.situacao]||'CANDIDATO',cpf:c.cpf||ct.cpfMascarado||'',whatsapp:ct.whatsapp||'',email:ct.email||'',birthDate:ct.nascimento||antes.birthDate||'',shift:c.turno||'',postoId:c.posto?c.posto.postoId:'',jobKey:pt?pt.cargoId:'',jobName:pt?(pt.cargoNome||''):'',orgUnitIds:pt?[pt.localId]:[],sector:(c.posto&&c.posto.localNome)||'',versao:c.versao,createdAt:antes.createdAt||c.criadoEm,flow:antes.flow||2,simple:antes.simple&&antes.simple.status==='ok'?antes.simple:{status:'ok',savedAt:c.criadoEm,okAt:c.criadoEm},history:antes.history||[],...etapasDoServidor(c.admissao,antes.complete)}}
-/* Etapas da admissão (bloco 05a): o servidor diz se há Cadastro Completo, período de teste e ativação; o aparelho só guarda o link demonstrativo. */
-function etapasDoServidor(ad,complete){const e=complete?(({fields,summary,deps,...x})=>x)(complete):{};
- return {complete:ad&&ad.completoEm?{...e,status:'concluido',savedAt:ad.completoEm}:e.token?{token:e.token,linkAt:e.linkAt,status:'pendente'}:undefined,trial:ad&&ad.periodoTeste?A.periodoDoServidor(ad.periodoTeste,U.today()):undefined,activatedAt:(ad&&ad.ativadoEm)||undefined}}
+/* Etapas da admissão (bloco 05a): o servidor diz se há Cadastro Completo, período de teste e ativação; o aparelho só guarda o link demonstrativo.
+   Desligamento (bloco 05c): o último do servidor; cancelado não conta. O que o aparelho guardava antes do 05c é descartado. */
+const diaLocal=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function etapasDoServidor(ad,complete){const e=complete?(({fields,summary,deps,...x})=>x)(complete):{},dl=ad&&ad.desligamento;
+ return {complete:ad&&ad.completoEm?{...e,status:'concluido',savedAt:ad.completoEm}:e.token?{token:e.token,linkAt:e.linkAt,status:'pendente'}:undefined,trial:ad&&ad.periodoTeste?A.periodoDoServidor(ad.periodoTeste,U.today()):undefined,activatedAt:(ad&&ad.ativadoEm)||undefined,
+  dismissal:dl&&dl.situacao!=='cancelado'?{status:dl.situacao,startedAt:dl.iniciadoEm,startedDay:diaLocal(dl.iniciadoEm),date:dl.dataDesligamento||'',notes:dl.observacoes||'',examId:dl.exameId||null,concludedAt:dl.concluidoEm||null,versao:dl.versao}:undefined,pastDismissals:undefined}}
 let lendo=null,lidoEm=0,permissoes={podeVer:false,podeEditar:false};
 const podeEditar=()=>permissoes.podeEditar;
 /* Lê o cadastro do servidor, refaz a cópia e avisa as telas abertas (evento cicluz-pessoas-atualizadas). Sem internet, fica a cópia. */
@@ -95,11 +98,14 @@ async function decidirPeriodo(id,aprovado){const t=byId(id)?.trial;const r=await
 /* Desligamento: the collaborator stays ATIVO while it is in progress; only the DP's confirmation makes it INATIVO. Nothing is deleted. */
 const inDismissal=p=>p?.status==='ATIVO'&&p.dismissal?.status==='andamento';
 const dismissalExams=p=>data.exams.filter(e=>e.personId===p.id&&e.type==='DEMISSIONAL'&&e.scheduleStatus!=='Cancelado'&&(!p.dismissal?.startedAt||String(e.createdAt)>=p.dismissal.startedAt)).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+/* Desligamento no servidor (bloco 05c): iniciar, concluir (inativa a pessoa e tira o acesso) e cancelar. O histórico do aparelho só anota. */
+const caminhoDesligamento=(id,ato)=>encodeURIComponent(id)+'/desligamento'+(ato?'/'+ato:'');
 function startDismissal(id){const p=byId(id);if(!p||p.status!=='ATIVO')return 'Somente colaboradores ativos podem iniciar o desligamento.';if(inDismissal(p))return null;
- return transact(d=>{const x=d.people.find(y=>y.id===id);if(x.dismissal)(x.pastDismissals=x.pastDismissals||[]).push(x.dismissal);x.dismissal={status:'andamento',startedAt:new Date().toISOString()};log(x,'Desligamento iniciado: em andamento, encaminhado ao Exame Demissional.')})?null:'Não foi possível salvar neste navegador.'}
-function concludeDismissal(id,{date,notes}){const p=byId(id);if(!inDismissal(p))return 'Este colaborador não tem desligamento em andamento.';const exam=dismissalExams(p)[0];
- return mudarSituacao(id,'inativo').then(e=>e||(transact(d=>{const x=d.people.find(y=>y.id===id),now=new Date().toISOString();x.dismissal={...x.dismissal,status:'concluido',date,notes:notes||'',examId:exam?.id||null,examResult:exam?exam.result:null,concludedAt:now};log(x,'Desligamento concluído pelo DP em '+dateBR(date)+'; colaborador marcado como inativo. Exame demissional: '+(exam?exam.result+' ('+exam.scheduleStatus+')':'não registrado')+'.')})?null:'Inativado no servidor; o histórico deste aparelho não foi salvo.'))}
-function cancelDismissal(id){const p=byId(id);if(!inDismissal(p))return null;return transact(d=>{const x=d.people.find(y=>y.id===id);x.dismissal={...x.dismissal,status:'cancelado',cancelledAt:new Date().toISOString()};log(x,'Desligamento cancelado pelo DP; colaborador segue ativo.')})?null:'Não foi possível salvar neste navegador.'}
+ return gravarNoServidor(caminhoDesligamento(id),{}).then(e=>e||(anotar(id,'Desligamento iniciado: em andamento, encaminhado ao Exame Demissional.'),null))}
+function concludeDismissal(id,{date,notes,ciente}){const p=byId(id);if(!inDismissal(p))return 'Este colaborador não tem desligamento em andamento.';const exam=dismissalExams(p)[0];
+ return gravarNoServidor(caminhoDesligamento(id,'concluir'),{versao:p.dismissal.versao,dataDesligamento:date,observacoes:notes||'',ciente:!!ciente}).then(e=>e||(anotar(id,'Desligamento concluído pelo DP em '+dateBR(date)+'; colaborador marcado como inativo. Exame demissional: '+(exam?exam.result+' ('+exam.scheduleStatus+')':'não registrado')+'.'),null))}
+function cancelDismissal(id){const p=byId(id);if(!inDismissal(p))return null;
+ return gravarNoServidor(caminhoDesligamento(id,'cancelar'),{versao:p.dismissal.versao}).then(e=>e||(anotar(id,'Desligamento cancelado pelo DP; colaborador segue ativo.'),null))}
 function setInactive(id,inactive){return mudarSituacao(id,inactive?'inativo':'ativo').then(e=>e||(transact(d=>{const x=d.people.find(y=>y.id===id);if(x)log(x,inactive?'Colaborador marcado como inativo.':'Colaborador reativado.')})?null:'Gravado no servidor; o histórico deste aparelho não foi salvo.'))}
 
 

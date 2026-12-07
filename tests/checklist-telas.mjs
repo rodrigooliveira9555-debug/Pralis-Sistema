@@ -6,7 +6,8 @@
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
-const HOJE = new Date().toISOString().slice(0, 10);
+// Dia local, como o site (U.today()); em UTC, depois das 21h de Brasília o teste já estaria no dia seguinte.
+const HOJE = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const br = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
 const agora = () => new Date().toISOString();
 const pessoa = (id, nome, situacao, cpf, admissao) => ({
@@ -97,14 +98,14 @@ try {
   await ficha.getByRole('button', { name: 'Editar Capacitação inicial' }).click();
   const jan = s.locator('dialog[open]', { hasText: 'Capacitação inicial — Ana Teste' });
   await jan.getByLabel('Situação').selectOption('entregue');
-  await jan.getByLabel('Data em que foi feita').fill(br(HOJE));
+  await jan.getByLabel('Data em que foi feito').fill(br(HOJE));
   await jan.getByLabel('Responsável pela pendência').selectOption('u1');
   await jan.getByRole('button', { name: 'Salvar', exact: true }).first().click();
   await tela.getByText('Capacitação inicial de Ana Teste salvo.').waitFor();
   const cap = pedidos.at(-1);
   ok(cap.metodo === 'PUT' && cap.caminho === '/api/dp/colaboradores/c1/checklist/admissao/capacitacao' && cap.corpo.situacao === 'entregue' && cap.corpo.concluidoEm === HOJE
     && cap.corpo.responsavelId === 'u1' && cap.corpo.versao === null, 'PUT da capacitação: ' + JSON.stringify(cap.corpo));
-  ok(new RegExp('Feita em ' + br(HOJE)).test(await ficha.locator('tbody tr', { hasText: 'Capacitação inicial' }).innerText()), 'a linha mostra a capacitação feita');
+  ok(new RegExp('Feito em ' + br(HOJE)).test(await ficha.locator('tbody tr', { hasText: 'Capacitação inicial' }).innerText()), 'a linha mostra a capacitação feita');
 
   // Uniforme não aplicável exige o motivo.
   await ficha.getByRole('button', { name: 'Editar Uniforme do cargo entregue' }).click();

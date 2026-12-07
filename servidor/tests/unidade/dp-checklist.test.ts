@@ -15,9 +15,12 @@ const base = {
 };
 
 describe("checklist de admissão: regras puras", () => {
-  it("a tela usa exatamente os itens do servidor, na mesma ordem", () => {
+  it.each([
+    ["admission.js", "admissao"],
+    ["dismissal.js", "demissao"],
+  ] as const)("%s usa exatamente os itens do servidor, na mesma ordem", (arquivo, processo) => {
     const tela = readFileSync(
-      new URL("../../../dist/admission.js", import.meta.url),
+      new URL("../../../dist/" + arquivo, import.meta.url),
       "utf8",
     );
     const bloco = tela.slice(
@@ -25,7 +28,15 @@ describe("checklist de admissão: regras puras", () => {
       tela.indexOf("];", tela.indexOf("const ITENS=[")),
     );
     const ids = [...bloco.matchAll(/\{id:'([a-z_]+)'/g)].map((m) => m[1]);
-    expect(ids).toEqual(ITENS.admissao.map((i) => i.id));
+    expect(ids).toEqual(ITENS[processo].map((i) => i.id));
+  });
+
+  it("demissão: patrimônio, lançamentos e rescisão manuais; uniforme só não aplicável; exame e conclusão vêm da fonte", () => {
+    expect(erroDoItem(itemDefinido("demissao", "patrimonio")!, "entregue")).toBeNull();
+    expect(erroDoItem(itemDefinido("demissao", "rescisao")!, "nao_aplicavel")).toBeNull();
+    expect(erroDoItem(itemDefinido("demissao", "uniforme")!, "entregue")).toMatch(/vem da própria tela/);
+    expect(erroDoItem(itemDefinido("demissao", "exame")!, "entregue")).toMatch(/vem da própria tela/);
+    expect(erroDoItem(itemDefinido("demissao", "conclusao")!, "nao_aplicavel")).toMatch(/vem da própria tela/);
   });
 
   it("só capacitação marca feita; uniforme só não aplicável; etapas não têm situação manual", () => {

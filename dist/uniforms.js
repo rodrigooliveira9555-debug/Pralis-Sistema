@@ -273,7 +273,9 @@ window.showUniforms=showUniforms;
 function previstoDoColaborador(personId){load();const c=collaborators().find(x=>x.id===personId),ref=c&&referenceFor(c);if(!ref||!ref.items.length)return {referencia:false,previsto:0,entregue:0};let previsto=0,entregue=0;
  for(const pc of new Set(ref.items.map(r=>piece(uniformName(r.uniformId))))){const plan=ref.items.filter(r=>piece(uniformName(r.uniformId))===pc).reduce((a,r)=>a+Number(r.quantity||0),0),held=D.uniforms.filter(u=>piece(u.name)===pc).reduce((a,u)=>a+Math.max(S.held(data.movements,c.id,u.id),0),0);previsto+=plan;entregue+=Math.min(held,plan)}
  return {referencia:true,previsto,entregue}}
-window.CicluzUniformStore={load,transact,get:()=>data,failed:()=>loadError,jobs:()=>jobsWithStored(),previstoDoColaborador}
+/* Bloco 05c: quantas peças ainda estão com a pessoa (todas as peças e tamanhos), para o checklist da demissão. Só lê. */
+function pecasComColaborador(personId){load();return D.uniforms.reduce((a,u)=>a+Math.max(S.held(data.movements,personId,u.id),0),0)}
+window.CicluzUniformStore={load,transact,get:()=>data,failed:()=>loadError,jobs:()=>jobsWithStored(),previstoDoColaborador,pecasComColaborador}
 window.CicluzUniformReceipt={types:RECEIPT_TYPES,lines:m=>receiptLines(m),open:id=>{load();const m=data.movements.find(x=>x.id===id);if(m)receiptDialog(m)}};;
 window.CicluzUniformUI={openExternal,el,button,iconButton,svg,ICON,fold,newId,money,moneyInput,cents,dateBR,today,enumField,dialog,confirmDialog,openEditor,closeEditor,blocoIcone,previaIcone,botaoSituacao,soJanela,quadroHistorico,unitPicker,padronizarCampos,campoSituacao,iconize,iconizeActions,uniformName,STATUS};
 window.addEventListener('storage',e=>{if(e.key===KEY){load();if(view.classList.contains('show'))renderTab()}});

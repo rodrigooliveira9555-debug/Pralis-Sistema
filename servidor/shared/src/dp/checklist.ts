@@ -30,7 +30,16 @@ export const ITENS: Record<Processo, readonly ItemDefinido[]> = {
     { id: "capacitacao", nome: "Capacitação inicial", fonte: "manual", situacoes: ["entregue", "nao_aplicavel"] },
     { id: "ativacao", nome: "Colaborador ativado", fonte: "servidor", situacoes: [] }
   ],
-  demissao: []
+  // Demissão (bloco 05c, PDF §5.3 e conversa §39): o exame e a conclusão vêm do servidor; os uniformes com a pessoa, da tela de
+  // Uniformes (ainda no aparelho); patrimônio/crachá, a conferência dos lançamentos e os dados da rescisão o DP marca.
+  demissao: [
+    { id: "exame", nome: "Exame Demissional", fonte: "servidor", situacoes: [] },
+    { id: "uniforme", nome: "Uniformes devolvidos", fonte: "aparelho", situacoes: ["nao_aplicavel"] },
+    { id: "patrimonio", nome: "Patrimônio e crachá devolvidos", fonte: "manual", situacoes: ["entregue", "nao_aplicavel"] },
+    { id: "lancamentos", nome: "Lançamentos conferidos", fonte: "manual", situacoes: ["entregue", "nao_aplicavel"] },
+    { id: "rescisao", nome: "Dados da rescisão ao contador", fonte: "manual", situacoes: ["entregue", "nao_aplicavel"] },
+    { id: "conclusao", nome: "Desligamento concluído", fonte: "servidor", situacoes: [] }
+  ]
 };
 export const itemDefinido = (processo: Processo, item: string) => ITENS[processo].find((i) => i.id === item) ?? null;
 
