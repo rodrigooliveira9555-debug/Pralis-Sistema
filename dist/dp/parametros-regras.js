@@ -40,7 +40,8 @@ var regras = (() => {
     ["ponto", "Ponto"],
     ["aviso", "Aviso de ausência"],
     ["reincidencia", "Reincidência de ocorrências"],
-    ["uniforme", "Uniformes"]
+    ["uniforme", "Uniformes"],
+    ["exames", "Exames ocupacionais"]
   ];
   var PARAMETROS_DP = [
     {
@@ -143,6 +144,17 @@ var regras = (() => {
       maximo: 100,
       fonte: "Termo de responsabilidade",
       contador: true
+    },
+    {
+      chave: "aviso_periodico_dias",
+      grupo: "exames",
+      rotulo: "Aviso do exame periódico",
+      ajuda: "Quantos dias antes do vencimento o exame periódico aparece como a vencer em DES - Exames Ocupacionais.",
+      unidade: "dias",
+      padrao: 30,
+      minimo: 1,
+      maximo: 180,
+      fonte: "Configuração da Gestão de Pessoas (antes só no aparelho)"
     }
   ];
   var porChave = new Map(PARAMETROS_DP.map((item) => [item.chave, item]));
@@ -151,6 +163,7 @@ var regras = (() => {
   function comUnidade(valor, unidade) {
     if (unidade === "%") return `${valor}%`;
     if (unidade === "meses") return `${valor} ${valor === 1 ? "mês" : "meses"}`;
+    if (unidade === "dias") return `${valor} ${valor === 1 ? "dia" : "dias"}`;
     return `${valor} min`;
   }
   function dataBr(iso) {

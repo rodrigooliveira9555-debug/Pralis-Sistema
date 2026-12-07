@@ -7,7 +7,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 type Executor = TransacaoBanco | typeof banco;
 export type LinhaExame = typeof colaboradorExames.$inferSelect;
 export type LinhaPeriodo = typeof colaboradorPeriodoTeste.$inferSelect;
-type CamposExame = Pick<LinhaExame, "colaboradorId" | "tipo" | "agenda" | "data" | "hora" | "resultado" | "dadosCifrados"> & {
+type CamposExame = Pick<LinhaExame, "colaboradorId" | "tipo" | "agenda" | "data" | "hora" | "resultado" | "venceEm" | "dadosCifrados"> & {
   resultadoEm: Date | null;
 };
 

@@ -30,16 +30,17 @@ function nomesDosCadastrados(valor: string | null) {
   return nomes;
 }
 
-// Lugares e postos com o nome do cargo, sem conferir permissão (quem chama confere). Usado aqui e no cadastro de colaboradores.
-export async function postosComNomes(empresaId: string) {
-  const [lugares, linhas, referencia, documento] = await Promise.all([
-    repo.lugaresDaEmpresa(empresaId),
-    repo.postosDaEmpresa(empresaId),
-    repo.cargosDeReferencia(empresaId),
-    repo.documentoDeCargos(empresaId)
-  ]);
+// Chave → nome de todos os cargos da empresa (de referência e cadastrados), sem conferir permissão. Usado também pelos exames por cargo.
+export async function nomesDosCargos(empresaId: string) {
+  const [referencia, documento] = await Promise.all([repo.cargosDeReferencia(empresaId), repo.documentoDeCargos(empresaId)]);
   const nomes = nomesDosCadastrados(documento);
   for (const cargo of referencia) nomes.set(cargo.chave, cargo.nome);
+  return nomes;
+}
+
+// Lugares e postos com o nome do cargo, sem conferir permissão (quem chama confere). Usado aqui e no cadastro de colaboradores.
+export async function postosComNomes(empresaId: string) {
+  const [lugares, linhas, nomes] = await Promise.all([repo.lugaresDaEmpresa(empresaId), repo.postosDaEmpresa(empresaId), nomesDosCargos(empresaId)]);
   const postos: PostoDp[] = linhas.map((linha) => ({ ...linha, cargoNome: nomes.get(linha.cargoId) ?? null }));
   return { lugares, postos };
 }
