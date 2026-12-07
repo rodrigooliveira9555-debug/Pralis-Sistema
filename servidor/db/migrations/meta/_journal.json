@@ -302,6 +302,13 @@
       "when": 1796648576933,
       "tag": "0042_dp_uniformes_termo_excecao",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796653597863,
+      "tag": "0043_produtos_utensilios_unidade",
+      "breakpoints": true
     }
   ]
 }

@@ -130,8 +130,7 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Estoque mín.').fill('12');
   await campo(p, 'Estoque máx.').fill('48');
   ok(await p.getByLabel('Adicionar local de venda').isDisabled(), 'Locais de venda: sem balcão no Patrimônio, a lista fica vazia');
-  await campo(p, 'Setor de venda primário').fill('mercearia');
-  await campo(p, 'Setor de venda secundário').fill('caixa');
+  ok(!(await p.getByLabel('Setor de venda primário').count()), 'O setor de venda em texto livre saiu: os locais de venda são o único caminho');
   await campo(p, 'Área da loja (Relatório Gerentes)').selectOption('biscoitos');
   await campo(p, 'Custo').fill('24,00');
   await campo(p, 'Margem (%)').fill('50');
@@ -176,7 +175,7 @@ const SEMENTE = await sementeComOutrosIds();
     descricao: 'BISCOITO INTEGRAL 200 G', codigoBarras: '7899999000011', marca: 'MARCA TESTE', nome: 'BISCOITO INTEGRAL', tipo: 'revenda', custo: '24.00', precoVenda: '3.00', calculoAutomatico: true, liberadoCompra: true, status: 'ativo'
   };
   for (const [k, v] of Object.entries(esperado)) ok(g[k] === v, 'Persistiu ' + k + ' (' + JSON.stringify(g[k]) + ')');
-  const esperadoDados = { quantidadeIndividual: 200, unidadeIndividual: 'G', pesavel: true, teclaBalanca: 0, validadeBalanca: 15, embalagem: 'CX', cDe: 'C/', qtdEmbalagem: 12, medidaCompra: 'UN', compraAproximada: true, estoqueMin: 12, estoqueMax: 48, setorVenda1: 'MERCEARIA', setorVenda2: 'CAIXA', areaVenda: 'biscoitos', habilitarAjuda: true, setorEstoque: 'PRINCIPAL', areaEstoque: 'Operação de Loja' };
+  const esperadoDados = { quantidadeIndividual: 200, unidadeIndividual: 'G', pesavel: true, teclaBalanca: 0, validadeBalanca: 15, embalagem: 'CX', cDe: 'C/', qtdEmbalagem: 12, medidaCompra: 'UN', compraAproximada: true, estoqueMin: 12, estoqueMax: 48, areaVenda: 'biscoitos', habilitarAjuda: true, setorEstoque: 'PRINCIPAL', areaEstoque: 'Operação de Loja' };
   for (const [k, v] of Object.entries(esperadoDados)) ok(d[k] === v, 'Persistiu ' + k + ' (' + JSON.stringify(d[k]) + ')');
   ok(Number(g.margem) === 0.5 && d.fotoUrl.startsWith('data:image/jpeg') && g.localId, 'Margem, foto (reduzida no navegador) e setor pelo id do nó');
   ok(d.fiscal.cest === '1234567' && d.fiscal.categoriaFiscal === 'BISCOITOS' && d.fiscal.cstPisCofins === '01', 'Fiscal: manuais gravados e CST puxado pelo grupo');
@@ -190,7 +189,7 @@ const SEMENTE = await sementeComOutrosIds();
   ok((await campo(p, 'Nome do produto *').inputValue()) === 'BISCOITO INTEGRAL' && (await campo(p, 'Cada unidade tem quanto?').inputValue()) === '200' && (await campo(p, 'Em quê? *').inputValue()) === 'G', 'Reaberto: identificação');
   ok((await campo(p, 'Vai para balança? *').inputValue()) === 'sim' && (await campo(p, 'Validade na balança (dias) *').inputValue()) === '15' && (await campo(p, 'Quantas unidades vêm em 1 caixa?').inputValue()) === '12', 'Reaberto: balança e como se compra');
   await etapa(p, 3);
-  ok((await campo(p, 'Estoque mín.').inputValue()) === '12' && (await campo(p, 'Setor de venda secundário').inputValue()) === 'CAIXA' && (await campo(p, 'Margem (%)').inputValue()) === '50', 'Reaberto: estoque, venda e margem');
+  ok((await campo(p, 'Estoque mín.').inputValue()) === '12' && (await campo(p, 'Margem (%)').inputValue()) === '50', 'Reaberto: estoque, venda e margem');
   await etapa(p, 1);
   // Histórico de nomes: o servidor grava a troca de nome no próprio produto.
   await campo(p, 'Nome do produto *').fill('Biscoito Integral Aveia');

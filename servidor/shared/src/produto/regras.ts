@@ -21,6 +21,18 @@ export function montarDescricao(nome: unknown, quantidade: unknown, medida: unkn
   return [maiusculo(nome), q, maiusculo(medida)].filter(Boolean).join(" ");
 }
 
+/**
+ * G1.09 (documento da Ficha, seção 9): nome final = nome + marca + conteúdo, ex.: "TALENTO GAROTO 85 G". É um campo à parte
+ * (nome de exibição): a descrição que vai para o PDV não muda. A marca não se repete quando o nome já a tem.
+ */
+export function montarNomeFinal(nome: unknown, marca: unknown, quantidade: unknown, medida: unknown): string {
+  const n = Number.parseFloat(String(quantidade ?? "").replace(",", ".")) || 0;
+  const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + " " + maiusculo(medida) : "";
+  const nm = maiusculo(nome);
+  const m = maiusculo(marca);
+  return [nm, m && !nm.split(" ").includes(m) ? m : "", q.trim()].filter(Boolean).join(" ");
+}
+
 /** Validação de quantidade da transformação: "DENTRO DA EMB (descricao) TEM [precisao] [qtd] [unidade]". */
 export function montarValidacaoQtd(descricao: unknown, precisao: unknown, qtd: unknown, unidade: unknown): string {
   const desc = String(descricao ?? "");

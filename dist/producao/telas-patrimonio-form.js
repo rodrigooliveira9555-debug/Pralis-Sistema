@@ -552,7 +552,20 @@
           equivs.forEach((y, i) => y.numerar(i + 1)); acoesEq.pintar(); return x;
         }
         (v.equivalencias || []).forEach((e) => novaEq(e));
-        const prod = secao('Medidas para a produção', campo('Largura (cm)', larg), campo('Comprimento (cm)', comp), U.nota('Medidas úteis do utensílio (forma, assadeira) usadas pela Produção.'),
+        /* UT.03 (documento da Ficha do Produto): em quais equipamentos o utensílio entra. É o MESMO vínculo do PT.04 (a lista de utensílios
+         * de cada equipamento): marcar aqui põe o utensílio no equipamento, desmarcar tira. Um caminho só, gravado no equipamento. */
+        const equipamentosProducao = () => bensTodos().filter((x) => PD.CATEGORIAS_PRODUCAO.includes(x.categoria) && x.ativo !== false && x.situacaoPatrimonial !== 'baixado' && (!b || x.id !== b.id)).sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR'));
+        let equipamentosDoUtensilio = b ? bensTodos().filter((x) => (x.utensiliosIds || []).includes(b.id)).map((x) => x.id) : [];
+        const boxEquipUt = el('div', 'compras-largo');
+        const eqProd = equipamentosProducao();
+        boxEquipUt.append(el('span', 'compras-rotulo', 'Em quais equipamentos ele entra?'));
+        if (!eqProd.length) boxEquipUt.append(el('p', 'profiles-note', 'Nenhum equipamento de produção cadastrado ainda.'));
+        else boxEquipUt.append(U.cartoesEscolha({
+          rotulo: 'Equipamentos em que este utensílio entra',
+          opcoes: eqProd.map((x) => ({ id: x.id, titulo: x.nome, detalhe: x.numeroPatrimonio || '', icone: 'cadastro', marcado: equipamentosDoUtensilio.includes(x.id) })),
+          aoMudar: (ids) => { equipamentosDoUtensilio = ids; },
+        }));
+        const prod = secao('Medidas para a produção', campo('Largura (cm)', larg), campo('Comprimento (cm)', comp), U.nota('Medidas úteis do utensílio (forma, assadeira) usadas pela Produção.'), boxEquipUt,
           el('span', 'compras-rotulo compras-largo', 'Equivalência com outros utensílios'), listaEq, acoesEq.vazio, U.nota('Ex.: 1 assadeira 60x70 = 2 assadeiras 35x70. Assim, o forno que leva 8 de 60x70 também vale como 16 de 35x70.'));
         // Ficha técnica do equipamento: um documento (PDF ou imagem) anexado ou digitalizado; Substituir troca, Remover tira antes de salvar.
         let ficha = v.fichaTecnica && v.fichaTecnica.id ? { ...v.fichaTecnica } : null;
@@ -789,7 +802,8 @@
         form.append(...blocos, nav);
         desenharImagens(); desenharDocs(); desenharMovs(); desenharPecas(); desenharMan(); desenharVinc(); pintarComposto(); pintarTecnicas(); pintarEnergia(); pintarResp(); desenharUt(); desenharFicha(); pintarProducao(); pintarGarSeg(); pintarMan(); pintarInsp(); pintarSelectsDoc(); pintarBlocos();
         gDoc.value = docAtual.garantia && documentos.some((d) => d.id === docAtual.garantia) ? docAtual.garantia : ''; iDoc.value = docAtual.inspecao && documentos.some((d) => d.id === docAtual.inspecao) ? docAtual.inspecao : '';
-        return { ler, conferir, mostrarFalta, datas, audio, b };
+        const equipamentosEscolhidos = () => (PD.CATEGORIAS_UTENSILIO.includes(categoria.value) ? equipamentosDoUtensilio : null);
+        return { ler, conferir, mostrarFalta, datas, audio, b, equipamentosEscolhidos };
       },
       salvar: async (c) => {
         if (opcoes.previa) return 'Isto é só uma prévia do formulário: nada é salvo.';
@@ -804,6 +818,7 @@
         const som = await c.audio.guardar(); if (som.error) return som.error;
         dados.audio = som.meta;
         const r = SV.salvarBem(dados, opcoesBem); if (r.erro) return r.erro;
+        const eqs = c.equipamentosEscolhidos(); if (eqs) { const l = SV.ligarUtensilioAosEquipamentos(r.id, eqs); if (l.erro) return l.erro; }
         if (opcoes.externo) { enviado = true; window.CicluzConviteLink.confirmarRecebimento(cores); return null; }
         U.avisar(opcoes.categoria ? 'Utensílio salvo.' : 'Patrimônio salvo.');
         if (opcoes.aoSalvar) opcoes.aoSalvar(r.id);

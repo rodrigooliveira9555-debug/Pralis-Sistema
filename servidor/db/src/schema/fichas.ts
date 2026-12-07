@@ -137,19 +137,22 @@ export const produtosEstoquesHorario = pgTable(
   ]
 );
 
-// E1.12 / E1.13: os utensílios do equipamento que o produto usa e quanto cabe em cada um.
+// E1.12 / E1.13: os utensílios do equipamento que o produto usa e quanto cabe em cada um, em unidade ou quilo POR utensílio (documento da
+// Ficha, E1.13; 0042). A unidade do pedido (regra) é a do utensílio padrão, o do mínimo.
 export const produtosUtensilios = pgTable(
   "produtos_utensilios",
   {
     empresaId: uuid("empresa_id").notNull(),
     produtoId: text("produto_id").notNull(),
     utensilioId: text("utensilio_id").notNull(),
-    quantidade: numeric("quantidade", { precision: 12, scale: 3 }).notNull()
+    quantidade: numeric("quantidade", { precision: 12, scale: 3 }).notNull(),
+    unidade: text("unidade").notNull().default("un")
   },
   (t) => [
     primaryKey({ columns: [t.empresaId, t.produtoId, t.utensilioId] }),
     foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtosRegraPedido.empresaId, produtosRegraPedido.produtoId], name: "produtos_utensilios_regra_fk" }),
     foreignKey({ columns: [t.empresaId, t.utensilioId], foreignColumns: [patrimonioBens.empresaId, patrimonioBens.id], name: "produtos_utensilios_utensilio_fk" }),
-    check("produtos_utensilios_quantidade_check", sql`${t.quantidade} > 0`)
+    check("produtos_utensilios_quantidade_check", sql`${t.quantidade} > 0`),
+    check("produtos_utensilios_unidade_check", sql`${t.unidade} IN ('un', 'kg')`)
   ]
 );
