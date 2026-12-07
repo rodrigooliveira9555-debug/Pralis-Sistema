@@ -112,15 +112,16 @@ try {
   await janela.getByLabel('Hora', { exact: true }).fill('08:30');
   await janela.locator('button[type=submit]', { hasText: 'Salvar' }).first().click();
   const tela = s.locator('#exams-view');
+  const hist = tela.locator('div.uniforms-history'); // o histórico; a seção Exames por cargo tem a própria tabela
   await tela.getByText(/Exame registrado: ADMISSIONAL · Ana Teste · Agendado/).waitFor();
   const criar = pedidos.at(-1);
   ok(criar.metodo === 'POST' && criar.caminho === '/api/dp/exames' && criar.corpo.versao === null && criar.corpo.colaboradorId === 'c1' && criar.corpo.tipo === 'admissional'
     && criar.corpo.agenda === 'agendado' && criar.corpo.data === diaMais(2) && criar.corpo.hora === '08:30' && criar.corpo.resultado === 'aguardando'
     && criar.corpo.dados.pessoa.cpf === '52998224725' && criar.corpo.dados.unidade !== '', 'POST do encaminhamento, sem id do aparelho: ' + JSON.stringify({ ...criar.corpo, dados: undefined }));
-  ok((await tela.locator('tbody tr').count()) === 1 && /Ana Teste/.test(await tela.locator('tbody tr').innerText()), 'o histórico mostra o exame lido do servidor');
+  ok((await hist.locator('tbody tr').count()) === 1 && /Ana Teste/.test(await hist.locator('tbody tr').innerText()), 'o histórico mostra o exame lido do servidor');
 
   // Resultado APTO pela janela de sempre: PUT com a versão lida.
-  await tela.locator('tbody tr').getByRole('button', { name: 'Registrar Resultado' }).click();
+  await hist.locator('tbody tr').getByRole('button', { name: 'Registrar Resultado' }).click();
   const dlg = s.locator('dialog[open]', { hasText: 'Registrar resultado — Ana Teste' });
   await dlg.getByLabel('Status do agendamento').selectOption('Realizado');
   await dlg.getByLabel('Resultado do exame').selectOption('APTO');
@@ -133,7 +134,7 @@ try {
 
   // Outro aparelho mudou o exame: a tela avisa e não grava.
   exames[0].versao += 1;
-  await tela.locator('tbody tr').getByRole('button', { name: 'Registrar Resultado' }).click();
+  await hist.locator('tbody tr').getByRole('button', { name: 'Registrar Resultado' }).click();
   await dlg.getByLabel('Resultado do exame').selectOption('NÃO APTO');
   await dlg.getByRole('button', { name: 'Registrar Resultado' }).click();
   await dlg.getByText('Outro aparelho mudou este exame agora. Feche e abra de novo antes de gravar.').waitFor();
@@ -172,17 +173,17 @@ try {
 
   // Exclusão: o APTO que liberou etapas fica; o periódico lançado por engano sai (DELETE com a versão).
   await s.evaluate(() => window.showExams());
-  await tela.locator('tbody tr').first().getByRole('button', { name: 'Excluir exame' }).click();
+  await hist.locator('tbody tr').first().getByRole('button', { name: 'Excluir exame' }).click();
   ok(await s.locator('dialog[open]', { hasText: 'Exclusão não permitida' }).isVisible(), 'o APTO que liberou etapas não sai');
   await s.locator('dialog[open]', { hasText: 'Exclusão não permitida' }).getByRole('button', { name: 'Fechar' }).first().click();
   exames.push({ id: 'ex-per', colaboradorId: 'c2', tipo: 'periodico', agenda: 'pendente', data: null, hora: null, resultado: 'aguardando', resultadoEm: null, versao: 3, criadoEm: agora(), atualizadoEm: agora(),
     dados: { empresa: { nome: '', cnpj: '', autorizador: '', telefoneAutorizador: '' }, pessoa: { nascimento: '', cpf: '', rg: '', setor: '', cargo: '', admissao: '' }, mudanca: { setor: '', cargo: '', cbo: '' }, whatsapp: '', complementar: '', complementares: [], unidade: '', encaminhador: { nome: '', data: '' }, preparadoEm: null, aso: null } });
   await s.evaluate(() => window.CicluzPeople.sincronizar());
-  await tela.locator('tbody tr', { hasText: 'Bruno Teste' }).waitFor();
-  await tela.locator('tbody tr', { hasText: 'Bruno Teste' }).getByRole('button', { name: 'Excluir exame' }).click();
+  await hist.locator('tbody tr', { hasText: 'Bruno Teste' }).waitFor();
+  await hist.locator('tbody tr', { hasText: 'Bruno Teste' }).getByRole('button', { name: 'Excluir exame' }).click();
   await s.locator('dialog[open]', { hasText: 'Excluir exame?' }).getByRole('button', { name: 'Confirmar exclusão' }).click();
   await tela.getByText('Exame excluído.').waitFor();
-  ok(pedidos.at(-1).metodo === 'DELETE' && pedidos.at(-1).caminho === '/api/dp/exames/ex-per?versao=3' && (await tela.locator('tbody tr').count()) === 1, 'DELETE com a versão e a linha sai: ' + pedidos.at(-1).caminho);
+  ok(pedidos.at(-1).metodo === 'DELETE' && pedidos.at(-1).caminho === '/api/dp/exames/ex-per?versao=3' && (await hist.locator('tbody tr').count()) === 1, 'DELETE com a versão e a linha sai: ' + pedidos.at(-1).caminho);
 
   // Larguras: sem rolagem para o lado nas duas telas.
   for (const abrir of ['showExams', 'showTrial']) {

@@ -281,6 +281,13 @@
       "when": 1796600515910,
       "tag": "0039_dp_desligamento",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796606519832,
+      "tag": "0040_dp_exames_cargo",
+      "breakpoints": true
     }
   ]
 }

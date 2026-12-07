@@ -53,7 +53,8 @@ const whats=el('input');whats.type='tel';whats.inputMode='tel';whats.placeholder
 const newSector=text(80);const newJob=el('select');const cbo=keep(text(10));cbo.placeholder='Preenchido pelo cadastro de Cargos';
 const type=el('select');type.add(new Option('Selecione',''));TYPES.forEach(t=>type.add(new Option(typeLabel(t),t)));
 const complementary=el('select');complementary.add(new Option('Selecione',''));['SIM','NÃO','NÃO SABE'].forEach(t=>complementary.add(new Option(t,t)));
-/* Lista configurável de exames complementares (a indicação segue o PCMSO e a orientação profissional; o sistema não escolhe pelo cargo). */
+/* Lista configurável de exames complementares. A indicação segue o PCMSO e a orientação profissional; desde o bloco 06 o cargo só SUGERE
+   (seção Exames por cargo, dist/dp/exames-cargo.js): a guia nova já vem com a sugestão marcada e o DP muda o que quiser. */
 const COMP_KEY='cicluz-exames-complementares-v1',COMP_DEFAULT=['Audiometria','Acuidade visual','Espirometria','Eletrocardiograma','Eletroencefalograma','Hemograma','Glicemia','Outros'];
 const compOptions=()=>{try{const l=JSON.parse(localStorage.getItem(COMP_KEY));if(Array.isArray(l)&&l.length)return l}catch{}return COMP_DEFAULT.slice()};
 const compBox=el('fieldset','uniforms-wide exam-complementary');compBox.hidden=true;const compLegend=el('legend',null,'Quais exames complementares?'),compList=el('div','exam-comp-list'),compAdd=el('input'),compAddBtn=el('button','btn','Adicionar opção');compAdd.setAttribute('aria-label','Nova opção de exame complementar');compAdd.placeholder='Nova opção (ex.: Raio-X de tórax)';compAdd.dataset.textoLivre='';compAddBtn.type='button';
@@ -123,7 +124,10 @@ let draft={editingId:null};
 function personOptions(){const q=fold(person.search.value),cur=person.select.value;person.select.replaceChildren(new Option('Selecione o colaborador',''));for(const p of data().people)if(p.id===cur||fold(p.name).includes(q))person.select.add(new Option(p.name+(({CANDIDATO:' (candidato)',INATIVO:' (inativo)'})[p.status]||''),p.id));person.select.value=cur}
 person.search.addEventListener('input',personOptions);
 /* Selecting a person fills what the registry already knows; the exam keeps its own copy, so the registry is never overwritten here. */
-function fillPerson(){const p=P.byId(person.select.value);if(!p)return;birth.set(p.birthDate||'');cpf.value=p.cpf?F.cpfMask(p.cpf):'';rg.value=p.rg||'';sector.value=p.sector||'';job.value=p.jobName||'';admission.set(p.admissionDate||'');whats.value=p.whatsapp?PH.mask(p.whatsapp):'';if(!type.value&&p.status==='CANDIDATO')type.value='ADMISSIONAL';queueMicrotask(paintType);renderPreview()}
+function fillPerson(){const p=P.byId(person.select.value);if(!p)return;birth.set(p.birthDate||'');cpf.value=p.cpf?F.cpfMask(p.cpf):'';rg.value=p.rg||'';sector.value=p.sector||'';job.value=p.jobName||'';admission.set(p.admissionDate||'');whats.value=p.whatsapp?PH.mask(p.whatsapp):'';if(!type.value&&p.status==='CANDIDATO')type.value='ADMISSIONAL';
+ /* Guia nova sem complementares escolhidos: vem a sugestão do cargo da pessoa (bloco 06). */
+ const sug=!draft.editingId&&!compChecked().length&&window.CicluzExamesCargo?.sugestao(p.jobKey);if(sug&&sug.length){complementary.value='SIM';compSet(sug)}
+ queueMicrotask(paintType);renderPreview()}
 person.select.addEventListener('change',fillPerson);
 function fillJobs(){const cur=newJob.value;newJob.replaceChildren(new Option('Sem troca de cargo',''));for(const j of catalog())if(![...newJob.options].some(o=>o.value===j.name))newJob.add(new Option(j.name+(j.cbo?' · CBO '+j.cbo:''),j.name));if(cur&&![...newJob.options].some(o=>o.value===cur))newJob.add(new Option(cur,cur));newJob.value=cur}
 newJob.addEventListener('change',()=>{const j=catalog().find(x=>x.name===newJob.value);cbo.value=j?.cbo||'';renderPreview()});
@@ -209,7 +213,7 @@ function linkDialog(personId){const link=P.generateLink(personId);if(!link)retur
   RB('Enviar por e-mail',ICO.mail,()=>{if(!p.email){status.textContent='Sem e-mail cadastrado: o aplicativo de e-mail abre sem destinatário.'}G?.openLink(G.mailLink(p.email,'Cadastro Completo — '+(p.name||''),text));opened('Aplicativo de e-mail')}),
   RB('Enviar por SMS',ICO.sms,()=>{if(!p.whatsapp)status.textContent='Sem telefone cadastrado: o SMS abre sem destinatário.';G?.openLink(G.smsLink(p.whatsapp,text));opened('Aplicativo de SMS')}),
   RB('Abrir Cadastro Completo',ICO.open,()=>{form.closest('dialog').close();P.openComplete(personId)}));form.append(tools)})}
-window.CicluzExams={linkDialog};
+window.CicluzExams={linkDialog,complementares:compOptions};
 
 /* ---------- Histórico ---------- */
 const hStatus=el('p','profiles-note');hStatus.setAttribute('role','status');const hTable=el('div','uniforms-table-wrap');const pintarQuadro=U.quadroHistorico(history,'Lançamento de Exame Ocupacional','Novo encaminhamento de exame ocupacional',()=>novoExame(),[hStatus,hTable]);
@@ -234,7 +238,7 @@ function showExams(opts={}){document.querySelectorAll('.view').forEach(v=>v.clas
  /* Demissional opened from the dismissal: company and CNPJ come from the collaborator's latest exam, when one exists. */
  if(opts.type==='DEMISSIONAL'&&opts.personId){const last=data().exams.filter(x=>x.personId===opts.personId&&x.company?.name).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0];if(last){if(![...company.options].some(o=>o.value===last.company.name))company.add(new Option(last.company.name+' (registro anterior)',last.company.name));company.value=last.company.name;const d=companyCnpj(last.company.name)||last.company.cnpj;cnpj.value=d?cnpjMask(d):'';fillCompanies();authorizer.value=last.company.authorizer||'';authPhone.value=last.company.authorizerPhone?PH.mask(last.company.authorizerPhone):''}renderUnit();
   const p=P.byId(opts.personId);if(P.inDismissal(p))formStatus.textContent='Desligamento em andamento de '+p.name+': dados do colaborador preenchidos'+(last?', empresa do último exame':'')+'. Informe unidade, dia e hora e salve o agendamento.'}
- renderPreview();renderHistory();normalizeHeaderActions(view);if(opts.personId||opts.type)U.openEditor(form,'Novo encaminhamento de exame',resetForm)}
+ renderPreview();renderHistory();window.CicluzExamesCargo?.mostrar();normalizeHeaderActions(view);if(opts.personId||opts.type)U.openEditor(form,'Novo encaminhamento de exame',resetForm)}
 window.showExams=showExams;
 /* Bloco 05a: a cada leitura do servidor (gravação daqui ou de outro aparelho) o histórico se refaz. */
 window.addEventListener('cicluz-pessoas-atualizadas',()=>{if(view.classList.contains('show'))renderHistory()});

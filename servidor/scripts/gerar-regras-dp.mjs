@@ -22,6 +22,12 @@ export const ALVOS = [
     destino: "dist/dp/lotacao-regras.js",
     global: "CicluzLotacaoRegras",
     descricao: "Quadro de Lotação: ocupados por posto, situação da linha e o quadro por lugar."
+  },
+  {
+    fonte: "servidor/shared/src/dp/exames-vencimento.ts",
+    destino: "dist/dp/exames-vencimento-regras.js",
+    global: "CicluzExamesVencimentoRegras",
+    descricao: "Exames ocupacionais: vencimento do periódico (ASO ou periodicidade do cargo) e situação do aviso."
   }
 ];
 

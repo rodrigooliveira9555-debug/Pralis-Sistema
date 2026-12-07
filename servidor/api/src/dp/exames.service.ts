@@ -8,6 +8,7 @@ import { conflito, ErroDominio } from "../erros.ts";
 import * as repo from "./admissao.repository.ts";
 import * as pessoas from "./colaboradores.repository.ts";
 import { exigirEditar, naoEncontrado } from "./colaboradores.service.ts";
+import { vencimentoDoExame } from "./exames-cargo.service.ts";
 
 // DES - Exames Ocupacionais (DP bloco 05a). Os 5 tipos no servidor (decisão do Marco, 06/12/2026). Ler e gravar é de quem edita
 // pessoas (ou do administrador): o encaminhamento tem CPF, RG e a aptidão. O documento vai cifrado (D-02); as colunas abertas são
@@ -35,6 +36,7 @@ function gravado(chaves: ChavesDadosPessoais, l: repo.LinhaExame): A.ExameGravad
     hora: l.hora,
     resultado: l.resultado as A.ResultadoExame,
     resultadoEm: l.resultadoEm ? l.resultadoEm.toISOString() : null,
+    venceEm: l.venceEm,
     versao: l.versao,
     criadoEm: l.criadoEm.toISOString(),
     atualizadoEm: l.atualizadoEm.toISOString(),
@@ -106,6 +108,8 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       hora: envio.hora,
       resultado: envio.resultado,
       resultadoEm: envio.resultado === "aguardando" ? null : mudouResultado ? new Date() : antes!.resultadoEm,
+      // Bloco 06: próximo periódico (data do ASO ou APTO + periodicidade do cargo da pessoa hoje).
+      venceEm: await vencimentoDoExame(tx, empresaId, envio),
       dadosCifrados: cifrar(chaves, JSON.stringify(envio.dados), CTX_EXAME)
     };
     const novoId = id ?? randomUUID();

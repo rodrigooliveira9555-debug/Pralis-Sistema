@@ -6,11 +6,12 @@ export const GRUPOS_PARAMETRO_DP = [
   ["ponto", "Ponto"],
   ["aviso", "Aviso de ausência"],
   ["reincidencia", "Reincidência de ocorrências"],
-  ["uniforme", "Uniformes"]
+  ["uniforme", "Uniformes"],
+  ["exames", "Exames ocupacionais"]
 ] as const;
 export type GrupoParametroDp = (typeof GRUPOS_PARAMETRO_DP)[number][0];
 
-export type UnidadeParametroDp = "min" | "meses" | "%";
+export type UnidadeParametroDp = "min" | "meses" | "%" | "dias";
 
 export type DefinicaoParametroDp = {
   chave: string;
@@ -126,6 +127,17 @@ export const PARAMETROS_DP = [
     maximo: 100,
     fonte: "Termo de responsabilidade",
     contador: true
+  },
+  {
+    chave: "aviso_periodico_dias",
+    grupo: "exames",
+    rotulo: "Aviso do exame periódico",
+    ajuda: "Quantos dias antes do vencimento o exame periódico aparece como a vencer em DES - Exames Ocupacionais.",
+    unidade: "dias",
+    padrao: 30,
+    minimo: 1,
+    maximo: 180,
+    fonte: "Configuração da Gestão de Pessoas (antes só no aparelho)"
   }
 ] as const satisfies readonly DefinicaoParametroDp[];
 
@@ -138,6 +150,7 @@ export const definicaoParametroDp = (chave: ChaveParametroDp): DefinicaoParametr
 export function comUnidade(valor: number, unidade: UnidadeParametroDp): string {
   if (unidade === "%") return `${valor}%`;
   if (unidade === "meses") return `${valor} ${valor === 1 ? "mês" : "meses"}`;
+  if (unidade === "dias") return `${valor} ${valor === 1 ? "dia" : "dias"}`;
   return `${valor} min`;
 }
 

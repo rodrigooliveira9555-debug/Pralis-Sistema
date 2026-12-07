@@ -189,6 +189,8 @@ export const colaboradorExames = pgTable(
     hora: text("hora"),
     resultado: text("resultado").notNull().default("aguardando"),
     resultadoEm: timestamp("resultado_em", { withTimezone: true }),
+    // Bloco 06 (0040): próximo periódico — o do ASO ou o APTO + a periodicidade do cargo. Fica aberto para o aviso de vencimento.
+    venceEm: date("vence_em", { mode: "string" }),
     dadosCifrados: text("dados_cifrados").notNull(),
     versao: integer("versao").notNull().default(1),
     criadoPor: text("criado_por").notNull(),
@@ -215,7 +217,36 @@ export const colaboradorExames = pgTable(
     ),
     uniqueIndex("colaborador_exames_um_apto")
       .on(tabela.empresaId, tabela.colaboradorId)
-      .where(sql`${tabela.tipo} = 'admissional' AND ${tabela.resultado} = 'apto'`)
+      .where(sql`${tabela.tipo} = 'admissional' AND ${tabela.resultado} = 'apto'`),
+    index("colaborador_exames_vence_em_idx")
+      .on(tabela.empresaId, tabela.venceEm)
+      .where(sql`${tabela.venceEm} IS NOT NULL`)
+  ]
+);
+
+// Exames por cargo (bloco 06, 0040; decisão do Marco, 06/12/2026): de quantos em quantos meses é o periódico e uma SUGESTÃO de
+// complementares, que vem marcada na guia e o DP pode mudar (o PCMSO e o médico decidem). A chave é a mesma de cargos ("ref:3").
+export const cargoExames = pgTable(
+  "cargo_exames",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    cargoChave: text("cargo_chave").notNull(),
+    periodicidadeMeses: integer("periodicidade_meses"),
+    complementares: text("complementares").array().notNull().default(sql`'{}'`),
+    observacao: text("observacao"),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ columns: [tabela.empresaId, tabela.cargoChave] }),
+    check(
+      "cargo_exames_periodicidade_check",
+      sql`${tabela.periodicidadeMeses} IS NULL OR ${tabela.periodicidadeMeses} BETWEEN 1 AND 60`
+    ),
+    check("cargo_exames_observacao_check", sql`${tabela.observacao} IS NULL OR length(${tabela.observacao}) <= 500`)
   ]
 );
 

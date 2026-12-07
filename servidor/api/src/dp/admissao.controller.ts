@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as exames from "./exames.service.ts";
+import * as examesCargo from "./exames-cargo.service.ts";
 import * as periodo from "./periodo-teste.service.ts";
 import * as checklist from "./checklist.service.ts";
 import * as desligamento from "./desligamento.service.ts";
@@ -10,12 +11,18 @@ import * as desligamento from "./desligamento.service.ts";
 const params = z.object({ id: z.string().trim().min(1).max(120) });
 const itemParams = z.object({ id: z.string().trim().min(1).max(120), processo: z.string().max(20), item: z.string().max(40) });
 const exclusao = z.object({ versao: z.coerce.number().int().min(1) });
+const chaveCargo = z.object({ chave: z.string().trim().min(1).max(120) });
 
 // Admissão no servidor (DP bloco 05a): exames ocupacionais (DES - Exames Ocupacionais) e Período de Teste (DES - Período de Teste).
 // Checklist de admissão (bloco 05b): GET /api/dp/checklist?processo=admissao e PUT do item de uma pessoa.
 // A ativação continua em POST /api/dp/colaboradores/:id/situacao, que agora confere as etapas.
 export async function registrarRotasDpAdmissao(app: FastifyInstance) {
   app.get("/api/dp/exames", async (request) => ok(await exames.listar(perfilDaRequisicao(request))));
+  // Bloco 06: exames por cargo (periodicidade e sugestão de complementares), na seção de DES - Exames Ocupacionais.
+  app.get("/api/dp/exames-cargo", async (request) => ok(await examesCargo.listar(perfilDaRequisicao(request))));
+  app.put("/api/dp/exames-cargo/:chave", async (request) =>
+    ok(await examesCargo.gravar(perfilDaRequisicao(request), chaveCargo.parse(request.params).chave, request.body))
+  );
   app.post("/api/dp/exames", async (request, reply) =>
     reply.status(201).send(ok(await exames.gravar(perfilDaRequisicao(request), null, request.body)))
   );

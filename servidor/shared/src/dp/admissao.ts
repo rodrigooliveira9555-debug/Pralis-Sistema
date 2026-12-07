@@ -86,6 +86,8 @@ export type ExameGravado = {
   hora: string | null;
   resultado: ResultadoExame;
   resultadoEm: string | null;
+  // Bloco 06: quando vence (próximo periódico); null = sem vencimento (não APTO, demissional ou sem periodicidade).
+  venceEm: string | null;
   versao: number;
   criadoEm: string;
   atualizadoEm: string;

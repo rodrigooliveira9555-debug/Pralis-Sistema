@@ -605,6 +605,33 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   linhas manuais do checklist da demissão são por pessoa, não por desligamento — cancelar e reiniciar reaproveita o que foi marcado.
 - Testes: `servidor/tests/integracao/dp-desligamento.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`,
   `tests/desligamento-telas.mjs`.
+## Validade do exame e exames por cargo: DES - Exames Ocupacionais (06/12/2026, DP bloco 06)
+**Decisões do Marco (06/12/2026):** (1) o cargo guarda **de quantos em quantos meses** é o exame periódico e uma **sugestão de exames
+complementares**, que a guia nova traz marcada e o DP muda à vontade (quem decide é o PCMSO e o médico; o sistema não decide prazo legal);
+(2) a configuração é uma **seção "Exames por cargo" dentro de DES - Exames Ocupacionais** (sem cartão novo); (3) a **antecedência do aviso do
+periódico** saiu da Configuração GP (aparelho) e virou o parâmetro do DP **`aviso_periodico_dias`** (padrão 30, de 1 a 180, com vigência).
+SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040_dp_exames_cargo.sql`):
+- **`colaborador_exames.vence_em`** (date, nulo) + índice parcial `colaborador_exames_vence_em_idx`.
+- **`cargo_exames`** — chave (empresa, `cargo_chave`); `periodicidade_meses` (1–60 ou nulo, CHECK), `complementares` text[] (sugestão),
+  `observacao` (até 500), `versao`, quem/quando atualizou. A chave do cargo é a mesma do posto (`postos.cargo_id`, `ref:N` ou id próprio).
+- **Regra do vencimento** (`shared/src/dp/exames-vencimento.ts`, cópia do site gerada em `dist/dp/exames-vencimento-regras.js`): só exame
+  **APTO** e **não demissional** vence; vale a **data do ASO** ("Próximo exame periódico previsto"); sem ela, **data do exame + periodicidade
+  do cargo** em que a pessoa está hoje (dia inexistente cai no último do mês); sem nenhuma das duas, não vence e não avisa. Situação:
+  vencido / a vencer (dentro de `aviso_periodico_dias`, contando hoje) / em dia.
+- **Gravação:** o exame grava o `vence_em` ao ser criado ou alterado (`exames.service.ts` → `vencimentoDoExame`). Mudar a periodicidade do
+  cargo **recalcula** o `vence_em` dos exames APTO de quem está hoje num posto do cargo (sem mudar a versão do exame). Pessoa sem posto: só a
+  data do ASO vale.
+- **API** (só quem edita pessoas): `GET /api/dp/exames-cargo` → {hoje, avisoDias, cargos}; `PUT /api/dp/exames-cargo/:chave`
+  {periodicidadeMeses, complementares, observacao, versao} (404 `EXAMES_CARGO_NAO_ENCONTRADO`, 409 `EXAMES_CARGO_VERSAO`). Auditoria
+  `cargo_exames` (criou/alterou). O exame devolve `venceEm`.
+- **Site:** `dist/dp/exames-cargo.js` (seção dentro de `#exams-view`, `window.CicluzExamesCargo`); `exams.js` aplica a sugestão na guia nova
+  sem complementares marcados; `exam-aso.js` monta "Exames periódicos a programar" pelo `venceEm` do último exame de cada pessoa ativa ou em
+  admissão (um periódico lançado depois resolve). **Saiu:** `periodicLeadDays` da Configuração GP (`cicluz-gp-config-v1`) e a leitura do
+  "próximo periódico" digitado direto no aparelho.
+- **Fica para depois:** bloqueio do retorno ao trabalho (bloco 08); risco/idade não entram no cálculo (o DP cadastra o que o PCMSO manda).
+- Testes: `servidor/tests/integracao/dp-exames-cargo.test.ts` (banco, CI), `servidor/tests/unidade/dp-exames-cargo.test.ts`,
+  `tests/exames-cargo-telas.mjs`; `tests/admissao-telas.mjs` passou a olhar só a tabela do histórico.
+
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
