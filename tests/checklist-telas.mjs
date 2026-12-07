@@ -25,7 +25,7 @@ const exames = [{ id: 'ex1', colaboradorId: 'c1', tipo: 'admissional', agenda: '
 const responsaveis = [{ id: 'u1', nome: 'Dora DP' }, { id: 'u2', nome: 'Edu Gerente' }];
 const itens = [];
 const pedidos = [];
-const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, colaboradores });
+const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores });
 const erro = (status, code, title) => [status, { title, status, code }];
 
 function atender(metodo, url, corpo) {

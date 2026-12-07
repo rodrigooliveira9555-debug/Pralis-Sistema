@@ -7,11 +7,11 @@ import { cifrar, decifrar, type ChavesDadosPessoais } from "../cripto/dados-pess
 import { conflito, ErroDominio } from "../erros.ts";
 import * as repo from "./admissao.repository.ts";
 import * as pessoas from "./colaboradores.repository.ts";
-import { exigirEditar, naoEncontrado } from "./colaboradores.service.ts";
+import { exigirSaude, naoEncontrado } from "./colaboradores.service.ts";
 import { vencimentoDoExame } from "./exames-cargo.service.ts";
 
 // DES - Exames Ocupacionais (DP bloco 05a). Os 5 tipos no servidor (decisão do Marco, 06/12/2026). Ler e gravar é de quem edita
-// pessoas (ou do administrador): o encaminhamento tem CPF, RG e a aptidão. O documento vai cifrado (D-02); as colunas abertas são
+// pessoas E vê dado de saúde (bloco 02; o administrador sempre): o encaminhamento tem CPF, RG e a aptidão. Cada leitura fica na auditoria. O documento vai cifrado (D-02); as colunas abertas são
 // só o que a trava da admissão lê (tipo, agenda, data, hora, resultado).
 
 const CTX_EXAME = "colaboradores.exame";
@@ -45,10 +45,20 @@ function gravado(chaves: ChavesDadosPessoais, l: repo.LinhaExame): A.ExameGravad
 }
 
 export async function listar(perfil: PerfilSessao): Promise<A.ExamesResposta> {
-  exigirEditar(perfil);
+  exigirSaude(perfil);
   const chaves = chavesDadosPessoais();
   const linhas = await repo.examesDaEmpresa(perfil.empresa.id);
-  return { hoje: hoje(), exames: linhas.map((l) => gravado(chaves, l)) };
+  const exames = linhas.map((l) => gravado(chaves, l));
+  // Log de cada acesso a dado de saúde (plano GP §0.6): quem leu, quando e quantos exames e pessoas vieram.
+  await registrarAuditoria(banco, {
+    empresaId: perfil.empresa.id,
+    atorId: perfil.usuarioId,
+    entidade: "colaborador_exames",
+    entidadeId: "lista",
+    acao: "visualizou",
+    depois: { exames: exames.length, colaboradores: new Set(exames.map((e) => e.colaboradorId)).size }
+  });
+  return { hoje: hoje(), exames };
 }
 
 // O APTO admissional deixa de poder mudar quando a pessoa já seguiu: período de teste registrado ou já ativada.
@@ -90,7 +100,7 @@ const auditado = (e: { colaboradorId: string; tipo: string; agenda: string; data
 });
 
 export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unknown): Promise<{ id: string } & A.ExamesResposta> {
-  exigirEditar(perfil);
+  exigirSaude(perfil);
   const envio = A.gravacaoExameSchema.parse(corpo);
   const empresaId = perfil.empresa.id;
   const chaves = chavesDadosPessoais();
@@ -135,7 +145,7 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
 
 // Excluir o exame lançado por engano. O APTO admissional que já liberou etapas fica (histórico da admissão).
 export async function excluir(perfil: PerfilSessao, id: string, versao: number): Promise<A.ExamesResposta> {
-  exigirEditar(perfil);
+  exigirSaude(perfil);
   const empresaId = perfil.empresa.id;
   await banco.transaction(async (tx) => {
     const antes = await repo.exame(tx, empresaId, id, true);

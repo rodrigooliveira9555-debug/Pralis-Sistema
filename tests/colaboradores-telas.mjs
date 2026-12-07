@@ -27,7 +27,7 @@ const colaboradores = [pessoa('c1', 'Ana Teste', 'candidato', '52998224725', 'pd
 // Bloco 05a: o período de teste vem do servidor (a cópia antiga do aparelho, de 01/12, é trocada por esta).
 colaboradores[0].admissao = { periodoTeste: { inicio: '2026-12-02', fim: '2026-12-31', dias: 30, cancelado: false, observacoes: '', decisao: null, decididoEm: null, versao: 1, criadoEm: '2026-12-02T10:00:00Z', atualizadoEm: '2026-12-02T10:00:00Z' }, completoEm: null, ativadoEm: null };
 const pedidos = [];
-const resposta = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, colaboradores });
+const resposta = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores });
 
 // O mesmo comportamento do servidor para o que a tela usa: criar, editar, trocar de posto, CPF repetido e versão.
 function atender(metodo, caminho, corpo) {

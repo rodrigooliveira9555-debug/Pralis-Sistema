@@ -33,7 +33,7 @@ const exames = [
 ];
 const porCargo = new Map([['ref:0', { cargoChave: 'ref:0', periodicidadeMeses: 12, complementares: ['Audiometria', 'Hemograma'], observacao: 'PCMSO 2026', versao: 1, atualizadoEm: agora() }]]);
 const pedidos = [];
-const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, colaboradores });
+const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores });
 const erro = (status, code, title) => [status, { title, status, code }];
 const resposta = () => ({ hoje: HOJE, avisoDias: 30, cargos: [...porCargo.values()] });
 

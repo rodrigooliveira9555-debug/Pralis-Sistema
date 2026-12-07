@@ -23,7 +23,7 @@ const dadosDe = (nome, cpf, extra = {}) => ({
 const completos = { c1: { colaboradorId: 'c1', dados: dadosDe('Ana Teste', '52998224725'), dependentes: 1, versao: 1, concluidoEm: '2026-12-02T10:00:00Z', atualizadoEm: '2026-12-02T10:00:00Z' } };
 const pedidos = [];
 // Bloco 05a: a lista diz quando cada pessoa concluiu o Completo (o aparelho não decide mais isso sozinho).
-const resposta = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, colaboradores: colaboradores.map((c) => ({ ...c, admissao: { periodoTeste: null, completoEm: completos[c.id]?.concluidoEm ?? null, ativadoEm: null } })) });
+const resposta = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores: colaboradores.map((c) => ({ ...c, admissao: { periodoTeste: null, completoEm: completos[c.id]?.concluidoEm ?? null, ativadoEm: null } })) });
 const gravar = (id, dados) => {
   const antes = completos[id];
   completos[id] = { colaboradorId: id, dados, dependentes: dados.dependentes.length, versao: antes ? antes.versao + 1 : 1, concluidoEm: antes?.concluidoEm ?? HOJE + 'T10:00:00Z', atualizadoEm: HOJE + 'T11:00:00Z' };

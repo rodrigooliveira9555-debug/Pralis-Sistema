@@ -103,7 +103,14 @@ export type ColaboradorResumo = {
   admissao: AdmissaoResumo | null;
 };
 
-export type ColaboradoresResposta = { hoje: string; podeVer: boolean; podeEditar: boolean; colaboradores: ColaboradorResumo[] };
+export type ColaboradoresResposta = {
+  hoje: string;
+  podeVer: boolean;
+  podeEditar: boolean;
+  // Exames e ASO (dado de saúde, bloco 02): editar pessoas + dp_saude_visualizar.
+  podeVerSaude: boolean;
+  colaboradores: ColaboradorResumo[];
+};
 
 export type HistoricoPosto = { postoId: string; inicio: string; fim: string | null; localNome: string | null; cargoNome: string | null };
 

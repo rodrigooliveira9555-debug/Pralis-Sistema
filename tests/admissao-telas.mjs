@@ -20,7 +20,7 @@ const pessoa = (id, nome, situacao, cpf) => ({
 const colaboradores = [pessoa('c1', 'Ana Teste', 'candidato', '52998224725'), pessoa('c2', 'Bruno Teste', 'ativo', '11144477735')];
 const exames = [];
 const pedidos = [];
-const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, colaboradores });
+const lista = () => ({ hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores });
 const erro = (status, code, title) => [status, { title, status, code }];
 
 // O mesmo comportamento do servidor para o que as telas usam (versão, admissional só de candidato, um APTO, resultado só com Realizado).

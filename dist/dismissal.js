@@ -24,7 +24,7 @@ function exame(p){if(!atual(p))return {estado:'bloqueado',texto:'Inicie o deslig
 function uniforme(p,m){if(m?.situacao==='nao_aplicavel')return {estado:'na',texto:'Não aplicável'};const n=window.CicluzUniformStore?.pecasComColaborador(p.id)??0;
  return n?{estado:'pendente',texto:n+' peça'+(n>1?'s':'')+' com o colaborador'}:{estado:'feito',texto:'Nenhuma peça com o colaborador'}}
 function conclusao(p){const d=atual(p);return d?.status==='concluido'?{estado:'feito',texto:'Concluído em '+dateBR(d.date)}:d?{estado:'pendente',texto:'Em andamento'}:{estado:'bloqueado',texto:'Não iniciado'}}
-function situacao(p,def,m){return def.id==='exame'?exame(p):def.id==='uniforme'?uniforme(p,m):def.id==='conclusao'?conclusao(p):T.manualFeito(m)}
+function situacao(p,def,m){return def.id==='exame'?(P.podeVerSaude()?exame(p):{estado:'bloqueado',texto:'Sem acesso a dado de saúde'}):def.id==='uniforme'?uniforme(p,m):def.id==='conclusao'?conclusao(p):T.manualFeito(m)}
 /* Quem aparece: ativos (para iniciar) e inativos com desligamento concluído (a rescisão pode fechar depois). */
 const pessoas=()=>P.get().people.filter(p=>!p.demo&&(p.status==='ATIVO'||(p.status==='INATIVO'&&p.dismissal?.status==='concluido')));
 

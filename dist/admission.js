@@ -25,7 +25,7 @@ function documentos(p){const D=window.CicluzDocuments;if(!D)return {estado:'pend
 function contrato(p){const s=window.CicluzDocuments?.catState(p.id,'contrato');return ({done:{estado:'feito',texto:'Conferido pelo DP'},na:{estado:'na',texto:'Não aplicável'},review:{estado:'andamento',texto:'Aguardando conferência'}})[s]||{estado:'pendente',texto:'Pendente'}}
 function uniforme(p,m){if(m?.situacao==='nao_aplicavel')return {estado:'na',texto:'Não aplicável'};const r=window.CicluzUniformStore?.previstoDoColaborador(p.id);
  if(!r?.referencia)return {estado:'pendente',texto:'Cargo sem referência de uniforme'};const t=r.entregue+' de '+r.previsto+' peça'+(r.previsto>1?'s':'');return r.entregue>=r.previsto?{estado:'feito',texto:t}:{estado:r.entregue?'andamento':'pendente',texto:t}}
-function situacao(p,def,m){if(def.etapa){const s=P.stages(p).find(x=>x.key===def.etapa);return {estado:DA_ETAPA[s?.state]||'pendente',texto:s?.text||'—'}}
+function situacao(p,def,m){if(def.id==='exame'&&!P.podeVerSaude())return {estado:'bloqueado',texto:'Sem acesso a dado de saúde'};if(def.etapa){const s=P.stages(p).find(x=>x.key===def.etapa);return {estado:DA_ETAPA[s?.state]||'pendente',texto:s?.text||'—'}}
  return def.id==='documentos'?documentos(p):def.id==='contrato'?contrato(p):def.id==='uniforme'?uniforme(p,m):T.manualFeito(m)}
 
 const tela=T.criar({viewId:'admission-view',titulo:'DES - Admissão / Contratação',tituloCurto:'Admissão / Contratação',processo:'admissao',itens:ITENS,situacao,

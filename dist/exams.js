@@ -217,7 +217,9 @@ window.CicluzExams={linkDialog,complementares:compOptions};
 
 /* ---------- Histórico ---------- */
 const hStatus=el('p','profiles-note');hStatus.setAttribute('role','status');const hTable=el('div','uniforms-table-wrap');const pintarQuadro=U.quadroHistorico(history,'Lançamento de Exame Ocupacional','Novo encaminhamento de exame ocupacional',()=>novoExame(),[hStatus,hTable]);
-function renderHistory(){P.load();hTable.replaceChildren();const all=data().exams;const list=[...all].sort((a,b)=>String(b.date||b.createdAt).localeCompare(String(a.date||a.createdAt)));
+function renderHistory(){P.load();hTable.replaceChildren();
+ /* Bloco 02: sem a permissão de saúde o servidor não manda exame nenhum; a tela diz por quê em vez de mostrar a lista vazia. */
+ if(!P.podeVerSaude()){hTable.append(el('p','people-alert','Seu acesso não inclui dado de saúde (exames e ASO). Peça ao administrador a permissão \"Ver atestados, CID e exames\".'));hStatus.textContent='';pintarQuadro(0);return}const all=data().exams;const list=[...all].sort((a,b)=>String(b.date||b.createdAt).localeCompare(String(a.date||a.createdAt)));
  hStatus.textContent=all.length?all.length+' exame(s), do agendamento mais recente ao mais antigo.':'Nenhum exame registrado.';pintarQuadro(all.length);if(!list.length)return;
  const table=el('table','uniforms-table'),hr=el('tr');for(const h of ['Agendado para','Colaborador','Tipo','Unidade','Status','Resultado','Ações'])hr.append(el('th',null,h));const thead=el('thead');thead.append(hr);const tbody=el('tbody');
  for(const x of list){const tr=el('tr');if(x.scheduleStatus==='Cancelado')tr.classList.add('is-cancelled');const pill=(t,c)=>{const td=el('td');td.append(el('span','pill '+c,t));return td};

@@ -33,12 +33,21 @@ import { postosComNomes } from "./postos.service.ts";
 const podeVer = (perfil: PerfilSessao) =>
   perfil.papel === "administrador" || tem(perfil, "pessoas_visualizar") || tem(perfil, "pessoas_editar");
 const podeEditar = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
+// Dado de saúde (exames, ASO e, no bloco 08, atestado e CID): só o perfil DP (plano GP §0.6, bloco 02). O administrador vê tudo.
+const podeVerSaude = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "dp_saude_visualizar");
 const hoje = () => diaNegocio(new Date());
 
 export const CTX = { cpf: "colaboradores.cpf", whatsapp: "colaboradores.whatsapp", email: "colaboradores.email" } as const;
 
 export function exigirEditar(perfil: PerfilSessao) {
   if (!podeEditar(perfil)) throw proibido("Cadastrar pessoas é de quem tem a permissão de editar pessoas.", "COLABORADORES_SEM_ACESSO");
+}
+// Exames e ASO: editar pessoas e ver dado de saúde (a permissão "Ver atestados, CID e exames").
+export function exigirSaude(perfil: PerfilSessao) {
+  exigirEditar(perfil);
+  if (!podeVerSaude(perfil)) {
+    throw proibido("Exames e ASO são dado de saúde: precisam da permissão \"Ver atestados, CID e exames\".", "DP_SEM_ACESSO_SAUDE");
+  }
 }
 export const naoEncontrado = () => new ErroDominio("Colaborador não encontrado.", 404, "COLABORADOR_NAO_ENCONTRADO");
 const mudouAntes = () =>
@@ -136,6 +145,7 @@ export async function listar(perfil: PerfilSessao): Promise<ColaboradoresRespost
     hoje: hoje(),
     podeVer: ver,
     podeEditar: editar,
+    podeVerSaude: editar && podeVerSaude(perfil),
     colaboradores: linhas.map((l) => resumo(l, porColaborador.get(l.id), mapas, chaves, editar, etapas(l)))
   };
 }

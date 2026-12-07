@@ -629,6 +629,9 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
   admissão (um periódico lançado depois resolve). **Saiu:** `periodicLeadDays` da Configuração GP (`cicluz-gp-config-v1`) e a leitura do
   "próximo periódico" digitado direto no aparelho.
 - **Fica para depois:** bloqueio do retorno ao trabalho (bloco 08); risco/idade não entram no cálculo (o DP cadastra o que o PCMSO manda).
+- **Bloco 02 (06/12/2026):** `/api/dp/exames` passou a exigir também `dp_saude_visualizar` (`exigirSaude` em `colaboradores.service.ts`,
+  403 `DP_SEM_ACESSO_SAUDE`) e cada leitura grava `visualizou` na auditoria; `ColaboradoresResposta.podeVerSaude`. O site
+  (`people.js`) só pede os exames com essa permissão (`CicluzPeople.podeVerSaude()`). Ver PROJECT_BRAIN/15.
 - Testes: `servidor/tests/integracao/dp-exames-cargo.test.ts` (banco, CI), `servidor/tests/unidade/dp-exames-cargo.test.ts`,
   `tests/exames-cargo-telas.mjs`; `tests/admissao-telas.mjs` passou a olhar só a tabela do histórico.
 
