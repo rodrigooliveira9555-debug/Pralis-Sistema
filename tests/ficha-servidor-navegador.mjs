@@ -118,6 +118,9 @@ try {
   await p.getByText('Semiautomático', { exact: true }).click();
   await p.getByLabel('Estoque mínimo (un)').fill('60');
   await p.getByLabel('Estoque máximo (un)').fill('300');
+  // P-76: de quanto em quanto a loja pede ao estoque (o estoque pede à produção pelo mínimo da Ficha).
+  ok((await p.getByText(/O estoque pede à produção pelo pedido mínimo acima \(30 un\)/).count()) === 1, 'P-76: a Ficha explica as duas regras de pedido');
+  await p.getByLabel('De quanto em quanto a loja pede ao estoque? (un)').fill('6');
   await semRolagemLateral('etapa D');
   await p.getByRole('button', { name: 'Salvar' }).click();
   await p.getByText(/Etapa 1 salva/).waitFor();
@@ -126,6 +129,8 @@ try {
   const lista = await p.evaluate(async () => (await fetch('/api/fichas', { credentials: 'same-origin' })).json());
   const item = lista.data[0];
   ok(lista.data.length === 1 && item.nome === 'PÃO DE SAL' && item.temEtapa1 && item.situacaoFicha === 'pendente', 'servidor: PÃO DE SAL com a Etapa 1 e a ficha pendente');
+  const gravada = await p.evaluate(async (id) => (await fetch('/api/fichas/item/' + id, { credentials: 'same-origin' })).json(), item.id);
+  ok(gravada.data.ficha.pedidoLoja === 6 && gravada.data.ficha.modoEstoque === 'semiautomatico', 'P-76: a loja pede ao estoque de 6 em 6 (gravado), semiautomático');
   const produto = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
   ok(produto.data.descricao === 'PÃO DE SAL UN', 'sem o peso da unidade, a descrição fica com a medida do pedido (UN), como antes: ' + produto.data.descricao);
   ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60, 'produto nasceu fabricado no grupo PROD FINAL, com o estoque mínimo no produto (fonte única)');
