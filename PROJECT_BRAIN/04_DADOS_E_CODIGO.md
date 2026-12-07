@@ -260,7 +260,7 @@
       aparece na Produção.
     - Quantidade: `conferirQuantidade` (mínimo, múltiplos, máximo); arredondamento de produção e reposição: `arredondarAoPedido`;
       utensílio do plano/motor: `D.formatoDaRegra(r)` (utensílio padrão e quanto cabe); máximo = `regra.maximo`.
-    - Com estoque: produto base sempre; final quando `regra.modelo === 'estoque'` (o `porUnidade[empresa].comEstoque` ainda sobrescreve).
+    - Com estoque: produto base sempre; final quando `regra.modelo === 'estoque'` (desde a P-76, 07/12/2026, o `porUnidade[empresa].comEstoque` fica guardado mas não é mais lido; por unidade muda só a conferência).
       Estoque mín./máx. continuam no produto do Compras.
     - **RN02:** só sai ordem/pedido com `situacaoFicha === 'completa'`; senão a tela mostra `motivoSemPedido` e o campo fica desabilitado
       (pedido, pedido extra, agenda e reposição; o serviço também recusa).

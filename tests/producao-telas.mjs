@@ -598,14 +598,14 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
     const modelo = (m, conferencia = 'nenhuma', porUnidade = {}) => { const c = JSON.parse(regras0); c.regras = c.regras.map((x) => (x.produtoId === 'p-pao-teste' ? { ...x, modelo: m, producao: { localProducaoId: null, localEstoqueId: null, conferencia, porUnidade } } : x)); localStorage.setItem(k, JSON.stringify(c)); };
     const concluir = (id) => { const o = P.dados.ordens.find((x) => x.pedidoId === id && x.origem !== 'massa_base'); o.etapas.forEach((e) => SV.marcarEtapa(o.id, e.numero, 'concluir')); SV.lancarEstoque(); };
     const out = {};
-    // 1a) Ficha "pede ao estoque", unidade "direto da produção": o saldo não muda no fim (nada entra, nada sai).
-    modelo('estoque', 'nenhuma', { 'emp-m': { comEstoque: false, conferencia: '' } });
+    // 1a) Ficha "direto da produção" (com o "pede do estoque? não" antigo guardado na unidade): o saldo não muda no fim.
+    modelo('direto', 'nenhuma', { 'emp-m': { comEstoque: false, conferencia: '' } });
     C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 10; });
     let r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '20:00', janelaAte: '21:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
     out.erro1 = r.erro || '';
     concluir(r.id); SV.abastecer(r.id, { 'p-pao-teste': 72 }, '');
     out.saldo1 = saldo();
-    // 1b) Ficha "direto da produção", unidade "sai do estoque": o que entra pela ordem é o que sai no abastecimento.
+    // 1b) P-76: vale a Ficha. "Direto da produção" com a unidade antiga "sai do estoque": a unidade não é mais lida; nada entra, nada sai.
     modelo('direto', 'nenhuma', { 'emp-m': { comEstoque: true, conferencia: '' } });
     C.transacao((d) => { d.produtos.find((x) => x.id === 'p-pao-teste').saldo = 0; });
     r = SV.pedidoExtra({ dataEntrega: hoje, janelaDe: '21:00', janelaAte: '22:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 72 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
@@ -622,8 +622,8 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
     localStorage.setItem(k, regras0);
     return out;
   }, CHAVE_REGRAS);
-  ok(rev.erro1 === '' && rev.saldo1 === 10, 'Unidade "direto da produção": o estoque termina igual (nada fantasma): ' + JSON.stringify(rev));
-  ok(rev.saldo2 === 0, 'Ficha "direto" com a unidade "sai do estoque": o que entra é o que sai (saldo 0)');
+  ok(rev.erro1 === '' && rev.saldo1 === 10, 'Ficha "direto da produção": o estoque termina igual (nada fantasma): ' + JSON.stringify(rev));
+  ok(rev.saldo2 === 0, 'P-76: vale a Ficha ("direto"), mesmo com a unidade antiga "sai do estoque" guardada (saldo 0)');
   ok(rev.previa === 2.34 && rev.semEstoque === 4.68, 'A prévia do motor desconta o estoque livre, como o envio');
   ok(rev.soExtras, 'A Produção do Produto não grava pelo site e só traz os extras (o resto vem da Ficha)');
   ok(rev.saiu.length === 0, 'Saíram "desligar da produção" e "quem libera" (estou ciente): ' + rev.saiu.join(', '));

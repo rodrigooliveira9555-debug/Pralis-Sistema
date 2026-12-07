@@ -258,30 +258,18 @@ export function ProducaoProduto() {
           </section>
           {op.empresas.length ? (
             <section className="bloco" aria-label="Por unidade">
-              <h2 className="secao-titulo">Por unidade (se for diferente do que a Ficha diz)</h2>
+              <h2 className="secao-titulo">Conferência por unidade (se for diferente do produto)</h2>
+              <p className="texto-suave">
+                Pedir do estoque ou direto da produção segue a Ficha do Produto (modelo de pedido), igual para todas as
+                unidades.
+              </p>
               {op.empresas.map((e) => {
+                // O "pede do estoque?" antigo da unidade (comEstoque) fica guardado como estava, mas não é mais lido (P-76).
                 const u = editando.p.porUnidade[e.id] ?? { comEstoque: null, conferencia: "" };
                 const muda = (x: Partial<typeof u>) =>
                   mudar({ porUnidade: { ...editando.p.porUnidade, [e.id]: { ...u, ...x } } });
                 return (
                   <div key={e.id} className="campo-linha">
-                    <Campo rotulo={`${e.nome}: pede do estoque?`}>
-                      {(p) => (
-                        <select
-                          {...p}
-                          value={u.comEstoque === true ? "sim" : u.comEstoque === false ? "nao" : ""}
-                          onChange={(ev) =>
-                            muda({
-                              comEstoque: ev.target.value === "sim" ? true : ev.target.value === "nao" ? false : null,
-                            })
-                          }
-                        >
-                          <option value="">Igual à Ficha</option>
-                          <option value="sim">Sim, sai do estoque</option>
-                          <option value="nao">Não, direto da produção</option>
-                        </select>
-                      )}
-                    </Campo>
                     <Campo rotulo={`${e.nome}: conferência no recebimento`}>
                       {(p) => (
                         <select
