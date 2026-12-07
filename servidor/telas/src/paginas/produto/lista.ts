@@ -1,4 +1,10 @@
-import { ProdutoRegras, ehFabricado, type GrupoParaCasar, type PaginaProdutos, type ProdutoResposta } from "@cicluz/shared";
+import {
+  ProdutoRegras,
+  ehFabricado,
+  type GrupoParaCasar,
+  type PaginaProdutos,
+  type ProdutoResposta,
+} from "@cicluz/shared";
 import { chamarApi, ErroApi } from "../../api/cliente";
 
 // MER - Produtos, a lista (tela nova em React; substitui dist/compras/telas-produto-lista.js): o que ela lê e as contas de cada linha.
