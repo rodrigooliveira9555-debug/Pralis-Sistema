@@ -565,7 +565,7 @@ Migration **0038** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
 - **Itens da admissão** (`shared/src/dp/checklist.ts`, `Checklist.ITENS`; a tela tem a mesma lista e um teste confere): Cadastro Simples,
   Exame Admissional APTO, Período de Teste aprovado, Cadastro Completo, Colaborador ativado (etapas do servidor, `P.stages`); Documentos
   assinados (os 12 termos de DES - Documentos Colaboradores, sem o contrato), Contrato de Trabalho (categoria `contrato` de Documentos) e
-  Uniforme do cargo (previsto × entregue por peça, `CicluzUniformStore.previstoDoColaborador`) — esses três ainda no aparelho; Capacitação
+  Uniforme do cargo (previsto × entregue por peça, `CicluzUniformStore.previstoDoColaborador`; no servidor desde o bloco 07a) — os dois primeiros ainda no aparelho; Capacitação
   inicial (sem tela: o DP marca feita, com a data, ou não aplicável). Só a Capacitação aceita "feita"; só ela e o Uniforme aceitam "não
   aplicável" (Documentos e Contrato já têm o não aplicável na própria tela). Itens das etapas: só responsável, prazo e observação.
 - **API** (só quem edita pessoas): `GET /api/dp/checklist?processo=admissao` (linhas da empresa + lista de responsáveis) e
@@ -573,8 +573,8 @@ Migration **0038** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   `CHECKLIST_RESPONSAVEL_INVALIDO`, `CHECKLIST_PESSOA_TRAVADA` (admissão só de candidato ou ativo), 409 `CHECKLIST_VERSAO`. Auditoria
   `colaborador_checklist`, id `<pessoa>:<processo>:<item>`, sem dado pessoal.
 - **Site:** `dist/admission.js` no cartão que estava vazio (rota `admission`, `window.showAdmission`); chamadas em `dist/dp/admissao-api.js`.
-- **Limite honesto:** como Documentos, Contrato e Uniformes ainda moram no aparelho, "regularizada" é calculada na tela e pode diferir entre
-  aparelhos até esses cadastros irem ao servidor (Documentos no 05d; Uniformes no bloco 07).
+- **Limite honesto:** como Documentos e Contrato ainda moram no aparelho (Uniformes foram ao servidor no 07a), "regularizada" é calculada na tela e pode diferir entre
+  aparelhos até esses cadastros irem ao servidor (Documentos no 05d).
 - Testes: `servidor/tests/integracao/dp-checklist.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`, `tests/checklist-telas.mjs`.
 
 ## Desligamento no servidor e checklist da demissão: DES - Demissão / Desligamento (06/12/2026, DP bloco 05c)
@@ -634,6 +634,40 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
   (`people.js`) só pede os exames com essa permissão (`CicluzPeople.podeVerSaude()`). Ver PROJECT_BRAIN/15.
 - Testes: `servidor/tests/integracao/dp-exames-cargo.test.ts` (banco, CI), `servidor/tests/unidade/dp-exames-cargo.test.ts`,
   `tests/exames-cargo-telas.mjs`; `tests/admissao-telas.mjs` passou a olhar só a tabela do histórico.
+
+## Uniformes no servidor: lançamentos, compras, estoque e vínculo por cargo (07/12/2026, DP bloco 07a)
+Decisão do Marco ("Aprovo a 0041"). As telas DES - Uniformes Entrega (-) Recebimento (+), DES - Uniformes Compras, Estoque › DES - Uniformes
+e o quadro Tipo de Uniforme × Cargo continuam as mesmas; deixaram de gravar no aparelho (`cicluz-uniformes-v1`) e passaram a gravar no servidor.
+Migration **0041** (SQL aprovado; rollback em `servidor/db/rollback/0041_dp_uniformes.sql`), schema em `servidor/db/src/schema/uniformes.ts`:
+- **`uniforme_pecas`** — por empresa e peça (`uni-NN`): estoque inicial, **custo unitário (novo)** e valor de venda, em centavos; `versao`.
+- **`uniforme_cargos`** + **`uniforme_cargo_pecas`** — vínculo cargo × peça, quantidade **1 a 3** (CHECK); chave do cargo igual à de antes
+  (`ref:N` ou `custom:…`).
+- **`uniforme_movimentos`** + **`uniforme_movimento_itens`** — tipo vendido|entregue|devolvido|descartado, situação ativo|corrigido|cancelado,
+  origem tela|aparelho, colaborador (FK, pode ficar vazio só no que veio do aparelho de pessoa que não existe no servidor: fica pelo nome),
+  `devolucao_de` (FK para a retirada), valor unitário só na venda.
+- **`uniforme_compras`** + **`uniforme_compra_itens`** — data, fornecedor (id e nome, do cadastro de Compras), WhatsApp (10 ou 11 dígitos),
+  valor unitário obrigatório.
+- **Regras:** a fórmula do saldo **não mudou** (inicial + compras + devolvidos − vendidos − entregues − descartados; cancelado não conta;
+  nunca negativo; devolução até o retirado); saiu de `dist/uniforms-stock.js` (apagado) para `servidor/shared/src/dp/uniformes-saldo.ts`,
+  com a cópia gerada `dist/dp/uniformes-saldo-regras.js` (`npm run gerar:regras-dp`, conferida por teste). O servidor confere tudo dentro de
+  uma trava por empresa (`pg_advisory_xact_lock`), então dois aparelhos não tiram a mesma peça duas vezes.
+- **Sem Excluir:** lançamento e compra só se **cancelam** (com confirmação; o cancelamento vai para a auditoria); corrigir marca o registro "corrigido" e a
+  versão anterior fica na auditoria. Saíram o Excluir, as revisões guardadas no próprio registro e o painel antigo de referência por cargo.
+- **API** (`/api/dp/uniformes`; ler exige `pessoas_visualizar`, gravar exige `pessoas_editar`): `GET /`, `POST /movimentos`,
+  `PUT /movimentos/:id`, `POST /movimentos/:id/cancelar`, `POST /compras`, `PUT /compras/:id`, `POST /compras/:id/cancelar`,
+  `PUT /pecas/:peca`, `PUT /cargos`, `POST /importacao` (só admin). Erros: 403 `UNIFORMES_SEM_ACESSO`, 404 `UNIFORMES_NAO_ENCONTRADO` /
+  `COLABORADOR_NAO_ENCONTRADO`, 409 `UNIFORMES_VERSAO` / `UNIFORMES_SALDO` / `UNIFORMES_CANCELADO`. Nome e cargo da pessoa vêm do cadastro
+  do servidor, não do aparelho.
+- **Transferência do aparelho (uma vez):** no primeiro acesso de um **administrador**, o que estiver em `cicluz-uniformes-v1` vai para
+  `POST /importacao`; o servidor só insere ids que ainda não existem (repetir não duplica) e a chave local é apagada depois que tudo chegou.
+  Auditoria entidade `uniformes`, id `transferencia-do-aparelho`, com as contagens.
+- **Site:** `dist/dp/uniformes-api.js` (`window.CicluzUniformesApi`); `window.CicluzUniformStore` virou memória do que veio do servidor
+  (evento `cicluz-uniformes-atualizados`, que o Checklist e Documentos escutam). Compras de Fornecedor contam pelo mesmo lugar.
+- **Fica para depois:** 07b (bonequinho "1 de 3", trava da quantidade do cargo com exceção autorizada, termo com valor de venda e cláusula
+  de desconto), 07c (devolução com 5 estados e destino; foto depois do armazenamento R2), 07d (EPI com CA e validade), tamanho como campo
+  próprio. Custo e venda de cada peça: valores do Rodrigo.
+- Testes: `servidor/tests/integracao/dp-uniformes.test.ts` (banco, CI), `servidor/tests/unidade/dp-uniformes.test.ts`,
+  `tests/uniformes-telas.mjs`, `tests/uniforms-stock.cjs` (agora sobre a cópia gerada).
 
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
