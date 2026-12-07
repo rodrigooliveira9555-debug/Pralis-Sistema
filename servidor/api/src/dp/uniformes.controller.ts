@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
+import * as importacao from "./uniformes-importacao.service.ts";
 import * as uniformes from "./uniformes.service.ts";
 
 const params = z.object({ id: z.string().trim().min(1).max(64) });
@@ -33,5 +34,5 @@ export async function registrarRotasDpUniformes(app: FastifyInstance) {
     ok(await uniformes.gravarPeca(perfilDaRequisicao(request), peca.parse(request.params).peca, request.body))
   );
   app.put("/api/dp/uniformes/cargos", async (request) => ok(await uniformes.gravarCargos(perfilDaRequisicao(request), request.body)));
-  app.post("/api/dp/uniformes/importacao", async (request) => ok(await uniformes.importar(perfilDaRequisicao(request), request.body)));
+  app.post("/api/dp/uniformes/importacao", async (request) => ok(await importacao.importar(perfilDaRequisicao(request), request.body)));
 }
