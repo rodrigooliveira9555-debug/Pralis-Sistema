@@ -15,6 +15,12 @@ const colaboradores = [{
   contato: { cpfMascarado: '•••.982.247-••', whatsapp: '32999990001', email: null, nascimento: '1990-05-10' },
   admissao: { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: null },
 }];
+// Marco, 07/12/2026: o candidato entra nos Uniformes no período de teste (Caio); sem período, não (Dora).
+const candidato = (id, nome, periodoTeste) => ({ ...colaboradores[0], id, nome, situacao: 'candidato', cpf: '', admissao: { periodoTeste, completoEm: null, ativadoEm: null, desligamento: null } });
+colaboradores.push(
+  candidato('c2', 'Caio Candidato', { inicio: HOJE, fim: HOJE, dias: 1, cancelado: false, observacoes: '', decisao: null, decididoEm: null, versao: 1, criadoEm: agora(), atualizadoEm: agora() }),
+  candidato('c3', 'Dora Candidata', null)
+);
 // FAXINEIRO: boné (uni-01) 3, camisa M (uni-05) 2. A Ana já recebeu 1 boné em 03/12/2026.
 const srv = {
   podeAutorizarExcecao: false,
@@ -150,7 +156,17 @@ try {
   ok(t?.corpo.data === HOJE && t.corpo.versao === 1, 'a data da assinatura vai ao servidor com a versão');
   await termo.getByRole('button', { name: 'Fechar' }).click().catch(() => s.keyboard.press('Escape'));
 
-  // 9. 390 px com o boneco aberto
+  // 9. Candidato no período de teste aparece com o boneco; sem período, não aparece
+  j = await novo();
+  const opcoes = await j.getByLabel('Colaborador', { exact: true }).locator('option').allTextContents();
+  ok(opcoes.includes('Caio Candidato (em período de teste)'), 'o candidato no período de teste entra na lista');
+  ok(!opcoes.some((o) => o.includes('Dora')), 'o candidato sem período de teste não entra');
+  await j.getByLabel('Colaborador', { exact: true }).selectOption('c2');
+  ok((await j.getByLabel('Situação do colaborador').inputValue()) === 'Em período de teste', 'a situação mostra "Em período de teste"');
+  ok(await j.locator('.boneco-painel').getByText('Uniforme do cargo FAXINEIRO').count() === 1, 'e o boneco do cargo aparece para ele');
+  await s.keyboard.press('Escape');
+
+  // 10. 390 px com o boneco aberto
   await s.setViewportSize({ width: 390, height: 844 });
   j = await novo();
   await j.locator('.boneco-painel').waitFor();

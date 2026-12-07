@@ -1,7 +1,26 @@
 import type { PerfilSessao } from "@cicluz/shared";
 import { Uniformes as U } from "@cicluz/shared";
-import { conflito, proibido } from "../erros.ts";
+import type { TransacaoBanco } from "../banco/conexao.ts";
+import { conflito, ErroDominio, proibido } from "../erros.ts";
+import { periodo } from "./admissao.repository.ts";
+import { colaborador } from "./colaboradores.repository.ts";
 import type * as repo from "./uniformes.repository.ts";
+
+// Lançamento NOVO só para quem aparece nos Uniformes (Marco, 07/12/2026: candidato entra no período de teste; regra no shared).
+// Corrigir um lançamento antigo não confere: a pessoa pode ter saído da lista depois.
+export async function conferirQuemRecebe(tx: TransacaoBanco, empresaId: string, colaboradorId: string) {
+  const pessoa = await colaborador(tx, empresaId, colaboradorId);
+  if (!pessoa) return; // o "não encontrado" é de quem chama
+  const pt = await periodo(tx, empresaId, colaboradorId);
+  const situacao = U.Cargo.situacaoNosUniformes({ situacao: pessoa.situacao, periodo: pt ? { cancelado: pt.cancelado, decisao: pt.decisao } : null });
+  if (!situacao) {
+    throw new ErroDominio(
+      `${pessoa.nome} ainda não recebe uniforme: o candidato entra nos Uniformes quando o Período de Teste é registrado.`,
+      400,
+      "UNIFORMES_SEM_PERIODO"
+    );
+  }
+}
 
 // Trava do máximo do cargo na entrega de uniforme (DP bloco 07b, 0042; Marco, 07/12/2026). As contas são as da tela
 // (shared/src/dp/uniformes-cargo.ts): o que está com a pessoa, tamanhos juntos, contra o vínculo cargo × peça. Acima do máximo, a

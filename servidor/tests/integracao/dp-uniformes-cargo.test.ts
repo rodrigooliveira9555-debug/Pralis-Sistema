@@ -99,6 +99,7 @@ beforeAll(async () => {
   });
   expect(r.status).toBe(201);
   bia = r.corpo.data.id!;
+  await pool.query(`UPDATE colaboradores SET situacao = 'ativo' WHERE id = $1`, [bia]);
   for (const id of ["uni-01", "uni-03", "uni-04", "uni-08"])
     expect((await pedir(admin, "PUT", `${BASE}/pecas/${id}`, { estoqueInicial: 20, custoCentavos: null, vendaCentavos: 1500, versao: null })).status).toBe(200);
   // Cargo do posto (ref:0): camisa M até 2 e boné até 1.
@@ -181,5 +182,32 @@ describe("uniformes × cargo (07b)", () => {
     );
     expect(rows.some((r) => r.depois?.excecaoMotivo === "Camisa rasgou no forno")).toBe(true);
     expect(rows.some((r) => r.motivo === "Termo de responsabilidade assinado" && r.depois?.termoAssinadoEm === "2026-12-07")).toBe(true);
+  });
+});
+
+describe("quem recebe uniforme (Marco, 07/12/2026)", () => {
+  it("candidato só entra com o Período de Teste registrado; reprovado continua para devolver", async () => {
+    const r = await pedir(admin, "POST", "/api/dp/colaboradores", {
+      nome: "Caio Teste Fictício",
+      cpf: cpfDe("963741852"),
+      whatsapp: "(32) 99999-0003",
+      email: "",
+      nascimento: "1995-04-10",
+      turno: "Manhã",
+      postoId: "pt-loja"
+    });
+    expect(r.status).toBe(201);
+    const caio = r.corpo.data.id!;
+    const entrega = lancar("entregue", [["uni-01", 1]], { colaboradorId: caio });
+    expect(codigo(await pedir(admin, "POST", BASE + "/movimentos", entrega))).toEqual([400, "UNIFORMES_SEM_PERIODO"]);
+    await pool.query(
+      `INSERT INTO colaborador_periodo_teste (empresa_id, colaborador_id, inicio, fim, criado_por) VALUES ($1, $2, '2026-12-07', '2027-01-05', 'teste')`,
+      [empresaId, caio]
+    );
+    const ok = await pedir(admin, "POST", BASE + "/movimentos", entrega);
+    expect(ok.status).toBe(201);
+    await pool.query(`UPDATE colaborador_periodo_teste SET decisao = 'reprovado', decidido_por = 'teste', decidido_em = now() WHERE colaborador_id = $1`, [caio]);
+    const devolve = lancar("devolvido", [["uni-01", 1]], { colaboradorId: caio, devolucaoDe: ok.corpo.data.id! });
+    expect((await pedir(admin, "POST", BASE + "/movimentos", devolve)).status).toBe(201);
   });
 });

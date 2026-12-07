@@ -138,3 +138,18 @@ export function excessos(movimento: Movimento, movements: Movimento[], vinculo: 
   }
   return lista;
 }
+
+// Quem aparece nos Uniformes (Marco, 07/12/2026): o uniforme é entregue no primeiro dia do período de teste, quando a pessoa ainda é
+// candidata. Entram o ativo, o inativo (devolução de quem saiu) e quem já tem período de teste registrado no servidor. Período
+// cancelado ou reprovado, ou admissão cancelada, continuam na lista para a devolução, marcados como não ativos.
+// Candidato sem período de teste (antes do exame APTO) não aparece. null = fora dos Uniformes.
+export type PessoaUniformes = { situacao: string; periodo: { cancelado: boolean; decisao: string | null } | null };
+export function situacaoNosUniformes(p: PessoaUniformes): { ativo: boolean; texto: string } | null {
+  if (p.situacao === "ativo") return { ativo: true, texto: "Ativo" };
+  if (p.situacao === "inativo") return { ativo: false, texto: "Inativo" };
+  if (!p.periodo) return null;
+  if (p.situacao === "cancelado") return { ativo: false, texto: "Admissão cancelada" };
+  if (p.situacao !== "candidato") return null;
+  if (p.periodo.cancelado || p.periodo.decisao === "reprovado") return { ativo: false, texto: "Período de teste encerrado" };
+  return { ativo: true, texto: "Em período de teste" };
+}

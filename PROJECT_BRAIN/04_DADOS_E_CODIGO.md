@@ -697,6 +697,19 @@ Migration **0042** (rollback em `servidor/db/rollback/0042_dp_uniformes_termo_ex
 - Testes: `servidor/tests/integracao/dp-uniformes-cargo.test.ts` (CI), `servidor/tests/unidade/dp-uniformes.test.ts`,
   `tests/uniformes-boneco-telas.mjs`, `tests/uniforms-stock.cjs`.
 
+## Uniformes: quem aparece na lista — candidato no período de teste (07/12/2026)
+Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregue no primeiro dia do período de teste, quando a pessoa ainda é
+**candidata**. Antes, só ativo e inativo apareciam nos Uniformes, e o DP não conseguia registrar essa entrega.
+- **Regra** `situacaoNosUniformes` em `servidor/shared/src/dp/uniformes-cargo.ts` (site: `window.CicluzUniformCargo`):
+  - ativo, como antes;
+  - inativo, para a devolução de quem saiu;
+  - candidato com **Período de Teste registrado**, que aparece como "Em período de teste" (o registro exige o exame admissional APTO);
+  - período cancelado ou reprovado e admissão cancelada continuam na lista **para devolver**, como não ativos.
+  - Candidato **sem** período de teste não aparece.
+- **Servidor:** lançamento **novo** para quem está fora da lista volta 400 `UNIFORMES_SEM_PERIODO` (`conferirQuemRecebe` em
+  `uniformes-cargo.service.ts`). Corrigir um lançamento antigo não confere.
+- **Site:** `CicluzPeople.selectable(aceita)` ganhou o filtro opcional; as outras 13 telas continuam com ativos e inativos.
+
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
