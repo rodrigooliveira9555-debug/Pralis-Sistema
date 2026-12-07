@@ -98,9 +98,28 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **Organograma Multifuncional** (`compras/organograma-multifuncional.js`) — real desde 29/11/2026 (P-62): lugares de Área / Setor / Local (com Sublocal), cargos com horário, patrimônio, produtos e pessoas, tudo por id; visões Organograma e Barra.
 - ✅ **Área → Setor → Local → Sublocal** (`location-tree.js`) — nome, sigla, cor, ícone; excluir
   exige transferir antes (`preserve-history.js`).
+- ✅ **Simples Colaborador** — tela do site (`#cadastro-simples`, people.js) gravando no servidor desde 04/12/2026 (DP 04a): candidatos e colaboradores no servidor
+  (CPF, WhatsApp e e-mail cifrados), abas por situação, um posto por vez com histórico; CPF repetido recusado.
+- ✅ **Parâmetros do DP** — tela do site (`dist/dp/parametros-dp.js`) desde 04/12/2026; antes era React em `/novo/parametros-dp` (apagada).
+  Valores com vigência no servidor (`dp_parametros`), histórico e Nova vigência na janela.
+  Desde o DP 06 tem o grupo **Exames ocupacionais** (`aviso_periodico_dias`, antecedência do aviso do periódico).
+- ✅ **Quadro de Lotação** (em DES › Relatórios) — tela do site (`dist/dp/quadro-lotacao.js`) desde 04/12/2026; antes React em
+  `/novo/quadro-lotacao` (apagada). Vagas previstas × colaboradores ativos por posto, tudo do servidor.
+- ✅ **Completo Colaborador C/Dependente** — tela do site (`#cadastro-completo`, 4 etapas, people.js + `dp/cadastro-completo.js`) gravando no
+  servidor, cifrado, desde 04/12/2026 (DP 04b); sem pessoa escolhida, CPF já cadastrado oferece "Completar" (nunca duplica). Fotos ainda no aparelho.
+- ✅ **Exames Ocupacionais** e **Período de Teste** (Lançamentos Colaboradores) — as telas de sempre do site (`exams.js` + `exam-aso.js`,
+  `trial.js`) gravando no servidor desde 06/12/2026 (DP 05a): os 5 tipos de exame, ASO e resultado, período e decisão do DP; ativar só com
+  APTO + período aprovado + Completo (a API confere). Nada de exame guardado no aparelho; o arquivo do ASO ainda fica nele (05d).
+  Desde o DP 06 (06/12/2026): seção **Exames por cargo** dentro de Exames (periodicidade + sugestão de complementares) e o vencimento
+  do exame vem do servidor.
+- ✅ **DES - Admissão / Contratação** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **checklist da admissão** (06/12/2026,
+  DP 05b): 9 itens por pessoa, situação lida da tela de cada um, responsável/prazo/observação no servidor; lista "Admissões em aberto".
+- ✅ **DES - Demissão / Desligamento** (Lançamentos Colaboradores) — o cartão que estava vazio virou o **desligamento no servidor + checklist
+  da demissão** (06/12/2026, DP 05c): o único lugar de iniciar, concluir (inativa) e cancelar; 6 itens; lista "Desligamentos em aberto".
 - ✅ **Cargos** — 32 de referência (`index.html:198`): nome, nome reduzido (≤15, automático), ícone,
-  cor, categoria, CBO, título CBO, salário de referência, ano, sinônimos, descrição.
-- ✅ **Atualização salarial** — valor por cargo + início de vigência; `salaryAsOf` (linha 239).
+  cor, categoria, CBO, título CBO, salário de referência, ano, sinônimos, descrição. Desde 04/12/2026 (DP 03d, mesma tela):
+  novo entra no fim, excluir virou desativar/reativar e nome repetido entre ativos é recusado (`dist/dp/cargos-regras.js`).
+- ✅ **Atualização salarial** — tela do site (`#salary-view`) com as regras do reajuste desde 04/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, data repetida recusada, retroativa confirmada, redução bloqueada; o site lê com `salaryAsOf`.
   "Atualizar lista" preserva valores digitados e não grava vigência.
 - ✅ **Ficha de Cargos** (`job-profiles.js`) — matriz área × cargo, 8 grupos (Formação, Experiência,
   Certificações, Competências técnicas/comportamentais, Entregas individuais/grupo/coletivas).

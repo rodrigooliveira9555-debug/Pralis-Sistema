@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {uniforms,categories,types,demoCollaborators}=require('../dist/uniforms-data.js');
-const stock=require('../dist/uniforms-stock.js');
+const stock=require('../dist/dp/uniformes-saldo-regras.js');
 let checks=0;const ok=(...a)=>{assert.ok(...a);checks++};const eq=(...a)=>{assert.equal(...a);checks++};const deq=(...a)=>{assert.deepEqual(...a);checks++};
 
 // Catalog: all 56 received names, unique ids, known categories.

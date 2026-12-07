@@ -286,7 +286,7 @@
       icones: [{ icone: ICO.caixa, rotulo: nomeDe(D.CATEGORIAS, b.categoria) }], grade: 'grade-patrimonio',
       colunas: [{ chave: 'nome', conteudo: b.nome }, { chave: 'maquina', conteudo: b.nomeMaquina || '—' }, { chave: 'numero', conteudo: b.numeroPatrimonio }, { chave: 'imagem', conteudo: mini }, { chave: 'categoria', conteudo: nomeDe(D.CATEGORIAS, b.categoria) }, { chave: 'marca', conteudo: b.marca }, { chave: 'modelo', conteudo: b.modelo },
         { chave: 'serie', conteudo: b.numeroSerie }, { chave: 'empresa', conteudo: l.empresa }, { chave: 'unidade', conteudo: l.unidade }, { chave: 'setor', conteudo: setorDe(b) }, { chave: 'responsavel', conteudo: r.nome },
-        { chave: 'qtd', conteudo: b.quantidade != null ? b.quantidade + (b.unidade ? ' ' + b.unidade : '') : '' }, { chave: 'valor', conteudo: dinheiro(b.valor) }, { chave: 'conservacao', conteudo: nomeDe(PD.CONSERVACAO, b.conservacao) }, { chave: 'avisos', conteudo: [avisoManutencao(b)].filter(Boolean) }],
+        { chave: 'qtd', conteudo: b.quantidade != null ? b.quantidade + (b.unidade ? ' ' + b.unidade : '') : '' }, { chave: 'valor', conteudo: dinheiro(b.valor) }, { chave: 'conservacao', conteudo: nomeDe(PD.CONSERVACAO, b.conservacao) }, { chave: 'avisos', conteudo: [avisoManutencao(b), (b.pendenciasFicha || []).length ? U.situacao('Pendente para a Ficha: falta ' + b.pendenciasFicha.join(', '), 'atencao') : null].filter(Boolean) }],
       estado: b.statusCadastro === 'recebido' ? 'Recebido' : nomeDe(PD.SITUACOES, situacaoDe(b)),
       acoes: { rotulo: b.nome, lista: linhas, aoEditar: () => window.CicluzProducaoPatrimonioForm.abrir(b), aoExcluir: () => baixa(b) },
     });

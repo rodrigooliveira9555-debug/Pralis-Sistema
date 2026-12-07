@@ -89,6 +89,8 @@ const SO_ADMINISTRADOR_ANTES: readonly ChavePermissao[] = [
   "vendas_pdv_visualizar",
   "extrato_bancario_visualizar",
   "cartoes_visualizar",
+  // Nova (06/12/2026, DP bloco 02): dado de saúde (exames, ASO, atestado, CID) é só do perfil DP (LGPD art. 11, plano GP §0.6).
+  "dp_saude_visualizar",
   "usuarios_visualizar",
   "usuarios_gerenciar",
   "permissoes_gerenciar"
@@ -173,13 +175,18 @@ export const CARGOS_SUGERIDOS: { nome: string; descricao: string; permissoes: Ch
     ]
   },
   {
+    nome: "Líder",
+    descricao: "Líder de equipe: vê os colaboradores, sem dado de saúde",
+    permissoes: ["pessoas_visualizar"]
+  },
+  {
     nome: "Compras",
     descricao: "Solicita, cota, compra e recebe mercadoria",
     permissoes: [...tudoDe("compras"), "producao_visualizar", "lancamentos_visualizar", "lancamentos_criar"]
   },
   {
     nome: "DP",
-    descricao: "Departamento pessoal: colaboradores, cargos e salários",
+    descricao: "Departamento pessoal: colaboradores, cargos, salários e dado de saúde (exames, atestados)",
     permissoes: [...tudoDe("pessoas"), "lancamentos_visualizar", "lancamentos_criar"]
   },
   {
@@ -194,8 +201,10 @@ export const CARGOS_SUGERIDOS: { nome: string; descricao: string; permissoes: Ch
   },
   {
     nome: "Diretor Geral",
-    descricao: "Vê e aprova tudo; usuários e permissões continuam com o administrador",
-    permissoes: CHAVES_PERMISSAO.filter((chave) => !chave.startsWith("usuarios_") && chave !== "permissoes_gerenciar")
+    descricao: "Vê e aprova tudo, menos dado de saúde (só o DP); usuários e permissões continuam com o administrador",
+    permissoes: CHAVES_PERMISSAO.filter(
+      (chave) => !chave.startsWith("usuarios_") && chave !== "permissoes_gerenciar" && chave !== "dp_saude_visualizar"
+    )
   }
 ];
 

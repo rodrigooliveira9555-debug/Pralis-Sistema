@@ -27,7 +27,8 @@
     const hh = (h) => String(h).padStart(2, '0') + ':00';
     return { de: hh(inicio), ate: hh(fim) };
   }
-  const un = (produtoId) => { const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
+  // A quantidade do pedido está na unidade da Ficha (un ou kg); a do cadastro de produtos só vale sem a Etapa 1.
+  const un = (produtoId) => { const r = S.regra(produtoId); if (r && r.unidade) return r.unidade; const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
   /** Produtos que a loja pode pedir: os fabricados com a Etapa 1, menos o produto base (nunca é vendido, P-72 resposta 1). */
   const pediveis = () => S.produzidos().filter(({ r }) => r.papel !== 'base').sort((x, y) => x.p.descricao.localeCompare(y.p.descricao, 'pt-BR'));
 

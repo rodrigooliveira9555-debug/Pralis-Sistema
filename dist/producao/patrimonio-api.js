@@ -20,7 +20,7 @@
   const LOTE = 200;
   const SITUACOES = ['ativo', 'inativo', 'manutencao', 'estoque', 'emprestado', 'baixado'];
   // Colunas da API (ou controle desta porta): o resto do bem vai em `dados`, no formato da tela.
-  const FORA_DE_DADOS = ['id', 'numeroPatrimonio', 'nome', 'categoria', 'situacaoPatrimonial', 'localId', 'processoIds', 'utensiliosIds', 'versaoServidor'];
+  const FORA_DE_DADOS = ['id', 'numeroPatrimonio', 'nome', 'categoria', 'situacaoPatrimonial', 'localId', 'processoIds', 'utensiliosIds', 'versaoServidor', 'pendenciasFicha'];
 
   const perfil = () => window.CicluzSessao && window.CicluzSessao.perfil;
   const conectado = () => { const p = perfil(); return Boolean(p && p.usuarioId && p.usuarioId !== 'local' && window.CicluzSync && window.CicluzSync.api); };
@@ -48,6 +48,8 @@
       ...(r.dados || {}), id: r.id, numeroPatrimonio: r.numero || '', nome: r.nome, categoria: r.categoria || '',
       situacaoPatrimonial: r.situacao, localId: r.localId || '', processoIds: r.processoIds || [], utensiliosIds: r.utensilioIds || [],
       versaoServidor: r.versao,
+      // RI05: o que falta ao equipamento para a Ficha do Produto poder escolhê-lo (calculado no servidor; não é gravado).
+      pendenciasFicha: Array.isArray(r.faltas) ? r.faltas : [],
     };
   }
   function paraApi(b) {

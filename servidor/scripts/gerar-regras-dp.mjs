@@ -1,0 +1,95 @@
+// Gera as cópias para o site das regras das telas do DP que leem do servidor, a partir da fonte única em servidor/shared:
+//   dist/dp/parametros-regras.js (window.CicluzParametrosDpRegras) ← shared/src/dp/parametros-definicoes.ts
+//   dist/dp/lotacao-regras.js    (window.CicluzLotacaoRegras)      ← shared/src/dp/lotacao.ts
+//   dist/dp/uniformes-saldo-regras.js (window.CicluzUniformStock) ← shared/src/dp/uniformes-saldo.ts
+//   node servidor/scripts/gerar-regras-dp.mjs            → grava os arquivos
+//   node servidor/scripts/gerar-regras-dp.mjs --conferir → sai com erro se algum estiver diferente da fonte
+// O teste "arquivos gerados iguais à fonte" (dp-telas-site.test.ts) roda o --conferir.
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const raiz = (caminho) => fileURLToPath(new URL("../../" + caminho, import.meta.url));
+
+export const ALVOS = [
+  {
+    fonte: "servidor/shared/src/dp/parametros-definicoes.ts",
+    destino: "dist/dp/parametros-regras.js",
+    global: "CicluzParametrosDpRegras",
+    descricao: "Parâmetros do DP: grupos, definições (rótulo, ajuda, unidade, limites) e os textos da tela."
+  },
+  {
+    fonte: "servidor/shared/src/dp/lotacao.ts",
+    destino: "dist/dp/lotacao-regras.js",
+    global: "CicluzLotacaoRegras",
+    descricao: "Quadro de Lotação: ocupados por posto, situação da linha e o quadro por lugar."
+  },
+  {
+    fonte: "servidor/shared/src/dp/exames-vencimento.ts",
+    destino: "dist/dp/exames-vencimento-regras.js",
+    global: "CicluzExamesVencimentoRegras",
+    descricao: "Exames ocupacionais: vencimento do periódico (ASO ou periodicidade do cargo) e situação do aviso."
+  },
+  {
+    fonte: "servidor/shared/src/dp/uniformes-saldo.ts",
+    destino: "dist/dp/uniformes-saldo-regras.js",
+    global: "CicluzUniformStock",
+    descricao: "Uniformes: saldo do estoque, o que a pessoa tem, devolução e a conferência de cada lançamento (bloco 07a)."
+  }
+];
+
+export async function gerar(alvo) {
+  const r = await build({
+    entryPoints: [raiz(alvo.fonte)],
+    // Fixo na raiz do repositório: o comentário com o caminho da fonte não muda com a pasta de onde se roda.
+    absWorkingDir: raiz(""),
+    bundle: true,
+    write: false,
+    format: "iife",
+    globalName: "regras",
+    target: "es2020",
+    charset: "utf8",
+    legalComments: "none",
+    logLevel: "silent"
+  });
+  const codigo = r.outputFiles[0].text.replace(/\r\n/g, "\n").trimEnd();
+  return [
+    "/*",
+    ` * ARQUIVO GERADO — não edite. Fonte: ${alvo.fonte}`,
+    " * Gerar de novo: node servidor/scripts/gerar-regras-dp.mjs",
+    ` * ${alvo.descricao}`,
+    " */",
+    "(function (root) {",
+    "  'use strict';",
+    codigo,
+    "  if (typeof module !== 'undefined' && module.exports) module.exports = regras;",
+    `  root.${alvo.global} = regras;`,
+    "})(typeof window !== 'undefined' ? window : globalThis);",
+    ""
+  ].join("\n");
+}
+
+const ler = (caminho) => {
+  try {
+    return readFileSync(raiz(caminho), "utf8").replace(/\r\n/g, "\n");
+  } catch {
+    return "";
+  }
+};
+
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+  let diferente = false;
+  for (const alvo of ALVOS) {
+    const novo = await gerar(alvo);
+    if (process.argv.includes("--conferir")) {
+      if (ler(alvo.destino) !== novo) {
+        console.error(`[dp] ${alvo.destino} está diferente da fonte. Rode: node servidor/scripts/gerar-regras-dp.mjs`);
+        diferente = true;
+      } else console.info(`[dp] ${alvo.destino} igual à fonte`);
+    } else {
+      writeFileSync(raiz(alvo.destino), novo);
+      console.info(`[dp] ${alvo.destino} gerado`);
+    }
+  }
+  if (diferente) process.exit(1);
+}

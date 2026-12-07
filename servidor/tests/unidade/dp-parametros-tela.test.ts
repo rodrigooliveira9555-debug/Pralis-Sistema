@@ -1,5 +1,15 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { comUnidade, dataBr, situacaoVigencia } from "./parametros";
+import { comUnidade, dataBr, situacaoVigencia } from "@cicluz/shared";
+
+// DES - Parâmetros do DP e DES - Quadro de Lotação no site: as cópias geradas das regras têm de ser iguais à fonte (shared).
+describe("regras das telas do DP no site: cópias geradas", () => {
+  it("dist/dp/parametros-regras.js e dist/dp/lotacao-regras.js iguais à fonte", () => {
+    const script = fileURLToPath(new URL("../../scripts/gerar-regras-dp.mjs", import.meta.url));
+    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
+  });
+});
 
 describe("Parâmetros do DP: textos da tela", () => {
   it("valor com a unidade", () => {

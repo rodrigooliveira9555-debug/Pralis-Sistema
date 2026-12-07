@@ -93,7 +93,7 @@ describe("perfis comportamentais (0019)", () => {
     expect(incompleto.json().title).toContain("Responda todas as frases");
     const r = await pedir(resp.cookie, "PUT", "/api/perfis/meu", { respostas, caracteristicaIds: ["car-foco"] });
     expect(r.statusCode, r.body).toBe(200);
-    const meu = (r.json().data as Perfis & { pessoas: Array<{ origem: string; respondidoEm: string }> }).pessoas.find((p) => p.usuarioId === resp.usuarioId)!;
+    const meu = (r.json().data as Perfis & { pessoas: Array<{ origem: string; respondidoEm: string }> }).pessoas.find((p) => p.usuarioId === resp.usuarioId) as Perfis["pessoas"][number] & { origem: string; respondidoEm: string };
     expect(meu).toMatchObject({ niveis: { execucao: 5, criatividade: 0, comunicacao: 3, conexao: 3, influencia: 3, planejamento: 3 }, caracteristicaIds: ["car-foco"], origem: "questionario" });
     expect(meu.respondidoEm).not.toBe("");
     // Característica inativa ou inexistente: recusada.

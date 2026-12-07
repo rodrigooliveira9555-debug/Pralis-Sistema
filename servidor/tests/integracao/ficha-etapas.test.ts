@@ -1,3 +1,4 @@
+import { diaNegocio } from "@cicluz/shared";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
@@ -161,8 +162,8 @@ describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de pr
     const criada = (await chamar("POST", "/agenda/grupos", { id: "lista-" + admin.empresaId.slice(0, 8), nome: "Loja", cor: "#2563eb" })).json();
     const lista = { id: criada.data?.grupo?.id ?? criada.data?.id };
     expect(lista.id, JSON.stringify(criada)).toBeTruthy();
-    const hoje = new Date();
-    const iso = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0") + "-" + String(hoje.getDate()).padStart(2, "0");
+    // O dia da Agenda é o de Brasília (horaLocal no servidor); com o dia da máquina, a CI (UTC) falhava depois das 21h.
+    const iso = diaNegocio(new Date());
     const idTarefa = "ag-" + admin.empresaId.slice(0, 8);
     const criadaTarefa = await chamar("POST", "/agenda/compromissos", {
       id: idTarefa, grupoId: lista.id, titulo: "Cuidar do mix", data: iso, pessoas: [{ id: admin.usuarioId, ver: true }],

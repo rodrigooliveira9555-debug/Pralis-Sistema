@@ -258,7 +258,7 @@ describe("agenda: área do compromisso (0013, P-58)", () => {
     const { gestor } = await cenario();
     const AREA = "3f1c2b8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f";
     const c = await criar(gestor, { areaId: AREA });
-    expect(c.areaId).toBe(AREA);
+    expect(c["areaId"]).toBe(AREA);
     // Tela antiga: manda o formulário inteiro sem saber da área.
     const velha = await pedir(gestor.cookie, "PUT", `/api/agenda/compromissos/${c.id}`, { versao: 1, ...base({ titulo: "Fechar o caixa às 18h" }) });
     expect(velha.statusCode, velha.body).toBe(200);
@@ -279,7 +279,7 @@ describe("agenda: área do compromisso (0013, P-58)", () => {
 describe("agenda: atividades com executor, supervisor, prazo e prova (P-58)", () => {
   const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
   type Atividade = { id: string; titulo: string; concluida: boolean; executorId: string; supervisorIds: string[]; prazoDias: number | null; prazoHora: string; concluidaPor: string; provaArquivoId: string };
-  const ativ = (c: { subtarefas?: unknown }) => c.subtarefas as Atividade[];
+  const ativ = (c: object) => (c as { subtarefas?: unknown }).subtarefas as Atividade[];
 
   it("grava executor, supervisores e prazo; tela antiga e mapa mental não apagam; sem executor é o gestor", async () => {
     const { gestor, resp, leitor } = await cenario();
@@ -288,7 +288,7 @@ describe("agenda: atividades com executor, supervisor, prazo e prova (P-58)", ()
       pessoas, data: "2026-12-01",
       subtarefas: [{ titulo: "Mudar o roteador", executorId: resp.usuarioId, supervisorIds: [leitor.usuarioId], prazoDias: 2, prazoHora: "17:00" }, { titulo: "Comprar tinta" }]
     });
-    const [a, b] = ativ(c);
+    const [a, b] = ativ(c) as [Atividade, Atividade];
     expect(a).toMatchObject({ titulo: "Mudar o roteador", executorId: resp.usuarioId, supervisorIds: [leitor.usuarioId], prazoDias: 2, prazoHora: "17:00", concluida: false });
     expect(b).toMatchObject({ executorId: gestor.usuarioId, supervisorIds: [], prazoDias: null, prazoHora: "" });
     // Tela antiga: manda só id, título e feito.
@@ -319,7 +319,7 @@ describe("agenda: atividades com executor, supervisor, prazo e prova (P-58)", ()
   it("o executor conclui (mesmo sem concluir no compromisso) com prova; supervisor não conclui; o formulário não conclui", async () => {
     const { gestor, resp, leitor } = await cenario();
     const c = await criar(gestor, { pessoas: [{ id: resp.usuarioId, ver: true }, { id: leitor.usuarioId, ver: true }], subtarefas: [{ titulo: "Ligar para a empresa", executorId: resp.usuarioId, supervisorIds: [leitor.usuarioId] }, { titulo: "Comprar tinta" }] });
-    const [a] = ativ(c);
+    const [a] = ativ(c) as [Atividade];
     const marcar = (conta: Conta, corpo: object) => pedir(conta.cookie, "PUT", `/api/agenda/compromissos/${c.id}/subtarefas/${a.id}`, corpo);
     expect((await marcar(leitor, { concluida: true })).statusCode).toBe(403);
     const semProva = await marcar(resp, { concluida: true });
@@ -345,7 +345,7 @@ describe("agenda: atividades com executor, supervisor, prazo e prova (P-58)", ()
     const { gestor, resp } = await cenario();
     const TELA = "#/saidas-mercadorias/cadastros-geral/produtos";
     const c = await criar(gestor, { pessoas: [{ id: resp.usuarioId, ver: true }], data: hoje(), repeticao: { tipo: "semana" }, vinculoTela: TELA, vinculoTitulo: "Produtos", subtarefas: [{ titulo: "Cadastrar", executorId: resp.usuarioId }, { titulo: "Conferir" }] });
-    const [a, b] = ativ(c);
+    const [a, b] = ativ(c) as [Atividade, Atividade];
     // Com tela ligada, a atividade conclui sem prova.
     const r1 = await pedir(resp.cookie, "PUT", `/api/agenda/compromissos/${c.id}/subtarefas/${a.id}`, { concluida: true });
     expect(r1.statusCode, r1.body).toBe(200);
@@ -354,7 +354,7 @@ describe("agenda: atividades com executor, supervisor, prazo e prova (P-58)", ()
     const depois = r2.json().data;
     expect(depois.data > hoje()).toBe(true);
     expect(ativ(depois).every((s) => !s.concluida && !s.provaArquivoId)).toBe(true);
-    expect(ativ(depois)[0].executorId).toBe(resp.usuarioId);
+    expect(ativ(depois)[0]?.executorId).toBe(resp.usuarioId);
     const copia = (await agenda(gestor)).compromissos.find((x: { origemId: string }) => x.origemId === c.id);
     expect(copia).toMatchObject({ concluida: true, ocorrencia: hoje() });
     expect(ativ(copia).every((s) => s.concluida)).toBe(true);

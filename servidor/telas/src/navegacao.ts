@@ -24,9 +24,15 @@ export function voltaSegura(valor: string | null | undefined): string {
   return valor;
 }
 
+/** Telas do site antigo que a Ficha usa: o Patrimônio (PT) e a ficha técnica (Etapas 5 e 6 da Ficha do Produto). */
+export const TELA_PATRIMONIO = "/index.html#/saidas-retiradas/cadastros-geral/asset";
+export const TELA_FICHA_TECNICA = "/index.html#/saidas-mercadorias/cadastros-geral-producao/producao-fichas";
+
 /** Vai para outra tela nova sem recarregar; o ?volta= (para onde o "Voltar ao sistema" leva) vai junto. */
 export function irPara(rota: string): void {
-  const volta = new URLSearchParams(window.location.search).get("volta");
+  const pedida = new URLSearchParams(window.location.search).get("volta");
+  // A volta para outra tela nova (ex.: o cadastro que abriu a Ficha) vale só para a tela aberta por ela; a volta ao site segue adiante.
+  const volta = pedida && !pedida.startsWith("/novo/") ? pedida : null;
   window.history.pushState(null, "", BASE + rota + (volta ? "?volta=" + encodeURIComponent(volta) : ""));
   window.dispatchEvent(new PopStateEvent("popstate"));
 }

@@ -510,7 +510,9 @@
     const pecas = contar(bens, 'fornecedorId', id);
     if (pecas) usos.push(pecas + ' peça(s) do patrimônio');
     let uniformes = 0;
-    try { uniformes = contar(JSON.parse(localStorage.getItem('cicluz-uniformes-v1') || 'null'), 'supplierId', id); } catch (e) { /* sem compras de uniformes */ }
+    // Compras de uniformes no servidor (DP bloco 07a): conta na cópia já lida; a compra guarda também o nome do fornecedor.
+    const st = window.CicluzUniformStore;
+    if (st) { st.load(); uniformes = contar(st.get().purchases, 'supplierId', id); }
     if (uniformes) usos.push(uniformes + ' compra(s) de uniformes');
     return usos;
   }

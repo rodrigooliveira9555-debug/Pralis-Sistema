@@ -1,0 +1,19 @@
+/* Telas do DP no site (Gestão de Pessoas). Só o que as peças do site (compras/ui.js, transferencias.js) não trazem. */
+
+/* DES - Parâmetros do DP: na janela, cada vigência do histórico é uma linha do quadro com o valor, a situação e quem gravou,
+   alinhados à direita como o valor das outras linhas. */
+.parametro-dp-janela .parametro-dp-vigencia { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; margin-left: auto; text-align: right; }
+.parametro-dp-janela .parametro-dp-vigencia small { color: var(--muted, #73737a); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.parametro-dp-janela .parametro-dp-vigencia small.compras-alerta-texto { color: #8a5300; }
+body.dark-theme .parametro-dp-janela .parametro-dp-vigencia small.compras-alerta-texto { color: #f6d38f; }
+.parametro-dp-janela .transferencia-linha:has(.parametro-dp-vigencia) { align-items: center; min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+.parametro-dp-janela .parametro-dp-cancelar { flex: none; margin-left: 12px; }
+@media (max-width: 600px) {
+  .parametro-dp-janela .transferencia-linha:has(.parametro-dp-cancelar) { flex-wrap: wrap; }
+  .parametro-dp-janela .parametro-dp-cancelar { margin-left: auto; }
+}
+
+/* Alerta em âmbar (compras-alerta-texto) também na coluna de situação e à direita das linhas das listas do DP. */
+:is(#parametros-dp, #quadro-lotacao) .compras-linha .account-list-state.compras-alerta-texto,
+:is(#parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
+body.dark-theme :is(#parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #f6d38f; }

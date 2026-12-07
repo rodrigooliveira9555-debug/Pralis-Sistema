@@ -20,7 +20,7 @@ import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, EscolhaUnica, escreverNumero, Interruptor, lerNumero } from "../componentes/Campos";
 import { reduzirFoto } from "../componentes/foto";
 import { Tela } from "../moldura/Tela";
-import { irPara } from "../navegacao";
+import { irPara, TELA_FICHA_TECNICA, TELA_PATRIMONIO } from "../navegacao";
 
 // Ficha do Produto de Produção — Etapa 1 (documento do Rodrigo, seção 8.1, e respostas da P-72). Uma pergunta por bloco, na ordem:
 // A Identidade · B Como fica pronto · C Quantidade do pedido · D Modelo de pedido e tempo (só o produto final).
@@ -128,7 +128,10 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
   const utensilios =
     r.montagem || continuo
       ? []
-      : Object.entries(r.utensilios).map(([utensilioId, q]) => ({ utensilioId, quantidade: lerNumero(q) ?? 0 }));
+      : Object.entries(r.utensilios)
+          // Utensílio que saiu do equipamento no Patrimônio (RI04) não vai: a tela avisa para revisar.
+          .filter(([utensilioId]) => !eq || eq.utensilios.some((u) => u.id === utensilioId))
+          .map(([utensilioId, q]) => ({ utensilioId, quantidade: lerNumero(q) ?? 0 }));
   const padrao = utensilios.find((u) => u.utensilioId === r.utensilioPadraoId);
   const final = r.papel === "final";
   return {
@@ -207,14 +210,44 @@ function errosDe(r: Rascunho, op: OpcoesFicha | null): Record<string, string> {
       if (!erros[k]) erros[k] = i.message;
     }
   // Utensílio marcado sem a quantidade (o contrato só vê o número).
-  for (const [, q] of Object.entries(r.utensilios))
-    if (!r.montagem && !((lerNumero(q) ?? 0) > 0))
+  const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId);
+  for (const [id, q] of Object.entries(r.utensilios))
+    if (!r.montagem && (!eq || eq.utensilios.some((u) => u.id === id)) && !((lerNumero(q) ?? 0) > 0))
       erros["utensilios"] = "Informe quanto cabe em cada utensílio marcado";
   return erros;
 }
 
+// RI01: sair para criar o que falta (estoque de horário, tipo de processo) ou abrir outra tela não perde o que foi digitado. O
+// rascunho fica só nesta aba (sessionStorage), até salvar ou descartar; não é dado do sistema.
+const chaveRascunho = (produtoId: string | null) => "cicluz-ficha-rascunho:" + (produtoId ?? "nova");
+// O rascunho guarda sobre qual versão foi feito: se a ficha mudou no servidor depois, ele não volta (não passa por cima de outra pessoa).
+type Versoes = { produto: number; regra: number | null } | null;
+type RascunhoGuardado = { r: Rascunho; etapa: number; versoes: Versoes };
+function lerRascunho(produtoId: string | null): RascunhoGuardado | null {
+  try {
+    const t = sessionStorage.getItem(chaveRascunho(produtoId));
+    return t ? (JSON.parse(t) as RascunhoGuardado) : null;
+  } catch {
+    return null;
+  }
+}
+function gravarRascunho(produtoId: string | null, valor: RascunhoGuardado | null) {
+  try {
+    if (valor) sessionStorage.setItem(chaveRascunho(produtoId), JSON.stringify(valor));
+    else sessionStorage.removeItem(chaveRascunho(produtoId));
+  } catch {
+    // Aba sem armazenamento (modo privado): segue sem rascunho.
+  }
+}
+
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta" };
-type Salvo = { produtoId: string; codigoInterno: string; nome: string; papel: "final" | "base" };
+type Salvo = {
+  produtoId: string;
+  codigoInterno: string;
+  nome: string;
+  papel: "final" | "base";
+  situacao: "pendente" | "completa";
+};
 
 export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
@@ -228,6 +261,15 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const [erroServidor, setErroServidor] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState<Salvo | null>(null);
+  const [inicial, setInicial] = useState<Rascunho | null>(null);
+  const [recuperado, setRecuperado] = useState(false);
+  const [descartado, setDescartado] = useState(false);
+
+  // Guarda o rascunho enquanto difere do que está salvo; igual ao salvo, apaga.
+  useEffect(() => {
+    if (carga.situacao !== "pronta" || salvo || !inicial) return;
+    gravarRascunho(produtoId, JSON.stringify(r) === JSON.stringify(inicial) ? null : { r, etapa, versoes });
+  }, [r, etapa, versoes, carga.situacao, salvo, inicial, produtoId]);
 
   useEffect(() => {
     let ativo = true;
@@ -240,10 +282,22 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
         if (!ativo) return;
         setOp(opcoes);
         setEstoques(eh);
-        if (ficha) {
-          setR(deFicha(ficha.ficha));
-          setVersoes({ produto: ficha.produto.versao, regra: ficha.versaoRegra });
-        } else setR(vazio(opcoes.marcaPadrao));
+        const doServidor = ficha ? deFicha(ficha.ficha) : vazio(opcoes.marcaPadrao);
+        const agora: Versoes = ficha ? { produto: ficha.produto.versao, regra: ficha.versaoRegra } : null;
+        setVersoes(agora);
+        setInicial(doServidor);
+        const rascunho = lerRascunho(produtoId);
+        // Feito sobre outra versão (alguém salvou a ficha depois): não volta, para não apagar o que a outra pessoa gravou.
+        const mesmaVersao = rascunho && JSON.stringify(rascunho.versoes ?? null) === JSON.stringify(agora);
+        if (rascunho && !mesmaVersao) {
+          gravarRascunho(produtoId, null);
+          setDescartado(true);
+        }
+        if (rascunho && mesmaVersao && JSON.stringify(rascunho.r) !== JSON.stringify(doServidor)) {
+          setR(rascunho.r);
+          setEtapa(rascunho.etapa);
+          setRecuperado(true);
+        } else setR(doServidor);
         setCarga({ situacao: "pronta" });
       })
       .catch(
@@ -260,6 +314,10 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const etapas = r.papel === "base" ? ETAPAS.slice(0, 3) : ETAPAS;
   const errosDaEtapa = (n: number) => Object.entries(erros).filter(([k]) => (ETAPA_DO_CAMPO[k] ?? 0) === n);
   const aviso = (k: string) => (mostrarErros && (ETAPA_DO_CAMPO[k] ?? 0) <= etapa ? erros[k] : undefined);
+  // Avançar ou Salvar barrado: aviso no topo. Cada campo de ETAPA_DO_CAMPO mostra o próprio aviso; o erro sem campo na
+  // tela vai escrito aqui, para o botão nunca parecer quebrado (bug de 04/12/2026, a foto do app travava calada).
+  const barrados = mostrarErros ? errosDaEtapa(etapa) : [];
+  const semCampo = [...new Set(barrados.filter(([k]) => !(k in ETAPA_DO_CAMPO)).map(([, m]) => m))];
 
   const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId) ?? null;
   const continuo = eq?.modo === "continuo";
@@ -291,14 +349,18 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               corpo: { ficha, versaoProduto: versoes.produto, versaoRegra: versoes.regra },
             })
           : await chamarApi<FichaResposta>("/fichas", { metodo: "POST", corpo: ficha });
+      gravarRascunho(produtoId, null);
       setSalvo({
         produtoId: resposta.produto.id,
         codigoInterno: resposta.produto.codigoInterno,
         nome: resposta.produto.nome,
         papel: resposta.produto.papel,
+        situacao: resposta.produto.situacaoFicha,
       });
       setVersoes({ produto: resposta.produto.versao, regra: resposta.versaoRegra });
     } catch (e) {
+      // Outra pessoa salvou antes: o rascunho sai, para "fechar e abrir de novo" trazer a versão atual.
+      if (e instanceof ErroApi && e.codigo === "FICHA_ALTERADA") gravarRascunho(produtoId, null);
       setErroServidor(e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally {
       setSalvando(false);
@@ -324,19 +386,24 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   }
 
   if (salvo) {
-    const etapasSeguintes = salvo.papel === "final" ? "Loja, Promoção e Fiscal" : "Fiscal";
+    const etapasSeguintes = salvo.papel === "final" ? "Etapa 2 (Dados da loja)" : "Etapa 4 (Dados fiscais)";
     return (
       <Tela origem="mercadorias" titulo={titulo} subtitulo={salvo.nome} voltarPara={voltarPara}>
         <p className="aviso aviso-ok" role="status">
-          Etapa 1 salva. {salvo.nome} (código {salvo.codigoInterno}) está no cadastro de produtos com a ficha pendente:
-          só gera ordem de produção quando o processo produtivo (Etapa 5) estiver completo.
+          Etapa 1 salva. {salvo.nome} (código {salvo.codigoInterno}) está no cadastro de produtos
+          {salvo.situacao === "completa"
+            ? " com a ficha completa: já pode ser pedido à produção."
+            : " com a ficha pendente: só gera ordem de produção quando a ficha técnica (processo produtivo) estiver feita."}
         </p>
         <div className="botoes">
           <a
             className="botao botao-cheio"
-            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?volta=${encodeURIComponent("/novo/fichas")}`}
+            href={`/novo/produtos/${encodeURIComponent(salvo.produtoId)}?ficha=1&etapa=${salvo.papel === "final" ? 2 : 4}&volta=${encodeURIComponent(voltaDaFicha())}`}
           >
             Continuar: {etapasSeguintes}
+          </a>
+          <a className="botao" href={TELA_FICHA_TECNICA}>
+            Etapas 5 e 6: processo produtivo e nutricional
           </a>
           <button type="button" className="botao" onClick={() => irPara("fichas")}>
             Voltar à lista
@@ -368,12 +435,21 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   const prontos = equipamentosDoProcesso.filter((e) => !e.faltas.length);
   const pendentes = equipamentosDoProcesso.filter((e) => e.faltas.length);
   const base = op.bases.find((b) => b.id === r.baseProdutoId);
+  // RI04: o que a ficha usa e não está mais no Patrimônio (inativado, ficou pendente ou o utensílio saiu do equipamento).
+  const revisar: string[] = [];
+  if (!r.montagem && r.processoId && !op.tiposProcesso.some((t) => t.id === r.processoId))
+    revisar.push("o processo escolhido foi inativado");
+  if (!r.montagem && r.equipamentoId && !eq) revisar.push("o equipamento escolhido foi inativado ou excluído");
+  if (eq?.faltas.length) revisar.push(`o equipamento ${eq.nome} ficou pendente (falta ${eq.faltas.join(", ")})`);
+  const sairam = eq ? Object.keys(r.utensilios).filter((id) => !eq.utensilios.some((u) => u.id === id)).length : 0;
+  if (sairam)
+    revisar.push(sairam === 1 ? "um utensílio saiu do equipamento" : `${sairam} utensílios saíram do equipamento`);
 
   return (
     <Tela
       origem="mercadorias"
       titulo={titulo}
-      subtitulo={`Etapa 1 · ${etapas[etapa]}`}
+      subtitulo={`Etapa 1 de 6 · ${etapas[etapa]}`}
       voltarPara={voltarPara}
       acoes={
         <>
@@ -420,6 +496,39 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           {erroServidor}
         </p>
       ) : null}
+      {descartado ? (
+        <p className="aviso" role="status">
+          A ficha foi alterada por outra pessoa depois do que você tinha digitado: ficou a versão salva, e o rascunho
+          saiu.
+        </p>
+      ) : null}
+      {recuperado ? (
+        <p className="aviso" role="status">
+          Voltamos com o que você tinha digitado e ainda não salvou.{" "}
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              if (inicial) setR(inicial);
+              setEtapa(0);
+              setRecuperado(false);
+              gravarRascunho(produtoId, null);
+            }}
+          >
+            Descartar e voltar ao que está salvo
+          </button>
+        </p>
+      ) : null}
+      {revisar.length ? (
+        <p className="aviso aviso-erro" role="alert">
+          O Patrimônio mudou depois que esta ficha foi salva: {revisar.join("; ")}. Revise a etapa Como fica pronto.
+        </p>
+      ) : null}
+      {barrados.length ? (
+        <p className="aviso aviso-erro" role="alert">
+          Para seguir, corrija o que está marcado nesta etapa.{semCampo.length ? " " + semCampo.join("; ") + "." : ""}
+        </p>
+      ) : null}
 
       {etapa === 0 ? (
         <div className="bloco">
@@ -427,7 +536,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           <Campo
             rotulo="Qual o nome do produto?"
             aviso={avisoNome || aviso("nome")}
-            dica="Só o nome, sem peso nem unidade."
+            dica="Só o nome, sem peso nem unidade: o peso (ex.: 50 g) vai na quantidade do cadastro do produto e entra na descrição."
           >
             {(p) => (
               <input
@@ -456,7 +565,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               />
             )}
           </Campo>
-          <FotoDoProduto foto={r.foto} aoMudar={(f) => mudar("foto", f)} />
+          <FotoDoProduto foto={r.foto} aviso={aviso("foto")} aoMudar={(f) => mudar("foto", f)} />
           <EscolhaUnica
             rotulo="Esse produto é final ou base?"
             valor={r.papel}
@@ -485,9 +594,9 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           {op.tiposProcesso.length === 0 ? (
             <p className="aviso" role="alert">
               Nenhum tipo de processo cadastrado.{" "}
-              <button type="button" className="link" onClick={() => irPara("tipos-processo")}>
+              <a className="link" href={`/novo/tipos-processo?volta=${encodeURIComponent(aqui())}`}>
                 Cadastrar tipos de processo
-              </button>
+              </a>
             </p>
           ) : null}
           <EscolhaUnica
@@ -534,7 +643,11 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                 {pendentes.length
                   ? ` (pendente: ${pendentes.map((e) => `${e.nome} — falta ${e.faltas.join(", ")}`).join("; ")})`
                   : ""}
-                .
+                .{" "}
+                <a className="link" href={TELA_PATRIMONIO}>
+                  Abrir o Patrimônio
+                </a>{" "}
+                (o que você digitou aqui fica guardado).
               </p>
             ) : (
               <>
@@ -847,7 +960,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                               rotulo={`Quantidade fixa diária em ${e.nome}`}
                               dica={
                                 e.forma === "automatico"
-                                  ? "Obrigatória: vai sozinha todo dia. Respeita o mínimo e os múltiplos."
+                                  ? "Obrigatória no estoque automático (pedido fixo diário). Respeita o mínimo e os múltiplos."
                                   : "Opcional no estoque manual."
                               }
                             >
@@ -894,10 +1007,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               ) : (
                 <p className="texto-suave">Nenhum estoque de horário cadastrado ainda.</p>
               )}
-              <a
-                className="link"
-                href={`/novo/estoques-horario?volta=${encodeURIComponent(window.location.pathname + window.location.search)}`}
-              >
+              <a className="link" href={`/novo/estoques-horario?volta=${encodeURIComponent(aqui())}`}>
                 Cadastrar estoque de horário
               </a>
               {aviso("estoquesHorario") ? (
@@ -966,14 +1076,31 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   );
 }
 
+/** Para onde o cadastro volta depois do "Continuar": a lista de fichas, levando junto a volta ao site (se veio do site). */
+function voltaDaFicha(): string {
+  const volta = new URLSearchParams(window.location.search).get("volta");
+  return "/novo/fichas" + (volta && !volta.startsWith("/novo/") ? "?volta=" + encodeURIComponent(volta) : "");
+}
+/** Esta tela, para a outra tela nova voltar a ela (o rascunho fica guardado na aba). */
+const aqui = () => window.location.pathname + window.location.search;
+
 /** Máscara HH:MM enquanto digita (só números; os dois pontos entram sozinhos). */
 function hhmm(texto: string): string {
   const d = texto.replace(/\D/g, "").slice(0, 4);
   return d.length > 2 ? d.slice(0, 2) + ":" + d.slice(2) : d;
 }
 
-function FotoDoProduto({ foto, aoMudar }: { foto: string | null; aoMudar: (f: string | null) => void }) {
-  const [erro, setErro] = useState("");
+function FotoDoProduto({
+  foto,
+  aviso,
+  aoMudar,
+}: {
+  foto: string | null;
+  aviso: string | undefined;
+  aoMudar: (f: string | null) => void;
+}) {
+  const [erroArquivo, setErro] = useState("");
+  const erro = erroArquivo || aviso;
   return (
     <div className="campo">
       <span className="rotulo">Foto do produto (opcional)</span>

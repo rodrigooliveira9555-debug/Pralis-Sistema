@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  DADOS_DA_FICHA,
   DADOS_DO_S2,
   PERMISSAO_EDITAR_PRODUTOS,
   PERMISSAO_VER_PRODUTOS,
@@ -160,6 +161,16 @@ function colunas(entrada: ProdutoCriacao) {
   };
 }
 
+/** JSON com as chaves em ordem, para comparar o que veio da tela com o que o banco devolveu. */
+function jsonEstavel(v: unknown): string {
+  if (Array.isArray(v)) return "[" + v.map(jsonEstavel).join(",") + "]";
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return "{" + Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => JSON.stringify(k) + ":" + jsonEstavel(o[k])).join(",") + "}";
+  }
+  return JSON.stringify(v ?? null);
+}
+
 /* ---------- Etapas 2 a 4 da Ficha no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
 const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 400, "PRODUTO_INVALIDO", { campo });
 const NASCE_NA_FICHA = "O produto fabricado nasce na Ficha do Produto (Saídas · Mercadorias › Cadastros Geral Produção › MER - Ficha do Produto).";
@@ -170,21 +181,43 @@ type Classe = { tipo: string; origem: string; papelProducao: string | null };
  * onde vale (revenda ou fabricado final) e sem sobreposição; local de venda só no que é vendido (o base não é); balança com validade;
  * estoque mínimo e máximo pela embalagem (no fabricado, o estoque é da Ficha, que confere o dela).
  */
-function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined) {
+function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined, antes?: Record<string, unknown>) {
+  // Na edição, só o que mudou: inativar ou ligar um lugar não trava por promoção ou estoque antigos fora da regra.
+  // Comparação sem depender da ordem das chaves (o banco guarda jsonb e reordena).
+  const igual = (k: string) => Boolean(antes) && jsonEstavel(antes![k] ?? null) === jsonEstavel(dados[k] ?? null);
   const promocoes = dados["promocoes"];
   if (Array.isArray(promocoes) && promocoes.length) {
+    // Onde a promoção vale é conferido sempre (o produto pode ter mudado de tipo); as regras da própria promoção, só se ela mudou.
     if (!aceitaPromocao(c)) throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
-    const erro = ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
+    const erro = igual("promocoes") ? undefined : ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
     if (erro) throw invalido(erro, "promocoes");
   }
   if (locaisVendaIds?.length && !ehVendido(c)) throw invalido("O produto base não é vendido: não tem local de venda.", "locaisVendaIds");
   const balanca = ProdutoRegras.validarBalanca({ pesavel: dados["pesavel"], validadeBalanca: dados["validadeBalanca"] })[0];
   if (balanca) throw invalido(balanca, "validadeBalanca");
-  if (c.origem !== "fabricado") {
+  if (c.origem !== "fabricado" && !(igual("qtdEmbalagem") && igual("estoqueMin") && igual("estoqueMax"))) {
     const numero = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
     const estoque = ProdutoRegras.validarEstoquePorEmbalagem({ quantidadeCaixa: numero(dados["qtdEmbalagem"]), estoqueMin: numero(dados["estoqueMin"]), estoqueMax: numero(dados["estoqueMax"]) })[0];
     if (estoque) throw invalido(estoque.mensagem, estoque.campo);
   }
+}
+
+/**
+ * Preço por canal maior que zero e margem de 0% a 1000%: a tela já conferia, o servidor não (o Organograma grava sem a tela). Só o que
+ * mudou é conferido: dado antigo fora da regra não impede salvar outra coisa do produto.
+ */
+function conferirPrecos(dados: Record<string, unknown>, margem: unknown, antes?: { dados: unknown; margem: unknown }) {
+  const canais = (dados["precosCanal"] ?? {}) as Record<string, unknown>;
+  const canaisAntes = ((antes?.dados as Record<string, unknown> | null)?.["precosCanal"] ?? {}) as Record<string, unknown>;
+  for (const [canal, valor] of Object.entries(canais)) {
+    if (antes && canaisAntes[canal] === valor) continue;
+    if (!(typeof valor === "number" && Number.isFinite(valor) && valor > 0)) {
+      throw invalido("O preço do canal precisa ser maior que zero (ou deixe em branco para usar o V. Venda).", "canal-" + canal);
+    }
+  }
+  const m = margem == null || margem === "" ? null : Number(margem);
+  const mAntes = antes?.margem == null ? null : Number(antes.margem);
+  if (m != null && m !== mAntes && !(m >= 0 && m <= 10)) throw invalido("A margem precisa ficar entre 0% e 1000%.", "margem");
 }
 
 /** Os locais novos na lista têm de ser balcões ou vitrines do Patrimônio em uso; os que o produto já tinha continuam valendo. */
@@ -228,6 +261,7 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
     // O cadastro de produtos não cria fabricado: ele nasce na Ficha (RN01), que chama criarNaTransacao direto.
     if (origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(perfil.empresa.id, tx)).origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
     conferirVenda({ tipo: entrada.tipo, origem: "comprado", papelProducao: null }, entrada.dados, entrada.locaisVendaIds);
+    conferirPrecos(entrada.dados, entrada.margem);
     const novoId = await criarNaTransacao(tx, perfil, { ...entrada, dados: semHistorico(entrada.dados) });
     if (entrada.locaisVendaIds?.length) {
       await conferirLocais(tx, perfil.empresa.id, entrada.locaisVendaIds, []);
@@ -278,7 +312,8 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     // Passo 6: o fabricado tem a Etapa 1 na Ficha; o comprado não vira fabricado por aqui (o fabricado nasce na Ficha).
     if (atual.produto.origem === "fabricado") conferirCamposDaFicha(atual.produto, c);
     else if (origem.origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
-    conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds);
+    conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds, (atual.produto.dados ?? {}) as Record<string, unknown>);
+    conferirPrecos(c.dados as Record<string, unknown>, c.margem, { dados: atual.produto.dados, margem: atual.produto.margem });
     // Histórico de nomes (quem mudou e quando) fica no próprio produto, gravado aqui: a tela não escreve histórico.
     const dadosAtuais = (atual.produto.dados ?? {}) as Record<string, unknown>;
     const historico = Array.isArray(dadosAtuais["historicoNomes"]) ? (dadosAtuais["historicoNomes"] as unknown[]) : [];
@@ -326,6 +361,20 @@ async function comAgenda(perfil: PerfilSessao, id: string, promocoesAntes: Produ
   return { ...(await obter(perfil, id)), agenda: { total: agenda.total, falhas: agenda.falhas } };
 }
 
+/**
+ * No fabricado, o que é da Etapa 1 dentro de `dados` (foto, estoque mín./máx.) fica como a Ficha deixou: com o valor dela, ou sem a
+ * chave se a Ficha tirou (a foto tirada na Ficha não volta com a do app).
+ */
+function daFichaNo(dados: Record<string, unknown>, daFicha: Record<string, unknown> | null) {
+  if (!daFicha) return dados;
+  const d = { ...dados };
+  for (const k of DADOS_DA_FICHA) {
+    if (k in daFicha) d[k] = daFicha[k];
+    else delete d[k];
+  }
+  return d;
+}
+
 /* ---------- Importação do app de produtos (lotes de até 500) ---------- */
 export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
   exigirAdministrador(perfil);
@@ -344,11 +393,18 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
       if (vistos.has(id)) throw new ErroDominio(`Produto repetido no lote: código ${n.codigoInterno}`, 400, "PRODUTO_REPETIDO_NO_LOTE");
       vistos.add(id);
       const dadosAtuais = (atual?.dados ?? {}) as Record<string, unknown>;
-      const manual = vinculoManualDe(dadosAtuais);
+      // Fabricado: grupo (final ou base) e Etapa 1 são da Ficha; o app não desfaz.
+      const fabricado = atual?.origem === "fabricado";
+      const manual = { ...vinculoManualDe(dadosAtuais), ...(fabricado ? { grupo: true } : {}) };
       const casadoGrupo = casarGrupo(n.origemGrupo ?? "", grupos);
       const casadoLocal = casarLocal(n.origemLocais, nos);
-      const doS2 = Object.fromEntries(DADOS_DO_S2.filter((c) => c in dadosAtuais).map((c) => [c, dadosAtuais[c]]));
-      const c = colunas({ ...n, liberadoCompra: n.liberadoCompra ?? true });
+      // O que só o S2 escreve (DADOS_DO_S2: preço por canal, lugares, histórico de nomes…) fica; o que o app manda segue o app, inclusive
+      // o campo que ele apagou.
+      const doS2 = Object.fromEntries(DADOS_DO_S2.filter((k) => k in dadosAtuais).map((k) => [k, dadosAtuais[k]]));
+      const c = {
+        ...colunas({ ...n, liberadoCompra: n.liberadoCompra ?? true }),
+        ...(fabricado ? { nome: atual!.nome, descricao: atual!.descricao, marca: atual!.marca, status: atual!.status } : {})
+      };
       const grupoFinal = manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null;
       linhas.push({
         empresaId, id, codigoInterno: n.codigoInterno, ...c, ...origemPeloGrupo(grupoFinal, papeis, situacaoDe(atual)),
@@ -357,7 +413,7 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
         grupoId: manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null,
         subgrupoId: manual.grupo ? atual!.subgrupoId : casadoGrupo?.subgrupoId ?? null,
         localId: manual.local ? atual!.localId : casadoLocal,
-        dados: { ...n.dados, ...doS2, origemApp: { grupo: n.origemGrupo ?? "", locais: n.origemLocais } },
+        dados: daFichaNo({ ...n.dados, ...doS2, ...(fabricado ? { vinculoManual: manual } : {}), origemApp: { grupo: n.origemGrupo ?? "", locais: n.origemLocais } }, fabricado ? dadosAtuais : null),
         appId: n.appId, appLojaId: nulo(n.appLojaId),
         criadoPor: atual?.criadoPor ?? perfil.usuarioId, atualizadoPor: perfil.usuarioId
       });
@@ -385,7 +441,8 @@ export async function revincular(perfil: PerfilSessao) {
       const dados = (p.dados ?? {}) as { origemApp?: { grupo?: string; locais?: string[] } };
       const origem = dados.origemApp;
       if (!origem) continue;
-      const manual = vinculoManualDe(p.dados);
+      // Fabricado: o grupo (final ou base) é da Ficha.
+      const manual = { ...vinculoManualDe(p.dados), ...(p.origem === "fabricado" ? { grupo: true } : {}) };
       const g = manual.grupo ? { grupoId: p.grupoId, subgrupoId: p.subgrupoId } : casarGrupo(origem.grupo ?? "", grupos) ?? { grupoId: null, subgrupoId: null };
       const localId = manual.local ? p.localId : casarLocal(origem.locais ?? [], nos);
       if (g.grupoId !== p.grupoId || g.subgrupoId !== p.subgrupoId || localId !== p.localId) {

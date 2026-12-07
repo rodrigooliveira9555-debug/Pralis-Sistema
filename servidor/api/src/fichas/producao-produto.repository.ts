@@ -103,6 +103,19 @@ export async function estoquesDosProdutos(empresaId: string, executor: Executor 
     .where(eq(produtosEstoquesHorario.empresaId, empresaId))
     .orderBy(asc(estoquesHorario.janelaInicio));
 }
+/** Uma gravação por vez nas janelas da empresa (estoque e Ficha): duas ao mesmo tempo não deixam janelas cruzadas (EH.02). */
+export async function travarJanelas(tx: TransacaoBanco, empresaId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"estoques-horario:" + empresaId}))`);
+}
+/** Nomes dos produtos ligados a um estoque sem a quantidade fixa diária (EH.04). */
+export async function produtosSemQuantidade(tx: TransacaoBanco, empresaId: string, estoqueId: string) {
+  const linhas = await tx
+    .select({ nome: produtos.nome })
+    .from(produtosEstoquesHorario)
+    .innerJoin(produtos, and(eq(produtos.empresaId, produtosEstoquesHorario.empresaId), eq(produtos.id, produtosEstoquesHorario.produtoId)))
+    .where(and(eq(produtosEstoquesHorario.empresaId, empresaId), eq(produtosEstoquesHorario.estoqueId, estoqueId), sql`${produtosEstoquesHorario.quantidadePadrao} is null`));
+  return linhas.map((x) => x.nome);
+}
 /** Os produtos de um estoque (para conferir a sobreposição de janelas ao mudar o horário do estoque). */
 export async function produtosDoEstoque(tx: TransacaoBanco, empresaId: string, estoqueId: string) {
   return (await tx.select({ produtoId: produtosEstoquesHorario.produtoId }).from(produtosEstoquesHorario).where(and(eq(produtosEstoquesHorario.empresaId, empresaId), eq(produtosEstoquesHorario.estoqueId, estoqueId)))).map((x) => x.produtoId);

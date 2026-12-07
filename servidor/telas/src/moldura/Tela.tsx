@@ -21,7 +21,11 @@ type Props = {
 export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, children }: Props) {
   const perfil = useSessao();
   const [tema, setTema] = useState<Tema>(temaSalvo);
-  const volta = voltaSegura(new URLSearchParams(window.location.search).get("volta"));
+  const pedida = new URLSearchParams(window.location.search).get("volta");
+  const volta = voltaSegura(pedida);
+  // Aberta por outra tela nova (ex.: a Ficha aberta pelo cadastro do produto): a seta volta para ela, não para a lista de dentro.
+  const voltaNova = Boolean(pedida && volta === pedida && pedida.startsWith("/novo/"));
+  const dentro = voltaNova ? undefined : voltarPara;
 
   function alternarTema() {
     const novo: Tema = tema === "sombra" ? "luz" : "sombra";
@@ -36,12 +40,12 @@ export function Tela({ origem, titulo, subtitulo, acoes, voltarPara, children }:
       </a>
       <div className="tela" style={estiloDaOrigem(origem, tema)}>
         <header className="tela-topo">
-          {voltarPara ? (
+          {dentro ? (
             <button
               type="button"
               className="botao-icone"
-              onClick={() => irPara(voltarPara.rota)}
-              aria-label={`Voltar para ${voltarPara.rotulo}`}
+              onClick={() => irPara(dentro.rota)}
+              aria-label={`Voltar para ${dentro.rotulo}`}
               title="Voltar"
             >
               <span aria-hidden="true">←</span>

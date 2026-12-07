@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  conferirQuantidade,
   type EstoqueHorario,
   type EstoqueHorarioDoProduto,
   type EstoqueHorarioEntrada,
@@ -25,6 +26,8 @@ import {
   producaoDaEmpresa,
   producaoDoProduto,
   produtosDoEstoque,
+  produtosSemQuantidade,
+  travarJanelas,
   trazerDoDocumento,
   trocarEstoquesDoProduto,
   type LinhaEstoqueHorario,
@@ -65,8 +68,14 @@ export async function editarEstoque(perfil: PerfilSessao, id: string, e: Estoque
   exigirEditarProdutos(perfil);
   const empresaId = perfil.empresa.id;
   await banco.transaction(async (tx) => {
+    await travarJanelas(tx, empresaId);
     const atual = await obterEstoqueHorario(empresaId, id, tx);
     if (!atual) throw new ErroDominio("Estoque de horário não encontrado", 404, "NOT_FOUND");
+    // EH.04: virou automático (pedido fixo diário)? Todo produto ligado precisa da quantidade fixa; senão a Ficha dele não salvaria mais.
+    if (e.forma === "automatico" && atual.forma !== "automatico") {
+      const faltam = await produtosSemQuantidade(tx, empresaId, id);
+      if (faltam.length) throw invalido(`Para virar automático, informe antes a quantidade fixa diária na Ficha de: ${faltam.join(", ")}.`, "forma");
+    }
     // Mudou a janela: os produtos deste estoque não podem ficar com janelas que se cruzam com os outros estoques deles.
     if (e.janelaInicio !== hora(atual.janelaInicio) || e.janelaFim !== hora(atual.janelaFim)) {
       const produtos = new Set(await produtosDoEstoque(tx, empresaId, id));
@@ -79,9 +88,23 @@ export async function editarEstoque(perfil: PerfilSessao, id: string, e: Estoque
   return doEstoque((await obterEstoqueHorario(empresaId, id))!);
 }
 
-/** E1.32 na Ficha: confere os estoques escolhidos e grava a ligação (só no modelo 3; nos outros, tira). */
-export async function gravarEstoquesDaFicha(tx: TransacaoBanco, empresaId: string, produtoId: string, f: FichaEtapa1) {
+/**
+ * E1.32 na Ficha: confere os estoques escolhidos e grava a ligação (só no modelo 3; nos outros, tira). `regra` é o pedido já conferido
+ * (no montado, o mínimo herdado da base), para a quantidade fixa diária respeitar o mínimo e os múltiplos de verdade (EH.04).
+ */
+export async function gravarEstoquesDaFicha(
+  tx: TransacaoBanco,
+  empresaId: string,
+  produtoId: string,
+  f: FichaEtapa1,
+  regra: { minimo: number | null; multiplo: boolean; maximo: number | null }
+) {
+  await travarJanelas(tx, empresaId);
   const itens = f.papel === "final" && f.modelo === "estoque_horario" ? f.estoquesHorario : [];
+  for (const i of itens) {
+    const aviso = conferirQuantidade(i.quantidadePadrao, regra);
+    if (aviso) throw new ErroDominio(aviso.replace("A quantidade", "A quantidade fixa diária"), 400, "FICHA_INVALIDA", { campo: "estoquesHorario" });
+  }
   const atuais = new Set((await estoquesDosProdutos(empresaId, tx)).filter((x) => x.ligacao.produtoId === produtoId).map((x) => x.estoque.id));
   const escolhidos: { nome: string; janelaInicio: string; janelaFim: string }[] = [];
   for (const i of itens) {

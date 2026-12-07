@@ -3,8 +3,6 @@ import { rotaDoCaminho } from "./navegacao";
 import { Fichas } from "./paginas/Fichas";
 import { Inicio } from "./paginas/Inicio";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
-import { ParametrosDp } from "./paginas/dp/ParametrosDp";
-import { QuadroLotacao } from "./paginas/dp/QuadroLotacao";
 import { Produtos } from "./paginas/Produtos";
 import { ProducaoProduto } from "./paginas/ProducaoProduto";
 import { EstoquesHorario } from "./paginas/EstoquesHorario";
@@ -19,8 +17,6 @@ const ROTAS: Record<string, ComponentType> = {
   produtos: Produtos,
   "producao-produto": ProducaoProduto,
   "estoques-horario": EstoquesHorario,
-  "parametros-dp": ParametrosDp,
-  "quadro-lotacao": QuadroLotacao,
 };
 
 export function App() {

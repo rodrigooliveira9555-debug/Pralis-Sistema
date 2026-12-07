@@ -46,11 +46,12 @@ nome.addEventListener('input',()=>{if(!icone.valor)repintarIcones();pintarPrevia
 /* QUADRO TIPO DE UNIFORME × CARGO (19/11/2026, Rodrigo — "tabela de batalha naval"). Supera, no mesmo dia, o quadro "Vínculo com cargo"
    que ficava dentro da janela do tipo, e a tela "DES - Uniformes por Cargo". Um lugar só para vincular: linhas = tipos de uniforme (por
    grupo), colunas = cargos, célula = quantidade de peças daquele uniforme para aquele cargo, de 0 a 3 (limite dito pelo Rodrigo). Célula vazia ou 0 = não vinculado.
-   O dado continua onde sempre esteve: a referência por cargo de cicluz-uniformes-v1 (references[cargo].items = [{uniformId, quantity}]),
-   para o lançamento seguir mostrando as peças do cargo. Nada é gravado até Salvar. */
+   Desde o DP bloco 07a (07/12/2026) o vínculo mora no servidor (PUT /api/dp/uniformes/cargos): Salvar manda só os cargos que mudaram,
+   cada um com a sua versão. O lançamento continua mostrando as peças do cargo (references[cargo].items). Nada é gravado até Salvar. */
 const listaDeCargos=()=>(window.CicluzUniformStore?.jobs()||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
 const cargosDoTipo=id=>Object.values(window.CicluzUniformStore?.get().references||{}).filter(r=>(r.items||[]).some(i=>i.uniformId===id)).length;
-function abrirQuadro(){const cu=window.CicluzComprasUI,st=window.CicluzUniformStore;if(!cu||!st)return;st.load();
+function abrirQuadro(){const cu=window.CicluzComprasUI,st=window.CicluzUniformStore;if(!cu||!st)return;
+ if(!st.carregado()){st.carregar().then(()=>{if(st.carregado())abrirQuadro();else cu.avisar('Não foi possível ler o vínculo do servidor. Recarregue a página.')});return}
  const jobs=listaDeCargos(),tipos=D.uniforms.filter(u=>u.active!==false||cargosDoTipo(u.id)),valores=new Map();
  for(const j of jobs)for(const it of st.get().references[j.key]?.items||[])valores.set(it.uniformId+'|'+j.key,String(it.quantity||1));
  cu.dialogo({titulo:'Vínculo Tipo de Uniforme / Cargo',largo:true,cor:ACCENT,corTexto:'var(--section-text,#9c1c1c)',quadro:'Quantidade de peças por cargo',classe:'matriz-uniformes-janela',
@@ -68,10 +69,12 @@ function abrirQuadro(){const cu=window.CicluzComprasUI,st=window.CicluzUniformSt
     t.append(th,tb);caixa.append(t);contar()}
    selGrupo.onchange=desenhar;busca.addEventListener('input',desenhar);filtros.append(selGrupo,busca);f.append(filtros,conta,caixa);desenhar()},
   salvar:()=>{for(const v of valores.values())if(!/^[0-3]$/.test(v))return 'A quantidade vai de 0 a 3. Confira as células preenchidas (um cadastro antigo pode ter número maior).';
-   const conhecidos=new Set(D.uniforms.map(u=>u.id));const ok=st.transact(()=>{const refs=st.get().references;for(const j of jobs){const antigos=(refs[j.key]?.items||[]).filter(i=>!conhecidos.has(i.uniformId)),novos=[];
-     for(const u of D.uniforms){const v=valores.get(u.id+'|'+j.key);if(v&&v!=='0')novos.push({uniformId:u.id,quantity:Number(v)})}
-     const itens=[...antigos,...novos];if(itens.length)refs[j.key]={...(refs[j.key]||{jobName:j.full||j.name}),items:itens};else delete refs[j.key]}});
-   if(!ok)return 'Não foi possível salvar neste navegador.';render();cu.avisar('Vínculo de uniformes por cargo salvo.');return undefined}})}
+   const conhecidos=new Set(D.uniforms.map(u=>u.id)),refs=st.get().references,mudaram=[],marca=l=>l.map(i=>i.uniformId+':'+i.quantity).sort().join();
+   for(const j of jobs){const atual=refs[j.key]?.items||[],antigos=atual.filter(i=>!conhecidos.has(i.uniformId)).map(i=>({uniformId:i.uniformId,quantity:Math.min(i.quantity,3)})),novos=[];
+    for(const u of D.uniforms){const v=valores.get(u.id+'|'+j.key);if(v&&v!=='0')novos.push({uniformId:u.id,quantity:Number(v)})}
+    const itens=[...antigos,...novos];if(marca(itens)!==marca(atual))mudaram.push({key:j.key,jobName:refs[j.key]?.jobName||j.full||j.name,items:itens,versao:refs[j.key]?.versao})}
+   if(!mudaram.length){cu.avisar('Nada mudou no vínculo.');return undefined}
+   return window.CicluzUniformesApi.gravarCargos(mudaram).then(r=>{if(r.erro)return r.erro;st.aplicar(r.estado);render();cu.avisar('Vínculo de uniformes por cargo salvo.');return undefined})}})}
 const acoes=el('div','uniforms-wide actions'),salvar=el('button','btn','Salvar');salvar.type='submit';acoes.append(button('Cancelar',()=>reset(),'btn ghost'),salvar);
 /* Formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): grupos com o título acima e quadro de linhas de 52 px. Dados do tipo de uniforme
    (nome, grupo, categoria e a situação com a chave) e Identificador (a escolha do ícone e, fechando o grupo, a prévia). As peças vêm de CicluzTransferencias.pecas,
@@ -110,5 +113,5 @@ function render(){const cu=window.CicluzComprasUI;wrap.replaceChildren();aviso.t
  sec.append(linhas);wrap.append(sec)}
 
 window.CicluzUniformTypes={ICONES_PECA,NOMES_PECA,iconeDaPeca};
-window.showUniformTypes=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent=TITULO;D.recarregar();window.CicluzUniformStore?.load();reset();render();normalizeHeaderActions(view)};
+window.showUniformTypes=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent=TITULO;D.recarregar();reset();render();window.CicluzUniformStore?.carregar().then(()=>{if(view.classList.contains('show'))render()});normalizeHeaderActions(view)};
 })();

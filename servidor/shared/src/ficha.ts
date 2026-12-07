@@ -32,7 +32,8 @@ export const fichaEtapa1Schema = z
     foto: z
       .string()
       .max(FOTO_MAX, "A foto está grande demais")
-      .regex(/^data:image\/(jpeg|png|webp);base64,/, "Foto inválida")
+      // Foto escolhida na Ficha (data URL reduzida) ou a que o produto já tinha: o app de produtos traz foto_url, um endereço web.
+      .regex(/^(data:image\/(jpeg|png|webp);base64,|https?:\/\/)/i, "Foto inválida")
       .nullable()
       .default(null), // E1.04
     papel: z.enum(["final", "base"]), // P-72 resposta 1: "esse produto é final ou base?" (sem "ambos")

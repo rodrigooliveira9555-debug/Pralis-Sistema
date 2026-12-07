@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { faltasDoEquipamento } from "@cicluz/shared";
 import type {
   BemCriacao,
   BemEdicao,
@@ -19,6 +20,7 @@ import {
   bensComVinculosPendentes,
   donoDoNumero,
   equipamentosQueUsam,
+  fichasQueUsam,
   produtosQueVendemNo,
   excluirComVersao,
   gravarDados,
@@ -40,8 +42,9 @@ import {
 
 // Quem pode, sem regra nova (era assim no documento cicluz-patrimonio-v1): toda conta ativa vê e grava; a
 // conta de posto do caixa só vê; transferir os bens do aparelho é do administrador (como em Produtos).
+// O administrador grava mesmo com um caixa ligado à conta dele (04/12/2026: a conta do dono tem o PDV 1 e não salvava nada).
 function exigirGravar(perfil: PerfilSessao) {
-  if (perfil.posto) throw proibido("A conta do caixa não altera o Patrimônio.", "POSTO_SO_LE");
+  if (perfil.posto && perfil.papel !== "administrador") throw proibido("A conta do caixa não altera o Patrimônio.", "POSTO_SO_LE");
 }
 function exigirAdministrador(perfil: PerfilSessao) {
   if (perfil.papel !== "administrador") throw proibido("Só o administrador transfere os bens do aparelho para o servidor.", "ADMIN_ONLY");
@@ -75,7 +78,8 @@ function resposta(l: BemComVinculos): BemResposta {
     utensilioIds: l.utensilioIds ?? [],
     dados: (b.dados ?? {}) as Record<string, unknown>,
     versao: b.versao,
-    atualizadoEm: b.atualizadoEm.toISOString()
+    atualizadoEm: b.atualizadoEm.toISOString(),
+    faltas: b.situacao === "ativo" ? faltasDoEquipamento({ ...((b.dados ?? {}) as Record<string, unknown>), categoria: b.categoria, processoIds: l.processoIds ?? [], utensilioIds: l.utensilioIds ?? [] }) : []
   };
 }
 
@@ -155,6 +159,12 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
     if (usam.length) {
       const nomes = usam.slice(0, 3).map((u) => u.nome).join(", ") + (usam.length > 3 ? "…" : "");
       throw conflito(`Este utensílio entra em: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { equipamentos: usam.map((u) => u.id) });
+    }
+    // RI03: o que uma Ficha usa não se exclui (antes o banco barrava com "um vínculo mudou ao mesmo tempo").
+    const fichas = await fichasQueUsam(tx, empresaId, id);
+    if (fichas.length) {
+      const nomes = fichas.slice(0, 3).map((p) => p.nome).join(", ") + (fichas.length > 3 ? "…" : "");
+      throw conflito(`Este bem é usado na Ficha do Produto de: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { produtos: fichas.map((p) => p.id) });
     }
     const vendem = await produtosQueVendemNo(tx, empresaId, id);
     if (vendem.length) {

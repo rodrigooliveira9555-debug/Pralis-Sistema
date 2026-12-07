@@ -50,6 +50,8 @@ export type BemResposta = {
   dados: Record<string, unknown>;
   versao: number;
   atualizadoEm: string;
+  /** RI05: o que falta ao equipamento de produção para a Ficha poder escolhê-lo (vazio = completo ou não é equipamento). */
+  faltas: string[];
 };
 
 // Transferência dos bens que estavam no aparelho (documento cicluz-patrimonio-v1) para a tabela, uma vez por
@@ -72,7 +74,8 @@ export const tipoProcessoSchema = z.object({
   ativo: z.boolean().default(true)
 });
 export type TipoProcessoEntrada = z.infer<typeof tipoProcessoSchema>;
-export type TipoProcesso = { id: string; nome: string; ativo: boolean; usos: number };
+/** usos = equipamentos que fazem o processo; fichas = produtos cuja Ficha diz que fica pronto por ele (RI03). */
+export type TipoProcesso = { id: string; nome: string; ativo: boolean; usos: number; fichas: number };
 
 export type ResumoPatrimonio = { bens: BemResposta[]; tiposProcesso: TipoProcesso[] };
 
@@ -92,7 +95,13 @@ type BemParaConferir = {
   potenciaW?: unknown;
   ciclos?: unknown;
   capacidade?: unknown;
+  /** Utensílios ativos ligados ao equipamento (PT.04). Sem a lista, não confere. */
+  utensilioIds?: readonly string[];
 };
+function soContinuo(b: BemParaConferir) {
+  const ciclos = Array.isArray(b.ciclos) ? (b.ciclos as { tipo?: unknown }[]) : [];
+  return ciclos.length > 0 && ciclos.every((c) => c.tipo === "continuo");
+}
 
 const numeroPositivo = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
 function ciclosValidos(b: BemParaConferir) {
@@ -110,6 +119,8 @@ export function faltasDoEquipamento(b: BemParaConferir): string[] {
   // Potência: pedida pela tela para equipamento elétrico; a gás não tem potência em watts.
   if (b.energia === "eletrica" && !numeroPositivo(b.potenciaW)) faltas.push("potência");
   if (!ciclosValidos(b)) faltas.push("ciclo (por batida/fornada ou contínuo, com a capacidade)");
+  // PT.04: equipamento por ciclo tem ao menos um utensílio (a Ficha pede o que cabe em cada um). Só o contínuo dispensa.
+  else if (b.utensilioIds && b.utensilioIds.length === 0 && !soContinuo(b)) faltas.push("utensílios que entram nele");
   return faltas;
 }
 export const equipamentoPendente = (b: BemParaConferir) => faltasDoEquipamento(b).length > 0;

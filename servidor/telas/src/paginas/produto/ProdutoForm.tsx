@@ -1,5 +1,7 @@
 import {
+  AVISO_NOME_COM_NUMERO,
   CAMPOS_DA_FICHA,
+  nomeTemNumero,
   ProdutoFiscal,
   ProdutoRegras,
   nomeDaOrdem,
@@ -12,7 +14,7 @@ import { EscolhaNaArvore, VariosNaArvore, type NoArvore } from "../../componente
 import { Campo, Interruptor } from "../../componentes/Campos";
 import { reduzirFoto } from "../../componentes/foto";
 import { Tela } from "../../moldura/Tela";
-import { voltaSegura } from "../../navegacao";
+import { TELA_FICHA_TECNICA, voltaSegura } from "../../navegacao";
 import { LerCodigo } from "./LerCodigo";
 import {
   AREAS_VENDA,
@@ -93,7 +95,11 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const [op, setOp] = useState<Opcoes | null>(null);
   const [produto, setProduto] = useState<ProdutoResposta | null>(null);
   const [r, setR] = useState<Rascunho | null>(null);
-  const [etapa, setEtapa] = useState(0);
+  // ?etapa=N: a Ficha abre direto na etapa que continua (Loja, ou Fiscal no base), em vez do cadastro básico.
+  const [etapa, setEtapa] = useState(() => {
+    const n = Number(new URLSearchParams(window.location.search).get("etapa"));
+    return Number.isInteger(n) && n > 0 && n < ETAPAS.length ? n : 0;
+  });
   const [erros, setErros] = useState<Erro[]>([]);
   const [erroServidor, setErroServidor] = useState("");
   const [aviso, setAviso] = useState("");
@@ -102,6 +108,8 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const [ver27, setVer27] = useState(false);
   const [lendo, setLendo] = useState(false);
   const [erroFoto, setErroFoto] = useState("");
+  // O rascunho como veio do servidor: diferente dele = há alteração não salva (abrir a Ficha perderia).
+  const [salvoR, setSalvoR] = useState("");
   const volta = voltaSegura(new URLSearchParams(window.location.search).get("volta"));
 
   useEffect(() => {
@@ -115,7 +123,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         setOp(opcoes);
         setProduto(p);
         const rasc = p ? deProduto(p, opcoes) : vazio(opcoes);
-        setR({ ...rasc, promocoes: rasc.promocoes.map(comAgendada) });
+        const inicial = { ...rasc, promocoes: rasc.promocoes.map(comAgendada) };
+        setR(inicial);
+        setSalvoR(JSON.stringify(inicial));
         setCarga({ situacao: "pronta" });
       })
       .catch(
@@ -210,7 +220,23 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       ].sort((a, b) => String(b.alteradoEm).localeCompare(String(a.alteradoEm)))
     : [];
 
+  // Modo Ficha (documento do Rodrigo, seção 2 e 8.2): aberto pela Ficha do Produto, o cadastro mostra só as Etapas 2 a 4 dela (Dados
+  // da loja, Promoção, Dados fiscais), na ordem dela, com os mesmos componentes. O base não é vendido: vai direto para a Etapa 4.
+  const modoFicha = Boolean(
+    produto && classe.fabricado && new URLSearchParams(window.location.search).get("ficha") === "1",
+  );
+  const visiveis = modoFicha ? (classe.vendido ? [2, 3, 4] : [4]) : ETAPAS.map((_, i) => i);
+  const etapaAtual = visiveis.includes(etapa) ? etapa : (visiveis[0] ?? 0);
+  const ROTULOS_FICHA: Record<number, string> = {
+    2: "Etapa 2 · Dados da loja",
+    3: "Etapa 3 · Promoção",
+    4: "Etapa 4 · Dados fiscais",
+  };
+  const rotuloDe = (i: number) => (modoFicha ? (ROTULOS_FICHA[i] ?? "") : (ETAPAS[i] ?? ""));
+  const posicao = visiveis.indexOf(etapaAtual);
+
   function ir(n: number) {
+    if (!visiveis.includes(n)) return;
     setEtapa(Math.max(0, Math.min(ETAPAS.length - 1, n)));
     window.scrollTo({ top: 0 });
   }
@@ -219,6 +245,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     setErroServidor("");
     setAviso("");
     const lista = errosDe(rasc, classe, novo, Boolean(produto?.grupoId));
+    // E2.04: na Ficha, o produto final só segue com o preço de venda maior que zero.
+    if (modoFicha && classe.vendido && !(preco > 0))
+      lista.push({ mensagem: "Informe o preço de venda (maior que zero).", etapa: 2, campo: "pontual" });
     setErros(lista);
     const primeiro = lista[0];
     if (primeiro) {
@@ -246,7 +275,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       const ag = salvo.agenda;
       setProduto(salvo);
       const rs = deProduto(salvo, op!);
-      setR({ ...rs, promocoes: rs.promocoes.map(comAgendada) });
+      const depois = { ...rs, promocoes: rs.promocoes.map(comAgendada) };
+      setR(depois);
+      setSalvoR(JSON.stringify(depois));
       setForcar(false);
       setAviso(
         (novo ? "Produto salvo com o código " + salvo.codigoInterno + "." : "Produto salvo.") +
@@ -277,6 +308,8 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       : null;
 
   /* ---------- Etapas ---------- */
+  // O fabricado não é comprado (nasce na Ficha): "como se compra" só aparece se ele já estiver liberado para compra (dado antigo).
+  const seCompra = !classe.fabricado || rasc.liberadoCompra;
   const geral = (
     <>
       <Secao titulo="Produto" sub="Identificação e apresentação no catálogo">
@@ -297,12 +330,16 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           ligado={rasc.habilitarAjuda}
           aoMudar={(v) => mudar("habilitarAjuda", v)}
         />
-        <Interruptor
-          rotulo="Liberado para compra"
-          ligado={rasc.liberadoCompra}
-          aoMudar={(v) => mudar("liberadoCompra", v)}
-        />
-        <small className="campo-dica">Só produto liberado aparece no agendamento e na solicitação de compra.</small>
+        {seCompra ? (
+          <>
+            <Interruptor
+              rotulo="Liberado para compra"
+              ligado={rasc.liberadoCompra}
+              aoMudar={(v) => mudar("liberadoCompra", v)}
+            />
+            <small className="campo-dica">Só produto liberado aparece no agendamento e na solicitação de compra.</small>
+          </>
+        ) : null}
         <div className="campo foto-linha">
           <span className="rotulo">Foto</span>
           {rasc.fotoUrl ? (
@@ -355,7 +392,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
               ? "Já existe " +
                 outroComEan.nome +
                 " com este código de barras neste catálogo. Confira antes de cadastrar de novo."
-              : undefined
+              : produto?.barrasRepetido && ean === (produto.codigoBarras ?? "")
+                ? "Este código de barras é igual ao de um produto inativo (o “!” da lista). Busque o código na lista com os inativos para achar qual."
+                : undefined
           }
         >
           {(p) => (
@@ -397,7 +436,12 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
               />
             )}
           </Campo>
-          <Campo rotulo="Nome do produto *" dica={dica(DICAS.nome)} aviso={avisoDe("nome")}>
+          <Campo
+            rotulo="Nome do produto *"
+            dica={dica(DICAS.nome)}
+            // G1.03 / RN03 (P-72 resposta 6): número no nome só avisa por enquanto; a trava liga quando todos estiverem corrigidos.
+            aviso={avisoDe("nome") ?? (nomeTemNumero(rasc.nome) ? AVISO_NOME_COM_NUMERO : undefined)}
+          >
             {(p) => (
               <input
                 {...p}
@@ -497,84 +541,86 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           </details>
         ) : null}
       </Secao>
-      <Secao titulo="Como se compra" sub="Embalagem e unidade de compra">
-        <Linha>
-          <Campo rotulo="Embalagem" dica={dica(DICAS.embalagem)}>
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={rasc.embalagem}
-                vazio="Selecione"
-                opcoes={op.unidades.concat(
-                  rasc.embalagem && !op.unidades.includes(rasc.embalagem) ? [rasc.embalagem] : [],
-                )}
-                aoMudar={(v) => mudar("embalagem", v)}
-              />
-            )}
+      {seCompra ? (
+        <Secao titulo="Como se compra" sub="Embalagem e unidade de compra">
+          <Linha>
+            <Campo rotulo="Embalagem" dica={dica(DICAS.embalagem)}>
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={rasc.embalagem}
+                  vazio="Selecione"
+                  opcoes={op.unidades.concat(
+                    rasc.embalagem && !op.unidades.includes(rasc.embalagem) ? [rasc.embalagem] : [],
+                  )}
+                  aoMudar={(v) => mudar("embalagem", v)}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="C/ ou DE" dica={dica(DICAS.cDe)}>
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={rasc.cDe}
+                  opcoes={["C/", "DE"]}
+                  aoMudar={(v) => mudar("cDe", v === "C/" ? "C/" : "DE")}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Qt. embalagem" dica={dica(DICAS.qtd)} aviso={avisoDe("qtdEmbalagem")}>
+              {(p) => (
+                <input
+                  {...p}
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={rasc.qtdEmbalagem}
+                  onChange={(e) => mudar("qtdEmbalagem", e.target.value)}
+                />
+              )}
+            </Campo>
+          </Linha>
+          <Linha>
+            <Campo rotulo="Medida de compra" dica={dica(DICAS.medidaCompra)}>
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={rasc.medidaCompra}
+                  vazio="Selecione"
+                  opcoes={op.unidades.concat(
+                    rasc.medidaCompra && !op.unidades.includes(rasc.medidaCompra) ? [rasc.medidaCompra] : [],
+                  )}
+                  aoMudar={(v) => mudar("medidaCompra", v)}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Quantidade da embalagem" dica={dica(DICAS.aproximado)}>
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={rasc.aproximado ? "sim" : "nao"}
+                  opcoes={[
+                    ["nao", "Exato"],
+                    ["sim", "Aproximado"],
+                  ]}
+                  aoMudar={(v) => mudar("aproximado", v === "sim")}
+                />
+              )}
+            </Campo>
+          </Linha>
+          <Campo
+            rotulo="Como se compra (automático)"
+            aviso={
+              rasc.liberadoCompra && (!rasc.embalagem || !rasc.medidaCompra)
+                ? 'Sem embalagem e medida de compra, o produto liberado fica pendente em "como se compra".'
+                : undefined
+            }
+            dica="As siglas vêm do cadastro de Unidades de medida (Compras)."
+          >
+            {(p) => <input {...p} readOnly value={comoSeCompra} placeholder="Preencha a embalagem para gerar" />}
           </Campo>
-          <Campo rotulo="C/ ou DE" dica={dica(DICAS.cDe)}>
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={rasc.cDe}
-                opcoes={["C/", "DE"]}
-                aoMudar={(v) => mudar("cDe", v === "C/" ? "C/" : "DE")}
-              />
-            )}
-          </Campo>
-          <Campo rotulo="Qt. embalagem" dica={dica(DICAS.qtd)} aviso={avisoDe("qtdEmbalagem")}>
-            {(p) => (
-              <input
-                {...p}
-                type="number"
-                min={1}
-                step={1}
-                value={rasc.qtdEmbalagem}
-                onChange={(e) => mudar("qtdEmbalagem", e.target.value)}
-              />
-            )}
-          </Campo>
-        </Linha>
-        <Linha>
-          <Campo rotulo="Medida de compra" dica={dica(DICAS.medidaCompra)}>
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={rasc.medidaCompra}
-                vazio="Selecione"
-                opcoes={op.unidades.concat(
-                  rasc.medidaCompra && !op.unidades.includes(rasc.medidaCompra) ? [rasc.medidaCompra] : [],
-                )}
-                aoMudar={(v) => mudar("medidaCompra", v)}
-              />
-            )}
-          </Campo>
-          <Campo rotulo="Quantidade da embalagem" dica={dica(DICAS.aproximado)}>
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={rasc.aproximado ? "sim" : "nao"}
-                opcoes={[
-                  ["nao", "Exato"],
-                  ["sim", "Aproximado"],
-                ]}
-                aoMudar={(v) => mudar("aproximado", v === "sim")}
-              />
-            )}
-          </Campo>
-        </Linha>
-        <Campo
-          rotulo="Como se compra (automático)"
-          aviso={
-            rasc.liberadoCompra && (!rasc.embalagem || !rasc.medidaCompra)
-              ? 'Sem embalagem e medida de compra, o produto liberado fica pendente em "como se compra".'
-              : undefined
-          }
-          dica="As siglas vêm do cadastro de Unidades de medida (Compras)."
-        >
-          {(p) => <input {...p} readOnly value={comoSeCompra} placeholder="Preencha a embalagem para gerar" />}
-        </Campo>
-      </Secao>
+        </Secao>
+      ) : null}
       <Secao titulo="Conversões de unidade">
         {rasc.conversoes.length ? null : <p className="texto-suave">Sem conversão cadastrada.</p>}
         {rasc.conversoes.map((c, i) => (
@@ -653,6 +699,40 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     </>
   );
 
+  // E2.02: o grupo aparece na etapa de produção do cadastro e, no modo Ficha, na Etapa 2 (Dados da loja).
+  const campoGrupo = (
+    <Campo
+      rotulo="Grupo de mercadorias *"
+      aviso={avisoDe("grupo")}
+      dica={
+        classe.fabricado
+          ? "O grupo de fabricação vem da Ficha (final ou base); aqui se escolhe só o subgrupo."
+          : "Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo. Produto fabricado nasce na Ficha do Produto."
+      }
+    >
+      {() => (
+        <EscolhaNaArvore
+          rotulo="Grupo de mercadorias"
+          titulo="Grupo de mercadorias do produto"
+          nos={nosGrupo}
+          valor={valorGrupo}
+          vazio="Selecione o grupo ou subgrupo"
+          semNos="Nenhum grupo de mercadorias cadastrado em Saídas › Cadastros Geral › MER - Grupos de Mercadorias."
+          aoEscolher={(v) => {
+            const [g = "", s = ""] = v.split("|");
+            const n = {
+              ...rasc,
+              grupoId: classe.fabricado && produto ? (produto.grupoId ?? "") : g,
+              subgrupoId: s,
+            };
+            const m = margemDoGrupo(op, n);
+            setR({ ...n, margem: m != null ? String(Math.round(m * 10000) / 100).replace(".", ",") : n.margem }); // S1: trocar o grupo copia a margem padrão
+          }}
+        />
+      )}
+    </Campo>
+  );
+
   const producao = (
     <>
       <Secao titulo="Revenda ou transformação" sub="Classificação e operação do produto">
@@ -670,36 +750,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             />
           )}
         </Campo>
-        <Campo
-          rotulo="Grupo de mercadorias *"
-          aviso={avisoDe("grupo")}
-          dica={
-            classe.fabricado
-              ? "O grupo de fabricação vem da Ficha (final ou base); aqui se escolhe só o subgrupo."
-              : "Grupo ou subgrupo do cadastro MER - Grupos de Mercadorias. Quando o subgrupo tem regra própria, ela vale no lugar da do grupo. Produto fabricado nasce na Ficha do Produto."
-          }
-        >
-          {() => (
-            <EscolhaNaArvore
-              rotulo="Grupo de mercadorias"
-              titulo="Grupo de mercadorias do produto"
-              nos={nosGrupo}
-              valor={valorGrupo}
-              vazio="Selecione o grupo ou subgrupo"
-              semNos="Nenhum grupo de mercadorias cadastrado em Saídas › Cadastros Geral › MER - Grupos de Mercadorias."
-              aoEscolher={(v) => {
-                const [g = "", s = ""] = v.split("|");
-                const n = {
-                  ...rasc,
-                  grupoId: classe.fabricado && produto ? (produto.grupoId ?? "") : g,
-                  subgrupoId: s,
-                };
-                const m = margemDoGrupo(op, n);
-                setR({ ...n, margem: m != null ? String(Math.round(m * 10000) / 100).replace(".", ",") : n.margem }); // S1: trocar o grupo copia a margem padrão
-              }}
-            />
-          )}
-        </Campo>
+        {campoGrupo}
       </Secao>
       <Secao titulo="Transformação" sub="Quantidade, unidade e receituário">
         {rasc.tipo === "transformacao" ? (
@@ -788,6 +839,12 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const notaFicha = classe.fabricado ? "Vem da Ficha do Produto." : undefined;
   const loja = (
     <Secao titulo="Desta loja" sub="Estoque, pontos de venda e preço">
+      {modoFicha && produto ? (
+        <>
+          <Campo rotulo="Código interno">{(p) => <input {...p} readOnly value={produto.codigoInterno} />}</Campo>
+          {campoGrupo}
+        </>
+      ) : null}
       <Campo rotulo="Setor de estoque" dica={dica(DICAS.setorEstoque) ?? "Escolhido na árvore Área / Setor do S2."}>
         {() => (
           <EscolhaNaArvore
@@ -1305,21 +1362,21 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     </>
   );
 
-  const conteudo = [geral, producao, loja, promocao, fiscalEtapa, revisao][etapa];
-  const ultima = etapa === ETAPAS.length - 1;
+  const conteudo = [geral, producao, loja, promocao, fiscalEtapa, revisao][etapaAtual];
+  const ultima = posicao === visiveis.length - 1;
   return (
     <Tela
       origem="mercadorias"
-      titulo={titulo}
+      titulo={modoFicha ? "Ficha do Produto" : titulo}
       subtitulo={
         produto
-          ? "Código interno " + produto.codigoInterno + " · " + ETAPAS[etapa]
+          ? (modoFicha ? produto.nome : "Código interno " + produto.codigoInterno) + " · " + rotuloDe(etapaAtual)
           : "O código interno é gerado pelo servidor ao salvar."
       }
       acoes={
         <>
-          {etapa > 0 ? (
-            <button type="button" className="botao" onClick={() => ir(etapa - 1)}>
+          {posicao > 0 ? (
+            <button type="button" className="botao" onClick={() => ir(visiveis[posicao - 1] ?? etapaAtual)}>
               Voltar
             </button>
           ) : null}
@@ -1332,7 +1389,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             </button>
           ) : null}
           {!ultima ? (
-            <button type="button" className="botao botao-cheio" onClick={() => ir(etapa + 1)}>
+            <button type="button" className="botao botao-cheio" onClick={() => ir(visiveis[posicao + 1] ?? etapaAtual)}>
               Avançar
             </button>
           ) : null}
@@ -1340,41 +1397,54 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       }
     >
       <ol className="etapas" aria-label="Etapas do cadastro do produto">
-        {ETAPAS.map((t, i) => (
+        {visiveis.map((i) => (
           <li
-            key={t}
-            aria-current={i === etapa ? "step" : undefined}
-            className={i === etapa ? "etapa etapa-atual" : i < etapa ? "etapa etapa-feita" : "etapa"}
+            key={i}
+            aria-current={i === etapaAtual ? "step" : undefined}
+            className={i === etapaAtual ? "etapa etapa-atual" : i < etapaAtual ? "etapa etapa-feita" : "etapa"}
           >
             <button
               type="button"
               className="etapa-botao"
               onClick={() => ir(i)}
-              aria-label={"Etapa " + (i + 1) + ": " + t}
+              aria-label={modoFicha ? rotuloDe(i) : "Etapa " + (i + 1) + ": " + rotuloDe(i)}
             >
               <span className="etapa-numero" aria-hidden="true">
-                {i + 1}
+                {modoFicha ? i : i + 1}
               </span>
-              <span className="etapa-texto">{t}</span>
+              <span className="etapa-texto">{modoFicha ? rotuloDe(i).replace(/^Etapa \d · /, "") : rotuloDe(i)}</span>
             </button>
           </li>
         ))}
       </ol>
       {classe.fabricado && produto ? (
         <p className="aviso" role="note">
-          Produto fabricado{produto.papelProducao === "base" ? " base (não é vendido)" : ""}: {CAMPOS_DA_FICHA} vêm da
-          Ficha do Produto.{" "}
-          <a
-            className="link"
-            href={
-              "/novo/fichas/" +
-              encodeURIComponent(produto.id) +
-              "?volta=" +
-              encodeURIComponent(window.location.pathname + window.location.search)
-            }
-          >
-            Abrir a Ficha
-          </a>
+          {modoFicha
+            ? "Etapa 1 (identidade e como se pede) feita. Depois da Etapa 4 vêm a Etapa 5 (processo produtivo, em MER - Fichas Técnicas) e a Etapa 6 (tabela nutricional). "
+            : `Produto fabricado${produto.papelProducao === "base" ? " base (não é vendido)" : ""}: ${CAMPOS_DA_FICHA} vêm da Ficha do Produto. `}
+          {JSON.stringify(rasc) !== salvoR ? (
+            <span>Salve as alterações desta tela antes de abrir a Ficha (senão elas se perdem).</span>
+          ) : (
+            <a
+              className="link"
+              href={
+                "/novo/fichas/" +
+                encodeURIComponent(produto.id) +
+                "?volta=" +
+                encodeURIComponent(window.location.pathname + window.location.search)
+              }
+            >
+              {modoFicha ? "Voltar à Etapa 1" : "Abrir a Ficha"}
+            </a>
+          )}
+          {modoFicha ? (
+            <>
+              {" · "}
+              <a className="link" href={TELA_FICHA_TECNICA}>
+                Ir para as Etapas 5 e 6
+              </a>
+            </>
+          ) : null}
         </p>
       ) : null}
       {produto && (produto.semGrupo || produto.semLocal) ? (

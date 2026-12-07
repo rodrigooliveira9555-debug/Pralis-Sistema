@@ -246,6 +246,55 @@
       "when": 1796328475583,
       "tag": "0034_conplus",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796346659767,
+      "tag": "0035_dp_colaboradores",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796388373199,
+      "tag": "0036_dp_colaborador_completo",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796593928194,
+      "tag": "0037_dp_admissao",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796597199040,
+      "tag": "0038_dp_checklist",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796600515910,
+      "tag": "0039_dp_desligamento",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796606519832,
+      "tag": "0040_dp_exames_cargo",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796617192484,
+      "tag": "0041_dp_uniformes",
+      "breakpoints": true
     }
   ]
 }

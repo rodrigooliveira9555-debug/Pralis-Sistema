@@ -1,21 +1,11 @@
-// DES - Quadro de Lotação (tela nova em React, /novo/quadro-lotacao) no navegador, sobre o build (servidor/telas/dist), e o cartão
-// em DES › Relatórios do site. A API é FINGIDA, com o contrato de servidor/api/src/dp/postos.controller.ts (o contrato e as regras do
-// banco estão em servidor/tests/integracao/dp-postos.test.ts). As pessoas vêm do localStorage, como no aparelho. Dados fictícios.
-// Uso: (cd servidor && npm run build:telas) && node tests/quadro-lotacao-telas.mjs
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+// DES - Quadro de Lotação no site (moldura do site, 04/12/2026), no navegador. A API é FINGIDA aqui, com o contrato de
+// GET /api/dp/postos (servidor/tests/integracao/dp-postos.test.ts) e GET /api/dp/colaboradores (dp-colaboradores.test.ts).
+// Confere: o cartão de DES › Relatórios abre a tela no site (sem /novo/), o ocupado pelo posto aberto de quem está ativo, a
+// ordem da árvore, o resumo, a projeção em falha, sem acesso, 4 larguras e o tema escuro. Dados fictícios.
+// Uso: node tests/quadro-lotacao-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
-const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'servidor', 'telas', 'dist');
-if (!fs.existsSync(path.join(raiz, 'index.html'))) {
-  console.error('Falta o build: rode "npm run build:telas" em servidor/.');
-  process.exit(1);
-}
-const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
-const PERFIL = { usuarioId: 'u-teste', nome: 'Pessoa Teste', email: 'teste@exemplo.invalid', papel: 'administrador', permissoes: [], empresa: { id: 'e-teste', nome: 'Empresa Teste' } };
 const L = (id, paiId, nivel, ordem, nome) => ({ id, paiId, nivel, ordem, nome, sigla: null, cor: null });
 const P = (id, localId, cargoId, cargoNome, horarioId, horarioNome, vagasPrevistas) => ({ id, localId, cargoId, cargoNome, horarioId, horarioNome, contratacao: 'clt', pagamento: 'mensalista', vagasPrevistas });
 const DADOS = {
@@ -28,121 +18,93 @@ const DADOS = {
   situacao: { assunto: 'locais', situacao: 'ok', mensagem: null },
 };
 let modo = 'ok'; // 'ok' | 'sem-acesso' | 'falha'
-
-const servidor = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
-  const json = (status, corpo) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(corpo)); };
-  if (url.pathname === '/api/sessao') return json(200, { ok: true, data: { perfil: PERFIL } });
-  if (url.pathname === '/api/dp/postos') {
-    if (modo === 'sem-acesso') return json(403, { title: 'Sem permissão', status: 403, code: 'FORBIDDEN' });
-    return json(200, { ok: true, data: modo === 'falha' ? { ...DADOS, situacao: { assunto: 'locais', situacao: 'falha', mensagem: 'Posto 1 de Caixa: id pt-1 repetido' } } : DADOS });
-  }
-  if (url.pathname.startsWith('/novo/')) {
-    const arquivo = path.join(raiz, url.pathname.slice('/novo/'.length));
-    const existe = arquivo.startsWith(raiz) && fs.existsSync(arquivo) && fs.statSync(arquivo).isFile();
-    const final = existe ? arquivo : path.join(raiz, 'index.html');
-    res.writeHead(200, { 'Content-Type': tipos[path.extname(final)] || 'application/octet-stream' });
-    return res.end(fs.readFileSync(final));
-  }
-  res.writeHead(404);
-  res.end();
-});
-await new Promise((ok) => servidor.listen(0, ok));
-const base = `http://localhost:${servidor.address().port}`;
+const C = (id, situacao, postoId) => ({ id, nome: 'Pessoa ' + id, situacao, turno: 'Manhã', versao: 1, criadoEm: '2026-12-01T10:00:00Z', posto: postoId ? { postoId, inicio: '2026-12-01', posto: null, localNome: null } : null, contato: null, cpf: null });
+// Ocupa quem está ATIVO com o posto aberto; inativo e candidato no mesmo posto não contam.
+const PESSOAS = [C('1', 'ativo', 'm'), C('2', 'ativo', 'm'), C('3', 'ativo', 't'), C('4', 'inativo', 'm'), C('5', 'candidato', 't'), C('6', 'ativo', null)];
+let pessoas = [];
 
 let falhas = 0;
 const ok = (cond, msg) => {
   console.log(`${cond ? 'ok  ' : 'FALHOU'} ${msg}`);
   if (!cond) falhas++;
 };
-const PESSOAS = {
-  version: 1,
-  people: [
-    { id: '1', status: 'ATIVO', jobKey: 'ref:3', orgUnitIds: ['s1'] },
-    { id: '2', status: 'ATIVO', jobKey: 'ref:3', orgUnitIds: ['s1'] },
-    { id: '3', status: 'ATIVO', jobKey: 'ref:3', orgUnitIds: ['s1'] },
-    { id: '4', status: 'INATIVO', jobKey: 'ref:3', orgUnitIds: ['s1'] },
-  ],
-};
-const JORNADAS = { links: [{ personId: '3', kind: 'jornada', modelId: 'hr-t', from: '2026-01-01', createdAt: 'a' }] };
 
 const navegador = await abrirNavegador();
 const site = await iniciar();
 const erros = [];
 try {
   const ctx = await navegador.newContext({ viewport: { width: 1024, height: 900 } });
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => erros.push(e.message));
-  await p.goto(base + '/novo/quadro-lotacao');
-  await p.getByRole('heading', { name: 'DES - Quadro de Lotação' }).waitFor();
-
-  // Sem o cadastro de pessoas no aparelho: aviso e tudo em 0.
-  ok(await p.getByText('Este aparelho não tem o cadastro de colaboradores').isVisible(), 'sem cadastro no aparelho: avisa');
-  ok((await p.getByRole('img', { name: '0 de 2 vagas ocupadas' }).count()) === 1, 'sem cadastro: 0 de 2');
-
-  // Com pessoas: o horário atual decide entre os dois postos do mesmo cargo; inativo não conta.
-  await p.evaluate(([a, b]) => { localStorage.setItem('cicluz-pessoas-v1', a); localStorage.setItem('cicluz-jornadas-v1', b); }, [JSON.stringify(PESSOAS), JSON.stringify(JORNADAS)]);
-  await p.reload();
-  await p.getByRole('heading', { name: 'Loja › Caixa' }).waitFor();
-  const caixa = p.getByRole('list', { name: 'Loja › Caixa' });
-  ok(await caixa.getByRole('img', { name: '2 de 2 vagas ocupadas' }).isVisible(), 'manhã: 2 de 2 (pessoa sem horário vai para o primeiro posto)');
-  ok(await caixa.getByRole('img', { name: '1 de 1 vaga ocupada' }).isVisible(), 'tarde: 1 de 1 pelo horário atual');
-  ok((await caixa.getByText('Completo').count()) === 2, 'os dois postos do caixa completos');
-  ok(await p.getByText('Cargo fora do cadastro').isVisible() && await p.getByText('Sem vaga prevista').isVisible(), 'cargo sem nome e posto sem vaga aparecem claros');
-  const titulos = await p.locator('main h2').allTextContents();
-  ok(titulos.join('|') === 'Resumo|Loja › Caixa|Loja › Padaria', 'grupos na ordem da árvore: ' + titulos.join('|'));
-  const numeros = await p.locator('.lotacao-numero strong').allTextContents();
-  ok(numeros.join(',') === '3,3,0,0', 'resumo: 3 previstas, 3 pessoas, 0 faltam, 0 acima: ' + numeros.join(','));
-
-  // Larguras e temas: sem rolagem horizontal.
-  for (const tema of ['luz', 'sombra']) {
-    await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
-    for (const largura of [390, 768, 1024, 1440]) {
-      await p.setViewportSize({ width: largura, height: 800 });
-      await p.reload();
-      await p.getByRole('heading', { name: 'Loja › Caixa' }).waitFor();
-      const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      ok(sobra <= 0, `${largura}px ${tema}: sem rolagem horizontal`);
-      if (process.env.FOTOS) await p.screenshot({ path: path.join(process.env.FOTOS, `quadro-lotacao-${largura}-${tema}.png`), fullPage: true });
-    }
-  }
-
-  // Projeção em falha: avisa que os dados são da última versão boa.
-  modo = 'falha';
-  await p.reload();
-  ok(await p.getByText('Os lugares no servidor estão na última versão boa').waitFor().then(() => true, () => false), 'falha da projeção aparece com a mensagem');
-
-  // Sem acesso: mensagem clara, sem "Tentar de novo".
-  modo = 'sem-acesso';
-  await p.reload();
-  await p.getByRole('alert').waitFor();
-  ok(await p.getByText('Você não tem acesso ao quadro de lotação').isVisible(), 'sem acesso explica o que pedir');
-  ok((await p.getByRole('button', { name: 'Tentar de novo' }).count()) === 0, 'sem acesso não oferece "Tentar de novo"');
-  await ctx.close();
-
-  // Cartão em DES › Relatórios do site abre a tela nova.
-  const c2 = await navegador.newContext({ viewport: { width: 1024, height: 900 } });
-  await c2.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
-  const s = await c2.newPage();
-  s.on('pageerror', (e) => erros.push('site: ' + e.message));
+  await ctx.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
+  const s = await ctx.newPage();
+  s.on('pageerror', (e) => erros.push(e.message));
   await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  const json = (r, status, corpo) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+  await s.route('**/api/dp/postos', (r) => {
+    if (modo === 'sem-acesso') return json(r, 403, { title: 'Sem permissão', status: 403, code: 'FORBIDDEN' });
+    return json(r, 200, { ok: true, data: modo === 'falha' ? { ...DADOS, situacao: { assunto: 'locais', situacao: 'falha', mensagem: 'Posto 1 de Caixa: id pt-1 repetido' } } : DADOS });
+  });
+  await s.route('**/api/dp/colaboradores', (r) => json(r, 200, { ok: true, data: { hoje: '2026-12-03', podeVer: true, podeEditar: false, colaboradores: pessoas } }));
   await s.goto(site.url, { waitUntil: 'load' });
-  await s.waitForFunction(() => typeof menuBack === 'function');
+  await s.waitForFunction(() => typeof menuBack === 'function' && window.showQuadroLotacao && window.CicluzLotacaoRegras);
+
+  // O cartão em DES › Relatórios abre a tela no site.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); menuBack(2, 'Relatórios')(); });
   const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Quadro de Lotação' });
   ok((await cartao.count()) === 1, 'cartão DES - Quadro de Lotação em DES › Relatórios');
   ok((await cartao.locator('svg circle').count()) === 1, 'cartão com o ícone próprio');
-  await s.route('**/novo/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>tela nova</p>' }));
   await cartao.click();
-  await s.waitForURL(/\/novo\/quadro-lotacao/);
-  ok(new URL(s.url()).searchParams.get('volta') === '/#/saidas-despesas/relatorios', 'a volta é a lista de Relatórios: ' + new URL(s.url()).searchParams.get('volta'));
-  await c2.close();
+  const tela = s.locator('#quadro-lotacao');
+  await tela.getByText('Loja › Caixa').waitFor();
+  ok(!s.url().includes('/novo/'), 'continua no site');
+  ok((await tela.locator('.head h2').innerText()) === 'DES - Quadro de Lotação' && /Relatórios/.test(await tela.locator('.head p').innerText()), 'título e caminho no cabeçalho');
+  const caixa = tela.locator('.compras-lista[aria-label="Loja › Caixa"]');
+  ok(/0 de 2 vagas ocupadas/.test(await caixa.innerText()) && /Falta 2/.test(await caixa.innerText()), 'sem colaboradores: 0 de 2, falta 2');
+
+  // Com colaboradores: conta pelo posto aberto de cada um.
+  pessoas = PESSOAS;
+  await s.evaluate(() => window.showQuadroLotacao());
+  await tela.getByText('Loja › Caixa').waitFor();
+  await s.waitForFunction(() => /2 de 2/.test(document.querySelector('#quadro-lotacao')?.innerText || ''));
+  const manha = caixa.locator('.compras-linha', { hasText: 'Manhã' });
+  const tarde = caixa.locator('.compras-linha', { hasText: 'Tarde' });
+  ok(/2 de 2 vagas ocupadas/.test(await manha.innerText()), 'manhã: 2 de 2 (inativo no mesmo posto não conta)');
+  ok(/1 de 1 vaga ocupada/.test(await tarde.innerText()), 'tarde: 1 de 1 (candidato não conta)');
+  ok((await caixa.getByText('Completo').count()) === 2, 'os dois postos do caixa completos');
+  ok(await tela.getByText('Cargo fora do cadastro').isVisible() && await tela.getByText('Sem vaga prevista').isVisible(), 'cargo sem nome e posto sem vaga aparecem claros');
+  const titulos = await tela.locator('.compras-secao .compras-secao-cab h3').allTextContents();
+  ok(titulos.join('|') === 'Resumo|Loja › Caixa|Loja › Padaria', 'resumo e grupos na ordem da árvore: ' + titulos.join('|'));
+  const resumo = (await tela.locator('.compras-lista[aria-label="Resumo"]').innerText()).replace(/\s+/g, ' ');
+  ok(/Vagas previstas ?3 Pessoas ?3 Faltam ?0 Acima do previsto ?0/.test(resumo), 'resumo: ' + resumo);
+
+  // Larguras e tema escuro: sem rolagem para o lado.
+  for (const escuro of [false, true]) {
+    await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    for (const largura of [390, 768, 1024, 1440]) {
+      await s.setViewportSize({ width: largura, height: 800 });
+      const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      ok(sobra <= 0, `${largura}px ${escuro ? 'escuro' : 'claro'}: sem rolagem para o lado (${sobra})`);
+    }
+  }
+  await s.evaluate(() => document.body.classList.remove('dark-theme'));
+  await s.setViewportSize({ width: 1024, height: 900 });
+
+  // Projeção em falha: avisa que os dados são da última versão boa.
+  modo = 'falha';
+  await s.evaluate(() => window.showQuadroLotacao());
+  ok(await tela.getByText('Os lugares no servidor estão na última versão boa').waitFor().then(() => true, () => false), 'falha da projeção aparece com a mensagem');
+
+  // Sem acesso: mensagem clara, sem "Tentar de novo".
+  modo = 'sem-acesso';
+  await s.evaluate(() => window.showQuadroLotacao());
+  await tela.getByRole('alert').waitFor();
+  ok(await tela.getByText('Você não tem acesso ao quadro de lotação').isVisible(), 'sem acesso explica o que pedir');
+  ok((await tela.getByRole('button', { name: 'Tentar de novo' }).count()) === 0, 'sem acesso não oferece "Tentar de novo"');
+  await ctx.close();
 
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
 } finally {
   await navegador.close();
-  servidor.close();
   site.servidor.close();
 }
 

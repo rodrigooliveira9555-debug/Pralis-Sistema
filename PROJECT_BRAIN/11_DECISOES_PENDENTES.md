@@ -355,6 +355,44 @@ Referência: documentação pública da API (https://nweb.evolvisolucoes.com.br/
 
 **Decidido (03/12/2026, Marco — item 1 do "Falta decidir"):** a quantidade prevista de pessoas é **por posto** (o cargo no lugar, que já tem um horário só): campo **Vagas previstas** na janela do cargo, de 0 a 99, padrão 1. O **DES - Quadro de Lotação** (Saídas · Despesas › Relatórios) compara as vagas com as pessoas de cada posto; o ocupado vem do aparelho até o cadastro de pessoas ir ao servidor (bloco 04). Detalhe em DESIGN_SYSTEM e PROJECT_BRAIN/04.
 
+**Decidido (03/12/2026, Marco — bloco 04 do DP, pessoa no posto):** (1) **um cadastro só** para candidato e colaborador, com a situação
+candidato / ativo / inativo / cancelado; (2) **regime em dois campos que vêm do posto** (contratação CLT ou prestador e forma de pagamento; o
+colaborador não tem campo próprio); (3) **um posto por vez**: trocar fecha o anterior com data de fim e o histórico fica. O cadastro foi ao
+servidor no bloco 04a (PROJECT_BRAIN/04, "Cadastro de colaboradores no servidor"); o Cadastro Completo cifrado vai no 04b.
+
+**Decidido (06/12/2026, Marco — bloco 05 do DP, admissão):** (1) **trilha = a do site** (Cadastro Simples → Exame Admissional APTO →
+Período de Teste aprovado → Cadastro Completo → Colaborador Cadastrado) **+ checklist** da pasta; (2) **sem arquivo agora**: ASO e documentos
+continuam no aparelho e vão ao bucket R2 depois; (3) **os 5 tipos de exame** (admissional, periódico, retorno, mudança de função, demissional)
+gravam no servidor já no 05; validade, periodicidade e o bloqueio no retorno ficam para o bloco 06; (4) o bloco foi dividido em **05a**
+(exame, período de teste e trava da ativação no servidor — PROJECT_BRAIN/04, "Admissão no servidor"), **05b** (pasta e checklist de admissão
+no cartão "DES - Admissão / Contratação"), **05c** (checklist de demissão no cartão "DES - Demissão / Desligamento") e **05d** (arquivos no R2).
+SQL da 0037 aprovado pelo Marco em 06/12/2026; **aplicar em produção só com ordem dele** (Rodrigo precisa saber antes de publicar).
+**05b (Marco, 06/12/2026):** o checklist **lê a situação de cada item da tela dele** e o servidor guarda só o manual (responsável, prazo,
+observação, capacitação feita, uniforme não aplicável); **a trava da ativação continua a do 05a** ("admissão regularizada" não trava). SQL da
+0038 aprovado no mesmo dia; produção só com ordem dele.
+**05c (Marco, 06/12/2026):** desligamento no servidor; **iniciar, concluir e cancelar só no cartão "DES - Demissão / Desligamento"** (a ficha
+de DES - Cadastro Colaborador só mostra a situação e tem "Abrir desligamento"); o **checklist da demissão não trava a conclusão**, só avisa e
+pede a ciência do DP; desligamento em andamento que só existia no aparelho não é migrado. SQL da 0039 aprovado no mesmo dia; produção só com
+ordem dele.
+**06 (Marco, 06/12/2026):** validade do exame ocupacional. O **cargo guarda a periodicidade do periódico (meses) e uma sugestão de exames
+complementares** — a guia nova vem com a sugestão marcada e o DP muda (PCMSO e médico decidem); a configuração fica numa **seção "Exames por
+cargo" dentro de DES - Exames Ocupacionais**, sem cartão novo; a **antecedência do aviso do periódico vai para os Parâmetros do DP**
+(`aviso_periodico_dias`, padrão 30) e sai da Configuração GP. Vencimento = data do ASO ou data do exame APTO + periodicidade do cargo.
+O bloqueio no retorno ao trabalho fica no bloco 08. SQL da 0040 aprovado no mesmo dia; produção só com ordem dele.
+**02 (Marco, 06/12/2026 — "fazer o bloco 2 seguindo o recomendado"):** dado de saúde só do perfil DP: exames e ASO exigem editar pessoas +
+`dp_saude_visualizar`; cada leitura vai para a auditoria; conta antiga sem cargo não herda saúde; cargos sugeridos ganham **Líder** (vê
+pessoas, sem saúde) e o **Diretor Geral** perde a saúde. O rótulo do desconto de uniforme passou a "% do **valor de venda** da peça",
+como ESP §2.7 e PLT §4.1 (antes dizia custo; o cálculo ainda não existe, entra no bloco 07 — **confirmar com o contador**). Sem migration.
+**Pendentes do 02 (precisam de valor do Rodrigo/contador):** prazo para justificar ponto e para entregar atestado (D-06), imediatidade
+(N dias), limite de diárias do freelancer e teto de desconto na rescisão. Perfil Colaborador e "Líder só vê a equipe" dependem de login do
+colaborador e do vínculo líder ↔ setor. Detalhes em PROJECT_BRAIN/15.
+**07a (Marco, 07/12/2026 — "Aprovo a 0041"):** uniformes (lançamentos, compras, estoque e vínculo cargo × peça) vão para o servidor.
+Lançamento e compra **não se excluem**: só se cancelam, com auditoria; corrigir marca "corrigido" e guarda a versão anterior na auditoria.
+O que estava no aparelho é transferido **uma vez**, pelo primeiro administrador que abrir, sem duplicar; pessoa que não existe no servidor
+fica pelo nome. Ler exige ver pessoas; gravar exige editar pessoas. Fórmula do saldo **inalterada** (só mudou de lugar, para o shared).
+Peça ganhou **Custo unitário**. **Pendentes:** valores de custo e venda de cada peça (Rodrigo); tamanho como campo próprio (adiado);
+07b, 07c e 07d na ordem do plano; 7.16, 7.17 e 7.18 (regimento) fora do bloco. Detalhes em PROJECT_BRAIN/04.
+
 **Horário / Escala do organograma vira o cadastro REAL (Rodrigo, 28/11/2026 — "tornar o novo o real"):** o cartão **DES - Horário / Escala** deixou de ter tela própria e é um **atalho**: abre a lista dos horários e, ao criar ou editar, **a mesma janela do Organograma Multifuncional** (mesmas regras: escala 5x2/4x3/12x36, carga até 42h, intervalo obrigatório acima de 6h, nome montado, domingo e feriado). Um cadastro só, uma lista só: o que se cria no organograma aparece no cartão, e vice-versa. **Dados:** continua a chave `cicluz-jornadas-v1`; cada horário ganhou o campo `modelo` (o formato do organograma) e os campos antigos (`name`, `type`, `padrao`, `dias` por dia da semana) são **refeitos a cada gravação**, por isso Ponto, Escala Individual, Lançamento de Horário / Escala, Contrato, Cargos, ficha do colaborador e Agenda continuam lendo do mesmo lugar, sem mudança. Os IDs não mudam. **Conversão (uma vez, flag `cicluz-horario-novo-migrado-v1`; cópia inteira antes em `cicluz-jornadas-v1-copia-antes-horario-novo`):** cada horário antigo vira o formato novo — escala pelo número de dias (5 = 5x2, 4 = 4x3), entrada/intervalo/saída do horário padrão, dias com horário próprio viram "dias com horário diferente", carga calculada, **nome passa a ser o montado** (o antigo fica em `modelo.nomeAntigo` e no histórico); domingo e feriado ficam para responder na primeira edição. **O que não cabe** (6 dias = 6x1, tipo "Revezamento" ou "Outra", mais de 42h, mais de 6h sem intervalo) é **convertido e marcado "Revisar"** (decisão do Rodrigo): continua valendo com as horas que tinha no Ponto e na Escala, mostra o motivo na janela e só grava de novo quando couber nas regras. **Os três horários de exemplo do organograma (Manhã, Intermediário, Tarde) viraram horários reais** (decisão do Rodrigo), com ids fixos `hr-exemplo-manha/-intermediario/-tarde`; se o teste do aparelho já tinha horários próprios, esses é que entram, com os mesmos ids (os cargos do teste continuam apontando certo). Rodrigo confirmou que o iPad não tinha horários cadastrados. 12x36 grava os 7 dias como possíveis nos campos antigos (quem trabalha em cada dia o DP marca na Escala Individual). Situação: **Desativar / Reativar** na lista (horário não se apaga). **Ficou de fora (pendente):** as **áreas, setores e locais em que o horário é usado** (`unitIds`, filtro do Lançamento decidido em 19/11/2026) não têm mais onde ser editados — os já gravados continuam valendo no filtro; horário novo nasce sem lugar e serve a todos. Decidir com o Rodrigo se volta como linha na janela do organograma. Observações (`notes`) dos antigos ficam guardadas, sem campo na janela nova.
 
 **Organograma Multifuncional vira REAL, fonte única (Rodrigo, 29/11/2026 — SUPERA o "ambiente de teste" e a janela de módulo própria acima):**
@@ -730,6 +768,36 @@ Ficam para o Rodrigo decidir:
     - Vale para os canais de venda também?
 12. **Insumo (G2.05–G2.07).** O nome comum e a TACO passam a ser editados no próprio produto, gravando no MER - Ingredientes de hoje (um caminho só)?
 13. **Transferível (G2.08).** Só o campo agora (sim/não), sem o módulo?
+## P-75 — Revisão da Ficha, do cadastro de produtos e da Produção (04/12/2026)
+Feita depois da publicação dos PRs #192–#200. Os defeitos técnicos foram corrigidos no ramo `fix/revisao-ficha-produtos-20261204`.
+Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele**.
+
+**Adotado (a confirmar):**
+- Um produto base com a ficha pendente não trava o pedido do final que o usa (`dist/producao/servico.js`, ordem da massa).
+- O estoque de horário conta como "sem estoque" na Produção até a operação do dia ser decidida (P-74, itens 1 a 4).
+- PT.04 ao pé da letra: um equipamento por ciclo sem utensílio fica **pendente**. Exemplo: a masseira sem a cuba cadastrada como utensílio.
+- A descrição que vai para o PDV segue a regra do cadastro (nome + quantidade + unidade), também quando a Ficha salva. O peso sai do nome e vai para a quantidade do cadastro. Isso não decide a P-74, item 9 (nome final): só para de uma tela desfazer a outra.
+- Trocar de final para base na Ficha pede antes tirar os locais de venda e as promoções. Nada some sem aviso.
+- O rascunho da Ficha fica só na aba do navegador (sessionStorage) até salvar. Não é dado do sistema.
+
+**Feito só em parte, ou não feito (não estava registrado):**
+- **RN10/RN11:** o horário limite por leitura reversa espera o tempo de processo da Etapa 5. Até lá o horário é manual, com o aviso.
+- **RN14:** consumo por janela, sobra projetada e histórico do mesmo dia da semana. Depende da operação do estoque de horário (P-74).
+- **Resposta 9:** automático, semiautomático e manual estão gravados na Ficha, mas a Produção ainda não usa. A reposição continua como sugestão que qualquer responsável aprova.
+- **RI04:** o aviso aparece dentro da Ficha, quando alguém a abre. Ninguém é avisado na hora em que o Patrimônio muda.
+
+**Perguntas para o Rodrigo:**
+1. **RN01, venda sem a Etapa 1.** Hoje 560 fabricados ainda não têm a Etapa 1 e continuam sendo vendidos. A venda deve travar até a Etapa 1 ser feita? Travar agora tira esses produtos do PDV.
+2. **Preço do produto base.** O preço antigo do base fica guardado, sem aparecer. Apagar ou manter guardado?
+3. **Grupo do fabricado (E2.02).** Hoje o grupo fica fixo em FAB. PRÓPRIA PROD FINAL ou PROD BASE, e só o subgrupo é escolhido. O documento manda escolher o grupo na Etapa 2. O que vale?
+4. **Equipamento de produção (resposta 10).** Hoje vale a categoria MAC. Deve valer, em vez disso, o "É utilizado na produção?" do Patrimônio, ou o vínculo com área e setor?
+5. **Pedido ao estoque, nos modos automático, semiautomático e manual.**
+   - Em que momento a ordem sai?
+   - Quem aprova o semiautomático: o responsável do setor ou do cargo do produto?
+6. **Ordem da massa do base.** A quantidade sai exata, das fichas técnicas dos finais? Ou arredonda para o mínimo e os múltiplos da Ficha do base (por exemplo, a cuba de 25 kg)?
+7. **"Pede do estoque? sim/não" por unidade** (P-71 F4, em MER - Produção do Produto). Esse campo convive com os 3 modelos da Ficha. Quando os dois discordam, qual vale?
+8. **Masseira.** O utensílio dela é a cuba? Todo equipamento por ciclo precisa de ao menos um utensílio (PT.04)?
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);

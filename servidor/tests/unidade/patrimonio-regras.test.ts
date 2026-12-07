@@ -22,6 +22,12 @@ describe("faltasDoEquipamento", () => {
     expect(faltasDoEquipamento({ categoria: "MAC", processoIds: ["p"], energia: "gas", capacidade: { valor: 60, unidade: "KG" } })).toEqual([]);
   });
 
+  it("PT.04: por ciclo sem utensílio fica pendente (a masseira sem a cuba); o contínuo não precisa", () => {
+    expect(faltasDoEquipamento({ ...completo, utensilioIds: [] })).toEqual(["utensílios que entram nele"]);
+    expect(faltasDoEquipamento({ ...completo, utensilioIds: ["bem-cuba"] })).toEqual([]);
+    expect(faltasDoEquipamento({ ...completo, ciclos: [{ tipo: "continuo", maximo: 50 }], utensilioIds: [] })).toEqual([]);
+  });
+
   it("o que não é equipamento (utensílio, mobiliário) nunca fica pendente", () => {
     expect(faltasDoEquipamento({ categoria: "UTS" })).toEqual([]);
     expect(faltasDoEquipamento({ categoria: null })).toEqual([]);

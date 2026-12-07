@@ -5,9 +5,12 @@ import { listarSituacoes } from "../projecoes/projecoes.repository.ts";
 import * as repo from "./postos.repository.ts";
 
 // DES - Quadro de Lotação (DP bloco 03b): lugares e postos com as vagas previstas. Vê quem cuida de pessoas (mesma regra de
-// DES - Parâmetros do DP e dos horários).
+// DES - Parâmetros do DP e dos horários) e, desde o bloco 04a, quem edita pessoas (escolhe o posto no cadastro).
 const podeVer = (perfil: PerfilSessao) =>
-  perfil.papel === "administrador" || tem(perfil, "pessoas_visualizar") || tem(perfil, "dp_parametros_editar");
+  perfil.papel === "administrador" ||
+  tem(perfil, "pessoas_visualizar") ||
+  tem(perfil, "pessoas_editar") ||
+  tem(perfil, "dp_parametros_editar");
 
 // Id → nome dos cargos cadastrados, lido do documento da tela ([{ id, nome, ... }]). Documento ilegível = sem nomes (o quadro mostra o id).
 function nomesDosCadastrados(valor: string | null) {
@@ -27,19 +30,25 @@ function nomesDosCadastrados(valor: string | null) {
   return nomes;
 }
 
+// Chave → nome de todos os cargos da empresa (de referência e cadastrados), sem conferir permissão. Usado também pelos exames por cargo.
+export async function nomesDosCargos(empresaId: string) {
+  const [referencia, documento] = await Promise.all([repo.cargosDeReferencia(empresaId), repo.documentoDeCargos(empresaId)]);
+  const nomes = nomesDosCadastrados(documento);
+  for (const cargo of referencia) nomes.set(cargo.chave, cargo.nome);
+  return nomes;
+}
+
+// Lugares e postos com o nome do cargo, sem conferir permissão (quem chama confere). Usado aqui e no cadastro de colaboradores.
+export async function postosComNomes(empresaId: string) {
+  const [lugares, linhas, nomes] = await Promise.all([repo.lugaresDaEmpresa(empresaId), repo.postosDaEmpresa(empresaId), nomesDosCargos(empresaId)]);
+  const postos: PostoDp[] = linhas.map((linha) => ({ ...linha, cargoNome: nomes.get(linha.cargoId) ?? null }));
+  return { lugares, postos };
+}
+
 export async function listar(perfil: PerfilSessao): Promise<PostosDpResposta> {
   if (!podeVer(perfil)) throw proibido("Você não tem acesso ao quadro de lotação.", "DP_POSTOS_SEM_ACESSO");
   const empresaId = perfil.empresa.id;
-  const [lugares, linhas, referencia, documento, situacoes] = await Promise.all([
-    repo.lugaresDaEmpresa(empresaId),
-    repo.postosDaEmpresa(empresaId),
-    repo.cargosDeReferencia(empresaId),
-    repo.documentoDeCargos(empresaId),
-    listarSituacoes(empresaId)
-  ]);
-  const nomes = nomesDosCadastrados(documento);
-  for (const cargo of referencia) nomes.set(cargo.chave, cargo.nome);
-  const postos: PostoDp[] = linhas.map((linha) => ({ ...linha, cargoNome: nomes.get(linha.cargoId) ?? null }));
+  const [{ lugares, postos }, situacoes] = await Promise.all([postosComNomes(empresaId), listarSituacoes(empresaId)]);
   const registro = situacoes.find((s) => s.assunto === "locais");
   return {
     lugares,

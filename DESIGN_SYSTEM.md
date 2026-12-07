@@ -9,8 +9,8 @@ cor da origem com o caminho, barra de baixo (início, busca, Voltar, Fechar…) 
   `servidor/telas/vite.embutida.config.ts`, nome fixo, CSS dentro). O conteúdo mora numa sombra (Shadow DOM), que separa o
   estilo do S2 do tema React nos dois sentidos; o tema Luz/Sombra segue o botão do S2 (`body.dark-theme`).
 - Dentro da sombra o `document` não enxerga a tela: procurar elementos sempre a partir de um `ref` do próprio componente.
-- Primeira tela assim: a área ConPlus (Saídas › API). As telas do DP em `/novo/` (Parâmetros do DP, Quadro de Lotação)
-  ainda abrem na página própria.
+- Primeira tela assim: a área ConPlus (Saídas › API). As telas do DP que estavam em `/novo/` (Parâmetros do DP, Quadro de
+  Lotação) viraram telas do próprio site em 04/12/2026 (ver as seções delas abaixo).
 - **Conferência do arquivo ConPlus** (Marco, 04/12/2026: "tem como ela ficar mais profissional? ta mt grande", sobre a lista
   aberta de 72 problemas): uma linha de situação ("Nada para conferir ainda" · "N pendências antes de baixar" · "Pronto
   para baixar") e o botão **Ver quais**, que abre a lista compacta com rolagem própria; cada item leva ao campo. Na
@@ -18,21 +18,100 @@ cor da origem com o caminho, barra de baixo (início, busca, Voltar, Fechar…) 
   (modelo, cadastro, arquivo lido) ou ao clicar **Baixar .txt** com pendência, que abre a lista e leva ao primeiro
   campo. A prévia do arquivo fica fechada em **Ver o arquivo**.
 
-## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02)
-Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". Por isso o cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. É tela nova em React (`/novo/parametros-dp`). O cartão abre com `?volta=` e a seta volta para o menu. No menu, o alvo `novo:<rota>` abre qualquer tela nova.
-- **Tela:** é uma lista por grupo (Ponto · Aviso de ausência · Reincidência de ocorrências · Uniformes). Cada linha mostra o nome e a ajuda à esquerda, e à direita o valor de hoje com "desde dd/mm/aaaa", ou "padrão · fonte". Quando há mudança agendada, aparece "Muda para X em dd/mm/aaaa" na cor de alerta. Os percentuais de uniforme levam "Validar com o contador". Botão **Mudar** (ou **Histórico** para quem só vê).
-- **Janela:** o histórico vem primeiro (vigências, do mais novo ao padrão, com motivo, quem gravou e quando). Embaixo fica **Nova vigência**: Valor · A partir de · Motivo. Os botões são **Cancelar · Salvar** e Enter não salva. A data é hoje ou depois, porque o passado não muda; o banco também barra. Uma mudança agendada tem **Cancelar mudança**, com confirmação **Sim, cancelar / Manter** em vermelho. A vigência que já começou não se apaga.
-- **Permissão:** quem tem `dp_parametros_editar` edita, quem tem "Ver colaboradores" só vê, e sem acesso aparece uma mensagem dizendo o que pedir.
-- **Dados:** tabela `dp_parametros` (migração 0031), com cada mudança registrada em `auditoria` (0030). Os padrões ficam em `shared/src/dp/parametros.ts`.
-- **Usada por:** DES - Ponto Eletrônico Importação, que lê a "Tolerância por marcação" daqui, com o valor que valia em cada dia. O campo local `cicluz-ponto-tolerancia` foi apagado (03/12/2026, decisão do Marco).
-- Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/parametros-dp-telas.mjs`).
+## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02; na moldura do site desde 04/12/2026)
+Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". O cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. **Desde 04/12/2026 é tela do site** (`dist/dp/parametros-dp.js`, regra do Marco: tela nova também nasce no desenho do site): cabeçalho na cor da origem com ícone e caminho, a barra de baixo do site. A tela React `/novo/parametros-dp` foi **apagada**.
+- **Tela:** um quadro por grupo (Ponto · Aviso de ausência · Reincidência de ocorrências · Uniformes), na lista padrão do site. Cada linha: o nome e "valor · desde dd/mm/aaaa" ou "valor · padrão (fonte)"; com mudança agendada, "· muda para X em dd/mm/aaaa" e a situação **Mudança agendada** em âmbar; os de uniforme mostram **Validar com o contador** em âmbar. Tocar na linha abre a janela.
+- **Janela (padrão linha por linha da Nova Transferência):** a ajuda e a fonte; **Histórico** primeiro (cada vigência com o valor, "agendada para / valendo desde / valeu desde", motivo, quem gravou e quando; por último o **Padrão**); embaixo **Nova vigência**: Valor (roleta de números presa aos limites do parâmetro) · A partir de (campo de data DD/MM/AA) · Motivo (texto livre). **Cancelar · Salvar**. A data é hoje ou depois, porque o passado não muda; o banco também barra. Mudança agendada tem **Cancelar mudança**, com confirmação. Quem só vê tem o Histórico e **Fechar**.
+- **Permissão:** quem tem `dp_parametros_editar` edita, quem tem "Ver colaboradores" só vê (a tela avisa "Você só consulta"), e sem acesso aparece o que pedir.
+- **Dados:** tabela `dp_parametros` (migração 0031), com cada mudança em `auditoria` (0030). Definições e textos em `shared/src/dp/parametros-definicoes.ts` (cópia do site gerada: `dist/dp/parametros-regras.js`, `servidor/scripts/gerar-regras-dp.mjs`).
+- **Usada por:** DES - Ponto Eletrônico Importação, que lê a "Tolerância por marcação" daqui, com o valor que valia em cada dia.
+- Conferido em 390/768/1024/1440 e no tema escuro, sem rolagem lateral (`tests/parametros-dp-telas.mjs`).
 
-## DES - Quadro de Lotação e Vagas previstas (03/12/2026, Gestão de Pessoas bloco 03b)
-Lugar: o pedido original do Rodrigo é o "Quadro de Lotação e Escala" (PROJECT_BRAIN/11, P-62), dentro de DES, como todo o DP ("Gestão de Pessoas fica dentro de DES"). O quadro é relatório, então o cartão fica em **Saídas · Despesas › Relatórios**, no fim da lista, com ícone de pessoas em grade (escolha do Marco, 03/12/2026). É tela nova em React (`/novo/quadro-lotacao`), aberta com `?volta=` para a lista de Relatórios.
-- **Vagas previstas (Organograma Multifuncional):** a janela do cargo no lugar (o posto) ganhou a linha **Vagas previstas *** depois de Horário / Escala, com a roleta de números (0 a 99, nasce com 1). O mapa mostra "N de M vagas" no cargo. Posto antigo sem o campo conta 1.
-- **Tela:** um resumo com 4 números (Vagas previstas · Pessoas · Faltam · Acima do previsto; os dois últimos na cor de alerta quando passam de zero) e um quadro por lugar, na ordem da árvore, com o caminho "Área › Setor". Cada linha é um posto: cargo, horário, "X de Y" com um medidor (preenche da esquerda, só `transform`; sem animação com movimento reduzido) e a etiqueta **Completo**, **Falta N**, **N acima** ou **Sem vaga prevista**.
-- **Ocupado:** por enquanto vem do aparelho (colaborador ATIVO, com o cargo e o lugar do posto, a mesma regra do organograma). Com dois postos do mesmo cargo no lugar, vale o horário atual da pessoa; sem ele, o primeiro posto. Quando o cadastro de pessoas for ao servidor (bloco 04), o número passa a vir de lá.
-- **Estados:** carregando; sem acesso ('Peça a permissão "Ver colaboradores"'); projeção com falha (aviso, mostra a última versão boa); nenhum posto cadastrado (aviso apontando o Organograma Multifuncional).
+## DES - Simples Colaborador grava no servidor, com a tela de sempre (04/12/2026, Gestão de Pessoas bloco 04a)
+**Regra do Marco (04/12/2026): levar uma tela ao servidor não muda o desenho.** A tela continua a do site — cabeçalho na cor da origem com ícone e caminho, a lista de entrada "Candidatos" (`grade-colab-s`) com **Novo Colaborador**, o formulário de sempre (foto do documento com leitura, Nome completo, CPF, WhatsApp, E-mail, Data de nascimento, Turno) com **Cancelar · Salvar Cadastro**, e a barra de baixo do site (início, busca, menu, agenda, +, ‹ ✕ ✓ …). A tela React `/novo/colaboradores` de 03/12/2026 foi **apagada** (tinha outra moldura e outros botões).
+- **O que mudou só por dentro:** Salvar Cadastro grava no servidor (POST/PUT `/api/dp/colaboradores`, CPF cifrado) e relê; o aparelho guarda uma cópia.
+- **Função e Áreas e setores viraram o campo Posto** (decisão do Marco, 03/12/2026: um posto por pessoa, P-62): a lista mostra "cargo · horário · lugar" dos postos do Organograma Multifuncional, com "Sem posto (banco de reservas)". Trocar o posto vale a partir de hoje e fecha o anterior; o histórico fica no servidor.
+- **CPF:** só muda enquanto a pessoa é candidata. CPF repetido: "Já existe cadastro com este CPF" com **Abrir cadastro existente** (regra de 04/11/2026).
+- **Quem salva:** administrador ou "Editar colaboradores"; os outros veem e não salvam.
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/colaboradores-telas.mjs`).
+
+## DES - Completo Colaborador C/Dependente grava no servidor, com a tela de sempre (04/12/2026, Gestão de Pessoas bloco 04b)
+**O desenho não muda** (regra do Marco, 04/12/2026). Continua a tela do site: cabeçalho na cor da origem com ícone e caminho, a lista de entrada "Colaboradores" com **Novo Colaborador**, o formulário de 4 etapas (CPF e dados pessoais · Comprovante e endereço · Outros documentos · Dependentes), a seta "Avançar etapa" no cabeçalho e a barra de baixo do site.
+- **O que mudou só por dentro:** Salvar grava no servidor, cifrado (`/api/dp/colaboradores/:id/completo`), e abrir uma pessoa lê do servidor ("Cadastro Completo de … aberto do servidor."). O aparelho guarda só a etapa (concluído, data, nº de dependentes), nunca os dados.
+- **Sem escolher a pessoa (Novo Colaborador):** CPF novo cria o candidato com o Completo. CPF que já tem cadastro: nada é gravado e aparece "Já existe cadastro com este CPF" — "O CPF é de <nome>… Completar o cadastro de <nome> com estes dados?" com **Completar** (não cria uma segunda pessoa).
+- **Saiu:** o rascunho deste navegador (`cicluz-cadastro-completo-v1`, com CPF) é apagado ao abrir o site. A nota do formulário diz: "Os dados preenchidos são gravados no servidor, protegidos, e só quem edita colaboradores vê. Fotos e arquivos anexados ainda não são guardados ao fechar a página."
+- **Ficha do colaborador:** o quadro do Cadastro Completo e os dependentes vêm do servidor.
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/completo-telas.mjs`).
+
+## DES - Admissão / Contratação: checklist da admissão no cartão que estava vazio (06/12/2026, Gestão de Pessoas bloco 05b)
+Fonte do lugar: o cartão já existia em **Lançamentos Colaboradores** (pedido do Rodrigo, ícone do prédio com a seta — seção "ícones dos três
+cartões" abaixo). A tela segue o padrão das telas do DP do site: cabeçalho na cor da origem, nota curta, campo **Colaborador** com busca,
+tabela `uniforms-table` (Item · Situação · Responsável · Prazo · Observação · Ações) e a lista **Admissões em aberto**.
+- **Situação:** pílula da própria fonte (verde feito, amarela pendente/em andamento, vermelha bloqueada; sem cor = não aplicável). Pendência
+  sem dono mostra a pílula vermelha **Sem responsável**; prazo vencido pinta a linha (`is-attention`).
+- **Ações:** lápis abre a janela padrão (Cancelar · Salvar) com Responsável, Prazo e Observação — e Situação só na Capacitação (Pendente,
+  Feito com a data, Não aplicável) e no Uniforme (Segue os lançamentos / Não aplicável, com motivo obrigatório). Olho abre a tela de origem
+  (Exames, Período de Teste, Documentos, Uniformes). Nenhum botão de ativar aqui: ativar continua em DES - Cadastro Colaborador.
+- Conferido em 390/768/1024/1440 sem rolagem lateral da página (no celular a tabela rola dentro do quadro, como as outras).
+
+## DES - Demissão / Desligamento: desligamento e checklist da demissão no cartão que estava vazio (06/12/2026, Gestão de Pessoas bloco 05c)
+Fonte do lugar: o cartão já existia em **Lançamentos Colaboradores** (pedido do Rodrigo, prédio com a seta saindo — seção dos ícones abaixo);
+os botões ficam **só aqui** por decisão do Marco (PROJECT_BRAIN/11, 05c). A tela é a **mesma do checklist da admissão** (`dp/checklist-tela.js`):
+cabeçalho na cor da origem, nota, campo **Colaborador**, tabela Item · Situação · Responsável · Prazo · Observação · Ações e a lista
+**Desligamentos em aberto**.
+- **Acima da tabela:** a situação do desligamento numa frase e a barra `people-banner-tools` — sem desligamento: **Iniciar desligamento**;
+  em andamento: **Exame Demissional**, **Concluir desligamento** e **Cancelar desligamento** (as janelas de confirmação de sempre).
+- **Concluir:** a janela de sempre (colaborador, início, exame, Data do desligamento, Observações) e, se houver exame não APTO ou item em
+  aberto, o quadro `people-alert` com a lista e a caixa "Estou ciente e o DP analisou esta situação." — sem ela, não conclui.
+- **Ficha de DES - Cadastro Colaborador:** saíram os botões de iniciar/concluir/cancelar; fica **Desligar colaborador** (ou **Abrir
+  desligamento**) que leva a este cartão com a pessoa escolhida. Na linha do exame demissional, o ícone leva para cá.
+- Itens manuais mostram "Feito em dd/mm/aaaa" (a admissão passou a usar a mesma palavra: "Feito", não "Feita").
+- Conferido em 390/768/1024/1440 sem rolagem lateral da página (`tests/desligamento-telas.mjs`).
+
+## DES - Exames Ocupacionais: seção "Exames por cargo" (06/12/2026, Gestão de Pessoas bloco 06)
+Fonte do lugar: decisão do Marco — **dentro de DES - Exames Ocupacionais, sem cartão novo** (PROJECT_BRAIN/11, 06). A seção usa as peças que a
+tela já tinha: título `uniforms-heading`, nota `profiles-note`, busca **Buscar cargo** (o site recolhe no botão redondo de busca) e a tabela
+`uniforms-table` Cargo · Periódico a cada · Exames sugeridos · Observação · Ações, abaixo do histórico de exames.
+- Cargo sem configuração mostra a pílula amarela **Sem periódico definido**; o lápis abre a janela de sempre (`U.dialog`): "Exame periódico a
+  cada (meses)" (1 a 60 ou vazio), a lista de complementares em caixas de marcar (a mesma da guia, sem "Outros") e Observação.
+- **Guia nova:** ao escolher a pessoa, os complementares sugeridos do cargo dela já vêm marcados ("Possui exames complementares?" = SIM);
+  nada muda se o DP já marcou algum.
+- **Configuração GP:** saiu o campo da antecedência do aviso do periódico; a nota aponta para **DES - Parâmetros do DP** (grupo Exames
+  ocupacionais) e para Exames por cargo.
+- Conferido em 390/768/1024/1440 sem rolagem lateral da página (`tests/exames-cargo-telas.mjs`).
+
+## DES - Exames Ocupacionais e DES - Período de Teste gravam no servidor, com as telas de sempre (06/12/2026, Gestão de Pessoas bloco 05a)
+**O desenho não muda** (regra do Marco, 04/12/2026). As duas telas continuam as do site (cabeçalho na cor da origem, histórico em tabela,
+janela de lançamento com Cancelar · Salvar, Registrar Resultado, Receber/Conferir ASO, Aprovar Continuidade).
+- **O que mudou só por dentro:** salvar o encaminhamento, registrar o resultado, receber/conferir o ASO, excluir o exame, salvar o período e
+  registrar a decisão gravam no servidor; enquanto grava, a janela mostra "Gravando no servidor…" e o Salvar fica desligado. O histórico se
+  refaz quando outro aparelho grava.
+- **Mensagens novas (vêm do servidor):** "Outro aparelho mudou este exame agora. Feche e abra de novo antes de gravar." e o equivalente do
+  período; "<nome> já possui exame admissional APTO."; ativar sem as etapas: "Para ativar <nome>, falta: …".
+- **Saiu:** exames e período de teste guardados no aparelho (`cicluz-pessoas-v1` não guarda mais exame: tem CPF, RG e a aptidão).
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/admissao-telas.mjs`).
+
+## DES - Atualização Salários Dissídio Coletivo: tela de sempre com as regras do reajuste (04/12/2026, Gestão de Pessoas bloco 03c)
+Pedido do Rodrigo (conversa de 03/12/2026, §12): tela única, informa a vigência, preenche cargo por cargo e o **Enter confirma e pula para o próximo**. **Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#salary-view`: Início da vigência, um campo por cargo, **Salvar atualização**, Atualizações registradas, barra de baixo do site). A tela React `/novo/reajuste-salarios` de 03/12/2026 foi apagada.
+- **O que mudou só por dentro:** Enter pula para o próximo cargo (no último, vai para Salvar atualização); as regras vêm da cópia gerada `dist/dp/reajuste-regras.js` (fonte: `servidor/shared/src/dp/reajuste.ts`; gerar de novo com `node servidor/scripts/gerar-regras-reajuste.mjs`).
+- **Regras (decisões do Marco, 03/12/2026):** cargo em branco continua com o salário de antes; atualização gravada nunca muda e **data repetida é recusada**; data no passado pergunta antes ("Retroativa… confira a folha dos meses desde essa data"); **salário menor que o que vale na data é bloqueado** (CF art. 7º, VI): o alerta diz qual cargo e o campo fica com a borda de erro; valores em centavos certos.
+- **Ficou de fora (precisaria mudar a tela):** o percentual sugerido e o motivo da atualização, que a tela React tinha. Voltam só se o Marco pedir.
+- **Dados:** o mesmo documento `cicluz-salarios-vigencias-v1`, que sobe ao servidor pela sincronização de sempre.
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/reajuste-salarios-telas.mjs`).
+
+## DES - Cargos C/Salários: tela de sempre com as regras do cadastro (04/12/2026, Gestão de Pessoas bloco 03d)
+**Regra do Marco (04/12/2026): o desenho não muda** — continua a tela do site (`#jobs-view`: lista em colunas, Novo Cargo, seta com a gaveta de ações, Cadastro do cargo, barra de baixo do site). A tela React `/novo/cargos` e o arquivo de ícones dela saíram.
+- **O que mudou só por dentro (decisões do Marco, 03/12/2026):** cargo novo entra no **fim** da lista (antes entrava no começo e mudava a chave `local:N` de todos, que é a chave do salário); **excluir virou desativar**: na gaveta, a lixeira diz "Desativar", pede duas confirmações como antes ("Desativar cargo?" → "Sim, desativar") e o cargo fica no mesmo lugar; o inativo aparece no fim da lista com "Inativo" no lugar do ano e a gaveta mostra **Reativar** (uma confirmação). **Nome repetido entre cargos ativos é recusado** (aviso no campo do nome); reativar com nome de outro ativo também é recusado. Editar um inativo não o reativa.
+- **Regras:** cópia gerada `dist/dp/cargos-regras.js` (fonte: `servidor/shared/src/dp/cargos.ts`; gerar de novo com `node servidor/scripts/gerar-regras-cargos.mjs`).
+- **Dados:** os documentos de sempre (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`), que sobem ao servidor pela sincronização. Inativo: `inativo: true` no cadastrado, `deleted: true` no de referência.
+- Conferido em 390/768/1024/1440 sem rolagem lateral (`tests/cargos-telas.mjs`).
+
+## DES - Quadro de Lotação e Vagas previstas (03/12/2026, Gestão de Pessoas bloco 03b; na moldura do site desde 04/12/2026)
+Lugar: o pedido original do Rodrigo é o "Quadro de Lotação e Escala" (PROJECT_BRAIN/11, P-62), dentro de DES, como todo o DP. O quadro é relatório, então o cartão fica em **Saídas · Despesas › Relatórios**, no fim da lista, com ícone de pessoas em grade (escolha do Marco, 03/12/2026). **Desde 04/12/2026 é tela do site** (`dist/dp/quadro-lotacao.js`): cabeçalho na cor da origem com ícone e caminho, barra de baixo do site. A tela React `/novo/quadro-lotacao` foi **apagada**.
+- **Vagas previstas (Organograma Multifuncional):** a janela do cargo no lugar (o posto) tem a linha **Vagas previstas *** depois de Horário / Escala, com a roleta de números (0 a 99, nasce com 1). O mapa mostra "N de M vagas" no cargo. Posto antigo sem o campo conta 1.
+- **Tela (listas padrão do site):** quadro **Resumo** com uma linha por número (Vagas previstas · Pessoas · Faltam · Acima do previsto; os dois últimos em âmbar quando passam de zero) e um quadro por lugar, na ordem da árvore, com o caminho "Área › Setor" no título e o total de postos. Cada linha é um posto: cargo; "horário · X de Y vagas ocupadas"; à direita **Completo**, **Falta N** (âmbar), **N acima** (âmbar) ou **Sem vaga prevista**.
+- **Ocupado:** vem do servidor (colaborador ativo com o posto aberto, bloco 04a).
+- **Estados:** carregando; sem acesso ('Peça a permissão "Ver colaboradores"', sem "Tentar de novo"); projeção com falha (aviso, mostra a última versão boa); nenhum posto cadastrado (aviso apontando o Organograma Multifuncional). Regras em `shared/src/dp/lotacao.ts` (cópia do site gerada: `dist/dp/lotacao-regras.js`).
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/quadro-lotacao-telas.mjs`).
 
 ## DES - Área / Setor: "Local" sai do nome; ícone da área invertido (30/11/2026, Rodrigo — VERSÃO VIGENTE)
@@ -333,6 +412,13 @@ Pedido do Rodrigo. Duas telas novas, com as peças que já existem:
 
 ## Configurações › Diversos: Salário Mínimo Vigente (19/11/2026)
 Pedido do Rodrigo. O cartão **Salário Mínimo Vigente** saiu de Configurações › Empresa e foi para o submenu **Diversos**, criado em Configurações (entre Senhas e Design System). A tela e o uso no contrato são os mesmos. **Campos novos (pedido do Rodrigo, mesmo dia):** cada valor tem o **Ano de referência** (obrigatório, um valor por ano), o **Início da vigência** e o **Fim da vigência (previsto)**, que é uma data aproximada. A lista mostra "2025 · R$ … · Vigência: de … a … (previsto)". **Alerta:** quando o fim previsto passa e ainda não há um valor mais novo, a tela mostra o aviso em vermelho no topo e o contrato repete o aviso ao lado do salário mínimo vigente; **o valor anterior continua valendo** até o novo ser cadastrado (o alerta não muda cálculo nenhum). Dados: `ano` e `fim`, novos e opcionais em `salariosMinimos` (`cicluz-compras-v1`), sem migração. Os textos que apontavam "Configurações → Empresa → Salário Mínimo Vigente" passaram a dizer "Configurações → Diversos → Salário Mínimo Vigente".
+
+## Uniformes no servidor (07/12/2026, DP bloco 07a)
+As telas de Uniformes **não mudaram de desenho**. Mudou o que os botões fazem: o histórico de lançamentos e o de compras **não têm mais
+Excluir** — a linha oferece Editar e **Cancelar** (com a janela de confirmação); o registro cancelado continua na lista, marcado. Saiu o aviso de
+"Simulação local". A janela Configurar de Estoque › DES - Uniformes ganhou o campo **Custo unitário** (moeda, mesmo padrão do Valor
+unitário de venda). Erros do servidor (saldo, outro aparelho mudou o registro, sem conexão) aparecem **dentro da janela**, que fica aberta;
+nada é dado como gravado antes da resposta do servidor. O quadro abaixo grava no servidor só os cargos que mudaram.
 
 ## Quadro Tipo de Uniforme × Cargo ("batalha naval") (19/11/2026)
 Ideia do Rodrigo. **Supera**, no mesmo dia, o quadro "Vínculo com cargo" dentro da janela do tipo de uniforme (apagado) e a tela "DES - Uniformes por Cargo". O vínculo tem **um lugar só**: em DES - Tipos de Uniforme, o botão **Vínculo Tipo de Uniforme / Cargo**, ao lado de "Novo Tipo de Uniforme", abre uma janela com a tabela: **linhas = tipos de uniforme** (separados pelo grupo, com o ícone da peça), **colunas = cargos**, **célula = quantidade de peças** daquele uniforme para aquele cargo. Célula vazia = o cargo não usa a peça; a preenchida ganha a borda na cor da tela. Só números; zero não é aceito. **Ajustes pedidos pelo Rodrigo no mesmo dia:** os nomes dos **cargos ficam na vertical** (lidos de baixo para cima), com colunas de 48 px; a célula é um campo curto, sem moldura própria (a grade desenha o quadro), e a preenchida ganha o contorno na cor da tela; a **quantidade vai de 0 a 3** (vazio ou 0 = o cargo não usa a peça); a **faixa do grupo** tem o nome preso na mesma coluna das peças, em maiúsculas na cor da tela, com filete à esquerda e a contagem de peças; todas as linhas têm a mesma altura e a mesma borda. A tabela rola **por dentro do quadro** (para os lados e para baixo — a janela não rola para o lado); a **linha dos cargos e a coluna das peças ficam presas**. Em cima há o filtro por grupo de uniforme, a busca de cargo e a contagem de vínculos preenchidos. Cancelar · Salvar como em toda janela; nada é gravado antes do Salvar. A lista de tipos mostra quantos cargos cada peça tem. **Dados:** os mesmos de antes — `references[cargo].items = [{uniformId, quantity}]` em `cicluz-uniformes-v1`. Sem migração. **Padrão para reusar:** quando o cadastro é o cruzamento de duas listas com um número no meio, usa-se este quadro (classes `.matriz-uniformes`, `.matriz-tabela` em `ui-foundation.css`).
@@ -872,7 +958,7 @@ Estrutura organizacional (06/11/2026): a fonte é a árvore DES - Área / Setor 
 
 Ficha de Cargo e Matriz de Exigências (06/11/2026): a Ficha de Cargos existente ganhou a ficha por cargo (chave estável do catálogo) com identificação, unidades (áreas/setores/locais por id), líderes, autonomia, valores, comprometimento (contrato e regimento como exigência, nunca como assinado), atividades, respeito, qualidade, resultado (salário só se autorizado), horários e escalas compatíveis (referência aos modelos de schedules.js), imprimir, duplicar quando pedido e desativar. Hard e Soft Skills são os grupos de exigência já existentes: a Matriz de Exigências (cargos por área nas colunas, contagens, filtro, ordenação e Ranking) e a ficha marcam a mesma lista. Operador de Caixa recebe uma vez os itens da FICHA Caixa enviada; valores de premiação não foram importados.
 
-Colaborador com um cargo e várias unidades (06/11/2026): o Cadastro Simples mantém Função como seleção única e ganhou Áreas, setores e locais (opcional, vários, por id), filtrados pela ficha do cargo; combinação inválida é recusada com aviso; vazio não bloqueia. Para compatibilidade, o texto de setor passa a ser os setores escolhidos. Troca de cargo e de unidades fica no histórico da pessoa.
+Colaborador com um cargo e várias unidades (06/11/2026; **superado em 04/12/2026**: Função e Áreas viraram o campo Posto, um por pessoa — veja "DES - Simples Colaborador grava no servidor"): o Cadastro Simples mantém Função como seleção única e ganhou Áreas, setores e locais (opcional, vários, por id), filtrados pela ficha do cargo; combinação inválida é recusada com aviso; vazio não bloqueia. Para compatibilidade, o texto de setor passa a ser os setores escolhidos. Troca de cargo e de unidades fica no histórico da pessoa.
 
 Contrato de Trabalho (06/11/2026): Cadastros Geral Colaboradores › DES - Contrato de Trabalho reúne os dados dos cadastros (empresa só do exame do próprio colaborador; horário com intervalo individual e escala pela data de início) e mostra o que falta. Sem modelo oficial aprovado (PDF com confirmação), só a ficha demonstrativa (marcada como não contrato). Gerar registra uma versão congelada e cria o registro em Documentações › Contrato de Trabalho (agora com vários registros, um por versão), onde o assinado é anexado e conferido: Gerado → Aguardando assinatura → Anexado, aguardando conferência → Assinado e conferido. A plataforma não escreve cláusulas nem preenche o texto do modelo.
 
@@ -1577,7 +1663,7 @@ A especificação técnica ("Informar especificação técnica?") fica na etapa 
 
 ## Tabelas de entrada de Gestão de Pessoas e edição
 - Simples Colaborador, Completo Colaborador e Cargos C/Salários abrem numa tabela no padrão de VND - Clientes, feita por `gp-entrada.js` (blocos de `CicluzComprasUI`). Colunas próprias de cada tela; formulário e regras não mudam. Novo/linha abre o formulário existente; Voltar leva à tabela e, da tabela, ao menu. Entradas externas (exame, link do candidato) abrem direto o formulário.
-- Grade de colunas por tela em `compras/compras.css` (`grade-colab-s`, `grade-colab-c`, `grade-cargo`). Para uma nova tabela: nova grade + chaves ocultáveis `oculta-<chave>`; não criar tabela própria.
+- Grade de colunas por tela em `compras/compras.css` (`grade-colab-s`, `grade-colab-c`; `grade-cargo` saiu com a tela React de Cargos de 03/12/2026). Para uma nova tabela: nova grade + chaves ocultáveis `oculta-<chave>`; não criar tabela própria.
 - Cargos: a linha mantém a classe `job-item` (ordem por arrastar e busca do rodapé dependem dela).
 - Edição: cabeçalho com título e caminho; situação com o interruptor `account-status` (nunca checkbox); Cancelar à esquerda e Salvar à direita. `U.dialogo` mostra o caminho de navegação sob o título.
 
@@ -2155,3 +2241,10 @@ Tudo o que foi decidido na rodada do Organograma Multifuncional e da Nova Transf
 - Caixa de marcar sempre 22 px; as regras de campo de texto do quadro (`.compras-fieldset > .compras-campo :is(input…)`, `.account-editor input`) não pegam caixas de marcar nem rádios.
 - Painel que tem campos dentro (ex.: o de cor) mora na raiz da janela, não dentro da linha — as regras da linha pegariam os campos dele.
 - Comentário no código sempre em linha própria (um comentário no fim da linha já apagou código três vezes nesta rodada).
+
+## Sem a permissão de saúde: Exames, Período de Teste e checklists dizem por quê (06/12/2026, Gestão de Pessoas bloco 02)
+Nada de tela nova nem de botão novo: quem edita pessoas mas não tem "Ver atestados, CID e exames" vê, no lugar da lista vazia, o quadro
+de aviso de sempre (`people-alert`): em **DES - Exames Ocupacionais**, dentro do quadro do histórico ("Seu acesso não inclui dado de
+saúde (exames e ASO). Peça ao administrador a permissão…"); em **DES - Período de Teste**, no topo, com "quem tem exame APTO não aparece";
+nos checklists da **admissão** e da **demissão**, a linha do exame fica "Sem acesso a dado de saúde" (situação bloqueada). A seção Exames
+por cargo continua igual. Conferido em 390/768/1024/1440 (`tests/saude-permissao-telas.mjs`).
