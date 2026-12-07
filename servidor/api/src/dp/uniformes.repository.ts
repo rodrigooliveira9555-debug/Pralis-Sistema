@@ -110,7 +110,8 @@ export async function colaboradoresExistentes(executor: Executor, empresaId: str
 }
 
 // ---------- Lançamentos ----------
-type CamposMovimento = Pick<LinhaMovimento, "tipo" | "data" | "colaboradorId" | "colaboradorNome" | "cargoNome" | "devolucaoDe">;
+type CamposMovimento = Pick<LinhaMovimento, "tipo" | "data" | "colaboradorId" | "colaboradorNome" | "cargoNome" | "devolucaoDe"> &
+  Partial<Pick<LinhaMovimento, "excecaoMotivo" | "excecaoPor" | "termoAssinadoEm">>;
 
 export async function inserirMovimento(
   tx: TransacaoBanco,
@@ -141,6 +142,16 @@ export async function cancelarMovimento(tx: TransacaoBanco, empresaId: string, i
   const [linha] = await tx
     .update(uniformeMovimentos)
     .set({ situacao: "cancelado", versao: sql`${uniformeMovimentos.versao} + 1`, atualizadoEm: sql`now()` })
+    .where(and(eq(uniformeMovimentos.empresaId, empresaId), eq(uniformeMovimentos.id, id), eq(uniformeMovimentos.versao, versaoBase)))
+    .returning({ id: uniformeMovimentos.id });
+  return linha ?? null;
+}
+
+// Data do termo de responsabilidade assinado (bloco 07b); null desfaz. Versão confere; null se outro aparelho mudou antes.
+export async function marcarTermo(tx: TransacaoBanco, empresaId: string, id: string, versaoBase: number, data: string | null) {
+  const [linha] = await tx
+    .update(uniformeMovimentos)
+    .set({ termoAssinadoEm: data, versao: sql`${uniformeMovimentos.versao} + 1`, atualizadoEm: sql`now()` })
     .where(and(eq(uniformeMovimentos.empresaId, empresaId), eq(uniformeMovimentos.id, id), eq(uniformeMovimentos.versao, versaoBase)))
     .returning({ id: uniformeMovimentos.id });
   return linha ?? null;

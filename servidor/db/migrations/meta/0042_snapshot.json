@@ -1,5 +1,5 @@
 {
-  "id": "ad1b81be-2aca-416c-99b9-690185a48458",
+  "id": "e61b240f-c9fd-4754-a4a0-70e0f9540a9f",
   "prevId": "4a59b612-71ca-4972-b1f2-542e3ccd32f6",
   "version": "7",
   "dialect": "postgresql",
@@ -9074,13 +9074,6 @@
           "type": "numeric(12, 3)",
           "primaryKey": false,
           "notNull": true
-        },
-        "unidade": {
-          "name": "unidade",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'un'"
         }
       },
       "indexes": {},
@@ -9132,10 +9125,6 @@
         "produtos_utensilios_quantidade_check": {
           "name": "produtos_utensilios_quantidade_check",
           "value": "\"produtos_utensilios\".\"quantidade\" > 0"
-        },
-        "produtos_utensilios_unidade_check": {
-          "name": "produtos_utensilios_unidade_check",
-          "value": "\"produtos_utensilios\".\"unidade\" IN ('un', 'kg')"
         }
       },
       "isRLSEnabled": false
@@ -12284,6 +12273,24 @@
           "notNull": true,
           "default": "'ativo'"
         },
+        "excecao_motivo": {
+          "name": "excecao_motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "excecao_por": {
+          "name": "excecao_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "termo_assinado_em": {
+          "name": "termo_assinado_em",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "versao": {
           "name": "versao",
           "type": "integer",
@@ -12403,6 +12410,14 @@
         "uniforme_movimentos_origem_check": {
           "name": "uniforme_movimentos_origem_check",
           "value": "\"uniforme_movimentos\".\"devolucao_de\" IS NULL OR \"uniforme_movimentos\".\"tipo\" = 'devolvido'"
+        },
+        "uniforme_movimentos_excecao_check": {
+          "name": "uniforme_movimentos_excecao_check",
+          "value": "(\"uniforme_movimentos\".\"excecao_motivo\" IS NULL AND \"uniforme_movimentos\".\"excecao_por\" IS NULL) OR (\"uniforme_movimentos\".\"tipo\" = 'entregue' AND \"uniforme_movimentos\".\"excecao_por\" IS NOT NULL AND char_length(\"uniforme_movimentos\".\"excecao_motivo\") BETWEEN 10 AND 500)"
+        },
+        "uniforme_movimentos_termo_check": {
+          "name": "uniforme_movimentos_termo_check",
+          "value": "\"uniforme_movimentos\".\"termo_assinado_em\" IS NULL OR \"uniforme_movimentos\".\"tipo\" = 'entregue'"
         }
       },
       "isRLSEnabled": false

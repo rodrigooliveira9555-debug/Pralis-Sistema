@@ -31,6 +31,7 @@
       // Lançamento antigo de pessoa que não existe no servidor: fica pelo nome, sem se misturar com outra pessoa.
       collaboratorId: m.colaboradorId || 'sem-pessoa:' + m.id, collaboratorName: m.colaboradorNome, jobName: m.cargoNome || '',
       type: maiusculo(m.tipo), returnOf: m.devolucaoDe || null, status: maiusculo(m.situacao), createdAt: m.criadoEm, updatedAt: m.atualizadoEm,
+      excecaoMotivo: m.excecaoMotivo || null, termoAssinadoEm: m.termoAssinadoEm || null,
       items: m.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade, ...(i.valorUnitarioCentavos ? { unitPrice: i.valorUnitarioCentavos } : {}), ...(m.devolucaoDe ? { returnOf: m.devolucaoDe } : {}) })),
     };
   }
@@ -45,13 +46,14 @@
     const stock = {}, references = {};
     for (const p of d.pecas) stock[p.pecaId] = { initial: p.estoqueInicial, price: p.vendaCentavos, cost: p.custoCentavos, versao: p.versao };
     for (const c of d.cargos) references[c.cargoChave] = { jobName: c.cargoNome, versao: c.versao, items: c.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade })) };
-    return { version: 1, podeEditar: !!d.podeEditar, movements: d.movimentos.map(movimentoDoServidor), purchases: d.compras.map(compraDoServidor), stock, references };
+    return { version: 1, podeEditar: !!d.podeEditar, podeAutorizarExcecao: !!d.podeAutorizarExcecao, movements: d.movimentos.map(movimentoDoServidor), purchases: d.compras.map(compraDoServidor), stock, references };
   }
 
   // ---------- Tela → servidor ----------
   const movimentoParaServidor = (m) => ({
     tipo: minusculo(m.type), data: m.date, colaboradorId: m.collaboratorId, devolucaoDe: m.type === 'DEVOLVIDO' ? (m.returnOf || null) : null,
     itens: m.items.map((i) => ({ pecaId: i.uniformId, quantidade: i.quantity, valorUnitarioCentavos: m.type === 'VENDIDO' ? (i.unitPrice ?? null) : null })),
+    excecaoMotivo: m.type === 'ENTREGUE' ? (m.excecaoMotivo || null) : null,
     versao: m.versao ?? null,
   });
   const compraParaServidor = (p) => ({
@@ -66,6 +68,8 @@
     return r.ok ? { estado: estadoDoServidor(r.data) } : { erro: r.status === 403 ? 'Uniformes são de quem vê pessoas.' : r.erro, status: r.status };
   }
   const gravarMovimento = async (m) => resultado(await pedir(m.versao ? 'PUT' : 'POST', '/movimentos' + (m.versao ? '/' + encodeURIComponent(m.id) : ''), movimentoParaServidor(m)));
+  // Bloco 07b: data em que o colaborador assinou o termo da entrega (null desfaz).
+  const marcarTermo = async (m, data) => resultado(await pedir('POST', '/movimentos/' + encodeURIComponent(m.id) + '/termo', { data: data || null, versao: m.versao }));
   const cancelarMovimento = async (m) => resultado(await pedir('POST', '/movimentos/' + encodeURIComponent(m.id) + '/cancelar', { versao: m.versao }));
   const gravarCompra = async (p) => resultado(await pedir(p.versao ? 'PUT' : 'POST', '/compras' + (p.versao ? '/' + encodeURIComponent(p.id) : ''), compraParaServidor(p)));
   const cancelarCompra = async (p) => resultado(await pedir('POST', '/compras/' + encodeURIComponent(p.id) + '/cancelar', { versao: p.versao }));
@@ -107,5 +111,5 @@
     return { estado: estadoDoServidor(r.data), recebidos: r.data.recebidos, jaExistiam: r.data.jaExistiam, semColaborador: r.data.semColaborador };
   }
 
-  window.CicluzUniformesApi = { ler, gravarMovimento, cancelarMovimento, gravarCompra, cancelarCompra, gravarPeca, gravarCargos, transferirDoAparelho, localParaServidor, estadoDoServidor };
+  window.CicluzUniformesApi = { ler, gravarMovimento, marcarTermo, cancelarMovimento, gravarCompra, cancelarCompra, gravarPeca, gravarCargos, transferirDoAparelho, localParaServidor, estadoDoServidor };
 })();

@@ -7,6 +7,7 @@ import { validDate } from "./uniformes-saldo.ts";
 // saldo são as de uniformes-saldo.ts, as mesmas da tela.
 
 export * as Saldo from "./uniformes-saldo.ts";
+export * as Cargo from "./uniformes-cargo.ts";
 
 export const TIPOS = ["entregue", "vendido", "devolvido", "descartado"] as const;
 export type Tipo = (typeof TIPOS)[number];
@@ -33,9 +34,12 @@ export const movimentoSchema = z
     colaboradorId: id,
     devolucaoDe: id.nullable(),
     itens: z.array(itemMovimento).min(1, "Selecione ao menos um uniforme.").max(100),
+    // Bloco 07b: entrega acima do máximo do cargo, só com o motivo (e só um administrador grava).
+    excecaoMotivo: z.string().trim().min(10, "Motivo da exceção com pelo menos 10 letras.").max(500, "Motivo da exceção com até 500 letras.").nullable().default(null),
     versao
   })
   .refine((v) => semRepetir(v.itens), "Peça repetida no lançamento.")
+  .refine((v) => v.excecaoMotivo === null || v.tipo === "entregue", "Só a entrega tem exceção ao máximo do cargo.")
   .refine((v) => v.tipo !== "vendido" || v.itens.every((i) => i.valorUnitarioCentavos !== null), "Informe o valor unitário de cada peça vendida.")
   .refine((v) => v.tipo === "vendido" || v.itens.every((i) => i.valorUnitarioCentavos === null), "Só a venda tem valor unitário.")
   .refine((v) => v.devolucaoDe === null || v.tipo === "devolvido", "Só a devolução tem retirada de origem.");
@@ -55,6 +59,8 @@ export const compraSchema = z
 export type CompraEnvio = z.infer<typeof compraSchema>;
 
 export const cancelarSchema = z.object({ versao: z.number().int().min(1) });
+// Termo de responsabilidade da entrega: a data em que o colaborador assinou (null desfaz a marcação feita por engano).
+export const termoSchema = z.object({ data: data.nullable(), versao: z.number().int().min(1) });
 
 export const pecaSchema = z.object({
   estoqueInicial: z.number().int().min(0, "Estoque inicial a partir de 0.").max(999_999).nullable(),
@@ -134,6 +140,8 @@ export type MovimentoUniforme = {
   cargoNome: string | null;
   devolucaoDe: string | null;
   situacao: Situacao;
+  excecaoMotivo: string | null;
+  termoAssinadoEm: string | null;
   versao: number;
   criadoEm: string;
   atualizadoEm: string;
@@ -154,6 +162,7 @@ export type CompraUniforme = {
 export type UniformesResposta = {
   hoje: string;
   podeEditar: boolean;
+  podeAutorizarExcecao: boolean;
   pecas: PecaEstoque[];
   cargos: CargoUniformes[];
   movimentos: MovimentoUniforme[];

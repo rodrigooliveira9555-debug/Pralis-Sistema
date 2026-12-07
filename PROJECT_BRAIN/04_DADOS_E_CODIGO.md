@@ -669,6 +669,34 @@ Migration **0041** (SQL aprovado; rollback em `servidor/db/rollback/0041_dp_unif
 - Testes: `servidor/tests/integracao/dp-uniformes.test.ts` (banco, CI), `servidor/tests/unidade/dp-uniformes.test.ts`,
   `tests/uniformes-telas.mjs`, `tests/uniforms-stock.cjs` (agora sobre a cópia gerada).
 
+## Uniformes: boneco do cargo, máximo na entrega e termo de responsabilidade (07/12/2026, DP bloco 07b)
+Decisão do Marco (07/12: "pode seguir então a ordem", aprovando a 0042 e o rascunho da cláusula). Pedido: ESP §4.3, conversa de 03/12 §46
+e o Rodrigo (pelo Marco): boneco com o uniforme da Pralis, homem ou mulher, clicando na peça e dando o número.
+Migration **0042** (rollback em `servidor/db/rollback/0042_dp_uniformes_termo_excecao.sql`), só colunas novas em **`uniforme_movimentos`**:
+`excecao_motivo` (texto), `excecao_por` (usuário que autorizou), `termo_assinado_em` (data). CHECKs: exceção só na **entrega**, com motivo de
+**10 a 500** caracteres e quem autorizou; termo só na entrega.
+- **Regras** em `servidor/shared/src/dp/uniformes-cargo.ts` (`Uniformes.Cargo`), cópia gerada `dist/dp/uniformes-cargo-regras.js`
+  (`window.CicluzUniformCargo`, conferida pelo `--conferir`). O **catálogo base** das 56 peças mudou para lá (fonte única: o site lê dele e o
+  servidor usa quando a empresa não tem cadastro de tipos). `situacaoDoCargo` dá, por peça (tamanhos juntos), o que está com o colaborador, o
+  previsto, o pendente e a última entrega, e o % entregue; `excessos` dá o que passa do máximo.
+- **Trava do máximo** (`servidor/api/src/dp/uniformes-cargo.service.ts`): **só na entrega** (venda, devolução e descarte não travam);
+  conta o que já está com o colaborador + o que vai agora, **tamanhos juntos** (camisa P + M contam como camisa), contra o vínculo cargo × peça;
+  peça fora do vínculo tem máximo 0; **cargo sem vínculo não trava**. Acima do máximo: sem motivo, 409 `UNIFORMES_LIMITE`; quem não é
+  administrador, 403 `UNIFORMES_EXCECAO`; administrador com motivo grava, e o motivo e quem autorizou ficam no lançamento e na auditoria.
+  Motivo mandado numa entrega dentro do máximo é ignorado. **Correção** de entrega só pede autorização de novo se **aumentar** alguma peça;
+  a exceção já autorizada continua valendo enquanto o lançamento ainda passar do máximo. A resposta do `GET` traz `podeAutorizarExcecao`.
+- **Termo de responsabilidade:** o comprovante da entrega virou o termo (peças, tamanho, **valor de venda** de cada peça, exceção se houver e a
+  cláusula de desconto — CLT art. 462 §1º, **rascunho a confirmar com o contador**). `POST /api/dp/uniformes/movimentos/:id/termo`
+  `{data, versao}` marca ou desfaz (`data: null`) a data da assinatura: só entrega não cancelada, data entre o dia da entrega e hoje, senão
+  409 `UNIFORMES_TERMO`; auditoria com motivo "Termo de responsabilidade assinado". Corrigir a entrega **mantém** a data só se o tipo e as
+  peças não mudaram; mudou, o termo volta a "pendente". O PDF do termo na pasta do colaborador espera o armazenamento (R2).
+- **Site:** `dist/dp/uniformes-boneco-desenho.js` (SVG do boneco, mulher e homem, com a logo; **exemplo** até chegar o uniforme oficial) e
+  `dist/dp/uniformes-boneco.js` (painel); `uniforms.js` trocou o quadro "Referência do cargo" pelo painel e ganhou a caixa do motivo e o termo.
+  O modelo Mulher/Homem é escolhido no próprio boneco (o sexo está no Cadastro Completo, cifrado; não é lido).
+- **Fica para depois:** 07c (devolução com 5 estados; foto depois do R2), 07d (EPI com CA e validade), tamanho como campo próprio, PDF do termo.
+- Testes: `servidor/tests/integracao/dp-uniformes-cargo.test.ts` (CI), `servidor/tests/unidade/dp-uniformes.test.ts`,
+  `tests/uniformes-boneco-telas.mjs`, `tests/uniforms-stock.cjs`.
+
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
