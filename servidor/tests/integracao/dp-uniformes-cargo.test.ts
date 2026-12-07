@@ -206,7 +206,7 @@ describe("quem recebe uniforme (Marco, 07/12/2026)", () => {
     );
     const ok = await pedir(admin, "POST", BASE + "/movimentos", entrega);
     expect(ok.status).toBe(201);
-    await pool.query(`UPDATE colaborador_periodo_teste SET decisao = 'reprovado' WHERE colaborador_id = $1`, [caio]);
+    await pool.query(`UPDATE colaborador_periodo_teste SET decisao = 'reprovado', decidido_por = 'teste', decidido_em = now() WHERE colaborador_id = $1`, [caio]);
     const devolve = lancar("devolvido", [["uni-01", 1]], { colaboradorId: caio, devolucaoDe: ok.corpo.data.id! });
     expect((await pedir(admin, "POST", BASE + "/movimentos", devolve)).status).toBe(201);
   });
