@@ -54,11 +54,13 @@ await linha.getByRole('button', { name: 'Editar PÃO DE SAL' }).click();
 await p.getByLabel('Precisa de conferência no recebimento?').selectOption('1');
 await p.getByRole('button', { name: 'Local do estoque', exact: true }).click();
 await p.locator('dialog.janela[open] label.arvore-item', { hasText: 'ESTOQUE SECO' }).click();
-await p.getByLabel('Filial Teste: pede do estoque?').selectOption('nao');
+// P-76: vale o modelo da Ficha para todas as unidades; por unidade muda só a conferência (o "pede do estoque?" antigo fica guardado).
+ok(await p.getByLabel('Filial Teste: pede do estoque?').count() === 0, 'P-76: sem o "pede do estoque?" por unidade');
+await p.getByLabel('Filial Teste: conferência no recebimento').selectOption('2');
 await p.getByRole('button', { name: 'Salvar', exact: true }).click();
 await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
 const resumo = (await chamar('GET', '/fichas/resumo')).find((r) => r.produtoId === pao.id);
-ok(JSON.stringify(resumo.producao) === JSON.stringify({ localProducaoId: 'lp-central', localEstoqueId: 's-estoque', conferencia: '1', porUnidade: { 'emp-f': { comEstoque: false, conferencia: '' } } }) && resumo.versaoProducao === 2,
+ok(JSON.stringify(resumo.producao) === JSON.stringify({ localProducaoId: 'lp-central', localEstoqueId: 's-estoque', conferencia: '1', porUnidade: { 'emp-f': { comEstoque: null, conferencia: '2' } } }) && resumo.versaoProducao === 2,
   'Salvo no servidor (versão 2): ' + JSON.stringify(resumo.producao));
 ok((await p.locator('.lista .item', { hasText: 'PÃO DE SAL' }).textContent()).includes('estoque em LOJA › ESTOQUE SECO'), 'A lista mostra o local do estoque escolhido na árvore');
 

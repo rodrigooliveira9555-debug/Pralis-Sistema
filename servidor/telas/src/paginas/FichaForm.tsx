@@ -245,7 +245,8 @@ function errosDe(r: Rascunho, op: OpcoesFicha | null): Record<string, string> {
       const k = String(i.path[0] ?? "nome");
       if (!erros[k]) erros[k] = i.message;
     }
-  if ((lerNumero(r.pesoQuantidade) ?? 0) > 0 && !r.pesoMedida) erros["pesoUnidade"] = "Escolha em quê é o peso (G, KG, ML...)";
+  if ((lerNumero(r.pesoQuantidade) ?? 0) > 0 && !r.pesoMedida)
+    erros["pesoUnidade"] = "Escolha em quê é o peso (G, KG, ML...)";
   // Utensílio marcado sem a quantidade (o contrato só vê o número).
   const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId);
   for (const [id, q] of Object.entries(r.utensilios))
@@ -1219,7 +1220,9 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
 /** Para onde o cadastro volta depois do "Continuar": a lista dos fabricados, levando junto a volta ao site (se veio do site). */
 function voltaDaFicha(): string {
   const volta = new URLSearchParams(window.location.search).get("volta");
-  return "/novo/" + LISTA_FABRICADOS + (volta && !volta.startsWith("/novo/") ? "&volta=" + encodeURIComponent(volta) : "");
+  return (
+    "/novo/" + LISTA_FABRICADOS + (volta && !volta.startsWith("/novo/") ? "&volta=" + encodeURIComponent(volta) : "")
+  );
 }
 /** Esta tela, para a outra tela nova voltar a ela (o rascunho fica guardado na aba). */
 const aqui = () => window.location.pathname + window.location.search;

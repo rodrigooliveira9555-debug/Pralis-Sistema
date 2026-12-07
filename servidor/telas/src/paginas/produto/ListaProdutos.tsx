@@ -147,9 +147,7 @@ export function ListaProdutos() {
   const semConexao = dados?.guardadoEm ?? null;
   const ativos = useMemo(
     () =>
-      dados
-        ? ordenarRecentes(dados.ativos.filter((p) => casaBusca(p, busca) && passaMostrar(p, mostrar, fichas)))
-        : [],
+      dados ? ordenarRecentes(dados.ativos.filter((p) => casaBusca(p, busca) && passaMostrar(p, mostrar, fichas))) : [],
     [dados, busca, mostrar, fichas],
   );
   const visiveis: ProdutoResposta[] = verInativos ? (paginaInativos?.itens ?? []) : ativos.slice(0, limite);
@@ -441,8 +439,8 @@ export function ListaProdutos() {
                 : !verInativos && mostrar !== "todos"
                   ? "Nenhum produto com esse filtro."
                   : verInativos
-                  ? "Nenhum produto inativo."
-                  : "Nenhum produto cadastrado."}
+                    ? "Nenhum produto inativo."
+                    : "Nenhum produto cadastrado."}
             </p>
           ) : (
             <ul className="produtos" aria-label="Produtos">
