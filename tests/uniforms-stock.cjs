@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+require('../dist/dp/uniformes-cargo-regras.js'); // catálogo base (07b): uniforms-data.js lê dele
 const {uniforms,categories,types,demoCollaborators}=require('../dist/uniforms-data.js');
 const stock=require('../dist/dp/uniformes-saldo-regras.js');
 let checks=0;const ok=(...a)=>{assert.ok(...a);checks++};const eq=(...a)=>{assert.equal(...a);checks++};const deq=(...a)=>{assert.deepEqual(...a);checks++};

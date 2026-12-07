@@ -21,6 +21,10 @@ export async function registrarRotasDpUniformes(app: FastifyInstance) {
   app.post("/api/dp/uniformes/movimentos/:id/cancelar", async (request) =>
     ok(await uniformes.cancelarMovimento(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
   );
+  // Bloco 07b: data do termo de responsabilidade assinado (só entrega).
+  app.post("/api/dp/uniformes/movimentos/:id/termo", async (request) =>
+    ok(await uniformes.marcarTermo(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
+  );
   app.post("/api/dp/uniformes/compras", async (request, reply) =>
     reply.status(201).send(ok(await uniformes.gravarCompra(perfilDaRequisicao(request), null, request.body)))
   );
