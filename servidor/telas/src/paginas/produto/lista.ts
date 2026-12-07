@@ -1,4 +1,4 @@
-import { ProdutoRegras, type GrupoParaCasar, type PaginaProdutos, type ProdutoResposta } from "@cicluz/shared";
+import { ProdutoRegras, ehFabricado, type GrupoParaCasar, type PaginaProdutos, type ProdutoResposta } from "@cicluz/shared";
 import { chamarApi, ErroApi } from "../../api/cliente";
 
 // MER - Produtos, a lista (tela nova em React; substitui dist/compras/telas-produto-lista.js): o que ela lê e as contas de cada linha.
@@ -216,6 +216,9 @@ export function situacaoCompra(
   comFornecedor: boolean,
 ): { texto: string; tom: "ok" | "alerta" | "neutro" } {
   if (p.status !== "ativo") return { texto: "Inativo", tom: "neutro" };
+  // O fabricado não é comprado (nasce na Ficha sem liberação de compra). Os que vieram do app antes da Ficha ainda podem estar com a
+  // liberação ligada: a lista não cobra deles fornecedor nem embalagem de compra (o dado guardado não muda).
+  if (ehFabricado(p)) return { texto: "Fabricado: não é comprado", tom: "neutro" };
   if (!p.liberadoCompra) return { texto: "Não liberado", tom: "neutro" };
   const d = p.dados;
   const f = ProdutoRegras.pendenciasDeCompra(

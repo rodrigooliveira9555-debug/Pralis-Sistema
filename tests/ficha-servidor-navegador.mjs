@@ -145,6 +145,7 @@ try {
   ok(await p.getByText('PÃO DE SAL', { exact: true }).first().isVisible(), 'a lista dos fabricados mostra o produto e a situação da Ficha');
   await semRolagemLateral('lista dos fabricados');
   ok(await p.getByRole('link', { name: 'Etapas 2 a 4' }).count() === 1, 'o fabricado com a Etapa 1 tem o atalho das Etapas 2 a 4');
+  ok(await p.getByText('Fabricado: não é comprado').count() >= 1 && await p.getByText(/Pendente: fornecedor/).count() === 0, 'o fabricado não é cobrado como compra (fornecedor, embalagem)');
   await p.getByRole('link', { name: 'Editar a Ficha de PÃO DE SAL' }).click();
   await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
   ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'PÃO DE SAL', 'ao abrir, o nome volta');
