@@ -52,9 +52,9 @@ async function padaria(sobraPaes2: "perda" | "proximo" = "perda") {
 }
 
 describe("estoque de horário no dia a dia (P-76)", () => {
-  it("a ordem pronta entra uma vez só; a loja puxa até o saldo; o painel diz o utensílio e o próximo estoque", async () => {
+  it("o pedido abastecido entra uma vez só; a loja puxa até o saldo; o painel diz o utensílio e o próximo estoque", async () => {
     const { chamar, paes1, paes2, pao, painel, doPao } = await padaria();
-    const entrada = { data: DIA, estoqueId: paes1.id, produtoId: pao.id, quantidade: 60, ordemId: "op-1" };
+    const entrada = { data: DIA, estoqueId: paes1.id, produtoId: pao.id, quantidade: 60, origemId: "pp-1" };
     expect((await chamar("POST", "/estoques-horario/dia/entrada", entrada)).json().data).toEqual({ entrou: true });
     expect((await chamar("POST", "/estoques-horario/dia/entrada", entrada)).json().data).toEqual({ entrou: false });
     let p = doPao(await painel(), paes1.id);
@@ -69,7 +69,7 @@ describe("estoque de horário no dia a dia (P-76)", () => {
 
   it("fim da janela: a contagem vale, a sobra passa para o próximo, a janela fecha uma vez só; sem próximo, quem lança escolhe", async () => {
     const { chamar, paes1, paes2, pao, painel, doPao } = await padaria("proximo");
-    await chamar("POST", "/estoques-horario/dia/entrada", { data: DIA, estoqueId: paes1.id, produtoId: pao.id, quantidade: 60, ordemId: "op-1" });
+    await chamar("POST", "/estoques-horario/dia/entrada", { data: DIA, estoqueId: paes1.id, produtoId: pao.id, quantidade: 60, origemId: "pp-1" });
     await chamar("POST", "/estoques-horario/dia/puxar", { data: DIA, estoqueId: paes1.id, produtoId: pao.id, quantidade: 30 });
     // Sem a contagem de quem tem saldo, não fecha.
     const semContagem = await chamar("POST", "/estoques-horario/dia/fechar", { data: DIA, estoqueId: paes1.id, sobras: [] });
@@ -93,7 +93,7 @@ describe("estoque de horário no dia a dia (P-76)", () => {
 
   it("outro dia começa zerado; dia em formato errado é recusado", async () => {
     const { chamar, paes1, pao } = await padaria();
-    await chamar("POST", "/estoques-horario/dia/entrada", { data: DIA, estoqueId: paes1.id, produtoId: pao.id, quantidade: 60, ordemId: "op-1" });
+    await chamar("POST", "/estoques-horario/dia/entrada", { data: DIA, estoqueId: paes1.id, produtoId: pao.id, quantidade: 60, origemId: "pp-1" });
     const outro = (await chamar("GET", "/estoques-horario/dia?data=2026-12-09")).json().data;
     expect(outro.estoques.find((e: { estoqueId: string }) => e.estoqueId === paes1.id).produtos[0].saldo).toBe(0);
     expect((await chamar("GET", "/estoques-horario/dia?data=08/12/2026")).statusCode).toBe(400);

@@ -880,8 +880,20 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
   - a loja pede ao estoque de N em N (`pedido_loja`, vazio = de 1 em 1); o estoque pede à produção pela regra da Ficha;
   - no pedido direto, a Ficha leva à MER - Agenda de Produção (repetição e tarefa na Agenda).
   - **Limite conhecido:** o aval do semiautomático mostra o setor responsável, mas qualquer responsável da lista pode dar o aval. Restringir ao responsável do setor precisa ligar a pessoa ao setor (Gestão de Pessoas, ainda não existe).
+- **Parte 3 (ramo `feat/decisoes-p76-parte3`, migration 0045; o Zé decidiu em 07/12/2026 gravar o dia a dia em tabela):**
+  - pedido do dia por estoque de horário, criado a partir da meia-noite (quando a Produção abre no dia):
+    - automático: vai direto à produção com a quantidade fixa;
+    - manual: fica "para fazer" e, depois do horário limite, a tela avisa e não trava;
+  - o abastecimento do pedido põe o real no estoque da janela (servidor; sem internet, manda depois);
+  - tela nova MER - Estoque de Horário do Dia (celular):
+    - a loja vê só o que tem saldo na janela de agora e puxa pelo utensílio padrão;
+    - no fim da janela, alguém conta a sobra: a contagem vale e a diferença fica registrada;
+    - a sobra segue a regra do estoque.
+  - **Limites conhecidos:**
+    - Com mais de uma unidade (Configurações › Empresa), o pedido automático não sabe qual unidade pede: fica "para fazer", com o motivo.
+    - Na regra "passa para o próximo", sem próximo estoque no dia, quem lança escolhe reaproveitamento ou perda.
+    - "Gerado à meia-noite" quer dizer: na primeira vez que a Produção abre no dia (não há tarefa no servidor).
 - **Falta:**
-  - a operação do estoque de horário;
   - a seção 9, com o SQL aprovado pelo Zé antes.
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)

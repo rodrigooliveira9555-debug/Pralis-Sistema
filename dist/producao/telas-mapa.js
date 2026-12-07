@@ -33,6 +33,7 @@
     estado.dia = typeof dia === 'string' ? dia : estado.dia || S.hojeIso();
     SV.lancarEstoque();
     SV.reporAutomatico(); // P-76: reposição automática pelo modo da Ficha
+    SV.processarEstoquesHorario(); // P-76: o pedido do dia de cada estoque de horário
     telaM.ativar();
     renderMapa();
   }

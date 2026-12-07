@@ -114,7 +114,7 @@ export async function painel(perfil: PerfilSessao, data: string): Promise<Painel
   return montarPainel(await carregar(perfil.empresa.id, data), data);
 }
 
-/* ---------- Entrada da produção (a ordem do pedido do estoque ficou pronta) ---------- */
+/* ---------- Entrada da produção (o pedido do estoque foi abastecido: entra o real) ---------- */
 export async function entrada(perfil: PerfilSessao, e: EntradaHorario): Promise<{ entrou: boolean }> {
   exigirLancar(perfil);
   const empresaId = perfil.empresa.id;
@@ -124,8 +124,8 @@ export async function entrada(perfil: PerfilSessao, e: EntradaHorario): Promise<
     const c = await carregar(empresaId, e.data, tx);
     if (!c.estoques.some((x) => x.id === e.estoqueId)) throw invalido("Este estoque de horário não existe.", "estoqueId");
     if (!c.regras.some((r) => r.produto.id === e.produtoId)) throw invalido("Este produto não tem a Etapa 1 da Ficha.", "produtoId");
-    // A mesma ordem não entra duas vezes (a Produção tenta de novo quando a internet volta).
-    entrou = (await inserirMovimentos(tx, [movimento(empresaId, e.data, e.estoqueId, e.produtoId, "entrada_producao", e.quantidade, e.ordemId, perfil.usuarioId)])) > 0;
+    // O mesmo pedido e produto não entram duas vezes (a Produção tenta de novo quando a internet volta).
+    entrou = (await inserirMovimentos(tx, [movimento(empresaId, e.data, e.estoqueId, e.produtoId, "entrada_producao", e.quantidade, e.origemId, perfil.usuarioId)])) > 0;
   });
   return { entrou };
 }

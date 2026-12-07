@@ -244,11 +244,17 @@
       document.addEventListener('cicluz-producao-mudou', () => { if (telaP.view.classList.contains('show')) renderPedidos(); });
     }
     SV.processarAgendas();
+    SV.processarEstoquesHorario(); // P-76: o pedido do dia de cada estoque de horário
     SV.lancarEstoque();
     telaP.ativar();
     renderPedidos();
   }
 
+  /** De onde veio o pedido: extra, agendado ou o do estoque de horário (P-76). */
+  const origemTxt = (p) => (p.origem === 'extra' ? 'Pedido extra' : p.origem === 'estoque_horario' ? 'Estoque de horário ' + (p.estoqueHorarioNome || '') + (p.responsavelId === 'automatico' ? ' (automático)' : '') : 'Agendado');
+  const quemPediu = (p) => (p.responsavelId === 'automatico' ? 'Automático (pedido fixo diário)' : S.responsavel(p.responsavelId));
+  /** Pedido manual do estoque de horário depois do horário limite: só avisa (P-76). */
+  const avisoLimite = (p) => (SV.passouDoLimite(p) ? 'passou do horário limite (' + p.horarioLimite + ')' : p.origem === 'estoque_horario' && p.status === 'rascunho' && p.horarioLimite ? 'pedir até ' + p.horarioLimite : '');
   const situacaoPedido = (p) => { const [t, tom] = D.SITUACOES_PEDIDO[p.status] || [p.status, 'neutro']; return U.situacao(t, tom); };
   function progresso(p) {
     const ordens = S.producao.dados.ordens.filter((o) => o.pedidoId === p.id && o.status !== 'cancelada');
@@ -287,7 +293,7 @@
       lista.forEach((p) => box.append(U.linhaLista({
         icone: p.origem === 'extra' ? 'raio' : 'lista',
         titulo: 'Nº ' + p.numero + ' · ' + CD.dataCurta(p.dataEntrega) + ' · janela ' + janelaTxt(p),
-        detalhe: [p.origem === 'extra' ? 'Pedido extra' : 'Agendado', p.unidadeId ? S.nomeEmpresa(p.unidadeId) : '', p.itens.length + ' produto(s)', S.responsavel(p.responsavelId), progresso(p)].filter(Boolean).join(' · '),
+        detalhe: [origemTxt(p), p.unidadeId ? S.nomeEmpresa(p.unidadeId) : '', p.itens.length + ' produto(s)', quemPediu(p), progresso(p), avisoLimite(p)].filter(Boolean).join(' · '),
         direita: [situacaoPedido(p), acao(p)],
       })));
       sec.append(box);
@@ -301,6 +307,8 @@
     U.dialogo({
       titulo: 'Pedido nº ' + p.numero, subtitulo: 'Entrega ' + CD.dataLonga(p.dataEntrega) + ' · janela ' + janelaTxt(p), largo: true,
       montar: (form) => {
+        if (SV.passouDoLimite(p)) form.append(el('p', 'profiles-error', 'Passou do horário limite (' + p.horarioLimite + ') para pedir: a produção pode não dar conta. O pedido ainda pode ser enviado.'));
+        if (p.observacao) form.append(U.nota(p.observacao));
         const ids = p.itens.map((i) => i.produtoId);
         const unidade = seletorUnidade(p.unidadeId);
         if (unidade) form.append(campo('Unidade que pede *', unidade));
@@ -373,7 +381,7 @@
         const cron = ['enviado'].includes(p.status) ? SV.cronogramaDoDia(p.dataEntrega) : null;
         const fimPedido = cron ? Math.max(0, ...ordens.filter((o) => cron.fimPorOrdem[o.id] != null).map((o) => cron.fimPorOrdem[o.id])) : 0;
         const prazo = fimPedido ? D.horaDosMinutos(fimPedido) + (D.minutosDaHora(p.janelaDe) != null && fimPedido > D.minutosDaHora(p.janelaDe) && p.dataEntrega === S.hojeIso() ? ' (depois do início da janela)' : '') : '';
-        [['Situação', (D.SITUACOES_PEDIDO[p.status] || [p.status])[0]], ['Origem', p.origem === 'extra' ? 'Pedido extra' : 'Agendado'], ['Pedido por', S.responsavel(p.responsavelId)], p.unidadeId ? ['Unidade', S.nomeEmpresa(p.unidadeId)] : null, prazo ? ['Pronto por volta de', prazo] : null, p.observacao ? ['Obs.', p.observacao] : null]
+        [['Situação', (D.SITUACOES_PEDIDO[p.status] || [p.status])[0]], ['Origem', origemTxt(p)], ['Pedido por', quemPediu(p)], p.unidadeId ? ['Unidade', S.nomeEmpresa(p.unidadeId)] : null, prazo ? ['Pronto por volta de', prazo] : null, p.observacao ? ['Obs.', p.observacao] : null]
           .filter(Boolean).forEach(([k, v]) => { const s = el('span'); s.append(k + ' ', el('b', null, v)); meta.append(s); });
         form.append(meta, U.tabela([
           ['Produto', (i) => S.nomeProduto(i.produtoId)],

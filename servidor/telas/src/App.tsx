@@ -7,6 +7,7 @@ import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { Produtos } from "./paginas/Produtos";
 import { ProducaoProduto } from "./paginas/ProducaoProduto";
 import { EstoquesHorario } from "./paginas/EstoquesHorario";
+import { EstoqueHorarioDia } from "./paginas/EstoqueHorarioDia";
 import { TiposProcesso } from "./paginas/TiposProcesso";
 import { ProvedorSessao } from "./sessao/sessao";
 
@@ -18,6 +19,7 @@ const ROTAS: Record<string, ComponentType> = {
   produtos: Produtos,
   "producao-produto": ProducaoProduto,
   "estoques-horario": EstoquesHorario,
+  "estoque-horario-dia": EstoqueHorarioDia,
   conplus: Conplus,
 };
 

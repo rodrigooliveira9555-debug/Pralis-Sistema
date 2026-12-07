@@ -1,8 +1,8 @@
 import { z } from "zod";
 import type { UnidadeFicha } from "./ficha.ts";
 
-// Estoque de horário no dia a dia (P-76, itens 1 a 5 da P-74; dados em tabela, 0045). A produção entra no estoque da janela quando a
-// ordem do pedido do estoque fica pronta; a loja puxa pelo celular, na janela atual, pelo utensílio padrão; no fim da janela alguém
+// Estoque de horário no dia a dia (P-76, itens 1 a 5 da P-74; dados em tabela, 0045). A produção entra no estoque da janela quando o
+// pedido do estoque é abastecido (o real); a loja puxa pelo celular, na janela atual, pelo utensílio padrão; no fim da janela alguém
 // conta a sobra e o sistema aplica a regra do estoque (vai para o próximo, reaproveitamento ou perda).
 
 const id = z.string().trim().min(1).max(80);
@@ -10,13 +10,16 @@ const quantidade = (rotulo: string) =>
   z.number().finite().positive(`${rotulo} deve ser maior que zero`).max(1_000_000, `${rotulo}: valor grande demais`);
 export const dataDoDia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dia no formato AAAA-MM-DD");
 
-/** A Produção avisa que a ordem do pedido do estoque ficou pronta: entra no estoque da janela (a mesma ordem não entra duas vezes). */
+/**
+ * A Produção abasteceu o pedido do estoque: o que saiu de fato (real) entra no estoque da janela. A origem é o pedido de produção: o
+ * mesmo pedido e produto não entram duas vezes (a Produção tenta de novo quando a internet volta).
+ */
 export const entradaHorarioSchema = z.object({
   data: dataDoDia,
   estoqueId: id,
   produtoId: id,
   quantidade: quantidade("Quantidade"),
-  ordemId: id
+  origemId: id
 });
 export type EntradaHorario = z.infer<typeof entradaHorarioSchema>;
 
