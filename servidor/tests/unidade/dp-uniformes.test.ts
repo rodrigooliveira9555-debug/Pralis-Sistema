@@ -97,6 +97,24 @@ describe("uniformes: cópia do site igual à fonte", () => {
   });
 });
 
+describe("uniformes: quem aparece na lista (Marco, 07/12/2026)", () => {
+  const s = U.Cargo.situacaoNosUniformes;
+  const periodo = (extra = {}) => ({ cancelado: false, decisao: null, ...extra });
+  it("ativo e inativo como antes; candidato só com período de teste", () => {
+    expect(s({ situacao: "ativo", periodo: null })).toEqual({ ativo: true, texto: "Ativo" });
+    expect(s({ situacao: "inativo", periodo: null })).toEqual({ ativo: false, texto: "Inativo" });
+    expect(s({ situacao: "candidato", periodo: null })).toBeNull();
+    expect(s({ situacao: "candidato", periodo: periodo() })).toEqual({ ativo: true, texto: "Em período de teste" });
+    expect(s({ situacao: "candidato", periodo: periodo({ decisao: "aprovado" }) })).toEqual({ ativo: true, texto: "Em período de teste" });
+  });
+  it("período cancelado ou reprovado e admissão cancelada ficam para devolver", () => {
+    expect(s({ situacao: "candidato", periodo: periodo({ cancelado: true }) })).toEqual({ ativo: false, texto: "Período de teste encerrado" });
+    expect(s({ situacao: "candidato", periodo: periodo({ decisao: "reprovado" }) })).toEqual({ ativo: false, texto: "Período de teste encerrado" });
+    expect(s({ situacao: "cancelado", periodo: periodo() })).toEqual({ ativo: false, texto: "Admissão cancelada" });
+    expect(s({ situacao: "cancelado", periodo: null })).toBeNull();
+  });
+});
+
 describe("uniformes × cargo (07b): bonequinho e trava do máximo", () => {
   const C = U.Cargo;
   const catalogo = [

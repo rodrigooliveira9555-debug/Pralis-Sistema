@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Quadro de Tarefas · protótipo visual</title>
+<link rel="stylesheet" href="quadro.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-marca">
+    <span class="marca-sigla" aria-hidden="true">C</span>
+    <span class="marca-texto"><strong>CICLUZ</strong><small>Gestão de Padaria</small></span>
+  </div>
+  <button type="button" class="tema" id="tema" aria-label="Alternar tema claro e escuro" title="Tema claro / escuro">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+  </button>
+</header>
+
+<main class="tela">
+  <div class="aviso" role="note">
+    <strong>Protótipo visual.</strong> Dados de exemplo; nada é salvo, nenhuma tabela foi criada. As marcas só valem até recarregar a página.
+        <div class="aviso-simula"><span>Só nesta demonstração, simular o sistema criando:</span><button type="button" class="btn-acao" id="sim-tela">Uma tela nova</button><button type="button" class="btn-acao" id="sim-grupo">Um grupo novo</button><button type="button" class="btn-acao" id="sim-menu">Um menu novo</button><button type="button" class="btn-acao" id="sim-envio">Um envio de código</button></div>
+  </div>
+
+  <div class="cabeca">
+    <p class="trilha">Gestão</p>
+    <h1>Quadro de Tarefas</h1>
+    <p class="sub">Migração do sistema: menus, grupos e telas, em seis fases</p>
+  </div>
+
+  <div class="abas" role="tablist" aria-label="Painéis do quadro">
+    <button type="button" role="tab" id="aba-quadro" aria-controls="painel-quadro" aria-selected="true" data-painel="quadro">Quadro</button>
+    <button type="button" role="tab" id="aba-dev" aria-controls="painel-dev" aria-selected="false" data-painel="dev" tabindex="-1">Processo de desenvolvimento</button>
+  </div>
+
+  <section id="painel-quadro" class="painel" role="tabpanel" aria-labelledby="aba-quadro"></section>
+  <section id="painel-dev" class="painel" role="tabpanel" aria-labelledby="aba-dev" hidden></section>
+</main>
+
+<p id="aviso-acao" class="acao-aviso" role="status" hidden></p>
+<dialog id="dlg" class="dlg" aria-label="Janela de ação"></dialog>
+
+<script src="quadro.js"></script>
+</body>
+</html>

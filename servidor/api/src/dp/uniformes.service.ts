@@ -6,7 +6,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { exigirEditar } from "./colaboradores.service.ts";
 import { cargoDaPessoa } from "./exames-cargo.repository.ts";
-import { conferirMaximo } from "./uniformes-cargo.service.ts";
+import { conferirMaximo, conferirQuemRecebe } from "./uniformes-cargo.service.ts";
 import { nomesDosCargos } from "./postos.service.ts";
 import * as repo from "./uniformes.repository.ts";
 
@@ -156,6 +156,7 @@ export async function gravarMovimento(perfil: PerfilSessao, id: string | null, c
     if (antes?.situacao === "cancelado") throw conflito("Lançamento cancelado não se corrige. Faça um novo lançamento.", "UNIFORMES_CANCELADO");
     if ((antes?.versao ?? null) !== envio.versao) throw mudouAntes("este lançamento");
     const { cargoChave, ...pessoa } = await dadosDaPessoa(tx, empresaId, envio.colaboradorId);
+    if (!id) await conferirQuemRecebe(tx, empresaId, envio.colaboradorId);
     const itens = envio.itens.map((i) => ({ pecaId: i.pecaId, quantidade: i.quantidade, valorUnitarioCentavos: i.valorUnitarioCentavos }));
     const novo = { id: gravadoId, data: envio.data, colaboradorId: envio.colaboradorId, tipo: envio.tipo, situacao: antes ? "corrigido" : "ativo", devolucaoDe: envio.devolucaoDe, itens };
     const estado = estadoTela(t);

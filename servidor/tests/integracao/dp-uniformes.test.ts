@@ -109,6 +109,8 @@ beforeAll(async () => {
   });
   expect(r.status).toBe(201);
   ana = r.corpo.data.id!;
+  // Colaboradora já admitida: candidato sem período de teste não recebe uniforme (07/12/2026, ver dp-uniformes-cargo.test.ts).
+  await pool.query(`UPDATE colaboradores SET situacao = 'ativo' WHERE id = $1`, [ana]);
 });
 
 afterAll(async () => {
