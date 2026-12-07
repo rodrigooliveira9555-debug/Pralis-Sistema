@@ -125,17 +125,19 @@ function deFicha(f: FichaEtapa1): Rascunho {
 }
 
 /** O rascunho no formato do contrato (o que vai para o servidor e para a validação). */
-/** Por ciclo, o pedido sai na unidade do utensílio do mínimo (E1.13 por utensílio); contínuo e montado usam a unidade escolhida. */
-function unidadeDoPedido(r: Rascunho, continuo: boolean): UnidadeFicha {
-  if (r.montagem || continuo) return r.unidade;
+/** Por ciclo, o pedido sai na unidade do utensílio do mínimo (E1.13 por utensílio); contínuo, batida e montado usam a unidade escolhida. */
+function unidadeDoPedido(r: Rascunho, semUtensilio: boolean): UnidadeFicha {
+  if (r.montagem || semUtensilio) return r.unidade;
   return (r.utensilioPadraoId && r.unidadesUtensilio?.[r.utensilioPadraoId]) || "un";
 }
 
 function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown> {
   const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId);
   const continuo = eq?.modo === "continuo";
+  // Batida (masseira, fritadeira; P-76): como o contínuo, sem utensílio e com o mínimo digitado, mas sem capacidade por hora.
+  const semUtensilio = continuo || eq?.modo === "batida";
   const utensilios =
-    r.montagem || continuo
+    r.montagem || semUtensilio
       ? []
       : Object.entries(r.utensilios)
           // Utensílio que saiu do equipamento no Patrimônio (RI04) não vai: a tela avisa para revisar.
@@ -160,9 +162,9 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
     capacidadeHora: continuo ? lerNumero(r.capacidadeHora) : null,
     baseDoEstoque: r.montagem ? r.baseDoEstoque : null,
     baseProdutoId: r.montagem && r.baseDoEstoque === false ? r.baseProdutoId : null,
-    unidade: unidadeDoPedido(r, continuo),
-    minimo: r.montagem ? null : continuo ? lerNumero(r.minimo) : padrao ? padrao.quantidade : null,
-    utensilioPadraoId: r.montagem || continuo ? null : r.utensilioPadraoId,
+    unidade: unidadeDoPedido(r, semUtensilio),
+    minimo: r.montagem ? null : semUtensilio ? lerNumero(r.minimo) : padrao ? padrao.quantidade : null,
+    utensilioPadraoId: r.montagem || semUtensilio ? null : r.utensilioPadraoId,
     multiplo: r.multiplo,
     maximo: lerNumero(r.maximo),
     modelo: final ? r.modelo : null,
@@ -335,6 +337,8 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
 
   const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId) ?? null;
   const continuo = eq?.modo === "continuo";
+  const batida = eq?.modo === "batida";
+  const semUtensilio = continuo || batida;
 
   function avancar() {
     setMostrarErros(true);
@@ -436,14 +440,16 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
       unidadeDe(u.id),
     ),
   );
-  const unidadePedido = unidadeDoPedido(r, continuo);
+  const unidadePedido = unidadeDoPedido(r, semUtensilio);
   const padrao = utensiliosMarcados.find((u) => u.id === r.utensilioPadraoId);
   const qPadrao = padrao ? lerNumero(r.utensilios[padrao.id] ?? "") : null;
   const maximo = lerNumero(r.maximo);
-  const minimoAtual = r.montagem ? null : continuo ? lerNumero(r.minimo) : qPadrao;
+  const minimoAtual = r.montagem ? null : semUtensilio ? lerNumero(r.minimo) : qPadrao;
   const ciclosMax =
     maximo && qPadrao && padrao?.porCiclo ? textoCiclos(ciclosDoPedido(maximo, qPadrao, padrao.porCiclo)) : "";
   const horasMax = maximo && continuo ? horasDoPedido(maximo, lerNumero(r.capacidadeHora) ?? 0) : null;
+  // Batida: só informa quantas batidas o máximo dá (a massa sai exata, somada das fichas; P-76).
+  const batidasMax = maximo && batida && eq?.porBatida ? Math.ceil(maximo / eq.porBatida.maximo - 1e-9) : null;
   const avisoMaximo =
     maximo != null ? conferirQuantidade(maximo, { minimo: minimoAtual, multiplo: r.multiplo, maximo: null }) : "";
   const equipamentosDoProcesso = op.equipamentos.filter((e) => r.processoId && e.processoIds.includes(r.processoId));
@@ -677,7 +683,11 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                     valor: e.id,
                     titulo: e.nome,
                     detalhe:
-                      e.modo === "continuo" ? "Contínuo (produz por hora)" : `${e.utensilios.length} utensílio(s)`,
+                      e.modo === "continuo"
+                        ? "Contínuo (produz por hora)"
+                        : e.modo === "batida"
+                          ? `Por batida, sem utensílio${e.porBatida ? ` (até ${escreverNumero(e.porBatida.maximo)} ${e.porBatida.unidade.toLowerCase()} por batida)` : ""}`
+                          : `${e.utensilios.length} utensílio(s)`,
                   }))}
                 />
                 {pendentes.length ? (
@@ -690,7 +700,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
             )
           ) : null}
 
-          {eq && !continuo ? (
+          {eq && !semUtensilio ? (
             <div className="escolha" role="group" aria-labelledby="ficha-utensilios-rotulo">
               <span id="ficha-utensilios-rotulo" className="rotulo">
                 Quais utensílios este produto usa no {eq.nome}? E quanto cabe em cada um?
@@ -774,17 +784,28 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
             </div>
           ) : null}
 
+          {eq && semUtensilio ? (
+            <EscolhaUnica
+              rotulo="Unidade"
+              valor={r.unidade}
+              aoEscolher={(v) => mudar("unidade", v)}
+              opcoes={[
+                { valor: "un", titulo: "Unidade" },
+                { valor: "kg", titulo: "Quilo" },
+              ]}
+            />
+          ) : null}
+          {eq && batida ? (
+            <p className="texto-suave">
+              {eq.nome} não usa utensílio
+              {eq.porBatida
+                ? `: cabe até ${escreverNumero(eq.porBatida.maximo)} ${eq.porBatida.unidade.toLowerCase()} por batida`
+                : ""}
+              . Informe o pedido mínimo abaixo.
+            </p>
+          ) : null}
           {eq && continuo ? (
             <>
-              <EscolhaUnica
-                rotulo="Unidade"
-                valor={r.unidade}
-                aoEscolher={(v) => mudar("unidade", v)}
-                opcoes={[
-                  { valor: "un", titulo: "Unidade" },
-                  { valor: "kg", titulo: "Quilo" },
-                ]}
-              />
               <Campo rotulo={`Capacidade por hora (${r.unidade})`} aviso={aviso("capacidadeHora")}>
                 {(p) => (
                   <input
@@ -857,7 +878,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                   ? `Herda da base ${base.nome}: mínimo ${escreverNumero(base.minimo)} ${base.unidade}${base.multiplo ? ", em múltiplos" : ""}.`
                   : "Escolha a base acima, em Como se produz."}
             </p>
-          ) : continuo ? (
+          ) : semUtensilio ? (
             <Campo rotulo={`Qual é o pedido mínimo? (${r.unidade})`} aviso={aviso("minimo")}>
               {(p) => (
                 <input {...p} inputMode="decimal" value={r.minimo} onChange={(e) => mudar("minimo", e.target.value)} />
@@ -887,7 +908,9 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                 ? `${ciclosMax} É só referência: a produção junta produtos na mesma fornada.`
                 : horasMax
                   ? `Isso equivale a ${escreverNumero(Math.round(horasMax * 100) / 100)} hora(s) no equipamento.`
-                  : "Pode passar de um ciclo."
+                  : batidasMax
+                    ? `Isso dá ${batidasMax} batida(s) no ${eq?.nome}. É só referência: a massa sai exata, somada das fichas.`
+                    : "Pode passar de um ciclo."
             }
           >
             {(p) => (

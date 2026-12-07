@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
-import { patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
+import { locaisDaProducaoNaArvore } from "@cicluz/shared";
+import { locais, patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaBem = typeof patrimonioBens.$inferSelect;
@@ -17,6 +18,12 @@ export type BemComVinculos = { bem: LinhaBem; processoIds: string[]; utensilioId
 
 export async function listarBens(empresaId: string): Promise<BemComVinculos[]> {
   return banco.select(colunasComVinculos).from(patrimonioBens).where(eq(patrimonioBens.empresaId, empresaId)).orderBy(asc(patrimonioBens.nome));
+}
+
+/** P-76 (resposta 10): os locais que ficam na produção (regra em locaisDaProducaoNaArvore, no shared). */
+export async function locaisDaProducao(empresaId: string, executor: Executor = banco): Promise<Set<string>> {
+  const linhas = await executor.select({ id: locais.id, paiId: locais.paiId, nome: locais.nome }).from(locais).where(eq(locais.empresaId, empresaId));
+  return locaisDaProducaoNaArvore(linhas);
 }
 
 export async function obterBem(empresaId: string, id: string, executor: Executor = banco): Promise<BemComVinculos | null> {

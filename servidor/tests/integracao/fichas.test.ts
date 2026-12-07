@@ -39,7 +39,7 @@ async function cozinha(grupos: unknown = GRUPOS) {
   await bem("bem-7030", { categoria: "UTS", nome: "ASSADEIRA 70X30" });
   await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060", "bem-7030"], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
   await bem("bem-fritadeira", { nome: "FRITADEIRA", processoIds: [frita.id], dados: { energia: "eletrica", potenciaW: 3000, ciclos: [{ tipo: "continuo", maximo: 50 }] } });
-  await bem("bem-sem-ciclo", { nome: "FORNO VELHO", processoIds: [assa.id], dados: { energia: "gas" } });
+  await bem("bem-sem-ciclo", { nome: "FORNO VELHO", processoIds: [assa.id], dados: { usadoNaProducao: true, energia: "gas" } });
   return { admin, cookie, assa, frita };
 }
 

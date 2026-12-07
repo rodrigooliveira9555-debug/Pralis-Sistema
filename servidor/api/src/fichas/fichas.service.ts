@@ -1,6 +1,8 @@
 import {
   conferirQuantidade,
+  ehEquipamentoDeProducao,
   faltasDoEquipamento,
+  capacidadeDaBatida,
   modoDoEquipamento,
   PERMISSAO_VER_PRODUTOS,
   produtoCriacaoSchema,
@@ -22,7 +24,7 @@ import {
 import { exigirPermissao } from "../auth/permissoes.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
-import { listarBens, type BemComVinculos } from "../patrimonio/patrimonio.repository.ts";
+import { listarBens, locaisDaProducao, type BemComVinculos } from "../patrimonio/patrimonio.repository.ts";
 import { atualizarComVersao, obterProduto } from "../produtos/produtos.repository.ts";
 import { criarNaTransacao, exigirEditarProdutos, papeisDosGruposDa } from "../produtos/produtos.service.ts";
 import {
@@ -58,7 +60,7 @@ const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 
 const naoEncontrada = () => new ErroDominio("Produto não encontrado", 404, "NOT_FOUND");
 
 /* ---------- Opções (Bloco B): processos, equipamentos e bases ---------- */
-function equipamentoDaFicha(b: BemComVinculos, todos: BemComVinculos[]): EquipamentoDaFicha {
+function equipamentoDaFicha(b: BemComVinculos, todos: BemComVinculos[], locaisProducao: Set<string>): EquipamentoDaFicha {
   const bens = todos.map((x) => ({ id: x.bem.id, dados: (x.bem.dados ?? {}) as Record<string, unknown> }));
   const dados = (b.bem.dados ?? {}) as Record<string, unknown>;
   const eu = { id: b.bem.id, dados };
@@ -71,17 +73,20 @@ function equipamentoDaFicha(b: BemComVinculos, todos: BemComVinculos[]): Equipam
     numero: b.bem.numero,
     processoIds: b.processoIds,
     modo: modoDoEquipamento(eu),
+    porBatida: capacidadeDaBatida(eu),
     utensilios: utensilios.map((u) => ({ id: u.bem.id, nome: u.bem.nome, porCiclo: utensiliosPorCiclo(eu, u.bem.id, bens) })),
     // Por ciclo sem utensílio (ex.: masseira sem a cuba cadastrada) fica pendente: antes aparecia na Ficha e não salvava.
-    faltas: faltasDoEquipamento({ ...dados, categoria: b.bem.categoria, processoIds: b.processoIds, utensilioIds: utensilios.map((u) => u.bem.id) })
+    faltas: faltasDoEquipamento({ ...dados, categoria: b.bem.categoria, localNaProducao: Boolean(b.bem.localId && locaisProducao.has(b.bem.localId)), processoIds: b.processoIds, utensilioIds: utensilios.map((u) => u.bem.id) })
   };
 }
 
 async function montarOpcoes(perfil: PerfilSessao): Promise<OpcoesFicha> {
   const empresaId = perfil.empresa.id;
-  const [tipos, bens, bases] = await Promise.all([tiposProcessoAtivos(empresaId), listarBens(empresaId), basesComRegra(empresaId)]);
-  // Equipamentos de produção: grupo "Equipamentos" do Patrimônio (P-72 resposta 10; hoje a categoria MAC), ativos.
-  const equipamentos = bens.filter((b) => b.bem.categoria === "MAC" && b.bem.situacao === "ativo").map((b) => equipamentoDaFicha(b, bens));
+  const [tipos, bens, bases, producao] = await Promise.all([tiposProcessoAtivos(empresaId), listarBens(empresaId), basesComRegra(empresaId), locaisDaProducao(empresaId)]);
+  // Equipamentos de produção (P-76): ativos, marcados "É utilizado na produção?" ou com o local num setor da produção.
+  const equipamentos = bens
+    .filter((b) => b.bem.situacao === "ativo" && ehEquipamentoDeProducao({ categoria: b.bem.categoria, ...((b.bem.dados ?? {}) as Record<string, unknown>), localNaProducao: Boolean(b.bem.localId && producao.has(b.bem.localId)) }))
+    .map((b) => equipamentoDaFicha(b, bens, producao));
   return {
     tiposProcesso: tipos,
     equipamentos,
@@ -145,6 +150,10 @@ function regraConferida(f: FichaEtapa1, op: OpcoesFicha): Omit<NovaRegra, "empre
       if (padrao) unidade = padrao.unidade;
       // E1.20: o mínimo é o que cabe em 1 utensílio escolhido.
       if (!padrao || Math.abs(padrao.quantidade - (f.minimo ?? 0)) > 1e-9) throw invalido("O pedido mínimo é o que cabe em um dos utensílios escolhidos.", "minimo");
+    } else if (eq.modo === "batida") {
+      // Batida (masseira, fritadeira; P-76): sem utensílio nem capacidade por hora; o mínimo é digitado.
+      if (f.utensilios.length) throw invalido("Este equipamento não usa utensílios: informe o pedido mínimo.", "utensilios");
+      utensilioPadraoId = null;
     } else {
       if (f.utensilios.length) throw invalido("Equipamento contínuo não usa utensílios: informe a capacidade por hora.", "utensilios");
       if (f.capacidadeHora == null) throw invalido("Informe a capacidade por hora do equipamento contínuo.", "capacidadeHora");
@@ -164,7 +173,7 @@ function regraConferida(f: FichaEtapa1, op: OpcoesFicha): Omit<NovaRegra, "empre
     utensilioPadraoId,
     multiplo,
     maximo: f.maximo == null ? null : String(f.maximo),
-    capacidadeHora: f.montagem || f.capacidadeHora == null ? null : String(f.capacidadeHora),
+    capacidadeHora: f.montagem || f.capacidadeHora == null || op.equipamentos.find((e) => e.id === f.equipamentoId)?.modo !== "continuo" ? null : String(f.capacidadeHora),
     modelo: f.papel === "final" ? f.modelo : null,
     modoEstoque: f.papel === "final" && f.modelo === "estoque" ? f.modoEstoque : null,
     janelaInicio: f.janelaInicio,

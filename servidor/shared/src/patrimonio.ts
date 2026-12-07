@@ -84,12 +84,50 @@ export type ResumoPatrimonio = { bens: BemResposta[]; tiposProcesso: TipoProcess
 export const MARCA_BENS_NO_SERVIDOR = "bensNoServidor";
 
 /* ---------- RI05: equipamento de produção pendente ---------- */
-// Equipamento de produção (grupo "Equipamentos" do Patrimônio, P-72 resposta 10: hoje a categoria MAC) que ainda
-// não tem o que a Ficha precisa fica PENDENTE e não aparece na escolha do equipamento da Ficha. Não bloqueia salvar.
-export const CATEGORIA_EQUIPAMENTO = "MAC";
+// Equipamento de produção que ainda não tem o que a Ficha precisa fica PENDENTE e não aparece na escolha do equipamento da Ficha.
+// Não bloqueia salvar.
+const CATEGORIAS_UTENSILIO = ["UTS", "utensilio"];
+/**
+ * P-76 (resposta 10 do Rodrigo): é equipamento de produção o bem marcado "É utilizado na produção?" no Patrimônio, ou com o local num
+ * setor da área de produção. Deixou de valer a categoria MAC. Utensílio nunca é equipamento.
+ * Bem de antes da pergunta (sem a resposta) com ciclo ou capacidade conta como "Sim": é o que a tela do Patrimônio já mostra marcado.
+ */
+export function ehEquipamentoDeProducao(b: { categoria?: string | null; usadoNaProducao?: unknown; localNaProducao?: unknown; ciclos?: unknown; capacidade?: unknown }): boolean {
+  if (b.categoria && CATEGORIAS_UTENSILIO.includes(b.categoria)) return false;
+  if (b.usadoNaProducao === true || b.localNaProducao === true) return true;
+  return b.usadoNaProducao == null && ((Array.isArray(b.ciclos) && b.ciclos.length > 0) || Boolean(b.capacidade));
+}
+/**
+ * P-76 (resposta 10): os locais da produção. É da produção o local cujo nome, ou o de algum acima dele na árvore, começa por "PROD"
+ * (ex.: a área "PRODUÇÃO", o setor "PROD. - PANIFICAÇÃO"), sem contar acento nem maiúscula.
+ */
+export function locaisDaProducaoNaArvore(linhas: readonly { id: string; paiId: string | null; nome: string }[]): Set<string> {
+  const porId = new Map(linhas.map((l) => [l.id, l]));
+  const ehProducao = (nome: string) => /^PROD/.test(nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase());
+  const resultado = new Set<string>();
+  for (const l of linhas) {
+    let atual: (typeof linhas)[number] | undefined = l;
+    // O limite de passos protege de uma árvore com laço.
+    for (let passos = 0; atual && passos < 20; passos++) {
+      if (ehProducao(atual.nome)) {
+        resultado.add(l.id);
+        break;
+      }
+      atual = atual.paiId ? porId.get(atual.paiId) : undefined;
+    }
+  }
+  return resultado;
+}
+/** P-76: só o ciclo contado em utensílios (ex.: 8 assadeiras) exige utensílio; o ciclo em peso ou volume (masseira 40 kg) dispensa. */
+function precisaUtensilio(b: { ciclos?: unknown }) {
+  const ciclos = Array.isArray(b.ciclos) ? (b.ciclos as { tipo?: unknown; unidade?: unknown }[]) : [];
+  return ciclos.some((c) => c.tipo === "discreto" && c.unidade === "UTS");
+}
 
 type BemParaConferir = {
   categoria?: string | null;
+  usadoNaProducao?: unknown;
+  localNaProducao?: unknown;
   processoIds?: readonly string[];
   energia?: unknown;
   potenciaW?: unknown;
@@ -99,10 +137,6 @@ type BemParaConferir = {
   /** Utensílios ativos ligados ao equipamento (PT.04). Sem a lista, não confere. */
   utensilioIds?: readonly string[];
 };
-function soContinuo(b: BemParaConferir) {
-  const ciclos = Array.isArray(b.ciclos) ? (b.ciclos as { tipo?: unknown }[]) : [];
-  return ciclos.length > 0 && ciclos.every((c) => c.tipo === "continuo");
-}
 
 const numeroPositivo = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
 function ciclosValidos(b: BemParaConferir) {
@@ -114,7 +148,7 @@ function ciclosValidos(b: BemParaConferir) {
 
 /** O que falta ao equipamento de produção para ser escolhido na Ficha (PT.01 a PT.05); vazio = completo ou não é equipamento. */
 export function faltasDoEquipamento(b: BemParaConferir): string[] {
-  if (b.categoria !== CATEGORIA_EQUIPAMENTO) return [];
+  if (!ehEquipamentoDeProducao(b)) return [];
   const faltas: string[] = [];
   if (!b.processoIds || b.processoIds.length === 0) faltas.push("processos que ele faz");
   // PT.02: potência obrigatória (documento da Ficha). Elétrico: em watts; a gás: o consumo de gás (kg/h ou m³/h), que é como a tela do
@@ -123,8 +157,8 @@ export function faltasDoEquipamento(b: BemParaConferir): string[] {
   const temPotencia = b.energia === "eletrica" ? numeroPositivo(b.potenciaW) : b.energia === "gas" ? numeroPositivo(consumoGas) : false;
   if (!temPotencia) faltas.push(b.energia === "gas" ? "potência (consumo de gás)" : "potência");
   if (!ciclosValidos(b)) faltas.push("ciclo (por batida/fornada ou contínuo, com a capacidade)");
-  // PT.04: equipamento por ciclo tem ao menos um utensílio (a Ficha pede o que cabe em cada um). Só o contínuo dispensa.
-  else if (b.utensilioIds && b.utensilioIds.length === 0 && !soContinuo(b)) faltas.push("utensílios que entram nele");
+  // PT.04: o ciclo contado em utensílios exige ao menos um utensílio; contínuo e ciclo em peso ou volume dispensam (P-76).
+  else if (b.utensilioIds && b.utensilioIds.length === 0 && precisaUtensilio(b)) faltas.push("utensílios que entram nele");
   return faltas;
 }
 export const equipamentoPendente = (b: BemParaConferir) => faltasDoEquipamento(b).length > 0;

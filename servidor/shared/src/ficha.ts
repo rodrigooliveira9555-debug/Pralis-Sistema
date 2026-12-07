@@ -116,7 +116,9 @@ export type EquipamentoDaFicha = {
   nome: string;
   numero: string | null;
   processoIds: string[];
-  modo: "ciclo" | "continuo";
+  modo: "ciclo" | "continuo" | "batida";
+  /** Batida (ciclo em peso ou volume, sem utensílio): quanto cabe numa batida, ex.: 40 KG. */
+  porBatida: { maximo: number; unidade: string } | null;
   utensilios: { id: string; nome: string; porCiclo: number | null }[];
   // RI05: o que falta ao equipamento; pendente não pode ser escolhido na Ficha.
   faltas: string[];

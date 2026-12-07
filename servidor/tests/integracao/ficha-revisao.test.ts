@@ -46,7 +46,9 @@ async function cozinha() {
   await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060"], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
   await bem("bem-masseira", { nome: "MASSEIRA", processoIds: [mistura.id], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "KG", maximo: 40 }] } });
   await bem("bem-vitrine", { categoria: "MOB", nome: "VITRINE", dados: { grupoRetId: "ret-g0", subgrupoRetId: "ret-g0s8" } });
-  return { cookie, chamar, assa };
+  // Marcado "não é utilizado na produção": não aparece na Ficha, mesmo sendo MAC e com ciclo (P-76).
+  await bem("bem-forno-velho", { nome: "FORNO VELHO", processoIds: [assa.id], dados: { usadoNaProducao: false, energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "continuo", maximo: 10 }] } });
+  return { cookie, chamar, assa, mistura };
 }
 
 const paoDeSal = (assaId: string, extra: Record<string, unknown> = {}) => ({
@@ -111,10 +113,24 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
     expect((await chamar("GET", `/produtos/item/${f.produto.id}`)).json().data.grupoId).toBe("g10");
   });
 
-  it("Patrimônio: equipamento por ciclo sem utensílio fica pendente; o que a Ficha usa não se exclui; o processo conta as fichas", async () => {
-    const { chamar, assa } = await cozinha();
+  it("P-76: masseira (ciclo em kg) não usa utensílio, pede o mínimo digitado; só entra o que é usado na produção", async () => {
+    const { chamar, mistura } = await cozinha();
     const op = (await chamar("GET", "/fichas/opcoes")).json().data;
-    expect(op.equipamentos.find((e: { id: string }) => e.id === "bem-masseira").faltas).toContain("utensílios que entram nele");
+    const masseira = op.equipamentos.find((e: { id: string }) => e.id === "bem-masseira");
+    expect([masseira.faltas, masseira.modo, masseira.porBatida]).toEqual([[], "batida", { maximo: 40, unidade: "KG" }]);
+    const ids = op.equipamentos.map((e: { id: string }) => e.id);
+    expect([ids.includes("bem-forno-velho"), ids.includes("bem-vitrine"), ids.includes("bem-6060")]).toEqual([false, false, false]);
+    const massa = { nome: "Massa de pão", papel: "base", processoId: mistura.id, equipamentoId: "bem-masseira", utensilios: [], unidade: "kg", minimo: 5, multiplo: false, maximo: 120 };
+    const r = await chamar("POST", "/fichas", massa);
+    expect(r.statusCode).toBe(201);
+    const f = r.json().data.ficha;
+    expect([f.unidade, f.minimo, f.utensilioPadraoId, f.capacidadeHora]).toEqual(["kg", 5, null, null]);
+    const comUtensilio = await chamar("POST", "/fichas", { ...massa, nome: "Massa doce", utensilios: [{ utensilioId: "bem-6060", quantidade: 5 }] });
+    expect([comUtensilio.statusCode, comUtensilio.json().details.campo]).toEqual([400, "utensilios"]);
+  });
+
+  it("Patrimônio: o que a Ficha usa não se exclui; o processo conta as fichas", async () => {
+    const { chamar, assa } = await cozinha();
     await chamar("POST", "/fichas", paoDeSal(assa.id));
     const forno = (await chamar("GET", "/patrimonio/bens/bem-forno")).json().data;
     const r = await chamar("DELETE", `/patrimonio/bens/bem-forno?versao=${forno.versao}`);
