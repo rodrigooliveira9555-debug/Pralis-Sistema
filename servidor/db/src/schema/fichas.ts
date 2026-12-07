@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, time, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, time, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { patrimonioBens, tiposProcesso } from "./patrimonio.ts";
 import { produtos } from "./produtos.ts";
 
@@ -137,6 +137,53 @@ export const produtosEstoquesHorario = pgTable(
     foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "produtos_estoques_horario_produto_fk" }),
     index("produtos_estoques_horario_produto_idx").on(t.empresaId, t.produtoId),
     check("produtos_estoques_horario_quantidade_check", sql`${t.quantidadePadrao} is null or ${t.quantidadePadrao} > 0`)
+  ]
+);
+
+// Estoque de horário no dia a dia (P-76, itens 1 a 5 da P-74; Zé decidiu em 07/12/2026 gravar em tabela): cada movimento do dia num
+// estoque de horário, com sinal (+ entra, − sai). O saldo é a soma. Entrada da produção (ordem pronta do pedido do estoque), puxada da
+// loja, ajuste da contagem e a sobra no fim da janela pela regra do estoque (vai para o próximo, reaproveitamento ou perda).
+// A origem (a ordem, o fechamento) não se repete por tipo: a mesma ordem não entra duas vezes.
+export const TIPOS_MOVIMENTO_HORARIO = ["entrada_producao", "puxada", "ajuste_contagem", "sobra_para_proximo", "sobra_recebida", "reaproveitamento", "perda"] as const;
+export const estoquesHorarioMovimentos = pgTable(
+  "estoques_horario_movimentos",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    data: date("data").notNull(),
+    estoqueId: text("estoque_id").notNull(),
+    produtoId: text("produto_id").notNull(),
+    tipo: text("tipo").notNull(),
+    quantidade: numeric("quantidade", { precision: 12, scale: 3 }).notNull(),
+    origemId: text("origem_id"),
+    por: text("por"),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "estoques_horario_movimentos_pk", columns: [t.empresaId, t.id] }),
+    foreignKey({ columns: [t.empresaId, t.estoqueId], foreignColumns: [estoquesHorario.empresaId, estoquesHorario.id], name: "estoques_horario_movimentos_estoque_fk" }),
+    foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "estoques_horario_movimentos_produto_fk" }),
+    index("estoques_horario_movimentos_dia_idx").on(t.empresaId, t.data, t.estoqueId),
+    uniqueIndex("estoques_horario_movimentos_origem_uq").on(t.empresaId, t.tipo, t.origemId, t.produtoId).where(sql`${t.origemId} is not null`),
+    check("estoques_horario_movimentos_tipo_check", sql`${t.tipo} in ('entrada_producao', 'puxada', 'ajuste_contagem', 'sobra_para_proximo', 'sobra_recebida', 'reaproveitamento', 'perda')`),
+    check("estoques_horario_movimentos_quantidade_check", sql`${t.quantidade} <> 0`)
+  ]
+);
+// O fechamento da janela (a sobra lançada): um por estoque e dia. Sem ele a sobra podia ser lançada duas vezes.
+export const estoquesHorarioFechamentos = pgTable(
+  "estoques_horario_fechamentos",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    data: date("data").notNull(),
+    estoqueId: text("estoque_id").notNull(),
+    por: text("por"),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "estoques_horario_fechamentos_pk", columns: [t.empresaId, t.id] }),
+    unique("estoques_horario_fechamentos_dia_uq").on(t.empresaId, t.data, t.estoqueId),
+    foreignKey({ columns: [t.empresaId, t.estoqueId], foreignColumns: [estoquesHorario.empresaId, estoquesHorario.id], name: "estoques_horario_fechamentos_estoque_fk" })
   ]
 );
 
