@@ -569,7 +569,13 @@ export function ListaProdutos() {
                             ? `/novo/fichas/${encodeURIComponent(p.id)}?volta=${aqui}`
                             : `/novo/produtos/${encodeURIComponent(p.id)}?volta=${aqui}`
                         }
-                        aria-label={fabricado ? `Editar a Ficha de ${p.nome}` : `Editar ${p.nome}`}
+                        aria-label={
+                          fabricado
+                            ? faltaEtapa1
+                              ? `Fazer a Etapa 1 de ${p.nome}`
+                              : `Editar a Ficha de ${p.nome}`
+                            : `Editar ${p.nome}`
+                        }
                       >
                         {fabricado ? (faltaEtapa1 ? "Fazer a Etapa 1" : "Editar") : "Editar"}
                       </a>
