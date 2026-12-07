@@ -5,9 +5,9 @@ import { useSessao } from "../sessao/sessao";
 // Página inicial de /novo/: a lista das telas novas, que cresce conforme elas chegam.
 const TELAS = [
   {
-    rota: "fichas",
-    titulo: "Ficha do Produto",
-    detalhe: "O produto fabricado nasce aqui: identidade, como fica pronto e como se pede",
+    rota: "produtos",
+    titulo: "MER - Produtos",
+    detalhe: "Comprados e fabricados. O fabricado nasce em Novo produto › Fabricação própria (Ficha do Produto)",
   },
   {
     rota: "tipos-processo",

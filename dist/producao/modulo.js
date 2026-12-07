@@ -38,10 +38,11 @@
   const RELATORIOS = [
     ['relatorios', 'MER - Produção', 'Mais produzidos, mais vendidos, sobra e descarte', 'relatorio'],
   ];
-  // A Ficha do Produto (passo 4, tela nova em React) é onde o fabricado nasce e onde mora como ele é pedido. A tela antiga "MER - Produtos
-  // da Produção" virou "MER - Produção do Produto" no passo 5 (Zé, 02/12/2026) e ficou só com o que a Ficha não tem.
+  // A Ficha do Produto (tela nova em React) é onde o fabricado nasce e onde mora como ele é pedido. P-76 (um cadastro só, call de
+  // 04/12/2026): a porta de entrada é MER - Produtos › Novo produto › Fabricação própria, e os fabricados são um filtro da lista de
+  // produtos; o cartão "MER - Ficha do Produto" saiu daqui. A tela antiga "MER - Produtos da Produção" virou "MER - Produção do
+  // Produto" no passo 5 (Zé, 02/12/2026) e ficou só com o que a Ficha não tem.
   const CADASTROS = [
-    ['ficha-produto', 'MER - Ficha do Produto', 'O produto fabricado nasce aqui: como fica pronto e como se pede', 'ficha'],
     ['produtos', 'MER - Produção do Produto', 'Cozinha, local do estoque, conferência e por unidade', 'forno'],
     ['estoques-horario', 'MER - Estoques de Horário', 'Janela, pedido automático ou manual e o que fazer com a sobra', 'relogio'],
     ['fichas', 'MER - Ficha Técnica de Produtos', 'Etapas, ingredientes, equipamentos e tempos', 'ficha'],
@@ -62,8 +63,9 @@
 
   function registrar(nome, abrir) { telas[nome] = abrir; }
   // Tela nova (React, /novo/): a seta "Voltar" de lá volta para cá.
-  const telaNova = (caminho) => () => location.assign(caminho + '?volta=' + encodeURIComponent(location.pathname + location.search + location.hash));
-  registrar('ficha-produto', telaNova('/novo/fichas'));
+  const telaNova = (caminho) => () => location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(location.pathname + location.search + location.hash));
+  // "Abrir a Ficha do Produto" (agendamento sem produto, fichas técnicas): a lista dos fabricados em MER - Produtos.
+  registrar('ficha-produto', telaNova('/novo/produtos?mostrar=fabricados'));
   // MER - Produção do Produto e os estoques de horário: telas novas (React), com os dados no servidor (0028 e 0029, 03/12/2026).
   registrar('produtos', telaNova('/novo/producao-produto'));
   registrar('estoques-horario', telaNova('/novo/estoques-horario'));

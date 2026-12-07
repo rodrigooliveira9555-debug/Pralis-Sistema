@@ -4,6 +4,7 @@ import { chamarApi, ErroApi } from "../api/cliente";
 import { EscolhaNaArvore, nosDaArvoreDeLocais, type NoArvore } from "../componentes/Arvore";
 import { Campo } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
+import { LISTA_FABRICADOS } from "../navegacao";
 
 // MER - Produção do Produto (tela nova; dados na tabela produtos_producao, 0028). O produto fabricado nasce na Ficha do Produto: lá ficam
 // como ele é pedido (mínimo, múltiplos, máximo, utensílio) e o modelo de pedido. Aqui, só o que a Ficha não tem: a cozinha (local de
@@ -292,8 +293,8 @@ export function ProducaoProduto() {
                 onChange={(e) => setBusca(e.target.value)}
               />
             </div>
-            <a className="botao" href={`/novo/fichas?volta=${volta}`}>
-              Abrir a Ficha do Produto
+            <a className="botao" href={`/novo/${LISTA_FABRICADOS}&volta=${volta}`}>
+              Produtos fabricados
             </a>
           </div>
           {carga.regras.length === 0 ? (

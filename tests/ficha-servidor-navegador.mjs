@@ -31,7 +31,7 @@ const bem = (id, extra) => post('/patrimonio/bens', { id, numero: null, nome: id
 await bem('bem-6060', { categoria: 'UTS', nome: 'ASSADEIRA 70X60', dados: { equivalencias: [{ utensilioId: 'bem-7030', quantidade: 2 }] } });
 await bem('bem-7030', { categoria: 'UTS', nome: 'ASSADEIRA 70X30' });
 await bem('bem-forno', { nome: 'FORNO TURBO', processoIds: [assa.id], utensilioIds: ['bem-6060', 'bem-7030'], dados: { energia: 'gas', consumoGas: { valor: 1, unidade: 'kg/h' }, ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'bem-6060', maximo: 8 }] } });
-await bem('bem-velho', { nome: 'FORNO VELHO', processoIds: [assa.id], dados: { energia: 'gas' } });
+await bem('bem-velho', { nome: 'FORNO VELHO', processoIds: [assa.id], dados: { usadoNaProducao: true, energia: 'gas' } });
 // Balcão do grupo Vitrines / Balcões (local de venda, passo 6).
 await bem('bem-vasca', { categoria: 'MOB', nome: 'VASCA DE PÃO', dados: { grupoRetId: 'ret-g0', subgrupoRetId: 'ret-g0s8' } });
 
@@ -60,11 +60,14 @@ async function semRolagemLateral(rotulo) {
 
 try {
   /* ---------- 1) Nova ficha, etapa por etapa ---------- */
+  // P-76 (um cadastro só): /novo/fichas leva à lista de MER - Produtos filtrada nos fabricados; o fabricado nasce em Novo produto.
   await p.goto(api.url + '/novo/fichas');
-  await p.getByRole('heading', { name: 'Ficha do Produto' }).waitFor();
-  await p.getByText('Nenhum produto fabricado ainda.').waitFor();
-  ok(true, 'lista vazia no começo');
-  await p.getByRole('button', { name: 'Nova ficha' }).click();
+  await p.getByRole('heading', { name: 'MER - Produtos' }).waitFor();
+  ok(new URL(p.url()).searchParams.get('mostrar') === 'fabricados', '/novo/fichas abre a lista de produtos no filtro Fabricados');
+  ok(await p.getByLabel('Mostrar').inputValue() === 'fabricados', 'o filtro Fabricados vem escolhido');
+  ok(await p.getByRole('link', { name: 'MER - Ficha do Produto' }).count() === 0, 'sem porta separada para a Ficha');
+  await p.getByRole('link', { name: 'Novo produto' }).click();
+  await p.getByText('Produto de fabricação própria').click();
   await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
 
   // A: avançar sem nada mostra os avisos; nome com número perde o número e mostra o aviso de RN03.
@@ -124,23 +127,36 @@ try {
   const item = lista.data[0];
   ok(lista.data.length === 1 && item.nome === 'PÃO DE SAL' && item.temEtapa1 && item.situacaoFicha === 'pendente', 'servidor: PÃO DE SAL com a Etapa 1 e a ficha pendente');
   const produto = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
+  ok(produto.data.descricao === 'PÃO DE SAL UN', 'sem o peso da unidade, a descrição fica com a medida do pedido (UN), como antes: ' + produto.data.descricao);
   ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60, 'produto nasceu fabricado no grupo PROD FINAL, com o estoque mínimo no produto (fonte única)');
   const continuar = p.getByRole('link', { name: 'Continuar: Etapa 2 (Dados da loja)' });
   // Abre o cadastro direto na Loja (etapa 2) e volta para as fichas (levando junto a volta ao site, se veio do site).
-  ok(String(await continuar.getAttribute('href')).startsWith('/novo/produtos/' + item.id + '?ficha=1&etapa=2&volta=' + encodeURIComponent('/novo/fichas')), 'botão leva às Etapas 2 a 4 no cadastro do produto (tela nova, na Loja), voltando para as fichas');
+  ok(String(await continuar.getAttribute('href')).startsWith('/novo/produtos/' + item.id + '?ficha=1&etapa=2&volta=' + encodeURIComponent('/novo/produtos?mostrar=fabricados')), 'botão leva às Etapas 2 a 4 no cadastro do produto (tela nova, na Loja), voltando para a lista dos fabricados');
 
   /* ---------- 2) Abrir de novo: tudo volta preenchido ---------- */
   await p.getByRole('button', { name: 'Voltar à lista' }).click();
-  await p.getByRole('button', { name: 'Etapa 1', exact: true }).click();
+  await p.getByRole('heading', { name: 'MER - Produtos' }).waitFor();
+  await p.getByText(/Ficha pendente/).first().waitFor({ timeout: 15000 });
+  ok(await p.getByText('PÃO DE SAL', { exact: true }).first().isVisible(), 'a lista dos fabricados mostra o produto e a situação da Ficha');
+  await semRolagemLateral('lista dos fabricados');
+  ok(await p.getByRole('link', { name: 'Etapas 2 a 4' }).count() === 1, 'o fabricado com a Etapa 1 tem o atalho das Etapas 2 a 4');
+  await p.getByRole('link', { name: 'Editar a Ficha de PÃO DE SAL' }).click();
   await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
   ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'PÃO DE SAL', 'ao abrir, o nome volta');
   ok(await p.getByLabel('Qual é o pedido máximo? (un)').inputValue() === '360', 'ao abrir, o máximo volta');
   await p.getByLabel('Qual é o pedido máximo? (un)').fill('600');
+  ok(await p.getByText('Qual é o equipamento principal?').isVisible(), 'P-76: o equipamento escolhido é o principal');
+  // P-76: o peso da unidade é a gramatura do cadastro (entra na descrição e no nome final).
+  await p.getByLabel('Cada unidade pesa quanto? (opcional)').fill('50');
+  await p.getByLabel('Em quê? (peso da unidade)').selectOption('G');
   await p.getByRole('button', { name: 'Avançar' }).click();
+  ok(await p.getByText('Qual setor responde pelo pedido?').isVisible(), 'P-76: o setor que responde pelo pedido, na etapa do estoque');
   await p.getByRole('button', { name: 'Salvar' }).click();
   await p.getByText(/Etapa 1 salva/).waitFor();
   const depois = await p.evaluate(async (id) => (await fetch('/api/fichas/item/' + id, { credentials: 'same-origin' })).json(), item.id);
   ok(depois.data.ficha.maximo === 600 && depois.data.versaoRegra === 2, 'edição gravada (versão 2 da regra)');
+  const comPeso = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
+  ok(comPeso.data.descricao === 'PÃO DE SAL 50 G' && comPeso.data.dados.nomeExibicao.endsWith('50 G'), 'o peso da Ficha entra na descrição e no nome final: ' + comPeso.data.descricao);
 
   /* ---------- 3) O cadastro do produto (tela nova) abre pelo link, para as Etapas 2 a 4 ---------- */
   await continuar.click();

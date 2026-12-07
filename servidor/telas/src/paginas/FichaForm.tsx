@@ -23,7 +23,7 @@ import { EscolhaNaArvore, nosDaArvoreDeLocais, type NoArvore } from "../componen
 import { Campo, EscolhaUnica, escreverNumero, Interruptor, lerNumero } from "../componentes/Campos";
 import { reduzirFoto } from "../componentes/foto";
 import { Tela } from "../moldura/Tela";
-import { irPara, TELA_FICHA_TECNICA, TELA_PATRIMONIO } from "../navegacao";
+import { irPara, LISTA_FABRICADOS, TELA_FICHA_TECNICA, TELA_PATRIMONIO } from "../navegacao";
 
 // Ficha do Produto de Produção — Etapa 1 (documento do Rodrigo, seção 8.1, e respostas da P-72). Uma pergunta por bloco, na ordem:
 // A Identidade · B Como fica pronto · C Quantidade do pedido · D Modelo de pedido e tempo (só o produto final).
@@ -36,7 +36,7 @@ type Rascunho = {
   foto: string | null;
   papel: "final" | "base" | null;
   pesoQuantidade: string; // P-76: a quantidade individual (gramatura) do cadastro
-  pesoMedida: MedidaIndividual;
+  pesoMedida: MedidaIndividual | null; // null: ainda não escolhida (o produto novo fica com a medida do pedido, UN ou KG)
   setorResponsavelId: string | null; // P-76: o setor que responde pelo pedido
   processoId: string | null;
   montagem: boolean;
@@ -70,7 +70,7 @@ const vazio = (marca: string): Rascunho => ({
   foto: null,
   papel: null,
   pesoQuantidade: "",
-  pesoMedida: "G",
+  pesoMedida: null,
   setorResponsavelId: null,
   processoId: null,
   montagem: false,
@@ -104,7 +104,7 @@ function deFicha(f: FichaEtapa1): Rascunho {
     foto: f.foto,
     papel: f.papel,
     pesoQuantidade: f.pesoUnidade && f.pesoUnidade.quantidade > 0 ? escreverNumero(f.pesoUnidade.quantidade) : "",
-    pesoMedida: f.pesoUnidade?.medida ?? "G",
+    pesoMedida: f.pesoUnidade?.medida ?? null,
     setorResponsavelId: f.setorResponsavelId,
     processoId: f.processoId,
     montagem: f.montagem,
@@ -167,8 +167,11 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
     marca: r.marca.trim() || null,
     foto: r.foto,
     papel: r.papel,
-    // Sem peso: quantidade 0 (a descrição fica sem peso), na medida escolhida.
-    pesoUnidade: { quantidade: lerNumero(r.pesoQuantidade) ?? 0, medida: r.pesoMedida },
+    // Sem peso e sem medida: null (o servidor mantém a do produto, ou usa a do pedido no produto novo). Sem peso: quantidade 0.
+    pesoUnidade:
+      !r.pesoQuantidade.trim() && !r.pesoMedida
+        ? null
+        : { quantidade: lerNumero(r.pesoQuantidade) ?? 0, medida: r.pesoMedida ?? "UN" },
     setorResponsavelId: final ? r.setorResponsavelId : null,
     processoId: r.processoId,
     montagem: r.montagem,
@@ -242,6 +245,7 @@ function errosDe(r: Rascunho, op: OpcoesFicha | null): Record<string, string> {
       const k = String(i.path[0] ?? "nome");
       if (!erros[k]) erros[k] = i.message;
     }
+  if ((lerNumero(r.pesoQuantidade) ?? 0) > 0 && !r.pesoMedida) erros["pesoUnidade"] = "Escolha em quê é o peso (G, KG, ML...)";
   // Utensílio marcado sem a quantidade (o contrato só vê o número).
   const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId);
   for (const [id, q] of Object.entries(r.utensilios))
@@ -408,7 +412,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   }
 
   const titulo = produtoId ? "Ficha do Produto" : "Nova ficha";
-  const voltarPara = { rota: "fichas", rotulo: "a lista de fichas" };
+  const voltarPara = { rota: LISTA_FABRICADOS, rotulo: "a lista dos fabricados" };
   if (carga.situacao !== "pronta" || !op) {
     return (
       <Tela origem="mercadorias" titulo={titulo} voltarPara={voltarPara}>
@@ -445,7 +449,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
           <a className="botao" href={TELA_FICHA_TECNICA}>
             Etapas 5 e 6: processo produtivo e nutricional
           </a>
-          <button type="button" className="botao" onClick={() => irPara("fichas")}>
+          <button type="button" className="botao" onClick={() => irPara(LISTA_FABRICADOS)}>
             Voltar à lista
           </button>
         </div>
@@ -650,9 +654,10 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               {(p) => (
                 <select
                   {...p}
-                  value={r.pesoMedida}
-                  onChange={(e) => mudar("pesoMedida", e.target.value as MedidaIndividual)}
+                  value={r.pesoMedida ?? ""}
+                  onChange={(e) => mudar("pesoMedida", (e.target.value || null) as MedidaIndividual | null)}
                 >
+                  {r.pesoMedida ? null : <option value="">Escolha</option>}
                   {MEDIDAS_INDIVIDUAIS.map((m) => (
                     <option key={m} value={m}>
                       {m}
@@ -1211,10 +1216,10 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   );
 }
 
-/** Para onde o cadastro volta depois do "Continuar": a lista de fichas, levando junto a volta ao site (se veio do site). */
+/** Para onde o cadastro volta depois do "Continuar": a lista dos fabricados, levando junto a volta ao site (se veio do site). */
 function voltaDaFicha(): string {
   const volta = new URLSearchParams(window.location.search).get("volta");
-  return "/novo/fichas" + (volta && !volta.startsWith("/novo/") ? "?volta=" + encodeURIComponent(volta) : "");
+  return "/novo/" + LISTA_FABRICADOS + (volta && !volta.startsWith("/novo/") ? "&volta=" + encodeURIComponent(volta) : "");
 }
 /** Esta tela, para a outra tela nova voltar a ela (o rascunho fica guardado na aba). */
 const aqui = () => window.location.pathname + window.location.search;
