@@ -114,6 +114,23 @@
     });
     return ok ? { ok: true, id } : naoSalvouBem();
   }
+  /**
+   * UT.03 (documento da Ficha do Produto): o utensílio escolhe em quais equipamentos entra. Grava no MESMO vínculo do PT.04 (utensiliosIds do
+   * equipamento): põe o utensílio nos marcados e tira dos desmarcados. Cada equipamento que mudou vai ao servidor pela fila do Patrimônio.
+   */
+  function ligarUtensilioAosEquipamentos(utensilioId, equipamentoIds) {
+    const querem = new Set(equipamentoIds || []);
+    const ok = B.transacao((d) => {
+      for (const e of d.bens) {
+        if (e.id === utensilioId) continue;
+        const lista = Array.isArray(e.utensiliosIds) ? e.utensiliosIds : [];
+        const tem = lista.includes(utensilioId);
+        if (querem.has(e.id) && !tem) Object.assign(e, { utensiliosIds: [...lista, utensilioId], atualizadoEm: S.agoraIso() });
+        else if (!querem.has(e.id) && tem) Object.assign(e, { utensiliosIds: lista.filter((x) => x !== utensilioId), atualizadoEm: S.agoraIso() });
+      }
+    });
+    return ok ? { ok: true } : naoSalvouBem();
+  }
   /* ---------- Nome da máquina (P-64 E2, 29/11/2026, Rodrigo) ----------
    * O nome configurado no computador (ex.: TNP-PC-CXPDV-1), o mesmo que o histórico de vendas traz em cada venda. Mora SÓ no bem; o subgrupo de
    * VND - Grupos de Vendas guarda o id do bem (patrimonioId) e edita este mesmo campo — a "ponte": mudar lá ou aqui muda o mesmo dado.
@@ -896,7 +913,7 @@
     salvarLocalProducao: contar('producao:salvar-local', salvarLocalProducao), excluirLocalProducao, usosDoLocalProducao,
     salvarRegrasVinculo: contar('producao:regras-vinculo', salvarRegrasVinculo), regrasVinculo, salvarEquipe: contar('producao:equipe', salvarEquipe),
     salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
-    salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
+    salvarBem, ligarUtensilioAosEquipamentos, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
     gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,

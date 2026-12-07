@@ -93,6 +93,7 @@ type BemParaConferir = {
   processoIds?: readonly string[];
   energia?: unknown;
   potenciaW?: unknown;
+  consumoGas?: unknown;
   ciclos?: unknown;
   capacidade?: unknown;
   /** Utensílios ativos ligados ao equipamento (PT.04). Sem a lista, não confere. */
@@ -116,8 +117,11 @@ export function faltasDoEquipamento(b: BemParaConferir): string[] {
   if (b.categoria !== CATEGORIA_EQUIPAMENTO) return [];
   const faltas: string[] = [];
   if (!b.processoIds || b.processoIds.length === 0) faltas.push("processos que ele faz");
-  // Potência: pedida pela tela para equipamento elétrico; a gás não tem potência em watts.
-  if (b.energia === "eletrica" && !numeroPositivo(b.potenciaW)) faltas.push("potência");
+  // PT.02: potência obrigatória (documento da Ficha). Elétrico: em watts; a gás: o consumo de gás (kg/h ou m³/h), que é como a tela do
+  // Patrimônio registra a potência dele. Sem dizer a energia, falta a potência.
+  const consumoGas = b.consumoGas && typeof b.consumoGas === "object" ? Number((b.consumoGas as { valor?: unknown }).valor) : NaN;
+  const temPotencia = b.energia === "eletrica" ? numeroPositivo(b.potenciaW) : b.energia === "gas" ? numeroPositivo(consumoGas) : false;
+  if (!temPotencia) faltas.push(b.energia === "gas" ? "potência (consumo de gás)" : "potência");
   if (!ciclosValidos(b)) faltas.push("ciclo (por batida/fornada ou contínuo, com a capacidade)");
   // PT.04: equipamento por ciclo tem ao menos um utensílio (a Ficha pede o que cabe em cada um). Só o contínuo dispensa.
   else if (b.utensilioIds && b.utensilioIds.length === 0 && !soContinuo(b)) faltas.push("utensílios que entram nele");

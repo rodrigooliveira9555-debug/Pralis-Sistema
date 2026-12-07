@@ -247,9 +247,23 @@ describe("casos do pré-mortem", () => {
       .where(and(eq(documentos.empresaId, admin.empresaId), eq(documentos.chave, "cicluz-ti-groups-v1")));
 
     const { assuntosDefasados, reprocessarDefasadas } = await import("../../api/src/projecoes/projecoes.service.ts");
-    expect((await assuntosDefasados(admin.empresaId)).map((p) => p.assunto)).toEqual(["contas"]);
+    // "cargos" também: a empresa nunca salvou cargo, mas o catálogo de referência está no código.
+    expect((await assuntosDefasados(admin.empresaId)).map((p) => p.assunto)).toEqual(["contas", "cargos"]);
     await reprocessarDefasadas(() => undefined);
     expect((await get(admin.cookie, "/api/contas")).contas).toHaveLength(2);
+    expect(await assuntosDefasados(admin.empresaId)).toEqual([]);
+  });
+
+  it("empresa que nunca salvou cargo recebe os cargos de referência no deploy (produção 07/12/2026)", async () => {
+    const admin = await empresaComDados([{ chave: HIERARQUIA, valor: financeiro([regra()]) }]);
+    expect((await get(admin.cookie, "/api/cargos")).cargos).toEqual([]);
+    const { assuntosDefasados, reprocessarDefasadas } = await import("../../api/src/projecoes/projecoes.service.ts");
+    expect((await assuntosDefasados(admin.empresaId)).map((p) => p.assunto)).toContain("cargos");
+    await reprocessarDefasadas(() => undefined);
+    const cargos = (await get(admin.cookie, "/api/cargos")).cargos;
+    expect(cargos).toHaveLength(catalogo.length);
+    expect(cargos[0]).toMatchObject({ chave: "ref:0", nome: catalogo[0]!.nome });
+    expect(await situacao(admin.cookie, "cargos")).toMatchObject({ situacao: "ok" });
     expect(await assuntosDefasados(admin.empresaId)).toEqual([]);
   });
 

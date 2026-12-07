@@ -141,6 +141,8 @@ function regraConferida(f: FichaEtapa1, op: OpcoesFicha): Omit<NovaRegra, "empre
       const doEquipamento = new Set(eq.utensilios.map((u) => u.id));
       if (f.utensilios.some((u) => !doEquipamento.has(u.utensilioId))) throw invalido("Um dos utensílios não é deste equipamento.", "utensilios");
       const padrao = f.utensilios.find((u) => u.utensilioId === f.utensilioPadraoId);
+      // E1.13 por utensílio: o pedido sai na unidade do utensílio do mínimo.
+      if (padrao) unidade = padrao.unidade;
       // E1.20: o mínimo é o que cabe em 1 utensílio escolhido.
       if (!padrao || Math.abs(padrao.quantidade - (f.minimo ?? 0)) > 1e-9) throw invalido("O pedido mínimo é o que cabe em um dos utensílios escolhidos.", "minimo");
     } else {
@@ -186,6 +188,8 @@ const nomeDoProduto = (nome: string) => nome.trim().replace(/\s+/g, " ").toLocal
 // A descrição (vai para o PDV) segue a mesma regra do cadastro de produtos: nome + quantidade + unidade individual. Antes a Ficha
 // gravava só o nome e o cadastro regravava "NOME 50 G": cada tela desfazia a outra.
 const descricaoDo = (nome: string, dados: Record<string, unknown>) => ProdutoRegras.montarDescricao(nome, dados["quantidadeIndividual"], dados["unidadeIndividual"]) || nome;
+/** G1.09: nome final (nome + marca + conteúdo), à parte da descrição. */
+const nomeFinalDo = (nome: string, marca: string | null, dados: Record<string, unknown>) => ProdutoRegras.montarNomeFinal(nome, marca, dados["quantidadeIndividual"], dados["unidadeIndividual"]);
 /** O pedido como a Produção vai usar (no montado, o mínimo herdado da base), para conferir a quantidade fixa diária. */
 const regraDoPedido = (r: { minimo?: string | null | undefined; multiplo?: boolean | undefined }, f: FichaEtapa1) => ({ minimo: r.minimo == null ? null : Number(r.minimo), multiplo: r.multiplo ?? true, maximo: f.maximo });
 /** E1.31 só existe no "pede ao estoque": nos outros modelos (e no base) o estoque mínimo e máximo do produto fica como estava. */
@@ -200,15 +204,16 @@ export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
   const id = await banco.transaction(async (tx) => {
     const grupoId = await grupoDoPapel(tx, empresaId, f.papel);
     const nome = nomeDoProduto(f.nome);
-    const medida = f.unidade === "kg" ? "KG" : "UN";
+    const medida = regra.unidade === "kg" ? "KG" : "UN";
     // Medida base do cadastro geral pela unidade da Ficha (un → UN, kg → KG); muda no cadastro do produto, se precisar. "unidade" é a
     // de estoque, a que a Produção lê (sem ela, a ordem da massa do base nunca saía).
     const dados = { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax, unidadeIndividual: medida, quantidadeIndividual: 0, unidade: medida, criadoEm: new Date().toISOString() };
+    const dadosComNome = { ...dados, nomeExibicao: nomeFinalDo(nome, f.marca, dados) };
     const entrada = produtoCriacaoSchema.parse({
       nome, descricao: descricaoDo(nome, dados), marca: f.marca, codigoBarras: null, tipo: "transformacao", status: f.ativo ? "ativo" : "inativo",
       // O fabricado não é comprado: nasce sem liberação de compra.
       liberadoCompra: false, grupoId, subgrupoId: null, localId: null, custo: null, margem: null, precoVenda: null, calculoAutomatico: false,
-      dados
+      dados: dadosComNome
     });
     const produtoId = await criarNaTransacao(tx, perfil, entrada);
     await inserirRegra(tx, { empresaId, produtoId, ...regra, atualizadoPor: perfil.usuarioId });
@@ -270,6 +275,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
       }
     }
     const nome = nomeDoProduto(f.nome);
+    dados["nomeExibicao"] = nomeFinalDo(nome, f.marca, dados);
     const gravouProduto = await atualizarComVersao(tx, empresaId, produtoId, entrada.versaoProduto, {
       nome, descricao: descricaoDo(nome, dados), marca: f.marca, status: f.ativo ? "ativo" : "inativo", liberadoCompra: f.ativo ? p.liberadoCompra : false,
       grupoId, subgrupoId: mudouPapel ? null : p.subgrupoId, papelProducao: f.papel, dados, atualizadoPor: perfil.usuarioId
@@ -293,7 +299,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
 /* ---------- Ler ---------- */
 function fichaDe(
   p: { nome: string; marca: string | null; status: string; papelProducao: string | null; dados: unknown },
-  r: { regra: LinhaRegra; utensilios: { utensilioId: string; quantidade: string }[] } | null,
+  r: { regra: LinhaRegra; utensilios: { utensilioId: string; quantidade: string; unidade: string }[] } | null,
   estoques: FichaEtapa1["estoquesHorario"] = []
 ): FichaEtapa1 {
   const dados = (p.dados ?? {}) as Record<string, unknown>;
@@ -308,7 +314,7 @@ function fichaDe(
     processoId: regra?.processoId ?? null,
     montagem: Boolean(regra && !regra.equipamentoId && regra.baseDoEstoque != null),
     equipamentoId: regra?.equipamentoId ?? null,
-    utensilios: (r?.utensilios ?? []).map((u) => ({ utensilioId: u.utensilioId, quantidade: Number(u.quantidade) })),
+    utensilios: (r?.utensilios ?? []).map((u) => ({ utensilioId: u.utensilioId, quantidade: Number(u.quantidade), unidade: (u.unidade === "kg" ? "kg" : "un") as UnidadeFicha })),
     capacidadeHora: numeroOuNulo(regra?.capacidadeHora ?? null),
     baseDoEstoque: regra?.baseDoEstoque ?? null,
     baseProdutoId: regra?.baseProdutoId ?? null,

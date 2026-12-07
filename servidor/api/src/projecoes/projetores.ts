@@ -24,6 +24,9 @@ export type Projetor = {
   // Suba quando a regra de leitura mudar: o próximo boot reconstrói o assunto em todas as empresas.
   versaoRegra: number;
   chaves: ChaveSincronizada[];
+  // O assunto tem dado no próprio código (catálogo de cargos de referência): monta a tabela mesmo sem
+  // documento salvo pela tela. Sem isso, a empresa que nunca salvou um cargo fica sem os de referência.
+  semDocumento?: true;
   projetar(tx: TransacaoBanco, empresaId: string, valores: Map<string, string>): Promise<void>;
 };
 
@@ -62,6 +65,7 @@ const contas: Projetor = {
 const cargos: Projetor = {
   assunto: "cargos",
   versaoRegra: 1,
+  semDocumento: true,
   chaves: ["cicluz-cargos-v1", "cicluz-cargos-referencia-v1"],
   async projetar(tx, empresaId, valores) {
     const locais = lerJson(valores.get("cicluz-cargos-v1"), "Cargos");

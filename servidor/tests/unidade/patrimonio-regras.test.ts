@@ -18,8 +18,11 @@ describe("faltasDoEquipamento", () => {
     ]);
   });
 
-  it("a gás não pede potência em watts; a capacidade antiga vale como ciclo", () => {
-    expect(faltasDoEquipamento({ categoria: "MAC", processoIds: ["p"], energia: "gas", capacidade: { valor: 60, unidade: "KG" } })).toEqual([]);
+  it("PT.02: a gás, a potência é o consumo de gás; sem energia, falta a potência; a capacidade antiga vale como ciclo", () => {
+    const gas = { categoria: "MAC", processoIds: ["p"], energia: "gas", capacidade: { valor: 60, unidade: "KG" } };
+    expect(faltasDoEquipamento({ ...gas, consumoGas: { valor: 1.2, unidade: "kg/h" } })).toEqual([]);
+    expect(faltasDoEquipamento(gas)).toEqual(["potência (consumo de gás)"]);
+    expect(faltasDoEquipamento({ ...gas, energia: undefined })).toEqual(["potência"]);
   });
 
   it("PT.04: por ciclo sem utensílio fica pendente (a masseira sem a cuba); o contínuo não precisa", () => {

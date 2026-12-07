@@ -314,6 +314,13 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     else if (origem.origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
     conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds, (atual.produto.dados ?? {}) as Record<string, unknown>);
     conferirPrecos(c.dados as Record<string, unknown>, c.margem, { dados: atual.produto.dados, margem: atual.produto.margem });
+    // E2.04 (Ficha do Produto): o fabricado final tem preço de venda maior que zero. Só quando o preço muda: o fabricado antigo sem
+    // preço ainda salva outras coisas.
+    const precoNovo = c.precoVenda == null ? null : Number(c.precoVenda);
+    const precoAntes = atual.produto.precoVenda == null ? null : Number(atual.produto.precoVenda);
+    if (origem.origem === "fabricado" && origem.papelProducao === "final" && precoNovo !== precoAntes && !(precoNovo != null && precoNovo > 0)) {
+      throw invalido("Informe o preço de venda (maior que zero).", "pontual");
+    }
     // Histórico de nomes (quem mudou e quando) fica no próprio produto, gravado aqui: a tela não escreve histórico.
     const dadosAtuais = (atual.produto.dados ?? {}) as Record<string, unknown>;
     const historico = Array.isArray(dadosAtuais["historicoNomes"]) ? (dadosAtuais["historicoNomes"] as unknown[]) : [];

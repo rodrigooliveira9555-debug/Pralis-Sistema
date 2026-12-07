@@ -36,6 +36,7 @@ type Rascunho = {
   montagem: boolean;
   equipamentoId: string | null;
   utensilios: Record<string, string>; // utensílios marcados → quanto cabe (texto do campo)
+  unidadesUtensilio: Record<string, UnidadeFicha>; // E1.13: un ou kg de cada utensílio marcado
   capacidadeHora: string;
   baseDoEstoque: boolean | null;
   baseProdutoId: string | null;
@@ -66,6 +67,7 @@ const vazio = (marca: string): Rascunho => ({
   montagem: false,
   equipamentoId: null,
   utensilios: {},
+  unidadesUtensilio: {},
   capacidadeHora: "",
   baseDoEstoque: null,
   baseProdutoId: null,
@@ -96,6 +98,7 @@ function deFicha(f: FichaEtapa1): Rascunho {
     montagem: f.montagem,
     equipamentoId: f.equipamentoId,
     utensilios: Object.fromEntries(f.utensilios.map((u) => [u.utensilioId, escreverNumero(u.quantidade)])),
+    unidadesUtensilio: Object.fromEntries(f.utensilios.map((u) => [u.utensilioId, u.unidade])),
     capacidadeHora: escreverNumero(f.capacidadeHora),
     baseDoEstoque: f.baseDoEstoque,
     baseProdutoId: f.baseProdutoId,
@@ -122,6 +125,12 @@ function deFicha(f: FichaEtapa1): Rascunho {
 }
 
 /** O rascunho no formato do contrato (o que vai para o servidor e para a validação). */
+/** Por ciclo, o pedido sai na unidade do utensílio do mínimo (E1.13 por utensílio); contínuo e montado usam a unidade escolhida. */
+function unidadeDoPedido(r: Rascunho, continuo: boolean): UnidadeFicha {
+  if (r.montagem || continuo) return r.unidade;
+  return (r.utensilioPadraoId && r.unidadesUtensilio?.[r.utensilioPadraoId]) || "un";
+}
+
 function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown> {
   const eq = op?.equipamentos.find((e) => e.id === r.equipamentoId);
   const continuo = eq?.modo === "continuo";
@@ -131,7 +140,11 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
       : Object.entries(r.utensilios)
           // Utensílio que saiu do equipamento no Patrimônio (RI04) não vai: a tela avisa para revisar.
           .filter(([utensilioId]) => !eq || eq.utensilios.some((u) => u.id === utensilioId))
-          .map(([utensilioId, q]) => ({ utensilioId, quantidade: lerNumero(q) ?? 0 }));
+          .map(([utensilioId, q]) => ({
+            utensilioId,
+            quantidade: lerNumero(q) ?? 0,
+            unidade: r.unidadesUtensilio?.[utensilioId] ?? "un",
+          }));
   const padrao = utensilios.find((u) => u.utensilioId === r.utensilioPadraoId);
   const final = r.papel === "final";
   return {
@@ -147,7 +160,7 @@ function paraFicha(r: Rascunho, op: OpcoesFicha | null): Record<string, unknown>
     capacidadeHora: continuo ? lerNumero(r.capacidadeHora) : null,
     baseDoEstoque: r.montagem ? r.baseDoEstoque : null,
     baseProdutoId: r.montagem && r.baseDoEstoque === false ? r.baseProdutoId : null,
-    unidade: r.unidade,
+    unidade: unidadeDoPedido(r, continuo),
     minimo: r.montagem ? null : continuo ? lerNumero(r.minimo) : padrao ? padrao.quantidade : null,
     utensilioPadraoId: r.montagem || continuo ? null : r.utensilioPadraoId,
     multiplo: r.multiplo,
@@ -415,14 +428,15 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
   }
 
   const utensiliosMarcados = eq ? eq.utensilios.filter((u) => r.utensilios[u.id] != null) : [];
-  const opcoesMinimo = opcoesDeMinimo(
-    utensiliosMarcados.map((u) => ({
-      utensilioId: u.id,
-      nome: u.nome,
-      quantidade: lerNumero(r.utensilios[u.id] ?? "") ?? 0,
-    })),
-    r.unidade,
+  const unidadeDe = (id: string): UnidadeFicha => r.unidadesUtensilio?.[id] ?? "un";
+  // Cada opção de mínimo na unidade do próprio utensílio (ex.: "1 ASSADEIRA = 30 un", "1 CUBA = 25 kg").
+  const opcoesMinimo = utensiliosMarcados.flatMap((u) =>
+    opcoesDeMinimo(
+      [{ utensilioId: u.id, nome: u.nome, quantidade: lerNumero(r.utensilios[u.id] ?? "") ?? 0 }],
+      unidadeDe(u.id),
+    ),
   );
+  const unidadePedido = unidadeDoPedido(r, continuo);
   const padrao = utensiliosMarcados.find((u) => u.id === r.utensilioPadraoId);
   const qPadrao = padrao ? lerNumero(r.utensilios[padrao.id] ?? "") : null;
   const maximo = lerNumero(r.maximo);
@@ -681,15 +695,6 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
               <span id="ficha-utensilios-rotulo" className="rotulo">
                 Quais utensílios este produto usa no {eq.nome}? E quanto cabe em cada um?
               </span>
-              <EscolhaUnica
-                rotulo="Unidade"
-                valor={r.unidade}
-                aoEscolher={(v) => mudar("unidade", v)}
-                opcoes={[
-                  { valor: "un", titulo: "Unidade" },
-                  { valor: "kg", titulo: "Quilo" },
-                ]}
-              />
               {eq.utensilios.length === 0 ? (
                 <p className="aviso" role="alert">
                   Este equipamento não tem utensílios no Patrimônio.
@@ -722,19 +727,41 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                       </span>
                     </label>
                     {marcado ? (
-                      <Campo rotulo={`Quanto cabe em 1 ${u.nome} (${r.unidade})`}>
-                        {(p) => (
-                          <input
-                            {...p}
-                            inputMode="decimal"
-                            value={r.utensilios[u.id] ?? ""}
-                            placeholder="Ex.: 30"
-                            onChange={(e) =>
-                              setR((x) => ({ ...x, utensilios: { ...x.utensilios, [u.id]: e.target.value } }))
-                            }
-                          />
-                        )}
-                      </Campo>
+                      <div className="campo-linha">
+                        <Campo rotulo={`Quanto cabe em 1 ${u.nome} (${unidadeDe(u.id)})`}>
+                          {(p) => (
+                            <input
+                              {...p}
+                              inputMode="decimal"
+                              value={r.utensilios[u.id] ?? ""}
+                              placeholder="Ex.: 30"
+                              onChange={(e) =>
+                                setR((x) => ({ ...x, utensilios: { ...x.utensilios, [u.id]: e.target.value } }))
+                              }
+                            />
+                          )}
+                        </Campo>
+                        <Campo rotulo={`Em quê? (${u.nome})`}>
+                          {(p) => (
+                            <select
+                              {...p}
+                              value={unidadeDe(u.id)}
+                              onChange={(e) =>
+                                setR((x) => ({
+                                  ...x,
+                                  unidadesUtensilio: {
+                                    ...x.unidadesUtensilio,
+                                    [u.id]: e.target.value === "kg" ? "kg" : "un",
+                                  },
+                                }))
+                              }
+                            >
+                              <option value="un">Unidade</option>
+                              <option value="kg">Quilo</option>
+                            </select>
+                          )}
+                        </Campo>
+                      </div>
                     ) : null}
                   </div>
                 );
@@ -853,7 +880,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
             />
           ) : null}
           <Campo
-            rotulo={`Qual é o pedido máximo? (${r.unidade})`}
+            rotulo={`Qual é o pedido máximo? (${unidadePedido})`}
             aviso={aviso("maximo") || avisoMaximo || undefined}
             dica={
               ciclosMax
@@ -905,7 +932,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                 ]}
               />
               <div className="campo-linha">
-                <Campo rotulo={`Estoque mínimo (${r.unidade})`} aviso={aviso("estoqueMin")}>
+                <Campo rotulo={`Estoque mínimo (${unidadePedido})`} aviso={aviso("estoqueMin")}>
                   {(p) => (
                     <input
                       {...p}
@@ -915,7 +942,7 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                     />
                   )}
                 </Campo>
-                <Campo rotulo={`Estoque máximo (${r.unidade})`} aviso={aviso("estoqueMax")}>
+                <Campo rotulo={`Estoque máximo (${unidadePedido})`} aviso={aviso("estoqueMax")}>
                   {(p) => (
                     <input
                       {...p}

@@ -43,6 +43,7 @@ var regras = (() => {
     indicadoresDoCanal: () => indicadoresDoCanal,
     montarComoSeCompra: () => montarComoSeCompra,
     montarDescricao: () => montarDescricao,
+    montarNomeFinal: () => montarNomeFinal,
     montarValidacaoQtd: () => montarValidacaoQtd,
     normalizarTextosProduto: () => normalizarTextosProduto,
     ordenarProdutos: () => ordenarProdutos,
@@ -68,6 +69,13 @@ var regras = (() => {
     const n = Number.parseFloat(String(quantidade ?? "").replace(",", ".")) || 0;
     const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) : "";
     return [maiusculo(nome), q, maiusculo(medida)].filter(Boolean).join(" ");
+  }
+  function montarNomeFinal(nome, marca, quantidade, medida) {
+    const n = Number.parseFloat(String(quantidade ?? "").replace(",", ".")) || 0;
+    const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + " " + maiusculo(medida) : "";
+    const nm = maiusculo(nome);
+    const m = maiusculo(marca);
+    return [nm, m && !nm.split(" ").includes(m) ? m : "", q.trim()].filter(Boolean).join(" ");
   }
   function montarValidacaoQtd(descricao, precisao, qtd, unidade) {
     const desc = String(descricao ?? "");

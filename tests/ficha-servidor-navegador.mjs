@@ -30,7 +30,7 @@ const assa = await post('/patrimonio/tipos-processo', { nome: 'Assa' });
 const bem = (id, extra) => post('/patrimonio/bens', { id, numero: null, nome: id, categoria: 'MAC', situacao: 'ativo', localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
 await bem('bem-6060', { categoria: 'UTS', nome: 'ASSADEIRA 70X60', dados: { equivalencias: [{ utensilioId: 'bem-7030', quantidade: 2 }] } });
 await bem('bem-7030', { categoria: 'UTS', nome: 'ASSADEIRA 70X30' });
-await bem('bem-forno', { nome: 'FORNO TURBO', processoIds: [assa.id], utensilioIds: ['bem-6060', 'bem-7030'], dados: { energia: 'gas', ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'bem-6060', maximo: 8 }] } });
+await bem('bem-forno', { nome: 'FORNO TURBO', processoIds: [assa.id], utensilioIds: ['bem-6060', 'bem-7030'], dados: { energia: 'gas', consumoGas: { valor: 1, unidade: 'kg/h' }, ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'bem-6060', maximo: 8 }] } });
 await bem('bem-velho', { nome: 'FORNO VELHO', processoIds: [assa.id], dados: { energia: 'gas' } });
 // Balcão do grupo Vitrines / Balcões (local de venda, passo 6).
 await bem('bem-vasca', { categoria: 'MOB', nome: 'VASCA DE PÃO', dados: { grupoRetId: 'ret-g0', subgrupoRetId: 'ret-g0s8' } });
@@ -152,14 +152,14 @@ try {
 
   /* ---------- 4) Etapa 2: código interno, grupo, local de venda e preço; Etapa 3: promoção ---------- */
   ok(await p.getByLabel('Código interno').inputValue() === item.codigoInterno && await p.getByText('Grupo de mercadorias *').count() === 1, 'Etapa 2 mostra o código interno e o grupo (E2.01 e E2.02)');
-  ok(await p.getByLabel('Estoque mín.', { exact: true }).evaluate((i) => i.readOnly), 'estoque mínimo do fabricado só para ler (vem da Etapa 1)');
+  ok(!(await p.getByLabel('Estoque mín.', { exact: true }).count()) && !(await p.getByLabel('Custo').count()), 'Etapa 2 só com as 4 perguntas do documento: sem estoque, custo e margem');
   await p.locator('.etapas .etapa-botao').nth(1).click();
   ok(await p.getByRole('button', { name: '+ Adicionar promoção' }).isVisible(), 'Etapa 3: promoção liberada para o fabricado final');
   await p.locator('.etapas .etapa-botao').nth(0).click();
   // E2.04: sem preço de venda maior que zero a Ficha não segue.
   await p.getByRole('button', { name: 'Salvar', exact: true }).click();
   ok(await p.getByText('Informe o preço de venda (maior que zero).').count() >= 1, 'sem preço, a Etapa 2 avisa e não salva');
-  await p.getByLabel('V. Venda pontual').fill('1,50');
+  await p.getByLabel('Preço de venda').fill('1,50');
   await p.getByLabel('Adicionar local de venda').selectOption({ label: 'VASCA DE PÃO' });
   ok(/Primário/.test(await p.locator('.locais-venda-item').first().textContent()), 'balcão do Patrimônio entra como local primário');
   await p.getByRole('button', { name: 'Salvar', exact: true }).click();
