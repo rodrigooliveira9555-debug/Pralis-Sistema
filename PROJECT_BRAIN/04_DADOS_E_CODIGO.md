@@ -777,12 +777,20 @@ ficavam só na memória da página.
 - **Limites conhecidos:**
   - O "Histórico de alterações" local (antes/depois de cada edição) virou só o histórico de situação na tela. O antes e o depois de
     cada edição ficam na auditoria do servidor.
-  - O nome no histórico de situação é o nome da conta no momento.
+  - O nome no histórico de situação é o nome da conta no momento; o id da conta fica em `por_id` (0051).
   - A lista é pedida ao servidor junto com Pessoas; a ficha do colaborador repinta quando ela chega.
   - Texto livre (motivo e observação) até 1000 caracteres; dias até 366; suspensão até 30.
-  - A exigência de DP/jurídico da subcategoria vem da tela (a matriz mora no documento sincronizado, não no banco) e quem edita pode
-    passar por todos os passos do fluxo. **Pendente de decisão do Marco:** quem formaliza; se o PUT pode desfazer o cancelamento; se ler
-    o dado médico deve exigir editar + saúde (como nos exames); e o id de quem registrou cada passo do histórico (pede migration).
+  - A exigência de DP/jurídico da subcategoria vem da tela (a matriz mora no documento sincronizado, não no banco).
+- **Decisões do Marco (08/12/2026, bloco 08b):**
+  - **Quem formaliza suspensão e justa causa é sempre o DP**, pela permissão "Formalizar suspensão e justa causa (DP)"
+    (`dp_ocorrencias_confirmar`, que existia sem uso), dada em Configurações › Usuários. Vale para levar a medida a "Aprovado para
+    formalização" ou adiante e para editar ou cancelar a medida já formalizada (403 `OCORRENCIA_SO_DP`; a tela recusa antes de enviar).
+    Advertência e faltas não pedem. Só o cargo sugerido DP traz; conta antiga sem cargo não herda; Diretor Geral sugerido vem sem.
+  - **A edição pode desfazer o cancelamento** (o histórico guarda cancelado → nova situação).
+  - **Dado médico como nos exames:** só para quem **edita pessoas e** tem "Dado de saúde"; quem só vê pessoas recebe só "há dado
+    médico", mesmo com saúde.
+  - **Migration 0051:** `ocorrencia_situacoes.por_id` guarda o id da conta de cada passagem (vazio só na passagem vinda do aparelho,
+    onde só havia o nome). Rollback em `servidor/db/rollback/0051_dp_ocorrencias_por_id.sql`.
 - Testes:
   - `servidor/tests/integracao/dp-ocorrencias.test.ts` (roda na CI);
   - `servidor/tests/unidade/dp-ocorrencias.test.ts`;
