@@ -115,6 +115,7 @@ beforeAll(async () => {
   });
   expect(r.status).toBe(201);
   ana = r.corpo.data.id!;
+  await pool.query(`UPDATE colaboradores SET situacao = 'ativo' WHERE id = $1`, [ana]);
 });
 
 afterAll(async () => {
@@ -129,6 +130,29 @@ describe("ocorrências: quem lê e quem grava", () => {
     expect(lida.status).toBe(200);
     expect(lida.corpo.data).toMatchObject({ podeEditar: false, podeVerSaude: false });
     expect((await pedir(leitor, "POST", BASE, ocorrencia())).status).toBe(403);
+  });
+
+  it("candidato só recebe ocorrência no período de teste (decisão do Marco, 08/12/2026)", async () => {
+    const c = await pedir(admin, "POST", "/api/dp/colaboradores", {
+      nome: "Caio Candidato Fictício",
+      cpf: cpfDe("852963741"),
+      whatsapp: "(32) 99999-0004",
+      email: "",
+      nascimento: "1993-06-12",
+      turno: "Manhã",
+      postoId: "pt-loja"
+    });
+    expect(c.status).toBe(201);
+    const caio = c.corpo.data.id!;
+    const nova = ocorrencia({ colaboradorId: caio, data: "2026-12-05" });
+    expect(codigo(await pedir(admin, "POST", BASE, nova))).toEqual([400, "OCORRENCIA_SEM_PERIODO"]);
+    await pool.query(
+      `INSERT INTO colaborador_periodo_teste (empresa_id, colaborador_id, inicio, fim, criado_por) VALUES ($1, $2, '2026-12-01', '2026-12-30', 'teste')`,
+      [empresaId, caio]
+    );
+    expect((await pedir(admin, "POST", BASE, nova)).status).toBe(201);
+    await pool.query(`UPDATE colaborador_periodo_teste SET decisao = 'reprovado', decidido_por = 'teste', decidido_em = now() WHERE colaborador_id = $1`, [caio]);
+    expect(codigo(await pedir(admin, "POST", BASE, ocorrencia({ colaboradorId: caio, data: "2026-12-06" })))).toEqual([400, "OCORRENCIA_SEM_PERIODO"]);
   });
 
   it("não há apagar: a rota DELETE não existe", async () => {
@@ -184,6 +208,7 @@ describe("dados médicos: cifrados e só para quem vê saúde", () => {
       postoId: "pt-loja"
     });
     expect(outro.status).toBe(201);
+    await pool.query(`UPDATE colaboradores SET situacao = 'ativo' WHERE id = $1`, [outro.corpo.data.id]);
     const troca = await pedir(
       dpSemSaude,
       "PUT",

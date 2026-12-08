@@ -36,7 +36,9 @@ function recarregar(){carregado=false;return carregar()}
 const sensitive=new Map();
 
 /* Gestão de Pessoas registry when present; demo list only as a fallback. */
-function collaborators(){return window.CicluzPeople?.selectable()||D.demoCollaborators}
+/* Quem recebe: ativo, inativo e o candidato em período de teste (Marco, 08/12/2026; regra em dist/dp/ocorrencias-regras.js). */
+const recebe=p=>RG().recebeOcorrencia({situacao:String(p.status||'').toLowerCase(),periodo:p.trial?{cancelado:p.trial.status==='Cancelado',decisao:p.trial.decision||null}:null});
+function collaborators(){return window.CicluzPeople?.selectable(recebe)||D.demoCollaborators}
 const collaboratorById=id=>collaborators().find(c=>c.id===id);
 const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const periodText=(iso,days)=>iso&&days?dateBR(iso)+' a '+dateBR(addDays(iso,days-1))+' ('+days+' dia'+(days>1?'s':'')+')':'';
@@ -52,7 +54,7 @@ const addButton=button('',()=>novaOcorrencia(),'shortcut-circle');addButton.titl
 const loadNote=el('p','profiles-error');loadNote.setAttribute('role','alert');loadNote.hidden=true;
 const okNote=el('p','profiles-note');okNote.setAttribute('role','status');okNote.hidden=true;
 body.append(el('div','form-note','As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) ficam protegidos: só quem tem “Dado de saúde” vê. Anexos ficam só nesta página e o áudio só neste aparelho. Nenhuma penalidade, desconto ou desligamento é aplicado automaticamente.'),loadNote,okNote);
-function paintLoad(){const erro=aviso.erro||(loadError?'Não foi possível ler as ocorrências do servidor. Recarregue a página.':'');loadNote.textContent=erro;loadNote.hidden=!erro;okNote.textContent=aviso.ok;okNote.hidden=!aviso.ok;if(!loadError)aviso={ok:'',erro:''};addButton.hidden=!data.podeEditar}
+function paintLoad(){const erro=aviso.erro||(loadError?'Não foi possível ler as ocorrências do servidor. Recarregue a página.':'');loadNote.textContent=erro;loadNote.hidden=!erro;okNote.textContent=aviso.ok;okNote.hidden=!aviso.ok;if(!loadError&&!lendo)aviso={ok:'',erro:''};addButton.hidden=!data.podeEditar}
 
 /* ---------- Formulário ---------- */
 const form=el('form','form-fields uniforms-form');form.noValidate=true;
@@ -141,7 +143,7 @@ if(MX)collab.select.addEventListener('change',()=>MX.paintHistory());
 if(MX)dateIn.node.addEventListener('input',()=>MX.paintHistory());
 
 let draft={editingId:null,attachments:[]};
-function renderCollaborators(select,search,cur,blank='Selecione o colaborador'){const q=fold(search.value);select.replaceChildren(new Option(blank,''));for(const c of collaborators())if(c.id===cur||fold(c.name).includes(q))select.add(new Option(c.name+(c.active?'':' (inativo)'),c.id));const own=editing();if(select===collab.select&&own&&own.collaboratorId===cur&&!collaboratorById(cur))select.add(new Option(own.collaboratorName+' (preservado)',cur));select.value=cur}
+function renderCollaborators(select,search,cur,blank='Selecione o colaborador'){const q=fold(search.value);select.replaceChildren(new Option(blank,''));for(const c of collaborators())if(c.id===cur||fold(c.name).includes(q))select.add(new Option(c.name+(c.active?'':c.status==='CANDIDATO'?' (em período de teste)':' (inativo)'),c.id));const own=editing();if(select===collab.select&&own&&own.collaboratorId===cur&&!collaboratorById(cur))select.add(new Option(own.collaboratorName+' (preservado)',cur));select.value=cur}
 collab.search.addEventListener('input',()=>renderCollaborators(collab.select,collab.search,collab.select.value));
 function editing(){return draft.editingId?data.records.find(r=>r.id===draft.editingId):null}
 /* The type adapts emphasis only; values already typed are never cleared. */
@@ -231,7 +233,7 @@ function showDetails(r){const mem=sensitive.get(r.id);dialog('Detalhes da ocorr�
  for(const [k,v] of rows)dl.append(el('dt',null,k),el('dd',null,v));form.append(dl);{const printRows=rows.filter(([k])=>k!=='Dados médicos'&&!MEDICAL.some(([,n])=>n===k));form.append(window.CicluzOccTools.docActions('Ocorrência — '+r.collaboratorName,printRows))}if(mem?.attachments.length)form.append(button('Visualizar documento',()=>{form.closest('dialog').close();viewFiles(mem.attachments)},'btn'));if(r.audio&&window.CicluzMatrix)form.append(button('Ouvir áudio',async()=>{const u=await window.CicluzMatrix.playAudio(r.audio);if(u){const a=el('audio');a.controls=true;a.src=u;form.append(a);a.play().catch(()=>{})}},'btn secondary'));
  })}
 
-function showOccurrences(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Ocorrências';load();paintLoad();resetForm();formStatus.textContent='';if(opts.collaboratorId){renderCollaborators(collab.select,collab.search,opts.collaboratorId)}renderHistory();if(opts.collaboratorId)U.openEditor(form,'Nova ocorrência',resetForm);normalizeHeaderActions(view)}
+function showOccurrences(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Ocorrências';if(carregado)carregar();else load();paintLoad();resetForm();formStatus.textContent='';if(opts.collaboratorId){renderCollaborators(collab.select,collab.search,opts.collaboratorId)}renderHistory();if(opts.collaboratorId)U.openEditor(form,'Nova ocorrência',resetForm);normalizeHeaderActions(view)}
 window.showOccurrences=showOccurrences;
 /* Pré-carrega junto com Pessoas: a ficha e as avaliações leem a lista sem abrir esta tela. */
 window.addEventListener('cicluz-pessoas-atualizadas',()=>{if(!carregado)load()});

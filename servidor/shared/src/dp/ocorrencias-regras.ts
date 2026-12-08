@@ -68,6 +68,14 @@ export const foiFormalizadaPeloDp = (tipo: string, historico: readonly string[])
 export const MENSAGEM_DESFAZER_SO_DP =
   "Esta medida chegou a ser formalizada e foi cancelada: só o DP desfaz o cancelamento (permissão “Formalizar suspensão e justa causa”).";
 
+// Quem recebe ocorrência (decisão do Marco, 08/12/2026: "Sim, libera"): ativo, inativo e o candidato em período de teste (Período
+// de Teste registrado, sem cancelamento nem reprovação). Candidato antes do período de teste não recebe.
+export type PessoaOcorrencia = { situacao: string; periodo: { cancelado: boolean; decisao: string | null } | null };
+export const recebeOcorrencia = (p: PessoaOcorrencia) =>
+  p.situacao === "ativo" ||
+  p.situacao === "inativo" ||
+  (p.situacao === "candidato" && !!p.periodo && !p.periodo.cancelado && p.periodo.decisao !== "reprovado");
+
 export const DIAS_MAX = 366;
 export const SUSPENSAO_MAX = 30;
 export const TEXTO_MAX = 1000;

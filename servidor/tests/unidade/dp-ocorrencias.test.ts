@@ -52,3 +52,16 @@ describe("errosDaSituacao (fluxo e revisão humana)", () => {
     expect(R.errosDaSituacao(v("advertencia", "registrado"), { exigeDp: true, exigeJuridico: true })).toEqual([]);
   });
 });
+
+describe("recebeOcorrencia (quem pode receber)", () => {
+  const pt = (cancelado: boolean, decisao: string | null) => ({ cancelado, decisao });
+  it("ativo e inativo recebem; candidato só no período de teste aberto ou aprovado", () => {
+    expect(R.recebeOcorrencia({ situacao: "ativo", periodo: null })).toBe(true);
+    expect(R.recebeOcorrencia({ situacao: "inativo", periodo: null })).toBe(true);
+    expect(R.recebeOcorrencia({ situacao: "candidato", periodo: null })).toBe(false);
+    expect(R.recebeOcorrencia({ situacao: "candidato", periodo: pt(false, null) })).toBe(true);
+    expect(R.recebeOcorrencia({ situacao: "candidato", periodo: pt(false, "aprovado") })).toBe(true);
+    expect(R.recebeOcorrencia({ situacao: "candidato", periodo: pt(true, null) })).toBe(false);
+    expect(R.recebeOcorrencia({ situacao: "candidato", periodo: pt(false, "reprovado") })).toBe(false);
+  });
+});

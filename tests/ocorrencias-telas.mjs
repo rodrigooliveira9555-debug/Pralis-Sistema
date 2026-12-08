@@ -13,6 +13,15 @@ const colaboradores = [{
   id: 'c1', nome: 'Ana Teste', situacao: 'ativo', turno: 'Manhã', versao: 1, criadoEm: '2026-10-01T10:00:00Z', posto: null,
   contato: { cpfMascarado: '•••.982.247-••', whatsapp: '32999990001', email: null, nascimento: '1990-05-10' },
   cpf: '52998224725', admissao: { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: null },
+}, {
+  // Candidato em período de teste: recebe ocorrência (Marco, 08/12/2026). O candidato sem período de teste não aparece.
+  id: 'c2', nome: 'Bia Período', situacao: 'candidato', turno: 'Manhã', versao: 1, criadoEm: '2026-12-01T10:00:00Z', posto: null,
+  contato: { cpfMascarado: '•••.111.111-••', whatsapp: '32999990002', email: null, nascimento: '1995-01-10' }, cpf: null,
+  admissao: { periodoTeste: { inicio: '2026-12-02', fim: '2026-12-31', dias: 30, cancelado: false, observacoes: '', decisao: null, decididoEm: null, versao: 1, criadoEm: '2026-12-02T10:00:00Z', atualizadoEm: '2026-12-02T10:00:00Z' }, completoEm: null, ativadoEm: null, desligamento: null },
+}, {
+  id: 'c3', nome: 'Caio Sem Período', situacao: 'candidato', turno: 'Manhã', versao: 1, criadoEm: '2026-12-01T10:00:00Z', posto: null,
+  contato: { cpfMascarado: '•••.222.222-••', whatsapp: '32999990003', email: null, nascimento: '1996-01-10' }, cpf: null,
+  admissao: { periodoTeste: null, completoEm: null, ativadoEm: null, desligamento: null },
 }];
 // O que ficou no aparelho antes do 08a: uma falta com histórico e áudio, e uma sem tipo conhecido (fica de fora).
 const LOCAL = { version: 1, records: [
@@ -125,6 +134,8 @@ try {
   ok(local.audio.loc1?.id === 'aud-1', 'o áudio continua ligado à ocorrência neste aparelho');
   ok(/transferidas ao servidor: 1\./.test(await tela.locator('[role=status]', { hasText: 'transferidas ao servidor' }).innerText()), 'o sucesso da transferência é um aviso de status');
   ok(/^1 ocorrência do navegador não entrou no servidor.*cópia de segurança/.test(await tela.locator('[role=alert]', { hasText: 'não entrou' }).innerText()), 'o que ficou de fora é avisado como alerta, com o que fazer');
+  const nomes = await tela.locator('select').first().evaluate((s) => [...s.options].map((o) => o.text));
+  ok(nomes.includes('Bia Período (em período de teste)') && !nomes.some((n) => n.startsWith('Caio')), 'candidato em período de teste aparece para receber ocorrência; sem período, não ' + JSON.stringify(nomes));
   const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first();
   ok(/Não justificada/.test(await linhaLoc.innerText()) && /Ana Teste/.test(await linhaLoc.innerText()), 'a lista mostra o rótulo da situação e o nome da pessoa');
 
