@@ -7,6 +7,7 @@ import { cifrar, decifrar, type ChavesDadosPessoais } from "../cripto/dados-pess
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { violouUnico } from "../acessos/acessos.service.ts";
 import { tem } from "../auth/permissoes.ts";
+import { periodo } from "./admissao.repository.ts";
 import * as pessoas from "./colaboradores.repository.ts";
 import { exigirEditar, naoEncontrado, podeEditar, podeVer, podeVerSaude } from "./colaboradores.service.ts";
 import * as repo from "./ocorrencias.repository.ts";
@@ -152,7 +153,19 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
     if (antes?.situacao === "cancelado" && envio.situacao !== "cancelado" && !podeFormalizar(perfil) && R.foiFormalizadaPeloDp(antes.tipo, passou)) {
       throw proibido(R.MENSAGEM_DESFAZER_SO_DP, "OCORRENCIA_SO_DP");
     }
-    if (!(await pessoas.colaborador(tx, empresaId, envio.colaboradorId))) throw naoEncontrado();
+    const pessoa = await pessoas.colaborador(tx, empresaId, envio.colaboradorId);
+    if (!pessoa) throw naoEncontrado();
+    // Ocorrência nova (ou trocada de pessoa) só para quem a recebe; corrigir a de antes não confere (a pessoa pode ter mudado depois).
+    if (!antes || antes.colaboradorId !== envio.colaboradorId) {
+      const pt = await periodo(tx, empresaId, envio.colaboradorId);
+      if (!R.recebeOcorrencia({ situacao: pessoa.situacao, periodo: pt ? { cancelado: pt.cancelado, decisao: pt.decisao } : null })) {
+        throw new ErroDominio(
+          `${pessoa.nome} ainda não recebe ocorrência: o candidato passa a receber quando o Período de Teste é registrado.`,
+          400,
+          "OCORRENCIA_SEM_PERIODO"
+        );
+      }
+    }
     const cifrados = dadosMedicos(envio, antes, saude, chavesDadosPessoais);
     const erros = R.errosDaOcorrencia(
       { tipo: envio.tipo, dias: envio.dias, situacao: envio.situacao, motivo: envio.motivo, comDadosMedicos: !!cifrados },

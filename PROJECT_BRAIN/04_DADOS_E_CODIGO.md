@@ -793,6 +793,12 @@ ficavam só na memória da página.
     médico", mesmo com saúde.
   - **Migration 0051:** `ocorrencia_situacoes.por_id` guarda o id da conta de cada passagem (vazio só na passagem vinda do aparelho,
     onde só havia o nome). Rollback em `servidor/db/rollback/0051_dp_ocorrencias_por_id.sql`.
+- **Decisão do Marco (08/12/2026, teste em produção: "Sim, libera"):**
+  - **Quem recebe ocorrência:** ativo, inativo e o **candidato em período de teste** (registrado, não cancelado e não reprovado).
+    Candidato sem período de teste não aparece na lista da tela e o servidor recusa (400 `OCORRENCIA_SEM_PERIODO`). Regra única
+    `recebeOcorrencia` em `ocorrencias-regras.ts`; a checagem vale ao criar e ao trocar a pessoa (editar a que já existe não é barrado).
+    Na tela, o nome aparece com "(em período de teste)".
+  - **Abrir a tela relê do servidor** (o que outro aparelho gravou aparece sem recarregar a página).
 - Testes:
   - `servidor/tests/integracao/dp-ocorrencias.test.ts` (roda na CI);
   - `servidor/tests/unidade/dp-ocorrencias.test.ts`;
