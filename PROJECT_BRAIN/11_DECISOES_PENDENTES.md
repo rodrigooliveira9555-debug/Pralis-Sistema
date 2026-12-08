@@ -908,6 +908,12 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
   - **Fica para depois:**
     - reajuste automático quando o custo muda na conferência (hoje nenhum produto tem o cálculo automático ligado);
     - nome comum e TACO editados no próprio produto (MER - Ingredientes está vazio em produção).
+- **Cadastro de produtos sem campo repetido (Zé, 08/12/2026):** o que o cadastro básico já diz não se digita de novo.
+  - **Sai o bloco Transformação** (precisão, quantidade, unidade, produto e ref. receituário): o peso é o de "Cada unidade tem quanto?" (call 04/12: "um campo só"), o aproximado é o "Peso variável?" e o ingrediente da receita vem de MER - Ingredientes. A Produção já convertia pelo peso do cadastro.
+  - **Sai a escolha Revenda/Transformação:** vale "O que é este produto?". O tipo de antes fica guardado; o produto novo ganha "transformação" só quando é insumo e não é vendido.
+  - **Saem as Conversões de unidade:** o recebimento oferece a embalagem do Como se compra (ex.: CX = 360 UN) quando o que vem dentro é a unidade do estoque.
+  - **Nada é apagado:** transformação e conversões já salvas continuam no produto; a Produção ainda lê a transformação onde falta o peso, e o recebimento ainda aceita as conversões de antes.
+  - **Total da embalagem:** a frase do Como se compra mostra a conta (360 unidades de aproximadamente 56 G = total aproximado de 20,16 KG).
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**

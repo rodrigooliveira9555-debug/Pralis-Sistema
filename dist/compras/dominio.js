@@ -1087,8 +1087,18 @@
    */
   function fatorDaUnidade(produto, unidade) {
     if (!produto || !unidade || unidade === produto.unidade) return 1;
+    // Desde 08/12/2026 (Zé): a embalagem do "Como se compra" já diz quanto vem nela (CX com 360 UN), sem cadastrar conversão.
+    const q = Number(produto.qtdEmbalagem);
+    if (unidade === produto.embalagem && q > 0 && produto.medidaCompra === produto.unidade) return q;
+    // Conversões de antes (não se cadastram mais): as que já estavam salvas continuam valendo.
     const c = (produto.conversoes || []).find((x) => x.unidade === unidade && x.quantidade > 0 && x.unidadesIndividuais > 0);
     return c ? c.unidadesIndividuais / c.quantidade : null;
+  }
+  /** Unidades em que o item pode ser recebido além da do estoque: a embalagem do Como se compra e as conversões de antes. */
+  function unidadesDeRecebimento(produto) {
+    if (!produto) return [];
+    const lista = [produto.embalagem, ...(produto.conversoes || []).map((c) => c.unidade)];
+    return [...new Set(lista.filter((u) => u && u !== produto.unidade && fatorDaUnidade(produto, u)))];
   }
 
   function aplicarRecebimento(status, itens, entrada) {
@@ -1154,7 +1164,7 @@
     validarRecorrenciaPersonalizada, resumoRecorrenciaPersonalizada, resumoValorRecorrencia, aniversarioPartes, aniversarioRuim, aniversarioTexto, aniversarioCliente, MESES_ABREVIADOS,
     avaliarItem, limitesDaMargem, quantidadeDentroDaMargem, MOTIVOS, novaReferencia, COLUNAS_MATRIZ, contarMatriz,
     situacaoEstoque, SITUACOES_ESTOQUE, sugestaoReposicao, pendenciasDeTeto,
-    aplicarRecebimento, fatorDaUnidade, SITUACOES_PEDIDO,
+    aplicarRecebimento, fatorDaUnidade, unidadesDeRecebimento, SITUACOES_PEDIDO,
     moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco, temEndereco,
   };
 });

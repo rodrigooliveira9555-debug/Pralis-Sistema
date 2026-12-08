@@ -119,11 +119,12 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Validade na balança (dias) *').fill('15');
   ok((await campo(p, 'Descrição (automática)').inputValue()) === 'BISCOITO INTEGRAL 200 G', 'Descrição gerada: nome + gramatura + medida');
   await p.getByRole('switch', { name: 'Peso variável? (o peso real entra na conferência do recebimento)' }).click();
-  ok((await campo(p, 'Como fica no pedido de compra').inputValue()) === 'Compra-se caixa de BISCOITO INTEGRAL com 12 unidades de aproximadamente 200 G', 'Como se compra em perguntas, com a frase no fim');
-  await p.getByRole('button', { name: '+ Adicionar conversão' }).click();
-  await campo(p, 'Unidade').selectOption('CX');
-  await campo(p, 'Unidades individuais').fill('12');
+  ok((await campo(p, 'Como fica no pedido de compra').inputValue()) === 'Compra-se caixa de BISCOITO INTEGRAL com 12 unidades de aproximadamente 200 G (total aproximado de 2,4 KG)', 'Como se compra em perguntas, com a frase e o total da caixa no fim');
+  // 08/12/2026: o que o cadastro básico já diz não se digita de novo (Conversões, Tipo e Transformação saíram).
+  ok(!(await p.getByRole('button', { name: '+ Adicionar conversão' }).count()), 'Conversões de unidade saíram: a embalagem do Como se compra já diz quanto vem nela');
   await etapa(p, 2);
+  ok(!(await p.getByText('Precisão', { exact: true }).count()) && !(await p.getByText('Produto receituário').count()), 'Transformação saiu: o peso vem de "Cada unidade tem quanto?"');
+  ok(!(await p.getByLabel('Tipo', { exact: true }).count()), 'Tipo revenda/transformação saiu: vale "O que é este produto?"');
   ok(!(await p.getByText('FAB. PRÓPRIA PROD FINAL').count()), 'Os grupos de fabricação não aparecem: o fabricado nasce na Ficha');
   await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
   ok((await p.getByRole('button', { name: 'Grupo de mercadorias', exact: true }).textContent()).includes('MERCEARIA'), 'Campo de grupo mostra o que foi escolhido na árvore');
@@ -185,9 +186,17 @@ const SEMENTE = await sementeComOutrosIds();
   ok(Number(g.margem) === 0.5 && d.fotoUrl.startsWith('data:image/jpeg') && g.localId, 'Margem, foto (reduzida no navegador) e setor pelo id do nó');
   ok(d.fiscal.cest === '1234567' && d.fiscal.categoriaFiscal === 'BISCOITOS' && d.fiscal.cstPisCofins === '01', 'Fiscal: manuais gravados e CST puxado pelo grupo');
   ok(d.promocoes.length === 1 && d.promocoes[0].descontoFracao === 0.1 && d.promocoes[0].dias[6] === false && d.promocoes[0].agendaItemIds.length === 1, 'Promoção gravada com a ligação da Agenda');
-  ok(d.conversoes.length === 1 && d.conversoes[0].unidade === 'CX' && d.conversoes[0].unidadesIndividuais === 12, 'Conversão gravada');
+  ok(d.conversoes === undefined && d.transformacao === undefined, 'Produto novo não grava conversão nem transformação (vêm do cadastro básico)');
   ok(Object.values(d.precosCanal)[0] === 4, 'Preço do canal gravado');
 
+  // Conversão e transformação de antes (de quando ainda se digitavam): a tela não mostra mais, e salvar o produto não as apaga.
+  const DE_ANTES = { conversoes: [{ unidade: 'FD', quantidade: 1, unidadesIndividuais: 6 }], transformacao: { precisao: 'EXATOS', quantidade: 200, unidade: 'G', produtoReceituario: 'BISCOITO', refReceituario: 'MP-9' } };
+  await p.evaluate(async ([x, g, extra]) => {
+    const campos = ['nome', 'descricao', 'marca', 'codigoBarras', 'tipo', 'status', 'liberadoCompra', 'grupoId', 'subgrupoId', 'localId', 'custo', 'margem', 'precoVenda', 'calculoAutomatico'];
+    const corpo = { ...Object.fromEntries(campos.map((k) => [k, g[k]])), dados: { ...g.dados, ...extra }, versao: g.versao };
+    const r = await fetch('/api/produtos/item/' + x, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+    if (!r.ok) throw new Error('PUT ' + r.status + ' ' + (await r.text()));
+  }, [id, g, DE_ANTES]);
   // Reabrir pelo endereço e conferir que os campos voltam preenchidos.
   await p.reload({ waitUntil: 'load' });
   await p.locator('.etapas').waitFor();
@@ -200,6 +209,8 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Nome do produto *').fill('Biscoito Integral Aveia');
   await salvar(p);
   ok((await avisoOk(p)).startsWith('Produto salvo.'), 'Editar e salvar de novo');
+  const depois = (await p.evaluate(async (x) => (await (await fetch('/api/produtos/item/' + x, { credentials: 'same-origin' })).json()).data, id)).dados;
+  ok(JSON.stringify(depois.conversoes) === JSON.stringify(DE_ANTES.conversoes) && depois.transformacao.refReceituario === 'MP-9' && depois.transformacao.quantidade === 200, 'Salvar pela tela não apaga a conversão nem a transformação de antes');
   await p.locator('details.historico summary').click();
   ok(await p.locator('details.historico').getByText('BISCOITO INTEGRAL → BISCOITO INTEGRAL AVEIA').count() === 1, 'Histórico de nomes mostra a troca');
 
