@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
 import { EscolhaNaArvore, VariosNaArvore, type NoArvore } from "../../componentes/Arvore";
 import { Campo, EscolhaUnica, Interruptor } from "../../componentes/Campos";
+import { ArredondamentoPreco } from "./ArredondamentoPreco";
 import { ComoSeCompra, legendaCompra } from "./ComoSeCompra";
 import { Linha, Secao, Select } from "./Partes";
 import { reduzirFoto } from "../../componentes/foto";
@@ -852,6 +853,10 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           <Campo rotulo="V. Venda (calculado)" dica="Recalculado ao salvar: prévia e valor gravado nunca divergem.">
             {(p) => <input {...p} readOnly value={moeda(preco)} />}
           </Campo>
+          <ArredondamentoPreco
+            valor={op.arredondamentoPreco}
+            aoMudar={(passo) => setOp({ ...op, arredondamentoPreco: passo })}
+          />
           {op.canais.length ? (
             <div className="campo canais" role="group" aria-labelledby="rotulo-canais">
               <span id="rotulo-canais" className="rotulo">
