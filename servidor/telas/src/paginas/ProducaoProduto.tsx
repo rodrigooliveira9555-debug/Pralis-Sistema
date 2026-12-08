@@ -1,8 +1,9 @@
-import { CONFERENCIAS, type ProducaoDoProduto, type RegraDoResumo } from "@cicluz/shared";
+import { CONFERENCIAS, type LocaisProducaoResposta, type ProducaoDoProduto, type RegraDoResumo } from "@cicluz/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
 import { EscolhaNaArvore, nosDaArvoreDeLocais, type NoArvore } from "../componentes/Arvore";
 import { Campo } from "../componentes/Campos";
+import { unidadesDoCompras } from "../componentes/unidades";
 import { Tela } from "../moldura/Tela";
 import { LISTA_FABRICADOS } from "../navegacao";
 
@@ -51,10 +52,12 @@ function textoRegra(r: RegraDoResumo) {
 }
 
 async function carregar(): Promise<{ regras: RegraDoResumo[]; op: Opcoes }> {
-  const chaves = ["cicluz-producao-v1", "cicluz-location-tree-v1", "cicluz-compras-v1"].join(",");
-  const [regras, { documentos }] = await Promise.all([
+  const chaves = ["cicluz-location-tree-v1", "cicluz-compras-v1"].join(",");
+  // As cozinhas moram na tabela de MER - Locais de Produção desde 08/12/2026 (antes, no documento da Produção).
+  const [regras, { documentos }, locais] = await Promise.all([
     chamarApi<RegraDoResumo[]>("/fichas/resumo"),
     chamarApi<{ documentos: { chave: string; valor: string }[] }>(`/documentos?chaves=${encodeURIComponent(chaves)}`),
+    chamarApi<LocaisProducaoResposta>("/producao/locais"),
   ]);
   const ler = (k: string): Record<string, unknown> | unknown[] | null => {
     const d = documentos.find((x) => x.chave === k);
@@ -64,25 +67,9 @@ async function carregar(): Promise<{ regras: RegraDoResumo[]; op: Opcoes }> {
       return null;
     }
   };
-  const producao = ler("cicluz-producao-v1") as { locaisProducao?: unknown } | null;
-  const compras = ler("cicluz-compras-v1") as {
-    empresas?: unknown;
-    empresa?: { nomeFantasia?: string; razaoSocial?: string; cnpj?: string };
-  } | null;
   const nos = nosDaArvoreDeLocais(ler("cicluz-location-tree-v1"));
-  const empresas = Array.isArray(compras?.empresas)
-    ? (compras.empresas as { id?: unknown; nomeFantasia?: string; razaoSocial?: string }[]).map((e) => ({
-        id: String(e.id),
-        nome: e.nomeFantasia || e.razaoSocial || "Empresa",
-      }))
-    : compras?.empresa?.cnpj
-      ? [{ id: "emp-matriz", nome: compras.empresa.nomeFantasia || compras.empresa.razaoSocial || "Matriz" }]
-      : [];
-  const cozinhas = (
-    Array.isArray(producao?.locaisProducao)
-      ? (producao.locaisProducao as { id?: unknown; nome?: unknown; ativo?: unknown }[])
-      : []
-  ).map((l) => ({ id: String(l.id), nome: String(l.nome ?? ""), ativo: l.ativo !== false }));
+  const empresas = unidadesDoCompras(ler("cicluz-compras-v1")).map(({ id, nome }) => ({ id, nome }));
+  const cozinhas = locais.locais.map((l) => ({ id: l.id, nome: l.nome, ativo: l.ativo }));
   return { regras, op: { cozinhas, nos, empresas } };
 }
 

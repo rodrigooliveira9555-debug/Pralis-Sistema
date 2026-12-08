@@ -10,6 +10,7 @@ import { EstoquesHorario } from "./paginas/EstoquesHorario";
 import { EstoqueHorarioDia } from "./paginas/EstoqueHorarioDia";
 import { TiposProcesso } from "./paginas/TiposProcesso";
 import { ParametrosCusto } from "./paginas/ParametrosCusto";
+import { LocaisProducao } from "./paginas/LocaisProducao";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -22,6 +23,7 @@ const ROTAS: Record<string, ComponentType> = {
   "estoques-horario": EstoquesHorario,
   "estoque-horario-dia": EstoqueHorarioDia,
   "parametros-custo": ParametrosCusto,
+  "locais-producao": LocaisProducao,
   conplus: Conplus,
 };
 
