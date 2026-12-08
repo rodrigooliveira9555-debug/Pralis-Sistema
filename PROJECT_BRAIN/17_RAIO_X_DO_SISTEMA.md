@@ -266,7 +266,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Cadastros Geral Colaboradores | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` | `dist/job-profiles.js` | Real, sincronizado (`cicluz-job-profiles-v1`) |
 | Cadastros Geral Colaboradores | DES - Organograma | Estrutura da empresa | `config-organograma` → `showConfig('organograma')` → `showOrganogram()` | `dist/organogram.js` | Real, sincronizado (`cicluz-organogram-positions-v1`) |
 | Cadastros Geral Colaboradores | DES - Horário / Escala | Dias de trabalho, horário de cada dia e setor | `jornada-shifts` → `showJornada('shifts')` | `dist/schedules.js` | Real, só no aparelho (`cicluz-jornadas-v1`); o dia a dia calculado vai ao servidor pela Agenda (`agenda/rotina.js`) |
-| Cadastros Geral Colaboradores | DES - Tipos de Ocorrência | Categorias, modelos e regras de suspensão | `occurrence-catalog` → `showOccurrenceCatalog()` | `dist/occurrence-catalog.js` (+ `occurrence-matrix.js`) | Real; `cicluz-ocorrencias-matriz-v1` sincronizado, `cicluz-ocorrencias-catalogo-v1` só no aparelho |
+| Cadastros Geral Colaboradores | DES - Tipos de Ocorrência | Tipo + grupo + categoria + nível + documento, e a escada por reincidência | `occurrence-catalog` → `showOccurrenceCatalog()` | `dist/occurrence-catalog.js` (+ `occurrence-matrix.js`) | Real; `cicluz-ocorrencias-matriz-v1` sincronizado; catálogo e escada no servidor (0053, bloco 08c) |
 | Cadastros Geral Colaboradores | DES - Tipos de Uniforme | Peças, tamanhos, grupos e vínculo com cargo | `uniform-types` → `showUniformTypes()` | `dist/uniform-types.js` (+ `uniforms-data.js`) | Real, sincronizado (`cicluz-uniformes-tipos-v1`) |
 | Estoque | DES - Grupo Despesas | (vazia) | `vz-est-des-grupo-despesas` | — | Vazio |
 | Estoque | DES - Uniformes | Saldo e estoque inicial de cada peça de uniforme | `uniforms-stock` → `showUniforms('stock')` | `dist/uniforms.js` | Real, no servidor desde 07/12/2026 (`/api/dp/uniformes`) |
@@ -665,7 +665,7 @@ Lista fechada (a API recusa outras): `cicluz-financial-hierarchy-v1`, `cicluz-ti
 - **Ficam fora de propósito**: preferências do aparelho (tema, ordem/visibilidade de menus, barra de baixo, busca) e dados com
   dado pessoal de colaborador — `cicluz-cadastro-completo-v1`, `cicluz-ponto-v1`, `cicluz-folha-custos-v1` (LGPD, P-11). Também
   ficam só no aparelho, por não estarem na lista: `cicluz-pessoas-v1`,
-  `cicluz-ocorrencias-catalogo-v1`, `cicluz-jornadas-v1`, `cicluz-documentos-v1`, `cicluz-contratos-v1`, `cicluz-horas-v1`,
+  `cicluz-jornadas-v1`, `cicluz-documentos-v1`, `cicluz-contratos-v1`, `cicluz-horas-v1`,
   `cicluz-referencias-pagamento-v1`, `cicluz-avaliacoes-v1`, `cicluz-horarios-funcionamento-v2`, `cicluz-produtos-resumo-v1`.
 - Limites: 4 MB por documento (`TAMANHO_MAXIMO_DOCUMENTO`), 16 MB por lote (`LIMITE_CORPO_LOTE`), no máximo uma vez cada chave
   por lote, `versaoBase` inteiro ≥ 0 (0 = "acho que não existe").
@@ -1298,7 +1298,7 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 | | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) |
 | | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` |
 | | DES - Horário / Escala | Dias de trabalho, horário de cada dia e setor | `jornada-shifts` → `showJornada('shifts')` |
-| | DES - Tipos de Ocorrência | Categorias, modelos e regras de suspensão | `occurrence-catalog` |
+| | DES - Tipos de Ocorrência | Tipo + grupo + categoria + nível + documento, e a escada por reincidência | `occurrence-catalog` |
 | | DES - Tipos de Uniforme | Peças, tamanhos, grupos e vínculo com cargo | `uniform-types` |
 | **Lançamentos Colaboradores** | DES - Exames Ocupacionais | Guia AcessaMed+ e exames ocupacionais | `exams` → `showExams()` |
 | | DES - Uniformes Entrega (-) Recebimento (+) | Entregas, vendas, devoluções e estoque | `uniforms` |
@@ -1642,8 +1642,8 @@ Tipos fixos: **DECLARAÇÃO** (dados médicos), **FALTA INJUSTIFICADA** (dias), 
 Bloqueios: duplicidade disciplinar (mesmo colaborador + data + subcategoria) — "não se aplica duas penalidades ao mesmo fato"; status tardios exigem ter passado por "Aguardando análise do DP"/"…jurídica" quando exigido.
 **Leitor de atestado** (`occurrence-reader.js`, Tesseract/pdf.js locais): extrai CID, CRM, médico, clínica, data, dias; diálogo "Conferir dados lidos do documento" (data vem desmarcada).
 Até o bloco 08a (08/12/2026) a chave **`cicluz-ocorrencias-v1`** era `{version:1, records:[{id, date, days, collaboratorId, collaboratorName, collaboratorActive, type, matrixCatId, matrixSubId, matrixLabel, subcategoryName, documentName, classification{…}, note, audio, decisions[], categoryId, categoryName, ruleAlerts[], status, reason, communicated, attachmentCount, hasMedical, createdAt, updatedAt, revisions[]}]}`.
-**DES - Tipos de Ocorrência**: Tipo de ocorrência*, Nome da categoria* (ou nova), Subcategoria* (ou nova), Tipo de documento* (categorias de Documentos ou "Sem documento associado"), Situação; "Configurações adicionais": Nível de gravidade (Leve, Moderado, Grave), Período de consulta do histórico (dias), Quantidade de reincidências para alerta, Exige revisão pelo DP, Exige revisão jurídica, Orientação recomendada (≤300); só SUSPENSÃO: Advertência anterior a conferir + Período de referência. "Dias de suspensão permitidos". **Regras Disciplinares**: Categoria*, Quantidade de advertências* (1–10) → avaliar suspensão, Quantidade de suspensões* (1–10) → avaliar justa causa. Chave **`cicluz-ocorrencias-catalogo-v1`** (`categories`, `rules`, `suspensionDays`, `disc`, flags `linked`/`seeded`). Matriz: **`cicluz-ocorrencias-matriz-v1`** (4 categorias seed: Cumprimento de Horários e Disciplina; Apresentação e Higiene Pessoal; Cumprimento de Atividades e Rotinas; Respeito, Comunicação e Relacionamento). Três mecanismos de alerta sobrepostos — todos **só alertam**.
-**Efeitos**: nenhum em ponto, folha, desconto ou desligamento. **Servidor**: `cicluz-ocorrencias-matriz-v1` **sim**; `cicluz-ocorrencias-catalogo-v1` **não**; as ocorrências estão nas tabelas `ocorrencias` e `ocorrencia_situacoes` (bloco 08a, 08/12/2026; ver `04_DADOS_E_CODIGO.md`).
+**DES - Tipos de Ocorrência** (bloco 08c, 08/12/2026): Tipo de ocorrência*, Grupo* (A–E), Nome da categoria* (ou nova), Subcategoria* (ou nova), Tipo de documento* (categorias de Documentos ou "Sem documento associado"), Situação; "Configurações adicionais": Nível (Leve, Médio, Grave; no grupo E, Registro ou Positiva), Exige revisão pelo DP, Exige revisão jurídica, Orientação recomendada (≤1000). Painel recolhível **Escada por reincidência**: por nível, a sequência de medidas (padrão da especificação 2.8), com o período vindo dos Parâmetros do DP. Tabelas `ocorrencia_catalogo` e `ocorrencia_escala` (0053); o que estava em `cicluz-ocorrencias-catalogo-v1` foi ao servidor uma vez (cópia de segurança `cicluz-ocorrencias-catalogo-v1-copia-de-seguranca`). Matriz: **`cicluz-ocorrencias-matriz-v1`** (4 categorias seed: Cumprimento de Horários e Disciplina; Apresentação e Higiene Pessoal; Cumprimento de Atividades e Rotinas; Respeito, Comunicação e Relacionamento). Um só mecanismo: a escada **só sugere** e os avisos (abono, INSS, exame de retorno, imediatidade) **só avisam**.
+**Efeitos**: nenhum em ponto, folha, desconto ou desligamento. **Servidor**: `cicluz-ocorrencias-matriz-v1` **sim**; catálogo e escada **sim** (tabelas `ocorrencia_catalogo` e `ocorrencia_escala`, bloco 08c); as ocorrências estão nas tabelas `ocorrencias` e `ocorrencia_situacoes` (bloco 08a, 08/12/2026; ver `04_DADOS_E_CODIGO.md`).
 
 ### 3.13 Avaliações — `avaliacoes.js` (menu AGENDA)
 Individual / Serviço (Setor*, Colaborador*, "Sortear colaborador"), Equipe › Produto (Setor*, Produto*), Equipe › Ambiente (Setor ou ambiente*), Geral (Empresa*, Setor, Indicador avaliado*, Período início*/fim* DD/MM/AAAA, Valor de referência*, Valor realizado* em centavos → diferença %), Vínculos do setor, Avaliações salvas. Cada item: Conforme / Não conforme / N/A; não conforme abre "O que houve?" e "Observação objetiva" (≤200). Aproveitamento = conformes ÷ (conformes + não conformes). Nenhuma premiação calculada. Colaboradores do setor: `orgUnitIds` **ou** cargo ligado ao setor na Ficha (por nome). Chave **`cicluz-avaliacoes-v1`**; servidor: não.
@@ -1748,7 +1748,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `cicluz-uniformes-tipos-v1` | tipos de uniforme | **sim** (l. 50) |
 | `cicluz-uniformes-v1` | movimentos, compras, estoque, referência por cargo | **não** (fora da lista) |
 | `cicluz-ocorrencias-matriz-v1` | categorias/subcategorias | **sim** (l. 49) |
-| `cicluz-ocorrencias-catalogo-v1` | tipos | **não** (fora da lista; as ocorrências foram ao servidor no bloco 08a) |
+| `cicluz-ocorrencias-catalogo-v1` | tipos | **não** — foi para as tabelas `ocorrencia_catalogo`/`ocorrencia_escala` (bloco 08c); a chave some depois da transferência |
 | `cicluz-avaliacoes-v1` | avaliações | **não** |
 | `cicluz-documentos-v1` + IndexedDB `cicluz-documentos` | documentos e arquivos | **não** |
 | `cicluz-contratos-v1` | contratos e experiência | **não** (fora da lista) |
