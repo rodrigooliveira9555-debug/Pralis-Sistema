@@ -1,4 +1,10 @@
-import { ProdutoRegras, ehFabricado, type ItemDasFichas, type ProdutoResposta } from "@cicluz/shared";
+import {
+  ProdutoRegras,
+  ehFabricado,
+  type ItemDasFichas,
+  type ParametrosProdutos,
+  type ProdutoResposta,
+} from "@cicluz/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
 import { Tela } from "../../moldura/Tela";
@@ -88,6 +94,8 @@ export function ListaProdutos() {
   const [busca, setBusca] = useState("");
   const [mostrar, setMostrar] = useState<Mostrar>(mostrarDaUrl);
   const [fichas, setFichas] = useState<Map<string, ItemDasFichas> | null>(null);
+  // G3.05 (P-72 resposta 11): o arredondamento do preço sugerido da empresa, em centavos (texto do campo).
+  const [arredondamento, setArredondamento] = useState<string>("");
   const [verInativos, setVerInativos] = useState(false);
   const [limite, setLimite] = useState(LOTE);
   const [paginaInativos, setPaginaInativos] = useState<{
@@ -107,6 +115,10 @@ export function ListaProdutos() {
   const aqui = encodeURIComponent(window.location.pathname + window.location.search);
 
   const recarregar = useCallback(async () => {
+    void chamarApi<ParametrosProdutos>("/produtos/parametros")
+      // Não passa por cima do que a pessoa já começou a digitar.
+      .then((p) => setArredondamento((atual) => atual || String(p.arredondamentoPreco)))
+      .catch(() => setArredondamento(""));
     // A situação da Ficha de cada fabricado (Etapa 1 feita? completa?). Sem conexão, segue sem ela.
     void chamarApi<ItemDasFichas[]>("/fichas")
       .then((lista) => setFichas(new Map(lista.map((f) => [f.id, f]))))
@@ -215,6 +227,30 @@ export function ListaProdutos() {
     });
   }
 
+  async function gravarArredondamento() {
+    const v = Math.round(Number(arredondamento.replace(",", ".")));
+    if (!(v >= 1 && v <= 100)) {
+      setAviso({ tipo: "erro", texto: "O arredondamento vai de 1 a 100 centavos (5 = R$ 0,05)." });
+      return;
+    }
+    try {
+      const p = await chamarApi<ParametrosProdutos>("/produtos/parametros", {
+        metodo: "PUT",
+        corpo: { arredondamentoPreco: v },
+      });
+      setArredondamento(String(p.arredondamentoPreco));
+      setAviso({
+        tipo: "ok",
+        texto:
+          p.arredondamentoPreco === 1
+            ? "Preço sugerido arredondado só nos centavos."
+            : `Preço sugerido arredondado para cima em múltiplos de ${p.arredondamentoPreco} centavos (ex.: 7,31 vira ${ProdutoRegras.arredondarPrecoParaCima(7.31, p.arredondamentoPreco).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}).`,
+      });
+    } catch (e) {
+      setAviso({ tipo: "erro", texto: mensagemDe(e) });
+    }
+  }
+
   async function revincular() {
     if (
       !window.confirm(
@@ -312,6 +348,32 @@ export function ListaProdutos() {
               </option>
             ))}
           </select>
+        </label>
+        <label className="campo">
+          <span className="rotulo">Arredondar o preço sugerido para cima em múltiplos de (centavos)</span>
+          <span className="campo-linha">
+            <input
+              inputMode="numeric"
+              value={arredondamento}
+              disabled={!admin || Boolean(semConexao)}
+              onChange={(e) => setArredondamento(e.target.value.replace(/\D/g, "").slice(0, 3))}
+              aria-describedby="arredondamento-dica"
+            />
+            {admin ? (
+              <button
+                type="button"
+                className="botao"
+                disabled={Boolean(semConexao)}
+                onClick={() => void gravarArredondamento()}
+              >
+                Salvar arredondamento
+              </button>
+            ) : null}
+          </span>
+          <small id="arredondamento-dica" className="texto-suave">
+            Vale para o preço calculado (custo + margem) desta empresa. Ex.: 5 faz 7,31 virar 7,35. 1 = só nos centavos.
+            {admin ? "" : " Só o administrador muda."}
+          </small>
         </label>
         <div className="botoes">
           <button
