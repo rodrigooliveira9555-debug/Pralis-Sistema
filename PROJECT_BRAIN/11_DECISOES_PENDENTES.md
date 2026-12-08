@@ -923,6 +923,7 @@ O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) 
 4. se a Produção e o Patrimônio vão para tabelas antes da Ficha (recomendado no relatório da P-72).
 
 **Decidido pelo Zé em 08/12/2026 (telas dele, Mercadorias e Retiradas):** na migração para React, **tela e tabela juntas**. Cada tela vai para React e os dados dela vão do documento para uma tabela própria na mesma entrega, com o SQL mostrado antes e sem apagar o documento. Plano e ordem: `docs/PLANO_MIGRACAO_REACT_ZE.md`.
+- Entrega 1, MER - Parâmetros de Custo (0049): **quem grava os parâmetros é quem edita produtos** (Zé, 08/12/2026). Antes, no documento da Produção, qualquer conta ativa gravava. Valores antigos com mais casas que a coluna (2 em horas e encargos, 4 em kWh e gás) são arredondados na cópia (aprovado com o SQL).
 
 ### P-66 — Abertura: hardware só com o nome, horário em linha própria, 01/12/2026
 **Quem decidiu:** Washington (viu o hardware com a hora na Abertura e o subgrupo sem horário no cadastro); o Rodrigo ainda não confirmou.

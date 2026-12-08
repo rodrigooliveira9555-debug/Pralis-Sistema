@@ -55,6 +55,17 @@ O documento já está no servidor, então a migration copia de lá para a tabela
 
 A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O Mapa e o Relatório (9 e 10) leem os pedidos e as ordens, então só migram depois que esses dados estiverem na tabela.
 
+## Andamento
+- **Entrega 1, MER - Parâmetros de Custo (08/12/2026; ramo `feat/react-parametros-custo`, migration 0049, SQL aprovado pelo Zé):**
+  - tela `/novo/parametros-custo`;
+  - tabela `producao_parametros_custo`, uma linha por empresa, que na primeira leitura copia uma vez de `cicluz-producao-v1 › parametros`;
+  - quem vê: quem vê produtos ou a produção; quem grava: quem edita produtos (Zé, 08/12);
+  - a Produção do site lê pelo `producao/parametros-custo-api.js`;
+  - a tela antiga saiu;
+  - a Agenda conta a ação ao salvar.
+  - **Corrigido junto:** o "Voltar" das telas novas abertas por cartão (Produtos, Produção do Produto, Estoques de Horário, Estoque de Horário do Dia, Parâmetros) voltava para a própria tela, num vai e volta. Agora volta aos cartões do grupo (`CicluzComprasUI.abrirTelaNova`).
+- **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
+
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.
 - **Aparelho sem internet:** a fila de envio de hoje (sincronização) vale só para documentos. Uma tela em tabela precisa de uma fila própria, como a do Patrimônio e a do Estoque de Horário do Dia.
