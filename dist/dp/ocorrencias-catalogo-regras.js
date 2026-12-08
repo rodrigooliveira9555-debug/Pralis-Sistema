@@ -45,7 +45,9 @@ var regras = (() => {
     PASSOS_MAX: () => PASSOS_MAX,
     RETORNO_DIAS: () => RETORNO_DIAS,
     TIPOS_GRUPO_E: () => TIPOS_GRUPO_E,
+    TIPOS_SO_GRUPO_E: () => TIPOS_SO_GRUPO_E,
     avisoAbono: () => avisoAbono,
+    avisoAusenciaDeDireito: () => avisoAusenciaDeDireito,
     avisoImediatidade: () => avisoImediatidade,
     avisoInss: () => avisoInss,
     avisoRetorno: () => avisoRetorno,
@@ -63,16 +65,36 @@ var regras = (() => {
   });
 
   // servidor/shared/src/dp/ocorrencias-regras.ts
-  var TIPOS = ["declaracao", "falta_injustificada", "falta_justificada", "advertencia", "suspensao", "justa_causa"];
+  var TIPOS = [
+    "declaracao",
+    "falta_injustificada",
+    "falta_justificada",
+    "advertencia",
+    "suspensao",
+    "justa_causa",
+    "ferias",
+    "afastamento",
+    "retorno_afastamento",
+    "licenca",
+    "falta_legal",
+    "reconhecimento"
+  ];
   var TIPO_ROTULO = {
     declaracao: "DECLARAÇÃO",
     falta_injustificada: "FALTA INJUSTIFICADA",
     falta_justificada: "FALTA JUSTIFICADA",
     advertencia: "ADVERTÊNCIA",
     suspensao: "SUSPENSÃO",
-    justa_causa: "JUSTA CAUSA"
+    justa_causa: "JUSTA CAUSA",
+    ferias: "FÉRIAS",
+    afastamento: "AFASTAMENTO",
+    retorno_afastamento: "RETORNO DE AFASTAMENTO",
+    licenca: "LICENÇA",
+    falta_legal: "FALTA LEGAL",
+    reconhecimento: "RECONHECIMENTO"
   };
   var DISCIPLINARES = ["advertencia", "suspensao", "justa_causa"];
+  var AUSENCIAS_DE_DIREITO = ["ferias", "afastamento", "licenca"];
   var ROTULO_DISCIPLINAR = {
     rascunho: "Rascunho",
     registrado: "Registrado",
@@ -118,7 +140,16 @@ var regras = (() => {
   };
   var NIVEIS_COM_PUNICAO = ["leve", "medio", "grave"];
   var NIVEIS_SEM_PUNICAO = ["registro", "positiva"];
-  var TIPOS_GRUPO_E = ["declaracao", "falta_justificada"];
+  var TIPOS_SO_GRUPO_E = [
+    "ferias",
+    "afastamento",
+    "retorno_afastamento",
+    "licenca",
+    "falta_legal",
+    "reconhecimento"
+  ];
+  var TIPOS_GRUPO_E = ["declaracao", "falta_justificada", ...TIPOS_SO_GRUPO_E];
+  var nomesDosTipos = (tipos) => tipos.map((t) => TIPO_ROTULO[t].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " e $1");
   var ehNivelComPunicao = (n) => !!n && NIVEIS_COM_PUNICAO.includes(n);
   var MEDIDAS = ["comunicado", "advertencia", "suspensao", "suspensao_ou_justa_causa", "justa_causa"];
   var MEDIDA_ROTULO = {
@@ -174,11 +205,14 @@ var regras = (() => {
     if (l.nivel !== null && !NIVEIS.includes(l.nivel)) erros.push("Nível desconhecido.");
     if (l.grupo === "E") {
       if (!TIPOS_GRUPO_E.includes(l.tipo)) {
-        erros.push("O grupo E é de registros sem punição: só declaração e falta justificada.");
+        erros.push(`O grupo E é de registros sem punição: só ${nomesDosTipos(TIPOS_GRUPO_E)}.`);
       }
       if (l.nivel !== null && !NIVEIS_SEM_PUNICAO.includes(l.nivel)) erros.push("No grupo E o nível é Registro ou Positiva.");
-    } else if (l.nivel !== null && !ehNivelComPunicao(l.nivel)) {
-      erros.push("Nos grupos A a D o nível é Leve, Médio ou Grave.");
+    } else {
+      if (TIPOS_SO_GRUPO_E.includes(l.tipo)) {
+        erros.push(`${nomesDosTipos(TIPOS_SO_GRUPO_E).replace(/^./, (c) => c.toUpperCase())} ficam só no grupo E.`);
+      }
+      if (l.nivel !== null && !ehNivelComPunicao(l.nivel)) erros.push("Nos grupos A a D o nível é Leve, Médio ou Grave.");
     }
     if ((l.orientacao ?? "").length > ORIENTACAO_MAX) erros.push(`Orientação até ${ORIENTACAO_MAX} caracteres.`);
     return erros;
@@ -242,8 +276,22 @@ var regras = (() => {
   }
   var RETORNO_DIAS = 30;
   function avisoRetorno(atual) {
-    if (atual.tipo !== "falta_justificada" || !atual.dias || atual.dias < RETORNO_DIAS) return null;
+    if (atual.tipo === "retorno_afastamento") {
+      return `Retorno de afastamento: se o afastamento foi de ${RETORNO_DIAS} dias ou mais, o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
+    }
+    if (!["falta_justificada", "afastamento"].includes(atual.tipo) || !atual.dias || atual.dias < RETORNO_DIAS) return null;
     return `Afastamento de ${atual.dias} dias: o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
+  }
+  var AUSENCIA_LANCADA = { ferias: "férias lançadas", licenca: "licença lançada", afastamento: "afastamento lançado" };
+  function avisoAusenciaDeDireito(lista, atual) {
+    if (atual.tipo !== "falta_injustificada" && !ehDisciplinar(atual.tipo)) return null;
+    const ausencia = lista.find(
+      (x) => x.id !== atual.id && AUSENCIAS_DE_DIREITO.includes(x.tipo) && x.situacao !== "cancelado" && !!x.dias && cobre(x, atual.data)
+    );
+    if (!ausencia) return null;
+    const qual = AUSENCIA_LANCADA[ausencia.tipo] ?? "afastamento lançado";
+    const n = ausencia.dias ?? 1;
+    return `Neste dia a pessoa tem ${qual} (${n} ${n === 1 ? "dia" : "dias"} desde ${ausencia.data.split("-").reverse().join("/")}): confira antes de lançar falta ou medida.`;
   }
   function avisoAbono(lista, atual) {
     const coberto = atestados(lista, atual.id).some((x) => cobre(x, atual.data));
@@ -262,6 +310,7 @@ var regras = (() => {
   }
   var avisos = (lista, atual, hoje, limiteImediatidade) => [
     avisoAbono(lista, atual),
+    avisoAusenciaDeDireito(lista, atual),
     avisoInss(lista, atual),
     avisoRetorno(atual),
     avisoImediatidade(atual, hoje, limiteImediatidade)

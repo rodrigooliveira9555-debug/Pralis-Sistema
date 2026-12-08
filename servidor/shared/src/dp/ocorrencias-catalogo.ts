@@ -3,7 +3,7 @@
 // Decisões do Marco (08/12/2026): grupos A–E e níveis da especificação do Rodrigo (2.8, "Moderado" virou "Médio"); a escada da
 // especificação substitui a regra por categoria; o período da reincidência é o dos Parâmetros do DP que já existiam
 // (reincidencia_*_meses). NADA é aplicado automaticamente: a escada e os avisos só SUGEREM; quem decide é o gestor/DP.
-import { ehDisciplinar, type Tipo } from "./ocorrencias-regras.ts";
+import { AUSENCIAS_DE_DIREITO, ehDisciplinar, TIPO_ROTULO, type Tipo } from "./ocorrencias-regras.ts";
 
 export const GRUPOS = ["A", "B", "C", "D", "E"] as const;
 export type Grupo = (typeof GRUPOS)[number];
@@ -27,8 +27,21 @@ export const NIVEL_ROTULO: Record<Nivel, string> = {
 export const NIVEIS_COM_PUNICAO = ["leve", "medio", "grave"] as const;
 export type NivelPunicao = (typeof NIVEIS_COM_PUNICAO)[number];
 export const NIVEIS_SEM_PUNICAO: readonly Nivel[] = ["registro", "positiva"];
-// Grupo E (registros sem punição) nunca é medida. Os tipos novos do grupo E (férias, afastamento, licença…) vêm no 08d.
-export const TIPOS_GRUPO_E: readonly Tipo[] = ["declaracao", "falta_justificada"];
+// Grupo E (registros sem punição) nunca é medida. 08d (0054): os tipos novos do grupo E só existem nele.
+export const TIPOS_SO_GRUPO_E: readonly Tipo[] = [
+  "ferias",
+  "afastamento",
+  "retorno_afastamento",
+  "licenca",
+  "falta_legal",
+  "reconhecimento"
+];
+export const TIPOS_GRUPO_E: readonly Tipo[] = ["declaracao", "falta_justificada", ...TIPOS_SO_GRUPO_E];
+const nomesDosTipos = (tipos: readonly Tipo[]) =>
+  tipos
+    .map((t) => TIPO_ROTULO[t].toLowerCase())
+    .join(", ")
+    .replace(/, ([^,]*)$/, " e $1");
 export const ehNivelComPunicao = (n: string | null): n is NivelPunicao =>
   !!n && (NIVEIS_COM_PUNICAO as readonly string[]).includes(n);
 
@@ -110,11 +123,14 @@ export function errosDaLinha(l: LinhaCatalogo): string[] {
   if (l.nivel !== null && !(NIVEIS as readonly string[]).includes(l.nivel)) erros.push("Nível desconhecido.");
   if (l.grupo === "E") {
     if (!(TIPOS_GRUPO_E as readonly string[]).includes(l.tipo)) {
-      erros.push("O grupo E é de registros sem punição: só declaração e falta justificada.");
+      erros.push(`O grupo E é de registros sem punição: só ${nomesDosTipos(TIPOS_GRUPO_E)}.`);
     }
     if (l.nivel !== null && !NIVEIS_SEM_PUNICAO.includes(l.nivel as Nivel)) erros.push("No grupo E o nível é Registro ou Positiva.");
-  } else if (l.nivel !== null && !ehNivelComPunicao(l.nivel)) {
-    erros.push("Nos grupos A a D o nível é Leve, Médio ou Grave.");
+  } else {
+    if ((TIPOS_SO_GRUPO_E as readonly string[]).includes(l.tipo)) {
+      erros.push(`${nomesDosTipos(TIPOS_SO_GRUPO_E).replace(/^./, (c) => c.toUpperCase())} ficam só no grupo E.`);
+    }
+    if (l.nivel !== null && !ehNivelComPunicao(l.nivel)) erros.push("Nos grupos A a D o nível é Leve, Médio ou Grave.");
   }
   if ((l.orientacao ?? "").length > ORIENTACAO_MAX) erros.push(`Orientação até ${ORIENTACAO_MAX} caracteres.`);
   return erros;
@@ -222,8 +238,29 @@ export function avisoInss(lista: readonly DaPessoa[], atual: DaPessoa): string |
 
 export const RETORNO_DIAS = 30;
 export function avisoRetorno(atual: DaPessoa): string | null {
-  if (atual.tipo !== "falta_justificada" || !atual.dias || atual.dias < RETORNO_DIAS) return null;
+  if (atual.tipo === "retorno_afastamento") {
+    return `Retorno de afastamento: se o afastamento foi de ${RETORNO_DIAS} dias ou mais, o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
+  }
+  if (!["falta_justificada", "afastamento"].includes(atual.tipo) || !atual.dias || atual.dias < RETORNO_DIAS) return null;
   return `Afastamento de ${atual.dias} dias: o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
+}
+
+// 08d: falta ou medida num dia em que a pessoa estava de férias, de licença ou afastada.
+const AUSENCIA_LANCADA = { ferias: "férias lançadas", licenca: "licença lançada", afastamento: "afastamento lançado" };
+export function avisoAusenciaDeDireito(lista: readonly DaPessoa[], atual: DaPessoa): string | null {
+  if (atual.tipo !== "falta_injustificada" && !ehDisciplinar(atual.tipo)) return null;
+  const ausencia = lista.find(
+    (x) =>
+      x.id !== atual.id &&
+      (AUSENCIAS_DE_DIREITO as readonly string[]).includes(x.tipo) &&
+      x.situacao !== "cancelado" &&
+      !!x.dias &&
+      cobre(x, atual.data)
+  );
+  if (!ausencia) return null;
+  const qual = (AUSENCIA_LANCADA as Record<string, string>)[ausencia.tipo] ?? "afastamento lançado";
+  const n = ausencia.dias ?? 1;
+  return `Neste dia a pessoa tem ${qual} (${n} ${n === 1 ? "dia" : "dias"} desde ${ausencia.data.split("-").reverse().join("/")}): confira antes de lançar falta ou medida.`;
 }
 
 // O atestado abona a falta; a medida disciplinar só cabe pela falta de aviso.
@@ -249,6 +286,7 @@ export function avisoImediatidade(atual: DaPessoa, hoje: string, limiteDias: num
 export const avisos = (lista: readonly DaPessoa[], atual: DaPessoa, hoje: string, limiteImediatidade: number) =>
   [
     avisoAbono(lista, atual),
+    avisoAusenciaDeDireito(lista, atual),
     avisoInss(lista, atual),
     avisoRetorno(atual),
     avisoImediatidade(atual, hoje, limiteImediatidade)

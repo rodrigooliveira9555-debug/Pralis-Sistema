@@ -73,7 +73,7 @@ function montar(){if(montado)return true;const P=window.CicluzTransferencias?.pe
  lCat=linhaDe('Nome da categoria *',fCat);lCatNew=linhaDe('Nome da nova categoria *',fCatNew);lSub=linhaDe('Subcategoria *',fSub);lSubNew=linhaDe('Nome da nova subcategoria *',fSubNew);
  lSit=linha('Situação do cadastro');lDP=linha('Exige revisão pelo DP');lLegal=linha('Exige revisão jurídica');
  const secConfig=secao('Configurações adicionais',quadro(linhaDe('Nível',mNivel),lDP,lLegal,linhaDe('Orientação recomendada',mGuide)),el('p','profiles-note','Leve, Médio e Grave escolhem a escada por reincidência (só sugere a próxima medida). Registro e Positiva são do grupo E, sem punição. Nada aqui define prazo jurídico.'));
- form.append(secao('Dados do tipo de ocorrência',quadro(linhaDe('Tipo de ocorrência *',fType),linhaDe('Grupo *',fGrupo),lCat,lSub,linhaDe('Tipo de documento *',fDoc),lSit),el('p','profiles-note','Cadastro inativo continua guardado. O grupo E (registros sem punição) só aceita declaração e falta justificada.')),secConfig,fe,act);
+ form.append(secao('Dados do tipo de ocorrência',quadro(linhaDe('Tipo de ocorrência *',fType),linhaDe('Grupo *',fGrupo),lCat,lSub,linhaDe('Tipo de documento *',fDoc),lSit),el('p','profiles-note','Cadastro inativo continua guardado. O grupo E (registros sem punição) aceita declaração, falta justificada, férias, afastamento, retorno de afastamento, licença, falta legal e reconhecimento; os seis últimos só existem nele.')),secConfig,fe,act);
  window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(form);montado=true;return true}
 body.append(form);
 
@@ -88,8 +88,9 @@ function fillSubSel(cur){const c=MX()?.catById(fCat.value);fSub.replaceChildren(
  if(c){const own=cur&&!c.subs.some(s=>s.id===cur&&s.active)&&c.subs.find(s=>s.id===cur);for(const s of [...c.subs.filter(x=>x.active),...(own?[own]:[])])fSub.add(new Option(s.name+(s.active?'':' (inativa)'),s.id))}
  if(c||fCat.value===NEW)fSub.add(new Option('+ Cadastrar nova subcategoria',NEW));fSub.value=[...fSub.options].some(o=>o.value===cur)?cur:(fCat.value===NEW?NEW:'');mostra(lSubNew,lSub,fSub.value===NEW)}
 function fillDocSel(cur){fDoc.replaceChildren(new Option('Selecione o documento',''));for(const d of docs())fDoc.add(new Option(d.name,d.id));fDoc.add(new Option('Sem documento associado (anexar o assinado)','none'));fDoc.value=[...fDoc.options].some(o=>o.value===cur)?cur:''}
-/* Grupo sugerido (só preenche se estiver vazio): as 4 categorias da matriz viram A–D; declaração e falta justificada, E. */
-function sugerirGrupo(){if(fGrupo.value)return;const t=RG().tipoDoRotulo(fType.value),c=MX()?.catById(fCat.value),g=t&&K().grupoSugerido(t,c?c.name:'');if(g){fGrupo.value=g;fillNivelSel('')}}
+/* Grupo sugerido (só preenche se estiver vazio): as 4 categorias da matriz viram A–D; declaração e falta justificada, E. Os tipos que só
+   existem no grupo E (bloco 08d: férias, afastamento, retorno, licença, falta legal, reconhecimento) passam o grupo para E. */
+function sugerirGrupo(){const t=RG().tipoDoRotulo(fType.value);if(t&&K().TIPOS_SO_GRUPO_E.includes(t)&&fGrupo.value!=='E'){fGrupo.value='E';fillNivelSel('');return}if(fGrupo.value)return;const c=MX()?.catById(fCat.value),g=t&&K().grupoSugerido(t,c?c.name:'');if(g){fGrupo.value=g;fillNivelSel('')}}
 fCat.addEventListener('change',()=>{mostra(lCatNew,lCat,fCat.value===NEW);fillSubSel('');sugerirGrupo()});fSub.addEventListener('change',()=>{mostra(lSubNew,lSub,fSub.value===NEW)});
 fType.addEventListener('change',sugerirGrupo);fGrupo.addEventListener('change',()=>fillNivelSel(mNivel.value));
 
