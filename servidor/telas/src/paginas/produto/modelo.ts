@@ -5,6 +5,8 @@ import {
   ehFabricado,
   ehLocalDeVenda,
   ehVendido,
+  unidadeDeEstoque,
+  type ParametrosProdutos,
   type ProdutoResposta,
 } from "@cicluz/shared";
 import { chamarApi } from "../../api/cliente";
@@ -26,7 +28,8 @@ export const DICAS = {
   cDe: 'C/ = "com" (caixa com 12). DE = "de" (saco de 25 kg).',
   qtd: "Quantas unidades/medidas vêm na embalagem de compra.",
   medidaCompra: "Unidade da embalagem de compra (UN, KG, LT).",
-  aproximado: 'Aproximado escreve "aproximadamente" na frase. Use para peso variável, como caixa de queijo.',
+  aproximado:
+    'Peso variável (P-76): a frase do pedido diz "aproximadamente" e o peso real entra na conferência do recebimento. Ex.: caixa de queijo. A balança (TNP) é outra pergunta.',
   grupo: "Grupo de mercadorias. Define a regra fiscal e a margem padrão.",
   setorEstoque: "Onde o produto fica armazenado.",
   estoqueMin: "Quantidade mínima desejada no estoque.",
@@ -113,6 +116,8 @@ export type Opcoes = {
   catalogo: ProdutoResposta[];
   saldo: (produtoId: string) => number;
   historicoAntigo: (produtoId: string) => HistoricoNome[];
+  /** G3.05: o arredondamento do preço sugerido da empresa, em centavos (1 = só nos centavos). */
+  arredondamentoPreco: number;
 };
 
 type Documento = { chave: string; valor: string };
@@ -147,12 +152,13 @@ function nosDaArvore(valor: unknown): NoLocal[] {
 
 export async function carregarOpcoes(): Promise<Opcoes> {
   const chaves = ["cicluz-financial-hierarchy-v1", "cicluz-location-tree-v1", "cicluz-compras-v1"].join(",");
-  const [{ documentos }, patrimonio, resumo] = await Promise.all([
+  const [{ documentos }, patrimonio, resumo, parametros] = await Promise.all([
     chamarApi<{ documentos: Documento[] }>(`/documentos?chaves=${encodeURIComponent(chaves)}`),
     chamarApi<{
       bens: { id: string; nome: string; numero: string | null; situacao: string; dados: Record<string, unknown> }[];
     }>("/patrimonio/resumo").catch(() => ({ bens: [] })),
     chamarApi<{ produtos: ProdutoResposta[] }>("/produtos/resumo"),
+    chamarApi<ParametrosProdutos>("/produtos/parametros").catch(() => ({ arredondamentoPreco: 1 })),
   ]);
   const hierarquia = ler(documentos, "cicluz-financial-hierarchy-v1") as {
     mercadorias?: unknown;
@@ -210,6 +216,7 @@ export async function carregarOpcoes(): Promise<Opcoes> {
     catalogo: resumo.produtos,
     saldo: (id) => estados.get(id) ?? 0,
     historicoAntigo: (id) => historico.filter((h) => h.produtoId === id),
+    arredondamentoPreco: parametros.arredondamentoPreco,
   };
 }
 
@@ -242,6 +249,11 @@ export type Rascunho = {
   aproximado: boolean;
   conversoes: Conversao[];
   tipo: "revenda" | "transformacao";
+  // P-76 (G2.01 a G2.03 e G2.08): o que o produto é (pode ser mais de um) e se é transferível.
+  vendido: boolean;
+  insumo: boolean;
+  materialUso: boolean;
+  transferivel: boolean;
   grupoId: string;
   subgrupoId: string;
   precisao: string;
@@ -297,6 +309,10 @@ export function vazio(op: Opcoes): Rascunho {
     aproximado: false,
     conversoes: [],
     tipo: "revenda",
+    vendido: true,
+    insumo: false,
+    materialUso: false,
+    transferivel: false,
     grupoId: "",
     subgrupoId: "",
     precisao: "EXATOS",
@@ -356,6 +372,10 @@ export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
       unidadesIndividuais: texto(c["unidadesIndividuais"]),
     })),
     tipo: p.tipo,
+    vendido: p.vendido,
+    insumo: p.insumo,
+    materialUso: p.materialUso,
+    transferivel: p.transferivel,
     grupoId: texto(p.grupoId),
     subgrupoId: texto(p.subgrupoId),
     precisao: texto(t["precisao"] || "EXATOS"),
@@ -431,6 +451,7 @@ export function precoCalculado(op: Opcoes, r: Rascunho) {
     margemGrupo: margemDoGrupo(op, r) ?? 0,
     precoManual: lerMoeda(r.pontual) ?? 0,
     temProduto: Boolean(r.nome.trim()),
+    passoCentavos: op.arredondamentoPreco,
   });
 }
 export const fiscaisDigitados = (r: Rascunho) =>
@@ -579,7 +600,8 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     fiscal,
     nomeExibicao: nomeFinalDe(r),
   };
-  if (!p) dados = { ...dados, unidade: r.medidaCompra || r.medida || "UN", criadoEm: new Date().toISOString() };
+  // P-76: a unidade de estoque é UN, KG ou LT (o conteúdo, ex.: 350 ML, fica na quantidade individual).
+  if (!p) dados = { ...dados, unidade: unidadeDeEstoque(r.medidaCompra, r.medida), criadoEm: new Date().toISOString() };
   let c: Record<string, unknown> = ProdutoRegras.normalizarTextosProduto<Record<string, unknown>>({
     nomeCatalogo: r.nome.trim(),
     descricao,
@@ -639,6 +661,9 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     locaisVendaIds: classe.vendido ? r.locaisVendaIds : [],
     setorResponsavelId: p?.setorResponsavelId ?? null,
     cargoResponsavelId: p?.cargoResponsavelId ?? null,
+    // P-76: no fabricado, vendido e insumo saem da Ficha (final ou base); aqui só o transferível.
+    ...(classe.fabricado ? {} : { vendido: r.vendido, insumo: r.insumo, materialUso: r.materialUso }),
+    transferivel: r.transferivel,
     ...(p ? { versao: p.versao } : {}),
   };
 }

@@ -9,9 +9,12 @@ export const empresas = pgTable("empresas", {
   // Quando o administrador enviou os dados do aparelho escolhido (importação inicial). Enquanto for
   // nulo, nenhum aparelho grava: é o que impede o seed de um navegador qualquer virar a versão 1.
   dadosImportadosEm: timestamp("dados_importados_em", { withTimezone: true }),
+  // P-72 resposta 11 / P-76 (G3.05): o preço sugerido arredonda PARA CIMA em múltiplos deste valor, em centavos (5 → 7,31 vira 7,35).
+  // 1 = só nos centavos. Vale por empresa; muda no cabeçalho de MER - Produtos, ao lado de "Preços por canal".
+  arredondamentoPreco: integer("arredondamento_preco").notNull().default(1),
   criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
   atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
-});
+}, (t) => [check("empresas_arredondamento_preco_check", sql`${t.arredondamentoPreco} between 1 and 100`)]);
 
 // Quem entra no sistema e em qual empresa. Um usuário pertence a UMA empresa nesta primeira
 // versão; multiempresa por usuário fica para quando houver a tela de troca de empresa.

@@ -542,7 +542,10 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                   id={p.id}
                   valor={c.unidade}
                   vazio="Unidade"
-                  opcoes={op.unidades.concat(c.unidade && !op.unidades.includes(c.unidade) ? [c.unidade] : [])}
+                  // P-72 resposta 5 / P-76: dúzia e milheiro saíram (a conversão que já tinha continua aparecendo).
+                  opcoes={op.unidades
+                    .filter((u) => (u !== "DZ" && u !== "MI") || u === c.unidade)
+                    .concat(c.unidade && !op.unidades.includes(c.unidade) ? [c.unidade] : [])}
                   aoMudar={(v) =>
                     mudar(
                       "conversoes",
@@ -646,6 +649,34 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
 
   const producao = (
     <>
+      <Secao titulo="O que é este produto?" sub="Pode marcar mais de um">
+        {classe.fabricado ? (
+          <p className="texto-suave">
+            {rasc.insumo
+              ? "Insumo: produto base, entra em outros produtos (pela Ficha do Produto)."
+              : "Vendido: produto final (pela Ficha do Produto)."}
+          </p>
+        ) : (
+          <>
+            <Interruptor rotulo="Vendido na loja?" ligado={rasc.vendido} aoMudar={(v) => mudar("vendido", v)} />
+            <Interruptor
+              rotulo="Insumo (entra na produção de outros produtos)?"
+              ligado={rasc.insumo}
+              aoMudar={(v) => mudar("insumo", v)}
+            />
+            <Interruptor
+              rotulo="Embalagem ou material de uso?"
+              ligado={rasc.materialUso}
+              aoMudar={(v) => mudar("materialUso", v)}
+            />
+          </>
+        )}
+        <Interruptor
+          rotulo="Transferível entre unidades?"
+          ligado={rasc.transferivel}
+          aoMudar={(v) => mudar("transferivel", v)}
+        />
+      </Secao>
       <Secao titulo="Revenda ou transformação" sub="Classificação e operação do produto">
         <Campo rotulo="Tipo">
           {(p) => (
@@ -1188,6 +1219,13 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     [
       ETAPAS[1],
       [
+        [
+          "O que é",
+          [rasc.vendido && "Vendido", rasc.insumo && "Insumo", rasc.materialUso && "Embalagem ou material de uso"]
+            .filter(Boolean)
+            .join(", ") || "Nada marcado",
+        ],
+        ["Transferível", rasc.transferivel ? "Sim" : "Não"],
         ["Tipo", rasc.tipo === "transformacao" ? "Transformação" : "Revenda"],
         ["Grupo de mercadorias", nosGrupo.find((n) => n.id === valorGrupo)?.caminho.join(" › ") ?? ""],
         ...(rasc.tipo === "transformacao"

@@ -14,6 +14,7 @@ export const PERMISSAO_EDITAR_PRODUTOS: ChavePermissao[] = ["compras_solicitar",
 /* ---------- Normalização e casamento por nome ----------
    Fonte única em produto/importacao.ts (sem zod): o servidor, a tela nova e a cópia gerada do site usam as mesmas funções. */
 import { limparNome } from "./produto/importacao.ts";
+export { UNIDADES_DE_ESTOQUE, unidadeDeEstoque } from "./produto/importacao.ts";
 export { limparNome, separarGrupo, casarGrupo, casarLocal, type GrupoParaCasar, type LocalParaCasar } from "./produto/importacao.ts";
 
 /* ---------- Contrato ---------- */
@@ -54,6 +55,12 @@ const camposProduto = {
   // Ponto de vínculo do responsável (P-72, resposta 9); o módulo Gestão de Pessoas ainda não existe.
   setorResponsavelId: opcional(texto(80)),
   cargoResponsavelId: opcional(texto(80)),
+  // P-76 (seção 9, G2.01 a G2.03 e G2.08): o que o produto é (pode ser mais de um) e se é transferível. Sem o campo, fica como está
+  // (no produto novo, a regra de marcacoesPadrao).
+  vendido: z.boolean().optional(),
+  insumo: z.boolean().optional(),
+  materialUso: z.boolean().optional(),
+  transferivel: z.boolean().optional(),
   // Locais de venda (passo 6, 0027): ids dos balcões e vitrines do Patrimônio, em ordem. Sem o campo, os que estão ficam.
   locaisVendaIds: z
     .array(texto(80).min(1))
@@ -114,6 +121,10 @@ export const listarProdutosSchema = z.object({
 });
 export type FiltroProdutos = z.infer<typeof listarProdutosSchema>;
 
+/** G3.05 (P-72 resposta 11): o arredondamento do preço sugerido, por empresa, em centavos (1 = só nos centavos; 5 = R$ 0,05). */
+export const parametrosProdutosSchema = z.object({ arredondamentoPreco: z.number().int().min(1, "De 1 a 100 centavos").max(100, "De 1 a 100 centavos") });
+export type ParametrosProdutos = z.infer<typeof parametrosProdutosSchema>;
+
 export type ProdutoResposta = {
   id: string;
   codigoInterno: string;
@@ -142,6 +153,10 @@ export type ProdutoResposta = {
   situacaoFicha: "pendente" | "completa" | null;
   setorResponsavelId: string | null;
   cargoResponsavelId: string | null;
+  vendido: boolean;
+  insumo: boolean;
+  materialUso: boolean;
+  transferivel: boolean;
   // Fora da regra (P-72, resposta 6): nada trava agora; a lista mostra o alerta até alguém editar e corrigir.
   nomeComNumero: boolean;
   barrasRepetido: boolean;
@@ -150,6 +165,18 @@ export type ProdutoResposta = {
   // Só na resposta de criar e editar: quantos compromissos a promoção agendada deixou na Agenda e o que a Agenda recusou.
   agenda?: { total: number; falhas: string[] };
 };
+
+/**
+ * P-76 (Zé, 07/12/2026: "pela origem e pelo uso"), a mesma regra da migration 0046: vendido = o fabricado final e o comprado com preço de
+ * venda; insumo = o fabricado base. Embalagem ou material de uso só quem marcar. Vale para o produto novo que não diz o que é.
+ */
+export function marcacoesPadrao(p: { origem: string; papelProducao: string | null; precoVenda: unknown }): { vendido: boolean; insumo: boolean } {
+  const fabricado = p.origem === "fabricado";
+  return {
+    vendido: fabricado ? p.papelProducao === "final" : (Number(p.precoVenda) || 0) > 0,
+    insumo: fabricado && p.papelProducao === "base"
+  };
+}
 
 /* ---------- Origem do produto: comprado ou fabricado (Ficha do Produto, passo 3) ---------- */
 export type OrigemProduto = "comprado" | "fabricado";
