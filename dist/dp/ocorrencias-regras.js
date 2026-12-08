@@ -33,6 +33,8 @@ var regras = (() => {
     DIAS_MAX: () => DIAS_MAX,
     DISCIPLINARES: () => DISCIPLINARES,
     FINAIS: () => FINAIS,
+    FORMALIZADAS_PELO_DP: () => FORMALIZADAS_PELO_DP,
+    MENSAGEM_SO_DP: () => MENSAGEM_SO_DP,
     ROTULO_DISCIPLINAR: () => ROTULO_DISCIPLINAR,
     ROTULO_SIMPLES: () => ROTULO_SIMPLES,
     SITUACOES: () => SITUACOES,
@@ -41,6 +43,7 @@ var regras = (() => {
     TIPOS: () => TIPOS,
     TIPO_ROTULO: () => TIPO_ROTULO,
     ehDisciplinar: () => ehDisciplinar,
+    ehFormalizacaoDoDp: () => ehFormalizacaoDoDp,
     errosDaOcorrencia: () => errosDaOcorrencia,
     errosDaSituacao: () => errosDaSituacao,
     errosDoRegistro: () => errosDoRegistro,
@@ -98,6 +101,9 @@ var regras = (() => {
     "nao_justificada"
   ];
   var FINAIS = ["aprovado", "documento_emitido", "aguardando_ciencia", "concluido"];
+  var FORMALIZADAS_PELO_DP = ["suspensao", "justa_causa"];
+  var ehFormalizacaoDoDp = (tipo, situacao) => FORMALIZADAS_PELO_DP.includes(tipo) && FINAIS.includes(situacao);
+  var MENSAGEM_SO_DP = 'Suspensão e justa causa, da formalização em diante, são do DP: peça a permissão "Formalizar suspensão e justa causa" em Configurações › Usuários.';
   var DIAS_MAX = 366;
   var SUSPENSAO_MAX = 30;
   var TEXTO_MAX = 1e3;

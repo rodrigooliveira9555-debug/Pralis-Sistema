@@ -54,6 +54,14 @@ export const SITUACOES = [
 export type Situacao = (typeof SITUACOES)[number];
 // Formalização: antes dela, a medida passa pelo DP e, quando exigido, pelo jurídico (revisão humana obrigatória).
 export const FINAIS: readonly Situacao[] = ["aprovado", "documento_emitido", "aguardando_ciencia", "concluido"];
+// Decisão do Marco (08/12/2026): suspensão e justa causa, da formalização em diante, são sempre do DP. Quem formaliza é quem tem a
+// permissão "Formalizar suspensão e justa causa" (dp_ocorrencias_confirmar); vale para levar a medida a uma situação de formalização e
+// para mexer (editar ou cancelar) na medida já formalizada.
+export const FORMALIZADAS_PELO_DP: readonly Tipo[] = ["suspensao", "justa_causa"];
+export const ehFormalizacaoDoDp = (tipo: string, situacao: string) =>
+  (FORMALIZADAS_PELO_DP as readonly string[]).includes(tipo) && (FINAIS as readonly string[]).includes(situacao);
+export const MENSAGEM_SO_DP =
+  'Suspensão e justa causa, da formalização em diante, são do DP: peça a permissão "Formalizar suspensão e justa causa" em Configurações › Usuários.';
 
 export const DIAS_MAX = 366;
 export const SUSPENSAO_MAX = 30;

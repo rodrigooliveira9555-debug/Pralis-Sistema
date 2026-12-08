@@ -148,6 +148,11 @@ try {
   await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
   await j.getByText(/A suspensão não pode passar de 30 dias consecutivos/).first().waitFor();
   ok(pedidos.length === antes, 'suspensão de 31 dias não sai do aparelho');
+  // Formalizar suspensão é do DP: sem a permissão (podeFormalizar falso no servidor fingido), a tela recusa antes de enviar.
+  await j.getByLabel('Quantidade de dias', { exact: true }).fill('2');
+  await j.getByLabel(/^Status da ocorrência/).selectOption({ label: 'Aprovado para formalização' });
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  ok(await j.getByText(/da formalização em diante, são do DP/).first().waitFor({ timeout: 3000 }).then(() => true, () => false) && pedidos.length === antes, 'formalizar suspensão sem a permissão do DP é recusado na tela');
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 800 });
     const sobra = await j.evaluate((d) => d.scrollWidth - d.clientWidth);
@@ -189,7 +194,7 @@ try {
   await linhaJ.getByRole('button', { name: 'Editar ocorrência' }).click();
   const j2 = janela(b.s);
   ok(await j2.getByLabel('CID Nº', { exact: true }).isHidden(), 'sem "Dado de saúde", os campos médicos ficam escondidos');
-  ok(await j2.getByText(/só quem tem “Dado de saúde” liberado na conta vê e preenche/).isVisible(), 'e a tela explica por quê');
+  ok(await j2.getByText(/só quem edita pessoas e tem “Dado de saúde” liberado na conta vê e preenche/).isVisible(), 'e a tela explica por quê');
   await j2.getByLabel('Quantidade de dias', { exact: true }).fill('3');
   await j2.getByRole('button', { name: 'Salvar Ocorrência' }).click();
   await b.s.getByText(/Ocorrência atualizada: FALTA JUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {

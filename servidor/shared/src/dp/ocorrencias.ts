@@ -115,7 +115,10 @@ export type OcorrenciaGravada = {
 export type OcorrenciasResposta = {
   ocorrencias: OcorrenciaGravada[];
   podeEditar: boolean;
+  // Editar pessoas + "Dado de saúde" (como nos exames): só assim os dados médicos vêm na resposta.
   podeVerSaude: boolean;
+  // "Formalizar suspensão e justa causa" (dp_ocorrencias_confirmar): sempre o DP.
+  podeFormalizar: boolean;
 };
 export type ImportacaoResposta = OcorrenciasResposta & {
   recebidos: number;
