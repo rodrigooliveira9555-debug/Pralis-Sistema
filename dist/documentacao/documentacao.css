@@ -1,4 +1,4 @@
-/* Telas de documentação (menu Desenvolvimento e Migração › Documentação Técnica). Só leitura, sem !important; as cores vêm dos tokens do ui-foundation.css
+/* Telas de documentação (menu Desenvolvimento e Migração › Quadro de Tarefas › Documentação Técnica). Só leitura, sem !important; as cores vêm dos tokens do ui-foundation.css
    (que já trocam no tema escuro) e o destaque, da cor do painel. */
 .doc{max-width:760px;font:400 14px/22px var(--ui-font);color:var(--ui-input-color,#27272a)}
 .doc .doc-titulo{margin:0 0 6px;font:600 18px/26px var(--ui-font);color:var(--ui-input-color,#27272a)}
