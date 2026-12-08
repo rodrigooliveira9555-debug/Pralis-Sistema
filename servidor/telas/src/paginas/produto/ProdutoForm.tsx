@@ -1,7 +1,8 @@
 import {
-  AVISO_NOME_COM_NUMERO,
+  AVISO_NOME_SEM_MEDIDA,
+  limparNomeDoProduto,
+  nomeForaDaRegra,
   CAMPOS_DA_FICHA,
-  nomeTemNumero,
   ProdutoFiscal,
   ProdutoRegras,
   nomeDaOrdem,
@@ -424,8 +425,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           <Campo
             rotulo="Nome do produto *"
             dica={dica(DICAS.nome)}
-            // G1.03 / RN03 (P-72 resposta 6): número no nome só avisa por enquanto; a trava liga quando todos estiverem corrigidos.
-            aviso={avisoDe("nome") ?? (nomeTemNumero(rasc.nome) ? AVISO_NOME_COM_NUMERO : undefined)}
+            // G1.03 / RN03 (pedido do Zé de 08/12/2026): número e unidade de medida não entram no nome. O nome antigo fora da regra
+            // mostra o aviso; ao mexer no nome, o que estiver fora sai.
+            aviso={avisoDe("nome") ?? (nomeForaDaRegra(rasc.nome) ? AVISO_NOME_SEM_MEDIDA : undefined)}
           >
             {(p) => (
               <input
@@ -433,7 +435,8 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                 maxLength={200}
                 readOnly={classe.fabricado}
                 value={rasc.nome}
-                onChange={(e) => mudar("nome", e.target.value)}
+                onChange={(e) => mudar("nome", limparNomeDoProduto(e.target.value).nome)}
+                onBlur={(e) => mudar("nome", limparNomeDoProduto(e.target.value, true).nome)}
               />
             )}
           </Campo>

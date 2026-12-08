@@ -254,7 +254,7 @@ export const precoAtual = (p: ProdutoResposta) =>
 /** Fora da regra (P-72 resposta 6): nada trava; o "!" pede para editar e corrigir. */
 export const foraDaRegra = (p: ProdutoResposta) =>
   [
-    p.nomeComNumero && "nome com número (peso e unidade vão em campo próprio)",
+    p.nomeComNumero && "nome com número ou unidade de medida (peso e unidade vão em campo próprio)",
     p.barrasRepetido && "código de barras igual ao de outro produto",
   ].filter((x): x is string => Boolean(x));
 export const vinculoFalta = (p: ProdutoResposta) =>

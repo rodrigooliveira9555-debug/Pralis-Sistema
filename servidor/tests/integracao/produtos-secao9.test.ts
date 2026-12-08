@@ -82,6 +82,24 @@ describe("produtos: seção 9 no servidor (P-76)", () => {
     expect((await chamar("POST", "/produtos", produto({ dados: { unidade: "LT" } }))).statusCode).toBe(201);
   });
 
+  it("RN03: nome novo ou trocado sem número nem unidade de medida; o nome antigo fora da regra não impede salvar outra coisa", async () => {
+    const { chamar } = await empresa();
+    for (const nome of ["SUCO 300", "SUCO LITRO", "SUCO ML"]) {
+      const r = await chamar("POST", "/produtos", produto({ nome, descricao: nome }));
+      expect([r.statusCode, r.json().details?.campo], nome).toEqual([400, "nome"]);
+    }
+    const ok = (await chamar("POST", "/produtos", produto())).json().data;
+    expect(ok.nomeComNumero).toBe(false);
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    // Nome antigo (veio do app) com unidade de medida: a lista mostra o "!" e salvar outra coisa continua valendo.
+    await pool.query("update produtos set nome = 'SUCO UVA LITRO', versao = versao + 1 where id = $1", [ok.id]);
+    const antigo = (await chamar("GET", `/produtos/item/${ok.id}`)).json().data;
+    expect(antigo.nomeComNumero).toBe(true);
+    const campos = ["nome", "descricao", "marca", "codigoBarras", "tipo", "status", "liberadoCompra", "grupoId", "subgrupoId", "localId", "custo", "margem", "precoVenda", "calculoAutomatico", "dados"];
+    const comoVeio = Object.fromEntries(Object.entries(antigo).filter(([k]) => campos.includes(k)));
+    expect((await chamar("PUT", `/produtos/item/${ok.id}`, { ...comoVeio, custo: "2.10", versao: antigo.versao })).statusCode).toBe(200);
+  });
+
   it("arredondamento do preço sugerido: por empresa, de 1 a 100 centavos; só o administrador muda", async () => {
     const { chamar } = await empresa();
     expect((await chamar("GET", "/produtos/parametros")).json().data).toEqual({ arredondamentoPreco: 1 });

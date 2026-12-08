@@ -1,6 +1,7 @@
 import {
   AVISO_FICHA_INCOMPLETA,
-  AVISO_NOME_COM_NUMERO,
+  AVISO_NOME_SEM_MEDIDA,
+  limparNomeDoProduto,
   ciclosDoPedido,
   conferirQuantidade,
   fichaEtapa1Schema,
@@ -599,11 +600,16 @@ export function FichaForm({ produtoId }: { produtoId: string | null }) {
                 maxLength={200}
                 autoComplete="off"
                 placeholder="Ex.: Pão de sal"
+                // RN03: o número sai na hora; a unidade de medida (kg, quilo, ml, litro...) sai quando a palavra termina.
                 onChange={(e) => {
-                  const t = e.target.value;
-                  const semNumero = t.replace(/\d/g, "");
-                  setAvisoNome(semNumero !== t ? AVISO_NOME_COM_NUMERO : "");
-                  mudar("nome", semNumero);
+                  const { nome, tirou } = limparNomeDoProduto(e.target.value);
+                  setAvisoNome(tirou ? AVISO_NOME_SEM_MEDIDA : "");
+                  mudar("nome", nome);
+                }}
+                onBlur={(e) => {
+                  const { nome, tirou } = limparNomeDoProduto(e.target.value, true);
+                  if (tirou) setAvisoNome(AVISO_NOME_SEM_MEDIDA);
+                  mudar("nome", nome);
                 }}
               />
             )}

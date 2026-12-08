@@ -12,6 +12,9 @@ import {
   ehVendido,
   casarLocal,
   marcacoesPadrao,
+  nomeForaDaRegra,
+  unidadesNoNome,
+  AVISO_NOME_SEM_MEDIDA,
   origemPeloGrupo,
   UNIDADES_DE_ESTOQUE,
   papeisDosGrupos,
@@ -88,7 +91,8 @@ function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: b
     origem: p.origem as ProdutoResposta["origem"], papelProducao: p.papelProducao as ProdutoResposta["papelProducao"],
     situacaoFicha: p.situacaoFicha as ProdutoResposta["situacaoFicha"], setorResponsavelId: p.setorResponsavelId, cargoResponsavelId: p.cargoResponsavelId,
     vendido: p.vendido, insumo: p.insumo, materialUso: p.materialUso, transferivel: p.transferivel,
-    nomeComNumero: Boolean(linha.nomeComNumero), barrasRepetido: Boolean(linha.barrasRepetido),
+    // RN03: o alerta "!" vale para número (conta do banco) e para unidade de medida no nome (pedido do Zé de 08/12/2026).
+    nomeComNumero: Boolean(linha.nomeComNumero) || unidadesNoNome(p.nome).length > 0, barrasRepetido: Boolean(linha.barrasRepetido),
     locaisVendaIds: linha.locaisVendaIds ?? [], atualizadoEm: p.atualizadoEm.toISOString()
   };
 }
@@ -236,6 +240,14 @@ function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds
 }
 
 /**
+ * RN03 (pedido do Zé de 08/12/2026): nome novo ou trocado sem número nem unidade de medida. O nome antigo que já está fora da regra não
+ * impede salvar outra coisa (a lista mostra o "!"); a importação do app não passa por aqui (o nome é do app).
+ */
+function conferirNome(nome: string) {
+  if (nomeForaDaRegra(nome)) throw invalido(AVISO_NOME_SEM_MEDIDA, "nome");
+}
+
+/**
  * Preço por canal maior que zero e margem de 0% a 1000%: a tela já conferia, o servidor não (o Organograma grava sem a tela). Só o que
  * mudou é conferido: dado antigo fora da regra não impede salvar outra coisa do produto.
  */
@@ -293,6 +305,7 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
   const id = await banco.transaction(async (tx) => {
     // O cadastro de produtos não cria fabricado: ele nasce na Ficha (RN01), que chama criarNaTransacao direto.
     if (origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(perfil.empresa.id, tx)).origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
+    conferirNome(entrada.nome);
     conferirVenda({ tipo: entrada.tipo, origem: "comprado", papelProducao: null }, entrada.dados, entrada.locaisVendaIds);
     conferirPrecos(entrada.dados, entrada.margem);
     const novoId = await criarNaTransacao(tx, perfil, { ...entrada, dados: semHistorico(entrada.dados) });
@@ -345,6 +358,7 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     // Passo 6: o fabricado tem a Etapa 1 na Ficha; o comprado não vira fabricado por aqui (o fabricado nasce na Ficha).
     if (atual.produto.origem === "fabricado") conferirCamposDaFicha(atual.produto, c);
     else if (origem.origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
+    if (c.nome !== atual.produto.nome) conferirNome(c.nome);
     conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds, (atual.produto.dados ?? {}) as Record<string, unknown>);
     conferirPrecos(c.dados as Record<string, unknown>, c.margem, { dados: atual.produto.dados, margem: atual.produto.margem });
     // E2.04 (Ficha do Produto): o fabricado final tem preço de venda maior que zero. Só quando o preço muda: o fabricado antigo sem

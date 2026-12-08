@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { casarGrupo, casarLocal, limparNome, nomeTemNumero, origemPeloGrupo, papeisDosGrupos, produtoCriacaoSchema, separarGrupo, vinculoManualDe } from "@cicluz/shared";
+import { casarGrupo, casarLocal, limparNome, limparNomeDoProduto, nomeForaDaRegra, nomeTemNumero, origemPeloGrupo, unidadesNoNome, papeisDosGrupos, produtoCriacaoSchema, separarGrupo, vinculoManualDe } from "@cicluz/shared";
 
 // Origem pelo grupo (Ficha do Produto, passo 3; P-72 resposta 4).
 describe("origem do produto pelo grupo", () => {
@@ -26,6 +26,33 @@ describe("origem do produto pelo grupo", () => {
     const grupos = [{ id: "g10", nome: "FAB. PRÓPRIA PROD FINAL", subgrupos: [{ id: "g10s0", nome: "PANIFICAÇÃO" }] }];
     expect(casarGrupo("MER FAB. PROPRIA - PANIFICACAO", grupos)).toEqual({ grupoId: "g10", subgrupoId: "g10s0" });
     expect([nomeTemNumero("PÃO 50G"), nomeTemNumero("PÃO DE SAL")]).toEqual([true, false]);
+  });
+});
+
+// RN03 ampliada (pedido do Zé, 08/12/2026): nome sem número e sem unidade de medida, por extenso ou abreviada.
+describe("nome do produto sem número nem unidade de medida", () => {
+  it("acha a unidade em qualquer forma: abreviada, por extenso, com acento, maiúscula ou ponto", () => {
+    for (const nome of ["Café 500 G", "Café Gr", "Café grs.", "Farinha KG", "Farinha Kgs", "Farinha quilo", "Farinha Quilos", "Farinha kilograma",
+      "Leite L", "Leite LT", "Leite lts", "Leite litros", "Água ml", "Água Mililitros", "Ovos dz", "Ovos Dúzia", "Ovos duzias", "Copos un",
+      "Copos Und", "Copos unid.", "Copos unidades", "Fita cm", "Fita centímetros", "Fita mm", "Fita metros", "Chocolate oz", "Queijo lb",
+      "Vitamina mg", "Guardanapo milheiro", "Açúcar Tonelada"]) {
+      expect(nomeForaDaRegra(nome), nome).toBe(true);
+    }
+  });
+  it("não confunde palavra do nome com unidade (só a palavra inteira conta)", () => {
+    for (const nome of ["Leite", "Pão de Ló", "Milho Verde", "Mil Folhas", "Bolo Três Leites", "Grão de Bico", "Caixa conjugada", "M&M'S", "Unicórnio", "Glacê", "Kit Kat", "Litoral"]) {
+      expect(nomeForaDaRegra(nome), nome).toBe(false);
+    }
+    expect(unidadesNoNome("Suco de Uva 300 ML")).toEqual(["ml"]);
+  });
+  it("enquanto digita: o número sai na hora; a unidade sai quando a palavra termina; ao sair do campo, sai também a última", () => {
+    expect(limparNomeDoProduto("Pão de sal 50")).toEqual({ nome: "Pão de sal ", tirou: true });
+    expect(limparNomeDoProduto("Leite L")).toEqual({ nome: "Leite L", tirou: false }); // pode ser o começo de "Leite Longa Vida"
+    expect(limparNomeDoProduto("Leite L ")).toEqual({ nome: "Leite ", tirou: true });
+    expect(limparNomeDoProduto("Coca 2 litros ")).toEqual({ nome: "Coca ", tirou: true });
+    expect(limparNomeDoProduto("Café 500g", true)).toEqual({ nome: "Café", tirou: true });
+    expect(limparNomeDoProduto("Farinha de trigo kg", true)).toEqual({ nome: "Farinha de trigo", tirou: true });
+    expect(limparNomeDoProduto("Pão de Ló", true)).toEqual({ nome: "Pão de Ló", tirou: false });
   });
 });
 
