@@ -216,7 +216,8 @@ try {
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
 } finally {
   await navegador.close();
-  await site.fechar?.();
+  site.servidor.close(); // o servidor de teste não tem fechar(): sem isto o processo não termina
 }
 if (falhas) { console.log(`\n${falhas} falha(s).`); process.exit(1); }
 console.log('\nTudo certo.');
+process.exit(0);

@@ -22,10 +22,15 @@
   const pecaCurta = (grupo) => grupo.split(' - ').pop();
   // Aviso para leitor de tela: uma região só, fora do painel (que é recriado a cada escolha) e dentro do diálogo (o resto da página
   // fica inerte com o diálogo aberto). Limpa e escreve de novo para repetir o mesmo texto.
-  function falar(box, texto) {
+  // A região nasce quando o painel aparece (regiaoDeFala), antes da primeira fala, para o leitor de tela já estar ouvindo.
+  function regiaoDeFala(box) {
     const casa = box.closest('dialog') || document.body;
     let r = casa.querySelector(':scope > .boneco-fala');
     if (!r) { r = el('div', 'boneco-fala'); r.setAttribute('role', 'status'); casa.append(r); }
+    return r;
+  }
+  function falar(box, texto) {
+    const r = regiaoDeFala(box);
     r.textContent = ''; setTimeout(() => { r.textContent = texto; }, 40);
   }
 
@@ -182,6 +187,7 @@
 
     const corpo = el('div', 'boneco-corpo'); corpo.append(figura, lista);
     box.append(cab, corpo);
+    requestAnimationFrame(() => { if (box.isConnected) regiaoDeFala(box); });
     if (toque && Date.now() - toque.em < 2000) { const t = toque; toque = null; requestAnimationFrame(() => animar(box, { ...t, depois: comEscolha })); }
     else if (focoNumero) {
       const f = focoNumero; focoNumero = null;
