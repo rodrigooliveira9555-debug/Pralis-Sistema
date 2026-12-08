@@ -1,7 +1,8 @@
 /* Ocorrências — categorias e subcategorias configuráveis (4 categorias principais), matriz disciplinar, histórico de reincidências,
    observação por áudio e prévia do documento. Categoria = o que aconteceu; subcategoria = detalhamento; tipo de ocorrência (advertência,
-   suspensão, justa causa…) = a medida registrada, e continua em occurrences.js. Os níveis (leve, moderado, grave) são só classificação
-   administrativa configurável: nada aqui aplica penalidade, calcula prazo legal ou conclui juridicamente. Os campos da matriz começam vazios.
+   suspensão, justa causa…) = a medida registrada, e continua em occurrences.js. Grupo (A–E) e nível (Leve, Médio, Grave, Registro, Positiva)
+   vêm do cadastro em DES - Tipos de Ocorrência (servidor, bloco 08c); a escada por reincidência só sugere, no lançamento. Nada aqui aplica
+   penalidade, calcula prazo legal ou conclui juridicamente. Os campos da matriz começam vazios.
    `cicluz-ocorrencias-matriz-v1`. O áudio fica no IndexedDB (nunca no localStorage) e não sai do aparelho: sem transcrição automática. */
 (()=>{
 'use strict';
@@ -10,7 +11,6 @@ const U=window.CicluzUniformUI,DB=window.CicluzDateBR,G=window.CicluzGP;if(!U||!
 const P=new Proxy({},{get:(_,k)=>window.CicluzPeople?.[k]});
 const {el,button,iconButton,ICON,fold,newId,dateBR,today,dialog,confirmDialog}=U;
 const KEY='cicluz-ocorrencias-matriz-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Categorias e Matriz Disciplinar',GROUP='Cadastros Geral Colaboradores';
-const SEVERITY=['Leve','Moderado','Grave'];
 const SEED=[
  ['Cumprimento de Horários e Disciplina',['Atraso','Saída antecipada','Descumprimento de intervalo','Falta injustificada','Falta justificada','Ausência de comunicação de atraso','Ausência de comunicação de falta','Descumprimento de escala']],
  ['Apresentação e Higiene Pessoal',['Uniforme incompleto','Uniforme inadequado','Ausência de crachá','Descumprimento de protocolo de apresentação','Descumprimento de protocolo de higiene','Uso de adereços incompatíveis com a atividade']],
@@ -63,8 +63,8 @@ function create(ctx){
   subSel.disabled=!c||subSel.options.length<2;paintInfo();paintHistory();ctx.onRow?.(rowOf(subSel.value))}
  function paintInfo(){info.replaceChildren();docField.value='';docField.classList.remove('is-pending');const s=S();if(!s)return;const di=CATL()?.docInfo(s.row);
   if(!di||s.row.docCatId==='none'){docField.value='Pendência: sem documento vinculado (corrija em DES - Tipos de Ocorrência)';docField.classList.add('is-pending')}else docField.value=di.name+(di.note?' — '+di.note:'');
-  if(s.severity||s.guidance||s.alertRecurrences||s.lookbackDays||s.needsDP||s.needsLegal){const box=el('div','matrix-panel'),dl=el('dl','profiles-info');box.append(el('b',null,'Apoio à decisão (configuração do cadastro)'));
-   for(const [k,v] of [['Nível de gravidade',s.severity||'Não definido'],['Orientação administrativa',s.guidance||'—'],['Reincidências para alerta',s.alertRecurrences?String(s.alertRecurrences):'Não definido'],['Análise do DP',s.needsDP?'Necessária':'Não exigida'],['Análise jurídica',s.needsLegal?'Necessária':'Não exigida']])dl.append(el('dt',null,k),el('dd',null,v));
+  {const box=el('div','matrix-panel'),dl=el('dl','profiles-info'),C=CATL();box.append(el('b',null,'Apoio à decisão (configuração do cadastro)'));
+   for(const [k,v] of [['Grupo',C?.grupoText(s.row)||'—'],['Nível',C?.nivelText(s.row)||'Não definido'],['Orientação administrativa',s.guidance||'—'],['Análise do DP',s.needsDP?'Necessária':'Não exigida'],['Análise jurídica',s.needsLegal?'Necessária':'Não exigida']])dl.append(el('dt',null,k),el('dd',null,v));
    box.append(dl,el('small','profiles-note','Apoio à decisão humana: nada aqui aplica advertência, suspensão ou justa causa.'));info.append(box)}}
  catSel.addEventListener('change',()=>fillSubs('',true));subSel.addEventListener('change',()=>{paintInfo();paintHistory();ctx.onRow?.(rowOf(subSel.value))});
 
@@ -78,8 +78,6 @@ function create(ctx){
  function paintHistory(){histBody.replaceChildren();hist.hidden=!ctx.collab()||!catSel.value;if(hist.hidden)return;histTitle.textContent='Histórico de ocorrências — '+(P.byId(ctx.collab())?.name||'');const l=related(),s=S();const confirmed=l.filter(counts);
   const sameSub=s?l.filter(r=>r.matrixSubId===s.id):[];const sameConfirmed=sameSub.filter(counts);
   histBody.append(el('p','profiles-note',l.length?l.length+' ocorrência(s) desta categoria no período · '+confirmed.length+' confirmada(s) (cancelados e não confirmados não contam como penalidade aplicada)'+(s?' · '+sameSub.length+' da subcategoria, '+sameConfirmed.length+' confirmada(s)':'')+'.':'Nenhuma ocorrência anterior desta categoria no período.'));
-  if(s?.alertRecurrences&&sameConfirmed.length>=s.alertRecurrences){const a=el('p','people-alert');a.textContent='Alerta de reincidência (configurado): '+sameConfirmed.length+' registro(s) confirmado(s) de "'+s.name+'" no período (alerta a partir de '+s.alertRecurrences+'). Só um aviso para a análise humana: nada é aplicado automaticamente.';histBody.append(a)}
-  if(s?.lookbackDays&&range.value!==String(s.lookbackDays))histBody.append(el('p','profiles-note','Período de consulta configurado para esta subcategoria: '+s.lookbackDays+' dias. Use "Período personalizado" para consultá-lo.'));
   if(l.length){const t=el('table','uniforms-table'),hr=el('tr');for(const h of ['Data','Tipo','Categoria','Subcategoria','Situação','Conta?'])hr.append(el('th',null,h));const th=el('thead');th.append(hr);const tb=el('tbody');
    for(const r of l){const tr=el('tr');if(isCancelled(r.status))tr.classList.add('is-cancelled');tr.append(el('td',null,dateBR(r.date)),el('td',null,r.type),el('td',null,catById(r.matrixCatId)?.name||(r.matrixLabel||'').split(' · ')[0]||'—'),el('td',null,r.subcategoryName||subById(r.matrixCatId,r.matrixSubId)?.name||(r.matrixLabel||'').split(' · ')[1]||'—'),el('td',null,r.status),el('td',null,counts(r)?'Sim':'Não'));tb.append(tr)}t.append(th,tb);const w=el('div','uniforms-table-wrap');w.append(t);histBody.append(w)}}
 
