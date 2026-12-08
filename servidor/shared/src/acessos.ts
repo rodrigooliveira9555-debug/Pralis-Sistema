@@ -99,10 +99,16 @@ export const PERMISSOES_SEM_CARGO = CHAVES_PERMISSAO.filter((chave) => !SO_ADMIN
 
 export type OrigemPermissao = { tipo: "administrador" } | { tipo: "sem_cargo" } | { tipo: "cargo"; cargos: string[] } | { tipo: "excecao" };
 
+// Nunca em conta de posto do caixa (login compartilhado por quem opera o PDV no turno), venha de cargo, de ajuste ou do acesso de
+// antes. Decisão do Marco (08/12/2026): dado de saúde (LGPD art. 11) não abre em login de várias pessoas.
+export const NUNCA_EM_POSTO: readonly ChavePermissao[] = ["dp_saude_visualizar"];
+
 export type EntradaPermissoes = {
   papel: Papel;
   // Conta de antes dos cargos de acesso, ainda não configurada (ver PERMISSOES_SEM_CARGO).
   legado: boolean;
+  // Conta de posto do caixa (PDV × turno): perde o que está em NUNCA_EM_POSTO.
+  posto?: boolean;
   // Só os cargos ATIVOS da pessoa.
   cargos: { nome: string; permissoes: readonly string[] }[];
   excecoes: Record<string, boolean>;
@@ -111,7 +117,14 @@ export type EntradaPermissoes = {
 // Ordem: administrador tem tudo → conta de antes ainda não configurada, o acesso de antes → senão, a
 // soma dos cargos ativos, e a exceção da pessoa vence o cargo (libera ou bloqueia). Chave fora do
 // catálogo é ignorada: permissão removida do sistema não volta a valer por um registro antigo.
+// Por fim, conta de posto perde o que está em NUNCA_EM_POSTO (administrador nunca é posto: o servidor recusa).
 export function resolverPermissoes(entrada: EntradaPermissoes): Map<ChavePermissao, OrigemPermissao> {
+  const efetivas = resolverSemPosto(entrada);
+  if (entrada.posto && entrada.papel !== "administrador") for (const chave of NUNCA_EM_POSTO) efetivas.delete(chave);
+  return efetivas;
+}
+
+function resolverSemPosto(entrada: EntradaPermissoes): Map<ChavePermissao, OrigemPermissao> {
   const efetivas = new Map<ChavePermissao, OrigemPermissao>();
   if (entrada.papel === "administrador") {
     for (const chave of CHAVES_PERMISSAO) efetivas.set(chave, { tipo: "administrador" });

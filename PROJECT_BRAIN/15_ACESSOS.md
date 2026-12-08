@@ -120,3 +120,7 @@ Líder, DP, Direção). Marco mandou fazer o bloco 02 seguindo o recomendado; de
   não na própria conta, não em administrador, e quem não é administrador só libera se também vê saúde. Conta de antes dos cargos
   precisa ter os cargos salvos antes (o ajuste encerraria o acesso de antes). Quando o Acesso por Tela valer na API (P-41), este ajuste
   precisa ser convertido junto com os outros.
+- **Conta de posto do caixa nunca vê dado de saúde (decisão do Marco, 08/12/2026).** É login compartilhado por quem opera o PDV no
+  turno. Regra no servidor (`NUNCA_EM_POSTO` em `shared/src/acessos.ts`, aplicada em `resolverPermissoes`): a conta com posto perde
+  `dp_saude_visualizar` venha de cargo, de ajuste ou do acesso de antes; o resto do cargo continua. Liberar a saúde por ajuste numa
+  conta de posto responde 409 `POSTO_SEM_SAUDE`. A tela nem mostra o grupo em conta de posto.
