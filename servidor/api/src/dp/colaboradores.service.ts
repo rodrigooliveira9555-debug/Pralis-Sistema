@@ -30,11 +30,11 @@ import { postosComNomes } from "./postos.service.ts";
 // DES - Simples Colaborador (DP bloco 04a). Todo login lê nome, situação e posto (as telas de escolha do site precisam); contato
 // só quem vê pessoas; CPF inteiro e gravação só quem edita pessoas (ou o administrador). Dado pessoal cifrado (D-02).
 
-const podeVer = (perfil: PerfilSessao) =>
+export const podeVer = (perfil: PerfilSessao) =>
   perfil.papel === "administrador" || tem(perfil, "pessoas_visualizar") || tem(perfil, "pessoas_editar");
-const podeEditar = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
+export const podeEditar = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
 // Dado de saúde (exames, ASO e, no bloco 08, atestado e CID): só o perfil DP (plano GP §0.6, bloco 02). O administrador vê tudo.
-const podeVerSaude = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "dp_saude_visualizar");
+export const podeVerSaude = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "dp_saude_visualizar");
 const hoje = () => diaNegocio(new Date());
 
 export const CTX = { cpf: "colaboradores.cpf", whatsapp: "colaboradores.whatsapp", email: "colaboradores.email" } as const;

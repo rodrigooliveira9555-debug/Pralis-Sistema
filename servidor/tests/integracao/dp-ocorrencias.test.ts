@@ -1,0 +1,300 @@
+import { randomBytes } from "node:crypto";
+import { type Ocorrencias as O } from "@cicluz/shared";
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type * as Conexao from "../../api/src/banco/conexao.ts";
+import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+
+// Ocorrências no servidor (DP bloco 08a, migration 0050; SQL aprovado pelo Marco em 08/12/2026): ler é de quem vê pessoas, gravar de
+// quem edita; dados médicos cifrados e só para quem vê saúde (quem não vê não recebe, não manda e não apaga); as regras da tela valem no
+// servidor (dias, suspensão até 30, justa causa com fundamento, passagem pelo DP e pelo jurídico antes da formalização); a mesma falta não
+// recebe duas medidas; não há apagar, só cancelar; histórico de situação; versão; só a própria empresa; a transferência do aparelho é do
+// administrador e não repete o que já existe. Dados fictícios.
+process.env["DADOS_PESSOAIS_CHAVE"] = randomBytes(32).toString("base64");
+
+let app: FastifyInstance;
+let pool: typeof Conexao.pool;
+let empresaId = "";
+let admin: string;
+let dpSemSaude: string;
+let dpComSaude: string;
+let leitor: string;
+let semAcesso: string;
+let outraEmpresa: string;
+let ana = "";
+
+function cpfDe(base: string) {
+  const d = base.split("").map(Number);
+  const dv = (n: number) => {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += d[i]! * (n + 1 - i);
+    const r = (s * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  d.push(dv(9));
+  d.push(dv(10));
+  return d.join("");
+}
+
+const arvore = {
+  tree: [{ id: "a1", name: "Operação", children: [{ id: "s1", name: "Loja", postos: [{ id: "pt-loja", cargoId: "ref:0", horarioId: "", contratacao: "clt", pagamento: "mensalista", vagas: 3 }], children: [] }] }],
+  history: []
+};
+
+async function comCargo(empresaNome: string, permissoes: string[]) {
+  const c = await criarConta("usuario", empresaNome);
+  await pool.query(`UPDATE perfis_usuarios SET acessos_configurados_em = now() WHERE usuario_id = $1`, [c.usuarioId]);
+  const { rows } = await pool.query<{ id: string }>(`INSERT INTO cargos_acesso (empresa_id, nome) VALUES ($1, $2) RETURNING id`, [
+    empresaId,
+    "Cargo " + (permissoes.join(" ") || "vazio")
+  ]);
+  for (const p of permissoes) await pool.query(`INSERT INTO cargos_acesso_permissoes (cargo_id, permissao) VALUES ($1, $2)`, [rows[0]!.id, p]);
+  await pool.query(`INSERT INTO usuarios_cargos_acesso (usuario_id, cargo_id) VALUES ($1, $2)`, [c.usuarioId, rows[0]!.id]);
+  return (await entrar(app, c.email, c.senha)).cookie;
+}
+
+type Resposta = O.OcorrenciasResposta & Partial<O.ImportacaoResposta> & { id?: string };
+const pedir = async (cookie: string, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) => {
+  const r = await app.inject({ method, url, headers: comSessao(cookie), ...(payload ? { payload } : {}) });
+  return { status: r.statusCode, corpo: r.json<{ data: Resposta; code?: string; title?: string }>() };
+};
+const codigo = (r: { status: number; corpo: { code?: string } }) => [r.status, r.corpo.code];
+const BASE = "/api/dp/ocorrencias";
+const ocorrencia = (extra: Partial<O.OcorrenciaEnvio> = {}) => ({
+  colaboradorId: ana,
+  tipo: "falta_injustificada",
+  data: "2026-12-01",
+  dias: 1,
+  situacao: "pendente",
+  comunicado: true,
+  motivo: null,
+  observacao: null,
+  versao: null,
+  ...extra
+});
+const medida = (extra: Partial<O.OcorrenciaEnvio> = {}) =>
+  ocorrencia({ tipo: "advertencia", dias: null, situacao: "registrado", matrizLinhaId: "lin-1", matrizCategoriaId: "cat-1", matrizSubcategoriaId: "sub-atraso", categoriaNome: "Pontualidade", subcategoriaNome: "Atraso", ...extra });
+const MEDICOS = { clinica: "UPA Fictícia", cid: "J11", medico: "Dra. Fictícia", crm: "12345-MG" };
+const achar = (r: { corpo: { data: Resposta } }, id: string) => r.corpo.data.ocorrencias.find((o) => o.id === id)!;
+
+beforeAll(async () => {
+  app = await criarApp();
+  ({ pool } = await import("../../api/src/banco/conexao.ts"));
+  const a = await criarConta("administrador");
+  empresaId = a.empresaId;
+  admin = (await entrar(app, a.email, a.senha)).cookie;
+  const importacao = await app.inject({
+    method: "POST",
+    url: "/api/documentos/importacao",
+    headers: comSessao(admin),
+    payload: { itens: [{ chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore) }, { chave: "cicluz-cargos-referencia-v1", valor: "{}" }] }
+  });
+  expect(importacao.statusCode).toBe(201);
+  dpSemSaude = await comCargo(a.empresaNome, ["pessoas_visualizar", "pessoas_editar"]);
+  dpComSaude = await comCargo(a.empresaNome, ["pessoas_visualizar", "pessoas_editar", "dp_saude_visualizar"]);
+  leitor = await comCargo(a.empresaNome, ["pessoas_visualizar"]);
+  semAcesso = await comCargo(a.empresaNome, []);
+  const o = await criarConta("administrador");
+  outraEmpresa = (await entrar(app, o.email, o.senha)).cookie;
+  const r = await pedir(admin, "POST", "/api/dp/colaboradores", {
+    nome: "Ana Ocorrência Fictícia",
+    cpf: cpfDe("963852741"),
+    whatsapp: "(32) 99999-0002",
+    email: "",
+    nascimento: "1991-04-10",
+    turno: "Manhã",
+    postoId: "pt-loja"
+  });
+  expect(r.status).toBe(201);
+  ana = r.corpo.data.id!;
+});
+
+afterAll(async () => {
+  await app.close();
+  await pool.end();
+});
+
+describe("ocorrências: quem lê e quem grava", () => {
+  it("sem ver pessoas não lê; quem só vê pessoas lê mas não grava", async () => {
+    expect((await pedir(semAcesso, "GET", BASE)).status).toBe(403);
+    const lida = await pedir(leitor, "GET", BASE);
+    expect(lida.status).toBe(200);
+    expect(lida.corpo.data).toMatchObject({ podeEditar: false, podeVerSaude: false });
+    expect((await pedir(leitor, "POST", BASE, ocorrencia())).status).toBe(403);
+  });
+
+  it("não há apagar: a rota DELETE não existe", async () => {
+    const r = await pedir(admin, "POST", BASE, ocorrencia({ data: "2026-11-30" }));
+    expect(r.status).toBe(201);
+    expect((await pedir(admin, "DELETE", `${BASE}/${r.corpo.data.id}`)).status).toBe(404);
+  });
+});
+
+describe("dados médicos: cifrados e só para quem vê saúde", () => {
+  let id = "";
+  it("quem vê saúde grava; no banco fica cifrado; a leitura fica na auditoria", async () => {
+    const r = await pedir(dpComSaude, "POST", BASE, ocorrencia({ tipo: "falta_justificada", dias: 2, situacao: "justificada", dadosMedicos: MEDICOS }));
+    expect(r.status).toBe(201);
+    id = r.corpo.data.id!;
+    expect(achar(r, id)).toMatchObject({ temDadosMedicos: true, dadosMedicos: MEDICOS, historico: [{ de: null, para: "justificada" }] });
+    const { rows } = await pool.query<{ dados_medicos_cifrados: string }>(`SELECT dados_medicos_cifrados FROM ocorrencias WHERE id = $1`, [id]);
+    expect(rows[0]!.dados_medicos_cifrados).not.toContain("J11");
+    const { rows: lidas } = await pool.query<{ depois: { colaboradores: string[] } }>(
+      `SELECT depois FROM auditoria WHERE empresa_id = $1 AND entidade = 'ocorrencias' AND acao = 'visualizou'`,
+      [empresaId]
+    );
+    expect(lidas.length).toBeGreaterThan(0);
+    expect(lidas.at(-1)!.depois.colaboradores).toContain(ana);
+  });
+
+  it("quem não vê saúde recebe só que há dado médico e não consegue mandar", async () => {
+    const lida = await pedir(dpSemSaude, "GET", BASE);
+    const o = achar(lida, id);
+    expect(o.temDadosMedicos).toBe(true);
+    expect("dadosMedicos" in o).toBe(false);
+    const comMedico = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ tipo: "falta_justificada", dias: 2, situacao: "justificada", dadosMedicos: null, versao: 1 }));
+    expect(codigo(comMedico)).toEqual([403, "DP_SEM_ACESSO_SAUDE"]);
+  });
+
+  it("editar sem mandar o dado médico mantém o gravado; mudar para tipo sem dado médico é recusado", async () => {
+    const r = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ tipo: "falta_justificada", dias: 3, situacao: "justificada", versao: 1 }));
+    expect(r.status).toBe(200);
+    const visto = achar(await pedir(dpComSaude, "GET", BASE), id);
+    expect(visto).toMatchObject({ dias: 3, dadosMedicos: MEDICOS, versao: 2 });
+    const tipo = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ tipo: "falta_injustificada", dias: 3, situacao: "pendente", versao: 2 }));
+    expect(codigo(tipo)).toEqual([403, "DP_SEM_ACESSO_SAUDE"]);
+  });
+
+  it("quem não vê saúde não troca o colaborador de uma ocorrência com dado médico", async () => {
+    const outro = await pedir(admin, "POST", "/api/dp/colaboradores", {
+      nome: "Bia Ocorrência Fictícia",
+      cpf: cpfDe("741852963"),
+      whatsapp: "(32) 99999-0003",
+      email: "",
+      nascimento: "1992-05-11",
+      turno: "Manhã",
+      postoId: "pt-loja"
+    });
+    expect(outro.status).toBe(201);
+    const troca = await pedir(
+      dpSemSaude,
+      "PUT",
+      `${BASE}/${id}`,
+      ocorrencia({ colaboradorId: outro.corpo.data.id!, tipo: "falta_justificada", dias: 3, situacao: "justificada", versao: 2 })
+    );
+    expect(codigo(troca)).toEqual([403, "DP_SEM_ACESSO_SAUDE"]);
+  });
+
+  it("dado médico em tipo que não tem é recusado (tela e banco)", async () => {
+    const r = await pedir(dpComSaude, "POST", BASE, medida({ data: "2026-11-20", dadosMedicos: MEDICOS }));
+    expect(codigo(r)).toEqual([400, "OCORRENCIA_INVALIDA"]);
+  });
+});
+
+describe("regras da tela valem no servidor", () => {
+  it("dias obrigatórios na falta, suspensão até 30, justa causa com fundamento", async () => {
+    expect(codigo(await pedir(admin, "POST", BASE, ocorrencia({ dias: null })))).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(codigo(await pedir(admin, "POST", BASE, medida({ tipo: "suspensao", dias: 31 })))).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    const jc = await pedir(admin, "POST", BASE, medida({ tipo: "justa_causa", motivo: "   " }));
+    expect(codigo(jc)).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(jc.corpo.title).toContain("fundamentação");
+  });
+
+  it("situação fora do fluxo do tipo é recusada", async () => {
+    expect(codigo(await pedir(admin, "POST", BASE, ocorrencia({ situacao: "analise_dp" })))).toEqual([400, "OCORRENCIA_INVALIDA"]);
+  });
+
+  it("suspensão só se formaliza depois da passagem pelo DP; o histórico guarda cada passo", async () => {
+    const direto = await pedir(admin, "POST", BASE, medida({ tipo: "suspensao", dias: 3, situacao: "concluido", data: "2026-11-10" }));
+    expect(direto.corpo.title).toContain("análise do DP");
+    const r = await pedir(admin, "POST", BASE, medida({ tipo: "suspensao", dias: 3, data: "2026-11-10" }));
+    const id = r.corpo.data.id!;
+    expect((await pedir(admin, "PUT", `${BASE}/${id}`, medida({ tipo: "suspensao", dias: 3, data: "2026-11-10", situacao: "analise_dp", versao: 1 }))).status).toBe(200);
+    const fim = await pedir(admin, "PUT", `${BASE}/${id}`, medida({ tipo: "suspensao", dias: 3, data: "2026-11-10", situacao: "concluido", versao: 2 }));
+    expect(fim.status).toBe(200);
+    expect(achar(fim, id).historico.map((h) => [h.de, h.para])).toEqual([[null, "registrado"], ["registrado", "analise_dp"], ["analise_dp", "concluido"]]);
+  });
+
+  it("a subcategoria que exige o jurídico vale também no servidor", async () => {
+    const r = await pedir(admin, "POST", BASE, medida({ situacao: "concluido", exigeJuridico: true, data: "2026-11-11" }));
+    expect(r.corpo.title).toContain("análise jurídica");
+  });
+});
+
+describe("a mesma falta não recebe duas medidas", () => {
+  it("segunda advertência na mesma data e subcategoria é recusada; cancelada a primeira, entra", async () => {
+    const a = await pedir(admin, "POST", BASE, medida({ data: "2026-12-02" }));
+    expect(a.status).toBe(201);
+    expect(codigo(await pedir(admin, "POST", BASE, medida({ data: "2026-12-02" })))).toEqual([409, "OCORRENCIA_REPETIDA"]);
+    const outra = await pedir(admin, "POST", BASE, medida({ data: "2026-12-03" }));
+    // Editar a outra para a mesma data também é recusado (o índice vale na alteração).
+    const editar = await pedir(admin, "PUT", `${BASE}/${outra.corpo.data.id}`, medida({ data: "2026-12-02", versao: 1 }));
+    expect(codigo(editar)).toEqual([409, "OCORRENCIA_REPETIDA"]);
+    const cancelada = await pedir(admin, "POST", `${BASE}/${a.corpo.data.id}/cancelar`, { versao: 1 });
+    expect(cancelada.status).toBe(200);
+    expect(achar(cancelada, a.corpo.data.id!)).toMatchObject({ situacao: "cancelado", versao: 2 });
+    expect(achar(cancelada, a.corpo.data.id!).historico.at(-1)).toMatchObject({ de: "registrado", para: "cancelado" });
+    expect((await pedir(admin, "POST", BASE, medida({ data: "2026-12-02" }))).status).toBe(201);
+  });
+});
+
+describe("versão e empresa", () => {
+  it("versão velha é recusada; outra empresa não vê nem altera", async () => {
+    const r = await pedir(admin, "POST", BASE, ocorrencia({ data: "2026-12-04" }));
+    const id = r.corpo.data.id!;
+    expect((await pedir(admin, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-12-04", dias: 2, versao: 1 }))).status).toBe(200);
+    expect(codigo(await pedir(admin, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-12-04", dias: 3, versao: 1 })))).toEqual([409, "OCORRENCIA_VERSAO"]);
+    const outra = await pedir(outraEmpresa, "GET", BASE);
+    expect(outra.corpo.data.ocorrencias.some((o) => o.id === id)).toBe(false);
+    expect((await pedir(outraEmpresa, "PUT", `${BASE}/${id}`, ocorrencia({ versao: 2 }))).status).toBe(404);
+    expect((await pedir(outraEmpresa, "POST", `${BASE}/${id}/cancelar`, { versao: 2 })).status).toBe(404);
+  });
+});
+
+describe("transferência do aparelho", () => {
+  const vinda = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    colaboradorId: ana,
+    tipo: "falta_injustificada",
+    data: "2026-10-05",
+    dias: 1,
+    situacao: "nao_justificada",
+    comunicado: false,
+    motivo: "Ônibus fictício",
+    observacao: null,
+    criadoEm: "2026-10-05T12:00:00.000Z",
+    historico: [
+      { de: null, para: "pendente", por: "Rodrigo", em: "2026-10-05T12:00:00.000Z" },
+      { de: "pendente", para: "nao_justificada", por: "Rodrigo", em: "2026-10-06T12:00:00.000Z" }
+    ],
+    ...extra
+  });
+
+  it("só o administrador transfere", async () => {
+    expect((await pedir(dpComSaude, "POST", `${BASE}/importacao`, { ocorrencias: [] })).status).toBe(403);
+  });
+
+  it("grava o que não existe, com histórico e data; não repete; conta quem ficou de fora", async () => {
+    const corpo = {
+      ocorrencias: [vinda("loc-1"), vinda("loc-2", { colaboradorId: "pessoa-que-nao-existe" }), vinda("loc-3", { tipo: "suspensao", dias: 40, situacao: "registrado", historico: [] })]
+    };
+    const r = await pedir(admin, "POST", `${BASE}/importacao`, corpo);
+    expect(r.status).toBe(200);
+    expect(r.corpo.data).toMatchObject({ recebidos: 1, jaExistiam: 0, semColaborador: 1, recusados: 1 });
+    const o = achar(r, "loc-1");
+    expect(o).toMatchObject({ situacao: "nao_justificada", criadoEm: "2026-10-05T12:00:00.000Z", temDadosMedicos: false });
+    expect(o.historico.map((h) => [h.de, h.para, h.por])).toEqual([[null, "pendente", "Rodrigo"], ["pendente", "nao_justificada", "Rodrigo"]]);
+    const de_novo = await pedir(admin, "POST", `${BASE}/importacao`, { ocorrencias: [vinda("loc-1")] });
+    expect(de_novo.corpo.data).toMatchObject({ recebidos: 0, jaExistiam: 1 });
+  });
+});
+
+describe("o banco também recusa (CHECKs da 0050)", () => {
+  it("suspensão acima de 30 dias e dado médico em advertência", async () => {
+    const base = `INSERT INTO ocorrencias (empresa_id, id, colaborador_id, tipo, data, dias, situacao, comunicado, dados_medicos_cifrados, criado_por, atualizado_por)
+      VALUES ($1, $2, $3, $4, '2026-12-05', $5, 'registrado', true, $6, 'x', 'x')`;
+    await expect(pool.query(base, [empresaId, "sql-1", ana, "suspensao", 31, null])).rejects.toThrow(/ocorrencias_suspensao_check/);
+    await expect(pool.query(base, [empresaId, "sql-2", ana, "advertencia", null, "cifrado"])).rejects.toThrow(/ocorrencias_medicos_check/);
+    await expect(pool.query(base, [empresaId, "sql-3", ana, "suspensao", null, null])).rejects.toThrow(/ocorrencias_dias_obrigatorio_check/);
+  });
+});

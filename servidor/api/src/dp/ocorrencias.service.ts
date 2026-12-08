@@ -1,0 +1,217 @@
+import { randomUUID } from "node:crypto";
+import { Ocorrencias as O, type PerfilSessao } from "@cicluz/shared";
+import { registrarAuditoria } from "../auditoria/auditoria.repository.ts";
+import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+import { chavesDadosPessoais } from "../cripto/chaves.ts";
+import { cifrar, decifrar, type ChavesDadosPessoais } from "../cripto/dados-pessoais.ts";
+import { conflito, ErroDominio, proibido } from "../erros.ts";
+import { violouUnico } from "../acessos/acessos.service.ts";
+import * as pessoas from "./colaboradores.repository.ts";
+import { exigirEditar, naoEncontrado, podeEditar, podeVer, podeVerSaude } from "./colaboradores.service.ts";
+import * as repo from "./ocorrencias.repository.ts";
+
+// DES - Ocorrências no servidor (DP bloco 08a, 0050). Ler é de quem vê pessoas (a ficha do colaborador e as avaliações mostram as
+// ocorrências); gravar e cancelar, de quem edita pessoas. Dados médicos (clínica, CID, médico, CRM) só cifrados e só para quem vê saúde:
+// quem não vê recebe só "tem dado médico" e, ao gravar, não manda o campo (o servidor mantém o que está gravado). Cada leitura de dado
+// médico fica na auditoria. Não há apagar: Cancelar mantém o registro e o histórico de situação.
+
+export const CTX_MEDICO = "colaboradores.ocorrencia_medica";
+const R = O.Regras;
+
+function exigirVer(perfil: PerfilSessao) {
+  if (!podeVer(perfil)) throw proibido("Ocorrências são de quem vê pessoas.", "OCORRENCIAS_SEM_ACESSO");
+}
+const semSaude = () =>
+  proibido(
+    'Dados médicos são dado de saúde: precisam de "Dado de saúde" liberado na conta (Configurações › Usuários › Pessoas com Acesso).',
+    "DP_SEM_ACESSO_SAUDE"
+  );
+const naoAchada = () => new ErroDominio("Ocorrência não encontrada. Recarregue a lista.", 404, "OCORRENCIA_NAO_ENCONTRADA");
+const mudouAntes = () => conflito("Outro aparelho mudou esta ocorrência agora. Feche e abra de novo antes de gravar.", "OCORRENCIA_VERSAO");
+const repetida = () =>
+  conflito(
+    "Já existe medida ativa para este colaborador, nesta data e subcategoria: não se aplica duas penalidades ao mesmo fato. Cancele a anterior se for corrigir.",
+    "OCORRENCIA_REPETIDA"
+  );
+const invalida = (erros: string[]) => new ErroDominio(erros.join(" "), 400, "OCORRENCIA_INVALIDA");
+
+// ---------- Resposta ----------
+function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chaves: ChavesDadosPessoais | null): O.OcorrenciaGravada {
+  return {
+    id: l.id,
+    colaboradorId: l.colaboradorId,
+    tipo: l.tipo as O.Regras.Tipo,
+    data: l.data,
+    dias: l.dias,
+    matrizLinhaId: l.matrizLinhaId,
+    matrizCategoriaId: l.matrizCategoriaId,
+    matrizSubcategoriaId: l.matrizSubcategoriaId,
+    categoriaNome: l.categoriaNome,
+    subcategoriaNome: l.subcategoriaNome,
+    documentoNome: l.documentoNome,
+    situacao: l.situacao as O.Regras.Situacao,
+    comunicado: l.comunicado,
+    motivo: l.motivo,
+    observacao: l.observacao,
+    temDadosMedicos: !!l.dadosMedicosCifrados,
+    ...(chaves
+      ? { dadosMedicos: l.dadosMedicosCifrados ? (JSON.parse(decifrar(chaves, l.dadosMedicosCifrados, CTX_MEDICO)) as O.DadosMedicos) : null }
+      : {}),
+    historico: historico.map((s) => ({ de: s.de as O.Regras.Situacao | null, para: s.para as O.Regras.Situacao, por: s.por, em: s.em.toISOString() })),
+    versao: l.versao,
+    criadoEm: l.criadoEm.toISOString(),
+    atualizadoEm: l.atualizadoEm.toISOString()
+  };
+}
+
+export async function listar(perfil: PerfilSessao): Promise<O.OcorrenciasResposta> {
+  exigirVer(perfil);
+  const saude = podeVerSaude(perfil);
+  const empresaId = perfil.empresa.id;
+  const { linhas, historico } = await repo.tudo(banco, empresaId);
+  const comMedicos = linhas.filter((l) => l.dadosMedicosCifrados);
+  const chaves = saude && comMedicos.length ? chavesDadosPessoais() : null;
+  const ocorrencias = linhas.map((l) => gravada(l, historico.get(l.id) ?? [], chaves));
+  // Log de cada acesso a dado de saúde (plano GP §0.6): quem leu, quando e de quais pessoas.
+  if (chaves) {
+    const colaboradores = [...new Set(comMedicos.map((l) => l.colaboradorId))];
+    await registrarAuditoria(banco, {
+      empresaId,
+      atorId: perfil.usuarioId,
+      entidade: "ocorrencias",
+      entidadeId: "dados-medicos",
+      acao: "visualizou",
+      depois: { ocorrencias: comMedicos.length, colaboradores }
+    });
+  }
+  return { ocorrencias, podeEditar: podeEditar(perfil), podeVerSaude: saude };
+}
+
+// ---------- Gravar ----------
+// Dado médico: ausente = mantém; null ou vazio = apaga; preenchido = cifra. Quem não vê saúde não manda e não muda o tipo de uma
+// ocorrência que tem dado médico para um tipo sem ele (apagaria o que não pode ver).
+function dadosMedicos(envio: O.OcorrenciaEnvio, antes: repo.LinhaOcorrencia | null, saude: boolean, chaves: () => ChavesDadosPessoais) {
+  if (envio.dadosMedicos === undefined) {
+    const mantido = antes?.dadosMedicosCifrados ?? null;
+    // Trocar a pessoa levaria o atestado de um colaborador para a ficha de outro sem que quem troca veja o conteúdo.
+    if (mantido && !saude && antes?.colaboradorId !== envio.colaboradorId) {
+      throw proibido("Esta ocorrência tem dados médicos: só quem vê dado de saúde troca o colaborador dela.", "DP_SEM_ACESSO_SAUDE");
+    }
+    if (mantido && !R.temDadosMedicos(envio.tipo)) {
+      if (!saude) throw proibido("Esta ocorrência tem dados médicos: só quem vê dado de saúde muda o tipo dela.", "DP_SEM_ACESSO_SAUDE");
+      return null;
+    }
+    return mantido;
+  }
+  if (!saude) throw semSaude();
+  return O.dadosMedicosVazios(envio.dadosMedicos) ? null : cifrar(chaves(), JSON.stringify(envio.dadosMedicos), CTX_MEDICO);
+}
+
+// Na auditoria, só o que identifica a ocorrência e a decisão; nada de dado médico, motivo ou observação.
+type Auditavel = Pick<
+  repo.LinhaOcorrencia,
+  "colaboradorId" | "tipo" | "data" | "dias" | "situacao" | "comunicado" | "matrizSubcategoriaId" | "dadosMedicosCifrados"
+>;
+const auditado = (o: Auditavel) => ({
+  colaboradorId: o.colaboradorId,
+  tipo: o.tipo,
+  data: o.data,
+  dias: o.dias,
+  situacao: o.situacao,
+  comunicado: o.comunicado,
+  matrizSubcategoriaId: o.matrizSubcategoriaId,
+  temDadosMedicos: !!o.dadosMedicosCifrados
+});
+
+async function anotarSituacao(tx: TransacaoBanco, empresaId: string, id: string, ordem: number, de: string | null, para: string, perfil: PerfilSessao) {
+  await repo.registrarSituacao(tx, empresaId, id, ordem, { de, para, por: perfil.nome });
+}
+
+export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unknown): Promise<{ id: string } & O.OcorrenciasResposta> {
+  exigirEditar(perfil);
+  const envio = O.ocorrenciaSchema.parse(corpo);
+  const saude = podeVerSaude(perfil);
+  const empresaId = perfil.empresa.id;
+  const ocorrenciaId = await banco.transaction(async (tx) => {
+    const antes = id ? await repo.ocorrencia(tx, empresaId, id) : null;
+    if (id && !antes) throw naoAchada();
+    if (id ? envio.versao === null || antes!.versao !== envio.versao : envio.versao !== null) throw mudouAntes();
+    if (!(await pessoas.colaborador(tx, empresaId, envio.colaboradorId))) throw naoEncontrado();
+    const cifrados = dadosMedicos(envio, antes, saude, chavesDadosPessoais);
+    const passou = antes ? (await repo.situacoes(tx, empresaId, antes.id)).map((s) => s.para) : [];
+    const erros = R.errosDaOcorrencia(
+      { tipo: envio.tipo, dias: envio.dias, situacao: envio.situacao, motivo: envio.motivo, comDadosMedicos: !!cifrados },
+      { historico: passou, situacaoAtual: antes?.situacao ?? null, exigeDp: envio.exigeDp, exigeJuridico: envio.exigeJuridico }
+    );
+    if (erros.length) throw invalida(erros);
+    const campos: repo.CamposOcorrencia = {
+      colaboradorId: envio.colaboradorId,
+      tipo: envio.tipo,
+      data: envio.data,
+      dias: envio.dias,
+      matrizLinhaId: envio.matrizLinhaId,
+      matrizCategoriaId: envio.matrizCategoriaId,
+      matrizSubcategoriaId: envio.matrizSubcategoriaId,
+      categoriaNome: envio.categoriaNome,
+      subcategoriaNome: envio.subcategoriaNome,
+      documentoNome: envio.documentoNome,
+      situacao: envio.situacao,
+      comunicado: envio.comunicado,
+      motivo: envio.motivo,
+      observacao: envio.observacao,
+      dadosMedicosCifrados: cifrados,
+      atualizadoPor: perfil.usuarioId
+    };
+    const novoId = id ?? randomUUID();
+    if (antes) {
+      try {
+        if (!(await repo.atualizar(tx, empresaId, novoId, antes.versao, campos))) throw mudouAntes();
+      } catch (e) {
+        if (violouUnico(e, "ocorrencias_uma_medida_uq")) throw repetida();
+        throw e;
+      }
+    } else if (!(await repo.inserir(tx, empresaId, novoId, campos, perfil.usuarioId))) {
+      throw repetida();
+    }
+    if (!antes || antes.situacao !== envio.situacao) {
+      await anotarSituacao(tx, empresaId, novoId, passou.length + 1, antes?.situacao ?? null, envio.situacao, perfil);
+    }
+    await registrarAuditoria(tx, {
+      empresaId,
+      atorId: perfil.usuarioId,
+      entidade: "ocorrencias",
+      entidadeId: novoId,
+      acao: antes ? "alterou" : "criou",
+      antes: antes ? auditado(antes) : null,
+      depois: auditado(campos)
+    });
+    return novoId;
+  });
+  return { id: ocorrenciaId, ...(await listar(perfil)) };
+}
+
+export async function cancelar(perfil: PerfilSessao, id: string, corpo: unknown): Promise<O.OcorrenciasResposta> {
+  exigirEditar(perfil);
+  const { versao } = O.cancelarSchema.parse(corpo);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    const antes = await repo.ocorrencia(tx, empresaId, id);
+    if (!antes) throw naoAchada();
+    if (antes.versao !== versao) throw mudouAntes();
+    if (antes.situacao === "cancelado") return;
+    if (!(await repo.atualizar(tx, empresaId, id, versao, { situacao: "cancelado", atualizadoPor: perfil.usuarioId }))) throw mudouAntes();
+    const passou = await repo.situacoes(tx, empresaId, id);
+    await anotarSituacao(tx, empresaId, id, passou.length + 1, antes.situacao, "cancelado", perfil);
+    await registrarAuditoria(tx, {
+      empresaId,
+      atorId: perfil.usuarioId,
+      entidade: "ocorrencias",
+      entidadeId: id,
+      acao: "alterou",
+      antes: { situacao: antes.situacao },
+      depois: { situacao: "cancelado" },
+      motivo: "Ocorrência cancelada"
+    });
+  });
+  return listar(perfil);
+}

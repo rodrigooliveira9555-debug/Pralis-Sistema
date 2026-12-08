@@ -746,6 +746,48 @@ a correção em 08/12, "Aprovo o CHECK"): sem ele, validade sem nº passava, por
 - Testes: `servidor/tests/integracao/dp-uniformes-epi.test.ts` (CI), `servidor/tests/unidade/dp-uniformes-epi.test.ts`,
   `tests/uniformes-epi-telas.mjs`, `tests/uniforms-stock.cjs`.
 
+## Ocorrências no servidor (08/12/2026, DP bloco 08a)
+SQL aprovado pelo Marco em 08/12 ("Aprovo a 08a"). Migration **0050** (rollback em `servidor/db/rollback/0050_dp_ocorrencias.sql`, que
+APAGA as tabelas: exportar antes). Antes, DES - Ocorrências gravava só no navegador (`cicluz-ocorrencias-v1`) e os dados médicos e anexos
+ficavam só na memória da página.
+- **Tabelas:** `ocorrencias` (tipo e situação em código, dias, classificação da matriz com ids e nomes do momento, comunicado, motivo,
+  observação, `dados_medicos_cifrados`, versão) e `ocorrencia_situacoes` (histórico: de, para, quem e quando).
+- **Tipos:** declaracao, falta_injustificada, falta_justificada, advertencia, suspensao, justa_causa. **Situações:** medidas seguem o fluxo
+  da matriz (rascunho → registrado → análise do DP → análise jurídica → aprovado → documento emitido → aguardando ciência → concluído;
+  cancelado); os outros tipos, pendente / em análise / justificada / não justificada / concluída / cancelada. A tela continua com os
+  rótulos de antes; a conversão está em `servidor/shared/src/dp/ocorrencias-regras.ts` (cópia `dist/dp/ocorrencias-regras.js`).
+- **CHECKs do banco:** falta e suspensão com dias (1 a 366); suspensão até 30 (CLT art. 474); justa causa com fundamento; dado médico só em
+  declaração e falta justificada. **Índice único:** a mesma falta (pessoa, data, subcategoria) não recebe duas medidas ativas.
+- **Regras (tela e servidor, fonte única):** as do banco mais a situação do fluxo do tipo e a **revisão humana antes da formalização**
+  (suspensão pede o DP; justa causa pede DP e jurídico; a subcategoria da matriz pode pedir os dois). A exigência da subcategoria vem da
+  tela (`exigeDp`/`exigeJuridico`) porque a matriz mora no documento sincronizado; ela só soma ao mínimo do tipo.
+- **Decisões do Marco (08/12/2026):**
+  - **Não há apagar**, só Cancelar (fica no histórico).
+  - **Dados médicos** (clínica, CID, médico, CRM) **cifrados**, só para quem tem "Dado de saúde". Quem não tem recebe só "há dado
+    médico", não manda o campo e não consegue mudar o tipo para um sem dado médico. Toda leitura vai para a auditoria ("visualizou").
+  - **Anexos e áudio continuam no aparelho** até o armazenamento de arquivos (R2). O áudio fica ligado à ocorrência por
+    `cicluz-ocorrencias-audio-v1`.
+  - O que estava no aparelho vai **uma vez** ao servidor pelo **administrador** (`POST /api/dp/ocorrencias/importacao`), e a chave local
+    some. Entram o histórico e a data de registro (data no futuro vira "agora"); a auditoria guarda os ids gravados. Fica de fora o que
+    não tem tipo ou situação conhecidos, pessoa cadastrada, ou que o banco recusaria: isso **não se perde**, vai para a cópia de
+    segurança `cicluz-ocorrencias-v1-nao-transferidas` no mesmo navegador, e a tela avisa quantas ficaram de fora.
+  - Quem não tem "Dado de saúde" também não troca o colaborador de uma ocorrência com dado médico, e a leitura do atestado (OCR) não
+    mostra nem preenche os campos médicos para essa pessoa. A auditoria de leitura guarda quais colaboradores tiveram o dado lido.
+- **API:** `GET /api/dp/ocorrencias` (quem vê pessoas), `POST`, `PUT /:id`, `POST /:id/cancelar` (quem edita pessoas, com versão).
+- **Limites conhecidos:**
+  - O "Histórico de alterações" local (antes/depois de cada edição) virou só o histórico de situação na tela. O antes e o depois de
+    cada edição ficam na auditoria do servidor.
+  - O nome no histórico de situação é o nome da conta no momento.
+  - A lista é pedida ao servidor junto com Pessoas; a ficha do colaborador repinta quando ela chega.
+  - Texto livre (motivo e observação) até 1000 caracteres; dias até 366; suspensão até 30.
+  - A exigência de DP/jurídico da subcategoria vem da tela (a matriz mora no documento sincronizado, não no banco) e quem edita pode
+    passar por todos os passos do fluxo. **Pendente de decisão do Marco:** quem formaliza; se o PUT pode desfazer o cancelamento; se ler
+    o dado médico deve exigir editar + saúde (como nos exames); e o id de quem registrou cada passo do histórico (pede migration).
+- Testes:
+  - `servidor/tests/integracao/dp-ocorrencias.test.ts` (roda na CI);
+  - `servidor/tests/unidade/dp-ocorrencias.test.ts`;
+  - `tests/ocorrencias-telas.mjs`.
+
 ## Uniformes: quem aparece na lista — candidato no período de teste (07/12/2026)
 Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregue no primeiro dia do período de teste, quando a pessoa ainda é
 **candidata**. Antes, só ativo e inativo apareciam nos Uniformes, e o DP não conseguia registrar essa entrega.
