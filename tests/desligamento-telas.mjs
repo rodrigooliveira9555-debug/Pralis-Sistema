@@ -1,4 +1,4 @@
-// Desligamento no servidor e checklist da demissão (DP bloco 05c) no cartão DES - Demissão / Desligamento (dist/dismissal.js). A API é
+// Desligamento no servidor e checklist da demissão (DP bloco 05c) no cartão DES - Demissão / Desligamento (React: servidor/telas-site). A API é
 // FINGIDA, com o contrato de servidor/api/src/dp/admissao.controller.ts (regras e banco em servidor/tests/integracao/dp-desligamento.test.ts).
 // Confere: iniciar, concluir (avisa exame e checklist em aberto e exige a ciência) e cancelar vão ao servidor com a versão; a situação dos
 // itens vem da fonte (exame demissional, uniformes, desligamento); a ficha de DES - Cadastro Colaborador e Exames não têm mais os atos;

@@ -1,7 +1,7 @@
 import type { PecasDoSite } from "./globais.ts";
 
 // A moldura de uma tela do site: <section class="view"> com o painel, o cabeçalho (título + migalha) e o corpo, criada do mesmo
-// jeito que as telas em JavaScript criam (dist/dp/checklist-tela.js antes da migração). O cabeçalho, os atalhos, a barra de baixo e
+// jeito que as telas em JavaScript criam (como o antigo dist/dp/checklist-tela.js, que saiu na migração). O cabeçalho, os atalhos, a barra de baixo e
 // o menu continuam sendo do site (addShortcuts, header-normalize.js, people-header-pilot.js): o React só desenha DENTRO do corpo.
 
 export const ACCENT = "var(--section-accent,#ef4444)";

@@ -572,7 +572,8 @@ Migration **0038** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   `PUT /api/dp/colaboradores/:id/checklist/:processo/:item`. Erros: `CHECKLIST_ITEM_INVALIDO`, `CHECKLIST_SITUACAO`,
   `CHECKLIST_RESPONSAVEL_INVALIDO`, `CHECKLIST_PESSOA_TRAVADA` (admissão só de candidato ou ativo), 409 `CHECKLIST_VERSAO`. Auditoria
   `colaborador_checklist`, id `<pessoa>:<processo>:<item>`, sem dado pessoal.
-- **Site:** `dist/admission.js` no cartão que estava vazio (rota `admission`, `window.showAdmission`); chamadas em `dist/dp/admissao-api.js`.
+- **Site:** no cartão que estava vazio (rota `admission`, `window.showAdmission`). Desde 08/12/2026 a tela é React dentro do site
+  (`servidor/telas-site/src/telas/admissao.ts` + `checklist/`; ver "Telas do DP em React dentro do site"); antes, `dist/admission.js`.
 - **Limite honesto:** como Documentos e Contrato ainda moram no aparelho (Uniformes foram ao servidor no 07a), "regularizada" é calculada na tela e pode diferir entre
   aparelhos até esses cadastros irem ao servidor (Documentos no 05d).
 - Testes: `servidor/tests/integracao/dp-checklist.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`, `tests/checklist-telas.mjs`.
@@ -597,14 +598,38 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   com a pessoa, `CicluzUniformStore.pecasComColaborador`; ou não aplicável), Patrimônio e crachá devolvidos, Lançamentos conferidos, Dados da
   rescisão ao contador (os três manuais: feito com data ou não aplicável) e Desligamento concluído (do servidor). Checklist da demissão só
   depois de iniciar (`CHECKLIST_PESSOA_TRAVADA`).
-- **Site:** `dist/dismissal.js` (rota `dismissal`, `window.showDismissal`) sobre a tela comum `dist/dp/checklist-tela.js` (a mesma do
-  `admission.js`). `people.js` lê o desligamento do servidor e grava pelos POSTs acima. **Saiu:** o desligamento guardado no aparelho
+- **Site:** rota `dismissal`, `window.showDismissal`, sobre o checklist comum da admissão. Desde 08/12/2026 em React dentro do site
+  (`servidor/telas-site/src/telas/desligamento/`); antes, `dist/dismissal.js` + `dist/dp/checklist-tela.js`. `people.js` lê o desligamento do servidor e grava pelos POSTs acima. **Saiu:** o desligamento guardado no aparelho
   (`dismissal`/`pastDismissals` em `cicluz-pessoas-v1`), as janelas de iniciar/concluir/cancelar de `collaborators.js` e o "Concluir
   Desligamento" da linha do exame em `exams.js` (`window.CicluzDismissal`).
 - **Limites honestos:** desligamento em andamento que só existia no aparelho **não foi migrado** (Marco aceitou: recomeçar no cartão); as
   linhas manuais do checklist da demissão são por pessoa, não por desligamento — cancelar e reiniciar reaproveita o que foi marcado.
 - Testes: `servidor/tests/integracao/dp-desligamento.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`,
   `tests/desligamento-telas.mjs`.
+
+## Telas do DP em React dentro do site (08/12/2026, base + piloto Admissão e Desligamento)
+**Decisão do Marco (08/12/2026):** as telas do DP passam a ser escritas em **React + TypeScript dentro do próprio site**, uma a uma, com o
+**design idêntico** ao de hoje (provado por prints). Alinhar ao padrão visual da Nova Despesa / Design System (`#/configuracoes/design-system`)
+é **entrega seguinte, tela a tela**, depois da migração — não junto.
+- **Arquitetura (ilha React):** a tela é montada dentro da view do site (`section.view` criada como nas telas em JS, ex. `#admission-view`,
+  aberta pela mesma função global, ex. `window.showAdmission`). Cabeçalho, migalha, menu, atalhos e tema **continuam os do site**; o React
+  usa as **mesmas classes CSS** (`uniforms-*`, `profiles-*`, `pill`…). Sem `tema.css` próprio e sem a moldura `Tela` do `/novo/`.
+- **Código:** workspace `servidor/telas-site` (`@cicluz/telas-site`), README lá. Regras e tipos de `@cicluz/shared`; chamadas `/api/dp/...`.
+  A lista de itens do checklist saiu de `Checklist` (com Zod) para `shared/src/dp/checklist-itens.ts` (sem Zod), para não levar o Zod ao
+  navegador; `checklist.ts` reexporta.
+- **Build:** Vite modo biblioteca → `dist/dp/react/telas-dp.js` **commitado** (242 KB, React incluso; o site é estático no Vercel).
+  `node servidor/scripts/gerar-telas-dp.mjs --conferir` falha se o bundle divergir da fonte (teste `tests/unidade/dp-telas-site.test.ts`).
+- **Dois padrões React coexistem:** `/novo/…` (`servidor/telas`, páginas próprias do Zé) e a ilha do DP (`servidor/telas-site`). Tela do DP
+  que vive no menu do site migra para a ilha.
+- **Convivência com os ajudantes do site** (MutationObserver de `people-header-pilot.js`, `prepareDialog`, `layout-review.js`,
+  `ui-standards`, `field-validation`, `date-fields.js`): regras no README do workspace (nós fixos, inputs não controlados, sem `type=date`).
+- **Prova do "idêntico":** `tests/dp-react-prints.mjs` tira 9 estados × 1440/1024/768/390 × Luz/Sombra antes e depois; **72 de 72
+  idênticos** (HTML da tela igual, com atributos comparados em ordem alfabética porque o React grava o `type` do input por último; zero
+  pixel com diferença visível).
+- **Saiu:** `dist/admission.js`, `dist/dismissal.js`, `dist/dp/checklist-tela.js` e as chamadas do checklist em `dist/dp/admissao-api.js`.
+- Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
+  `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
+
 ## Validade do exame e exames por cargo: DES - Exames Ocupacionais (06/12/2026, DP bloco 06)
 **Decisões do Marco (06/12/2026):** (1) o cargo guarda **de quantos em quantos meses** é o exame periódico e uma **sugestão de exames
 complementares**, que a guia nova traz marcada e o DP muda à vontade (quem decide é o PCMSO e o médico; o sistema não decide prazo legal);
