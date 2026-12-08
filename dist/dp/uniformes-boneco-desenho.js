@@ -4,6 +4,8 @@
  * Boné e avental só aparecem quando o cargo usa essas peças. É um EXEMPLO: cores, peças e a logo oficial (o arquivo da marca) entram
  * depois, quando o Rodrigo mandar o uniforme certo — por isso as cores estão todas em CORES, num lugar só.
  * Cada parte do corpo é uma zona clicável (data-zona: cabeca, tronco, avental, pernas, pes, outros); quem desenha a tela marca o estado.
+ * Desde 07/12/2026 (pedido do Marco), a versão mulher é a Lis, a personagem da Pralis (função lis, mais abaixo); o desenho vetorial
+ * abaixo segue para o homem até chegar a referência dele.
  */
 (function () {
   'use strict';

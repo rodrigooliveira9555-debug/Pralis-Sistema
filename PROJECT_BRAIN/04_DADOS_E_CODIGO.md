@@ -710,6 +710,22 @@ Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregu
   `uniformes-cargo.service.ts`). Corrigir um lançamento antigo não confere.
 - **Site:** `CicluzPeople.selectable(aceita)` ganhou o filtro opcional; as outras 13 telas continuam com ativos e inativos.
 
+## Uniformes: a Lis no boneco e clique que soma (07/12/2026)
+Pedido do Marco (07/12): "clicar em cima do boné e começar a contar quantos quer", "mais animado", "o boneco pode ser a Lis, versão feminina".
+- **A versão mulher é a Lis**, a personagem da Pralis: a arte que o Marco mandou, recortada em `dist/assets/lis-uniforme.webp` (430×900,
+  32 KB). Por cima dela vão as áreas de toque de cada peça do cargo e, quando o cargo usa, o boné, o avental e o crachá desenhados
+  (`lis()` em `uniformes-boneco-desenho.js`). O homem continua no desenho vetorial até chegar a referência dele.
+- **Clicar na peça soma 1** à entrega (antes só levava ao cartão). Backspace (ou Delete, ou "-") tira 1; Enter, Espaço ou "+" somam.
+  Peças com mais de um tamanho somam no tamanho escolhido no cartão. No máximo do cargo, quem não é administrador recebe o aviso
+  "Máximo N de PEÇA para o cargo" e o clique não soma; o administrador passa do máximo e cai na caixa do motivo, como antes.
+  Devolução e descarte não somam pelo boneco: o clique só leva ao cartão.
+- **Barra do %:** a parte cheia é o que já está com o colaborador; a parte listrada é o que entra com este lançamento ("· 60% com esta
+  entrega"). Sem fórmula nova: é a mesma conta de `situacaoDoCargo`, somando o que está escolhido.
+- **Movimento** (só `transform` e `opacity`, nada com "reduzir movimento"): a Lis respira parada; o clique faz a área brilhar, o número
+  pular e um "+1" subir; o boné cai na cabeça; no máximo, o número balança; quando o lançamento completa o uniforme do cargo, ela dá um
+  pulinho e solta folhinhas da Pralis. Um aviso para leitor de tela (`aria-live`) repete a contagem.
+- Testes: `tests/uniformes-boneco-telas.mjs` (clique, teclado, máximo e o movimento num navegador sem "reduzir movimento").
+
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
