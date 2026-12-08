@@ -922,6 +922,8 @@ O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) 
 3. quando o servidor passa a NestJS (os módulos atuais são Fastify puro);
 4. se a Produção e o Patrimônio vão para tabelas antes da Ficha (recomendado no relatório da P-72).
 
+**Decidido pelo Zé em 08/12/2026 (telas dele, Mercadorias e Retiradas):** na migração para React, **tela e tabela juntas**. Cada tela vai para React e os dados dela vão do documento para uma tabela própria na mesma entrega, com o SQL mostrado antes e sem apagar o documento. Plano e ordem: `docs/PLANO_MIGRACAO_REACT_ZE.md`.
+
 ### P-66 — Abertura: hardware só com o nome, horário em linha própria, 01/12/2026
 **Quem decidiu:** Washington (viu o hardware com a hora na Abertura e o subgrupo sem horário no cadastro); o Rodrigo ainda não confirmou.
 
