@@ -904,7 +904,7 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
     - Os 11 produtos com G ou ML como unidade de estoque eram vendidos por unidade (ex.: BRAHMA LATA 350 ML). O Zé decidiu em 07/12 passá-los a **UN**; o conteúdo e o preço não mudam, e não havia saldo nem movimento.
     - O servidor e a importação do app seguem a regra.
   - **Peso variável:** é o "aproximado" (nenhum produto usa hoje). O peso real entra na quantidade recebida, na conferência do recebimento. A balança (TNP) continua separada.
-  - **Preço sugerido (G3.05):** arredonda para cima em múltiplos do valor da empresa (1 a 100 centavos; o padrão 1 é só nos centavos). Fica no topo de MER - Produtos, e só o administrador muda.
+  - **Preço sugerido (G3.05):** arredonda para cima em múltiplos do valor da empresa (1 a 100 centavos; o padrão 1 é só nos centavos). ~~Fica no topo de MER - Produtos~~ **SUPERADA em 08/12/2026**: fica no bloco de preços do cadastro do produto, junto do V. Venda calculado e dos preços por canal, como a decisão da seção 9 pedia ("vai no cabeçalho de Preços por canal"). No topo da lista ficava solto (Zé: "isso tá perdido aí"). Só o administrador muda; quem não é vê o valor da empresa.
   - **Fica para depois:**
     - reajuste automático quando o custo muda na conferência (hoje nenhum produto tem o cálculo automático ligado);
     - nome comum e TACO editados no próprio produto (MER - Ingredientes está vazio em produção).

@@ -291,14 +291,23 @@ const SEMENTE = await sementeComOutrosIds();
   await etapa(p, 2);
   ok(await p.getByRole('switch', { name: 'Vendido na loja?' }).count() === 1 && await p.getByRole('switch', { name: 'Insumo (entra na produção de outros produtos)?' }).count() === 1
     && await p.getByRole('switch', { name: 'Embalagem ou material de uso?' }).count() === 1 && await p.getByRole('switch', { name: 'Transferível entre unidades?' }).count() === 1, 'P-76: o que o produto é (vendido, insumo, material de uso) e se é transferível');
-  // G3.05: o arredondamento do preço sugerido fica no topo da lista; o administrador muda.
-  await p.goto(apiAntiga.url + '/novo/produtos', { waitUntil: 'load' });
-  const arred = p.getByLabel('Arredondar o preço sugerido para cima em múltiplos de (centavos)');
-  await p.waitForFunction(() => document.querySelector('input[aria-describedby="arredondamento-dica"]')?.value === '1', null, { timeout: 15000 });
+  // G3.05 (P-74: "no cabeçalho de Preços por canal"; corrigido em 08/12/2026, antes ficava solto no topo da lista): o arredondamento
+  // fica no bloco de preços do produto, junto do V. Venda que ele arredonda; o administrador muda e o V. Venda recalcula na hora.
+  await etapa(p, 3);
+  const ARRED = 'Arredondar o preço sugerido para cima em múltiplos de (centavos)';
+  const arred = p.getByLabel(ARRED, { exact: true });
+  await arred.waitFor({ timeout: 15000 });
+  ok(await arred.inputValue() === '1' && (await p.getByText('Hoje: só nos centavos (1).', { exact: false }).count()) === 1, 'G3.05: o arredondamento aparece no bloco de preços do produto (padrão 1 = só nos centavos)');
+  const centavos = async () => Math.round(Number((await campo(p, 'V. Venda (calculado)').inputValue()).replace(/[^\d,]/g, '').replace(',', '.')) * 100);
+  const antes = await centavos();
   await arred.fill('5');
   await p.getByRole('button', { name: 'Salvar arredondamento' }).click();
   await p.getByText(/7,31 vira 7,35/).waitFor({ timeout: 15000 });
-  ok(true, 'G3.05: o administrador escolhe o arredondamento (5 centavos: 7,31 vira 7,35)');
+  const depois = await centavos();
+  ok(depois % 5 === 0 && depois >= antes && depois - antes < 5, `G3.05: salvar 5 centavos recalcula o V. Venda na hora (${antes} → ${depois} centavos)`);
+  await p.goto(apiAntiga.url + '/novo/produtos', { waitUntil: 'load' });
+  await p.locator('ul.produtos > li.produto').first().waitFor({ timeout: 30000 });
+  ok(await p.getByLabel(ARRED).count() === 0, 'G3.05: a lista de produtos não tem mais o campo solto no topo (um lugar só)');
   await p.close();
   apiAntiga.parar();
 }
