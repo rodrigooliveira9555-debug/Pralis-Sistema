@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as C from "./ocorrencias-catalogo.ts";
 import { DIAS_MAX, SITUACOES, TEXTO_MAX, TIPOS, type Situacao, type Tipo } from "./ocorrencias-regras.ts";
 import { validDate } from "./uniformes-saldo.ts";
 
@@ -8,6 +9,7 @@ import { validDate } from "./uniformes-saldo.ts";
 // o que está no aparelho (cicluz-ocorrencias-v1) é transferido uma vez pelo administrador (o servidor só grava o que não existe).
 
 export * as Regras from "./ocorrencias-regras.ts";
+export * as Catalogo from "./ocorrencias-catalogo.ts";
 
 const id = z.string().trim().min(1).max(64);
 const data = z.string().refine((v) => validDate(v), "Informe uma data válida.");
@@ -126,3 +128,55 @@ export type ImportacaoResposta = OcorrenciasResposta & {
   semColaborador: number;
   recusados: number;
 };
+
+// ---------- Catálogo DES - Tipos de Ocorrência e escada (DP bloco 08c, 0053) ----------
+const linhaCatalogo = {
+  tipo: z.enum(TIPOS),
+  grupo: z.enum(C.GRUPOS),
+  nivel: z.enum(C.NIVEIS).nullable(),
+  categoriaId: id,
+  categoriaNome: z.string().trim().min(1).max(200),
+  subcategoriaId: idOpcional,
+  subcategoriaNome: texto(200),
+  documentoId: idOpcional,
+  exigeDp: z.boolean(),
+  exigeJuridico: z.boolean(),
+  orientacao: texto(C.ORIENTACAO_MAX),
+  ativo: z.boolean()
+};
+export const catalogoLinhaSchema = z.object({ ...linhaCatalogo, versao: z.number().int().min(1).nullable() });
+export type CatalogoLinhaEnvio = z.infer<typeof catalogoLinhaSchema>;
+
+const passoSchema = z.object({
+  passo: z.number().int().min(1).max(C.PASSOS_MAX),
+  medida: z.enum(C.MEDIDAS),
+  diasMin: z.number().int().min(1).max(30).nullable(),
+  diasMax: z.number().int().min(1).max(30).nullable()
+});
+// versao 0 = a empresa ainda usa a escada padrão (a primeira gravação cria a dela).
+export const escalaSchema = z.object({ versao: z.number().int().min(0), passos: z.array(passoSchema).min(1).max(C.PASSOS_MAX) });
+export type EscalaEnvio = z.infer<typeof escalaSchema>;
+
+// Transferência do aparelho (cicluz-ocorrencias-catalogo-v1), uma vez, pelo administrador.
+export const catalogoImportacaoSchema = z.object({
+  linhas: z.array(z.object({ id, ...linhaCatalogo })).max(2000)
+});
+export type CatalogoImportacaoEnvio = z.infer<typeof catalogoImportacaoSchema>;
+
+export type CatalogoLinha = z.infer<z.ZodObject<typeof linhaCatalogo>> & {
+  id: string;
+  versao: number;
+  atualizadoEm: string;
+};
+export type EscalaDoNivel = { passos: C.Passo[]; versao: number; padrao: boolean };
+export type CatalogoResposta = {
+  linhas: CatalogoLinha[];
+  escala: Record<C.NivelPunicao, EscalaDoNivel>;
+  // Parâmetros do DP vigentes hoje: período da reincidência por nível (meses) e o limite da imediatidade (dias).
+  periodos: Record<C.NivelPunicao, number>;
+  imediatidadeDias: number;
+  hoje: string;
+  podeEditar: boolean;
+  podeEditarEscala: boolean;
+};
+export type CatalogoImportacaoResposta = CatalogoResposta & { recebidos: number; jaExistiam: number; recusados: number };

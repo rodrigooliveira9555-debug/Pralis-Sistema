@@ -6,6 +6,7 @@
 //   dist/dp/uniformes-devolucao-regras.js (window.CicluzUniformDevolucao) ← shared/src/dp/uniformes-devolucao.ts
 //   dist/dp/uniformes-epi-regras.js (window.CicluzUniformEpi)      ← shared/src/dp/uniformes-epi.ts
 //   dist/dp/ocorrencias-regras.js (window.CicluzOcorrenciasRegras)  ← shared/src/dp/ocorrencias-regras.ts
+//   dist/dp/ocorrencias-catalogo-regras.js (window.CicluzOcorrenciasCatalogo) ← shared/src/dp/ocorrencias-catalogo.ts
 //   node servidor/scripts/gerar-regras-dp.mjs            → grava os arquivos
 //   node servidor/scripts/gerar-regras-dp.mjs --conferir → sai com erro se algum estiver diferente da fonte
 // O teste "arquivos gerados iguais à fonte" (dp-telas-site.test.ts) roda o --conferir.
@@ -63,6 +64,12 @@ export const ALVOS = [
     destino: "dist/dp/ocorrencias-regras.js",
     global: "CicluzOcorrenciasRegras",
     descricao: "Ocorrências: tipos e situações (rótulo da tela × código do servidor), dias, suspensão, justa causa e a revisão antes da formalização (bloco 08a)."
+  },
+  {
+    fonte: "servidor/shared/src/dp/ocorrencias-catalogo.ts",
+    destino: "dist/dp/ocorrencias-catalogo-regras.js",
+    global: "CicluzOcorrenciasCatalogo",
+    descricao: "Ocorrências: grupos A–E, níveis, escada por reincidência (só sugere) e os avisos de abono, INSS, exame de retorno e imediatidade (bloco 08c)."
   }
 ];
 
