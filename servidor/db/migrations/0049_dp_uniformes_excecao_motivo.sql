@@ -1,0 +1,2 @@
+ALTER TABLE "uniforme_movimentos" DROP CONSTRAINT "uniforme_movimentos_excecao_check";--> statement-breakpoint
+ALTER TABLE "uniforme_movimentos" ADD CONSTRAINT "uniforme_movimentos_excecao_check" CHECK (("uniforme_movimentos"."excecao_motivo" IS NULL AND "uniforme_movimentos"."excecao_por" IS NULL) OR ("uniforme_movimentos"."tipo" = 'entregue' AND "uniforme_movimentos"."excecao_por" IS NOT NULL AND "uniforme_movimentos"."excecao_motivo" IS NOT NULL AND char_length("uniforme_movimentos"."excecao_motivo") BETWEEN 10 AND 500));

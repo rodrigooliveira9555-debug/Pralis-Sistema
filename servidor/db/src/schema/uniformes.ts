@@ -118,7 +118,7 @@ export const uniformeMovimentos = pgTable(
     check("uniforme_movimentos_origem_check", sql`${tabela.devolucaoDe} IS NULL OR ${tabela.tipo} = 'devolvido'`),
     check(
       "uniforme_movimentos_excecao_check",
-      sql`(${tabela.excecaoMotivo} IS NULL AND ${tabela.excecaoPor} IS NULL) OR (${tabela.tipo} = 'entregue' AND ${tabela.excecaoPor} IS NOT NULL AND char_length(${tabela.excecaoMotivo}) BETWEEN 10 AND 500)`
+      sql`(${tabela.excecaoMotivo} IS NULL AND ${tabela.excecaoPor} IS NULL) OR (${tabela.tipo} = 'entregue' AND ${tabela.excecaoPor} IS NOT NULL AND ${tabela.excecaoMotivo} IS NOT NULL AND char_length(${tabela.excecaoMotivo}) BETWEEN 10 AND 500)`
     ),
     check("uniforme_movimentos_termo_check", sql`${tabela.termoAssinadoEm} IS NULL OR ${tabela.tipo} = 'entregue'`),
     index("uniforme_movimentos_colaborador_idx").on(tabela.empresaId, tabela.colaboradorId)
