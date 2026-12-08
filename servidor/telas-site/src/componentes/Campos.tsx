@@ -74,10 +74,13 @@ export function CampoData({
   nome,
   campo,
   escondido,
+  aoDigitar,
 }: {
   nome: string;
   campo: ReturnType<typeof useCampoData>;
   escondido?: boolean;
+  /** Depois da máscara, a cada tecla (ex.: recalcular os dias pelas datas). */
+  aoDigitar?: () => void;
 }) {
   return (
     <label hidden={escondido}>
@@ -93,6 +96,7 @@ export function CampoData({
         onInput={(e) => {
           e.currentTarget.value = mascaraData(e.currentTarget.value);
           e.currentTarget.setCustomValidity("");
+          aoDigitar?.();
         }}
         onBlur={(e) => {
           const v = e.currentTarget.value;

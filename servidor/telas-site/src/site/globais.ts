@@ -8,7 +8,12 @@ export type Pessoa = {
   name: string;
   status: "CANDIDATO" | "ATIVO" | "INATIVO" | string;
   jobName?: string;
+  shift?: string;
+  sector?: string;
   demo?: boolean;
+  complete?: { token?: string };
+  /** Período de Teste como people.js monta a partir do servidor (dist/dp/admissao-api.js, periodoDoServidor). */
+  trial?: Periodo;
   dismissal?: {
     status: "andamento" | "concluido" | string;
     startedDay?: string;
@@ -16,6 +21,18 @@ export type Pessoa = {
     examId?: string | null;
   };
 };
+export type Periodo = {
+  start: string;
+  end: string;
+  days: number;
+  status: string;
+  notes: string;
+  versao?: number;
+  decision?: "aprovado" | "reprovado";
+  decidedAt?: string;
+};
+/** Prazo do período (P.trialInfo): kind dá a cor; alert é o aviso quando o prazo pede decisão. */
+export type InfoPeriodo = { kind: string; text: string; alert?: string };
 export type Exame = {
   id: string;
   type: string;
@@ -40,6 +57,17 @@ export type CicluzPeople = {
   startDismissal(id: string): Resultado;
   cancelDismissal(id: string): Resultado;
   concludeDismissal(id: string, dados: { date: string; notes: string; ciente: boolean }): Resultado;
+  isFlow2(p: Pessoa): boolean;
+  trialReady(p: Pessoa): boolean;
+  trialDays(inicio: string, fim: string): number | null;
+  trialInfo(p: Pessoa): InfoPeriodo | null;
+  trialAlerts(): { p: Pessoa; info: InfoPeriodo }[];
+  salvarPeriodo(
+    id: string,
+    dados: { inicio: string; fim: string; cancelado: boolean; observacoes: string; versao: number | null },
+  ): Promise<{ erro?: string; primeiro?: boolean }>;
+  decidirPeriodo(id: string, aprovado: boolean): Promise<string | null>;
+  anotar(id: string, texto: string): void;
 };
 export type CicluzDocuments = {
   CATS: { id: string }[];
@@ -52,12 +80,24 @@ export type CicluzUniformStore = {
   ): { referencia: unknown; entregue: number; previsto: number } | null | undefined;
   pecasComColaborador(pessoaId: string): number;
 };
+/** Peças de dist/uniforms.js usadas como estão: a janela de edição de formulário (move o <form> para um <dialog>) e o dinheiro. */
+export type CicluzUniformUI = {
+  openEditor(form: HTMLFormElement, titulo: string, aoCancelar: () => void): void;
+  closeEditor(form: HTMLFormElement): void;
+  money(centavos: number): string;
+};
 
 type Abrir = (opcoes?: Record<string, unknown>) => void;
 type Janela = Window & {
   CicluzPeople?: CicluzPeople;
   CicluzDocuments?: CicluzDocuments;
   CicluzUniformStore?: CicluzUniformStore;
+  CicluzUniformUI?: CicluzUniformUI;
+  CicluzPaymentRefs?: {
+    current(setor: string, tipo: string): { valueCents: number; from: string; source: string } | null | undefined;
+  };
+  CicluzExams?: { linkDialog(pessoaId: string): void };
+  CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
   showTrial?: Abrir;
   showCollaborators?: Abrir;

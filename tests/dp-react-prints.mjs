@@ -40,6 +40,7 @@ const pessoa = (id, nome, situacao, cpf, admissao) => ({
   contato: { cpfMascarado: '•••.' + cpf.slice(3, 6) + '.' + cpf.slice(6, 9) + '-••', whatsapp: '32999990001', email: null, nascimento: '1990-05-10' },
   cpf, admissao,
 });
+const periodo = (inicio, fim, observacoes) => ({ inicio, fim, dias: (Date.parse(fim) - Date.parse(inicio)) / 864e5 + 1, cancelado: false, observacoes, decisao: null, decididoEm: null, versao: 1, criadoEm: agora, atualizadoEm: agora });
 const aprovado = { inicio: '2026-11-01', fim: '2026-11-15', dias: 15, cancelado: false, observacoes: '', decisao: 'aprovado', decididoEm: '2026-11-16T10:00:00Z', versao: 2, criadoEm: agora, atualizadoEm: agora };
 const dadosExame = { empresa: { nome: '', cnpj: '', autorizador: '', telefoneAutorizador: '' }, pessoa: { nascimento: '', cpf: '', rg: '', setor: '', cargo: '', admissao: '' }, mudanca: { setor: '', cargo: '', cbo: '' }, whatsapp: '', complementar: '', complementares: [], unidade: '', encaminhador: { nome: '', data: '' }, preparadoEm: null, aso: null };
 const exame = (id, colaboradorId, tipo, agenda, resultado) => ({ id, colaboradorId, tipo, agenda, data: '2026-12-08', hora: '08:00', resultado, resultadoEm: resultado === 'aguardando' ? null : agora, versao: 1, criadoEm: agora, atualizadoEm: agora, dados: dadosExame });
@@ -51,8 +52,12 @@ function api() {
     pessoa('c3', 'Carla Teste', 'ativo', '39053344705', { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: null }),
     pessoa('c4', 'Davi Teste', 'ativo', '86288366757', { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: desligamento('d4', 'andamento') }),
     pessoa('c5', 'Eva Teste', 'inativo', '71428793860', { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: desligamento('d5', 'concluido', { dataDesligamento: '2026-12-03', concluidoEm: '2026-12-03T12:00:00Z', versao: 2 }) }),
+    // Período de Teste: um em andamento, um com o prazo vencido (gera aviso) e c2 apto sem período (aparece para registrar).
+    pessoa('c6', 'Fábio Teste', 'candidato', '45317828791', { periodoTeste: periodo('2026-12-01', '2026-12-20', 'Acompanhar na padaria do centro'), completoEm: null, ativadoEm: null }),
+    pessoa('c7', 'Gina Teste', 'candidato', '82868577150', { periodoTeste: periodo('2026-11-10', '2026-11-24', ''), completoEm: null, ativadoEm: null }),
   ];
-  const exames = [exame('ex1', 'c1', 'admissional', 'realizado', 'apto'), exame('ex4', 'c4', 'demissional', 'agendado', 'aguardando')];
+  const exames = [exame('ex1', 'c1', 'admissional', 'realizado', 'apto'), exame('ex4', 'c4', 'demissional', 'agendado', 'aguardando'),
+    exame('ex2', 'c2', 'admissional', 'realizado', 'apto'), exame('ex6', 'c6', 'admissional', 'realizado', 'apto'), exame('ex7', 'c7', 'admissional', 'realizado', 'apto')];
   const responsaveis = [{ id: 'u1', nome: 'Dora DP' }, { id: 'u2', nome: 'Edu Gerente' }];
   const item = (colaboradorId, processo, i, extra) => ({ colaboradorId, processo, item: i, situacao: null, concluidoEm: null, responsavelId: null, prazo: null, observacao: '', versao: 1, atualizadoEm: agora, ...extra });
   const itens = [
@@ -84,6 +89,15 @@ const ESTADOS = [
   { nome: 'desligamento-concluir', view: 'dismissal-view', abrir: 'showDismissal', clicar: ['Ver checklist de Davi Teste', 'Concluir desligamento'], janela: true },
   { nome: 'desligamento-ativo', view: 'dismissal-view', abrir: 'showDismissal', pessoa: 'c3' },
   { nome: 'desligamento-iniciar', view: 'dismissal-view', abrir: 'showDismissal', pessoa: 'c3', clicar: ['Iniciar desligamento'], janela: true },
+  // Período de Teste: os avisos de prazo ficam num role=status que não esvazia; "pronto" é a frase do histórico.
+  ...[
+    { nome: 'periodo-lista' },
+    { nome: 'periodo-novo', clicar: ['Registrar período de teste de um candidato'], janela: true },
+    { nome: 'periodo-editar', clicar: ['Editar período'], janela: true },
+    { nome: 'periodo-detalhes', clicar: ['Visualizar detalhes'], janela: true },
+    { nome: 'periodo-aprovar', clicar: ['Aprovar Continuidade'], janela: true },
+    { nome: 'periodo-pessoa', pessoa: 'c6', janela: true },
+  ].map((e) => ({ view: 'trial-view', abrir: 'showTrial', pronto: '#trial-view .uniforms-history p.profiles-note', ...e })),
 ];
 
 async function fotografar(pasta) {
@@ -111,7 +125,7 @@ async function fotografar(pasta) {
         });
         await s.goto(site.url, { waitUntil: 'load' });
         await s.waitForFunction(() => window.CicluzPeople && window.showAdmission && window.showDismissal && window.CicluzPeople.get().people.some((x) => x.name === 'Eva Teste'));
-        await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 2);
+        await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 5 && window.showTrial);
         for (const e of ESTADOS) {
           await s.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
           await s.evaluate(({ abrir, pessoa }) => {
@@ -119,7 +133,8 @@ async function fotografar(pasta) {
             window.scrollTo(0, 0);
             window[abrir](pessoa ? { personId: pessoa } : undefined);
           }, e);
-          await s.waitForFunction((v) => document.getElementById(v)?.classList.contains('show') && !document.querySelector('#' + v + ' [role=status]').textContent, e.view);
+          await s.waitForFunction(({ view: v, pronto }) => document.getElementById(v)?.classList.contains('show') &&
+            (pronto ? !!document.querySelector(pronto)?.textContent : !document.querySelector('#' + v + ' [role=status]').textContent), e);
           for (const rotulo of e.clicar || []) {
             await s.evaluate(({ v, rotulo }) => {
               const b = [...document.querySelectorAll('#' + v + ' button')].find((x) => x.getAttribute('aria-label') === rotulo || x.textContent.trim() === rotulo);
