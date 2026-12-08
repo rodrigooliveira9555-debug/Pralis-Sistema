@@ -44,12 +44,23 @@ ok(texto(D.quadroTarefas).includes('@@index([telaId, ordem])'), 'quadro: schema 
 ok(texto(D.quadroTarefas).includes('main().finally(() => prisma.$disconnect());'), 'quadro: seed');
 ok(texto(D.quadroTarefas).includes('trocar os e-mails provisórios pelos reais'), 'quadro: pendente do fim');
 
-// Ligados no menu (cartões do grupo Documentação Técnica) e no index
+// Ligados no menu (pedido do Zé, 08/12/2026): a Documentação Técnica é um cartão DENTRO do Quadro de Tarefas, não um grupo próprio.
 const menu = fs.readFileSync(path.join(dist, 'desenvolvimento-menu.js'), 'utf8');
-ok(menu.includes("GRUPO_DOC='Documentação Técnica'"), 'menu: grupo Documentação Técnica');
-for (const id of Object.keys(ARQUIVOS)) ok(menu.includes(`doc:'${id}'`), 'menu: cartão do documento ' + id);
+for (const id of Object.keys(ARQUIVOS)) ok(menu.includes(`doc:'${id}'`), 'menu: o documento ' + id + ' está na lista');
+// Roda o menu com uma página mínima (só o que ele usa) para ler os cartões de verdade.
+const fake = () => { const e = { className: '', id: '', innerHTML: '', style: { cssText: '', setProperty() {} }, classList: { add() {}, remove() {}, contains: () => false }, append() {}, prepend() {}, querySelector: () => fake(), addEventListener() {}, setAttribute() {} }; return e; };
+const pagina = { menuTree: {}, window: {}, document: { querySelector: (s) => (s === 'main' ? fake() : null), createElement: fake, querySelectorAll: () => [], getElementById: () => null, body: { classList: { contains: () => false } } } };
+pagina.window.addEventListener = () => {};
+pagina.window.innerHeight = 800;
+vm.createContext(pagina);
+vm.runInContext(fs.readFileSync(path.join(dist, 'desenvolvimento-menu.js'), 'utf8').replace('(()=>{', '(()=>{const window=globalThis.window;window.CicluzDocs=undefined;'), pagina);
+const cartoes = pagina.window.CicluzDesenvolvimento.cards('Quadro de Tarefas').map((c) => c[0]);
+ok(JSON.stringify(cartoes) === JSON.stringify(['Quadro de Tarefas', 'Processo de Desenvolvimento', 'Documentação Técnica']), 'menu: Quadro de Tarefas tem 3 cartões, com a Documentação Técnica: ' + cartoes.join(', '));
+const docs = pagina.window.CicluzDesenvolvimento.cards('Documentação Técnica').map((c) => c[2]);
+ok(JSON.stringify(docs) === JSON.stringify(['desenvolvimento:arquitetura', 'desenvolvimento:padroes', 'desenvolvimento:migracao']), 'menu: a página da Documentação Técnica lista os 3 documentos');
+ok(pagina.window.CicluzDesenvolvimento.cards('Quadro de Tarefas').every((c) => !['desenvolvimento:arquitetura', 'desenvolvimento:padroes', 'desenvolvimento:migracao'].includes(c[2])), 'menu: os documentos não aparecem soltos no Quadro de Tarefas');
 const index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 for (const f of Object.values(ARQUIVOS)) ok(index.includes(`<script src="documentacao/${f}"></script>`), 'index: carrega ' + f);
-ok(index.includes("['Quadro de Tarefas','Documentação Técnica']") && !index.includes("'Quadro de Tarefas','Documentação']"), 'index: grupo renomeado, sem o nome antigo');
+ok(index.includes("['Desenvolvimento e Migração',['Quadro de Tarefas']]"), 'index: o menu lateral não tem mais o grupo Documentação Técnica (só o Quadro de Tarefas)');
 
 console.log(n + ' documentation checks passed');

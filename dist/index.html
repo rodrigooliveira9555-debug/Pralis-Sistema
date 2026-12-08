@@ -159,7 +159,7 @@ const sections=[
  ['Saídas · Retiradas / Investimentos',['Lançamentos','Relatórios','Cadastros Geral','Estoque','Pastas Documentos','API']],
  ['Resultados · Relatórios',['Lançamentos','Relatórios','API']],
  ['Configurações',['Empresa','Permissões','Usuários','Senhas','Diversos','Design System','Design System Referência']],
- ['Desenvolvimento e Migração',['Quadro de Tarefas','Documentação Técnica']]
+ ['Desenvolvimento e Migração',['Quadro de Tarefas']]
 ];
 const menuShort=['Entradas','Transferências','Saídas · Despesas','Saídas · Mercadorias','Saídas · Retiradas','Resultados'];
 const menuCrumb=(i,h,t)=>menuShort[i]+' / '+h+(t?' / '+t:'');window.rotuloMenu=x=>{const m={'Lançamentos':'Criar / Lançar','Lançamentos Colaboradores':'Criar / Lançar Colaboradores','Lançamentos Produção':'Criar / Lançar Produção'};return String(x??'').split(' / ').map(p=>m[p.trim()]||p).join(' / ')};
