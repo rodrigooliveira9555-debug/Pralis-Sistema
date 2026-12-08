@@ -10,6 +10,7 @@ import { tem } from "../auth/permissoes.ts";
 import { periodo } from "./admissao.repository.ts";
 import * as pessoas from "./colaboradores.repository.ts";
 import { exigirEditar, naoEncontrado, podeEditar, podeVer, podeVerSaude } from "./colaboradores.service.ts";
+import { exigenciasDaLinha } from "./ocorrencias-catalogo.service.ts";
 import * as repo from "./ocorrencias.repository.ts";
 
 // DES - Ocorrências no servidor (DP bloco 08a, 0050). Ler é de quem vê pessoas (a ficha do colaborador e as avaliações mostram as
@@ -167,9 +168,15 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       }
     }
     const cifrados = dadosMedicos(envio, antes, saude, chavesDadosPessoais);
+    // 08c: a revisão pedida pela linha do catálogo vem do servidor; a tela só vale antes da transferência do catálogo (ou na correção
+    // da ocorrência antiga cuja linha ficou fora dela). Medida com linha vazia, inventada ou de outro tipo é recusada.
+    const exige = (await exigenciasDaLinha(tx, empresaId, envio, antes ? antes.matrizLinhaId : undefined)) ?? {
+      exigeDp: envio.exigeDp,
+      exigeJuridico: envio.exigeJuridico
+    };
     const erros = R.errosDaOcorrencia(
       { tipo: envio.tipo, dias: envio.dias, situacao: envio.situacao, motivo: envio.motivo, comDadosMedicos: !!cifrados },
-      { historico: passou, situacaoAtual: antes?.situacao ?? null, exigeDp: envio.exigeDp, exigeJuridico: envio.exigeJuridico }
+      { historico: passou, situacaoAtual: antes?.situacao ?? null, ...exige }
     );
     if (erros.length) throw invalida(erros);
     const campos: repo.CamposOcorrencia = {

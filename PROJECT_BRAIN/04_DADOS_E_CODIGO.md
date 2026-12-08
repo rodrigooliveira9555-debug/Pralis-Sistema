@@ -829,6 +829,51 @@ ficavam só na memória da página.
   - `servidor/tests/unidade/dp-ocorrencias.test.ts`;
   - `tests/ocorrencias-telas.mjs`.
 
+## Ocorrências: catálogo, grupos, níveis e escada no servidor (08/12/2026, DP bloco 08c)
+SQL aprovado pelo Marco em 08/12 ("Aprovo a 0053"). Migration **0053** (rollback em `servidor/db/rollback/0053_dp_ocorrencias_catalogo.sql`,
+que APAGA as duas tabelas). Antes, DES - Tipos de Ocorrência gravava só no navegador (`cicluz-ocorrencias-catalogo-v1`), com uma regra
+por categoria (quantas advertências → suspensão, quantas suspensões → justa causa) e os "dias de suspensão permitidos".
+- **Tabelas:** `ocorrencia_catalogo` (tipo, grupo A–E, nível, categoria e subcategoria com id e nome, documento, exige DP, exige jurídico,
+  orientação até 1000, ativo, versão) e `ocorrencia_escala` (empresa, nível, passo 1–10, medida, dias mín./máx. da suspensão, versão).
+  O id da linha do catálogo é o mesmo do aparelho, que `ocorrencias.matriz_linha_id` já guarda.
+- **CHECKs:** grupo E só declaração e falta justificada, com nível Registro, Positiva ou vazio; A–D com Leve, Médio, Grave ou vazio;
+  medida com dias só na suspensão (1 a 30, mín. ≤ máx.). **Índice único:** tipo + categoria + subcategoria ativos não se repetem.
+- **Decisões do Marco (08/12/2026):**
+  - **Níveis:** Leve / Médio / Grave (com punição) e Registro / Positiva (grupo E). "Moderado" do aparelho vira **Médio**.
+  - **Escada da especificação (Rodrigo 2.8), por nível, só sugere** (substitui a regra por categoria e os dias permitidos). Padrão:
+    Leve = comunicado → advertência → suspensão 1–2 → suspensão 2–3 → justa causa; Médio = advertência → suspensão 1–2 → suspensão
+    2–3 → justa causa; Grave = suspensão ou justa causa (1–2) → justa causa. A empresa edita (quem edita os Parâmetros do DP); versão 0
+    = ainda é a padrão. Depois do último passo, a sugestão repete o último.
+  - **Período da reincidência = Parâmetros do DP que já existiam** (`reincidencia_leve_meses` 6, `reincidencia_media_meses` 12,
+    `reincidencia_grave_meses` 12, com vigência). Não há tabela de níveis (seria duplicidade).
+  - **Grupo E** (férias, afastamento, licença…) com tipos novos fica para o **08d**.
+- **Padrões usados SEM resposta do Marco (a confirmar com o Rodrigo e o jurídico):**
+  - A reincidência conta **por categoria e nível** (mesma pessoa, mesma categoria, mesmo nível, dentro do período; canceladas não
+    contam), como a regra de antes contava por categoria. O nível das medidas anteriores é o nível ATUAL da linha do catálogo.
+  - **Imediatidade:** parâmetro novo `imediatidade_dias` = 30 (1 a 180), só avisa.
+- **Avisos no lançamento (só avisam; nada bloqueia):** atestado cobrindo o dia abona a falta (a medida só cabe pela falta de aviso);
+  mais de 15 dias de atestado em 60 dias → INSS; afastamento de 30 dias ou mais → exame de retorno (NR-7); medida lançada depois do
+  limite de imediatidade. Fonte única `servidor/shared/src/dp/ocorrencias-catalogo.ts` (cópia `dist/dp/ocorrencias-catalogo-regras.js`).
+- **Revisão da linha vem do servidor:** ao gravar a ocorrência, exige DP / exige jurídico saem da linha do catálogo gravada; a linha que
+  ainda não chegou ao servidor usa o que a tela mandou (como no 08a).
+- **Transferência do aparelho (uma vez, administrador, `POST /api/dp/ocorrencias-catalogo/importacao`):** o grupo vem da categoria (as
+  4 da matriz viram A–D; declaração e falta justificada, E). Categoria criada pela empresa não tem grupo conhecido: fica de fora, a tela
+  avisa para cadastrar de novo escolhendo o grupo. O original inteiro (com as regras antigas e os dias permitidos) fica em
+  `cicluz-ocorrencias-catalogo-v1-copia-de-seguranca` no mesmo navegador. Sem catálogo no servidor e sem nada no aparelho, a carga
+  inicial de antes (Advertência, Suspensão e Justa causa para cada subcategoria ativa, mais as duas faltas) vai ao servidor, sem nível.
+- **Removido (caminho antigo):** regras por categoria ("Nova regra", coluna "Regra para suspensão ou justa causa"), conferência de
+  advertências anteriores da suspensão, "dias de suspensão permitidos", alerta de reincidências e período de consulta por subcategoria
+  na matriz, modelo enviado na própria tela (o documento vem de Documentações).
+- **API:** `GET /api/dp/ocorrencias-catalogo` (quem vê pessoas; traz linhas, escada, períodos, imediatidade e permissões), `POST` e
+  `PUT /:id` (quem edita pessoas, com versão), `PUT /escala/:nivel` (admin ou `dp_parametros_editar`), `POST /importacao` (admin).
+- **Telas:** `dist/occurrence-catalog.js` (mesma tela; Grupo e Nível no formulário; o painel recolhível virou "Escada por reincidência",
+  `dist/dp/ocorrencias-escala-tela.js`), `dist/dp/ocorrencias-catalogo-api.js`, `dist/occurrences.js` (sugestão da escada e avisos no
+  lugar das regras antigas; os atalhos de dias da suspensão são a faixa do passo sugerido) e `dist/occurrence-matrix.js`.
+- Testes:
+  - `servidor/tests/integracao/dp-ocorrencias-catalogo.test.ts` (roda na CI);
+  - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
+  - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
+
 ## Uniformes: quem aparece na lista — candidato no período de teste (07/12/2026)
 Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregue no primeiro dia do período de teste, quando a pessoa ainda é
 **candidata**. Antes, só ativo e inativo apareciam nos Uniformes, e o DP não conseguia registrar essa entrega.

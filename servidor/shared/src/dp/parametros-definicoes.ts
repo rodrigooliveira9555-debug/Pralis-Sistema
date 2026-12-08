@@ -105,6 +105,18 @@ export const PARAMETROS_DP = [
     fonte: "Regimento interno"
   },
   {
+    // DP bloco 08c (Marco, 08/12/2026): nem a especificação nem a lei dão o número; 30 dias até o Rodrigo/jurídico confirmarem.
+    chave: "imediatidade_dias",
+    grupo: "reincidencia",
+    rotulo: "Imediatidade da medida",
+    ajuda: "Depois de quantos dias do fato a medida disciplinar lançada mostra o aviso de imediatidade (só avisa).",
+    unidade: "dias",
+    padrao: 30,
+    minimo: 1,
+    maximo: 180,
+    fonte: "A confirmar com o Rodrigo e o jurídico"
+  },
+  {
     chave: "desconto_uniforme_danificado_pct",
     grupo: "uniforme",
     rotulo: "Desconto de uniforme danificado",
