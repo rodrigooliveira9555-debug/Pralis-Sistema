@@ -4,7 +4,6 @@
 //   node tests/dp-react-prints.mjs <pasta>                → grava <pasta>/<estado>-<largura>-<tema>.png e .html
 //   node tests/dp-react-prints.mjs --comparar <antes> <depois> [<saida>] → compara pixel a pixel e o HTML de cada par e monta
 //                                                            <saida>/index.html com os pares lado a lado
-//   SO_ESTADOS=periodo node tests/dp-react-prints.mjs <pasta> → só os estados que começam com o prefixo (refazer uma tela)
 // Ruído do próprio Chrome: duas rodadas do MESMO código já diferem em ~20 pixels de serrilhado nos cantos arredondados (diferença
 // pequena de cor). Por isso a comparação conta à parte os pixels com diferença acima de LIMITE (visível) e exige o HTML idêntico.
 // O HTML é comparado com os atributos de cada tag em ordem alfabética: o React grava o "type" dos <input> depois dos outros
@@ -80,7 +79,7 @@ function api() {
 // ---------- Estados de cada tela ----------
 // abrir: função global que abre a tela; pessoa: abre já com ela; clicar: botões (rótulo ou texto) clicados em ordem; janela: espera
 // uma <dialog> aberta.
-const TODOS_ESTADOS = [
+const ESTADOS = [
   { nome: 'admissao-lista', view: 'admission-view', abrir: 'showAdmission' },
   { nome: 'admissao-ficha', view: 'admission-view', abrir: 'showAdmission', clicar: ['Ver checklist de Ana Teste'] },
   { nome: 'admissao-janela-item', view: 'admission-view', abrir: 'showAdmission', clicar: ['Ver checklist de Ana Teste', 'Editar Capacitação inicial'], janela: true },
@@ -100,7 +99,6 @@ const TODOS_ESTADOS = [
     { nome: 'periodo-pessoa', pessoa: 'c6', janela: true },
   ].map((e) => ({ view: 'trial-view', abrir: 'showTrial', pronto: '#trial-view .uniforms-history p.profiles-note', ...e })),
 ];
-const ESTADOS = TODOS_ESTADOS.filter((e) => !process.env.SO_ESTADOS || e.nome.startsWith(process.env.SO_ESTADOS));
 
 async function fotografar(pasta) {
   fs.mkdirSync(pasta, { recursive: true });
