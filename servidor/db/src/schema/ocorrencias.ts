@@ -77,6 +77,99 @@ export const ocorrencias = pgTable(
   ]
 );
 
+// Catálogo DES - Tipos de Ocorrência (DP bloco 08c, 0053; SQL aprovado pelo Marco em 08/12/2026). Antes só no aparelho
+// (cicluz-ocorrencias-catalogo-v1). O id é o mesmo da linha do aparelho, que ocorrencias.matriz_linha_id já guarda. Grupos A–E e
+// níveis da especificação do Rodrigo (2.8); o grupo E (registros sem punição) nunca é medida. Categoria e subcategoria continuam
+// na matriz sincronizada (cicluz-ocorrencias-matriz-v1); aqui ficam os ids e os nomes.
+export const ocorrenciaCatalogo = pgTable(
+  "ocorrencia_catalogo",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    id: text("id").notNull(),
+    tipo: text("tipo").notNull(),
+    grupo: text("grupo").notNull(),
+    nivel: text("nivel"),
+    categoriaId: text("categoria_id").notNull(),
+    categoriaNome: text("categoria_nome").notNull(),
+    subcategoriaId: text("subcategoria_id"),
+    subcategoriaNome: text("subcategoria_nome"),
+    // Modelo em Documentações (DES - Documentos Colaboradores); vazio = sem documento associado.
+    documentoId: text("documento_id"),
+    exigeDp: boolean("exige_dp").notNull().default(false),
+    exigeJuridico: boolean("exige_juridico").notNull().default(false),
+    orientacao: text("orientacao"),
+    ativo: boolean("ativo").notNull().default(true),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ columns: [tabela.empresaId, tabela.id] }),
+    check(
+      "ocorrencia_catalogo_tipo_check",
+      sql`${tabela.tipo} IN ('declaracao','falta_injustificada','falta_justificada','advertencia','suspensao','justa_causa')`
+    ),
+    check("ocorrencia_catalogo_grupo_check", sql`${tabela.grupo} IN ('A','B','C','D','E')`),
+    check(
+      "ocorrencia_catalogo_nivel_check",
+      sql`${tabela.nivel} IS NULL OR ${tabela.nivel} IN ('leve','medio','grave','registro','positiva')`
+    ),
+    // A–D: só os níveis com punição. E: nunca medida, e só Registro ou Positiva.
+    check(
+      "ocorrencia_catalogo_nivel_punicao_check",
+      sql`${tabela.grupo} = 'E' OR ${tabela.nivel} IS NULL OR ${tabela.nivel} IN ('leve','medio','grave')`
+    ),
+    check(
+      "ocorrencia_catalogo_grupo_e_check",
+      sql`${tabela.grupo} <> 'E' OR (${tabela.tipo} IN ('declaracao','falta_justificada') AND (${tabela.nivel} IS NULL OR ${tabela.nivel} IN ('registro','positiva')))`
+    ),
+    check("ocorrencia_catalogo_orientacao_check", sql`${tabela.orientacao} IS NULL OR char_length(${tabela.orientacao}) <= 1000`),
+    uniqueIndex("ocorrencia_catalogo_uq")
+      .on(tabela.empresaId, tabela.tipo, tabela.categoriaId, sql`coalesce(${tabela.subcategoriaId}, '')`)
+      .where(sql`${tabela.ativo}`)
+  ]
+);
+
+// Escada por reincidência (especificação 2.8), por nível. Vem preenchida com a da especificação e o DP ajusta. Só SUGERE: quem
+// decide é o gestor/DP. O período da reincidência NÃO fica aqui: são os Parâmetros do DP reincidencia_leve/media/grave_meses.
+export const ocorrenciaEscala = pgTable(
+  "ocorrencia_escala",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    nivel: text("nivel").notNull(),
+    passo: smallint("passo").notNull(),
+    medida: text("medida").notNull(),
+    diasMin: smallint("dias_min"),
+    diasMax: smallint("dias_max"),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ columns: [tabela.empresaId, tabela.nivel, tabela.passo] }),
+    check("ocorrencia_escala_nivel_check", sql`${tabela.nivel} IN ('leve','medio','grave')`),
+    check("ocorrencia_escala_passo_check", sql`${tabela.passo} BETWEEN 1 AND 10`),
+    check(
+      "ocorrencia_escala_medida_check",
+      sql`${tabela.medida} IN ('comunicado','advertencia','suspensao','suspensao_ou_justa_causa','justa_causa')`
+    ),
+    check(
+      "ocorrencia_escala_dias_check",
+      sql`(${tabela.medida} IN ('suspensao','suspensao_ou_justa_causa')) = (${tabela.diasMin} IS NOT NULL AND ${tabela.diasMax} IS NOT NULL)`
+    ),
+    check(
+      "ocorrencia_escala_dias_faixa_check",
+      sql`${tabela.diasMin} IS NULL OR (${tabela.diasMin} BETWEEN 1 AND 30 AND ${tabela.diasMax} BETWEEN ${tabela.diasMin} AND 30)`
+    )
+  ]
+);
+
 // Histórico de situação (passagem pelo DP e pelo jurídico antes da formalização). Uma linha por mudança, na ordem.
 export const ocorrenciaSituacoes = pgTable(
   "ocorrencia_situacoes",
