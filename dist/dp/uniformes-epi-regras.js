@@ -44,7 +44,7 @@ var regras = (() => {
   var DIAS_AVISO = 30;
   var ehEpi = (categoria) => categoria === CATEGORIA_EPI;
   var dia = (iso) => {
-    const [a, m, d] = iso.split("-").map(Number);
+    const [a = 0, m = 1, d = 1] = iso.split("-").map(Number);
     return Date.UTC(a, m - 1, d) / 864e5;
   };
   var dataBr = (iso) => iso.split("-").reverse().join("/");

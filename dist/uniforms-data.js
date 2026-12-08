@@ -16,7 +16,8 @@ function guardados(){falha=false;if(typeof localStorage==='undefined')return nul
  try{const s=JSON.parse(bruto);if(s&&s.version===1&&Array.isArray(s.tipos)&&s.tipos.every(u=>u&&typeof u.id==='string'&&typeof u.name==='string'))return s.tipos}catch{}falha=true;return null}
 function lista(){if(!cache){const t=guardados()||base,ordem=[];for(const u of t)if(!ordem.includes(u.family))ordem.push(u.family);cache=ordem.flatMap(f=>t.filter(u=>u.family===f))}return cache}
 function gravarTipos(tipos){if(falha)throw new Error('leitura');localStorage.setItem(KEY,JSON.stringify({version:1,tipos}));cache=null}
-const categories=['Camisa','Calça','Boné ou Touca','Avental','Calçado'];
+/* EPI (bloco 07d, 08/12/2026): a peça desta categoria pede o nº e a validade do CA em Controle de estoque. */
+const categories=['Camisa','Calça','Boné ou Touca','Avental','Calçado','EPI'];
 const types=[
  {id:'VENDIDO',label:'Vendido',effect:-1,priced:true},
  {id:'ENTREGUE',label:'Entregue',effect:-1},
