@@ -25,6 +25,8 @@
   }
 
   // ---------- Servidor → tela ----------
+  // Devolução (07c): estado, destino, motivo, contestação e o % e o valor sugeridos que o servidor gravou. A antiga, sem estado, não traz nada.
+  const devolucaoDoServidor = (i) => (i.estado ? { estado: i.estado, destino: i.destino || null, motivo: i.motivo || null, contestacao: i.contestacao || null, percentualSugerido: i.percentualSugerido ?? null, valorSugerido: i.valorSugeridoCentavos ?? null } : {});
   function movimentoDoServidor(m) {
     return {
       id: m.id, versao: m.versao, date: m.data,
@@ -32,7 +34,7 @@
       collaboratorId: m.colaboradorId || 'sem-pessoa:' + m.id, collaboratorName: m.colaboradorNome, jobName: m.cargoNome || '',
       type: maiusculo(m.tipo), returnOf: m.devolucaoDe || null, status: maiusculo(m.situacao), createdAt: m.criadoEm, updatedAt: m.atualizadoEm,
       excecaoMotivo: m.excecaoMotivo || null, termoAssinadoEm: m.termoAssinadoEm || null,
-      items: m.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade, ...(i.valorUnitarioCentavos ? { unitPrice: i.valorUnitarioCentavos } : {}), ...(m.devolucaoDe ? { returnOf: m.devolucaoDe } : {}) })),
+      items: m.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade, ...(i.valorUnitarioCentavos ? { unitPrice: i.valorUnitarioCentavos } : {}), ...(m.devolucaoDe ? { returnOf: m.devolucaoDe } : {}), ...devolucaoDoServidor(i) })),
     };
   }
   function compraDoServidor(c) {
@@ -52,7 +54,9 @@
   // ---------- Tela → servidor ----------
   const movimentoParaServidor = (m) => ({
     tipo: minusculo(m.type), data: m.date, colaboradorId: m.collaboratorId, devolucaoDe: m.type === 'DEVOLVIDO' ? (m.returnOf || null) : null,
-    itens: m.items.map((i) => ({ pecaId: i.uniformId, quantidade: i.quantity, valorUnitarioCentavos: m.type === 'VENDIDO' ? (i.unitPrice ?? null) : null })),
+    itens: m.items.map((i) => ({ pecaId: i.uniformId, quantidade: i.quantity, valorUnitarioCentavos: m.type === 'VENDIDO' ? (i.unitPrice ?? null) : null,
+      // Devolução (07c): o % e o valor sugerido são do servidor, nunca da tela.
+      ...(m.type === 'DEVOLVIDO' ? { estado: i.estado || null, destino: i.estado === 'nao_devolvido' ? null : (i.destino || null), motivo: i.motivo || null, contestacao: i.contestacao || null } : {}) })),
     excecaoMotivo: m.type === 'ENTREGUE' ? (m.excecaoMotivo || null) : null,
     versao: m.versao ?? null,
   });

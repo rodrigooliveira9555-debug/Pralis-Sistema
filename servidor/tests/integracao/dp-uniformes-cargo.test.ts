@@ -55,7 +55,13 @@ const lancar = (tipo: string, itens: [string, number][], extra: Partial<U.Movime
   data: "2026-12-07",
   colaboradorId: bia,
   devolucaoDe: null,
-  itens: itens.map(([pecaId, quantidade]) => ({ pecaId, quantidade, valorUnitarioCentavos: tipo === "vendido" ? 1500 : null })),
+  itens: itens.map(([pecaId, quantidade]) => ({
+    pecaId,
+    quantidade,
+    valorUnitarioCentavos: tipo === "vendido" ? 1500 : null,
+    // Bloco 07c: a devolução sempre tem o estado da peça.
+    ...(tipo === "devolvido" ? { estado: "usado" as const, destino: "estoque" as const } : {})
+  })),
   excecaoMotivo: null,
   versao: null,
   ...extra

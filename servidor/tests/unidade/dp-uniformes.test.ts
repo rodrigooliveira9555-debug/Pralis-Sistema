@@ -10,7 +10,8 @@ const pecas = [
   { id: "uni-05", name: "CAMISA M" },
   { id: "uni-01", name: "BONÉ UC" }
 ];
-const mov = (id: string, type: string, items: { uniformId: string; quantity: number; unitPrice?: number; returnOf?: string }[], extra = {}) => ({
+type Item = { uniformId: string; quantity: number; unitPrice?: number; returnOf?: string; estado?: string; destino?: string; motivo?: string };
+const mov = (id: string, type: string, items: Item[], extra = {}) => ({
   id,
   date: "2026-12-07",
   collaboratorId: "c1",
@@ -45,7 +46,7 @@ describe("uniformes: saldo (mesma fórmula da tela)", () => {
 
   it("devolução acima do retirado e cancelar a origem de uma devolução são recusados", () => {
     const e = { ...estado(10), movements: [mov("m1", "ENTREGUE", [{ uniformId: "uni-05", quantity: 2 }])] };
-    const devolver = mov("m2", "DEVOLVIDO", [{ uniformId: "uni-05", quantity: 3, returnOf: "m1" }], { returnOf: "m1" });
+    const devolver = mov("m2", "DEVOLVIDO", [{ uniformId: "uni-05", quantity: 3, returnOf: "m1", estado: "usado", destino: "estoque" }], { returnOf: "m1" });
     expect(S.validateMovement(devolver, e, pecas)[0]!.message).toBe("Devolução de CAMISA M acima do retirado: máximo 2.");
     const comDevolucao = { ...e, movements: [...e.movements, { ...devolver, items: [{ uniformId: "uni-05", quantity: 1, returnOf: "m1" }] }] };
     const semOrigem = { ...comDevolucao, movements: comDevolucao.movements.map((m) => (m.id === "m1" ? { ...m, status: "CANCELADO" } : m)) };
@@ -67,7 +68,9 @@ describe("uniformes: contrato da API", () => {
     expect(U.movimentoSchema.safeParse({ ...base, tipo: "vendido", itens: [item] }).success).toBe(false);
     expect(U.movimentoSchema.safeParse({ ...base, itens: [{ ...item, valorUnitarioCentavos: 100 }] }).success).toBe(false);
     expect(U.movimentoSchema.safeParse({ ...base, devolucaoDe: "m1", itens: [item] }).success).toBe(false);
-    expect(U.movimentoSchema.safeParse({ ...base, tipo: "devolvido", devolucaoDe: "m1", itens: [item] }).success).toBe(true);
+    // Bloco 07c: a devolução nova sempre tem o estado da peça.
+    expect(U.movimentoSchema.safeParse({ ...base, tipo: "devolvido", devolucaoDe: "m1", itens: [item] }).success).toBe(false);
+    expect(U.movimentoSchema.safeParse({ ...base, tipo: "devolvido", devolucaoDe: "m1", itens: [{ ...item, estado: "usado", destino: "estoque" }] }).success).toBe(true);
     expect(U.movimentoSchema.safeParse({ ...base, itens: [item, item] }).success).toBe(false);
     expect(U.movimentoSchema.safeParse({ ...base, data: "2026-02-30", itens: [item] }).success).toBe(false);
     expect(U.movimentoSchema.safeParse({ ...base, itens: [{ ...item, pecaId: "camisa" }] }).success).toBe(false);
