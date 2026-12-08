@@ -53,9 +53,27 @@ export function legendaCompra(r: Rascunho): string {
   const qtd = r.qtdEmbalagem.trim() || "?";
   if (!dentro) return `Compra-se ${nomeEmbalagem(r.embalagem)} de ${nome}`;
   const plural = Number(qtd) === 1 ? dentro[0] : dentro[1];
-  if (r.medidaCompra === "UN" && cada)
-    return `Compra-se ${nomeEmbalagem(r.embalagem)} de ${nome} com ${qtd} ${plural}${cada}`;
+  if (r.medidaCompra === "UN" && cada) {
+    const total = totalDaEmbalagem(r);
+    const fim = total ? ` (total${r.aproximado ? " aproximado" : ""} de ${total})` : "";
+    return `Compra-se ${nomeEmbalagem(r.embalagem)} de ${nome} com ${qtd} ${plural}${cada}${fim}`;
+  }
   return `Compra-se ${nomeEmbalagem(r.embalagem)} de ${nome} com${aprox} ${qtd} ${plural}`;
+}
+
+/** Quanto vem na embalagem inteira, pela conta das unidades × o peso de cada uma (360 × 56 G = 20,16 KG): nada é digitado de novo
+ *  (pedido do Zé, 08/12/2026: o sistema já sabe quantos ovos vêm na caixa e quanto pesa cada um). G e ML viram KG e LT a partir de 1.000. */
+export function totalDaEmbalagem(r: Rascunho): string {
+  const qtd = Number(r.qtdEmbalagem.trim());
+  const cada = Number(r.gramatura.trim().replace(",", "."));
+  if (!(qtd > 1) || !(cada > 0) || !r.medida || r.medida === "UN") return "";
+  let total = qtd * cada;
+  let un = r.medida;
+  if ((un === "G" || un === "ML") && total >= 1000) {
+    total /= 1000;
+    un = un === "G" ? "KG" : "LT";
+  }
+  return `${total.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${un}`;
 }
 
 export function ComoSeCompra({

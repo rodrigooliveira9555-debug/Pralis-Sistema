@@ -670,5 +670,17 @@ ok(() => {
   assert.equal(d.fatorDaUnidade(prod, 'FD'), 15);
   assert.equal(d.fatorDaUnidade(prod, 'PCT'), null);
 });
+// 08/12/2026 (Zé): a embalagem do Como se compra já diz quanto vem nela (CX com 360 UN); as conversões de antes continuam valendo.
+ok(() => {
+  const ovos = { unidade: 'UN', embalagem: 'CX', qtdEmbalagem: 360, medidaCompra: 'UN', conversoes: [] };
+  assert.equal(d.fatorDaUnidade(ovos, 'CX'), 360);
+  assert.deepEqual(d.unidadesDeRecebimento(ovos), ['CX']);
+  const farinha = { unidade: 'KG', embalagem: 'SC', qtdEmbalagem: 25, medidaCompra: 'KG', conversoes: [{ unidade: 'FD', quantidade: 1, unidadesIndividuais: 50 }] };
+  assert.equal(d.fatorDaUnidade(farinha, 'SC'), 25);
+  assert.deepEqual(d.unidadesDeRecebimento(farinha), ['SC', 'FD']);
+  // Dentro da embalagem vem outra coisa que não a unidade do estoque: sem conta (não inventa).
+  assert.equal(d.fatorDaUnidade({ unidade: 'KG', embalagem: 'CX', qtdEmbalagem: 12, medidaCompra: 'UN' }, 'CX'), null);
+  assert.deepEqual(d.unidadesDeRecebimento({ unidade: 'UN', embalagem: 'UN', qtdEmbalagem: 1, medidaCompra: 'UN' }), []);
+});
 
 console.log(checks + ' checks de regras de Compras passaram');

@@ -25,9 +25,9 @@ import {
   ETAPAS,
   FISCAIS_NO_TOPO,
   MEDIDAS_BASE,
-  UNIDADES_TRANSF,
   carregarOpcoes,
   classeDe,
+  tipoDe,
   deProduto,
   descricaoDe,
   nomeFinalDe,
@@ -102,7 +102,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     };
   }, [produtoId]);
 
-  const classe = classeDe(produto, r?.tipo ?? "revenda");
+  const classe = classeDe(produto, r ? tipoDe(r, produto) : "revenda");
   const novo = !produto;
   const titulo = novo ? "Cadastro produto" : "Editar produto";
 
@@ -535,84 +535,6 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         ) : null}
       </Secao>
       {seCompra ? <ComoSeCompra rasc={rasc} unidades={op.unidades} setR={setR} aviso={avisoDe} /> : null}
-      <Secao titulo="Conversões de unidade">
-        {rasc.conversoes.length ? null : <p className="texto-suave">Sem conversão cadastrada.</p>}
-        {rasc.conversoes.map((c, i) => (
-          <div key={i} className="campo-linha conversao">
-            <Campo rotulo="Unidade">
-              {(p) => (
-                <Select
-                  id={p.id}
-                  valor={c.unidade}
-                  vazio="Unidade"
-                  // P-72 resposta 5 / P-76: dúzia e milheiro saíram (a conversão que já tinha continua aparecendo).
-                  opcoes={op.unidades
-                    .filter((u) => (u !== "DZ" && u !== "MI") || u === c.unidade)
-                    .concat(c.unidade && !op.unidades.includes(c.unidade) ? [c.unidade] : [])}
-                  aoMudar={(v) =>
-                    mudar(
-                      "conversoes",
-                      rasc.conversoes.map((x, k) => (k === i ? { ...x, unidade: v } : x)),
-                    )
-                  }
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Quantidade">
-              {(p) => (
-                <input
-                  {...p}
-                  inputMode="decimal"
-                  value={c.quantidade}
-                  onChange={(e) =>
-                    mudar(
-                      "conversoes",
-                      rasc.conversoes.map((x, k) => (k === i ? { ...x, quantidade: e.target.value } : x)),
-                    )
-                  }
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Unidades individuais">
-              {(p) => (
-                <input
-                  {...p}
-                  inputMode="decimal"
-                  value={c.unidadesIndividuais}
-                  onChange={(e) =>
-                    mudar(
-                      "conversoes",
-                      rasc.conversoes.map((x, k) => (k === i ? { ...x, unidadesIndividuais: e.target.value } : x)),
-                    )
-                  }
-                />
-              )}
-            </Campo>
-            <button
-              type="button"
-              className="botao-icone botao-perigo"
-              aria-label={"Remover conversão " + (i + 1)}
-              onClick={() =>
-                mudar(
-                  "conversoes",
-                  rasc.conversoes.filter((_, k) => k !== i),
-                )
-              }
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="botao"
-          onClick={() =>
-            mudar("conversoes", [...rasc.conversoes, { unidade: "", quantidade: "1", unidadesIndividuais: "1" }])
-          }
-        >
-          + Adicionar conversão
-        </button>
-      </Secao>
     </>
   );
 
@@ -680,99 +602,8 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           aoMudar={(v) => mudar("transferivel", v)}
         />
       </Secao>
-      <Secao titulo="Revenda ou transformação" sub="Classificação e operação do produto">
-        <Campo rotulo="Tipo">
-          {(p) => (
-            <Select
-              id={p.id}
-              valor={rasc.tipo}
-              desabilitado={classe.fabricado}
-              opcoes={[
-                ["revenda", "Revenda"],
-                ["transformacao", "Transformação"],
-              ]}
-              aoMudar={(v) => mudar("tipo", v === "transformacao" ? "transformacao" : "revenda")}
-            />
-          )}
-        </Campo>
+      <Secao titulo="Grupo de mercadorias" sub="Define a regra fiscal e a margem padrão">
         {campoGrupo}
-      </Secao>
-      <Secao titulo="Transformação" sub="Quantidade, unidade e receituário">
-        {rasc.tipo === "transformacao" ? (
-          <>
-            <Linha>
-              <Campo rotulo="Precisão" dica={dica(DICAS.precisao)}>
-                {(p) => (
-                  <Select
-                    id={p.id}
-                    valor={rasc.precisao}
-                    opcoes={["EXATOS", "APROXIMADOS"]}
-                    aoMudar={(v) => mudar("precisao", v)}
-                  />
-                )}
-              </Campo>
-              <Campo rotulo="Quantidade" dica={dica(DICAS.qtdTransf)}>
-                {(p) => (
-                  <input
-                    {...p}
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={rasc.qtdTransf}
-                    onChange={(e) => mudar("qtdTransf", e.target.value)}
-                  />
-                )}
-              </Campo>
-              <Campo rotulo="Unidade" dica={dica(DICAS.unidTransf)}>
-                {(p) => (
-                  <Select
-                    id={p.id}
-                    valor={rasc.unidTransf}
-                    vazio="Selecione"
-                    opcoes={UNIDADES_TRANSF}
-                    aoMudar={(v) => mudar("unidTransf", v)}
-                  />
-                )}
-              </Campo>
-            </Linha>
-            <Linha>
-              <Campo rotulo="Produto receituário" dica={dica(DICAS.receituario)}>
-                {(p) => (
-                  <input
-                    {...p}
-                    maxLength={120}
-                    value={rasc.receituario}
-                    onChange={(e) => mudar("receituario", e.target.value)}
-                  />
-                )}
-              </Campo>
-              <Campo rotulo="Ref. receituário" dica={dica(DICAS.refReceituario)}>
-                {(p) => (
-                  <input
-                    {...p}
-                    maxLength={60}
-                    value={rasc.refReceituario}
-                    onChange={(e) => mudar("refReceituario", e.target.value)}
-                  />
-                )}
-              </Campo>
-            </Linha>
-            <Campo rotulo="Validação de quantidade (automática)">
-              {(p) => (
-                <input
-                  {...p}
-                  readOnly
-                  value={ProdutoRegras.montarValidacaoQtd(descricao, rasc.precisao, rasc.qtdTransf, rasc.unidTransf)}
-                />
-              )}
-            </Campo>
-          </>
-        ) : (
-          <p className="texto-suave">
-            Este produto está como Revenda. A transformação só é preenchida quando o Tipo, no quadro acima, é
-            Transformação.
-          </p>
-        )}
       </Secao>
     </>
   );
@@ -1090,7 +921,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     <Secao titulo="Promoção">
       <p className="texto-suave">
         {classe.vendido
-          ? "Promoção vale para produto de Revenda e para o fabricado final. Este produto está como Transformação (etapa 2)."
+          ? "Promoção vale para produto vendido na loja e para o fabricado final. Este produto está só como insumo (etapa 2)."
           : "O produto base não é vendido: não tem promoção."}
       </p>
     </Secao>
@@ -1210,13 +1041,6 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         ["Nome final", nomeFinalDe(rasc)],
         ["Descrição", descricao],
         ["Como se compra", legendaCompra(rasc)],
-        [
-          "Conversões",
-          rasc.conversoes
-            .filter((c) => c.unidade)
-            .map((c) => c.unidade + " = " + c.unidadesIndividuais)
-            .join(" · "),
-        ],
       ],
     ],
     [
@@ -1229,16 +1053,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             .join(", ") || "Nada marcado",
         ],
         ["Transferível", rasc.transferivel ? "Sim" : "Não"],
-        ["Tipo", rasc.tipo === "transformacao" ? "Transformação" : "Revenda"],
         ["Grupo de mercadorias", nosGrupo.find((n) => n.id === valorGrupo)?.caminho.join(" › ") ?? ""],
-        ...(rasc.tipo === "transformacao"
-          ? ([
-              [
-                "Transformação",
-                ProdutoRegras.montarValidacaoQtd(descricao, rasc.precisao, rasc.qtdTransf, rasc.unidTransf),
-              ],
-            ] as [string, string][])
-          : []),
       ],
     ],
     [
