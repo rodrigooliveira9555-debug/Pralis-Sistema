@@ -17,7 +17,7 @@ export type Ca = { caNumero: string | null; caValidade: string | null };
 export const ehEpi = (categoria: string | null | undefined) => categoria === CATEGORIA_EPI;
 
 const dia = (iso: string) => {
-  const [a, m, d] = iso.split("-").map(Number);
+  const [a = 0, m = 1, d = 1] = iso.split("-").map(Number);
   return Date.UTC(a, m - 1, d) / 86_400_000;
 };
 export const dataBr = (iso: string) => iso.split("-").reverse().join("/");
