@@ -88,7 +88,7 @@ export async function registrarSituacao(
   empresaId: string,
   ocorrenciaId: string,
   ordem: number,
-  passagem: { de: string | null; para: string; por: string; em?: Date }
+  passagem: { de: string | null; para: string; por: string; porId: string | null; em?: Date }
 ) {
   await tx.insert(ocorrenciaSituacoes).values({ empresaId, ocorrenciaId, ordem, ...passagem });
 }

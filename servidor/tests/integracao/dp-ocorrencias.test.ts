@@ -78,6 +78,10 @@ const medida = (extra: Partial<O.OcorrenciaEnvio> = {}) =>
   ocorrencia({ tipo: "advertencia", dias: null, situacao: "registrado", matrizLinhaId: "lin-1", matrizCategoriaId: "cat-1", matrizSubcategoriaId: "sub-atraso", categoriaNome: "Pontualidade", subcategoriaNome: "Atraso", ...extra });
 const MEDICOS = { clinica: "UPA Fictícia", cid: "J11", medico: "Dra. Fictícia", crm: "12345-MG" };
 const achar = (r: { corpo: { data: Resposta } }, id: string) => r.corpo.data.ocorrencias.find((o) => o.id === id)!;
+const porIds = async (id: string) =>
+  (await pool.query<{ por_id: string | null }>(`SELECT por_id FROM ocorrencia_situacoes WHERE ocorrencia_id = $1 ORDER BY ordem`, [id])).rows.map(
+    (r) => r.por_id
+  );
 
 beforeAll(async () => {
   app = await criarApp();
@@ -245,6 +249,12 @@ describe("regras da tela valem no servidor", () => {
     const volta = await pedir(dpComSaude, "PUT", `${BASE}/${id}`, s({ situacao: "registrado", versao: 4 }));
     expect(volta.status).toBe(200);
     expect(achar(volta, id).historico.map((h) => h.para)).toEqual(["registrado", "analise_dp", "aprovado", "cancelado", "registrado"]);
+    // Cada passagem guarda o id da conta que registrou (0051): quem edita, o DP que formalizou e cancelou, quem desfez.
+    const ids = await porIds(id);
+    expect(ids).toHaveLength(5);
+    expect(ids.every((x) => typeof x === "string" && x.length > 0)).toBe(true);
+    expect(ids[2]).toBe(ids[3]);
+    expect(ids[2]).not.toBe(ids[0]);
   });
 
   it("a subcategoria que exige o jurídico vale também no servidor", async () => {
@@ -316,6 +326,8 @@ describe("transferência do aparelho", () => {
     const o = achar(r, "loc-1");
     expect(o).toMatchObject({ situacao: "nao_justificada", criadoEm: "2026-10-05T12:00:00.000Z", temDadosMedicos: false });
     expect(o.historico.map((h) => [h.de, h.para, h.por])).toEqual([[null, "pendente", "Rodrigo"], ["pendente", "nao_justificada", "Rodrigo"]]);
+    // Passagem vinda do aparelho: só o nome; o id da conta fica vazio (0051).
+    expect(await porIds("loc-1")).toEqual([null, null]);
     const de_novo = await pedir(admin, "POST", `${BASE}/importacao`, { ocorrencias: [vinda("loc-1")] });
     expect(de_novo.corpo.data).toMatchObject({ recebidos: 0, jaExistiam: 1 });
   });

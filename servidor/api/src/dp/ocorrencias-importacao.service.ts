@@ -49,9 +49,12 @@ export async function importar(perfil: PerfilSessao, corpo: unknown): Promise<O.
       }
       existentes.add(id);
       // Sem histórico no aparelho: a situação atual vira a primeira passagem, com a data do registro.
-      const passagens = historico.length ? historico : [{ de: null, para: o.situacao, por: perfil.nome, em: criadoEm ?? agora.toISOString() }];
+      // Passagem do aparelho: só o nome (porId vazio). Sem histórico, a primeira passagem é de quem transferiu.
+      const passagens = historico.length
+        ? historico.map((p) => ({ ...p, por: p.por || "Aparelho", porId: null as string | null }))
+        : [{ de: null, para: o.situacao, por: perfil.nome, porId: perfil.usuarioId, em: criadoEm ?? agora.toISOString() }];
       for (const [i, p] of passagens.entries()) {
-        await repo.registrarSituacao(tx, empresaId, id, i + 1, { de: p.de, para: p.para, por: p.por || "Aparelho", em: ate(p.em) });
+        await repo.registrarSituacao(tx, empresaId, id, i + 1, { de: p.de, para: p.para, por: p.por, porId: p.porId, em: ate(p.em) });
       }
       gravados.push(id);
       recebidos++;

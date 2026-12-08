@@ -134,7 +134,7 @@ const auditado = (o: Auditavel) => ({
 });
 
 async function anotarSituacao(tx: TransacaoBanco, empresaId: string, id: string, ordem: number, de: string | null, para: string, perfil: PerfilSessao) {
-  await repo.registrarSituacao(tx, empresaId, id, ordem, { de, para, por: perfil.nome });
+  await repo.registrarSituacao(tx, empresaId, id, ordem, { de, para, por: perfil.nome, porId: perfil.usuarioId });
 }
 
 export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unknown): Promise<{ id: string } & O.OcorrenciasResposta> {

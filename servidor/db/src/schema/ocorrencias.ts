@@ -87,6 +87,9 @@ export const ocorrenciaSituacoes = pgTable(
     de: text("de"),
     para: text("para").notNull(),
     por: text("por").notNull(),
+    // Id da conta que registrou a passagem (0051, decisão do Marco em 08/12/2026). Vazio só na passagem que veio do aparelho
+    // (lá só havia o nome); quem transferiu fica na auditoria da transferência.
+    porId: text("por_id"),
     em: timestamp("em", { withTimezone: true }).notNull().defaultNow()
   },
   (tabela) => [
