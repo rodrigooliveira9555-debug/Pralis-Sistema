@@ -867,7 +867,7 @@
 
   /* Custos (C1–C5): os parâmetros saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Parâmetros de Custo, 0052). */
   /* Locais de produção, regra por vínculo e equipe: saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Locais de
-     Produção, 0053) e a Produção lê pela cópia do aparelho (producao/locais-api.js, por S.locaisProducao e S.parametros). */
+     Produção, 0054) e a Produção lê pela cópia do aparelho (producao/locais-api.js, por S.locaisProducao e S.parametros). */
   /** Regras por vínculo em uso: { vinculo: 'transferencia' | 'compra_venda' | '' (a definir) }, as gravadas por cima do padrão. */
   const regrasVinculo = () => D.regrasVinculo(S.parametros().regrasVinculo);
 

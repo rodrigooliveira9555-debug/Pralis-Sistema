@@ -112,7 +112,7 @@ export type Contexto = {
   historico?: readonly string[];
   // A situação gravada: pode continuar mesmo que não seja do fluxo do tipo (registro de antes).
   situacaoAtual?: string | null;
-  // Exigências da subcategoria da matriz (só a tela as conhece; o servidor aplica as do tipo).
+  // Exigências da linha do catálogo (08c: o servidor usa as da linha gravada; as da tela só antes da transferência do catálogo).
   exigeDp?: boolean;
   exigeJuridico?: boolean;
 };

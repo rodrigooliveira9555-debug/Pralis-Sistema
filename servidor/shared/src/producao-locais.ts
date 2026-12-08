@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// MER - Locais de Produção (migração para React, entrega 2, 08/12/2026; tabelas da 0053). Produção Inteligente, P-71 F2 (01/12/2026):
+// MER - Locais de Produção (migração para React, entrega 2, 08/12/2026; tabelas da 0054). Produção Inteligente, P-71 F2 (01/12/2026):
 // - local de produção (a cozinha): onde fica (nó da árvore de locais), a unidade dona (empresa de Configurações › Empresa) e o modelo:
 //   UNIFICADA atende as unidades marcadas; INDIVIDUAL, só a própria;
 // - regra por vínculo: como a produção passa de uma unidade para outra (transferência interna ou compra e venda com nota fiscal). Só

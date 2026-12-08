@@ -1,5 +1,5 @@
 {
-  "id": "12751a56-dcee-445a-8f38-c28cbcfdbc4c",
+  "id": "6b78a1df-95a8-4ab1-9bad-8143d0e3a0aa",
   "prevId": "df891868-2f1e-4d7b-9f77-e852831cc64f",
   "version": "7",
   "dialect": "postgresql",
@@ -8753,277 +8753,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.producao_copias_documento": {
-      "name": "producao_copias_documento",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "parte": {
-          "name": "parte",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "itens": {
-          "name": "itens",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "em": {
-          "name": "em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_copias_documento_empresa_fk": {
-          "name": "producao_copias_documento_empresa_fk",
-          "tableFrom": "producao_copias_documento",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "producao_copias_documento_pk": {
-          "name": "producao_copias_documento_pk",
-          "columns": [
-            "empresa_id",
-            "parte"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.producao_equipe": {
-      "name": "producao_equipe",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cargo_nome": {
-          "name": "cargo_nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pessoas": {
-          "name": "pessoas",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_equipe_empresa_fk": {
-          "name": "producao_equipe_empresa_fk",
-          "tableFrom": "producao_equipe",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "producao_equipe_pk": {
-          "name": "producao_equipe_pk",
-          "columns": [
-            "empresa_id",
-            "cargo_nome"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "producao_equipe_pessoas_check": {
-          "name": "producao_equipe_pessoas_check",
-          "value": "\"producao_equipe\".\"pessoas\" between 1 and 200"
-        },
-        "producao_equipe_cargo_check": {
-          "name": "producao_equipe_cargo_check",
-          "value": "\"producao_equipe\".\"cargo_nome\" = upper(trim(\"producao_equipe\".\"cargo_nome\")) and length(\"producao_equipe\".\"cargo_nome\") >= 1"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.producao_locais": {
-      "name": "producao_locais",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome": {
-          "name": "nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome_chave": {
-          "name": "nome_chave",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "local_id": {
-          "name": "local_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unidade_id": {
-          "name": "unidade_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "modelo": {
-          "name": "modelo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "atende": {
-          "name": "atende",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "ativo": {
-          "name": "ativo",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "versao": {
-          "name": "versao",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_locais_empresa_fk": {
-          "name": "producao_locais_empresa_fk",
-          "tableFrom": "producao_locais",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "producao_locais_pk": {
-          "name": "producao_locais_pk",
-          "columns": [
-            "empresa_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "producao_locais_nome_uq": {
-          "name": "producao_locais_nome_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "nome_chave"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "producao_locais_nome_check": {
-          "name": "producao_locais_nome_check",
-          "value": "length(trim(\"producao_locais\".\"nome\")) >= 2"
-        },
-        "producao_locais_modelo_check": {
-          "name": "producao_locais_modelo_check",
-          "value": "\"producao_locais\".\"modelo\" in ('unificada', 'individual')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.producao_parametros_custo": {
       "name": "producao_parametros_custo",
       "schema": "",
@@ -9114,81 +8843,6 @@
         "producao_parametros_custo_gas_check": {
           "name": "producao_parametros_custo_gas_check",
           "value": "\"producao_parametros_custo\".\"preco_gas_kg\" is null or \"producao_parametros_custo\".\"preco_gas_kg\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.producao_regras_vinculo": {
-      "name": "producao_regras_vinculo",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vinculo": {
-          "name": "vinculo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tratamento": {
-          "name": "tratamento",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_regras_vinculo_empresa_fk": {
-          "name": "producao_regras_vinculo_empresa_fk",
-          "tableFrom": "producao_regras_vinculo",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "producao_regras_vinculo_pk": {
-          "name": "producao_regras_vinculo_pk",
-          "columns": [
-            "empresa_id",
-            "vinculo"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "producao_regras_vinculo_vinculo_check": {
-          "name": "producao_regras_vinculo_vinculo_check",
-          "value": "\"producao_regras_vinculo\".\"vinculo\" in ('matriz', 'filial', 'grupo', 'franquia', 'parceira', 'associado')"
-        },
-        "producao_regras_vinculo_tratamento_check": {
-          "name": "producao_regras_vinculo_tratamento_check",
-          "value": "\"producao_regras_vinculo\".\"tratamento\" is null or \"producao_regras_vinculo\".\"tratamento\" in ('transferencia', 'compra_venda')"
         }
       },
       "isRLSEnabled": false
@@ -11398,6 +11052,334 @@
         "convites_cadastro_dados_check": {
           "name": "convites_cadastro_dados_check",
           "value": "jsonb_typeof(\"convites_cadastro\".\"dados\") = 'object' and pg_column_size(\"convites_cadastro\".\"dados\") < 32768"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ocorrencia_catalogo": {
+      "name": "ocorrencia_catalogo",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grupo": {
+          "name": "grupo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nivel": {
+          "name": "nivel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "categoria_id": {
+          "name": "categoria_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categoria_nome": {
+          "name": "categoria_nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subcategoria_id": {
+          "name": "subcategoria_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "subcategoria_nome": {
+          "name": "subcategoria_nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "documento_id": {
+          "name": "documento_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "exige_dp": {
+          "name": "exige_dp",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "exige_juridico": {
+          "name": "exige_juridico",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "orientacao": {
+          "name": "orientacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ocorrencia_catalogo_uq": {
+          "name": "ocorrencia_catalogo_uq",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tipo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "categoria_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"subcategoria_id\", '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"ocorrencia_catalogo\".\"ativo\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ocorrencia_catalogo_empresa_id_empresas_id_fk": {
+          "name": "ocorrencia_catalogo_empresa_id_empresas_id_fk",
+          "tableFrom": "ocorrencia_catalogo",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ocorrencia_catalogo_empresa_id_id_pk": {
+          "name": "ocorrencia_catalogo_empresa_id_id_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ocorrencia_catalogo_tipo_check": {
+          "name": "ocorrencia_catalogo_tipo_check",
+          "value": "\"ocorrencia_catalogo\".\"tipo\" IN ('declaracao','falta_injustificada','falta_justificada','advertencia','suspensao','justa_causa')"
+        },
+        "ocorrencia_catalogo_grupo_check": {
+          "name": "ocorrencia_catalogo_grupo_check",
+          "value": "\"ocorrencia_catalogo\".\"grupo\" IN ('A','B','C','D','E')"
+        },
+        "ocorrencia_catalogo_nivel_check": {
+          "name": "ocorrencia_catalogo_nivel_check",
+          "value": "\"ocorrencia_catalogo\".\"nivel\" IS NULL OR \"ocorrencia_catalogo\".\"nivel\" IN ('leve','medio','grave','registro','positiva')"
+        },
+        "ocorrencia_catalogo_nivel_punicao_check": {
+          "name": "ocorrencia_catalogo_nivel_punicao_check",
+          "value": "\"ocorrencia_catalogo\".\"grupo\" = 'E' OR \"ocorrencia_catalogo\".\"nivel\" IS NULL OR \"ocorrencia_catalogo\".\"nivel\" IN ('leve','medio','grave')"
+        },
+        "ocorrencia_catalogo_grupo_e_check": {
+          "name": "ocorrencia_catalogo_grupo_e_check",
+          "value": "\"ocorrencia_catalogo\".\"grupo\" <> 'E' OR (\"ocorrencia_catalogo\".\"tipo\" IN ('declaracao','falta_justificada') AND (\"ocorrencia_catalogo\".\"nivel\" IS NULL OR \"ocorrencia_catalogo\".\"nivel\" IN ('registro','positiva')))"
+        },
+        "ocorrencia_catalogo_orientacao_check": {
+          "name": "ocorrencia_catalogo_orientacao_check",
+          "value": "\"ocorrencia_catalogo\".\"orientacao\" IS NULL OR char_length(\"ocorrencia_catalogo\".\"orientacao\") <= 1000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ocorrencia_escala": {
+      "name": "ocorrencia_escala",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nivel": {
+          "name": "nivel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "passo": {
+          "name": "passo",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "medida": {
+          "name": "medida",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dias_min": {
+          "name": "dias_min",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dias_max": {
+          "name": "dias_max",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ocorrencia_escala_empresa_id_empresas_id_fk": {
+          "name": "ocorrencia_escala_empresa_id_empresas_id_fk",
+          "tableFrom": "ocorrencia_escala",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ocorrencia_escala_empresa_id_nivel_passo_pk": {
+          "name": "ocorrencia_escala_empresa_id_nivel_passo_pk",
+          "columns": [
+            "empresa_id",
+            "nivel",
+            "passo"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ocorrencia_escala_nivel_check": {
+          "name": "ocorrencia_escala_nivel_check",
+          "value": "\"ocorrencia_escala\".\"nivel\" IN ('leve','medio','grave')"
+        },
+        "ocorrencia_escala_passo_check": {
+          "name": "ocorrencia_escala_passo_check",
+          "value": "\"ocorrencia_escala\".\"passo\" BETWEEN 1 AND 10"
+        },
+        "ocorrencia_escala_medida_check": {
+          "name": "ocorrencia_escala_medida_check",
+          "value": "\"ocorrencia_escala\".\"medida\" IN ('comunicado','advertencia','suspensao','suspensao_ou_justa_causa','justa_causa')"
+        },
+        "ocorrencia_escala_dias_check": {
+          "name": "ocorrencia_escala_dias_check",
+          "value": "(\"ocorrencia_escala\".\"medida\" IN ('suspensao','suspensao_ou_justa_causa')) = (\"ocorrencia_escala\".\"dias_min\" IS NOT NULL AND \"ocorrencia_escala\".\"dias_max\" IS NOT NULL)"
+        },
+        "ocorrencia_escala_dias_faixa_check": {
+          "name": "ocorrencia_escala_dias_faixa_check",
+          "value": "\"ocorrencia_escala\".\"dias_min\" IS NULL OR (\"ocorrencia_escala\".\"dias_min\" BETWEEN 1 AND 30 AND \"ocorrencia_escala\".\"dias_max\" BETWEEN \"ocorrencia_escala\".\"dias_min\" AND 30)"
         }
       },
       "isRLSEnabled": false

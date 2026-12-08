@@ -32,6 +32,7 @@ describe("parâmetros do DP: catálogo e envio", () => {
       reincidencia_leve_meses: 6,
       reincidencia_media_meses: 12,
       reincidencia_grave_meses: 12,
+      imediatidade_dias: 30,
       desconto_uniforme_danificado_pct: 50,
       desconto_uniforme_nao_devolvido_pct: 100,
       aviso_periodico_dias: 30
