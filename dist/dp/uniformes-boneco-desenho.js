@@ -89,8 +89,8 @@
 
   // Marcador de quantidade preso à zona ("1/3"); a cor vem do estado (CSS).
   const PONTO = { cabeca: [194, 64], tronco: [206, 196], avental: [200, 330], pernas: [196, 420], pes: [196, 512], outros: [58, 240] };
-  const marcador = (z, texto) => texto ? '<g class="boneco-marcador" aria-hidden="true"><rect x="' + (PONTO[z][0] - 20) + '" y="' + (PONTO[z][1] - 11) + '" width="40" height="22" rx="11"/>' +
-    '<text x="' + PONTO[z][0] + '" y="' + (PONTO[z][1] + 4) + '" text-anchor="middle">' + texto + '</text></g>' : '';
+  const marcador = (z, texto, estado) => texto ? '<g class="boneco-marcador is-' + (estado || 'pendente') + '" data-zona="' + z + '" aria-hidden="true"><g class="boneco-marcador-miolo"><rect x="' + (PONTO[z][0] - 20) + '" y="' + (PONTO[z][1] - 11) + '" width="40" height="22" rx="11"/>' +
+    '<text x="' + PONTO[z][0] + '" y="' + (PONTO[z][1] + 4) + '" text-anchor="middle">' + texto + '</text></g></g>' : '';
 
   /*
    * svg({ modelo, zonas, titulo }) → texto do <svg>. zonas[nome] = { estado: 'completo'|'pendente'|'excedido'|'fora', rotulo, marcador }
@@ -105,7 +105,7 @@
       return '<g class="boneco-parte boneco-zona is-' + z.estado + '" data-zona="' + nome + '" role="button" tabindex="0" aria-label="' + String(z.rotulo).replace(/"/g, '&quot;') + '">' +
         desenho + '</g>';
     };
-    const marcadores = ZONAS.filter((n) => zonas[n] && zonas[n].marcador).map((n) => marcador(n, zonas[n].marcador)).join('');
+    const marcadores = ZONAS.filter((n) => zonas[n] && zonas[n].marcador).map((n) => marcador(n, zonas[n].marcador, zonas[n].estado)).join('');
     return '<svg class="boneco-svg" viewBox="0 0 260 540" role="group" aria-label="' + String(op.titulo || 'Uniforme do cargo').replace(/"/g, '&quot;') + '">' + defs(id) +
       '<ellipse cx="130" cy="524" rx="78" ry="12" fill="url(#' + id + 'chao)"/>' +
       '<g aria-hidden="true">' + (m.cabeloTras ? '<path d="' + m.cabeloTras + '" fill="url(#' + id + 'cabelo)"/>' : '') + b.bracos + '</g>' +
@@ -115,9 +115,60 @@
       marcadores + '</svg>';
   }
 
+  /*
+   * Versão mulher = a Lis (personagem da Pralis; arte do Marco, 07/12/2026, em assets/lis-uniforme.webp, 430×900). A arte é a base e,
+   * por cima, cada parte do corpo com peça do cargo vira área de toque (mesmas zonas e data-zona do desenho acima). Boné/touca,
+   * avental e crachá não existem na arte: são desenhados por cima quando o cargo usa essas peças. Coordenadas no espaço da arte.
+   */
+  const LIS = {
+    arte: 'assets/lis-uniforme.webp', largura: 430, altura: 900,
+    area: {
+      cabeca: '<ellipse cx="150" cy="52" rx="86" ry="56"/>',
+      tronco: '<path d="M95 212L149 222L200 211L268 283L241 320L213 292L207 412L92 412L90 300L69 328L35 294Z"/>',
+      avental: '<path d="M104 236H196L204 300L214 560Q150 578 86 560L96 300Z"/>',
+      pernas: '<path d="M86 410L211 408L262 836L224 838L152 494L146 840L110 840Z"/>',
+      pes: '<ellipse cx="116" cy="868" rx="44" ry="24"/><ellipse cx="262" cy="856" rx="44" ry="24"/>',
+      outros: '<rect x="96" y="246" width="40" height="52" rx="8"/>',
+    },
+    // Onde fica o número de cada zona ("1/3"): do lado direito da figura, fora do corpo; o "outros" à esquerda.
+    ponto: { cabeca: [292, 44], tronco: [330, 352], avental: [300, 470], pernas: [318, 620], pes: [350, 782], outros: [44, 214] },
+  };
+  const boneLis = '<g class="lis-bone"><g transform="translate(0 6)"><path d="M78 84C74 6 226 6 222 84Z" fill="' + CORES.marrom + '"/>' +
+    '<path d="M150 14V84" stroke="#3b2018" stroke-width="2" opacity=".5"/><circle cx="150" cy="16" r="5" fill="' + CORES.laranja + '"/>' +
+    '<path d="M70 82Q150 62 232 82Q238 102 150 100Q62 102 70 82Z" fill="' + CORES.laranja + '"/>' +
+    '<path d="M74 84Q150 68 228 84" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>' + logo(116, 62, 2.3, '#fbefd8', CORES.laranja) + '</g></g>';
+  const aventalLis = '<g class="lis-avental"><path d="M118 236L134 214M182 236L166 214" stroke="' + CORES.avental[1] + '" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M104 236H196L204 300L214 560Q150 578 86 560L96 300Z" fill="' + CORES.avental[0] + '"/>' +
+    '<path d="M116 420H184V470Q150 480 116 470Z" fill="' + CORES.avental[1] + '" opacity=".6"/>' + logo(104, 350, 2.6, '#fbefd8', CORES.laranja) + '</g>';
+  const crachaLis = '<g class="lis-cracha"><rect x="100" y="250" width="32" height="44" rx="5" fill="#fff" stroke="' + CORES.marrom + '" stroke-width="2.5"/>' +
+    '<rect x="106" y="258" width="20" height="15" rx="2" fill="' + CORES.laranja + '" opacity=".8"/><path d="M106 282H126" stroke="' + CORES.marrom + '" stroke-width="2.5"/></g>';
+
+  function lis(op) {
+    const zonas = op.zonas || {}, id = 'lis' + (++seq) + '-';
+    const marca = (z, texto) => {
+      const [x, y] = LIS.ponto[z];
+      return '<g class="boneco-marcador is-' + zonas[z].estado + '" data-zona="' + z + '" aria-hidden="true"><g class="boneco-marcador-miolo"><rect x="' + (x - 38) + '" y="' + (y - 21) + '" width="76" height="42" rx="21"/>' +
+        '<text x="' + x + '" y="' + (y + 8) + '" text-anchor="middle">' + texto + '</text></g></g>';
+    };
+    const toque = (nome) => {
+      const z = zonas[nome];
+      if (!z) return '';
+      return '<g class="boneco-zona lis-area is-' + z.estado + '" data-zona="' + nome + '" role="button" tabindex="0" aria-label="' + String(z.rotulo).replace(/"/g, '&quot;') + '">' + LIS.area[nome] + '</g>';
+    };
+    return '<svg class="boneco-svg boneco-lis" viewBox="0 0 ' + LIS.largura + ' ' + LIS.altura + '" role="group" aria-label="' + String(op.titulo || 'Uniforme do cargo').replace(/"/g, '&quot;') + '">' +
+      '<defs><radialGradient id="' + id + 'chao" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>' +
+      '<ellipse class="lis-chao" cx="190" cy="880" rx="150" ry="16" fill="url(#' + id + 'chao)"/>' +
+      '<g class="lis-corpo"><image href="' + LIS.arte + '" x="0" y="0" width="' + LIS.largura + '" height="' + LIS.altura + '" aria-hidden="true"/>' +
+      '<g aria-hidden="true">' + (zonas.avental ? aventalLis : '') + (zonas.outros ? crachaLis : '') + (zonas.cabeca ? boneLis : '') + '</g>' +
+      ['pernas', 'pes', 'tronco', 'avental', 'outros', 'cabeca'].map(toque).join('') +
+      ZONAS.filter((n) => zonas[n] && zonas[n].marcador).map((n) => marca(n, zonas[n].marcador)).join('') + '</g></svg>';
+  }
+
   // Categoria do cadastro de tipos (DES - Tipos de Uniforme) → parte do corpo.
   const ZONA_DA_CATEGORIA = { 'Boné ou Touca': 'cabeca', Camisa: 'tronco', Avental: 'avental', 'Calça': 'pernas', 'Calçado': 'pes' };
   const zonaDaCategoria = (categoria) => ZONA_DA_CATEGORIA[categoria] || 'outros';
 
-  window.CicluzUniformBonecoDesenho = { svg, zonaDaCategoria, ZONAS, CORES };
+  // A mulher é a Lis; o homem segue no desenho vetorial até chegar a referência dele.
+  const desenhar = (op) => (op.modelo === 'homem' ? svg(op) : lis(op));
+  window.CicluzUniformBonecoDesenho = { svg: desenhar, zonaDaCategoria, ZONAS, CORES };
 })();

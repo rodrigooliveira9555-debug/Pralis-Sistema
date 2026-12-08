@@ -94,6 +94,8 @@ try {
   ok((await painel.locator('.boneco-pct strong').textContent()) === '20%', 'o % entregue do cargo (1 de 5 peças = 20%)');
   ok(await painel.locator('svg .boneco-zona[data-zona="cabeca"]').count() === 1 && await painel.locator('svg .boneco-zona[data-zona="tronco"]').count() === 1, 'boné e camisa são peças clicáveis no boneco');
   ok(await painel.locator('svg .boneco-zona[data-zona="pernas"]').count() === 0, 'a calça, que o cargo não usa, fica apagada e sem clique');
+  const icones = await painel.locator('.boneco-peca-icone path').evaluateAll((ps) => ps.map((p) => p.getAttribute('d') || ''));
+  ok(icones.length > 0 && icones.every((d) => d && !d.includes('<')), 'o ícone de cada cartão é desenhado (o cadastro manda o <path> pronto; não vira path quebrado)');
 
   // 2. Mulher / homem
   await painel.getByRole('button', { name: 'Homem' }).click();
