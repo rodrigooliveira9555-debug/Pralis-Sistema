@@ -125,7 +125,7 @@
   const LIS = {
     arte: 'assets/lis-uniforme.webp', largura: 430, altura: 900,
     area: {
-      cabeca: '<ellipse cx="150" cy="52" rx="86" ry="56"/>',
+      cabeca: '<path d="M70 80C66 26 108 0 150 0C192 0 234 26 230 80Q238 86 230 90Q150 120 70 90Q62 86 70 80Z"/>',
       tronco: '<path d="M95 212L149 222L200 211L268 283L241 320L213 292L207 412L92 412L90 300L69 328L35 294Z"/>',
       avental: '<path d="M104 236H196L204 300L214 560Q150 578 86 560L96 300Z"/>',
       pernas: '<path d="M86 410L211 408L262 836L224 838L152 494L146 840L110 840Z"/>',
@@ -135,10 +135,33 @@
     // Onde fica o número de cada zona ("1/3"): do lado direito da figura, fora do corpo; o "outros" à esquerda.
     ponto: { cabeca: [292, 44], tronco: [330, 352], avental: [300, 470], pernas: [318, 620], pes: [350, 782], outros: [44, 214] },
   };
-  const boneLis = '<g class="lis-bone"><g transform="translate(0 6)"><path d="M78 84C74 6 226 6 222 84Z" fill="' + CORES.marrom + '"/>' +
-    '<path d="M150 14V84" stroke="#3b2018" stroke-width="2" opacity=".5"/><circle cx="150" cy="16" r="5" fill="' + CORES.laranja + '"/>' +
-    '<path d="M70 82Q150 62 232 82Q238 102 150 100Q62 102 70 82Z" fill="' + CORES.laranja + '"/>' +
-    '<path d="M74 84Q150 68 228 84" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>' + logo(116, 62, 2.3, '#fbefd8', CORES.laranja) + '</g></g>';
+  /*
+   * Boné na cabeça da Lis, medido na arte (07/12/2026): topo do cabelo em y≈17, topete até x≈84, franja até y≈90, sobrancelhas em
+   * y≈93-100. A copa cobre o crânio inteiro (topete incluído) e a aba assenta na testa, logo acima das sobrancelhas; o cabelo continua
+   * por baixo dos lados. Boné LISO, como o modelo da Pralis (sem gomos nem costuras à mostra): copa em degradê com brilho, botão no
+   * topo, logo na frente, aba curva e a sombra da aba na testa. Cores: marrom e laranja da Pralis (CORES).
+   */
+  const boneLis = (id) => {
+    const u = (n) => 'url(#' + id + n + ')';
+    const copa = 'M78 80C70 26 110 3 150 3C190 3 230 26 222 80Q150 90 78 80Z';
+    return '<g class="lis-bone">' +
+      '<defs><linearGradient id="' + id + 'copa" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#7a4632"/><stop offset=".55" stop-color="' + CORES.marrom + '"/><stop offset="1" stop-color="#3f2116"/></linearGradient>' +
+      '<linearGradient id="' + id + 'aba" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8ab48"/><stop offset=".55" stop-color="' + CORES.laranja + '"/><stop offset="1" stop-color="#cf6f10"/></linearGradient>' +
+      '<radialGradient id="' + id + 'brilho" cx=".34" cy=".28" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      '<filter id="' + id + 'sombra" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="3"/></filter></defs>' +
+      // sombra da aba na testa e da copa no cabelo dos lados
+      '<ellipse cx="150" cy="97" rx="64" ry="6" fill="#2a120a" opacity=".34" filter="' + u('sombra') + '"/>' +
+      '<path d="M82 80Q78 92 84 102M218 80Q222 92 216 102" stroke="#1e0c06" stroke-width="7" opacity=".22" fill="none" filter="' + u('sombra') + '"/>' +
+      // copa lisa: degradê, brilho, botão no topo e a logo bordada na frente
+      '<path d="' + copa + '" fill="' + u('copa') + '"/><path d="' + copa + '" fill="' + u('brilho') + '"/>' +
+      '<ellipse cx="150" cy="5" rx="8" ry="4" fill="' + CORES.laranja + '"/><ellipse cx="148" cy="4" rx="4" ry="1.5" fill="#fff" opacity=".35"/>' +
+      logo(118, 60, 2.05, '#fbefd8', CORES.laranja) +
+      // aba lisa: curva para a frente (mais funda no meio), borda de baixo escura e brilho na borda de cima
+      '<path d="M72 81Q150 90 228 81Q236 84 229 89Q150 117 71 89Q64 84 72 81Z" fill="' + u('aba') + '"/>' +
+      '<path d="M73 89Q150 115 227 89" stroke="#9a4e0a" stroke-width="2.6" stroke-opacity=".85" fill="none" stroke-linecap="round"/>' +
+      '<path d="M74 82.2Q150 91 226 82.2" stroke="#fff" stroke-width="1.4" stroke-opacity=".45" fill="none" stroke-linecap="round"/>' +
+      '</g>';
+  };
   const aventalLis = '<g class="lis-avental"><path d="M118 236L134 214M182 236L166 214" stroke="' + CORES.avental[1] + '" stroke-width="6" stroke-linecap="round"/>' +
     '<path d="M104 236H196L204 300L214 560Q150 578 86 560L96 300Z" fill="' + CORES.avental[0] + '"/>' +
     '<path d="M116 420H184V470Q150 480 116 470Z" fill="' + CORES.avental[1] + '" opacity=".6"/>' + logo(104, 350, 2.6, '#fbefd8', CORES.laranja) + '</g>';
@@ -161,7 +184,7 @@
       '<defs><radialGradient id="' + id + 'chao" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>' +
       '<ellipse class="lis-chao" cx="190" cy="880" rx="150" ry="16" fill="url(#' + id + 'chao)"/>' +
       '<g class="lis-corpo"><image href="' + LIS.arte + '" x="0" y="0" width="' + LIS.largura + '" height="' + LIS.altura + '" aria-hidden="true"/>' +
-      '<g aria-hidden="true">' + (zonas.avental ? aventalLis : '') + (zonas.outros ? crachaLis : '') + (zonas.cabeca ? boneLis : '') + '</g>' +
+      '<g aria-hidden="true">' + (zonas.avental ? aventalLis : '') + (zonas.outros ? crachaLis : '') + (zonas.cabeca ? boneLis(id) : '') + '</g>' +
       ['pernas', 'pes', 'tronco', 'avental', 'outros', 'cabeca'].map(toque).join('') +
       ZONAS.filter((n) => zonas[n] && zonas[n].marcador).map((n) => marca(n, zonas[n].marcador)).join('') + '</g></svg>';
   }
