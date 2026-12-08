@@ -34,16 +34,18 @@ function formaDe(r: Rascunho): Forma | null {
   return (SOLTAS as readonly string[]).includes(r.embalagem) ? (r.embalagem as Solta) : "EMB";
 }
 
-/** A frase do fim: "Compra-se fardo de COCA-COLA com 6 unidades de 2 LT". */
+/** A frase do fim: "Compra-se fardo de COCA-COLA com 6 unidades de 2 LT". Peso variável: o "aproximadamente" vai junto do
+ *  peso de cada unidade ("360 unidades de aproximadamente 56 G", pedido do Zé 08/12/2026); sem peso por unidade, junto da quantidade. */
 export function legendaCompra(r: Rascunho): string {
   const forma = formaDe(r);
   if (!forma) return "";
   const nome = r.nome.trim().toLocaleUpperCase("pt-BR") || "o produto";
   const aprox = r.aproximado ? " aproximadamente" : "";
-  const cada =
+  const peso =
     r.gramatura.trim() && Number(r.gramatura.replace(",", ".")) > 0 && r.medida
-      ? ` de ${r.gramatura.trim()} ${r.medida}`
+      ? `${r.gramatura.trim()} ${r.medida}`
       : "";
+  const cada = peso ? ` de${aprox} ${peso}` : "";
   if (forma === "UN") return `Compra-se ${nome} por unidade${cada}`;
   if (forma === "KG") return `Compra-se ${nome} por quilo`;
   if (forma === "LT") return `Compra-se ${nome} por litro`;
@@ -51,8 +53,8 @@ export function legendaCompra(r: Rascunho): string {
   const qtd = r.qtdEmbalagem.trim() || "?";
   if (!dentro) return `Compra-se ${nomeEmbalagem(r.embalagem)} de ${nome}`;
   const plural = Number(qtd) === 1 ? dentro[0] : dentro[1];
-  if (r.medidaCompra === "UN")
-    return `Compra-se ${nomeEmbalagem(r.embalagem)} de ${nome} com${aprox} ${qtd} ${plural}${cada}`;
+  if (r.medidaCompra === "UN" && cada)
+    return `Compra-se ${nomeEmbalagem(r.embalagem)} de ${nome} com ${qtd} ${plural}${cada}`;
   return `Compra-se ${nomeEmbalagem(r.embalagem)} de ${nome} com${aprox} ${qtd} ${plural}`;
 }
 

@@ -119,7 +119,7 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Validade na balança (dias) *').fill('15');
   ok((await campo(p, 'Descrição (automática)').inputValue()) === 'BISCOITO INTEGRAL 200 G', 'Descrição gerada: nome + gramatura + medida');
   await p.getByRole('switch', { name: 'Peso variável? (o peso real entra na conferência do recebimento)' }).click();
-  ok((await campo(p, 'Como fica no pedido de compra').inputValue()) === 'Compra-se caixa de BISCOITO INTEGRAL com aproximadamente 12 unidades de 200 G', 'Como se compra em perguntas, com a frase no fim');
+  ok((await campo(p, 'Como fica no pedido de compra').inputValue()) === 'Compra-se caixa de BISCOITO INTEGRAL com 12 unidades de aproximadamente 200 G', 'Como se compra em perguntas, com a frase no fim');
   await p.getByRole('button', { name: '+ Adicionar conversão' }).click();
   await campo(p, 'Unidade').selectOption('CX');
   await campo(p, 'Unidades individuais').fill('12');
