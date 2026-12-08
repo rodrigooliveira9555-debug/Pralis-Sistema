@@ -736,8 +736,12 @@ vazios, ou nº só com dígitos (1 a 6) **e** validade preenchida.
 - **Site:** `dist/dp/uniformes-epi-tela.js` (`window.CicluzUniformEpiTela`). Controle de estoque: a linha do CA embaixo da categoria (âmbar
   quando sem CA, vencido ou vencendo); "Configurar" da peça EPI pede nº e validade. Lançamento de entrega/venda: faixa âmbar com um aviso
   por peça EPI, refeita ao mudar a data. Comprovante: "◦ EPI · CA nº X" abaixo da peça.
-- **Limite conhecido:** o comprovante mostra o CA **do cadastro da peça hoje**, não o da data da entrega. Guardar o CA em cada entrega pede
-  outra coluna em `uniforme_movimento_itens` (decisão do Marco, se a ficha de EPI precisar).
+- **Limite conhecido:** o comprovante mostra o CA **do cadastro da peça hoje**, não o da data da entrega, e diz isso ("cadastro atual da
+  peça"). Guardar o CA em cada entrega pede outra coluna em `uniforme_movimento_itens` (decisão do Marco, se a ficha de EPI precisar).
+- **Orientação de cadastro (para o Rodrigo):** botina de segurança, luva térmica, avental de proteção etc. vão na categoria **EPI**, não em
+  Calçado/Avental; senão ficam sem o aviso do CA. O servidor aceita CA em qualquer peça (a categoria mora no documento do site); só a tela
+  limita os campos à peça EPI (ou à que já tem CA, para poder apagar).
+- A situação do CA no estoque usa o `hoje` do servidor (`GET` devolve), não o relógio do aparelho.
 - Testes: `servidor/tests/integracao/dp-uniformes-epi.test.ts` (CI), `servidor/tests/unidade/dp-uniformes-epi.test.ts`,
   `tests/uniformes-epi-telas.mjs`, `tests/uniforms-stock.cjs`.
 

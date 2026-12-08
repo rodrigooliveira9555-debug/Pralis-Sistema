@@ -19,6 +19,11 @@
     numero.addEventListener('input', () => { numero.value = numero.value.replace(/\D/g, '').slice(0, 6); });
     const validade = f('Validade do CA', el('input'));
     validade.type = 'date'; validade.value = (ca && ca.caValidade) || '';
+    // Avisa antes de salvar que os dois andam juntos (revisão de design, 07d).
+    const nota = el('small', 'uniforms-ref-note', 'Preencha o nº e a validade do CA juntos, ou deixe os dois vazios.');
+    nota.id = 'uniformes-epi-nota-' + String(u.id).replace(/\W/g, '');
+    for (const c of [numero, validade]) c.setAttribute('aria-describedby', nota.id);
+    (validade.closest('label') || validade).after(nota);
     return { numero, validade };
   }
   // Lê os campos: { ca } para enviar, ou { erro } com a mesma mensagem do servidor.
@@ -45,8 +50,8 @@
   }
   function quadroDeAvisos(lista) {
     if (!lista.length) return null;
+    // Sem role aqui: a região viva é o lugar fixo da tela (uniforms.js), para o leitor de tela anunciar a troca do texto.
     const box = el('div', 'uniformes-epi-avisos tom-atencao');
-    box.setAttribute('role', 'status');
     for (const t of lista) box.append(el('p', null, t));
     return box;
   }

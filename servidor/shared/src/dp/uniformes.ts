@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { validDate } from "./uniformes-saldo.ts";
 import { CONTESTACAO_MAX, DESTINOS, ESTADOS, MOTIVO_MAX, errosDoItem } from "./uniformes-devolucao.ts";
-import { CA_REGEX } from "./uniformes-epi.ts";
+import { CA_REGEX, MSG_JUNTOS, MSG_NUMERO, errosDoCa } from "./uniformes-epi.ts";
 
 // Uniformes no servidor (DP bloco 07a, migration 0041; SQL aprovado pelo Marco em 07/12/2026). Contrato da API /api/dp/uniformes.
 // Decisões (Marco, 07/12/2026, pelo recomendado): lançamento e compra não se apagam (só Cancelar, com auditoria); editar marca
@@ -95,14 +95,15 @@ export const pecaSchema = z
     estoqueInicial: z.number().int().min(0, "Estoque inicial a partir de 0.").max(999_999).nullable(),
     custoCentavos: centavos.nullable(),
     vendaCentavos: centavos.nullable(),
-    caNumero: z.string().trim().regex(CA_REGEX, "O nº do CA tem só números, até 6 dígitos.").nullable().optional(),
+    caNumero: z.string().trim().regex(CA_REGEX, MSG_NUMERO).nullable().optional(),
     caValidade: data.nullable().optional(),
     versao
   })
+  // Os dois ausentes (mantém) ou os dois presentes; presentes, a regra é a de errosDoCa (uniformes-epi.ts).
   .refine(
     ({ caNumero: n, caValidade: d }) =>
-      (n === undefined && d === undefined) || (n === null && d === null) || (typeof n === "string" && typeof d === "string"),
-    "Informe o nº do CA e a validade juntos, ou deixe os dois vazios."
+      (n === undefined) === (d === undefined) && (n === undefined || errosDoCa({ caNumero: n ?? null, caValidade: d ?? null }).length === 0),
+    MSG_JUNTOS
   );
 export type PecaEnvio = z.infer<typeof pecaSchema>;
 

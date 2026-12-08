@@ -22,11 +22,14 @@ const dia = (iso: string) => {
 };
 export const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 
-// Nº e validade andam juntos (o CHECK da 0048 diz o mesmo): os dois preenchidos ou os dois vazios.
+// Nº e validade andam juntos (o CHECK da 0048 diz o mesmo): os dois preenchidos ou os dois vazios. As mensagens são as mesmas do
+// pecaSchema (uniformes.ts), que as importa daqui.
+export const MSG_NUMERO = "O nº do CA tem só números, até 6 dígitos.";
+export const MSG_JUNTOS = "Informe o nº do CA e a validade juntos, ou deixe os dois vazios.";
 export function errosDoCa(ca: Ca): string[] {
   const erros: string[] = [];
-  if (ca.caNumero !== null && !CA_REGEX.test(ca.caNumero)) erros.push("O nº do CA tem só números, até 6 dígitos.");
-  if ((ca.caNumero === null) !== (ca.caValidade === null)) erros.push("Informe o nº do CA e a validade juntos, ou deixe os dois vazios.");
+  if (ca.caNumero !== null && !CA_REGEX.test(ca.caNumero)) erros.push(MSG_NUMERO);
+  if ((ca.caNumero === null) !== (ca.caValidade === null)) erros.push(MSG_JUNTOS);
   return erros;
 }
 
@@ -44,17 +47,21 @@ export function textoDoCa(ca: Ca | null | undefined, data: string): string {
   if (s === "sem_ca" || !ca?.caNumero || !ca.caValidade) return "Sem CA cadastrado";
   const validade = dataBr(ca.caValidade);
   if (s === "vencido") return `CA ${ca.caNumero} · vencido em ${validade}`;
+  // "Vence em" no texto, não só na cor (WCAG 1.4.1; revisão de design 07d).
+  if (s === "vence_em_breve") return `CA ${ca.caNumero} · vence em ${validade}`;
   return `CA ${ca.caNumero} · válido até ${validade}`;
 }
 
 // Aviso na entrega/venda de EPI (nunca bloqueia). null quando não há o que avisar.
 export function avisoDaEntrega(nome: string, ca: Ca | null | undefined, data: string): string | null {
   const s = situacaoDoCa(ca, data);
-  if (s === "sem_ca") return `${nome} é EPI e está sem CA cadastrado. Cadastre o nº e a validade em Controle de estoque.`;
+  if (s === "sem_ca") return `${nome} é EPI e está sem CA cadastrado. Falta cadastrar o nº e a validade em Controle de estoque.`;
   if (s === "vencido") return `${nome}: o CA ${ca!.caNumero} venceu em ${dataBr(ca!.caValidade!)}. A entrega não é bloqueada; confira se a peça foi comprada com o CA válido.`;
   if (s === "vence_em_breve") return `${nome}: o CA ${ca!.caNumero} vence em ${dataBr(ca!.caValidade!)}.`;
   return null;
 }
 
-// Linha do comprovante da entrega de EPI (o registro de entrega de EPI leva o nº do CA).
-export const linhaDoComprovante = (ca: Ca | null | undefined) => (ca?.caNumero ? `◦ EPI · CA nº ${ca.caNumero}` : "◦ EPI · sem CA cadastrado");
+// Linha do comprovante da entrega de EPI (o registro de entrega de EPI leva o nº do CA). O CA é o do cadastro da peça HOJE (não fica
+// gravado na entrega), e o texto diz isso para a reimpressão de um termo antigo não parecer o CA da data da entrega.
+export const linhaDoComprovante = (ca: Ca | null | undefined) =>
+  ca?.caNumero ? `◦ EPI · CA nº ${ca.caNumero} (cadastro atual da peça)` : "◦ EPI · sem CA cadastrado";

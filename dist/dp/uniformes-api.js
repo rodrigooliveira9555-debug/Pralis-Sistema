@@ -49,7 +49,8 @@
     // EPI (07d): o CA vem junto da peça ({ caNumero, caValidade }, os dois null quando não há).
     for (const p of d.pecas) stock[p.pecaId] = { initial: p.estoqueInicial, price: p.vendaCentavos, cost: p.custoCentavos, ca: { caNumero: p.caNumero ?? null, caValidade: p.caValidade ?? null }, versao: p.versao };
     for (const c of d.cargos) references[c.cargoChave] = { jobName: c.cargoNome, versao: c.versao, items: c.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade })) };
-    return { version: 1, podeEditar: !!d.podeEditar, podeAutorizarExcecao: !!d.podeAutorizarExcecao, movements: d.movimentos.map(movimentoDoServidor), purchases: d.compras.map(compraDoServidor), stock, references };
+    // hoje (07d): o dia do servidor, para a situação do CA não depender do relógio do aparelho.
+    return { version: 1, hoje: d.hoje || null, podeEditar: !!d.podeEditar, podeAutorizarExcecao: !!d.podeAutorizarExcecao, movements: d.movimentos.map(movimentoDoServidor), purchases: d.compras.map(compraDoServidor), stock, references };
   }
 
   // ---------- Tela → servidor ----------

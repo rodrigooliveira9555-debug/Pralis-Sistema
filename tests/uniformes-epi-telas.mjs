@@ -100,6 +100,7 @@ try {
   const validade = dlg.getByRole('textbox', { name: 'Validade do CA' });
   const validadeIso = dlg.locator('input[data-date-native][aria-label="Validade do CA"]');
   ok(await numero.inputValue() === '41987' && await validadeIso.inputValue() === '2020-01-01', 'o diálogo traz o CA gravado');
+  ok(await dlg.getByText('Preencha o nº e a validade do CA juntos, ou deixe os dois vazios.').isVisible(), 'o diálogo avisa antes que nº e validade andam juntos');
   await numero.fill('CA 52.123');
   ok(await numero.inputValue() === '52123', 'o nº do CA aceita só números (' + (await numero.inputValue()) + ')');
   await validade.fill('');
@@ -138,7 +139,7 @@ try {
   const aviso = j.locator('.uniformes-epi-avisos.tom-atencao');
   await aviso.waitFor();
   ok(/o CA 41987 venceu em 01\/01\/2020\. A entrega não é bloqueada/.test(await aviso.innerText()), 'a entrega de EPI com CA vencido avisa');
-  ok(await aviso.getAttribute('role') === 'status', 'o aviso é anunciado ao leitor de tela');
+  ok(await j.locator('.uniformes-epi-avisos-lugar[role=status] .uniformes-epi-avisos').count() === 1, 'o aviso fica numa região viva fixa (o leitor de tela anuncia a troca)');
   const data = j.getByRole('textbox', { name: 'Data', exact: true });
   const dataHoje = await data.inputValue();
   await data.fill('31/12/19');
@@ -159,7 +160,7 @@ try {
 
   // 6. O comprovante (termo da entrega) leva o nº do CA embaixo da peça EPI
   const linhas = await s.evaluate(() => { const st = window.CicluzUniformStore.get(); return window.CicluzUniformReceipt.lines(st.movements.find((x) => x.id === 'm1')).join('\n'); });
-  ok(/CAMISA M — 1 un\..*\n◦ EPI · CA nº 41987/.test(linhas), 'o comprovante tem o nº do CA');
+  ok(/CAMISA M — 1 un\..*\n◦ EPI · CA nº 41987 \(cadastro atual da peça\)/.test(linhas), 'o comprovante tem o nº do CA e diz que é o do cadastro atual');
 
   await ctx.close();
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));

@@ -33,9 +33,10 @@ describe("EPI: situação do CA na data", () => {
 
   it("texto da lista e linha do comprovante", () => {
     expect(E.textoDoCa(ca, "2026-10-01")).toBe("CA 41987 · válido até 31/12/2026");
+    expect(E.textoDoCa(ca, "2026-12-20")).toBe("CA 41987 · vence em 31/12/2026");
     expect(E.textoDoCa(ca, "2027-02-01")).toBe("CA 41987 · vencido em 31/12/2026");
     expect(E.textoDoCa(null, "2027-02-01")).toBe("Sem CA cadastrado");
-    expect(E.linhaDoComprovante(ca)).toBe("◦ EPI · CA nº 41987");
+    expect(E.linhaDoComprovante(ca)).toBe("◦ EPI · CA nº 41987 (cadastro atual da peça)");
   });
 });
 
@@ -54,6 +55,8 @@ describe("EPI: nº e validade juntos", () => {
     expect(U.pecaSchema.safeParse({ ...base, caNumero: "41987", caValidade: "2026-12-31" }).success).toBe(true);
     expect(U.pecaSchema.safeParse({ ...base, caNumero: "41987" }).success).toBe(false);
     expect(U.pecaSchema.safeParse({ ...base, caNumero: "41987", caValidade: null }).success).toBe(false);
+    expect(U.pecaSchema.safeParse({ ...base, caNumero: null, caValidade: "2026-12-31" }).success).toBe(false);
+    expect(U.pecaSchema.safeParse({ ...base, caNumero: null }).success).toBe(false);
     expect(U.pecaSchema.safeParse({ ...base, caNumero: "41987", caValidade: "2026-02-30" }).success).toBe(false);
     expect(U.pecaSchema.safeParse({ ...base, caNumero: "1234567", caValidade: "2026-12-31" }).success).toBe(false);
   });
