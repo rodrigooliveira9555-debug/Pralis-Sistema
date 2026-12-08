@@ -134,7 +134,9 @@ describe("uniformes no servidor", () => {
   it("peça grava estoque inicial, custo e venda com versão", async () => {
     const r = await pedir(admin, "PUT", BASE + "/pecas/uni-05", { estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, versao: null });
     expect(r.status).toBe(200);
-    expect(r.corpo.data.pecas).toEqual([{ pecaId: "uni-05", estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, versao: 1 }]);
+    expect(r.corpo.data.pecas).toEqual([
+      { pecaId: "uni-05", estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, caNumero: null, caValidade: null, versao: 1 }
+    ]);
     expect(codigo(await pedir(admin, "PUT", BASE + "/pecas/uni-05", { estoqueInicial: 5, custoCentavos: null, vendaCentavos: null, versao: null }))).toEqual([
       409,
       "UNIFORMES_VERSAO"

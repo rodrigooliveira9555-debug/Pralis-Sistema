@@ -19,12 +19,19 @@ export const uniformePecas = pgTable(
     estoqueInicial: integer("estoque_inicial"),
     custoCentavos: integer("custo_centavos"),
     vendaCentavos: integer("venda_centavos"),
+    // EPI (07d, 0048): nº e validade do CA (Certificado de Aprovação), os dois juntos ou os dois vazios. Vencido só avisa.
+    caNumero: text("ca_numero"),
+    caValidade: date("ca_validade", { mode: "string" }),
     versao: integer("versao").notNull().default(1),
     atualizadoPor: text("atualizado_por").notNull(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
   },
   (tabela) => [
     primaryKey({ columns: [tabela.empresaId, tabela.pecaId] }),
+    check(
+      "uniforme_pecas_ca_check",
+      sql`(${tabela.caNumero} IS NULL AND ${tabela.caValidade} IS NULL) OR (${tabela.caNumero} IS NOT NULL AND ${tabela.caNumero} ~ '^[0-9]{1,6}$' AND ${tabela.caValidade} IS NOT NULL)`
+    ),
     check("uniforme_pecas_id_check", sql`${tabela.pecaId} ~ '^uni-[0-9]{2,}$'`),
     check("uniforme_pecas_inicial_check", sql`${tabela.estoqueInicial} IS NULL OR ${tabela.estoqueInicial} >= 0`),
     check("uniforme_pecas_custo_check", sql`${tabela.custoCentavos} IS NULL OR ${tabela.custoCentavos} > 0`),

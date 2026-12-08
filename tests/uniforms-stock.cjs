@@ -12,7 +12,8 @@ eq(uniforms[0].name,'LOJA/ATENDIMENTO - BONÉ UC');
 eq(uniforms[30].name,'PRODUÇÃO/QUA + SÁB - CAMISA PP');
 eq(uniforms[55].name,'GERAL - CALÇADO 42');
 ok(uniforms.every(u=>categories.includes(u.category)),'every uniform has a listed category');
-deq(categories.map(c=>uniforms.filter(u=>u.category===c).length),[30,15,2,1,8]);
+// EPI (07d): a categoria existe para o cadastro; o catálogo base não tem nenhum EPI (o Rodrigo cadastra na tela).
+deq(categories.map(c=>uniforms.filter(u=>u.category===c).length),[30,15,2,1,8,0]);
 deq(types.map(t=>t.id),['VENDIDO','ENTREGUE','DEVOLVIDO','DESCARTADO']);
 ok(demoCollaborators.some(c=>!c.active),'demo list includes an inactive collaborator');
 

@@ -4,6 +4,7 @@
 //   dist/dp/uniformes-saldo-regras.js (window.CicluzUniformStock) ← shared/src/dp/uniformes-saldo.ts
 //   dist/dp/uniformes-cargo-regras.js (window.CicluzUniformCargo) ← shared/src/dp/uniformes-cargo.ts
 //   dist/dp/uniformes-devolucao-regras.js (window.CicluzUniformDevolucao) ← shared/src/dp/uniformes-devolucao.ts
+//   dist/dp/uniformes-epi-regras.js (window.CicluzUniformEpi)      ← shared/src/dp/uniformes-epi.ts
 //   node servidor/scripts/gerar-regras-dp.mjs            → grava os arquivos
 //   node servidor/scripts/gerar-regras-dp.mjs --conferir → sai com erro se algum estiver diferente da fonte
 // O teste "arquivos gerados iguais à fonte" (dp-telas-site.test.ts) roda o --conferir.
@@ -49,6 +50,12 @@ export const ALVOS = [
     destino: "dist/dp/uniformes-devolucao-regras.js",
     global: "CicluzUniformDevolucao",
     descricao: "Uniformes: devolução com estado, destino, motivo, contestação e o texto do valor sugerido (bloco 07c)."
+  },
+  {
+    fonte: "servidor/shared/src/dp/uniformes-epi.ts",
+    destino: "dist/dp/uniformes-epi-regras.js",
+    global: "CicluzUniformEpi",
+    descricao: "Uniformes: EPI com nº e validade do CA, situação do CA na data e o aviso da entrega (bloco 07d; vencido só avisa)."
   }
 ];
 

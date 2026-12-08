@@ -57,3 +57,11 @@ body.dark-theme .uniformes-devolucao-estado.is-atencao:has(input:checked) { back
   .uniformes-devolucao-estados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .uniformes-devolucao-estado { transition: none; } }
+
+/* EPI com CA (bloco 07d): na entrega/venda, a faixa âmbar de atenção do sistema (.tom-atencao) com um aviso por peça; no Controle de
+   estoque, a linha do CA embaixo da categoria (âmbar quando está sem CA, vencido ou vencendo). Só avisa, nunca bloqueia. */
+.uniformes-epi-avisos { margin-top: 10px; padding: 8px 12px; border-radius: 8px; border-left: 3px solid currentColor; }
+.uniformes-epi-avisos p { margin: 2px 0; font-weight: 600; }
+/* A cor fica fixa aqui: não depende da ordem de carga entre compras.css (.tom-atencao) e ui-foundation.css (.uniforms-ref-note). */
+.uniformes-epi-ca.tom-atencao { display: inline-block; padding: 1px 6px; border-radius: 6px; font-weight: 600; background: #fdf0d5; color: #8a5300; }
+body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d38f; }

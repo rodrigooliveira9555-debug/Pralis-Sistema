@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { validDate } from "./uniformes-saldo.ts";
 import { CONTESTACAO_MAX, DESTINOS, ESTADOS, MOTIVO_MAX, errosDoItem } from "./uniformes-devolucao.ts";
+import { CA_REGEX, MSG_JUNTOS, MSG_NUMERO, errosDoCa } from "./uniformes-epi.ts";
 
 // Uniformes no servidor (DP bloco 07a, migration 0041; SQL aprovado pelo Marco em 07/12/2026). Contrato da API /api/dp/uniformes.
 // Decisões (Marco, 07/12/2026, pelo recomendado): lançamento e compra não se apagam (só Cancelar, com auditoria); editar marca
@@ -10,6 +11,7 @@ import { CONTESTACAO_MAX, DESTINOS, ESTADOS, MOTIVO_MAX, errosDoItem } from "./u
 export * as Saldo from "./uniformes-saldo.ts";
 export * as Cargo from "./uniformes-cargo.ts";
 export * as Devolucao from "./uniformes-devolucao.ts";
+export * as Epi from "./uniformes-epi.ts";
 
 export const TIPOS = ["entregue", "vendido", "devolvido", "descartado"] as const;
 export type Tipo = (typeof TIPOS)[number];
@@ -87,12 +89,22 @@ export const cancelarSchema = z.object({ versao: z.number().int().min(1) });
 // Termo de responsabilidade da entrega: a data em que o colaborador assinou (null desfaz a marcação feita por engano).
 export const termoSchema = z.object({ data: data.nullable(), versao: z.number().int().min(1) });
 
-export const pecaSchema = z.object({
-  estoqueInicial: z.number().int().min(0, "Estoque inicial a partir de 0.").max(999_999).nullable(),
-  custoCentavos: centavos.nullable(),
-  vendaCentavos: centavos.nullable(),
-  versao
-});
+// EPI (07d): nº e validade do CA andam juntos. Ausentes (tela antiga em cache) = mantém o que está gravado; null = apaga.
+export const pecaSchema = z
+  .object({
+    estoqueInicial: z.number().int().min(0, "Estoque inicial a partir de 0.").max(999_999).nullable(),
+    custoCentavos: centavos.nullable(),
+    vendaCentavos: centavos.nullable(),
+    caNumero: z.string().trim().regex(CA_REGEX, MSG_NUMERO).nullable().optional(),
+    caValidade: data.nullable().optional(),
+    versao
+  })
+  // Os dois ausentes (mantém) ou os dois presentes; presentes, a regra é a de errosDoCa (uniformes-epi.ts).
+  .refine(
+    ({ caNumero: n, caValidade: d }) =>
+      (n === undefined) === (d === undefined) && (n === undefined || errosDoCa({ caNumero: n ?? null, caValidade: d ?? null }).length === 0),
+    MSG_JUNTOS
+  );
 export type PecaEnvio = z.infer<typeof pecaSchema>;
 
 const cargoChave = z.string().trim().min(1).max(200);
@@ -152,6 +164,8 @@ export type PecaEstoque = {
   estoqueInicial: number | null;
   custoCentavos: number | null;
   vendaCentavos: number | null;
+  caNumero: string | null;
+  caValidade: string | null;
   versao: number;
 };
 export type CargoUniformes = { cargoChave: string; cargoNome: string; itens: { pecaId: string; quantidade: number }[]; versao: number };
