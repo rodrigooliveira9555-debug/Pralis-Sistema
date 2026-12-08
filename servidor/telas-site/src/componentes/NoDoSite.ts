@@ -10,5 +10,6 @@ export function useNosDoSite(criar: () => (HTMLElement | null | undefined)[], co
     if (nos.length) colocar(nos);
     return () => nos.forEach((n) => n.remove());
     // Só na montagem: o nó é refeito pela key de quem usa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }

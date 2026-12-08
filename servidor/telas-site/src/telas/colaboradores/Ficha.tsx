@@ -99,11 +99,11 @@ export const Ficha = memo(function Ficha({ ctl, id }: { ctl: ControleColaborador
   );
 });
 
-type Completo =
-  | { aviso: [string, string] }
-  | { resumo: [string, string][]; dependentes: [string, string][][] };
+type Completo = { aviso: [string, string] } | { resumo: [string, string][]; dependentes: [string, string][][] };
 
-const NAO_CONCLUIDO: Completo = { aviso: ["Cadastro Completo ainda não concluído.", "Disponível após o Cadastro Completo."] };
+const NAO_CONCLUIDO: Completo = {
+  aviso: ["Cadastro Completo ainda não concluído.", "Disponível após o Cadastro Completo."],
+};
 
 /** Dados Pessoais e Dependentes: o Cadastro Simples e, só para quem edita colaboradores, o Cadastro Completo lido do servidor. */
 function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
@@ -132,7 +132,11 @@ function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
         <Termos linhas={R.dadosPessoais(p, ctl.cpf, ctl.telefone)} />
         <h4 className="people-subtitle">Cadastro Completo</h4>
         <div>
-          {"aviso" in completo ? <p className="profiles-note">{completo.aviso[0]}</p> : <Termos linhas={completo.resumo} />}
+          {"aviso" in completo ? (
+            <p className="profiles-note">{completo.aviso[0]}</p>
+          ) : (
+            <Termos linhas={completo.resumo} />
+          )}
         </div>
       </section>
       <section className="profiles-section">
@@ -141,9 +145,7 @@ function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
           {"aviso" in completo ? (
             <p className="profiles-note">{completo.aviso[1]}</p>
           ) : completo.dependentes.length ? (
-            completo.dependentes.map((linhas, i) => (
-              <Dependente key={i} n={i + 1} linhas={linhas} />
-            ))
+            completo.dependentes.map((linhas, i) => <Dependente key={i} n={i + 1} linhas={linhas} />)
           ) : (
             <p className="profiles-note">Nenhum dependente informado.</p>
           )}

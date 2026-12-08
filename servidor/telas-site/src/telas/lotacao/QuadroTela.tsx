@@ -35,21 +35,21 @@ const Icone = () => (
 const Secao = ({ titulo, postos, children }: { titulo: string; postos?: number; children: ReactNode }) => {
   const ponta = postos === undefined ? "" : postos + (postos === 1 ? " posto" : " postos");
   return (
-  <section className="compras-secao">
-    <div className="compras-secao-cab">
-      <h3>{titulo}</h3>
-      {ponta ? (
-        <span className="compras-secao-ponta">
-          <span className="compras-contagem" role="img" aria-label={ponta} title={ponta}>
-            {String(postos)}
+    <section className="compras-secao">
+      <div className="compras-secao-cab">
+        <h3>{titulo}</h3>
+        {ponta ? (
+          <span className="compras-secao-ponta">
+            <span className="compras-contagem" role="img" aria-label={ponta} title={ponta}>
+              {String(postos)}
+            </span>
           </span>
-        </span>
-      ) : null}
-    </div>
-    <div className="compras-lista" aria-label={titulo}>
-      {children}
-    </div>
-  </section>
+        ) : null}
+      </div>
+      <div className="compras-lista" aria-label={titulo}>
+        {children}
+      </div>
+    </section>
   );
 };
 
@@ -107,11 +107,7 @@ export function QuadroTela({ estado, tentar }: { estado: EstadoQuadro; tentar: (
         </div>
       )}
       {q.grupos.map((g) => (
-        <Secao
-          key={g.lugar.id}
-          titulo={g.caminho}
-          postos={g.linhas.length}
-        >
+        <Secao key={g.lugar.id} titulo={g.caminho} postos={g.linhas.length}>
           {g.linhas.map((l) => (
             <LinhaDoPosto key={l.posto.id} l={l} />
           ))}
@@ -133,7 +129,9 @@ function LinhaDoPosto({ l }: { l: LinhaLotacao }) {
         <b>{p.cargoNome || "Cargo fora do cadastro"}</b>
         <small>{(p.horarioNome || "Sem horário / escala") + " · " + contagem}</small>
       </span>
-      <span className={"account-list-state" + (alerta ? " compras-alerta-texto" : "")}>{ROTULO[l.situacao](l.diferenca)}</span>
+      <span className={"account-list-state" + (alerta ? " compras-alerta-texto" : "")}>
+        {ROTULO[l.situacao](l.diferenca)}
+      </span>
     </div>
   );
 }

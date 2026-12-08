@@ -122,7 +122,9 @@ export function desligamento(p: Pessoa, exame: Exame | undefined): Linhas {
     ["Data do desligamento", dm.date ? dataBR(dm.date) : "Aguardando conclusão pelo DP"],
     [
       "Exame demissional",
-      dm.status === "concluido" && !exame && dm.examId ? "Registro removido do histórico de exames" : situacaoDoExame(exame),
+      dm.status === "concluido" && !exame && dm.examId
+        ? "Registro removido do histórico de exames"
+        : situacaoDoExame(exame),
     ],
     ["Observações", dm.notes],
   ];
@@ -226,7 +228,11 @@ export const assinaturasDaFicha = (lista: { nome: string; r: RegistroDocumento }
     ],
   }));
 
-const SITUACAO_DO_MOVIMENTO: Record<string, string> = { ATIVO: "Registrado", CORRIGIDO: "Corrigido", CANCELADO: "Cancelado" };
+const SITUACAO_DO_MOVIMENTO: Record<string, string> = {
+  ATIVO: "Registrado",
+  CORRIGIDO: "Corrigido",
+  CANCELADO: "Cancelado",
+};
 export function uniformesDaFicha(
   movimentos: MovimentoUniforme[],
   nomeDoUniforme: (id: string) => string,
@@ -259,7 +265,10 @@ export function historicoGeral(
 ): Linha[] {
   const eventos = [
     ...(p.history || []).map((h) => ({ at: h.at, text: h.text })),
-    ...ocorrencias.map((r) => ({ at: r.createdAt, text: "Ocorrência " + r.type + " de " + dataBR(r.date) + " · " + r.status })),
+    ...ocorrencias.map((r) => ({
+      at: r.createdAt,
+      text: "Ocorrência " + r.type + " de " + dataBR(r.date) + " · " + r.status,
+    })),
     ...avaliacoes.map((e) => ({
       at: e.createdAt,
       text: "Avaliação " + (e.mode === "individual" ? "individual" : "em equipe") + " · " + pct(e.pct),

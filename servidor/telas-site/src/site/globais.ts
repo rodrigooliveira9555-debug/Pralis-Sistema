@@ -180,7 +180,9 @@ type Janela = Window & {
   /** Seção "Jornada" da ficha, um nó pronto do site. */
   CicluzJornada?: { section(p: Pessoa): HTMLElement };
   CicluzCadastroCompleto?: {
-    ler(pessoaId: string): Promise<{ ok: true; data: { completo?: { dados?: unknown } } } | { ok: false; erro: string }>;
+    ler(
+      pessoaId: string,
+    ): Promise<{ ok: true; data: { completo?: { dados?: unknown } } } | { ok: false; erro: string }>;
     linhas(dados: unknown): { resumo: [string, string][]; dependentes: [string, string][][] };
   };
   CicluzComprasUI?: {

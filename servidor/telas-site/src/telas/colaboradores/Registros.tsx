@@ -41,7 +41,8 @@ export function Registros({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa })
   const assinaturas: Parameters<typeof R.assinaturasDaFicha>[0] = [];
   if (D)
     for (const c of D.CATS)
-      for (const r of D.records(p.id, c.id)) if (r.signMode || r.printedAt || r.esign) assinaturas.push({ nome: c.name, r });
+      for (const r of D.records(p.id, c.id))
+        if (r.signMode || r.printedAt || r.esign) assinaturas.push({ nome: c.name, r });
   const contratos = w.CicluzContracts?.versionsOf(p.id) || [];
   let movimentos: ReturnType<NonNullable<typeof w.CicluzUniformStore>["get"]>["movements"] = [];
   try {
@@ -67,7 +68,15 @@ export function Registros({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa })
       </Secao>
       <Secao titulo="Ocorrências e medidas disciplinares">
         <TabelaDaFicha
-          cabecalho={["Data", "Tipo (medida)", "Categoria · subcategoria", "Dias", "Status", "Comunicado", "Observação"]}
+          cabecalho={[
+            "Data",
+            "Tipo (medida)",
+            "Categoria · subcategoria",
+            "Dias",
+            "Status",
+            "Comunicado",
+            "Observação",
+          ]}
           linhas={R.ocorrenciasDaFicha(ocorrencias)}
           vazio="Nenhuma ocorrência registrada."
         />

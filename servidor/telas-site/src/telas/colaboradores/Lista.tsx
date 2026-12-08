@@ -30,7 +30,9 @@ export function Lista({ ctl }: { ctl: ControleColaboradores }) {
       </p>
       <div className="uniforms-table-wrap">
         {!l ? null : l.linhas.length ? (
-          <Tabela cabecalho={["Nome completo", "CPF", "Cargo", "Setor", "Admissão", "Status", "Etapa concluída", "Ações"]}>
+          <Tabela
+            cabecalho={["Nome completo", "CPF", "Cargo", "Setor", "Admissão", "Status", "Etapa concluída", "Ações"]}
+          >
             {l.linhas.map((p) => (
               <LinhaDaLista key={p.id} ctl={ctl} p={p} />
             ))}
