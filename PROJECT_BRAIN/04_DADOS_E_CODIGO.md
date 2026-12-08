@@ -627,6 +627,13 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   idênticos** (HTML da tela igual, com atributos comparados em ordem alfabética porque o React grava o `type` do input por último; zero
   pixel com diferença visível).
 - **Saiu:** `dist/admission.js`, `dist/dismissal.js`, `dist/dp/checklist-tela.js` e as chamadas do checklist em `dist/dp/admissao-api.js`.
+- **Bloco 1 do menu Saídas (08/12/2026): DES - Período de Teste** (`window.showTrial`) em `servidor/telas-site/src/telas/periodo/`. Como o
+  site leva o formulário para a janela de edição (`CicluzUniformUI.openEditor`), o `<form>` é uma **segunda raiz React**, com o estado
+  compartilhado com a raiz da tela (`src/site/loja.ts`). Mesmos textos, regras e gravações (`P.salvarPeriodo`, `P.decidirPeriodo`); a
+  pílula "N alerta(s) de prazo" do cartão continua. Prints: 15 estados × 8 = **120 de 120 idênticos**. **Saiu:** `dist/trial.js`.
+  Ordem combinada com o Marco para o resto do menu Saídas do DP (uma PR por bloco, empilhadas): Cadastro Colaborador e Quadro de
+  Lotação → Exames e relatório → Cargos, Dissídio, Área/Setor e Ficha de Cargos → Horário/Escala e Parâmetros → Simples e Completo →
+  Ponto e Folhas → Uniformes → Grupos de Despesas. Fora: Compras/Produção, Lançamentos DES/MER/RET e Ocorrências (outras frentes).
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 
