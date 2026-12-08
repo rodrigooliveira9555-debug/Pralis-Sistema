@@ -126,7 +126,16 @@ export const uniformeMovimentoItens = pgTable(
     pecaId: text("peca_id").notNull(),
     quantidade: integer("quantidade").notNull(),
     // Só na venda.
-    valorUnitarioCentavos: integer("valor_unitario_centavos")
+    valorUnitarioCentavos: integer("valor_unitario_centavos"),
+    // Devolução (bloco 07c, 0047; Marco, 07/12/2026): estado da peça (5 estados da conversa de 03/12 §37), destino da que voltou, motivo
+    // (danificado e não devolvido), % e valor SUGERIDOS para apuração (nunca descontados aqui) e a contestação do colaborador.
+    // Tudo vazio nas devoluções antigas (07a e as vindas do aparelho), que continuam voltando ao estoque como antes.
+    estado: text("estado"),
+    destino: text("destino"),
+    motivo: text("motivo"),
+    percentualSugerido: integer("percentual_sugerido"),
+    valorSugeridoCentavos: integer("valor_sugerido_centavos"),
+    contestacao: text("contestacao")
   },
   (tabela) => [
     primaryKey({ columns: [tabela.empresaId, tabela.movimentoId, tabela.pecaId] }),
@@ -139,6 +148,27 @@ export const uniformeMovimentoItens = pgTable(
     check(
       "uniforme_movimento_itens_valor_check",
       sql`${tabela.valorUnitarioCentavos} IS NULL OR ${tabela.valorUnitarioCentavos} > 0`
+    ),
+    check(
+      "uniforme_movimento_itens_estado_check",
+      sql`${tabela.estado} IS NULL OR ${tabela.estado} IN ('novo','seminovo','usado','danificado','nao_devolvido')`
+    ),
+    check(
+      "uniforme_movimento_itens_destino_check",
+      sql`${tabela.destino} IS NULL OR ${tabela.destino} IN ('estoque','conserto','descarte','apuracao')`
+    ),
+    check(
+      "uniforme_movimento_itens_devolucao_check",
+      // "estado IS NOT NULL" nos dois últimos ramos: sem ele, estado nulo deixa o ramo NULL e o CHECK aceitaria destino sem estado.
+      sql`(${tabela.estado} IS NULL AND ${tabela.destino} IS NULL AND ${tabela.motivo} IS NULL AND ${tabela.percentualSugerido} IS NULL AND ${tabela.valorSugeridoCentavos} IS NULL AND ${tabela.contestacao} IS NULL) OR (${tabela.estado} IS NOT NULL AND ${tabela.estado} = 'nao_devolvido' AND ${tabela.destino} IS NULL) OR (${tabela.estado} IS NOT NULL AND ${tabela.estado} <> 'nao_devolvido' AND ${tabela.destino} IS NOT NULL)`
+    ),
+    check(
+      "uniforme_movimento_itens_motivo_check",
+      sql`${tabela.estado} NOT IN ('danificado','nao_devolvido') OR (${tabela.motivo} IS NOT NULL AND char_length(${tabela.motivo}) BETWEEN 10 AND 500)`
+    ),
+    check(
+      "uniforme_movimento_itens_sugerido_check",
+      sql`(${tabela.percentualSugerido} IS NULL OR ${tabela.percentualSugerido} BETWEEN 0 AND 100) AND (${tabela.valorSugeridoCentavos} IS NULL OR ${tabela.valorSugeridoCentavos} >= 0)`
     )
   ]
 );

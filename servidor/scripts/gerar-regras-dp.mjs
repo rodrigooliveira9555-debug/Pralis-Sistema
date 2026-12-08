@@ -3,6 +3,7 @@
 //   dist/dp/lotacao-regras.js    (window.CicluzLotacaoRegras)      ← shared/src/dp/lotacao.ts
 //   dist/dp/uniformes-saldo-regras.js (window.CicluzUniformStock) ← shared/src/dp/uniformes-saldo.ts
 //   dist/dp/uniformes-cargo-regras.js (window.CicluzUniformCargo) ← shared/src/dp/uniformes-cargo.ts
+//   dist/dp/uniformes-devolucao-regras.js (window.CicluzUniformDevolucao) ← shared/src/dp/uniformes-devolucao.ts
 //   node servidor/scripts/gerar-regras-dp.mjs            → grava os arquivos
 //   node servidor/scripts/gerar-regras-dp.mjs --conferir → sai com erro se algum estiver diferente da fonte
 // O teste "arquivos gerados iguais à fonte" (dp-telas-site.test.ts) roda o --conferir.
@@ -42,6 +43,12 @@ export const ALVOS = [
     destino: "dist/dp/uniformes-cargo-regras.js",
     global: "CicluzUniformCargo",
     descricao: "Uniformes × cargo: catálogo base de peças, previsto × com o colaborador, % entregue e a trava do máximo (bloco 07b)."
+  },
+  {
+    fonte: "servidor/shared/src/dp/uniformes-devolucao.ts",
+    destino: "dist/dp/uniformes-devolucao-regras.js",
+    global: "CicluzUniformDevolucao",
+    descricao: "Uniformes: devolução com estado, destino, motivo, contestação e o texto do valor sugerido (bloco 07c)."
   }
 ];
 

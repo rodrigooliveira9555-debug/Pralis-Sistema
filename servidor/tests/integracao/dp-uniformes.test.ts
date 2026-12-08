@@ -164,7 +164,12 @@ describe("uniformes no servidor", () => {
   });
 
   it("devolução não passa do retirado; a retirada com devolução não se cancela; estoque inicial não deixa o saldo negativo", async () => {
-    const devolver = (quantidade: number) => entrega(quantidade, { tipo: "devolvido", devolucaoDe: entregaId });
+    const devolver = (quantidade: number) =>
+      entrega(quantidade, {
+        tipo: "devolvido",
+        devolucaoDe: entregaId,
+        itens: [{ pecaId: "uni-05", quantidade, valorUnitarioCentavos: null, estado: "usado", destino: "estoque", motivo: null, contestacao: null }]
+      });
     expect(codigo(await pedir(admin, "POST", BASE + "/movimentos", devolver(3)))).toEqual([409, "UNIFORMES_SALDO"]);
     const r = await pedir(admin, "POST", BASE + "/movimentos", devolver(1));
     expect(r.status).toBe(201);

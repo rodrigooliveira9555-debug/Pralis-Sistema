@@ -50,15 +50,15 @@ t=stock.totals(state,ids);eq(t[CAP].balance,0);eq(t[CAP].VENDIDO,2);
 // Returns: linked to origin, limited to what was withdrawn there.
 deq(stock.returnOrigins(state.movements,'demo-colab-01').map(m=>m.id),['m1']);
 eq(stock.returnable(state.movements,'m1',SHIRT),2);
-ok(stock.validateMovement(mk('r1','DEVOLVIDO',[{uniformId:SHIRT,quantity:3,returnOf:'m1'}],{returnOf:'m1'}),state,uniforms).some(e=>/máximo 2/.test(e.message)));
-ok(stock.validateMovement(mk('r1','DEVOLVIDO',[{uniformId:'uni-06',quantity:1,returnOf:'m1'}],{returnOf:'m1'}),state,uniforms).some(e=>/Não há retirada/.test(e.message)),'uniform absent from origin');
-const ret=mk('r1','DEVOLVIDO',[{uniformId:SHIRT,quantity:1,returnOf:'m1'}],{returnOf:'m1'});
+ok(stock.validateMovement(mk('r1','DEVOLVIDO',[{uniformId:SHIRT,quantity:3,returnOf:'m1',estado:'usado',destino:'estoque'}],{returnOf:'m1'}),state,uniforms).some(e=>/máximo 2/.test(e.message)));
+ok(stock.validateMovement(mk('r1','DEVOLVIDO',[{uniformId:'uni-06',quantity:1,returnOf:'m1',estado:'usado',destino:'estoque'}],{returnOf:'m1'}),state,uniforms).some(e=>/Não há retirada/.test(e.message)),'uniform absent from origin');
+const ret=mk('r1','DEVOLVIDO',[{uniformId:SHIRT,quantity:1,returnOf:'m1',estado:'usado',destino:'estoque'}],{returnOf:'m1'});
 deq(stock.validateMovement(ret,state,uniforms),[]);state.movements.push(ret);
 t=stock.totals(state,ids);eq(t[SHIRT].balance,9);eq(t[SHIRT].DEVOLVIDO,1);eq(stock.returnable(state.movements,'m1',SHIRT),1);
 // Unlinked return limited to what the collaborator still holds.
 eq(stock.held(state.movements,'demo-colab-01',SHIRT),1);
-ok(stock.validateMovement(mk('r2','DEVOLVIDO',[{uniformId:SHIRT,quantity:2}]),state,uniforms).some(e=>/máximo 1/.test(e.message)));
-ok(stock.validateMovement(mk('r2','DEVOLVIDO',[{uniformId:SHIRT,quantity:1}],{collaboratorId:'demo-colab-03'}),state,uniforms).some(e=>/Não há retirada/.test(e.message)),'collaborator without withdrawal');
+ok(stock.validateMovement(mk('r2','DEVOLVIDO',[{uniformId:SHIRT,quantity:2,estado:'usado',destino:'estoque'}]),state,uniforms).some(e=>/máximo 1/.test(e.message)));
+ok(stock.validateMovement(mk('r2','DEVOLVIDO',[{uniformId:SHIRT,quantity:1,estado:'usado',destino:'estoque'}],{collaboratorId:'demo-colab-03'}),state,uniforms).some(e=>/Não há retirada/.test(e.message)),'collaborator without withdrawal');
 
 // Editing: the movement's own quantity is available again; editing origin below returned is blocked.
 const editUp={...delivery,items:[{uniformId:SHIRT,quantity:9},{uniformId:CAP,quantity:1},{uniformId:PANTS,quantity:2}]};

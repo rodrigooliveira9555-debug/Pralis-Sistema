@@ -330,6 +330,13 @@
       "when": 1796670343485,
       "tag": "0046_produtos_o_que_e",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796734277528,
+      "tag": "0047_dp_uniformes_devolucao",
+      "breakpoints": true
     }
   ]
 }

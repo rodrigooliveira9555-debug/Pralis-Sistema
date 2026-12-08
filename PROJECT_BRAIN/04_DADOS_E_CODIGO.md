@@ -697,6 +697,30 @@ Migration **0042** (rollback em `servidor/db/rollback/0042_dp_uniformes_termo_ex
 - Testes: `servidor/tests/integracao/dp-uniformes-cargo.test.ts` (CI), `servidor/tests/unidade/dp-uniformes.test.ts`,
   `tests/uniformes-boneco-telas.mjs`, `tests/uniforms-stock.cjs`.
 
+## Uniformes: devolução com estado por peça (08/12/2026, DP bloco 07c)
+Decisões do Marco (07/12/2026; SQL aprovado em 08/12 como 0046: "Aprovo a 0046"). Pedido: conversa de 03/12 §37–§39 e o plano GP-5.
+Migration **0047**, o mesmo SQL aprovado (era 0043 na branch antiga; virou 0046 e depois 0047 porque a PR #242, dos produtos, usou a 0046; rollback em
+`servidor/db/rollback/0047_dp_uniformes_devolucao.sql`), só colunas novas em **`uniforme_movimento_itens`**: `estado`, `destino`, `motivo`,
+`percentual_sugerido`, `valor_sugerido_centavos`, `contestacao`. CHECKs: estado entre os 5; destino entre os 4; **devolução antiga = tudo vazio**,
+não devolvido **sem** destino, os outros estados **com** destino (com `estado IS NOT NULL` explícito, para destino sem estado não passar);
+danificado e não devolvido com motivo de **10 a 500**; % de 0 a 100 e valor ≥ 0.
+- **Regras** em `servidor/shared/src/dp/uniformes-devolucao.ts` (`Uniformes.Devolucao`), cópia gerada `dist/dp/uniformes-devolucao-regras.js`
+  (`window.CicluzUniformDevolucao`). Estados: novo, seminovo, usado, danificado, não devolvido (critério de cada um na tela). Destinos: volta
+  ao estoque, conserto, descarte, em apuração. Contestação do colaborador só em danificado e não devolvido (até 500).
+- **Saldo:** só a peça com destino **"estoque"** volta ao saldo; conserto, descarte, apuração e não devolvido não voltam. A devolução
+  **antiga** (sem estado) continua somando. Para o que está com a pessoa nada muda: toda peça devolvida, até a não devolvida, sai da posse.
+- **Valor sugerido** (servidor, `uniformes-devolucao.service.ts`): % do parâmetro do DP vigente na data (`desconto_uniforme_danificado_pct`,
+  padrão 50; `desconto_uniforme_nao_devolvido_pct`, padrão 100) × valor de venda × quantidade, arredondado ao centavo. **Nunca é desconto**:
+  é referência para apuração; o desconto em folha é do bloco 12, com o contador. Na tela aparece **bloqueado** quando a origem não é uma
+  entrega com termo assinado. Corrigir sem mudar peça, estado e quantidade mantém o % e o valor gravados; mudou, calcula de novo.
+- **Caminho antigo removido:** a devolução **nova** sem estado não grava mais (400 no servidor, erro na tela antes de enviar). As antigas
+  continuam no histórico e no saldo como estavam; corrigir uma delas pede o estado.
+- **Site:** `dist/dp/uniformes-devolucao-tela.js` (`window.CicluzUniformDevolucaoTela`): na janela do lançamento, cada peça da devolução ganha
+  os 5 estados, o destino, o motivo e a contestação; o comprovante e os detalhes mostram estado, destino, motivo, contestação e o sugerido.
+- **Fica para depois:** foto da peça (espera o R2), desconto em folha (bloco 12), 07d (EPI).
+- Testes: `servidor/tests/integracao/dp-uniformes-devolucao.test.ts` (CI), `servidor/tests/unidade/dp-uniformes-devolucao.test.ts`,
+  `tests/uniformes-devolucao-telas.mjs`, `tests/uniforms-stock.cjs`.
+
 ## Uniformes: quem aparece na lista — candidato no período de teste (07/12/2026)
 Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregue no primeiro dia do período de teste, quando a pessoa ainda é
 **candidata**. Antes, só ativo e inativo apareciam nos Uniformes, e o DP não conseguia registrar essa entrega.

@@ -40,6 +40,41 @@ var regras = (() => {
     validDate: () => validDate,
     validateMovement: () => validateMovement
   });
+
+  // servidor/shared/src/dp/uniformes-devolucao.ts
+  var ESTADOS = ["novo", "seminovo", "usado", "danificado", "nao_devolvido"];
+  var DESTINOS = ["estoque", "conserto", "descarte", "apuracao"];
+  var MOTIVO_MIN = 10;
+  var MOTIVO_MAX = 500;
+  var CONTESTACAO_MAX = 500;
+  var PEDE_MOTIVO = /* @__PURE__ */ new Set(["danificado", "nao_devolvido"]);
+  var pedeMotivo = (estado) => PEDE_MOTIVO.has(estado ?? "");
+  var voltaAoEstoque = (item) => !item.estado || item.destino === "estoque";
+  var letras = (texto) => [...texto].length;
+  function errosDoItem(item, nome) {
+    const erros = [];
+    const estado = item.estado ?? "";
+    if (!ESTADOS.includes(estado)) {
+      erros.push("Informe o estado de " + nome + ".");
+      return erros;
+    }
+    if (estado === "nao_devolvido") {
+      if (item.destino) erros.push(nome + " não devolvido não tem destino.");
+    } else if (!DESTINOS.includes(item.destino ?? "")) erros.push("Informe o destino de " + nome + ".");
+    const motivo = (item.motivo ?? "").trim();
+    if (pedeMotivo(estado)) {
+      if (letras(motivo) < MOTIVO_MIN) erros.push("Motivo de " + nome + " com pelo menos " + MOTIVO_MIN + " letras.");
+      else if (letras(motivo) > MOTIVO_MAX) erros.push("Motivo de " + nome + " com até " + MOTIVO_MAX + " letras.");
+    } else if (motivo) erros.push("Só danificado e não devolvido têm motivo.");
+    const contestacao = (item.contestacao ?? "").trim();
+    if (contestacao) {
+      if (!pedeMotivo(estado)) erros.push("Só danificado e não devolvido têm contestação.");
+      else if (letras(contestacao) > CONTESTACAO_MAX) erros.push("Contestação de " + nome + " com até " + CONTESTACAO_MAX + " letras.");
+    }
+    return erros;
+  }
+
+  // servidor/shared/src/dp/uniformes-saldo.ts
   var OUT = /* @__PURE__ */ new Set(["VENDIDO", "ENTREGUE", "DESCARTADO"]);
   var WITHDRAWN = /* @__PURE__ */ new Set(["VENDIDO", "ENTREGUE"]);
   var TYPES = /* @__PURE__ */ new Set([...OUT, "DEVOLVIDO"]);
@@ -76,8 +111,14 @@ var regras = (() => {
       for (const item of m.items) {
         const t = out[item.uniformId];
         if (!t) continue;
-        t[m.type] += item.quantity;
-        t.balance += m.type === "DEVOLVIDO" ? item.quantity : -item.quantity;
+        if (m.type === "DEVOLVIDO") {
+          if (!voltaAoEstoque(item)) continue;
+          t.DEVOLVIDO += item.quantity;
+          t.balance += item.quantity;
+        } else {
+          t[m.type] += item.quantity;
+          t.balance -= item.quantity;
+        }
       }
     return out;
   }
@@ -161,13 +202,15 @@ var regras = (() => {
         errors.push({ field: "price", uniformId: item.uniformId, message: "Informe o valor unitário de " + name(item.uniformId) + "." });
       if (movement.type === "DEVOLVIDO" && item.returnOf && item.returnOf !== movement.returnOf)
         errors.push({ field: "items", uniformId: item.uniformId, message: "Itens de uma devolução devem usar a mesma origem." });
+      if (movement.type === "DEVOLVIDO")
+        for (const message of errosDoItem(item, name(item.uniformId))) errors.push({ field: "devolucao", uniformId: item.uniformId, message });
     }
     if (errors.length) return errors;
     const next = { ...state, movements: [...state.movements.filter((m) => m.id !== movement.id), movement] };
     const t = totals(state, uniforms.map((u) => u.id)), own = state.movements.find((m) => m.id === movement.id);
     if (OUT.has(movement.type))
       for (const item of items) {
-        const back = own && own.status !== "CANCELADO" ? own.items.filter((i) => i.uniformId === item.uniformId).reduce((n, i) => n + (own.type === "DEVOLVIDO" ? -i.quantity : i.quantity), 0) : 0;
+        const back = own && own.status !== "CANCELADO" ? own.items.filter((i) => i.uniformId === item.uniformId).reduce((n, i) => n + (own.type === "DEVOLVIDO" ? voltaAoEstoque(i) ? -i.quantity : 0 : i.quantity), 0) : 0;
         const available = t[item.uniformId].balance + back;
         if (item.quantity > available)
           errors.push({ field: "quantity", uniformId: item.uniformId, message: "Saldo insuficiente de " + name(item.uniformId) + ": disponível " + Math.max(available, 0) + "." });

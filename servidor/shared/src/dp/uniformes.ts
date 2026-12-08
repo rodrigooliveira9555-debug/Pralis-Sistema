@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { validDate } from "./uniformes-saldo.ts";
+import { CONTESTACAO_MAX, DESTINOS, ESTADOS, MOTIVO_MAX, errosDoItem } from "./uniformes-devolucao.ts";
 
 // Uniformes no servidor (DP bloco 07a, migration 0041; SQL aprovado pelo Marco em 07/12/2026). Contrato da API /api/dp/uniformes.
 // Decisões (Marco, 07/12/2026, pelo recomendado): lançamento e compra não se apagam (só Cancelar, com auditoria); editar marca
@@ -8,6 +9,7 @@ import { validDate } from "./uniformes-saldo.ts";
 
 export * as Saldo from "./uniformes-saldo.ts";
 export * as Cargo from "./uniformes-cargo.ts";
+export * as Devolucao from "./uniformes-devolucao.ts";
 
 export const TIPOS = ["entregue", "vendido", "devolvido", "descartado"] as const;
 export type Tipo = (typeof TIPOS)[number];
@@ -27,13 +29,28 @@ const semRepetir = (itens: { pecaId: string }[]) => new Set(itens.map((i) => i.p
 const whatsapp = z.string().regex(/^\d{10,11}$/, "WhatsApp com DDD e número.").nullable();
 
 const itemMovimento = z.object({ pecaId, quantidade, valorUnitarioCentavos: centavos.nullable() });
+// Devolução (07c): estado, destino, motivo e contestação de cada peça. O % e o valor sugerido são do servidor (nunca da tela).
+const textoOpcional = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .default(null)
+    .transform((v) => v || null);
+const itemLancamento = itemMovimento.extend({
+  estado: z.enum(ESTADOS).nullable().default(null),
+  destino: z.enum(DESTINOS).nullable().default(null),
+  motivo: textoOpcional(MOTIVO_MAX),
+  contestacao: textoOpcional(CONTESTACAO_MAX)
+});
 export const movimentoSchema = z
   .object({
     tipo: z.enum(TIPOS),
     data,
     colaboradorId: id,
     devolucaoDe: id.nullable(),
-    itens: z.array(itemMovimento).min(1, "Selecione ao menos um uniforme.").max(100),
+    itens: z.array(itemLancamento).min(1, "Selecione ao menos um uniforme.").max(100),
     // Bloco 07b: entrega acima do máximo do cargo, só com o motivo (e só um administrador grava).
     excecaoMotivo: z.string().trim().min(10, "Motivo da exceção com pelo menos 10 letras.").max(500, "Motivo da exceção com até 500 letras.").nullable().default(null),
     versao
@@ -42,7 +59,15 @@ export const movimentoSchema = z
   .refine((v) => v.excecaoMotivo === null || v.tipo === "entregue", "Só a entrega tem exceção ao máximo do cargo.")
   .refine((v) => v.tipo !== "vendido" || v.itens.every((i) => i.valorUnitarioCentavos !== null), "Informe o valor unitário de cada peça vendida.")
   .refine((v) => v.tipo === "vendido" || v.itens.every((i) => i.valorUnitarioCentavos === null), "Só a venda tem valor unitário.")
-  .refine((v) => v.devolucaoDe === null || v.tipo === "devolvido", "Só a devolução tem retirada de origem.");
+  .refine((v) => v.devolucaoDe === null || v.tipo === "devolvido", "Só a devolução tem retirada de origem.")
+  .refine(
+    (v) => v.tipo === "devolvido" || v.itens.every((i) => !i.estado && !i.destino && !i.motivo && !i.contestacao),
+    "Só a devolução tem estado da peça."
+  )
+  .superRefine((v, ctx) => {
+    if (v.tipo !== "devolvido") return;
+    for (const i of v.itens) for (const message of errosDoItem(i, i.pecaId)) ctx.addIssue({ code: "custom", message });
+  });
 export type MovimentoEnvio = z.infer<typeof movimentoSchema>;
 
 const itemCompra = z.object({ pecaId, quantidade, valorUnitarioCentavos: centavos });
@@ -130,7 +155,18 @@ export type PecaEstoque = {
   versao: number;
 };
 export type CargoUniformes = { cargoChave: string; cargoNome: string; itens: { pecaId: string; quantidade: number }[]; versao: number };
-export type ItemResposta = { pecaId: string; quantidade: number; valorUnitarioCentavos: number | null };
+export type ItemResposta = {
+  pecaId: string;
+  quantidade: number;
+  valorUnitarioCentavos: number | null;
+  // Devolução (07c); null nas outras e nas devoluções antigas.
+  estado: string | null;
+  destino: string | null;
+  motivo: string | null;
+  percentualSugerido: number | null;
+  valorSugeridoCentavos: number | null;
+  contestacao: string | null;
+};
 export type MovimentoUniforme = {
   id: string;
   tipo: Tipo;
