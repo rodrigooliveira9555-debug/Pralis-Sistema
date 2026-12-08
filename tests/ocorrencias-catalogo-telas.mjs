@@ -82,6 +82,13 @@ try {
   await j.locator('button[type=submit]', { hasText: 'Salvar' }).click();
   ok(await j.getByText(/O grupo E é de registros sem punição/).first().waitFor({ timeout: 3000 }).then(() => true, () => false) && cat.pedidos.length === antes, 'grupo E com suspensão é recusado na tela, sem pedido ao servidor');
   ok(await j.getByLabel('Nível', { exact: true }).evaluate((n) => [...n.options].map((o) => o.text).join('|')) === 'Não definido|Registro|Positiva', 'no grupo E, o nível é Registro ou Positiva');
+  // 2b. Bloco 08d: os seis tipos novos do grupo E aparecem e passam o grupo para E
+  const tiposNaTela = await j.getByLabel('Tipo de ocorrência', { exact: true }).evaluate((n) => [...n.options].map((o) => o.value));
+  ok(['FÉRIAS', 'AFASTAMENTO', 'RETORNO DE AFASTAMENTO', 'LICENÇA', 'FALTA LEGAL', 'RECONHECIMENTO'].every((t) => tiposNaTela.includes(t)), 'os seis tipos novos do grupo E estão na lista de tipos');
+  await j.getByLabel('Grupo', { exact: true }).selectOption('A');
+  await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption('FÉRIAS');
+  ok(await j.getByLabel('Grupo', { exact: true }).inputValue() === 'E', 'férias passa o grupo para E (só existe nele)');
+  await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption('SUSPENSÃO');
   await j.getByLabel('Grupo', { exact: true }).selectOption('A');
   await j.getByLabel('Nível', { exact: true }).selectOption('grave');
   for (const largura of [390, 768, 1024, 1440]) {

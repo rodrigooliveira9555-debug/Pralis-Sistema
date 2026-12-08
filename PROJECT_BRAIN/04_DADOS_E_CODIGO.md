@@ -821,7 +821,7 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
     = ainda é a padrão. Depois do último passo, a sugestão repete o último.
   - **Período da reincidência = Parâmetros do DP que já existiam** (`reincidencia_leve_meses` 6, `reincidencia_media_meses` 12,
     `reincidencia_grave_meses` 12, com vigência). Não há tabela de níveis (seria duplicidade).
-  - **Grupo E** (férias, afastamento, licença…) com tipos novos fica para o **08d**.
+  - **Grupo E** (férias, afastamento, licença…) com tipos novos: feito no **08d** (seção abaixo).
 - **Padrões usados SEM resposta do Marco (a confirmar com o Rodrigo e o jurídico):**
   - A reincidência conta **por categoria e nível** (mesma pessoa, mesma categoria, mesmo nível, dentro do período; canceladas não
     contam), como a regra de antes contava por categoria. O nível das medidas anteriores é o nível ATUAL da linha do catálogo.
@@ -848,6 +848,27 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/integracao/dp-ocorrencias-catalogo.test.ts` (roda na CI);
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
+
+## Ocorrências: tipos novos do grupo E — registros sem punição (08/12/2026, DP bloco 08d)
+SQL aprovado pelo Marco em 08/12 ("Aprovo a 0054"). Migration **0054** só alarga CHECKs (nenhum dado muda); rollback em
+`servidor/db/rollback/0054_dp_ocorrencias_grupo_e.sql`, que falha de propósito se já houver registro com tipo novo. Fonte: espec. 2.8 do
+Rodrigo ("E: férias, afastamento, retorno, licenças, atestado, declaração, faltas legais, reconhecimento") e conversa de 03/12 §47.
+- **Seis tipos novos, só no grupo E:** Férias (`ferias`), Afastamento (`afastamento`), Retorno de afastamento (`retorno_afastamento`),
+  Licença (`licenca`), Falta legal (`falta_legal`, CLT art. 473) e Reconhecimento (`reconhecimento`). Atestado continua sendo a falta
+  justificada. O motivo (maternidade, paternidade, casamento, luto, INSS…) é a **categoria/subcategoria** do DES - Tipos de Ocorrência,
+  não um tipo novo. CHECK `ocorrencia_catalogo_so_grupo_e_check`: esses seis não entram nos grupos A–D; a tela passa o grupo para E ao
+  escolher um deles.
+- **Dias obrigatórios** em férias, afastamento, licença e falta legal (CHECK `ocorrencias_dias_obrigatorio_check`); retorno e
+  reconhecimento sem dias. **Dado médico** (CID, médico, CRM, clínica) também no **afastamento**, cifrado e com a mesma regra de "Dado de
+  saúde" (CHECK `ocorrencias_medicos_check`).
+- **Fluxo simples** (Pendente / Em análise / … / Concluída / Cancelada), sem DP/jurídico, fora da escada. Nível Registro ou Positiva.
+- **Avisos (só avisam):** afastamento (ou falta justificada) de 30 dias ou mais → exame de retorno; Retorno de afastamento → lembra o
+  exame de retorno em DES - Exames Ocupacionais; falta injustificada ou medida num dia coberto por férias, licença ou afastamento
+  (`avisoAusenciaDeDireito`). Fonte única `servidor/shared/src/dp/ocorrencias-catalogo.ts`.
+- **Não mexe** na DES - Férias da ConPlus (`dist/folhas-conplus.js`): é o documento da folha vindo do contador, outro assunto.
+- **Limite conhecido:** férias e licença não têm teto de dias além dos 366 gerais (o limite legal de cada uma fica para o contador).
+- Testes: `servidor/tests/unidade/dp-ocorrencias*.test.ts`, `servidor/tests/integracao/dp-ocorrencias*.test.ts` (CI),
+  `tests/ocorrencias-telas.mjs` (afastamento e reconhecimento) e `tests/ocorrencias-catalogo-telas.mjs` (tipos novos e grupo E).
 
 ## Uniformes: quem aparece na lista — candidato no período de teste (07/12/2026)
 Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregue no primeiro dia do período de teste, quando a pessoa ainda é

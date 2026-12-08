@@ -229,6 +229,32 @@ describe("dados médicos: cifrados e só para quem vê saúde", () => {
   it("dado médico em tipo que não tem é recusado (tela e banco)", async () => {
     const r = await pedir(dpComSaude, "POST", BASE, medida({ data: "2026-11-20", dadosMedicos: MEDICOS }));
     expect(codigo(r)).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(codigo(await pedir(dpComSaude, "POST", BASE, ocorrencia({ tipo: "ferias", dias: 10, dadosMedicos: MEDICOS })))).toEqual([
+      400,
+      "OCORRENCIA_INVALIDA"
+    ]);
+  });
+
+  it("08d (0054): afastamento leva dado médico cifrado; os tipos do grupo E entram com o fluxo simples", async () => {
+    const af = await pedir(dpComSaude, "POST", BASE, ocorrencia({ tipo: "afastamento", data: "2026-09-01", dias: 40, situacao: "concluido", dadosMedicos: MEDICOS }));
+    expect(af.status).toBe(201);
+    expect(achar(af, af.corpo.data.id!)).toMatchObject({ tipo: "afastamento", temDadosMedicos: true, dadosMedicos: MEDICOS });
+    for (const [tipo, dias] of [["ferias", 20], ["licenca", 5], ["falta_legal", 1], ["retorno_afastamento", null], ["reconhecimento", null]] as const) {
+      const r = await pedir(admin, "POST", BASE, ocorrencia({ tipo, data: "2026-08-10", dias, situacao: "concluido" }));
+      expect([tipo, r.status]).toEqual([tipo, 201]);
+    }
+    expect(codigo(await pedir(admin, "POST", BASE, ocorrencia({ tipo: "ferias", dias: null })))).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(codigo(await pedir(admin, "POST", BASE, ocorrencia({ tipo: "reconhecimento", dias: null, situacao: "analise_dp" })))).toEqual([
+      400,
+      "OCORRENCIA_INVALIDA"
+    ]);
+    await expect(
+      pool.query(
+        `INSERT INTO ocorrencias (empresa_id, id, colaborador_id, tipo, data, situacao, comunicado, criado_por, atualizado_por)
+         VALUES ($1, 'x-licenca', $2, 'licenca', '2026-08-01', 'pendente', true, 'x', 'x')`,
+        [empresaId, ana]
+      )
+    ).rejects.toThrow(/ocorrencias_dias_obrigatorio_check/);
   });
 });
 

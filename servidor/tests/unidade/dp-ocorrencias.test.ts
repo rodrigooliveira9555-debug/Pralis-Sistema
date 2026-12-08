@@ -31,8 +31,23 @@ describe("errosDoRegistro (o que o banco também recusa)", () => {
     expect(R.errosDoRegistro(v({ tipo: "suspensao", dias: 30 }))).toEqual([]);
     expect(R.errosDoRegistro(v({ tipo: "suspensao", dias: 31 }))[0]).toContain("art. 474");
     expect(R.errosDoRegistro(v({ tipo: "justa_causa", motivo: "  " }))).toEqual(["Registre a fundamentação informada para a análise."]);
-    expect(R.errosDoRegistro(v({ comDadosMedicos: true }))).toEqual(["Dados médicos só na declaração e na falta justificada."]);
+    expect(R.errosDoRegistro(v({ comDadosMedicos: true }))).toEqual([
+      "Dados médicos só na declaração, na falta justificada e no afastamento."
+    ]);
     expect(R.errosDoRegistro(v({ tipo: "falta_justificada", dias: 1, comDadosMedicos: true }))).toEqual([]);
+  });
+  it("08d: dias obrigatórios em férias, afastamento, licença e falta legal; dado médico no afastamento", () => {
+    for (const tipo of ["ferias", "afastamento", "licenca", "falta_legal"]) {
+      expect(R.errosDoRegistro(v({ tipo }))).toEqual([`Informe a quantidade de dias para ${R.TIPO_ROTULO[tipo as O.Regras.Tipo]}.`]);
+      expect(R.errosDoRegistro(v({ tipo, dias: 5, situacao: "pendente" }))).toEqual([]);
+    }
+    expect(R.errosDoRegistro(v({ tipo: "retorno_afastamento" }))).toEqual([]);
+    expect(R.errosDoRegistro(v({ tipo: "reconhecimento" }))).toEqual([]);
+    expect(R.errosDoRegistro(v({ tipo: "afastamento", dias: 40, comDadosMedicos: true }))).toEqual([]);
+    expect(R.errosDoRegistro(v({ tipo: "ferias", dias: 10, comDadosMedicos: true }))).toHaveLength(1);
+    expect(R.situacoesDoTipo("ferias")).toContain("pendente");
+    expect(R.ehDisciplinar("reconhecimento")).toBe(false);
+    expect(R.tipoDoRotulo("RETORNO DE AFASTAMENTO")).toBe("retorno_afastamento");
   });
 });
 

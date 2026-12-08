@@ -22,6 +22,17 @@ describe("catálogo: grupos e níveis da especificação (o que o banco também 
     expect(C.errosDaLinha(linha({ grupo: "E", tipo: "declaracao", nivel: null }))).toEqual([]);
     expect(C.errosDaLinha(linha({ categoriaId: null }))).toHaveLength(1);
   });
+  it("08d: os seis tipos novos só no grupo E, com Registro ou Positiva", () => {
+    for (const tipo of C.TIPOS_SO_GRUPO_E) {
+      expect(C.errosDaLinha(linha({ grupo: "E", tipo, nivel: "registro" }))).toEqual([]);
+      expect(C.errosDaLinha(linha({ grupo: "E", tipo, nivel: null }))).toEqual([]);
+      expect(C.errosDaLinha(linha({ grupo: "A", tipo, nivel: null }))).toEqual([expect.stringMatching(/só no grupo E/)]);
+      expect(C.grupoSugerido(tipo, "Qualquer categoria")).toBe("E");
+    }
+    expect(C.errosDaLinha(linha({ grupo: "E", tipo: "reconhecimento", nivel: "positiva" }))).toEqual([]);
+    expect(C.errosDaLinha(linha({ grupo: "E", tipo: "ferias", nivel: "leve" }))).toHaveLength(1);
+    expect(C.errosDaLinha(linha({ grupo: "E" }))[0]).toMatch(/férias, afastamento, retorno de afastamento, licença, falta legal e reconhecimento/);
+  });
   it("transferência: as 4 categorias da matriz viram A–D; declaração e falta justificada, E; Moderado vira Médio", () => {
     expect(C.grupoSugerido("advertencia", "Cumprimento de Horários e Disciplina")).toBe("A");
     expect(C.grupoSugerido("suspensao", "Cumprimento de Atividades e Rotinas")).toBe("B");
@@ -98,6 +109,24 @@ describe("avisos (só avisam)", () => {
   it("exame de retorno a partir de 30 dias de afastamento", () => {
     expect(C.avisoRetorno(at("x", "2026-12-01", 29))).toBeNull();
     expect(C.avisoRetorno(at("x", "2026-12-01", 30))).toMatch(/exame de retorno/);
+    expect(C.avisoRetorno({ ...at("x", "2026-12-01", 30), tipo: "afastamento" })).toMatch(/Afastamento de 30 dias/);
+    expect(C.avisoRetorno({ ...at("x", "2026-12-01", 29), tipo: "afastamento" })).toBeNull();
+    expect(C.avisoRetorno({ id: "x", tipo: "retorno_afastamento", data: "2026-12-01", dias: null, situacao: "pendente" })).toMatch(
+      /DES - Exames Ocupacionais/
+    );
+    expect(C.avisoRetorno({ ...at("x", "2026-12-01", 30), tipo: "ferias" })).toBeNull();
+  });
+  it("08d: falta ou medida num dia de férias, licença ou afastamento recebe aviso", () => {
+    const ferias = { id: "f", tipo: "ferias", data: "2026-12-01", dias: 10, situacao: "concluido" };
+    const falta = { id: "x", tipo: "falta_injustificada", data: "2026-12-05", dias: 1, situacao: "pendente" };
+    expect(C.avisoAusenciaDeDireito([ferias], falta)).toMatch(/férias lançadas \(10 dias desde 01\/12\/2026\)/);
+    expect(C.avisoAusenciaDeDireito([ferias], { ...falta, data: "2026-12-11" })).toBeNull();
+    expect(C.avisoAusenciaDeDireito([{ ...ferias, situacao: "cancelado" }], falta)).toBeNull();
+    expect(C.avisoAusenciaDeDireito([{ ...ferias, tipo: "licenca" }], { ...falta, tipo: "advertencia", dias: null })).toMatch(
+      /licença lançada/
+    );
+    expect(C.avisoAusenciaDeDireito([{ ...ferias, tipo: "afastamento" }], { ...falta, tipo: "falta_justificada" })).toBeNull();
+    expect(C.avisos([ferias], falta, "2026-12-05", 30)).toHaveLength(1);
   });
   it("atestado abona a falta; a medida só cabe pela falta de aviso", () => {
     const lista = [at("a", "2026-12-01", 3)];
