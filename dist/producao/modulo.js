@@ -64,7 +64,7 @@
 
   function registrar(nome, abrir) { telas[nome] = abrir; }
   // Tela nova (React, /novo/): a seta "Voltar" de lá volta para cá.
-  const telaNova = (caminho) => () => location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(location.pathname + location.search + location.hash));
+  const telaNova = (caminho) => () => U.abrirTelaNova(caminho);
   // "Abrir a Ficha do Produto" (agendamento sem produto, fichas técnicas): a lista dos fabricados em MER - Produtos.
   registrar('ficha-produto', telaNova('/novo/produtos?mostrar=fabricados'));
   // MER - Produção do Produto e os estoques de horário: telas novas (React), com os dados no servidor (0028 e 0029, 03/12/2026).
@@ -72,6 +72,8 @@
   registrar('estoques-horario', telaNova('/novo/estoques-horario'));
   // P-76: o estoque de horário no dia a dia (tela nova, dados em tabela, 0045).
   registrar('estoque-horario-dia', telaNova('/novo/estoque-horario-dia'));
+  // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0052); migração para React, entrega 1 (08/12/2026).
+  registrar('custos', telaNova('/novo/parametros-custo'));
   function abrir(nome, ...args) {
     const t = telas[nome];
     if (t) return t(...args);

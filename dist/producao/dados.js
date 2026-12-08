@@ -180,8 +180,16 @@
   }
   const nomeCargo = (key, nome) => { if (!key && !nome) return ''; const c = cargo(key, nome); return c ? c.nome : (nome || 'Cargo não encontrado') + ' (fora do cadastro)'; };
 
-  /** Parâmetros dos custos (preenchidos em Saídas · Mercadorias → Cadastros Geral Produção → MER - Parâmetros de Custo). */
-  const parametros = () => producao.dados.parametros || {};
+  /**
+   * Parâmetros da produção. Os quatro números do custo (horas por mês, encargos, kWh e gás) moram no servidor desde 08/12/2026
+   * (MER - Parâmetros de Custo, tela nova; cópia no aparelho por producao/parametros-custo-api.js). A regra por vínculo e a equipe
+   * (MER - Locais de Produção) continuam no documento até a vez dessa tela. Sem cópia do servidor ainda, valem os do documento.
+   */
+  const parametros = () => {
+    const doc = producao.dados.parametros || {};
+    const doServidor = window.CicluzParametrosCustoApi ? window.CicluzParametrosCustoApi.guardados() : null;
+    return doServidor ? { ...doc, ...doServidor } : doc;
+  };
 
   /** Locais de produção (cozinhas) e unidades (empresas de Configurações › Empresa, só leitura; vínculo pelo id). */
   const locaisProducao = () => producao.dados.locaisProducao;

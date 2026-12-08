@@ -102,7 +102,8 @@
     const T = window.CicluzTaco;
     const farinha = T ? T.itensDe(SV.tacoEmUso()).find((i) => /^farinha, de trigo/i.test(i.descricao)) : null;
     if (farinha) S.producao.transacao((d) => { d.ingredientes.push({ id: 'ing-demo-farinha', nome: 'Farinha de trigo', tacoCodigo: farinha.codigo, ativo: true, produtoIds: ['p-farinha'], produtoPrincipalId: 'p-farinha', criadoEm: S.agoraIso() }); });
-    exigir(SV.salvarParametros({ horasMes: 220, encargosPct: 80, precoKwh: 0.95, precoGasKg: 8 }), 'parâmetros de custo');
+    // Parâmetros de custo: moram no servidor desde 08/12/2026 (tela nova); a demonstração, sem servidor, grava a cópia do aparelho.
+    localStorage.setItem(window.CicluzParametrosCustoApi.CHAVE, JSON.stringify({ em: S.agoraIso(), empresaId: null, parametros: { horasMes: 220, encargosPct: 80, precoKwh: 0.95, precoGasKg: 8 } }));
     const equipe = {}; if (padeiro) equipe[padeiro.nome] = 1; if (ajudante) equipe[ajudante.nome] = 2;
     exigir(SV.salvarEquipe(equipe), 'equipe');
 

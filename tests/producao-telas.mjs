@@ -87,7 +87,8 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   // P-76: sem o cartão "MER - Ficha do Produto" (o fabricado nasce em MER - Produtos › Novo produto; os fabricados são um filtro de lá).
   ok(c === 'MER - Produção do Produto|MER - Estoques de Horário|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
   ok((await p.locator('#sector-content .section-card', { hasText: 'MER - Produção do Produto' }).textContent()).includes('Cozinha, local do estoque, conferência e por unidade'), 'O cartão antigo virou MER - Produção do Produto, só com os extras');
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Parâmetros de Custo', 'custos'], ['Cadastros Geral Produção', 'MER - Locais de Produção', 'locais']]) {
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Locais de Produção', 'locais']]) {
+    // (MER - Parâmetros de Custo abre a tela nova, em React: tests/parametros-custo-navegador.mjs)
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
     const tela = p.locator('#producao-' + id);
@@ -309,17 +310,11 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(await p.locator('#producao-fichas .compras-situacao', { hasText: 'Padrão' }).count() === 1, 'Lista marca a ficha padrão');
   // Custos: sem parâmetros o custo sai parcial; com eles, só falta o que não tem cargo
   ok((await p.locator('#producao-fichas .compras-linha small').first().textContent()).includes('parcial: falta'), 'Sem parâmetros, a ficha mostra custo parcial e o que falta');
-  await p.evaluate(() => CicluzProducao.abrir('custos'));
-  await p.locator('#producao-custos button', { hasText: 'Editar' }).click();
-  await dialogo(p).getByLabel('Horas de trabalho por mês (h)', { exact: true }).fill('220');
-  await dialogo(p).getByLabel('Encargos sobre a folha (%)', { exact: true }).fill('-1');
-  await salvar(p);
-  ok((await erroDialogo(p)).includes('negativo'), 'Parâmetro negativo é recusado');
-  await dialogo(p).getByLabel('Encargos sobre a folha (%)', { exact: true }).fill('0');
-  await dialogo(p).getByLabel('Preço do kWh (R$)', { exact: true }).fill('1,00'); // máscara do S2: dígitos em centavos
+  // Parâmetros de custo: a tela é a nova (React) e grava no servidor (tests/parametros-custo-navegador.mjs confere a tela e a regra).
+  // Aqui, sem servidor, entra a cópia que a Produção guarda no aparelho (producao/parametros-custo-api.js), que é o que o custo lê.
   // A masseira do teste é a gás (3,5 kg/h): desde 16/11/2026 o bem elétrico só guarda a potência (W), que não gera custo.
-  await dialogo(p).getByLabel('Preço do kg de gás (R$)', { exact: true }).fill('1,00');
-  await salvar(p); await fechado(p);
+  await p.evaluate(() => localStorage.setItem(CicluzParametrosCustoApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: null, parametros: { horasMes: 220, encargosPct: 0, precoKwh: 1, precoGasKg: 1 } })));
+  ok(await p.evaluate(() => typeof CicluzProducaoServico.salvarParametros === 'undefined' && !document.getElementById('producao-custos')), 'A tela antiga dos parâmetros e o salvar dela saíram (um caminho só)');
   const custo = await p.evaluate(() => { const f = CicluzProducaoDados.producao.dados.fichas[0]; return CicluzProducaoServico.custoDaFicha(f); });
   ok(custo.ingredientes === 235.2, 'C1: 2 × 30 kg = 2,4 sacos × R$ 98 = R$ 235,20 (' + custo.ingredientes + ')');
   ok(custo.energia === 1.17, 'C3: masseira a gás 20 min × 3,5 kg/h × R$ 1/kg = R$ 1,17 (' + custo.energia + ')');
@@ -773,7 +768,8 @@ async function semear(p) {
   }, [CHAVE_REGRAS, regraTeste({})]);
 }
 // MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
-const telas = ['patrimonio', 'fichas', 'custos', 'locais', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
+// MER - Parâmetros de Custo também é tela nova (React, 08/12/2026): larguras em tests/parametros-custo-navegador.mjs.
+const telas = ['patrimonio', 'fichas', 'locais', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');

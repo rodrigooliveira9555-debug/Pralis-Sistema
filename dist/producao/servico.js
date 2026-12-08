@@ -865,18 +865,7 @@
     }) ? { ok: true } : erro(NAO_SALVOU);
   }
 
-  /* =================== Custos (C1–C5, aprovadas pelo Zé em 05/11/2026) =================== */
-  function salvarParametros(entrada) {
-    const p = {};
-    for (const [k, rotulo] of [['horasMes', 'As horas por mês'], ['encargosPct', 'Os encargos'], ['precoKwh', 'O preço do kWh'], ['precoGasKg', 'O preço do gás']]) {
-      const v = entrada[k];
-      if (v == null || v === '') { p[k] = null; continue; }
-      if (!(Number(v) >= 0)) return erro(rotulo + ' não pode ser negativo.');
-      p[k] = Number(v);
-    }
-    if (p.horasMes != null && !(p.horasMes > 0)) return erro('As horas por mês devem ser maiores que zero.');
-    return P.transacao((d) => { d.parametros = { ...p, atualizadoEm: S.agoraIso() }; }) ? { ok: true } : erro(NAO_SALVOU);
-  }
+  /* Custos (C1–C5): os parâmetros saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Parâmetros de Custo, 0052). */
   /* =================== Locais de produção e regra por vínculo (P-71 F2) =================== */
   function salvarLocalProducao(entrada) {
     const empresas = S.empresas();
@@ -1006,7 +995,7 @@
     motorDosItens, previaDoMotor, motivoSemPedido, cronogramaDoDia,
     salvarLocalProducao: contar('producao:salvar-local', salvarLocalProducao), excluirLocalProducao, usosDoLocalProducao,
     salvarRegrasVinculo: contar('producao:regras-vinculo', salvarRegrasVinculo), regrasVinculo, salvarEquipe: contar('producao:equipe', salvarEquipe),
-    salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
+    custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, ligarUtensilioAosEquipamentos, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
     gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
