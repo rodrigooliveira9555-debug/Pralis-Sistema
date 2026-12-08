@@ -34,4 +34,15 @@ describe("perfis do DP e dado de saúde", () => {
       "dp_saude_visualizar"
     );
   });
+
+  it("conta de posto do caixa nunca tem saúde, nem pelo cargo nem pelo ajuste; o resto do cargo continua", () => {
+    const dp = [{ nome: "DP", permissoes: sugerido("DP") }];
+    const doPosto = listaPermissoes({ papel: "usuario", legado: false, posto: true, cargos: dp, excecoes: {} });
+    expect(doPosto).not.toContain("dp_saude_visualizar");
+    expect(doPosto).toContain("pessoas_editar");
+    expect(listaPermissoes({ papel: "usuario", legado: false, posto: true, cargos: [], excecoes: { dp_saude_visualizar: true } })).not.toContain(
+      "dp_saude_visualizar"
+    );
+    expect(listaPermissoes({ papel: "usuario", legado: false, posto: false, cargos: dp, excecoes: {} })).toContain("dp_saude_visualizar");
+  });
 });

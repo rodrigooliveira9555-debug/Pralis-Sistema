@@ -2268,6 +2268,15 @@ Tudo o que foi decidido na rodada do Organograma Multifuncional e da Nova Transf
 ## Sem a permissão de saúde: Exames, Período de Teste e checklists dizem por quê (06/12/2026, Gestão de Pessoas bloco 02)
 Nada de tela nova nem de botão novo: quem edita pessoas mas não tem "Ver atestados, CID e exames" vê, no lugar da lista vazia, o quadro
 de aviso de sempre (`people-alert`): em **DES - Exames Ocupacionais**, dentro do quadro do histórico ("Seu acesso não inclui dado de
-saúde (exames e ASO). Peça ao administrador a permissão…"); em **DES - Período de Teste**, no topo, com "quem tem exame APTO não aparece";
+saúde (exames e ASO). Peça a quem cuida das permissões para ligar "Dado de saúde"…"); em **DES - Período de Teste**, no topo, com "quem tem exame APTO não aparece";
 nos checklists da **admissão** e da **demissão**, a linha do exame fica "Sem acesso a dado de saúde" (situação bloqueada). A seção Exames
 por cargo continua igual. Conferido em 390/768/1024/1440 (`tests/saude-permissao-telas.mjs`).
+
+**Onde se libera (08/12/2026, decisão do Marco):** no diálogo de editar a conta em **Configurações › Usuários › Pessoas com Acesso**, o grupo
+**"Dado de saúde"** com os chips **Não vê · Vê** (mesmo padrão do grupo "Acesso ao sistema"), depois dos Cargos de acesso. Não aparece na própria conta, em administrador nem em conta de
+posto, e só aparece para quem monta permissões e já vê dado de saúde. Os chips mostram **o que vai valer ao salvar**: marcar ou
+desmarcar um cargo no mesmo diálogo atualiza os chips e a linha de origem ("Vem do cargo …", "Vem dos cargos …", "Bloqueado nesta
+conta, mesmo com o cargo …", "Liberado nesta conta."). "Não vê" grava sempre o bloqueio na conta (falha fechada). Erro ao ler vira
+aviso `acessos-alerta` com `role="status"`; a linha de origem é `aria-live="polite"`. Conta de antes dos cargos mostra só a nota "salve os cargos de
+acesso dela primeiro" (gravar o ajuste encerraria o acesso de antes sem aviso). Conferido em 390/768/1024/1440
+(`tests/saude-na-conta-telas.mjs`).
