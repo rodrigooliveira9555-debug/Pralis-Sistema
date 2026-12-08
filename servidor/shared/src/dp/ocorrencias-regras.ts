@@ -96,10 +96,13 @@ export type Contexto = {
   exigeJuridico?: boolean;
 };
 
-// Erros da ocorrência, na ordem em que a tela mostra. Lista vazia = pode gravar.
-export function errosDaOcorrencia(v: Conferencia, ctx: Contexto = {}): string[] {
+const rotuloDoTipo = (tipo: string) => (TIPO_ROTULO as Record<string, string>)[tipo] ?? tipo;
+
+// O que o banco também recusa (CHECKs da 0050): dias, limite da suspensão, fundamento da justa causa, dado médico fora do tipo.
+// A transferência do aparelho confere só isto: o registro antigo fica com a situação em que estava.
+export function errosDoRegistro(v: Conferencia): string[] {
   const erros: string[] = [];
-  const rotulo = (TIPO_ROTULO as Record<string, string>)[v.tipo] ?? v.tipo;
+  const rotulo = rotuloDoTipo(v.tipo);
   const n = v.dias;
   if (n !== null && !(Number.isInteger(n) && n >= 1 && n <= DIAS_MAX)) {
     erros.push(`Quantidade de dias deve ser um número inteiro de 1 a ${DIAS_MAX}.`);
@@ -110,8 +113,14 @@ export function errosDaOcorrencia(v: Conferencia, ctx: Contexto = {}): string[] 
   }
   if (v.tipo === "justa_causa" && !(v.motivo ?? "").trim()) erros.push("Registre a fundamentação informada para a análise.");
   if (v.comDadosMedicos && !temDadosMedicos(v.tipo)) erros.push("Dados médicos só na declaração e na falta justificada.");
+  return erros;
+}
+
+// Situação: a do fluxo do tipo (ou a que já estava gravada) e, antes da formalização da medida, a passagem pelo DP e pelo jurídico.
+export function errosDaSituacao(v: Conferencia, ctx: Contexto = {}): string[] {
+  const erros: string[] = [];
   if (!situacoesDoTipo(v.tipo).includes(v.situacao) && v.situacao !== ctx.situacaoAtual) {
-    erros.push(`A situação escolhida não vale para ${rotulo}.`);
+    erros.push(`A situação escolhida não vale para ${rotuloDoTipo(v.tipo)}.`);
   }
   if (ehDisciplinar(v.tipo) && (FINAIS as readonly string[]).includes(v.situacao)) {
     const visto = new Set([...(ctx.historico ?? []), ...(ctx.situacaoAtual ? [ctx.situacaoAtual] : [])]);
@@ -127,3 +136,6 @@ export function errosDaOcorrencia(v: Conferencia, ctx: Contexto = {}): string[] 
   }
   return erros;
 }
+
+// Tudo o que vale ao gravar pela tela, na ordem em que a tela mostra. Lista vazia = pode gravar.
+export const errosDaOcorrencia = (v: Conferencia, ctx: Contexto = {}) => [...errosDoRegistro(v), ...errosDaSituacao(v, ctx)];

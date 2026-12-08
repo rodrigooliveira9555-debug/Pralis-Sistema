@@ -76,8 +76,9 @@ export const importacaoSchema = z.object({
         comunicado: z.boolean(),
         motivo: texto(TEXTO_MAX),
         observacao: texto(TEXTO_MAX),
+        criadoEm: z.iso.datetime({ offset: true }).nullable().default(null),
         historico: z
-          .array(z.object({ de: z.enum(SITUACOES).nullable(), para: z.enum(SITUACOES), por: z.string().trim().max(200), em: z.string().datetime({ offset: true }) }))
+          .array(z.object({ de: z.enum(SITUACOES).nullable(), para: z.enum(SITUACOES), por: z.string().trim().max(200), em: z.iso.datetime({ offset: true }) }))
           .max(200)
           .default([])
       })
