@@ -124,9 +124,9 @@
           ['Falta', (i) => D.numero(i.pendente) + ' ' + ((S.produto(i.produtoId) || {}).unidade || ''), 'num'],
           ['Unidade', (i) => {
             const prod = S.produto(i.produtoId) || {};
-            const convs = (prod.conversoes || []).filter((c) => c.unidade && c.unidade !== prod.unidade && D.fatorDaUnidade(prod, c.unidade));
-            if (!convs.length) return el('span', null, prod.unidade || '');
-            const s = U.seletor([[prod.unidade, prod.unidade + ' (do estoque)'], ...convs.map((c) => [c.unidade, c.unidade + ' = ' + D.numero(D.fatorDaUnidade(prod, c.unidade)) + ' ' + prod.unidade])], ent[i.id].unidade);
+            const outras = D.unidadesDeRecebimento(prod);
+            if (!outras.length) return el('span', null, prod.unidade || '');
+            const s = U.seletor([[prod.unidade, prod.unidade + ' (do estoque)'], ...outras.map((u) => [u, u + ' = ' + D.numero(D.fatorDaUnidade(prod, u)) + ' ' + prod.unidade])], ent[i.id].unidade);
             s.setAttribute('aria-label', 'Unidade do recebimento de ' + prod.descricao);
             s.onchange = () => { ent[i.id].unidade = s.value; atualiza(); };
             (inputs[i.id] = inputs[i.id] || {}).u = s;

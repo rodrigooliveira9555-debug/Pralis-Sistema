@@ -36,11 +36,6 @@ export const DICAS = {
   estoqueMax: "Quantidade máxima desejada no estoque.",
   setor1: "Setor em que o produto é vendido. Não é o setor de estoque.",
   setor2: "Segundo setor de venda, quando o produto for vendido em mais de um.",
-  precisao: "EXATOS (peso fixo) ou APROXIMADOS (varia um pouco).",
-  qtdTransf: "Quantidade usada na ficha de transformação ou receita.",
-  unidTransf: "Unidade da quantidade de transformação, como UN, G ou ML.",
-  receituario: "Produto ou ingrediente relacionado ao receituário.",
-  refReceituario: "Referência do item no receituário.",
   ncm: "Código NCM do produto.",
   cest: "Código CEST, quando aplicável.",
   categoria: "Categoria fiscal do produto.",
@@ -64,7 +59,6 @@ export const AREAS_VENDA: readonly (readonly [string, string])[] = [
   ["dml_limpeza", "DML / limpeza"],
 ];
 export const MEDIDAS_BASE = ["UN", "KG", "G", "LT", "ML"];
-export const UNIDADES_TRANSF = ["UN", "G", "ML"];
 // Unidades iniciais do Compras (dist/compras/dados.js), quando a empresa ainda não tem o cadastro de unidades.
 const UNIDADES_INICIAIS = [
   "UN",
@@ -229,7 +223,6 @@ export const nomeDoBem = (op: Opcoes, id: string) => {
 };
 
 /* ---------- Rascunho (o que a tela edita) ---------- */
-export type Conversao = { unidade: string; quantidade: string; unidadesIndividuais: string };
 export type Rascunho = {
   ativo: boolean;
   habilitarAjuda: boolean;
@@ -247,7 +240,7 @@ export type Rascunho = {
   qtdEmbalagem: string;
   medidaCompra: string;
   aproximado: boolean;
-  conversoes: Conversao[];
+  /** Tipo de antes (revenda/transformação): não se escolhe mais na tela (08/12/2026, "O que é este produto?" no lugar). */
   tipo: "revenda" | "transformacao";
   // P-76 (G2.01 a G2.03 e G2.08): o que o produto é (pode ser mais de um) e se é transferível.
   vendido: boolean;
@@ -256,11 +249,6 @@ export type Rascunho = {
   transferivel: boolean;
   grupoId: string;
   subgrupoId: string;
-  precisao: string;
-  qtdTransf: string;
-  unidTransf: string;
-  receituario: string;
-  refReceituario: string;
   localId: string;
   setorEstoqueTexto: string;
   areaEstoque: string;
@@ -307,7 +295,6 @@ export function vazio(op: Opcoes): Rascunho {
     qtdEmbalagem: "1",
     medidaCompra: "",
     aproximado: false,
-    conversoes: [],
     tipo: "revenda",
     vendido: true,
     insumo: false,
@@ -315,11 +302,6 @@ export function vazio(op: Opcoes): Rascunho {
     transferivel: false,
     grupoId: "",
     subgrupoId: "",
-    precisao: "EXATOS",
-    qtdTransf: "",
-    unidTransf: "",
-    receituario: "",
-    refReceituario: "",
     localId: "",
     setorEstoqueTexto: "",
     areaEstoque: "",
@@ -345,7 +327,6 @@ export function vazio(op: Opcoes): Rascunho {
 
 export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
   const d = p.dados;
-  const t = (d["transformacao"] ?? {}) as Record<string, unknown>;
   const f = (d["fiscal"] ?? {}) as Record<string, unknown>;
   const nos = new Set(op.nos.map((n) => n.id));
   const lugares = Array.isArray(d["lugarIds"]) ? (d["lugarIds"] as string[]).filter((id) => nos.has(id)) : [];
@@ -366,11 +347,6 @@ export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
     qtdEmbalagem: texto(d["qtdEmbalagem"] ?? 1),
     medidaCompra: texto(d["medidaCompra"]),
     aproximado: d["compraAproximada"] === true,
-    conversoes: (Array.isArray(d["conversoes"]) ? (d["conversoes"] as Record<string, unknown>[]) : []).map((c) => ({
-      unidade: texto(c["unidade"]),
-      quantidade: texto(c["quantidade"]),
-      unidadesIndividuais: texto(c["unidadesIndividuais"]),
-    })),
     tipo: p.tipo,
     vendido: p.vendido,
     insumo: p.insumo,
@@ -378,11 +354,6 @@ export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
     transferivel: p.transferivel,
     grupoId: texto(p.grupoId),
     subgrupoId: texto(p.subgrupoId),
-    precisao: texto(t["precisao"] || "EXATOS"),
-    qtdTransf: texto(t["quantidade"]),
-    unidTransf: texto(t["unidade"]),
-    receituario: texto(t["produtoReceituario"]),
-    refReceituario: texto(t["refReceituario"]),
     localId: p.localId && nos.has(p.localId) ? p.localId : "",
     setorEstoqueTexto: p.localId && nos.has(p.localId) ? "" : texto(d["setorEstoque"]),
     areaEstoque: texto(d["areaEstoque"]),
@@ -414,6 +385,13 @@ export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
     ),
   };
 }
+
+/**
+ * Tipo de antes (revenda/transformação), que não se escolhe mais na tela (pedido do Zé, 08/12/2026; decisão P-74 "revenda vira vendido,
+ * transformação vira insumo"): o produto que já existe guarda o dele; o novo sai das marcações (só insumo, sem venda = transformação).
+ */
+export const tipoDe = (r: Rascunho, p: ProdutoResposta | null): "revenda" | "transformacao" =>
+  p ? p.tipo : r.insumo && !r.vendido ? "transformacao" : "revenda";
 
 /* ---------- Contas da tela ---------- */
 export type Classe = { fabricado: boolean; vendido: boolean; promocao: boolean };
@@ -518,11 +496,6 @@ export function errosDe(r: Rascunho, classe: Classe, novo: boolean, temGrupoAnte
           campo: "canal-" + k,
         });
   }
-  const convs = r.conversoes.filter((c) => c.unidade);
-  if (new Set(convs.map((c) => c.unidade)).size !== convs.length)
-    e.push({ mensagem: "A mesma unidade aparece em duas conversões.", etapa: 0 });
-  if (convs.some((c) => !((lerNumero(c.quantidade) ?? 0) > 0) || !((lerNumero(c.unidadesIndividuais) ?? 0) > 0)))
-    e.push({ mensagem: "Quantidade e unidades individuais da conversão precisam ser maiores que zero.", etapa: 0 });
   if (classe.promocao)
     ProdutoRegras.validarPromocoesDoProduto(r.promocoes).forEach((m) => e.push({ mensagem: m, etapa: 3 }));
   return e;
@@ -579,24 +552,9 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
           .map(([k, v]) => [k, Math.round((lerMoeda(v) ?? 0) * 100) / 100]),
       ),
     },
-    transformacao:
-      r.tipo === "transformacao"
-        ? {
-            precisao: r.precisao || null,
-            quantidade: r.qtdTransf === "" ? null : Number(r.qtdTransf),
-            unidade: r.unidTransf || null,
-            produtoReceituario: r.receituario.trim() || null,
-            refReceituario: r.refReceituario.trim() || null,
-          }
-        : null,
+    // "transformacao" e "conversoes" não são mais digitados (08/12/2026): o peso vem de "Cada unidade tem quanto?" e a embalagem, de
+    // "Como se compra". O que já estava salvo continua como estava (vem no ...anteriorDados) e a Produção ainda o lê onde falta o peso.
     promocoes: classe.promocao ? r.promocoes : [],
-    conversoes: r.conversoes
-      .filter((c) => c.unidade)
-      .map((c) => ({
-        unidade: c.unidade,
-        quantidade: lerNumero(c.quantidade) || 1,
-        unidadesIndividuais: lerNumero(c.unidadesIndividuais) || 1,
-      })),
     fiscal,
     nomeExibicao: nomeFinalDe(r),
   };
@@ -641,7 +599,7 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     descricao: String(desc || nomeCatalogo),
     marca: marca || null,
     codigoBarras: r.codigoBarras.replace(/\D/g, "") || (p ? p.codigoBarras : null),
-    tipo: classe.fabricado && p ? p.tipo : r.tipo,
+    tipo: tipoDe(r, p),
     status: ativo ? "ativo" : "inativo",
     liberadoCompra: ativo ? r.liberadoCompra : false,
     grupoId: classe.fabricado && p ? p.grupoId : r.grupoId || null,
