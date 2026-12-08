@@ -15,6 +15,16 @@
 /** Os 19 produtos fictícios da carga inicial do S2 (dados.js → semente). Saem quando os reais entram. */
 export const EXEMPLOS = ["p-coca2l", "p-guarana2l", "p-cerveja", "p-suco", "p-mussarela", "p-presunto", "p-manteiga", "p-requeijao",
   "p-farinha", "p-fermento", "p-acucar", "p-oleo", "p-cafe", "p-saco-pao", "p-sacola", "p-chocolate", "p-bala", "p-agua", "p-inativo"];
+/** P-72 resposta 5 / P-76: só 3 unidades de estoque e de venda. DZ e MI saíram; CX é embalagem; G e ML ficam só no conteúdo. */
+export const UNIDADES_DE_ESTOQUE = ["UN", "KG", "LT"] as const;
+/** A unidade de estoque do produto novo: a de compra (se for UN, KG ou LT); senão KG ou LT pelo conteúdo; senão UN. */
+export function unidadeDeEstoque(medidaCompra: unknown, medida: unknown): (typeof UNIDADES_DE_ESTOQUE)[number] {
+  const compra = String(medidaCompra ?? "").toUpperCase();
+  if ((UNIDADES_DE_ESTOQUE as readonly string[]).includes(compra)) return compra as (typeof UNIDADES_DE_ESTOQUE)[number];
+  const conteudo = String(medida ?? "").toUpperCase();
+  return conteudo === "KG" || conteudo === "LT" ? conteudo : "UN";
+}
+
 export const LOJA = "TNP";
 const FAIXA_PRODUTO = 700000; // códigos ≥ 700000 não são de produto novo (regra do código interno, api/src/produtos)
 
@@ -156,14 +166,16 @@ export function montarProdutos(linhas: readonly Linha[], promocoes: readonly Lin
     const grupoApp = texto(o["grupo"]).replace(FORMATO, "");
     const g = casarGrupo(grupoApp, grupos);
     const unidade = texto(o["medida_base"]) || "UN";
+    const medidaCompra = texto(o["medida_compra"]);
     const promos = (promosPorProduto.get(texto(t["id"])) ?? []).sort((a, z) => (numero(a["indice"]) ?? 0) - (numero(z["indice"]) ?? 0)).map(promocaoDe);
     (ativo ? produtos : inativos).push(semVazios({
       appId: texto(o["id"]), appLojaId: texto(t["id"]), appCodigo: texto(o["codigo"]),
       codigoInterno: texto(o["codigo_interno"]), codigoBarras: texto(o["codigo_barras"]) || null,
       nomeCatalogo: texto(o["nome"]), descricao: texto(o["nome"]), marca: texto(o["marca"]), tipo, status: ativo ? "ativo" : "inativo",
       grupoId: g ? g.grupoId : null, subgrupoId: g ? g.subgrupoId : null,
-      quantidadeIndividual: numero(o["quantidade"]) || 0, unidadeIndividual: unidade, unidade,
-      embalagem: texto(o["embalagem"]), cDe: texto(o["c_de"]) || "DE", qtdEmbalagem: numero(o["qt_cad"]) || 1, medidaCompra: texto(o["medida_compra"]),
+      // P-76: a medida base do app é o conteúdo (350 ML); a unidade de estoque é UN, KG ou LT.
+      quantidadeIndividual: numero(o["quantidade"]) || 0, unidadeIndividual: unidade, unidade: unidadeDeEstoque(medidaCompra, unidade),
+      embalagem: texto(o["embalagem"]), cDe: texto(o["c_de"]) || "DE", qtdEmbalagem: numero(o["qt_cad"]) || 1, medidaCompra,
       compraAproximada: booleano(o["compra_aproximada"]), habilitarAjuda: booleano(o["habilitar_ajuda"]), fotoUrl: texto(o["foto_url"]) || null,
       estoqueMin: numero(t["estoque_min"]), estoqueMax: numero(t["estoque_max"]), ...locais,
       localId: casarLocal(textosDeLocal(locais), nos),

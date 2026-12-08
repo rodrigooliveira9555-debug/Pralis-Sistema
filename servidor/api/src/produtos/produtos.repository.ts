@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { documentos, finGrupos, locais, patrimonioBens, produtos, produtosCodigo, produtosLocaisVenda } from "@cicluz/db/schema";
+import { documentos, empresas, finGrupos, locais, patrimonioBens, produtos, produtosCodigo, produtosLocaisVenda } from "@cicluz/db/schema";
 import type { FiltroProdutos, GrupoParaCasar, LocalParaCasar } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
@@ -152,6 +152,14 @@ export async function gravarUltimoCodigo(tx: TransacaoBanco, empresaId: string, 
 }
 
 // Catálogo já está no servidor? (a linha de produtos_codigo nasce na primeira importação, transferência ou criação)
+/** G3.05: o arredondamento do preço sugerido da empresa, em centavos. */
+export async function arredondamentoDaEmpresa(empresaId: string) {
+  const [l] = await banco.select({ v: empresas.arredondamentoPreco }).from(empresas).where(eq(empresas.id, empresaId)).limit(1);
+  return l?.v ?? 1;
+}
+export async function gravarArredondamento(empresaId: string, centavos: number) {
+  await banco.update(empresas).set({ arredondamentoPreco: centavos, atualizadoEm: new Date() }).where(eq(empresas.id, empresaId));
+}
 export async function catalogoAtivado(empresaId: string) {
   const [linha] = await banco.select({ ultimo: produtosCodigo.ultimo }).from(produtosCodigo).where(eq(produtosCodigo.empresaId, empresaId)).limit(1);
   return Boolean(linha);

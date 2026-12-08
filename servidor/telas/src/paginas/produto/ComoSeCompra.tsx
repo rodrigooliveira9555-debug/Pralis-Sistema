@@ -188,7 +188,7 @@ export function ComoSeCompra({
       ) : null}
       {forma ? (
         <Interruptor
-          rotulo="A quantidade é aproximada (peso variável)?"
+          rotulo="Peso variável? (o peso real entra na conferência do recebimento)"
           ligado={rasc.aproximado}
           aoMudar={(v) => setR({ ...rasc, aproximado: v })}
         />

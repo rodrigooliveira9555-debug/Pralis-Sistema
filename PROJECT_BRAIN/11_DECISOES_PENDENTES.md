@@ -893,8 +893,21 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
     - Com mais de uma unidade (Configurações › Empresa), o pedido automático não sabe qual unidade pede: fica "para fazer", com o motivo.
     - Na regra "passa para o próximo", sem próximo estoque no dia, quem lança escolhe reaproveitamento ou perda.
     - "Gerado à meia-noite" quer dizer: na primeira vez que a Produção abre no dia (não há tarefa no servidor).
-- **Falta:**
-  - a seção 9, com o SQL aprovado pelo Zé antes.
+- **Parte 4 (ramo `feat/decisoes-p76-parte4`, migration 0046), seção 9 com dados medidos em produção em 07/12/2026:**
+  - **O que o produto é (G2.01 a G2.03) e transferível (G2.08):** quatro marcações novas.
+    - A regra "revenda vira vendido, transformação vira insumo" **não foi usada**: na prática, revenda/transformação era só comprado/fabricado (1.931 comprados como revenda; 449 dos 458 fabricados como transformação).
+    - O Zé decidiu em 07/12 preencher **pela origem e pelo uso**: vendido = fabricado final ou comprado com preço de venda (2.378 ativos); insumo = fabricado base (0 hoje).
+    - O comprado que é ingrediente de ficha técnica também seria insumo, mas hoje não há ficha técnica cadastrada. Material de uso fica para quem marcar (ex.: bandejas e copos sem preço).
+    - O tipo antigo fica guardado.
+  - **Só 3 unidades de estoque (UN, KG e LT):**
+    - DZ, MI e CX não aparecem em nenhum produto real. DZ e MI saíram das escolhas; CX continua como embalagem.
+    - Os 11 produtos com G ou ML como unidade de estoque eram vendidos por unidade (ex.: BRAHMA LATA 350 ML). O Zé decidiu em 07/12 passá-los a **UN**; o conteúdo e o preço não mudam, e não havia saldo nem movimento.
+    - O servidor e a importação do app seguem a regra.
+  - **Peso variável:** é o "aproximado" (nenhum produto usa hoje). O peso real entra na quantidade recebida, na conferência do recebimento. A balança (TNP) continua separada.
+  - **Preço sugerido (G3.05):** arredonda para cima em múltiplos do valor da empresa (1 a 100 centavos; o padrão 1 é só nos centavos). Fica no topo de MER - Produtos, e só o administrador muda.
+  - **Fica para depois:**
+    - reajuste automático quando o custo muda na conferência (hoje nenhum produto tem o cálculo automático ligado);
+    - nome comum e TACO editados no próprio produto (MER - Ingredientes está vazio em produção).
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**

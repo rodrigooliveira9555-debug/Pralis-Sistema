@@ -1,6 +1,7 @@
 import {
   conferirQuantidade,
   ehEquipamentoDeProducao,
+  marcacoesPadrao,
   MEDIDAS_INDIVIDUAIS,
   type MedidaIndividual,
   faltasDoEquipamento,
@@ -299,7 +300,9 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
     dados["nomeExibicao"] = nomeFinalDo(nome, f.marca, dados);
     const gravouProduto = await atualizarComVersao(tx, empresaId, produtoId, entrada.versaoProduto, {
       nome, descricao: descricaoDo(nome, dados), marca: f.marca, status: f.ativo ? "ativo" : "inativo", liberadoCompra: f.ativo ? p.liberadoCompra : false,
-      grupoId, subgrupoId: mudouPapel ? null : p.subgrupoId, papelProducao: f.papel, setorResponsavelId: f.setorResponsavelId, dados, atualizadoPor: perfil.usuarioId
+      grupoId, subgrupoId: mudouPapel ? null : p.subgrupoId, papelProducao: f.papel, setorResponsavelId: f.setorResponsavelId, dados, atualizadoPor: perfil.usuarioId,
+      // P-76: final ↔ base troca o que o produto é (o final é vendido; o base é insumo).
+      ...(mudouPapel ? marcacoesPadrao({ origem: "fabricado", papelProducao: f.papel, precoVenda: null }) : {})
     });
     const alterada = () => conflito("Outra pessoa alterou esta ficha enquanto você editava. Feche e abra de novo para ver a versão atual.", "FICHA_ALTERADA");
     if (!gravouProduto) throw alterada();

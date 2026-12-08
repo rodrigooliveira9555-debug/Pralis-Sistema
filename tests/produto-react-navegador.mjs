@@ -113,7 +113,7 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Vai para balança? *').selectOption('sim');
   await campo(p, 'Validade na balança (dias) *').fill('15');
   ok((await campo(p, 'Descrição (automática)').inputValue()) === 'BISCOITO INTEGRAL 200 G', 'Descrição gerada: nome + gramatura + medida');
-  await p.getByRole('switch', { name: 'A quantidade é aproximada (peso variável)?' }).click();
+  await p.getByRole('switch', { name: 'Peso variável? (o peso real entra na conferência do recebimento)' }).click();
   ok((await campo(p, 'Como fica no pedido de compra').inputValue()) === 'Compra-se caixa de BISCOITO INTEGRAL com aproximadamente 12 unidades de 200 G', 'Como se compra em perguntas, com a frase no fim');
   await p.getByRole('button', { name: '+ Adicionar conversão' }).click();
   await campo(p, 'Unidade').selectOption('CX');
@@ -271,6 +271,18 @@ const SEMENTE = await sementeComOutrosIds();
   ok((await campo(p, 'Código de barras').inputValue()) === '789123', 'EAN antigo vira código de barras');
   await etapa(p, 3);
   ok((await campo(p, 'Estoque atual').inputValue()).startsWith('5'), 'Saldo do produto antigo preservado');
+  // P-76 (G2.01 a G2.03 e G2.08): o que o produto é, na etapa de produção.
+  await etapa(p, 2);
+  ok(await p.getByRole('switch', { name: 'Vendido na loja?' }).count() === 1 && await p.getByRole('switch', { name: 'Insumo (entra na produção de outros produtos)?' }).count() === 1
+    && await p.getByRole('switch', { name: 'Embalagem ou material de uso?' }).count() === 1 && await p.getByRole('switch', { name: 'Transferível entre unidades?' }).count() === 1, 'P-76: o que o produto é (vendido, insumo, material de uso) e se é transferível');
+  // G3.05: o arredondamento do preço sugerido fica no topo da lista; o administrador muda.
+  await p.goto(apiAntiga.url + '/novo/produtos', { waitUntil: 'load' });
+  const arred = p.getByLabel('Arredondar o preço sugerido para cima em múltiplos de (centavos)');
+  await p.waitForFunction(() => document.querySelector('input[aria-describedby="arredondamento-dica"]')?.value === '1', null, { timeout: 15000 });
+  await arred.fill('5');
+  await p.getByRole('button', { name: 'Salvar arredondamento' }).click();
+  await p.getByText(/7,31 vira 7,35/).waitFor({ timeout: 15000 });
+  ok(true, 'G3.05: o administrador escolhe o arredondamento (5 centavos: 7,31 vira 7,35)');
   await p.close();
   apiAntiga.parar();
 }
