@@ -81,10 +81,11 @@ export function LocaisProducao() {
     setAviso(null);
     try {
       await acao();
-      setAviso({ tipo: "ok", texto: ok });
+      // O aviso de sucesso só aparece com a lista já atualizada (antes, "excluído" aparecia com a cozinha ainda na lista).
+      await recarregar();
       setModo(null);
       setConfirmando(null);
-      await recarregar();
+      setAviso({ tipo: "ok", texto: ok });
     } catch (e) {
       setAviso({ tipo: "erro", texto: mensagemDe(e) });
       // Outra pessoa salvou antes: mostra o que vale agora (a mensagem pede para conferir e salvar de novo).

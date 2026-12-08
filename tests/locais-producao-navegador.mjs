@@ -11,7 +11,10 @@ const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; console.log('ok  ' + msg); };
 
-const COMPRAS = { empresas: [{ id: 'emp-m', nomeFantasia: 'Matriz Teste', vinculo: 'matriz' }, { id: 'emp-f', nomeFantasia: 'Filial Teste', vinculo: 'filial' }] };
+// Documento do Compras completo, como o real: o Compras do site antigo troca um documento sem as listas dele pelos dados de exemplo
+// e, ao salvar, manda por cima do servidor (achado em 08/12/2026; correção à parte).
+const LISTAS_COMPRAS = ['fornecedores', 'produtos', 'catalogo', 'precosBase', 'historico', 'agendas', 'ocorrencias', 'solicitacoes', 'rodadas', 'convites', 'pedidos', 'movimentos', 'conferenciaAgendas', 'conferencias'];
+const COMPRAS = { versao: 1, ...Object.fromEntries(LISTAS_COMPRAS.map((c) => [c, []])), empresas: [{ id: 'emp-m', nomeFantasia: 'Matriz Teste', vinculo: 'matriz' }, { id: 'emp-f', nomeFantasia: 'Filial Teste', vinculo: 'filial' }] };
 const ARVORE = { tree: [{ id: 'a-loja', name: 'LOJA', children: [{ id: 's-cozinha', name: 'COZINHA', children: [] }, { id: 's-padaria', name: 'PADARIA', children: [] }] }], history: [] };
 const PRODUCAO = {
   versao: 1, produtos: [], fichas: [], agendas: [], ocorrencias: [], pedidos: [], ordens: [], ingredientes: [],
@@ -38,7 +41,7 @@ await p.goto(api.url + '/index.html' + GRUPO + '/producao-locais', { waitUntil: 
 await p.waitForURL(/\/novo\/locais-producao\?volta=/, { timeout: 60000 });
 ok(new URL(p.url()).searchParams.get('volta') === '/index.html' + GRUPO, 'O cartão abre a tela nova e o Voltar aponta para os cartões do grupo');
 await linha('Cozinha Central').waitFor({ timeout: 30000 });
-ok((await linha('Cozinha Central').textContent()).includes('LOJA › COZINHA') && (await linha('Cozinha Central').textContent()).includes('atende Matriz Teste, Filial Teste'), 'A cozinha do documento chegou (cópia única), com onde fica e quem atende');
+ok((await linha('Cozinha Central').textContent()).includes('LOJA › COZINHA') && (await linha('Cozinha Central').textContent()).includes('atende Matriz Teste, Filial Teste'), 'A cozinha do documento chegou (cópia única), com onde fica e quem atende: ' + await linha('Cozinha Central').textContent());
 ok((await regra('Empresa do mesmo grupo').textContent()).includes('Compra e venda') && (await regra(/^Matriz/).textContent()).includes('Transferência interna') && (await regra('Associado').textContent()).includes('A definir'), 'Regra por vínculo: a do documento por cima do padrão; o resto, padrão ou a definir');
 ok((await pessoa('PADEIRO').textContent()).includes('2 pessoas'), 'A equipe do documento chegou');
 
@@ -84,7 +87,7 @@ await p.getByRole('button', { name: 'Excluir Cozinha da Filial' }).click();
 await p.getByText('Toque em Excluir de novo para confirmar.', { exact: false }).waitFor();
 await p.getByRole('button', { name: 'Excluir Cozinha da Filial' }).click();
 await p.getByText('Local de produção excluído.').waitFor({ timeout: 15000 });
-ok(await linha('Cozinha da Filial').count() === 0, 'Excluir pede o segundo toque e exclui a cozinha sem uso');
+ok(await linha('Cozinha da Filial').count() === 0 && await linha('Cozinha Central').count() === 1, 'Excluir pede o segundo toque e exclui a cozinha sem uso');
 
 /* ---------- 5) A Produção do site lê do servidor; o documento antigo não mudou ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
