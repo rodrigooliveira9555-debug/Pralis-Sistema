@@ -83,17 +83,20 @@ export function criarControle(pecas: PecasDoSite, vista: () => Vista) {
     cpf: F ? (v: string) => F.cpfMask(v) : undefined,
     telefone: PH ? (v: string) => PH.mask(v) : undefined,
     voltar: () => voltar(),
-    selecionarAba(aba: Aba) {
+    selecionarAba(aba: Aba): void {
       cabecalho(TITULO, vista().caminho);
       voltar = voltarAoMenu;
       const versao = carregar();
       if (aba === "list") mudar({ aba, ficha: null, listou: true, versao });
       else mudar({ aba, ficha: null, acompanhou: true, trilha: e().trilha + 1, versao });
     },
-    abrirFicha(id: string) {
+    abrirFicha(id: string): void {
       const versao = carregar();
       const p = P.byId(id);
-      if (!p) return c.selecionarAba("list");
+      if (!p) {
+        c.selecionarAba("list");
+        return;
+      }
       cabecalho(p.name, TITULO + " / Ficha individual");
       voltar = () => c.selecionarAba(e().aba ?? "list");
       mudar({ ficha: id, desenho: { id, n: (e().desenho?.n ?? 0) + 1 }, versao });
@@ -101,7 +104,7 @@ export function criarControle(pecas: PecasDoSite, vista: () => Vista) {
       vista().view.querySelector(".content")?.scrollTo?.({ top: 0 });
     },
     /** Depois de ativar, inativar ou reativar: refaz a ficha aberta ou a aba. */
-    repintar() {
+    repintar(): void {
       const id = e().ficha;
       if (id) c.abrirFicha(id);
       else c.selecionarAba(e().aba ?? "list");
@@ -115,7 +118,7 @@ export function criarControle(pecas: PecasDoSite, vista: () => Vista) {
     escolherCandidato(id: string) {
       mudar({ candidato: id, trilha: e().trilha + 1 });
     },
-    refazerTrilha() {
+    refazerTrilha(): void {
       mudar({ trilha: e().trilha + 1 });
     },
     verAcompanhamento(p: Pessoa) {
@@ -126,11 +129,12 @@ export function criarControle(pecas: PecasDoSite, vista: () => Vista) {
       const ok = await P.copyLink(p.id);
       mudar({ aviso: ok ? "Link copiado. Ele funciona somente neste navegador." : "Não foi possível copiar o link." });
     },
-    gerarLink(p: Pessoa) {
+    gerarLink(p: Pessoa): void {
       site().CicluzExams?.linkDialog(p.id);
       c.refazerTrilha();
     },
-    pedirAtivacao(p: Pessoa, depois: () => void = c.repintar) {
+    pedirAtivacao(p: Pessoa, depois?: () => void): void {
+      depois ??= () => c.repintar();
       mudar({ janela: { tipo: "ativar", p, depois } });
     },
     pedirInativo(p: Pessoa, inativo: boolean) {
@@ -143,7 +147,7 @@ export function criarControle(pecas: PecasDoSite, vista: () => Vista) {
       mudar({ janela: null });
     },
     /** window.showCollaborators: abre na lista, na ficha (personId) ou no acompanhamento (tab: "tracking"). */
-    abrir(o: { personId?: string; tab?: string }) {
+    abrir(o: { personId?: string; tab?: string }): void {
       vista().mostrar();
       P.load();
       mudar({ ficha: null });
