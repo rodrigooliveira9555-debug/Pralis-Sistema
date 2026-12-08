@@ -96,6 +96,11 @@ try {
   const estados = j.getByRole('radio');
   ok(await estados.count() === 5, 'a peça devolvida tem os 5 estados (' + (await estados.count()) + ')');
   ok(await j.getByText('Rasgado, manchado, sem botão, zíper quebrado').count() === 1, 'cada estado mostra o critério da reunião');
+  await j.getByLabel('Quantidade de LOJA/ATENDIMENTO - CAMISA M', { exact: true }).fill('2');
+  ok(await j.getByText('Estado das 2 unidades de LOJA/ATENDIMENTO - CAMISA M *').count() === 1, 'com 2 unidades, a legenda diz que o estado vale para as 2');
+  ok(await j.getByText(/Salve uma devolução para cada estado/).isVisible(), 'e explica o que fazer com unidades em estados diferentes');
+  await j.getByLabel('Quantidade de LOJA/ATENDIMENTO - CAMISA M', { exact: true }).fill('1');
+  ok(await j.getByText('Estado de LOJA/ATENDIMENTO - CAMISA M *').count() === 1, 'com 1 unidade, volta a "Estado de"');
   const antes = pedidos.length;
   await j.locator('button[type=submit]').first().click();
   await j.getByText(/Informe o estado de LOJA\/ATENDIMENTO - CAMISA M/).first().waitFor();
@@ -103,7 +108,12 @@ try {
 
   // 3. Danificado: destino, motivo e o bloqueio do desconto sem termo assinado
   await j.getByRole('radio', { name: 'Danificado' }).check();
-  ok(await j.getByText(/Desconto bloqueado: termo da entrega não assinado/).count() === 1, 'sem termo assinado, o desconto aparece bloqueado antes de salvar');
+  ok(await j.locator('.uniformes-devolucao-sugerido.tom-atencao', { hasText: /Desconto bloqueado: termo da entrega não assinado/ }).count() === 1, 'sem termo assinado, o desconto aparece bloqueado, em destaque, antes de salvar');
+  // Trocar para "usado" e voltar devolve o motivo já escrito.
+  await j.getByLabel(/Motivo de LOJA\/ATENDIMENTO - CAMISA M/).fill('Texto guardado');
+  await j.getByRole('radio', { name: 'Usado' }).check();
+  await j.getByRole('radio', { name: 'Danificado' }).check();
+  ok(await j.getByLabel(/Motivo de LOJA\/ATENDIMENTO - CAMISA M/).inputValue() === 'Texto guardado', 'trocar de estado e voltar não perde o motivo');
   await j.getByLabel(/Destino de LOJA\/ATENDIMENTO - CAMISA M/).selectOption('conserto');
   await j.getByLabel(/Motivo de LOJA\/ATENDIMENTO - CAMISA M/).fill('curto');
   await j.locator('button[type=submit]').first().click();

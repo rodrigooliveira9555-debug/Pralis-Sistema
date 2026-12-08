@@ -152,8 +152,10 @@ async function dadosDaPessoa(tx: TransacaoBanco, empresaId: string, colaboradorI
   const cargoNome = chave ? ((await nomesDosCargos(empresaId)).get(chave) ?? null) : null;
   return { colaboradorNome: nome, cargoNome, cargoChave: chave };
 }
-const mesmosItens = (a: repo.ItemMovimento[], b: repo.ItemMovimento[]) =>
-  JSON.stringify([...a].sort((x, y) => x.pecaId.localeCompare(y.pecaId))) === JSON.stringify([...b].sort((x, y) => x.pecaId.localeCompare(y.pecaId)));
+// Só peça, quantidade e valor: os campos da devolução (07c) chegam do banco como null e não contam para o termo da entrega.
+const chaveDosItens = (itens: repo.ItemMovimento[]) =>
+  JSON.stringify(itens.map((i) => [i.pecaId, i.quantidade, i.valorUnitarioCentavos ?? null]).sort((x, y) => String(x[0]).localeCompare(String(y[0]))));
+const mesmosItens = (a: repo.ItemMovimento[], b: repo.ItemMovimento[]) => chaveDosItens(a) === chaveDosItens(b);
 const resumoMovimento = (m: { tipo: string; data: string; colaboradorNome: string; devolucaoDe: string | null; excecaoMotivo?: string | null; itens: repo.ItemMovimento[] }) => ({
   tipo: m.tipo,
   data: m.data,

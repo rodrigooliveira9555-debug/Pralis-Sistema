@@ -85,6 +85,12 @@ describe("devolução: valor sugerido (nunca desconto automático)", () => {
     expect(D.valorSugerido(3990, 2, 100)).toBe(7980);
     expect(D.valorSugerido(null, 1, 50)).toBeNull();
     expect(D.valorSugerido(0, 1, 50)).toBeNull();
+    // Acima do inteiro do banco (erro de digitação): sem sugerido, em vez de derrubar a gravação.
+    expect(D.valorSugerido(500000, 9999, 100)).toBeNull();
+  });
+
+  it("motivo conta caracteres como o banco: 5 emojis são 5, não 10", () => {
+    expect(D.errosDoItem({ estado: "danificado", destino: "conserto", motivo: "😀😀😀😀😀" }, "Camisa")).toEqual(["Motivo de Camisa com pelo menos 10 letras."]);
   });
 
   it("bloqueado sem entrega de origem com termo assinado", () => {
@@ -123,6 +129,7 @@ describe("devolução: contrato da API", () => {
   it("estado só na devolução; o % e o valor sugerido nunca vêm da tela", () => {
     expect(parse({ estado: "usado", destino: "estoque" }, { tipo: "entregue", devolucaoDe: null }).success).toBe(false);
     const r = parse({ estado: "danificado", destino: "conserto", motivo: "Manga rasgada", percentualSugerido: 0, valorSugeridoCentavos: 0 });
+    expect(r.success).toBe(true);
     expect(r.success && "percentualSugerido" in r.data.itens[0]!).toBe(false);
   });
 

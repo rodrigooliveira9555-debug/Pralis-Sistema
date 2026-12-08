@@ -66,7 +66,7 @@ export const movimentoSchema = z
   )
   .superRefine((v, ctx) => {
     if (v.tipo !== "devolvido") return;
-    for (const i of v.itens) for (const message of errosDoItem(i, "a peça " + i.pecaId)) ctx.addIssue({ code: "custom", message });
+    for (const i of v.itens) for (const message of errosDoItem(i, i.pecaId)) ctx.addIssue({ code: "custom", message });
   });
 export type MovimentoEnvio = z.infer<typeof movimentoSchema>;
 

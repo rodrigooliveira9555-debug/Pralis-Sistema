@@ -173,7 +173,8 @@ function renderItems(){paintExcecao();items.replaceChildren();const type=typeFie
  for(const [id,v] of draft.items){const tr=el('tr');tr.append(el('td',null,uniformName(id)));const limit=isReturn?(collab.node.value?returnLimit(id):0):available(id,t);tr.append(el('td',null,isReturn?String(Math.max(limit,0)):t[id].configured||limit>0?String(Math.max(limit,0)):'Não configurado'));
   const qtd=el('input');qtd.type='number';qtd.min='1';qtd.step='1';qtd.inputMode='numeric';qtd.value=v.quantity;qtd.setAttribute('aria-label','Quantidade de '+uniformName(id));qtd.addEventListener('keydown',e=>{if(['e','E','+','-','.',','].includes(e.key))e.preventDefault()});const qCell=el('td'),stepper=el('div','uniforms-stepper');const max=isReturn?Math.max(limit,0):t[id].configured?Math.max(limit,0):Infinity;
   const minus=iconButton('Diminuir quantidade de '+uniformName(id),'M5 12h14',()=>step(-1)),plus=iconButton('Aumentar quantidade de '+uniformName(id),ICON.plus,()=>step(1));
-  function paintSteps(){const n=parseInt(qtd.value,10)||0;minus.disabled=n<=1;plus.disabled=n>=max}
+  const dev=isReturn?linhaDevolucao(id,v,hr.children.length):null;
+  function paintSteps(){const n=parseInt(qtd.value,10)||0;minus.disabled=n<=1;plus.disabled=n>=max;dev?.atualizar()}
   function step(d){const n=Math.max(1,Math.min(max===Infinity?Number.MAX_SAFE_INTEGER:Math.max(max,1),(parseInt(qtd.value,10)||0)+d));qtd.value=String(n);v.quantity=qtd.value;paintSub();paintSteps();paintRef();paintExcecao();renderReference()}
   stepper.append(minus,qtd,plus);qCell.append(stepper);tr.append(qCell);
   const refNote=el('small','uniforms-ref-note');tr.firstChild.append(refNote);
@@ -182,12 +183,12 @@ function renderItems(){paintExcecao();items.replaceChildren();const type=typeFie
   let sub;if(priced){const price=el('input');price.type='text';price.inputMode='numeric';price.dataset.money='true';price.placeholder='R$ 0,00';price.value=v.price;price.setAttribute('aria-label','Valor unitário de '+uniformName(id));const pCell=el('td');pCell.append(price);tr.append(pCell);sub=el('td','uniforms-num');tr.append(sub);price.addEventListener('input',()=>{v.price=price.value;paintSub()})}
   function paintSub(){if(!sub)return;const p=cents(v.price),q=Number(v.quantity);sub.textContent=p&&Number.isInteger(q)&&q>0?money(p*q):'—';refreshTotal()}
   qtd.addEventListener('input',()=>{v.quantity=qtd.value;paintSub();paintSteps();paintRef();paintExcecao();renderReference()});paintSub();paintSteps();paintRef();
-  const rm=el('td');rm.append(iconButton('Remover '+uniformName(id),ICON.trash,()=>{draft.items.delete(id);renderPicker();renderItems()},'is-danger'));tr.append(rm);tbody.append(tr);if(isReturn)tbody.append(linhaDevolucao(id,v,hr.children.length))}
+  const rm=el('td');rm.append(iconButton('Remover '+uniformName(id),ICON.trash,()=>{draft.items.delete(id);renderPicker();renderItems()},'is-danger'));tr.append(rm);tbody.append(tr);if(dev)tbody.append(dev)}
  {const heads=[...hr.children].map(h=>h.textContent);for(const r of tbody.rows)if(!r.classList.contains('uniformes-devolucao-linha'))[...r.cells].forEach((c,i)=>{if(heads[i])c.dataset.label=heads[i]})}table.append(tbody);wrap.append(table);items.append(wrap);if(priced){refreshTotal();items.append(total);if([...draft.items.keys()].some(id=>!Number.isInteger(data.stock[id]?.price)))items.append(el('p','profiles-note','Valores unitários sem cadastro podem ser informados aqui; configure o preço padrão em Controle de Estoque.'))}}
 /* Bloco 07c: na devolução, cada peça ganha o estado, o destino, o motivo e a contestação (dist/dp/uniformes-devolucao-tela.js). */
 const originMovement=()=>origin.node.value?data.movements.find(m=>m.id===origin.node.value)||null:null;
 function linhaDevolucao(id,v,colunas){const tr=el('tr','uniformes-devolucao-linha'),td=el('td');td.colSpan=colunas;const salvo=editingMovement()?.items.find(i=>i.uniformId===id&&i.estado)||null;
- td.append(window.CicluzUniformDevolucaoTela.campos({item:v,nome:uniformName(id),origem:originMovement(),salvo,aoMudar:()=>{formError.textContent=''}}));tr.append(td);return tr}
+ const campos=window.CicluzUniformDevolucaoTela.campos({item:v,nome:uniformName(id),origem:originMovement(),salvo,aoMudar:()=>{formError.textContent=''}});td.append(campos);tr.append(td);tr.atualizar=campos.atualizar;return tr}
 function renderForm(){if(!dateInput.value)dateInput.value=today();renderCollaborators();renderCollaboratorInfo();renderOrigins();renderPicker();renderReference();renderItems();saveButton.disabled=loadError}
 collabSearch.node.addEventListener('input',renderCollaborators);
 collab.node.addEventListener('change',()=>{renderCollaboratorInfo();renderOrigins();renderPicker();renderReference();renderItems()});

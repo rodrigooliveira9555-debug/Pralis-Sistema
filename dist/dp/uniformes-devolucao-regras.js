@@ -39,6 +39,7 @@ var regras = (() => {
     bloqueio: () => bloqueio,
     chaveDoPercentual: () => chaveDoPercentual,
     errosDoItem: () => errosDoItem,
+    letras: () => letras,
     pedeMotivo: () => pedeMotivo,
     textoDoSugerido: () => textoDoSugerido,
     valorSugerido: () => valorSugerido,
@@ -72,6 +73,7 @@ var regras = (() => {
   var PEDE_MOTIVO = /* @__PURE__ */ new Set(["danificado", "nao_devolvido"]);
   var pedeMotivo = (estado) => PEDE_MOTIVO.has(estado ?? "");
   var voltaAoEstoque = (item) => !item.estado || item.destino === "estoque";
+  var letras = (texto) => [...texto].length;
   function errosDoItem(item, nome) {
     const erros = [];
     const estado = item.estado ?? "";
@@ -84,13 +86,13 @@ var regras = (() => {
     } else if (!DESTINOS.includes(item.destino ?? "")) erros.push("Informe o destino de " + nome + ".");
     const motivo = (item.motivo ?? "").trim();
     if (pedeMotivo(estado)) {
-      if (motivo.length < MOTIVO_MIN) erros.push("Motivo de " + nome + " com pelo menos " + MOTIVO_MIN + " letras.");
-      else if (motivo.length > MOTIVO_MAX) erros.push("Motivo de " + nome + " com até " + MOTIVO_MAX + " letras.");
+      if (letras(motivo) < MOTIVO_MIN) erros.push("Motivo de " + nome + " com pelo menos " + MOTIVO_MIN + " letras.");
+      else if (letras(motivo) > MOTIVO_MAX) erros.push("Motivo de " + nome + " com até " + MOTIVO_MAX + " letras.");
     } else if (motivo) erros.push("Só danificado e não devolvido têm motivo.");
     const contestacao = (item.contestacao ?? "").trim();
     if (contestacao) {
       if (!pedeMotivo(estado)) erros.push("Só danificado e não devolvido têm contestação.");
-      else if (contestacao.length > CONTESTACAO_MAX) erros.push("Contestação de " + nome + " com até " + CONTESTACAO_MAX + " letras.");
+      else if (letras(contestacao) > CONTESTACAO_MAX) erros.push("Contestação de " + nome + " com até " + CONTESTACAO_MAX + " letras.");
     }
     return erros;
   }
@@ -99,9 +101,11 @@ var regras = (() => {
     if (estado === "nao_devolvido") return "desconto_uniforme_nao_devolvido_pct";
     return null;
   }
+  var VALOR_MAXIMO = 2147483647;
   function valorSugerido(vendaCentavos, quantidade, percentual) {
     if (!Number.isInteger(vendaCentavos) || vendaCentavos <= 0) return null;
-    return Math.round(vendaCentavos * quantidade * percentual / 100);
+    const valor = Math.round(vendaCentavos * quantidade * percentual / 100);
+    return valor > VALOR_MAXIMO ? null : valor;
   }
   function bloqueio(origem) {
     if (!origem) return "sem entrega de origem";

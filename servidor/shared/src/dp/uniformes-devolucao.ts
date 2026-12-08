@@ -49,6 +49,9 @@ export type ItemDevolucao = {
 // Devolução antiga (sem estado, do 07a ou do aparelho) volta ao estoque como sempre voltou; a nova, só com destino "estoque".
 export const voltaAoEstoque = (item: ItemDevolucao) => !item.estado || item.destino === "estoque";
 
+// Conta caracteres como o char_length do banco (CHECK da 0046), não unidades UTF-16: um emoji conta 1.
+export const letras = (texto: string) => [...texto].length;
+
 // Erros de uma peça da devolução (mensagens da tela e do servidor). nome = nome da peça para a mensagem.
 export function errosDoItem(item: ItemDevolucao, nome: string): string[] {
   const erros: string[] = [];
@@ -62,13 +65,13 @@ export function errosDoItem(item: ItemDevolucao, nome: string): string[] {
   } else if (!(DESTINOS as readonly string[]).includes(item.destino ?? "")) erros.push("Informe o destino de " + nome + ".");
   const motivo = (item.motivo ?? "").trim();
   if (pedeMotivo(estado)) {
-    if (motivo.length < MOTIVO_MIN) erros.push("Motivo de " + nome + " com pelo menos " + MOTIVO_MIN + " letras.");
-    else if (motivo.length > MOTIVO_MAX) erros.push("Motivo de " + nome + " com até " + MOTIVO_MAX + " letras.");
+    if (letras(motivo) < MOTIVO_MIN) erros.push("Motivo de " + nome + " com pelo menos " + MOTIVO_MIN + " letras.");
+    else if (letras(motivo) > MOTIVO_MAX) erros.push("Motivo de " + nome + " com até " + MOTIVO_MAX + " letras.");
   } else if (motivo) erros.push("Só danificado e não devolvido têm motivo.");
   const contestacao = (item.contestacao ?? "").trim();
   if (contestacao) {
     if (!pedeMotivo(estado)) erros.push("Só danificado e não devolvido têm contestação.");
-    else if (contestacao.length > CONTESTACAO_MAX) erros.push("Contestação de " + nome + " com até " + CONTESTACAO_MAX + " letras.");
+    else if (letras(contestacao) > CONTESTACAO_MAX) erros.push("Contestação de " + nome + " com até " + CONTESTACAO_MAX + " letras.");
   }
   return erros;
 }
@@ -80,10 +83,13 @@ export function chaveDoPercentual(estado: string | null | undefined) {
   return null;
 }
 
+const VALOR_MAXIMO = 2_147_483_647; // integer do Postgres (valor_sugerido_centavos)
 // Valor sugerido em centavos: valor de venda × quantidade × % ÷ 100, arredondado ao centavo. Sem valor de venda cadastrado, null.
 export function valorSugerido(vendaCentavos: number | null | undefined, quantidade: number, percentual: number): number | null {
   if (!Number.isInteger(vendaCentavos) || (vendaCentavos as number) <= 0) return null;
-  return Math.round(((vendaCentavos as number) * quantidade * percentual) / 100);
+  const valor = Math.round(((vendaCentavos as number) * quantidade * percentual) / 100);
+  // Acima do inteiro do banco só por erro de digitação: fica sem valor sugerido em vez de derrubar a gravação.
+  return valor > VALOR_MAXIMO ? null : valor;
 }
 
 // Por que o desconto sugerido está bloqueado (null = liberado para a conferência). A peça precisa ter vindo de uma ENTREGA com o termo
