@@ -724,7 +724,8 @@ danificado e não devolvido com motivo de **10 a 500**; % de 0 a 100 e valor ≥
 ## Uniformes: EPI com nº e validade do CA (08/12/2026, DP bloco 07d)
 Pedido: plano GP-5 ("CA e validade do CA para EPI"). SQL aprovado pelo Marco em 08/12 ("Aprovo, só avisa"). Migration **0048** (rollback em
 `servidor/db/rollback/0048_dp_uniformes_epi_ca.sql`): **`uniforme_pecas`** ganha `ca_numero` (text) e `ca_validade` (date). CHECK: os dois
-vazios, ou nº só com dígitos (1 a 6) **e** validade preenchida.
+vazios, ou nº só com dígitos (1 a 6) **e** validade preenchida. O CHECK tem `ca_numero IS NOT NULL` explícito (revisão da 07d; Marco aprovou
+a correção em 08/12, "Aprovo o CHECK"): sem ele, validade sem nº passava, porque NULL no regex dá NULL e CHECK com NULL passa.
 - **Qual peça é EPI:** a de categoria **"EPI"** no cadastro DES - Tipos de Uniforme (nova categoria, sem migration: o cadastro é o documento
   sincronizado `cicluz-uniformes-tipos-v1`). O catálogo base não tem EPI; o Rodrigo cadastra os EPIs na tela.
 - **Decisão do Marco (08/12/2026): CA vencido só AVISA, nunca bloqueia a entrega nem a venda.** Motivo: o EPI comprado com o CA válido pode

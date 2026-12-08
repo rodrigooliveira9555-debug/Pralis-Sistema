@@ -68,8 +68,10 @@ describe("EPI com CA (07d)", () => {
     expect(await peca()).toMatchObject({ caNumero: null, caValidade: null, versao: 3 });
   });
 
-  it("o banco recusa nº sem validade (CHECK da 0048)", async () => {
+  it("o banco recusa nº sem validade, validade sem nº e nº com letra (CHECK da 0048)", async () => {
     await expect(pool.query(`UPDATE uniforme_pecas SET ca_numero = '123' WHERE peca_id = 'uni-07'`)).rejects.toThrow(/uniforme_pecas_ca_check/);
+    // NULL no regex daria NULL, e CHECK com NULL passa: por isso o "ca_numero IS NOT NULL" explícito (revisão 07d, Marco aprovou em 08/12).
+    await expect(pool.query(`UPDATE uniforme_pecas SET ca_validade = '2026-01-10' WHERE peca_id = 'uni-07'`)).rejects.toThrow(/uniforme_pecas_ca_check/);
     await expect(
       pool.query(`UPDATE uniforme_pecas SET ca_numero = 'ABC', ca_validade = '2026-01-10' WHERE peca_id = 'uni-07'`)
     ).rejects.toThrow(/uniforme_pecas_ca_check/);

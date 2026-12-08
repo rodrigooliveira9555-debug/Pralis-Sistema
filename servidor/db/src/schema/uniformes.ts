@@ -30,7 +30,7 @@ export const uniformePecas = pgTable(
     primaryKey({ columns: [tabela.empresaId, tabela.pecaId] }),
     check(
       "uniforme_pecas_ca_check",
-      sql`(${tabela.caNumero} IS NULL AND ${tabela.caValidade} IS NULL) OR (${tabela.caNumero} ~ '^[0-9]{1,6}$' AND ${tabela.caValidade} IS NOT NULL)`
+      sql`(${tabela.caNumero} IS NULL AND ${tabela.caValidade} IS NULL) OR (${tabela.caNumero} IS NOT NULL AND ${tabela.caNumero} ~ '^[0-9]{1,6}$' AND ${tabela.caValidade} IS NOT NULL)`
     ),
     check("uniforme_pecas_id_check", sql`${tabela.pecaId} ~ '^uni-[0-9]{2,}$'`),
     check("uniforme_pecas_inicial_check", sql`${tabela.estoqueInicial} IS NULL OR ${tabela.estoqueInicial} >= 0`),

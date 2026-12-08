@@ -12904,7 +12904,7 @@
       "checkConstraints": {
         "uniforme_pecas_ca_check": {
           "name": "uniforme_pecas_ca_check",
-          "value": "(\"uniforme_pecas\".\"ca_numero\" IS NULL AND \"uniforme_pecas\".\"ca_validade\" IS NULL) OR (\"uniforme_pecas\".\"ca_numero\" ~ '^[0-9]{1,6}$' AND \"uniforme_pecas\".\"ca_validade\" IS NOT NULL)"
+          "value": "(\"uniforme_pecas\".\"ca_numero\" IS NULL AND \"uniforme_pecas\".\"ca_validade\" IS NULL) OR (\"uniforme_pecas\".\"ca_numero\" IS NOT NULL AND \"uniforme_pecas\".\"ca_numero\" ~ '^[0-9]{1,6}$' AND \"uniforme_pecas\".\"ca_validade\" IS NOT NULL)"
         },
         "uniforme_pecas_id_check": {
           "name": "uniforme_pecas_id_check",

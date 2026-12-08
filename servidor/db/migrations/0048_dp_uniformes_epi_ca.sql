@@ -1,3 +1,3 @@
 ALTER TABLE "uniforme_pecas" ADD COLUMN "ca_numero" text;--> statement-breakpoint
 ALTER TABLE "uniforme_pecas" ADD COLUMN "ca_validade" date;--> statement-breakpoint
-ALTER TABLE "uniforme_pecas" ADD CONSTRAINT "uniforme_pecas_ca_check" CHECK (("uniforme_pecas"."ca_numero" IS NULL AND "uniforme_pecas"."ca_validade" IS NULL) OR ("uniforme_pecas"."ca_numero" ~ '^[0-9]{1,6}$' AND "uniforme_pecas"."ca_validade" IS NOT NULL));
+ALTER TABLE "uniforme_pecas" ADD CONSTRAINT "uniforme_pecas_ca_check" CHECK (("uniforme_pecas"."ca_numero" IS NULL AND "uniforme_pecas"."ca_validade" IS NULL) OR ("uniforme_pecas"."ca_numero" IS NOT NULL AND "uniforme_pecas"."ca_numero" ~ '^[0-9]{1,6}$' AND "uniforme_pecas"."ca_validade" IS NOT NULL));
