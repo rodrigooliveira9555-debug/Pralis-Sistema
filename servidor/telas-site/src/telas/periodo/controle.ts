@@ -14,6 +14,9 @@ export type JanelaPeriodo = null | { tipo: "detalhes"; p: Pessoa } | { tipo: "de
 export type EstadoPeriodo = {
   /** Sobe a cada leitura das pessoas do site (P.load), para as duas raízes redesenharem. */
   versao: number;
+  /** Sobe a cada vez que o antigo refazia o quadro da decisão (renderDecision): o nó é novo, sem as classes que o site pôs. 0 = ainda
+   * não desenhado (como no carregamento do antigo). */
+  decisao: number;
   candidato: string;
   busca: string;
   inicio: string;
@@ -32,6 +35,7 @@ export type ControlePeriodo = ReturnType<typeof criarControle>;
 export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFormElement) {
   const loja = criarLoja<EstadoPeriodo>({
     versao: 0,
+    decisao: 0,
     candidato: "",
     busca: "",
     inicio: "",
@@ -76,7 +80,14 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     porData("inicio", "");
     porData("fim", "");
     if (campos.observacoes.current) campos.observacoes.current.value = "";
-    mudar({ busca: "", candidato: "", situacao: "Aguardando início", titulo: "Registrar período de teste", erro: "" });
+    mudar({
+      busca: "",
+      candidato: "",
+      situacao: "Aguardando início",
+      titulo: "Registrar período de teste",
+      erro: "",
+      decisao: loja.ler().decisao + 1,
+    });
     recalcular();
   }
 
@@ -89,6 +100,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     mudar({
       busca: "",
       candidato: p.id,
+      decisao: loja.ler().decisao + 1,
       situacao: t?.status || "Aguardando início",
       titulo: R.tituloDoFormulario(p),
       erro: "",
@@ -116,7 +128,7 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
   function escolherCandidato(id: string) {
     const p = P.byId(id);
     if (p?.trial) return carregar(p);
-    mudar({ candidato: id });
+    mudar({ candidato: id, decisao: loja.ler().decisao + 1 });
     recalcular();
   }
 

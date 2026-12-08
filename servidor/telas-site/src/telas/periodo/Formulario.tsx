@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import { site } from "../../site/globais.ts";
 import { hoje } from "../../site/formato.ts";
 import { useLoja } from "../../site/loja.ts";
@@ -97,8 +97,12 @@ export function Formulario({ ctl }: { ctl: ControlePeriodo }) {
         <textarea ref={campos.observacoes} rows={4} aria-label="Observações" />
       </label>
       <div className="uniforms-wide people-decision">
-        <span className="uniforms-enum-label">Decisão do DP</span>
-        <Decisao ctl={ctl} />
+        {e.decisao ? (
+          <Fragment key={e.decisao}>
+            <span className="uniforms-enum-label">Decisão do DP</span>
+            <Decisao ctl={ctl} />
+          </Fragment>
+        ) : null}
       </div>
       <p className="uniforms-wide profiles-error" role="alert">
         {e.erro}
@@ -118,7 +122,8 @@ export function Formulario({ ctl }: { ctl: ControlePeriodo }) {
   );
 }
 
-/** Decisão do DP do candidato escolhido. Botões de texto com key pelo texto: o site põe o círculo com o ícone dentro deles. */
+/** Decisão do DP do candidato escolhido. Botões de texto com key pelo texto: o site põe o círculo com o ícone dentro deles. O
+ * quadro inteiro (com o rótulo) é refeito nos mesmos momentos do antigo: o site marca o rótulo (compras-rotulo) só uma vez. */
 function Decisao({ ctl }: { ctl: ControlePeriodo }) {
   const e = useLoja(ctl.loja);
   const p = e.candidato ? ctl.P.byId(e.candidato) : undefined;
