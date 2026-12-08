@@ -26,6 +26,15 @@ export async function linha(executor: Executor, empresaId: string, id: string, t
   return l ?? null;
 }
 
+export async function temCatalogo(executor: Executor, empresaId: string) {
+  const [l] = await executor
+    .select({ id: ocorrenciaCatalogo.id })
+    .from(ocorrenciaCatalogo)
+    .where(eq(ocorrenciaCatalogo.empresaId, empresaId))
+    .limit(1);
+  return !!l;
+}
+
 export async function idsExistentes(executor: Executor, empresaId: string, ids: string[]) {
   if (!ids.length) return new Set<string>();
   const linhas = await executor

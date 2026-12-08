@@ -143,7 +143,7 @@ function renderTable(){tableBox.replaceChildren();const est=API()?.estado();
  const sec=cu.secao('Tipos de Ocorrência',undefined,ponta),lista=el('div','compras-lista compras-lista-grade');cu.arrastarParaRolar(lista);
  if(est.podeEditar)sec.querySelector('.compras-secao-cab h3').replaceChildren(cu.botaoTitulo('Novo Cadastro','Novo cadastro de tipo de ocorrência',()=>openForm(null)));
  sec.append(lista);
- if(!list.length)lista.append(cu.vazio('Nenhum cadastro ainda.','Use "Novo Cadastro" para ligar um tipo de ocorrência a um grupo, uma categoria, uma subcategoria e um documento.'));
+ if(!list.length){lista.append(cu.vazio('Nenhum cadastro ainda.','Use "Novo Cadastro" para ligar um tipo de ocorrência a um grupo, uma categoria, uma subcategoria e um documento.'));if(est.podeEditar)lista.append(button('Criar a carga inicial',cargaInicial,'btn secondary'))}
  else{const cab=cu.cabecalhoColunas('grade-ocorrencia',[{chave:'nome',rotulo:'Tipo de ocorrência'},{chave:'categoria',rotulo:'Categoria',ocultavel:true},{chave:'subcategoria',rotulo:'Subcategoria',ocultavel:true},{chave:'tipodoc',rotulo:'Tipo de documento',ocultavel:true},{chave:'regra',rotulo:'Grupo e nível',ocultavel:true},{chave:'estado',rotulo:'Status'}],{lista,preferencia:'cicluz-ocorrencias-colunas'});
   lista.append(cab);ponta.append(cab.botaoGeral);for(const c of list)lista.append(leafRow(c,lista))}
  tableBox.append(sec)}
@@ -153,9 +153,13 @@ function render(){paintAviso();renderTable();pintarEscala()}
 /* Ao abrir: transfere o que estiver neste navegador (uma vez, só o administrador) e lê o servidor. */
 async function abrir(){aviso={ok:'',erro:''};render();const r=await carregar();const t=r.transferencia;
  if(r.erro)aviso.erro=r.erro;else if(t?.erro)aviso.erro=t.erro;
- else if(t?.estado&&!t.inicial)aviso.ok='Tipos de ocorrência que estavam neste navegador foram transferidos ao servidor: '+t.recebidos+'.'+(t.jaExistiam?' '+conta(t.jaExistiam,'já estava lá.','já estavam lá.'):'')+' As regras antigas por categoria e os dias permitidos deram lugar à escada por reincidência: confira o grupo e o nível de cada cadastro.';
- if(t?.fora)aviso.erro=conta(t.fora,'cadastro do navegador não entrou no servidor','cadastros do navegador não entraram no servidor')+' (categoria sem grupo conhecido ou dados incompletos). O original ficou guardado neste navegador como cópia de segurança: cadastre de novo escolhendo o grupo.';
+ else if(t?.estado)aviso.ok='Tipos de ocorrência que estavam neste navegador foram transferidos ao servidor: '+t.recebidos+'.'+(t.jaExistiam?' '+conta(t.jaExistiam,'já estava lá.','já estavam lá.'):'')+' As regras antigas por categoria e os dias permitidos deram lugar à escada por reincidência: confira o grupo e o nível de cada cadastro.';
+ /* O que não entrou é contado pelo motivo certo; o original inteiro fica na cópia de segurança deste navegador. */
+ const fora=[t?.semGrupo?conta(t.semGrupo,'sem grupo conhecido (categoria criada pela empresa)','sem grupo conhecido (categorias criadas pela empresa)'):'',t?.recusados?conta(t.recusados,'recusado pelo servidor (já existe cadastro ativo igual ou dado inválido)','recusados pelo servidor (já existe cadastro ativo igual ou dado inválido)'):''].filter(Boolean);
+ if(fora.length)aviso.erro='Cadastros deste navegador que não entraram no servidor: '+fora.join('; ')+'. O original ficou guardado neste navegador como cópia de segurança: cadastre de novo pela tela o que faltar, escolhendo o grupo.';
  if(view.classList.contains('show'))render()}
+/* Carga inicial: só por clique, com o catálogo vazio no servidor (automática, num aparelho sem o catálogo, tomaria o lugar do de verdade). */
+function cargaInicial(){confirmDialog('Criar a carga inicial?','Cria Advertência, Suspensão e Justa causa para cada subcategoria ativa da matriz, mais as duas faltas, sem nível e sem documento. Se o catálogo estava guardado em outro aparelho, abra esta tela nele primeiro com o administrador: a transferência leva o que está lá.','Criar',async()=>{const r=await API().criarCargaInicial();if(r.erro)return r.erro;aviso={ok:'Carga inicial criada: '+conta(r.recebidos,'cadastro','cadastros')+'. Defina o grupo e o nível de cada um.',erro:''};render();return null},()=>{})}
 function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';abrir();normalizeHeaderActions(view)}
 window.showOccurrenceCatalog=show;
 window.CicluzOccurrenceCatalog={carregar,estado:()=>API()?.estado()||null,catsOf,byId:catById,catText,docInfo,docName,grupoText,nivelText};

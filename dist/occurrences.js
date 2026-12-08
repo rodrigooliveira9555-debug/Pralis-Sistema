@@ -118,7 +118,10 @@ function paintModel(){modelBox.replaceChildren();const C=CAT(),c=catSel.value&&C
    próxima medida (mesma categoria e nível, dentro do período dos Parâmetros do DP); os avisos (abono, INSS, exame de retorno, imediatidade)
    só avisam. Nada é aplicado nem bloqueado. Antes: regras por categoria (quantas advertências → suspensão) e a conferência de advertências. */
 const KC=()=>window.CicluzOcorrenciasCatalogo;let sugestao=null;
-function daPessoa(){const rg=RG(),C=CAT(),pid=collab.select.value;return data.records.filter(r=>r.collaboratorId===pid).map(r=>{const linha=C?.byId(r.categoryId);return {id:r.id,tipo:rg.tipoDoRotulo(r.type)||'',data:r.date,dias:r.days||null,situacao:rg.situacaoDoRotulo(r.status)||'',comunicado:r.communicated==='SIM',categoriaId:linha?.catId||r.matrixCatId||null,nivel:linha?.nivel||null}})}
+/* A linha do catálogo da ocorrência: pelo id e, se ele não estiver no servidor (ficou fora da transferência), pelo tipo + categoria +
+   subcategoria (como a matriz faz ao reabrir), para a reincidência não contar a menos. */
+const linhaDaOcorrencia=(C,r)=>C?.byId(r.categoryId)||(r.matrixCatId&&C?C.catsOf(r.type,true).find(x=>x.catId===r.matrixCatId&&(x.subId||'')===(r.matrixSubId||'')):null)||null;
+function daPessoa(){const rg=RG(),C=CAT(),pid=collab.select.value;return data.records.filter(r=>r.collaboratorId===pid).map(r=>{const linha=linhaDaOcorrencia(C,r);return {id:r.id,tipo:rg.tipoDoRotulo(r.type)||'',data:r.date,dias:r.days||null,situacao:rg.situacaoDoRotulo(r.status)||'',comunicado:r.communicated==='SIM',categoriaId:linha?.catId||r.matrixCatId||null,nivel:linha?.nivel||null}})}
 function paintRules(){ruleBox.replaceChildren();sugestao=null;const K=KC(),est=CAT()?.estado(),rg=RG(),iso=dateIn.iso();if(!K||!est||!rg||!collab.select.value||!iso||!type.value)return;
  const lista=daPessoa(),atual={id:draft.editingId||'',tipo:rg.tipoDoRotulo(type.value)||'',data:iso,dias:Number(days.value)||null,situacao:rg.situacaoDoRotulo(status.value)||'',comunicado:comm.value==='SIM'};
  let row=null;try{row=MX?MX.row():null}catch{}

@@ -142,7 +142,8 @@ export async function gravarLinha(perfil: PerfilSessao, id: string | null, corpo
 }
 
 export async function gravarEscala(perfil: PerfilSessao, nivel: string, corpo: unknown): Promise<O.CatalogoResposta> {
-  if (!podeEditarEscala(perfil)) {
+  // Quem grava também precisa ler a resposta (o catálogo é de quem vê pessoas): confere antes de gravar.
+  if (!podeEditarEscala(perfil) || !podeVer(perfil)) {
     throw proibido("A escada por reincidência é de quem edita os Parâmetros do DP.", "OCORRENCIAS_SEM_ACESSO");
   }
   if (!C.ehNivelComPunicao(nivel)) throw new ErroDominio("Nível sem escada: só Leve, Médio e Grave.", 400, "CATALOGO_INVALIDO");
@@ -206,14 +207,31 @@ export async function importar(perfil: PerfilSessao, corpo: unknown): Promise<O.
   return { ...(await ler(perfil)), recebidos, jaExistiam, recusados };
 }
 
-// Exigências de revisão da linha do catálogo, para a gravação da ocorrência: o servidor decide pelo que está gravado; a linha que ainda
-// não chegou ao servidor (antes da transferência) usa o que a tela mandou, como no 08a.
+// Exigências de revisão da linha do catálogo, para a gravação da ocorrência: o servidor decide pelo que está gravado.
+// - Empresa ainda sem catálogo no servidor (antes da transferência): vale o que a tela mandou, como no 08a.
+// - Com catálogo, a medida (advertência, suspensão, justa causa) precisa de uma linha do servidor do MESMO tipo, ativa (ou a mesma que a
+//   ocorrência já tinha): sem isso, mandar a linha vazia ou inventada pularia a revisão do DP e a jurídica.
+// - Exceção: corrigir uma ocorrência antiga sem trocar a linha que ela já tinha e que não está no servidor (ficou fora da transferência)
+//   continua com o que a tela mandou.
+const linhaInvalida = () =>
+  new ErroDominio(
+    "Escolha a categoria e a subcategoria cadastradas para este tipo em DES - Tipos de Ocorrência.",
+    400,
+    "OCORRENCIA_INVALIDA"
+  );
 export async function exigenciasDaLinha(
   executor: Parameters<typeof repo.linha>[0],
   empresaId: string,
-  linhaId: string | null
+  envio: { tipo: string; matrizLinhaId: string | null },
+  linhaAntes: string | null | undefined
 ): Promise<{ exigeDp: boolean; exigeJuridico: boolean } | null> {
-  if (!linhaId) return null;
-  const l = await repo.linha(executor, empresaId, linhaId);
-  return l ? { exigeDp: l.exigeDp, exigeJuridico: l.exigeJuridico } : null;
+  const mesmaDeAntes = linhaAntes !== undefined && envio.matrizLinhaId === linhaAntes;
+  const l = envio.matrizLinhaId ? await repo.linha(executor, empresaId, envio.matrizLinhaId) : null;
+  if (!O.Regras.ehDisciplinar(envio.tipo)) return l ? { exigeDp: l.exigeDp, exigeJuridico: l.exigeJuridico } : null;
+  if (l) {
+    if (l.tipo !== envio.tipo || (!l.ativo && !mesmaDeAntes)) throw linhaInvalida();
+    return { exigeDp: l.exigeDp, exigeJuridico: l.exigeJuridico };
+  }
+  if (mesmaDeAntes || !(await repo.temCatalogo(executor, empresaId))) return null;
+  throw linhaInvalida();
 }

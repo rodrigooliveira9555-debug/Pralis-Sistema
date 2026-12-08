@@ -145,8 +145,10 @@ try {
   const nomes = await tela.locator('select').first().evaluate((s) => [...s.options].map((o) => o.text));
   ok(nomes.includes('Bia Período (em período de teste)') && !nomes.some((n) => n.startsWith('Caio')), 'candidato em período de teste aparece para receber ocorrência; sem período, não ' + JSON.stringify(nomes));
   const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first();
+  ok(!cat.ultimo('/importacao'), 'sem catálogo no servidor, nada é criado sozinho (a carga inicial é por clique do administrador)');
+  await s.evaluate(() => window.CicluzOcorrenciasCatalogoApi.criarCargaInicial());
   const carga = cat.ultimo('/importacao')?.corpo.linhas || [];
-  ok(carga.length > 0 && carga.every((l) => /^[A-E]$/.test(l.grupo) && l.nivel === null) && carga.filter((l) => l.tipo === 'falta_justificada').every((l) => l.grupo === 'E'), 'sem catálogo no servidor, a carga inicial vai ao servidor com o grupo de cada linha (' + carga.length + ')');
+  ok(carga.length > 0 && carga.every((l) => /^[A-E]$/.test(l.grupo) && l.nivel === null) && carga.filter((l) => l.tipo === 'falta_justificada').every((l) => l.grupo === 'E'), 'a carga inicial vai ao servidor com o grupo de cada linha (' + carga.length + ')');
   ok(await s.evaluate(() => localStorage.getItem('cicluz-ocorrencias-catalogo-v1')) === null, 'o catálogo não é gravado no navegador');
   // O DP define o nível (Leve) nas linhas com punição; a tela relê o catálogo.
   for (const l of cat.linhas) if (l.grupo !== 'E') l.nivel = 'leve';

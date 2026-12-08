@@ -179,27 +179,37 @@ describe("a ocorrência usa a revisão pedida pelo catálogo do servidor", () =>
     expect(col.statusCode).toBe(201);
     const pessoa = col.json<{ data: { id: string } }>().data.id;
     await pool.query(`UPDATE colaboradores SET situacao = 'ativo' WHERE id = $1`, [pessoa]);
-    const r = await app.inject({
-      method: "POST",
-      url: "/api/dp/ocorrencias",
-      headers: comSessao(admin),
-      payload: {
-        colaboradorId: pessoa,
-        tipo: "advertencia",
-        data: "2026-12-01",
-        dias: null,
-        situacao: "aprovado",
-        comunicado: true,
-        motivo: null,
-        observacao: null,
-        matrizLinhaId: linhaId,
-        matrizCategoriaId: "cat-1",
-        matrizSubcategoriaId: "sub-jur",
-        exigeJuridico: false,
-        versao: null
-      }
-    });
+    const ocorrencia = (extra: Record<string, unknown>) =>
+      app.inject({
+        method: "POST",
+        url: "/api/dp/ocorrencias",
+        headers: comSessao(admin),
+        payload: {
+          colaboradorId: pessoa,
+          tipo: "advertencia",
+          data: "2026-12-01",
+          dias: null,
+          situacao: "aprovado",
+          comunicado: true,
+          motivo: null,
+          observacao: null,
+          matrizLinhaId: linhaId,
+          matrizCategoriaId: "cat-1",
+          matrizSubcategoriaId: "sub-jur",
+          exigeJuridico: false,
+          versao: null,
+          ...extra
+        }
+      });
+    const r = await ocorrencia({});
     expect(r.statusCode).toBe(400);
     expect(r.json<{ code: string }>().code).toBe("OCORRENCIA_INVALIDA");
+    // Com catálogo no servidor, a medida não escapa da revisão mandando a linha vazia, inventada ou de outro tipo.
+    const suspensao = await pedir(dp, "POST", BASE, linha({ tipo: "suspensao", subcategoriaId: "sub-susp" }));
+    for (const matrizLinhaId of [null, "linha-inventada", suspensao.corpo.data.id!]) {
+      const x = await ocorrencia({ matrizLinhaId });
+      expect(x.statusCode).toBe(400);
+      expect(x.json<{ code: string; title: string }>().title).toMatch(/categoria e a subcategoria cadastradas/);
+    }
   });
 });

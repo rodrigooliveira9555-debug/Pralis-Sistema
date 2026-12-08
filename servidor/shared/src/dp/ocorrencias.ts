@@ -54,7 +54,8 @@ export const ocorrenciaSchema = z.object({
   observacao: texto(TEXTO_MAX),
   // Ausente (quem não vê saúde, ou tela antiga) = mantém o que está gravado; null = apaga.
   dadosMedicos: dadosMedicosSchema.nullable().optional(),
-  // Exigências da subcategoria (needsDP / needsLegal da matriz) para a revisão antes da formalização. O tipo já exige o mínimo.
+  // Exigências da linha do catálogo para a revisão antes da formalização. Desde o 08c o servidor usa as da linha gravada; estas só valem
+  // antes da transferência do catálogo (ou na correção da ocorrência antiga cuja linha ficou fora dela). O tipo já exige o mínimo.
   exigeDp: z.boolean().default(false),
   exigeJuridico: z.boolean().default(false),
   versao: z.number().int().min(1).nullable()

@@ -78,8 +78,9 @@
     }
     return { linhas, ignorados };
   }
-  // Carga inicial de antes (uma vez): sem catálogo no servidor e sem nada no aparelho, as categorias e subcategorias ativas da matriz
-  // ganham Advertência, Suspensão e Justa causa, mais as duas faltas de "Cumprimento de Horários e Disciplina". Nível e documento vazios.
+  // Carga inicial de antes: as categorias e subcategorias ativas da matriz ganham Advertência, Suspensão e Justa causa, mais as duas
+  // faltas de "Cumprimento de Horários e Disciplina". Nível e documento vazios. Só por clique do administrador com o catálogo vazio
+  // (automática, num aparelho sem o catálogo, ela tomaria o lugar do catálogo de verdade que está em outro aparelho).
   function cargaInicial() {
     const M = window.CicluzMatrix, fold = window.CicluzUniformUI && window.CicluzUniformUI.fold;
     if (!M || !fold) return [];
@@ -90,37 +91,50 @@
     if (c1) for (const [type, nome] of [['FALTA INJUSTIFICADA', 'Falta injustificada'], ['FALTA JUSTIFICADA', 'Falta justificada']]) { const s = c1.subs.find((x) => fold(x.name) === fold(nome)); if (s) add(type, c1, s); }
     return out;
   }
+  // Cópia de segurança: cada transferência acrescenta o original inteiro (nunca sobrescreve uma cópia anterior).
   function fecharLocal(bruto) {
-    // Sem conseguir guardar a cópia de segurança, a chave original fica (a próxima transferência ignora o que já existe).
-    try { if (!localStorage.getItem(CHAVE_RESERVA)) localStorage.setItem(CHAVE_RESERVA, bruto); localStorage.removeItem(CHAVE_LOCAL); } catch (e) { /* fica */ }
+    try {
+      let copias = [];
+      try { copias = JSON.parse(localStorage.getItem(CHAVE_RESERVA) || '[]'); } catch (e) { copias = []; }
+      if (!Array.isArray(copias)) copias = [copias];
+      copias.push({ em: new Date().toISOString(), original: bruto });
+      localStorage.setItem(CHAVE_RESERVA, JSON.stringify(copias));
+      localStorage.removeItem(CHAVE_LOCAL);
+    } catch (e) { /* sem a cópia, a chave original fica (a próxima transferência ignora o que já existe) */ }
   }
-  // null = nada a transferir; { erro } = falhou (a chave local fica); { estado, recebidos, jaExistiam, fora } = foi ao servidor.
-  async function transferirDoAparelho(vazioNoServidor) {
+  // null = nada a transferir; { erro } = falhou (a chave local fica); { estado, recebidos, jaExistiam, semGrupo, recusados } = foi ao
+  // servidor. Sempre passa pelo servidor (mesmo sem linha aproveitável): só o administrador fecha a chave local.
+  async function transferirDoAparelho() {
     let bruto = null;
     try { bruto = localStorage.getItem(CHAVE_LOCAL); } catch (e) { return null; }
-    let local = null, inicial = false;
-    if (bruto) { try { local = JSON.parse(bruto); } catch (e) { return { erro: 'Os tipos de ocorrência guardados neste navegador estão ilegíveis. Nada foi transferido.' }; } }
-    else if (vazioNoServidor) { local = { categories: cargaInicial() }; inicial = true; }
-    else return null;
+    if (!bruto) return null;
+    let local = null;
+    try { local = JSON.parse(bruto); } catch (e) { return { erro: 'Os tipos de ocorrência guardados neste navegador estão ilegíveis. Nada foi transferido.' }; }
     const { linhas, ignorados } = localParaServidor(local);
-    if (!linhas.length) { if (bruto) fecharLocal(bruto); return ignorados ? { fora: ignorados } : null; }
     const r = await pedir('POST', '/importacao', { linhas });
-    if (!r.ok) return inicial && r.status === 403 ? null : { erro: r.status === 403 ? 'Há tipos de ocorrência guardados só neste navegador. Entre aqui com o administrador para transferi-los ao servidor.' : r.erro };
-    if (bruto) fecharLocal(bruto);
-    return { estado: guardar(r.data), recebidos: r.data.recebidos, jaExistiam: r.data.jaExistiam, fora: ignorados + r.data.recusados, inicial };
+    if (!r.ok) return { erro: r.status === 403 ? 'Há tipos de ocorrência guardados só neste navegador. Entre aqui com o administrador para transferi-los ao servidor.' : r.erro };
+    fecharLocal(bruto);
+    return { estado: guardar(r.data), recebidos: r.data.recebidos, jaExistiam: r.data.jaExistiam, semGrupo: ignorados, recusados: r.data.recusados };
+  }
+  // Clique do administrador com o catálogo vazio no servidor.
+  async function criarCargaInicial() {
+    const { linhas } = localParaServidor({ categories: cargaInicial() });
+    if (!linhas.length) return { erro: 'Não há categorias ativas na matriz para montar a carga inicial.' };
+    const r = await pedir('POST', '/importacao', { linhas });
+    if (!r.ok) return { erro: r.status === 403 ? 'A carga inicial é do administrador.' : r.erro };
+    return { estado: guardar(r.data), recebidos: r.data.recebidos };
   }
 
-  // Abre a tela: transfere o que estiver no aparelho (uma vez) e lê. Uma leitura por vez; as telas esperam a mesma.
+  // Abre a tela: lê e transfere o que estiver no aparelho (uma vez). Uma leitura por vez; as telas esperam a mesma.
   function carregar() {
     if (lendo) return lendo;
     lendo = (async () => {
       const r = await ler();
       if (r.erro) return { erro: r.erro };
-      const t = await transferirDoAparelho(!r.estado.linhas.length);
-      return { transferencia: t };
+      return { transferencia: await transferirDoAparelho() };
     })().finally(() => { lendo = null; });
     return lendo;
   }
 
-  window.CicluzOcorrenciasCatalogoApi = { carregar, ler, gravar, gravarEscala, estado: () => atual, lendo: () => !!lendo, transferirDoAparelho, localParaServidor, envio };
+  window.CicluzOcorrenciasCatalogoApi = { carregar, ler, gravar, gravarEscala, criarCargaInicial, estado: () => atual, lendo: () => !!lendo, transferirDoAparelho, localParaServidor, envio };
 })();

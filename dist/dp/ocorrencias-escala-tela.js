@@ -87,7 +87,8 @@
         const erros = K().errosDaEscala(passos);
         if (erros.length) return erros[0];
         const r = await API().gravarEscala(nivel, esc.versao, passos);
-        if (r.erro) { if (r.codigo === 'CATALOGO_VERSAO') { await API().ler(); aoMudar && aoMudar(); } return r.erro; }
+        // Conflito: relê e fecha (a janela aberta guardava a versão antiga; abrir de novo traz a atual).
+        if (r.erro) { if (r.codigo !== 'CATALOGO_VERSAO') return r.erro; await API().ler(); aoMudar && aoMudar(); cu.avisar('Outro aparelho mudou a escada ' + rot + ' agora. Abra de novo e refaça a alteração.'); return undefined; }
         aoMudar && aoMudar();
         cu.avisar('Escada ' + rot + ' atualizada.');
         return undefined;

@@ -62,8 +62,8 @@ try {
   ok(imp.length === 2 && l1?.grupo === 'A' && l1.nivel === 'medio' && l1.tipo === 'advertencia' && l1.exigeDp === true && l1.orientacao === 'Conversar antes', 'o cadastro do aparelho vai ao servidor com grupo A e "Moderado" vira Médio ' + JSON.stringify(l1));
   ok(l2?.grupo === 'E' && l2.nivel === null && l2.tipo === 'falta_justificada', 'falta justificada vai para o grupo E, sem nível de punição');
   const local = await s.evaluate(() => ({ chave: localStorage.getItem('cicluz-ocorrencias-catalogo-v1'), copia: localStorage.getItem('cicluz-ocorrencias-catalogo-v1-copia-de-seguranca') }));
-  ok(local.chave === null && JSON.parse(local.copia || '{}').disc?.length === 1, 'a chave local some e o original inteiro (com as regras antigas) fica na cópia de segurança');
-  ok(/^1 cadastro do navegador não entrou no servidor.*escolhendo o grupo/.test(await tela.locator('[role=alert]').first().innerText()), 'a categoria sem grupo conhecido fica de fora, com aviso do que fazer');
+  ok(local.chave === null && JSON.parse(JSON.parse(local.copia || '[]')[0]?.original || '{}').disc?.length === 1, 'a chave local some e o original inteiro (com as regras antigas) fica na cópia de segurança');
+  ok(/não entraram no servidor: 1 sem grupo conhecido \(categoria criada pela empresa\).*escolhendo o grupo/.test(await tela.locator('[role=alert]').first().innerText()), 'a categoria sem grupo conhecido fica de fora, com aviso do que fazer');
   ok(await linhaCom(tela, 'Atraso').innerText().then((t) => /A · Disciplina e pontualidade/.test(t) && /Médio/.test(t)), 'a lista mostra o grupo e o nível');
   ok(await tela.getByText('Regra para suspensão ou justa causa').count() === 0 && await tela.getByRole('button', { name: /Nova regra/ }).count() === 0, 'as regras antigas por categoria saíram da tela');
 
@@ -140,6 +140,19 @@ try {
   ok(await b.tela.getByRole('button', { name: /^Editar escada/ }).count() === 0 && /Editar a escada é de quem edita os Parâmetros do DP/.test(await b.tela.locator('.rules-panel').innerText()), 'quem não edita os Parâmetros do DP não edita a escada, e a tela diz por quê');
   ok(cat2.pedidos.length === 0, 'sem catálogo no aparelho e com catálogo no servidor, nada é enviado');
   await b.ctx.close();
+
+  // 6. Catálogo vazio no servidor: nada é criado sozinho; o administrador cria a carga inicial por clique
+  const cat3 = catalogoFingido({ hoje: HOJE });
+  const c = await abrir(cat3, null);
+  const botao = c.tela.getByRole('button', { name: 'Criar a carga inicial' });
+  await botao.waitFor({ timeout: 5000 });
+  ok(cat3.pedidos.length === 0, 'catálogo vazio: nada vai ao servidor sem o clique');
+  await botao.click();
+  await janela(c.s).getByRole('button', { name: 'Criar', exact: true }).click();
+  await c.tela.getByText(/Carga inicial criada: \d+ cadastros/).waitFor({ timeout: 5000 });
+  const carga = cat3.ultimo('/importacao')?.corpo.linhas || [];
+  ok(carga.length > 0 && carga.every((l) => /^[A-E]$/.test(l.grupo) && l.nivel === null), 'a carga inicial vai ao servidor com o grupo de cada linha, sem nível (' + carga.length + ')');
+  await c.ctx.close();
 
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
 } finally {
