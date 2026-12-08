@@ -1,0 +1,210 @@
+﻿// Prova de "design idêntico" das telas do DP que passam para React (ilha React dentro do site; servidor/telas-site/README.md).
+// Tira prints da tela inteira em 1440/1024/768/390, nos temas Luz e Sombra, em cada estado da tela, e guarda também o HTML da view e
+// da janela aberta. Rode ANTES da troca (na main) e DEPOIS (na branch) e compare as duas pastas.
+//   node tests/dp-react-prints.mjs <pasta>                → grava <pasta>/<estado>-<largura>-<tema>.png e .html
+//   node tests/dp-react-prints.mjs --comparar <antes> <depois> [<saida>] → compara pixel a pixel e o HTML de cada par e monta
+//                                                            <saida>/index.html com os pares lado a lado
+// Ruído do próprio Chrome: duas rodadas do MESMO código já diferem em ~20 pixels de serrilhado nos cantos arredondados (diferença
+// pequena de cor). Por isso a comparação conta à parte os pixels com diferença acima de LIMITE (visível) e exige o HTML idêntico.
+// A API é FINGIDA (o mesmo contrato de tests/checklist-telas.mjs e tests/desligamento-telas.mjs). Dados fictícios. Os cliques são
+// feitos pelo DOM (element.click()), sem mover o mouse, para nenhum estado de passar o mouse entrar no print.
+import fs from 'node:fs';
+import path from 'node:path';
+import { abrirNavegador } from './navegador.mjs';
+import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
+
+const LARGURAS = [1440, 1024, 768, 390];
+const TEMAS = ['luz', 'sombra'];
+const ALTURA = 3200;
+const LIMITE = 48;
+const HOJE = '2026-12-08';
+const agora = '2026-12-08T10:00:00.000Z';
+
+// ---------- API fingida ----------
+const desligamento = (id, situacao, extra = {}) => ({
+  id, situacao, iniciadoEm: '2026-12-01T10:00:00.000Z', dataDesligamento: null, observacoes: '', exameId: null,
+  concluidoEm: null, canceladoEm: null, versao: 1, ...extra,
+});
+const pessoa = (id, nome, situacao, cpf, admissao) => ({
+  id, nome, situacao, turno: 'Manhã', versao: 1, criadoEm: '2026-10-01T10:00:00Z', posto: null,
+  contato: { cpfMascarado: '•••.' + cpf.slice(3, 6) + '.' + cpf.slice(6, 9) + '-••', whatsapp: '32999990001', email: null, nascimento: '1990-05-10' },
+  cpf, admissao,
+});
+const aprovado = { inicio: '2026-11-01', fim: '2026-11-15', dias: 15, cancelado: false, observacoes: '', decisao: 'aprovado', decididoEm: '2026-11-16T10:00:00Z', versao: 2, criadoEm: agora, atualizadoEm: agora };
+const dadosExame = { empresa: { nome: '', cnpj: '', autorizador: '', telefoneAutorizador: '' }, pessoa: { nascimento: '', cpf: '', rg: '', setor: '', cargo: '', admissao: '' }, mudanca: { setor: '', cargo: '', cbo: '' }, whatsapp: '', complementar: '', complementares: [], unidade: '', encaminhador: { nome: '', data: '' }, preparadoEm: null, aso: null };
+const exame = (id, colaboradorId, tipo, agenda, resultado) => ({ id, colaboradorId, tipo, agenda, data: '2026-12-08', hora: '08:00', resultado, resultadoEm: resultado === 'aguardando' ? null : agora, versao: 1, criadoEm: agora, atualizadoEm: agora, dados: dadosExame });
+
+function api() {
+  const colaboradores = [
+    pessoa('c1', 'Ana Teste', 'candidato', '52998224725', { periodoTeste: aprovado, completoEm: '2026-11-20T10:00:00Z', ativadoEm: null }),
+    pessoa('c2', 'Bruno Teste', 'candidato', '11144477735', { periodoTeste: null, completoEm: null, ativadoEm: null }),
+    pessoa('c3', 'Carla Teste', 'ativo', '39053344705', { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: null }),
+    pessoa('c4', 'Davi Teste', 'ativo', '86288366757', { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: desligamento('d4', 'andamento') }),
+    pessoa('c5', 'Eva Teste', 'inativo', '71428793860', { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: desligamento('d5', 'concluido', { dataDesligamento: '2026-12-03', concluidoEm: '2026-12-03T12:00:00Z', versao: 2 }) }),
+  ];
+  const exames = [exame('ex1', 'c1', 'admissional', 'realizado', 'apto'), exame('ex4', 'c4', 'demissional', 'agendado', 'aguardando')];
+  const responsaveis = [{ id: 'u1', nome: 'Dora DP' }, { id: 'u2', nome: 'Edu Gerente' }];
+  const item = (colaboradorId, processo, i, extra) => ({ colaboradorId, processo, item: i, situacao: null, concluidoEm: null, responsavelId: null, prazo: null, observacao: '', versao: 1, atualizadoEm: agora, ...extra });
+  const itens = [
+    item('c1', 'admissao', 'capacitacao', { situacao: 'entregue', concluidoEm: '2026-12-05', responsavelId: 'u1', observacao: 'Turma da manhã' }),
+    item('c1', 'admissao', 'documentos', { responsavelId: 'u2', prazo: '2026-12-01' }),
+    item('c4', 'demissao', 'patrimonio', { responsavelId: 'u1', prazo: '2026-12-20', observacao: 'Crachá com o gerente' }),
+  ];
+  const lista = { hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores };
+  return (metodo, url) => {
+    const partes = url.pathname.split('/').filter(Boolean);
+    if (metodo !== 'GET') return [404, { title: 'Só leitura nos prints.', status: 404, code: 'NOT_FOUND' }];
+    if (partes[2] === 'colaboradores') return [200, { ok: true, data: lista }];
+    if (partes[2] === 'exames') return [200, { ok: true, data: { hoje: HOJE, exames } }];
+    if (partes[2] === 'checklist') return [200, { ok: true, data: { itens: itens.filter((i) => i.processo === url.searchParams.get('processo')), responsaveis } }];
+    return [404, { title: 'Rota não fingida.', status: 404, code: 'NOT_FOUND' }];
+  };
+}
+
+// ---------- Estados de cada tela ----------
+// abrir: função global que abre a tela; pessoa: abre já com ela; clicar: botões (rótulo ou texto) clicados em ordem; janela: espera
+// uma <dialog> aberta.
+const ESTADOS = [
+  { nome: 'admissao-lista', view: 'admission-view', abrir: 'showAdmission' },
+  { nome: 'admissao-ficha', view: 'admission-view', abrir: 'showAdmission', clicar: ['Ver checklist de Ana Teste'] },
+  { nome: 'admissao-janela-item', view: 'admission-view', abrir: 'showAdmission', clicar: ['Ver checklist de Ana Teste', 'Editar Capacitação inicial'], janela: true },
+  { nome: 'admissao-janela-etapa', view: 'admission-view', abrir: 'showAdmission', clicar: ['Ver checklist de Ana Teste', 'Editar Colaborador ativado'], janela: true },
+  { nome: 'desligamento-lista', view: 'dismissal-view', abrir: 'showDismissal' },
+  { nome: 'desligamento-andamento', view: 'dismissal-view', abrir: 'showDismissal', clicar: ['Ver checklist de Davi Teste'] },
+  { nome: 'desligamento-concluir', view: 'dismissal-view', abrir: 'showDismissal', clicar: ['Ver checklist de Davi Teste', 'Concluir desligamento'], janela: true },
+  { nome: 'desligamento-ativo', view: 'dismissal-view', abrir: 'showDismissal', pessoa: 'c3' },
+  { nome: 'desligamento-iniciar', view: 'dismissal-view', abrir: 'showDismissal', pessoa: 'c3', clicar: ['Iniciar desligamento'], janela: true },
+];
+
+async function fotografar(pasta) {
+  fs.mkdirSync(pasta, { recursive: true });
+  const navegador = await abrirNavegador();
+  const site = await iniciar();
+  const erros = [];
+  try {
+    for (const tema of TEMAS) {
+      for (const largura of LARGURAS) {
+        // Altura grande: o site rola por dentro do <main>, então a "página inteira" é a janela; 3200px cabe a tela toda em 390px.
+        // Movimento reduzido: para o brilho animado da busca (marca-luz.js), que mudaria a cada print.
+        const ctx = await navegador.newContext({ viewport: { width: largura, height: ALTURA }, deviceScaleFactor: 1, timezoneId: 'America/Sao_Paulo', locale: 'pt-BR', reducedMotion: 'reduce' });
+        await ctx.addInitScript(([s, t]) => { sessionStorage.setItem('cicluz-sync-aba', s); localStorage.setItem('cicluz-tema', t); }, [JSON.stringify(SESSAO_LOCAL), tema]);
+        const s = await ctx.newPage();
+        await s.clock.setFixedTime(new Date('2026-12-08T13:00:00-03:00'));
+        s.on('pageerror', (e) => erros.push(`${tema} ${largura}: ${e.message}`));
+        await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
+        await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+        await s.route('**/api/dp/postos', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } } }) }));
+        const atender = api();
+        await s.route(/\/api\/dp\/(colaboradores|exames|checklist)/, async (r) => {
+          const [status, corpo] = atender(r.request().method(), new URL(r.request().url()));
+          await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+        });
+        await s.goto(site.url, { waitUntil: 'load' });
+        await s.waitForFunction(() => window.CicluzPeople && window.showAdmission && window.showDismissal && window.CicluzPeople.get().people.some((x) => x.name === 'Eva Teste'));
+        await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 2);
+        for (const e of ESTADOS) {
+          await s.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
+          await s.evaluate(({ abrir, pessoa }) => {
+            if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click();
+            window.scrollTo(0, 0);
+            window[abrir](pessoa ? { personId: pessoa } : undefined);
+          }, e);
+          await s.waitForFunction((v) => document.getElementById(v)?.classList.contains('show') && !document.querySelector('#' + v + ' [role=status]').textContent, e.view);
+          for (const rotulo of e.clicar || []) {
+            await s.evaluate(({ v, rotulo }) => {
+              const b = [...document.querySelectorAll('#' + v + ' button')].find((x) => x.getAttribute('aria-label') === rotulo || x.textContent.trim() === rotulo);
+              if (!b) throw new Error('botão não achado: ' + rotulo);
+              b.click();
+            }, { v: e.view, rotulo });
+            await s.waitForTimeout(150);
+          }
+          if (e.janela) await s.locator('dialog[open]').waitFor();
+          await s.evaluate(() => { window.scrollTo(0, 0); document.activeElement?.blur?.(); });
+          await s.waitForTimeout(250);
+          const base = path.join(pasta, `${e.nome}-${largura}-${tema}`);
+          await s.screenshot({ path: base + '.png', fullPage: true, animations: 'disabled', caret: 'hide' });
+          const html = await s.evaluate((v) => {
+            const limpa = (n) => n ? n.outerHTML : '';
+            return limpa(document.getElementById(v)) + '\n<!-- janela -->\n' + [...document.querySelectorAll('dialog[open]')].map(limpa).join('\n');
+          }, e.view);
+          // O brilho da busca grava a posição da animação no atributo, mesmo parado: fica de fora da comparação.
+          fs.writeFileSync(base + '.html', html.replace(/ stroke-dashoffset="[^"]*"/g, ''));
+        }
+        await ctx.close();
+        console.log(`${tema} ${largura}px: ${ESTADOS.length} estados`);
+      }
+    }
+  } finally {
+    await navegador.close();
+    site.servidor.close();
+  }
+  if (erros.length) { console.error('Erros de JavaScript:\n' + erros.join('\n')); process.exit(1); }
+}
+
+// ---------- Comparação (no próprio navegador, sem dependência nova) ----------
+async function compararPar(pagina, a, b) {
+  return pagina.evaluate(async ([a, b, limite]) => {
+    const img = (src) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = 'data:image/png;base64,' + src; });
+    const [ia, ib] = [await img(a), await img(b)];
+    const w = Math.max(ia.width, ib.width), h = Math.max(ia.height, ib.height);
+    const dados = (i) => { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, w, h).data; };
+    const [da, db] = [dados(ia), dados(ib)];
+    const c = new OffscreenCanvas(w, h), x = c.getContext('2d'), out = x.createImageData(w, h);
+    let dif = 0, visivel = 0, maior = 0;
+    for (let p = 0; p < da.length; p += 4) {
+      const delta = Math.max(Math.abs(da[p] - db[p]), Math.abs(da[p + 1] - db[p + 1]), Math.abs(da[p + 2] - db[p + 2]), Math.abs(da[p + 3] - db[p + 3]));
+      if (delta) dif++;
+      if (delta > limite) visivel++;
+      if (delta > maior) maior = delta;
+      out.data[p] = delta ? 255 : 235; out.data[p + 1] = delta ? 0 : 235; out.data[p + 2] = delta ? 0 : 235; out.data[p + 3] = 255;
+    }
+    x.putImageData(out, 0, 0);
+    const jpg = async (i) => { const k = new OffscreenCanvas(i.width, i.height); k.getContext('2d').drawImage(i, 0, 0); return [...new Uint8Array(await (await k.convertToBlob({ type: 'image/jpeg', quality: 0.82 })).arrayBuffer())]; };
+    const difPng = dif ? [...new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer())] : null;
+    return { dif, visivel, maior, total: w * h, tamanhoIgual: ia.width === ib.width && ia.height === ib.height, ja: await jpg(ia), jb: await jpg(ib), difPng };
+  }, [a, b, LIMITE]);
+}
+
+async function comparar(antes, depois, saida) {
+  fs.mkdirSync(saida, { recursive: true });
+  const navegador = await abrirNavegador();
+  const pagina = await navegador.newPage();
+  const linhas = [];
+  try {
+    for (const arquivo of fs.readdirSync(antes).filter((a) => a.endsWith('.png')).sort()) {
+      const nome = arquivo.replace(/\.png$/, '');
+      const bArq = path.join(depois, arquivo);
+      if (!fs.existsSync(bArq)) { linhas.push({ nome, falta: true }); console.log(`FALTA     ${nome}`); continue; }
+      const r = await compararPar(pagina, fs.readFileSync(path.join(antes, arquivo)).toString('base64'), fs.readFileSync(bArq).toString('base64'));
+      fs.writeFileSync(path.join(saida, nome + '-antigo.jpg'), Buffer.from(r.ja));
+      fs.writeFileSync(path.join(saida, nome + '-novo.jpg'), Buffer.from(r.jb));
+      if (r.difPng) fs.writeFileSync(path.join(saida, nome + '-diferenca.png'), Buffer.from(r.difPng));
+      const ler = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null);
+      const htmlIgual = ler(path.join(antes, nome + '.html')) === ler(path.join(depois, nome + '.html'));
+      const igual = r.tamanhoIgual && !r.visivel && htmlIgual;
+      linhas.push({ nome, ...r, htmlIgual, igual });
+      console.log(`${igual ? 'igual    ' : 'DIFERENTE'} ${nome}: ${r.visivel} visíveis · ${r.dif} com qualquer diferença (maior ${r.maior}/255) de ${r.total}${r.tamanhoIgual ? '' : ' · TAMANHO DIFERENTE'} · HTML ${htmlIgual ? 'igual' : 'DIFERENTE'}`);
+    }
+  } finally {
+    await navegador.close();
+  }
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fig = (rotulo, src) => `<figure><figcaption>${rotulo}</figcaption><a href="${esc(src)}"><img loading="lazy" src="${esc(src)}" alt="${rotulo}: ${esc(src)}"></a></figure>`;
+  const cartoes = linhas.map((l) => l.falta ? `<section><h2>${esc(l.nome)}</h2><p class="ruim">Falta o print novo.</p></section>` : `
+<section id="${esc(l.nome)}"><h2>${esc(l.nome)} <span class="${l.igual ? 'bom' : 'ruim'}">${l.igual ? 'idêntico' : 'DIFERENTE'}</span></h2>
+<p>${l.visivel} pixels com diferença visível · ${l.dif} com qualquer diferença (maior ${l.maior} de 255) em ${l.total.toLocaleString('pt-BR')}${l.tamanhoIgual ? '' : ' · tamanho diferente'} · HTML da tela ${l.htmlIgual ? 'idêntico' : 'diferente'}</p>
+<div class="par">${fig('Antes (JavaScript)', l.nome + '-antigo.jpg')}${fig('Depois (React)', l.nome + '-novo.jpg')}${l.dif ? fig('Onde mudou algum pixel (vermelho)', l.nome + '-diferenca.png') : ''}</div></section>`).join('\n');
+  const iguais = linhas.filter((l) => l.igual).length;
+  fs.writeFileSync(path.join(saida, 'index.html'), `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DP em React: antes × depois</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#f4f4f5;color:#18181b}h1{margin:0 0 4px}section{background:#fff;border-radius:12px;padding:16px;margin:16px 0}h2{font-size:16px;margin:0;display:flex;gap:12px;flex-wrap:wrap}p{margin:4px 0 12px}.bom{color:#15803d}.ruim{color:#b91c1c}.par{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start}figure{margin:0}figcaption{font-weight:600;margin-bottom:6px}img{width:100%;border:1px solid #d4d4d8;border-radius:6px}</style>
+<h1>Telas do DP em React: antes × depois</h1>
+<p><b>${iguais} de ${linhas.length}</b> prints idênticos (tela inteira, 1440/1024/768/390, temas Luz e Sombra): HTML da tela igual e nenhum pixel com diferença visível (acima de ${LIMITE}/255). O Chrome sozinho já varia alguns pixels de serrilhado entre duas rodadas do mesmo código; esses aparecem na contagem "qualquer diferença".</p>
+${cartoes}</html>`);
+  console.log(`\n${iguais} de ${linhas.length} idênticos. Página: ${path.join(saida, 'index.html')}`);
+  process.exit(iguais === linhas.length ? 0 : 1);
+}
+
+const args = process.argv.slice(2);
+if (args[0] === '--comparar') await comparar(args[1], args[2], args[3] || path.join(args[2], 'comparacao'));
+else if (args[0]) await fotografar(args[0]);
+else { console.error('Uso: node tests/dp-react-prints.mjs <pasta> | --comparar <antes> <depois> [<saida>]'); process.exit(2); }

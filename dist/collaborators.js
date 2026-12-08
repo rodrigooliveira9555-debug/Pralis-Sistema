@@ -43,7 +43,7 @@ function inactiveDialog(p,inactive){confirmDialog(inactive?'Marcar como inativo?
 function refresh(){if(!fileBox.hidden&&currentFile)openFile(currentFile);else selectTab(active)}
 
 /* ---------- Desligamento ---------- */
-/* Bloco 05c: iniciar, concluir e cancelar ficam só em DES - Demissão / Desligamento (dismissal.js); a ficha mostra a situação e leva para lá. */
+/* Bloco 05c: iniciar, concluir e cancelar ficam só em DES - Demissão / Desligamento (React: servidor/telas-site/src/telas/desligamento); a ficha mostra a situação e leva para lá. */
 const examSituation=e=>!e?'Nenhum exame demissional registrado':e.type+' · '+e.scheduleStatus+(e.date?' em '+dateBR(e.date)+(e.time?' '+e.time:''):'')+' · resultado: '+e.result;
 
 /* ---------- Acompanhamento ---------- */

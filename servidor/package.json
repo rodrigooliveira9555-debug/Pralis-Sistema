@@ -8,6 +8,7 @@
     "api",
     "web",
     "telas",
+    "telas-site",
     "tests"
   ],
   "scripts": {
@@ -17,9 +18,9 @@
     "db:gerar": "npm run gerar --workspace @cicluz/db",
     "db:migrar": "npm run migrar --workspace @cicluz/db",
     "usuario:criar": "npm run usuario:criar --workspace @cicluz/api",
-    "check": "npm run check --workspace @cicluz/shared && npm run check --workspace @cicluz/db && npm run check --workspace @cicluz/api && npm run check --workspace @cicluz/tests && npm run check --workspace @cicluz/web && npm run check --workspace @cicluz/telas",
-    "lint": "eslint shared db api tests telas",
-    "formato": "npm run formato --workspace @cicluz/telas",
+    "check": "npm run check --workspace @cicluz/shared && npm run check --workspace @cicluz/db && npm run check --workspace @cicluz/api && npm run check --workspace @cicluz/tests && npm run check --workspace @cicluz/web && npm run check --workspace @cicluz/telas && npm run check --workspace @cicluz/telas-site",
+    "lint": "eslint shared db api tests telas telas-site",
+    "formato": "npm run formato --workspace @cicluz/telas && npm run formato --workspace @cicluz/telas-site",
     "test": "node ../tests/date-fields.cjs && node ../tests/field-validation.cjs && npm run test --workspace @cicluz/tests",
     "dev:web": "npm run dev --workspace @cicluz/web",
     "build:web": "npm run build --workspace @cicluz/web",

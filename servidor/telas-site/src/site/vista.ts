@@ -1,0 +1,59 @@
+import type { PecasDoSite } from "./globais.ts";
+
+// A moldura de uma tela do site: <section class="view"> com o painel, o cabeçalho (título + migalha) e o corpo, criada do mesmo
+// jeito que as telas em JavaScript criam (dist/dp/checklist-tela.js antes da migração). O cabeçalho, os atalhos, a barra de baixo e
+// o menu continuam sendo do site (addShortcuts, header-normalize.js, people-header-pilot.js): o React só desenha DENTRO do corpo.
+
+export const ACCENT = "var(--section-accent,#ef4444)";
+
+export type Vista = {
+  view: HTMLElement;
+  /** <div class="content uniforms-content">: onde o React monta. */
+  corpo: HTMLElement;
+  /** Migalha: "Saídas · Despesas / Lançamentos Colaboradores / DES - …". */
+  caminho: string;
+  /** Esconde as outras telas, mostra esta e acerta a migalha e o título do topo. */
+  mostrar(): void;
+  visivel(): boolean;
+};
+
+export function criarVista(
+  pecas: PecasDoSite,
+  cfg: { viewId: string; titulo: string; tituloCurto: string; grupo: string },
+): Vista {
+  const el = (tag: string, cls?: string, texto?: string) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (texto !== undefined) n.textContent = texto;
+    return n;
+  };
+  const caminho = pecas.menuCrumb(2, cfg.grupo, cfg.titulo);
+  const view = el("section", "view");
+  view.id = cfg.viewId;
+  view.style.setProperty("--menu-accent", ACCENT);
+  const panel = el("div", "panel form-demo uniforms-panel");
+  panel.style.setProperty("--panel-color", ACCENT);
+  panel.style.setProperty("--panel-text", "var(--section-text,#9c1c1c)");
+  const head = el("div", "head");
+  const heading = el("div");
+  heading.append(el("h2", undefined, cfg.titulo), el("p", undefined, caminho));
+  head.append(heading);
+  const corpo = el("div", "content uniforms-content");
+  panel.append(head, corpo);
+  view.append(panel);
+  document.querySelector("main")!.append(view);
+  pecas.addShortcuts(view.id, () => pecas.menuBack(2, cfg.grupo)());
+  return {
+    view,
+    corpo,
+    caminho,
+    mostrar() {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("show"));
+      view.classList.add("show");
+      document.getElementById("crumb")!.textContent = caminho;
+      const t = document.getElementById("title");
+      if (t) t.textContent = cfg.tituloCurto;
+    },
+    visivel: () => view.classList.contains("show"),
+  };
+}
