@@ -130,7 +130,7 @@
       avental: '<path d="M104 236H196L204 300L214 560Q150 578 86 560L96 300Z"/>',
       pernas: '<path d="M86 410L211 408L262 836L224 838L152 494L146 840L110 840Z"/>',
       pes: '<ellipse cx="116" cy="868" rx="44" ry="24"/><ellipse cx="262" cy="856" rx="44" ry="24"/>',
-      outros: '<rect x="96" y="246" width="40" height="52" rx="8"/>',
+      outros: '<rect x="88" y="240" width="56" height="64" rx="10"/>',
     },
     // Onde fica o número de cada zona ("1/3"): do lado direito da figura, fora do corpo; o "outros" à esquerda.
     ponto: { cabeca: [292, 44], tronco: [330, 352], avental: [300, 470], pernas: [318, 620], pes: [350, 782], outros: [44, 214] },
@@ -149,8 +149,8 @@
     const zonas = op.zonas || {}, id = 'lis' + (++seq) + '-';
     const marca = (z, texto) => {
       const [x, y] = LIS.ponto[z];
-      return '<g class="boneco-marcador is-' + zonas[z].estado + '" data-zona="' + z + '" aria-hidden="true"><g class="boneco-marcador-miolo"><rect x="' + (x - 38) + '" y="' + (y - 21) + '" width="76" height="42" rx="21"/>' +
-        '<text x="' + x + '" y="' + (y + 8) + '" text-anchor="middle">' + texto + '</text></g></g>';
+      return '<g class="boneco-marcador is-' + zonas[z].estado + '" data-zona="' + z + '" aria-hidden="true"><g class="boneco-marcador-miolo"><rect x="' + (x - 46) + '" y="' + (y - 25) + '" width="92" height="50" rx="25"/>' +
+        '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle">' + texto + '</text></g></g>';
     };
     const toque = (nome) => {
       const z = zonas[nome];

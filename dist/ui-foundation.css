@@ -239,8 +239,8 @@ body .uniforms-option{display:grid!important;grid-template-columns:22px minmax(0
 .boneco-svg .boneco-zona:hover,.boneco-svg .boneco-zona:focus-visible{transform:scale(1.03);filter:drop-shadow(0 0 3px var(--menu-accent,#7c3aed))}
 .boneco-svg .boneco-zona.is-completo{filter:drop-shadow(0 0 1.5px #16a34a)}
 .boneco-svg .boneco-zona.is-excedido{filter:drop-shadow(0 0 2px #dc2626)}
-.boneco-marcador rect{fill:var(--menu-accent,#7c3aed);stroke:#fff;stroke-width:2}
-.boneco-marcador text{fill:#fff;font:700 11px/1 var(--ui-font)}
+.boneco-marcador rect{fill:var(--theme-field,#fff);stroke:var(--menu-accent,#7c3aed);stroke-width:2}
+.boneco-marcador text{fill:var(--layout-ink,#1f1f23);font:700 11px/1 var(--ui-font)}
 .boneco-pecas{display:grid;gap:8px;min-width:0}
 .boneco-peca{display:grid;gap:10px;padding:10px 12px;border:1px solid var(--layout-line,#e5e5ea);border-left:4px solid var(--menu-accent,#7c3aed);border-radius:10px;background:var(--theme-card,#fff);outline:none;transition:box-shadow .2s ease}
 .boneco-peca.is-completo{border-left-color:#16a34a}.boneco-peca.is-excedido{border-left-color:#dc2626}
@@ -266,18 +266,19 @@ body .uniforms-option{display:grid!important;grid-template-columns:22px minmax(0
 .uniforms-excecao{display:grid;gap:6px;padding:10px 12px;border:1px dashed #dc2626;border-radius:10px;background:color-mix(in srgb,#dc2626 5%,transparent)}
 .uniforms-excecao textarea{min-height:64px;resize:vertical}
 .uniforms-termo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.uniforms-termo label{display:grid;gap:4px}
-@media (max-width:760px){.boneco-corpo{grid-template-columns:1fr}.boneco-figura{position:static;max-width:220px;justify-self:center}.boneco-cab{grid-template-columns:1fr}}
+@media (max-width:760px){.boneco-corpo{grid-template-columns:1fr}.boneco-figura{position:relative;max-width:220px;justify-self:center}.boneco-cab{grid-template-columns:1fr}}
 /* Boneco 2 (07/12/2026): a Lis (arte da Pralis) como versão mulher, clique na peça soma 1, e movimento com propósito.
    Curvas: --boneco-sai (desacelera, para o que chega) e --boneco-mola (passa um pouco e volta, para o que "pula"). */
 .boneco-painel{--boneco-sai:cubic-bezier(.2,.8,.2,1);--boneco-mola:cubic-bezier(.34,1.56,.64,1)}
 .boneco-progresso{position:relative}.boneco-progresso span{position:absolute;inset:0 auto 0 0}
 .boneco-progresso .boneco-progresso-escolha{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--menu-accent,#7c3aed) 45%,transparent) 0 6px,color-mix(in srgb,var(--menu-accent,#7c3aed) 28%,transparent) 6px 12px)}
 .boneco-progresso.is-continua span{animation:none;transition:width .5s var(--boneco-sai)}
-.boneco-marcador.is-completo rect{fill:#16a34a}.boneco-marcador.is-excedido rect{fill:#dc2626}
+.boneco-marcador.is-completo rect{fill:#15803d;stroke:#15803d}.boneco-marcador.is-excedido rect{fill:#dc2626;stroke:#dc2626}
+.boneco-marcador.is-completo text,.boneco-marcador.is-excedido text{fill:#fff}
 .boneco-marcador-miolo{transform-box:fill-box;transform-origin:center}
-.boneco-lis .boneco-marcador rect{stroke-width:4}.boneco-lis .boneco-marcador text{font-size:22px}
-.boneco-lis .lis-corpo{transform-box:view-box;transform-origin:50% 98%;animation:lis-respira 3.8s ease-in-out infinite}
-.boneco-lis .lis-chao{transform-box:fill-box;transform-origin:center;animation:lis-sombra 3.8s ease-in-out infinite}
+.boneco-lis .boneco-marcador rect{stroke-width:4}.boneco-lis .boneco-marcador text{font-size:28px}
+.boneco-lis .lis-corpo{transform-box:view-box;transform-origin:50% 98%;animation:lis-respira 2.4s ease-in-out 2}
+.boneco-lis .lis-chao{transform-box:fill-box;transform-origin:center;animation:lis-sombra 2.4s ease-in-out 2}
 @keyframes lis-respira{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes lis-sombra{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.93);opacity:.8}}
 .boneco-lis .lis-area{cursor:pointer;outline:none}
@@ -298,7 +299,7 @@ body .uniforms-option{display:grid!important;grid-template-columns:22px minmax(0
 @keyframes boneco-pula{0%{transform:scale(1)}40%{transform:scale(1.32)}100%{transform:scale(1)}}
 @keyframes boneco-treme{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
 .boneco-mais{fill:var(--menu-accent,#7c3aed);font:800 15px/1 var(--ui-font);paint-order:stroke;stroke:#fff;stroke-width:3px;animation:boneco-mais-sobe .85s var(--boneco-sai) forwards;pointer-events:none}
-.boneco-lis .boneco-mais{font-size:30px;stroke-width:5px}
+.boneco-lis .boneco-mais{font-size:30px;stroke-width:5px}.boneco-mais.is-menos{fill:var(--layout-ink,#1f1f23)}
 @keyframes boneco-mais-sobe{from{opacity:0;transform:translateY(.3em)}20%{opacity:1}to{opacity:0;transform:translateY(-1.8em)}}
 .lis-bone{transform-box:fill-box;transform-origin:50% 100%}
 .lis-bone.is-veste{animation:lis-bone-cai .65s var(--boneco-mola)}
@@ -307,10 +308,12 @@ body .uniforms-option{display:grid!important;grid-template-columns:22px minmax(0
 @keyframes boneco-festa{0%{transform:translateY(0)}30%{transform:translateY(-12px)}55%{transform:translateY(0) scale(1.02,.98)}100%{transform:none}}
 .boneco-folha{transform-box:fill-box;transform-origin:center;opacity:0;animation:boneco-folha 1.3s var(--boneco-sai) forwards}
 @keyframes boneco-folha{from{opacity:1;transform:translate(0,0) scale(calc(var(--s) * .5)) rotate(0)}65%{opacity:1}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s)) rotate(var(--r))}}
-.boneco-aviso{margin:0;font:600 var(--ui-label,12px)/16px var(--ui-font);color:var(--layout-ink,inherit)}
-.boneco-aviso:empty{display:none}
+.boneco-fala{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.boneco-balao{position:absolute;left:8px;right:8px;top:8px;margin:0;padding:8px 10px;border:1px solid #dc2626;border-radius:10px;background:var(--theme-field,#fff);
+ color:var(--layout-ink,#1f1f23);font:600 var(--ui-label,12px)/16px var(--ui-font);box-shadow:0 6px 18px rgba(0,0,0,.12);animation:boneco-balao .22s var(--boneco-sai)}
+@keyframes boneco-balao{from{opacity:0;transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.boneco-progresso span{animation:none}.boneco-progresso.is-continua span{transition:none}.boneco-svg .boneco-zona,.boneco-peca,.boneco-numero,.boneco-lis .lis-area>*{transition:none}
- .boneco-lis .lis-corpo,.boneco-lis .lis-chao,.boneco-svg.is-festa,.lis-bone.is-veste,.boneco-marcador-miolo,.boneco-zona,.boneco-lis .lis-area>*,.boneco-mais,.boneco-folha{animation:none}}
+ .boneco-lis .lis-corpo,.boneco-lis .lis-chao,.boneco-svg.is-festa,.lis-bone.is-veste,.boneco-marcador-miolo,.boneco-zona,.boneco-lis .lis-area>*,.boneco-mais,.boneco-folha,.boneco-balao{animation:none}}
 .uniforms-table-wrap{overflow:auto;max-width:100%;border:1px solid var(--layout-line,#d4d4d8);border-radius:12px;background:var(--theme-card,#fff);overscroll-behavior-x:contain}
 body .uniforms-table{width:100%;min-width:max-content;border-collapse:separate;border-spacing:0;margin:0;font:400 var(--ui-label,12px)/18px var(--ui-font);color:var(--layout-ink,#626268)}
 body .uniforms-table :is(th,td){padding:10px 12px;border:0;border-bottom:1px solid var(--layout-line,#e5e5ea);text-align:left;vertical-align:middle;background:transparent}

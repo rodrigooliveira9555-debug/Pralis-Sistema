@@ -419,13 +419,16 @@ botão "Marcar termo assinado" (data) ou "Desfazer marcação". Classes `.boneco
 **Atualização (07/12/2026, Marco): a Lis.** A versão mulher passa a ser a **Lis**, a personagem da Pralis (arte em
 `dist/assets/lis-uniforme.webp`), com as peças do cargo como áreas de toque por cima da arte. A área só aparece ao passar o mouse
 (tracejado na cor da tela) ou com foco de teclado (contorno cheio); as peças que o cargo não usa ficam sem área (a arte não é apagada).
-**Clicar na peça soma 1** (Backspace tira 1) e o foco fica na peça. O marcador "1/3" fica verde quando completa e vermelho acima do máximo.
+**Clicar na peça soma 1** (Backspace tira 1) e o foco fica na peça. O marcador "1/3" é branco com borda da cor da tela e texto escuro
+enquanto falta peça, verde `#15803d` quando completa e vermelho `#dc2626` acima do máximo (texto branco; contraste de pelo menos 4,5:1).
+No máximo do cargo, um **balão** aparece junto da figura ("Máximo 3 de BONÉ para o cargo…") por 4,5 s. Cada contagem e o máximo vão
+para o leitor de tela por uma região `role=status` única dentro do diálogo (`.boneco-fala`).
 A barra do % tem a parte cheia (já com o colaborador) e a listrada (com esta entrega). **Movimento**, com duas curvas no próprio painel:
 `--boneco-sai` `cubic-bezier(.2,.8,.2,1)` para o que chega e `--boneco-mola` `cubic-bezier(.34,1.56,.64,1)` para o que pula.
 | Momento | Movimento | Duração |
 | --- | --- | --- |
-| Parada | a Lis respira (sobe 5 unidades) e a sombra acompanha | 3,8 s, sem fim |
-| Clique que soma | área brilha, número pula (escala 1,32) e "+1" sobe e some | 0,5 a 0,85 s |
+| Ao aparecer e a cada escolha | a Lis respira 2 vezes (sobe 5 unidades) e a sombra acompanha; depois para (WCAG 2.2.2: menos de 5 s) | 2 × 2,4 s |
+| Clique que soma (ou Backspace que tira) | área brilha, número pula (escala 1,32) e "+1" (ou "−1", escuro) sobe e some | 0,5 a 0,85 s |
 | Clique no boné | o boné cai na cabeça | 0,65 s |
 | Máximo do cargo | área pisca em vermelho e o número balança | 0,42 s |
 | Uniforme completo nesta entrega | pulinho e 8 folhinhas da Pralis saindo de trás dela | 0,8 s e 1,3 s |

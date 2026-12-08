@@ -721,9 +721,10 @@ Pedido do Marco (07/12): "clicar em cima do boné e começar a contar quantos qu
   Devolução e descarte não somam pelo boneco: o clique só leva ao cartão.
 - **Barra do %:** a parte cheia é o que já está com o colaborador; a parte listrada é o que entra com este lançamento ("· 60% com esta
   entrega"). Sem fórmula nova: é a mesma conta de `situacaoDoCargo`, somando o que está escolhido.
-- **Movimento** (só `transform` e `opacity`, nada com "reduzir movimento"): a Lis respira parada; o clique faz a área brilhar, o número
-  pular e um "+1" subir; o boné cai na cabeça; no máximo, o número balança; quando o lançamento completa o uniforme do cargo, ela dá um
-  pulinho e solta folhinhas da Pralis. Um aviso para leitor de tela (`aria-live`) repete a contagem.
+- **Movimento** (nada com "reduzir movimento"): a Lis respira 2 vezes ao aparecer e a cada escolha, e para (movimento sem fim ao lado
+  do formulário fere a WCAG 2.2.2); o clique faz a área brilhar, o número pular e um "+1" subir ("−1" ao tirar); o boné cai na cabeça;
+  no máximo, o número balança e um balão explica junto da figura; quando o lançamento completa o uniforme do cargo, ela dá um pulinho e
+  solta folhinhas da Pralis. Uma região `role=status` única dentro do diálogo repete a contagem e o máximo para o leitor de tela.
 - Testes: `tests/uniformes-boneco-telas.mjs` (clique, teclado, máximo e o movimento num navegador sem "reduzir movimento").
 
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)

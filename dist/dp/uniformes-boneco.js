@@ -12,12 +12,22 @@
   // Última ação no boneco ({ zona, tipo: 'mais'|'menos', grupo, antes, em }). Cada escolha redesenha o painel inteiro (uniforms.js),
   // então quem anima é o painel novo: lê isto ao nascer, toca a animação na zona e devolve o foco a ela.
   let toque = null;
+  let memoria = { pessoa: null, pct: null }; // % "com esta entrega" do último painel: a barra corre dali, não enche do zero
+  let focoNumero = null; // { grupo, n } do botão de número clicado: volta o foco a ele no painel novo
   const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const botao = (texto, fn, cls) => { const b = el('button', cls || 'btn secondary', texto); b.type = 'button'; b.onclick = fn; return b; };
   const dataBR = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—';
   const ROTULO_ZONA = { cabeca: 'Cabeça', tronco: 'Camisa', avental: 'Avental', pernas: 'Calça', pes: 'Calçado', outros: 'Outras peças' };
   const pecaCurta = (grupo) => grupo.split(' - ').pop();
+  // Aviso para leitor de tela: uma região só, fora do painel (que é recriado a cada escolha) e dentro do diálogo (o resto da página
+  // fica inerte com o diálogo aberto). Limpa e escreve de novo para repetir o mesmo texto.
+  function falar(box, texto) {
+    const casa = box.closest('dialog') || document.body;
+    let r = casa.querySelector(':scope > .boneco-fala');
+    if (!r) { r = el('div', 'boneco-fala'); r.setAttribute('role', 'status'); casa.append(r); }
+    r.textContent = ''; setTimeout(() => { r.textContent = texto; }, 40);
+  }
 
   /*
    * painel(op) → elemento. op = { pessoaId, cargoNome, vinculo, movements, pecas:[{id,name,category,active}], skipId,
@@ -58,13 +68,17 @@
     }
     const barra = el('div', 'boneco-progresso'); barra.setAttribute('role', 'progressbar'); barra.setAttribute('aria-valuemin', '0'); barra.setAttribute('aria-valuemax', '100');
     barra.setAttribute('aria-valuenow', String(sit.percentual)); barra.setAttribute('aria-label', 'Uniforme entregue');
-    // A barra tem duas partes: o que já está com o colaborador (cheia) e o que entra com este lançamento (clara). Depois de um toque,
-    // a parte clara sai do valor de antes e corre até o novo (sem encher do zero a cada clique).
-    const comEscolha = percentualComEscolha();
+    // A barra tem duas partes: o que já está com o colaborador (cheia) e o que entra com este lançamento (listrada). No painel redesenhado
+    // da mesma pessoa, a listrada sai do valor de antes e corre até o novo (sem encher do zero a cada escolha, pelo boneco ou pelo cartão).
+    const comEscolha = percentualComEscolha(), deOnde = memoria.pessoa === op.pessoaId ? memoria.pct : null;
+    memoria = { pessoa: op.pessoaId, pct: comEscolha };
     if (comEscolha > sit.percentual) barra.setAttribute('aria-valuetext', sit.percentual + '% entregue; ' + comEscolha + '% com esta entrega');
-    const previa = el('span', 'boneco-progresso-escolha'); previa.style.width = (toque ? toque.antes : comEscolha) + '%';
+    const previa = el('span', 'boneco-progresso-escolha'); previa.style.width = (deOnde ?? comEscolha) + '%';
     const cheio = el('span'); cheio.style.width = sit.percentual + '%'; barra.append(previa, cheio);
-    if (toque) barra.classList.add('is-continua');
+    if (deOnde !== null) {
+      barra.classList.add('is-continua');
+      if (deOnde !== comEscolha) requestAnimationFrame(() => { previa.getBoundingClientRect(); previa.style.width = comEscolha + '%'; });
+    }
     const pct = el('div', 'boneco-pct'); pct.append(el('strong', null, sit.percentual + '%'), el('span', null, 'entregue' + (comEscolha > sit.percentual ? ' · ' + comEscolha + '% com esta entrega' : '')), barra);
     cab.append(titulo, troca, pct);
 
@@ -116,10 +130,11 @@
         linhaCtl.append(rot);
       }
       const nums = el('div', 'boneco-numeros'); nums.setAttribute('role', 'group'); nums.setAttribute('aria-label', 'Quantas entregar agora de ' + linha.grupo);
-      const ate = Math.max(linha.previsto, linha.pendente, 1);
+      const ate = Math.max(linha.previsto, linha.pendente, 1, mais);
       for (let n = 1; n <= ate; n++) {
         const acima = linha.comEle + n > linha.previsto, b = botao(String(n), () => {
           const id = linhaCtl.dataset.variante || padrao(linha);
+          focoNumero = { grupo: linha.grupo, n };
           escolher(id, mais === n ? 0 : n);
         }, 'boneco-numero' + (acima ? ' is-acima' : ''));
         b.setAttribute('aria-pressed', String(mais === n));
@@ -138,7 +153,6 @@
       if (focar) card.focus({ preventScroll: true });
       setTimeout(() => card.classList.remove('is-foco'), 1200);
     };
-    const aviso = el('p', 'boneco-aviso'); aviso.setAttribute('aria-live', 'polite');
     const somar = (z, delta) => {
       if (!op.podeEntregar) return abrir(z, true);
       const linhas = sit.linhas.filter((l) => zonaDe(l) === z);
@@ -146,13 +160,18 @@
       if (!alvo) return;
       const novo = escolhido(alvo) + delta;
       if (delta > 0 && alvo.comEle + novo > alvo.previsto && !op.podeAutorizar) {
-        aviso.textContent = 'Máximo ' + alvo.previsto + ' de ' + pecaCurta(alvo.grupo) + ' para o cargo; acima disso, só um administrador autoriza.';
+        const msg = 'Máximo ' + alvo.previsto + ' de ' + pecaCurta(alvo.grupo) + ' para o cargo; acima disso, só um administrador autoriza.';
+        figura.querySelector('.boneco-balao')?.remove();
+        const balao = el('p', 'boneco-balao', msg); balao.setAttribute('aria-hidden', 'true'); figura.append(balao);
+        setTimeout(() => balao.remove(), 4500);
+        falar(box, msg);
         return animar(box, { zona: z, tipo: 'limite' });
       }
       const card = lista.querySelector('[data-grupo="' + CSS.escape(alvo.grupo) + '"]');
       const id = card?.querySelector('select')?.value || padrao(alvo);
       toque = { zona: z, tipo: delta > 0 ? 'mais' : 'menos', grupo: alvo.grupo, n: Math.max(novo, 0), antes: percentualComEscolha(), em: Date.now() };
       escolherLinha(alvo, id, novo);
+      toque = null; // o painel novo já pegou o toque ao nascer; não sobra para outro redesenho
     };
     figura.addEventListener('click', (e) => { const z = e.target.closest('.boneco-zona'); if (z) somar(z.dataset.zona, 1); });
     figura.addEventListener('keydown', (e) => {
@@ -162,8 +181,12 @@
     });
 
     const corpo = el('div', 'boneco-corpo'); corpo.append(figura, lista);
-    box.append(cab, corpo, aviso);
-    if (toque && Date.now() - toque.em < 2000) { const t = toque; toque = null; requestAnimationFrame(() => animar(box, { ...t, depois: percentualComEscolha() })); }
+    box.append(cab, corpo);
+    if (toque && Date.now() - toque.em < 2000) { const t = toque; toque = null; requestAnimationFrame(() => animar(box, { ...t, depois: comEscolha })); }
+    else if (focoNumero) {
+      const f = focoNumero; focoNumero = null;
+      requestAnimationFrame(() => [...box.querySelectorAll('.boneco-peca[data-grupo="' + CSS.escape(f.grupo) + '"] .boneco-numero')].find((b) => b.textContent === String(f.n))?.focus());
+    }
     const pendentes = sit.linhas.filter((l) => l.pendente > 0 && !escolhido(l));
     if (op.podeEntregar && pendentes.length) box.append(botao('Selecionar pendentes', () => op.aoEscolher(pendentes.map((l) => ({ id: padrao(l), quantidade: l.pendente })))));
     return box;
@@ -181,11 +204,9 @@
     const card = t.grupo ? box.querySelector('.boneco-peca[data-grupo="' + CSS.escape(t.grupo) + '"]') : null;
     if (t.tipo !== 'limite') {
       if (zona) zona.focus({ preventScroll: true });
-      const barra = box.querySelector('.boneco-progresso-escolha');
-      if (barra) { barra.getBoundingClientRect(); barra.style.width = t.depois + '%'; }
       if (card) {
         const n = t.n ?? 0;
-        box.querySelector('.boneco-aviso').textContent = card.querySelector('.boneco-peca-conta').textContent + '. Nesta entrega: ' + n + '.' + (t.depois === 100 && t.antes < 100 ? ' Com esta entrega, o uniforme do cargo fica completo.' : '');
+        falar(box, card.querySelector('.boneco-peca-conta').textContent + '. Nesta entrega: ' + n + '.' + (t.depois === 100 && t.antes < 100 ? ' Com esta entrega, o uniforme do cargo fica completo.' : ''));
         card.classList.add('is-foco'); setTimeout(() => card.classList.remove('is-foco'), 900);
       }
     }
@@ -193,10 +214,10 @@
     const reiniciar = (n, cls, ms) => { if (!n) return; n.classList.remove(cls); n.getBoundingClientRect(); n.classList.add(cls); setTimeout(() => n.classList.remove(cls), ms); };
     reiniciar(zona, t.tipo === 'limite' ? 'is-negada' : 'is-tocada', 700);
     reiniciar(marca, t.tipo === 'limite' ? 'is-treme' : 'is-pula', 600);
-    if (t.tipo === 'mais' && marca) {
+    if (t.tipo !== 'limite' && marca) {
       const r = marca.getBBox(), mais = document.createElementNS(NS, 'text');
       mais.setAttribute('x', String(r.x + r.width / 2)); mais.setAttribute('y', String(r.y - 6)); mais.setAttribute('text-anchor', 'middle');
-      mais.setAttribute('class', 'boneco-mais'); mais.setAttribute('aria-hidden', 'true'); mais.textContent = '+1';
+      mais.setAttribute('class', 'boneco-mais' + (t.tipo === 'menos' ? ' is-menos' : '')); mais.setAttribute('aria-hidden', 'true'); mais.textContent = t.tipo === 'menos' ? '−1' : '+1';
       marca.after(mais); setTimeout(() => mais.remove(), 900);
     }
     if (t.tipo === 'mais' && t.zona === 'cabeca') reiniciar(svg.querySelector('.lis-bone'), 'is-veste', 700);
@@ -206,7 +227,7 @@
   // Folhinhas da Pralis saindo de trás da Lis (a mesma folha do pingo do "i" da logo).
   function folhas(svg) {
     const vb = svg.viewBox.baseVal, cx = vb.width * 0.42, cy = vb.height * 0.3, raio = vb.width * 0.45;
-    const cores = ['#ee8a1d', '#5b3327', '#16a34a', '#ee8a1d', '#f4b860', '#5b3327', '#ee8a1d', '#16a34a'];
+    const C = DESENHO().CORES, cores = [C.laranja, C.marrom, '#15803d', C.laranja, '#f4b860', C.marrom, C.laranja, '#15803d'];
     const grupo = document.createElementNS(NS, 'g'); grupo.setAttribute('aria-hidden', 'true'); grupo.setAttribute('transform', 'translate(' + cx + ' ' + cy + ')');
     cores.forEach((cor, i) => {
       const ang = -Math.PI * (0.08 + 0.84 * i / (cores.length - 1)), f = document.createElementNS(NS, 'path');

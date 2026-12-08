@@ -121,7 +121,9 @@ try {
   ok(await qtdBone() === '2' && await j.locator('.boneco-marcador[data-zona="cabeca"]').textContent() === '3/3', 'clicar de novo soma: 2 bonés, marcador "3/3"');
   await zonaBone().click();
   ok(await qtdBone() === '2', 'no máximo do cargo o clique não soma (quem não é administrador)');
-  ok(await j.locator('.boneco-aviso').getByText('Máximo 3 de BONÉ para o cargo; acima disso, só um administrador autoriza.').count() === 1, 'e avisa o máximo do cargo');
+  ok(await j.locator('.boneco-figura .boneco-balao').getByText('Máximo 3 de BONÉ para o cargo; acima disso, só um administrador autoriza.').count() === 1, 'e avisa o máximo do cargo junto da Lis');
+  await j.locator('.boneco-fala', { hasText: 'Máximo 3 de BONÉ' }).waitFor({ state: 'attached' });
+  ok(await j.locator('.boneco-fala[role="status"]').count() === 1, 'o aviso também vai para o leitor de tela (uma região só, dentro do diálogo)');
   await s.keyboard.press('Backspace');
   ok(await qtdBone() === '1', 'Backspace na peça tira 1');
   ok(await j.locator('.boneco-folha, .boneco-mais').count() === 0, 'com "reduzir movimento", nada se mexe');
@@ -205,7 +207,7 @@ try {
   await jm.locator('.boneco-mais').first().waitFor({ state: 'attached' });
   ok(await jm.locator('.boneco-marcador.is-pula[data-zona="cabeca"]').count() === 1, 'clicar na peça: sobe um "+1" e o número pula');
   ok(await jm.locator('.lis-bone.is-veste').count() === 1, 'o boné cai na cabeça da Lis');
-  ok(await m.evaluate(() => getComputedStyle(document.querySelector('.lis-corpo')).animationName) === 'lis-respira', 'parada, a Lis respira');
+  ok(await m.evaluate(() => { const c = getComputedStyle(document.querySelector('.lis-corpo')); return c.animationName === 'lis-respira' && c.animationIterationCount === '2'; }), 'a Lis respira ao aparecer, por menos de 5 s (não fica se mexendo sem parar)');
   await tocar('cabeca'); await tocar('cabeca'); await tocar('tronco'); await tocar('tronco');
   await jm.locator('.boneco-folha').first().waitFor({ state: 'attached' });
   ok(await jm.locator('.boneco-folha').count() === 8 && await jm.locator('svg.boneco-lis.is-festa').count() === 1, 'uniforme completo nesta entrega: a Lis dá um pulinho e solta folhinhas');
