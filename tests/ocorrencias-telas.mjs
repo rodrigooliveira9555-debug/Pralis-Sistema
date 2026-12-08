@@ -4,11 +4,18 @@
 // nova vai ao servidor com o código do tipo e da situação e os dados médicos; nada mais é gravado no navegador; as regras da tela são as
 // do servidor (suspensão até 30 dias); não há Excluir, só Cancelar (que vai ao servidor); quem não vê saúde não vê nem manda dado
 // médico; 4 larguras e sem erro de JavaScript. Dados fictícios.
+// Bloco 08c: o catálogo (DES - Tipos de Ocorrência) vem do servidor fingido (tests/ocorrencias-catalogo-fingido.mjs): a carga inicial
+// vai ao servidor com grupo; o lançamento mostra a sugestão da escada (mesma categoria e nível) e os avisos (abono, INSS, exame de
+// retorno, imediatidade), que só avisam.
 // Uso: node tests/ocorrencias-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
+import { catalogoFingido } from './ocorrencias-catalogo-fingido.mjs';
 
 const HOJE = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const diaBR = (iso) => iso.split('-').reverse().join('/');
+const menosDias = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);
+const cat = catalogoFingido({ hoje: HOJE });
 const colaboradores = [{
   id: 'c1', nome: 'Ana Teste', situacao: 'ativo', turno: 'Manhã', versao: 1, criadoEm: '2026-10-01T10:00:00Z', posto: null,
   contato: { cpfMascarado: '•••.982.247-••', whatsapp: '32999990001', email: null, nascimento: '1990-05-10' },
@@ -40,6 +47,7 @@ function gravada(id, c, historico) {
   return { id, colaboradorId: c.colaboradorId, tipo: c.tipo, data: c.data, dias: c.dias, matrizLinhaId: c.matrizLinhaId, matrizCategoriaId: c.matrizCategoriaId, matrizSubcategoriaId: c.matrizSubcategoriaId, categoriaNome: c.categoriaNome, subcategoriaNome: c.subcategoriaNome, documentoNome: c.documentoNome, situacao: c.situacao, comunicado: c.comunicado, motivo: c.motivo, observacao: c.observacao, temDadosMedicos: !!c.dadosMedicos, dadosMedicos: c.dadosMedicos ?? null, historico, versao: 1, criadoEm: agora(), atualizadoEm: agora() };
 }
 function atender(metodo, url, corpo) {
+  if (url.pathname.startsWith('/api/dp/ocorrencias-catalogo')) return cat.atender(metodo, url.pathname, corpo);
   const p = url.pathname.replace('/api/dp/ocorrencias', '').split('/').filter(Boolean);
   if (metodo !== 'GET') pedidos.push({ metodo, caminho: url.pathname, corpo });
   if (metodo === 'GET' && !p.length) return [200, { ok: true, data: estado() }];
@@ -137,6 +145,12 @@ try {
   const nomes = await tela.locator('select').first().evaluate((s) => [...s.options].map((o) => o.text));
   ok(nomes.includes('Bia Período (em período de teste)') && !nomes.some((n) => n.startsWith('Caio')), 'candidato em período de teste aparece para receber ocorrência; sem período, não ' + JSON.stringify(nomes));
   const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first();
+  const carga = cat.ultimo('/importacao')?.corpo.linhas || [];
+  ok(carga.length > 0 && carga.every((l) => /^[A-E]$/.test(l.grupo) && l.nivel === null) && carga.filter((l) => l.tipo === 'falta_justificada').every((l) => l.grupo === 'E'), 'sem catálogo no servidor, a carga inicial vai ao servidor com o grupo de cada linha (' + carga.length + ')');
+  ok(await s.evaluate(() => localStorage.getItem('cicluz-ocorrencias-catalogo-v1')) === null, 'o catálogo não é gravado no navegador');
+  // O DP define o nível (Leve) nas linhas com punição; a tela relê o catálogo.
+  for (const l of cat.linhas) if (l.grupo !== 'E') l.nivel = 'leve';
+  await s.evaluate(() => window.CicluzOccurrenceCatalog.carregar());
   ok(/Não justificada/.test(await linhaLoc.innerText()) && /Ana Teste/.test(await linhaLoc.innerText()), 'a lista mostra o rótulo da situação e o nome da pessoa');
 
   // 2. Nova falta justificada com dados médicos: vai ao servidor; nada no navegador
@@ -152,6 +166,33 @@ try {
   ok(post?.tipo === 'falta_justificada' && post.situacao === 'pendente' && post.dias === 2 && post.comunicado === true && post.versao === null, 'a ocorrência nova vai com tipo, situação, dias e comunicado ' + JSON.stringify(post && { tipo: post.tipo, situacao: post.situacao }));
   ok(post?.dadosMedicos?.cid === 'J11' && post.dadosMedicos.crm === '12345-MG' && post.dadosMedicos.clinica === 'UPA Centro' && post.dadosMedicos.medico === null, 'os dados médicos vão ao servidor (quem vê saúde)');
   ok(await s.evaluate(() => localStorage.getItem('cicluz-ocorrencias-v1')) === null, 'nada é gravado no navegador');
+
+  // 2b. Avisos e escada (só avisam e sugerem; nada é aplicado nem bloqueado)
+  j = await preencher(s, { tipo: 'FALTA JUSTIFICADA', dias: 30, comunicado: 'SIM' });
+  const regras = j.locator('.occurrences-rules');
+  await regras.getByText(/exame de retorno é obrigatório/).waitFor({ timeout: 3000 }).catch(() => {});
+  let aviso = await regras.innerText();
+  ok(/exame de retorno é obrigatório/.test(aviso) && /32 dias de atestado em 60 dias/.test(aviso), 'falta justificada de 30 dias avisa o exame de retorno e o INSS (somando o atestado anterior) ' + JSON.stringify(aviso));
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
+  await j.getByLabel(/^Data da ocorrência/).fill(diaBR(menosDias(HOJE, 40)));
+  await j.getByLabel('Motivo declarado pelo colaborador', { exact: true }).click();
+  aviso = await regras.innerText();
+  ok(/Sugestão da escada \(Leve\): Comunicado formal/.test(aviso) && /Nenhuma medida anterior/.test(aviso), 'sem medida anterior, a escada Leve sugere o comunicado formal ' + JSON.stringify(aviso));
+  ok(/40 dias depois do fato \(limite configurado: 30\)/.test(aviso), 'medida lançada 40 dias depois do fato avisa a imediatidade');
+  ok(/Leve/.test(await j.locator('.matrix-panel').innerText()), 'o apoio à decisão mostra o nível do cadastro');
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await s.getByText(/Ocorrência salva: ADVERTÊNCIA/).first().waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error('advertência não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+  });
+  j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
+  await regras.getByText(/Sugestão da escada/).waitFor({ timeout: 3000 }).catch(() => {});
+  aviso = await regras.innerText();
+  ok(/Sugestão da escada \(Leve\): Advertência escrita\.\s+1 medida anterior nesta categoria e nível/.test(aviso), 'com 1 medida anterior na mesma categoria e nível, sugere o passo seguinte ' + JSON.stringify(aviso));
+  ok(/atestado cobrindo este dia e a ausência foi comunicada/.test(aviso), 'há atestado cobrindo o dia: avisa que o atestado abona a falta');
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
 
   // 3. As regras da tela são as do servidor: suspensão até 30 dias, sem pedido ao servidor
   const antes = pedidos.length;
