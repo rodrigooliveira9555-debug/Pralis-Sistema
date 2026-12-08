@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// Devolução de uniforme com estado por peça (DP bloco 07c, migration 0046; Marco, 07/12/2026): o servidor grava estado, destino, motivo e
+// Devolução de uniforme com estado por peça (DP bloco 07c, migration 0047; Marco, 07/12/2026): o servidor grava estado, destino, motivo e
 // contestação; calcula o % (parâmetro do DP na data) e o valor SUGERIDO (venda × quantidade × %); só o destino "estoque" volta ao saldo;
 // corrigir sem mudar peça, estado e quantidade mantém o sugerido; o banco recusa destino sem estado. Dados fictícios.
 process.env["DADOS_PESSOAIS_CHAVE"] = randomBytes(32).toString("base64");
@@ -163,7 +163,7 @@ describe("devolução de uniforme com estado (07c)", () => {
     expect((await pedir(admin, "PUT", BASE + "/pecas/uni-05", { estoqueInicial: 3, custoCentavos: null, vendaCentavos: 5000, versao: 2 })).status).toBe(200);
   });
 
-  it("o banco recusa destino sem estado e destino no não devolvido (CHECK da 0046)", async () => {
+  it("o banco recusa destino sem estado e destino no não devolvido (CHECK da 0047)", async () => {
     const { rows } = await pool.query<{ empresa_id: string }>(`SELECT empresa_id FROM uniforme_movimentos WHERE id = $1`, [entregaId]);
     const empresa = rows[0]!.empresa_id;
     const inserir = (estado: string | null, destino: string | null) =>

@@ -699,8 +699,8 @@ Migration **0042** (rollback em `servidor/db/rollback/0042_dp_uniformes_termo_ex
 
 ## Uniformes: devolução com estado por peça (08/12/2026, DP bloco 07c)
 Decisões do Marco (07/12/2026; SQL da 0046 aprovado em 08/12: "Aprovo a 0046"). Pedido: conversa de 03/12 §37–§39 e o plano GP-5.
-Migration **0046** (era 0043 na branch antiga; renumerada porque 0043 a 0045 já foram usadas; rollback em
-`servidor/db/rollback/0046_dp_uniformes_devolucao.sql`), só colunas novas em **`uniforme_movimento_itens`**: `estado`, `destino`, `motivo`,
+Migration **0047** (era 0043 na branch antiga; renumerada porque 0043 a 0045 já foram usadas; rollback em
+`servidor/db/rollback/0047_dp_uniformes_devolucao.sql`), só colunas novas em **`uniforme_movimento_itens`**: `estado`, `destino`, `motivo`,
 `percentual_sugerido`, `valor_sugerido_centavos`, `contestacao`. CHECKs: estado entre os 5; destino entre os 4; **devolução antiga = tudo vazio**,
 não devolvido **sem** destino, os outros estados **com** destino (com `estado IS NOT NULL` explícito, para destino sem estado não passar);
 danificado e não devolvido com motivo de **10 a 500**; % de 0 a 100 e valor ≥ 0.

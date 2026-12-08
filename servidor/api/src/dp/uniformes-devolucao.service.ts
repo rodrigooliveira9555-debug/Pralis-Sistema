@@ -2,7 +2,7 @@ import { Uniformes as U } from "@cicluz/shared";
 import { valorDoParametro } from "./parametros.service.ts";
 import type * as repo from "./uniformes.repository.ts";
 
-// Devolução de uniforme (DP bloco 07c, 0046; Marco, 07/12/2026). As regras do estado, destino e motivo são as do shared
+// Devolução de uniforme (DP bloco 07c, 0047; Marco, 07/12/2026). As regras do estado, destino e motivo são as do shared
 // (uniformes-devolucao.ts), conferidas pelo Zod e pela conferência do lançamento. Aqui fica só o valor SUGERIDO para apuração:
 // % do parâmetro do DP vigente na data da devolução × valor de venda da peça × quantidade, arredondado ao centavo. Nunca é desconto:
 // o bloqueio sem termo assinado é mostrado na tela e o desconto em folha é do bloco 12, com o contador.

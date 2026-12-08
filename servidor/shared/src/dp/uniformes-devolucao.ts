@@ -1,4 +1,4 @@
-// Devolução de uniforme (DP bloco 07c, migration 0046; Marco aprovou em 07/12/2026). Fonte única: o servidor confere com estas regras
+// Devolução de uniforme (DP bloco 07c, migration 0047; Marco aprovou em 07/12/2026). Fonte única: o servidor confere com estas regras
 // e o site usa a cópia gerada dist/dp/uniformes-devolucao-regras.js (window.CicluzUniformDevolucao).
 // Pedido: conversa de 03/12 §37–§39 (os 5 estados; motivo e evidência em danificado e não devolvido; destino da peça; desconto de 50% e
 // 100% do valor de venda é INTENÇÃO, nunca aplicado sozinho) e o plano GP-5 (desconto só sugerido e bloqueado sem termo assinado).
@@ -49,7 +49,7 @@ export type ItemDevolucao = {
 // Devolução antiga (sem estado, do 07a ou do aparelho) volta ao estoque como sempre voltou; a nova, só com destino "estoque".
 export const voltaAoEstoque = (item: ItemDevolucao) => !item.estado || item.destino === "estoque";
 
-// Conta caracteres como o char_length do banco (CHECK da 0046), não unidades UTF-16: um emoji conta 1.
+// Conta caracteres como o char_length do banco (CHECK da 0047), não unidades UTF-16: um emoji conta 1.
 export const letras = (texto: string) => [...texto].length;
 
 // Erros de uma peça da devolução (mensagens da tela e do servidor). nome = nome da peça para a mensagem.

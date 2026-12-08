@@ -127,7 +127,7 @@ export const uniformeMovimentoItens = pgTable(
     quantidade: integer("quantidade").notNull(),
     // Só na venda.
     valorUnitarioCentavos: integer("valor_unitario_centavos"),
-    // Devolução (bloco 07c, 0046; Marco, 07/12/2026): estado da peça (5 estados da conversa de 03/12 §37), destino da que voltou, motivo
+    // Devolução (bloco 07c, 0047; Marco, 07/12/2026): estado da peça (5 estados da conversa de 03/12 §37), destino da que voltou, motivo
     // (danificado e não devolvido), % e valor SUGERIDOS para apuração (nunca descontados aqui) e a contestação do colaborador.
     // Tudo vazio nas devoluções antigas (07a e as vindas do aparelho), que continuam voltando ao estoque como antes.
     estado: text("estado"),

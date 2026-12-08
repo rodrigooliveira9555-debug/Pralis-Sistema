@@ -1,4 +1,4 @@
--- Desfaz a 0046 (DP bloco 07c). ATENÇÃO: apaga o estado, o destino, o motivo, o valor sugerido e a contestação das devoluções
+-- Desfaz a 0047 (DP bloco 07c). ATENÇÃO: apaga o estado, o destino, o motivo, o valor sugerido e a contestação das devoluções
 -- (continuam na auditoria). Os lançamentos continuam; as devoluções voltam a somar todas ao estoque. Rodar só com ordem do Marco.
 ALTER TABLE "uniforme_movimento_itens" DROP CONSTRAINT IF EXISTS "uniforme_movimento_itens_sugerido_check";
 ALTER TABLE "uniforme_movimento_itens" DROP CONSTRAINT IF EXISTS "uniforme_movimento_itens_motivo_check";

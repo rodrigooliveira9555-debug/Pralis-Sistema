@@ -23,7 +23,7 @@ export type ItemMovimento = {
   pecaId: string;
   quantidade: number;
   valorUnitarioCentavos: number | null;
-  // Devolução (07c, 0046); ausentes = vazio (as outras e as devoluções antigas).
+  // Devolução (07c, 0047); ausentes = vazio (as outras e as devoluções antigas).
   estado?: string | null;
   destino?: string | null;
   motivo?: string | null;
