@@ -1,0 +1,1 @@
+ALTER TABLE "ocorrencia_situacoes" ADD COLUMN "por_id" text;

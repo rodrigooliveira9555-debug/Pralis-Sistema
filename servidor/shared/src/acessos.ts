@@ -58,7 +58,7 @@ export const PERMISSOES = [
   p("pessoas", "cargos_salarios_editar", "Editar cargos e salários do DP"),
   p("pessoas", "dp_parametros_editar", "Alterar parâmetros do DP (tolerâncias, avisos, reincidência)", true),
   p("pessoas", "dp_saude_visualizar", "Ver atestados, CID e exames (dado de saúde)"),
-  p("pessoas", "dp_ocorrencias_confirmar", "Confirmar ocorrências"),
+  p("pessoas", "dp_ocorrencias_confirmar", "Formalizar suspensão e justa causa (DP)"),
   p("pessoas", "dp_ponto_aprovar", "Aprovar ajustes de ponto"),
   p("pessoas", "conplus_operar", "Trocar arquivos com a ConPlus (admissão, eventos do mês, códigos e contratos)", true),
   p("relatorios", "relatorios_visualizar", "Ver relatórios"),
@@ -91,6 +91,8 @@ const SO_ADMINISTRADOR_ANTES: readonly ChavePermissao[] = [
   "cartoes_visualizar",
   // Nova (06/12/2026, DP bloco 02): dado de saúde (exames, ASO, atestado, CID) é só do perfil DP (LGPD art. 11, plano GP §0.6).
   "dp_saude_visualizar",
+  // Nova função (08/12/2026, DP bloco 08b): formalizar suspensão e justa causa é sempre do DP, nunca do acesso de antes.
+  "dp_ocorrencias_confirmar",
   "usuarios_visualizar",
   "usuarios_gerenciar",
   "permissoes_gerenciar"
@@ -214,9 +216,11 @@ export const CARGOS_SUGERIDOS: { nome: string; descricao: string; permissoes: Ch
   },
   {
     nome: "Diretor Geral",
-    descricao: "Vê e aprova tudo, menos dado de saúde (só o DP); usuários e permissões continuam com o administrador",
+    descricao:
+      "Vê e aprova tudo, menos dado de saúde e a formalização de suspensão e justa causa (só o DP); usuários e permissões continuam com o administrador",
     permissoes: CHAVES_PERMISSAO.filter(
-      (chave) => !chave.startsWith("usuarios_") && chave !== "permissoes_gerenciar" && chave !== "dp_saude_visualizar"
+      (chave) =>
+        !chave.startsWith("usuarios_") && chave !== "permissoes_gerenciar" && chave !== "dp_saude_visualizar" && chave !== "dp_ocorrencias_confirmar"
     )
   }
 ];

@@ -62,7 +62,7 @@
   }
   function estadoDoServidor(d) {
     const a = audios();
-    return { records: d.ocorrencias.map((o) => ocorrenciaDoServidor(o, a)), podeEditar: !!d.podeEditar, podeVerSaude: !!d.podeVerSaude };
+    return { records: d.ocorrencias.map((o) => ocorrenciaDoServidor(o, a)), podeEditar: !!d.podeEditar, podeVerSaude: !!d.podeVerSaude, podeFormalizar: !!d.podeFormalizar };
   }
 
   // ---------- Tela → servidor ----------

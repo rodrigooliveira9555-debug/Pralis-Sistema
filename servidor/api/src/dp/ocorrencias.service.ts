@@ -6,12 +6,14 @@ import { chavesDadosPessoais } from "../cripto/chaves.ts";
 import { cifrar, decifrar, type ChavesDadosPessoais } from "../cripto/dados-pessoais.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { violouUnico } from "../acessos/acessos.service.ts";
+import { tem } from "../auth/permissoes.ts";
 import * as pessoas from "./colaboradores.repository.ts";
 import { exigirEditar, naoEncontrado, podeEditar, podeVer, podeVerSaude } from "./colaboradores.service.ts";
 import * as repo from "./ocorrencias.repository.ts";
 
 // DES - Ocorrências no servidor (DP bloco 08a, 0050). Ler é de quem vê pessoas (a ficha do colaborador e as avaliações mostram as
-// ocorrências); gravar e cancelar, de quem edita pessoas. Dados médicos (clínica, CID, médico, CRM) só cifrados e só para quem vê saúde:
+// ocorrências); gravar e cancelar, de quem edita pessoas. Dados médicos (clínica, CID, médico, CRM) só cifrados e só para quem edita
+// pessoas e vê saúde (08b); suspensão e justa causa formalizadas, só com a permissão do DP (08b):
 // quem não vê recebe só "tem dado médico" e, ao gravar, não manda o campo (o servidor mantém o que está gravado). Cada leitura de dado
 // médico fica na auditoria. Não há apagar: Cancelar mantém o registro e o histórico de situação.
 
@@ -20,6 +22,14 @@ const R = O.Regras;
 
 function exigirVer(perfil: PerfilSessao) {
   if (!podeVer(perfil)) throw proibido("Ocorrências são de quem vê pessoas.", "OCORRENCIAS_SEM_ACESSO");
+}
+// Decisões do Marco (08/12/2026): dado médico da ocorrência como nos exames (editar pessoas + saúde); suspensão e justa causa formalizadas,
+// só com a permissão do DP.
+const veSaude = (perfil: PerfilSessao) => podeEditar(perfil) && podeVerSaude(perfil);
+const podeFormalizar = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "dp_ocorrencias_confirmar");
+function exigirFormalizar(perfil: PerfilSessao, ...estados: ({ tipo: string; situacao: string } | null)[]) {
+  if (podeFormalizar(perfil)) return;
+  if (estados.some((e) => e && R.ehFormalizacaoDoDp(e.tipo, e.situacao))) throw proibido(R.MENSAGEM_SO_DP, "OCORRENCIA_SO_DP");
 }
 const semSaude = () =>
   proibido(
@@ -66,7 +76,7 @@ function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chave
 
 export async function listar(perfil: PerfilSessao): Promise<O.OcorrenciasResposta> {
   exigirVer(perfil);
-  const saude = podeVerSaude(perfil);
+  const saude = veSaude(perfil);
   const empresaId = perfil.empresa.id;
   const { linhas, historico } = await repo.tudo(banco, empresaId);
   const comMedicos = linhas.filter((l) => l.dadosMedicosCifrados);
@@ -84,7 +94,7 @@ export async function listar(perfil: PerfilSessao): Promise<O.OcorrenciasRespost
       depois: { ocorrencias: comMedicos.length, colaboradores }
     });
   }
-  return { ocorrencias, podeEditar: podeEditar(perfil), podeVerSaude: saude };
+  return { ocorrencias, podeEditar: podeEditar(perfil), podeVerSaude: saude, podeFormalizar: podeEditar(perfil) && podeFormalizar(perfil) };
 }
 
 // ---------- Gravar ----------
@@ -124,21 +134,26 @@ const auditado = (o: Auditavel) => ({
 });
 
 async function anotarSituacao(tx: TransacaoBanco, empresaId: string, id: string, ordem: number, de: string | null, para: string, perfil: PerfilSessao) {
-  await repo.registrarSituacao(tx, empresaId, id, ordem, { de, para, por: perfil.nome });
+  await repo.registrarSituacao(tx, empresaId, id, ordem, { de, para, por: perfil.nome, porId: perfil.usuarioId });
 }
 
 export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unknown): Promise<{ id: string } & O.OcorrenciasResposta> {
   exigirEditar(perfil);
   const envio = O.ocorrenciaSchema.parse(corpo);
-  const saude = podeVerSaude(perfil);
+  const saude = veSaude(perfil);
   const empresaId = perfil.empresa.id;
   const ocorrenciaId = await banco.transaction(async (tx) => {
     const antes = id ? await repo.ocorrencia(tx, empresaId, id) : null;
     if (id && !antes) throw naoAchada();
     if (id ? envio.versao === null || antes!.versao !== envio.versao : envio.versao !== null) throw mudouAntes();
+    exigirFormalizar(perfil, antes, envio);
+    const passou = antes ? (await repo.situacoes(tx, empresaId, antes.id)).map((s) => s.para) : [];
+    // Desfazer o cancelamento pela edição é permitido (decisão do Marco, 08/12/2026), menos o da medida que já foi formalizada: só o DP.
+    if (antes?.situacao === "cancelado" && envio.situacao !== "cancelado" && !podeFormalizar(perfil) && R.foiFormalizadaPeloDp(antes.tipo, passou)) {
+      throw proibido(R.MENSAGEM_DESFAZER_SO_DP, "OCORRENCIA_SO_DP");
+    }
     if (!(await pessoas.colaborador(tx, empresaId, envio.colaboradorId))) throw naoEncontrado();
     const cifrados = dadosMedicos(envio, antes, saude, chavesDadosPessoais);
-    const passou = antes ? (await repo.situacoes(tx, empresaId, antes.id)).map((s) => s.para) : [];
     const erros = R.errosDaOcorrencia(
       { tipo: envio.tipo, dias: envio.dias, situacao: envio.situacao, motivo: envio.motivo, comDadosMedicos: !!cifrados },
       { historico: passou, situacaoAtual: antes?.situacao ?? null, exigeDp: envio.exigeDp, exigeJuridico: envio.exigeJuridico }
@@ -199,6 +214,7 @@ export async function cancelar(perfil: PerfilSessao, id: string, corpo: unknown)
     if (!antes) throw naoAchada();
     if (antes.versao !== versao) throw mudouAntes();
     if (antes.situacao === "cancelado") return;
+    exigirFormalizar(perfil, antes);
     if (!(await repo.atualizar(tx, empresaId, id, versao, { situacao: "cancelado", atualizadoPor: perfil.usuarioId }))) throw mudouAntes();
     const passou = await repo.situacoes(tx, empresaId, id);
     await anotarSituacao(tx, empresaId, id, passou.length + 1, antes.situacao, "cancelado", perfil);

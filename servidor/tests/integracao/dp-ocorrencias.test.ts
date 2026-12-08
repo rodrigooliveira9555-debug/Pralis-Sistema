@@ -19,6 +19,8 @@ let admin: string;
 let dpSemSaude: string;
 let dpComSaude: string;
 let leitor: string;
+let leitorSaude: string;
+let dpFormaliza: string;
 let semAcesso: string;
 let outraEmpresa: string;
 let ana = "";
@@ -76,6 +78,10 @@ const medida = (extra: Partial<O.OcorrenciaEnvio> = {}) =>
   ocorrencia({ tipo: "advertencia", dias: null, situacao: "registrado", matrizLinhaId: "lin-1", matrizCategoriaId: "cat-1", matrizSubcategoriaId: "sub-atraso", categoriaNome: "Pontualidade", subcategoriaNome: "Atraso", ...extra });
 const MEDICOS = { clinica: "UPA Fictícia", cid: "J11", medico: "Dra. Fictícia", crm: "12345-MG" };
 const achar = (r: { corpo: { data: Resposta } }, id: string) => r.corpo.data.ocorrencias.find((o) => o.id === id)!;
+const porIds = async (id: string) =>
+  (await pool.query<{ por_id: string | null }>(`SELECT por_id FROM ocorrencia_situacoes WHERE ocorrencia_id = $1 ORDER BY ordem`, [id])).rows.map(
+    (r) => r.por_id
+  );
 
 beforeAll(async () => {
   app = await criarApp();
@@ -93,6 +99,8 @@ beforeAll(async () => {
   dpSemSaude = await comCargo(a.empresaNome, ["pessoas_visualizar", "pessoas_editar"]);
   dpComSaude = await comCargo(a.empresaNome, ["pessoas_visualizar", "pessoas_editar", "dp_saude_visualizar"]);
   leitor = await comCargo(a.empresaNome, ["pessoas_visualizar"]);
+  leitorSaude = await comCargo(a.empresaNome, ["pessoas_visualizar", "dp_saude_visualizar"]);
+  dpFormaliza = await comCargo(a.empresaNome, ["pessoas_visualizar", "pessoas_editar", "dp_ocorrencias_confirmar"]);
   semAcesso = await comCargo(a.empresaNome, []);
   const o = await criarConta("administrador");
   outraEmpresa = (await entrar(app, o.email, o.senha)).cookie;
@@ -185,6 +193,14 @@ describe("dados médicos: cifrados e só para quem vê saúde", () => {
     expect(codigo(troca)).toEqual([403, "DP_SEM_ACESSO_SAUDE"]);
   });
 
+  it("quem só vê pessoas não recebe o dado médico, mesmo com saúde (como nos exames: editar + saúde)", async () => {
+    const lida = await pedir(leitorSaude, "GET", BASE);
+    expect(lida.corpo.data).toMatchObject({ podeEditar: false, podeVerSaude: false, podeFormalizar: false });
+    const o = achar(lida, id);
+    expect(o.temDadosMedicos).toBe(true);
+    expect("dadosMedicos" in o).toBe(false);
+  });
+
   it("dado médico em tipo que não tem é recusado (tela e banco)", async () => {
     const r = await pedir(dpComSaude, "POST", BASE, medida({ data: "2026-11-20", dadosMedicos: MEDICOS }));
     expect(codigo(r)).toEqual([400, "OCORRENCIA_INVALIDA"]);
@@ -213,6 +229,40 @@ describe("regras da tela valem no servidor", () => {
     const fim = await pedir(admin, "PUT", `${BASE}/${id}`, medida({ tipo: "suspensao", dias: 3, data: "2026-11-10", situacao: "concluido", versao: 2 }));
     expect(fim.status).toBe(200);
     expect(achar(fim, id).historico.map((h) => [h.de, h.para])).toEqual([[null, "registrado"], ["registrado", "analise_dp"], ["analise_dp", "concluido"]]);
+  });
+
+  it("cancelada sem ter sido formalizada, quem edita desfaz o cancelamento", async () => {
+    const s = (extra: Partial<O.OcorrenciaEnvio>) => medida({ tipo: "suspensao", dias: 2, data: "2026-11-13", ...extra });
+    const r = await pedir(dpComSaude, "POST", BASE, s({}));
+    expect((await pedir(dpComSaude, "POST", `${BASE}/${r.corpo.data.id}/cancelar`, { versao: 1 })).status).toBe(200);
+    expect((await pedir(dpComSaude, "PUT", `${BASE}/${r.corpo.data.id}`, s({ situacao: "registrado", versao: 2 }))).status).toBe(200);
+  });
+
+  it("formalizar suspensão é só do DP; formalizada, só o DP cancela e só o DP desfaz o cancelamento", async () => {
+    const s = (extra: Partial<O.OcorrenciaEnvio>) => medida({ tipo: "suspensao", dias: 2, data: "2026-11-12", ...extra });
+    const r = await pedir(dpComSaude, "POST", BASE, s({}));
+    expect(r.status).toBe(201);
+    expect(r.corpo.data.podeFormalizar).toBe(false);
+    const id = r.corpo.data.id!;
+    expect((await pedir(dpComSaude, "PUT", `${BASE}/${id}`, s({ situacao: "analise_dp", versao: 1 }))).status).toBe(200);
+    expect(codigo(await pedir(dpComSaude, "PUT", `${BASE}/${id}`, s({ situacao: "aprovado", versao: 2 })))).toEqual([403, "OCORRENCIA_SO_DP"]);
+    const dp = await pedir(dpFormaliza, "PUT", `${BASE}/${id}`, s({ situacao: "aprovado", versao: 2 }));
+    expect(dp.status).toBe(200);
+    expect(dp.corpo.data.podeFormalizar).toBe(true);
+    expect(codigo(await pedir(dpComSaude, "PUT", `${BASE}/${id}`, s({ situacao: "aprovado", dias: 1, versao: 3 })))).toEqual([403, "OCORRENCIA_SO_DP"]);
+    expect(codigo(await pedir(dpComSaude, "POST", `${BASE}/${id}/cancelar`, { versao: 3 }))).toEqual([403, "OCORRENCIA_SO_DP"]);
+    expect((await pedir(dpFormaliza, "POST", `${BASE}/${id}/cancelar`, { versao: 3 })).status).toBe(200);
+    // Decisão do Marco (08/12/2026): a medida que chegou a ser formalizada só o DP tira do cancelamento.
+    expect(codigo(await pedir(dpComSaude, "PUT", `${BASE}/${id}`, s({ situacao: "registrado", versao: 4 })))).toEqual([403, "OCORRENCIA_SO_DP"]);
+    const volta = await pedir(dpFormaliza, "PUT", `${BASE}/${id}`, s({ situacao: "registrado", versao: 4 }));
+    expect(volta.status).toBe(200);
+    expect(achar(volta, id).historico.map((h) => h.para)).toEqual(["registrado", "analise_dp", "aprovado", "cancelado", "registrado"]);
+    // Cada passagem guarda o id da conta que registrou (0051): quem edita e o DP, que formalizou, cancelou e desfez.
+    const ids = await porIds(id);
+    expect(ids).toHaveLength(5);
+    expect(ids.every((x) => typeof x === "string" && x.length > 0)).toBe(true);
+    expect(new Set(ids.slice(2)).size).toBe(1);
+    expect(ids[2]).not.toBe(ids[0]);
   });
 
   it("a subcategoria que exige o jurídico vale também no servidor", async () => {
@@ -284,6 +334,8 @@ describe("transferência do aparelho", () => {
     const o = achar(r, "loc-1");
     expect(o).toMatchObject({ situacao: "nao_justificada", criadoEm: "2026-10-05T12:00:00.000Z", temDadosMedicos: false });
     expect(o.historico.map((h) => [h.de, h.para, h.por])).toEqual([[null, "pendente", "Rodrigo"], ["pendente", "nao_justificada", "Rodrigo"]]);
+    // Passagem vinda do aparelho: só o nome; o id da conta fica vazio (0051).
+    expect(await porIds("loc-1")).toEqual([null, null]);
     const de_novo = await pedir(admin, "POST", `${BASE}/importacao`, { ocorrencias: [vinda("loc-1")] });
     expect(de_novo.corpo.data).toMatchObject({ recebidos: 0, jaExistiam: 1 });
   });
