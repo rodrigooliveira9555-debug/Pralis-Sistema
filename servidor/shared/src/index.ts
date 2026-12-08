@@ -32,6 +32,7 @@ export * as Checklist from "./dp/checklist.ts";
 export * as Desligamento from "./dp/desligamento.ts";
 export * as ExamesCargo from "./dp/exames-cargo.ts";
 export * as Uniformes from "./dp/uniformes.ts";
+export * as Ocorrencias from "./dp/ocorrencias.ts";
 export * from "./nome-sistema.ts";
 export * as ReajusteSalarios from "./dp/reajuste.ts";
 export * as Cargos from "./dp/cargos.ts";

@@ -865,7 +865,7 @@
     }) ? { ok: true } : erro(NAO_SALVOU);
   }
 
-  /* Custos (C1–C5): os parâmetros saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Parâmetros de Custo, 0049). */
+  /* Custos (C1–C5): os parâmetros saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Parâmetros de Custo, 0052). */
   /* =================== Locais de produção e regra por vínculo (P-71 F2) =================== */
   function salvarLocalProducao(entrada) {
     const empresas = S.empresas();

@@ -99,6 +99,5 @@ function create(ctx){
   required:t=>isDisciplinary(t),show:t=>{catLabel.hidden=subLabel.hidden=false},saveAudio:async()=>AN.temNovo()?AN.guardar():null,hasAudio:()=>AN.temNovo(),clearAudio:()=>AN.limpar(),
   sub:()=>S()}}
 window.CicluzMatrix={create,addCategory,addSub,FLOW,DISCIPLINARY,isDisciplinary,isCancelled,counts,catById,subById,label,load,activeCats,
- playAudio:meta=>window.CicluzAudioNota.ouvir(meta),
- relatedByEvaluation:(personId)=>{load();return (window.CicluzOccurrences?.list()||[]).filter(r=>r.collaboratorId===personId&&!isCancelled(r.status))}};
+ playAudio:meta=>window.CicluzAudioNota.ouvir(meta)};
 })();

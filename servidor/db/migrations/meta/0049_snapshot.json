@@ -1,5 +1,5 @@
 {
-  "id": "afe84d1a-0a1a-4f24-b67e-c709f1343816",
+  "id": "52247f73-3c89-49d4-b39d-ad80d6189821",
   "prevId": "a8c3306d-64ad-4d6c-972a-3230e2f79951",
   "version": "7",
   "dialect": "postgresql",
@@ -8753,100 +8753,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.producao_parametros_custo": {
-      "name": "producao_parametros_custo",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "horas_mes": {
-          "name": "horas_mes",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "encargos_pct": {
-          "name": "encargos_pct",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "preco_kwh": {
-          "name": "preco_kwh",
-          "type": "numeric(12, 4)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "preco_gas_kg": {
-          "name": "preco_gas_kg",
-          "type": "numeric(12, 4)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "versao": {
-          "name": "versao",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_parametros_custo_empresa_fk": {
-          "name": "producao_parametros_custo_empresa_fk",
-          "tableFrom": "producao_parametros_custo",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "producao_parametros_custo_horas_check": {
-          "name": "producao_parametros_custo_horas_check",
-          "value": "\"producao_parametros_custo\".\"horas_mes\" is null or \"producao_parametros_custo\".\"horas_mes\" > 0"
-        },
-        "producao_parametros_custo_encargos_check": {
-          "name": "producao_parametros_custo_encargos_check",
-          "value": "\"producao_parametros_custo\".\"encargos_pct\" is null or \"producao_parametros_custo\".\"encargos_pct\" >= 0"
-        },
-        "producao_parametros_custo_kwh_check": {
-          "name": "producao_parametros_custo_kwh_check",
-          "value": "\"producao_parametros_custo\".\"preco_kwh\" is null or \"producao_parametros_custo\".\"preco_kwh\" >= 0"
-        },
-        "producao_parametros_custo_gas_check": {
-          "name": "producao_parametros_custo_gas_check",
-          "value": "\"producao_parametros_custo\".\"preco_gas_kg\" is null or \"producao_parametros_custo\".\"preco_gas_kg\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.produtos_estoques_horario": {
       "name": "produtos_estoques_horario",
       "schema": "",
@@ -12892,7 +12798,7 @@
         },
         "uniforme_movimentos_excecao_check": {
           "name": "uniforme_movimentos_excecao_check",
-          "value": "(\"uniforme_movimentos\".\"excecao_motivo\" IS NULL AND \"uniforme_movimentos\".\"excecao_por\" IS NULL) OR (\"uniforme_movimentos\".\"tipo\" = 'entregue' AND \"uniforme_movimentos\".\"excecao_por\" IS NOT NULL AND char_length(\"uniforme_movimentos\".\"excecao_motivo\") BETWEEN 10 AND 500)"
+          "value": "(\"uniforme_movimentos\".\"excecao_motivo\" IS NULL AND \"uniforme_movimentos\".\"excecao_por\" IS NULL) OR (\"uniforme_movimentos\".\"tipo\" = 'entregue' AND \"uniforme_movimentos\".\"excecao_por\" IS NOT NULL AND \"uniforme_movimentos\".\"excecao_motivo\" IS NOT NULL AND char_length(\"uniforme_movimentos\".\"excecao_motivo\") BETWEEN 10 AND 500)"
         },
         "uniforme_movimentos_termo_check": {
           "name": "uniforme_movimentos_termo_check",

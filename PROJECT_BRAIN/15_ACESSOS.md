@@ -111,8 +111,10 @@ Líder, DP, Direção). Marco mandou fazer o bloco 02 seguindo o recomendado; de
   saúde incluída; **Diretor Geral** passa a vir **sem saúde**. Valem só para cargos criados pelos sugeridos daqui em diante; cargo já
   gravado não muda.
 - **Ficou para depois:** perfil **Colaborador** (a própria pasta) depende de login do colaborador, que não existe; o Líder ver **só a
-  equipe dele** depende do vínculo líder ↔ setor (hoje vê todos, sem saúde); `dp_ocorrencias_confirmar` e `dp_ponto_aprovar` entram
-  com os blocos 08 e 10.
+  equipe dele** depende do vínculo líder ↔ setor (hoje vê todos, sem saúde); `dp_ponto_aprovar` entra com o bloco 10.
+  `dp_ocorrencias_confirmar` entrou em 08/12/2026 (bloco 08b) como **"Formalizar suspensão e justa causa (DP)"**: decisão do Marco,
+  "sempre é o DP". Entrou em `SO_ADMINISTRADOR_ANTES` (conta antiga sem cargo não herda) e saiu do Diretor Geral sugerido; o cargo
+  sugerido DP continua com tudo de pessoas. Cargo já gravado não muda.
 - ~~Não há tela para dar a permissão de saúde a quem não é administrador.~~ **Resolvido em 08/12/2026 (decisão do Marco, entre
   três opções: conta da pessoa, Acesso por Tela ou ligar no cargo DP):** a permissão se dá **na conta da pessoa**, em Configurações ›
   Usuários › Pessoas com Acesso › editar, grupo "Dado de saúde" (Não vê · Vê). Grava como **ajuste da pessoa** (`PUT /api/usuarios/:id/acessos`,

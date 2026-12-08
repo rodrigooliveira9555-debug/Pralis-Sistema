@@ -56,7 +56,7 @@ O documento já está no servidor, então a migration copia de lá para a tabela
 A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O Mapa e o Relatório (9 e 10) leem os pedidos e as ordens, então só migram depois que esses dados estiverem na tabela.
 
 ## Andamento
-- **Entrega 1, MER - Parâmetros de Custo (08/12/2026; ramo `feat/react-parametros-custo`, migration 0049, SQL aprovado pelo Zé):**
+- **Entrega 1, MER - Parâmetros de Custo (08/12/2026; ramo `feat/react-parametros-custo`, migration 0052, SQL aprovado pelo Zé):**
   - tela `/novo/parametros-custo`;
   - tabela `producao_parametros_custo`, uma linha por empresa, que na primeira leitura copia uma vez de `cicluz-producao-v1 › parametros`;
   - quem vê: quem vê produtos ou a produção; quem grava: quem edita produtos (Zé, 08/12);

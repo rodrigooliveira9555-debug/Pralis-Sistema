@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { producaoParametrosCusto } from "@cicluz/db/schema";
 import { banco } from "../banco/conexao.ts";
 
-// MER - Parâmetros de Custo (0049): o acesso ao banco da tabela producao_parametros_custo (uma linha por empresa).
+// MER - Parâmetros de Custo (0052): o acesso ao banco da tabela producao_parametros_custo (uma linha por empresa).
 export type LinhaParametrosCusto = typeof producaoParametrosCusto.$inferSelect;
 type Valores = { horasMes: string | null; encargosPct: string | null; precoKwh: string | null; precoGasKg: string | null };
 

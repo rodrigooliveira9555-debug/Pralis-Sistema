@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parametroDoDocumento } from "@cicluz/shared";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// MER - Parâmetros de Custo (migração para React, entrega 1; tabela 0049). Dados 100% fictícios.
+// MER - Parâmetros de Custo (migração para React, entrega 1; tabela 0052). Dados 100% fictícios.
 let app: FastifyInstance;
 beforeAll(async () => {
   app = await criarApp();

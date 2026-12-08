@@ -1,6 +1,6 @@
 /*
  * Parâmetros de custo (migração para React, entrega 1, 08/12/2026): a ÚNICA porta entre a Produção do site antigo e
- * /api/producao/parametros-custo (tabela 0049). Mesmo padrão de producao/fichas-api.js.
+ * /api/producao/parametros-custo (tabela 0052). Mesmo padrão de producao/fichas-api.js.
  *
  * - A tela é a nova (React, /novo/parametros-custo). Aqui é só leitura: o custo da ficha técnica (servico.custoDaFicha) usa estes números.
  * - Cópia guardada no aparelho em cicluz-parametros-custo-v1 (localStorage, NÃO sincronizado): { em, empresaId, parametros }.

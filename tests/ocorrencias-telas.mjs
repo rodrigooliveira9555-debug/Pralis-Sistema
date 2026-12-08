@@ -1,0 +1,215 @@
+// Ocorrências no servidor (DP bloco 08a; SQL aprovado pelo Marco em 08/12/2026). A API é FINGIDA, com o contrato de
+// servidor/shared/src/dp/ocorrencias.ts (banco em servidor/tests/integracao/dp-ocorrencias.test.ts). Confere: o que estava no navegador
+// (cicluz-ocorrencias-v1) vai uma vez ao servidor e a chave local some (o áudio continua ligado à ocorrência no aparelho); a ocorrência
+// nova vai ao servidor com o código do tipo e da situação e os dados médicos; nada mais é gravado no navegador; as regras da tela são as
+// do servidor (suspensão até 30 dias); não há Excluir, só Cancelar (que vai ao servidor); quem não vê saúde não vê nem manda dado
+// médico; 4 larguras e sem erro de JavaScript. Dados fictícios.
+// Uso: node tests/ocorrencias-telas.mjs
+import { abrirNavegador } from './navegador.mjs';
+import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
+
+const HOJE = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const colaboradores = [{
+  id: 'c1', nome: 'Ana Teste', situacao: 'ativo', turno: 'Manhã', versao: 1, criadoEm: '2026-10-01T10:00:00Z', posto: null,
+  contato: { cpfMascarado: '•••.982.247-••', whatsapp: '32999990001', email: null, nascimento: '1990-05-10' },
+  cpf: '52998224725', admissao: { periodoTeste: null, completoEm: '2026-10-10T10:00:00Z', ativadoEm: '2026-10-11T10:00:00Z', desligamento: null },
+}];
+// O que ficou no aparelho antes do 08a: uma falta com histórico e áudio, e uma sem tipo conhecido (fica de fora).
+const LOCAL = { version: 1, records: [
+  { id: 'loc1', date: '2026-11-03', days: 1, collaboratorId: 'c1', collaboratorName: 'Ana Teste', type: 'FALTA INJUSTIFICADA', status: 'Não justificada', communicated: 'NÃO', reason: 'Ônibus quebrou', note: '', decisions: [{ at: '2026-11-03T12:00:00.000Z', by: 'Rodrigo', from: '', to: 'Pendente' }, { at: '2026-11-04T12:00:00.000Z', by: 'Rodrigo', from: 'Pendente', to: 'Não justificada' }], audio: { id: 'aud-1', seconds: 5 }, createdAt: '2026-11-03T12:00:00.000Z', updatedAt: '2026-11-04T12:00:00.000Z' },
+  { id: 'loc2', date: '2026-11-05', collaboratorId: 'c1', type: 'TIPO ANTIGO', status: 'Pendente', communicated: 'SIM' },
+] };
+
+const pedidos = [];
+let proximo = 1;
+const srv = [];
+let saude = true;
+const semMedico = (o) => (saude ? o : (({ dadosMedicos, ...resto }) => resto)(o));
+const estado = () => ({ podeEditar: true, podeVerSaude: saude, ocorrencias: srv.map(semMedico) });
+const agora = () => new Date().toISOString();
+function gravada(id, c, historico) {
+  return { id, colaboradorId: c.colaboradorId, tipo: c.tipo, data: c.data, dias: c.dias, matrizLinhaId: c.matrizLinhaId, matrizCategoriaId: c.matrizCategoriaId, matrizSubcategoriaId: c.matrizSubcategoriaId, categoriaNome: c.categoriaNome, subcategoriaNome: c.subcategoriaNome, documentoNome: c.documentoNome, situacao: c.situacao, comunicado: c.comunicado, motivo: c.motivo, observacao: c.observacao, temDadosMedicos: !!c.dadosMedicos, dadosMedicos: c.dadosMedicos ?? null, historico, versao: 1, criadoEm: agora(), atualizadoEm: agora() };
+}
+function atender(metodo, url, corpo) {
+  const p = url.pathname.replace('/api/dp/ocorrencias', '').split('/').filter(Boolean);
+  if (metodo !== 'GET') pedidos.push({ metodo, caminho: url.pathname, corpo });
+  if (metodo === 'GET' && !p.length) return [200, { ok: true, data: estado() }];
+  if (p[0] === 'importacao') {
+    for (const o of corpo.ocorrencias) srv.push(gravada(o.id, o, o.historico));
+    return [200, { ok: true, data: { ...estado(), recebidos: corpo.ocorrencias.length, jaExistiam: 0, semColaborador: 0, recusados: 0 } }];
+  }
+  if (metodo === 'POST' && !p.length) {
+    const id = 'o' + proximo++;
+    srv.push(gravada(id, corpo, [{ de: null, para: corpo.situacao, por: 'Marco', em: agora() }]));
+    return [201, { ok: true, data: { ...estado(), id } }];
+  }
+  if (metodo === 'PUT' && p.length === 1) {
+    const atual = srv.find((x) => x.id === p[0]);
+    const mantido = atual.dadosMedicos;
+    Object.assign(atual, gravada(atual.id, corpo, atual.historico), { versao: atual.versao + 1 });
+    if (!('dadosMedicos' in corpo)) Object.assign(atual, { dadosMedicos: mantido, temDadosMedicos: !!mantido });
+    return [200, { ok: true, data: { ...estado(), id: atual.id } }];
+  }
+  if (p[1] === 'cancelar') {
+    const atual = srv.find((x) => x.id === p[0]);
+    atual.historico = [...atual.historico, { de: atual.situacao, para: 'cancelado', por: 'Marco', em: agora() }];
+    Object.assign(atual, { situacao: 'cancelado', versao: atual.versao + 1 });
+    return [200, { ok: true, data: estado() }];
+  }
+  return [404, { title: 'Rota não fingida.', status: 404, code: 'NOT_FOUND' }];
+}
+const ultimo = (trecho) => [...pedidos].reverse().find((x) => x.caminho.includes(trecho));
+
+let falhas = 0;
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'ok  ' : 'FALHOU'} ${msg}`);
+  if (!cond) falhas++;
+};
+
+const navegador = await abrirNavegador();
+const site = await iniciar();
+const erros = [];
+async function abrir(semente) {
+  const ctx = await navegador.newContext({ viewport: { width: 1024, height: 900 } });
+  await ctx.addInitScript(([sessao, local]) => {
+    sessionStorage.setItem('cicluz-sync-aba', sessao);
+    if (local && !sessionStorage.getItem('semeado')) { localStorage.setItem('cicluz-ocorrencias-v1', local); sessionStorage.setItem('semeado', '1'); }
+  }, [JSON.stringify(SESSAO_LOCAL), semente ? JSON.stringify(semente) : null]);
+  const s = await ctx.newPage();
+  s.on('pageerror', (e) => erros.push(e.message));
+  await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
+  await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  await s.route('**/api/dp/postos', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } } }) }));
+  await s.route('**/api/dp/colaboradores', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: saude, colaboradores } }) }));
+  await s.route(/\/api\/dp\/ocorrencias/, async (r) => {
+    const req = r.request();
+    const [status, corpo] = atender(req.method(), new URL(req.url()), req.postDataJSON() ?? {});
+    await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+  });
+  await s.goto(site.url, { waitUntil: 'load' });
+  await s.waitForFunction(() => window.CicluzPeople.get().people.some((x) => x.name === 'Ana Teste'));
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showOccurrences(); });
+  await s.waitForFunction(() => window.CicluzOccurrences.list().length > 0 || document.querySelector('#occurrences-view .profiles-note')?.textContent.includes('Nenhuma'));
+  return { ctx, s };
+}
+const janela = (s) => s.locator('dialog[open]').last();
+async function preencher(s, { tipo, dias, comunicado }) {
+  await s.evaluate(() => window.CicluzOccurrences.show({ collaboratorId: 'c1' }));
+  const j = janela(s);
+  await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption(tipo);
+  // Categoria e subcategoria da matriz (DES - Tipos de Ocorrência): a primeira cadastrada para o tipo.
+  for (const campo of ['Categoria', 'Subcategoria']) {
+    const sel = j.getByLabel(campo, { exact: true });
+    if (await sel.count() && await sel.isVisible()) {
+      const valor = await sel.evaluate((n) => [...n.options].find((o) => o.value)?.value || '');
+      if (valor) await sel.selectOption(valor);
+    }
+  }
+  if (dias !== undefined) await j.getByLabel('Quantidade de dias', { exact: true }).fill(String(dias));
+  await j.getByLabel('Foi comunicado?', { exact: true }).selectOption(comunicado);
+  return j;
+}
+
+try {
+  // 1. Transferência do aparelho: uma vez, e a chave local some
+  const { ctx, s } = await abrir(LOCAL);
+  const tela = s.locator('#occurrences-view');
+  await tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first().waitFor();
+  const imp = ultimo('/importacao')?.corpo;
+  const o1 = imp?.ocorrencias[0];
+  ok(imp?.ocorrencias.length === 1 && o1.id === 'loc1' && o1.tipo === 'falta_injustificada' && o1.situacao === 'nao_justificada' && o1.comunicado === false, 'a ocorrência do aparelho vai ao servidor com os códigos (a sem tipo conhecido fica de fora)');
+  ok(o1?.historico.length === 2 && o1.historico[1].de === 'pendente' && o1.historico[1].para === 'nao_justificada' && o1.historico[1].por === 'Rodrigo', 'o histórico de decisões vai junto');
+  const local = await s.evaluate(() => ({ chave: localStorage.getItem('cicluz-ocorrencias-v1'), reserva: JSON.parse(localStorage.getItem('cicluz-ocorrencias-v1-nao-transferidas') || '{"records":[]}'), audio: JSON.parse(localStorage.getItem('cicluz-ocorrencias-audio-v1') || '{}') }));
+  ok(local.chave === null, 'depois da transferência a chave local some');
+  ok(local.reserva.records.length === 1 && local.reserva.records[0].id === 'loc2', 'a que não entrou fica na cópia de segurança do navegador (nunca some)');
+  ok(local.audio.loc1?.id === 'aud-1', 'o áudio continua ligado à ocorrência neste aparelho');
+  ok(/transferidas ao servidor: 1\./.test(await tela.locator('[role=status]', { hasText: 'transferidas ao servidor' }).innerText()), 'o sucesso da transferência é um aviso de status');
+  ok(/^1 ocorrência do navegador não entrou no servidor.*cópia de segurança/.test(await tela.locator('[role=alert]', { hasText: 'não entrou' }).innerText()), 'o que ficou de fora é avisado como alerta, com o que fazer');
+  const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first();
+  ok(/Não justificada/.test(await linhaLoc.innerText()) && /Ana Teste/.test(await linhaLoc.innerText()), 'a lista mostra o rótulo da situação e o nome da pessoa');
+
+  // 2. Nova falta justificada com dados médicos: vai ao servidor; nada no navegador
+  let j = await preencher(s, { tipo: 'FALTA JUSTIFICADA', dias: 2, comunicado: 'SIM' });
+  await j.getByLabel('CID Nº', { exact: true }).fill('J11');
+  await j.getByLabel('CRM', { exact: true }).fill('12345-mg');
+  await j.getByLabel('Clínica / Posto / Hospital', { exact: true }).fill('UPA Centro');
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await s.getByText(/Ocorrência salva: FALTA JUSTIFICADA · Ana Teste/).first().waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error('não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+  });
+  const post = ultimo('/api/dp/ocorrencias')?.corpo;
+  ok(post?.tipo === 'falta_justificada' && post.situacao === 'pendente' && post.dias === 2 && post.comunicado === true && post.versao === null, 'a ocorrência nova vai com tipo, situação, dias e comunicado ' + JSON.stringify(post && { tipo: post.tipo, situacao: post.situacao }));
+  ok(post?.dadosMedicos?.cid === 'J11' && post.dadosMedicos.crm === '12345-MG' && post.dadosMedicos.clinica === 'UPA Centro' && post.dadosMedicos.medico === null, 'os dados médicos vão ao servidor (quem vê saúde)');
+  ok(await s.evaluate(() => localStorage.getItem('cicluz-ocorrencias-v1')) === null, 'nada é gravado no navegador');
+
+  // 3. As regras da tela são as do servidor: suspensão até 30 dias, sem pedido ao servidor
+  const antes = pedidos.length;
+  j = await preencher(s, { tipo: 'SUSPENSÃO', dias: 31, comunicado: 'SIM' });
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await j.getByText(/A suspensão não pode passar de 30 dias consecutivos/).first().waitFor();
+  ok(pedidos.length === antes, 'suspensão de 31 dias não sai do aparelho');
+  // Formalizar suspensão é do DP: sem a permissão (podeFormalizar falso no servidor fingido), a tela recusa antes de enviar.
+  await j.getByLabel('Quantidade de dias', { exact: true }).fill('2');
+  await j.getByLabel(/^Status da ocorrência/).selectOption({ label: 'Aprovado para formalização' });
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  ok(await j.getByText(/da formalização em diante, são do DP/).first().waitFor({ timeout: 3000 }).then(() => true, () => false) && pedidos.length === antes, 'formalizar suspensão sem a permissão do DP é recusado na tela');
+  for (const largura of [390, 768, 1024, 1440]) {
+    await s.setViewportSize({ width: largura, height: 800 });
+    const sobra = await j.evaluate((d) => d.scrollWidth - d.clientWidth);
+    const pagina = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(sobra <= 0 && pagina <= 0, `${largura}px: a janela da ocorrência sem rolagem para o lado (${sobra}/${pagina})`);
+  }
+  await s.setViewportSize({ width: 1024, height: 900 });
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+
+  // 4. Sem Excluir; Cancelar vai ao servidor e a ocorrência fica no histórico
+  ok(await tela.getByRole('button', { name: 'Excluir ocorrência' }).count() === 0, 'não há botão Excluir (a ocorrência não se apaga)');
+  await linhaLoc.getByRole('button', { name: 'Cancelar ocorrência' }).click();
+  await janela(s).getByRole('button', { name: 'Confirmar cancelamento' }).click();
+  await s.getByText('Ocorrência cancelada.').first().waitFor();
+  ok(!!ultimo('/loc1/cancelar') && ultimo('/loc1/cancelar').corpo.versao === 1, 'cancelar vai ao servidor com a versão');
+  ok(/Cancelada/.test(await tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first().innerText()), 'a cancelada continua na lista');
+  for (const largura of [390, 768, 1024, 1440]) {
+    await s.setViewportSize({ width: largura, height: 800 });
+    const pagina = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(pagina <= 0, `${largura}px: a lista sem rolagem da página para o lado (${pagina})`);
+  }
+  // 5. Quem não vê saúde: não vê os campos médicos, vê o aviso, e editar não manda dado médico (o servidor mantém). Mesmo navegador
+  // (a matriz de categorias é a mesma; no site ela sincroniza entre aparelhos).
+  saude = false;
+  await s.reload({ waitUntil: 'load' });
+  await s.waitForFunction(() => window.CicluzPeople.get().people.some((x) => x.name === 'Ana Teste'));
+  // A ficha do colaborador, aberta antes da tela de ocorrências, mostra as ocorrências quando o servidor responde.
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showCollaborators({ personId: 'c1' }); });
+  ok(await s.locator('#collaborators-view, .view.show').getByText(/Ocorrência FALTA JUSTIFICADA de/).first().waitFor({ timeout: 5000 }).then(() => true, () => false), 'a ficha do colaborador mostra as ocorrências sem abrir a tela delas');
+  await s.evaluate(() => window.showOccurrences());
+  await s.waitForFunction(() => window.CicluzOccurrences.list().length > 1);
+  const b = { s, ctx };
+  const tela2 = b.s.locator('#occurrences-view');
+  const linhaJ = tela2.locator('tbody tr', { hasText: 'FALTA JUSTIFICADA' }).first();
+  await linhaJ.waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error('lista depois de recarregar: ' + JSON.stringify(await b.s.evaluate(() => ({ visivel: document.getElementById('occurrences-view').classList.contains('show'), linhas: [...document.querySelectorAll('#occurrences-view tbody tr')].map((t) => t.innerText.slice(0, 80)), nota: document.querySelector('#occurrences-view [role=alert]')?.textContent }))));
+  });
+  await linhaJ.getByRole('button', { name: 'Editar ocorrência' }).click();
+  const j2 = janela(b.s);
+  ok(await j2.getByLabel('CID Nº', { exact: true }).isHidden(), 'sem "Dado de saúde", os campos médicos ficam escondidos');
+  ok(await j2.getByText(/só quem edita pessoas e tem “Dado de saúde” liberado na conta vê e preenche/).isVisible(), 'e a tela explica por quê');
+  await j2.getByLabel('Quantidade de dias', { exact: true }).fill('3');
+  await j2.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await b.s.getByText(/Ocorrência atualizada: FALTA JUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error('não salvou: ' + (await j2.locator('.profiles-error').allInnerTexts()).join(' | '));
+  });
+  const put = ultimo('/api/dp/ocorrencias/o1')?.corpo;
+  ok(put && put.dias === 3 && !('dadosMedicos' in put) && put.versao === 1, 'editar sem "Dado de saúde" não manda dado médico ' + JSON.stringify(put && { dias: put.dias, versao: put.versao }));
+  ok(srv.find((x) => x.id === 'o1').dadosMedicos?.cid === 'J11', 'e o dado médico gravado continua lá');
+  await b.ctx.close();
+
+  ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
+} finally {
+  await navegador.close();
+  site.servidor.close();
+}
+
+console.log(falhas ? `\n${falhas} falha(s).` : '\nTudo certo.');
+process.exit(falhas ? 1 : 0);

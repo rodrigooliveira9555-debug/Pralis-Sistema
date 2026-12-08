@@ -13,7 +13,7 @@ import { Tela } from "../moldura/Tela";
 import { Secao } from "./produto/Partes";
 
 // MER - Parâmetros de Custo (migração para React, entrega 1, 08/12/2026): os números das fórmulas C1–C5, agora na tabela do servidor
-// (0049). Vazio = não preenchido: a ficha mostra o custo parcial e o que falta (nada é inventado).
+// (0052). Vazio = não preenchido: a ficha mostra o custo parcial e o que falta (nada é inventado).
 type Textos = Record<ChaveParametroCusto, string>;
 type Estado =
   | { situacao: "carregando" }

@@ -72,7 +72,7 @@
   registrar('estoques-horario', telaNova('/novo/estoques-horario'));
   // P-76: o estoque de horário no dia a dia (tela nova, dados em tabela, 0045).
   registrar('estoque-horario-dia', telaNova('/novo/estoque-horario-dia'));
-  // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0049); migração para React, entrega 1 (08/12/2026).
+  // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0052); migração para React, entrega 1 (08/12/2026).
   registrar('custos', telaNova('/novo/parametros-custo'));
   function abrir(nome, ...args) {
     const t = telas[nome];

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ChavePermissao } from "./acessos.ts";
 import { PERMISSAO_EDITAR_PRODUTOS, PERMISSAO_VER_PRODUTOS } from "./produtos.ts";
 
-// MER - Parâmetros de Custo (migração para React, entrega 1; tabela producao_parametros_custo, 0049). Os números que as fórmulas C1–C5
+// MER - Parâmetros de Custo (migração para React, entrega 1; tabela producao_parametros_custo, 0052). Os números que as fórmulas C1–C5
 // usam (aprovadas pelo Zé em 05/11/2026). Vazio = não preenchido: o custo da ficha sai parcial e diz o que falta (sem valor inventado).
 // Quem vê: quem vê produtos ou a produção. Quem grava: quem edita produtos, como a Ficha do Produto e a Produção do Produto
 // (aprovado pelo Zé em 08/12/2026; antes, no documento da Produção, qualquer conta ativa gravava).
