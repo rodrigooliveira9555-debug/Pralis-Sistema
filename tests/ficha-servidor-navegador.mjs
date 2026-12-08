@@ -75,7 +75,13 @@ try {
   ok(await p.getByText('Diga se o produto é final ou base').isVisible(), 'avançar vazio: aviso do final ou base');
   await p.getByLabel('Qual o nome do produto?').fill('Pão de sal 50');
   ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'Pão de sal ', 'o número digitado no nome não entra');
-  ok(await p.getByText('Peso e unidade de medida vêm na pergunta seguinte.').isVisible(), 'aviso de RN03 embaixo do nome');
+  ok(await p.getByText('Sem número e sem unidade de medida no nome: peso e unidade vêm na pergunta seguinte.').isVisible(), 'aviso de RN03 embaixo do nome');
+  // RN03 ampliada: a unidade de medida sai quando a palavra termina (por extenso ou abreviada).
+  await p.getByLabel('Qual o nome do produto?').fill('Pão de sal kg ');
+  ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'Pão de sal ', 'a unidade de medida digitada no nome não entra (kg)');
+  await p.getByLabel('Qual o nome do produto?').fill('Pão de sal quilo');
+  await p.getByLabel('Marca').click();
+  ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'Pão de sal', 'ao sair do campo, a unidade por extenso no fim também sai (quilo)');
   ok((await p.getByLabel('Marca').inputValue()).length > 0, 'marca vem preenchida com a da empresa');
   await p.getByText('Produto final', { exact: true }).click();
   await semRolagemLateral('etapa A');

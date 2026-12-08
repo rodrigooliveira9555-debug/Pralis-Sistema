@@ -219,6 +219,66 @@ export function origemPeloGrupo(
 }
 /** RN03: o nome do produto não leva número (peso e unidade vêm na pergunta seguinte). */
 export const nomeTemNumero = (nome: string) => /\d/.test(nome);
+
+/**
+ * RN03 ampliada (pedido do Zé, 08/12/2026): o nome também não leva unidade de medida, por extenso nem abreviada. Lista das variações,
+ * sem acento e em minúsculas (a conferência tira acento, maiúscula e pontuação: "KG.", "Kg", "kgs", "quilos" e "Grs" caem todos).
+ * Só a palavra inteira conta ("Leite" não é "l"; "Milho" não é "mi"). Fora da lista, de propósito:
+ * - número por extenso ("Três Leites", "Mil Folhas" são nomes de produto);
+ * - embalagem (caixa, pacote, fardo, galão: é outra pergunta, e aparece em nome de produto, como "Caixa conjugada");
+ * - letra solta "m" e "u" ("M&M'S" viraria m + m + s).
+ */
+export const UNIDADES_PROIBIDAS_NO_NOME: readonly string[] = [
+  // quilo
+  "k", "kg", "kgs", "kgr", "kilo", "kilos", "quilo", "quilos", "kilograma", "kilogramas", "quilograma", "quilogramas",
+  // grama e miligrama
+  "g", "gr", "grs", "grm", "grms", "gm", "gms", "grama", "gramas", "mg", "mgs", "miligrama", "miligramas",
+  // tonelada
+  "ton", "tons", "tonelada", "toneladas",
+  // litro, mililitro, centilitro, decilitro
+  "l", "lt", "lts", "ltr", "ltrs", "litro", "litros", "ml", "mls", "mililitro", "mililitros", "cl", "centilitro", "centilitros",
+  "dl", "decilitro", "decilitros", "cc",
+  // unidade
+  "un", "und", "unds", "unid", "unids", "unidade", "unidades",
+  // dúzia e milheiro
+  "dz", "dzs", "duzia", "duzias", "mi", "milheiro", "milheiros",
+  // comprimento
+  "mt", "mts", "metro", "metros", "cm", "cms", "centimetro", "centimetros", "mm", "milimetro", "milimetros",
+  // medidas importadas
+  "oz", "onca", "oncas", "lb", "lbs", "libra", "libras"
+];
+const PROIBIDAS = new Set(UNIDADES_PROIBIDAS_NO_NOME);
+const semAcentoMinusculo = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** As unidades de medida que aparecem no nome (palavras inteiras). */
+export function unidadesNoNome(nome: string): string[] {
+  return semAcentoMinusculo(nome).split(/[^a-z]+/).filter((p) => PROIBIDAS.has(p));
+}
+/** O nome está fora da RN03: tem número ou unidade de medida. */
+export const nomeForaDaRegra = (nome: string) => nomeTemNumero(nome) || unidadesNoNome(nome).length > 0;
+export const AVISO_NOME_SEM_MEDIDA = "Sem número e sem unidade de medida no nome: peso e unidade vêm na pergunta seguinte.";
+/**
+ * Enquanto a pessoa digita: o número sai na hora; a unidade de medida sai quando a palavra termina (veio espaço ou pontuação depois).
+ * `final` (ao sair do campo e ao salvar) tira também a última palavra. Espaços repetidos viram um.
+ */
+export function limparNomeDoProduto(texto: string, final = false): { nome: string; tirou: boolean } {
+  const semNumero = texto.replace(/\d+/g, "");
+  // Palavras e o que vem entre elas; a última palavra só conta se o texto terminar depois dela (ou se for o final).
+  const partes = semNumero.split(/([^A-Za-zÀ-ÿ]+)/);
+  let tirouMedida = false;
+  const saida = partes.map((parte, i) => {
+    if (i % 2 === 1 || !parte) return parte;
+    const ultima = i === partes.length - 1;
+    if ((final || !ultima) && PROIBIDAS.has(semAcentoMinusculo(parte))) {
+      tirouMedida = true;
+      return "";
+    }
+    return parte;
+  });
+  let nome = saida.join("").replace(/\s{2,}/g, " ");
+  if (final) nome = nome.trim();
+  else nome = nome.replace(/^\s+/, "");
+  return { nome, tirou: tirouMedida || semNumero !== texto };
+}
 export type PaginaProdutos = {
   itens: ProdutoResposta[];
   total: number;

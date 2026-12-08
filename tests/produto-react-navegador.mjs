@@ -106,7 +106,12 @@ const SEMENTE = await sementeComOutrosIds();
   await p.locator('img.foto-previa').waitFor();
   await campo(p, 'Código de barras').fill('7899999000011');
   await campo(p, 'Marca').fill('Marca Teste');
-  await campo(p, 'Nome do produto *').fill('Biscoito Integral');
+  // RN03 (pedido do Zé, 08/12/2026): número e unidade de medida não entram no nome.
+  await campo(p, 'Nome do produto *').fill('Biscoito 200g Integral');
+  ok(await campo(p, 'Nome do produto *').inputValue() === 'Biscoito Integral', 'Nome: o número e a unidade de medida (200g) não entram');
+  await campo(p, 'Nome do produto *').fill('Biscoito Integral gramas');
+  await campo(p, 'Marca').click();
+  ok(await campo(p, 'Nome do produto *').inputValue() === 'Biscoito Integral', 'Nome: a unidade por extenso no fim sai ao sair do campo (gramas)');
   await compraEmCaixa(p, 12);
   await campo(p, 'Cada unidade tem quanto?').fill('200');
   await campo(p, 'Em quê? *').selectOption('G');

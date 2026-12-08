@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   arredondarAoPedido,
-  AVISO_NOME_COM_NUMERO,
+  AVISO_NOME_SEM_MEDIDA,
   ciclosDoPedido,
   conferirQuantidade,
   fichaEtapa1Schema,
@@ -35,7 +35,7 @@ describe("Etapa 1: identidade e pedido", () => {
   it("nome com número é recusado com o aviso de RN03", () => {
     const r = fichaEtapa1Schema.safeParse({ ...base, nome: "Pão de sal 50g" });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0]?.message).toBe(AVISO_NOME_COM_NUMERO);
+    expect(r.error?.issues[0]?.message).toBe(AVISO_NOME_SEM_MEDIDA);
   });
 
   it("E1.04: a foto que o produto já tem (endereço do app de produtos) é aceita; só imagem ou endereço web", () => {

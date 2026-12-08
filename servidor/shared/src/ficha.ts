@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { conferirQuantidade } from "./ficha-regras.ts";
-import { nomeTemNumero } from "./produtos.ts";
+import { AVISO_NOME_SEM_MEDIDA, nomeForaDaRegra } from "./produtos.ts";
 
 // Ficha do Produto de Produção — Etapa 1 (Identidade e Como se pede). Documento do Rodrigo de 02/12/2026, seção 8.1, com as
 // respostas às 12 dúvidas (PROJECT_BRAIN/11, P-72). Regras puras usadas pela API e pela tela (React), num lugar só.
@@ -16,7 +16,6 @@ export type ModeloPedido = (typeof MODELOS_PEDIDO)[number];
 export const MODOS_ESTOQUE = ["automatico", "semiautomatico", "manual"] as const;
 export type ModoEstoque = (typeof MODOS_ESTOQUE)[number];
 
-export const AVISO_NOME_COM_NUMERO = "Peso e unidade de medida vêm na pergunta seguinte."; // RN03 / E1.02
 export const AVISO_FICHA_INCOMPLETA = "Para ser mais eficiente, dependemos da conclusão da ficha completa"; // RN11 / E1.34
 
 const texto = (max: number) => z.string().trim().max(max);
@@ -30,7 +29,7 @@ export const fichaEtapa1Schema = z
   .object({
     // Bloco A — Identidade
     ativo: z.boolean().default(true), // E1.01
-    nome: texto(200).min(1, "Informe o nome do produto").refine((n) => !nomeTemNumero(n), AVISO_NOME_COM_NUMERO), // E1.02
+    nome: texto(200).min(1, "Informe o nome do produto").refine((n) => !nomeForaDaRegra(n), AVISO_NOME_SEM_MEDIDA), // E1.02 / RN03: sem número nem unidade de medida
     marca: texto(120).nullable().default(null), // E1.03 (vem com a da empresa; editável)
     foto: z
       .string()
