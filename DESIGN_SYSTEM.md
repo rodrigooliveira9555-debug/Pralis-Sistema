@@ -428,6 +428,10 @@ e sombra suave, sem contorno, olhos grandes, acenando; a cabeça fica no mesmo l
 dois. As classes `boneco-lis` e `lis-*` valem para as duas figuras (`boneco-mulher` / `boneco-homem` separam). **Boné liso** (sem gomos
 nem costuras), copa marrom em degradê, botão laranja, logo e aba laranja curva. O número do crachá liga-se a ele por um fio tracejado
 (`.boneco-fio`, na cor do estado).
+**Uma peça para cada grupo** (08/12/2026, Marco): o boneco veste o que o cargo usa — touca de produção (branca, franzida, com trama de
+rede), camisa da gerência (marrom), da supervisão (laranja) e as 3 da produção (branca, azul-clara e verde-clara, a do dia), calça social
+(grafite) e xadrez (preto e branco). **Cores de exemplo** (`VARIANTES`), avisadas embaixo da figura em `.boneco-exemplo` (texto cinza
+12 px); a Loja (creme, preta, boné) não tem aviso.
 A barra do % tem a parte cheia (já com o colaborador) e a listrada (com esta entrega). **Movimento**, com duas curvas no próprio painel:
 `--boneco-sai` `cubic-bezier(.2,.8,.2,1)` para o que chega e `--boneco-mola` `cubic-bezier(.34,1.56,.64,1)` para o que pula.
 | Momento | Movimento | Duração |

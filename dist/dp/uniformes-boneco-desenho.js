@@ -15,6 +15,45 @@
   };
   const ZONAS = ['cabeca', 'tronco', 'avental', 'pernas', 'pes', 'outros'];
 
+  /*
+   * Uma peça para cada grupo do catálogo (servidor/shared/src/dp/uniformes-cargo.ts): o boneco veste o que o cargo usa. A Loja é a do
+   * exemplo do Rodrigo (camisa creme, calça preta, boné). As outras têm cores de EXEMPLO (Marco, 08/12/2026: "desenha provisório") até
+   * chegar a foto de cada uniforme — trocar só aqui. Produção tem 3 camisas (uma por par de dias): o boneco veste a do dia de hoje.
+   */
+  const VARIANTES = {
+    camisa: {
+      gerencia: ['#4a2c20', '#2e170f'], supervisao: ['#e9943a', '#c26f1a'],
+      producao1: ['#fbfaf6', '#d8d8cf'], producao2: ['#d3e3f1', '#a3bdd4'], producao3: ['#d8eacf', '#a9c79c'],
+    },
+    calca: { social: ['#3b3e46', '#202227'], xadrez: ['#3a3a3c', '#f4f2ea'] },
+    touca: ['#fbfbf8', '#d6d6ce'],
+  };
+  const DIA_PRODUCAO = [null, 'producao1', 'producao2', 'producao3', 'producao1', 'producao2', 'producao3']; // domingo = 0
+  const limpo = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const CAMISA_DO_GRUPO = [['MISTA/GERENCIA', 'gerencia'], ['MISTA/SUPERVISAO', 'supervisao'], ['PRODUCAO/SEG + QUI', 'producao1'],
+    ['PRODUCAO/TER + SEX', 'producao2'], ['PRODUCAO/QUA + SAB', 'producao3']];
+  // zonas[z].pecas = grupos do cargo naquela parte do corpo ("PRODUÇÃO - CALÇA XADREZ") → o que desenhar.
+  function vestir(zonas, hoje) {
+    const grupos = (z) => (zonas[z] && zonas[z].pecas || []).map(limpo);
+    const cab = grupos('cabeca'), cam = grupos('tronco'), cal = grupos('pernas');
+    const camisas = cam.map((g) => (CAMISA_DO_GRUPO.find(([pre]) => g.startsWith(pre)) || [])[1] || null);
+    const doDia = DIA_PRODUCAO[(hoje || new Date()).getDay()];
+    return {
+      cabeca: cab.some((g) => g.includes('BONE')) ? 'bone' : cab.some((g) => g.includes('TOUCA')) ? 'touca' : 'bone',
+      camisa: camisas.includes(doDia) ? doDia : camisas.includes(null) ? null : camisas[0] || null,
+      doDia: camisas.filter((c) => c && c.startsWith('producao')).length > 1 && camisas.includes(doDia),
+      calca: cal.some((g) => g.includes('XADREZ')) ? 'xadrez' : cal.some((g) => g.includes('SOCIAL')) ? 'social' : null,
+    };
+  }
+  // true quando o boneco veste alguma peça com cor de exemplo (o painel avisa embaixo da figura).
+  const deExemplo = (v) => !!(v.camisa || v.calca || v.cabeca === 'touca');
+  const DIAS_DA_CAMISA = { producao1: 'SEG + QUI', producao2: 'TER + SEX', producao3: 'QUA + SÁB' };
+  // Texto embaixo da figura: por que esta camisa (a do dia) e que as cores são de exemplo. '' = nada a dizer.
+  const aviso = (v) => (v.doDia ? 'Camisa de hoje (' + DIAS_DA_CAMISA[v.camisa] + '). ' : '') + (deExemplo(v) ? 'Cores de exemplo até chegar a foto deste uniforme.' : '');
+  // Xadrez da calça de produção: quadradinhos preto e branco.
+  const xadrez = (id) => '<pattern id="' + id + 'xadrez" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="' + VARIANTES.calca.xadrez[1] + '"/>' +
+    '<rect width="6" height="6" fill="' + VARIANTES.calca.xadrez[0] + '"/><rect x="6" y="6" width="6" height="6" fill="' + VARIANTES.calca.xadrez[0] + '"/></pattern>';
+
   // Logo provisória: "pralis" com a folhinha no lugar do pingo do i (até chegar o arquivo da marca).
   const logo = (x, y, tam, cor, folha) =>
     '<g class="boneco-logo" transform="translate(' + x + ' ' + y + ') scale(' + tam + ')" aria-hidden="true">' +
@@ -25,8 +64,11 @@
    * Homem, medido para casar com a Lis: topo do cabelo em y≈18, sobrancelhas em y≈100, olhos em y≈124, queixo em y≈184, ombros em
    * y≈212, barra da camisa em y≈410, tênis em y≈826-860. Acena com a mão direita (a Lis apresenta com a dela).
    */
-  function homem(id) {
+  function homem(id, v) {
     const u = (n) => 'url(#' + id + n + ')';
+    const camisa = VARIANTES.camisa[v.camisa] || CORES.camisa, escura = v.camisa === 'gerencia';
+    const calca = v.calca === 'social' ? VARIANTES.calca.social : CORES.calca;
+    const pernaFill = v.calca === 'xadrez' ? u('xadrez') : u('calca');
     const g = (nome, cores, x2, y2) => '<linearGradient id="' + id + nome + '" x1="0" y1="0" x2="' + x2 + '" y2="' + y2 + '">' +
       cores.map((c, i) => '<stop offset="' + (i / (cores.length - 1)) + '" stop-color="' + c + '"/>').join('') + '</linearGradient>';
     const olho = (x) => '<ellipse cx="' + x + '" cy="124" rx="14" ry="16" fill="#fff"/>' +
@@ -34,7 +76,7 @@
       '<circle cx="' + (x + 5) + '" cy="121" r="3.4" fill="#fff"/><circle cx="' + (x - 3) + '" cy="131" r="1.5" fill="#fff" opacity=".8"/>' +
       '<path d="M' + (x - 15) + ' 121Q' + x + ' 104 ' + (x + 15) + ' 120" stroke="#2a1208" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
     const rosto = 'M92 96C92 52 120 34 150 34C180 34 208 52 208 96C208 132 200 158 182 172C170 181 160 185 150 185C140 185 130 181 118 172C100 158 92 132 92 96Z';
-    return '<defs>' + g('pele', CORES.pele.slice(0, 2), 1, 1) + g('camisa', CORES.camisa, 1, 1) + g('calca', CORES.calca, 1, 0) +
+    return '<defs>' + g('pele', CORES.pele.slice(0, 2), 1, 1) + g('camisa', camisa, 1, 1) + g('calca', calca, 1, 0) + xadrez(id) +
       g('tenis', CORES.tenis, 0, 1) + g('cabelo', CORES.cabelo, 0, 1) +
       '<radialGradient id="' + id + 'iris" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="' + CORES.olho[0] + '"/><stop offset="1" stop-color="' + CORES.olho[1] + '"/></radialGradient>' +
       '<radialGradient id="' + id + 'luz" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
@@ -55,7 +97,8 @@
       '<path d="M262 362L296 266Q300 254 312 258Q320 262 316 274L284 360Q276 372 262 362Z" fill="' + u('pele') + '"/>' +
       '<path d="M296 262Q290 238 302 226L306 214Q309 206 314 212L316 224L320 206Q323 198 328 204L328 222L334 210Q338 204 342 210L336 232L344 226Q350 224 348 232Q338 256 318 270Z" fill="' + CORES.pele[0] + '"/>' +
       // calça e tênis
-      '<path d="M94 404H153L149 520L140 828H102L97 600Q89 520 94 404Z" fill="' + u('calca') + '"/><path d="M147 404H208Q213 520 204 600L198 826H166L156 520Z" fill="' + u('calca') + '"/>' +
+      '<path d="M94 404H153L149 520L140 828H102L97 600Q89 520 94 404Z" fill="' + pernaFill + '"/><path d="M147 404H208Q213 520 204 600L198 826H166L156 520Z" fill="' + pernaFill + '"/>' +
+      (v.calca === 'xadrez' ? '<path d="M120 404L116 828M178 404L184 826" stroke="#000" stroke-opacity=".18" stroke-width="16" fill="none"/>' : '') +
       '<path d="M112 460Q108 620 116 810M186 460Q192 620 184 808" stroke="#fff" stroke-opacity=".05" stroke-width="9" fill="none" stroke-linecap="round"/>' +
       '<path d="M100 420Q112 436 124 428M200 420Q188 436 176 428" stroke="#000" stroke-opacity=".45" stroke-width="2" fill="none" stroke-linecap="round"/>' +
       '<path d="M104 640Q120 648 140 640M162 640Q180 648 198 638" stroke="#fff" stroke-opacity=".06" stroke-width="3" fill="none" stroke-linecap="round"/>' +
@@ -68,16 +111,16 @@
       '<path d="M100 214Q74 220 64 248L54 300Q74 312 94 306L102 262Z" fill="' + u('camisa') + '"/>' +
       '<path d="M200 214Q226 220 238 246L254 294Q234 306 214 300L204 262Z" fill="' + u('camisa') + '"/>' +
       '<path d="M54 300Q74 312 94 306M254 294Q234 306 214 300" stroke="' + CORES.gola + '" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-      '<path d="M100 236Q86 260 80 300M200 236Q216 258 226 296" stroke="' + CORES.camisa[1] + '" stroke-width="3" opacity=".7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M100 236Q86 260 80 300M200 236Q216 258 226 296" stroke="' + camisa[1] + '" stroke-width="3" opacity=".7" fill="none" stroke-linecap="round"/>' +
       '<path d="M100 216Q104 206 128 198L150 216L172 198Q196 206 200 216L206 300Q203 360 210 410Q150 422 90 410Q97 360 94 300Z" fill="' + u('camisa') + '"/>' +
-      '<path d="M108 306Q118 334 110 364M192 306Q184 334 190 364M118 396Q134 402 146 398" stroke="' + CORES.camisa[1] + '" stroke-width="2" opacity=".75" fill="none" stroke-linecap="round"/>' +
-      '<path d="M92 404Q150 418 208 404" stroke="' + CORES.camisa[1] + '" stroke-width="3" opacity=".6" fill="none"/>' +
-      '<path d="M190 230Q206 300 204 408Q196 412 186 413Q192 320 176 236Z" fill="' + CORES.camisa[1] + '" opacity=".55" filter="' + u('suave') + '"/>' +
+      '<path d="M108 306Q118 334 110 364M192 306Q184 334 190 364M118 396Q134 402 146 398" stroke="' + camisa[1] + '" stroke-width="2" opacity=".75" fill="none" stroke-linecap="round"/>' +
+      '<path d="M92 404Q150 418 208 404" stroke="' + camisa[1] + '" stroke-width="3" opacity=".6" fill="none"/>' +
+      '<path d="M190 230Q206 300 204 408Q196 412 186 413Q192 320 176 236Z" fill="' + camisa[1] + '" opacity=".55" filter="' + u('suave') + '"/>' +
       '<path d="M128 198L150 216L172 198L166 194L150 206L134 194Z" fill="' + CORES.gola + '"/>' +
-      '<path d="M128 198L150 232L140 196ZM172 198L150 232L160 196Z" fill="' + CORES.camisa[0] + '" stroke="' + CORES.camisa[1] + '" stroke-width="1.5" stroke-linejoin="round"/>' +
-      '<path d="M150 232V410" stroke="' + CORES.camisa[1] + '" stroke-width="2"/>' +
-      [256, 292, 328, 364].map((y) => '<circle cx="150" cy="' + y + '" r="3.2" fill="#fffaf0" stroke="' + CORES.camisa[1] + '" stroke-width="1.2"/>').join('') +
-      logo(164, 268, 1.05, CORES.marrom) +
+      '<path d="M128 198L150 232L140 196ZM172 198L150 232L160 196Z" fill="' + camisa[0] + '" stroke="' + camisa[1] + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M150 232V410" stroke="' + camisa[1] + '" stroke-width="2"/>' +
+      [256, 292, 328, 364].map((y) => '<circle cx="150" cy="' + y + '" r="3.2" fill="#fffaf0" stroke="' + camisa[1] + '" stroke-width="1.2"/>').join('') +
+      logo(164, 268, 1.05, escura ? '#fbefd8' : CORES.marrom, escura ? CORES.laranja : null) +
       // rosto: pele com luz, bochechas, olhos, sobrancelhas grossas, nariz e sorriso com dentes
       '<path d="' + rosto + '" fill="' + u('pele') + '"/><path d="' + rosto + '" fill="' + u('luz') + '"/>' +
       '<ellipse cx="110" cy="150" rx="11" ry="7" fill="#e9786a" opacity=".22"/><ellipse cx="190" cy="150" rx="11" ry="7" fill="#e9786a" opacity=".22"/>' +
@@ -147,6 +190,20 @@
       '<path d="M74 82.2Q150 91 226 82.2" stroke="#fff" stroke-width="1.4" stroke-opacity=".45" fill="none" stroke-linecap="round"/>' +
       '</g>';
   };
+  /*
+   * Touca de produção (exemplo): cobre o cabelo de cima, franzida, com o elástico na testa logo acima das sobrancelhas e uma trama
+   * leve de rede. Usa a classe lis-bone para cair na cabeça como o boné.
+   */
+  const touca = (id) => {
+    const [cor, sombra] = VARIANTES.touca, copa = 'M64 120C48 36 100 -2 150 -2C200 -2 252 36 236 120Q228 102 210 97Q150 86 90 97Q72 102 64 120Z';
+    return '<g class="lis-bone lis-touca"><defs><linearGradient id="' + id + 'touca" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="' + cor + '"/><stop offset="1" stop-color="' + sombra + '"/></linearGradient>' +
+      '<pattern id="' + id + 'rede" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r=".9" fill="' + sombra + '"/></pattern></defs>' +
+      '<path d="' + copa + '" fill="' + u2(id, 'touca') + '"/><path d="' + copa + '" fill="' + u2(id, 'rede') + '" opacity=".55"/>' +
+      '<path d="M96 40Q112 62 104 90M128 18Q136 50 128 86M172 18Q164 50 172 86M204 40Q188 62 196 90" stroke="' + sombra + '" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>' +
+      '<path d="M64 120Q72 102 90 97Q150 86 210 97Q228 102 236 120L233 128Q224 110 208 105Q150 95 92 105Q76 110 67 128Z" fill="' + sombra + '"/>' +
+      '<path d="M68 122Q76 104 91 100Q150 89 209 100Q224 104 232 122" stroke="#fff" stroke-width="1.5" stroke-opacity=".7" fill="none"/></g>';
+  };
+  const u2 = (id, n) => 'url(#' + id + n + ')';
   const avental = '<g class="lis-avental"><path d="M118 236L134 214M182 236L166 214" stroke="' + CORES.avental[1] + '" stroke-width="6" stroke-linecap="round"/>' +
     '<path d="M104 236H196L204 300L214 560Q150 578 86 560L96 300Z" fill="' + CORES.avental[0] + '"/>' +
     '<path d="M116 420H184V470Q150 480 116 470Z" fill="' + CORES.avental[1] + '" opacity=".6"/>' + logo(104, 350, 2.6, '#fbefd8', CORES.laranja) + '</g>';
@@ -154,7 +211,31 @@
     '<rect x="106" y="258" width="20" height="15" rx="2" fill="' + CORES.laranja + '" opacity=".8"/><path d="M106 282H126" stroke="' + CORES.marrom + '" stroke-width="2.5"/></g>';
 
   /*
-   * svg({ modelo: 'mulher'|'homem', zonas, titulo }) → texto do <svg>. zonas[nome] = { estado: 'completo'|'pendente'|'excedido'|'fora',
+   * Na arte da Lis a camisa (creme) e a calça (preta) vêm pintadas: para vestir outra peça, a área da roupa é separada pela cor
+   * (máscara: creme na camisa, escuro na calça, dentro do contorno da peça) e recebe a cor nova multiplicada pelo sombreado da arte.
+   */
+  const AREA_CAMISA = 'M84 204L150 214L216 204L284 284L246 332L216 302L218 428L82 428L86 306L64 338L26 296Z';
+  const AREA_CALCA = 'M74 404L220 402L274 842L216 848L152 502L148 850L94 850L72 600Z';
+  function tingir(id, nome, area, chave, sombra, tinta) {
+    const img = (filtro, extra) => '<image href="' + FIGURAS.mulher.arte + '" width="430" height="900" filter="url(#' + id + filtro + ')" aria-hidden="true"' + (extra || '') + '/>';
+    return '<defs><clipPath id="' + id + nome + 'c"><path d="' + area + '"/></clipPath>' +
+      '<filter id="' + id + nome + 'k" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="' + chave + '"/></filter>' +
+      '<filter id="' + id + nome + 's" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="' + sombra + '"/></filter>' +
+      '<mask id="' + id + nome + 'm" maskUnits="userSpaceOnUse" x="0" y="0" width="430" height="900"><g clip-path="url(#' + id + nome + 'c)">' + img(nome + 'k') + '</g></mask></defs>' +
+      '<g class="lis-tinta" mask="url(#' + id + nome + 'm)"><path d="' + area + '" fill="' + tinta + '"/>' + img(nome + 's', ' style="mix-blend-mode:multiply"') + '</g>';
+  }
+  // creme: 2·(10B + 5G − 10R − 0,8) (a pele e o cabelo dão negativo); escuro: 6·(0,32 − luminância).
+  const CHAVE_CREME = '-20 10 20 0 -1.6 -20 10 20 0 -1.6 -20 10 20 0 -1.6 0 0 0 1 0';
+  const CHAVE_ESCURO = '-1.8 -3.54 -.66 0 1.92 -1.8 -3.54 -.66 0 1.92 -1.8 -3.54 -.66 0 1.92 0 0 0 1 0';
+  const SOMBRA_CREME = '.333 .655 .122 0 0 .333 .655 .122 0 0 .333 .655 .122 0 0 0 0 0 1 0';
+  const SOMBRA_ESCURO = '.9 1.77 .33 0 .55 .9 1.77 .33 0 .55 .9 1.77 .33 0 .55 0 0 0 1 0';
+  const roupaDaLis = (id, v) =>
+    (v.camisa ? tingir(id, 'cam', AREA_CAMISA, CHAVE_CREME, SOMBRA_CREME, VARIANTES.camisa[v.camisa][0]) : '') +
+    (v.camisa === 'gerencia' ? logo(169, 267, 0.9, '#fbefd8', CORES.laranja) : '') +
+    (v.calca ? tingir(id, 'cal', AREA_CALCA, CHAVE_ESCURO, SOMBRA_ESCURO, v.calca === 'xadrez' ? 'url(#' + id + 'xadrez)' : VARIANTES.calca.social[0]) : '');
+
+  /*
+   * svg({ modelo: 'mulher'|'homem', zonas, titulo, hoje }) → texto do <svg>. zonas[nome] = { estado: 'completo'|'pendente'|'excedido'|'fora',
    * rotulo, marcador } ou ausente (parte do corpo sem peça do cargo: sem toque). Boné, avental e crachá só aparecem com zona.
    * As classes lis-* e boneco-lis valem para as duas figuras (respirar, boné que cai, festa).
    */
@@ -173,12 +254,13 @@
       if (!z) return '';
       return '<g class="boneco-zona lis-area is-' + z.estado + '" data-zona="' + nome + '" role="button" tabindex="0" aria-label="' + String(z.rotulo).replace(/"/g, '&quot;') + '">' + f.area[nome] + '</g>';
     };
-    const base = f.arte ? '<image href="' + f.arte + '" x="0" y="0" width="430" height="900" aria-hidden="true"/>' : f.desenho(id);
+    const v = vestir(zonas, op.hoje);
+    const base = f.arte ? '<image href="' + f.arte + '" x="0" y="0" width="430" height="900" aria-hidden="true"/>' + roupaDaLis(id, v) : f.desenho(id, v);
     return '<svg class="boneco-svg boneco-lis boneco-' + (op.modelo === 'homem' ? 'homem' : 'mulher') + '" viewBox="0 0 430 900" role="group" aria-label="' + String(op.titulo || 'Uniforme do cargo').replace(/"/g, '&quot;') + '">' +
-      '<defs><radialGradient id="' + id + 'chao" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>' +
+      '<defs><radialGradient id="' + id + 'chao" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' + (f.arte ? xadrez(id) : '') + '</defs>' +
       '<ellipse class="lis-chao" cx="' + f.chao[0] + '" cy="' + f.chao[1] + '" rx="150" ry="16" fill="url(#' + id + 'chao)"/>' +
       '<g class="lis-corpo">' + base +
-      '<g aria-hidden="true">' + (zonas.avental ? avental : '') + (zonas.outros ? cracha : '') + (zonas.cabeca ? bone(id) : '') + '</g>' +
+      '<g aria-hidden="true">' + (zonas.avental ? avental : '') + (zonas.outros ? cracha : '') + (zonas.cabeca ? (v.cabeca === 'touca' ? touca(id) : bone(id)) : '') + '</g>' +
       ['pernas', 'pes', 'tronco', 'avental', 'outros', 'cabeca'].map(toque).join('') +
       ZONAS.filter((n) => zonas[n] && zonas[n].marcador).map((n) => marca(n, zonas[n].marcador)).join('') + '</g></svg>';
   }
@@ -187,5 +269,5 @@
   const ZONA_DA_CATEGORIA = { 'Boné ou Touca': 'cabeca', Camisa: 'tronco', Avental: 'avental', 'Calça': 'pernas', 'Calçado': 'pes' };
   const zonaDaCategoria = (categoria) => ZONA_DA_CATEGORIA[categoria] || 'outros';
 
-  window.CicluzUniformBonecoDesenho = { svg, zonaDaCategoria, ZONAS, CORES };
+  window.CicluzUniformBonecoDesenho = { svg, zonaDaCategoria, ZONAS, CORES, VARIANTES, vestir, deExemplo, aviso };
 })();
