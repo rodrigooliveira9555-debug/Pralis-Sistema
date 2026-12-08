@@ -90,7 +90,7 @@ function fillSubSel(cur){const c=MX()?.catById(fCat.value);fSub.replaceChildren(
 function fillDocSel(cur){fDoc.replaceChildren(new Option('Selecione o documento',''));for(const d of docs())fDoc.add(new Option(d.name,d.id));fDoc.add(new Option('Sem documento associado (anexar o assinado)','none'));fDoc.value=[...fDoc.options].some(o=>o.value===cur)?cur:''}
 /* Grupo sugerido (só preenche se estiver vazio): as 4 categorias da matriz viram A–D; declaração e falta justificada, E. Os tipos que só
    existem no grupo E (bloco 08d: férias, afastamento, retorno, licença, falta legal, reconhecimento) passam o grupo para E. */
-function sugerirGrupo(){const t=RG().tipoDoRotulo(fType.value);if(t&&K().TIPOS_SO_GRUPO_E.includes(t)&&fGrupo.value!=='E'){fGrupo.value='E';fillNivelSel('');return}if(fGrupo.value)return;const c=MX()?.catById(fCat.value),g=t&&K().grupoSugerido(t,c?c.name:'');if(g){fGrupo.value=g;fillNivelSel('')}}
+function sugerirGrupo(){const t=RG().tipoDoRotulo(fType.value);if(t&&K().TIPOS_SO_GRUPO_E.includes(t)&&fGrupo.value!=='E'){fGrupo.value='E';fillNivelSel('');return}if(t&&!K().TIPOS_GRUPO_E.includes(t)&&fGrupo.value==='E'){fGrupo.value='';fillNivelSel('')}if(fGrupo.value)return;const c=MX()?.catById(fCat.value),g=t&&K().grupoSugerido(t,c?c.name:'');if(g){fGrupo.value=g;fillNivelSel('')}}
 fCat.addEventListener('change',()=>{mostra(lCatNew,lCat,fCat.value===NEW);fillSubSel('');sugerirGrupo()});fSub.addEventListener('change',()=>{mostra(lSubNew,lSub,fSub.value===NEW)});
 fType.addEventListener('change',sugerirGrupo);fGrupo.addEventListener('change',()=>fillNivelSel(mNivel.value));
 

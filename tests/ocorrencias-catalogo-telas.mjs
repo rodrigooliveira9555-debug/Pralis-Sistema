@@ -89,6 +89,7 @@ try {
   await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption('FÉRIAS');
   ok(await j.getByLabel('Grupo', { exact: true }).inputValue() === 'E', 'férias passa o grupo para E (só existe nele)');
   await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption('SUSPENSÃO');
+  ok(await j.getByLabel('Grupo', { exact: true }).inputValue() !== 'E', 'voltando para suspensão, o grupo sai do E');
   await j.getByLabel('Grupo', { exact: true }).selectOption('A');
   await j.getByLabel('Nível', { exact: true }).selectOption('grave');
   for (const largura of [390, 768, 1024, 1440]) {

@@ -245,17 +245,19 @@ export function avisoRetorno(atual: DaPessoa): string | null {
   return `Afastamento de ${atual.dias} dias: o exame de retorno é obrigatório no primeiro dia de volta ao trabalho (NR-7). Lance em DES - Exames Ocupacionais.`;
 }
 
-// 08d: falta ou medida num dia em que a pessoa estava de férias, de licença ou afastada.
+// 08d: falta ou medida em dia(s) em que a pessoa estava de férias, de licença ou afastada (qualquer dia em comum conta).
 const AUSENCIA_LANCADA = { ferias: "férias lançadas", licenca: "licença lançada", afastamento: "afastamento lançado" };
 export function avisoAusenciaDeDireito(lista: readonly DaPessoa[], atual: DaPessoa): string | null {
   if (atual.tipo !== "falta_injustificada" && !ehDisciplinar(atual.tipo)) return null;
+  const fimAtual = somarDias(atual.data, (atual.dias ?? 1) - 1);
   const ausencia = lista.find(
     (x) =>
       x.id !== atual.id &&
       (AUSENCIAS_DE_DIREITO as readonly string[]).includes(x.tipo) &&
       x.situacao !== "cancelado" &&
       !!x.dias &&
-      cobre(x, atual.data)
+      x.data <= fimAtual &&
+      somarDias(x.data, (x.dias ?? 1) - 1) >= atual.data
   );
   if (!ausencia) return null;
   const qual = (AUSENCIA_LANCADA as Record<string, string>)[ausencia.tipo] ?? "afastamento lançado";

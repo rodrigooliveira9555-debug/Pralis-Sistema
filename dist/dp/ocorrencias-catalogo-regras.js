@@ -285,8 +285,9 @@ var regras = (() => {
   var AUSENCIA_LANCADA = { ferias: "férias lançadas", licenca: "licença lançada", afastamento: "afastamento lançado" };
   function avisoAusenciaDeDireito(lista, atual) {
     if (atual.tipo !== "falta_injustificada" && !ehDisciplinar(atual.tipo)) return null;
+    const fimAtual = somarDias(atual.data, (atual.dias ?? 1) - 1);
     const ausencia = lista.find(
-      (x) => x.id !== atual.id && AUSENCIAS_DE_DIREITO.includes(x.tipo) && x.situacao !== "cancelado" && !!x.dias && cobre(x, atual.data)
+      (x) => x.id !== atual.id && AUSENCIAS_DE_DIREITO.includes(x.tipo) && x.situacao !== "cancelado" && !!x.dias && x.data <= fimAtual && somarDias(x.data, (x.dias ?? 1) - 1) >= atual.data
     );
     if (!ausencia) return null;
     const qual = AUSENCIA_LANCADA[ausencia.tipo] ?? "afastamento lançado";

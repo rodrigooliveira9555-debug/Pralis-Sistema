@@ -121,6 +121,8 @@ describe("avisos (só avisam)", () => {
     const falta = { id: "x", tipo: "falta_injustificada", data: "2026-12-05", dias: 1, situacao: "pendente" };
     expect(C.avisoAusenciaDeDireito([ferias], falta)).toMatch(/férias lançadas \(10 dias desde 01\/12\/2026\)/);
     expect(C.avisoAusenciaDeDireito([ferias], { ...falta, data: "2026-12-11" })).toBeNull();
+    expect(C.avisoAusenciaDeDireito([ferias], { ...falta, data: "2026-11-30", dias: 3 })).toMatch(/férias lançadas/);
+    expect(C.avisoAusenciaDeDireito([ferias], { ...falta, data: "2026-11-28", dias: 3 })).toBeNull();
     expect(C.avisoAusenciaDeDireito([{ ...ferias, situacao: "cancelado" }], falta)).toBeNull();
     expect(C.avisoAusenciaDeDireito([{ ...ferias, tipo: "licenca" }], { ...falta, tipo: "advertencia", dias: null })).toMatch(
       /licença lançada/
