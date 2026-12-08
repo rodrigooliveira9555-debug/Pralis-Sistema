@@ -721,6 +721,26 @@ danificado e não devolvido com motivo de **10 a 500**; % de 0 a 100 e valor ≥
 - Testes: `servidor/tests/integracao/dp-uniformes-devolucao.test.ts` (CI), `servidor/tests/unidade/dp-uniformes-devolucao.test.ts`,
   `tests/uniformes-devolucao-telas.mjs`, `tests/uniforms-stock.cjs`.
 
+## Uniformes: EPI com nº e validade do CA (08/12/2026, DP bloco 07d)
+Pedido: plano GP-5 ("CA e validade do CA para EPI"). SQL aprovado pelo Marco em 08/12 ("Aprovo, só avisa"). Migration **0048** (rollback em
+`servidor/db/rollback/0048_dp_uniformes_epi_ca.sql`): **`uniforme_pecas`** ganha `ca_numero` (text) e `ca_validade` (date). CHECK: os dois
+vazios, ou nº só com dígitos (1 a 6) **e** validade preenchida.
+- **Qual peça é EPI:** a de categoria **"EPI"** no cadastro DES - Tipos de Uniforme (nova categoria, sem migration: o cadastro é o documento
+  sincronizado `cicluz-uniformes-tipos-v1`). O catálogo base não tem EPI; o Rodrigo cadastra os EPIs na tela.
+- **Decisão do Marco (08/12/2026): CA vencido só AVISA, nunca bloqueia a entrega nem a venda.** Motivo: o EPI comprado com o CA válido pode
+  seguir em uso depois que o CA vence (entendimento a confirmar com o contador/SST). O servidor não confere o CA no lançamento.
+- **Regras** em `servidor/shared/src/dp/uniformes-epi.ts` (`Uniformes.Epi`), cópia `dist/dp/uniformes-epi-regras.js` (`window.CicluzUniformEpi`):
+  situação na data (sem CA, vencido, vence em até **30 dias**, válido), o aviso da entrega e a linha do comprovante.
+- **API:** `PUT /api/dp/uniformes/pecas/:id` aceita `caNumero` e `caValidade` (juntos). **Ausentes = mantém o gravado** (tela antiga em cache
+  não apaga o CA); `null` nos dois apaga. A auditoria guarda o CA no antes e no depois. `GET` devolve os dois em cada peça.
+- **Site:** `dist/dp/uniformes-epi-tela.js` (`window.CicluzUniformEpiTela`). Controle de estoque: a linha do CA embaixo da categoria (âmbar
+  quando sem CA, vencido ou vencendo); "Configurar" da peça EPI pede nº e validade. Lançamento de entrega/venda: faixa âmbar com um aviso
+  por peça EPI, refeita ao mudar a data. Comprovante: "◦ EPI · CA nº X" abaixo da peça.
+- **Limite conhecido:** o comprovante mostra o CA **do cadastro da peça hoje**, não o da data da entrega. Guardar o CA em cada entrega pede
+  outra coluna em `uniforme_movimento_itens` (decisão do Marco, se a ficha de EPI precisar).
+- Testes: `servidor/tests/integracao/dp-uniformes-epi.test.ts` (CI), `servidor/tests/unidade/dp-uniformes-epi.test.ts`,
+  `tests/uniformes-epi-telas.mjs`, `tests/uniforms-stock.cjs`.
+
 ## Uniformes: quem aparece na lista — candidato no período de teste (07/12/2026)
 Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregue no primeiro dia do período de teste, quando a pessoa ainda é
 **candidata**. Antes, só ativo e inativo apareciam nos Uniformes, e o DP não conseguia registrar essa entrega.
