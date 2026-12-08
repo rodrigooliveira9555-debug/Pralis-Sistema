@@ -1,4 +1,4 @@
-/* Telas de documentação (menu Desenvolvimento e Migração › Documentação). Só leitura, sem !important; as cores vêm dos tokens do ui-foundation.css
+/* Telas de documentação (menu Desenvolvimento e Migração › Documentação Técnica). Só leitura, sem !important; as cores vêm dos tokens do ui-foundation.css
    (que já trocam no tema escuro) e o destaque, da cor do painel. */
 .doc{max-width:760px;font:400 14px/22px var(--ui-font);color:var(--ui-input-color,#27272a)}
 .doc .doc-titulo{margin:0 0 6px;font:600 18px/26px var(--ui-font);color:var(--ui-input-color,#27272a)}
@@ -11,6 +11,10 @@
 .doc li{margin:4px 0}
 .doc li::marker{color:var(--panel-color,#7c3aed)}
 .doc-tabela{margin:10px 0;overflow-x:auto}
+/* Código dos documentos: a rolagem lateral fica dentro da caixa do código, nunca na página */
+.doc-codigo{margin:12px 0;min-width:0}
+.doc-codigo figcaption{margin:0 0 4px;font:600 12px/18px var(--ui-font);color:var(--ui-label-color,#52525b)}
+.doc-codigo pre{margin:0;padding:10px 12px;max-width:100%;overflow-x:auto;border:1px solid var(--ui-border-base,#d4d4d8);border-radius:8px;background:color-mix(in srgb,var(--panel-color,#7c3aed) 5%,transparent);font:400 12px/18px ui-monospace,monospace;white-space:pre;tab-size:2}
 .doc table{border-collapse:collapse;width:100%;min-width:320px}
 .doc th,.doc td{padding:8px 12px;border:1px solid var(--ui-border-base,#d4d4d8);text-align:left;vertical-align:top}
 .doc th{background:color-mix(in srgb,var(--panel-color,#7c3aed) 10%,transparent);font-weight:600}
