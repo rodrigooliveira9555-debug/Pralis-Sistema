@@ -101,9 +101,11 @@ try {
   // 2) Eva: saúde vem do cargo Diretor → a linha diz de onde vem; "Não vê" bloqueia e mantém o outro ajuste dela.
   await abrirTela();
   await editarConta('Eva Diretora');
-  await grupoSaude().getByText('Hoje vem do cargo Diretor.').waitFor();
+  await grupoSaude().getByText('Vem do cargo Diretor.').waitFor();
   ok(true, 'Eva: diz que a saúde vem do cargo Diretor');
   await grupoSaude().getByRole('button', { name: 'Não vê' }).click();
+  await grupoSaude().getByText('Bloqueado nesta conta, mesmo com o cargo Diretor.').waitFor();
+  ok(true, 'Eva: com "Não vê", avisa que a conta bloqueia mesmo com o cargo');
   pedidos.length = 0;
   await salvar();
   await fechouDialogo();
@@ -118,6 +120,29 @@ try {
   await salvar();
   await fechouDialogo();
   ok(!pedidos.some((p) => p.metodo === 'PUT' || p.metodo === 'PATCH'), 'sem mexer, nada é gravado');
+
+  // 3b) Os chips mostram o que vai valer: marcar o cargo Diretor na Carla (sem tocar na saúde) vira "Vê"; salvar grava só o cargo.
+  await abrirTela();
+  await editarConta('Carla DP');
+  await grupoSaude().getByRole('button', { name: 'Não vê' }).waitFor();
+  await dialogo.getByRole('group', { name: 'Cargos de acesso' }).getByRole('button', { name: 'Diretor' }).click();
+  await grupoSaude().getByText('Vem do cargo Diretor.').waitFor();
+  ok(await grupoSaude().getByRole('button', { name: 'Vê', exact: true }).getAttribute('aria-pressed') === 'true', 'Carla: marcar o cargo Diretor já mostra "Vê"');
+  pedidos.length = 0;
+  await salvar();
+  await fechouDialogo();
+  const patch3 = ultimo('PATCH', '/usuarios/u-carla');
+  ok(!pedidos.some((p) => p.metodo === 'PUT') && patch3 && patch3.corpo.cargos.includes('k-dir'), 'Carla: grava só o cargo, sem ajuste de saúde');
+
+  // 3c) Tirar o cargo Diretor da Eva (sem tocar na saúde) vira "Não vê" e some a linha de origem.
+  await abrirTela();
+  await editarConta('Eva Diretora');
+  await grupoSaude().getByText('Vem do cargo Diretor.').waitFor();
+  await dialogo.getByRole('group', { name: 'Cargos de acesso' }).getByRole('button', { name: 'Diretor' }).click();
+  ok(await grupoSaude().getByRole('button', { name: 'Não vê' }).getAttribute('aria-pressed') === 'true', 'Eva: tirar o cargo Diretor já mostra "Não vê"');
+  ok(!(await grupoSaude().getByText(/Vem do cargo/).isVisible().catch(() => false)), 'Eva: a linha "Vem do cargo" some');
+  await dialogo.getByRole('button', { name: /Cancelar|Fechar/ }).first().click();
+  await fechouDialogo();
 
   // 4) Conta de antes dos cargos: só a nota, sem ler os acessos.
   await abrirTela();

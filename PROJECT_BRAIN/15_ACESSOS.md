@@ -115,8 +115,8 @@ Líder, DP, Direção). Marco mandou fazer o bloco 02 seguindo o recomendado; de
   com os blocos 08 e 10.
 - ~~Não há tela para dar a permissão de saúde a quem não é administrador.~~ **Resolvido em 08/12/2026 (decisão do Marco, entre
   três opções: conta da pessoa, Acesso por Tela ou ligar no cargo DP):** a permissão se dá **na conta da pessoa**, em Configurações ›
-  Pessoas com Acesso › editar, grupo "Dado de saúde" (Não vê · Vê). Grava como **ajuste da pessoa** (`PUT /api/usuarios/:id/acessos`,
-  que já existia, com auditoria `alterou_acessos`); sem ajuste quando a escolha já é o que os cargos dão. Mesmas travas do servidor:
+  Usuários › Pessoas com Acesso › editar, grupo "Dado de saúde" (Não vê · Vê). Grava como **ajuste da pessoa** (`PUT /api/usuarios/:id/acessos`,
+  que já existia, com auditoria `alterou_acessos`); "Não vê" grava sempre o bloqueio na conta (mesmo que nenhum cargo dê saúde: se um cargo ganhar depois, continua bloqueado); "Vê" só vira ajuste quando nenhum cargo da pessoa dá saúde. Mesmas travas do servidor:
   não na própria conta, não em administrador, e quem não é administrador só libera se também vê saúde. Conta de antes dos cargos
   precisa ter os cargos salvos antes (o ajuste encerraria o acesso de antes). Quando o Acesso por Tela valer na API (P-41), este ajuste
   precisa ser convertido junto com os outros.

@@ -63,7 +63,7 @@ try {
   ok(true, 'DES - Exames Ocupacionais explica a falta da permissão no lugar do histórico');
 
   await s.evaluate(() => window.showTrial());
-  await s.locator('#trial-view, .view.show').getByText(/Sem ela, quem tem exame APTO não aparece/).first().waitFor();
+  await s.locator('#trial-view, .view.show').getByText(/Sem esse acesso, quem tem exame APTO não aparece/).first().waitFor();
   ok(true, 'DES - Período de Teste avisa que os APTO não aparecem');
 
   await s.evaluate(() => window.showAdmission({ personId: 'c1' }));
