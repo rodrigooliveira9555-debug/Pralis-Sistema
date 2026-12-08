@@ -46,7 +46,7 @@ export function exigirEditar(perfil: PerfilSessao) {
 export function exigirSaude(perfil: PerfilSessao) {
   exigirEditar(perfil);
   if (!podeVerSaude(perfil)) {
-    throw proibido("Exames e ASO são dado de saúde: precisam da permissão \"Ver atestados, CID e exames\".", "DP_SEM_ACESSO_SAUDE");
+    throw proibido("Exames e ASO são dado de saúde: precisam de \"Dado de saúde\" liberado na conta (Configurações › Pessoas com Acesso).", "DP_SEM_ACESSO_SAUDE");
   }
 }
 export const naoEncontrado = () => new ErroDominio("Colaborador não encontrado.", 404, "COLABORADOR_NAO_ENCONTRADO");

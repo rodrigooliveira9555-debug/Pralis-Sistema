@@ -113,6 +113,10 @@ Líder, DP, Direção). Marco mandou fazer o bloco 02 seguindo o recomendado; de
 - **Ficou para depois:** perfil **Colaborador** (a própria pasta) depende de login do colaborador, que não existe; o Líder ver **só a
   equipe dele** depende do vínculo líder ↔ setor (hoje vê todos, sem saúde); `dp_ocorrencias_confirmar` e `dp_ponto_aprovar` entram
   com os blocos 08 e 10.
-- **Atenção antes do deploy:** como as telas de cargos de acesso e exceções foram removidas (item 10), **não há tela para dar a
-  permissão de saúde** a quem não é administrador. Quem faz o DP em produção e não é administrador fica sem ver exames até o cargo dele
-  ter a permissão (ou até o Acesso por Tela ganhar backend).
+- ~~Não há tela para dar a permissão de saúde a quem não é administrador.~~ **Resolvido em 08/12/2026 (decisão do Marco, entre
+  três opções: conta da pessoa, Acesso por Tela ou ligar no cargo DP):** a permissão se dá **na conta da pessoa**, em Configurações ›
+  Pessoas com Acesso › editar, grupo "Dado de saúde" (Não vê · Vê). Grava como **ajuste da pessoa** (`PUT /api/usuarios/:id/acessos`,
+  que já existia, com auditoria `alterou_acessos`); sem ajuste quando a escolha já é o que os cargos dão. Mesmas travas do servidor:
+  não na própria conta, não em administrador, e quem não é administrador só libera se também vê saúde. Conta de antes dos cargos
+  precisa ter os cargos salvos antes (o ajuste encerraria o acesso de antes). Quando o Acesso por Tela valer na API (P-41), este ajuste
+  precisa ser convertido junto com os outros.
