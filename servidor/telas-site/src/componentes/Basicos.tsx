@@ -46,7 +46,7 @@ export const Botao = ({
   onClick,
 }: {
   children: string;
-  secundario?: boolean;
+  secundario?: boolean | undefined;
   onClick: () => void;
 }) => (
   <button className={secundario ? "btn secondary" : "btn"} type="button" onClick={onClick}>

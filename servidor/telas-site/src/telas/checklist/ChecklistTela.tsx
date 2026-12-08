@@ -43,7 +43,8 @@ export function ChecklistTela({
     setManuais(indexar(d.itens));
     setResponsaveis(d.responsaveis);
   }, []);
-  const situacao = (p: Pessoa, def: ItemTela, m: Parameters<ConfigChecklist["situacao"]>[3]) => cfg.situacao(P, p, def, m);
+  const situacao = (p: Pessoa, def: ItemTela, m: Parameters<ConfigChecklist["situacao"]>[3]) =>
+    cfg.situacao(P, p, def, m);
   const resumo = (p: Pessoa) => resumir(p, cfg.itens, manuais, situacao);
   const nomeDe = (id: string) => responsaveis.find((r) => r.id === id)?.nome || "Conta inativa";
   const repintar = (mensagem?: string) => {

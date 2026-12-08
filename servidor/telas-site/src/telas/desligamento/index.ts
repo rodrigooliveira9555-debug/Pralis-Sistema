@@ -23,8 +23,7 @@ export const DESLIGAMENTO: ConfigChecklist = {
     },
     lancamentos: { abrir: (p) => site().showCollaborators?.({ personId: p.id }) },
   }),
-  situacao: (P, p, def, m) =>
-    situacao(P, p, def, m, (id) => site().CicluzUniformStore?.pecasComColaborador(id) ?? 0),
+  situacao: (P, p, def, m) => situacao(P, p, def, m, (id) => site().CicluzUniformStore?.pecasComColaborador(id) ?? 0),
   // Quem aparece: ativos (para iniciar) e inativos com desligamento concluído (a rescisão pode fechar depois).
   pessoas: (P) =>
     P.get().people.filter(

@@ -39,7 +39,9 @@ export type Lido<T> = { dados: T; erro?: undefined } | { dados?: undefined; erro
 export async function lerChecklist(processo: Processo): Promise<Lido<ChecklistResposta>> {
   const r = await pedir<ChecklistResposta>("GET", "checklist?processo=" + encodeURIComponent(processo));
   if (r.ok && r.data) return { dados: r.data };
-  return { erro: !r.ok && r.status === 403 ? "Só quem edita pessoas vê o checklist de admissão." : r.ok ? FALHOU : r.erro };
+  return {
+    erro: !r.ok && r.status === 403 ? "Só quem edita pessoas vê o checklist de admissão." : r.ok ? FALHOU : r.erro,
+  };
 }
 
 /** PUT /api/dp/colaboradores/:id/checklist/:processo/:item : devolve o checklist inteiro do processo, já gravado. */

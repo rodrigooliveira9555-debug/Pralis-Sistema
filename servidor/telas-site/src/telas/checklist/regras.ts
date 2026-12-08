@@ -44,7 +44,8 @@ export const marcaFeito = (def: ItemTela) => def.situacoes.includes("entregue");
 
 export type Manuais = Map<string, ItemChecklist>;
 export const chave = (colaboradorId: string, item: string) => colaboradorId + ":" + item;
-export const indexar = (itens: ItemChecklist[]): Manuais => new Map(itens.map((i) => [chave(i.colaboradorId, i.item), i]));
+export const indexar = (itens: ItemChecklist[]): Manuais =>
+  new Map(itens.map((i) => [chave(i.colaboradorId, i.item), i]));
 
 export function resumo(
   p: Pessoa,

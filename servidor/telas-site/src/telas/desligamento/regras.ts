@@ -20,9 +20,7 @@ export const situacaoDoExame = (e: Exame | undefined) =>
       e.result;
 
 export const exameDo = (P: CicluzPeople, p: Pessoa) =>
-  atual(p)?.status === "concluido"
-    ? P.get().exams.find((e) => e.id === p.dismissal!.examId)
-    : P.dismissalExams(p)[0];
+  atual(p)?.status === "concluido" ? P.get().exams.find((e) => e.id === p.dismissal!.examId) : P.dismissalExams(p)[0];
 
 function exame(P: CicluzPeople, p: Pessoa): Situacao {
   if (!atual(p)) return { estado: "bloqueado", texto: "Inicie o desligamento" };

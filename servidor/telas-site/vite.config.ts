@@ -10,7 +10,12 @@ export const SAIDA = fileURLToPath(new URL("../../dist/dp/react/", import.meta.u
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: [{ find: /^@cicluz\/shared\/(.*)$/, replacement: fileURLToPath(new URL("../shared/src/", import.meta.url)) + "$1" }],
+    alias: [
+      {
+        find: /^@cicluz\/shared\/(.*)$/,
+        replacement: fileURLToPath(new URL("../shared/src/", import.meta.url)) + "$1",
+      },
+    ],
   },
   // Modo biblioteca não troca o NODE_ENV sozinho: sem isto o React iria no modo de desenvolvimento.
   define: { "process.env.NODE_ENV": JSON.stringify("production") },

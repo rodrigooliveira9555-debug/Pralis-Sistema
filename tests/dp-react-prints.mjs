@@ -6,10 +6,20 @@
 //                                                            <saida>/index.html com os pares lado a lado
 // Ruído do próprio Chrome: duas rodadas do MESMO código já diferem em ~20 pixels de serrilhado nos cantos arredondados (diferença
 // pequena de cor). Por isso a comparação conta à parte os pixels com diferença acima de LIMITE (visível) e exige o HTML idêntico.
+// O HTML é comparado com os atributos de cada tag em ordem alfabética: o React grava o "type" dos <input> depois dos outros
+// atributos, e a ordem dos atributos não muda CSS nem comportamento. Tags, textos, classes e valores têm de ser iguais.
 // A API é FINGIDA (o mesmo contrato de tests/checklist-telas.mjs e tests/desligamento-telas.mjs). Dados fictícios. Os cliques são
 // feitos pelo DOM (element.click()), sem mover o mouse, para nenhum estado de passar o mouse entrar no print.
 import fs from 'node:fs';
 import path from 'node:path';
+
+/** Põe os atributos de cada tag em ordem alfabética (o HTML vem do outerHTML do Chrome: atributos sempre com aspas duplas). */
+function ordenarAtributos(html) {
+  return html.replace(/<([a-zA-Z][\w-]*)((?:\s+[^\s=>]+(?:="[^"]*")?)+)\s*(\/?)>/g, (_, tag, attrs, fecha) => {
+    const lista = attrs.match(/[^\s=>]+(?:="[^"]*")?/g) || [];
+    return `<${tag} ${lista.sort().join(' ')}${fecha}>`;
+  });
+}
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
@@ -179,7 +189,7 @@ async function comparar(antes, depois, saida) {
       fs.writeFileSync(path.join(saida, nome + '-antigo.jpg'), Buffer.from(r.ja));
       fs.writeFileSync(path.join(saida, nome + '-novo.jpg'), Buffer.from(r.jb));
       if (r.difPng) fs.writeFileSync(path.join(saida, nome + '-diferenca.png'), Buffer.from(r.difPng));
-      const ler = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null);
+      const ler = (p) => (fs.existsSync(p) ? ordenarAtributos(fs.readFileSync(p, 'utf8')) : null);
       const htmlIgual = ler(path.join(antes, nome + '.html')) === ler(path.join(depois, nome + '.html'));
       const igual = r.tamanhoIgual && !r.visivel && htmlIgual;
       linhas.push({ nome, ...r, htmlIgual, igual });

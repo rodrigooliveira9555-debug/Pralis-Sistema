@@ -9,7 +9,12 @@ export type Pessoa = {
   status: "CANDIDATO" | "ATIVO" | "INATIVO" | string;
   jobName?: string;
   demo?: boolean;
-  dismissal?: { status: "andamento" | "concluido" | string; startedDay?: string; date?: string; examId?: string | null };
+  dismissal?: {
+    status: "andamento" | "concluido" | string;
+    startedDay?: string;
+    date?: string;
+    examId?: string | null;
+  };
 };
 export type Exame = {
   id: string;
@@ -42,7 +47,9 @@ export type CicluzDocuments = {
   show(opcoes?: { cat?: string; personId?: string }): void;
 };
 export type CicluzUniformStore = {
-  previstoDoColaborador(pessoaId: string): { referencia: unknown; entregue: number; previsto: number } | null | undefined;
+  previstoDoColaborador(
+    pessoaId: string,
+  ): { referencia: unknown; entregue: number; previsto: number } | null | undefined;
   pecasComColaborador(pessoaId: string): number;
 };
 

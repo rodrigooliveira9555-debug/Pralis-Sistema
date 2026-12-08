@@ -69,7 +69,9 @@ function uniforme(p: Pessoa, m: ItemChecklist | null): Situacao {
   const r = site().CicluzUniformStore?.previstoDoColaborador(p.id);
   if (!r?.referencia) return { estado: "pendente", texto: "Cargo sem referência de uniforme" };
   const t = r.entregue + " de " + r.previsto + " peça" + (r.previsto > 1 ? "s" : "");
-  return r.entregue >= r.previsto ? { estado: "feito", texto: t } : { estado: r.entregue ? "andamento" : "pendente", texto: t };
+  return r.entregue >= r.previsto
+    ? { estado: "feito", texto: t }
+    : { estado: r.entregue ? "andamento" : "pendente", texto: t };
 }
 function situacao(P: CicluzPeople, p: Pessoa, def: ItemTela, m: ItemChecklist | null): Situacao {
   if (def.id === "exame" && !P.podeVerSaude()) return { estado: "bloqueado", texto: "Sem acesso a dado de saúde" };

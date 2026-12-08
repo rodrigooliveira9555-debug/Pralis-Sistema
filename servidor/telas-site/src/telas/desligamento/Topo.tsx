@@ -19,7 +19,13 @@ export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Cont
       : "Desligamento concluído em " + dataBR(d.date) + ": " + p.name + " está inativo.";
   const confirmar = (titulo: string, texto: string, rotulo: string, ato: () => Resultado, fim: string) =>
     ctl.abrirJanela(
-      <Janela titulo={titulo} salvar={ato} rotuloSalvar={rotulo} aoFechar={ctl.fecharJanela} depois={() => ctl.repintar(fim)}>
+      <Janela
+        titulo={titulo}
+        salvar={ato}
+        rotuloSalvar={rotulo}
+        aoFechar={ctl.fecharJanela}
+        depois={() => ctl.repintar(fim)}
+      >
         <p className="uniforms-confirm-text">{texto}</p>
       </Janela>,
     );
@@ -123,8 +129,8 @@ function JanelaConcluir({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Controle }) {
         </div>
       ) : null}
       <p className="profiles-note">
-        Ao confirmar, o colaborador passa a Inativo. Dados cadastrais, documentos, exames, ocorrências, uniformes e histórico
-        são preservados.
+        Ao confirmar, o colaborador passa a Inativo. Dados cadastrais, documentos, exames, ocorrências, uniformes e
+        histórico são preservados.
       </p>
     </Janela>
   );
