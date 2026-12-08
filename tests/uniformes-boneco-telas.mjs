@@ -109,6 +109,14 @@ try {
   // 2. Mulher / homem
   await painel.getByRole('button', { name: 'Homem' }).click();
   ok(await j.locator('.boneco-painel').getByRole('button', { name: 'Homem' }).getAttribute('aria-pressed') === 'true', 'troca o boneco para homem');
+  const homem = j.locator('.boneco-painel svg.boneco-homem');
+  ok(await homem.locator('.homem-arte').count() === 1 && await homem.locator('.lis-bone').count() === 1 && await homem.locator('.lis-corpo').count() === 1,
+    'o homem é desenhado no estilo da Lis, com o mesmo boné e o mesmo movimento');
+  const qtdBoneHomem = () => j.getByLabel('Quantidade de LOJA/ATENDIMENTO - BONÉ UC', { exact: true }).inputValue();
+  await homem.locator('.boneco-zona[data-zona="cabeca"]').click();
+  ok(await qtdBoneHomem() === '1', 'clicar no boné do homem também soma 1');
+  await s.keyboard.press('Backspace');
+  ok(await j.getByLabel('Quantidade de LOJA/ATENDIMENTO - BONÉ UC', { exact: true }).count() === 0, 'e o Backspace tira (o boné sai da lista)');
   await j.locator('.boneco-painel').getByRole('button', { name: 'Mulher' }).click();
 
   // 3. Clicar na peça do boneco soma 1; no máximo do cargo, avisa e não soma; Backspace tira 1

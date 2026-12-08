@@ -423,6 +423,11 @@ botão "Marcar termo assinado" (data) ou "Desfazer marcação". Classes `.boneco
 enquanto falta peça, verde `#15803d` quando completa e vermelho `#dc2626` acima do máximo (texto branco; contraste de pelo menos 4,5:1).
 No máximo do cargo, um **balão** aparece junto da figura ("Máximo 3 de BONÉ para o cargo…") por 4,5 s. Cada contagem e o máximo vão
 para o leitor de tela por uma região `role=status` única dentro do diálogo (`.boneco-fala`).
+**O homem no mesmo estilo** (07/12/2026, Marco: "desenha aproximado"): desenhado em SVG no espaço da Lis (430×900), pintado com degradê
+e sombra suave, sem contorno, olhos grandes, acenando; a cabeça fica no mesmo lugar, e o boné, o avental e o crachá são os mesmos nos
+dois. As classes `boneco-lis` e `lis-*` valem para as duas figuras (`boneco-mulher` / `boneco-homem` separam). **Boné liso** (sem gomos
+nem costuras), copa marrom em degradê, botão laranja, logo e aba laranja curva. O número do crachá liga-se a ele por um fio tracejado
+(`.boneco-fio`, na cor do estado).
 A barra do % tem a parte cheia (já com o colaborador) e a listrada (com esta entrega). **Movimento**, com duas curvas no próprio painel:
 `--boneco-sai` `cubic-bezier(.2,.8,.2,1)` para o que chega e `--boneco-mola` `cubic-bezier(.34,1.56,.64,1)` para o que pula.
 | Momento | Movimento | Duração |

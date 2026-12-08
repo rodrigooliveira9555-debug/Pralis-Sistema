@@ -714,7 +714,12 @@ Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregu
 Pedido do Marco (07/12): "clicar em cima do boné e começar a contar quantos quer", "mais animado", "o boneco pode ser a Lis, versão feminina".
 - **A versão mulher é a Lis**, a personagem da Pralis: a arte que o Marco mandou, recortada em `dist/assets/lis-uniforme.webp` (430×900,
   32 KB). Por cima dela vão as áreas de toque de cada peça do cargo e, quando o cargo usa, o boné, o avental e o crachá desenhados
-  (`lis()` em `uniformes-boneco-desenho.js`). O homem continua no desenho vetorial até chegar a referência dele.
+  (`FIGURAS` em `uniformes-boneco-desenho.js`).
+- **Homem no mesmo estilo (07/12, Marco: "desenha aproximado"):** não há arte do homem; ele é desenhado em SVG (`homem()`), no mesmo
+  espaço 430×900 da Lis e com a cabeça no mesmo lugar, para o boné, o avental e o crachá servirem aos dois. O desenho vetorial antigo
+  (260×540) foi apagado com o CSS dele. Se chegar a arte do homem, basta trocar `desenho: homem` por `arte:` em `FIGURAS.homem`.
+- **Boné liso (07/12, Marco: "o boné é liso, igual o primeiro"):** sem gomos nem costuras; copa em degradê, botão, logo e aba curva.
+- O número do crachá fica longe dele (fora do corpo) e um fio tracejado liga os dois.
 - **Clicar na peça soma 1** à entrega (antes só levava ao cartão). Backspace (ou Delete, ou "-") tira 1; Enter, Espaço ou "+" somam.
   Peças com mais de um tamanho somam no tamanho escolhido no cartão. No máximo do cargo, quem não é administrador recebe o aviso
   "Máximo N de PEÇA para o cargo" e o clique não soma; o administrador passa do máximo e cai na caixa do motivo, como antes.
