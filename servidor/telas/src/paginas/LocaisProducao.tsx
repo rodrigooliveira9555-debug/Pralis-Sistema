@@ -152,7 +152,10 @@ export function LocaisProducao() {
     const m = new Map((d?.unidades ?? []).map((u) => [u.id, u.nome]));
     return (id: string | null) => (id ? (m.get(id) ?? "Empresa não encontrada") : "");
   }, [d]);
-  const nomeLugar = (id: string) => d?.nos.find((n) => n.id === id)?.caminho.join(" › ") ?? "Lugar fora da árvore";
+  const nomeLugar = (id: string) =>
+    !id
+      ? "sem lugar: edite para escolher onde fica"
+      : (d?.nos.find((n) => n.id === id)?.caminho.join(" › ") ?? "Lugar fora da árvore");
 
   return (
     <Tela

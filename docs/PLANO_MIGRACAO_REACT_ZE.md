@@ -64,6 +64,14 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - a tela antiga saiu;
   - a Agenda conta a ação ao salvar.
   - **Corrigido junto:** o "Voltar" das telas novas abertas por cartão (Produtos, Produção do Produto, Estoques de Horário, Estoque de Horário do Dia, Parâmetros) voltava para a própria tela, num vai e volta. Agora volta aos cartões do grupo (`CicluzComprasUI.abrirTelaNova`).
+- **Entrega 2, MER - Locais de Produção (08/12/2026; ramo `feat/react-locais-producao`, migration 0053, SQL aprovado pelo Zé):**
+  - tela `/novo/locais-producao` com as três partes de antes (cozinhas, regra por vínculo e equipe);
+  - tabelas `producao_locais`, `producao_regras_vinculo` e `producao_equipe`, mais `producao_copias_documento`, que marca cada parte já trazida do documento (vale para as próximas entregas);
+  - a cópia guarda o mesmo id da cozinha, e a cozinha antiga sem "onde fica" também vem, com o lugar vazio para completar;
+  - o motor de pedidos, a lista de pedidos e o cronograma do site leem pelo `producao/locais-api.js`;
+  - a Produção do Produto (servidor e tela React) confere e lista as cozinhas pela tabela;
+  - a tela antiga e os salvares dela saíram.
+  - A equipe continua pelo nome do cargo: os cargos do S2 não têm id fixo.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos

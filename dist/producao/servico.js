@@ -866,54 +866,10 @@
   }
 
   /* Custos (C1–C5): os parâmetros saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Parâmetros de Custo, 0052). */
-  /* =================== Locais de produção e regra por vínculo (P-71 F2) =================== */
-  function salvarLocalProducao(entrada) {
-    const empresas = S.empresas();
-    const l = {
-      id: entrada.id || '', nome: texto(entrada.nome), localId: texto(entrada.localId), empresaId: texto(entrada.empresaId),
-      modelo: entrada.modelo, atende: [...new Set((entrada.atende || []).filter(Boolean))], ativo: entrada.ativo !== false,
-    };
-    const msg = D.validarLocalProducao(l, { existentes: S.locaisProducao(), empresas });
-    if (msg) return erro(msg);
-    if (l.modelo === 'individual') l.atende = l.empresaId ? [l.empresaId] : [];
-    const id = l.id || S.novoId('lp');
-    const ok = P.transacao((d) => {
-      const atual = d.locaisProducao.find((x) => x.id === id);
-      if (atual) Object.assign(atual, l, { id, atualizadoEm: S.agoraIso() });
-      else d.locaisProducao.push({ ...l, id, criadoEm: S.agoraIso() });
-    });
-    return ok ? { ok: true, id } : erro(NAO_SALVOU);
-  }
-  /** Produtos que dizem que são feitos neste local (configuração da Produção). */
-  // Quem usa a cozinha: a Produção do Produto, que vem do servidor no resumo da Ficha.
-  const usosDoLocalProducao = (id) => (window.CicluzFichasApi ? window.CicluzFichasApi.regras() : []).filter((r) => r.producao && r.producao.localProducaoId === id).map((r) => S.nomeProduto(r.produtoId));
-  /** Excluir só o que ninguém usa; usado, a pessoa inativa (nada se perde). */
-  function excluirLocalProducao(id) {
-    const usos = usosDoLocalProducao(id);
-    if (usos.length) return erro('Este local é usado por ' + usos.length + ' produto(s) (' + usos.slice(0, 3).join(', ') + (usos.length > 3 ? '…' : '') + '). Inative em vez de excluir.');
-    return P.transacao((d) => { d.locaisProducao = d.locaisProducao.filter((x) => x.id !== id); }) ? { ok: true } : erro(NAO_SALVOU);
-  }
-  /** Regras por vínculo: { vinculo: 'transferencia' | 'compra_venda' | '' (a definir) }. Grava todas (o padrão vira escolha da pessoa). */
-  function salvarRegrasVinculo(entrada) {
-    const regras = {};
-    for (const [k, v] of Object.entries(entrada || {})) {
-      if (v && !D.TRATAMENTOS_VINCULO.some(([t]) => t === v)) return erro('Tratamento inválido para o vínculo ' + S.nomeVinculo(k) + '.');
-      regras[k] = v || '';
-    }
-    return P.transacao((d) => { d.parametros = { ...(d.parametros || {}), regrasVinculo: regras, regrasAtualizadasEm: S.agoraIso() }; }) ? { ok: true } : erro(NAO_SALVOU);
-  }
+  /* Locais de produção, regra por vínculo e equipe: saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Locais de
+     Produção, 0053) e a Produção lê pela cópia do aparelho (producao/locais-api.js, por S.locaisProducao e S.parametros). */
+  /** Regras por vínculo em uso: { vinculo: 'transferencia' | 'compra_venda' | '' (a definir) }, as gravadas por cima do padrão. */
   const regrasVinculo = () => D.regrasVinculo(S.parametros().regrasVinculo);
-  /** Equipe da produção (pendência (h) da P-71): { 'NOME DO CARGO': quantas pessoas }. Vazio = o cronograma não espera por gente. */
-  function salvarEquipe(entrada) {
-    const equipe = {};
-    for (const [k, v] of Object.entries(entrada || {})) {
-      if (v == null || v === '') continue;
-      const n = Number(v);
-      if (!(Number.isInteger(n) && n >= 0 && n <= 200)) return erro('A quantidade de pessoas de ' + k + ' deve ser um número inteiro (0 a 200).');
-      if (n > 0) equipe[String(k).trim().toLocaleUpperCase('pt-BR')] = n;
-    }
-    return P.transacao((d) => { d.parametros = { ...(d.parametros || {}), equipe, equipeAtualizadaEm: S.agoraIso() }; }) ? { ok: true } : erro(NAO_SALVOU);
-  }
 
   /**
    * Cronograma do dia (P-71 F6): as ordens ativas da data, etapas em sequência e equipamentos um por vez. Hoje começa agora; outro dia
@@ -993,8 +949,7 @@
 
   window.CicluzProducaoServico = {
     motorDosItens, previaDoMotor, motivoSemPedido, cronogramaDoDia,
-    salvarLocalProducao: contar('producao:salvar-local', salvarLocalProducao), excluirLocalProducao, usosDoLocalProducao,
-    salvarRegrasVinculo: contar('producao:regras-vinculo', salvarRegrasVinculo), regrasVinculo, salvarEquipe: contar('producao:equipe', salvarEquipe),
+    regrasVinculo,
     custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, ligarUtensilioAosEquipamentos, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
     gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,

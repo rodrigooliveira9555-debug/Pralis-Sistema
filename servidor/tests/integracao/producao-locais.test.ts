@@ -39,14 +39,15 @@ describe("locais de produção: a cópia única do documento antigo", () => {
     };
     const { cookie } = await empresa({ "cicluz-producao-v1": producao });
     const r = (await chamar(cookie, "GET", "/producao/locais")).json().data;
-    expect(r.locais.map((l: { id: string }) => l.id)).toEqual(["lp-central"]);
+    // A repetida (mesmo nome) não entra; a sem lugar entra com o lugar vazio (cadastro antigo incompleto não se perde).
+    expect(r.locais.map((l: { id: string; localId: string }) => [l.id, l.localId])).toEqual([["lp-central", "s-cozinha"], ["lp-sem-lugar", ""]]);
     expect(r.locais[0]).toMatchObject({ nome: "Cozinha Central", unidadeId: "emp-m", modelo: "unificada", atende: ["emp-m", "emp-f"], ativo: true, versao: 1, usos: 0 });
     expect(r.regras).toEqual({ matriz: "transferencia", filial: "transferencia", grupo: "compra_venda", franquia: "", parceira: "compra_venda", associado: "" });
     expect(r.equipe).toEqual({ PADEIRO: 2 });
     expect(r.podeEditar).toBe(true);
     // Apagou a cozinha: ela não volta do documento na leitura seguinte.
     expect((await chamar(cookie, "DELETE", "/producao/locais/lp-central")).statusCode).toBe(204);
-    expect((await chamar(cookie, "GET", "/producao/locais")).json().data.locais).toEqual([]);
+    expect((await chamar(cookie, "GET", "/producao/locais")).json().data.locais.map((l: { id: string }) => l.id)).toEqual(["lp-sem-lugar"]);
   });
 });
 

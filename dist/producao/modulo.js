@@ -74,6 +74,8 @@
   registrar('estoque-horario-dia', telaNova('/novo/estoque-horario-dia'));
   // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0052); migração para React, entrega 1 (08/12/2026).
   registrar('custos', telaNova('/novo/parametros-custo'));
+  // MER - Locais de Produção: tela nova (React), dados nas tabelas (0053); migração para React, entrega 2 (08/12/2026).
+  registrar('locais', telaNova('/novo/locais-producao'));
   function abrir(nome, ...args) {
     const t = telas[nome];
     if (t) return t(...args);

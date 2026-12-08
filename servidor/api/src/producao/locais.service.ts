@@ -70,7 +70,8 @@ async function trazerDoDocumento(empresaId: string): Promise<void> {
   const doc = (await documento(empresaId, "cicluz-producao-v1")) as { locaisProducao?: unknown; parametros?: { regrasVinculo?: unknown; equipe?: unknown } } | null;
   const locais = (Array.isArray(doc?.locaisProducao) ? (doc.locaisProducao as LocalDoc[]) : [])
     .map((l) => ({ id: texto(l.id), nome: texto(l.nome), localId: texto(l.localId), unidadeId: texto(l.empresaId), modelo: texto(l.modelo), atende: Array.isArray(l.atende) ? l.atende.map(texto).filter((x): x is string => Boolean(x)) : [], ativo: l.ativo !== false }))
-    .filter((l): l is typeof l & { id: string; nome: string; localId: string } => Boolean(l.id && l.nome && l.nome.length >= 2 && l.localId));
+    // Cozinha sem "onde fica" (cadastro antigo incompleto) também vem, com o lugar vazio: a tela pede para completar ao editar.
+    .filter((l): l is typeof l & { id: string; nome: string } => Boolean(l.id && l.nome && l.nome.length >= 2));
   const regrasDoc = (doc?.parametros?.regrasVinculo ?? {}) as Record<string, unknown>;
   const regras = Object.entries(regrasDoc)
     .filter(([v, t]) => VINCULOS.has(v) && (t === "" || (typeof t === "string" && TRATAMENTOS.has(t))))
@@ -85,7 +86,7 @@ async function trazerDoDocumento(empresaId: string): Promise<void> {
       for (const l of locais) {
         // Nome repetido no documento: o segundo não entra (o banco não deixa); fica no documento.
         await inserirLocal(tx, empresaId, l.id, {
-          nome: l.nome, nomeChave: chaveDoNomeLocal(l.nome), localId: l.localId, unidadeId: l.unidadeId,
+          nome: l.nome, nomeChave: chaveDoNomeLocal(l.nome), localId: l.localId ?? "", unidadeId: l.unidadeId,
           modelo: l.modelo && MODELOS.has(l.modelo) ? l.modelo : "individual", atende: l.modelo === "unificada" ? l.atende : [], ativo: l.ativo, atualizadoPor: "copia-do-documento"
         });
       }
