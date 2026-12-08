@@ -19,9 +19,17 @@ const CABECALHO = [
 ].join("\n");
 
 export async function gerar() {
+  // Build sempre de produção: quem chama pelo vitest herda NODE_ENV=test, e o Vite mudaria o bundle por isso.
+  process.env.NODE_ENV = "production";
   const saida = mkdtempSync(path.join(process.env.TMPDIR || process.env.TEMP || tmpdir(), "telas-dp-"));
   try {
-    await build({ root: pasta, configFile: path.join(pasta, "vite.config.ts"), logLevel: "warn", build: { outDir: saida } });
+    await build({
+      root: pasta,
+      configFile: path.join(pasta, "vite.config.ts"),
+      mode: "production",
+      logLevel: "warn",
+      build: { outDir: saida },
+    });
     return CABECALHO + readFileSync(path.join(saida, "telas-dp.js"), "utf8").replace(/\r\n/g, "\n");
   } finally {
     rmSync(saida, { recursive: true, force: true });
