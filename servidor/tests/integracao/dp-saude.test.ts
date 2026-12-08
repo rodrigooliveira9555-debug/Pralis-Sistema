@@ -19,6 +19,7 @@ let dpComSaude: string;
 let dpComSaudeId = "";
 let legado: string;
 let leitor: string;
+let nomeDaEmpresa = "";
 
 async function comCargo(empresaNome: string, permissoes: string[]) {
   const c = await criarConta("usuario", empresaNome);
@@ -37,7 +38,8 @@ beforeAll(async () => {
   ({ pool } = await import("../../api/src/banco/conexao.ts"));
   const a = await criarConta("administrador");
   empresaId = a.empresaId;
-  admin = (await entrar(app, a.email, a.senha)).cookie;
+  nomeDaEmpresa = a.empresaNome;
+  admin =(await entrar(app, a.email, a.senha)).cookie;
   dpSemSaude = (await comCargo(a.empresaNome, ["pessoas_visualizar", "pessoas_editar"])).cookie;
   const comSaude = await comCargo(a.empresaNome, ["pessoas_visualizar", "pessoas_editar", "dp_saude_visualizar"]);
   dpComSaude = comSaude.cookie;
@@ -92,6 +94,25 @@ describe("dado de saúde só para o perfil DP", () => {
     const doDp = await lidas(dpComSaudeId);
     expect(doDp).toHaveLength(2);
     expect(doDp[0]!.depois).toEqual({ exames: 0, colaboradores: 0 });
+  });
+
+  it("conta de posto do caixa nunca vê saúde, mesmo com cargo DP; liberar por ajuste é recusado", async () => {
+    // Ordem diferente das outras: o nome do cargo nasce das permissões e não pode repetir na empresa.
+    const posto = await comCargo(nomeDaEmpresa, ["dp_saude_visualizar", "pessoas_visualizar", "pessoas_editar"]);
+    await pool.query(`UPDATE perfis_usuarios SET posto_pdv = 1, posto_turno = 'manha' WHERE usuario_id = $1`, [posto.id]);
+    expect((await pedir(posto.cookie, "/api/dp/exames")).status).not.toBe(200);
+    const acessos = await app.inject({ method: "GET", url: `/api/usuarios/${posto.id}/acessos`, headers: comSessao(admin) });
+    const efetivas = acessos.json<{ data: { efetivas: { chave: string }[] } }>().data.efetivas.map((e) => e.chave);
+    expect(efetivas).toContain("pessoas_editar");
+    expect(efetivas).not.toContain("dp_saude_visualizar");
+    const liberar = await app.inject({
+      method: "PUT",
+      url: `/api/usuarios/${posto.id}/acessos`,
+      headers: comSessao(admin),
+      payload: { excecoes: { dp_saude_visualizar: true } }
+    });
+    expect([liberar.statusCode, liberar.json<{ code: string }>().code]).toEqual([409, "POSTO_SEM_SAUDE"]);
+    await pool.query(`UPDATE perfis_usuarios SET posto_pdv = NULL, posto_turno = NULL WHERE usuario_id = $1`, [posto.id]);
   });
 
   it("o administrador sempre lê, também com log; recusado não gera log", async () => {

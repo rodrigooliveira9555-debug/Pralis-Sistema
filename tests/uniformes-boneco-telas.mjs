@@ -1,7 +1,7 @@
 // Boneco do uniforme, trava do máximo, exceção e termo (DP bloco 07b) em DES - Uniformes Entrega (-) Recebimento (+). A API é FINGIDA,
 // com o contrato de servidor/shared/src/dp/uniformes.ts (as regras de verdade estão em servidor/tests/integracao/dp-uniformes.test.ts).
-// Confere: o boneco mostra "BONÉ 1 de 3 — pendente entregar 2", o % e a última entrega; troca mulher/homem; clicar na peça leva ao
-// cartão; escolher o número preenche a lista; acima do máximo não sai do aparelho sem administrador; o administrador grava com o
+// Confere: o boneco (a Lis) mostra "BONÉ 1 de 3 — pendente entregar 2", o % e a última entrega; troca mulher/homem; clicar na peça
+// soma 1 (até o máximo) e Backspace tira 1; o movimento (+1, boné caindo, festa no 100%); escolher o número preenche a lista; acima do máximo não sai do aparelho sem administrador; o administrador grava com o
 // motivo; o termo tem valor de venda e a cláusula e a data assinada vai ao servidor; 390 px sem rolagem lateral; sem erro de JS.
 // Uso: node tests/uniformes-boneco-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
@@ -58,29 +58,36 @@ const navegador = await abrirNavegador();
 const site = await iniciar();
 const erros = [];
 try {
-  const ctx = await navegador.newContext({ viewport: { width: 1024, height: 900 } });
-  await ctx.addInitScript((sessao) => sessionStorage.setItem('cicluz-sync-aba', sessao), JSON.stringify(SESSAO_LOCAL));
-  const s = await ctx.newPage();
-  s.on('pageerror', (e) => erros.push(e.message));
-  await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
-  await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
-  await s.route('**/api/dp/postos', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } } }) }));
-  await s.route('**/api/dp/colaboradores', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores } }) }));
-  await s.route(/\/api\/dp\/uniformes/, async (r) => {
-    const req = r.request();
-    const [status, corpo] = atender(req.method(), new URL(req.url()), req.postDataJSON() ?? {});
-    await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
-  });
-  await s.goto(site.url, { waitUntil: 'load' });
-  await s.waitForFunction(() => window.CicluzUniformStore?.carregado() && window.CicluzPeople.get().people.some((x) => x.name === 'Ana Teste'));
-  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showUniforms(); });
-  const tela = s.locator('#uniforms-view');
-  const novo = async () => {
+  // O fluxo principal roda com "reduzir movimento" (a Lis respira, e o Playwright não clica no que se mexe); o movimento é conferido
+  // à parte, no fim (11).
+  const abrirTela = async (reducedMotion) => {
+    const ctx = await navegador.newContext({ viewport: { width: 1024, height: 900 }, reducedMotion });
+    await ctx.addInitScript((sessao) => sessionStorage.setItem('cicluz-sync-aba', sessao), JSON.stringify(SESSAO_LOCAL));
+    const s = await ctx.newPage();
+    s.on('pageerror', (e) => erros.push(e.message));
+    await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
+    await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+    await s.route('**/api/dp/postos', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } } }) }));
+    await s.route('**/api/dp/colaboradores', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores } }) }));
+    await s.route(/\/api\/dp\/uniformes/, async (r) => {
+      const req = r.request();
+      const [status, corpo] = atender(req.method(), new URL(req.url()), req.postDataJSON() ?? {});
+      await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+    });
+    await s.goto(site.url, { waitUntil: 'load' });
+    await s.waitForFunction(() => window.CicluzUniformStore?.carregado() && window.CicluzPeople.get().people.some((x) => x.name === 'Ana Teste'));
+    await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showUniforms(); });
+    return s;
+  };
+  const novoEm = async (s, pessoa = 'c1') => {
     await s.evaluate(() => document.querySelector('#uniforms-view .shortcut-circle[aria-label="Novo lançamento"]')?.click());
     const j = s.locator('dialog[open]').last();
-    await j.getByLabel('Colaborador', { exact: true }).selectOption('c1');
+    await j.getByLabel('Colaborador', { exact: true }).selectOption(pessoa);
     return j;
   };
+  const s = await abrirTela('reduce');
+  const tela = s.locator('#uniforms-view');
+  const novo = () => novoEm(s);
 
   // 1. O boneco no lugar da lista "Referência do cargo"
   let j = await novo();
@@ -93,16 +100,61 @@ try {
   ok(await bone.getByText('1 entregue em 03/12/2026').count() === 1, 'e a última entrega ("1 entregue em 03/12/2026")');
   ok((await painel.locator('.boneco-pct strong').textContent()) === '20%', 'o % entregue do cargo (1 de 5 peças = 20%)');
   ok(await painel.locator('svg .boneco-zona[data-zona="cabeca"]').count() === 1 && await painel.locator('svg .boneco-zona[data-zona="tronco"]').count() === 1, 'boné e camisa são peças clicáveis no boneco');
-  ok(await painel.locator('svg .boneco-zona[data-zona="pernas"]').count() === 0, 'a calça, que o cargo não usa, fica apagada e sem clique');
+  ok(await painel.locator('svg .boneco-zona[data-zona="pernas"]').count() === 0, 'a calça, que o cargo não usa, fica sem clique');
+  ok(await painel.locator('svg.boneco-lis image[href="assets/lis-uniforme.webp"]').count() === 1 && await painel.locator('svg .lis-bone').count() === 1, 'a mulher é a Lis, com o boné da Pralis por cima (o cargo usa boné)');
+  ok(await s.evaluate(() => fetch('assets/lis-uniforme.webp').then((r) => r.ok && r.headers.get('content-type')?.includes('webp'))), 'a arte da Lis é servida');
+  ok(await painel.locator('.boneco-exemplo').count() === 0, 'o uniforme da Loja (boné e camisa creme) não tem aviso de cor de exemplo');
+  const variantes = await s.evaluate(() => {
+    const D = window.CicluzUniformBonecoDesenho, z = (p) => ({ estado: 'pendente', rotulo: 'x', pecas: p });
+    const producao = { cabeca: z(['LOJA/ATENDIMENTO - TOUCA']), tronco: z(['PRODUÇÃO/SEG + QUI - CAMISA', 'PRODUÇÃO/TER + SEX - CAMISA', 'PRODUÇÃO/QUA + SÁB - CAMISA']), pernas: z(['PRODUÇÃO - CALÇA XADREZ']) };
+    const gerencia = { tronco: z(['MISTA/GERÊNCIA - CAMISA']), pernas: z(['MISTA/ADM - CALÇA SOCIAL']) };
+    const tag = (modelo, zonas) => { const d = document.createElement('div'); d.innerHTML = D.svg({ modelo, zonas }); return d; };
+    const lis = tag('mulher', producao), homem = tag('homem', producao), ger = tag('homem', gerencia);
+    return {
+      terca: D.vestir(producao, new Date(2026, 11, 8)), sabado: D.vestir(producao, new Date(2026, 11, 12)), gerencia: D.vestir(gerencia),
+      lisTouca: !!lis.querySelector('.lis-touca'), lisTinta: lis.querySelectorAll('.lis-tinta').length, homemXadrez: !!homem.querySelector('path[fill$="xadrez)"]'),
+      gerCor: !!ger.querySelector('stop[stop-color="' + D.VARIANTES.camisa.gerencia[0] + '"]'), exemplo: D.deExemplo(D.vestir(gerencia)),
+      avisoTerca: D.aviso(D.vestir(producao, new Date(2026, 11, 8))), avisoGerencia: D.aviso(D.vestir(gerencia)),
+    };
+  });
+  ok(variantes.avisoTerca.startsWith('Camisa de hoje (TER + SEX).') && variantes.avisoGerencia === 'Cores de exemplo até chegar a foto deste uniforme.',
+    'o aviso diz qual camisa é a de hoje e que as cores são de exemplo');
+  ok(variantes.terca.camisa === 'producao2' && variantes.sabado.camisa === 'producao3' && variantes.terca.cabeca === 'touca' && variantes.terca.calca === 'xadrez',
+    'produção: veste a touca, a calça xadrez e a camisa do dia (terça = TER + SEX; sábado = QUA + SÁB)');
+  ok(variantes.lisTouca && variantes.lisTinta === 2 && variantes.homemXadrez, 'a Lis e o homem vestem touca, camisa e calça da produção');
+  ok(variantes.gerencia.camisa === 'gerencia' && variantes.gerencia.calca === 'social' && variantes.gerCor && variantes.exemplo, 'gerência: camisa e calça social na cor de exemplo, com o aviso');
+  const icones = await painel.locator('.boneco-peca-icone path').evaluateAll((ps) => ps.map((p) => p.getAttribute('d') || ''));
+  ok(icones.length > 0 && icones.every((d) => d && !d.includes('<')), 'o ícone de cada cartão é desenhado (o cadastro manda o <path> pronto; não vira path quebrado)');
 
   // 2. Mulher / homem
   await painel.getByRole('button', { name: 'Homem' }).click();
   ok(await j.locator('.boneco-painel').getByRole('button', { name: 'Homem' }).getAttribute('aria-pressed') === 'true', 'troca o boneco para homem');
+  const homem = j.locator('.boneco-painel svg.boneco-homem');
+  ok(await homem.locator('.homem-arte').count() === 1 && await homem.locator('.lis-bone').count() === 1 && await homem.locator('.lis-corpo').count() === 1,
+    'o homem é desenhado no estilo da Lis, com o mesmo boné e o mesmo movimento');
+  const qtdBoneHomem = () => j.getByLabel('Quantidade de LOJA/ATENDIMENTO - BONÉ UC', { exact: true }).inputValue();
+  await homem.locator('.boneco-zona[data-zona="cabeca"]').click();
+  ok(await qtdBoneHomem() === '1', 'clicar no boné do homem também soma 1');
+  await s.keyboard.press('Backspace');
+  ok(await j.getByLabel('Quantidade de LOJA/ATENDIMENTO - BONÉ UC', { exact: true }).count() === 0, 'e o Backspace tira (o boné sai da lista)');
   await j.locator('.boneco-painel').getByRole('button', { name: 'Mulher' }).click();
 
-  // 3. Clicar na peça do boneco leva ao cartão
-  await j.locator('svg .boneco-zona[data-zona="cabeca"]').click();
-  ok(await j.evaluate(() => document.activeElement?.classList.contains('boneco-peca') && document.activeElement.textContent.includes('BONÉ')), 'clicar no boné do boneco abre o cartão do boné');
+  // 3. Clicar na peça do boneco soma 1; no máximo do cargo, avisa e não soma; Backspace tira 1
+  const qtdBone = () => j.getByLabel('Quantidade de LOJA/ATENDIMENTO - BONÉ UC', { exact: true }).inputValue();
+  const zonaBone = () => j.locator('svg .boneco-zona[data-zona="cabeca"]');
+  await zonaBone().click();
+  ok(await qtdBone() === '1', 'clicar no boné da Lis põe 1 boné na lista');
+  ok(await j.evaluate(() => document.activeElement?.dataset.zona === 'cabeca'), 'o foco continua no boné (dá para seguir clicando ou usar o teclado)');
+  await zonaBone().click();
+  ok(await qtdBone() === '2' && await j.locator('.boneco-marcador[data-zona="cabeca"]').textContent() === '3/3', 'clicar de novo soma: 2 bonés, marcador "3/3"');
+  await zonaBone().click();
+  ok(await qtdBone() === '2', 'no máximo do cargo o clique não soma (quem não é administrador)');
+  ok(await j.locator('.boneco-figura .boneco-balao').getByText('Máximo 3 de BONÉ para o cargo; acima disso, só um administrador autoriza.').count() === 1, 'e avisa o máximo do cargo junto da Lis');
+  await j.locator('.boneco-fala', { hasText: 'Máximo 3 de BONÉ' }).waitFor({ state: 'attached' });
+  ok(await j.locator('.boneco-fala[role="status"]').count() === 1, 'o aviso também vai para o leitor de tela (uma região só, dentro do diálogo)');
+  await s.keyboard.press('Backspace');
+  ok(await qtdBone() === '1', 'Backspace na peça tira 1');
+  ok(await j.locator('.boneco-folha, .boneco-mais').count() === 0, 'com "reduzir movimento", nada se mexe');
 
   // 4. Dar o número: preenche a lista do lançamento
   await j.locator('.boneco-peca', { hasText: 'BONÉ' }).getByRole('button', { name: 'Entregar 2', exact: true }).click();
@@ -172,10 +224,28 @@ try {
   await j.locator('.boneco-painel').waitFor();
   const lateral = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(lateral <= 0, `390px: boneco sem rolagem para o lado (${lateral})`);
+
+  // 11. Movimento (sem "reduzir movimento"), no Caio (nada entregue): "+1" sobe e o número pula, o boné cai na cabeça, e com o
+  // uniforme completo nesta entrega a Lis dá um pulinho e solta folhinhas. LIS_FOTO=arquivo.png guarda a foto da festa.
+  const m = await abrirTela('no-preference');
+  const jm = await novoEm(m, 'c2');
+  await jm.locator('.boneco-painel').waitFor();
+  const tocar = (z) => jm.locator('svg .boneco-zona[data-zona="' + z + '"]').click({ force: true });
+  await tocar('cabeca');
+  await jm.locator('.boneco-mais').first().waitFor({ state: 'attached' });
+  ok(await jm.locator('.boneco-marcador.is-pula[data-zona="cabeca"]').count() === 1, 'clicar na peça: sobe um "+1" e o número pula');
+  ok(await jm.locator('.lis-bone.is-veste').count() === 1, 'o boné cai na cabeça da Lis');
+  ok(await m.evaluate(() => { const c = getComputedStyle(document.querySelector('.lis-corpo')); return c.animationName === 'lis-respira' && c.animationIterationCount === '2'; }), 'a Lis respira ao aparecer, por menos de 5 s (não fica se mexendo sem parar)');
+  await tocar('cabeca'); await tocar('cabeca'); await tocar('tronco'); await tocar('tronco');
+  await jm.locator('.boneco-folha').first().waitFor({ state: 'attached' });
+  ok(await jm.locator('.boneco-folha').count() === 8 && await jm.locator('svg.boneco-lis.is-festa').count() === 1, 'uniforme completo nesta entrega: a Lis dá um pulinho e solta folhinhas');
+  if (process.env.LIS_FOTO) { await m.waitForTimeout(300); await jm.locator('.boneco-figura').screenshot({ path: process.env.LIS_FOTO }); }
+  await m.context().close();
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
 } finally {
   await navegador.close();
-  await site.fechar?.();
+  site.servidor.close(); // o servidor de teste não tem fechar(): sem isto o processo não termina
 }
 if (falhas) { console.log(`\n${falhas} falha(s).`); process.exit(1); }
 console.log('\nTudo certo.');
+process.exit(0);

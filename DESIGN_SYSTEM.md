@@ -416,6 +416,33 @@ Movimento só em `transform`/`opacity` (realce do cartão ao chegar pelo clique)
 **exemplo** até chegar o uniforme oficial. **Termo:** no histórico, a entrega mostra a pílula "Termo assinado" / "Termo pendente" e o
 botão "Marcar termo assinado" (data) ou "Desfazer marcação". Classes `.boneco-*`, `.uniforms-excecao`, `.uniforms-termo` em `ui-foundation.css`.
 
+**Atualização (07/12/2026, Marco): a Lis.** A versão mulher passa a ser a **Lis**, a personagem da Pralis (arte em
+`dist/assets/lis-uniforme.webp`), com as peças do cargo como áreas de toque por cima da arte. A área só aparece ao passar o mouse
+(tracejado na cor da tela) ou com foco de teclado (contorno cheio); as peças que o cargo não usa ficam sem área (a arte não é apagada).
+**Clicar na peça soma 1** (Backspace tira 1) e o foco fica na peça. O marcador "1/3" é branco com borda da cor da tela e texto escuro
+enquanto falta peça, verde `#15803d` quando completa e vermelho `#dc2626` acima do máximo (texto branco; contraste de pelo menos 4,5:1).
+No máximo do cargo, um **balão** aparece junto da figura ("Máximo 3 de BONÉ para o cargo…") por 4,5 s. Cada contagem e o máximo vão
+para o leitor de tela por uma região `role=status` única dentro do diálogo (`.boneco-fala`).
+**O homem no mesmo estilo** (07/12/2026, Marco: "desenha aproximado"): desenhado em SVG no espaço da Lis (430×900), pintado com degradê
+e sombra suave, sem contorno, olhos grandes, acenando; a cabeça fica no mesmo lugar, e o boné, o avental e o crachá são os mesmos nos
+dois. As classes `boneco-lis` e `lis-*` valem para as duas figuras (`boneco-mulher` / `boneco-homem` separam). **Boné liso** (sem gomos
+nem costuras), copa marrom em degradê, botão laranja, logo e aba laranja curva. O número do crachá liga-se a ele por um fio tracejado
+(`.boneco-fio`, na cor do estado).
+**Uma peça para cada grupo** (08/12/2026, Marco): o boneco veste o que o cargo usa — touca de produção (branca, franzida, com trama de
+rede), camisa da gerência (marrom), da supervisão (laranja) e as 3 da produção (branca, azul-clara e verde-clara, a do dia), calça social
+(grafite) e xadrez (preto e branco). **Cores de exemplo** (`VARIANTES`), avisadas embaixo da figura em `.boneco-exemplo` (texto cinza
+12 px); a Loja (creme, preta, boné) não tem aviso.
+A barra do % tem a parte cheia (já com o colaborador) e a listrada (com esta entrega). **Movimento**, com duas curvas no próprio painel:
+`--boneco-sai` `cubic-bezier(.2,.8,.2,1)` para o que chega e `--boneco-mola` `cubic-bezier(.34,1.56,.64,1)` para o que pula.
+| Momento | Movimento | Duração |
+| --- | --- | --- |
+| Ao aparecer e a cada escolha | a Lis respira 2 vezes (sobe 5 unidades) e a sombra acompanha; depois para (WCAG 2.2.2: menos de 5 s) | 2 × 2,4 s |
+| Clique que soma (ou Backspace que tira) | área brilha, número pula (escala 1,32) e "+1" (ou "−1", escuro) sobe e some | 0,5 a 0,85 s |
+| Clique no boné | o boné cai na cabeça | 0,65 s |
+| Máximo do cargo | área pisca em vermelho e o número balança | 0,42 s |
+| Uniforme completo nesta entrega | pulinho e 8 folhinhas da Pralis saindo de trás dela | 0,8 s e 1,3 s |
+Com `prefers-reduced-motion`, nada se mexe: ficam só a mudança de cor, o foco e o aviso `aria-live`.
+
 ## Quadro Tipo de Uniforme × Cargo ("batalha naval") (19/11/2026)
 Ideia do Rodrigo. **Supera**, no mesmo dia, o quadro "Vínculo com cargo" dentro da janela do tipo de uniforme (apagado) e a tela "DES - Uniformes por Cargo". O vínculo tem **um lugar só**: em DES - Tipos de Uniforme, o botão **Vínculo Tipo de Uniforme / Cargo**, ao lado de "Novo Tipo de Uniforme", abre uma janela com a tabela: **linhas = tipos de uniforme** (separados pelo grupo, com o ícone da peça), **colunas = cargos**, **célula = quantidade de peças** daquele uniforme para aquele cargo. Célula vazia = o cargo não usa a peça; a preenchida ganha a borda na cor da tela. Só números; zero não é aceito. **Ajustes pedidos pelo Rodrigo no mesmo dia:** os nomes dos **cargos ficam na vertical** (lidos de baixo para cima), com colunas de 48 px; a célula é um campo curto, sem moldura própria (a grade desenha o quadro), e a preenchida ganha o contorno na cor da tela; a **quantidade vai de 0 a 3** (vazio ou 0 = o cargo não usa a peça); a **faixa do grupo** tem o nome preso na mesma coluna das peças, em maiúsculas na cor da tela, com filete à esquerda e a contagem de peças; todas as linhas têm a mesma altura e a mesma borda. A tabela rola **por dentro do quadro** (para os lados e para baixo — a janela não rola para o lado); a **linha dos cargos e a coluna das peças ficam presas**. Em cima há o filtro por grupo de uniforme, a busca de cargo e a contagem de vínculos preenchidos. Cancelar · Salvar como em toda janela; nada é gravado antes do Salvar. A lista de tipos mostra quantos cargos cada peça tem. **Dados:** os mesmos de antes — `references[cargo].items = [{uniformId, quantity}]` em `cicluz-uniformes-v1`. Sem migração. **Padrão para reusar:** quando o cadastro é o cruzamento de duas listas com um número no meio, usa-se este quadro (classes `.matriz-uniformes`, `.matriz-tabela` em `ui-foundation.css`).
 
@@ -2241,6 +2268,15 @@ Tudo o que foi decidido na rodada do Organograma Multifuncional e da Nova Transf
 ## Sem a permissão de saúde: Exames, Período de Teste e checklists dizem por quê (06/12/2026, Gestão de Pessoas bloco 02)
 Nada de tela nova nem de botão novo: quem edita pessoas mas não tem "Ver atestados, CID e exames" vê, no lugar da lista vazia, o quadro
 de aviso de sempre (`people-alert`): em **DES - Exames Ocupacionais**, dentro do quadro do histórico ("Seu acesso não inclui dado de
-saúde (exames e ASO). Peça ao administrador a permissão…"); em **DES - Período de Teste**, no topo, com "quem tem exame APTO não aparece";
+saúde (exames e ASO). Peça a quem cuida das permissões para ligar "Dado de saúde"…"); em **DES - Período de Teste**, no topo, com "quem tem exame APTO não aparece";
 nos checklists da **admissão** e da **demissão**, a linha do exame fica "Sem acesso a dado de saúde" (situação bloqueada). A seção Exames
 por cargo continua igual. Conferido em 390/768/1024/1440 (`tests/saude-permissao-telas.mjs`).
+
+**Onde se libera (08/12/2026, decisão do Marco):** no diálogo de editar a conta em **Configurações › Usuários › Pessoas com Acesso**, o grupo
+**"Dado de saúde"** com os chips **Não vê · Vê** (mesmo padrão do grupo "Acesso ao sistema"), depois dos Cargos de acesso. Não aparece na própria conta, em administrador nem em conta de
+posto, e só aparece para quem monta permissões e já vê dado de saúde. Os chips mostram **o que vai valer ao salvar**: marcar ou
+desmarcar um cargo no mesmo diálogo atualiza os chips e a linha de origem ("Vem do cargo …", "Vem dos cargos …", "Bloqueado nesta
+conta, mesmo com o cargo …", "Liberado nesta conta."). "Não vê" grava sempre o bloqueio na conta (falha fechada). Erro ao ler vira
+aviso `acessos-alerta` com `role="status"`; a linha de origem é `aria-live="polite"`. Conta de antes dos cargos mostra só a nota "salve os cargos de
+acesso dela primeiro" (gravar o ajuste encerraria o acesso de antes sem aviso). Conferido em 390/768/1024/1440
+(`tests/saude-na-conta-telas.mjs`).

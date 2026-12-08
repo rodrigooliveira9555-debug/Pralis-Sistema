@@ -710,6 +710,40 @@ Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregu
   `uniformes-cargo.service.ts`). Corrigir um lançamento antigo não confere.
 - **Site:** `CicluzPeople.selectable(aceita)` ganhou o filtro opcional; as outras 13 telas continuam com ativos e inativos.
 
+## Uniformes: a Lis no boneco e clique que soma (07/12/2026)
+Pedido do Marco (07/12): "clicar em cima do boné e começar a contar quantos quer", "mais animado", "o boneco pode ser a Lis, versão feminina".
+- **A versão mulher é a Lis**, a personagem da Pralis: a arte que o Marco mandou, recortada em `dist/assets/lis-uniforme.webp` (430×900,
+  32 KB). Por cima dela vão as áreas de toque de cada peça do cargo e, quando o cargo usa, o boné, o avental e o crachá desenhados
+  (`FIGURAS` em `uniformes-boneco-desenho.js`).
+- **Homem no mesmo estilo (07/12, Marco: "desenha aproximado"):** não há arte do homem; ele é desenhado em SVG (`homem()`), no mesmo
+  espaço 430×900 da Lis e com a cabeça no mesmo lugar, para o boné, o avental e o crachá servirem aos dois. O desenho vetorial antigo
+  (260×540) foi apagado com o CSS dele. Se chegar a arte do homem, basta trocar `desenho: homem` por `arte:` em `FIGURAS.homem`.
+- **Boné liso (07/12, Marco: "o boné é liso, igual o primeiro"):** sem gomos nem costuras; copa em degradê, botão, logo e aba curva.
+- O número do crachá fica longe dele (fora do corpo) e um fio tracejado liga os dois.
+
+## Uniformes: o boneco veste a peça de cada grupo (08/12/2026)
+Pedido do Marco: "mapear todos os uniformes e criar uma opção para cada tipo de funcionário e uniforme". Decisões do Marco (08/12):
+**cores provisórias** até chegar a foto de cada uniforme, e a **matriz cargo × peça é preenchida por eles na tela** (nada foi cadastrado).
+- Mapa do catálogo (`CATALOGO_BASE`): Loja (boné, touca, camisa, calça tactel, avental) · Mista/Gerência (camisa) · Mista/Supervisão
+  (camisa) · Mista/ADM (calça social) · Produção (3 camisas: SEG+QUI, TER+SEX, QUA+SÁB; calça xadrez) · Geral (calçado). Em produção
+  (08/12) só o OPERADOR DE CAIXA tem peças no cargo (boné 3, camisa 2); os outros 31 cargos de referência estão sem peças.
+- O boneco escolhe o que desenhar pelo **grupo da peça do cargo**, não pelo nome do cargo (`vestir()` em `uniformes-boneco-desenho.js`):
+  touca, camisa da gerência / supervisão / produção, calça social ou xadrez; a Loja é o desenho de antes. A produção veste a **camisa do
+  dia** (seg e qui = SEG+QUI; ter e sex = TER+SEX; qua e sáb = QUA+SÁB; domingo, a primeira do cargo). É só desenho: não muda conta.
+- Cores de exemplo em `VARIANTES` (um lugar só). Com alguma delas, o painel avisa "Cores de exemplo até chegar a foto deste uniforme."
+- Na Lis, a camisa e a calça da arte são separadas pela cor (máscara) e recebem a cor nova multiplicada pelo sombreado da pintura.
+- **Clicar na peça soma 1** à entrega (antes só levava ao cartão). Backspace (ou Delete, ou "-") tira 1; Enter, Espaço ou "+" somam.
+  Peças com mais de um tamanho somam no tamanho escolhido no cartão. No máximo do cargo, quem não é administrador recebe o aviso
+  "Máximo N de PEÇA para o cargo" e o clique não soma; o administrador passa do máximo e cai na caixa do motivo, como antes.
+  Devolução e descarte não somam pelo boneco: o clique só leva ao cartão.
+- **Barra do %:** a parte cheia é o que já está com o colaborador; a parte listrada é o que entra com este lançamento ("· 60% com esta
+  entrega"). Sem fórmula nova: é a mesma conta de `situacaoDoCargo`, somando o que está escolhido.
+- **Movimento** (nada com "reduzir movimento"): a Lis respira 2 vezes ao aparecer e a cada escolha, e para (movimento sem fim ao lado
+  do formulário fere a WCAG 2.2.2); o clique faz a área brilhar, o número pular e um "+1" subir ("−1" ao tirar); o boné cai na cabeça;
+  no máximo, o número balança e um balão explica junto da figura; quando o lançamento completa o uniforme do cargo, ela dá um pulinho e
+  solta folhinhas da Pralis. Uma região `role=status` única dentro do diálogo repete a contagem e o máximo para o leitor de tela.
+- Testes: `tests/uniformes-boneco-telas.mjs` (clique, teclado, máximo e o movimento num navegador sem "reduzir movimento").
+
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do
 subgrupo não mostra mais Horário inicial / final; `startTime` / `endTime` já gravados ficam como estão (lidos por Vendas dos PDVs quando existem)
