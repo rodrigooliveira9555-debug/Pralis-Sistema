@@ -1,4 +1,5 @@
 import {
+  ACAO_GERAL,
   CAMPOS_PARAMETROS_CUSTO,
   PERMISSAO_EDITAR_PARAMETROS_CUSTO,
   PERMISSAO_VER_PARAMETROS_CUSTO,
@@ -7,6 +8,7 @@ import {
   type ParametrosCustoResposta,
   type PerfilSessao
 } from "@cicluz/shared";
+import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { exigirPermissao, tem } from "../auth/permissoes.ts";
 import { conflito } from "../erros.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
@@ -17,6 +19,7 @@ const exigirVer = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_VE
 const exigirEditar = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_EDITAR_PARAMETROS_CUSTO, "Você não pode mudar os parâmetros de custo.");
 const podeEditar = (perfil: PerfilSessao) => PERMISSAO_EDITAR_PARAMETROS_CUSTO.some((c) => tem(perfil, c));
 
+const TELA_NO_MENU = "#/saidas-mercadorias/cadastros-geral-producao/producao-custos";
 const numero = (v: string | null) => (v == null ? null : Number(v));
 const texto = (v: number | null) => (v == null ? null : String(v));
 const VAZIO: ParametrosCusto = { horasMes: null, encargosPct: null, precoKwh: null, precoGasKg: null };
@@ -75,5 +78,9 @@ export async function salvarParametrosCusto(perfil: PerfilSessao, entrada: Param
   if (entrada.versao === 0) await trazerDoDocumento(empresaId);
   const gravou = entrada.versao === 0 ? await inserirParametros(empresaId, valores, por) : await atualizarParametros(empresaId, entrada.versao, valores, por);
   if (!gravou) throw conflito("Outra pessoa salvou os parâmetros antes de você. A tela foi atualizada: confira e salve de novo.", "VERSAO_DESATUALIZADA");
+  // Agenda (P-53): "Editar parâmetros de custo" e "Salvar algo nesta tela" contam para as tarefas ligadas à tela, como contavam na
+  // tela antiga (o endereço da tela no menu continua o mesmo; o cartão é que abre a tela nova).
+  await acaoFeita(perfil, "producao:parametros", 1).catch(() => undefined);
+  await acaoFeita(perfil, ACAO_GERAL, 1, new Date(), TELA_NO_MENU).catch(() => undefined);
   return resposta(await lerParametros(empresaId), perfil);
 }
