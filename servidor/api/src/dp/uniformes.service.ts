@@ -37,6 +37,8 @@ function resposta(t: repo.Tudo, perfil: PerfilSessao): U.UniformesResposta {
       estoqueInicial: p.estoqueInicial,
       custoCentavos: p.custoCentavos,
       vendaCentavos: p.vendaCentavos,
+      caNumero: p.caNumero,
+      caValidade: p.caValidade,
       versao: p.versao
     })),
     cargos: t.cargos.map((c) => ({ cargoChave: c.cargoChave, cargoNome: c.cargoNome, itens: c.itens, versao: c.versao })),
@@ -357,13 +359,24 @@ export async function gravarPeca(perfil: PerfilSessao, pecaId: string, corpo: un
     estado.stock = { ...estado.stock, [pecaId]: { initial: envio.estoqueInicial } };
     const erros = S.integrity(estado, await pecasConhecidas(tx, empresaId, t, [pecaId]));
     if (erros.length) throw saldo(erros);
-    const campos = { estoqueInicial: envio.estoqueInicial, custoCentavos: envio.custoCentavos, vendaCentavos: envio.vendaCentavos, atualizadoPor: perfil.usuarioId };
+    // CA (07d): ausente no envio (tela antiga em cache) mantém o gravado; null apaga.
+    const campos = {
+      estoqueInicial: envio.estoqueInicial,
+      custoCentavos: envio.custoCentavos,
+      vendaCentavos: envio.vendaCentavos,
+      caNumero: envio.caNumero === undefined ? (antes?.caNumero ?? null) : envio.caNumero,
+      caValidade: envio.caValidade === undefined ? (antes?.caValidade ?? null) : envio.caValidade,
+      atualizadoPor: perfil.usuarioId
+    };
     const ok = antes ? !!(await repo.atualizarPeca(tx, empresaId, pecaId, antes.versao, campos)) : await repo.inserirPeca(tx, empresaId, pecaId, campos);
     if (!ok) throw mudouAntes("esta peça");
-    const resumo = (p: { estoqueInicial: number | null; custoCentavos: number | null; vendaCentavos: number | null }) => ({
+    type Resumo = Pick<typeof campos, "estoqueInicial" | "custoCentavos" | "vendaCentavos" | "caNumero" | "caValidade">;
+    const resumo = (p: Resumo) => ({
       estoqueInicial: p.estoqueInicial,
       custoCentavos: p.custoCentavos,
-      vendaCentavos: p.vendaCentavos
+      vendaCentavos: p.vendaCentavos,
+      caNumero: p.caNumero,
+      caValidade: p.caValidade
     });
     await registrarAuditoria(tx, {
       empresaId,
