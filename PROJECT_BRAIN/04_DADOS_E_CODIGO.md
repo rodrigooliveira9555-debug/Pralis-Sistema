@@ -768,14 +768,21 @@ ficavam só na memória da página.
   - **Anexos e áudio continuam no aparelho** até o armazenamento de arquivos (R2). O áudio fica ligado à ocorrência por
     `cicluz-ocorrencias-audio-v1`.
   - O que estava no aparelho vai **uma vez** ao servidor pelo **administrador** (`POST /api/dp/ocorrencias/importacao`), e a chave local
-    some. Entram o histórico e a data de registro. Fica de fora o que não tem tipo ou situação conhecidos, pessoa cadastrada, ou que o
-    banco recusaria; a tela mostra a contagem.
+    some. Entram o histórico e a data de registro (data no futuro vira "agora"); a auditoria guarda os ids gravados. Fica de fora o que
+    não tem tipo ou situação conhecidos, pessoa cadastrada, ou que o banco recusaria: isso **não se perde**, vai para a cópia de
+    segurança `cicluz-ocorrencias-v1-nao-transferidas` no mesmo navegador, e a tela avisa quantas ficaram de fora.
+  - Quem não tem "Dado de saúde" também não troca o colaborador de uma ocorrência com dado médico, e a leitura do atestado (OCR) não
+    mostra nem preenche os campos médicos para essa pessoa. A auditoria de leitura guarda quais colaboradores tiveram o dado lido.
 - **API:** `GET /api/dp/ocorrencias` (quem vê pessoas), `POST`, `PUT /:id`, `POST /:id/cancelar` (quem edita pessoas, com versão).
 - **Limites conhecidos:**
   - O "Histórico de alterações" local (antes/depois de cada edição) virou só o histórico de situação na tela. O antes e o depois de
     cada edição ficam na auditoria do servidor.
   - O nome no histórico de situação é o nome da conta no momento.
-  - A ficha do colaborador e as avaliações pedem a lista ao servidor na primeira vez que abrem.
+  - A lista é pedida ao servidor junto com Pessoas; a ficha do colaborador repinta quando ela chega.
+  - Texto livre (motivo e observação) até 1000 caracteres; dias até 366; suspensão até 30.
+  - A exigência de DP/jurídico da subcategoria vem da tela (a matriz mora no documento sincronizado, não no banco) e quem edita pode
+    passar por todos os passos do fluxo. **Pendente de decisão do Marco:** quem formaliza; se o PUT pode desfazer o cancelamento; se ler
+    o dado médico deve exigir editar + saúde (como nos exames); e o id de quem registrou cada passo do histórico (pede migration).
 - Testes:
   - `servidor/tests/integracao/dp-ocorrencias.test.ts` (roda na CI);
   - `servidor/tests/unidade/dp-ocorrencias.test.ts`;
