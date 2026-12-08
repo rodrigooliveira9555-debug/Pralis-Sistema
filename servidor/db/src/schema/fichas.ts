@@ -28,6 +28,89 @@ export const producaoParametrosCusto = pgTable(
   ]
 );
 
+// MER - Locais de Produção (migração para React, entrega 2, 08/12/2026). Saem de cicluz-producao-v1 (locaisProducao, parametros.
+// regrasVinculo e parametros.equipe); o documento fica como estava. A unidade (empresa de Configurações › Empresa) é o id do cadastro de
+// empresas do Compras (texto, como no documento: ainda não é tabela). O nome não se repete na empresa (sem acento e caixa: nome_chave).
+export const producaoLocais = pgTable(
+  "producao_locais",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    nome: text("nome").notNull(),
+    nomeChave: text("nome_chave").notNull(),
+    localId: text("local_id").notNull(), // nó da árvore de locais (onde fica a cozinha)
+    unidadeId: text("unidade_id"), // a unidade dona; vazia só quando a empresa ainda não cadastrou unidades
+    modelo: text("modelo").notNull(),
+    atende: text("atende").array().notNull().default(sql`'{}'::text[]`), // unidades atendidas (só na unificada)
+    ativo: boolean("ativo").notNull().default(true),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_locais_pk", columns: [t.empresaId, t.id] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_locais_empresa_fk" }),
+    unique("producao_locais_nome_uq").on(t.empresaId, t.nomeChave),
+    check("producao_locais_nome_check", sql`length(trim(${t.nome})) >= 2`),
+    check("producao_locais_modelo_check", sql`${t.modelo} in ('unificada', 'individual')`)
+  ]
+);
+
+// Regra por vínculo: como a produção passa de uma unidade para outra, pelo tipo de vínculo da unidade. Sem linha = vale o padrão
+// (matriz e filial = transferência; franquia e parceira = compra e venda); linha com tratamento vazio = "a definir", escolhido pela pessoa.
+export const producaoRegrasVinculo = pgTable(
+  "producao_regras_vinculo",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    vinculo: text("vinculo").notNull(),
+    tratamento: text("tratamento"),
+    atualizadoPor: text("atualizado_por"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_regras_vinculo_pk", columns: [t.empresaId, t.vinculo] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_regras_vinculo_empresa_fk" }),
+    check("producao_regras_vinculo_vinculo_check", sql`${t.vinculo} in ('matriz', 'filial', 'grupo', 'franquia', 'parceira', 'associado')`),
+    check("producao_regras_vinculo_tratamento_check", sql`${t.tratamento} is null or ${t.tratamento} in ('transferencia', 'compra_venda')`)
+  ]
+);
+
+// Equipe da produção: quantas pessoas de cada cargo. Pelo NOME do cargo (em maiúsculas), como o cronograma do Mapa e a ficha técnica
+// casam hoje: o cadastro de cargos do S2 não tem id fixo (a chave muda entre "ref:N" e "local:N"). Só cargos com 1 ou mais pessoas.
+export const producaoEquipe = pgTable(
+  "producao_equipe",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    cargoNome: text("cargo_nome").notNull(),
+    pessoas: smallint("pessoas").notNull(),
+    atualizadoPor: text("atualizado_por"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_equipe_pk", columns: [t.empresaId, t.cargoNome] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_equipe_empresa_fk" }),
+    check("producao_equipe_pessoas_check", sql`${t.pessoas} between 1 and 200`),
+    check("producao_equipe_cargo_check", sql`${t.cargoNome} = upper(trim(${t.cargoNome})) and length(${t.cargoNome}) >= 1`)
+  ]
+);
+
+// Cópias únicas do documento antigo para as tabelas da migração React: uma linha por empresa e parte ("locais", "regras-vinculo",
+// "equipe", ...). Marca que a parte já foi trazida, para não trazer de novo (ex.: quem apagou todos os locais não os vê voltar).
+export const producaoCopiasDocumento = pgTable(
+  "producao_copias_documento",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    parte: text("parte").notNull(),
+    itens: integer("itens").notNull(),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_copias_documento_pk", columns: [t.empresaId, t.parte] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_copias_documento_empresa_fk" })
+  ]
+);
+
 // Ficha do Produto de Produção — Etapa 1 (passo 4; migration 0026, SQL aprovado pelo Zé em 02/12/2026).
 // Uma regra de pedido por produto fabricado e os utensílios que ele usa. O estoque mínimo e máximo (E1.31) NÃO vira coluna:
 // é o do produto (dados.estoqueMin/estoqueMax), fonte única decidida na P-71 (b).
