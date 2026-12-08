@@ -151,6 +151,10 @@ describe("uniformes × cargo (07b)", () => {
     expect(r.corpo.data.movimentos.find((m) => m.id === excecaoId)!.excecaoMotivo).toBe(motivo);
     const { rows } = await pool.query<{ excecao_por: string }>(`SELECT excecao_por FROM uniforme_movimentos WHERE empresa_id = $1 AND id = $2`, [empresaId, excecaoId]);
     expect(rows[0]!.excecao_por).toBe(adminId);
+    // 0049: o banco recusa autorizador sem motivo (antes o NULL no char_length passava pelo CHECK da 0042).
+    await expect(
+      pool.query(`UPDATE uniforme_movimentos SET excecao_motivo = NULL WHERE empresa_id = $1 AND id = $2`, [empresaId, excecaoId])
+    ).rejects.toThrow(/uniforme_movimentos_excecao_check/);
     // Dentro do máximo, o motivo enviado à toa não é guardado.
     const bone = await pedir(admin, "POST", BASE + "/movimentos", lancar("entregue", [["uni-01", 1]], { excecaoMotivo: motivo }));
     expect(bone.corpo.data.movimentos.find((m) => m.id === bone.corpo.data.id)!.excecaoMotivo).toBeNull();
