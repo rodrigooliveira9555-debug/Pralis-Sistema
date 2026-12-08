@@ -22,8 +22,8 @@ Pedido do Zé em 08/12/2026: migrar primeiro as telas marcadas "responsável: Z�
 O documento já está no servidor, então a migration copia de lá para a tabela nova, sem depender do iPad. A "Produção do Produto" já foi feita assim.
 
 ## Situação das 38 telas
-- **Já em React (3):** MER - Produtos, MER - Ficha Técnica de Produtos, MER - Produtos da Produção. MER - Estoques de Horário e Estoque de Horário do Dia também já são React.
-- **A migrar (18):** as entregas 1 a 15 abaixo.
+- **Já em React (2):** MER - Produtos (com a Ficha do Produto) e MER - Produtos da Produção (hoje "MER - Produção do Produto"). MER - Estoques de Horário e Estoque de Horário do Dia também já são React.
+- **A migrar (19):** as entregas 1 a 16 abaixo. Atenção: "MER - Ficha Técnica de Produtos" (receita, etapas, ingredientes e tempos, em `producao/telas-fichas.js`) ainda é a tela antiga. A Ficha do Produto, que já é React, é outra tela.
 - **Dividida com outro responsável (5), alinhar antes:**
   - MER - Mercadorias e RET - Retiradas (Criar/Lançar): ficam no app de Lançamentos (Vue, `servidor/web`), o mesmo de DES - Despesas, do Marcos. É a pendência P-73 n.º 2.
   - MER - Grupos de Mercadorias e RET - Grupos de Retiradas: o mesmo editor de grupos de todos os menus (`cicluz-financial-hierarchy-v1`).
@@ -41,18 +41,19 @@ O documento já está no servidor, então a migration copia de lá para a tabela
 | 3 | RET - Tipos de Patrimônio | `producao/telas-tipos-patrimonio.js` (6 KB) | tipos do bem (conferir se já estão no servidor) |
 | 4 | RET - Patrimônios | `producao/telas-patrimonio*.js` (129 KB) | já está no servidor: só a tela |
 | 5 | MER - Ingredientes Ficha Técnica / TACO | `producao/telas-ingredientes.js` (18 KB) | ingredientes e a tabela TACO |
-| 6 | MER - Agenda de Produção | `producao/telas-pedidos.js` | agendas e ocorrencias |
-| 7 | MER - Pedidos de Produção + MER - Abastecimento | `producao/telas-pedidos.js` (31 KB) | pedidos e ordens |
-| 8 | MER - Mapa de Produção | `producao/telas-mapa.js` (16 KB) | lê as ordens (sem dado próprio) |
-| 9 | MER - Produção (relatório) | `producao/telas-relatorios.js` (4 KB) | só leitura |
-| 10 | Unidades de Medida | `compras/telas-produto-extras.js` (12 KB) | unidades |
-| 11 | MER - Catálogo e Preço-Base | `compras/telas-cadastro.js` (11 KB) | catalogo, precosBase e historico |
-| 12 | MER - Contagem de Estoque + MER - Grupo Mercadorias (estoque) | `compras/telas-conferencia.js` (19 KB) e parte de `telas-recebimento.js` | conferências e movimentos |
-| 13 | MER - Agenda de Pedidos | `compras/telas-pedido.js` | agendas e ocorrencias |
-| 14 | MER - Pedido de Compra + MER - Cotação por Fornecedor | `compras/telas-pedido.js` e `telas-cotacao.js` (41 KB) | solicitacoes, rodadas e convites (inclui o link do fornecedor) |
-| 15 | MER - Pedidos a Receber | `compras/telas-recebimento.js` (18 KB) | pedidos e recebimento |
+| 6 | MER - Ficha Técnica de Produtos | `producao/telas-fichas.js` (28 KB) | fichas (receita, etapas, tempos). Usa os parâmetros (1), os locais (2), os equipamentos (4) e os ingredientes (5) |
+| 7 | MER - Agenda de Produção | `producao/telas-pedidos.js` | agendas e ocorrencias |
+| 8 | MER - Pedidos de Produção + MER - Abastecimento | `producao/telas-pedidos.js` (31 KB) | pedidos e ordens |
+| 9 | MER - Mapa de Produção | `producao/telas-mapa.js` (16 KB) | lê as ordens (sem dado próprio) |
+| 10 | MER - Produção (relatório) | `producao/telas-relatorios.js` (4 KB) | só leitura |
+| 11 | Unidades de Medida | `compras/telas-produto-extras.js` (12 KB) | unidades |
+| 12 | MER - Catálogo e Preço-Base | `compras/telas-cadastro.js` (11 KB) | catalogo, precosBase e historico |
+| 13 | MER - Contagem de Estoque + MER - Grupo Mercadorias (estoque) | `compras/telas-conferencia.js` (19 KB) e parte de `telas-recebimento.js` | conferências e movimentos |
+| 14 | MER - Agenda de Pedidos | `compras/telas-pedido.js` | agendas e ocorrencias |
+| 15 | MER - Pedido de Compra + MER - Cotação por Fornecedor | `compras/telas-pedido.js` e `telas-cotacao.js` (41 KB) | solicitacoes, rodadas e convites (inclui o link do fornecedor) |
+| 16 | MER - Pedidos a Receber | `compras/telas-recebimento.js` (18 KB) | pedidos e recebimento |
 
-A ordem 6 → 9 segue a dependência: o mapa e o relatório leem os pedidos e as ordens. Por isso essas telas só vão depois que os dados delas estiverem na tabela.
+A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O Mapa e o Relatório (9 e 10) leem os pedidos e as ordens, então só migram depois que esses dados estiverem na tabela.
 
 ## Riscos conhecidos
 - **Mesma coleção lida pela tela antiga e pela nova:** enquanto uma coleção não for para a tabela, a tela antiga que a usa continua lendo o documento. Cada entrega lista quem mais lê aquela coleção e liga todos à tabela.
