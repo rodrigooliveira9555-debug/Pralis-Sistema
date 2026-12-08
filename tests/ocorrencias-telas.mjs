@@ -119,11 +119,12 @@ try {
   const o1 = imp?.ocorrencias[0];
   ok(imp?.ocorrencias.length === 1 && o1.id === 'loc1' && o1.tipo === 'falta_injustificada' && o1.situacao === 'nao_justificada' && o1.comunicado === false, 'a ocorrência do aparelho vai ao servidor com os códigos (a sem tipo conhecido fica de fora)');
   ok(o1?.historico.length === 2 && o1.historico[1].de === 'pendente' && o1.historico[1].para === 'nao_justificada' && o1.historico[1].por === 'Rodrigo', 'o histórico de decisões vai junto');
-  const local = await s.evaluate(() => ({ chave: localStorage.getItem('cicluz-ocorrencias-v1'), audio: JSON.parse(localStorage.getItem('cicluz-ocorrencias-audio-v1') || '{}') }));
+  const local = await s.evaluate(() => ({ chave: localStorage.getItem('cicluz-ocorrencias-v1'), reserva: JSON.parse(localStorage.getItem('cicluz-ocorrencias-v1-nao-transferidas') || '{"records":[]}'), audio: JSON.parse(localStorage.getItem('cicluz-ocorrencias-audio-v1') || '{}') }));
   ok(local.chave === null, 'depois da transferência a chave local some');
+  ok(local.reserva.records.length === 1 && local.reserva.records[0].id === 'loc2', 'a que não entrou fica na cópia de segurança do navegador (nunca some)');
   ok(local.audio.loc1?.id === 'aud-1', 'o áudio continua ligado à ocorrência neste aparelho');
-  const aviso = tela.locator('[role=alert]', { hasText: 'transferidas ao servidor' });
-  ok(/transferidas ao servidor: 1\..*1 incompleta/.test(await aviso.innerText()) && await aviso.evaluate((n) => n.classList.contains('profiles-note')), 'a tela conta o que foi e o que ficou de fora (aviso neutro, não de erro)');
+  ok(/transferidas ao servidor: 1\./.test(await tela.locator('[role=status]', { hasText: 'transferidas ao servidor' }).innerText()), 'o sucesso da transferência é um aviso de status');
+  ok(/^1 ocorrência do navegador não entrou no servidor.*cópia de segurança/.test(await tela.locator('[role=alert]', { hasText: 'não entrou' }).innerText()), 'o que ficou de fora é avisado como alerta, com o que fazer');
   const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first();
   ok(/Não justificada/.test(await linhaLoc.innerText()) && /Ana Teste/.test(await linhaLoc.innerText()), 'a lista mostra o rótulo da situação e o nome da pessoa');
 
@@ -174,7 +175,10 @@ try {
   saude = false;
   await s.reload({ waitUntil: 'load' });
   await s.waitForFunction(() => window.CicluzPeople.get().people.some((x) => x.name === 'Ana Teste'));
-  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showOccurrences(); });
+  // A ficha do colaborador, aberta antes da tela de ocorrências, mostra as ocorrências quando o servidor responde.
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showCollaborators({ personId: 'c1' }); });
+  ok(await s.locator('#collaborators-view, .view.show').getByText(/Ocorrência FALTA JUSTIFICADA de/).first().waitFor({ timeout: 5000 }).then(() => true, () => false), 'a ficha do colaborador mostra as ocorrências sem abrir a tela delas');
+  await s.evaluate(() => window.showOccurrences());
   await s.waitForFunction(() => window.CicluzOccurrences.list().length > 1);
   const b = { s, ctx };
   const tela2 = b.s.locator('#occurrences-view');

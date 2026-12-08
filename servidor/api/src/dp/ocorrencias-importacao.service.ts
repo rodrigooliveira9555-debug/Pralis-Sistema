@@ -17,6 +17,13 @@ export async function importar(perfil: PerfilSessao, corpo: unknown): Promise<O.
   let jaExistiam = 0;
   let semColaborador = 0;
   let recusados = 0;
+  const gravados: string[] = [];
+  // Data vinda do aparelho não fica no futuro (o relógio do navegador pode estar errado; a ordem do histórico depende dela).
+  const agora = new Date();
+  const ate = (iso: string) => {
+    const d = new Date(iso);
+    return d > agora ? agora : d;
+  };
   await banco.transaction(async (tx) => {
     await repo.travar(tx, empresaId);
     const existentes = await repo.idsExistentes(tx, empresaId, envio.ocorrencias.map((o) => o.id));
@@ -35,17 +42,18 @@ export async function importar(perfil: PerfilSessao, corpo: unknown): Promise<O.
         continue;
       }
       const { id, historico, criadoEm, ...campos } = o;
-      const criado = criadoEm ? new Date(criadoEm) : undefined;
+      const criado = criadoEm ? ate(criadoEm) : undefined;
       if (!(await repo.inserir(tx, empresaId, id, { ...campos, dadosMedicosCifrados: null, atualizadoPor: perfil.usuarioId }, perfil.usuarioId, criado))) {
         recusados++;
         continue;
       }
       existentes.add(id);
       // Sem histórico no aparelho: a situação atual vira a primeira passagem, com a data do registro.
-      const passagens = historico.length ? historico : [{ de: null, para: o.situacao, por: perfil.nome, em: criadoEm ?? new Date().toISOString() }];
+      const passagens = historico.length ? historico : [{ de: null, para: o.situacao, por: perfil.nome, em: criadoEm ?? agora.toISOString() }];
       for (const [i, p] of passagens.entries()) {
-        await repo.registrarSituacao(tx, empresaId, id, i + 1, { de: p.de, para: p.para, por: p.por || "Aparelho", em: new Date(p.em) });
+        await repo.registrarSituacao(tx, empresaId, id, i + 1, { de: p.de, para: p.para, por: p.por || "Aparelho", em: ate(p.em) });
       }
+      gravados.push(id);
       recebidos++;
     }
     await registrarAuditoria(tx, {
@@ -54,7 +62,8 @@ export async function importar(perfil: PerfilSessao, corpo: unknown): Promise<O.
       entidade: "ocorrencias",
       entidadeId: "transferencia-do-aparelho",
       acao: "criou",
-      depois: { recebidos, jaExistiam, semColaborador, recusados }
+      // Os ids gravados ligam cada ocorrência transferida a quem transferiu (o "por" do histórico veio do aparelho).
+      depois: { recebidos, jaExistiam, semColaborador, recusados, ids: gravados }
     });
   });
   return { ...(await listar(perfil)), recebidos, jaExistiam, semColaborador, recusados };

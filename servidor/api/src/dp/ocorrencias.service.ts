@@ -72,15 +72,16 @@ export async function listar(perfil: PerfilSessao): Promise<O.OcorrenciasRespost
   const comMedicos = linhas.filter((l) => l.dadosMedicosCifrados);
   const chaves = saude && comMedicos.length ? chavesDadosPessoais() : null;
   const ocorrencias = linhas.map((l) => gravada(l, historico.get(l.id) ?? [], chaves));
-  // Log de cada acesso a dado de saúde (plano GP §0.6): quem leu, quando e de quantas ocorrências e pessoas.
+  // Log de cada acesso a dado de saúde (plano GP §0.6): quem leu, quando e de quais pessoas.
   if (chaves) {
+    const colaboradores = [...new Set(comMedicos.map((l) => l.colaboradorId))];
     await registrarAuditoria(banco, {
       empresaId,
       atorId: perfil.usuarioId,
       entidade: "ocorrencias",
       entidadeId: "dados-medicos",
       acao: "visualizou",
-      depois: { ocorrencias: comMedicos.length, colaboradores: new Set(comMedicos.map((l) => l.colaboradorId)).size }
+      depois: { ocorrencias: comMedicos.length, colaboradores }
     });
   }
   return { ocorrencias, podeEditar: podeEditar(perfil), podeVerSaude: saude };
@@ -92,6 +93,10 @@ export async function listar(perfil: PerfilSessao): Promise<O.OcorrenciasRespost
 function dadosMedicos(envio: O.OcorrenciaEnvio, antes: repo.LinhaOcorrencia | null, saude: boolean, chaves: () => ChavesDadosPessoais) {
   if (envio.dadosMedicos === undefined) {
     const mantido = antes?.dadosMedicosCifrados ?? null;
+    // Trocar a pessoa levaria o atestado de um colaborador para a ficha de outro sem que quem troca veja o conteúdo.
+    if (mantido && !saude && antes?.colaboradorId !== envio.colaboradorId) {
+      throw proibido("Esta ocorrência tem dados médicos: só quem vê dado de saúde troca o colaborador dela.", "DP_SEM_ACESSO_SAUDE");
+    }
     if (mantido && !R.temDadosMedicos(envio.tipo)) {
       if (!saude) throw proibido("Esta ocorrência tem dados médicos: só quem vê dado de saúde muda o tipo dela.", "DP_SEM_ACESSO_SAUDE");
       return null;

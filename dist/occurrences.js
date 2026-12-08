@@ -14,19 +14,24 @@ const TYPES=[
  ['SUSPENSÃO',{days:true,period:true,hint:'A quantidade de dias e o período correspondente ficam em destaque.'}],
  ['JUSTA CAUSA',{hint:'Registre o motivo e anexe os documentos relacionados.'}]];
 const typeConfig=t=>(TYPES.find(x=>x[0]===t)||[,{}])[1];
-/* Provisional demonstration statuses, not company rules. */
+/* Rótulos e cores da tela; a regra (situações por tipo, fluxo, dias) vem de dist/dp/ocorrencias-regras.js. */
 const FLOW=window.CicluzMatrix?.FLOW||[],isDisc=t=>!!window.CicluzMatrix?.isDisciplinary(t),isCancelled=s=>/^Cancelad/.test(s||'');
 const STATUSES=[['Pendente','p-yellow'],['Em análise','p-yellow'],['Justificada','p-green'],['Não justificada','p-red'],['Concluída','p-green'],['Cancelada','p-red']];
 const MEDICAL=[['clinic','Clínica / Posto / Hospital'],['cid','CID Nº'],['doctor','Nome Médico'],['crm','CRM']];
 
 /* Servidor (bloco 08a): ao abrir, o que ainda estiver neste navegador (cicluz-ocorrencias-v1) vai ao servidor uma vez (só o
    administrador consegue) e a lista vem do servidor. As outras telas (ficha, avaliações, matriz) leem a mesma lista. */
-let data={records:[],podeEditar:false,podeVerSaude:false},loadError=false,carregado=false,lendo=null,avisoCarga='';
+let data={records:[],podeEditar:false,podeVerSaude:false},loadError=false,carregado=false,lendo=null,aviso={ok:'',erro:''};
+const conta=(n,um,varios)=>n+' '+(n===1?um:varios);
 function aplicar(estado){data=estado;loadError=false;carregado=true;window.dispatchEvent(new CustomEvent('cicluz-ocorrencias-atualizadas'))}
-function carregar(){if(lendo)return lendo;if(!API()||!RG()){loadError=true;avisoCarga='A tela não carregou por completo. Recarregue a página.';return Promise.resolve()}
- lendo=(async()=>{const t=await API().transferirDoAparelho();if(t?.estado){aplicar(t.estado);avisoCarga='Ocorrências que estavam neste navegador foram transferidas ao servidor: '+t.recebidos+'.'+(t.jaExistiam?' '+t.jaExistiam+' já estavam lá.':'')+(t.semColaborador?' '+t.semColaborador+' de pessoa fora do cadastro não entraram.':'')+(t.recusados?' '+t.recusados+' incompleta(s) não entraram.':'')}else if(t?.erro)avisoCarga=t.erro;
-  const r=await API().ler();if(r.estado)aplicar(r.estado);else{loadError=!carregado;avisoCarga=r.erro}})().finally(()=>{lendo=null;if(view.classList.contains('show')){paintLoad();renderHistory();if(!saving)save.disabled=loadError||!data.podeEditar;paintCatalog()}});return lendo}
+function carregar(){if(lendo)return lendo;if(!API()||!RG()){loadError=true;aviso.erro='A tela não carregou por completo. Recarregue a página.';return Promise.resolve()}
+ lendo=(async()=>{const t=await API().transferirDoAparelho();if(t?.estado){aplicar(t.estado);aviso.ok='Ocorrências que estavam neste navegador foram transferidas ao servidor: '+t.recebidos+'.'+(t.jaExistiam?' '+conta(t.jaExistiam,'já estava lá.','já estavam lá.'):'')}else if(t?.erro)aviso.erro=t.erro;
+  /* O que não entrou fica guardado neste navegador (cópia de segurança), nunca some em silêncio. */
+  if(t?.fora)aviso.erro=conta(t.fora,'ocorrência do navegador não entrou no servidor','ocorrências do navegador não entraram no servidor')+' (pessoa fora do cadastro ou dados incompletos). Ficaram guardadas neste navegador como cópia de segurança: lance de novo pela tela, se precisar.';
+  const r=await API().ler();if(r.estado)aplicar(r.estado);else{loadError=!carregado;aviso.erro=r.erro+(r.status===403?'':' Recarregue a página antes de alterar.')}})().finally(()=>{lendo=null;if(view.classList.contains('show')){paintLoad();renderHistory();if(!saving)save.disabled=loadError||!data.podeEditar;paintCatalog()}});return lendo}
 function load(){if(!carregado&&!lendo)carregar();return lendo||Promise.resolve()}
+/* Conflito de versão: relê a lista do servidor (fechar e abrir de novo passa a trazer a versão atual). */
+function recarregar(){carregado=false;return carregar()}
 /* Anexos: só na memória desta página (perdidos ao atualizar), até o armazenamento de arquivos. */
 const sensitive=new Map();
 
@@ -43,9 +48,11 @@ const head=el('div','head'),badge=el('span','origin-icon');badge.innerHTML=svg(D
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
 addShortcuts(view.id,()=>menuBack(2,'Lançamentos Colaboradores')());
 const addButton=button('',()=>novaOcorrencia(),'shortcut-circle');addButton.title='Nova ocorrência';addButton.setAttribute('aria-label','Nova ocorrência');addButton.innerHTML=svg(ICON.plus);head.querySelector('.shortcut-actions').append(addButton);
-const loadNote=el('p','profiles-error');loadNote.setAttribute('role','alert');
-body.append(el('div','form-note','As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) são guardados cifrados e só quem tem “Dado de saúde” liberado vê. Anexos ficam só nesta página (perdidos ao atualizar) e o áudio só neste aparelho. Nenhuma penalidade, desconto ou desligamento é aplicado automaticamente.'),loadNote);
-function paintLoad(){loadNote.className=loadError?'profiles-error':'profiles-note';loadNote.textContent=loadError?(avisoCarga||'Não foi possível ler as ocorrências do servidor.')+' Recarregue a página antes de alterar.':avisoCarga;addButton.hidden=!data.podeEditar}
+/* Dois avisos fixos: erro (alert) e informação (status); cada um some quando vazio e é mostrado uma vez. */
+const loadNote=el('p','profiles-error');loadNote.setAttribute('role','alert');loadNote.hidden=true;
+const okNote=el('p','profiles-note');okNote.setAttribute('role','status');okNote.hidden=true;
+body.append(el('div','form-note','As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) ficam protegidos: só quem tem “Dado de saúde” vê. Anexos ficam só nesta página e o áudio só neste aparelho. Nenhuma penalidade, desconto ou desligamento é aplicado automaticamente.'),loadNote,okNote);
+function paintLoad(){const erro=aviso.erro||(loadError?'Não foi possível ler as ocorrências do servidor. Recarregue a página.':'');loadNote.textContent=erro;loadNote.hidden=!erro;okNote.textContent=aviso.ok;okNote.hidden=!aviso.ok;if(!loadError)aviso={ok:'',erro:''};addButton.hidden=!data.podeEditar}
 
 /* ---------- Formulário ---------- */
 const form=el('form','form-fields uniforms-form');form.noValidate=true;
@@ -61,7 +68,7 @@ const comm=el('select');for(const [v,t] of [['','Selecione'],['SIM','Sim'],['NÃ
 const period=el('div','uniforms-wide occurrences-period');period.setAttribute('aria-live','polite');
 const hint=el('p','uniforms-wide profiles-note');
 const reason=el('textarea');reason.rows=4;reason.maxLength=1000;const reasonLabel=lbl('Motivo declarado pelo colaborador',reason,'uniforms-wide');
-const note=el('textarea');note.rows=3;note.maxLength=600;note.dataset.textoLivre='1';const noteLabel=lbl('Observação',note,'uniforms-wide');
+const note=el('textarea');note.rows=3;note.maxLength=1000;note.dataset.textoLivre='1';const noteLabel=lbl('Observação',note,'uniforms-wide');
 /* Resumo antes de salvar: o DP confere tudo sem sair da tela. */
 const summaryBox=el('section','uniforms-wide profiles-section occurrences-summary');summaryBox.setAttribute('aria-live','polite');
 /* Attachments */
@@ -129,7 +136,7 @@ type.addEventListener('change',()=>MX?.refresh());
 const previewRow=el('div','uniforms-wide people-banner-tools');if(MX)previewRow.append(MX.previewBtn);
 form.append(formTitle,collab.label,dateIn.label,typeLabel,hint,...(MX?MX.nodes:[]),modelBox,ruleBox,catLabel,catNote,daysLabel,dayTools,period,reasonLabel,noteLabel,...(MX?[MX.audioBox]:[]),attachBox,...medLabels,medNote,statusLabel,commBox,summaryBox,...(MX?[previewRow]:[]),formError,formStatus,actions);
 const history=el('div','uniforms-history');body.append(form,history);U.soJanela(form,'Dados da ocorrência',formTitle);
-function novaOcorrencia(){if(carregado&&!data.podeEditar){loadNote.textContent='Registrar ocorrência é de quem tem a permissão de editar pessoas.';return}resetForm();formStatus.textContent='';U.openEditor(form,'Nova ocorrência',resetForm)}
+function novaOcorrencia(){if(carregado&&!data.podeEditar){hStatus.textContent='Registrar ocorrência é de quem tem a permissão de editar pessoas.';return}resetForm();formStatus.textContent='';U.openEditor(form,'Nova ocorrência',resetForm)}
 if(MX)collab.select.addEventListener('change',()=>MX.paintHistory());
 if(MX)dateIn.node.addEventListener('input',()=>MX.paintHistory());
 
@@ -162,13 +169,13 @@ async function analyzeDocument(item){if(reading)return;const btn=attachList.quer
  try{const res=await R.read(item.file,p=>{label.textContent='Lendo documento… '+p+'%'});const found=R.extract(res.text);attachMsg.textContent='';reviewSuggestions(found,res,item)}
  catch{attachMsg.textContent='Não foi possível ler este documento neste navegador. O preenchimento manual continua disponível.'}
  finally{reading=false;const b=attachList.querySelector('button[data-item="'+item.id+'"]');if(b){b.disabled=false;b.removeAttribute('aria-busy');b.querySelector('span').textContent='Analisar Documento'}}}
-function reviewSuggestions(found,res,item){const fields=[...MEDICAL,['date','Data do documento → Data da ocorrência'],['days','Dias de afastamento → Quantidade de dias']];const keys=fields.map(f=>f[0]).filter(k=>found[k]!==undefined);
+function reviewSuggestions(found,res,item){const fields=[...(data.podeVerSaude?MEDICAL:[]),['date','Data do documento → Data da ocorrência'],['days','Dias de afastamento → Quantidade de dias']];const keys=fields.map(f=>f[0]).filter(k=>found[k]!==undefined);
  dialog('Conferir dados lidos do documento',(f,form)=>{form.append(el('p','profiles-note',(res.method==='pdf-text'?'Texto obtido do PDF.':res.method==='pdf-ocr'?'Primeira página do PDF lida por reconhecimento de texto.':'Imagem lida por reconhecimento de texto.')+' São sugestões: confira e corrija antes de aplicar. Nada foi preenchido ainda.'));
-  const rows={};if(!keys.length)form.append(el('p','uniforms-confirm-text','Nenhum dado de clínica, CID, médico, CRM, data ou dias foi identificado em '+item.name+'. Preencha manualmente.'));
+  const rows={};if(!keys.length)form.append(el('p','uniforms-confirm-text',(data.podeVerSaude?'Nenhum dado de clínica, CID, médico, CRM, data ou dias foi identificado em ':'Nenhuma data ou quantidade de dias foi identificada em ')+item.name+'. Preencha manualmente.'));
   for(const [k,name] of fields){if(found[k]===undefined)continue;const row=el('div','occurrences-suggestion'),check=el('input');check.type='checkbox';check.checked=k!=='date';check.setAttribute('aria-label','Aplicar '+name);const input=el('input');input.type='text';input.value=k==='date'?dateBR(found[k]):String(found[k]);input.setAttribute('aria-label',name);const l=el('label',null,name);l.append(input);row.append(check,l);
    const typed=med[k]?.dataset.manual&&med[k].value.trim();if(typed&&typed!==input.value.trim()){check.checked=false;l.append(el('small','profiles-note','Já preenchido manualmente: "'+typed+'". Marque para substituir.'))}form.append(row);rows[k]={check,input}}
   const missing=fields.filter(([k])=>found[k]===undefined).map(f=>f[1].split(' →')[0]);if(keys.length&&missing.length)form.append(el('p','profiles-note','Não identificado: '+missing.join(', ')+'.'));
-  if(res.text.trim()){const raw=el('details','occurrences-raw');raw.append(el('summary',null,'Ver texto lido'),el('pre',null,res.text.trim().slice(0,4000)));form.append(raw)}
+  if(res.text.trim()&&data.podeVerSaude){const raw=el('details','occurrences-raw');raw.append(el('summary',null,'Ver texto lido'),el('pre',null,res.text.trim().slice(0,4000)));form.append(raw)}
   return rows},keys.length?rows=>{const applied=[];for(const [k,{check,input}] of Object.entries(rows)){if(!check.checked)continue;const v=input.value.trim();if(k==='date'){const iso=DB.parse(v);if(!iso)return 'Data do documento inválida. Use DD/MM/AAAA ou desmarque.';dateIn.set(iso)}else if(k==='days'){if(!/^\d+$/.test(v)||+v<1)return 'Dias devem ser um número inteiro a partir de 1, ou desmarque.';days.value=v}else{med[k].value=k==='crm'?v.toUpperCase():v;delete med[k].dataset.manual;if(v)med[k].dataset.read='1';else delete med[k].dataset.read}applied.push(fields.find(f=>f[0]===k)[1].split(' →')[0])}
    paintMedNote();renderPeriod();formStatus.textContent=applied.length?'Sugestões aplicadas: '+applied.join(', ')+'. Confira antes de salvar.':'Nenhuma sugestão aplicada.';return null}:null,'Aplicar ao formulário',()=>{})}
 
@@ -184,7 +191,7 @@ async function submitForm(){formError.textContent='';formStatus.textContent='';c
  if(rowSel&&(!rowSel.active||rowSel.type!==type.value)&&!(own&&own.categoryId===rowSel.id))errors.push('A combinação escolhida está inativa ou não pertence a este tipo: corrija em DES - Tipos de Ocorrência.');
  /* Dias, suspensão, justa causa e a revisão antes da formalização: as mesmas regras do servidor (dist/dp/ocorrencias-regras.js). */
  const rg=RG(),tipo=rg.tipoDoRotulo(type.value),sit=rg.situacaoDoRotulo(status.value);
- if(tipo&&sit)errors.push(...rg.errosDaOcorrencia({tipo,dias:n,situacao:sit,motivo:reason.value},{historico:(own?.decisions||[]).map(d=>rg.situacaoDoRotulo(d.to)).filter(Boolean),situacaoAtual:own?rg.situacaoDoRotulo(own.status):null,exigeDp:!!sub?.needsDP,exigeJuridico:!!sub?.needsLegal}));
+ if(!tipo||!sit){if(type.value&&status.value)errors.push('Tipo ou situação fora da lista: atualize a página e escolha de novo.')}else errors.push(...rg.errosDaOcorrencia({tipo,dias:n,situacao:sit,motivo:reason.value},{historico:(own?.decisions||[]).map(d=>rg.situacaoDoRotulo(d.to)).filter(Boolean),situacaoAtual:own?rg.situacaoDoRotulo(own.status):null,exigeDp:!!sub?.needsDP,exigeJuridico:!!sub?.needsLegal}));
  if(isDisc(type.value)&&!isCancelled(status.value)){const dup=data.records.find(r=>r.id!==own?.id&&isDisc(r.type)&&!isCancelled(r.status)&&r.collaboratorId===collab.select.value&&r.date===iso&&r.matrixSubId&&r.matrixSubId===mx.matrixSubId);if(dup)errors.push('Já existe '+dup.type.toLowerCase()+' ativa para este colaborador, nesta data e subcategoria: não se aplica duas penalidades ao mesmo fato. Cancele a anterior se for corrigir.')}
  if(errors.length){formError.textContent=errors.join(' ');return}
 
@@ -192,10 +199,10 @@ async function submitForm(){formError.textContent='';formStatus.textContent='';c
  /* Dado médico só de quem vê saúde (undefined = não manda e o servidor mantém o gravado); tipo sem dado médico apaga. */
  const medical=data.podeVerSaude?(cfg.medical?Object.fromEntries(MEDICAL.map(([k])=>[k,med[k].value.trim()])):null):undefined;
  const f={collaboratorId:collab.select.value,type:type.value,date:iso,days:n,rowId:mx.rowId||'',matrixCatId:mx.matrixCatId,matrixSubId:mx.matrixSubId,category:rowSel?.name||(mx.matrixLabel||'').split(' · ')[0]||'',subcategory:rowSel?.subcategory||'',document:MX?MX.docText():'',status:status.value,communicated,reason:reason.value,note:note.value,medical,exigeDp:!!sub?.needsDP,exigeJuridico:!!sub?.needsLegal,versao:own?.versao??null};
- const res=await API().gravar(own?.id||null,f);if(res.erro){formError.textContent=res.erro+' O formulário foi mantido.';return}
+ const res=await API().gravar(own?.id||null,f);if(res.erro){if(res.codigo==='OCORRENCIA_VERSAO'){formError.textContent=res.erro;recarregar()}else formError.textContent=res.erro+' O formulário foi mantido.';return}
  const rec=res.estado.records.find(r=>r.id===res.id);if(rec&&audio){if(novoAudio||!own)API().guardarAudio(res.id,audio);rec.audio=audio}aplicar(res.estado);
  const previous=sensitive.get(res.id);sensitive.set(res.id,{attachments:[...draft.attachments]});previous?.attachments.filter(a=>!draft.attachments.includes(a)).forEach(a=>{if(![...sensitive.values()].some(s=>s.attachments.includes(a)))URL.revokeObjectURL(a.url)});
- draft.attachments=[];MX?.clearAudio();const msg=(own?'Ocorrência atualizada':'Ocorrência salva')+': '+type.value+' · '+(rec?.collaboratorName||'')+' · '+dateBR(iso)+(n?' · '+periodText(iso,n):'')+'.';resetForm();renderHistory();formStatus.textContent=msg}
+ const anexos=draft.attachments.length;draft.attachments=[];MX?.clearAudio();const msg=(own?'Ocorrência atualizada':'Ocorrência salva')+': '+type.value+' · '+(rec?.collaboratorName||'')+' · '+dateBR(iso)+(n?' · '+periodText(iso,n):'')+'.'+(anexos?' Anexos não vão ao servidor: ficam só até atualizar a página.':'');resetForm();renderHistory();formStatus.textContent=msg}
 function editRecord(r){draft.attachments.forEach(release);const mem=sensitive.get(r.id);draft={editingId:r.id,attachments:[...(mem?.attachments||[])]};formTitle.textContent='Editar ocorrência de '+dateBR(r.date);collab.search.value='';renderCollaborators(collab.select,collab.search,r.collaboratorId);paintTypes(r.type);catSel.dataset.want=r.categoryId||'';status.dataset.want=r.status;dateIn.set(r.date);days.value=r.days?String(r.days):'';reason.value=r.reason||'';note.value=r.note||'';comm.value=r.communicated==='SIM'||r.communicated==='NÃO'?r.communicated:'';for(const [k] of MEDICAL){const n=med[k];n.value=r.medical?.[k]||'';delete n.dataset.read;if(n.value)n.dataset.manual='1';else delete n.dataset.manual}paintMedNote();renderType();MX?.fillRow(r.categoryId||'',r.matrixCatId||'',r.matrixSubId||'');renderAttachments();formError.textContent='';
  formStatus.textContent='Editando a ocorrência.'+(r.hasMedical&&!data.podeVerSaude?' Os dados médicos gravados ficam como estão.':'');U.openEditor(form,formTitle.textContent,resetForm)}
 
@@ -203,7 +210,7 @@ function editRecord(r){draft.attachments.forEach(release);const mem=sensitive.ge
 const hStatus=el('p','profiles-note');hStatus.setAttribute('role','status');const hTable=el('div','uniforms-table-wrap');
 const pintarQuadro=U.quadroHistorico(history,'Lançamento de Ocorrência','Registrar nova ocorrência',()=>novaOcorrencia(),[hStatus,hTable]);
 function docCell(r){const mem=sensitive.get(r.id);return mem?.attachments.length?mem.attachments.length+' anexo(s)':'—'}
-function renderHistory(){hTable.replaceChildren();const all=data.records;const list=[...all].sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
+function renderHistory(){hTable.replaceChildren();if(!carregado){hStatus.textContent=lendo?'Carregando ocorrências…':'Lista indisponível: o servidor não respondeu.';pintarQuadro(0);return}const all=data.records;const list=[...all].sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
  hStatus.textContent=all.length?all.length+' ocorrência(s), da mais recente à mais antiga.':'Nenhuma ocorrência registrada.';pintarQuadro(all.length);
  if(!list.length)return;
  const table=el('table','uniforms-table'),hr=el('tr');for(const h of ['Data','Colaborador','Tipo de ocorrência','Categoria · subcategoria','Dias','Status','Foi comunicado?','Documento','Ações'])hr.append(el('th',null,h));const thead=el('thead');thead.append(hr);const tbody=el('tbody');
@@ -213,7 +220,7 @@ function renderHistory(){hTable.replaceChildren();const all=data.records;const l
  table.append(thead,tbody);hTable.append(table)}
 const describe=r=>dateBR(r.date)+' · '+r.collaboratorName+' · '+r.type;
 function afterChange(){if(draft.editingId&&!data.records.some(r=>r.id===draft.editingId))resetForm();renderHistory()}
-function cancelRecord(r){confirmDialog('Cancelar ocorrência?','A ocorrência '+describe(r)+' continuará no histórico com o status '+(isDisc(r.type)?'Cancelado':'Cancelada')+'.','Confirmar cancelamento',async()=>{const res=await API().cancelar(r);if(res.erro)return res.erro;aplicar(res.estado);formStatus.textContent='Ocorrência cancelada.';return null},afterChange)}
+function cancelRecord(r){confirmDialog('Cancelar ocorrência?','A ocorrência '+describe(r)+' continuará no histórico com o status '+(isDisc(r.type)?'Cancelado':'Cancelada')+'.','Confirmar cancelamento',async()=>{const res=await API().cancelar(r);if(res.erro){if(res.codigo==='OCORRENCIA_VERSAO')recarregar();return res.erro}aplicar(res.estado);formStatus.textContent='Ocorrência cancelada.';return null},afterChange)}
 function showDetails(r){const mem=sensitive.get(r.id);dialog('Detalhes da ocorrência',(f,form)=>{const dl=el('dl','profiles-info');const rows=[['Colaborador',r.collaboratorName+(r.collaboratorActive===false?' (inativo)':'')],['Tipo de ocorrência',r.type],...(r.matrixLabel?[['Categoria · subcategoria',r.matrixLabel]]:[]),['Data da ocorrência',dateBR(r.date)],['Quantidade de dias',r.days?String(r.days):'Não informada'],...(r.days?[['Período demonstrativo',periodText(r.date,r.days)]]:[]),['Status',r.status],['Foi comunicado?',r.communicated],['Motivo declarado',r.reason||'Não informado'],['Observação',r.note||'Não informada'],...(r.documentName?[['Documento associado',r.documentName]]:[])];
  if(r.medical)for(const [k,name] of MEDICAL)rows.push([name,r.medical[k]||'Não informado']);else if(r.hasMedical)rows.push(['Dados médicos','Registrados; só quem tem “Dado de saúde” liberado vê.']);
  {const rel=window.CicluzAvaliacoes?.relatedToOccurrence?.(r)||[];if(rel.length)rows.push(['Avaliações relacionadas',rel.map(x=>dateBR(x.date)+' · '+(x.mode==='individual'?'individual':'equipe')+(x.pct==null?'':' · '+String(x.pct).replace('.',',')+'%')+(x.bad.length?' · a melhorar: '+x.bad.join(', '):'')).join(' | ')])}
@@ -224,6 +231,8 @@ function showDetails(r){const mem=sensitive.get(r.id);dialog('Detalhes da ocorr�
 
 function showOccurrences(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Ocorrências';load();paintLoad();resetForm();formStatus.textContent='';if(opts.collaboratorId){renderCollaborators(collab.select,collab.search,opts.collaboratorId)}renderHistory();if(opts.collaboratorId)U.openEditor(form,'Nova ocorrência',resetForm);normalizeHeaderActions(view)}
 window.showOccurrences=showOccurrences;
+/* Pré-carrega junto com Pessoas: a ficha e as avaliações leem a lista sem abrir esta tela. */
+window.addEventListener('cicluz-pessoas-atualizadas',()=>{if(!carregado)load()});
 /* Leitura para a ficha do colaborador, as avaliações e a matriz: a mesma lista do servidor (pede ao abrir pela primeira vez). */
 window.CicluzOccurrences={types:TYPES.map(t=>t[0]),typeConfig,list:()=>{load();return data.records},carregar:load,attachments:id=>sensitive.get(id)?.attachments||[],show:showOccurrences};
 })();

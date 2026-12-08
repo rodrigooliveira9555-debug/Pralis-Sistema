@@ -139,8 +139,12 @@ describe("dados médicos: cifrados e só para quem vê saúde", () => {
     expect(achar(r, id)).toMatchObject({ temDadosMedicos: true, dadosMedicos: MEDICOS, historico: [{ de: null, para: "justificada" }] });
     const { rows } = await pool.query<{ dados_medicos_cifrados: string }>(`SELECT dados_medicos_cifrados FROM ocorrencias WHERE id = $1`, [id]);
     expect(rows[0]!.dados_medicos_cifrados).not.toContain("J11");
-    const { rows: lidas } = await pool.query(`SELECT 1 FROM auditoria WHERE empresa_id = $1 AND entidade = 'ocorrencias' AND acao = 'visualizou'`, [empresaId]);
+    const { rows: lidas } = await pool.query<{ depois: { colaboradores: string[] } }>(
+      `SELECT depois FROM auditoria WHERE empresa_id = $1 AND entidade = 'ocorrencias' AND acao = 'visualizou'`,
+      [empresaId]
+    );
     expect(lidas.length).toBeGreaterThan(0);
+    expect(lidas.at(-1)!.depois.colaboradores).toContain(ana);
   });
 
   it("quem não vê saúde recebe só que há dado médico e não consegue mandar", async () => {
@@ -159,6 +163,26 @@ describe("dados médicos: cifrados e só para quem vê saúde", () => {
     expect(visto).toMatchObject({ dias: 3, dadosMedicos: MEDICOS, versao: 2 });
     const tipo = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ tipo: "falta_injustificada", dias: 3, situacao: "pendente", versao: 2 }));
     expect(codigo(tipo)).toEqual([403, "DP_SEM_ACESSO_SAUDE"]);
+  });
+
+  it("quem não vê saúde não troca o colaborador de uma ocorrência com dado médico", async () => {
+    const outro = await pedir(admin, "POST", "/api/dp/colaboradores", {
+      nome: "Bia Ocorrência Fictícia",
+      cpf: cpfDe("741852963"),
+      whatsapp: "(32) 99999-0003",
+      email: "",
+      nascimento: "1992-05-11",
+      turno: "Manhã",
+      postoId: "pt-loja"
+    });
+    expect(outro.status).toBe(201);
+    const troca = await pedir(
+      dpSemSaude,
+      "PUT",
+      `${BASE}/${id}`,
+      ocorrencia({ colaboradorId: outro.corpo.data.id!, tipo: "falta_justificada", dias: 3, situacao: "justificada", versao: 2 })
+    );
+    expect(codigo(troca)).toEqual([403, "DP_SEM_ACESSO_SAUDE"]);
   });
 
   it("dado médico em tipo que não tem é recusado (tela e banco)", async () => {

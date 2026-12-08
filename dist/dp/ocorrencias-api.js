@@ -11,7 +11,8 @@
   const CHAVE_AUDIO = 'cicluz-ocorrencias-audio-v1';
   const SEM_CONEXAO = 'Sem conexão com o servidor. Nada foi gravado.';
   const FALHOU = 'Não foi possível gravar no servidor. Confira a internet e tente de novo.';
-  const MENSAGEM = { OCORRENCIA_VERSAO: 'Outro aparelho mudou esta ocorrência agora. Feche e abra de novo antes de gravar.' };
+  const CHAVE_RESERVA = 'cicluz-ocorrencias-v1-nao-transferidas';
+  const MENSAGEM = { OCORRENCIA_VERSAO: 'Alguém alterou esta ocorrência agora. A lista foi atualizada: abra de novo e refaça a alteração.' };
   const R = () => window.CicluzOcorrenciasRegras;
 
   async function pedir(metodo, caminho, corpo) {
@@ -79,10 +80,10 @@
     };
   }
 
-  const resultado = (r) => (r.ok ? { estado: estadoDoServidor(r.data), id: r.data.id } : { erro: r.erro, status: r.status });
+  const resultado = (r) => (r.ok ? { estado: estadoDoServidor(r.data), id: r.data.id } : { erro: r.erro, status: r.status, codigo: r.codigo });
   async function ler() {
     const r = await pedir('GET', '');
-    return r.ok ? { estado: estadoDoServidor(r.data) } : { erro: r.status === 403 ? 'Ocorrências são de quem vê pessoas.' : r.erro, status: r.status };
+    return r.ok ? { estado: estadoDoServidor(r.data) } : { erro: r.status === 403 ? 'Sua conta não tem acesso às ocorrências. Peça a liberação de Pessoas em Configurações › Usuários.' : r.erro, status: r.status };
   }
   const gravar = async (id, f) => resultado(await pedir(id ? 'PUT' : 'POST', id ? '/' + encodeURIComponent(id) : '', envio(f)));
   const cancelar = async (r) => resultado(await pedir('POST', '/' + encodeURIComponent(r.id) + '/cancelar', { versao: r.versao }));
@@ -112,20 +113,40 @@
     }
     return { ocorrencias, ignorados, audio };
   }
-  // null quando não há nada a transferir; { erro } quando falhou (a chave local fica); { estado, recebidos… } quando chegou tudo.
+  // O que não entrou no servidor nunca some: vai para uma cópia de segurança neste navegador (não é lida por tela nenhuma).
+  function guardarReserva(registros) {
+    if (!registros.length) return true;
+    try {
+      const atual = JSON.parse(localStorage.getItem(CHAVE_RESERVA) || '{"records":[]}');
+      const ids = new Set(atual.records.map((x) => x && x.id));
+      atual.records.push(...registros.filter((x) => !x || !ids.has(x.id)));
+      localStorage.setItem(CHAVE_RESERVA, JSON.stringify({ version: 1, records: atual.records }));
+      return true;
+    } catch (e) { return false; }
+  }
+  function fecharLocal(registros) {
+    // Sem conseguir guardar a cópia de segurança, a chave original fica (nada se perde; a próxima transferência ignora o que já existe).
+    if (!guardarReserva(registros)) return;
+    try { localStorage.removeItem(CHAVE_LOCAL); } catch (e) { /* fica */ }
+  }
+  // null quando não há nada a transferir; { erro } quando falhou (a chave local fica); { estado, recebidos…, fora } quando foi ao
+  // servidor; { fora } quando nada servia. fora = quantas ficaram de fora (guardadas na cópia de segurança).
   async function transferirDoAparelho() {
     let bruto = null;
     try { bruto = localStorage.getItem(CHAVE_LOCAL); } catch (e) { return null; }
     if (!bruto) return null;
     let local = null;
     try { local = JSON.parse(bruto); } catch (e) { return { erro: 'As ocorrências guardadas neste navegador estão ilegíveis. Nada foi transferido.' }; }
-    const { ocorrencias, ignorados, audio } = localParaServidor(local);
-    if (!ocorrencias.length) { try { localStorage.removeItem(CHAVE_LOCAL); } catch (e) { /* fica */ } return null; }
+    const todos = local && Array.isArray(local.records) ? local.records : [];
+    const { ocorrencias, audio } = localParaServidor(local);
+    if (!ocorrencias.length) { fecharLocal(todos); return todos.length ? { fora: todos.length } : null; }
     const r = await pedir('POST', '/importacao', { ocorrencias });
     if (!r.ok) return { erro: r.status === 403 ? 'Há ocorrências guardadas só neste navegador. Entre aqui com o administrador para transferi-las ao servidor.' : r.erro, status: r.status };
     for (const [id, meta] of Object.entries(audio)) guardarAudio(id, meta);
-    try { localStorage.removeItem(CHAVE_LOCAL); } catch (e) { /* a próxima transferência ignora o que já existe */ }
-    return { estado: estadoDoServidor(r.data), recebidos: r.data.recebidos, jaExistiam: r.data.jaExistiam, semColaborador: r.data.semColaborador, recusados: r.data.recusados + ignorados };
+    const noServidor = new Set(r.data.ocorrencias.map((o) => o.id));
+    const fora = todos.filter((x) => !x || !noServidor.has(String(x.id)));
+    fecharLocal(fora);
+    return { estado: estadoDoServidor(r.data), recebidos: r.data.recebidos, jaExistiam: r.data.jaExistiam, fora: fora.length };
   }
 
   window.CicluzOcorrenciasApi = { ler, gravar, cancelar, guardarAudio, transferirDoAparelho, localParaServidor, estadoDoServidor, envio };
