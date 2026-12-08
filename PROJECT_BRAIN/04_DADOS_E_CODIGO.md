@@ -786,7 +786,9 @@ ficavam só na memória da página.
     (`dp_ocorrencias_confirmar`, que existia sem uso), dada em Configurações › Usuários. Vale para levar a medida a "Aprovado para
     formalização" ou adiante e para editar ou cancelar a medida já formalizada (403 `OCORRENCIA_SO_DP`; a tela recusa antes de enviar).
     Advertência e faltas não pedem. Só o cargo sugerido DP traz; conta antiga sem cargo não herda; Diretor Geral sugerido vem sem.
-  - **A edição pode desfazer o cancelamento** (o histórico guarda cancelado → nova situação).
+  - **A edição pode desfazer o cancelamento** (o histórico guarda cancelado → nova situação). **Exceção (Marco: "só o DP desfaz"):**
+    suspensão ou justa causa que chegou a ser formalizada e foi cancelada só sai do cancelamento por quem tem a permissão do DP
+    (`foiFormalizadaPeloDp`, olha o histórico; 403 `OCORRENCIA_SO_DP`).
   - **Dado médico como nos exames:** só para quem **edita pessoas e** tem "Dado de saúde"; quem só vê pessoas recebe só "há dado
     médico", mesmo com saúde.
   - **Migration 0051:** `ocorrencia_situacoes.por_id` guarda o id da conta de cada passagem (vazio só na passagem vinda do aparelho,

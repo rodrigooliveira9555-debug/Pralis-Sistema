@@ -231,7 +231,14 @@ describe("regras da tela valem no servidor", () => {
     expect(achar(fim, id).historico.map((h) => [h.de, h.para])).toEqual([[null, "registrado"], ["registrado", "analise_dp"], ["analise_dp", "concluido"]]);
   });
 
-  it("formalizar suspensão é só do DP; formalizada, só o DP cancela; cancelada volta pela edição", async () => {
+  it("cancelada sem ter sido formalizada, quem edita desfaz o cancelamento", async () => {
+    const s = (extra: Partial<O.OcorrenciaEnvio>) => medida({ tipo: "suspensao", dias: 2, data: "2026-11-13", ...extra });
+    const r = await pedir(dpComSaude, "POST", BASE, s({}));
+    expect((await pedir(dpComSaude, "POST", `${BASE}/${r.corpo.data.id}/cancelar`, { versao: 1 })).status).toBe(200);
+    expect((await pedir(dpComSaude, "PUT", `${BASE}/${r.corpo.data.id}`, s({ situacao: "registrado", versao: 2 }))).status).toBe(200);
+  });
+
+  it("formalizar suspensão é só do DP; formalizada, só o DP cancela e só o DP desfaz o cancelamento", async () => {
     const s = (extra: Partial<O.OcorrenciaEnvio>) => medida({ tipo: "suspensao", dias: 2, data: "2026-11-12", ...extra });
     const r = await pedir(dpComSaude, "POST", BASE, s({}));
     expect(r.status).toBe(201);
@@ -245,15 +252,16 @@ describe("regras da tela valem no servidor", () => {
     expect(codigo(await pedir(dpComSaude, "PUT", `${BASE}/${id}`, s({ situacao: "aprovado", dias: 1, versao: 3 })))).toEqual([403, "OCORRENCIA_SO_DP"]);
     expect(codigo(await pedir(dpComSaude, "POST", `${BASE}/${id}/cancelar`, { versao: 3 }))).toEqual([403, "OCORRENCIA_SO_DP"]);
     expect((await pedir(dpFormaliza, "POST", `${BASE}/${id}/cancelar`, { versao: 3 })).status).toBe(200);
-    // Decisão do Marco (08/12/2026): a edição pode desfazer o cancelamento.
-    const volta = await pedir(dpComSaude, "PUT", `${BASE}/${id}`, s({ situacao: "registrado", versao: 4 }));
+    // Decisão do Marco (08/12/2026): a medida que chegou a ser formalizada só o DP tira do cancelamento.
+    expect(codigo(await pedir(dpComSaude, "PUT", `${BASE}/${id}`, s({ situacao: "registrado", versao: 4 })))).toEqual([403, "OCORRENCIA_SO_DP"]);
+    const volta = await pedir(dpFormaliza, "PUT", `${BASE}/${id}`, s({ situacao: "registrado", versao: 4 }));
     expect(volta.status).toBe(200);
     expect(achar(volta, id).historico.map((h) => h.para)).toEqual(["registrado", "analise_dp", "aprovado", "cancelado", "registrado"]);
-    // Cada passagem guarda o id da conta que registrou (0051): quem edita, o DP que formalizou e cancelou, quem desfez.
+    // Cada passagem guarda o id da conta que registrou (0051): quem edita e o DP, que formalizou, cancelou e desfez.
     const ids = await porIds(id);
     expect(ids).toHaveLength(5);
     expect(ids.every((x) => typeof x === "string" && x.length > 0)).toBe(true);
-    expect(ids[2]).toBe(ids[3]);
+    expect(new Set(ids.slice(2)).size).toBe(1);
     expect(ids[2]).not.toBe(ids[0]);
   });
 

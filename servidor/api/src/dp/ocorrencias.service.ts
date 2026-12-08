@@ -146,11 +146,14 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
     const antes = id ? await repo.ocorrencia(tx, empresaId, id) : null;
     if (id && !antes) throw naoAchada();
     if (id ? envio.versao === null || antes!.versao !== envio.versao : envio.versao !== null) throw mudouAntes();
-    // Desfazer o cancelamento pela edição é permitido (decisão do Marco, 08/12/2026); só a formalização é do DP.
     exigirFormalizar(perfil, antes, envio);
+    const passou = antes ? (await repo.situacoes(tx, empresaId, antes.id)).map((s) => s.para) : [];
+    // Desfazer o cancelamento pela edição é permitido (decisão do Marco, 08/12/2026), menos o da medida que já foi formalizada: só o DP.
+    if (antes?.situacao === "cancelado" && envio.situacao !== "cancelado" && !podeFormalizar(perfil) && R.foiFormalizadaPeloDp(antes.tipo, passou)) {
+      throw proibido(R.MENSAGEM_DESFAZER_SO_DP, "OCORRENCIA_SO_DP");
+    }
     if (!(await pessoas.colaborador(tx, empresaId, envio.colaboradorId))) throw naoEncontrado();
     const cifrados = dadosMedicos(envio, antes, saude, chavesDadosPessoais);
-    const passou = antes ? (await repo.situacoes(tx, empresaId, antes.id)).map((s) => s.para) : [];
     const erros = R.errosDaOcorrencia(
       { tipo: envio.tipo, dias: envio.dias, situacao: envio.situacao, motivo: envio.motivo, comDadosMedicos: !!cifrados },
       { historico: passou, situacaoAtual: antes?.situacao ?? null, exigeDp: envio.exigeDp, exigeJuridico: envio.exigeJuridico }

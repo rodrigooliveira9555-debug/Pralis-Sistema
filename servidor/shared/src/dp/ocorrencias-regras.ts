@@ -62,6 +62,11 @@ export const ehFormalizacaoDoDp = (tipo: string, situacao: string) =>
   (FORMALIZADAS_PELO_DP as readonly string[]).includes(tipo) && (FINAIS as readonly string[]).includes(situacao);
 export const MENSAGEM_SO_DP =
   'Suspensão e justa causa, da formalização em diante, são do DP: peça a permissão "Formalizar suspensão e justa causa" em Configurações › Usuários.';
+// Decisão do Marco (08/12/2026): a edição desfaz o cancelamento, mas o da suspensão ou justa causa que já foi formalizada só o DP desfaz.
+export const foiFormalizadaPeloDp = (tipo: string, historico: readonly string[]) =>
+  (FORMALIZADAS_PELO_DP as readonly string[]).includes(tipo) && historico.some((s) => (FINAIS as readonly string[]).includes(s));
+export const MENSAGEM_DESFAZER_SO_DP =
+  "Esta medida chegou a ser formalizada e foi cancelada: só o DP desfaz o cancelamento (permissão “Formalizar suspensão e justa causa”).";
 
 export const DIAS_MAX = 366;
 export const SUSPENSAO_MAX = 30;

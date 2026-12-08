@@ -34,6 +34,7 @@ var regras = (() => {
     DISCIPLINARES: () => DISCIPLINARES,
     FINAIS: () => FINAIS,
     FORMALIZADAS_PELO_DP: () => FORMALIZADAS_PELO_DP,
+    MENSAGEM_DESFAZER_SO_DP: () => MENSAGEM_DESFAZER_SO_DP,
     MENSAGEM_SO_DP: () => MENSAGEM_SO_DP,
     ROTULO_DISCIPLINAR: () => ROTULO_DISCIPLINAR,
     ROTULO_SIMPLES: () => ROTULO_SIMPLES,
@@ -47,6 +48,7 @@ var regras = (() => {
     errosDaOcorrencia: () => errosDaOcorrencia,
     errosDaSituacao: () => errosDaSituacao,
     errosDoRegistro: () => errosDoRegistro,
+    foiFormalizadaPeloDp: () => foiFormalizadaPeloDp,
     rotuloDaSituacao: () => rotuloDaSituacao,
     situacaoDoRotulo: () => situacaoDoRotulo,
     situacoesDoTipo: () => situacoesDoTipo,
@@ -104,6 +106,8 @@ var regras = (() => {
   var FORMALIZADAS_PELO_DP = ["suspensao", "justa_causa"];
   var ehFormalizacaoDoDp = (tipo, situacao) => FORMALIZADAS_PELO_DP.includes(tipo) && FINAIS.includes(situacao);
   var MENSAGEM_SO_DP = 'Suspensão e justa causa, da formalização em diante, são do DP: peça a permissão "Formalizar suspensão e justa causa" em Configurações › Usuários.';
+  var foiFormalizadaPeloDp = (tipo, historico) => FORMALIZADAS_PELO_DP.includes(tipo) && historico.some((s) => FINAIS.includes(s));
+  var MENSAGEM_DESFAZER_SO_DP = "Esta medida chegou a ser formalizada e foi cancelada: só o DP desfaz o cancelamento (permissão “Formalizar suspensão e justa causa”).";
   var DIAS_MAX = 366;
   var SUSPENSAO_MAX = 30;
   var TEXTO_MAX = 1e3;
