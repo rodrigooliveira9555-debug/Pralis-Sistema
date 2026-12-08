@@ -1,7 +1,32 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, time, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { empresas } from "./cadastro.ts";
 import { patrimonioBens, tiposProcesso } from "./patrimonio.ts";
 import { produtos } from "./produtos.ts";
+
+// MER - Parâmetros de Custo (migração para React, entrega 1, 08/12/2026): os números das fórmulas C1–C5 (aprovadas pelo Zé em
+// 05/11/2026), um por empresa. Saem de cicluz-producao-v1 › parametros (o documento fica como estava). Vazio = não preenchido: o custo
+// da ficha sai parcial e diz o que falta (sem valor inventado). Preço do kWh e do gás com 4 casas, como a tela de antes aceitava.
+export const producaoParametrosCusto = pgTable(
+  "producao_parametros_custo",
+  {
+    empresaId: uuid("empresa_id").notNull().primaryKey(),
+    horasMes: numeric("horas_mes", { precision: 6, scale: 2 }),
+    encargosPct: numeric("encargos_pct", { precision: 6, scale: 2 }),
+    precoKwh: numeric("preco_kwh", { precision: 12, scale: 4 }),
+    precoGasKg: numeric("preco_gas_kg", { precision: 12, scale: 4 }),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_parametros_custo_empresa_fk" }),
+    check("producao_parametros_custo_horas_check", sql`${t.horasMes} is null or ${t.horasMes} > 0`),
+    check("producao_parametros_custo_encargos_check", sql`${t.encargosPct} is null or ${t.encargosPct} >= 0`),
+    check("producao_parametros_custo_kwh_check", sql`${t.precoKwh} is null or ${t.precoKwh} >= 0`),
+    check("producao_parametros_custo_gas_check", sql`${t.precoGasKg} is null or ${t.precoGasKg} >= 0`)
+  ]
+);
 
 // Ficha do Produto de Produção — Etapa 1 (passo 4; migration 0026, SQL aprovado pelo Zé em 02/12/2026).
 // Uma regra de pedido por produto fabricado e os utensílios que ele usa. O estoque mínimo e máximo (E1.31) NÃO vira coluna:
