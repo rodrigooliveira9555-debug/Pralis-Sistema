@@ -19,7 +19,18 @@ type Executor = TransacaoBanco | typeof banco;
 export type LinhaPeca = typeof uniformePecas.$inferSelect;
 export type LinhaMovimento = typeof uniformeMovimentos.$inferSelect;
 export type LinhaCompra = typeof uniformeCompras.$inferSelect;
-export type ItemMovimento = { pecaId: string; quantidade: number; valorUnitarioCentavos: number | null };
+export type ItemMovimento = {
+  pecaId: string;
+  quantidade: number;
+  valorUnitarioCentavos: number | null;
+  // Devolução (07c, 0046); ausentes = vazio (as outras e as devoluções antigas).
+  estado?: string | null;
+  destino?: string | null;
+  motivo?: string | null;
+  percentualSugerido?: number | null;
+  valorSugeridoCentavos?: number | null;
+  contestacao?: string | null;
+};
 export type ItemCompra = { pecaId: string; quantidade: number; valorUnitarioCentavos: number };
 export type ItemCargo = { pecaId: string; quantidade: number };
 
@@ -72,7 +83,17 @@ export async function tudo(executor: Executor, empresaId: string) {
     cargos: cargos.map((c) => ({ ...c, itens: (porCargo.get(c.cargoChave) ?? []).map(({ pecaId, quantidade }) => ({ pecaId, quantidade })) })),
     movimentos: movimentos.map((m) => ({
       ...m,
-      itens: (porMovimento.get(m.id) ?? []).map(({ pecaId, quantidade, valorUnitarioCentavos }) => ({ pecaId, quantidade, valorUnitarioCentavos }))
+      itens: (porMovimento.get(m.id) ?? []).map((i) => ({
+        pecaId: i.pecaId,
+        quantidade: i.quantidade,
+        valorUnitarioCentavos: i.valorUnitarioCentavos,
+        estado: i.estado,
+        destino: i.destino,
+        motivo: i.motivo,
+        percentualSugerido: i.percentualSugerido,
+        valorSugeridoCentavos: i.valorSugeridoCentavos,
+        contestacao: i.contestacao
+      }))
     })),
     compras: compras.map((c) => ({
       ...c,

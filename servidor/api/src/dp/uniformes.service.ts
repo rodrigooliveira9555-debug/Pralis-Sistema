@@ -7,6 +7,7 @@ import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { exigirEditar } from "./colaboradores.service.ts";
 import { cargoDaPessoa } from "./exames-cargo.repository.ts";
 import { conferirMaximo, conferirQuemRecebe } from "./uniformes-cargo.service.ts";
+import { itensDaDevolucao } from "./uniformes-devolucao.service.ts";
 import { nomesDosCargos } from "./postos.service.ts";
 import * as repo from "./uniformes.repository.ts";
 
@@ -53,7 +54,17 @@ function resposta(t: repo.Tudo, perfil: PerfilSessao): U.UniformesResposta {
       versao: m.versao,
       criadoEm: m.criadoEm.toISOString(),
       atualizadoEm: m.atualizadoEm.toISOString(),
-      itens: m.itens
+      itens: m.itens.map((i) => ({
+        pecaId: i.pecaId,
+        quantidade: i.quantidade,
+        valorUnitarioCentavos: i.valorUnitarioCentavos,
+        estado: i.estado ?? null,
+        destino: i.destino ?? null,
+        motivo: i.motivo ?? null,
+        percentualSugerido: i.percentualSugerido ?? null,
+        valorSugeridoCentavos: i.valorSugeridoCentavos ?? null,
+        contestacao: i.contestacao ?? null
+      }))
     })),
     compras: t.compras.map((c) => ({
       id: c.id,
@@ -85,7 +96,16 @@ const movimentoTela = (m: { id: string; data: string; colaboradorId: string | nu
   type: maiusculo(m.tipo),
   status: maiusculo(m.situacao),
   returnOf: m.devolucaoDe,
-  items: m.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade, unitPrice: i.valorUnitarioCentavos, returnOf: m.devolucaoDe }))
+  items: m.itens.map((i) => ({
+    uniformId: i.pecaId,
+    quantity: i.quantidade,
+    unitPrice: i.valorUnitarioCentavos,
+    returnOf: m.devolucaoDe,
+    estado: i.estado ?? null,
+    destino: i.destino ?? null,
+    motivo: i.motivo ?? null,
+    contestacao: i.contestacao ?? null
+  }))
 });
 function estadoTela(t: repo.Tudo): Pick<U.Saldo.Estado, "movements" | "purchases" | "stock"> {
   return {
@@ -157,7 +177,10 @@ export async function gravarMovimento(perfil: PerfilSessao, id: string | null, c
     if ((antes?.versao ?? null) !== envio.versao) throw mudouAntes("este lançamento");
     const { cargoChave, ...pessoa } = await dadosDaPessoa(tx, empresaId, envio.colaboradorId);
     if (!id) await conferirQuemRecebe(tx, empresaId, envio.colaboradorId);
-    const itens = envio.itens.map((i) => ({ pecaId: i.pecaId, quantidade: i.quantidade, valorUnitarioCentavos: i.valorUnitarioCentavos }));
+    const itens: repo.ItemMovimento[] =
+      envio.tipo === "devolvido"
+        ? await itensDaDevolucao(empresaId, envio.data, envio.itens, t, antes ?? null)
+        : envio.itens.map((i) => ({ pecaId: i.pecaId, quantidade: i.quantidade, valorUnitarioCentavos: i.valorUnitarioCentavos }));
     const novo = { id: gravadoId, data: envio.data, colaboradorId: envio.colaboradorId, tipo: envio.tipo, situacao: antes ? "corrigido" : "ativo", devolucaoDe: envio.devolucaoDe, itens };
     const estado = estadoTela(t);
     const pecas = await pecasConhecidas(tx, empresaId, t, itens.map((i) => i.pecaId));

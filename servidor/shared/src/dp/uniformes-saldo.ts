@@ -3,10 +3,25 @@
 // Funções puras sobre { movements, purchases, stock }, no formato das telas (tipos ENTREGUE/VENDIDO/DEVOLVIDO/DESCARTADO, status
 // ATIVO/CORRIGIDO/CANCELADO). A fórmula do saldo é a mesma de antes:
 //   SALDO = ESTOQUE INICIAL + COMPRAS + DEVOLUÇÕES − VENDAS − ENTREGAS − DESCARTES (inicial não configurado conta zero).
+// Bloco 07c (Marco, 07/12/2026): na devolução com estado, só a peça com destino "estoque" soma (conserto, descarte, apuração e não
+// devolvido não voltam ao saldo); a devolução antiga, sem estado, continua somando. Para o que está com a pessoa nada muda: toda
+// peça da devolução, inclusive a não devolvida, sai da posse e fecha a pendência.
+import { errosDoItem, voltaAoEstoque } from "./uniformes-devolucao.ts";
+
 
 export type TipoMovimento = "VENDIDO" | "ENTREGUE" | "DEVOLVIDO" | "DESCARTADO";
 export type StatusRegistro = "ATIVO" | "CORRIGIDO" | "CANCELADO";
-export type ItemMovimento = { uniformId: string; quantity: number; unitPrice?: number | null; returnOf?: string | null };
+export type ItemMovimento = {
+  uniformId: string;
+  quantity: number;
+  unitPrice?: number | null;
+  returnOf?: string | null;
+  // Devolução (07c).
+  estado?: string | null;
+  destino?: string | null;
+  motivo?: string | null;
+  contestacao?: string | null;
+};
 export type Movimento = {
   id: string;
   date: string;
@@ -81,8 +96,14 @@ export function totals(state: Pick<Estado, "movements" | "purchases" | "stock">,
     for (const item of m.items) {
       const t = out[item.uniformId];
       if (!t) continue;
-      t[m.type as TipoMovimento] += item.quantity;
-      t.balance += m.type === "DEVOLVIDO" ? item.quantity : -item.quantity;
+      if (m.type === "DEVOLVIDO") {
+        if (!voltaAoEstoque(item)) continue;
+        t.DEVOLVIDO += item.quantity;
+        t.balance += item.quantity;
+      } else {
+        t[m.type as TipoMovimento] += item.quantity;
+        t.balance -= item.quantity;
+      }
     }
   return out;
 }
@@ -179,6 +200,8 @@ export function validateMovement(movement: Movimento, state: Pick<Estado, "movem
       errors.push({ field: "price", uniformId: item.uniformId, message: "Informe o valor unitário de " + name(item.uniformId) + "." });
     if (movement.type === "DEVOLVIDO" && item.returnOf && item.returnOf !== movement.returnOf)
       errors.push({ field: "items", uniformId: item.uniformId, message: "Itens de uma devolução devem usar a mesma origem." });
+    if (movement.type === "DEVOLVIDO")
+      for (const message of errosDoItem(item, name(item.uniformId))) errors.push({ field: "devolucao", uniformId: item.uniformId, message });
   }
   if (errors.length) return errors;
   const next = { ...state, movements: [...state.movements.filter((m) => m.id !== movement.id), movement] };
@@ -189,7 +212,9 @@ export function validateMovement(movement: Movimento, state: Pick<Estado, "movem
     for (const item of items) {
       const back =
         own && own.status !== "CANCELADO"
-          ? own.items.filter((i) => i.uniformId === item.uniformId).reduce((n, i) => n + (own.type === "DEVOLVIDO" ? -i.quantity : i.quantity), 0)
+          ? own.items
+              .filter((i) => i.uniformId === item.uniformId)
+              .reduce((n, i) => n + (own.type === "DEVOLVIDO" ? (voltaAoEstoque(i) ? -i.quantity : 0) : i.quantity), 0)
           : 0;
       const available = t[item.uniformId]!.balance + back;
       if (item.quantity > available)
