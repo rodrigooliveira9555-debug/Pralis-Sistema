@@ -103,6 +103,26 @@ try {
   ok(await painel.locator('svg .boneco-zona[data-zona="pernas"]').count() === 0, 'a calça, que o cargo não usa, fica sem clique');
   ok(await painel.locator('svg.boneco-lis image[href="assets/lis-uniforme.webp"]').count() === 1 && await painel.locator('svg .lis-bone').count() === 1, 'a mulher é a Lis, com o boné da Pralis por cima (o cargo usa boné)');
   ok(await s.evaluate(() => fetch('assets/lis-uniforme.webp').then((r) => r.ok && r.headers.get('content-type')?.includes('webp'))), 'a arte da Lis é servida');
+  ok(await painel.locator('.boneco-exemplo').count() === 0, 'o uniforme da Loja (boné e camisa creme) não tem aviso de cor de exemplo');
+  const variantes = await s.evaluate(() => {
+    const D = window.CicluzUniformBonecoDesenho, z = (p) => ({ estado: 'pendente', rotulo: 'x', pecas: p });
+    const producao = { cabeca: z(['LOJA/ATENDIMENTO - TOUCA']), tronco: z(['PRODUÇÃO/SEG + QUI - CAMISA', 'PRODUÇÃO/TER + SEX - CAMISA', 'PRODUÇÃO/QUA + SÁB - CAMISA']), pernas: z(['PRODUÇÃO - CALÇA XADREZ']) };
+    const gerencia = { tronco: z(['MISTA/GERÊNCIA - CAMISA']), pernas: z(['MISTA/ADM - CALÇA SOCIAL']) };
+    const tag = (modelo, zonas) => { const d = document.createElement('div'); d.innerHTML = D.svg({ modelo, zonas }); return d; };
+    const lis = tag('mulher', producao), homem = tag('homem', producao), ger = tag('homem', gerencia);
+    return {
+      terca: D.vestir(producao, new Date(2026, 11, 8)), sabado: D.vestir(producao, new Date(2026, 11, 12)), gerencia: D.vestir(gerencia),
+      lisTouca: !!lis.querySelector('.lis-touca'), lisTinta: lis.querySelectorAll('.lis-tinta').length, homemXadrez: !!homem.querySelector('path[fill$="xadrez)"]'),
+      gerCor: !!ger.querySelector('stop[stop-color="' + D.VARIANTES.camisa.gerencia[0] + '"]'), exemplo: D.deExemplo(D.vestir(gerencia)),
+      avisoTerca: D.aviso(D.vestir(producao, new Date(2026, 11, 8))), avisoGerencia: D.aviso(D.vestir(gerencia)),
+    };
+  });
+  ok(variantes.avisoTerca.startsWith('Camisa de hoje (TER + SEX).') && variantes.avisoGerencia === 'Cores de exemplo até chegar a foto deste uniforme.',
+    'o aviso diz qual camisa é a de hoje e que as cores são de exemplo');
+  ok(variantes.terca.camisa === 'producao2' && variantes.sabado.camisa === 'producao3' && variantes.terca.cabeca === 'touca' && variantes.terca.calca === 'xadrez',
+    'produção: veste a touca, a calça xadrez e a camisa do dia (terça = TER + SEX; sábado = QUA + SÁB)');
+  ok(variantes.lisTouca && variantes.lisTinta === 2 && variantes.homemXadrez, 'a Lis e o homem vestem touca, camisa e calça da produção');
+  ok(variantes.gerencia.camisa === 'gerencia' && variantes.gerencia.calca === 'social' && variantes.gerCor && variantes.exemplo, 'gerência: camisa e calça social na cor de exemplo, com o aviso');
   const icones = await painel.locator('.boneco-peca-icone path').evaluateAll((ps) => ps.map((p) => p.getAttribute('d') || ''));
   ok(icones.length > 0 && icones.every((d) => d && !d.includes('<')), 'o ícone de cada cartão é desenhado (o cadastro manda o <path> pronto; não vira path quebrado)');
 

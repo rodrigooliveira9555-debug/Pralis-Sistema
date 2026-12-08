@@ -90,19 +90,23 @@
     // ---------- Zonas do boneco ----------
     const zonas = {};
     for (const linha of sit.linhas) {
-      const z = zonaDe(linha), atual = zonas[z] || { previsto: 0, comEle: 0, mais: 0, nomes: [] };
+      const z = zonaDe(linha), atual = zonas[z] || { previsto: 0, comEle: 0, mais: 0, nomes: [], grupos: [] };
       atual.previsto += linha.previsto; atual.comEle += linha.comEle; atual.mais += escolhido(linha); atual.nomes.push(pecaCurta(linha.grupo));
+      atual.grupos.push(linha.grupo);
       zonas[z] = atual;
     }
     const estados = {};
     for (const [z, v] of Object.entries(zonas)) {
       const estado = v.comEle + v.mais > v.previsto ? 'excedido' : v.comEle + v.mais >= v.previsto ? 'completo' : 'pendente';
-      estados[z] = { estado, marcador: (v.comEle + v.mais) + '/' + v.previsto,
+      // pecas: os grupos do cargo nesta parte do corpo; o desenho veste a peça de cada grupo (touca, camisa da produção, calça xadrez…).
+      estados[z] = { estado, marcador: (v.comEle + v.mais) + '/' + v.previsto, pecas: v.grupos,
         rotulo: ROTULO_ZONA[z] + ': ' + v.nomes.join(', ') + ', ' + v.comEle + ' de ' + v.previsto + ' com o colaborador' + (v.mais ? ', ' + v.mais + ' nesta entrega' : '') +
           (op.podeEntregar ? '. Enter soma 1; Backspace tira 1.' : '. Abrir a peça.') };
     }
     const figura = el('div', 'boneco-figura');
     figura.innerHTML = DESENHO().svg({ modelo, zonas: estados, titulo: 'Boneco ' + (modelo === 'homem' ? 'homem' : 'mulher') + ' com as peças do cargo ' + op.vinculo.jobName });
+    const aviso = DESENHO().aviso(DESENHO().vestir(estados));
+    if (aviso) figura.append(el('small', 'boneco-exemplo', aviso));
 
     // ---------- Cartões das peças ----------
     const lista = el('div', 'boneco-pecas');

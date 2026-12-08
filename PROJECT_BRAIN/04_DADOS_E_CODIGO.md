@@ -720,6 +720,18 @@ Pedido do Marco (07/12): "clicar em cima do boné e começar a contar quantos qu
   (260×540) foi apagado com o CSS dele. Se chegar a arte do homem, basta trocar `desenho: homem` por `arte:` em `FIGURAS.homem`.
 - **Boné liso (07/12, Marco: "o boné é liso, igual o primeiro"):** sem gomos nem costuras; copa em degradê, botão, logo e aba curva.
 - O número do crachá fica longe dele (fora do corpo) e um fio tracejado liga os dois.
+
+## Uniformes: o boneco veste a peça de cada grupo (08/12/2026)
+Pedido do Marco: "mapear todos os uniformes e criar uma opção para cada tipo de funcionário e uniforme". Decisões do Marco (08/12):
+**cores provisórias** até chegar a foto de cada uniforme, e a **matriz cargo × peça é preenchida por eles na tela** (nada foi cadastrado).
+- Mapa do catálogo (`CATALOGO_BASE`): Loja (boné, touca, camisa, calça tactel, avental) · Mista/Gerência (camisa) · Mista/Supervisão
+  (camisa) · Mista/ADM (calça social) · Produção (3 camisas: SEG+QUI, TER+SEX, QUA+SÁB; calça xadrez) · Geral (calçado). Em produção
+  (08/12) só o OPERADOR DE CAIXA tem peças no cargo (boné 3, camisa 2); os outros 31 cargos de referência estão sem peças.
+- O boneco escolhe o que desenhar pelo **grupo da peça do cargo**, não pelo nome do cargo (`vestir()` em `uniformes-boneco-desenho.js`):
+  touca, camisa da gerência / supervisão / produção, calça social ou xadrez; a Loja é o desenho de antes. A produção veste a **camisa do
+  dia** (seg e qui = SEG+QUI; ter e sex = TER+SEX; qua e sáb = QUA+SÁB; domingo, a primeira do cargo). É só desenho: não muda conta.
+- Cores de exemplo em `VARIANTES` (um lugar só). Com alguma delas, o painel avisa "Cores de exemplo até chegar a foto deste uniforme."
+- Na Lis, a camisa e a calça da arte são separadas pela cor (máscara) e recebem a cor nova multiplicada pelo sombreado da pintura.
 - **Clicar na peça soma 1** à entrega (antes só levava ao cartão). Backspace (ou Delete, ou "-") tira 1; Enter, Espaço ou "+" somam.
   Peças com mais de um tamanho somam no tamanho escolhido no cartão. No máximo do cargo, quem não é administrador recebe o aviso
   "Máximo N de PEÇA para o cargo" e o clique não soma; o administrador passa do máximo e cai na caixa do motivo, como antes.
