@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { faltasDoEquipamento } from "@cicluz/shared";
+import { cnpjValido, faltasDoEquipamento, PatrimonioDominio } from "@cicluz/shared";
 import type {
   BemCriacao,
   BemEdicao,
@@ -111,6 +111,26 @@ async function conferir(tx: TransacaoBanco, empresaId: string, id: string, entra
   return { processos, utensilios };
 }
 
+/**
+ * As regras do cadastro do bem (as mesmas do site: servidor/shared/src/patrimonio-dominio.ts › validarBem), agora também no servidor
+ * (migração para React, entrega 4, parte 1, 09/12/2026). O bloco 1 obrigatório (grupo, tipo, plaqueta...) continua conferido pelo
+ * formulário; aqui valem as regras de forma (datas, valores, listas, peças, ciclos, vínculos) e o nome da máquina único.
+ * Ao editar, só se recusa o que PIORA o bem: o Organograma (local), o VND (nome da máquina) e o utensílio que entra no equipamento gravam
+ * bens antigos incompletos, e um problema que o bem já tinha não pode impedir essas gravações.
+ */
+const hojeIso = () => new Date().toISOString().slice(0, 10);
+async function conferirRegras(empresaId: string, id: string, entrada: Omit<BemCriacao, "id">, antes: BemComVinculos | null) {
+  const todos = await listarBens(empresaId);
+  const bens = todos.filter((l) => l.bem.id !== id).map((l) => PatrimonioDominio.bemDaApi({ ...l.bem, processoIds: l.processoIds, utensilioIds: l.utensilioIds }));
+  const ctx = { bens, hoje: hojeIso(), cnpjValid: cnpjValido, categoriaObrigatoria: false, dadosObrigatorios: false };
+  const problemas = (b: Parameters<typeof PatrimonioDominio.bemDaApi>[0]) => PatrimonioDominio.problemasDoBem(PatrimonioDominio.normalizar(PatrimonioDominio.bemDaApi(b)), ctx);
+  const depois = problemas({ ...entrada, id });
+  if (!depois.length) return;
+  const jaTinha = new Set(antes ? problemas({ ...antes.bem, processoIds: antes.processoIds, utensilioIds: antes.utensilioIds }) : []);
+  const novo = depois.find((m) => !jaTinha.has(m));
+  if (novo) throw new ErroDominio(novo, 400, "BEM_INVALIDO");
+}
+
 /* ---------- Consultas ---------- */
 export async function resumo(_perfil: PerfilSessao): Promise<ResumoPatrimonio> {
   const empresaId = _perfil.empresa.id;
@@ -132,6 +152,7 @@ export async function criar(perfil: PerfilSessao, entrada: BemCriacao) {
   await banco.transaction(async (tx) => {
     if ((await idsDeBens(empresaId, [entrada.id], tx)).size) throw conflito("Este bem já está cadastrado.", "BEM_JA_EXISTE");
     const { processos, utensilios } = await conferir(tx, empresaId, entrada.id, entrada);
+    await conferirRegras(empresaId, entrada.id, entrada, null);
     await inserirBem(tx, { empresaId, id: entrada.id, ...colunas(entrada), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
     await trocarVinculos(tx, empresaId, entrada.id, processos, utensilios);
   }).catch(traduzirErroDoBanco);
@@ -142,8 +163,10 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: BemEdica
   exigirGravar(perfil);
   const empresaId = perfil.empresa.id;
   await banco.transaction(async (tx) => {
-    if (!(await obterBem(empresaId, id, tx))) throw naoEncontrado();
+    const antes = await obterBem(empresaId, id, tx);
+    if (!antes) throw naoEncontrado();
     const { processos, utensilios } = await conferir(tx, empresaId, id, entrada);
+    await conferirRegras(empresaId, id, entrada, antes);
     if (!(await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...colunas(entrada), atualizadoPor: perfil.usuarioId }))) throw alterado();
     await trocarVinculos(tx, empresaId, id, processos, utensilios);
   }).catch(traduzirErroDoBanco);

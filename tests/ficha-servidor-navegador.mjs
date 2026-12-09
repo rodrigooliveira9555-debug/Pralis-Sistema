@@ -28,8 +28,9 @@ const post = async (caminho, data) => {
 // Patrimônio pronto: processo Assa e o forno turbo com as assadeiras (8 de 70x60 por ciclo; 1 de 70x60 = 2 de 70x30).
 const assa = await post('/patrimonio/tipos-processo', { nome: 'Assa' });
 const bem = (id, extra) => post('/patrimonio/bens', { id, numero: null, nome: id, categoria: 'MAC', situacao: 'ativo', localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
-await bem('bem-6060', { categoria: 'UTS', nome: 'ASSADEIRA 70X60', dados: { equivalencias: [{ utensilioId: 'bem-7030', quantidade: 2 }] } });
+// A 70x30 primeiro: a equivalência da 70x60 aponta para ela (o servidor recusa vínculo com bem que não existe).
 await bem('bem-7030', { categoria: 'UTS', nome: 'ASSADEIRA 70X30' });
+await bem('bem-6060', { categoria: 'UTS', nome: 'ASSADEIRA 70X60', dados: { equivalencias: [{ utensilioId: 'bem-7030', quantidade: 2 }] } });
 await bem('bem-forno', { nome: 'FORNO TURBO', processoIds: [assa.id], utensilioIds: ['bem-6060', 'bem-7030'], dados: { energia: 'gas', consumoGas: { valor: 1, unidade: 'kg/h' }, ciclos: [{ tipo: 'discreto', unidade: 'UTS', utensilioId: 'bem-6060', maximo: 8 }] } });
 await bem('bem-velho', { nome: 'FORNO VELHO', processoIds: [assa.id], dados: { usadoNaProducao: true, energia: 'gas' } });
 // Balcão do grupo Vitrines / Balcões (local de venda, passo 6).

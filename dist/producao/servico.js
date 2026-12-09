@@ -28,74 +28,14 @@
 
   /* =================== Patrimônio =================== */
 
+  /* As regras de gravar o bem (preparar, conferir, nome da máquina único) moram em servidor/shared/src/patrimonio-dominio.ts, as mesmas que o
+   * servidor confere; aqui chegam pela cópia gerada (window.CicluzPatrimonioDominio). */
   /** opcoes.categoriaObrigatoria === false: Cadastro Simples (a categoria é opcional; se vier preenchida, tem de ser válida). */
   function validarBem(b, opcoes = {}) {
-    if (!texto(b.nome)) return 'Informe o nome do bem.';
-    if (b.categoria ? !D.CATEGORIAS.some((c) => c[0] === b.categoria) : opcoes.categoriaObrigatoria !== false) return 'Escolha a categoria.';
-    if (b.valor != null && !(b.valor >= 0)) return 'O valor não pode ser negativo.';
-    if (b.medidas && (!(b.medidas.largura > 0) || !(b.medidas.comprimento > 0))) return 'Preencha largura e comprimento, ou deixe os dois em branco.';
-    if (b.consumoHora != null && !(b.consumoHora > 0)) return 'O consumo por hora deve ser maior que zero (ou deixe em branco).';
-    const np = texto(b.numeroPatrimonio);
-    if (np && B.dados.bens.some((x) => x.id !== b.id && texto(x.numeroPatrimonio) === np)) return 'Já existe um bem com o número de patrimônio ' + np + '.';
-    const nm = maquinaRepetida(b.id, b.nomeMaquina); if (nm) return nm;
-    for (const p of b.pecas) {
-      if (!p.nome) return 'Informe o nome da peça (ou remova a linha).';
-      if ([p.ultimaTroca, p.proximaTroca].some((d) => d && !dataValida(d))) return 'Data inválida na peça ' + p.nome + '.';
-      if (!intervaloValido(p.intervaloMeses)) return 'Na peça ' + p.nome + ', "A cada (meses)" deve ser um número inteiro a partir de 1.';
-      if (p.valor != null && !(p.valor >= 0)) return 'Na peça ' + p.nome + ', o valor não pode ser negativo.';
-      if (p.foto && !/^data:image\/(jpeg|png|webp);base64,/.test(p.foto)) return 'Na peça ' + p.nome + ', a imagem não é válida.';
-      if (p.subgrupoDespesaId && !p.grupoDespesaId) return 'Na peça ' + p.nome + ', escolha o grupo de despesas.';
-    }
-    if (b.revisao) {
-      if ([b.revisao.ultima, b.revisao.proxima].some((d) => d && !dataValida(d))) return 'Data da revisão inválida.';
-      if (!intervaloValido(b.revisao.intervaloMeses)) return 'Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.';
-    }
-    // Campos do cadastro (patrimonio-dominio.js): uma mensagem por parte; mostra a primeira. dadosObrigatorios: bloco 1 do cadastro (P-65).
     const regras = window.CicluzFieldRules;
-    return PD().validar(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(opcoes.dadosObrigatorios) }).find(Boolean) || '';
+    return PD().validarBem(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria, dadosObrigatorios: opcoes.dadosObrigatorios });
   }
-  const dataValida = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso + 'T12:00:00'));
-  const intervaloValido = (n) => n == null || (Number.isInteger(n) && n >= 1);
-  const intervalo = (v) => (texto(v) === '' ? null : Number(v));
-  /**
-   * Deixa o bem no formato salvo. Peças/materiais: [{ id, nome, marca, modelo, fornecedorId, grupoDespesaId,
-   * subgrupoDespesaId, valor, foto, ultimaTroca, intervaloMeses, proximaTroca }] (fornecedor do Compras e grupo de
-   * DES - Grupos de Despesas pelos ids; valor em reais com 2 casas, como o valor do bem; foto reduzida em data URL);
-   * revisão periódica: { ultima, intervaloMeses, proxima } ou null; datas ISO ou '', intervalo inteiro ou null.
-   * Com a última data e o intervalo, a próxima é sempre última + N meses (D.proximaData); sem um dos dois,
-   * vale a próxima digitada. Áudio: referência { id, type, size, seconds } do arquivo guardado no aparelho,
-   * ou null. Linha de peça toda em branco é descartada.
-   */
-  function prepararBem(entrada) {
-    const b = { ...entrada, nome: texto(entrada.nome).toLocaleUpperCase('pt-BR') };
-    if (b.energia === 'nenhuma' || !b.energia) { b.energia = 'nenhuma'; b.consumoHora = null; b.consumoGas = null; b.potenciaW = null; }
-    if (b.energia === 'solar') b.consumoHora = null; // sem cálculo de geração nem de consumo solar
-    b.pecas = (Array.isArray(entrada.pecas) ? entrada.pecas : [])
-      .map((p) => {
-        const ultimaTroca = texto(p.ultimaTroca);
-        const intervaloMeses = intervalo(p.intervaloMeses);
-        const valor = num(p.valor);
-        return {
-          id: p.id || S.novoId('peca'), nome: texto(p.nome).toLocaleUpperCase('pt-BR'), marca: texto(p.marca), modelo: texto(p.modelo),
-          fornecedorId: texto(p.fornecedorId), grupoDespesaId: texto(p.grupoDespesaId), subgrupoDespesaId: texto(p.subgrupoDespesaId),
-          valor: valor == null ? null : D.centavos(valor), foto: p.foto || null,
-          ultimaTroca, intervaloMeses, proximaTroca: D.proximaData(ultimaTroca, intervaloMeses) || texto(p.proximaTroca),
-          // Campos do patrimônio completo (17/11/2026), normalizados em patrimonio-dominio.js.
-          codigo: p.codigo, tipo: p.tipo, serie: p.serie, quantidade: p.quantidade, unidade: p.unidade, situacao: p.situacao, obs: p.obs, substituidaPor: p.substituidaPor,
-        };
-      })
-      .filter((p) => p.nome || p.marca || p.modelo || p.fornecedorId || p.grupoDespesaId || p.valor != null || p.foto || p.ultimaTroca || p.intervaloMeses != null || p.proximaTroca);
-    const rv = entrada.revisao || {};
-    const ultima = texto(rv.ultima);
-    const meses = intervalo(rv.intervaloMeses);
-    const proxima = D.proximaData(ultima, meses) || texto(rv.proxima);
-    b.revisao = ultima || meses != null || proxima ? { ultima, intervaloMeses: meses, proxima } : null;
-    b.audio = entrada.audio && entrada.audio.id ? { id: entrada.audio.id, type: entrada.audio.type || '', size: entrada.audio.size || 0, seconds: entrada.audio.seconds || 0 } : null;
-    const n = PD().normalizar(b);
-    // A situação "ativo" do bem (usada pela Produção) acompanha a situação patrimonial: inativo e baixado saem das escolhas.
-    if (n.situacaoPatrimonial) n.ativo = !['inativo', 'baixado'].includes(n.situacaoPatrimonial);
-    return n;
-  }
+  const prepararBem = (entrada) => PD().prepararBem(entrada, S.novoId);
   /** Mensagem do que impede salvar, ou '' (a tela confere antes de guardar o áudio no aparelho). */
   const conferirBem = (entrada, opcoes) => validarBem(prepararBem(entrada), opcoes);
   function salvarBem(entrada, opcoes) {
@@ -136,12 +76,7 @@
    * O nome configurado no computador (ex.: TNP-PC-CXPDV-1), o mesmo que o histórico de vendas traz em cada venda. Mora SÓ no bem; o subgrupo de
    * VND - Grupos de Vendas guarda o id do bem (patrimonioId) e edita este mesmo campo — a "ponte": mudar lá ou aqui muda o mesmo dado.
    * Dois bens não podem ter o mesmo nome de máquina (maiúscula, minúscula e espaços não contam): a venda não saberia de qual equipamento é. */
-  const chaveMaquina = (v) => texto(v).replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
-  function maquinaRepetida(id, nome) {
-    const k = chaveMaquina(nome); if (!k) return '';
-    const outro = B.dados.bens.find((x) => x.id !== id && chaveMaquina(x.nomeMaquina) === k);
-    return outro ? 'O nome da máquina ' + texto(nome) + ' já está no bem "' + texto(outro.nome) + '". Cada máquina tem um nome só.' : '';
-  }
+  const maquinaRepetida = (id, nome) => PD().maquinaRepetida(B.dados.bens, id, nome);
   const nomeDaMaquina = (id) => { const b = id && B.dados.bens.find((x) => x.id === id); return b ? texto(b.nomeMaquina) : ''; };
   /** Bens para escolher como equipamento: os que não foram baixados nem inativados, mais o já escolhido. */
   const bensParaEquipamento = (atualId) => B.dados.bens.filter((b) => b.id === atualId || (b.ativo !== false && !['baixado', 'inativo'].includes(b.situacaoPatrimonial))).map((b) => ({ id: b.id, nome: texto(b.nome), nomeMaquina: texto(b.nomeMaquina), tipo: b.tipoId ? nomeDoTipo(b.tipoId) : '', ativo: b.ativo !== false && !['baixado', 'inativo'].includes(b.situacaoPatrimonial) }));

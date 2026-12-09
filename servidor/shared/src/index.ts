@@ -18,6 +18,7 @@ export * from "./cartoes.ts";
 export * from "./convites.ts";
 export * from "./patrimonio.ts";
 export * from "./patrimonio-tipos.ts";
+export * as PatrimonioDominio from "./patrimonio-dominio.ts";
 export * from "./ficha.ts";
 export * from "./estoque-horario-dia.ts";
 export * from "./producao-parametros.ts";
