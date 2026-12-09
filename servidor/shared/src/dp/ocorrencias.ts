@@ -73,6 +73,11 @@ export const ocorrenciaSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => (v === undefined ? undefined : v || null)),
+  // Atestado pendente (09b, 0058): só na falta. O prazo não vem da tela: o servidor fixa na ciência (atestado_prazo_h vigente).
+  // atestadoCienciaEm ausente (tela de antes) = mantém o que está gravado; a tela nova manda sempre os três.
+  atestadoCienciaEm: z.string().refine(A.dataHoraValida, "Data e hora da ciência do prazo inválidas.").nullable().optional(),
+  atestadoCienciaCanal: z.enum(A.CANAIS).nullable().optional(),
+  atestadoEntregueEm: z.string().refine(A.dataHoraValida, "Data e hora da entrega do atestado inválidas.").nullable().optional(),
   versao: z.number().int().min(1).nullable()
 });
 export type OcorrenciaEnvio = z.infer<typeof ocorrenciaSchema>;
@@ -127,6 +132,10 @@ export type OcorrenciaGravada = {
   entradaPrevista: string | null;
   excecaoGrave: boolean;
   excecaoJustificativa: string | null;
+  atestadoCienciaEm: string | null;
+  atestadoCienciaCanal: A.Canal | null;
+  atestadoPrazoEm: string | null;
+  atestadoEntregueEm: string | null;
   // Quem não vê saúde recebe só se há dado médico; quem vê recebe os dados.
   temDadosMedicos: boolean;
   dadosMedicos?: DadosMedicos | null;
@@ -198,6 +207,8 @@ export type CatalogoResposta = {
   imediatidadeDias: number;
   // 09a: antecedência mínima do aviso de falta (minutos antes da entrada), vigente hoje.
   avisoFaltaMin: number;
+  // 09b: horas para entregar o atestado depois da ciência, vigente hoje (o prazo de cada falta é fixado pelo servidor na ciência).
+  atestadoPrazoH: number;
   hoje: string;
   podeEditar: boolean;
   podeEditarEscala: boolean;
