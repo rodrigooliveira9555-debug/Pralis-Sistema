@@ -202,7 +202,8 @@ const nomeDoProduto = (nome: string) => nome.trim().replace(/\s+/g, " ").toLocal
 // gravava só o nome e o cadastro regravava "NOME 50 G": cada tela desfazia a outra.
 const descricaoDo = (nome: string, dados: Record<string, unknown>) => ProdutoRegras.montarDescricao(nome, dados["quantidadeIndividual"], dados["unidadeIndividual"]) || nome;
 /** G1.09: nome final (nome + marca + conteúdo), à parte da descrição. */
-const nomeFinalDo = (nome: string, marca: string | null, dados: Record<string, unknown>) => ProdutoRegras.montarNomeFinal(nome, marca, dados["quantidadeIndividual"], dados["unidadeIndividual"]);
+// Nome final sem a marca desde 09/12/2026 (pedido do Zé): nome + conteúdo.
+const nomeFinalDo = (nome: string, dados: Record<string, unknown>) => ProdutoRegras.montarNomeFinal(nome, dados["quantidadeIndividual"], dados["unidadeIndividual"]);
 /** O pedido como a Produção vai usar (no montado, o mínimo herdado da base), para conferir a quantidade fixa diária. */
 const regraDoPedido = (r: { minimo?: string | null | undefined; multiplo?: boolean | undefined }, f: FichaEtapa1) => ({ minimo: r.minimo == null ? null : Number(r.minimo), multiplo: r.multiplo ?? true, maximo: f.maximo });
 /** E1.31 só existe no "pede ao estoque": nos outros modelos (e no base) o estoque mínimo e máximo do produto fica como estava. */
@@ -228,7 +229,7 @@ export async function criar(perfil: PerfilSessao, f: FichaEtapa1) {
     // de estoque, a que a Produção lê (sem ela, a ordem da massa do base nunca saía).
     const peso = f.pesoUnidade ?? { quantidade: 0, medida };
     const dados = { ...(f.foto ? { fotoUrl: f.foto } : {}), estoqueMin: f.estoqueMin, estoqueMax: f.estoqueMax, unidadeIndividual: peso.medida, quantidadeIndividual: peso.quantidade, unidade: medida, criadoEm: new Date().toISOString() };
-    const dadosComNome = { ...dados, nomeExibicao: nomeFinalDo(nome, f.marca, dados) };
+    const dadosComNome = { ...dados, nomeExibicao: nomeFinalDo(nome, dados) };
     const entrada = produtoCriacaoSchema.parse({
       nome, descricao: descricaoDo(nome, dados), marca: f.marca, codigoBarras: null, tipo: "transformacao", status: f.ativo ? "ativo" : "inativo",
       // O fabricado não é comprado: nasce sem liberação de compra.
@@ -297,7 +298,7 @@ export async function editar(perfil: PerfilSessao, produtoId: string, entrada: {
       }
     }
     const nome = nomeDoProduto(f.nome);
-    dados["nomeExibicao"] = nomeFinalDo(nome, f.marca, dados);
+    dados["nomeExibicao"] = nomeFinalDo(nome, dados);
     const gravouProduto = await atualizarComVersao(tx, empresaId, produtoId, entrada.versaoProduto, {
       nome, descricao: descricaoDo(nome, dados), marca: f.marca, status: f.ativo ? "ativo" : "inativo", liberadoCompra: f.ativo ? p.liberadoCompra : false,
       grupoId, subgrupoId: mudouPapel ? null : p.subgrupoId, papelProducao: f.papel, setorResponsavelId: f.setorResponsavelId, dados, atualizadoPor: perfil.usuarioId,

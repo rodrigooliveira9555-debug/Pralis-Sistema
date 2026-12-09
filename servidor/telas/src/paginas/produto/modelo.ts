@@ -223,6 +223,8 @@ export const nomeDoBem = (op: Opcoes, id: string) => {
 };
 
 /* ---------- Rascunho (o que a tela edita) ---------- */
+/** Um nível da compra na tela: a quantidade fica como digitada ("0,400") e é lida ao gravar. */
+export type NivelForm = { unidade: string; quantidade: string };
 export type Rascunho = {
   ativo: boolean;
   habilitarAjuda: boolean;
@@ -235,11 +237,18 @@ export type Rascunho = {
   medida: string;
   balanca: boolean;
   validadeBalanca: string;
-  embalagem: string;
-  cDe: "C/" | "DE";
-  qtdEmbalagem: string;
-  medidaCompra: string;
+  /** Produto comprado pronto (não fabricado): tem referência de venda própria. Vem do produto e não muda na tela. */
+  comprado: boolean;
+  /** Unidade de estoque do produto já cadastrado (não muda); "" no novo, que a tira da cadeia. */
+  unidadeEstoque: string;
+  // "Como se compra" encadeado (09/12/2026): os níveis, as referências marcadas e a principal (ProdutoRegras.CompraEncadeada).
+  compraNiveis: NivelForm[];
+  compraRefs: string[];
+  compraPrincipal: string;
   aproximado: boolean;
+  // Referência de venda (09/12/2026): nome + este conteúdo, sem a marca ("CX DE OVOS 360 UN", "TALENTO 85 G").
+  vendaQtd: string;
+  vendaUnidade: string;
   /** Tipo de antes (revenda/transformação): não se escolhe mais na tela (08/12/2026, "O que é este produto?" no lugar). */
   tipo: "revenda" | "transformacao";
   // P-76 (G2.01 a G2.03 e G2.08): o que o produto é (pode ser mais de um) e se é transferível.
@@ -290,11 +299,14 @@ export function vazio(op: Opcoes): Rascunho {
     medida: op.unidades.includes("KG") ? "KG" : "",
     balanca: false,
     validadeBalanca: "",
-    embalagem: "",
-    cDe: "DE",
-    qtdEmbalagem: "1",
-    medidaCompra: "",
+    comprado: true,
+    unidadeEstoque: "",
+    compraNiveis: [],
+    compraRefs: [],
+    compraPrincipal: "",
     aproximado: false,
+    vendaQtd: "",
+    vendaUnidade: "",
     tipo: "revenda",
     vendido: true,
     insumo: false,
@@ -330,6 +342,9 @@ export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
   const f = (d["fiscal"] ?? {}) as Record<string, unknown>;
   const nos = new Set(op.nos.map((n) => n.id));
   const lugares = Array.isArray(d["lugarIds"]) ? (d["lugarIds"] as string[]).filter((id) => nos.has(id)) : [];
+  // Produto de antes (sem os níveis): lido pelos campos de antes, no formato novo; vira formato novo quando for salvo.
+  const compra = ProdutoRegras.compraDosCamposAntigos(d);
+  const temVenda = d["vendaUnidade"] != null;
   return {
     ativo: p.status === "ativo",
     habilitarAjuda: Boolean(d["habilitarAjuda"]),
@@ -342,11 +357,22 @@ export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
     medida: texto(d["unidadeIndividual"]),
     balanca: d["pesavel"] === true,
     validadeBalanca: texto(d["validadeBalanca"]),
-    embalagem: texto(d["embalagem"]),
-    cDe: d["cDe"] === "C/" ? "C/" : "DE",
-    qtdEmbalagem: texto(d["qtdEmbalagem"] ?? 1),
-    medidaCompra: texto(d["medidaCompra"]),
-    aproximado: d["compraAproximada"] === true,
+    comprado: p.origem !== "fabricado",
+    unidadeEstoque: texto(d["unidade"]),
+    compraNiveis: compra.niveis.map((x, i) => ({
+      unidade: x.unidade,
+      quantidade: i === 0 || x.quantidade == null ? "" : decimal(x.quantidade),
+    })),
+    compraRefs: compra.referencias,
+    compraPrincipal: compra.principal,
+    aproximado: compra.aproximado,
+    // A descrição do PDV dos produtos de antes não muda: a venda começa com o conteúdo que eles já têm (85 G).
+    vendaQtd: temVenda
+      ? decimal(d["vendaQuantidade"] ?? "")
+      : Number(d["quantidadeIndividual"]) > 0
+        ? decimal(d["quantidadeIndividual"])
+        : "",
+    vendaUnidade: temVenda ? texto(d["vendaUnidade"]) : texto(d["unidadeIndividual"]),
     tipo: p.tipo,
     vendido: p.vendido,
     insumo: p.insumo,
@@ -411,20 +437,39 @@ export function margemDoGrupo(op: Opcoes, r: Rascunho): number | null {
     ProdutoFiscal.grupoParaFiscal(ProdutoFiscal.TABELAS_EXEMPLO, n.nomeGrupo, n.nomeSubgrupo),
   );
 }
-/** G1.09: nome final (nome + marca + conteúdo), gravado à parte; a descrição do PDV não muda. */
+/** A cadeia da compra como a regra a lê (quantidades em número). */
+export function compraDe(r: Rascunho): ProdutoRegras.CompraEncadeada {
+  return {
+    niveis: r.compraNiveis.map((x, i) => ({ unidade: x.unidade, quantidade: i === 0 ? 1 : lerNumero(x.quantidade) })),
+    aproximado: r.aproximado,
+    referencias: r.compraRefs,
+    principal: r.compraPrincipal,
+  };
+}
+/** Fator da referência principal para a unidade de estoque (é por ele que o custo da embalagem vira custo da unidade). */
+export function fatorPrincipal(r: Rascunho): number {
+  const c = compraDe(r);
+  const i = c.niveis.findIndex((x) => x.unidade === c.principal);
+  return ProdutoRegras.fatorDoNivel(c.niveis, i < 0 ? 0 : i, r.unidadeEstoque || undefined) ?? 1;
+}
+/** Conteúdo que entra no nome: a referência de venda no comprado; a gramatura (da Ficha) no fabricado. */
+const conteudoDe = (r: Rascunho) => (r.comprado ? [r.vendaQtd, r.vendaUnidade] : [r.gramatura, r.medida]);
+/** G1.09: nome final = referência de venda (nome + conteúdo, sem a marca desde 09/12/2026), gravado à parte. */
 export function nomeFinalDe(r: Rascunho) {
-  return ProdutoRegras.montarNomeFinal(r.nome, r.marca, r.gramatura, r.medida);
+  const [q, u] = conteudoDe(r);
+  return ProdutoRegras.montarNomeFinal(r.nome, q, u);
 }
 export function descricaoDe(r: Rascunho) {
-  if (!r.nome.trim() || !r.medida) return "";
-  return ProdutoRegras.montarDescricao(r.nome, r.gramatura, r.medida);
+  const [q, u] = conteudoDe(r);
+  if (!r.nome.trim() || !u) return "";
+  return ProdutoRegras.montarDescricao(r.nome, q, u);
 }
 export function precoCalculado(op: Opcoes, r: Rascunho) {
   const m = r.margem === "" ? null : (lerNumero(r.margem) ?? 0) / 100;
   return ProdutoRegras.calcularPrecoVenda({
     auto: r.auto,
     custo: lerMoeda(r.custo) ?? 0,
-    quantidadeCaixa: Number(r.qtdEmbalagem) || 1,
+    quantidadeCaixa: fatorPrincipal(r),
     margem: m,
     margemGrupo: margemDoGrupo(op, r) ?? 0,
     precoManual: lerMoeda(r.pontual) ?? 0,
@@ -456,25 +501,35 @@ export function fiscalAtual(op: Opcoes, r: Rascunho, anterior: Record<string, un
 export type Erro = { mensagem: string; etapa: number; campo?: string };
 export function errosDe(r: Rascunho, classe: Classe, novo: boolean, temGrupoAntes: boolean): Erro[] {
   const e: Erro[] = [];
-  const gram = r.gramatura.trim() === "" ? 0 : lerNumero(r.gramatura);
   if (!r.nome.trim()) e.push({ mensagem: "Informe o nome do produto.", etapa: 0, campo: "nome" });
-  if (gram == null || gram < 0) e.push({ mensagem: "Informe a quantidade (0 ou mais).", etapa: 0, campo: "gramatura" });
-  if (!r.medida) e.push({ mensagem: "Escolha a unidade individual.", etapa: 0, campo: "medida" });
+  if (r.comprado) {
+    const v = r.vendaQtd.trim() === "" ? 0 : lerNumero(r.vendaQtd);
+    if (v == null || v < 0)
+      e.push({ mensagem: "Informe o conteúdo da venda (0 ou mais).", etapa: 0, campo: "vendaQtd" });
+    // Sem conteúdo, a referência de venda é só o nome; com conteúdo, precisa da unidade.
+    if ((v ?? 0) > 0 && !r.vendaUnidade)
+      e.push({ mensagem: "Escolha a unidade da referência de venda.", etapa: 0, campo: "vendaUnidade" });
+  } else {
+    const gram = r.gramatura.trim() === "" ? 0 : lerNumero(r.gramatura);
+    if (gram == null || gram < 0)
+      e.push({ mensagem: "Informe a quantidade (0 ou mais).", etapa: 0, campo: "gramatura" });
+    if (!r.medida) e.push({ mensagem: "Escolha a unidade individual.", etapa: 0, campo: "medida" });
+  }
   if (!r.grupoId && (novo || temGrupoAntes))
     e.push({ mensagem: "Selecione o grupo de mercadorias para aplicar os impostos.", etapa: 1, campo: "grupo" });
   const validade = r.validadeBalanca === "" ? null : Number(r.validadeBalanca);
   ProdutoRegras.validarBalanca({ pesavel: r.balanca, validadeBalanca: validade }).forEach((m) =>
     e.push({ mensagem: m, etapa: 0, campo: "validadeBalanca" }),
   );
-  const qtd = Math.max(1, Math.trunc(Number(r.qtdEmbalagem) || 1));
-  // No fabricado não liberado para compra, "Como se compra" não aparece: não confere o que a pessoa não vê.
+  // No fabricado não liberado para compra, "Como se compra" não aparece: não confere o que a pessoa não vê. Compra pela metade não trava:
+  // o produto liberado fica pendente em "como se compra" (como antes); só o que está errado (unidade repetida, quantidade) trava.
   const comoSeCompraAparece = !classe.fabricado || r.liberadoCompra;
-  if (comoSeCompraAparece && r.qtdEmbalagem !== "" && Number(r.qtdEmbalagem) !== qtd)
-    e.push({
-      mensagem: "A Qt. embalagem precisa ser um número inteiro a partir de 1.",
-      etapa: 0,
-      campo: "qtdEmbalagem",
-    });
+  if (comoSeCompraAparece)
+    ProdutoRegras.problemasDaCompra(compraDe(r), false).forEach((m) =>
+      e.push({ mensagem: m, etapa: 0, campo: "compra" }),
+    );
+  // Mínimo e máximo em múltiplos da referência principal (a regra de antes, com a Qt. embalagem = o fator dela).
+  const qtd = fatorPrincipal(r);
   if (!classe.fabricado) {
     const min = r.estoqueMin === "" ? null : lerNumero(r.estoqueMin);
     const max = r.estoqueMax === "" ? null : lerNumero(r.estoqueMax);
@@ -504,8 +559,32 @@ export function errosDe(r: Rascunho, classe: Classe, novo: boolean, temGrupoAnte
 /* ---------- O que vai para o servidor ---------- */
 export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, classe: Classe) {
   const anteriorDados = p?.dados ?? {};
-  const qtd = Math.max(1, Math.trunc(Number(r.qtdEmbalagem) || 1));
   const gram = r.gramatura.trim() === "" ? 0 : (lerNumero(r.gramatura) ?? 0);
+  // "Como se compra" encadeado: grava os níveis e as referências, e os campos de antes pela referência principal (o Compras, a
+  // conferência e a Produção leem estes). No fabricado, o conteúdo (quantidade individual) é da Ficha e não muda aqui.
+  const comoSeCompraAparece = !classe.fabricado || r.liberadoCompra;
+  const compra = compraDe(r);
+  const antigos = ProdutoRegras.camposAntigosDaCompra(compra, r.unidadeEstoque || undefined);
+  const camposCompra: Record<string, unknown> = comoSeCompraAparece
+    ? {
+        compraNiveis: compra.niveis,
+        compraReferencias: compra.referencias.filter((u) => compra.niveis.some((x) => x.unidade === u)),
+        compraPrincipal: compra.principal,
+        embalagem: antigos.embalagem,
+        cDe: antigos.embalagem ? antigos.cDe : null,
+        qtdEmbalagem: antigos.qtdEmbalagem,
+        medidaCompra: antigos.medidaCompra,
+        compraAproximada: compra.aproximado,
+      }
+    : {};
+  const conteudo = r.comprado
+    ? comoSeCompraAparece
+      ? { quantidadeIndividual: antigos.quantidadeIndividual, unidadeIndividual: antigos.unidadeIndividual }
+      : {}
+    : { quantidadeIndividual: gram, unidadeIndividual: r.medida };
+  const venda = r.comprado
+    ? { vendaQuantidade: r.vendaQtd.trim() === "" ? null : lerNumero(r.vendaQtd), vendaUnidade: r.vendaUnidade }
+    : {};
   const validade = r.validadeBalanca === "" ? null : Number(r.validadeBalanca);
   const descricao = descricaoDe(r);
   const nos = new Map(op.nos.map((n) => [n.id, n]));
@@ -525,16 +604,12 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     ...anteriorDados,
     habilitarAjuda: r.habilitarAjuda,
     fotoUrl: r.fotoUrl,
-    quantidadeIndividual: gram,
-    unidadeIndividual: r.medida,
+    ...conteudo,
+    ...venda,
     pesavel: r.balanca,
     teclaBalanca: r.balanca ? ProdutoRegras.TECLA_BALANCA_FIXA : null,
     validadeBalanca: r.balanca ? validade : null,
-    embalagem: r.embalagem,
-    cDe: r.embalagem ? r.cDe : null,
-    qtdEmbalagem: qtd,
-    medidaCompra: r.medidaCompra,
-    compraAproximada: r.aproximado,
+    ...camposCompra,
     setorEstoque: r.localId ? (nos.get(r.localId)?.nome ?? "") : r.setorEstoqueTexto,
     areaEstoque: r.areaEstoque,
     lugarIds: r.lugarIds,
@@ -559,7 +634,12 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     nomeExibicao: nomeFinalDe(r),
   };
   // P-76: a unidade de estoque é UN, KG ou LT (o conteúdo, ex.: 350 ML, fica na quantidade individual).
-  if (!p) dados = { ...dados, unidade: unidadeDeEstoque(r.medidaCompra, r.medida), criadoEm: new Date().toISOString() };
+  if (!p)
+    dados = {
+      ...dados,
+      unidade: ProdutoRegras.unidadeDeEstoqueDaCompra(compra.niveis) || unidadeDeEstoque("", r.medida),
+      criadoEm: new Date().toISOString(),
+    };
   let c: Record<string, unknown> = ProdutoRegras.normalizarTextosProduto<Record<string, unknown>>({
     nomeCatalogo: r.nome.trim(),
     descricao,
