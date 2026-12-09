@@ -1,4 +1,5 @@
 import type { ChecklistResposta, GravacaoItem, Processo } from "@cicluz/shared/dp/checklist.ts";
+import type { SetorEtapasResposta } from "@cicluz/shared/dp/setor-etapas.ts";
 
 // Chamadas às rotas /api/dp do servidor (servidor/api/src/dp), com o mesmo cookie de sessão do site e as mesmas mensagens que as
 // telas antigas mostravam (dist/dp/admissao-api.js). Nada fica guardado no aparelho.
@@ -42,6 +43,18 @@ export async function lerChecklist(processo: Processo): Promise<Lido<ChecklistRe
   return {
     erro: !r.ok && r.status === 403 ? "Só quem edita pessoas vê o checklist de admissão." : r.ok ? FALHOU : r.erro,
   };
+}
+
+/** GET /api/dp/setor-etapas/:localId (bloco 14a): as etapas do lugar e os produtos e bens dele e dos de baixo. Lugar que saiu da
+ *  Estrutura (404) volta marcado, para quem chama pular; sem acesso (403) também. */
+export async function lerEtapasDoLugar(
+  localId: string,
+): Promise<Lido<SetorEtapasResposta> & { semAcesso?: boolean; foraDaEstrutura?: boolean }> {
+  const r = await pedir<SetorEtapasResposta>("GET", "setor-etapas/" + encodeURIComponent(localId));
+  if (r.ok && r.data) return { dados: r.data };
+  if (!r.ok && r.status === 403) return { erro: "Você não tem acesso às etapas do setor.", semAcesso: true };
+  if (!r.ok && r.codigo === "DP_SETOR_NAO_ENCONTRADO") return { erro: r.erro, foraDaEstrutura: true };
+  return { erro: r.ok ? FALHOU : r.erro };
 }
 
 /** PUT /api/dp/colaboradores/:id/checklist/:processo/:item : devolve o checklist inteiro do processo, já gravado. */
