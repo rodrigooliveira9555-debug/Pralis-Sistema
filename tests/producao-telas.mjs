@@ -114,15 +114,17 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok((await dialogo(p).textContent()).includes('faça a Etapa 1'), '...e leva à Ficha do Produto (botão "Abrir a Ficha do Produto")');
   await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
 
-  // Patrimônio: pelo card de Retiradas → Cadastros Geral
+  // Patrimônio (09/12/2026, migração entrega 4, parte 2): o card de Retiradas → Cadastros Geral leva à tela nova (React, /novo/patrimonios:
+  // lista, ficha, etiqueta e baixa, testadas em tests/patrimonios-navegador.mjs; a ida é barrada aqui). O formulário do bem continua no
+  // site até a parte 3: a tela nova o abre por ?patrimonio-form=; aqui ele é aberto direto.
   await p.evaluate(() => menuBack(4, 'Cadastros Geral')());
-  await p.locator('#sector-content .section-card', { hasText: 'RET - Patrimônios' }).click();
-  ok(await p.locator('#producao-patrimonio.show').count() === 1, 'O card RET - Patrimônios abre o cadastro novo');
-  // Entrada: abre na lista de bens, sem diálogo; a bolinha "+" do cabeçalho da lista abre o cadastro
-  ok(await p.locator('dialog[open]').count() === 0 && await p.locator('#producao-patrimonio .compras-filtros').count() === 1, 'RET - Patrimônios abre na lista de bens, sem abrir o cadastro sozinho');
-  await p.locator('#producao-patrimonio .compras-secao-cab button[aria-label="Cadastrar patrimônio"]').click();
+  await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
+  const [pedidoPatrimonio] = await Promise.all([p.waitForRequest((r) => r.url().includes('/novo/patrimonios?volta='), { timeout: 15000 }), p.locator('#sector-content .section-card', { hasText: 'RET - Patrimônios' }).click()]);
+  await p.unroute('**/novo/**');
+  ok(Boolean(pedidoPatrimonio), 'O card RET - Patrimônios abre a tela nova, com a volta para cá');
+  await p.evaluate(() => CicluzProducaoPatrimonioForm.abrir());
   let d = dialogo(p);
-  ok((await d.locator('h2').textContent()) === 'Novo patrimônio', 'A bolinha + do cabeçalho da lista abre o cadastro de um bem novo');
+  ok((await d.locator('h2').textContent()) === 'Novo patrimônio', 'O formulário abre para um bem novo');
   // Cadastro em blocos (P-65, 29/11/2026): uma página, sem trilha de etapas; bloco 1 sempre aberto, blocos 2 a 7 com a chave Sim/Não (desligada no bem novo)
   const chaves = await d.locator('.patrimonio-bloco > fieldset > .account-status .account-status-switch').evaluateAll((l) => l.map((c) => c.getAttribute('aria-label') + '=' + c.getAttribute('aria-checked')));
   ok(await d.locator('.stepper-wrap--etapa').count() === 0 && chaves.join('|') === 'Informar dados técnicos?=false|Informar características?=false|Informar aquisição?=false|Informar depreciação?=false|Informar localização e responsável?=false|Informar manutenção periódica?=false' && (await d.locator('.compras-etapas-nav button').allTextContents()).some((x) => x.includes('Salvar')), 'Bem novo: sem etapas, 6 blocos com a chave desligada e Salvar: ' + chaves.join('|'));
@@ -154,7 +156,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok((await erroDialogo(p)).includes('unidade do consumo de gás'), 'Gás exige a unidade do consumo (sem presumir)');
   await d.getByLabel('Unidade do consumo de gás', { exact: true }).selectOption('kg/h');
   await salvar(p); await fechado(p);
-  await mais(p);
+  await p.evaluate(() => CicluzProducaoPatrimonioForm.abrir());
   d = dialogo(p);
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Assadeira 58x68 (6 tiras)');
   await preencherBloco1(d, { grupo: 'ret-g0|ret-g0s5', tipo: 'Assadeira 60x70', plaqueta: 'T-002', descricao: 'Assadeira de 6 tiras' });
@@ -166,14 +168,12 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   const bens = await p.evaluate(() => JSON.parse(localStorage.getItem('cicluz-patrimonio-v1')).bens);
   ok(bens.length === 2 && bens[0].nome === 'MASSEIRA 40 KG' && bens[0].ciclos.length === 1 && bens[0].ciclos[0].maximo === 40 && bens[0].ciclos[0].minimo === 3 && bens[0].ciclos[0].tempoMin === 12 && bens[0].capacidade == null && bens[0].consumoHora === 3.5, 'Bem salvo com o ciclo (3 a 40 kg, 12 min), sem a capacidade de antes, e com o consumo (nome em maiúsculas)');
   ok(bens[0].ativo === true && bens[0].situacaoPatrimonial === 'ativo', 'Bem novo fica ativo (a Produção só escolhe bens ativos)');
-  ok(await p.locator('#producao-patrimonio .compras-linha.grade-patrimonio:not(.compras-linha-cabecalho)').count() === 2, 'Lista mostra os 2 bens');
   const masseiraId = bens[0].id;
   const assadeiraId = bens[1].id;
 
-  // Manutenção do bem: peças com data de substituição, manutenção periódica e áudio
+  // Manutenção do bem: peças com data de substituição, manutenção periódica e áudio. Editar = o formulário aberto com o bem (como faz a tela nova).
   const abrirEdicao = async (nome) => {
-    await p.locator('#producao-patrimonio .compras-linha', { hasText: nome }).locator('.c-nome').click();
-    await p.locator('dialog.patrimonio-ficha[open] .patrimonio-ficha-acoes button', { hasText: 'Editar' }).click();
+    await p.evaluate((n) => CicluzProducaoPatrimonioForm.abrir(CicluzProducaoDados.patrimonio.dados.bens.find((b) => b.nome.includes(n))), nome);
     return dialogo(p);
   };
   d = await abrirEdicao('MASSEIRA');
@@ -219,18 +219,13 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(masseira.pecas.length === 1 && masseira.pecas[0].nome === 'CORREIA' && masseira.pecas[0].ultimaTroca === '2026-06-20' && masseira.pecas[0].intervaloMeses === 6 && masseira.pecas[0].proximaTroca === '2026-12-20' && masseira.pecas[0].id && masseira.pecas[0].quantidade === 1, 'Peça salva com id, nome, quantidade e data da substituição');
   ok(masseira.revisao.proxima === '2020-01-15' && masseira.ciclos[0].maximo === 40 && masseira.consumoHora === 3.5, 'Revisão salva sem perder o que o bem já tinha');
   if (!ehWebkit) ok(masseira.audio && masseira.audio.id && masseira.audio.seconds >= 1 && await p.evaluate(async (id) => !!(await CicluzDocuments.files.get(id)), masseira.audio.id), 'Áudio guardado no aparelho e referenciado pelo bem');
-  ok((await p.locator('#producao-patrimonio .compras-linha', { hasText: 'MASSEIRA' }).locator('.compras-situacao').textContent()) === 'Manutenção vencida', 'Lista avisa a revisão vencida');
   // Recarrega: tudo continua lá, e o áudio pode ser ouvido ou descartado
   await p.reload({ waitUntil: 'load' });
   await p.waitForFunction(() => window.CicluzProducao && window.CicluzProducaoServico && window.CicluzAudioNota);
   // Recarregou: as contas fictícias da empresa entram de novo (sem servidor).
   await p.evaluate(() => { CicluzAgendaDados.pessoas = () => [{ id: 'conta-jose', nome: 'José (teste)' }, { id: 'conta-rodrigo', nome: 'Rodrigo (teste)' }, { id: 'conta-ana', nome: 'Ana (teste)' }]; });
-  await p.evaluate(() => CicluzProducao.abrir('patrimonio'));
-  await p.locator('#producao-patrimonio .compras-linha', { hasText: 'MASSEIRA' }).locator('.c-nome').click();
-  const ficha = (await p.locator('dialog.patrimonio-ficha[open]').innerText()).replace(/\u00a0/g, ' ');
-  ok(ficha.includes('CORREIA') && ficha.includes('Manutenção periódica') && ficha.includes('15/01/20'), 'Depois de recarregar, a ficha mostra a peça e a manutenção');
-  await p.locator('dialog.patrimonio-ficha[open] .patrimonio-ficha-acoes button', { hasText: 'Editar' }).click();
-  d = dialogo(p);
+  // (A ficha do bem é da tela nova e é testada em tests/patrimonios-navegador.mjs.)
+  d = await abrirEdicao('MASSEIRA');
   await abrirBloco(d, MANUT);
   ok((await d.locator('.patrimonio-tabela-box tbody tr').first().innerText()).includes('CORREIA'), 'Edição traz a peça');
   await abrirBloco(d, MANUT);
@@ -713,8 +708,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
 // Bem elétrico: o consumo em kWh por hora (23/11/2026, Zé: "falta o campo") é gravado e entra no custo de energia da ficha.
 {
   const p = await abrirPagina(1024);
-  await p.evaluate(() => CicluzProducao.abrir('patrimonio'));
-  await p.locator('#producao-patrimonio .compras-secao-cab button[aria-label="Cadastrar patrimônio"]').click();
+  await p.evaluate(() => CicluzProducaoPatrimonioForm.abrir());
   const d = dialogo(p);
   await d.getByLabel('Nome simplificado *', { exact: true }).fill('Forno elétrico teste');
   await preencherBloco1(d, { grupo: 'ret-g0|ret-g0s3', tipo: 'Forno turbo', plaqueta: 'T-101', descricao: 'Forno elétrico de teste' }); // bloco 1 obrigatório (P-65)
@@ -752,7 +746,7 @@ async function semear(p) {
 }
 // MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
 // MER - Parâmetros de Custo também é tela nova (React, 08/12/2026): larguras em tests/parametros-custo-navegador.mjs.
-const telas = ['patrimonio', 'fichas', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
+const telas = ['fichas', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios']; // RET - Patrimônios é tela nova: matriz em tests/patrimonios-navegador.mjs
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');
@@ -800,9 +794,7 @@ for (const largura of [320, 390, 1024]) {
     await p.locator('dialog.compras-dialog[open] .people-close-control').click();
     await fechado(p);
     // Cadastro do bem com peças: a linha abre a ficha do bem; Editar abre o cadastro; a peça é cadastrada na sua janela (etapa 4).
-    await p.evaluate(() => CicluzProducao.abrir('patrimonio'));
-    await p.locator('#producao-patrimonio .compras-linha.com-acoes').first().locator('.c-nome').click();
-    await p.locator('dialog.patrimonio-ficha[open] .patrimonio-ficha-acoes button', { hasText: 'Editar' }).click();
+    await p.evaluate(() => CicluzProducaoPatrimonioForm.abrir(CicluzProducaoDados.patrimonio.dados.bens.find((b) => (b.pecas || []).length) || CicluzProducaoDados.patrimonio.dados.bens[0]));
     await abrirBloco(dialogo(p), MANUT);
     await dialogo(p).locator('button', { hasText: 'Adicionar peça' }).click();
     await p.locator('dialog[open]:has(h2:has-text("Nova peça"))').getByLabel('Peça *', { exact: true }).fill('Resistência do forno de lastro');

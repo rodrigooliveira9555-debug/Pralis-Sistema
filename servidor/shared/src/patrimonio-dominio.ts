@@ -669,6 +669,45 @@ export function bemDaApi(r: BemDaApi): Bem {
   };
 }
 
+/** Campos que a API guarda em coluna (ou que são controle da tela) e por isso não vão em `dados` (o mesmo de producao/patrimonio-api.js). */
+export const FORA_DE_DADOS = ['id', 'numeroPatrimonio', 'nome', 'categoria', 'situacaoPatrimonial', 'localId', 'processoIds', 'utensiliosIds', 'versaoServidor', 'pendenciasFicha'];
+const SITUACOES_API = ['ativo', 'inativo', 'manutencao', 'estoque', 'emprestado', 'baixado'];
+/** O bem da tela no formato da API (colunas + `dados`), o inverso de bemDaApi (o mesmo que producao/patrimonio-api.js monta em paraApi). */
+export function bemParaApi(b: Bem): { numero: string | null; nome: string; categoria: string | null; situacao: string; localId: string | null; processoIds: string[]; utensilioIds: string[]; dados: Obj } {
+  const dados: Obj = {};
+  for (const [k, v] of Object.entries(b)) if (!FORA_DE_DADOS.includes(k) && v !== undefined) dados[k] = v;
+  // Bem antigo sem situação patrimonial: vale o "ativo" da Produção (como a tela já fazia).
+  const situacao = SITUACOES_API.includes(String(b.situacaoPatrimonial)) ? String(b.situacaoPatrimonial) : b.ativo === false ? 'inativo' : 'ativo';
+  const lista = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+  return {
+    numero: txt(b.numeroPatrimonio) || null, nome: txt(b.nome) || 'SEM NOME', categoria: txt(b.categoria) || null, situacao,
+    localId: txt(b['localId']) || null, processoIds: lista(b['processoIds']), utensilioIds: lista(b.utensiliosIds), dados,
+  };
+}
+
+/** Baixa patrimonial pedida pela tela. */
+export interface PedidoBaixa { motivo: unknown; data: unknown; observacao?: unknown }
+/**
+ * Registra a baixa no bem: marca Baixado e o tira das escolhas da Produção. Não apaga nada, não executa baixa contábil nem lançamento: o
+ * histórico e a localização continuam. Devolve o bem novo ou a mensagem do que impede (motivo da lista, data válida e não futura).
+ */
+export function aplicarBaixa(b: Bem, pedido: PedidoBaixa, hojeIso: string, agoraIso: string): { erro: string } | { bem: Bem } {
+  if (!MOTIVOS_BAIXA.some(([k]) => k === pedido.motivo)) return { erro: 'Escolha o motivo da baixa.' };
+  if (!dataValida(pedido.data)) return { erro: 'Informe a data da baixa.' };
+  const data = String(pedido.data);
+  if (data > hojeIso) return { erro: 'A data da baixa não pode ser futura.' };
+  const historico = Array.isArray(b['historico']) ? (b['historico'] as unknown[]) : [];
+  return {
+    bem: {
+      ...b,
+      baixa: { motivo: pedido.motivo, data, observacao: txt(pedido.observacao), registradaEm: agoraIso },
+      situacaoPatrimonial: 'baixado', ativo: false,
+      historico: [...historico, { em: agoraIso, campos: ['baixa', 'situacaoPatrimonial'] }].slice(-100),
+      atualizadoEm: agoraIso,
+    },
+  };
+}
+
 /** Chave do nome da máquina: maiúscula, minúscula e espaços não contam (P-64 E2, 29/11/2026, Rodrigo). */
 export const chaveMaquina = (v: unknown): string => txt(v).replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
 /** Dois bens não podem ter o mesmo nome de máquina: a venda não saberia de qual equipamento é. Mensagem ou ''. */

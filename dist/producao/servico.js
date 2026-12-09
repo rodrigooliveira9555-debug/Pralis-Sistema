@@ -137,25 +137,6 @@
   function alternarBem(id) {
     return B.transacao((d) => { const x = d.bens.find((b) => b.id === id); x.ativo = x.ativo === false; if (x.situacaoPatrimonial) x.situacaoPatrimonial = x.ativo ? 'ativo' : 'inativo'; }) ? { ok: true } : naoSalvouBem();
   }
-  /**
-   * Baixa patrimonial: processo à parte, com motivo e data, que só marca o bem como baixado (inativo para a Produção).
-   * Não apaga nada, não executa baixa contábil nem lançamento: o histórico e a localização continuam como estavam.
-   */
-  function baixarBem(id, { motivo, data, observacao }) {
-    const P = PD();
-    if (!P.MOTIVOS_BAIXA.some(([k]) => k === motivo)) return erro('Escolha o motivo da baixa.');
-    if (!P.dataValida(data)) return erro('Informe a data da baixa.');
-    if (data > S.hojeIso()) return erro('A data da baixa não pode ser futura.');
-    const ok = B.transacao((d) => {
-      const x = d.bens.find((b) => b.id === id);
-      if (!x) throw new Error('bem');
-      x.baixa = { motivo, data, observacao: texto(observacao), registradaEm: S.agoraIso() };
-      x.situacaoPatrimonial = 'baixado'; x.ativo = false;
-      x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['baixa', 'situacaoPatrimonial'] }].slice(-100);
-      x.atualizadoEm = S.agoraIso();
-    });
-    return ok ? { ok: true } : naoSalvouBem();
-  }
 
   /* =================== Produção do produto (configuração extra) ===================
    * MER - Produção do Produto (cozinha, local do estoque, conferência e por unidade) é gravada pela tela nova (/novo/producao-produto)
@@ -842,7 +823,7 @@
     motorDosItens, previaDoMotor, motivoSemPedido, cronogramaDoDia,
     regrasVinculo,
     custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
-    salvarBem, ligarUtensilioAosEquipamentos, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem,
+    salvarBem, ligarUtensilioAosEquipamentos, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem, tiposDoBem,
     gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,
