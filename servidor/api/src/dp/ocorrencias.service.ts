@@ -48,6 +48,10 @@ const repetida = () =>
 const invalida = (erros: string[]) => new ErroDominio(erros.join(" "), 400, "OCORRENCIA_INVALIDA");
 
 // ---------- Resposta ----------
+// Hora local sem fuso: o banco devolve "AAAA-MM-DD HH:MM:SS" e "HH:MM:SS"; a tela e a auditoria usam "AAAA-MM-DDTHH:MM" e "HH:MM".
+const dataHoraCurta = (v: string | null) => (v ? v.replace(" ", "T").slice(0, 16) : null);
+const horaCurta = (v: string | null) => (v ? v.slice(0, 5) : null);
+
 function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chaves: ChavesDadosPessoais | null): O.OcorrenciaGravada {
   return {
     id: l.id,
@@ -65,10 +69,9 @@ function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chave
     comunicado: l.comunicado,
     motivo: l.motivo,
     observacao: l.observacao,
-    // Hora local sem fuso: o banco devolve "AAAA-MM-DD HH:MM:SS" e "HH:MM:SS"; a tela trabalha com "AAAA-MM-DDTHH:MM" e "HH:MM".
-    avisoEm: l.avisoEm ? l.avisoEm.replace(" ", "T").slice(0, 16) : null,
+    avisoEm: dataHoraCurta(l.avisoEm),
     avisoCanal: l.avisoCanal as O.Aviso.Canal | null,
-    entradaPrevista: l.entradaPrevista ? l.entradaPrevista.slice(0, 5) : null,
+    entradaPrevista: horaCurta(l.entradaPrevista),
     excecaoGrave: l.excecaoGrave,
     excecaoJustificativa: l.excecaoJustificativa,
     temDadosMedicos: !!l.dadosMedicosCifrados,
@@ -150,9 +153,10 @@ const auditado = (o: Auditavel) => ({
   comunicado: o.comunicado,
   matrizSubcategoriaId: o.matrizSubcategoriaId,
   temDadosMedicos: !!o.dadosMedicosCifrados,
-  avisoEm: o.avisoEm,
+  // No mesmo formato dos dois lados (banco × envio): editar só o motivo não vira "mudou a hora do aviso".
+  avisoEm: dataHoraCurta(o.avisoEm),
   avisoCanal: o.avisoCanal,
-  entradaPrevista: o.entradaPrevista,
+  entradaPrevista: horaCurta(o.entradaPrevista),
   excecaoGrave: o.excecaoGrave
 });
 
@@ -199,13 +203,16 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       { tipo: envio.tipo, dias: envio.dias, situacao: envio.situacao, motivo: envio.motivo, comDadosMedicos: !!cifrados },
       { historico: passou, situacaoAtual: antes?.situacao ?? null, ...exige }
     );
-    // 09a: aviso de ausência só na falta; a justificativa só fica com a exceção marcada.
+    // 09a: aviso de ausência só na falta; a justificativa só fica com a exceção marcada. Tela de antes (sem os campos do aviso) mantém
+    // o que está gravado, como o dado médico.
+    const veioAviso = envio.excecaoGrave !== undefined;
+    const excecao = veioAviso ? envio.excecaoGrave! : (antes?.excecaoGrave ?? false);
     const aviso = {
-      avisoEm: envio.avisoEm,
-      avisoCanal: envio.avisoCanal,
-      entradaPrevista: envio.entradaPrevista,
-      excecaoGrave: envio.excecaoGrave,
-      excecaoJustificativa: envio.excecaoGrave ? envio.excecaoJustificativa : null
+      avisoEm: veioAviso ? (envio.avisoEm ?? null) : dataHoraCurta(antes?.avisoEm ?? null),
+      avisoCanal: veioAviso ? (envio.avisoCanal ?? null) : (antes?.avisoCanal ?? null),
+      entradaPrevista: veioAviso ? (envio.entradaPrevista ?? null) : horaCurta(antes?.entradaPrevista ?? null),
+      excecaoGrave: excecao,
+      excecaoJustificativa: !excecao ? null : veioAviso ? (envio.excecaoJustificativa ?? null) : (antes?.excecaoJustificativa ?? null)
     };
     erros.push(...O.Aviso.errosDoAviso({ tipo: envio.tipo, comunicado: envio.comunicado, ...aviso }));
     if (erros.length) throw invalida(erros);

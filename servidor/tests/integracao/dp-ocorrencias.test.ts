@@ -404,7 +404,7 @@ describe("o banco também recusa (CHECKs da 0050)", () => {
 
 // Aviso de ausência (DP bloco 09a, migration 0057; SQL aprovado pelo Marco em 09/12/2026).
 describe("aviso de ausência na falta (0057)", () => {
-  const aviso = { avisoEm: "2026-07-06T07:40", avisoCanal: "whatsapp" as const, entradaPrevista: "08:00" };
+  const aviso = { avisoEm: "2026-07-06T07:40", avisoCanal: "whatsapp" as const, entradaPrevista: "08:00", excecaoGrave: false };
 
   it("grava e devolve hora local, canal e entrada; a auditoria leva o aviso sem a justificativa", async () => {
     const r = await pedir(dpSemSaude, "POST", BASE, ocorrencia({ data: "2026-07-06", ...aviso }));
@@ -421,8 +421,16 @@ describe("aviso de ausência na falta (0057)", () => {
       [id]
     );
     expect(rows[0]!.depois).toMatchObject({ avisoCanal: "whatsapp", entradaPrevista: "08:00" });
-    expect(rows.at(-1)!.depois).toMatchObject({ excecaoGrave: true });
+    expect(rows.at(-1)!.depois).toEqual({ excecaoGrave: true });
     expect(JSON.stringify(rows)).not.toContain("Internação");
+    // Editar só a observação não registra mudança falsa do aviso (banco "HH:MM:SS" × envio "HH:MM").
+    const obs = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-06", ...aviso, excecaoGrave: true, excecaoJustificativa: "Internação do filho", observacao: "Ligou cedo", versao: 2 }));
+    expect(obs.status).toBe(200);
+    const depois = await pool.query(`SELECT id FROM auditoria WHERE entidade = 'ocorrencias' AND entidade_id = $1`, [id]);
+    expect(depois.rowCount).toBe(rows.length);
+    // Tela de antes (sem os campos do aviso): mantém o que está gravado.
+    const velha = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-06", observacao: "Ligou cedo", versao: 3 }));
+    expect(achar(velha, id)).toMatchObject({ avisoEm: "2026-07-06T07:40", avisoCanal: "whatsapp", entradaPrevista: "08:00", excecaoGrave: true, excecaoJustificativa: "Internação do filho" });
   });
 
   it("a justificativa só fica com a exceção marcada; falta antiga sem aviso continua valendo", async () => {
@@ -432,7 +440,8 @@ describe("aviso de ausência na falta (0057)", () => {
   });
 
   it("as regras da tela valem no servidor", async () => {
-    const recusa = async (extra: Partial<O.OcorrenciaEnvio>) => codigo(await pedir(admin, "POST", BASE, ocorrencia({ data: "2026-07-08", ...extra })));
+    const recusa = async (extra: Partial<O.OcorrenciaEnvio>) =>
+      codigo(await pedir(admin, "POST", BASE, ocorrencia({ data: "2026-07-08", excecaoGrave: false, ...extra })));
     expect(await recusa({ tipo: "advertencia", dias: null, situacao: "registrado", entradaPrevista: "08:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
     expect(await recusa({ avisoEm: "2026-07-08T07:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
     expect(await recusa({ comunicado: false, ...aviso })).toEqual([400, "OCORRENCIA_INVALIDA"]);

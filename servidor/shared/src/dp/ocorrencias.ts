@@ -61,11 +61,18 @@ export const ocorrenciaSchema = z.object({
   exigeDp: z.boolean().default(false),
   exigeJuridico: z.boolean().default(false),
   // Aviso de ausência (09a, 0057): só na falta. Hora local da loja, sem fuso. Exceção grave = marcada pelo gestor, com justificativa.
-  avisoEm: z.string().refine(A.dataHoraValida, "Data e hora do aviso inválidas.").nullable().default(null),
-  avisoCanal: z.enum(A.CANAIS).nullable().default(null),
-  entradaPrevista: z.string().refine(A.horaValida, "Hora da entrada prevista inválida.").nullable().default(null),
-  excecaoGrave: z.boolean().default(false),
-  excecaoJustificativa: texto(A.JUSTIFICATIVA_MAX),
+  // excecaoGrave ausente (tela de antes) = mantém o aviso gravado, como o dado médico; a tela nova manda sempre os cinco.
+  avisoEm: z.string().refine(A.dataHoraValida, "Data e hora do aviso inválidas.").nullable().optional(),
+  avisoCanal: z.enum(A.CANAIS).nullable().optional(),
+  entradaPrevista: z.string().refine(A.horaValida, "Hora da entrada prevista inválida.").nullable().optional(),
+  excecaoGrave: z.boolean().optional(),
+  excecaoJustificativa: z
+    .string()
+    .trim()
+    .max(A.JUSTIFICATIVA_MAX)
+    .nullable()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v || null)),
   versao: z.number().int().min(1).nullable()
 });
 export type OcorrenciaEnvio = z.infer<typeof ocorrenciaSchema>;
