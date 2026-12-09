@@ -1,4 +1,15 @@
 import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
+import type { Ficha, Jornada, Unidade } from "../telas/fichas/tipos.ts";
+
+/** window.CicluzJobCards: a ficha de cada cargo, lida pelas outras telas (Escalas, Contratos, Horas extras, Avaliações, Caixa). */
+export type FichasDeCargo = {
+  card(sourceId: string): Ficha | null;
+  bySourceId(sourceId: string): Ficha | null;
+  forJobName(nome: string): { sourceId: string; name: string; full: string; cbo: string; card: Ficha | null } | null;
+  liderDoCargo(id: string): string;
+  requirementsOf(sourceId: string): { group: string; name: string; items: string[] }[];
+  showGlobal(aba?: "matrix" | "ranking"): void;
+};
 
 // O que as telas React usam do site (dist/*.js, carregados antes do bundle em dist/index.html). É a fronteira com o JavaScript
 // antigo: só o que está tipado aqui pode ser usado, e cada tela migrada tira daqui o que deixar de usar. Os nomes em inglês vêm do
@@ -171,6 +182,8 @@ export type CicluzUniformUI = {
   /** Abre um endereço externo (WhatsApp, e-mail, mapa) numa aba nova. */
   openExternal(url: string): void;
   uniformName(id: string): string;
+  /** Campo "Áreas e setores" (CicluzLocationTree.campo): o nó pronto e o conjunto escolhido, que muda enquanto a pessoa marca. */
+  unitPicker(selecionados: string[] | undefined, legenda: string): { box: HTMLElement; chosen: Set<string> };
 };
 
 type Abrir = (opcoes?: Record<string, unknown>) => void;
@@ -197,8 +210,14 @@ type Janela = Window & {
     ): Promise<{ dados: { cargos: ExamesDoCargo[]; avisoDias: number } } | { erro: string }>;
   };
   CicluzProviders?: Prestadores;
-  CicluzJobCards?: { forJobName(nome: string): { card?: { unitIds?: string[] } } | null | undefined };
-  CicluzOrg?: { namesOf(ids: string[], nivel: number): string[] };
+  /** Peças das janelas de Transferências (dist/transferencias/transferencias.js); a janela padrão só abre com elas. */
+  CicluzTransferencias?: { pecas: object };
+  CicluzJobCards?: FichasDeCargo;
+  CicluzOrg?: {
+    namesOf(ids: string[], nivel: number): string[];
+    flat(): Unidade[];
+    areas(): Unidade[];
+  };
   CicluzFieldRules?: { cpfMask(cpf: string): string; cpfValid(cpf: string): boolean };
   CicluzPhoneBR?: {
     mask(telefone: string): string;
@@ -229,7 +248,11 @@ type Janela = Window & {
   CicluzAvaliacoes?: { evaluationsOf(o: { personId: string }): Avaliacao[] };
   CicluzContracts?: { versionsOf(pessoaId: string): { number: number; at: string; modelName?: string }[] };
   /** Seção "Jornada" da ficha, um nó pronto do site. */
-  CicluzJornada?: { section(p: Pessoa): HTMLElement };
+  CicluzJornada?: {
+    section(p: Pessoa): HTMLElement;
+    get(): { jornadas: Jornada[] };
+    jornadaText(j: Jornada): string;
+  };
   CicluzCadastroCompleto?: {
     ler(
       pessoaId: string,
@@ -247,12 +270,23 @@ type Janela = Window & {
       corTexto?: string;
     }): { view: HTMLElement; body: HTMLElement; ativar(): void };
     corOrigem(origem: string, padrao: string): string;
+    /** Janela padrão de edição (compras/ui.js): montar desenha o corpo e devolve o que salvar recebe; salvar devolve o erro ou nada. */
+    dialogo<C>(o: {
+      titulo: string;
+      classe?: string;
+      cor?: string;
+      corTexto?: string;
+      montar(form: HTMLFormElement, d: HTMLDialogElement): C;
+      salvar?(ctx: C): string | null | undefined | void;
+      aoFechar?(): void;
+    }): HTMLDialogElement;
   };
   showDismissal?: Abrir;
   showQuadroLotacao?: () => void;
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
   showExamsReport?: () => void;
+  showJobProfiles?: () => void;
   showTrial?: Abrir;
   showCollaborators?: Abrir;
   showUniforms?: (aba: string, opcoes?: Record<string, unknown>) => void;
@@ -265,7 +299,9 @@ declare const menuBack: ((nivel: number, grupo: string) => () => void) | undefin
 declare const addShortcuts: ((viewId: string, voltar: () => void) => void) | undefined;
 declare const normalizeHeaderActions: ((view: HTMLElement) => void) | undefined;
 // Cargos vigentes da tela de cargos (dist/index.html): a chave é a mesma do posto e do servidor.
-declare const jobsCurrent: (() => { id: string; j: { nome: string; cbo?: string } }[]) | undefined;
+declare const jobsCurrent:
+  | (() => { id: string; key: string; j: { nome: string; cbo?: string; titulo?: string; nomeReduzido?: string } }[])
+  | undefined;
 /** Cargos vigentes (jobsCurrent do site); sem a tela de cargos, nenhum. */
 export function cargosVigentes() {
   try {

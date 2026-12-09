@@ -382,7 +382,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | `groups.js` (1697 linhas)   | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas          |
 | `location-tree.js`          | Área/Setor/Local/Sublocal                                              |
 | ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
-| `job-profiles.js`           | Ficha de Cargos (`window.showJobProfiles`)                              |
+| `servidor/telas-site/src/telas/fichas/` | Ficha de Cargos (`window.showJobProfiles`), React desde 09/12/2026 (antes `job-profiles.js`) |
 | `complete-registration.js`  | salvar/avançar do cadastro completo                                     |
 | `financial-components.js`   | `formatSystemName`/`formatFinancialName`, `CicluzIdentity.controls`     |
 | `payment-marks.js` + JSON   | logos de bandeiras e operadoras (`assets/payment-marks`, `assets/banks`)|
@@ -643,6 +643,10 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   histórico, Exames por cargo, janelas (detalhes, resultado, exclusão, link do Cadastro Completo, exames do cargo) e relatório. Prints:
   38 estados × 8 = 304 (13 estados novos). **Saiu:** `dist/exams.js`, `dist/exam-report.js` e `dist/dp/exames-cargo.js`. Continuam do
   site: `exam-aso.js` (ASO e alertas) e `prestadores.js`.
+- **Bloco 4a (09/12/2026): DES - Ficha de Cargos** em `servidor/telas-site/src/telas/fichas/`. O bloco 4 foi quebrado em entregas
+  completas (Ficha de Cargos; Área / Setor; Cargos C/Salários e Dissídio), porque Cargos e Dissídio moram soltos no `dist/index.html`
+  com globais lidas por outras telas. Mesmos quadro, ficha, Matriz, Ranking, janelas e semente da FICHA Caixa; `CicluzJobCards` continua
+  publicado. Prints: 56 estados × 8 = 448 (18 novos; a árvore de áreas e as fichas da prova têm ids fixos). **Saiu:** `dist/job-profiles.js`.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 
