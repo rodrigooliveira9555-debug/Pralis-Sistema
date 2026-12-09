@@ -19,7 +19,7 @@ import { bemDoRascunho, rascunhoDe, type Rascunho } from "./estado";
 
 // RET - Patrimônios: o formulário do bem em React (migração entrega 4, partes 3 e 4 juntas, decisão do Zé, 09/12/2026). Os 7 blocos do
 // Formulário de Cadastro de Patrimônio (P-65): o bloco 1 sempre aberto e obrigatório; os blocos 2 a 7 com a chave Sim/Não. Fotos, documentos,
-// ficha técnica e áudio ainda são anexados no formulário do site (parte 5): aqui aparecem e continuam guardados. Salva pelo servidor, que
+// ficha técnica e áudio (parte 5, patrimonio/Arquivos.tsx) ficam neste aparelho e o bem guarda a referência. Salva pelo servidor, que
 // confere as mesmas regras (servidor/shared/src/patrimonio-dominio.ts).
 
 type Bem = PD.Bem;
@@ -50,7 +50,6 @@ export type Ctx = {
   bem: Bem;
   novo: boolean;
   hoje: string;
-  abrirNoSite: () => void;
 };
 
 type Obj = Record<string, unknown>;
@@ -165,15 +164,7 @@ type Carga =
   | { situacao: "pronta"; d: Dados; bem: Bem; r: Rascunho };
 
 /** Formulário de um bem: id = "novo" (cadastro novo) ou o id do bem. `aoSair` volta para a lista. */
-export function FormBem({
-  id,
-  aoSair,
-  abrirNoSite,
-}: {
-  id: string;
-  aoSair: (aviso?: string) => void;
-  abrirNoSite: (id: string) => void;
-}) {
+export function FormBem({ id, aoSair }: { id: string; aoSair: (aviso?: string) => void }) {
   const perfil = useSessao();
   const novo = id === "novo";
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
@@ -211,16 +202,18 @@ export function FormBem({
   );
   const ctx = useMemo<Ctx | null>(
     () =>
-      carga.situacao === "pronta"
-        ? { r: carga.r, mudar, d: carga.d, bem: carga.bem, novo, hoje: hojeIso(), abrirNoSite: () => abrirNoSite(id) }
-        : null,
-    [carga, mudar, novo, abrirNoSite, id],
+      carga.situacao === "pronta" ? { r: carga.r, mudar, d: carga.d, bem: carga.bem, novo, hoje: hojeIso() } : null,
+    [carga, mudar, novo],
   );
 
   async function salvar() {
     if (!ctx) return;
     setErro("");
     const { d, bem, r } = ctx;
+    if (r.gravandoAudio) {
+      setErro("Pare a gravação do áudio antes de salvar.");
+      return;
+    }
     const bemId = novo ? novoId("bem") : txt(bem.id);
     const montado = formatarComoOSite(bemDoRascunho(r, { ...bem, id: bemId }, novoId));
     const preparado = PD.prepararBem(montado, novoId);
