@@ -1,4 +1,4 @@
-﻿// Prova de "design idêntico" das telas do DP que passam para React (ilha React dentro do site; servidor/telas-site/README.md).
+// Prova de "design idêntico" das telas do DP que passam para React (ilha React dentro do site; servidor/telas-site/README.md).
 // Tira prints da tela inteira em 1440/1024/768/390, nos temas Luz e Sombra, em cada estado da tela, e guarda também o HTML da view e
 // da janela aberta. Rode ANTES da troca (na main) e DEPOIS (na branch) e compare as duas pastas.
 //   node tests/dp-react-prints.mjs <pasta>                → grava <pasta>/<estado>-<largura>-<tema>.png e .html
@@ -43,7 +43,17 @@ const pessoa = (id, nome, situacao, cpf, admissao) => ({
 const periodo = (inicio, fim, observacoes) => ({ inicio, fim, dias: (Date.parse(fim) - Date.parse(inicio)) / 864e5 + 1, cancelado: false, observacoes, decisao: null, decididoEm: null, versao: 1, criadoEm: agora, atualizadoEm: agora });
 const aprovado = { inicio: '2026-11-01', fim: '2026-11-15', dias: 15, cancelado: false, observacoes: '', decisao: 'aprovado', decididoEm: '2026-11-16T10:00:00Z', versao: 2, criadoEm: agora, atualizadoEm: agora };
 const dadosExame = { empresa: { nome: '', cnpj: '', autorizador: '', telefoneAutorizador: '' }, pessoa: { nascimento: '', cpf: '', rg: '', setor: '', cargo: '', admissao: '' }, mudanca: { setor: '', cargo: '', cbo: '' }, whatsapp: '', complementar: '', complementares: [], unidade: '', encaminhador: { nome: '', data: '' }, preparadoEm: null, aso: null };
-const exame = (id, colaboradorId, tipo, agenda, resultado) => ({ id, colaboradorId, tipo, agenda, data: '2026-12-08', hora: '08:00', resultado, resultadoEm: resultado === 'aguardando' ? null : agora, versao: 1, criadoEm: agora, atualizadoEm: agora, dados: dadosExame });
+const exame = (id, colaboradorId, tipo, agenda, resultado, extra = {}) => ({ id, colaboradorId, tipo, agenda, data: '2026-12-08', hora: '08:00', resultado, resultadoEm: resultado === 'aguardando' ? null : agora, versao: 1, criadoEm: agora, atualizadoEm: agora, dados: dadosExame, ...extra });
+// Exames: uma guia completa (mudança de função, complementares, prestador pela chave antiga CENTRO) e um periódico sem data.
+const guiaCompleta = { ...dadosExame, empresa: { nome: 'Comercial tudinupao LTDA', cnpj: '08351168000153', autorizador: 'Dora DP', telefoneAutorizador: '32988887777' },
+  pessoa: { nascimento: '1990-05-10', cpf: '39053344705', rg: 'MG-12.345.678', setor: 'Caixa', cargo: 'OPERADOR DE CAIXA', admissao: '2026-10-11' },
+  mudanca: { setor: 'Padaria', cargo: 'PADEIRO', cbo: '8483-05' }, whatsapp: '32999990001', complementar: 'SIM', complementares: ['Audiometria', 'Hemograma'],
+  unidade: 'CENTRO', encaminhador: { nome: 'Dora DP', data: '2026-12-08' } };
+// Prestador fixo (o site semeia o AcessaMed+ com ids sorteados; fixos, o HTML dos prints não muda de uma rodada para a outra).
+const PRESTADORES = { version: 1, seeded: true, providers: [{ id: 'pr1', name: 'AcessaMed+ Trabalho', service: 'Medicina do Trabalho', phone: '(32) 3031-6269', mobile: '(32) 99813-4294', site: 'www.acessamedmais.com.br',
+  hours: 'Horário de atendimento: de segunda a sexta-feira, das 7h às 19h.', notes: 'Pagamento: boleto bancário.', active: true, createdAt: agora, history: [],
+  addresses: [{ id: 'en1', label: 'Centro', street: 'Av. Getúlio Vargas, 209 e 245', city: 'Juiz de Fora — MG', legacyKey: 'CENTRO', active: true }, { id: 'en2', label: 'Benfica', street: 'R. Martins Barbosa, 175', city: 'Juiz de Fora — MG', legacyKey: 'BENFICA', active: true }] }] };
+const EXAMES_CARGO = { cargos: [{ cargoChave: 'ref:0', periodicidadeMeses: 12, complementares: ['Audiometria', 'Hemograma'], observacao: 'Conforme o PCMSO', versao: 1 }], avisoDias: 30 };
 
 function api() {
   const colaboradores = [
@@ -57,7 +67,9 @@ function api() {
     pessoa('c7', 'Gina Teste', 'candidato', '82868577150', { periodoTeste: periodo('2026-11-10', '2026-11-24', ''), completoEm: null, ativadoEm: null }),
   ];
   const exames = [exame('ex1', 'c1', 'admissional', 'realizado', 'apto'), exame('ex4', 'c4', 'demissional', 'agendado', 'aguardando'),
-    exame('ex2', 'c2', 'admissional', 'realizado', 'apto'), exame('ex6', 'c6', 'admissional', 'realizado', 'apto'), exame('ex7', 'c7', 'admissional', 'realizado', 'apto')];
+    exame('ex2', 'c2', 'admissional', 'realizado', 'apto'), exame('ex6', 'c6', 'admissional', 'realizado', 'apto'), exame('ex7', 'c7', 'admissional', 'realizado', 'apto'),
+    exame('ex8', 'c3', 'mudanca_funcao', 'agendado', 'aguardando', { data: '2026-12-15', hora: '09:30', dados: guiaCompleta }),
+    exame('ex9', 'c3', 'periodico', 'pendente', 'aguardando', { data: null, hora: null })];
   const responsaveis = [{ id: 'u1', nome: 'Dora DP' }, { id: 'u2', nome: 'Edu Gerente' }];
   const item = (colaboradorId, processo, i, extra) => ({ colaboradorId, processo, item: i, situacao: null, concluidoEm: null, responsavelId: null, prazo: null, observacao: '', versao: 1, atualizadoEm: agora, ...extra });
   const itens = [
@@ -73,6 +85,7 @@ function api() {
     if (metodo !== 'GET') return [404, { title: 'Só leitura nos prints.', status: 404, code: 'NOT_FOUND' }];
     if (partes[2] === 'colaboradores') return [200, { ok: true, data: lista }];
     if (partes[2] === 'exames') return [200, { ok: true, data: { hoje: HOJE, exames } }];
+    if (partes[2] === 'exames-cargo') return [200, { ok: true, data: EXAMES_CARGO }];
     if (partes[2] === 'checklist') return [200, { ok: true, data: { itens: itens.filter((i) => i.processo === url.searchParams.get('processo')), responsaveis } }];
     return [404, { title: 'Rota não fingida.', status: 404, code: 'NOT_FOUND' }];
   };
@@ -113,6 +126,25 @@ const ESTADOS = [
     { nome: 'colab-acompanhamento-pessoa', clicar: ['Acompanhamento da admissão', 'Ver acompanhamento de Fábio Teste'] },
   ].map((e) => ({ view: 'collaborators-view', abrir: 'showCollaborators', pronto: '#collaborators-view [role=status]', ...e })),
   { nome: 'lotacao', view: 'quadro-lotacao', abrir: 'showQuadroLotacao', pronto: '#quadro-lotacao .compras-lista' },
+  // Exames Ocupacionais: o histórico com os exames por cargo, a guia (nova, com a pessoa, editando, com o menu de envio) e as janelas.
+  ...[
+    { nome: 'exames-lista' },
+    { nome: 'exames-novo', clicar: ['Novo encaminhamento de exame ocupacional'], janela: true },
+    { nome: 'exames-pessoa', pessoa: 'c2', janela: true },
+    { nome: 'exames-editar', clicar: ['Editar exame'], janela: true },
+    { nome: 'exames-enviar', clicar: ['Editar exame', 'Enviar'], janela: true },
+    { nome: 'exames-detalhes', clicar: ['Visualizar detalhes'], janela: true },
+    { nome: 'exames-resultado', clicar: ['Registrar Resultado'], janela: true },
+    { nome: 'exames-excluir', clicar: ['Excluir exame'], janela: true },
+    { nome: 'exames-cargo', clicar: ['Editar exames de Ajudante'], janela: true },
+  ].map((e) => ({ view: 'exams-view', abrir: 'showExams', pronto: '#exams-view .exams-cargo table', ...e })),
+  // Relatório de Exames: o quadro escolhido fica de uma abertura para a outra (como no antigo), por isso a ordem importa.
+  ...[
+    { nome: 'relatorio-pendentes' },
+    { nome: 'relatorio-proximos', clicar: ['Agendamentos próximos'] },
+    { nome: 'relatorio-realizados', clicar: ['Exames realizados'] },
+    { nome: 'relatorio-fechado', clicar: ['Exames realizados'] },
+  ].map((e) => ({ view: 'exams-report-view', abrir: 'showExamsReport', pronto: '#exams-report-view .exams-alerts', ...e })),
 ];
 // Postos do Quadro de Lotação (o contrato de GET /api/dp/postos, como em tests/quadro-lotacao-telas.mjs).
 const LUGAR = (id, paiId, nivel, ordem, nome) => ({ id, paiId, nivel, ordem, nome, sigla: null, cor: null });
@@ -134,7 +166,7 @@ async function fotografar(pasta) {
         // Altura grande: o site rola por dentro do <main>, então a "página inteira" é a janela; 3200px cabe a tela toda em 390px.
         // Movimento reduzido: para o brilho animado da busca (marca-luz.js), que mudaria a cada print.
         const ctx = await navegador.newContext({ viewport: { width: largura, height: ALTURA }, deviceScaleFactor: 1, timezoneId: 'America/Sao_Paulo', locale: 'pt-BR', reducedMotion: 'reduce' });
-        await ctx.addInitScript(([s, t]) => { sessionStorage.setItem('cicluz-sync-aba', s); localStorage.setItem('cicluz-tema', t); }, [JSON.stringify(SESSAO_LOCAL), tema]);
+        await ctx.addInitScript(([s, t, p]) => { sessionStorage.setItem('cicluz-sync-aba', s); localStorage.setItem('cicluz-tema', t); localStorage.setItem('cicluz-prestadores-v1', p); }, [JSON.stringify(SESSAO_LOCAL), tema, JSON.stringify(PRESTADORES)]);
         const s = await ctx.newPage();
         await s.clock.setFixedTime(new Date('2026-12-08T13:00:00-03:00'));
         s.on('pageerror', (e) => erros.push(`${tema} ${largura}: ${e.message}`));
@@ -148,7 +180,7 @@ async function fotografar(pasta) {
         });
         await s.goto(site.url, { waitUntil: 'load' });
         await s.waitForFunction(() => window.CicluzPeople && window.showAdmission && window.showDismissal && window.CicluzPeople.get().people.some((x) => x.name === 'Eva Teste'));
-        await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 5 && window.showTrial);
+        await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 7 && window.showTrial);
         for (const e of ESTADOS) {
           await s.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
           await s.evaluate(({ abrir, pessoa }) => {
@@ -160,7 +192,7 @@ async function fotografar(pasta) {
             (pronto ? !!document.querySelector(pronto)?.textContent : !document.querySelector('#' + v + ' [role=status]').textContent), e);
           for (const rotulo of e.clicar || []) {
             await s.evaluate(({ v, rotulo }) => {
-              const b = [...document.querySelectorAll('#' + v + ' button')].find((x) => x.getAttribute('aria-label') === rotulo || x.textContent.trim() === rotulo);
+              const b = [...document.querySelectorAll('#' + v + ' button')].find((x) => x.getAttribute('aria-label') === rotulo || x.textContent.trim() === rotulo || x.querySelector('small')?.textContent === rotulo);
               if (!b) throw new Error('botão não achado: ' + rotulo);
               b.click();
             }, { v: e.view, rotulo });

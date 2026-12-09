@@ -22,7 +22,8 @@ export type Vista = {
 
 export function criarVista(
   pecas: PecasDoSite,
-  cfg: { viewId: string; titulo: string; tituloCurto: string; grupo: string; voltar?: () => void },
+  /** tituloCurto: o título do topo; sem ele, o topo fica como estava (o relatório de exames antigo não o trocava). */
+  cfg: { viewId: string; titulo: string; tituloCurto?: string; grupo: string; voltar?: () => void },
 ): Vista {
   const el = (tag: string, cls?: string, texto?: string) => {
     const n = document.createElement(tag);
@@ -59,7 +60,7 @@ export function criarVista(
       view.classList.add("show");
       document.getElementById("crumb")!.textContent = caminho;
       const t = document.getElementById("title");
-      if (t) t.textContent = cfg.tituloCurto;
+      if (t && cfg.tituloCurto !== undefined) t.textContent = cfg.tituloCurto;
     },
     visivel: () => view.classList.contains("show"),
   };

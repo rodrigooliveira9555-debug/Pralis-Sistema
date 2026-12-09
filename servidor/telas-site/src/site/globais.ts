@@ -1,3 +1,5 @@
+import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
+
 // O que as telas React usam do site (dist/*.js, carregados antes do bundle em dist/index.html). É a fronteira com o JavaScript
 // antigo: só o que está tipado aqui pode ser usado, e cada tela migrada tira daqui o que deixar de usar. Os nomes em inglês vêm do
 // site (people.js, documents.js, uniforms.js); não traduza aqui, senão a fronteira deixa de bater com o arquivo de origem.
@@ -16,6 +18,9 @@ export type Pessoa = {
   birthDate?: string;
   admissionDate?: string;
   whatsapp?: string;
+  email?: string;
+  jobKey?: string;
+  simple?: { status?: string };
   activatedAt?: string;
   complete?: { token?: string; status?: string };
   interview?: { date?: string; time?: string; status?: string; continuedAt?: string; notes?: string };
@@ -54,12 +59,21 @@ export type Exame = {
 };
 /** Etapa da admissão (P.stages): a situação já calculada pelo site. */
 export type Etapa = { key: string; state: string; text: string; label: string };
+/** Empresa e quem autorizou exames por ela (guardado neste aparelho pela tela de exames). */
+export type Empresa = { name: string; cnpj: string; authorizers?: { name: string; phone?: string }[] };
 /** Resposta das gravações do site: texto do erro, ou null quando deu certo (às vezes numa promessa). */
 export type Resultado = string | null | Promise<string | null>;
 
 export type CicluzPeople = {
   load(): void;
-  get(): { people: Pessoa[]; exams: Exame[] };
+  get(): { people: Pessoa[]; exams: Exame[]; companies: Empresa[] };
+  transact(mudar: (d: { companies: Empresa[] }) => void): boolean;
+  examReady(p: Pessoa): boolean;
+  isApto(p: Pessoa): boolean;
+  /** Grava o exame no servidor (o id e a versão vêm de lá) e relê as pessoas. */
+  salvarExame(e: object): Promise<{ id?: string; erro?: string }>;
+  excluirExame(e: object): Promise<string | null>;
+  generateLink(id: string): string | null;
   byId(id: string): Pessoa | undefined;
   stages(p: Pessoa): Etapa[];
   podeVerSaude(): boolean;
@@ -87,7 +101,8 @@ export type CicluzPeople = {
   maskCpf(cpf: string | undefined): string;
   activate(id: string): Resultado;
   setInactive(id: string, inativo: boolean): Resultado;
-  editSimple(id: string): void;
+  /** Abre o Cadastro Simples da pessoa (null: pessoa nova). */
+  editSimple(id: string | null): void;
   openComplete(id: string): void;
   copyLink(id: string): Promise<boolean>;
 };
@@ -153,6 +168,8 @@ export type CicluzUniformUI = {
   openEditor(form: HTMLFormElement, titulo: string, aoCancelar: () => void): void;
   closeEditor(form: HTMLFormElement): void;
   money(centavos: number): string;
+  /** Abre um endereço externo (WhatsApp, e-mail, mapa) numa aba nova. */
+  openExternal(url: string): void;
   uniformName(id: string): string;
 };
 
@@ -165,16 +182,50 @@ type Janela = Window & {
   CicluzPaymentRefs?: {
     current(setor: string, tipo: string): { valueCents: number; from: string; source: string } | null | undefined;
   };
-  CicluzExams?: { linkDialog(pessoaId: string): void };
-  CicluzFieldRules?: { cpfMask(cpf: string): string };
-  CicluzPhoneBR?: { mask(telefone: string): string };
+  CicluzExams?: { linkDialog(pessoaId: string): void; complementares(): string[] };
+  CicluzExamesCargo?: {
+    mostrar(): void;
+    carregar(): Promise<void>;
+    sugestao(chave: string | undefined): string[];
+    aviso(): number | null;
+  };
+  CicluzAdmissaoApi?: {
+    lerExamesCargo(): Promise<{ cargos: ExamesDoCargo[]; avisoDias: number } | { erro: string }>;
+    gravarExamesCargo(
+      chave: string,
+      corpo: { periodicidadeMeses: number | null; complementares: string[]; observacao: string; versao: number | null },
+    ): Promise<{ dados: { cargos: ExamesDoCargo[]; avisoDias: number } } | { erro: string }>;
+  };
+  CicluzProviders?: Prestadores;
+  CicluzJobCards?: { forJobName(nome: string): { card?: { unitIds?: string[] } } | null | undefined };
+  CicluzOrg?: { namesOf(ids: string[], nivel: number): string[] };
+  CicluzFieldRules?: { cpfMask(cpf: string): string; cpfValid(cpf: string): boolean };
+  CicluzPhoneBR?: {
+    mask(telefone: string): string;
+    digits(telefone: string): string;
+    valid(telefone: string): boolean;
+  };
   CicluzOccurrences?: {
     list(): Ocorrencia[];
     attachments(id: string): Anexo[];
     show(o: { collaboratorId: string }): void;
   };
-  CicluzExamFlow?: { historyRows(pessoaId: string): LinhaDeExame[] };
-  CicluzGP?: { viewFile(titulo: string, arquivo: unknown): void };
+  CicluzExamFlow?: {
+    historyRows(pessoaId: string): LinhaDeExame[];
+    /** Andamento do exame: [texto, classe da pill]. */
+    statusOf(x: object): [string, string];
+    openAso(x: object, depois: () => void): void;
+    conferAso(x: object, depois: () => void): void;
+    markPrepared(id: string): boolean;
+  };
+  CicluzGP?: {
+    viewFile(titulo: string, arquivo: unknown): void;
+    officialWhatsapp?(): string;
+    mailLink(para: string, assunto: string, texto: string): string;
+    smsLink(para: string, texto: string): string;
+    openWhatsApp(numero: string | undefined, texto: string): void;
+    openLink(url: string): void;
+  };
   CicluzAvaliacoes?: { evaluationsOf(o: { personId: string }): Avaliacao[] };
   CicluzContracts?: { versionsOf(pessoaId: string): { number: number; at: string; modelName?: string }[] };
   /** Seção "Jornada" da ficha, um nó pronto do site. */
@@ -201,6 +252,7 @@ type Janela = Window & {
   showQuadroLotacao?: () => void;
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
+  showExamsReport?: () => void;
   showTrial?: Abrir;
   showCollaborators?: Abrir;
   showUniforms?: (aba: string, opcoes?: Record<string, unknown>) => void;
@@ -212,6 +264,16 @@ declare const menuCrumb: ((nivel: number, grupo: string, titulo: string) => stri
 declare const menuBack: ((nivel: number, grupo: string) => () => void) | undefined;
 declare const addShortcuts: ((viewId: string, voltar: () => void) => void) | undefined;
 declare const normalizeHeaderActions: ((view: HTMLElement) => void) | undefined;
+// Cargos vigentes da tela de cargos (dist/index.html): a chave é a mesma do posto e do servidor.
+declare const jobsCurrent: (() => { id: string; j: { nome: string; cbo?: string } }[]) | undefined;
+/** Cargos vigentes (jobsCurrent do site); sem a tela de cargos, nenhum. */
+export function cargosVigentes() {
+  try {
+    return typeof jobsCurrent === "function" ? jobsCurrent() : [];
+  } catch {
+    return [];
+  }
+}
 
 export const site = () => window as Janela;
 
