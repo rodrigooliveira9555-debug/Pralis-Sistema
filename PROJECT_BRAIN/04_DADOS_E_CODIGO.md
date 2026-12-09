@@ -516,7 +516,7 @@ Migration **0036** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   `POST /api/dp/colaboradores/completo` (sem pessoa escolhida: CPF novo cria o candidato e grava o Completo, 201; CPF existente: 409
   `COLABORADOR_CPF_REPETIDO` com `{id, nome}`, e o site oferece **Completar** o cadastro dessa pessoa). Auditoria com o CPF mascarado.
 - **Site:** `dist/dp/cadastro-completo.js` traduz a tela de 4 etapas para o contrato pelo rótulo de cada campo e fala com a API; `people.js`
-  decide quando gravar; `collaborators.js` lê o Completo da ficha no servidor. O aparelho guarda só `complete.status/token/dependents`.
+  decide quando gravar; a ficha do Cadastro Colaborador (React, `telas/colaboradores/Ficha.tsx`) lê o Completo no servidor. O aparelho guarda só `complete.status/token/dependents`.
   `cicluz-cadastro-completo-v1` (rascunho com CPF, só daquele navegador) é apagado ao abrir o site. Fotos e arquivos anexados seguem no
   IndexedDB do aparelho (fora do 04b).
 - **Fora do 04b:** o contrato de experiência (vai no bloco 05, com a admissão).
@@ -634,6 +634,11 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   Ordem combinada com o Marco para o resto do menu Saídas do DP (uma PR por bloco, empilhadas): Cadastro Colaborador e Quadro de
   Lotação → Exames e relatório → Cargos, Dissídio, Área/Setor e Ficha de Cargos → Horário/Escala e Parâmetros → Simples e Completo →
   Ponto e Folhas → Uniformes → Grupos de Despesas. Fora: Compras/Produção, Lançamentos DES/MER/RET e Ocorrências (outras frentes).
+- **Bloco 2 (08/12/2026): DES - Cadastro Colaborador e DES - Quadro de Lotação** em `servidor/telas-site/src/telas/colaboradores/` e
+  `.../lotacao/`. Mesmos textos, abas, ficha e janelas (ativar, reativar, ver anexo); a linha do tempo (`P.stepper`) e as seções Jornada e
+  Documentações continuam sendo nós do site, postos pelo React (`useNosDoSite`). O Quadro usa a regra do shared direto. Prints: 25 estados
+  × 8 = 200 (10 estados novos). **Saiu:** `dist/collaborators.js`, `dist/dp/quadro-lotacao.js` e `dist/dp/lotacao-regras.js` (com a
+  entrada no `gerar-regras-dp.mjs`).
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 

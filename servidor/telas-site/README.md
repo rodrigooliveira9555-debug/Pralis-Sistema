@@ -31,6 +31,7 @@ O site altera o DOM depois que a tela desenha (MutationObserver). O React não p
 | `field-validation` | grava `data-exemplo-visto` | `input`/`textarea` **não controlados** (valor pela ref); controlados gravariam o atributo `value` |
 | `date-fields.js` | reescreve todo `input[type=date]` | não use `type=date`: use `CampoData` (texto DD/MM/AAAA, como as telas atuais) |
 | `people-header-pilot.js` (`agruparFormularios`) | no formulário com `h3.uniforms-heading`, move os campos para `.grupo-quadro` | filhos diretos do `<form>` fixos; só o conteúdo de dentro de cada um muda |
+| nós prontos do site (`P.stepper`, `CicluzJornada.section`, `CicluzDocuments.section`) | o site desenha o nó inteiro | `useNosDoSite` (`src/componentes/NoDoSite.ts`) põe o nó ao lado de um nó React depois de desenhar e o tira ao desmontar; quem usa remonta pela `key` |
 | `CicluzUniformUI.openEditor` | leva o `<form>` da página para um `<dialog>` na view e o devolve ao fechar | o `<form>` é uma **raiz React própria** (`createRoot(form)`), com o estado num `criarLoja` (`src/site/loja.ts`) compartilhado com a raiz da tela; o `submit` vai em `form.onsubmit` (o form é o contêiner, o React não o vê) |
 
 Selects podem ser controlados (o React só mexe em `.selected`). A ordem das props segue a ordem dos atributos do site.
@@ -63,3 +64,8 @@ Depois de gerar, rode `node scripts/atualizar-versoes.cjs` na raiz para atualiza
   (`src/telas/checklist/`). Saíram `dist/admission.js`, `dist/dismissal.js` e `dist/dp/checklist-tela.js`.
 - DES - Período de Teste (`showTrial`), em `src/telas/periodo/`: corpo e formulário em duas raízes com o mesmo controle
   (`controle.ts`). Saiu `dist/trial.js`.
+- DES - Cadastro Colaborador (`showCollaborators`), em `src/telas/colaboradores/`: abas, acompanhamento da admissão e ficha
+  individual (a ficha é um retrato do momento em que abriu: `memo` + `key`). Saiu `dist/collaborators.js`.
+- DES - Quadro de Lotação (`showQuadroLotacao`), em `src/telas/lotacao/`, na moldura de `CicluzComprasUI.criarTela` (criada na
+  primeira abertura); regra importada de `@cicluz/shared/dp/lotacao.ts`. Saíram `dist/dp/quadro-lotacao.js` e a cópia
+  `dist/dp/lotacao-regras.js`.
