@@ -177,6 +177,15 @@ try {
   ok(/exame de retorno é obrigatório/.test(aviso) && /32 dias de atestado em 60 dias/.test(aviso), 'falta justificada de 30 dias avisa o exame de retorno e o INSS (somando o atestado anterior) ' + JSON.stringify(aviso));
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  // Bloco 08d: afastamento pede dias, aceita dado médico e avisa o exame de retorno a partir de 30 dias
+  j = await preencher(s, { tipo: 'AFASTAMENTO', dias: 35, comunicado: 'SIM' });
+  await regras.getByText(/Afastamento de 35 dias/).waitFor({ timeout: 3000 }).catch(() => {});
+  ok(/Afastamento de 35 dias: o exame de retorno é obrigatório/.test(await regras.innerText()), 'afastamento de 35 dias avisa o exame de retorno');
+  ok(await j.getByLabel('CID Nº', { exact: true }).isVisible() && await j.getByLabel('Quantidade de dias', { exact: true }).isVisible(), 'afastamento mostra os dias e os dados médicos');
+  await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption('RECONHECIMENTO');
+  ok(!(await j.getByLabel('Quantidade de dias', { exact: true }).isVisible()) && !(await j.getByLabel('CID Nº', { exact: true }).isVisible()), 'reconhecimento não pede dias nem dados médicos');
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
   await j.getByLabel(/^Data da ocorrência/).fill(diaBR(menosDias(HOJE, 40)));
   await j.getByLabel('Motivo declarado pelo colaborador', { exact: true }).click();

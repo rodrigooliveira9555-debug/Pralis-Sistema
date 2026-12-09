@@ -12,7 +12,14 @@ const TYPES=[
  ['FALTA JUSTIFICADA',{days:true,medical:true,hint:'Anexe o documento comprobatório e informe motivo, dias e dados médicos quando houver.'}],
  ['ADVERTÊNCIA',{hint:'Registre a ocorrência, o motivo, a comunicação e anexe a documentação.'}],
  ['SUSPENSÃO',{days:true,period:true,hint:'A quantidade de dias e o período correspondente ficam em destaque.'}],
- ['JUSTA CAUSA',{hint:'Registre o motivo e anexe os documentos relacionados.'}]];
+ ['JUSTA CAUSA',{hint:'Registre o motivo e anexe os documentos relacionados.'}],
+ /* Grupo E, registros sem punição (bloco 08d): o motivo (maternidade, luto, INSS…) é a categoria do tipo. */
+ ['FÉRIAS',{days:true,hint:'Registre o primeiro dia e a quantidade de dias de férias.'}],
+ ['AFASTAMENTO',{days:true,medical:true,hint:'Registre o primeiro dia, os dias de afastamento e, quando houver, os dados médicos e o documento.'}],
+ ['RETORNO DE AFASTAMENTO',{hint:'Registre o dia da volta ao trabalho; o exame de retorno é lançado em DES - Exames Ocupacionais.'}],
+ ['LICENÇA',{days:true,hint:'Escolha a categoria da licença (maternidade, paternidade…), o primeiro dia e a quantidade de dias.'}],
+ ['FALTA LEGAL',{days:true,hint:'Ausência prevista em lei (CLT art. 473): escolha o motivo na categoria e anexe o comprovante.'}],
+ ['RECONHECIMENTO',{hint:'Registre o reconhecimento e o motivo.'}]];
 const typeConfig=t=>(TYPES.find(x=>x[0]===t)||[,{}])[1];
 /* Rótulos e cores da tela; a regra (situações por tipo, fluxo, dias) vem de dist/dp/ocorrencias-regras.js. */
 const FLOW=window.CicluzMatrix?.FLOW||[],isDisc=t=>!!window.CicluzMatrix?.isDisciplinary(t),isCancelled=s=>/^Cancelad/.test(s||'');
