@@ -5,13 +5,15 @@ import {
   type BemResposta,
   type ResumoPatrimonio,
 } from "@cicluz/shared";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
 import { arquivoComoDataUrl, baixarArquivo, enderecoDoArquivo } from "../componentes/arquivosDoAparelho";
 import { nosDaArvoreDeLocais } from "../componentes/Arvore";
 import { Campo } from "../componentes/Campos";
 import { imprimir } from "../componentes/imprimir";
 import { Tela } from "../moldura/Tela";
+import { idDoCaminho, irPara } from "../navegacao";
+import { FormBem } from "./patrimonio/FormBem";
 import { Secao, Select } from "./produto/Partes";
 
 // RET - Patrimônios (migração para React, entrega 4, parte 2, 09/12/2026): a lista, a ficha, a etiqueta e a baixa, lendo do servidor
@@ -188,9 +190,50 @@ function Miniatura({ b }: { b: Bem }) {
 }
 
 export function Patrimonios() {
+  // /novo/patrimonios/<id> (ou /novo) abre o formulário do bem; sem id, a lista. A navegação entre os dois é sem recarregar (irPara).
+  const [id, setId] = useState(() => idDoCaminho(window.location.pathname));
+  useEffect(() => {
+    const aoNavegar = () => setId(idDoCaminho(window.location.pathname));
+    window.addEventListener("popstate", aoNavegar);
+    return () => window.removeEventListener("popstate", aoNavegar);
+  }, []);
+  if (id)
+    return (
+      <FormBem
+        key={id}
+        id={id}
+        aoSair={(aviso) => {
+          if (aviso) sessionStorage.setItem(CHAVE_AVISO, aviso);
+          irPara("patrimonios");
+        }}
+        abrirNoSite={(bemId) => window.location.assign(formularioNoSite(bemId))}
+      />
+    );
+  return <ListaPatrimonios />;
+}
+
+/** Endereço do formulário novo (com a volta ao site, se houver). */
+function enderecoDoForm(id: string) {
+  const volta = new URLSearchParams(window.location.search).get("volta");
+  return (
+    `/novo/patrimonios/${encodeURIComponent(id)}` +
+    (volta && !volta.startsWith("/novo/") ? `?volta=${encodeURIComponent(volta)}` : "")
+  );
+}
+function abrirForm(e: MouseEvent, id: string) {
+  e.preventDefault();
+  irPara(`patrimonios/${encodeURIComponent(id)}`);
+}
+const CHAVE_AVISO = "cicluz-patrimonios-aviso";
+
+function ListaPatrimonios() {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [modo, setModo] = useState<Modo>(null);
-  const [aviso, setAviso] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(() => {
+    const salvo = sessionStorage.getItem(CHAVE_AVISO);
+    sessionStorage.removeItem(CHAVE_AVISO);
+    return salvo ? { tipo: "ok", texto: salvo } : null;
+  });
   const [ocupado, setOcupado] = useState(false);
   const [busca, setBusca] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -296,7 +339,7 @@ export function Patrimonios() {
             <button type="button" className="botao" onClick={() => setModo({ tipo: "convite" })}>
               Link de cadastro
             </button>
-            <a className="botao botao-cheio" href={formularioNoSite("novo")}>
+            <a className="botao botao-cheio" href={enderecoDoForm("novo")} onClick={(e) => abrirForm(e, "novo")}>
               Novo patrimônio
             </a>
           </>
@@ -517,7 +560,12 @@ export function Patrimonios() {
                     </dl>
                     <div className="produto-acoes">
                       <span className="etiqueta">{estado}</span>
-                      <a className="botao" href={formularioNoSite(api.id)} aria-label={`Editar ${txt(b.nome)}`}>
+                      <a
+                        className="botao"
+                        href={enderecoDoForm(api.id)}
+                        onClick={(e) => abrirForm(e, api.id)}
+                        aria-label={`Editar ${txt(b.nome)}`}
+                      >
                         Editar
                       </a>
                       {b.baixa ? null : (
@@ -645,7 +693,7 @@ function Ficha({
           </small>
         </div>
         <div className="botoes">
-          <a className="botao botao-cheio" href={formularioNoSite(l.api.id)}>
+          <a className="botao botao-cheio" href={enderecoDoForm(l.api.id)} onClick={(e) => abrirForm(e, l.api.id)}>
             Editar
           </a>
           <button type="button" className="botao" onClick={() => void imprimirFicha()}>

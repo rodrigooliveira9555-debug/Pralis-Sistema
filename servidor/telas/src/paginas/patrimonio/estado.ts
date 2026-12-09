@@ -30,7 +30,18 @@ export type CicloForm = {
 };
 export type EquivForm = { utensilioId: string; quantidade: string };
 export type Movimentacao = PD.Movimentacao & { nova?: boolean };
-export type Manutencao = { id: string; data: string; tipo: string; descricao: string; responsavel: string; pecas: string; custo: number | null; documentoId: string; proxima: string; situacao: string };
+export type Manutencao = {
+  id: string;
+  data: string;
+  tipo: string;
+  descricao: string;
+  responsavel: string;
+  pecas: string;
+  custo: number | null;
+  documentoId: string;
+  proxima: string;
+  situacao: string;
+};
 export type Peca = Obj & { id: string; nome?: unknown };
 
 export type Rascunho = {
@@ -116,43 +127,87 @@ export type Rascunho = {
 
 /** Valores que o cadastro põe sozinho não contam como "o bloco tem dados" (a chave do bloco nasce ligada quando tem). */
 const tem = (o: Obj, ignorar: string[] = []) =>
-  Object.entries(o).some(([k, x]) => !ignorar.includes(k) && x !== "" && x != null && x !== false && x !== 0 && !(Array.isArray(x) && !x.length));
+  Object.entries(o).some(
+    ([k, x]) =>
+      !ignorar.includes(k) && x !== "" && x != null && x !== false && x !== 0 && !(Array.isArray(x) && !x.length),
+  );
 const textos = (o: Obj, chaves: string[]) => Object.fromEntries(chaves.map((k) => [k, txt(o[k])]));
 const comoValor = (o: Obj, chaves: string[]) => Object.fromEntries(chaves.map((k) => [k, num(o[k])]));
 
-export const CHAVES_FIN = ["tipoAquisicao", "dataAquisicao", "dataRecebimento", "dataOperacao", "fornecedorId", "nf", "serieNf"];
+export const CHAVES_FIN = [
+  "tipoAquisicao",
+  "dataAquisicao",
+  "dataRecebimento",
+  "dataOperacao",
+  "fornecedorId",
+  "nf",
+  "serieNf",
+];
 export const VALORES_FIN = ["valorAquisicao", "frete", "instalacao", "custosAdicionais", "descontos"];
 export const CHAVES_GAR = ["inicio", "fim", "empresa", "contato", "certificado", "condicoes", "documentoId"];
 export const CHAVES_SEG = ["seguradora", "apolice", "inicio", "fim", "obs"];
 export const CHAVES_CONT = ["grupo", "conta", "centroCusto", "vidaUtilMeses", "inicioDepreciacao", "metodo", "obs"];
 export const VALORES_CONT = ["valorResidual", "valorContabil"];
-export const CHAVES_LOC = ["empresa", "cnpj", "unidade", "estabelecimento", "departamento", "ambiente", "sala", "andar", "detalhe"];
+export const CHAVES_LOC = [
+  "empresa",
+  "cnpj",
+  "unidade",
+  "estabelecimento",
+  "departamento",
+  "ambiente",
+  "sala",
+  "andar",
+  "detalhe",
+];
 export const CHAVES_RESP = ["nome", "cargo", "departamento", "dataAtribuicao", "tipo"];
 export const CHAVES_MAN = ["tipo", "responsavel", "fornecedorId", "obs"];
 export const CHAVES_INSP = ["tipo", "ultima", "proxima", "resultado", "responsavel", "documentoId", "obs"];
 
 /** O rascunho de um bem (novo: `v` vazio). `ctx` traz o que o cadastro preenche sozinho num bem novo. */
-export function rascunhoDe(v: Bem, ctx: { hoje: string; empresa: string; categoria?: string; novo: boolean; grupoDoTipo: (tipoId: string) => string }): Rascunho {
+export function rascunhoDe(
+  v: Bem,
+  ctx: { hoje: string; empresa: string; categoria?: string; novo: boolean; grupoDoTipo: (tipoId: string) => string },
+): Rascunho {
   const tec = obj(v.tecnicas);
-  const fin = obj(v.financeiro), cont = obj(v.contabil), gar = obj(v.garantia), seg = obj(v.seguro), loc = obj(v.localizacao), resp = obj(v.responsavel);
-  const man = obj(v.manutencao), insp = obj(v.inspecao), rv = obj(v.revisao), dm = obj(v.dimensoesFisicas), md = obj(v.medidas);
-  const g0 = v.consumoGas ? obj(v.consumoGas) : v.energia === "gas" && v.consumoHora ? { valor: v.consumoHora, unidade: "kg/h" } : null;
-  const ciclos = PD.ciclosDoBem(v).map(
-    (c): CicloForm => ({
-      id: c.id && c.id !== "capacidade" ? c.id : "",
-      tipo: c.tipo || "discreto",
-      unidade: c.unidade,
-      utensilioId: c.utensilioId,
-      minimo: num(c.minimo),
-      maximo: num(c.maximo),
-      tempoMin: num(c.tempoMin),
-      tempoPor: c.tempoPor || "ciclo",
-      pesoPecaMinG: num(c.pesoPecaMinG),
-      pesoPecaMaxG: num(c.pesoPecaMaxG),
-    }),
+  const fin = obj(v.financeiro),
+    cont = obj(v.contabil),
+    gar = obj(v.garantia),
+    seg = obj(v.seguro),
+    loc = obj(v.localizacao),
+    resp = obj(v.responsavel);
+  const man = obj(v.manutencao),
+    insp = obj(v.inspecao),
+    rv = obj(v.revisao),
+    dm = obj(v.dimensoesFisicas),
+    md = obj(v.medidas);
+  const g0 = v.consumoGas
+    ? obj(v.consumoGas)
+    : v.energia === "gas" && v.consumoHora
+      ? { valor: v.consumoHora, unidade: "kg/h" }
+      : null;
+  const ciclos = PD.ciclosDoBem(v).map((c): CicloForm => ({
+    id: c.id && c.id !== "capacidade" ? c.id : "",
+    tipo: c.tipo || "discreto",
+    unidade: c.unidade,
+    utensilioId: c.utensilioId,
+    minimo: num(c.minimo),
+    maximo: num(c.maximo),
+    tempoMin: num(c.tempoMin),
+    tempoPor: c.tempoPor || "ciclo",
+    pesoPecaMinG: num(c.pesoPecaMinG),
+    pesoPecaMaxG: num(c.pesoPecaMaxG),
+  }));
+  const temDadosEspec = Boolean(
+    ["fabricante", "frequencia", "especificacoes", "observacoes", "voltagem"].some((k) => tec[k]) ||
+    (v.energia && v.energia !== "nenhuma") ||
+    v["fichaTecnica"] ||
+    v.medidas,
   );
-  const temDadosEspec = Boolean(["fabricante", "frequencia", "especificacoes", "observacoes", "voltagem"].some((k) => tec[k]) || (v.energia && v.energia !== "nenhuma") || v["fichaTecnica"] || v.medidas);
-  const sel0 = lista<PD.ResponsavelBem>(v.responsaveis).length ? lista<PD.ResponsavelBem>(v.responsaveis) : resp["colaboradorId"] ? [{ colaboradorId: txt(resp["colaboradorId"]), nome: txt(resp["nome"]), cargo: txt(resp["cargo"]) }] : [];
+  const sel0 = lista<PD.ResponsavelBem>(v.responsaveis).length
+    ? lista<PD.ResponsavelBem>(v.responsaveis)
+    : resp["colaboradorId"]
+      ? [{ colaboradorId: txt(resp["colaboradorId"]), nome: txt(resp["nome"]), cargo: txt(resp["cargo"]) }]
+      : [];
   const grupo = txt(v.subgrupoRetId) || (v.grupoRetId ? "" : ctx.grupoDoTipo(txt(v.tipoId)));
   return {
     nome: txt(v.nome),
@@ -176,7 +231,8 @@ export function rascunhoDe(v: Bem, ctx: { hoje: string; empresa: string; categor
     unidade: txt(v.unidade),
     quantidade: v.quantidade != null ? txt(v.quantidade) : "",
     conjunto: Boolean(v["conjunto"]),
-    usoProd: v["usadoNaProducao"] != null ? Boolean(v["usadoNaProducao"]) : Boolean(v.capacidade || lista(v.ciclos).length),
+    usoProd:
+      v["usadoNaProducao"] != null ? Boolean(v["usadoNaProducao"]) : Boolean(v.capacidade || lista(v.ciclos).length),
     processos: lista<string>(v["processoIds"]),
     ciclos,
     usaUt: Boolean(lista(v.utensiliosIds).length),
@@ -190,7 +246,10 @@ export function rascunhoDe(v: Bem, ctx: { hoje: string; empresa: string; categor
     kwh: v.energia === "eletrica" ? num(v.consumoHora) : "",
     larg: v.medidas ? num(md["largura"]) : "",
     comp: v.medidas ? num(md["comprimento"]) : "",
-    equivs: lista<Obj>(v.equivalencias).map((e) => ({ utensilioId: txt(e["utensilioId"]), quantidade: num(e["quantidade"]) })),
+    equivs: lista<Obj>(v.equivalencias).map((e) => ({
+      utensilioId: txt(e["utensilioId"]),
+      quantidade: num(e["quantidade"]),
+    })),
     equipamentos: null,
     chCaract: Boolean(v.dimensoesFisicas || lista(v.materiais).length || tec["cor"]),
     dimAlt: num(dm["altura"]),
@@ -208,17 +267,34 @@ export function rascunhoDe(v: Bem, ctx: { hoje: string; empresa: string; categor
     segPossui: Boolean(seg["possui"]),
     chDeprec: tem(cont),
     contabil: { ...textos(cont, CHAVES_CONT), ...comoValor(cont, VALORES_CONT) },
-    chLocal: Boolean(v["localId"] || tem(loc, ["empresa", "cnpj"]) || tem(resp) || lista(v.movimentacoes).length || lista(v.responsaveis).length),
+    chLocal: Boolean(
+      v["localId"] ||
+      tem(loc, ["empresa", "cnpj"]) ||
+      tem(resp) ||
+      lista(v.movimentacoes).length ||
+      lista(v.responsaveis).length,
+    ),
     loc: { ...textos(loc, CHAVES_LOC), empresa: txt(loc["empresa"]) || ctx.empresa },
     localId: txt(v["localId"]),
     responsaveis: sel0.map((r) => ({ ...r })),
     respTocado: sel0.length > 0,
     resp: textos(resp, CHAVES_RESP),
     movs: lista<PD.Movimentacao>(v.movimentacoes).map((m) => ({ ...m })),
-    chManut: Boolean(man["exige"] || v.revisao || lista(v.manutencoes).length || obj(v.inspecao)["necessita"] || lista(v.pecas).length || v["composto"]),
+    chManut: Boolean(
+      man["exige"] ||
+      v.revisao ||
+      lista(v.manutencoes).length ||
+      obj(v.inspecao)["necessita"] ||
+      lista(v.pecas).length ||
+      v["composto"],
+    ),
     exige: Boolean(man["exige"] || v.revisao),
     man: { ...textos(man, CHAVES_MAN), custoEstimado: num(man["custoEstimado"]) },
-    revisao: { ultima: txt(rv["ultima"]), intervaloMeses: rv["intervaloMeses"] != null ? txt(rv["intervaloMeses"]) : "", proxima: txt(rv["proxima"]) },
+    revisao: {
+      ultima: txt(rv["ultima"]),
+      intervaloMeses: rv["intervaloMeses"] != null ? txt(rv["intervaloMeses"]) : "",
+      proxima: txt(rv["proxima"]),
+    },
     manutencoes: lista<Obj>(v.manutencoes).map((m) => ({
       id: txt(m["id"]),
       data: txt(m["data"]),
@@ -250,14 +326,24 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
   const utCat = PD.CATEGORIAS_UTENSILIO.includes(r.categoria);
   const en = r.energia;
   const gv = valor(r.gasValor);
-  const al = valor(r.dimAlt), la = valor(r.dimLarg), pr = valor(r.dimProf), pe = valor(r.peso);
-  const l = valor(r.larg), co = valor(r.comp);
+  const al = valor(r.dimAlt),
+    la = valor(r.dimLarg),
+    pr = valor(r.dimProf),
+    pe = valor(r.peso);
+  const l = valor(r.larg),
+    co = valor(r.comp);
   const tecnicas: Record<string, string> = {};
   for (const [k] of PD.TECNICAS) {
     const x = (r.tecnicas[k] ?? "").trim();
     if (x) tecnicas[k] = x;
   }
-  const fin = { valorAquisicao: valor(r.fin["valorAquisicao"]), frete: valor(r.fin["frete"]), instalacao: valor(r.fin["instalacao"]), custosAdicionais: valor(r.fin["custosAdicionais"]), descontos: valor(r.fin["descontos"]) };
+  const fin = {
+    valorAquisicao: valor(r.fin["valorAquisicao"]),
+    frete: valor(r.fin["frete"]),
+    instalacao: valor(r.fin["instalacao"]),
+    custosAdicionais: valor(r.fin["custosAdicionais"]),
+    descontos: valor(r.fin["descontos"]),
+  };
   const baixa = obj(v.baixa);
   const bem: Bem = {
     ...v,
@@ -289,14 +375,20 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
     utensiliosIds: prodCat ? (r.usoProd && r.usaUt ? r.utensilios : []) : lista(v.utensiliosIds),
     processoIds: prodCat && r.usoProd ? r.processos : lista(v["processoIds"]),
     informarEspecificacao: r.espec,
-    materiais: r.materiais.filter((m, i, a) => m.trim() && a.findIndex((x) => x.toLowerCase() === m.toLowerCase()) === i).map((m) => m.trim()),
-    dimensoesFisicas: al != null || la != null || pr != null || pe != null ? { altura: al, largura: la, profundidade: pr, unidade: r.dimUn, peso: pe, pesoUnidade: r.pesoUn } : null,
+    materiais: r.materiais
+      .filter((m, i, a) => m.trim() && a.findIndex((x) => x.toLowerCase() === m.toLowerCase()) === i)
+      .map((m) => m.trim()),
+    dimensoesFisicas:
+      al != null || la != null || pr != null || pe != null
+        ? { altura: al, largura: la, profundidade: pr, unidade: r.dimUn, peso: pe, pesoUnidade: r.pesoUn }
+        : null,
     localizacao: Object.fromEntries(CHAVES_LOC.map((k) => [k, (r.loc[k] ?? "").trim()])),
-    responsavel: { colaboradorId: r.responsaveis[0]?.colaboradorId ?? "", ...Object.fromEntries(CHAVES_RESP.map((k) => [k, (r.resp[k] ?? "").trim()])) },
-    movimentacoes: r.movs.map((m) => {
-      const { nova: _nova, ...resto } = m;
-      return resto;
-    }),
+    responsavel: {
+      colaboradorId: r.responsaveis[0]?.colaboradorId ?? "",
+      ...Object.fromEntries(CHAVES_RESP.map((k) => [k, (r.resp[k] ?? "").trim()])),
+    },
+    // A marca "nova" (movimentação ainda não salva) é só da tela: não vai para o bem.
+    movimentacoes: r.movs.map((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== "nova"))),
     responsaveis: r.responsaveis,
     tecnicas,
     ciclos: prodCat
@@ -316,16 +408,26 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
         : []
       : lista(v.ciclos),
     capacidade: prodCat ? null : v.capacidade || null,
-    equivalencias: utCat ? r.equivs.map((e) => ({ utensilioId: e.utensilioId, quantidade: valor(e.quantidade) })).filter((e) => e.utensilioId || e.quantidade != null) : lista(v.equivalencias),
+    equivalencias: utCat
+      ? r.equivs
+          .map((e) => ({ utensilioId: e.utensilioId, quantidade: valor(e.quantidade) }))
+          .filter((e) => e.utensilioId || e.quantidade != null)
+      : lista(v.equivalencias),
     medidas: l != null || co != null ? { largura: l, comprimento: co } : null,
     energia: en,
     consumoGas: en === "gas" && gv != null ? { valor: gv, unidade: r.gasUn } : null,
     potenciaW: en === "eletrica" ? valor(r.potW) : null,
-    consumoHora: en === "gas" ? (gv != null && r.gasUn === "kg/h" ? gv : null) : en === "eletrica" ? valor(r.kwh) : null,
+    consumoHora:
+      en === "gas" ? (gv != null && r.gasUn === "kg/h" ? gv : null) : en === "eletrica" ? valor(r.kwh) : null,
     pecas: r.pecas.map((p) => (String(p.id).startsWith("peca-tmp-") ? { ...p, id: novoId("peca") } : p)),
     composto: r.composto,
     vinculados: r.composto ? r.vinculados : [],
-    financeiro: { ...Object.fromEntries(CHAVES_FIN.map((k) => [k, (r.fin[k] ?? "").trim()])), ...fin, valorTotal: PD.valorTotalAquisicao(fin), moeda: "BRL" },
+    financeiro: {
+      ...Object.fromEntries(CHAVES_FIN.map((k) => [k, (r.fin[k] ?? "").trim()])),
+      ...fin,
+      valorTotal: PD.valorTotalAquisicao(fin),
+      moeda: "BRL",
+    },
     contabil: {
       ...Object.fromEntries(CHAVES_CONT.map((k) => [k, (r.contabil[k] ?? "").trim()])),
       vidaUtilMeses: inteiro(r.contabil["vidaUtilMeses"] ?? ""),
@@ -333,9 +435,19 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
       valorContabil: valor(r.contabil["valorContabil"]),
     },
     garantia: { possui: r.garPossui, ...Object.fromEntries(CHAVES_GAR.map((k) => [k, (r.garantia[k] ?? "").trim()])) },
-    seguro: { possui: r.segPossui, ...Object.fromEntries(CHAVES_SEG.map((k) => [k, (r.seguro[k] ?? "").trim()])), valorSegurado: valor(r.seguro["valorSegurado"]) },
-    manutencao: { exige: r.exige, ...Object.fromEntries(CHAVES_MAN.map((k) => [k, (r.man[k] ?? "").trim()])), custoEstimado: valor(r.man["custoEstimado"]) },
-    revisao: r.exige ? { ultima: r.revisao.ultima, intervaloMeses: r.revisao.intervaloMeses, proxima: r.revisao.proxima } : null,
+    seguro: {
+      possui: r.segPossui,
+      ...Object.fromEntries(CHAVES_SEG.map((k) => [k, (r.seguro[k] ?? "").trim()])),
+      valorSegurado: valor(r.seguro["valorSegurado"]),
+    },
+    manutencao: {
+      exige: r.exige,
+      ...Object.fromEntries(CHAVES_MAN.map((k) => [k, (r.man[k] ?? "").trim()])),
+      custoEstimado: valor(r.man["custoEstimado"]),
+    },
+    revisao: r.exige
+      ? { ultima: r.revisao.ultima, intervaloMeses: r.revisao.intervaloMeses, proxima: r.revisao.proxima }
+      : null,
     manutencoes: r.manutencoes,
     inspecao: { necessita: r.inspPossui, ...Object.fromEntries(CHAVES_INSP.map((k) => [k, (r.insp[k] ?? "").trim()])) },
     baixa: r.situacao === "baixado" ? (v.baixa ?? null) : null,
