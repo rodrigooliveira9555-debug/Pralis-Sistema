@@ -38,7 +38,7 @@ tabela `uniforms-table` (Item · Situação · Responsável · Prazo · Observa�
 
 ## DES - Demissão / Desligamento: desligamento e checklist da demissão no cartão que estava vazio (06/12/2026, Gestão de Pessoas bloco 05c)
 Fonte do lugar: o cartão já existia em **Lançamentos Colaboradores** (pedido do Rodrigo, prédio com a seta saindo — seção dos ícones abaixo);
-os botões ficam **só aqui** por decisão do Marco (PROJECT_BRAIN/11, 05c). A tela é a **mesma do checklist da admissão** (`dp/checklist-tela.js`):
+os botões ficam **só aqui** por decisão do Marco (PROJECT_BRAIN/11, 05c). A tela é a **mesma do checklist da admissão** (React, `servidor/telas-site/src/telas/checklist/`):
 cabeçalho na cor da origem, nota, campo **Colaborador**, tabela Item · Situação · Responsável · Prazo · Observação · Ações e a lista
 **Desligamentos em aberto**.
 - **Acima da tabela:** a situação do desligamento numa frase e a barra `people-banner-tools` — sem desligamento: **Iniciar desligamento**;

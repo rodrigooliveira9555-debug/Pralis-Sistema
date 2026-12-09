@@ -15,20 +15,19 @@ const base = {
 };
 
 describe("checklist de admissão: regras puras", () => {
+  // As telas (React, servidor/telas-site) não têm cópia da lista: montam a partir do ITENS do shared, o mesmo do servidor.
   it.each([
-    ["admission.js", "admissao"],
-    ["dismissal.js", "demissao"],
-  ] as const)("%s usa exatamente os itens do servidor, na mesma ordem", (arquivo, processo) => {
+    ["admissao.ts", "admissao"],
+    ["desligamento/index.ts", "demissao"],
+  ] as const)("tela %s monta a lista a partir do ITENS do shared", (arquivo, processo) => {
     const tela = readFileSync(
-      new URL("../../../dist/" + arquivo, import.meta.url),
+      new URL("../../telas-site/src/telas/" + arquivo, import.meta.url),
       "utf8",
     );
-    const bloco = tela.slice(
-      tela.indexOf("const ITENS=["),
-      tela.indexOf("];", tela.indexOf("const ITENS=[")),
-    );
-    const ids = [...bloco.matchAll(/\{id:'([a-z_]+)'/g)].map((m) => m[1]);
-    expect(ids).toEqual(ITENS[processo].map((i) => i.id));
+    expect(tela).toContain('import { ITENS } from "@cicluz/shared/dp/checklist-itens.ts"');
+    expect(tela).toContain(`itensDaTela(ITENS.${processo},`);
+    expect(tela).not.toMatch(/\bid: "[a-z_]+", nome:/);
+    expect(ITENS[processo].length).toBeGreaterThan(0);
   });
 
   it("demissão: patrimônio, lançamentos e rescisão manuais; uniforme só não aplicável; exame e conclusão vêm da fonte", () => {
