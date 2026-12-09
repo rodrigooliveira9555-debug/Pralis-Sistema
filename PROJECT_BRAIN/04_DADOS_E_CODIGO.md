@@ -901,7 +901,8 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
 
 ## Capacitação: treinamentos com vídeo e quiz (09/12/2026, DP bloco 15.1)
 Pedido do bloco 15.1: o cartão vazio "DES - Capacitação / Desenvolvimento" vira o cadastro dos treinamentos (link do vídeo + quiz de
-múltipla escolha) e o registro de quem fez, com data e nota, visto na pasta do colaborador. Migration **0061** (`dp_treinamentos`,
+múltipla escolha) e o registro de quem fez, com data e nota, visto na pasta do colaborador. SQL aprovado pelo Marco em 09/12 ("Ok, aprovo
+o SQL"). Migration **0061** (`dp_treinamentos`,
 `dp_treinamento_registros`); rollback em `servidor/db/rollback/0061_dp_treinamentos.sql` (apaga os registros: exportar antes).
 - **Treinamento:** título (3–120, único entre os ativos, sem caixa), link do vídeo (`https://`, até 500; **só o link** — enviar o arquivo
   depende do armazenamento R2), descrição, cargos (nenhum = todos), quiz (1 a 30 perguntas, 2 a 6 alternativas, uma certa) e situação.
@@ -910,8 +911,8 @@ múltipla escolha) e o registro de quem fez, com data e nota, visto na pasta do 
   responde no aparelho. A tela manda só as respostas; **o servidor corrige** (`corrigir` em `servidor/shared/src/dp/treinamentos-regras.ts`)
   e grava acertos, total, nota 0–100 e cada pergunta como foi respondida (o histórico fica legível se o quiz mudar). Registro não se edita;
   nova tentativa = novo registro. Auditoria `dp_treinamento_registros` / `criou`.
-- **Sem nota mínima nem limite de tentativas:** a regra de aprovação não está nas fontes; fica registrado o resultado (pendência P-77 em
-  `11_DECISOES_PENDENTES.md`). O item "Capacitação inicial" do checklist da admissão continua manual (ligar ao quiz seria regra nova).
+- **Sem nota mínima nem limite de tentativas** (Marco, 09/12: "Sem nota mínima"; P-77 em `11_DECISOES_PENDENTES.md`): fica registrado o
+  resultado. O item "Capacitação inicial" do checklist da admissão continua manual (ligar ao quiz seria regra nova).
 - **API:** `GET /api/dp/treinamentos` (cadastro, quem fez, `podeEditar`, `hoje`), `POST /api/dp/treinamentos`, `PUT /api/dp/treinamentos/:id`
   (com `versao`), `POST /api/dp/treinamentos/registros`, `GET /api/dp/colaboradores/:id/treinamentos` (pasta). Vê quem vê pessoas; grava
   quem edita pessoas (ou admin). Códigos: `TREINAMENTO_INVALIDO`, `TREINAMENTO_REPETIDO`, `TREINAMENTO_VERSAO`, `TREINAMENTO_NAO_ENCONTRADO`,
