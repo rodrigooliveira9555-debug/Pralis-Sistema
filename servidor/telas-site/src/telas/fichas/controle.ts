@@ -2,7 +2,9 @@ import { flushSync } from "react-dom";
 import { cargosVigentes, site, type PecasDoSite } from "../../site/globais.ts";
 import { criarLoja } from "../../site/loja.ts";
 import type { Vista } from "../../site/vista.ts";
+import { ultimoPgr } from "../pgr/api.ts";
 import * as R from "./regras.ts";
+import { CAMPO_ANTIGO, textoDosRiscos } from "./RiscosPgr.tsx";
 import type { Area, Cargo, DadosDasFichas, Grupo, Vinculo } from "./tipos.ts";
 
 // Estado e ações da Ficha de Cargos (antes dist/job-profiles.js). Os dados ficam neste navegador (cicluz-job-profiles-v1), lidos uma vez
@@ -208,7 +210,9 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     fr.srcdoc = R.paginaDeImpressao(
       j?.j.nome || r.jobName,
       j?.j.cbo || r.cbo,
-      linhasDaFicha(r).concat(exigidas.map(([n, l]): [string, string] => [n, l.join(" · ")])),
+      linhasDaFicha(r)
+        .concat(linhasDosRiscos(r))
+        .concat(exigidas.map(([n, l]): [string, string] => [n, l.join(" · ")])),
     );
     fr.onload = () => {
       try {
@@ -218,6 +222,14 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
       }
     };
     document.body.append(fr);
+  }
+  /** Riscos na impressão (DP bloco 13): os do PGR que o bloco da ficha mostrou e a anotação antiga, se ainda houver. */
+  function linhasDosRiscos(r: Vinculo): [string, string][] {
+    const antiga = R.listaDa(ficha(r.sourceId) || {}, CAMPO_ANTIGO).join(" · ");
+    return [
+      ["Riscos ocupacionais (PGR)", textoDosRiscos(ultimoPgr(), cargoDe(r)?.id) || "—"],
+      ...(antiga ? [["Riscos — anotação antiga", antiga] as [string, string]] : []),
+    ];
   }
   function linhasDaFicha(r: Vinculo) {
     const c = ficha(r.sourceId) || {};

@@ -5,14 +5,21 @@ import { pedir, type Lido } from "../../api/dp.ts";
 
 const SEM_ACESSO = 'Você não tem acesso ao PGR. Peça a permissão "Ver colaboradores" ao administrador.';
 
+// O último PGR lido ou gravado (a impressão da Ficha de Cargos usa os riscos que o bloco da ficha acabou de mostrar).
+let ultimo: PgrResposta | null = null;
+export const ultimoPgr = () => ultimo;
+
 export async function lerPgr(): Promise<Lido<PgrResposta> & { semAcesso?: boolean }> {
   const r = await pedir<PgrResposta>("GET", "pgr");
-  if (r.ok) return { dados: r.data };
+  if (r.ok) {
+    ultimo = r.data;
+    return { dados: r.data };
+  }
   return r.status === 403 ? { erro: SEM_ACESSO, semAcesso: true } : { erro: r.erro };
 }
 
 const gravado = async (r: Awaited<ReturnType<typeof pedir<PgrResposta>>>): Promise<Lido<PgrResposta>> =>
-  r.ok ? { dados: r.data } : { erro: r.erro };
+  r.ok ? { dados: (ultimo = r.data) } : { erro: r.erro };
 
 export const gravarComponente = async (id: string | null, corpo: ComponenteEntrada) =>
   gravado(await pedir<PgrResposta>(id ? "PUT" : "POST", "pgr/componentes" + (id ? "/" + encodeURIComponent(id) : ""), corpo));
