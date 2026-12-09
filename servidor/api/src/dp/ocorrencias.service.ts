@@ -12,6 +12,7 @@ import * as pessoas from "./colaboradores.repository.ts";
 import { exigirEditar, naoEncontrado, podeEditar, podeVer, podeVerSaude } from "./colaboradores.service.ts";
 import { exigenciasDaLinha } from "./ocorrencias-catalogo.service.ts";
 import * as repo from "./ocorrencias.repository.ts";
+import { valorDoParametro } from "./parametros.service.ts";
 
 // DES - Ocorrências no servidor (DP bloco 08a, 0050). Ler é de quem vê pessoas (a ficha do colaborador e as avaliações mostram as
 // ocorrências); gravar e cancelar, de quem edita pessoas. Dados médicos (clínica, CID, médico, CRM) só cifrados e só para quem edita
@@ -74,6 +75,10 @@ function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chave
     entradaPrevista: horaCurta(l.entradaPrevista),
     excecaoGrave: l.excecaoGrave,
     excecaoJustificativa: l.excecaoJustificativa,
+    atestadoCienciaEm: dataHoraCurta(l.atestadoCienciaEm),
+    atestadoCienciaCanal: l.atestadoCienciaCanal as O.Aviso.Canal | null,
+    atestadoPrazoEm: dataHoraCurta(l.atestadoPrazoEm),
+    atestadoEntregueEm: dataHoraCurta(l.atestadoEntregueEm),
     temDadosMedicos: !!l.dadosMedicosCifrados,
     ...(chaves
       ? { dadosMedicos: l.dadosMedicosCifrados ? (JSON.parse(decifrar(chaves, l.dadosMedicosCifrados, CTX_MEDICO)) as O.DadosMedicos) : null }
@@ -143,6 +148,10 @@ type Auditavel = Pick<
   | "avisoCanal"
   | "entradaPrevista"
   | "excecaoGrave"
+  | "atestadoCienciaEm"
+  | "atestadoCienciaCanal"
+  | "atestadoPrazoEm"
+  | "atestadoEntregueEm"
 >;
 const auditado = (o: Auditavel) => ({
   colaboradorId: o.colaboradorId,
@@ -157,7 +166,11 @@ const auditado = (o: Auditavel) => ({
   avisoEm: dataHoraCurta(o.avisoEm),
   avisoCanal: o.avisoCanal,
   entradaPrevista: horaCurta(o.entradaPrevista),
-  excecaoGrave: o.excecaoGrave
+  excecaoGrave: o.excecaoGrave,
+  atestadoCienciaEm: dataHoraCurta(o.atestadoCienciaEm),
+  atestadoCienciaCanal: o.atestadoCienciaCanal,
+  atestadoPrazoEm: dataHoraCurta(o.atestadoPrazoEm),
+  atestadoEntregueEm: dataHoraCurta(o.atestadoEntregueEm)
 });
 
 async function anotarSituacao(tx: TransacaoBanco, empresaId: string, id: string, ordem: number, de: string | null, para: string, perfil: PerfilSessao) {
@@ -215,7 +228,23 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       excecaoJustificativa: !excecao ? null : veioAviso ? (envio.excecaoJustificativa ?? null) : (antes?.excecaoJustificativa ?? null)
     };
     erros.push(...O.Aviso.errosDoAviso({ tipo: envio.tipo, comunicado: envio.comunicado, ...aviso }));
+    // 09b: atestado pendente. Tela de antes (sem os campos) mantém o gravado.
+    // Tela de antes trocando a falta por outro tipo: o atestado sai junto (como a tela nova faz), em vez de travar o salvar.
+    const veioAtestado = envio.atestadoCienciaEm !== undefined || !O.Aviso.temAviso(envio.tipo);
+    const atestado = {
+      atestadoCienciaEm: veioAtestado ? (envio.atestadoCienciaEm ?? null) : dataHoraCurta(antes?.atestadoCienciaEm ?? null),
+      atestadoCienciaCanal: veioAtestado ? (envio.atestadoCienciaCanal ?? null) : (antes?.atestadoCienciaCanal ?? null),
+      atestadoEntregueEm: veioAtestado ? (envio.atestadoEntregueEm ?? null) : dataHoraCurta(antes?.atestadoEntregueEm ?? null)
+    };
+    erros.push(...O.Aviso.errosDoAtestado({ tipo: envio.tipo, data: envio.data, ...atestado }));
     if (erros.length) throw invalida(erros);
+    // O prazo é do servidor: o da ciência já gravada continua; ciência nova ou mudada → parâmetro vigente no dia da ciência.
+    const ciencia = atestado.atestadoCienciaEm;
+    const atestadoPrazoEm = !ciencia
+      ? null
+      : antes?.atestadoPrazoEm && dataHoraCurta(antes.atestadoCienciaEm) === ciencia
+        ? dataHoraCurta(antes.atestadoPrazoEm)
+        : O.Aviso.prazoDoAtestado(ciencia, await valorDoParametro(empresaId, O.Aviso.PARAMETRO_ATESTADO_PRAZO, ciencia.slice(0, 10)));
     const campos: repo.CamposOcorrencia = {
       colaboradorId: envio.colaboradorId,
       tipo: envio.tipo,
@@ -233,6 +262,8 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       observacao: envio.observacao,
       dadosMedicosCifrados: cifrados,
       ...aviso,
+      ...atestado,
+      atestadoPrazoEm,
       atualizadoPor: perfil.usuarioId
     };
     const novoId = id ?? randomUUID();

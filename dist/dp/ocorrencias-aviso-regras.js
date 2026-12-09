@@ -31,19 +31,26 @@ var regras = (() => {
     CANAIS: () => CANAIS,
     CANAL_ROTULO: () => CANAL_ROTULO,
     JUSTIFICATIVA_MAX: () => JUSTIFICATIVA_MAX,
+    PARAMETRO_ATESTADO_PRAZO: () => PARAMETRO_ATESTADO_PRAZO,
     PARAMETRO_AVISO_FALTA: () => PARAMETRO_AVISO_FALTA,
+    ROTULO_ATESTADO: () => ROTULO_ATESTADO,
     TIPOS_COM_AVISO: () => TIPOS_COM_AVISO,
     dataHoraValida: () => dataHoraValida,
     duracaoTexto: () => duracaoTexto,
+    errosDoAtestado: () => errosDoAtestado,
     errosDoAviso: () => errosDoAviso,
     horaValida: () => horaValida,
     limiteDoAviso: () => limiteDoAviso,
     motivoDaMedida: () => motivoDaMedida,
+    prazoDoAtestado: () => prazoDoAtestado,
     quandoTexto: () => quandoTexto,
+    situacaoDoAtestado: () => situacaoDoAtestado,
     situacaoDoAviso: () => situacaoDoAviso,
     temAviso: () => temAviso,
     textoDaConfirmacao: () => textoDaConfirmacao,
-    textoDoAviso: () => textoDoAviso
+    textoDoAtestado: () => textoDoAtestado,
+    textoDoAviso: () => textoDoAviso,
+    textoDoLembrete: () => textoDoLembrete
   });
   var TIPOS_COM_AVISO = ["falta_injustificada", "falta_justificada"];
   var CANAIS = ["whatsapp", "ligacao", "pessoalmente", "outro"];
@@ -117,6 +124,49 @@ var regras = (() => {
   }
   var textoDaConfirmacao = (data, avisoEm) => `Olá! Recebemos seu aviso de ausência para o dia ${diaMes(data)}, enviado em ${quandoTexto(avisoEm)}. Registro feito pelo DP.`;
   var motivoDaMedida = (data) => `Falta de ${diaMes(data)}/${data.slice(0, 4)} sem aviso no prazo da empresa.`;
+  var PARAMETRO_ATESTADO_PRAZO = "atestado_prazo_h";
+  function errosDoAtestado(v) {
+    const algum = v.atestadoCienciaEm !== null || v.atestadoCienciaCanal !== null || v.atestadoEntregueEm !== null;
+    if (algum && !temAviso(v.tipo)) return ["Atestado pendente só na falta (justificada ou injustificada)."];
+    const erros = [];
+    if (v.atestadoCienciaEm === null !== (v.atestadoCienciaCanal === null)) {
+      erros.push("Informe quando a pessoa foi avisada do prazo do atestado e por onde (os dois juntos).");
+    }
+    if (v.atestadoCienciaEm !== null && !dataHoraValida(v.atestadoCienciaEm)) erros.push("Data e hora da ciência do prazo inválidas.");
+    else if (v.atestadoCienciaEm !== null && v.data && v.atestadoCienciaEm.slice(0, 10) < v.data) {
+      erros.push("A ciência do prazo do atestado não pode ser antes do dia da falta.");
+    }
+    if (v.atestadoCienciaCanal !== null && !CANAIS.includes(v.atestadoCienciaCanal)) {
+      erros.push("Canal da ciência fora da lista.");
+    }
+    if (v.atestadoEntregueEm !== null && v.atestadoCienciaEm === null) erros.push("Registre a ciência do prazo antes da entrega do atestado.");
+    if (v.atestadoEntregueEm !== null && !dataHoraValida(v.atestadoEntregueEm)) erros.push("Data e hora da entrega do atestado inválidas.");
+    else if (v.atestadoEntregueEm !== null && v.atestadoCienciaEm !== null && v.atestadoEntregueEm < v.atestadoCienciaEm) {
+      erros.push("A entrega do atestado não pode ser antes da ciência do prazo.");
+    }
+    return erros;
+  }
+  var prazoDoAtestado = (cienciaEm, horas) => deMinutos(emMinutos(cienciaEm.slice(0, 10), cienciaEm.slice(11, 16)) + horas * 60);
+  function situacaoDoAtestado(v, agora) {
+    if (!v.atestadoPrazoEm) return null;
+    if (v.atestadoEntregueEm) return v.atestadoEntregueEm <= v.atestadoPrazoEm ? "entregue_no_prazo" : "entregue_fora";
+    return agora <= v.atestadoPrazoEm ? "pendente" : "vencido";
+  }
+  function textoDoAtestado(estado, prazo) {
+    if (estado === "pendente") return `Atestado pendente: prazo até ${quandoTexto(prazo)}.`;
+    if (estado === "vencido") {
+      return `Prazo do atestado vencido em ${quandoTexto(prazo)} sem entrega: a falta segue sem justificativa (só sugere; a decisão é do DP).`;
+    }
+    if (estado === "entregue_no_prazo") return `Atestado entregue no prazo (até ${quandoTexto(prazo)}).`;
+    return `Atestado entregue fora do prazo (era até ${quandoTexto(prazo)}): a decisão de aceitar é do DP.`;
+  }
+  var ROTULO_ATESTADO = {
+    pendente: "atestado pendente",
+    vencido: "atestado vencido",
+    entregue_no_prazo: "atestado entregue",
+    entregue_fora: "atestado entregue fora do prazo"
+  };
+  var textoDoLembrete = (data, prazo) => `Olá! Lembrete do DP: o prazo para entregar o atestado referente a ${diaMes(data)} vai até ${quandoTexto(prazo)}.`;
   return __toCommonJS(ocorrencias_aviso_exports);
 })();
   if (typeof module !== 'undefined' && module.exports) module.exports = regras;

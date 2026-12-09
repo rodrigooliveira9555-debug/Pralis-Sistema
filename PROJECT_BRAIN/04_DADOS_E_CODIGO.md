@@ -881,6 +881,27 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
+## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
+SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem
+pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` (apaga o que foi lançado: exportar antes). Fontes: bloco 09
+("pendências com prazo") e D-06 (prazo de atestado: o Rodrigo define; nasce como parâmetro com vigência e não trava o código).
+- **Sem tela nova:** na FALTA, "Vai entregar atestado?" Sim → Ciência do prazo em (data e hora em que a pessoa foi avisada), Por onde foi
+  avisada e, depois, Atestado entregue em. Hora local da loja, sem fuso. Módulo à parte: `dist/dp/ocorrencias-atestado.js`.
+- **Prazo é do servidor:** ciência + "Prazo para entregar atestado" (`atestado_prazo_h`, grupo Aviso de ausência dos Parâmetros do DP,
+  **48 h** até o Rodrigo responder a D-06, de 1 a 168 h), com o valor vigente no dia da ciência. Gravado em `atestado_prazo_em`: mudar o
+  parâmetro depois não muda prazo já informado; mudar a ciência recalcula. O catálogo devolve o valor de hoje em `atestadoPrazoH` (prévia
+  da tela).
+- **Situação (só avisa):** pendente, vencido ("a falta segue sem justificativa; a decisão é do DP"), entregue no prazo ou fora do prazo.
+  Nada muda sozinho (a falta não troca de tipo).
+- **Lista:** o topo conta "N atestados pendentes, N com prazo vencido" (ocorrências ativas) e a coluna Documento mostra "atestado
+  pendente/vencido/entregue".
+- **Lembrar pelo WhatsApp:** link wa.me com texto neutro ("o prazo para entregar o atestado referente a DD/MM vai até …"), no formulário e
+  nos detalhes, por quem edita pessoas.
+- **Fica para depois:** prazo de justificar pendência de ponto (bloco 10, com o ponto importado); receber a foto do atestado pelo canal
+  (só com a API oficial do WhatsApp, D-05).
+- Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts`. Testes: `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`,
+  `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs` (2d).
+
 ## Ocorrências: aviso de ausência da falta (09/12/2026, DP bloco 09a)
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0055"; o número virou **0057** porque 0055 e 0056 já eram de outras PRs, SQL igual). Só
 acrescenta 5 colunas e 6 CHECKs em `ocorrencias`; registros antigos ficam sem aviso. Rollback em `servidor/db/rollback/0057_dp_ocorrencias_aviso.sql`
@@ -899,8 +920,8 @@ ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atíp
   categoria, escada e gravação ficam com o DP. Nada é lançado sozinho.
 - **Confirmar pelo WhatsApp:** link wa.me (`CicluzGP.openWhatsApp`) para o WhatsApp do cadastro, texto neutro sem motivo nem saúde.
 - A lista mostra "SIM · fora do prazo" / "SIM · no prazo" na coluna "Foi comunicado?".
-- **Fica para depois:** atraso (bloco 10, depende da batida); entrada prevista puxada da escala da pessoa (hoje é digitada); pendências com
-  prazo e ciência (09b).
+- **Fica para depois:** atraso (bloco 10, depende da batida); entrada prevista puxada da escala da pessoa (hoje é digitada). Pendência de atestado
+  com prazo e ciência: 09b, acima.
 - Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts` (site: `dist/dp/ocorrencias-aviso-regras.js`, gerado). Testes:
   `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`, `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs`.
 
