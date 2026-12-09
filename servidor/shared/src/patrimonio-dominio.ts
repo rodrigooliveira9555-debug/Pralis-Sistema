@@ -56,7 +56,7 @@ export interface Financeiro {
 export interface Contabil { [chave: string]: unknown; metodo?: unknown; valorResidual?: unknown; valorContabil?: unknown; vidaUtilMeses?: unknown; inicioDepreciacao?: unknown }
 export interface Vigencia { [chave: string]: unknown; possui?: unknown; inicio?: string; fim?: string; valorSegurado?: unknown }
 export interface ManutencaoPlano { [chave: string]: unknown; tipo?: unknown; custoEstimado?: unknown }
-export interface Revisao { [chave: string]: unknown; ultima?: string; proxima?: string }
+export interface Revisao { [chave: string]: unknown; ultima?: string; proxima?: string; intervaloMeses?: unknown }
 export interface Inspecao { [chave: string]: unknown; resultado?: unknown; ultima?: string; proxima?: string }
 
 /** Bem como está salvo (ou como a tela montou): todos os campos opcionais e de forma livre. */
@@ -72,6 +72,7 @@ export interface Bem {
   baixa?: Baixa | null; localizacao?: Localizacao | null; responsavel?: ResponsavelAtribuido | null;
   financeiro?: Financeiro | null; contabil?: Contabil | null; garantia?: Vigencia | null; seguro?: Vigencia | null;
   manutencao?: ManutencaoPlano | null; revisao?: Revisao | null; inspecao?: Inspecao | null;
+  ativo?: unknown; consumoHora?: unknown; medidas?: { largura?: unknown; comprimento?: unknown } | null; audio?: { id?: unknown; type?: unknown; size?: unknown; seconds?: unknown } | null;
 }
 /** Bem depois de `normalizar`: as listas existem e os textos estão aparados. */
 export interface BemNormalizado extends Bem {
@@ -564,6 +565,144 @@ export function validar(b: BemNormalizado, { bens = [], cnpjValid = () => true, 
     return '';
   };
   return [etapa1(), etapa2(), etapa3(), etapa4(), etapa5(), etapa6()];
+}
+
+/* ---------- Manutenção: próxima data e aviso (antes em dist/producao/dominio.js, que agora usa estes) ---------- */
+/** Dias de antecedência do aviso "próxima" na lista de bens (provisório, a confirmar com o Rodrigo: P-25). */
+export const AVISO_MANUTENCAO_DIAS = 30;
+const doisDigitos = (n: number): string => String(n).padStart(2, '0');
+/**
+ * Próxima data = última feita + N meses (decisão do Rodrigo, 15/11/2026). Mês sem o dia
+ * (31/01 + 1 mês) cai no último dia do mês. Sem última data ou sem intervalo, devolve ''.
+ */
+export function proximaData(ultimaIso: unknown, meses: unknown): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof ultimaIso === 'string' ? ultimaIso : '');
+  const n = Number(meses);
+  if (!m || !Number.isInteger(n) || n < 1) return '';
+  const total = Number(m[1]) * 12 + (Number(m[2]) - 1) + n;
+  const ano = Math.floor(total / 12);
+  const mes = total % 12;
+  const ultimoDia = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+  return ano + '-' + doisDigitos(mes + 1) + '-' + doisDigitos(Math.min(Number(m[3]), ultimoDia));
+}
+/** 'vencida' (antes de hoje), 'proxima' (de hoje até o aviso) ou '' para a data ISO de uma manutenção. */
+export function situacaoManutencao(iso: unknown, hojeIso: unknown, dias = AVISO_MANUTENCAO_DIAS): '' | 'vencida' | 'proxima' {
+  if (!iso || !hojeIso) return '';
+  const data = String(iso);
+  const hoje = String(hojeIso);
+  if (data < hoje) return 'vencida';
+  const limite = new Date(hoje + 'T12:00:00Z');
+  limite.setUTCDate(limite.getUTCDate() + dias);
+  return data <= limite.toISOString().slice(0, 10) ? 'proxima' : '';
+}
+
+/* ---------- Gravar o bem (antes só em dist/producao/servico.js: prepararBem e validarBem) ---------- */
+/**
+ * Todas as categorias aceitas no bem: as cinco do cadastro (18/11/2026), as 4 decididas pelo Rodrigo [06:50] e as antigas do
+ * patrimônio completo (17/11/2026). As antigas ficam para o que já foi cadastrado; o seletor só oferece as cinco.
+ */
+export const CATEGORIAS_TODAS: Opcao[] = [...CATEGORIAS_PATRIMONIO, ['utensilio', 'Utensílio'], ['maquina', 'Máquina'], ['equipamento', 'Equipamento'], ['mobiliario', 'Mobiliário'], ...CATEGORIAS_NOVAS];
+
+const numeroOuNulo = (v: unknown): number | null => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
+const intervaloOuNulo = (v: unknown): number | null => (txt(v) === '' ? null : Number(v));
+const intervaloValido = (n: unknown): boolean => n == null || (Number.isInteger(n) && (n as number) >= 1);
+/** Data ISO de verdade (a conferência das peças e da revisão: o dia precisa existir). */
+const dataIsoValida = (iso: unknown): boolean => typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso + 'T12:00:00'));
+const maior = (v: unknown, n: number): boolean => (v as number) > n;
+/** Linha de peça como a tela manda (qualquer forma). */
+interface PecaEntrada {
+  id?: unknown; nome?: unknown; marca?: unknown; modelo?: unknown; fornecedorId?: unknown; grupoDespesaId?: unknown; subgrupoDespesaId?: unknown;
+  valor?: unknown; foto?: unknown; ultimaTroca?: unknown; intervaloMeses?: unknown; proximaTroca?: unknown; codigo?: unknown; tipo?: unknown;
+  serie?: unknown; quantidade?: unknown; unidade?: unknown; situacao?: unknown; obs?: unknown; substituidaPor?: unknown;
+}
+const naoNegativo = (v: unknown): boolean => (v as number) >= 0;
+
+/**
+ * Deixa o bem no formato salvo. Peças: [{ id, nome, marca, modelo, fornecedorId, grupoDespesaId, subgrupoDespesaId, valor, foto, ultimaTroca,
+ * intervaloMeses, proximaTroca, ... }] (valor em reais com 2 casas; foto reduzida em data URL); revisão periódica: { ultima, intervaloMeses,
+ * proxima } ou null. Com a última data e o intervalo, a próxima é sempre última + N meses; sem um dos dois, vale a próxima digitada. Áudio:
+ * referência { id, type, size, seconds } do arquivo guardado no aparelho, ou null. Linha de peça toda em branco é descartada. O nome do bem e
+ * o da peça ficam em MAIÚSCULAS. A situação "ativo" (usada pela Produção, Organograma e Avaliações) acompanha a situação patrimonial.
+ * novoId: cria o id das peças novas.
+ */
+export function prepararBem(entrada: Bem, novoId: (prefixo: string) => string): BemNormalizado {
+  const b: Bem = { ...entrada, nome: txt(entrada.nome).toLocaleUpperCase('pt-BR') };
+  if (b.energia === 'nenhuma' || !b.energia) { b.energia = 'nenhuma'; b.consumoHora = null; b.consumoGas = null; b.potenciaW = null; }
+  if (b.energia === 'solar') b.consumoHora = null; // sem cálculo de geração nem de consumo solar
+  b.pecas = (Array.isArray(entrada.pecas) ? (entrada.pecas as PecaEntrada[]) : [])
+    .map((p) => {
+      const ultimaTroca = txt(p.ultimaTroca);
+      const intervaloMeses = intervaloOuNulo(p.intervaloMeses);
+      const valor = numeroOuNulo(p.valor);
+      return {
+        id: p.id || novoId('peca'), nome: txt(p.nome).toLocaleUpperCase('pt-BR'), marca: txt(p.marca), modelo: txt(p.modelo),
+        fornecedorId: txt(p.fornecedorId), grupoDespesaId: txt(p.grupoDespesaId), subgrupoDespesaId: txt(p.subgrupoDespesaId),
+        valor: valor == null ? null : r2(valor), foto: p.foto || null,
+        ultimaTroca, intervaloMeses, proximaTroca: proximaData(ultimaTroca, intervaloMeses) || txt(p.proximaTroca),
+        codigo: p.codigo, tipo: p.tipo, serie: p.serie, quantidade: p.quantidade, unidade: p.unidade, situacao: p.situacao, obs: p.obs, substituidaPor: p.substituidaPor,
+      };
+    })
+    .filter((p) => p.nome || p.marca || p.modelo || p.fornecedorId || p.grupoDespesaId || p.valor != null || p.foto || p.ultimaTroca || p.intervaloMeses != null || p.proximaTroca);
+  const rv: Revisao = entrada.revisao || {};
+  const ultima = txt(rv.ultima);
+  const meses = intervaloOuNulo(rv.intervaloMeses);
+  const proxima = proximaData(ultima, meses) || txt(rv.proxima);
+  b.revisao = ultima || meses != null || proxima ? { ultima, intervaloMeses: meses, proxima } : null;
+  const audio = entrada.audio;
+  b.audio = audio && audio.id ? { id: audio.id, type: audio.type || '', size: audio.size || 0, seconds: audio.seconds || 0 } : null;
+  const n = normalizar(b);
+  if (n.situacaoPatrimonial) n.ativo = !['inativo', 'baixado'].includes(String(n.situacaoPatrimonial));
+  return n;
+}
+
+/** Chave do nome da máquina: maiúscula, minúscula e espaços não contam (P-64 E2, 29/11/2026, Rodrigo). */
+export const chaveMaquina = (v: unknown): string => txt(v).replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
+/** Dois bens não podem ter o mesmo nome de máquina: a venda não saberia de qual equipamento é. Mensagem ou ''. */
+export function maquinaRepetida(bens: readonly Bem[], id: unknown, nome: unknown): string {
+  const k = chaveMaquina(nome);
+  if (!k) return '';
+  const outro = bens.find((x) => x.id !== id && chaveMaquina(x.nomeMaquina) === k);
+  return outro ? 'O nome da máquina ' + txt(nome) + ' já está no bem "' + txt(outro.nome) + '". Cada máquina tem um nome só.' : '';
+}
+
+/** Opções da conferência do bem inteiro (a tela e o servidor chamam com as mesmas). */
+export interface OpcoesBem {
+  /** false: Cadastro Simples (a categoria é opcional; se vier preenchida, tem de ser válida). */
+  categoriaObrigatoria?: boolean;
+  /** Bloco 1 do cadastro (P-65): grupo, tipo, plaqueta, descrição, conservação e situação. */
+  dadosObrigatorios?: boolean;
+}
+/**
+ * O que impede salvar o bem já preparado (prepararBem), ou ''. Primeiro as regras de gravação (nome, categoria, valores, plaqueta e nome da
+ * máquina únicos, peças e revisão); depois as das seis etapas do cadastro (validar), a primeira que falhar.
+ */
+export function validarBem(b: BemNormalizado, ctx: Omit<ContextoValidacao, 'categoriaObrigatoria' | 'dadosObrigatorios'> & OpcoesBem = {}): string {
+  const bens = ctx.bens ?? [];
+  if (!txt(b.nome)) return 'Informe o nome do bem.';
+  if (b.categoria ? !CATEGORIAS_TODAS.some((c) => c[0] === b.categoria) : ctx.categoriaObrigatoria !== false) return 'Escolha a categoria.';
+  if (b.valor != null && !naoNegativo(b.valor)) return 'O valor não pode ser negativo.';
+  const medidas = b.medidas;
+  if (medidas && (!maior(medidas.largura, 0) || !maior(medidas.comprimento, 0))) return 'Preencha largura e comprimento, ou deixe os dois em branco.';
+  if (b.consumoHora != null && !maior(b.consumoHora, 0)) return 'O consumo por hora deve ser maior que zero (ou deixe em branco).';
+  const np = txt(b.numeroPatrimonio);
+  if (np && bens.some((x) => x.id !== b.id && txt(x.numeroPatrimonio) === np)) return 'Já existe um bem com o número de patrimônio ' + np + '.';
+  const nm = maquinaRepetida(bens, b.id, b.nomeMaquina);
+  if (nm) return nm;
+  for (const p of b.pecas as PecaEntrada[]) {
+    const nome = txt(p.nome);
+    if (!p.nome) return 'Informe o nome da peça (ou remova a linha).';
+    if ([p.ultimaTroca, p.proximaTroca].some((d) => d && !dataIsoValida(d))) return 'Data inválida na peça ' + nome + '.';
+    if (!intervaloValido(p.intervaloMeses)) return 'Na peça ' + nome + ', "A cada (meses)" deve ser um número inteiro a partir de 1.';
+    if (p.valor != null && !naoNegativo(p.valor)) return 'Na peça ' + nome + ', o valor não pode ser negativo.';
+    if (p.foto && !/^data:image\/(jpeg|png|webp);base64,/.test(String(p.foto))) return 'Na peça ' + nome + ', a imagem não é válida.';
+    if (p.subgrupoDespesaId && !p.grupoDespesaId) return 'Na peça ' + nome + ', escolha o grupo de despesas.';
+  }
+  const rv = b.revisao;
+  if (rv) {
+    if ([rv.ultima, rv.proxima].some((d) => d && !dataIsoValida(d))) return 'Data da revisão inválida.';
+    if (!intervaloValido(rv.intervaloMeses)) return 'Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.';
+  }
+  return validar(b, { ...ctx, categoriaObrigatoria: ctx.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(ctx.dadosObrigatorios) }).find(Boolean) || '';
 }
 
 /* ---------- Histórico de alterações ---------- */

@@ -28,9 +28,11 @@ var regras = (() => {
   // servidor/shared/src/patrimonio-dominio.ts
   var patrimonio_dominio_exports = {};
   __export(patrimonio_dominio_exports, {
+    AVISO_MANUTENCAO_DIAS: () => AVISO_MANUTENCAO_DIAS,
     CATEGORIAS_NOVAS: () => CATEGORIAS_NOVAS,
     CATEGORIAS_PATRIMONIO: () => CATEGORIAS_PATRIMONIO,
     CATEGORIAS_PRODUCAO: () => CATEGORIAS_PRODUCAO,
+    CATEGORIAS_TODAS: () => CATEGORIAS_TODAS,
     CATEGORIAS_UTENSILIO: () => CATEGORIAS_UTENSILIO,
     CONSERVACAO: () => CONSERVACAO,
     LIMITES: () => LIMITES,
@@ -64,21 +66,27 @@ var regras = (() => {
     UNIDADES_PESO: () => UNIDADES_PESO,
     VOLTAGENS: () => VOLTAGENS,
     camposTecnicos: () => camposTecnicos,
+    chaveMaquina: () => chaveMaquina,
     ciclosDoBem: () => ciclosDoBem,
     criaCiclo: () => criaCiclo,
     dataValida: () => dataValida,
     fatorUtensilio: () => fatorUtensilio,
+    maquinaRepetida: () => maquinaRepetida,
     maximoNoUtensilio: () => maximoNoUtensilio,
     mudancas: () => mudancas,
     normalizar: () => normalizar,
     normalizarCiclo: () => normalizarCiclo,
     prazoRestante: () => prazoRestante,
+    prepararBem: () => prepararBem,
+    proximaData: () => proximaData,
     proximoNumero: () => proximoNumero,
     r2: () => r2,
+    situacaoManutencao: () => situacaoManutencao,
     textoCiclo: () => textoCiclo,
     totaisComponentes: () => totaisComponentes,
     totalPeca: () => totalPeca,
     validar: () => validar,
+    validarBem: () => validarBem,
     validarCiclo: () => validarCiclo,
     validarEquivalencias: () => validarEquivalencias,
     valorDoConjunto: () => valorDoConjunto,
@@ -262,12 +270,12 @@ var regras = (() => {
   }
   function proximoNumero(bens, prefixo = "PAT-") {
     const usados = new Set((bens || []).map((b) => txt(b.numeroPatrimonio)));
-    let maior = 0;
+    let maior2 = 0;
     (bens || []).forEach((b) => {
       const m = new RegExp("^" + prefixo + "(\\d+)$").exec(txt(b.numeroPatrimonio));
-      if (m) maior = Math.max(maior, Number(m[1]));
+      if (m) maior2 = Math.max(maior2, Number(m[1]));
     });
-    let n = maior + 1;
+    let n = maior2 + 1;
     let s = prefixo + String(n).padStart(6, "0");
     while (usados.has(s)) {
       n++;
@@ -611,6 +619,116 @@ var regras = (() => {
       return "";
     };
     return [etapa1(), etapa2(), etapa3(), etapa4(), etapa5(), etapa6()];
+  }
+  var AVISO_MANUTENCAO_DIAS = 30;
+  var doisDigitos = (n) => String(n).padStart(2, "0");
+  function proximaData(ultimaIso, meses) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof ultimaIso === "string" ? ultimaIso : "");
+    const n = Number(meses);
+    if (!m || !Number.isInteger(n) || n < 1) return "";
+    const total = Number(m[1]) * 12 + (Number(m[2]) - 1) + n;
+    const ano = Math.floor(total / 12);
+    const mes = total % 12;
+    const ultimoDia = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+    return ano + "-" + doisDigitos(mes + 1) + "-" + doisDigitos(Math.min(Number(m[3]), ultimoDia));
+  }
+  function situacaoManutencao(iso, hojeIso, dias = AVISO_MANUTENCAO_DIAS) {
+    if (!iso || !hojeIso) return "";
+    const data = String(iso);
+    const hoje = String(hojeIso);
+    if (data < hoje) return "vencida";
+    const limite = /* @__PURE__ */ new Date(hoje + "T12:00:00Z");
+    limite.setUTCDate(limite.getUTCDate() + dias);
+    return data <= limite.toISOString().slice(0, 10) ? "proxima" : "";
+  }
+  var CATEGORIAS_TODAS = [...CATEGORIAS_PATRIMONIO, ["utensilio", "Utensílio"], ["maquina", "Máquina"], ["equipamento", "Equipamento"], ["mobiliario", "Mobiliário"], ...CATEGORIAS_NOVAS];
+  var numeroOuNulo = (v) => v === "" || v == null || Number.isNaN(Number(v)) ? null : Number(v);
+  var intervaloOuNulo = (v) => txt(v) === "" ? null : Number(v);
+  var intervaloValido = (n) => n == null || Number.isInteger(n) && n >= 1;
+  var dataIsoValida = (iso) => typeof iso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso + "T12:00:00"));
+  var maior = (v, n) => v > n;
+  var naoNegativo = (v) => v >= 0;
+  function prepararBem(entrada, novoId) {
+    const b = { ...entrada, nome: txt(entrada.nome).toLocaleUpperCase("pt-BR") };
+    if (b.energia === "nenhuma" || !b.energia) {
+      b.energia = "nenhuma";
+      b.consumoHora = null;
+      b.consumoGas = null;
+      b.potenciaW = null;
+    }
+    if (b.energia === "solar") b.consumoHora = null;
+    b.pecas = (Array.isArray(entrada.pecas) ? entrada.pecas : []).map((p) => {
+      const ultimaTroca = txt(p.ultimaTroca);
+      const intervaloMeses = intervaloOuNulo(p.intervaloMeses);
+      const valor = numeroOuNulo(p.valor);
+      return {
+        id: p.id || novoId("peca"),
+        nome: txt(p.nome).toLocaleUpperCase("pt-BR"),
+        marca: txt(p.marca),
+        modelo: txt(p.modelo),
+        fornecedorId: txt(p.fornecedorId),
+        grupoDespesaId: txt(p.grupoDespesaId),
+        subgrupoDespesaId: txt(p.subgrupoDespesaId),
+        valor: valor == null ? null : r2(valor),
+        foto: p.foto || null,
+        ultimaTroca,
+        intervaloMeses,
+        proximaTroca: proximaData(ultimaTroca, intervaloMeses) || txt(p.proximaTroca),
+        codigo: p.codigo,
+        tipo: p.tipo,
+        serie: p.serie,
+        quantidade: p.quantidade,
+        unidade: p.unidade,
+        situacao: p.situacao,
+        obs: p.obs,
+        substituidaPor: p.substituidaPor
+      };
+    }).filter((p) => p.nome || p.marca || p.modelo || p.fornecedorId || p.grupoDespesaId || p.valor != null || p.foto || p.ultimaTroca || p.intervaloMeses != null || p.proximaTroca);
+    const rv = entrada.revisao || {};
+    const ultima = txt(rv.ultima);
+    const meses = intervaloOuNulo(rv.intervaloMeses);
+    const proxima = proximaData(ultima, meses) || txt(rv.proxima);
+    b.revisao = ultima || meses != null || proxima ? { ultima, intervaloMeses: meses, proxima } : null;
+    const audio = entrada.audio;
+    b.audio = audio && audio.id ? { id: audio.id, type: audio.type || "", size: audio.size || 0, seconds: audio.seconds || 0 } : null;
+    const n = normalizar(b);
+    if (n.situacaoPatrimonial) n.ativo = !["inativo", "baixado"].includes(String(n.situacaoPatrimonial));
+    return n;
+  }
+  var chaveMaquina = (v) => txt(v).replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
+  function maquinaRepetida(bens, id, nome) {
+    const k = chaveMaquina(nome);
+    if (!k) return "";
+    const outro = bens.find((x) => x.id !== id && chaveMaquina(x.nomeMaquina) === k);
+    return outro ? "O nome da máquina " + txt(nome) + ' já está no bem "' + txt(outro.nome) + '". Cada máquina tem um nome só.' : "";
+  }
+  function validarBem(b, ctx = {}) {
+    const bens = ctx.bens ?? [];
+    if (!txt(b.nome)) return "Informe o nome do bem.";
+    if (b.categoria ? !CATEGORIAS_TODAS.some((c) => c[0] === b.categoria) : ctx.categoriaObrigatoria !== false) return "Escolha a categoria.";
+    if (b.valor != null && !naoNegativo(b.valor)) return "O valor não pode ser negativo.";
+    const medidas = b.medidas;
+    if (medidas && (!maior(medidas.largura, 0) || !maior(medidas.comprimento, 0))) return "Preencha largura e comprimento, ou deixe os dois em branco.";
+    if (b.consumoHora != null && !maior(b.consumoHora, 0)) return "O consumo por hora deve ser maior que zero (ou deixe em branco).";
+    const np = txt(b.numeroPatrimonio);
+    if (np && bens.some((x) => x.id !== b.id && txt(x.numeroPatrimonio) === np)) return "Já existe um bem com o número de patrimônio " + np + ".";
+    const nm = maquinaRepetida(bens, b.id, b.nomeMaquina);
+    if (nm) return nm;
+    for (const p of b.pecas) {
+      const nome = txt(p.nome);
+      if (!p.nome) return "Informe o nome da peça (ou remova a linha).";
+      if ([p.ultimaTroca, p.proximaTroca].some((d) => d && !dataIsoValida(d))) return "Data inválida na peça " + nome + ".";
+      if (!intervaloValido(p.intervaloMeses)) return "Na peça " + nome + ', "A cada (meses)" deve ser um número inteiro a partir de 1.';
+      if (p.valor != null && !naoNegativo(p.valor)) return "Na peça " + nome + ", o valor não pode ser negativo.";
+      if (p.foto && !/^data:image\/(jpeg|png|webp);base64,/.test(String(p.foto))) return "Na peça " + nome + ", a imagem não é válida.";
+      if (p.subgrupoDespesaId && !p.grupoDespesaId) return "Na peça " + nome + ", escolha o grupo de despesas.";
+    }
+    const rv = b.revisao;
+    if (rv) {
+      if ([rv.ultima, rv.proxima].some((d) => d && !dataIsoValida(d))) return "Data da revisão inválida.";
+      if (!intervaloValido(rv.intervaloMeses)) return 'Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.';
+    }
+    return validar(b, { ...ctx, categoriaObrigatoria: ctx.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(ctx.dadosObrigatorios) }).find(Boolean) || "";
   }
   var IGNORAR = /* @__PURE__ */ new Set(["historico", "atualizadoEm", "criadoEm", "id", "baixasAnteriores"]);
   function mudancas(antes, depois) {
