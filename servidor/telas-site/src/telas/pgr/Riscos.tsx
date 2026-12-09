@@ -1,5 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { NIVEIS, TIPOS_DE_RISCO, type Nivel, type PgrResposta, type Risco, type TipoDeRisco } from "@cicluz/shared/dp/pgr.ts";
+import {
+  NIVEIS,
+  TIPOS_DE_RISCO,
+  type Nivel,
+  type PgrResposta,
+  type Risco,
+  type TipoDeRisco,
+} from "@cicluz/shared/dp/pgr.ts";
 import { BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
@@ -11,14 +18,26 @@ import * as R from "./regras.ts";
 
 type Cargo = { chave: string; nome: string };
 
-export function Riscos({ ctl, d, cargos, nomes, filtro }: { ctl: ControlePgr; d: PgrResposta; cargos: Cargo[]; nomes: Map<string, string>; filtro: string }) {
+export function Riscos({
+  ctl,
+  d,
+  cargos,
+  nomes,
+  filtro,
+}: {
+  ctl: ControlePgr;
+  d: PgrResposta;
+  cargos: Cargo[];
+  nomes: Map<string, string>;
+  filtro: string;
+}) {
   const linhas = R.linhasDosRiscos(d, nomes, filtro);
   return (
     <section className="uniforms-history pgr-riscos">
       <h3 className="uniforms-heading">Riscos por cargo</h3>
       <p className="profiles-note">
-        Os riscos de cada cargo conforme o PGR, inclusive os psicossociais, com o nível, as medidas de prevenção e o EPI. Os exames do
-        cargo (PCMSO) ficam em DES - Exames Ocupacionais, em Exames por cargo.
+        Os riscos de cada cargo conforme o PGR, inclusive os psicossociais, com o nível, as medidas de prevenção e o
+        EPI. Os exames do cargo (PCMSO) ficam em DES - Exames Ocupacionais, em Exames por cargo.
       </p>
       <div className="form-fields uniforms-selector">
         <label className="uniforms-wide">
@@ -35,14 +54,28 @@ export function Riscos({ ctl, d, cargos, nomes, filtro }: { ctl: ControlePgr; d:
       </div>
       {d.podeEditar ? (
         <div className="actions">
-          <button className="btn" type="button" onClick={() => ctl.mudar({ janela: { tipo: "risco", risco: null, cargo: filtro } })}>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => ctl.mudar({ janela: { tipo: "risco", risco: null, cargo: filtro } })}
+          >
             Novo risco
           </button>
         </div>
       ) : null}
       <div className="uniforms-table-wrap">
         {linhas.length ? (
-          <Tabela cabecalho={["Cargo", "Tipo", "Perigo", "Nível", "Medidas de prevenção", "EPI", ...(d.podeEditar ? ["Ações"] : [])]}>
+          <Tabela
+            cabecalho={[
+              "Cargo",
+              "Tipo",
+              "Perigo",
+              "Nível",
+              "Medidas de prevenção",
+              "EPI",
+              ...(d.podeEditar ? ["Ações"] : []),
+            ]}
+          >
             {linhas.map((l) => (
               <tr key={l.risco.id}>
                 <td>{l.cargo}</td>
@@ -62,13 +95,19 @@ export function Riscos({ ctl, d, cargos, nomes, filtro }: { ctl: ControlePgr; d:
                       rotulo={"Editar o risco " + l.risco.perigo}
                       icone="editar"
                       destaque
-                      onClick={() => ctl.mudar({ janela: { tipo: "risco", risco: l.risco, cargo: l.risco.cargoChave } })}
+                      onClick={() =>
+                        ctl.mudar({ janela: { tipo: "risco", risco: l.risco, cargo: l.risco.cargoChave } })
+                      }
                     />
                     <BotaoIcone
                       rotulo={"Tirar o risco " + l.risco.perigo}
                       icone="lixeira"
                       perigo
-                      onClick={() => ctl.mudar({ janela: { tipo: "excluir", risco: l.risco, descricao: l.risco.perigo + " de " + l.cargo } })}
+                      onClick={() =>
+                        ctl.mudar({
+                          janela: { tipo: "excluir", risco: l.risco, descricao: l.risco.perigo + " de " + l.cargo },
+                        })
+                      }
                     />
                   </td>
                 ) : null}
@@ -76,7 +115,9 @@ export function Riscos({ ctl, d, cargos, nomes, filtro }: { ctl: ControlePgr; d:
             ))}
           </Tabela>
         ) : (
-          <p className="profiles-empty">{filtro ? "Nenhum risco cadastrado para este cargo." : "Nenhum risco cadastrado."}</p>
+          <p className="profiles-empty">
+            {filtro ? "Nenhum risco cadastrado para este cargo." : "Nenhum risco cadastrado."}
+          </p>
         )}
       </div>
     </section>
@@ -84,7 +125,19 @@ export function Riscos({ ctl, d, cargos, nomes, filtro }: { ctl: ControlePgr; d:
 }
 
 /** Janela do risco: cargo, tipo, perigo, nível, componente (só no químico), medidas e EPI. */
-export function JanelaRisco({ ctl, d, cargos, risco, cargo }: { ctl: ControlePgr; d: PgrResposta; cargos: Cargo[]; risco: Risco | null; cargo: string }) {
+export function JanelaRisco({
+  ctl,
+  d,
+  cargos,
+  risco,
+  cargo,
+}: {
+  ctl: ControlePgr;
+  d: PgrResposta;
+  cargos: Cargo[];
+  risco: Risco | null;
+  cargo: string;
+}) {
   const [tipo, setTipo] = useState<TipoDeRisco>(risco?.tipo ?? "fisico");
   const [cargoEscolhido, setCargo] = useState(risco?.cargoChave ?? cargo);
   const [nivel, setNivel] = useState<Nivel>(risco?.nivel ?? "baixo");
@@ -101,7 +154,13 @@ export function JanelaRisco({ ctl, d, cargos, risco, cargo }: { ctl: ControlePgr
     return () => t.removeEventListener("focusout", parar);
   }, [risco]);
   // O cargo que saiu da tela de cargos continua na lista enquanto o risco for dele.
-  const opcoes = cargos.some((c) => c.chave === cargoEscolhido) || !cargoEscolhido ? cargos : [...cargos, { chave: cargoEscolhido, nome: R.nomesDosCargos(cargos, d.cargos).get(cargoEscolhido) ?? cargoEscolhido }];
+  const opcoes =
+    cargos.some((c) => c.chave === cargoEscolhido) || !cargoEscolhido
+      ? cargos
+      : [
+          ...cargos,
+          { chave: cargoEscolhido, nome: R.nomesDosCargos(cargos, d.cargos).get(cargoEscolhido) ?? cargoEscolhido },
+        ];
   const componentes = R.componentesParaEscolher(d.componentes, risco?.componenteId ?? null);
   const salvar = () => {
     if (!cargoEscolhido) return "Escolha o cargo.";
@@ -142,7 +201,13 @@ export function JanelaRisco({ ctl, d, cargos, risco, cargo }: { ctl: ControlePgr
       </label>
       <label>
         Perigo *
-        <input ref={perigo} aria-label="Perigo" type="text" maxLength={200} placeholder="Ex.: calor do forno, pressão por metas" />
+        <input
+          ref={perigo}
+          aria-label="Perigo"
+          type="text"
+          maxLength={200}
+          placeholder="Ex.: calor do forno, pressão por metas"
+        />
       </label>
       <label>
         Nível *
@@ -156,7 +221,11 @@ export function JanelaRisco({ ctl, d, cargos, risco, cargo }: { ctl: ControlePgr
       </label>
       <label hidden={tipo !== "quimico"}>
         Componente químico
-        <select aria-label="Componente químico" value={componente} onChange={(e) => setComponente(e.currentTarget.value)}>
+        <select
+          aria-label="Componente químico"
+          value={componente}
+          onChange={(e) => setComponente(e.currentTarget.value)}
+        >
           <option value="">Nenhum</option>
           {componentes.map((c) => (
             <option key={c.id} value={c.id}>
@@ -191,7 +260,12 @@ export function JanelaRisco({ ctl, d, cargos, risco, cargo }: { ctl: ControlePgr
 /** Confirma tirar o risco do cargo (a auditoria guarda o que era). */
 export function JanelaExcluir({ ctl, risco, descricao }: { ctl: ControlePgr; risco: Risco; descricao: string }) {
   return (
-    <Janela titulo="Tirar o risco" rotuloSalvar="Tirar" salvar={() => ctl.excluirRisco(risco)} aoFechar={() => ctl.mudar({ janela: null })}>
+    <Janela
+      titulo="Tirar o risco"
+      rotuloSalvar="Tirar"
+      salvar={() => ctl.excluirRisco(risco)}
+      aoFechar={() => ctl.mudar({ janela: null })}
+    >
       <p className="uniforms-confirm-text">{"Tirar o risco " + descricao + "? A auditoria guarda o que era."}</p>
     </Janela>
   );

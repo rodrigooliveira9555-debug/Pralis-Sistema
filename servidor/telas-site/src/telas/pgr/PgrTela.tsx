@@ -51,9 +51,15 @@ export function PgrTela({ ctl }: { ctl: ControlePgr }) {
       </p>
       <Riscos ctl={ctl} d={d} cargos={cargos} nomes={nomes} filtro={e.filtro} />
       <Componentes ctl={ctl} d={d} />
-      {j?.tipo === "risco" ? <JanelaRisco key={j.risco?.id ?? "novo"} ctl={ctl} d={d} cargos={cargos} risco={j.risco} cargo={j.cargo} /> : null}
-      {j?.tipo === "componente" ? <JanelaComponente key={j.componente?.id ?? "novo"} ctl={ctl} componente={j.componente} /> : null}
-      {j?.tipo === "excluir" ? <JanelaExcluir key={j.risco.id} ctl={ctl} risco={j.risco} descricao={j.descricao} /> : null}
+      {j?.tipo === "risco" ? (
+        <JanelaRisco key={j.risco?.id ?? "novo"} ctl={ctl} d={d} cargos={cargos} risco={j.risco} cargo={j.cargo} />
+      ) : null}
+      {j?.tipo === "componente" ? (
+        <JanelaComponente key={j.componente?.id ?? "novo"} ctl={ctl} componente={j.componente} />
+      ) : null}
+      {j?.tipo === "excluir" ? (
+        <JanelaExcluir key={j.risco.id} ctl={ctl} risco={j.risco} descricao={j.descricao} />
+      ) : null}
     </>
   );
 }

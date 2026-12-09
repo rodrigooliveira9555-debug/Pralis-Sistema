@@ -50,7 +50,9 @@ export function RiscosPgr({ ctl, r }: { ctl: Controle; r: Vinculo }) {
   return (
     <section className="profiles-section profiles-riscos-pgr">
       <h3>Riscos ocupacionais (PGR)</h3>
-      <p className="profiles-note">Vêm do DES - PGR / Riscos, onde se cadastram os riscos de cada cargo com o nível, as medidas e o EPI.</p>
+      <p className="profiles-note">
+        Vêm do DES - PGR / Riscos, onde se cadastram os riscos de cada cargo com o nível, as medidas e o EPI.
+      </p>
       {!cargoId ? (
         <p className="profiles-note">Escolha um cargo atual para ver os riscos do PGR.</p>
       ) : estado.erro !== undefined ? (
@@ -66,7 +68,9 @@ export function RiscosPgr({ ctl, r }: { ctl: Controle; r: Vinculo }) {
           <p key={l.risco.id} className="profiles-delivery">
             {`${l.tipo}: ${l.risco.perigo} — ${l.nivel}`}
             <small className="profiles-note">
-              {[l.componente, l.risco.medidas && "Medidas: " + l.risco.medidas, l.epi && "EPI: " + l.epi].filter(Boolean).join(" · ")}
+              {[l.componente, l.risco.medidas && "Medidas: " + l.risco.medidas, l.epi && "EPI: " + l.epi]
+                .filter(Boolean)
+                .join(" · ")}
             </small>
           </p>
         ))

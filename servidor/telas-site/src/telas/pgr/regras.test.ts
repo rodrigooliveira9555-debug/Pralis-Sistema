@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Componente, PgrResposta, Risco } from "@cicluz/shared/dp/pgr.ts";
 import * as R from "./regras.ts";
 
-const comp = (id: string, nome: string, restrito: boolean, ativo = true): Componente => ({ id, nome, cas: null, restrito, motivo: restrito ? "NR-15" : "", ativo, versao: 1 });
+const comp = (id: string, nome: string, restrito: boolean, ativo = true): Componente => ({
+  id,
+  nome,
+  cas: null,
+  restrito,
+  motivo: restrito ? "NR-15" : "",
+  ativo,
+  versao: 1,
+});
 const risco = (id: string, cargoChave: string, extra: Partial<Risco> = {}): Risco => ({
   id,
   cargoChave,
@@ -24,7 +32,13 @@ const dados: PgrResposta = {
   epis: [{ id: "uni-60", nome: "LUVA" }],
   componentes: [comp("c1", "Cloro", false), comp("c2", "Amônia", true), comp("c3", "Formol", true, false)],
   riscos: [
-    risco("1", "ref:0", { tipo: "quimico", perigo: "Cloro", nivel: "alto", componenteId: "c1", epiPecas: ["uni-60", "uni-99"] }),
+    risco("1", "ref:0", {
+      tipo: "quimico",
+      perigo: "Cloro",
+      nivel: "alto",
+      componenteId: "c1",
+      epiPecas: ["uni-60", "uni-99"],
+    }),
     risco("2", "ref:0", { tipo: "psicossocial", perigo: "Metas", nivel: "muito_alto" }),
     risco("3", "ref:9"),
     risco("4", "local:2"),
@@ -37,7 +51,12 @@ describe("PGR na tela", () => {
     expect(nomes.get("ref:0")).toBe("Padeiro Confeiteiro");
     expect(nomes.get("ref:9")).toBe("Cargo antigo");
     const linhas = R.linhasDosRiscos(dados, nomes, "");
-    expect(linhas.map((l) => l.cargo)).toEqual(["Cargo antigo", "local:2", "Padeiro Confeiteiro", "Padeiro Confeiteiro"]);
+    expect(linhas.map((l) => l.cargo)).toEqual([
+      "Cargo antigo",
+      "local:2",
+      "Padeiro Confeiteiro",
+      "Padeiro Confeiteiro",
+    ]);
   });
 
   it("dentro do cargo, o mais grave primeiro; nomes do componente e do EPI", () => {

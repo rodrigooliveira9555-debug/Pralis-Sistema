@@ -20,6 +20,7 @@ import { reduzirFoto } from "../../componentes/foto";
 import { Tela } from "../../moldura/Tela";
 import { TELA_FICHA_TECNICA, voltaSegura } from "../../navegacao";
 import { LerCodigo } from "./LerCodigo";
+import { BlocoSaneante, useSaneante } from "./Saneante";
 import {
   AREAS_VENDA,
   DICAS,
@@ -134,6 +135,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     () => (op ? op.nos.map((n) => ({ id: n.id, rotulo: n.nome, caminho: n.caminho, nivel: n.nivel })) : []),
     [op],
   );
+  const saneante = useSaneante(produto?.id ?? null);
 
   if (carga.situacao !== "pronta" || !op || !r) {
     return (
@@ -266,6 +268,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       setR(depois);
       setSalvoR(JSON.stringify(depois));
       setForcar(false);
+      // O saneante grava pela rota própria, depois do produto (só no produto já cadastrado).
+      const avisoSaneante = novo ? "" : await saneante.gravar(salvo.id);
+      if (avisoSaneante) setErroServidor(avisoSaneante);
       setAviso(
         (novo ? "Produto salvo com o código " + salvo.codigoInterno + "." : "Produto salvo.") +
           (ag?.total
@@ -606,6 +611,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       <Secao titulo="Grupo de mercadorias" sub="Define a regra fiscal e a margem padrão">
         {campoGrupo}
       </Secao>
+      {seCompra ? <BlocoSaneante s={saneante} novo={novo} /> : null}
     </>
   );
 

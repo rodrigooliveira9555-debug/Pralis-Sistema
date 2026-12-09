@@ -22,10 +22,14 @@ const gravado = async (r: Awaited<ReturnType<typeof pedir<PgrResposta>>>): Promi
   r.ok ? { dados: (ultimo = r.data) } : { erro: r.erro };
 
 export const gravarComponente = async (id: string | null, corpo: ComponenteEntrada) =>
-  gravado(await pedir<PgrResposta>(id ? "PUT" : "POST", "pgr/componentes" + (id ? "/" + encodeURIComponent(id) : ""), corpo));
+  gravado(
+    await pedir<PgrResposta>(id ? "PUT" : "POST", "pgr/componentes" + (id ? "/" + encodeURIComponent(id) : ""), corpo),
+  );
 
 export const gravarRisco = async (id: string | null, corpo: RiscoEnvio) =>
-  gravado(await pedir<PgrResposta>(id ? "PUT" : "POST", "pgr/riscos" + (id ? "/" + encodeURIComponent(id) : ""), corpo));
+  gravado(
+    await pedir<PgrResposta>(id ? "PUT" : "POST", "pgr/riscos" + (id ? "/" + encodeURIComponent(id) : ""), corpo),
+  );
 
 export const excluirRisco = async (id: string, versao: number) =>
   gravado(await pedir<PgrResposta>("DELETE", "pgr/riscos/" + encodeURIComponent(id) + "?versao=" + versao));

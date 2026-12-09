@@ -25,7 +25,15 @@ export type EstadoPgr = {
 export type ControlePgr = ReturnType<typeof criarControle>;
 
 export function criarControle() {
-  const loja = criarLoja<EstadoPgr>({ carga: "lendo", dados: null, semAcesso: false, erro: "", status: "", filtro: "", janela: null });
+  const loja = criarLoja<EstadoPgr>({
+    carga: "lendo",
+    dados: null,
+    semAcesso: false,
+    erro: "",
+    status: "",
+    filtro: "",
+    janela: null,
+  });
   const mudar = (parcial: Partial<EstadoPgr>) => flushSync(() => loja.mudar(parcial));
 
   async function carregar() {

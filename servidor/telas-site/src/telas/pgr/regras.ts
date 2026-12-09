@@ -13,7 +13,10 @@ export type LinhaDeRisco = {
 };
 
 /** Nome de cada cargo: o vigente da tela de cargos primeiro; o que saiu dela fica com o nome do servidor (ou a chave). */
-export function nomesDosCargos(vigentes: { chave: string; nome: string }[], doServidor: { chave: string; nome: string }[]) {
+export function nomesDosCargos(
+  vigentes: { chave: string; nome: string }[],
+  doServidor: { chave: string; nome: string }[],
+) {
   const nomes = new Map(doServidor.map((c) => [c.chave, c.nome]));
   for (const c of vigentes) nomes.set(c.chave, c.nome);
   return nomes;

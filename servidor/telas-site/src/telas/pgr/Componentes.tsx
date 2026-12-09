@@ -11,24 +11,33 @@ import * as R from "./regras.ts";
 // Excluir = desativar (o produto que já tem o componente continua com ele; o desativado não entra em produto novo nem avisa).
 
 export function Componentes({ ctl, d }: { ctl: ControlePgr; d: PgrResposta }) {
-  const lista = [...d.componentes].sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, "pt-BR"));
+  const lista = [...d.componentes].sort(
+    (a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
   return (
     <section className="uniforms-history pgr-componentes">
       <h3 className="uniforms-heading">Componentes químicos</h3>
       <p className="profiles-note">
-        Os componentes que aparecem na composição dos produtos de limpeza. Marque como restrito o que o PGR diz que a empresa não usa: o
-        MER - Pedido de Compra avisa quando um produto tem componente restrito. O aviso não bloqueia a compra.
+        Os componentes que aparecem na composição dos produtos de limpeza. Marque como restrito o que o PGR diz que a
+        empresa não usa: o MER - Pedido de Compra avisa quando um produto tem componente restrito. O aviso não bloqueia
+        a compra.
       </p>
       {d.podeEditar ? (
         <div className="actions">
-          <button className="btn" type="button" onClick={() => ctl.mudar({ janela: { tipo: "componente", componente: null } })}>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => ctl.mudar({ janela: { tipo: "componente", componente: null } })}
+          >
             Novo componente
           </button>
         </div>
       ) : null}
       <div className="uniforms-table-wrap">
         {lista.length ? (
-          <Tabela cabecalho={["Componente", "Nº CAS", "Situação", "Motivo da restrição", ...(d.podeEditar ? ["Ações"] : [])]}>
+          <Tabela
+            cabecalho={["Componente", "Nº CAS", "Situação", "Motivo da restrição", ...(d.podeEditar ? ["Ações"] : [])]}
+          >
             {lista.map((c) => {
               const s = R.situacaoDoComponente(c);
               return (
@@ -90,22 +99,44 @@ export function JanelaComponente({ ctl, componente }: { ctl: ControlePgr; compon
     });
   };
   return (
-    <Janela titulo={componente ? "Editar componente" : "Novo componente"} salvar={salvar} aoFechar={() => ctl.mudar({ janela: null })}>
+    <Janela
+      titulo={componente ? "Editar componente" : "Novo componente"}
+      salvar={salvar}
+      aoFechar={() => ctl.mudar({ janela: null })}
+    >
       <label>
         Componente *
         <input ref={nome} aria-label="Componente" type="text" maxLength={120} placeholder="Ex.: Hipoclorito de sódio" />
       </label>
       <label>
         Nº CAS
-        <input ref={cas} aria-label="Nº CAS" type="text" inputMode="numeric" maxLength={20} placeholder="Ex.: 7681-52-9" />
+        <input
+          ref={cas}
+          aria-label="Nº CAS"
+          type="text"
+          inputMode="numeric"
+          maxLength={20}
+          placeholder="Ex.: 7681-52-9"
+        />
       </label>
       <label className="exam-comp-item">
-        <input type="checkbox" aria-label="Restrito no PGR" checked={restrito} onChange={(e) => setRestrito(e.currentTarget.checked)} />
+        <input
+          type="checkbox"
+          aria-label="Restrito no PGR"
+          checked={restrito}
+          onChange={(e) => setRestrito(e.currentTarget.checked)}
+        />
         <span>Restrito no PGR (a empresa não usa)</span>
       </label>
       <label hidden={!restrito}>
         Motivo da restrição *
-        <textarea ref={motivo} aria-label="Motivo da restrição" rows={2} maxLength={500} placeholder="Ex.: NR-15, anexo 11" />
+        <textarea
+          ref={motivo}
+          aria-label="Motivo da restrição"
+          rows={2}
+          maxLength={500}
+          placeholder="Ex.: NR-15, anexo 11"
+        />
       </label>
       <label className="exam-comp-item" hidden={!componente}>
         <input type="checkbox" aria-label="Ativo" checked={ativo} onChange={(e) => setAtivo(e.currentTarget.checked)} />
