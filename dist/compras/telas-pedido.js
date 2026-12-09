@@ -297,12 +297,15 @@
         const topo = el('div', 'compras-linha-info');
         topo.append(U.busca('Buscar produto', (v) => { busca = v; desenha(); }), U.legendaBolinhas());
         const box = el('div');
-        form.append(meta, topo, box, U.nota('Quantidade vazia: o produto não vai neste pedido. Cada fornecedor recebe só os produtos dele.'));
+        // DP bloco 13.6: produto com componente restrito no PGR só gera aviso (âmbar); o pedido segue.
+        const restritos = window.CicluzComprasRestritos.caixa((id) => (S.produto(id) || {}).descricao || 'Produto');
+        const avisarRestritos = () => restritos.mostrar(produtos.filter((p) => String(qtd[p.id] ?? '').trim()).map((p) => p.id));
+        form.append(meta, topo, box, restritos.box, U.nota('Quantidade vazia: o produto não vai neste pedido. Cada fornecedor recebe só os produtos dele.'));
         function desenha() {
           const lista = produtos.filter((p) => U.dobrar(p.descricao).includes(U.dobrar(busca)));
           box.replaceChildren(U.tabela([
             ['Produto', (p) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, p.descricao), U.bolinhasDe(p.id, b), el('small', null, 'Estoque ' + D.numero(p.saldo) + ' · máx. ' + (p.estoqueMax ?? '—') + ' ' + (p.unidade || ''))); return s; }],
-            ['Quantidade', (p) => { const i = entrada('text', qtd[p.id] ?? '', { inputMode: 'decimal', placeholder: '—' }); i.style.maxWidth = '110px'; i.setAttribute('aria-label', 'Quantidade de ' + p.descricao); i.oninput = () => { qtd[p.id] = i.value; }; return i; }],
+            ['Quantidade', (p) => { const i = entrada('text', qtd[p.id] ?? '', { inputMode: 'decimal', placeholder: '—' }); i.style.maxWidth = '110px'; i.setAttribute('aria-label', 'Quantidade de ' + p.descricao); i.oninput = () => { qtd[p.id] = i.value; avisarRestritos(); }; return i; }],
             ['Vai para', (p) => {
               const fs = SV.fornecedoresConvidaveis(p.id);
               if (fs.length) return el('span', 'compras-vai-para', fs.map((f) => f.nome).join(', '));
