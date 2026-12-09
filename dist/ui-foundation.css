@@ -1062,3 +1062,5 @@ body :is(dialog,.modal,#sector-view,.view) .form-fields[data-quadro] > label:has
 body :is(dialog,.modal,#sector-view,.view) .form-fields[data-quadro] > label > .compras-campo-icone { display: grid; place-items: center; position: absolute; left: 14px; top: 16px; width: 20px; height: 20px; margin: 0; text-indent: 0; color: var(--menu-accent, #ef4444); }
 /* DES - Atualização Salários: o cargo com valor recusado (redução, valor inválido) fica com a borda de erro (DP bloco 03c). */
 #salary-list input[aria-invalid="true"]{border-color:#d73737;outline-color:#d73737}
+/* Ficha de Cargos: atividades sugeridas pelas etapas dos setores (DP bloco 14b). O texto quebra; o botão desce no celular. */
+.profiles-sugestao{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}.profiles-sugestao>span{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.profiles-sugestao small{display:inline}

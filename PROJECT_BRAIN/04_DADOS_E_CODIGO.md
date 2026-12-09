@@ -899,6 +899,18 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
+## Ficha de Cargos: atividades sugeridas pelas etapas (09/12/2026, DP bloco 14b)
+Sem migration. Pedido do bloco 14 ("Copa com Transformar marcado sugere 'preparar café' na ficha da vaga") e da conversa de 03/12 ("evitar
+que o vínculo simples gere atividade errada para toda pessoa do setor"): **só sugere, o DP inclui uma a uma**.
+- **Onde:** DES - Ficha de Cargos › cargo › Ficha do cargo, bloco "Atividades sugeridas pelas etapas" (só quando a ficha existe). Lê
+  `GET /api/dp/setor-etapas/:localId` para cada setor da ficha (`unitIds`); lugar fora da Estrutura (404) é pulado; sem acesso (403) avisa.
+- Mostra as sugestões do 14a (mesma regra, `servidor/shared/src/dp/setor-etapas.ts`) com o lugar e a etapa, sem repetir (sem acento nem
+  caixa) e sem o que a ficha já tem nas atividades primárias ou secundárias.
+- **"Incluir nas atividades primárias":** põe a atividade no fim de `primary` da ficha (`cicluz-job-profiles-v1`, no aparelho, como toda a
+  ficha) e guarda a versão anterior no histórico, como ao salvar pela janela. Nada entra sozinho.
+- Código: `servidor/telas-site/src/telas/fichas/Sugestoes.tsx` e `etapas-sugeridas.ts` (+ `src/api/dp.ts`). Testes:
+  `servidor/telas-site/src/telas/fichas/etapas-sugeridas.test.ts` e `tests/fichas-sugestoes-telas.mjs`.
+
 ## Etapas do ciclo do produto por lugar (09/12/2026, DP bloco 14a)
 SQL aprovado pelo Marco em 09/12 ("Aprovo, na Estrutura"). Migration **0059** cria `dp_setor_etapas` (empresa, `local_id` = id do nó de
 `cicluz-location-tree-v1`, etapa 1–11 com CHECK, quem marcou e quando; PK empresa+local+etapa; sem FK para `locais`, que é projeção
