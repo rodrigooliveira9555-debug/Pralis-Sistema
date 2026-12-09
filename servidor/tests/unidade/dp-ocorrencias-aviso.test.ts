@@ -85,3 +85,41 @@ describe("textos", () => {
     expect(A.duracaoTexto(120)).toBe("2h");
   });
 });
+
+// Atestado pendente (DP bloco 09b).
+describe("atestado pendente", () => {
+  const at = (x: Partial<{ tipo: string; atestadoCienciaEm: string | null; atestadoCienciaCanal: string | null; atestadoEntregueEm: string | null }>) => ({
+    tipo: "falta_injustificada",
+    atestadoCienciaEm: null,
+    atestadoCienciaCanal: null,
+    atestadoEntregueEm: null,
+    ...x
+  });
+  it("prazo = ciência + horas, virando o dia e o mês", () => {
+    expect(A.prazoDoAtestado("2026-07-13T09:15", 48)).toBe("2026-07-15T09:15");
+    expect(A.prazoDoAtestado("2026-07-31T22:30", 3)).toBe("2026-08-01T01:30");
+  });
+  it("situação: pendente, vencido, entregue no prazo e fora", () => {
+    const p = "2026-07-15T09:15";
+    expect(A.situacaoDoAtestado({ atestadoPrazoEm: null, atestadoEntregueEm: null }, "2026-07-20T00:00")).toBeNull();
+    expect(A.situacaoDoAtestado({ atestadoPrazoEm: p, atestadoEntregueEm: null }, "2026-07-15T09:15")).toBe("pendente");
+    expect(A.situacaoDoAtestado({ atestadoPrazoEm: p, atestadoEntregueEm: null }, "2026-07-15T09:16")).toBe("vencido");
+    expect(A.situacaoDoAtestado({ atestadoPrazoEm: p, atestadoEntregueEm: "2026-07-15T09:15" }, "2026-08-01T00:00")).toBe("entregue_no_prazo");
+    expect(A.situacaoDoAtestado({ atestadoPrazoEm: p, atestadoEntregueEm: "2026-07-16T08:00" }, "2026-08-01T00:00")).toBe("entregue_fora");
+    expect(A.textoDoAtestado("vencido", p)).toContain("15/07 às 09h15");
+  });
+  it("erros: só na falta, ciência e canal juntos, entrega depois da ciência", () => {
+    const c = { atestadoCienciaEm: "2026-07-13T09:15", atestadoCienciaCanal: "whatsapp" };
+    expect(A.errosDoAtestado(at(c))).toEqual([]);
+    expect(A.errosDoAtestado(at({ ...c, tipo: "advertencia" }))).toHaveLength(1);
+    expect(A.errosDoAtestado(at({ atestadoCienciaEm: c.atestadoCienciaEm }))).toHaveLength(1);
+    expect(A.errosDoAtestado(at({ atestadoEntregueEm: "2026-07-14T10:00" }))).toHaveLength(1);
+    expect(A.errosDoAtestado(at({ ...c, atestadoEntregueEm: "2026-07-13T09:00" }))).toHaveLength(1);
+    expect(A.errosDoAtestado(at({ ...c, atestadoCienciaCanal: "email" }))).toHaveLength(1);
+  });
+  it("lembrete neutro, sem motivo", () => {
+    expect(A.textoDoLembrete("2026-07-13", "2026-07-15T09:15")).toBe(
+      "Olá! Lembrete do DP: o prazo para entregar o atestado referente a 13/07 vai até 15/07 às 09h15."
+    );
+  });
+});

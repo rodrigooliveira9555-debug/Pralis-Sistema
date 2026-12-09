@@ -24,6 +24,7 @@ let dpFormaliza: string;
 let semAcesso: string;
 let outraEmpresa: string;
 let ana = "";
+let adminId = "";
 
 function cpfDe(base: string) {
   const d = base.split("").map(Number);
@@ -88,7 +89,8 @@ beforeAll(async () => {
   ({ pool } = await import("../../api/src/banco/conexao.ts"));
   const a = await criarConta("administrador");
   empresaId = a.empresaId;
-  admin = (await entrar(app, a.email, a.senha)).cookie;
+  adminId = a.usuarioId;
+  admin =(await entrar(app, a.email, a.senha)).cookie;
   const importacao = await app.inject({
     method: "POST",
     url: "/api/documentos/importacao",
@@ -480,5 +482,88 @@ describe("aviso de ausência na falta (0057)", () => {
     await expect(pool.query(base, linha("av-5", { excecao: true, just: " " }))).rejects.toThrow(/ocorrencias_excecao_check/);
     await expect(pool.query(base, linha("av-6", { excecao: true, just: "x".repeat(1001) }))).rejects.toThrow(/ocorrencias_excecao_tamanho_check/);
     await pool.query(base, linha("av-ok", { em: "2026-07-09 07:00", canal: "ligacao", entrada: "08:00", excecao: true, just: "Luto" }));
+  });
+});
+
+// Atestado pendente (DP bloco 09b, migration 0058; SQL aprovado pelo Marco em 09/12/2026).
+describe("atestado pendente na falta (0058)", () => {
+  const vigencia = (valor: number, desde: string) =>
+    pool.query(`INSERT INTO dp_parametros (empresa_id, chave, valor, vigente_desde, motivo, criado_por) VALUES ($1, 'atestado_prazo_h', $2, $3, 'Teste', $4)`, [
+      empresaId,
+      valor,
+      desde,
+      adminId
+    ]);
+
+  it("a ciência fixa o prazo com o parâmetro do dia; mudar o parâmetro depois não muda o prazo já informado", async () => {
+    const ciencia = { atestadoCienciaEm: "2026-07-13T09:15", atestadoCienciaCanal: "whatsapp" as const, atestadoEntregueEm: null };
+    const r = await pedir(dpSemSaude, "POST", BASE, ocorrencia({ data: "2026-07-13", ...ciencia }));
+    expect(r.status).toBe(201);
+    const id = r.corpo.data.id!;
+    expect(achar(r, id)).toMatchObject({ ...ciencia, atestadoPrazoEm: "2026-07-15T09:15" });
+    // O Rodrigo muda o prazo para 24 h a partir de 14/07 (e volta a 48 h em 16/07, para não mexer no resto do arquivo).
+    await vigencia(24, "2026-07-14");
+    await vigencia(48, "2026-07-16");
+    const entregue = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-13", ...ciencia, atestadoEntregueEm: "2026-07-14T10:00", versao: 1 }));
+    expect(entregue.status).toBe(200);
+    expect(achar(entregue, id)).toMatchObject({ atestadoPrazoEm: "2026-07-15T09:15", atestadoEntregueEm: "2026-07-14T10:00" });
+    // Ciência mudada → prazo novo com o parâmetro do dia da nova ciência (24 h).
+    const nova = await pedir(
+      dpSemSaude,
+      "PUT",
+      `${BASE}/${id}`,
+      ocorrencia({ data: "2026-07-13", ...ciencia, atestadoCienciaEm: "2026-07-14T08:00", atestadoEntregueEm: "2026-07-14T10:00", versao: 2 })
+    );
+    expect(achar(nova, id)).toMatchObject({ atestadoCienciaEm: "2026-07-14T08:00", atestadoPrazoEm: "2026-07-15T08:00" });
+    // Tela de antes (sem os campos do atestado): mantém o gravado.
+    const velha = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-13", observacao: "Trouxe", versao: 3 }));
+    expect(achar(velha, id)).toMatchObject({ atestadoCienciaEm: "2026-07-14T08:00", atestadoCienciaCanal: "whatsapp", atestadoPrazoEm: "2026-07-15T08:00", atestadoEntregueEm: "2026-07-14T10:00" });
+    const { rows } = await pool.query<{ depois: Record<string, unknown> }>(
+      `SELECT depois FROM auditoria WHERE entidade = 'ocorrencias' AND entidade_id = $1 ORDER BY id`,
+      [id]
+    );
+    expect(rows[0]!.depois).toMatchObject({ atestadoCienciaCanal: "whatsapp", atestadoPrazoEm: "2026-07-15T09:15" });
+    expect(rows.some((l) => l.depois["atestadoPrazoEm"] === "2026-07-15T08:00")).toBe(true);
+    // Tirar a pendência apaga ciência, prazo e entrega juntos.
+    const sem = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-13", atestadoCienciaEm: null, atestadoCienciaCanal: null, atestadoEntregueEm: null, versao: 4 }));
+    expect(achar(sem, id)).toMatchObject({ atestadoCienciaEm: null, atestadoCienciaCanal: null, atestadoPrazoEm: null, atestadoEntregueEm: null });
+  });
+
+  it("as regras da tela valem no servidor", async () => {
+    const recusa = async (extra: Partial<O.OcorrenciaEnvio>) => codigo(await pedir(admin, "POST", BASE, ocorrencia({ data: "2026-07-17", ...extra })));
+    const ciencia = { atestadoCienciaEm: "2026-07-17T09:00", atestadoCienciaCanal: "ligacao" as const };
+    expect(await recusa({ tipo: "advertencia", dias: null, situacao: "registrado", ...ciencia })).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(await recusa({ atestadoCienciaEm: "2026-07-17T09:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(await recusa({ atestadoCienciaEm: null, atestadoEntregueEm: "2026-07-17T10:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(await recusa({ ...ciencia, atestadoEntregueEm: "2026-07-17T08:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(await recusa({ ...ciencia, atestadoCienciaEm: "2026-07-17 09:00" })).toEqual([400, "VALIDATION_ERROR"]);
+  });
+
+  it("o catálogo traz o prazo dos Parâmetros do DP (padrão 48 h)", async () => {
+    const r = await app.inject({ method: "GET", url: "/api/dp/ocorrencias-catalogo", headers: comSessao(leitor) });
+    expect(r.json<{ data: O.CatalogoResposta }>().data.atestadoPrazoH).toBe(48);
+  });
+
+  it("o banco também recusa (CHECKs da 0058)", async () => {
+    const base = `INSERT INTO ocorrencias (empresa_id, id, colaborador_id, tipo, data, dias, situacao, comunicado, atestado_ciencia_em, atestado_ciencia_canal, atestado_prazo_em, atestado_entregue_em, criado_por, atualizado_por)
+      VALUES ($1, $2, $3, $4, '2026-07-18', $5, 'pendente', true, $6, $7, $8, $9, 'x', 'x')`;
+    const linha = (id: string, x: Partial<Record<"tipo" | "ciencia" | "canal" | "prazo" | "entregue", unknown>>) => [
+      empresaId,
+      id,
+      ana,
+      x.tipo ?? "falta_injustificada",
+      x.tipo === "declaracao" ? null : 1,
+      x.ciencia ?? null,
+      x.canal ?? null,
+      x.prazo ?? null,
+      x.entregue ?? null
+    ];
+    const ok = { ciencia: "2026-07-18 09:00", canal: "whatsapp", prazo: "2026-07-20 09:00" };
+    await expect(pool.query(base, linha("at-1", { ...ok, canal: "email" }))).rejects.toThrow(/ocorrencias_atestado_canal_check/);
+    await expect(pool.query(base, linha("at-2", { ciencia: ok.ciencia, canal: ok.canal }))).rejects.toThrow(/ocorrencias_atestado_completo_check/);
+    await expect(pool.query(base, linha("at-3", { ...ok, prazo: ok.ciencia }))).rejects.toThrow(/ocorrencias_atestado_prazo_check/);
+    await expect(pool.query(base, linha("at-4", { entregue: "2026-07-19 09:00" }))).rejects.toThrow(/ocorrencias_atestado_entregue_check/);
+    await expect(pool.query(base, linha("at-5", { ...ok, tipo: "declaracao" }))).rejects.toThrow(/ocorrencias_atestado_tipo_check/);
+    await pool.query(base, linha("at-ok", { ...ok, entregue: "2026-07-19 09:00" }));
   });
 });
