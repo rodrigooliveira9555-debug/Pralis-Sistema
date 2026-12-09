@@ -155,34 +155,16 @@
     const ok = B.transacao((d) => { const x = d.bens.find((y) => y.id === id); x.nomeMaquina = novo; x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['nomeMaquina'] }].slice(-100); x.atualizadoEm = S.agoraIso(); });
     return ok ? { ok: true } : naoSalvouBem();
   }
-  /* ---------- Tipo do bem: lista editável (27/11/2026) ----------
-   * Notebook, Computador, Celular… Cada tipo é { id, nome, ativo }; o bem guarda só o id (vínculo por id). Na primeira vez a lista nasce com
-   * PD.TIPOS_INICIAIS (uma vez só: o marcador tiposIniciais fica no documento); depois quem manda é o cadastro. */
-  function garantirTiposIniciais() {
-    if (B.dados.tiposIniciais || B.dados.tipos.length) return;
-    B.transacao((d) => {
-      if (d.tiposIniciais || d.tipos.length) return;
-      d.tipos = PD().TIPOS_INICIAIS.map((nome) => ({ id: S.novoId('tipo'), nome, ativo: true }));
-      d.tiposIniciais = true;
-    });
-  }
-  /* ---------- Grupo do tipo = subgrupo de RET › INVESTIMENTO (P-65, 29/11/2026, Rodrigo) ----------
-   * Os grupos do Anexo A do "Formulário de Cadastro de Patrimônio" (Máquinas, Informática, Vitrines / Balcões…) SÃO os subgrupos de RET - Grupos de
-   * Retiradas › INVESTIMENTO (ids fixos ret-g0s0…ret-g0s13), cada um com "Usa no patrimônio?": uma lista só, cadastrada lá. Cada tipo guarda o id do
-   * subgrupo (grupoId). Na primeira vez entram os tipos do Anexo A (marcador tiposAnexoA), SÓ ACRESCENTANDO: tipo já cadastrado com o mesmo nome
-   * (maiúscula e acento não contam) ganha o grupo se ainda não tem; nada é apagado nem renomeado. Depois quem manda é o cadastro. */
-  function garantirTiposAnexoA() {
-    if (B.dados.tiposAnexoA) return;
-    B.transacao((d) => {
-      if (d.tiposAnexoA) return;
-      const k = PD().chaveNome;
-      PD().GRUPOS_INICIAIS.forEach(([grupoId, , , tipos]) => tipos.forEach((t) => {
-        const x = d.tipos.find((y) => k(y.nome) === k(t));
-        if (x) { if (!x.grupoId) x.grupoId = grupoId; } else d.tipos.push({ id: S.novoId('tipo'), nome: t, ativo: true, grupoId });
-      }));
-      d.tiposAnexoA = true; d.tiposIniciais = true;
-    });
-  }
+  /* ---------- Tipo do bem (RET - Tipos de Patrimônio) ----------
+   * Notebook, Masseira, Freezer… O bem guarda só o id do tipo (vínculo por id). Desde a entrega 3 da migração (09/12/2026) os tipos moram
+   * no servidor (tabela patrimonio_tipos, tela /novo/tipos-patrimonio); aqui só se lê, pela porta producao/patrimonio-tipos-api.js. Sem
+   * cópia no aparelho, vale a lista antiga do documento (cicluz-patrimonio-v1 › tipos), que o servidor copiou com as mesmas sementes.
+   * Cada tipo pertence a um grupo = subgrupo de RET › INVESTIMENTO (P-65, 29/11/2026, Rodrigo). */
+  const listaDeTipos = () => {
+    const api = window.CicluzPatrimonioTiposApi;
+    const doServidor = api ? api.guardados() : null;
+    return doServidor || B.dados.tipos;
+  };
   const nomeSistema = (t) => (typeof formatSystemName === 'function' ? formatSystemName(t) : t);
   /** Subgrupos de RET › INVESTIMENTO ({ id, nome, ativo, usaPatrimonio }), lidos do cadastro de grupos financeiros. */
   const gruposInvestimento = () => {
@@ -194,9 +176,9 @@
   /** Grupos para escolher no cadastro do bem: ativos e com "Usa no patrimônio", mais o grupo que o bem já tem. */
   const gruposDoBem = (atual) => gruposInvestimento().filter((g) => grupoAtivo(g) || g.id === atual);
   const nomeDoGrupo = (id) => { const g = id && gruposInvestimento().find((x) => x.id === id); return g ? g.nome : ''; };
-  const grupoDoTipo = (tipoId) => { const t = tipoId && B.dados.tipos.find((x) => x.id === tipoId); return t ? t.grupoId || '' : ''; };
-  const tiposDoGrupo = (id) => B.dados.tipos.filter((t) => t.grupoId === id).length;
-  const todosOsTipos = () => { garantirTiposIniciais(); garantirTiposAnexoA(); return B.dados.tipos.slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')); };
+  const grupoDoTipo = (tipoId) => { const t = tipoId && listaDeTipos().find((x) => x.id === tipoId); return t ? t.grupoId || '' : ''; };
+  const todosOsTipos = () => listaDeTipos().slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR'));
+  const nomeDoTipo = (id) => { const x = listaDeTipos().find((y) => y.id === id); return x ? x.nome : ''; };
   /**
    * Tipos para escolher no cadastro do bem: ativos, de grupo ativo que usa no patrimônio (tipo antigo sem grupo também entra) e, com grupoId, só os
    * daquele grupo; mais o tipo que o bem já tem (mesmo inativo), para não sumir ao editar.
@@ -206,32 +188,6 @@
     return todosOsTipos().filter((x) => x.id === atual || (x.ativo !== false
       && (grupoId ? x.grupoId === grupoId : !x.grupoId || grupoAtivo(grupos.find((g) => g.id === x.grupoId)))));
   };
-  const nomeDoTipo = (id) => { const x = B.dados.tipos.find((y) => y.id === id); return x ? x.nome : ''; };
-  const usosDoTipo = (id) => B.dados.bens.filter((b) => b.tipoId === id).length;
-  /** Cadastra ou edita um tipo ({ id?, nome, ativo, grupoId }). O vínculo do bem é pelo id, então renomear não mexe nos bens. */
-  function salvarTipoDoBem(entrada) {
-    garantirTiposIniciais(); garantirTiposAnexoA();
-    const nome = texto(entrada.nome);
-    const msg = PD().validarTipo({ id: entrada.id, nome }, B.dados.tipos);
-    if (msg) return erro(msg);
-    if (entrada.id && !B.dados.tipos.some((x) => x.id === entrada.id)) return erro('Este tipo não existe mais.');
-    const grupoId = texto(entrada.grupoId);
-    if (!grupoId) return erro('Escolha o grupo do tipo.');
-    if (!gruposInvestimento().some((g) => g.id === grupoId)) return erro('Este grupo não existe mais em RET - Grupos de Retiradas › Investimento.');
-    let id = entrada.id || '';
-    const ok = B.transacao((d) => {
-      if (id) Object.assign(d.tipos.find((x) => x.id === id), { nome, ativo: entrada.ativo !== false, grupoId });
-      else { id = S.novoId('tipo'); d.tipos.push({ id, nome, ativo: entrada.ativo !== false, grupoId }); }
-      d.tiposIniciais = true;
-    });
-    return ok ? { ok: true, id } : naoSalvouBem();
-  }
-  /** Tipo em uso por algum patrimônio não se apaga: o caminho é inativar (some das escolhas novas e continua nos bens). */
-  function excluirTipoDoBem(id) {
-    const q = usosDoTipo(id);
-    if (q) return erro('Este tipo está em ' + q + (q === 1 ? ' patrimônio' : ' patrimônios') + '. Inative-o em vez de excluir.');
-    return B.transacao((d) => { d.tipos = d.tipos.filter((x) => x.id !== id); d.tiposIniciais = true; }) ? { ok: true } : naoSalvouBem();
-  }
   /** Onde o bem é usado nas fichas técnicas, para não apagar algo referenciado (o utensílio da Ficha do Produto o servidor confere). */
   function usosDoBem(id) {
     const usos = [];
@@ -951,8 +907,8 @@
     motorDosItens, previaDoMotor, motivoSemPedido, cronogramaDoDia,
     regrasVinculo,
     custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
-    salvarBem, ligarUtensilioAosEquipamentos, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
-    gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,
+    salvarBem, ligarUtensilioAosEquipamentos, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem,
+    gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,

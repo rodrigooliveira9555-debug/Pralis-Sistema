@@ -72,6 +72,15 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - a Produção do Produto (servidor e tela React) confere e lista as cozinhas pela tabela;
   - a tela antiga e os salvares dela saíram.
   - A equipe continua pelo nome do cargo: os cargos do S2 não têm id fixo.
+- **Entrega 3, RET - Tipos de Patrimônio (09/12/2026; ramo `feat/react-tipos-patrimonio`, migration 0056, SQL aprovado pelo Zé):**
+  - tela `/novo/tipos-patrimonio` (busca, novo, editar, inativar e excluir o tipo sem uso);
+  - tabela `patrimonio_tipos` (nome único por empresa sem acento e caixa, grupo, ativo, quem criou e quem alterou), que na primeira leitura copia uma vez `cicluz-patrimonio-v1 › tipos` com o mesmo id, aplicando as sementes de antes (Notebook/Computador/Celular e o Anexo A) quando as marcas não estavam no documento;
+  - o grupo é conferido no servidor pelo cadastro de grupos (RET › Investimento), sem chave estrangeira: o grupo ainda mora no documento;
+  - "em uso" conta os bens da tabela e, enquanto a empresa não levou os bens ao servidor, também os do documento;
+  - quem pode: igual ao Patrimônio (todos veem e gravam; a conta do caixa só vê);
+  - o cadastro do bem do site lê os tipos pelo `producao/patrimonio-tipos-api.js`;
+  - a tela antiga, os salvares e as sementes do site saíram (a regra está em `servidor/shared/src/patrimonio-tipos.ts`).
+  - Sem número de versão: duas pessoas salvando o mesmo tipo juntas, vale a última (como no documento).
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos

@@ -393,6 +393,13 @@
       "when": 1796819430577,
       "tag": "0055_producao_locais",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796821650816,
+      "tag": "0056_patrimonio_tipos",
+      "breakpoints": true
     }
   ]
 }

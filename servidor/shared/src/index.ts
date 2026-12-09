@@ -17,6 +17,7 @@ export * from "./extrato-tnp.ts";
 export * from "./cartoes.ts";
 export * from "./convites.ts";
 export * from "./patrimonio.ts";
+export * from "./patrimonio-tipos.ts";
 export * from "./ficha.ts";
 export * from "./estoque-horario-dia.ts";
 export * from "./producao-parametros.ts";
