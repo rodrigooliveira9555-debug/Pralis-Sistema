@@ -655,6 +655,20 @@ export function prepararBem(entrada: Bem, novoId: (prefixo: string) => string): 
   return n;
 }
 
+/** Bem como a API guarda: colunas + o resto em `dados` (servidor/shared/src/patrimonio.ts). */
+export interface BemDaApi {
+  id: string; numero?: string | null; nome: string; categoria?: string | null; situacao: string; localId?: string | null;
+  processoIds?: readonly string[]; utensilioIds?: readonly string[]; dados?: unknown;
+}
+/** O bem da API no formato da tela (o mesmo que producao/patrimonio-api.js monta em deApi), para as regras acima. */
+export function bemDaApi(r: BemDaApi): Bem {
+  const dados = r.dados && typeof r.dados === 'object' && !Array.isArray(r.dados) ? (r.dados as Obj) : {};
+  return {
+    ...dados, id: r.id, numeroPatrimonio: r.numero || '', nome: r.nome, categoria: r.categoria || '',
+    situacaoPatrimonial: r.situacao, localId: r.localId || '', processoIds: [...(r.processoIds ?? [])], utensiliosIds: [...(r.utensilioIds ?? [])],
+  };
+}
+
 /** Chave do nome da máquina: maiúscula, minúscula e espaços não contam (P-64 E2, 29/11/2026, Rodrigo). */
 export const chaveMaquina = (v: unknown): string => txt(v).replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
 /** Dois bens não podem ter o mesmo nome de máquina: a venda não saberia de qual equipamento é. Mensagem ou ''. */
@@ -673,22 +687,24 @@ export interface OpcoesBem {
   dadosObrigatorios?: boolean;
 }
 /**
- * O que impede salvar o bem já preparado (prepararBem), ou ''. Primeiro as regras de gravação (nome, categoria, valores, plaqueta e nome da
- * máquina únicos, peças e revisão); depois as das seis etapas do cadastro (validar), a primeira que falhar.
+ * Todos os problemas do bem já preparado (prepararBem), na ordem em que o cadastro os mostra: primeiro as regras de gravação (nome,
+ * categoria, valores, plaqueta e nome da máquina únicos, o primeiro problema de cada peça, revisão); depois o de cada uma das seis etapas
+ * do cadastro (validar). Lista vazia = pode salvar. O servidor compara a lista de antes e a de depois para só recusar o que piora o bem.
  */
-export function validarBem(b: BemNormalizado, ctx: Omit<ContextoValidacao, 'categoriaObrigatoria' | 'dadosObrigatorios'> & OpcoesBem = {}): string {
+export function problemasDoBem(b: BemNormalizado, ctx: Omit<ContextoValidacao, 'categoriaObrigatoria' | 'dadosObrigatorios'> & OpcoesBem = {}): string[] {
   const bens = ctx.bens ?? [];
-  if (!txt(b.nome)) return 'Informe o nome do bem.';
-  if (b.categoria ? !CATEGORIAS_TODAS.some((c) => c[0] === b.categoria) : ctx.categoriaObrigatoria !== false) return 'Escolha a categoria.';
-  if (b.valor != null && !naoNegativo(b.valor)) return 'O valor não pode ser negativo.';
+  const lista: string[] = [];
+  if (!txt(b.nome)) lista.push('Informe o nome do bem.');
+  if (b.categoria ? !CATEGORIAS_TODAS.some((c) => c[0] === b.categoria) : ctx.categoriaObrigatoria !== false) lista.push('Escolha a categoria.');
+  if (b.valor != null && !naoNegativo(b.valor)) lista.push('O valor não pode ser negativo.');
   const medidas = b.medidas;
-  if (medidas && (!maior(medidas.largura, 0) || !maior(medidas.comprimento, 0))) return 'Preencha largura e comprimento, ou deixe os dois em branco.';
-  if (b.consumoHora != null && !maior(b.consumoHora, 0)) return 'O consumo por hora deve ser maior que zero (ou deixe em branco).';
+  if (medidas && (!maior(medidas.largura, 0) || !maior(medidas.comprimento, 0))) lista.push('Preencha largura e comprimento, ou deixe os dois em branco.');
+  if (b.consumoHora != null && !maior(b.consumoHora, 0)) lista.push('O consumo por hora deve ser maior que zero (ou deixe em branco).');
   const np = txt(b.numeroPatrimonio);
-  if (np && bens.some((x) => x.id !== b.id && txt(x.numeroPatrimonio) === np)) return 'Já existe um bem com o número de patrimônio ' + np + '.';
+  if (np && bens.some((x) => x.id !== b.id && txt(x.numeroPatrimonio) === np)) lista.push('Já existe um bem com o número de patrimônio ' + np + '.');
   const nm = maquinaRepetida(bens, b.id, b.nomeMaquina);
-  if (nm) return nm;
-  for (const p of b.pecas as PecaEntrada[]) {
+  if (nm) lista.push(nm);
+  const daPeca = (p: PecaEntrada): string => {
     const nome = txt(p.nome);
     if (!p.nome) return 'Informe o nome da peça (ou remova a linha).';
     if ([p.ultimaTroca, p.proximaTroca].some((d) => d && !dataIsoValida(d))) return 'Data inválida na peça ' + nome + '.';
@@ -696,15 +712,20 @@ export function validarBem(b: BemNormalizado, ctx: Omit<ContextoValidacao, 'cate
     if (p.valor != null && !naoNegativo(p.valor)) return 'Na peça ' + nome + ', o valor não pode ser negativo.';
     if (p.foto && !/^data:image\/(jpeg|png|webp);base64,/.test(String(p.foto))) return 'Na peça ' + nome + ', a imagem não é válida.';
     if (p.subgrupoDespesaId && !p.grupoDespesaId) return 'Na peça ' + nome + ', escolha o grupo de despesas.';
-  }
+    return '';
+  };
+  for (const p of b.pecas as PecaEntrada[]) { const m = daPeca(p); if (m) lista.push(m); }
   const rv = b.revisao;
   if (rv) {
-    if ([rv.ultima, rv.proxima].some((d) => d && !dataIsoValida(d))) return 'Data da revisão inválida.';
-    if (!intervaloValido(rv.intervaloMeses)) return 'Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.';
+    if ([rv.ultima, rv.proxima].some((d) => d && !dataIsoValida(d))) lista.push('Data da revisão inválida.');
+    else if (!intervaloValido(rv.intervaloMeses)) lista.push('Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.');
   }
-  return validar(b, { ...ctx, categoriaObrigatoria: ctx.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(ctx.dadosObrigatorios) }).find(Boolean) || '';
+  for (const m of validar(b, { ...ctx, categoriaObrigatoria: ctx.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(ctx.dadosObrigatorios) })) if (m) lista.push(m);
+  return lista;
 }
-
+/** O que impede salvar o bem já preparado (prepararBem), ou '': o primeiro problema (o que a tela mostra). */
+export const validarBem = (b: BemNormalizado, ctx: Omit<ContextoValidacao, 'categoriaObrigatoria' | 'dadosObrigatorios'> & OpcoesBem = {}): string =>
+  problemasDoBem(b, ctx)[0] ?? '';
 /* ---------- Histórico de alterações ---------- */
 const IGNORAR = new Set(['historico', 'atualizadoEm', 'criadoEm', 'id', 'baixasAnteriores']);
 /** Nomes dos campos que mudaram entre o salvo e o novo (comparação por conteúdo). */

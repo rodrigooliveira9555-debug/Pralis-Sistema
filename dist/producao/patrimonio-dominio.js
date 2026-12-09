@@ -65,6 +65,7 @@ var regras = (() => {
     UNIDADES_MEDIDA: () => UNIDADES_MEDIDA,
     UNIDADES_PESO: () => UNIDADES_PESO,
     VOLTAGENS: () => VOLTAGENS,
+    bemDaApi: () => bemDaApi,
     camposTecnicos: () => camposTecnicos,
     chaveMaquina: () => chaveMaquina,
     ciclosDoBem: () => ciclosDoBem,
@@ -78,6 +79,7 @@ var regras = (() => {
     normalizarCiclo: () => normalizarCiclo,
     prazoRestante: () => prazoRestante,
     prepararBem: () => prepararBem,
+    problemasDoBem: () => problemasDoBem,
     proximaData: () => proximaData,
     proximoNumero: () => proximoNumero,
     r2: () => r2,
@@ -695,6 +697,20 @@ var regras = (() => {
     if (n.situacaoPatrimonial) n.ativo = !["inativo", "baixado"].includes(String(n.situacaoPatrimonial));
     return n;
   }
+  function bemDaApi(r) {
+    const dados = r.dados && typeof r.dados === "object" && !Array.isArray(r.dados) ? r.dados : {};
+    return {
+      ...dados,
+      id: r.id,
+      numeroPatrimonio: r.numero || "",
+      nome: r.nome,
+      categoria: r.categoria || "",
+      situacaoPatrimonial: r.situacao,
+      localId: r.localId || "",
+      processoIds: [...r.processoIds ?? []],
+      utensiliosIds: [...r.utensilioIds ?? []]
+    };
+  }
   var chaveMaquina = (v) => txt(v).replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
   function maquinaRepetida(bens, id, nome) {
     const k = chaveMaquina(nome);
@@ -702,19 +718,20 @@ var regras = (() => {
     const outro = bens.find((x) => x.id !== id && chaveMaquina(x.nomeMaquina) === k);
     return outro ? "O nome da máquina " + txt(nome) + ' já está no bem "' + txt(outro.nome) + '". Cada máquina tem um nome só.' : "";
   }
-  function validarBem(b, ctx = {}) {
+  function problemasDoBem(b, ctx = {}) {
     const bens = ctx.bens ?? [];
-    if (!txt(b.nome)) return "Informe o nome do bem.";
-    if (b.categoria ? !CATEGORIAS_TODAS.some((c) => c[0] === b.categoria) : ctx.categoriaObrigatoria !== false) return "Escolha a categoria.";
-    if (b.valor != null && !naoNegativo(b.valor)) return "O valor não pode ser negativo.";
+    const lista2 = [];
+    if (!txt(b.nome)) lista2.push("Informe o nome do bem.");
+    if (b.categoria ? !CATEGORIAS_TODAS.some((c) => c[0] === b.categoria) : ctx.categoriaObrigatoria !== false) lista2.push("Escolha a categoria.");
+    if (b.valor != null && !naoNegativo(b.valor)) lista2.push("O valor não pode ser negativo.");
     const medidas = b.medidas;
-    if (medidas && (!maior(medidas.largura, 0) || !maior(medidas.comprimento, 0))) return "Preencha largura e comprimento, ou deixe os dois em branco.";
-    if (b.consumoHora != null && !maior(b.consumoHora, 0)) return "O consumo por hora deve ser maior que zero (ou deixe em branco).";
+    if (medidas && (!maior(medidas.largura, 0) || !maior(medidas.comprimento, 0))) lista2.push("Preencha largura e comprimento, ou deixe os dois em branco.");
+    if (b.consumoHora != null && !maior(b.consumoHora, 0)) lista2.push("O consumo por hora deve ser maior que zero (ou deixe em branco).");
     const np = txt(b.numeroPatrimonio);
-    if (np && bens.some((x) => x.id !== b.id && txt(x.numeroPatrimonio) === np)) return "Já existe um bem com o número de patrimônio " + np + ".";
+    if (np && bens.some((x) => x.id !== b.id && txt(x.numeroPatrimonio) === np)) lista2.push("Já existe um bem com o número de patrimônio " + np + ".");
     const nm = maquinaRepetida(bens, b.id, b.nomeMaquina);
-    if (nm) return nm;
-    for (const p of b.pecas) {
+    if (nm) lista2.push(nm);
+    const daPeca = (p) => {
       const nome = txt(p.nome);
       if (!p.nome) return "Informe o nome da peça (ou remova a linha).";
       if ([p.ultimaTroca, p.proximaTroca].some((d) => d && !dataIsoValida(d))) return "Data inválida na peça " + nome + ".";
@@ -722,14 +739,21 @@ var regras = (() => {
       if (p.valor != null && !naoNegativo(p.valor)) return "Na peça " + nome + ", o valor não pode ser negativo.";
       if (p.foto && !/^data:image\/(jpeg|png|webp);base64,/.test(String(p.foto))) return "Na peça " + nome + ", a imagem não é válida.";
       if (p.subgrupoDespesaId && !p.grupoDespesaId) return "Na peça " + nome + ", escolha o grupo de despesas.";
+      return "";
+    };
+    for (const p of b.pecas) {
+      const m = daPeca(p);
+      if (m) lista2.push(m);
     }
     const rv = b.revisao;
     if (rv) {
-      if ([rv.ultima, rv.proxima].some((d) => d && !dataIsoValida(d))) return "Data da revisão inválida.";
-      if (!intervaloValido(rv.intervaloMeses)) return 'Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.';
+      if ([rv.ultima, rv.proxima].some((d) => d && !dataIsoValida(d))) lista2.push("Data da revisão inválida.");
+      else if (!intervaloValido(rv.intervaloMeses)) lista2.push('Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.');
     }
-    return validar(b, { ...ctx, categoriaObrigatoria: ctx.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(ctx.dadosObrigatorios) }).find(Boolean) || "";
+    for (const m of validar(b, { ...ctx, categoriaObrigatoria: ctx.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(ctx.dadosObrigatorios) })) if (m) lista2.push(m);
+    return lista2;
   }
+  var validarBem = (b, ctx = {}) => problemasDoBem(b, ctx)[0] ?? "";
   var IGNORAR = /* @__PURE__ */ new Set(["historico", "atualizadoEm", "criadoEm", "id", "baixasAnteriores"]);
   function mudancas(antes, depois) {
     const chaves = /* @__PURE__ */ new Set([...Object.keys(antes || {}), ...Object.keys(depois || {})]);
