@@ -166,6 +166,9 @@ const ESTADOS = [
   ...[
     { nome: 'fichas-vazio' },
     { nome: 'fichas-quadro', escolher: ['Área do quadro', 'Operação de Loja'] },
+  // A busca logo depois do quadro: no antigo, depois de abrir um cargo ou a Matriz o site apagava o campo e a lupa parava (corrigido no React).
+    { nome: 'fichas-busca', clicar: ['Buscar exigência'] },
+    { nome: 'fichas-busca-fechada', clicar: ['Buscar exigência'] },
     { nome: 'fichas-nova-area', clicar: ['Nova área'], janela: true },
     { nome: 'fichas-vincular', clicar: ['Vincular cargo'], janela: true },
     { nome: 'fichas-exigencia', clicar: ['Adicionar exigência'], janela: true },
@@ -181,7 +184,6 @@ const ESTADOS = [
     { nome: 'fichas-ranking', clicar: ['Matriz de Exigências', 'Ranking'] },
     { nome: 'fichas-matriz-ordenada', clicar: ['Matriz de Exigências', 'Ordenar cargos por exigência'] },
     { nome: 'fichas-matriz-area', clicar: ['Matriz de Exigências', 'Ordem por área', 'Operação de Loja'] },
-    { nome: 'fichas-busca', clicar: ['Buscar exigência'] },
   ].map((e) => ({ view: 'job-profiles-view', abrir: 'showJobProfiles', pronto: '#job-profiles-view .profiles-controls', ...e })),
 ];
 // Postos do Quadro de Lotação (o contrato de GET /api/dp/postos, como em tests/quadro-lotacao-telas.mjs).

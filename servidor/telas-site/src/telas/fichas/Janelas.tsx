@@ -440,7 +440,8 @@ export function ficha(ctl: Controle, r: Vinculo) {
         const d = ctl.dados();
         const antes = d.cards[sid];
         // O histórico guarda a versão anterior sem o próprio histórico (JSON não grava o undefined do antigo).
-        const anterior = antes ? (({ history: _h, ...resto }) => resto)(antes) : null;
+        const anterior = antes ? { ...antes } : null;
+        if (anterior) delete anterior.history;
         next.history = [...(antes?.history || []), ...(anterior ? [{ at: agora, before: anterior }] : [])];
         d.cards[sid] = next;
       });

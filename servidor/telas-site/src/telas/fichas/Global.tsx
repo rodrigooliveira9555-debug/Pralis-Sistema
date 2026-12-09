@@ -128,8 +128,9 @@ export function Global({ ctl, e, aba }: { ctl: Controle; e: EstadoFichas; aba: "
                 Requisito / exigência
               </th>
               <th />
+              {/* O antigo somava 1 a mais (colSpan = 0 vira 1 no navegador antes de contar os cargos); o desenho não muda. */}
               {R.cabecalhoDasAreas(colunas, e.ordenada, nomeDaArea).map((h, i) => (
-                <th key={i} className="profiles-area-head" colSpan={e.ordenada ? undefined : h.span}>
+                <th key={i} className="profiles-area-head" colSpan={e.ordenada ? undefined : h.span + 1}>
                   {h.nome}
                 </th>
               ))}
