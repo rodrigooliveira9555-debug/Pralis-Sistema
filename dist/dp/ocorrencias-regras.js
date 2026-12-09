@@ -28,6 +28,7 @@ var regras = (() => {
   // servidor/shared/src/dp/ocorrencias-regras.ts
   var ocorrencias_regras_exports = {};
   __export(ocorrencias_regras_exports, {
+    AUSENCIAS_DE_DIREITO: () => AUSENCIAS_DE_DIREITO,
     COM_DADOS_MEDICOS: () => COM_DADOS_MEDICOS,
     COM_DIAS: () => COM_DIAS,
     DIAS_MAX: () => DIAS_MAX,
@@ -57,18 +58,46 @@ var regras = (() => {
     temDias: () => temDias,
     tipoDoRotulo: () => tipoDoRotulo
   });
-  var TIPOS = ["declaracao", "falta_injustificada", "falta_justificada", "advertencia", "suspensao", "justa_causa"];
+  var TIPOS = [
+    "declaracao",
+    "falta_injustificada",
+    "falta_justificada",
+    "advertencia",
+    "suspensao",
+    "justa_causa",
+    "ferias",
+    "afastamento",
+    "retorno_afastamento",
+    "licenca",
+    "falta_legal",
+    "reconhecimento"
+  ];
   var TIPO_ROTULO = {
     declaracao: "DECLARAÇÃO",
     falta_injustificada: "FALTA INJUSTIFICADA",
     falta_justificada: "FALTA JUSTIFICADA",
     advertencia: "ADVERTÊNCIA",
     suspensao: "SUSPENSÃO",
-    justa_causa: "JUSTA CAUSA"
+    justa_causa: "JUSTA CAUSA",
+    ferias: "FÉRIAS",
+    afastamento: "AFASTAMENTO",
+    retorno_afastamento: "RETORNO DE AFASTAMENTO",
+    licenca: "LICENÇA",
+    falta_legal: "FALTA LEGAL",
+    reconhecimento: "RECONHECIMENTO"
   };
   var DISCIPLINARES = ["advertencia", "suspensao", "justa_causa"];
-  var COM_DIAS = ["falta_injustificada", "falta_justificada", "suspensao"];
-  var COM_DADOS_MEDICOS = ["declaracao", "falta_justificada"];
+  var COM_DIAS = [
+    "falta_injustificada",
+    "falta_justificada",
+    "suspensao",
+    "ferias",
+    "afastamento",
+    "licenca",
+    "falta_legal"
+  ];
+  var COM_DADOS_MEDICOS = ["declaracao", "falta_justificada", "afastamento"];
+  var AUSENCIAS_DE_DIREITO = ["ferias", "afastamento", "licenca"];
   var ROTULO_DISCIPLINAR = {
     rascunho: "Rascunho",
     registrado: "Registrado",
@@ -142,7 +171,9 @@ var regras = (() => {
       erros.push("A suspensão não pode passar de 30 dias consecutivos (limite do art. 474 da CLT, a confirmar com o jurídico).");
     }
     if (v.tipo === "justa_causa" && !(v.motivo ?? "").trim()) erros.push("Registre a fundamentação informada para a análise.");
-    if (v.comDadosMedicos && !temDadosMedicos(v.tipo)) erros.push("Dados médicos só na declaração e na falta justificada.");
+    if (v.comDadosMedicos && !temDadosMedicos(v.tipo)) {
+      erros.push("Dados médicos só na declaração, na falta justificada e no afastamento.");
+    }
     return erros;
   }
   function errosDaSituacao(v, ctx = {}) {

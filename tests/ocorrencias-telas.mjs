@@ -15,7 +15,8 @@ import { catalogoFingido } from './ocorrencias-catalogo-fingido.mjs';
 const HOJE = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const diaBR = (iso) => iso.split('-').reverse().join('/');
 const menosDias = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);
-const cat = catalogoFingido({ hoje: HOJE });
+// 09a: antecedência do aviso de falta diferente do padrão (30), para provar que a tela usa a do servidor.
+const cat = catalogoFingido({ hoje: HOJE, avisoFaltaMin: 25 });
 const colaboradores = [{
   id: 'c1', nome: 'Ana Teste', situacao: 'ativo', turno: 'Manhã', versao: 1, criadoEm: '2026-10-01T10:00:00Z', posto: null,
   contato: { cpfMascarado: '•••.982.247-••', whatsapp: '32999990001', email: null, nascimento: '1990-05-10' },
@@ -44,7 +45,7 @@ const semMedico = (o) => (saude ? o : (({ dadosMedicos, ...resto }) => resto)(o)
 const estado = () => ({ podeEditar: true, podeVerSaude: saude, ocorrencias: srv.map(semMedico) });
 const agora = () => new Date().toISOString();
 function gravada(id, c, historico) {
-  return { id, colaboradorId: c.colaboradorId, tipo: c.tipo, data: c.data, dias: c.dias, matrizLinhaId: c.matrizLinhaId, matrizCategoriaId: c.matrizCategoriaId, matrizSubcategoriaId: c.matrizSubcategoriaId, categoriaNome: c.categoriaNome, subcategoriaNome: c.subcategoriaNome, documentoNome: c.documentoNome, situacao: c.situacao, comunicado: c.comunicado, motivo: c.motivo, observacao: c.observacao, temDadosMedicos: !!c.dadosMedicos, dadosMedicos: c.dadosMedicos ?? null, historico, versao: 1, criadoEm: agora(), atualizadoEm: agora() };
+  return { id, colaboradorId: c.colaboradorId, tipo: c.tipo, data: c.data, dias: c.dias, matrizLinhaId: c.matrizLinhaId, matrizCategoriaId: c.matrizCategoriaId, matrizSubcategoriaId: c.matrizSubcategoriaId, categoriaNome: c.categoriaNome, subcategoriaNome: c.subcategoriaNome, documentoNome: c.documentoNome, situacao: c.situacao, comunicado: c.comunicado, motivo: c.motivo, observacao: c.observacao, avisoEm: c.avisoEm ?? null, avisoCanal: c.avisoCanal ?? null, entradaPrevista: c.entradaPrevista ?? null, excecaoGrave: !!c.excecaoGrave, excecaoJustificativa: c.excecaoJustificativa ?? null, temDadosMedicos: !!c.dadosMedicos, dadosMedicos: c.dadosMedicos ?? null, historico, versao: 1, criadoEm: agora(), atualizadoEm: agora() };
 }
 function atender(metodo, url, corpo) {
   if (url.pathname.startsWith('/api/dp/ocorrencias-catalogo')) return cat.atender(metodo, url.pathname, corpo);
@@ -144,7 +145,8 @@ try {
   ok(/^1 ocorrência do navegador não entrou no servidor.*cópia de segurança/.test(await tela.locator('[role=alert]', { hasText: 'não entrou' }).innerText()), 'o que ficou de fora é avisado como alerta, com o que fazer');
   const nomes = await tela.locator('select').first().evaluate((s) => [...s.options].map((o) => o.text));
   ok(nomes.includes('Bia Período (em período de teste)') && !nomes.some((n) => n.startsWith('Caio')), 'candidato em período de teste aparece para receber ocorrência; sem período, não ' + JSON.stringify(nomes));
-  const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first();
+  // A falta que veio do aparelho (Não justificada); a falta com aviso do 09a, de hoje, fica acima dela na lista.
+  const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Não justificada' }).first();
   ok(!cat.ultimo('/importacao'), 'sem catálogo no servidor, nada é criado sozinho (a carga inicial é por clique do administrador)');
   await s.evaluate(() => window.CicluzOcorrenciasCatalogoApi.criarCargaInicial());
   const carga = cat.ultimo('/importacao')?.corpo.linhas || [];
@@ -177,6 +179,15 @@ try {
   ok(/exame de retorno é obrigatório/.test(aviso) && /32 dias de atestado em 60 dias/.test(aviso), 'falta justificada de 30 dias avisa o exame de retorno e o INSS (somando o atestado anterior) ' + JSON.stringify(aviso));
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  // Bloco 08d: afastamento pede dias, aceita dado médico e avisa o exame de retorno a partir de 30 dias
+  j = await preencher(s, { tipo: 'AFASTAMENTO', dias: 35, comunicado: 'SIM' });
+  await regras.getByText(/Afastamento de 35 dias/).waitFor({ timeout: 3000 }).catch(() => {});
+  ok(/Afastamento de 35 dias: o exame de retorno é obrigatório/.test(await regras.innerText()), 'afastamento de 35 dias avisa o exame de retorno');
+  ok(await j.getByLabel('CID Nº', { exact: true }).isVisible() && await j.getByLabel('Quantidade de dias', { exact: true }).isVisible(), 'afastamento mostra os dias e os dados médicos');
+  await j.getByLabel('Tipo de ocorrência', { exact: true }).selectOption('RECONHECIMENTO');
+  ok(!(await j.getByLabel('Quantidade de dias', { exact: true }).isVisible()) && !(await j.getByLabel('CID Nº', { exact: true }).isVisible()), 'reconhecimento não pede dias nem dados médicos');
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
   await j.getByLabel(/^Data da ocorrência/).fill(diaBR(menosDias(HOJE, 40)));
   await j.getByLabel('Motivo declarado pelo colaborador', { exact: true }).click();
@@ -195,6 +206,47 @@ try {
   ok(/atestado cobrindo este dia e a ausência foi comunicada/.test(aviso), 'há atestado cobrindo o dia: avisa que o atestado abona a falta');
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+
+  // 2c. Bloco 09a: aviso de falta 20 min antes da entrada → fora do prazo → medida sugerida (só sugere)
+  j = await preencher(s, { tipo: 'ADVERTÊNCIA', comunicado: 'SIM' });
+  ok(!(await j.getByLabel('Entrada prevista no dia', { exact: true }).isVisible()), 'fora da falta, os campos do aviso não aparecem');
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'SIM' });
+  await j.getByLabel(/^Data do aviso/).fill(diaBR(HOJE));
+  await j.getByLabel('Hora do aviso', { exact: true }).fill('07:40');
+  await j.getByLabel('Por onde avisou', { exact: true }).selectOption('whatsapp');
+  await j.getByLabel('Entrada prevista no dia', { exact: true }).fill('08:00');
+  const notaAviso = await j.locator('.occurrences-aviso').innerText();
+  ok(/Aviso fora do prazo: precisava ser até \d\d\/\d\d às 07h35 \(25 min antes da entrada, Parâmetros do DP\)/.test(notaAviso) && /Veio 20 min antes/.test(notaAviso) && /Cabe medida pela falta de aviso/.test(notaAviso), 'aviso 20 min antes com prazo de 25 min (do servidor): fora do prazo, cabe medida ' + JSON.stringify(notaAviso));
+  ok(await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).isVisible(), 'com o aviso preenchido, aparece a confirmação pelo WhatsApp (link wa.me)');
+  ok(!(await j.getByLabel('Justificativa da exceção grave', { exact: true }).isVisible()), 'a justificativa só aparece com a exceção grave marcada');
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error('falta com aviso não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+  });
+  const postAviso = ultimo('/api/dp/ocorrencias')?.corpo;
+  ok(postAviso?.avisoEm === HOJE + 'T07:40' && postAviso.avisoCanal === 'whatsapp' && postAviso.entradaPrevista === '08:00' && postAviso.excecaoGrave === false && postAviso.excecaoJustificativa === null, 'o aviso vai ao servidor em hora local ' + JSON.stringify(postAviso && { em: postAviso.avisoEm, canal: postAviso.avisoCanal }));
+  const linhaAviso = tela.locator('tbody tr', { hasText: 'fora do prazo' }).first();
+  ok(await linhaAviso.count() === 1, 'a lista mostra "SIM · fora do prazo" na coluna Foi comunicado?');
+  const qtdAntes = pedidos.length;
+  await linhaAviso.getByRole('button', { name: 'Lançar medida pela falta de aviso' }).click();
+  j = janela(s);
+  ok((await j.getByLabel('Tipo de ocorrência', { exact: true }).inputValue()) === 'ADVERTÊNCIA' && /Falta de .* sem aviso no prazo da empresa\./.test(await j.getByLabel('Motivo declarado pelo colaborador', { exact: true }).inputValue()), 'o botão abre uma advertência nova, com a mesma pessoa, data e o motivo preenchidos');
+  ok(pedidos.length === qtdAntes, 'nada é gravado sozinho');
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  // Edição: exceção grave tira a sugestão
+  await linhaAviso.getByRole('button', { name: 'Editar ocorrência' }).click();
+  j = janela(s);
+  ok((await j.getByLabel('Hora do aviso', { exact: true }).inputValue()) === '07:40', 'ao editar, o aviso gravado volta para os campos');
+  await j.getByLabel('Exceção grave (situação grave e atípica)?', { exact: true }).selectOption('SIM');
+  await j.getByLabel('Justificativa da exceção grave', { exact: true }).fill('Internação do filho');
+  ok(/Exceção grave registrada/.test(await j.locator('.occurrences-aviso').innerText()) && !/Cabe medida/.test(await j.locator('.occurrences-aviso').innerText()), 'com a exceção grave, a tela não sugere medida');
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await s.getByText(/Ocorrência atualizada: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
+  const putAviso = ultimo('/api/dp/ocorrencias/')?.corpo;
+  ok(putAviso?.excecaoGrave === true && putAviso.excecaoJustificativa === 'Internação do filho', 'a exceção vai ao servidor com a justificativa');
 
   // 3. As regras da tela são as do servidor: suspensão até 30 dias, sem pedido ao servidor
   const antes = pedidos.length;
@@ -223,7 +275,7 @@ try {
   await janela(s).getByRole('button', { name: 'Confirmar cancelamento' }).click();
   await s.getByText('Ocorrência cancelada.').first().waitFor();
   ok(!!ultimo('/loc1/cancelar') && ultimo('/loc1/cancelar').corpo.versao === 1, 'cancelar vai ao servidor com a versão');
-  ok(/Cancelada/.test(await tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).first().innerText()), 'a cancelada continua na lista');
+  ok((await tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Cancelada' }).count()) === 1, 'a cancelada continua na lista');
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 800 });
     const pagina = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

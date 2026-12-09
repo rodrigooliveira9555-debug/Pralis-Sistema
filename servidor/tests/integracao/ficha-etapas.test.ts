@@ -38,7 +38,7 @@ async function loja() {
     chamar("POST", "/patrimonio/bens", { id, numero: null, nome: id, categoria: "MOB", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
   await bem("bem-vasca", { nome: "VASCA DE PÃO", dados: { grupoRetId: "ret-g0", subgrupoRetId: VITRINES } });
   await bem("bem-vitrine", { nome: "VITRINE REFRIGERADA", dados: { grupoRetId: "ret-g0", subgrupoRetId: VITRINES } });
-  await bem("bem-velha", { nome: "VITRINE VELHA", situacao: "baixado", dados: { grupoRetId: "ret-g0", subgrupoRetId: VITRINES } });
+  await bem("bem-velha", { nome: "VITRINE VELHA", situacao: "baixado", dados: { grupoRetId: "ret-g0", subgrupoRetId: VITRINES, baixa: { motivo: "descarte", data: "2026-12-01" } } });
   await bem("bem-forno", { nome: "FORNO", categoria: "MAC", dados: { grupoRetId: "ret-g0", subgrupoRetId: "ret-g0s1" } });
   const assa = (await chamar("POST", "/patrimonio/tipos-processo", { nome: "Assa" })).json().data;
   return { admin, cookie, chamar, assa };
@@ -110,7 +110,7 @@ describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de pr
     expect([criado.statusCode, criado.json().data.locaisVendaIds]).toEqual([201, ["bem-vitrine"]]);
     // A vitrine é baixada depois: o produto continua com ela e salva normalmente (só não dá para escolher de novo).
     const vitrine = (await chamar("GET", "/patrimonio/bens/bem-vitrine")).json().data;
-    expect((await chamar("PUT", "/patrimonio/bens/bem-vitrine", { ...vitrine, situacao: "baixado" })).statusCode).toBe(200);
+    expect((await chamar("PUT", "/patrimonio/bens/bem-vitrine", { ...vitrine, situacao: "baixado", dados: { ...vitrine.dados, baixa: { motivo: "descarte", data: "2026-12-01" } } })).statusCode).toBe(200);
     const p = criado.json().data;
     const resalvo = await chamar("PUT", `/produtos/item/${p.id}`, comoVeio(p, { custo: "1.00", locaisVendaIds: ["bem-vitrine", "bem-vasca"] }));
     expect([resalvo.statusCode, resalvo.json().data.locaisVendaIds]).toEqual([200, ["bem-vitrine", "bem-vasca"]]);

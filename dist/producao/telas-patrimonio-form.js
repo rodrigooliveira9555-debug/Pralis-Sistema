@@ -136,7 +136,7 @@
   function abrirFormulario(b, opcoes = {}) {
     const novo = !b; let enviado = false; // opcoes.externo: aberto pelo link de teste; o cadastro fica "Recebido", inativo, à espera de conferência
     U.dialogo({
-      aoFechar: () => { if (opcoes.externo && !enviado) window.CicluzConviteLink.sairModoExterno(); },
+      aoFechar: () => { if (opcoes.externo && !enviado) window.CicluzConviteLink.sairModoExterno(); if (opcoes.aoFechar) opcoes.aoFechar(); },
       titulo: opcoes.previa ? 'Prévia — Novo patrimônio' : opcoes.externo ? 'Cadastro de patrimônio' : opcoes.categoria ? 'Novo utensílio' : novo ? 'Novo patrimônio' : 'Editar patrimônio', ...cores, largo: true, classe: 'compras-form-padrao patrimonio-form', rotuloSalvar: 'Salvar Patrimônio',
       montar: (form, dlg) => {
         const v = b || {}; const hoje = S.hojeIso();
@@ -827,6 +827,38 @@
     });
   }
   window.CicluzProducaoPatrimonioForm = { abrir: (b, opcoes) => abrirFormulario(b, opcoes) };
+
+  /*
+   * Aberto pela tela nova RET - Patrimônios (React, /novo/patrimonios; migração entrega 4, parte 2, 09/12/2026): enquanto o formulário não é
+   * React (parte 3), "Novo", "Editar" e "Visualizar" da lista nova abrem este formulário por ?patrimonio-form=<id do bem|novo|previa>&volta=...
+   * Ao fechar (salvou ou cancelou), espera a fila mandar o bem ao servidor e volta para a tela nova, que lê do servidor.
+   */
+  function abrirPeloEndereco() {
+    const q = new URLSearchParams(location.search);
+    const alvo = q.get('patrimonio-form');
+    if (!alvo) return;
+    const pedida = q.get('volta') || '';
+    const volta = /^\/novo\/[\w\-/?=&%.]*$/.test(pedida) ? pedida : '/novo/patrimonios';
+    history.replaceState(history.state, '', location.pathname + location.hash);
+    const voltar = async () => {
+      try { if (window.CicluzPatrimonioApi) await window.CicluzPatrimonioApi.esperarFila(); } catch (e) { /* volta mesmo assim: a fila tenta de novo */ }
+      location.assign(volta);
+    };
+    if (alvo === 'novo') return abrirFormulario(null, { aoFechar: voltar });
+    if (alvo === 'previa') return abrirFormulario(null, { previa: true, aoFechar: voltar });
+    // O bem pode ainda estar chegando do servidor (resumo): espera um pouco antes de desistir.
+    let tentativas = 0;
+    const procurar = () => {
+      const b = S.bem(alvo);
+      if (b) return abrirFormulario(b, { aoFechar: voltar });
+      if (++tentativas < 40) return setTimeout(procurar, 250);
+      U.avisar('Este patrimônio não foi encontrado. Voltando à lista.');
+      setTimeout(voltar, 1500);
+    };
+    procurar();
+  }
+  if (document.readyState === 'complete') setTimeout(abrirPeloEndereco, 0);
+  else window.addEventListener('load', () => setTimeout(abrirPeloEndereco, 0), { once: true });
   // Link de teste (?cadastro-teste=<modelo>): abre só o formulário do modelo, depois que o sistema terminou de carregar.
   if (window.CicluzConviteLink) {
     const abridores = { patrimonio: { pronto: () => true, abrir: () => abrirFormulario(null, { externo: true }) } };

@@ -15,9 +15,9 @@ import { documento } from "../fichas/producao-produto.repository.ts";
 import { atualizarParametros, inserirParametros, lerParametros, type LinhaParametrosCusto } from "./parametros-custo.repository.ts";
 
 // MER - Parâmetros de Custo (migração para React, entrega 1, 08/12/2026). Toda rota confere sessão, permissão e empresa (a da sessão).
-const exigirVer = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_VER_PARAMETROS_CUSTO, "Você não tem acesso aos parâmetros de custo.");
-const exigirEditar = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_EDITAR_PARAMETROS_CUSTO, "Você não pode mudar os parâmetros de custo.");
-const podeEditar = (perfil: PerfilSessao) => PERMISSAO_EDITAR_PARAMETROS_CUSTO.some((c) => tem(perfil, c));
+export const exigirVerParametros = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_VER_PARAMETROS_CUSTO, "Você não tem acesso aos parâmetros de custo.");
+export const exigirEditarParametros = (perfil: PerfilSessao) => exigirPermissao(perfil, PERMISSAO_EDITAR_PARAMETROS_CUSTO, "Você não pode mudar os parâmetros de custo.");
+export const podeEditarParametros = (perfil: PerfilSessao) => PERMISSAO_EDITAR_PARAMETROS_CUSTO.some((c) => tem(perfil, c));
 
 const TELA_NO_MENU = "#/saidas-mercadorias/cadastros-geral-producao/producao-custos";
 const numero = (v: string | null) => (v == null ? null : Number(v));
@@ -25,7 +25,7 @@ const texto = (v: number | null) => (v == null ? null : String(v));
 const VAZIO: ParametrosCusto = { horasMes: null, encargosPct: null, precoKwh: null, precoGasKg: null };
 
 function resposta(l: LinhaParametrosCusto | null, perfil: PerfilSessao): ParametrosCustoResposta {
-  if (!l) return { ...VAZIO, versao: 0, atualizadoEm: null, atualizadoPor: null, podeEditar: podeEditar(perfil) };
+  if (!l) return { ...VAZIO, versao: 0, atualizadoEm: null, atualizadoPor: null, podeEditar: podeEditarParametros(perfil) };
   return {
     horasMes: numero(l.horasMes),
     encargosPct: numero(l.encargosPct),
@@ -34,7 +34,7 @@ function resposta(l: LinhaParametrosCusto | null, perfil: PerfilSessao): Paramet
     versao: l.versao,
     atualizadoEm: l.atualizadoEm.toISOString(),
     atualizadoPor: l.atualizadoPor, // id de quem salvou, ou "copia-do-documento"
-    podeEditar: podeEditar(perfil)
+    podeEditar: podeEditarParametros(perfil)
   };
 }
 
@@ -59,7 +59,7 @@ const paraColunas = (p: ParametrosCusto) => ({
 });
 
 export async function obterParametrosCusto(perfil: PerfilSessao): Promise<ParametrosCustoResposta> {
-  exigirVer(perfil);
+  exigirVerParametros(perfil);
   const empresaId = perfil.empresa.id;
   let linha = await lerParametros(empresaId);
   if (!linha) {
@@ -70,7 +70,7 @@ export async function obterParametrosCusto(perfil: PerfilSessao): Promise<Parame
 }
 
 export async function salvarParametrosCusto(perfil: PerfilSessao, entrada: ParametrosCusto & { versao: number }): Promise<ParametrosCustoResposta> {
-  exigirEditar(perfil);
+  exigirEditarParametros(perfil);
   const empresaId = perfil.empresa.id;
   const por = perfil.usuarioId;
   const valores = paraColunas(entrada);

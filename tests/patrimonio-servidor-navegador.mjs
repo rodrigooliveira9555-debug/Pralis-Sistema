@@ -151,7 +151,7 @@ try {
   ok(true, 'o forno ficou ligado ao processo Assa no servidor');
 
   // O formulário do forno mostra a pergunta com os processos ativos, e o Assa marcado.
-  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzProducao.abrir('patrimonio'); });
+  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
   await p.evaluate(() => CicluzProducaoPatrimonioForm.abrir(CicluzProducaoDados.bem('bem-forno')));
   const grupo = p.locator('dialog[open] [role=group][aria-label="Processos que este equipamento faz"]');
   await grupo.waitFor({ state: 'attached' });
