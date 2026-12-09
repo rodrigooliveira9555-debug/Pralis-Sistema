@@ -9,7 +9,7 @@
 import { abrirNavegador, ehWebkit } from './navegador.mjs';
 import assert from 'node:assert/strict';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
-import { escolherNaArvore, escolherLocal } from './ajuda-arvore.mjs';
+import { escolherNaArvore } from './ajuda-arvore.mjs';
 
 const { servidor, url } = await iniciar();
 // Microfone de mentira do Chromium, para testar a observação em áudio do bem sem aparelho nem permissão.
@@ -87,7 +87,8 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   // P-76: sem o cartão "MER - Ficha do Produto" (o fabricado nasce em MER - Produtos › Novo produto; os fabricados são um filtro de lá).
   ok(c === 'MER - Produção do Produto|MER - Estoques de Horário|MER - Ficha Técnica de Produtos|MER - Parâmetros de Custo|MER - Locais de Produção|MER - Ingredientes Ficha Técnica / Tabela TACO', 'Cadastros Geral Produção: ' + c);
   ok((await p.locator('#sector-content .section-card', { hasText: 'MER - Produção do Produto' }).textContent()).includes('Cozinha, local do estoque, conferência e por unidade'), 'O cartão antigo virou MER - Produção do Produto, só com os extras');
-  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas'], ['Cadastros Geral Produção', 'MER - Locais de Produção', 'locais']]) {
+  for (const [sub, titulo, id] of [['Lançamentos Produção', 'MER - Agenda de Produção', 'agendamento'], ['Lançamentos Produção', 'MER - Pedidos de Produção', 'pedidos'], ['Lançamentos Produção', 'MER - Mapa de Produção', 'mapa'], ['Lançamentos Produção', 'MER - Abastecimento', 'abastecimento'], ['Relatórios', 'MER - Produção', 'relatorios'], ['Cadastros Geral Produção', 'MER - Ficha Técnica de Produtos', 'fichas']]) {
+    // (MER - Locais de Produção também abre tela nova, em React: tests/locais-producao-navegador.mjs)
     // (MER - Parâmetros de Custo abre a tela nova, em React: tests/parametros-custo-navegador.mjs)
     await p.evaluate((x) => menuBack(3, x)(), sub);
     await p.locator('#sector-content .section-card', { hasText: titulo }).click();
@@ -322,40 +323,16 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(custo.total === Math.round((custo.ingredientes + custo.maoDeObra + custo.energia) * 100) / 100 && custo.unitario === Math.round(custo.total / 36 * 100) / 100, 'C4: total e custo por unidade');
   // Locais de produção e regra por vínculo (P-71 F2, 01/12/2026). Duas empresas fictícias: a matriz e uma franquia.
   await p.evaluate(() => CicluzComprasDados.transacao((x) => { x.empresas = [{ id: 'emp-m', vinculo: 'matriz', nomeFantasia: 'Loja Matriz Teste', razaoSocial: 'Matriz Teste Ltda' }, { id: 'emp-f', vinculo: 'franquia', nomeFantasia: 'Franquia Teste', razaoSocial: 'Franquia Teste Ltda' }]; }));
-  await p.evaluate(() => CicluzProducao.abrir('locais'));
-  ok((await p.locator('#producao-locais .compras-linha', { hasText: 'Filial' }).textContent()).includes('Transferência interna') && (await p.locator('#producao-locais .compras-linha', { hasText: 'Empresa do mesmo grupo' }).textContent()).includes('A definir'), 'Regra por vínculo: padrão da especificação (filial = transferência) e "a definir" no grupo');
-  await p.locator('#producao-locais button', { hasText: 'Novo Local' }).click();
-  let dl = dialogo(p);
-  await dl.getByLabel('Nome *', { exact: true }).fill('Cozinha Central');
-  await dl.getByLabel('Modelo *', { exact: true }).selectOption('unificada');
-  await salvar(p);
-  ok((await erroDialogo(p)).includes('Escolha onde fica'), 'Local de produção pede onde fica');
-  await escolherLocal(p, dl.getByRole('button', { name: 'Onde fica *', exact: true }), ['Operação de Loja']);
-  await salvar(p);
-  ok((await erroDialogo(p)).includes('Marque as unidades'), 'Unificada pede as unidades atendidas');
-  await dl.getByLabel('Franquia Teste · Franquia').check();
-  await dl.getByLabel('Loja Matriz Teste · Matriz').check();
-  await salvar(p); await fechado(p);
-  dados = await prod(p);
-  const lp = dados.locaisProducao[0];
-  ok(dados.locaisProducao.length === 1 && lp.nome === 'Cozinha Central' && lp.empresaId === 'emp-m' && lp.modelo === 'unificada' && lp.atende.sort().join() === 'emp-f,emp-m' && lp.localId, 'Local de produção salvo: unidade, modelo e unidades atendidas');
-  ok((await p.locator('#producao-locais .compras-linha', { hasText: 'Cozinha Central' }).textContent()).includes('atende Loja Matriz Teste, Franquia Teste'), 'A lista mostra quem a cozinha atende');
-  await p.locator('#producao-locais button', { hasText: 'Editar' }).first().click();
-  await dialogo(p).getByLabel('Empresa do mesmo grupo', { exact: true }).selectOption('transferencia');
-  await salvar(p); await fechado(p);
-  ok((await prod(p)).parametros.regrasVinculo.grupo === 'transferencia', 'Regra por vínculo gravada');
+  // A tela é a nova (React) e grava no servidor (tests/locais-producao-navegador.mjs confere a tela e a regra). Aqui, sem servidor,
+  // entra a cópia que a Produção guarda no aparelho (producao/locais-api.js), que é o que o motor de pedidos e o cronograma leem.
+  const lp = { id: 'lp-teste-central', nome: 'Cozinha Central', localId: 'a-loja', empresaId: 'emp-m', modelo: 'unificada', atende: ['emp-m', 'emp-f'], ativo: true };
+  await p.evaluate((l) => localStorage.setItem(CicluzLocaisProducaoApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: null, locais: [l], regras: { matriz: 'transferencia', filial: 'transferencia', grupo: 'transferencia', franquia: 'compra_venda', parceira: 'compra_venda', associado: '' }, equipe: { PADEIRO: 1 } })), lp);
+  ok(await p.evaluate(() => typeof CicluzProducaoServico.salvarLocalProducao === 'undefined' && typeof CicluzProducaoServico.salvarEquipe === 'undefined' && !document.getElementById('producao-locais')), 'A tela antiga dos locais e os salvares dela saíram (um caminho só)');
+  const lidos = await p.evaluate(() => ({ local: CicluzProducaoDados.localProducao('lp-teste-central'), grupo: CicluzProducaoServico.regrasVinculo().grupo, associado: CicluzProducaoServico.regrasVinculo().associado, equipe: CicluzProducaoDados.parametros().equipe }));
+  ok(lidos.local && lidos.local.nome === 'Cozinha Central' && lidos.grupo === 'transferencia' && lidos.associado === '' && lidos.equipe.PADEIRO === 1, 'A Produção lê a cozinha, a regra por vínculo e a equipe da cópia do servidor');
   // O produto diz onde é produzido (gravado pela tela nova no servidor; chega no resumo da Ficha).
   await mudarRegra(p, 'p-pao-teste', { producao: { localProducaoId: lp.id, localEstoqueId: null, conferencia: 'nenhuma', porUnidade: {} } });
   ok(await p.evaluate((id) => CicluzProducaoDados.config('p-pao-teste').localProducaoId === id, lp.id), 'Produto ligado ao local de produção');
-  await p.evaluate(() => CicluzProducao.abrir('locais'));
-  await p.locator('#producao-locais .compras-linha', { hasText: 'Cozinha Central' }).locator('.compras-acoes-seta, [aria-label*="Mostrar ações"]').first().click().catch(() => {});
-  const r = await p.evaluate((id) => CicluzProducaoServico.excluirLocalProducao(id), lp.id);
-  ok(r.erro && r.erro.includes('Inative'), 'Local usado por produto não é excluído: ' + r.erro);
-  // Equipe da produção (pendência h): quantas pessoas de cada cargo; o cronograma espera a pessoa livre.
-  await p.locator('#producao-locais button', { hasText: 'Editar' }).nth(1).click();
-  await dialogo(p).getByLabel('PADEIRO', { exact: true }).fill('1');
-  await salvar(p); await fechado(p);
-  ok((await prod(p)).parametros.equipe.PADEIRO === 1 && (await p.locator('#producao-locais .compras-linha', { hasText: 'PADEIRO' }).textContent()).includes('1 pessoa'), 'Equipe da produção salva (1 padeiro)');
   await p.evaluate(() => CicluzProducao.abrir('fichas'));
   await p.locator('#producao-fichas button.btn', { hasText: 'Duplicar' }).click();
   ok((await prod(p)).fichas.length === 2 && !(await prod(p)).fichas[1].padrao, 'Duplicar cria uma variante que não é padrão');
@@ -769,7 +746,7 @@ async function semear(p) {
 }
 // MER - Produção do Produto é tela nova (React): as larguras dela são conferidas em tests/producao-produto-navegador.mjs.
 // MER - Parâmetros de Custo também é tela nova (React, 08/12/2026): larguras em tests/parametros-custo-navegador.mjs.
-const telas = ['patrimonio', 'fichas', 'locais', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
+const telas = ['patrimonio', 'fichas', 'agendamento', 'pedidos', 'mapa', 'abastecimento', 'relatorios'];
 let combinacoes = 0;
 const medir = (p) => p.evaluate(() => {
   const v = document.querySelector('.view.show');
