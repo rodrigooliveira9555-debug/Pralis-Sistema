@@ -175,6 +175,20 @@ describe("gravar o bem: preparar, conferir e a próxima manutenção", () => {
       ),
     ).toEqual([]);
   });
+  it("a manutenção guarda o documento escolhido (antes a limpeza o perdia)", () => {
+    const n = P.normalizar({
+      manutencoes: [
+        {
+          id: "m1",
+          data: "2026-11-30",
+          tipo: "preventiva",
+          documentoId: "arq-1",
+        },
+        { id: "m2", documento: { id: "arq-2", name: "nf.pdf" } },
+      ],
+    });
+    expect(n.manutencoes.map((m) => m.documentoId)).toEqual(["arq-1", "arq-2"]);
+  });
   it("o bem da API vira o formato da tela (o mesmo do site)", () => {
     expect(
       P.bemDaApi({

@@ -441,6 +441,8 @@ var regras = (() => {
         pecas: txt(m["pecas"]),
         custo: din(m["custo"]),
         documento: doc && doc["id"] ? { id: doc["id"], name: txt(doc["name"]), type: doc["type"] || "", size: doc["size"] || 0 } : null,
+        // O documento escolhido na manutenção (um dos anexados em Aquisição › Documentos), pelo id. Antes a limpeza o perdia (achado de 09/12/2026).
+        documentoId: txt(m["documentoId"]) || (doc && doc["id"] ? String(doc["id"]) : ""),
         proxima: txt(m["proxima"]),
         situacao: m["situacao"] || "realizada"
       };

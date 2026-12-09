@@ -37,6 +37,7 @@ import {
   obterBem,
   travarTransferencia,
   apagarNaoConcluidos,
+  trocarEquipamentosDoUtensilio,
   trocarVinculos,
   type BemComVinculos,
   type NovoBem
@@ -193,6 +194,25 @@ export async function baixar(perfil: PerfilSessao, id: string, pedido: BemBaixa)
   return obter(perfil, id);
 }
 
+/**
+ * UT.03: em quais equipamentos o utensílio entra (o formulário do utensílio escolhe; antes o site mandava cada equipamento separado).
+ * Só equipamentos que existem nesta empresa; o próprio utensílio não entra nele mesmo. Devolve os ids dos equipamentos em que ele entra.
+ */
+export async function equipamentosDoUtensilio(perfil: PerfilSessao, utensilioId: string, equipamentoIds: string[]) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  const querem = unicos(equipamentoIds).filter((x) => x !== utensilioId);
+  return banco.transaction(async (tx) => {
+    if (!(await obterBem(empresaId, utensilioId, tx))) throw naoEncontrado();
+    const existem = await idsDeBens(empresaId, querem, tx);
+    if (querem.some((x) => !existem.has(x))) throw new ErroDominio("Um dos equipamentos escolhidos não existe mais no Patrimônio. Atualize a tela.", 400, "EQUIPAMENTO_INEXISTENTE");
+    const hoje = new Set((await equipamentosQueUsam(tx, empresaId, utensilioId)).map((e) => e.id));
+    const entrar = querem.filter((x) => !hoje.has(x));
+    const sair = [...hoje].filter((x) => !querem.includes(x));
+    await trocarEquipamentosDoUtensilio(tx, empresaId, utensilioId, entrar, sair, perfil.usuarioId);
+    return { equipamentoIds: querem };
+  }).catch(traduzirErroDoBanco);
+}
 /** Excluir só o que não está em uso (RI03); o caminho para o que está em uso é inativar ou dar baixa. */
 export async function excluir(perfil: PerfilSessao, id: string, versao: number) {
   exigirGravar(perfil);
