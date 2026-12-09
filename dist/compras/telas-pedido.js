@@ -286,7 +286,9 @@
     const produtos = a.produtoIds.map(S.produto).filter((p) => p && p.liberadoCompra && p.status === 'ativo');
     const qtd = {};
     const escolha = {};
+    const forma = {}; // referência de compra escolhida por produto ("Comprar em")
     let busca = '';
+    const noEstoque = (p) => { const f = D.formasDePedir(p).find((x) => x.unidade === forma[p.id]); return +((D.lerNumero(qtd[p.id]) || 0) * (f ? f.fator : 1)).toFixed(3); };
     U.dialogo({
       titulo: S.nomeGrupo(a.grupoId, a.subgrupoId),
       largo: true,
@@ -302,7 +304,26 @@
           const lista = produtos.filter((p) => U.dobrar(p.descricao).includes(U.dobrar(busca)));
           box.replaceChildren(U.tabela([
             ['Produto', (p) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, p.descricao), U.bolinhasDe(p.id, b), el('small', null, 'Estoque ' + D.numero(p.saldo) + ' · máx. ' + (p.estoqueMax ?? '—') + ' ' + (p.unidade || ''))); return s; }],
-            ['Quantidade', (p) => { const i = entrada('text', qtd[p.id] ?? '', { inputMode: 'decimal', placeholder: '—' }); i.style.maxWidth = '110px'; i.setAttribute('aria-label', 'Quantidade de ' + p.descricao); i.oninput = () => { qtd[p.id] = i.value; }; return i; }],
+            // 09/12/2026 (Zé): o pedido escolhe a referência de compra ("Comprar em"); a quantidade é digitada nela e vira unidade de estoque.
+            ['Quantidade', (p) => {
+              const box = el('span', 'compras-recebido');
+              const i = entrada('text', qtd[p.id] ?? '', { inputMode: 'decimal', placeholder: '—' }); i.style.maxWidth = '110px'; i.setAttribute('aria-label', 'Quantidade de ' + p.descricao);
+              const formas = D.formasDePedir(p);
+              if (!(p.id in forma)) forma[p.id] = D.formaPadraoDePedir(p);
+              const conv = el('small', null, '');
+              const mostra = () => { const f = formas.find((x) => x.unidade === forma[p.id]); const q = D.lerNumero(qtd[p.id]); conv.textContent = f && f.fator !== 1 && q > 0 ? '= ' + D.numero(q * f.fator) + ' ' + (p.unidade || '') + ' no estoque' : ''; };
+              i.oninput = () => { qtd[p.id] = i.value; mostra(); };
+              box.append(i);
+              if (formas.length > 1) {
+                const s = U.seletor(formas.map((f) => [f.unidade, f.unidade]), forma[p.id]);
+                s.setAttribute('aria-label', 'Comprar em: ' + p.descricao);
+                s.onchange = () => { forma[p.id] = s.value; mostra(); };
+                box.append(s);
+              } else box.append(el('span', null, p.unidade || ''));
+              box.append(conv);
+              mostra();
+              return box;
+            }],
             ['Vai para', (p) => {
               const fs = SV.fornecedoresConvidaveis(p.id);
               if (fs.length) return el('span', 'compras-vai-para', fs.map((f) => f.nome).join(', '));
@@ -323,7 +344,7 @@
       },
       rotuloSalvar: 'Enviar aos fornecedores',
       salvar: () => {
-        const itens = produtos.filter((p) => String(qtd[p.id] ?? '').trim()).map((p) => ({ produtoId: p.id, quantidade: D.lerNumero(qtd[p.id]), fornecedorId: escolha[p.id] || '' }));
+        const itens = produtos.filter((p) => String(qtd[p.id] ?? '').trim()).map((p) => ({ produtoId: p.id, quantidade: noEstoque(p), fornecedorId: escolha[p.id] || '', compraEm: forma[p.id] || '' }));
         const r = SV.enviarSolicitacao(o.id, itens);
         if (r.erro) return r.erro;
         renderSolicitacao();

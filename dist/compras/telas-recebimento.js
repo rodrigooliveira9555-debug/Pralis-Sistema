@@ -120,7 +120,7 @@
           botao('Zerar', () => { pend.forEach((i) => { ent[i.id] = { recebido: '', devolvido: '', motivo: '' }; inputs[i.id].r.value = inputs[i.id].d.value = inputs[i.id].m.value = ''; }); atualiza(); }),
         );
         const tab = U.tabela([
-          ['Produto', (i) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, S.produto(i.produtoId).descricao), el('small', null, 'Pedido ' + D.numero(i.pedida) + ' · já recebido ' + D.numero(i.recebida))); return s; }],
+          ['Produto', (i) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, S.produto(i.produtoId).descricao), el('small', null, 'Pedido ' + D.textoNaForma(S.produto(i.produtoId), i.pedida, i.compraEm) + ' · já recebido ' + D.numero(i.recebida))); return s; }],
           ['Falta', (i) => D.numero(i.pendente) + ' ' + ((S.produto(i.produtoId) || {}).unidade || ''), 'num'],
           ['Unidade', (i) => {
             const prod = S.produto(i.produtoId) || {};

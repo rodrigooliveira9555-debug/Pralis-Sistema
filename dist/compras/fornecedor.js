@@ -57,7 +57,7 @@
       const e = estado[pid];
       const sec = el('section', 'compras-bloco rodada-item');
       const cab = el('div', 'rodada-item-cab');
-      cab.append(el('b', null, p.descricao), el('small', null, 'Pedimos ' + D.numero(item.quantidade) + ' ' + (p.unidade || '') + ' · aceitamos variação de ' + rod.margemPct + '%'));
+      cab.append(el('b', null, p.descricao), el('small', null, 'Pedimos ' + D.textoNaForma(p, item.quantidade, item.compraEm) + ' · aceitamos variação de ' + rod.margemPct + '%'));
       sec.append(cab);
       // Referência como no S1: o preço-base congelado no envio; quem oferecer até ele primeiro leva.
       const dados = el('dl', 'rodada-dados');
