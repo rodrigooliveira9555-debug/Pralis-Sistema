@@ -58,11 +58,11 @@ describe("patrimônio no servidor", () => {
     const { cookie } = await sessao();
     const assa = (await chamar(cookie, "POST", "/tipos-processo", { nome: "Assa" })).json().data;
     expect((await chamar(cookie, "POST", "/bens", bem("bem-assadeira", { categoria: "UTS", nome: "ASSADEIRA 70X60" }))).statusCode).toBe(201);
-    const forno = await chamar(cookie, "POST", "/bens", bem("bem-forno", { nome: "FORNO TURBO", numero: "PAT-000001", processoIds: [assa.id], utensilioIds: ["bem-assadeira"], dados: { ciclos: [{ tipo: "discreto", maximo: 8 }] } }));
+    const forno = await chamar(cookie, "POST", "/bens", bem("bem-forno", { nome: "FORNO TURBO", numero: "PAT-000001", processoIds: [assa.id], utensilioIds: ["bem-assadeira"], dados: { ciclos: [{ tipo: "discreto", unidade: "UN", maximo: 8 }] } }));
     expect(forno.statusCode).toBe(201);
     expect([forno.json().data.processoIds, forno.json().data.utensilioIds, forno.json().data.versao]).toEqual([[assa.id], ["bem-assadeira"], 1]);
     // Os vínculos não se repetem dentro de dados.
-    expect(forno.json().data.dados).toEqual({ ciclos: [{ tipo: "discreto", maximo: 8 }] });
+    expect(forno.json().data.dados).toEqual({ ciclos: [{ tipo: "discreto", unidade: "UN", maximo: 8 }] });
 
     const resumo = (await chamar(cookie, "GET", "/resumo")).json().data;
     expect(resumo.bens.map((b: { id: string }) => b.id).sort()).toEqual(["bem-assadeira", "bem-forno"]);
@@ -146,5 +146,60 @@ describe("patrimônio no servidor", () => {
   it("sem sessão não entra", async () => {
     const r = await app.inject({ method: "GET", url: "/api/patrimonio/resumo" });
     expect(r.statusCode).toBe(401);
+  });
+});
+
+// Entrega 4, parte 2 (09/12/2026): a baixa patrimonial passa pelo servidor, com a regra do site.
+describe("patrimônio: baixa patrimonial no servidor", () => {
+  it("recusa motivo fora da lista e data futura ou inválida; registra a baixa, marca Baixado e guarda o histórico; versão velha é recusada", async () => {
+    const { cookie } = await sessao();
+    expect((await chamar(cookie, "POST", "/bens", bem("bem-baixa", { dados: { cor: "azul", historico: [{ em: "2026-12-01T10:00:00.000Z", campos: ["nome"] }] } }))).statusCode).toBe(201);
+    const pedir = (corpo: Record<string, unknown>) => chamar(cookie, "POST", "/bens/bem-baixa/baixa", { motivo: "descarte", data: "2026-12-01", versao: 1, ...corpo });
+    expect((await pedir({ motivo: "sumiu" })).json().title).toBe("Escolha o motivo da baixa.");
+    expect((await pedir({ data: "2026-13-01" })).json().title).toBe("Informe a data da baixa.");
+    expect((await pedir({ data: "2999-01-01" })).json().title).toBe("A data da baixa não pode ser futura.");
+    const r = await pedir({ observacao: "  quebrou  " });
+    expect(r.statusCode, r.body).toBe(200);
+    const b = r.json().data;
+    expect([b.situacao, b.versao, b.dados.ativo, b.dados.cor, b.dados.baixa.motivo, b.dados.baixa.data, b.dados.baixa.observacao]).toEqual(["baixado", 2, false, "azul", "descarte", "2026-12-01", "quebrou"]);
+    expect(b.dados.historico.map((h: { campos: string[] }) => h.campos)).toEqual([["nome"], ["baixa", "situacaoPatrimonial"]]);
+    const velha = await pedir({ versao: 1 });
+    expect([velha.statusCode, velha.json().code]).toEqual([409, "BEM_ALTERADO"]);
+    expect((await chamar(cookie, "POST", "/bens/bem-nao-existe/baixa", { motivo: "descarte", data: "2026-12-01", versao: 1 })).statusCode).toBe(404);
+  });
+});
+
+// Entrega 4, parte 1 (09/12/2026): as regras do cadastro do bem (as mesmas do site, servidor/shared/src/patrimonio-dominio.ts) no servidor.
+describe("patrimônio: regras do cadastro também no servidor", () => {
+  it("recusa o que o site recusa: data inválida, valor negativo, ano de fabricação impossível, nome de máquina repetido", async () => {
+    const { cookie } = await sessao();
+    const casos: [Record<string, unknown>, RegExp][] = [
+      [{ dados: { pecas: [{ nome: "CORREIA", ultimaTroca: "2026-13-01" }] } }, /Data inválida na peça CORREIA/],
+      [{ dados: { valor: -5 } }, /O valor não pode ser negativo/],
+      [{ dados: { revisao: { ultima: "2026-01-10", intervaloMeses: 0 } } }, /revisão/],
+      [{ dados: { tecnicas: { anoFabricacao: 3000 } } }, /ano/i]
+    ];
+    let n = 0;
+    for (const [extra, msg] of casos) {
+      const r = await chamar(cookie, "POST", "/bens", bem(`bem-ruim-${++n}`, extra));
+      expect([r.statusCode, r.json().code], JSON.stringify(extra)).toEqual([400, "BEM_INVALIDO"]);
+      expect(r.json().title).toMatch(msg);
+    }
+    expect((await chamar(cookie, "POST", "/bens", bem("bem-pc-1", { dados: { nomeMaquina: "TNP-PC-CXPDV-1" } }))).statusCode).toBe(201);
+    const outro = await chamar(cookie, "POST", "/bens", bem("bem-pc-2", { dados: { nomeMaquina: " tnp-pc-cxpdv-1 " } }));
+    expect([outro.statusCode, outro.json().title]).toEqual([400, 'O nome da máquina tnp-pc-cxpdv-1 já está no bem "BEM bem-pc-1". Cada máquina tem um nome só.']);
+  });
+
+  it("ao editar, um problema que o bem já tinha não impede gravar outra coisa (ex.: o local); um problema novo, sim", async () => {
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    const { cookie, conta } = await sessao();
+    expect((await chamar(cookie, "POST", "/bens", bem("bem-antigo"))).statusCode).toBe(201);
+    // Bem antigo, gravado antes da regra no servidor, com uma data impossível na peça.
+    await pool.query(`UPDATE patrimonio_bens SET dados = $1 WHERE empresa_id = $2 AND id = 'bem-antigo'`, [{ pecas: [{ nome: "CORREIA", ultimaTroca: "2026-13-01" }] }, conta.empresaId]);
+    const local = await chamar(cookie, "PUT", "/bens/bem-antigo", { ...campos("bem-antigo", { localId: "s-cozinha", dados: { pecas: [{ nome: "CORREIA", ultimaTroca: "2026-13-01" }] } }), versao: 1 });
+    expect(local.statusCode, local.body).toBe(200);
+    const pior = await chamar(cookie, "PUT", "/bens/bem-antigo", { ...campos("bem-antigo", { dados: { valor: -1, pecas: [{ nome: "CORREIA", ultimaTroca: "2026-13-01" }] } }), versao: 2 });
+    // O problema novo é recusado mesmo com o antigo (a peça) ainda lá: compara a lista de problemas de antes e de depois.
+    expect([pior.statusCode, pior.json().title]).toEqual([400, "O valor não pode ser negativo."]);
   });
 });

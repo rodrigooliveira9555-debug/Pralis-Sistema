@@ -28,7 +28,9 @@ import { registrarRotasLancamentos } from "./lancamentos/lancamentos.controller.
 import { registrarRotasPerfis } from "./perfis/perfis.controller.ts";
 import { registrarRotasFichas } from "./fichas/fichas.controller.ts";
 import { registrarRotasParametrosCusto } from "./producao/parametros-custo.controller.ts";
+import { registrarRotasLocaisProducao } from "./producao/locais.controller.ts";
 import { registrarRotasPatrimonio } from "./patrimonio/patrimonio.controller.ts";
+import { registrarRotasTiposPatrimonio } from "./patrimonio/tipos.controller.ts";
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
 import { env, origensWebPermitidas } from "./env.ts";
 import { ErroDominio, proibido } from "./erros.ts";
@@ -148,8 +150,10 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasLancamentos(app);
   await registrarRotasProdutos(app);
   await registrarRotasPatrimonio(app);
+  await registrarRotasTiposPatrimonio(app);
   await registrarRotasFichas(app);
   await registrarRotasParametrosCusto(app);
+  await registrarRotasLocaisProducao(app);
   await registrarRotasAgenda(app);
   await registrarRotasPerfis(app);
   await registrarRotasDpParametros(app);

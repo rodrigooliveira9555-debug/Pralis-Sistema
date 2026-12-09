@@ -205,14 +205,30 @@
     return d;
   }
 
+  /**
+   * O documento guardado, pronto para usar: um objeto com as listas do Compras. Lista que falta (documento antigo ou incompleto) entra
+   * vazia e todo o resto fica como está: um documento que existe nunca vira os dados de exemplo (08/12/2026: o documento só com
+   * "empresas" virava a semente e, no primeiro salvamento, ia por cima do servidor). null = não é um documento do Compras (texto
+   * quebrado, ou uma lista que não é lista): a tela fica só para ler e nada é gravado por cima dele.
+   */
+  function documentoGuardado(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    if ([...COLECOES, ...COLECOES_NOVAS].some((c) => v[c] != null && !Array.isArray(v[c]))) return null;
+    for (const c of COLECOES) if (v[c] == null) v[c] = [];
+    return v;
+  }
+  const lerGuardado = () => documentoGuardado(JSON.parse(localStorage.getItem(KEY) || 'null'));
+
   /* ---------- Leitura e gravação ---------- */
   let dados = null;
   let erroLeitura = false;
   try {
-    const salvo = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (salvo) {
-      if (!COLECOES.every((c) => Array.isArray(salvo[c]))) throw new Error('formato');
-      dados = completar(salvo);
+    const texto = localStorage.getItem(KEY);
+    if (texto != null && texto !== 'null') {
+      const doc = lerGuardado();
+      if (!doc) throw new Error('formato');
+      // As listas que faltavam ficam só em memória: vão para o armazenamento na próxima gravação (abrir não cria versão no banco).
+      dados = completar(doc);
     }
   } catch (e) {
     erroLeitura = true;
@@ -227,8 +243,8 @@
   function transacao(mudanca) {
     // Relê o que outra aba (ex.: página do fornecedor) pode ter gravado, para não sobrescrever.
     try {
-      const atual = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (atual && COLECOES.every((c) => Array.isArray(atual[c]))) dados = completar(atual);
+      const atual = lerGuardado();
+      if (atual) dados = completar(atual);
     } catch (e) { /* mantém a cópia em memória */ }
     const antes = structuredClone(dados);
     const textoAntes = JSON.stringify(paraGravar(dados));
@@ -254,8 +270,8 @@
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY || !e.newValue) return;
     try {
-      const novo = JSON.parse(e.newValue);
-      if (COLECOES.every((c) => Array.isArray(novo[c]))) {
+      const novo = documentoGuardado(JSON.parse(e.newValue));
+      if (novo) {
         dados = completar(novo);
         document.dispatchEvent(new CustomEvent('cicluz-compras-mudou', { detail: { externo: true } }));
       }
@@ -266,8 +282,7 @@
   document.addEventListener('cicluz-produtos-mudou', () => {
     if (!servidor()) return;
     try {
-      const salvo = JSON.parse(localStorage.getItem(KEY) || 'null');
-      dados = completar(salvo && COLECOES.every((c) => Array.isArray(salvo[c])) ? salvo : dados);
+      dados = completar(lerGuardado() || dados);
     } catch (e) { dados = completar(dados); }
     document.dispatchEvent(new CustomEvent('cicluz-compras-mudou', { detail: { externo: true } }));
   });
@@ -286,6 +301,9 @@
     // existir neste aparelho, sai — tudo o que ela tinha está na tabela desde a transferência.
     if (c && c.ativado) { try { localStorage.removeItem('cicluz-produtos-arquivo-v1'); } catch (e) { /* fica e não é lida */ } }
     if (!c || c.ativado || !perfil || perfil.papel !== 'administrador') return null;
+    // Documento do aparelho que não se conseguiu ler: em memória estão os dados de exemplo. Nada é transferido nem gravado por cima
+    // (antes esta gravação não olhava a leitura e levava o exemplo ao servidor; achado em 08/12/2026).
+    if (erroLeitura) return null;
     const I = window.CicluzProdutoImportacao;
     const todos = dados.produtos.filter((p) => !I.EXEMPLOS.includes(p.id));
     // Empresa sem produtos no aparelho (ex.: nova): o catálogo do servidor passa a valer direto (transferência vazia).

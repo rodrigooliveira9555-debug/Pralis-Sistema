@@ -18,15 +18,11 @@
   const CHAVE_RESUMO = 'cicluz-patrimonio-resumo-v1';
   const MARCA = 'bensNoServidor';
   const LOTE = 200;
-  const SITUACOES = ['ativo', 'inativo', 'manutencao', 'estoque', 'emprestado', 'baixado'];
-  // Colunas da API (ou controle desta porta): o resto do bem vai em `dados`, no formato da tela.
-  const FORA_DE_DADOS = ['id', 'numeroPatrimonio', 'nome', 'categoria', 'situacaoPatrimonial', 'localId', 'processoIds', 'utensiliosIds', 'versaoServidor', 'pendenciasFicha'];
 
   const perfil = () => window.CicluzSessao && window.CicluzSessao.perfil;
   const conectado = () => { const p = perfil(); return Boolean(p && p.usuarioId && p.usuarioId !== 'local' && window.CicluzSync && window.CicluzSync.api); };
   const api = (caminho, opcoes) => window.CicluzSync.api('/patrimonio' + caminho, opcoes);
   const avisar = (msg) => { if (window.CicluzComprasUI && window.CicluzComprasUI.avisar) window.CicluzComprasUI.avisar(msg); else console.warn(msg); };
-  const texto = (v) => String(v == null ? '' : v).trim();
   const clonar = (v) => JSON.parse(JSON.stringify(v));
 
   // cache: { em, bens (formato da tela), tiposProcesso, versoes: { id: versão no servidor }, pendentes: [ids ainda não enviados] }.
@@ -43,26 +39,16 @@
   function gravarCache() { try { localStorage.setItem(CHAVE_RESUMO, JSON.stringify(cache)); } catch (e) { /* segue em memória */ } }
 
   /* ---------- Conversão ---------- */
+  // A conversão tela ↔ API é a mesma do servidor (servidor/shared/src/patrimonio-dominio.ts › bemDaApi e bemParaApi).
+  const PD = () => window.CicluzPatrimonioDominio;
   function deApi(r) {
     return {
-      ...(r.dados || {}), id: r.id, numeroPatrimonio: r.numero || '', nome: r.nome, categoria: r.categoria || '',
-      situacaoPatrimonial: r.situacao, localId: r.localId || '', processoIds: r.processoIds || [], utensiliosIds: r.utensilioIds || [],
-      versaoServidor: r.versao,
+      ...PD().bemDaApi(r), versaoServidor: r.versao,
       // RI05: o que falta ao equipamento para a Ficha do Produto poder escolhê-lo (calculado no servidor; não é gravado).
       pendenciasFicha: Array.isArray(r.faltas) ? r.faltas : [],
     };
   }
-  function paraApi(b) {
-    const dados = {};
-    for (const [k, v] of Object.entries(b)) if (!FORA_DE_DADOS.includes(k) && v !== undefined) dados[k] = v;
-    // Bem antigo sem situação patrimonial: vale o "ativo" da Produção (como a tela já fazia).
-    const situacao = SITUACOES.includes(b.situacaoPatrimonial) ? b.situacaoPatrimonial : b.ativo === false ? 'inativo' : 'ativo';
-    return {
-      numero: texto(b.numeroPatrimonio) || null, nome: texto(b.nome) || 'SEM NOME', categoria: texto(b.categoria) || null, situacao,
-      localId: texto(b.localId) || null, processoIds: Array.isArray(b.processoIds) ? b.processoIds : [],
-      utensilioIds: Array.isArray(b.utensiliosIds) ? b.utensiliosIds : [], dados,
-    };
-  }
+  const paraApi = (b) => PD().bemParaApi(b);
   const igual = (a, b) => JSON.stringify(paraApi(a)) === JSON.stringify(paraApi(b));
 
   /* ---------- Ligação com o armazém (producao/dados.js) ---------- */
@@ -276,5 +262,8 @@
   /** Tipos de processo ("como fica pronto"), do último resumo. */
   const tiposProcesso = () => (cache.tiposProcesso || []).slice();
 
-  window.CicluzPatrimonioApi = { CHAVE_RESUMO, MARCA, externo, conectado, atualizar, transferir, deApi, paraApi, tiposProcesso };
+  /** Espera a fila de envio terminar (quem sai da página logo depois de salvar não perde a mudança: a tela nova lê do servidor). */
+  const esperarFila = () => (enviando || (cache.pendentes.length && conectado() ? enviarFila() : Promise.resolve()));
+
+  window.CicluzPatrimonioApi = { CHAVE_RESUMO, MARCA, externo, conectado, atualizar, transferir, deApi, paraApi, tiposProcesso, esperarFila };
 })();

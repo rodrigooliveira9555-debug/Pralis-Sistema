@@ -64,6 +64,43 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   - a tela antiga saiu;
   - a Agenda conta a ação ao salvar.
   - **Corrigido junto:** o "Voltar" das telas novas abertas por cartão (Produtos, Produção do Produto, Estoques de Horário, Estoque de Horário do Dia, Parâmetros) voltava para a própria tela, num vai e volta. Agora volta aos cartões do grupo (`CicluzComprasUI.abrirTelaNova`).
+- **Entrega 2, MER - Locais de Produção (08/12/2026; ramo `feat/react-locais-producao`, migration 0055, SQL aprovado pelo Zé):**
+  - tela `/novo/locais-producao` com as três partes de antes (cozinhas, regra por vínculo e equipe);
+  - tabelas `producao_locais`, `producao_regras_vinculo` e `producao_equipe`, mais `producao_copias_documento`, que marca cada parte já trazida do documento (vale para as próximas entregas);
+  - a cópia guarda o mesmo id da cozinha, e a cozinha antiga sem "onde fica" também vem, com o lugar vazio para completar;
+  - o motor de pedidos, a lista de pedidos e o cronograma do site leem pelo `producao/locais-api.js`;
+  - a Produção do Produto (servidor e tela React) confere e lista as cozinhas pela tabela;
+  - a tela antiga e os salvares dela saíram.
+  - A equipe continua pelo nome do cargo: os cargos do S2 não têm id fixo.
+- **Entrega 3, RET - Tipos de Patrimônio (09/12/2026; ramo `feat/react-tipos-patrimonio`, migration 0056, SQL aprovado pelo Zé):**
+  - tela `/novo/tipos-patrimonio` (busca, novo, editar, inativar e excluir o tipo sem uso);
+  - tabela `patrimonio_tipos` (nome único por empresa sem acento e caixa, grupo, ativo, quem criou e quem alterou), que na primeira leitura copia uma vez `cicluz-patrimonio-v1 › tipos` com o mesmo id, aplicando as sementes de antes (Notebook/Computador/Celular e o Anexo A) quando as marcas não estavam no documento;
+  - o grupo é conferido no servidor pelo cadastro de grupos (RET › Investimento), sem chave estrangeira: o grupo ainda mora no documento;
+  - "em uso" conta os bens da tabela e, enquanto a empresa não levou os bens ao servidor, também os do documento;
+  - quem pode: igual ao Patrimônio (todos veem e gravam; a conta do caixa só vê);
+  - o cadastro do bem do site lê os tipos pelo `producao/patrimonio-tipos-api.js`;
+  - a tela antiga, os salvares e as sementes do site saíram (a regra está em `servidor/shared/src/patrimonio-tipos.ts`).
+  - Sem número de versão: duas pessoas salvando o mesmo tipo juntas, vale a última (como no documento).
+- **Entrega 4, RET - Patrimônios: dividida em 6 partes (decisão do Zé, 09/12/2026), cada uma com PR, testes e publicação própria:**
+  1. as regras do bem (hoje só no site: `patrimonio-dominio.js` e `servico.js › validarBem/prepararBem/baixarBem`) vão para `servidor/shared`, o servidor passa a conferir e o site usa a mesma regra; nenhuma tela muda;
+  2. lista, ficha, etiqueta e baixa em React; o Editar ainda abre o formulário antigo;
+  3. formulário: dados do patrimônio e produção (ciclos, processos, utensílios, equivalências);
+  4. formulário: blocos 2 a 7 (técnicos, características, aquisição, depreciação, localização e responsável, manutenção);
+  5. fotos, documentos, ficha técnica e áudio. **Decisão do Zé (09/12/2026): continuam só no aparelho (IndexedDB), como hoje**; a ida para o Cloudflare R2 é uma entrega própria, depois que houver conta e chaves;
+  6. VND - Grupos de Vendas (nome da máquina, "Novo bem"), Organograma (local do bem) e o link de convite passam para o caminho novo, e a tela antiga sai.
+  - **Parte 1 feita (09/12/2026, ramo `feat/react-patrimonios`):**
+    - as regras moram em `servidor/shared/src/patrimonio-dominio.ts`; `dist/producao/patrimonio-dominio.js` passou a ser **gerado** (`node servidor/scripts/gerar-regras-patrimonio.mjs`), e `tests/patrimonio-dominio.cjs` passa sem mudança;
+    - `prepararBem`, `problemasDoBem`/`validarBem`, `maquinaRepetida`, `proximaData` e `situacaoManutencao` saíram de `servico.js` e `dominio.js`, que agora chamam a regra única;
+    - o servidor confere o bem ao criar e ao editar (as regras de forma e o nome da máquina único). Ao editar, só recusa problema **novo**: compara a lista de antes e a de depois, para o Organograma, o VND e o utensílio continuarem gravando bens antigos incompletos;
+    - o bloco 1 obrigatório (grupo, tipo, plaqueta, descrição, conservação, situação) continua conferido só pelo formulário; vai para o servidor com o formulário React (parte 3).
+  - **Parte 1 publicada em 09/12/2026 (PR #266).**
+  - **Parte 2 feita (09/12/2026, ramo `feat/react-patrimonios-lista`):**
+    - tela `/novo/patrimonios`: lista (busca, categoria, situação, inativos e baixados, menu Colunas guardado no aparelho, avisos de manutenção e da Ficha, foto do aparelho), ficha (texto em `servidor/shared/src/patrimonio-ficha.ts`), imprimir, etiqueta com QR (o gerador virou `servidor/shared/src/qr.ts`; `dist/qr.js` passou a ser gerado), baixa e link de cadastro (simulação de teste, como antes);
+    - baixa no servidor: `POST /api/patrimonio/bens/:id/baixa` com a regra única (`aplicarBaixa`);
+    - Novo, Editar e Visualizar abrem o formulário do site por `?patrimonio-form=<id|novo|previa>&volta=...`; ao fechar, o site espera a fila mandar o bem e volta para a tela nova;
+    - saíram a lista antiga (`producao/telas-patrimonio.js`), a baixa do `servico.js` e os estilos da lista, da ficha e da etiqueta.
+  - Inventário completo da tela antiga levantado em 09/12/2026 (lista, ficha, 7 blocos do formulário, regras, quem mais lê e grava os bens).
+  - Achado: o histórico de manutenção grava `documentoId`, mas a limpeza do bem só guarda `documento`; o documento escolhido numa manutenção se perde ao salvar. Corrigir na parte 4.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
 
 ## Riscos conhecidos
