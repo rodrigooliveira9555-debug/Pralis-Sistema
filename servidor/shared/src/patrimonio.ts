@@ -36,7 +36,7 @@ export const bemEdicaoSchema = z.object({ ...camposBem, versao: z.number().int()
 // Vai na query (?versao=N) do DELETE.
 export const bemExclusaoSchema = z.object({ versao: z.coerce.number().int().positive() });
 /** Baixa patrimonial (motivo da lista MOTIVOS_BAIXA, data ISO não futura; as regras em patrimonio-dominio.ts › aplicarBaixa). */
-export const bemBaixaSchema = z.object({ motivo: z.string().trim().min(1).max(40), data: z.string().trim().max(10), observacao: z.string().max(500).optional(), versao: z.number().int().positive() });
+export const bemBaixaSchema = z.object({ motivo: z.string().trim().max(40), data: z.string().trim().max(10), observacao: z.string().max(500).optional(), versao: z.number().int().positive() });
 export type BemBaixa = z.infer<typeof bemBaixaSchema>;
 export type BemCriacao = z.infer<typeof bemCriacaoSchema>;
 export type BemEdicao = z.infer<typeof bemEdicaoSchema>;
