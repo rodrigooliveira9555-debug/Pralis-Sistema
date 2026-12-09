@@ -166,7 +166,7 @@ const ESTADOS = [
   ...[
     { nome: 'fichas-vazio' },
     { nome: 'fichas-quadro', escolher: ['Área do quadro', 'Operação de Loja'] },
-  // A busca logo depois do quadro: no antigo, depois de abrir um cargo ou a Matriz o site apagava o campo e a lupa parava (corrigido no React).
+    // A busca logo depois do quadro: no antigo, depois de abrir um cargo ou a Matriz o site apagava o campo e a lupa parava (corrigido no React).
     { nome: 'fichas-busca', clicar: ['Buscar exigência'] },
     { nome: 'fichas-busca-fechada', clicar: ['Buscar exigência'] },
     { nome: 'fichas-nova-area', clicar: ['Nova área'], janela: true },
@@ -185,6 +185,22 @@ const ESTADOS = [
     { nome: 'fichas-matriz-ordenada', clicar: ['Matriz de Exigências', 'Ordenar cargos por exigência'] },
     { nome: 'fichas-matriz-area', clicar: ['Matriz de Exigências', 'Ordem por área', 'Operação de Loja'] },
   ].map((e) => ({ view: 'job-profiles-view', abrir: 'showJobProfiles', pronto: '#job-profiles-view .profiles-controls', ...e })),
+  // DES - Área / Setor: abre de dentro do menu Cadastros Geral Colaboradores, no #sector-view do site (sem view própria). Ficam por
+  // último: a árvore é a da prova (ids fixos) e nenhum estado grava.
+  ...[
+    { nome: 'area-lista' },
+    { nome: 'area-expandida', clicar: ['Expandir todos'] },
+    { nome: 'area-recolhida', clicar: ['Expandir todos', 'Recolher todos'] },
+    { nome: 'area-busca', digitar: ['Buscar área, setor ou subsetor', 'caixa'] },
+    { nome: 'area-sem-resultado', digitar: ['Buscar área, setor ou subsetor', 'nada disso'] },
+    { nome: 'area-acoes', clicar: ['Ações de Operação de Loja'] },
+    { nome: 'area-nova', clicar: ['Adicionar área'], janela: true },
+    { nome: 'area-novo-setor', clicar: ['Adicionar Setor em Operação de Loja'], janela: true },
+    { nome: 'area-novo-subsetor', clicar: ['Expandir todos', 'Adicionar Subsetor em Caixa'], janela: true },
+    { nome: 'area-editar', clicar: ['Ações de Operação de Loja', 'Editar Operação de Loja'], janela: true },
+    { nome: 'area-excluir', clicar: ['Expandir todos', 'Ações de Limpeza', 'Excluir Limpeza'], janela: true },
+    { nome: 'area-historico', clicar: ['Histórico de transferências'], janela: true },
+  ].map((x) => ({ view: 'sector-view', abrir: 'showConfig', menu: 'Cadastros Geral Colaboradores', args: ['area', 'Cadastros Geral Colaboradores'], pronto: '#sector-content .location-tree', ...x })),
 ];
 // Postos do Quadro de Lotação (o contrato de GET /api/dp/postos, como em tests/quadro-lotacao-telas.mjs).
 const LUGAR = (id, paiId, nivel, ordem, nome) => ({ id, paiId, nivel, ordem, nome, sigla: null, cor: null });
@@ -230,10 +246,13 @@ async function fotografar(pasta) {
         await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 7 && window.showTrial);
         for (const e of ESTADOS.filter((x) => !process.env.SO_ESTADOS || process.env.SO_ESTADOS.split('|').some((p) => x.nome.startsWith(p)))) {
           await s.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
-          await s.evaluate(({ abrir, pessoa }) => {
+          await s.evaluate(({ abrir, pessoa, menu, args }) => {
             if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click();
             window.scrollTo(0, 0);
-            window[abrir](pessoa ? { personId: pessoa } : undefined);
+            // menu: a tela abre de dentro do menu (o cartão chama a função com a seção); args: os argumentos da função.
+            if (menu) menuBack(2, menu)();
+            if (args) window[abrir](...args);
+            else window[abrir](pessoa ? { personId: pessoa } : undefined);
           }, e);
           await s.waitForFunction(({ view: v, pronto }) => document.getElementById(v)?.classList.contains('show') &&
             (pronto ? !!document.querySelector(pronto)?.textContent : !document.querySelector('#' + v + ' [role=status]').textContent), e);
@@ -244,6 +263,12 @@ async function fotografar(pasta) {
             if (!o) throw new Error('opção não achada: ' + rotulo + ' / ' + texto);
             sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true }));
           }, { v: e.view, escolher: e.escolher });
+          // digitar: [rótulo do campo, texto], como a pessoa digita (input que sobe).
+          if (e.digitar) await s.evaluate(({ v, digitar: [rotulo, texto] }) => {
+            const campo = document.querySelector('#' + v + ' input[aria-label="' + rotulo + '"]');
+            if (!campo) throw new Error('campo não achado: ' + rotulo);
+            campo.value = texto; campo.dispatchEvent(new Event('input', { bubbles: true }));
+          }, { v: e.view, digitar: e.digitar });
           for (const rotulo of e.clicar || []) {
             await s.evaluate(({ v, rotulo }) => {
               const b = [...document.querySelectorAll('#' + v + ' button')].find((x) => x.getAttribute('aria-label') === rotulo || x.textContent.trim() === rotulo || x.querySelector('small')?.textContent === rotulo);
