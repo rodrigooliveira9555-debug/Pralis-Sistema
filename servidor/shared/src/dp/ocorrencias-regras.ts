@@ -2,7 +2,22 @@
 // em dist/dp/ocorrencias-regras.js). A tela trabalha com os rótulos de antes ("ADVERTÊNCIA", "Aguardando análise do DP"); o
 // servidor grava o código ("advertencia", "analise_dp"). Nenhuma penalidade, desconto ou desligamento é aplicado automaticamente.
 
-export const TIPOS = ["declaracao", "falta_injustificada", "falta_justificada", "advertencia", "suspensao", "justa_causa"] as const;
+// 08d (0054, SQL aprovado pelo Marco em 08/12/2026): os registros sem punição do grupo E da especificação 2.8 (férias, afastamento,
+// retorno, licença, faltas legais do art. 473, reconhecimento). O motivo (maternidade, luto, INSS…) é a categoria do catálogo.
+export const TIPOS = [
+  "declaracao",
+  "falta_injustificada",
+  "falta_justificada",
+  "advertencia",
+  "suspensao",
+  "justa_causa",
+  "ferias",
+  "afastamento",
+  "retorno_afastamento",
+  "licenca",
+  "falta_legal",
+  "reconhecimento"
+] as const;
 export type Tipo = (typeof TIPOS)[number];
 export const TIPO_ROTULO: Record<Tipo, string> = {
   declaracao: "DECLARAÇÃO",
@@ -10,11 +25,27 @@ export const TIPO_ROTULO: Record<Tipo, string> = {
   falta_justificada: "FALTA JUSTIFICADA",
   advertencia: "ADVERTÊNCIA",
   suspensao: "SUSPENSÃO",
-  justa_causa: "JUSTA CAUSA"
+  justa_causa: "JUSTA CAUSA",
+  ferias: "FÉRIAS",
+  afastamento: "AFASTAMENTO",
+  retorno_afastamento: "RETORNO DE AFASTAMENTO",
+  licenca: "LICENÇA",
+  falta_legal: "FALTA LEGAL",
+  reconhecimento: "RECONHECIMENTO"
 };
 export const DISCIPLINARES: readonly Tipo[] = ["advertencia", "suspensao", "justa_causa"];
-export const COM_DIAS: readonly Tipo[] = ["falta_injustificada", "falta_justificada", "suspensao"];
-export const COM_DADOS_MEDICOS: readonly Tipo[] = ["declaracao", "falta_justificada"];
+export const COM_DIAS: readonly Tipo[] = [
+  "falta_injustificada",
+  "falta_justificada",
+  "suspensao",
+  "ferias",
+  "afastamento",
+  "licenca",
+  "falta_legal"
+];
+export const COM_DADOS_MEDICOS: readonly Tipo[] = ["declaracao", "falta_justificada", "afastamento"];
+// Ausências que a pessoa tem direito de ter: falta ou medida lançada num dia coberto por elas recebe aviso.
+export const AUSENCIAS_DE_DIREITO: readonly Tipo[] = ["ferias", "afastamento", "licenca"];
 
 // Medidas disciplinares seguem o fluxo da matriz (DES - Tipos de Ocorrência); os outros tipos, as situações simples.
 export const ROTULO_DISCIPLINAR = {
@@ -133,7 +164,9 @@ export function errosDoRegistro(v: Conferencia): string[] {
     erros.push("A suspensão não pode passar de 30 dias consecutivos (limite do art. 474 da CLT, a confirmar com o jurídico).");
   }
   if (v.tipo === "justa_causa" && !(v.motivo ?? "").trim()) erros.push("Registre a fundamentação informada para a análise.");
-  if (v.comDadosMedicos && !temDadosMedicos(v.tipo)) erros.push("Dados médicos só na declaração e na falta justificada.");
+  if (v.comDadosMedicos && !temDadosMedicos(v.tipo)) {
+    erros.push("Dados médicos só na declaração, na falta justificada e no afastamento.");
+  }
   return erros;
 }
 

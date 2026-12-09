@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, smallint, text, time, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { empresas } from "./cadastro.ts";
 import { colaboradores } from "./dp.ts";
 
@@ -29,6 +29,14 @@ export const ocorrencias = pgTable(
     motivo: text("motivo"),
     observacao: text("observacao"),
     dadosMedicosCifrados: text("dados_medicos_cifrados"),
+    // Aviso de ausência (DP bloco 09a, 0057; SQL aprovado pelo Marco em 09/12/2026): quando e por onde a pessoa avisou a falta, a
+    // entrada prevista do dia (hora local da loja, sem fuso) e a exceção grave marcada pelo gestor com justificativa. Registros antigos
+    // ficam sem aviso.
+    avisoEm: timestamp("aviso_em", { mode: "string" }),
+    avisoCanal: text("aviso_canal"),
+    entradaPrevista: time("entrada_prevista"),
+    excecaoGrave: boolean("excecao_grave").notNull().default(false),
+    excecaoJustificativa: text("excecao_justificativa"),
     versao: integer("versao").notNull().default(1),
     criadoPor: text("criado_por").notNull(),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -37,6 +45,24 @@ export const ocorrencias = pgTable(
   },
   (tabela) => [
     primaryKey({ columns: [tabela.empresaId, tabela.id] }),
+    check(
+      "ocorrencias_aviso_canal_check",
+      sql`${tabela.avisoCanal} IS NULL OR ${tabela.avisoCanal} IN ('whatsapp','ligacao','pessoalmente','outro')`
+    ),
+    check("ocorrencias_aviso_completo_check", sql`(${tabela.avisoEm} IS NULL) = (${tabela.avisoCanal} IS NULL)`),
+    check("ocorrencias_aviso_comunicado_check", sql`${tabela.avisoEm} IS NULL OR ${tabela.comunicado}`),
+    check(
+      "ocorrencias_aviso_tipo_check",
+      sql`(${tabela.avisoEm} IS NULL AND ${tabela.entradaPrevista} IS NULL AND NOT ${tabela.excecaoGrave}) OR ${tabela.tipo} IN ('falta_injustificada','falta_justificada')`
+    ),
+    check(
+      "ocorrencias_excecao_check",
+      sql`NOT ${tabela.excecaoGrave} OR (${tabela.excecaoJustificativa} IS NOT NULL AND char_length(trim(${tabela.excecaoJustificativa})) > 0)`
+    ),
+    check(
+      "ocorrencias_excecao_tamanho_check",
+      sql`${tabela.excecaoJustificativa} IS NULL OR char_length(${tabela.excecaoJustificativa}) <= 1000`
+    ),
     foreignKey({
       columns: [tabela.empresaId, tabela.colaboradorId],
       foreignColumns: [colaboradores.empresaId, colaboradores.id],
@@ -44,7 +70,7 @@ export const ocorrencias = pgTable(
     }),
     check(
       "ocorrencias_tipo_check",
-      sql`${tabela.tipo} IN ('declaracao','falta_injustificada','falta_justificada','advertencia','suspensao','justa_causa')`
+      sql`${tabela.tipo} IN ('declaracao','falta_injustificada','falta_justificada','advertencia','suspensao','justa_causa','ferias','afastamento','retorno_afastamento','licenca','falta_legal','reconhecimento')`
     ),
     check("ocorrencias_dias_check", sql`${tabela.dias} IS NULL OR ${tabela.dias} BETWEEN 1 AND 366`),
     check(
@@ -53,10 +79,11 @@ export const ocorrencias = pgTable(
     ),
     check("ocorrencias_motivo_check", sql`${tabela.motivo} IS NULL OR char_length(${tabela.motivo}) <= 1000`),
     check("ocorrencias_observacao_check", sql`${tabela.observacao} IS NULL OR char_length(${tabela.observacao}) <= 1000`),
-    // Falta e suspensão exigem a quantidade de dias; suspensão vai até 30 (CLT art. 474).
+    // Falta, suspensão e (08d, 0054) férias, afastamento, licença e falta legal exigem a quantidade de dias; suspensão vai até 30
+    // (CLT art. 474).
     check(
       "ocorrencias_dias_obrigatorio_check",
-      sql`${tabela.tipo} NOT IN ('falta_injustificada','falta_justificada','suspensao') OR ${tabela.dias} IS NOT NULL`
+      sql`${tabela.tipo} NOT IN ('falta_injustificada','falta_justificada','suspensao','ferias','afastamento','licenca','falta_legal') OR ${tabela.dias} IS NOT NULL`
     ),
     check("ocorrencias_suspensao_check", sql`${tabela.tipo} <> 'suspensao' OR ${tabela.dias} <= 30`),
     check(
@@ -65,7 +92,7 @@ export const ocorrencias = pgTable(
     ),
     check(
       "ocorrencias_medicos_check",
-      sql`${tabela.dadosMedicosCifrados} IS NULL OR ${tabela.tipo} IN ('declaracao','falta_justificada')`
+      sql`${tabela.dadosMedicosCifrados} IS NULL OR ${tabela.tipo} IN ('declaracao','falta_justificada','afastamento')`
     ),
     index("ocorrencias_colaborador_idx").on(tabela.empresaId, tabela.colaboradorId, tabela.data),
     // A mesma falta não recebe duas medidas.
@@ -111,7 +138,7 @@ export const ocorrenciaCatalogo = pgTable(
     primaryKey({ columns: [tabela.empresaId, tabela.id] }),
     check(
       "ocorrencia_catalogo_tipo_check",
-      sql`${tabela.tipo} IN ('declaracao','falta_injustificada','falta_justificada','advertencia','suspensao','justa_causa')`
+      sql`${tabela.tipo} IN ('declaracao','falta_injustificada','falta_justificada','advertencia','suspensao','justa_causa','ferias','afastamento','retorno_afastamento','licenca','falta_legal','reconhecimento')`
     ),
     check("ocorrencia_catalogo_grupo_check", sql`${tabela.grupo} IN ('A','B','C','D','E')`),
     check(
@@ -125,7 +152,12 @@ export const ocorrenciaCatalogo = pgTable(
     ),
     check(
       "ocorrencia_catalogo_grupo_e_check",
-      sql`${tabela.grupo} <> 'E' OR (${tabela.tipo} IN ('declaracao','falta_justificada') AND (${tabela.nivel} IS NULL OR ${tabela.nivel} IN ('registro','positiva')))`
+      sql`${tabela.grupo} <> 'E' OR (${tabela.tipo} IN ('declaracao','falta_justificada','ferias','afastamento','retorno_afastamento','licenca','falta_legal','reconhecimento') AND (${tabela.nivel} IS NULL OR ${tabela.nivel} IN ('registro','positiva')))`
+    ),
+    // 08d (0054, SQL aprovado pelo Marco em 08/12/2026): os tipos novos do grupo E só existem no grupo E.
+    check(
+      "ocorrencia_catalogo_so_grupo_e_check",
+      sql`${tabela.tipo} NOT IN ('ferias','afastamento','retorno_afastamento','licenca','falta_legal','reconhecimento') OR ${tabela.grupo} = 'E'`
     ),
     check("ocorrencia_catalogo_orientacao_check", sql`${tabela.orientacao} IS NULL OR char_length(${tabela.orientacao}) <= 1000`),
     uniqueIndex("ocorrencia_catalogo_uq")

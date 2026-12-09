@@ -1,0 +1,11 @@
+ALTER TABLE "ocorrencia_catalogo" DROP CONSTRAINT "ocorrencia_catalogo_tipo_check";--> statement-breakpoint
+ALTER TABLE "ocorrencia_catalogo" DROP CONSTRAINT "ocorrencia_catalogo_grupo_e_check";--> statement-breakpoint
+ALTER TABLE "ocorrencias" DROP CONSTRAINT "ocorrencias_tipo_check";--> statement-breakpoint
+ALTER TABLE "ocorrencias" DROP CONSTRAINT "ocorrencias_dias_obrigatorio_check";--> statement-breakpoint
+ALTER TABLE "ocorrencias" DROP CONSTRAINT "ocorrencias_medicos_check";--> statement-breakpoint
+ALTER TABLE "ocorrencia_catalogo" ADD CONSTRAINT "ocorrencia_catalogo_so_grupo_e_check" CHECK ("ocorrencia_catalogo"."tipo" NOT IN ('ferias','afastamento','retorno_afastamento','licenca','falta_legal','reconhecimento') OR "ocorrencia_catalogo"."grupo" = 'E');--> statement-breakpoint
+ALTER TABLE "ocorrencia_catalogo" ADD CONSTRAINT "ocorrencia_catalogo_tipo_check" CHECK ("ocorrencia_catalogo"."tipo" IN ('declaracao','falta_injustificada','falta_justificada','advertencia','suspensao','justa_causa','ferias','afastamento','retorno_afastamento','licenca','falta_legal','reconhecimento'));--> statement-breakpoint
+ALTER TABLE "ocorrencia_catalogo" ADD CONSTRAINT "ocorrencia_catalogo_grupo_e_check" CHECK ("ocorrencia_catalogo"."grupo" <> 'E' OR ("ocorrencia_catalogo"."tipo" IN ('declaracao','falta_justificada','ferias','afastamento','retorno_afastamento','licenca','falta_legal','reconhecimento') AND ("ocorrencia_catalogo"."nivel" IS NULL OR "ocorrencia_catalogo"."nivel" IN ('registro','positiva'))));--> statement-breakpoint
+ALTER TABLE "ocorrencias" ADD CONSTRAINT "ocorrencias_tipo_check" CHECK ("ocorrencias"."tipo" IN ('declaracao','falta_injustificada','falta_justificada','advertencia','suspensao','justa_causa','ferias','afastamento','retorno_afastamento','licenca','falta_legal','reconhecimento'));--> statement-breakpoint
+ALTER TABLE "ocorrencias" ADD CONSTRAINT "ocorrencias_dias_obrigatorio_check" CHECK ("ocorrencias"."tipo" NOT IN ('falta_injustificada','falta_justificada','suspensao','ferias','afastamento','licenca','falta_legal') OR "ocorrencias"."dias" IS NOT NULL);--> statement-breakpoint
+ALTER TABLE "ocorrencias" ADD CONSTRAINT "ocorrencias_medicos_check" CHECK ("ocorrencias"."dados_medicos_cifrados" IS NULL OR "ocorrencias"."tipo" IN ('declaracao','falta_justificada','afastamento'));

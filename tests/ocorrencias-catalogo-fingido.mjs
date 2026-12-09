@@ -4,13 +4,13 @@ import { createRequire } from 'node:module';
 
 const K = createRequire(import.meta.url)('../dist/dp/ocorrencias-catalogo-regras.js');
 
-export function catalogoFingido({ hoje, podeEditar = true, podeEditarEscala = true, periodos = { leve: 6, medio: 12, grave: 12 }, imediatidadeDias = 30 } = {}) {
+export function catalogoFingido({ hoje, podeEditar = true, podeEditarEscala = true, periodos = { leve: 6, medio: 12, grave: 12 }, imediatidadeDias = 30, avisoFaltaMin = 30 } = {}) {
   const linhas = [];
   const escala = Object.fromEntries(K.NIVEIS_COM_PUNICAO.map((n) => [n, { passos: K.ESCALA_PADRAO[n], versao: 0, padrao: true }]));
   const pedidos = [];
   let proximo = 1;
   const agora = () => new Date().toISOString();
-  const estado = () => ({ linhas, escala, periodos, imediatidadeDias, hoje, podeEditar, podeEditarEscala });
+  const estado = () => ({ linhas, escala, periodos, imediatidadeDias, avisoFaltaMin, hoje, podeEditar, podeEditarEscala });
   const gravada = (id, c, versao) => ({ id, tipo: c.tipo, grupo: c.grupo, nivel: c.nivel, categoriaId: c.categoriaId, categoriaNome: c.categoriaNome, subcategoriaId: c.subcategoriaId, subcategoriaNome: c.subcategoriaNome, documentoId: c.documentoId, exigeDp: c.exigeDp, exigeJuridico: c.exigeJuridico, orientacao: c.orientacao, ativo: c.ativo, versao, atualizadoEm: agora() });
   function atender(metodo, caminho, corpo) {
     const p = caminho.replace('/api/dp/ocorrencias-catalogo', '').split('/').filter(Boolean);
