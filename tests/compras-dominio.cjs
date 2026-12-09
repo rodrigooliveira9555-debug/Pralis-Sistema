@@ -682,5 +682,18 @@ ok(() => {
   assert.equal(d.fatorDaUnidade({ unidade: 'KG', embalagem: 'CX', qtdEmbalagem: 12, medidaCompra: 'UN' }, 'CX'), null);
   assert.deepEqual(d.unidadesDeRecebimento({ unidade: 'UN', embalagem: 'UN', qtdEmbalagem: 1, medidaCompra: 'UN' }), []);
 });
+// 09/12/2026 (Zé): "Como se compra" encadeado — cada referência de compra marcada é uma unidade de recebimento, com o seu fator.
+ok(() => {
+  const leite = {
+    unidade: 'KG', embalagem: 'PLT', qtdEmbalagem: 80, medidaCompra: 'KG', conversoes: [],
+    compraNiveis: [{ unidade: 'UN/PLT', quantidade: 1 }, { unidade: 'UN/CX', quantidade: 5 }, { unidade: 'UN/PCT', quantidade: 40 }, { unidade: 'KG', quantidade: 0.4 }],
+    compraReferencias: ['UN/PLT', 'UN/PCT'], compraPrincipal: 'UN/PLT',
+  };
+  assert.deepEqual(d.unidadesDeRecebimento(leite), ['UN/PLT', 'UN/PCT']);
+  assert.equal(d.fatorDaUnidade(leite, 'UN/PLT'), 80);
+  assert.equal(d.fatorDaUnidade(leite, 'UN/PCT'), 0.4);
+  assert.equal(d.fatorDaUnidade(leite, 'PLT'), 80); // a embalagem curta de antes (gravada em "embalagem") também vale
+  assert.equal(d.fatorDaUnidade(leite, 'UN/FD'), null);
+});
 
 console.log(checks + ' checks de regras de Compras passaram');

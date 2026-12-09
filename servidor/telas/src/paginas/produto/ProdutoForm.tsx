@@ -32,6 +32,7 @@ import {
   tipoDe,
   deProduto,
   descricaoDe,
+  fatorPrincipal,
   nomeFinalDe,
   errosDe,
   fiscalAtual,
@@ -200,7 +201,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const outroComEan =
     ean.length >= 6 ? op.catalogo.find((x) => x.id !== produto?.id && String(x.codigoBarras ?? "") === ean) : undefined;
   const valorGrupo = rasc.grupoId ? rasc.grupoId + (rasc.subgrupoId ? "|" + rasc.subgrupoId : "") : "";
-  const custoUnitario = (lerMoeda(rasc.custo) ?? 0) / (Number(rasc.qtdEmbalagem) || 1);
+  const custoUnitario = (lerMoeda(rasc.custo) ?? 0) / (fatorPrincipal(rasc) || 1);
   const saldo = produto ? op.saldo(produto.id) : 0;
   const historico = produto
     ? [
@@ -514,7 +515,45 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             </>
           ) : null}
         </Linha>
-        <Campo rotulo="Nome final (automático)" dica="Nome + marca + conteúdo. Ex.: TALENTO GAROTO 85 G.">
+        {rasc.comprado ? (
+          <Linha>
+            <Campo
+              rotulo="Conteúdo da venda"
+              dica="Como vem na embalagem de venda. Ex.: 360 (UN), 85 (G), 2 (LT). Vazio se for só o nome."
+              aviso={avisoDe("vendaQtd")}
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  inputMode="decimal"
+                  value={rasc.vendaQtd}
+                  onChange={(e) => mudar("vendaQtd", e.target.value.replace(/[^\d,]/g, ""))}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Em quê? *" aviso={avisoDe("vendaUnidade")}>
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={rasc.vendaUnidade}
+                  vazio="Selecione"
+                  opcoes={[
+                    ...ProdutoRegras.UNIDADES_VENDA,
+                    ...(rasc.vendaUnidade &&
+                    !(ProdutoRegras.UNIDADES_VENDA as readonly string[]).includes(rasc.vendaUnidade)
+                      ? [rasc.vendaUnidade]
+                      : []),
+                  ]}
+                  aoMudar={(v) => mudar("vendaUnidade", v)}
+                />
+              )}
+            </Campo>
+          </Linha>
+        ) : null}
+        <Campo
+          rotulo={rasc.comprado ? "Referência de venda (automática)" : "Nome final (automático)"}
+          dica="Nome + conteúdo, sem a marca. Ex.: CX DE OVOS 360 UN."
+        >
           {(p) => <input {...p} readOnly value={nomeFinalDe(rasc)} />}
         </Campo>
         <Campo rotulo="Descrição (automática)">{(p) => <input {...p} readOnly value={descricao} />}</Campo>
@@ -540,7 +579,34 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           </details>
         ) : null}
       </Secao>
-      {seCompra ? <ComoSeCompra rasc={rasc} unidades={op.unidades} setR={setR} aviso={avisoDe} /> : null}
+      {seCompra ? <ComoSeCompra rasc={rasc} setR={setR} aviso={avisoDe} /> : null}
+      {rasc.comprado ? (
+        // "Para que serve" (pedido do Zé, 09/12/2026): a mesma pergunta de antes ("O que é este produto?"), num select só e na Etapa 1.
+        <Secao titulo="Para que serve este produto?">
+          <Campo rotulo="Usado para">
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={rasc.vendido && rasc.insumo ? "ambos" : rasc.vendido ? "venda" : rasc.insumo ? "producao" : ""}
+                vazio={rasc.materialUso ? "Nenhum dos dois" : "Selecione"}
+                opcoes={[
+                  ["producao", "Produção/transformação"],
+                  ["venda", "Venda"],
+                  ["ambos", "Ambos (produção e venda)"],
+                ]}
+                aoMudar={(v) =>
+                  setR({ ...rasc, vendido: v === "venda" || v === "ambos", insumo: v === "producao" || v === "ambos" })
+                }
+              />
+            )}
+          </Campo>
+          <Interruptor
+            rotulo="Embalagem ou material de uso?"
+            ligado={rasc.materialUso}
+            aoMudar={(v) => mudar("materialUso", v)}
+          />
+        </Secao>
+      ) : null}
     </>
   );
 
@@ -580,28 +646,14 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
 
   const producao = (
     <>
-      <Secao titulo="O que é este produto?" sub="Pode marcar mais de um">
+      <Secao titulo={classe.fabricado ? "O que é este produto?" : "Transferência"}>
         {classe.fabricado ? (
           <p className="texto-suave">
             {rasc.insumo
               ? "Insumo: produto base, entra em outros produtos (pela Ficha do Produto)."
               : "Vendido: produto final (pela Ficha do Produto)."}
           </p>
-        ) : (
-          <>
-            <Interruptor rotulo="Vendido na loja?" ligado={rasc.vendido} aoMudar={(v) => mudar("vendido", v)} />
-            <Interruptor
-              rotulo="Insumo (entra na produção de outros produtos)?"
-              ligado={rasc.insumo}
-              aoMudar={(v) => mudar("insumo", v)}
-            />
-            <Interruptor
-              rotulo="Embalagem ou material de uso?"
-              ligado={rasc.materialUso}
-              aoMudar={(v) => mudar("materialUso", v)}
-            />
-          </>
-        )}
+        ) : null}
         <Interruptor
           rotulo="Transferível entre unidades?"
           ligado={rasc.transferivel}
@@ -1045,24 +1097,38 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         ["Código de barras", rasc.codigoBarras],
         ["Marca", rasc.marca],
         ["Nome do produto", rasc.nome],
-        ["Gramatura", rasc.gramatura],
-        ["Medida base", rasc.medida],
+        ...((rasc.comprado
+          ? [["Conteúdo da venda", [rasc.vendaQtd, rasc.vendaUnidade].filter(Boolean).join(" ")]]
+          : [
+              ["Gramatura", rasc.gramatura],
+              ["Medida base", rasc.medida],
+            ]) as [string, string][]),
         ["Vai para balança?", rasc.balanca ? "Sim" : "Não"],
         ...(rasc.balanca ? ([["Validade na balança (dias)", rasc.validadeBalanca]] as [string, string][]) : []),
-        ["Nome final", nomeFinalDe(rasc)],
+        [rasc.comprado ? "Referência de venda" : "Nome final", nomeFinalDe(rasc)],
         ["Descrição", descricao],
-        ["Como se compra", legendaCompra(rasc)],
+        ["Referências de compra", legendaCompra(rasc)],
+        ...((rasc.comprado
+          ? [
+              [
+                "Usado para",
+                rasc.vendido && rasc.insumo
+                  ? "Produção e venda"
+                  : rasc.vendido
+                    ? "Venda"
+                    : rasc.insumo
+                      ? "Produção/transformação"
+                      : "",
+              ],
+              ["Embalagem ou material de uso", rasc.materialUso ? "Sim" : "Não"],
+            ]
+          : []) as [string, string][]),
       ],
     ],
     [
       ETAPAS[1],
       [
-        [
-          "O que é",
-          [rasc.vendido && "Vendido", rasc.insumo && "Insumo", rasc.materialUso && "Embalagem ou material de uso"]
-            .filter(Boolean)
-            .join(", ") || "Nada marcado",
-        ],
+        ...((classe.fabricado ? [["O que é", rasc.insumo ? "Insumo" : "Vendido"]] : []) as [string, string][]),
         ["Transferível", rasc.transferivel ? "Sim" : "Não"],
         ["Grupo de mercadorias", nosGrupo.find((n) => n.id === valorGrupo)?.caminho.join(" › ") ?? ""],
       ],
