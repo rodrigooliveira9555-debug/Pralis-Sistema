@@ -2,6 +2,7 @@ import { PatrimonioDominio as PD, PatrimonioFicha as PF } from "@cicluz/shared";
 import { useState } from "react";
 import { Interruptor, lerNumero } from "../../componentes/Campos";
 import { Secao } from "../produto/Partes";
+import { DocumentosDoBem, FichaTecnicaDoBem } from "./Arquivos";
 import { Bloco, CampoArea, CampoData, CampoLista, CampoNumero, CampoTexto } from "./campos";
 import type { Ctx } from "./FormBem";
 
@@ -9,8 +10,6 @@ import type { Ctx } from "./FormBem";
 
 const txt = (v: unknown) => (v == null ? "" : String(v));
 const nomeDe = (lista: readonly PD.Opcao[], id: unknown) => lista.find(([x]) => x === id)?.[1] ?? "";
-const obj = (v: unknown): Record<string, unknown> =>
-  v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
 /* ---------------------------------------- 2. Dados técnicos ---------------------------------------- */
 export function BlocoTecnico(ctx: Ctx) {
@@ -34,7 +33,6 @@ export function BlocoTecnico(ctx: Ctx) {
   const utensilios = outros
     .filter((x) => PD.CATEGORIAS_UTENSILIO.includes(txt(x.categoria)) && x.ativo !== false)
     .sort((a, c) => txt(a.nome).localeCompare(txt(c.nome), "pt-BR"));
-  const ficha = obj(bem["fichaTecnica"]);
   const escolhidos = r.equipamentos ?? [];
   return (
     <Bloco
@@ -138,19 +136,7 @@ export function BlocoTecnico(ctx: Ctx) {
           />
         ) : null}
       </Secao>
-      <Secao titulo="Ficha Técnica do Equipamento">
-        <p className="texto-suave">
-          {ficha["id"] ? txt(ficha["name"]) || "ficha técnica" : "Nenhuma ficha técnica anexada."} O documento é anexado
-          no formulário do site.
-        </p>
-        {ctx.novo ? null : (
-          <div className="botoes">
-            <button type="button" className="botao" onClick={ctx.abrirNoSite}>
-              Fotos, documentos e áudio
-            </button>
-          </div>
-        )}
-      </Secao>
+      <FichaTecnicaDoBem {...ctx} />
       {mostraMedidas ? (
         <Secao
           titulo="Medidas para a produção"
@@ -352,7 +338,7 @@ export function BlocoCaracteristicas({ r, mudar }: Ctx) {
 }
 /* ---------------------------------------- 4. Aquisição ---------------------------------------- */
 export function BlocoAquisicao(ctx: Ctx) {
-  const { r, mudar, d, bem, hoje } = ctx;
+  const { r, mudar, d, hoje } = ctx;
   const f = (k: string) => r.fin[k] ?? "";
   const mudarFin = (k: string, v: string) => mudar({ fin: { ...r.fin, [k]: v } });
   const g = (k: string) => r.garantia[k] ?? "";
@@ -369,8 +355,7 @@ export function BlocoAquisicao(ctx: Ctx) {
     custosAdicionais: lerNumero(f("custosAdicionais")),
     descontos: lerNumero(f("descontos")),
   });
-  const documentos = PD.normalizar(bem).documentos;
-  const opcDoc = documentos.map(
+  const opcDoc = r.documentos.map(
     (x) =>
       [x.id, (nomeDe(PD.TIPOS_DOCUMENTO, x.tipo) ? nomeDe(PD.TIPOS_DOCUMENTO, x.tipo) + " — " : "") + x.name] as const,
   );
@@ -449,34 +434,7 @@ export function BlocoAquisicao(ctx: Ctx) {
         />
         <CampoTexto rotulo="Moeda" somenteLer valor="BRL" aoMudar={() => undefined} />
       </Secao>
-      <Secao
-        titulo="Documentos"
-        sub="Nota fiscal, garantia, manual, laudos e contratos. Ficam só no aparelho onde foram anexados."
-      >
-        {documentos.length ? (
-          <ul className="lista" aria-label="Documentos do patrimônio">
-            {documentos.map((x) => (
-              <li key={x.id} className="item">
-                <div className="item-principal">
-                  <strong>{x.name}</strong>
-                  <small>
-                    {[nomeDe(PD.TIPOS_DOCUMENTO, x.tipo), PF.dataBR(x.data), x.descricao].filter(Boolean).join(" · ")}
-                  </small>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="texto-suave">Nenhum documento anexado.</p>
-        )}
-        {ctx.novo ? null : (
-          <div className="botoes">
-            <button type="button" className="botao" onClick={ctx.abrirNoSite}>
-              Anexar no formulário do site
-            </button>
-          </div>
-        )}
-      </Secao>
+      <DocumentosDoBem {...ctx} />
       <Secao titulo="Garantia">
         <Interruptor rotulo="Possui garantia?" ligado={r.garPossui} aoMudar={(v) => mudar({ garPossui: v })} />
         {r.garPossui ? (
@@ -500,7 +458,7 @@ export function BlocoAquisicao(ctx: Ctx) {
             <CampoLista
               rotulo="Documento da garantia"
               valor={opcDoc.some(([k]) => k === g("documentoId")) ? g("documentoId") : ""}
-              vazio={documentos.length ? "Sem documento" : "Anexe em Aquisição › Documentos"}
+              vazio={r.documentos.length ? "Sem documento" : "Anexe em Aquisição › Documentos"}
               opcoes={opcDoc}
               aoMudar={(v) => mudarGar("documentoId", v)}
             />

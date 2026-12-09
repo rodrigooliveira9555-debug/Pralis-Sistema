@@ -17,8 +17,8 @@ import { FormBem } from "./patrimonio/FormBem";
 import { Secao, Select } from "./produto/Partes";
 
 // RET - Patrimônios (migração para React, entrega 4, parte 2, 09/12/2026): a lista, a ficha, a etiqueta e a baixa, lendo do servidor
-// (/api/patrimonio). "Novo" e "Editar" abrem o formulário novo (patrimonio/FormBem.tsx, partes 3 e 4); fotos, documentos, áudio e o link de
-// cadastro ("Visualizar formulário") ainda usam o formulário do site (partes 5 e 6).
+// (/api/patrimonio). "Novo" e "Editar" abrem o formulário novo (patrimonio/FormBem.tsx, partes 3 a 5, com fotos, documentos e áudio); só
+// o link de cadastro ("Visualizar formulário") ainda usa o formulário do site (parte 6).
 // As regras e o texto da ficha são os do servidor/shared (patrimonio-dominio.ts e patrimonio-ficha.ts). Fotos e documentos ficam só no
 // aparelho (decisão do Zé, 09/12/2026), no mesmo banco do site.
 
@@ -85,7 +85,7 @@ const principal = (b: Bem): PD.Imagem | null => {
 const setorDe = (b: Bem, d: Pick<Dados, "nomeLocal">) =>
   b["localId"] ? d.nomeLocal(txt(b["localId"])) : txt(obj(b.localizacao)["departamento"]);
 
-/** Endereço do formulário do bem no site (ainda não é React), voltando para esta tela. */
+/** Endereço da prévia do formulário no site (link de cadastro, parte 6), voltando para esta tela. */
 const formularioNoSite = (alvo: string) => {
   const aqui = window.location.pathname + window.location.search;
   return `/index.html?patrimonio-form=${encodeURIComponent(alvo)}&volta=${encodeURIComponent(aqui)}`;
@@ -207,7 +207,6 @@ export function Patrimonios() {
           if (aviso) sessionStorage.setItem(CHAVE_AVISO, aviso);
           irPara("patrimonios");
         }}
-        abrirNoSite={(bemId) => window.location.assign(formularioNoSite(bemId))}
       />
     );
   return <ListaPatrimonios />;

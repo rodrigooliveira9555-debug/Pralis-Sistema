@@ -1,13 +1,13 @@
-// RET - Patrimônios: o formulário do bem em React (migração entrega 4, partes 3 e 4, 09/12/2026) no navegador, com a API de verdade
+// RET - Patrimônios: o formulário do bem em React (migração entrega 4, partes 3 a 5, 09/12/2026) no navegador, com a API de verdade
 // (Playwright + Chromium + Postgres limpo, dados fictícios): bem novo com o bloco 1 obrigatório e ciclo de produção; editar com peça
-// (próxima troca calculada), manutenção, movimentação e local; utensílio que entra no equipamento; fotos e documentos pelo formulário do
-// site, voltando para o formulário novo; larguras 320/390/1024 claro e escuro.
+// (próxima troca calculada), manutenção, movimentação e local; utensílio que entra no equipamento; fotos, documentos, ficha técnica e
+// áudio no próprio formulário (parte 5, guardados neste aparelho); larguras 320/390/1024 claro e escuro.
 // Rodar: npm run test:telas-api  (ou node tests/patrimonio-form-navegador.mjs; precisa do Docker)
 import assert from 'node:assert/strict';
 import { abrirNavegador } from './navegador.mjs';
 import { iniciarApi } from './servidor-api.mjs';
 
-const navegador = await abrirNavegador();
+const navegador = await abrirNavegador(['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']);
 const erros = [];
 let verificacoes = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; console.log('ok  ' + msg); };
@@ -134,17 +134,78 @@ const forno = await bemNoServidor((b) => b.id === 'bem-forno');
 const assadeira = await bemNoServidor((b) => b.id === 'bem-assadeira');
 ok(forno.utensilioIds.includes('bem-assadeira') && assadeira.dados.medidas.largura === 60, 'O utensílio entra no forno (gravado no equipamento) e as medidas ficam no utensílio');
 
-/* ---------- 4) Fotos e documentos: o formulário do site, voltando para o formulário novo ---------- */
-await p.getByRole('link', { name: 'Editar ASSADEIRA 60X70' }).click();
-await p.getByRole('button', { name: 'Fotos, documentos e áudio' }).first().click();
-await p.waitForURL(/\/index\.html/, { timeout: 30000 });
-const dialogo = p.locator('dialog.compras-dialog[open]').last();
-await dialogo.locator('h2', { hasText: 'Editar patrimônio' }).waitFor({ timeout: 60000 });
-await dialogo.locator('.people-close-control').click();
-await p.waitForURL(/\/novo\/patrimonios\/bem-assadeira/, { timeout: 60000 });
+/* ---------- 4) Fotos, documentos, ficha técnica e áudio no formulário novo (ficam neste aparelho) ---------- */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+const escolher = async (botao, arquivos) => {
+  const [seletor] = await Promise.all([p.waitForEvent('filechooser'), botao.click()]);
+  await seletor.setFiles(arquivos);
+};
+await p.getByRole('link', { name: 'Editar FORNO TURBO' }).click();
 await p.getByLabel('Nome simplificado *', { exact: true }).waitFor({ timeout: 30000 });
-ok(true, 'Fotos, documentos e áudio abrem o formulário do site e fechar volta para o formulário novo do mesmo bem');
-
+ok(await p.getByRole('button', { name: 'Fotos, documentos e áudio' }).count() === 0, 'O formulário novo não manda mais para o formulário do site');
+await escolher(p.getByRole('button', { name: 'Adicionar imagens' }), [{ name: 'frente.png', mimeType: 'image/png', buffer: PNG }, { name: 'lado.png', mimeType: 'image/png', buffer: PNG }]);
+const fotos = p.getByRole('list', { name: 'Fotos do patrimônio' });
+await fotos.locator('li').nth(1).waitFor({ timeout: 15000 });
+ok(await fotos.locator('li').count() === 2 && await fotos.locator('li').first().getByText('Principal').count() > 0 && await fotos.locator('img').count() === 2, 'Duas fotos anexadas: a primeira é a principal e as miniaturas aparecem');
+await fotos.locator('li').nth(1).getByRole('button', { name: 'Definir como principal' }).click();
+await fotos.locator('li').nth(1).getByLabel('Tipo da imagem 2', { exact: true }).selectOption('frontal');
+await escolher(p.getByRole('button', { name: 'Adicionar imagens' }), [{ name: 'nota.pdf', mimeType: 'application/pdf', buffer: PDF }]);
+ok((await bloco('1. Dados do patrimônio').getByRole('alert').innerText()).includes('nota.pdf: use JPEG, PNG ou WebP.'), 'PDF não entra como foto');
+await escolher(p.getByRole('button', { name: 'Adicionar imagens' }), [{ name: 'falsa.png', mimeType: 'image/png', buffer: Buffer.from('não é imagem') }]);
+ok((await bloco('1. Dados do patrimônio').getByRole('alert').innerText()).includes('falsa.png: não foi possível ler o arquivo'), 'Arquivo que não abre como imagem é recusado');
+// Áudio: grava pelo microfone (falso, no teste) e guarda neste aparelho.
+await p.getByRole('button', { name: 'Gravar áudio' }).click();
+await p.getByRole('button', { name: 'Parar gravação' }).waitFor({ timeout: 15000 });
+await salvar();
+ok((await p.getByRole('alert').first().innerText()).includes('Pare a gravação do áudio antes de salvar.'), 'Não salva com a gravação aberta');
+await p.waitForTimeout(1200);
+await p.getByRole('button', { name: 'Parar gravação' }).click();
+await p.getByText(/Áudio gravado \(\d+ s\)/).waitFor({ timeout: 15000 });
+ok(await p.locator('audio[controls]').count() === 1, 'O áudio gravado aparece para ouvir');
+// Documentos (bloco 4) e ficha técnica (bloco 2).
+await ligar('4. Aquisição', 'Informar aquisição?');
+await escolher(p.getByRole('button', { name: 'Anexar documento' }).last(), [{ name: 'nota.pdf', mimeType: 'application/pdf', buffer: PDF }]);
+const docs = p.getByRole('list', { name: 'Documentos do patrimônio' });
+await docs.locator('li').first().waitFor({ timeout: 15000 });
+await docs.getByLabel('Tipo do documento 1', { exact: true }).selectOption('nota-fiscal');
+await docs.getByLabel('Data do documento 1', { exact: true }).fill('2026-11-30');
+await docs.getByLabel('Descrição do documento 1', { exact: true }).fill('Compra do forno');
+await escolher(p.getByRole('button', { name: 'Anexar documento' }).last(), [{ name: 'falso.pdf', mimeType: 'application/pdf', buffer: Buffer.from('isto não é pdf') }]);
+ok((await bloco('4. Aquisição').getByRole('alert').innerText()).includes('falso.pdf: o conteúdo não é um PDF válido'), 'PDF falso é recusado');
+await bloco('4. Aquisição').getByRole('switch', { name: 'Possui garantia?' }).click();
+ok(await bloco('4. Aquisição').getByLabel('Documento da garantia', { exact: true }).locator('option', { hasText: 'Nota fiscal — nota.pdf' }).count() === 1, 'O documento anexado já aparece para escolher na garantia, antes de salvar');
+await bloco('4. Aquisição').getByLabel('Documento da garantia', { exact: true }).selectOption({ label: 'Nota fiscal — nota.pdf' });
+await ligar('2. Dados técnicos', 'Informar dados técnicos?');
+await escolher(p.getByRole('button', { name: 'Anexar ficha técnica' }), [{ name: 'ficha.pdf', mimeType: 'application/pdf', buffer: PDF }]);
+await bloco('2. Dados técnicos').getByText('ficha.pdf').waitFor({ timeout: 15000 });
+await p.getByRole('button', { name: 'Escanear Documento' }).click();
+ok(await p.locator('dialog[open]').count() === 1, 'Escanear Documento abre o escâner na tela nova');
+await p.locator('dialog[open]').getByRole('button', { name: /Cancelar|Fechar/ }).first().click();
+ok(await p.locator('dialog[open]').count() === 0, 'O escâner fecha sem mexer no bem');
+await salvar();
+await p.waitForURL(/\/novo\/patrimonios(\?|$)/, { timeout: 30000 });
+await p.getByText('Patrimônio salvo.').waitFor({ timeout: 15000 });
+const comArquivos = (await bemNoServidor((b) => b.id === 'bem-forno')).dados;
+ok(comArquivos.imagens.length === 2 && comArquivos.imagens[1].principal && !comArquivos.imagens[0].principal && comArquivos.imagens[1].tipo === 'frontal' && comArquivos.imagens.every((x) => x.id && x.type === 'image/png'), 'Fotos salvas (referência no bem): principal e tipo escolhidos');
+const d1 = comArquivos.documentos[0];
+ok(comArquivos.documentos.length === 1 && d1.name === 'nota.pdf' && d1.tipo === 'nota-fiscal' && d1.data === '2026-11-30' && d1.descricao === 'Compra do forno' && comArquivos.garantia.documentoId === d1.id, 'Documento salvo com tipo, data e descrição, e escolhido na garantia');
+ok(comArquivos.fichaTecnica && comArquivos.fichaTecnica.name === 'ficha.pdf' && comArquivos.audio && comArquivos.audio.seconds >= 1 && comArquivos.audio.type.startsWith('audio/'), 'Ficha técnica e áudio salvos');
+const guardados = await p.evaluate(async (ids) => {
+  const db = await new Promise((ok) => { const r = indexedDB.open('cicluz-documentos', 1); r.onsuccess = () => ok(r.result); });
+  return Promise.all(ids.map((id) => new Promise((ok) => { const g = db.transaction('arquivos').objectStore('arquivos').get(id); g.onsuccess = () => ok(g.result instanceof Blob && g.result.size > 0); })));
+}, [...comArquivos.imagens.map((x) => x.id), d1.id, comArquivos.fichaTecnica.id, comArquivos.audio.id]);
+ok(guardados.every(Boolean), 'Os arquivos ficaram guardados neste aparelho (o mesmo banco do site)');
+// Editar de novo: o que foi anexado aparece; remover documento tira também a escolha da garantia.
+await p.getByRole('link', { name: 'Editar FORNO TURBO' }).click();
+await p.getByLabel('Nome simplificado *', { exact: true }).waitFor({ timeout: 30000 });
+ok(await p.getByRole('list', { name: 'Fotos do patrimônio' }).locator('li').count() === 2 && (await p.getByText(/Áudio guardado \(\d+ s\)/).count()) === 1, 'Ao editar, as fotos e o áudio guardado aparecem');
+await p.getByRole('button', { name: 'Remover documento 1' }).click();
+await p.getByRole('button', { name: 'Descartar áudio' }).click();
+await salvar();
+await p.getByText('Patrimônio salvo.').waitFor({ timeout: 15000 });
+const semDoc = (await bemNoServidor((b) => b.id === 'bem-forno')).dados;
+ok(semDoc.documentos.length === 0 && semDoc.garantia.documentoId === '' && semDoc.audio === null && semDoc.imagens.length === 2, 'Documento removido some da garantia; áudio descartado sai do bem; as fotos continuam');
 /* ---------- 5) Larguras e temas ---------- */
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
@@ -153,9 +214,16 @@ for (const tema of ['luz', 'sombra']) {
     await p.goto(api.url + '/novo/patrimonios/' + masseira.id, { waitUntil: 'load' });
     await p.getByLabel('Nome simplificado *', { exact: true }).waitFor({ timeout: 30000 });
     await ligar('7. Manutenção periódica', 'Informar manutenção periódica?');
+    let lateralArq = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    // O forno tem fotos e ficha técnica: os cartões e quadros de arquivo também cabem.
+    await p.goto(api.url + '/novo/patrimonios/bem-forno', { waitUntil: 'load' });
+    await p.getByRole('list', { name: 'Fotos do patrimônio' }).locator('img').first().waitFor({ timeout: 30000 });
+    await ligar('2. Dados técnicos', 'Informar dados técnicos?');
+    await ligar('4. Aquisição', 'Informar aquisição?');
+    lateralArq = Math.max(lateralArq, await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
     const lateral = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     const fonte = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('input')).fontSize));
-    ok(lateral <= 0 && fonte >= 16, `Sem rolagem lateral e campo com 16 px: formulário ${largura}px ${tema} (${lateral}, ${fonte})`);
+    ok(lateral <= 0 && lateralArq <= 0 && fonte >= 16, `Sem rolagem lateral (também com fotos) e campo com 16 px: formulário ${largura}px ${tema} (${lateral}, ${fonte})`);
   }
 }
 

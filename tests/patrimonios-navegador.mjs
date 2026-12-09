@@ -90,7 +90,9 @@ ok(!(await item('MASSEIRA 40 KG').innerText()).includes('MARCA A') && (await p.e
 await p.getByRole('button', { name: 'Ver ficha de MASSEIRA 40 KG' }).click();
 await p.getByText('Peças e componentes').waitFor();
 const ficha = await textoPagina();
-const faltaNaFicha = ['Identificação', 'CORREIA', 'Manutenção e controle', '15/01/20', 'FORNECEDOR TESTE', 'LOJA › COZINHA', 'Nº T-001'].filter((x) => !ficha.includes(x));
+// O site, ao abrir (passo 1), padroniza os nomes do cadastro de fornecedores (FORNECEDOR TESTE → Fornecedor Teste) e grava no servidor;
+// a ficha mostra o nome gravado, então a conferência não diferencia maiúsculas.
+const faltaNaFicha = ['Identificação', 'CORREIA', 'Manutenção e controle', '15/01/20', 'FORNECEDOR TESTE', 'LOJA › COZINHA', 'Nº T-001'].filter((x) => !ficha.toUpperCase().includes(x.toUpperCase()));
 ok(!faltaNaFicha.length, 'A ficha mostra identificação, peça, manutenção (DD/MM/AA), fornecedor e setor' + (faltaNaFicha.length ? ' — faltou: ' + faltaNaFicha.join(', ') + ' (linha do fornecedor: ' + JSON.stringify(ficha.slice(ficha.indexOf('Fornecedor'), ficha.indexOf('Fornecedor') + 60)) + ')' : ''));
 ok((await p.locator('.ficha-bem-foto img').getAttribute('src')).startsWith('blob:') && (await p.getByRole('list', { name: 'Imagens e documentos' }).innerText()).includes('masseira.png'), 'A ficha mostra a foto principal e o arquivo do aparelho');
 await p.getByRole('button', { name: 'Etiqueta', exact: true }).click();

@@ -3,7 +3,8 @@ import { escreverNumero, lerNumero } from "../../componentes/Campos";
 
 // Formulário do bem (RET - Patrimônios) em React (migração entrega 4, partes 3 e 4, 09/12/2026): o rascunho que a tela edita e a volta
 // dele para o bem. É o mesmo que o formulário do site lê e grava (dist/producao/telas-patrimonio-form.js › ler): a tela parte do bem
-// inteiro e só troca o que mostra, então o que ela não mostra (fotos, documentos, áudio, histórico, campos antigos) continua como estava.
+// inteiro e só troca o que mostra, então o que ela não mostra (histórico, campos antigos) continua como estava. Fotos, documentos, ficha
+// técnica e áudio (parte 5) ficam neste aparelho (IndexedDB, componentes/arquivosDoAparelho.ts); o bem guarda só a referência de cada um.
 
 type Bem = PD.Bem;
 type Obj = Record<string, unknown>;
@@ -43,6 +44,7 @@ export type Manutencao = {
   situacao: string;
 };
 export type Peca = Obj & { id: string; nome?: unknown };
+export type Audio = { id: string; type: string; size: number; seconds: number };
 
 export type Rascunho = {
   // Bloco 1
@@ -67,6 +69,9 @@ export type Rascunho = {
   unidade: string;
   quantidade: string;
   conjunto: boolean;
+  imagens: PD.Imagem[];
+  audio: Audio | null;
+  gravandoAudio: boolean; // só da tela: não salva com a gravação aberta
   // Produção
   usoProd: boolean;
   processos: string[];
@@ -85,6 +90,7 @@ export type Rascunho = {
   comp: string;
   equivs: EquivForm[];
   equipamentos: string[] | null; // em quais equipamentos o utensílio entra (null: ainda não carregado)
+  fichaTecnica: PD.Arquivo | null;
   // Bloco 3
   chCaract: boolean;
   dimAlt: string;
@@ -96,6 +102,7 @@ export type Rascunho = {
   materiais: string[];
   // Bloco 4
   chAquis: boolean;
+  documentos: PD.Documento[];
   fin: Record<string, string>;
   garantia: Record<string, string> & { possui?: string };
   garPossui: boolean;
@@ -208,6 +215,9 @@ export function rascunhoDe(
     : resp["colaboradorId"]
       ? [{ colaboradorId: txt(resp["colaboradorId"]), nome: txt(resp["nome"]), cargo: txt(resp["cargo"]) }]
       : [];
+  const n = PD.normalizar(v);
+  const ficha = obj(v["fichaTecnica"]);
+  const som = obj(v.audio);
   const grupo = txt(v.subgrupoRetId) || (v.grupoRetId ? "" : ctx.grupoDoTipo(txt(v.tipoId)));
   return {
     nome: txt(v.nome),
@@ -231,6 +241,16 @@ export function rascunhoDe(
     unidade: txt(v.unidade),
     quantidade: v.quantidade != null ? txt(v.quantidade) : "",
     conjunto: Boolean(v["conjunto"]),
+    imagens: n.imagens.map((x) => ({ ...x })),
+    audio: som["id"]
+      ? {
+          id: txt(som["id"]),
+          type: txt(som["type"]),
+          size: Number(som["size"]) || 0,
+          seconds: Number(som["seconds"]) || 0,
+        }
+      : null,
+    gravandoAudio: false,
     usoProd:
       v["usadoNaProducao"] != null ? Boolean(v["usadoNaProducao"]) : Boolean(v.capacidade || lista(v.ciclos).length),
     processos: lista<string>(v["processoIds"]),
@@ -251,6 +271,9 @@ export function rascunhoDe(
       quantidade: num(e["quantidade"]),
     })),
     equipamentos: null,
+    fichaTecnica: ficha["id"]
+      ? { id: txt(ficha["id"]), name: txt(ficha["name"]), type: txt(ficha["type"]), size: Number(ficha["size"]) || 0 }
+      : null,
     chCaract: Boolean(v.dimensoesFisicas || lista(v.materiais).length || tec["cor"]),
     dimAlt: num(dm["altura"]),
     dimLarg: num(dm["largura"]),
@@ -260,6 +283,7 @@ export function rascunhoDe(
     pesoUn: txt(dm["pesoUnidade"]) || "kg",
     materiais: lista<string>(v.materiais),
     chAquis: Boolean(tem(fin, ["moeda", "valorTotal"]) || lista(v.documentos).length || gar["possui"] || seg["possui"]),
+    documentos: n.documentos.map((x) => ({ ...x })),
     fin: { ...textos(fin, CHAVES_FIN), ...comoValor(fin, VALORES_FIN) },
     garantia: textos(gar, CHAVES_GAR),
     garPossui: Boolean(gar["possui"]),
@@ -345,6 +369,8 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
     descontos: valor(r.fin["descontos"]),
   };
   const baixa = obj(v.baixa);
+  // Documento escolhido (garantia, inspeção) que saiu da lista deixa de valer, como o site faz ao salvar.
+  const docOk = (id: string | undefined) => (id && r.documentos.some((x) => x.id === id) ? id : "");
   const bem: Bem = {
     ...v,
     nome: r.nome,
@@ -370,6 +396,10 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
     unidade: r.unidade,
     quantidade: inteiro(r.quantidade),
     conjunto: r.conjunto,
+    imagens: r.imagens,
+    documentos: r.documentos,
+    fichaTecnica: r.fichaTecnica,
+    audio: r.audio,
     observacoes: txt(v["observacoes"]),
     usadoNaProducao: prodCat ? r.usoProd : Boolean(v["usadoNaProducao"]),
     utensiliosIds: prodCat ? (r.usoProd && r.usaUt ? r.utensilios : []) : lista(v.utensiliosIds),
@@ -434,7 +464,11 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
       valorResidual: valor(r.contabil["valorResidual"]),
       valorContabil: valor(r.contabil["valorContabil"]),
     },
-    garantia: { possui: r.garPossui, ...Object.fromEntries(CHAVES_GAR.map((k) => [k, (r.garantia[k] ?? "").trim()])) },
+    garantia: {
+      possui: r.garPossui,
+      ...Object.fromEntries(CHAVES_GAR.map((k) => [k, (r.garantia[k] ?? "").trim()])),
+      documentoId: docOk(r.garantia["documentoId"]),
+    },
     seguro: {
       possui: r.segPossui,
       ...Object.fromEntries(CHAVES_SEG.map((k) => [k, (r.seguro[k] ?? "").trim()])),
@@ -449,7 +483,11 @@ export function bemDoRascunho(r: Rascunho, v: Bem, novoId: (prefixo: string) => 
       ? { ultima: r.revisao.ultima, intervaloMeses: r.revisao.intervaloMeses, proxima: r.revisao.proxima }
       : null,
     manutencoes: r.manutencoes,
-    inspecao: { necessita: r.inspPossui, ...Object.fromEntries(CHAVES_INSP.map((k) => [k, (r.insp[k] ?? "").trim()])) },
+    inspecao: {
+      necessita: r.inspPossui,
+      ...Object.fromEntries(CHAVES_INSP.map((k) => [k, (r.insp[k] ?? "").trim()])),
+      documentoId: docOk(r.insp["documentoId"]),
+    },
     baixa: r.situacao === "baixado" ? (v.baixa ?? null) : null,
   };
   if (v.baixa && r.situacao !== "baixado") bem["baixasAnteriores"] = [...lista(v["baixasAnteriores"]), baixa];

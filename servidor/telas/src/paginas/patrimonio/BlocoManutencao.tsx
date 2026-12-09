@@ -54,7 +54,7 @@ export function BlocoManutencao(ctx: Ctx) {
   const mudarMan = (k: string, v: string) => mudar({ man: { ...r.man, [k]: v } });
   const i = (k: string) => r.insp[k] ?? "";
   const mudarInsp = (k: string, v: string) => mudar({ insp: { ...r.insp, [k]: v } });
-  const documentos = PD.normalizar(bem).documentos;
+  const documentos = r.documentos;
   const opcDoc = documentos.map(
     (x) =>
       [x.id, (nomeDe(PD.TIPOS_DOCUMENTO, x.tipo) ? nomeDe(PD.TIPOS_DOCUMENTO, x.tipo) + " — " : "") + x.name] as const,
