@@ -1,0 +1,288 @@
+import { flushSync } from "react-dom";
+import { cargosVigentes, site, type PecasDoSite } from "../../site/globais.ts";
+import { criarLoja } from "../../site/loja.ts";
+import type { Vista } from "../../site/vista.ts";
+import * as R from "./regras.ts";
+import type { Area, Cargo, DadosDasFichas, Grupo, Vinculo } from "./tipos.ts";
+
+// Estado e ações da Ficha de Cargos (antes dist/job-profiles.js). Os dados ficam neste navegador (cicluz-job-profiles-v1), lidos uma vez
+// ao carregar, como antes. Cada "mostrar" redesenha a tela do zero (a geração muda a key), como o JavaScript antigo, que refazia os nós.
+
+/** nenhuma: antes da primeira abertura o corpo fica vazio, como no antigo. */
+export type Tela =
+  | { tipo: "nenhuma" }
+  | { tipo: "quadro" }
+  | { tipo: "perfil"; id: string }
+  | { tipo: "global"; aba: "matrix" | "ranking" };
+export type EstadoFichas = {
+  /** Muda a cada gravação (as marcações e os textos relidos de "dados"). */
+  versao: number;
+  /** Muda a cada "mostrar" e a cada novo desenho do quadro: os nós da tela são refeitos. */
+  geracao: number;
+  tela: Tela;
+  areaId: string;
+  busca: string;
+  buscaAberta: boolean;
+  /** Área e ordem da Matriz de Exigências (ficam de uma abertura para a outra). */
+  areaDaMatriz: string;
+  ordenada: boolean;
+  /** Mensagem no lugar da legenda do quadro ("Salvo neste navegador."). */
+  aviso: string | null;
+};
+
+const novoId = () => crypto.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+
+function ler(): { dados: DadosDasFichas; erro: boolean } {
+  let dados: DadosDasFichas = { areas: [], roles: [], requirements: [], cards: {} };
+  let erro = false;
+  try {
+    const salvo = JSON.parse(localStorage.getItem(R.CHAVE) || "null") as DadosDasFichas | null;
+    if (salvo) {
+      if (!(["areas", "roles", "requirements"] as const).every((k) => Array.isArray(salvo[k]))) throw Error("format");
+      dados = salvo;
+    }
+  } catch {
+    erro = true;
+  }
+  if (!dados.cards || typeof dados.cards !== "object" || Array.isArray(dados.cards)) dados.cards = {};
+  return { dados, erro };
+}
+
+export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTMLButtonElement) {
+  const lido = ler();
+  let dados = lido.dados;
+  const erroDeLeitura = lido.erro;
+  const loja = criarLoja<EstadoFichas>({
+    versao: 0,
+    geracao: 0,
+    tela: { tipo: "nenhuma" },
+    areaId: "",
+    busca: "",
+    buscaAberta: false,
+    areaDaMatriz: "",
+    ordenada: false,
+    aviso: null,
+  });
+  const mudar = (parcial: Partial<EstadoFichas>) => flushSync(() => loja.mudar(parcial));
+  let voltar = () => pecas.menuBack(2, "Cadastros Geral Colaboradores")();
+
+  /** Grava a mudança; se não der, volta ao que estava (como o antigo). */
+  function gravar(mudanca: () => void) {
+    const antes = structuredClone(dados);
+    try {
+      if (erroDeLeitura) throw Error("read");
+      mudanca();
+      localStorage.setItem(R.CHAVE, JSON.stringify(dados));
+      return true;
+    } catch {
+      dados = antes;
+      return false;
+    }
+  }
+
+  const catalogo = (): Cargo[] => R.catalogo(cargosVigentes());
+  const cargoDe = (r: Vinculo) => catalogo().find((e) => e.sourceId === r.sourceId);
+  const nomeDoCargo = (r: Vinculo) => cargoDe(r)?.name || r.jobName;
+  function areas(): Area[] {
+    let raizes: { id: string; name: string }[] = [];
+    try {
+      const s = JSON.parse(localStorage.getItem("cicluz-location-tree-v1") || "[]") as unknown;
+      raizes = Array.isArray(s) ? s : (s as { tree?: { id: string; name: string }[] }).tree || [];
+    } catch {
+      /* sem a estrutura, só as áreas daqui */
+    }
+    return R.areasDoQuadro(raizes, dados);
+  }
+  const ficha = (sourceId: string) => dados.cards[sourceId] || null;
+  const fichaAtiva = (sourceId: string) => ficha(sourceId)?.active !== false;
+
+  /** Mostra a tela e acerta o cabeçalho (título, caminho, Voltar e a lupa) e o título do topo. */
+  function ativar(
+    titulo: string,
+    subtitulo: string,
+    volta: () => void,
+    comBusca: boolean,
+    parcial: Partial<EstadoFichas>,
+  ) {
+    vista.mostrar();
+    vista.titulo.textContent = titulo;
+    vista.subtitulo.textContent = subtitulo;
+    voltar = volta;
+    botaoBusca.hidden = !comBusca;
+    mudar({ ...parcial, geracao: loja.ler().geracao + 1, aviso: null });
+    pecas.normalizeHeaderActions(vista.view);
+  }
+  const caminho = (resto: string) =>
+    pecas.menuCrumb(2, "Cadastros Geral Colaboradores", "DES - Ficha de Cargos" + (resto ? " / " + resto : ""));
+
+  function mostrarQuadro() {
+    const lista = areas();
+    const e = loja.ler();
+    const areaId = lista.some((a) => a.id === e.areaId) ? e.areaId : lista[0]?.id || "";
+    ativar(
+      "DES - Ficha de Cargos",
+      caminho("Quadro por área"),
+      () => pecas.menuBack(2, "Cadastros Geral Colaboradores")(),
+      true,
+      {
+        tela: { tipo: "quadro" },
+        areaId,
+      },
+    );
+  }
+  function mostrarPerfil(id: string) {
+    const r = dados.roles.find((x) => x.id === id);
+    if (!r) return mostrarQuadro();
+    ativar(
+      nomeDoCargo(r),
+      "Ficha de Cargos / " + (areas().find((a) => a.id === r.areaId)?.name || r.areaName),
+      mostrarQuadro,
+      false,
+      { tela: { tipo: "perfil", id } },
+    );
+  }
+  function mostrarGlobal(aba: "matrix" | "ranking" = "matrix") {
+    ativar("Matriz de Exigências", caminho("Matriz de Exigências"), mostrarQuadro, false, {
+      tela: { tipo: "global", aba },
+    });
+  }
+
+  /** Redesenha o quadro (a tabela é refeita), com a legenda de volta. */
+  const redesenhar = (parcial: Partial<EstadoFichas> = {}) =>
+    mudar({ ...parcial, geracao: loja.ler().geracao + 1, aviso: null });
+
+  function escolherArea(areaId: string) {
+    // A busca recomeça vazia na área nova (o campo, que o site leva para o cabeçalho, também).
+    const campo = vista.view.querySelector<HTMLInputElement>('input[aria-label="Buscar exigência na área"]');
+    if (campo) campo.value = "";
+    const lista = areas();
+    redesenhar({ areaId: lista.some((a) => a.id === areaId) ? areaId : lista[0]?.id || "", busca: "" });
+  }
+  /** A lupa do cabeçalho: abre a busca ou a fecha limpando o texto. Lê o quadro na tela (o Esc do site também o fecha). */
+  function alternarBusca() {
+    const caixa = vista.corpo.querySelector<HTMLElement>(".profiles-search");
+    const aberta = caixa ? !caixa.hidden : loja.ler().buscaAberta;
+    if (caixa) caixa.hidden = aberta;
+    if (aberta) {
+      const campo = vista.view.querySelector<HTMLInputElement>('input[aria-label="Buscar exigência na área"]');
+      if (campo) campo.value = "";
+      redesenhar({ buscaAberta: false, busca: "" });
+    } else {
+      mudar({ buscaAberta: true });
+      vista.view.querySelector<HTMLInputElement>('input[aria-label="Buscar exigência na área"]')?.focus();
+    }
+  }
+
+  /** Marcação no quadro da área: grava na hora; se não der, o quadro volta como estava. */
+  function marcar(roleId: string, exigenciaId: string, ligada: boolean) {
+    const ok = gravar(() => {
+      const r = dados.roles.find((x) => x.id === roleId)!;
+      r.required = ligada ? [...new Set([...r.required, exigenciaId])] : r.required.filter((x) => x !== exigenciaId);
+    });
+    if (!ok) {
+      redesenhar();
+      mudar({ aviso: "Não foi possível salvar. A marcação anterior foi mantida." });
+    } else mudar({ versao: loja.ler().versao + 1, aviso: "Salvo neste navegador." });
+  }
+  /** Marcação na Matriz de Exigências: grava e refaz a Matriz. */
+  function marcarNaMatriz(roleId: string, exigenciaId: string, ligada: boolean, aba: "matrix" | "ranking") {
+    gravar(() => {
+      const r = dados.roles.find((x) => x.id === roleId)!;
+      r.required = ligada ? [...new Set([...r.required, exigenciaId])] : r.required.filter((x) => x !== exigenciaId);
+    });
+    mostrarGlobal(aba);
+  }
+  function alternarFicha(r: Vinculo) {
+    const c = ficha(r.sourceId);
+    if (c && gravar(() => (dados.cards[r.sourceId]!.active = c.active === false))) mostrarPerfil(r.id);
+  }
+  function imprimir(r: Vinculo) {
+    const j = cargoDe(r);
+    const exigidas = R.GRUPOS.map(([k, n]): [string, string[]] => [
+      n,
+      dados.requirements.filter((q) => q.group === k && r.required.includes(q.id)).map((q) => q.text),
+    ]).filter(([, l]) => l.length);
+    const fr = document.createElement("iframe");
+    fr.title = "Impressão da ficha de cargo";
+    fr.className = "uniforms-print-frame";
+    fr.srcdoc = R.paginaDeImpressao(
+      j?.j.nome || r.jobName,
+      j?.j.cbo || r.cbo,
+      linhasDaFicha(r).concat(exigidas.map(([n, l]): [string, string] => [n, l.join(" · ")])),
+    );
+    fr.onload = () => {
+      try {
+        fr.contentWindow?.print();
+      } finally {
+        setTimeout(() => fr.remove(), 60000);
+      }
+    };
+    document.body.append(fr);
+  }
+  function linhasDaFicha(r: Vinculo) {
+    const c = ficha(r.sourceId) || {};
+    const w = site();
+    const O = w.CicluzOrg;
+    const J = w.CicluzJornada;
+    const nomes = (ids: string[] | undefined, nivel: number) => (O ? O.namesOf(ids || [], nivel).join(", ") : "");
+    const jornadas = (c.jornadaIds || [])
+      .map((id) => (J?.get().jornadas || []).find((s) => s.id === id))
+      .filter((s) => !!s)
+      .map((s) => s.name + " (" + J!.jornadaText(s) + ")")
+      .join(", ");
+    return R.linhasDaFicha(r, c, cargoDe(r), nomes, jornadas);
+  }
+  /** Áreas da Matriz na ordem da estrutura organizacional. */
+  const areasEmOrdem = () =>
+    R.areasEmOrdem(
+      areas(),
+      (site().CicluzOrg?.areas() || []).map((a) => "location:" + a.id),
+    );
+
+  /** Semente da "FICHA Caixa" (uma vez). */
+  function semear() {
+    if (erroDeLeitura || dados.seeded?.["cashier"]) return;
+    const org = site().CicluzOrg;
+    if (!org) return;
+    const cargos = catalogo();
+    const flat = org.flat();
+    gravar(() => {
+      R.semearCaixa(dados, cargos, flat, novoId, new Date().toISOString());
+    });
+  }
+
+  return {
+    loja,
+    mudar,
+    dados: () => dados,
+    erroDeLeitura,
+    gravar,
+    novoId,
+    catalogo,
+    cargoDe,
+    nomeDoCargo,
+    areas,
+    areasEmOrdem,
+    ficha,
+    fichaAtiva,
+    linhasDaFicha,
+    voltar: () => voltar(),
+    mostrarQuadro,
+    mostrarPerfil,
+    mostrarGlobal,
+    redesenhar,
+    escolherArea,
+    alternarBusca,
+    buscar: (texto: string) => redesenhar({ busca: texto }),
+    marcar,
+    marcarNaMatriz,
+    alternarFicha,
+    imprimir,
+    semear,
+    /** O nome da área escolhida no quadro (como o texto da opção do select). */
+    nomeDaAreaEscolhida: () => areas().find((a) => a.id === loja.ler().areaId)?.name || "",
+    exigenciasDoGrupo: (areaId: string, g: Grupo) =>
+      dados.requirements.filter((q) => q.areaId === areaId && q.group === g),
+  };
+}
+export type Controle = ReturnType<typeof criarControle>;

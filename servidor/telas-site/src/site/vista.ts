@@ -23,7 +23,16 @@ export type Vista = {
 export function criarVista(
   pecas: PecasDoSite,
   /** tituloCurto: o título do topo; sem ele, o topo fica como estava (o relatório de exames antigo não o trocava). */
-  cfg: { viewId: string; titulo: string; tituloCurto?: string; grupo: string; voltar?: () => void },
+  /** classePainel / classeCorpo: as classes da moldura quando a tela antiga usava outras (a Ficha de Cargos: "panel" e "content profiles-content"). */
+  cfg: {
+    viewId: string;
+    titulo: string;
+    tituloCurto?: string;
+    grupo: string;
+    voltar?: () => void;
+    classePainel?: string;
+    classeCorpo?: string;
+  },
 ): Vista {
   const el = (tag: string, cls?: string, texto?: string) => {
     const n = document.createElement(tag);
@@ -35,7 +44,7 @@ export function criarVista(
   const view = el("section", "view");
   view.id = cfg.viewId;
   view.style.setProperty("--menu-accent", ACCENT);
-  const panel = el("div", "panel form-demo uniforms-panel");
+  const panel = el("div", cfg.classePainel ?? "panel form-demo uniforms-panel");
   panel.style.setProperty("--panel-color", ACCENT);
   panel.style.setProperty("--panel-text", "var(--section-text,#9c1c1c)");
   const head = el("div", "head");
@@ -44,7 +53,7 @@ export function criarVista(
     subtitulo = el("p", undefined, caminho);
   heading.append(titulo, subtitulo);
   head.append(heading);
-  const corpo = el("div", "content uniforms-content");
+  const corpo = el("div", cfg.classeCorpo ?? "content uniforms-content");
   panel.append(head, corpo);
   view.append(panel);
   document.querySelector("main")!.append(view);
