@@ -16,7 +16,7 @@ const ETAPAS = {
   o1: { nome: 'Operação de Loja', etapas: [], produtos: { transformar: [], venda: [] } },
   o2: { nome: 'Caixa', etapas: [7, 10], produtos: { transformar: [{ produto: 'Café', cozinha: 'Copa' }], venda: [{ bem: 'PDV 1', produtos: ['Café'] }] } },
 };
-let modo = 'ok'; // 'ok' | 'sem-acesso'
+let modo = 'ok'; // 'ok' | 'sem-acesso' | 'falha-o1'
 const pedidos = [];
 
 let falhas = 0;
@@ -47,6 +47,8 @@ try {
     pedidos.push({ metodo: req.method(), localId });
     const [status, corpo] = modo === 'sem-acesso'
       ? [403, { title: 'Sem permissão', status: 403, code: 'DP_SETOR_ETAPAS_SEM_ACESSO' }]
+      : modo === 'falha-o1' && localId === 'o1'
+        ? [500, { title: 'Erro interno.', status: 500, code: 'ERRO' }]
       : ETAPAS[localId]
         ? [200, { ok: true, data: { localId, ...ETAPAS[localId], podeEditar: false } }]
         : [404, { title: 'Este lugar não está na Estrutura.', status: 404, code: 'DP_SETOR_NAO_ENCONTRADO' }];
@@ -78,9 +80,12 @@ try {
   const primeiras = (await dados()).cards[caixa.sourceId].primary || [];
   ok(!primeiras.includes('Preparar Café'), 'nada entra sozinho na ficha');
 
-  // Incluir uma: vai para o fim das primárias, com histórico, e some das sugestões.
+  // Incluir uma: vai para o fim das primárias, com histórico, e some das sugestões, sem buscar de novo e com o foco na próxima.
+  const antesDeIncluir = pedidos.length;
   await bloco.getByRole('button', { name: 'Incluir nas atividades primárias: Preparar Café' }).click();
-  await tela.locator('.profiles-sugestoes').getByText('Vender Café em PDV 1').waitFor();
+  await tela.locator('.profiles-card .profiles-info').getByText(/Preparar Café/).waitFor();
+  ok(pedidos.length === antesDeIncluir, 'incluir não busca as etapas de novo');
+  ok((await s.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Incluir nas atividades primárias: Vender Café em PDV 1', 'o foco vai para a próxima sugestão');
   const ficha1 = (await dados()).cards[caixa.sourceId];
   ok(ficha1.primary.at(-1) === 'Preparar Café' && ficha1.primary.length === primeiras.length + 1, 'incluída no fim das atividades primárias');
   ok((ficha1.history || []).length === (ficha0.history || []).length + 1, 'a versão anterior foi para o histórico');
@@ -92,6 +97,16 @@ try {
   const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(sobra <= 0, `390px sem rolagem para o lado (${sobra})`);
   await s.setViewportSize({ width: 1280, height: 900 });
+
+  // Um setor falha: as sugestões dos outros ficam, com o aviso e Tentar de novo.
+  modo = 'falha-o1';
+  const bloco3 = await abrirCaixa();
+  await bloco3.getByText(/Alguns setores não responderam/).waitFor();
+  ok((await bloco3.getByText('Vender Café em PDV 1').count()) === 1, 'setor que falha não apaga as sugestões dos outros');
+  modo = 'ok';
+  await bloco3.getByRole('button', { name: 'Tentar de novo' }).click();
+  await bloco3.getByText(/Alguns setores não responderam/).waitFor({ state: 'detached' });
+  ok(true, 'Tentar de novo busca outra vez e o aviso sai');
 
   // Sem acesso às etapas: diz isso e não quebra a ficha.
   modo = 'sem-acesso';
