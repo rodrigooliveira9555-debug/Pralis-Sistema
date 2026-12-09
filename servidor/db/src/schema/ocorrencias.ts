@@ -37,6 +37,13 @@ export const ocorrencias = pgTable(
     entradaPrevista: time("entrada_prevista"),
     excecaoGrave: boolean("excecao_grave").notNull().default(false),
     excecaoJustificativa: text("excecao_justificativa"),
+    // Atestado pendente (DP bloco 09b, 0058; SQL aprovado pelo Marco em 09/12/2026): quando a pessoa foi avisada do prazo para entregar
+    // o atestado da falta e por onde, o prazo (fixado pelo servidor na ciência, com o parâmetro atestado_prazo_h vigente) e a entrega.
+    // Hora local da loja, sem fuso.
+    atestadoCienciaEm: timestamp("atestado_ciencia_em", { mode: "string" }),
+    atestadoCienciaCanal: text("atestado_ciencia_canal"),
+    atestadoPrazoEm: timestamp("atestado_prazo_em", { mode: "string" }),
+    atestadoEntregueEm: timestamp("atestado_entregue_em", { mode: "string" }),
     versao: integer("versao").notNull().default(1),
     criadoPor: text("criado_por").notNull(),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -62,6 +69,20 @@ export const ocorrencias = pgTable(
     check(
       "ocorrencias_excecao_tamanho_check",
       sql`${tabela.excecaoJustificativa} IS NULL OR char_length(${tabela.excecaoJustificativa}) <= 1000`
+    ),
+    check(
+      "ocorrencias_atestado_canal_check",
+      sql`${tabela.atestadoCienciaCanal} IS NULL OR ${tabela.atestadoCienciaCanal} IN ('whatsapp','ligacao','pessoalmente','outro')`
+    ),
+    check(
+      "ocorrencias_atestado_completo_check",
+      sql`(${tabela.atestadoCienciaEm} IS NULL) = (${tabela.atestadoCienciaCanal} IS NULL) AND (${tabela.atestadoCienciaEm} IS NULL) = (${tabela.atestadoPrazoEm} IS NULL)`
+    ),
+    check("ocorrencias_atestado_prazo_check", sql`${tabela.atestadoPrazoEm} IS NULL OR ${tabela.atestadoPrazoEm} > ${tabela.atestadoCienciaEm}`),
+    check("ocorrencias_atestado_entregue_check", sql`${tabela.atestadoEntregueEm} IS NULL OR ${tabela.atestadoCienciaEm} IS NOT NULL`),
+    check(
+      "ocorrencias_atestado_tipo_check",
+      sql`${tabela.atestadoCienciaEm} IS NULL OR ${tabela.tipo} IN ('falta_injustificada','falta_justificada')`
     ),
     foreignKey({
       columns: [tabela.empresaId, tabela.colaboradorId],

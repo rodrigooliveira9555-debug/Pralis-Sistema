@@ -59,6 +59,8 @@
       medical: o.dadosMedicos === undefined ? undefined : o.dadosMedicos ? Object.fromEntries(MEDICO.map(([t, s]) => [t, o.dadosMedicos[s] || ''])) : null,
       // Aviso de ausência (09a): hora local "AAAA-MM-DDTHH:MM", canal, entrada prevista "HH:MM" e a exceção grave.
       aviso: { em: o.avisoEm || '', canal: o.avisoCanal || '', entrada: o.entradaPrevista || '', excecao: !!o.excecaoGrave, justificativa: o.excecaoJustificativa || '' },
+      // Atestado pendente (09b): ciência do prazo, canal, prazo (fixado pelo servidor) e entrega; hora local "AAAA-MM-DDTHH:MM".
+      atestado: { ciencia: o.atestadoCienciaEm || '', canal: o.atestadoCienciaCanal || '', prazo: o.atestadoPrazoEm || '', entregue: o.atestadoEntregueEm || '' },
       audio: audio[o.id] || null, createdAt: o.criadoEm, updatedAt: o.atualizadoEm,
     };
   }
@@ -82,6 +84,8 @@
       exigeDp: !!f.exigeDp, exigeJuridico: !!f.exigeJuridico,
       avisoEm: texto(f.aviso?.em), avisoCanal: texto(f.aviso?.canal), entradaPrevista: texto(f.aviso?.entrada),
       excecaoGrave: !!f.aviso?.excecao, excecaoJustificativa: f.aviso?.excecao ? texto(f.aviso.justificativa) : null,
+      // f.atestado: { ciencia, canal, entregue } (09b; null = sem pendência). O prazo é do servidor.
+      atestadoCienciaEm: texto(f.atestado?.ciencia), atestadoCienciaCanal: texto(f.atestado?.canal), atestadoEntregueEm: texto(f.atestado?.entregue),
       versao: f.versao ?? null,
     };
   }
