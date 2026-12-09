@@ -65,6 +65,12 @@ function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chave
     comunicado: l.comunicado,
     motivo: l.motivo,
     observacao: l.observacao,
+    // Hora local sem fuso: o banco devolve "AAAA-MM-DD HH:MM:SS" e "HH:MM:SS"; a tela trabalha com "AAAA-MM-DDTHH:MM" e "HH:MM".
+    avisoEm: l.avisoEm ? l.avisoEm.replace(" ", "T").slice(0, 16) : null,
+    avisoCanal: l.avisoCanal as O.Aviso.Canal | null,
+    entradaPrevista: l.entradaPrevista ? l.entradaPrevista.slice(0, 5) : null,
+    excecaoGrave: l.excecaoGrave,
+    excecaoJustificativa: l.excecaoJustificativa,
     temDadosMedicos: !!l.dadosMedicosCifrados,
     ...(chaves
       ? { dadosMedicos: l.dadosMedicosCifrados ? (JSON.parse(decifrar(chaves, l.dadosMedicosCifrados, CTX_MEDICO)) as O.DadosMedicos) : null }
@@ -119,10 +125,21 @@ function dadosMedicos(envio: O.OcorrenciaEnvio, antes: repo.LinhaOcorrencia | nu
   return O.dadosMedicosVazios(envio.dadosMedicos) ? null : cifrar(chaves(), JSON.stringify(envio.dadosMedicos), CTX_MEDICO);
 }
 
-// Na auditoria, só o que identifica a ocorrência e a decisão; nada de dado médico, motivo ou observação.
+// Na auditoria, só o que identifica a ocorrência e a decisão; nada de dado médico, motivo, observação ou justificativa da exceção.
 type Auditavel = Pick<
   repo.LinhaOcorrencia,
-  "colaboradorId" | "tipo" | "data" | "dias" | "situacao" | "comunicado" | "matrizSubcategoriaId" | "dadosMedicosCifrados"
+  | "colaboradorId"
+  | "tipo"
+  | "data"
+  | "dias"
+  | "situacao"
+  | "comunicado"
+  | "matrizSubcategoriaId"
+  | "dadosMedicosCifrados"
+  | "avisoEm"
+  | "avisoCanal"
+  | "entradaPrevista"
+  | "excecaoGrave"
 >;
 const auditado = (o: Auditavel) => ({
   colaboradorId: o.colaboradorId,
@@ -132,7 +149,11 @@ const auditado = (o: Auditavel) => ({
   situacao: o.situacao,
   comunicado: o.comunicado,
   matrizSubcategoriaId: o.matrizSubcategoriaId,
-  temDadosMedicos: !!o.dadosMedicosCifrados
+  temDadosMedicos: !!o.dadosMedicosCifrados,
+  avisoEm: o.avisoEm,
+  avisoCanal: o.avisoCanal,
+  entradaPrevista: o.entradaPrevista,
+  excecaoGrave: o.excecaoGrave
 });
 
 async function anotarSituacao(tx: TransacaoBanco, empresaId: string, id: string, ordem: number, de: string | null, para: string, perfil: PerfilSessao) {
@@ -178,6 +199,15 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       { tipo: envio.tipo, dias: envio.dias, situacao: envio.situacao, motivo: envio.motivo, comDadosMedicos: !!cifrados },
       { historico: passou, situacaoAtual: antes?.situacao ?? null, ...exige }
     );
+    // 09a: aviso de ausência só na falta; a justificativa só fica com a exceção marcada.
+    const aviso = {
+      avisoEm: envio.avisoEm,
+      avisoCanal: envio.avisoCanal,
+      entradaPrevista: envio.entradaPrevista,
+      excecaoGrave: envio.excecaoGrave,
+      excecaoJustificativa: envio.excecaoGrave ? envio.excecaoJustificativa : null
+    };
+    erros.push(...O.Aviso.errosDoAviso({ tipo: envio.tipo, comunicado: envio.comunicado, ...aviso }));
     if (erros.length) throw invalida(erros);
     const campos: repo.CamposOcorrencia = {
       colaboradorId: envio.colaboradorId,
@@ -195,6 +225,7 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       motivo: envio.motivo,
       observacao: envio.observacao,
       dadosMedicosCifrados: cifrados,
+      ...aviso,
       atualizadoPor: perfil.usuarioId
     };
     const novoId = id ?? randomUUID();
