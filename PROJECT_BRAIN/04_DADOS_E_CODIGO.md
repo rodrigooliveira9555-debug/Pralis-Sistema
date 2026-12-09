@@ -899,6 +899,23 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
+## Etapas do ciclo do produto por lugar (09/12/2026, DP bloco 14a)
+SQL aprovado pelo Marco em 09/12 ("Aprovo, na Estrutura"). Migration **0059** cria `dp_setor_etapas` (empresa, `local_id` = id do nó de
+`cicluz-location-tree-v1`, etapa 1–11 com CHECK, quem marcou e quando; PK empresa+local+etapa; sem FK para `locais`, que é projeção
+refeita). Rollback em `servidor/db/rollback/0059_dp_setor_etapas.sql` (apaga as marcações: exportar antes). Fonte: conversa de 03/12
+(§16–18 e Fase 8: "quadro único das 11 etapas", marcado uma vez por setor).
+- **Onde:** DES - Área / Setor / Local (a Estrutura). Na janela de **editar** área, setor ou subsetor, a linha "Etapas do ciclo do produto"
+  (resumo "N de 11 marcadas") abre a janela das 11 etapas. Lugar ainda não salvo não tem a linha. Grava à parte do cadastro do lugar.
+  Módulo: `dist/dp/setor-etapas.js`.
+- **API:** `GET /api/dp/setor-etapas` (matriz), `GET` e `PUT /api/dp/setor-etapas/:localId` (`{ etapas: number[] }`, troca o conjunto).
+  Vê quem vê pessoas; marca quem edita pessoas (ou admin). Lugar fora da Estrutura: 404 `DP_SETOR_NAO_ENCONTRADO`. Auditoria
+  `dp_setor_etapas` / `alterou` com as etapas antes e depois.
+- **Só sugere:** as atividades são calculadas na hora com o lugar e os de baixo: Transformar → "Preparar {produto}" (fabricados ativos com
+  cozinha ativa ali, até 15, depois "Preparar os outros N produtos de …"); Expor e repor / Vender → uma linha por bem de venda **ativo** (Marco,
+  09/12: em estoque, manutenção, emprestado, inativo ou baixado não conta) com os produtos ligados; as outras etapas usam a frase geral. Nada entra sozinho em ficha: levar à Ficha de Cargos é o 14b.
+- Fonte única `servidor/shared/src/dp/setor-etapas.ts` (site: `dist/dp/setor-etapas-regras.js`, gerado). Testes:
+  `servidor/tests/unidade/dp-setor-etapas.test.ts`, `servidor/tests/integracao/dp-setor-etapas.test.ts` (CI) e `tests/setor-etapas-telas.mjs`.
+
 ## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem
 pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` (apaga o que foi lançado: exportar antes). Fontes: bloco 09

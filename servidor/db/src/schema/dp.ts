@@ -30,6 +30,28 @@ export const dpParametros = pgTable(
   ]
 );
 
+// Etapas do setor (DP bloco 14a, 0059; SQL aprovado pelo Marco em 09/12/2026): a matriz setor × 11 etapas do ciclo do produto
+// (conversa de 03/12, §16–18). Uma linha por etapa marcada; desmarcar apaga a linha (a auditoria guarda quem e quando). local_id é o
+// id do nó da árvore, sem FK: a projeção "locais" é regravada inteira a cada envio da Estrutura.
+export const dpSetorEtapas = pgTable(
+  "dp_setor_etapas",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    localId: text("local_id").notNull(),
+    etapa: smallint("etapa").notNull(),
+    criadoPor: text("criado_por")
+      .notNull()
+      .references(() => usuarioAutenticacao.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "dp_setor_etapas_pk", columns: [tabela.empresaId, tabela.localId, tabela.etapa] }),
+    check("dp_setor_etapas_etapa_check", sql`${tabela.etapa} BETWEEN 1 AND 11`)
+  ]
+);
+
 // DES - Horários e Escalas de trabalho (bloco 03a, 0032): cópia relacional dos modelos do documento cicluz-horarios-v1, refeita a
 // cada gravação (api/src/projecoes/horarios.leitura.ts). O id é o mesmo da tela: o posto (locais) e o cargo apontam para ele.
 // Só o modelo; quem trabalha em qual horário fica no aparelho (cicluz-jornadas-v1). Dias da semana: 0 = domingo … 6 = sábado.

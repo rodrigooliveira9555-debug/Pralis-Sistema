@@ -166,6 +166,8 @@ function editor(node,pool,level,parent,aoSalvar,excluir){const U=window.CicluzCo
     choices.querySelectorAll('.account-icon-dot').forEach(b=>b.setAttribute('aria-pressed',String(String(b.dataset.index)===String(selected))))}
    name.oninput=()=>{name.setCustomValidity('');identifier.suggest();refresh()};
    const body=document.createElement('div');body.className='transferencia-corpo';body.append(secao('Dados '+(fem?'da ':'do ')+nomeNivel,qDados),(qIdent.append(bibliotecaFora),secao('Identificador',qIdent)));
+   /* Etapas do ciclo do produto (DP bloco 14a, Marco 09/12/2026: "na Estrutura"): a matriz das 11 etapas do lugar, gravada à parte (dist/dp/setor-etapas.js). */
+   if(node&&window.CicluzSetorEtapas){const et=linhaQueAbre('Etapas do ciclo do produto',()=>window.CicluzSetorEtapas.abrir({localId:node.id,nome:node.name,aoGravar:t=>{et.resumo.textContent=t}}));window.CicluzSetorEtapas.resumo(node.id).then(t=>{et.resumo.textContent=t});body.append(secao('Ciclo do produto',quadro(et.no)))}
    /* Aberta pelo Organograma Multifuncional (duplo clique): excluir dali tira o lugar do desenho com toda a hierarquia de baixo; o cadastro fica. */
    if(node&&excluir&&U.botaoRemover)body.append(secao(excluir.legenda,quadro(linha(excluir.rotulo,U.botaoRemover(excluir.rotulo,()=>{d.close();excluir.acao()})))));
    form.append(body);

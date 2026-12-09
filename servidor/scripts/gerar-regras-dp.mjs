@@ -70,6 +70,12 @@ export const ALVOS = [
     destino: "dist/dp/ocorrencias-aviso-regras.js",
     global: "CicluzOcorrenciasAviso",
     descricao: "Ocorrências: aviso de ausência da falta (hora, canal, entrada prevista), prazo dos Parâmetros do DP, exceção grave e o texto da confirmação pelo WhatsApp (bloco 09a)."
+  },
+  {
+    fonte: "servidor/shared/src/dp/setor-etapas.ts",
+    destino: "dist/dp/setor-etapas-regras.js",
+    global: "CicluzSetorEtapasRegras",
+    descricao: "Etapas do setor: as 11 etapas do ciclo do produto e as atividades sugeridas pelos produtos e bens do setor (bloco 14a; só sugere)."
   }
 ];
 
