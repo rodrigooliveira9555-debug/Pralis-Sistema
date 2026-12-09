@@ -71,7 +71,8 @@ function Cabecalho({ total, ponta }: { total: number; ponta: RefObject<HTMLSpanE
   );
 }
 
-function Linha({ ctl, p, c }: { ctl: ControleCargos; p: PecasDosCargos; c: CargoDaLista }) {
+// memo: abrir e avançar a confirmação redesenham a tela, mas as linhas (e o setor de cada uma) só mudam a cada geração.
+const Linha = memo(function Linha({ ctl, p, c }: { ctl: ControleCargos; p: PecasDosCargos; c: CargoDaLista }) {
   const { j, key, inativo } = c;
   const nome = p.formatar(j.nomeReduzido || j.nome);
   const linha = useRef<HTMLDivElement>(null);
@@ -151,7 +152,7 @@ function Linha({ ctl, p, c }: { ctl: ControleCargos; p: PecasDosCargos; c: Cargo
       <span className="account-list-state">{R.estadoDaLinha(c)}</span>
     </div>
   );
-}
+});
 
 /** A lista: o cabeçalho das colunas (do site, refeito a cada desenho com cargos) e as linhas; vazia, só o aviso. */
 function Lista({

@@ -133,6 +133,11 @@ try {
   ok((await visiveis()).join('|') === 'Barista', 'filtro de categoria');
   await campo('Filtrar por categoria', '');
 
+  // Com as ações abertas, o clique na linha só as fecha (não abre o cadastro).
+  await linha('local:1').locator('.account-action-toggle').evaluate((b) => b.click());
+  await linha('local:1').locator('.c-nome').click();
+  ok((await linha('local:1').locator('.account-row-actions').isHidden()) && (await tela.isVisible()), 'clique na linha com as ações abertas só fecha');
+
   // Enter na linha abre o cadastro do cargo; Cancelar volta para a lista.
   await linha('local:1').focus();
   await s.keyboard.press('Enter');
