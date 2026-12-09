@@ -915,6 +915,14 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
   - **Nada é apagado:** transformação e conversões já salvas continuam no produto; a Produção ainda lê a transformação onde falta o peso, e o recebimento ainda aceita as conversões de antes.
   - **Total da embalagem:** a frase do Como se compra mostra a conta (360 unidades de aproximadamente 56 G = total aproximado de 20,16 KG).
 
+## P-77 — Capacitação: o quiz aprova ou só registra? (09/12/2026, DP bloco 15.1)
+As fontes pedem o treinamento com vídeo e quiz e o registro de "quem fez, quando e com que nota", mas não dizem **nota mínima**, **quantas
+tentativas** nem se o resultado **marca sozinho** o item "Capacitação inicial" do checklist da admissão.
+- **Como está (15.1):** só registra. O servidor corrige e grava a nota (0–100, acertos de total); cada tentativa é um registro novo, sem
+  limite; nada é aprovado ou reprovado; o item do checklist continua marcado à mão pelo DP.
+- **Para decidir (Marco/Rodrigo):** (1) manter só o registro; (2) nota mínima por treinamento (aprovado/reprovado na pasta); (3) nota mínima
+  e limite de tentativas. Ligar ao checklist da admissão é outra decisão. Qualquer uma pede coluna nova em `dp_treinamentos` (migration).
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
