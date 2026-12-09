@@ -121,3 +121,73 @@ export const textoDaConfirmacao = (data: string, avisoEm: string) =>
 // Motivo que já vem preenchido na medida sugerida pela falta de aviso.
 export const motivoDaMedida = (data: string) =>
   `Falta de ${diaMes(data)}/${data.slice(0, 4)} sem aviso no prazo da empresa.`;
+
+// ---------- Atestado pendente (DP bloco 09b, 0058; SQL aprovado pelo Marco em 09/12/2026) ----------
+// Na falta, quando a pessoa diz que vai trazer atestado: a ciência do prazo (quando e por onde foi avisada) e a entrega. O prazo é fixado
+// pelo servidor na ciência (ciência + atestado_prazo_h vigente, padrão 48 h até o Rodrigo definir na D-06) e não muda se o parâmetro mudar.
+// Vencido sem atestado: a falta segue sem justificativa (só sugere; nada muda sozinho).
+export const PARAMETRO_ATESTADO_PRAZO = "atestado_prazo_h";
+
+export type DadosAtestado = {
+  tipo: string;
+  // Data da falta: a ciência do prazo não vem antes dela.
+  data?: string;
+  atestadoCienciaEm: string | null;
+  atestadoCienciaCanal: string | null;
+  atestadoEntregueEm: string | null;
+};
+
+// O que o banco também recusa (CHECKs da 0058), menos o prazo, que é do servidor.
+export function errosDoAtestado(v: DadosAtestado): string[] {
+  const algum = v.atestadoCienciaEm !== null || v.atestadoCienciaCanal !== null || v.atestadoEntregueEm !== null;
+  if (algum && !temAviso(v.tipo)) return ["Atestado pendente só na falta (justificada ou injustificada)."];
+  const erros: string[] = [];
+  if ((v.atestadoCienciaEm === null) !== (v.atestadoCienciaCanal === null)) {
+    erros.push("Informe quando a pessoa foi avisada do prazo do atestado e por onde (os dois juntos).");
+  }
+  if (v.atestadoCienciaEm !== null && !dataHoraValida(v.atestadoCienciaEm)) erros.push("Data e hora da ciência do prazo inválidas.");
+  else if (v.atestadoCienciaEm !== null && v.data && v.atestadoCienciaEm.slice(0, 10) < v.data) {
+    erros.push("A ciência do prazo do atestado não pode ser antes do dia da falta.");
+  }
+  if (v.atestadoCienciaCanal !== null && !(CANAIS as readonly string[]).includes(v.atestadoCienciaCanal)) {
+    erros.push("Canal da ciência fora da lista.");
+  }
+  if (v.atestadoEntregueEm !== null && v.atestadoCienciaEm === null) erros.push("Registre a ciência do prazo antes da entrega do atestado.");
+  if (v.atestadoEntregueEm !== null && !dataHoraValida(v.atestadoEntregueEm)) erros.push("Data e hora da entrega do atestado inválidas.");
+  else if (v.atestadoEntregueEm !== null && v.atestadoCienciaEm !== null && v.atestadoEntregueEm < v.atestadoCienciaEm) {
+    erros.push("A entrega do atestado não pode ser antes da ciência do prazo.");
+  }
+  return erros;
+}
+
+// Prazo: a ciência mais as horas do parâmetro.
+export const prazoDoAtestado = (cienciaEm: string, horas: number) =>
+  deMinutos(emMinutos(cienciaEm.slice(0, 10), cienciaEm.slice(11, 16)) + horas * 60);
+
+export type EstadoAtestado = "pendente" | "vencido" | "entregue_no_prazo" | "entregue_fora";
+// agora: "AAAA-MM-DDTHH:MM", hora local da loja. null = sem pendência de atestado.
+export function situacaoDoAtestado(v: { atestadoPrazoEm: string | null; atestadoEntregueEm: string | null }, agora: string): EstadoAtestado | null {
+  if (!v.atestadoPrazoEm) return null;
+  if (v.atestadoEntregueEm) return v.atestadoEntregueEm <= v.atestadoPrazoEm ? "entregue_no_prazo" : "entregue_fora";
+  return agora <= v.atestadoPrazoEm ? "pendente" : "vencido";
+}
+
+export function textoDoAtestado(estado: EstadoAtestado, prazo: string): string {
+  if (estado === "pendente") return `Atestado pendente: prazo até ${quandoTexto(prazo)}.`;
+  if (estado === "vencido") {
+    return `Prazo do atestado vencido em ${quandoTexto(prazo)} sem entrega: a falta segue sem justificativa (só sugere; a decisão é do DP).`;
+  }
+  if (estado === "entregue_no_prazo") return `Atestado entregue no prazo (até ${quandoTexto(prazo)}).`;
+  return `Atestado entregue fora do prazo (era até ${quandoTexto(prazo)}): a decisão de aceitar é do DP.`;
+}
+// Rótulo curto para a lista.
+export const ROTULO_ATESTADO: Record<EstadoAtestado, string> = {
+  pendente: "atestado pendente",
+  vencido: "atestado vencido",
+  entregue_no_prazo: "atestado entregue",
+  entregue_fora: "atestado entregue fora do prazo"
+};
+
+// Lembrete pelo WhatsApp (D-05: só o link). Texto neutro: sem motivo, sem dado de saúde.
+export const textoDoLembrete = (data: string, prazo: string) =>
+  `Olá! Lembrete do DP: o prazo para entregar o atestado referente a ${diaMes(data)} vai até ${quandoTexto(prazo)}.`;

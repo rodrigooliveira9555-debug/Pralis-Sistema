@@ -16,7 +16,8 @@ const HOJE = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISO
 const diaBR = (iso) => iso.split('-').reverse().join('/');
 const menosDias = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);
 // 09a: antecedência do aviso de falta diferente do padrão (30), para provar que a tela usa a do servidor.
-const cat = catalogoFingido({ hoje: HOJE, avisoFaltaMin: 25 });
+const cat = catalogoFingido({ hoje: HOJE, avisoFaltaMin: 25, atestadoPrazoH: 36 });
+const somaH = (dt, h) => new Date(Date.parse(dt + ':00Z') + h * 36e5).toISOString().slice(0, 16);
 const colaboradores = [{
   id: 'c1', nome: 'Ana Teste', situacao: 'ativo', turno: 'Manhã', versao: 1, criadoEm: '2026-10-01T10:00:00Z', posto: null,
   contato: { cpfMascarado: '•••.982.247-••', whatsapp: '32999990001', email: null, nascimento: '1990-05-10' },
@@ -45,7 +46,7 @@ const semMedico = (o) => (saude ? o : (({ dadosMedicos, ...resto }) => resto)(o)
 const estado = () => ({ podeEditar: true, podeVerSaude: saude, ocorrencias: srv.map(semMedico) });
 const agora = () => new Date().toISOString();
 function gravada(id, c, historico) {
-  return { id, colaboradorId: c.colaboradorId, tipo: c.tipo, data: c.data, dias: c.dias, matrizLinhaId: c.matrizLinhaId, matrizCategoriaId: c.matrizCategoriaId, matrizSubcategoriaId: c.matrizSubcategoriaId, categoriaNome: c.categoriaNome, subcategoriaNome: c.subcategoriaNome, documentoNome: c.documentoNome, situacao: c.situacao, comunicado: c.comunicado, motivo: c.motivo, observacao: c.observacao, avisoEm: c.avisoEm ?? null, avisoCanal: c.avisoCanal ?? null, entradaPrevista: c.entradaPrevista ?? null, excecaoGrave: !!c.excecaoGrave, excecaoJustificativa: c.excecaoJustificativa ?? null, temDadosMedicos: !!c.dadosMedicos, dadosMedicos: c.dadosMedicos ?? null, historico, versao: 1, criadoEm: agora(), atualizadoEm: agora() };
+  return { id, colaboradorId: c.colaboradorId, tipo: c.tipo, data: c.data, dias: c.dias, matrizLinhaId: c.matrizLinhaId, matrizCategoriaId: c.matrizCategoriaId, matrizSubcategoriaId: c.matrizSubcategoriaId, categoriaNome: c.categoriaNome, subcategoriaNome: c.subcategoriaNome, documentoNome: c.documentoNome, situacao: c.situacao, comunicado: c.comunicado, motivo: c.motivo, observacao: c.observacao, avisoEm: c.avisoEm ?? null, avisoCanal: c.avisoCanal ?? null, entradaPrevista: c.entradaPrevista ?? null, excecaoGrave: !!c.excecaoGrave, excecaoJustificativa: c.excecaoJustificativa ?? null, atestadoCienciaEm: c.atestadoCienciaEm ?? null, atestadoCienciaCanal: c.atestadoCienciaCanal ?? null, atestadoPrazoEm: c.atestadoCienciaEm ? somaH(c.atestadoCienciaEm, 36) : null, atestadoEntregueEm: c.atestadoEntregueEm ?? null, temDadosMedicos: !!c.dadosMedicos, dadosMedicos: c.dadosMedicos ?? null, historico, versao: 1, criadoEm: agora(), atualizadoEm: agora() };
 }
 function atender(metodo, url, corpo) {
   if (url.pathname.startsWith('/api/dp/ocorrencias-catalogo')) return cat.atender(metodo, url.pathname, corpo);
@@ -148,7 +149,8 @@ try {
   // A falta que veio do aparelho (Não justificada); a falta com aviso do 09a, de hoje, fica acima dela na lista.
   const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Não justificada' }).first();
   ok(!cat.ultimo('/importacao'), 'sem catálogo no servidor, nada é criado sozinho (a carga inicial é por clique do administrador)');
-  await s.evaluate(() => window.CicluzOcorrenciasCatalogoApi.criarCargaInicial());
+  const cargaErro = await s.evaluate(async () => { try { const r = await window.CicluzOcorrenciasCatalogoApi.criarCargaInicial(); return r.erro || ''; } catch (e) { return 'exceção: ' + e.message; } });
+  ok(!cargaErro, 'a carga inicial vai ao servidor sem erro ' + cargaErro);
   const carga = cat.ultimo('/importacao')?.corpo.linhas || [];
   ok(carga.length > 0 && carga.every((l) => /^[A-E]$/.test(l.grupo) && l.nivel === null) && carga.filter((l) => l.tipo === 'falta_justificada').every((l) => l.grupo === 'E'), 'a carga inicial vai ao servidor com o grupo de cada linha (' + carga.length + ')');
   ok(await s.evaluate(() => localStorage.getItem('cicluz-ocorrencias-catalogo-v1')) === null, 'o catálogo não é gravado no navegador');
@@ -247,6 +249,39 @@ try {
   await s.getByText(/Ocorrência atualizada: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
   const putAviso = ultimo('/api/dp/ocorrencias/')?.corpo;
   ok(putAviso?.excecaoGrave === true && putAviso.excecaoJustificativa === 'Internação do filho', 'a exceção vai ao servidor com a justificativa');
+
+  // 2d. Bloco 09b: atestado pendente na falta. Prazo de 36 h (do servidor), ciência há 3 dias → vencido; entregue → no prazo.
+  j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'NÃO' });
+  ok(await j.getByLabel('Vai entregar atestado?', { exact: true }).isVisible() && !(await j.getByLabel('Hora da ciência', { exact: true }).isVisible()), 'na falta aparece "Vai entregar atestado?"; os campos só com Sim');
+  await j.getByLabel('Vai entregar atestado?', { exact: true }).selectOption('SIM');
+  const dCiencia = menosDias(HOJE, 3);
+  await j.getByLabel(/^Data da ocorrência/).fill(diaBR(dCiencia));
+  await j.getByLabel(/^Ciência do prazo em/).fill(diaBR(dCiencia));
+  await j.getByLabel('Hora da ciência', { exact: true }).fill('09:00');
+  await j.getByLabel('Por onde foi avisada', { exact: true }).selectOption('ligacao');
+  const notaAt = await j.locator('.occurrences-atestado').innerText();
+  ok(/Prazo do atestado vencido em \d\d\/\d\d às 21h00 sem entrega: a falta segue sem justificativa/.test(notaAt) && /Prazo de 36 h a partir da ciência/.test(notaAt), 'ciência há 3 dias com prazo de 36 h (do servidor): vencido, só sugere ' + JSON.stringify(notaAt));
+  ok(!(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible()), 'antes de salvar o prazo é prévia: sem lembrete');
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error('falta com atestado não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+  });
+  const postAt = ultimo('/api/dp/ocorrencias')?.corpo;
+  ok(postAt?.atestadoCienciaEm === dCiencia + 'T09:00' && postAt.atestadoCienciaCanal === 'ligacao' && postAt.atestadoEntregueEm === null && !('atestadoPrazoEm' in postAt), 'a ciência vai ao servidor; o prazo não (é do servidor) ' + JSON.stringify(postAt && { c: postAt.atestadoCienciaEm }));
+  ok(await tela.getByText(/ocorrência\(s\), da mais recente à mais antiga\. 1 atestado com prazo vencido\./).count() === 1, 'o topo da lista conta o atestado vencido');
+  const linhaAt = tela.locator('tbody tr', { hasText: 'atestado vencido' }).first();
+  ok(await linhaAt.count() === 1, 'a linha mostra "atestado vencido"');
+  await linhaAt.getByRole('button', { name: 'Editar ocorrência' }).click();
+  j = janela(s);
+  ok((await j.getByLabel('Hora da ciência', { exact: true }).inputValue()) === '09:00', 'ao editar, a ciência gravada volta para os campos');
+  ok(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible(), 'com o prazo gravado e vencido, aparece o lembrete pelo WhatsApp (link wa.me)');
+  await j.getByLabel(/^Atestado entregue em/).fill(diaBR(menosDias(HOJE, 2)));
+  await j.getByLabel('Hora da entrega', { exact: true }).fill('10:00');
+  ok(/Atestado entregue no prazo/.test(await j.locator('.occurrences-atestado').innerText()) && !(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible()), 'entregue antes do prazo: no prazo, sem lembrete');
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await s.getByText(/Ocorrência atualizada: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
+  ok(ultimo('/api/dp/ocorrencias/')?.corpo?.atestadoEntregueEm === menosDias(HOJE, 2) + 'T10:00', 'a entrega vai ao servidor');
+  ok(await tela.locator('tbody tr', { hasText: 'atestado entregue' }).count() >= 1 && await tela.getByText(/atestado com prazo vencido/).count() === 0, 'a linha mostra "atestado entregue" e o topo não conta mais o vencido');
 
   // 3. As regras da tela são as do servidor: suspensão até 30 dias, sem pedido ao servidor
   const antes = pedidos.length;

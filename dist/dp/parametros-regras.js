@@ -89,6 +89,17 @@ var regras = (() => {
       fonte: "Regimento interno"
     },
     {
+      chave: "atestado_prazo_h",
+      grupo: "aviso",
+      rotulo: "Prazo para entregar atestado",
+      ajuda: "Quantas horas o colaborador tem, a partir de quando é avisado, para entregar o atestado da falta.",
+      unidade: "h",
+      padrao: 48,
+      minimo: 1,
+      maximo: 168,
+      fonte: "D-06: recomendado 48 h, a definir pelo Rodrigo"
+    },
+    {
       chave: "reincidencia_leve_meses",
       grupo: "reincidencia",
       rotulo: "Reincidência de falta leve",
@@ -176,6 +187,7 @@ var regras = (() => {
     if (unidade === "%") return `${valor}%`;
     if (unidade === "meses") return `${valor} ${valor === 1 ? "mês" : "meses"}`;
     if (unidade === "dias") return `${valor} ${valor === 1 ? "dia" : "dias"}`;
+    if (unidade === "h") return `${valor} h`;
     return `${valor} min`;
   }
   function dataBr(iso) {
