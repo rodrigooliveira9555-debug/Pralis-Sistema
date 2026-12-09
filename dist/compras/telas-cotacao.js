@@ -124,9 +124,9 @@
       info.append(el('b', null, f.nome));
       if (resp && !resp.indisponivel) {
         const qtd = resp.quantidade ?? item.quantidade;
-        info.append(el('small', null, D.moeda(resp.valor) + '/un · disponível ' + D.numero(qtd) + ' · total ' + D.moeda(resp.valor * qtd) + ' · pedimos ' + D.numero(item.quantidade)));
+        info.append(el('small', null, D.moeda(resp.valor) + '/un · disponível ' + D.numero(qtd) + ' · total ' + D.moeda(resp.valor * qtd) + ' · pedimos ' + D.textoNaForma(S.produto(produtoId), item.quantidade, item.compraEm)));
       } else if (resp) info.append(el('small', null, resp.motivo === 'nao_trabalha' ? 'Não trabalha mais com o produto' : 'Sem estoque'));
-      else info.append(el('small', null, c.rascunho ? 'Cotado: preenchendo, ainda não enviou' : 'Sem resposta · pedimos ' + D.numero(item.quantidade)));
+      else info.append(el('small', null, c.rascunho ? 'Cotado: preenchendo, ainda não enviou' : 'Sem resposta · pedimos ' + D.textoNaForma(S.produto(produtoId), item.quantidade, item.compraEm)));
       const cp = c.contrapropostas[produtoId];
       if (cp && cp.status === 'pendente') info.append(U.situacao('Contraproposta ' + D.moeda(cp.valor) + '/un · aguardando o fornecedor', 'info'));
       if (e.motivo && e.situacao !== 'comprado' && D.MOTIVOS[e.motivo]) info.append(U.situacao(D.MOTIVOS[e.motivo], e.situacao === 'com_aumento' ? 'atencao' : 'neutro'));
@@ -203,7 +203,7 @@
         if (!pendentes.length) lista.append(U.vazio('Tudo comprado.'));
         pendentes.forEach((i) => {
           const m = motivo(i.produtoId);
-          lista.append(U.linhaLista({ titulo: S.produto(i.produtoId).descricao, detalhe: 'Pedimos ' + D.numero(i.quantidade), direita: [U.situacao(D.MOTIVOS[m], tom[m] || 'neutro'), botao('Ver ofertas', () => { form.closest('dialog').close(); cotacaoProduto(i.produtoId); })] }));
+          lista.append(U.linhaLista({ titulo: S.produto(i.produtoId).descricao, detalhe: 'Pedimos ' + D.textoNaForma(S.produto(i.produtoId), i.quantidade, i.compraEm), direita: [U.situacao(D.MOTIVOS[m], tom[m] || 'neutro'), botao('Ver ofertas', () => { form.closest('dialog').close(); cotacaoProduto(i.produtoId); })] }));
         });
         const acoes = el('div', 'compras-form-rodape');
         const sol = S.dados.solicitacoes.find((s) => s.id === rod.solicitacaoId);
@@ -274,11 +274,22 @@
             const s = seletor(ativos.map((p) => [p.id, p.descricao]), it.produtoId, 'Produto');
             const q = entrada('text', it.quantidade, { inputMode: 'decimal', placeholder: 'Qtd.' });
             const info = el('small', 'profiles-note');
-            const mostra = () => { const p = S.produto(s.value); info.textContent = p ? 'Saldo ' + D.numero(p.saldo) + ' · mín ' + (p.estoqueMin ?? '—') + ' · máx ' + (p.estoqueMax ?? '—') : ''; };
-            s.onchange = () => { it.produtoId = s.value; mostra(); avisarRestritos(); };
-            q.oninput = () => { it.quantidade = q.value; };
+            // 09/12/2026 (Zé): "Comprar em" — a referência de compra; a quantidade é digitada nela e vira unidade de estoque ao enviar.
+            const prod = S.produto(it.produtoId);
+            const formas = D.formasDePedir(prod);
+            if (prod && !formas.some((f) => f.unidade === it.compraEm)) it.compraEm = D.formaPadraoDePedir(prod);
+            const fs = seletor(formas.map((f) => [f.unidade, f.unidade]), it.compraEm || '', 'Unidade');
+            fs.onchange = () => { it.compraEm = fs.value; mostra(); };
+            const mostra = () => {
+              const p = S.produto(s.value);
+              const f = formas.find((x) => x.unidade === it.compraEm);
+              const q2 = D.lerNumero(it.quantidade);
+              info.textContent = p ? 'Saldo ' + D.numero(p.saldo) + ' · mín ' + (p.estoqueMin ?? '—') + ' · máx ' + (p.estoqueMax ?? '—') + (f && f.fator !== 1 && q2 > 0 ? ' · = ' + D.numero(q2 * f.fator) + ' ' + (p.unidade || '') + ' no estoque' : '') : '';
+            };
+            s.onchange = () => { it.produtoId = s.value; it.compraEm = ''; desenha(); };
+            q.oninput = () => { it.quantidade = q.value; mostra(); };
             mostra();
-            linha.append(campo('Produto', s), campo('Quantidade', q), botao('Remover', () => { itens.splice(n, 1); if (!itens.length) itens.push({ produtoId: '', quantidade: '' }); desenha(); }), info);
+            linha.append(campo('Produto', s), campo('Quantidade', q), ...(formas.length > 1 ? [campo('Comprar em', fs)] : []), botao('Remover', () => { itens.splice(n, 1); if (!itens.length) itens.push({ produtoId: '', quantidade: '' }); desenha(); }), info);
             return linha;
           }));
           avisarRestritos();
@@ -290,7 +301,8 @@
           botao('Preencher com o que está no mínimo', () => {
             const sug = ativos.map((p) => ({ produtoId: p.id, quantidade: D.sugestaoReposicao(p) })).filter((x) => x.quantidade > 0);
             if (!sug.length) return U.avisar('Nenhum produto no mínimo.');
-            itens = itens.filter((i) => i.produtoId && !sug.some((s) => s.produtoId === i.produtoId)).concat(sug.map((x) => ({ ...x, quantidade: String(x.quantidade) })));
+            // A sugestão vem na unidade de estoque (estoque máximo − saldo).
+            itens = itens.filter((i) => i.produtoId && !sug.some((s) => s.produtoId === i.produtoId)).concat(sug.map((x) => ({ ...x, quantidade: String(x.quantidade), compraEm: S.produto(x.produtoId).unidade || '' })));
             desenha();
           }),
         );
@@ -299,7 +311,8 @@
       },
       rotuloSalvar: 'Enviar ao fornecedor',
       salvar: (c) => {
-        const r = SV.pedidoUrgente({ fornecedorId: c.forn.value, itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: D.lerNumero(i.quantidade) })), observacao: c.obs.value, margemPct: c.margem() });
+        const naUnidadeDoEstoque = (i) => { const f = D.formasDePedir(S.produto(i.produtoId)).find((x) => x.unidade === i.compraEm); const q = D.lerNumero(i.quantidade); return q == null ? q : +(q * (f ? f.fator : 1)).toFixed(3); };
+        const r = SV.pedidoUrgente({ fornecedorId: c.forn.value, itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: naUnidadeDoEstoque(i), compraEm: i.compraEm || '' })), observacao: c.obs.value, margemPct: c.margem() });
         if (r.erro) return r.erro;
         render();
         setTimeout(() => mostrarConvites(r.rodadaId), 50);
