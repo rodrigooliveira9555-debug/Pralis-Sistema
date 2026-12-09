@@ -45,22 +45,6 @@ const riscoDaLinha = (l: repo.LinhaRisco): P.Risco => ({
   versao: l.versao
 });
 
-// Peças de categoria EPI do cadastro DES - Tipos de Uniforme (documento sincronizado). Sem o documento, nenhuma: o catálogo base não tem EPI.
-export function episDoDocumento(bruto: string | null): { id: string; nome: string }[] {
-  if (!bruto) return [];
-  try {
-    const lista: unknown = JSON.parse(bruto);
-    if (!Array.isArray(lista)) return [];
-    return lista
-      .filter((x): x is { id: string; name: string; category: string } => !!x && typeof x.id === "string" && typeof x.name === "string")
-      .filter((x) => x.category === "EPI")
-      .map((x) => ({ id: x.id, nome: x.name }))
-      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  } catch {
-    return [];
-  }
-}
-
 export async function listar(perfil: PerfilSessao): Promise<P.PgrResposta> {
   exigirVer(perfil);
   const empresaId = perfil.empresa.id;
@@ -74,7 +58,7 @@ export async function listar(perfil: PerfilSessao): Promise<P.PgrResposta> {
   return {
     podeEditar: podeEditar(perfil),
     cargos,
-    epis: episDoDocumento(tipos),
+    epis: P.episDoCadastro(tipos),
     componentes: componentes.map(componenteDaLinha),
     riscos: riscos.map(riscoDaLinha)
   };
@@ -125,7 +109,7 @@ async function conferirRisco(tx: TransacaoBanco, empresaId: string, envio: P.Ris
     if (!c || !c.ativo) throw new ErroDominio("Componente inativo ou não encontrado. Recarregue a tela.", 422, "DP_PGR_COMPONENTE_INVALIDO");
   }
   // EPI: só peças de categoria EPI hoje (a que já estava no risco pode ficar, mesmo se mudou de categoria depois).
-  const epis = new Set(episDoDocumento(await documentoDeTipos(tx, empresaId)).map((e) => e.id));
+  const epis = new Set(P.episDoCadastro(await documentoDeTipos(tx, empresaId)).map((e) => e.id));
   const fora = envio.epiPecas.filter((p) => !epis.has(p) && !antes?.epiPecas.includes(p));
   if (fora.length) throw new ErroDominio("Escolha o EPI entre as peças de categoria EPI de DES - Tipos de Uniforme.", 422, "DP_PGR_EPI_INVALIDO");
 }

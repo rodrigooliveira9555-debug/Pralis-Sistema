@@ -135,6 +135,23 @@ export type PgrResposta = {
   riscos: Risco[];
 };
 
+// Peças de categoria EPI do cadastro DES - Tipos de Uniforme (documento cicluz-uniformes-tipos-v1: [{ id, name, category }]), por nome.
+// Sem o documento ou ilegível, nenhuma: o catálogo base de peças não tem EPI.
+export function episDoCadastro(bruto: string | null): { id: string; nome: string }[] {
+  if (!bruto) return [];
+  try {
+    const lista: unknown = JSON.parse(bruto);
+    if (!Array.isArray(lista)) return [];
+    return lista
+      .filter((x): x is { id: string; name: string; category: unknown } => !!x && typeof x.id === "string" && typeof x.name === "string")
+      .filter((x) => x.category === "EPI")
+      .map((x) => ({ id: x.id, nome: x.name }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  } catch {
+    return [];
+  }
+}
+
 // Riscos de um cargo: o mais grave primeiro, depois por tipo (na ordem da lista) e pelo perigo.
 export function riscosDoCargo(riscos: readonly Risco[], cargoChave: string): Risco[] {
   const tipo = (t: string) => TIPOS_DE_RISCO.findIndex((x) => x[0] === t);
