@@ -21,6 +21,12 @@ const ok = (cond, msg) => { assert.ok(cond, msg); verificacoes++; };
 async function abrirPagina(largura) {
   const contexto = await navegador.newContext({ viewport: { width: largura, height: 844 } });
   await contexto.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
+  // Os tipos de patrimônio moram no servidor desde 09/12/2026 (entrega 3); sem servidor aqui, o aparelho já tem a cópia que ele mandaria.
+  await contexto.addInitScript((t) => { if (!localStorage.getItem('cicluz-patrimonio-tipos-v1')) localStorage.setItem('cicluz-patrimonio-tipos-v1', t); }, JSON.stringify({ em: '2026-12-09T00:00:00.000Z', empresaId: null, tipos: [
+    { id: 'tipo-masseira', nome: 'Masseira', grupoId: 'ret-g0s3', ativo: true },
+    { id: 'tipo-forno-turbo', nome: 'Forno turbo', grupoId: 'ret-g0s3', ativo: true },
+    { id: 'tipo-assadeira', nome: 'Assadeira 60x70', grupoId: 'ret-g0s5', ativo: true },
+  ] }));
   const pagina = await contexto.newPage();
   pagina.on('pageerror', (e) => erros.push(largura + 'px: ' + e.message));
   await pagina.route('https://fonts.googleapis.com/**', (r) => r.abort());
