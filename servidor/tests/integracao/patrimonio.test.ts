@@ -149,6 +149,23 @@ describe("patrimônio no servidor", () => {
   });
 });
 
+// Entrega 4, partes 3 e 4 (09/12/2026): o formulário do utensílio escolhe em quais equipamentos ele entra, num pedido só.
+describe("patrimônio: em quais equipamentos o utensílio entra", () => {
+  it("põe e tira o utensílio dos equipamentos (o mesmo vínculo da lista do equipamento), muda a versão de quem mudou e recusa equipamento que não existe", async () => {
+    const { cookie } = await sessao();
+    for (const [id, cat] of [["bem-assadeira", "UTS"], ["bem-forno-a", "MAC"], ["bem-forno-b", "MAC"]] as const) expect((await chamar(cookie, "POST", "/bens", bem(id, { categoria: cat }))).statusCode).toBe(201);
+    const pedir = (ids: string[]) => chamar(cookie, "PUT", "/bens/bem-assadeira/equipamentos", { equipamentoIds: ids });
+    expect((await pedir(["bem-forno-a", "bem-forno-b", "bem-assadeira"])).json().data.equipamentoIds).toEqual(["bem-forno-a", "bem-forno-b"]);
+    const resumo = async () => Object.fromEntries((await chamar(cookie, "GET", "/resumo")).json().data.bens.map((b: { id: string; utensilioIds: string[]; versao: number }) => [b.id, [b.utensilioIds, b.versao]]));
+    expect(await resumo()).toMatchObject({ "bem-forno-a": [["bem-assadeira"], 2], "bem-forno-b": [["bem-assadeira"], 2], "bem-assadeira": [[], 1] });
+    expect((await pedir(["bem-forno-b"])).statusCode).toBe(200);
+    expect(await resumo()).toMatchObject({ "bem-forno-a": [[], 3], "bem-forno-b": [["bem-assadeira"], 2] });
+    const ruim = await pedir(["bem-nao-existe"]);
+    expect([ruim.statusCode, ruim.json().code]).toEqual([400, "EQUIPAMENTO_INEXISTENTE"]);
+    expect((await chamar(cookie, "PUT", "/bens/bem-nao-existe/equipamentos", { equipamentoIds: [] })).statusCode).toBe(404);
+  });
+});
+
 // Entrega 4, parte 2 (09/12/2026): a baixa patrimonial passa pelo servidor, com a regra do site.
 describe("patrimônio: baixa patrimonial no servidor", () => {
   it("recusa motivo fora da lista e data futura ou inválida; registra a baixa, marca Baixado e guarda o histórico; versão velha é recusada", async () => {

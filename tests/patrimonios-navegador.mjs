@@ -1,6 +1,6 @@
 // RET - Patrimônios (tela nova em React, migração entrega 4, parte 2, 09/12/2026) no navegador, com a API de verdade (Playwright +
 // Chromium + Postgres limpo, dados fictícios): o cartão abre a tela nova; a lista (busca, filtros, colunas guardadas, avisos, foto do
-// aparelho); a ficha; a etiqueta com QR; a baixa pelo servidor; "Editar" e "Novo" abrem o formulário do site e voltam para cá depois de
+// aparelho); a ficha; a etiqueta com QR; a baixa pelo servidor; "Editar" e "Novo" abrem o formulário novo e voltam para cá depois de
 // salvar; o link de cadastro; larguras 320/390/1024 claro e escuro.
 // Rodar: npm run test:telas-api  (ou node tests/patrimonios-navegador.mjs; precisa do Docker)
 import assert from 'node:assert/strict';
@@ -112,24 +112,23 @@ ok(await item('MASSEIRA').count() === 0, 'O bem baixado sai da lista');
 await p.getByLabel('Mostrar inativos e baixados').check();
 ok((await item('MASSEIRA').innerText()).includes('Baixado'), '...e volta com "Mostrar inativos e baixados", como Baixado');
 
-/* ---------- 5) Editar e Novo: o formulário do site, e a volta para cá depois de salvar ---------- */
+/* ---------- 5) Editar e Novo: o formulário novo (React), e a volta para a lista depois de salvar ---------- */
 await item('ASSADEIRA').getByRole('link', { name: 'Editar ASSADEIRA 60X70' }).click();
-await p.waitForURL(/\/index\.html/, { timeout: 30000 });
-const dialogo = p.locator('dialog.compras-dialog[open]').last();
-await dialogo.locator('h2', { hasText: 'Editar patrimônio' }).waitFor({ timeout: 60000 });
-ok(new URL(p.url()).search === '', 'O formulário do site abre com o bem, e o endereço fica limpo');
-await dialogo.getByLabel('Marca', { exact: true }).fill('MARCA NOVA');
-await dialogo.locator('.people-save-control').click();
-await p.waitForURL(/\/novo\/patrimonios/, { timeout: 60000 });
+await p.waitForURL(/\/novo\/patrimonios\/bem-assadeira/, { timeout: 30000 });
+await p.getByLabel('Marca', { exact: true }).waitFor({ timeout: 30000 });
+await p.getByLabel('Marca', { exact: true }).fill('marca nova');
+await p.getByRole('button', { name: 'Salvar patrimônio' }).first().click();
+await p.waitForURL(/\/novo\/patrimonios(\?|$)/, { timeout: 30000 });
 await item('ASSADEIRA').waitFor({ timeout: 30000 });
+ok((await textoPagina()).includes('Patrimônio salvo.'), 'Editar abre o formulário novo e salvar volta para a lista com o aviso');
 await p.locator('summary', { hasText: 'Colunas' }).click();
 await p.locator('.colunas-menu label', { hasText: 'Marca' }).locator('input').check();
-ok((await item('ASSADEIRA').innerText()).includes('Marca Nova'), 'Salvou no formulário do site (que grava o nome como o site formata) e voltou para a lista nova, já com a mudança vinda do servidor');
+ok((await item('ASSADEIRA').innerText()).includes('Marca Nova'), 'A marca é gravada formatada como o site faz (Marca Nova) e a lista já mostra a mudança vinda do servidor');
 await p.getByRole('link', { name: 'Novo patrimônio' }).click();
-await dialogo.locator('h2', { hasText: 'Novo patrimônio' }).waitFor({ timeout: 60000 });
-await dialogo.locator('.people-close-control').click();
-await p.waitForURL(/\/novo\/patrimonios/, { timeout: 60000 });
-ok(true, '"Novo patrimônio" abre o formulário do site; fechar volta para a lista nova');
+await p.waitForURL(/\/novo\/patrimonios\/novo/, { timeout: 30000 });
+await p.getByRole('button', { name: 'Cancelar' }).first().click();
+await p.waitForURL(/\/novo\/patrimonios(\?|$)/, { timeout: 30000 });
+ok(true, '"Novo patrimônio" abre o formulário novo; Cancelar volta para a lista');
 
 /* ---------- 6) Link de cadastro (simulação de teste) ---------- */
 await item('ASSADEIRA').waitFor({ timeout: 30000 });
