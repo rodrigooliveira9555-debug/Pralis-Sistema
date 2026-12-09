@@ -53,7 +53,10 @@ export function montarExames() {
   vista.corpo.querySelector(":scope>.uniforms-history")!.before(form);
   flushSync(() => createRoot(form).render(<Formulario ctl={ctl} />));
   // Cada tecla ou escolha na guia refaz a pré-visualização e a mensagem (depois das máscaras de cada campo).
-  form.addEventListener("input", ctl.repintarGuia);
+  // Select avisa "input" antes de "change": redesenhar ali voltaria o select controlado ao valor antigo antes de o React ler a escolha.
+  form.addEventListener("input", (ev) => {
+    if (!(ev.target instanceof HTMLSelectElement)) ctl.repintarGuia();
+  });
   form.addEventListener("change", ctl.repintarGuia);
 
   w.showExams = (o) => {
