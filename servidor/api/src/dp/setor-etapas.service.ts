@@ -5,11 +5,13 @@ import { banco } from "../banco/conexao.ts";
 import { ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./setor-etapas.repository.ts";
 
-// Etapas do setor (DP bloco 14a, 0059): a matriz setor × 11 etapas do ciclo do produto, aberta pelo DES - Estrutura. Vê quem vê pessoas;
+// Etapas do setor (DP bloco 14a, 0059): a matriz setor × 11 etapas do ciclo do produto, aberta pelo DES - Área / Setor / Local. Vê quem vê ou edita pessoas;
 // marca quem edita pessoas (como na Ficha de Cargos). As atividades são só sugestão, calculadas na hora com os produtos e bens do setor
 // e dos lugares abaixo dele; nada é gravado em ficha.
 
-const podeVer = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_visualizar");
+// Quem edita pessoas também vê (como em Colaboradores e Uniformes): as permissões são chaves independentes.
+const podeVer = (perfil: PerfilSessao) =>
+  perfil.papel === "administrador" || tem(perfil, "pessoas_visualizar") || tem(perfil, "pessoas_editar");
 const podeEditar = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
 
 function exigirVer(perfil: PerfilSessao) {
@@ -18,8 +20,11 @@ function exigirVer(perfil: PerfilSessao) {
 
 export async function listar(perfil: PerfilSessao): Promise<S.MatrizEtapasResposta> {
   exigirVer(perfil);
+  // Só lugares que ainda estão na Estrutura (a tabela não tem FK para a projeção refeita): a marcação de um lugar que saiu fica guardada.
+  const [lugares, marcadas] = await Promise.all([repo.locaisDaEmpresa(perfil.empresa.id), repo.etapasDaEmpresa(perfil.empresa.id)]);
+  const existe = new Set(lugares.map((l) => l.id));
   const por = new Map<string, number[]>();
-  for (const l of await repo.etapasDaEmpresa(perfil.empresa.id)) por.set(l.localId, [...(por.get(l.localId) ?? []), l.etapa]);
+  for (const l of marcadas) if (existe.has(l.localId)) por.set(l.localId, [...(por.get(l.localId) ?? []), l.etapa]);
   return { podeEditar: podeEditar(perfil), setores: [...por].map(([localId, etapas]) => ({ localId, etapas })) };
 }
 
@@ -50,14 +55,19 @@ export async function doSetor(perfil: PerfilSessao, localId: string): Promise<S.
     repo.produtosParaTransformar(empresaId, ids),
     repo.produtosDosBens(empresaId, ids)
   ]);
-  const venda = new Map<string, string[]>();
-  for (const b of bens) venda.set(b.bem, [...(venda.get(b.bem) ?? []), b.produto]);
+  // Pelo id do bem: dois "Balcão" em lugares diferentes são duas linhas.
+  const venda = new Map<string, { bem: string; produtos: string[] }>();
+  for (const b of bens) {
+    const v = venda.get(b.bemId) ?? { bem: b.bem, produtos: [] };
+    v.produtos.push(b.produto);
+    venda.set(b.bemId, v);
+  }
   return {
     localId,
     nome,
     etapas,
     podeEditar: podeEditar(perfil),
-    produtos: { transformar, venda: [...venda].map(([bem, produtos]) => ({ bem, produtos })) }
+    produtos: { transformar, venda: [...venda.values()] }
   };
 }
 
@@ -68,6 +78,7 @@ export async function gravar(perfil: PerfilSessao, localId: string, envio: reado
   await lugarEAbaixo(empresaId, localId);
   const novas = S.normalizarEtapas(envio);
   await banco.transaction(async (tx) => {
+    await repo.travarSetor(tx, empresaId, localId); // dois PUT ao mesmo tempo: o segundo espera e lê o "antes" já gravado
     const antes = await repo.etapasDoSetor(tx, empresaId, localId);
     await repo.desmarcar(tx, empresaId, localId, antes.filter((e) => !novas.includes(e)));
     await repo.marcar(tx, empresaId, localId, novas.filter((e) => !antes.includes(e)), perfil.usuarioId);

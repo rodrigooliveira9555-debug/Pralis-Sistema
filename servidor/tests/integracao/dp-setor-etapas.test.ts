@@ -10,6 +10,7 @@ let app: FastifyInstance;
 let pool: typeof Conexao.pool;
 let admin: { cookie: string; empresaId: string };
 let leitor: string;
+let soEditor: string;
 let semAcesso: string;
 let outraEmpresa: string;
 
@@ -24,6 +25,10 @@ beforeAll(async () => {
   await configurada(l.usuarioId);
   await darPermissao(a.empresaId, l.usuarioId, "pessoas_visualizar");
   leitor = (await entrar(app, l.email, l.senha)).cookie;
+  const ed = await criarConta("usuario", a.empresaNome);
+  await configurada(ed.usuarioId);
+  await darPermissao(a.empresaId, ed.usuarioId, "pessoas_editar");
+  soEditor = (await entrar(app, ed.email, ed.senha)).cookie;
   const s = await criarConta("usuario", a.empresaNome);
   await configurada(s.usuarioId);
   semAcesso = (await entrar(app, s.email, s.senha)).cookie;
@@ -63,12 +68,13 @@ beforeAll(async () => {
   );
   await pool.query(
     `INSERT INTO patrimonio_bens (empresa_id, id, nome, situacao, local_id) VALUES
-      ($1,'b-balcao','Balcão','ativo','sub-balcao'), ($1,'b-velho','Balcão velho','baixado','setor-copa')`,
+      ($1,'b-balcao','Balcão','ativo','sub-balcao'), ($1,'b-balcao-2','Balcão','ativo','setor-copa'),
+      ($1,'b-velho','Balcão velho','baixado','setor-copa')`,
     [e]
   );
   await pool.query(
     `INSERT INTO produtos_locais_venda (empresa_id, produto_id, bem_id, ordem) VALUES
-      ($1,'p-cafe','b-balcao',1), ($1,'p-agua','b-balcao',1), ($1,'p-pao','b-velho',1)`,
+      ($1,'p-cafe','b-balcao',1), ($1,'p-agua','b-balcao',1), ($1,'p-pao','b-velho',1), ($1,'p-sopa','b-balcao-2',1)`,
     [e]
   );
 });
@@ -106,10 +112,9 @@ describe("etapas do setor (0059)", () => {
     expect(r.corpo.data).toMatchObject({ localId: "setor-copa", nome: "Copa", etapas: [], podeEditar: true });
     // Café: fabricado e ativo, cozinha ativa no subsetor. Fora: chá inativo, sopa de cozinha inativa, pão de outro setor.
     expect(r.corpo.data.produtos.transformar).toEqual([{ produto: "Café", cozinha: "Copa" }]);
-    // Balcão baixado não conta; o comprado (Água) entra na venda.
-    expect(r.corpo.data.produtos.venda).toHaveLength(1);
-    expect(r.corpo.data.produtos.venda[0]!.bem).toBe("Balcão");
-    expect([...r.corpo.data.produtos.venda[0]!.produtos].sort()).toEqual(["Café", "Água"].sort());
+    // Balcão baixado não conta; o comprado (Água) entra na venda. Dois bens com o mesmo nome são duas linhas (pelo id).
+    const vendas = r.corpo.data.produtos.venda.map((v) => [v.bem, [...v.produtos].sort().join("+")].join(":")).sort();
+    expect(vendas).toEqual(["Balcão:Sopa", `Balcão:${["Café", "Água"].sort().join("+")}`].sort());
   });
 
   it("marcar troca o conjunto inteiro e registra na auditoria só o que mudou", async () => {
@@ -125,7 +130,11 @@ describe("etapas do setor (0059)", () => {
     expect(rows.map((l) => l.depois.etapas)).toEqual(["7,9,10", "7,10"]);
   });
 
-  it("a matriz lista cada setor com as etapas marcadas", async () => {
+  it("a matriz lista cada setor com as etapas marcadas; lugar que saiu da Estrutura não aparece", async () => {
+    await pool.query(
+      `INSERT INTO dp_setor_etapas (empresa_id, local_id, etapa, criado_por) SELECT $1, 'lugar-que-saiu', 3, usuario_id FROM perfis_usuarios LIMIT 1`,
+      [admin.empresaId]
+    );
     const r = await pedir<SetorEtapas.MatrizEtapasResposta>(leitor, "GET", BASE);
     expect(r.status).toBe(200);
     expect(r.corpo.data).toEqual({ podeEditar: false, setores: [{ localId: "setor-copa", etapas: [7, 10] }] });
@@ -145,6 +154,22 @@ describe("etapas do setor (0059)", () => {
     expect(r.status).toBe(404);
     expect(r.corpo.code).toBe("DP_SETOR_NAO_ENCONTRADO");
     expect((await gravar(admin.cookie, "nao-existe", [1])).status).toBe(404);
+  });
+
+  it("quem só edita pessoas (sem a permissão de ver) consulta e marca", async () => {
+    const v = await doSetor(soEditor, "setor-padaria");
+    expect(v.status).toBe(200);
+    expect(v.corpo.data.podeEditar).toBe(true);
+    const g = await gravar(soEditor, "setor-padaria", [7]);
+    expect(g.status).toBe(200);
+    expect(g.corpo.data.etapas).toEqual([7]);
+    expect(g.corpo.data.produtos.transformar).toEqual([{ produto: "Pão francês", cozinha: "Padaria" }]);
+  });
+
+  it("dois envios ao mesmo tempo: fica um dos dois conjuntos, nunca a mistura", async () => {
+    await Promise.all([gravar(admin.cookie, "area-loja", [1, 2]), gravar(admin.cookie, "area-loja", [3])]);
+    const final = (await doSetor(admin.cookie, "area-loja")).corpo.data.etapas;
+    expect([[1, 2], [3]]).toContainEqual(final);
   });
 
   it("quem só vê pessoas consulta e não marca; sem acesso não vê", async () => {

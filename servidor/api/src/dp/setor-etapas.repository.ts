@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { dpSetorEtapas, locais, patrimonioBens, producaoLocais, produtos, produtosLocaisVenda, produtosProducao } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
@@ -23,6 +23,10 @@ export async function etapasDoSetor(executor: Executor, empresaId: string, local
     .where(and(eq(dpSetorEtapas.empresaId, empresaId), eq(dpSetorEtapas.localId, localId)))
     .orderBy(dpSetorEtapas.etapa);
   return linhas.map((l) => l.etapa);
+}
+
+export async function travarSetor(tx: TransacaoBanco, empresaId: string, localId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"dp-setor-etapas:" + empresaId + ":" + localId}))`);
 }
 
 export async function marcar(tx: TransacaoBanco, empresaId: string, localId: string, etapas: number[], criadoPor: string) {
@@ -63,7 +67,7 @@ export async function produtosParaTransformar(empresaId: string, localIds: strin
 export async function produtosDosBens(empresaId: string, localIds: string[]) {
   if (!localIds.length) return [];
   return banco
-    .select({ bem: patrimonioBens.nome, produto: produtos.nome })
+    .select({ bemId: patrimonioBens.id, bem: patrimonioBens.nome, produto: produtos.nome })
     .from(produtosLocaisVenda)
     .innerJoin(produtos, and(eq(produtos.empresaId, produtosLocaisVenda.empresaId), eq(produtos.id, produtosLocaisVenda.produtoId)))
     .innerJoin(patrimonioBens, and(eq(patrimonioBens.empresaId, produtosLocaisVenda.empresaId), eq(patrimonioBens.id, produtosLocaisVenda.bemId)))
