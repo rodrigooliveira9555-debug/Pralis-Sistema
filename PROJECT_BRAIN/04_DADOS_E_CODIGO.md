@@ -380,7 +380,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | --------------------------- | ---------------------------------------------------------------------- |
 | `index.html` (210 KB)       | shell, views, 71 blocos `<style>`, editores de Cargos e Contas          |
 | `groups.js` (1697 linhas)   | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas          |
-| `location-tree.js`          | Área/Setor/Local/Sublocal                                              |
+| `location-tree.js`          | Árvore Área/Setor/Local/Sublocal e janela de cadastro (`CicluzLocationTree`); a tela é React desde 09/12/2026 (`servidor/telas-site/src/telas/area/`) |
 | ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
 | `servidor/telas-site/src/telas/fichas/` | Ficha de Cargos (`window.showJobProfiles`), React desde 09/12/2026 (antes `job-profiles.js`) |
 | `complete-registration.js`  | salvar/avançar do cadastro completo                                     |
@@ -647,6 +647,10 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   completas (Ficha de Cargos; Área / Setor; Cargos C/Salários e Dissídio), porque Cargos e Dissídio moram soltos no `dist/index.html`
   com globais lidas por outras telas. Mesmos quadro, ficha, Matriz, Ranking, janelas e semente da FICHA Caixa; `CicluzJobCards` continua
   publicado. Prints: 56 estados × 8 = 448 (18 novos; a árvore de áreas e as fichas da prova têm ids fixos). **Saiu:** `dist/job-profiles.js`.
+- **Bloco 4b (09/12/2026): DES - Área / Setor** em `servidor/telas-site/src/telas/area/`. Mesma árvore, busca, A a Z, arrastar,
+  setas, excluir com transferência e histórico. Prints: 69 estados × 8 = 552, todos idênticos (13 novos). A árvore e a janela de cadastro
+  ficam em `dist/location-tree.js` (`CicluzLocationTree`), usada por outras telas. **Saiu:** a tela `showLocationTree` de dentro dele.
+  **Corrigido:** editar pela tela passava o pai nulo para a janela, e o setor editado ganhava cor própria em vez da cor da área.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 

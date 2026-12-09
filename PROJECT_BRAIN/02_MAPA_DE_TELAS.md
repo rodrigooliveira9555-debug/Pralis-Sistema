@@ -96,7 +96,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 ### Gestão de Pessoas (`people-settings`)
 - ~~**Organograma** (`organogram.js`) — posições ligadas a cargo, "Responde a".~~ **Saiu em 29/11/2026** (P-62): o DES - Organograma Multifuncional o substitui.
 - ✅ **Organograma Multifuncional** (`compras/organograma-multifuncional.js`) — real desde 29/11/2026 (P-62): lugares de Área / Setor / Local (com Sublocal), cargos com horário, patrimônio, produtos e pessoas, tudo por id; visões Organograma e Barra.
-- ✅ **Área → Setor → Local → Sublocal** (`location-tree.js`) — nome, sigla, cor, ícone; excluir
+- ✅ **Área → Setor → Local → Sublocal** (tela React desde 09/12/2026, `servidor/telas-site/src/telas/area/`; árvore em `location-tree.js`) — nome, sigla, cor, ícone; excluir
   exige transferir antes (`preserve-history.js`).
 - ✅ **Simples Colaborador** — tela do site (`#cadastro-simples`, people.js) gravando no servidor desde 04/12/2026 (DP 04a): candidatos e colaboradores no servidor
   (CPF, WhatsApp e e-mail cifrados), abas por situação, um posto por vez com histórico; CPF repetido recusado.

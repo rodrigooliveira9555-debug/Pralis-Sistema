@@ -260,7 +260,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Cadastros Geral | DES - Fornecedores | (vazia) | `compras:fornecedores-des` → `CicluzComprasCadastros.abrirFornecedores('des')` | `dist/compras/cadastros.js` | Real, sincronizado (`cicluz-compras-v1`; mesmo cadastro de MER - Fornecedores, na cor de Despesas) |
 | Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) | `dist/index.html` (`#cadastro-simples`) + `dist/people.js` (grava pela API e guarda cópia) | Real, no servidor (`colaboradores`, `colaborador_postos`; CPF cifrado) |
 | Cadastros Geral Colaboradores | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → mostra `#cadastro-completo` | `dist/index.html` (formulário em 4 etapas) + `dist/complete-registration.js` + `dist/people.js` | Real, só no aparelho (`cicluz-cadastro-completo-v1`, fora da sincronização por ter CPF — P-11). Link `#cadastro-completo/<token>` tratado por `people.js` |
-| Cadastros Geral Colaboradores | DES - Área / Setor / Local | Organizar grupos e subgrupos em quatro níveis | `config-area` → `showConfig('area')` → `showLocationTree()` | `dist/location-tree.js` (+ `org-units.js`) | Real, sincronizado (`cicluz-location-tree-v1`, `cicluz-location-custom-colors-v1`) |
+| Cadastros Geral Colaboradores | DES - Área / Setor / Local | Organizar grupos e subgrupos em quatro níveis | `config-area` → `showConfig('area')` | `servidor/telas-site/src/telas/area/` (React desde 09/12/2026; a árvore segue em `dist/location-tree.js`) (+ `org-units.js`) | Real, sincronizado (`cicluz-location-tree-v1`, `cicluz-location-custom-colors-v1`) |
 | Cadastros Geral Colaboradores | DES - Cargos C/Salários | Cadastro e organização de cargos | `jobs` → `showJobs()` / `editJob()` | `dist/index.html` (linhas 251–330) + `dist/hierarquia.js` | Real, sincronizado (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`, `cicluz-salarios-vigencias-v1`) |
 | Cadastros Geral Colaboradores | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) | `dist/index.html` (linha 309) | Real, sincronizado (`cicluz-salarios-vigencias-v1`) |
 | Cadastros Geral Colaboradores | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` | `servidor/telas-site/src/telas/fichas/` (React no site desde 09/12/2026; antes `dist/job-profiles.js`) | Real, sincronizado (`cicluz-job-profiles-v1`) |
@@ -734,7 +734,7 @@ para o servidor saber que está em uso.
 | DES - Grupos de Despesas | Saídas · Despesas › Cadastros Geral | `groups.js` `showFinancialGroup('despesas')` | `cicluz-financial-hierarchy-v1` → `.despesas` | Sim |
 | MER - Grupos de Mercadorias | Saídas · Mercadorias › Cadastros Geral | `groups.js` `showFinancialGroup('mercadorias')` | idem → `.mercadorias` | Sim |
 | RET - Grupos de Retiradas | Saídas · Retiradas › Cadastros Geral | `groups.js` `showFinancialGroup('retiradas')` | idem → `.retiradas` | Sim |
-| DES - Área / Setor / Local | Saídas · Despesas › Cadastros Geral Colaboradores | `dist/location-tree.js` `showLocationTree` (+ `dist/org-units.js`) | `cicluz-location-tree-v1` | Sim |
+| DES - Área / Setor / Local | Saídas · Despesas › Cadastros Geral Colaboradores | `servidor/telas-site/src/telas/area/` (React desde 09/12/2026; antes `showLocationTree` em `dist/location-tree.js`) (+ `dist/org-units.js`) | `cicluz-location-tree-v1` | Sim |
 | DES - Organograma | Saídas · Despesas › Cadastros Geral Colaboradores | `dist/organogram.js` `showOrganogram` | `cicluz-organogram-positions-v1` | Sim |
 | Hierarquia Área › Cargo › Pessoa (sem tela própria; usada em Permissões) | — | `dist/hierarquia-dominio.js`, `dist/hierarquia.js` | `cicluz-hierarquia-v1` (marca), `cicluz-acessos-telas-v1` | **Não** (as duas fora da lista) |
 | DES - Referências de Pagamento (tela sem cartão no menu atual — não confirmado se está acessível) | (`menuCrumb(2,'Cadastros Geral Colaboradores',…)`) | `dist/payment-refs.js` | `cicluz-referencias-pagamento-v1` | **Não** |
@@ -1075,7 +1075,7 @@ Bloqueado (alerta dos planos). Inativar.
 
 ## 12. DES - Área / Setor / Local (`dist/location-tree.js` + `dist/org-units.js`)
 - **Menu**: Saídas · Despesas / Custos › Cadastros Geral Colaboradores › DES - Área / Setor / Local (`config-area`, desvia
-  `showConfig('area')` para `showLocationTree`).
+  `showConfig('area')` para a tela React de `servidor/telas-site/src/telas/area/` desde 09/12/2026; antes `showLocationTree`).
 - **Níveis**: Área › Setor › Local › Sublocal (4 níveis; `levels`). Árvore com expandir/recolher, busca "Buscar área, setor, local ou
   sublocal", A/Z (ordena todos os níveis e grava), arrastar (alça ⠿ ou setas ↑↓), "+ Nova área", "+" em cada nó para o nível de
   baixo, "Histórico de transferências", contagem de itens abaixo.
