@@ -44,7 +44,17 @@ export async function importar(perfil: PerfilSessao, corpo: unknown): Promise<O.
       const { id, historico, criadoEm, ...campos } = o;
       const criado = criadoEm ? ate(criadoEm) : undefined;
       // O aparelho nunca guardou dado médico nem a hora do aviso (09a): chegam vazios.
-      const semAviso = { avisoEm: null, avisoCanal: null, entradaPrevista: null, excecaoGrave: false, excecaoJustificativa: null };
+      const semAviso = {
+        avisoEm: null,
+        avisoCanal: null,
+        entradaPrevista: null,
+        excecaoGrave: false,
+        excecaoJustificativa: null,
+        atestadoCienciaEm: null,
+        atestadoCienciaCanal: null,
+        atestadoPrazoEm: null,
+        atestadoEntregueEm: null
+      };
       const gravar = { ...campos, ...semAviso, dadosMedicosCifrados: null, atualizadoPor: perfil.usuarioId };
       if (!(await repo.inserir(tx, empresaId, id, gravar, perfil.usuarioId, criado))) {
         recusados++;
