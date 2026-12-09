@@ -1,6 +1,7 @@
 // Definições dos Parâmetros do DP, sem zod: o site usa a cópia gerada (dist/dp/parametros-regras.js, gerar-regras-dp.mjs).
 // Números da especificação do Rodrigo, PDF §3. [CONTADOR] = confirmar com o contador antes de usar em desconto.
-// Prazos de pendência de ponto e de atestado ficam de fora até o Rodrigo definir (D-06).
+// Prazo de entregar atestado (09b): nasce com 48 h, a recomendação da D-06, até o Rodrigo definir. O prazo de justificar pendência de
+// ponto nasce no bloco 10, com o ponto.
 
 export const GRUPOS_PARAMETRO_DP = [
   ["ponto", "Ponto"],
@@ -11,7 +12,7 @@ export const GRUPOS_PARAMETRO_DP = [
 ] as const;
 export type GrupoParametroDp = (typeof GRUPOS_PARAMETRO_DP)[number][0];
 
-export type UnidadeParametroDp = "min" | "meses" | "%" | "dias";
+export type UnidadeParametroDp = "min" | "h" | "meses" | "%" | "dias";
 
 export type DefinicaoParametroDp = {
   chave: string;
@@ -70,6 +71,17 @@ export const PARAMETROS_DP = [
     minimo: 0,
     maximo: 720,
     fonte: "Regimento interno"
+  },
+  {
+    chave: "atestado_prazo_h",
+    grupo: "aviso",
+    rotulo: "Prazo para entregar atestado",
+    ajuda: "Quantas horas o colaborador tem, a partir de quando é avisado, para entregar o atestado da falta.",
+    unidade: "h",
+    padrao: 48,
+    minimo: 1,
+    maximo: 168,
+    fonte: "D-06: recomendado 48 h, a definir pelo Rodrigo"
   },
   {
     chave: "reincidencia_leve_meses",
@@ -163,6 +175,7 @@ export function comUnidade(valor: number, unidade: UnidadeParametroDp): string {
   if (unidade === "%") return `${valor}%`;
   if (unidade === "meses") return `${valor} ${valor === 1 ? "mês" : "meses"}`;
   if (unidade === "dias") return `${valor} ${valor === 1 ? "dia" : "dias"}`;
+  if (unidade === "h") return `${valor} h`;
   return `${valor} min`;
 }
 
