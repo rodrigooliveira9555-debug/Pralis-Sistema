@@ -99,6 +99,8 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - baixa no servidor: `POST /api/patrimonio/bens/:id/baixa` com a regra única (`aplicarBaixa`);
     - Novo, Editar e Visualizar abrem o formulário do site por `?patrimonio-form=<id|novo|previa>&volta=...`; ao fechar, o site espera a fila mandar o bem e volta para a tela nova;
     - saíram a lista antiga (`producao/telas-patrimonio.js`), a baixa do `servico.js` e os estilos da lista, da ficha e da etiqueta.
+  - **Parte 2 publicada em 09/12/2026 (PR #268).**
+  - **Decisão do Zé (09/12/2026): as partes 3 e 4 viram uma só**, o formulário do bem em React com os 7 blocos de uma vez (para não haver dois formulários pela metade). Fotos, documentos, ficha técnica e áudio (parte 5) continuam abrindo o formulário do site até lá.
   - Inventário completo da tela antiga levantado em 09/12/2026 (lista, ficha, 7 blocos do formulário, regras, quem mais lê e grava os bens).
   - Achado: o histórico de manutenção grava `documentoId`, mas a limpeza do bem só guarda `documento`; o documento escolhido numa manutenção se perde ao salvar. Corrigir na parte 4.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
