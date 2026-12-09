@@ -1101,6 +1101,33 @@
     return c ? c.unidadesIndividuais / c.quantidade : null;
   }
   /**
+   * Formas de pedir o produto (09/12/2026, Zé: "o pedido escolhe a referência"): as referências de compra marcadas (ou, no produto
+   * de antes, a embalagem do Como se compra) e a própria unidade de estoque. [{ unidade, fator }]: fator = quantas unidades do estoque
+   * vale 1 da forma. As contas de estoque, teto e preço continuam na unidade de estoque.
+   */
+  function formasDePedir(produto) {
+    if (!produto) return [];
+    const estoque = produto.unidade || 'UN';
+    const refs = Array.isArray(produto.compraNiveis) && Array.isArray(produto.compraReferencias) && produto.compraReferencias.length ? produto.compraReferencias : [produto.embalagem];
+    const lista = [...new Set(refs)].filter((u) => u && u !== estoque && fatorDaUnidade(produto, u)).map((u) => ({ unidade: u, fator: fatorDaUnidade(produto, u) }));
+    return [...lista, { unidade: estoque, fator: 1 }];
+  }
+  /** A forma que o pedido já traz: a referência principal do produto no formato novo; no produto de antes, a unidade de estoque (como era). */
+  function formaPadraoDePedir(produto) {
+    const formas = formasDePedir(produto);
+    const principal = produto && Array.isArray(produto.compraNiveis) ? produto.compraPrincipal : '';
+    return (formas.find((f) => f.unidade === principal) || formas[formas.length - 1] || { unidade: '' }).unidade;
+  }
+  /** "2 UN/PLT (160 KG)": a quantidade do estoque na forma em que foi pedida; sem forma (ou na do estoque), "160 KG". */
+  function textoNaForma(produto, quantidade, forma) {
+    const estoque = (produto && produto.unidade) || '';
+    const base = numero(quantidade) + (estoque ? ' ' + estoque : '');
+    const f = forma && forma !== estoque ? fatorDaUnidade(produto, forma) : null;
+    if (!f) return base;
+    return numero(+(Number(quantidade) / f).toFixed(3)) + ' ' + forma + ' (' + base + ')';
+  }
+
+  /**
    * Unidades em que o item pode ser recebido além da do estoque: as referências de compra marcadas (09/12/2026); sem elas, a
    * embalagem do Como se compra; e as conversões de antes.
    */
@@ -1174,7 +1201,7 @@
     validarRecorrenciaPersonalizada, resumoRecorrenciaPersonalizada, resumoValorRecorrencia, aniversarioPartes, aniversarioRuim, aniversarioTexto, aniversarioCliente, MESES_ABREVIADOS,
     avaliarItem, limitesDaMargem, quantidadeDentroDaMargem, MOTIVOS, novaReferencia, COLUNAS_MATRIZ, contarMatriz,
     situacaoEstoque, SITUACOES_ESTOQUE, sugestaoReposicao, pendenciasDeTeto,
-    aplicarRecebimento, fatorDaUnidade, unidadesDeRecebimento, SITUACOES_PEDIDO,
+    aplicarRecebimento, fatorDaUnidade, unidadesDeRecebimento, formasDePedir, formaPadraoDePedir, textoNaForma, SITUACOES_PEDIDO,
     moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco, temEndereco,
   };
 });

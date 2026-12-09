@@ -312,7 +312,16 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await clicarTexto(p, '#compras-solicitacao button', 'Fazer o pedido');
   const d2 = dialogo(p);
   await d2.getByLabel('Quantidade de REFRIGERANTE COLA 2 LT').fill('24');
-  await d2.getByLabel('Quantidade de REFRIGERANTE GUARANÁ 2 LT').fill('12');
+  // 09/12/2026 (Zé): o pedido escolhe a referência de compra. Produto de antes vem na unidade de estoque; o guaraná vai em fardo (2 FD = 12 UN).
+  ok(await d2.getByLabel('Comprar em: REFRIGERANTE COLA 2 LT').inputValue() === 'UN', 'Comprar em: o produto de antes continua vindo na unidade de estoque');
+  await d2.getByLabel('Comprar em: REFRIGERANTE GUARANÁ 2 LT').selectOption('FD');
+  await d2.getByLabel('Quantidade de REFRIGERANTE GUARANÁ 2 LT').fill('2');
+  ok(await d2.getByText('= 12 UN no estoque').count() === 1, 'Comprar em fardo: a tela mostra quanto dá no estoque (2 FD = 12 UN)');
+  const tamanhoAntes = p.viewportSize();
+  await p.setViewportSize({ width: 320, height: 700 });
+  const sobraPedido = await p.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, ...[...document.querySelectorAll('dialog.compras-dialog[open] *')].map((e) => Math.round(e.getBoundingClientRect().right - window.innerWidth))));
+  await p.setViewportSize(tamanhoAntes);
+  ok(sobraPedido <= 0, 'Fazer o pedido com "Comprar em" cabe em 320 px (' + sobraPedido + ')');
   await d2.locator('.people-save-control').click();
   const convites = p.locator('dialog.compras-dialog[open]', { hasText: 'Enviado aos fornecedores' });
   await convites.waitFor();
@@ -324,6 +333,8 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   const forn = await p.context().newPage();
   forn.on('pageerror', (e) => erros.push('fornecedor: ' + e.message));
   await forn.goto(url + 'rodada.html?t=' + tokens.find((x) => x.f === 'f-ambev').t);
+  ok(await forn.getByText(/Pedimos 2 FD \(12 UN\)/).count() === 1 && await forn.getByText(/Pedimos 24 UN ·/).count() === 1, 'O fornecedor vê a referência pedida: "Pedimos 2 FD (12 UN)"');
+  ok(await p.evaluate(() => JSON.stringify(CicluzComprasDados.dados.rodadas.at(-1).itens.map((i) => [i.quantidade, i.compraEm || '']))) === '[[24,""],[12,"FD"]]', 'A rodada guarda a quantidade em unidade de estoque e a referência em que foi pedida');
   const valores = forn.locator('.rodada-item');
   await valores.nth(0).getByLabel('Valor unitário (R$) *').fill('8,00');
   await valores.nth(1).getByLabel('Valor unitário (R$) *').fill('7,50');

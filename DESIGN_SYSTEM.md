@@ -7,6 +7,7 @@
 - **Venda (logo após o nome):** **Conteúdo da venda** + **Em quê?** (UN, KG, LT, G, ML) e **Referência de venda (automática)** = nome + conteúdo, sem a marca.
 - **Para que serve este produto?** (etapa 1, depois do Como se compra): select **Usado para** (Produção/transformação · Venda · Ambos) + chave **Embalagem ou material de uso?**. As chaves "Vendido na loja?" e "Insumo?" da etapa 2 saíram; lá fica só **Transferível entre unidades?** (bloco "Transferência").
 - Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/produto-react-navegador.mjs`).
+- **Pedido de compra (MER - Agenda de Pedidos › Fazer o pedido, e Pedido urgente):** ao lado da quantidade, o select **Comprar em** (aria "Comprar em: <produto>") e, embaixo, "= 12 UN no estoque". O fornecedor e a cotação mostram "Pedimos 2 FD (12 UN)". Cabe em 320 px (`tests/compras-telas.mjs`).
 
 ## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02; na moldura do site desde 04/12/2026)
 Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". O cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. **Desde 04/12/2026 é tela do site** (`dist/dp/parametros-dp.js`, regra do Marco: tela nova também nasce no desenho do site): cabeçalho na cor da origem com ícone e caminho, a barra de baixo do site. A tela React `/novo/parametros-dp` foi **apagada**.

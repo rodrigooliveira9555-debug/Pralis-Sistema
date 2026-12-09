@@ -122,7 +122,17 @@
   }
 
   /**
-   * Envia aos fornecedores. itens: [{ produtoId, quantidade, fornecedorId? }]
+   * Item da solicitação: quantidade na unidade de estoque e, desde 09/12/2026, em qual referência de compra foi pedido (compraEm,
+   * ex.: 'UN/PLT'); a forma só vai junto quando é uma das formas do produto e não é a própria unidade de estoque.
+   */
+  function itemDaSolicitacao(i) {
+    const p = S.produto(i.produtoId);
+    const ok = i.compraEm && p && i.compraEm !== p.unidade && D.formasDePedir(p).some((f) => f.unidade === i.compraEm);
+    return { produtoId: i.produtoId, quantidade: Number(i.quantidade), ...(ok ? { compraEm: i.compraEm } : {}) };
+  }
+
+  /**
+   * Envia aos fornecedores. itens: [{ produtoId, quantidade, fornecedorId?, compraEm? }]
    * fornecedorId é usado quando o produto não tem fornecedor no catálogo (vínculo nasce aprovado).
    */
   function enviarSolicitacao(ocorrenciaId, itens) {
@@ -149,7 +159,7 @@
     let rodadaId = null;
     const ok = S.transacao((d) => {
       const sol = d.solicitacoes.find((s) => s.id === oc.solicitacaoId);
-      sol.itens = validos.map((i) => ({ produtoId: i.produtoId, quantidade: Number(i.quantidade) }));
+      sol.itens = validos.map(itemDaSolicitacao);
       // Vínculo escolhido na hora entra no catálogo como aprovado.
       validos.filter((i) => i.fornecedorId).forEach((i) => {
         const v = d.catalogo.find((x) => x.fornecedorId === i.fornecedorId && x.produtoId === i.produtoId);
@@ -172,7 +182,7 @@
       id, numero: proximoNumero(d.rodadas), solicitacaoId: sol.id, status: 'aberta', criadaEm: S.agoraIso(), expiraEm: expira,
       prazoHoras: cfg.prazoHoras, margemPct: cfg.margemPct, teto: cfg.teto, recebimentoInicio: cfg.recebimentoInicio || '', recebimentoFim: cfg.recebimentoFim || '',
       // Preço-base congelado no envio.
-      itens: sol.itens.map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade, referencia: S.referencia(i.produtoId) })),
+      itens: sol.itens.map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade, referencia: S.referencia(i.produtoId), ...(i.compraEm ? { compraEm: i.compraEm } : {}) })),
     });
     for (const [fornecedorId, produtoIds] of porFornecedor) {
       d.convites.push({ id: S.novoId('cv'), rodadaId: id, fornecedorId, token: S.novoId('tk'), status: 'aberto', whatsapp: 'enviado', itens: produtoIds, resposta: null, rascunho: null, estados: {}, contrapropostas: {}, criadoEm: S.agoraIso() });
@@ -193,7 +203,7 @@
     if (teto) return teto;
     let rodadaId = null;
     const ok = S.transacao((d) => {
-      const sol = { id: S.novoId('sol'), origem: 'rapida', grupoId: S.produto(validos[0].produtoId).grupoId, status: 'rascunho', itens: validos.map((i) => ({ produtoId: i.produtoId, quantidade: Number(i.quantidade) })), observacao: observacao || '', criadaEm: S.agoraIso(), responsavelId: 'u-jose' };
+      const sol = { id: S.novoId('sol'), origem: 'rapida', grupoId: S.produto(validos[0].produtoId).grupoId, status: 'rascunho', itens: validos.map(itemDaSolicitacao), observacao: observacao || '', criadaEm: S.agoraIso(), responsavelId: 'u-jose' };
       d.solicitacoes.push(sol);
       rodadaId = abrirRodada(d, sol, new Map([[fornecedorId, sol.itens.map((i) => i.produtoId)]]), { prazoHoras: 24, margemPct: Number(margemPct) || 0, teto: null });
     });
@@ -223,8 +233,9 @@
       ped.eventos.push({ em: S.agoraIso(), status: 'confirmado', quem: modo === 'automatica' ? 'Compra automática' : 'José · Compras', obs: 'Cotação nº ' + rod.numero + '. WhatsApp "pode entregar" enviado ao fornecedor.' });
       d.pedidos.push(ped);
     }
-    const solicitada = rod.itens.find((i) => i.produtoId === produtoId)?.quantidade ?? +quantidade;
-    ped.itens.push({ id: S.novoId('pi'), produtoId, solicitada, pedida: +quantidade, recebida: 0, devolvida: 0, pendente: +quantidade, custo: +custo, modo });
+    const doPedido = rod.itens.find((i) => i.produtoId === produtoId);
+    const solicitada = doPedido?.quantidade ?? +quantidade;
+    ped.itens.push({ id: S.novoId('pi'), produtoId, solicitada, pedida: +quantidade, recebida: 0, devolvida: 0, pendente: +quantidade, custo: +custo, modo, ...(doPedido?.compraEm ? { compraEm: doPedido.compraEm } : {}) });
     convite.estados[produtoId] = { situacao: 'comprado', motivo: '', modo };
     // Quem respondeu e não ganhou o item passa a "já comprado de outro".
     d.convites.filter((c) => c.rodadaId === rod.id && c.id !== convite.id && c.itens.includes(produtoId) && c.resposta).forEach((c) => {
