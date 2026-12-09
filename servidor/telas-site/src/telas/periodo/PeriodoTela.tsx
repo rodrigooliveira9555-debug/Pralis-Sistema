@@ -5,6 +5,7 @@ import { useLoja } from "../../site/loja.ts";
 import { Botao, BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
+import { QuadroHistorico } from "../../componentes/QuadroHistorico.tsx";
 import type { ControlePeriodo } from "./controle.ts";
 import * as R from "./regras.ts";
 
@@ -42,36 +43,14 @@ export function PeriodoTela({ ctl }: { ctl: ControlePeriodo }) {
   );
 }
 
-/** Quadro do histórico, com o HTML de CicluzUniformUI.quadroHistorico (dist/compras/ui.js: secao, botaoTitulo, pontaDaLista). */
+/** Quadro do histórico: os períodos de teste registrados. */
 function Historico({ ctl }: { ctl: ControlePeriodo }) {
   const { P } = ctl;
   const todos = P.get().people.filter((p) => p.trial);
   const n = todos.length;
-  const contagem = n + (n === 1 ? " lançamento" : " lançamentos");
   return (
     <div className="uniforms-history">
-      <section className="compras-secao">
-        <div className="compras-secao-cab">
-          <h3>
-            <button
-              className="btn compras-titulo-botao"
-              type="button"
-              title={DICA_NOVO}
-              aria-label={DICA_NOVO}
-              onClick={ctl.novo}
-            >
-              {QUADRO}
-              <svg className="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </button>
-          </h3>
-          <span className="compras-secao-ponta">
-            <span className="compras-contagem" role="img" aria-label={contagem} title={contagem}>
-              {n}
-            </span>
-          </span>
-        </div>
+      <QuadroHistorico rotulo={QUADRO} dica={DICA_NOVO} aoNovo={ctl.novo} total={n}>
         <p className="profiles-note" role="status">
           {R.fraseDoHistorico(n)}
         </p>
@@ -84,7 +63,7 @@ function Historico({ ctl }: { ctl: ControlePeriodo }) {
             </Tabela>
           ) : null}
         </div>
-      </section>
+      </QuadroHistorico>
     </div>
   );
 }

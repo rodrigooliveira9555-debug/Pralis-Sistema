@@ -21,15 +21,18 @@ export const BotaoIcone = ({
   rotulo,
   icone,
   destaque,
+  perigo,
   onClick,
 }: {
   rotulo: string;
   icone: keyof typeof ICONE;
   destaque?: boolean;
+  /** Ação que apaga (is-danger). */
+  perigo?: boolean;
   onClick: () => void;
 }) => (
   <button
-    className={"uniforms-icon-action" + (destaque ? " is-accent" : "")}
+    className={"uniforms-icon-action" + (destaque ? " is-accent" : "") + (perigo ? " is-danger" : "")}
     type="button"
     data-tip={rotulo}
     aria-label={rotulo}
@@ -43,13 +46,20 @@ export const BotaoIcone = ({
 export const Botao = ({
   children,
   secundario,
+  desligado,
   onClick,
 }: {
   children: string;
   secundario?: boolean | undefined;
+  desligado?: boolean;
   onClick: () => void;
 }) => (
-  <button className={secundario ? "btn secondary" : "btn"} type="button" onClick={onClick}>
+  <button
+    className={secundario ? "btn secondary" : "btn"}
+    type="button"
+    disabled={desligado || undefined}
+    onClick={onClick}
+  >
     {children}
   </button>
 );
