@@ -283,6 +283,7 @@ type Janela = Window & {
   };
   showDismissal?: Abrir;
   showQuadroLotacao?: () => void;
+  showCapacitacao?: () => void;
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
   showExamsReport?: () => void;
