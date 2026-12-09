@@ -76,3 +76,7 @@ Depois de gerar, rode `node scripts/atualizar-versoes.cjs` na raiz para atualiza
 - DES - Ficha de Cargos (`showJobProfiles`), em `src/telas/fichas/`: quadro por área, ficha do cargo, Matriz de Exigências e
   Ranking, e `window.CicluzJobCards` (lido por Escalas, Contratos, Horas extras, Avaliações e Caixa). As janelas usam a janela padrão
   do site (`CicluzComprasUI.dialogo`) com o corpo em React (`componentes/JanelaDoSite.tsx`). Saiu `dist/job-profiles.js`.
+- DES - Área / Setor (`showConfig('area', …)`), em `src/telas/area/`: árvore de quatro níveis, busca, A a Z, arrastar e setas,
+  Expandir/Recolher todos, excluir com transferência e histórico. A árvore, a janela de cadastro do lugar e as funções que Compras,
+  Organograma, Uniformes e Lotação usam continuam em `dist/location-tree.js` (`CicluzLocationTree`, agora com `arvore()`,
+  `transferencias()`, `gravar()` e `restaurar()` para a tela). Saiu de lá só o código da tela (`showLocationTree`).

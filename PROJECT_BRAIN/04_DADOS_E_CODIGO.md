@@ -380,7 +380,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | --------------------------- | ---------------------------------------------------------------------- |
 | `index.html` (210 KB)       | shell, views, 71 blocos `<style>`, editores de Cargos e Contas          |
 | `groups.js` (1697 linhas)   | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas          |
-| `location-tree.js`          | Área/Setor/Local/Sublocal                                              |
+| `location-tree.js`          | Árvore Área/Setor/Local/Sublocal e janela de cadastro (`CicluzLocationTree`); a tela é React desde 09/12/2026 (`servidor/telas-site/src/telas/area/`) |
 | ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
 | `servidor/telas-site/src/telas/fichas/` | Ficha de Cargos (`window.showJobProfiles`), React desde 09/12/2026 (antes `job-profiles.js`) |
 | `complete-registration.js`  | salvar/avançar do cadastro completo                                     |
@@ -647,6 +647,10 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   completas (Ficha de Cargos; Área / Setor; Cargos C/Salários e Dissídio), porque Cargos e Dissídio moram soltos no `dist/index.html`
   com globais lidas por outras telas. Mesmos quadro, ficha, Matriz, Ranking, janelas e semente da FICHA Caixa; `CicluzJobCards` continua
   publicado. Prints: 56 estados × 8 = 448 (18 novos; a árvore de áreas e as fichas da prova têm ids fixos). **Saiu:** `dist/job-profiles.js`.
+- **Bloco 4b (09/12/2026): DES - Área / Setor** em `servidor/telas-site/src/telas/area/`. Mesma árvore, busca, A a Z, arrastar,
+  setas, excluir com transferência e histórico. Prints: 69 estados × 8 = 552, todos idênticos (13 novos). A árvore e a janela de cadastro
+  ficam em `dist/location-tree.js` (`CicluzLocationTree`), usada por outras telas. **Saiu:** a tela `showLocationTree` de dentro dele.
+  **Corrigido:** editar pela tela passava o pai nulo para a janela, e o setor editado ganhava cor própria em vez da cor da área.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 
@@ -894,6 +898,23 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/integracao/dp-ocorrencias-catalogo.test.ts` (roda na CI);
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
+
+## Etapas do ciclo do produto por lugar (09/12/2026, DP bloco 14a)
+SQL aprovado pelo Marco em 09/12 ("Aprovo, na Estrutura"). Migration **0059** cria `dp_setor_etapas` (empresa, `local_id` = id do nó de
+`cicluz-location-tree-v1`, etapa 1–11 com CHECK, quem marcou e quando; PK empresa+local+etapa; sem FK para `locais`, que é projeção
+refeita). Rollback em `servidor/db/rollback/0059_dp_setor_etapas.sql` (apaga as marcações: exportar antes). Fonte: conversa de 03/12
+(§16–18 e Fase 8: "quadro único das 11 etapas", marcado uma vez por setor).
+- **Onde:** DES - Área / Setor / Local (a Estrutura). Na janela de **editar** área, setor ou subsetor, a linha "Etapas do ciclo do produto"
+  (resumo "N de 11 marcadas") abre a janela das 11 etapas. Lugar ainda não salvo não tem a linha. Grava à parte do cadastro do lugar.
+  Módulo: `dist/dp/setor-etapas.js`.
+- **API:** `GET /api/dp/setor-etapas` (matriz), `GET` e `PUT /api/dp/setor-etapas/:localId` (`{ etapas: number[] }`, troca o conjunto).
+  Vê quem vê pessoas; marca quem edita pessoas (ou admin). Lugar fora da Estrutura: 404 `DP_SETOR_NAO_ENCONTRADO`. Auditoria
+  `dp_setor_etapas` / `alterou` com as etapas antes e depois.
+- **Só sugere:** as atividades são calculadas na hora com o lugar e os de baixo: Transformar → "Preparar {produto}" (fabricados ativos com
+  cozinha ativa ali, até 15, depois "Preparar os outros N produtos de …"); Expor e repor / Vender → uma linha por bem de venda **ativo** (Marco,
+  09/12: em estoque, manutenção, emprestado, inativo ou baixado não conta) com os produtos ligados; as outras etapas usam a frase geral. Nada entra sozinho em ficha: levar à Ficha de Cargos é o 14b.
+- Fonte única `servidor/shared/src/dp/setor-etapas.ts` (site: `dist/dp/setor-etapas-regras.js`, gerado). Testes:
+  `servidor/tests/unidade/dp-setor-etapas.test.ts`, `servidor/tests/integracao/dp-setor-etapas.test.ts` (CI) e `tests/setor-etapas-telas.mjs`.
 
 ## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem
