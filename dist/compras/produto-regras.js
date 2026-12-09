@@ -29,59 +29,313 @@ var regras = (() => {
   var regras_exports = {};
   __export(regras_exports, {
     DIAS_PROMO: () => DIAS_PROMO,
+    MEDIDAS_FIM: () => MEDIDAS_FIM,
     ORDENACOES: () => ORDENACOES,
     SEMELHANCA_MINIMA: () => SEMELHANCA_MINIMA,
     TECLA_BALANCA_FIXA: () => TECLA_BALANCA_FIXA,
     TIPOS_REPETICAO: () => TIPOS_REPETICAO,
+    UNIDADES_COMPRA: () => UNIDADES_COMPRA,
+    UNIDADES_VENDA: () => UNIDADES_VENDA,
     arredondar: () => arredondar,
     arredondarPrecoParaCima: () => arredondarPrecoParaCima,
     calcularPrecoVenda: () => calcularPrecoVenda,
     calcularPrecoVendaComPromocao: () => calcularPrecoVendaComPromocao,
+    camposAntigosDaCompra: () => camposAntigosDaCompra,
     checarDuplicidade: () => checarDuplicidade,
+    compraCompleta: () => compraCompleta,
+    compraDosCamposAntigos: () => compraDosCamposAntigos,
     compromissosDaPromocao: () => compromissosDaPromocao,
     csvPrecosPorCanal: () => csvPrecosPorCanal,
+    fatorDaReferencia: () => fatorDaReferencia,
+    fatorDoNivel: () => fatorDoNivel,
     fraseInativacao: () => fraseInativacao,
     indicadoresDoCanal: () => indicadoresDoCanal,
+    indiceDoEstoque: () => indiceDoEstoque,
     montarComoSeCompra: () => montarComoSeCompra,
     montarDescricao: () => montarDescricao,
     montarNomeFinal: () => montarNomeFinal,
     montarValidacaoQtd: () => montarValidacaoQtd,
+    niveisDeReferencia: () => niveisDeReferencia,
     normalizarTextosProduto: () => normalizarTextosProduto,
+    opcoesDentro: () => opcoesDentro,
     ordenarProdutos: () => ordenarProdutos,
     pendenciasDeCompra: () => pendenciasDeCompra,
     precoNoCanal: () => precoNoCanal,
+    problemasDaCompra: () => problemasDaCompra,
     promocaoDentroDaValidade: () => promocaoDentroDaValidade,
     promocaoOcorreNoDia: () => promocaoOcorreNoDia,
     promocoesSeSobrepoem: () => promocoesSeSobrepoem,
+    referenciasDaCompra: () => referenciasDaCompra,
     resumoRepeticaoPromocao: () => resumoRepeticaoPromocao,
     semelhanca: () => semelhanca,
+    textoQuantidade: () => textoQuantidade,
+    textoReferencia: () => textoReferencia,
+    textoReferenciaVenda: () => textoReferenciaVenda,
     topoDoRanking: () => topoDoRanking,
+    unidadeDeEstoqueDaCompra: () => unidadeDeEstoqueDaCompra,
     validarBalanca: () => validarBalanca,
     validarEstoquePorEmbalagem: () => validarEstoquePorEmbalagem,
     validarPrecosCanal: () => validarPrecosCanal,
     validarPromocoesDoProduto: () => validarPromocoesDoProduto
   });
+
+  // servidor/shared/src/produto/compra.ts
+  var UNIDADES_COMPRA = [
+    ["UN", "UN - UNIDADE"],
+    ["KG", "KG - QUILOS"],
+    ["LT", "LT - LITROS"],
+    ["UN/CX", "UN/CX - CAIXA"],
+    ["UN/FD", "UN/FD - FARDO"],
+    ["UN/PCT", "UN/PCT - PACOTE"],
+    ["UN/SC", "UN/SC - SACO"],
+    ["UN/PLT", "UN/PLT - PALETE"]
+  ];
+  var MEDIDAS_FIM = ["KG", "LT"];
+  var UNIDADES_VENDA = ["UN", "KG", "LT", "G", "ML"];
+  var CURTA_PARA_NOVA = {
+    CX: "UN/CX",
+    FD: "UN/FD",
+    PC: "UN/PCT",
+    PCT: "UN/PCT",
+    SC: "UN/SC",
+    SACO: "UN/SC",
+    PLT: "UN/PLT"
+  };
+  var NOVA_PARA_CURTA = {
+    "UN/CX": "CX",
+    "UN/FD": "FD",
+    "UN/PCT": "PCT",
+    "UN/SC": "SC",
+    "UN/PLT": "PLT"
+  };
+  var maiusculo = (t) => String(t ?? "").trim().toLocaleUpperCase("pt-BR");
+  var ehFim = (u) => MEDIDAS_FIM.includes(u);
+  var ehEmbalagem = (u) => u !== "UN" && !ehFim(u);
+  var numero = (v) => {
+    if (v == null || v === "") return null;
+    const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
+    return Number.isFinite(n) ? n : null;
+  };
+  var arred = (n) => Math.round(n * 1e6) / 1e6;
+  function textoQuantidade(q, unidade) {
+    if (q == null) return "?";
+    return ehFim(unidade) ? q.toLocaleString("pt-BR", {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3
+    }) : q.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+  }
+  function opcoesDentro(unidade, usadas = []) {
+    if (ehFim(unidade)) return [];
+    if (unidade === "UN") return [...MEDIDAS_FIM];
+    return UNIDADES_COMPRA.map(([u]) => u).filter(
+      (u) => u !== unidade && !usadas.includes(u)
+    );
+  }
+  function compraCompleta(niveis) {
+    const ultimo = niveis.at(-1);
+    if (!ultimo) return false;
+    return !ehEmbalagem(ultimo.unidade);
+  }
+  function indiceDoEstoque(niveis, unidade) {
+    const n = niveis.length;
+    if (!n) return -1;
+    const fixa = maiusculo(unidade);
+    const ultimo = niveis[n - 1].unidade;
+    const doNivelUN = () => {
+      for (let i = n - 1; i >= 0; i--) if (!ehFim(niveis[i].unidade)) return i;
+      return n - 1;
+    };
+    if (fixa === "UN") return doNivelUN();
+    if (fixa && ehFim(fixa)) return ehFim(ultimo) ? n - 1 : -1;
+    if (ehFim(ultimo))
+      return n >= 2 && niveis[n - 2].unidade === "UN" ? n - 2 : n - 1;
+    return n - 1;
+  }
+  function unidadeDeEstoqueDaCompra(niveis) {
+    const i = indiceDoEstoque(niveis);
+    if (i < 0) return "";
+    const u = niveis[i].unidade;
+    return ehFim(u) ? u : "UN";
+  }
+  function fatorDoNivel(niveis, i, unidade) {
+    const e = indiceDoEstoque(niveis, unidade);
+    if (e < 0 || i < 0 || i > e) return null;
+    let f = 1;
+    for (let k = i + 1; k <= e; k++) {
+      const q = niveis[k].quantidade;
+      if (q == null || !(q > 0)) return null;
+      f *= q;
+    }
+    return arred(f);
+  }
+  function niveisDeReferencia(niveis) {
+    const ids = niveis.map((_, i) => i);
+    if (niveis.length > 1 && ehFim(niveis.at(-1).unidade)) ids.pop();
+    return ids;
+  }
+  function textoReferencia(niveis, i, nome, aproximado = false) {
+    const n = niveis[i];
+    if (!n) return "";
+    const partes = [n.unidade, "DE", maiusculo(nome) || "PRODUTO"];
+    for (let k = i + 1; k < niveis.length; k++) {
+      const x = niveis[k];
+      const aprox = aproximado && k === niveis.length - 1 && ehFim(x.unidade) ? "APROXIMADAMENTE " : "";
+      partes.push(
+        "C/",
+        aprox + textoQuantidade(x.quantidade, x.unidade),
+        x.unidade
+      );
+    }
+    return partes.join(" ");
+  }
+  function referenciasDaCompra(c, nome, unidade) {
+    return niveisDeReferencia(c.niveis).filter((i) => c.referencias.includes(c.niveis[i].unidade)).map((i) => ({
+      unidade: c.niveis[i].unidade,
+      texto: textoReferencia(c.niveis, i, nome, c.aproximado),
+      fator: fatorDoNivel(c.niveis, i, unidade),
+      principal: c.principal === c.niveis[i].unidade
+    }));
+  }
+  function problemasDaCompra(c, obrigatoria) {
+    const p = [];
+    const { niveis } = c;
+    if (!niveis.length)
+      return obrigatoria ? ["Responda como este produto é comprado."] : [];
+    const vistas = /* @__PURE__ */ new Set();
+    niveis.forEach((n, i) => {
+      if (vistas.has(n.unidade))
+        p.push(
+          `${n.unidade} aparece duas vezes: cada nível é uma unidade diferente.`
+        );
+      vistas.add(n.unidade);
+      if (i === 0) return;
+      const de = niveis[i - 1].unidade;
+      if (!opcoesDentro(de).includes(n.unidade) && !(i === niveis.length - 1 && ehFim(n.unidade) && de === "UN"))
+        p.push(`Dentro de ${de} não pode vir ${n.unidade}.`);
+      const q = n.quantidade;
+      if (q == null || !(q > 0))
+        p.push(`Informe quantos ${n.unidade} vêm dentro de 1 ${de}.`);
+      else if (!ehFim(n.unidade) && !Number.isInteger(q))
+        p.push(
+          `A quantidade de ${n.unidade} dentro de 1 ${de} é um número inteiro.`
+        );
+      else if (ehFim(n.unidade) && !Number.isInteger(+(q * 1e3).toFixed(6)))
+        p.push(`Use no máximo 3 casas decimais em ${n.unidade} (ex.: 0,400).`);
+    });
+    if (obrigatoria && !compraCompleta(niveis))
+      p.push(`Diga o que vem dentro de 1 ${niveis.at(-1).unidade}.`);
+    const possiveis = niveisDeReferencia(niveis).map((i) => niveis[i].unidade);
+    const marcadas = c.referencias.filter((r) => possiveis.includes(r));
+    if (obrigatoria && compraCompleta(niveis) && !marcadas.length)
+      p.push("Marque ao menos uma referência de compra.");
+    if (marcadas.length && !marcadas.includes(c.principal))
+      p.push("Escolha qual referência de compra é a principal.");
+    return p;
+  }
+  var CURTA = (u) => NOVA_PARA_CURTA[u] ?? u;
+  function camposAntigosDaCompra(c, unidade) {
+    const estoque = maiusculo(unidade) || unidadeDeEstoqueDaCompra(c.niveis);
+    const e = indiceDoEstoque(c.niveis, estoque);
+    const ip = c.niveis.findIndex((n) => n.unidade === c.principal);
+    const principal = ip >= 0 ? ip : 0;
+    const nivel = c.niveis[principal];
+    const fator = nivel ? fatorDoNivel(c.niveis, principal, estoque) : null;
+    const abaixo = e >= 0 && estoque === "UN" ? c.niveis[e + 1] : void 0;
+    const conteudo = abaixo && ehFim(abaixo.unidade) && abaixo.quantidade != null ? abaixo : null;
+    return {
+      embalagem: nivel ? CURTA(nivel.unidade) : "",
+      // Cadeia pela metade: sem medida de compra, para o produto liberado aparecer pendente em "como se compra".
+      cDe: estoque === "UN" ? "C/" : "DE",
+      qtdEmbalagem: fator ?? 1,
+      medidaCompra: compraCompleta(c.niveis) ? estoque : "",
+      quantidadeIndividual: conteudo ? conteudo.quantidade : 0,
+      unidadeIndividual: conteudo ? conteudo.unidade : estoque,
+      compraAproximada: c.aproximado
+    };
+  }
+  function compraDosCamposAntigos(d) {
+    const salvos = d["compraNiveis"];
+    if (Array.isArray(salvos)) {
+      const niveis2 = salvos.filter(
+        (n) => Boolean(n) && typeof n === "object"
+      ).map((n, i) => ({
+        unidade: maiusculo(n["unidade"]),
+        quantidade: i === 0 ? 1 : numero(n["quantidade"])
+      }));
+      const refs = Array.isArray(d["compraReferencias"]) ? d["compraReferencias"].map(maiusculo) : [];
+      return {
+        niveis: niveis2,
+        aproximado: d["compraAproximada"] === true,
+        referencias: refs,
+        principal: maiusculo(d["compraPrincipal"]) || refs[0] || ""
+      };
+    }
+    const emb = maiusculo(d["embalagem"]);
+    const aproximado = d["compraAproximada"] === true;
+    if (!emb) return { niveis: [], aproximado, referencias: [], principal: "" };
+    const dentro = maiusculo(d["medidaCompra"]);
+    const qtd = numero(d["qtdEmbalagem"]);
+    const g = numero(d["quantidadeIndividual"]);
+    const gUn = maiusculo(d["unidadeIndividual"]);
+    const conteudo = () => {
+      if (!(g != null && g > 0)) return null;
+      if (gUn === "KG" || gUn === "LT") return { unidade: gUn, quantidade: g };
+      if (gUn === "G") return { unidade: "KG", quantidade: arred(g / 1e3) };
+      if (gUn === "ML") return { unidade: "LT", quantidade: arred(g / 1e3) };
+      return null;
+    };
+    const niveis = [];
+    const solto = emb === "UN" || ehFim(emb);
+    if (solto) {
+      niveis.push({ unidade: emb, quantidade: 1 });
+      const c = emb === "UN" ? conteudo() : null;
+      if (c) niveis.push(c);
+    } else {
+      niveis.push({ unidade: CURTA_PARA_NOVA[emb] ?? emb, quantidade: 1 });
+      if (dentro === "UN") {
+        niveis.push({ unidade: "UN", quantidade: qtd });
+        const c = conteudo();
+        if (c) niveis.push(c);
+      } else if (ehFim(dentro)) niveis.push({ unidade: dentro, quantidade: qtd });
+    }
+    const primeira = niveis[0].unidade;
+    return { niveis, aproximado, referencias: [primeira], principal: primeira };
+  }
+  function textoReferenciaVenda(nome, quantidade, unidade) {
+    const q = numero(quantidade);
+    const conteudo = q != null && q > 0 ? q.toLocaleString("pt-BR", { maximumFractionDigits: 3 }) + " " + maiusculo(unidade) : "";
+    return [maiusculo(nome), conteudo].filter(Boolean).join(" ");
+  }
+  function fatorDaReferencia(d, unidade) {
+    const c = compraDosCamposAntigos(d);
+    const u = maiusculo(unidade);
+    const i = c.niveis.findIndex(
+      (n) => n.unidade === u || CURTA(n.unidade) === u
+    );
+    if (i < 0) return null;
+    return fatorDoNivel(c.niveis, i, d["unidade"]);
+  }
+
+  // servidor/shared/src/produto/regras.ts
   var arredondar = (valor, casas = 2) => {
     const f = 10 ** casas;
     return Math.round((Number(valor) || 0) * f) / f;
   };
-  var maiusculo = (t) => String(t ?? "").trim().toUpperCase();
+  var maiusculo2 = (t) => String(t ?? "").trim().toUpperCase();
   function montarDescricao(nome, quantidade, medida) {
     const n = Number.parseFloat(String(quantidade ?? "").replace(",", ".")) || 0;
     const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) : "";
-    return [maiusculo(nome), q, maiusculo(medida)].filter(Boolean).join(" ");
+    return [maiusculo2(nome), q, maiusculo2(medida)].filter(Boolean).join(" ");
   }
-  function montarNomeFinal(nome, marca, quantidade, medida) {
+  function montarNomeFinal(nome, quantidade, medida) {
     const n = Number.parseFloat(String(quantidade ?? "").replace(",", ".")) || 0;
-    const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + " " + maiusculo(medida) : "";
-    const nm = maiusculo(nome);
-    const m = maiusculo(marca);
-    return [nm, m && !nm.split(" ").includes(m) ? m : "", q.trim()].filter(Boolean).join(" ");
+    const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + " " + maiusculo2(medida) : "";
+    return [maiusculo2(nome), q.trim()].filter(Boolean).join(" ");
   }
   function montarValidacaoQtd(descricao, precisao, qtd, unidade) {
     const desc = String(descricao ?? "");
     if (!desc) return "";
-    return "DENTRO DA EMB (" + desc + ") TEM " + maiusculo(precisao) + " " + String(qtd ?? "") + " " + maiusculo(unidade);
+    return "DENTRO DA EMB (" + desc + ") TEM " + maiusculo2(precisao) + " " + String(qtd ?? "") + " " + maiusculo2(unidade);
   }
   var ROTULO_DA_EMBALAGEM = {
     SACO: "Saco",
@@ -97,11 +351,11 @@ var regras = (() => {
     LT: "Litro"
   };
   function montarComoSeCompra({ embalagem, cDe, quantidadeCaixa, medidaCompra, descricao, aproximado }) {
-    const sigla = maiusculo(embalagem);
+    const sigla = maiusculo2(embalagem);
     if (!sigla) return "";
     const rotulo = (ROTULO_DA_EMBALAGEM[sigla] ?? sigla).toUpperCase();
     const preposicao = cDe === "C/" ? "COM" : "DE";
-    const medida = maiusculo(medidaCompra);
+    const medida = maiusculo2(medidaCompra);
     const desc = String(descricao ?? "").trim();
     const quantidadeTexto = [aproximado ? "APROXIMADAMENTE" : "", String(quantidadeCaixa ?? "") + medida].filter(Boolean).join(" ");
     return [desc, "-", rotulo, preposicao, desc, quantidadeTexto].filter(Boolean).join(" ");
@@ -418,7 +672,7 @@ var regras = (() => {
   function pendenciasDeCompra(p, temFornecedorAprovado) {
     if (!p.liberadoCompra) return [];
     const faltas = [];
-    if (!p.embalagem || !p.medidaCompra || !(Number(p.qtdEmbalagem) >= 1)) faltas.push("como se compra");
+    if (!p.embalagem || !p.medidaCompra || !(Number(p.qtdEmbalagem) > 0)) faltas.push("como se compra");
     if (p.estoqueMin == null || p.estoqueMin === "" || p.estoqueMax == null || p.estoqueMax === "") faltas.push("mínimo e máximo");
     if (!temFornecedorAprovado) faltas.push("fornecedor aprovado");
     return faltas;
