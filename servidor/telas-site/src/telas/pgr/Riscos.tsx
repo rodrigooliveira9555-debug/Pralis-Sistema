@@ -144,7 +144,8 @@ export function JanelaRisco({
   const [componente, setComponente] = useState(risco?.componenteId ?? "");
   const perigo = useRef<HTMLInputElement>(null);
   const medidas = useRef<HTMLTextAreaElement>(null);
-  const epis = useRef<HTMLFieldSetElement>(null);
+  // O EPI fica no estado (pelo id da peça), não no value da caixa: o site formata o texto dos campos ao sair deles (uni-60 viraria Uni-60).
+  const [epiPecas, setEpiPecas] = useState<string[]>(risco?.epiPecas ?? []);
   useLayoutEffect(() => {
     if (perigo.current) perigo.current.value = risco?.perigo ?? "";
     const t = medidas.current!;
@@ -164,7 +165,6 @@ export function JanelaRisco({
   const componentes = R.componentesParaEscolher(d.componentes, risco?.componenteId ?? null);
   const salvar = () => {
     if (!cargoEscolhido) return "Escolha o cargo.";
-    const marcados = [...(epis.current?.querySelectorAll<HTMLInputElement>("input:checked") ?? [])].map((i) => i.value);
     return ctl.gravarRisco(risco?.id ?? null, {
       cargoChave: cargoEscolhido,
       tipo,
@@ -172,7 +172,10 @@ export function JanelaRisco({
       nivel,
       componenteId: tipo === "quimico" && componente ? componente : null,
       medidas: medidas.current?.value ?? "",
-      epiPecas: marcados,
+      epiPecas: d.epis
+        .map((e) => e.id)
+        .filter((id) => epiPecas.includes(id))
+        .concat(epiPecas.filter((id) => !d.epis.some((e) => e.id === id))),
       versao: risco?.versao ?? null,
     });
   };
@@ -238,13 +241,20 @@ export function JanelaRisco({
         Medidas de prevenção
         <textarea ref={medidas} aria-label="Medidas de prevenção" rows={3} maxLength={1000} />
       </label>
-      <fieldset ref={epis} className="uniforms-wide exam-complementary">
+      <fieldset className="uniforms-wide exam-complementary">
         <legend>EPI</legend>
         {d.epis.length ? (
           <div className="exam-comp-list">
             {d.epis.map((e) => (
               <label key={e.id} className="exam-comp-item">
-                <input type="checkbox" value={e.id} defaultChecked={risco?.epiPecas.includes(e.id)} />
+                <input
+                  type="checkbox"
+                  checked={epiPecas.includes(e.id)}
+                  onChange={(ev) => {
+                    const marcado = ev.currentTarget.checked;
+                    setEpiPecas((l) => (marcado ? [...l, e.id] : l.filter((x) => x !== e.id)));
+                  }}
+                />
                 <span>{e.nome}</span>
               </label>
             ))}
