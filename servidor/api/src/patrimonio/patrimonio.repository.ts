@@ -123,6 +123,20 @@ export async function trocarVinculos(tx: TransacaoBanco, empresaId: string, bemI
   if (utensilioIds.length) await tx.insert(patrimonioBemUtensilios).values(utensilioIds.map((utensilioId) => ({ empresaId, bemId, utensilioId })));
 }
 
+/**
+ * Em quais equipamentos o utensílio entra (UT.03): é o mesmo vínculo da lista de utensílios de cada equipamento (PT.04). Põe o utensílio nos
+ * equipamentos de `entrar` e tira dos de `sair`; cada equipamento que mudou ganha versão nova (quem o editava vê que mudou).
+ */
+export async function trocarEquipamentosDoUtensilio(tx: TransacaoBanco, empresaId: string, utensilioId: string, entrar: string[], sair: string[], por: string) {
+  if (sair.length) await tx.delete(patrimonioBemUtensilios).where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), eq(patrimonioBemUtensilios.utensilioId, utensilioId), inArray(patrimonioBemUtensilios.bemId, sair)));
+  if (entrar.length) await tx.insert(patrimonioBemUtensilios).values(entrar.map((bemId) => ({ empresaId, bemId, utensilioId }))).onConflictDoNothing();
+  const mudaram = [...entrar, ...sair];
+  if (mudaram.length)
+    await tx
+      .update(patrimonioBens)
+      .set({ versao: sql`${patrimonioBens.versao} + 1`, atualizadoEm: new Date(), atualizadoPor: por })
+      .where(and(eq(patrimonioBens.empresaId, empresaId), inArray(patrimonioBens.id, mudaram)));
+}
 /* ---------- Transferência (uma vez por empresa) ---------- */
 export async function travarTransferencia(tx: TransacaoBanco, empresaId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"patrimonio:" + empresaId}))`);
