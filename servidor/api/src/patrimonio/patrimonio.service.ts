@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { faltasDoEquipamento } from "@cicluz/shared";
+import { cnpjValido, faltasDoEquipamento, PatrimonioDominio } from "@cicluz/shared";
 import type {
+  BemBaixa,
   BemCriacao,
   BemEdicao,
   BemResposta,
@@ -44,7 +45,7 @@ import {
 // Quem pode, sem regra nova (era assim no documento cicluz-patrimonio-v1): toda conta ativa vê e grava; a
 // conta de posto do caixa só vê; transferir os bens do aparelho é do administrador (como em Produtos).
 // O administrador grava mesmo com um caixa ligado à conta dele (04/12/2026: a conta do dono tem o PDV 1 e não salvava nada).
-function exigirGravar(perfil: PerfilSessao) {
+export function exigirGravar(perfil: PerfilSessao) {
   if (perfil.posto && perfil.papel !== "administrador") throw proibido("A conta do caixa não altera o Patrimônio.", "POSTO_SO_LE");
 }
 function exigirAdministrador(perfil: PerfilSessao) {
@@ -111,6 +112,26 @@ async function conferir(tx: TransacaoBanco, empresaId: string, id: string, entra
   return { processos, utensilios };
 }
 
+/**
+ * As regras do cadastro do bem (as mesmas do site: servidor/shared/src/patrimonio-dominio.ts › validarBem), agora também no servidor
+ * (migração para React, entrega 4, parte 1, 09/12/2026). O bloco 1 obrigatório (grupo, tipo, plaqueta...) continua conferido pelo
+ * formulário; aqui valem as regras de forma (datas, valores, listas, peças, ciclos, vínculos) e o nome da máquina único.
+ * Ao editar, só se recusa o que PIORA o bem: o Organograma (local), o VND (nome da máquina) e o utensílio que entra no equipamento gravam
+ * bens antigos incompletos, e um problema que o bem já tinha não pode impedir essas gravações.
+ */
+const hojeIso = () => new Date().toISOString().slice(0, 10);
+async function conferirRegras(empresaId: string, id: string, entrada: Omit<BemCriacao, "id">, antes: BemComVinculos | null) {
+  const todos = await listarBens(empresaId);
+  const bens = todos.filter((l) => l.bem.id !== id).map((l) => PatrimonioDominio.bemDaApi({ ...l.bem, processoIds: l.processoIds, utensilioIds: l.utensilioIds }));
+  const ctx = { bens, hoje: hojeIso(), cnpjValid: cnpjValido, categoriaObrigatoria: false, dadosObrigatorios: false };
+  const problemas = (b: Parameters<typeof PatrimonioDominio.bemDaApi>[0]) => PatrimonioDominio.problemasDoBem(PatrimonioDominio.normalizar(PatrimonioDominio.bemDaApi(b)), ctx);
+  const depois = problemas({ ...entrada, id });
+  if (!depois.length) return;
+  const jaTinha = new Set(antes ? problemas({ ...antes.bem, processoIds: antes.processoIds, utensilioIds: antes.utensilioIds }) : []);
+  const novo = depois.find((m) => !jaTinha.has(m));
+  if (novo) throw new ErroDominio(novo, 400, "BEM_INVALIDO");
+}
+
 /* ---------- Consultas ---------- */
 export async function resumo(_perfil: PerfilSessao): Promise<ResumoPatrimonio> {
   const empresaId = _perfil.empresa.id;
@@ -132,6 +153,7 @@ export async function criar(perfil: PerfilSessao, entrada: BemCriacao) {
   await banco.transaction(async (tx) => {
     if ((await idsDeBens(empresaId, [entrada.id], tx)).size) throw conflito("Este bem já está cadastrado.", "BEM_JA_EXISTE");
     const { processos, utensilios } = await conferir(tx, empresaId, entrada.id, entrada);
+    await conferirRegras(empresaId, entrada.id, entrada, null);
     await inserirBem(tx, { empresaId, id: entrada.id, ...colunas(entrada), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
     await trocarVinculos(tx, empresaId, entrada.id, processos, utensilios);
   }).catch(traduzirErroDoBanco);
@@ -142,10 +164,31 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: BemEdica
   exigirGravar(perfil);
   const empresaId = perfil.empresa.id;
   await banco.transaction(async (tx) => {
-    if (!(await obterBem(empresaId, id, tx))) throw naoEncontrado();
+    const antes = await obterBem(empresaId, id, tx);
+    if (!antes) throw naoEncontrado();
     const { processos, utensilios } = await conferir(tx, empresaId, id, entrada);
+    await conferirRegras(empresaId, id, entrada, antes);
     if (!(await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...colunas(entrada), atualizadoPor: perfil.usuarioId }))) throw alterado();
     await trocarVinculos(tx, empresaId, id, processos, utensilios);
+  }).catch(traduzirErroDoBanco);
+  return obter(perfil, id);
+}
+
+/**
+ * Baixa patrimonial (entrega 4, parte 2, 09/12/2026; antes só o site fazia): a regra é a do site (patrimonio-dominio.ts › aplicarBaixa):
+ * motivo da lista, data válida e não futura; marca Baixado, tira das escolhas da Produção e registra no histórico. Não apaga nada.
+ */
+export async function baixar(perfil: PerfilSessao, id: string, pedido: BemBaixa) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    const antes = await obterBem(empresaId, id, tx);
+    if (!antes) throw naoEncontrado();
+    const agora = new Date().toISOString();
+    const r = PatrimonioDominio.aplicarBaixa(PatrimonioDominio.bemDaApi({ ...antes.bem, processoIds: antes.processoIds, utensilioIds: antes.utensilioIds }), pedido, hojeIso(), agora);
+    if ("erro" in r) throw new ErroDominio(r.erro, 400, "BAIXA_INVALIDA");
+    const api = PatrimonioDominio.bemParaApi(r.bem);
+    if (!(await atualizarComVersao(tx, empresaId, id, pedido.versao, { ...colunas({ ...api, situacao: "baixado" }), atualizadoPor: perfil.usuarioId }))) throw alterado();
   }).catch(traduzirErroDoBanco);
   return obter(perfil, id);
 }

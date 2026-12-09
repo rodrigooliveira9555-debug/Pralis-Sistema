@@ -60,7 +60,6 @@
   const voltarProducao = () => menuBack(3, 'Lançamentos Produção')();
   const voltarCadastros = () => menuBack(3, 'Cadastros Geral Produção')();
   const voltarRelatorios = () => menuBack(3, 'Relatórios')();
-  const voltarPatrimonio = () => menuBack(4, 'Cadastros Geral')();
 
   function registrar(nome, abrir) { telas[nome] = abrir; }
   // Tela nova (React, /novo/): a seta "Voltar" de lá volta para cá.
@@ -74,6 +73,12 @@
   registrar('estoque-horario-dia', telaNova('/novo/estoque-horario-dia'));
   // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0052); migração para React, entrega 1 (08/12/2026).
   registrar('custos', telaNova('/novo/parametros-custo'));
+  // MER - Locais de Produção: tela nova (React), dados nas tabelas (0055); migração para React, entrega 2 (08/12/2026).
+  registrar('locais', telaNova('/novo/locais-producao'));
+  // RET - Tipos de Patrimônio: tela nova (React), dados na tabela (0056); migração para React, entrega 3 (09/12/2026).
+  registrar('tipos-patrimonio', telaNova('/novo/tipos-patrimonio'));
+  // RET - Patrimônios: lista, ficha, etiqueta e baixa na tela nova (React); o formulário ainda é o daqui (migração entrega 4, parte 2, 09/12/2026).
+  registrar('patrimonio', telaNova('/novo/patrimonios'));
   function abrir(nome, ...args) {
     const t = telas[nome];
     if (t) return t(...args);
@@ -84,7 +89,7 @@
     cards: () => CARDS.map(([id, t, d]) => [t, d, 'producao:' + id]),
     relatorioCards: () => RELATORIOS.map(([id, t, d]) => [t, d, 'producao:' + id]),
     cadastroCards: () => CADASTROS.map(([id, t, d]) => [t, d, 'producao:' + id]),
-    icone, abrir, registrar, voltarProducao, voltarCadastros, voltarRelatorios, voltarPatrimonio,
+    icone, abrir, registrar, voltarProducao, voltarCadastros, voltarRelatorios,
     COR, COR_RET, COR_RET_TEXTO,
     CAMINHO: 'Saídas · Mercadorias / Lançamentos Produção / ',
     CAMINHO_CAD: 'Saídas · Mercadorias / Cadastros Geral Produção / ',
