@@ -13,12 +13,12 @@ import { Campo } from "../componentes/Campos";
 import { imprimir } from "../componentes/imprimir";
 import { Tela } from "../moldura/Tela";
 import { idDoCaminho, irPara } from "../navegacao";
-import { FormBem } from "./patrimonio/FormBem";
+import { FormBem, type ModoForm } from "./patrimonio/FormBem";
 import { Secao, Select } from "./produto/Partes";
 
 // RET - Patrimônios (migração para React, entrega 4, parte 2, 09/12/2026): a lista, a ficha, a etiqueta e a baixa, lendo do servidor
-// (/api/patrimonio). "Novo" e "Editar" abrem o formulário novo (patrimonio/FormBem.tsx, partes 3 a 5, com fotos, documentos e áudio); só
-// o link de cadastro ("Visualizar formulário") ainda usa o formulário do site (parte 6).
+// (/api/patrimonio). "Novo", "Editar", a prévia e o link de cadastro abrem o formulário novo (patrimonio/FormBem.tsx, partes 3 a 6); o
+// formulário do site foi apagado na parte 6 (09/12/2026).
 // As regras e o texto da ficha são os do servidor/shared (patrimonio-dominio.ts e patrimonio-ficha.ts). Fotos e documentos ficam só no
 // aparelho (decisão do Zé, 09/12/2026), no mesmo banco do site.
 
@@ -84,12 +84,6 @@ const principal = (b: Bem): PD.Imagem | null => {
 };
 const setorDe = (b: Bem, d: Pick<Dados, "nomeLocal">) =>
   b["localId"] ? d.nomeLocal(txt(b["localId"])) : txt(obj(b.localizacao)["departamento"]);
-
-/** Endereço da prévia do formulário no site (link de cadastro, parte 6), voltando para esta tela. */
-const formularioNoSite = (alvo: string) => {
-  const aqui = window.location.pathname + window.location.search;
-  return `/index.html?patrimonio-form=${encodeURIComponent(alvo)}&volta=${encodeURIComponent(aqui)}`;
-};
 
 async function carregar(): Promise<Dados> {
   const chaves = ["cicluz-location-tree-v1", "cicluz-compras-v1"].join(",");
@@ -198,17 +192,29 @@ export function Patrimonios() {
     window.addEventListener("popstate", aoNavegar);
     return () => window.removeEventListener("popstate", aoNavegar);
   }, []);
-  if (id)
+  if (id) {
+    // /novo/patrimonios/previa e /novo/patrimonios/link: a prévia e o Link de cadastro; ?janela=1: aba do "Novo bem" do VND, que ao
+    // salvar avisa quem a abriu (postMessage, mesma origem) e fecha (parte 6, 09/12/2026).
+    const janela = new URLSearchParams(window.location.search).get("janela") === "1";
+    const modo: ModoForm = id === "previa" ? "previa" : id === "link" ? "link" : janela ? "janela" : "normal";
     return (
       <FormBem
         key={id}
         id={id}
-        aoSair={(aviso) => {
+        modo={modo}
+        aoSair={(aviso, bemId) => {
+          if (modo === "janela") {
+            if (bemId && window.opener)
+              (window.opener as Window).postMessage({ tipo: "cicluz-bem-salvo", id: bemId }, window.location.origin);
+            window.close();
+            return;
+          }
           if (aviso) sessionStorage.setItem(CHAVE_AVISO, aviso);
           irPara("patrimonios");
         }}
       />
     );
+  }
   return <ListaPatrimonios />;
 }
 
@@ -875,11 +881,12 @@ function Etiqueta({ b }: { b: Bem }) {
 
 /**
  * Link de cadastro (SIMULAÇÃO de teste, como no site: dist/compras/convite-link.js): ainda não existe servidor que receba cadastros de quem
- * abre o link (P-30). O endereço abre o formulário no site, NESTE navegador, e o cadastro fica "Recebido", inativo, à espera de conferência.
+ * abre o link (P-30). O endereço abre o formulário novo (/novo/patrimonios/link), NESTE navegador, e o cadastro fica "Recebido", inativo, à
+ * espera de conferência.
  */
 function Convite() {
   const [copiado, setCopiado] = useState(false);
-  const link = `${window.location.origin}/index.html?cadastro-teste=patrimonio`;
+  const link = `${window.location.origin}/novo/patrimonios/link`;
   return (
     <Secao
       titulo="Link de cadastro"
@@ -903,7 +910,7 @@ function Convite() {
         >
           {copiado ? "Copiado" : "Copiar link"}
         </button>
-        <a className="botao" href={formularioNoSite("previa")}>
+        <a className="botao" href="/novo/patrimonios/previa" onClick={(e) => abrirForm(e, "previa")}>
           Visualizar formulário
         </a>
       </div>

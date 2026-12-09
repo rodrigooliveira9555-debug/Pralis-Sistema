@@ -1,11 +1,9 @@
-// Digitalização de documentos — regras puras, sem DOM (18/11/2026). Usadas pelo escâner do site antigo (dist/scanner-documento.js)
-// e pelo das telas novas (telas/src/componentes/EscanerDocumento.tsx).
+// Digitalização de documentos — regras puras, sem DOM (18/11/2026). Usadas pelo escâner das telas novas (telas/src/componentes/
+// EscanerDocumento.tsx). O escâner do site antigo e a cópia gerada dist/scanner-nucleo.js foram apagados na parte 6 da migração (09/12/2026).
 // Trabalham sobre objetos { data: Uint8ClampedArray (RGBA), width, height }, o mesmo formato do ImageData do navegador.
 // Tudo acontece neste aparelho: nenhuma imagem sai daqui, não há OCR e o conteúdo do documento nunca é reescrito;
 // só recorte/correção de perspectiva escolhidos pelo usuário, giro, tons e contraste.
-// O site antigo usa a cópia gerada dist/scanner-nucleo.js (window.CicluzScannerNucleo e module.exports), gerada por
-// servidor/scripts/gerar-scanner-nucleo.mjs. Não edite o gerado; edite aqui e gere de novo. Testado em tests/scanner-nucleo.cjs
-// (contra a cópia gerada) e em servidor/tests/unidade/scanner-nucleo.test.ts.
+// Testado em servidor/tests/unidade/scanner-nucleo.test.ts.
 //
 // Porte de JavaScript para TypeScript (09/12/2026) sem mudar o resultado: mesmas imagens e mesmo PDF, byte a byte, para a mesma entrada.
 
