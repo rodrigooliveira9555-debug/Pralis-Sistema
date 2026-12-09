@@ -88,6 +88,11 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
   4. formulário: blocos 2 a 7 (técnicos, características, aquisição, depreciação, localização e responsável, manutenção);
   5. fotos, documentos, ficha técnica e áudio. **Decisão do Zé (09/12/2026): continuam só no aparelho (IndexedDB), como hoje**; a ida para o Cloudflare R2 é uma entrega própria, depois que houver conta e chaves;
   6. VND - Grupos de Vendas (nome da máquina, "Novo bem"), Organograma (local do bem) e o link de convite passam para o caminho novo, e a tela antiga sai.
+  - **Parte 1 feita (09/12/2026, ramo `feat/react-patrimonios`):**
+    - as regras moram em `servidor/shared/src/patrimonio-dominio.ts`; `dist/producao/patrimonio-dominio.js` passou a ser **gerado** (`node servidor/scripts/gerar-regras-patrimonio.mjs`), e `tests/patrimonio-dominio.cjs` passa sem mudança;
+    - `prepararBem`, `problemasDoBem`/`validarBem`, `maquinaRepetida`, `proximaData` e `situacaoManutencao` saíram de `servico.js` e `dominio.js`, que agora chamam a regra única;
+    - o servidor confere o bem ao criar e ao editar (as regras de forma e o nome da máquina único). Ao editar, só recusa problema **novo**: compara a lista de antes e a de depois, para o Organograma, o VND e o utensílio continuarem gravando bens antigos incompletos;
+    - o bloco 1 obrigatório (grupo, tipo, plaqueta, descrição, conservação, situação) continua conferido só pelo formulário; vai para o servidor com o formulário React (parte 3).
   - Inventário completo da tela antiga levantado em 09/12/2026 (lista, ficha, 7 blocos do formulário, regras, quem mais lê e grava os bens).
   - Achado: o histórico de manutenção grava `documentoId`, mas a limpeza do bem só guarda `documento`; o documento escolhido numa manutenção se perde ao salvar. Corrigir na parte 4.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
