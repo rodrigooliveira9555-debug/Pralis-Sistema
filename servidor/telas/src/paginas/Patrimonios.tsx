@@ -17,7 +17,8 @@ import { FormBem } from "./patrimonio/FormBem";
 import { Secao, Select } from "./produto/Partes";
 
 // RET - Patrimônios (migração para React, entrega 4, parte 2, 09/12/2026): a lista, a ficha, a etiqueta e a baixa, lendo do servidor
-// (/api/patrimonio). O formulário do bem ainda é o do site (parte 3): "Novo", "Editar" e "Visualizar" abrem lá e voltam para cá.
+// (/api/patrimonio). "Novo" e "Editar" abrem o formulário novo (patrimonio/FormBem.tsx, partes 3 e 4); fotos, documentos, áudio e o link de
+// cadastro ("Visualizar formulário") ainda usam o formulário do site (partes 5 e 6).
 // As regras e o texto da ficha são os do servidor/shared (patrimonio-dominio.ts e patrimonio-ficha.ts). Fotos e documentos ficam só no
 // aparelho (decisão do Zé, 09/12/2026), no mesmo banco do site.
 
