@@ -31,7 +31,12 @@ async function lugarEAbaixo(empresaId: string, localId: string) {
   const ids = new Set([localId]);
   for (let cresceu = true; cresceu; ) {
     cresceu = false;
-    for (const l of todos) if (l.paiId && ids.has(l.paiId) && !ids.has(l.id)) (ids.add(l.id), (cresceu = true));
+    for (const l of todos) {
+      if (l.paiId && ids.has(l.paiId) && !ids.has(l.id)) {
+        ids.add(l.id);
+        cresceu = true;
+      }
+    }
   }
   return { nome: lugar.nome, ids: [...ids] };
 }

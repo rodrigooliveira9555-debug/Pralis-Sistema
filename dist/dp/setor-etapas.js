@@ -1,6 +1,6 @@
 /*
  * Etapas do ciclo do produto (DP bloco 14a, 09/12/2026). Lugar pedido pelo Marco (09/12: "Aprovo, na Estrutura"): na janela de editar
- * área, setor ou subsetor do DES - Estrutura, a linha "Etapas do ciclo do produto" abre esta janela. Fonte: conversa de 03/12 (§16–18,
+ * área, setor ou subsetor do DES - Área / Setor (a Estrutura), a linha "Etapas do ciclo do produto" abre esta janela. Fonte: conversa de 03/12 (§16–18,
  * Fase 8) — quadro único das 11 etapas, marcado uma vez por setor; as atividades das fichas nascem dele.
  * Mostra as 11 etapas (marca quem edita pessoas) e as atividades sugeridas com os produtos e bens do lugar e dos lugares abaixo dele.
  * SÓ SUGERE: nada entra sozinho em ficha nenhuma. Grava no servidor (GET/PUT /api/dp/setor-etapas/:localId), à parte do cadastro do lugar.
