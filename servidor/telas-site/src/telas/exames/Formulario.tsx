@@ -35,7 +35,6 @@ const Rotulo = ({ nome, escondido, children }: { nome: string; escondido?: boole
     {children}
   </label>
 );
-const sem = (nome: string) => nome.replace(/\s*\*$/, "");
 
 /** Setores em que a Ficha de Cargos já lista o cargo (pelo cartão do cargo e pelos perfis de cargo deste aparelho). */
 function setoresDoCargo(nome: string) {
