@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { dpSetorEtapas, locais, patrimonioBens, producaoLocais, produtos, produtosLocaisVenda, produtosProducao } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
@@ -63,7 +63,7 @@ export async function produtosParaTransformar(empresaId: string, localIds: strin
     );
 }
 
-// Produtos ativos ligados aos bens de venda (balcão, vitrine…) que ficam nos lugares dados. Bem baixado ou inativo não conta.
+// Produtos ativos ligados aos bens de venda (balcão, vitrine…) que ficam nos lugares dados. Só bem ativo conta (Marco, 09/12/2026: em estoque, manutenção, emprestado, inativo ou baixado, não).
 export async function produtosDosBens(empresaId: string, localIds: string[]) {
   if (!localIds.length) return [];
   return banco
@@ -75,7 +75,7 @@ export async function produtosDosBens(empresaId: string, localIds: string[]) {
       and(
         eq(produtosLocaisVenda.empresaId, empresaId),
         eq(produtos.status, "ativo"),
-        notInArray(patrimonioBens.situacao, ["baixado", "inativo"]),
+        eq(patrimonioBens.situacao, "ativo"),
         inArray(patrimonioBens.localId, localIds)
       )
     );

@@ -69,12 +69,12 @@ beforeAll(async () => {
   await pool.query(
     `INSERT INTO patrimonio_bens (empresa_id, id, nome, situacao, local_id) VALUES
       ($1,'b-balcao','Balcão','ativo','sub-balcao'), ($1,'b-balcao-2','Balcão','ativo','setor-copa'),
-      ($1,'b-velho','Balcão velho','baixado','setor-copa')`,
+      ($1,'b-velho','Balcão velho','baixado','setor-copa'), ($1,'b-conserto','Vitrine no conserto','manutencao','setor-copa')`,
     [e]
   );
   await pool.query(
     `INSERT INTO produtos_locais_venda (empresa_id, produto_id, bem_id, ordem) VALUES
-      ($1,'p-cafe','b-balcao',1), ($1,'p-agua','b-balcao',1), ($1,'p-pao','b-velho',1), ($1,'p-sopa','b-balcao-2',1)`,
+      ($1,'p-cafe','b-balcao',1), ($1,'p-agua','b-balcao',1), ($1,'p-pao','b-velho',1), ($1,'p-sopa','b-balcao-2',1), ($1,'p-cafe','b-conserto',2)`,
     [e]
   );
 });
@@ -112,7 +112,7 @@ describe("etapas do setor (0059)", () => {
     expect(r.corpo.data).toMatchObject({ localId: "setor-copa", nome: "Copa", etapas: [], podeEditar: true });
     // Café: fabricado e ativo, cozinha ativa no subsetor. Fora: chá inativo, sopa de cozinha inativa, pão de outro setor.
     expect(r.corpo.data.produtos.transformar).toEqual([{ produto: "Café", cozinha: "Copa" }]);
-    // Balcão baixado não conta; o comprado (Água) entra na venda. Dois bens com o mesmo nome são duas linhas (pelo id).
+    // Só bem ativo conta (baixado e em manutenção ficam fora); o comprado (Água) entra na venda. Dois bens com o mesmo nome são duas linhas (pelo id).
     const vendas = r.corpo.data.produtos.venda.map((v) => [v.bem, [...v.produtos].sort().join("+")].join(":")).sort();
     expect(vendas).toEqual(["Balcão:Sopa", `Balcão:${["Café", "Água"].sort().join("+")}`].sort());
   });

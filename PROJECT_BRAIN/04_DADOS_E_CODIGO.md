@@ -907,8 +907,8 @@ refeita). Rollback em `servidor/db/rollback/0059_dp_setor_etapas.sql` (apaga as 
   Vê quem vê pessoas; marca quem edita pessoas (ou admin). Lugar fora da Estrutura: 404 `DP_SETOR_NAO_ENCONTRADO`. Auditoria
   `dp_setor_etapas` / `alterou` com as etapas antes e depois.
 - **Só sugere:** as atividades são calculadas na hora com o lugar e os de baixo: Transformar → "Preparar {produto}" (fabricados ativos com
-  cozinha ativa ali, até 15, depois "Preparar os outros N produtos de …"); Expor e repor / Vender → uma linha por bem de venda (não baixado
-  nem inativo) com os produtos ligados; as outras etapas usam a frase geral. Nada entra sozinho em ficha: levar à Ficha de Cargos é o 14b.
+  cozinha ativa ali, até 15, depois "Preparar os outros N produtos de …"); Expor e repor / Vender → uma linha por bem de venda **ativo** (Marco,
+  09/12: em estoque, manutenção, emprestado, inativo ou baixado não conta) com os produtos ligados; as outras etapas usam a frase geral. Nada entra sozinho em ficha: levar à Ficha de Cargos é o 14b.
 - Fonte única `servidor/shared/src/dp/setor-etapas.ts` (site: `dist/dp/setor-etapas-regras.js`, gerado). Testes:
   `servidor/tests/unidade/dp-setor-etapas.test.ts`, `servidor/tests/integracao/dp-setor-etapas.test.ts` (CI) e `tests/setor-etapas-telas.mjs`.
 
