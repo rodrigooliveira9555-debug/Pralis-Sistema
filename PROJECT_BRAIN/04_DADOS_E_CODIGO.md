@@ -849,6 +849,29 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
+## Ocorrências: aviso de ausência da falta (09/12/2026, DP bloco 09a)
+SQL aprovado pelo Marco em 09/12 ("Aprovo a 0055"; o número virou **0057** porque 0055 e 0056 já eram de outras PRs, SQL igual). Só
+acrescenta 5 colunas e 6 CHECKs em `ocorrencias`; registros antigos ficam sem aviso. Rollback em `servidor/db/rollback/0057_dp_ocorrencias_aviso.sql`
+(apaga o que foi lançado nas colunas: exportar antes). Fontes: bloco 09 ("aviso de falta 20 min antes da entrada → fora do prazo →
+ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atípica, marcada pelo gestor com justificativa) e D-05 (só wa.me).
+- **Sem tela nova:** na ocorrência de FALTA (injustificada e justificada), com "Foi comunicado?" = Sim, aparecem Data e Hora do aviso, Por
+  onde (WhatsApp, Ligação, Pessoalmente, Outro) e Entrada prevista no dia. Hora local da loja, sem fuso (`aviso_em timestamp`,
+  `entrada_prevista time`). Módulo à parte: `dist/dp/ocorrencias-aviso.js`.
+- **Prazo:** `aviso_em ≤ data + entrada_prevista − aviso_falta_min` (Parâmetros do DP, padrão 30 min; o catálogo devolve o valor vigente
+  hoje em `avisoFaltaMin`). Entrada de madrugada leva o limite para o dia anterior. A tela mostra "Aviso no prazo" ou "Aviso fora do prazo:
+  precisava ser até …".
+- **Exceção grave:** "Sim/Não" + justificativa obrigatória (até 1000), por quem edita pessoas. Com ela, não se sugere medida. A
+  justificativa não vai para a auditoria (pode ter dado de família); o aviso e a marcação vão.
+- **Medida sugerida (só sugere):** fora do prazo ou não comunicado, sem exceção e sem medida ativa da pessoa na mesma data → botão
+  "Lançar medida pela falta de aviso" nas ações da linha e nos detalhes. Abre uma ADVERTÊNCIA nova com pessoa, data e motivo preenchidos;
+  categoria, escada e gravação ficam com o DP. Nada é lançado sozinho.
+- **Confirmar pelo WhatsApp:** link wa.me (`CicluzGP.openWhatsApp`) para o WhatsApp do cadastro, texto neutro sem motivo nem saúde.
+- A lista mostra "SIM · fora do prazo" / "SIM · no prazo" na coluna "Foi comunicado?".
+- **Fica para depois:** atraso (bloco 10, depende da batida); entrada prevista puxada da escala da pessoa (hoje é digitada); pendências com
+  prazo e ciência (09b).
+- Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts` (site: `dist/dp/ocorrencias-aviso-regras.js`, gerado). Testes:
+  `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`, `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs`.
+
 ## Ocorrências: tipos novos do grupo E — registros sem punição (08/12/2026, DP bloco 08d)
 SQL aprovado pelo Marco em 08/12 ("Aprovo a 0054"). Migration **0054** só alarga CHECKs (nenhum dado muda); rollback em
 `servidor/db/rollback/0054_dp_ocorrencias_grupo_e.sql`, que falha de propósito se já houver registro com tipo novo. Fonte: espec. 2.8 do
