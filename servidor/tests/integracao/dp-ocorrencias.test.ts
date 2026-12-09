@@ -229,6 +229,32 @@ describe("dados médicos: cifrados e só para quem vê saúde", () => {
   it("dado médico em tipo que não tem é recusado (tela e banco)", async () => {
     const r = await pedir(dpComSaude, "POST", BASE, medida({ data: "2026-11-20", dadosMedicos: MEDICOS }));
     expect(codigo(r)).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(codigo(await pedir(dpComSaude, "POST", BASE, ocorrencia({ tipo: "ferias", dias: 10, dadosMedicos: MEDICOS })))).toEqual([
+      400,
+      "OCORRENCIA_INVALIDA"
+    ]);
+  });
+
+  it("08d (0054): afastamento leva dado médico cifrado; os tipos do grupo E entram com o fluxo simples", async () => {
+    const af = await pedir(dpComSaude, "POST", BASE, ocorrencia({ tipo: "afastamento", data: "2026-09-01", dias: 40, situacao: "concluido", dadosMedicos: MEDICOS }));
+    expect(af.status).toBe(201);
+    expect(achar(af, af.corpo.data.id!)).toMatchObject({ tipo: "afastamento", temDadosMedicos: true, dadosMedicos: MEDICOS });
+    for (const [tipo, dias] of [["ferias", 20], ["licenca", 5], ["falta_legal", 1], ["retorno_afastamento", null], ["reconhecimento", null]] as const) {
+      const r = await pedir(admin, "POST", BASE, ocorrencia({ tipo, data: "2026-08-10", dias, situacao: "concluido" }));
+      expect([tipo, r.status]).toEqual([tipo, 201]);
+    }
+    expect(codigo(await pedir(admin, "POST", BASE, ocorrencia({ tipo: "ferias", dias: null })))).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(codigo(await pedir(admin, "POST", BASE, ocorrencia({ tipo: "reconhecimento", dias: null, situacao: "analise_dp" })))).toEqual([
+      400,
+      "OCORRENCIA_INVALIDA"
+    ]);
+    await expect(
+      pool.query(
+        `INSERT INTO ocorrencias (empresa_id, id, colaborador_id, tipo, data, situacao, comunicado, criado_por, atualizado_por)
+         VALUES ($1, 'x-licenca', $2, 'licenca', '2026-08-01', 'pendente', true, 'x', 'x')`,
+        [empresaId, ana]
+      )
+    ).rejects.toThrow(/ocorrencias_dias_obrigatorio_check/);
   });
 });
 
@@ -373,5 +399,86 @@ describe("o banco também recusa (CHECKs da 0050)", () => {
     await expect(pool.query(base, [empresaId, "sql-1", ana, "suspensao", 31, null])).rejects.toThrow(/ocorrencias_suspensao_check/);
     await expect(pool.query(base, [empresaId, "sql-2", ana, "advertencia", null, "cifrado"])).rejects.toThrow(/ocorrencias_medicos_check/);
     await expect(pool.query(base, [empresaId, "sql-3", ana, "suspensao", null, null])).rejects.toThrow(/ocorrencias_dias_obrigatorio_check/);
+  });
+});
+
+// Aviso de ausência (DP bloco 09a, migration 0057; SQL aprovado pelo Marco em 09/12/2026).
+describe("aviso de ausência na falta (0057)", () => {
+  const aviso = { avisoEm: "2026-07-06T07:40", avisoCanal: "whatsapp" as const, entradaPrevista: "08:00", excecaoGrave: false };
+
+  it("grava e devolve hora local, canal e entrada; a auditoria leva o aviso sem a justificativa", async () => {
+    const r = await pedir(dpSemSaude, "POST", BASE, ocorrencia({ data: "2026-07-06", ...aviso }));
+    expect(r.status).toBe(201);
+    const id = r.corpo.data.id!;
+    expect(achar(r, id)).toMatchObject({ ...aviso, excecaoGrave: false, excecaoJustificativa: null });
+    const lida = await pedir(leitor, "GET", BASE);
+    expect(achar(lida, id)).toMatchObject(aviso);
+    const ex = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-06", ...aviso, excecaoGrave: true, excecaoJustificativa: "Internação do filho", versao: 1 }));
+    expect(ex.status).toBe(200);
+    expect(achar(ex, id)).toMatchObject({ excecaoGrave: true, excecaoJustificativa: "Internação do filho" });
+    const { rows } = await pool.query<{ depois: Record<string, unknown> }>(
+      `SELECT depois FROM auditoria WHERE entidade = 'ocorrencias' AND entidade_id = $1 ORDER BY id`,
+      [id]
+    );
+    expect(rows[0]!.depois).toMatchObject({ avisoCanal: "whatsapp", entradaPrevista: "08:00" });
+    expect(rows.at(-1)!.depois).toEqual({ excecaoGrave: true });
+    expect(JSON.stringify(rows)).not.toContain("Internação");
+    // Editar só a observação não registra mudança falsa do aviso (banco "HH:MM:SS" × envio "HH:MM").
+    const obs = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-06", ...aviso, excecaoGrave: true, excecaoJustificativa: "Internação do filho", observacao: "Ligou cedo", versao: 2 }));
+    expect(obs.status).toBe(200);
+    const depois = await pool.query(`SELECT id FROM auditoria WHERE entidade = 'ocorrencias' AND entidade_id = $1`, [id]);
+    expect(depois.rowCount).toBe(rows.length);
+    // Tela de antes (sem os campos do aviso): mantém o que está gravado.
+    const velha = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-06", observacao: "Ligou cedo", versao: 3 }));
+    expect(achar(velha, id)).toMatchObject({ avisoEm: "2026-07-06T07:40", avisoCanal: "whatsapp", entradaPrevista: "08:00", excecaoGrave: true, excecaoJustificativa: "Internação do filho" });
+  });
+
+  it("a justificativa só fica com a exceção marcada; falta antiga sem aviso continua valendo", async () => {
+    const r = await pedir(admin, "POST", BASE, ocorrencia({ data: "2026-07-07", excecaoGrave: false, excecaoJustificativa: "texto solto" }));
+    expect(r.status).toBe(201);
+    expect(achar(r, r.corpo.data.id!)).toMatchObject({ avisoEm: null, avisoCanal: null, entradaPrevista: null, excecaoJustificativa: null });
+  });
+
+  it("as regras da tela valem no servidor", async () => {
+    const recusa = async (extra: Partial<O.OcorrenciaEnvio>) =>
+      codigo(await pedir(admin, "POST", BASE, ocorrencia({ data: "2026-07-08", excecaoGrave: false, ...extra })));
+    expect(await recusa({ tipo: "advertencia", dias: null, situacao: "registrado", entradaPrevista: "08:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(await recusa({ avisoEm: "2026-07-08T07:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(await recusa({ comunicado: false, ...aviso })).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(await recusa({ excecaoGrave: true, excecaoJustificativa: "  " })).toEqual([400, "OCORRENCIA_INVALIDA"]);
+    expect(await recusa({ avisoEm: "2026-07-08 07:00", avisoCanal: "whatsapp" })).toEqual([400, "VALIDATION_ERROR"]);
+    expect(await recusa({ entradaPrevista: "25:00" })).toEqual([400, "VALIDATION_ERROR"]);
+  });
+
+  it("o catálogo traz a antecedência dos Parâmetros do DP (padrão 30 min)", async () => {
+    const r = await app.inject({ method: "GET", url: "/api/dp/ocorrencias-catalogo", headers: comSessao(leitor) });
+    expect(r.json<{ data: O.CatalogoResposta }>().data.avisoFaltaMin).toBe(30);
+  });
+
+  it("o banco também recusa (CHECKs da 0057)", async () => {
+    const base = `INSERT INTO ocorrencias (empresa_id, id, colaborador_id, tipo, data, dias, situacao, comunicado, aviso_em, aviso_canal, entrada_prevista, excecao_grave, excecao_justificativa, criado_por, atualizado_por)
+      VALUES ($1, $2, $3, $4, '2026-07-09', $5, 'pendente', $6, $7, $8, $9, $10, $11, 'x', 'x')`;
+    const linha = (id: string, x: Partial<Record<"tipo" | "dias" | "comunicado" | "em" | "canal" | "entrada" | "excecao" | "just", unknown>>) => [
+      empresaId,
+      id,
+      ana,
+      x.tipo ?? "falta_injustificada",
+      x.dias === undefined ? 1 : x.dias,
+      x.comunicado ?? true,
+      x.em ?? null,
+      x.canal ?? null,
+      x.entrada ?? null,
+      x.excecao ?? false,
+      x.just ?? null
+    ];
+    await expect(pool.query(base, linha("av-1", { em: "2026-07-09 07:00", canal: "email" }))).rejects.toThrow(/ocorrencias_aviso_canal_check/);
+    await expect(pool.query(base, linha("av-2", { em: "2026-07-09 07:00" }))).rejects.toThrow(/ocorrencias_aviso_completo_check/);
+    await expect(pool.query(base, linha("av-3", { comunicado: false, em: "2026-07-09 07:00", canal: "whatsapp" }))).rejects.toThrow(
+      /ocorrencias_aviso_comunicado_check/
+    );
+    await expect(pool.query(base, linha("av-4", { tipo: "declaracao", dias: null, entrada: "08:00" }))).rejects.toThrow(/ocorrencias_aviso_tipo_check/);
+    await expect(pool.query(base, linha("av-5", { excecao: true, just: " " }))).rejects.toThrow(/ocorrencias_excecao_check/);
+    await expect(pool.query(base, linha("av-6", { excecao: true, just: "x".repeat(1001) }))).rejects.toThrow(/ocorrencias_excecao_tamanho_check/);
+    await pool.query(base, linha("av-ok", { em: "2026-07-09 07:00", canal: "ligacao", entrada: "08:00", excecao: true, just: "Luto" }));
   });
 });

@@ -48,6 +48,10 @@ const repetida = () =>
 const invalida = (erros: string[]) => new ErroDominio(erros.join(" "), 400, "OCORRENCIA_INVALIDA");
 
 // ---------- Resposta ----------
+// Hora local sem fuso: o banco devolve "AAAA-MM-DD HH:MM:SS" e "HH:MM:SS"; a tela e a auditoria usam "AAAA-MM-DDTHH:MM" e "HH:MM".
+const dataHoraCurta = (v: string | null) => (v ? v.replace(" ", "T").slice(0, 16) : null);
+const horaCurta = (v: string | null) => (v ? v.slice(0, 5) : null);
+
 function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chaves: ChavesDadosPessoais | null): O.OcorrenciaGravada {
   return {
     id: l.id,
@@ -65,6 +69,11 @@ function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chave
     comunicado: l.comunicado,
     motivo: l.motivo,
     observacao: l.observacao,
+    avisoEm: dataHoraCurta(l.avisoEm),
+    avisoCanal: l.avisoCanal as O.Aviso.Canal | null,
+    entradaPrevista: horaCurta(l.entradaPrevista),
+    excecaoGrave: l.excecaoGrave,
+    excecaoJustificativa: l.excecaoJustificativa,
     temDadosMedicos: !!l.dadosMedicosCifrados,
     ...(chaves
       ? { dadosMedicos: l.dadosMedicosCifrados ? (JSON.parse(decifrar(chaves, l.dadosMedicosCifrados, CTX_MEDICO)) as O.DadosMedicos) : null }
@@ -119,10 +128,21 @@ function dadosMedicos(envio: O.OcorrenciaEnvio, antes: repo.LinhaOcorrencia | nu
   return O.dadosMedicosVazios(envio.dadosMedicos) ? null : cifrar(chaves(), JSON.stringify(envio.dadosMedicos), CTX_MEDICO);
 }
 
-// Na auditoria, só o que identifica a ocorrência e a decisão; nada de dado médico, motivo ou observação.
+// Na auditoria, só o que identifica a ocorrência e a decisão; nada de dado médico, motivo, observação ou justificativa da exceção.
 type Auditavel = Pick<
   repo.LinhaOcorrencia,
-  "colaboradorId" | "tipo" | "data" | "dias" | "situacao" | "comunicado" | "matrizSubcategoriaId" | "dadosMedicosCifrados"
+  | "colaboradorId"
+  | "tipo"
+  | "data"
+  | "dias"
+  | "situacao"
+  | "comunicado"
+  | "matrizSubcategoriaId"
+  | "dadosMedicosCifrados"
+  | "avisoEm"
+  | "avisoCanal"
+  | "entradaPrevista"
+  | "excecaoGrave"
 >;
 const auditado = (o: Auditavel) => ({
   colaboradorId: o.colaboradorId,
@@ -132,7 +152,12 @@ const auditado = (o: Auditavel) => ({
   situacao: o.situacao,
   comunicado: o.comunicado,
   matrizSubcategoriaId: o.matrizSubcategoriaId,
-  temDadosMedicos: !!o.dadosMedicosCifrados
+  temDadosMedicos: !!o.dadosMedicosCifrados,
+  // No mesmo formato dos dois lados (banco × envio): editar só o motivo não vira "mudou a hora do aviso".
+  avisoEm: dataHoraCurta(o.avisoEm),
+  avisoCanal: o.avisoCanal,
+  entradaPrevista: horaCurta(o.entradaPrevista),
+  excecaoGrave: o.excecaoGrave
 });
 
 async function anotarSituacao(tx: TransacaoBanco, empresaId: string, id: string, ordem: number, de: string | null, para: string, perfil: PerfilSessao) {
@@ -178,6 +203,18 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       { tipo: envio.tipo, dias: envio.dias, situacao: envio.situacao, motivo: envio.motivo, comDadosMedicos: !!cifrados },
       { historico: passou, situacaoAtual: antes?.situacao ?? null, ...exige }
     );
+    // 09a: aviso de ausência só na falta; a justificativa só fica com a exceção marcada. Tela de antes (sem os campos do aviso) mantém
+    // o que está gravado, como o dado médico.
+    const veioAviso = envio.excecaoGrave !== undefined;
+    const excecao = veioAviso ? envio.excecaoGrave! : (antes?.excecaoGrave ?? false);
+    const aviso = {
+      avisoEm: veioAviso ? (envio.avisoEm ?? null) : dataHoraCurta(antes?.avisoEm ?? null),
+      avisoCanal: veioAviso ? (envio.avisoCanal ?? null) : (antes?.avisoCanal ?? null),
+      entradaPrevista: veioAviso ? (envio.entradaPrevista ?? null) : horaCurta(antes?.entradaPrevista ?? null),
+      excecaoGrave: excecao,
+      excecaoJustificativa: !excecao ? null : veioAviso ? (envio.excecaoJustificativa ?? null) : (antes?.excecaoJustificativa ?? null)
+    };
+    erros.push(...O.Aviso.errosDoAviso({ tipo: envio.tipo, comunicado: envio.comunicado, ...aviso }));
     if (erros.length) throw invalida(erros);
     const campos: repo.CamposOcorrencia = {
       colaboradorId: envio.colaboradorId,
@@ -195,6 +232,7 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
       motivo: envio.motivo,
       observacao: envio.observacao,
       dadosMedicosCifrados: cifrados,
+      ...aviso,
       atualizadoPor: perfil.usuarioId
     };
     const novoId = id ?? randomUUID();

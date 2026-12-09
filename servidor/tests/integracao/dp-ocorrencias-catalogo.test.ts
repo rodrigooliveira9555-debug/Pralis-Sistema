@@ -126,6 +126,26 @@ describe("catálogo de ocorrências no servidor", () => {
     ).rejects.toThrow(/ocorrencia_catalogo_grupo_e_check/);
   });
 
+  it("08d (0054): férias, afastamento, retorno, licença, falta legal e reconhecimento só no grupo E", async () => {
+    const e = (tipo: O.CatalogoLinhaEnvio["tipo"], nivel: O.CatalogoLinhaEnvio["nivel"]) =>
+      linha({ tipo, grupo: "E", nivel, categoriaId: "cat-e", categoriaNome: "Registros", subcategoriaId: `s-${tipo}`, subcategoriaNome: tipo });
+    for (const tipo of ["ferias", "afastamento", "retorno_afastamento", "licenca", "falta_legal"] as const) {
+      expect((await pedir(dp, "POST", BASE, e(tipo, "registro"))).status).toBe(201);
+    }
+    expect((await pedir(dp, "POST", BASE, e("reconhecimento", "positiva"))).status).toBe(201);
+    expect(codigo(await pedir(dp, "POST", BASE, linha({ tipo: "ferias", nivel: null, subcategoriaId: "s-fa" })))).toEqual([
+      400,
+      "CATALOGO_INVALIDO"
+    ]);
+    await expect(
+      pool.query(
+        `INSERT INTO ocorrencia_catalogo (empresa_id, id, tipo, grupo, nivel, categoria_id, categoria_nome, criado_por, atualizado_por)
+         VALUES ($1, 'x-ferias-a', 'ferias', 'A', NULL, 'c', 'C', 'x', 'x')`,
+        [empresaId]
+      )
+    ).rejects.toThrow(/ocorrencia_catalogo_so_grupo_e_check/);
+  });
+
   it("outra empresa não vê nem mexe", async () => {
     const r = await pedir(outraEmpresa, "GET", BASE);
     expect(r.corpo.data.linhas).toEqual([]);
