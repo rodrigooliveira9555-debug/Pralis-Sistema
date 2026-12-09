@@ -78,7 +78,9 @@ export function criarControle(p: PecasDaArea) {
           lista.splice(lista.indexOf(lugar), 1);
           L.transferencias().push(registro);
           if (!gravar()) {
+            // A tela volta a desenhar a árvore restaurada (o antigo seguia com os objetos de antes da falha).
             L.restaurar(antes, historicoAntes);
+            redesenhar();
             return false;
           }
           abrirNo(destino.node.id);
