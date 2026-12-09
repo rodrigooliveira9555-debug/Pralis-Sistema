@@ -66,6 +66,18 @@ try {
 
   await abrirCaixa();
   const linhas = await painel();
+  // A lista do painel rola (de 25/11 a 09/12 uma regra com overflow:hidden travou a rolagem e os quadrados, no fim, ficaram inalcançáveis).
+  const caixa = (await p.locator('.people-toolbar-options:not([hidden]) .people-options-inner').boundingBox());
+  await p.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  await p.mouse.wheel(0, 3000);
+  await p.waitForTimeout(300);
+  const rolagem = await p.evaluate(() => {
+    const inner = [...document.querySelectorAll('.people-options-inner')].find((i) => i.offsetParent);
+    const ultimo = inner.querySelector('[data-choice-key="launch-fch"]').getBoundingClientRect(), r = inner.getBoundingClientRect();
+    return { topo: inner.scrollTop, cabe: inner.scrollHeight > inner.clientHeight, fimVisivel: ultimo.bottom <= r.bottom + 1 && ultimo.top >= r.top - 1 };
+  });
+  ok(rolagem.cabe && rolagem.topo > 0, `a lista do painel rola com a rodinha (${rolagem.topo})`);
+  ok(rolagem.fimVisivel, 'rolando até o fim, o último quadrado fica à vista');
   ok(linhas.length === Object.keys(ESPERADO).length, 'dez quadrados no painel: ' + linhas.map((l) => l.code).join(','));
   for (const l of linhas) {
     const [code, label, cor] = ESPERADO[l.key] || [];
