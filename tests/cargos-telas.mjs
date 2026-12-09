@@ -116,6 +116,44 @@ try {
   const ref = (await ler(REFERENCIA))['0'];
   ok(ref?.deleted === true && ref?.data?.categoria === 'Categoria Teste', 'editar o inativo grava e continua inativo');
 
+  // Busca e filtro de categoria (o site leva a barra para o cabeçalho: digitação e escolha pelo próprio campo).
+  const campo = (rotulo, valor) => s.evaluate(([r, v]) => {
+    const e = document.querySelector('[aria-label="' + r + '"]');
+    e.value = v;
+    e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  }, [rotulo, valor]);
+  const visiveis = () => s.locator('#jobs-list .job-item .c-nome-texto').allInnerTexts();
+  await s.evaluate(() => showJobs());
+  await campo('Buscar cargo ou CBO', 'barista');
+  ok((await visiveis()).join('|') === 'Barista', 'busca acha pelo nome');
+  await campo('Buscar cargo ou CBO', 'nada disso');
+  ok((await s.locator('#jobs-list').innerText()).includes('Nenhum cargo encontrado.'), 'busca sem achado avisa');
+  await campo('Buscar cargo ou CBO', '');
+  await campo('Filtrar por categoria', 'Café');
+  ok((await visiveis()).join('|') === 'Barista', 'filtro de categoria');
+  await campo('Filtrar por categoria', '');
+
+  // Enter na linha abre o cadastro do cargo; Cancelar volta para a lista.
+  await linha('local:1').focus();
+  await s.keyboard.press('Enter');
+  await s.locator('#job-edit').waitFor({ state: 'visible' });
+  ok((await s.locator('#job-name').inputValue()) === 'Barista', 'Enter abre o cadastro do cargo');
+  await s.evaluate(() => document.getElementById('job-cancel').click());
+  await tela.waitFor({ state: 'visible' });
+
+  // Reabrir não duplica a barra, o botão das colunas nem as linhas.
+  const contar = () => s.evaluate(() => [
+    document.querySelectorAll('[aria-label="Buscar cargo ou CBO"]').length,
+    document.querySelectorAll('#jobs-add').length,
+    document.querySelectorAll('#jobs-list .compras-linha-cabecalho').length,
+    document.querySelectorAll('.compras-colunas-geral').length,
+    document.querySelectorAll('#jobs-list .job-item').length,
+    document.querySelectorAll('#job-confirm').length,
+  ]);
+  const antes = await contar();
+  await s.evaluate(() => { showJobs(); showJobs(); });
+  ok(JSON.stringify(await contar()) === JSON.stringify(antes), 'reabrir não duplica: ' + JSON.stringify(antes));
+
   // Responsivo: sem rolagem para o lado.
   await tela.waitFor({ state: 'visible' });
   for (const largura of [390, 768, 1024, 1440]) {
