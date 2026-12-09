@@ -229,13 +229,14 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
     };
     erros.push(...O.Aviso.errosDoAviso({ tipo: envio.tipo, comunicado: envio.comunicado, ...aviso }));
     // 09b: atestado pendente. Tela de antes (sem os campos) mantém o gravado.
-    const veioAtestado = envio.atestadoCienciaEm !== undefined;
+    // Tela de antes trocando a falta por outro tipo: o atestado sai junto (como a tela nova faz), em vez de travar o salvar.
+    const veioAtestado = envio.atestadoCienciaEm !== undefined || !O.Aviso.temAviso(envio.tipo);
     const atestado = {
       atestadoCienciaEm: veioAtestado ? (envio.atestadoCienciaEm ?? null) : dataHoraCurta(antes?.atestadoCienciaEm ?? null),
       atestadoCienciaCanal: veioAtestado ? (envio.atestadoCienciaCanal ?? null) : (antes?.atestadoCienciaCanal ?? null),
       atestadoEntregueEm: veioAtestado ? (envio.atestadoEntregueEm ?? null) : dataHoraCurta(antes?.atestadoEntregueEm ?? null)
     };
-    erros.push(...O.Aviso.errosDoAtestado({ tipo: envio.tipo, ...atestado }));
+    erros.push(...O.Aviso.errosDoAtestado({ tipo: envio.tipo, data: envio.data, ...atestado }));
     if (erros.length) throw invalida(erros);
     // O prazo é do servidor: o da ciência já gravada continua; ciência nova ou mudada → parâmetro vigente no dia da ciência.
     const ciencia = atestado.atestadoCienciaEm;

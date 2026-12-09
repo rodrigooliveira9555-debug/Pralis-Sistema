@@ -524,6 +524,12 @@ describe("atestado pendente na falta (0058)", () => {
     );
     expect(rows[0]!.depois).toMatchObject({ atestadoCienciaCanal: "whatsapp", atestadoPrazoEm: "2026-07-15T09:15" });
     expect(rows.some((l) => l.depois["atestadoPrazoEm"] === "2026-07-15T08:00")).toBe(true);
+    // Tela de antes trocando a falta por advertência: o atestado sai junto (não trava o salvar).
+    const outra = await pedir(dpSemSaude, "POST", BASE, ocorrencia({ data: "2026-07-19", atestadoCienciaEm: "2026-07-19T09:00", atestadoCienciaCanal: "outro" }));
+    const idOutra = outra.corpo.data.id!;
+    const virou = await pedir(dpSemSaude, "PUT", `${BASE}/${idOutra}`, medida({ data: "2026-07-19", versao: 1 }));
+    expect(virou.status).toBe(200);
+    expect(achar(virou, idOutra)).toMatchObject({ atestadoCienciaEm: null, atestadoPrazoEm: null });
     // Tirar a pendência apaga ciência, prazo e entrega juntos.
     const sem = await pedir(dpSemSaude, "PUT", `${BASE}/${id}`, ocorrencia({ data: "2026-07-13", atestadoCienciaEm: null, atestadoCienciaCanal: null, atestadoEntregueEm: null, versao: 4 }));
     expect(achar(sem, id)).toMatchObject({ atestadoCienciaEm: null, atestadoCienciaCanal: null, atestadoPrazoEm: null, atestadoEntregueEm: null });
@@ -537,6 +543,7 @@ describe("atestado pendente na falta (0058)", () => {
     expect(await recusa({ atestadoCienciaEm: null, atestadoEntregueEm: "2026-07-17T10:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
     expect(await recusa({ ...ciencia, atestadoEntregueEm: "2026-07-17T08:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
     expect(await recusa({ ...ciencia, atestadoCienciaEm: "2026-07-17 09:00" })).toEqual([400, "VALIDATION_ERROR"]);
+    expect(await recusa({ ...ciencia, atestadoCienciaEm: "2026-07-16T09:00" })).toEqual([400, "OCORRENCIA_INVALIDA"]);
   });
 
   it("o catálogo traz o prazo dos Parâmetros do DP (padrão 48 h)", async () => {

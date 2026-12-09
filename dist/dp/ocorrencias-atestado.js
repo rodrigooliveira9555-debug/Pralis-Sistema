@@ -38,7 +38,9 @@
   function linhasDetalhe(r) {
     const a = r.atestado || {}, e = estado(r);
     if (!e) return [];
-    const linhas = [['Ciência do prazo do atestado', K().quandoTexto(a.ciencia) + ' · ' + (K().CANAL_ROTULO[a.canal] || a.canal)], ['Atestado', K().textoDoAtestado(e, a.prazo)]];
+    const linhas = [['Ciência do prazo do atestado', K().quandoTexto(a.ciencia) + ' · ' + (K().CANAL_ROTULO[a.canal] || a.canal)]];
+    // Cancelada: guarda o que foi registrado, sem dizer que a falta segue sem justificativa.
+    linhas.push(['Atestado', ativa(r) ? K().textoDoAtestado(e, a.prazo) : 'Prazo até ' + K().quandoTexto(a.prazo) + ' (ocorrência cancelada).']);
     if (a.entregue) linhas.push(['Atestado entregue em', K().quandoTexto(a.entregue)]);
     return linhas;
   }
@@ -83,7 +85,7 @@
       if (!!eDia.iso() !== !!eHora.value) e.push('Informe a data e a hora da entrega do atestado (as duas juntas).');
       const v = valor();
       if (!v.ciencia && !canal.value) e.push('Informe quando a pessoa foi avisada do prazo do atestado e por onde.');
-      if (K()) e.push(...K().errosDoAtestado({ tipo: tipoDe(o.tipo()), atestadoCienciaEm: v.ciencia || null, atestadoCienciaCanal: v.canal || null, atestadoEntregueEm: v.entregue || null }));
+      if (K()) e.push(...K().errosDoAtestado({ tipo: tipoDe(o.tipo()), data: o.data() || undefined, atestadoCienciaEm: v.ciencia || null, atestadoCienciaCanal: v.canal || null, atestadoEntregueEm: v.entregue || null }));
       return [...new Set(e)];
     }
     function pintar() {
@@ -93,7 +95,12 @@
       nota.replaceChildren();
       const prazo = sim ? prazoAtual() : '';
       const e = prazo && K() ? K().situacaoDoAtestado({ atestadoPrazoEm: prazo, atestadoEntregueEm: valor().entregue || null }, agora()) : null;
-      zapBox.hidden = !(e === 'pendente' || e === 'vencido') || !o.data();
+      // O lembrete só sai com o prazo já gravado (o da prévia pode mudar ao salvar, com o parâmetro do dia da ciência).
+      zapBox.hidden = !(e === 'pendente' || e === 'vencido') || !o.data() || prazo !== gravado.prazo;
+      if (!sim && gravado.ciencia) {
+        const b = el('div', 'people-alert'); b.textContent = 'Ao salvar, o atestado pendente registrado nesta ocorrência será apagado.';
+        nota.append(b); nota.hidden = false; return;
+      }
       if (!e) { nota.hidden = true; return; }
       const b = el('div', 'people-alert');
       b.textContent = K().textoDoAtestado(e, prazo) + (prazo === gravado.prazo ? '' : ' Prazo de ' + horas() + ' h a partir da ciência, Parâmetros do DP.');

@@ -130,6 +130,8 @@ export const PARAMETRO_ATESTADO_PRAZO = "atestado_prazo_h";
 
 export type DadosAtestado = {
   tipo: string;
+  // Data da falta: a ciência do prazo não vem antes dela.
+  data?: string;
   atestadoCienciaEm: string | null;
   atestadoCienciaCanal: string | null;
   atestadoEntregueEm: string | null;
@@ -144,6 +146,9 @@ export function errosDoAtestado(v: DadosAtestado): string[] {
     erros.push("Informe quando a pessoa foi avisada do prazo do atestado e por onde (os dois juntos).");
   }
   if (v.atestadoCienciaEm !== null && !dataHoraValida(v.atestadoCienciaEm)) erros.push("Data e hora da ciência do prazo inválidas.");
+  else if (v.atestadoCienciaEm !== null && v.data && v.atestadoCienciaEm.slice(0, 10) < v.data) {
+    erros.push("A ciência do prazo do atestado não pode ser antes do dia da falta.");
+  }
   if (v.atestadoCienciaCanal !== null && !(CANAIS as readonly string[]).includes(v.atestadoCienciaCanal)) {
     erros.push("Canal da ciência fora da lista.");
   }

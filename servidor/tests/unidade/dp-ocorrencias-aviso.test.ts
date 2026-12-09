@@ -116,6 +116,8 @@ describe("atestado pendente", () => {
     expect(A.errosDoAtestado(at({ atestadoEntregueEm: "2026-07-14T10:00" }))).toHaveLength(1);
     expect(A.errosDoAtestado(at({ ...c, atestadoEntregueEm: "2026-07-13T09:00" }))).toHaveLength(1);
     expect(A.errosDoAtestado(at({ ...c, atestadoCienciaCanal: "email" }))).toHaveLength(1);
+    expect(A.errosDoAtestado({ ...at(c), data: "2026-07-14" })).toHaveLength(1);
+    expect(A.errosDoAtestado({ ...at(c), data: "2026-07-13" })).toEqual([]);
   });
   it("lembrete neutro, sem motivo", () => {
     expect(A.textoDoLembrete("2026-07-13", "2026-07-15T09:15")).toBe(

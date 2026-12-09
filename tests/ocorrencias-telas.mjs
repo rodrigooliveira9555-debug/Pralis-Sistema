@@ -255,12 +255,13 @@ try {
   ok(await j.getByLabel('Vai entregar atestado?', { exact: true }).isVisible() && !(await j.getByLabel('Hora da ciência', { exact: true }).isVisible()), 'na falta aparece "Vai entregar atestado?"; os campos só com Sim');
   await j.getByLabel('Vai entregar atestado?', { exact: true }).selectOption('SIM');
   const dCiencia = menosDias(HOJE, 3);
+  await j.getByLabel(/^Data da ocorrência/).fill(diaBR(dCiencia));
   await j.getByLabel(/^Ciência do prazo em/).fill(diaBR(dCiencia));
   await j.getByLabel('Hora da ciência', { exact: true }).fill('09:00');
   await j.getByLabel('Por onde foi avisada', { exact: true }).selectOption('ligacao');
   const notaAt = await j.locator('.occurrences-atestado').innerText();
   ok(/Prazo do atestado vencido em \d\d\/\d\d às 21h00 sem entrega: a falta segue sem justificativa/.test(notaAt) && /Prazo de 36 h a partir da ciência/.test(notaAt), 'ciência há 3 dias com prazo de 36 h (do servidor): vencido, só sugere ' + JSON.stringify(notaAt));
-  ok(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible(), 'pendente ou vencido: aparece o lembrete pelo WhatsApp (link wa.me)');
+  ok(!(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible()), 'antes de salvar o prazo é prévia: sem lembrete');
   await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
   await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
     throw new Error('falta com atestado não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
@@ -273,6 +274,7 @@ try {
   await linhaAt.getByRole('button', { name: 'Editar ocorrência' }).click();
   j = janela(s);
   ok((await j.getByLabel('Hora da ciência', { exact: true }).inputValue()) === '09:00', 'ao editar, a ciência gravada volta para os campos');
+  ok(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible(), 'com o prazo gravado e vencido, aparece o lembrete pelo WhatsApp (link wa.me)');
   await j.getByLabel(/^Atestado entregue em/).fill(diaBR(menosDias(HOJE, 2)));
   await j.getByLabel('Hora da entrega', { exact: true }).fill('10:00');
   ok(/Atestado entregue no prazo/.test(await j.locator('.occurrences-atestado').innerText()) && !(await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).isVisible()), 'entregue antes do prazo: no prazo, sem lembrete');
