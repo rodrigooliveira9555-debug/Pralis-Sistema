@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { cnpjValido, faltasDoEquipamento, PatrimonioDominio } from "@cicluz/shared";
 import type {
+  BemBaixa,
   BemCriacao,
   BemEdicao,
   BemResposta,
@@ -169,6 +170,25 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: BemEdica
     await conferirRegras(empresaId, id, entrada, antes);
     if (!(await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...colunas(entrada), atualizadoPor: perfil.usuarioId }))) throw alterado();
     await trocarVinculos(tx, empresaId, id, processos, utensilios);
+  }).catch(traduzirErroDoBanco);
+  return obter(perfil, id);
+}
+
+/**
+ * Baixa patrimonial (entrega 4, parte 2, 09/12/2026; antes só o site fazia): a regra é a do site (patrimonio-dominio.ts › aplicarBaixa):
+ * motivo da lista, data válida e não futura; marca Baixado, tira das escolhas da Produção e registra no histórico. Não apaga nada.
+ */
+export async function baixar(perfil: PerfilSessao, id: string, pedido: BemBaixa) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    const antes = await obterBem(empresaId, id, tx);
+    if (!antes) throw naoEncontrado();
+    const agora = new Date().toISOString();
+    const r = PatrimonioDominio.aplicarBaixa(PatrimonioDominio.bemDaApi({ ...antes.bem, processoIds: antes.processoIds, utensilioIds: antes.utensilioIds }), pedido, hojeIso(), agora);
+    if ("erro" in r) throw new ErroDominio(r.erro, 400, "BAIXA_INVALIDA");
+    const api = PatrimonioDominio.bemParaApi(r.bem);
+    if (!(await atualizarComVersao(tx, empresaId, id, pedido.versao, { ...colunas({ ...api, situacao: "baixado" }), atualizadoPor: perfil.usuarioId }))) throw alterado();
   }).catch(traduzirErroDoBanco);
   return obter(perfil, id);
 }

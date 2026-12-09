@@ -149,6 +149,26 @@ describe("patrimônio no servidor", () => {
   });
 });
 
+// Entrega 4, parte 2 (09/12/2026): a baixa patrimonial passa pelo servidor, com a regra do site.
+describe("patrimônio: baixa patrimonial no servidor", () => {
+  it("recusa motivo fora da lista e data futura ou inválida; registra a baixa, marca Baixado e guarda o histórico; versão velha é recusada", async () => {
+    const { cookie } = await sessao();
+    expect((await chamar(cookie, "POST", "/bens", bem("bem-baixa", { dados: { cor: "azul", historico: [{ em: "2026-12-01T10:00:00.000Z", campos: ["nome"] }] } }))).statusCode).toBe(201);
+    const pedir = (corpo: Record<string, unknown>) => chamar(cookie, "POST", "/bens/bem-baixa/baixa", { motivo: "descarte", data: "2026-12-01", versao: 1, ...corpo });
+    expect((await pedir({ motivo: "sumiu" })).json().title).toBe("Escolha o motivo da baixa.");
+    expect((await pedir({ data: "2026-13-01" })).json().title).toBe("Informe a data da baixa.");
+    expect((await pedir({ data: "2999-01-01" })).json().title).toBe("A data da baixa não pode ser futura.");
+    const r = await pedir({ observacao: "  quebrou  " });
+    expect(r.statusCode, r.body).toBe(200);
+    const b = r.json().data;
+    expect([b.situacao, b.versao, b.dados.ativo, b.dados.cor, b.dados.baixa.motivo, b.dados.baixa.data, b.dados.baixa.observacao]).toEqual(["baixado", 2, false, "azul", "descarte", "2026-12-01", "quebrou"]);
+    expect(b.dados.historico.map((h: { campos: string[] }) => h.campos)).toEqual([["nome"], ["baixa", "situacaoPatrimonial"]]);
+    const velha = await pedir({ versao: 1 });
+    expect([velha.statusCode, velha.json().code]).toEqual([409, "BEM_ALTERADO"]);
+    expect((await chamar(cookie, "POST", "/bens/bem-nao-existe/baixa", { motivo: "descarte", data: "2026-12-01", versao: 1 })).statusCode).toBe(404);
+  });
+});
+
 // Entrega 4, parte 1 (09/12/2026): as regras do cadastro do bem (as mesmas do site, servidor/shared/src/patrimonio-dominio.ts) no servidor.
 describe("patrimônio: regras do cadastro também no servidor", () => {
   it("recusa o que o site recusa: data inválida, valor negativo, ano de fabricação impossível, nome de máquina repetido", async () => {

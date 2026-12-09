@@ -35,6 +35,7 @@ var regras = (() => {
     CATEGORIAS_TODAS: () => CATEGORIAS_TODAS,
     CATEGORIAS_UTENSILIO: () => CATEGORIAS_UTENSILIO,
     CONSERVACAO: () => CONSERVACAO,
+    FORA_DE_DADOS: () => FORA_DE_DADOS,
     LIMITES: () => LIMITES,
     MATERIAIS: () => MATERIAIS,
     METODOS_DEPRECIACAO: () => METODOS_DEPRECIACAO,
@@ -65,7 +66,9 @@ var regras = (() => {
     UNIDADES_MEDIDA: () => UNIDADES_MEDIDA,
     UNIDADES_PESO: () => UNIDADES_PESO,
     VOLTAGENS: () => VOLTAGENS,
+    aplicarBaixa: () => aplicarBaixa,
     bemDaApi: () => bemDaApi,
+    bemParaApi: () => bemParaApi,
     camposTecnicos: () => camposTecnicos,
     chaveMaquina: () => chaveMaquina,
     ciclosDoBem: () => ciclosDoBem,
@@ -709,6 +712,41 @@ var regras = (() => {
       localId: r.localId || "",
       processoIds: [...r.processoIds ?? []],
       utensiliosIds: [...r.utensilioIds ?? []]
+    };
+  }
+  var FORA_DE_DADOS = ["id", "numeroPatrimonio", "nome", "categoria", "situacaoPatrimonial", "localId", "processoIds", "utensiliosIds", "versaoServidor", "pendenciasFicha"];
+  var SITUACOES_API = ["ativo", "inativo", "manutencao", "estoque", "emprestado", "baixado"];
+  function bemParaApi(b) {
+    const dados = {};
+    for (const [k, v] of Object.entries(b)) if (!FORA_DE_DADOS.includes(k) && v !== void 0) dados[k] = v;
+    const situacao = SITUACOES_API.includes(String(b.situacaoPatrimonial)) ? String(b.situacaoPatrimonial) : b.ativo === false ? "inativo" : "ativo";
+    const lista2 = (v) => Array.isArray(v) ? v.map(String) : [];
+    return {
+      numero: txt(b.numeroPatrimonio) || null,
+      nome: txt(b.nome) || "SEM NOME",
+      categoria: txt(b.categoria) || null,
+      situacao,
+      localId: txt(b["localId"]) || null,
+      processoIds: lista2(b["processoIds"]),
+      utensilioIds: lista2(b.utensiliosIds),
+      dados
+    };
+  }
+  function aplicarBaixa(b, pedido, hojeIso, agoraIso) {
+    if (!MOTIVOS_BAIXA.some(([k]) => k === pedido.motivo)) return { erro: "Escolha o motivo da baixa." };
+    if (!dataValida(pedido.data)) return { erro: "Informe a data da baixa." };
+    const data = String(pedido.data);
+    if (data > hojeIso) return { erro: "A data da baixa não pode ser futura." };
+    const historico = Array.isArray(b["historico"]) ? b["historico"] : [];
+    return {
+      bem: {
+        ...b,
+        baixa: { motivo: pedido.motivo, data, observacao: txt(pedido.observacao), registradaEm: agoraIso },
+        situacaoPatrimonial: "baixado",
+        ativo: false,
+        historico: [...historico, { em: agoraIso, campos: ["baixa", "situacaoPatrimonial"] }].slice(-100),
+        atualizadoEm: agoraIso
+      }
     };
   }
   var chaveMaquina = (v) => txt(v).replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
