@@ -93,6 +93,12 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - `prepararBem`, `problemasDoBem`/`validarBem`, `maquinaRepetida`, `proximaData` e `situacaoManutencao` saíram de `servico.js` e `dominio.js`, que agora chamam a regra única;
     - o servidor confere o bem ao criar e ao editar (as regras de forma e o nome da máquina único). Ao editar, só recusa problema **novo**: compara a lista de antes e a de depois, para o Organograma, o VND e o utensílio continuarem gravando bens antigos incompletos;
     - o bloco 1 obrigatório (grupo, tipo, plaqueta, descrição, conservação, situação) continua conferido só pelo formulário; vai para o servidor com o formulário React (parte 3).
+  - **Parte 1 publicada em 09/12/2026 (PR #266).**
+  - **Parte 2 feita (09/12/2026, ramo `feat/react-patrimonios-lista`):**
+    - tela `/novo/patrimonios`: lista (busca, categoria, situação, inativos e baixados, menu Colunas guardado no aparelho, avisos de manutenção e da Ficha, foto do aparelho), ficha (texto em `servidor/shared/src/patrimonio-ficha.ts`), imprimir, etiqueta com QR (o gerador virou `servidor/shared/src/qr.ts`; `dist/qr.js` passou a ser gerado), baixa e link de cadastro (simulação de teste, como antes);
+    - baixa no servidor: `POST /api/patrimonio/bens/:id/baixa` com a regra única (`aplicarBaixa`);
+    - Novo, Editar e Visualizar abrem o formulário do site por `?patrimonio-form=<id|novo|previa>&volta=...`; ao fechar, o site espera a fila mandar o bem e volta para a tela nova;
+    - saíram a lista antiga (`producao/telas-patrimonio.js`), a baixa do `servico.js` e os estilos da lista, da ficha e da etiqueta.
   - Inventário completo da tela antiga levantado em 09/12/2026 (lista, ficha, 7 blocos do formulário, regras, quem mais lê e grava os bens).
   - Achado: o histórico de manutenção grava `documentoId`, mas a limpeza do bem só guarda `documento`; o documento escolhido numa manutenção se perde ao salvar. Corrigir na parte 4.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.
