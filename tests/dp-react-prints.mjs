@@ -53,6 +53,22 @@ const guiaCompleta = { ...dadosExame, empresa: { nome: 'Comercial tudinupao LTDA
 const PRESTADORES = { version: 1, seeded: true, providers: [{ id: 'pr1', name: 'AcessaMed+ Trabalho', service: 'Medicina do Trabalho', phone: '(32) 3031-6269', mobile: '(32) 99813-4294', site: 'www.acessamedmais.com.br',
   hours: 'Horário de atendimento: de segunda a sexta-feira, das 7h às 19h.', notes: 'Pagamento: boleto bancário.', active: true, createdAt: agora, history: [],
   addresses: [{ id: 'en1', label: 'Centro', street: 'Av. Getúlio Vargas, 209 e 245', city: 'Juiz de Fora — MG', legacyKey: 'CENTRO', active: true }, { id: 'en2', label: 'Benfica', street: 'R. Martins Barbosa, 175', city: 'Juiz de Fora — MG', legacyKey: 'BENFICA', active: true }] }] };
+// Áreas, setores e subsetores (a mesma árvore que dist/org-units.js semeia com ids sorteados): aqui com ids fixos, para o HTML dos
+// prints não mudar de uma rodada para a outra.
+const ARVORE = (() => {
+  const PDF = [['Gestão', '#7c3aed', [['Direção Geral'], ['Gerência Geral']]], ['Comercial', '#a16207', [['Compras'], ['Marketing']]],
+    ['Operação de Loja', '#2563eb', [['Caixa', ['Principal', 'Secundário']], ['Atendimento', ['Copa', 'Mesa']], ['Reposição'], ['Limpeza']]],
+    ['Operação de Produção', '#c2410c', [['Panificação'], ['Confeitaria']]], ['Gestão de Pessoas', '#b91c1c', [['RH'], ['Departamento Pessoal']]]];
+  let n = 0;
+  const no = (name, color, filhos = []) => ({ id: 'o' + ++n, identityMode: 'text', sigla: Array.from(name.replace(/[^\p{L}\p{N}]/gu, '')).slice(0, 3).join(''), name, color, children: filhos });
+  return PDF.map(([a, cor, setores]) => { const area = no(a, cor); area.children = setores.map(([s, subs]) => { const setor = no(s, cor); setor.children = (subs || []).map((x) => no(x, cor)); return setor; }); return area; });
+})();
+const LOJA = 'location:' + ARVORE.find((a) => a.name === 'Operação de Loja').id;
+// Ficha de Cargos: o Faxineiro vinculado à Operação de Loja, sem ficha e com uma entrega. O site acrescenta sozinho o Operador de Caixa
+// com a ficha de referência (seedCashier), na mesma área.
+const FICHAS = { areas: [{ id: 'profile:pa1', name: 'Área do teste' }], cards: {},
+  roles: [{ id: 'rf1', areaId: LOJA, areaName: 'Operação de Loja', sourceId: 'ref:0', jobName: 'Faxineiro', cbo: '5143-20', mission: 'Manter a loja limpa e organizada', autonomy: 'Pede material ao gerente', required: ['q1', 'q2'] }],
+  requirements: [{ id: 'q1', areaId: LOJA, group: 'individual', text: 'Limpar a área de vendas' }, { id: 'q2', areaId: LOJA, group: 'behavior', text: 'Capacidade de ouvir' }] };
 const EXAMES_CARGO = { cargos: [{ cargoChave: 'ref:0', periodicidadeMeses: 12, complementares: ['Audiometria', 'Hemograma'], observacao: 'Conforme o PCMSO', versao: 1 }], avisoDias: 30 };
 
 function api() {
@@ -145,6 +161,28 @@ const ESTADOS = [
     { nome: 'relatorio-realizados', clicar: ['Exames realizados'] },
     { nome: 'relatorio-fechado', clicar: ['Exames realizados'] },
   ].map((e) => ({ view: 'exams-report-view', abrir: 'showExamsReport', pronto: '#exams-report-view .exams-alerts', ...e })),
+  // Ficha de Cargos: a área escolhida, a ordem e o filtro da Matriz e a busca ficam de uma abertura para a outra (como no antigo), por
+  // isso a ordem importa: o quadro vazio primeiro e a busca aberta por último.
+  ...[
+    { nome: 'fichas-vazio' },
+    { nome: 'fichas-quadro', escolher: ['Área do quadro', 'Operação de Loja'] },
+    { nome: 'fichas-nova-area', clicar: ['+ Nova área'], janela: true },
+    { nome: 'fichas-vincular', clicar: ['+ Vincular cargo'], janela: true },
+    { nome: 'fichas-exigencia', clicar: ['+ Adicionar exigência'], janela: true },
+    { nome: 'fichas-editar-exigencia', clicar: ['Limpar a área de vendas'], janela: true },
+    { nome: 'fichas-perfil', clicar: ['Operador de Caixa'] },
+    { nome: 'fichas-perfil-editar', clicar: ['Operador de Caixa', 'Editar identificação e função'], janela: true },
+    { nome: 'fichas-ficha-editar', clicar: ['Operador de Caixa', 'Editar ficha do cargo'], janela: true },
+    { nome: 'fichas-selecionar', clicar: ['Operador de Caixa', '+ Selecionar exigências'], janela: true },
+    { nome: 'fichas-duplicar', clicar: ['Operador de Caixa', 'Duplicar como novo modelo'], janela: true },
+    { nome: 'fichas-sem-ficha', clicar: ['Faxineiro'] },
+    { nome: 'fichas-preencher', clicar: ['Faxineiro', 'Preencher ficha do cargo'], janela: true },
+    { nome: 'fichas-matriz', clicar: ['Matriz de Exigências'] },
+    { nome: 'fichas-ranking', clicar: ['Matriz de Exigências', 'Ranking'] },
+    { nome: 'fichas-matriz-ordenada', clicar: ['Matriz de Exigências', 'Ordenar cargos por exigência'] },
+    { nome: 'fichas-matriz-area', clicar: ['Matriz de Exigências', 'Ordem por área', 'Operação de Loja'] },
+    { nome: 'fichas-busca', clicar: ['Buscar exigência'] },
+  ].map((e) => ({ view: 'job-profiles-view', abrir: 'showJobProfiles', pronto: '#job-profiles-view .profiles-controls', ...e })),
 ];
 // Postos do Quadro de Lotação (o contrato de GET /api/dp/postos, como em tests/quadro-lotacao-telas.mjs).
 const LUGAR = (id, paiId, nivel, ordem, nome) => ({ id, paiId, nivel, ordem, nome, sigla: null, cor: null });
@@ -166,7 +204,14 @@ async function fotografar(pasta) {
         // Altura grande: o site rola por dentro do <main>, então a "página inteira" é a janela; 3200px cabe a tela toda em 390px.
         // Movimento reduzido: para o brilho animado da busca (marca-luz.js), que mudaria a cada print.
         const ctx = await navegador.newContext({ viewport: { width: largura, height: ALTURA }, deviceScaleFactor: 1, timezoneId: 'America/Sao_Paulo', locale: 'pt-BR', reducedMotion: 'reduce' });
-        await ctx.addInitScript(([s, t, p]) => { sessionStorage.setItem('cicluz-sync-aba', s); localStorage.setItem('cicluz-tema', t); localStorage.setItem('cicluz-prestadores-v1', p); }, [JSON.stringify(SESSAO_LOCAL), tema, JSON.stringify(PRESTADORES)]);
+        await ctx.addInitScript(([s, t, p, o, f]) => {
+          sessionStorage.setItem('cicluz-sync-aba', s); localStorage.setItem('cicluz-tema', t); localStorage.setItem('cicluz-prestadores-v1', p);
+          // Só na primeira carga: a semente da Ficha de Cargos grava por cima, e cada contexto novo começa daqui.
+          if (!localStorage.getItem('cicluz-org-seed-v1')) {
+            localStorage.setItem('cicluz-location-tree-v1', o); localStorage.setItem('cicluz-org-seed-v1', JSON.stringify({ at: '2026-12-01T10:00:00Z', source: 'prints', added: 0 }));
+            localStorage.setItem('cicluz-job-profiles-v1', f);
+          }
+        }, [JSON.stringify(SESSAO_LOCAL), tema, JSON.stringify(PRESTADORES), JSON.stringify({ tree: ARVORE, history: [] }), JSON.stringify(FICHAS)]);
         const s = await ctx.newPage();
         await s.clock.setFixedTime(new Date('2026-12-08T13:00:00-03:00'));
         s.on('pageerror', (e) => erros.push(`${tema} ${largura}: ${e.message}`));
@@ -181,7 +226,7 @@ async function fotografar(pasta) {
         await s.goto(site.url, { waitUntil: 'load' });
         await s.waitForFunction(() => window.CicluzPeople && window.showAdmission && window.showDismissal && window.CicluzPeople.get().people.some((x) => x.name === 'Eva Teste'));
         await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 7 && window.showTrial);
-        for (const e of ESTADOS) {
+        for (const e of ESTADOS.filter((x) => !process.env.SO_ESTADOS || process.env.SO_ESTADOS.split('|').some((p) => x.nome.startsWith(p)))) {
           await s.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
           await s.evaluate(({ abrir, pessoa }) => {
             if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click();
@@ -190,6 +235,13 @@ async function fotografar(pasta) {
           }, e);
           await s.waitForFunction(({ view: v, pronto }) => document.getElementById(v)?.classList.contains('show') &&
             (pronto ? !!document.querySelector(pronto)?.textContent : !document.querySelector('#' + v + ' [role=status]').textContent), e);
+          // escolher: [rótulo do select, texto da opção], como o operador escolhe (change que sobe).
+          if (e.escolher) await s.evaluate(({ v, escolher: [rotulo, texto] }) => {
+            const sel = document.querySelector('#' + v + ' select[aria-label="' + rotulo + '"]');
+            const o = sel && [...sel.options].find((x) => x.text === texto);
+            if (!o) throw new Error('opção não achada: ' + rotulo + ' / ' + texto);
+            sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true }));
+          }, { v: e.view, escolher: e.escolher });
           for (const rotulo of e.clicar || []) {
             await s.evaluate(({ v, rotulo }) => {
               const b = [...document.querySelectorAll('#' + v + ' button')].find((x) => x.getAttribute('aria-label') === rotulo || x.textContent.trim() === rotulo || x.querySelector('small')?.textContent === rotulo);
