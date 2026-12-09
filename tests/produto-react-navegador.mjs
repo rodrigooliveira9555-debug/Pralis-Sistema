@@ -58,12 +58,11 @@ async function novoProduto(p) {
   await p.getByRole('link', { name: 'Novo produto', exact: true }).click();
   await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
 }
-/** Como se compra em perguntas: em embalagem → qual → dentro vem unidades → quantas. */
+/** Como se compra encadeado (09/12/2026): UN/CX → dentro: UN → quantos. */
 async function compraEmCaixa(p, qtd) {
-  await p.getByRole('radio', { name: /^Em embalagem/ }).click();
-  await campo(p, 'Qual embalagem?').selectOption('CX');
-  await p.getByRole('radio', { name: 'Unidades', exact: true }).click();
-  await campo(p, 'Quantas unidades vêm em 1 caixa?').fill(String(qtd));
+  await campo(p, 'Como este produto é comprado?').selectOption('UN/CX');
+  await p.getByLabel(/^Dentro da UN\/CX de .* tem\?$/).selectOption('UN');
+  await campo(p, 'Quantos UN em 1 UN/CX?').fill(String(qtd));
 }
 const campo = (p, rotulo) => p.getByLabel(rotulo, { exact: true });
 const etapa = (p, n) => p.locator('.etapas .etapa-botao').nth(n - 1).click();
@@ -113,18 +112,24 @@ const SEMENTE = await sementeComOutrosIds();
   await campo(p, 'Marca').click();
   ok(await campo(p, 'Nome do produto *').inputValue() === 'Biscoito Integral', 'Nome: a unidade por extenso no fim sai ao sair do campo (gramas)');
   await compraEmCaixa(p, 12);
-  await campo(p, 'Cada unidade tem quanto?').fill('200');
+  await p.getByLabel(/^Dentro da UN de .* tem\?$/).selectOption('KG');
+  await campo(p, 'Quantos KG em 1 UN?').fill('0,200');
+  await campo(p, 'Conteúdo da venda').fill('200');
   await campo(p, 'Em quê? *').selectOption('G');
+  ok((await campo(p, 'Referência de venda (automática)').inputValue()) === 'BISCOITO INTEGRAL 200 G', 'Referência de venda: nome + conteúdo, sem a marca (MARCA TESTE não entra)');
   await campo(p, 'Vai para balança? *').selectOption('sim');
   await campo(p, 'Validade na balança (dias) *').fill('15');
   ok((await campo(p, 'Descrição (automática)').inputValue()) === 'BISCOITO INTEGRAL 200 G', 'Descrição gerada: nome + gramatura + medida');
-  await p.getByRole('switch', { name: 'Peso variável? (o peso real entra na conferência do recebimento)' }).click();
-  ok((await campo(p, 'Como fica no pedido de compra').inputValue()) === 'Compra-se caixa de BISCOITO INTEGRAL com 12 unidades de aproximadamente 200 G (total aproximado de 2,4 KG)', 'Como se compra em perguntas, com a frase e o total da caixa no fim');
+  await p.getByRole('radio', { name: /^Aproximados/ }).click();
+  const refs = p.getByRole('group', { name: 'Referências de compra' });
+  ok((await refs.innerText()).includes('UN/CX DE BISCOITO INTEGRAL C/ 12 UN C/ APROXIMADAMENTE 0,200 KG') && (await refs.innerText()).includes('1 UN/CX = 12 UN no estoque'), 'Referências de compra montadas em cadeia, com o fator para o estoque');
+  ok(await refs.getByRole('checkbox').first().isChecked() && await refs.getByRole('radio').first().isChecked(), 'A forma escolhida no começo já vem marcada como referência principal');
+  ok((await campo(p, 'Usado para').inputValue()) === 'venda', 'Para que serve: o produto novo começa em Venda (o mesmo de antes, num select só)');
   // 08/12/2026: o que o cadastro básico já diz não se digita de novo (Conversões, Tipo e Transformação saíram).
   ok(!(await p.getByRole('button', { name: '+ Adicionar conversão' }).count()), 'Conversões de unidade saíram: a embalagem do Como se compra já diz quanto vem nela');
   await etapa(p, 2);
   ok(!(await p.getByText('Precisão', { exact: true }).count()) && !(await p.getByText('Produto receituário').count()), 'Transformação saiu: o peso vem de "Cada unidade tem quanto?"');
-  ok(!(await p.getByLabel('Tipo', { exact: true }).count()), 'Tipo revenda/transformação saiu: vale "O que é este produto?"');
+  ok(!(await p.getByLabel('Tipo', { exact: true }).count()) && !(await p.getByRole('switch', { name: 'Vendido na loja?' }).count()), 'Tipo e as chaves Vendido/Insumo saíram da etapa 2: vale "Para que serve" na etapa 1');
   ok(!(await p.getByText('FAB. PRÓPRIA PROD FINAL').count()), 'Os grupos de fabricação não aparecem: o fabricado nasce na Ficha');
   await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
   ok((await p.getByRole('button', { name: 'Grupo de mercadorias', exact: true }).textContent()).includes('MERCEARIA'), 'Campo de grupo mostra o que foi escolhido na árvore');
@@ -181,12 +186,13 @@ const SEMENTE = await sementeComOutrosIds();
     descricao: 'BISCOITO INTEGRAL 200 G', codigoBarras: '7899999000011', marca: 'MARCA TESTE', nome: 'BISCOITO INTEGRAL', tipo: 'revenda', custo: '24.00', precoVenda: '3.00', calculoAutomatico: true, liberadoCompra: true, status: 'ativo'
   };
   for (const [k, v] of Object.entries(esperado)) ok(g[k] === v, 'Persistiu ' + k + ' (' + JSON.stringify(g[k]) + ')');
-  const esperadoDados = { quantidadeIndividual: 200, unidadeIndividual: 'G', pesavel: true, teclaBalanca: 0, validadeBalanca: 15, embalagem: 'CX', cDe: 'C/', qtdEmbalagem: 12, medidaCompra: 'UN', compraAproximada: true, estoqueMin: 12, estoqueMax: 48, areaVenda: 'biscoitos', habilitarAjuda: true, setorEstoque: 'PRINCIPAL', areaEstoque: 'Operação de Loja' };
+  const esperadoDados = { quantidadeIndividual: 0.2, unidadeIndividual: 'KG', vendaQuantidade: 200, vendaUnidade: 'G', compraPrincipal: 'UN/CX', nomeExibicao: 'BISCOITO INTEGRAL 200 G', pesavel: true, teclaBalanca: 0, validadeBalanca: 15, embalagem: 'CX', cDe: 'C/', qtdEmbalagem: 12, medidaCompra: 'UN', compraAproximada: true, estoqueMin: 12, estoqueMax: 48, areaVenda: 'biscoitos', habilitarAjuda: true, setorEstoque: 'PRINCIPAL', areaEstoque: 'Operação de Loja' };
   for (const [k, v] of Object.entries(esperadoDados)) ok(d[k] === v, 'Persistiu ' + k + ' (' + JSON.stringify(d[k]) + ')');
   ok(Number(g.margem) === 0.5 && d.fotoUrl.startsWith('data:image/jpeg') && g.localId, 'Margem, foto (reduzida no navegador) e setor pelo id do nó');
   ok(d.fiscal.cest === '1234567' && d.fiscal.categoriaFiscal === 'BISCOITOS' && d.fiscal.cstPisCofins === '01', 'Fiscal: manuais gravados e CST puxado pelo grupo');
   ok(d.promocoes.length === 1 && d.promocoes[0].descontoFracao === 0.1 && d.promocoes[0].dias[6] === false && d.promocoes[0].agendaItemIds.length === 1, 'Promoção gravada com a ligação da Agenda');
   ok(d.conversoes === undefined && d.transformacao === undefined, 'Produto novo não grava conversão nem transformação (vêm do cadastro básico)');
+  ok(JSON.stringify(d.compraNiveis) === JSON.stringify([{ unidade: 'UN/CX', quantidade: 1 }, { unidade: 'UN', quantidade: 12 }, { unidade: 'KG', quantidade: 0.2 }]) && JSON.stringify(d.compraReferencias) === '["UN/CX"]' && d.unidade === 'UN', 'Cadeia da compra gravada (e os campos de antes pela referência principal)');
   ok(Object.values(d.precosCanal)[0] === 4, 'Preço do canal gravado');
 
   // Conversão e transformação de antes (de quando ainda se digitavam): a tela não mostra mais, e salvar o produto não as apaga.
@@ -200,8 +206,8 @@ const SEMENTE = await sementeComOutrosIds();
   // Reabrir pelo endereço e conferir que os campos voltam preenchidos.
   await p.reload({ waitUntil: 'load' });
   await p.locator('.etapas').waitFor();
-  ok((await campo(p, 'Nome do produto *').inputValue()) === 'BISCOITO INTEGRAL' && (await campo(p, 'Cada unidade tem quanto?').inputValue()) === '200' && (await campo(p, 'Em quê? *').inputValue()) === 'G', 'Reaberto: identificação');
-  ok((await campo(p, 'Vai para balança? *').inputValue()) === 'sim' && (await campo(p, 'Validade na balança (dias) *').inputValue()) === '15' && (await campo(p, 'Quantas unidades vêm em 1 caixa?').inputValue()) === '12', 'Reaberto: balança e como se compra');
+  ok((await campo(p, 'Nome do produto *').inputValue()) === 'BISCOITO INTEGRAL' && (await campo(p, 'Conteúdo da venda').inputValue()) === '200' && (await campo(p, 'Em quê? *').inputValue()) === 'G', 'Reaberto: identificação e venda');
+  ok((await campo(p, 'Vai para balança? *').inputValue()) === 'sim' && (await campo(p, 'Validade na balança (dias) *').inputValue()) === '15' && (await campo(p, 'Quantos UN em 1 UN/CX?').inputValue()) === '12' && (await campo(p, 'Quantos KG em 1 UN?').inputValue()) === '0,2', 'Reaberto: balança e como se compra');
   await etapa(p, 3);
   ok((await campo(p, 'Estoque mín.').inputValue()) === '12' && (await campo(p, 'Margem (%)').inputValue()) === '50', 'Reaberto: estoque, venda e margem');
   await etapa(p, 1);
@@ -227,7 +233,7 @@ const SEMENTE = await sementeComOutrosIds();
   ok(await p.getByText('com este código de barras neste catálogo').count() === 1, 'Aviso de EAN repetido enquanto digita');
   await campo(p, 'Código de barras').fill('');
   await campo(p, 'Nome do produto *').fill('Biscoito Integral Aveia');
-  await p.getByRole('radio', { name: /^Por unidade/ }).click();
+  await campo(p, 'Como este produto é comprado?').selectOption('UN');
   await campo(p, 'Em quê? *').selectOption('G');
   await etapa(p, 2);
   await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
@@ -240,6 +246,42 @@ const SEMENTE = await sementeComOutrosIds();
   const segundo = await p.evaluate(async (x) => (await (await fetch('/api/produtos/item/' + x, { credentials: 'same-origin' })).json()).data, decodeURIComponent(new URL(p.url()).pathname.split('/').pop()));
   ok(segundo.codigoBarras === segundo.codigoInterno && segundo.codigoInterno === '13131', 'EAN vazio recebe o código interno');
 
+  /* ---------- 2b) Compra em vários níveis: palete › caixa › pacote › quilo, duas referências e a principal (09/12/2026) ---------- */
+  await p.goto(api.url + '/novo/produtos/novo', { waitUntil: 'load' });
+  await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
+  await p.locator('.etapas').waitFor();
+  await campo(p, 'Marca').fill('Italac');
+  await campo(p, 'Nome do produto *').fill('Leite em Pó Integral');
+  await campo(p, 'Como este produto é comprado?').selectOption('UN/PLT');
+  await p.getByLabel(/^Dentro da UN\/PLT de .* tem\?$/).selectOption('UN/CX');
+  await campo(p, 'Quantos UN/CX em 1 UN/PLT?').fill('5');
+  await p.getByLabel(/^Dentro da UN\/CX de .* tem\?$/).selectOption('UN/PCT');
+  await campo(p, 'Quantos UN/PCT em 1 UN/CX?').fill('40');
+  await p.getByLabel(/^Dentro da UN\/PCT de .* tem\?$/).selectOption('KG');
+  await campo(p, 'Quantos KG em 1 UN/PCT?').fill('0,4');
+  const refsLeite = p.getByRole('group', { name: 'Referências de compra' });
+  const textoLeite = await refsLeite.innerText();
+  ok(textoLeite.includes('UN/PLT DE LEITE EM PÓ INTEGRAL C/ 5 UN/CX C/ 40 UN/PCT C/ 0,400 KG') && textoLeite.includes('UN/CX DE LEITE EM PÓ INTEGRAL C/ 40 UN/PCT C/ 0,400 KG')
+    && textoLeite.includes('UN/PCT DE LEITE EM PÓ INTEGRAL C/ 0,400 KG') && textoLeite.includes('1 UN/PLT = 80 KG no estoque'), 'Três níveis viram três referências possíveis, cada uma com o fator para o estoque (KG)');
+  await refsLeite.getByRole('checkbox').nth(2).check();
+  await refsLeite.getByRole('radio').nth(1).check();
+  await campo(p, 'Conteúdo da venda').fill('400');
+  await campo(p, 'Em quê? *').selectOption('G');
+  ok((await campo(p, 'Referência de venda (automática)').inputValue()) === 'LEITE EM PÓ INTEGRAL 400 G', 'Referência de venda sem a marca (ITALAC fica só no campo Marca)');
+  await campo(p, 'Usado para').selectOption('ambos');
+  await etapa(p, 2);
+  await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
+  await etapa(p, 6);
+  ok((await p.getByText(/Referências de compra/).first().isVisible()), 'A revisão mostra as referências de compra');
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+  const parecido = p.getByRole('button', { name: 'Cadastrar mesmo assim' });
+  await Promise.race([parecido.waitFor({ timeout: 15000 }).then(() => parecido.click()), p.locator('.aviso-ok').waitFor({ timeout: 15000 })]).catch(() => {});
+  await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
+  const leite = (await p.evaluate(async (x) => (await (await fetch('/api/produtos/item/' + x, { credentials: 'same-origin' })).json()).data, decodeURIComponent(new URL(p.url()).pathname.split('/').pop())));
+  const dl = leite.dados;
+  ok(JSON.stringify(dl.compraReferencias) === '["UN/PLT","UN/PCT"]' && dl.compraPrincipal === 'UN/PCT' && dl.unidade === 'KG', 'Duas referências marcadas, a principal (pacote) e o estoque em KG (pacote de 0,400 kg conta em quilo)');
+  ok(dl.embalagem === 'PCT' && dl.qtdEmbalagem === 0.4 && dl.medidaCompra === 'KG' && dl.cDe === 'DE', 'Campos de antes pela referência principal: o Compras e a conferência seguem lendo o mesmo');
+  ok(leite.marca === 'ITALAC' && dl.nomeExibicao === 'LEITE EM PÓ INTEGRAL 400 G' && leite.insumo === true && leite.vendido === true, 'Marca à parte, nome final sem marca e "ambos" = produção e venda');
   /* ---------- 3) Validações do S1 (na tela e, de novo, no servidor) ---------- */
   await p.goto(api.url + '/novo/produtos/novo', { waitUntil: 'load' });
   await p.getByRole('radio', { name: /^Produto de terceiros/ }).click();
@@ -287,10 +329,12 @@ const SEMENTE = await sementeComOutrosIds();
   ok((await campo(p, 'Código de barras').inputValue()) === '789123', 'EAN antigo vira código de barras');
   await etapa(p, 3);
   ok((await campo(p, 'Estoque atual').inputValue()).startsWith('5'), 'Saldo do produto antigo preservado');
-  // P-76 (G2.01 a G2.03 e G2.08): o que o produto é, na etapa de produção.
+  // P-76 (G2.01 a G2.03 e G2.08): para que serve (select na etapa 1, 09/12/2026) e se é transferível (etapa 2).
+  await etapa(p, 1);
+  ok(await campo(p, 'Usado para').count() === 1 && await p.getByRole('switch', { name: 'Embalagem ou material de uso?' }).count() === 1, 'P-76: para que serve (produção, venda, ambos) e material de uso, na etapa 1');
+  ok((await campo(p, 'Como este produto é comprado?').inputValue()) === 'UN/CX' && (await campo(p, 'Quantos UN em 1 UN/CX?').inputValue()) === '6', 'Produto antigo (CX com 6 UN) aparece no jeito novo, sem converter nada antes de salvar');
   await etapa(p, 2);
-  ok(await p.getByRole('switch', { name: 'Vendido na loja?' }).count() === 1 && await p.getByRole('switch', { name: 'Insumo (entra na produção de outros produtos)?' }).count() === 1
-    && await p.getByRole('switch', { name: 'Embalagem ou material de uso?' }).count() === 1 && await p.getByRole('switch', { name: 'Transferível entre unidades?' }).count() === 1, 'P-76: o que o produto é (vendido, insumo, material de uso) e se é transferível');
+  ok(await p.getByRole('switch', { name: 'Transferível entre unidades?' }).count() === 1, 'P-76: transferível na etapa 2');
   // G3.05 (P-74: "no cabeçalho de Preços por canal"; corrigido em 08/12/2026, antes ficava solto no topo da lista): o arredondamento
   // fica no bloco de preços do produto, junto do V. Venda que ele arredonda; o administrador muda e o V. Venda recalcula na hora.
   await etapa(p, 3);
