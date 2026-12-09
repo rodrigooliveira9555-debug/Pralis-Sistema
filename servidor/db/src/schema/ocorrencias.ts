@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, smallint, text, time, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { empresas } from "./cadastro.ts";
 import { colaboradores } from "./dp.ts";
 
@@ -29,6 +29,14 @@ export const ocorrencias = pgTable(
     motivo: text("motivo"),
     observacao: text("observacao"),
     dadosMedicosCifrados: text("dados_medicos_cifrados"),
+    // Aviso de ausência (DP bloco 09a, 0057; SQL aprovado pelo Marco em 09/12/2026): quando e por onde a pessoa avisou a falta, a
+    // entrada prevista do dia (hora local da loja, sem fuso) e a exceção grave marcada pelo gestor com justificativa. Registros antigos
+    // ficam sem aviso.
+    avisoEm: timestamp("aviso_em", { mode: "string" }),
+    avisoCanal: text("aviso_canal"),
+    entradaPrevista: time("entrada_prevista"),
+    excecaoGrave: boolean("excecao_grave").notNull().default(false),
+    excecaoJustificativa: text("excecao_justificativa"),
     versao: integer("versao").notNull().default(1),
     criadoPor: text("criado_por").notNull(),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -37,6 +45,24 @@ export const ocorrencias = pgTable(
   },
   (tabela) => [
     primaryKey({ columns: [tabela.empresaId, tabela.id] }),
+    check(
+      "ocorrencias_aviso_canal_check",
+      sql`${tabela.avisoCanal} IS NULL OR ${tabela.avisoCanal} IN ('whatsapp','ligacao','pessoalmente','outro')`
+    ),
+    check("ocorrencias_aviso_completo_check", sql`(${tabela.avisoEm} IS NULL) = (${tabela.avisoCanal} IS NULL)`),
+    check("ocorrencias_aviso_comunicado_check", sql`${tabela.avisoEm} IS NULL OR ${tabela.comunicado}`),
+    check(
+      "ocorrencias_aviso_tipo_check",
+      sql`(${tabela.avisoEm} IS NULL AND ${tabela.entradaPrevista} IS NULL AND NOT ${tabela.excecaoGrave}) OR ${tabela.tipo} IN ('falta_injustificada','falta_justificada')`
+    ),
+    check(
+      "ocorrencias_excecao_check",
+      sql`NOT ${tabela.excecaoGrave} OR (${tabela.excecaoJustificativa} IS NOT NULL AND char_length(trim(${tabela.excecaoJustificativa})) > 0)`
+    ),
+    check(
+      "ocorrencias_excecao_tamanho_check",
+      sql`${tabela.excecaoJustificativa} IS NULL OR char_length(${tabela.excecaoJustificativa}) <= 1000`
+    ),
     foreignKey({
       columns: [tabela.empresaId, tabela.colaboradorId],
       foreignColumns: [colaboradores.empresaId, colaboradores.id],

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as A from "./ocorrencias-aviso.ts";
 import * as C from "./ocorrencias-catalogo.ts";
 import { DIAS_MAX, SITUACOES, TEXTO_MAX, TIPOS, type Situacao, type Tipo } from "./ocorrencias-regras.ts";
 import { validDate } from "./uniformes-saldo.ts";
@@ -10,6 +11,7 @@ import { validDate } from "./uniformes-saldo.ts";
 
 export * as Regras from "./ocorrencias-regras.ts";
 export * as Catalogo from "./ocorrencias-catalogo.ts";
+export * as Aviso from "./ocorrencias-aviso.ts";
 
 const id = z.string().trim().min(1).max(64);
 const data = z.string().refine((v) => validDate(v), "Informe uma data válida.");
@@ -58,6 +60,12 @@ export const ocorrenciaSchema = z.object({
   // antes da transferência do catálogo (ou na correção da ocorrência antiga cuja linha ficou fora dela). O tipo já exige o mínimo.
   exigeDp: z.boolean().default(false),
   exigeJuridico: z.boolean().default(false),
+  // Aviso de ausência (09a, 0057): só na falta. Hora local da loja, sem fuso. Exceção grave = marcada pelo gestor, com justificativa.
+  avisoEm: z.string().refine(A.dataHoraValida, "Data e hora do aviso inválidas.").nullable().default(null),
+  avisoCanal: z.enum(A.CANAIS).nullable().default(null),
+  entradaPrevista: z.string().refine(A.horaValida, "Hora da entrada prevista inválida.").nullable().default(null),
+  excecaoGrave: z.boolean().default(false),
+  excecaoJustificativa: texto(A.JUSTIFICATIVA_MAX),
   versao: z.number().int().min(1).nullable()
 });
 export type OcorrenciaEnvio = z.infer<typeof ocorrenciaSchema>;
@@ -107,6 +115,11 @@ export type OcorrenciaGravada = {
   comunicado: boolean;
   motivo: string | null;
   observacao: string | null;
+  avisoEm: string | null;
+  avisoCanal: A.Canal | null;
+  entradaPrevista: string | null;
+  excecaoGrave: boolean;
+  excecaoJustificativa: string | null;
   // Quem não vê saúde recebe só se há dado médico; quem vê recebe os dados.
   temDadosMedicos: boolean;
   dadosMedicos?: DadosMedicos | null;
@@ -176,6 +189,8 @@ export type CatalogoResposta = {
   // Parâmetros do DP vigentes hoje: período da reincidência por nível (meses) e o limite da imediatidade (dias).
   periodos: Record<C.NivelPunicao, number>;
   imediatidadeDias: number;
+  // 09a: antecedência mínima do aviso de falta (minutos antes da entrada), vigente hoje.
+  avisoFaltaMin: number;
   hoje: string;
   podeEditar: boolean;
   podeEditarEscala: boolean;
