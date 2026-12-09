@@ -40,7 +40,7 @@
     };
   }
   const estadoDoServidor = (d) => ({
-    linhas: d.linhas.map(linhaDoServidor), escala: d.escala, periodos: d.periodos, imediatidadeDias: d.imediatidadeDias, hoje: d.hoje,
+    linhas: d.linhas.map(linhaDoServidor), escala: d.escala, periodos: d.periodos, imediatidadeDias: d.imediatidadeDias, avisoFaltaMin: d.avisoFaltaMin, hoje: d.hoje,
     podeEditar: !!d.podeEditar, podeEditarEscala: !!d.podeEditarEscala,
   });
 

@@ -57,6 +57,8 @@
       // Dado médico: só vem para quem vê saúde (undefined = não pode ver; null = não há).
       hasMedical: !!o.temDadosMedicos,
       medical: o.dadosMedicos === undefined ? undefined : o.dadosMedicos ? Object.fromEntries(MEDICO.map(([t, s]) => [t, o.dadosMedicos[s] || ''])) : null,
+      // Aviso de ausência (09a): hora local "AAAA-MM-DDTHH:MM", canal, entrada prevista "HH:MM" e a exceção grave.
+      aviso: { em: o.avisoEm || '', canal: o.avisoCanal || '', entrada: o.entradaPrevista || '', excecao: !!o.excecaoGrave, justificativa: o.excecaoJustificativa || '' },
       audio: audio[o.id] || null, createdAt: o.criadoEm, updatedAt: o.atualizadoEm,
     };
   }
@@ -67,7 +69,8 @@
 
   // ---------- Tela → servidor ----------
   // f: { collaboratorId, type, date, days, rowId, matrixCatId, matrixSubId, category, subcategory, document, status, communicated,
-  //      reason, note, medical (só quem vê saúde; undefined = não manda), exigeDp, exigeJuridico, versao }
+  //      reason, note, medical (só quem vê saúde; undefined = não manda), exigeDp, exigeJuridico, aviso, versao }
+  //   aviso: { em, canal, entrada, excecao, justificativa } (09a; vazio = sem aviso; a tela só manda na falta).
   const texto = (v) => String(v || '').trim() || null;
   function envio(f) {
     return {
@@ -76,7 +79,10 @@
       categoriaNome: texto(f.category), subcategoriaNome: texto(f.subcategory), documentoNome: texto(f.document),
       situacao: R().situacaoDoRotulo(f.status), comunicado: f.communicated === 'SIM', motivo: texto(f.reason), observacao: texto(f.note),
       ...(f.medical === undefined ? {} : { dadosMedicos: f.medical ? Object.fromEntries(MEDICO.map(([t, s]) => [s, texto(f.medical[t])])) : null }),
-      exigeDp: !!f.exigeDp, exigeJuridico: !!f.exigeJuridico, versao: f.versao ?? null,
+      exigeDp: !!f.exigeDp, exigeJuridico: !!f.exigeJuridico,
+      avisoEm: texto(f.aviso?.em), avisoCanal: texto(f.aviso?.canal), entradaPrevista: texto(f.aviso?.entrada),
+      excecaoGrave: !!f.aviso?.excecao, excecaoJustificativa: f.aviso?.excecao ? texto(f.aviso.justificativa) : null,
+      versao: f.versao ?? null,
     };
   }
 
