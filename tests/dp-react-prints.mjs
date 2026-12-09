@@ -65,6 +65,8 @@ function api() {
     item('c1', 'admissao', 'documentos', { responsavelId: 'u2', prazo: '2026-12-01' }),
     item('c4', 'demissao', 'patrimonio', { responsavelId: 'u1', prazo: '2026-12-20', observacao: 'Crachá com o gerente' }),
   ];
+  // Quadro de Lotação: Carla ocupa a vaga da manhã do caixa (as outras ficam em aberto).
+  colaboradores[2].posto = { postoId: 'm', inicio: '2026-12-01', posto: null, localNome: null };
   const lista = { hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores };
   return (metodo, url) => {
     const partes = url.pathname.split('/').filter(Boolean);
@@ -98,7 +100,28 @@ const ESTADOS = [
     { nome: 'periodo-aprovar', clicar: ['Aprovar Continuidade'], janela: true },
     { nome: 'periodo-pessoa', pessoa: 'c6', janela: true },
   ].map((e) => ({ view: 'trial-view', abrir: 'showTrial', pronto: '#trial-view .uniforms-history p.profiles-note', ...e })),
+  // Cadastro Colaborador: a lista, as janelas de ativar e reativar, a ficha de cada situação e o acompanhamento da admissão.
+  ...[
+    { nome: 'colab-lista' },
+    { nome: 'colab-ativar', clicar: ['Ativar Colaborador'], janela: true },
+    { nome: 'colab-reativar', clicar: ['Reativar colaborador'], janela: true },
+    { nome: 'colab-ficha-ativo', pessoa: 'c3' },
+    { nome: 'colab-ficha-desligamento', pessoa: 'c4' },
+    { nome: 'colab-ficha-inativo', pessoa: 'c5' },
+    { nome: 'colab-ficha-candidato', pessoa: 'c6' },
+    { nome: 'colab-acompanhamento', clicar: ['Acompanhamento da admissão'] },
+    { nome: 'colab-acompanhamento-pessoa', clicar: ['Acompanhamento da admissão', 'Ver acompanhamento de Fábio Teste'] },
+  ].map((e) => ({ view: 'collaborators-view', abrir: 'showCollaborators', pronto: '#collaborators-view [role=status]', ...e })),
+  { nome: 'lotacao', view: 'quadro-lotacao', abrir: 'showQuadroLotacao', pronto: '#quadro-lotacao .compras-lista' },
 ];
+// Postos do Quadro de Lotação (o contrato de GET /api/dp/postos, como em tests/quadro-lotacao-telas.mjs).
+const LUGAR = (id, paiId, nivel, ordem, nome) => ({ id, paiId, nivel, ordem, nome, sigla: null, cor: null });
+const POSTO = (id, localId, cargoId, cargoNome, horarioId, horarioNome, vagasPrevistas) => ({ id, localId, cargoId, cargoNome, horarioId, horarioNome, contratacao: 'clt', pagamento: 'mensalista', vagasPrevistas });
+const POSTOS = {
+  lugares: [LUGAR('a1', null, 1, 0, 'Loja'), LUGAR('s2', 'a1', 2, 1, 'Padaria'), LUGAR('s1', 'a1', 2, 0, 'Caixa')],
+  postos: [POSTO('m', 's1', 'ref:3', 'Operador de Caixa', 'hr-m', 'Manhã', 1), POSTO('t', 's1', 'ref:3', 'Operador de Caixa', 'hr-t', 'Tarde', 2), POSTO('pd', 's2', 'cg-1', null, null, null, 0)],
+  situacao: { assunto: 'locais', situacao: 'ok', mensagem: null },
+};
 
 async function fotografar(pasta) {
   fs.mkdirSync(pasta, { recursive: true });
@@ -117,7 +140,7 @@ async function fotografar(pasta) {
         s.on('pageerror', (e) => erros.push(`${tema} ${largura}: ${e.message}`));
         await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
         await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
-        await s.route('**/api/dp/postos', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { lugares: [], postos: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } } }) }));
+        await s.route('**/api/dp/postos', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: POSTOS }) }));
         const atender = api();
         await s.route(/\/api\/dp\/(colaboradores|exames|checklist)/, async (r) => {
           const [status, corpo] = atender(r.request().method(), new URL(r.request().url()));

@@ -255,7 +255,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Relatórios | DES - Uniformes | (vazia) | `vz-rel-des-uniformes` | — | Vazio |
 | Relatórios | DES - Ocorrências | (vazia) | `vz-rel-des-ocorre-ncias` | — | Vazio |
 | Relatórios | DES - Exames Ocupacionais | Exames pendentes, agendamentos próximos e realizados | `exams-report` → `showExamsReport()` | `dist/exam-report.js` | Real (só lê os registros existentes) |
-| Relatórios | DES - Cadastro Colaborador | Ficha individual e acompanhamento da admissão | `collaborators` → `showCollaborators()` | `dist/collaborators.js` | Real (lê Pessoas, exames, ocorrências e uniformes pelo id) |
+| Relatórios | DES - Cadastro Colaborador | Ficha individual e acompanhamento da admissão | `collaborators` → `showCollaborators()` | `servidor/telas-site/src/telas/colaboradores/` (React no site desde 08/12/2026; antes `dist/collaborators.js`) | Real (lê Pessoas, exames, ocorrências e uniformes pelo id) |
 | Cadastros Geral | DES - Grupos de Despesas | (vazia) | `ti-despesas` | `dist/groups.js` | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
 | Cadastros Geral | DES - Fornecedores | (vazia) | `compras:fornecedores-des` → `CicluzComprasCadastros.abrirFornecedores('des')` | `dist/compras/cadastros.js` | Real, sincronizado (`cicluz-compras-v1`; mesmo cadastro de MER - Fornecedores, na cor de Despesas) |
 | Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) | `dist/index.html` (`#cadastro-simples`) + `dist/people.js` (grava pela API e guarda cópia) | Real, no servidor (`colaboradores`, `colaborador_postos`; CPF cifrado) |
@@ -1473,7 +1473,7 @@ Formulário em `index.html` l. 232–236 (assistente em 4 etapas, `CicluzStepper
 2. `people.js` l. 193–199: se há pessoa vinculada grava `people[i].complete` (`status:'concluido'`, `fields`, `summary`, `deps`) e `birthDate`; histórico "Cadastro Completo concluído (N dependente(s)); aguardando ativação pelo DP."
 - Resultado: CPF/filiação/endereço/dependentes **duplicados** em duas chaves; restauração por posição (frágil a mudança de ordem dos campos). **Servidor: não** (as duas chaves).
 
-### 3.3 DES - Cadastro Colaborador / "Colaboradores Cadastrados" — `collaborators.js`
+### 3.3 DES - Cadastro Colaborador / "Colaboradores Cadastrados" — `servidor/telas-site/src/telas/colaboradores/` (React no site desde 08/12/2026; antes `collaborators.js`)
 Abas **"Colaboradores"** e **"Acompanhamento da admissão"**.
 
 - **Colaboradores**: "Buscar por nome"; lista = não candidatos + candidatos prontos para ativar; ordem ATIVO, CANDIDATO, INATIVO, nome; resumo "N ativo(s) · N inativo(s) · N aguardando ativação". Colunas: Nome completo | CPF (mascarado) | Cargo (`jobName`) | Setor (`sector`) | Admissão (`admissionDate`, sempre "—") | Status (Ativo/Inativo/Em admissão, "demonstrativo", "Desligamento em andamento") | Etapa concluída | Ações (Visualizar; Ativar Colaborador; Exame Demissional; Concluir Desligamento; Desligar / Marcar como inativo; Reativar colaborador).

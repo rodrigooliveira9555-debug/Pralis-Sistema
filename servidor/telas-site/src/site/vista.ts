@@ -12,6 +12,9 @@ export type Vista = {
   corpo: HTMLElement;
   /** Migalha: "Saídas · Despesas / Lançamentos Colaboradores / DES - …". */
   caminho: string;
+  /** O título e o caminho do cabeçalho (a ficha individual troca os dois, como a tela antiga). */
+  titulo: HTMLElement;
+  subtitulo: HTMLElement;
   /** Esconde as outras telas, mostra esta e acerta a migalha e o título do topo. */
   mostrar(): void;
   visivel(): boolean;
@@ -19,7 +22,7 @@ export type Vista = {
 
 export function criarVista(
   pecas: PecasDoSite,
-  cfg: { viewId: string; titulo: string; tituloCurto: string; grupo: string },
+  cfg: { viewId: string; titulo: string; tituloCurto: string; grupo: string; voltar?: () => void },
 ): Vista {
   const el = (tag: string, cls?: string, texto?: string) => {
     const n = document.createElement(tag);
@@ -36,17 +39,21 @@ export function criarVista(
   panel.style.setProperty("--panel-text", "var(--section-text,#9c1c1c)");
   const head = el("div", "head");
   const heading = el("div");
-  heading.append(el("h2", undefined, cfg.titulo), el("p", undefined, caminho));
+  const titulo = el("h2", undefined, cfg.titulo),
+    subtitulo = el("p", undefined, caminho);
+  heading.append(titulo, subtitulo);
   head.append(heading);
   const corpo = el("div", "content uniforms-content");
   panel.append(head, corpo);
   view.append(panel);
   document.querySelector("main")!.append(view);
-  pecas.addShortcuts(view.id, () => pecas.menuBack(2, cfg.grupo)());
+  pecas.addShortcuts(view.id, cfg.voltar ?? (() => pecas.menuBack(2, cfg.grupo)()));
   return {
     view,
     corpo,
     caminho,
+    titulo,
+    subtitulo,
     mostrar() {
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("show"));
       view.classList.add("show");

@@ -103,7 +103,8 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **Parâmetros do DP** — tela do site (`dist/dp/parametros-dp.js`) desde 04/12/2026; antes era React em `/novo/parametros-dp` (apagada).
   Valores com vigência no servidor (`dp_parametros`), histórico e Nova vigência na janela.
   Desde o DP 06 tem o grupo **Exames ocupacionais** (`aviso_periodico_dias`, antecedência do aviso do periódico).
-- ✅ **Quadro de Lotação** (em DES › Relatórios) — tela do site (`dist/dp/quadro-lotacao.js`) desde 04/12/2026; antes React em
+- ✅ **Quadro de Lotação** (em DES › Relatórios) — tela do site desde 04/12/2026, em React dentro do site desde 08/12/2026 (`servidor/telas-site/src/telas/lotacao/`; antes
+  `dist/dp/quadro-lotacao.js`); antes React em
   `/novo/quadro-lotacao` (apagada). Vagas previstas × colaboradores ativos por posto, tudo do servidor.
 - ✅ **Completo Colaborador C/Dependente** — tela do site (`#cadastro-completo`, 4 etapas, people.js + `dp/cadastro-completo.js`) gravando no
   servidor, cifrado, desde 04/12/2026 (DP 04b); sem pessoa escolhida, CPF já cadastrado oferece "Completar" (nunca duplica). Fotos ainda no aparelho.
