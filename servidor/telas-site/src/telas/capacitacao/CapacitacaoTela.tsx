@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { textoDaNota, type TreinamentosResposta } from "@cicluz/shared/dp/treinamentos-regras.ts";
+import { podeLancarPara, textoDaNota, type TreinamentosResposta } from "@cicluz/shared/dp/treinamentos-regras.ts";
 import { lerColaboradores, lerTreinamentos } from "../../api/dp.ts";
 import { Botao, BotaoIcone, Selo } from "../../componentes/Basicos.tsx";
 import { Rotulo, Tabela } from "../../componentes/Campos.tsx";
@@ -77,7 +77,7 @@ export function CapacitacaoTela({ registrar }: { registrar: (abrir: () => void) 
     const r = await lerColaboradores();
     if (!r.dados) return setAviso(r.erro);
     const pessoas = r.dados.colaboradores
-      .filter((p) => p.situacao === "ativo" || p.situacao === "candidato")
+      .filter((p) => podeLancarPara(p.situacao))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     setJanela(
       <JanelaQuiz

@@ -38,7 +38,8 @@ export type RegistroEnvio = {
 
 /** Link do vídeo: endereço https completo (YouTube, Drive, Vimeo…). */
 export function videoValido(url: string): boolean {
-  if (!/^https:\/\//i.test(url) || url.length > VIDEO_MAX) return false;
+  // Minúsculo, como o CHECK do banco (`~ '^https://'`): "HTTPS://" volta como erro de campo, não como falha do servidor.
+  if (!/^https:\/\//.test(url) || url.length > VIDEO_MAX) return false;
   try {
     return new URL(url).hostname.includes(".");
   } catch {
@@ -80,6 +81,9 @@ export function errosDoTreinamento(t: Pick<TreinamentoEnvio, "titulo" | "videoUr
 /** Cada pergunta como foi respondida (fica no registro: o histórico continua legível se o quiz mudar). */
 export type ItemRespondido = { enunciado: string; alternativas: string[]; correta: number; escolhida: number };
 export type Correcao = { acertos: number; total: number; nota: number; itens: ItemRespondido[] };
+
+/** Quem pode ter treinamento lançado: ativo ou candidato (inativo e cancelado, não). */
+export const podeLancarPara = (situacao: string) => situacao === "ativo" || situacao === "candidato";
 
 /** Nota de 0 a 100, arredondada. */
 export const notaDe = (acertos: number, total: number) => (total ? Math.round((acertos * 100) / total) : 0);

@@ -29,6 +29,8 @@ describe("treinamento", () => {
     ]);
     expect(T.videoValido("https://localhost")).toBe(false);
     expect(T.videoValido("javascript:alert(1)")).toBe(false);
+    expect(T.videoValido("HTTPS://youtube.com/x")).toBe(false); // o CHECK do banco é minúsculo
+    expect(["ativo", "candidato", "inativo", "cancelado"].map(T.podeLancarPara)).toEqual([true, true, false, false]);
     expect(T.videoValido("https://drive.google.com/file/d/1")).toBe(true);
   });
 

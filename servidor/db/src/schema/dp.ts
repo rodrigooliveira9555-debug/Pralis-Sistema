@@ -382,7 +382,7 @@ export const colaboradorDesligamentos = pgTable(
 );
 
 // Capacitação (DP bloco 15.1, 0061): treinamentos com o link do vídeo (arquivo só com o bucket R2) e o quiz de múltipla escolha
-// (shared/src/dp/treinamentos.ts valida as perguntas; o banco só exige a lista). Sem apagar: desativa. cargos = chaves de cargo
+// (shared/src/dp/treinamentos-regras.ts valida as perguntas; o banco só exige a lista). Sem apagar: desativa. cargos = chaves de cargo
 // ("ref:3", como cargo_exames); vazio = todos.
 export const dpTreinamentos = pgTable(
   "dp_treinamentos",
@@ -395,7 +395,7 @@ export const dpTreinamentos = pgTable(
     descricao: text("descricao"),
     videoUrl: text("video_url").notNull(),
     cargos: text("cargos").array().notNull().default(sql`'{}'`),
-    perguntas: jsonb("perguntas").notNull().default(sql`'[]'::jsonb`),
+    perguntas: jsonb("perguntas").$type<{ id: string; enunciado: string; alternativas: string[]; correta: number }[]>().notNull().default(sql`'[]'::jsonb`),
     ativo: boolean("ativo").notNull().default(true),
     versao: integer("versao").notNull().default(1),
     criadoPor: text("criado_por")
@@ -432,7 +432,7 @@ export const dpTreinamentoRegistros = pgTable(
     acertos: smallint("acertos").notNull(),
     total: smallint("total").notNull(),
     nota: smallint("nota").notNull(),
-    respostas: jsonb("respostas").notNull(),
+    respostas: jsonb("respostas").$type<{ enunciado: string; alternativas: string[]; correta: number; escolhida: number }[]>().notNull(),
     registradoPor: text("registrado_por")
       .notNull()
       .references(() => usuarioAutenticacao.id),

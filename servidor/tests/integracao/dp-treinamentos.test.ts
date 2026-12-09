@@ -49,6 +49,7 @@ beforeAll(async () => {
   await pessoa(a.empresaId, "col-ana", "Ana Teste");
   await pessoa(a.empresaId, "col-bia", "Bia Teste");
   await pessoa(a.empresaId, "col-cancelada", "Cancelada Teste", "cancelado");
+  await pessoa(a.empresaId, "col-inativa", "Inativa Teste", "inativo");
   await pessoa(o.empresaId, "col-outra", "Outra Empresa");
 });
 
@@ -100,6 +101,10 @@ describe("capacitação (0061)", () => {
     const sem = await pedir(admin.cookie, "POST", BASE, treinamento({ titulo: "Outro", videoUrl: "http://x.com/v", perguntas: [] }));
     expect(sem.status).toBe(400);
     expect(sem.corpo.code).toBe("TREINAMENTO_INVALIDO");
+    // "HTTPS://" maiúsculo: o CHECK do banco é minúsculo; a API responde 400, não 500.
+    const caixa = await pedir(admin.cookie, "POST", BASE, treinamento({ titulo: "Outro", videoUrl: "HTTPS://x.com/v" }));
+    expect(caixa.status).toBe(400);
+    expect(caixa.corpo.code).toBe("TREINAMENTO_INVALIDO");
     const rep = await pedir(admin.cookie, "POST", BASE, treinamento({ titulo: " integração da LOJA " }));
     expect(rep.status).toBe(409);
     expect(rep.corpo.code).toBe("TREINAMENTO_REPETIDO");
@@ -158,7 +163,10 @@ describe("capacitação (0061)", () => {
       });
     expect((await lancar({ respostas: respostas([0]) })).corpo.code).toBe("TREINAMENTO_INVALIDO");
     expect((await lancar({ data: "2999-01-01" })).corpo.code).toBe("TREINAMENTO_INVALIDO");
+    // Dia que não existe: 400, não 500 do banco.
+    expect((await lancar({ data: "2026-02-30" })).corpo.code).toBe("TREINAMENTO_INVALIDO");
     expect((await lancar({ colaboradorId: "col-cancelada" })).status).toBe(404);
+    expect((await lancar({ colaboradorId: "col-inativa" })).status).toBe(404);
     expect((await lancar({ colaboradorId: "col-outra" })).status).toBe(404);
   });
 
@@ -203,11 +211,19 @@ describe("capacitação (0061)", () => {
     expect(v.status).toBe(200);
     expect(v.corpo.data.podeEditar).toBe(false);
     expect((await pedir(leitor, "POST", BASE, treinamento({ titulo: "Do leitor" }))).status).toBe(403);
+    expect((await pedir(leitor, "PUT", `${BASE}/${tId}`, treinamento({ versao: 3 }))).status).toBe(403);
+    const doLeitor = { colaboradorId: "col-ana", treinamentoId: tId, versao: 3, data: "2026-12-01", respostas: respostas([0, 1, 0]) };
+    expect((await pedir(leitor, "POST", `${BASE}/registros`, doLeitor)).status).toBe(403);
+    expect((await app.inject({ method: "GET", url: BASE })).statusCode).toBe(401);
     expect((await pedir(semAcesso, "GET", BASE)).status).toBe(403);
     expect((await pedir(semAcesso, "GET", "/api/dp/colaboradores/col-ana/treinamentos")).status).toBe(403);
     const o = await pedir(outraEmpresa.cookie, "GET", BASE);
     expect(o.corpo.data.treinamentos).toEqual([]);
     expect(o.corpo.data.registros).toEqual([]);
     expect((await pedir(outraEmpresa.cookie, "PUT", `${BASE}/${tId}`, treinamento({ versao: 3 }))).status).toBe(404);
+    // Lançar com a pessoa da própria empresa e o treinamento da outra: 404, nada gravado.
+    const cruzado = await pedir(outraEmpresa.cookie, "POST", `${BASE}/registros`, { ...doLeitor, colaboradorId: "col-outra" });
+    expect(cruzado.status).toBe(404);
+    expect(cruzado.corpo.code).toBe("TREINAMENTO_NAO_ENCONTRADO");
   });
 });

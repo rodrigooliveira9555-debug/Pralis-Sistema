@@ -32,7 +32,7 @@ const linhaTreinamento = ({ t, pessoas }: Awaited<ReturnType<typeof repo.treinam
   descricao: t.descricao,
   videoUrl: t.videoUrl,
   cargos: t.cargos,
-  perguntas: t.perguntas as T.Pergunta[],
+  perguntas: t.perguntas,
   ativo: t.ativo,
   versao: t.versao,
   atualizadoEm: t.atualizadoEm.toISOString(),
@@ -49,7 +49,7 @@ const linhaRegistro = (l: Awaited<ReturnType<typeof repo.registros>>[number]): T
   acertos: l.r.acertos,
   total: l.r.total,
   nota: l.r.nota,
-  itens: l.r.respostas as T.ItemRespondido[],
+  itens: l.r.respostas,
   registradoPorNome: l.registradoPorNome,
   registradoEm: l.r.registradoEm.toISOString()
 });
@@ -95,7 +95,8 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
     await banco.transaction(async (tx) => {
       const antes = id ? await repo.treinamento(tx, empresaId, id, true) : null;
       if (id && !antes) throw naoEncontrado();
-      if (id ? antes!.versao !== envio.versao : envio.versao !== null) throw mudouAntes();
+      if (!id && envio.versao !== null) throw invalido(["Treinamento novo vai sem versão."]);
+      if (id && antes!.versao !== envio.versao) throw mudouAntes();
       if (antes) {
         if (!(await repo.atualizar(tx, empresaId, novoId, antes.versao, novos))) throw mudouAntes();
       } else {
@@ -118,26 +119,33 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
   return { id: novoId, ...(await ler(perfil)) };
 }
 
+/** Dia que existe no calendário: "2026-02-30" não vira 02/03 (o banco recusaria e a API responderia 500). */
+function diaDeVerdade(dia: string): boolean {
+  const d = new Date(dia + "T00:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === dia;
+}
+
 /** Lança quem fez: confere a pessoa e o treinamento (ativo, mesma versão que a tela mostrou), corrige e grava. */
 export async function registrar(perfil: PerfilSessao, corpo: unknown): Promise<{ id: string } & T.TreinamentosResposta> {
   exigirEditar(perfil);
   const envio = T.registroEnvioSchema.parse(corpo);
   const empresaId = perfil.empresa.id;
   const hoje = diaNegocio(new Date());
-  if (Number.isNaN(Date.parse(envio.data + "T00:00:00Z")) || envio.data > hoje) {
+  if (!diaDeVerdade(envio.data) || envio.data > hoje) {
     throw invalido(["Informe a data em que a pessoa fez o treinamento (hoje ou antes)."]);
   }
   const id = await banco.transaction(async (tx) => {
     const pessoa = await repo.colaborador(tx, empresaId, envio.colaboradorId);
-    if (!pessoa || pessoa.situacao === "cancelado") {
-      throw new ErroDominio("Colaborador não encontrado. Recarregue a lista.", 404, "TREINAMENTO_COLABORADOR");
+    if (!pessoa) throw new ErroDominio("Colaborador não encontrado. Recarregue a lista.", 404, "TREINAMENTO_COLABORADOR");
+    if (!T.podeLancarPara(pessoa.situacao)) {
+      throw new ErroDominio("Só colaborador ativo ou candidato faz treinamento. Recarregue a lista.", 404, "TREINAMENTO_COLABORADOR");
     }
     // Trava a linha (FOR UPDATE): o quiz não muda até o registro gravar.
     const t = await repo.treinamento(tx, empresaId, envio.treinamentoId, true);
     if (!t) throw naoEncontrado();
     if (!t.ativo) throw invalido(["Este treinamento está desativado."]);
     if (t.versao !== envio.versao) throw mudouAntes();
-    const c = T.corrigir(t.perguntas as T.Pergunta[], envio.respostas);
+    const c = T.corrigir(t.perguntas, envio.respostas);
     if ("erros" in c) throw invalido(c.erros);
     const novo = await repo.registrar(tx, empresaId, {
       colaboradorId: envio.colaboradorId,
