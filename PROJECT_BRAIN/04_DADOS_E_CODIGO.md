@@ -639,6 +639,10 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   Documentações continuam sendo nós do site, postos pelo React (`useNosDoSite`). O Quadro usa a regra do shared direto. Prints: 25 estados
   × 8 = 200 (10 estados novos). **Saiu:** `dist/collaborators.js`, `dist/dp/quadro-lotacao.js` e `dist/dp/lotacao-regras.js` (com a
   entrada no `gerar-regras-dp.mjs`).
+- **Bloco 3 (09/12/2026): DES - Exames Ocupacionais e o relatório de exames** em `servidor/telas-site/src/telas/exames/`. Mesma guia,
+  histórico, Exames por cargo, janelas (detalhes, resultado, exclusão, link do Cadastro Completo, exames do cargo) e relatório. Prints:
+  38 estados × 8 = 304 (13 estados novos). **Saiu:** `dist/exams.js`, `dist/exam-report.js` e `dist/dp/exames-cargo.js`. Continuam do
+  site: `exam-aso.js` (ASO e alertas) e `prestadores.js`.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 
@@ -661,7 +665,8 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
 - **API** (só quem edita pessoas): `GET /api/dp/exames-cargo` → {hoje, avisoDias, cargos}; `PUT /api/dp/exames-cargo/:chave`
   {periodicidadeMeses, complementares, observacao, versao} (404 `EXAMES_CARGO_NAO_ENCONTRADO`, 409 `EXAMES_CARGO_VERSAO`). Auditoria
   `cargo_exames` (criou/alterou). O exame devolve `venceEm`.
-- **Site:** `dist/dp/exames-cargo.js` (seção dentro de `#exams-view`, `window.CicluzExamesCargo`); `exams.js` aplica a sugestão na guia nova
+- **Site:** a seção Exames por cargo (React desde 09/12/2026, `servidor/telas-site/src/telas/exames/PorCargo.tsx`, dentro de `#exams-view`,
+  `window.CicluzExamesCargo`; antes `dist/dp/exames-cargo.js`); a guia (antes `exams.js`) aplica a sugestão na guia nova
   sem complementares marcados; `exam-aso.js` monta "Exames periódicos a programar" pelo `venceEm` do último exame de cada pessoa ativa ou em
   admissão (um periódico lançado depois resolve). **Saiu:** `periodicLeadDays` da Configuração GP (`cicluz-gp-config-v1`) e a leitura do
   "próximo periódico" digitado direto no aparelho.
