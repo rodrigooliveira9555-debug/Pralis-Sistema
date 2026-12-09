@@ -59,14 +59,15 @@ export async function ler(perfil: PerfilSessao): Promise<O.CatalogoResposta> {
   const empresaId = perfil.empresa.id;
   const hoje = diaNegocio(new Date());
   const valor = (chave: string) => valorDoParametro(empresaId, chave as ChaveParametroDp, hoje);
-  const [linhas, escala, leve, medio, grave, imediatidadeDias, avisoFaltaMin] = await Promise.all([
+  const [linhas, escala, leve, medio, grave, imediatidadeDias, avisoFaltaMin, atestadoPrazoH] = await Promise.all([
     repo.catalogo(banco, empresaId),
     repo.escala(banco, empresaId),
     valor(C.PARAMETRO_PERIODO.leve),
     valor(C.PARAMETRO_PERIODO.medio),
     valor(C.PARAMETRO_PERIODO.grave),
     valor(C.PARAMETRO_IMEDIATIDADE),
-    valor(O.Aviso.PARAMETRO_AVISO_FALTA)
+    valor(O.Aviso.PARAMETRO_AVISO_FALTA),
+    valor(O.Aviso.PARAMETRO_ATESTADO_PRAZO)
   ]);
   return {
     linhas: linhas.map(linhaResposta),
@@ -74,6 +75,7 @@ export async function ler(perfil: PerfilSessao): Promise<O.CatalogoResposta> {
     periodos: { leve, medio, grave },
     imediatidadeDias,
     avisoFaltaMin,
+    atestadoPrazoH,
     hoje,
     podeEditar: podeEditar(perfil),
     podeEditarEscala: podeEditarEscala(perfil)
