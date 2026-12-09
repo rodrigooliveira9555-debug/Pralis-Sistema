@@ -90,15 +90,16 @@ await p.getByRole('button', { name: 'Excluir Notebook' }).click();
 await p.getByText('Tipo de patrimônio excluído.').waitFor({ timeout: 15000 });
 ok(await linha('Notebook').count() === 0, 'Excluir pede o segundo toque e exclui o tipo sem uso');
 
-/* ---------- 4) O cadastro do bem (site antigo) lê os tipos do servidor; o documento antigo não mudou ---------- */
+/* ---------- 4) O site lê os tipos do servidor (o nome do tipo no VND e na Produção); o documento antigo não mudou ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
 await p.waitForFunction(() => window.CicluzPatrimonioTiposApi && window.CicluzProducaoServico, null, { timeout: 60000 });
 const lidos = await p.evaluate(async () => {
   await CicluzPatrimonioTiposApi.atualizar();
-  const SV = CicluzProducaoServico;
-  return { maquinas: SV.tiposDoBem('', 'ret-g0s3').map((t) => t.nome), mantido: SV.tiposDoBem('tipo-velho', 'ret-g0s3').map((t) => t.nome), grupo: SV.grupoDoTipo('tipo-masseira') };
+  const t = CicluzPatrimonioTiposApi.guardados() || [];
+  return { masseira: (t.find((x) => x.id === 'tipo-masseira') || {}).grupoId, velho: (t.find((x) => x.id === 'tipo-velho') || {}).ativo };
 });
-ok(lidos.maquinas.join() === 'Masseira' && lidos.mantido.includes('Prensa antiga') && lidos.grupo === 'ret-g0s3', 'O bem escolhe entre os tipos ativos do grupo (o inativo só para quem já o tem): ' + JSON.stringify(lidos));
+// A escolha do tipo no cadastro do bem é da tela nova desde a parte 6 (09/12/2026): o filtro por grupo é testado em patrimonio-form-navegador.mjs.
+ok(lidos.masseira === 'ret-g0s3' && lidos.velho === false, 'O site guarda os tipos que vieram do servidor, com o grupo e o inativo: ' + JSON.stringify(lidos));
 const doc = await p.evaluate(async () => (await (await fetch('/api/documentos?chaves=cicluz-patrimonio-v1', { credentials: 'same-origin' })).json()).data);
 const patrimonio = JSON.parse(doc.documentos.find((i) => i.chave === 'cicluz-patrimonio-v1').valor);
 ok(patrimonio.tipos.length === 3 && patrimonio.tipos.some((t) => t.id === 'tipo-notebook'), 'O documento antigo ficou como estava (nada é apagado)');

@@ -89,4 +89,18 @@
     });
   }
   window.CicluzConviteLink = { botao: botaoEnviar, MENSAGEM, PARAM, modeloDoEndereco, sairModoExterno, confirmarRecebimento, iniciarPeloEndereco };
+
+  /*
+   * Link de teste (?cadastro-teste=<modelo>): abre só o formulário do modelo, depois que o sistema terminou de carregar. Morava no
+   * formulário de patrimônio do site (apagado na migração, parte 6, 09/12/2026); o de patrimônio agora é a tela nova
+   * (/novo/patrimonios/link), e o link antigo leva para lá.
+   */
+  const abridores = { patrimonio: { pronto: () => true, abrir: () => location.replace('/novo/patrimonios/link') } };
+  ['pf-simples', 'pf-completo', 'pj-simples', 'pj-completo'].forEach((id) => {
+    abridores[id] = { pronto: () => Boolean(window.CicluzComprasClientes && window.CicluzComprasClientes.abrirExterno), abrir: () => window.CicluzComprasClientes.abrirExterno(window.CicluzComprasClientes.MODELOS_LINK.find((m) => m.id === id).modelo) };
+  });
+  // Colaboradores (18/11/2026): o Enviar das listas de Cadastro Simples e de Cadastro Completo abre o formulário correspondente.
+  abridores['colaborador-simples'] = { pronto: () => Boolean(window.CicluzSimpleForm), abrir: () => { window.CicluzSimpleForm.edit(null); document.dispatchEvent(new Event('cicluz-close-menu')); } };
+  abridores['colaborador-completo'] = { pronto: () => Boolean(window.CicluzPeople && window.CicluzPeople.novoCompleto), abrir: () => window.CicluzPeople.novoCompleto() };
+  iniciarPeloEndereco(abridores);
 })();

@@ -54,6 +54,8 @@ await salvar();
 await p.getByText('Escolha o grupo.').first().waitFor({ timeout: 10000 });
 ok(true, 'Bloco 1 obrigatório: sem o grupo não salva');
 await p.getByLabel('Grupo *', { exact: true }).selectOption('ret-g0s3');
+const tiposDoGrupo = await p.getByLabel('Tipo *', { exact: true }).locator('option').allTextContents();
+ok(tiposDoGrupo.includes('Masseira') && tiposDoGrupo.includes('Forno turbo') && !tiposDoGrupo.includes('Assadeira 60x70'), 'O tipo mostra só os do grupo escolhido: ' + tiposDoGrupo.join('|'));
 await p.getByLabel('Tipo *', { exact: true }).selectOption('tipo-masseira');
 await p.getByRole('button', { name: 'Gerar', exact: true }).click();
 ok(await p.getByLabel('Número do patrimônio (plaqueta) *', { exact: true }).inputValue() === 'PAT-000001', 'Gerar traz o próximo número de patrimônio');
@@ -206,6 +208,47 @@ await salvar();
 await p.getByText('Patrimônio salvo.').waitFor({ timeout: 15000 });
 const semDoc = (await bemNoServidor((b) => b.id === 'bem-forno')).dados;
 ok(semDoc.documentos.length === 0 && semDoc.garantia.documentoId === '' && semDoc.audio === null && semDoc.imagens.length === 2, 'Documento removido some da garantia; áudio descartado sai do bem; as fotos continuam');
+/* ---------- 4b) Parte 6 (09/12/2026): prévia, link de cadastro e a aba do "Novo bem" do VND, tudo no formulário novo ---------- */
+const bloco1 = async (pg, nome, numero) => {
+  await pg.getByLabel('Nome simplificado *', { exact: true }).waitFor({ timeout: 30000 });
+  await pg.getByLabel('Nome simplificado *', { exact: true }).fill(nome);
+  await pg.getByLabel('Grupo *', { exact: true }).selectOption('ret-g0s3');
+  await pg.getByLabel('Tipo *', { exact: true }).selectOption('tipo-forno');
+  await pg.getByLabel('Número do patrimônio (plaqueta) *', { exact: true }).fill(numero);
+  await pg.getByLabel('Descrição *', { exact: true }).fill(nome + ' de teste');
+  await pg.getByRole('radio', { name: 'Bom', exact: true }).click();
+};
+// Prévia: "Visualizar formulário" do link abre o formulário novo, que não salva nada.
+await p.goto(api.url + '/novo/patrimonios', { waitUntil: 'load' });
+await p.getByRole('button', { name: 'Link de cadastro' }).click();
+await p.getByRole('link', { name: 'Visualizar formulário' }).click();
+await p.waitForURL(/\/novo\/patrimonios\/previa/, { timeout: 30000 });
+await bloco1(p, 'Forno da prévia', 'T-900');
+const antesDaPrevia = (await bens()).length;
+await salvar();
+await p.getByText('Isto é só uma prévia do formulário: nada é salvo.').first().waitFor({ timeout: 10000 });
+ok((await bens()).length === antesDaPrevia && await p.getByText('Prévia — Novo patrimônio').count() > 0, 'Prévia: o formulário novo aparece inteiro e não salva nada');
+// Link de cadastro (simulação): chega "Recebido", inativo, à espera de conferência; o link antigo do site leva para cá.
+await p.goto(api.url + '/index.html?cadastro-teste=patrimonio', { waitUntil: 'load' });
+await p.waitForURL(/\/novo\/patrimonios\/link/, { timeout: 60000 });
+ok(true, 'O link antigo (?cadastro-teste=patrimonio) leva ao formulário novo');
+await bloco1(p, 'Forno do link', 'T-901');
+await salvar();
+await p.getByText('Recebemos o seu cadastro. Ele será conferido antes de ser ativado.').waitFor({ timeout: 15000 });
+const doLink = await bemNoServidor((b) => b.numero === 'T-901');
+ok(doLink && doLink.situacao === 'inativo' && doLink.dados.statusCadastro === 'recebido' && doLink.dados.origem === 'link-teste', 'Cadastro pelo link: chega Recebido, inativo, à espera de conferência');
+// "Novo bem" do VND: a aba do formulário avisa quem a abriu (postMessage) e fecha.
+await p.goto(api.url + '/novo/patrimonios', { waitUntil: 'load' });
+await p.evaluate(() => { window.__avisos = []; window.addEventListener('message', (e) => window.__avisos.push(e.data)); });
+const [aba] = await Promise.all([p.waitForEvent('popup'), p.evaluate(() => { window.open('/novo/patrimonios/novo?janela=1', '_blank'); })]);
+aba.on('pageerror', (e) => erros.push('aba: ' + e.message));
+await bloco1(aba, 'Forno da aba', 'T-902');
+await Promise.all([aba.waitForEvent('close', { timeout: 30000 }), aba.getByRole('button', { name: 'Salvar patrimônio' }).first().click()]);
+const avisos = await p.evaluate(() => window.__avisos);
+const daAba = await bemNoServidor((b) => b.numero === 'T-902');
+ok(daAba && avisos.length === 1 && avisos[0].tipo === 'cicluz-bem-salvo' && avisos[0].id === daAba.id, 'A aba do "Novo bem" salva, avisa quem abriu com o id do bem e fecha');
+const vnd = await p.evaluate(async () => (await fetch('/groups.js', { cache: 'no-store' })).text());
+ok(vnd.includes("window.open('/novo/patrimonios/novo?janela=1','_blank')") && !vnd.includes('CicluzProducaoPatrimonioForm'), 'VND - Grupos de Vendas: "Novo bem" abre a aba do formulário novo (o formulário do site saiu)');
 /* ---------- 5) Larguras e temas ---------- */
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
