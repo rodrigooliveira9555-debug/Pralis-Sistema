@@ -13,7 +13,7 @@ import {
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 
-// MER - Locais de Produção (0054). A tela nova (/novo/locais-producao), a Produção do Produto e a Produção do site antigo leem daqui.
+// MER - Locais de Produção (0055). A tela nova (/novo/locais-producao), a Produção do Produto e a Produção do site antigo leem daqui.
 export async function registrarRotasLocaisProducao(app: FastifyInstance) {
   app.get("/api/producao/locais", async (request) => ok(await obterLocaisProducao(perfilDaRequisicao(request))));
   app.post("/api/producao/locais", async (request, reply) =>

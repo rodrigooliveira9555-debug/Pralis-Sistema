@@ -19,7 +19,7 @@ import { unidadesDoCompras, type Unidade } from "../componentes/unidades";
 import { Tela } from "../moldura/Tela";
 import { Secao, Select } from "./produto/Partes";
 
-// MER - Locais de Produção (migração para React, entrega 2, 08/12/2026; tabelas da 0054). Três partes, como na tela de antes:
+// MER - Locais de Produção (migração para React, entrega 2, 08/12/2026; tabelas da 0055). Três partes, como na tela de antes:
 // as cozinhas (onde ficam, a unidade dona e quem atendem), a regra por vínculo (transferência ou compra e venda; só configuração,
 // nada é emitido aqui) e a equipe da produção (quantas pessoas de cada cargo; o cronograma do Mapa espera a pessoa ficar livre).
 type Dados = LocaisProducaoResposta & { nos: NoArvore[]; unidades: Unidade[]; cargos: string[] };

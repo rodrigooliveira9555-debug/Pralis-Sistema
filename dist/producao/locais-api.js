@@ -1,6 +1,6 @@
 /*
  * Locais de produção, regra por vínculo e equipe (migração para React, entrega 2, 08/12/2026): a ÚNICA porta entre a Produção do site
- * antigo e /api/producao/locais (tabelas da 0054). Mesmo padrão de producao/parametros-custo-api.js.
+ * antigo e /api/producao/locais (tabelas da 0055). Mesmo padrão de producao/parametros-custo-api.js.
  *
  * - A tela é a nova (React, /novo/locais-producao). Aqui é só leitura: o motor de pedidos (qual cozinha atende a unidade e com que
  *   regra), a lista de pedidos (nome da cozinha) e o cronograma do Mapa (equipe) usam estes dados.

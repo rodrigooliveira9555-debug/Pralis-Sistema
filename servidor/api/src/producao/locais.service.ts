@@ -35,7 +35,7 @@ import {
   type LinhaLocal
 } from "./locais.repository.ts";
 
-// MER - Locais de Produção (migração para React, entrega 2, 08/12/2026; 0054). Quem vê e quem grava: os mesmos dos parâmetros de custo
+// MER - Locais de Produção (migração para React, entrega 2, 08/12/2026; 0055). Quem vê e quem grava: os mesmos dos parâmetros de custo
 // (vê quem vê produtos ou a produção; grava quem edita produtos). Toda rota confere sessão, permissão e empresa (a da sessão).
 const TELA_NO_MENU = "#/saidas-mercadorias/cadastros-geral-producao/producao-locais";
 const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 400, "LOCAL_INVALIDO", { campo });

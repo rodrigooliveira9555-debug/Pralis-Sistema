@@ -2,7 +2,7 @@ import { and, count, eq, isNotNull, sql } from "drizzle-orm";
 import { producaoCopiasDocumento, producaoEquipe, producaoLocais, producaoRegrasVinculo, produtosProducao } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
-// MER - Locais de Produção (0054): o acesso ao banco das cozinhas, da regra por vínculo, da equipe e da marca das cópias do documento.
+// MER - Locais de Produção (0055): o acesso ao banco das cozinhas, da regra por vínculo, da equipe e da marca das cópias do documento.
 type Executor = typeof banco | TransacaoBanco;
 export type LinhaLocal = typeof producaoLocais.$inferSelect;
 type DadosLocal = Omit<typeof producaoLocais.$inferInsert, "empresaId" | "id" | "versao" | "criadoEm" | "atualizadoEm">;

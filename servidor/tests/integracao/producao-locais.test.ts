@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// MER - Locais de Produção (migração para React, entrega 2; tabelas da 0054). Dados 100% fictícios.
+// MER - Locais de Produção (migração para React, entrega 2; tabelas da 0055). Dados 100% fictícios.
 let app: FastifyInstance;
 beforeAll(async () => {
   app = await criarApp();
