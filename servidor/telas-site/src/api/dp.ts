@@ -17,8 +17,8 @@ export async function pedir<T>(metodo: string, caminho: string, corpo?: unknown)
     const r = await fetch("/api/dp/" + caminho, {
       method: metodo,
       credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
+      // Sem corpo, sem content-type: o servidor recusa JSON vazio (o DELETE do PGR não leva corpo).
+      ...(corpo === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) }),
     });
     let j: { data?: T; code?: string; title?: string } | null = null;
     try {

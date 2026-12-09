@@ -7,6 +7,7 @@ import { montarLotacao } from "./telas/lotacao/index.tsx";
 import { montarExames } from "./telas/exames/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
+import { montarPgr } from "./telas/pgr/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -23,3 +24,5 @@ montarChecklist(DESLIGAMENTO, "Lançamentos Colaboradores", "showDismissal");
 montarColaboradores();
 // O Quadro de Lotação cria a tela na primeira abertura (moldura de dist/compras/ui.js, que carrega depois).
 montarLotacao();
+// DES - PGR / Riscos (bloco 13, tela nova): também na moldura de dist/compras/ui.js, criada na primeira abertura.
+montarPgr();
