@@ -34,7 +34,7 @@ export interface Documento extends Arquivo { tipo: string; data: string; descric
 export interface Movimentacao { id: string; tipo: string; data: string; origem: string; destino: string; responsavel: string; motivo: string; obs: string }
 export interface Manutencao {
   id: string; data: string; tipo: string; descricao: string; responsavel: string; pecas: string; custo: number | null;
-  documento: Arquivo | null; proxima: string; situacao: string;
+  documento: Arquivo | null; documentoId: string; proxima: string; situacao: string;
 }
 /** Peça/componente: os campos de texto saem normalizados; o resto da linha (nome, valor…) fica como veio. */
 export interface Peca {
@@ -391,7 +391,9 @@ export function normalizar(b: Bem): BemNormalizado {
   o.manutencoes = lista<Obj>(o.manutencoes).map((m) => {
     const doc = m['documento'] as Obj | null | undefined;
     return { id: m['id'] as string, data: txt(m['data']), tipo: (m['tipo'] || '') as string, descricao: txt(m['descricao']), responsavel: txt(m['responsavel']), pecas: txt(m['pecas']), custo: din(m['custo']),
-      documento: doc && doc['id'] ? { id: doc['id'] as string, name: txt(doc['name']), type: (doc['type'] || '') as string, size: (doc['size'] || 0) as number } : null, proxima: txt(m['proxima']), situacao: (m['situacao'] || 'realizada') as string };
+      documento: doc && doc['id'] ? { id: doc['id'] as string, name: txt(doc['name']), type: (doc['type'] || '') as string, size: (doc['size'] || 0) as number } : null,
+      // O documento escolhido na manutenção (um dos anexados em Aquisição › Documentos), pelo id. Antes a limpeza o perdia (achado de 09/12/2026).
+      documentoId: txt(m['documentoId']) || (doc && doc['id'] ? String(doc['id']) : ''), proxima: txt(m['proxima']), situacao: (m['situacao'] || 'realizada') as string };
   });
   o.pecas = lista<Obj>(o.pecas).map((p) => ({ ...p, codigo: txt(p['codigo']), tipo: txt(p['tipo']), serie: txt(p['serie']), unidade: txt(p['unidade']), quantidade: p['quantidade'] == null || txt(p['quantidade']) === '' ? 1 : Number(p['quantidade']),
     situacao: (p['situacao'] || 'ativo') as string, obs: txt(p['obs']), substituidaPor: txt(p['substituidaPor']) }));

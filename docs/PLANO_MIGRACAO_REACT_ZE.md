@@ -99,6 +99,16 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - baixa no servidor: `POST /api/patrimonio/bens/:id/baixa` com a regra única (`aplicarBaixa`);
     - Novo, Editar e Visualizar abrem o formulário do site por `?patrimonio-form=<id|novo|previa>&volta=...`; ao fechar, o site espera a fila mandar o bem e volta para a tela nova;
     - saíram a lista antiga (`producao/telas-patrimonio.js`), a baixa do `servico.js` e os estilos da lista, da ficha e da etiqueta.
+  - **Parte 2 publicada em 09/12/2026 (PR #268).**
+  - **Decisão do Zé (09/12/2026): as partes 3 e 4 viram uma só**, o formulário do bem em React com os 7 blocos de uma vez (para não haver dois formulários pela metade). Fotos, documentos, ficha técnica e áudio (parte 5) continuam abrindo o formulário do site até lá.
+  - **Partes 3 e 4 feitas (09/12/2026, ramo `feat/react-patrimonio-form`):**
+    - formulário do bem em React (`servidor/telas/src/paginas/patrimonio/`): os 7 blocos; `estado.ts` faz o mesmo que o `ler()` do site (parte do bem inteiro: o que a tela não mostra continua);
+    - salva pelo servidor com `prepararBem` + `validarBem` (bloco 1 obrigatório) e o histórico de alterações; os textos são formatados como o site faz;
+    - responsáveis: os colaboradores ativos do local, pelo posto (`/api/dp/colaboradores`); sem acesso à lista, digita-se o nome;
+    - "em quais equipamentos o utensílio entra" num pedido só: `PUT /api/patrimonio/bens/:id/equipamentos`;
+    - corrigido: a manutenção guarda o documento escolhido (`documentoId`);
+    - fotos, documentos, ficha técnica e áudio: botão que abre o formulário do site e volta para o formulário novo (parte 5);
+    - ainda usam o formulário do site: VND - Grupos de Vendas ("Novo bem"), o link de cadastro e a prévia (parte 6). O "+ Cadastrar Utensílio" de dentro do equipamento saiu: o utensílio é cadastrado como Novo patrimônio (UTS).
   - Inventário completo da tela antiga levantado em 09/12/2026 (lista, ficha, 7 blocos do formulário, regras, quem mais lê e grava os bens).
   - Achado: o histórico de manutenção grava `documentoId`, mas a limpeza do bem só guarda `documento`; o documento escolhido numa manutenção se perde ao salvar. Corrigir na parte 4.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.

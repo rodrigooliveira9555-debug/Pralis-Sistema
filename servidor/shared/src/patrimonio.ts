@@ -38,6 +38,8 @@ export const bemExclusaoSchema = z.object({ versao: z.coerce.number().int().posi
 /** Baixa patrimonial (motivo da lista MOTIVOS_BAIXA, data ISO não futura; as regras em patrimonio-dominio.ts › aplicarBaixa). */
 export const bemBaixaSchema = z.object({ motivo: z.string().trim().max(40), data: z.string().trim().max(10), observacao: z.string().max(500).optional(), versao: z.number().int().positive() });
 export type BemBaixa = z.infer<typeof bemBaixaSchema>;
+/** UT.03: em quais equipamentos o utensílio entra. */
+export const equipamentosDoUtensilioSchema = z.object({ equipamentoIds: z.array(z.string().trim().min(1).max(80)).max(100) });
 export type BemCriacao = z.infer<typeof bemCriacaoSchema>;
 export type BemEdicao = z.infer<typeof bemEdicaoSchema>;
 
