@@ -10,14 +10,22 @@ export type CamposTreinamento = Pick<
   "titulo" | "descricao" | "videoUrl" | "cargos" | "perguntas" | "ativo" | "atualizadoPor"
 >;
 
+// Quantas pessoas diferentes fizeram cada treinamento: subconsulta agrupada + left join (num subselect correlacionado o Drizzle
+// escreve a coluna de fora sem o nome da tabela, e ela passaria a ser lida como coluna do registro).
 export async function treinamentos(executor: Executor, empresaId: string) {
-  return executor
+  const fizeram = executor
     .select({
-      t: dpTreinamentos,
-      pessoas: sql<number>`(select count(distinct r.colaborador_id)::int from ${dpTreinamentoRegistros} r
-        where r.empresa_id = ${dpTreinamentos.empresaId} and r.treinamento_id = ${dpTreinamentos.id})`
+      treinamentoId: dpTreinamentoRegistros.treinamentoId,
+      pessoas: sql<number>`count(distinct ${dpTreinamentoRegistros.colaboradorId})::int`.as("pessoas")
     })
+    .from(dpTreinamentoRegistros)
+    .where(eq(dpTreinamentoRegistros.empresaId, empresaId))
+    .groupBy(dpTreinamentoRegistros.treinamentoId)
+    .as("fizeram");
+  return executor
+    .select({ t: dpTreinamentos, pessoas: sql<number>`coalesce(${fizeram.pessoas}, 0)` })
     .from(dpTreinamentos)
+    .leftJoin(fizeram, eq(fizeram.treinamentoId, dpTreinamentos.id))
     .where(eq(dpTreinamentos.empresaId, empresaId))
     .orderBy(desc(dpTreinamentos.ativo), sql`lower(${dpTreinamentos.titulo})`);
 }
