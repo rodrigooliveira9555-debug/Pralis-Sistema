@@ -59,6 +59,15 @@ export function useSaneante(produtoId: string | null) {
         setRasc(doServidor(r));
         return "";
       } catch (e) {
+        // Outra pessoa gravou antes (409): relê a versão do servidor e mantém o que foi escrito aqui; salvar de novo grava por cima,
+        // já sabendo.
+        if (e instanceof ErroApi && e.status === 409) {
+          const atual = await chamarApi<Pgr.SaneanteResposta>(
+            `/produtos/item/${encodeURIComponent(id)}/saneante`,
+          ).catch(() => null);
+          if (atual) setLido(atual);
+          return "O produto foi salvo, mas o saneante foi alterado por outra pessoa antes. Confira os campos e salve de novo.";
+        }
         return (
           "O produto foi salvo, mas o saneante não: " +
           (e instanceof ErroApi || e instanceof Error ? e.message : "tente de novo.")

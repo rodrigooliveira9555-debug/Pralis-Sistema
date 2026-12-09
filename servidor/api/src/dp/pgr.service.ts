@@ -65,6 +65,12 @@ export async function listar(perfil: PerfilSessao): Promise<P.PgrResposta> {
 }
 
 // ---------- Componentes ----------
+const repetido = (nome: string) => conflito(`Já existe o componente ${nome}.`, "DP_PGR_COMPONENTE_REPETIDO");
+// Dois cadastros do mesmo nome ao mesmo tempo: o índice único barra o segundo (23505; o drizzle embrulha em `cause`) e vira o mesmo 409.
+const nomeEmUso = (e: unknown) => {
+  const pg = ((e as { cause?: unknown })?.cause ?? e) as { code?: string; constraint?: string };
+  return pg?.code === "23505" && pg.constraint === "dp_componentes_quimicos_nome_uq";
+};
 export async function gravarComponente(perfil: PerfilSessao, id: string | null, corpo: unknown) {
   exigirEditar(perfil);
   const envio = P.componenteSchema.parse(corpo);
@@ -80,7 +86,7 @@ export async function gravarComponente(perfil: PerfilSessao, id: string | null, 
   };
   await banco.transaction(async (tx) => {
     const outro = await repo.mesmoNome(tx, empresaId, campos.nomeChave);
-    if (outro && outro !== id) throw conflito(`Já existe o componente ${envio.nome}.`, "DP_PGR_COMPONENTE_REPETIDO");
+    if (outro && outro !== id) throw repetido(envio.nome);
     if (!id) {
       if (envio.versao !== null) throw mudouAntes("os componentes");
       const novo = await repo.inserirComponente(tx, empresaId, campos);
@@ -94,6 +100,8 @@ export async function gravarComponente(perfil: PerfilSessao, id: string | null, 
     if (!depois) throw mudouAntes("este componente");
     const acao = antes.ativo && !depois.ativo ? "desativou" : !antes.ativo && depois.ativo ? "reativou" : "alterou";
     await registrarAuditoria(tx, { empresaId, atorId: perfil.usuarioId, entidade: "dp_componentes_quimicos", entidadeId: id, acao, antes: auditavel(antes), depois: auditavel(depois) });
+  }).catch((e: unknown) => {
+    throw nomeEmUso(e) ? repetido(envio.nome) : e;
   });
   return listar(perfil);
 }

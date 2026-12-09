@@ -145,8 +145,11 @@ try {
   ok((await s.locator('dialog[open]').last().getByText('Riscos ocupacionais / legais').count()) === 0, 'a janela da ficha não tem mais o campo livre de riscos');
   await s.locator('dialog[open]').last().locator('form.account-editor').getByRole('button', { name: 'Cancelar' }).click();
   await bloco.getByRole('button', { name: 'Apagar a anotação antiga' }).click();
+  await bloco.getByText(/Apagar a anotação\? A versão anterior da ficha fica no histórico/).waitFor();
+  await bloco.getByRole('button', { name: 'Sim, apagar' }).click();
   await bloco.getByText(/Anotação antiga/).waitFor({ state: 'detached' });
-  ok(true, 'apagar a anotação antiga');
+  const hist = await s.evaluate((id) => { const d = JSON.parse(localStorage.getItem('cicluz-job-profiles-v1')); const p = d.roles.find((r) => r.sourceId === id) || d.roles.find((r) => /Caixa/.test(r.jobName)); const c = d.cards[p.sourceId]; return { risks: c.risks, antes: (c.history || []).at(-1)?.before?.risks }; }, caixa.id);
+  ok(hist.risks.length === 0 && /Calor do forno/.test(String(hist.antes)), 'apagar a anotação antiga pede confirmação e guarda a anterior no histórico');
 
   // Tirar o risco: DELETE sem corpo nem content-type, com a versão.
   await s.evaluate(() => window.showPgr());

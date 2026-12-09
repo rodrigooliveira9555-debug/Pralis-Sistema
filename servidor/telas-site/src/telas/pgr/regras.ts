@@ -60,3 +60,11 @@ export const situacaoDoComponente = (c: P.Componente): { texto: string; pill: st
 /** Componentes que o risco químico pode escolher: os ativos e o que já está no risco. */
 export const componentesParaEscolher = (lista: P.Componente[], atual: string | null) =>
   lista.filter((c) => c.ativo || c.id === atual).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+/** Texto dos riscos do cargo para a impressão da Ficha de Cargos ("Psicossocial: Metas (Alto); Físico: Calor (Baixo)"). */
+export function textoDosRiscos(d: P.PgrResposta, cargoChave: string | undefined) {
+  if (!cargoChave) return "";
+  return linhasDosRiscos(d, nomesDosCargos([], d.cargos), cargoChave)
+    .map((l) => `${l.tipo}: ${l.risco.perigo} (${l.nivel})`)
+    .join("; ");
+}
