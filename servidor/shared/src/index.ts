@@ -20,6 +20,7 @@ export * from "./patrimonio.ts";
 export * from "./patrimonio-tipos.ts";
 export * as PatrimonioDominio from "./patrimonio-dominio.ts";
 export * as Qr from "./qr.ts";
+export * as ScannerNucleo from "./scanner-nucleo.ts";
 export * as PatrimonioFicha from "./patrimonio-ficha.ts";
 export * from "./ficha.ts";
 export * from "./estoque-horario-dia.ts";
