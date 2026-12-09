@@ -138,6 +138,9 @@ var regras = (() => {
     }
     if (v.atestadoEntregueEm !== null && v.atestadoCienciaEm === null) erros.push("Registre a ciência do prazo antes da entrega do atestado.");
     if (v.atestadoEntregueEm !== null && !dataHoraValida(v.atestadoEntregueEm)) erros.push("Data e hora da entrega do atestado inválidas.");
+    else if (v.atestadoEntregueEm !== null && v.atestadoCienciaEm !== null && v.atestadoEntregueEm < v.atestadoCienciaEm) {
+      erros.push("A entrega do atestado não pode ser antes da ciência do prazo.");
+    }
     return erros;
   }
   var prazoDoAtestado = (cienciaEm, horas) => deMinutos(emMinutos(cienciaEm.slice(0, 10), cienciaEm.slice(11, 16)) + horas * 60);
