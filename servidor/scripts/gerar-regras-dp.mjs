@@ -1,6 +1,5 @@
 // Gera as cópias para o site das regras das telas do DP que leem do servidor, a partir da fonte única em servidor/shared:
 //   dist/dp/parametros-regras.js (window.CicluzParametrosDpRegras) ← shared/src/dp/parametros-definicoes.ts
-//   dist/dp/lotacao-regras.js    (window.CicluzLotacaoRegras)      ← shared/src/dp/lotacao.ts
 //   dist/dp/uniformes-saldo-regras.js (window.CicluzUniformStock) ← shared/src/dp/uniformes-saldo.ts
 //   dist/dp/uniformes-cargo-regras.js (window.CicluzUniformCargo) ← shared/src/dp/uniformes-cargo.ts
 //   dist/dp/uniformes-devolucao-regras.js (window.CicluzUniformDevolucao) ← shared/src/dp/uniformes-devolucao.ts
@@ -23,12 +22,6 @@ export const ALVOS = [
     destino: "dist/dp/parametros-regras.js",
     global: "CicluzParametrosDpRegras",
     descricao: "Parâmetros do DP: grupos, definições (rótulo, ajuda, unidade, limites) e os textos da tela."
-  },
-  {
-    fonte: "servidor/shared/src/dp/lotacao.ts",
-    destino: "dist/dp/lotacao-regras.js",
-    global: "CicluzLotacaoRegras",
-    descricao: "Quadro de Lotação: ocupados por posto, situação da linha e o quadro por lugar."
   },
   {
     fonte: "servidor/shared/src/dp/exames-vencimento.ts",

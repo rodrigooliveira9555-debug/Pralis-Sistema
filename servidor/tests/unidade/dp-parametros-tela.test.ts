@@ -3,9 +3,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { comUnidade, dataBr, situacaoVigencia } from "@cicluz/shared";
 
-// DES - Parâmetros do DP e DES - Quadro de Lotação no site: as cópias geradas das regras têm de ser iguais à fonte (shared).
+// Regras das telas do DP no site: as cópias geradas têm de ser iguais à fonte (shared). O Quadro de Lotação é React e importa a
+// fonte direto (servidor/telas-site/src/telas/lotacao).
 describe("regras das telas do DP no site: cópias geradas", () => {
-  it("dist/dp/parametros-regras.js e dist/dp/lotacao-regras.js iguais à fonte", () => {
+  it("dist/dp/*-regras.js iguais à fonte", () => {
     const script = fileURLToPath(new URL("../../scripts/gerar-regras-dp.mjs", import.meta.url));
     expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
   });

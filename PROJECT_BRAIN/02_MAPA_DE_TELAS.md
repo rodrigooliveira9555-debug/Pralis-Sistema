@@ -103,12 +103,13 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
 - ✅ **Parâmetros do DP** — tela do site (`dist/dp/parametros-dp.js`) desde 04/12/2026; antes era React em `/novo/parametros-dp` (apagada).
   Valores com vigência no servidor (`dp_parametros`), histórico e Nova vigência na janela.
   Desde o DP 06 tem o grupo **Exames ocupacionais** (`aviso_periodico_dias`, antecedência do aviso do periódico).
-- ✅ **Quadro de Lotação** (em DES › Relatórios) — tela do site (`dist/dp/quadro-lotacao.js`) desde 04/12/2026; antes React em
+- ✅ **Quadro de Lotação** (em DES › Relatórios) — tela do site desde 04/12/2026, em React dentro do site desde 08/12/2026 (`servidor/telas-site/src/telas/lotacao/`; antes
+  `dist/dp/quadro-lotacao.js`); antes React em
   `/novo/quadro-lotacao` (apagada). Vagas previstas × colaboradores ativos por posto, tudo do servidor.
 - ✅ **Completo Colaborador C/Dependente** — tela do site (`#cadastro-completo`, 4 etapas, people.js + `dp/cadastro-completo.js`) gravando no
   servidor, cifrado, desde 04/12/2026 (DP 04b); sem pessoa escolhida, CPF já cadastrado oferece "Completar" (nunca duplica). Fotos ainda no aparelho.
-- ✅ **Exames Ocupacionais** e **Período de Teste** (Lançamentos Colaboradores) — as telas de sempre do site (`exams.js` + `exam-aso.js`,
-  `trial.js`) gravando no servidor desde 06/12/2026 (DP 05a): os 5 tipos de exame, ASO e resultado, período e decisão do DP; ativar só com
+- ✅ **Exames Ocupacionais** e **Período de Teste** (Lançamentos Colaboradores) — as telas de sempre do site (Exames: React dentro do site
+  desde 09/12/2026, `servidor/telas-site/src/telas/exames/` + `exam-aso.js`; Período: React desde 08/12/2026) gravando no servidor desde 06/12/2026 (DP 05a): os 5 tipos de exame, ASO e resultado, período e decisão do DP; ativar só com
   APTO + período aprovado + Completo (a API confere). Nada de exame guardado no aparelho; o arquivo do ASO ainda fica nele (05d).
   Desde o DP 06 (06/12/2026): seção **Exames por cargo** dentro de Exames (periodicidade + sugestão de complementares) e o vencimento
   do exame vem do servidor.
@@ -121,7 +122,7 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   novo entra no fim, excluir virou desativar/reativar e nome repetido entre ativos é recusado (`dist/dp/cargos-regras.js`).
 - ✅ **Atualização salarial** — tela do site (`#salary-view`) com as regras do reajuste desde 04/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, data repetida recusada, retroativa confirmada, redução bloqueada; o site lê com `salaryAsOf`.
   "Atualizar lista" preserva valores digitados e não grava vigência.
-- ✅ **Ficha de Cargos** (`job-profiles.js`) — matriz área × cargo, 8 grupos (Formação, Experiência,
+- ✅ **Ficha de Cargos** (React no site desde 09/12/2026, `servidor/telas-site/src/telas/fichas/`; antes `job-profiles.js`) — matriz área × cargo, 8 grupos (Formação, Experiência,
   Certificações, Competências técnicas/comportamentais, Entregas individuais/grupo/coletivas).
 
 ### Diretor de Operação (`settings`) — ver doc 03

@@ -15,7 +15,7 @@ export default tseslint.config(
   },
   // Telas novas em React (CLAUDE.md 7.3): regras dos hooks.
   {
-    files: ["telas/**/*.tsx", "telas/**/*.ts"],
+    files: ["telas/**/*.tsx", "telas/**/*.ts", "telas-site/**/*.tsx", "telas-site/**/*.ts"],
     plugins: { "react-hooks": reactHooks },
     rules: {
       "react-hooks/rules-of-hooks": "error",

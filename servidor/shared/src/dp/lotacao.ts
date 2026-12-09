@@ -1,8 +1,8 @@
 import type { ColaboradorResumo } from "./colaboradores.ts";
 import type { LugarDp, PostoDp } from "./postos.ts";
 
-// DES - Quadro de Lotação (DP bloco 03b): previsto × ocupado, sem dependências. O site usa a cópia gerada
-// (dist/dp/lotacao-regras.js, gerar-regras-dp.mjs). O previsto vem do servidor (GET /api/dp/postos).
+// DES - Quadro de Lotação (DP bloco 03b): previsto × ocupado, sem dependências. A tela React do site importa daqui
+// (servidor/telas-site/src/telas/lotacao). O previsto vem do servidor (GET /api/dp/postos).
 // Desde o bloco 04a (03/12/2026) o ocupado também: colaborador ATIVO com o posto aberto (GET /api/dp/colaboradores). Um posto por
 // pessoa (P-62), então ninguém conta em dois postos e o horário deixou de ser adivinhado.
 

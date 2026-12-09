@@ -382,7 +382,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | `groups.js` (1697 linhas)   | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas          |
 | `location-tree.js`          | Área/Setor/Local/Sublocal                                              |
 | ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
-| `job-profiles.js`           | Ficha de Cargos (`window.showJobProfiles`)                              |
+| `servidor/telas-site/src/telas/fichas/` | Ficha de Cargos (`window.showJobProfiles`), React desde 09/12/2026 (antes `job-profiles.js`) |
 | `complete-registration.js`  | salvar/avançar do cadastro completo                                     |
 | `financial-components.js`   | `formatSystemName`/`formatFinancialName`, `CicluzIdentity.controls`     |
 | `payment-marks.js` + JSON   | logos de bandeiras e operadoras (`assets/payment-marks`, `assets/banks`)|
@@ -516,7 +516,7 @@ Migration **0036** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   `POST /api/dp/colaboradores/completo` (sem pessoa escolhida: CPF novo cria o candidato e grava o Completo, 201; CPF existente: 409
   `COLABORADOR_CPF_REPETIDO` com `{id, nome}`, e o site oferece **Completar** o cadastro dessa pessoa). Auditoria com o CPF mascarado.
 - **Site:** `dist/dp/cadastro-completo.js` traduz a tela de 4 etapas para o contrato pelo rótulo de cada campo e fala com a API; `people.js`
-  decide quando gravar; `collaborators.js` lê o Completo da ficha no servidor. O aparelho guarda só `complete.status/token/dependents`.
+  decide quando gravar; a ficha do Cadastro Colaborador (React, `telas/colaboradores/Ficha.tsx`) lê o Completo no servidor. O aparelho guarda só `complete.status/token/dependents`.
   `cicluz-cadastro-completo-v1` (rascunho com CPF, só daquele navegador) é apagado ao abrir o site. Fotos e arquivos anexados seguem no
   IndexedDB do aparelho (fora do 04b).
 - **Fora do 04b:** o contrato de experiência (vai no bloco 05, com a admissão).
@@ -572,7 +572,8 @@ Migration **0038** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   `PUT /api/dp/colaboradores/:id/checklist/:processo/:item`. Erros: `CHECKLIST_ITEM_INVALIDO`, `CHECKLIST_SITUACAO`,
   `CHECKLIST_RESPONSAVEL_INVALIDO`, `CHECKLIST_PESSOA_TRAVADA` (admissão só de candidato ou ativo), 409 `CHECKLIST_VERSAO`. Auditoria
   `colaborador_checklist`, id `<pessoa>:<processo>:<item>`, sem dado pessoal.
-- **Site:** `dist/admission.js` no cartão que estava vazio (rota `admission`, `window.showAdmission`); chamadas em `dist/dp/admissao-api.js`.
+- **Site:** no cartão que estava vazio (rota `admission`, `window.showAdmission`). Desde 08/12/2026 a tela é React dentro do site
+  (`servidor/telas-site/src/telas/admissao.ts` + `checklist/`; ver "Telas do DP em React dentro do site"); antes, `dist/admission.js`.
 - **Limite honesto:** como Documentos e Contrato ainda moram no aparelho (Uniformes foram ao servidor no 07a), "regularizada" é calculada na tela e pode diferir entre
   aparelhos até esses cadastros irem ao servidor (Documentos no 05d).
 - Testes: `servidor/tests/integracao/dp-checklist.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`, `tests/checklist-telas.mjs`.
@@ -597,14 +598,58 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   com a pessoa, `CicluzUniformStore.pecasComColaborador`; ou não aplicável), Patrimônio e crachá devolvidos, Lançamentos conferidos, Dados da
   rescisão ao contador (os três manuais: feito com data ou não aplicável) e Desligamento concluído (do servidor). Checklist da demissão só
   depois de iniciar (`CHECKLIST_PESSOA_TRAVADA`).
-- **Site:** `dist/dismissal.js` (rota `dismissal`, `window.showDismissal`) sobre a tela comum `dist/dp/checklist-tela.js` (a mesma do
-  `admission.js`). `people.js` lê o desligamento do servidor e grava pelos POSTs acima. **Saiu:** o desligamento guardado no aparelho
+- **Site:** rota `dismissal`, `window.showDismissal`, sobre o checklist comum da admissão. Desde 08/12/2026 em React dentro do site
+  (`servidor/telas-site/src/telas/desligamento/`); antes, `dist/dismissal.js` + `dist/dp/checklist-tela.js`. `people.js` lê o desligamento do servidor e grava pelos POSTs acima. **Saiu:** o desligamento guardado no aparelho
   (`dismissal`/`pastDismissals` em `cicluz-pessoas-v1`), as janelas de iniciar/concluir/cancelar de `collaborators.js` e o "Concluir
   Desligamento" da linha do exame em `exams.js` (`window.CicluzDismissal`).
 - **Limites honestos:** desligamento em andamento que só existia no aparelho **não foi migrado** (Marco aceitou: recomeçar no cartão); as
   linhas manuais do checklist da demissão são por pessoa, não por desligamento — cancelar e reiniciar reaproveita o que foi marcado.
 - Testes: `servidor/tests/integracao/dp-desligamento.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`,
   `tests/desligamento-telas.mjs`.
+
+## Telas do DP em React dentro do site (08/12/2026, base + piloto Admissão e Desligamento)
+**Decisão do Marco (08/12/2026):** as telas do DP passam a ser escritas em **React + TypeScript dentro do próprio site**, uma a uma, com o
+**design idêntico** ao de hoje (provado por prints). Alinhar ao padrão visual da Nova Despesa / Design System (`#/configuracoes/design-system`)
+é **entrega seguinte, tela a tela**, depois da migração — não junto.
+- **Arquitetura (ilha React):** a tela é montada dentro da view do site (`section.view` criada como nas telas em JS, ex. `#admission-view`,
+  aberta pela mesma função global, ex. `window.showAdmission`). Cabeçalho, migalha, menu, atalhos e tema **continuam os do site**; o React
+  usa as **mesmas classes CSS** (`uniforms-*`, `profiles-*`, `pill`…). Sem `tema.css` próprio e sem a moldura `Tela` do `/novo/`.
+- **Código:** workspace `servidor/telas-site` (`@cicluz/telas-site`), README lá. Regras e tipos de `@cicluz/shared`; chamadas `/api/dp/...`.
+  A lista de itens do checklist saiu de `Checklist` (com Zod) para `shared/src/dp/checklist-itens.ts` (sem Zod), para não levar o Zod ao
+  navegador; `checklist.ts` reexporta.
+- **Build:** Vite modo biblioteca → `dist/dp/react/telas-dp.js` **commitado** (242 KB, React incluso; o site é estático no Vercel).
+  `node servidor/scripts/gerar-telas-dp.mjs --conferir` falha se o bundle divergir da fonte (teste `tests/unidade/dp-telas-site.test.ts`).
+- **Dois padrões React coexistem:** `/novo/…` (`servidor/telas`, páginas próprias do Zé) e a ilha do DP (`servidor/telas-site`). Tela do DP
+  que vive no menu do site migra para a ilha.
+- **Convivência com os ajudantes do site** (MutationObserver de `people-header-pilot.js`, `prepareDialog`, `layout-review.js`,
+  `ui-standards`, `field-validation`, `date-fields.js`): regras no README do workspace (nós fixos, inputs não controlados, sem `type=date`).
+- **Prova do "idêntico":** `tests/dp-react-prints.mjs` tira 9 estados × 1440/1024/768/390 × Luz/Sombra antes e depois; **72 de 72
+  idênticos** (HTML da tela igual, com atributos comparados em ordem alfabética porque o React grava o `type` do input por último; zero
+  pixel com diferença visível).
+- **Saiu:** `dist/admission.js`, `dist/dismissal.js`, `dist/dp/checklist-tela.js` e as chamadas do checklist em `dist/dp/admissao-api.js`.
+- **Bloco 1 do menu Saídas (08/12/2026): DES - Período de Teste** (`window.showTrial`) em `servidor/telas-site/src/telas/periodo/`. Como o
+  site leva o formulário para a janela de edição (`CicluzUniformUI.openEditor`), o `<form>` é uma **segunda raiz React**, com o estado
+  compartilhado com a raiz da tela (`src/site/loja.ts`). Mesmos textos, regras e gravações (`P.salvarPeriodo`, `P.decidirPeriodo`); a
+  pílula "N alerta(s) de prazo" do cartão continua. Prints: 15 estados × 8 = **120 de 120 idênticos**. **Saiu:** `dist/trial.js`.
+  Ordem combinada com o Marco para o resto do menu Saídas do DP (uma PR por bloco, empilhadas): Cadastro Colaborador e Quadro de
+  Lotação → Exames e relatório → Cargos, Dissídio, Área/Setor e Ficha de Cargos → Horário/Escala e Parâmetros → Simples e Completo →
+  Ponto e Folhas → Uniformes → Grupos de Despesas. Fora: Compras/Produção, Lançamentos DES/MER/RET e Ocorrências (outras frentes).
+- **Bloco 2 (08/12/2026): DES - Cadastro Colaborador e DES - Quadro de Lotação** em `servidor/telas-site/src/telas/colaboradores/` e
+  `.../lotacao/`. Mesmos textos, abas, ficha e janelas (ativar, reativar, ver anexo); a linha do tempo (`P.stepper`) e as seções Jornada e
+  Documentações continuam sendo nós do site, postos pelo React (`useNosDoSite`). O Quadro usa a regra do shared direto. Prints: 25 estados
+  × 8 = 200 (10 estados novos). **Saiu:** `dist/collaborators.js`, `dist/dp/quadro-lotacao.js` e `dist/dp/lotacao-regras.js` (com a
+  entrada no `gerar-regras-dp.mjs`).
+- **Bloco 3 (09/12/2026): DES - Exames Ocupacionais e o relatório de exames** em `servidor/telas-site/src/telas/exames/`. Mesma guia,
+  histórico, Exames por cargo, janelas (detalhes, resultado, exclusão, link do Cadastro Completo, exames do cargo) e relatório. Prints:
+  38 estados × 8 = 304 (13 estados novos). **Saiu:** `dist/exams.js`, `dist/exam-report.js` e `dist/dp/exames-cargo.js`. Continuam do
+  site: `exam-aso.js` (ASO e alertas) e `prestadores.js`.
+- **Bloco 4a (09/12/2026): DES - Ficha de Cargos** em `servidor/telas-site/src/telas/fichas/`. O bloco 4 foi quebrado em entregas
+  completas (Ficha de Cargos; Área / Setor; Cargos C/Salários e Dissídio), porque Cargos e Dissídio moram soltos no `dist/index.html`
+  com globais lidas por outras telas. Mesmos quadro, ficha, Matriz, Ranking, janelas e semente da FICHA Caixa; `CicluzJobCards` continua
+  publicado. Prints: 56 estados × 8 = 448 (18 novos; a árvore de áreas e as fichas da prova têm ids fixos). **Saiu:** `dist/job-profiles.js`.
+- Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
+  `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
+
 ## Validade do exame e exames por cargo: DES - Exames Ocupacionais (06/12/2026, DP bloco 06)
 **Decisões do Marco (06/12/2026):** (1) o cargo guarda **de quantos em quantos meses** é o exame periódico e uma **sugestão de exames
 complementares**, que a guia nova traz marcada e o DP muda à vontade (quem decide é o PCMSO e o médico; o sistema não decide prazo legal);
@@ -624,7 +669,8 @@ SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040
 - **API** (só quem edita pessoas): `GET /api/dp/exames-cargo` → {hoje, avisoDias, cargos}; `PUT /api/dp/exames-cargo/:chave`
   {periodicidadeMeses, complementares, observacao, versao} (404 `EXAMES_CARGO_NAO_ENCONTRADO`, 409 `EXAMES_CARGO_VERSAO`). Auditoria
   `cargo_exames` (criou/alterou). O exame devolve `venceEm`.
-- **Site:** `dist/dp/exames-cargo.js` (seção dentro de `#exams-view`, `window.CicluzExamesCargo`); `exams.js` aplica a sugestão na guia nova
+- **Site:** a seção Exames por cargo (React desde 09/12/2026, `servidor/telas-site/src/telas/exames/PorCargo.tsx`, dentro de `#exams-view`,
+  `window.CicluzExamesCargo`; antes `dist/dp/exames-cargo.js`); a guia (antes `exams.js`) aplica a sugestão na guia nova
   sem complementares marcados; `exam-aso.js` monta "Exames periódicos a programar" pelo `venceEm` do último exame de cada pessoa ativa ou em
   admissão (um periódico lançado depois resolve). **Saiu:** `periodicLeadDays` da Configuração GP (`cicluz-gp-config-v1`) e a leitura do
   "próximo periódico" digitado direto no aparelho.
@@ -849,6 +895,27 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
+## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
+SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem
+pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` (apaga o que foi lançado: exportar antes). Fontes: bloco 09
+("pendências com prazo") e D-06 (prazo de atestado: o Rodrigo define; nasce como parâmetro com vigência e não trava o código).
+- **Sem tela nova:** na FALTA, "Vai entregar atestado?" Sim → Ciência do prazo em (data e hora em que a pessoa foi avisada), Por onde foi
+  avisada e, depois, Atestado entregue em. Hora local da loja, sem fuso. Módulo à parte: `dist/dp/ocorrencias-atestado.js`.
+- **Prazo é do servidor:** ciência + "Prazo para entregar atestado" (`atestado_prazo_h`, grupo Aviso de ausência dos Parâmetros do DP,
+  **48 h** até o Rodrigo responder a D-06, de 1 a 168 h), com o valor vigente no dia da ciência. Gravado em `atestado_prazo_em`: mudar o
+  parâmetro depois não muda prazo já informado; mudar a ciência recalcula. O catálogo devolve o valor de hoje em `atestadoPrazoH` (prévia
+  da tela).
+- **Situação (só avisa):** pendente, vencido ("a falta segue sem justificativa; a decisão é do DP"), entregue no prazo ou fora do prazo.
+  Nada muda sozinho (a falta não troca de tipo).
+- **Lista:** o topo conta "N atestados pendentes, N com prazo vencido" (ocorrências ativas) e a coluna Documento mostra "atestado
+  pendente/vencido/entregue".
+- **Lembrar pelo WhatsApp:** link wa.me com texto neutro ("o prazo para entregar o atestado referente a DD/MM vai até …"), no formulário e
+  nos detalhes, por quem edita pessoas.
+- **Fica para depois:** prazo de justificar pendência de ponto (bloco 10, com o ponto importado); receber a foto do atestado pelo canal
+  (só com a API oficial do WhatsApp, D-05).
+- Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts`. Testes: `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`,
+  `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs` (2d).
+
 ## Ocorrências: aviso de ausência da falta (09/12/2026, DP bloco 09a)
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0055"; o número virou **0057** porque 0055 e 0056 já eram de outras PRs, SQL igual). Só
 acrescenta 5 colunas e 6 CHECKs em `ocorrencias`; registros antigos ficam sem aviso. Rollback em `servidor/db/rollback/0057_dp_ocorrencias_aviso.sql`
@@ -867,8 +934,8 @@ ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atíp
   categoria, escada e gravação ficam com o DP. Nada é lançado sozinho.
 - **Confirmar pelo WhatsApp:** link wa.me (`CicluzGP.openWhatsApp`) para o WhatsApp do cadastro, texto neutro sem motivo nem saúde.
 - A lista mostra "SIM · fora do prazo" / "SIM · no prazo" na coluna "Foi comunicado?".
-- **Fica para depois:** atraso (bloco 10, depende da batida); entrada prevista puxada da escala da pessoa (hoje é digitada); pendências com
-  prazo e ciência (09b).
+- **Fica para depois:** atraso (bloco 10, depende da batida); entrada prevista puxada da escala da pessoa (hoje é digitada). Pendência de atestado
+  com prazo e ciência: 09b, acima.
 - Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts` (site: `dist/dp/ocorrencias-aviso-regras.js`, gerado). Testes:
   `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`, `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs`.
 

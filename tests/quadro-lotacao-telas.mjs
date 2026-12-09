@@ -46,7 +46,7 @@ try {
   });
   await s.route('**/api/dp/colaboradores', (r) => json(r, 200, { ok: true, data: { hoje: '2026-12-03', podeVer: true, podeEditar: false, colaboradores: pessoas } }));
   await s.goto(site.url, { waitUntil: 'load' });
-  await s.waitForFunction(() => typeof menuBack === 'function' && window.showQuadroLotacao && window.CicluzLotacaoRegras);
+  await s.waitForFunction(() => typeof menuBack === 'function' && window.showQuadroLotacao && window.CicluzComprasUI);
 
   // O cartão em DES › Relatórios abre a tela no site.
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); menuBack(2, 'Relatórios')(); });
