@@ -32,6 +32,7 @@ export * as Conplus from "./conplus/index.ts";
 export * from "./dp/postos.ts";
 export * from "./dp/colaboradores.ts";
 export * as Lotacao from "./dp/lotacao.ts";
+export * as MapaLoja from "./dp/mapa-loja.ts";
 export * as CadastroCompleto from "./dp/completo.ts";
 export * as Admissao from "./dp/admissao.ts";
 export * as Checklist from "./dp/checklist.ts";
