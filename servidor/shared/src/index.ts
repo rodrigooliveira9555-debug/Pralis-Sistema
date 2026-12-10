@@ -26,6 +26,10 @@ export * from "./ficha.ts";
 export * from "./estoque-horario-dia.ts";
 export * from "./producao-parametros.ts";
 export * from "./producao-locais.ts";
+// MER - Ingredientes / Tabela TACO (migração, entrega 5, 10/12/2026): regras da TACO (namespace Taco), a TACO oficial e a API dos ingredientes.
+export * as Taco from "./producao/taco.ts";
+export { COLUNAS_TACO, TACO_OFICIAL, type LinhaTaco, type TabelaTaco, type ValorTaco } from "./producao/taco-oficial.ts";
+export * from "./producao/ingredientes.ts";
 export * from "./dp/horarios.ts";
 export * from "./dp/parametros.ts";
 export * as Conplus from "./conplus/index.ts";
