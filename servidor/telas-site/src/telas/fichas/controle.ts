@@ -91,6 +91,10 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     site()
       .CicluzOrg?.flat()
       .find((u) => u.id === id)?.name || "";
+  const paiDoLugar = (id: string) =>
+    site()
+      .CicluzOrg?.flat()
+      .find((u) => u.id === id)?.parentId ?? null;
   function areas(): Area[] {
     let raizes: { id: string; name: string }[] = [];
     try {
@@ -285,6 +289,7 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     cargoDe,
     nomeDoCargo,
     nomeDoLugar,
+    paiDoLugar,
     areas,
     areasEmOrdem,
     ficha,

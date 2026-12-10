@@ -986,6 +986,8 @@ quem tem o cargo em cada setor da ficha, pelo modelo "rotina por área e cargo" 
   "dia"), sem hora; gestor = administrador, como as "Tarefas das telas". Vínculo `vinculo_ref = dp-rotina-setor:<cargo>:<setor>` (hash,
   índice único): pedir duas vezes atualiza o mesmo modelo. Id da atividade = hash do texto (sem acento nem caixa): atualizar guarda o que a
   pessoa já marcou; texto mudado vira atividade nova. Tirar esconde o modelo (as cópias somem na sincronização), sem apagar linha.
+  Setor dentro de outro também marcado não ganha rotina própria (cada pessoa recebe uma vez só). O id do modelo é do servidor (aleatório);
+  o vínculo o acha de novo. O que sai é lido com a Agenda travada (dois aparelhos ao mesmo tempo não deixam sobra).
 - **Código:** `servidor/shared/src/dp/rotina-setor.ts` (contrato) e `rotina-setor-regras.ts` (regras, sem zod: a tela importa);
   `servidor/api/src/dp/rotina-setor.{controller,service}.ts`; `servidor/api/src/agenda/rotina-cadastro.service.ts` (grava o modelo pelo
   cadastro) e `listas-do-sistema.ts` (as duas listas do sistema); tela `servidor/telas-site/src/telas/fichas/RotinaNaAgenda.tsx` e

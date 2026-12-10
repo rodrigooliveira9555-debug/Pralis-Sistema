@@ -6,13 +6,15 @@ import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as servico from "./rotina-setor.service.ts";
 
 const params = z.object({ cargoId: RS.cargoIdSchema });
+// Cada pedido grava até 50 modelos e sincroniza a empresa: limite próprio, abaixo do geral.
+const limiteGravar = { rateLimit: { max: 20, timeWindow: "1 minute" } };
 
 // Rotina do setor (DP 14.5): o bloco "Rotina do setor na Agenda" da DES - Ficha de Cargos.
 export async function registrarRotasDpRotinaSetor(app: FastifyInstance) {
   app.get("/api/dp/rotina-setor/:cargoId", async (request) =>
     ok(await servico.ler(perfilDaRequisicao(request), params.parse(request.params).cargoId))
   );
-  app.put("/api/dp/rotina-setor/:cargoId", async (request) => {
+  app.put("/api/dp/rotina-setor/:cargoId", { config: limiteGravar }, async (request) => {
     const perfil = perfilDaRequisicao(request);
     const { cargoId } = params.parse(request.params);
     await servico.levar(perfil, cargoId, RS.envioSchema.parse(request.body));

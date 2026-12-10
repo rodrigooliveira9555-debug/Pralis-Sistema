@@ -33,7 +33,6 @@ describe("rotina do setor: vínculo com a ficha", () => {
     // ref:1 e ref:12 não se confundem pelo prefixo.
     expect(RS.vinculoDaRotina("ref:12", "setor-padaria").startsWith(RS.prefixoDoCargo("ref:1"))).toBe(false);
     expect(/^[A-Za-z0-9:_.-]{1,200}$/.test(v1)).toBe(true);
-    expect(compromissoIdSchema.safeParse(RS.idDaRotina("ref:1", "setor-padaria")).success).toBe(true);
   });
 
   it("situação: fora, em dia ou desatualizada pela lista de atividades", () => {
@@ -48,5 +47,15 @@ describe("rotina do setor: vínculo com a ficha", () => {
     expect(RS.envioSchema.safeParse({ cargoNome: "Caixa", setores: ["a", "a"], atividades: [] }).success).toBe(false);
     expect(RS.envioSchema.safeParse({ cargoNome: "Caixa", setores: [], atividades: [] }).success).toBe(true);
     expect(RS.envioSchema.safeParse({ cargoNome: "", setores: [], atividades: [] }).success).toBe(false);
+  });
+
+  it("setores de topo: o setor com o pai (ou um avô) também marcado sai; fora da árvore conta como de topo", () => {
+    const pai: Record<string, string | null> = { loja: null, caixa: "loja", principal: "caixa", padaria: "loja", cozinha: null };
+    const paiDe = (id: string) => pai[id];
+    expect(RS.setoresDeTopo(["loja", "caixa", "principal"], paiDe)).toEqual(["loja"]);
+    expect(RS.setoresDeTopo(["principal", "loja"], paiDe)).toEqual(["loja"]);
+    expect(RS.setoresDeTopo(["caixa", "padaria", "cozinha", "sumiu"], paiDe)).toEqual(["caixa", "padaria", "cozinha", "sumiu"]);
+    // Laço na árvore não trava.
+    expect(RS.setoresDeTopo(["a"], (id) => (id === "a" ? "b" : "a"))).toEqual(["a"]);
   });
 });

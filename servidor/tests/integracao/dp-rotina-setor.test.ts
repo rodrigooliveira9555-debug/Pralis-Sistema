@@ -24,6 +24,7 @@ afterAll(async () => {
 });
 
 const { cenario, pedir, agenda } = ajudaAgenda(() => app, () => pool);
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 const url = (cargo = "ref:1") => "/api/dp/rotina-setor/" + encodeURIComponent(cargo);
 type Ativ = { id: string; titulo: string; executorId: string; concluida: boolean };
 type Item = { id: string; titulo: string; rotinaModeloId: string; subtarefas: Ativ[] };
@@ -74,7 +75,8 @@ describe("DP: rotina do setor (14.5)", () => {
     expect(d.rotinas).toHaveLength(1);
     expect(d.rotinas[0]).toMatchObject({ localId: "setor-padaria", setor: "Padaria", atividades: ["Abrir o forno", "Conferir a vitrine"], pessoas: 1 });
     const modeloId = d.rotinas[0]!.compromissoId;
-    expect(modeloId).toBe(RS.idDaRotina("ref:1", "setor-padaria"));
+    // Id do servidor, que ninguém adivinha (o vínculo é que acha o modelo de novo).
+    expect(modeloId).toMatch(/^rotsetor-[0-9a-f-]{36}$/);
 
     const { rows: [m] } = await pool.query(
       `SELECT c.grupo_id, c.gestor_id, c.rotina_area, c.area_id, c.rotina_cargo_ids, c.repeticao_tipo, c.hora, c.titulo, g.nome, g.dono_id
@@ -91,6 +93,9 @@ describe("DP: rotina do setor (14.5)", () => {
     expect(((await agenda(leitor)).compromissos as Item[]).some((x) => x.rotinaModeloId === modeloId)).toBe(false);
     const audit = await pool.query(`SELECT 1 FROM auditoria WHERE empresa_id = $1 AND entidade = 'dp_rotina_setor' AND entidade_id = 'ref:1'`, [gestor.empresaId]);
     expect(audit.rowCount).toBe(1);
+    // A auditoria guarda o texto que foi para a Agenda, não só a contagem.
+    const { rows: [a] } = await pool.query(`SELECT depois FROM auditoria WHERE empresa_id = $1 AND entidade = 'dp_rotina_setor'`, [gestor.empresaId]);
+    expect(JSON.stringify(a!.depois)).toContain("Abrir o forno | Conferir a vitrine");
   });
 
   it("atualizar guarda o que a pessoa já marcou; tirar o setor esconde o modelo e a cópia; levar de novo reativa o mesmo modelo", async () => {
@@ -99,7 +104,10 @@ describe("DP: rotina do setor (14.5)", () => {
     const modeloId = d1.rotinas[0]!.compromissoId;
     const copia = (await daPessoa(resp, modeloId))!;
     const forno = copia.subtarefas.find((s) => s.titulo === "Abrir o forno")!;
-    const marcou = await pedir(resp.cookie, "PUT", `/api/agenda/compromissos/${copia.id}/subtarefas/${forno.id}`, { concluida: true });
+    // Rotina sem tela ligada: a atividade se marca com a prova (regra da Agenda, compromissos.service.ts, marcarSubtarefa).
+    const arq = await pedir(resp.cookie, "POST", `/api/agenda/compromissos/${copia.id}/arquivos`, { nome: "forno.png", conteudoBase64: PNG });
+    expect(arq.statusCode, arq.body).toBe(201);
+    const marcou = await pedir(resp.cookie, "PUT", `/api/agenda/compromissos/${copia.id}/subtarefas/${forno.id}`, { concluida: true, provaArquivoId: arq.json().data.id });
     expect(marcou.statusCode, marcou.body).toBe(200);
 
     const d2 = await levar(editor, { setores: ["setor-padaria", "setor-caixa"], atividades: ["Abrir o forno", "Varrer o salão"] });
@@ -129,6 +137,26 @@ describe("DP: rotina do setor (14.5)", () => {
     const rs = await Promise.all([levar(editor, corpo), levar(gestor.cookie, corpo)]);
     expect(rs.map((r) => r.statusCode)).toEqual([200, 200]);
     expect(await modelosDoCargo(gestor.empresaId)).toHaveLength(1);
+  });
+
+  it("setor dentro de uma área também marcada não ganha rotina própria: a pessoa recebe uma vez só", async () => {
+    const { gestor, resp, editor } = await preparar();
+    const r = await levar(editor, { setores: ["area-loja", "setor-padaria"], atividades: ["Abrir o forno"] });
+    expect(r.statusCode, r.body).toBe(200);
+    expect((r.json().data as Resposta).rotinas.map((x) => [x.setor, x.pessoas])).toEqual([["Loja", 1]]);
+    expect(await modelosDoCargo(gestor.empresaId)).toHaveLength(1);
+    const copias = ((await agenda(resp)).compromissos as Item[]).filter((x) => x.titulo.startsWith("Rotina de Padeiro"));
+    expect(copias).toHaveLength(1);
+  });
+
+  it("dois pedidos ao mesmo tempo com setores diferentes: no fim, só um setor fica (o que tirar é lido com a Agenda travada)", async () => {
+    const { gestor, editor } = await preparar();
+    const rs = await Promise.all([
+      levar(editor, { setores: ["setor-padaria"], atividades: ["Abrir o forno"] }),
+      levar(gestor.cookie, { setores: ["setor-caixa"], atividades: ["Abrir o forno"] })
+    ]);
+    expect(rs.map((r) => r.statusCode)).toEqual([200, 200]);
+    expect((await modelosDoCargo(gestor.empresaId)).filter((m) => !m.excluido_em)).toHaveLength(1);
   });
 
   it("permissões: quem só vê pessoas lê e não leva; sem acesso, 403; sem sessão, 401; outra empresa não vê", async () => {

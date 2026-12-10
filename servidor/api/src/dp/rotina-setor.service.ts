@@ -3,7 +3,7 @@ import { gravarRotinasDeCadastro, rotinasDeCadastro } from "../agenda/rotina-cad
 import { registrarAuditoria } from "../auditoria/auditoria.repository.ts";
 import { ErroDominio, proibido } from "../erros.ts";
 import { locaisDaEmpresa } from "./setor-etapas.repository.ts";
-import { podeEditar, podeVer } from "./setor-etapas.service.ts";
+import { podeEditar, podeVer } from "./colaboradores.service.ts";
 
 // Rotina do setor (DP 14.5, D5 de 10/12/2026): o botão "Levar para a Agenda" da ficha do cargo. A ficha vive no aparelho
 // (cicluz-job-profiles-v1), então as atividades primárias chegam no pedido, como estão na tela; o servidor confere os setores na
@@ -43,14 +43,15 @@ export async function levar(perfil: PerfilSessao, cargoId: string, envio: RS.Env
   if (atividades.length > RS.MAX_ATIVIDADES) {
     throw new ErroDominio(`A rotina aceita até ${RS.MAX_ATIVIDADES} atividades.`, 400, "DP_ROTINA_ATIVIDADES_DEMAIS");
   }
-  const nomes = new Map((await locaisDaEmpresa(empresaId)).map((l) => [l.id, l.nome]));
+  const lugares = await locaisDaEmpresa(empresaId);
+  const nomes = new Map(lugares.map((l) => [l.id, l.nome]));
   if (envio.setores.some((id) => !nomes.has(id))) {
     throw new ErroDominio("Um dos setores da ficha não está mais na Estrutura. Confira os setores da ficha.", 404, "DP_SETOR_NAO_ENCONTRADO");
   }
-  const antes = await rotinasDeCadastro(empresaId, RS.prefixoDoCargo(cargoId));
-  const querem = new Set(envio.setores.map((l) => RS.vinculoDaRotina(cargoId, l)));
-  const gravar = envio.setores.map((localId) => ({
-    id: RS.idDaRotina(cargoId, localId),
+  // Setor com o pai também marcado na ficha não ganha rotina própria: a do pai já chega a ele (cada pessoa recebe uma vez só).
+  const pais = new Map(lugares.map((l) => [l.id, l.paiId]));
+  const setores = RS.setoresDeTopo(envio.setores, (id) => pais.get(id));
+  const gravar = setores.map((localId) => ({
     vinculoRef: RS.vinculoDaRotina(cargoId, localId),
     titulo: RS.tituloDaRotina(envio.cargoNome, nomes.get(localId)!),
     notas: RS.NOTAS,
@@ -58,16 +59,19 @@ export async function levar(perfil: PerfilSessao, cargoId: string, envio: RS.Env
     cargoIds: [cargoId],
     atividades
   }));
-  const tirar = antes.filter((r) => !querem.has(r.vinculoRef)).map((r) => r.vinculoRef);
-  return gravarRotinasDeCadastro(perfil, { gravar, tirar }, (tx) =>
+  return gravarRotinasDeCadastro(perfil, { prefixo: RS.prefixoDoCargo(cargoId), gravar }, (tx, antes) =>
     registrarAuditoria(tx, {
       empresaId,
       atorId: perfil.usuarioId,
       entidade: "dp_rotina_setor",
       entidadeId: cargoId,
       acao: "alterou",
-      antes: { setores: antes.map((r) => r.areaId).join(","), atividades: String(antes[0]?.atividades.length ?? 0) },
-      depois: { setores: envio.setores.join(","), atividades: String(envio.setores.length ? atividades.length : 0) }
+      antes: { setores: antes.map((r) => r.areaId).join(","), atividades: (antes[0]?.atividades ?? []).join(" | ").slice(0, 4000) },
+      depois: {
+        cargo: envio.cargoNome,
+        setores: setores.join(","),
+        atividades: (setores.length ? atividades.map((a) => a.titulo) : []).join(" | ").slice(0, 4000)
+      }
     })
   );
 }

@@ -1048,7 +1048,16 @@ que já existe, sem migration. O que a entrega decidiu dentro disso (registrado 
 5. **A ficha manda no modelo:** o que for mudado à mão na Agenda (título, atividades, área, cargos, repetição) volta ao que a ficha diz na
    próxima atualização. As pessoas que só veem o modelo e o tipo de avaliação ficam.
 6. **Atividade com texto mudado é atividade nova:** quem já tinha marcado a antiga naquele dia perde a marca dela (o id vem do texto).
+   Mudar só acento, maiúscula ou a ordem não perde a marca.
+7. **Setor dentro de outro marcado na ficha não ganha rotina própria:** a rotina de um lugar já chega a quem está nele e nos de baixo
+   (ficha Caixa de referência: loja + caixa + locais do caixa). Assim cada pessoa recebe uma vez só; o bloco avisa quantos setores ficaram
+   cobertos pelo de cima.
+8. **A ficha manda também no que a Agenda guarda por atividade** (executor, supervisores, ações, subatividades): volta ao padrão.
+9. **Prova por foto mantida (decisão do Marco, 10/12/2026):** a rotina segue a regra da Agenda para atividade sem tela ligada: **cada
+   atividade se marca com foto ou arquivo de prova** (compromissos.service.ts, marcarSubtarefa), uma por atividade, por pessoa, todo dia.
+   Nada muda na Agenda.
 - **Continua aberto (Rodrigo):** "todo dia" inclui sábado e domingo (repetição "dia"); se a loja não abre algum dia, trocar para "dias
   úteis" é uma mudança de uma linha. Hora ou prazo por atividade e rotina semanal das secundárias não foram pedidos.
 - **Dívida técnica:** o servidor não confere se o `cargoId` existe no cadastro de Cargos (o documento vive no aparelho); um id errado só
-  gera uma rotina que ninguém recebe.
+  gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
+  O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.

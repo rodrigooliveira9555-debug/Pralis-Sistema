@@ -70,8 +70,26 @@ export function atividadesDaRotina(primarias: readonly string[]): Atividade[] {
 /** O vínculo do modelo com a ficha: um por cargo e setor. O prefixo do cargo acha todos os setores dele. */
 export const prefixoDoCargo = (cargoId: string) => "dp-rotina-setor:" + marca(cargoId) + ":";
 export const vinculoDaRotina = (cargoId: string, localId: string) => prefixoDoCargo(cargoId) + marca(localId);
-export const idDaRotina = (cargoId: string, localId: string) => "rotsetor-" + marca(cargoId) + marca(localId);
 export const tituloDaRotina = (cargo: string, setor: string) => ("Rotina de " + cargo.trim() + " · " + setor.trim()).slice(0, TITULO_MAX);
+
+/**
+ * Os setores que ganham rotina: a ficha costuma marcar a área e os setores dentro dela (a ficha Caixa de referência marca a loja, o
+ * caixa e os locais do caixa). A rotina de um lugar já vale para quem está nele e nos de baixo (rotina-area.service.ts, membrosDaArea),
+ * então o setor que tem um pai também marcado fica de fora: as mesmas pessoas recebem, cada uma uma vez só. Lugar fora da árvore
+ * (pai desconhecido) conta como de topo.
+ */
+export function setoresDeTopo(ids: readonly string[], paiDe: (id: string) => string | null | undefined): string[] {
+  const marcados = new Set(ids);
+  const temPaiMarcado = (id: string) => {
+    const vistos = new Set<string>();
+    for (let p = paiDe(id); p && p !== id && !vistos.has(p); p = paiDe(p)) {
+      if (marcados.has(p)) return true;
+      vistos.add(p);
+    }
+    return false;
+  };
+  return ids.filter((id) => !temPaiMarcado(id));
+}
 
 export type Situacao = "fora" | "em-dia" | "desatualizada";
 /** A rotina de um setor na Agenda comparada com a ficha de agora. */

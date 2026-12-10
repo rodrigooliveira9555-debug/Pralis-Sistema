@@ -80,12 +80,27 @@ try {
   const caixa = d0.roles.find((r) => r.jobName === 'Operador de Caixa');
   const ficha0 = d0.cards[caixa.sourceId];
   ok(Array.isArray(ficha0.unitIds) && ficha0.unitIds.length > 0 && (ficha0.primary || []).length > 0, 'a ficha semeada tem setores e atividades primárias');
+  // Setor dentro de outro também marcado na ficha recebe pela rotina do de cima: só os de topo vão para a Agenda.
+  const topo = await s.evaluate((ids) => {
+    const f = window.CicluzOrg.flat();
+    const pai = (id) => (f.find((u) => u.id === id) || {}).parentId || null;
+    const marcados = new Set(ids);
+    return ids.filter((id) => {
+      for (let p = pai(id), v = new Set(); p && !v.has(p); p = pai(p)) {
+        if (marcados.has(p)) return false;
+        v.add(p);
+      }
+      return true;
+    });
+  }, ficha0.unitIds);
+  ok(topo.length > 0, 'a ficha tem setor de topo (' + topo.length + ' de ' + ficha0.unitIds.length + ')');
 
   // Nada na Agenda: cada setor da ficha "ainda não está", e o botão é Levar.
   await abrirCaixa();
   await bloco.getByRole('button', { name: 'Levar para a Agenda' }).waitFor();
   const t0 = await bloco.innerText();
-  ok((t0.match(/Ainda não está na Agenda/g) || []).length === ficha0.unitIds.length, 'cada setor da ficha aparece fora da Agenda');
+  ok((t0.match(/Ainda não está na Agenda/g) || []).length === topo.length, 'cada setor de topo da ficha aparece fora da Agenda');
+  ok(/dentro\s+de outro também marcado/.test(t0) === topo.length < ficha0.unitIds.length, 'avisa os setores cobertos pelo de cima');
   ok((await bloco.getByRole('button', { name: 'Tirar da Agenda' }).count()) === 0, 'sem rotina, não oferece Tirar');
 
   // Levar pelo teclado: manda o cargo, os setores e as atividades primárias da ficha, e avisa quantos recebem.
@@ -94,12 +109,12 @@ try {
   await bloco.getByRole('status').getByText(/Rotina na Agenda em/).waitFor();
   const p1 = puts.at(-1);
   ok(/^ref:/.test(p1.cargoId) || p1.cargoId.length > 0, 'o pedido vai com o id do cargo (' + p1.cargoId + ')');
-  ok(JSON.stringify(p1.setores) === JSON.stringify(ficha0.unitIds), 'manda os setores da ficha');
+  ok(JSON.stringify(p1.setores) === JSON.stringify(topo), 'manda só os setores de topo da ficha');
   ok(JSON.stringify(p1.atividades) === JSON.stringify(ficha0.primary), 'manda as atividades primárias como estão na ficha');
   ok(p1.cargoNome.length > 0, 'manda o nome do cargo (' + p1.cargoNome + ')');
   ok(/2 pessoas recebem todo dia/.test(await bloco.getByRole('status').innerText()), 'o aviso diz quantas pessoas recebem');
   ok(/Na Agenda · \d+ atividades · 2 pessoas recebem/.test(await bloco.innerText()), 'o setor mostra atividades e pessoas');
-  ok(/ninguém com este cargo no setor ainda/.test(await bloco.innerText()) === (ficha0.unitIds.length > 1), 'setor sem ninguém do cargo diz isso');
+  ok(/ninguém com este cargo no setor ainda/.test(await bloco.innerText()) === (topo.length > 1), 'setor sem ninguém do cargo diz isso');
   await bloco.getByRole('button', { name: 'Atualizar na Agenda' }).waitFor();
   ok(true, 'depois de levar, o botão vira Atualizar na Agenda');
 

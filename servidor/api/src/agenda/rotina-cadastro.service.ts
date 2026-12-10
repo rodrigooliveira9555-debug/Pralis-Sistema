@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { compromissoCriacaoSchema, diaNegocio, type PerfilSessao } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, proibido } from "../erros.ts";
@@ -15,12 +16,11 @@ import * as rr from "./rotina.repository.ts";
  *   ao que o cadastro diz na próxima gravação. As pessoas (só veem o modelo) e o tipo de avaliação ficam como estão;
  * - a atividade com o mesmo id guarda o que cada pessoa já marcou na cópia (atividadesDaCopia casa pelo id);
  * - um vínculo por modelo (vinculoRef, índice único): pedir duas vezes, ou de dois aparelhos, atualiza o mesmo modelo;
- * - `tirar`: o modelo é escondido; as cópias somem na sincronização.
+ * - o modelo que o cadastro não quer mais é escondido; as cópias somem na sincronização.
  * Quem chama confere a regra do cadastro e chama sincronizarRotinas depois (fora da transação, como o controller da Agenda).
  */
 
 export type RotinaDeCadastro = {
-  id: string;
   vinculoRef: string;
   titulo: string;
   notas: string;
@@ -42,18 +42,22 @@ async function gravarUma(tx: TransacaoBanco, perfil: PerfilSessao, r: RotinaDeCa
     grupoId: listaId, titulo: r.titulo, notas: r.notas,
     // Rotina escondida que volta começa hoje (as cópias também: rotina-area.service.ts, "reativar").
     data: c && !c.excluidoEm && c.data ? c.data : diaNegocio(new Date()), hora: "", horaFim: "", repeticao: DIARIA, alerta: null,
-    etiquetas: c?.etiquetas ?? [], subtarefas: r.atividades.map((a) => ({ id: a.id, titulo: a.titulo })), pessoas,
+    etiquetas: c?.etiquetas ?? [],
+    // A ficha manda também no que a Agenda guardaria por id (executor, supervisores, ações, subatividades): volta ao padrão.
+    subtarefas: r.atividades.map((a) => ({ id: a.id, titulo: a.titulo, executorId: "", supervisorIds: [], acoes: [], subatividades: [] })), pessoas,
     avaliacaoTipo: c?.avaliacaoTipo ?? "", areaId: r.areaId, rotinaArea: true, rotinaCargoIds: r.cargoIds
   });
   if (!c) {
+    // Id do servidor, que ninguém adivinha (quem repete o pedido é achado pelo vínculo, que tem índice único).
+    const id = "rotsetor-" + randomUUID();
     const m = montar(form, null, donoId);
     const ordem = (await repo.maiorOrdem(tx, empresaId, listaId)) + 1;
     const criou = await repo.inserirCompromisso(tx, {
-      ...m.linha, empresaId, id: r.id, vinculoRef: r.vinculoRef, gestorId: donoId, ordem: String(ordem), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId
+      ...m.linha, empresaId, id, vinculoRef: r.vinculoRef, gestorId: donoId, ordem: String(ordem), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId
     });
     if (!criou) throw conflito("Este identificador já foi usado. Recarregue e tente de novo.", "AGENDA_ID_EM_USO");
-    await repo.trocarParticipantes(tx, empresaId, r.id, perfil.usuarioId, m.pessoas);
-    return { id: r.id, criado: true };
+    await repo.trocarParticipantes(tx, empresaId, id, perfil.usuarioId, m.pessoas);
+    return { id, criado: true };
   }
   const notas = (await repo.avaliacoesDe(tx, empresaId, [c.id])).length;
   const acesso = { ver: true, editar: true, concluir: false, excluir: true, gestor: true, responsavel: false };
@@ -68,38 +72,43 @@ async function gravarUma(tx: TransacaoBanco, perfil: PerfilSessao, r: RotinaDeCa
   return { id: c.id, criado: false };
 }
 
-/** Grava (cria ou atualiza) e tira os modelos do cadastro numa transação só. `depois` roda na mesma transação (a auditoria do cadastro). */
+export type ModeloDeCadastro = Awaited<ReturnType<typeof rotinasDeCadastro>>[number];
+
+/**
+ * Grava (cria ou atualiza) os modelos do cadastro e tira os que ele não quer mais, numa transação só, com a Agenda travada: o que
+ * existe (`antes`) é lido já dentro da trava, então dois aparelhos ao mesmo tempo não deixam sobra. Os modelos são os do prefixo
+ * do vínculo; sai o que não está em `gravar`. `depois` roda na mesma transação, com o retrato de antes (a auditoria do cadastro).
+ */
 export async function gravarRotinasDeCadastro(
   perfil: PerfilSessao,
-  e: { gravar: RotinaDeCadastro[]; tirar: string[] },
-  depois?: (tx: TransacaoBanco) => Promise<void>
+  e: { prefixo: string; gravar: RotinaDeCadastro[] },
+  depois?: (tx: TransacaoBanco, antes: ModeloDeCadastro[]) => Promise<void>
 ) {
   if (!podeMarcarRotina(perfil)) throw proibido("Marcar rotina da área é do administrador ou de quem gerencia pessoas.", "AGENDA_SEM_ACESSO");
   const empresaId = perfil.empresa.id;
   // A ficha agiu: a rotina vai mesmo fora do expediente de quem clicou (o bloqueio é para usar a Agenda, como as tarefas das telas).
   return gravar(perfil, { semExpediente: true }, async (tx) => {
+    const antes = await rotinasDeCadastro(empresaId, e.prefixo, tx);
     const gravados: { id: string; criado: boolean }[] = [];
     if (e.gravar.length) {
       const lista = await garantirListaDoSistema(tx, perfil, ROTINA_DO_SETOR);
       for (const r of e.gravar) gravados.push(await gravarUma(tx, perfil, r, lista.id, lista.donoId));
     }
-    let tirados = 0;
-    for (const ref of e.tirar) {
-      const c = await rr.porVinculo(tx, empresaId, ref);
-      if (!c || c.excluidoEm || !c.rotinaArea) continue;
-      await repo.atualizarCompromisso(tx, empresaId, c.id, { excluidoEm: new Date(), excluidoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
-      await repo.excluirRelacoesDe(tx, empresaId, [c.id]);
-      tirados++;
+    const ficam = new Set(e.gravar.map((r) => r.vinculoRef));
+    const sair = antes.filter((m) => !ficam.has(m.vinculoRef));
+    for (const m of sair) {
+      await repo.atualizarCompromisso(tx, empresaId, m.id, { excluidoEm: new Date(), excluidoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
+      await repo.excluirRelacoesDe(tx, empresaId, [m.id]);
     }
-    if (depois) await depois(tx);
-    return { gravados, tirados };
+    if (depois) await depois(tx, antes);
+    return { gravados, tirados: sair.length };
   });
 }
 
 /** Os modelos abertos de um cadastro (pelo prefixo do vínculo), com quantas pessoas recebem cada um agora. */
-export async function rotinasDeCadastro(empresaId: string, prefixo: string) {
-  const modelos = await rr.modelosPorPrefixo(banco, empresaId, prefixo);
-  const copias = await rr.copiasAbertasPorModelo(banco, empresaId, modelos.map((m) => m.id));
+export async function rotinasDeCadastro(empresaId: string, prefixo: string, ex: typeof banco | TransacaoBanco = banco) {
+  const modelos = await rr.modelosPorPrefixo(ex, empresaId, prefixo);
+  const copias = await rr.copiasAbertasPorModelo(ex, empresaId, modelos.map((m) => m.id));
   return modelos.map((m) => ({
     id: m.id,
     vinculoRef: m.vinculoRef ?? "",

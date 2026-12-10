@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { atividadesDaRotina, type RotinaDoCargoResposta } from "@cicluz/shared/dp/rotina-setor-regras.ts";
+import {
+  atividadesDaRotina,
+  setoresDeTopo,
+  type RotinaDoCargoResposta,
+} from "@cicluz/shared/dp/rotina-setor-regras.ts";
 import { lerRotinaDoCargo, levarRotinaDoCargo } from "../../api/dp.ts";
 import type { Controle } from "./controle.ts";
 import { listaDa } from "./regras.ts";
@@ -21,7 +25,10 @@ export function RotinaNaAgenda({ ctl, r }: { ctl: Controle; r: Vinculo }) {
   const cargo = ctl.cargoDe(r);
   const ficha = ctl.ficha(r.sourceId) || {};
   const ativa = ficha.active !== false;
-  const unidades = ficha.unitIds || [];
+  // O setor dentro de outro também marcado na ficha recebe pela rotina do de cima (uma vez só por pessoa).
+  const marcados = ficha.unitIds || [];
+  const unidades = setoresDeTopo(marcados, ctl.paiDoLugar);
+  const cobertos = marcados.length - unidades.length;
   const primarias = listaDa(ficha, "primary");
   const atuais = atividadesDaRotina(primarias);
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
@@ -80,10 +87,11 @@ export function RotinaNaAgenda({ ctl, r }: { ctl: Controle; r: Vinculo }) {
         As atividades primárias desta ficha viram a rotina de todo dia, sem hora, de quem tem este cargo em cada setor
         da ficha (lista “Rotina do setor” da Agenda). Cada pessoa marca as atividades na sua cópia.
       </p>
-      {!cargo ? (
+      {!cargoId ? (
         <p className="profiles-note">
           O cargo desta ficha não está no cadastro de Cargos. Use Editar identificação e função para escolher o cargo
-          atual antes de levar a rotina.
+          atual antes de levar a rotina. Rotina que já foi para a Agenda com o cargo antigo sai pela lista “Rotina do
+          setor”, na Agenda.
         </p>
       ) : estado.tipo === "carregando" ? (
         <p className="profiles-note">Buscando a rotina na Agenda…</p>
@@ -102,12 +110,15 @@ export function RotinaNaAgenda({ ctl, r }: { ctl: Controle; r: Vinculo }) {
           linhas={linhasDaRotina(unidades, ctl.nomeDoLugar, estado.dados.rotinas, atuais)}
           aviso={
             !ativa
-              ? "Ficha desativada: a rotina não vai para a Agenda."
+              ? "Ficha desativada: não dá para levar nem atualizar. A rotina que já está na Agenda continua até você tirar."
               : !unidades.length
                 ? "Escolha os setores do cargo em Editar ficha do cargo para levar a rotina."
                 : !atuais.length
                   ? "A ficha não tem atividades primárias: preencha antes de levar para a Agenda."
-                  : ""
+                  : cobertos
+                    ? (cobertos === 1 ? "1 setor da ficha está dentro" : cobertos + " setores da ficha estão dentro") +
+                      " de outro também marcado: quem está nele recebe pela rotina do de cima, uma vez só."
+                    : ""
           }
           podeLevar={ativa && unidades.length > 0 && atuais.length > 0}
           enviando={enviando}
