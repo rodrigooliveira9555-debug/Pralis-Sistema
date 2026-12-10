@@ -1,5 +1,7 @@
 /* Desenvolvimento e Migração (Washington, 03/12/2026): menu novo, no padrão do sistema (menu → grupo → cartões → tela).
-   Menu: Desenvolvimento e Migração. Um grupo só: Quadro de Tarefas, com três cartões:
+   Menu: Desenvolvimento e Migração. Grupos: Quadro de Tarefas, e (10/12/2026, vindos de Configurações) Design System e Design System
+   Referência, cujos cartões e telas continuam em acessos/ (o index junta os cartões dos dois módulos neste menu).
+   O Quadro de Tarefas tem três cartões:
    - Quadro de Tarefas e Processo de Desenvolvimento: o protótipo visual (dist/prototipo-quadro/), sem salvar nada, numa moldura que ocupa
      a altura livre da janela (a rolagem é a do próprio quadro, sem segunda barra; a moldura desconta a barra de baixo do sistema);
    - Documentação Técnica (pedido do Zé, 08/12/2026: "um tópico dentro do Quadro de Tarefas"): abre a lista dos documentos do Rodrigo
@@ -10,8 +12,8 @@ const MENU='Desenvolvimento e Migração',GRUPO_QUADRO='Quadro de Tarefas',COR='
 const VERSAO='20261207';
 const TOPICO_DOC='documentacao',NOME_DOC='Documentação Técnica';
 /* páginas de cartões (sem isto o sistema trata como "em definição"): a do grupo Quadro de Tarefas e a da Documentação Técnica, que abre
-   de dentro dele (não aparece no menu lateral; o menu lateral lista só o Quadro de Tarefas, no index) */
-try{menuTree[7]={[GRUPO_QUADRO]:[],[NOME_DOC]:[]}}catch(e){}
+   de dentro dele (não aparece no menu lateral), e as do Design System e do Design System Referência */
+try{menuTree[7]={[GRUPO_QUADRO]:[],[NOME_DOC]:[],'Design System':[],'Design System Referência':[]}}catch(e){}
 const TELAS={
  quadro:{grupo:GRUPO_QUADRO,nome:'Quadro de Tarefas',desc:'Menus, grupos e telas em seis fases',painel:'quadro',icone:'<path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>'},
  processo:{grupo:GRUPO_QUADRO,nome:'Processo de Desenvolvimento',desc:'Dashboard: percentual de conclusão por fase e geral',painel:'dev',icone:'<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>'},

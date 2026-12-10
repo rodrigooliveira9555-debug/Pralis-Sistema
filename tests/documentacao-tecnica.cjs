@@ -62,6 +62,8 @@ ok(pagina.window.CicluzDesenvolvimento.cards('Quadro de Tarefas').every((c) => !
 const index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 // Com ou sem a versão (?v=) que o scripts/atualizar-versoes.cjs mantém.
 for (const f of Object.values(ARQUIVOS)) ok(new RegExp(`<script src="documentacao/${f.replace(/\./g, '\\.')}(\\?v=[0-9a-f]+)?"></script>`).test(index), 'index: carrega ' + f);
-ok(index.includes("['Desenvolvimento e Migração',['Quadro de Tarefas']]"), 'index: o menu lateral não tem mais o grupo Documentação Técnica (só o Quadro de Tarefas)');
+// Grupos do menu lateral: Quadro de Tarefas e, desde 10/12/2026, Design System e Design System Referência (vindos de Configurações). A Documentação Técnica fica dentro do Quadro de Tarefas.
+ok(index.includes("['Desenvolvimento e Migração',['Quadro de Tarefas','Design System','Design System Referência']]"), 'index: o menu lateral não tem o grupo Documentação Técnica (Quadro de Tarefas, Design System e Design System Referência)');
+ok(index.includes("['Configurações',['Empresa','Permissões','Usuários','Senhas','Diversos']]"), 'index: Design System e Design System Referência saíram de Configurações');
 
 console.log(n + ' documentation checks passed');

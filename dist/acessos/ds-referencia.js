@@ -1,5 +1,5 @@
 /*
- * Configurações → Design System Referência → Catálogo de Elementos HTML (27/11/2026, pedido do Washington: o item é um setor próprio, logo abaixo
+ * Desenvolvimento e Migração → Design System Referência (era Configurações até 10/12/2026) → Catálogo de Elementos HTML (27/11/2026, pedido do Washington: o item é um setor próprio, logo abaixo
  * do Design System no menu, e não um cartão dentro dele).
  * O catálogo visual de TODOS os elementos HTML (texto, botões, campos, seleção, tabelas, navegação, feedback, janelas, mídia, layout,
  * movimento, acessibilidade e páginas completas), em claro e escuro, com os estados lado a lado. É uma página própria

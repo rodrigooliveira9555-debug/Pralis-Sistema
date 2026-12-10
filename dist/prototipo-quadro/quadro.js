@@ -86,7 +86,9 @@
       ['Permissões', ['Acesso por Tela']],
       ['Usuários', ['Pessoas com Acesso', 'Dados no Servidor']],
       ['Senhas', ['Minha Senha', 'Senha de Outra Pessoa']],
-      ['Diversos', ['Salário Mínimo Vigente', 'Perfis Comportamentais', 'Leitura por IA']],
+      ['Diversos', ['Salário Mínimo Vigente', 'Perfis Comportamentais', 'Leitura por IA']]] },
+    /* Design System e Design System Referência saíram de Configurações para Desenvolvimento e Migração (10/12/2026), como no menu do sistema. */
+    { id: 'dm', cod: 'DM', nome: 'Desenvolvimento e Migração', resp: 'a definir', segundo: true, grupos: [
       ['Design System', ['Formulário linha por linha (padrão da Transferência)', 'Letras', 'Tamanho das Letras', 'Cores', 'Espaçamento', 'Ícones', 'Cabeçalho e Barra de Baixo', 'Botões', 'Campos de Preenchimento', 'Máscaras', 'Quadros e Molduras', 'Listas', 'Menu e Cartões', 'Janelas e Painéis', 'Mensagens e Avisos', 'Conferência Final']],
       ['Design System Referência', ['Catálogo de Elementos HTML']]] }
   ];

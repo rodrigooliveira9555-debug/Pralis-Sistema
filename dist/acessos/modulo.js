@@ -49,13 +49,16 @@
   const SETOR_DA_TELA = {};
   Object.entries(CARDS).forEach(([setor, cards]) => cards.forEach(([id]) => { SETOR_DA_TELA[id] = setor; }));
 
-  const voltarPara = (setor) => () => openSection(sections[6][0], setor, 'tree', COR);
+  /* Menu de cada setor, lido do menu do sistema: Design System e Design System Referência ficam em Desenvolvimento e Migração
+     (10/12/2026); os outros, em Configurações. O Voltar e o caminho seguem o menu onde o setor está. */
+  const menuDoSetor = (setor) => (sections.find(([, setores]) => setores.includes(setor)) || sections[6])[0];
+  const voltarPara = (setor) => () => openSection(menuDoSetor(setor), setor, 'tree', COR);
 
-  /** Tela no padrão do S2, na cor de Configurações. */
+  /** Tela no padrão do S2, na cor roxa do menu (a mesma em Configurações e em Desenvolvimento e Migração). */
   function criarTela({ id, titulo, tela }) {
     const setor = SETOR_DA_TELA[tela];
     return U.criarTela({
-      id, titulo, caminho: 'Configurações / ' + setor + ' / ' + titulo,
+      id, titulo, caminho: menuDoSetor(setor) + ' / ' + setor + ' / ' + titulo,
       icone: 'acessos', voltar: voltarPara(setor), cor: COR, corTexto: COR_TEXTO, classe: 'acessos-view',
     });
   }

@@ -1,5 +1,5 @@
 /*
- * Configurações → Design System (18/11/2026, pedido do Rodrigo).
+ * Desenvolvimento e Migração → Design System (18/11/2026, pedido do Rodrigo; saiu de Configurações em 10/12/2026).
  * O padrão visual do sistema explicado dentro do próprio sistema, em tópicos. Cada tópico é um cartão do setor e abre uma tela com
  * a explicação, as medidas e uma amostra viva, feita com as mesmas peças das telas (CicluzComprasUI), para a amostra nunca ficar
  * diferente do que o sistema usa de verdade. É só leitura: nada é gravado e nada é configurável aqui.

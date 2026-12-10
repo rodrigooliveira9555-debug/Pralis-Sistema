@@ -115,7 +115,7 @@
     return relatorio;
   }
 
-  /** Quadro para a tela Configurações → Design System → Conferência Final. */
+  /** Quadro para a tela Desenvolvimento e Migração → Design System → Conferência Final. */
   function painel() {
     const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
     const caixa = el('div', 'ds-conferencia compras-largo'); const estado = el('p', 'profiles-note'); estado.setAttribute('role', 'status'); const saida = el('div', 'ds-conferencia-saida');
