@@ -28,6 +28,7 @@ import {
 } from "./usuarios.repository.ts";
 import { banco } from "../banco/conexao.ts";
 import { colaboradorDaEmpresa } from "../acessos-por-tela/acessos-por-tela.repository.ts";
+import { inserirProcessosIniciais } from "../patrimonio/patrimonio.repository.ts";
 
 function erroSenhaCurta() {
   return new ErroDominio(`A senha precisa ter pelo menos ${senhaMinimaAutenticacao} caracteres`, 400, "PASSWORD_TOO_SHORT");
@@ -115,6 +116,8 @@ export async function criarUsuario(entrada: CriarUsuario, opcoes: { empresaNova?
   if (dados.senha.length < senhaMinimaAutenticacao) throw erroSenhaCurta();
   if (await emailJaCadastrado(dados.email)) throw new Error("E-mail já cadastrado");
   const empresa = existente ?? (await criarEmpresa(dados.empresaNome));
+  // A empresa nova já nasce com o catálogo de processos (os 19 da carga inicial, a mesma da migration 0065).
+  if (!existente) await inserirProcessosIniciais(empresa.id);
   return criarConta({ empresaId: empresa.id, nome: dados.nome, email: dados.email, senha: dados.senha, papel: dados.papel });
 }
 

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PatrimonioDominio } from "@cicluz/shared";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
 // Patrimônio no servidor (passo 2 da Ficha do Produto, migration 0024). Dados 100% fictícios.
@@ -50,8 +51,44 @@ describe("patrimônio no servidor", () => {
     const assa = r.json().data;
     expect([assa.nome, assa.ativo, assa.usos]).toEqual(["Assa", true, 0]);
     expect((await chamar(cookie, "POST", "/tipos-processo", { nome: "ASSA" })).statusCode).toBe(409);
-    const ren = await chamar(cookie, "PUT", `/tipos-processo/${assa.id}`, { nome: "Assar", ativo: false });
-    expect([ren.json().data.nome, ren.json().data.ativo]).toEqual(["Assar", false]);
+    // "Assar" já vem na carga inicial do catálogo (empresa nova): o mesmo nome é recusado.
+    expect((await chamar(cookie, "PUT", `/tipos-processo/${assa.id}`, { nome: "assar", ativo: true })).statusCode).toBe(409);
+    const ren = await chamar(cookie, "PUT", `/tipos-processo/${assa.id}`, { nome: "Assar pães", ativo: false });
+    expect([ren.json().data.nome, ren.json().data.ativo]).toEqual(["Assar pães", false]);
+  });
+
+  it("catálogo de processos (A1): empresa nova já tem os 19 da carga inicial, na ordem da produção, e o acrescentado vem depois", async () => {
+    const { cookie } = await sessao();
+    await chamar(cookie, "POST", "/tipos-processo", { nome: "Glaciar" });
+    const tipos = (await chamar(cookie, "GET", "/tipos-processo")).json().data as { id: string; nome: string; ativo: boolean; fichasTecnicas: number }[];
+    expect(tipos.map((t) => t.nome)).toEqual([
+      "Pré-pesar", "Separar bases", "Picar", "Temperar", "Misturar", "Dividir", "Modelar", "Fermentar", "Refogar", "Cozinhar",
+      "Assar", "Fritar", "Aquecer", "Resfriar", "Porcionar", "Montar", "Decorar", "Embalar", "Armazenar", "Glaciar"
+    ]);
+    expect(tipos.slice(0, 19).map((t) => t.id)).toEqual(PatrimonioDominio.PROCESSOS_INICIAIS.map(([id]) => id));
+    expect(tipos.every((t) => t.ativo && t.fichasTecnicas === 0)).toBe(true);
+    // O resumo do Patrimônio (que o site antigo lê) vem na mesma ordem.
+    const resumo = (await chamar(cookie, "GET", "/resumo")).json().data;
+    expect(resumo.tiposProcesso.map((t: { nome: string }) => t.nome)).toEqual(tipos.map((t) => t.nome));
+  });
+
+  it("migration 0065: a carga inicial é a mesma lista do código, não duplica nome que a empresa já tem e não muda o que existe", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sqlCarga = readFileSync(new URL("../../db/migrations/0065_processos_catalogo.sql", import.meta.url), "utf8");
+    const doSql = [...sqlCarga.matchAll(/\('(proc-[\w-]+)', '([^']+)'\)/g)].map((m) => [m[1], m[2]]);
+    expect(doSql).toEqual(PatrimonioDominio.PROCESSOS_INICIAIS.map(([id, nome]) => [id, nome]));
+    // Roda a carga de novo numa empresa que já tem "ASSAR" (outro id, inativo) e "Glaciar": nada muda, nada duplica.
+    const { conta, cookie } = await sessao();
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await pool.query(`DELETE FROM tipos_processo WHERE empresa_id = $1`, [conta.empresaId]);
+    const assar = (await chamar(cookie, "POST", "/tipos-processo", { nome: "ASSAR", ativo: false })).json().data;
+    await chamar(cookie, "POST", "/tipos-processo", { nome: "Glaciar" });
+    await pool.query(sqlCarga);
+    const tipos = (await chamar(cookie, "GET", "/tipos-processo")).json().data as { id: string; nome: string; ativo: boolean }[];
+    expect(tipos).toHaveLength(20);
+    expect(tipos.filter((t) => t.nome.toLowerCase() === "assar")).toEqual([expect.objectContaining({ id: assar.id, nome: "ASSAR", ativo: false })]);
+    await pool.query(sqlCarga);
+    expect((await chamar(cookie, "GET", "/tipos-processo")).json().data).toHaveLength(20);
   });
 
   it("equipamento com processos e utensílios: grava os vínculos em tabela e devolve no resumo", async () => {

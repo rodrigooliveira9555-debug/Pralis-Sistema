@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
-import { locaisDaProducaoNaArvore } from "@cicluz/shared";
-import { locais, patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
+import { locaisDaProducaoNaArvore, PatrimonioDominio } from "@cicluz/shared";
+import { documentos, locais, patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaBem = typeof patrimonioBens.$inferSelect;
@@ -96,6 +96,22 @@ export async function fichasQueUsam(tx: TransacaoBanco, empresaId: string, bemId
   return [...new Map(todos.map((p) => [p.id, p])).values()];
 }
 
+/** O documento da Produção do site antigo (as fichas técnicas moram nele até a Ficha Técnica nova, bloco C). null = a empresa não tem. */
+export async function documentoDaProducao(empresaId: string, executor: Executor = banco): Promise<string | null> {
+  const [l] = await executor
+    .select({ valor: documentos.valor })
+    .from(documentos)
+    .where(and(eq(documentos.empresaId, empresaId), eq(documentos.chave, "cicluz-producao-v1")));
+  return l?.valor ?? null;
+}
+
+/** Nomes dos produtos (para dizer de qual produto é a ficha técnica). */
+export async function nomesDeProdutos(empresaId: string, ids: string[], executor: Executor = banco) {
+  if (!ids.length) return new Map<string, string>();
+  const r = await executor.select({ id: produtos.id, nome: produtos.nome }).from(produtos).where(and(eq(produtos.empresaId, empresaId), inArray(produtos.id, ids)));
+  return new Map(r.map((p) => [p.id, p.nome]));
+}
+
 /** Produtos que têm este bem (balcão ou vitrine) como local de venda (passo 6, 0027). */
 export async function produtosQueVendemNo(tx: TransacaoBanco, empresaId: string, bemId: string) {
   return tx
@@ -164,7 +180,18 @@ export async function gravarDados(tx: TransacaoBanco, empresaId: string, id: str
   await tx.update(patrimonioBens).set({ dados }).where(and(eq(patrimonioBens.empresaId, empresaId), eq(patrimonioBens.id, id)));
 }
 
-/* ---------- Tipos de processo ---------- */
+/* ---------- Catálogo de processos ---------- */
+/**
+ * A1: a carga inicial dos 19 processos (a mesma da migration 0065) numa empresa. Só insere: o id ou o nome (sem diferença de maiúsculas)
+ * que a empresa já tem fica como está. Usada quando a empresa é criada.
+ */
+export async function inserirProcessosIniciais(empresaId: string, executor: Executor = banco) {
+  await executor
+    .insert(tiposProcesso)
+    .values(PatrimonioDominio.PROCESSOS_INICIAIS.map(([id, nome]) => ({ empresaId, id, nome })))
+    .onConflictDoNothing();
+}
+
 export async function listarTiposProcesso(empresaId: string) {
   return banco
     .select({
