@@ -1,14 +1,37 @@
 import { createHash } from "node:crypto";
 import { Ponto as P } from "@cicluz/shared";
 
-// Ponto (DP bloco 10): de onde vem o AFD. Toda fonte entrega o MESMO texto (leiaute da Portaria 671) e passa pelo mesmo leitor e pela
-// mesma gravação (ponto.service.ts → importar). Hoje: "arquivo" (o DP sobe o AFD baixado do relógio; origem "relogio") e "exemplo"
-// (o servidor gera um AFD simulado; origem "exemplo", apagável). Quando o REP-P for comprado, a API dele entra aqui como mais uma
-// fonte que devolve o texto do AFD — sem mexer no leitor, na gravação nem na tela.
+// Ponto (DP bloco 10): FONTES DE BATIDAS. Toda fonte entrega um LOTE no mesmo formato (P.LeituraAfd: cabeçalho, marcações com NSR,
+// linha bruta e hash do REP-P, erros por linha) e passa pela MESMA gravação imutável (ponto-importacao.service.ts → gravar): trava do
+// ponto, chave por relógio e NSR, CPF cifrado, hashes com chave. Hoje:
+// - "arquivo": o DP sobe o AFD baixado do relógio (origem "relogio");
+// - "exemplo": o servidor gera um AFD simulado (origem "exemplo", apagável).
+// Relógio novo com API (REP-P, semana que vem): uma função loteDaApi(...) aqui, que busca as marcações no aparelho e monta o lote — de
+// preferência pedindo o próprio AFD (todo REP-P o exporta; aí é loteDoTexto) e, se a API só der marcações soltas, montando as linhas do
+// leiaute 671 com P.linhaTipo7SemHash. Leitor, gravação e tela não mudam.
 
-export type ArquivoDaFonte = { origem: P.OrigemPonto; fonte: P.FontePonto; nome: string; conteudo: string };
+export type LoteDaFonte = {
+  origem: P.OrigemPonto;
+  fonte: P.FontePonto;
+  /** Nome que aparece na lista de importações (o nome do arquivo, "AFD de exemplo …", "API do relógio …"). */
+  nome: string;
+  /** O texto inteiro como chegou: só para o hash do arquivo. */
+  conteudo: string;
+  leitura: P.LeituraAfd;
+};
 
-export const fonteArquivo = (nome: string, conteudo: string): ArquivoDaFonte => ({ origem: "relogio", fonte: "arquivo", nome, conteudo });
+const loteDoTexto = (origem: P.OrigemPonto, fonte: P.FontePonto, nome: string, conteudo: string): LoteDaFonte => ({
+  origem,
+  fonte,
+  nome,
+  conteudo,
+  leitura: P.lerAfd(conteudo)
+});
+
+/** O AFD que o DP baixou do relógio e subiu na tela. */
+export const loteDoArquivo = (nome: string, conteudo: string) => loteDoTexto("relogio", "arquivo", nome, conteudo);
+/** O AFD simulado que o servidor gerou (gerarAfdDeExemplo). */
+export const loteDoExemplo = (nome: string, conteudo: string) => loteDoTexto("exemplo", "exemplo", nome, conteudo);
 
 /** Número do "relógio" de exemplo (17 dígitos, campo 7 do cabeçalho). Arquivo de relógio com este número é recusado. */
 export const REP_EXEMPLO = "90000000000000001";

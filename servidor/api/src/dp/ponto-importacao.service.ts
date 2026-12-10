@@ -4,7 +4,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { chavesDadosPessoais } from "../cripto/chaves.ts";
 import { cifrar, decifrar, hashBusca } from "../cripto/dados-pessoais.ts";
 import { CTX } from "./colaboradores.service.ts";
-import { cpfDeExemplo, fonteArquivo, gerarAfdDeExemplo, REP_EXEMPLO, sha256, type ArquivoDaFonte } from "./ponto-fontes.ts";
+import { cpfDeExemplo, gerarAfdDeExemplo, loteDoArquivo, loteDoExemplo, REP_EXEMPLO, sha256, type LoteDaFonte } from "./ponto-fontes.ts";
 import * as repo from "./ponto.repository.ts";
 import { CTX_CPF_BATIDA, diasEntre, exigirImportar, exigirVer, invalido, podeImportar, previstos } from "./ponto.service.ts";
 
@@ -56,7 +56,7 @@ function avisosDeHash(batidas: P.BatidaAfd[]): number {
 }
 
 /** Lê o AFD da fonte e grava, numa transação com a trava do ponto da empresa. Erro que impede usar o arquivo: 400, nada gravado. */
-export async function importar(perfil: PerfilSessao, arquivo: ArquivoDaFonte): Promise<P.ImportacaoResultado> {
+export async function importar(perfil: PerfilSessao, arquivo: LoteDaFonte): Promise<P.ImportacaoResultado> {
   const r = await banco.transaction(async (tx) => {
     await repo.travarPonto(tx, perfil.empresa.id);
     return gravar(tx, perfil, arquivo);
@@ -71,9 +71,9 @@ async function resultado(empresaId: string, r: Gravacao): Promise<P.ImportacaoRe
   return { importacao: linhaImportacao(gravada!), erros: r.erros.slice(0, MAX_ERROS_DEVOLVIDOS), avisoTrailer: r.avisoTrailer };
 }
 
-/** Lê e grava dentro de uma transação que já tem a trava do ponto (travarPonto). */
-async function gravar(tx: TransacaoBanco, perfil: PerfilSessao, arquivo: ArquivoDaFonte): Promise<Gravacao> {
-  const leitura = P.lerAfd(arquivo.conteudo);
+/** Grava o lote de qualquer fonte, dentro de uma transação que já tem a trava do ponto (travarPonto). */
+async function gravar(tx: TransacaoBanco, perfil: PerfilSessao, arquivo: LoteDaFonte): Promise<Gravacao> {
+  const leitura = arquivo.leitura;
   if (leitura.problema) throw invalido(leitura.problema);
   if (arquivo.fonte === "arquivo" && leitura.repNumero === REP_EXEMPLO) {
     throw invalido("Este é um arquivo de exemplo: use \"Gerar exemplo\" em vez de importar.");
@@ -166,7 +166,7 @@ async function gravar(tx: TransacaoBanco, perfil: PerfilSessao, arquivo: Arquivo
 export async function importarArquivo(perfil: PerfilSessao, corpo: unknown) {
   exigirImportar(perfil);
   const e = P.importacaoEnvioSchema.parse(corpo);
-  return importar(perfil, fonteArquivo(e.nome, e.conteudo));
+  return importar(perfil, loteDoArquivo(e.nome, e.conteudo));
 }
 
 /** Gera um AFD simulado para os ativos com posto e horário e importa com origem "exemplo" (dias que já têm exemplo ficam de fora). */
@@ -208,7 +208,7 @@ export async function gerarExemplo(perfil: PerfilSessao, corpo: unknown) {
       agora: `${hoje}T00:00:00-0300`
     });
     const nome = `AFD de exemplo ${livres[0]} a ${livres.at(-1)}`;
-    return gravar(tx, perfil, { origem: "exemplo", fonte: "exemplo", nome, conteudo });
+    return gravar(tx, perfil, loteDoExemplo(nome, conteudo));
   });
   return resultado(empresaId, r);
 }
