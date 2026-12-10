@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   montarMapa,
   motivoDoVago,
@@ -8,6 +8,7 @@ import {
   type PessoaDoMapa,
 } from "@cicluz/shared/dp/mapa-loja.ts";
 import { JanelaPosto } from "./JanelaPosto.tsx";
+import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 
 // DES - Mapa da Loja (DP bloco 11, PROVISÓRIO). ESP §6.1: por posto e turno, quem está presente e quem está faltando; §6.2 e PLT §4.7:
 // posto sem entrada depois da tolerância fica "vago hoje", em destaque para o gerente. Peças do Quadro de Lotação (secao, linha,
@@ -31,27 +32,6 @@ const Icone = () => (
     </svg>
   </span>
 );
-
-const Secao = ({ titulo, postos, children }: { titulo: string; postos?: number; children: ReactNode }) => {
-  const ponta = postos === undefined ? "" : postos + (postos === 1 ? " posto" : " postos");
-  return (
-    <section className="compras-secao">
-      <div className="compras-secao-cab">
-        <h3>{titulo}</h3>
-        {ponta ? (
-          <span className="compras-secao-ponta">
-            <span className="compras-contagem" role="img" aria-label={ponta} title={ponta}>
-              {String(postos)}
-            </span>
-          </span>
-        ) : null}
-      </div>
-      <div className="compras-lista" aria-label={titulo}>
-        {children}
-      </div>
-    </section>
-  );
-};
 
 const nomes = (lista: PessoaDoMapa[], comBatida = false) =>
   lista.map((p) => p.nome + (comBatida && p.batida ? " " + p.batida : "")).join(", ");
@@ -132,7 +112,7 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
         </p>
       ) : null}
       {m.vagos.length ? (
-        <Secao titulo="Vagos hoje" postos={m.vagos.length}>
+        <SecaoLista titulo="Vagos hoje" contagem={{ total: m.vagos.length, um: "posto", varios: "postos" }}>
           {m.vagos.map((l) => (
             <LinhaDoPosto
               key={l.posto.id}
@@ -141,15 +121,15 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
               detalhe={l.caminho + " · " + motivoDoVago(l, d.fonte === "simulada")}
             />
           ))}
-        </Secao>
+        </SecaoLista>
       ) : null}
-      <Secao titulo={"Hoje, " + dia + " às " + d.agora}>
+      <SecaoLista titulo={"Hoje, " + dia + " às " + d.agora}>
         {numero("Vagas previstas hoje", m.resumo.previstas, false)}
         {numero("Presentes", m.resumo.presentes, false)}
         {numero("Atrasados", m.resumo.atrasados, true)}
         {numero("Faltando", m.resumo.faltando, true)}
         {numero("Postos vagos", m.resumo.postosVagos, true)}
-      </Secao>
+      </SecaoLista>
       <p className="profiles-note">
         {"Presente = bateu até a entrada + " +
           d.toleranciaMin +
@@ -162,11 +142,11 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
         </div>
       )}
       {m.grupos.map((g) => (
-        <Secao key={g.lugar.id} titulo={g.caminho} postos={g.linhas.length}>
+        <SecaoLista key={g.lugar.id} titulo={g.caminho} contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}>
           {g.linhas.map((l) => (
             <LinhaDoPosto key={l.posto.id} l={l} abrir={() => setAberto(l)} />
           ))}
-        </Secao>
+        </SecaoLista>
       ))}
       {aberto ? (
         <JanelaPosto

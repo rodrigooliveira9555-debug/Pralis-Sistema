@@ -3,6 +3,7 @@ import type { Componente, PgrResposta, Risco } from "@cicluz/shared/dp/pgr.ts";
 import type { ComponenteEntrada, RiscoEnvio } from "@cicluz/shared/dp/pgr-esquemas.ts";
 import { criarLoja } from "../../site/loja.ts";
 import * as api from "./api.ts";
+import type { FiltroComponentes } from "./regras.ts";
 
 // Estado do DES - PGR / Riscos: o PGR inteiro da empresa (o servidor devolve tudo a cada gravação), o filtro de cargo e a janela aberta.
 
@@ -18,7 +19,13 @@ export type EstadoPgr = {
   semAcesso: boolean;
   erro: string;
   status: string;
+  /** Filtros dos riscos: cargo (chave), tipo e a busca; dos componentes: qual situação mostrar. */
   filtro: string;
+  tipo: string;
+  busca: string;
+  mostrar: FiltroComponentes;
+  /** "Como funciona" aberto ou fechado pela pessoa; null = automático (aberto enquanto não há risco cadastrado). */
+  comoFunciona: boolean | null;
   janela: JanelaAberta;
 };
 
@@ -32,6 +39,10 @@ export function criarControle() {
     erro: "",
     status: "",
     filtro: "",
+    tipo: "",
+    busca: "",
+    mostrar: "",
+    comoFunciona: null,
     janela: null,
   });
   const mudar = (parcial: Partial<EstadoPgr>) => flushSync(() => loja.mudar(parcial));

@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import { montarQuadro, ocupadasPorPosto, type LinhaLotacao } from "@cicluz/shared/dp/lotacao.ts";
 import type { ColaboradorResumo } from "@cicluz/shared/dp/colaboradores.ts";
 import type { PostosDpResposta } from "@cicluz/shared/dp/postos.ts";
+import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 
 // DES - Quadro de Lotação (antes dist/dp/quadro-lotacao.js): só leitura, vagas previstas × pessoas em cada posto (cargo + horário
 // no lugar). Mesmo HTML das peças de dist/compras/ui.js (secao, linhaLista, pontaDaLista, nota, vazio). As regras são as do pacote
@@ -30,28 +30,6 @@ const Icone = () => (
     </svg>
   </span>
 );
-
-/** Seção com o título e, opcional, a ponta com a contagem (secao + pontaDaLista). */
-const Secao = ({ titulo, postos, children }: { titulo: string; postos?: number; children: ReactNode }) => {
-  const ponta = postos === undefined ? "" : postos + (postos === 1 ? " posto" : " postos");
-  return (
-    <section className="compras-secao">
-      <div className="compras-secao-cab">
-        <h3>{titulo}</h3>
-        {ponta ? (
-          <span className="compras-secao-ponta">
-            <span className="compras-contagem" role="img" aria-label={ponta} title={ponta}>
-              {String(postos)}
-            </span>
-          </span>
-        ) : null}
-      </div>
-      <div className="compras-lista" aria-label={titulo}>
-        {children}
-      </div>
-    </section>
-  );
-};
 
 export function QuadroTela({ estado, tentar }: { estado: EstadoQuadro; tentar: () => void }) {
   if (estado.tipo === "carregando")
@@ -93,12 +71,12 @@ export function QuadroTela({ estado, tentar }: { estado: EstadoQuadro; tentar: (
           {"Os lugares no servidor estão na última versão boa: " + postos.situacao.mensagem}
         </p>
       ) : null}
-      <Secao titulo="Resumo">
+      <SecaoLista titulo="Resumo">
         {numero("Vagas previstas", q.resumo.previstas, false)}
         {numero("Pessoas", q.resumo.ocupadas, false)}
         {numero("Faltam", q.resumo.faltam, true)}
         {numero("Acima do previsto", q.resumo.acima, true)}
-      </Secao>
+      </SecaoLista>
       <p className="profiles-note">{NOTA}</p>
       {q.grupos.length ? null : (
         <div className="compras-vazio">
@@ -107,11 +85,11 @@ export function QuadroTela({ estado, tentar }: { estado: EstadoQuadro; tentar: (
         </div>
       )}
       {q.grupos.map((g) => (
-        <Secao key={g.lugar.id} titulo={g.caminho} postos={g.linhas.length}>
+        <SecaoLista key={g.lugar.id} titulo={g.caminho} contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}>
           {g.linhas.map((l) => (
             <LinhaDoPosto key={l.posto.id} l={l} />
           ))}
-        </Secao>
+        </SecaoLista>
       ))}
     </>
   );
