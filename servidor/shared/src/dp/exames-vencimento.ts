@@ -43,3 +43,15 @@ export const ROTULO_VENCIMENTO: Record<SituacaoVencimento, string> = {
   a_vencer: "A vencer",
   em_dia: "Em dia"
 };
+
+/**
+ * Os exames que valem para quem está numa vaga (ficha da vaga, 0071; P-81 D3): os da vaga substituem os do cargo, enquanto o posto
+ * for do cargo para o qual foram gravados. Aqui (sem zod) porque a guia de exames do site também usa.
+ */
+export function examesQueValem<T extends { cargoChave: string }>(
+  doCargo: T | null | undefined,
+  daVaga: T | null | undefined,
+  cargoDoPosto: string | null | undefined
+): T | null {
+  return daVaga && cargoDoPosto && daVaga.cargoChave === cargoDoPosto ? daVaga : (doCargo ?? null);
+}

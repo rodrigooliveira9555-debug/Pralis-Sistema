@@ -6,7 +6,7 @@ import { criarLoja, useLoja } from "../../site/loja.ts";
 import { BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
-import { examesQueValem } from "@cicluz/shared/dp/exames-cargo.ts";
+import { examesQueValem } from "@cicluz/shared/dp/exames-vencimento.ts";
 import * as R from "./regras.ts";
 import type { ExamesDoCargo } from "./tipos.ts";
 

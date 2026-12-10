@@ -1,4 +1,5 @@
 import { z } from "zod";
+export { examesQueValem } from "./exames-vencimento.ts";
 
 // Exames por cargo (DP bloco 06, migration 0040). Decisões do Marco (06/12/2026): o cargo guarda de quantos em quantos meses é o
 // periódico e uma SUGESTÃO de exames complementares, que a guia já traz marcada e o DP pode mudar (o PCMSO e o médico decidem); a
@@ -41,15 +42,6 @@ export type ExamesCargoResposta = {
   /** As vagas com exame próprio (a guia sugere o da vaga de quem está nela). */
   postos: ExamesDaVaga[];
 };
-
-/** O exame da vaga substitui o do cargo, enquanto o posto for do cargo para o qual foi gravado (D3). */
-export function examesQueValem<T extends { cargoChave: string }>(
-  doCargo: T | null | undefined,
-  daVaga: T | null | undefined,
-  cargoDoPosto: string | null | undefined
-): T | null {
-  return daVaga && cargoDoPosto && daVaga.cargoChave === cargoDoPosto ? daVaga : (doCargo ?? null);
-}
 
 /** A ficha da vaga (GET/PUT/DELETE /api/dp/exames-vaga/:postoId). */
 export type ExamesDaVagaResposta = {
