@@ -201,6 +201,24 @@ const ESTADOS = [
     { nome: 'area-excluir', clicar: ['Expandir todos', 'Ações de Limpeza', 'Excluir Limpeza'], janela: true },
     { nome: 'area-historico', clicar: ['Histórico de transferências'], janela: true },
   ].map((x) => ({ view: 'sector-view', abrir: 'showConfig', menu: 'Cadastros Geral Colaboradores', args: ['area', 'Cadastros Geral Colaboradores'], pronto: '#sector-content .location-tree', ...x })),
+  // DES - Cargos C/Salários: a confirmação de desativar e reativar é a camada #job-confirm, fora da tela; o cadastro do cargo abre na
+  // view job-edit (captura). Ficam por último e nesta ordem: desativar grava (o Faxineiro fica inativo para os estados de depois); a
+  // busca, o filtro de categoria e ocultar as colunas ficam de uma abertura para a outra (como no antigo).
+  ...[
+    { nome: 'cargos-lista' },
+    { nome: 'cargos-acoes', clicar: ['Ações de Faxineiro'] },
+    { nome: 'cargos-novo', clicar: ['Cadastrar cargo'], captura: 'job-edit' },
+    { nome: 'cargos-editar', clicar: ['Ações de Faxineiro', 'Editar Faxineiro'], captura: 'job-edit' },
+    { nome: 'cargos-editar-padeiro', clicar: ['Ações de Padeiro', 'Editar Padeiro'], captura: 'job-edit' },
+    { nome: 'cargos-desativar', clicar: ['Ações de Faxineiro', 'Desativar Faxineiro'] },
+    { nome: 'cargos-desativar-confirma', clicar: ['Ações de Faxineiro', 'Desativar Faxineiro', 'Continuar'] },
+    { nome: 'cargos-desativado', clicar: ['Ações de Faxineiro', 'Desativar Faxineiro', 'Continuar', 'Sim, desativar'] },
+    { nome: 'cargos-reativar', clicar: ['Ações de Faxineiro', 'Reativar Faxineiro'] },
+    { nome: 'cargos-busca', digitar: ['Buscar cargo ou CBO', 'padeiro'] },
+    { nome: 'cargos-sem-resultado', digitar: ['Buscar cargo ou CBO', 'nada disso'] },
+    { nome: 'cargos-filtro', escolher: ['Filtrar por categoria', 'Categoria J'], digitar: ['Buscar cargo ou CBO', ''] },
+    { nome: 'cargos-colunas', clicar: ['Ocultar todas as colunas'] },
+  ].map((x) => ({ view: 'jobs-view', abrir: 'showJobs', pronto: '#jobs-list', ...x })),
 ];
 // Postos do Quadro de Lotação (o contrato de GET /api/dp/postos, como em tests/quadro-lotacao-telas.mjs).
 const LUGAR = (id, paiId, nivel, ordem, nome) => ({ id, paiId, nivel, ordem, nome, sigla: null, cor: null });
@@ -245,7 +263,8 @@ async function fotografar(pasta) {
         await s.waitForFunction(() => window.CicluzPeople && window.showAdmission && window.showDismissal && window.CicluzPeople.get().people.some((x) => x.name === 'Eva Teste'));
         await s.waitForFunction(() => window.CicluzPeople.get().exams.length === 7 && window.showTrial);
         for (const e of ESTADOS.filter((x) => !process.env.SO_ESTADOS || process.env.SO_ESTADOS.split('|').some((p) => x.nome.startsWith(p)))) {
-          await s.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
+          // A camada de confirmação (#job-confirm) fica aberta de um estado para o outro: fecha pelo Cancelar dela, como a pessoa.
+          await s.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); for (const c of document.querySelectorAll('.confirm-layer:not([hidden])')) [...c.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Cancelar')?.click(); });
           await s.evaluate(({ abrir, pessoa, menu, args }) => {
             if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click();
             window.scrollTo(0, 0);
@@ -270,11 +289,11 @@ async function fotografar(pasta) {
             campo.value = texto; campo.dispatchEvent(new Event('input', { bubbles: true }));
           }, { v: e.view, digitar: e.digitar });
           for (const rotulo of e.clicar || []) {
-            await s.evaluate(({ v, rotulo }) => {
-              const b = [...document.querySelectorAll('#' + v + ' button')].find((x) => x.getAttribute('aria-label') === rotulo || x.textContent.trim() === rotulo || x.querySelector('small')?.textContent === rotulo);
+            await s.evaluate(({ v, c, rotulo }) => {
+              const b = [...document.querySelectorAll('#' + v + ' button, .confirm-layer:not([hidden]) button, #' + (c || v) + ' button')].find((x) => x.getAttribute('aria-label') === rotulo || x.textContent.trim() === rotulo || x.querySelector('small')?.textContent === rotulo);
               if (!b) throw new Error('botão não achado: ' + rotulo);
               b.click();
-            }, { v: e.view, rotulo });
+            }, { v: e.view, c: e.captura, rotulo });
             await s.waitForTimeout(150);
           }
           if (e.janela) await s.locator('dialog[open]').waitFor();
@@ -284,8 +303,8 @@ async function fotografar(pasta) {
           await s.screenshot({ path: base + '.png', fullPage: true, animations: 'disabled', caret: 'hide' });
           const html = await s.evaluate((v) => {
             const limpa = (n) => n ? n.outerHTML : '';
-            return limpa(document.getElementById(v)) + '\n<!-- janela -->\n' + [...document.querySelectorAll('dialog[open]')].map(limpa).join('\n');
-          }, e.view);
+            return limpa(document.getElementById(v)) + '\n<!-- janela -->\n' + [...document.querySelectorAll('dialog[open], .confirm-layer:not([hidden])')].map(limpa).join('\n');
+          }, e.captura || e.view);
           // O brilho da busca grava a posição da animação no atributo, mesmo parado: fica de fora da comparação.
           fs.writeFileSync(base + '.html', html.replace(/ stroke-dashoffset="[^"]*"/g, ''));
         }
