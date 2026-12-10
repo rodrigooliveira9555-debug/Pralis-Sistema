@@ -88,7 +88,13 @@ export function ReservaLinha({
       ) : !link ? (
         <span className="account-list-state">Sem WhatsApp</span>
       ) : pelaEmpresa ? (
-        <button className="btn ghost" type="button" disabled={enviando} aria-busy={enviando} onClick={() => void convidar()}>
+        <button
+          className="btn ghost"
+          type="button"
+          disabled={enviando}
+          aria-busy={enviando}
+          onClick={() => void convidar()}
+        >
           {enviando ? "Enviando…" : "Chamar no WhatsApp"}
         </button>
       ) : (
