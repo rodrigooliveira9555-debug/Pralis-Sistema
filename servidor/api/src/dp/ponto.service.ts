@@ -103,7 +103,7 @@ async function montar(empresaId: string, gente: Pessoa[], de: string, ate: strin
     previstos(empresaId, de, ate, colaboradorId),
     tolerancias(empresaId),
     repo.periodosCobertos(banco, empresaId, de, ate),
-    repo.relogios(banco, empresaId)
+    repo.relogiosQueCobrem(banco, empresaId)
   ]);
   // Algum arquivo cobre o dia (o aviso do topo da tela); a conta de cada pessoa usa a cobertura dela.
   const coberto = (dia: string) => periodos.some((x) => x.de !== null && x.ate !== null && x.de <= dia && x.ate >= dia);

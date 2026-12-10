@@ -217,7 +217,8 @@ export function calcularDia(
   const prev = previsto.posicoes;
   // Posição prevista depois do que o arquivo cobre: sem batida, aguarda (não é pendência).
   const aguardaDepois = !cobertura.coberto ? -1 : cobertura.ate === null ? null : minutosDe(cobertura.ate);
-  const aguarda = (hora: string) => aguardaDepois !== null && minutosDe(hora) > aguardaDepois;
+  // Com a tolerância: saída prevista às 12:00 e arquivo gerado às 12:03 ainda pode ter a batida das 12:04 no próximo arquivo.
+  const aguarda = (hora: string) => aguardaDepois !== null && minutosDe(hora) + tol.marcacaoMin > aguardaDepois;
   const motivoAguarda = cobertura.coberto
     ? `O arquivo foi gerado às ${cobertura.ate}: o resto do dia aguarda o próximo arquivo.`
     : "Nenhum arquivo importado cobre este dia.";

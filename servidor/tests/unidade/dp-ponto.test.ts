@@ -225,8 +225,8 @@ describe("cobertura do dia (0065: relógio por lugar e hora da geração)", () =
     { id: "A1", paiId: "A" },
     { id: "B", paiId: null }
   ];
-  const rA = { id: "ra", localId: "A", ativo: true };
-  const rB = { id: "rb", localId: "B", ativo: true };
+  const rA = { id: "ra", localId: "A", ativo: true, desde: "2026-01-01" };
+  const rB = { id: "rb", localId: "B", ativo: true, desde: "2026-01-01" };
   const imp = (relogioId: string | null, geradoEm: string | null) => ({ relogioId, de: SEG, ate: SEG, geradoEm });
 
   it("o cabeçalho traz a hora da geração no fuso de São Paulo e o instante", () => {
@@ -241,7 +241,7 @@ describe("cobertura do dia (0065: relógio por lugar e hora da geração)", () =
   });
 
   it("arquivo gerado no dia cobre até a hora: vale o mais novo do relógio e a menor hora entre os relógios da pessoa", () => {
-    const rA1 = { id: "ra1", localId: "A1", ativo: true };
+    const rA1 = { id: "ra1", localId: "A1", ativo: true, desde: "2026-01-01" };
     // 13:00Z = 10:00, 17:30Z = 14:30 e 15:00Z = 12:00 em São Paulo.
     const imps = [imp("ra", `${SEG}T13:00:00.000Z`), imp("ra", `${SEG}T17:30:00.000Z`), imp("ra1", `${SEG}T15:00:00.000Z`)];
     expect(P.coberturaDoDia(SEG, ["A1", "A"], [rA, rA1], imps)).toEqual({ coberto: true, ate: "12:00" });
@@ -249,9 +249,19 @@ describe("cobertura do dia (0065: relógio por lugar e hora da geração)", () =
   });
 
   it("relógio desativado sem arquivo do dia não conta; o exemplo cobre todos; arquivo gerado antes do dia não cobre", () => {
-    expect(P.coberturaDoDia(SEG, ["A"], [rA, { id: "rx", localId: "A", ativo: false }], [imp("ra", null)])).toEqual(P.DIA_INTEIRO);
+    expect(P.coberturaDoDia(SEG, ["A"], [rA, { id: "rx", localId: "A", ativo: false, desde: "2026-01-01" }], [imp("ra", null)])).toEqual(P.DIA_INTEIRO);
     expect(P.coberturaDoDia(SEG, ["B"], [rB], [imp(null, null)])).toEqual(P.DIA_INTEIRO);
     expect(P.coberturaDoDia(SEG, ["A"], [rA], [imp("ra", "2020-01-01T12:00:00.000Z")])).toEqual(P.SEM_COBERTURA);
+  });
+
+  it("relógio cadastrado depois do dia não tira a cobertura de antes; sem posto vale qualquer relógio", () => {
+    const novo = { id: "rn", localId: "A", ativo: true, desde: "2026-12-20" };
+    expect(P.coberturaDoDia(SEG, ["A"], [rA, novo], [imp("ra", null)])).toEqual(P.DIA_INTEIRO);
+    expect(P.coberturaDoDia("2026-12-21", ["A"], [rA, novo], [{ ...imp("ra", null), de: "2026-12-21", ate: "2026-12-21" }])).toEqual(
+      P.SEM_COBERTURA
+    );
+    expect(P.coberturaDoDia(SEG, null, [rA, rB], [imp("ra", null)])).toEqual(P.SEM_COBERTURA);
+    expect(P.coberturaDoDia(SEG, null, [rA], [imp("ra", null)])).toEqual(P.DIA_INTEIRO);
   });
 
   it("depois da hora da geração a posição aguarda o próximo arquivo, sem pendência", () => {
@@ -260,6 +270,8 @@ describe("cobertura do dia (0065: relógio por lugar e hora da geração)", () =
     expect(d).toMatchObject({ situacao: "aguardando", pendente: false });
     expect(P.calcularDia(prev, [], [], TOL, { coberto: true, ate: "08:00" })).toMatchObject({ situacao: "sem_marcacao", pendente: true });
     expect(P.calcularDia(prev, [], [], TOL, { coberto: true, ate: "05:00" })).toMatchObject({ situacao: "aguardando", pendente: false });
+    // Arquivo gerado às 06:03: a entrada das 06:00 ainda está na tolerância (5 min) e pode vir no próximo arquivo.
+    expect(P.calcularDia(prev, [], [], TOL, { coberto: true, ate: "06:03" })).toMatchObject({ situacao: "aguardando", pendente: false });
     expect(P.calcularDia(prev, [bat("09:01"), bat("09:31")], [], TOL, { coberto: true, ate: "10:00" }).situacao).toBe("ambiguo");
     // Sem arquivo para o dia da pessoa, a posição sem batida aguarda (o outro relógio da loja ainda não mandou).
     expect(P.calcularDia(prev, [bat("06:01")], [], TOL, P.SEM_COBERTURA)).toMatchObject({ situacao: "aguardando", pendente: false });

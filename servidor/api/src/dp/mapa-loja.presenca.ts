@@ -33,7 +33,7 @@ export const presencaDoPonto: FonteDePresenca = {
     const [batidas, cadastro, relogios, periodos] = await Promise.all([
       ponto.batidas(banco, empresaId, dia, dia),
       ponto.pessoas(banco, empresaId),
-      ponto.relogios(banco, empresaId),
+      ponto.relogiosQueCobrem(banco, empresaId),
       ponto.periodosCobertos(banco, empresaId, dia, dia)
     ]);
     const primeira = new Map<string, string>();

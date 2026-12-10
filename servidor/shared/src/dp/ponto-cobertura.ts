@@ -1,12 +1,14 @@
 // Ponto (0065, revisão da #283, item 6): até que hora o dia de uma pessoa está coberto por arquivo importado. Sem isso, o arquivo de
 // hoje (gerado às 10h) deixava todo mundo da tarde "sem marcação", e o relógio da loja A deixava a loja B pendente.
 // - Cada relógio cadastrado fica num lugar (local_id). Cobre a pessoa o relógio do lugar do posto dela ou de um lugar acima dele.
-// - O dia está coberto quando TODO relógio que cobre a pessoa (ativo, ou que mandou arquivo do dia) tem arquivo com o dia no período.
+// - O dia está coberto quando TODO relógio que cobre a pessoa (ativo desde antes do dia, ou que mandou arquivo do dia) tem arquivo com o
+//   dia no período. O relógio novo não tira a cobertura dos dias de antes dele (as pendências antigas continuam).
 // - Arquivo gerado no próprio dia cobre só até a hora em que foi gerado; vale a menor hora entre os relógios da pessoa.
 // - O exemplo (sem relógio) cobre todo mundo, o dia inteiro (relógio e exemplo não se misturam no mesmo dia).
 import { doInstante } from "./ponto-afd.ts";
 
-export type RelogioCobre = { id: string; localId: string; ativo: boolean };
+/** desde: o dia (America/Sao_Paulo) em que o relógio foi cadastrado. */
+export type RelogioCobre = { id: string; localId: string; ativo: boolean; desde: string };
 export type ImportacaoCobre = { relogioId: string | null; de: string | null; ate: string | null; geradoEm: string | null };
 /** coberto: há arquivo para o dia desta pessoa. ate: "hh:mm" quando o arquivo mais novo foi gerado no próprio dia (o resto do dia
  *  aguarda o próximo arquivo); null = o dia inteiro. */
@@ -48,7 +50,7 @@ export function coberturaDoDia(
   const doDia = importacoes.filter((i) => cobreODia(i, dia));
   if (doDia.some((i) => i.relogioId === null)) return DIA_INTEIRO;
   const daPessoa = lugaresDaPessoa ? relogios.filter((r) => lugaresDaPessoa.includes(r.localId)) : relogios;
-  const valem = daPessoa.filter((r) => r.ativo || doDia.some((i) => i.relogioId === r.id));
+  const valem = daPessoa.filter((r) => (r.ativo && r.desde <= dia) || doDia.some((i) => i.relogioId === r.id));
   if (!valem.length) return SEM_COBERTURA;
   let ate: string | null = null;
   for (const r of valem) {

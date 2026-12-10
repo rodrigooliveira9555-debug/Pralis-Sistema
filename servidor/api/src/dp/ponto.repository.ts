@@ -9,7 +9,7 @@ import {
   horarios,
   usuarioAutenticacao
 } from "@cicluz/db/schema";
-import type { Ponto as P } from "@cicluz/shared";
+import { diaNegocio, type Ponto as P } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 type ImportacaoCobre = P.ImportacaoCobre;
@@ -323,6 +323,15 @@ export async function ultimoHashCifrado(tx: TransacaoBanco, empresaId: string, f
 }
 
 // ---------- Relógios (0065) ----------
+
+/** Os relógios para a cobertura do dia (ponto-cobertura.ts), com o dia em que cada um foi cadastrado. */
+export async function relogiosQueCobrem(executor: Executor, empresaId: string): Promise<P.RelogioCobre[]> {
+  const linhas = await executor
+    .select({ id: dpPontoRelogios.id, localId: dpPontoRelogios.localId, ativo: dpPontoRelogios.ativo, criadoEm: dpPontoRelogios.criadoEm })
+    .from(dpPontoRelogios)
+    .where(eq(dpPontoRelogios.empresaId, empresaId));
+  return linhas.map(({ criadoEm, ...r }) => ({ ...r, desde: diaNegocio(criadoEm) }));
+}
 
 export async function relogios(executor: Executor, empresaId: string) {
   return executor
