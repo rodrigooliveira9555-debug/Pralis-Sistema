@@ -111,6 +111,70 @@ export const producaoCopiasDocumento = pgTable(
   ]
 );
 
+// MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5, 10/12/2026). Saem de cicluz-producao-v1 › ingredientes
+// e de cicluz-taco-v1 (a tabela importada); os documentos ficam como estavam. O ingrediente é uma lista própria (decisão do Rodrigo,
+// 18/11/2026): nome (não se repete na empresa, sem acento e caixa: nome_chave), o código do alimento na TACO (opcional) e os produtos do
+// estoque que são ele (P-31): um produto fica em UM ingrediente só (o banco garante), e um deles pode ser a marca principal (P-71 3.1).
+export const producaoIngredientes = pgTable(
+  "producao_ingredientes",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    nome: text("nome").notNull(),
+    nomeChave: text("nome_chave").notNull(),
+    tacoCodigo: integer("taco_codigo"), // código do alimento na tabela TACO em uso; vazio = sem vínculo
+    produtoPrincipalId: text("produto_principal_id"), // um dos produtos ligados (o serviço confere)
+    ativo: boolean("ativo").notNull().default(true),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_ingredientes_pk", columns: [t.empresaId, t.id] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_ingredientes_empresa_fk" }),
+    unique("producao_ingredientes_nome_uq").on(t.empresaId, t.nomeChave),
+    check("producao_ingredientes_nome_check", sql`length(trim(${t.nome})) between 1 and 80`),
+    check("producao_ingredientes_taco_check", sql`${t.tacoCodigo} is null or ${t.tacoCodigo} > 0`)
+  ]
+);
+
+// Os produtos (MER - Produtos, pelo id) que são cada ingrediente, na ordem em que foram ligados. Um produto em um ingrediente só.
+export const producaoIngredienteProdutos = pgTable(
+  "producao_ingrediente_produtos",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    ingredienteId: text("ingrediente_id").notNull(),
+    produtoId: text("produto_id").notNull(),
+    ordem: smallint("ordem").notNull()
+  },
+  (t) => [
+    primaryKey({ name: "producao_ingrediente_produtos_pk", columns: [t.empresaId, t.ingredienteId, t.produtoId] }),
+    unique("producao_ingrediente_produtos_produto_uq").on(t.empresaId, t.produtoId),
+    foreignKey({ columns: [t.empresaId, t.ingredienteId], foreignColumns: [producaoIngredientes.empresaId, producaoIngredientes.id], name: "producao_ingrediente_produtos_ingrediente_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "producao_ingrediente_produtos_produto_fk" }),
+    check("producao_ingrediente_produtos_ordem_check", sql`${t.ordem} >= 0`)
+  ]
+);
+
+// A Tabela TACO importada por CSV (uma por empresa). Sem linha, vale a TACO oficial (4ª edição, NEPA/UNICAMP), que vem no sistema
+// (servidor/shared). Formato compacto, o mesmo do site: colunas [[chave, unidade]] e linhas [[código, descrição, grupo, ...valores]].
+export const producaoTacoImportada = pgTable(
+  "producao_taco_importada",
+  {
+    empresaId: uuid("empresa_id").notNull().primaryKey(),
+    nome: text("nome").notNull(),
+    colunas: jsonb("colunas").notNull(),
+    linhas: jsonb("linhas").notNull(),
+    importadaPor: text("importada_por"),
+    importadaEm: timestamp("importada_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_taco_importada_empresa_fk" }),
+    check("producao_taco_importada_formato_check", sql`jsonb_typeof(${t.colunas}) = 'array' and jsonb_typeof(${t.linhas}) = 'array' and jsonb_array_length(${t.linhas}) > 0`)
+  ]
+);
+
 // Ficha do Produto de Produção — Etapa 1 (passo 4; migration 0026, SQL aprovado pelo Zé em 02/12/2026).
 // Uma regra de pedido por produto fabricado e os utensílios que ele usa. O estoque mínimo e máximo (E1.31) NÃO vira coluna:
 // é o do produto (dados.estoqueMin/estoqueMax), fonte única decidida na P-71 (b).
