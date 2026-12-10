@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, foreignKey, index, integer, pgTable, smallint, text, time, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, pgTable, smallint, text, time, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { usuarioAutenticacao } from "./autenticacao.ts";
 import { empresas } from "./cadastro.ts";
 import { colaboradores } from "./dp.ts";
@@ -9,7 +9,38 @@ import { colaboradores } from "./dp.ts";
 // As três tabelas só recebem linhas novas: o trigger dp_ponto_imutavel (na migration) recusa UPDATE, TRUNCATE e DELETE, menos o
 // DELETE do que é de origem "exemplo" (dado simulado, D1), para o exemplo sair quando o relógio de verdade chegar.
 
+// Relógio cadastrado (0065, revisão da #283, SQL aprovado pelo Marco em 10/12/2026): de quem (CNPJ/CPF do empregador, como vem no
+// cabeçalho do AFD), qual REP e em que loja está. No REP-P o número do REP é o registro do programa no INPI, igual em toda instalação:
+// é o relógio cadastrado que separa as lojas (chave da batida, conferência do CNPJ e cobertura do dia por loja). local_id sem FK: a
+// árvore de locais vem do documento (mesmo critério do horario_id do posto). Base do relógio com API (fonte "api").
+export const dpPontoRelogios = pgTable(
+  "dp_ponto_relogios",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    nome: text("nome").notNull(),
+    empregadorDoc: text("empregador_doc").notNull(),
+    repNumero: text("rep_numero").notNull(),
+    localId: text("local_id").notNull(),
+    ativo: boolean("ativo").notNull().default(true),
+    criadoPor: text("criado_por")
+      .notNull()
+      .references(() => usuarioAutenticacao.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    check("dp_ponto_relogios_nome_check", sql`length(trim(${t.nome})) BETWEEN 1 AND 80`),
+    check("dp_ponto_relogios_doc_check", sql`${t.empregadorDoc} ~ '^([0-9]{11}|[0-9]{14})$'`),
+    check("dp_ponto_relogios_rep_check", sql`${t.repNumero} ~ '^[0-9]{17}$'`),
+    index("dp_ponto_relogios_empresa_idx").on(t.empresaId, t.empregadorDoc, t.repNumero)
+  ]
+);
+
 // Cada arquivo importado (ou exemplo gerado), com o que aconteceu com ele. O mesmo arquivo de novo é outra linha, com 0 novas.
+// relogio_id: de qual relógio cadastrado (nulo só no exemplo). gerado_em: a hora em que o arquivo foi gerado (cabeçalho); o dia da
+// geração só está coberto até ela. arquivo_hash: HMAC com a chave de dados pessoais (0065).
 export const dpPontoImportacoes = pgTable(
   "dp_ponto_importacoes",
   {
@@ -19,6 +50,9 @@ export const dpPontoImportacoes = pgTable(
       .references(() => empresas.id),
     origem: text("origem").notNull(),
     fonte: text("fonte").notNull(),
+    relogioId: uuid("relogio_id").references(() => dpPontoRelogios.id),
+    empregadorDoc: text("empregador_doc").notNull(),
+    geradoEm: timestamp("gerado_em", { withTimezone: true }),
     arquivoNome: text("arquivo_nome").notNull(),
     arquivoHash: text("arquivo_hash").notNull(),
     leiaute: text("leiaute").notNull(),
@@ -41,17 +75,20 @@ export const dpPontoImportacoes = pgTable(
   },
   (t) => [
     check("dp_ponto_importacoes_origem_check", sql`${t.origem} IN ('exemplo','relogio')`),
-    check("dp_ponto_importacoes_fonte_check", sql`${t.fonte} IN ('arquivo','exemplo')`),
+    check("dp_ponto_importacoes_fonte_check", sql`${t.fonte} IN ('arquivo','exemplo','api')`),
+    check("dp_ponto_importacoes_relogio_check", sql`(${t.origem} = 'relogio') = (${t.relogioId} IS NOT NULL)`),
+    check("dp_ponto_importacoes_doc_check", sql`${t.empregadorDoc} ~ '^([0-9]{11}|[0-9]{14})$'`),
     check("dp_ponto_importacoes_leiaute_check", sql`${t.leiaute} IN ('003','004')`),
     check("dp_ponto_importacoes_nome_check", sql`length(${t.arquivoNome}) BETWEEN 1 AND 200`),
     index("dp_ponto_importacoes_empresa_idx").on(t.empresaId, t.importadoEm)
   ]
 );
 
-// A batida BRUTA como o relógio gravou (10.2): uma por (relógio, NSR). Nunca muda. O CPF fica cifrado (contexto
-// "dp_ponto_batidas.cpf", D-02) com o hash de busca ao lado; a ligação com o colaborador é feita na leitura, pelo cpf_hash de
-// colaboradores, para a batida não precisar mudar quando a pessoa for cadastrada depois. registro_hash = SHA-256 da linha do arquivo;
-// rep_hash = o hash SHA-256 que o REP-P grava no tipo 7.
+// A batida BRUTA como o relógio gravou (10.2): uma por (relógio cadastrado, NSR); no exemplo, por (CNPJ, REP, NSR). Nunca muda. O CPF
+// fica cifrado (contexto "dp_ponto_batidas.cpf", D-02) com o hash de busca ao lado; a ligação com o colaborador é feita na leitura,
+// pelo cpf_hash de colaboradores. data/hora em America/Sao_Paulo; fuso = o que o relógio gravou. registro_hash = HMAC (chave de dados
+// pessoais) da linha do arquivo; rep_hash_cifrado = o hash SHA-256 que o REP-P grava no tipo 7, cifrado como o CPF (0065: o SHA-256
+// sem chave da linha deixava achar o CPF por força bruta).
 export const dpPontoBatidas = pgTable(
   "dp_ponto_batidas",
   {
@@ -63,6 +100,8 @@ export const dpPontoBatidas = pgTable(
       .notNull()
       .references(() => dpPontoImportacoes.id),
     origem: text("origem").notNull(),
+    relogioId: uuid("relogio_id").references(() => dpPontoRelogios.id),
+    empregadorDoc: text("empregador_doc").notNull(),
     repNumero: text("rep_numero").notNull(),
     nsr: integer("nsr").notNull(),
     tipoRegistro: smallint("tipo_registro").notNull(),
@@ -72,7 +111,7 @@ export const dpPontoBatidas = pgTable(
     cpfCifrado: text("cpf_cifrado").notNull(),
     cpfHash: text("cpf_hash").notNull(),
     registroHash: text("registro_hash").notNull(),
-    repHash: text("rep_hash"),
+    repHashCifrado: text("rep_hash_cifrado"),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow()
   },
   (t) => [
@@ -80,7 +119,13 @@ export const dpPontoBatidas = pgTable(
     check("dp_ponto_batidas_nsr_check", sql`${t.nsr} BETWEEN 1 AND 999999999`),
     check("dp_ponto_batidas_tipo_check", sql`${t.tipoRegistro} IN (3,7)`),
     check("dp_ponto_batidas_fuso_check", sql`${t.fuso} ~ '^[+-][0-9]{4}$'`),
-    uniqueIndex("dp_ponto_batidas_rep_nsr_uq").on(t.empresaId, t.repNumero, t.nsr),
+    check("dp_ponto_batidas_relogio_check", sql`(${t.origem} = 'relogio') = (${t.relogioId} IS NOT NULL)`),
+    uniqueIndex("dp_ponto_batidas_relogio_nsr_uq")
+      .on(t.empresaId, t.relogioId, t.nsr)
+      .where(sql`${t.relogioId} IS NOT NULL`),
+    uniqueIndex("dp_ponto_batidas_exemplo_nsr_uq")
+      .on(t.empresaId, t.empregadorDoc, t.repNumero, t.nsr)
+      .where(sql`${t.relogioId} IS NULL`),
     index("dp_ponto_batidas_cpf_dia_idx").on(t.empresaId, t.cpfHash, t.data),
     index("dp_ponto_batidas_dia_idx").on(t.empresaId, t.data)
   ]
