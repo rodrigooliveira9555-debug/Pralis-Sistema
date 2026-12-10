@@ -2,7 +2,7 @@
 // servidor/api/src/dp/avaliacao-setor.controller.ts (regras, permissões e banco: servidor/tests/integracao/dp-avaliacao-setor.test.ts).
 // Confere: o menu troca "Vínculos do setor" por "Avaliação do setor"; escolher o setor traz os bens do Patrimônio; os 4 estados com
 // motivo, faltando e insumo vão ao servidor; as recusas da tela; confirmar com prazo (manutenção) e descartar com motivo; o insumo abre
-// o pedido urgente de Compras já preenchido e só confirma depois de enviado; quem só vê não decide; 390 e 1280 px, tema escuro, sem
+// o pedido urgente de Compras já preenchido e só confirma depois de enviado; quem só vê não decide; 390, 768, 1024 e 1440 px, tema escuro, sem
 // rolagem para o lado e sem erro de JavaScript. O pedido urgente é espiado (a janela de Compras tem o próprio teste). Dados fictícios.
 // Uso: node tests/avaliacao-setor-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
@@ -165,8 +165,8 @@ try {
   await tela.getByText('Pendência de Amolador descartada.').waitFor();
   ok(pedidos.at(-1).corpo.motivo === 'Já temos um na Chapa', 'descarte com o motivo');
 
-  // 390 e 1280 px, tema escuro.
-  for (const largura of [390, 1280]) {
+  // 390, 768, 1024 e 1440 px, tema escuro.
+  for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 800 });
     await s.evaluate(() => document.body.classList.add('dark-theme'));
     const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
