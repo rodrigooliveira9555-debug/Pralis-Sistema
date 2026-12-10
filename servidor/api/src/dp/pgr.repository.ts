@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { dpCargoRiscos, dpComponentesQuimicos } from "@cicluz/db/schema";
+import { dpCargoRiscos, dpComponentesQuimicos, produtos, produtosComponentes } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 // PGR (DP bloco 13, 0060): componentes químicos e riscos por cargo. Sempre filtrado pela empresa de quem pergunta.
@@ -13,6 +13,16 @@ export async function componentesDaEmpresa(executor: Executor, empresaId: string
 
 export async function riscosDaEmpresa(empresaId: string) {
   return banco.select().from(dpCargoRiscos).where(eq(dpCargoRiscos.empresaId, empresaId)).orderBy(asc(dpCargoRiscos.criadoEm));
+}
+
+// Em que produtos de limpeza cada componente aparece (composição do saneante, MER - Produtos), com o nome do produto.
+export async function usosDosComponentes(empresaId: string) {
+  return banco
+    .select({ componenteId: produtosComponentes.componenteId, produtoId: produtos.id, produto: produtos.nome })
+    .from(produtosComponentes)
+    .innerJoin(produtos, and(eq(produtos.empresaId, produtosComponentes.empresaId), eq(produtos.id, produtosComponentes.produtoId)))
+    .where(eq(produtosComponentes.empresaId, empresaId))
+    .orderBy(asc(produtos.nome));
 }
 
 export async function componente(executor: Executor, empresaId: string, id: string, travar = false) {
