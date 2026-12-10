@@ -250,8 +250,10 @@
     });
   }
 
-  /* ---------- Pedido urgente ---------- */
-  function pedidoUrgente(itensIniciais) {
+  /* ---------- Pedido urgente ----------
+   * opcoes (DP bloco 14c, 10/12/2026): observacao já escrita e aoEnviar(rodadaId), chamado depois de enviado ao fornecedor — a
+   * Avaliação do setor confirma a pendência do insumo só aí (nada sai sozinho: quem envia é o gerente, nesta mesma janela). */
+  function pedidoUrgente(itensIniciais, opcoes = {}) {
     let itens = itensIniciais && itensIniciais.length ? itensIniciais.map((i) => ({ ...i })) : [{ produtoId: '', quantidade: '' }];
     const ativos = S.dados.produtos.filter((p) => p.status === 'ativo' && p.liberadoCompra).sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'));
     U.dialogo({
@@ -261,7 +263,7 @@
       montar: (form) => {
         const forn = seletor(S.dados.fornecedores.filter((f) => f.situacao === 'ativo').sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((f) => [f.id, f.nome + (D.podeConvidar(f) ? '' : ' — ' + D.motivoNaoConvidavel(f))]), '', 'Selecione o fornecedor');
         const box = el('div', 'compras-grade');
-        const obs = el('textarea'); obs.rows = 2;
+        const obs = el('textarea'); obs.rows = 2; obs.value = opcoes.observacao || '';
         let margem = 10;
         // DP bloco 13.6: aviso (âmbar) do produto com componente restrito no PGR; não bloqueia.
         const restritos = window.CicluzComprasRestritos.caixa((id) => (S.produto(id) || {}).descricao || 'Produto');
@@ -314,7 +316,9 @@
         const naUnidadeDoEstoque = (i) => { const f = D.formasDePedir(S.produto(i.produtoId)).find((x) => x.unidade === i.compraEm); const q = D.lerNumero(i.quantidade); return q == null ? q : +(q * (f ? f.fator : 1)).toFixed(3); };
         const r = SV.pedidoUrgente({ fornecedorId: c.forn.value, itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: naUnidadeDoEstoque(i), compraEm: i.compraEm || '' })), observacao: c.obs.value, margemPct: c.margem() });
         if (r.erro) return r.erro;
-        render();
+        if (opcoes.aoEnviar) opcoes.aoEnviar(r.rodadaId);
+        // Aberto de fora (Avaliação do setor), a tela de cotação pode nem existir ainda.
+        if (tela) render();
         setTimeout(() => mostrarConvites(r.rodadaId), 50);
       },
     });

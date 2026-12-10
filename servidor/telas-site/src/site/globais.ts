@@ -286,6 +286,15 @@ type Janela = Window & {
   /** DES - PGR / Riscos (bloco 13, src/telas/pgr). */
   showPgr?: () => void;
   showCapacitacao?: () => void;
+  /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
+  showAvaliacaoSetor?: () => void;
+  /** Pedido urgente de Compras (dist/compras/telas-cotacao.js), já preenchido; aoEnviar recebe a rodada depois de enviado. */
+  CicluzComprasCotacao?: {
+    pedidoUrgente(
+      itens: { produtoId: string; quantidade: string }[],
+      opcoes?: { observacao?: string; aoEnviar?: (rodadaId: string) => void },
+    ): void;
+  };
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
   showExamsReport?: () => void;
