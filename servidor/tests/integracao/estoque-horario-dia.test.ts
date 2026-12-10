@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { PainelDoDia, ProdutoDoEstoqueNoDia } from "@cicluz/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+import { criarFabricado } from "./fabricado.ts";
 
 // Estoque de horário no dia a dia (P-76, 0045): entrada da produção, puxada da loja e sobra no fim da janela. Dados 100% fictícios.
 let app: FastifyInstance;
@@ -41,11 +42,11 @@ async function padaria(sobraPaes2: "perda" | "proximo" = "perda") {
     chamar("POST", "/estoques-horario", { nome, janelaInicio, janelaFim, forma: "manual", regraSobra, ativo: true }).then((r) => r.json().data);
   const paes1 = await estoque("Pães 1", "06:00", "09:00", "proximo");
   const paes2 = await estoque("Pães 2", "09:00", "12:00", sobraPaes2);
-  const pao = (await chamar("POST", "/fichas", {
+  const pao = (await criarFabricado(chamar, {
     nome: "Pão de sal", papel: "final", processoId: assa.id, equipamentoId: "bem-forno", utensilios: [{ utensilioId: "bem-assadeira", quantidade: 30 }],
     minimo: 30, utensilioPadraoId: "bem-assadeira", multiplo: true, modelo: "estoque_horario",
     estoquesHorario: [{ estoqueId: paes1.id, quantidadePadrao: null, horarioLimite: null }, { estoqueId: paes2.id, quantidadePadrao: null, horarioLimite: null }]
-  })).json().data.produto;
+  })).r.json().data;
   const painel = async (): Promise<PainelDoDia> => (await chamar("GET", `/estoques-horario/dia?data=${DIA}`)).json().data;
   const doPao = (p: PainelDoDia, estoqueId: string): ProdutoDoEstoqueNoDia =>
     p.estoques.find((e) => e.estoqueId === estoqueId)!.produtos.find((x) => x.produtoId === pao.id)!;

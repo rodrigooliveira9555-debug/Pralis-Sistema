@@ -9,6 +9,11 @@ export type FichasDeCargo = {
   liderDoCargo(id: string): string;
   requirementsOf(sourceId: string): { group: string; name: string; items: string[] }[];
   showGlobal(aba?: "matrix" | "ranking"): void;
+  /** A ficha que vale para quem está no posto: a da vaga (propria) ou a do cargo. */
+  daVaga(postoId: string, cargoId: string): { ficha: Ficha | null; propria: boolean };
+  /** Abre a Ficha de Cargos já na vaga ("Ver ficha"). */
+  /** Abre a Ficha de Cargos na vaga; não abrindo, devolve o motivo. `ainda`: a pessoa continua na tela do botão. */
+  abrirVaga(postoId: string, ainda?: () => boolean): Promise<string | null>;
 };
 
 // O que as telas React usam do site (dist/*.js, carregados antes do bundle em dist/index.html). É a fronteira com o JavaScript
@@ -31,6 +36,8 @@ export type Pessoa = {
   whatsapp?: string;
   email?: string;
   jobKey?: string;
+  /** O posto (vaga) de hoje, como people.js traz do servidor (doServidor). */
+  postoId?: string;
   simple?: { status?: string };
   activatedAt?: string;
   complete?: { token?: string; status?: string };
@@ -292,7 +299,22 @@ type Janela = Window & {
   /** DES - PGR / Riscos (bloco 13, src/telas/pgr). */
   showPgr?: () => void;
   showCapacitacao?: () => void;
+  /** DES - Plano de Cargos (DP 3.8, src/telas/plano-cargos). */
+  showPlanoCargos?: () => void;
+  /** Cadastro Simples de uma pessoa (dist/people.js): onde se troca o posto. */
+  CicluzSimpleForm?: { edit(id: string): void };
   showPontoEletronico?: () => void;
+  /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
+  CicluzComprasDados?: { produto(id: string): { unidade?: string } | null | undefined };
+  /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
+  showAvaliacaoSetor?: () => void;
+  /** Pedido urgente de Compras (dist/compras/telas-cotacao.js), já preenchido; aoEnviar recebe a rodada depois de enviado. */
+  CicluzComprasCotacao?: {
+    pedidoUrgente(
+      itens: { produtoId: string; quantidade: string; compraEm?: string }[],
+      opcoes?: { observacao?: string; aoEnviar?: (rodadaId: string) => void },
+    ): void;
+  };
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
   showExamsReport?: () => void;

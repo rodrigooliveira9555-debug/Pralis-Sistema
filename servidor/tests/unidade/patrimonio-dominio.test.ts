@@ -214,3 +214,43 @@ describe("gravar o bem: preparar, conferir e a próxima manutenção", () => {
     });
   });
 });
+
+describe("catálogo único de processos e capacidade (Ficha do Produto — Estrutura e Processos, Bloco A)", () => {
+  it("processoDaEtapa: id do catálogo fica; chave antiga vira o par; sem par volta como veio; o par da empresa vale pelo nome", () => {
+    expect(P.processoDaEtapa("proc-x")).toBe("proc-x");
+    expect(["pre-pesar", "picar", "misturar", "assar", "finalizar", "armazenar", "embalar"].map((k) => P.processoDaEtapa(k))).toEqual([
+      "proc-pre-pesar", "proc-picar", "proc-misturar", "proc-assar", "proc-decorar", "proc-armazenar", "proc-embalar",
+    ]);
+    expect([P.processoDaEtapa("receber"), P.processoDaEtapa("higienizar"), P.processoDaEtapa("")]).toEqual(["receber", "higienizar", ""]);
+    // A empresa já tinha "ASSAR" com outro id antes da carga inicial: o par é o dela.
+    expect(P.processoDaEtapa("assar", [{ id: "proc-9", nome: "ASSAR" }])).toBe("proc-9");
+    expect(P.processoDaEtapa("assar", [{ id: "proc-assar", nome: "Assar no forno" }, { id: "proc-9", nome: "Assar" }])).toBe("proc-assar");
+  });
+
+  it("nomeDoProcesso: catálogo, inativo, lista antiga, carga inicial sem catálogo e processo que sumiu", () => {
+    const cat = [{ id: "proc-assar", nome: "Assar", ativo: true }, { id: "proc-y", nome: "Glaciar", ativo: false }];
+    expect(P.nomeDoProcesso("assar", cat)).toBe("Assar");
+    expect(P.nomeDoProcesso("proc-y", cat)).toBe("Glaciar (inativo)");
+    expect(P.nomeDoProcesso("higienizar", cat)).toBe("Higienizar / preparar / organizar (lista antiga)");
+    expect(P.nomeDoProcesso("proc-fritar")).toBe("Fritar");
+    expect(P.nomeDoProcesso("proc-sumiu", cat)).toBe("Processo não encontrado");
+    expect(P.nomeDoProcesso("", cat)).toBe("");
+  });
+
+  it("ordenarProcessos: os 19 na ordem do PDF; os da empresa depois, por nome", () => {
+    const l = [{ id: "z", nome: "Zerar" }, { id: "proc-armazenar", nome: "Armazenar" }, { id: "a", nome: "Abrir" }, { id: "proc-pre-pesar", nome: "Pré-pesar" }];
+    expect(P.ordenarProcessos(l).map((x) => x.id)).toEqual(["proc-pre-pesar", "proc-armazenar", "a", "z"]);
+    expect(P.PROCESSOS_INICIAIS).toHaveLength(19);
+  });
+
+  it("capacidadeMudou: ciclos e equivalências; o id do ciclo e o resto do bem não contam; a capacidade de antes vira ciclo sem mudar", () => {
+    const forno = { id: "f", ciclos: [{ id: "c1", tipo: "discreto", unidade: "UTS", utensilioId: "u", maximo: 8 }] };
+    expect(P.capacidadeMudou(forno, { ...forno, nome: "Outro", ciclos: [{ ...forno.ciclos[0], id: "c2" }] })).toBe(false);
+    expect(P.capacidadeMudou(forno, { ...forno, ciclos: [{ ...forno.ciclos[0], maximo: 10 }] })).toBe(true);
+    expect(P.capacidadeMudou(forno, { ...forno, ciclos: [...forno.ciclos, { tipo: "continuo", unidade: "UN", maximo: 100, tempoMin: 60 }] })).toBe(true);
+    expect(P.capacidadeMudou({ id: "u", equivalencias: [{ utensilioId: "v", quantidade: 2 }] }, { id: "u", equivalencias: [{ utensilioId: "v", quantidade: 3 }] })).toBe(true);
+    const antigo = { id: "m", capacidade: { valor: 40, unidade: "KG" } };
+    expect(P.capacidadeMudou(antigo, { id: "m", ciclos: [{ id: "novo", tipo: "discreto", unidade: "KG", maximo: 40 }] })).toBe(false);
+    expect(P.capacidadeMudou(antigo, { id: "m", ciclos: [{ id: "novo", tipo: "discreto", unidade: "KG", maximo: 45 }] })).toBe(true);
+  });
+});

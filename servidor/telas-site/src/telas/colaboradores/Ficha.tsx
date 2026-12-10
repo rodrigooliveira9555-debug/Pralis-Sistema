@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { site, type Pessoa } from "../../site/globais.ts";
 import { Botao } from "../../componentes/Basicos.tsx";
 import { useNosDoSite } from "../../componentes/NoDoSite.ts";
+import { VerFicha } from "../../componentes/VerFicha.tsx";
 import { ProximosPassos } from "./Acompanhamento.tsx";
 import type { ControleColaboradores } from "./controle.ts";
 import { Secao, Termos } from "./Pecas.tsx";
@@ -130,6 +131,7 @@ function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
       <section className="profiles-section">
         <h3>Dados Pessoais</h3>
         <Termos linhas={R.dadosPessoais(p, ctl.cpf, ctl.telefone)} />
+        <FichaDoPosto p={p} />
         <h4 className="people-subtitle">Cadastro Completo</h4>
         <div>
           {"aviso" in completo ? (
@@ -152,6 +154,20 @@ function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
         </div>
       </section>
     </>
+  );
+}
+
+/** A ficha que a pessoa herda pelo posto (ESP §1): a da vaga, quando ela tem ficha própria, ou a do cargo. Abre na Ficha de Cargos. */
+function FichaDoPosto({ p }: { p: Pessoa }) {
+  const J = site().CicluzJobCards;
+  if (!p.postoId || !p.jobKey || !J) return null;
+  const { propria } = J.daVaga(p.postoId, p.jobKey);
+  const postoId = p.postoId;
+  return (
+    <div className="profiles-controls">
+      <span className="profiles-note">{propria ? "Ficha desta vaga: própria." : "Ficha desta vaga: a do cargo."}</span>
+      <VerFicha classe="btn secondary" abrir={(ainda) => J.abrirVaga(postoId, ainda)} />
+    </div>
   );
 }
 

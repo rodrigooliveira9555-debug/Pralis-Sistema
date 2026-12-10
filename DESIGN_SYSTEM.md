@@ -1,5 +1,29 @@
 # CICLUZ — referência de interface
 
+## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
+**Substitui**, para o fabricado, o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha) e a Etapa 1 editável da Ficha (`/novo/fichas/<id>` com "Produto e como se pede" / "Estoque e pedido"). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
+- **Novo produto › Produto de fabricação própria** segue no próprio cadastro (título "Novo produto de fabricação própria"). Cadastro básico: Situação, **Esse produto é final ou base?** (escolha única; escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE), foto, código de barras, marca (vem com a da empresa), nome (RN03), **Cada unidade pesa quanto? (opcional)** + **Em quê? \***. Sem "Como se compra".
+- **Etapa própria "Como se pede"** (só o fabricado; entre Produção e Loja): blocos **Como se produz** (processo, equipamento principal, utensílios e quanto cabe, unidade, capacidade por hora, montagem e base), **Quantidade do pedido** (mínimo pelas opções do utensílio, múltiplos, máximo com "Isso equivale a N ciclos"), **Modelo de pedido** (só o final: setor responsável, modelo, modo, estoque mín./máx., pedido da loja, janela, horário limite, estoques de horário com o "+ Novo horário") e **Ficha do produto** (situação e **Prazo para completar a ficha (opcional)** com o aviso "Completar a ficha até DD/MM/AA" ou, vencido, em `aviso-erro`). Os mesmos componentes da Ficha de antes (`EscolhaUnica`, `Campo`, `Interruptor`); nenhum estilo novo.
+- Fabricado novo sem nenhuma resposta: nota "Pode deixar para depois…" e salva sem o Como se pede. Erro no Como se pede leva à etapa dele.
+- Loja do fabricado: estoque mín./máx. **só leitura** ("No fabricado, vem do Como se pede (Pede ao estoque)."). Revisão: bloco "Como se pede".
+- Aviso do fabricado no topo do cadastro: "Produto de fabricação própria · Ficha pendente…" + prazo + **Ver a Ficha** · **Ficha técnica (processo produtivo)**.
+- **Ficha do Produto** (`/novo/fichas/nova`): busca e lista `.lista/.item` dos fabricados com **Abrir a Ficha** e o link para cadastrar em MER - Produtos. `/novo/fichas/<id>`: **só leitura** (`dl.revisao`): situação e prazo, Produto, Como se pede (com **Editar** que abre o cadastro na etapa) e **Editar no cadastro do produto**. Nenhum campo de edição.
+- Lista de MER - Produtos: o fabricado tem **Editar** (ou **Como se pede**, se falta) e **Ficha**, e se inativa como os outros; filtro "Fabricados sem o Como se pede"; a linha mostra a situação e o prazo.
+- Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/ficha-servidor-navegador.mjs`).
+
+## Catálogo único de processos no Patrimônio e na Ficha Técnica (10/12/2026, Ficha do Produto — Estrutura e Processos, Bloco A)
+**Substitui** a lista fixa de 9 processos da Ficha Técnica e o texto "Como o produto fica pronto" da tela Tipos de processo.
+- **Tipos de processo** (`/novo/tipos-processo`): subtítulo "Catálogo de processos: pré-pesar, misturar, assar…"; a lista vem na ordem da
+  produção (os 19 da carga inicial, depois os da empresa por nome); cada linha diz quantos equipamentos, Fichas do Produto e Fichas Técnicas
+  usam o processo; inativar o que uma ficha usa pede o segundo clique.
+- **RET - Patrimônios › bem › Produção:** "Quais processos este equipamento faz?" em caixas de marcar **em colunas** (`.marcar-grade` em
+  `tema.css`: colunas de no mínimo 130 px, duas já em 320 px); link "Editar o catálogo de processos".
+- **Salvar o bem com outro ciclo ou capacidade:** a lista volta com o aviso **amarelo** (`.aviso-alerta`) "Patrimônio salvo. O ciclo ou a
+  capacidade mudou: confira as fichas que usam este bem (Ficha do Produto: … · Ficha Técnica: …)". Sem ficha afetada, o verde de sempre.
+- **Ficha Técnica (site):** o campo Processo da etapa lista o catálogo; a etapa antiga aparece no processo par ("Misturar") ou, sem par,
+  como "Receber / conferir / garantir (lista antiga)".
+- Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/patrimonio-form-navegador.mjs`).
+
 ## MER - Produtos: "Como se compra" encadeado, referências de compra e de venda (09/12/2026, pedido do Zé)
 **Substitui** o "Como se compra" em botões de escolha (Por unidade / Por quilo / Por litro / Em embalagem → Qual embalagem? → Dentro vem o quê? → Cada unidade tem quanto? + Em quê? com G e ML, "Peso variável?" e a frase "Compra-se caixa de… (total de…)").
 - **Etapa 1, bloco "Como se compra":** um select **Como este produto é comprado?** (UN - UNIDADE, KG - QUILOS, LT - LITROS, UN/CX - CAIXA, UN/FD - FARDO, UN/PCT - PACOTE, UN/SC - SACO, UN/PLT - PALETE). A cada nível aparece **Dentro da UN/PLT de <PRODUTO> tem?** (select) e **Quantos UN/CX em 1 UN/PLT?** (KG e LT com decimal, dica "500 g = 0,500 KG"), até KG/LT com **Os KG são exatos ou aproximados?** (escolha única). Trocar um nível tira os de baixo.
@@ -122,6 +146,30 @@ Lugar: o pedido original do Rodrigo é o "Quadro de Lotação e Escala" (PROJECT
 - **Ocupado:** vem do servidor (colaborador ativo com o posto aberto, bloco 04a).
 - **Estados:** carregando; sem acesso ('Peça a permissão "Ver colaboradores"', sem "Tentar de novo"); projeção com falha (aviso, mostra a última versão boa); nenhum posto cadastrado (aviso apontando o Organograma Multifuncional). Regras em `shared/src/dp/lotacao.ts` (a tela React importa direto; a cópia `dist/dp/lotacao-regras.js` saiu em 08/12/2026).
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/quadro-lotacao-telas.mjs`).
+- **Ver ficha (10/12/2026, ficha da vaga):** cada posto do quadro tem, à direita do estado (em `.compras-linha-direita`), o botão
+  **Ver ficha** (`btn ghost`, nome acessível "Ver ficha da vaga: cargo · horário"), que abre a Ficha de Cargos já na vaga. Enquanto
+  busca a vaga, diz **Abrindo…** e não aceita outro clique (`componentes/VerFicha.tsx`). A linha não vira `com-acoes`: só o botão abre, e
+  o texto do horário e da contagem não é cortado.
+
+## DES - Ficha de Cargos: ficha do cargo ou da vaga (10/12/2026, P-81)
+Mesma tela e mesmas peças da ficha do cargo; nada de tela nova. Fonte: decisão do Marco e ESP §1/§2.5 (PROJECT_BRAIN/11, P-81).
+- **Seletor "Ficha de"** no alto do bloco da ficha (o `label` + `select` de `.profiles-controls`, como os filtros da tela): "Cargo
+  inteiro" e cada vaga "Vaga: Área › Setor · horário", com "(ficha própria)" quando tem. Trocar não refaz a tela: o foco fica no seletor.
+  O título do bloco passa a "Ficha da vaga".
+- **Origem de cada linha:** na lista da ficha da vaga (`dl.profiles-info`), o nome de cada linha leva a pílula da origem (a `.pill` de
+  sempre): **Da vaga** em roxo (`p-purple`, o que é próprio e se destaca) e **Do cargo** / **Do posto** na pílula sem fundo, no texto
+  de sempre. Não usar `docs-pill-na` para informação: o cinza dela fica abaixo de 4,5:1. Sem cor nova.
+- **Janela "Ficha da vaga"** (a janela padrão do site, a mesma da ficha do cargo): cada item com a chave **Próprio desta vaga / Herdado
+  do cargo** (a chave Sim/Não de sempre, `account-status-switch`) e, embaixo, o campo, cujo nome diz o estado ("Atividades primárias:
+  do cargo (só leitura)" / "…: desta vaga (uma por linha)"); herdado mostra o valor do cargo só para ler (recebe foco).
+  Ligar começa do valor do cargo; desligar guarda o que foi escrito. Seções: Identificação, Atividades, Respeito e qualidade,
+  Indicadores e condições.
+- **Botões da vaga** (mesma barra `.profiles-controls`): Criar/Editar ficha da vaga · Imprimir ficha da vaga · Replicar para outras
+  vagas (janela com a chave Sim/Não por vaga, avisando a que tem ficha própria e será substituída) · Voltar a usar só a do cargo /
+  Reativar ficha da vaga.
+- **Ver ficha no colaborador:** em Dados Pessoais, a linha "Ficha desta vaga: própria" / "a do cargo" com o botão secundário
+  **Ver ficha** (o mesmo `VerFicha`, com "Abrindo…").
+- Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/fichas-vaga-telas.mjs`).
 
 ## DES - Mapa da Loja PROVISÓRIO (10/12/2026, Gestão de Pessoas bloco 11)
 Lugar: ESP §6 ("Mapa da loja e cobertura") é relatório do dia, então o cartão fica em **Saídas · Despesas › Relatórios**, logo depois do
@@ -719,6 +767,7 @@ Pedido do Rodrigo, na lista de clientes. Nas listas em que tocar na linha abre a
 Pedido do Rodrigo. **Supera** a regra do mesmo dia que punha as "Informações de cobrança" na etapa Contrato. **Etapa "Dados do responsável financeiro":** o quadro dos dados do responsável e, embaixo, o quadro "Informações de cobrança" (É cliente mensal?). **Etapa "Contrato":** o mesmo contrato em blocos do cadastro de fornecedor — uma peça só, `CicluzContratos.etapaContrato` em `compras/contratos.js`, usada pelos dois cadastros (não copiar a etapa para outro arquivo). No cliente os papéis invertem: **o cliente é o contratante e a sua empresa é a contratada** (o bloco 2 traz a escolha da empresa). Os tipos (modelos) de contrato são os mesmos nos dois cadastros. Forma de pagamento do cliente: Dinheiro, Boleto, PIX ou Transferência (a regra "dinheiro = toda sexta-feira" é só do fornecedor). Cliente mensal: no bloco 3 a forma de pagamento e o vencimento somem e aparece o aviso (boleto, todo dia 10). **Dados:** em `contrato` do cliente, campos novos e opcionais `temDocumento` (resposta de "Tem contrato?") e `contratadaEmpresaId`; `tem` continua como era (`D.papelContrato`). Sem migração. O contrato só é conferido com "Tem contrato?" em Sim.
 
 ## MER - Ingredientes Ficha Técnica / Tabela TACO (18/11/2026)
+**Atualização 10/12/2026 (migração para React, entrega 5):** a tela é a nova, `/novo/ingredientes` (`servidor/telas/src/paginas/Ingredientes.tsx`), com os dados nas tabelas da 0065 (o texto abaixo sobre `producao/telas-ingredientes.js` está ~~superado~~: o arquivo foi apagado). Mesmo conteúdo, no padrão das telas novas: lista com busca, **Tabela TACO** e **Novo ingrediente** no cabeçalho; Editar/Excluir na linha (Excluir pede o segundo toque). Formulário em três blocos: **Novo/Editar ingrediente** (Situação Ativo/Inativo, Nome), **Tabela TACO** (busca; cada alimento achado tem **Ligar**; o ligado mostra o resumo por 100 g e **Tirar o vínculo**), **Produtos do estoque** (produtos ligados como botões "NOME ✕", select "Ligar produto do estoque" só com os ativos livres, **Marca principal** com 2 ou mais). A consulta da TACO abre a ficha completa do alimento na própria tela (**Ver**); **Importar tabela (CSV)** pede a confirmação na tela ("Trocar a tabela") e **Voltar à tabela oficial** também. As regras e a TACO oficial são a fonte única `servidor/shared/src/producao/` (o site usa as cópias geradas). Conferido em 320/390/1024 claro e escuro (`tests/ingredientes-navegador.mjs`).
 Tela nova em Saídas · Mercadorias → Cadastros Geral Produção (`producao/telas-ingredientes.js`; regras em `producao/taco.js`; tabela em `producao/taco-dados.js`). **Ingredientes:** lista no padrão das outras (quadro de lista com "Novo Ingrediente" e "Tabela TACO"; tocar na linha edita; a seta revela Editar e Excluir). O cadastro tem dois quadros: "Dados do ingrediente" (Situação e nome) e "Tabela TACO" (busca por nome ou código; tocar no alimento liga; o quadro mostra código, alimento, grupo e a informação nutricional por 100 g; "Tirar o vínculo"). O vínculo é opcional e por código. **Tabela TACO:** a oficial (4ª edição, NEPA/UNICAMP, 597 alimentos, valores por 100 g) vem embutida no sistema, convertida da planilha oficial sem cálculo; a janela "Tabela TACO" consulta por nome ou código, abre a ficha completa do alimento e permite importar outra tabela em CSV (com modelo para baixar) e voltar à oficial. Guarda: ingredientes na coleção nova `ingredientes` de `cicluz-producao-v1`; tabela importada em `cicluz-taco-v1`. Ainda não ligado à ficha técnica (pendência P-31).
 
 ## Contrato padrão em blocos — fornecedor (18/11/2026)

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { bemBaixaSchema, bemCriacaoSchema, bemEdicaoSchema, equipamentosDoUtensilioSchema, bemExclusaoSchema, LIMITE_CORPO_LOTE, ok, tipoProcessoSchema, transferenciaPatrimonioSchema } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { limitePorUsuario } from "../auth/limites.ts";
-import { baixar, criar, criarTipoProcesso, editar, equipamentosDoUtensilio, editarTipoProcesso, excluir, obter, resumo, tiposDeProcesso, transferir } from "./patrimonio.service.ts";
+import { baixar, criar, criarTipoProcesso, editar, equipamentosDoUtensilio, editarTipoProcesso, excluir, obter, resumo, tiposDeProcesso, transferir, utensiliosDoEquipamento } from "./patrimonio.service.ts";
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 const limiteTransferencia = limitePorUsuario(60);
@@ -16,6 +16,12 @@ export async function registrarRotasPatrimonio(app: FastifyInstance) {
   app.get("/api/patrimonio/bens/:id", async (request) => {
     const { id } = idParams.parse(request.params);
     return ok(await obter(perfilDaRequisicao(request), id));
+  });
+
+  // A3: os utensílios do equipamento, com a capacidade dele em cada um (leitura para a etapa da Ficha Técnica nova).
+  app.get("/api/patrimonio/bens/:id/utensilios", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await utensiliosDoEquipamento(perfilDaRequisicao(request), id));
   });
 
   app.post("/api/patrimonio/bens", async (request, reply) =>

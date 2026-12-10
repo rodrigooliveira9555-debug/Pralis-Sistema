@@ -49,7 +49,7 @@
   tabelas da Agenda a cada pedido (o documento não decide mais nada; G1 fechado).
   **Rotina (0008, P-46, 24/11/2026):** colunas `vinculo_tela`, `vinculo_titulo` e `vinculo_ref` em `agenda_compromissos` (tela
   ligada; `vinculo_ref` único = tarefa criada por uma tela, só `compras:oc:<ocorrência>` e `producao:pp:<pedido>`), lista fixa
-  `lista-tarefas-das-telas` ("Tarefas das telas", criada na primeira tarefa), `agenda_grupo_mensagens` e `agenda_grupo_leituras`
+  `lista-tarefas-das-telas` ("Tarefas das telas", criada na primeira tarefa), `lista-rotina-do-setor` ("Rotina do setor", criada na primeira rotina levada pela Ficha de Cargos, DP 14.5), `agenda_grupo_mensagens` e `agenda_grupo_leituras`
   (chat do grupo), `agenda_config_pessoas` (expediente, bloqueio fora dele, minutos parado até sair; a coluna `hora_fora` não é mais usada desde a 0009) e
   `agenda_horas_fora` (uma linha por compromisso concluído fora do expediente; só registro). Fuso da loja: America/Sao_Paulo.
   **Fila das tarefas das telas (30/11/2026):** `localStorage['cicluz-agenda-fila-telas-v1']` (só no aparelho; não está na lista
@@ -198,7 +198,7 @@
     - `produtos_regra_pedido`, 1 por fabricado: processo, equipamento principal, montado (base do estoque ou base feita na hora), unidade, mínimo e utensílio padrão, múltiplos, máximo, capacidade por hora, modelo de pedido, modo do estoque, janela e horário limite;
     - `produtos_utensilios`: quanto cabe em cada utensílio.
   - **Estoque mín./máx. (E1.31):** NÃO é coluna. Fica no produto (`dados.estoqueMin/estoqueMax`), fonte única.
-  - **API:** `/api/fichas` (`servidor/api/src/fichas/`). O produto, a regra e os utensílios são gravados numa transação só.
+  - **API:** `/api/fichas` (`servidor/api/src/fichas/`), só leitura desde o Bloco B (10/12/2026). O produto, a regra e os utensílios são gravados numa transação só pelo cadastro de produtos (`POST/PUT /api/produtos` com `comoSePede`; `fichas/como-se-pede.service.ts`).
   - **Grupo do produto:** o de fabricação do papel, automático (Zé, 02/12/2026). O subgrupo é escolhido na Etapa 2.
   - **Tela:** React, em `/novo/fichas` (`servidor/telas/src/paginas/FichaForm.tsx`).
     - Cartão "MER - Ficha do Produto" em Cadastros Geral Produção.
@@ -221,9 +221,11 @@
   - **Regras:** `servidor/shared/src/produto/regras.ts` e `fiscal.ts` (fonte única). `dist/compras/produto-regras.js` e `produto-fiscal.js`
     passaram a ser **gerados** (`node servidor/scripts/gerar-regras-produto.mjs`; teste de conferência). O servidor confere promoções,
     balança e estoque pela embalagem com a mesma fonte.
-  - **Fabricado (passo 6):** situação, nome, marca, foto, grupo, tipo e estoque mín./máx. só mudam na Ficha (o servidor recusa outro valor,
-    `CAMPO_DA_FICHA`); o cadastro de produtos não cria fabricado (`FABRICADO_NA_FICHA`). Promoção: revenda e fabricado final. Base: sem
-    preço de venda, local de venda nem promoção (o que estava guardado fica).
+  - **Fabricado (Bloco B da Ficha, 10/12/2026; substitui o passo 6):** nasce e muda NO CADASTRO de produtos (`POST/PUT /api/produtos`),
+    com o Como se pede junto (`comoSePede`, mesmas tabelas da Etapa 1) e o prazo da ficha (`prazoFicha`, coluna `produtos.prazo_ficha`,
+    0066). "Final ou base" escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE. Saíram `CAMPO_DA_FICHA`, `FABRICADO_NA_FICHA` e o
+    `POST/PUT /api/fichas`; a Ficha só lê. Comprado ↔ fabricado não troca pelo grupo (`ORIGEM_NAO_MUDA`). Promoção: revenda e fabricado
+    final. Base: sem preço de venda, local de venda nem promoção (o que estava guardado fica). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
   - **Locais de venda (0027 `produtos_locais_venda`):** `{ produto, bem, ordem }`, os balcões e vitrines do Patrimônio (bens do grupo
     `ret-g0s8` "Vitrines / Balcões", nem inativos nem baixados). Os textos antigos `dados.localVenda1/2` ficam guardados, sem uso. Bem que
     é local de venda não é excluído (inativar).
@@ -262,8 +264,10 @@
       utensílio do plano/motor: `D.formatoDaRegra(r)` (utensílio padrão e quanto cabe); máximo = `regra.maximo`.
     - Com estoque: produto base sempre; final quando `regra.modelo === 'estoque'` (desde a P-76, 07/12/2026, o `porUnidade[empresa].comEstoque` fica guardado mas não é mais lido; por unidade muda só a conferência).
       Estoque mín./máx. continuam no produto do Compras.
-    - **RN02:** só sai ordem/pedido com `situacaoFicha === 'completa'`; senão a tela mostra `motivoSemPedido` e o campo fica desabilitado
-      (pedido, pedido extra, agenda e reposição; o serviço também recusa).
+    - **RN01/RN02 com o B7 (10/12/2026):** sem o Como se pede (`motivoSemPedido`) nada é pedido; com a ficha incompleta (pendente ou
+      básica) o pedido MANUAL segue com `avisoFichaIncompleta` e só a ordem automática (reposição automática/semiautomática, pedido fixo do
+      estoque de horário, massa do base) espera `situacaoFicha === 'completa'` (`motivoSemOrdemAutomatica`). A ordem ainda precisa da
+      ficha técnica para ser criada.
     - **Produto base (P-72 resposta 1):** não é pedido; a ordem dele sai antes, com o pedido dos finais que o usam (`massaBaseId` da ficha
       técnica), sempre (saiu o interruptor `gerarComPedidos`), só com a ficha do base completa e unidade KG/G.
     - **Motor (P-72 resposta 3):** só informa massa, batidas e "Isso equivale a N ciclos"; saíram a sugestão, o "Usar" e o "estou ciente".
@@ -914,10 +918,17 @@ ambíguo) e o leiaute oficial do AFD (gov.br, versão 004; a 003 tem as mesmas p
   **CPF cifrado** com contexto `dp_ponto_batidas.cpf` + `cpf_hash` para ligar ao colaborador, hash do registro e hash do REP-P) e
   `dp_ponto_ajustes` (a camada separada: posição 1–4, tipo batida/sem marcação/horário informado/automático, motivo, quem, quando).
   Gatilhos `*_sem_alterar` e `*_sem_esvaziar`: nada muda nem some, **exceto** o que tem origem `exemplo` (D1).
+- **Migration 0068** (`0068_dp_ponto_relogios.sql`; rollback em `servidor/db/rollback/`; SQL aprovado pelo Marco em 10/12, P-78):
+  `dp_ponto_relogios` (nome, `empregador_doc` 11/14 dígitos, `rep_numero` 17 dígitos, `local_id` da árvore sem FK, `ativo`); em
+  importações e batidas, `relogio_id` (obrigatório quando a origem é `relogio`) e `empregador_doc`; `gerado_em` na importação; fonte
+  `api` aceita; batida única por (`relogio_id`, NSR) ou, no exemplo, por (CNPJ, REP, NSR); `rep_hash` virou `rep_hash_cifrado`
+  (contexto `dp_ponto_batidas.rep_hash`); `registro_hash` e `arquivo_hash` são HMAC (`hmacDoPonto` em `api/src/dp/ponto-fontes.ts`).
+  Rotas novas: `POST /api/dp/ponto/relogios` e `POST /api/dp/ponto/relogios/:id/desativar`; a importação manda `relogioId`.
+  Cobertura do dia por lugar e hora da geração em `shared/src/dp/ponto-cobertura.ts` (ponto e Mapa da Loja).
 - **Leitura do AFD** (`servidor/shared/src/dp/ponto-afd.ts`, sem zod): cabeçalho tipo 1 (302), marcação tipo 3 (REP-C/REP-A, 50) e
   tipo 7 (REP-P, 137, hash SHA-256 encadeado), CRC-16/KERMIT, trailer e assinatura. CRC e hash só **avisam**. Erro de linha devolve só
   o número da linha e o motivo, nunca o CPF. Reimportar: mesmo NSR e mesmo conteúdo = "repetida" (não duplica); mesmo NSR com conteúdo
-  diferente = "divergente" (nunca sobrescreve). Um relógio por vez (trava por REP).
+  diferente = "divergente" (nunca sobrescreve). Uma gravação de ponto por vez na empresa (trava `dp_ponto:<empresa>`).
 - **Encaixe e situação do dia** (`servidor/shared/src/dp/ponto-encaixe.ts`): previsto do posto no dia; encaixe que maximiza os pares e
   depois a menor distância; situações: dentro da tolerância, ajustado, fora da tolerância, ambíguo (D2), sem marcação, batida na folga,
   sem horário, folga, aguardando importação, não calculado. **Só horas: nenhuma conta de dinheiro nem hora extra.**
@@ -1001,6 +1012,35 @@ o SQL"). Migration **0061** (`dp_treinamentos`,
   `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
   `tests/capacitacao-telas.mjs`.
 
+## Plano de Cargos: carreiras, faixa de referência e quem pode subir (10/12/2026, DP item 3.8)
+Pedido do item 3.8 (CONV L275): plano de cargos com faixas salariais e progressão. **Opção A aprovada pelo Marco em 10/12** ("Aprovo a
+opção A"), com as recomendações do plano para as perguntas 2 a 13 (P-80 em `11_DECISOES_PENDENTES.md`). Migration **0069** (era 0068; renumerada porque a 0068 do ponto entrou antes, mesmo SQL)
+(`dp_carreiras`, `dp_carreira_degraus`); rollback em `servidor/db/rollback/0069_dp_plano_cargos.sql` (apaga as carreiras: exportar antes).
+- **Salário continua do CARGO.** Cada degrau é um cargo do cadastro (id estável do posto: UUID ou `ref:N`). O salário de cada degrau é o
+  do cargo na Atualização Salários (`listarSalariosVigentes`), só para leitura, em **centavos inteiros** (`centavosDoBanco`). O plano
+  **nunca grava salário** nem muda posto.
+- **Carreira:** nome (2–80, único entre as ativas, sem caixa), observação (até 500), de 1 a 10 degraus em ordem (o 1º é a entrada, sem
+  regra). Um cargo fica em **uma carreira ativa só** (conferido no servidor dentro da trava `pg_advisory_xact_lock` da empresa; o índice é
+  simples porque a carreira desativada guarda os degraus como histórico). Não se apaga: desativa. Trava de versão; auditoria
+  `dp_carreiras` (criou/alterou/desativou/reativou, com os degraus antes e depois).
+- **Faixa (opcional):** mínimo e máximo em centavos. Só **avisa** quando o salário do cargo sai dela ("abaixo"/"acima"); não bloqueia e
+  não acompanha o dissídio (quem ajusta é o DP, na mão).
+- **Regra para chegar ao degrau (opcional, do 2º em diante):** meses mínimos no degrau anterior (contados pelo posto: postos seguidos do
+  mesmo cargo somam; vence no mesmo dia do mês ou no último dia do mês), treinamentos exigidos da Capacitação e nota mínima (a **maior**
+  nota da pessoa em cada treinamento exigido). Degrau sem regra mostra "ainda não tem regra para subir". Avaliação fica de fora.
+- **Quem pode subir:** cada pessoa ativa num posto aberto cujo cargo é um degrau (que não é o último) de carreira ativa, com o que falta.
+  É **só sugestão**. Se o setor da pessoa não tem posto do próximo cargo, ou não tem vaga livre, **só avisa**. Para subir, quem edita
+  pessoas abre o Cadastro Simples (`CicluzSimpleForm.edit`) e troca o posto, o caminho de sempre; a tela lembra de avisar a ConPlus. Não
+  exige exame de mudança de função.
+- **API:** `GET /api/dp/plano-cargos` (carreiras com salário, faixa e pessoas por degrau; cargos; treinamentos; quem pode subir;
+  `podeTrocarPosto`; `hoje`), `POST /api/dp/plano-cargos`, `PUT /api/dp/plano-cargos/:id` (com `versao`; desativar = `ativo: false`).
+  Vê e grava quem vê salário: administrador ou `cargos_salarios_editar` (a mesma regra do documento `cicluz-salarios-vigencias-v1`).
+  Códigos: `PLANO_CARGOS_INVALIDO`, `PLANO_CARGOS_REPETIDO`, `PLANO_CARGOS_VERSAO`, `PLANO_CARGOS_NAO_ENCONTRADA`, `PLANO_CARGOS_SEM_ACESSO`.
+- **Fora (fica para depois):** convenção coletiva e piso (item 3.6), salário por pessoa dentro da faixa (opção B), avaliação como regra.
+- Código: `servidor/api/src/dp/plano-cargos.*.ts`, `servidor/shared/src/dp/plano-cargos.ts` (+ `-regras.ts`, sem zod, usado pela tela),
+  `servidor/db/src/schema/dp-plano-cargos.ts`, `servidor/telas-site/src/telas/plano-cargos/`. Testes: `servidor/tests/unidade/dp-plano-cargos.test.ts`,
+  `servidor/telas-site/src/telas/plano-cargos/regras.test.ts` e `servidor/tests/integracao/dp-plano-cargos.test.ts` (CI).
+
 ## Mapa da Loja PROVISÓRIO: presença simulada, vagos hoje e reservas (10/12/2026, DP bloco 11)
 Pedido do Marco (10/12/2026): "um mapa provisório, simulando todas as partes da padaria + caixa etc. Depois jogamos o real." O ponto do
 bloco 10 espera o REP-P e o relógio iDFace (ainda não comprados), então **só a presença é simulada**. Sem migration e sem tabela nova.
@@ -1042,6 +1082,32 @@ Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confund
   gerada pela cobertura (bloco 12).
 - Código: `servidor/shared/src/dp/mapa-loja.ts`, `servidor/api/src/dp/mapa-loja.*.ts`, `servidor/telas-site/src/telas/mapa/`. Testes:
   `servidor/tests/unidade/dp-mapa-loja.test.ts`, `servidor/tests/integracao/dp-mapa-loja.test.ts` (CI) e `tests/mapa-loja-telas.mjs`.
+## Avaliação do setor: patrimônio em 4 estados e insumo faltando (10/12/2026, DP bloco 14c, itens 14.6 e 14.7)
+Pedido do bloco 14 (conversa de 03/12, L420–441; Fase 9, L1123–1131): quem está no setor avalia cada bem em **funciona totalmente /
+funciona parcialmente / não funciona / está faltando**; o que não funciona abre manutenção com prazo, dentro do Patrimônio; insumo faltando
+vira pedido a Compras. Decisões D1–D5 em `11_DECISOES_PENDENTES.md` (P-78). SQL aprovado pelo Marco em 10/12. Migration **0064**
+(`dp_avaliacoes_setor`, `dp_avaliacoes_setor_itens`); rollback em `servidor/db/rollback/0064_dp_avaliacao_setor.sql`.
+- **Avaliar:** escolhe o setor (lugar de nível 2 em diante); vêm os bens do Patrimônio ativos ou em manutenção do setor e dos lugares de
+  baixo. Parcial ou parado pede o **motivo** (falta peça, defeito ou desgaste, limpeza/manutenção, uso inadequado), com detalhe e sugestão
+  opcionais. "Está faltando" sem cadastro: nome livre. Insumo: produto ativo, liberado para compra e comprado (não fabricado), com a
+  quantidade na unidade do estoque. O servidor confere bem, setor e produto e grava o nome do cadastro. Quem **vê** pessoas avalia.
+- **Pendências** (quem **edita** pessoas, ou admin): bem parcial/parado → **confirmar** com o prazo acrescenta em
+  `patrimonio_bens.dados.manutencoes` uma corretiva **agendada** na data do prazo (descrição com estado, motivo, detalhe e sugestão; "peças" =
+  detalhe quando falta peça; formato `PatrimonioDominio.Manutencao`), `versao` + 1. Bem baixado depois da avaliação não recebe (404). A
+  situação do bem **não muda** sozinha; o selo da lista do Patrimônio (`servidor/telas/src/paginas/Patrimonios.tsx`, `avisoManutencao`)
+  passou a avisar também as manutenções **agendadas** do histórico (próxima ou vencida). Faltando → aquisição com prazo. Insumo → abre o pedido
+  urgente de Compras preenchido; ao enviar, a pendência confirma com a rodada (`solicitacao_ref`). **Descartar** pede o motivo. Decidir duas
+  vezes = 409. O selo segue a manutenção no Patrimônio (agendada, vencida, feita, cancelada).
+- **API:** `GET /api/dp/avaliacao-setor`, `GET /api/dp/avaliacao-setor/setores/:localId`, `POST /api/dp/avaliacao-setor`,
+  `POST /api/dp/avaliacao-setor/itens/:id/confirmar` (`prazo`, `solicitacaoRef`), `POST …/itens/:id/descartar` (`motivo`). Auditoria em
+  `dp_avaliacoes_setor` e `dp_avaliacoes_setor_itens`. A conta de posto do Caixa não grava no Patrimônio (`exigirGravar`).
+- **Saiu:** "Vínculos do setor" de `dist/avaliacoes.js` (bens e produtos do setor só no aparelho). `dist/compras/telas-cotacao.js`:
+  `pedidoUrgente(itens, { observacao, aoEnviar })`.
+- **Fora (ficam para depois):** foto do bem (R2), 14.5 rotina do colaborador (próxima PR), 14.8.
+- Código: `servidor/api/src/dp/avaliacao-setor.*.ts`, `servidor/shared/src/dp/avaliacao-setor.ts` (+ `-regras.ts`),
+  `servidor/db/src/schema/dp-avaliacao-setor.ts`, `servidor/telas-site/src/telas/avaliacao-setor/`. Testes:
+  `servidor/tests/unidade/dp-avaliacao-setor.test.ts`, `servidor/telas-site/src/telas/avaliacao-setor/regras.test.ts`,
+  `servidor/tests/integracao/dp-avaliacao-setor.test.ts` (CI) e `tests/avaliacao-setor-telas.mjs`.
 
 ## Ficha de Cargos: atividades sugeridas pelas etapas (09/12/2026, DP bloco 14b)
 Sem migration. Pedido do bloco 14 ("Copa com Transformar marcado sugere 'preparar café' na ficha da vaga") e da conversa de 03/12 ("evitar
@@ -1054,6 +1120,29 @@ que o vínculo simples gere atividade errada para toda pessoa do setor"): **só 
   ficha) e guarda a versão anterior no histórico, como ao salvar pela janela. Nada entra sozinho.
 - Código: `servidor/telas-site/src/telas/fichas/Sugestoes.tsx` e `etapas-sugeridas.ts` (+ `src/api/dp.ts`). Testes:
   `servidor/telas-site/src/telas/fichas/etapas-sugeridas.test.ts` e `tests/fichas-sugestoes-telas.mjs`.
+
+## Ficha de Cargos: rotina do setor na Agenda (10/12/2026, DP 14.5)
+Sem migration. Decisão D5 do Marco (P-78) e regras desta entrega em P-79. As atividades primárias da ficha viram a rotina de todo dia de
+quem tem o cargo em cada setor da ficha, pelo modelo "rotina por área e cargo" que a Agenda já tinha (0016/0021): nada de agenda nova.
+- **Onde:** DES - Ficha de Cargos › cargo › Ficha do cargo, bloco "Rotina do setor na Agenda" (abaixo das sugestões das etapas). Mostra cada
+  setor da ficha (`unitIds`): fora da Agenda, em dia (atividades e quantas pessoas recebem) ou "a ficha mudou depois: atualize"; o setor
+  que saiu da ficha aparece até a próxima atualização. Botões (só quem edita pessoas): **Levar para a Agenda** / **Atualizar na Agenda** e
+  **Tirar da Agenda** (pede confirmação). Ficha desativada não leva; sem setor ou sem atividade primária, o bloco diz o que falta.
+- **API:** `GET /api/dp/rotina-setor/:cargoId` (vê quem vê ou edita pessoas) e `PUT` com `{ cargoNome, setores, atividades }` (edita
+  pessoas; `setores: []` tira). A ficha vive no aparelho: as atividades chegam no pedido, como estão na tela. O servidor confere os setores
+  na Estrutura (`locais`), grava na mesma transação a auditoria (`dp_rotina_setor`) e sincroniza as cópias logo depois.
+- **Na Agenda:** um modelo por cargo e setor (`rotina_area`, `area_id` = setor, `rotina_cargo_ids` = [cargo]), na lista do sistema
+  **"Rotina do setor"** (`lista-rotina-do-setor`, não se exclui; dona = administrador, membros = contas ativas), todo dia (`repeticao`
+  "dia"), sem hora; gestor = administrador, como as "Tarefas das telas". Vínculo `vinculo_ref = dp-rotina-setor:<cargo>:<setor>` (hash,
+  índice único): pedir duas vezes atualiza o mesmo modelo. Id da atividade = hash do texto (sem acento nem caixa): atualizar guarda o que a
+  pessoa já marcou; texto mudado vira atividade nova. Tirar esconde o modelo (as cópias somem na sincronização), sem apagar linha.
+  Setor dentro de outro também marcado não ganha rotina própria (cada pessoa recebe uma vez só). O id do modelo é do servidor (aleatório);
+  o vínculo o acha de novo. O que sai é lido com a Agenda travada (dois aparelhos ao mesmo tempo não deixam sobra).
+- **Código:** `servidor/shared/src/dp/rotina-setor.ts` (contrato) e `rotina-setor-regras.ts` (regras, sem zod: a tela importa);
+  `servidor/api/src/dp/rotina-setor.{controller,service}.ts`; `servidor/api/src/agenda/rotina-cadastro.service.ts` (grava o modelo pelo
+  cadastro) e `listas-do-sistema.ts` (as duas listas do sistema); tela `servidor/telas-site/src/telas/fichas/RotinaNaAgenda.tsx` e
+  `rotina-agenda.ts`. Testes: `servidor/tests/unidade/dp-rotina-setor.test.ts`, `servidor/telas-site/src/telas/fichas/rotina-agenda.test.ts`,
+  `servidor/tests/integracao/dp-rotina-setor.test.ts` (CI) e `tests/fichas-rotina-telas.mjs`.
 
 ## Etapas do ciclo do produto por lugar (09/12/2026, DP bloco 14a)
 SQL aprovado pelo Marco em 09/12 ("Aprovo, na Estrutura"). Migration **0059** cria `dp_setor_etapas` (empresa, `local_id` = id do nó de
@@ -1071,6 +1160,38 @@ refeita). Rollback em `servidor/db/rollback/0059_dp_setor_etapas.sql` (apaga as 
   09/12: em estoque, manutenção, emprestado, inativo ou baixado não conta) com os produtos ligados; as outras etapas usam a frase geral. Nada entra sozinho em ficha: levar à Ficha de Cargos é o 14b.
 - Fonte única `servidor/shared/src/dp/setor-etapas.ts` (site: `dist/dp/setor-etapas-regras.js`, gerado). Testes:
   `servidor/tests/unidade/dp-setor-etapas.test.ts`, `servidor/tests/integracao/dp-setor-etapas.test.ts` (CI) e `tests/setor-etapas-telas.mjs`.
+
+## Ficha de Cargos: ficha do cargo OU da vaga (10/12/2026, entrega A, sem migration)
+Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/12/2026: P-81). ESP §1 ("a ficha é da vaga") e §2.5
+("a ficha pode ser replicada em vários pontos").
+- **Vaga = posto** (`pt-…`) de DES - Área / Setor / Local (`postos`, 0033): cargo + lugar + horário + contratação/pagamento + vagas.
+- **Onde:** DES - Ficha de Cargos › cargo › bloco da ficha: seletor **"Ficha de"** (Cargo inteiro | Vaga: Área › Setor · horário), com
+  a marca "(ficha própria)". As vagas vêm de `GET /api/dp/postos` (Ver colaboradores); sem acesso, só a ficha do cargo.
+- **Guardado:** no mesmo documento `cicluz-job-profiles-v1`, chave `vacancyCards[postoId]` = `{ active, cargoId, sourceId, itens,
+  copiedFrom, updatedAt, history }`. Só os itens próprios; o servidor guarda o documento inteiro e projeta só áreas/exigências/vínculos
+  (`lerPerfis`), então a chave nova não muda tabela.
+- **Regra (D3):** o item próprio da vaga **substitui** o do cargo; o resto vem do cargo. Pode ser próprio (D2): atividades (4 listas),
+  qualidade (5), respeito, KPIs, condições, autonomia e valores. Sempre do cargo: CBO, código, departamento, documentos, salário,
+  premiações, critérios, benefícios, carreira, líderes e exigências. Do posto (só leitura): lugar, horário, contratação e pagamento,
+  vagas previstas (na vaga, as linhas do cargo sobre onde trabalha, horários compatíveis e tipo de contratação não aparecem).
+- **Na tela:** cada linha da ficha da vaga leva a origem (**Da vaga**, **Do cargo** ou **Do posto**). Janela "Ficha da vaga": cada item com
+  "Próprio desta vaga" / "Herdado do cargo" (herdado mostra o do cargo, sem editar). **Replicar para outras vagas** (do mesmo cargo;
+  a anterior vai para o histórico, `copiedFrom`). **Voltar a usar só a do cargo** desativa (fica guardada; Reativar).
+- **Posto que mudou de cargo:** a ficha da vaga não vale (fica guardada); gravar de novo começa do zero e guarda a antiga no histórico.
+- **Sugestões das etapas (14b, D7) na vaga:** vêm do lugar do posto; incluir põe nas primárias da vaga (se herdava, as do cargo viram
+  próprias, mais a nova). A ficha do cargo não muda.
+- **"Ver ficha":** na ficha do colaborador (Dados Pessoais: "Ficha desta vaga: própria / a do cargo") e em cada posto do DES -
+  Quadro de Lotação. Abre a Ficha de Cargos já na vaga (`CicluzJobCards.abrirVaga`); não abrindo (vaga removida, cargo fora do quadro
+  por área, sem acesso), o motivo aparece junto do botão e a pessoa fica onde estava. Cargo sem ficha ou com a ficha desativada: a
+  ficha da vaga avisa. `CicluzJobCards.daVaga(postoId, cargoId)` devolve a
+  ficha que vale. Escalas, Contratos, Horas extras, Avaliações e Caixa continuam lendo a ficha do cargo (não conhecem o posto).
+- **Ainda não (entrega B, com migration):** uniformes e exames próprios da vaga (a ficha da vaga diz que ainda são os do cargo) e a
+  rotina na Agenda por vaga (D4; a Agenda escolhe quem recebe pelo cadastro de Acesso, sem posto: a vaga entra no modelo pela coluna
+  `agenda_compromissos.rotina_posto_id`, decisão do Marco). Enquanto isso, a vaga com primárias próprias avisa que a rotina na Agenda
+  ainda usa as do cargo.
+- Código: `servidor/telas-site/src/telas/fichas/` `vaga.ts` (regras), `FichaDaVaga.tsx` (seletor e bloco), `JanelasDaVaga.tsx`,
+  `JanelaDaFicha.tsx` (a janela do cargo saiu de `Janelas.tsx`, que passava de 400 linhas); `lotacao/QuadroTela.tsx`;
+  `colaboradores/Ficha.tsx`. Testes: `fichas/vaga.test.ts` e `tests/fichas-vaga-telas.mjs`.
 
 ## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem

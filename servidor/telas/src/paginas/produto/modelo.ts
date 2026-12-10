@@ -6,11 +6,23 @@ import {
   ehLocalDeVenda,
   ehVendido,
   unidadeDeEstoque,
+  type EstoqueHorario,
+  type FichaResposta,
+  type OpcoesFicha,
   type ParametrosProdutos,
   type ProdutoResposta,
 } from "@cicluz/shared";
 import { chamarApi } from "../../api/cliente";
 import { lerNumero } from "../../componentes/Campos";
+import {
+  deComoSePede,
+  errosDoPedido,
+  paraComoSePede,
+  pedidoEmBranco,
+  pedidoVazio,
+  unidadeDoPedido,
+  type RascunhoPedido,
+} from "./ComoSePede";
 
 // Cadastro de produtos (MER - Produtos) em React: o modelo da tela. Campos, regras e etapas do formulário que vivia em
 // dist/compras/telas-produto-form.js (S1 ProdutoFormulario.vue + decisões do Rodrigo e do Zé). As REGRAS são as do shared
@@ -79,14 +91,18 @@ const UNIDADES_INICIAIS = [
 ];
 // Nomes das etapas: os do documento da Ficha do Produto (Rodrigo, 02/12/2026, seções 1 e 9: básico, produção, loja, promoção e
 // fiscal), que substituem os de 17/11/2026 (geral, produção/transformação, específico…). Só os nomes; o conteúdo da seção 9 espera a P-74.
+// Ficha, Bloco B (B3/B4, 10/12/2026): o "Como se pede" é uma etapa própria do fabricado, depois da produção (o comprado não a vê).
 export const ETAPAS = [
   "Cadastro básico",
   "Cadastro de produção",
+  "Como se pede",
   "Cadastro da loja",
   "Cadastro de promoção",
   "Cadastro fiscal",
   "Revisão dos dados",
 ] as const;
+/** O número de cada etapa em ETAPAS. */
+export const ETAPA = { basico: 0, producao: 1, pedido: 2, loja: 3, promocao: 4, fiscal: 5, revisao: 6 } as const;
 export const FISCAIS_NO_TOPO = ["ncm", "cest", "categoriaFiscal"];
 
 /* ---------- O que a tela carrega ---------- */
@@ -112,6 +128,9 @@ export type Opcoes = {
   historicoAntigo: (produtoId: string) => HistoricoNome[];
   /** G3.05: o arredondamento do preço sugerido da empresa, em centavos (1 = só nos centavos). */
   arredondamentoPreco: number;
+  /** Bloco B: processos, equipamentos e bases do Como se pede (null = não carregou) e os estoques de horário. */
+  ficha: OpcoesFicha | null;
+  estoquesHorario: EstoqueHorario[];
 };
 
 type Documento = { chave: string; valor: string };
@@ -146,13 +165,15 @@ function nosDaArvore(valor: unknown): NoLocal[] {
 
 export async function carregarOpcoes(): Promise<Opcoes> {
   const chaves = ["cicluz-financial-hierarchy-v1", "cicluz-location-tree-v1", "cicluz-compras-v1"].join(",");
-  const [{ documentos }, patrimonio, resumo, parametros] = await Promise.all([
+  const [{ documentos }, patrimonio, resumo, parametros, ficha, estoquesHorario] = await Promise.all([
     chamarApi<{ documentos: Documento[] }>(`/documentos?chaves=${encodeURIComponent(chaves)}`),
     chamarApi<{
       bens: { id: string; nome: string; numero: string | null; situacao: string; dados: Record<string, unknown> }[];
     }>("/patrimonio/resumo").catch(() => ({ bens: [] })),
     chamarApi<{ produtos: ProdutoResposta[] }>("/produtos/resumo"),
     chamarApi<ParametrosProdutos>("/produtos/parametros").catch(() => ({ arredondamentoPreco: 1 })),
+    chamarApi<OpcoesFicha>("/fichas/opcoes").catch(() => null),
+    chamarApi<EstoqueHorario[]>("/estoques-horario").catch(() => []),
   ]);
   const hierarquia = ler(documentos, "cicluz-financial-hierarchy-v1") as {
     mercadorias?: unknown;
@@ -211,6 +232,8 @@ export async function carregarOpcoes(): Promise<Opcoes> {
     saldo: (id) => estados.get(id) ?? 0,
     historicoAntigo: (id) => historico.filter((h) => h.produtoId === id),
     arredondamentoPreco: parametros.arredondamentoPreco,
+    ficha,
+    estoquesHorario,
   };
 }
 
@@ -237,8 +260,14 @@ export type Rascunho = {
   medida: string;
   balanca: boolean;
   validadeBalanca: string;
-  /** Produto comprado pronto (não fabricado): tem referência de venda própria. Vem do produto e não muda na tela. */
+  /** Produto comprado pronto (não fabricado): tem referência de venda própria. Vem do produto (ou da escolha do produto novo) e não muda. */
   comprado: boolean;
+  /** Fabricado (Bloco B, B1): final ou base. Escolher o papel escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE. null = ainda não escolhido. */
+  papel: "final" | "base" | null;
+  /** O Como se pede do fabricado (B3/B4) e o que é do produto, mas se pergunta nele: setor responsável e prazo da ficha (B6, AAAA-MM-DD). */
+  pedido: RascunhoPedido;
+  setorResponsavelId: string;
+  prazoFicha: string;
   /** Unidade de estoque do produto já cadastrado (não muda); "" no novo, que a tira da cadeia. */
   unidadeEstoque: string;
   // "Como se compra" encadeado (09/12/2026): os níveis, as referências marcadas e a principal (ProdutoRegras.CompraEncadeada).
@@ -300,6 +329,10 @@ export function vazio(op: Opcoes): Rascunho {
     balanca: false,
     validadeBalanca: "",
     comprado: true,
+    papel: null,
+    pedido: pedidoVazio(),
+    setorResponsavelId: "",
+    prazoFicha: "",
     unidadeEstoque: "",
     compraNiveis: [],
     compraRefs: [],
@@ -337,7 +370,23 @@ export function vazio(op: Opcoes): Rascunho {
   };
 }
 
-export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
+/**
+ * Produto novo de fabricação própria (B1): nasce no cadastro, sem compra, com a marca da empresa (E1.03), o peso da unidade em UN (muda
+ * em "Cada unidade pesa quanto?") e o papel por escolher.
+ */
+export function vazioFabricado(op: Opcoes): Rascunho {
+  return {
+    ...vazio(op),
+    comprado: false,
+    liberadoCompra: false,
+    tipo: "transformacao",
+    marca: op.ficha?.marcaPadrao ?? "",
+    gramatura: "",
+    medida: "UN",
+  };
+}
+
+export function deProduto(p: ProdutoResposta, op: Opcoes, ficha: FichaResposta | null = null): Rascunho {
   const d = p.dados;
   const f = (d["fiscal"] ?? {}) as Record<string, unknown>;
   const nos = new Set(op.nos.map((n) => n.id));
@@ -358,6 +407,10 @@ export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
     balanca: d["pesavel"] === true,
     validadeBalanca: texto(d["validadeBalanca"]),
     comprado: p.origem !== "fabricado",
+    papel: p.origem === "fabricado" ? (p.papelProducao ?? "final") : null,
+    pedido: deComoSePede(ficha?.comoSePede ?? null),
+    setorResponsavelId: texto(p.setorResponsavelId),
+    prazoFicha: texto(p.prazoFicha),
     unidadeEstoque: texto(d["unidade"]),
     compraNiveis: compra.niveis.map((x, i) => ({
       unidade: x.unidade,
@@ -417,14 +470,21 @@ export function deProduto(p: ProdutoResposta, op: Opcoes): Rascunho {
  * transformação vira insumo"): o produto que já existe guarda o dele; o novo sai das marcações (só insumo, sem venda = transformação).
  */
 export const tipoDe = (r: Rascunho, p: ProdutoResposta | null): "revenda" | "transformacao" =>
-  p ? p.tipo : r.insumo && !r.vendido ? "transformacao" : "revenda";
+  p ? p.tipo : !r.comprado || (r.insumo && !r.vendido) ? "transformacao" : "revenda";
 
 /* ---------- Contas da tela ---------- */
 export type Classe = { fabricado: boolean; vendido: boolean; promocao: boolean };
-export const classeDe = (p: ProdutoResposta | null, tipo: string): Classe => {
-  const c = { tipo, origem: p?.origem ?? "comprado", papelProducao: p?.papelProducao ?? null };
-  return { fabricado: Boolean(p && ehFabricado(c)), vendido: ehVendido(c), promocao: aceitaPromocao(c) };
+/** O que o produto é pela tela: o fabricado (novo ou não) segue o papel escolhido no rascunho (final ou base). */
+export const classeDe = (p: ProdutoResposta | null, r: Rascunho | null, tipo: string): Classe => {
+  const origem = p?.origem ?? (r && !r.comprado ? "fabricado" : "comprado");
+  const c = { tipo, origem, papelProducao: origem === "fabricado" ? (r?.papel ?? p?.papelProducao ?? null) : null };
+  return { fabricado: ehFabricado(c), vendido: ehVendido(c), promocao: aceitaPromocao(c) };
 };
+/** O grupo de fabricação do papel (o marcado final ou base em MER - Grupos de Mercadorias). */
+export const grupoDoPapel = (op: Opcoes, papel: "final" | "base" | null) =>
+  papel
+    ? (op.grupos.find((g) => g.papelProducao === papel && g.ativo) ?? op.grupos.find((g) => g.papelProducao === papel))
+    : undefined;
 export const nomesDoGrupo = (op: Opcoes, grupoId: string, subgrupoId: string) => {
   const g = op.grupos.find((x) => x.id === grupoId);
   const s = g?.subgrupos.find((x) => x.id === subgrupoId);
@@ -499,9 +559,47 @@ export function fiscalAtual(op: Opcoes, r: Rascunho, anterior: Record<string, un
 
 /* ---------- Conferência antes de salvar (a mesma do formulário de antes; o servidor confere de novo) ---------- */
 export type Erro = { mensagem: string; etapa: number; campo?: string };
-export function errosDe(r: Rascunho, classe: Classe, novo: boolean, temGrupoAntes: boolean): Erro[] {
+/** O Como se pede vai ao servidor? No fabricado com a regra gravada, sempre; no novo (ou sem regra), só se alguma pergunta foi respondida. */
+export const mandaComoSePede = (r: Rascunho, classe: Classe, temRegra: boolean) =>
+  classe.fabricado && r.papel != null && (temRegra || !pedidoEmBranco(r.pedido));
+export function errosDe(
+  r: Rascunho,
+  classe: Classe,
+  novo: boolean,
+  temGrupoAntes: boolean,
+  op: Opcoes,
+  temRegra = false,
+): Erro[] {
   const e: Erro[] = [];
   if (!r.nome.trim()) e.push({ mensagem: "Informe o nome do produto.", etapa: 0, campo: "nome" });
+  if (classe.fabricado && !r.papel)
+    e.push({ mensagem: "Diga se o produto é final ou base.", etapa: ETAPA.basico, campo: "papel" });
+  if (classe.fabricado && r.papel && !grupoDoPapel(op, r.papel))
+    e.push({
+      mensagem: `Falta o grupo ${r.papel === "final" ? "FAB. PRÓPRIA PROD FINAL" : "FAB. PRÓPRIA PROD BASE"} em MER - Grupos de Mercadorias.`,
+      etapa: ETAPA.basico,
+      campo: "papel",
+    });
+  // B3/B4: o Como se pede (etapa própria do fabricado) e o estoque mínimo e máximo do "pede ao estoque".
+  if (r.papel && mandaComoSePede(r, classe, temRegra))
+    for (const [campo, mensagem] of Object.entries(errosDoPedido(r.pedido, r.papel, op.ficha)))
+      e.push({ mensagem, etapa: ETAPA.pedido, campo: "pedido." + campo });
+  if (classe.fabricado) {
+    const min = r.estoqueMin.trim() === "" ? null : lerNumero(r.estoqueMin);
+    const max = r.estoqueMax.trim() === "" ? null : lerNumero(r.estoqueMax);
+    if ((min != null && min < 0) || (max != null && max < 0))
+      e.push({
+        mensagem: "O estoque mínimo e o máximo são números de 0 para cima.",
+        etapa: ETAPA.pedido,
+        campo: "pedido.estoqueMin",
+      });
+    if (min != null && max != null && min >= max)
+      e.push({
+        mensagem: "O estoque mínimo deve ser menor que o máximo.",
+        etapa: ETAPA.pedido,
+        campo: "pedido.estoqueMax",
+      });
+  }
   if (r.comprado) {
     const v = r.vendaQtd.trim() === "" ? 0 : lerNumero(r.vendaQtd);
     if (v == null || v < 0)
@@ -515,8 +613,12 @@ export function errosDe(r: Rascunho, classe: Classe, novo: boolean, temGrupoAnte
       e.push({ mensagem: "Informe a quantidade (0 ou mais).", etapa: 0, campo: "gramatura" });
     if (!r.medida) e.push({ mensagem: "Escolha a unidade individual.", etapa: 0, campo: "medida" });
   }
-  if (!r.grupoId && (novo || temGrupoAntes))
-    e.push({ mensagem: "Selecione o grupo de mercadorias para aplicar os impostos.", etapa: 1, campo: "grupo" });
+  if (!r.grupoId && (novo || temGrupoAntes) && !classe.fabricado)
+    e.push({
+      mensagem: "Selecione o grupo de mercadorias para aplicar os impostos.",
+      etapa: ETAPA.producao,
+      campo: "grupo",
+    });
   const validade = r.validadeBalanca === "" ? null : Number(r.validadeBalanca);
   ProdutoRegras.validarBalanca({ pesavel: r.balanca, validadeBalanca: validade }).forEach((m) =>
     e.push({ mensagem: m, etapa: 0, campo: "validadeBalanca" }),
@@ -534,30 +636,30 @@ export function errosDe(r: Rascunho, classe: Classe, novo: boolean, temGrupoAnte
     const min = r.estoqueMin === "" ? null : lerNumero(r.estoqueMin);
     const max = r.estoqueMax === "" ? null : lerNumero(r.estoqueMax);
     if (min != null && max != null && min > max)
-      e.push({ mensagem: "O máximo não pode ser menor que o mínimo.", etapa: 2, campo: "estoqueMax" });
+      e.push({ mensagem: "O máximo não pode ser menor que o mínimo.", etapa: ETAPA.loja, campo: "estoqueMax" });
     ProdutoRegras.validarEstoquePorEmbalagem({ quantidadeCaixa: qtd, estoqueMin: min, estoqueMax: max }).forEach((x) =>
-      e.push({ mensagem: x.mensagem, etapa: 2, campo: x.campo }),
+      e.push({ mensagem: x.mensagem, etapa: ETAPA.loja, campo: x.campo }),
     );
   }
   if (classe.vendido) {
     const m = r.margem === "" ? null : lerNumero(r.margem);
     if (m != null && (m < 0 || m > 1000))
-      e.push({ mensagem: "A margem precisa ficar entre 0% e 1000%.", etapa: 2, campo: "margem" });
+      e.push({ mensagem: "A margem precisa ficar entre 0% e 1000%.", etapa: ETAPA.loja, campo: "margem" });
     for (const [k, v] of Object.entries(r.precosCanal))
       if (v.trim() !== "" && !((lerMoeda(v) ?? 0) > 0))
         e.push({
           mensagem: "O preço do canal precisa ser maior que zero (ou deixe em branco para usar o V. Venda).",
-          etapa: 2,
+          etapa: ETAPA.loja,
           campo: "canal-" + k,
         });
   }
   if (classe.promocao)
-    ProdutoRegras.validarPromocoesDoProduto(r.promocoes).forEach((m) => e.push({ mensagem: m, etapa: 3 }));
+    ProdutoRegras.validarPromocoesDoProduto(r.promocoes).forEach((m) => e.push({ mensagem: m, etapa: ETAPA.promocao }));
   return e;
 }
 
 /* ---------- O que vai para o servidor ---------- */
-export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, classe: Classe) {
+export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, classe: Classe, temRegra = false) {
   const anteriorDados = p?.dados ?? {};
   const gram = r.gramatura.trim() === "" ? 0 : (lerNumero(r.gramatura) ?? 0);
   // "Como se compra" encadeado: grava os níveis e as referências, e os campos de antes pela referência principal (o Compras, a
@@ -633,11 +735,17 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     fiscal,
     nomeExibicao: nomeFinalDe(r),
   };
-  // P-76: a unidade de estoque é UN, KG ou LT (o conteúdo, ex.: 350 ML, fica na quantidade individual).
+  const comComoSePede = mandaComoSePede(r, classe, temRegra);
+  // P-76: a unidade de estoque é UN, KG ou LT (o conteúdo, ex.: 350 ML, fica na quantidade individual). O fabricado novo com o Como se pede
+  // conta na unidade do pedido (kg → KG; un → UN), como nascia na Ficha: é ela que a Produção lê (a massa do base sai em KG).
   if (!p)
     dados = {
       ...dados,
-      unidade: ProdutoRegras.unidadeDeEstoqueDaCompra(compra.niveis) || unidadeDeEstoque("", r.medida),
+      unidade: comComoSePede
+        ? unidadeDoPedido(r.pedido, op.ficha) === "kg"
+          ? "KG"
+          : "UN"
+        : ProdutoRegras.unidadeDeEstoqueDaCompra(compra.niveis) || unidadeDeEstoque("", r.medida),
       criadoEm: new Date().toISOString(),
     };
   let c: Record<string, unknown> = ProdutoRegras.normalizarTextosProduto<Record<string, unknown>>({
@@ -646,17 +754,7 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     marca: r.marca.trim(),
     ...dados,
   });
-  // Fabricado: o que é da Etapa 1 vai como está (só muda na Ficha). Base: o que é de venda fica como estava (não aparece, não é apagado).
-  if (classe.fabricado && p) {
-    c = {
-      ...c,
-      nomeCatalogo: p.nome,
-      marca: p.marca ?? "",
-      fotoUrl: anteriorDados["fotoUrl"] ?? null,
-      estoqueMin: anteriorDados["estoqueMin"] ?? null,
-      estoqueMax: anteriorDados["estoqueMax"] ?? null,
-    };
-  }
+  // Base: o que é de venda fica como estava (não aparece, não é apagado). Desde o Bloco B (B2) a identidade do fabricado é daqui mesmo.
   if (!classe.vendido && p) {
     c = {
       ...c,
@@ -672,8 +770,9 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     marca,
     ...resto
   } = c as Record<string, unknown> & { nomeCatalogo: string; descricao: string; marca: string };
-  const ativo = classe.fabricado && p ? p.status === "ativo" : r.ativo;
+  const ativo = r.ativo;
   const vendaGuardada = !classe.vendido && p;
+  const grupoFabricado = classe.fabricado ? (grupoDoPapel(op, r.papel)?.id ?? r.grupoId) : "";
   return {
     nome: String(nomeCatalogo),
     descricao: String(desc || nomeCatalogo),
@@ -682,8 +781,9 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     tipo: tipoDe(r, p),
     status: ativo ? "ativo" : "inativo",
     liberadoCompra: ativo ? r.liberadoCompra : false,
-    grupoId: classe.fabricado && p ? p.grupoId : r.grupoId || null,
-    subgrupoId: r.subgrupoId || null,
+    // Fabricado: o grupo é o de fabricação do papel (final ou base); o subgrupo é o escolhido dentro dele.
+    grupoId: classe.fabricado ? grupoFabricado || null : r.grupoId || null,
+    subgrupoId: classe.fabricado && grupoFabricado !== r.grupoId ? null : r.subgrupoId || null,
     localId: r.localId || null,
     custo: r.custo.trim() === "" ? null : Math.round((lerMoeda(r.custo) ?? 0) * 100) / 100,
     margem: vendaGuardada
@@ -697,11 +797,20 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     calculoAutomatico: vendaGuardada ? p.calculoAutomatico : r.auto,
     dados: resto,
     locaisVendaIds: classe.vendido ? r.locaisVendaIds : [],
-    setorResponsavelId: p?.setorResponsavelId ?? null,
+    // P-76: o setor que responde pelo pedido é perguntado no Como se pede do fabricado final; nos outros fica o que o produto tem.
+    setorResponsavelId:
+      classe.fabricado && r.papel === "final" ? r.setorResponsavelId || null : (p?.setorResponsavelId ?? null),
     cargoResponsavelId: p?.cargoResponsavelId ?? null,
-    // P-76: no fabricado, vendido e insumo saem da Ficha (final ou base); aqui só o transferível.
+    // P-76: no fabricado, vendido e insumo saem do papel (final ou base); aqui só o transferível.
     ...(classe.fabricado ? {} : { vendido: r.vendido, insumo: r.insumo, materialUso: r.materialUso }),
     transferivel: r.transferivel,
+    // Bloco B: o Como se pede e o prazo da ficha vão junto (só no fabricado); sem o campo, o servidor não mexe.
+    ...(classe.fabricado && r.papel
+      ? {
+          comoSePede: comComoSePede ? paraComoSePede(r.pedido, r.papel, op.ficha) : null,
+          prazoFicha: r.prazoFicha || null,
+        }
+      : {}),
     ...(p ? { versao: p.versao } : {}),
   };
 }

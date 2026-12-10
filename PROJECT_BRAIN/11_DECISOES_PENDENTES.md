@@ -713,9 +713,11 @@ PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** come
 6. **Dados fora da regra (nome com número, código de barras repetido): corrigir todos agora.**
    - Nada para de funcionar: a listagem de produtos mostra um **ícone de alerta (exclamação)** em cada produto fora da regra.
    - Quando tudo estiver corrigido, liga-se a trava, inclusive o UNIQUE do código de barras.
-7. **Duas listas com nomes diferentes:**
-   - "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento;
-   - as 9 etapas fixas continuam como etapas da ficha técnica (Etapa 5).
+7. ~~**Duas listas com nomes diferentes:** "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento; as 9
+   etapas fixas continuam como etapas da ficha técnica (Etapa 5).~~ **SUPERADA em 09/12/2026** pelo PDF "Ficha do Produto - Estrutura e
+   Processos" (aprovado para implementar pelo Zé em 10/12/2026): **um catálogo só**, a tabela `tipos_processo` da empresa, com a carga
+   inicial dos 19 processos do PDF; a Ficha Técnica antiga lê dela e os 9 grupos antigos fazem par com o catálogo (Bloco A,
+   `docs/ficha-produto/estrutura-e-processos.md`). Receber e Higienizar ficaram sem par: pergunta 9 do plano.
 8. ~~**Etapas 2 a 4: opção (a).** A Ficha abre essas etapas no formulário atual, num caminho só.~~ **SUPERADA em 03/12/2026** (Zé, decisão técnica): opção **(b)**. O cadastro de produtos inteiro foi para React + TypeScript (/novo/produtos, PR #198) e a Ficha abre as Etapas 2 a 4 nele. Continua um caminho só. Loja, Promoção e Fiscal ainda serão refinadas.
 9. **Pedido por estoque, três modos:**
    - **automático:** abaixo do mínimo, a ordem sai sozinha;
@@ -957,6 +959,76 @@ manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajus
 - **Continua fora (para depois):** 10.7 horas extras e banco de horas (dinheiro); a API do relógio REP-P (entra como outra fonte em
   `servidor/api/src/dp/ponto-fontes.ts`); ligar o ponto à folha; justificativa pelo colaborador; ocorrência sugerida pela falta; espelho
   de ponto e AEJ. Os dados antigos de `cicluz-ponto-v1` ficam só no navegador onde foram digitados; nada foi migrado.
+- **Revisão da #283 (10/12, Marco: "termine tudo que tem que terminar"; branch `fix/dp-10b-ponto-revisao-20261210`):** batida no fuso
+  de São Paulo (o relógio de outro fuso é convertido; `fuso` guarda o original); "Gerar exemplo" dentro da trava e na mesma transação,
+  com UMA gravação de ponto por vez na empresa; o período do cabeçalho é conferido contra os dias de exemplo; Importar AFD desligado
+  enquanto envia; o Mapa da Loja lê as batidas do relógio do dia (simulado só sem ponto do relógio, com "(simulado)" no resumo);
+  fontes de batidas num lote único (`ponto-fontes.ts`: arquivo, exemplo e, depois, a API).
+- **Migration 0068 (SQL aprovado pelo Marco em 10/12: "Aprovo a 0065 (Recomendado)", inclusive apagar o exemplo; renumerada de 0065 para 0068 com o mesmo SQL porque a main recebeu 0065–0067 das Fichas antes):** **cadastro de
+  relógios** (`dp_ponto_relogios`: nome, CNPJ/CPF do empregador como vem no cabeçalho, nº do REP com 17 dígitos e o **lugar** da árvore
+  onde fica; cadastrar = quem importa; desativar = só o administrador, nunca apagar). A importação exige o relógio e **confere CNPJ/CPF e
+  REP do cabeçalho** (resolve o item (b) acima: o CNPJ vem do relógio cadastrado, não da empresa). Chave da batida = **relógio + NSR**
+  (no REP-P o nº do REP é igual em toda instalação); o exemplo usa CNPJ + REP de exemplo. Hash da linha e do arquivo = **HMAC** com a
+  subchave de busca dos dados pessoais; hash do REP-P **cifrado** (com o SHA-256 puro dava para achar o CPF por força bruta). O exemplo
+  antigo foi apagado pela migration (levava CPF real com hash sem chave); se houvesse ponto de relógio gravado, ela parava sem mudar nada.
+  **Cobertura do dia por pessoa** (`shared/src/dp/ponto-cobertura.ts`): cobre a pessoa o relógio do lugar do posto dela ou de um lugar
+  acima; o dia só está coberto quando todo relógio que a cobre (ativo, ou que mandou arquivo do dia) mandou arquivo; arquivo gerado no
+  próprio dia cobre **até a hora da geração** (depois disso a posição fica "Aguardando arquivo", sem pendência). O Mapa da Loja usa a
+  mesma cobertura: sem arquivo do relógio da loja da pessoa, ou depois da hora da geração, ela fica "ainda não é a hora", nunca "sem
+  entrada". Decisões técnicas desta entrega (não de negócio): o rótulo do campo é "Documento do empregador" porque o site põe máscara de
+  CPF em todo campo com "CPF" no rótulo; relógio com o mesmo CNPJ e REP em duas lojas não é recusado (o REP-P repete o número): quem
+  importa escolhe o relógio, e escolher o errado não tem como ser detectado.
+- **O que falta SÓ por causa do aparelho (relógio novo, semana que vem):** (1) **modelo e fabricante** do REP-P e se é REP-P, REP-C ou
+  REP-A (muda o tipo de marcação: 7 ou 3); (2) **como a API entrega**: o AFD inteiro (o melhor: entra como `loteDoTexto`) ou marcações
+  soltas (aí `loteDaApi` monta as linhas do leiaute 671), com endereço, autenticação, limite de chamadas e se tem webhook ou só
+  consulta; (3) os **dados do relógio** para o cadastro que já existe (0068): CNPJ/CPF do empregador que ele grava, número do REP (no
+  REP-P, o registro no INPI, igual em toda instalação), em qual loja fica e nome; (4) **de quanto em quanto tempo** buscar (o dia de hoje fica "aguardando
+  arquivo" depois da última busca); (5) onde guardar o **segredo da API** (variável de ambiente no Coolify, nunca no código); (6) o
+  **fuso** que o aparelho grava (o leitor converte, mas é bom conferir); (7) o **certificado/assinatura** do AFD (.p7s): hoje a linha de
+  assinatura é ignorada; conferir a assinatura pede a cadeia do fabricante.
+- **Continuam pendentes e NÃO foram inventados:** horas extras e banco de horas (dinheiro, 10.7) e o prazo para justificar (R1, Rodrigo).
+
+## P-78 — Operação do setor: avaliação do patrimônio, insumo e rotina (decidida em 10/12/2026, Marco; DP bloco 14c)
+As fontes (conversa Rodrigo × Marco de 03/12, L410–441; Fase 9, L1123–1131; `DP-O-QUE-FALTA` 14.5–14.7) pedem os 4 estados do bem, a
+manutenção com prazo, o insumo faltando virando solicitação a Compras e a agenda do colaborador nascida da ficha, mas não dizem quem
+escolhe o prazo, como Compras recebe a solicitação nem o que fazer com o esboço "Vínculos do setor".
+- **D1 (prazo):** quem confirma (DP ou gerente) escolhe a data; não há prazo padrão por motivo.
+- **D2 (insumo):** vira o **pedido urgente** de Compras já preenchido (produto, quantidade na unidade de estoque, observação com o setor);
+  o gerente escolhe o fornecedor e envia. Só depois de enviado a pendência fica confirmada, com a rodada (`solicitacao_ref`). Nada sai sozinho.
+- **D3 (esboço):** sai só "Vínculos do setor" de `dist/avaliacoes.js` (bens e produtos ligados ao setor no aparelho). Individual, Equipe,
+  Geral e Salvas ficam; Equipe › Produto passa a listar os produtos ativos do cadastro. Os vínculos antigos continuam no documento
+  `cicluz-avaliacoes-v1` (não se apagou dado), sem uso.
+- **D4:** SQL da 0064 aprovado ("Aprovo").
+- **D5 (14.5, próxima entrega):** a rotina do setor vai para a lista "Rotina do setor" da Agenda, todo dia, sem hora, pelo modelo
+  `rotina_area` que já existe (sem migration).
+- **Continua aberto:** foto do bem avaliado (depende do armazenamento R2); se o bem parado deve mudar sozinho para "em manutenção" no
+  Patrimônio (hoje não muda: a manutenção entra agendada e o selo da lista do Patrimônio avisa quando está próxima ou vencida); como fechar a
+  aquisição de um bem faltando (hoje fica "aquisição até o prazo", sem estado de concluída); o mesmo bem apontado em duas avaliações gera
+  duas pendências (não há junção automática; o DP descarta a repetida).
+- **Dívidas técnicas conhecidas (revisão de 10/12):** a regra "insumo só confirma depois do pedido enviado" é garantida pela tela, não
+  pelo servidor (Compras ainda guarda as rodadas no documento do aparelho; o servidor não tem como conferir a rodada); se o pedido sair e
+  a confirmação falhar por rede, a pendência fica aberta e um segundo clique pode mandar outro pedido (a tela relê antes de abrir, o que
+  só cobre o caso de outra pessoa já ter decidido). Os CHECKs da 0064 não exigem prazo no bem confirmado, referência no insumo confirmado
+  nem motivo no descarte (o servidor exige; reforçar no banco pede migration nova).
+
+## P-80 — Plano de cargos: degrau = cargo, faixa só avisa, progressão só sugere (decidida em 10/12/2026, Marco; DP item 3.8)
+As fontes pedem plano de cargos com faixas e progressão (CONV L275), mas o salário no sistema é do **cargo** (não da pessoa), a folha é da
+ConPlus e não dizem quantos degraus, se a faixa bloqueia, nem o que conta para subir.
+- **Decisão (Marco, 10/12: "Aprovo a opção A"; as perguntas 2 a 13 seguem as recomendações do plano):**
+  1. Cada degrau é um cargo do cadastro; subir = trocar o posto pelo Cadastro Simples (o caminho de sempre). Sem salário por pessoa.
+  2. Degraus livres, de 1 a 10 por carreira.
+  3–5. Faixa opcional, só de referência: avisa quando o salário do cargo sai dela, não bloqueia e não acompanha o dissídio.
+  6. Convenção coletiva e piso ficam para o item 3.6.
+  7. Conta o tempo no degrau atual (postos seguidos do mesmo cargo somam), não o tempo de casa.
+  8. Avaliação fica fora da regra de subida (bloco 15: "nada vira punição"; as individuais ainda estão no aparelho).
+  9. Capacitação entra: treinamentos exigidos por degrau com nota mínima (vale a maior nota da pessoa). Não muda a P-77: o quiz continua
+     sem nota mínima própria; a nota mínima é do degrau.
+  10. Falta de posto ou de vaga do próximo cargo no setor só gera aviso.
+  11. Tela em Cadastros Geral Colaboradores, depois da Atualização Salários; vê e grava quem tem `cargos_salarios_editar` ou é admin.
+  12. Um cargo em uma carreira ativa só.
+  13. Não exige exame de mudança de função ao subir.
+- **Nada muda sozinho:** o plano não grava salário nem posto; a lista de quem pode subir é sugestão. SQL no plano aprovado (gerado como 0068; entrou como 0069, mesmo SQL, porque a 0068 do ponto entrou antes).
+- **Continua aberto:** convenção e piso (3.6); salário por pessoa dentro da faixa (opção B, outra entrega e outra migration).
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
@@ -1060,3 +1132,50 @@ Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Re
 **Substitui:** o Aceitar da tela final, depois de fechar o caixa (P-66, primeira leva, pergunta 1, e a especificação, item 4.7).
 **Efeito:** `f.quebraAceita` guarda quem aceitou, a hora e o **valor**; se a falta mudar (nova contagem), o aceite não vale mais. `fecharCaixa` recusa sem aceite válido e, ao fechar, lança a despesa de colaborador (DES - Quebra de caixa) com a hora do aceite. Só aceita a conta de quem abriu o caixa (`podeAceitarQuebra`); em "Ver como: Gerente" a tela manda trocar para Operador.
 **Leitura minha, a confirmar:** o aceite fica **antes** do fechamento, então o lançamento só nasce no fechamento (não existe quebra aceita de um caixa que não fechou).
+
+## P-79 — Rotina do setor na Agenda: regras da entrega 14.5 (10/12/2026, DP bloco 14c)
+Base aprovada pelo Marco (P-78, D5): a rotina vai para a lista "Rotina do setor" da Agenda, todo dia, sem hora, pelo modelo `rotina_area`
+que já existe, sem migration. O que a entrega decidiu dentro disso (registrado aqui para não voltar a ser discutido; Marco confirma ou muda):
+1. **Só as atividades primárias** vão para a rotina. As secundárias, pontuais e eventuais não são de todo dia.
+2. **As etapas do setor (14a) entram pela ficha**, não direto: a 14b decidiu que só sugere e o DP inclui uma a uma, porque nem todo cargo
+   do setor faz todas as etapas (conversa de 03/12). Somar todas as sugestões na rotina contrariaria isso.
+3. **Um modelo por cargo e setor**; o gestor é o administrador (dono da lista do sistema), como nas "Tarefas das telas". Quem leva,
+   atualiza ou tira é quem edita pessoas (a regra de "marcar rotina da área").
+4. **Nada vai sozinho:** a ficha vive no aparelho, então o servidor não sabe quando ela muda. O bloco compara e avisa "a ficha mudou
+   depois: atualize". Ficha desativada não leva; "Tirar da Agenda" continua disponível.
+5. **A ficha manda no modelo:** o que for mudado à mão na Agenda (título, atividades, área, cargos, repetição) volta ao que a ficha diz na
+   próxima atualização. As pessoas que só veem o modelo e o tipo de avaliação ficam.
+6. **Atividade com texto mudado é atividade nova:** quem já tinha marcado a antiga naquele dia perde a marca dela (o id vem do texto).
+   Mudar só acento, maiúscula ou a ordem não perde a marca.
+7. **Setor dentro de outro marcado na ficha não ganha rotina própria:** a rotina de um lugar já chega a quem está nele e nos de baixo
+   (ficha Caixa de referência: loja + caixa + locais do caixa). Assim cada pessoa recebe uma vez só; o bloco avisa quantos setores ficaram
+   cobertos pelo de cima.
+8. **A ficha manda também no que a Agenda guarda por atividade** (executor, supervisores, ações, subatividades): volta ao padrão.
+9. **Prova por foto mantida (decisão do Marco, 10/12/2026):** a rotina segue a regra da Agenda para atividade sem tela ligada: **cada
+   atividade se marca com foto ou arquivo de prova** (compromissos.service.ts, marcarSubtarefa), uma por atividade, por pessoa, todo dia.
+   Nada muda na Agenda.
+- **Continua aberto (Rodrigo):** "todo dia" inclui sábado e domingo (repetição "dia"); se a loja não abre algum dia, trocar para "dias
+  úteis" é uma mudança de uma linha. Hora ou prazo por atividade e rotina semanal das secundárias não foram pedidos.
+- **Dívida técnica:** o servidor não confere se o `cargoId` existe no cadastro de Cargos (o documento vive no aparelho); um id errado só
+  gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
+  O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.
+
+## P-81 — Ficha do cargo ou da vaga (decidida em 10/12/2026, Marco; DP, ESP §1 e §2.5)
+Pedido: a ficha vale para o cargo inteiro (como era) ou para uma vaga (posto). Marco: "pode manter como selecionar os 2" e, sobre o
+plano, "Sim, os recomendados". Valem:
+- **D1:** duas entregas completas. A (sem migration): textos e listas da ficha da vaga. B (com migration): uniformes e exames da vaga.
+- **D2:** a vaga pode ter próprios atividades, qualidade, respeito, KPIs, condições, autonomia, valores, uniformes e exames. O resto é
+  sempre do cargo (dinheiro, carreira, hierarquia — o Caixa acha o gerente pelo líder do cargo —, exigências).
+- **D3:** o item próprio **substitui** o do cargo (não soma).
+- **D4:** a rotina na Agenda passa a ser **por vaga**. Ao fazer, apareceu que a Agenda escolhe quem recebe pelo cadastro de Acesso
+  (área + cargo), sem o posto: precisa guardar a vaga no modelo da rotina. **Marco (10/12/2026): na entrega B**, com a coluna
+  `agenda_compromissos.rotina_posto_id` na migration dela (o SQL inteiro volta para aprovação antes de aplicar). Na entrega A, a vaga
+  com primárias próprias avisa que a rotina na Agenda ainda usa as do cargo.
+- **D5:** uniformes e exames da vaga editados na ficha da vaga (entrega B).
+- **D6:** SQL da entrega B aprovado (três tabelas novas: `posto_exames`, `uniforme_postos`, `uniforme_posto_pecas`), com o número livre
+  na hora do merge.
+- **D7:** as sugestões das etapas (14b) entram nas primárias da vaga.
+- **Aberto (Marco):** ficha da vaga num cargo **sem ficha** ou com a ficha **desativada**. Hoje a tela deixa criar e avisa (os itens
+  não próprios ficam vazios / vêm da ficha desativada). Alternativa: exigir a ficha do cargo ativa antes da ficha da vaga.
+- **Fora (para o Rodrigo):** patrimônio e produtos da vaga (ESP blocos 6 e 7), hierarquia e capacidades por vaga, a fonte dupla "onde o
+  cargo trabalha" (`unitIds` da ficha × postos) e as telas que leem só o cargo (Escalas, Contratos, Horas extras, Avaliações, Caixa).

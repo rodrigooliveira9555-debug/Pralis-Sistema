@@ -5,6 +5,8 @@ import type {
   PessoaNoDia,
   PontoDiaResposta,
   PontoMesResposta,
+  RelogioEnvio,
+  RelogioPonto,
 } from "@cicluz/shared/dp/ponto-respostas.ts";
 import { criarLoja } from "../../site/loja.ts";
 import * as api from "./api.ts";
@@ -14,7 +16,12 @@ import * as api from "./api.ts";
 
 export type Modo = "dia" | "mes" | "importacoes";
 export type JanelaAberta =
-  { tipo: "ajuste"; pessoa: PessoaNoDia; data: string } | { tipo: "exemplo" } | { tipo: "apagar" } | null;
+  | { tipo: "ajuste"; pessoa: PessoaNoDia; data: string }
+  | { tipo: "exemplo" }
+  | { tipo: "apagar" }
+  | { tipo: "relogio" }
+  | { tipo: "desativar"; relogio: RelogioPonto }
+  | null;
 
 export type EstadoPonto = {
   modo: Modo;
@@ -31,6 +38,10 @@ export type EstadoPonto = {
   /** Pessoas para escolher na visão mensal (as do último dia lido). */
   pessoas: { id: string; nome: string }[];
   resultado: ImportacaoResultado | null;
+  /** Um arquivo está indo para o servidor: o botão Importar AFD fica desligado (duplo clique não manda duas vezes). */
+  enviando: boolean;
+  /** De qual relógio é o arquivo a importar (o servidor confere o cabeçalho). Vazio = o primeiro ativo. */
+  relogioId: string;
   janela: JanelaAberta;
 };
 
@@ -51,6 +62,8 @@ export function criarControle(hoje: () => string) {
     importacoes: null,
     pessoas: [],
     resultado: null,
+    enviando: false,
+    relogioId: "",
     janela: null,
   });
   const mudar = (parcial: Partial<EstadoPonto>) => flushSync(() => loja.mudar(parcial));
@@ -95,21 +108,28 @@ export function criarControle(hoje: () => string) {
   };
 
   /** Lê o arquivo escolhido como ISO-8859-1 (o leiaute do AFD) e manda ao servidor. */
-  async function importarArquivo(arquivo: File, maxBytes: number) {
+  async function importarArquivo(arquivo: File, maxBytes: number, relogioId: string) {
+    if (loja.ler().enviando) return;
+    if (!relogioId) return mudar({ erro: "Escolha de qual relógio é o arquivo." });
     if (arquivo.size > maxBytes)
       return mudar({ erro: "O arquivo passa de 5 MB. Gere o AFD de um período menor no relógio." });
-    const texto = await new Promise<string | null>((ok) => {
-      const fr = new FileReader();
-      fr.onload = () => ok(typeof fr.result === "string" ? fr.result : null);
-      fr.onerror = () => ok(null);
-      fr.readAsText(arquivo, "ISO-8859-1");
-    });
-    if (texto === null) return mudar({ erro: "Não foi possível ler o arquivo neste aparelho." });
-    mudar({ status: "Importando " + arquivo.name + "…", erro: "", resultado: null });
-    const r = await api.importar(arquivo.name, texto);
-    if (r.erro !== undefined) return mudar({ status: "", erro: r.erro });
-    mudar({ status: "Arquivo importado.", resultado: r.dados });
-    void carregar();
+    mudar({ enviando: true, status: "Lendo " + arquivo.name + "…", erro: "", resultado: null });
+    try {
+      const texto = await new Promise<string | null>((ok) => {
+        const fr = new FileReader();
+        fr.onload = () => ok(typeof fr.result === "string" ? fr.result : null);
+        fr.onerror = () => ok(null);
+        fr.readAsText(arquivo, "ISO-8859-1");
+      });
+      if (texto === null) return mudar({ status: "", erro: "Não foi possível ler o arquivo neste aparelho." });
+      mudar({ status: "Importando " + arquivo.name + "…" });
+      const r = await api.importar(relogioId, arquivo.name, texto);
+      if (r.erro !== undefined) return mudar({ status: "", erro: r.erro });
+      mudar({ status: "Arquivo importado.", resultado: r.dados });
+      void carregar();
+    } finally {
+      mudar({ enviando: false });
+    }
   }
 
   return {
@@ -138,6 +158,20 @@ export function criarControle(hoje: () => string) {
         resultado: null,
         erro: "",
       });
+      void carregar();
+      return null;
+    },
+    async cadastrarRelogio(corpo: RelogioEnvio) {
+      const r = await api.cadastrarRelogio(corpo);
+      if (r.erro !== undefined) return r.erro;
+      mudar({ status: "Relógio cadastrado: " + corpo.nome + ".", relogioId: r.dados.id, erro: "" });
+      void carregar();
+      return null;
+    },
+    async desativarRelogio(id: string) {
+      const r = await api.desativarRelogio(id);
+      if (r.erro !== undefined) return r.erro;
+      mudar({ status: "Relógio desativado. As batidas dele continuam gravadas.", erro: "" });
       void carregar();
       return null;
     },

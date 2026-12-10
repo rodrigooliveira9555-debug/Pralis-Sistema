@@ -25,6 +25,8 @@ export async function pessoasAtivas(empresaId: string) {
 /* ---------- Listas ---------- */
 /** A lista do sistema onde nascem as tarefas que as telas pedem ("Tarefas das telas"). Não se exclui. */
 export const LISTA_TAREFAS_TELAS = "lista-tarefas-das-telas";
+/** A lista do sistema da rotina que vem da ficha do cargo ("Rotina do setor", DP 14.5). Não se exclui. */
+export const LISTA_ROTINA_SETOR = "lista-rotina-do-setor";
 
 export async function inserirGrupo(tx: TransacaoBanco, linha: typeof agendaGrupos.$inferInsert) {
   const r = await tx.insert(agendaGrupos).values(linha).onConflictDoNothing({ target: [agendaGrupos.empresaId, agendaGrupos.id] }).returning({ id: agendaGrupos.id });

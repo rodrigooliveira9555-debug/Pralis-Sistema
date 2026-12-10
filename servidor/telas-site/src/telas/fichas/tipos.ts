@@ -40,11 +40,31 @@ export type Ficha = {
   [campo: string]: unknown;
 };
 
+/**
+ * Ficha da vaga (posto pt-… de DES - Área / Setor / Local; decisão do Marco em 10/12/2026): só os itens que a vaga define; o resto vem
+ * da ficha do cargo. Vale enquanto o posto tiver o mesmo cargo de quando foi feita (cargoId) e não estiver desativada.
+ */
+export type FichaDaVaga = {
+  active?: boolean;
+  /** Cargo do posto quando a ficha foi feita (o id do cadastro de Cargos, como o posto guarda). */
+  cargoId: string;
+  /** A ficha do cargo de onde herda (cards[sourceId]). */
+  sourceId: string;
+  /** Os itens próprios da vaga (textos e listas); o que não está aqui vem do cargo. */
+  itens: Record<string, string | string[]>;
+  /** Posto de onde foi replicada. */
+  copiedFrom?: string;
+  updatedAt?: string;
+  history?: { at: string; before: Omit<FichaDaVaga, "history"> }[];
+};
+
 export type DadosDasFichas = {
   areas: Area[];
   roles: Vinculo[];
   requirements: Exigencia[];
   cards: Record<string, Ficha>;
+  /** Fichas das vagas, pelo id do posto. */
+  vacancyCards?: Record<string, FichaDaVaga>;
   seeded?: Record<string, string>;
 };
 

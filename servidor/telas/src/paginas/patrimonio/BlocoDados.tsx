@@ -49,6 +49,7 @@ export function BlocoDados(ctx: Ctx) {
     .sort((a, c) => txt(a.nome).localeCompare(txt(c.nome), "pt-BR"));
   const nomeBem = (id: string) => txt(d.porId.get(id)?.nome);
   const baixa = bem.baixa as Record<string, unknown> | null | undefined;
+  const processosDaPergunta = PD.ordenarProcessos(d.tiposProcesso).filter((t) => t.ativo || r.processos.includes(t.id));
 
   const mudarCiclo = (i: number, m: Partial<CicloForm>) =>
     mudar({ ciclos: r.ciclos.map((c, k) => (k === i ? { ...c, ...m } : c)) });
@@ -146,12 +147,12 @@ export function BlocoDados(ctx: Ctx) {
           />
           {r.usoProd ? (
             <>
+              {/* A2: o catálogo único de processos da empresa (o mesmo das fichas), na ordem da produção; o inativo marcado continua à vista. */}
               <div className="campo" role="group" aria-label="Processos que este equipamento faz">
                 <span className="rotulo">Quais processos este equipamento faz?</span>
-                {d.tiposProcesso.filter((t) => t.ativo || r.processos.includes(t.id)).length ? (
-                  d.tiposProcesso
-                    .filter((t) => t.ativo || r.processos.includes(t.id))
-                    .map((t) => (
+                {processosDaPergunta.length ? (
+                  <div className="marcar-grade">
+                    {processosDaPergunta.map((t) => (
                       <label key={t.id} className="marcar">
                         <input
                           type="checkbox"
@@ -169,15 +170,16 @@ export function BlocoDados(ctx: Ctx) {
                           {t.ativo ? "" : " (inativo)"}
                         </span>
                       </label>
-                    ))
+                    ))}
+                  </div>
                 ) : (
-                  <p className="texto-suave">Nenhum tipo de processo cadastrado ainda (assa, frita, cozinha…).</p>
+                  <p className="texto-suave">Nenhum processo no catálogo ainda (pré-pesar, misturar, assar…).</p>
                 )}
                 <a
                   className="link"
                   href={`/novo/tipos-processo?volta=${encodeURIComponent(window.location.pathname + window.location.search)}`}
                 >
-                  Cadastrar tipos de processo
+                  Editar o catálogo de processos
                 </a>
               </div>
               <span className="rotulo">Ciclos de produção</span>

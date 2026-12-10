@@ -315,6 +315,7 @@ export async function produtosParaOrigem(tx: TransacaoBanco, empresaId: string) 
 export async function gravarOrigem(tx: TransacaoBanco, empresaId: string, id: string, v: { origem: string; papelProducao: string | null; situacaoFicha: string | null }) {
   await tx
     .update(produtos)
-    .set({ ...v, versao: sql`${produtos.versao} + 1`, atualizadoEm: new Date() })
+    // O prazo da ficha (B6, 0066) só existe no fabricado: o produto que deixa de ser fabricado perde o prazo (o banco exige).
+    .set({ ...v, ...(v.origem === "fabricado" ? {} : { prazoFicha: null }), versao: sql`${produtos.versao} + 1`, atualizadoEm: new Date() })
     .where(and(eq(produtos.empresaId, empresaId), eq(produtos.id, id)));
 }

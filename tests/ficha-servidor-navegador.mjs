@@ -1,4 +1,5 @@
-// Ficha do Produto, Etapa 1, de ponta a ponta (passo 4): navegador + API de verdade + Postgres limpo. Dados 100% fictícios.
+// Ficha do Produto, Bloco B, de ponta a ponta: o fabricado nasce no cadastro de produtos (com o Como se pede) e a Ficha só mostra.
+// Navegador + API de verdade + Postgres limpo. Dados 100% fictícios.
 // Rodar: (cd servidor && npm run build:telas) && node tests/ficha-servidor-navegador.mjs (precisa do Docker).
 import { abrirNavegador } from './navegador.mjs';
 import assert from 'node:assert/strict';
@@ -59,163 +60,179 @@ async function semRolagemLateral(rotulo) {
   await p.evaluate(() => { localStorage.setItem('cicluz-tema', 'luz'); document.documentElement.dataset.tema = 'luz'; });
 }
 
+const campo = (rotulo) => p.getByLabel(rotulo, { exact: true });
+const passo = (nome) => p.locator('.etapas .etapa-botao', { hasText: nome }).click();
+const api_ = (caminho) => p.evaluate(async (c) => (await fetch('/api' + c, { credentials: 'same-origin' })).json(), caminho);
+async function salvarProduto() {
+  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await p.locator('.aviso-ok, .aviso-erro, button:has-text("Cadastrar mesmo assim")').first().waitFor({ timeout: 30000 });
+  // Nome parecido com outro do catálogo (regra do S1): confirma, como a pessoa faria.
+  if (await p.getByRole('button', { name: 'Cadastrar mesmo assim' }).count()) {
+    await p.getByRole('button', { name: 'Cadastrar mesmo assim' }).click();
+    await p.locator('.aviso-ok, .aviso-erro').first().waitFor({ timeout: 30000 });
+  }
+  const erro = p.locator('.aviso-erro');
+  if (await erro.count()) throw new Error('Não salvou: ' + (await erro.first().textContent()));
+}
+
 try {
-  /* ---------- 1) Nova ficha, etapa por etapa ---------- */
-  // P-76 (um cadastro só): /novo/fichas leva à lista de MER - Produtos filtrada nos fabricados; o fabricado nasce em Novo produto.
+  /* ---------- 1) O fabricado nasce no cadastro de produtos (B1) ---------- */
+  // P-76 (um cadastro só): /novo/fichas leva à lista de MER - Produtos filtrada nos fabricados.
   await p.goto(api.url + '/novo/fichas');
   await p.getByRole('heading', { name: 'MER - Produtos' }).waitFor();
   ok(new URL(p.url()).searchParams.get('mostrar') === 'fabricados', '/novo/fichas abre a lista de produtos no filtro Fabricados');
   ok(await p.getByLabel('Mostrar').inputValue() === 'fabricados', 'o filtro Fabricados vem escolhido');
-  ok(await p.getByRole('link', { name: 'MER - Ficha do Produto' }).count() === 0, 'sem porta separada para a Ficha');
   await p.getByRole('link', { name: 'Novo produto' }).click();
-  await p.getByText('Produto de fabricação própria').click();
-  await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
+  await p.getByRole('radio', { name: /^Produto de fabricação própria/ }).click();
+  await p.getByRole('heading', { name: 'Novo produto de fabricação própria' }).waitFor({ timeout: 30000 });
+  ok(new URL(p.url()).pathname === '/novo/produtos/novo', 'B1: a fabricação própria segue no cadastro de produtos (não vai mais para a Ficha)');
+  ok(await p.locator('.etapas .etapa-botao', { hasText: 'Como se pede' }).count() === 1, 'B3/B4: o fabricado tem a etapa Como se pede');
+  ok(!(await campo('Como este produto é comprado?').count()), 'o fabricado não tem o Como se compra');
 
-  // A: avançar sem nada mostra os avisos; nome com número perde o número e mostra o aviso de RN03.
-  await p.getByRole('button', { name: 'Avançar' }).click();
-  ok(await p.getByText('Diga se o produto é final ou base').isVisible(), 'avançar vazio: aviso do final ou base');
-  await p.getByLabel('Qual o nome do produto?').fill('Pão de sal 50');
-  ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'Pão de sal ', 'o número digitado no nome não entra');
-  ok(await p.getByText('Sem número e sem unidade de medida no nome: peso e unidade vêm na pergunta seguinte.').isVisible(), 'aviso de RN03 embaixo do nome');
-  // RN03 ampliada: a unidade de medida sai quando a palavra termina (por extenso ou abreviada).
-  await p.getByLabel('Qual o nome do produto?').fill('Pão de sal kg ');
-  ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'Pão de sal ', 'a unidade de medida digitada no nome não entra (kg)');
-  await p.getByLabel('Qual o nome do produto?').fill('Pão de sal quilo');
-  await p.getByLabel('Marca').click();
-  ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'Pão de sal', 'ao sair do campo, a unidade por extenso no fim também sai (quilo)');
-  ok((await p.getByLabel('Marca').inputValue()).length > 0, 'marca vem preenchida com a da empresa');
-  await p.getByText('Produto final', { exact: true }).click();
-  await semRolagemLateral('etapa A');
+  // Cadastro básico (B2): nome (RN03), marca da empresa, final ou base e o peso da unidade.
+  await campo('Nome do produto *').fill('Pão de sal 50');
+  ok(await campo('Nome do produto *').inputValue() === 'Pão de sal ', 'RN03: o número digitado no nome não entra');
+  await campo('Nome do produto *').fill('Pão de sal quilo');
+  await campo('Marca').click();
+  ok(await campo('Nome do produto *').inputValue() === 'Pão de sal', 'RN03: ao sair do campo, a unidade por extenso no fim também sai');
+  ok((await campo('Marca').inputValue()).length > 0, 'E1.03: a marca vem preenchida com a da empresa');
+  await p.getByRole('radio', { name: /^Produto final/ }).click();
+  ok(await campo('Cada unidade pesa quanto? (opcional)').count() === 1, 'B2: o peso da unidade (gramatura) é do cadastro');
+  await semRolagemLateral('cadastro básico do fabricado');
 
-  // Na mesma tela (call de 04/12): como fica pronto → equipamento (o pendente não aparece) → utensílios e quanto cabe.
-  await p.getByText('Assa', { exact: true }).click();
-  ok(await p.getByText('FORNO TURBO', { exact: true }).isVisible(), 'forno turbo aparece para o processo Assa');
-  ok(await p.locator('.cartao', { hasText: 'FORNO VELHO' }).count() === 0, 'forno sem ciclo (pendente) não aparece como opção (RI05)');
+  // Produção: o grupo é o de fabricação do papel (só o subgrupo se escolhe).
+  await passo('Cadastro de produção');
+  ok((await p.getByRole('button', { name: 'Grupo de mercadorias', exact: true }).textContent()).includes('FAB. PRÓPRIA PROD FINAL'), 'B1: final escolhe o grupo FAB. PRÓPRIA PROD FINAL');
+
+  // Como se pede (B3): como fica pronto → equipamento (o pendente não aparece) → utensílios → mínimo e máximo.
+  await passo('Como se pede');
+  ok(await p.getByText(/Pode deixar para depois/).isVisible(), 'B1: o Como se pede pode ficar para depois (vendido antes de ter a ficha)');
+  await p.getByRole('radio', { name: /^Assa$/ }).click(); // exato: o catálogo do Bloco A traz também "Assar"
+  ok(await p.getByRole('radio', { name: /^FORNO TURBO/ }).count() === 1, 'forno turbo aparece para o processo Assa');
+  ok(await p.getByRole('radio', { name: /^FORNO VELHO/ }).count() === 0, 'forno sem ciclo (pendente) não aparece como opção (RI05)');
   ok(await p.getByText(/Pendentes no Patrimônio.*FORNO VELHO/).isVisible(), 'o pendente é explicado, com o que falta');
-  await p.getByText('FORNO TURBO', { exact: true }).click();
+  await p.getByRole('radio', { name: /^FORNO TURBO/ }).click();
   await p.getByText('ASSADEIRA 70X60 · 8 por ciclo').click();
-  await p.getByLabel('Quanto cabe em 1 ASSADEIRA 70X60 (un)').fill('30');
+  await campo('Quanto cabe em 1 ASSADEIRA 70X60 (un)').fill('30');
   await p.getByText('ASSADEIRA 70X30 · 16 por ciclo').click();
-  await p.getByLabel('Quanto cabe em 1 ASSADEIRA 70X30 (un)').fill('15');
-  await semRolagemLateral('etapa B');
-
-  // Ainda na mesma tela: mínimo pelas opções do E1.13; máximo com os ciclos em tempo real (sem arredondar).
-  ok(await p.getByText('1 ASSADEIRA 70X60 = 30 un').isVisible() && await p.getByText('1 ASSADEIRA 70X30 = 15 un').isVisible(), 'opções de mínimo geradas pelos utensílios');
-  await p.getByText('1 ASSADEIRA 70X60 = 30 un').click();
-  await p.getByLabel('Qual é o pedido máximo? (un)').fill('45');
+  await campo('Quanto cabe em 1 ASSADEIRA 70X30 (un)').fill('15');
+  ok(await p.getByRole('radio', { name: '1 ASSADEIRA 70X60 = 30 un' }).count() === 1, 'E1.20: opções de mínimo geradas pelos utensílios');
+  await p.getByRole('radio', { name: '1 ASSADEIRA 70X60 = 30 un' }).click();
+  await campo('Qual é o pedido máximo? (un)').fill('45');
   ok(await p.getByText(/múltiplos de 30/).first().isVisible(), 'máximo fora dos múltiplos: aviso na hora');
-  await p.getByLabel('Qual é o pedido máximo? (un)').fill('360');
+  await campo('Qual é o pedido máximo? (un)').fill('360');
   ok(await p.getByText('Isso equivale a 1,5 ciclos.', { exact: false }).first().isVisible(), 'E1.23: "Isso equivale a 1,5 ciclos", sem arredondar');
-  await semRolagemLateral('etapa C');
-  await p.getByRole('button', { name: 'Avançar' }).click();
-
-  // D: modelo de pedido (o estoque de horário já pode ser escolhido: cadastro em MER - Estoques de Horário) e o modo do estoque.
-  await p.getByText('Etapa 1 de 6 · Estoque e pedido').waitFor();
-  ok(await p.locator('.cartao', { hasText: 'Estoque por horário' }).count() === 1 && await p.locator('.cartao-desabilitado', { hasText: 'Estoque por horário' }).count() === 0, 'estoque por horário disponível (cadastro dos estoques de horário pronto)');
-  // Horário criado ali mesmo, com o +, já marcado para o produto (call de 04/12).
-  await p.getByText('Estoque por horário', { exact: true }).click();
+  // B4: modelo de pedido, com o + do estoque de horário e o pede ao estoque.
+  await p.getByRole('radio', { name: /^Estoque por horário/ }).click();
   await p.getByRole('button', { name: '+ Novo horário' }).click();
-  await p.getByLabel('Nome do estoque').fill('Pães teste');
-  await p.getByLabel('Atende das').fill('0600');
-  await p.getByLabel('Até as').fill('0900');
+  await campo('Nome do estoque').fill('Pães teste');
+  await campo('Atende das').fill('0600');
+  await campo('Até as').fill('0900');
   await p.getByRole('button', { name: 'Criar horário' }).click();
   await p.getByText(/Pães teste · 06:00–09:00/).waitFor({ timeout: 15000 });
   ok(await p.getByRole('checkbox', { name: /Pães teste/ }).isChecked(), 'o + cria o horário e já marca para o produto');
-  await p.getByText('Pede ao estoque', { exact: true }).click();
-  await p.getByText('Semiautomático', { exact: true }).click();
-  await p.getByLabel('Estoque mínimo (un)').fill('60');
-  await p.getByLabel('Estoque máximo (un)').fill('300');
-  // P-76: de quanto em quanto a loja pede ao estoque (o estoque pede à produção pelo mínimo da Ficha).
-  ok((await p.getByText(/O estoque pede à produção pelo pedido mínimo acima \(30 un\)/).count()) === 1, 'P-76: a Ficha explica as duas regras de pedido');
-  await p.getByLabel('De quanto em quanto a loja pede ao estoque? (un)').fill('6');
-  await semRolagemLateral('etapa D');
-  await p.getByRole('button', { name: 'Salvar' }).click();
-  await p.getByText(/Etapa 1 salva/).waitFor();
-  ok(true, 'Etapa 1 salva');
+  await p.getByRole('radio', { name: /^Pede ao estoque/ }).click();
+  await p.getByRole('radio', { name: /^Semiautomático/ }).click();
+  await campo('Estoque mínimo (un)').fill('60');
+  await campo('Estoque máximo (un)').fill('300');
+  ok((await p.getByText(/O estoque pede à produção pelo pedido mínimo acima \(30 un\)/).count()) === 1, 'P-76: as duas regras de pedido explicadas');
+  await campo('De quanto em quanto a loja pede ao estoque? (un)').fill('6');
+  // B6: prazo para completar a ficha (só avisa).
+  await campo('Prazo para completar a ficha (opcional)').fill('2026-12-31');
+  ok(await p.getByText('Completar a ficha até 31/12/26.').isVisible(), 'B6: o prazo aparece como aviso');
+  await semRolagemLateral('etapa Como se pede');
 
-  const lista = await p.evaluate(async () => (await fetch('/api/fichas', { credentials: 'same-origin' })).json());
+  // Até a revisão, que mostra o Como se pede; salva o produto com tudo junto.
+  await passo('Revisão dos dados');
+  ok(await p.getByRole('region', { name: 'Como se pede' }).count() === 1, 'a revisão mostra o Como se pede');
+  await semRolagemLateral('revisão do fabricado');
+  await salvarProduto();
+  ok(/Produto salvo com o código/.test(await p.locator('.aviso-ok').textContent()), 'B1: o fabricado foi salvo pelo cadastro');
+
+  const lista = await api_('/fichas');
   const item = lista.data[0];
-  ok(lista.data.length === 1 && item.nome === 'PÃO DE SAL' && item.temEtapa1 && item.situacaoFicha === 'pendente', 'servidor: PÃO DE SAL com a Etapa 1 e a ficha pendente');
-  const gravada = await p.evaluate(async (id) => (await fetch('/api/fichas/item/' + id, { credentials: 'same-origin' })).json(), item.id);
-  ok(gravada.data.ficha.pedidoLoja === 6 && gravada.data.ficha.modoEstoque === 'semiautomatico', 'P-76: a loja pede ao estoque de 6 em 6 (gravado), semiautomático');
-  const produto = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
-  ok(produto.data.descricao === 'PÃO DE SAL UN', 'sem o peso da unidade, a descrição fica com a medida do pedido (UN), como antes: ' + produto.data.descricao);
-  ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60, 'produto nasceu fabricado no grupo PROD FINAL, com o estoque mínimo no produto (fonte única)');
-  const continuar = p.getByRole('link', { name: 'Continuar: Etapa 2 (Dados da loja)' });
-  // Abre o cadastro direto na Loja (etapa 2) e volta para as fichas (levando junto a volta ao site, se veio do site).
-  ok(String(await continuar.getAttribute('href')).startsWith('/novo/produtos/' + item.id + '?ficha=1&etapa=2&volta=' + encodeURIComponent('/novo/produtos?mostrar=fabricados')), 'botão leva às Etapas 2 a 4 no cadastro do produto (tela nova, na Loja), voltando para a lista dos fabricados');
+  ok(lista.data.length === 1 && item.nome === 'PÃO DE SAL' && item.temComoSePede && item.situacaoFicha === 'pendente' && item.prazoFicha === '2026-12-31', 'servidor: PÃO DE SAL com o Como se pede, a ficha pendente e o prazo');
+  const gravada = await api_('/fichas/item/' + item.id);
+  ok(gravada.data.comoSePede.pedidoLoja === 6 && gravada.data.comoSePede.modoEstoque === 'semiautomatico' && gravada.data.comoSePede.maximo === 360, 'B3/B4: o Como se pede gravado junto (de 6 em 6, semiautomático, máximo 360)');
+  const produto = await api_('/produtos/item/' + item.id);
+  ok(produto.data.descricao === 'PÃO DE SAL UN', 'sem o peso da unidade, a descrição fica com UN: ' + produto.data.descricao);
+  ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60 && produto.data.dados.unidade === 'UN' && produto.data.liberadoCompra === false,
+    'nasceu fabricado no grupo PROD FINAL, sem compra, com o estoque mínimo no produto (fonte única) e a unidade do pedido');
+  ok(await p.getByRole('link', { name: 'Ver a Ficha' }).count() === 1, 'o cadastro do fabricado leva à Ficha (só leitura)');
 
-  /* ---------- 2) Abrir de novo: tudo volta preenchido ---------- */
-  await p.getByRole('button', { name: 'Voltar à lista' }).click();
-  await p.getByRole('heading', { name: 'MER - Produtos' }).waitFor();
+  /* ---------- 2) A Ficha só mostra (B2/B3/B4/B5/B6) ---------- */
+  await p.getByRole('link', { name: 'Ver a Ficha' }).click();
+  await p.getByRole('heading', { name: 'Ficha do Produto' }).waitFor({ timeout: 30000 });
+  await p.getByText(/PÃO DE SAL · código/).waitFor({ timeout: 30000 });
+  ok(await p.getByText(/Ficha pendente\..*pedido manual à produção segue/).isVisible(), 'B5/B7: a Ficha diz a situação e que o pedido manual segue');
+  ok(await p.getByText('Completar a ficha até 31/12/26.', { exact: false }).isVisible(), 'B6: a Ficha mostra o prazo');
+  ok(await p.getByText('FORNO TURBO', { exact: false }).count() >= 1 && await p.getByText('30 un, em múltiplos').isVisible(), 'a Ficha mostra o Como se pede herdado do cadastro');
+  ok(await p.locator('.tela-conteudo input, .tela-conteudo select, .tela-conteudo textarea').count() === 0, 'a Ficha não tem campo para editar (um caminho só)');
+  ok(await p.getByRole('link', { name: 'Editar no cadastro do produto' }).count() === 1, 'a Ficha leva ao cadastro para editar');
+  await semRolagemLateral('Ficha só leitura');
+
+  /* ---------- 3) A lista e a edição pelo cadastro ---------- */
+  await p.goto(api.url + '/novo/produtos?mostrar=fabricados');
   await p.getByText(/Ficha pendente/).first().waitFor({ timeout: 15000 });
-  ok(await p.getByText('PÃO DE SAL', { exact: true }).first().isVisible(), 'a lista dos fabricados mostra o produto e a situação da Ficha');
+  ok(await p.getByText(/Ficha pendente · Completar a ficha até 31\/12\/26/).count() >= 1, 'a lista mostra a situação e o prazo da ficha');
+  ok(await p.getByRole('link', { name: 'Ver a Ficha de PÃO DE SAL' }).count() === 1 && await p.getByRole('button', { name: 'Inativar PÃO DE SAL' }).count() === 1, 'o fabricado tem o botão Ficha e se inativa pela lista, como os outros');
+  ok(await p.getByText('Fabricado: não é comprado').count() >= 1, 'o fabricado não é cobrado como compra');
   await semRolagemLateral('lista dos fabricados');
-  ok(await p.getByRole('link', { name: 'Etapas 2 a 4' }).count() === 1, 'o fabricado com a Etapa 1 tem o atalho das Etapas 2 a 4');
-  ok(await p.getByText('Fabricado: não é comprado').count() >= 1 && await p.getByText(/Pendente: fornecedor/).count() === 0, 'o fabricado não é cobrado como compra (fornecedor, embalagem)');
-  await p.getByRole('link', { name: 'Editar a Ficha de PÃO DE SAL' }).click();
-  await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
-  ok(await p.getByLabel('Qual o nome do produto?').inputValue() === 'PÃO DE SAL', 'ao abrir, o nome volta');
-  ok(await p.getByLabel('Qual é o pedido máximo? (un)').inputValue() === '360', 'ao abrir, o máximo volta');
-  await p.getByLabel('Qual é o pedido máximo? (un)').fill('600');
-  ok(await p.getByText('Qual é o equipamento principal?').isVisible(), 'P-76: o equipamento escolhido é o principal');
-  // P-76: o peso da unidade é a gramatura do cadastro (entra na descrição e no nome final).
-  await p.getByLabel('Cada unidade pesa quanto? (opcional)').fill('50');
-  await p.getByLabel('Em quê? (peso da unidade)').selectOption('G');
-  await p.getByRole('button', { name: 'Avançar' }).click();
-  ok(await p.getByText('Qual setor responde pelo pedido?').isVisible(), 'P-76: o setor que responde pelo pedido, na etapa do estoque');
-  await p.getByRole('button', { name: 'Salvar' }).click();
-  await p.getByText(/Etapa 1 salva/).waitFor();
-  const depois = await p.evaluate(async (id) => (await fetch('/api/fichas/item/' + id, { credentials: 'same-origin' })).json(), item.id);
-  ok(depois.data.ficha.maximo === 600 && depois.data.versaoRegra === 2, 'edição gravada (versão 2 da regra)');
-  const comPeso = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);
-  ok(comPeso.data.descricao === 'PÃO DE SAL 50 G' && comPeso.data.dados.nomeExibicao.endsWith('50 G'), 'o peso da Ficha entra na descrição e no nome final: ' + comPeso.data.descricao);
-
-  /* ---------- 3) O cadastro do produto (tela nova) abre pelo link, para as Etapas 2 a 4 ---------- */
-  await continuar.click();
-  await p.waitForURL(/\/novo\/produtos\//, { timeout: 30000 });
+  await p.getByRole('link', { name: 'Editar PÃO DE SAL' }).click();
   await p.locator('.tela-conteudo .etapas').waitFor({ timeout: 30000 });
-  // Modo Ficha: só as Etapas 2 a 4 da Ficha, na ordem dela (documento do Rodrigo, seções 2 e 8.2).
-  ok((await p.locator('.etapas .etapa-botao').count()) === 3 && /Dados da loja/.test(await p.locator('.etapas [aria-current="step"]').textContent()), 'a Ficha continua na Etapa 2 (Dados da loja), com só as Etapas 2, 3 e 4');
-  ok(await p.getByRole('heading', { name: 'Ficha do Produto' }).count() === 1 && !(await p.getByText('Como se compra').count()), 'título da Ficha e nada do cadastro de compra');
-
-  /* ---------- 4) Etapa 2: código interno, grupo, local de venda e preço; Etapa 3: promoção ---------- */
-  ok(await p.getByLabel('Código interno').inputValue() === item.codigoInterno && await p.getByText('Grupo de mercadorias *').count() === 1, 'Etapa 2 mostra o código interno e o grupo (E2.01 e E2.02)');
-  ok(!(await p.getByLabel('Estoque mín.', { exact: true }).count()) && !(await p.getByLabel('Custo').count()), 'Etapa 2 só com as 4 perguntas do documento: sem estoque, custo e margem');
-  await p.locator('.etapas .etapa-botao').nth(1).click();
-  ok(await p.getByRole('button', { name: '+ Adicionar promoção' }).isVisible(), 'Etapa 3: promoção liberada para o fabricado final');
-  await p.locator('.etapas .etapa-botao').nth(0).click();
-  // E2.04: sem preço de venda maior que zero a Ficha não segue.
+  ok(await campo('Nome do produto *').inputValue() === 'PÃO DE SAL', 'B2: o nome do fabricado se edita no cadastro');
+  await campo('Cada unidade pesa quanto? (opcional)').fill('50');
+  await campo('Em quê? *').selectOption('G');
+  await passo('Como se pede');
+  ok(await campo('Qual é o pedido máximo? (un)').inputValue() === '360', 'ao abrir, o Como se pede volta preenchido');
+  await campo('Qual é o pedido máximo? (un)').fill('600');
+  ok(await p.getByText('Qual setor responde pelo pedido?').isVisible(), 'P-76: o setor que responde pelo pedido, no modelo de pedido');
+  // Pergunta incompleta trava e leva à etapa do erro.
+  await campo('Qual é o pedido máximo? (un)').fill('610');
+  await passo('Cadastro da loja');
   await p.getByRole('button', { name: 'Salvar', exact: true }).click();
-  ok(await p.getByText('Informe o preço de venda (maior que zero).').count() >= 1, 'sem preço, a Etapa 2 avisa e não salva');
-  await p.getByLabel('Preço de venda').fill('1,50');
+  await p.locator('.aviso-erro').first().waitFor({ timeout: 10000 });
+  ok(await p.locator('.etapas [aria-current="step"]').textContent().then((t) => /Como se pede/.test(t)), 'erro no Como se pede leva à etapa dele');
+  await campo('Qual é o pedido máximo? (un)').fill('600');
+  await passo('Cadastro da loja');
+  await p.getByRole('switch', { name: 'Calcular venda automático' }).click();
+  await campo('V. Venda pontual').fill('1,50');
   await p.getByLabel('Adicionar local de venda').selectOption({ label: 'VASCA DE PÃO' });
   ok(/Primário/.test(await p.locator('.locais-venda-item').first().textContent()), 'balcão do Patrimônio entra como local primário');
-  await p.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await p.locator('.aviso-ok, .aviso-erro').first().waitFor({ timeout: 30000 });
-  ok(!(await p.locator('.aviso-erro').count()), 'salvou o fabricado: ' + (await p.locator('.aviso-erro').count() ? await p.locator('.aviso-erro').textContent() : ''));
-  const comLocal = await p.evaluate(async (id) => (await fetch('/api/produtos/item/' + id, { credentials: 'same-origin' })).json(), item.id);  ok(JSON.stringify(comLocal.data.locaisVendaIds) === '["bem-vasca"]' && comLocal.data.nome === 'PÃO DE SAL', 'salvo pelo cadastro: local de venda gravado e o nome da Ficha intacto');
+  ok(await campo('Estoque mín.').getAttribute('readonly') !== null, 'B4: o estoque mín./máx. do fabricado só se lê na loja (vem do Como se pede)');
+  await salvarProduto();
+  const depois = await api_('/fichas/item/' + item.id);
+  ok(depois.data.comoSePede.maximo === 600 && depois.data.versaoRegra === 2, 'edição gravada (versão 2 da regra)');
+  const comPeso = await api_('/produtos/item/' + item.id);
+  ok(comPeso.data.descricao === 'PÃO DE SAL 50 G' && comPeso.data.dados.nomeExibicao.endsWith('50 G'), 'o peso entra na descrição e no nome final: ' + comPeso.data.descricao);
+  ok(JSON.stringify(comPeso.data.locaisVendaIds) === '["bem-vasca"]' && comPeso.data.precoVenda === '1.50', 'local de venda e preço gravados pelo mesmo cadastro');
 
-  /* ---------- 5) Bug de 04/12/2026: a foto que o produto já tinha (endereço do app de produtos) travava o Avançar, calado ---------- */
-  const fichaAtual = (await p.evaluate(async (id) => (await fetch('/api/fichas/item/' + id, { credentials: 'same-origin' })).json(), item.id)).data;
-  const gravouFoto = await p.evaluate(async ({ id, corpo }) => (await fetch('/api/fichas/item/' + id, {
-    method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo),
-  })).status, { id: item.id, corpo: { ficha: { ...fichaAtual.ficha, foto: api.url + '/cicluz-simbolo.png' }, versaoProduto: fichaAtual.produto.versao, versaoRegra: fichaAtual.versaoRegra } });
-  ok(gravouFoto === 200, 'servidor aceita a foto por endereço web, como a do app de produtos (status ' + gravouFoto + ')');
-  await p.goto(api.url + '/novo/fichas/' + item.id);
-  await p.getByText('Etapa 1 de 6 · Produto e como se pede').waitFor();
-  ok(await p.locator('img.foto-previa').getAttribute('src') === api.url + '/cicluz-simbolo.png', 'a Ficha mostra a foto que veio do produto');
-  await p.getByRole('button', { name: 'Avançar' }).click();
-  await p.getByText('Etapa 1 de 6 · Estoque e pedido').waitFor({ timeout: 5000 });
-  ok(true, 'com a foto do app, o Avançar leva ao estoque');
-  await p.getByRole('button', { name: 'Voltar', exact: true }).click();
-  await p.getByLabel('Qual o nome do produto?').fill('');
-  await p.getByRole('button', { name: 'Avançar' }).click();
-  ok(await p.getByRole('alert').filter({ hasText: 'Para seguir, corrija o que está marcado nesta etapa.' }).count() === 1
-    && await p.getByText('Informe o nome do produto', { exact: true }).isVisible(), 'Avançar barrado avisa no topo e o campo diz o que falta');
+  /* ---------- 4) A Ficha abre escolhendo um fabricado já cadastrado ---------- */
+  await p.goto(api.url + '/novo/fichas/nova');
+  await p.getByText('Qual produto fabricado?').waitFor({ timeout: 30000 });
+  ok(await p.getByRole('link', { name: 'cadastrar em MER - Produtos' }).getAttribute('href').then((h) => h.startsWith('/novo/produtos/novo?origem=fabricacao')), 'produto novo: a Ficha manda para o cadastro de produtos');
+  await campo('Buscar o produto (nome ou código)').fill('pão');
+  await semRolagemLateral('escolher o fabricado');
+  await p.getByRole('button', { name: 'Abrir a Ficha de PÃO DE SAL' }).click();
+  await p.getByText(/PÃO DE SAL · código/).waitFor({ timeout: 15000 });
+  ok(true, 'escolher o fabricado abre a Ficha dele');
+
+  /* ---------- 5) O fabricado novo também pode nascer sem o Como se pede (B1) ---------- */
+  await p.goto(api.url + '/novo/produtos/novo?origem=fabricacao');
+  await p.getByRole('heading', { name: 'Novo produto de fabricação própria' }).waitFor({ timeout: 30000 });
+  await campo('Nome do produto *').fill('Massa de pão');
+  await p.getByRole('radio', { name: /^Produto base/ }).click();
+  await campo('Em quê? *').selectOption('KG');
+  await passo('Revisão dos dados');
+  await salvarProduto();
+  const fichas = (await api_('/fichas')).data;
+  const massa = fichas.find((f) => f.nome === 'MASSA DE PÃO');
+  ok(massa && massa.papel === 'base' && !massa.temComoSePede, 'B1: o base nasce sem o Como se pede (fica para depois)');
+  const prodMassa = await api_('/produtos/item/' + massa.id);
+  ok(prodMassa.data.grupoId === 'g11' && prodMassa.data.dados.unidade === 'KG' && prodMassa.data.insumo === true, 'base no grupo PROD BASE, unidade KG, insumo');
 
   ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
-  console.log(`\n${verificacoes} verificações da Ficha do Produto passaram.`);
+  console.log(`\n${verificacoes} verificações da Ficha do Produto (Bloco B) passaram.`);
 } finally {
   await navegador.close();
   api.parar();

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { empresas } from "./cadastro.ts";
 
 // Produtos da empresa (plano docs/PRODUTOS_NO_SERVIDOR_PLANO.md, SQL aprovado pelo Zé em 09/11/2026).
@@ -43,6 +43,9 @@ export const produtos = pgTable(
     origem: text("origem").notNull().default("comprado"),
     papelProducao: text("papel_producao"),
     situacaoFicha: text("situacao_ficha"),
+    // Ficha do Produto, Bloco B (migration 0066, SQL aprovado pelo Zé em 10/12/2026): B5 a situação ganha "basica" (quando vale é a
+    // pergunta 5 do Rodrigo: até lá nenhum produto fica básica) e B6 o prazo para completar a ficha, só no fabricado. Vencer o prazo só avisa.
+    prazoFicha: date("prazo_ficha"),
     // Ponto de vínculo do responsável (P-72 resposta 9): setor e cargo do módulo Gestão de Pessoas, ainda a criar.
     setorResponsavelId: text("setor_responsavel_id"),
     cargoResponsavelId: text("cargo_responsavel_id"),
@@ -58,8 +61,9 @@ export const produtos = pgTable(
     check("produtos_origem_check", sql`${t.origem} in ('comprado', 'fabricado')`),
     check(
       "produtos_papel_check",
-      sql`(${t.origem} = 'comprado' and ${t.papelProducao} is null and ${t.situacaoFicha} is null) or (${t.origem} = 'fabricado' and ${t.papelProducao} in ('final', 'base') and ${t.situacaoFicha} in ('pendente', 'completa'))`
+      sql`(${t.origem} = 'comprado' and ${t.papelProducao} is null and ${t.situacaoFicha} is null) or (${t.origem} = 'fabricado' and ${t.papelProducao} in ('final', 'base') and ${t.situacaoFicha} in ('pendente', 'basica', 'completa'))`
     ),
+    check("produtos_prazo_ficha_check", sql`${t.prazoFicha} is null or ${t.origem} = 'fabricado'`),
     index("produtos_origem_idx").on(t.empresaId, t.origem, t.papelProducao),
     check("produtos_tipo_check", sql`${t.tipo} in ('revenda', 'transformacao')`),
     check("produtos_status_check", sql`${t.status} in ('ativo', 'inativo')`),

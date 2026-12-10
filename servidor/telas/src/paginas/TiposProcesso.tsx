@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
 import { Tela } from "../moldura/Tela";
 
-// Tipos de processo: "como fica pronto" (assa, frita, cozinha, refoga, modela...), lista da empresa usada pelo Patrimônio
-// (PT.01: quais processos o equipamento faz) e pela Ficha do Produto (E1.10). Não confundir com as 9 ETAPAS fixas da
-// ficha técnica (receber, pré-pesar, misturar...). Processo em uso não se apaga: inativa (RI03).
+// Catálogo de processos (pré-pesar, misturar, assar, embalar...): a lista única da empresa (Ficha do Produto — Estrutura e Processos,
+// A1, 10/12/2026), com a carga inicial dos 19 do PDF. Usada pelo Patrimônio (PT.01: quais processos o equipamento faz), pela Ficha do
+// Produto (E1.10) e pelas etapas da Ficha Técnica (as 9 etapas fixas de antes saíram). Processo em uso não se apaga: inativa (RI03).
 type Estado =
   { situacao: "carregando" } | { situacao: "pronta"; tipos: TipoProcesso[] } | { situacao: "erro"; mensagem: string };
 
@@ -80,12 +80,19 @@ export function TiposProcesso() {
   }
 
   function alternar(tipo: TipoProcesso) {
-    // RI03: inativar o que uma Ficha usa avisa antes (as fichas terão de ser revistas) e pede o segundo clique.
-    if (tipo.ativo && tipo.fichas > 0 && confirmando !== tipo.id) {
+    // RI03: inativar o que uma ficha usa (Ficha do Produto ou Ficha Técnica) avisa antes e pede o segundo clique.
+    const tecnicas = tipo.fichasTecnicas ?? 0;
+    if (tipo.ativo && tipo.fichas + tecnicas > 0 && confirmando !== tipo.id) {
+      const onde = [
+        tipo.fichas ? (tipo.fichas === 1 ? "1 Ficha do Produto" : `${tipo.fichas} Fichas do Produto`) : "",
+        tecnicas ? (tecnicas === 1 ? "1 Ficha Técnica" : `${tecnicas} Fichas Técnicas`) : "",
+      ]
+        .filter(Boolean)
+        .join(" e ");
       setConfirmando(tipo.id);
       setAviso({
         tipo: "erro",
-        texto: `${tipo.nome} está em ${tipo.fichas === 1 ? "1 Ficha do Produto" : `${tipo.fichas} Fichas do Produto`}. Inativado, elas terão de escolher outro processo ao serem editadas. Clique em Inativar de novo para confirmar.`,
+        texto: `${tipo.nome} está em ${onde}. Inativado, ele continua nelas, mas sai das escolhas: ao editar, escolha outro processo. Clique em Inativar de novo para confirmar.`,
       });
       return;
     }
@@ -98,10 +105,10 @@ export function TiposProcesso() {
   }
 
   return (
-    <Tela origem="retiradas" titulo="Tipos de processo" subtitulo="Como o produto fica pronto: assa, frita, cozinha…">
+    <Tela origem="retiradas" titulo="Tipos de processo" subtitulo="Catálogo de processos: pré-pesar, misturar, assar…">
       <p className="texto-suave">
-        Cada equipamento do Patrimônio diz quais destes processos faz. A Ficha do Produto usa a mesma lista para
-        perguntar como o produto fica pronto. Processo em uso não se apaga: inative-o.
+        Uma lista só para a empresa toda: cada equipamento do Patrimônio diz quais destes processos faz, e as fichas
+        escolhem daqui o processo de cada etapa. Processo em uso não se apaga: inative-o.
       </p>
 
       <div className="campo-linha">
@@ -111,7 +118,7 @@ export function TiposProcesso() {
             value={novoNome}
             onChange={(e) => setNovoNome(e.target.value)}
             maxLength={60}
-            placeholder="Ex.: Assa"
+            placeholder="Ex.: Glaciar"
             autoComplete="off"
           />
         </label>
@@ -160,7 +167,10 @@ export function TiposProcesso() {
                   <small>
                     {t.ativo ? "Ativo" : "Inativo"} ·{" "}
                     {t.usos === 0 ? "nenhum equipamento" : t.usos === 1 ? "1 equipamento" : `${t.usos} equipamentos`}
-                    {t.fichas ? ` · ${t.fichas === 1 ? "1 ficha" : `${t.fichas} fichas`}` : ""}
+                    {t.fichas ? ` · ${t.fichas === 1 ? "1 ficha do produto" : `${t.fichas} fichas do produto`}` : ""}
+                    {t.fichasTecnicas
+                      ? ` · ${t.fichasTecnicas === 1 ? "1 ficha técnica" : `${t.fichasTecnicas} fichas técnicas`}`
+                      : ""}
                   </small>
                 </div>
               )}
