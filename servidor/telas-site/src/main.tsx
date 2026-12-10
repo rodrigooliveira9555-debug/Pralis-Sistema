@@ -4,6 +4,7 @@ import { DESLIGAMENTO } from "./telas/desligamento/index.ts";
 import { montarPeriodo } from "./telas/periodo/index.tsx";
 import { montarColaboradores } from "./telas/colaboradores/index.tsx";
 import { montarLotacao } from "./telas/lotacao/index.tsx";
+import { montarMapaLoja } from "./telas/mapa/index.tsx";
 import { montarExames } from "./telas/exames/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
@@ -28,6 +29,8 @@ montarChecklist(DESLIGAMENTO, "Lançamentos Colaboradores", "showDismissal");
 montarColaboradores();
 // O Quadro de Lotação cria a tela na primeira abertura (moldura de dist/compras/ui.js, que carrega depois).
 montarLotacao();
+// DES - Mapa da Loja (bloco 11, PROVISÓRIO: presença simulada até o ponto): tela nova, ao lado do Quadro de Lotação.
+montarMapaLoja();
 // DES - PGR / Riscos (bloco 13, tela nova): também na moldura de dist/compras/ui.js, criada na primeira abertura.
 montarPgr();
 // DES - Capacitação / Desenvolvimento (bloco 15.1): tela nova, no lugar do cartão vazio.

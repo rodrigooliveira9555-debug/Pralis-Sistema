@@ -1,0 +1,194 @@
+// DES - Mapa da Loja (DP bloco 11, PROVISÓRIO) no site, no navegador. A API é FINGIDA aqui, com o contrato de GET /api/dp/mapa-loja
+// (servidor/tests/integracao/dp-mapa-loja.test.ts). Confere: o cartão de DES › Relatórios abre a tela no site, o selo de dados
+// simulados, os vagos hoje com o motivo, a janela do posto com as reservas e o link wa.me, a padaria de exemplo, sem acesso,
+// as larguras 390/768/1024/1280/1440 e o tema escuro. Dados fictícios.
+// Uso: node tests/mapa-loja-telas.mjs [pasta-dos-prints]
+import { abrirNavegador } from './navegador.mjs';
+import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
+
+const PRINTS = process.argv[2] || '';
+const L = (id, paiId, nivel, ordem, nome) => ({ id, paiId, nivel, ordem, nome, sigla: null, cor: null });
+const P = (id, localId, cargoNome, vagasPrevistas, hoje) => ({ id, localId, cargoId: 'ref:' + id, cargoNome, horarioId: null, horarioNome: 'Manhã', contratacao: 'clt', pagamento: 'mensalista', vagasPrevistas, hoje });
+const MANHA = { entrada: '06:00', saida: '14:00' };
+const pessoa = (id, nome, postoId, marca, batida = null) => ({ id, nome, postoId, marca, batida });
+const REAL = {
+  hoje: '2026-12-10',
+  agora: '09:40',
+  fonte: 'simulada',
+  exemplo: false,
+  toleranciaMin: 5,
+  lugares: [L('a1', null, 1, 0, 'Loja'), L('s2', 'a1', 2, 1, 'Caixa'), L('s1', 'a1', 2, 0, 'Padaria')],
+  postos: [P('pad', 's1', 'Padeiro', 3, MANHA), P('cx', 's2', 'Operador de Caixa', 1, MANHA), P('fds', 's2', 'Caixa de Fim de Semana', 1, null), P('conf', 's1', 'Confeiteiro', 1, MANHA), P('cz', 's1', 'Cozinheiro', 1, MANHA)],
+  pessoas: [
+    pessoa('1', 'Ana Fictícia', 'pad', 'presente', '05:58'),
+    pessoa('2', 'Bia Fictícia', 'pad', 'sem-entrada'),
+    pessoa('3', 'Caio Fictício', 'cx', 'avisou'),
+    pessoa('4', 'Dora Fictícia', 'fds', 'folga'),
+    pessoa('5', 'Enzo Fictício', 'conf', 'atrasado', '06:22'),
+    pessoa('6', 'Gil Fictício', 'cz', 'sem-entrada'),
+  ],
+  reservas: [
+    { id: 'r2', nome: 'Gabi Reserva', situacao: 'candidato', turno: 'Tarde', whatsapp: null },
+    { id: 'r1', nome: 'Fábio Reserva', situacao: 'candidato', turno: 'Manhã', whatsapp: '32999990001' },
+  ],
+};
+const EXEMPLO = {
+  ...REAL,
+  exemplo: true,
+  lugares: [L('ex-producao', null, 1, 0, 'Produção'), L('ex-padaria', 'ex-producao', 2, 0, 'Padaria'), L('ex-caixa', null, 1, 2, 'Caixa'), L('ex-pdv1', 'ex-caixa', 2, 0, 'PDV 1')],
+  postos: [P('ex-p1', 'ex-padaria', 'Padeiro', 1, MANHA), P('ex-p2', 'ex-pdv1', 'Operador de Caixa', 1, MANHA)],
+  pessoas: [pessoa('ex-1', 'Antônio S.', 'ex-p1', 'presente', '05:55'), pessoa('ex-2', 'Natália G.', 'ex-p2', 'presente', '05:59')],
+  reservas: [],
+};
+let modo = 'real'; // 'real' | 'exemplo' | 'sem-acesso'
+
+let falhas = 0;
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'ok  ' : 'FALHOU'} ${msg}`);
+  if (!cond) falhas++;
+};
+
+const navegador = await abrirNavegador();
+const site = await iniciar();
+const erros = [];
+try {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
+  const s = await ctx.newPage();
+  s.on('pageerror', (e) => erros.push(e.message));
+  await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
+  await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  const json = (r, status, corpo) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+  await s.route('**/api/dp/mapa-loja', (r) => {
+    if (modo === 'sem-acesso') return json(r, 403, { title: 'Sem permissão', status: 403, code: 'DP_MAPA_SEM_ACESSO' });
+    if (modo === 'erro') return json(r, 500, { title: 'Erro interno', status: 500, code: 'ERRO' });
+    if (modo === 'vazio') return json(r, 200, { ok: true, data: { ...REAL, lugares: [], postos: [], pessoas: [] } });
+    return json(r, 200, { ok: true, data: modo === 'exemplo' ? EXEMPLO : REAL });
+  });
+  await s.goto(site.url, { waitUntil: 'load' });
+  await s.waitForFunction(() => typeof menuBack === 'function' && window.showMapaLoja && window.CicluzComprasUI);
+
+  // O cartão em DES › Relatórios, logo depois do Quadro de Lotação, abre a tela no site.
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); menuBack(2, 'Relatórios')(); });
+  const cartoes = await s.locator('#sector-content .section-card b').allTextContents();
+  ok(cartoes.indexOf('DES - Mapa da Loja') === cartoes.indexOf('DES - Quadro de Lotação') + 1, 'cartão logo depois do Quadro de Lotação');
+  const cartao = s.locator('#sector-content .section-card', { hasText: 'DES - Mapa da Loja' });
+  ok((await cartao.locator('svg path').count()) === 2, 'cartão com o ícone próprio');
+  await cartao.click();
+  const tela = s.locator('#mapa-loja');
+  await tela.getByText('Loja › Padaria').first().waitFor();
+  ok(!s.url().includes('/novo/'), 'continua no site');
+  ok((await tela.locator('.head h2').innerText()) === 'DES - Mapa da Loja' && /Relatórios/.test(await tela.locator('.head p').innerText()), 'título e caminho no cabeçalho');
+  ok(await tela.getByText('Dados simulados').isVisible(), 'selo de dados simulados à vista');
+  ok((await tela.getByText('Padaria de exemplo').count()) === 0, 'estrutura real: sem o selo de exemplo');
+
+  // Vagos hoje, em destaque e com o motivo para o gerente.
+  const vagos = tela.locator('.compras-lista[aria-label="Vagos hoje"]');
+  const textoVagos = await vagos.innerText();
+  ok((await vagos.locator('.compras-linha').count()) === 3, 'três postos vagos hoje');
+  ok(/Bia Fictícia sem entrada \(simulado\) · 1 vaga sem ninguém no posto/.test(textoVagos) && /Caio Fictício avisou que não vem/.test(textoVagos), 'motivo: sem entrada (simulado) / avisou que não vem / vaga sem ninguém');
+  const titulos = await tela.locator('.compras-secao .compras-secao-cab h3').allTextContents();
+  ok(titulos.join('|') === 'Vagos hoje|Hoje, 10/12 às 09:40|Loja › Padaria|Loja › Caixa', 'seções na ordem: ' + titulos.join('|'));
+  const resumo = (await tela.locator('.compras-lista[aria-label="Hoje, 10/12 às 09:40"]').innerText()).replace(/\s+/g, ' ');
+  ok(/Vagas previstas hoje ?6 Presentes ?2 Atrasados ?1 Faltando ?3 Postos vagos ?3/.test(resumo), 'resumo: ' + resumo);
+  const padaria = tela.locator('.compras-lista[aria-label="Loja › Padaria"]');
+  ok(/Atrasado: Enzo Fictício 06:22/.test(await padaria.innerText()), 'atrasado com a hora da batida');
+  ok(/1 de 3 presentes/.test(await padaria.locator('.compras-linha', { hasText: 'Padeiro' }).innerText()), 'padeiro: 1 de 3 presentes');
+  ok(await tela.locator('.compras-lista[aria-label="Loja › Caixa"]').getByText('Folga hoje').isVisible(), 'posto que não trabalha hoje: folga');
+
+  // Janela do posto vago: quem deveria estar e as reservas, quem combina com o turno primeiro, com o link wa.me.
+  await vagos.locator('.compras-linha', { hasText: 'Padeiro' }).click();
+  const janela = s.locator('dialog[open]');
+  await janela.getByText('Quem deveria estar').waitFor();
+  const quem = await janela.locator('.compras-lista[aria-label="Quem deveria estar"]').innerText();
+  ok(/Ana Fictícia\s+Presente \(simulado\) · entrada 05:58/.test(quem) && /Bia Fictícia\s+Sem entrada \(simulado\)/.test(quem), 'quem deveria estar, com a situação e o (simulado)');
+  const reservas = janela.locator('.compras-lista[aria-label="Reservas sugeridas"] .compras-linha');
+  ok((await reservas.first().innerText()).includes('Fábio Reserva'), 'reserva do turno da manhã vem primeiro');
+  // O botão só abre o WhatsApp (CicluzUniformUI.openExternal, como nos Exames): guarda o endereço em vez de abrir a aba.
+  await s.evaluate(() => { window.CicluzUniformUI.openExternal = (u) => { window.__aberto = u; }; });
+  await reservas.first().getByRole('button', { name: 'Chamar no WhatsApp' }).click();
+  const href = await s.evaluate(() => window.__aberto);
+  ok(href === 'https://wa.me/5532999990001?text=' + encodeURIComponent('Você pode vir trabalhar hoje, das 06:00 às 14:00, no posto Padeiro (Loja › Padaria)?'), 'link wa.me com a mensagem da ESP §6.3: ' + href);
+  ok((await reservas.nth(1).getByText('Sem WhatsApp').count()) === 1, 'reserva sem WhatsApp não tem link');
+  ok(/Nada é enviado sozinho/.test(await janela.innerText()), 'a janela diz que nada é enviado');
+  if (PRINTS) await s.screenshot({ path: `${PRINTS}/mapa-janela-1280.png` });
+  await s.setViewportSize({ width: 390, height: 800 });
+  const sobraJanela = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(sobraJanela <= 0, `janela a 390px sem rolagem para o lado (${sobraJanela})`);
+  if (PRINTS) await s.screenshot({ path: `${PRINTS}/mapa-janela-390.png` });
+  await janela.locator('button.round-action[aria-label="Fechar"]').click();
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await s.setViewportSize({ width: 1280, height: 900 });
+
+  // Vaga que só existe na simulação (o único escalado "sem entrada"): sem reservas e sem WhatsApp.
+  await vagos.locator('.compras-linha', { hasText: 'Cozinheiro' }).click();
+  await janela.getByText('Quem deveria estar').waitFor();
+  ok(/convite às reservas fica desligado/.test(await janela.innerText()) && (await janela.getByRole('button', { name: 'Chamar no WhatsApp' }).count()) === 0, 'vaga só simulada: convite desligado');
+  await janela.locator('button.round-action[aria-label="Fechar"]').click();
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+
+  // Teclado: a linha do posto é botão (foco + Enter abre); Esc fecha a janela. Posto completo não mostra reservas.
+  await padaria.locator('.compras-linha', { hasText: 'Confeiteiro' }).focus();
+  await s.keyboard.press('Enter');
+  await janela.getByText('Quem deveria estar').waitFor();
+  ok(true, 'Enter na linha do posto abre a janela');
+  ok((await janela.getByText('Reservas sugeridas').count()) === 0, 'posto completo: sem reservas');
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  ok(true, 'Esc fecha a janela');
+
+  // Larguras e tema escuro: sem rolagem para o lado.
+  for (const escuro of [false, true]) {
+    await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    for (const largura of [390, 768, 1024, 1280, 1440]) {
+      await s.setViewportSize({ width: largura, height: 800 });
+      const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      ok(sobra <= 0, `${largura}px ${escuro ? 'escuro' : 'claro'}: sem rolagem para o lado (${sobra})`);
+      if (PRINTS && (largura === 390 || largura === 1280)) {
+        await s.evaluate(() => document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }));
+        await s.screenshot({ path: `${PRINTS}/mapa-${largura}-${escuro ? 'escuro' : 'claro'}.png` });
+      }
+    }
+  }
+  await s.evaluate(() => document.body.classList.remove('dark-theme'));
+  await s.setViewportSize({ width: 1280, height: 900 });
+
+  // Estrutura vazia: a padaria de exemplo, com o selo.
+  modo = 'exemplo';
+  await s.evaluate(() => window.showMapaLoja());
+  await tela.getByText('Padaria de exemplo').waitFor();
+  ok(await tela.getByText('Produção › Padaria').isVisible() && await tela.getByText('Caixa › PDV 1').isVisible(), 'exemplo com produção e caixa');
+  ok(await tela.getByText('Dados simulados').isVisible(), 'exemplo também com o selo de simulado');
+  ok((await tela.locator('.compras-lista[aria-label="Vagos hoje"]').count()) === 0, 'sem vago, sem a seção de vagos');
+  if (PRINTS) await s.screenshot({ path: `${PRINTS}/mapa-exemplo-1280.png`, fullPage: true });
+
+  // Sem acesso: mensagem clara, sem "Tentar de novo".
+  modo = 'sem-acesso';
+  await s.evaluate(() => window.showMapaLoja());
+  await tela.getByRole('alert').waitFor();
+  ok(await tela.getByText('Você não tem acesso ao mapa da loja').isVisible(), 'sem acesso explica o que pedir');
+  ok((await tela.getByRole('button', { name: 'Tentar de novo' }).count()) === 0, 'sem acesso não oferece "Tentar de novo"');
+
+  // Erro do servidor: mensagem e "Tentar de novo", que relê.
+  modo = 'erro';
+  await s.evaluate(() => window.showMapaLoja());
+  await tela.getByRole('button', { name: 'Tentar de novo' }).waitFor();
+  ok(await tela.getByRole('alert').isVisible(), 'erro aparece como alerta');
+  modo = 'real';
+  await tela.getByRole('button', { name: 'Tentar de novo' }).click();
+  ok(await tela.getByText('Dados simulados').waitFor().then(() => true, () => false), '"Tentar de novo" relê o mapa');
+
+  // Estrutura real com lugares mas sem posto (o servidor só manda o exemplo quando não há nenhum posto): aviso do vazio.
+  modo = 'vazio';
+  await s.evaluate(() => window.showMapaLoja());
+  ok(await tela.getByText('Nenhum cargo vinculado a setor ou local.').waitFor().then(() => true, () => false), 'vazio aponta o Organograma');
+  await ctx.close();
+
+  ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
+} finally {
+  await navegador.close();
+  site.servidor.close();
+}
+
+console.log(falhas ? `\n${falhas} falha(s).` : '\nTudo certo.');
+process.exit(falhas ? 1 : 0);

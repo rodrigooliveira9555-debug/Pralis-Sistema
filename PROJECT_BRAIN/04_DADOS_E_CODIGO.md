@@ -959,6 +959,48 @@ o SQL"). Migration **0061** (`dp_treinamentos`,
   `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
   `tests/capacitacao-telas.mjs`.
 
+## Mapa da Loja PROVISÓRIO: presença simulada, vagos hoje e reservas (10/12/2026, DP bloco 11)
+Pedido do Marco (10/12/2026): "um mapa provisório, simulando todas as partes da padaria + caixa etc. Depois jogamos o real." O ponto do
+bloco 10 espera o REP-P e o relógio iDFace (ainda não comprados), então **só a presença é simulada**. Sem migration e sem tabela nova.
+Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confundir ausência de batida com falta comprovada").
+- **Onde:** cartão **DES - Mapa da Loja** em Saídas · Despesas › Relatórios, logo depois do Quadro de Lotação (mesma moldura,
+  `CicluzComprasUI.criarTela`). É outra finalidade (o dia de hoje), não um segundo Quadro de Lotação (a estrutura): a conversa pede
+  para "não misturar" as visões; quando o ponto chegar, Marco decide se as duas viram uma tela só.
+- **Real:** lugares, postos, vagas previstas e horário do posto (Organograma + DES - Horários), pessoas (ativo com posto aberto =
+  escalado; candidato ou ativo **sem posto** = banco de reservas), a tolerância (`tolerancia_marcacao_min`, Parâmetros do DP) e as
+  **ausências das Ocorrências** que cobrem o dia e não foram canceladas: falta comunicada = "Avisou que não vem"; férias, afastamento,
+  licença, falta legal, suspensão e falta sem aviso = "Ausência registrada" (o motivo e o dado de saúde não saem).
+- **Simulado:** a batida de entrada (`presencaSimulada` em `servidor/shared/src/dp/mapa-loja.ts`), determinística por dia e pessoa
+  (o mesmo dia mostra o mesmo resultado): ~76% no horário, ~12% atrasados, ~12% sem batida, nunca no futuro. Fica atrás de uma **fonte
+  trocável** (`servidor/api/src/dp/mapa-loja.presenca.ts`, `fonteDaPresenca()`): o bloco 10 põe ali a fonte "ponto" com a mesma assinatura
+  e a resposta passa a dizer `fonte: "ponto"`, o que tira o selo. A tela e as regras não mudam.
+- **Marcas:** presente (bateu até entrada + tolerância), atrasado (bateu depois), sem entrada (passou da tolerância sem batida e sem
+  aviso; não é falta comprovada), ainda não é a hora, avisou, ausência registrada, folga (o horário não tem o dia). Posto sem horário
+  trabalha todo dia, sem hora.
+- **Vago hoje:** vagas previstas − (presentes + quem ainda não chegou a hora) > 0. O quadro **Vagos hoje** abre a tela, com o motivo para
+  o gerente ("Fulano não veio / avisou que não vem / N vagas sem ninguém no posto"). O "alerta ao gerente" é esse destaque na tela; não
+  há aviso enviado (D-05).
+- **Reservas (11.3, só a sugestão):** tocar no posto vago lista o banco de reservas, primeiro quem prefere o turno do posto (ou
+  Integral). "Chamar no WhatsApp" abre o `wa.me` com a mensagem da ESP §6.3 ("Você pode vir trabalhar hoje, das X às Y, no posto Z?");
+  **nada é enviado nem registrado** (D-05).
+- **Simulação não vira ação sobre gente real** (achado da revisão, 10/12): quem não bateu aparece como "Fulano sem entrada
+  (simulado)", nunca "não veio", e as marcas de batida levam "(simulado)". O convite às reservas só abre quando a vaga é real sem olhar
+  a batida (`vagasReais`: posto com menos gente que as vagas ou ausência lançada em Ocorrências, `conviteLiberado`); a vaga que vem só
+  da simulação mostra que o convite fica desligado até o ponto.
+- **Limites do provisório:** turno que vira a meia-noite só olha a entrada do dia; suspensão ainda não formalizada (rascunho,
+  registrada, em análise) já conta como "ausência registrada" (só a cancelada sai) — pergunta aberta ao Marco/Rodrigo; o serviço lê o
+  cadastro inteiro de colaboradores (`colaboradores.listar`) para não duplicar a decifragem do WhatsApp.
+- **Estrutura vazia** (nenhum posto): a resposta é a **padaria de exemplo** (`mapa-loja.exemplo.ts`: Produção — Padaria, Confeitaria,
+  Cozinha, Copa —, Atendimento — Balcão, Salão —, Caixa com PDV 1 a 3, Estoque e limpeza, Gerência), toda fictícia, com `exemplo: true`
+  e o selo "Padaria de exemplo".
+- **API:** `GET /api/dp/mapa-loja` (só leitura; vê quem vê pessoas, `DP_MAPA_SEM_ACESSO`). Resposta: `hoje`, `agora` (hora da loja),
+  `fonte`, `exemplo`, `toleranciaMin`, `lugares`, `postos` (com o horário de hoje), `pessoas` (marca e batida), `reservas` (com WhatsApp).
+- **Fora (ficam para depois):** 11.4 intermitente (convocação com 3 dias) e alerta de habitualidade do freelancer (contador); 11.5
+  convite, aceite e recusa registrados e "quem aceitar primeiro é escalado" (pedem tabela e a revisão da D-05); a despesa do colaborador
+  gerada pela cobertura (bloco 12).
+- Código: `servidor/shared/src/dp/mapa-loja.ts`, `servidor/api/src/dp/mapa-loja.*.ts`, `servidor/telas-site/src/telas/mapa/`. Testes:
+  `servidor/tests/unidade/dp-mapa-loja.test.ts`, `servidor/tests/integracao/dp-mapa-loja.test.ts` (CI) e `tests/mapa-loja-telas.mjs`.
+
 ## Ficha de Cargos: atividades sugeridas pelas etapas (09/12/2026, DP bloco 14b)
 Sem migration. Pedido do bloco 14 ("Copa com Transformar marcado sugere 'preparar café' na ficha da vaga") e da conversa de 03/12 ("evitar
 que o vínculo simples gere atividade errada para toda pessoa do setor"): **só sugere, o DP inclui uma a uma**.
