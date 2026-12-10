@@ -1,0 +1,95 @@
+import { createHash } from "node:crypto";
+import { Ponto as P } from "@cicluz/shared";
+
+// Ponto (DP bloco 10): de onde vem o AFD. Toda fonte entrega o MESMO texto (leiaute da Portaria 671) e passa pelo mesmo leitor e pela
+// mesma gravação (ponto.service.ts → importar). Hoje: "arquivo" (o DP sobe o AFD baixado do relógio; origem "relogio") e "exemplo"
+// (o servidor gera um AFD simulado; origem "exemplo", apagável). Quando o REP-P for comprado, a API dele entra aqui como mais uma
+// fonte que devolve o texto do AFD — sem mexer no leitor, na gravação nem na tela.
+
+export type ArquivoDaFonte = { origem: P.OrigemPonto; fonte: P.FontePonto; nome: string; conteudo: string };
+
+export const fonteArquivo = (nome: string, conteudo: string): ArquivoDaFonte => ({ origem: "relogio", fonte: "arquivo", nome, conteudo });
+
+/** Número do "relógio" de exemplo (17 dígitos, campo 7 do cabeçalho). Arquivo de relógio com este número é recusado. */
+export const REP_EXEMPLO = "90000000000000001";
+
+export const sha256 = (texto: string) => createHash("sha256").update(texto, "latin1").digest("hex");
+
+export type PessoaDoExemplo = { chave: string; cpf: string; previstoNoDia: (dia: string) => P.Previsto };
+
+/** Inteiro estável a partir de um texto (o mesmo dia e pessoa geram sempre o mesmo caso). */
+function sorteio(texto: string): number {
+  return parseInt(sha256(texto).slice(0, 8), 16);
+}
+
+const somar = (hora: string, min: number) => P.horaDe(Math.max(0, Math.min(1439, P.minutosDe(hora) + min)));
+
+/** Horas que a pessoa "bateu" no dia: casos de 0 a 9 cobrem o normal, o atraso, a entrada esquecida (exemplo do PLT §4.6), o dia sem
+ *  batida e a batida a mais. */
+export function horasDoExemplo(chave: string, dia: string, previsto: string[]): string[] {
+  const s = sorteio(chave + "|" + dia);
+  const caso = s % 10;
+  const jit = (i: number) => ((s >> (4 + i * 3)) % 7) - 3; // −3 a +3 min
+  const normal = previsto.map((h, i) => somar(h, jit(i)));
+  if (caso === 5) return [somar(previsto[0]!, 12), ...normal.slice(1)];
+  if (caso === 6) return normal.slice(1);
+  if (caso === 7) return [];
+  if (caso === 8 && previsto.length > 1) return [...normal.slice(0, 1), somar(previsto[0]!, 40), ...normal.slice(1)];
+  return normal;
+}
+
+/** Gera o texto de um AFD 671 (REP-P, tipo 7, hash encadeado) para os dias e pessoas dados. */
+export function gerarAfdDeExemplo(e: {
+  de: string;
+  ate: string;
+  dias: string[];
+  pessoas: PessoaDoExemplo[];
+  cpfDesconhecido: string;
+  nsrInicial: number;
+  hashAnterior: string | null;
+  agora: string;
+}): string {
+  const linhas = [
+    P.linhaCabecalho({ cnpj: "00000000000000", razao: "EXEMPLO SIMULADO", repNumero: REP_EXEMPLO, de: e.de, ate: e.ate, geradoEm: e.agora })
+  ];
+  let nsr = e.nsrInicial;
+  let anterior = e.hashAnterior;
+  const marcar = (dia: string, hora: string, cpf: string) => {
+    const dh = `${dia}T${hora}:00-0300`;
+    const corpo = P.linhaTipo7SemHash(++nsr, dh, cpf, dh);
+    const hash = sha256(P.textoDoHashRepP(corpo, anterior));
+    anterior = hash;
+    linhas.push(corpo + hash);
+  };
+  let total = 0;
+  for (const dia of e.dias) {
+    const doDia: { hora: string; cpf: string }[] = [];
+    for (const p of e.pessoas) {
+      const prev = p.previstoNoDia(dia);
+      if (prev.tipo !== "trabalho") continue;
+      for (const hora of horasDoExemplo(p.chave, dia, prev.posicoes.map((x) => x.hora))) doDia.push({ hora, cpf: p.cpf });
+    }
+    doDia.push({ hora: "12:00", cpf: e.cpfDesconhecido });
+    doDia.sort((a, b) => a.hora.localeCompare(b.hora));
+    for (const m of doDia) marcar(dia, m.hora, m.cpf);
+    total += doDia.length;
+  }
+  linhas.push(P.linhaTrailer(0, total), P.LINHA_ASSINATURA);
+  return linhas.join("\r\n") + "\r\n";
+}
+
+/** CPF válido que não é de nenhuma pessoa cadastrada (para a batida "sem cadastro" do exemplo). */
+export function cpfDeExemplo(usado: (cpf: string) => boolean): string {
+  for (let base = 100000001; ; base += 7919) {
+    const nove = String(base).slice(0, 9);
+    const dv = (s: string, n: number) => {
+      let soma = 0;
+      for (let i = 0; i < n; i++) soma += Number(s[i]) * (n + 1 - i);
+      const r = (soma * 10) % 11;
+      return String(r === 10 ? 0 : r);
+    };
+    const dez = nove + dv(nove, 9);
+    const cpf = dez + dv(dez, 10);
+    if (P.cpfValido(cpf) && !usado(cpf)) return cpf;
+  }
+}
