@@ -34,7 +34,7 @@ export function montarPonto() {
       flushSync(() => raiz!.render(<PontoTela ctl={ctl} />));
     }
     tela.ativar();
-    ctl.mudar({ janela: null, status: "", erro: "", resultado: null });
+    ctl.mudar({ janela: null, status: "", erro: "", resultado: null, pessoas: [] });
     void ctl.carregar();
   };
 }

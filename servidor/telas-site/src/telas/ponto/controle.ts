@@ -68,13 +68,18 @@ export function criarControle(hoje: () => string) {
       if (minha === vez) mudar({ carga: "pronto", importacoes: r.dados, semAcesso: false });
       return;
     }
-    if (e.modo === "dia" || !e.pessoas.length) {
-      const r = await api.lerDia(e.modo === "dia" ? e.dia : e.mes + "-01");
+    if (e.modo === "dia") {
+      const r = await api.lerDia(e.dia);
       if (r.erro !== undefined) return falhou(r);
-      const pessoas = r.dados.pessoas.map((p) => ({ id: p.colaboradorId, nome: p.nome }));
+      if (minha === vez) mudar({ carga: "pronto", diaDados: r.dados, semAcesso: false });
+      return;
+    }
+    // Mensal: a lista de pessoas vem do cadastro (ativos e inativos), lida uma vez a cada abertura da tela.
+    if (!e.pessoas.length) {
+      const r = await api.lerPessoas();
+      if (r.erro !== undefined) return falhou(r);
       if (minha !== vez) return;
-      mudar({ pessoas, ...(e.modo === "dia" ? { carga: "pronto", diaDados: r.dados, semAcesso: false } : {}) });
-      if (e.modo === "dia") return;
+      mudar({ pessoas: r.dados });
     }
     const s = loja.ler();
     const pessoaId = s.pessoas.some((p) => p.id === s.pessoaId) ? s.pessoaId : (s.pessoas[0]?.id ?? "");

@@ -379,19 +379,31 @@ Pedido do Washington. No cadastro do **grupo** e do **subgrupo** de **DES - Grup
 ### Atalho "Subgrupos +" na Referência de Custo (23/11/2026)
 Pedido do Washington. No cadastro do **grupo** de DES, MER e RET, logo abaixo do campo "Referência de Custo", entrou o botão retangular **"Subgrupos +"** (o mesmo `U.botaoTitulo` do "Grupo de despesas +" do contrato do fornecedor, na cor da origem) com uma nota ao lado. Tocar abre a janela de escolha do sistema (`U.seletorDeItens`) só com os subgrupos do grupo, cada um com a dica "Hoje: <Referência>" ou "Sem Referência de Custo hoje."; os marcados **recebem a Referência escolhida no grupo quando o grupo é salvo** (nada muda antes de Salvar; Cancelar descarta). Quem já tem a mesma Referência aparece marcado e travado. **O botão fica desabilitado, com a razão na nota e no `aria-label`, quando não há o que inserir:** grupo novo ou sem subgrupos ("Este grupo ainda não tem subgrupos."), Referência em "Selecione" ("Escolha antes a Referência de Custo.") ou todos os subgrupos já com a mesma ("Todos os subgrupos já têm esta Referência de Custo."). Desabilitado é esmaecido (opacidade .45, padrão dos botões do sistema), não transparente. Voltar o campo para "Selecione" depois de marcar **limpa a seleção**: o atalho nunca apaga a Referência dos subgrupos. **Não é herança:** é uma cópia pontual; cada subgrupo continua com o seu valor, editável no próprio cadastro, e subgrupos criados ou alterados depois não seguem o grupo. Não há dado novo nem migração (só `valueKind` no subgrupo). A cor do texto da janela vem do `--panel-text` da própria tela.
 
-## DES - Ponto Eletrônico Importação (19/11/2026)
-Pedido do Rodrigo. Cartão em Lançamentos Colaboradores, logo abaixo de Período de Teste. Uma tela só, com as peças da folha de pagamento:
-- **Barra**: ‹ mês › (redondos de 32 px), campo **Colaborador** ("Todos (resumo do mês)" ou uma pessoa), a **Tolerância** só para ler (ver abaixo) e o botão **Importar Ponto**.
-- **Por mês** (todos): uma linha por colaborador — dias previstos, dias com marcação, dias com divergência, previsto, realizado e **diferença acumulada**. Tocar na linha abre o dia a dia.
-- **Por dia** (um colaborador): uma linha por dia do mês e as quatro marcações (Entrada · Saída almoço · Entrada · Saída), cada uma com **Idealizado | Realizado** lado a lado; depois Horas do dia (Previsto · Realizado · Diferença) e Situação. Linha de total presa embaixo.
-- **Idealizado** = o Horário / Escala vinculado ao colaborador naquele dia (`CicluzJornada.effective`). Sem vínculo, o colaborador aparece como "Sem Horário / Escala vinculado" e não há comparação.
-- **Sinalização** (mesmo destaque da Diferença da folha, na cor da origem): marcação além da tolerância, marcação faltando, dia previsto sem marcação, marcação em dia de folga.
-- **Tolerância** (atualizado em 03/12/2026): é a "Tolerância por marcação" de **DES - Parâmetros do DP** (padrão de 5 min, CLT art. 58 §1º), e cada dia usa o valor que valia naquele dia. A barra mostra o valor e a próxima mudança agendada, sem campo. Sem servidor ou sem acesso, a conta usa 0 e a tela avisa. O antigo campo do aparelho (`cicluz-ponto-tolerancia`) saiu.
-- **Contas** (só horas): horas do dia = (saída − entrada) − intervalo; diferença = realizado − previsto. Só entram na soma os dias que o arquivo cobriu.
-- **Importação**: planilha CSV, uma linha por colaborador e dia; o sistema sugere qual coluna é o quê, mostra a conferência e só então grava. Importar de novo substitui só os dias repetidos. Colaborador achado pelo CPF e, sem CPF, pelo nome.
-- Dados: chave nova `cicluz-ponto-v1` (`marcacoes[idDoColaborador]['AAAA-MM-DD'] = [e1, s1, e2, s2]`), opcional, sem migração, só neste aparelho.
-- A tabela é a `.folha-tabela` (classes `.ponto-*` só ajustam largura e centro). No celular (até 560 px) a coluna presa encolhe para 128 px, na folha e no ponto.
-
+## DES - Ponto Eletrônico Importação (refeita em 10/12/2026, DP bloco 10)
+Pedido do Rodrigo (cartão em Lançamentos Colaboradores, logo abaixo de Período de Teste); refeita no servidor no bloco 10 (P-78). Mesma
+moldura da tela antiga (`CicluzComprasUI.criarTela`, id `ponto-eletronico`) e as mesmas peças da folha de pagamento. Código:
+`servidor/telas-site/src/telas/ponto/`.
+- **Barra**: ‹ dia › ou ‹ mês › (redondos `compras-redondo`, rótulo em `aria-label`), chips **Diária · Mensal · Importações**
+  (`compras-chip`, com `aria-pressed`), campo **Colaborador** no Mensal (ativos e inativos do cadastro) e a **Tolerância** só para ler
+  ("5 min por marcação · 10 min no dia", de DES - Parâmetros do DP, valor do dia).
+- **Origem**: logo abaixo da barra, de onde vieram as batidas do dia: "relógio (arquivo AFD importado)" ou "arquivo de exemplo
+  (simulado)". Na lista de importações, selo `compras-situacao` verde (Relógio) ou âmbar (Arquivo de exemplo).
+- **Diária**: uma tabela `.folha-tabela.ponto-tabela.ponto-conferencia`; para cada pessoa, **três linhas**: Previsto (horário do posto),
+  Realizado (as batidas brutas, como vieram do relógio, numa célula só) e Ajustado (o que vale em cada posição: Entrada · Saída
+  intervalo · Volta intervalo · Saída). Fora da tolerância e "Sem marcação" em destaque (`folha-dif diferente`). A coluna Situação traz o
+  rótulo, o motivo e o lápis "Ajustar" (só para quem tem "Aprovar ajustes de ponto"). A pessoa é cabeçalho de grupo (`scope=rowgroup`)
+  e cada linha é cabeçalho de linha (`scope=row`), para o leitor de tela. Abaixo, **Pendências do dia** (só a lista; o prazo para
+  justificar espera o Rodrigo, R1) e **Batidas sem colaborador cadastrado** (CPF sempre mascarado: •••.444.333-••).
+- **Mensal**: as mesmas três linhas, um dia do mês por grupo, para o colaborador escolhido.
+- **Importações**: nota, botões **Importar AFD** (o arquivo é lido em ISO-8859-1), **Gerar exemplo** (janela com De/Até, até 31 dias) e
+  **Apagar exemplo** (janela de confirmação; desligado sem exemplo), o resultado da última importação (contagens e as linhas com erro:
+  só número e motivo) e a tabela dos arquivos importados.
+- **Janela de ajuste** (`Janela` padrão): mostra o previsto e as batidas do dia ("não mudam"), Posição, Ajuste (usar uma batida,
+  confirmar sem marcação, informar o horário, voltar ao automático), Batida ou Horário conforme o caso, Motivo obrigatório e a lista
+  dos ajustes já feitos no dia. O foco abre no primeiro campo; Esc fecha sem gravar.
+- **Estados**: Carregando…, falha com "Tentar de novo", sem acesso (diz qual permissão pedir) e vazio ("Nenhum colaborador ativo.").
+- Sem rolagem lateral da página em 390, 768, 1024 e 1440 px: só a tabela rola dentro do quadro (`.shell-table-scroll`).
+- **Saiu** a tela antiga (`dist/ponto.js` + `dist/ponto-conferencia.js`: CSV, ponto manual, relatório CSV e `cicluz-ponto-v1` no aparelho).
 ## Relatório DES - Folha de Pagamento e Importação Contabilidade (19/11/2026)
 Pedido do Rodrigo. Duas telas novas, com as peças que já existem:
 - **DES - Folha de Pagamento** (Saídas · Despesas › Relatórios): tabela de colaboradores ativos (linhas) × reflexos da folha (colunas). As colunas são os **grupos de despesa de pessoal já cadastrados** (Folha Pag, Premiação, Benefícios, Diárias e H. Extras, Encargos Sociais, Vale Trans., 13º, Férias e Rescisões), cada uma com três subcolunas: **Projetado · Realizado · Diferença**, mais a coluna Total e a linha Total do Mês. Em cima, a barra do mês (‹ mês ›, botões redondos de 32 px) e o botão **Colunas**, que abre a mesma janela de escolha das árvores para ocultar/mostrar colunas (a escolha fica guardada neste aparelho, em `cicluz-folha-colunas-ocultas`).

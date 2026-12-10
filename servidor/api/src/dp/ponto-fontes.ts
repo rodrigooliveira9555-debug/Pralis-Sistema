@@ -29,7 +29,7 @@ const somar = (hora: string, min: number) => P.horaDe(Math.max(0, Math.min(1439,
 export function horasDoExemplo(chave: string, dia: string, previsto: string[]): string[] {
   const s = sorteio(chave + "|" + dia);
   const caso = s % 10;
-  const jit = (i: number) => ((s >> (4 + i * 3)) % 7) - 3; // −3 a +3 min
+  const jit = (i: number) => ((s >>> (4 + i * 3)) % 7) - 3; // −3 a +3 min
   const normal = previsto.map((h, i) => somar(h, jit(i)));
   if (caso === 5) return [somar(previsto[0]!, 12), ...normal.slice(1)];
   if (caso === 6) return normal.slice(1);

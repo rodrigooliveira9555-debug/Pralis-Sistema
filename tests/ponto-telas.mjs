@@ -86,6 +86,10 @@ try {
   await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
   await s.route('**/api/dp/**', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ title: 'Rota não fingida.', status: 404, code: 'NOT_FOUND' }) }));
+  // Lista do Mensal: ativos e inativos do cadastro (candidato e cancelado ficam fora).
+  await s.route(/\/api\/dp\/colaboradores$/, (r) => r.fulfill({ status: modo === 'sem' ? 403 : 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { colaboradores: [
+    { id: 'c1', nome: 'Ana Ponto Teste', situacao: 'ativo' }, { id: 'c9', nome: 'Davi Desligado', situacao: 'inativo' }, { id: 'c8', nome: 'Caio Candidato', situacao: 'candidato' },
+  ] } }) }));
   await s.route('**/api/dp/ponto/**', async (r) => {
     const req = r.request();
     const url = new URL(req.url());
@@ -139,6 +143,8 @@ try {
   await tela.getByRole('button', { name: 'Mensal', exact: true }).click();
   await tela.getByText(/Ponto — Ana Ponto Teste ·/).waitFor();
   ok(pedidos.some((p) => /\/api\/dp\/ponto\/colaboradores\/c1\/mes/.test(p.caminho)), 'visão mensal lê o mês da pessoa');
+  const opcoes = await tela.getByLabel('Colaborador', { exact: true }).locator('option').allTextContents();
+  ok(opcoes.includes('Davi Desligado (inativo)') && !opcoes.some((x) => /Caio/.test(x)), 'Mensal lista também o inativo (rescisão) e não o candidato');
 
   // Importações: o AFD vai lido em ISO-8859-1.
   await tela.getByRole('button', { name: 'Importações', exact: true }).click();

@@ -1,4 +1,5 @@
 import {
+  diaDaSemana,
   ROTULO_POSICAO,
   ROTULO_SITUACAO,
   type OrigemPonto,
@@ -30,7 +31,7 @@ export const ROTULOS_POSICAO = POSICOES.map((p) => ROTULO_POSICAO[p]);
 
 const dois = (n: number) => String(n).padStart(2, "0");
 export const dataBR = (iso: string) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
-export const diaSemana = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay();
+export const diaSemana = diaDaSemana;
 export const rotuloDia = (iso: string) => SEMANA[diaSemana(iso)] + " " + dataBR(iso);
 export const rotuloMes = (ym: string) => MESES[Number(ym.slice(5, 7)) - 1] + " " + ym.slice(0, 4);
 

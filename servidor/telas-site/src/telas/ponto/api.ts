@@ -5,6 +5,7 @@ import type {
   PontoDiaResposta,
   PontoMesResposta,
 } from "@cicluz/shared/dp/ponto-respostas.ts";
+import type { ColaboradoresResposta } from "@cicluz/shared/dp/colaboradores.ts";
 import { pedir, type Lido } from "../../api/dp.ts";
 
 // Rotas do ponto no servidor (servidor/api/src/dp/ponto.controller.ts). Nada fica no aparelho.
@@ -29,6 +30,18 @@ export const lerMes = (colaboradorId: string, mes: string) =>
     "ponto/colaboradores/" + encodeURIComponent(colaboradorId) + "/mes?mes=" + encodeURIComponent(mes),
   );
 export const lerImportacoes = () => ler<ImportacoesResposta>("ponto/importacoes");
+
+/** Quem pode ter ponto no mês: ativos e inativos (o desligado aparece para a conferência da rescisão); candidato e cancelado não. */
+export async function lerPessoas(): Promise<ComAcesso<{ id: string; nome: string }[]>> {
+  const r = await ler<ColaboradoresResposta>("colaboradores");
+  if (r.erro !== undefined) return r;
+  return {
+    dados: r.dados.colaboradores
+      .filter((p) => p.situacao === "ativo" || p.situacao === "inativo")
+      .map((p) => ({ id: p.id, nome: p.nome + (p.situacao === "inativo" ? " (inativo)" : "") }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+  };
+}
 
 export const importar = (nome: string, conteudo: string) =>
   gravar<ImportacaoResultado>("POST", "ponto/importacoes", { nome, conteudo });

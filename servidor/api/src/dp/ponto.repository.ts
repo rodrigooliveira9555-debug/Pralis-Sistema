@@ -228,23 +228,6 @@ export async function diaTemRelogio(tx: TransacaoBanco, empresaId: string, cpfHa
   return !!i;
 }
 
-/** O colaborador tem batida de exemplo neste dia? */
-export async function diaTemExemplo(tx: TransacaoBanco, empresaId: string, cpfHash: string, dia: string) {
-  const [b] = await tx
-    .select({ id: dpPontoBatidas.id })
-    .from(dpPontoBatidas)
-    .where(
-      and(
-        eq(dpPontoBatidas.empresaId, empresaId),
-        eq(dpPontoBatidas.cpfHash, cpfHash),
-        eq(dpPontoBatidas.data, dia),
-        eq(dpPontoBatidas.origem, "exemplo")
-      )
-    )
-    .limit(1);
-  return !!b;
-}
-
 /** Dias de [de, ate] que já têm dado de relógio: batida de alguém ou um arquivo de relógio cobrindo o dia. */
 export async function diasComRelogio(tx: TransacaoBanco, empresaId: string, de: string, ate: string) {
   const [bs, is] = await Promise.all([

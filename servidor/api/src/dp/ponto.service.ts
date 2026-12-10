@@ -206,15 +206,16 @@ export async function ajustar(perfil: PerfilSessao, corpo: unknown): Promise<{ i
     throw invalido("Esta posição não existe no horário previsto do dia.");
   }
   return banco.transaction(async (tx) => {
-    // O ajuste só é "exemplo" (e sai junto ao apagar o exemplo) quando se apoia no exemplo: escolhe uma batida de exemplo, ou o dia
-    // da pessoa só tem batida de exemplo e nada de relógio. Ajuste feito antes de importar o relógio é de relógio e nunca some.
+    // O ajuste só é "exemplo" (e sai junto ao apagar o exemplo) quando o DIA é de exemplo: escolhe uma batida de exemplo, ou o dia
+    // tem batidas de exemplo e nada de relógio para a pessoa (vale também para quem ficou sem batida no exemplo). Relógio e exemplo não
+    // se misturam no mesmo dia (a importação recusa). Ajuste feito antes de importar o relógio é de relógio e nunca some.
     let origem: P.OrigemPonto = "relogio";
     if (e.batidaId) {
       const b = await repo.batida(tx, empresaId, e.batidaId);
       if (!b || b.cpfHash !== p.cpfHash || b.data !== e.dia) throw invalido("Essa batida não é deste colaborador neste dia.");
       if (b.origem === "exemplo") origem = "exemplo";
     } else if (
-      (await repo.diaTemExemplo(tx, empresaId, p.cpfHash, e.dia)) &&
+      (await repo.diasComExemplo(tx, empresaId, e.dia, e.dia)).has(e.dia) &&
       !(await repo.diaTemRelogio(tx, empresaId, p.cpfHash, e.dia))
     ) {
       origem = "exemplo";

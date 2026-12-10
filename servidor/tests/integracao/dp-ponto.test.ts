@@ -301,10 +301,22 @@ describe("exemplo simulado (D1)", () => {
     expect([rec.status, rec.corpo.title]).toEqual([400, expect.stringMatching(/dados de exemplo/)]);
     const lista = (await pedir(leitor, "GET", "/api/dp/ponto/importacoes")).corpo.data as P.ImportacoesResposta;
     expect(lista.temExemplo).toBe(true);
+    // Ajuste sem batida num dia de exemplo (vale para quem ficou sem batida no exemplo) é de exemplo e sai junto.
+    const treino = { colaboradorId: ana, dia: "2026-12-01", posicao: 1, tipo: "sem_marcacao", batidaId: null, hora: null, motivo: "Treino" };
+    expect((await pedir(aprovador, "POST", "/api/dp/ponto/ajustes", treino)).status).toBe(201);
+    const origemTreino = await pool.query(`SELECT origem FROM dp_ponto_ajustes WHERE empresa_id = $1 AND dia = '2026-12-01'`, [
+      admin.empresaId
+    ]);
+    expect(origemTreino.rows).toEqual([{ origem: "exemplo" }]);
     expect((await pedir(leitor, "DELETE", "/api/dp/ponto/exemplo")).status).toBe(403);
     const apagou = await pedir(editor, "DELETE", "/api/dp/ponto/exemplo");
     expect(apagou.status).toBe(200);
-    expect((apagou.corpo.data as { batidas: number }).batidas).toBe(imp.batidasNovas);
+    expect((apagou.corpo.data as { batidas: number; ajustes: number }).batidas).toBe(imp.batidasNovas);
+    expect((apagou.corpo.data as { ajustes: number }).ajustes).toBe(1);
+    const sobra = await pool.query(`SELECT count(*)::int AS n FROM dp_ponto_ajustes WHERE empresa_id = $1 AND dia = '2026-12-01'`, [
+      admin.empresaId
+    ]);
+    expect(sobra.rows[0].n).toBe(0);
     const { rows } = await pool.query(`SELECT origem, count(*)::int AS n FROM dp_ponto_batidas WHERE empresa_id = $1 GROUP BY origem`, [
       admin.empresaId
     ]);

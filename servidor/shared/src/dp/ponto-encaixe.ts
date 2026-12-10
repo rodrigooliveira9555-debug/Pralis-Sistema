@@ -206,7 +206,7 @@ export function calcularDia(
     }
     return batidas.length
       ? { situacao: "sem_horario", pendente: true, motivo: previsto.motivo, posicoes: [], sobras: batidas }
-      : { situacao: "folga", pendente: false, motivo: previsto.motivo, posicoes: [], sobras: [] };
+      : { situacao: "sem_horario", pendente: false, motivo: previsto.motivo, posicoes: [], sobras: [] };
   }
 
   const prev = previsto.posicoes;

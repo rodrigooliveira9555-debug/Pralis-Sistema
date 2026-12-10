@@ -207,7 +207,7 @@ describe("calcularDia", () => {
     expect([d.situacao, d.sobras.map((s) => s.hora)]).toEqual(["ambiguo", ["12:00"]]);
     expect(P.calcularDia(P.previstoDoDia(HORARIO, "2026-12-06"), [bat("08:00")], [], TOL, true).situacao).toBe("batida_na_folga");
     expect(P.calcularDia(P.previstoDoDia(null, SEG), [bat("08:00")], [], TOL, true).situacao).toBe("sem_horario");
-    expect(P.calcularDia(P.previstoDoDia(null, SEG), [], [], TOL, true)).toMatchObject({ situacao: "folga", pendente: false });
+    expect(P.calcularDia(P.previstoDoDia(null, SEG), [], [], TOL, true)).toMatchObject({ situacao: "sem_horario", pendente: false });
   });
 
   it("encaixar respeita a ordem e a menor distância", () => {
