@@ -66,7 +66,7 @@ export function horarioDoDia(h: HorarioLido | null | undefined, diaSemana: numbe
   if (!h.ativo || !h.diasSemana.includes(diaSemana)) return null;
   const outro = h.porDia?.[String(diaSemana)];
   const o = outro && typeof outro === "object" ? (outro as Record<string, unknown>) : {};
-  return { entrada: hora(o.entrada) ?? h.entrada, saida: hora(o.saida) ?? h.saida };
+  return { entrada: hora(o["entrada"]) ?? h.entrada, saida: hora(o["saida"]) ?? h.saida };
 }
 
 /** Turno do posto pela entrada (os turnos do cadastro de pessoas): até 11:59 Manhã, depois Tarde. */
@@ -170,7 +170,10 @@ export function montarMapa(d: Pick<MapaLojaResposta, "lugares" | "postos" | "pes
       resumo.presentes += l.presentes.length;
       resumo.atrasados += l.atrasados.length;
       resumo.faltando += l.faltando.length;
-      if (l.situacao === "vago") (resumo.postosVagos++, vagos.push(l));
+      if (l.situacao === "vago") {
+        resumo.postosVagos++;
+        vagos.push(l);
+      }
     }
   return { grupos, resumo, vagos };
 }
