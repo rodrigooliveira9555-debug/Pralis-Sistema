@@ -22,7 +22,7 @@ export async function conferirQuemRecebe(tx: TransacaoBanco, empresaId: string, 
   }
 }
 
-// Trava do máximo do cargo na entrega de uniforme (DP bloco 07b, 0042; Marco, 07/12/2026). As contas são as da tela
+// Trava do máximo do cargo na entrega de uniforme (DP bloco 07b, 0042; Marco, 07/12/2026; o kit da vaga substitui o do cargo, 0071). As contas são as da tela
 // (shared/src/dp/uniformes-cargo.ts): o que está com a pessoa, tamanhos juntos, contra o vínculo cargo × peça. Acima do máximo, a
 // entrega só grava com o motivo, e só um administrador autoriza; o motivo e quem autorizou ficam no lançamento e na auditoria.
 // Corrigir uma entrega só pede autorização de novo se aumentar alguma peça acima do máximo (regra no shared).
@@ -35,20 +35,26 @@ export function referencias(t: repo.Tudo) {
     t.cargos.map((c) => [c.cargoChave, { jobName: c.cargoNome, items: c.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade })) }])
   );
 }
+// Kits próprios das vagas (0071), no mesmo formato, com o cargo para o qual foram gravados.
+export function referenciasDasVagas(t: repo.Tudo) {
+  return Object.fromEntries(
+    t.postos.map((v) => [v.postoId, { cargoChave: v.cargoChave, items: v.itens.map((i) => ({ uniformId: i.pecaId, quantity: i.quantidade })) }])
+  );
+}
 
 export type Excecao = { excecaoMotivo: string | null; excecaoPor: string | null };
 
 export function conferirMaximo(
   perfil: PerfilSessao,
   t: repo.Tudo,
-  cargo: { chave: string | null; nome: string | null },
+  cargo: { chave: string | null; nome: string | null; postoId: string | null },
   movimento: U.Saldo.Movimento,
   movimentos: U.Saldo.Movimento[],
   pecas: U.Saldo.Peca[],
   motivo: string | null,
   anterior: { tela: U.Saldo.Movimento; excecaoMotivo: string | null; excecaoPor: string | null } | null
 ): Excecao {
-  const vinculo = U.Cargo.vinculoDoCargo(referencias(t), cargo.chave, cargo.nome);
+  const vinculo = U.Cargo.vinculoDaPessoa(referencias(t), referenciasDasVagas(t), cargo.postoId, cargo.chave, cargo.nome);
   const lista = U.Cargo.excessos(movimento, movimentos, vinculo, pecas, anterior?.tela);
   if (!lista.length) {
     // Correção que não aumenta nenhuma peça: a exceção já autorizada continua valendo se o lançamento ainda passa do máximo.

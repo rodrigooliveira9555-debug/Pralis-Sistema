@@ -7,6 +7,7 @@ import { decifrar } from "../cripto/dados-pessoais.ts";
 import { conflito, ErroDominio } from "../erros.ts";
 import { exigirEditar } from "./colaboradores.service.ts";
 import * as repo from "./exames-cargo.repository.ts";
+import { postoDaPessoa } from "./vaga.repository.ts";
 import { valorDoParametro } from "./parametros.service.ts";
 import { nomesDosCargos } from "./postos.service.ts";
 
@@ -18,7 +19,7 @@ const CTX_EXAME = "colaboradores.exame";
 const mudouAntes = () =>
   conflito("Outro aparelho mudou os exames deste cargo agora. Feche e abra de novo antes de gravar.", "EXAMES_CARGO_VERSAO");
 
-const resposta = (l: repo.LinhaExamesCargo): X.ExamesDoCargo => ({
+export const resposta = (l: repo.LinhaExamesCargo): X.ExamesDoCargo => ({
   cargoChave: l.cargoChave,
   periodicidadeMeses: l.periodicidadeMeses,
   complementares: l.complementares,
@@ -30,17 +31,19 @@ const resposta = (l: repo.LinhaExamesCargo): X.ExamesDoCargo => ({
 export async function listar(perfil: PerfilSessao): Promise<X.ExamesCargoResposta> {
   exigirEditar(perfil);
   const hoje = diaNegocio(new Date());
-  const [linhas, avisoDias] = await Promise.all([
+  const [linhas, vagas, avisoDias] = await Promise.all([
     repo.doEmpresa(perfil.empresa.id),
+    repo.postosDaEmpresa(perfil.empresa.id),
     valorDoParametro(perfil.empresa.id, "aviso_periodico_dias", hoje)
   ]);
-  return { hoje, avisoDias, cargos: linhas.map(resposta) };
+  return { hoje, avisoDias, cargos: linhas.map(resposta), postos: vagas.map((v) => ({ ...resposta(v), postoId: v.postoId })) };
 }
 
 // Data do ASO escrita pelo médico (vazio se não há ASO ou se não foi informada).
-const proximoDoAso = (dados: A.DadosExame) => dados.aso?.proximoPeriodico ?? "";
+export const proximoDoAso = (dados: A.DadosExame) => dados.aso?.proximoPeriodico ?? "";
 
-// Vencimento de um exame na hora de gravá-lo: a periodicidade é a do cargo em que a pessoa está hoje.
+// Vencimento de um exame na hora de gravá-lo: a periodicidade é a da vaga em que a pessoa está hoje, quando a vaga tem exame próprio
+// (0071, P-81), ou a do cargo dela.
 export async function vencimentoDoExame(
   tx: TransacaoBanco,
   empresaId: string,
@@ -48,8 +51,11 @@ export async function vencimentoDoExame(
 ) {
   const base = { tipo: envio.tipo, resultado: envio.resultado, data: envio.data, proximoPeriodico: proximoDoAso(envio.dados) };
   if (X.venceEm(base, null) !== null || X.venceEm(base, 1) === null) return X.venceEm(base, null);
-  const cargo = await repo.cargoDaPessoa(tx, empresaId, envio.colaboradorId);
-  const config = cargo ? await repo.doCargo(tx, empresaId, cargo) : null;
+  const posto = await postoDaPessoa(tx, empresaId, envio.colaboradorId);
+  const [doCargo, daVaga] = posto
+    ? await Promise.all([repo.doCargo(tx, empresaId, posto.cargoId), repo.doPosto(tx, empresaId, posto.postoId)])
+    : [null, null];
+  const config = X.examesQueValem(doCargo, daVaga, posto?.cargoId);
   return X.venceEm(base, config?.periodicidadeMeses ?? null);
 }
 

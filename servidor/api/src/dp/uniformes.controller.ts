@@ -4,9 +4,11 @@ import { ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as importacao from "./uniformes-importacao.service.ts";
 import * as uniformes from "./uniformes.service.ts";
+import * as vaga from "./uniformes-vaga.service.ts";
 
 const params = z.object({ id: z.string().trim().min(1).max(64) });
 const peca = z.object({ peca: z.string().trim().min(1).max(20) });
+const posto = z.object({ postoId: z.string().trim().min(1).max(80) });
 
 // Uniformes no servidor (DP bloco 07a, 0041): DES - Uniformes Entrega (-) Recebimento (+), DES - Uniformes Compras, o controle de
 // estoque (Estoque › DES - Uniformes) e o vínculo cargo × peça (DES - Tipos de Uniforme). Lançamento e compra não se apagam: só cancelar.
@@ -38,5 +40,12 @@ export async function registrarRotasDpUniformes(app: FastifyInstance) {
     ok(await uniformes.gravarPeca(perfilDaRequisicao(request), peca.parse(request.params).peca, request.body))
   );
   app.put("/api/dp/uniformes/cargos", async (request) => ok(await uniformes.gravarCargos(perfilDaRequisicao(request), request.body)));
+  // Ficha da vaga (0071, P-81): o kit próprio de um posto substitui o do cargo para quem está nele; apagar volta ao do cargo.
+  app.put("/api/dp/uniformes/vagas/:postoId", async (request) =>
+    ok(await vaga.gravar(perfilDaRequisicao(request), posto.parse(request.params).postoId, request.body))
+  );
+  app.delete("/api/dp/uniformes/vagas/:postoId", async (request) =>
+    ok(await vaga.apagar(perfilDaRequisicao(request), posto.parse(request.params).postoId, request.query))
+  );
   app.post("/api/dp/uniformes/importacao", async (request) => ok(await importacao.importar(perfilDaRequisicao(request), request.body)));
 }
