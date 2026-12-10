@@ -1,12 +1,17 @@
 import { cargosVigentes } from "../../site/globais.ts";
 import { useLoja } from "../../site/loja.ts";
-import { Componentes, JanelaComponente } from "./Componentes.tsx";
+import { ComoFunciona, Resumo } from "./ComoFunciona.tsx";
+import { Componentes } from "./Componentes.tsx";
 import type { ControlePgr } from "./controle.ts";
+import { JanelaComponente } from "./JanelaComponente.tsx";
+import { JanelaExcluir, JanelaRisco } from "./JanelaRisco.tsx";
 import * as R from "./regras.ts";
-import { JanelaExcluir, JanelaRisco, Riscos } from "./Riscos.tsx";
+import { Riscos } from "./Riscos.tsx";
 
-// DES - PGR / Riscos (DP bloco 13; CONV L110: "aba dedicada" ao PGR/PCMSO): riscos por cargo e componentes químicos. Só a estrutura:
-// anexar o PGR em arquivo (com versão) espera o R2; as APIs da Anvisa e das NRs e a insalubridade (contador) ficam para depois.
+// DES - PGR / Riscos (DP bloco 13; CONV L110: "aba dedicada" ao PGR/PCMSO): riscos por cargo e componentes químicos. Desde 10/12/2026
+// (pedido do Marco: "mais profissional, fácil de usar, de entender, mostra como funciona tudo") abre com o passo a passo e o resumo
+// em números; os riscos vêm agrupados por cargo e tipo, com busca e filtros. Só a estrutura: anexar o PGR em arquivo (com versão)
+// espera o R2; as APIs da Anvisa e das NRs e a insalubridade (contador) ficam para depois.
 
 const SEM_ACESSO = 'Você não tem acesso ao PGR. Peça a permissão "Ver colaboradores" ao administrador.';
 
@@ -40,6 +45,7 @@ export function PgrTela({ ctl }: { ctl: ControlePgr }) {
   const d = e.dados;
   const cargos = cargosDaTela();
   const nomes = R.nomesDosCargos(cargos, d.cargos);
+  const resumo = R.resumoDoPgr(d, cargos);
   const j = e.janela;
   return (
     <>
@@ -49,8 +55,17 @@ export function PgrTela({ ctl }: { ctl: ControlePgr }) {
       <p className="profiles-note" role="status">
         {e.status}
       </p>
-      <Riscos ctl={ctl} d={d} cargos={cargos} nomes={nomes} filtro={e.filtro} />
-      <Componentes ctl={ctl} d={d} />
+      <ComoFunciona ctl={ctl} aberto={e.comoFunciona ?? d.riscos.length === 0} componentes={d.componentes.length} />
+      <Resumo r={resumo} />
+      <Riscos
+        ctl={ctl}
+        d={d}
+        cargos={cargos}
+        nomes={nomes}
+        f={e}
+        semRisco={new Set(resumo.semRisco.map((c) => c.chave))}
+      />
+      <Componentes ctl={ctl} d={d} mostrar={e.mostrar} />
       {j?.tipo === "risco" ? (
         <JanelaRisco key={j.risco?.id ?? "novo"} ctl={ctl} d={d} cargos={cargos} risco={j.risco} cargo={j.cargo} />
       ) : null}

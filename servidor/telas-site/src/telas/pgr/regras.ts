@@ -41,12 +41,12 @@ export function linhasDosRiscos(d: P.PgrResposta, nomes: Map<string, string>, fi
   );
 }
 
-/** Cor do selo do nível (as cores de .pill do site): baixo verde, médio amarelo, alto e muito alto vermelho. */
+/** Cor do selo do nível (as cores de .pill do site): baixo verde, médio amarelo, alto vermelho e muito alto vermelho cheio (dp.css). */
 export const PILL_DO_NIVEL: Record<P.Nivel, string> = {
   baixo: "p-green",
   medio: "p-yellow",
   alto: "p-red",
-  muito_alto: "p-red",
+  muito_alto: "p-red pgr-muito-alto",
 };
 
 /** Situação do componente na lista: inativo vence restrito. */

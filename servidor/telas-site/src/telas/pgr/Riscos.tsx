@@ -1,282 +1,210 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import {
-  NIVEIS,
-  TIPOS_DE_RISCO,
-  type Nivel,
-  type PgrResposta,
-  type Risco,
-  type TipoDeRisco,
-} from "@cicluz/shared/dp/pgr.ts";
+import { useRef } from "react";
+import { TIPOS_DE_RISCO, type PgrResposta } from "@cicluz/shared/dp/pgr.ts";
 import { BotaoIcone } from "../../componentes/Basicos.tsx";
-import { Tabela } from "../../componentes/Campos.tsx";
-import { Janela } from "../../componentes/Janela.tsx";
-import type { ControlePgr } from "./controle.ts";
+import { SecaoLista } from "../../componentes/SecaoLista.tsx";
+import type { ControlePgr, EstadoPgr } from "./controle.ts";
 import * as R from "./regras.ts";
 
-// Riscos por cargo (PLT §4.9.1; CONV L173 e L176): tipo (inclui psicossocial), perigo, nível, medidas e EPI. O nível é do PGR, não sai
-// do nome do cargo (CONV L1135). Os exames do cargo (PCMSO) continuam em DES - Exames Ocupacionais › Exames por cargo.
+// Riscos por cargo (PLT §4.9.1; CONV L173 e L176), agrupados por cargo e, dentro dele, por tipo de risco, com busca e filtros (pedido
+// do Marco, 10/12/2026). As janelas de cadastro ficam em JanelaRisco.tsx. Os exames do cargo (PCMSO) continuam em DES - Exames
+// Ocupacionais › Exames por cargo.
 
 type Cargo = { chave: string; nome: string };
+type Filtros = Pick<EstadoPgr, "filtro" | "tipo" | "busca">;
+
+const NOTA =
+  "Os riscos de cada cargo conforme o PGR, inclusive os psicossociais, com o nível, as medidas de prevenção e o EPI. Os exames do " +
+  "cargo (PCMSO) ficam em DES - Exames Ocupacionais, em Exames por cargo.";
+
+const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 
 export function Riscos({
   ctl,
   d,
   cargos,
   nomes,
-  filtro,
+  f,
+  semRisco,
 }: {
   ctl: ControlePgr;
   d: PgrResposta;
   cargos: Cargo[];
   nomes: Map<string, string>;
-  filtro: string;
+  f: Filtros;
+  semRisco: Set<string>;
 }) {
-  const linhas = R.linhasDosRiscos(d, nomes, filtro);
-  return (
-    <section className="uniforms-history pgr-riscos">
-      <h3 className="uniforms-heading">Riscos por cargo</h3>
-      <p className="profiles-note">
-        Os riscos de cada cargo conforme o PGR, inclusive os psicossociais, com o nível, as medidas de prevenção e o
-        EPI. Os exames do cargo (PCMSO) ficam em DES - Exames Ocupacionais, em Exames por cargo.
-      </p>
-      <div className="form-fields uniforms-selector">
-        <label className="uniforms-wide">
-          Cargo
-          <select aria-label="Cargo" value={filtro} onChange={(e) => ctl.mudar({ filtro: e.currentTarget.value })}>
-            <option value="">Todos os cargos</option>
-            {cargos.map((c) => (
-              <option key={c.chave} value={c.chave}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {d.podeEditar ? (
-        <div className="actions">
-          <button
-            className="btn"
-            type="button"
-            onClick={() => ctl.mudar({ janela: { tipo: "risco", risco: null, cargo: filtro } })}
-          >
-            Novo risco
-          </button>
-        </div>
-      ) : null}
-      <div className="uniforms-table-wrap">
-        {linhas.length ? (
-          <Tabela
-            cabecalho={[
-              "Cargo",
-              "Tipo",
-              "Perigo",
-              "Nível",
-              "Medidas de prevenção",
-              "EPI",
-              ...(d.podeEditar ? ["Ações"] : []),
-            ]}
-          >
-            {linhas.map((l) => (
-              <tr key={l.risco.id}>
-                <td>{l.cargo}</td>
-                <td>{l.tipo}</td>
-                <td>
-                  {l.risco.perigo}
-                  {l.componente ? <small className="uniforms-ref-note">{l.componente}</small> : null}
-                </td>
-                <td>
-                  <span className={"pill " + R.PILL_DO_NIVEL[l.risco.nivel]}>{l.nivel}</span>
-                </td>
-                <td>{l.risco.medidas || "—"}</td>
-                <td>{l.epi || "—"}</td>
-                {d.podeEditar ? (
-                  <td className="uniforms-row-actions">
-                    <BotaoIcone
-                      rotulo={"Editar o risco " + l.risco.perigo}
-                      icone="editar"
-                      destaque
-                      onClick={() =>
-                        ctl.mudar({ janela: { tipo: "risco", risco: l.risco, cargo: l.risco.cargoChave } })
-                      }
-                    />
-                    <BotaoIcone
-                      rotulo={"Tirar o risco " + l.risco.perigo}
-                      icone="lixeira"
-                      perigo
-                      onClick={() =>
-                        ctl.mudar({
-                          janela: { tipo: "excluir", risco: l.risco, descricao: l.risco.perigo + " de " + l.cargo },
-                        })
-                      }
-                    />
-                  </td>
-                ) : null}
-              </tr>
-            ))}
-          </Tabela>
-        ) : (
-          <p className="profiles-empty">
-            {filtro ? "Nenhum risco cadastrado para este cargo." : "Nenhum risco cadastrado."}
-          </p>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/** Janela do risco: cargo, tipo, perigo, nível, componente (só no químico), medidas e EPI. */
-export function JanelaRisco({
-  ctl,
-  d,
-  cargos,
-  risco,
-  cargo,
-}: {
-  ctl: ControlePgr;
-  d: PgrResposta;
-  cargos: Cargo[];
-  risco: Risco | null;
-  cargo: string;
-}) {
-  const [tipo, setTipo] = useState<TipoDeRisco>(risco?.tipo ?? "fisico");
-  const [cargoEscolhido, setCargo] = useState(risco?.cargoChave ?? cargo);
-  const [nivel, setNivel] = useState<Nivel>(risco?.nivel ?? "baixo");
-  const [componente, setComponente] = useState(risco?.componenteId ?? "");
-  const perigo = useRef<HTMLInputElement>(null);
-  const medidas = useRef<HTMLTextAreaElement>(null);
-  // O EPI fica no estado (pelo id da peça), não no value da caixa: o site formata o texto dos campos ao sair deles (uni-60 viraria Uni-60).
-  const [epiPecas, setEpiPecas] = useState<string[]>(risco?.epiPecas ?? []);
-  useLayoutEffect(() => {
-    if (perigo.current) perigo.current.value = risco?.perigo ?? "";
-    const t = medidas.current!;
-    t.value = risco?.medidas ?? "";
-    const parar = (ev: Event) => ev.stopPropagation();
-    t.addEventListener("focusout", parar);
-    return () => t.removeEventListener("focusout", parar);
-  }, [risco]);
-  // O cargo que saiu da tela de cargos continua na lista enquanto o risco for dele.
-  const opcoes =
-    cargos.some((c) => c.chave === cargoEscolhido) || !cargoEscolhido
-      ? cargos
-      : [
-          ...cargos,
-          { chave: cargoEscolhido, nome: R.nomesDosCargos(cargos, d.cargos).get(cargoEscolhido) ?? cargoEscolhido },
-        ];
-  const componentes = R.componentesParaEscolher(d.componentes, risco?.componenteId ?? null);
-  const salvar = () => {
-    if (!cargoEscolhido) return "Escolha o cargo.";
-    return ctl.gravarRisco(risco?.id ?? null, {
-      cargoChave: cargoEscolhido,
-      tipo,
-      perigo: perigo.current?.value ?? "",
-      nivel,
-      componenteId: tipo === "quimico" && componente ? componente : null,
-      medidas: medidas.current?.value ?? "",
-      epiPecas: d.epis
-        .map((e) => e.id)
-        .filter((id) => epiPecas.includes(id))
-        .concat(epiPecas.filter((id) => !d.epis.some((e) => e.id === id))),
-      versao: risco?.versao ?? null,
-    });
+  const busca = useRef<HTMLInputElement>(null);
+  const grupos = R.gruposDosRiscos(d, nomes, { cargo: f.filtro, tipo: f.tipo, busca: f.busca });
+  const filtrando = Boolean(f.filtro || f.tipo || f.busca.trim());
+  const novo = (cargo: string) => ctl.mudar({ janela: { tipo: "risco", risco: null, cargo } });
+  const limpar = () => {
+    if (busca.current) busca.current.value = "";
+    ctl.mudar({ filtro: "", tipo: "", busca: "" });
   };
+  const achados = grupos.reduce((s, g) => s + g.total, 0);
   return (
-    <Janela titulo={risco ? "Editar risco" : "Novo risco"} salvar={salvar} aoFechar={() => ctl.mudar({ janela: null })}>
-      <label>
-        Cargo *
-        <select aria-label="Cargo" value={cargoEscolhido} onChange={(e) => setCargo(e.currentTarget.value)}>
-          <option value="">Escolha o cargo</option>
-          {opcoes.map((c) => (
-            <option key={c.chave} value={c.chave}>
-              {c.nome}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Tipo de risco *
-        <select aria-label="Tipo de risco" value={tipo} onChange={(e) => setTipo(e.currentTarget.value as TipoDeRisco)}>
-          {TIPOS_DE_RISCO.map(([v, t]) => (
-            <option key={v} value={v}>
-              {t}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Perigo *
-        <input
-          ref={perigo}
-          aria-label="Perigo"
-          type="text"
-          maxLength={200}
-          placeholder="Ex.: calor do forno, pressão por metas"
-        />
-      </label>
-      <label>
-        Nível *
-        <select aria-label="Nível" value={nivel} onChange={(e) => setNivel(e.currentTarget.value as Nivel)}>
-          {NIVEIS.map(([v, t]) => (
-            <option key={v} value={v}>
-              {t}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label hidden={tipo !== "quimico"}>
-        Componente químico
-        <select
-          aria-label="Componente químico"
-          value={componente}
-          onChange={(e) => setComponente(e.currentTarget.value)}
-        >
-          <option value="">Nenhum</option>
-          {componentes.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome + (c.restrito ? " (restrito)" : "")}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Medidas de prevenção
-        <textarea ref={medidas} aria-label="Medidas de prevenção" rows={3} maxLength={1000} />
-      </label>
-      <fieldset className="uniforms-wide exam-complementary">
-        <legend>EPI</legend>
-        {d.epis.length ? (
-          <div className="exam-comp-list">
-            {d.epis.map((e) => (
-              <label key={e.id} className="exam-comp-item">
-                <input
-                  type="checkbox"
-                  checked={epiPecas.includes(e.id)}
-                  onChange={(ev) => {
-                    const marcado = ev.currentTarget.checked;
-                    setEpiPecas((l) => (marcado ? [...l, e.id] : l.filter((x) => x !== e.id)));
-                  }}
-                />
-                <span>{e.nome}</span>
-              </label>
-            ))}
+    <>
+      <SecaoLista titulo="Riscos por cargo" corpo="livre" contagem={{ total: d.riscos.length, um: "risco", varios: "riscos" }}>
+        <p className="profiles-note">{NOTA}</p>
+        {d.riscos.length ? (
+          <div className="form-fields uniforms-selector pgr-filtros">
+            <label>
+              Buscar
+              <input
+                ref={busca}
+                type="search"
+                placeholder="Perigo, medida, EPI…"
+                aria-label="Buscar risco"
+                onInput={(ev) => ctl.mudar({ busca: ev.currentTarget.value })}
+              />
+            </label>
+            <label>
+              Cargo
+              <select aria-label="Cargo" value={f.filtro} onChange={(ev) => ctl.mudar({ filtro: ev.currentTarget.value })}>
+                <option value="">Todos os cargos</option>
+                {cargos.map((c) => (
+                  <option key={c.chave} value={c.chave}>
+                    {c.nome + (semRisco.has(c.chave) ? " (sem risco)" : "")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tipo de risco
+              <select
+                aria-label="Tipo de risco"
+                value={f.tipo}
+                onChange={(ev) => ctl.mudar({ tipo: ev.currentTarget.value })}
+              >
+                <option value="">Todos os tipos</option>
+                {TIPOS_DE_RISCO.map(([v, t]) => (
+                  <option key={v} value={v}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        ) : (
-          <p className="profiles-note">Nenhuma peça de categoria EPI em DES - Tipos de Uniforme.</p>
+        ) : null}
+        {d.podeEditar && d.riscos.length ? (
+          <div className="actions">
+            <button className="btn" type="button" onClick={() => novo(f.filtro)}>
+              Novo risco
+            </button>
+          </div>
+        ) : null}
+        <p className="profiles-note" role="status">
+          {filtrando && d.riscos.length
+            ? "Mostrando " + plural(achados, "risco", "riscos") + " de " + plural(grupos.length, "cargo", "cargos") + "."
+            : ""}
+        </p>
+        {!d.riscos.length ? (
+          <Vazio podeEditar={d.podeEditar} aoComecar={() => novo(f.filtro)} />
+        ) : grupos.length ? null : (
+          <div className="compras-vazio pgr-vazio">
+            <b>
+              {f.filtro && !f.tipo && !f.busca.trim()
+                ? "Nenhum risco cadastrado para " + (nomes.get(f.filtro) ?? "este cargo") + "."
+                : "Nenhum risco com estes filtros."}
+            </b>
+            <p>Mude a busca ou os filtros, ou cadastre o risco que falta.</p>
+            <button className="btn secondary" type="button" onClick={limpar}>
+              Limpar os filtros
+            </button>
+          </div>
         )}
-      </fieldset>
-    </Janela>
+      </SecaoLista>
+      {grupos.map((g) => (
+        <GrupoDoCargo key={g.chave} g={g} d={d} ctl={ctl} />
+      ))}
+    </>
   );
 }
 
-/** Confirma tirar o risco do cargo (a auditoria guarda o que era). */
-export function JanelaExcluir({ ctl, risco, descricao }: { ctl: ControlePgr; risco: Risco; descricao: string }) {
+/** Estado vazio que ensina: o que é, um exemplo e o botão para começar. */
+function Vazio({ podeEditar, aoComecar }: { podeEditar: boolean; aoComecar: () => void }) {
   return (
-    <Janela
-      titulo="Tirar o risco"
-      rotuloSalvar="Tirar"
-      salvar={() => ctl.excluirRisco(risco)}
-      aoFechar={() => ctl.mudar({ janela: null })}
-    >
-      <p className="uniforms-confirm-text">{"Tirar o risco " + descricao + "? A auditoria guarda o que era."}</p>
-    </Janela>
+    <div className="compras-vazio pgr-vazio">
+      <b>Nenhum risco cadastrado ainda.</b>
+      <p>
+        O PGR (Programa de Gerenciamento de Riscos, NR-1) diz, para cada cargo, o que pode fazer mal no trabalho e o que a
+        empresa faz para prevenir. Cadastre aqui o que o PGR da loja diz.
+      </p>
+      <p>
+        Exemplo: Forneiro · Físico · Calor do forno · nível Alto · pausas e água por perto · EPI: luva térmica. Pressão por
+        metas também entra, como risco psicossocial.
+      </p>
+      {podeEditar ? (
+        <button className="btn" type="button" onClick={aoComecar}>
+          Cadastrar o primeiro risco
+        </button>
+      ) : (
+        <p>Quem edita colaboradores cadastra os riscos.</p>
+      )}
+    </div>
+  );
+}
+
+/** Um quadro por cargo; dentro da tabela, um bloco (tbody) por tipo de risco com o nome do tipo na primeira linha. */
+function GrupoDoCargo({ g, d, ctl }: { g: R.GrupoDoCargo; d: PgrResposta; ctl: ControlePgr }) {
+  const colunas = ["Perigo", "Nível", "Medidas de prevenção", "EPI", ...(d.podeEditar ? ["Ações"] : [])];
+  return (
+    <SecaoLista titulo={g.cargo} corpo="livre" contagem={{ total: g.total, um: "risco", varios: "riscos" }}>
+      <div className="shell-table-scroll" tabIndex={0} role="region" aria-label={"Riscos de " + g.cargo}>
+        <table className="uniforms-table pgr-tabela">
+          <thead>
+            <tr>
+              {colunas.map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {g.tipos.map((t) => (
+            <tbody key={t.tipo}>
+              <tr className="pgr-tipo">
+                <th scope="rowgroup" colSpan={colunas.length}>
+                  {t.rotulo + " · " + plural(t.linhas.length, "risco", "riscos")}
+                </th>
+              </tr>
+              {t.linhas.map((l) => (
+                <tr key={l.risco.id}>
+                  <td>
+                    {l.risco.perigo}
+                    {l.componente ? <small className="uniforms-ref-note">{l.componente}</small> : null}
+                  </td>
+                  <td>
+                    <span className={"pill " + R.PILL_DO_NIVEL[l.risco.nivel]}>{l.nivel}</span>
+                  </td>
+                  <td>{l.risco.medidas || "—"}</td>
+                  <td>{l.epi || "—"}</td>
+                  {d.podeEditar ? (
+                    <td className="uniforms-row-actions">
+                      <BotaoIcone
+                        rotulo={"Editar o risco " + l.risco.perigo}
+                        icone="editar"
+                        destaque
+                        onClick={() => ctl.mudar({ janela: { tipo: "risco", risco: l.risco, cargo: l.risco.cargoChave } })}
+                      />
+                      <BotaoIcone
+                        rotulo={"Tirar o risco " + l.risco.perigo}
+                        icone="lixeira"
+                        perigo
+                        onClick={() =>
+                          ctl.mudar({
+                            janela: { tipo: "excluir", risco: l.risco, descricao: l.risco.perigo + " de " + l.cargo },
+                          })
+                        }
+                      />
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    </SecaoLista>
   );
 }
