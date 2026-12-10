@@ -13,7 +13,7 @@ import * as V from "./vaga.ts";
 
 type Estado =
   | { tipo: "carregando" }
-  | { tipo: "falha"; texto: string; semAcesso: boolean }
+  | { tipo: "falha"; texto: string; nota: boolean }
   | { tipo: "pronto"; d: RotinaDaVagaResposta };
 
 const SITUACAO = {
@@ -51,7 +51,11 @@ export function RotinaDaVaga({
     setEstado({ tipo: "carregando" });
     void lerRotinaDaVaga(posto.id).then((l) => {
       if (!vivo) return;
-      setEstado(l.dados ? { tipo: "pronto", d: l.dados } : { tipo: "falha", texto: l.erro, semAcesso: !!l.semAcesso });
+      setEstado(
+        l.dados
+          ? { tipo: "pronto", d: l.dados }
+          : { tipo: "falha", texto: l.erro, nota: !!(l.semAcesso || l.foraDoServidor) },
+      );
     });
     return () => {
       vivo = false;
@@ -98,7 +102,7 @@ export function RotinaDaVaga({
           Buscando a rotina na Agenda…
         </p>
       ) : estado.tipo === "falha" ? (
-        estado.semAcesso ? (
+        estado.nota ? (
           <p className="profiles-note">{estado.texto}</p>
         ) : (
           <div className="profiles-error" role="alert">

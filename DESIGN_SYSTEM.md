@@ -177,6 +177,10 @@ Mesma tela e mesmas peças da ficha do cargo; nada de tela nova. Fonte: decisão
   Atualizar na Agenda** + **Tirar da Agenda**. O que apaga ou tira pede confirmação na própria barra (Sim, … / Cancelar), como a rotina
   do cargo. Janelas na janela padrão do site: exames com os campos da janela de Exames por cargo e o aviso de quantos exames APTO têm
   o vencimento recalculado; uniforme com uma linha por peça (Peça, Máximo de 1 a 3, Tirar) e "+ Adicionar peça".
+- **Site à frente da API (10/12/2026):** se a rota da vaga dá 404 sem código nosso ou a resposta vem sem o campo novo, a seção mostra
+  só a nota "Esta parte ainda não está no servidor. Peça para atualizar o servidor (Redeploy).", sem Tentar de novo. Cada seção fica
+  num `BlocoProtegido` (error boundary): se uma quebrar, só ela vira "Esta parte não abriu…" com **Tentar de novo** e o resto da ficha
+  segue (`tests/fichas-vaga-api-antiga.mjs`).
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/fichas-vaga-telas.mjs`).
 
 ## DES - Mapa da Loja PROVISÓRIO (10/12/2026, Gestão de Pessoas bloco 11)
