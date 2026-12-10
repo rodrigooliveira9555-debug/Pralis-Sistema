@@ -961,13 +961,26 @@ manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajus
   de São Paulo (o relógio de outro fuso é convertido; `fuso` guarda o original); "Gerar exemplo" dentro da trava e na mesma transação,
   com UMA gravação de ponto por vez na empresa; o período do cabeçalho é conferido contra os dias de exemplo; Importar AFD desligado
   enquanto envia; o Mapa da Loja lê as batidas do relógio do dia (simulado só sem ponto do relógio, com "(simulado)" no resumo);
-  fontes de batidas num lote único (`ponto-fontes.ts`: arquivo, exemplo e, depois, a API). Os itens que pedem a migration **0065**
-  (hash com chave, CNPJ e relógio na chave, cobertura por loja e dia parcial) estão no SQL enviado ao Marco.
+  fontes de batidas num lote único (`ponto-fontes.ts`: arquivo, exemplo e, depois, a API).
+- **Migration 0065 (SQL aprovado pelo Marco em 10/12: "Aprovo a 0065 (Recomendado)", inclusive apagar o exemplo):** **cadastro de
+  relógios** (`dp_ponto_relogios`: nome, CNPJ/CPF do empregador como vem no cabeçalho, nº do REP com 17 dígitos e o **lugar** da árvore
+  onde fica; cadastrar = quem importa; desativar = só o administrador, nunca apagar). A importação exige o relógio e **confere CNPJ/CPF e
+  REP do cabeçalho** (resolve o item (b) acima: o CNPJ vem do relógio cadastrado, não da empresa). Chave da batida = **relógio + NSR**
+  (no REP-P o nº do REP é igual em toda instalação); o exemplo usa CNPJ + REP de exemplo. Hash da linha e do arquivo = **HMAC** com a
+  subchave de busca dos dados pessoais; hash do REP-P **cifrado** (com o SHA-256 puro dava para achar o CPF por força bruta). O exemplo
+  antigo foi apagado pela migration (levava CPF real com hash sem chave); se houvesse ponto de relógio gravado, ela parava sem mudar nada.
+  **Cobertura do dia por pessoa** (`shared/src/dp/ponto-cobertura.ts`): cobre a pessoa o relógio do lugar do posto dela ou de um lugar
+  acima; o dia só está coberto quando todo relógio que a cobre (ativo, ou que mandou arquivo do dia) mandou arquivo; arquivo gerado no
+  próprio dia cobre **até a hora da geração** (depois disso a posição fica "Aguardando arquivo", sem pendência). O Mapa da Loja usa a
+  mesma cobertura: sem arquivo do relógio da loja da pessoa, ou depois da hora da geração, ela fica "ainda não é a hora", nunca "sem
+  entrada". Decisões técnicas desta entrega (não de negócio): o rótulo do campo é "Documento do empregador" porque o site põe máscara de
+  CPF em todo campo com "CPF" no rótulo; relógio com o mesmo CNPJ e REP em duas lojas não é recusado (o REP-P repete o número): quem
+  importa escolhe o relógio, e escolher o errado não tem como ser detectado.
 - **O que falta SÓ por causa do aparelho (relógio novo, semana que vem):** (1) **modelo e fabricante** do REP-P e se é REP-P, REP-C ou
   REP-A (muda o tipo de marcação: 7 ou 3); (2) **como a API entrega**: o AFD inteiro (o melhor: entra como `loteDoTexto`) ou marcações
   soltas (aí `loteDaApi` monta as linhas do leiaute 671), com endereço, autenticação, limite de chamadas e se tem webhook ou só
-  consulta; (3) **cadastro do relógio** no sistema: CNPJ/CPF do empregador que ele grava, número do REP (no REP-P, o registro no INPI,
-  igual em toda instalação), em qual loja está e nome; (4) **de quanto em quanto tempo** buscar (o dia de hoje fica "aguardando
+  consulta; (3) os **dados do relógio** para o cadastro que já existe (0065): CNPJ/CPF do empregador que ele grava, número do REP (no
+  REP-P, o registro no INPI, igual em toda instalação), em qual loja fica e nome; (4) **de quanto em quanto tempo** buscar (o dia de hoje fica "aguardando
   arquivo" depois da última busca); (5) onde guardar o **segredo da API** (variável de ambiente no Coolify, nunca no código); (6) o
   **fuso** que o aparelho grava (o leitor converte, mas é bom conferir); (7) o **certificado/assinatura** do AFD (.p7s): hoje a linha de
   assinatura é ignorada; conferir a assinatura pede a cadeia do fabricante.

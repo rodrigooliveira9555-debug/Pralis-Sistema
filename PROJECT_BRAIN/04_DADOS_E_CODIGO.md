@@ -914,10 +914,17 @@ ambíguo) e o leiaute oficial do AFD (gov.br, versão 004; a 003 tem as mesmas p
   **CPF cifrado** com contexto `dp_ponto_batidas.cpf` + `cpf_hash` para ligar ao colaborador, hash do registro e hash do REP-P) e
   `dp_ponto_ajustes` (a camada separada: posição 1–4, tipo batida/sem marcação/horário informado/automático, motivo, quem, quando).
   Gatilhos `*_sem_alterar` e `*_sem_esvaziar`: nada muda nem some, **exceto** o que tem origem `exemplo` (D1).
+- **Migration 0065** (`0065_dp_ponto_relogios.sql`; rollback em `servidor/db/rollback/`; SQL aprovado pelo Marco em 10/12, P-78):
+  `dp_ponto_relogios` (nome, `empregador_doc` 11/14 dígitos, `rep_numero` 17 dígitos, `local_id` da árvore sem FK, `ativo`); em
+  importações e batidas, `relogio_id` (obrigatório quando a origem é `relogio`) e `empregador_doc`; `gerado_em` na importação; fonte
+  `api` aceita; batida única por (`relogio_id`, NSR) ou, no exemplo, por (CNPJ, REP, NSR); `rep_hash` virou `rep_hash_cifrado`
+  (contexto `dp_ponto_batidas.rep_hash`); `registro_hash` e `arquivo_hash` são HMAC (`hmacDoPonto` em `api/src/dp/ponto-fontes.ts`).
+  Rotas novas: `POST /api/dp/ponto/relogios` e `POST /api/dp/ponto/relogios/:id/desativar`; a importação manda `relogioId`.
+  Cobertura do dia por lugar e hora da geração em `shared/src/dp/ponto-cobertura.ts` (ponto e Mapa da Loja).
 - **Leitura do AFD** (`servidor/shared/src/dp/ponto-afd.ts`, sem zod): cabeçalho tipo 1 (302), marcação tipo 3 (REP-C/REP-A, 50) e
   tipo 7 (REP-P, 137, hash SHA-256 encadeado), CRC-16/KERMIT, trailer e assinatura. CRC e hash só **avisam**. Erro de linha devolve só
   o número da linha e o motivo, nunca o CPF. Reimportar: mesmo NSR e mesmo conteúdo = "repetida" (não duplica); mesmo NSR com conteúdo
-  diferente = "divergente" (nunca sobrescreve). Um relógio por vez (trava por REP).
+  diferente = "divergente" (nunca sobrescreve). Uma gravação de ponto por vez na empresa (trava `dp_ponto:<empresa>`).
 - **Encaixe e situação do dia** (`servidor/shared/src/dp/ponto-encaixe.ts`): previsto do posto no dia; encaixe que maximiza os pares e
   depois a menor distância; situações: dentro da tolerância, ajustado, fora da tolerância, ambíguo (D2), sem marcação, batida na folga,
   sem horário, folga, aguardando importação, não calculado. **Só horas: nenhuma conta de dinheiro nem hora extra.**
