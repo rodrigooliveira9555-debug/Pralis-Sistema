@@ -1116,6 +1116,35 @@ refeita). Rollback em `servidor/db/rollback/0059_dp_setor_etapas.sql` (apaga as 
 - Fonte única `servidor/shared/src/dp/setor-etapas.ts` (site: `dist/dp/setor-etapas-regras.js`, gerado). Testes:
   `servidor/tests/unidade/dp-setor-etapas.test.ts`, `servidor/tests/integracao/dp-setor-etapas.test.ts` (CI) e `tests/setor-etapas-telas.mjs`.
 
+## Ficha de Cargos: ficha do cargo OU da vaga (10/12/2026, entrega A, sem migration)
+Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/12/2026: P-80). ESP §1 ("a ficha é da vaga") e §2.5
+("a ficha pode ser replicada em vários pontos").
+- **Vaga = posto** (`pt-…`) de DES - Área / Setor / Local (`postos`, 0033): cargo + lugar + horário + contratação/pagamento + vagas.
+- **Onde:** DES - Ficha de Cargos › cargo › bloco da ficha: seletor **"Ficha de"** (Cargo inteiro | Vaga: Área › Setor · horário), com
+  a marca "(ficha própria)". As vagas vêm de `GET /api/dp/postos` (Ver colaboradores); sem acesso, só a ficha do cargo.
+- **Guardado:** no mesmo documento `cicluz-job-profiles-v1`, chave `vacancyCards[postoId]` = `{ active, cargoId, sourceId, itens,
+  copiedFrom, updatedAt, history }`. Só os itens próprios; o servidor guarda o documento inteiro e projeta só áreas/exigências/vínculos
+  (`lerPerfis`), então a chave nova não muda tabela.
+- **Regra (D3):** o item próprio da vaga **substitui** o do cargo; o resto vem do cargo. Pode ser próprio (D2): atividades (4 listas),
+  qualidade (5), respeito, KPIs, condições, autonomia e valores. Sempre do cargo: CBO, código, departamento, contratação, documentos,
+  salário, premiações, critérios, benefícios, carreira, líderes e exigências. Do posto (só leitura): lugar, horário, contratação e
+  pagamento, vagas previstas.
+- **Na tela:** cada linha da ficha da vaga leva a origem (**Vaga**, **Cargo** ou **Posto**). Janela "Ficha da vaga": cada item com
+  "Próprio desta vaga" / "Herdado do cargo" (herdado mostra o do cargo, sem editar). **Replicar para outras vagas** (do mesmo cargo;
+  a anterior vai para o histórico, `copiedFrom`). **Voltar a usar só a do cargo** desativa (fica guardada; Reativar).
+- **Posto que mudou de cargo:** a ficha da vaga não vale (fica guardada); gravar de novo começa do zero e guarda a antiga no histórico.
+- **Sugestões das etapas (14b, D7) na vaga:** vêm do lugar do posto; incluir põe nas primárias da vaga (se herdava, as do cargo viram
+  próprias, mais a nova). A ficha do cargo não muda.
+- **"Ver ficha":** na ficha do colaborador (Dados Pessoais: "Ficha do posto: própria da vaga / a do cargo") e em cada posto do DES -
+  Quadro de Lotação. Abre a Ficha de Cargos já na vaga (`CicluzJobCards.abrirVaga`). `CicluzJobCards.daVaga(postoId, cargoId)` devolve a
+  ficha que vale. Escalas, Contratos, Horas extras, Avaliações e Caixa continuam lendo a ficha do cargo (não conhecem o posto).
+- **Ainda não (entrega B, com migration):** uniformes e exames próprios da vaga (a ficha da vaga diz que ainda são os do cargo) e a
+  rotina na Agenda por vaga (D4; a Agenda escolhe quem recebe pelo cadastro de Acesso, sem posto: decisão de como guardar a vaga no
+  modelo pendente com o Marco). Enquanto isso, a vaga com primárias próprias avisa que a rotina na Agenda ainda usa as do cargo.
+- Código: `servidor/telas-site/src/telas/fichas/` `vaga.ts` (regras), `FichaDaVaga.tsx` (seletor e bloco), `JanelasDaVaga.tsx`,
+  `JanelaDaFicha.tsx` (a janela do cargo saiu de `Janelas.tsx`, que passava de 400 linhas); `lotacao/QuadroTela.tsx`;
+  `colaboradores/Ficha.tsx`. Testes: `fichas/vaga.test.ts` e `tests/fichas-vaga-telas.mjs`.
+
 ## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem
 pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` (apaga o que foi lançado: exportar antes). Fontes: bloco 09
