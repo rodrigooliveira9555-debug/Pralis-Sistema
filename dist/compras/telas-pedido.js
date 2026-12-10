@@ -299,7 +299,10 @@
         const topo = el('div', 'compras-linha-info');
         topo.append(U.busca('Buscar produto', (v) => { busca = v; desenha(); }), U.legendaBolinhas());
         const box = el('div');
-        form.append(meta, topo, box, U.nota('Quantidade vazia: o produto não vai neste pedido. Cada fornecedor recebe só os produtos dele.'));
+        // DP bloco 13.6: produto com componente restrito no PGR só gera aviso (âmbar); o pedido segue.
+        const restritos = window.CicluzComprasRestritos.caixa((id) => (S.produto(id) || {}).descricao || 'Produto');
+        const avisarRestritos = () => restritos.mostrar(produtos.filter((p) => String(qtd[p.id] ?? '').trim()).map((p) => p.id));
+        form.append(meta, topo, box, restritos.box, U.nota('Quantidade vazia: o produto não vai neste pedido. Cada fornecedor recebe só os produtos dele.'));
         function desenha() {
           const lista = produtos.filter((p) => U.dobrar(p.descricao).includes(U.dobrar(busca)));
           box.replaceChildren(U.tabela([
@@ -312,7 +315,7 @@
               if (!(p.id in forma)) forma[p.id] = D.formaPadraoDePedir(p);
               const conv = el('small', null, '');
               const mostra = () => { const f = formas.find((x) => x.unidade === forma[p.id]); const q = D.lerNumero(qtd[p.id]); conv.textContent = f && f.fator !== 1 && q > 0 ? '= ' + D.numero(q * f.fator) + ' ' + (p.unidade || '') + ' no estoque' : ''; };
-              i.oninput = () => { qtd[p.id] = i.value; mostra(); };
+              i.oninput = () => { qtd[p.id] = i.value; mostra(); avisarRestritos(); };
               box.append(i);
               if (formas.length > 1) {
                 const s = U.seletor(formas.map((f) => [f.unidade, f.unidade]), forma[p.id]);
