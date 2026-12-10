@@ -49,7 +49,7 @@
   tabelas da Agenda a cada pedido (o documento não decide mais nada; G1 fechado).
   **Rotina (0008, P-46, 24/11/2026):** colunas `vinculo_tela`, `vinculo_titulo` e `vinculo_ref` em `agenda_compromissos` (tela
   ligada; `vinculo_ref` único = tarefa criada por uma tela, só `compras:oc:<ocorrência>` e `producao:pp:<pedido>`), lista fixa
-  `lista-tarefas-das-telas` ("Tarefas das telas", criada na primeira tarefa), `agenda_grupo_mensagens` e `agenda_grupo_leituras`
+  `lista-tarefas-das-telas` ("Tarefas das telas", criada na primeira tarefa), `lista-rotina-do-setor` ("Rotina do setor", criada na primeira rotina levada pela Ficha de Cargos, DP 14.5), `agenda_grupo_mensagens` e `agenda_grupo_leituras`
   (chat do grupo), `agenda_config_pessoas` (expediente, bloqueio fora dele, minutos parado até sair; a coluna `hora_fora` não é mais usada desde a 0009) e
   `agenda_horas_fora` (uma linha por compromisso concluído fora do expediente; só registro). Fuso da loja: America/Sao_Paulo.
   **Fila das tarefas das telas (30/11/2026):** `localStorage['cicluz-agenda-fila-telas-v1']` (só no aparelho; não está na lista
@@ -1071,6 +1071,29 @@ que o vínculo simples gere atividade errada para toda pessoa do setor"): **só 
   ficha) e guarda a versão anterior no histórico, como ao salvar pela janela. Nada entra sozinho.
 - Código: `servidor/telas-site/src/telas/fichas/Sugestoes.tsx` e `etapas-sugeridas.ts` (+ `src/api/dp.ts`). Testes:
   `servidor/telas-site/src/telas/fichas/etapas-sugeridas.test.ts` e `tests/fichas-sugestoes-telas.mjs`.
+
+## Ficha de Cargos: rotina do setor na Agenda (10/12/2026, DP 14.5)
+Sem migration. Decisão D5 do Marco (P-78) e regras desta entrega em P-79. As atividades primárias da ficha viram a rotina de todo dia de
+quem tem o cargo em cada setor da ficha, pelo modelo "rotina por área e cargo" que a Agenda já tinha (0016/0021): nada de agenda nova.
+- **Onde:** DES - Ficha de Cargos › cargo › Ficha do cargo, bloco "Rotina do setor na Agenda" (abaixo das sugestões das etapas). Mostra cada
+  setor da ficha (`unitIds`): fora da Agenda, em dia (atividades e quantas pessoas recebem) ou "a ficha mudou depois: atualize"; o setor
+  que saiu da ficha aparece até a próxima atualização. Botões (só quem edita pessoas): **Levar para a Agenda** / **Atualizar na Agenda** e
+  **Tirar da Agenda** (pede confirmação). Ficha desativada não leva; sem setor ou sem atividade primária, o bloco diz o que falta.
+- **API:** `GET /api/dp/rotina-setor/:cargoId` (vê quem vê ou edita pessoas) e `PUT` com `{ cargoNome, setores, atividades }` (edita
+  pessoas; `setores: []` tira). A ficha vive no aparelho: as atividades chegam no pedido, como estão na tela. O servidor confere os setores
+  na Estrutura (`locais`), grava na mesma transação a auditoria (`dp_rotina_setor`) e sincroniza as cópias logo depois.
+- **Na Agenda:** um modelo por cargo e setor (`rotina_area`, `area_id` = setor, `rotina_cargo_ids` = [cargo]), na lista do sistema
+  **"Rotina do setor"** (`lista-rotina-do-setor`, não se exclui; dona = administrador, membros = contas ativas), todo dia (`repeticao`
+  "dia"), sem hora; gestor = administrador, como as "Tarefas das telas". Vínculo `vinculo_ref = dp-rotina-setor:<cargo>:<setor>` (hash,
+  índice único): pedir duas vezes atualiza o mesmo modelo. Id da atividade = hash do texto (sem acento nem caixa): atualizar guarda o que a
+  pessoa já marcou; texto mudado vira atividade nova. Tirar esconde o modelo (as cópias somem na sincronização), sem apagar linha.
+  Setor dentro de outro também marcado não ganha rotina própria (cada pessoa recebe uma vez só). O id do modelo é do servidor (aleatório);
+  o vínculo o acha de novo. O que sai é lido com a Agenda travada (dois aparelhos ao mesmo tempo não deixam sobra).
+- **Código:** `servidor/shared/src/dp/rotina-setor.ts` (contrato) e `rotina-setor-regras.ts` (regras, sem zod: a tela importa);
+  `servidor/api/src/dp/rotina-setor.{controller,service}.ts`; `servidor/api/src/agenda/rotina-cadastro.service.ts` (grava o modelo pelo
+  cadastro) e `listas-do-sistema.ts` (as duas listas do sistema); tela `servidor/telas-site/src/telas/fichas/RotinaNaAgenda.tsx` e
+  `rotina-agenda.ts`. Testes: `servidor/tests/unidade/dp-rotina-setor.test.ts`, `servidor/telas-site/src/telas/fichas/rotina-agenda.test.ts`,
+  `servidor/tests/integracao/dp-rotina-setor.test.ts` (CI) e `tests/fichas-rotina-telas.mjs`.
 
 ## Etapas do ciclo do produto por lugar (09/12/2026, DP bloco 14a)
 SQL aprovado pelo Marco em 09/12 ("Aprovo, na Estrutura"). Migration **0059** cria `dp_setor_etapas` (empresa, `local_id` = id do nó de

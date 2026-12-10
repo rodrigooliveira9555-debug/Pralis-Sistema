@@ -42,6 +42,7 @@ export * as Uniformes from "./dp/uniformes.ts";
 export * as Ocorrencias from "./dp/ocorrencias.ts";
 export * as SetorEtapas from "./dp/setor-etapas.ts";
 export * as Lugares from "./dp/lugares.ts";
+export * as RotinaSetor from "./dp/rotina-setor.ts";
 export * as Pgr from "./dp/pgr-esquemas.ts";
 export * as Treinamentos from "./dp/treinamentos.ts";
 export * as AvaliacaoSetor from "./dp/avaliacao-setor.ts";
