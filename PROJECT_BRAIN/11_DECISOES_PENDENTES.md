@@ -1175,6 +1175,11 @@ plano, "Sim, os recomendados". Valem:
 - **D6:** SQL da entrega B aprovado (três tabelas novas: `posto_exames`, `uniforme_postos`, `uniforme_posto_pecas`), com o número livre
   na hora do merge.
 - **D7:** as sugestões das etapas (14b) entram nas primárias da vaga.
+- **Entrega B aprovada (Marco, 10/12/2026: "Aprovo a 0071 (Recomendado)")**, migration **0071** (`posto_exames`, `uniforme_postos`,
+  `uniforme_posto_pecas` e `agenda_compromissos.rotina_posto_id`), com três regras: **exames** — quem está no posto usa o da vaga;
+  gravar recalcula o vencimento dos APTO do posto e a tela mostra quantos são; **uniformes** — o kit da vaga substitui o do cargo;
+  **rotina** — quem está num posto com rotina própria recebe só a da vaga e sai da rotina do cargo naquele setor. Detalhe no BRAIN 04
+  ("Ficha de Cargos: ficha do cargo OU da vaga").
 - **Aberto (Marco):** ficha da vaga num cargo **sem ficha** ou com a ficha **desativada**. Hoje a tela deixa criar e avisa (os itens
   não próprios ficam vazios / vêm da ficha desativada). Alternativa: exigir a ficha do cargo ativa antes da ficha da vaga.
 - **Fora (para o Rodrigo):** patrimônio e produtos da vaga (ESP blocos 6 e 7), hierarquia e capacidades por vaga, a fonte dupla "onde o

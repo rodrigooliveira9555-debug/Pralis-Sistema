@@ -169,6 +169,14 @@ Mesma tela e mesmas peças da ficha do cargo; nada de tela nova. Fonte: decisão
   Reativar ficha da vaga.
 - **Ver ficha no colaborador:** em Dados Pessoais, a linha "Ficha desta vaga: própria" / "a do cargo" com o botão secundário
   **Ver ficha** (o mesmo `VerFicha`, com "Abrindo…").
+- **Rotina, exames e uniforme da vaga (entrega B, 0071):** três seções depois das linhas da ficha, na ordem Rotina desta vaga na
+  Agenda → Exames desta vaga → Uniforme desta vaga, cada uma com o `h3` da seção, a nota de uma linha e as peças de sempre: estado
+  "Buscando…" (`role=status`), falha com **Tentar de novo** (`role=alert`), sem acesso só com a nota. Exames e uniforme mostram o que
+  vale na mesma lista com a pílula da origem (Da vaga / Do cargo). Botões secundários na barra `.profiles-controls`: **Definir/Editar
+  exames desta vaga** + **Usar os do cargo**; **Definir/Editar uniforme desta vaga** + **Usar o kit do cargo**; **Levar para a Agenda /
+  Atualizar na Agenda** + **Tirar da Agenda**. O que apaga ou tira pede confirmação na própria barra (Sim, … / Cancelar), como a rotina
+  do cargo. Janelas na janela padrão do site: exames com os campos da janela de Exames por cargo e o aviso de quantos exames APTO têm
+  o vencimento recalculado; uniforme com uma linha por peça (Peça, Máximo de 1 a 3, Tirar) e "+ Adicionar peça".
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/fichas-vaga-telas.mjs`).
 
 ## DES - Mapa da Loja PROVISÓRIO (10/12/2026, Gestão de Pessoas bloco 11)
