@@ -98,9 +98,18 @@ export function JanelaRelogio({ ctl, d }: { ctl: ControlePonto; d: ImportacoesRe
         Nome *
         <input ref={nome} type="text" maxLength={80} autoComplete="off" aria-label="Nome" />
       </label>
+      {/* O rótulo não leva "CPF": o site (dist/field-validation.js) poria a máscara de CPF e cortaria o CNPJ em 11 dígitos. */}
       <label>
-        CNPJ ou CPF do empregador *
-        <input ref={doc} type="text" inputMode="numeric" maxLength={18} autoComplete="off" aria-label="CNPJ ou CPF do empregador" />
+        Documento do empregador *
+        <input
+          ref={doc}
+          type="text"
+          inputMode="numeric"
+          maxLength={18}
+          autoComplete="off"
+          placeholder="CNPJ (ou o documento da pessoa física)"
+          aria-label="Documento do empregador"
+        />
       </label>
       <label>
         Nº do REP *

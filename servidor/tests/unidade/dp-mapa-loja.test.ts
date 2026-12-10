@@ -79,7 +79,7 @@ describe("presença simulada", () => {
   it("a fonte simulada do servidor usa a mesma regra (sem ponto do relógio no dia)", async () => {
     const f = presencaSimulada;
     expect(f.nome).toBe("simulada");
-    expect(await f.presencaDoDia({ empresaId: "e", dia: "2026-12-10", agora: "10:00", toleranciaMin: 5, pessoas })).toEqual(
+    expect(await f.presencaDoDia({ empresaId: "e", dia: "2026-12-10", agora: "10:00", toleranciaMin: 5, pessoas, lugaresDe: () => null })).toEqual(
       M.presencaSimulada("2026-12-10", "10:00", 5, pessoas)
     );
   });

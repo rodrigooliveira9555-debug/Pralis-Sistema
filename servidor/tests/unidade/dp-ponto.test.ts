@@ -158,7 +158,7 @@ describe("calcularDia", () => {
   const prev = P.previstoDoDia(HORARIO, SEG);
 
   it("exemplo do PLT §4.6: 09:05·09:32·15:03 → sem marcação na entrada e dia ambíguo", () => {
-    const d = P.calcularDia(prev, [bat("09:05"), bat("09:32"), bat("15:03")], [], TOL, true);
+    const d = P.calcularDia(prev, [bat("09:05"), bat("09:32"), bat("15:03")], [], TOL, P.DIA_INTEIRO);
     expect(d.posicoes.map((p) => p.hora)).toEqual([null, "09:05", "09:32", "15:03"]);
     expect(d.posicoes[0]!.estado).toBe("sem_marcacao");
     expect(d.situacao).toBe("ambiguo");
@@ -167,7 +167,7 @@ describe("calcularDia", () => {
 
   it("ajuste 'sem marcação' na entrada resolve; o realizado não muda", () => {
     const b = [bat("09:05"), bat("09:32"), bat("15:03")];
-    const d = P.calcularDia(prev, b, [aj(1, "sem_marcacao")], TOL, true);
+    const d = P.calcularDia(prev, b, [aj(1, "sem_marcacao")], TOL, P.DIA_INTEIRO);
     expect(d.situacao).toBe("ajustado");
     expect(d.posicoes[0]!.estado).toBe("ajuste_sem_marcacao");
     expect(b.map((x) => x.hora)).toEqual(["09:05", "09:32", "15:03"]);
@@ -175,39 +175,39 @@ describe("calcularDia", () => {
 
   it("ajuste que põe a batida em outra posição tira ela do encaixe automático", () => {
     const b = [bat("09:05"), bat("09:32"), bat("15:03")];
-    const d = P.calcularDia(prev, b, [aj(1, "batida", { batidaId: b[0]!.id })], TOL, true);
+    const d = P.calcularDia(prev, b, [aj(1, "batida", { batidaId: b[0]!.id })], TOL, P.DIA_INTEIRO);
     expect(d.posicoes.map((p) => p.hora)).toEqual(["09:05", null, "09:32", "15:03"]);
     expect(d.situacao).toBe("ambiguo");
   });
 
   it("'voltar ao automático' desfaz o ajuste anterior; horário informado não vira batida", () => {
     const b = [bat("09:05"), bat("09:32"), bat("15:03")];
-    const d = P.calcularDia(prev, b, [aj(1, "horario_informado", { hora: "06:00" }), aj(1, "automatico")], TOL, true);
+    const d = P.calcularDia(prev, b, [aj(1, "horario_informado", { hora: "06:00" }), aj(1, "automatico")], TOL, P.DIA_INTEIRO);
     expect(d.situacao).toBe("ambiguo");
-    const i = P.calcularDia(prev, b, [aj(1, "horario_informado", { hora: "06:00" })], TOL, true);
+    const i = P.calcularDia(prev, b, [aj(1, "horario_informado", { hora: "06:00" })], TOL, P.DIA_INTEIRO);
     expect(i.posicoes[0]).toMatchObject({ hora: "06:00", batidaId: null, estado: "ajuste_informado" });
   });
 
   it("dentro da tolerância → ok; marcação a 6 min → fora; soma de 11 min → fora", () => {
-    expect(P.calcularDia(prev, [bat("06:03"), bat("09:01"), bat("09:31"), bat("15:02")], [], TOL, true).situacao).toBe("ok");
-    const f = P.calcularDia(prev, [bat("06:06"), bat("09:00"), bat("09:30"), bat("15:00")], [], TOL, true);
+    expect(P.calcularDia(prev, [bat("06:03"), bat("09:01"), bat("09:31"), bat("15:02")], [], TOL, P.DIA_INTEIRO).situacao).toBe("ok");
+    const f = P.calcularDia(prev, [bat("06:06"), bat("09:00"), bat("09:30"), bat("15:00")], [], TOL, P.DIA_INTEIRO);
     expect([f.situacao, f.posicoes[0]!.estado]).toEqual(["fora_tolerancia", "fora"]);
-    expect(P.calcularDia(prev, [bat("06:05"), bat("09:03"), bat("09:33"), bat("15:00")], [], TOL, true).situacao).toBe(
+    expect(P.calcularDia(prev, [bat("06:05"), bat("09:03"), bat("09:33"), bat("15:00")], [], TOL, P.DIA_INTEIRO).situacao).toBe(
       "fora_tolerancia"
     );
   });
 
   it("sem batida: sem marcação se o dia foi coberto por arquivo, aguardando se não", () => {
-    expect(P.calcularDia(prev, [], [], TOL, true).situacao).toBe("sem_marcacao");
-    expect(P.calcularDia(prev, [], [], TOL, false)).toMatchObject({ situacao: "aguardando", pendente: false });
+    expect(P.calcularDia(prev, [], [], TOL, P.DIA_INTEIRO).situacao).toBe("sem_marcacao");
+    expect(P.calcularDia(prev, [], [], TOL, P.SEM_COBERTURA)).toMatchObject({ situacao: "aguardando", pendente: false });
   });
 
   it("batida sobrando deixa o dia ambíguo; folga com batida e posto sem horário viram pendência", () => {
-    const d = P.calcularDia(prev, [bat("06:00"), bat("09:00"), bat("09:30"), bat("12:00"), bat("15:00")], [], TOL, true);
+    const d = P.calcularDia(prev, [bat("06:00"), bat("09:00"), bat("09:30"), bat("12:00"), bat("15:00")], [], TOL, P.DIA_INTEIRO);
     expect([d.situacao, d.sobras.map((s) => s.hora)]).toEqual(["ambiguo", ["12:00"]]);
-    expect(P.calcularDia(P.previstoDoDia(HORARIO, "2026-12-06"), [bat("08:00")], [], TOL, true).situacao).toBe("batida_na_folga");
-    expect(P.calcularDia(P.previstoDoDia(null, SEG), [bat("08:00")], [], TOL, true).situacao).toBe("sem_horario");
-    expect(P.calcularDia(P.previstoDoDia(null, SEG), [], [], TOL, true)).toMatchObject({ situacao: "sem_horario", pendente: false });
+    expect(P.calcularDia(P.previstoDoDia(HORARIO, "2026-12-06"), [bat("08:00")], [], TOL, P.DIA_INTEIRO).situacao).toBe("batida_na_folga");
+    expect(P.calcularDia(P.previstoDoDia(null, SEG), [bat("08:00")], [], TOL, P.DIA_INTEIRO).situacao).toBe("sem_horario");
+    expect(P.calcularDia(P.previstoDoDia(null, SEG), [], [], TOL, P.DIA_INTEIRO)).toMatchObject({ situacao: "sem_horario", pendente: false });
   });
 
   it("encaixar respeita a ordem e a menor distância", () => {
@@ -215,5 +215,53 @@ describe("calcularDia", () => {
     expect(P.encaixar([360, 900], [360, 540, 570, 900])).toEqual([0, 3]);
     expect(P.encaixar([360, 540, 600, 570], [360, 540, 570])).toHaveLength(4);
     expect(P.encaixar([], [360])).toEqual([]);
+  });
+});
+
+describe("cobertura do dia (0065: relógio por lugar e hora da geração)", () => {
+  const prev = P.previstoDoDia(HORARIO, SEG);
+  const lugares = [
+    { id: "A", paiId: null },
+    { id: "A1", paiId: "A" },
+    { id: "B", paiId: null }
+  ];
+  const rA = { id: "ra", localId: "A", ativo: true };
+  const rB = { id: "rb", localId: "B", ativo: true };
+  const imp = (relogioId: string | null, geradoEm: string | null) => ({ relogioId, de: SEG, ate: SEG, geradoEm });
+
+  it("o cabeçalho traz a hora da geração no fuso de São Paulo e o instante", () => {
+    expect(P.lerAfd(afd(cab())).geradoEm).toEqual({ data: "2026-12-03", hora: "08:00", instante: "2026-12-03T11:00:00.000Z" });
+  });
+
+  it("o relógio da loja A não cobre a loja B", () => {
+    expect(P.lugarEAcima("A1", lugares)).toEqual(["A1", "A"]);
+    const imps = [imp("ra", null)];
+    expect(P.coberturaDoDia(SEG, P.lugarEAcima("A1", lugares), [rA, rB], imps)).toEqual(P.DIA_INTEIRO);
+    expect(P.coberturaDoDia(SEG, P.lugarEAcima("B", lugares), [rA, rB], imps)).toEqual(P.SEM_COBERTURA);
+  });
+
+  it("arquivo gerado no dia cobre até a hora: vale o mais novo do relógio e a menor hora entre os relógios da pessoa", () => {
+    const rA1 = { id: "ra1", localId: "A1", ativo: true };
+    // 13:00Z = 10:00, 17:30Z = 14:30 e 15:00Z = 12:00 em São Paulo.
+    const imps = [imp("ra", `${SEG}T13:00:00.000Z`), imp("ra", `${SEG}T17:30:00.000Z`), imp("ra1", `${SEG}T15:00:00.000Z`)];
+    expect(P.coberturaDoDia(SEG, ["A1", "A"], [rA, rA1], imps)).toEqual({ coberto: true, ate: "12:00" });
+    expect(P.coberturaDoDia(SEG, ["A"], [rA], imps)).toEqual({ coberto: true, ate: "14:30" });
+  });
+
+  it("relógio desativado sem arquivo do dia não conta; o exemplo cobre todos; arquivo gerado antes do dia não cobre", () => {
+    expect(P.coberturaDoDia(SEG, ["A"], [rA, { id: "rx", localId: "A", ativo: false }], [imp("ra", null)])).toEqual(P.DIA_INTEIRO);
+    expect(P.coberturaDoDia(SEG, ["B"], [rB], [imp(null, null)])).toEqual(P.DIA_INTEIRO);
+    expect(P.coberturaDoDia(SEG, ["A"], [rA], [imp("ra", "2020-01-01T12:00:00.000Z")])).toEqual(P.SEM_COBERTURA);
+  });
+
+  it("depois da hora da geração a posição aguarda o próximo arquivo, sem pendência", () => {
+    const d = P.calcularDia(prev, [bat("06:02")], [], TOL, { coberto: true, ate: "08:00" });
+    expect(d.posicoes.map((p) => p.estado)).toEqual(["ok", "aguardando", "aguardando", "aguardando"]);
+    expect(d).toMatchObject({ situacao: "aguardando", pendente: false });
+    expect(P.calcularDia(prev, [], [], TOL, { coberto: true, ate: "08:00" })).toMatchObject({ situacao: "sem_marcacao", pendente: true });
+    expect(P.calcularDia(prev, [], [], TOL, { coberto: true, ate: "05:00" })).toMatchObject({ situacao: "aguardando", pendente: false });
+    expect(P.calcularDia(prev, [bat("09:01"), bat("09:31")], [], TOL, { coberto: true, ate: "10:00" }).situacao).toBe("ambiguo");
+    // Sem arquivo para o dia da pessoa, a posição sem batida aguarda (o outro relógio da loja ainda não mandou).
+    expect(P.calcularDia(prev, [bat("06:01")], [], TOL, P.SEM_COBERTURA)).toMatchObject({ situacao: "aguardando", pendente: false });
   });
 });

@@ -11,6 +11,8 @@ let atraso = 0;
 const pedidos = [];
 let temExemplo = false;
 const importacoes = [];
+const relogios = [];
+const lugares = [{ id: 'a1', nome: 'Loja Centro', nivel: 1 }, { id: 's1', nome: 'Balcão', nivel: 2 }];
 
 const posicoes = (horas, estados) =>
   horas.map((h, i) => ({ posicao: i + 1, previsto: ['06:00', '09:00', '09:30', '15:00'][i], hora: h, batidaId: h ? 'b' + i : null, diferenca: h ? 0 : null, estado: estados[i], ajuste: null }));
@@ -32,6 +34,7 @@ const dia = (data) => ({
 });
 const imp = (nome, origem, novas) => ({
   id: 'i' + (importacoes.length + 1), origem, fonte: origem === 'exemplo' ? 'exemplo' : 'arquivo', arquivoNome: nome, leiaute: '004', repNumero: '00000000000012345',
+  relogioNome: origem === 'exemplo' ? null : (relogios[0]?.nome ?? null), geradoEm: '2026-11-30T13:00:00Z',
   periodoDe: '2026-11-30', periodoAte: '2026-11-30', linhas: 10, batidasLidas: novas, batidasNovas: novas, batidasRepetidas: 0, batidasDivergentes: 0,
   linhasIgnoradas: 0, linhasComErro: 1, avisosCrc: 0, avisosHash: 0, importadoPorNome: 'Revisão local', importadoEm: '2026-12-10T12:00:00Z',
 });
@@ -48,7 +51,17 @@ function atender(metodo, url, corpo) {
     const d = dia(mes + '-01').pessoas[0];
     return ok({ colaboradorId: 'c1', nome: d.nome, mes, podeAjustar: true, dias: [1, 2, 3].map((n) => ({ ...d, data: mes + '-0' + n, tolerancias: TOL })) });
   }
-  if (metodo === 'GET' && p === '/api/dp/ponto/importacoes') return ok({ importacoes, temExemplo, podeImportar: true, hoje: '2026-12-10' });
+  if (metodo === 'GET' && p === '/api/dp/ponto/importacoes') return ok({ importacoes, temExemplo, podeImportar: true, hoje: '2026-12-10', relogios, lugares, podeDesativarRelogio: true });
+  if (metodo === 'POST' && p === '/api/dp/ponto/relogios') {
+    const id = '00000000-0000-4000-8000-00000000000' + (relogios.length + 1);
+    relogios.push({ id, nome: corpo.nome, documento: 'CNPJ 12.345.678/0001-95', repNumero: corpo.repNumero.padStart(17, '0'), localId: corpo.localId, localNome: lugares.find((l) => l.id === corpo.localId)?.nome ?? null, ativo: true });
+    return ok({ id }, 201);
+  }
+  if (metodo === 'POST' && /\/api\/dp\/ponto\/relogios\/[^/]+\/desativar$/.test(p)) {
+    const r = relogios.find((x) => p.includes(x.id));
+    if (r) r.ativo = false;
+    return ok({ id: r?.id });
+  }
   if (metodo === 'POST' && p === '/api/dp/ponto/importacoes') {
     const i = imp(corpo.nome, 'relogio', 3);
     importacoes.unshift(i);
@@ -146,17 +159,34 @@ try {
   const opcoes = await tela.getByLabel('Colaborador', { exact: true }).locator('option').allTextContents();
   ok(opcoes.includes('Davi Desligado (inativo)') && !opcoes.some((x) => /Caio/.test(x)), 'Mensal lista também o inativo (rescisão) e não o candidato');
 
-  // Importações: o AFD vai lido em ISO-8859-1.
+  // Importações: sem relógio cadastrado não importa; cadastra o relógio (0065) e o AFD vai lido em ISO-8859-1, com o relógio escolhido.
   await tela.getByRole('button', { name: 'Importações', exact: true }).click();
   await tela.getByText('Nenhum arquivo importado.').waitFor();
+  ok(await tela.getByRole('button', { name: 'Importar AFD', exact: true }).isDisabled(), 'sem relógio cadastrado, "Importar AFD" fica desligado');
+  ok(await tela.getByText('Nenhum relógio cadastrado.').isVisible(), 'a seção Relógios diz que não há relógio');
+  await tela.getByRole('button', { name: 'Cadastrar relógio', exact: true }).click();
+  dlg = s.locator('dialog[open]').last();
+  await dlg.getByRole('heading', { name: 'Cadastrar relógio' }).waitFor();
+  await dlg.locator('form.account-editor button.round-action[type=submit]').click();
+  ok(/Dê um nome ao relógio/.test(await dlg.innerText()), 'sem nome, não cadastra');
+  await dlg.getByLabel('Nome', { exact: true }).fill('Relógio Centro');
+  await dlg.getByLabel('Documento do empregador', { exact: true }).fill('12.345.678/0001-95');
+  await dlg.getByLabel('Número do REP', { exact: true }).fill('12345');
+  await dlg.getByLabel('Lugar', { exact: true }).selectOption('a1');
+  await dlg.locator('form.account-editor button.round-action[type=submit]').click();
+  await tela.getByText('Relógio cadastrado: Relógio Centro.').waitFor();
+  const rel = pedidos.findLast((p) => p.metodo === 'POST' && p.caminho === '/api/dp/ponto/relogios');
+  ok(rel && rel.corpo.empregadorDoc === '12345678000195' && rel.corpo.repNumero === '12345' && rel.corpo.localId === 'a1', 'POST do relógio: CNPJ só com dígitos, REP e lugar');
+  await tela.getByRole('cell', { name: 'Loja Centro', exact: true }).waitFor();
+  ok((await tela.getByLabel('Relógio do arquivo', { exact: true }).locator('option').allTextContents()).includes('Relógio Centro · Loja Centro'), 'o relógio novo aparece na escolha do arquivo');
   const afd = Buffer.from('0000000001AFD de teste com ç e ã\r\n', 'latin1');
   await tela.getByLabel('Arquivo AFD do relógio').setInputFiles({ name: 'AFD-REP.txt', mimeType: 'text/plain', buffer: afd });
   await tela.getByText('Arquivo importado.').waitFor();
   const imp1 = pedidos.findLast((p) => p.metodo === 'POST' && p.caminho === '/api/dp/ponto/importacoes');
-  ok(imp1 && imp1.corpo.nome === 'AFD-REP.txt' && imp1.corpo.conteudo.includes('com ç e ã'), 'POST do AFD com o texto lido em ISO-8859-1');
+  ok(imp1 && imp1.corpo.nome === 'AFD-REP.txt' && imp1.corpo.conteudo.includes('com ç e ã') && imp1.corpo.relogioId === relogios[0].id, 'POST do AFD com o texto lido em ISO-8859-1 e o relógio escolhido');
   await tela.getByText(/Linha 4/).waitFor();
   ok(/Linha 4:\s*Data e hora inválidas\./.test(await tela.innerText()), 'mostra as linhas com erro (número e motivo, sem CPF)');
-  ok(/Relógio/.test(await tela.getByRole('table').innerText()), 'a importação aparece na lista com a origem Relógio');
+  ok(/Relógio/.test(await tela.getByRole('table').last().innerText()), 'a importação aparece na lista com a origem Relógio');
 
   // Gerar e apagar o exemplo.
   ok(await tela.getByRole('button', { name: 'Apagar exemplo', exact: true }).isDisabled(), 'sem exemplo, "Apagar exemplo" fica desligado');
@@ -168,12 +198,23 @@ try {
   await tela.getByText(/Exemplo gerado/).waitFor();
   const ex = pedidos.findLast((p) => p.caminho === '/api/dp/ponto/exemplo' && p.metodo === 'POST');
   ok(ex && ex.corpo.de === '2026-12-01' && ex.corpo.ate === '2026-12-05', 'POST do exemplo com o período');
-  ok(/Arquivo de exemplo/.test(await tela.getByRole('table').innerText()), 'o exemplo aparece marcado como "Arquivo de exemplo"');
+  ok(/Arquivo de exemplo/.test(await tela.getByRole('table').last().innerText()), 'o exemplo aparece marcado como "Arquivo de exemplo"');
   await tela.getByRole('button', { name: 'Apagar exemplo', exact: true }).click();
   dlg = s.locator('dialog[open]').last();
   await dlg.locator('form.account-editor button.round-action[type=submit]').click();
   await tela.getByText(/Exemplo apagado: 20 batida/).waitFor();
   ok(pedidos.some((p) => p.metodo === 'DELETE' && p.caminho === '/api/dp/ponto/exemplo'), 'DELETE do exemplo');
+  ok(/Relógio Centro/.test(await tela.getByRole('table').last().innerText()) && /até 10:00/.test(await tela.innerText()), 'a lista mostra o relógio e o período até a hora da geração');
+
+  // Desativar o relógio (com confirmação): sai da escolha e "Importar AFD" volta a ficar desligado.
+  await tela.getByRole('button', { name: 'Desativar', exact: true }).click();
+  dlg = s.locator('dialog[open]').last();
+  await dlg.getByRole('heading', { name: 'Desativar relógio — Relógio Centro' }).waitFor();
+  await dlg.locator('form.account-editor button.round-action[type=submit]').click();
+  await tela.getByText(/Relógio desativado/).waitFor();
+  ok(pedidos.some((p) => p.metodo === 'POST' && p.caminho === `/api/dp/ponto/relogios/${relogios[0].id}/desativar`), 'POST de desativar o relógio');
+  await tela.getByText('Desativado', { exact: true }).waitFor();
+  ok(await tela.getByRole('button', { name: 'Importar AFD', exact: true }).isDisabled(), 'relógio desativado: sem relógio ativo, não importa');
 
   // Teclado: as visões, o navegador do dia e o ajuste funcionam sem mouse; Esc fecha a janela.
   await tela.getByRole('button', { name: 'Diária', exact: true }).focus();
