@@ -87,7 +87,7 @@ export type RotinaDaVagaResposta = { podeEditar: boolean; rotina: RotinaNoSetor 
 
 /**
  * Os setores que ganham rotina: a ficha costuma marcar a área e os setores dentro dela (a ficha Caixa de referência marca a loja, o
- * caixa e os locais do caixa). A rotina de um lugar já vale para quem está nele e nos de baixo (rotina-area.service.ts, membrosDaArea),
+ * caixa e os locais do caixa). A rotina de um lugar já vale para quem está nele e nos de baixo (api/src/agenda/rotina-area.regras.ts, membrosDaArea),
  * então o setor que tem um pai também marcado fica de fora: as mesmas pessoas recebem, cada uma uma vez só. Lugar fora da árvore
  * (pai desconhecido) conta como de topo.
  */

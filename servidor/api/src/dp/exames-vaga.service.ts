@@ -56,10 +56,12 @@ async function recalcular(tx: TransacaoBanco, empresaId: string, postoId: string
 }
 
 // A periodicidade que valia para o posto antes da mudança (a da vaga, se era do mesmo cargo, ou a do cargo).
-async function periodicidadeQueValia(tx: TransacaoBanco, empresaId: string, cargoId: string, antes: repo.LinhaExamesPosto | null) {
-  const doCargo = await repo.doCargo(tx, empresaId, cargoId);
-  return X.examesQueValem(doCargo, antes, cargoId)?.periodicidadeMeses ?? null;
-}
+const periodicidadeQueValia = (doCargo: repo.LinhaExamesCargo | null, cargoId: string, antes: repo.LinhaExamesPosto | null) =>
+  X.examesQueValem(doCargo, antes, cargoId)?.periodicidadeMeses ?? null;
+
+// A linha do cargo é travada ANTES da da vaga (a mesma ordem do gravar do cargo): gravar o cargo e a vaga ao mesmo tempo espera um ao
+// outro, e o recálculo de um não sobrescreve o vencimento que o outro acabou de gravar.
+const travarCargo = (tx: TransacaoBanco, empresaId: string, cargoId: string) => repo.doCargo(tx, empresaId, cargoId, true);
 
 export async function gravar(perfil: PerfilSessao, postoId: string, corpo: unknown): Promise<X.ExamesDaVagaResposta> {
   exigirEditar(perfil);
@@ -67,6 +69,7 @@ export async function gravar(perfil: PerfilSessao, postoId: string, corpo: unkno
   const empresaId = perfil.empresa.id;
   const posto = await postoOuErro(empresaId, postoId);
   await banco.transaction(async (tx) => {
+    const doCargo = await travarCargo(tx, empresaId, posto.cargoId);
     const antes = await repo.doPosto(tx, empresaId, postoId, true);
     // A versão é a da linha que vale; a guardada de outro cargo é substituída (vai para a auditoria).
     const valeAntes = antes && antes.cargoChave === posto.cargoId ? antes : null;
@@ -78,7 +81,7 @@ export async function gravar(perfil: PerfilSessao, postoId: string, corpo: unkno
       observacao: envio.observacao || null,
       atualizadoPor: perfil.usuarioId
     };
-    const valia = await periodicidadeQueValia(tx, empresaId, posto.cargoId, antes);
+    const valia = periodicidadeQueValia(doCargo, posto.cargoId, antes);
     const ok = antes ? !!(await repo.atualizarPosto(tx, empresaId, postoId, antes.versao, campos)) : await repo.inserirPosto(tx, empresaId, postoId, campos);
     if (!ok) throw mudouAntes();
     await recalcular(tx, empresaId, postoId, valia, envio.periodicidadeMeses);
@@ -102,11 +105,11 @@ export async function apagar(perfil: PerfilSessao, postoId: string, query: unkno
   const empresaId = perfil.empresa.id;
   const posto = await postoOuErro(empresaId, postoId);
   await banco.transaction(async (tx) => {
+    const doCargo = await travarCargo(tx, empresaId, posto.cargoId);
     const antes = await repo.doPosto(tx, empresaId, postoId, true);
     if (!antes || antes.versao !== versao) throw mudouAntes();
-    const valia = await periodicidadeQueValia(tx, empresaId, posto.cargoId, antes);
+    const valia = periodicidadeQueValia(doCargo, posto.cargoId, antes);
     if (!(await repo.apagarPosto(tx, empresaId, postoId, versao))) throw mudouAntes();
-    const doCargo = await repo.doCargo(tx, empresaId, posto.cargoId);
     await recalcular(tx, empresaId, postoId, valia, doCargo?.periodicidadeMeses ?? null);
     await registrarAuditoria(tx, {
       empresaId,

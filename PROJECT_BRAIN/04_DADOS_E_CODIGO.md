@@ -1191,6 +1191,11 @@ Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/1
     a rotina do cargo naquele setor (`membrosDoModelo`, `api/src/agenda/rotina-area.regras.ts`). "Tirar da Agenda" devolve a do cargo.
     Sem primárias próprias, a vaga segue a rotina do cargo.
   - Auditoria: `posto_exames`, `uniforme_posto` e `dp_rotina_vaga` (apagar aparece como "desativou").
+  - **Rotina, cargo do posto:** a rotina da vaga só vale enquanto o posto tem o cargo gravado (`rotina_cargo_ids`); se o posto mudar de
+    cargo, ninguém a recebe e a pessoa volta à rotina do cargo novo. A pessoa sai da rotina do cargo só na área que contém o lugar da vaga.
+  - **Pendente (não resolvido aqui):** trocar a pessoa de posto, ou o posto mudar de cargo, não recalcula o vencimento dos exames APTO
+    já lançados (ficam com a periodicidade de antes até a próxima gravação do cargo ou da vaga). Já era assim com o cargo antes da 0071;
+    a vaga só aumenta o caso. Decidir com o Marco se recalcula na troca de posto.
 - Código: `servidor/telas-site/src/telas/fichas/` `vaga.ts` (regras), `FichaDaVaga.tsx` (seletor e bloco), `JanelasDaVaga.tsx`,
   `JanelaDaFicha.tsx` (a janela do cargo saiu de `Janelas.tsx`, que passava de 400 linhas), `RotinaDaVaga.tsx`, `ExamesDaVaga.tsx`,
   `UniformeDaVaga.tsx`, `Origem.tsx`; `api/vaga.ts`; `lotacao/QuadroTela.tsx`; `colaboradores/Ficha.tsx`. Servidor: `api/src/dp/`

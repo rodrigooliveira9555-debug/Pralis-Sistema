@@ -4,7 +4,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import * as repo from "./compromissos.repository.ts";
 import type { LinhaCompromisso, LinhaParticipante, NovoCompromisso } from "./compromissos.repository.ts";
 import { paraRegra, subtarefasDe, type Subtarefa } from "./compromissos.service.ts";
-import { membrosDoModelo } from "./rotina-area.regras.ts";
+import { membrosDoModelo, vagasComRotina } from "./rotina-area.regras.ts";
 import { horaLocal } from "./rotina.regras.ts";
 
 // Rotina por área (0016, P-58; Zé 30/11/2026, a partir do áudio do Rodrigo de 27/11): o compromisso marcado como rotina de
@@ -88,9 +88,9 @@ async function planejar(ex: typeof banco | TransacaoBanco, empresaId: string): P
   const modeloPorId = new Map(modelos.map((m) => [m.id, m]));
   // Cópia de modelo que não é mais rotina (excluído ou desmarcado): a aberta sai; a concluída fica (histórico).
   for (const c of copias) if (!c.excluidoEm && !c.concluida && !modeloPorId.has(c.rotinaModeloId!)) passos.push({ tipo: "esconder", copia: c });
-  const postosComRotina = new Set(modelos.flatMap((m) => (m.rotinaPostoId ? [m.rotinaPostoId] : [])));
+  const vagas = vagasComRotina(modelos);
   for (const m of modelos) {
-    const alvo = membrosDoModelo(m, locaisE, contas, postosComRotina);
+    const alvo = membrosDoModelo(m, locaisE, contas, vagas);
     if (!alvo) continue; // área fora do cadastro: congela
     const minhas = copias.filter((c) => c.rotinaModeloId === m.id);
     const porUsuario = new Map(minhas.map((c) => [usuarioDaCopia(c), c]));
