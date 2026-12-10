@@ -155,7 +155,9 @@ try {
   const grupo = p.getByRole('group', { name: 'Processos que este equipamento faz' });
   await grupo.waitFor({ timeout: 30000 });
   const cartoes = await grupo.locator('label.marcar').evaluateAll((l) => l.map((x) => x.textContent.trim() + '=' + x.querySelector('input').checked));
-  ok(JSON.stringify(cartoes) === JSON.stringify(['Assa=true']), 'formulário do forno: pergunta "Quais processos este equipamento faz?" com o Assa marcado (o Frita inativo não aparece): ' + cartoes);
+  // Catálogo único (10/12/2026): os 19 da carga inicial, na ordem da produção, e depois os da empresa (o Assa marcado; o Frita inativo some).
+  ok(cartoes.length === 20 && cartoes[0] === 'Pré-pesar=false' && cartoes[19] === 'Assa=true' && !cartoes.some((c) => c.startsWith('Frita')) && cartoes.filter((c) => c.endsWith('=true')).length === 1,
+    'formulário do forno: pergunta "Quais processos este equipamento faz?" com o catálogo e o Assa marcado (o Frita inativo não aparece): ' + cartoes);
 
   ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));
   console.log(`\n${verificacoes} verificações do Patrimônio no servidor passaram.`);

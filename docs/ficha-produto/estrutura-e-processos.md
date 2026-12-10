@@ -63,6 +63,38 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 | A5 | Equipamento/utensílio/processo usado em ficha: não exclui, só inativa | ✅ | Manter; estender a regra para a ficha nova (bloco C). |
 | A6 | Mudança de capacidade **avisa as fichas afetadas** | 🟡 só aparece ao abrir a ficha | Ao salvar o bem com ciclo/capacidade diferente: listar as fichas que o usam e avisar (aviso na tela do Patrimônio e na lista de fichas). |
 
+#### O que o Bloco A fez (10/12/2026, ramo `claude/ficha-bloco-a-processos-e0b81c`)
+- **A1 feito.** Migration **0065** (só `INSERT … ON CONFLICT DO NOTHING`): os 19 processos em cada empresa, com ids fixos
+  (`proc-pre-pesar` … `proc-armazenar`); id ou nome (sem diferença de maiúsculas) que a empresa já tem fica como está. Empresa criada
+  depois recebe a mesma carga (`inserirProcessosIniciais`). Lista na ordem da produção (os 19 na ordem do PDF; os da empresa depois, por
+  nome). A Ficha Técnica antiga lê da tabela (resumo do Patrimônio); a lista fixa de 9 saiu de `dominio.js`. **Par dos 9 grupos antigos**
+  (`patrimonio-dominio.ts › PROCESSOS_ANTIGOS`, o 1º nome de cada grupo): pré-pesar → Pré-pesar, picar → Picar, misturar → Misturar,
+  assar → Assar, finalizar → Decorar, armazenar → Armazenar, embalar → Embalar; **receber e higienizar não têm par** (pergunta 9). A etapa
+  salva **não é regravada**: o valor antigo é lido pelo par e só muda se alguém escolher outro processo. O aparelho que nunca recebeu o
+  resumo usa a carga inicial (mesmos ids). Substitui a resposta 7 da P-72 (duas listas).
+- **A2 feito.** "Quais processos este equipamento faz?" mostra o catálogo (19 + os da empresa) em colunas, na ordem da produção; o inativo
+  marcado continua à vista. Link "Editar o catálogo de processos".
+- **A3 feito.** `GET /api/patrimonio/bens/:id/utensilios` (tipos em `shared/patrimonio.ts › UtensiliosDoEquipamento`): os utensílios
+  ligados ao equipamento e os que os ciclos dele contam, com a situação e os ciclos do equipamento em cada um. Login e empresa da sessão.
+- **A4 proposto** (implementação no bloco C): ver "Capacidade por produto" logo abaixo.
+- **A5 mantido e estendido.** Processo continua sem excluir (só inativa; a tela avisa quantas Fichas do Produto e Fichas Técnicas o usam).
+  O bem usado só na Ficha Técnica do site antigo também deixou de ser excluído pela lista nova (antes só o site conferia).
+- **A6 feito (no Patrimônio).** Salvar o bem com ciclo ou equivalência diferente devolve as fichas que o usam (Ficha do Produto:
+  equipamento principal ou utensílio; Ficha Técnica: equipamento de uma etapa) e a lista do Patrimônio mostra o aviso em amarelo. **Não
+  feito:** o aviso na lista de fichas (a lista é a de MER - Produtos, do bloco B, e a Ficha Técnica nova é do bloco C): fica para o C, que
+  pode comparar a data da última mudança do ciclo com a da ficha.
+
+#### A4 — Capacidade por produto (proposta para o bloco C)
+- **Onde mora:** na **etapa** da Ficha Técnica nova (tabela das etapas do bloco C): `capacidade_min`, `capacidade_max`, `capacidade_unidade`
+  (kg, l, un ou "utensílio") e o `utensilio_id` da etapa. A ficha é de um produto, então a etapa já é "por produto": panela 20 L → 8 a 12 kg
+  de arroz nesta ficha, outro valor na ficha do feijão.
+- **De onde vem a sugestão:** ao escolher o equipamento e o utensílio, a tela preenche com o ciclo do bem
+  (`GET /api/patrimonio/bens/:id/utensilios › ciclos`; ciclo em kg ou litro: o do próprio bem) e a pessoa ajusta para o produto.
+- **Sem campo repetido:** na etapa cujo equipamento e utensílio são os do "Como se pede" (B3, `produtos_regra_pedido` +
+  `produtos_utensilios.quantidade`), a capacidade vem de lá, só leitura.
+- **Quem lê:** o motor de ciclo (C15) lê da etapa; sem valor na etapa, cai no ciclo do bem (como hoje). Mudar o ciclo do bem avisa (A6) e
+  não reescreve a etapa.
+
 ### 2.3 Estrutura do produto (componentes) — Bloco C
 | # | Item | Hoje | O que fazer |
 | - | ---- | ---- | ----------- |
@@ -127,6 +159,9 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 6. **Nome com a marca da empresa** ("Arroz Pralis 200 g"): vale o PDF ou a decisão do Zé de 09/12 (nome final sem marca)? Só para o produto base?
 7. **Níveis**: passar de 5 (ajudante, iniciante, intermediário, avançado, especialista) para 3 — como ficam as fichas que usam ajudante e especialista?
 8. **Custo de mão de obra** sem cargo na etapa: qual salário entra (o menor cargo apto, a média dos aptos, outro)?
+9. **Receber / conferir** e **Higienizar / organizar** (dois dos 9 grupos antigos da Ficha Técnica) não estão entre os 19 processos do PDF.
+   Viram **tarefas de apoio** (C18), processos novos do catálogo, ou saem? *(Bloco A, 10/12/2026: aguardando. Até lá, a etapa antiga com
+   um deles guarda o valor e aparece como "lista antiga"; nada se perde.)*
 
 Enquanto não houver resposta, cada bloco implementa o que não depende dela e deixa o ponto anotado aqui como "aguardando".
 
@@ -162,7 +197,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | Bloco | Situação | Sessão / ramo / PR |
 | ----- | -------- | ------------------ |
 | Documentação | feita (10/12/2026) | ramo `docs/ficha-estrutura-processos` |
-| A | a começar | — |
+| A | feito no ramo, PR aberto, **não publicado** (A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando). Migration 0065 | ramo `claude/ficha-bloco-a-processos-e0b81c` |
 | B | a começar | — |
 | C | aguarda A e B | — |
 | D | aguarda C | — |

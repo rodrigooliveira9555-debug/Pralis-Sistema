@@ -136,6 +136,34 @@ const forno = await bemNoServidor((b) => b.id === 'bem-forno');
 const assadeira = await bemNoServidor((b) => b.id === 'bem-assadeira');
 ok(forno.utensilioIds.includes('bem-assadeira') && assadeira.dados.medidas.largura === 60, 'O utensílio entra no forno (gravado no equipamento) e as medidas ficam no utensílio');
 
+/* ---------- 3b) Catálogo único de processos (A2) e o aviso das fichas quando o ciclo muda (A6), 10/12/2026 ---------- */
+// Uma ficha técnica do site antigo usa a masseira numa etapa (documento da Produção, no servidor).
+const docProducao = { versao: 1, produtos: [], pedidos: [], fichas: [{ id: 'ft-1', produtoId: 'p-x', nome: 'Massa do pão', etapas: [{ processo: 'misturar', recursos: [{ patrimonioId: masseira.id }] }] }] };
+const gravouDoc = await contexto.request.put(api.url + '/api/documentos', { data: { itens: [{ chave: 'cicluz-producao-v1', valor: JSON.stringify(docProducao), versaoBase: 0 }] }, headers: { origin: api.url } });
+if (!gravouDoc.ok()) throw new Error('Documento da Produção de teste não entrou: ' + gravouDoc.status() + ' ' + (await gravouDoc.text()));
+await p.goto(api.url + '/novo/patrimonios/' + masseira.id, { waitUntil: 'load' });
+const grupoProc = p.getByRole('group', { name: 'Processos que este equipamento faz' });
+await grupoProc.waitFor({ timeout: 30000 });
+const nomesProc = (await grupoProc.locator('label.marcar').allTextContents()).map((x) => x.trim());
+ok(nomesProc.length === 19 && nomesProc[0] === 'Pré-pesar' && nomesProc[4] === 'Misturar' && nomesProc[18] === 'Armazenar', 'A2: "Quais processos este equipamento faz?" mostra o catálogo único (19, na ordem da produção): ' + nomesProc.join('|'));
+const colunasProc = await grupoProc.locator('.marcar-grade').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
+ok(colunasProc >= 2, 'A2: os processos em colunas (' + colunasProc + '), não uma fila de 19');
+await grupoProc.getByLabel('Misturar', { exact: true }).check();
+await p.getByRole('group', { name: 'Ciclo 1' }).getByLabel('Máximo por ciclo *', { exact: true }).fill('45');
+await salvar();
+await p.waitForURL(/\/novo\/patrimonios(\?|$)/, { timeout: 30000 });
+const alertaFichas = p.locator('.aviso-alerta');
+await alertaFichas.waitFor({ timeout: 15000 });
+ok((await alertaFichas.innerText()).includes('O ciclo ou a capacidade mudou') && (await alertaFichas.innerText()).includes('Ficha Técnica: Massa do pão'), 'A6: salvar a masseira com outro máximo avisa a ficha técnica que a usa: ' + (await alertaFichas.innerText()));
+const masseira45 = await bemNoServidor((b) => b.id === masseira.id);
+ok(masseira45.processoIds.includes('proc-misturar') && masseira45.dados.ciclos[0].maximo === 45, 'O processo Misturar (id do catálogo) e o ciclo novo ficaram gravados');
+// Salvar de novo sem mudar o ciclo: aviso comum, sem a lista de fichas.
+await p.getByRole('link', { name: 'Editar MASSEIRA 40 KG' }).click();
+await p.getByLabel('Nome simplificado *', { exact: true }).waitFor({ timeout: 30000 });
+await salvar();
+await p.getByText('Patrimônio salvo.').waitFor({ timeout: 15000 });
+ok(await p.locator('.aviso-alerta').count() === 0, 'A6: sem mudar o ciclo, não há aviso de fichas');
+
 /* ---------- 4) Fotos, documentos, ficha técnica e áudio no formulário novo (ficam neste aparelho) ---------- */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');

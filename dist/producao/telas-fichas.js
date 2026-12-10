@@ -265,7 +265,7 @@
             const atual = PD.processoDaEtapa(e.processo, catalogo);
             const opProc = catalogo.filter((p) => p.ativo !== false || p.id === atual).map((p) => [p.id, p.nome + (p.ativo === false ? ' (inativo)' : '')]);
             if (atual && !opProc.some(([k]) => k === atual)) opProc.push([atual, S.nomeProcesso(e.processo)]);
-            const proc = seletor(opProc, atual, catalogo.length ? 'Selecione' : 'Catálogo de processos não carregado');
+            const proc = seletor(opProc, atual, 'Selecione');
             const parte = seletor(D.PARTES, e.parte, 'Não se aplica');
             const fde = entrada('number', e.faixaDe ?? '', { min: 0, inputMode: 'decimal' });
             const fate = entrada('number', e.faixaAte ?? '', { min: 0, inputMode: 'decimal' });

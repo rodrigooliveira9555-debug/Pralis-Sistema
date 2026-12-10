@@ -713,9 +713,11 @@ PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** come
 6. **Dados fora da regra (nome com número, código de barras repetido): corrigir todos agora.**
    - Nada para de funcionar: a listagem de produtos mostra um **ícone de alerta (exclamação)** em cada produto fora da regra.
    - Quando tudo estiver corrigido, liga-se a trava, inclusive o UNIQUE do código de barras.
-7. **Duas listas com nomes diferentes:**
-   - "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento;
-   - as 9 etapas fixas continuam como etapas da ficha técnica (Etapa 5).
+7. ~~**Duas listas com nomes diferentes:** "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento; as 9
+   etapas fixas continuam como etapas da ficha técnica (Etapa 5).~~ **SUPERADA em 09/12/2026** pelo PDF "Ficha do Produto - Estrutura e
+   Processos" (aprovado para implementar pelo Zé em 10/12/2026): **um catálogo só**, a tabela `tipos_processo` da empresa, com a carga
+   inicial dos 19 processos do PDF; a Ficha Técnica antiga lê dela e os 9 grupos antigos fazem par com o catálogo (Bloco A,
+   `docs/ficha-produto/estrutura-e-processos.md`). Receber e Higienizar ficaram sem par: pergunta 9 do plano.
 8. ~~**Etapas 2 a 4: opção (a).** A Ficha abre essas etapas no formulário atual, num caminho só.~~ **SUPERADA em 03/12/2026** (Zé, decisão técnica): opção **(b)**. O cadastro de produtos inteiro foi para React + TypeScript (/novo/produtos, PR #198) e a Ficha abre as Etapas 2 a 4 nele. Continua um caminho só. Loja, Promoção e Fiscal ainda serão refinadas.
 9. **Pedido por estoque, três modos:**
    - **automático:** abaixo do mínimo, a ordem sai sozinha;

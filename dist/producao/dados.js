@@ -144,11 +144,14 @@
   const nomeBem = (id) => { const b = bem(id); return b ? b.nome : 'Bem não encontrado'; };
   /**
    * Catálogo único de processos (Ficha do Produto — Estrutura e Processos, A1, 10/12/2026): a tabela tipos_processo da empresa, que chega
-   * no resumo do Patrimônio (producao/patrimonio-api.js), na ordem da produção. Sem resumo ainda (sem internet), lista vazia: a etapa
-   * mostra o nome da carga inicial ou o da lista antiga (patrimonio-dominio.js › nomeDoProcesso).
+   * no resumo do Patrimônio (producao/patrimonio-api.js, guardado no aparelho), na ordem da produção. Aparelho que nunca recebeu o resumo
+   * (primeiro uso sem internet): vale a carga inicial do mesmo catálogo (PROCESSOS_INICIAIS, os mesmos ids que o servidor grava).
    */
   const PAT = () => window.CicluzPatrimonioDominio;
-  const processos = () => PAT().ordenarProcessos(window.CicluzPatrimonioApi ? window.CicluzPatrimonioApi.tiposProcesso() : []);
+  const processos = () => {
+    const doServidor = window.CicluzPatrimonioApi ? window.CicluzPatrimonioApi.tiposProcesso() : [];
+    return PAT().ordenarProcessos(doServidor.length ? doServidor : PAT().PROCESSOS_INICIAIS.map(([id, nome]) => ({ id, nome, ativo: true })));
+  };
   const nomeProcesso = (valor) => PAT().nomeDoProcesso(valor, processos());
   /**
    * Regra de pedido da Ficha do Produto (servidor, /api/fichas/resumo; producao/fichas-api.js): mínimo, múltiplos, máximo, utensílio
