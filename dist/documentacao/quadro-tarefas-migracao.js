@@ -74,7 +74,7 @@ window.CicluzDocs.quadroTarefas = {
       ['Visão Geral', 'a definir', 'Painel inicial'],
       ['Agenda – Atividades', 'a definir', 'Agenda · Configurações da Agenda'],
       ['Entrevistas – Candidatos', 'a definir', '(menus a listar)'],
-      ['Avaliações – Pessoas e equipes', 'a definir', 'Avaliação Individual · Avaliação em Equipe · Avaliação Geral · Vínculos do setor · Avaliações salvas'],
+      ['Avaliações – Pessoas e equipes', 'a definir', 'Avaliação Individual · Avaliação em Equipe · Avaliação Geral · Avaliação do setor · Avaliações salvas'],
       ['Configurações', 'a definir', 'Empresa · Permissões · Usuários · Senhas · Diversos · Design System · Design System Referência']
     ] },
     { t: 'p', x: 'Prioridade: primeiro os seis grupos financeiros. Visão Geral, Agenda, Entrevistas, Avaliações e Configurações ficam em segundo plano; quem concluir seus grupos primeiro assume essas. O painel Processo de Desenvolvimento entra como novo menu em Gestão, com ícone próprio.' },

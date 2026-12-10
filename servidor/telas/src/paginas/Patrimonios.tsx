@@ -148,6 +148,10 @@ function avisoManutencao(b: Bem): { texto: string; tom: "alerta" | "info" } | nu
   const datas = [
     ...pecas.map((p) => ["Substituir " + txt(p["nome"]), txt(p["proximaTroca"])] as const),
     ["Manutenção", txt(obj(b.revisao)["proxima"])] as const,
+    // Manutenções agendadas no histórico (as corretivas abertas pela Avaliação do setor, DP 14c, entram assim): avisam pela data.
+    ...(Array.isArray(b.manutencoes) ? b.manutencoes : [])
+      .filter((m) => m.situacao === "agendada")
+      .map((m) => ["Manutenção", txt(m.data)] as const),
   ].map(([rotulo, iso]) => ({ rotulo, iso, situacao: PD.situacaoManutencao(iso, hoje) }));
   for (const [situacao, tom, plural] of [
     ["vencida", "alerta", " manutenções vencidas"],

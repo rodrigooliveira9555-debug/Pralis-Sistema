@@ -289,6 +289,17 @@ type Janela = Window & {
   showPgr?: () => void;
   showCapacitacao?: () => void;
   showPontoEletronico?: () => void;
+  /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
+  CicluzComprasDados?: { produto(id: string): { unidade?: string } | null | undefined };
+  /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
+  showAvaliacaoSetor?: () => void;
+  /** Pedido urgente de Compras (dist/compras/telas-cotacao.js), já preenchido; aoEnviar recebe a rodada depois de enviado. */
+  CicluzComprasCotacao?: {
+    pedidoUrgente(
+      itens: { produtoId: string; quantidade: string; compraEm?: string }[],
+      opcoes?: { observacao?: string; aoEnviar?: (rodadaId: string) => void },
+    ): void;
+  };
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
   showExamsReport?: () => void;
