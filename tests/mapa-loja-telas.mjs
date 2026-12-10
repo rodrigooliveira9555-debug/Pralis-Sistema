@@ -18,13 +18,14 @@ const REAL = {
   exemplo: false,
   toleranciaMin: 5,
   lugares: [L('a1', null, 1, 0, 'Loja'), L('s2', 'a1', 2, 1, 'Caixa'), L('s1', 'a1', 2, 0, 'Padaria')],
-  postos: [P('pad', 's1', 'Padeiro', 2, MANHA), P('cx', 's2', 'Operador de Caixa', 1, MANHA), P('fds', 's2', 'Caixa de Fim de Semana', 1, null), P('conf', 's1', 'Confeiteiro', 1, MANHA)],
+  postos: [P('pad', 's1', 'Padeiro', 3, MANHA), P('cx', 's2', 'Operador de Caixa', 1, MANHA), P('fds', 's2', 'Caixa de Fim de Semana', 1, null), P('conf', 's1', 'Confeiteiro', 1, MANHA), P('cz', 's1', 'Cozinheiro', 1, MANHA)],
   pessoas: [
     pessoa('1', 'Ana Fictícia', 'pad', 'presente', '05:58'),
     pessoa('2', 'Bia Fictícia', 'pad', 'sem-entrada'),
     pessoa('3', 'Caio Fictício', 'cx', 'avisou'),
     pessoa('4', 'Dora Fictícia', 'fds', 'folga'),
     pessoa('5', 'Enzo Fictício', 'conf', 'atrasado', '06:22'),
+    pessoa('6', 'Gil Fictício', 'cz', 'sem-entrada'),
   ],
   reservas: [
     { id: 'r2', nome: 'Gabi Reserva', situacao: 'candidato', turno: 'Tarde', whatsapp: null },
@@ -84,15 +85,15 @@ try {
   // Vagos hoje, em destaque e com o motivo para o gerente.
   const vagos = tela.locator('.compras-lista[aria-label="Vagos hoje"]');
   const textoVagos = await vagos.innerText();
-  ok((await vagos.locator('.compras-linha').count()) === 2, 'dois postos vagos hoje');
-  ok(/Bia Fictícia não veio/.test(textoVagos) && /Caio Fictício avisou que não vem/.test(textoVagos), 'motivo: não veio / avisou que não vem');
+  ok((await vagos.locator('.compras-linha').count()) === 3, 'três postos vagos hoje');
+  ok(/Bia Fictícia sem entrada \(simulado\) · 1 vaga sem ninguém no posto/.test(textoVagos) && /Caio Fictício avisou que não vem/.test(textoVagos), 'motivo: sem entrada (simulado) / avisou que não vem / vaga sem ninguém');
   const titulos = await tela.locator('.compras-secao .compras-secao-cab h3').allTextContents();
   ok(titulos.join('|') === 'Vagos hoje|Hoje, 10/12 às 09:40|Loja › Padaria|Loja › Caixa', 'seções na ordem: ' + titulos.join('|'));
   const resumo = (await tela.locator('.compras-lista[aria-label="Hoje, 10/12 às 09:40"]').innerText()).replace(/\s+/g, ' ');
-  ok(/Vagas previstas hoje ?4 Presentes ?2 Atrasados ?1 Faltando ?2 Postos vagos ?2/.test(resumo), 'resumo: ' + resumo);
+  ok(/Vagas previstas hoje ?6 Presentes ?2 Atrasados ?1 Faltando ?3 Postos vagos ?3/.test(resumo), 'resumo: ' + resumo);
   const padaria = tela.locator('.compras-lista[aria-label="Loja › Padaria"]');
   ok(/Atrasado: Enzo Fictício 06:22/.test(await padaria.innerText()), 'atrasado com a hora da batida');
-  ok(/1 de 2 presentes/.test(await padaria.locator('.compras-linha', { hasText: 'Padeiro' }).innerText()), 'padeiro: 1 de 2 presentes');
+  ok(/1 de 3 presentes/.test(await padaria.locator('.compras-linha', { hasText: 'Padeiro' }).innerText()), 'padeiro: 1 de 3 presentes');
   ok(await tela.locator('.compras-lista[aria-label="Loja › Caixa"]').getByText('Folga hoje').isVisible(), 'posto que não trabalha hoje: folga');
 
   // Janela do posto vago: quem deveria estar e as reservas, quem combina com o turno primeiro, com o link wa.me.
@@ -100,7 +101,7 @@ try {
   const janela = s.locator('dialog[open]');
   await janela.getByText('Quem deveria estar').waitFor();
   const quem = await janela.locator('.compras-lista[aria-label="Quem deveria estar"]').innerText();
-  ok(/Ana Fictícia\s+Presente · entrada 05:58/.test(quem) && /Bia Fictícia\s+Sem entrada/.test(quem), 'quem deveria estar, com a situação');
+  ok(/Ana Fictícia\s+Presente \(simulado\) · entrada 05:58/.test(quem) && /Bia Fictícia\s+Sem entrada \(simulado\)/.test(quem), 'quem deveria estar, com a situação e o (simulado)');
   const reservas = janela.locator('.compras-lista[aria-label="Reservas sugeridas"] .compras-linha');
   ok((await reservas.first().innerText()).includes('Fábio Reserva'), 'reserva do turno da manhã vem primeiro');
   // O botão só abre o WhatsApp (CicluzUniformUI.openExternal, como nos Exames): guarda o endereço em vez de abrir a aba.
@@ -118,6 +119,13 @@ try {
   await janela.locator('button.round-action[aria-label="Fechar"]').click();
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   await s.setViewportSize({ width: 1280, height: 900 });
+
+  // Vaga que só existe na simulação (o único escalado "sem entrada"): sem reservas e sem WhatsApp.
+  await vagos.locator('.compras-linha', { hasText: 'Cozinheiro' }).click();
+  await janela.getByText('Quem deveria estar').waitFor();
+  ok(/convite às reservas fica desligado/.test(await janela.innerText()) && (await janela.getByRole('button', { name: 'Chamar no WhatsApp' }).count()) === 0, 'vaga só simulada: convite desligado');
+  await janela.locator('button.round-action[aria-label="Fechar"]').click();
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
 
   // Teclado: a linha do posto é botão (foco + Enter abre); Esc fecha a janela. Posto completo não mostra reservas.
   await padaria.locator('.compras-linha', { hasText: 'Confeiteiro' }).focus();

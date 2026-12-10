@@ -978,6 +978,13 @@ Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confund
 - **Reservas (11.3, só a sugestão):** tocar no posto vago lista o banco de reservas, primeiro quem prefere o turno do posto (ou
   Integral). "Chamar no WhatsApp" abre o `wa.me` com a mensagem da ESP §6.3 ("Você pode vir trabalhar hoje, das X às Y, no posto Z?");
   **nada é enviado nem registrado** (D-05).
+- **Simulação não vira ação sobre gente real** (achado da revisão, 10/12): quem não bateu aparece como "Fulano sem entrada
+  (simulado)", nunca "não veio", e as marcas de batida levam "(simulado)". O convite às reservas só abre quando a vaga é real sem olhar
+  a batida (`vagasReais`: posto com menos gente que as vagas ou ausência lançada em Ocorrências, `conviteLiberado`); a vaga que vem só
+  da simulação mostra que o convite fica desligado até o ponto.
+- **Limites do provisório:** turno que vira a meia-noite só olha a entrada do dia; suspensão ainda não formalizada (rascunho,
+  registrada, em análise) já conta como "ausência registrada" (só a cancelada sai) — pergunta aberta ao Marco/Rodrigo; o serviço lê o
+  cadastro inteiro de colaboradores (`colaboradores.listar`) para não duplicar a decifragem do WhatsApp.
 - **Estrutura vazia** (nenhum posto): a resposta é a **padaria de exemplo** (`mapa-loja.exemplo.ts`: Produção — Padaria, Confeitaria,
   Cozinha, Copa —, Atendimento — Balcão, Salão —, Caixa com PDV 1 a 3, Estoque e limpeza, Gerência), toda fictícia, com `exemplo: true`
   e o selo "Padaria de exemplo".

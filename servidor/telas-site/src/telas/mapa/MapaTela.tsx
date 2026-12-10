@@ -63,7 +63,7 @@ export function detalheDoPosto(l: LinhaMapa) {
   const partes = [h.entrada && h.saida ? h.entrada + " às " + h.saida : l.posto.horarioNome || "Sem horário / escala"];
   partes.push(l.presentes.length + " de " + l.previstas + (l.previstas === 1 ? " presente" : " presentes"));
   if (l.atrasados.length) partes.push("Atrasado: " + nomes(l.atrasados, true));
-  if (l.faltando.length) partes.push("Falta: " + nomes(l.faltando));
+  if (l.faltando.length) partes.push("Faltando: " + nomes(l.faltando));
   if (l.aguardando.length) partes.push("Ainda não chegou a hora: " + nomes(l.aguardando));
   return partes.join(" · ");
 }
@@ -138,7 +138,7 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
               key={l.posto.id}
               l={l}
               abrir={() => setAberto(l)}
-              detalhe={l.caminho + " · " + motivoDoVago(l)}
+              detalhe={l.caminho + " · " + motivoDoVago(l, d.fonte === "simulada")}
             />
           ))}
         </Secao>
@@ -169,7 +169,13 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
         </Secao>
       ))}
       {aberto ? (
-        <JanelaPosto key={aberto.posto.id} l={aberto} reservas={d.reservas} aoFechar={() => setAberto(null)} />
+        <JanelaPosto
+          key={aberto.posto.id}
+          l={aberto}
+          reservas={d.reservas}
+          simulada={d.fonte === "simulada"}
+          aoFechar={() => setAberto(null)}
+        />
       ) : null}
     </>
   );

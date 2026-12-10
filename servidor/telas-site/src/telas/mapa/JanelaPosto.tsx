@@ -1,10 +1,12 @@
 import {
+  conviteLiberado,
   linkWhatsapp,
   MARCA_ROTULO,
   mensagemReserva,
   reservasDoPosto,
   SITUACAO_ROTULO,
   type LinhaMapa,
+  type MarcaPresenca,
   type ReservaDoMapa,
 } from "@cicluz/shared/dp/mapa-loja.ts";
 import { Janela } from "../../componentes/Janela.tsx";
@@ -24,19 +26,28 @@ const abrirFora = (url: string) => {
 const NOTA_RESERVA =
   "Nada é enviado sozinho: o botão abre o WhatsApp com a mensagem pronta e quem envia é você. Convite e aceite ainda não ficam registrados no sistema. Intermitente e freelancer dependem do contador.";
 
+const SO_SIMULADA =
+  "Esta vaga só existe na presença simulada (ninguém faltou de verdade): o convite às reservas fica desligado até o ponto. Vagas sem ninguém no posto e faltas lançadas em DES - Ocorrências liberam o convite.";
+// Marcas que vêm da batida (simuladas enquanto não há ponto); avisou, ausente e folga são reais.
+const DA_BATIDA = new Set<MarcaPresenca>(["presente", "atrasado", "sem-entrada", "aguardando"]);
+
 export function JanelaPosto({
   l,
   reservas,
+  simulada,
   aoFechar,
 }: {
   l: LinhaMapa;
   reservas: ReservaDoMapa[];
+  simulada: boolean;
   aoFechar: () => void;
 }) {
   const h = l.posto.hoje;
   const horario = h ? (h.entrada && h.saida ? h.entrada + " às " + h.saida : "Sem hora definida") : "Não trabalha hoje";
-  const sugeridas = l.situacao === "vago" ? reservasDoPosto(l, reservas) : [];
+  const liberado = conviteLiberado(l, simulada);
+  const sugeridas = l.situacao === "vago" && liberado ? reservasDoPosto(l, reservas) : [];
   const texto = mensagemReserva(l);
+  const rotulo = (m: MarcaPresenca) => MARCA_ROTULO[m] + (simulada && DA_BATIDA.has(m) ? " (simulado)" : "");
   return (
     <Janela titulo={(l.posto.cargoNome || "Posto") + " · " + l.caminho} aoFechar={aoFechar}>
       <p className="profiles-note">
@@ -53,7 +64,7 @@ export function JanelaPosto({
             <div className="compras-linha" key={p.id}>
               <span className="compras-linha-texto">
                 <b>{p.nome}</b>
-                <small>{MARCA_ROTULO[p.marca] + (p.batida ? " · entrada " + p.batida : "")}</small>
+                <small>{rotulo(p.marca) + (p.batida ? " · entrada " + p.batida : "")}</small>
               </span>
             </div>
           ))
@@ -61,7 +72,13 @@ export function JanelaPosto({
           <p className="profiles-empty">Ninguém neste posto hoje.</p>
         )}
       </div>
-      {l.situacao === "vago" ? (
+      {l.situacao === "vago" && !liberado ? (
+        <>
+          <h3 className="uniforms-heading">Reservas sugeridas</h3>
+          <p className="profiles-note">{SO_SIMULADA}</p>
+        </>
+      ) : null}
+      {l.situacao === "vago" && liberado ? (
         <>
           <h3 className="uniforms-heading">Reservas sugeridas</h3>
           <p className="profiles-note">{NOTA_RESERVA}</p>

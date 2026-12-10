@@ -2,8 +2,9 @@ import { MapaLoja as M } from "@cicluz/shared";
 
 // DES - Mapa da Loja (DP bloco 11, PROVISÓRIO): de onde vem a presença do dia. Hoje só existe a fonte SIMULADA, porque ainda não há
 // batidas de ponto no servidor (o REP-P e o relógio do bloco 10 não foram comprados). Quando o bloco 10 gravar as batidas, entra
-// aqui uma fonte "ponto" com a mesma assinatura (lê as batidas de entrada do dia) e `fonteDaPresenca` passa a devolvê-la: a tela,
-// o serviço e as regras do mapa não mudam, e o selo "Dados simulados" some porque a resposta diz fonte = "ponto".
+// aqui uma fonte "ponto" com a mesma assinatura (lê as batidas de entrada do dia; pode devolver só quem bateu) e `fonteDaPresenca`
+// passa a devolvê-la: a tela, o serviço e as regras do mapa não mudam (quem não voltou fica "sem entrada" ou "ainda não é a hora", por
+// MapaLoja.marcaSemBatida), e o selo "Dados simulados" some porque a resposta diz fonte = "ponto". A padaria de exemplo continua simulada.
 
 export type PedidoPresenca = {
   empresaId: string;

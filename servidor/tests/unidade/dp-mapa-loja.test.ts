@@ -36,6 +36,9 @@ describe("horário do dia", () => {
     expect(M.horarioDoDia(h, 6)).toEqual({ entrada: "07:00", saida: "12:00" });
     expect(M.horarioDoDia(h, 0)).toBeNull();
   });
+  it('a hora do banco ("hh:mm:ss") sai em "hh:mm"', () => {
+    expect(M.horarioDoDia({ ...h, entrada: "06:00:00", saida: "14:00:00", porDia: {} }, 1)).toEqual(MANHA);
+  });
   it("posto sem horário trabalha todo dia, sem hora; horário inativo não trabalha", () => {
     expect(M.horarioDoDia(undefined, 0)).toEqual({ entrada: null, saida: null });
     expect(M.horarioDoDia({ ...h, ativo: false }, 1)).toBeNull();
@@ -85,8 +88,19 @@ describe("presença simulada", () => {
 describe("linha do posto", () => {
   it("vago hoje quando falta alguém e ninguém mais vem", () => {
     const l = M.linhaDoPosto(posto("p", "s", 2, MANHA), "Loja › Padaria", [pessoa("1", "p", "presente"), pessoa("2", "p", "sem-entrada")]);
-    expect(l).toMatchObject({ situacao: "vago", vagas: 1, previstas: 2 });
-    expect(M.motivoDoVago(l)).toBe("Pessoa 2 não veio");
+    expect(l).toMatchObject({ situacao: "vago", vagas: 1, previstas: 2, vagasReais: 0 });
+    // Sem batida não é falta comprovada (conversa L1096): "sem entrada", e "(simulado)" enquanto não há ponto.
+    expect(M.motivoDoVago(l)).toBe("Pessoa 2 sem entrada");
+    expect(M.motivoDoVago(l, true)).toBe("Pessoa 2 sem entrada (simulado)");
+  });
+  it("com a presença simulada, convite só para vaga real (posto sem gente ou ausência registrada)", () => {
+    const soSimulada = M.linhaDoPosto(posto("p", "s", 1, MANHA), "", [pessoa("1", "p", "sem-entrada")]);
+    expect(M.conviteLiberado(soSimulada, true)).toBe(false);
+    expect(M.conviteLiberado(soSimulada, false)).toBe(true);
+    const avisou = M.linhaDoPosto(posto("p", "s", 1, MANHA), "", [pessoa("1", "p", "avisou")]);
+    expect(avisou.vagasReais).toBe(1);
+    expect(M.conviteLiberado(avisou, true)).toBe(true);
+    expect(M.conviteLiberado(M.linhaDoPosto(posto("p", "s", 2, MANHA), "", [pessoa("1", "p", "sem-entrada")]), true)).toBe(true);
   });
   it("atrasado conta como presente; aguardando segura a vaga", () => {
     expect(M.linhaDoPosto(posto("p", "s", 2, MANHA), "", [pessoa("1", "p", "atrasado"), pessoa("2", "p", "presente")])).toMatchObject({
@@ -103,6 +117,25 @@ describe("linha do posto", () => {
   it("posto de folga hoje e posto sem vaga prevista não ficam vagos", () => {
     expect(M.linhaDoPosto(posto("p", "s", 2, null), "", [pessoa("1", "p", "folga")])).toMatchObject({ situacao: "folga", previstas: 0 });
     expect(M.linhaDoPosto(posto("p", "s", 0, MANHA), "", []).situacao).toBe("sem-vaga");
+  });
+});
+
+describe("ausências das Ocorrências e quem não bateu", () => {
+  it("falta comunicada = avisou; qualquer outra ausência no dia = ausente", () => {
+    expect(M.marcaDaAusencia([])).toBeNull();
+    expect(M.marcaDaAusencia([{ tipo: "falta_justificada", comunicado: true }])).toBe("avisou");
+    expect(M.marcaDaAusencia([{ tipo: "falta_injustificada", comunicado: false }])).toBe("ausente");
+    expect(M.marcaDaAusencia([{ tipo: "ferias", comunicado: true }])).toBe("ausente");
+    expect(M.marcaDaAusencia([{ tipo: "falta_justificada", comunicado: true }, { tipo: "afastamento", comunicado: false }])).toBe("ausente");
+  });
+  it("os tipos que tiram do dia são os que têm dias", () => {
+    expect([...M.TIPOS_AUSENCIA].sort()).toEqual(["afastamento", "falta_injustificada", "falta_justificada", "falta_legal", "ferias", "licenca", "suspensao"]);
+  });
+  it("quem a fonte não devolveu: folga, ainda não é a hora ou sem entrada", () => {
+    expect(M.marcaSemBatida(null, "10:00", 5)).toBe("folga");
+    expect(M.marcaSemBatida({ entrada: null, saida: null }, "10:00", 5)).toBe("aguardando");
+    expect(M.marcaSemBatida(MANHA, "06:05", 5)).toBe("aguardando");
+    expect(M.marcaSemBatida(MANHA, "06:06", 5)).toBe("sem-entrada");
   });
 });
 

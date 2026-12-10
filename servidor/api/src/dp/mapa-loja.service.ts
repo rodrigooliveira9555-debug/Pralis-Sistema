@@ -3,7 +3,7 @@ import { proibido } from "../erros.ts";
 import * as colaboradores from "./colaboradores.service.ts";
 import { horariosDaEmpresa } from "./horarios.repository.ts";
 import { AVISOU_NO_EXEMPLO, padariaDeExemplo } from "./mapa-loja.exemplo.ts";
-import { fonteDaPresenca } from "./mapa-loja.presenca.ts";
+import { fonteDaPresenca, presencaSimulada } from "./mapa-loja.presenca.ts";
 import { ausenciasDoDia } from "./mapa-loja.repository.ts";
 import { valorDoParametro } from "./parametros.service.ts";
 import { postosComNomes } from "./postos.service.ts";
@@ -55,16 +55,15 @@ export async function ler(perfil: PerfilSessao, instante = new Date()): Promise<
     reservas = cadastro.colaboradores
       .filter((c) => (c.situacao === "ativo" || c.situacao === "candidato") && !c.posto)
       .map((c) => ({ id: c.id, nome: c.nome, situacao: c.situacao, turno: c.turno, whatsapp: c.contato?.whatsapp ?? null }));
-    // Duas ausências no mesmo dia: basta uma que não seja falta comunicada para valer "ausente".
-    for (const a of ausencias) {
-      const avisou = a.comunicado && a.tipo.startsWith("falta_");
-      if (!avisou || !ausente.has(a.colaboradorId)) ausente.set(a.colaboradorId, avisou ? "avisou" : "ausente");
-    }
+    const porPessoa = new Map<string, M.AusenciaDoDia[]>();
+    for (const a of ausencias) porPessoa.set(a.colaboradorId, [...(porPessoa.get(a.colaboradorId) ?? []), a]);
+    for (const [id, lista] of porPessoa) ausente.set(id, M.marcaDaAusencia(lista)!);
   }
 
   // Posto sem horário (ou com um horário que saiu do cadastro) trabalha todo dia, sem hora. "hh:mm:ss" do banco sai em "hh:mm".
   const doPosto = new Map(postos.map((p) => [p.id, { ...p, hoje: M.horarioDoDia(porHorario.get(p.horarioId ?? ""), semana) }]));
-  const fonte = fonteDaPresenca();
+  // A padaria de exemplo é fictícia: sempre simulada, mesmo quando a fonte real existir.
+  const fonte = exemplo ? presencaSimulada : fonteDaPresenca();
   const presenca = await fonte.presencaDoDia({
     empresaId,
     dia: hoje,
@@ -82,7 +81,9 @@ export async function ler(perfil: PerfilSessao, instante = new Date()): Promise<
     lugares,
     postos: [...doPosto.values()],
     pessoas: pessoas.map((p) => {
-      const lida = marcaDe.get(p.id)!;
+      // Quem a fonte não devolveu (o ponto só devolve quem bateu) fica sem batida: folga, ainda não é a hora ou sem entrada.
+      const hojeDoPosto = doPosto.get(p.postoId)!.hoje;
+      const lida = marcaDe.get(p.id) ?? { marca: M.marcaSemBatida(hojeDoPosto, agora, toleranciaMin), batida: null };
       const real = lida.marca === "folga" ? undefined : ausente.get(p.id);
       return { ...p, marca: real ?? lida.marca, batida: real ? null : lida.batida };
     }),

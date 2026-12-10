@@ -1,5 +1,7 @@
 import type { HorarioDp } from "./horarios.ts";
 import { montarQuadro } from "./lotacao.ts";
+import { temAviso } from "./ocorrencias-aviso.ts";
+import { COM_DIAS, type Tipo } from "./ocorrencias-regras.ts";
 import type { LugarDp, PostoDp } from "./postos.ts";
 
 // DES - Mapa da Loja (DP bloco 11, PROVISÓRIO desde 10/12/2026). Fontes: ESP §6.1 ("por posto e turno, quem está presente e quem
@@ -66,7 +68,26 @@ export function horarioDoDia(h: HorarioLido | null | undefined, diaSemana: numbe
   if (!h.ativo || !h.diasSemana.includes(diaSemana)) return null;
   const outro = h.porDia?.[String(diaSemana)];
   const o = outro && typeof outro === "object" ? (outro as Record<string, unknown>) : {};
-  return { entrada: hora(o["entrada"]) ?? h.entrada, saida: hora(o["saida"]) ?? h.saida };
+  // O banco devolve "hh:mm:ss": a tela e a mensagem do WhatsApp usam "hh:mm".
+  return { entrada: hora(o["entrada"]) ?? hora(h.entrada), saida: hora(o["saida"]) ?? hora(h.saida) };
+}
+
+// ---------- Ausências reais (DES - Ocorrências) ----------
+// Os tipos que tiram a pessoa do dia são os que têm dias (COM_DIAS: faltas, suspensão, férias, afastamento, licença, falta legal).
+// Falta comunicada (TIPOS_COM_AVISO + comunicado) = "avisou"; o resto = "ausente", sem dizer o tipo nem o motivo.
+export const TIPOS_AUSENCIA: readonly Tipo[] = COM_DIAS;
+export type AusenciaDoDia = { tipo: string; comunicado: boolean };
+/** A marca de quem tem ausência registrada no dia; basta uma que não seja falta comunicada para valer "ausente". */
+export function marcaDaAusencia(lista: readonly AusenciaDoDia[]): MarcaPresenca | null {
+  if (!lista.length) return null;
+  return lista.every((a) => a.comunicado && temAviso(a.tipo)) ? "avisou" : "ausente";
+}
+
+/** Sem batida (a fonte não devolveu a pessoa): folga, ainda não é a hora ou sem entrada, pela entrada + tolerância. */
+export function marcaSemBatida(hoje: HorarioDoDia | null, agora: string, toleranciaMin: number): MarcaPresenca {
+  if (!hoje) return "folga";
+  if (!hoje.entrada) return "aguardando";
+  return minutos(agora) > minutos(hoje.entrada) + toleranciaMin ? "sem-entrada" : "aguardando";
 }
 
 /** Turno do posto pela entrada (os turnos do cadastro de pessoas): até 11:59 Manhã, depois Tarde. */
@@ -126,6 +147,9 @@ export type LinhaMapa = {
   aguardando: PessoaDoMapa[];
   // Vagas sem ninguém que venha hoje: previstas − (presentes + aguardando).
   vagas: number;
+  // Vagas que existem sem olhar a batida: previstas − escalados sem ausência registrada. Só estas são reais enquanto a presença é
+  // simulada (posto sem gente suficiente ou com falta/afastamento lançado em Ocorrências).
+  vagasReais: number;
   situacao: SituacaoPosto;
 };
 export type GrupoMapa = { lugar: LugarDp; caminho: string; linhas: LinhaMapa[] };
@@ -139,6 +163,7 @@ export function linhaDoPosto(posto: PostoDoMapa, caminho: string, doPosto: Pesso
   const atrasados = presentes.filter((p) => p.marca === "atrasado");
   const previstas = posto.hoje ? posto.vagasPrevistas : 0;
   const vagas = Math.max(0, previstas - presentes.length - aguardando.length);
+  const vagasReais = Math.max(0, previstas - escalados.filter((p) => p.marca !== "avisou" && p.marca !== "ausente").length);
   const situacao: SituacaoPosto = !posto.hoje
     ? "folga"
     : previstas === 0
@@ -148,7 +173,7 @@ export function linhaDoPosto(posto: PostoDoMapa, caminho: string, doPosto: Pesso
         : aguardando.length
           ? "aguardando"
           : "completo";
-  return { posto, caminho, previstas, escalados, presentes, atrasados, faltando, aguardando, vagas, situacao };
+  return { posto, caminho, previstas, escalados, presentes, atrasados, faltando, aguardando, vagas, vagasReais, situacao };
 }
 
 /** Grupos por lugar na ordem da árvore (a mesma do Quadro de Lotação), o resumo do dia e os postos vagos para o alerta. */
@@ -178,10 +203,15 @@ export function montarMapa(d: Pick<MapaLojaResposta, "lugares" | "postos" | "pes
   return { grupos, resumo, vagos };
 }
 
-/** Por que o posto está vago, para o gerente (ESP §6.3: "Fulano não veio / avisou que não vem"). */
-export function motivoDoVago(l: LinhaMapa) {
+/** Por que o posto está vago, para o gerente (ESP §6.3). Sem batida diz "sem entrada", não "não veio" (conversa L1096: ausência de
+ *  batida não é falta comprovada); com a presença simulada, leva "(simulado)". */
+export function motivoDoVago(l: LinhaMapa, simulada = false) {
   const partes = l.faltando.map((p) =>
-    p.marca === "avisou" ? p.nome + " avisou que não vem" : p.marca === "ausente" ? p.nome + " está ausente hoje" : p.nome + " não veio"
+    p.marca === "avisou"
+      ? p.nome + " avisou que não vem"
+      : p.marca === "ausente"
+        ? p.nome + " está ausente hoje"
+        : p.nome + " sem entrada" + (simulada ? " (simulado)" : "")
   );
   const semNinguem = l.vagas - l.faltando.length;
   if (semNinguem > 0) partes.push(semNinguem === 1 ? "1 vaga sem ninguém no posto" : semNinguem + " vagas sem ninguém no posto");
@@ -189,6 +219,10 @@ export function motivoDoVago(l: LinhaMapa) {
 }
 
 // ---------- Reservas (só a sugestão; nada é enviado) ----------
+/** Chamar reserva pelo WhatsApp só quando a vaga é real: com a presença simulada, a vaga que vem só de "sem entrada" é de mentira e
+ *  não pode virar convite a uma pessoa de verdade. */
+export const conviteLiberado = (l: LinhaMapa, simulada: boolean) => !simulada || l.vagasReais > 0;
+
 /** Banco de reservas para o posto vago: primeiro quem prefere o turno do posto (ou Integral), depois sem preferência, depois o resto. */
 export function reservasDoPosto(l: LinhaMapa, reservas: readonly ReservaDoMapa[]) {
   const turno = turnoDoHorario(l.posto.hoje);
