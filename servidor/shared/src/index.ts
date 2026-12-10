@@ -54,3 +54,5 @@ export * from "./nome-sistema.ts";
 export * as ReajusteSalarios from "./dp/reajuste.ts";
 export * as Cargos from "./dp/cargos.ts";
 export * as Ponto from "./dp/ponto.ts";
+// WhatsApp pela Evolution (TESTE, 10/12/2026): regras, contratos e leitura do webhook.
+export * as Whatsapp from "./whatsapp.ts";

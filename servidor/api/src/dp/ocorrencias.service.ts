@@ -11,6 +11,7 @@ import { periodo } from "./admissao.repository.ts";
 import * as pessoas from "./colaboradores.repository.ts";
 import { exigirEditar, naoEncontrado, podeEditar, podeVer, podeVerSaude } from "./colaboradores.service.ts";
 import { exigenciasDaLinha } from "./ocorrencias-catalogo.service.ts";
+import { horaDoAvisoPelaMensagem } from "./ocorrencias-whatsapp.service.ts";
 import * as repo from "./ocorrencias.repository.ts";
 import { valorDoParametro } from "./parametros.service.ts";
 
@@ -72,6 +73,7 @@ function gravada(l: repo.LinhaOcorrencia, historico: repo.LinhaSituacao[], chave
     observacao: l.observacao,
     avisoEm: dataHoraCurta(l.avisoEm),
     avisoCanal: l.avisoCanal as O.Aviso.Canal | null,
+    avisoMensagemId: l.avisoMensagemId,
     entradaPrevista: horaCurta(l.entradaPrevista),
     excecaoGrave: l.excecaoGrave,
     excecaoJustificativa: l.excecaoJustificativa,
@@ -146,6 +148,7 @@ type Auditavel = Pick<
   | "dadosMedicosCifrados"
   | "avisoEm"
   | "avisoCanal"
+  | "avisoMensagemId"
   | "entradaPrevista"
   | "excecaoGrave"
   | "atestadoCienciaEm"
@@ -165,6 +168,7 @@ const auditado = (o: Auditavel) => ({
   // No mesmo formato dos dois lados (banco × envio): editar só o motivo não vira "mudou a hora do aviso".
   avisoEm: dataHoraCurta(o.avisoEm),
   avisoCanal: o.avisoCanal,
+  avisoMensagemId: o.avisoMensagemId,
   entradaPrevista: horaCurta(o.entradaPrevista),
   excecaoGrave: o.excecaoGrave,
   atestadoCienciaEm: dataHoraCurta(o.atestadoCienciaEm),
@@ -220,9 +224,16 @@ export async function gravar(perfil: PerfilSessao, id: string | null, corpo: unk
     // o que está gravado, como o dado médico.
     const veioAviso = envio.excecaoGrave !== undefined;
     const excecao = veioAviso ? envio.excecaoGrave! : (antes?.excecaoGrave ?? false);
+    // WhatsApp (Evolution, TESTE): com a mensagem recebida escolhida, a hora do aviso é a da chegada e o canal é o WhatsApp.
+    const mensagemId = !veioAviso || envio.avisoMensagemId === undefined ? (antes?.avisoMensagemId ?? null) : envio.avisoMensagemId;
+    const pelaMensagem =
+      mensagemId && envio.comunicado && O.Aviso.temAviso(envio.tipo)
+        ? await horaDoAvisoPelaMensagem(tx, empresaId, envio.colaboradorId, mensagemId)
+        : null;
     const aviso = {
-      avisoEm: veioAviso ? (envio.avisoEm ?? null) : dataHoraCurta(antes?.avisoEm ?? null),
-      avisoCanal: veioAviso ? (envio.avisoCanal ?? null) : (antes?.avisoCanal ?? null),
+      avisoEm: pelaMensagem ?? (veioAviso ? (envio.avisoEm ?? null) : dataHoraCurta(antes?.avisoEm ?? null)),
+      avisoCanal: pelaMensagem ? ("whatsapp" as const) : veioAviso ? (envio.avisoCanal ?? null) : (antes?.avisoCanal ?? null),
+      avisoMensagemId: pelaMensagem ? mensagemId : null,
       entradaPrevista: veioAviso ? (envio.entradaPrevista ?? null) : horaCurta(antes?.entradaPrevista ?? null),
       excecaoGrave: excecao,
       excecaoJustificativa: !excecao ? null : veioAviso ? (envio.excecaoJustificativa ?? null) : (antes?.excecaoJustificativa ?? null)
