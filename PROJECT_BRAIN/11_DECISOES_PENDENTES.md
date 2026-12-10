@@ -932,6 +932,23 @@ tentativas** nem se o resultado **marca sozinho** o item "Capacitação inicial"
 - **Continua aberto:** ligar o resultado ao item "Capacitação inicial" do checklist da admissão (hoje marcado à mão pelo DP). Nota mínima
   ou limite de tentativas, se um dia vierem, pedem coluna nova em `dp_treinamentos` (migration).
 
+## P-78 — Operação do setor: avaliação do patrimônio, insumo e rotina (decidida em 10/12/2026, Marco; DP bloco 14c)
+As fontes (conversa Rodrigo × Marco de 03/12, L410–441; Fase 9, L1123–1131; `DP-O-QUE-FALTA` 14.5–14.7) pedem os 4 estados do bem, a
+manutenção com prazo, o insumo faltando virando solicitação a Compras e a agenda do colaborador nascida da ficha, mas não dizem quem
+escolhe o prazo, como Compras recebe a solicitação nem o que fazer com o esboço "Vínculos do setor".
+- **D1 (prazo):** quem confirma (DP ou gerente) escolhe a data; não há prazo padrão por motivo.
+- **D2 (insumo):** vira o **pedido urgente** de Compras já preenchido (produto, quantidade na unidade de estoque, observação com o setor);
+  o gerente escolhe o fornecedor e envia. Só depois de enviado a pendência fica confirmada, com a rodada (`solicitacao_ref`). Nada sai sozinho.
+- **D3 (esboço):** sai só "Vínculos do setor" de `dist/avaliacoes.js` (bens e produtos ligados ao setor no aparelho). Individual, Equipe,
+  Geral e Salvas ficam; Equipe › Produto passa a listar os produtos ativos do cadastro. Os vínculos antigos continuam no documento
+  `cicluz-avaliacoes-v1` (não se apagou dado), sem uso.
+- **D4:** SQL da 0064 aprovado ("Aprovo").
+- **D5 (14.5, próxima entrega):** a rotina do setor vai para a lista "Rotina do setor" da Agenda, todo dia, sem hora, pelo modelo
+  `rotina_area` que já existe (sem migration).
+- **Continua aberto:** foto do bem avaliado (depende do armazenamento R2); se o bem parado deve mudar sozinho para "em manutenção" no
+  Patrimônio (hoje não muda: a manutenção entra agendada e o Patrimônio avisa quando vence); como fechar a aquisição de um bem faltando (hoje
+  fica "aquisição até o prazo", sem estado de concluída).
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
