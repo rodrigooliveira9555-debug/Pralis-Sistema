@@ -3,7 +3,7 @@ import { COLUNAS_TACO, type LinhaTaco } from "./taco-oficial.ts";
 import { semAcento } from "./taco.ts";
 
 /*
- * MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5, 10/12/2026; tabelas da 0062). O que entra e o que sai
+ * MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5, 10/12/2026; tabelas da 0064). O que entra e o que sai
  * da API /api/producao/ingredientes, o mesmo esquema na tela e no servidor (CLAUDE.md 7.2).
  */
 

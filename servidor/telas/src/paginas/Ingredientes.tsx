@@ -15,7 +15,7 @@ import { Campo, Interruptor } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
 import { Secao, Select } from "./produto/Partes";
 
-// MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5, 10/12/2026; tabelas da 0062). Duas coisas na mesma
+// MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5, 10/12/2026; tabelas da 0064). Duas coisas na mesma
 // tela, como a de antes (pedido do Rodrigo, 18/11/2026):
 //  1) o cadastro de INGREDIENTES, uma lista própria (separada do MER - Produtos): nome, o alimento da Tabela TACO (opcional, pelo código)
 //     e os produtos do estoque que são o ingrediente (P-31), com a marca principal (P-71 3.1);

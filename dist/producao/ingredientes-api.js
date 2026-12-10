@@ -1,6 +1,6 @@
 /*
  * Ingredientes e Tabela TACO (migração para React, entrega 5, 10/12/2026): a ÚNICA porta entre a Produção do site antigo e
- * /api/producao/ingredientes (tabelas da 0062). Mesmo padrão de producao/locais-api.js.
+ * /api/producao/ingredientes (tabelas da 0064). Mesmo padrão de producao/locais-api.js.
  *
  * - A tela é a nova (React, /novo/ingredientes). Aqui é só leitura: a Ficha Técnica usa os ingredientes (qual ingrediente é cada
  *   produto) e a tabela TACO em uso para a estimativa nutricional (producao/servico.js › tacoEmUso, ingredienteDoProduto).

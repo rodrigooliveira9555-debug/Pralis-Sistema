@@ -75,7 +75,7 @@
   registrar('custos', telaNova('/novo/parametros-custo'));
   // MER - Locais de Produção: tela nova (React), dados nas tabelas (0055); migração para React, entrega 2 (08/12/2026).
   registrar('locais', telaNova('/novo/locais-producao'));
-  // MER - Ingredientes Ficha Técnica / Tabela TACO: tela nova (React), dados nas tabelas (0062); migração para React, entrega 5 (10/12/2026).
+  // MER - Ingredientes Ficha Técnica / Tabela TACO: tela nova (React), dados nas tabelas (0064); migração para React, entrega 5 (10/12/2026).
   registrar('ingredientes', telaNova('/novo/ingredientes'));
   // RET - Tipos de Patrimônio: tela nova (React), dados na tabela (0056); migração para React, entrega 3 (09/12/2026).
   registrar('tipos-patrimonio', telaNova('/novo/tipos-patrimonio'));

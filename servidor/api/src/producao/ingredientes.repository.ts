@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { producaoIngredienteProdutos, producaoIngredientes, producaoTacoImportada, produtos } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
-// MER - Ingredientes / Tabela TACO (0062): o acesso ao banco dos ingredientes, dos produtos ligados a eles e da TACO importada.
+// MER - Ingredientes / Tabela TACO (0064): o acesso ao banco dos ingredientes, dos produtos ligados a eles e da TACO importada.
 type Executor = typeof banco | TransacaoBanco;
 export type LinhaIngrediente = typeof producaoIngredientes.$inferSelect & { produtoIds: string[] };
 export type DadosIngrediente = {

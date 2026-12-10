@@ -13,7 +13,7 @@ import {
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 
-// MER - Ingredientes Ficha Técnica / Tabela TACO (0062). A tela nova (/novo/ingredientes) e a Ficha Técnica do site leem daqui.
+// MER - Ingredientes Ficha Técnica / Tabela TACO (0064). A tela nova (/novo/ingredientes) e a Ficha Técnica do site leem daqui.
 export async function registrarRotasIngredientes(app: FastifyInstance) {
   app.get("/api/producao/ingredientes", async (request) => ok(await obterIngredientes(perfilDaRequisicao(request))));
   app.post("/api/producao/ingredientes", async (request, reply) =>

@@ -1,5 +1,5 @@
 {
-  "id": "d0981f1e-fa3b-4467-94b4-07b404f35f85",
+  "id": "ccaf2e12-d035-4989-b7e9-a8afb6559e5f",
   "prevId": "cb247523-1b62-40e2-8217-53e8132dd45c",
   "version": "7",
   "dialect": "postgresql",
@@ -9322,220 +9322,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.producao_ingrediente_produtos": {
-      "name": "producao_ingrediente_produtos",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ingrediente_id": {
-          "name": "ingrediente_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "produto_id": {
-          "name": "produto_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ordem": {
-          "name": "ordem",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_ingrediente_produtos_ingrediente_fk": {
-          "name": "producao_ingrediente_produtos_ingrediente_fk",
-          "tableFrom": "producao_ingrediente_produtos",
-          "tableTo": "producao_ingredientes",
-          "columnsFrom": [
-            "empresa_id",
-            "ingrediente_id"
-          ],
-          "columnsTo": [
-            "empresa_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "producao_ingrediente_produtos_produto_fk": {
-          "name": "producao_ingrediente_produtos_produto_fk",
-          "tableFrom": "producao_ingrediente_produtos",
-          "tableTo": "produtos",
-          "columnsFrom": [
-            "empresa_id",
-            "produto_id"
-          ],
-          "columnsTo": [
-            "empresa_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "producao_ingrediente_produtos_pk": {
-          "name": "producao_ingrediente_produtos_pk",
-          "columns": [
-            "empresa_id",
-            "ingrediente_id",
-            "produto_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "producao_ingrediente_produtos_produto_uq": {
-          "name": "producao_ingrediente_produtos_produto_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "produto_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "producao_ingrediente_produtos_ordem_check": {
-          "name": "producao_ingrediente_produtos_ordem_check",
-          "value": "\"producao_ingrediente_produtos\".\"ordem\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.producao_ingredientes": {
-      "name": "producao_ingredientes",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome": {
-          "name": "nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome_chave": {
-          "name": "nome_chave",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "taco_codigo": {
-          "name": "taco_codigo",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "produto_principal_id": {
-          "name": "produto_principal_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ativo": {
-          "name": "ativo",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "versao": {
-          "name": "versao",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_ingredientes_empresa_fk": {
-          "name": "producao_ingredientes_empresa_fk",
-          "tableFrom": "producao_ingredientes",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "producao_ingredientes_pk": {
-          "name": "producao_ingredientes_pk",
-          "columns": [
-            "empresa_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "producao_ingredientes_nome_uq": {
-          "name": "producao_ingredientes_nome_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "nome_chave"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "producao_ingredientes_nome_check": {
-          "name": "producao_ingredientes_nome_check",
-          "value": "length(trim(\"producao_ingredientes\".\"nome\")) between 1 and 80"
-        },
-        "producao_ingredientes_taco_check": {
-          "name": "producao_ingredientes_taco_check",
-          "value": "\"producao_ingredientes\".\"taco_codigo\" is null or \"producao_ingredientes\".\"taco_codigo\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.producao_locais": {
       "name": "producao_locais",
       "schema": "",
@@ -9837,75 +9623,6 @@
         "producao_regras_vinculo_tratamento_check": {
           "name": "producao_regras_vinculo_tratamento_check",
           "value": "\"producao_regras_vinculo\".\"tratamento\" is null or \"producao_regras_vinculo\".\"tratamento\" in ('transferencia', 'compra_venda')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.producao_taco_importada": {
-      "name": "producao_taco_importada",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "nome": {
-          "name": "nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "colunas": {
-          "name": "colunas",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linhas": {
-          "name": "linhas",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "importada_por": {
-          "name": "importada_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "importada_em": {
-          "name": "importada_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_taco_importada_empresa_fk": {
-          "name": "producao_taco_importada_empresa_fk",
-          "tableFrom": "producao_taco_importada",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "producao_taco_importada_formato_check": {
-          "name": "producao_taco_importada_formato_check",
-          "value": "jsonb_typeof(\"producao_taco_importada\".\"colunas\") = 'array' and jsonb_typeof(\"producao_taco_importada\".\"linhas\") = 'array' and jsonb_array_length(\"producao_taco_importada\".\"linhas\") > 0"
         }
       },
       "isRLSEnabled": false
@@ -14156,6 +13873,620 @@
         "produtos_saneante_fds_check": {
           "name": "produtos_saneante_fds_check",
           "value": "\"produtos_saneante\".\"fds_referencia\" IS NULL OR length(\"produtos_saneante\".\"fds_referencia\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_ponto_ajustes": {
+      "name": "dp_ponto_ajustes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "colaborador_id": {
+          "name": "colaborador_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dia": {
+          "name": "dia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "posicao": {
+          "name": "posicao",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "batida_id": {
+          "name": "batida_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hora": {
+          "name": "hora",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "dp_ponto_ajustes_dia_idx": {
+          "name": "dp_ponto_ajustes_dia_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "colaborador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "dia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dp_ponto_ajustes_batida_id_dp_ponto_batidas_id_fk": {
+          "name": "dp_ponto_ajustes_batida_id_dp_ponto_batidas_id_fk",
+          "tableFrom": "dp_ponto_ajustes",
+          "tableTo": "dp_ponto_batidas",
+          "columnsFrom": [
+            "batida_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_ponto_ajustes_criado_por_user_id_fk": {
+          "name": "dp_ponto_ajustes_criado_por_user_id_fk",
+          "tableFrom": "dp_ponto_ajustes",
+          "tableTo": "user",
+          "columnsFrom": [
+            "criado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_ponto_ajustes_colaborador_fk": {
+          "name": "dp_ponto_ajustes_colaborador_fk",
+          "tableFrom": "dp_ponto_ajustes",
+          "tableTo": "colaboradores",
+          "columnsFrom": [
+            "empresa_id",
+            "colaborador_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dp_ponto_ajustes_posicao_check": {
+          "name": "dp_ponto_ajustes_posicao_check",
+          "value": "\"dp_ponto_ajustes\".\"posicao\" BETWEEN 1 AND 4"
+        },
+        "dp_ponto_ajustes_tipo_check": {
+          "name": "dp_ponto_ajustes_tipo_check",
+          "value": "\"dp_ponto_ajustes\".\"tipo\" IN ('batida','sem_marcacao','horario_informado','automatico')"
+        },
+        "dp_ponto_ajustes_batida_check": {
+          "name": "dp_ponto_ajustes_batida_check",
+          "value": "(\"dp_ponto_ajustes\".\"tipo\" = 'batida') = (\"dp_ponto_ajustes\".\"batida_id\" IS NOT NULL)"
+        },
+        "dp_ponto_ajustes_hora_check": {
+          "name": "dp_ponto_ajustes_hora_check",
+          "value": "(\"dp_ponto_ajustes\".\"tipo\" = 'horario_informado') = (\"dp_ponto_ajustes\".\"hora\" IS NOT NULL)"
+        },
+        "dp_ponto_ajustes_motivo_check": {
+          "name": "dp_ponto_ajustes_motivo_check",
+          "value": "length(trim(\"dp_ponto_ajustes\".\"motivo\")) BETWEEN 3 AND 500"
+        },
+        "dp_ponto_ajustes_origem_check": {
+          "name": "dp_ponto_ajustes_origem_check",
+          "value": "\"dp_ponto_ajustes\".\"origem\" IN ('exemplo','relogio')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_ponto_batidas": {
+      "name": "dp_ponto_batidas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "importacao_id": {
+          "name": "importacao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rep_numero": {
+          "name": "rep_numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nsr": {
+          "name": "nsr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo_registro": {
+          "name": "tipo_registro",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hora": {
+          "name": "hora",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fuso": {
+          "name": "fuso",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cpf_cifrado": {
+          "name": "cpf_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cpf_hash": {
+          "name": "cpf_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "registro_hash": {
+          "name": "registro_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rep_hash": {
+          "name": "rep_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "dp_ponto_batidas_rep_nsr_uq": {
+          "name": "dp_ponto_batidas_rep_nsr_uq",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "rep_numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "nsr",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dp_ponto_batidas_cpf_dia_idx": {
+          "name": "dp_ponto_batidas_cpf_dia_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cpf_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "data",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dp_ponto_batidas_dia_idx": {
+          "name": "dp_ponto_batidas_dia_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "data",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dp_ponto_batidas_empresa_id_empresas_id_fk": {
+          "name": "dp_ponto_batidas_empresa_id_empresas_id_fk",
+          "tableFrom": "dp_ponto_batidas",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_ponto_batidas_importacao_id_dp_ponto_importacoes_id_fk": {
+          "name": "dp_ponto_batidas_importacao_id_dp_ponto_importacoes_id_fk",
+          "tableFrom": "dp_ponto_batidas",
+          "tableTo": "dp_ponto_importacoes",
+          "columnsFrom": [
+            "importacao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dp_ponto_batidas_origem_check": {
+          "name": "dp_ponto_batidas_origem_check",
+          "value": "\"dp_ponto_batidas\".\"origem\" IN ('exemplo','relogio')"
+        },
+        "dp_ponto_batidas_nsr_check": {
+          "name": "dp_ponto_batidas_nsr_check",
+          "value": "\"dp_ponto_batidas\".\"nsr\" BETWEEN 1 AND 999999999"
+        },
+        "dp_ponto_batidas_tipo_check": {
+          "name": "dp_ponto_batidas_tipo_check",
+          "value": "\"dp_ponto_batidas\".\"tipo_registro\" IN (3,7)"
+        },
+        "dp_ponto_batidas_fuso_check": {
+          "name": "dp_ponto_batidas_fuso_check",
+          "value": "\"dp_ponto_batidas\".\"fuso\" ~ '^[+-][0-9]{4}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_ponto_importacoes": {
+      "name": "dp_ponto_importacoes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fonte": {
+          "name": "fonte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arquivo_nome": {
+          "name": "arquivo_nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arquivo_hash": {
+          "name": "arquivo_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "leiaute": {
+          "name": "leiaute",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rep_numero": {
+          "name": "rep_numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodo_de": {
+          "name": "periodo_de",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "periodo_ate": {
+          "name": "periodo_ate",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linhas": {
+          "name": "linhas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "batidas_lidas": {
+          "name": "batidas_lidas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "batidas_novas": {
+          "name": "batidas_novas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "batidas_repetidas": {
+          "name": "batidas_repetidas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "batidas_divergentes": {
+          "name": "batidas_divergentes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linhas_ignoradas": {
+          "name": "linhas_ignoradas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linhas_com_erro": {
+          "name": "linhas_com_erro",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avisos_crc": {
+          "name": "avisos_crc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avisos_hash": {
+          "name": "avisos_hash",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "importado_por": {
+          "name": "importado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "importado_em": {
+          "name": "importado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "dp_ponto_importacoes_empresa_idx": {
+          "name": "dp_ponto_importacoes_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "importado_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dp_ponto_importacoes_empresa_id_empresas_id_fk": {
+          "name": "dp_ponto_importacoes_empresa_id_empresas_id_fk",
+          "tableFrom": "dp_ponto_importacoes",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_ponto_importacoes_importado_por_user_id_fk": {
+          "name": "dp_ponto_importacoes_importado_por_user_id_fk",
+          "tableFrom": "dp_ponto_importacoes",
+          "tableTo": "user",
+          "columnsFrom": [
+            "importado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dp_ponto_importacoes_origem_check": {
+          "name": "dp_ponto_importacoes_origem_check",
+          "value": "\"dp_ponto_importacoes\".\"origem\" IN ('exemplo','relogio')"
+        },
+        "dp_ponto_importacoes_fonte_check": {
+          "name": "dp_ponto_importacoes_fonte_check",
+          "value": "\"dp_ponto_importacoes\".\"fonte\" IN ('arquivo','exemplo')"
+        },
+        "dp_ponto_importacoes_leiaute_check": {
+          "name": "dp_ponto_importacoes_leiaute_check",
+          "value": "\"dp_ponto_importacoes\".\"leiaute\" IN ('003','004')"
+        },
+        "dp_ponto_importacoes_nome_check": {
+          "name": "dp_ponto_importacoes_nome_check",
+          "value": "length(\"dp_ponto_importacoes\".\"arquivo_nome\") BETWEEN 1 AND 200"
         }
       },
       "isRLSEnabled": false
