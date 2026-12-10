@@ -11,14 +11,14 @@ import * as R from "./regras.ts";
 
 // Monta Cadastros Geral Colaboradores › DES - Ficha de Cargos (antes dist/job-profiles.js): o quadro por área, a ficha de cada cargo e
 // a Matriz de Exigências, e publica window.CicluzJobCards, que as outras telas leem (Escalas, Contratos, Horas extras, Avaliações e
-// o Caixa, que acha o gerente pelo líder direto).
+// o Caixa, que acha o gerente pelo líder direto). daVaga e abrirVaga são da ficha da vaga (Colaboradores e Quadro de Lotação).
 
 function Tela({ ctl }: { ctl: Controle }) {
   const e = useLoja(ctl.loja);
   if (e.tela.tipo === "perfil") {
     const id = e.tela.id;
     const r = ctl.dados().roles.find((x) => x.id === id);
-    return r ? <Perfil key={e.geracao} ctl={ctl} r={r} /> : null;
+    return r ? <Perfil key={e.geracao} ctl={ctl} r={r} vagaId={e.tela.vagaId || ""} /> : null;
   }
   if (e.tela.tipo === "global") return <Global key={e.geracao} ctl={ctl} e={e} aba={e.tela.aba} />;
   return e.tela.tipo === "quadro" ? <Quadro key="quadro" ctl={ctl} e={e} /> : null;
@@ -81,5 +81,7 @@ export function montarFichasDeCargos() {
       }));
     },
     showGlobal: ctl.mostrarGlobal,
+    daVaga: ctl.daVaga,
+    abrirVaga: (postoId) => void ctl.abrirVaga(postoId),
   };
 }

@@ -2,11 +2,14 @@ import { flushSync } from "react-dom";
 import { cargosVigentes, site, type PecasDoSite } from "../../site/globais.ts";
 import { criarLoja } from "../../site/loja.ts";
 import type { PgrResposta } from "@cicluz/shared/dp/pgr.ts";
+import type { LugarDp, PostoDp } from "@cicluz/shared/dp/postos.ts";
 import type { Vista } from "../../site/vista.ts";
+import { lerPostos } from "../../api/dp.ts";
 import { lerPgr, ultimoPgr } from "../pgr/api.ts";
 import { textoDosRiscos } from "../pgr/regras.ts";
 import * as R from "./regras.ts";
 import type { Area, Cargo, DadosDasFichas, Grupo, Vinculo } from "./tipos.ts";
+import * as V from "./vaga.ts";
 
 // Estado e ações da Ficha de Cargos (antes dist/job-profiles.js). Os dados ficam neste navegador (cicluz-job-profiles-v1), lidos uma vez
 // ao carregar, como antes. Cada "mostrar" redesenha a tela do zero (a geração muda a key), como o JavaScript antigo, que refazia os nós.
@@ -15,7 +18,8 @@ import type { Area, Cargo, DadosDasFichas, Grupo, Vinculo } from "./tipos.ts";
 export type Tela =
   | { tipo: "nenhuma" }
   | { tipo: "quadro" }
-  | { tipo: "perfil"; id: string }
+  /** vagaId: a ficha de uma vaga (posto) do cargo; sem ele, a do cargo inteiro. */
+  | { tipo: "perfil"; id: string; vagaId?: string }
   | { tipo: "global"; aba: "matrix" | "ranking" };
 export type EstadoFichas = {
   /** Muda a cada gravação (as marcações e os textos relidos de "dados"). */
@@ -48,6 +52,8 @@ function ler(): { dados: DadosDasFichas; erro: boolean } {
     erro = true;
   }
   if (!dados.cards || typeof dados.cards !== "object" || Array.isArray(dados.cards)) dados.cards = {};
+  const vagas = dados.vacancyCards as unknown;
+  if (vagas !== undefined && (!vagas || typeof vagas !== "object" || Array.isArray(vagas))) dados.vacancyCards = {};
   return { dados, erro };
 }
 
@@ -142,7 +148,7 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
       },
     );
   }
-  function mostrarPerfil(id: string) {
+  function mostrarPerfil(id: string, vagaId?: string) {
     const r = dados.roles.find((x) => x.id === id);
     if (!r) return mostrarQuadro();
     ativar(
@@ -150,8 +156,48 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
       "Ficha de Cargos / " + (areas().find((a) => a.id === r.areaId)?.name || r.areaName),
       mostrarQuadro,
       false,
-      { tela: { tipo: "perfil", id } },
+      { tela: { tipo: "perfil", id, ...(vagaId ? { vagaId } : {}) } },
     );
+  }
+  /** O seletor "Ficha de": troca entre o cargo inteiro e uma vaga sem refazer a tela (o foco fica no seletor). */
+  function escolherVaga(vagaId: string) {
+    const t = loja.ler().tela;
+    if (t.tipo === "perfil") mudar({ tela: { tipo: "perfil", id: t.id, ...(vagaId ? { vagaId } : {}) }, aviso: null });
+  }
+  /**
+   * "Ver ficha" do colaborador e do Quadro de Lotação: abre a ficha já na vaga. O posto vem do servidor; a ficha é a do cargo dele no
+   * quadro por área (de preferência na área do posto). Cargo fora do quadro: o quadro avisa.
+   */
+  async function abrirVaga(postoId: string) {
+    const l = await lerPostos();
+    const posto = l.dados?.postos.find((p) => p.id === postoId);
+    const cargo = posto && catalogo().find((e) => e.id === posto.cargoId);
+    const area = posto && l.dados ? "location:" + V.areaDoLugar(l.dados.lugares, posto.localId) : "";
+    const papeis = cargo ? dados.roles.filter((x) => x.sourceId === cargo.sourceId) : [];
+    const r = papeis.find((x) => x.areaId === area) || papeis[0];
+    if (r && posto) return mostrarPerfil(r.id, posto.id);
+    mostrarQuadro();
+    mudar({
+      aviso: !l.dados
+        ? l.erro
+        : !posto
+          ? "Esta vaga não está mais em DES - Área / Setor / Local."
+          : "O cargo desta vaga (" +
+            (posto.cargoNome || "fora do cadastro") +
+            ") ainda não está no quadro por área: vincule o cargo a uma área para ver a ficha.",
+    });
+  }
+  const fichaDaVaga = (postoId: string) => dados.vacancyCards?.[postoId];
+  /** Grava a ficha da vaga (a mudança recebe as fichas das vagas, criadas se faltar). */
+  const gravarVagas = (mudanca: (cards: NonNullable<DadosDasFichas["vacancyCards"]>) => void) =>
+    gravar(() => mudanca((dados.vacancyCards ||= {})));
+  /** A ficha que vale para a pessoa do posto (CicluzJobCards.daVaga): a da vaga, quando própria e do mesmo cargo, ou a do cargo. */
+  function daVaga(postoId: string, cargoId: string) {
+    const cargo = catalogo().find((e) => e.id === cargoId);
+    const doCargo = cargo ? ficha(cargo.sourceId) : null;
+    const s = V.situacaoDaVaga(dados, { id: postoId, cargoId });
+    const propria = s.tipo === "propria";
+    return { ficha: doCargo || propria ? V.fichaEfetiva(doCargo || {}, s) : null, propria };
   }
   function mostrarGlobal(aba: "matrix" | "ranking" = "matrix") {
     ativar("Matriz de Exigências", caminho("Matriz de Exigências"), mostrarQuadro, false, {
@@ -208,7 +254,8 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     const c = ficha(r.sourceId);
     if (c && gravar(() => (dados.cards[r.sourceId]!.active = c.active === false))) mostrarPerfil(r.id);
   }
-  async function imprimir(r: Vinculo) {
+  /** Imprime a ficha do cargo ou, com a vaga, a ficha que vale para ela (cada linha diz de onde vem: vaga, cargo ou posto). */
+  async function imprimir(r: Vinculo, vaga?: { posto: PostoDp; lugares: LugarDp[] }) {
     // Os riscos do PGR: os que o bloco da ficha já leu; se ainda não leu, lê agora (sem acesso ou sem conexão: "não consultado").
     const pgr = ultimoPgr() ?? (await lerPgr()).dados ?? null;
     const j = cargoDe(r);
@@ -216,15 +263,16 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
       n,
       dados.requirements.filter((q) => q.group === k && r.required.includes(q.id)).map((q) => q.text),
     ]).filter(([, l]) => l.length);
+    const daFicha: [string, string][] = vaga
+      ? linhasDaVaga(r, vaga.posto, vaga.lugares).map(([k, v, o]) => [k + " (" + o.toLowerCase() + ")", v])
+      : linhasDaFicha(r);
     const fr = document.createElement("iframe");
     fr.title = "Impressão da ficha de cargo";
     fr.className = "uniforms-print-frame";
     fr.srcdoc = R.paginaDeImpressao(
-      j?.j.nome || r.jobName,
+      (j?.j.nome || r.jobName) + (vaga ? " — vaga " + V.rotuloDaVaga(vaga.posto, vaga.lugares) : ""),
       j?.j.cbo || r.cbo,
-      linhasDaFicha(r)
-        .concat(linhasDosRiscos(r, pgr))
-        .concat(exigidas.map(([n, l]): [string, string] => [n, l.join(" · ")])),
+      daFicha.concat(linhasDosRiscos(r, pgr)).concat(exigidas.map(([n, l]): [string, string] => [n, l.join(" · ")])),
     );
     fr.onload = () => {
       try {
@@ -259,6 +307,9 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
       .join(", ");
     return R.linhasDaFicha(r, c, cargoDe(r), nomes, jornadas);
   }
+  /** As linhas da ficha que vale para a vaga, com a origem de cada uma. */
+  const linhasDaVaga = (r: Vinculo, posto: PostoDp, lugares: readonly LugarDp[]) =>
+    V.linhasDaVaga(r, ficha(r.sourceId) || {}, V.situacaoDaVaga(dados, posto), cargoDe(r), posto, lugares);
   /** Áreas da Matriz na ordem da estrutura organizacional. */
   const areasEmOrdem = () =>
     R.areasEmOrdem(
@@ -295,9 +346,15 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     ficha,
     fichaAtiva,
     linhasDaFicha,
+    linhasDaVaga,
+    fichaDaVaga,
+    gravarVagas,
+    daVaga,
     voltar: () => voltar(),
     mostrarQuadro,
     mostrarPerfil,
+    escolherVaga,
+    abrirVaga,
     mostrarGlobal,
     redesenhar,
     escolherArea,
