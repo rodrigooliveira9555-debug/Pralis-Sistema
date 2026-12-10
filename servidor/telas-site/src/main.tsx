@@ -7,6 +7,7 @@ import { montarLotacao } from "./telas/lotacao/index.tsx";
 import { montarExames } from "./telas/exames/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
+import { montarCargos } from "./telas/cargos/index.tsx";
 import { montarPgr } from "./telas/pgr/index.tsx";
 import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 
@@ -16,6 +17,8 @@ import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 montarFichasDeCargos();
 // DES - Área / Setor (antes a tela dentro de dist/location-tree.js): o cartão do menu chama showConfig('area', seção).
 montarAreaSetor();
+// DES - Cargos C/Salários (antes showJobs/renderJobs no script do dist/index.html): a lista; o cadastro do cargo segue no site.
+montarCargos();
 // Exames Ocupacionais e o relatório vinham logo antes deste bundle (dist/exams.js e dist/exam-report.js).
 montarExames();
 montarPeriodo();

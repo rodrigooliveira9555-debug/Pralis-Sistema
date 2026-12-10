@@ -80,3 +80,6 @@ Depois de gerar, rode `node scripts/atualizar-versoes.cjs` na raiz para atualiza
   Expandir/Recolher todos, excluir com transferência e histórico. A árvore, a janela de cadastro do lugar e as funções que Compras,
   Organograma, Uniformes e Lotação usam continuam em `dist/location-tree.js` (`CicluzLocationTree`, agora com `arvore()`,
   `transferencias()`, `gravar()` e `restaurar()` para a tela). Saiu de lá só o código da tela (`showLocationTree`).
+- DES - Cargos C/Salários (`showJobs`), em `src/telas/cargos/`: a lista (busca, categoria, colunas recolhíveis, desativar e reativar
+  com a confirmação). Os cargos (`jobsCurrent`, `customJobs`, `jobOverrides`, `jobIcons`) e o cadastro do cargo (`editJob`, `#job-edit`)
+  continuam no script do `dist/index.html`, lidos por outras telas. Saiu de lá o `showJobs`/`renderJobs` e a camada `#job-confirm`.
