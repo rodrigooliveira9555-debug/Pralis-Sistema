@@ -181,7 +181,7 @@ export function lerCsv(
   erros: string[];
 } {
   const linhas = String(texto || "")
-    .replace(/^﻿/, "")
+    .replace(new RegExp("^" + String.fromCharCode(0xfeff)), "") // marca BOM do Excel no começo do arquivo
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);

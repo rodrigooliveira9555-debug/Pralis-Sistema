@@ -140,7 +140,7 @@ var taco = (() => {
     return "";
   }
   function lerCsv(texto, colunasOficiais) {
-    const linhas = String(texto || "").replace(/^﻿/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const linhas = String(texto || "").replace(new RegExp("^" + String.fromCharCode(65279)), "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (linhas.length < 2)
       return {
         tabela: null,
