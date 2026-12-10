@@ -139,3 +139,13 @@ body.dark-theme .ficha-indice-item { background: #25252b; border-color: #4a4a54;
 body.dark-theme .ficha-indice-item.is-pendente small { color: #f6d38f; }
 body.dark-theme .ficha-indice-item.is-completo small { color: #4ade80; }
 @media (prefers-reduced-motion: reduce) { .ficha-indice-item { transition: none; } }
+
+/* DES - Atualização Salários: o "Aplicar um percentual a todos" (campo e botão na mesma linha; no celular, um embaixo do outro) e o
+   espaço da prévia logo depois dos campos. */
+#salary-view .salario-percentual { display: grid; grid-template-columns: minmax(0, 260px) auto; align-items: end; gap: 8px 12px; margin: 8px 0 12px; }
+#salary-view .salario-percentual label { display: grid; gap: 4px; min-width: 0; }
+#salary-view .salario-percentual input { width: 100%; min-width: 0; }
+#salary-view .salario-percentual .profiles-note { grid-column: 1 / -1; margin: 0; }
+#salary-view #salary-previa:not(:empty) { margin-top: 16px; }
+#salary-view #salary-painel .compras-secao:last-child { margin-bottom: 16px; }
+@media (max-width: 600px) { #salary-view .salario-percentual { grid-template-columns: 1fr; } }

@@ -14,6 +14,7 @@ import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 import { montarPonto } from "./telas/ponto/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
+import { montarReajuste } from "./telas/reajuste/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -44,3 +45,5 @@ montarPonto();
 montarAvaliacaoSetor();
 // DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
 montarPlanoCargos();
+// DES - Atualização Salários Dissídio Coletivo (10/12/2026): a tela segue no dist/index.html; daqui, o resumo, o percentual e a prévia.
+montarReajuste();
