@@ -904,6 +904,39 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
+## Ponto: AFD da Portaria 671 no servidor (10/12/2026, DP bloco 10)
+SQL e decisões D1–D4 aprovados pelo Marco em 10/12 ("Aprovado, pode seguir"; confirmado pela sessão principal do DP: "Sim, os recomendados"); ver **P-78** no doc 11 (e a pergunta R1 ao Rodrigo).
+Fontes: ESP §5 (previsto × realizado × ajustado, tolerância 5 min por marcação e 10 no dia), PLT §4.6 (encaixe e o exemplo do dia
+ambíguo) e o leiaute oficial do AFD (gov.br, versão 004; a 003 tem as mesmas posições).
+- **Migration 0063** (`servidor/db/migrations/0063_dp_ponto.sql`; rollback `servidor/db/rollback/0063_dp_ponto.sql`, apaga as três
+  tabelas: exportar antes): `dp_ponto_importacoes` (cada arquivo: origem `relogio`/`exemplo`, fonte, hash do arquivo, leiaute, nº do
+  REP, período e as contagens), `dp_ponto_batidas` (a batida **bruta**: REP + NSR únicos por empresa, tipo 3 ou 7, data, hora, fuso,
+  **CPF cifrado** com contexto `dp_ponto_batidas.cpf` + `cpf_hash` para ligar ao colaborador, hash do registro e hash do REP-P) e
+  `dp_ponto_ajustes` (a camada separada: posição 1–4, tipo batida/sem marcação/horário informado/automático, motivo, quem, quando).
+  Gatilhos `*_sem_alterar` e `*_sem_esvaziar`: nada muda nem some, **exceto** o que tem origem `exemplo` (D1).
+- **Leitura do AFD** (`servidor/shared/src/dp/ponto-afd.ts`, sem zod): cabeçalho tipo 1 (302), marcação tipo 3 (REP-C/REP-A, 50) e
+  tipo 7 (REP-P, 137, hash SHA-256 encadeado), CRC-16/KERMIT, trailer e assinatura. CRC e hash só **avisam**. Erro de linha devolve só
+  o número da linha e o motivo, nunca o CPF. Reimportar: mesmo NSR e mesmo conteúdo = "repetida" (não duplica); mesmo NSR com conteúdo
+  diferente = "divergente" (nunca sobrescreve). Um relógio por vez (trava por REP).
+- **Encaixe e situação do dia** (`servidor/shared/src/dp/ponto-encaixe.ts`): previsto do posto no dia; encaixe que maximiza os pares e
+  depois a menor distância; situações: dentro da tolerância, ajustado, fora da tolerância, ambíguo (D2), sem marcação, batida na folga,
+  sem horário, folga, aguardando importação, não calculado. **Só horas: nenhuma conta de dinheiro nem hora extra.**
+- **API** (`servidor/api/src/dp/ponto.*`, `ponto-importacao.service.ts`, `ponto-fontes.ts`): `GET /api/dp/ponto/dia?data=`;
+  `GET /api/dp/ponto/colaboradores/:id/mes?mes=`; `GET`/`POST /api/dp/ponto/importacoes` (AFD como texto, até 5 MB);
+  `POST`/`DELETE /api/dp/ponto/exemplo` (até 31 dias; apagar só o exemplo); `POST /api/dp/ponto/ajustes`. Ver: quem vê colaboradores;
+  importar e exemplo: quem edita colaboradores; ajustar: admin ou **`dp_ponto_aprovar`** ("Aprovar ajustes de ponto", agora aplicada).
+  A tela nunca recebe CPF: batida sem cadastro vem mascarada. Auditoria em `dp_ponto_importacoes` e `dp_ponto_ajustes`.
+- **Fonte trocável:** toda fonte entrega o texto do AFD (`arquivo` = upload, origem relógio; `exemplo` = gerado no servidor, REP
+  `90000000000000001`). A API do REP-P entra depois como mais uma fonte, sem mudar leitor, gravação nem tela.
+- **Tela:** `servidor/telas-site/src/telas/ponto/` (mesma moldura e id `ponto-eletronico` da antiga; cartão em Lançamentos
+  Colaboradores). Visões Diária (três linhas por pessoa, origem, pendências do dia, batidas sem cadastro), Mensal (um colaborador) e
+  Importações (importar AFD lido em ISO-8859-1, gerar e apagar exemplo). **Saíram** `dist/ponto.js`, `dist/ponto-conferencia.js`,
+  `tests/ponto-conferencia.cjs` e `tests/ponto-tolerancia-oficial.mjs`.
+- **Testes:** `servidor/tests/unidade/dp-ponto.test.ts`, `servidor/tests/integracao/dp-ponto.test.ts` (CI),
+  `servidor/telas-site/src/telas/ponto/regras.test.ts` e `tests/ponto-telas.mjs`.
+- **Fora (para depois):** 10.7 horas extras; API do relógio; ligar à folha; prazo para justificar (R1); espelho de ponto/AEJ; 12x36 e
+  turno que passa da meia-noite; leiaute da Portaria 1510.
+
 ## PGR: riscos por cargo, componentes químicos e saneantes (09/12/2026, DP bloco 13)
 SQL e decisões D1–D3 aprovados pelo Marco em 09/12 ("Ok, pode seguir"). Fonte: CONV L110 (aba dedicada), L173/L176 (riscos por cargo,
 inclusive psicossociais), L187–193 (saneante: componentes, Anvisa, FDS, componente restrito avisa na compra) e PLT §4.9.1/§4.9.5.
@@ -958,6 +991,48 @@ o SQL"). Migration **0061** (`dp_treinamentos`,
   `servidor/telas-site/src/telas/capacitacao/` e `telas/colaboradores/Capacitacao.tsx`. Testes: `servidor/tests/unidade/dp-treinamentos.test.ts`,
   `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
   `tests/capacitacao-telas.mjs`.
+
+## Mapa da Loja PROVISÓRIO: presença simulada, vagos hoje e reservas (10/12/2026, DP bloco 11)
+Pedido do Marco (10/12/2026): "um mapa provisório, simulando todas as partes da padaria + caixa etc. Depois jogamos o real." O ponto do
+bloco 10 espera o REP-P e o relógio iDFace (ainda não comprados), então **só a presença é simulada**. Sem migration e sem tabela nova.
+Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confundir ausência de batida com falta comprovada").
+- **Onde:** cartão **DES - Mapa da Loja** em Saídas · Despesas › Relatórios, logo depois do Quadro de Lotação (mesma moldura,
+  `CicluzComprasUI.criarTela`). É outra finalidade (o dia de hoje), não um segundo Quadro de Lotação (a estrutura): a conversa pede
+  para "não misturar" as visões; quando o ponto chegar, Marco decide se as duas viram uma tela só.
+- **Real:** lugares, postos, vagas previstas e horário do posto (Organograma + DES - Horários), pessoas (ativo com posto aberto =
+  escalado; candidato ou ativo **sem posto** = banco de reservas), a tolerância (`tolerancia_marcacao_min`, Parâmetros do DP) e as
+  **ausências das Ocorrências** que cobrem o dia e não foram canceladas: falta comunicada = "Avisou que não vem"; férias, afastamento,
+  licença, falta legal, suspensão e falta sem aviso = "Ausência registrada" (o motivo e o dado de saúde não saem).
+- **Simulado:** a batida de entrada (`presencaSimulada` em `servidor/shared/src/dp/mapa-loja.ts`), determinística por dia e pessoa
+  (o mesmo dia mostra o mesmo resultado): ~76% no horário, ~12% atrasados, ~12% sem batida, nunca no futuro. Fica atrás de uma **fonte
+  trocável** (`servidor/api/src/dp/mapa-loja.presenca.ts`, `fonteDaPresenca()`): o bloco 10 põe ali a fonte "ponto" com a mesma assinatura
+  e a resposta passa a dizer `fonte: "ponto"`, o que tira o selo. A tela e as regras não mudam.
+- **Marcas:** presente (bateu até entrada + tolerância), atrasado (bateu depois), sem entrada (passou da tolerância sem batida e sem
+  aviso; não é falta comprovada), ainda não é a hora, avisou, ausência registrada, folga (o horário não tem o dia). Posto sem horário
+  trabalha todo dia, sem hora.
+- **Vago hoje:** vagas previstas − (presentes + quem ainda não chegou a hora) > 0. O quadro **Vagos hoje** abre a tela, com o motivo para
+  o gerente ("Fulano não veio / avisou que não vem / N vagas sem ninguém no posto"). O "alerta ao gerente" é esse destaque na tela; não
+  há aviso enviado (D-05).
+- **Reservas (11.3, só a sugestão):** tocar no posto vago lista o banco de reservas, primeiro quem prefere o turno do posto (ou
+  Integral). "Chamar no WhatsApp" abre o `wa.me` com a mensagem da ESP §6.3 ("Você pode vir trabalhar hoje, das X às Y, no posto Z?");
+  **nada é enviado nem registrado** (D-05).
+- **Simulação não vira ação sobre gente real** (achado da revisão, 10/12): quem não bateu aparece como "Fulano sem entrada
+  (simulado)", nunca "não veio", e as marcas de batida levam "(simulado)". O convite às reservas só abre quando a vaga é real sem olhar
+  a batida (`vagasReais`: posto com menos gente que as vagas ou ausência lançada em Ocorrências, `conviteLiberado`); a vaga que vem só
+  da simulação mostra que o convite fica desligado até o ponto.
+- **Limites do provisório:** turno que vira a meia-noite só olha a entrada do dia; suspensão ainda não formalizada (rascunho,
+  registrada, em análise) já conta como "ausência registrada" (só a cancelada sai) — pergunta aberta ao Marco/Rodrigo; o serviço lê o
+  cadastro inteiro de colaboradores (`colaboradores.listar`) para não duplicar a decifragem do WhatsApp.
+- **Estrutura vazia** (nenhum posto): a resposta é a **padaria de exemplo** (`mapa-loja.exemplo.ts`: Produção — Padaria, Confeitaria,
+  Cozinha, Copa —, Atendimento — Balcão, Salão —, Caixa com PDV 1 a 3, Estoque e limpeza, Gerência), toda fictícia, com `exemplo: true`
+  e o selo "Padaria de exemplo".
+- **API:** `GET /api/dp/mapa-loja` (só leitura; vê quem vê pessoas, `DP_MAPA_SEM_ACESSO`). Resposta: `hoje`, `agora` (hora da loja),
+  `fonte`, `exemplo`, `toleranciaMin`, `lugares`, `postos` (com o horário de hoje), `pessoas` (marca e batida), `reservas` (com WhatsApp).
+- **Fora (ficam para depois):** 11.4 intermitente (convocação com 3 dias) e alerta de habitualidade do freelancer (contador); 11.5
+  convite, aceite e recusa registrados e "quem aceitar primeiro é escalado" (pedem tabela e a revisão da D-05); a despesa do colaborador
+  gerada pela cobertura (bloco 12).
+- Código: `servidor/shared/src/dp/mapa-loja.ts`, `servidor/api/src/dp/mapa-loja.*.ts`, `servidor/telas-site/src/telas/mapa/`. Testes:
+  `servidor/tests/unidade/dp-mapa-loja.test.ts`, `servidor/tests/integracao/dp-mapa-loja.test.ts` (CI) e `tests/mapa-loja-telas.mjs`.
 
 ## Ficha de Cargos: atividades sugeridas pelas etapas (09/12/2026, DP bloco 14b)
 Sem migration. Pedido do bloco 14 ("Copa com Transformar marcado sugere 'preparar café' na ficha da vaga") e da conversa de 03/12 ("evitar

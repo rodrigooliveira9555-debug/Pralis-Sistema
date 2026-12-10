@@ -20,10 +20,12 @@ import { registrarRotasDocumentos } from "./documentos/documentos.controller.ts"
 import { registrarRotasDpHorarios } from "./dp/horarios.controller.ts";
 import { registrarRotasDpParametros } from "./dp/parametros.controller.ts";
 import { registrarRotasDpPostos } from "./dp/postos.controller.ts";
+import { registrarRotasDpMapaLoja } from "./dp/mapa-loja.controller.ts";
 import { registrarRotasDpAdmissao } from "./dp/admissao.controller.ts";
 import { registrarRotasDpColaboradores } from "./dp/colaboradores.controller.ts";
 import { registrarRotasDpOcorrencias } from "./dp/ocorrencias.controller.ts";
 import { registrarRotasDpPgr } from "./dp/pgr.controller.ts";
+import { registrarRotasDpPonto } from "./dp/ponto.controller.ts";
 import { registrarRotasDpRotinaSetor } from "./dp/rotina-setor.controller.ts";
 import { registrarRotasDpSetorEtapas } from "./dp/setor-etapas.controller.ts";
 import { registrarRotasDpTreinamentos } from "./dp/treinamentos.controller.ts";
@@ -166,6 +168,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasDpHorarios(app);
   await registrarRotasConplus(app);
   await registrarRotasDpPostos(app);
+  await registrarRotasDpMapaLoja(app);
   await registrarRotasDpColaboradores(app);
   await registrarRotasDpAdmissao(app);
   await registrarRotasDpUniformes(app);
@@ -174,6 +177,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasDpRotinaSetor(app);
   await registrarRotasDpPgr(app);
   await registrarRotasDpTreinamentos(app);
+  await registrarRotasDpPonto(app);
   await registrarRotasConvites(app);
   await registrarRotasVendasPdv(app);
   await registrarRotasComandasCreare(app);

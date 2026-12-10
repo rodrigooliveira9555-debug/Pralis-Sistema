@@ -283,9 +283,12 @@ type Janela = Window & {
   };
   showDismissal?: Abrir;
   showQuadroLotacao?: () => void;
+  /** DES - Mapa da Loja (bloco 11, provisório, src/telas/mapa). */
+  showMapaLoja?: () => void;
   /** DES - PGR / Riscos (bloco 13, src/telas/pgr). */
   showPgr?: () => void;
   showCapacitacao?: () => void;
+  showPontoEletronico?: () => void;
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
   showExamsReport?: () => void;
