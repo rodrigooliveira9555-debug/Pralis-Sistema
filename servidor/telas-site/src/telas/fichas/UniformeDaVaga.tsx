@@ -12,9 +12,7 @@ import { InfoComOrigem } from "./Origem.tsx";
 // vaga. Edita quem edita os uniformes.
 
 type Estado =
-  | { tipo: "carregando" }
-  | { tipo: "falha"; texto: string; nota: boolean }
-  | { tipo: "pronto"; d: UniformesResposta };
+  { tipo: "carregando" } | { tipo: "falha"; texto: string; nota: boolean } | { tipo: "pronto"; d: UniformesResposta };
 type Item = { pecaId: string; quantidade: number };
 
 /** O nome das peças: o cadastro DES - Tipos de Uniforme (dist/uniforms-data.js) ou, sem ele, o catálogo base. */
@@ -47,7 +45,11 @@ export function UniformeDaVaga({ posto }: { posto: PostoDp }) {
     setEstado({ tipo: "carregando" });
     void lerUniformes().then((l) => {
       if (!vivo) return;
-      setEstado(l.dados ? { tipo: "pronto", d: l.dados } : { tipo: "falha", texto: l.erro, nota: !!(l.semAcesso || l.foraDoServidor) });
+      setEstado(
+        l.dados
+          ? { tipo: "pronto", d: l.dados }
+          : { tipo: "falha", texto: l.erro, nota: !!(l.semAcesso || l.foraDoServidor) },
+      );
     });
     return () => {
       vivo = false;

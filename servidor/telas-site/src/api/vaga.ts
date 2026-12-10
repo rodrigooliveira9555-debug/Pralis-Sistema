@@ -18,7 +18,11 @@ type Resposta = { ok: true } | { ok: false; status: number; codigo: string };
  *  tem código próprio e continua mostrando a mensagem dele. */
 const rotaQueNaoExiste = (r: Resposta) => !r.ok && r.status === 404 && (!r.codigo || r.codigo === "NOT_FOUND");
 
-async function ler<T>(caminho: string, semAcesso: string, completo: (d: T) => boolean = () => true): Promise<ComAcesso<T>> {
+async function ler<T>(
+  caminho: string,
+  semAcesso: string,
+  completo: (d: T) => boolean = () => true,
+): Promise<ComAcesso<T>> {
   const r = await pedir<T>("GET", caminho);
   if (r.ok && r.data) return completo(r.data) ? { dados: r.data } : { erro: FORA_DO_SERVIDOR, foraDoServidor: true };
   if (rotaQueNaoExiste(r)) return { erro: FORA_DO_SERVIDOR, foraDoServidor: true };

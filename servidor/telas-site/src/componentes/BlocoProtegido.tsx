@@ -6,17 +6,17 @@ import { Component, type ReactNode } from "react";
 type Props = { titulo: string; children: ReactNode };
 
 export class BlocoProtegido extends Component<Props, { falhou: boolean }> {
-  state = { falhou: false };
+  override state = { falhou: false };
 
   static getDerivedStateFromError() {
     return { falhou: true };
   }
 
-  componentDidCatch(erro: unknown) {
+  override componentDidCatch(erro: unknown) {
     console.error("Bloco da ficha não abriu: " + this.props.titulo, erro);
   }
 
-  render() {
+  override render() {
     if (!this.state.falhou) return this.props.children;
     return (
       <section className="profiles-section" aria-label={this.props.titulo}>

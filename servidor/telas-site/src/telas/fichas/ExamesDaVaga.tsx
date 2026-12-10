@@ -36,7 +36,11 @@ export function ExamesDaVaga({ posto }: { posto: PostoDp }) {
     setEstado({ tipo: "carregando" });
     void lerExamesDaVaga(posto.id).then((l) => {
       if (!vivo) return;
-      setEstado(l.dados ? { tipo: "pronto", d: l.dados } : { tipo: "falha", texto: l.erro, nota: !!(l.semAcesso || l.foraDoServidor) });
+      setEstado(
+        l.dados
+          ? { tipo: "pronto", d: l.dados }
+          : { tipo: "falha", texto: l.erro, nota: !!(l.semAcesso || l.foraDoServidor) },
+      );
     });
     return () => {
       vivo = false;
