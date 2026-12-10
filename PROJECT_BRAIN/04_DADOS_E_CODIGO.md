@@ -198,7 +198,7 @@
     - `produtos_regra_pedido`, 1 por fabricado: processo, equipamento principal, montado (base do estoque ou base feita na hora), unidade, mínimo e utensílio padrão, múltiplos, máximo, capacidade por hora, modelo de pedido, modo do estoque, janela e horário limite;
     - `produtos_utensilios`: quanto cabe em cada utensílio.
   - **Estoque mín./máx. (E1.31):** NÃO é coluna. Fica no produto (`dados.estoqueMin/estoqueMax`), fonte única.
-  - **API:** `/api/fichas` (`servidor/api/src/fichas/`). O produto, a regra e os utensílios são gravados numa transação só.
+  - **API:** `/api/fichas` (`servidor/api/src/fichas/`), só leitura desde o Bloco B (10/12/2026). O produto, a regra e os utensílios são gravados numa transação só pelo cadastro de produtos (`POST/PUT /api/produtos` com `comoSePede`; `fichas/como-se-pede.service.ts`).
   - **Grupo do produto:** o de fabricação do papel, automático (Zé, 02/12/2026). O subgrupo é escolhido na Etapa 2.
   - **Tela:** React, em `/novo/fichas` (`servidor/telas/src/paginas/FichaForm.tsx`).
     - Cartão "MER - Ficha do Produto" em Cadastros Geral Produção.

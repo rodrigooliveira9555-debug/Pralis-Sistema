@@ -775,6 +775,80 @@ export function mudancas(antes: Obj | null | undefined, depois: Obj | null | und
   return [...chaves].filter((k) => !IGNORAR.has(k) && JSON.stringify((antes || {})[k] ?? null) !== JSON.stringify((depois || {})[k] ?? null)).sort();
 }
 
+/* ---------- Capacidade mudou (Ficha do Produto — Estrutura e Processos, A6, 10/12/2026) ---------- */
+/** A forma da capacidade do bem: os ciclos (sem o id, que muda quando a capacidade de antes vira ciclo) e a equivalência dos utensílios. */
+const formaDaCapacidade = (b: Bem | null | undefined): string =>
+  JSON.stringify({
+    ciclos: ciclosDoBem(b).map((c) => [c.tipo, c.unidade, c.utensilioId, c.minimo, c.maximo, c.tempoMin, c.tempoPor, c.pesoPecaMinG, c.pesoPecaMaxG]),
+    equivalencias: normalizarEquivalencias(b && b.equivalencias).map((e) => [e.utensilioId, e.quantidade]),
+  });
+/** O ciclo ou a capacidade do bem mudou entre o salvo e o novo? (as fichas que usam o bem precisam ser conferidas). */
+export const capacidadeMudou = (antes: Bem | null | undefined, depois: Bem | null | undefined): boolean => formaDaCapacidade(antes) !== formaDaCapacidade(depois);
+
+/* ---------- Catálogo único de processos (Ficha do Produto — Estrutura e Processos, PDF de 09/12/2026; Bloco A, 10/12/2026) ----------
+ * Uma lista só: a tabela tipos_processo, por empresa. O Patrimônio diz quais processos cada equipamento faz e as fichas escolhem daqui
+ * (substitui a resposta 7 da P-72, que mantinha as 9 etapas fixas da Ficha Técnica como uma segunda lista). A carga inicial (migration
+ * 0067 e toda empresa nova) traz os 19 processos do PDF com estes ids fixos; a empresa renomeia, inativa ou acrescenta. Ordem: a da
+ * produção (a do PDF); os acrescentados pela empresa vêm depois, por nome. */
+export const PROCESSOS_INICIAIS: readonly Opcao[] = [
+  ['proc-pre-pesar', 'Pré-pesar'], ['proc-separar-bases', 'Separar bases'], ['proc-picar', 'Picar'], ['proc-temperar', 'Temperar'],
+  ['proc-misturar', 'Misturar'], ['proc-dividir', 'Dividir'], ['proc-modelar', 'Modelar'], ['proc-fermentar', 'Fermentar'],
+  ['proc-refogar', 'Refogar'], ['proc-cozinhar', 'Cozinhar'], ['proc-assar', 'Assar'], ['proc-fritar', 'Fritar'],
+  ['proc-aquecer', 'Aquecer'], ['proc-resfriar', 'Resfriar'], ['proc-porcionar', 'Porcionar'], ['proc-montar', 'Montar'],
+  ['proc-decorar', 'Decorar'], ['proc-embalar', 'Embalar'], ['proc-armazenar', 'Armazenar'],
+];
+/**
+ * Os 9 grupos fixos da Ficha Técnica antiga (dist/producao/dominio.js até 10/12/2026), o nome de antes e o processo do catálogo que fica
+ * no lugar (o primeiro nome de cada grupo). A etapa salva continua com o valor antigo (nada é regravado em massa) e é lida por
+ * processoDaEtapa. Receber e Higienizar não têm par no catálogo (pergunta para o Rodrigo, plano da Ficha, seção 3): a etapa guarda o valor
+ * e mostra o nome antigo até alguém escolher um processo do catálogo.
+ */
+export const PROCESSOS_ANTIGOS: readonly (readonly [chave: string, nome: string, catalogoId: string | null])[] = [
+  ['receber', 'Receber / conferir / garantir', null],
+  ['pre-pesar', 'Pré-pesar / separar / adiantar', 'proc-pre-pesar'],
+  ['higienizar', 'Higienizar / preparar / organizar', null],
+  ['picar', 'Picar / cortar / descascar / temperar', 'proc-picar'],
+  ['misturar', 'Misturar / montar / juntar / modelar', 'proc-misturar'],
+  ['assar', 'Assar / fritar / cozinhar / refogar', 'proc-assar'],
+  ['finalizar', 'Finalizar / decorar / acabar', 'proc-decorar'],
+  ['armazenar', 'Armazenar / resfriar / aquecer', 'proc-armazenar'],
+  ['embalar', 'Embalar / empacotar / etiquetar', 'proc-embalar'],
+];
+/** Um processo do catálogo da empresa (o que a API devolve; ativo ausente = ativo). */
+export interface ProcessoCatalogo { id: string; nome: string; ativo?: boolean }
+const chaveDoNome = (s: unknown): string => txt(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+/**
+ * O id do catálogo para o processo guardado na etapa: o id do catálogo fica como está; a chave antiga vira o id do par. Se a empresa já
+ * tinha um processo com o mesmo nome antes da carga inicial (a carga não duplica nomes), o par é o dela. Sem par (receber, higienizar), o
+ * valor antigo volta como veio.
+ */
+export function processoDaEtapa(valor: unknown, catalogo: readonly ProcessoCatalogo[] = []): string {
+  const v = txt(valor);
+  const antigo = PROCESSOS_ANTIGOS.find(([k]) => k === v);
+  const par = antigo ? antigo[2] : null;
+  if (!par) return v;
+  if (!catalogo.length || catalogo.some((p) => p.id === par)) return par;
+  const nome = chaveDoNome((PROCESSOS_INICIAIS.find(([k]) => k === par) || ['', ''])[1]);
+  const daEmpresa = catalogo.find((p) => chaveDoNome(p.nome) === nome);
+  return daEmpresa ? daEmpresa.id : par;
+}
+/** O nome do processo da etapa para mostrar ('' se a etapa não tem processo). Inativo e lista antiga aparecem escritos. */
+export function nomeDoProcesso(valor: unknown, catalogo: readonly ProcessoCatalogo[] = []): string {
+  const id = processoDaEtapa(valor, catalogo);
+  if (!id) return '';
+  const p = catalogo.find((x) => x.id === id);
+  if (p) return p.nome + (p.ativo === false ? ' (inativo)' : '');
+  const antigo = PROCESSOS_ANTIGOS.find(([k]) => k === id);
+  if (antigo) return antigo[1] + ' (lista antiga)';
+  const inicial = PROCESSOS_INICIAIS.find(([k]) => k === id); // catálogo ainda não carregado (sem internet): o nome da carga inicial
+  return inicial ? inicial[1] : 'Processo não encontrado';
+}
+/** O catálogo na ordem da produção: os 19 iniciais na ordem do PDF; depois os da empresa, por nome. */
+export function ordenarProcessos<T extends ProcessoCatalogo>(lista: readonly T[]): T[] {
+  const ordem = (id: string): number => { const i = PROCESSOS_INICIAIS.findIndex(([k]) => k === id); return i < 0 ? PROCESSOS_INICIAIS.length : i; };
+  return [...lista].sort((a, b) => ordem(a.id) - ordem(b.id) || a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
 /** Subgrupo INFORMÁTICA de RET › INVESTIMENTO (id fixo do Anexo A, P-65). Bem deste grupo precisa do nome da máquina (Especificação do Módulo de Vendas, item 3, P-66).
  * Os tipos de patrimônio (lista inicial, Anexo A e a regra do nome) moram no servidor desde 09/12/2026: servidor/shared/src/patrimonio-tipos.ts.
  * Fica repetido aqui de propósito: importar de patrimonio-tipos.ts levaria o zod para o arquivo gerado do site. */

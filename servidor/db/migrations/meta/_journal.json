@@ -463,6 +463,13 @@
       "when": 1796920595406,
       "tag": "0066_produtos_ficha_situacao_prazo",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796920193539,
+      "tag": "0067_processos_catalogo",
+      "breakpoints": true
     }
   ]
 }

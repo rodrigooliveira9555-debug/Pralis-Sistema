@@ -156,7 +156,11 @@ t('agrupa por horário, processo, setor e produto', () => {
     { ordemId: 'o2', produto: 'Rosca', quantidadeTexto: '4 un', processo: 'assar', setor: 'Forno', janela: '09:00–12:00' },
   ];
   assert.deepEqual(D.agrupar(ts, 'horario').map((g) => [g.titulo, g.tarefas.length]), [['06:00–08:00', 2], ['09:00–12:00', 1]]);
-  assert.deepEqual(D.agrupar(ts, 'processo').map((g) => g.titulo), ['Pré-pesar / separar / adiantar', 'Assar / fritar / cozinhar / refogar']);
+  // Processo pelo catálogo da empresa (desde 10/12/2026): a etapa antiga ("assar") cai no par do catálogo; sem catálogo, o nome da carga inicial.
+  assert.deepEqual(D.agrupar(ts, 'processo').map((g) => g.titulo), ['Pré-pesar', 'Assar']);
+  const catalogo = [{ id: 'proc-assar', nome: 'Assar no forno', ativo: true }, { id: 'proc-pre-pesar', nome: 'Pré-pesar', ativo: false }, { id: 'proc-x', nome: 'Glaciar', ativo: true }];
+  const comNovo = [...ts, { ordemId: 'o3', produto: 'Bolo', quantidadeTexto: '1 un', processo: 'proc-x', janela: '' }, { ordemId: 'o4', produto: 'Bolo', quantidadeTexto: '1 un', processo: 'receber', janela: '' }, { ordemId: 'o5', produto: 'Bolo', quantidadeTexto: '1 un', processo: '', janela: '' }];
+  assert.deepEqual(D.agrupar(comNovo, 'processo', catalogo).map((g) => g.titulo), ['Pré-pesar (inativo)', 'Assar no forno', 'Glaciar', 'Receber / conferir / garantir (lista antiga)', 'Sem processo']);
   assert.deepEqual(D.agrupar(ts, 'setor').map((g) => g.titulo), ['Forno', 'Pré-pesagem']);
   assert.equal(D.agrupar(ts, 'produto').length, 2);
   const tt = [{ janelaDe: '13:00', cargo: 'Padeiro · Ajudante' }, { janelaDe: '06:00', cargo: '' }, { janelaDe: '11:30', cargo: 'Padeiro · Ajudante' }];
@@ -408,6 +412,12 @@ t('achados da revisão (01/12/2026): mínimo por batida, cozinha sem empresa, ma
   assert.deepEqual([r.grupos[0].batidas, r.grupos[0].kgPorBatida, r.grupos[0].abaixoDoMinimo], [2, 20.5, true]);
   assert.equal(D.textoGrupoMassa(r.grupos[0]), 'PÃO: 41 kg em 2 batidas de 20.5 kg (MASSEIRA GRANDE 30 a 40 kg)');
   assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 70 }], ctx).grupos[0].abaixoDoMinimo, false, '70 kg = 2 batidas de 35 kg: ok');
+  // Catálogo único de processos (10/12/2026): a etapa nova guarda o id do catálogo; a empresa que já tinha "Misturar" com outro id também acha a masseira.
+  const fichaNova = { ...ficha, etapas: [{ processo: 'proc-assar', recursos: [{ patrimonioId: 'fornoVelho' }] }, { processo: 'proc-misturar', recursos: [{ patrimonioId: 'm30' }] }] };
+  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 41 }], { ...ctx, ficha: () => fichaNova }).grupos[0].masseira.nome, 'MASSEIRA GRANDE', 'etapa com o id do catálogo');
+  const daEmpresa = [{ id: 'proc-123', nome: 'MISTURAR', ativo: true }];
+  const fichaEmpresa = { ...ficha, etapas: [{ processo: 'assar', recursos: [{ patrimonioId: 'fornoVelho' }] }, { processo: 'proc-123', recursos: [{ patrimonioId: 'm30' }] }] };
+  assert.equal(D.motorDeCiclo([{ produtoId: 'pao', quantidade: 41 }], { ...ctx, ficha: () => fichaEmpresa, processos: daEmpresa }).grupos[0].masseira.nome, 'MASSEIRA GRANDE', 'Misturar da empresa (outro id), achado pelo par');
   // Cozinha cadastrada antes das empresas não trava os pedidos.
   assert.equal(D.cozinhaAtende({ modelo: 'unificada', empresaId: '', atende: [] }, 'f'), true);
   // A ordem da massa base vai antes e o pão do mesmo pedido espera por ela.

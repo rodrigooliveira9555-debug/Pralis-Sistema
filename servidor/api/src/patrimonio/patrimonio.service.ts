@@ -5,12 +5,14 @@ import type {
   BemCriacao,
   BemEdicao,
   BemResposta,
+  FichaQueUsaBem,
   PerfilSessao,
   ResumoPatrimonio,
   SituacaoBem,
   TipoProcesso,
   TipoProcessoEntrada,
-  TransferenciaPatrimonio
+  TransferenciaPatrimonio,
+  UtensiliosDoEquipamento
 } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { violouUnico } from "../acessos/acessos.service.ts";
@@ -19,6 +21,7 @@ import {
   atualizarComVersao,
   atualizarTipoProcesso,
   bensComVinculosPendentes,
+  documentoDaProducao,
   donoDoNumero,
   equipamentosQueUsam,
   fichasQueUsam,
@@ -34,6 +37,7 @@ import {
   locaisDaProducao,
   listarTiposProcesso,
   nomeDeProcessoEmUso,
+  nomesDeProdutos,
   obterBem,
   travarTransferencia,
   apagarNaoConcluidos,
@@ -133,11 +137,84 @@ async function conferirRegras(empresaId: string, id: string, entrada: Omit<BemCr
   if (novo) throw new ErroDominio(novo, 400, "BEM_INVALIDO");
 }
 
+/* ---------- Fichas técnicas do site antigo (documento cicluz-producao-v1 › fichas, até a Ficha Técnica nova do bloco C) ---------- */
+type FichaTecnica = { id: string; nome: string; produtoId: string; processos: string[]; bens: string[] };
+const textoDe = (v: unknown) => (typeof v === "string" ? v : "");
+const listaDe = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object") : []);
+/** As fichas técnicas do documento: os processos das etapas (como estão guardados) e os bens das etapas. Documento ilegível = nenhuma. */
+export function fichasTecnicasDoDocumento(valor: string | null): FichaTecnica[] {
+  if (!valor) return [];
+  let doc: unknown;
+  try {
+    doc = JSON.parse(valor);
+  } catch {
+    return [];
+  }
+  const fichas = doc && typeof doc === "object" ? (doc as Record<string, unknown>)["fichas"] : null;
+  return listaDe(fichas)
+    .filter((f) => textoDe(f["id"]))
+    .map((f) => {
+      const etapas = listaDe(f["etapas"]);
+      return {
+        id: textoDe(f["id"]),
+        nome: textoDe(f["nome"]),
+        produtoId: textoDe(f["produtoId"]),
+        processos: etapas.map((e) => textoDe(e["processo"])).filter(Boolean),
+        bens: etapas.flatMap((e) => listaDe(e["recursos"]).map((r) => textoDe(r["patrimonioId"]))).filter(Boolean)
+      };
+    });
+}
+async function fichasTecnicas(empresaId: string, tx?: TransacaoBanco) {
+  return fichasTecnicasDoDocumento(await documentoDaProducao(empresaId, tx));
+}
+/** "Do zero (Pão francês)": o nome da ficha técnica com o produto dela. */
+async function comNomes(empresaId: string, fichas: FichaTecnica[], tx?: TransacaoBanco): Promise<FichaQueUsaBem[]> {
+  const nomes = await nomesDeProdutos(empresaId, [...new Set(fichas.map((f) => f.produtoId).filter(Boolean))], tx);
+  return fichas.map((f) => {
+    const produto = nomes.get(f.produtoId);
+    return { tipo: "tecnica", id: f.id, nome: `${f.nome || "Ficha técnica"}${produto ? ` (${produto})` : ""}` };
+  });
+}
+/** Todas as fichas que usam o bem: a Ficha do Produto (equipamento principal ou utensílio) e a Ficha Técnica (equipamento de uma etapa). */
+async function fichasQueUsamOBem(tx: TransacaoBanco, empresaId: string, bemId: string): Promise<FichaQueUsaBem[]> {
+  const [doProduto, tecnicas] = await Promise.all([fichasQueUsam(tx, empresaId, bemId), fichasTecnicas(empresaId, tx)]);
+  return [
+    ...doProduto.map((p): FichaQueUsaBem => ({ tipo: "produto", id: p.id, nome: p.nome })),
+    ...(await comNomes(empresaId, tecnicas.filter((f) => f.bens.includes(bemId)), tx))
+  ];
+}
+const algunsNomes = (l: { nome: string }[]) => l.slice(0, 3).map((x) => x.nome).join(", ") + (l.length > 3 ? "…" : "");
+
 /* ---------- Consultas ---------- */
 export async function resumo(_perfil: PerfilSessao): Promise<ResumoPatrimonio> {
   const empresaId = _perfil.empresa.id;
   const [bens, tipos, producao] = await Promise.all([listarBens(empresaId), listarTiposProcesso(empresaId), locaisDaProducao(empresaId)]);
-  return { bens: bens.map((b) => resposta(b, producao)), tiposProcesso: tipos };
+  return { bens: bens.map((b) => resposta(b, producao)), tiposProcesso: PatrimonioDominio.ordenarProcessos(tipos) };
+}
+
+/**
+ * A3: os utensílios do equipamento (os ligados a ele e os que os ciclos dele contam), com a situação e a capacidade do equipamento em cada
+ * um. É a leitura que a etapa da Ficha Técnica nova (bloco C) usa para listar só os utensílios do equipamento escolhido.
+ */
+export async function utensiliosDoEquipamento(perfil: PerfilSessao, id: string): Promise<UtensiliosDoEquipamento> {
+  const empresaId = perfil.empresa.id;
+  const linha = await obterBem(empresaId, id);
+  if (!linha) throw naoEncontrado();
+  const bem = PatrimonioDominio.bemDaApi({ ...linha.bem, processoIds: linha.processoIds, utensilioIds: linha.utensilioIds });
+  const ciclos = PatrimonioDominio.ciclosDoBem(bem);
+  const ids = unicos([...linha.utensilioIds, ...ciclos.filter((c) => c.unidade === "UTS" && c.utensilioId).map((c) => c.utensilioId)]);
+  const utensilios = (await listarBens(empresaId)).filter((l) => ids.includes(l.bem.id));
+  return {
+    equipamento: { id: linha.bem.id, nome: linha.bem.nome, situacao: linha.bem.situacao as SituacaoBem, processoIds: linha.processoIds },
+    utensilios: utensilios.map((u) => ({
+      id: u.bem.id,
+      nome: u.bem.nome,
+      situacao: u.bem.situacao as SituacaoBem,
+      ciclos: ciclos
+        .filter((c) => c.unidade === "UTS" && c.utensilioId === u.bem.id)
+        .map((c) => ({ tipo: c.tipo, minimo: c.minimo, maximo: c.maximo, tempoMin: c.tempoMin, tempoPor: c.tempoPor }))
+    }))
+  };
 }
 
 export async function obter(perfil: PerfilSessao, id: string) {
@@ -161,18 +238,28 @@ export async function criar(perfil: PerfilSessao, entrada: BemCriacao) {
   return obter(perfil, entrada.id);
 }
 
-export async function editar(perfil: PerfilSessao, id: string, entrada: BemEdicao) {
+/**
+ * Editar. A6 (Ficha do Produto — Estrutura e Processos, 10/12/2026): se o ciclo ou a capacidade mudou, a resposta traz as fichas que usam o
+ * bem (fichasAfetadas), para a tela avisar quem salvou. Nada é bloqueado nem mudado nas fichas.
+ */
+export async function editar(perfil: PerfilSessao, id: string, entrada: BemEdicao): Promise<BemResposta> {
   exigirGravar(perfil);
   const empresaId = perfil.empresa.id;
-  await banco.transaction(async (tx) => {
+  const afetadas = await banco.transaction(async (tx) => {
     const antes = await obterBem(empresaId, id, tx);
     if (!antes) throw naoEncontrado();
     const { processos, utensilios } = await conferir(tx, empresaId, id, entrada);
     await conferirRegras(empresaId, id, entrada, antes);
     if (!(await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...colunas(entrada), atualizadoPor: perfil.usuarioId }))) throw alterado();
     await trocarVinculos(tx, empresaId, id, processos, utensilios);
+    const mudou = PatrimonioDominio.capacidadeMudou(
+      PatrimonioDominio.bemDaApi({ ...antes.bem, processoIds: antes.processoIds, utensilioIds: antes.utensilioIds }),
+      PatrimonioDominio.bemDaApi({ ...entrada, id })
+    );
+    return mudou ? fichasQueUsamOBem(tx, empresaId, id) : null;
   }).catch(traduzirErroDoBanco);
-  return obter(perfil, id);
+  const bem = await obter(perfil, id);
+  return afetadas ? { ...bem, fichasAfetadas: afetadas } : bem;
 }
 
 /**
@@ -224,11 +311,16 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
       const nomes = usam.slice(0, 3).map((u) => u.nome).join(", ") + (usam.length > 3 ? "…" : "");
       throw conflito(`Este utensílio entra em: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { equipamentos: usam.map((u) => u.id) });
     }
-    // RI03: o que uma Ficha usa não se exclui (antes o banco barrava com "um vínculo mudou ao mesmo tempo").
+    // RI03 / A5: o que uma ficha usa não se exclui, só inativa (antes o banco barrava com "um vínculo mudou ao mesmo tempo"). Vale para a
+    // Ficha do Produto e, desde 10/12/2026, para a Ficha Técnica do site antigo (antes só o site conferia, e a lista nova excluía).
     const fichas = await fichasQueUsam(tx, empresaId, id);
     if (fichas.length) {
-      const nomes = fichas.slice(0, 3).map((p) => p.nome).join(", ") + (fichas.length > 3 ? "…" : "");
-      throw conflito(`Este bem é usado na Ficha do Produto de: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { produtos: fichas.map((p) => p.id) });
+      throw conflito(`Este bem é usado na Ficha do Produto de: ${algunsNomes(fichas)}. Inative-o em vez de excluir.`, "BEM_EM_USO", { produtos: fichas.map((p) => p.id) });
+    }
+    const tecnicas = (await fichasTecnicas(empresaId, tx)).filter((f) => f.bens.includes(id));
+    if (tecnicas.length) {
+      const comNome = await comNomes(empresaId, tecnicas, tx);
+      throw conflito(`Este bem é usado na Ficha Técnica: ${algunsNomes(comNome)}. Inative-o em vez de excluir.`, "BEM_EM_USO", { fichasTecnicas: tecnicas.map((f) => f.id) });
     }
     const vendem = await produtosQueVendemNo(tx, empresaId, id);
     if (vendem.length) {
@@ -286,9 +378,15 @@ async function montarVinculosPendentes(tx: TransacaoBanco, empresaId: string) {
   }
 }
 
-/* ---------- Tipos de processo ---------- */
+/* ---------- Catálogo de processos ---------- */
+/** A lista da tela, na ordem da produção, com quantas fichas técnicas (site antigo) usam cada processo (a etapa antiga conta pelo par). */
 export async function tiposDeProcesso(perfil: PerfilSessao): Promise<TipoProcesso[]> {
-  return listarTiposProcesso(perfil.empresa.id);
+  const empresaId = perfil.empresa.id;
+  const [tipos, tecnicas] = await Promise.all([listarTiposProcesso(empresaId), fichasTecnicas(empresaId)]);
+  const porProcesso = new Map<string, number>();
+  for (const f of tecnicas)
+    for (const p of new Set(f.processos.map((v) => PatrimonioDominio.processoDaEtapa(v, tipos)))) porProcesso.set(p, (porProcesso.get(p) ?? 0) + 1);
+  return PatrimonioDominio.ordenarProcessos(tipos).map((t) => ({ ...t, fichasTecnicas: porProcesso.get(t.id) ?? 0 }));
 }
 
 export async function criarTipoProcesso(perfil: PerfilSessao, entrada: TipoProcessoEntrada) {

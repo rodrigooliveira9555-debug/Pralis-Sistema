@@ -213,7 +213,11 @@ export function Patrimonios() {
             window.close();
             return;
           }
-          if (aviso) sessionStorage.setItem(CHAVE_AVISO, aviso);
+          if (aviso)
+            sessionStorage.setItem(
+              CHAVE_AVISO,
+              JSON.stringify(typeof aviso === "string" ? { tipo: "ok", texto: aviso } : aviso),
+            );
           irPara("patrimonios");
         }}
       />
@@ -239,10 +243,16 @@ const CHAVE_AVISO = "cicluz-patrimonios-aviso";
 function ListaPatrimonios() {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [modo, setModo] = useState<Modo>(null);
-  const [aviso, setAviso] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(() => {
+  const [aviso, setAviso] = useState<{ tipo: "erro" | "ok" | "alerta"; texto: string } | null>(() => {
     const salvo = sessionStorage.getItem(CHAVE_AVISO);
     sessionStorage.removeItem(CHAVE_AVISO);
-    return salvo ? { tipo: "ok", texto: salvo } : null;
+    if (!salvo) return null;
+    try {
+      const a = JSON.parse(salvo) as { tipo?: unknown; texto?: unknown };
+      return { tipo: a.tipo === "alerta" ? "alerta" : "ok", texto: String(a.texto ?? "") };
+    } catch {
+      return { tipo: "ok", texto: salvo };
+    }
   });
   const [ocupado, setOcupado] = useState(false);
   const [busca, setBusca] = useState("");
@@ -357,10 +367,7 @@ function ListaPatrimonios() {
       }
     >
       {aviso ? (
-        <p
-          className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso aviso-ok"}
-          role={aviso.tipo === "erro" ? "alert" : "status"}
-        >
+        <p className={`aviso aviso-${aviso.tipo}`} role={aviso.tipo === "ok" ? "status" : "alert"}>
           {aviso.texto}
         </p>
       ) : null}

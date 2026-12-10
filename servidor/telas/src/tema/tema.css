@@ -548,6 +548,13 @@ textarea:focus-visible {
   accent-color: var(--cor-origem);
 }
 
+/* Lista longa de caixas de marcar (ex.: os 19 processos do catálogo no bem): colunas que cabem na largura, duas já em 320 px. */
+.marcar-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+  gap: 0 12px;
+}
+
 /* Foto */
 .foto-linha {
   display: flex;
