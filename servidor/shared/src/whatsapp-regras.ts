@@ -24,10 +24,11 @@ export function chaveDoNumero(numero: string | null | undefined): string | null 
 
 export const finalDoNumero = (numero: string) => digitos(numero).slice(-4).padStart(4, "0");
 
-/** EVOLUTION_NUMEROS_TESTE: números separados por vírgula, ponto e vírgula ou espaço. Os inválidos são ignorados. */
+/** EVOLUTION_NUMEROS_TESTE: números separados por vírgula, ponto e vírgula ou quebra de linha ("(11) 99999-0001" vale). Os inválidos
+ *  são ignorados. */
 export function listaDeTeste(texto: string): Set<string> {
   const lista = new Set<string>();
-  for (const parte of texto.split(/[,;\s]+/)) {
+  for (const parte of texto.split(/[,;\n]+/)) {
     const chave = chaveDoNumero(parte);
     if (chave) lista.add(chave);
   }
