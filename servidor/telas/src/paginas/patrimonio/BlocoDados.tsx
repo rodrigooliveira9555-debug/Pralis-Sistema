@@ -1,6 +1,7 @@
 import { PatrimonioDominio as PD } from "@cicluz/shared";
 import { Interruptor } from "../../componentes/Campos";
 import { Secao } from "../produto/Partes";
+import { AudioDoBem, FotosDoBem } from "./Arquivos";
 import { Bloco, CampoArea, CampoData, CampoLista, CampoNumero, CampoTexto, Pilulas } from "./campos";
 import type { CicloForm } from "./estado";
 import type { Ctx } from "./FormBem";
@@ -48,7 +49,6 @@ export function BlocoDados(ctx: Ctx) {
     .sort((a, c) => txt(a.nome).localeCompare(txt(c.nome), "pt-BR"));
   const nomeBem = (id: string) => txt(d.porId.get(id)?.nome);
   const baixa = bem.baixa as Record<string, unknown> | null | undefined;
-  const imagens = PD.normalizar(bem).imagens;
 
   const mudarCiclo = (i: number, m: Partial<CicloForm>) =>
     mudar({ ciclos: r.ciclos.map((c, k) => (k === i ? { ...c, ...m } : c)) });
@@ -136,28 +136,7 @@ export function BlocoDados(ctx: Ctx) {
           </p>
         ) : null}
       </Secao>
-      <Secao
-        titulo="Fotos"
-        sub="Frente, verso, laterais, etiqueta do fabricante e plaqueta. Ficam só no aparelho onde foram anexadas."
-      >
-        <p className="texto-suave">
-          {imagens.length
-            ? imagens.length === 1
-              ? "1 imagem anexada."
-              : `${imagens.length} imagens anexadas.`
-            : "Nenhuma imagem anexada."}{" "}
-          Fotos, documentos, a ficha técnica e o áudio ainda são anexados no formulário do site.
-        </p>
-        {ctx.novo ? (
-          <p className="texto-suave">Salve o patrimônio e depois anexe as fotos pelo formulário do site.</p>
-        ) : (
-          <div className="botoes">
-            <button type="button" className="botao" onClick={ctx.abrirNoSite}>
-              Fotos, documentos e áudio
-            </button>
-          </div>
-        )}
-      </Secao>
+      <FotosDoBem {...ctx} />
       {prodCat ? (
         <Secao titulo="Produção">
           <Interruptor
@@ -444,6 +423,7 @@ export function BlocoDados(ctx: Ctx) {
           aoMudar={(v) => mudar({ conjunto: v })}
         />
         <p className="texto-suave">Conjunto: um cadastro que representa várias unidades iguais.</p>
+        <AudioDoBem {...ctx} />
       </Secao>
     </Bloco>
   );

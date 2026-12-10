@@ -1,7 +1,10 @@
 import { flushSync } from "react-dom";
 import { cargosVigentes, site, type PecasDoSite } from "../../site/globais.ts";
 import { criarLoja } from "../../site/loja.ts";
+import type { PgrResposta } from "@cicluz/shared/dp/pgr.ts";
 import type { Vista } from "../../site/vista.ts";
+import { lerPgr, ultimoPgr } from "../pgr/api.ts";
+import { textoDosRiscos } from "../pgr/regras.ts";
 import * as R from "./regras.ts";
 import type { Area, Cargo, DadosDasFichas, Grupo, Vinculo } from "./tipos.ts";
 
@@ -196,7 +199,9 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     const c = ficha(r.sourceId);
     if (c && gravar(() => (dados.cards[r.sourceId]!.active = c.active === false))) mostrarPerfil(r.id);
   }
-  function imprimir(r: Vinculo) {
+  async function imprimir(r: Vinculo) {
+    // Os riscos do PGR: os que o bloco da ficha já leu; se ainda não leu, lê agora (sem acesso ou sem conexão: "não consultado").
+    const pgr = ultimoPgr() ?? (await lerPgr()).dados ?? null;
     const j = cargoDe(r);
     const exigidas = R.GRUPOS.map(([k, n]): [string, string[]] => [
       n,
@@ -208,7 +213,9 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     fr.srcdoc = R.paginaDeImpressao(
       j?.j.nome || r.jobName,
       j?.j.cbo || r.cbo,
-      linhasDaFicha(r).concat(exigidas.map(([n, l]): [string, string] => [n, l.join(" · ")])),
+      linhasDaFicha(r)
+        .concat(linhasDosRiscos(r, pgr))
+        .concat(exigidas.map(([n, l]): [string, string] => [n, l.join(" · ")])),
     );
     fr.onload = () => {
       try {
@@ -218,6 +225,17 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
       }
     };
     document.body.append(fr);
+  }
+  /** Riscos na impressão (DP bloco 13): os do PGR e a anotação antiga, se ainda houver. */
+  function linhasDosRiscos(r: Vinculo, pgr: PgrResposta | null): [string, string][] {
+    const antiga = R.listaDa(ficha(r.sourceId) || {}, R.CAMPO_ANTIGO_RISCOS).join(" · ");
+    const doPgr = !pgr
+      ? "Não consultado (sem acesso ao PGR ou sem conexão)"
+      : textoDosRiscos(pgr, cargoDe(r)?.id) || "Nenhum risco cadastrado no PGR para este cargo";
+    return [
+      ["Riscos ocupacionais (PGR)", doPgr],
+      ...(antiga ? [["Riscos — anotação antiga", antiga] as [string, string]] : []),
+    ];
   }
   function linhasDaFicha(r: Vinculo) {
     const c = ficha(r.sourceId) || {};

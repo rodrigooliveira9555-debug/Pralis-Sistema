@@ -230,6 +230,18 @@ function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds
   if (unidade != null && !igual("unidade") && !(UNIDADES_DE_ESTOQUE as readonly string[]).includes(String(unidade).toUpperCase())) {
     throw invalido("A unidade de estoque é UN, KG ou LT. O conteúdo (ex.: 350 ML) vai em \"Cada unidade tem quanto\".", "medidaCompra");
   }
+  // "Como se compra" encadeado e referência de venda (09/12/2026): as mesmas regras da tela (shared/src/produto/compra.ts). Só quando muda.
+  const mudouCompra = !(igual("compraNiveis") && igual("compraReferencias") && igual("compraPrincipal"));
+  if (Array.isArray(dados["compraNiveis"]) && mudouCompra) {
+    const erro = ProdutoRegras.problemasDaCompra(ProdutoRegras.compraDosCamposAntigos(dados), false)[0];
+    if (erro) throw invalido(erro, "compra");
+  }
+  const vendaUnidade = dados["vendaUnidade"];
+  // A unidade que o produto de antes já tinha no conteúdo (ex.: DZ) passa, para não travar a edição dele.
+  const herdada = Boolean(antes) && String(vendaUnidade) === String(antes!["unidadeIndividual"] ?? "");
+  if (vendaUnidade && !igual("vendaUnidade") && !herdada && !(ProdutoRegras.UNIDADES_VENDA as readonly string[]).includes(String(vendaUnidade))) {
+    throw invalido("A unidade da referência de venda é UN, KG, LT, G ou ML.", "vendaUnidade");
+  }
   const balanca = ProdutoRegras.validarBalanca({ pesavel: dados["pesavel"], validadeBalanca: dados["validadeBalanca"] })[0];
   if (balanca) throw invalido(balanca, "validadeBalanca");
   if (c.origem !== "fabricado" && !(igual("qtdEmbalagem") && igual("estoqueMin") && igual("estoqueMax"))) {

@@ -483,6 +483,8 @@ export function duplicar(ctl: Controle, r: Vinculo) {
           ...structuredClone(origem),
           jobName: e.name,
           salaryRef: "",
+          // A anotação antiga de riscos (DP bloco 13, D2) não passa para o outro cargo: os riscos dele vêm do PGR.
+          [R.CAMPO_ANTIGO_RISCOS]: [],
           history: [],
           copiedFrom: r.sourceId,
           updatedAt: new Date().toISOString(),

@@ -109,6 +109,16 @@ A ordem segue a dependência: a Ficha Técnica (6) usa o que vem antes dela. O M
     - corrigido: a manutenção guarda o documento escolhido (`documentoId`);
     - fotos, documentos, ficha técnica e áudio: botão que abre o formulário do site e volta para o formulário novo (parte 5);
     - ainda usam o formulário do site: VND - Grupos de Vendas ("Novo bem"), o link de cadastro e a prévia (parte 6). O "+ Cadastrar Utensílio" de dentro do equipamento saiu: o utensílio é cadastrado como Novo patrimônio (UTS).
+  - **Parte 5 feita (09/12/2026, ramo `feat/react-patrimonio-arquivos`):**
+    - fotos, documentos, ficha técnica e áudio no formulário novo (`patrimonio/Arquivos.tsx`), guardados neste aparelho no mesmo banco do site (`componentes/arquivosDoAparelho.ts` ganhou guardar e conferir, com as mesmas mensagens de `dist/documents.js`);
+    - o escâner de documento virou tela React (`componentes/EscanerDocumento.tsx`), com as regras de imagem e PDF numa fonte única em TypeScript (`shared/src/scanner-nucleo.ts`, que gera `dist/scanner-nucleo.js`);
+    - o botão que levava ao formulário do site saiu do formulário novo; um bem novo já pode receber fotos e documentos antes de ser salvo;
+    - documento anexado aparece na hora para escolher na garantia, na inspeção e na manutenção; documento removido deixa de valer na garantia e na inspeção.
+  - **Parte 6 feita (09/12/2026, ramo `feat/react-patrimonio-parte6`) — entrega 4 completa:**
+    - prévia (`/novo/patrimonios/previa`, não salva nada) e Link de cadastro (`/novo/patrimonios/link`, simulação: chega "Recebido", inativo) no formulário novo; o link antigo `?cadastro-teste=patrimonio` leva para lá;
+    - VND - Grupos de Vendas › "Novo bem": abre o formulário novo numa aba (`?janela=1`); ao salvar, a aba avisa a janela do VND (postMessage) e fecha, e o bem novo já fica escolhido;
+    - **apagados:** `dist/producao/telas-patrimonio-form.js`, `dist/scanner-documento.js`, `dist/scanner-nucleo.js` (e o gerador), os estilos e as listas do serviço que só o formulário usava; os links de cadastro de Clientes e Colaboradores passaram para `dist/compras/convite-link.js`;
+    - os testes do formulário do site saíram (o formulário novo é testado em `tests/patrimonio-form-navegador.mjs`); o teste do escâner foi para `servidor/tests/unidade/scanner-nucleo.test.ts`.
   - Inventário completo da tela antiga levantado em 09/12/2026 (lista, ficha, 7 blocos do formulário, regras, quem mais lê e grava os bens).
   - Achado: o histórico de manutenção grava `documentoId`, mas a limpeza do bem só guarda `documento`; o documento escolhido numa manutenção se perde ao salvar. Corrigir na parte 4.
 - **Falta nas telas React (todas, não só nesta):** o aviso roxo da Agenda com as tarefas da tela e o ícone de agendar, que as telas antigas têm. Pendência para uma entrega própria.

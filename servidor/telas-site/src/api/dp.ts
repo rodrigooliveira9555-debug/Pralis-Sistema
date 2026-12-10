@@ -1,4 +1,12 @@
 import type { ChecklistResposta, GravacaoItem, Processo } from "@cicluz/shared/dp/checklist.ts";
+import type { SetorEtapasResposta } from "@cicluz/shared/dp/setor-etapas.ts";
+import type { ColaboradoresResposta } from "@cicluz/shared/dp/colaboradores.ts";
+import type {
+  DoColaboradorResposta,
+  RegistroEnvio,
+  TreinamentoEnvio,
+  TreinamentosResposta,
+} from "@cicluz/shared/dp/treinamentos-regras.ts";
 
 // Chamadas às rotas /api/dp do servidor (servidor/api/src/dp), com o mesmo cookie de sessão do site e as mesmas mensagens que as
 // telas antigas mostravam (dist/dp/admissao-api.js). Nada fica guardado no aparelho.
@@ -8,6 +16,7 @@ const FALHOU = "Não foi possível gravar no servidor. Confira a internet e tent
 const MENSAGEM: Record<string, string> = {
   CHECKLIST_VERSAO: "Outro aparelho mudou este item agora. Feche e abra de novo antes de gravar.",
 };
+const SEM_CAPACITACAO = "Você não tem acesso à capacitação. Peça a permissão de ver colaboradores ao administrador.";
 
 type Resposta<T> = { ok: true; data: T } | { ok: false; status: number; codigo: string; erro: string };
 
@@ -16,8 +25,8 @@ export async function pedir<T>(metodo: string, caminho: string, corpo?: unknown)
     const r = await fetch("/api/dp/" + caminho, {
       method: metodo,
       credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
+      // Sem corpo, sem content-type: o servidor recusa JSON vazio (o DELETE do PGR não leva corpo).
+      ...(corpo === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) }),
     });
     let j: { data?: T; code?: string; title?: string } | null = null;
     try {
@@ -44,6 +53,18 @@ export async function lerChecklist(processo: Processo): Promise<Lido<ChecklistRe
   };
 }
 
+/** GET /api/dp/setor-etapas/:localId (bloco 14a): as etapas do lugar e os produtos e bens dele e dos de baixo. Lugar que saiu da
+ *  Estrutura (404) volta marcado, para quem chama pular; sem acesso (403) também. */
+export async function lerEtapasDoLugar(
+  localId: string,
+): Promise<Lido<SetorEtapasResposta> & { semAcesso?: boolean; foraDaEstrutura?: boolean }> {
+  const r = await pedir<SetorEtapasResposta>("GET", "setor-etapas/" + encodeURIComponent(localId));
+  if (r.ok && r.data) return { dados: r.data };
+  if (!r.ok && r.status === 403) return { erro: "Você não tem acesso às etapas do setor.", semAcesso: true };
+  if (!r.ok && r.codigo === "DP_SETOR_NAO_ENCONTRADO") return { erro: r.erro, foraDaEstrutura: true };
+  return { erro: r.ok ? FALHOU : r.erro };
+}
+
 /** PUT /api/dp/colaboradores/:id/checklist/:processo/:item : devolve o checklist inteiro do processo, já gravado. */
 export async function gravarItemChecklist(
   colaboradorId: string,
@@ -54,4 +75,49 @@ export async function gravarItemChecklist(
   const caminho = ["colaboradores", colaboradorId, "checklist", processo, item].map(encodeURIComponent).join("/");
   const r = await pedir<ChecklistResposta>("PUT", caminho, corpo);
   return r.ok ? { dados: r.data } : { erro: r.erro };
+}
+
+// ---------- Capacitação (bloco 15.1) ----------
+
+const lido = <T>(r: Awaited<ReturnType<typeof pedir<T>>>, semAcesso: string): Lido<T> =>
+  r.ok && r.data ? { dados: r.data } : { erro: !r.ok && r.status === 403 ? semAcesso : r.ok ? FALHOU : r.erro };
+
+/** GET /api/dp/treinamentos: o cadastro e quem fez. */
+export async function lerTreinamentos(): Promise<Lido<TreinamentosResposta>> {
+  return lido(await pedir<TreinamentosResposta>("GET", "treinamentos"), SEM_CAPACITACAO);
+}
+
+/** POST /api/dp/treinamentos (novo) ou PUT /api/dp/treinamentos/:id (com a versão lida). */
+export async function gravarTreinamento(
+  id: string | null,
+  corpo: TreinamentoEnvio,
+): Promise<Lido<TreinamentosResposta & { id: string }>> {
+  const r = await pedir<TreinamentosResposta & { id: string }>(
+    id ? "PUT" : "POST",
+    "treinamentos" + (id ? "/" + encodeURIComponent(id) : ""),
+    corpo,
+  );
+  return lido(r, SEM_CAPACITACAO);
+}
+
+/** POST /api/dp/treinamentos/registros: o servidor corrige o quiz e devolve a lista já com o registro. */
+export async function lancarTreinamento(corpo: RegistroEnvio): Promise<Lido<TreinamentosResposta & { id: string }>> {
+  return lido(
+    await pedir<TreinamentosResposta & { id: string }>("POST", "treinamentos/registros", corpo),
+    SEM_CAPACITACAO,
+  );
+}
+
+/** GET /api/dp/colaboradores/:id/treinamentos: a seção Capacitação da pasta. */
+export async function lerTreinamentosDoColaborador(colaboradorId: string): Promise<Lido<DoColaboradorResposta>> {
+  const r = await pedir<DoColaboradorResposta>(
+    "GET",
+    "colaboradores/" + encodeURIComponent(colaboradorId) + "/treinamentos",
+  );
+  return lido(r, SEM_CAPACITACAO);
+}
+
+/** GET /api/dp/colaboradores: quem pode fazer o treinamento (a escolha do lançamento). */
+export async function lerColaboradores(): Promise<Lido<ColaboradoresResposta>> {
+  return lido(await pedir<ColaboradoresResposta>("GET", "colaboradores"), SEM_CAPACITACAO);
 }
