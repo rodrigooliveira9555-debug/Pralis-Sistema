@@ -60,6 +60,8 @@ try {
   const json = (r, status, corpo) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
   await s.route('**/api/dp/mapa-loja', (r) => {
     if (modo === 'sem-acesso') return json(r, 403, { title: 'Sem permissão', status: 403, code: 'DP_MAPA_SEM_ACESSO' });
+    if (modo === 'erro') return json(r, 500, { title: 'Erro interno', status: 500, code: 'ERRO' });
+    if (modo === 'vazio') return json(r, 200, { ok: true, data: { ...REAL, lugares: [], postos: [], pessoas: [] } });
     return json(r, 200, { ok: true, data: modo === 'exemplo' ? EXEMPLO : REAL });
   });
   await s.goto(site.url, { waitUntil: 'load' });
@@ -117,12 +119,15 @@ try {
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   await s.setViewportSize({ width: 1280, height: 900 });
 
-  // Posto completo não mostra reservas.
-  await padaria.locator('.compras-linha', { hasText: 'Confeiteiro' }).click();
+  // Teclado: a linha do posto é botão (foco + Enter abre); Esc fecha a janela. Posto completo não mostra reservas.
+  await padaria.locator('.compras-linha', { hasText: 'Confeiteiro' }).focus();
+  await s.keyboard.press('Enter');
   await janela.getByText('Quem deveria estar').waitFor();
+  ok(true, 'Enter na linha do posto abre a janela');
   ok((await janela.getByText('Reservas sugeridas').count()) === 0, 'posto completo: sem reservas');
-  await janela.locator('button.round-action[aria-label="Fechar"]').click();
+  await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  ok(true, 'Esc fecha a janela');
 
   // Larguras e tema escuro: sem rolagem para o lado.
   for (const escuro of [false, true]) {
@@ -155,6 +160,20 @@ try {
   await tela.getByRole('alert').waitFor();
   ok(await tela.getByText('Você não tem acesso ao mapa da loja').isVisible(), 'sem acesso explica o que pedir');
   ok((await tela.getByRole('button', { name: 'Tentar de novo' }).count()) === 0, 'sem acesso não oferece "Tentar de novo"');
+
+  // Erro do servidor: mensagem e "Tentar de novo", que relê.
+  modo = 'erro';
+  await s.evaluate(() => window.showMapaLoja());
+  await tela.getByRole('button', { name: 'Tentar de novo' }).waitFor();
+  ok(await tela.getByRole('alert').isVisible(), 'erro aparece como alerta');
+  modo = 'real';
+  await tela.getByRole('button', { name: 'Tentar de novo' }).click();
+  ok(await tela.getByText('Dados simulados').waitFor().then(() => true, () => false), '"Tentar de novo" relê o mapa');
+
+  // Estrutura real com lugares mas sem posto (o servidor só manda o exemplo quando não há nenhum posto): aviso do vazio.
+  modo = 'vazio';
+  await s.evaluate(() => window.showMapaLoja());
+  ok(await tela.getByText('Nenhum cargo vinculado a setor ou local.').waitFor().then(() => true, () => false), 'vazio aponta o Organograma');
   await ctx.close();
 
   ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
