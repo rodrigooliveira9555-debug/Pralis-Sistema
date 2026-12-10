@@ -18,9 +18,10 @@ export type NovaImportacao = Omit<typeof dpPontoImportacoes.$inferInsert, "id" |
 export type NovaBatida = Omit<typeof dpPontoBatidas.$inferInsert, "id" | "empresaId" | "importacaoId" | "criadoEm">;
 export type NovoAjuste = Omit<typeof dpPontoAjustes.$inferInsert, "id" | "empresaId" | "criadoEm">;
 
-/** Uma importação por vez por relógio: a contagem de novas e repetidas não se mistura com outra ao mesmo tempo. */
-export async function travarRelogio(tx: TransacaoBanco, empresaId: string, repNumero: string) {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"dp_ponto:" + empresaId + ":" + repNumero}, 0))`);
+/** Uma gravação de ponto por vez na empresa (importar, gerar ou apagar o exemplo): a conta de novas e repetidas, o NSR do exemplo e a
+ * regra "relógio e exemplo não se misturam no dia" não correm com outra ao mesmo tempo, de qualquer relógio ou CNPJ. */
+export async function travarPonto(tx: TransacaoBanco, empresaId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"dp_ponto:" + empresaId}, 0))`);
 }
 
 /** O que já está gravado deste relógio, para os NSRs do arquivo: NSR → hash da linha. */

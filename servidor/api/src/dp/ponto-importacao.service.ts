@@ -1,6 +1,6 @@
 import { diaNegocio, Ponto as P, type PerfilSessao } from "@cicluz/shared";
 import { registrarAuditoria } from "../auditoria/auditoria.repository.ts";
-import { banco } from "../banco/conexao.ts";
+import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { chavesDadosPessoais } from "../cripto/chaves.ts";
 import { cifrar, decifrar, hashBusca } from "../cripto/dados-pessoais.ts";
 import { CTX } from "./colaboradores.service.ts";
@@ -55,8 +55,24 @@ function avisosDeHash(batidas: P.BatidaAfd[]): number {
   return avisos;
 }
 
-/** Lê o AFD da fonte e grava. Erro de leitura que impede usar o arquivo: 400, nada gravado. */
+/** Lê o AFD da fonte e grava, numa transação com a trava do ponto da empresa. Erro que impede usar o arquivo: 400, nada gravado. */
 export async function importar(perfil: PerfilSessao, arquivo: ArquivoDaFonte): Promise<P.ImportacaoResultado> {
+  const r = await banco.transaction(async (tx) => {
+    await repo.travarPonto(tx, perfil.empresa.id);
+    return gravar(tx, perfil, arquivo);
+  });
+  return resultado(perfil.empresa.id, r);
+}
+
+type Gravacao = { id: string; erros: P.ErroLinhaAfd[]; avisoTrailer: string | null };
+
+async function resultado(empresaId: string, r: Gravacao): Promise<P.ImportacaoResultado> {
+  const gravada = await repo.importacao(banco, empresaId, r.id);
+  return { importacao: linhaImportacao(gravada!), erros: r.erros.slice(0, MAX_ERROS_DEVOLVIDOS), avisoTrailer: r.avisoTrailer };
+}
+
+/** Lê e grava dentro de uma transação que já tem a trava do ponto (travarPonto). */
+async function gravar(tx: TransacaoBanco, perfil: PerfilSessao, arquivo: ArquivoDaFonte): Promise<Gravacao> {
   const leitura = P.lerAfd(arquivo.conteudo);
   if (leitura.problema) throw invalido(leitura.problema);
   if (arquivo.fonte === "arquivo" && leitura.repNumero === REP_EXEMPLO) {
@@ -80,15 +96,15 @@ export async function importar(perfil: PerfilSessao, arquivo: ArquivoDaFonte): P
   const periodoDe = de && periodoAte && de > periodoAte ? periodoAte : de;
   const comHash = validas.map((b) => ({ b, registroHash: sha256(b.bruta) }));
 
-  const id = await banco.transaction(async (tx) => {
-    await repo.travarRelogio(tx, empresaId, repNumero);
+  {
     const gravadas = await repo.jaGravadas(tx, empresaId, repNumero, comHash.map((x) => x.b.nsr));
     const novas = comHash.filter((x) => !gravadas.has(x.b.nsr));
-    // Relógio e exemplo não se misturam no mesmo dia: o exemplo daqueles dias sai antes (Importações › Apagar exemplo).
-    if (arquivo.origem === "relogio" && novas.length) {
-      const dn = novas.map((x) => x.b.data).sort();
-      const comExemplo = await repo.diasComExemplo(tx, empresaId, dn[0]!, dn.at(-1)!);
-      const choca = dn.find((d) => comExemplo.has(d));
+    // Relógio e exemplo não se misturam no mesmo dia: nem nos dias das batidas novas, nem nos dias que o período do cabeçalho
+    // declara cobertos (um dia de exemplo sem batida real dentro do período passaria a contar como "do relógio").
+    if (arquivo.origem === "relogio") {
+      const dias = [periodoDe, periodoAte, ...novas.map((x) => x.b.data)].filter((d): d is string => !!d).sort();
+      const comExemplo = dias.length ? await repo.diasComExemplo(tx, empresaId, dias[0]!, dias.at(-1)!) : new Set<string>();
+      const choca = [...comExemplo].sort()[0];
       if (choca) {
         throw invalido(
           `O dia ${choca.split("-").reverse().join("/")} tem dados de exemplo. Apague o exemplo antes de importar o arquivo do relógio.`
@@ -143,14 +159,8 @@ export async function importar(perfil: PerfilSessao, arquivo: ArquivoDaFonte): P
       acao: "criou",
       depois: { origem: arquivo.origem, arquivo: arquivo.nome, repNumero, novas: novas.length, repetidas, divergentes }
     });
-    return imp.id;
-  });
-  const gravada = await repo.importacao(banco, empresaId, id);
-  return {
-    importacao: linhaImportacao(gravada!),
-    erros: erros.slice(0, MAX_ERROS_DEVOLVIDOS),
-    avisoTrailer: leitura.avisoTrailer
-  };
+    return { id: imp.id, erros, avisoTrailer: leitura.avisoTrailer };
+  }
 }
 
 export async function importarArquivo(perfil: PerfilSessao, corpo: unknown) {
@@ -176,32 +186,38 @@ export async function gerarExemplo(perfil: PerfilSessao, corpo: unknown) {
     .map((p) => ({ chave: p.id, cpf: decifrar(chaves, p.cpfCifrado, CTX.cpf), previstoNoDia: (d: string) => prev(p.id, d).previsto }));
   if (!pessoas.length) throw invalido("Nenhum colaborador ativo com posto e horário nesse período: o exemplo não teria quem bater ponto.");
   const hashes = new Set(todos.map((p) => p.cpfHash));
-  const { nsr, anterior, exemplo, relogio } = await banco.transaction(async (tx) => ({
-    nsr: await repo.maiorNsr(tx, empresaId, REP_EXEMPLO),
-    anterior: await repo.ultimoHash(tx, empresaId, REP_EXEMPLO),
-    exemplo: await repo.diasComExemplo(tx, empresaId, e.de, e.ate),
-    relogio: await repo.diasComRelogio(tx, empresaId, e.de, e.ate)
-  }));
-  // Exemplo só em dia sem nada do relógio: o simulado nunca se mistura com o real na conta do dia.
-  const livres = dias.filter((d) => !exemplo.has(d) && !relogio.tem(d));
-  if (!livres.length) throw invalido("Esses dias já têm exemplo ou ponto do relógio. Escolha dias sem ponto (ou apague o exemplo).");
-  const conteudo = gerarAfdDeExemplo({
-    de: livres[0]!,
-    ate: livres.at(-1)!,
-    dias: livres,
-    pessoas,
-    cpfDesconhecido: cpfDeExemplo((cpf) => hashes.has(hashBusca(chaves, "cpf", cpf))),
-    nsrInicial: nsr,
-    hashAnterior: anterior,
-    agora: `${hoje}T00:00:00-0300`
+  // Tudo dentro da trava do ponto e na mesma transação da gravação: o NSR e o hash seguintes, os dias livres e a gravação não correm
+  // com outra geração nem com uma importação do relógio.
+  const r = await banco.transaction(async (tx) => {
+    await repo.travarPonto(tx, empresaId);
+    const nsr = await repo.maiorNsr(tx, empresaId, REP_EXEMPLO);
+    const anterior = await repo.ultimoHash(tx, empresaId, REP_EXEMPLO);
+    const exemplo = await repo.diasComExemplo(tx, empresaId, e.de, e.ate);
+    const relogio = await repo.diasComRelogio(tx, empresaId, e.de, e.ate);
+    // Exemplo só em dia sem nada do relógio: o simulado nunca se mistura com o real na conta do dia.
+    const livres = dias.filter((d) => !exemplo.has(d) && !relogio.tem(d));
+    if (!livres.length) throw invalido("Esses dias já têm exemplo ou ponto do relógio. Escolha dias sem ponto (ou apague o exemplo).");
+    const conteudo = gerarAfdDeExemplo({
+      de: livres[0]!,
+      ate: livres.at(-1)!,
+      dias: livres,
+      pessoas,
+      cpfDesconhecido: cpfDeExemplo((cpf) => hashes.has(hashBusca(chaves, "cpf", cpf))),
+      nsrInicial: nsr,
+      hashAnterior: anterior,
+      agora: `${hoje}T00:00:00-0300`
+    });
+    const nome = `AFD de exemplo ${livres[0]} a ${livres.at(-1)}`;
+    return gravar(tx, perfil, { origem: "exemplo", fonte: "exemplo", nome, conteudo });
   });
-  return importar(perfil, { origem: "exemplo", fonte: "exemplo", nome: `AFD de exemplo ${livres[0]} a ${livres.at(-1)}`, conteudo });
+  return resultado(empresaId, r);
 }
 
 export async function apagarExemplo(perfil: PerfilSessao) {
   exigirImportar(perfil);
   const empresaId = perfil.empresa.id;
   return banco.transaction(async (tx) => {
+    await repo.travarPonto(tx, empresaId);
     const apagados = await repo.apagarExemplo(tx, empresaId);
     await registrarAuditoria(tx, {
       empresaId,
