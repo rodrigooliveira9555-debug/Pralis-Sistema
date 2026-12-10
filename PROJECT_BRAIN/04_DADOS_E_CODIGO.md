@@ -221,9 +221,11 @@
   - **Regras:** `servidor/shared/src/produto/regras.ts` e `fiscal.ts` (fonte única). `dist/compras/produto-regras.js` e `produto-fiscal.js`
     passaram a ser **gerados** (`node servidor/scripts/gerar-regras-produto.mjs`; teste de conferência). O servidor confere promoções,
     balança e estoque pela embalagem com a mesma fonte.
-  - **Fabricado (passo 6):** situação, nome, marca, foto, grupo, tipo e estoque mín./máx. só mudam na Ficha (o servidor recusa outro valor,
-    `CAMPO_DA_FICHA`); o cadastro de produtos não cria fabricado (`FABRICADO_NA_FICHA`). Promoção: revenda e fabricado final. Base: sem
-    preço de venda, local de venda nem promoção (o que estava guardado fica).
+  - **Fabricado (Bloco B da Ficha, 10/12/2026; substitui o passo 6):** nasce e muda NO CADASTRO de produtos (`POST/PUT /api/produtos`),
+    com o Como se pede junto (`comoSePede`, mesmas tabelas da Etapa 1) e o prazo da ficha (`prazoFicha`, coluna `produtos.prazo_ficha`,
+    0066). "Final ou base" escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE. Saíram `CAMPO_DA_FICHA`, `FABRICADO_NA_FICHA` e o
+    `POST/PUT /api/fichas`; a Ficha só lê. Comprado ↔ fabricado não troca pelo grupo (`ORIGEM_NAO_MUDA`). Promoção: revenda e fabricado
+    final. Base: sem preço de venda, local de venda nem promoção (o que estava guardado fica). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
   - **Locais de venda (0027 `produtos_locais_venda`):** `{ produto, bem, ordem }`, os balcões e vitrines do Patrimônio (bens do grupo
     `ret-g0s8` "Vitrines / Balcões", nem inativos nem baixados). Os textos antigos `dados.localVenda1/2` ficam guardados, sem uso. Bem que
     é local de venda não é excluído (inativar).
@@ -262,8 +264,10 @@
       utensílio do plano/motor: `D.formatoDaRegra(r)` (utensílio padrão e quanto cabe); máximo = `regra.maximo`.
     - Com estoque: produto base sempre; final quando `regra.modelo === 'estoque'` (desde a P-76, 07/12/2026, o `porUnidade[empresa].comEstoque` fica guardado mas não é mais lido; por unidade muda só a conferência).
       Estoque mín./máx. continuam no produto do Compras.
-    - **RN02:** só sai ordem/pedido com `situacaoFicha === 'completa'`; senão a tela mostra `motivoSemPedido` e o campo fica desabilitado
-      (pedido, pedido extra, agenda e reposição; o serviço também recusa).
+    - **RN01/RN02 com o B7 (10/12/2026):** sem o Como se pede (`motivoSemPedido`) nada é pedido; com a ficha incompleta (pendente ou
+      básica) o pedido MANUAL segue com `avisoFichaIncompleta` e só a ordem automática (reposição automática/semiautomática, pedido fixo do
+      estoque de horário, massa do base) espera `situacaoFicha === 'completa'` (`motivoSemOrdemAutomatica`). A ordem ainda precisa da
+      ficha técnica para ser criada.
     - **Produto base (P-72 resposta 1):** não é pedido; a ordem dele sai antes, com o pedido dos finais que o usam (`massaBaseId` da ficha
       técnica), sempre (saiu o interruptor `gerarComPedidos`), só com a ficha do base completa e unidade KG/G.
     - **Motor (P-72 resposta 3):** só informa massa, batidas e "Isso equivale a N ciclos"; saíram a sugestão, o "Usar" e o "estou ciente".

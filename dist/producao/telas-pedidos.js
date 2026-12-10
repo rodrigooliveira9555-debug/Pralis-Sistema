@@ -175,11 +175,11 @@
     });
   }
 
-  /** Sem produto com a Ficha do Produto não há o que pedir: explica o caminho e leva até a Ficha. */
+  /** Sem produto com o Como se pede não há o que pedir: explica o caminho e leva aos produtos fabricados. */
   function semProdutos() {
-    U.confirmar('Nenhum produto com a Ficha do Produto',
+    U.confirmar('Nenhum produto com o Como se pede',
       'Para pedir à produção, o produto fabricado é cadastrado em MER - Produtos (Novo produto › Produto de fabricação própria): 1) preencha a etapa Como se pede (como fica pronto e como se pede); 2) crie a ficha técnica dele em MER - Ficha Técnica de Produtos, para a ficha ficar completa. Com a ficha incompleta o pedido manual segue, com aviso; a ordem automática espera a ficha completa.',
-      'Abrir a Ficha do Produto', () => { M.abrir('ficha-produto'); });
+      'Abrir os produtos fabricados', () => { M.abrir('ficha-produto'); });
   }
 
   function formularioAgenda(a) {

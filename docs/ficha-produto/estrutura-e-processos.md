@@ -124,7 +124,12 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 3. **Nível profissional** altera o tempo da etapa?
 4. **Embalagem**: fica na estrutura (decisão atual do PDF) ou só numa etapa "embalar"?
 5. **Prazo da ficha** de produto já vendido: valor padrão e o que acontece quando vence (alerta? bloqueio da ordem automática?). E quando a ficha é "básica" (o mínimo para produzir) × "completa"?
+   - **Aguardando (Bloco B, 10/12/2026).** Feito sem inventar: o banco e as telas aceitam "básica" (0066), mas **nenhum produto fica
+     básica** até a resposta (Zé, 10/12: "só preparar"); continua completa = Como se pede + ficha técnica ativa, senão pendente. O prazo é
+     um campo opcional, **sem valor padrão**, no Como se pede do cadastro; vencer o prazo **só avisa** (lista, cadastro e Ficha), não trava.
+   - Sugestão para o Rodrigo decidir: básica = tem o Como se pede e falta a ficha técnica (é o que hoje já deixa pedir à mão, B7).
 6. **Nome com a marca da empresa** ("Arroz Pralis 200 g"): vale o PDF ou a decisão do Zé de 09/12 (nome final sem marca)? Só para o produto base?
+   - **Aguardando.** O Bloco B manteve a regra atual: nome final = nome + conteúdo, **sem a marca** (`montarNomeFinal`).
 7. **Níveis**: passar de 5 (ajudante, iniciante, intermediário, avançado, especialista) para 3 — como ficam as fichas que usam ajudante e especialista?
 8. **Custo de mão de obra** sem cargo na etapa: qual salário entra (o menor cargo apto, a média dos aptos, outro)?
 
@@ -163,7 +168,36 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | ----- | -------- | ------------------ |
 | Documentação | feita (10/12/2026) | ramo `docs/ficha-estrutura-processos` |
 | A | a começar | — |
-| B | a começar | — |
+| B | **feito, aguardando publicação** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, migration 0066 |
 | C | aguarda A e B | — |
 | D | aguarda C | — |
 | E | aguarda C e o alinhamento com o Marco | — |
+
+### 5.1 Bloco B — o que foi feito, o que foi decidido no caminho e o que fica aguardando (10/12/2026)
+**Feito:**
+- **B1** — o fabricado (final ou base) nasce em MER - Produtos (Novo produto › Produto de fabricação própria): "final ou base?" escolhe o
+  grupo FAB. PRÓPRIA PROD FINAL ou BASE; pode ser salvo **sem o Como se pede** (vendido antes de ter a ficha). Saíram o `POST /api/fichas`,
+  o `PUT /api/fichas/item/:id`, o `FABRICADO_NA_FICHA`, o `CAMPO_DA_FICHA` e o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha).
+  A Ficha (`/novo/fichas/nova`) abre **escolhendo um fabricado já cadastrado** e `/novo/fichas/<id>` só mostra. Os fabricados que já
+  existiam continuam como estão (nenhum dado mudou).
+- **B2** — nome, marca, foto, situação, grupo (pelo papel) e peso da unidade (gramatura) se editam no cadastro; a Ficha mostra.
+- **B3/B4** — etapa **Como se pede** no cadastro do fabricado (como fica pronto, equipamento e utensílios, mínimo, múltiplo, máximo,
+  capacidade por hora, só montagem; setor responsável, modelo de pedido e modo, estoque mín./máx., pedido da loja, janela, horário limite,
+  estoques de horário). Gravado **na mesma transação do produto** (`POST/PUT /api/produtos` com `comoSePede`), nas mesmas tabelas.
+- **B5** — situação com três valores no banco e nas telas (pendente, básica, completa); quando vale "básica" espera a pergunta 5.
+- **B6** — `produtos.prazo_ficha` (opcional) no Como se pede; aviso na lista, no cadastro e na Ficha; vencer **não trava** (pergunta 5).
+- **B7** — `motivoSemPedido` só barra quem não tem o Como se pede; `motivoSemOrdemAutomatica` barra a ficha incompleta na ordem que o
+  sistema gera sozinho (reposição automática e semiautomática, pedido fixo do estoque de horário, ordem da massa do base); o pedido manual
+  mostra `avisoFichaIncompleta`.
+
+**Decidido no caminho (regra técnica, sem inventar regra de negócio — o Zé confere na PR):**
+- Comprado ↔ fabricado continua **sem trocar pelo grupo** (era assim antes: `ORIGEM_NAO_MUDA`); o fabricado troca só entre final e base,
+  com o Como se pede revisado junto e, para base, sem local de venda e promoção (`BASE_COM_VENDA`, como na Ficha).
+- A **agenda de pedidos** conta como pedido manual (nasce "para fazer" e uma pessoa envia).
+- A ordem de produção ainda **precisa da ficha técnica** (é dela que saem as etapas): com a ficha pendente o pedido manual passa, mas o que
+  tiver de ser produzido sem ficha técnica continua recusado com "ainda não tem ficha técnica" (só o que sai do estoque segue). Muda no Bloco C.
+- A unidade de estoque do fabricado novo com o Como se pede é a do pedido (kg → KG, un → UN), como nascia na Ficha; sem o Como se pede, a
+  do "Em quê?" do peso.
+- O setor responsável passou a ser conferido pelo cadastro (tem de existir na árvore de áreas e setores), como a Ficha fazia.
+
+**Aguardando:** pergunta 5 (quando é básica; valor padrão do prazo e o que acontece ao vencer) e pergunta 6 (nome com a marca).

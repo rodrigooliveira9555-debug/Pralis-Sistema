@@ -130,7 +130,7 @@ const SEMENTE = await sementeComOutrosIds();
   await etapa(p, 2);
   ok(!(await p.getByText('Precisão', { exact: true }).count()) && !(await p.getByText('Produto receituário').count()), 'Transformação saiu: o peso vem de "Cada unidade tem quanto?"');
   ok(!(await p.getByLabel('Tipo', { exact: true }).count()) && !(await p.getByRole('switch', { name: 'Vendido na loja?' }).count()), 'Tipo e as chaves Vendido/Insumo saíram da etapa 2: vale "Para que serve" na etapa 1');
-  ok(!(await p.getByText('FAB. PRÓPRIA PROD FINAL').count()), 'Os grupos de fabricação não aparecem: o fabricado nasce na Ficha');
+  ok(!(await p.getByText('FAB. PRÓPRIA PROD FINAL').count()), 'Os grupos de fabricação não aparecem no produto de terceiros (o fabricado é cadastrado como fabricação própria)');
   await escolher(p, 'Grupo de mercadorias', 'MERCEARIA');
   ok((await p.getByRole('button', { name: 'Grupo de mercadorias', exact: true }).textContent()).includes('MERCEARIA'), 'Campo de grupo mostra o que foi escolhido na árvore');
   await etapa(p, 3);

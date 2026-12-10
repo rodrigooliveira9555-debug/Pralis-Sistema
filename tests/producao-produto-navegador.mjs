@@ -1,6 +1,6 @@
 // MER - Produção do Produto e MER - Estoques de Horário (telas novas em React) no navegador, com a API de verdade (Playwright +
 // Chromium + Postgres limpo, dados fictícios): a cópia única do documento antigo, a edição, o cadastro dos estoques de horário, a
-// ligação na Ficha (E1.32) e a Produção do site lendo do servidor. Larguras 320/390/1024 nos temas claro e escuro.
+// ligação no Como se pede (E1.32, cadastro do produto desde o Bloco B) e a Produção do site lendo do servidor. Larguras 320/390/1024 nos temas claro e escuro.
 // Rodar: npm run test:telas-api  (ou node tests/producao-produto-navegador.mjs; precisa do Docker)
 import assert from 'node:assert/strict';
 import { abrirNavegador } from './navegador.mjs';
@@ -36,8 +36,13 @@ const chamar = (metodo, caminho, corpo) => p.evaluate(async ([m, c, b]) => {
   return j.data;
 }, [metodo, caminho, corpo]);
 
-// Fabricado pela Ficha (montado do estoque: o mais simples) e a configuração antiga no documento da Produção.
-const pao = (await chamar('POST', '/fichas', { nome: 'Pão de sal', papel: 'final', montagem: true, baseDoEstoque: true, modelo: 'direto' })).produto;
+// Fabricado pelo cadastro de produtos (Bloco B), com o Como se pede mais simples (montado do estoque), e a configuração antiga no
+// documento da Produção.
+const fabricado = (nome, comoSePede) => chamar('POST', '/produtos', {
+  nome, descricao: nome, tipo: 'transformacao', status: 'ativo', liberadoCompra: false, calculoAutomatico: false, grupoId: 'g10', dados: { unidade: 'UN' },
+  comoSePede: { papel: 'final', montagem: true, baseDoEstoque: true, ...comoSePede },
+});
+const pao = await fabricado('PÃO DE SAL', { modelo: 'direto' });
 const producao = { versao: 1, produtos: [{ produtoId: pao.id, localProducaoId: 'lp-central', localEstoqueId: '', conferencia: '2', porUnidade: {}, formato: { antigo: true } }],
   locaisProducao: [{ id: 'lp-central', nome: 'Cozinha Central', ativo: true }], fichas: [], agendas: [], ocorrencias: [], pedidos: [], ordens: [], ingredientes: [] };
 await chamar('PUT', '/documentos', { itens: [{ chave: 'cicluz-producao-v1', valor: JSON.stringify(producao), versaoBase: 0 }] });
@@ -86,10 +91,9 @@ await p.locator('.lista .item', { hasText: 'Pães 2' }).waitFor({ timeout: 30000
 const lista = await p.locator('.lista').textContent();
 ok(lista.includes('06:00–09:00 · Automático (pedido fixo diário) · sobra: passa para o próximo estoque') && lista.includes('09:00–12:00 · Manual (o gerente pede) · sobra: perda'), 'Lista com janela, forma e regra da sobra: ' + lista);
 
-/* ---------- 3) Ficha: o produto escolhe os estoques de horário (E1.32) ---------- */
-await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(pao.id), { waitUntil: 'load' });
+/* ---------- 3) Como se pede (cadastro do produto, Bloco B): o produto escolhe os estoques de horário (E1.32) ---------- */
+await p.goto(api.url + '/novo/produtos/' + encodeURIComponent(pao.id) + '?etapa=2', { waitUntil: 'load' });
 await p.locator('.etapas').waitFor({ timeout: 30000 });
-await p.getByRole('button', { name: 'Avançar' }).click(); // a Etapa 1 é uma tela só (call de 04/12): Avançar vai ao estoque
 await p.getByText('Estoque por horário', { exact: true }).click();
 await p.getByLabel(/Pães 1 · 06:00–09:00/).check();
 await p.getByLabel(/Pães 2 · 09:00–12:00/).check();
@@ -101,7 +105,7 @@ await p.getByLabel('Horário limite do pedido em Pães 1').fill('04:30');
 await p.getByRole('button', { name: 'Salvar', exact: true }).click();
 await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
 const ficha = await chamar('GET', '/fichas/item/' + pao.id);
-ok(ficha.ficha.modelo === 'estoque_horario' && JSON.stringify(ficha.ficha.estoquesHorario.map((e) => [e.quantidadePadrao, e.horarioLimite])) === '[[20,"04:30"],[null,null]]', 'Ficha gravada com os dois estoques: ' + JSON.stringify(ficha.ficha.estoquesHorario));
+ok(ficha.comoSePede.modelo === 'estoque_horario' && JSON.stringify(ficha.comoSePede.estoquesHorario.map((e) => [e.quantidadePadrao, e.horarioLimite])) === '[[20,"04:30"],[null,null]]', 'Como se pede gravado com os dois estoques: ' + JSON.stringify(ficha.comoSePede.estoquesHorario));
 
 /* ---------- 4) A Produção do site lê do servidor ---------- */
 await p.goto(api.url + '/index.html', { waitUntil: 'load' });
@@ -118,7 +122,7 @@ ok(doSite.c && doSite.c.conferencia === '1' && doSite.c.localEstoqueId === 's-es
   const ontem = iso(new Date(Date.now() - 86400000));
   // Um estoque o dia todo (é "agora" a qualquer hora) com a coxinha; o pão está em Pães 1 e Pães 2 (ontem, já encerradas).
   const diaTodo = await chamar('POST', '/estoques-horario', { nome: 'Dia todo', janelaInicio: '00:00', janelaFim: '23:59', forma: 'manual', regraSobra: 'perda', ativo: true });
-  const coxinha = (await chamar('POST', '/fichas', { nome: 'Coxinha', papel: 'final', montagem: true, baseDoEstoque: true, modelo: 'estoque_horario', estoquesHorario: [{ estoqueId: diaTodo.id, quantidadePadrao: null, horarioLimite: null }] })).produto;
+  const coxinha = await fabricado('COXINHA', { modelo: 'estoque_horario', estoquesHorario: [{ estoqueId: diaTodo.id, quantidadePadrao: null, horarioLimite: null }] });
   const estoques = await chamar('GET', '/estoques-horario');
   const paes1 = estoques.find((e) => e.nome === 'Pães 1');
   await chamar('POST', '/estoques-horario/dia/entrada', { data: hoje, estoqueId: diaTodo.id, produtoId: coxinha.id, quantidade: 10, origemId: 'pp-teste-1' });
