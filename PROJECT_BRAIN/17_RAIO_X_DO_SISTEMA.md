@@ -1681,7 +1681,8 @@ Chave **`cicluz-horas-v1`**; servidor: não. **`CicluzHours` não tem consumidor
 **Atual (DP bloco 10, P-78):** lê o **AFD** da Portaria 671 (tipos 1, 3, 7, trailer e assinatura; qualquer relógio) e grava no servidor
 (`dp_ponto_importacoes`, `dp_ponto_batidas` com CPF cifrado e imutável, `dp_ponto_ajustes` em camada separada; migration 0063). Visões
 Diária (previsto × realizado × ajustado por pessoa, origem "relógio" ou "arquivo de exemplo", pendências do dia), Mensal e Importações
-(importar AFD, gerar/apagar exemplo). Previsto = posto do colaborador no servidor; tolerâncias de DES - Parâmetros do DP. Ajuste só com
+(escolher o relógio e importar o AFD, gerar/apagar exemplo, seção **Relógios** para cadastrar e desativar; 0068). A posição prevista
+depois da hora em que o arquivo foi gerado, ou sem arquivo do relógio da loja da pessoa, fica "Aguardando arquivo". Previsto = posto do colaborador no servidor; tolerâncias de DES - Parâmetros do DP. Ajuste só com
 `dp_ponto_aprovar`. Detalhe em doc 04 ("Ponto: AFD da Portaria 671 no servidor"). **O que segue abaixo é a tela antiga, removida**
 (`dist/ponto.js`, `dist/ponto-conferencia.js`), mantido como registro:
 - **Origem**: planilha **CSV** (separador `;` ou `,`, 1ª linha = títulos). **Não há leitor AFD/AFDT** (Portaria 671). Uma linha = colaborador × dia com até 4 marcações.

@@ -4,6 +4,7 @@ import type {
   ImportacoesResposta,
   PontoDiaResposta,
   PontoMesResposta,
+  RelogioEnvio,
 } from "@cicluz/shared/dp/ponto-respostas.ts";
 import type { ColaboradoresResposta } from "@cicluz/shared/dp/colaboradores.ts";
 import { pedir, type Lido } from "../../api/dp.ts";
@@ -43,8 +44,11 @@ export async function lerPessoas(): Promise<ComAcesso<{ id: string; nome: string
   };
 }
 
-export const importar = (nome: string, conteudo: string) =>
-  gravar<ImportacaoResultado>("POST", "ponto/importacoes", { nome, conteudo });
+export const importar = (relogioId: string, nome: string, conteudo: string) =>
+  gravar<ImportacaoResultado>("POST", "ponto/importacoes", { relogioId, nome, conteudo });
+export const cadastrarRelogio = (corpo: RelogioEnvio) => gravar<{ id: string }>("POST", "ponto/relogios", corpo);
+export const desativarRelogio = (id: string) =>
+  gravar<{ id: string }>("POST", "ponto/relogios/" + encodeURIComponent(id) + "/desativar");
 export const gerarExemplo = (de: string, ate: string) =>
   gravar<ImportacaoResultado>("POST", "ponto/exemplo", { de, ate });
 export const apagarExemplo = () =>

@@ -1,4 +1,4 @@
-import { diaNegocio, FUSO_NEGOCIO, MapaLoja as M, type PerfilSessao } from "@cicluz/shared";
+import { diaNegocio, FUSO_NEGOCIO, MapaLoja as M, Ponto as P, type PerfilSessao } from "@cicluz/shared";
 import { proibido } from "../erros.ts";
 import * as colaboradores from "./colaboradores.service.ts";
 import { horariosDaEmpresa } from "./horarios.repository.ts";
@@ -11,7 +11,7 @@ import { postosComNomes } from "./postos.service.ts";
 // DES - Mapa da Loja (DP bloco 11, PROVISÓRIO): por posto, quem deveria estar, quem está, quem falta e quem atrasou, e o banco de
 // reservas para o posto vago (só a lista; o convite pelo WhatsApp é um link wa.me que o gerente envia, D-05). Mostra nomes e WhatsApp:
 // vê quem vê pessoas (a regra do cadastro de colaboradores). Real: estrutura, vagas, horários, pessoas, tolerância e ausências das
-// Ocorrências. Simulada: a presença (mapa-loja.presenca.ts), até o ponto do bloco 10.
+// Ocorrências. Presença: as batidas do relógio de hoje (bloco 10) ou, sem elas, a simulada (mapa-loja.presenca.ts).
 
 const agoraNaLoja = (instante: Date) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO_NEGOCIO, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(instante);
@@ -63,13 +63,17 @@ export async function ler(perfil: PerfilSessao, instante = new Date()): Promise<
   // Posto sem horário (ou com um horário que saiu do cadastro) trabalha todo dia, sem hora. "hh:mm:ss" do banco sai em "hh:mm".
   const doPosto = new Map(postos.map((p) => [p.id, { ...p, hoje: M.horarioDoDia(porHorario.get(p.horarioId ?? ""), semana) }]));
   // A padaria de exemplo é fictícia: sempre simulada, mesmo quando a fonte real existir.
-  const fonte = exemplo ? presencaSimulada : fonteDaPresenca();
+  const fonte = exemplo ? presencaSimulada : await fonteDaPresenca(empresaId, hoje);
   const presenca = await fonte.presencaDoDia({
     empresaId,
     dia: hoje,
     agora,
     toleranciaMin,
-    pessoas: pessoas.map((p) => ({ id: p.id, hoje: doPosto.get(p.postoId)!.hoje }))
+    pessoas: pessoas.map((p) => ({ id: p.id, hoje: doPosto.get(p.postoId)!.hoje })),
+    lugaresDe: (id) => {
+      const p = pessoas.find((x) => x.id === id);
+      return p ? P.lugarEAcima(doPosto.get(p.postoId)?.localId, lugares) : null;
+    }
   });
   const marcaDe = new Map(presenca.map((p) => [p.id, p]));
   return {

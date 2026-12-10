@@ -40,7 +40,7 @@ const EXEMPLO = {
   pessoas: [pessoa('ex-1', 'Antônio S.', 'ex-p1', 'presente', '05:55'), pessoa('ex-2', 'Natália G.', 'ex-p2', 'presente', '05:59')],
   reservas: [],
 };
-let modo = 'real'; // 'real' | 'exemplo' | 'sem-acesso'
+let modo = 'real'; // 'real' | 'ponto' | 'exemplo' | 'sem-acesso' | 'erro' | 'vazio'
 
 let falhas = 0;
 const ok = (cond, msg) => {
@@ -63,6 +63,7 @@ try {
     if (modo === 'sem-acesso') return json(r, 403, { title: 'Sem permissão', status: 403, code: 'DP_MAPA_SEM_ACESSO' });
     if (modo === 'erro') return json(r, 500, { title: 'Erro interno', status: 500, code: 'ERRO' });
     if (modo === 'vazio') return json(r, 200, { ok: true, data: { ...REAL, lugares: [], postos: [], pessoas: [] } });
+    if (modo === 'ponto') return json(r, 200, { ok: true, data: { ...REAL, fonte: 'ponto' } });
     return json(r, 200, { ok: true, data: modo === 'exemplo' ? EXEMPLO : REAL });
   });
   await s.goto(site.url, { waitUntil: 'load' });
@@ -80,6 +81,7 @@ try {
   ok(!s.url().includes('/novo/'), 'continua no site');
   ok((await tela.locator('.head h2').innerText()) === 'DES - Mapa da Loja' && /Relatórios/.test(await tela.locator('.head p').innerText()), 'título e caminho no cabeçalho');
   ok(await tela.getByText('Dados simulados').isVisible(), 'selo de dados simulados à vista');
+  ok(!/não há ponto eletrônico/.test(await tela.innerText()) && /ainda não entrou ponto do relógio/.test(await tela.innerText()), 'o selo não diz mais que não há ponto: diz que hoje não entrou ponto do relógio');
   ok((await tela.getByText('Padaria de exemplo').count()) === 0, 'estrutura real: sem o selo de exemplo');
 
   // Vagos hoje, em destaque e com o motivo para o gerente.
@@ -88,9 +90,9 @@ try {
   ok((await vagos.locator('.compras-linha').count()) === 3, 'três postos vagos hoje');
   ok(/Bia Fictícia sem entrada \(simulado\) · 1 vaga sem ninguém no posto/.test(textoVagos) && /Caio Fictício avisou que não vem/.test(textoVagos), 'motivo: sem entrada (simulado) / avisou que não vem / vaga sem ninguém');
   const titulos = await tela.locator('.compras-secao .compras-secao-cab h3').allTextContents();
-  ok(titulos.join('|') === 'Vagos hoje|Hoje, 10/12 às 09:40|Loja › Padaria|Loja › Caixa', 'seções na ordem: ' + titulos.join('|'));
-  const resumo = (await tela.locator('.compras-lista[aria-label="Hoje, 10/12 às 09:40"]').innerText()).replace(/\s+/g, ' ');
-  ok(/Vagas previstas hoje ?6 Presentes ?2 Atrasados ?1 Faltando ?3 Postos vagos ?3/.test(resumo), 'resumo: ' + resumo);
+  ok(titulos.join('|') === 'Vagos hoje|Hoje, 10/12 às 09:40 (simulado)|Loja › Padaria|Loja › Caixa', 'seções na ordem: ' + titulos.join('|'));
+  const resumo = (await tela.locator('.compras-lista[aria-label="Hoje, 10/12 às 09:40 (simulado)"]').innerText()).replace(/\s+/g, ' ');
+  ok(/Vagas previstas hoje ?6 Presentes \(simulado\) ?2 Atrasados \(simulado\) ?1 Faltando \(simulado\) ?3 Postos vagos \(simulado\) ?3/.test(resumo), 'resumo marcado como simulado: ' + resumo);
   const padaria = tela.locator('.compras-lista[aria-label="Loja › Padaria"]');
   ok(/Atrasado: Enzo Fictício 06:22/.test(await padaria.innerText()), 'atrasado com a hora da batida');
   ok(/1 de 3 presentes/.test(await padaria.locator('.compras-linha', { hasText: 'Padeiro' }).innerText()), 'padeiro: 1 de 3 presentes');
@@ -152,6 +154,13 @@ try {
   }
   await s.evaluate(() => document.body.classList.remove('dark-theme'));
   await s.setViewportSize({ width: 1280, height: 900 });
+
+  // Com ponto do relógio no dia (fonte "ponto"): sem o selo e sem "(simulado)" no resumo.
+  modo = 'ponto';
+  await s.evaluate(() => window.showMapaLoja());
+  await tela.locator('.compras-lista[aria-label="Hoje, 10/12 às 09:40"]').waitFor();
+  const resumoPonto = (await tela.locator('.compras-lista[aria-label="Hoje, 10/12 às 09:40"]').innerText()).replace(/\s+/g, ' ');
+  ok((await tela.getByText('Dados simulados').count()) === 0 && !/simulado/.test(resumoPonto), 'ponto do relógio: sem selo e sem (simulado): ' + resumoPonto);
 
   // Estrutura vazia: a padaria de exemplo, com o selo.
   modo = 'exemplo';
