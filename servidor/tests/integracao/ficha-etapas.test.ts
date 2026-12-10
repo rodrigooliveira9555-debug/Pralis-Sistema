@@ -60,7 +60,7 @@ describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de pr
     const salvar = (mudancas: Record<string, unknown>) => chamar("PUT", `/produtos/item/${p.id}`, comoVeio(p, mudancas));
     // Antes eram recusadas com CAMPO_DA_FICHA (a Etapa 1 morava na Ficha). Desde o Bloco B, o cadastro é o lugar delas.
     type Produto = typeof p;
-    const mudancas = [(): object => ({ nome: "SONHO DE CREME" }), () => ({ marca: "OUTRA" }), (x: Produto = p) => ({ dados: { ...x.dados, estoqueMin: 9 } }), (x: Produto = p) => ({ dados: { ...x.dados, fotoUrl: "data:image/png;base64,AA" } })];
+    const mudancas = [(): Record<string, unknown> => ({ nome: "SONHO DE CREME" }), () => ({ marca: "OUTRA" }), (x: Produto = p) => ({ dados: { ...x.dados, estoqueMin: 9 } }), (x: Produto = p) => ({ dados: { ...x.dados, fotoUrl: "data:image/png;base64,AA" } })];
     for (const fazer of mudancas) {
       const mudanca = fazer();
       const r = await salvar(mudanca);

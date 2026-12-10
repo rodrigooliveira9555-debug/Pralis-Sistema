@@ -39,7 +39,7 @@ const chamar = (metodo, caminho, corpo) => p.evaluate(async ([m, c, b]) => {
 // Fabricado pelo cadastro de produtos (Bloco B), com o Como se pede mais simples (montado do estoque), e a configuração antiga no
 // documento da Produção.
 const fabricado = (nome, comoSePede) => chamar('POST', '/produtos', {
-  nome, descricao: nome, tipo: 'transformacao', status: 'ativo', liberadoCompra: false, calculoAutomatico: false, grupoId: 'g10', dados: { unidade: 'UN' },
+  nome, descricao: nome, tipo: 'transformacao', status: 'ativo', liberadoCompra: false, calculoAutomatico: false, grupoId: 'g10', dados: { unidade: 'UN', quantidadeIndividual: 0, unidadeIndividual: 'UN' },
   comoSePede: { papel: 'final', montagem: true, baseDoEstoque: true, ...comoSePede },
 });
 const pao = await fabricado('PÃO DE SAL', { modelo: 'direto' });
@@ -99,7 +99,8 @@ await p.getByLabel(/Pães 1 · 06:00–09:00/).check();
 await p.getByLabel(/Pães 2 · 09:00–12:00/).check();
 await p.getByRole('button', { name: 'Salvar', exact: true }).click();
 await p.locator('.aviso-erro, .aviso-ok, .campo-aviso').first().waitFor({ timeout: 30000 });
-ok((await p.locator('.aviso-erro').textContent()).includes('Informe a quantidade fixa diária de Pães 1'), 'Estoque automático pede a quantidade fixa diária');
+const avisoQtd = await p.locator('.aviso-erro').first().textContent();
+ok(avisoQtd.includes('Informe a quantidade fixa diária de Pães 1'), 'Estoque automático pede a quantidade fixa diária: ' + avisoQtd);
 await p.getByLabel('Quantidade fixa diária em Pães 1').fill('20');
 await p.getByLabel('Horário limite do pedido em Pães 1').fill('04:30');
 await p.getByRole('button', { name: 'Salvar', exact: true }).click();

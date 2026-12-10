@@ -762,14 +762,26 @@
   }
   /** Custo da ficha para a quantidade (padrão: a quantidade-base), custo por unidade e valor sugerido. */
   /* ---------- Tabela TACO e nutrição da ficha (P-31) ---------- */
-  /** Tabela em uso: a importada, se existir; senão, a oficial que vem no sistema (fonte única para Ingredientes e Fichas). */
+  /*
+   * Tabela em uso: a importada, se existir; senão, a oficial que vem no sistema (fonte única para Ingredientes e Fichas). Desde a entrega 5
+   * da migração (10/12/2026) os ingredientes e a tabela importada moram no servidor (tela /novo/ingredientes) e chegam pela porta
+   * producao/ingredientes-api.js; sem cópia no aparelho, valem os documentos antigos (os mesmos que o servidor copiou).
+   */
+  const IA = () => window.CicluzIngredientesApi;
   function tacoEmUso() {
+    const g = IA() ? IA().guardados() : null;
+    if (g) {
+      const t = g.tacoImportada;
+      if (t && Array.isArray(t.linhas) && t.linhas.length) return { nome: 'Tabela importada (' + t.nome + ')', importada: true, porcao: '100 g', colunas: t.colunas, linhas: t.linhas };
+      return window.CicluzTacoOficial || { nome: 'Tabela TACO não carregada', colunas: [], linhas: [] };
+    }
     const d = S.taco.dados;
     if (Array.isArray(d.linhas) && d.linhas.length && Array.isArray(d.colunas) && d.colunas.length) return { nome: 'Tabela importada' + (d.nome ? ' (' + d.nome + ')' : ''), importada: true, porcao: '100 g', colunas: d.colunas, linhas: d.linhas };
     return window.CicluzTacoOficial || { nome: 'Tabela TACO não carregada', colunas: [], linhas: [] };
   }
   /** O ingrediente (TACO) de um produto: o ingrediente ativo que lista o produto em produtoIds (Zé, 30/11/2026). */
-  const ingredienteDoProduto = (produtoId) => (P.dados.ingredientes || []).find((i) => i.ativo !== false && (i.produtoIds || []).includes(produtoId)) || null;
+  const listaDeIngredientes = () => { const g = IA() ? IA().guardados() : null; return g ? g.ingredientes : P.dados.ingredientes || []; };
+  const ingredienteDoProduto = (produtoId) => listaDeIngredientes().find((i) => i.ativo !== false && (i.produtoIds || []).includes(produtoId)) || null;
   /** Gramas de uma linha de ingrediente da ficha: kg/g direto; senão, pela unidade do produto ou pelo conteúdo de uma unidade. */
   function gramasDaLinha(x) {
     const kg = D.emKg(x.quantidade, x.unidade);

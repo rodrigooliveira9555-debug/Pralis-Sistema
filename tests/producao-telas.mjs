@@ -250,16 +250,13 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await dialogo(p).getByLabel('Porção para a tabela nutricional (g)', { exact: true }).fill('50');
   ok((await dialogo(p).locator('.producao-nutricao').textContent()).includes('Por porção de 50 g'), 'A ficha mostra a estimativa por porção');
   await dialogo(p).evaluate((d) => d.close());
-  // Marca principal do ingrediente (item 3.1): com mais de um produto ligado, escolhe-se o principal.
-  await p.evaluate(() => CicluzProducao.abrir('ingredientes'));
-  await p.locator('#producao-ingredientes .compras-linha', { hasText: 'Ingrediente de teste' }).click();
-  const dIng = dialogo(p);
-  ok(await dIng.getByLabel('Marca principal', { exact: true }).isHidden(), 'Com um produto só, não pede a marca principal');
-  const outroProd = await dIng.getByLabel('Ligar produto do estoque', { exact: true }).evaluate((s) => [...s.options].find((o) => o.value)?.value);
-  await dIng.getByLabel('Ligar produto do estoque', { exact: true }).selectOption(outroProd);
-  await dIng.getByLabel('Marca principal', { exact: true }).selectOption(outroProd);
-  await salvar(p); await fechado(p);
-  ok((await prod(p)).ingredientes.find((x) => x.id === 'ing-teste-nutri').produtoPrincipalId === outroProd, 'Ingrediente guarda a marca principal entre os produtos ligados');
+  // MER - Ingredientes Ficha Técnica / Tabela TACO é tela nova (React, /novo/ingredientes, migração entrega 5; testada em
+  // tests/ingredientes-navegador.mjs, com a marca principal): o cartão leva até ela (a ida é barrada aqui).
+  await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
+  const [pedidoIng] = await Promise.all([p.waitForRequest((r) => r.url().includes('/novo/ingredientes'), { timeout: 15000 }), p.evaluate(() => { setTimeout(() => CicluzProducao.abrir('ingredientes'), 0); })]);
+  await p.waitForTimeout(800); // a ida barrada (204) termina antes de soltar a rota
+  await p.unroute('**/novo/**');
+  ok(Boolean(pedidoIng), 'MER - Ingredientes abre a tela nova');
 
   // B7 (Bloco B da Ficha, 10/12/2026; antes a RN02 barrava todo pedido): com a ficha pendente o pedido MANUAL segue, com o aviso; só a
   // ordem automática (reposição automática e semiautomática, pedido fixo do estoque de horário, massa do base) espera a ficha completa.

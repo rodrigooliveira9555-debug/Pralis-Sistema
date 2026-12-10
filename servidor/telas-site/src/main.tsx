@@ -12,6 +12,7 @@ import { montarCargos } from "./telas/cargos/index.tsx";
 import { montarPgr } from "./telas/pgr/index.tsx";
 import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 import { montarPonto } from "./telas/ponto/index.tsx";
+import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -38,3 +39,5 @@ montarPgr();
 montarCapacitacao();
 // DES - Ponto Eletrônico Importação (bloco 10): no lugar de dist/ponto.js (CSV no aparelho); moldura de dist/compras/ui.js.
 montarPonto();
+// Avaliações › Avaliação do setor (bloco 14c): tela nova, no lugar de "Vínculos do setor" do dist/avaliacoes.js.
+montarAvaliacaoSetor();
