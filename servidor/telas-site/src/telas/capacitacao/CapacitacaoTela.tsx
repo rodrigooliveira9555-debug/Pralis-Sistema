@@ -1,33 +1,48 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { podeLancarPara, textoDaNota, type TreinamentosResposta } from "@cicluz/shared/dp/treinamentos-regras.ts";
+import { podeLancarPara, type TreinamentosResposta } from "@cicluz/shared/dp/treinamentos-regras.ts";
+import type { ColaboradorResumo } from "@cicluz/shared/dp/colaboradores.ts";
 import { lerColaboradores, lerTreinamentos } from "../../api/dp.ts";
-import { Botao, BotaoIcone, Selo } from "../../componentes/Basicos.tsx";
-import { Rotulo, Tabela } from "../../componentes/Campos.tsx";
+import { Botao } from "../../componentes/Basicos.tsx";
 import { cargosVigentes } from "../../site/globais.ts";
-import { dataBR } from "../../site/formato.ts";
 import { JanelaQuiz, JanelaRespostas } from "./JanelaQuiz.tsx";
 import { JanelaTreinamento } from "./JanelaTreinamento.tsx";
-import { casaBusca, textoDosCargos, textoPerguntas, textoPessoas } from "./regras.ts";
+import { montarPainel, type CargoDaTela } from "./painel.ts";
+import { QuemFalta } from "./QuemFalta.tsx";
+import { QuemFez } from "./QuemFez.tsx";
+import { ComoFunciona, Resumo } from "./Topo.tsx";
+import { Treinamentos } from "./Treinamentos.tsx";
 
 // DES - Capacitação / Desenvolvimento (DP bloco 15.1): o cadastro dos treinamentos (link do vídeo + quiz) e quem fez, com data e nota.
-// Tudo no servidor; a nota é corrigida lá. Mesmas peças das telas de Lançamentos Colaboradores (tabela, selos, janela padrão).
+// Desde 10/12/2026 (pedido do Marco: "mais rica, profissional, fácil de usar") abre com o passo a passo e o resumo em números, e
+// mostra, por cargo, quem já fez e quem falta (painel.ts). Tudo no servidor; a nota é corrigida lá. Mesmas peças do DES - PGR / Riscos
+// e do Quadro de Lotação (seção com contagem, linha da lista, âmbar para o que pede atenção).
 
-const NOTA =
-  "Cada treinamento tem o link do vídeo e um quiz de múltipla escolha. Para lançar quem fez, a pessoa assiste, responde aqui no aparelho e o sistema corrige e guarda a nota na pasta do colaborador.";
+type Estado =
+  | { tipo: "carregando" }
+  | { tipo: "falha"; erro: string }
+  | { tipo: "pronto"; d: TreinamentosResposta; pessoas: ColaboradorResumo[] | null; erroPessoas: string };
 
-type Estado = { tipo: "carregando" } | { tipo: "falha"; erro: string } | { tipo: "pronto"; d: TreinamentosResposta };
+export type Filtros = { cargo: string; mostrar: "" | "ativos" | "inativos" };
+
+/** Cargos ativos como a tela de cargos mostra: a chave guardada no treinamento e o id que o posto guarda. */
+const cargosDaTela = (): CargoDaTela[] =>
+  cargosVigentes()
+    .map((c) => ({ key: c.key, id: c.id, nome: c.j.nome }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
 export function CapacitacaoTela({ registrar }: { registrar: (abrir: () => void) => void }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [janela, setJanela] = useState<ReactNode>(null);
   const [status, setStatus] = useState("");
   const [aviso, setAviso] = useState("");
-  const [busca, setBusca] = useState("");
+  const [filtros, setFiltros] = useState<Filtros>({ cargo: "", mostrar: "" });
+  const [comoFunciona, setComoFunciona] = useState<boolean | null>(null);
 
   const carregar = useCallback(async () => {
     setEstado({ tipo: "carregando" });
-    const r = await lerTreinamentos();
-    setEstado(r.dados ? { tipo: "pronto", d: r.dados } : { tipo: "falha", erro: r.erro });
+    const [r, c] = await Promise.all([lerTreinamentos(), lerColaboradores()]);
+    if (!r.dados) return setEstado({ tipo: "falha", erro: r.erro });
+    setEstado({ tipo: "pronto", d: r.dados, pessoas: c.dados?.colaboradores ?? null, erroPessoas: c.erro ?? "" });
   }, []);
   registrar(() => {
     setStatus("");
@@ -38,7 +53,7 @@ export function CapacitacaoTela({ registrar }: { registrar: (abrir: () => void) 
   if (estado.tipo === "carregando")
     return (
       <p className="profiles-note" role="status">
-        Carregando…
+        Carregando os treinamentos…
       </p>
     );
   if (estado.tipo === "falha")
@@ -53,12 +68,13 @@ export function CapacitacaoTela({ registrar }: { registrar: (abrir: () => void) 
       </>
     );
 
-  const d = estado.d;
-  const nomes = new Map(cargosVigentes().map((c) => [c.key, c.j.nome]));
+  const { d, pessoas } = estado;
+  const cargos = cargosDaTela();
+  const nomes = new Map(cargos.map((c) => [c.key, c.nome]));
   const ativos = d.treinamentos.filter((t) => t.ativo);
-  const feitos = d.registros.filter((r) => casaBusca(r, busca));
+  const painel = montarPainel(d.treinamentos, d.registros, pessoas, cargos);
   const gravou = (dados: TreinamentosResposta, mensagem: string) => {
-    setEstado({ tipo: "pronto", d: dados });
+    setEstado({ ...estado, d: dados });
     setStatus(mensagem);
   };
   const fechar = () => setJanela(null);
@@ -72,108 +88,62 @@ export function CapacitacaoTela({ registrar }: { registrar: (abrir: () => void) 
         aoFechar={fechar}
       />,
     );
-  const lancar = async () => {
+  /** Lançar quem fez; vindo de "Quem falta", a pessoa e o treinamento já vêm escolhidos. */
+  const lancar = async (inicial?: { pessoaId: string; treinamentoId: string }) => {
     setAviso("");
-    const r = await lerColaboradores();
-    if (!r.dados) return setAviso(r.erro);
-    const pessoas = r.dados.colaboradores
-      .filter((p) => podeLancarPara(p.situacao))
-      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    let lista = pessoas;
+    if (!lista) {
+      const r = await lerColaboradores();
+      if (!r.dados) return setAviso(r.erro);
+      lista = r.dados.colaboradores;
+    }
     setJanela(
       <JanelaQuiz
         key={"q:" + Date.now()}
-        pessoas={pessoas}
+        pessoas={lista
+          .filter((p) => podeLancarPara(p.situacao))
+          .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))}
         treinamentos={ativos}
         hoje={d.hoje}
+        inicial={inicial}
         aoGravar={gravou}
         aoFechar={fechar}
       />,
     );
   };
+  const aberto = comoFunciona ?? d.treinamentos.length === 0;
 
   return (
     <>
-      <div className="form-note">{NOTA}</div>
       <p className="profiles-error" role="alert">
         {aviso}
       </p>
       <p className="profiles-note" role="status">
         {status}
       </p>
-      {d.podeEditar ? (
-        <div className="people-banner-tools">
-          <Botao onClick={() => editar(null)}>Novo treinamento</Botao>
-          <Botao secundario desligado={!ativos.length} onClick={() => void lancar()}>
-            Lançar quem fez
-          </Botao>
-        </div>
+      <ComoFunciona aberto={aberto} aoAlternar={() => setComoFunciona(!aberto)} />
+      {d.treinamentos.length ? <Resumo p={painel} total={d.treinamentos.length} semPessoas={!pessoas} /> : null}
+      <Treinamentos
+        d={d}
+        painel={painel}
+        cargos={cargos}
+        nomes={nomes}
+        filtros={filtros}
+        aoFiltrar={(f) => setFiltros({ ...filtros, ...f })}
+        aoEditar={editar}
+        aoLancar={ativos.length ? () => void lancar() : null}
+      />
+      {ativos.length ? (
+        <QuemFalta
+          painel={painel}
+          cargos={cargos}
+          cargo={filtros.cargo}
+          erroPessoas={estado.erroPessoas}
+          podeEditar={d.podeEditar}
+          aoLancar={(pessoaId, treinamentoId) => void lancar({ pessoaId, treinamentoId })}
+        />
       ) : null}
-      <h3 className="uniforms-heading">Treinamentos</h3>
-      <div className="uniforms-table-wrap">
-        {d.treinamentos.length ? (
-          <Tabela cabecalho={["Treinamento", "Vídeo", "Quiz", "Para", "Fizeram", "Situação", "Ações"]}>
-            {d.treinamentos.map((t) => (
-              <tr key={t.id}>
-                <td>{t.titulo}</td>
-                <td>
-                  <a href={t.videoUrl} target="_blank" rel="noopener noreferrer">
-                    Abrir vídeo
-                  </a>
-                </td>
-                <td>{textoPerguntas(t.perguntas.length)}</td>
-                <td>{textoDosCargos(t.cargos, nomes)}</td>
-                <td className="uniforms-num">{textoPessoas(t.pessoas)}</td>
-                <td>
-                  <Selo estado={t.ativo ? "feito" : "na"}>{t.ativo ? "Ativo" : "Inativo"}</Selo>
-                </td>
-                <td className="uniforms-row-actions">
-                  {d.podeEditar ? (
-                    <BotaoIcone rotulo={"Editar " + t.titulo} icone="editar" destaque onClick={() => editar(t.id)} />
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </Tabela>
-        ) : (
-          <p className="profiles-empty">Nenhum treinamento cadastrado.</p>
-        )}
-      </div>
-      <h3 className="uniforms-heading">Quem fez</h3>
-      <div className="form-fields uniforms-selector">
-        <Rotulo nome="Buscar por pessoa ou treinamento">
-          <input
-            type="search"
-            aria-label="Buscar por pessoa ou treinamento"
-            onInput={(e) => setBusca(e.currentTarget.value)}
-          />
-        </Rotulo>
-      </div>
-      <div className="uniforms-table-wrap">
-        {feitos.length ? (
-          <Tabela cabecalho={["Data", "Colaborador", "Treinamento", "Nota", "Lançado por", "Ações"]}>
-            {feitos.map((r) => (
-              <tr key={r.id}>
-                <td>{dataBR(r.data)}</td>
-                <td>{r.colaboradorNome}</td>
-                <td>{r.treinamentoTitulo}</td>
-                <td className="uniforms-num">{textoDaNota(r)}</td>
-                <td>{r.registradoPorNome}</td>
-                <td className="uniforms-row-actions">
-                  <BotaoIcone
-                    rotulo={"Ver respostas de " + r.colaboradorNome}
-                    icone="ver"
-                    onClick={() => setJanela(<JanelaRespostas key={"r:" + r.id} r={r} aoFechar={fechar} />)}
-                  />
-                </td>
-              </tr>
-            ))}
-          </Tabela>
-        ) : (
-          <p className="profiles-empty">
-            {d.registros.length ? "Nada encontrado nesta busca." : "Ninguém fez treinamento ainda."}
-          </p>
-        )}
-      </div>
+      <QuemFez d={d} aoVer={(r) => setJanela(<JanelaRespostas key={"r:" + r.id} r={r} aoFechar={fechar} />)} />
       {janela}
     </>
   );
