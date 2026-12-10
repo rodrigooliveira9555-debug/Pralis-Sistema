@@ -210,9 +210,9 @@ function JanelaDosExames({
       <p className="profiles-note">
         {"Vazio = sem periódico definido. De 1 a 60 meses, conforme o PCMSO." +
           (d.aptos
-            ? " Mudar a periodicidade recalcula o vencimento de " +
-              (d.aptos === 1 ? "1 exame APTO" : d.aptos + " exames APTO") +
-              " de quem está nesta vaga (os que não têm a data escrita no ASO)."
+            ? " Mudar a periodicidade recalcula o vencimento " +
+              (d.aptos === 1 ? "do exame APTO" : "dos " + d.aptos + " exames APTO") +
+              " de quem está nesta vaga; onde o ASO tem a data do próximo periódico, ela continua valendo."
             : "")}
       </p>
       <fieldset className="uniforms-wide exam-complementary">

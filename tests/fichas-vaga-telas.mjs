@@ -200,7 +200,7 @@ try {
   ok(JSON.stringify(await linha('Exame periódico a cada')) === JSON.stringify(['Exame periódico a cada Do cargo', '12 meses']), 'exames: sem os da vaga, valem os do cargo');
   await exames.getByRole('button', { name: 'Definir exames desta vaga' }).click();
   await dialogo.waitFor();
-  ok(/recalcula o vencimento de 2 exames APTO/.test(await dialogo.innerText()), 'a janela avisa quantos exames APTO terão o vencimento recalculado');
+  ok(/recalcula o vencimento dos 2 exames APTO/.test(await dialogo.innerText()), 'a janela avisa quantos exames APTO terão o vencimento recalculado');
   await dialogo.getByLabel('Exame periódico a cada (meses)').fill('6');
   await dialogo.locator('button[type=submit][aria-label="Salvar"]').click();
   await dialogo.waitFor({ state: 'detached' });

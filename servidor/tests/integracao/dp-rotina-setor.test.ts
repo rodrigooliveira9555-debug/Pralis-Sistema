@@ -195,3 +195,72 @@ describe("DP: rotina do setor (14.5)", () => {
     expect(ex.json().code).toBe("AGENDA_LISTA_DO_SISTEMA");
   });
 });
+
+// Rotina da vaga (ficha da vaga, 0071; P-81 D4, Marco 10/12/2026): as primárias próprias da vaga viram a rotina de quem está no posto,
+// que deixa de receber a rotina do cargo naquele setor; tirar a da vaga devolve a do cargo. Dados fictícios.
+describe("DP: rotina da vaga (0071)", () => {
+  const urlVaga = (postoId = "pt-forno") => "/api/dp/rotina-vaga/" + encodeURIComponent(postoId);
+  const levarVaga = (cookie: string, corpo: object, postoId = "pt-forno") =>
+    app.inject({
+      method: "PUT",
+      url: urlVaga(postoId),
+      headers: comSessao(cookie),
+      payload: { cargoNome: "Padeiro", vaga: "Loja › Padaria · Manhã", levar: true, atividades: ["Acender o forno"], ...corpo }
+    });
+
+  /** A Pessoa Um (Padeiro, Padaria) fica no posto pt-forno da Padaria. */
+  async function noPosto() {
+    const p = await preparar();
+    const e = p.gestor.empresaId;
+    const col = "col-" + p.resp.usuarioId;
+    await pool.query(`INSERT INTO colaboradores (empresa_id, id, situacao, nome, cpf_cifrado, cpf_hash) VALUES ($1,$2,'ativo','Pessoa Um','x',$3)`, [e, col, "hash-" + col]);
+    await pool.query(`INSERT INTO postos (empresa_id, id, local_id, cargo_id, contratacao, pagamento) VALUES ($1,'pt-forno','setor-padaria','ref:1','clt','mensalista')`, [e]);
+    await pool.query(`INSERT INTO colaborador_postos (empresa_id, colaborador_id, posto_id, inicio, criado_por) VALUES ($1,$2,'pt-forno','2026-12-01','teste')`, [e, col]);
+    return p;
+  }
+
+  it("a rotina da vaga vai para quem está no posto, que deixa de receber a do cargo; tirar devolve a do cargo", async () => {
+    const { gestor, resp, editor } = await noPosto();
+    const doCargo = (await levar(editor, { setores: ["setor-padaria"], atividades: ["Abrir o forno"] })).json().data as Resposta;
+    const modeloCargo = doCargo.rotinas[0]!.compromissoId;
+    expect(await daPessoa(resp, modeloCargo)).toBeDefined();
+
+    const r = await levarVaga(editor, {});
+    expect(r.statusCode, r.body).toBe(200);
+    const d = r.json().data as RS.RotinaDaVagaResposta;
+    expect(d.rotina).toMatchObject({ localId: "setor-padaria", setor: "Padaria", atividades: ["Acender o forno"], pessoas: 1 });
+    const modeloVaga = d.rotina!.compromissoId;
+    const { rows: [m] } = await pool.query(
+      `SELECT rotina_posto_id, rotina_cargo_ids, area_id, titulo, vinculo_ref FROM agenda_compromissos WHERE empresa_id = $1 AND id = $2`,
+      [gestor.empresaId, modeloVaga]
+    );
+    expect(m).toMatchObject({ rotina_posto_id: "pt-forno", rotina_cargo_ids: ["ref:1"], area_id: "setor-padaria", titulo: "Rotina de Padeiro · Loja › Padaria · Manhã" });
+    expect(RS.ehRotinaDoCargo(m!.vinculo_ref)).toBe(false);
+    expect((await daPessoa(resp, modeloVaga))?.subtarefas.map((x) => x.titulo)).toEqual(["Acender o forno"]);
+    expect(await daPessoa(resp, modeloCargo)).toBeUndefined();
+    const lida = await app.inject({ method: "GET", url: urlVaga(), headers: comSessao(editor) });
+    expect((lida.json().data as RS.RotinaDaVagaResposta).rotina?.compromissoId).toBe(modeloVaga);
+
+    const tirou = await levarVaga(editor, { levar: false, atividades: [] });
+    expect(tirou.statusCode, tirou.body).toBe(200);
+    expect((tirou.json().data as RS.RotinaDaVagaResposta).rotina).toBeNull();
+    expect(await daPessoa(resp, modeloVaga)).toBeUndefined();
+    expect(await daPessoa(resp, modeloCargo)).toBeDefined();
+    const audit = await pool.query(`SELECT 1 FROM auditoria WHERE empresa_id = $1 AND entidade = 'dp_rotina_vaga' AND entidade_id = 'pt-forno'`, [gestor.empresaId]);
+    expect(audit.rowCount).toBe(2);
+  });
+
+  it("permissões, vaga que não existe e vaga sem atividade", async () => {
+    const { visualiza, nada, editor } = await noPosto();
+    const lida = await app.inject({ method: "GET", url: urlVaga(), headers: comSessao(visualiza) });
+    expect(lida.statusCode).toBe(200);
+    expect(lida.json().data).toEqual({ podeEditar: false, rotina: null });
+    expect((await levarVaga(visualiza, {})).statusCode).toBe(403);
+    expect((await app.inject({ method: "GET", url: urlVaga(), headers: comSessao(nada) })).statusCode).toBe(403);
+    const sumiu = await levarVaga(editor, {}, "pt-sumiu");
+    expect([sumiu.statusCode, sumiu.json().code]).toEqual([404, "DP_VAGA_NAO_ENCONTRADA"]);
+    const vazia = await levarVaga(editor, { atividades: [" "] });
+    expect([vazia.statusCode, vazia.json().code]).toEqual([400, "DP_ROTINA_SEM_ATIVIDADES"]);
+  });
+});
+

@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { colaboradorPostos, postos } from "@cicluz/db/schema";
-import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+import type { banco, TransacaoBanco } from "../banco/conexao.ts";
 
 // A vaga (posto de DES - Área / Setor / Local) para a ficha da vaga (0071, P-81): os exames, os uniformes e a rotina próprios dela
 // valem para quem está no posto, enquanto o posto for do cargo para o qual foram gravados. Sempre filtrado pela empresa.
