@@ -136,6 +136,15 @@ describe("faixa de referência (só aviso)", () => {
     expect(P.lerCentavos("1000000,01")).toBeUndefined();
   });
 
+  it("salário do banco (numeric com 4 casas) em centavos inteiros", () => {
+    expect(P.centavosDoBanco("1759.7400")).toBe(175974);
+    expect(P.centavosDoBanco("1668")).toBe(166800);
+    expect(P.centavosDoBanco("1759.7450")).toBe(175975);
+    expect(P.centavosDoBanco("1759.7449")).toBe(175974);
+    expect(P.centavosDoBanco("0.0000")).toBeNull();
+    expect(P.centavosDoBanco("-5")).toBeNull();
+  });
+
   it("texto da faixa", () => {
     expect(P.textoDaFaixa(null, null)).toBe("Sem faixa");
     expect(P.textoDaFaixa(200000, 230000).replace(/\s/g, " ")).toBe("R$ 2.000,00 a R$ 2.300,00");

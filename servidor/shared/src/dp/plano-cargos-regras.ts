@@ -219,6 +219,16 @@ export function lerCentavos(texto: string): number | null | undefined {
   return centavos > 0 && centavos <= CENTAVOS_MAX ? centavos : undefined;
 }
 
+/** O salário como o banco devolve a coluna numeric(14,4) ("1759.7400") → 175974 centavos, só com inteiros (meio para cima na 3ª
+ *  casa, como o Math.round(valor * 100) de salarioVigente). Formato estranho: null (a tela mostra "sem salário"). */
+export function centavosDoBanco(texto: string): number | null {
+  const m = /^(\d+)(?:\.(\d{1,4}))?$/.exec(texto.trim());
+  if (!m) return null;
+  const fracao = (m[2] ?? "").padEnd(4, "0");
+  const centavos = Number(m[1]) * 100 + Number(fracao.slice(0, 2)) + (Number(fracao.slice(2)) >= 50 ? 1 : 0);
+  return Number.isSafeInteger(centavos) && centavos > 0 ? centavos : null;
+}
+
 export const reais = (centavos: number) =>
   (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
