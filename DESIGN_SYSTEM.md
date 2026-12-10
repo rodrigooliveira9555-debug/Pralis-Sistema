@@ -123,6 +123,20 @@ Lugar: o pedido original do Rodrigo é o "Quadro de Lotação e Escala" (PROJECT
 - **Estados:** carregando; sem acesso ('Peça a permissão "Ver colaboradores"', sem "Tentar de novo"); projeção com falha (aviso, mostra a última versão boa); nenhum posto cadastrado (aviso apontando o Organograma Multifuncional). Regras em `shared/src/dp/lotacao.ts` (a tela React importa direto; a cópia `dist/dp/lotacao-regras.js` saiu em 08/12/2026).
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/quadro-lotacao-telas.mjs`).
 
+## DES - Mapa da Loja PROVISÓRIO (10/12/2026, Gestão de Pessoas bloco 11)
+Lugar: ESP §6 ("Mapa da loja e cobertura") é relatório do dia, então o cartão fica em **Saídas · Despesas › Relatórios**, logo depois do
+Quadro de Lotação, com ícone de casinha (a loja). Mesma moldura e mesmas peças do Quadro de Lotação (seção, linha de 52 px, contagem,
+âmbar para o que passa de zero), sem CSS novo.
+- **Selos no topo** (caixa `people-alert`): **Dados simulados** sempre que a presença não vem do ponto, e **Padaria de exemplo** quando a
+  estrutura está vazia. Saem sozinhos quando a fonte vira "ponto" e a estrutura existe.
+- **Ordem:** Vagos hoje (só se houver; destaque para o gerente, com o motivo no texto de baixo) → resumo "Hoje, DD/MM às HH:MM" (Vagas
+  previstas hoje · Presentes · Atrasados · Faltando · Postos vagos) → nota da tolerância → um quadro por lugar, na ordem da árvore.
+- **Linha do posto:** cargo; "entrada às saída · X de Y presentes · Atrasado: Fulano 06:22 · Falta: Beltrano"; à direita Completo, Vago
+  hoje (ou "N vagas hoje"), Aguardando entrada, Folga hoje ou Sem vaga prevista. Tocar abre a janela do site (Fechar) com "Quem deveria
+  estar" e, no vago, "Reservas sugeridas" com o botão **Chamar no WhatsApp** (abre o wa.me pelo mesmo abrir-fora dos Exames; nada é
+  enviado). Reserva sem número mostra "Sem WhatsApp".
+- Conferido em 390/768/1024/1280/1440, claro e escuro, sem rolagem lateral, e a janela a 390 (`tests/mapa-loja-telas.mjs`).
+
 ## DES - Área / Setor: "Local" sai do nome; ícone da área invertido (30/11/2026, Rodrigo — VERSÃO VIGENTE)
 Decisão do Rodrigo. **Supera** os nomes "Local" e "Sublocal" e o título "DES - Área / Setor / Local" em todo o sistema (os textos mais antigos deste arquivo e do PROJECT_BRAIN que dizem Local / Sublocal leem-se Subsetor).
 - **Níveis:** Área › Setor › Subsetor › Subsetor (o 3º e o 4º nível se chamam Subsetor). Só muda o nome que aparece; os dados gravados (`cicluz-location-tree-v1`, ids, níveis) **não mudam**. Tela e cartão: **DES - Área / Setor**; janela de escolha e campos: **"Áreas e setores"**; busca "Buscar área, setor ou subsetor". Campos de estoque escolhidos na árvore: "Setor de estoque". Ficam com o nome "local" o que é outra coisa: "Local do patrimônio", "Local de venda", "Local de exposição".
