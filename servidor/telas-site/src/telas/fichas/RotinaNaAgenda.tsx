@@ -7,12 +7,16 @@ import {
 import { lerRotinaDoCargo, levarRotinaDoCargo } from "../../api/dp.ts";
 import type { Controle } from "./controle.ts";
 import { listaDa } from "./regras.ts";
-import { linhasDaRotina, resumoDepois, textoDaLinha } from "./rotina-agenda.ts";
+import { Selo } from "../../componentes/Basicos.tsx";
+import { site } from "../../site/globais.ts";
+import { linhasDaRotina, resumoDepois, resumoDoBloco, seloDaLinha, textoDaLinha } from "./rotina-agenda.ts";
 import type { Vinculo } from "./tipos.ts";
 
 // Bloco "Rotina do setor na Agenda" da ficha do cargo (DP 14.5, D5 de 10/12/2026). As atividades primárias vão para a Agenda como a
 // rotina de todo dia de quem tem o cargo em cada setor da ficha (servidor/api/src/dp/rotina-setor.service.ts). Nada vai sozinho:
-// quem edita pessoas leva, atualiza ou tira. Quem só vê pessoas vê a situação.
+// quem edita pessoas leva, atualiza ou tira. Quem só vê pessoas vê a situação. Desde 10/12/2026 (pedido do Marco: "mais rica"): a
+// linha de números, o selo de cada setor, as atividades que vão e o atalho para a lista "Rotina do setor" da Agenda. O progresso do
+// dia de cada pessoa não aparece aqui: a API da rotina do setor só devolve quantas pessoas recebem (anotado para o Marco).
 
 type Estado =
   | { tipo: "carregando" }
@@ -108,6 +112,7 @@ export function RotinaNaAgenda({ ctl, r }: { ctl: Controle; r: Vinculo }) {
         <Pronto
           dados={estado.dados}
           linhas={linhasDaRotina(unidades, ctl.nomeDoLugar, estado.dados.rotinas, atuais)}
+          atividades={atuais.map((a) => a.titulo)}
           aviso={
             !ativa
               ? "Ficha desativada: não dá para levar nem atualizar. A rotina que já está na Agenda continua até você tirar."
@@ -146,6 +151,8 @@ export function RotinaNaAgenda({ ctl, r }: { ctl: Controle; r: Vinculo }) {
 type PropsPronto = {
   dados: RotinaDoCargoResposta;
   linhas: ReturnType<typeof linhasDaRotina>;
+  /** As atividades primárias da ficha agora (o que vai para a Agenda). */
+  atividades: string[];
   aviso: string;
   podeLevar: boolean;
   enviando: "" | "levar" | "tirar";
@@ -163,14 +170,43 @@ function Pronto(p: PropsPronto) {
   const ocupado = p.enviando !== "";
   return (
     <>
-      {p.linhas.map((l) => (
-        <div key={l.localId + l.situacao} className="profiles-delivery profiles-sugestao">
-          <span>
-            {l.nome}
-            <small className="profiles-note">{" · " + textoDaLinha(l)}</small>
-          </span>
+      {p.linhas.length ? <p className="profiles-note rotina-resumo">{resumoDoBloco(p.linhas, p.atividades.length)}</p> : null}
+      {p.linhas.map((l) => {
+        const s = seloDaLinha(l);
+        return (
+          <div key={l.localId + l.situacao} className="profiles-delivery profiles-sugestao">
+            <span>
+              {l.nome}
+              <small className="profiles-note">{" · " + textoDaLinha(l)}</small>
+            </span>
+            <Selo estado={s.estado}>{s.texto}</Selo>
+          </div>
+        );
+      })}
+      {p.atividades.length ? (
+        <details className="rotina-atividades">
+          <summary>{"Ver as " + p.atividades.length + (p.atividades.length === 1 ? " atividade" : " atividades") + " da rotina"}</summary>
+          <ol>
+            {p.atividades.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      {naAgenda ? (
+        <div className="rotina-ir">
+          <p className="profiles-note">
+            Cada pessoa marca o que fez na sua cópia, na lista “Rotina do setor” da Agenda.
+          </p>
+          <button
+            className="btn secondary"
+            type="button"
+            onClick={() => site().CicluzAgenda?.abrir("lista-rotina-do-setor")}
+          >
+            Abrir a Agenda
+          </button>
         </div>
-      ))}
+      ) : null}
       {p.aviso ? <p className="profiles-note">{p.aviso}</p> : null}
       {!p.dados.podeEditar ? (
         <p className="profiles-note">Levar a rotina para a Agenda é de quem edita pessoas.</p>
