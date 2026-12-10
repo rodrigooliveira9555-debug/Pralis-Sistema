@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * "Ver ficha" da vaga (Ficha de Cargos, P-80): abre a ficha depois de buscar a vaga no servidor. Enquanto busca, o botão diz "Abrindo…" e
+ * "Ver ficha" da vaga (Ficha de Cargos, P-81): abre a ficha depois de buscar a vaga no servidor. Enquanto busca, o botão diz "Abrindo…" e
  * não aceita outro clique; não abrindo, o motivo aparece aqui mesmo (a pessoa fica na tela em que estava). Se a pessoa saiu da tela
  * enquanto buscava (botão escondido ou desmontado), não é levada para a ficha. Usado na ficha do colaborador e no Quadro de Lotação.
  */

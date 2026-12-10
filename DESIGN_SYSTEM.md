@@ -151,8 +151,8 @@ Lugar: o pedido original do Rodrigo é o "Quadro de Lotação e Escala" (PROJECT
   busca a vaga, diz **Abrindo…** e não aceita outro clique (`componentes/VerFicha.tsx`). A linha não vira `com-acoes`: só o botão abre, e
   o texto do horário e da contagem não é cortado.
 
-## DES - Ficha de Cargos: ficha do cargo ou da vaga (10/12/2026, P-80)
-Mesma tela e mesmas peças da ficha do cargo; nada de tela nova. Fonte: decisão do Marco e ESP §1/§2.5 (PROJECT_BRAIN/11, P-80).
+## DES - Ficha de Cargos: ficha do cargo ou da vaga (10/12/2026, P-81)
+Mesma tela e mesmas peças da ficha do cargo; nada de tela nova. Fonte: decisão do Marco e ESP §1/§2.5 (PROJECT_BRAIN/11, P-81).
 - **Seletor "Ficha de"** no alto do bloco da ficha (o `label` + `select` de `.profiles-controls`, como os filtros da tela): "Cargo
   inteiro" e cada vaga "Vaga: Área › Setor · horário", com "(ficha própria)" quando tem. Trocar não refaz a tela: o foco fica no seletor.
   O título do bloco passa a "Ficha da vaga".

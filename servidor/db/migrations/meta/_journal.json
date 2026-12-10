@@ -477,6 +477,13 @@
       "when": 1796927275933,
       "tag": "0068_dp_ponto_relogios",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796928965561,
+      "tag": "0069_dp_plano_cargos",
+      "breakpoints": true
     }
   ]
 }

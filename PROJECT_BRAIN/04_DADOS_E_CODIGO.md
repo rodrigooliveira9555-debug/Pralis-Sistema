@@ -1003,6 +1003,35 @@ o SQL"). Migration **0061** (`dp_treinamentos`,
   `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
   `tests/capacitacao-telas.mjs`.
 
+## Plano de Cargos: carreiras, faixa de referência e quem pode subir (10/12/2026, DP item 3.8)
+Pedido do item 3.8 (CONV L275): plano de cargos com faixas salariais e progressão. **Opção A aprovada pelo Marco em 10/12** ("Aprovo a
+opção A"), com as recomendações do plano para as perguntas 2 a 13 (P-80 em `11_DECISOES_PENDENTES.md`). Migration **0069** (era 0068; renumerada porque a 0068 do ponto entrou antes, mesmo SQL)
+(`dp_carreiras`, `dp_carreira_degraus`); rollback em `servidor/db/rollback/0069_dp_plano_cargos.sql` (apaga as carreiras: exportar antes).
+- **Salário continua do CARGO.** Cada degrau é um cargo do cadastro (id estável do posto: UUID ou `ref:N`). O salário de cada degrau é o
+  do cargo na Atualização Salários (`listarSalariosVigentes`), só para leitura, em **centavos inteiros** (`centavosDoBanco`). O plano
+  **nunca grava salário** nem muda posto.
+- **Carreira:** nome (2–80, único entre as ativas, sem caixa), observação (até 500), de 1 a 10 degraus em ordem (o 1º é a entrada, sem
+  regra). Um cargo fica em **uma carreira ativa só** (conferido no servidor dentro da trava `pg_advisory_xact_lock` da empresa; o índice é
+  simples porque a carreira desativada guarda os degraus como histórico). Não se apaga: desativa. Trava de versão; auditoria
+  `dp_carreiras` (criou/alterou/desativou/reativou, com os degraus antes e depois).
+- **Faixa (opcional):** mínimo e máximo em centavos. Só **avisa** quando o salário do cargo sai dela ("abaixo"/"acima"); não bloqueia e
+  não acompanha o dissídio (quem ajusta é o DP, na mão).
+- **Regra para chegar ao degrau (opcional, do 2º em diante):** meses mínimos no degrau anterior (contados pelo posto: postos seguidos do
+  mesmo cargo somam; vence no mesmo dia do mês ou no último dia do mês), treinamentos exigidos da Capacitação e nota mínima (a **maior**
+  nota da pessoa em cada treinamento exigido). Degrau sem regra mostra "ainda não tem regra para subir". Avaliação fica de fora.
+- **Quem pode subir:** cada pessoa ativa num posto aberto cujo cargo é um degrau (que não é o último) de carreira ativa, com o que falta.
+  É **só sugestão**. Se o setor da pessoa não tem posto do próximo cargo, ou não tem vaga livre, **só avisa**. Para subir, quem edita
+  pessoas abre o Cadastro Simples (`CicluzSimpleForm.edit`) e troca o posto, o caminho de sempre; a tela lembra de avisar a ConPlus. Não
+  exige exame de mudança de função.
+- **API:** `GET /api/dp/plano-cargos` (carreiras com salário, faixa e pessoas por degrau; cargos; treinamentos; quem pode subir;
+  `podeTrocarPosto`; `hoje`), `POST /api/dp/plano-cargos`, `PUT /api/dp/plano-cargos/:id` (com `versao`; desativar = `ativo: false`).
+  Vê e grava quem vê salário: administrador ou `cargos_salarios_editar` (a mesma regra do documento `cicluz-salarios-vigencias-v1`).
+  Códigos: `PLANO_CARGOS_INVALIDO`, `PLANO_CARGOS_REPETIDO`, `PLANO_CARGOS_VERSAO`, `PLANO_CARGOS_NAO_ENCONTRADA`, `PLANO_CARGOS_SEM_ACESSO`.
+- **Fora (fica para depois):** convenção coletiva e piso (item 3.6), salário por pessoa dentro da faixa (opção B), avaliação como regra.
+- Código: `servidor/api/src/dp/plano-cargos.*.ts`, `servidor/shared/src/dp/plano-cargos.ts` (+ `-regras.ts`, sem zod, usado pela tela),
+  `servidor/db/src/schema/dp-plano-cargos.ts`, `servidor/telas-site/src/telas/plano-cargos/`. Testes: `servidor/tests/unidade/dp-plano-cargos.test.ts`,
+  `servidor/telas-site/src/telas/plano-cargos/regras.test.ts` e `servidor/tests/integracao/dp-plano-cargos.test.ts` (CI).
+
 ## Mapa da Loja PROVISÓRIO: presença simulada, vagos hoje e reservas (10/12/2026, DP bloco 11)
 Pedido do Marco (10/12/2026): "um mapa provisório, simulando todas as partes da padaria + caixa etc. Depois jogamos o real." O ponto do
 bloco 10 espera o REP-P e o relógio iDFace (ainda não comprados), então **só a presença é simulada**. Sem migration e sem tabela nova.
@@ -1124,7 +1153,7 @@ refeita). Rollback em `servidor/db/rollback/0059_dp_setor_etapas.sql` (apaga as 
   `servidor/tests/unidade/dp-setor-etapas.test.ts`, `servidor/tests/integracao/dp-setor-etapas.test.ts` (CI) e `tests/setor-etapas-telas.mjs`.
 
 ## Ficha de Cargos: ficha do cargo OU da vaga (10/12/2026, entrega A, sem migration)
-Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/12/2026: P-80). ESP §1 ("a ficha é da vaga") e §2.5
+Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/12/2026: P-81). ESP §1 ("a ficha é da vaga") e §2.5
 ("a ficha pode ser replicada em vários pontos").
 - **Vaga = posto** (`pt-…`) de DES - Área / Setor / Local (`postos`, 0033): cargo + lugar + horário + contratação/pagamento + vagas.
 - **Onde:** DES - Ficha de Cargos › cargo › bloco da ficha: seletor **"Ficha de"** (Cargo inteiro | Vaga: Área › Setor · horário), com
