@@ -948,7 +948,7 @@ manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajus
   pendências do dia só mostra o que falta, sem prazo nem cobrança.
 - **Também em aberto (revisão de 10/12):** (a) **batida a mais** (ex.: 06:00 e 06:01): hoje o dia só deixa de ser ambíguo com as quatro
   posições ajustadas; falta decidir se existe "descartar batida" ou se ajustar a posição de onde ela saiu basta (Marco/Rodrigo);
-  (b) recusar o AFD cujo **CNPJ do cabeçalho** não é o da empresa, ou com aviso de CRC/hash (hoje só avisa); (c) guardar as linhas
+  (b) conferir o **CNPJ do cabeçalho** com o da empresa (hoje não confere: falta a fonte do CNPJ) e recusar o AFD com aviso de CRC/hash (hoje só avisa); (c) guardar as linhas
   "divergentes" (mesmo NSR, conteúdo diferente) numa quarentena (pede migration); (d) impedir que o **aprovador ajuste o próprio
   ponto** (Rodrigo).
 - **Garantias da entrega:** relógio e exemplo não se misturam no mesmo dia (importar relógio em dia de exemplo é recusado, e o exemplo
