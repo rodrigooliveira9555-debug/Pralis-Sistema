@@ -8,6 +8,14 @@ import {
   type ReservaDoMapa,
 } from "@cicluz/shared/dp/mapa-loja.ts";
 import { Janela } from "../../componentes/Janela.tsx";
+import { site } from "../../site/globais.ts";
+
+// O mesmo "abrir fora" dos Exames (CicluzUniformUI.openExternal): aba nova com o WhatsApp, a mensagem pronta e nada enviado.
+const abrirFora = (url: string) => {
+  const U = site().CicluzUniformUI;
+  if (U) U.openExternal(url);
+  else window.open(url, "_blank", "noopener");
+};
 
 // Janela do posto no DES - Mapa da Loja (DP bloco 11, PROVISÓRIO): quem deveria estar hoje e como está cada um; no posto vago, o
 // banco de reservas sugerido (ESP §6.3), primeiro quem prefere o turno do posto. Nada é enviado nem registrado: o link wa.me abre o
@@ -73,9 +81,9 @@ export function JanelaPosto({
                       </small>
                     </span>
                     {link ? (
-                      <a className="btn ghost" href={link} target="_blank" rel="noopener noreferrer">
+                      <button className="btn ghost" type="button" onClick={() => abrirFora(link)}>
                         Chamar no WhatsApp
-                      </a>
+                      </button>
                     ) : (
                       <span className="account-list-state">Sem WhatsApp</span>
                     )}
