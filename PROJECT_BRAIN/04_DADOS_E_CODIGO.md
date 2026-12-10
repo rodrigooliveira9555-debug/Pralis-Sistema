@@ -977,6 +977,15 @@ Só a estrutura: **nada bloqueia**.
   `servidor/telas-site/src/telas/pgr/regras.test.ts` e `tests/pgr-telas.mjs`.
 - **Fora (para depois):** 13.1 PCMSO completo; 13.3 anexar o PGR em arquivo com versão e a FDS em arquivo (esperam o R2); bloquear a
   compra; 13.7 APIs da Anvisa e das NRs; 13.8 insalubridade (contador); as decisões com validade da CONV L1142.
+- **Tela mais profissional (10/12/2026, pedido do Marco: "deixa ela mais profissional, fácil de usar, de entender, mostra como
+  funciona tudo"), sem migration:** passo a passo no topo (aberto enquanto não há risco), resumo em números (cargos com e sem
+  risco, riscos por nível, componentes restritos, produtos com aviso na compra), estados vazios com explicação, exemplo e botão de
+  começar, riscos agrupados por cargo e por tipo com busca (sem acento) e filtros de cargo e tipo, e os componentes com os produtos
+  de limpeza onde aparecem (abrem a ficha do produto na etapa Produção) e o aviso da compra como o pedido mostra. `GET /api/dp/pgr`
+  passou a devolver `usos` (componente → produto, com o nome do produto: quem vê o PGR vê o nome dos produtos de limpeza; o resto
+  do produto continua com a permissão de Compras). Regras de tela em `servidor/telas-site/src/telas/pgr/regras.ts`
+  (`gruposDosRiscos`, `resumoDoPgr`, `linhasDosComponentes`). A seção das listas (`componentes/SecaoLista.tsx`) passou a ser uma
+  só para o Quadro de Lotação, o Mapa da Loja e o PGR.
 
 ## Capacitação: treinamentos com vídeo e quiz (09/12/2026, DP bloco 15.1)
 Pedido do bloco 15.1: o cartão vazio "DES - Capacitação / Desenvolvimento" vira o cadastro dos treinamentos (link do vídeo + quiz de

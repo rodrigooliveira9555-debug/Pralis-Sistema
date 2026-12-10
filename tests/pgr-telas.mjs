@@ -9,7 +9,7 @@ import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 const ARVORE = { tree: [{ id: 'o1', name: 'Operação de Loja', color: '#2563eb', children: [{ id: 'o2', name: 'Caixa', children: [] }] }], history: [] };
 let modo = 'edita'; // 'edita' | 've' | 'sem'
 let n = 0;
-const estado = { cargos: [], epis: [{ id: 'uni-60', nome: 'LUVA NITRÍLICA' }], componentes: [], riscos: [] };
+const estado = { cargos: [], epis: [{ id: 'uni-60', nome: 'LUVA NITRÍLICA' }], componentes: [], riscos: [], usos: [] };
 const pedidos = [];
 
 function atender(metodo, caminho, corpo) {
@@ -18,7 +18,10 @@ function atender(metodo, caminho, corpo) {
   if (metodo === 'GET') return pgr();
   if (modo !== 'edita') return [403, { title: 'Sem permissão', status: 403, code: 'DP_PGR_SEM_ACESSO' }];
   if (metodo === 'POST' && caminho === '/api/dp/pgr/componentes') {
-    estado.componentes.push({ id: 'c' + ++n, nome: corpo.nome, cas: corpo.cas || null, restrito: !!corpo.restrito, motivo: corpo.motivo || '', ativo: corpo.ativo !== false, versao: 1 });
+    const id = 'c' + ++n;
+    estado.componentes.push({ id, nome: corpo.nome, cas: corpo.cas || null, restrito: !!corpo.restrito, motivo: corpo.motivo || '', ativo: corpo.ativo !== false, versao: 1 });
+    // O produto de limpeza que já tem o componente na composição (MER - Produtos).
+    estado.usos.push({ componenteId: id, produtoId: 'p1', produto: 'Limpador X' });
     return pgr();
   }
   if (metodo === 'POST' && caminho === '/api/dp/pgr/riscos') {
@@ -78,10 +81,26 @@ try {
   await s.getByText('DES - PGR / Riscos', { exact: true }).first().click();
   await s.getByRole('heading', { name: 'Riscos por cargo' }).waitFor();
   ok(true, 'o cartão "DES - PGR / Riscos" abre a tela');
-  ok(/Nenhum componente cadastrado/.test(await s.locator('body').innerText()), 'sem componentes: diz isso');
+  const tela = s.locator('#pgr-riscos');
+  if (process.env.PRINTS_PGR) await tela.screenshot({ path: process.env.PRINTS_PGR + '/pgr-vazio-1280.png' });
+  const texto0 = await tela.innerText();
+  ok(/1\. Cadastre os componentes químicos/.test(texto0) && /4\. A compra avisa/.test(texto0), 'vazio: o passo a passo vem aberto (' + texto0.slice(0, 80).replace(/\n/g, ' | ') + ')');
+  ok(/Nenhum risco cadastrado ainda/.test(texto0) && /Exemplo: Forneiro/.test(texto0), 'vazio dos riscos: explica e dá o exemplo');
+  ok(/Nenhum componente cadastrado ainda/.test(texto0) && /Hipoclorito de sódio/.test(texto0), 'vazio dos componentes: explica e dá o exemplo');
+  ok(/Limpador multiuso \(exemplo\) contém componente restrito no PGR/.test(texto0), 'mostra como o aviso da compra aparece (exemplo)');
+  ok((await s.getByRole('button', { name: 'Novo risco' }).count()) === 0, 'vazio: só o botão de começar (sem "Novo risco" repetido)');
 
-  // Componente restrito.
-  await s.getByRole('button', { name: 'Novo componente' }).click();
+  // Teclado: o passo a passo fecha e abre pelo botão (aria-expanded).
+  const alternar = tela.getByRole('button', { name: 'Esconder o passo a passo' });
+  ok((await alternar.getAttribute('aria-expanded')) === 'true', 'o botão do passo a passo diz que está aberto');
+  await alternar.focus();
+  await s.keyboard.press('Enter');
+  ok((await tela.getByRole('button', { name: 'Ver o passo a passo' }).getAttribute('aria-expanded')) === 'false' && !(await tela.getByText('4. A compra avisa').isVisible()), 'Enter fecha o passo a passo');
+  await s.keyboard.press('Enter');
+  ok(await tela.getByText('4. A compra avisa').isVisible(), 'Enter abre de novo');
+
+  // Componente restrito, pelo botão do estado vazio.
+  await s.getByRole('button', { name: 'Cadastrar o primeiro componente' }).click();
   let dlg = s.locator('dialog[open]').last();
   await dlg.getByLabel('Componente', { exact: true }).fill('Amônia');
   await dlg.getByLabel('Nº CAS', { exact: true }).fill('7664-41-7');
@@ -92,9 +111,16 @@ try {
   const pc = pedidos.at(-1);
   ok(pc.metodo === 'POST' && pc.corpo.restrito === true && pc.corpo.cas === '7664-41-7' && /tóxico/.test(pc.corpo.motivo), 'POST do componente restrito: ' + JSON.stringify(pc.corpo));
   ok((await s.getByText('Restrito', { exact: true }).count()) >= 1, 'a situação mostra "Restrito"');
+  const texto1 = await tela.innerText();
+  ok(/Limpador X/.test(texto1) && /A compra avisa\./.test(texto1), 'o componente mostra o produto onde aparece e que a compra avisa');
+  ok(/Limpador X contém componente restrito no PGR: Amônia \(Gás tóxico; a empresa não usa\)\./.test(texto1), 'o aviso de exemplo vira o aviso real');
+  ok(/Produtos com aviso na compra[\s\S]{0,90}\n1\b/.test(texto1) && /Componentes restritos[\s\S]{0,60}1/.test(texto1), 'resumo: 1 restrito e 1 produto com aviso');
+  await s.evaluate(() => { window.__abertos = []; window.CicluzComprasUI.abrirTelaNova = (c) => window.__abertos.push(c); });
+  await tela.getByRole('button', { name: 'Abrir a ficha do produto Limpador X' }).click();
+  ok((await s.evaluate(() => window.__abertos.at(-1))) === '/novo/produtos/p1?etapa=1', 'o produto abre a ficha na etapa de Produção (saneante)');
 
-  // Risco químico com o componente e o EPI.
-  await s.getByRole('button', { name: 'Novo risco' }).click();
+  // Risco químico com o componente e o EPI, pelo botão do estado vazio.
+  await s.getByRole('button', { name: 'Cadastrar o primeiro risco' }).click();
   dlg = s.locator('dialog[open]').last();
   await dlg.getByLabel('Cargo', { exact: true }).selectOption(caixa.id);
   await dlg.getByLabel('Tipo de risco', { exact: true }).selectOption('quimico');
@@ -108,14 +134,53 @@ try {
   const pr = pedidos.at(-1);
   ok(pr.metodo === 'POST' && pr.corpo.cargoChave === caixa.id && pr.corpo.componenteId === 'c1' && JSON.stringify(pr.corpo.epiPecas) === '["uni-60"]', 'POST do risco: ' + JSON.stringify(pr.corpo));
   const tabela = await s.locator('body').innerText();
-  ok(/Químico/.test(tabela) && /Alto/.test(tabela) && /LUVA NITRÍLICA/.test(tabela), 'a tabela mostra tipo, nível e EPI');
+  ok(/Alto/.test(tabela) && /LUVA NITRÍLICA/.test(tabela), 'a tabela mostra nível e EPI');
+  ok(await tela.getByRole('heading', { name: caixa.j.nome, exact: true }).isVisible(), 'um quadro por cargo, com o nome do cargo no título');
+  ok(await tela.getByRole('rowheader', { name: 'Químico · 1 risco' }).isVisible(), 'dentro do cargo, o grupo do tipo de risco (cabeçalho de linhas)');
+  ok(await tela.getByRole('region', { name: 'Riscos de ' + caixa.j.nome }).isVisible(), 'a tabela do cargo tem nome para o leitor de tela');
+  ok(await tela.getByText('4. A compra avisa').isVisible(), 'com risco, o passo a passo fica como a pessoa deixou (aberto)');
 
-  // 1280 e 390px sem rolagem para o lado.
+  // Busca e filtros (sem acento, por tipo) e o "Limpar os filtros".
+  // O site recolhe a busca no botão redondo (layout-review.js), como nas outras telas: abre e digita.
+  await tela.getByRole('button', { name: 'Abrir busca: Buscar risco' }).click();
+  const buscar = tela.getByRole('searchbox', { name: 'Buscar risco' });
+  await buscar.fill('vapores');
+  await tela.getByText(/Mostrando 1 risco de 1 cargo\./).waitFor();
+  await buscar.fill('metas');
+  await tela.getByText('Nenhum risco com estes filtros.').waitFor();
+  await tela.getByRole('button', { name: 'Limpar os filtros' }).click();
+  ok(await tela.getByRole('cell', { name: /^Vapores de Limpeza/ }).isVisible() && (await buscar.inputValue()) === '', 'busca sem resultado avisa e "Limpar os filtros" volta tudo');
+  ok(await s.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Cargo'), 'depois de limpar, o foco fica no filtro de cargo (não se perde)');
+  await tela.getByLabel('Tipo de risco', { exact: true }).selectOption('psicossocial');
+  await tela.getByText('Nenhum risco com estes filtros.').waitFor();
+  await tela.getByLabel('Tipo de risco', { exact: true }).selectOption('');
+  ok(await tela.getByRole('cell', { name: /^Vapores de Limpeza/ }).isVisible(), 'filtro por tipo funciona');
+  ok((await tela.getByRole('option', { name: /\(sem risco\)/ }).count()) >= 1, 'o filtro de cargo marca os cargos sem risco');
+
+  // 390/768/1024/1440, claro e escuro, sem rolagem para o lado (prints em D:\DevCaches\tmp\prints-pgr para conferir a olho).
   const sobra = () => s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  ok((await sobra()) <= 0, '1280px sem rolagem para o lado');
-  await s.setViewportSize({ width: 390, height: 900 });
+  const pasta = process.env.PRINTS_PGR;
+  for (const escuro of [false, true]) {
+    await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    for (const largura of [390, 768, 1024, 1440]) {
+      await s.setViewportSize({ width: largura, height: 900 });
+      await s.waitForTimeout(80);
+      ok((await sobra()) <= 0, `${largura}px, ${escuro ? 'escuro' : 'claro'}, sem rolagem para o lado (${await sobra()})`);
+      if (pasta) await tela.screenshot({ path: `${pasta}/pgr-${largura}-${escuro ? 'escuro' : 'claro'}.png` });
+    }
+  }
+  const medirContraste = () => s.evaluate(() => {
+    const lum = (c) => { const escala = c.startsWith('color(') ? 1 : 255; const [r, g, b] = c.match(/\d*\.?\d+/g).slice(0, 3).map(Number).map((v) => { v /= escala; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const razao = (el) => { const s = getComputedStyle(el); const a = lum(s.color); const b = lum(s.backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    return [...document.querySelectorAll('#pgr-riscos .pill')].map((p) => [p.textContent, Math.round(razao(p) * 10) / 10]);
+  });
+  for (const escuro of [true, false]) {
+    await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
+    const contraste = await medirContraste();
+    ok(contraste.length > 0 && contraste.every(([, r]) => r >= 4.5), `selos com contraste de pelo menos 4,5:1 no tema ${escuro ? 'escuro' : 'claro'}: ${JSON.stringify(contraste)}`);
+  }
   await s.evaluate(() => document.body.classList.add('dark-theme'));
-  ok((await sobra()) <= 0, `390px, tema escuro, sem rolagem para o lado (${await sobra()})`);
+  await s.setViewportSize({ width: 390, height: 900 });
   await s.getByRole('button', { name: 'Novo risco' }).click();
   const sobraJanela = await s.evaluate(() => { const d = [...document.querySelectorAll('dialog[open]')].at(-1); return d.scrollWidth - d.clientWidth; });
   ok(sobraJanela <= 0, `390px: a janela do risco sem rolagem para o lado (${sobraJanela})`);

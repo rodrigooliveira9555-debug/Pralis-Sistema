@@ -1,147 +1,141 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import type { Componente, PgrResposta } from "@cicluz/shared/dp/pgr.ts";
+import { textoDoAlerta, type PgrResposta } from "@cicluz/shared/dp/pgr.ts";
 import { BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
-import { Janela } from "../../componentes/Janela.tsx";
+import { SecaoLista } from "../../componentes/SecaoLista.tsx";
+import { abrirProduto } from "./ComoFunciona.tsx";
 import type { ControlePgr } from "./controle.ts";
 import * as R from "./regras.ts";
 
-// Componentes químicos do PGR (PLT §4.9.4): o cadastro de onde sai a composição dos produtos de limpeza (MER - Produtos). "Restrito" =
-// a lista restrita do PGR, sempre com o motivo; a compra de produto com componente restrito só AVISA (o bloqueio é decisão aberta).
-// Excluir = desativar (o produto que já tem o componente continua com ele; o desativado não entra em produto novo nem avisa).
+// Componentes químicos do PGR (PLT §4.9.4): o cadastro de onde sai a composição dos produtos de limpeza (MER - Produtos). Cada linha
+// mostra a situação (restrito com o motivo, permitido ou inativo) e os produtos onde o componente aparece, que abrem a ficha do produto.
+// O aviso da compra aparece aqui como aparece no pedido (pedido do Marco, 10/12/2026: "mostra como funciona tudo"). A janela de
+// cadastro fica em JanelaComponente.tsx.
 
-export function Componentes({ ctl, d }: { ctl: ControlePgr; d: PgrResposta }) {
-  const lista = [...d.componentes].sort(
-    (a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, "pt-BR"),
-  );
+/** O aviso como a compra mostra (dist/compras/restritos-pgr.js, mesmo texto e mesma caixa âmbar): o primeiro produto real que avisa
+ * ou, sem nenhum, um exemplo. */
+function ExemploDoAviso({ d }: { d: PgrResposta }) {
+  const real = R.linhasDosComponentes(d, "restritos").find((l) => l.produtos.length);
+  const texto = real
+    ? textoDoAlerta(real.produtos[0]!.nome, {
+        componentes: [{ nome: real.componente.nome, motivo: real.componente.motivo }],
+      })
+    : textoDoAlerta("Limpador multiuso (exemplo)", { componentes: [{ nome: "Amônia", motivo: "NR-15, anexo 11" }] });
   return (
-    <section className="uniforms-history pgr-componentes">
-      <h3 className="uniforms-heading">Componentes químicos</h3>
-      <p className="profiles-note">
-        Os componentes que aparecem na composição dos produtos de limpeza. Marque como restrito o que o PGR diz que a
-        empresa não usa: o MER - Pedido de Compra avisa quando um produto tem componente restrito. O aviso não bloqueia
-        a compra.
-      </p>
-      {d.podeEditar ? (
-        <div className="actions">
-          <button
-            className="btn"
-            type="button"
-            onClick={() => ctl.mudar({ janela: { tipo: "componente", componente: null } })}
-          >
-            Novo componente
-          </button>
-        </div>
-      ) : null}
-      <div className="uniforms-table-wrap">
-        {lista.length ? (
-          <Tabela
-            cabecalho={["Componente", "Nº CAS", "Situação", "Motivo da restrição", ...(d.podeEditar ? ["Ações"] : [])]}
-          >
-            {lista.map((c) => {
-              const s = R.situacaoDoComponente(c);
-              return (
-                <tr key={c.id}>
-                  <td>{c.nome}</td>
-                  <td>{c.cas || "—"}</td>
-                  <td>
-                    <span className={"pill " + s.pill}>{s.texto}</span>
-                  </td>
-                  <td>{c.restrito ? c.motivo : "—"}</td>
-                  {d.podeEditar ? (
-                    <td className="uniforms-row-actions">
-                      <BotaoIcone
-                        rotulo={"Editar " + c.nome}
-                        icone="editar"
-                        destaque
-                        onClick={() => ctl.mudar({ janela: { tipo: "componente", componente: c } })}
-                      />
-                    </td>
-                  ) : null}
-                </tr>
-              );
-            })}
-          </Tabela>
-        ) : (
-          <p className="profiles-empty">Nenhum componente cadastrado.</p>
-        )}
+    <figure className="pgr-aviso">
+      <figcaption className="profiles-note">
+        {real ? "Assim o pedido de compra avisa hoje:" : "Assim o pedido de compra avisa (exemplo):"}
+      </figcaption>
+      <div className="compras-alerta compras-alerta-pgr">
+        <p className="compras-alerta-texto">{texto}</p>
+        <p className="profiles-note">O pedido não é bloqueado. Confira a FDS e o EPI antes de comprar.</p>
       </div>
-    </section>
+    </figure>
   );
 }
 
-/** Janela do componente: nome, nº CAS, restrito (com o motivo) e ativo. */
-export function JanelaComponente({ ctl, componente }: { ctl: ControlePgr; componente: Componente | null }) {
-  const [restrito, setRestrito] = useState(componente?.restrito ?? false);
-  const [ativo, setAtivo] = useState(componente?.ativo ?? true);
-  const nome = useRef<HTMLInputElement>(null);
-  const cas = useRef<HTMLInputElement>(null);
-  const motivo = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    if (nome.current) nome.current.value = componente?.nome ?? "";
-    if (cas.current) cas.current.value = componente?.cas ?? "";
-    const t = motivo.current!;
-    t.value = componente?.motivo ?? "";
-    const parar = (ev: Event) => ev.stopPropagation();
-    t.addEventListener("focusout", parar);
-    return () => t.removeEventListener("focusout", parar);
-  }, [componente]);
-  const salvar = () => {
-    const m = motivo.current?.value.trim() ?? "";
-    if (restrito && m.length < 3) return "Componente restrito pede o motivo.";
-    return ctl.gravarComponente(componente?.id ?? null, {
-      nome: nome.current?.value ?? "",
-      cas: cas.current?.value ?? "",
-      restrito,
-      motivo: restrito ? m : "",
-      ativo,
-      versao: componente?.versao ?? null,
-    });
-  };
+export function Componentes({ ctl, d, mostrar }: { ctl: ControlePgr; d: PgrResposta; mostrar: R.FiltroComponentes }) {
+  const linhas = R.linhasDosComponentes(d, mostrar);
+  const novo = () => ctl.mudar({ janela: { tipo: "componente", componente: null } });
   return (
-    <Janela
-      titulo={componente ? "Editar componente" : "Novo componente"}
-      salvar={salvar}
-      aoFechar={() => ctl.mudar({ janela: null })}
+    <SecaoLista
+      titulo="Componentes químicos"
+      corpo="livre"
+      contagem={{ total: d.componentes.length, um: "componente", varios: "componentes" }}
     >
-      <label>
-        Componente *
-        <input ref={nome} aria-label="Componente" type="text" maxLength={120} placeholder="Ex.: Hipoclorito de sódio" />
-      </label>
-      <label>
-        Nº CAS
-        <input
-          ref={cas}
-          aria-label="Nº CAS"
-          type="text"
-          inputMode="numeric"
-          maxLength={20}
-          placeholder="Ex.: 7681-52-9"
-        />
-      </label>
-      <label className="exam-comp-item">
-        <input
-          type="checkbox"
-          aria-label="Restrito no PGR"
-          checked={restrito}
-          onChange={(e) => setRestrito(e.currentTarget.checked)}
-        />
-        <span>Restrito no PGR (a empresa não usa)</span>
-      </label>
-      <label hidden={!restrito}>
-        Motivo da restrição *
-        <textarea
-          ref={motivo}
-          aria-label="Motivo da restrição"
-          rows={2}
-          maxLength={500}
-          placeholder="Ex.: NR-15, anexo 11"
-        />
-      </label>
-      <label className="exam-comp-item" hidden={!componente}>
-        <input type="checkbox" aria-label="Ativo" checked={ativo} onChange={(e) => setAtivo(e.currentTarget.checked)} />
-        <span>Ativo (desmarque para desativar; o histórico fica)</span>
-      </label>
-    </Janela>
+      <p className="profiles-note">
+        As substâncias da composição dos produtos de limpeza (estão na FDS de cada produto).
+      </p>
+      <ExemploDoAviso d={d} />
+      {d.componentes.length ? (
+        <>
+          <div className="form-fields uniforms-selector pgr-filtros">
+            <label>
+              Mostrar
+              <select
+                aria-label="Mostrar componentes"
+                value={mostrar}
+                onChange={(ev) => ctl.mudar({ mostrar: ev.currentTarget.value as R.FiltroComponentes })}
+              >
+                {R.FILTROS_DE_COMPONENTE.map(([v, t]) => (
+                  <option key={v} value={v}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {d.podeEditar ? (
+            <div className="actions">
+              <button className="btn" type="button" onClick={novo}>
+                Novo componente
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {!d.componentes.length ? (
+        <div className="compras-vazio pgr-vazio">
+          <b>Nenhum componente cadastrado ainda.</b>
+          <p>
+            Cadastre as substâncias que aparecem na FDS dos produtos de limpeza. Exemplo: Hipoclorito de sódio, nº CAS
+            7681-52-9, permitido. Exemplo de restrito: Amônia, motivo &quot;NR-15, anexo 11&quot;.
+          </p>
+          {d.podeEditar ? (
+            <button className="btn" type="button" onClick={novo}>
+              Cadastrar o primeiro componente
+            </button>
+          ) : (
+            <p>Quem edita colaboradores cadastra os componentes.</p>
+          )}
+        </div>
+      ) : linhas.length ? (
+        <Tabela
+          cabecalho={["Componente", "Nº CAS", "Situação", "Produtos de limpeza", ...(d.podeEditar ? ["Ações"] : [])]}
+        >
+          {linhas.map(({ componente: c, situacao: s, produtos }) => (
+            <tr key={c.id}>
+              <td>{c.nome}</td>
+              <td>{c.cas || "—"}</td>
+              <td>
+                <span className={"pill " + s.pill}>{s.texto}</span>
+                {c.restrito && c.motivo ? <small className="uniforms-ref-note">{c.motivo}</small> : null}
+              </td>
+              <td>
+                {produtos.length ? (
+                  <span className="pgr-produtos">
+                    {produtos.map((p) => (
+                      <button
+                        key={p.id}
+                        className="pgr-produto"
+                        type="button"
+                        aria-label={"Abrir a ficha do produto " + p.nome}
+                        onClick={() => abrirProduto(p.id)}
+                      >
+                        {p.nome}
+                      </button>
+                    ))}
+                    {c.ativo && c.restrito ? <small className="compras-alerta-texto">A compra avisa.</small> : null}
+                  </span>
+                ) : (
+                  "Nenhum produto"
+                )}
+              </td>
+              {d.podeEditar ? (
+                <td className="uniforms-row-actions">
+                  <BotaoIcone
+                    rotulo={"Editar " + c.nome}
+                    icone="editar"
+                    destaque
+                    onClick={() => ctl.mudar({ janela: { tipo: "componente", componente: c } })}
+                  />
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </Tabela>
+      ) : (
+        <p className="profiles-empty">Nenhum componente nesta situação.</p>
+      )}
+    </SecaoLista>
   );
 }

@@ -86,7 +86,10 @@ export type PgrResposta = {
   epis: { id: string; nome: string }[];
   componentes: Componente[];
   riscos: Risco[];
+  // Em que produtos de limpeza (MER - Produtos) cada componente aparece: o cadastro do PGR mostra e conta os produtos com alerta.
+  usos: UsoDoComponente[];
 };
+export type UsoDoComponente = { componenteId: string; produtoId: string; produto: string };
 
 // Peças de categoria EPI do cadastro DES - Tipos de Uniforme (documento cicluz-uniformes-tipos-v1: [{ id, name, category }]), por nome.
 // Sem o documento ou ilegível, nenhuma: o catálogo base de peças não tem EPI.
