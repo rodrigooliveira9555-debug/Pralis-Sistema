@@ -1,7 +1,9 @@
 import { Fragment, memo, useLayoutEffect, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useLoja } from "../../site/loja.ts";
+import type { VagasDoCargo } from "@cicluz/shared/dp/lotacao.ts";
 import type { ControleCargos } from "./controle.ts";
+import { FaixasPorCategoria, PassoAPasso, Resumo } from "./Painel.tsx";
 import * as R from "./regras.ts";
 import { janela, type CargoDaLista, type PecasDosCargos } from "./site.ts";
 
@@ -16,6 +18,7 @@ const COLUNAS = [
   { chave: "cbo", rotulo: "CBO", ocultavel: true },
   { chave: "setor", rotulo: "Setor", ocultavel: true },
   { chave: "salario", rotulo: "Salário", ocultavel: true },
+  { chave: "vagas", rotulo: "Pessoas", ocultavel: true },
   { chave: "estado", rotulo: "Ano" },
 ];
 
@@ -72,8 +75,22 @@ function Cabecalho({ total, ponta }: { total: number; ponta: RefObject<HTMLSpanE
 }
 
 // memo: abrir e avançar a confirmação redesenham a tela, mas as linhas (e o setor de cada uma) só mudam a cada geração.
-const Linha = memo(function Linha({ ctl, p, c }: { ctl: ControleCargos; p: PecasDosCargos; c: CargoDaLista }) {
+const Linha = memo(function Linha({
+  ctl,
+  p,
+  c,
+  v,
+  lendo,
+}: {
+  ctl: ControleCargos;
+  p: PecasDosCargos;
+  c: CargoDaLista;
+  /** Vagas e pessoas do cargo (undefined: sem posto ou ainda lendo). */
+  v: VagasDoCargo | undefined;
+  lendo: boolean;
+}) {
   const { j, key, inativo } = c;
+  const vagas = R.textoDasVagas(v);
   const nome = p.formatar(j.nomeReduzido || j.nome);
   const linha = useRef<HTMLDivElement>(null);
   const acoes = useRef<HTMLElement | null>(null);
@@ -149,6 +166,12 @@ const Linha = memo(function Linha({ ctl, p, c }: { ctl: ControleCargos; p: Pecas
       <span className="compras-celula c-cbo">{j.cbo || "a conferir"}</span>
       <span className="compras-celula c-setor">{setor || "—"}</span>
       <span className="compras-celula c-salario">{j.valor ? "R$ " + j.valor : ""}</span>
+      <span
+        className={"compras-celula c-vagas" + (vagas.alerta && !inativo ? " compras-alerta-texto" : "")}
+        title={lendo ? undefined : vagas.dica + (v?.pessoas.length ? ": " + v.pessoas.join(", ") : "")}
+      >
+        {lendo || inativo ? "" : vagas.texto}
+      </span>
       <span className="account-list-state">{R.estadoDaLinha(c)}</span>
     </div>
   );
@@ -184,7 +207,14 @@ function Lista({
       ) : (
         <Fragment key={e.geracao}>
           {e.linhas.map((c) => (
-            <Linha key={c.key + (c.inativo ? ":inativo" : "")} ctl={ctl} p={p} c={c} />
+            <Linha
+              key={c.key + (c.inativo ? ":inativo" : "")}
+              ctl={ctl}
+              p={p}
+              c={c}
+              v={e.vagas.tipo === "pronto" ? e.vagas.porCargo.get(c.key) : undefined}
+              lendo={e.vagas.tipo !== "pronto"}
+            />
           ))}
         </Fragment>
       )}
@@ -222,6 +252,8 @@ export function TelaCargos({ ctl, p, camada }: { ctl: ControleCargos; p: PecasDo
         cargos ficam apenas neste navegador.
       </div>
       <Barra ctl={ctl} />
+      <PassoAPasso vazio={!e.ativos.length} />
+      {e.ativos.length ? <Resumo ativos={e.ativos} inativos={e.inativos} vagas={e.vagas} /> : null}
       {e.comSecao ? (
         <section className="compras-secao">
           <Cabecalho key={e.geracaoDoCabecalho} total={e.total} ponta={ponta} />
@@ -230,6 +262,7 @@ export function TelaCargos({ ctl, p, camada }: { ctl: ControleCargos; p: PecasDo
       ) : (
         <div id="jobs-list">{e.vazio ? "Nenhum cargo encontrado." : null}</div>
       )}
+      <FaixasPorCategoria ativos={e.ativos} />
       {createPortal(<Confirmacao ctl={ctl} />, camada)}
     </>
   );

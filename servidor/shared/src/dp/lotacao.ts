@@ -66,3 +66,32 @@ export function montarQuadro(lugares: LugarDp[], postos: PostoDp[], ocupadas: Ma
     }
   return { grupos, resumo };
 }
+
+/** Vagas e pessoas de cada cargo (DES - Cargos C/Salários e DES - Plano de Cargos, 10/12/2026): a soma das vagas previstas nos postos
+ *  do cargo e os colaboradores ATIVOS num posto dele (pelo id do cargo gravado no posto, nunca pelo nome). Nomes em ordem alfabética. */
+export type VagasDoCargo = { previstas: number; ocupadas: number; postos: number; pessoas: string[] };
+export function vagasPorCargo(postos: readonly PostoDp[], colaboradores: readonly ColaboradorResumo[]) {
+  const doCargo = new Map<string, VagasDoCargo>();
+  const pegar = (cargoId: string) => {
+    let v = doCargo.get(cargoId);
+    if (!v) doCargo.set(cargoId, (v = { previstas: 0, ocupadas: 0, postos: 0, pessoas: [] }));
+    return v;
+  };
+  const cargoDoPosto = new Map<string, string>();
+  for (const p of postos) {
+    cargoDoPosto.set(p.id, p.cargoId);
+    const v = pegar(p.cargoId);
+    v.previstas += p.vagasPrevistas;
+    v.postos += 1;
+  }
+  for (const c of colaboradores) {
+    if (c.situacao !== "ativo" || !c.posto) continue;
+    const cargoId = c.posto.posto?.cargoId ?? cargoDoPosto.get(c.posto.postoId);
+    if (!cargoId) continue;
+    const v = pegar(cargoId);
+    v.ocupadas += 1;
+    v.pessoas.push(c.nome);
+  }
+  for (const v of doCargo.values()) v.pessoas.sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return doCargo;
+}

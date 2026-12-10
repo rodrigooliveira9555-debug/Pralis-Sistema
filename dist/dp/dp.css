@@ -91,3 +91,28 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
 #pgr-riscos .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
 /* Avisos vazios (erro e situação) continuam na página para o leitor de tela anunciar quando mudarem, mas sem ocupar espaço. */
 #pgr-riscos :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+
+/* ---------- Telas do DP mais ricas (10/12/2026, pedido do Marco; dp-rico-cargos): Cargos C/Salários, Atualização Salários, Plano de
+   Cargos, Parâmetros do DP, Área / Setor, Ficha de Cargos, Quadro de Lotação e Horário / Escala. "Como funciona" e "Resumo" são as
+   peças do PGR (seção com contagem, linha da lista, âmbar de atenção); aqui só o que elas não trazem. ---------- */
+/* Corpo escondido do "Como funciona" (o display da lista vence o atributo hidden). */
+.compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, #parametros-dp, #sector-view, #job-profiles-view, #quadro-lotacao, #jornada-shifts-view) .compras-secao-ponta .btn { min-height: 32px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, #sector-view, #job-profiles-view, #jornada-shifts-view) .compras-secao { margin-bottom: 16px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, #sector-view, #job-profiles-view, #jornada-shifts-view, #parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
+body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, #sector-view, #job-profiles-view, #jornada-shifts-view) .compras-linha .compras-alerta-texto { color: #f6d38f; }
+
+/* DES - Plano de Cargos: os degraus em linha, cartões numerados ligados por seta; no celular, um embaixo do outro com a seta para baixo. */
+.plano-degraus { list-style: none; margin: 8px 0 20px; padding: 0; overflow: hidden; overflow: clip; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px 28px; }
+.plano-degrau { position: relative; display: grid; align-content: start; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--layout-line, #dedee3); border-radius: 10px; background: var(--theme-card, #fff); }
+.plano-degrau:not(:last-child)::after { content: ""; position: absolute; top: 22px; right: -21px; width: 14px; height: 14px; border: solid var(--menu-accent, #ef4444); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.plano-degrau-topo { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; }
+.plano-degrau-topo b { font: 600 var(--ui-text, 14px)/18px var(--ui-font); overflow-wrap: anywhere; }
+.plano-degrau-dados { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
+.plano-degrau-dados dt { color: var(--muted, #73737a); }
+.plano-degrau-dados dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.plano-degrau-nomes { display: block; color: var(--muted, #73737a); }
+@media (max-width: 600px) {
+  .plano-degraus { grid-template-columns: 1fr; gap: 26px; }
+  .plano-degrau:not(:last-child)::after { top: auto; right: auto; bottom: -20px; left: 22px; transform: rotate(135deg); }
+}
