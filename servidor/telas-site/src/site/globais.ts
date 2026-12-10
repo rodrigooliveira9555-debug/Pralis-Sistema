@@ -199,6 +199,9 @@ type Janela = Window & {
   CicluzDocuments?: CicluzDocuments;
   CicluzUniformStore?: CicluzUniformStore;
   CicluzUniformUI?: CicluzUniformUI;
+  /** Catálogo das peças de uniforme (dist/uniforms-data.js) e o saldo de cada peça com a pessoa (dist/dp/uniformes-saldo-regras.js). */
+  CicluzUniformData?: { readonly uniforms: { id: string; name: string }[] };
+  CicluzUniformStock?: { held(movimentos: MovimentoUniforme[], pessoaId: string, pecaId: string): number };
   CicluzPaymentRefs?: {
     current(setor: string, tipo: string): { valueCents: number; from: string; source: string } | null | undefined;
   };

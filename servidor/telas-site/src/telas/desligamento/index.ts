@@ -3,6 +3,7 @@ import { site } from "../../site/globais.ts";
 import { itensDaTela } from "../checklist/regras.ts";
 import type { ConfigChecklist } from "../checklist/tipos.ts";
 import { atual, situacao } from "./regras.ts";
+import { ResumoDesligamento } from "./Resumo.tsx";
 import { TopoDesligamento } from "./Topo.tsx";
 
 // DES - Demissão / Desligamento (DP bloco 05c): o único lugar para iniciar, concluir e cancelar o desligamento (decisão do Marco:
@@ -37,5 +38,7 @@ export const DESLIGAMENTO: ConfigChecklist = {
   vazio: "Nenhum desligamento em aberto.",
   textoCompleto: "Desligamento encerrado: todos os itens feitos ou não aplicáveis.",
   rotuloCompleto: "Encerrado",
+  rotuloProgresso: "Progresso do desligamento",
   Topo: TopoDesligamento,
+  Resumo: ResumoDesligamento,
 };

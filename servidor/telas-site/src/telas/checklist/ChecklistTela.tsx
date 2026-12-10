@@ -6,6 +6,8 @@ import type { Vista } from "../../site/vista.ts";
 import { dobrar } from "../../site/formato.ts";
 import { lerChecklist } from "../../api/dp.ts";
 import { CampoBusca } from "../../componentes/Campos.tsx";
+import { Barra } from "../pessoas/Pecas.tsx";
+import { feitos } from "../pessoas/regras.ts";
 import { Ficha, ListaEmAberto } from "./Tabelas.tsx";
 import { JanelaItem } from "./JanelaItem.tsx";
 import { chave, fraseDoResumo, indexar, resumo as resumir, type ItemTela, type Manuais } from "./regras.ts";
@@ -116,6 +118,7 @@ export function ChecklistTela({
   const r = pessoa ? resumo(pessoa) : null;
   const abertas = pessoas.map((p) => ({ p, r: resumo(p) })).filter((x) => cfg.emAberto(x.p, x.r));
   const Topo = cfg.Topo;
+  const Resumo = cfg.Resumo;
 
   const editar = (p: Pessoa, def: ItemTela) =>
     setJanela(
@@ -155,6 +158,7 @@ export function ChecklistTela({
       <p className="profiles-note" role="status">
         {status}
       </p>
+      {Resumo ? <Resumo pessoas={pessoas} abertas={abertas} ctl={ctl} /> : null}
       <div className="form-fields uniforms-selector">
         <CampoBusca
           nome="Colaborador"
@@ -176,9 +180,14 @@ export function ChecklistTela({
       <div className="people-track" hidden={!pessoa || !Topo}>
         {pessoa && Topo ? <Topo key={pessoa.id} pessoa={pessoa} ctl={ctl} /> : null}
       </div>
-      <p className="people-next" aria-live="polite">
-        {r ? fraseDoResumo(r, cfg.textoCompleto) : ""}
-      </p>
+      <div className="dp-progresso-pessoa" hidden={!r}>
+        {r && pessoa ? (
+          <Barra feitos={feitos(r)} total={r.linhas.length} rotulo={cfg.rotuloProgresso + " de " + pessoa.name} />
+        ) : null}
+        <p className="people-next" aria-live="polite">
+          {r ? fraseDoResumo(r, cfg.textoCompleto) : ""}
+        </p>
+      </div>
       <div ref={fichaRef} className="uniforms-table-wrap" hidden={!pessoa}>
         {pessoa && r ? (
           <Ficha
@@ -197,6 +206,7 @@ export function ChecklistTela({
           total={cfg.itens.length}
           vazio={cfg.vazio}
           rotuloCompleto={cfg.rotuloCompleto}
+          rotuloProgresso={cfg.rotuloProgresso}
           ver={ver}
         />
       </div>

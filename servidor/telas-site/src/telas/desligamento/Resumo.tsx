@@ -1,0 +1,94 @@
+import { site, type Pessoa } from "../../site/globais.ts";
+import { SecaoLista } from "../../componentes/SecaoLista.tsx";
+import type { Controle } from "../checklist/tipos.ts";
+import type { Resumo } from "../checklist/regras.ts";
+import { Linha, Valor } from "../pessoas/Pecas.tsx";
+import * as R from "../pessoas/regras.ts";
+import { atual, exameDo } from "./regras.ts";
+
+// Resumo em números do DES - Demissão / Desligamento (10/12/2026, pedido do Marco): quantos estão em andamento, o exame demissional
+// que falta, quem ainda tem uniforme a devolver e os concluídos com o checklist aberto. Só lê (pessoas, exames e uniformes do site).
+
+/** Peças de uniforme com a pessoa, por nome (catálogo e saldo do site). Sem a tela de uniformes, nenhuma. */
+export function pecasDaPessoa(pessoaId: string) {
+  const w = site();
+  const pecas = w.CicluzUniformData?.uniforms;
+  const S = w.CicluzUniformStock;
+  if (!pecas || !S || !w.CicluzUniformStore) return [];
+  try {
+    w.CicluzUniformStore.load();
+    const movimentos = w.CicluzUniformStore.get().movements;
+    return R.pecasADevolver(pecas, (id) => S.held(movimentos, pessoaId, id));
+  } catch {
+    return [];
+  }
+}
+
+export function ResumoDesligamento({
+  pessoas,
+  abertas,
+  ctl,
+}: {
+  pessoas: Pessoa[];
+  abertas: { p: Pessoa; r: Resumo }[];
+  ctl: Controle;
+}) {
+  const { P } = ctl;
+  const andamento = pessoas.filter((p) => atual(p)?.status === "andamento");
+  const semExame = P.podeVerSaude() ? andamento.filter((p) => exameDo(P, p)?.result !== "APTO") : [];
+  const comPecas = pessoas.filter((p) => atual(p) && pecasDaPessoa(p.id).length);
+  const concluidosAbertos = abertas.filter((x) => atual(x.p)?.status === "concluido").map((x) => x.p);
+  const c = R.resumoDoChecklist(abertas);
+  const nomes = (l: Pessoa[]) => R.algunsNomes(l.map((p) => p.name));
+  return (
+    <SecaoLista titulo="Resumo">
+      <Linha
+        icone="saida"
+        titulo="Desligamentos em andamento"
+        texto={andamento.length ? nomes(andamento) + "." : "Nenhum desligamento em andamento."}
+        direita={<Valor v={andamento.length} />}
+      />
+      <Linha
+        icone="exame"
+        titulo="Exame demissional pendente"
+        texto={
+          !P.podeVerSaude()
+            ? "Seu acesso não inclui dado de saúde (exames)."
+            : semExame.length
+              ? nomes(semExame) + ": sem exame APTO registrado."
+              : "Todos os desligamentos em andamento têm exame APTO."
+        }
+        direita={<Valor v={P.podeVerSaude() ? semExame.length : "—"} alerta={semExame.length > 0} />}
+      />
+      <Linha
+        icone="camisa"
+        titulo="Uniforme a devolver"
+        texto={comPecas.length ? nomes(comPecas) + " ainda têm peças." : "Ninguém em desligamento com peça a devolver."}
+        direita={<Valor v={comPecas.length} alerta={comPecas.length > 0} />}
+      />
+      <Linha
+        icone="lista"
+        titulo="Concluídos com checklist em aberto"
+        texto={
+          concluidosAbertos.length
+            ? nomes(concluidosAbertos) + ". A pessoa já está inativa; a rescisão pode fechar depois."
+            : "Nenhum."
+        }
+        direita={<Valor v={concluidosAbertos.length} alerta={concluidosAbertos.length > 0} />}
+      />
+      <Linha
+        icone="alerta"
+        titulo="Itens sem responsável · prazos vencidos"
+        texto={
+          c.semDono || c.vencidos
+            ? R.plural(c.semDono, "item sem responsável", "itens sem responsável") +
+              " · " +
+              R.plural(c.vencidos, "prazo vencido", "prazos vencidos") +
+              "."
+            : "Toda pendência tem responsável e nenhum prazo venceu."
+        }
+        direita={<Valor v={c.semDono + c.vencidos} alerta={c.semDono + c.vencidos > 0} />}
+      />
+    </SecaoLista>
+  );
+}

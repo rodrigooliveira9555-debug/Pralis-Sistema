@@ -1,0 +1,69 @@
+import type { CicluzPeople, Pessoa } from "../../site/globais.ts";
+import { SecaoLista } from "../../componentes/SecaoLista.tsx";
+import { Linha, Valor } from "../pessoas/Pecas.tsx";
+import * as RP from "../pessoas/regras.ts";
+import * as R from "./regras.ts";
+
+// Resumo em números do DES - Período de Teste (10/12/2026, pedido do Marco): o que pede decisão do DP, o que termina nos próximos
+// dias, o que está em andamento, os decididos e quem já pode começar. Só conta o que o site calcula (trialInfo de dist/people.js).
+
+export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPeriodo; todos: Pessoa[] }) {
+  const nomes = (l: Pessoa[]) => RP.algunsNomes(l.map((p) => p.name));
+  const semPeriodo = P.get().people.filter((p) => !p.demo && !p.trial && R.elegivel(P, p));
+  const andamento = r.andamento.length + r.aguardando.length;
+  return (
+    <SecaoLista titulo="Resumo">
+      <Linha
+        icone="alerta"
+        titulo="Aguardando decisão do DP"
+        texto={
+          r.decidir.length
+            ? nomes(r.decidir) + ". O prazo terminou: aprove ou não a continuidade."
+            : "Nenhum prazo encerrado sem decisão."
+        }
+        direita={<Valor v={r.decidir.length} alerta={r.decidir.length > 0} />}
+      />
+      <Linha
+        icone="relogio"
+        titulo={"Terminam em até " + RP.PERTO + " dias"}
+        texto={r.terminando.length ? nomes(r.terminando) + "." : "Nenhum período termina nesta semana."}
+        direita={<Valor v={r.terminando.length} />}
+      />
+      <Linha
+        icone="calendario"
+        titulo="Em andamento"
+        texto={
+          andamento
+            ? RP.plural(r.andamento.length, "em andamento", "em andamento") +
+              (r.aguardando.length ? " · " + RP.plural(r.aguardando.length, "aguardando início", "aguardando início") : "") +
+              "."
+            : "Nenhum período em andamento."
+        }
+        direita={<Valor v={andamento} />}
+      />
+      <Linha
+        icone="ok"
+        titulo="Decididos"
+        texto={
+          RP.plural(r.aprovados.length, "aprovado", "aprovados") +
+          " · " +
+          RP.plural(r.reprovados.length, "não aprovado", "não aprovados") +
+          " · " +
+          RP.plural(r.cancelados.length, "cancelado", "cancelados") +
+          ` (de ${RP.plural(todos.length, "período registrado", "períodos registrados")}).`
+        }
+        direita={<Valor v={r.aprovados.length + r.reprovados.length + r.cancelados.length} />}
+      />
+      <Linha
+        icone="pessoa"
+        titulo="Podem começar"
+        texto={
+          semPeriodo.length
+            ? nomes(semPeriodo) + ": exame admissional APTO e nenhum período registrado. Use Lançamento de Período de Teste."
+            : "Nenhum candidato com exame APTO esperando o período."
+        }
+        direita={<Valor v={semPeriodo.length} />}
+      />
+    </SecaoLista>
+  );
+}
