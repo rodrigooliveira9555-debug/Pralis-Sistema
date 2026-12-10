@@ -91,3 +91,47 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
 #pgr-riscos .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
 /* Avisos vazios (erro e situação) continuam na página para o leitor de tela anunciar quando mudarem, mas sem ocupar espaço. */
 #pgr-riscos :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+
+/* Telas do DP mais ricas (10/12/2026, pedido do Marco): Exames Ocupacionais, Uniformes (estoque e entrega) e Tipos de Uniforme. As
+   peças são as do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio centrado);
+   aqui só os filtros em grade, a linha do tempo dos exames e o painel do colaborador em destaque. */
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) label { min-width: 0; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) :is(input, select) { width: 100%; min-width: 0; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: 32px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+/* O título da seção recebe o foco quando o resumo leva até ela ("Ver"): sem contorno, porque o foco não veio do teclado. */
+#exams-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }
+#exams-report-view .exames-atalho { margin: 0 0 12px; justify-content: flex-start; }
+
+/* Linha do tempo dos exames de uma pessoa: abre embaixo da linha, com um fio vertical e um ponto por exame (o que vale, na cor da tela). */
+#exams-view .exames-tempo { padding: 4px 16px 14px 58px; border-top: 1px solid var(--layout-line, #dedee3); }
+#exams-view .exames-tempo[hidden] { display: none; }
+#exams-view .exames-tempo-lista { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--layout-line, #dedee3); display: grid; gap: 10px; }
+#exams-view .exames-tempo-item { position: relative; display: grid; gap: 4px; min-width: 0; }
+#exams-view .exames-tempo-item::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--theme-card, #fff); border: 2px solid var(--layout-line, #a1a1aa); }
+#exams-view .exames-tempo-item.is-base::before { background: var(--menu-accent, #ef4444); border-color: var(--menu-accent, #ef4444); }
+#exams-view .exames-tempo-item b { font: 500 var(--ui-text, 14px)/18px var(--ui-font); overflow-wrap: anywhere; }
+#exams-view .exames-tempo-item.is-cancelled b { text-decoration: line-through; color: var(--muted, #73737a); }
+#exams-view .exames-tempo-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#exams-view .exames-tempo-selos small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
+#exams-view .exames-tempo .actions { margin-top: 12px; justify-content: flex-start; }
+@media (max-width: 600px) { #exams-view .exames-tempo { padding-left: 24px; padding-right: 12px; } }
+
+/* DES - Uniformes Entrega (-) Recebimento (+): o colaborador em destaque — o bonequinho do lançamento (só para ver) em cima e o histórico
+   da pessoa embaixo, numa coluna só, para o bonequinho ter a largura que tem na janela de lançamento. */
+#uniforms-view .uniformes-destaque { display: grid; gap: 16px; min-width: 0; margin-top: 8px; }
+#uniforms-view .uniformes-destaque-boneco { min-width: 0; }
+#uniforms-view .uniformes-destaque-boneco:empty { display: none; }
+#uniforms-view .uniformes-destaque-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+#uniforms-view .uniformes-destaque-cab b { font: 600 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+#uniforms-view .uniformes-destaque-lista { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--layout-line, #dedee3); border-radius: 10px; overflow: hidden; }
+#uniforms-view .uniformes-destaque-lista li { display: grid; gap: 4px; padding: 10px 12px; border-top: 1px solid var(--layout-line, #dedee3); min-width: 0; }
+#uniforms-view .uniformes-destaque-lista li:first-child { border-top: 0; }
+#uniforms-view .uniformes-destaque-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#uniforms-view .uniformes-destaque-linha b { font: 500 var(--ui-text, 14px)/18px var(--ui-font); }
+#uniforms-view .uniformes-destaque-lista li small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); overflow-wrap: anywhere; }
+#uniforms-view .uniformes-destaque-lista li.is-cancelled b { text-decoration: line-through; color: var(--muted, #73737a); }

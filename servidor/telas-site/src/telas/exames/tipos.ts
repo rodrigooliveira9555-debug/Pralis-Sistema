@@ -26,6 +26,8 @@ export type ExameGravado = GuiaDeExame & {
   createdAt?: string;
   preparedAt?: string;
   aso?: { file?: unknown; checkedAt?: string | null };
+  /** Quando vence o periódico (o servidor grava: data do ASO ou APTO + periodicidade do cargo). */
+  dueAt?: string;
 };
 
 export type Endereco = { id: string; label: string; street: string; city: string; active?: boolean };

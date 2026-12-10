@@ -14,6 +14,7 @@ import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 import { montarPonto } from "./telas/ponto/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
+import { montarUniformes } from "./telas/uniformes/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -44,3 +45,6 @@ montarPonto();
 montarAvaliacaoSetor();
 // DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
 montarPlanoCargos();
+// Uniformes (10/12/2026, telas do DP mais ricas): o estoque, o histórico e o colaborador em destaque da entrega e o topo e o fim de
+// DES - Tipos de Uniforme, dentro das telas de dist/uniforms.js e dist/uniform-types.js (carregadas antes deste bundle).
+montarUniformes();

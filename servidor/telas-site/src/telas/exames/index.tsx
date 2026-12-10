@@ -93,9 +93,17 @@ function montarRelatorio() {
   });
   const loja = criarLoja<EstadoRelatorio>({ versao: 0, aberto: "pend" });
   flushSync(() => createRoot(vista.corpo).render(<Relatorio P={pecas.pessoas} loja={loja} />));
+  const repintar = () => flushSync(() => loja.mudar({ versao: loja.ler().versao + 1 }));
   site().showExamsReport = () => {
     vista.mostrar();
     pecas.pessoas.load();
-    flushSync(() => loja.mudar({ versao: loja.ler().versao + 1 }));
+    repintar();
+    // Os vencidos e os a vencer usam a antecedência do DP, lida com os exames por cargo.
+    void site().CicluzExamesCargo?.carregar().then(() => {
+      if (vista.visivel()) repintar();
+    });
   };
+  window.addEventListener("cicluz-pessoas-atualizadas", () => {
+    if (vista.visivel()) repintar();
+  });
 }

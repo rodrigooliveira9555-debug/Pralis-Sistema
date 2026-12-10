@@ -4,23 +4,62 @@ import { useLoja, type Loja } from "../../site/loja.ts";
 import { Tabela } from "../../componentes/Campos.tsx";
 import * as R from "./regras.ts";
 import type { ExameGravado } from "./tipos.ts";
+import * as V from "./vencimento.ts";
 
 // Relatório DES - Exames Ocupacionais (antes dist/exam-report.js): exames pendentes, agendamentos próximos e exames realizados, lidos
 // dos registros existentes (sem duplicar dados). Um quadro aberto por vez; o escolhido continua aberto na próxima visita, como antes.
+// Desde 10/12/2026 (telas do DP mais ricas) também os vencidos e os a vencer, por pessoa (mesma conta do lançamento, vencimento.ts),
+// e o atalho para o lançamento.
 
-export type EstadoRelatorio = { versao: number; aberto: R.Grupo | null };
+type Venc = "venc" | "avencer";
+export type EstadoRelatorio = { versao: number; aberto: R.Grupo | Venc | null };
 
 export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelatorio> }) {
   const { aberto } = useLoja(loja);
-  const F = site().CicluzExamFlow;
+  const w = site();
+  const F = w.CicluzExamFlow;
   const todos = P.get().exams as unknown as ExameGravado[];
   const statusOf = F ? (x: ExameGravado) => F.statusOf(x) : null;
   const dia = hoje();
   const grupo = R.GRUPOS.find((g) => g.chave === aberto);
   const lista = grupo ? R.exames(grupo.chave, todos, dia, statusOf) : [];
+  const aviso = w.CicluzExamesCargo?.aviso() ?? 30;
+  const vencimentos = V.vencimentoPorPessoa(P.get().people, todos, dia, aviso);
+  const VENC: { chave: Venc; nome: string; descricao: string; situacao: V.Situacao }[] = [
+    { chave: "venc", nome: "Exames vencidos", descricao: "O exame que vale já venceu e o periódico não foi lançado.", situacao: "vencido" },
+    {
+      chave: "avencer",
+      nome: "A vencer em até " + aviso + (aviso === 1 ? " dia" : " dias"),
+      descricao: "Vence dentro do prazo do aviso do DP (Exames por cargo).",
+      situacao: "a_vencer",
+    },
+  ];
+  const venc = VENC.find((g) => g.chave === aberto);
+  const pessoas = venc ? vencimentos.filter((v) => v.situacao === venc.situacao) : [];
   return (
     <>
+      <div className="actions exames-atalho">
+        <button className="btn secondary" type="button" onClick={() => w.showExams?.()}>
+          Abrir o lançamento de exames
+        </button>
+      </div>
       <div className="exams-alerts">
+        {VENC.map((g) => {
+          const ligado = aberto === g.chave;
+          const n = vencimentos.filter((v) => v.situacao === g.situacao).length;
+          return (
+            <button
+              key={g.chave}
+              className={"exams-alert" + (n ? " is-attn" : "") + (ligado ? " is-open" : "")}
+              type="button"
+              aria-expanded={ligado}
+              onClick={() => loja.mudar({ aberto: ligado ? null : g.chave })}
+            >
+              <b>{String(n)}</b>
+              <small>{g.nome}</small>
+            </button>
+          );
+        })}
         {R.GRUPOS.map((g) => {
           const ligado = aberto === g.chave;
           return (
@@ -38,6 +77,31 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
         })}
       </div>
       <div className="exams-report-detail">
+        {venc ? (
+          <>
+            <h3 className="uniforms-heading">{venc.nome}</h3>
+            <p className="profiles-note">{venc.descricao}</p>
+            {pessoas.length ? (
+              <div className="uniforms-table-wrap">
+                <Tabela cabecalho={["Vence em", "Colaborador", "Cargo", "Exame que vale", "Situação"]}>
+                  {pessoas.map((v) => (
+                    <tr key={v.id}>
+                      <td>{dataBR(v.vence)}</td>
+                      <td>{v.nome}</td>
+                      <td>{v.cargo || "—"}</td>
+                      <td>{v.base ? R.tipoBonito(v.base.type) + " de " + dataBR(v.base.date) : "—"}</td>
+                      <td>
+                        <span className={"pill " + V.PILL[v.situacao]}>{V.ROTULO[v.situacao]}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </Tabela>
+              </div>
+            ) : (
+              <p className="profiles-note">Nenhum registro.</p>
+            )}
+          </>
+        ) : null}
         {grupo ? (
           <>
             <h3 className="uniforms-heading">{grupo.nome}</h3>
