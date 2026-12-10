@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { AvaliacaoSetor as A, diaNegocio, type PerfilSessao } from "@cicluz/shared";
+import { AvaliacaoSetor as A, diaNegocio, Lugares, type PatrimonioDominio, type PerfilSessao } from "@cicluz/shared";
 import { registrarAuditoria } from "../auditoria/auditoria.repository.ts";
 import { banco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
@@ -9,7 +9,8 @@ import * as repo from "./avaliacao-setor.repository.ts";
 
 // Avaliação do setor (DP bloco 14c, 14.6 e 14.7; 0064). Avalia quem vê ou edita pessoas; confirma ou descarta quem edita pessoas
 // (o DP ou o gerente, decisão D2 do Marco em 10/12/2026: "nada sai sozinho"). Confirmar um bem parcial ou parado abre a manutenção
-// corretiva "agendada" no próprio bem do Patrimônio, com o prazo escolhido como data (o Patrimônio já avisa quando vence); bem
+// corretiva "agendada" no próprio bem do Patrimônio, com o prazo escolhido como data (a lista do Patrimônio avisa a manutenção
+// agendada próxima ou vencida: servidor/telas/src/paginas/Patrimonios.tsx, avisoManutencao); bem
 // faltando vira aquisição com prazo; insumo só se confirma depois que o pedido urgente foi enviado em Compras (a tela manda a
 // referência da rodada). A situação do bem (ativo, em manutenção) não muda sozinha: continua com quem cuida do Patrimônio.
 
@@ -30,13 +31,9 @@ function exigirDecidir(perfil: PerfilSessao) {
 /** O lugar e todos os de baixo, pela projeção "locais" da Estrutura. */
 function lugarEAbaixo(todos: A.Lugar[], localId: string) {
   const lugar = todos.find((l) => l.id === localId);
-  if (!lugar) throw new ErroDominio("Este setor não está na Estrutura.", 404, "AVALIACAO_SETOR_LUGAR");
-  const ids = new Set([localId]);
-  for (let cresceu = true; cresceu; ) {
-    cresceu = false;
-    for (const l of todos) if (l.paiId && ids.has(l.paiId) && !ids.has(l.id)) { ids.add(l.id); cresceu = true; }
-  }
-  return { lugar, ids: [...ids] };
+  const ids = Lugares.idsAbaixo(todos, localId);
+  if (!lugar || !ids) throw new ErroDominio("Este setor não está na Estrutura.", 404, "AVALIACAO_SETOR_LUGAR");
+  return { lugar, ids };
 }
 
 const lista = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
@@ -155,6 +152,7 @@ export async function confirmar(perfil: PerfilSessao, itemId: string, corpo: unk
     let manutencaoId: string | null = null;
     if (item.tipo === "bem" && A.abreManutencao(item.estado)) {
       exigirGravarPatrimonio(perfil);
+      if (!envio.prazo) throw invalido(["Informe o prazo."]); // erroDaConfirmacao já exige; aqui só estreita o tipo
       const bem = item.bemId ? await repo.bemTravado(tx, empresaId, item.bemId) : null;
       // Baixado ou inativo depois da avaliação: não se agenda manutenção para um bem que já saiu.
       if (!bem || !["ativo", "manutencao"].includes(bem.situacao))
@@ -173,7 +171,7 @@ export async function confirmar(perfil: PerfilSessao, itemId: string, corpo: unk
         documentoId: "",
         proxima: "",
         situacao: "agendada"
-      };
+      } satisfies PatrimonioDominio.Manutencao; // o mesmo formato que o Patrimônio grava (servidor/shared/src/patrimonio-dominio.ts)
       await repo.gravarDadosDoBem(tx, empresaId, bem.id, { ...dados, manutencoes: [...lista(dados["manutencoes"]), manutencao] }, perfil.usuarioId);
     }
     const prazo = item.tipo === "bem" ? envio.prazo : null;

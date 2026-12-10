@@ -2,6 +2,10 @@
 // a tela importa de lá); aqui o zod confere o formato do que chega, e os tipos dele batem com os de lá (Cabe abaixo).
 import { z } from "zod";
 import {
+  ESTADOS,
+  MOTIVOS,
+  type Estado,
+  type Motivo,
   ITENS_MAX,
   NOME_MAX,
   QUANTIDADE_MAX,
@@ -21,8 +25,9 @@ const itemBem = z.object({
   tipo: z.literal("bem"),
   bemId: id.nullable(),
   nome: texto(NOME_MAX),
-  estado: z.enum(["funciona", "parcial", "nao_funciona", "faltando"]),
-  motivo: z.enum(["falta_peca", "defeito_desgaste", "limpeza_manutencao", "uso_inadequado"]).nullable(),
+  // Os valores saem das listas da regra: um estado ou motivo novo lá entra aqui sem segunda cópia.
+  estado: z.enum(ESTADOS.map(([v]) => v) as [Estado, ...Estado[]]),
+  motivo: z.enum(MOTIVOS.map(([v]) => v) as [Motivo, ...Motivo[]]).nullable(),
   detalhe: texto(TEXTO_MAX),
   sugestao: texto(TEXTO_MAX)
 });

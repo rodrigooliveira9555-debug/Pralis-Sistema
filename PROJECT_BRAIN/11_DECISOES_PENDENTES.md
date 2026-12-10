@@ -946,8 +946,14 @@ escolhe o prazo, como Compras recebe a solicitação nem o que fazer com o esbo�
 - **D5 (14.5, próxima entrega):** a rotina do setor vai para a lista "Rotina do setor" da Agenda, todo dia, sem hora, pelo modelo
   `rotina_area` que já existe (sem migration).
 - **Continua aberto:** foto do bem avaliado (depende do armazenamento R2); se o bem parado deve mudar sozinho para "em manutenção" no
-  Patrimônio (hoje não muda: a manutenção entra agendada e o Patrimônio avisa quando vence); como fechar a aquisição de um bem faltando (hoje
-  fica "aquisição até o prazo", sem estado de concluída).
+  Patrimônio (hoje não muda: a manutenção entra agendada e o selo da lista do Patrimônio avisa quando está próxima ou vencida); como fechar a
+  aquisição de um bem faltando (hoje fica "aquisição até o prazo", sem estado de concluída); o mesmo bem apontado em duas avaliações gera
+  duas pendências (não há junção automática; o DP descarta a repetida).
+- **Dívidas técnicas conhecidas (revisão de 10/12):** a regra "insumo só confirma depois do pedido enviado" é garantida pela tela, não
+  pelo servidor (Compras ainda guarda as rodadas no documento do aparelho; o servidor não tem como conferir a rodada); se o pedido sair e
+  a confirmação falhar por rede, a pendência fica aberta e um segundo clique pode mandar outro pedido (a tela relê antes de abrir, o que
+  só cobre o caso de outra pessoa já ter decidido). Os CHECKs da 0064 não exigem prazo no bem confirmado, referência no insumo confirmado
+  nem motivo no descarte (o servidor exige; reforçar no banco pede migration nova).
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**

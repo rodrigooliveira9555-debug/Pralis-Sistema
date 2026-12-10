@@ -965,7 +965,9 @@ vira pedido a Compras. Decisões D1–D5 em `11_DECISOES_PENDENTES.md` (P-78). S
   quantidade na unidade do estoque. O servidor confere bem, setor e produto e grava o nome do cadastro. Quem **vê** pessoas avalia.
 - **Pendências** (quem **edita** pessoas, ou admin): bem parcial/parado → **confirmar** com o prazo acrescenta em
   `patrimonio_bens.dados.manutencoes` uma corretiva **agendada** na data do prazo (descrição com estado, motivo, detalhe e sugestão; "peças" =
-  detalhe quando falta peça), `versao` + 1. A situação do bem **não muda** sozinha. Faltando → aquisição com prazo. Insumo → abre o pedido
+  detalhe quando falta peça; formato `PatrimonioDominio.Manutencao`), `versao` + 1. Bem baixado depois da avaliação não recebe (404). A
+  situação do bem **não muda** sozinha; o selo da lista do Patrimônio (`servidor/telas/src/paginas/Patrimonios.tsx`, `avisoManutencao`)
+  passou a avisar também as manutenções **agendadas** do histórico (próxima ou vencida). Faltando → aquisição com prazo. Insumo → abre o pedido
   urgente de Compras preenchido; ao enviar, a pendência confirma com a rodada (`solicitacao_ref`). **Descartar** pede o motivo. Decidir duas
   vezes = 409. O selo segue a manutenção no Patrimônio (agendada, vencida, feita, cancelada).
 - **API:** `GET /api/dp/avaliacao-setor`, `GET /api/dp/avaliacao-setor/setores/:localId`, `POST /api/dp/avaliacao-setor`,

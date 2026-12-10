@@ -12,6 +12,8 @@ let pool: typeof Conexao.pool;
 let admin: { cookie: string; empresaId: string };
 let leitor: string;
 let semAcesso: string;
+let editor: string;
+let postoEditor: string;
 let outraEmpresa: string;
 
 type Resp = AvaliacaoSetor.AvaliacaoSetorResposta;
@@ -22,9 +24,10 @@ beforeAll(async () => {
   ({ pool } = await import("../../api/src/banco/conexao.ts"));
   const a = await criarConta("administrador");
   admin = { cookie: (await entrar(app, a.email, a.senha)).cookie, empresaId: a.empresaId };
-  const conta = async (permissao: string | null) => {
+  const conta = async (permissao: string | null, posto = false) => {
     const c = await criarConta("usuario", a.empresaNome);
     await pool.query(`UPDATE perfis_usuarios SET acessos_configurados_em = now() WHERE usuario_id = $1`, [c.usuarioId]);
+    if (posto) await pool.query(`UPDATE perfis_usuarios SET posto_pdv = 1, posto_turno = 'manha' WHERE usuario_id = $1`, [c.usuarioId]);
     if (permissao) {
       const { rows } = await pool.query<{ id: string }>(`INSERT INTO cargos_acesso (empresa_id, nome) VALUES ($1, $2) RETURNING id`, [
         a.empresaId,
@@ -37,6 +40,8 @@ beforeAll(async () => {
   };
   leitor = await conta("pessoas_visualizar");
   semAcesso = await conta(null);
+  editor = await conta("pessoas_editar");
+  postoEditor = await conta("pessoas_editar", true);
   const o = await criarConta("administrador");
   outraEmpresa = (await entrar(app, o.email, o.senha)).cookie;
 
@@ -109,18 +114,23 @@ describe("avaliação do setor (0064)", () => {
         bem("bem-faca", "funciona"),
         bem("bem-cafe", "parcial", { motivo: "falta_peca", detalhe: "Sem o bico de vapor", sugestao: "Comprar o bico" }),
         bem(null, "faltando", { nome: "Amolador" }),
+        bem(null, "faltando", { nome: "Pano de prato" }),
         { tipo: "insumo", produtoId: "p-acucar", quantidade: 3, detalhe: "Acabou o de 1 kg" }
       ]
     });
     expect(r.status).toBe(201);
-    expect(r.corpo.data.pendentes).toBe(3);
-    const { rows } = await pool.query(`SELECT nome, situacao FROM dp_avaliacoes_setor_itens WHERE avaliacao_id = $1 ORDER BY nome`, [r.corpo.data.id]);
-    expect(rows).toEqual([
-      { nome: "Açúcar", situacao: "pendente" },
-      { nome: "Amolador", situacao: "pendente" },
-      { nome: "Faca", situacao: "ok" },
-      { nome: "Máquina de café", situacao: "pendente" }
+    expect(r.corpo.data.pendentes).toBe(4);
+    // Ordena aqui, não no banco: a ordem com acento depende da collation do Postgres da CI.
+    const { rows } = await pool.query<{ nome: string; situacao: string }>(`SELECT nome, situacao FROM dp_avaliacoes_setor_itens WHERE avaliacao_id = $1`, [
+      r.corpo.data.id
     ]);
+    expect(Object.fromEntries(rows.map((x) => [x.nome, x.situacao]))).toEqual({
+      Açúcar: "pendente",
+      Amolador: "pendente",
+      "Pano de prato": "pendente",
+      Faca: "ok",
+      "Máquina de café": "pendente"
+    });
   });
 
   it("recusa bem de outro setor, bem baixado, produto fabricado e parcial sem motivo", async () => {
@@ -136,7 +146,7 @@ describe("avaliação do setor (0064)", () => {
   it("o DP vê as pendências; quem só vê pessoas não confirma", async () => {
     const r = await pedir(admin.cookie, "GET", BASE);
     expect(r.corpo.data.podeEditar).toBe(true);
-    expect(r.corpo.data.pendencias.map((p) => p.nome).sort()).toEqual(["Amolador", "Açúcar", "Máquina de café"]);
+    expect(new Set(r.corpo.data.pendencias.map((p) => p.nome))).toEqual(new Set(["Amolador", "Açúcar", "Máquina de café", "Pano de prato"]));
     const cafe = r.corpo.data.pendencias.find((p) => p.nome === "Máquina de café")!;
     expect(cafe.setor).toBe("Copa");
     expect((await pedir(leitor, "POST", `${BASE}/itens/${cafe.id}/confirmar`, { prazo: "2099-01-01", solicitacaoRef: null })).status).toBe(403);
@@ -169,17 +179,25 @@ describe("avaliação do setor (0064)", () => {
     expect((await pedir(admin.cookie, "POST", `${BASE}/itens/${cafe.id}/confirmar`, { prazo: "2099-01-01", solicitacaoRef: null })).status).toBe(409);
   });
 
-  it("insumo só confirma com a referência do pedido urgente; faltando vira aquisição com prazo; descarte pede motivo", async () => {
-    const lista = (await pedir(admin.cookie, "GET", BASE)).corpo.data.pendencias;
+  it("quem edita pessoas (sem ser admin) decide: insumo só com a referência do pedido urgente; faltando vira aquisição com prazo; descarte pede motivo", async () => {
+    const lista = (await pedir(editor, "GET", BASE)).corpo.data.pendencias;
     const acucar = lista.find((p) => p.nome === "Açúcar")!;
     const amolador = lista.find((p) => p.nome === "Amolador")!;
-    expect((await pedir(admin.cookie, "POST", `${BASE}/itens/${acucar.id}/confirmar`, { prazo: null, solicitacaoRef: null })).status).toBe(400);
-    const r = await pedir(admin.cookie, "POST", `${BASE}/itens/${acucar.id}/confirmar`, { prazo: null, solicitacaoRef: "rod-123" });
+    const pano = lista.find((p) => p.nome === "Pano de prato")!;
+    expect((await pedir(editor, "POST", `${BASE}/itens/${acucar.id}/confirmar`, { prazo: null, solicitacaoRef: null })).status).toBe(400);
+    const r = await pedir(editor, "POST", `${BASE}/itens/${acucar.id}/confirmar`, { prazo: null, solicitacaoRef: "rod-123" });
+    expect(r.status).toBe(200);
     expect(r.corpo.data.pendencias.find((p) => p.id === acucar.id)).toMatchObject({ situacao: "confirmada", solicitacaoRef: "rod-123", prazo: null });
-    expect((await pedir(admin.cookie, "POST", `${BASE}/itens/${amolador.id}/descartar`, { motivo: "" })).status).toBe(400);
-    const d = await pedir(admin.cookie, "POST", `${BASE}/itens/${amolador.id}/descartar`, { motivo: "Já temos um na Chapa" });
+    // Faltando: aquisição com prazo, sem manutenção nem bem tocado.
+    const a = await pedir(editor, "POST", `${BASE}/itens/${amolador.id}/confirmar`, { prazo: "2099-02-01", solicitacaoRef: null });
+    expect(a.status).toBe(200);
+    expect(a.corpo.data.pendencias.find((p) => p.id === amolador.id)).toMatchObject({ situacao: "confirmada", prazo: "2099-02-01", manutencaoId: null });
+    expect((await pedir(editor, "POST", `${BASE}/itens/${pano.id}/descartar`, { motivo: "" })).status).toBe(400);
+    const d = await pedir(editor, "POST", `${BASE}/itens/${pano.id}/descartar`, { motivo: "Já temos um na Chapa" });
     expect(d.status).toBe(200);
-    expect(d.corpo.data.pendencias.some((p) => p.id === amolador.id)).toBe(false);
+    expect(d.corpo.data.pendencias.some((p) => p.id === pano.id)).toBe(false);
+    // Já confirmada não se descarta.
+    expect((await pedir(editor, "POST", `${BASE}/itens/${amolador.id}/descartar`, { motivo: "Mudou de ideia" })).status).toBe(409);
     const { rows } = await pool.query(`SELECT acao, entidade FROM auditoria WHERE empresa_id = $1 AND entidade LIKE 'dp_avaliacoes_setor%' ORDER BY em`, [
       admin.empresaId
     ]);
@@ -197,6 +215,31 @@ describe("avaliação do setor (0064)", () => {
     expect((await pedir(outraEmpresa, "POST", `${BASE}/itens/${alvo.id}/confirmar`, { prazo: null, solicitacaoRef: "rod-x" })).status).toBe(404);
     expect((await pedir(outraEmpresa, "POST", `${BASE}/itens/${alvo.id}/descartar`, { motivo: "Não é nosso" })).status).toBe(404);
     expect((await pedir(outraEmpresa, "POST", BASE, { localId: "loc-copa", observacao: "", itens: [bem("bem-faca", "funciona")] })).status).toBe(404);
+  });
+
+  it("bem parado: a conta do caixa não abre manutenção; duas confirmações juntas abrem uma só", async () => {
+    const r = await pedir<{ id: string; pendentes: number }>(leitor, "POST", BASE, {
+      localId: "loc-chapa",
+      observacao: "",
+      itens: [bem("bem-chapa", "nao_funciona", { motivo: "limpeza_manutencao" })]
+    });
+    expect(r.status).toBe(201);
+    const chapa = (await pedir(admin.cookie, "GET", BASE)).corpo.data.pendencias.find((p) => p.nome === "Chapa" && p.situacao === "pendente")!;
+    const corpo = { prazo: "2099-03-01", solicitacaoRef: null };
+    const posto = await pedir(postoEditor, "POST", `${BASE}/itens/${chapa.id}/confirmar`, corpo);
+    expect(posto.status).toBe(403);
+    expect(posto.corpo.code).toBe("POSTO_SO_LE");
+    const juntas = await Promise.all([
+      pedir(admin.cookie, "POST", `${BASE}/itens/${chapa.id}/confirmar`, corpo),
+      pedir(editor, "POST", `${BASE}/itens/${chapa.id}/confirmar`, corpo)
+    ]);
+    expect(juntas.map((x) => x.status).sort()).toEqual([200, 409]);
+    const { rows } = await pool.query<{ dados: { manutencoes: { situacao: string }[] } }>(
+      `SELECT dados FROM patrimonio_bens WHERE empresa_id = $1 AND id = 'bem-chapa'`,
+      [admin.empresaId]
+    );
+    expect(rows[0]!.dados.manutencoes).toHaveLength(1);
+    expect(rows[0]!.dados.manutencoes[0]!.situacao).toBe("agendada");
   });
 
   it("bem baixado depois da avaliação não recebe manutenção", async () => {

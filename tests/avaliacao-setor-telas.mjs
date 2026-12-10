@@ -97,6 +97,7 @@ try {
   ok((await s.evaluate(() => typeof window.CicluzComprasCotacao?.pedidoUrgente)) === 'function', 'o pedido urgente de Compras está no site');
   // Espia o pedido urgente: guarda o que a tela manda e "envia" ao fornecedor.
   await s.evaluate(() => {
+    window.__pedidoReal = window.CicluzComprasCotacao.pedidoUrgente;
     window.__urgente = [];
     window.CicluzComprasCotacao.pedidoUrgente = (itens, opcoes) => { window.__urgente.push({ itens, observacao: opcoes?.observacao }); opcoes?.aoEnviar?.('rod-9'); };
   });
@@ -181,6 +182,41 @@ try {
   await s.evaluate(() => window.showAvaliacaoSetor());
   await tela.getByRole('combobox', { name: 'Setor' }).waitFor();
   ok((await tela.getByText('Pendências para confirmar').count()) === 0, 'quem só vê não tem as pendências');
+
+  // O pedido urgente de verdade (dist/compras/telas-cotacao.js), sem a tela de Cotação aberta: a observação vem preenchida e, ao
+  // enviar, aoEnviar recebe a rodada uma vez. Só o serviço de Compras é espiado (não há fornecedor no site de teste).
+  await s.evaluate(() => {
+    window.__sv = [];
+    window.__enviou = [];
+    window.CicluzComprasServico.pedidoUrgente = (a) => {
+      window.__sv.push(a);
+      window.CicluzComprasDados.dados.rodadas.push({ id: 'rod-real', numero: 99, status: 'aberta', expiraEm: new Date(Date.now() + 864e5).toISOString() });
+      return { ok: true, rodadaId: 'rod-real' };
+    };
+    window.__pedidoReal([{ produtoId: 'p-teste', quantidade: '2,5' }], { observacao: 'Avaliação do setor Copa', aoEnviar: (id) => window.__enviou.push(id) });
+  });
+  const real0 = s.locator('dialog[open]').last();
+  await real0.getByRole('heading', { name: 'Pedido urgente' }).waitFor();
+  ok((await real0.locator('textarea').last().inputValue()) === 'Avaliação do setor Copa', 'pedido urgente real: observação já preenchida');
+  await real0.getByRole('button', { name: 'Enviar ao fornecedor' }).filter({ visible: true }).first().click();
+  await s.waitForFunction(() => window.__enviou.length > 0);
+  const real = await s.evaluate(() => ({ enviou: window.__enviou, sv: window.__sv.map((x) => ({ obs: x.observacao, itens: x.itens.length })) }));
+  ok(JSON.stringify(real.enviou) === '["rod-real"]' && real.sv[0].obs === 'Avaliação do setor Copa' && real.sv[0].itens === 1, 'pedido urgente real: enviar chama aoEnviar uma vez com a rodada: ' + JSON.stringify(real));
+  await s.waitForTimeout(300);
+  await s.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+
+  // Avaliação em Equipe › Produto: os produtos ativos do cadastro (antes, só os vinculados ao setor).
+  await s.evaluate(() => window.showAvaliacoes('equipe'));
+  await s.locator('#avaliacoes-view .avaliacoes-card[data-cat="produto"]').click();
+  const selSetor = s.locator('#avaliacoes-view select').first();
+  if ((await selSetor.locator('option').count()) > 1) {
+    await selSetor.selectOption({ index: 1 });
+    const esperado = await s.evaluate(() => window.CicluzComprasDados.dados.produtos.filter((p) => p.status !== 'inativo').length);
+    const n = (await s.locator('#avaliacoes-view select').nth(1).locator('option').count()) - 1;
+    ok(n === esperado, `Equipe › Produto lista os ${esperado} produtos ativos do cadastro (${n})`);
+  } else {
+    ok(/Escolha o setor/.test(await s.locator('#avaliacoes-view').innerText()), 'Equipe › Produto abre sem erro (o site de teste não tem setores)');
+  }
 
   // A tela antiga de Avaliações leva ao mesmo lugar.
   await s.evaluate(() => window.showAvaliacoes());
