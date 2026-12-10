@@ -26,14 +26,17 @@ import { registrarRotasDpColaboradores } from "./dp/colaboradores.controller.ts"
 import { registrarRotasDpOcorrencias } from "./dp/ocorrencias.controller.ts";
 import { registrarRotasDpPgr } from "./dp/pgr.controller.ts";
 import { registrarRotasDpPonto } from "./dp/ponto.controller.ts";
+import { registrarRotasDpRotinaSetor } from "./dp/rotina-setor.controller.ts";
 import { registrarRotasDpSetorEtapas } from "./dp/setor-etapas.controller.ts";
 import { registrarRotasDpTreinamentos } from "./dp/treinamentos.controller.ts";
+import { registrarRotasDpAvaliacaoSetor } from "./dp/avaliacao-setor.controller.ts";
 import { registrarRotasDpUniformes } from "./dp/uniformes.controller.ts";
 import { registrarRotasLancamentos } from "./lancamentos/lancamentos.controller.ts";
 import { registrarRotasPerfis } from "./perfis/perfis.controller.ts";
 import { registrarRotasFichas } from "./fichas/fichas.controller.ts";
 import { registrarRotasParametrosCusto } from "./producao/parametros-custo.controller.ts";
 import { registrarRotasLocaisProducao } from "./producao/locais.controller.ts";
+import { registrarRotasIngredientes } from "./producao/ingredientes.controller.ts";
 import { registrarRotasPatrimonio } from "./patrimonio/patrimonio.controller.ts";
 import { registrarRotasTiposPatrimonio } from "./patrimonio/tipos.controller.ts";
 import { registrarRotasProdutos } from "./produtos/produtos.controller.ts";
@@ -161,6 +164,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasFichas(app);
   await registrarRotasParametrosCusto(app);
   await registrarRotasLocaisProducao(app);
+  await registrarRotasIngredientes(app);
   await registrarRotasAgenda(app);
   await registrarRotasPerfis(app);
   await registrarRotasDpParametros(app);
@@ -173,9 +177,11 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasDpUniformes(app);
   await registrarRotasDpOcorrencias(app);
   await registrarRotasDpSetorEtapas(app);
+  await registrarRotasDpRotinaSetor(app);
   await registrarRotasDpPgr(app);
   await registrarRotasDpTreinamentos(app);
   await registrarRotasDpPonto(app);
+  await registrarRotasDpAvaliacaoSetor(app);
   await registrarRotasConvites(app);
   await registrarRotasVendasPdv(app);
   await registrarRotasComandasCreare(app);

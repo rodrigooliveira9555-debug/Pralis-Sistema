@@ -13,12 +13,13 @@ import {
   type TarefaDeTela
 } from "@cicluz/shared";
 import { tem } from "../auth/permissoes.ts";
-import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+import { banco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
 import { concluir, gravar, invalido, montar, naoEncontrado, naoTransferida, respostaDe } from "./compromissos.service.ts";
 import { contasComPermissao } from "./contas-por-permissao.ts";
 import * as gr from "./grupos.repository.ts";
+import { garantirListaDoSistema, TAREFAS_DAS_TELAS } from "./listas-do-sistema.ts";
 import * as rr from "./rotina.repository.ts";
 import { exigirExpediente, expedienteAgora, horaLocal, limiteParado } from "./rotina.regras.ts";
 
@@ -163,26 +164,6 @@ export async function desempenho(perfil: PerfilSessao, de: string, ate: string, 
 
 export const LISTA_TAREFAS_TELAS = gr.LISTA_TAREFAS_TELAS;
 
-/** A lista "Tarefas das telas": criada na primeira tarefa, dona = administrador, membros = contas ativas. */
-async function garantirListaDasTelas(tx: TransacaoBanco, perfil: PerfilSessao) {
-  const empresaId = perfil.empresa.id;
-  const g = await repo.grupo(tx, empresaId, LISTA_TAREFAS_TELAS);
-  if (g && !g.excluidoEm) return;
-  // Excluída antes da trava (30/11/2026): volta sozinha, com as contas ativas. Antes a tarefa era recusada e não havia como recriar a lista.
-  if (g) {
-    await gr.atualizarGrupo(tx, empresaId, LISTA_TAREFAS_TELAS, { excluidoEm: null, excluidoPor: null, atualizadoPor: perfil.usuarioId });
-    await gr.trocarMembros(tx, empresaId, LISTA_TAREFAS_TELAS, (await rr.contas(empresaId)).filter((p) => p.ativo).map((p) => p.id), perfil.usuarioId);
-    return;
-  }
-  const dono = (await rr.administrador(tx, empresaId)) ?? perfil.usuarioId;
-  const ordem = (await gr.maiorOrdemGrupo(tx, empresaId)) + 1;
-  // Nome repetido (alguém já criou uma lista com esse nome): usa um nome que não colide.
-  const nomes = new Set((await repo.gruposAtivos(empresaId)).map((x) => x.nome.trim().toLocaleLowerCase("pt-BR")));
-  const nome = nomes.has("tarefas das telas") ? "Tarefas das telas (sistema)" : "Tarefas das telas";
-  await gr.inserirGrupo(tx, { empresaId, id: LISTA_TAREFAS_TELAS, nome, cor: "#7c3aed", icone: "operacao", ordenacao: "data", ordem, donoId: dono, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
-  const ativas = (await rr.contas(empresaId)).filter((p) => p.ativo).map((p) => p.id);
-  await gr.trocarMembros(tx, empresaId, LISTA_TAREFAS_TELAS, ativas, perfil.usuarioId);
-}
 
 /** Só devolve o compromisso a quem o vê (quem disparou a tela pode não participar da tarefa: recebe só o id). */
 async function seVisivel(ex: Parameters<typeof respostaDe>[0], perfil: PerfilSessao, c: Parameters<typeof respostaDe>[2]) {
@@ -209,8 +190,8 @@ export async function criarTarefaDeTela(perfil: PerfilSessao, e: TarefaDeTela) {
   // A tela agiu (pedido enviado, Período de Teste registrado): a tarefa nasce mesmo que quem agiu esteja fora do
   // próprio expediente na Agenda — o bloqueio é para usar a Agenda, não para as telas (revisão de 24/11/2026).
   return gravar(perfil, { semExpediente: true }, async (tx) => {
-    await garantirListaDasTelas(tx, perfil);
-    const lista = (await repo.grupo(tx, empresaId, LISTA_TAREFAS_TELAS))!;
+    // Excluída antes da trava (30/11/2026): volta sozinha, com as contas ativas.
+    const lista = await garantirListaDoSistema(tx, perfil, TAREFAS_DAS_TELAS);
     const pessoas = [...new Set(responsaveis)].map((id) => ({ id, responsavel: true, ver: true, editar: false, concluir: true, excluir: false }));
     const contas = await repo.contasDaEmpresa(tx, empresaId, pessoas.map((p) => p.id));
     if (pessoas.some((p) => !contas.has(p.id))) throw invalido("Uma das pessoas da tarefa não é conta desta empresa.");

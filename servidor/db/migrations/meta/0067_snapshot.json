@@ -1,6 +1,6 @@
 {
-  "id": "85556d84-de49-4688-bccc-c354988e405f",
-  "prevId": "ccaf2e12-d035-4989-b7e9-a8afb6559e5f",
+  "id": "ca9b0eba-f3b2-4f5a-9e8c-e8d55fd8854f",
+  "prevId": "8152783a-a883-4496-88ae-a4b942ace9be",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -68,30 +68,30 @@
             },
             {
               "expression": "lower(\"nome\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "cargos_acesso_empresa_id_empresas_id_fk": {
           "name": "cargos_acesso_empresa_id_empresas_id_fk",
           "tableFrom": "cargos_acesso",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -166,50 +166,50 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "cargos_acesso_auditoria_empresa_id_empresas_id_fk": {
           "name": "cargos_acesso_auditoria_empresa_id_empresas_id_fk",
           "tableFrom": "cargos_acesso_auditoria",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "cargos_acesso_auditoria_ator_id_user_id_fk": {
           "name": "cargos_acesso_auditoria_ator_id_user_id_fk",
           "tableFrom": "cargos_acesso_auditoria",
+          "tableTo": "user",
           "columnsFrom": [
             "ator_id"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "cargos_acesso_auditoria_cargo_id_cargos_acesso_id_fk": {
           "name": "cargos_acesso_auditoria_cargo_id_cargos_acesso_id_fk",
           "tableFrom": "cargos_acesso_auditoria",
+          "tableTo": "cargos_acesso",
           "columnsFrom": [
             "cargo_id"
           ],
-          "tableTo": "cargos_acesso",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -245,15 +245,15 @@
         "cargos_acesso_permissoes_cargo_id_cargos_acesso_id_fk": {
           "name": "cargos_acesso_permissoes_cargo_id_cargos_acesso_id_fk",
           "tableFrom": "cargos_acesso_permissoes",
+          "tableTo": "cargos_acesso",
           "columnsFrom": [
             "cargo_id"
           ],
-          "tableTo": "cargos_acesso",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -299,37 +299,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "usuarios_cargos_acesso_usuario_id_perfis_usuarios_usuario_id_fk": {
           "name": "usuarios_cargos_acesso_usuario_id_perfis_usuarios_usuario_id_fk",
           "tableFrom": "usuarios_cargos_acesso",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "usuarios_cargos_acesso_cargo_id_cargos_acesso_id_fk": {
           "name": "usuarios_cargos_acesso_cargo_id_cargos_acesso_id_fk",
           "tableFrom": "usuarios_cargos_acesso",
+          "tableTo": "cargos_acesso",
           "columnsFrom": [
             "cargo_id"
           ],
-          "tableTo": "cargos_acesso",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -374,15 +374,15 @@
         "usuarios_permissoes_usuario_id_perfis_usuarios_usuario_id_fk": {
           "name": "usuarios_permissoes_usuario_id_perfis_usuarios_usuario_id_fk",
           "tableFrom": "usuarios_permissoes",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -440,15 +440,15 @@
         "acessos_por_tela_empresa_id_empresas_id_fk": {
           "name": "acessos_por_tela_empresa_id_empresas_id_fk",
           "tableFrom": "acessos_por_tela",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -521,17 +521,17 @@
         "agenda_acoes_progresso_compromisso_fk": {
           "name": "agenda_acoes_progresso_compromisso_fk",
           "tableFrom": "agenda_acoes_progresso",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "compromisso_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -597,32 +597,32 @@
         "agenda_adiamentos_compromisso_fk": {
           "name": "agenda_adiamentos_compromisso_fk",
           "tableFrom": "agenda_adiamentos",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "compromisso_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_adiamentos_usuario_fk": {
           "name": "agenda_adiamentos_usuario_fk",
           "tableFrom": "agenda_adiamentos",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -737,37 +737,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_arquivos_empresa_id_empresas_id_fk": {
           "name": "agenda_arquivos_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_arquivos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_arquivos_enviado_por_user_id_fk": {
           "name": "agenda_arquivos_enviado_por_user_id_fk",
           "tableFrom": "agenda_arquivos",
+          "tableTo": "user",
           "columnsFrom": [
             "enviado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -906,56 +906,56 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_avaliacoes_compromisso_fk": {
           "name": "agenda_avaliacoes_compromisso_fk",
           "tableFrom": "agenda_avaliacoes",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "compromisso_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_avaliacoes_avaliado_fk": {
           "name": "agenda_avaliacoes_avaliado_fk",
           "tableFrom": "agenda_avaliacoes",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "avaliado_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_avaliacoes_por_fk": {
           "name": "agenda_avaliacoes_por_fk",
           "tableFrom": "agenda_avaliacoes",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "por_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1075,9 +1075,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "agenda_avaliacoes_terceiros_terceiro_idx": {
           "name": "agenda_avaliacoes_terceiros_terceiro_idx",
@@ -1102,41 +1102,41 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_avaliacoes_terceiros_compromisso_fk": {
           "name": "agenda_avaliacoes_terceiros_compromisso_fk",
           "tableFrom": "agenda_avaliacoes_terceiros",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "compromisso_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_avaliacoes_terceiros_por_fk": {
           "name": "agenda_avaliacoes_terceiros_por_fk",
           "tableFrom": "agenda_avaliacoes_terceiros",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "por_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1199,28 +1199,28 @@
         "agenda_chat_leituras_empresa_id_empresas_id_fk": {
           "name": "agenda_chat_leituras_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_chat_leituras",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_chat_leituras_usuario_id_user_id_fk": {
           "name": "agenda_chat_leituras_usuario_id_user_id_fk",
           "tableFrom": "agenda_chat_leituras",
+          "tableTo": "user",
           "columnsFrom": [
             "usuario_id"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1307,56 +1307,56 @@
             },
             {
               "expression": "lower(btrim(\"nome\"))",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_colunas_empresa_id_empresas_id_fk": {
           "name": "agenda_colunas_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_colunas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_colunas_criado_por_user_id_fk": {
           "name": "agenda_colunas_criado_por_user_id_fk",
           "tableFrom": "agenda_colunas",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_colunas_atualizado_por_user_id_fk": {
           "name": "agenda_colunas_atualizado_por_user_id_fk",
           "tableFrom": "agenda_colunas",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1778,10 +1778,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"agenda_compromissos\".\"origem_id\" is not null and \"agenda_compromissos\".\"ocorrencia\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "agenda_compromissos_rotina_modelo_idx": {
           "name": "agenda_compromissos_rotina_modelo_idx",
@@ -1800,10 +1800,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"agenda_compromissos\".\"rotina_modelo_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "agenda_compromissos_vinculo_uq": {
           "name": "agenda_compromissos_vinculo_uq",
@@ -1822,10 +1822,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"agenda_compromissos\".\"vinculo_ref\" is not null and \"agenda_compromissos\".\"origem_id\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "agenda_compromissos_grupo_idx": {
           "name": "agenda_compromissos_grupo_idx",
@@ -1844,10 +1844,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"agenda_compromissos\".\"excluido_em\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "agenda_compromissos_gestor_idx": {
           "name": "agenda_compromissos_gestor_idx",
@@ -1866,10 +1866,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"agenda_compromissos\".\"excluido_em\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "agenda_compromissos_data_idx": {
           "name": "agenda_compromissos_data_idx",
@@ -1888,152 +1888,152 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"agenda_compromissos\".\"excluido_em\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_compromissos_empresa_id_empresas_id_fk": {
           "name": "agenda_compromissos_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_concluida_por_user_id_fk": {
           "name": "agenda_compromissos_concluida_por_user_id_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "user",
           "columnsFrom": [
             "concluida_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_excluido_por_user_id_fk": {
           "name": "agenda_compromissos_excluido_por_user_id_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "user",
           "columnsFrom": [
             "excluido_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_criado_por_user_id_fk": {
           "name": "agenda_compromissos_criado_por_user_id_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_atualizado_por_user_id_fk": {
           "name": "agenda_compromissos_atualizado_por_user_id_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_grupo_fk": {
           "name": "agenda_compromissos_grupo_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "agenda_grupos",
           "columnsFrom": [
             "empresa_id",
             "grupo_id"
           ],
-          "tableTo": "agenda_grupos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_gestor_fk": {
           "name": "agenda_compromissos_gestor_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "gestor_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_coluna_fk": {
           "name": "agenda_compromissos_coluna_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "agenda_colunas",
           "columnsFrom": [
             "empresa_id",
             "coluna_id"
           ],
-          "tableTo": "agenda_colunas",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_origem_fk": {
           "name": "agenda_compromissos_origem_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "origem_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_compromissos_rotina_modelo_fk": {
           "name": "agenda_compromissos_rotina_modelo_fk",
           "tableFrom": "agenda_compromissos",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "rotina_modelo_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2212,30 +2212,30 @@
         "agenda_config_pessoas_atualizado_por_user_id_fk": {
           "name": "agenda_config_pessoas_atualizado_por_user_id_fk",
           "tableFrom": "agenda_config_pessoas",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_config_pessoas_usuario_fk": {
           "name": "agenda_config_pessoas_usuario_fk",
           "tableFrom": "agenda_config_pessoas",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2292,15 +2292,15 @@
         "agenda_estado_empresa_id_empresas_id_fk": {
           "name": "agenda_estado_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_estado",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2348,32 +2348,32 @@
         "agenda_grupo_leituras_grupo_fk": {
           "name": "agenda_grupo_leituras_grupo_fk",
           "tableFrom": "agenda_grupo_leituras",
+          "tableTo": "agenda_grupos",
           "columnsFrom": [
             "empresa_id",
             "grupo_id"
           ],
-          "tableTo": "agenda_grupos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_grupo_leituras_usuario_fk": {
           "name": "agenda_grupo_leituras_usuario_fk",
           "tableFrom": "agenda_grupo_leituras",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2452,54 +2452,54 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_grupo_membros_criado_por_user_id_fk": {
           "name": "agenda_grupo_membros_criado_por_user_id_fk",
           "tableFrom": "agenda_grupo_membros",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_grupo_membros_grupo_fk": {
           "name": "agenda_grupo_membros_grupo_fk",
           "tableFrom": "agenda_grupo_membros",
+          "tableTo": "agenda_grupos",
           "columnsFrom": [
             "empresa_id",
             "grupo_id"
           ],
-          "tableTo": "agenda_grupos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_grupo_membros_usuario_fk": {
           "name": "agenda_grupo_membros_usuario_fk",
           "tableFrom": "agenda_grupo_membros",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2589,39 +2589,39 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_grupo_mensagens_autor_id_user_id_fk": {
           "name": "agenda_grupo_mensagens_autor_id_user_id_fk",
           "tableFrom": "agenda_grupo_mensagens",
+          "tableTo": "user",
           "columnsFrom": [
             "autor_id"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_grupo_mensagens_grupo_fk": {
           "name": "agenda_grupo_mensagens_grupo_fk",
           "tableFrom": "agenda_grupo_mensagens",
+          "tableTo": "agenda_grupos",
           "columnsFrom": [
             "empresa_id",
             "grupo_id"
           ],
-          "tableTo": "agenda_grupos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2754,85 +2754,85 @@
             },
             {
               "expression": "lower(btrim(\"nome\"))",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"agenda_grupos\".\"excluido_em\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_grupos_empresa_id_empresas_id_fk": {
           "name": "agenda_grupos_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_grupos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_grupos_excluido_por_user_id_fk": {
           "name": "agenda_grupos_excluido_por_user_id_fk",
           "tableFrom": "agenda_grupos",
+          "tableTo": "user",
           "columnsFrom": [
             "excluido_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_grupos_criado_por_user_id_fk": {
           "name": "agenda_grupos_criado_por_user_id_fk",
           "tableFrom": "agenda_grupos",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_grupos_atualizado_por_user_id_fk": {
           "name": "agenda_grupos_atualizado_por_user_id_fk",
           "tableFrom": "agenda_grupos",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_grupos_dono_fk": {
           "name": "agenda_grupos_dono_fk",
           "tableFrom": "agenda_grupos",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "dono_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2987,9 +2987,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "agenda_horas_fora_pessoa_idx": {
           "name": "agenda_horas_fora_pessoa_idx",
@@ -3014,41 +3014,41 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_horas_fora_usuario_fk": {
           "name": "agenda_horas_fora_usuario_fk",
           "tableFrom": "agenda_horas_fora",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_horas_fora_compromisso_fk": {
           "name": "agenda_horas_fora_compromisso_fk",
           "tableFrom": "agenda_horas_fora",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "compromisso_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3156,50 +3156,50 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_mensagens_empresa_id_empresas_id_fk": {
           "name": "agenda_mensagens_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_mensagens",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_mensagens_autor_id_user_id_fk": {
           "name": "agenda_mensagens_autor_id_user_id_fk",
           "tableFrom": "agenda_mensagens",
+          "tableTo": "user",
           "columnsFrom": [
             "autor_id"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_mensagens_arquivo_id_agenda_arquivos_id_fk": {
           "name": "agenda_mensagens_arquivo_id_agenda_arquivos_id_fk",
           "tableFrom": "agenda_mensagens",
+          "tableTo": "agenda_arquivos",
           "columnsFrom": [
             "arquivo_id"
           ],
-          "tableTo": "agenda_arquivos",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3309,54 +3309,54 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_participantes_criado_por_user_id_fk": {
           "name": "agenda_participantes_criado_por_user_id_fk",
           "tableFrom": "agenda_participantes",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_participantes_compromisso_fk": {
           "name": "agenda_participantes_compromisso_fk",
           "tableFrom": "agenda_participantes",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "compromisso_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_participantes_usuario_fk": {
           "name": "agenda_participantes_usuario_fk",
           "tableFrom": "agenda_participantes",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -3453,79 +3453,79 @@
             },
             {
               "expression": "least(\"de_id\", \"para_id\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             },
             {
               "expression": "greatest(\"de_id\", \"para_id\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_relacoes_criado_por_user_id_fk": {
           "name": "agenda_relacoes_criado_por_user_id_fk",
           "tableFrom": "agenda_relacoes",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_relacoes_atualizado_por_user_id_fk": {
           "name": "agenda_relacoes_atualizado_por_user_id_fk",
           "tableFrom": "agenda_relacoes",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_relacoes_de_fk": {
           "name": "agenda_relacoes_de_fk",
           "tableFrom": "agenda_relacoes",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "de_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_relacoes_para_fk": {
           "name": "agenda_relacoes_para_fk",
           "tableFrom": "agenda_relacoes",
+          "tableTo": "agenda_compromissos",
           "columnsFrom": [
             "empresa_id",
             "para_id"
           ],
-          "tableTo": "agenda_compromissos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -3596,28 +3596,28 @@
         "agenda_telas_icone_empresa_id_empresas_id_fk": {
           "name": "agenda_telas_icone_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_telas_icone",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_telas_icone_atualizado_por_user_id_fk": {
           "name": "agenda_telas_icone_atualizado_por_user_id_fk",
           "tableFrom": "agenda_telas_icone",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -3725,37 +3725,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "agenda_transferencias_empresa_id_empresas_id_fk": {
           "name": "agenda_transferencias_empresa_id_empresas_id_fk",
           "tableFrom": "agenda_transferencias",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "agenda_transferencias_feita_por_user_id_fk": {
           "name": "agenda_transferencias_feita_por_user_id_fk",
           "tableFrom": "agenda_transferencias",
+          "tableTo": "user",
           "columnsFrom": [
             "feita_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3869,9 +3869,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "auditoria_empresa_idx": {
           "name": "auditoria_empresa_idx",
@@ -3890,37 +3890,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "auditoria_empresa_id_empresas_id_fk": {
           "name": "auditoria_empresa_id_empresas_id_fk",
           "tableFrom": "auditoria",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "auditoria_ator_id_user_id_fk": {
           "name": "auditoria_ator_id_user_id_fk",
           "tableFrom": "auditoria",
+          "tableTo": "user",
           "columnsFrom": [
             "ator_id"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4035,24 +4035,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "account_userId_user_id_fk": {
           "name": "account_userId_user_id_fk",
           "tableFrom": "account",
+          "tableTo": "user",
           "columnsFrom": [
             "userId"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4128,34 +4128,34 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "session_userId_user_id_fk": {
           "name": "session_userId_user_id_fk",
           "tableFrom": "session",
+          "tableTo": "user",
           "columnsFrom": [
             "userId"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "session_token_unique": {
           "name": "session_token_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "token"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -4184,15 +4184,15 @@
         "sessoes_atividade_sessao_id_session_id_fk": {
           "name": "sessoes_atividade_sessao_id_session_id_fk",
           "tableFrom": "sessoes_atividade",
+          "tableTo": "session",
           "columnsFrom": [
             "sessao_id"
           ],
-          "tableTo": "session",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4257,10 +4257,10 @@
       "uniqueConstraints": {
         "user_email_unique": {
           "name": "user_email_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "email"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -4322,9 +4322,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -4396,24 +4396,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "colaboradores_acesso_empresa_id_empresas_id_fk": {
           "name": "colaboradores_acesso_empresa_id_empresas_id_fk",
           "tableFrom": "colaboradores_acesso",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4480,10 +4480,10 @@
       "uniqueConstraints": {
         "empresas_nome_unique": {
           "name": "empresas_nome_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "nome"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -4554,28 +4554,28 @@
         "expedientes_colaboradores_empresa_id_empresas_id_fk": {
           "name": "expedientes_colaboradores_empresa_id_empresas_id_fk",
           "tableFrom": "expedientes_colaboradores",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "expedientes_colaboradores_atualizado_por_user_id_fk": {
           "name": "expedientes_colaboradores_atualizado_por_user_id_fk",
           "tableFrom": "expedientes_colaboradores",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -4694,10 +4694,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"perfis_usuarios\".\"colaborador_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "perfis_usuarios_empresa_idx": {
           "name": "perfis_usuarios_empresa_idx",
@@ -4710,9 +4710,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "perfis_usuarios_empresa_usuario_uq": {
           "name": "perfis_usuarios_empresa_usuario_uq",
@@ -4731,9 +4731,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "perfis_usuarios_posto_uq": {
           "name": "perfis_usuarios_posto_uq",
@@ -4758,38 +4758,38 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"perfis_usuarios\".\"posto_pdv\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "perfis_usuarios_usuario_id_user_id_fk": {
           "name": "perfis_usuarios_usuario_id_user_id_fk",
           "tableFrom": "perfis_usuarios",
+          "tableTo": "user",
           "columnsFrom": [
             "usuario_id"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "perfis_usuarios_empresa_id_empresas_id_fk": {
           "name": "perfis_usuarios_empresa_id_empresas_id_fk",
           "tableFrom": "perfis_usuarios",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4877,50 +4877,50 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "usuarios_auditoria_empresa_id_empresas_id_fk": {
           "name": "usuarios_auditoria_empresa_id_empresas_id_fk",
           "tableFrom": "usuarios_auditoria",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "usuarios_auditoria_ator_id_user_id_fk": {
           "name": "usuarios_auditoria_ator_id_user_id_fk",
           "tableFrom": "usuarios_auditoria",
+          "tableTo": "user",
           "columnsFrom": [
             "ator_id"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "usuarios_auditoria_alvo_id_user_id_fk": {
           "name": "usuarios_auditoria_alvo_id_user_id_fk",
           "tableFrom": "usuarios_auditoria",
+          "tableTo": "user",
           "columnsFrom": [
             "alvo_id"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4995,28 +4995,28 @@
         "conplus_codigos_empresa_id_empresas_id_fk": {
           "name": "conplus_codigos_empresa_id_empresas_id_fk",
           "tableFrom": "conplus_codigos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "conplus_codigos_importado_por_user_id_fk": {
           "name": "conplus_codigos_importado_por_user_id_fk",
           "tableFrom": "conplus_codigos",
+          "tableTo": "user",
           "columnsFrom": [
             "importado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -5169,49 +5169,49 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "conplus_contratos_empresa_id_empresas_id_fk": {
           "name": "conplus_contratos_empresa_id_empresas_id_fk",
           "tableFrom": "conplus_contratos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "conplus_contratos_atualizado_por_user_id_fk": {
           "name": "conplus_contratos_atualizado_por_user_id_fk",
           "tableFrom": "conplus_contratos",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "conplus_contratos_empresa_cnpj_contrato_uq": {
           "name": "conplus_contratos_empresa_cnpj_contrato_uq",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "cnpj",
             "contrato"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -5309,42 +5309,42 @@
         "conplus_eventos_empresa_id_empresas_id_fk": {
           "name": "conplus_eventos_empresa_id_empresas_id_fk",
           "tableFrom": "conplus_eventos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "conplus_eventos_criado_por_user_id_fk": {
           "name": "conplus_eventos_criado_por_user_id_fk",
           "tableFrom": "conplus_eventos",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "conplus_eventos_chave_uq": {
           "name": "conplus_eventos_chave_uq",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "cnpj",
             "periodo",
             "contrato",
             "seq"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -5404,15 +5404,15 @@
         "conplus_eventos_seq_empresa_id_empresas_id_fk": {
           "name": "conplus_eventos_seq_empresa_id_empresas_id_fk",
           "tableFrom": "conplus_eventos_seq",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -5483,28 +5483,28 @@
         "documentos_empresa_id_empresas_id_fk": {
           "name": "documentos_empresa_id_empresas_id_fk",
           "tableFrom": "documentos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_atualizado_por_user_id_fk": {
           "name": "documentos_atualizado_por_user_id_fk",
           "tableFrom": "documentos",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -5604,37 +5604,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "documentos_historico_empresa_id_empresas_id_fk": {
           "name": "documentos_historico_empresa_id_empresas_id_fk",
           "tableFrom": "documentos_historico",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_historico_gravado_por_user_id_fk": {
           "name": "documentos_historico_gravado_por_user_id_fk",
           "tableFrom": "documentos_historico",
+          "tableTo": "user",
           "columnsFrom": [
             "gravado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5709,15 +5709,15 @@
         "cargo_exames_empresa_id_empresas_id_fk": {
           "name": "cargo_exames_empresa_id_empresas_id_fk",
           "tableFrom": "cargo_exames",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -5840,17 +5840,17 @@
         "colaborador_checklist_colaborador_fk": {
           "name": "colaborador_checklist_colaborador_fk",
           "tableFrom": "colaborador_checklist",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -5956,17 +5956,17 @@
         "colaborador_completo_colaborador_fk": {
           "name": "colaborador_completo_colaborador_fk",
           "tableFrom": "colaborador_completo",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -6099,27 +6099,27 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"colaborador_desligamentos\".\"situacao\" = 'andamento'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "colaborador_desligamentos_colaborador_fk": {
           "name": "colaborador_desligamentos_colaborador_fk",
           "tableFrom": "colaborador_desligamentos",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6263,10 +6263,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"colaborador_exames\".\"tipo\" = 'admissional' AND \"colaborador_exames\".\"resultado\" = 'apto'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "colaborador_exames_vence_em_idx": {
           "name": "colaborador_exames_vence_em_idx",
@@ -6285,27 +6285,27 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"colaborador_exames\".\"vence_em\" IS NOT NULL",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "colaborador_exames_colaborador_fk": {
           "name": "colaborador_exames_colaborador_fk",
           "tableFrom": "colaborador_exames",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -6435,17 +6435,17 @@
         "colaborador_periodo_teste_colaborador_fk": {
           "name": "colaborador_periodo_teste_colaborador_fk",
           "tableFrom": "colaborador_periodo_teste",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -6548,10 +6548,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"colaborador_postos\".\"fim\" IS NULL",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "colaborador_postos_posto_idx": {
           "name": "colaborador_postos_posto_idx",
@@ -6570,27 +6570,27 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"colaborador_postos\".\"fim\" IS NULL",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "colaborador_postos_colaborador_fk": {
           "name": "colaborador_postos_colaborador_fk",
           "tableFrom": "colaborador_postos",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6721,24 +6721,24 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "colaboradores_empresa_id_empresas_id_fk": {
           "name": "colaboradores_empresa_id_empresas_id_fk",
           "tableFrom": "colaboradores",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -6813,28 +6813,28 @@
         "dp_parametros_empresa_id_empresas_id_fk": {
           "name": "dp_parametros_empresa_id_empresas_id_fk",
           "tableFrom": "dp_parametros",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_parametros_criado_por_user_id_fk": {
           "name": "dp_parametros_criado_por_user_id_fk",
           "tableFrom": "dp_parametros",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -6906,28 +6906,28 @@
         "dp_setor_etapas_empresa_id_empresas_id_fk": {
           "name": "dp_setor_etapas_empresa_id_empresas_id_fk",
           "tableFrom": "dp_setor_etapas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_setor_etapas_criado_por_user_id_fk": {
           "name": "dp_setor_etapas_criado_por_user_id_fk",
           "tableFrom": "dp_setor_etapas",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7053,54 +7053,54 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "dp_treinamento_registros_registrado_por_user_id_fk": {
           "name": "dp_treinamento_registros_registrado_por_user_id_fk",
           "tableFrom": "dp_treinamento_registros",
+          "tableTo": "user",
           "columnsFrom": [
             "registrado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_treinamento_registros_colaborador_fk": {
           "name": "dp_treinamento_registros_colaborador_fk",
           "tableFrom": "dp_treinamento_registros",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_treinamento_registros_treinamento_fk": {
           "name": "dp_treinamento_registros_treinamento_fk",
           "tableFrom": "dp_treinamento_registros",
+          "tableTo": "dp_treinamentos",
           "columnsFrom": [
             "empresa_id",
             "treinamento_id"
           ],
-          "tableTo": "dp_treinamentos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7215,57 +7215,57 @@
             },
             {
               "expression": "lower(trim(\"titulo\"))",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"dp_treinamentos\".\"ativo\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "dp_treinamentos_empresa_id_empresas_id_fk": {
           "name": "dp_treinamentos_empresa_id_empresas_id_fk",
           "tableFrom": "dp_treinamentos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_treinamentos_criado_por_user_id_fk": {
           "name": "dp_treinamentos_criado_por_user_id_fk",
           "tableFrom": "dp_treinamentos",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_treinamentos_atualizado_por_user_id_fk": {
           "name": "dp_treinamentos_atualizado_por_user_id_fk",
           "tableFrom": "dp_treinamentos",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7407,24 +7407,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "horarios_empresa_id_empresas_id_fk": {
           "name": "horarios_empresa_id_empresas_id_fk",
           "tableFrom": "horarios",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7513,39 +7513,39 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "postos_empresa_id_empresas_id_fk": {
           "name": "postos_empresa_id_empresas_id_fk",
           "tableFrom": "postos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "postos_local_fk": {
           "name": "postos_local_fk",
           "tableFrom": "postos",
+          "tableTo": "locais",
           "columnsFrom": [
             "empresa_id",
             "local_id"
           ],
-          "tableTo": "locais",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7563,6 +7563,355 @@
         "postos_vagas_previstas_check": {
           "name": "postos_vagas_previstas_check",
           "value": "\"postos\".\"vagas_previstas\" between 0 and 99"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_avaliacoes_setor": {
+      "name": "dp_avaliacoes_setor",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "local_id": {
+          "name": "local_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avaliado_por": {
+          "name": "avaliado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avaliado_em": {
+          "name": "avaliado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "dp_avaliacoes_setor_local_idx": {
+          "name": "dp_avaliacoes_setor_local_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "local_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "avaliado_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dp_avaliacoes_setor_empresa_id_empresas_id_fk": {
+          "name": "dp_avaliacoes_setor_empresa_id_empresas_id_fk",
+          "tableFrom": "dp_avaliacoes_setor",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_avaliacoes_setor_avaliado_por_user_id_fk": {
+          "name": "dp_avaliacoes_setor_avaliado_por_user_id_fk",
+          "tableFrom": "dp_avaliacoes_setor",
+          "tableTo": "user",
+          "columnsFrom": [
+            "avaliado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dp_avaliacoes_setor_pk": {
+          "name": "dp_avaliacoes_setor_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dp_avaliacoes_setor_observacao_check": {
+          "name": "dp_avaliacoes_setor_observacao_check",
+          "value": "char_length(\"dp_avaliacoes_setor\".\"observacao\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_avaliacoes_setor_itens": {
+      "name": "dp_avaliacoes_setor_itens",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "avaliacao_id": {
+          "name": "avaliacao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bem_id": {
+          "name": "bem_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detalhe": {
+          "name": "detalhe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "sugestao": {
+          "name": "sugestao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "situacao": {
+          "name": "situacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prazo": {
+          "name": "prazo",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "manutencao_id": {
+          "name": "manutencao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "solicitacao_ref": {
+          "name": "solicitacao_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decidido_por": {
+          "name": "decidido_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decidido_em": {
+          "name": "decidido_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_descarte": {
+          "name": "motivo_descarte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "dp_avaliacoes_setor_itens_avaliacao_idx": {
+          "name": "dp_avaliacoes_setor_itens_avaliacao_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "avaliacao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dp_avaliacoes_setor_itens_pendentes_idx": {
+          "name": "dp_avaliacoes_setor_itens_pendentes_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "situacao",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"dp_avaliacoes_setor_itens\".\"situacao\" = 'pendente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dp_avaliacoes_setor_itens_decidido_por_user_id_fk": {
+          "name": "dp_avaliacoes_setor_itens_decidido_por_user_id_fk",
+          "tableFrom": "dp_avaliacoes_setor_itens",
+          "tableTo": "user",
+          "columnsFrom": [
+            "decidido_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_avaliacoes_setor_itens_avaliacao_fk": {
+          "name": "dp_avaliacoes_setor_itens_avaliacao_fk",
+          "tableFrom": "dp_avaliacoes_setor_itens",
+          "tableTo": "dp_avaliacoes_setor",
+          "columnsFrom": [
+            "empresa_id",
+            "avaliacao_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dp_avaliacoes_setor_itens_pk": {
+          "name": "dp_avaliacoes_setor_itens_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dp_avaliacoes_setor_itens_tipo_check": {
+          "name": "dp_avaliacoes_setor_itens_tipo_check",
+          "value": "(\"dp_avaliacoes_setor_itens\".\"tipo\" = 'bem' AND \"dp_avaliacoes_setor_itens\".\"produto_id\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"quantidade\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"estado\" IN ('funciona', 'parcial', 'nao_funciona', 'faltando') AND (\"dp_avaliacoes_setor_itens\".\"bem_id\" IS NOT NULL OR \"dp_avaliacoes_setor_itens\".\"estado\" = 'faltando')) OR (\"dp_avaliacoes_setor_itens\".\"tipo\" = 'insumo' AND \"dp_avaliacoes_setor_itens\".\"bem_id\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"estado\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"motivo\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"quantidade\" > 0)"
+        },
+        "dp_avaliacoes_setor_itens_motivo_check": {
+          "name": "dp_avaliacoes_setor_itens_motivo_check",
+          "value": "\"dp_avaliacoes_setor_itens\".\"motivo\" IS NULL OR \"dp_avaliacoes_setor_itens\".\"motivo\" IN ('falta_peca', 'defeito_desgaste', 'limpeza_manutencao', 'uso_inadequado')"
+        },
+        "dp_avaliacoes_setor_itens_situacao_check": {
+          "name": "dp_avaliacoes_setor_itens_situacao_check",
+          "value": "\"dp_avaliacoes_setor_itens\".\"situacao\" IN ('ok', 'pendente', 'confirmada', 'descartada') AND ((\"dp_avaliacoes_setor_itens\".\"situacao\" = 'ok') = (\"dp_avaliacoes_setor_itens\".\"tipo\" = 'bem' AND \"dp_avaliacoes_setor_itens\".\"estado\" = 'funciona')) AND ((\"dp_avaliacoes_setor_itens\".\"decidido_em\" IS NULL) = (\"dp_avaliacoes_setor_itens\".\"situacao\" IN ('ok', 'pendente'))) AND ((\"dp_avaliacoes_setor_itens\".\"decidido_por\" IS NULL) = (\"dp_avaliacoes_setor_itens\".\"decidido_em\" IS NULL))"
+        },
+        "dp_avaliacoes_setor_itens_textos_check": {
+          "name": "dp_avaliacoes_setor_itens_textos_check",
+          "value": "char_length(btrim(\"dp_avaliacoes_setor_itens\".\"nome\")) BETWEEN 1 AND 200 AND char_length(\"dp_avaliacoes_setor_itens\".\"detalhe\") <= 500 AND char_length(\"dp_avaliacoes_setor_itens\".\"sugestao\") <= 500 AND char_length(\"dp_avaliacoes_setor_itens\".\"motivo_descarte\") <= 500"
         }
       },
       "isRLSEnabled": false
@@ -7679,15 +8028,15 @@
         "cargos_empresa_id_empresas_id_fk": {
           "name": "cargos_empresa_id_empresas_id_fk",
           "tableFrom": "cargos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7762,30 +8111,30 @@
             },
             {
               "expression": "lower(\"nome\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "contas_empresa_id_empresas_id_fk": {
           "name": "contas_empresa_id_empresas_id_fk",
           "tableFrom": "contas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7839,15 +8188,15 @@
         "cores_personalizadas_empresa_id_empresas_id_fk": {
           "name": "cores_personalizadas_empresa_id_empresas_id_fk",
           "tableFrom": "cores_personalizadas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7915,15 +8264,15 @@
         "icones_personalizados_empresa_id_empresas_id_fk": {
           "name": "icones_personalizados_empresa_id_empresas_id_fk",
           "tableFrom": "icones_personalizados",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8010,30 +8359,30 @@
         "locais_empresa_id_empresas_id_fk": {
           "name": "locais_empresa_id_empresas_id_fk",
           "tableFrom": "locais",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "locais_pai_fk": {
           "name": "locais_pai_fk",
           "tableFrom": "locais",
+          "tableTo": "locais",
           "columnsFrom": [
             "empresa_id",
             "pai_id"
           ],
-          "tableTo": "locais",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8123,15 +8472,15 @@
         "locais_transferencias_empresa_id_empresas_id_fk": {
           "name": "locais_transferencias_empresa_id_empresas_id_fk",
           "tableFrom": "locais_transferencias",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8212,30 +8561,30 @@
         "organograma_posicoes_empresa_id_empresas_id_fk": {
           "name": "organograma_posicoes_empresa_id_empresas_id_fk",
           "tableFrom": "organograma_posicoes",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "organograma_pai_fk": {
           "name": "organograma_pai_fk",
           "tableFrom": "organograma_posicoes",
+          "tableTo": "organograma_posicoes",
           "columnsFrom": [
             "empresa_id",
             "pai_id"
           ],
-          "tableTo": "organograma_posicoes",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8291,15 +8640,15 @@
         "organograma_versoes_empresa_id_empresas_id_fk": {
           "name": "organograma_versoes_empresa_id_empresas_id_fk",
           "tableFrom": "organograma_versoes",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8350,15 +8699,15 @@
         "perfis_areas_empresa_id_empresas_id_fk": {
           "name": "perfis_areas_empresa_id_empresas_id_fk",
           "tableFrom": "perfis_areas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8445,15 +8794,15 @@
         "perfis_cargos_empresa_id_empresas_id_fk": {
           "name": "perfis_cargos_empresa_id_empresas_id_fk",
           "tableFrom": "perfis_cargos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8498,45 +8847,45 @@
         "perfis_cargos_requisitos_empresa_id_empresas_id_fk": {
           "name": "perfis_cargos_requisitos_empresa_id_empresas_id_fk",
           "tableFrom": "perfis_cargos_requisitos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "perfis_cargos_requisitos_cargo_fk": {
           "name": "perfis_cargos_requisitos_cargo_fk",
           "tableFrom": "perfis_cargos_requisitos",
+          "tableTo": "perfis_cargos",
           "columnsFrom": [
             "empresa_id",
             "perfil_cargo_id"
           ],
-          "tableTo": "perfis_cargos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "perfis_cargos_requisitos_requisito_fk": {
           "name": "perfis_cargos_requisitos_requisito_fk",
           "tableFrom": "perfis_cargos_requisitos",
+          "tableTo": "perfis_requisitos",
           "columnsFrom": [
             "empresa_id",
             "requisito_id"
           ],
-          "tableTo": "perfis_requisitos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8600,15 +8949,15 @@
         "perfis_requisitos_empresa_id_empresas_id_fk": {
           "name": "perfis_requisitos_empresa_id_empresas_id_fk",
           "tableFrom": "perfis_requisitos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8676,30 +9025,30 @@
         "salarios_valores_empresa_id_empresas_id_fk": {
           "name": "salarios_valores_empresa_id_empresas_id_fk",
           "tableFrom": "salarios_valores",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "salarios_valores_vigencia_fk": {
           "name": "salarios_valores_vigencia_fk",
           "tableFrom": "salarios_valores",
+          "tableTo": "salarios_vigencias",
           "columnsFrom": [
             "empresa_id",
             "vigencia_ordem"
           ],
-          "tableTo": "salarios_vigencias",
           "columnsTo": [
             "empresa_id",
             "ordem"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8756,15 +9105,15 @@
         "salarios_vigencias_empresa_id_empresas_id_fk": {
           "name": "salarios_vigencias_empresa_id_empresas_id_fk",
           "tableFrom": "salarios_vigencias",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8880,15 +9229,15 @@
             },
             {
               "expression": "lower(btrim(\"nome\"))",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -8966,17 +9315,17 @@
         "estoques_horario_fechamentos_estoque_fk": {
           "name": "estoques_horario_fechamentos_estoque_fk",
           "tableFrom": "estoques_horario_fechamentos",
+          "tableTo": "estoques_horario",
           "columnsFrom": [
             "empresa_id",
             "estoque_id"
           ],
-          "tableTo": "estoques_horario",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8991,12 +9340,12 @@
       "uniqueConstraints": {
         "estoques_horario_fechamentos_dia_uq": {
           "name": "estoques_horario_fechamentos_dia_uq",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "data",
             "estoque_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -9093,9 +9442,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "estoques_horario_movimentos_origem_uq": {
           "name": "estoques_horario_movimentos_origem_uq",
@@ -9126,42 +9475,42 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"estoques_horario_movimentos\".\"origem_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "estoques_horario_movimentos_estoque_fk": {
           "name": "estoques_horario_movimentos_estoque_fk",
           "tableFrom": "estoques_horario_movimentos",
+          "tableTo": "estoques_horario",
           "columnsFrom": [
             "empresa_id",
             "estoque_id"
           ],
-          "tableTo": "estoques_horario",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "estoques_horario_movimentos_produto_fk": {
           "name": "estoques_horario_movimentos_produto_fk",
           "tableFrom": "estoques_horario_movimentos",
+          "tableTo": "produtos",
           "columnsFrom": [
             "empresa_id",
             "produto_id"
           ],
-          "tableTo": "produtos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9222,15 +9571,15 @@
         "producao_copias_documento_empresa_fk": {
           "name": "producao_copias_documento_empresa_fk",
           "tableFrom": "producao_copias_documento",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9288,15 +9637,15 @@
         "producao_equipe_empresa_fk": {
           "name": "producao_equipe_empresa_fk",
           "tableFrom": "producao_equipe",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9318,6 +9667,220 @@
         "producao_equipe_cargo_check": {
           "name": "producao_equipe_cargo_check",
           "value": "\"producao_equipe\".\"cargo_nome\" = upper(trim(\"producao_equipe\".\"cargo_nome\")) and length(\"producao_equipe\".\"cargo_nome\") >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_ingrediente_produtos": {
+      "name": "producao_ingrediente_produtos",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ingrediente_id": {
+          "name": "ingrediente_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordem": {
+          "name": "ordem",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "producao_ingrediente_produtos_ingrediente_fk": {
+          "name": "producao_ingrediente_produtos_ingrediente_fk",
+          "tableFrom": "producao_ingrediente_produtos",
+          "tableTo": "producao_ingredientes",
+          "columnsFrom": [
+            "empresa_id",
+            "ingrediente_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "producao_ingrediente_produtos_produto_fk": {
+          "name": "producao_ingrediente_produtos_produto_fk",
+          "tableFrom": "producao_ingrediente_produtos",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_ingrediente_produtos_pk": {
+          "name": "producao_ingrediente_produtos_pk",
+          "columns": [
+            "empresa_id",
+            "ingrediente_id",
+            "produto_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "producao_ingrediente_produtos_produto_uq": {
+          "name": "producao_ingrediente_produtos_produto_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "produto_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "producao_ingrediente_produtos_ordem_check": {
+          "name": "producao_ingrediente_produtos_ordem_check",
+          "value": "\"producao_ingrediente_produtos\".\"ordem\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_ingredientes": {
+      "name": "producao_ingredientes",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome_chave": {
+          "name": "nome_chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "taco_codigo": {
+          "name": "taco_codigo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "produto_principal_id": {
+          "name": "produto_principal_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "producao_ingredientes_empresa_fk": {
+          "name": "producao_ingredientes_empresa_fk",
+          "tableFrom": "producao_ingredientes",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "producao_ingredientes_pk": {
+          "name": "producao_ingredientes_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "producao_ingredientes_nome_uq": {
+          "name": "producao_ingredientes_nome_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "nome_chave"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "producao_ingredientes_nome_check": {
+          "name": "producao_ingredientes_nome_check",
+          "value": "length(trim(\"producao_ingredientes\".\"nome\")) between 1 and 80"
+        },
+        "producao_ingredientes_taco_check": {
+          "name": "producao_ingredientes_taco_check",
+          "value": "\"producao_ingredientes\".\"taco_codigo\" is null or \"producao_ingredientes\".\"taco_codigo\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -9415,15 +9978,15 @@
         "producao_locais_empresa_fk": {
           "name": "producao_locais_empresa_fk",
           "tableFrom": "producao_locais",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9438,11 +10001,11 @@
       "uniqueConstraints": {
         "producao_locais_nome_uq": {
           "name": "producao_locais_nome_uq",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "nome_chave"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -9518,15 +10081,15 @@
         "producao_parametros_custo_empresa_fk": {
           "name": "producao_parametros_custo_empresa_fk",
           "tableFrom": "producao_parametros_custo",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9593,15 +10156,15 @@
         "producao_regras_vinculo_empresa_fk": {
           "name": "producao_regras_vinculo_empresa_fk",
           "tableFrom": "producao_regras_vinculo",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9623,6 +10186,75 @@
         "producao_regras_vinculo_tratamento_check": {
           "name": "producao_regras_vinculo_tratamento_check",
           "value": "\"producao_regras_vinculo\".\"tratamento\" is null or \"producao_regras_vinculo\".\"tratamento\" in ('transferencia', 'compra_venda')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.producao_taco_importada": {
+      "name": "producao_taco_importada",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "colunas": {
+          "name": "colunas",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linhas": {
+          "name": "linhas",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "importada_por": {
+          "name": "importada_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "importada_em": {
+          "name": "importada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "producao_taco_importada_empresa_fk": {
+          "name": "producao_taco_importada_empresa_fk",
+          "tableFrom": "producao_taco_importada",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "producao_taco_importada_formato_check": {
+          "name": "producao_taco_importada_formato_check",
+          "value": "jsonb_typeof(\"producao_taco_importada\".\"colunas\") = 'array' and jsonb_typeof(\"producao_taco_importada\".\"linhas\") = 'array' and jsonb_array_length(\"producao_taco_importada\".\"linhas\") > 0"
         }
       },
       "isRLSEnabled": false
@@ -9680,41 +10312,41 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "produtos_estoques_horario_estoque_fk": {
           "name": "produtos_estoques_horario_estoque_fk",
           "tableFrom": "produtos_estoques_horario",
+          "tableTo": "estoques_horario",
           "columnsFrom": [
             "empresa_id",
             "estoque_id"
           ],
-          "tableTo": "estoques_horario",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "produtos_estoques_horario_produto_fk": {
           "name": "produtos_estoques_horario_produto_fk",
           "tableFrom": "produtos_estoques_horario",
+          "tableTo": "produtos",
           "columnsFrom": [
             "empresa_id",
             "produto_id"
           ],
-          "tableTo": "produtos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9784,41 +10416,41 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "produtos_locais_venda_produto_fk": {
           "name": "produtos_locais_venda_produto_fk",
           "tableFrom": "produtos_locais_venda",
+          "tableTo": "produtos",
           "columnsFrom": [
             "empresa_id",
             "produto_id"
           ],
-          "tableTo": "produtos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "produtos_locais_venda_bem_fk": {
           "name": "produtos_locais_venda_bem_fk",
           "tableFrom": "produtos_locais_venda",
+          "tableTo": "patrimonio_bens",
           "columnsFrom": [
             "empresa_id",
             "bem_id"
           ],
-          "tableTo": "patrimonio_bens",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9834,12 +10466,12 @@
       "uniqueConstraints": {
         "produtos_locais_venda_ordem_uq": {
           "name": "produtos_locais_venda_ordem_uq",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "produto_id",
             "ordem"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -9919,17 +10551,17 @@
         "produtos_producao_produto_fk": {
           "name": "produtos_producao_produto_fk",
           "tableFrom": "produtos_producao",
+          "tableTo": "produtos",
           "columnsFrom": [
             "empresa_id",
             "produto_id"
           ],
-          "tableTo": "produtos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -10091,77 +10723,77 @@
         "produtos_regra_pedido_produto_fk": {
           "name": "produtos_regra_pedido_produto_fk",
           "tableFrom": "produtos_regra_pedido",
+          "tableTo": "produtos",
           "columnsFrom": [
             "empresa_id",
             "produto_id"
           ],
-          "tableTo": "produtos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "produtos_regra_pedido_processo_fk": {
           "name": "produtos_regra_pedido_processo_fk",
           "tableFrom": "produtos_regra_pedido",
+          "tableTo": "tipos_processo",
           "columnsFrom": [
             "empresa_id",
             "processo_id"
           ],
-          "tableTo": "tipos_processo",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "produtos_regra_pedido_equipamento_fk": {
           "name": "produtos_regra_pedido_equipamento_fk",
           "tableFrom": "produtos_regra_pedido",
+          "tableTo": "patrimonio_bens",
           "columnsFrom": [
             "empresa_id",
             "equipamento_id"
           ],
-          "tableTo": "patrimonio_bens",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "produtos_regra_pedido_utensilio_fk": {
           "name": "produtos_regra_pedido_utensilio_fk",
           "tableFrom": "produtos_regra_pedido",
+          "tableTo": "patrimonio_bens",
           "columnsFrom": [
             "empresa_id",
             "utensilio_padrao_id"
           ],
-          "tableTo": "patrimonio_bens",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "produtos_regra_pedido_base_fk": {
           "name": "produtos_regra_pedido_base_fk",
           "tableFrom": "produtos_regra_pedido",
+          "tableTo": "produtos",
           "columnsFrom": [
             "empresa_id",
             "base_produto_id"
           ],
-          "tableTo": "produtos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -10252,32 +10884,32 @@
         "produtos_utensilios_regra_fk": {
           "name": "produtos_utensilios_regra_fk",
           "tableFrom": "produtos_utensilios",
+          "tableTo": "produtos_regra_pedido",
           "columnsFrom": [
             "empresa_id",
             "produto_id"
           ],
-          "tableTo": "produtos_regra_pedido",
           "columnsTo": [
             "empresa_id",
             "produto_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "produtos_utensilios_utensilio_fk": {
           "name": "produtos_utensilios_utensilio_fk",
           "tableFrom": "produtos_utensilios",
+          "tableTo": "patrimonio_bens",
           "columnsFrom": [
             "empresa_id",
             "utensilio_id"
           ],
-          "tableTo": "patrimonio_bens",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -10380,30 +11012,30 @@
         "fin_bandeiras_empresa_id_empresas_id_fk": {
           "name": "fin_bandeiras_empresa_id_empresas_id_fk",
           "tableFrom": "fin_bandeiras",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "fin_bandeiras_tipo_venda_fk": {
           "name": "fin_bandeiras_tipo_venda_fk",
           "tableFrom": "fin_bandeiras",
+          "tableTo": "fin_tipos_venda",
           "columnsFrom": [
             "empresa_id",
             "tipo_venda_id"
           ],
-          "tableTo": "fin_tipos_venda",
           "columnsTo": [
             "empresa_id",
             "item_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -10528,32 +11160,32 @@
         "fin_grupos_empresa_id_empresas_id_fk": {
           "name": "fin_grupos_empresa_id_empresas_id_fk",
           "tableFrom": "fin_grupos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "fin_grupos_pai_fk": {
           "name": "fin_grupos_pai_fk",
           "tableFrom": "fin_grupos",
+          "tableTo": "fin_grupos",
           "columnsFrom": [
             "empresa_id",
             "colecao",
             "pai_id"
           ],
-          "tableTo": "fin_grupos",
           "columnsTo": [
             "empresa_id",
             "colecao",
             "item_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -10672,15 +11304,15 @@
         "fin_operadoras_empresa_id_empresas_id_fk": {
           "name": "fin_operadoras_empresa_id_empresas_id_fk",
           "tableFrom": "fin_operadoras",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -10834,45 +11466,45 @@
         "fin_taxas_empresa_id_empresas_id_fk": {
           "name": "fin_taxas_empresa_id_empresas_id_fk",
           "tableFrom": "fin_taxas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "fin_taxas_operadora_fk": {
           "name": "fin_taxas_operadora_fk",
           "tableFrom": "fin_taxas",
+          "tableTo": "fin_operadoras",
           "columnsFrom": [
             "empresa_id",
             "operadora_id"
           ],
-          "tableTo": "fin_operadoras",
           "columnsTo": [
             "empresa_id",
             "item_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "fin_taxas_bandeira_fk": {
           "name": "fin_taxas_bandeira_fk",
           "tableFrom": "fin_taxas",
+          "tableTo": "fin_bandeiras",
           "columnsFrom": [
             "empresa_id",
             "bandeira_id"
           ],
-          "tableTo": "fin_bandeiras",
           "columnsTo": [
             "empresa_id",
             "item_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -10986,15 +11618,15 @@
         "fin_tipos_venda_empresa_id_empresas_id_fk": {
           "name": "fin_tipos_venda_empresa_id_empresas_id_fk",
           "tableFrom": "fin_tipos_venda",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -11100,15 +11732,15 @@
         "fin_transferencias_empresa_id_empresas_id_fk": {
           "name": "fin_transferencias_empresa_id_empresas_id_fk",
           "tableFrom": "fin_transferencias",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11301,9 +11933,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "lancamentos_recorrencia_idx": {
           "name": "lancamentos_recorrencia_idx",
@@ -11316,63 +11948,63 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "lancamentos_empresa_id_empresas_id_fk": {
           "name": "lancamentos_empresa_id_empresas_id_fk",
           "tableFrom": "lancamentos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lancamentos_recorrencia_id_lancamentos_recorrencias_id_fk": {
           "name": "lancamentos_recorrencia_id_lancamentos_recorrencias_id_fk",
           "tableFrom": "lancamentos",
+          "tableTo": "lancamentos_recorrencias",
           "columnsFrom": [
             "recorrencia_id"
           ],
-          "tableTo": "lancamentos_recorrencias",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lancamentos_criado_por_user_id_fk": {
           "name": "lancamentos_criado_por_user_id_fk",
           "tableFrom": "lancamentos",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lancamentos_atualizado_por_user_id_fk": {
           "name": "lancamentos_atualizado_por_user_id_fk",
           "tableFrom": "lancamentos",
+          "tableTo": "user",
           "columnsFrom": [
             "atualizado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11520,24 +12152,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "lancamentos_itens_lancamento_id_lancamentos_id_fk": {
           "name": "lancamentos_itens_lancamento_id_lancamentos_id_fk",
           "tableFrom": "lancamentos_itens",
+          "tableTo": "lancamentos",
           "columnsFrom": [
             "lancamento_id"
           ],
-          "tableTo": "lancamentos",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11611,28 +12243,28 @@
         "lancamentos_recorrencias_empresa_id_empresas_id_fk": {
           "name": "lancamentos_recorrencias_empresa_id_empresas_id_fk",
           "tableFrom": "lancamentos_recorrencias",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lancamentos_recorrencias_criado_por_user_id_fk": {
           "name": "lancamentos_recorrencias_criado_por_user_id_fk",
           "tableFrom": "lancamentos_recorrencias",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11753,9 +12385,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "convites_cadastro_empresa_idx": {
           "name": "convites_cadastro_empresa_idx",
@@ -11774,39 +12406,39 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "convites_cadastro_empresa_id_empresas_id_fk": {
           "name": "convites_cadastro_empresa_id_empresas_id_fk",
           "tableFrom": "convites_cadastro",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "convites_cadastro_criado_por_fk": {
           "name": "convites_cadastro_criado_por_fk",
           "tableFrom": "convites_cadastro",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "criado_por"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11985,31 +12617,31 @@
             },
             {
               "expression": "coalesce(\"subcategoria_id\", '')",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"ocorrencia_catalogo\".\"ativo\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "ocorrencia_catalogo_empresa_id_empresas_id_fk": {
           "name": "ocorrencia_catalogo_empresa_id_empresas_id_fk",
           "tableFrom": "ocorrencia_catalogo",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -12121,15 +12753,15 @@
         "ocorrencia_escala_empresa_id_empresas_id_fk": {
           "name": "ocorrencia_escala_empresa_id_empresas_id_fk",
           "tableFrom": "ocorrencia_escala",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -12227,17 +12859,17 @@
         "ocorrencia_situacoes_ocorrencia_fk": {
           "name": "ocorrencia_situacoes_ocorrencia_fk",
           "tableFrom": "ocorrencia_situacoes",
+          "tableTo": "ocorrencias",
           "columnsFrom": [
             "empresa_id",
             "ocorrencia_id"
           ],
-          "tableTo": "ocorrencias",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -12474,9 +13106,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "ocorrencias_uma_medida_uq": {
           "name": "ocorrencias_uma_medida_uq",
@@ -12507,40 +13139,40 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"ocorrencias\".\"tipo\" IN ('advertencia','suspensao','justa_causa') AND \"ocorrencias\".\"situacao\" <> 'cancelado' AND \"ocorrencias\".\"matriz_subcategoria_id\" IS NOT NULL",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "ocorrencias_empresa_id_empresas_id_fk": {
           "name": "ocorrencias_empresa_id_empresas_id_fk",
           "tableFrom": "ocorrencias",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "ocorrencias_colaborador_fk": {
           "name": "ocorrencias_colaborador_fk",
           "tableFrom": "ocorrencias",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -12666,32 +13298,32 @@
         "patrimonio_bem_processos_bem_fk": {
           "name": "patrimonio_bem_processos_bem_fk",
           "tableFrom": "patrimonio_bem_processos",
+          "tableTo": "patrimonio_bens",
           "columnsFrom": [
             "empresa_id",
             "bem_id"
           ],
-          "tableTo": "patrimonio_bens",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "patrimonio_bem_processos_tipo_fk": {
           "name": "patrimonio_bem_processos_tipo_fk",
           "tableFrom": "patrimonio_bem_processos",
+          "tableTo": "tipos_processo",
           "columnsFrom": [
             "empresa_id",
             "tipo_processo_id"
           ],
-          "tableTo": "tipos_processo",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -12737,32 +13369,32 @@
         "patrimonio_bem_utensilios_bem_fk": {
           "name": "patrimonio_bem_utensilios_bem_fk",
           "tableFrom": "patrimonio_bem_utensilios",
+          "tableTo": "patrimonio_bens",
           "columnsFrom": [
             "empresa_id",
             "bem_id"
           ],
-          "tableTo": "patrimonio_bens",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "patrimonio_bem_utensilios_utensilio_fk": {
           "name": "patrimonio_bem_utensilios_utensilio_fk",
           "tableFrom": "patrimonio_bem_utensilios",
+          "tableTo": "patrimonio_bens",
           "columnsFrom": [
             "empresa_id",
             "utensilio_id"
           ],
-          "tableTo": "patrimonio_bens",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -12891,10 +13523,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"patrimonio_bens\".\"numero\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "patrimonio_bens_categoria_idx": {
           "name": "patrimonio_bens_categoria_idx",
@@ -12919,24 +13551,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "patrimonio_bens_empresa_id_empresas_id_fk": {
           "name": "patrimonio_bens_empresa_id_empresas_id_fk",
           "tableFrom": "patrimonio_bens",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13044,24 +13676,24 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "patrimonio_tipos_empresa_id_empresas_id_fk": {
           "name": "patrimonio_tipos_empresa_id_empresas_id_fk",
           "tableFrom": "patrimonio_tipos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13143,30 +13775,30 @@
             },
             {
               "expression": "lower(\"nome\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "tipos_processo_empresa_id_empresas_id_fk": {
           "name": "tipos_processo_empresa_id_empresas_id_fk",
           "tableFrom": "tipos_processo",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13258,15 +13890,15 @@
         "perfil_caracteristicas_empresa_id_empresas_id_fk": {
           "name": "perfil_caracteristicas_empresa_id_empresas_id_fk",
           "tableFrom": "perfil_caracteristicas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13365,17 +13997,17 @@
         "perfil_pessoas_usuario_fk": {
           "name": "perfil_pessoas_usuario_fk",
           "tableFrom": "perfil_pessoas",
+          "tableTo": "perfis_usuarios",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "perfis_usuarios",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13507,39 +14139,39 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "dp_cargo_riscos_empresa_fk": {
           "name": "dp_cargo_riscos_empresa_fk",
           "tableFrom": "dp_cargo_riscos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_cargo_riscos_componente_fk": {
           "name": "dp_cargo_riscos_componente_fk",
           "tableFrom": "dp_cargo_riscos",
+          "tableTo": "dp_componentes_quimicos",
           "columnsFrom": [
             "empresa_id",
             "componente_id"
           ],
-          "tableTo": "dp_componentes_quimicos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13665,15 +14297,15 @@
         "dp_componentes_quimicos_empresa_fk": {
           "name": "dp_componentes_quimicos_empresa_fk",
           "tableFrom": "dp_componentes_quimicos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13688,11 +14320,11 @@
       "uniqueConstraints": {
         "dp_componentes_quimicos_nome_uq": {
           "name": "dp_componentes_quimicos_nome_uq",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "nome_chave"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -13744,32 +14376,32 @@
         "produtos_componentes_saneante_fk": {
           "name": "produtos_componentes_saneante_fk",
           "tableFrom": "produtos_componentes",
+          "tableTo": "produtos_saneante",
           "columnsFrom": [
             "empresa_id",
             "produto_id"
           ],
-          "tableTo": "produtos_saneante",
           "columnsTo": [
             "empresa_id",
             "produto_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "produtos_componentes_componente_fk": {
           "name": "produtos_componentes_componente_fk",
           "tableFrom": "produtos_componentes",
+          "tableTo": "dp_componentes_quimicos",
           "columnsFrom": [
             "empresa_id",
             "componente_id"
           ],
-          "tableTo": "dp_componentes_quimicos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13841,17 +14473,17 @@
         "produtos_saneante_produto_fk": {
           "name": "produtos_saneante_produto_fk",
           "tableFrom": "produtos_saneante",
+          "tableTo": "produtos",
           "columnsFrom": [
             "empresa_id",
             "produto_id"
           ],
-          "tableTo": "produtos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13980,52 +14612,52 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "dp_ponto_ajustes_batida_id_dp_ponto_batidas_id_fk": {
           "name": "dp_ponto_ajustes_batida_id_dp_ponto_batidas_id_fk",
           "tableFrom": "dp_ponto_ajustes",
+          "tableTo": "dp_ponto_batidas",
           "columnsFrom": [
             "batida_id"
           ],
-          "tableTo": "dp_ponto_batidas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_ponto_ajustes_criado_por_user_id_fk": {
           "name": "dp_ponto_ajustes_criado_por_user_id_fk",
           "tableFrom": "dp_ponto_ajustes",
+          "tableTo": "user",
           "columnsFrom": [
             "criado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_ponto_ajustes_colaborador_fk": {
           "name": "dp_ponto_ajustes_colaborador_fk",
           "tableFrom": "dp_ponto_ajustes",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -14180,9 +14812,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "dp_ponto_batidas_cpf_dia_idx": {
           "name": "dp_ponto_batidas_cpf_dia_idx",
@@ -14207,9 +14839,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "dp_ponto_batidas_dia_idx": {
           "name": "dp_ponto_batidas_dia_idx",
@@ -14228,37 +14860,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "dp_ponto_batidas_empresa_id_empresas_id_fk": {
           "name": "dp_ponto_batidas_empresa_id_empresas_id_fk",
           "tableFrom": "dp_ponto_batidas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_ponto_batidas_importacao_id_dp_ponto_importacoes_id_fk": {
           "name": "dp_ponto_batidas_importacao_id_dp_ponto_importacoes_id_fk",
           "tableFrom": "dp_ponto_batidas",
+          "tableTo": "dp_ponto_importacoes",
           "columnsFrom": [
             "importacao_id"
           ],
-          "tableTo": "dp_ponto_importacoes",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -14435,37 +15067,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "dp_ponto_importacoes_empresa_id_empresas_id_fk": {
           "name": "dp_ponto_importacoes_empresa_id_empresas_id_fk",
           "tableFrom": "dp_ponto_importacoes",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "dp_ponto_importacoes_importado_por_user_id_fk": {
           "name": "dp_ponto_importacoes_importado_por_user_id_fk",
           "tableFrom": "dp_ponto_importacoes",
+          "tableTo": "user",
           "columnsFrom": [
             "importado_por"
           ],
-          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -14735,9 +15367,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "produtos_codigo_interno_uq": {
           "name": "produtos_codigo_interno_uq",
@@ -14756,9 +15388,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "produtos_app_id_uq": {
           "name": "produtos_app_id_uq",
@@ -14777,10 +15409,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"produtos\".\"app_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "produtos_busca_idx": {
           "name": "produtos_busca_idx",
@@ -14805,9 +15437,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "produtos_barras_idx": {
           "name": "produtos_barras_idx",
@@ -14826,9 +15458,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "produtos_grupo_idx": {
           "name": "produtos_grupo_idx",
@@ -14853,24 +15485,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "produtos_empresa_id_empresas_id_fk": {
           "name": "produtos_empresa_id_empresas_id_fk",
           "tableFrom": "produtos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -14930,15 +15562,15 @@
         "produtos_codigo_empresa_id_empresas_id_fk": {
           "name": "produtos_codigo_empresa_id_empresas_id_fk",
           "tableFrom": "produtos_codigo",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -15000,15 +15632,15 @@
         "projecoes_empresa_id_empresas_id_fk": {
           "name": "projecoes_empresa_id_empresas_id_fk",
           "tableFrom": "projecoes",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -15064,17 +15696,17 @@
         "uniforme_cargo_pecas_cargo_fk": {
           "name": "uniforme_cargo_pecas_cargo_fk",
           "tableFrom": "uniforme_cargo_pecas",
+          "tableTo": "uniforme_cargos",
           "columnsFrom": [
             "empresa_id",
             "cargo_chave"
           ],
-          "tableTo": "uniforme_cargos",
           "columnsTo": [
             "empresa_id",
             "cargo_chave"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -15145,15 +15777,15 @@
         "uniforme_cargos_empresa_id_empresas_id_fk": {
           "name": "uniforme_cargos_empresa_id_empresas_id_fk",
           "tableFrom": "uniforme_cargos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -15210,17 +15842,17 @@
         "uniforme_compra_itens_compra_fk": {
           "name": "uniforme_compra_itens_compra_fk",
           "tableFrom": "uniforme_compra_itens",
+          "tableTo": "uniforme_compras",
           "columnsFrom": [
             "empresa_id",
             "compra_id"
           ],
-          "tableTo": "uniforme_compras",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -15327,15 +15959,15 @@
         "uniforme_compras_empresa_id_empresas_id_fk": {
           "name": "uniforme_compras_empresa_id_empresas_id_fk",
           "tableFrom": "uniforme_compras",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -15437,17 +16069,17 @@
         "uniforme_movimento_itens_movimento_fk": {
           "name": "uniforme_movimento_itens_movimento_fk",
           "tableFrom": "uniforme_movimento_itens",
+          "tableTo": "uniforme_movimentos",
           "columnsFrom": [
             "empresa_id",
             "movimento_id"
           ],
-          "tableTo": "uniforme_movimentos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -15617,54 +16249,54 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "uniforme_movimentos_empresa_id_empresas_id_fk": {
           "name": "uniforme_movimentos_empresa_id_empresas_id_fk",
           "tableFrom": "uniforme_movimentos",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "uniforme_movimentos_colaborador_fk": {
           "name": "uniforme_movimentos_colaborador_fk",
           "tableFrom": "uniforme_movimentos",
+          "tableTo": "colaboradores",
           "columnsFrom": [
             "empresa_id",
             "colaborador_id"
           ],
-          "tableTo": "colaboradores",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "uniforme_movimentos_origem_fk": {
           "name": "uniforme_movimentos_origem_fk",
           "tableFrom": "uniforme_movimentos",
+          "tableTo": "uniforme_movimentos",
           "columnsFrom": [
             "empresa_id",
             "devolucao_de"
           ],
-          "tableTo": "uniforme_movimentos",
           "columnsTo": [
             "empresa_id",
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -15774,15 +16406,15 @@
         "uniforme_pecas_empresa_id_empresas_id_fk": {
           "name": "uniforme_pecas_empresa_id_empresas_id_fk",
           "tableFrom": "uniforme_pecas",
+          "tableTo": "empresas",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -15823,10 +16455,10 @@
   },
   "enums": {},
   "schemas": {},
-  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
+  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},
