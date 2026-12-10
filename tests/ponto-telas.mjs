@@ -1,0 +1,196 @@
+// DES - Ponto Eletrônico Importação (DP bloco 10), no navegador. A API é FINGIDA aqui, com o contrato de
+// servidor/api/src/dp/ponto.controller.ts (banco, CPF cifrado, imutável e permissões: servidor/tests/integracao/dp-ponto.test.ts).
+// Confere: o cartão abre a tela nova (o ponto.js antigo saiu), as três linhas do dia, a origem, as pendências, o CPF só mascarado,
+// o ajuste, a visão mensal, importar o AFD lido em ISO-8859-1, gerar e apagar o exemplo, sem acesso, 390 e 1280 px.
+// Dados fictícios. Uso: node tests/ponto-telas.mjs
+import { abrirNavegador } from './navegador.mjs';
+import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
+
+let modo = 'edita'; // 'edita' | 'sem'
+const pedidos = [];
+let temExemplo = false;
+const importacoes = [];
+
+const posicoes = (horas, estados) =>
+  horas.map((h, i) => ({ posicao: i + 1, previsto: ['06:00', '09:00', '09:30', '15:00'][i], hora: h, batidaId: h ? 'b' + i : null, diferenca: h ? 0 : null, estado: estados[i], ajuste: null }));
+const previsto = { tipo: 'trabalho', posicoes: [{ posicao: 1, hora: '06:00' }, { posicao: 2, hora: '09:00' }, { posicao: 3, hora: '09:30' }, { posicao: 4, hora: '15:00' }] };
+const pessoa = (id, nome, batidas, situacao, pendente, motivo, horas, estados, origem = 'relogio') => ({
+  colaboradorId: id, nome, posto: 'Balconista · Balcão', horario: 'Manhã', previsto,
+  batidas: batidas.map((h, i) => ({ id: id + '-b' + i, hora: h, nsr: i + 1, origem })), ajustes: [],
+  dia: { situacao, pendente, motivo, posicoes: posicoes(horas, estados), sobras: [] },
+});
+const TOL = { marcacaoMin: 5, diaMin: 10 };
+const dia = (data) => ({
+  data, hoje: data, tolerancias: TOL, coberto: true, origens: ['relogio'],
+  pessoas: [
+    pessoa('c1', 'Ana Ponto Teste', ['09:05', '09:32', '15:03'], 'ambiguo', true, 'Batidas diferentes das posições: o encaixe é só sugestão.', [null, '09:05', '09:32', '15:03'], ['sem_marcacao', 'ok', 'ok', 'ok']),
+    pessoa('c2', 'Bia Ponto Teste', ['06:01', '09:00', '09:30', '15:00'], 'ok', false, null, ['06:01', '09:00', '09:30', '15:00'], ['ok', 'ok', 'ok', 'ok']),
+  ],
+  semCadastro: [{ cpfMascarado: '•••.444.333-••', horas: ['12:00'], origem: 'relogio' }],
+  podeImportar: modo === 'edita', podeAjustar: modo === 'edita',
+});
+const imp = (nome, origem, novas) => ({
+  id: 'i' + (importacoes.length + 1), origem, fonte: origem === 'exemplo' ? 'exemplo' : 'arquivo', arquivoNome: nome, leiaute: '004', repNumero: '00000000000012345',
+  periodoDe: '2026-11-30', periodoAte: '2026-11-30', linhas: 10, batidasLidas: novas, batidasNovas: novas, batidasRepetidas: 0, batidasDivergentes: 0,
+  linhasIgnoradas: 0, linhasComErro: 1, avisosCrc: 0, avisosHash: 0, importadoPorNome: 'Revisão local', importadoEm: '2026-12-10T12:00:00Z',
+});
+
+function atender(metodo, url, corpo) {
+  if (modo === 'sem') return [403, { title: 'Sem permissão', status: 403, code: 'PONTO_SEM_ACESSO' }];
+  const p = url.pathname;
+  const ok = (data, status = 200) => [status, { ok: true, data }];
+  if (metodo === 'GET' && p === '/api/dp/ponto/dia') return ok(dia(url.searchParams.get('data')));
+  if (metodo === 'GET' && /\/mes$/.test(p)) {
+    const mes = url.searchParams.get('mes');
+    const d = dia(mes + '-01').pessoas[0];
+    return ok({ colaboradorId: 'c1', nome: d.nome, mes, podeAjustar: true, dias: [1, 2, 3].map((n) => ({ ...d, data: mes + '-0' + n, tolerancias: TOL })) });
+  }
+  if (metodo === 'GET' && p === '/api/dp/ponto/importacoes') return ok({ importacoes, temExemplo, podeImportar: true, hoje: '2026-12-10' });
+  if (metodo === 'POST' && p === '/api/dp/ponto/importacoes') {
+    const i = imp(corpo.nome, 'relogio', 3);
+    importacoes.unshift(i);
+    return ok({ importacao: i, erros: [{ linha: 4, motivo: 'Data e hora inválidas.' }], avisoTrailer: null }, 201);
+  }
+  if (metodo === 'POST' && p === '/api/dp/ponto/exemplo') {
+    const i = imp('AFD de exemplo', 'exemplo', 20);
+    importacoes.unshift(i);
+    temExemplo = true;
+    return ok({ importacao: i, erros: [], avisoTrailer: null }, 201);
+  }
+  if (metodo === 'DELETE' && p === '/api/dp/ponto/exemplo') {
+    temExemplo = false;
+    importacoes.splice(0, importacoes.length, ...importacoes.filter((x) => x.origem !== 'exemplo'));
+    return ok({ ajustes: 0, batidas: 20, importacoes: 1 });
+  }
+  if (metodo === 'POST' && p === '/api/dp/ponto/ajustes') return ok({ id: 'a1' }, 201);
+  return [404, { title: 'Não encontrado.', status: 404, code: 'NAO_ENCONTRADO' }];
+}
+
+let falhas = 0;
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'ok  ' : 'FALHOU'} ${msg}`);
+  if (!cond) falhas++;
+};
+
+const navegador = await abrirNavegador();
+const site = await iniciar();
+const erros = [];
+try {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
+  const s = await ctx.newPage();
+  s.on('pageerror', (e) => erros.push(e.message));
+  await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
+  await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  await s.route('**/api/dp/**', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ title: 'Rota não fingida.', status: 404, code: 'NOT_FOUND' }) }));
+  await s.route('**/api/dp/ponto/**', async (r) => {
+    const req = r.request();
+    const url = new URL(req.url());
+    const corpo = req.postData() ? req.postDataJSON() : null;
+    pedidos.push({ metodo: req.method(), caminho: url.pathname, busca: url.search, corpo });
+    const [status, resposta] = atender(req.method(), url, corpo || {});
+    await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(resposta) });
+  });
+  await s.goto(site.url, { waitUntil: 'load' });
+  await s.waitForFunction(() => typeof window.showPontoEletronico === 'function' && typeof menuBack === 'function' && window.CicluzComprasUI);
+  ok(await s.evaluate(() => !window.CicluzPonto && !window.CicluzPontoConferencia), 'o ponto antigo (ponto.js, ponto-conferencia.js) não carrega mais');
+  await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
+
+  // O cartão em Lançamentos Colaboradores abre a tela nova.
+  await s.evaluate(() => menuBack(2, 'Lançamentos Colaboradores')());
+  await s.getByText('DES - Ponto Eletrônico Importação', { exact: true }).first().click();
+  const tela = s.locator('#ponto-eletronico');
+  await tela.getByText('Ana Ponto Teste').first().waitFor();
+  ok(true, 'o cartão abre a tela nova, lendo do servidor');
+  const texto = await tela.innerText();
+  ok(/Previsto/i.test(texto) && /Realizado/i.test(texto) && /Ajustado/i.test(texto), 'três linhas por pessoa: previsto, realizado e ajustado');
+  ok(/Origem: relógio/.test(texto), 'mostra a origem do dia (relógio)');
+  ok(/Ambíguo/.test(texto) && /Sem marcação/.test(texto), 'Ana fica ambígua, com a entrada sem marcação');
+  ok(/Tolerância: 5 min por marcação · 10 min no dia/.test(texto), 'tolerância dos parâmetros, só para ler');
+  ok(/Pendências do dia/.test(texto) && /Ana Ponto Teste\s*—\s*Ambíguo/.test(texto) && !/Bia Ponto Teste\s*—/.test(texto), 'pendências do dia: só a Ana');
+  ok(/•••\.444\.333-••/.test(texto) && !/\d{3}\.\d{3}\.\d{3}-\d{2}|\b\d{11}\b/.test(texto), 'batida sem cadastro com o CPF mascarado; nenhum CPF inteiro na tela');
+
+  // Navegar o dia relê do servidor.
+  const antes = pedidos.length;
+  await tela.getByRole('button', { name: 'Dia anterior' }).click();
+  await s.waitForFunction((n) => true, antes);
+  await tela.getByText('Ana Ponto Teste').first().waitFor();
+  ok(pedidos.slice(antes).some((p) => p.caminho === '/api/dp/ponto/dia'), 'dia anterior relê o dia do servidor');
+
+  // Ajuste: camada à parte, com motivo.
+  await tela.getByRole('button', { name: /^Ajustar o ponto de Ana Ponto Teste/ }).click();
+  let dlg = s.locator('dialog[open]').last();
+  await dlg.getByRole('heading', { name: 'Ajustar ponto — Ana Ponto Teste' }).waitFor();
+  ok(/Batidas do dia \(não mudam\): 09:05 · 09:32 · 15:03/.test(await dlg.innerText()), 'a janela mostra as batidas brutas, que não mudam');
+  await dlg.getByLabel('Ajuste', { exact: true }).selectOption('sem_marcacao');
+  await dlg.locator('form.account-editor button.round-action[type=submit]').click();
+  ok(/Escreva o motivo/.test(await dlg.innerText()), 'sem motivo, não grava');
+  await dlg.getByLabel('Motivo', { exact: true }).fill('Esqueceu de bater a entrada');
+  await dlg.locator('form.account-editor button.round-action[type=submit]').click();
+  await tela.getByText('Ajuste registrado. A batida original não muda.').waitFor();
+  const aj = pedidos.findLast((p) => p.caminho === '/api/dp/ponto/ajustes');
+  ok(aj && aj.corpo.colaboradorId === 'c1' && aj.corpo.posicao === 1 && aj.corpo.tipo === 'sem_marcacao' && aj.corpo.batidaId === null && aj.corpo.motivo === 'Esqueceu de bater a entrada', 'POST do ajuste: posição 1, sem marcação, com o motivo');
+
+  // Mensal: um colaborador por vez.
+  await tela.getByRole('button', { name: 'Mensal', exact: true }).click();
+  await tela.getByText(/Ponto — Ana Ponto Teste ·/).waitFor();
+  ok(pedidos.some((p) => /\/api\/dp\/ponto\/colaboradores\/c1\/mes/.test(p.caminho)), 'visão mensal lê o mês da pessoa');
+
+  // Importações: o AFD vai lido em ISO-8859-1.
+  await tela.getByRole('button', { name: 'Importações', exact: true }).click();
+  await tela.getByText('Nenhum arquivo importado.').waitFor();
+  const afd = Buffer.from('0000000001AFD de teste com ç e ã\r\n', 'latin1');
+  await tela.getByLabel('Arquivo AFD do relógio').setInputFiles({ name: 'AFD-REP.txt', mimeType: 'text/plain', buffer: afd });
+  await tela.getByText('Arquivo importado.').waitFor();
+  const imp1 = pedidos.findLast((p) => p.metodo === 'POST' && p.caminho === '/api/dp/ponto/importacoes');
+  ok(imp1 && imp1.corpo.nome === 'AFD-REP.txt' && imp1.corpo.conteudo.includes('com ç e ã'), 'POST do AFD com o texto lido em ISO-8859-1');
+  await tela.getByText(/Linha 4/).waitFor();
+  ok(/Linha 4:\s*Data e hora inválidas\./.test(await tela.innerText()), 'mostra as linhas com erro (número e motivo, sem CPF)');
+  ok(/Relógio/.test(await tela.getByRole('table').innerText()), 'a importação aparece na lista com a origem Relógio');
+
+  // Gerar e apagar o exemplo.
+  ok(await tela.getByRole('button', { name: 'Apagar exemplo', exact: true }).isDisabled(), 'sem exemplo, "Apagar exemplo" fica desligado');
+  await tela.getByRole('button', { name: 'Gerar exemplo', exact: true }).click();
+  dlg = s.locator('dialog[open]').last();
+  await dlg.getByLabel('De', { exact: true }).fill('01/12/2026');
+  await dlg.getByLabel('Até', { exact: true }).fill('05/12/2026');
+  await dlg.locator('form.account-editor button.round-action[type=submit]').click();
+  await tela.getByText(/Exemplo gerado/).waitFor();
+  const ex = pedidos.findLast((p) => p.caminho === '/api/dp/ponto/exemplo' && p.metodo === 'POST');
+  ok(ex && ex.corpo.de === '2026-12-01' && ex.corpo.ate === '2026-12-05', 'POST do exemplo com o período');
+  ok(/Arquivo de exemplo/.test(await tela.getByRole('table').innerText()), 'o exemplo aparece marcado como "Arquivo de exemplo"');
+  await tela.getByRole('button', { name: 'Apagar exemplo', exact: true }).click();
+  dlg = s.locator('dialog[open]').last();
+  await dlg.locator('form.account-editor button.round-action[type=submit]').click();
+  await tela.getByText(/Exemplo apagado: 20 batida/).waitFor();
+  ok(pedidos.some((p) => p.metodo === 'DELETE' && p.caminho === '/api/dp/ponto/exemplo'), 'DELETE do exemplo');
+
+  // 390 e 1280 px: sem rolagem para o lado (as tabelas rolam dentro do quadro).
+  for (const [visao, largura] of [['Diária', 390], ['Mensal', 390], ['Importações', 390], ['Diária', 1280]]) {
+    await s.setViewportSize({ width: largura, height: 800 });
+    await tela.getByRole('button', { name: visao, exact: true }).click();
+    await s.waitForTimeout(150);
+    const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(sobra <= 0, `${largura}px, ${visao}: sem rolagem para o lado (${sobra})`);
+    if (process.env.PRINTS) await s.screenshot({ path: `${process.env.PRINTS}/ponto-${visao}-${largura}.png`, fullPage: true });
+  }
+  await s.setViewportSize({ width: 1280, height: 900 });
+
+  // Sem acesso.
+  modo = 'sem';
+  await tela.getByRole('button', { name: 'Diária', exact: true }).click();
+  await tela.getByText(/Você não tem acesso ao ponto/).waitFor();
+  ok(true, 'sem acesso: diz qual permissão pedir');
+
+  await ctx.close();
+  ok(erros.length === 0, 'sem erro de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
+} finally {
+  await navegador.close();
+  site.servidor.close();
+}
+if (falhas) {
+  console.error(falhas + ' verificação(ões) falharam.');
+  process.exit(1);
+}
+console.log('ponto-telas: tudo certo');
+process.exit(0);
