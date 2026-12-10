@@ -43,7 +43,7 @@
     filtros.append(sel);
     const corpo = [topo, filtros];
     if (!produzidos.length) {
-      corpo.push(U.vazio('Nenhum produto com a Ficha do Produto.', 'O produto fabricado nasce em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha do Produto (Etapa 1); depois a ficha técnica dele é feita aqui.'));
+      corpo.push(U.vazio('Nenhum produto com a Ficha do Produto.', 'O produto fabricado é cadastrado em MER - Produtos (Novo produto › Produto de fabricação própria), com a etapa Como se pede; depois a ficha técnica dele é feita aqui.'));
       corpo.push(botao('Abrir a Ficha do Produto', () => M.abrir('ficha-produto'), 'btn'));
       tela.body.replaceChildren(...corpo);
       return;

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { conferirQuantidade } from "./ficha-regras.ts";
-import { AVISO_NOME_SEM_MEDIDA, nomeForaDaRegra } from "./produtos.ts";
+import { conferirQuantidade, type SituacaoFicha } from "./ficha-regras.ts";
+import { produtoCriacaoSchema, produtoEdicaoSchema } from "./produtos.ts";
 
 // Ficha do Produto de Produção — Etapa 1 (Identidade e Como se pede). Documento do Rodrigo de 02/12/2026, seção 8.1, com as
 // respostas às 12 dúvidas (PROJECT_BRAIN/11, P-72). Regras puras usadas pela API e pela tela (React), num lugar só.
@@ -23,29 +23,18 @@ const id = texto(80).min(1);
 const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora no formato HH:MM");
 const positivo = (rotulo: string) =>
   z.number().finite().positive(`${rotulo} deve ser maior que zero`).max(1_000_000, `${rotulo}: valor grande demais`);
-const FOTO_MAX = 200_000; // mesma régua da foto do produto (data URL de 320 px)
 
-export const fichaEtapa1Schema = z
+/**
+ * Ficha do Produto, Bloco B (plano docs/ficha-produto/estrutura-e-processos.md, B3 e B4): o "Como se pede" e o modelo de pedido moram no
+ * cadastro do produto (etapa própria do fabricado), nas mesmas tabelas (produtos_regra_pedido, produtos_utensilios, produtos_estoques_horario).
+ * A identidade (nome, marca, foto, grupo, gramatura, situação), o setor responsável e o estoque mínimo e máximo são campos do próprio produto
+ * e vão no cadastro, não aqui. A Ficha só lê.
+ */
+export const comoSePedeSchema = z
   .object({
-    // Bloco A — Identidade
-    ativo: z.boolean().default(true), // E1.01
-    nome: texto(200).min(1, "Informe o nome do produto").refine((n) => !nomeForaDaRegra(n), AVISO_NOME_SEM_MEDIDA), // E1.02 / RN03: sem número nem unidade de medida
-    marca: texto(120).nullable().default(null), // E1.03 (vem com a da empresa; editável)
-    foto: z
-      .string()
-      .max(FOTO_MAX, "A foto está grande demais")
-      // Foto escolhida na Ficha (data URL reduzida) ou a que o produto já tinha: o app de produtos traz foto_url, um endereço web.
-      .regex(/^(data:image\/(jpeg|png|webp);base64,|https?:\/\/)/i, "Foto inválida")
-      .nullable()
-      .default(null), // E1.04
-    papel: z.enum(["final", "base"]), // P-72 resposta 1: "esse produto é final ou base?" (sem "ambos")
-    // P-76 (call de 04/12): "cada unidade pesa quanto?" é a quantidade individual (gramatura) do cadastro, que entra na descrição e no
-    // nome final. Um campo só, gravado no produto. Quantidade 0 = sem peso na descrição. null = não muda o que o produto tem.
-    pesoUnidade: z
-      .object({ quantidade: z.number().finite().nonnegative().max(1_000_000, "Peso grande demais"), medida: z.enum(MEDIDAS_INDIVIDUAIS) })
-      .nullable()
-      .default(null),
-    // Bloco B — Como fica pronto
+    // O papel do produto (final ou base, pelo grupo do cadastro): o servidor confere com o do produto. Diz se há modelo de pedido.
+    papel: z.enum(["final", "base"]),
+    // Como fica pronto
     processoId: id.nullable().default(null), // E1.10
     montagem: z.boolean().default(false), // sem equipamento (P-72 resposta 2)
     equipamentoId: id.nullable().default(null), // E1.11 — equipamento principal
@@ -57,22 +46,17 @@ export const fichaEtapa1Schema = z
     capacidadeHora: positivo("Capacidade por hora").nullable().default(null), // E1.14 (contínuo)
     baseDoEstoque: z.boolean().nullable().default(null), // montado: a base com equipamento vem do estoque?
     baseProdutoId: id.nullable().default(null), // montado: base feita na hora (herda o ciclo dela)
-    // Bloco C — Quantidade do pedido
+    // Quantidade do pedido
     unidade: z.enum(UNIDADES_FICHA).default("un"), // por ciclo: a do utensílio do mínimo (o servidor confere); contínuo: a da capacidade por hora
     minimo: positivo("Pedido mínimo").nullable().default(null), // E1.20
     utensilioPadraoId: id.nullable().default(null), // E1.20
     multiplo: z.boolean().default(true), // E1.21
     maximo: positivo("Pedido máximo").nullable().default(null), // E1.22
-    // Bloco D — Modelo de pedido e tempo (só o final; o base é pedido pela ficha do final que o usa)
+    // Modelo de pedido e tempo (só o final; o base é pedido pela ficha do final que o usa)
     modelo: z.enum(MODELOS_PEDIDO).nullable().default(null), // E1.30
     modoEstoque: z.enum(MODOS_ESTOQUE).nullable().default(null), // P-72 resposta 9
-    // P-76 (resposta 9 e call de 04/12): o setor (árvore de áreas e setores) que responde pelo pedido: dá o aval no semiautomático e pede
-    // no manual. O cargo entra quando houver a Gestão de Pessoas. É o mesmo "setor responsável" do cadastro do produto.
-    setorResponsavelId: id.nullable().default(null),
     // P-76 (call de 04/12): no "pede ao estoque", de quanto em quanto a loja pede ao estoque (null = de 1 em 1).
     pedidoLoja: positivo("Pedido da loja").nullable().default(null),
-    estoqueMin: z.number().finite().nonnegative().nullable().default(null), // E1.31 (o mesmo do produto, fonte única)
-    estoqueMax: z.number().finite().nonnegative().nullable().default(null),
     janelaInicio: hora.nullable().default(null), // E1.33 (vazio = da abertura ao fechamento)
     janelaFim: hora.nullable().default(null),
     horarioLimite: hora.nullable().default(null), // E1.34 manual enquanto a ficha não tem o tempo de processo
@@ -100,7 +84,6 @@ export const fichaEtapa1Schema = z
     if (f.modelo === "estoque" && !f.modoEstoque) erro("modoEstoque", "Escolha como sai o pedido ao estoque");
     if (f.modelo !== "estoque" && f.modoEstoque) erro("modoEstoque", "O modo só vale para o pedido ao estoque");
     if (f.modelo !== "estoque" && f.pedidoLoja != null) erro("pedidoLoja", "O pedido da loja ao estoque só vale para o pedido ao estoque");
-    if (f.estoqueMin != null && f.estoqueMax != null && f.estoqueMin >= f.estoqueMax) erro("estoqueMax", "O estoque mínimo deve ser menor que o máximo");
     if ((f.janelaInicio == null) !== (f.janelaFim == null)) erro("janelaFim", "Informe o início e o fim da janela, ou deixe os dois vazios");
     if (f.janelaInicio && f.janelaFim && f.janelaFim <= f.janelaInicio) erro("janelaFim", "O fim da janela deve ser depois do início");
     if (f.modelo === "estoque_horario" && !f.estoquesHorario.length) erro("estoquesHorario", "Escolha ao menos um estoque de horário");
@@ -113,13 +96,21 @@ export const fichaEtapa1Schema = z
       if (aviso) erro("estoquesHorario", aviso.replace("A quantidade", "A quantidade fixa diária"));
     }
   });
-export type FichaEtapa1 = z.infer<typeof fichaEtapa1Schema>;
-export const fichaEdicaoSchema = z.object({
-  ficha: fichaEtapa1Schema,
-  versaoProduto: z.number().int().positive(),
-  // null: o produto fabricado ainda não tem a Etapa 1 (ex.: os que já existiam antes da Ficha) — a primeira gravação a cria.
-  versaoRegra: z.number().int().positive().nullable()
-});
+export type ComoSePede = z.infer<typeof comoSePedeSchema>;
+
+/**
+ * O que o cadastro de produtos grava além do produto (POST /api/produtos e PUT /api/produtos/item/:id), só no fabricado:
+ * - comoSePede: ausente ou null = não mexe (o fabricado pode ser cadastrado e vendido antes de ter o Como se pede: B1);
+ * - prazoFicha: B6, AAAA-MM-DD; ausente = não mexe; null = sem prazo.
+ */
+const extrasDoFabricado = {
+  comoSePede: comoSePedeSchema.nullable().optional(),
+  prazoFicha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Prazo no formato AAAA-MM-DD").nullable().optional()
+};
+export const produtoCriacaoComFichaSchema = produtoCriacaoSchema.extend(extrasDoFabricado);
+export const produtoEdicaoComFichaSchema = produtoEdicaoSchema.extend(extrasDoFabricado);
+export type ProdutoCriacaoComFicha = z.infer<typeof produtoCriacaoComFichaSchema>;
+export type ProdutoEdicaoComFicha = z.infer<typeof produtoEdicaoComFichaSchema>;
 
 // As regras puras (sem zod) moram em ficha-regras.ts: o site antigo (dist/producao/ficha-regras.js) usa o mesmo arquivo, gerado.
 export * from "./ficha-regras.ts";
@@ -149,13 +140,18 @@ export type ItemDasFichas = {
   codigoInterno: string;
   nome: string;
   papel: "final" | "base" | null;
-  situacaoFicha: "pendente" | "completa" | null;
+  situacaoFicha: SituacaoFicha | null;
+  /** B6: AAAA-MM-DD ou null. */
+  prazoFicha: string | null;
   ativo: boolean;
-  temEtapa1: boolean;
+  /** Já tem o Como se pede (a regra de pedido)? Sem ele não há pedido à produção (RN01). */
+  temComoSePede: boolean;
 };
+/** GET /api/fichas/item/:id: o que a Ficha e a etapa "Como se pede" do cadastro leem. A identidade é a do produto (/api/produtos/item/:id). */
 export type FichaResposta = {
-  produto: { id: string; codigoInterno: string; nome: string; papel: "final" | "base"; situacaoFicha: "pendente" | "completa"; versao: number };
-  ficha: FichaEtapa1;
+  produto: { id: string; codigoInterno: string; nome: string; papel: "final" | "base"; situacaoFicha: SituacaoFicha; prazoFicha: string | null; versao: number };
+  /** null: o fabricado ainda não tem o Como se pede. */
+  comoSePede: ComoSePede | null;
   versaoRegra: number | null;
 };
 
@@ -164,7 +160,7 @@ export type RegraDoResumo = {
   produtoId: string;
   nome: string;
   papel: "final" | "base";
-  situacaoFicha: "pendente" | "completa";
+  situacaoFicha: SituacaoFicha;
   montagem: boolean;
   baseDoEstoque: boolean | null;
   baseProdutoId: string | null;

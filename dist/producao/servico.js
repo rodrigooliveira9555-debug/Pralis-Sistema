@@ -129,7 +129,10 @@
    * no servidor (PUT /api/fichas/item/:id/producao) e lida aqui por S.config (resumo da Ficha). Não há mais gravação pelo documento. */
 
   /* ---------- O que a Ficha do Produto diz (regra de pedido) ---------- */
-  /** '' se o produto pode ser pedido à produção; senão, o motivo (sem a Etapa 1 ou ficha pendente: RN02; produto base). */
+  /**
+   * '' se o produto pode ser pedido à produção À MÃO; senão, o motivo (sem o Como se pede: RN01; produto base). Desde o Bloco B da Ficha
+   * (B7, 10/12/2026) a ficha incompleta não barra o pedido manual: ele segue com o aviso (avisoFichaIncompleta).
+   */
   function motivoSemPedido(produtoId) {
     const r = S.regra(produtoId);
     const m = D.motivoSemPedido(S.nomeProduto(produtoId), r);
@@ -138,6 +141,12 @@
     if (r.papel === 'base') return S.nomeProduto(produtoId) + ' é produto base: não é pedido à produção; a ordem dele sai junto com o pedido dos produtos que o usam.';
     return '';
   }
+  /** B7: a ordem que o sistema gera sozinho (reposição automática e semiautomática, pedido fixo do estoque de horário) só com a ficha completa. */
+  function motivoSemOrdemAutomatica(produtoId) {
+    return motivoSemPedido(produtoId) || D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(produtoId), S.regra(produtoId));
+  }
+  /** B7: o aviso do pedido manual de um produto com a ficha incompleta ('' = completa). */
+  const avisoFichaIncompleta = (produtoId) => D.fichaRegras().avisoFichaIncompleta(S.nomeProduto(produtoId), S.regra(produtoId));
   /** Com estoque pelo que a Ficha diz (o "comEstoque" antigo da configuração não é mais lido). */
   const comEstoquePadrao = (produtoId) => D.comEstoqueDaRegra(S.regra(produtoId));
   /** Modelo da unidade: o padrão da Ficha com o que a configuração extra muda por unidade. */
@@ -199,7 +208,7 @@
     if (!a.responsavelId) return 'Escolha quem faz o pedido.';
     if (a.termino && a.termino.tipo === 'data' && a.termino.data && a.termino.data < a.inicio) return 'O término não pode ser antes do início.';
     for (const id of a.produtoIds) {
-      // RN02: só o produto com a ficha completa entra no pedido (sem a Etapa 1 ou com a ficha pendente, mostra o motivo).
+      // RN01: sem o Como se pede não entra. A ficha incompleta entra (B7): o pedido da agenda nasce para fazer e uma pessoa o envia.
       const motivo = motivoSemPedido(id);
       if (motivo) return motivo;
       const q = a.quantidades && a.quantidades[id];
@@ -300,7 +309,9 @@
       if (jaTem(P.dados, e)) continue;
       const limite = itens.map((i) => i.horarioLimite).filter(Boolean).sort()[0] || '';
       const comum = { origem: 'estoque_horario', estoqueHorarioId: e.estoqueId, estoqueHorarioNome: e.nome, horarioLimite: limite, dataEntrega: hoje, janelaDe: e.janelaInicio, janelaAte: e.janelaFim, unidadeId };
-      const plano = e.forma === 'automatico' ? planejarItens(itens.filter((i) => i.quantidade > 0).map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })), undefined, { unidadeId }) : null;
+      // B7: o pedido fixo é ordem automática: com a ficha de algum produto incompleta, fica "para fazer" com o motivo (o manual segue).
+      const semAutomatica = e.forma === 'automatico' ? itens.map((i) => motivoSemOrdemAutomatica(i.produtoId)).find(Boolean) : '';
+      const plano = e.forma === 'automatico' ? (semAutomatica ? { erro: semAutomatica } : planejarItens(itens.filter((i) => i.quantidade > 0).map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })), undefined, { unidadeId })) : null;
       let id = null;
       const ok = P.transacao((d) => {
         if (jaTem(d, e)) return;
@@ -382,7 +393,8 @@
   /**
    * Valida e planeja: com estoque, sai do livre e só o que falta vira ordem (decisão do Zé, 05/11). Desde a F4 (P-71), o modelo vale por
    * unidade, a cozinha do produto precisa atender a unidade e cada item guarda a regra entre as partes. Desde 02/12/2026 a regra de
-   * pedido vem da Ficha do Produto e só sai ordem com a ficha completa (RN02); o motor de ciclo só informa (não trava abaixo do mínimo).
+   * pedido vem do Como se pede; desde 10/12/2026 (B7) o pedido manual segue com a ficha incompleta, com o aviso, e só a ordem automática
+   * espera a ficha completa. A ordem ainda precisa da ficha técnica (é dela que saem as etapas). O motor de ciclo só informa.
    */
   function planejarItens(itens, pedidoId, { unidadeId = '' } = {}) {
     if (!itens.length) return { erro: 'Ponha a quantidade de ao menos um produto.' };
@@ -414,7 +426,7 @@
    * Massa base junto com o pedido (pendência (i) da P-71, 01/12/2026; P-72 resposta 1, 02/12/2026): o produto BASE nunca é vendido; o
    * pedido que produz produtos com essa massa base (ficha técnica, massaBaseId) gera antes a ordem dela, na quantidade somada pelo motor
    * de ciclo, e a massa entra no estoque (o base trabalha sempre com estoque) reservada para o pedido. Vale sempre para o papel 'base' da
-   * Ficha (o antigo interruptor "gerarComPedidos" saiu). Só com a ficha do base COMPLETA (RN02) e a unidade KG ou G (a conta é em peso);
+   * Ficha (o antigo interruptor "gerarComPedidos" saiu). Só com a ficha do base COMPLETA (é ordem automática: RN02 e B7) e a unidade KG ou G (a conta é em peso);
    * sem isso, não gera (a massa sai do estoque, como antes).
    */
   function criarOrdensDaMassa(d, pedido) {
@@ -425,7 +437,7 @@
       const temFicha = d.fichas.some((x) => x.produtoId === g.massaBaseId && x.ativa !== false);
       // Unidade de estoque do base; o criado na Ficha antes de 04/12 não a tinha: vale a unidade da Ficha (kg).
       const unidade = String((prod && prod.unidade) || (r && r.unidade === 'kg' ? 'KG' : '')).toUpperCase();
-      if (!r || r.papel !== 'base' || D.motivoSemPedido(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(unidade)) continue;
+      if (!r || r.papel !== 'base' || D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(unidade)) continue;
       const quantidade = D.arred(unidade === 'G' ? g.kg * 1000 : g.kg, 3);
       criarOrdem(d, { pedidoId: pedido.id, origem: 'massa_base', produtoId: g.massaBaseId, quantidade, dataEntrega: pedido.dataEntrega, janelaDe: pedido.janelaDe, janelaAte: pedido.janelaAte, unidadeId: pedido.unidadeId });
     }
@@ -603,11 +615,11 @@
   }
   /**
    * Produtos finais com estoque (Ficha: modelo "estoque") abaixo do mínimo, contando o livre e o que já está em reposição, no modo pedido
-   * (D.reposicaoDoModo). Só os que podem ser pedidos (ficha completa, RN02). O produto base não entra: a quantidade dele vem dos pedidos
+   * (D.reposicaoDoModo). Só com a ficha completa: é ordem automática (RN02 e B7). O produto base não entra: a quantidade dele vem dos pedidos
    * dos finais (P-72 resposta 1). Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
    */
   function abaixoDoMinimo(modo) {
-    return S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && D.reposicaoDoModo(r) === modo && !motivoSemPedido(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
+    return S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && D.reposicaoDoModo(r) === modo && !motivoSemOrdemAutomatica(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
       const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
       return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p), setor: r.setorResponsavelNome || '' };
     }).filter((x) => x.quantidade > 0);
@@ -818,7 +830,7 @@
   };
 
   window.CicluzProducaoServico = {
-    motorDosItens, previaDoMotor, motivoSemPedido, cronogramaDoDia,
+    motorDosItens, previaDoMotor, motivoSemPedido, motivoSemOrdemAutomatica, avisoFichaIncompleta, cronogramaDoDia,
     regrasVinculo,
     custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,

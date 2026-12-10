@@ -1,6 +1,6 @@
 {
   "id": "ca9b0eba-f3b2-4f5a-9e8c-e8d55fd8854f",
-  "prevId": "8152783a-a883-4496-88ae-a4b942ace9be",
+  "prevId": "279c5b9e-6ba7-4a69-bd82-94f4dfa4f96e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1377,7 +1377,7 @@
         },
         "agenda_colunas_nome_check": {
           "name": "agenda_colunas_nome_check",
-          "value": "char_length(btrim(\"agenda_colunas\".\"nome\")) between 1 and 30 and lower(btrim(\"agenda_colunas\".\"nome\")) <> 'concluído'"
+          "value": "char_length(btrim(\"agenda_colunas\".\"nome\")) between 1 and 30 and lower(btrim(\"agenda_colunas\".\"nome\")) <> 'concluÃ­do'"
         }
       },
       "isRLSEnabled": false
@@ -11207,7 +11207,7 @@
         },
         "fin_grupos_finalidade_check": {
           "name": "fin_grupos_finalidade_check",
-          "value": "\"fin_grupos\".\"finalidade\" is null or (\"fin_grupos\".\"colecao\" = 'mercadorias' and \"fin_grupos\".\"finalidade\" in ('VENDA', 'TRANSFORMAÇÃO'))"
+          "value": "\"fin_grupos\".\"finalidade\" is null or (\"fin_grupos\".\"colecao\" = 'mercadorias' and \"fin_grupos\".\"finalidade\" in ('VENDA', 'TRANSFORMAÃ‡ÃƒO'))"
         },
         "fin_grupos_lancamento_direto_check": {
           "name": "fin_grupos_lancamento_direto_check",
@@ -15302,6 +15302,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "prazo_ficha": {
+          "name": "prazo_ficha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "setor_responsavel_id": {
           "name": "setor_responsavel_id",
           "type": "text",
@@ -15523,7 +15529,11 @@
         },
         "produtos_papel_check": {
           "name": "produtos_papel_check",
-          "value": "(\"produtos\".\"origem\" = 'comprado' and \"produtos\".\"papel_producao\" is null and \"produtos\".\"situacao_ficha\" is null) or (\"produtos\".\"origem\" = 'fabricado' and \"produtos\".\"papel_producao\" in ('final', 'base') and \"produtos\".\"situacao_ficha\" in ('pendente', 'completa'))"
+          "value": "(\"produtos\".\"origem\" = 'comprado' and \"produtos\".\"papel_producao\" is null and \"produtos\".\"situacao_ficha\" is null) or (\"produtos\".\"origem\" = 'fabricado' and \"produtos\".\"papel_producao\" in ('final', 'base') and \"produtos\".\"situacao_ficha\" in ('pendente', 'basica', 'completa'))"
+        },
+        "produtos_prazo_ficha_check": {
+          "name": "produtos_prazo_ficha_check",
+          "value": "\"produtos\".\"prazo_ficha\" is null or \"produtos\".\"origem\" = 'fabricado'"
         },
         "produtos_tipo_check": {
           "name": "produtos_tipo_check",

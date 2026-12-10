@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+import { criarFabricado } from "./fabricado.ts";
 
 // Ficha do Produto — Estrutura e Processos, Bloco A (10/12/2026): catálogo único de processos (A1), utensílios do equipamento (A3),
 // usado não exclui (A5) e o aviso das fichas quando a capacidade muda (A6). Dados 100% fictícios.
@@ -97,7 +98,8 @@ describe("catálogo de processos e Patrimônio (Bloco A)", () => {
       { id: "ft-1", produtoId: "p-x", nome: "Do zero", etapas: [{ processo: "assar", recursos: [{ patrimonioId: "bem-forno" }] }] },
       { id: "ft-2", produtoId: "p-x", nome: "Sem o forno", etapas: [{ processo: "assar", recursos: [{ patrimonioId: "bem-masseira" }] }] }
     ]);
-    const ficha = await chamar("POST", "/fichas", {
+    // O fabricado nasce no cadastro de produtos, com o Como se pede (Bloco B).
+    const { r: ficha } = await criarFabricado(chamar, {
       nome: "Pão de sal", papel: "final", processoId: "proc-assar", equipamentoId: "bem-forno", utensilios: [{ utensilioId: "bem-6060", quantidade: 30 }],
       minimo: 30, utensilioPadraoId: "bem-6060", multiplo: true, maximo: 600, modelo: "direto", modoEstoque: null, estoqueMin: null, estoqueMax: null
     });
@@ -116,7 +118,7 @@ describe("catálogo de processos e Patrimônio (Bloco A)", () => {
     const mudou = await chamar("PUT", "/patrimonio/bens/bem-forno", corpo({ ...forno.dados, nomeTecnico: "Turbo 8", ciclos }, semMudar.json().data.versao));
     expect(mudou.statusCode).toBe(200);
     expect(mudou.json().data.fichasAfetadas).toEqual([
-      { tipo: "produto", id: ficha.json().data.produto.id, nome: expect.stringMatching(/P[ÃA]O DE SAL/i) },
+      { tipo: "produto", id: ficha.json().data.id, nome: expect.stringMatching(/P[ÃA]O DE SAL/i) },
       { tipo: "tecnica", id: "ft-1", nome: "Do zero" }
     ]);
     // A masseira só está numa ficha técnica: só ela aparece.

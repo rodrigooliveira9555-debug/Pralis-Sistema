@@ -1,4 +1,10 @@
-import { CONFERENCIAS, type LocaisProducaoResposta, type ProducaoDoProduto, type RegraDoResumo } from "@cicluz/shared";
+import {
+  CONFERENCIAS,
+  rotuloDaSituacao,
+  type LocaisProducaoResposta,
+  type ProducaoDoProduto,
+  type RegraDoResumo,
+} from "@cicluz/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
 import { EscolhaNaArvore, nosDaArvoreDeLocais, type NoArvore } from "../componentes/Arvore";
@@ -7,8 +13,8 @@ import { unidadesDoCompras } from "../componentes/unidades";
 import { Tela } from "../moldura/Tela";
 import { LISTA_FABRICADOS } from "../navegacao";
 
-// MER - Produção do Produto (tela nova; dados na tabela produtos_producao, 0028). O produto fabricado nasce na Ficha do Produto: lá ficam
-// como ele é pedido (mínimo, múltiplos, máximo, utensílio) e o modelo de pedido. Aqui, só o que a Ficha não tem: a cozinha (local de
+// MER - Produção do Produto (tela nova; dados na tabela produtos_producao, 0028). O produto fabricado nasce no cadastro de produtos (Bloco B):
+// lá ficam como ele é pedido (o Como se pede: mínimo, múltiplos, máximo, utensílio) e o modelo de pedido. Aqui, só o que a Ficha não tem: a cozinha (local de
 // produção), o local do estoque, a conferência no recebimento e o que muda por unidade. A Produção do site lê do resumo da Ficha.
 type Opcoes = {
   cozinhas: { id: string; nome: string; ativo: boolean }[];
@@ -161,7 +167,7 @@ export function ProducaoProduto() {
               {textoRegra(editando.r)}.{" "}
               {editando.r.situacaoFicha === "completa"
                 ? "Ficha completa."
-                : "Ficha pendente: só gera ordem de produção com a ficha completa."}
+                : `${rotuloDaSituacao(editando.r.situacaoFicha)}: o pedido manual segue, com aviso; a ordem automática só sai com a ficha completa.`}
             </p>
             <a className="link" href={`/novo/fichas/${encodeURIComponent(editando.r.produtoId)}?volta=${volta}`}>
               Abrir a Ficha
@@ -319,7 +325,7 @@ export function ProducaoProduto() {
                       <span
                         className={r.situacaoFicha === "completa" ? "etiqueta etiqueta-ok" : "etiqueta etiqueta-alerta"}
                       >
-                        {r.situacaoFicha === "completa" ? "Ficha completa" : "Ficha pendente"}
+                        {rotuloDaSituacao(r.situacaoFicha)}
                       </span>
                       <a className="botao" href={`/novo/fichas/${encodeURIComponent(r.produtoId)}?volta=${volta}`}>
                         Abrir a Ficha

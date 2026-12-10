@@ -1,5 +1,16 @@
 # CICLUZ — referência de interface
 
+## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
+**Substitui**, para o fabricado, o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha) e a Etapa 1 editável da Ficha (`/novo/fichas/<id>` com "Produto e como se pede" / "Estoque e pedido"). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
+- **Novo produto › Produto de fabricação própria** segue no próprio cadastro (título "Novo produto de fabricação própria"). Cadastro básico: Situação, **Esse produto é final ou base?** (escolha única; escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE), foto, código de barras, marca (vem com a da empresa), nome (RN03), **Cada unidade pesa quanto? (opcional)** + **Em quê? \***. Sem "Como se compra".
+- **Etapa própria "Como se pede"** (só o fabricado; entre Produção e Loja): blocos **Como se produz** (processo, equipamento principal, utensílios e quanto cabe, unidade, capacidade por hora, montagem e base), **Quantidade do pedido** (mínimo pelas opções do utensílio, múltiplos, máximo com "Isso equivale a N ciclos"), **Modelo de pedido** (só o final: setor responsável, modelo, modo, estoque mín./máx., pedido da loja, janela, horário limite, estoques de horário com o "+ Novo horário") e **Ficha do produto** (situação e **Prazo para completar a ficha (opcional)** com o aviso "Completar a ficha até DD/MM/AA" ou, vencido, em `aviso-erro`). Os mesmos componentes da Ficha de antes (`EscolhaUnica`, `Campo`, `Interruptor`); nenhum estilo novo.
+- Fabricado novo sem nenhuma resposta: nota "Pode deixar para depois…" e salva sem o Como se pede. Erro no Como se pede leva à etapa dele.
+- Loja do fabricado: estoque mín./máx. **só leitura** ("No fabricado, vem do Como se pede (Pede ao estoque)."). Revisão: bloco "Como se pede".
+- Aviso do fabricado no topo do cadastro: "Produto de fabricação própria · Ficha pendente…" + prazo + **Ver a Ficha** · **Ficha técnica (processo produtivo)**.
+- **Ficha do Produto** (`/novo/fichas/nova`): busca e lista `.lista/.item` dos fabricados com **Abrir a Ficha** e o link para cadastrar em MER - Produtos. `/novo/fichas/<id>`: **só leitura** (`dl.revisao`): situação e prazo, Produto, Como se pede (com **Editar** que abre o cadastro na etapa) e **Editar no cadastro do produto**. Nenhum campo de edição.
+- Lista de MER - Produtos: o fabricado tem **Editar** (ou **Como se pede**, se falta) e **Ficha**, e se inativa como os outros; filtro "Fabricados sem o Como se pede"; a linha mostra a situação e o prazo.
+- Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/ficha-servidor-navegador.mjs`).
+
 ## Catálogo único de processos no Patrimônio e na Ficha Técnica (10/12/2026, Ficha do Produto — Estrutura e Processos, Bloco A)
 **Substitui** a lista fixa de 9 processos da Ficha Técnica e o texto "Como o produto fica pronto" da tela Tipos de processo.
 - **Tipos de processo** (`/novo/tipos-processo`): subtítulo "Catálogo de processos: pré-pesar, misturar, assar…"; a lista vem na ordem da

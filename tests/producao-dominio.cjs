@@ -29,10 +29,12 @@ t('quantidade pedida confere com a regra da Ficha (mínimo, múltiplos, máximo)
   assert.match(D.validarQuantidade(0, regra()), /maior que zero/);
   assert.equal(D.validarQuantidade(7, null), '', 'sem regra, qualquer quantidade maior que zero');
 });
-t('RN02: sem a Etapa 1 ou com a ficha pendente, o produto não é pedido (motivo)', () => {
+t('RN01: sem o Como se pede o produto não é pedido; B7: a ficha pendente só barra a ordem automática', () => {
   assert.equal(D.motivoSemPedido('PÃO DE SAL', regra()), '');
-  assert.match(D.motivoSemPedido('PÃO DE SAL', null), /Faça a Etapa 1 da Ficha do Produto de PÃO DE SAL/);
-  assert.match(D.motivoSemPedido('PÃO DE SAL', regra({ situacaoFicha: 'pendente' })), /ficha de PÃO DE SAL está pendente/);
+  assert.match(D.motivoSemPedido('PÃO DE SAL', null), /Falta o Como se pede de PÃO DE SAL/);
+  assert.equal(D.motivoSemPedido('PÃO DE SAL', regra({ situacaoFicha: 'pendente' })), '');
+  assert.match(D.fichaRegras().motivoSemOrdemAutomatica('PÃO DE SAL', regra({ situacaoFicha: 'pendente' })), /ficha de PÃO DE SAL está pendente/);
+  assert.equal(D.fichaRegras().motivoSemOrdemAutomatica('PÃO DE SAL', regra()), '');
 });
 t('com estoque: o base sempre; o final, pelo modelo de pedido da Ficha', () => {
   assert.equal(D.comEstoqueDaRegra(regra()), true);

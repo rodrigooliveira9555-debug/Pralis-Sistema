@@ -3,10 +3,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   arredondarAoPedido,
-  AVISO_NOME_SEM_MEDIDA,
+  avisoDoPrazo,
+  avisoFichaIncompleta,
   ciclosDoPedido,
+  comoSePedeSchema,
   conferirQuantidade,
-  fichaEtapa1Schema,
+  motivoSemOrdemAutomatica,
+  produtoEdicaoComFichaSchema,
+  rotuloDaSituacao,
   horarioLimite,
   horasDoPedido,
   modoDoEquipamento,
@@ -26,38 +30,38 @@ const FORNO = { id: "bem-forno", dados: { ciclos: [{ tipo: "discreto", unidade: 
 const BENS = [ASSADEIRA_60, ASSADEIRA_30, ASSADEIRA_20, FORNO];
 
 const base = {
-  nome: "Pão de sal", papel: "final", processoId: "proc-assa", equipamentoId: "bem-forno",
+  papel: "final", processoId: "proc-assa", equipamentoId: "bem-forno",
   utensilios: [{ utensilioId: "bem-6060", quantidade: 30 }], minimo: 30, utensilioPadraoId: "bem-6060",
   modelo: "estoque", modoEstoque: "automatico"
 };
 
-describe("Etapa 1: identidade e pedido", () => {
-  it("nome com número é recusado com o aviso de RN03", () => {
-    const r = fichaEtapa1Schema.safeParse({ ...base, nome: "Pão de sal 50g" });
-    expect(r.success).toBe(false);
-    expect(r.error?.issues[0]?.message).toBe(AVISO_NOME_SEM_MEDIDA);
+describe("Como se pede (Bloco B: no cadastro do produto)", () => {
+  it("o pão de sal passa; o base não tem modelo de pedido e o final tem", () => {
+    expect(comoSePedeSchema.safeParse(base).success).toBe(true);
+    expect(comoSePedeSchema.safeParse({ ...base, papel: "base" }).success).toBe(false);
+    expect(comoSePedeSchema.safeParse({ ...base, papel: "base", modelo: null, modoEstoque: null }).success).toBe(true);
+    expect(comoSePedeSchema.safeParse({ ...base, modelo: null, modoEstoque: null }).success).toBe(false);
   });
 
-  it("E1.04: a foto que o produto já tem (endereço do app de produtos) é aceita; só imagem ou endereço web", () => {
-    // Bug de 04/12/2026: o produto importado do app traz foto_url (https://…); a Ficha recusava e o Avançar travava sem aviso.
-    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "https://imagens.exemplo.com/produtos/mini-pao.jpg" }).success).toBe(true);
-    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "data:image/jpeg;base64,AAAA" }).success).toBe(true);
-    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "javascript:alert(1)" }).success).toBe(false);
-    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "data:text/html;base64,AAAA" }).success).toBe(false);
-  });
-
-  it("ficha completa do pão de sal passa; o base não tem modelo de pedido e o final tem", () => {
-    expect(fichaEtapa1Schema.safeParse(base).success).toBe(true);
-    expect(fichaEtapa1Schema.safeParse({ ...base, papel: "base" }).success).toBe(false);
-    expect(fichaEtapa1Schema.safeParse({ ...base, papel: "base", modelo: null, modoEstoque: null }).success).toBe(true);
-    expect(fichaEtapa1Schema.safeParse({ ...base, modelo: null, modoEstoque: null }).success).toBe(false);
+  it("B2: a identidade não vive mais no Como se pede (nome, marca e foto são do cadastro do produto)", () => {
+    const r = comoSePedeSchema.safeParse({ ...base, nome: "Pão de sal", marca: "X", foto: "javascript:alert(1)" });
+    expect(r.success).toBe(true);
+    expect(r.success && "nome" in r.data).toBe(false);
   });
 
   it("produto montado: sem equipamento; base do estoque ou base feita na hora", () => {
     const montado = { ...base, montagem: true, equipamentoId: null, processoId: null, utensilios: [], utensilioPadraoId: null, minimo: null };
-    expect(fichaEtapa1Schema.safeParse({ ...montado, baseDoEstoque: true }).success).toBe(true);
-    expect(fichaEtapa1Schema.safeParse({ ...montado, baseDoEstoque: false }).success).toBe(false);
-    expect(fichaEtapa1Schema.safeParse({ ...montado, baseDoEstoque: false, baseProdutoId: "p-pao-de-lo" }).success).toBe(true);
+    expect(comoSePedeSchema.safeParse({ ...montado, baseDoEstoque: true }).success).toBe(true);
+    expect(comoSePedeSchema.safeParse({ ...montado, baseDoEstoque: false }).success).toBe(false);
+    expect(comoSePedeSchema.safeParse({ ...montado, baseDoEstoque: false, baseProdutoId: "p-pao-de-lo" }).success).toBe(true);
+  });
+
+  it("o cadastro do produto leva o Como se pede (ou null = não mexe) e o prazo da ficha em AAAA-MM-DD", () => {
+    const produto = { nome: "PÃO DE SAL", descricao: "PÃO DE SAL", tipo: "transformacao", status: "ativo", liberadoCompra: false, calculoAutomatico: false, versao: 1 };
+    expect(produtoEdicaoComFichaSchema.safeParse({ ...produto, comoSePede: base, prazoFicha: "2026-12-31" }).success).toBe(true);
+    expect(produtoEdicaoComFichaSchema.safeParse({ ...produto, comoSePede: null, prazoFicha: null }).success).toBe(true);
+    expect(produtoEdicaoComFichaSchema.safeParse({ ...produto, prazoFicha: "31/12/26" }).success).toBe(false);
+    expect(produtoEdicaoComFichaSchema.safeParse({ ...produto, comoSePede: { ...base, modelo: null } }).success).toBe(false);
   });
 
   it("E1.20: opções de mínimo vêm do que cabe em cada utensílio", () => {
@@ -111,10 +115,30 @@ describe("regras da ficha para o motor da Produção (passo 5)", () => {
     expect(arredondarAoPedido(12, null)).toBe(12);
   });
 
-  it("RN01/RN02: sem Etapa 1 ou com a ficha pendente, o pedido não sai", () => {
-    expect(motivoSemPedido("PÃO DE SAL", null)).toMatch(/Etapa 1/);
-    expect(motivoSemPedido("PÃO DE SAL", { situacaoFicha: "pendente" })).toMatch(/ficha técnica/);
-    expect(motivoSemPedido("PÃO DE SAL", { situacaoFicha: "completa" })).toBe("");
+  it("RN01: sem o Como se pede, nem o pedido manual sai", () => {
+    expect(motivoSemPedido("PÃO DE SAL", null)).toMatch(/Falta o Como se pede de PÃO DE SAL/);
+    expect(motivoSemOrdemAutomatica("PÃO DE SAL", null)).toMatch(/Falta o Como se pede/);
+    expect(avisoFichaIncompleta("PÃO DE SAL", null)).toBe("");
+  });
+
+  it("B7: a ficha incompleta só não gera a ordem automática; o pedido manual segue, com aviso", () => {
+    for (const situacaoFicha of ["pendente", "basica"]) {
+      expect(motivoSemPedido("PÃO DE SAL", { situacaoFicha })).toBe("");
+      expect(motivoSemOrdemAutomatica("PÃO DE SAL", { situacaoFicha })).toMatch(/ordem automática só sai com a ficha completa/);
+      expect(avisoFichaIncompleta("PÃO DE SAL", { situacaoFicha })).toMatch(/pedido manual segue/);
+    }
+    expect(motivoSemOrdemAutomatica("PÃO DE SAL", { situacaoFicha: "basica" })).toMatch(/está básica/);
+    expect(motivoSemOrdemAutomatica("PÃO DE SAL", { situacaoFicha: "completa" })).toBe("");
+    expect(avisoFichaIncompleta("PÃO DE SAL", { situacaoFicha: "completa" })).toBe("");
+  });
+
+  it("B5/B6: rótulo das três situações; o prazo só avisa e some com a ficha completa", () => {
+    expect(["pendente", "basica", "completa"].map(rotuloDaSituacao)).toEqual(["Ficha pendente", "Ficha básica", "Ficha completa"]);
+    expect(avisoDoPrazo("2026-12-20", "pendente", "2026-12-10")).toEqual({ texto: "Completar a ficha até 20/12/26.", vencido: false });
+    expect(avisoDoPrazo("2026-12-20", "pendente", "2026-12-20").vencido).toBe(false); // vence no dia seguinte ao prazo
+    expect(avisoDoPrazo("2026-12-20", "basica", "2026-12-21")).toEqual({ texto: "O prazo para completar a ficha venceu em 20/12/26.", vencido: true });
+    expect(avisoDoPrazo("2026-12-20", "completa", "2026-12-21")).toEqual({ texto: "", vencido: false });
+    expect(avisoDoPrazo(null, "pendente", "2026-12-21")).toEqual({ texto: "", vencido: false });
   });
 });
 describe("regraDaLoja (P-76: duas regras de pedido)", () => {

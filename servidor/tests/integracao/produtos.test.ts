@@ -137,15 +137,16 @@ describe("produtos no servidor", () => {
     expect([p.semGrupo, p.semLocal]).toEqual([true, true]);
   });
 
-  it("origem pelo grupo (passo 3): FAB. PRÓPRIA é fabricado final com ficha pendente; o cadastro de produtos não cria fabricado (passo 6)", async () => {
+  it("origem pelo grupo (passo 3): FAB. PRÓPRIA é fabricado final com ficha pendente; desde o Bloco B (B1) o cadastro cria o fabricado", async () => {
     const { cookie } = await empresaPronta();
-    // O fabricado nasce na Ficha; pelo cadastro de produtos, o grupo de fabricação é recusado (criar ou mudar para ele).
-    const recusado = await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g10", subgrupoId: "g10s0" } });
-    expect([recusado.statusCode, recusado.json().code]).toEqual([409, "FABRICADO_NA_FICHA"]);
+    // B1: o fabricado nasce no cadastro de produtos (antes era recusado com FABRICADO_NA_FICHA). Nasce sem liberação de compra.
+    const criado = await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g10", subgrupoId: "g10s0" } });
+    expect([criado.statusCode, criado.json().data.origem, criado.json().data.situacaoFicha, criado.json().data.liberadoCompra]).toEqual([201, "fabricado", "pendente", false]);
     const comprado = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, grupoId: "g3" } })).json().data;
     expect([comprado.origem, comprado.papelProducao, comprado.situacaoFicha]).toEqual(["comprado", null, null]);
+    // O comprado não vira fabricado pelo grupo (nem o contrário): o fabricado é cadastrado como produto novo.
     const virar = await app.inject({ method: "PUT", url: `/api/produtos/item/${comprado.id}`, headers: comSessao(cookie), payload: { ...novo, grupoId: "g10", versao: comprado.versao } });
-    expect([virar.statusCode, virar.json().code]).toEqual([409, "FABRICADO_NA_FICHA"]);
+    expect([virar.statusCode, virar.json().code]).toEqual([409, "ORIGEM_NAO_MUDA"]);
     // O que já existia num grupo de fabricação (transferido do aparelho) é fabricado final com a ficha pendente.
     const lote = { produtos: [{ ...novo, id: "p-fab", codigoInterno: "13400", grupoId: "g10", subgrupoId: "g10s0" }], maiorCodigo: 13400 };
     await app.inject({ method: "POST", url: "/api/produtos/transferencia", headers: comSessao(cookie), payload: lote });

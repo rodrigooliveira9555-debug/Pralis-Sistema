@@ -4,7 +4,7 @@ import {
   type EstoqueHorario,
   type EstoqueHorarioDoProduto,
   type EstoqueHorarioEntrada,
-  type FichaEtapa1,
+  type ComoSePede,
   type PerfilSessao,
   type ProducaoDoProduto
 } from "@cicluz/shared";
@@ -97,7 +97,7 @@ export async function gravarEstoquesDaFicha(
   tx: TransacaoBanco,
   empresaId: string,
   produtoId: string,
-  f: FichaEtapa1,
+  f: ComoSePede,
   regra: { minimo: number | null; multiplo: boolean; maximo: number | null }
 ) {
   await travarJanelas(tx, empresaId);

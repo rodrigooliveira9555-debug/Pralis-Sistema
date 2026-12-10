@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+import { comoVeio, corpoDoFabricado, criarFabricado, editarFabricado, type Chamar } from "./fabricado.ts";
 
-// Ficha do Produto de Produção — Etapa 1 (passo 4, migration 0026). Exemplos do documento do Rodrigo; dados 100% fictícios.
+// Ficha do Produto: o fabricado e o Como se pede (a Etapa 1 de antes, migration 0026). Desde o Bloco B (B1-B7, migration 0066) o fabricado
+// nasce no cadastro de produtos, que grava o Como se pede junto; a Ficha só lê. Exemplos do documento do Rodrigo; dados 100% fictícios.
 let app: FastifyInstance;
 
 beforeAll(async () => {
@@ -24,126 +26,182 @@ const GRUPOS = {
   despesas: [], vendas: [], retiradas: [], "tipos-venda": [], bandeiras: [], operadoras: []
 };
 
-const chamar = (cookie: string, method: "GET" | "POST" | "PUT", url: string, payload?: unknown) =>
-  app.inject({ method, url: "/api" + url, headers: comSessao(cookie), ...(payload === undefined ? {} : { payload: payload as object }) });
-
 /** Empresa com os grupos de fabricação, o processo Assa e o forno turbo com assadeiras (8 de 70x60 por ciclo). */
 async function cozinha(grupos: unknown = GRUPOS) {
   const admin = await criarConta("administrador");
   const { cookie } = await entrar(app, admin.email, admin.senha);
-  await chamar(cookie, "POST", "/documentos/importacao", { itens: [{ chave: "cicluz-financial-hierarchy-v1", valor: JSON.stringify(grupos) }] });
-  const assa = (await chamar(cookie, "POST", "/patrimonio/tipos-processo", { nome: "Assa" })).json().data;
-  const frita = (await chamar(cookie, "POST", "/patrimonio/tipos-processo", { nome: "Frita" })).json().data;
-  const bem = (id: string, extra: Record<string, unknown>) => chamar(cookie, "POST", "/patrimonio/bens", { id, numero: null, nome: id, categoria: "MAC", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
+  const chamar: Chamar = (method, url, payload) =>
+    app.inject({ method, url: "/api" + url, headers: comSessao(cookie), ...(payload === undefined ? {} : { payload: payload as object }) });
+  await chamar("POST", "/documentos/importacao", { itens: [{ chave: "cicluz-financial-hierarchy-v1", valor: JSON.stringify(grupos) }] });
+  const assa = (await chamar("POST", "/patrimonio/tipos-processo", { nome: "Assa" })).json().data;
+  const frita = (await chamar("POST", "/patrimonio/tipos-processo", { nome: "Frita" })).json().data;
+  const bem = (id: string, extra: Record<string, unknown>) => chamar("POST", "/patrimonio/bens", { id, numero: null, nome: id, categoria: "MAC", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
   await bem("bem-7030", { categoria: "UTS", nome: "ASSADEIRA 70X30" });
   await bem("bem-6060", { categoria: "UTS", nome: "ASSADEIRA 70X60", dados: { equivalencias: [{ utensilioId: "bem-7030", quantidade: 2 }] } });
   await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060", "bem-7030"], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
   await bem("bem-fritadeira", { nome: "FRITADEIRA", processoIds: [frita.id], dados: { energia: "eletrica", potenciaW: 3000, ciclos: [{ tipo: "continuo", unidade: "UN", maximo: 50, tempoMin: 60 }] } });
   await bem("bem-sem-ciclo", { nome: "FORNO VELHO", processoIds: [assa.id], dados: { usadoNaProducao: true, energia: "gas" } });
-  return { admin, cookie, assa, frita };
+  return { admin, cookie, chamar, assa, frita };
 }
 
 const paoDeSal = (assaId: string, extra: Record<string, unknown> = {}) => ({
-  nome: "Pão de sal", papel: "final", processoId: assaId, equipamentoId: "bem-forno",
+  nome: "Pão de sal", papel: "final" as const, processoId: assaId, equipamentoId: "bem-forno",
   utensilios: [{ utensilioId: "bem-6060", quantidade: 30 }, { utensilioId: "bem-7030", quantidade: 15 }],
   minimo: 30, utensilioPadraoId: "bem-6060", multiplo: true, maximo: 600, modelo: "estoque", modoEstoque: "automatico", estoqueMin: 60, estoqueMax: 300, ...extra
 });
 
-describe("Ficha do Produto, Etapa 1", () => {
-  it("o pão de sal nasce na Ficha: fabricado final, ficha pendente, no grupo PROD FINAL, com a regra e os utensílios", async () => {
-    const { admin, cookie, assa } = await cozinha();
-    const r = await chamar(cookie, "POST", "/fichas", paoDeSal(assa.id));
+describe("Ficha do Produto, Bloco B: o fabricado nasce no cadastro de produtos", () => {
+  it("B1: o pão de sal nasce no cadastro: fabricado final, ficha pendente, no grupo PROD FINAL, com o Como se pede e os utensílios", async () => {
+    const { admin, chamar, assa } = await cozinha();
+    const { r, ficha: f } = await criarFabricado(chamar, paoDeSal(assa.id));
     expect(r.statusCode).toBe(201);
-    const f = r.json().data;
-    expect([f.produto.nome, f.produto.papel, f.produto.situacaoFicha, f.versaoRegra]).toEqual(["PÃO DE SAL", "final", "pendente", 1]);
-    expect(f.ficha.marca).toBeNull();
-    expect(f.ficha.utensilios).toEqual([{ utensilioId: "bem-6060", quantidade: 30, unidade: "un" }, { utensilioId: "bem-7030", quantidade: 15, unidade: "un" }]);
-    expect([f.ficha.minimo, f.ficha.maximo, f.ficha.modoEstoque, f.ficha.estoqueMin]).toEqual([30, 600, "automatico", 60]);
-    const produto = (await chamar(cookie, "GET", `/produtos/item/${f.produto.id}`)).json().data;
-    expect([produto.origem, produto.grupoId, produto.tipo, produto.liberadoCompra, produto.dados.estoqueMax]).toEqual(["fabricado", "g10", "transformacao", false, 300]);
-    const lista = (await chamar(cookie, "GET", "/fichas")).json().data;
-    expect(lista).toEqual([{ id: f.produto.id, codigoInterno: f.produto.codigoInterno, nome: "PÃO DE SAL", papel: "final", situacaoFicha: "pendente", ativo: true, temEtapa1: true }]);
+    expect([f.produto.nome, f.produto.papel, f.produto.situacaoFicha, f.produto.prazoFicha, f.versaoRegra]).toEqual(["PÃO DE SAL", "final", "pendente", null, 1]);
+    expect(f.comoSePede.utensilios).toEqual([{ utensilioId: "bem-6060", quantidade: 30, unidade: "un" }, { utensilioId: "bem-7030", quantidade: 15, unidade: "un" }]);
+    expect([f.comoSePede.minimo, f.comoSePede.maximo, f.comoSePede.modoEstoque, f.comoSePede.papel]).toEqual([30, 600, "automatico", "final"]);
+    const produto = r.json().data;
+    expect([produto.origem, produto.grupoId, produto.tipo, produto.liberadoCompra, produto.dados.estoqueMax, produto.vendido, produto.insumo]).toEqual(["fabricado", "g10", "transformacao", false, 300, true, false]);
+    const lista = (await chamar("GET", "/fichas")).json().data;
+    expect(lista).toEqual([{ id: produto.id, codigoInterno: produto.codigoInterno, nome: "PÃO DE SAL", papel: "final", situacaoFicha: "pendente", prazoFicha: null, ativo: true, temComoSePede: true }]);
     // Opções: o forno sem ciclo fica pendente (RI05); o forno turbo dá 8 de 70x60 ou 16 de 70x30 por ciclo; a marca é a da empresa.
-    const op = (await chamar(cookie, "GET", "/fichas/opcoes")).json().data;
+    const op = (await chamar("GET", "/fichas/opcoes")).json().data;
     const forno = op.equipamentos.find((e: { id: string }) => e.id === "bem-forno");
     expect(forno.utensilios.map((u: { nome: string; porCiclo: number }) => [u.nome, u.porCiclo])).toEqual([["ASSADEIRA 70X60", 8], ["ASSADEIRA 70X30", 16]]);
     expect(op.equipamentos.find((e: { id: string }) => e.id === "bem-sem-ciclo").faltas.length).toBeGreaterThan(0);
     expect(op.marcaPadrao).toBe(admin.empresaNome);
+    // A Ficha não cria nem grava produto: sai o caminho antigo (um caminho só).
+    expect((await chamar("POST", "/fichas", paoDeSal(assa.id))).statusCode).toBe(404);
+    expect((await chamar("PUT", `/fichas/item/${produto.id}`, { ficha: paoDeSal(assa.id), versaoProduto: 1, versaoRegra: 1 })).statusCode).toBe(404);
+  });
+
+  it("B1: o fabricado pode nascer sem o Como se pede (vendido antes de ter a ficha) e ganha a regra depois", async () => {
+    const { chamar, assa } = await cozinha();
+    const sem = corpoDoFabricado({ nome: "Broa", papel: "final" });
+    const r = await chamar("POST", "/produtos", { ...sem, precoVenda: 4.5, dados: { ...sem.dados } });
+    expect(r.statusCode).toBe(201);
+    const p = r.json().data;
+    expect([p.origem, p.papelProducao, p.situacaoFicha, p.precoVenda, p.liberadoCompra]).toEqual(["fabricado", "final", "pendente", "4.50", false]);
+    const ficha = (await chamar("GET", `/fichas/item/${p.id}`)).json().data;
+    expect([ficha.comoSePede, ficha.versaoRegra]).toEqual([null, null]);
+    expect((await chamar("GET", "/fichas")).json().data[0].temComoSePede).toBe(false);
+    // RN01: sem o Como se pede a Produção não o recebe.
+    expect((await chamar("GET", "/fichas/resumo")).json().data).toEqual([]);
+    const { r: e, ficha: f } = await editarFabricado(chamar, p.id, paoDeSal(assa.id, { nome: "Broa" }));
+    expect([e.statusCode, f.versaoRegra, f.comoSePede.minimo]).toEqual([200, 1, 30]);
   });
 
   it("recusa o que a regra não deixa: processo que o equipamento não faz, equipamento pendente, utensílio de fora, mínimo solto, base com pedido", async () => {
-    const { cookie, assa, frita } = await cozinha();
-    const codigo = async (extra: Record<string, unknown>) => (await chamar(cookie, "POST", "/fichas", paoDeSal(assa.id, extra))).json();
-    expect((await codigo({ processoId: frita.id })).title).toMatch(/não faz o processo/);
-    expect((await codigo({ equipamentoId: "bem-sem-ciclo" })).title).toMatch(/pendente/);
-    expect((await codigo({ utensilios: [{ utensilioId: "bem-forno", quantidade: 3 }], utensilioPadraoId: "bem-forno", minimo: 3 })).title).toMatch(/não é deste equipamento/);
-    expect((await codigo({ minimo: 20 })).title).toMatch(/cabe em um dos utensílios/);
-    expect((await codigo({ maximo: 610 })).code).toBe("VALIDATION_ERROR"); // máximo fora dos múltiplos: a própria validação recusa
-    expect((await codigo({ nome: "Pão de sal 50g" })).code).toBe("VALIDATION_ERROR");
-    expect((await codigo({ papel: "base" })).code).toBe("VALIDATION_ERROR"); // base não tem modelo de pedido
+    const { chamar, assa, frita } = await cozinha();
+    const resposta = async (extra: Record<string, unknown>) => (await criarFabricado(chamar, paoDeSal(assa.id, extra))).r.json();
+    expect((await resposta({ processoId: frita.id })).title).toMatch(/não faz o processo/);
+    expect((await resposta({ equipamentoId: "bem-sem-ciclo" })).title).toMatch(/pendente/);
+    expect((await resposta({ utensilios: [{ utensilioId: "bem-forno", quantidade: 3 }], utensilioPadraoId: "bem-forno", minimo: 3 })).title).toMatch(/não é deste equipamento/);
+    expect((await resposta({ minimo: 20 })).title).toMatch(/cabe em um dos utensílios/);
+    expect((await resposta({ maximo: 610 })).code).toBe("VALIDATION_ERROR"); // máximo fora dos múltiplos: a própria validação recusa
+    expect((await resposta({ nome: "Pão de sal 50g" })).details.campo).toBe("nome"); // RN03 no cadastro
+    expect((await resposta({ papel: "base" })).code).toBe("VALIDATION_ERROR"); // base não tem modelo de pedido
+    // O papel do Como se pede é o do grupo: final no grupo do base é recusado.
+    const trocado = corpoDoFabricado(paoDeSal(assa.id));
+    expect((await chamar("POST", "/produtos", { ...trocado, grupoId: "g11" })).json().details.campo).toBe("papel");
     // Nada foi criado nas recusas.
-    expect((await chamar(cookie, "GET", "/fichas")).json().data).toEqual([]);
+    expect((await chamar("GET", "/fichas")).json().data).toEqual([]);
   });
 
   it("contínuo pede a capacidade por hora, sem utensílios", async () => {
-    const { cookie, frita } = await cozinha();
-    const coxinha = { nome: "Coxinha", papel: "final", processoId: frita.id, equipamentoId: "bem-fritadeira", utensilios: [], capacidadeHora: 120, minimo: 10, multiplo: true, modelo: "direto", janelaInicio: "06:00", janelaFim: "09:00", horarioLimite: "04:30" };
-    const r = await chamar(cookie, "POST", "/fichas", coxinha);
+    const { chamar, frita } = await cozinha();
+    const coxinha = { nome: "Coxinha", papel: "final" as const, processoId: frita.id, equipamentoId: "bem-fritadeira", utensilios: [], capacidadeHora: 120, minimo: 10, multiplo: true, modelo: "direto", janelaInicio: "06:00", janelaFim: "09:00", horarioLimite: "04:30" };
+    const { r, ficha } = await criarFabricado(chamar, coxinha);
     expect(r.statusCode).toBe(201);
-    expect([r.json().data.ficha.capacidadeHora, r.json().data.ficha.janelaFim, r.json().data.ficha.horarioLimite]).toEqual([120, "09:00", "04:30"]);
-    expect((await chamar(cookie, "POST", "/fichas", { ...coxinha, capacidadeHora: null })).json().title).toMatch(/capacidade por hora/);
+    expect([ficha.comoSePede.capacidadeHora, ficha.comoSePede.janelaFim, ficha.comoSePede.horarioLimite]).toEqual([120, "09:00", "04:30"]);
+    expect((await criarFabricado(chamar, { ...coxinha, nome: "Pastel", capacidadeHora: null })).r.json().title).toMatch(/capacidade por hora/);
   });
 
   it("montado: base do estoque sai de 1 em 1; base feita na hora herda o mínimo e os múltiplos dela", async () => {
-    const { cookie, assa } = await cozinha();
-    const paoDeLo = (await chamar(cookie, "POST", "/fichas", { ...paoDeSal(assa.id), nome: "Pão de ló", papel: "base", utensilios: [{ utensilioId: "bem-6060", quantidade: 5 }], minimo: 5, maximo: null, modelo: null, modoEstoque: null })).json().data;
-    expect(paoDeLo.produto.papel).toBe("base");
-    const torta = { nome: "Torta confeitada", papel: "final", montagem: true, processoId: null, equipamentoId: null, utensilios: [], modelo: "direto" };
-    const doEstoque = (await chamar(cookie, "POST", "/fichas", { ...torta, baseDoEstoque: true })).json().data;
-    expect([doEstoque.ficha.montagem, doEstoque.ficha.minimo, doEstoque.ficha.multiplo]).toEqual([true, 1, true]);
-    const naHora = (await chamar(cookie, "POST", "/fichas", { ...torta, nome: "Torta de brigadeiro", baseDoEstoque: false, baseProdutoId: paoDeLo.produto.id })).json().data;
-    expect([naHora.ficha.minimo, naHora.ficha.multiplo, naHora.ficha.baseProdutoId]).toEqual([5, true, paoDeLo.produto.id]);
-    const produtoBase = (await chamar(cookie, "GET", `/produtos/item/${paoDeLo.produto.id}`)).json().data;
-    expect([produtoBase.grupoId, produtoBase.papelProducao]).toEqual(["g11", "base"]);
+    const { chamar, assa } = await cozinha();
+    const lo = (await criarFabricado(chamar, { ...paoDeSal(assa.id), nome: "Pão de ló", papel: "base", utensilios: [{ utensilioId: "bem-6060", quantidade: 5 }], minimo: 5, maximo: null, modelo: null, modoEstoque: null })).ficha;
+    expect(lo.produto.papel).toBe("base");
+    const torta = { nome: "Torta confeitada", papel: "final" as const, montagem: true, processoId: null, equipamentoId: null, utensilios: [], modelo: "direto" };
+    const doEstoque = (await criarFabricado(chamar, { ...torta, baseDoEstoque: true })).ficha;
+    expect([doEstoque.comoSePede.montagem, doEstoque.comoSePede.minimo, doEstoque.comoSePede.multiplo]).toEqual([true, 1, true]);
+    const naHora = (await criarFabricado(chamar, { ...torta, nome: "Torta de brigadeiro", baseDoEstoque: false, baseProdutoId: lo.produto.id })).ficha;
+    expect([naHora.comoSePede.minimo, naHora.comoSePede.multiplo, naHora.comoSePede.baseProdutoId]).toEqual([5, true, lo.produto.id]);
+    const produtoBase = (await chamar("GET", `/produtos/item/${lo.produto.id}`)).json().data;
+    expect([produtoBase.grupoId, produtoBase.papelProducao, produtoBase.insumo, produtoBase.vendido]).toEqual(["g11", "base", true, false]);
   });
 
-  it("editar: versão velha recusada; trocar final por base troca o grupo; fabricado antigo sem Etapa 1 ganha a regra", async () => {
-    const { cookie, assa } = await cozinha();
-    const f = (await chamar(cookie, "POST", "/fichas", paoDeSal(assa.id))).json().data;
-    const editar = (ficha: Record<string, unknown>, versaoProduto: number, versaoRegra: number | null) => chamar(cookie, "PUT", `/fichas/item/${f.produto.id}`, { ficha, versaoProduto, versaoRegra });
-    const ok = await editar({ ...paoDeSal(assa.id), maximo: 900 }, f.produto.versao, f.versaoRegra);
-    expect([ok.statusCode, ok.json().data.ficha.maximo, ok.json().data.versaoRegra]).toEqual([200, 900, 2]);
-    expect((await editar(paoDeSal(assa.id), f.produto.versao, f.versaoRegra)).json().code).toBe("FICHA_ALTERADA");
-    const atual = ok.json().data;
-    const virouBase = await editar({ ...paoDeSal(assa.id), papel: "base", modelo: null, modoEstoque: null }, atual.produto.versao, atual.versaoRegra);
-    expect(virouBase.json().data.produto.papel).toBe("base");
-    expect((await chamar(cookie, "GET", `/produtos/item/${f.produto.id}`)).json().data.grupoId).toBe("g11");
+  it("editar: versão velha recusada; trocar o grupo final por base troca o papel e pede o Como se pede junto; fabricado antigo ganha a regra", async () => {
+    const { chamar, assa } = await cozinha();
+    const { r } = await criarFabricado(chamar, paoDeSal(assa.id));
+    const id = r.json().data.id;
+    const ok = await editarFabricado(chamar, id, paoDeSal(assa.id, { maximo: 900 }));
+    expect([ok.r.statusCode, ok.ficha.comoSePede.maximo, ok.ficha.versaoRegra]).toEqual([200, 900, 2]);
+    expect((await editarFabricado(chamar, id, paoDeSal(assa.id), 1)).r.json().code).toBe("PRODUTO_ALTERADO");
+    // Final → base sem revisar o Como se pede: recusado (o base não tem modelo de pedido).
+    const atual = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    const semRegra = await chamar("PUT", `/produtos/item/${id}`, comoVeio(atual, { grupoId: "g11", subgrupoId: null }));
+    expect([semRegra.statusCode, semRegra.json().details.campo]).toEqual([400, "comoSePede"]);
+    const virouBase = await editarFabricado(chamar, id, { ...paoDeSal(assa.id), papel: "base", modelo: null, modoEstoque: null });
+    expect([virouBase.r.statusCode, virouBase.ficha.produto.papel, virouBase.ficha.comoSePede.modelo]).toEqual([200, "base", null]);
+    const p = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    expect([p.grupoId, p.vendido, p.insumo, p.dados.vinculoManual.grupo]).toEqual(["g11", false, true, true]);
 
-    // Fabricado que veio de antes da Ficha (transferido do aparelho, grupo de fabricação): aparece sem a Etapa 1 e a primeira gravação a cria.
+    // Fabricado que veio de antes (transferido do aparelho, grupo de fabricação): aparece sem o Como se pede e a primeira gravação o cria.
     const lote = { produtos: [{ id: "p-broa", codigoInterno: "13500", nome: "BROA", descricao: "BROA", tipo: "transformacao", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g10", dados: {} }], maiorCodigo: 13500 };
-    expect((await chamar(cookie, "POST", "/produtos/transferencia", lote)).statusCode).toBe(200);
-    const antigo = { id: "p-broa" };
-    expect((await chamar(cookie, "GET", "/fichas")).json().data.find((x: { id: string }) => x.id === antigo.id).temEtapa1).toBe(false);
-    const semRegra = (await chamar(cookie, "GET", `/fichas/item/${antigo.id}`)).json().data;
-    expect(semRegra.versaoRegra).toBeNull();
-    const criada = await chamar(cookie, "PUT", `/fichas/item/${antigo.id}`, { ficha: { ...paoDeSal(assa.id), nome: "Broa" }, versaoProduto: semRegra.produto.versao, versaoRegra: null });
-    expect([criada.statusCode, criada.json().data.versaoRegra, criada.json().data.ficha.minimo]).toEqual([200, 1, 30]);
+    expect((await chamar("POST", "/produtos/transferencia", lote)).statusCode).toBe(200);
+    expect((await chamar("GET", "/fichas")).json().data.find((x: { id: string }) => x.id === "p-broa").temComoSePede).toBe(false);
+    expect((await chamar("GET", "/fichas/item/p-broa")).json().data.versaoRegra).toBeNull();
+    const criada = await editarFabricado(chamar, "p-broa", paoDeSal(assa.id, { nome: "Broa" }));
+    expect([criada.r.statusCode, criada.ficha.versaoRegra, criada.ficha.comoSePede.minimo]).toEqual([200, 1, 30]);
   });
 
-  it("RN02: a ficha fica completa com a Etapa 1 e a ficha técnica ativa; o resumo entrega a regra pronta para o motor", async () => {
-    const { cookie, assa } = await cozinha();
-    const f = (await chamar(cookie, "POST", "/fichas", paoDeSal(assa.id))).json().data;
-    expect(f.produto.situacaoFicha).toBe("pendente");
+  it("B2: nome, marca, foto, situação e gramatura do fabricado mudam no cadastro; comprado e fabricado não trocam de lado pelo grupo", async () => {
+    const { chamar, assa } = await cozinha();
+    const id = (await criarFabricado(chamar, paoDeSal(assa.id))).r.json().data.id;
+    const p = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    const r = await chamar("PUT", `/produtos/item/${id}`, comoVeio(p, {
+      nome: "PÃO FRANCÊS", descricao: "PÃO FRANCÊS 50 G", marca: "PRÓPRIA", status: "inativo", subgrupoId: "g10s0",
+      dados: { ...p.dados, fotoUrl: "data:image/png;base64,AA", quantidadeIndividual: 50, unidadeIndividual: "G" }
+    }));
+    expect(r.statusCode).toBe(200);
+    const salvo = r.json().data;
+    expect([salvo.nome, salvo.marca, salvo.status, salvo.subgrupoId, salvo.dados.fotoUrl, salvo.dados.quantidadeIndividual]).toEqual(["PÃO FRANCÊS", "PRÓPRIA", "inativo", "g10s0", "data:image/png;base64,AA", 50]);
+    expect(salvo.dados.historicoNomes.at(-1).nomeAnterior).toBe("PÃO DE SAL");
+    // Fabricado → comprado e comprado → fabricado pelo grupo: continua recusado.
+    const paraComprado = await chamar("PUT", `/produtos/item/${id}`, comoVeio(salvo, { grupoId: "g3", subgrupoId: null }));
+    expect([paraComprado.statusCode, paraComprado.json().code]).toEqual([409, "ORIGEM_NAO_MUDA"]);
+    const agua = (await chamar("POST", "/produtos", { nome: "ÁGUA", descricao: "ÁGUA", tipo: "revenda", status: "ativo", liberadoCompra: true, calculoAutomatico: false, grupoId: "g3", dados: {} })).json().data;
+    const paraFabricado = await chamar("PUT", `/produtos/item/${agua.id}`, comoVeio(agua, { grupoId: "g10" }));
+    expect([paraFabricado.statusCode, paraFabricado.json().code]).toEqual([409, "ORIGEM_NAO_MUDA"]);
+    // O comprado não tem Como se pede nem prazo; devolver o prazo vazio que veio na resposta passa.
+    expect((await chamar("PUT", `/produtos/item/${agua.id}`, comoVeio(agua, { prazoFicha: "2026-12-31" }))).json().details.campo).toBe("comoSePede");
+    expect((await chamar("PUT", `/produtos/item/${agua.id}`, comoVeio(agua, { custo: 1 }))).statusCode).toBe(200);
+    // Final ainda sem preço (null): a tela manda 0 ao salvar o Como se pede; "sem preço" não é trocar o preço (E2.04 não dispara).
+    const semPreco = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    expect((await chamar("PUT", `/produtos/item/${id}`, comoVeio(semPreco, { precoVenda: 0 }))).statusCode).toBe(200);
+    const comZero = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    expect((await chamar("PUT", `/produtos/item/${id}`, comoVeio(comZero, { precoVenda: 2.5 }))).statusCode).toBe(200);
+    const deVolta = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    expect((await chamar("PUT", `/produtos/item/${id}`, comoVeio(deVolta, { precoVenda: 0 }))).json().details.campo).toBe("pontual");
+  });
+
+  it("RN02/B5: completa com o Como se pede e a ficha técnica ativa; B6: o prazo fica gravado; o resumo entrega a regra pronta para o motor", async () => {
+    const { chamar, assa } = await cozinha();
+    const { r, ficha: f } = await criarFabricado(chamar, { ...paoDeSal(assa.id), prazoFicha: "2026-12-31" });
+    expect([f.produto.situacaoFicha, f.produto.prazoFicha, r.json().data.prazoFicha]).toEqual(["pendente", "2026-12-31", "2026-12-31"]);
+    expect((await chamar("GET", "/fichas")).json().data[0].prazoFicha).toBe("2026-12-31");
     // A ficha técnica (hoje no documento da Produção) chega: o servidor recalcula ao gravar o documento.
     const doc = (fichas: unknown[]) => JSON.stringify({ versao: 1, produtos: [], fichas, agendas: [], ocorrencias: [], pedidos: [], ordens: [], ingredientes: [], locaisProducao: [] });
-    const g1 = await chamar(cookie, "PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: true, etapas: [] }]), versaoBase: 0 }] });
+    const g1 = await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: true, etapas: [] }]), versaoBase: 0 }] });
     expect(g1.statusCode).toBeLessThan(300);
-    expect((await chamar(cookie, "GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("completa");
-    // Ficha técnica desativada: volta a pendente.
-    await chamar(cookie, "PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: false, etapas: [] }]), versaoBase: 1 }] });
-    expect((await chamar(cookie, "GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("pendente");
+    expect((await chamar("GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("completa");
+    // Ficha técnica desativada: volta a pendente. A "básica" espera a pergunta 5 (ninguém fica básica sozinho).
+    await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: false, etapas: [] }]), versaoBase: 1 }] });
+    expect((await chamar("GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("pendente");
+    // O prazo muda e sai pelo cadastro (null = sem prazo); sem o campo, fica.
+    const semPrazo = await editarFabricado(chamar, f.produto.id, { ...paoDeSal(assa.id), prazoFicha: null });
+    expect(semPrazo.ficha.produto.prazoFicha).toBeNull();
+    expect((await chamar("POST", "/produtos", { ...corpoDoFabricado(paoDeSal(assa.id, { nome: "Broa" })), prazoFicha: "31/12/2026" })).json().code).toBe("VALIDATION_ERROR");
 
-    const resumo = (await chamar(cookie, "GET", "/fichas/resumo")).json().data;
+    const resumo = (await chamar("GET", "/fichas/resumo")).json().data;
     expect(resumo).toEqual([{
       produtoId: f.produto.id, nome: "PÃO DE SAL", papel: "final", situacaoFicha: "pendente", montagem: false, baseDoEstoque: null, baseProdutoId: null,
       equipamentoId: "bem-forno", unidade: "un", minimo: 30, multiplo: true, maximo: 600, utensilioPadraoId: "bem-6060", porUtensilio: 30,
@@ -151,22 +209,23 @@ describe("Ficha do Produto, Etapa 1", () => {
     }]);
   });
 
-  it("sem o grupo de fabricação, a Ficha avisa e não cria nada; outra empresa não vê; quem não altera produtos não cria", async () => {
+  it("sem o grupo de fabricação o Como se pede é recusado; outra empresa não vê; quem não altera produtos não cria", async () => {
     const semGrupo = await cozinha({ ...GRUPOS, mercadorias: [GRUPOS.mercadorias[2]] });
-    const r = await chamar(semGrupo.cookie, "POST", "/fichas", paoDeSal(semGrupo.assa.id));
-    expect([r.statusCode, r.json().code]).toEqual([409, "GRUPO_DE_FABRICACAO_FALTA"]);
-    expect((await chamar(semGrupo.cookie, "GET", "/produtos?status=todos")).json().data.total).toBe(0);
+    const r = await criarFabricado(semGrupo.chamar, paoDeSal(semGrupo.assa.id));
+    expect([r.r.statusCode, r.r.json().details.campo]).toEqual([400, "comoSePede"]);
+    expect((await semGrupo.chamar("GET", "/produtos?status=todos")).json().data.total).toBe(0);
 
-    const { admin, cookie, assa } = await cozinha();
-    const f = (await chamar(cookie, "POST", "/fichas", paoDeSal(assa.id))).json().data;
+    const { admin, cookie, chamar, assa } = await cozinha();
+    const id = (await criarFabricado(chamar, paoDeSal(assa.id))).r.json().data.id;
     const outra = await cozinha();
-    expect((await chamar(outra.cookie, "GET", `/fichas/item/${f.produto.id}`)).statusCode).toBe(404);
+    expect((await outra.chamar("GET", `/fichas/item/${id}`)).statusCode).toBe(404);
 
-    const cargo = (await chamar(cookie, "POST", "/cargos-acesso", { nome: "Só ver compras", permissoes: ["compras_visualizar"] })).json().data;
+    const cargo = (await chamar("POST", "/cargos-acesso", { nome: "Só ver compras", permissoes: ["compras_visualizar"] })).json().data;
     const consulta = await criarConta("usuario", admin.empresaNome);
-    await chamar(cookie, "PATCH" as "PUT", `/usuarios/${consulta.usuarioId}`, { cargos: [cargo.id] });
+    await app.inject({ method: "PATCH", url: `/api/usuarios/${consulta.usuarioId}`, headers: comSessao(cookie), payload: { cargos: [cargo.id] } });
     const c = (await entrar(app, consulta.email, consulta.senha)).cookie;
-    expect((await chamar(c, "GET", "/fichas")).statusCode).toBe(200);
-    expect((await chamar(c, "POST", "/fichas", paoDeSal(assa.id))).statusCode).toBe(403);
+    const deConsulta: Chamar = (method, url, payload) => app.inject({ method, url: "/api" + url, headers: comSessao(c), ...(payload === undefined ? {} : { payload: payload as object }) });
+    expect((await deConsulta("GET", "/fichas")).statusCode).toBe(200);
+    expect((await criarFabricado(deConsulta, paoDeSal(assa.id, { nome: "Broa" }))).r.statusCode).toBe(403);
   });
 });
