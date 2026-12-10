@@ -102,6 +102,8 @@
   }
 
   const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Tira o "esconder a área das telas" que o rotas-cedo.js põe no F5 de uma tela.
+  const mostrarTela = () => document.documentElement.classList.remove('cicluz-reabrindo');
   async function achar(busca) {
     for (let i = 0; i < 30; i += 1) { const el = busca(); if (el) return el; await pausa(50); }
     return null;
@@ -135,6 +137,7 @@
       // Endereço que não leva a lugar nenhum (tela removida, link errado) fica só com o que abriu.
       if (feito.join('/') !== caminho.join('/')) history.replaceState({ rota }, '', feito.length ? montarEndereco(feito) : location.pathname + location.search);
       if (feito.length) document.dispatchEvent(new Event('cicluz-close-menu'));
+      mostrarTela();
       depois();
     }
   }
@@ -144,16 +147,22 @@
     if (caminho) { if (caminho.join('/') !== rota.join('/')) reabrir(caminho); return; }
     if (!location.hash) { rota = []; titulo(); document.dispatchEvent(new Event('cicluz-open-menu')); }
   });
+  // F5 numa tela: reabre assim que a página monta (DOMContentLoaded). Antes esperava o "load" (imagens,
+  // fontes e ícones de fora), e a Visão Geral ficava na frente até lá.
   // Se a pessoa já clicou em outra tela enquanto a página carregava, o endereço já é o dela: não reabre
   // por cima (antes o fim do carregamento puxava de volta para a tela do F5).
-  raiz.addEventListener('load', () => setTimeout(() => {
-    const caminho = lerEndereco(location.hash);
-    if (!caminho || caminho.join('/') === rota.join('/')) return;
-    // Clique antes do rotas.js carregar (rotas-cedo.js): a tela aberta é a do clique, não a do endereço.
-    // Tira o endereço velho para o F5 não levar de volta a ela.
-    if (raiz.cicluzCliqueCedo && !rota.length) { history.replaceState(null, '', location.pathname + location.search); return; }
-    reabrir(caminho);
-  }, 0));
+  function aoMontar() {
+    setTimeout(() => {
+      const caminho = lerEndereco(location.hash);
+      if (!caminho || caminho.join('/') === rota.join('/')) { mostrarTela(); return; }
+      // Clique antes do rotas.js carregar (rotas-cedo.js): a tela aberta é a do clique, não a do endereço.
+      // Tira o endereço velho para o F5 não levar de volta a ela.
+      if (raiz.cicluzCliqueCedo && !rota.length) { history.replaceState(null, '', location.pathname + location.search); mostrarTela(); return; }
+      reabrir(caminho);
+    }, 0);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aoMontar, { once: true });
+  else aoMontar();
 
   function abrirPorCodigo(destino) {
     const caminho = Array.isArray(destino) ? destino : lerEndereco(destino) || [];
