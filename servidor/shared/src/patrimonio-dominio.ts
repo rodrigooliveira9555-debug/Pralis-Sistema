@@ -788,7 +788,7 @@ export const capacidadeMudou = (antes: Bem | null | undefined, depois: Bem | nul
 /* ---------- Catálogo único de processos (Ficha do Produto — Estrutura e Processos, PDF de 09/12/2026; Bloco A, 10/12/2026) ----------
  * Uma lista só: a tabela tipos_processo, por empresa. O Patrimônio diz quais processos cada equipamento faz e as fichas escolhem daqui
  * (substitui a resposta 7 da P-72, que mantinha as 9 etapas fixas da Ficha Técnica como uma segunda lista). A carga inicial (migration
- * 0065 e toda empresa nova) traz os 19 processos do PDF com estes ids fixos; a empresa renomeia, inativa ou acrescenta. Ordem: a da
+ * 0067 e toda empresa nova) traz os 19 processos do PDF com estes ids fixos; a empresa renomeia, inativa ou acrescenta. Ordem: a da
  * produção (a do PDF); os acrescentados pela empresa vêm depois, por nome. */
 export const PROCESSOS_INICIAIS: readonly Opcao[] = [
   ['proc-pre-pesar', 'Pré-pesar'], ['proc-separar-bases', 'Separar bases'], ['proc-picar', 'Picar'], ['proc-temperar', 'Temperar'],

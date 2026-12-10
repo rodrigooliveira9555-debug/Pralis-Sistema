@@ -116,7 +116,7 @@ export async function criarUsuario(entrada: CriarUsuario, opcoes: { empresaNova?
   if (dados.senha.length < senhaMinimaAutenticacao) throw erroSenhaCurta();
   if (await emailJaCadastrado(dados.email)) throw new Error("E-mail já cadastrado");
   const empresa = existente ?? (await criarEmpresa(dados.empresaNome));
-  // A empresa nova já nasce com o catálogo de processos (os 19 da carga inicial, a mesma da migration 0065).
+  // A empresa nova já nasce com o catálogo de processos (os 19 da carga inicial, a mesma da migration 0067).
   if (!existente) await inserirProcessosIniciais(empresa.id);
   return criarConta({ empresaId: empresa.id, nome: dados.nome, email: dados.email, senha: dados.senha, papel: dados.papel });
 }

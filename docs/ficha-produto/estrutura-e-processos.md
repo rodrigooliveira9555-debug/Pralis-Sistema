@@ -64,7 +64,7 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 | A6 | Mudança de capacidade **avisa as fichas afetadas** | 🟡 só aparece ao abrir a ficha | Ao salvar o bem com ciclo/capacidade diferente: listar as fichas que o usam e avisar (aviso na tela do Patrimônio e na lista de fichas). |
 
 #### O que o Bloco A fez (10/12/2026, ramo `claude/ficha-bloco-a-processos-e0b81c`)
-- **A1 feito.** Migration **0065** (só `INSERT … ON CONFLICT DO NOTHING`): os 19 processos em cada empresa, com ids fixos
+- **A1 feito.** Migration **0067** (só `INSERT … ON CONFLICT DO NOTHING`): os 19 processos em cada empresa, com ids fixos
   (`proc-pre-pesar` … `proc-armazenar`); id ou nome (sem diferença de maiúsculas) que a empresa já tem fica como está. Empresa criada
   depois recebe a mesma carga (`inserirProcessosIniciais`). Lista na ordem da produção (os 19 na ordem do PDF; os da empresa depois, por
   nome). A Ficha Técnica antiga lê da tabela (resumo do Patrimônio); a lista fixa de 9 saiu de `dominio.js`. **Par dos 9 grupos antigos**
@@ -197,7 +197,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | Bloco | Situação | Sessão / ramo / PR |
 | ----- | -------- | ------------------ |
 | Documentação | feita (10/12/2026) | ramo `docs/ficha-estrutura-processos` |
-| A | feito no ramo, PR aberto, **não publicado** (A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando). Migration 0065 | ramo `claude/ficha-bloco-a-processos-e0b81c` |
+| A | feito no ramo, PR aberto, **não publicado** (A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando). Migration 0067 | ramo `claude/ficha-bloco-a-processos-e0b81c` |
 | B | a começar | — |
 | C | aguarda A e B | — |
 | D | aguarda C | — |

@@ -72,9 +72,9 @@ describe("patrimônio no servidor", () => {
     expect(resumo.tiposProcesso.map((t: { nome: string }) => t.nome)).toEqual(tipos.map((t) => t.nome));
   });
 
-  it("migration 0065: a carga inicial é a mesma lista do código, não duplica nome que a empresa já tem e não muda o que existe", async () => {
+  it("migration 0067: a carga inicial é a mesma lista do código, não duplica nome que a empresa já tem e não muda o que existe", async () => {
     const { readFileSync } = await import("node:fs");
-    const sqlCarga = readFileSync(new URL("../../db/migrations/0065_processos_catalogo.sql", import.meta.url), "utf8");
+    const sqlCarga = readFileSync(new URL("../../db/migrations/0067_processos_catalogo.sql", import.meta.url), "utf8");
     const doSql = [...sqlCarga.matchAll(/\('(proc-[\w-]+)', '([^']+)'\)/g)].map((m) => [m[1], m[2]]);
     expect(doSql).toEqual(PatrimonioDominio.PROCESSOS_INICIAIS.map(([id, nome]) => [id, nome]));
     // Roda a carga de novo numa empresa que já tem "ASSAR" (outro id, inativo) e "Glaciar": nada muda, nada duplica.

@@ -182,7 +182,7 @@ export async function gravarDados(tx: TransacaoBanco, empresaId: string, id: str
 
 /* ---------- Catálogo de processos ---------- */
 /**
- * A1: a carga inicial dos 19 processos (a mesma da migration 0065) numa empresa. Só insere: o id ou o nome (sem diferença de maiúsculas)
+ * A1: a carga inicial dos 19 processos (a mesma da migration 0067) numa empresa. Só insere: o id ou o nome (sem diferença de maiúsculas)
  * que a empresa já tem fica como está. Usada quando a empresa é criada.
  */
 export async function inserirProcessosIniciais(empresaId: string, executor: Executor = banco) {
