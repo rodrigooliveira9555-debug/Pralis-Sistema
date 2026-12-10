@@ -4,12 +4,14 @@ import { DESLIGAMENTO } from "./telas/desligamento/index.ts";
 import { montarPeriodo } from "./telas/periodo/index.tsx";
 import { montarColaboradores } from "./telas/colaboradores/index.tsx";
 import { montarLotacao } from "./telas/lotacao/index.tsx";
+import { montarMapaLoja } from "./telas/mapa/index.tsx";
 import { montarExames } from "./telas/exames/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
 import { montarCargos } from "./telas/cargos/index.tsx";
 import { montarPgr } from "./telas/pgr/index.tsx";
 import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
+import { montarPonto } from "./telas/ponto/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
@@ -29,9 +31,13 @@ montarChecklist(DESLIGAMENTO, "Lançamentos Colaboradores", "showDismissal");
 montarColaboradores();
 // O Quadro de Lotação cria a tela na primeira abertura (moldura de dist/compras/ui.js, que carrega depois).
 montarLotacao();
+// DES - Mapa da Loja (bloco 11, PROVISÓRIO: presença simulada até o ponto): tela nova, ao lado do Quadro de Lotação.
+montarMapaLoja();
 // DES - PGR / Riscos (bloco 13, tela nova): também na moldura de dist/compras/ui.js, criada na primeira abertura.
 montarPgr();
 // DES - Capacitação / Desenvolvimento (bloco 15.1): tela nova, no lugar do cartão vazio.
 montarCapacitacao();
+// DES - Ponto Eletrônico Importação (bloco 10): no lugar de dist/ponto.js (CSV no aparelho); moldura de dist/compras/ui.js.
+montarPonto();
 // Avaliações › Avaliação do setor (bloco 14c): tela nova, no lugar de "Vínculos do setor" do dist/avaliacoes.js.
 montarAvaliacaoSetor();

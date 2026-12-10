@@ -59,7 +59,7 @@ export const PERMISSOES = [
   p("pessoas", "dp_parametros_editar", "Alterar parâmetros do DP (tolerâncias, avisos, reincidência)", true),
   p("pessoas", "dp_saude_visualizar", "Ver atestados, CID e exames (dado de saúde)"),
   p("pessoas", "dp_ocorrencias_confirmar", "Formalizar suspensão e justa causa (DP)"),
-  p("pessoas", "dp_ponto_aprovar", "Aprovar ajustes de ponto"),
+  p("pessoas", "dp_ponto_aprovar", "Aprovar ajustes de ponto", true),
   p("pessoas", "conplus_operar", "Trocar arquivos com a ConPlus (admissão, eventos do mês, códigos e contratos)", true),
   p("relatorios", "relatorios_visualizar", "Ver relatórios"),
   p("relatorios", "vendas_pdv_visualizar", "Ver as vendas dos PDVs (CREARE)", true),
