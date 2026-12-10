@@ -35,11 +35,11 @@ async function cozinha(grupos: unknown = GRUPOS) {
   const assa = (await chamar(cookie, "POST", "/patrimonio/tipos-processo", { nome: "Assa" })).json().data;
   const frita = (await chamar(cookie, "POST", "/patrimonio/tipos-processo", { nome: "Frita" })).json().data;
   const bem = (id: string, extra: Record<string, unknown>) => chamar(cookie, "POST", "/patrimonio/bens", { id, numero: null, nome: id, categoria: "MAC", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
-  await bem("bem-6060", { categoria: "UTS", nome: "ASSADEIRA 70X60", dados: { equivalencias: [{ utensilioId: "bem-7030", quantidade: 2 }] } });
   await bem("bem-7030", { categoria: "UTS", nome: "ASSADEIRA 70X30" });
-  await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060", "bem-7030"], dados: { energia: "gas", ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
-  await bem("bem-fritadeira", { nome: "FRITADEIRA", processoIds: [frita.id], dados: { energia: "eletrica", potenciaW: 3000, ciclos: [{ tipo: "continuo", maximo: 50 }] } });
-  await bem("bem-sem-ciclo", { nome: "FORNO VELHO", processoIds: [assa.id], dados: { energia: "gas" } });
+  await bem("bem-6060", { categoria: "UTS", nome: "ASSADEIRA 70X60", dados: { equivalencias: [{ utensilioId: "bem-7030", quantidade: 2 }] } });
+  await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060", "bem-7030"], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
+  await bem("bem-fritadeira", { nome: "FRITADEIRA", processoIds: [frita.id], dados: { energia: "eletrica", potenciaW: 3000, ciclos: [{ tipo: "continuo", unidade: "UN", maximo: 50, tempoMin: 60 }] } });
+  await bem("bem-sem-ciclo", { nome: "FORNO VELHO", processoIds: [assa.id], dados: { usadoNaProducao: true, energia: "gas" } });
   return { admin, cookie, assa, frita };
 }
 
@@ -57,7 +57,7 @@ describe("Ficha do Produto, Etapa 1", () => {
     const f = r.json().data;
     expect([f.produto.nome, f.produto.papel, f.produto.situacaoFicha, f.versaoRegra]).toEqual(["PÃO DE SAL", "final", "pendente", 1]);
     expect(f.ficha.marca).toBeNull();
-    expect(f.ficha.utensilios).toEqual([{ utensilioId: "bem-6060", quantidade: 30 }, { utensilioId: "bem-7030", quantidade: 15 }]);
+    expect(f.ficha.utensilios).toEqual([{ utensilioId: "bem-6060", quantidade: 30, unidade: "un" }, { utensilioId: "bem-7030", quantidade: 15, unidade: "un" }]);
     expect([f.ficha.minimo, f.ficha.maximo, f.ficha.modoEstoque, f.ficha.estoqueMin]).toEqual([30, 600, "automatico", 60]);
     const produto = (await chamar(cookie, "GET", `/produtos/item/${f.produto.id}`)).json().data;
     expect([produto.origem, produto.grupoId, produto.tipo, produto.liberadoCompra, produto.dados.estoqueMax]).toEqual(["fabricado", "g10", "transformacao", false, 300]);
@@ -147,7 +147,7 @@ describe("Ficha do Produto, Etapa 1", () => {
     expect(resumo).toEqual([{
       produtoId: f.produto.id, nome: "PÃO DE SAL", papel: "final", situacaoFicha: "pendente", montagem: false, baseDoEstoque: null, baseProdutoId: null,
       equipamentoId: "bem-forno", unidade: "un", minimo: 30, multiplo: true, maximo: 600, utensilioPadraoId: "bem-6060", porUtensilio: 30,
-      utensiliosPorCiclo: 8, capacidadeHora: null, modelo: "estoque", modoEstoque: "automatico", producao: null, versaoProducao: null, estoquesHorario: []
+      utensiliosPorCiclo: 8, capacidadeHora: null, modelo: "estoque", modoEstoque: "automatico", pedidoLoja: null, setorResponsavelId: null, setorResponsavelNome: null, producao: null, versaoProducao: null, estoquesHorario: []
     }]);
   });
 

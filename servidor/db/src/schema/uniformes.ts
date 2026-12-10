@@ -19,12 +19,19 @@ export const uniformePecas = pgTable(
     estoqueInicial: integer("estoque_inicial"),
     custoCentavos: integer("custo_centavos"),
     vendaCentavos: integer("venda_centavos"),
+    // EPI (07d, 0048): nº e validade do CA (Certificado de Aprovação), os dois juntos ou os dois vazios. Vencido só avisa.
+    caNumero: text("ca_numero"),
+    caValidade: date("ca_validade", { mode: "string" }),
     versao: integer("versao").notNull().default(1),
     atualizadoPor: text("atualizado_por").notNull(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
   },
   (tabela) => [
     primaryKey({ columns: [tabela.empresaId, tabela.pecaId] }),
+    check(
+      "uniforme_pecas_ca_check",
+      sql`(${tabela.caNumero} IS NULL AND ${tabela.caValidade} IS NULL) OR (${tabela.caNumero} IS NOT NULL AND ${tabela.caNumero} ~ '^[0-9]{1,6}$' AND ${tabela.caValidade} IS NOT NULL)`
+    ),
     check("uniforme_pecas_id_check", sql`${tabela.pecaId} ~ '^uni-[0-9]{2,}$'`),
     check("uniforme_pecas_inicial_check", sql`${tabela.estoqueInicial} IS NULL OR ${tabela.estoqueInicial} >= 0`),
     check("uniforme_pecas_custo_check", sql`${tabela.custoCentavos} IS NULL OR ${tabela.custoCentavos} > 0`),
@@ -84,6 +91,11 @@ export const uniformeMovimentos = pgTable(
     cargoNome: text("cargo_nome"),
     devolucaoDe: text("devolucao_de"),
     situacao: text("situacao").notNull().default("ativo"),
+    // Bloco 07b (0042): entrega acima do máximo do cargo, autorizada por um administrador (quem e por quê), e a data em que o
+    // colaborador assinou o termo de responsabilidade da entrega (sem ela, nenhum desconto de uniforme vale — CLT art. 462 §1º).
+    excecaoMotivo: text("excecao_motivo"),
+    excecaoPor: text("excecao_por"),
+    termoAssinadoEm: date("termo_assinado_em", { mode: "string" }),
     versao: integer("versao").notNull().default(1),
     criadoPor: text("criado_por").notNull(),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -104,6 +116,11 @@ export const uniformeMovimentos = pgTable(
     check("uniforme_movimentos_tipo_check", sql`${tabela.tipo} IN ('entregue','vendido','devolvido','descartado')`),
     check("uniforme_movimentos_situacao_check", sql`${tabela.situacao} IN ('ativo','corrigido','cancelado')`),
     check("uniforme_movimentos_origem_check", sql`${tabela.devolucaoDe} IS NULL OR ${tabela.tipo} = 'devolvido'`),
+    check(
+      "uniforme_movimentos_excecao_check",
+      sql`(${tabela.excecaoMotivo} IS NULL AND ${tabela.excecaoPor} IS NULL) OR (${tabela.tipo} = 'entregue' AND ${tabela.excecaoPor} IS NOT NULL AND ${tabela.excecaoMotivo} IS NOT NULL AND char_length(${tabela.excecaoMotivo}) BETWEEN 10 AND 500)`
+    ),
+    check("uniforme_movimentos_termo_check", sql`${tabela.termoAssinadoEm} IS NULL OR ${tabela.tipo} = 'entregue'`),
     index("uniforme_movimentos_colaborador_idx").on(tabela.empresaId, tabela.colaboradorId)
   ]
 );
@@ -116,7 +133,16 @@ export const uniformeMovimentoItens = pgTable(
     pecaId: text("peca_id").notNull(),
     quantidade: integer("quantidade").notNull(),
     // Só na venda.
-    valorUnitarioCentavos: integer("valor_unitario_centavos")
+    valorUnitarioCentavos: integer("valor_unitario_centavos"),
+    // Devolução (bloco 07c, 0047; Marco, 07/12/2026): estado da peça (5 estados da conversa de 03/12 §37), destino da que voltou, motivo
+    // (danificado e não devolvido), % e valor SUGERIDOS para apuração (nunca descontados aqui) e a contestação do colaborador.
+    // Tudo vazio nas devoluções antigas (07a e as vindas do aparelho), que continuam voltando ao estoque como antes.
+    estado: text("estado"),
+    destino: text("destino"),
+    motivo: text("motivo"),
+    percentualSugerido: integer("percentual_sugerido"),
+    valorSugeridoCentavos: integer("valor_sugerido_centavos"),
+    contestacao: text("contestacao")
   },
   (tabela) => [
     primaryKey({ columns: [tabela.empresaId, tabela.movimentoId, tabela.pecaId] }),
@@ -129,6 +155,27 @@ export const uniformeMovimentoItens = pgTable(
     check(
       "uniforme_movimento_itens_valor_check",
       sql`${tabela.valorUnitarioCentavos} IS NULL OR ${tabela.valorUnitarioCentavos} > 0`
+    ),
+    check(
+      "uniforme_movimento_itens_estado_check",
+      sql`${tabela.estado} IS NULL OR ${tabela.estado} IN ('novo','seminovo','usado','danificado','nao_devolvido')`
+    ),
+    check(
+      "uniforme_movimento_itens_destino_check",
+      sql`${tabela.destino} IS NULL OR ${tabela.destino} IN ('estoque','conserto','descarte','apuracao')`
+    ),
+    check(
+      "uniforme_movimento_itens_devolucao_check",
+      // "estado IS NOT NULL" nos dois últimos ramos: sem ele, estado nulo deixa o ramo NULL e o CHECK aceitaria destino sem estado.
+      sql`(${tabela.estado} IS NULL AND ${tabela.destino} IS NULL AND ${tabela.motivo} IS NULL AND ${tabela.percentualSugerido} IS NULL AND ${tabela.valorSugeridoCentavos} IS NULL AND ${tabela.contestacao} IS NULL) OR (${tabela.estado} IS NOT NULL AND ${tabela.estado} = 'nao_devolvido' AND ${tabela.destino} IS NULL) OR (${tabela.estado} IS NOT NULL AND ${tabela.estado} <> 'nao_devolvido' AND ${tabela.destino} IS NOT NULL)`
+    ),
+    check(
+      "uniforme_movimento_itens_motivo_check",
+      sql`${tabela.estado} NOT IN ('danificado','nao_devolvido') OR (${tabela.motivo} IS NOT NULL AND char_length(${tabela.motivo}) BETWEEN 10 AND 500)`
+    ),
+    check(
+      "uniforme_movimento_itens_sugerido_check",
+      sql`(${tabela.percentualSugerido} IS NULL OR ${tabela.percentualSugerido} BETWEEN 0 AND 100) AND (${tabela.valorSugeridoCentavos} IS NULL OR ${tabela.valorSugeridoCentavos} >= 0)`
     )
   ]
 );

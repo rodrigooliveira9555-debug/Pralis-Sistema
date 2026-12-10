@@ -89,6 +89,17 @@ var regras = (() => {
       fonte: "Regimento interno"
     },
     {
+      chave: "atestado_prazo_h",
+      grupo: "aviso",
+      rotulo: "Prazo para entregar atestado",
+      ajuda: "Quantas horas o colaborador tem, a partir de quando é avisado, para entregar o atestado da falta.",
+      unidade: "h",
+      padrao: 48,
+      minimo: 1,
+      maximo: 168,
+      fonte: "D-06: recomendado 48 h, a definir pelo Rodrigo"
+    },
+    {
       chave: "reincidencia_leve_meses",
       grupo: "reincidencia",
       rotulo: "Reincidência de falta leve",
@@ -120,6 +131,18 @@ var regras = (() => {
       minimo: 1,
       maximo: 60,
       fonte: "Regimento interno"
+    },
+    {
+      // DP bloco 08c (Marco, 08/12/2026): nem a especificação nem a lei dão o número; 30 dias até o Rodrigo/jurídico confirmarem.
+      chave: "imediatidade_dias",
+      grupo: "reincidencia",
+      rotulo: "Imediatidade da medida",
+      ajuda: "Depois de quantos dias do fato a medida disciplinar lançada mostra o aviso de imediatidade (só avisa).",
+      unidade: "dias",
+      padrao: 30,
+      minimo: 1,
+      maximo: 180,
+      fonte: "A confirmar com o Rodrigo e o jurídico"
     },
     {
       chave: "desconto_uniforme_danificado_pct",
@@ -164,6 +187,7 @@ var regras = (() => {
     if (unidade === "%") return `${valor}%`;
     if (unidade === "meses") return `${valor} ${valor === 1 ? "mês" : "meses"}`;
     if (unidade === "dias") return `${valor} ${valor === 1 ? "dia" : "dias"}`;
+    if (unidade === "h") return `${valor} h`;
     return `${valor} min`;
   }
   function dataBr(iso) {

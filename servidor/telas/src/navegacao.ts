@@ -27,12 +27,18 @@ export function voltaSegura(valor: string | null | undefined): string {
 /** Telas do site antigo que a Ficha usa: o Patrimônio (PT) e a ficha técnica (Etapas 5 e 6 da Ficha do Produto). */
 export const TELA_PATRIMONIO = "/index.html#/saidas-retiradas/cadastros-geral/asset";
 export const TELA_FICHA_TECNICA = "/index.html#/saidas-mercadorias/cadastros-geral-producao/producao-fichas";
+/** MER - Agenda de Produção: o pedido direto com repetição (todo dia, toda semana) e a tarefa na Agenda de quem pede (P-76). */
+export const TELA_AGENDA_PRODUCAO = "/index.html#/saidas-mercadorias/lancamentos-producao/producao-agendamento";
 
-/** Vai para outra tela nova sem recarregar; o ?volta= (para onde o "Voltar ao sistema" leva) vai junto. */
+/** Lista dos fabricados (P-76: um cadastro só; a lista de fichas virou um filtro de MER - Produtos). */
+export const LISTA_FABRICADOS = "produtos?mostrar=fabricados";
+
+/** Vai para outra tela nova sem recarregar; o ?volta= (para onde o "Voltar ao sistema" leva) vai junto. A rota pode ter a sua consulta. */
 export function irPara(rota: string): void {
   const pedida = new URLSearchParams(window.location.search).get("volta");
   // A volta para outra tela nova (ex.: o cadastro que abriu a Ficha) vale só para a tela aberta por ela; a volta ao site segue adiante.
   const volta = pedida && !pedida.startsWith("/novo/") ? pedida : null;
-  window.history.pushState(null, "", BASE + rota + (volta ? "?volta=" + encodeURIComponent(volta) : ""));
+  const juntar = rota.includes("?") ? "&" : "?";
+  window.history.pushState(null, "", BASE + rota + (volta ? juntar + "volta=" + encodeURIComponent(volta) : ""));
   window.dispatchEvent(new PopStateEvent("popstate"));
 }

@@ -33,6 +33,7 @@ var regras = (() => {
     MAX_LOCAIS_VENDA: () => MAX_LOCAIS_VENDA,
     aceitaPromocao: () => aceitaPromocao,
     arredondarAoPedido: () => arredondarAoPedido,
+    capacidadeDaBatida: () => capacidadeDaBatida,
     ciclosDoPedido: () => ciclosDoPedido,
     conferirQuantidade: () => conferirQuantidade,
     ehFabricado: () => ehFabricado,
@@ -45,6 +46,7 @@ var regras = (() => {
     nomeDaOrdem: () => nomeDaOrdem,
     opcoesDeMinimo: () => opcoesDeMinimo,
     passoDaRegra: () => passoDaRegra,
+    regraDaLoja: () => regraDaLoja,
     textoCiclos: () => textoCiclos,
     utensiliosPorCiclo: () => utensiliosPorCiclo
   });
@@ -86,7 +88,12 @@ var regras = (() => {
   var lista = (v) => Array.isArray(v) ? v : [];
   function modoDoEquipamento(bem) {
     const ciclos = lista(bem.dados["ciclos"]);
-    return ciclos.length > 0 && ciclos.every((c) => c.tipo === "continuo") ? "continuo" : "ciclo";
+    if (ciclos.length > 0 && ciclos.every((c) => c.tipo === "continuo")) return "continuo";
+    return ciclos.some((c) => c.tipo === "discreto" && c.unidade === "UTS") ? "ciclo" : "batida";
+  }
+  function capacidadeDaBatida(bem) {
+    const c = lista(bem.dados["ciclos"]).find((x) => x.tipo === "discreto" && Number(x.maximo) > 0);
+    return c ? { maximo: Number(c.maximo), unidade: String(c.unidade ?? "") } : null;
   }
   function fatorUtensilio(deId, paraId, bens) {
     if (deId === paraId) return 1;
@@ -117,6 +124,10 @@ var regras = (() => {
     if (p) q = Math.ceil(q / p - 1e-9) * p;
     if (r.maximo != null && q > r.maximo + 1e-9) q = p ? Math.floor(r.maximo / p + 1e-9) * p : r.maximo;
     return Math.round(q * 1e3) / 1e3;
+  }
+  function regraDaLoja(r) {
+    if (r.modelo !== "estoque") return r;
+    return { ...r, minimo: r.pedidoLoja != null && r.pedidoLoja > 0 ? r.pedidoLoja : 1, multiplo: true, maximo: null, utensilioPadraoId: null };
   }
   var ehFabricado = (p) => p.origem === "fabricado";
   var ehVendido = (p) => !(p.origem === "fabricado" && p.papelProducao === "base");

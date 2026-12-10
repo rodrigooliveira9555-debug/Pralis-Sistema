@@ -50,6 +50,34 @@ export const tiposProcesso = pgTable(
   (t) => [primaryKey({ columns: [t.empresaId, t.id] }), uniqueIndex("tipos_processo_nome_uq").on(t.empresaId, sql`lower(${t.nome})`)]
 );
 
+// RET - Tipos de Patrimônio (entrega 3 da migração para React, 09/12/2026): Notebook, Masseira, Freezer... Cada tipo pertence a um
+// grupo, que é um subgrupo de RET - Grupos de Retiradas › INVESTIMENTO (ret-g0s3, ret-g0s7...). O grupo mora no documento
+// cicluz-financial-hierarchy-v1, então grupo_id não tem chave estrangeira (o serviço confere). O bem guarda só o id do tipo (dados.tipoId).
+// nome_chave: o nome sem acento e em minúsculas, para "Balança" e "balanca" não virarem dois tipos.
+export const patrimonioTipos = pgTable(
+  "patrimonio_tipos",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    id: text("id").notNull(),
+    nome: text("nome").notNull(),
+    nomeChave: text("nome_chave").notNull(),
+    grupoId: text("grupo_id"),
+    ativo: boolean("ativo").notNull().default(true),
+    criadoPor: text("criado_por"),
+    atualizadoPor: text("atualizado_por"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ columns: [t.empresaId, t.id] }),
+    uniqueIndex("patrimonio_tipos_nome_uq").on(t.empresaId, t.nomeChave),
+    check("patrimonio_tipos_nome_check", sql`char_length(btrim(${t.nome})) between 1 and 60`),
+    check("patrimonio_tipos_grupo_check", sql`${t.grupoId} is null or char_length(${t.grupoId}) between 1 and 60`)
+  ]
+);
+
 // PT.01: quais processos o equipamento faz (N:N). A chave estrangeira impede apagar processo ou bem em uso.
 export const patrimonioBemProcessos = pgTable(
   "patrimonio_bem_processos",

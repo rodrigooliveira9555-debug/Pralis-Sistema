@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
-import { patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
+import { locaisDaProducaoNaArvore } from "@cicluz/shared";
+import { locais, patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaBem = typeof patrimonioBens.$inferSelect;
@@ -17,6 +18,12 @@ export type BemComVinculos = { bem: LinhaBem; processoIds: string[]; utensilioId
 
 export async function listarBens(empresaId: string): Promise<BemComVinculos[]> {
   return banco.select(colunasComVinculos).from(patrimonioBens).where(eq(patrimonioBens.empresaId, empresaId)).orderBy(asc(patrimonioBens.nome));
+}
+
+/** P-76 (resposta 10): os locais que ficam na produção (regra em locaisDaProducaoNaArvore, no shared). */
+export async function locaisDaProducao(empresaId: string, executor: Executor = banco): Promise<Set<string>> {
+  const linhas = await executor.select({ id: locais.id, paiId: locais.paiId, nome: locais.nome }).from(locais).where(eq(locais.empresaId, empresaId));
+  return locaisDaProducaoNaArvore(linhas);
 }
 
 export async function obterBem(empresaId: string, id: string, executor: Executor = banco): Promise<BemComVinculos | null> {
@@ -116,6 +123,20 @@ export async function trocarVinculos(tx: TransacaoBanco, empresaId: string, bemI
   if (utensilioIds.length) await tx.insert(patrimonioBemUtensilios).values(utensilioIds.map((utensilioId) => ({ empresaId, bemId, utensilioId })));
 }
 
+/**
+ * Em quais equipamentos o utensílio entra (UT.03): é o mesmo vínculo da lista de utensílios de cada equipamento (PT.04). Põe o utensílio nos
+ * equipamentos de `entrar` e tira dos de `sair`; cada equipamento que mudou ganha versão nova (quem o editava vê que mudou).
+ */
+export async function trocarEquipamentosDoUtensilio(tx: TransacaoBanco, empresaId: string, utensilioId: string, entrar: string[], sair: string[], por: string) {
+  if (sair.length) await tx.delete(patrimonioBemUtensilios).where(and(eq(patrimonioBemUtensilios.empresaId, empresaId), eq(patrimonioBemUtensilios.utensilioId, utensilioId), inArray(patrimonioBemUtensilios.bemId, sair)));
+  if (entrar.length) await tx.insert(patrimonioBemUtensilios).values(entrar.map((bemId) => ({ empresaId, bemId, utensilioId }))).onConflictDoNothing();
+  const mudaram = [...entrar, ...sair];
+  if (mudaram.length)
+    await tx
+      .update(patrimonioBens)
+      .set({ versao: sql`${patrimonioBens.versao} + 1`, atualizadoEm: new Date(), atualizadoPor: por })
+      .where(and(eq(patrimonioBens.empresaId, empresaId), inArray(patrimonioBens.id, mudaram)));
+}
 /* ---------- Transferência (uma vez por empresa) ---------- */
 export async function travarTransferencia(tx: TransacaoBanco, empresaId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"patrimonio:" + empresaId}))`);

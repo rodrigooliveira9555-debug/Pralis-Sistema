@@ -25,6 +25,13 @@ describe("perfis do DP e dado de saúde", () => {
     expect(listaPermissoes({ papel: "administrador", legado: false, cargos: [], excecoes: {} })).toContain("dp_saude_visualizar");
   });
 
+  it("formalizar suspensão e justa causa é sempre do DP (08b): só o cargo DP traz; conta antiga sem cargo não herda", () => {
+    const comFormalizar = CARGOS_SUGERIDOS.filter((c) => c.permissoes.includes("dp_ocorrencias_confirmar")).map((c) => c.nome);
+    expect(comFormalizar).toEqual(["DP"]);
+    expect(PERMISSOES_SEM_CARGO).not.toContain("dp_ocorrencias_confirmar");
+    expect(listaPermissoes({ papel: "administrador", legado: false, cargos: [], excecoes: {} })).toContain("dp_ocorrencias_confirmar");
+  });
+
   it("a exceção da pessoa pode dar ou tirar a saúde", () => {
     const dp = [{ nome: "DP", permissoes: sugerido("DP") }];
     expect(listaPermissoes({ papel: "usuario", legado: false, cargos: dp, excecoes: { dp_saude_visualizar: false } })).not.toContain(
@@ -33,5 +40,16 @@ describe("perfis do DP e dado de saúde", () => {
     expect(listaPermissoes({ papel: "usuario", legado: false, cargos: [], excecoes: { dp_saude_visualizar: true } })).toContain(
       "dp_saude_visualizar"
     );
+  });
+
+  it("conta de posto do caixa nunca tem saúde, nem pelo cargo nem pelo ajuste; o resto do cargo continua", () => {
+    const dp = [{ nome: "DP", permissoes: sugerido("DP") }];
+    const doPosto = listaPermissoes({ papel: "usuario", legado: false, posto: true, cargos: dp, excecoes: {} });
+    expect(doPosto).not.toContain("dp_saude_visualizar");
+    expect(doPosto).toContain("pessoas_editar");
+    expect(listaPermissoes({ papel: "usuario", legado: false, posto: true, cargos: [], excecoes: { dp_saude_visualizar: true } })).not.toContain(
+      "dp_saude_visualizar"
+    );
+    expect(listaPermissoes({ papel: "usuario", legado: false, posto: false, cargos: dp, excecoes: {} })).toContain("dp_saude_visualizar");
   });
 });

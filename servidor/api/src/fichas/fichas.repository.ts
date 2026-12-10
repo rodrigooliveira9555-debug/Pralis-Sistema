@@ -14,7 +14,7 @@ export async function obterRegra(empresaId: string, produtoId: string, executor:
     .limit(1);
   if (!regra) return null;
   const utensilios = await executor
-    .select({ utensilioId: produtosUtensilios.utensilioId, quantidade: produtosUtensilios.quantidade })
+    .select({ utensilioId: produtosUtensilios.utensilioId, quantidade: produtosUtensilios.quantidade, unidade: produtosUtensilios.unidade })
     .from(produtosUtensilios)
     .where(and(eq(produtosUtensilios.empresaId, empresaId), eq(produtosUtensilios.produtoId, produtoId)))
     .orderBy(asc(produtosUtensilios.utensilioId));
@@ -35,10 +35,10 @@ export async function atualizarRegra(tx: TransacaoBanco, empresaId: string, prod
   return r.length > 0;
 }
 
-export async function trocarUtensilios(tx: TransacaoBanco, empresaId: string, produtoId: string, utensilios: { utensilioId: string; quantidade: number }[]) {
+export async function trocarUtensilios(tx: TransacaoBanco, empresaId: string, produtoId: string, utensilios: { utensilioId: string; quantidade: number; unidade: "un" | "kg" }[]) {
   await tx.delete(produtosUtensilios).where(and(eq(produtosUtensilios.empresaId, empresaId), eq(produtosUtensilios.produtoId, produtoId)));
   if (utensilios.length) {
-    await tx.insert(produtosUtensilios).values(utensilios.map((u) => ({ empresaId, produtoId, utensilioId: u.utensilioId, quantidade: String(u.quantidade) })));
+    await tx.insert(produtosUtensilios).values(utensilios.map((u) => ({ empresaId, produtoId, utensilioId: u.utensilioId, quantidade: String(u.quantidade), unidade: u.unidade })));
   }
 }
 
@@ -113,12 +113,12 @@ export async function recalcularSituacaoFicha(tx: TransacaoBanco, empresaId: str
 export async function regrasDaEmpresa(empresaId: string) {
   const [regras, utensilios] = await Promise.all([
     banco
-      .select({ produto: { id: produtos.id, nome: produtos.nome, papel: produtos.papelProducao, situacao: produtos.situacaoFicha, status: produtos.status }, regra: produtosRegraPedido })
+      .select({ produto: { id: produtos.id, nome: produtos.nome, papel: produtos.papelProducao, situacao: produtos.situacaoFicha, status: produtos.status, setorResponsavelId: produtos.setorResponsavelId }, regra: produtosRegraPedido })
       .from(produtosRegraPedido)
       .innerJoin(produtos, and(eq(produtos.empresaId, produtosRegraPedido.empresaId), eq(produtos.id, produtosRegraPedido.produtoId)))
       .where(and(eq(produtosRegraPedido.empresaId, empresaId), eq(produtos.origem, "fabricado"))),
     banco
-      .select({ produtoId: produtosUtensilios.produtoId, utensilioId: produtosUtensilios.utensilioId, quantidade: produtosUtensilios.quantidade })
+      .select({ produtoId: produtosUtensilios.produtoId, utensilioId: produtosUtensilios.utensilioId, quantidade: produtosUtensilios.quantidade, unidade: produtosUtensilios.unidade })
       .from(produtosUtensilios)
       .where(eq(produtosUtensilios.empresaId, empresaId))
   ]);

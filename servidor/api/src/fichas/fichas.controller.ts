@@ -1,6 +1,18 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { estoqueHorarioEdicaoSchema, estoqueHorarioSchema, fichaEdicaoSchema, fichaEtapa1Schema, ok, producaoDoProdutoEdicaoSchema } from "@cicluz/shared";
+import {
+  dataDoDia,
+  entradaHorarioSchema,
+  estoqueHorarioEdicaoSchema,
+  estoqueHorarioSchema,
+  fechamentoHorarioSchema,
+  fichaEdicaoSchema,
+  fichaEtapa1Schema,
+  ok,
+  producaoDoProdutoEdicaoSchema,
+  puxadaHorarioSchema
+} from "@cicluz/shared";
+import { entrada, fechar, painel, puxar } from "./estoque-horario-dia.service.ts";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { criar, editar, exigirVer, listar, obter, opcoes, resumo } from "./fichas.service.ts";
 import { criarEstoque, editarEstoque, listarEstoques, salvarProducao } from "./producao-produto.service.ts";
@@ -49,4 +61,13 @@ export async function registrarRotasFichas(app: FastifyInstance) {
     const e = estoqueHorarioEdicaoSchema.parse(request.body);
     return ok(await editarEstoque(perfilDaRequisicao(request), id, e.estoque, e.versao));
   });
+
+  // Estoque de horário no dia a dia (P-76, 0045): o painel do dia, a entrada da produção, a puxada da loja e a sobra no fim da janela.
+  app.get("/api/estoques-horario/dia", async (request) => {
+    const { data } = z.object({ data: dataDoDia }).parse(request.query);
+    return ok(await painel(perfilDaRequisicao(request), data));
+  });
+  app.post("/api/estoques-horario/dia/entrada", async (request) => ok(await entrada(perfilDaRequisicao(request), entradaHorarioSchema.parse(request.body))));
+  app.post("/api/estoques-horario/dia/puxar", async (request) => ok(await puxar(perfilDaRequisicao(request), puxadaHorarioSchema.parse(request.body))));
+  app.post("/api/estoques-horario/dia/fechar", async (request) => ok(await fechar(perfilDaRequisicao(request), fechamentoHorarioSchema.parse(request.body))));
 }

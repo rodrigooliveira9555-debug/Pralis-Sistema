@@ -109,6 +109,8 @@ beforeAll(async () => {
   });
   expect(r.status).toBe(201);
   ana = r.corpo.data.id!;
+  // Colaboradora já admitida: candidato sem período de teste não recebe uniforme (07/12/2026, ver dp-uniformes-cargo.test.ts).
+  await pool.query(`UPDATE colaboradores SET situacao = 'ativo' WHERE id = $1`, [ana]);
 });
 
 afterAll(async () => {
@@ -132,7 +134,9 @@ describe("uniformes no servidor", () => {
   it("peça grava estoque inicial, custo e venda com versão", async () => {
     const r = await pedir(admin, "PUT", BASE + "/pecas/uni-05", { estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, versao: null });
     expect(r.status).toBe(200);
-    expect(r.corpo.data.pecas).toEqual([{ pecaId: "uni-05", estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, versao: 1 }]);
+    expect(r.corpo.data.pecas).toEqual([
+      { pecaId: "uni-05", estoqueInicial: 5, custoCentavos: 1250, vendaCentavos: 3990, caNumero: null, caValidade: null, versao: 1 }
+    ]);
     expect(codigo(await pedir(admin, "PUT", BASE + "/pecas/uni-05", { estoqueInicial: 5, custoCentavos: null, vendaCentavos: null, versao: null }))).toEqual([
       409,
       "UNIFORMES_VERSAO"
@@ -162,7 +166,12 @@ describe("uniformes no servidor", () => {
   });
 
   it("devolução não passa do retirado; a retirada com devolução não se cancela; estoque inicial não deixa o saldo negativo", async () => {
-    const devolver = (quantidade: number) => entrega(quantidade, { tipo: "devolvido", devolucaoDe: entregaId });
+    const devolver = (quantidade: number) =>
+      entrega(quantidade, {
+        tipo: "devolvido",
+        devolucaoDe: entregaId,
+        itens: [{ pecaId: "uni-05", quantidade, valorUnitarioCentavos: null, estado: "usado", destino: "estoque", motivo: null, contestacao: null }]
+      });
     expect(codigo(await pedir(admin, "POST", BASE + "/movimentos", devolver(3)))).toEqual([409, "UNIFORMES_SALDO"]);
     const r = await pedir(admin, "POST", BASE + "/movimentos", devolver(1));
     expect(r.status).toBe(201);

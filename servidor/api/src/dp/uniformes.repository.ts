@@ -19,7 +19,18 @@ type Executor = TransacaoBanco | typeof banco;
 export type LinhaPeca = typeof uniformePecas.$inferSelect;
 export type LinhaMovimento = typeof uniformeMovimentos.$inferSelect;
 export type LinhaCompra = typeof uniformeCompras.$inferSelect;
-export type ItemMovimento = { pecaId: string; quantidade: number; valorUnitarioCentavos: number | null };
+export type ItemMovimento = {
+  pecaId: string;
+  quantidade: number;
+  valorUnitarioCentavos: number | null;
+  // Devolução (07c, 0047); ausentes = vazio (as outras e as devoluções antigas).
+  estado?: string | null;
+  destino?: string | null;
+  motivo?: string | null;
+  percentualSugerido?: number | null;
+  valorSugeridoCentavos?: number | null;
+  contestacao?: string | null;
+};
 export type ItemCompra = { pecaId: string; quantidade: number; valorUnitarioCentavos: number };
 export type ItemCargo = { pecaId: string; quantidade: number };
 
@@ -72,7 +83,17 @@ export async function tudo(executor: Executor, empresaId: string) {
     cargos: cargos.map((c) => ({ ...c, itens: (porCargo.get(c.cargoChave) ?? []).map(({ pecaId, quantidade }) => ({ pecaId, quantidade })) })),
     movimentos: movimentos.map((m) => ({
       ...m,
-      itens: (porMovimento.get(m.id) ?? []).map(({ pecaId, quantidade, valorUnitarioCentavos }) => ({ pecaId, quantidade, valorUnitarioCentavos }))
+      itens: (porMovimento.get(m.id) ?? []).map((i) => ({
+        pecaId: i.pecaId,
+        quantidade: i.quantidade,
+        valorUnitarioCentavos: i.valorUnitarioCentavos,
+        estado: i.estado,
+        destino: i.destino,
+        motivo: i.motivo,
+        percentualSugerido: i.percentualSugerido,
+        valorSugeridoCentavos: i.valorSugeridoCentavos,
+        contestacao: i.contestacao
+      }))
     })),
     compras: compras.map((c) => ({
       ...c,
@@ -110,7 +131,8 @@ export async function colaboradoresExistentes(executor: Executor, empresaId: str
 }
 
 // ---------- Lançamentos ----------
-type CamposMovimento = Pick<LinhaMovimento, "tipo" | "data" | "colaboradorId" | "colaboradorNome" | "cargoNome" | "devolucaoDe">;
+type CamposMovimento = Pick<LinhaMovimento, "tipo" | "data" | "colaboradorId" | "colaboradorNome" | "cargoNome" | "devolucaoDe"> &
+  Partial<Pick<LinhaMovimento, "excecaoMotivo" | "excecaoPor" | "termoAssinadoEm">>;
 
 export async function inserirMovimento(
   tx: TransacaoBanco,
@@ -141,6 +163,16 @@ export async function cancelarMovimento(tx: TransacaoBanco, empresaId: string, i
   const [linha] = await tx
     .update(uniformeMovimentos)
     .set({ situacao: "cancelado", versao: sql`${uniformeMovimentos.versao} + 1`, atualizadoEm: sql`now()` })
+    .where(and(eq(uniformeMovimentos.empresaId, empresaId), eq(uniformeMovimentos.id, id), eq(uniformeMovimentos.versao, versaoBase)))
+    .returning({ id: uniformeMovimentos.id });
+  return linha ?? null;
+}
+
+// Data do termo de responsabilidade assinado (bloco 07b); null desfaz. Versão confere; null se outro aparelho mudou antes.
+export async function marcarTermo(tx: TransacaoBanco, empresaId: string, id: string, versaoBase: number, data: string | null) {
+  const [linha] = await tx
+    .update(uniformeMovimentos)
+    .set({ termoAssinadoEm: data, versao: sql`${uniformeMovimentos.versao} + 1`, atualizadoEm: sql`now()` })
     .where(and(eq(uniformeMovimentos.empresaId, empresaId), eq(uniformeMovimentos.id, id), eq(uniformeMovimentos.versao, versaoBase)))
     .returning({ id: uniformeMovimentos.id });
   return linha ?? null;
@@ -183,7 +215,9 @@ export async function cancelarCompra(tx: TransacaoBanco, empresaId: string, id: 
 }
 
 // ---------- Peça ----------
-type CamposPeca = Pick<LinhaPeca, "estoqueInicial" | "custoCentavos" | "vendaCentavos" | "atualizadoPor">;
+// O CA (07d) é opcional aqui: a transferência do aparelho não traz CA (fica vazio).
+type CamposPeca = Pick<LinhaPeca, "estoqueInicial" | "custoCentavos" | "vendaCentavos" | "atualizadoPor"> &
+  Partial<Pick<LinhaPeca, "caNumero" | "caValidade">>;
 
 export async function inserirPeca(tx: TransacaoBanco, empresaId: string, pecaId: string, campos: CamposPeca) {
   const gravadas = await tx

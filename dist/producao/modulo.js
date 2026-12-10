@@ -34,14 +34,16 @@
     ['pedidos', 'MER - Pedidos de Produção', 'A loja pede; pedido extra pelo celular', 'lista'],
     ['mapa', 'MER - Mapa de Produção', 'Por horário, processo, setor ou produto', 'mapa'],
     ['abastecimento', 'MER - Abastecimento', 'Entrega na loja, conferência, sobra e descarte', 'entrega'],
+    ['estoque-horario-dia', 'MER - Estoque de Horário do Dia', 'A loja puxa pelo celular; no fim da janela, a sobra', 'relogio'],
   ];
   const RELATORIOS = [
     ['relatorios', 'MER - Produção', 'Mais produzidos, mais vendidos, sobra e descarte', 'relatorio'],
   ];
-  // A Ficha do Produto (passo 4, tela nova em React) é onde o fabricado nasce e onde mora como ele é pedido. A tela antiga "MER - Produtos
-  // da Produção" virou "MER - Produção do Produto" no passo 5 (Zé, 02/12/2026) e ficou só com o que a Ficha não tem.
+  // A Ficha do Produto (tela nova em React) é onde o fabricado nasce e onde mora como ele é pedido. P-76 (um cadastro só, call de
+  // 04/12/2026): a porta de entrada é MER - Produtos › Novo produto › Fabricação própria, e os fabricados são um filtro da lista de
+  // produtos; o cartão "MER - Ficha do Produto" saiu daqui. A tela antiga "MER - Produtos da Produção" virou "MER - Produção do
+  // Produto" no passo 5 (Zé, 02/12/2026) e ficou só com o que a Ficha não tem.
   const CADASTROS = [
-    ['ficha-produto', 'MER - Ficha do Produto', 'O produto fabricado nasce aqui: como fica pronto e como se pede', 'ficha'],
     ['produtos', 'MER - Produção do Produto', 'Cozinha, local do estoque, conferência e por unidade', 'forno'],
     ['estoques-horario', 'MER - Estoques de Horário', 'Janela, pedido automático ou manual e o que fazer com a sobra', 'relogio'],
     ['fichas', 'MER - Ficha Técnica de Produtos', 'Etapas, ingredientes, equipamentos e tempos', 'ficha'],
@@ -58,15 +60,25 @@
   const voltarProducao = () => menuBack(3, 'Lançamentos Produção')();
   const voltarCadastros = () => menuBack(3, 'Cadastros Geral Produção')();
   const voltarRelatorios = () => menuBack(3, 'Relatórios')();
-  const voltarPatrimonio = () => menuBack(4, 'Cadastros Geral')();
 
   function registrar(nome, abrir) { telas[nome] = abrir; }
   // Tela nova (React, /novo/): a seta "Voltar" de lá volta para cá.
-  const telaNova = (caminho) => () => location.assign(caminho + '?volta=' + encodeURIComponent(location.pathname + location.search + location.hash));
-  registrar('ficha-produto', telaNova('/novo/fichas'));
+  const telaNova = (caminho) => () => U.abrirTelaNova(caminho);
+  // "Abrir a Ficha do Produto" (agendamento sem produto, fichas técnicas): a lista dos fabricados em MER - Produtos.
+  registrar('ficha-produto', telaNova('/novo/produtos?mostrar=fabricados'));
   // MER - Produção do Produto e os estoques de horário: telas novas (React), com os dados no servidor (0028 e 0029, 03/12/2026).
   registrar('produtos', telaNova('/novo/producao-produto'));
   registrar('estoques-horario', telaNova('/novo/estoques-horario'));
+  // P-76: o estoque de horário no dia a dia (tela nova, dados em tabela, 0045).
+  registrar('estoque-horario-dia', telaNova('/novo/estoque-horario-dia'));
+  // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0052); migração para React, entrega 1 (08/12/2026).
+  registrar('custos', telaNova('/novo/parametros-custo'));
+  // MER - Locais de Produção: tela nova (React), dados nas tabelas (0055); migração para React, entrega 2 (08/12/2026).
+  registrar('locais', telaNova('/novo/locais-producao'));
+  // RET - Tipos de Patrimônio: tela nova (React), dados na tabela (0056); migração para React, entrega 3 (09/12/2026).
+  registrar('tipos-patrimonio', telaNova('/novo/tipos-patrimonio'));
+  // RET - Patrimônios: lista, ficha, etiqueta e baixa na tela nova (React); o formulário ainda é o daqui (migração entrega 4, parte 2, 09/12/2026).
+  registrar('patrimonio', telaNova('/novo/patrimonios'));
   function abrir(nome, ...args) {
     const t = telas[nome];
     if (t) return t(...args);
@@ -77,7 +89,7 @@
     cards: () => CARDS.map(([id, t, d]) => [t, d, 'producao:' + id]),
     relatorioCards: () => RELATORIOS.map(([id, t, d]) => [t, d, 'producao:' + id]),
     cadastroCards: () => CADASTROS.map(([id, t, d]) => [t, d, 'producao:' + id]),
-    icone, abrir, registrar, voltarProducao, voltarCadastros, voltarRelatorios, voltarPatrimonio,
+    icone, abrir, registrar, voltarProducao, voltarCadastros, voltarRelatorios,
     COR, COR_RET, COR_RET_TEXTO,
     CAMINHO: 'Saídas · Mercadorias / Lançamentos Produção / ',
     CAMINHO_CAD: 'Saídas · Mercadorias / Cadastros Geral Produção / ',

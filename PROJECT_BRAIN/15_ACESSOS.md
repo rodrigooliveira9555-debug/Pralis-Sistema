@@ -111,8 +111,18 @@ Líder, DP, Direção). Marco mandou fazer o bloco 02 seguindo o recomendado; de
   saúde incluída; **Diretor Geral** passa a vir **sem saúde**. Valem só para cargos criados pelos sugeridos daqui em diante; cargo já
   gravado não muda.
 - **Ficou para depois:** perfil **Colaborador** (a própria pasta) depende de login do colaborador, que não existe; o Líder ver **só a
-  equipe dele** depende do vínculo líder ↔ setor (hoje vê todos, sem saúde); `dp_ocorrencias_confirmar` e `dp_ponto_aprovar` entram
-  com os blocos 08 e 10.
-- **Atenção antes do deploy:** como as telas de cargos de acesso e exceções foram removidas (item 10), **não há tela para dar a
-  permissão de saúde** a quem não é administrador. Quem faz o DP em produção e não é administrador fica sem ver exames até o cargo dele
-  ter a permissão (ou até o Acesso por Tela ganhar backend).
+  equipe dele** depende do vínculo líder ↔ setor (hoje vê todos, sem saúde); `dp_ponto_aprovar` entra com o bloco 10.
+  `dp_ocorrencias_confirmar` entrou em 08/12/2026 (bloco 08b) como **"Formalizar suspensão e justa causa (DP)"**: decisão do Marco,
+  "sempre é o DP". Entrou em `SO_ADMINISTRADOR_ANTES` (conta antiga sem cargo não herda) e saiu do Diretor Geral sugerido; o cargo
+  sugerido DP continua com tudo de pessoas. Cargo já gravado não muda.
+- ~~Não há tela para dar a permissão de saúde a quem não é administrador.~~ **Resolvido em 08/12/2026 (decisão do Marco, entre
+  três opções: conta da pessoa, Acesso por Tela ou ligar no cargo DP):** a permissão se dá **na conta da pessoa**, em Configurações ›
+  Usuários › Pessoas com Acesso › editar, grupo "Dado de saúde" (Não vê · Vê). Grava como **ajuste da pessoa** (`PUT /api/usuarios/:id/acessos`,
+  que já existia, com auditoria `alterou_acessos`); "Não vê" grava sempre o bloqueio na conta (mesmo que nenhum cargo dê saúde: se um cargo ganhar depois, continua bloqueado); "Vê" só vira ajuste quando nenhum cargo da pessoa dá saúde. Mesmas travas do servidor:
+  não na própria conta, não em administrador, e quem não é administrador só libera se também vê saúde. Conta de antes dos cargos
+  precisa ter os cargos salvos antes (o ajuste encerraria o acesso de antes). Quando o Acesso por Tela valer na API (P-41), este ajuste
+  precisa ser convertido junto com os outros.
+- **Conta de posto do caixa nunca vê dado de saúde (decisão do Marco, 08/12/2026).** É login compartilhado por quem opera o PDV no
+  turno. Regra no servidor (`NUNCA_EM_POSTO` em `shared/src/acessos.ts`, aplicada em `resolverPermissoes`): a conta com posto perde
+  `dp_saude_visualizar` venha de cargo, de ajuste ou do acesso de antes; o resto do cargo continua. Liberar a saúde por ajuste numa
+  conta de posto responde 409 `POSTO_SEM_SAUDE`. A tela nem mostra o grupo em conta de posto.

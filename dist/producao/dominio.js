@@ -25,11 +25,10 @@
   const PARTES = [['massa', 'Massa'], ['recheio', 'Recheio'], ['cobertura', 'Cobertura'], ['ingrediente', 'Ingrediente']];
   // Lista NIVELPROFISSIONAL da planilha. Decisão do Zé (05/11): a etapa guarda o cargo (cadastro de Cargos) e o nível.
   const NIVEIS = [['ajudante', 'Ajudante'], ['iniciante', 'Profissional iniciante'], ['intermediario', 'Profissional intermediário'], ['avancado', 'Profissional avançado'], ['especialista', 'Especialista']];
-  // As 4 categorias decididas pelo Rodrigo [06:50]; em 17/11/2026 ganharam ao lado as do patrimônio completo (só acréscimo: os códigos de hoje não mudam).
-  const PAT = (typeof module === 'object' && module.exports ? require('./patrimonio-dominio.js') : (typeof self !== 'undefined' ? self : this).CicluzPatrimonioDominio || { CATEGORIAS_NOVAS: [], CATEGORIAS_PATRIMONIO: [] });
-  const NOVAS = PAT.CATEGORIAS_NOVAS;
-  // As cinco categorias do cadastro de patrimônios (18/11/2026) vêm primeiro; as antigas ficam para o que já foi cadastrado.
-  const CATEGORIAS = [...PAT.CATEGORIAS_PATRIMONIO, ['utensilio', 'Utensílio'], ['maquina', 'Máquina'], ['equipamento', 'Equipamento'], ['mobiliario', 'Mobiliário'], ...NOVAS];
+  // Regras do patrimônio (cópia gerada de servidor/shared/src/patrimonio-dominio.ts), carregadas antes deste arquivo.
+  const PAT = (typeof module === 'object' && module.exports ? require('./patrimonio-dominio.js') : (typeof self !== 'undefined' ? self : this).CicluzPatrimonioDominio);
+  // Todas as categorias do bem (as cinco do cadastro, as 4 decididas pelo Rodrigo [06:50] e as antigas do patrimônio completo).
+  const CATEGORIAS = PAT.CATEGORIAS_TODAS;
   const ENERGIAS = [['nenhuma', 'Não consome'], ['eletrica', 'Energia elétrica'], ['gas', 'Gás'], ['solar', 'Energia solar']];
   const UNIDADE_CONSUMO = { eletrica: 'kWh por hora', gas: 'kg de gás por hora' };
   const ACOMPANHAMENTOS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
@@ -49,31 +48,11 @@
 
   /* ---------- Manutenção do patrimônio (peças e revisão) ---------- */
 
-  /** Dias de antecedência do aviso "próxima" na lista de bens (provisório, a confirmar com o Rodrigo: P-25). */
-  const AVISO_MANUTENCAO_DIAS = 30;
-  const doisDigitos = (n) => String(n).padStart(2, '0');
-  /**
-   * Próxima data = última feita + N meses (decisão do Rodrigo, 15/11/2026). Mês sem o dia
-   * (31/01 + 1 mês) cai no último dia do mês. Sem última data ou sem intervalo, devolve ''.
-   */
-  function proximaData(ultimaIso, meses) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ultimaIso || '');
-    const n = Number(meses);
-    if (!m || !Number.isInteger(n) || n < 1) return '';
-    const total = Number(m[1]) * 12 + (Number(m[2]) - 1) + n;
-    const ano = Math.floor(total / 12);
-    const mes = total % 12;
-    const ultimoDia = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
-    return ano + '-' + doisDigitos(mes + 1) + '-' + doisDigitos(Math.min(Number(m[3]), ultimoDia));
-  }
-  /** 'vencida' (antes de hoje), 'proxima' (de hoje até o aviso) ou '' para a data ISO de uma manutenção. */
-  function situacaoManutencao(iso, hojeIso, dias = AVISO_MANUTENCAO_DIAS) {
-    if (!iso || !hojeIso) return '';
-    if (iso < hojeIso) return 'vencida';
-    const limite = new Date(hojeIso + 'T12:00:00Z');
-    limite.setUTCDate(limite.getUTCDate() + dias);
-    return iso <= limite.toISOString().slice(0, 10) ? 'proxima' : '';
-  }
+  // Próxima data (última + N meses) e o aviso de manutenção: regras do patrimônio, escritas uma vez em servidor/shared/src/patrimonio-dominio.ts
+  // (cópia gerada producao/patrimonio-dominio.js). Ficam aqui com o mesmo nome para quem já as chama por CicluzProducaoDominio.
+  const AVISO_MANUTENCAO_DIAS = PAT.AVISO_MANUTENCAO_DIAS;
+  const proximaData = PAT.proximaData;
+  const situacaoManutencao = PAT.situacaoManutencao;
 
   /* ---------- Regra de pedido da Ficha do Produto (passo 5, 02/12/2026) ----------
    * Quem diz como o produto é pedido é a Ficha do Produto (servidor; resumo em producao/fichas-api.js): mínimo, múltiplos, máximo,
@@ -99,6 +78,23 @@
   const motivoSemPedido = (nome, regra) => fichaRegras().motivoSemPedido(nome, regra || null);
   /** O produto trabalha com estoque? Produto base sempre (P-72 resposta 1); o final, quando o modelo de pedido da Ficha é "estoque". */
   const comEstoqueDaRegra = (r) => Boolean(r && (r.papel === 'base' || r.modelo === 'estoque'));
+  /** P-76 (call de 04/12): como a loja pede. No "pede ao estoque", de N em N ao estoque (vazio = de 1 em 1); nos outros, pela Ficha. */
+  const regraDaLoja = (r) => (r ? fichaRegras().regraDaLoja(r) : r);
+  /**
+   * P-76 (resposta 9): como sai a reposição do "pede ao estoque" abaixo do mínimo. 'automatica': a ordem sai sozinha; 'aval'
+   * (semiautomático): a sugestão espera o aval do responsável do setor; '' (manual): sem sugestão. Sem o modo escolhido, 'aval' (como era).
+   */
+  const reposicaoDoModo = (r) => (r && r.modoEstoque === 'manual' ? '' : r && r.modoEstoque === 'automatico' ? 'automatica' : 'aval');
+  /**
+   * Janela de demanda sugerida no pedido extra e na reposição (também na automática): começa daqui a 1 hora e dura horas, sempre
+   * dentro do dia (à noite ela antes passava da meia-noite e o "até" ficava igual ao "de", e o pedido não salvava).
+   */
+  function janelaSugerida(agora, horas) {
+    const inicio = Math.min(agora.getHours() + 1, 22);
+    const fim = Math.min(inicio + horas, 23);
+    const hh = (h) => String(h).padStart(2, '0') + ':00';
+    return { de: hh(inicio), ate: hh(fim) };
+  }
 
   /* ---------- Locais de produção e regra por vínculo (Produção Inteligente, P-71 F2, 01/12/2026) ----------
    * Local de produção (ponto B): a cozinha, num nó da árvore de locais, de uma unidade (empresa de Configurações › Empresa). Modelo
@@ -298,14 +294,16 @@
    * O produto tem o modelo padrão (com ou sem estoque; conferência) e pode ter um modelo próprio por unidade (porUnidade[empresaId]).
    * O pedido diz qual unidade pede; a cozinha é o local de produção do produto e precisa atender essa unidade. A regra entre a cozinha
    * e a unidade sai do vínculo (regra adotada em 01/12/2026: vale o vínculo da parte que não é a matriz; se as duas forem a mesma
-   * unidade, não há tratamento entre partes). Desde 02/12/2026 o "com estoque" padrão vem da Ficha (comEstoqueDaRegra); a configuração
-   * extra (c) guarda a conferência e o que muda por unidade. */
+   * unidade, não há tratamento entre partes). O "com estoque" vem só da Ficha (comEstoqueDaRegra): desde a P-76 (07/12/2026) vale o
+   * modelo de pedido da Ficha para todas as unidades, e o "pede do estoque?" por unidade (porUnidade[x].comEstoque, ainda guardado) não é
+   * mais lido. Por unidade muda só a conferência no recebimento. */
   function modeloDaUnidade(c, unidadeId, comEstoquePadrao) {
     const u = (c && c.porUnidade && unidadeId && c.porUnidade[unidadeId]) || {};
+    const propria = CONFERENCIAS.some(([k]) => k === u.conferencia);
     return {
-      comEstoque: typeof u.comEstoque === 'boolean' ? u.comEstoque : Boolean(comEstoquePadrao),
-      conferencia: CONFERENCIAS.some(([k]) => k === u.conferencia) ? u.conferencia : (c && c.conferencia) || 'nenhuma',
-      proprio: typeof u.comEstoque === 'boolean' || CONFERENCIAS.some(([k]) => k === u.conferencia),
+      comEstoque: Boolean(comEstoquePadrao),
+      conferencia: propria ? u.conferencia : (c && c.conferencia) || 'nenhuma',
+      proprio: propria,
     };
   }
   /** '' (mesma unidade ou sem unidade), 'transferencia', 'compra_venda' ou 'a_definir'. empresas: { id, vinculo }. */
@@ -618,7 +616,7 @@
     PROCESSOS, PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, ACOMPANHAMENTOS, CONFERENCIAS, VISOES,
     SITUACOES_PEDIDO, SITUACOES_ORDEM, nomeDe, arred,
     AVISO_MANUTENCAO_DIAS, proximaData, situacaoManutencao,
-    fichaRegras, fornada, formatoDaRegra, utensilios, validarQuantidade, motivoSemPedido, comEstoqueDaRegra,
+    fichaRegras, fornada, formatoDaRegra, utensilios, validarQuantidade, motivoSemPedido, comEstoqueDaRegra, regraDaLoja, reposicaoDoModo, janelaSugerida,
     tempoEfetivo, naFaixa, emKg, ingredientesPara, lotes, planoDaFicha, perda, validarFicha,
     converter, aProduzir, sugestaoReposicao, turnoDe,
     centavos, custoMinuto, custoDoPlano, valorSugerido,

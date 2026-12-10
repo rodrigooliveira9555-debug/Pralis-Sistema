@@ -29,9 +29,11 @@ describe("parâmetros do DP: catálogo e envio", () => {
       tolerancia_dia_min: 10,
       aviso_atraso_min: 10,
       aviso_falta_min: 30,
+      atestado_prazo_h: 48,
       reincidencia_leve_meses: 6,
       reincidencia_media_meses: 12,
       reincidencia_grave_meses: 12,
+      imediatidade_dias: 30,
       desconto_uniforme_danificado_pct: 50,
       desconto_uniforme_nao_devolvido_pct: 100,
       aviso_periodico_dias: 30

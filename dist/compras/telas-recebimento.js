@@ -120,13 +120,13 @@
           botao('Zerar', () => { pend.forEach((i) => { ent[i.id] = { recebido: '', devolvido: '', motivo: '' }; inputs[i.id].r.value = inputs[i.id].d.value = inputs[i.id].m.value = ''; }); atualiza(); }),
         );
         const tab = U.tabela([
-          ['Produto', (i) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, S.produto(i.produtoId).descricao), el('small', null, 'Pedido ' + D.numero(i.pedida) + ' · já recebido ' + D.numero(i.recebida))); return s; }],
+          ['Produto', (i) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, S.produto(i.produtoId).descricao), el('small', null, 'Pedido ' + D.textoNaForma(S.produto(i.produtoId), i.pedida, i.compraEm) + ' · já recebido ' + D.numero(i.recebida))); return s; }],
           ['Falta', (i) => D.numero(i.pendente) + ' ' + ((S.produto(i.produtoId) || {}).unidade || ''), 'num'],
           ['Unidade', (i) => {
             const prod = S.produto(i.produtoId) || {};
-            const convs = (prod.conversoes || []).filter((c) => c.unidade && c.unidade !== prod.unidade && D.fatorDaUnidade(prod, c.unidade));
-            if (!convs.length) return el('span', null, prod.unidade || '');
-            const s = U.seletor([[prod.unidade, prod.unidade + ' (do estoque)'], ...convs.map((c) => [c.unidade, c.unidade + ' = ' + D.numero(D.fatorDaUnidade(prod, c.unidade)) + ' ' + prod.unidade])], ent[i.id].unidade);
+            const outras = D.unidadesDeRecebimento(prod);
+            if (!outras.length) return el('span', null, prod.unidade || '');
+            const s = U.seletor([[prod.unidade, prod.unidade + ' (do estoque)'], ...outras.map((u) => [u, u + ' = ' + D.numero(D.fatorDaUnidade(prod, u)) + ' ' + prod.unidade])], ent[i.id].unidade);
             s.setAttribute('aria-label', 'Unidade do recebimento de ' + prod.descricao);
             s.onchange = () => { ent[i.id].unidade = s.value; atualiza(); };
             (inputs[i.id] = inputs[i.id] || {}).u = s;

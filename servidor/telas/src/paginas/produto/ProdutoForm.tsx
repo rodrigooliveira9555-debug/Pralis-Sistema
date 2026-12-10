@@ -1,32 +1,39 @@
 import {
-  AVISO_NOME_COM_NUMERO,
+  AVISO_NOME_SEM_MEDIDA,
+  limparNomeDoProduto,
+  nomeForaDaRegra,
   CAMPOS_DA_FICHA,
-  nomeTemNumero,
   ProdutoFiscal,
   ProdutoRegras,
   nomeDaOrdem,
   MAX_LOCAIS_VENDA,
   type ProdutoResposta,
 } from "@cicluz/shared";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
 import { EscolhaNaArvore, VariosNaArvore, type NoArvore } from "../../componentes/Arvore";
-import { Campo, Interruptor } from "../../componentes/Campos";
+import { Campo, EscolhaUnica, Interruptor } from "../../componentes/Campos";
+import { ArredondamentoPreco } from "./ArredondamentoPreco";
+import { ComoSeCompra, legendaCompra } from "./ComoSeCompra";
+import { Linha, Secao, Select } from "./Partes";
 import { reduzirFoto } from "../../componentes/foto";
 import { Tela } from "../../moldura/Tela";
 import { TELA_FICHA_TECNICA, voltaSegura } from "../../navegacao";
 import { LerCodigo } from "./LerCodigo";
+import { BlocoSaneante, useSaneante } from "./Saneante";
 import {
   AREAS_VENDA,
   DICAS,
   ETAPAS,
   FISCAIS_NO_TOPO,
   MEDIDAS_BASE,
-  UNIDADES_TRANSF,
   carregarOpcoes,
   classeDe,
+  tipoDe,
   deProduto,
   descricaoDe,
+  fatorPrincipal,
+  nomeFinalDe,
   errosDe,
   fiscalAtual,
   locaisDeVendaLivres,
@@ -50,46 +57,6 @@ import { Promocoes, comAgendada } from "./Promocoes";
 
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta" };
 
-function Linha({ children }: { children: ReactNode }) {
-  return <div className="campo-linha">{children}</div>;
-}
-function Secao({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
-  return (
-    <section className="bloco" aria-label={titulo}>
-      <h2 className="secao-titulo">{titulo}</h2>
-      {sub ? <p className="texto-suave">{sub}</p> : null}
-      {children}
-    </section>
-  );
-}
-function Select(props: {
-  id?: string;
-  valor: string;
-  opcoes: readonly (readonly [string, string])[] | readonly string[];
-  vazio?: string;
-  aoMudar: (v: string) => void;
-  desabilitado?: boolean;
-  extra?: Record<string, unknown>;
-}) {
-  const ops = props.opcoes.map((o) => (typeof o === "string" ? ([o, o] as const) : o));
-  return (
-    <select
-      id={props.id}
-      {...props.extra}
-      value={props.valor}
-      disabled={props.desabilitado}
-      onChange={(e) => props.aoMudar(e.target.value)}
-    >
-      {props.vazio !== undefined ? <option value="">{props.vazio}</option> : null}
-      {ops.map(([v, t]) => (
-        <option key={v} value={v}>
-          {t}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [op, setOp] = useState<Opcoes | null>(null);
@@ -108,6 +75,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const [ver27, setVer27] = useState(false);
   const [lendo, setLendo] = useState(false);
   const [erroFoto, setErroFoto] = useState("");
+  const [origemNova, setOrigemNova] = useState<"terceiros" | "fabricacao" | null>(null);
   // O rascunho como veio do servidor: diferente dele = há alteração não salva (abrir a Ficha perderia).
   const [salvoR, setSalvoR] = useState("");
   const volta = voltaSegura(new URLSearchParams(window.location.search).get("volta"));
@@ -137,7 +105,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     };
   }, [produtoId]);
 
-  const classe = classeDe(produto, r?.tipo ?? "revenda");
+  const classe = classeDe(produto, r ? tipoDe(r, produto) : "revenda");
   const novo = !produto;
   const titulo = novo ? "Cadastro produto" : "Editar produto";
 
@@ -168,6 +136,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     () => (op ? op.nos.map((n) => ({ id: n.id, rotulo: n.nome, caminho: n.caminho, nivel: n.nivel })) : []),
     [op],
   );
+  const saneante = useSaneante(produto?.id ?? null);
 
   if (carga.situacao !== "pronta" || !op || !r) {
     return (
@@ -181,6 +150,35 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             Carregando…
           </p>
         )}
+      </Tela>
+    );
+  }
+  // Call com o Rodrigo (04/12/2026): um cadastro só. O produto novo começa escolhendo de onde vem, como o cliente escolhe PF ou PJ;
+  // o de fabricação própria segue pelas perguntas da produção (Ficha do Produto), o de terceiros pelas de compra.
+  if (novo && origemNova !== "terceiros") {
+    const voltaAqui = window.location.pathname + window.location.search;
+    return (
+      <Tela origem="mercadorias" titulo="Novo produto" subtitulo="De onde vem este produto?">
+        <EscolhaUnica
+          rotulo="Este produto é…"
+          valor={origemNova}
+          aoEscolher={(v) => {
+            if (v === "fabricacao") window.location.assign("/novo/fichas/nova?volta=" + encodeURIComponent(voltaAqui));
+            else setOrigemNova(v);
+          }}
+          opcoes={[
+            {
+              valor: "terceiros",
+              titulo: "Produto de terceiros",
+              detalhe: "Comprado pronto de um fornecedor (revenda, insumo, embalagem). Ex.: Coca-Cola 2 L",
+            },
+            {
+              valor: "fabricacao",
+              titulo: "Produto de fabricação própria",
+              detalhe: "Feito aqui, na produção (pão, bolo, salgado, massa, recheio). Ex.: pão de sal",
+            },
+          ]}
+        />
       </Tela>
     );
   }
@@ -202,16 +200,8 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const ean = rasc.codigoBarras.replace(/\D/g, "");
   const outroComEan =
     ean.length >= 6 ? op.catalogo.find((x) => x.id !== produto?.id && String(x.codigoBarras ?? "") === ean) : undefined;
-  const comoSeCompra = ProdutoRegras.montarComoSeCompra({
-    embalagem: rasc.embalagem,
-    cDe: rasc.cDe,
-    quantidadeCaixa: rasc.qtdEmbalagem,
-    medidaCompra: rasc.medidaCompra,
-    descricao,
-    aproximado: rasc.aproximado,
-  });
   const valorGrupo = rasc.grupoId ? rasc.grupoId + (rasc.subgrupoId ? "|" + rasc.subgrupoId : "") : "";
-  const custoUnitario = (lerMoeda(rasc.custo) ?? 0) / (Number(rasc.qtdEmbalagem) || 1);
+  const custoUnitario = (lerMoeda(rasc.custo) ?? 0) / (fatorPrincipal(rasc) || 1);
   const saldo = produto ? op.saldo(produto.id) : 0;
   const historico = produto
     ? [
@@ -279,6 +269,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
       setR(depois);
       setSalvoR(JSON.stringify(depois));
       setForcar(false);
+      // O saneante grava pela rota própria, depois do produto (só no produto já cadastrado).
+      const avisoSaneante = novo ? "" : await saneante.gravar(salvo.id);
+      if (avisoSaneante) setErroServidor(avisoSaneante);
       setAviso(
         (novo ? "Produto salvo com o código " + salvo.codigoInterno + "." : "Produto salvo.") +
           (ag?.total
@@ -439,8 +432,9 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           <Campo
             rotulo="Nome do produto *"
             dica={dica(DICAS.nome)}
-            // G1.03 / RN03 (P-72 resposta 6): número no nome só avisa por enquanto; a trava liga quando todos estiverem corrigidos.
-            aviso={avisoDe("nome") ?? (nomeTemNumero(rasc.nome) ? AVISO_NOME_COM_NUMERO : undefined)}
+            // G1.03 / RN03 (pedido do Zé de 08/12/2026): número e unidade de medida não entram no nome. O nome antigo fora da regra
+            // mostra o aviso; ao mexer no nome, o que estiver fora sai.
+            aviso={avisoDe("nome") ?? (nomeForaDaRegra(rasc.nome) ? AVISO_NOME_SEM_MEDIDA : undefined)}
           >
             {(p) => (
               <input
@@ -448,34 +442,37 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                 maxLength={200}
                 readOnly={classe.fabricado}
                 value={rasc.nome}
-                onChange={(e) => mudar("nome", e.target.value)}
+                onChange={(e) => mudar("nome", limparNomeDoProduto(e.target.value).nome)}
+                onBlur={(e) => mudar("nome", limparNomeDoProduto(e.target.value, true).nome)}
               />
             )}
           </Campo>
         </Linha>
-        <Linha>
-          <Campo rotulo="Gramatura" dica={dica(DICAS.gramatura)} aviso={avisoDe("gramatura")}>
-            {(p) => (
-              <input
-                {...p}
-                inputMode="decimal"
-                value={rasc.gramatura}
-                onChange={(e) => mudar("gramatura", e.target.value)}
-              />
-            )}
-          </Campo>
-          <Campo rotulo="Medida base *" dica={dica(DICAS.medida)} aviso={avisoDe("medida")}>
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={rasc.medida}
-                vazio="Selecione"
-                opcoes={MEDIDAS_BASE.filter((m) => op.unidades.includes(m) || m === rasc.medida)}
-                aoMudar={(v) => mudar("medida", v)}
-              />
-            )}
-          </Campo>
-        </Linha>
+        {seCompra ? null : (
+          <Linha>
+            <Campo rotulo="Gramatura" dica={dica(DICAS.gramatura)} aviso={avisoDe("gramatura")}>
+              {(p) => (
+                <input
+                  {...p}
+                  inputMode="decimal"
+                  value={rasc.gramatura}
+                  onChange={(e) => mudar("gramatura", e.target.value)}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Medida base *" dica={dica(DICAS.medida)} aviso={avisoDe("medida")}>
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={rasc.medida}
+                  vazio="Selecione"
+                  opcoes={MEDIDAS_BASE.filter((m) => op.unidades.includes(m) || m === rasc.medida)}
+                  aoMudar={(v) => mudar("medida", v)}
+                />
+              )}
+            </Campo>
+          </Linha>
+        )}
         <Linha>
           <Campo
             rotulo="Vai para balança? *"
@@ -518,6 +515,47 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
             </>
           ) : null}
         </Linha>
+        {rasc.comprado ? (
+          <Linha>
+            <Campo
+              rotulo="Conteúdo da venda"
+              dica="Como vem na embalagem de venda. Ex.: 360 (UN), 85 (G), 2 (LT). Vazio se for só o nome."
+              aviso={avisoDe("vendaQtd")}
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  inputMode="decimal"
+                  value={rasc.vendaQtd}
+                  onChange={(e) => mudar("vendaQtd", e.target.value.replace(/[^\d,]/g, ""))}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Em quê? *" aviso={avisoDe("vendaUnidade")}>
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={rasc.vendaUnidade}
+                  vazio="Selecione"
+                  opcoes={[
+                    ...ProdutoRegras.UNIDADES_VENDA,
+                    ...(rasc.vendaUnidade &&
+                    !(ProdutoRegras.UNIDADES_VENDA as readonly string[]).includes(rasc.vendaUnidade)
+                      ? [rasc.vendaUnidade]
+                      : []),
+                  ]}
+                  aoMudar={(v) => mudar("vendaUnidade", v)}
+                />
+              )}
+            </Campo>
+          </Linha>
+        ) : null}
+        <Campo
+          rotulo={rasc.comprado ? "Referência de venda (automática)" : "Nome final (automático)"}
+          dica="Nome + conteúdo, sem a marca. Ex.: CX DE OVOS 360 UN."
+        >
+          {(p) => <input {...p} readOnly value={nomeFinalDe(rasc)} />}
+        </Campo>
         <Campo rotulo="Descrição (automática)">{(p) => <input {...p} readOnly value={descricao} />}</Campo>
         {produto ? (
           <details className="historico">
@@ -541,161 +579,34 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           </details>
         ) : null}
       </Secao>
-      {seCompra ? (
-        <Secao titulo="Como se compra" sub="Embalagem e unidade de compra">
-          <Linha>
-            <Campo rotulo="Embalagem" dica={dica(DICAS.embalagem)}>
-              {(p) => (
-                <Select
-                  id={p.id}
-                  valor={rasc.embalagem}
-                  vazio="Selecione"
-                  opcoes={op.unidades.concat(
-                    rasc.embalagem && !op.unidades.includes(rasc.embalagem) ? [rasc.embalagem] : [],
-                  )}
-                  aoMudar={(v) => mudar("embalagem", v)}
-                />
-              )}
-            </Campo>
-            <Campo rotulo="C/ ou DE" dica={dica(DICAS.cDe)}>
-              {(p) => (
-                <Select
-                  id={p.id}
-                  valor={rasc.cDe}
-                  opcoes={["C/", "DE"]}
-                  aoMudar={(v) => mudar("cDe", v === "C/" ? "C/" : "DE")}
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Qt. embalagem" dica={dica(DICAS.qtd)} aviso={avisoDe("qtdEmbalagem")}>
-              {(p) => (
-                <input
-                  {...p}
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={rasc.qtdEmbalagem}
-                  onChange={(e) => mudar("qtdEmbalagem", e.target.value)}
-                />
-              )}
-            </Campo>
-          </Linha>
-          <Linha>
-            <Campo rotulo="Medida de compra" dica={dica(DICAS.medidaCompra)}>
-              {(p) => (
-                <Select
-                  id={p.id}
-                  valor={rasc.medidaCompra}
-                  vazio="Selecione"
-                  opcoes={op.unidades.concat(
-                    rasc.medidaCompra && !op.unidades.includes(rasc.medidaCompra) ? [rasc.medidaCompra] : [],
-                  )}
-                  aoMudar={(v) => mudar("medidaCompra", v)}
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Quantidade da embalagem" dica={dica(DICAS.aproximado)}>
-              {(p) => (
-                <Select
-                  id={p.id}
-                  valor={rasc.aproximado ? "sim" : "nao"}
-                  opcoes={[
-                    ["nao", "Exato"],
-                    ["sim", "Aproximado"],
-                  ]}
-                  aoMudar={(v) => mudar("aproximado", v === "sim")}
-                />
-              )}
-            </Campo>
-          </Linha>
-          <Campo
-            rotulo="Como se compra (automático)"
-            aviso={
-              rasc.liberadoCompra && (!rasc.embalagem || !rasc.medidaCompra)
-                ? 'Sem embalagem e medida de compra, o produto liberado fica pendente em "como se compra".'
-                : undefined
-            }
-            dica="As siglas vêm do cadastro de Unidades de medida (Compras)."
-          >
-            {(p) => <input {...p} readOnly value={comoSeCompra} placeholder="Preencha a embalagem para gerar" />}
+      {seCompra ? <ComoSeCompra rasc={rasc} setR={setR} aviso={avisoDe} /> : null}
+      {rasc.comprado ? (
+        // "Para que serve" (pedido do Zé, 09/12/2026): a mesma pergunta de antes ("O que é este produto?"), num select só e na Etapa 1.
+        <Secao titulo="Para que serve este produto?">
+          <Campo rotulo="Usado para">
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={rasc.vendido && rasc.insumo ? "ambos" : rasc.vendido ? "venda" : rasc.insumo ? "producao" : ""}
+                vazio={rasc.materialUso ? "Nenhum dos dois" : "Selecione"}
+                opcoes={[
+                  ["producao", "Produção/transformação"],
+                  ["venda", "Venda"],
+                  ["ambos", "Ambos (produção e venda)"],
+                ]}
+                aoMudar={(v) =>
+                  setR({ ...rasc, vendido: v === "venda" || v === "ambos", insumo: v === "producao" || v === "ambos" })
+                }
+              />
+            )}
           </Campo>
+          <Interruptor
+            rotulo="Embalagem ou material de uso?"
+            ligado={rasc.materialUso}
+            aoMudar={(v) => mudar("materialUso", v)}
+          />
         </Secao>
       ) : null}
-      <Secao titulo="Conversões de unidade">
-        {rasc.conversoes.length ? null : <p className="texto-suave">Sem conversão cadastrada.</p>}
-        {rasc.conversoes.map((c, i) => (
-          <div key={i} className="campo-linha conversao">
-            <Campo rotulo="Unidade">
-              {(p) => (
-                <Select
-                  id={p.id}
-                  valor={c.unidade}
-                  vazio="Unidade"
-                  opcoes={op.unidades.concat(c.unidade && !op.unidades.includes(c.unidade) ? [c.unidade] : [])}
-                  aoMudar={(v) =>
-                    mudar(
-                      "conversoes",
-                      rasc.conversoes.map((x, k) => (k === i ? { ...x, unidade: v } : x)),
-                    )
-                  }
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Quantidade">
-              {(p) => (
-                <input
-                  {...p}
-                  inputMode="decimal"
-                  value={c.quantidade}
-                  onChange={(e) =>
-                    mudar(
-                      "conversoes",
-                      rasc.conversoes.map((x, k) => (k === i ? { ...x, quantidade: e.target.value } : x)),
-                    )
-                  }
-                />
-              )}
-            </Campo>
-            <Campo rotulo="Unidades individuais">
-              {(p) => (
-                <input
-                  {...p}
-                  inputMode="decimal"
-                  value={c.unidadesIndividuais}
-                  onChange={(e) =>
-                    mudar(
-                      "conversoes",
-                      rasc.conversoes.map((x, k) => (k === i ? { ...x, unidadesIndividuais: e.target.value } : x)),
-                    )
-                  }
-                />
-              )}
-            </Campo>
-            <button
-              type="button"
-              className="botao-icone botao-perigo"
-              aria-label={"Remover conversão " + (i + 1)}
-              onClick={() =>
-                mudar(
-                  "conversoes",
-                  rasc.conversoes.filter((_, k) => k !== i),
-                )
-              }
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="botao"
-          onClick={() =>
-            mudar("conversoes", [...rasc.conversoes, { unidade: "", quantidade: "1", unidadesIndividuais: "1" }])
-          }
-        >
-          + Adicionar conversão
-        </button>
-      </Secao>
     </>
   );
 
@@ -735,100 +646,24 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
 
   const producao = (
     <>
-      <Secao titulo="Revenda ou transformação" sub="Classificação e operação do produto">
-        <Campo rotulo="Tipo">
-          {(p) => (
-            <Select
-              id={p.id}
-              valor={rasc.tipo}
-              desabilitado={classe.fabricado}
-              opcoes={[
-                ["revenda", "Revenda"],
-                ["transformacao", "Transformação"],
-              ]}
-              aoMudar={(v) => mudar("tipo", v === "transformacao" ? "transformacao" : "revenda")}
-            />
-          )}
-        </Campo>
+      <Secao titulo={classe.fabricado ? "O que é este produto?" : "Transferência"}>
+        {classe.fabricado ? (
+          <p className="texto-suave">
+            {rasc.insumo
+              ? "Insumo: produto base, entra em outros produtos (pela Ficha do Produto)."
+              : "Vendido: produto final (pela Ficha do Produto)."}
+          </p>
+        ) : null}
+        <Interruptor
+          rotulo="Transferível entre unidades?"
+          ligado={rasc.transferivel}
+          aoMudar={(v) => mudar("transferivel", v)}
+        />
+      </Secao>
+      <Secao titulo="Grupo de mercadorias" sub="Define a regra fiscal e a margem padrão">
         {campoGrupo}
       </Secao>
-      <Secao titulo="Transformação" sub="Quantidade, unidade e receituário">
-        {rasc.tipo === "transformacao" ? (
-          <>
-            <Linha>
-              <Campo rotulo="Precisão" dica={dica(DICAS.precisao)}>
-                {(p) => (
-                  <Select
-                    id={p.id}
-                    valor={rasc.precisao}
-                    opcoes={["EXATOS", "APROXIMADOS"]}
-                    aoMudar={(v) => mudar("precisao", v)}
-                  />
-                )}
-              </Campo>
-              <Campo rotulo="Quantidade" dica={dica(DICAS.qtdTransf)}>
-                {(p) => (
-                  <input
-                    {...p}
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={rasc.qtdTransf}
-                    onChange={(e) => mudar("qtdTransf", e.target.value)}
-                  />
-                )}
-              </Campo>
-              <Campo rotulo="Unidade" dica={dica(DICAS.unidTransf)}>
-                {(p) => (
-                  <Select
-                    id={p.id}
-                    valor={rasc.unidTransf}
-                    vazio="Selecione"
-                    opcoes={UNIDADES_TRANSF}
-                    aoMudar={(v) => mudar("unidTransf", v)}
-                  />
-                )}
-              </Campo>
-            </Linha>
-            <Linha>
-              <Campo rotulo="Produto receituário" dica={dica(DICAS.receituario)}>
-                {(p) => (
-                  <input
-                    {...p}
-                    maxLength={120}
-                    value={rasc.receituario}
-                    onChange={(e) => mudar("receituario", e.target.value)}
-                  />
-                )}
-              </Campo>
-              <Campo rotulo="Ref. receituário" dica={dica(DICAS.refReceituario)}>
-                {(p) => (
-                  <input
-                    {...p}
-                    maxLength={60}
-                    value={rasc.refReceituario}
-                    onChange={(e) => mudar("refReceituario", e.target.value)}
-                  />
-                )}
-              </Campo>
-            </Linha>
-            <Campo rotulo="Validação de quantidade (automática)">
-              {(p) => (
-                <input
-                  {...p}
-                  readOnly
-                  value={ProdutoRegras.montarValidacaoQtd(descricao, rasc.precisao, rasc.qtdTransf, rasc.unidTransf)}
-                />
-              )}
-            </Campo>
-          </>
-        ) : (
-          <p className="texto-suave">
-            Este produto está como Revenda. A transformação só é preenchida quando o Tipo, no quadro acima, é
-            Transformação.
-          </p>
-        )}
-      </Secao>
+      {seCompra ? <BlocoSaneante s={saneante} novo={novo} /> : null}
     </>
   );
 
@@ -845,78 +680,85 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           {campoGrupo}
         </>
       ) : null}
-      <Campo rotulo="Setor de estoque" dica={dica(DICAS.setorEstoque) ?? "Escolhido na árvore Área / Setor do S2."}>
-        {() => (
-          <EscolhaNaArvore
-            rotulo="Setor de estoque"
-            titulo="Setor de estoque do produto"
-            nos={nosLocais}
-            valor={rasc.localId}
-            vazio="Selecione o setor"
-            limpar
-            textoDoValor={
-              !rasc.localId && rasc.setorEstoqueTexto ? rasc.setorEstoqueTexto + " (sem vínculo na árvore)" : undefined
-            }
-            aoEscolher={(v) => setR({ ...rasc, localId: v, setorEstoqueTexto: v ? "" : rasc.setorEstoqueTexto })}
-          />
-        )}
-      </Campo>
-      <Campo rotulo="Área">
-        {() => (
-          <EscolhaNaArvore
-            rotulo="Área"
-            titulo="Área do produto"
-            nos={nosAreas}
-            valor={areaId}
-            vazio="Selecione a área"
-            limpar
-            textoDoValor={!areaId && rasc.areaEstoque ? rasc.areaEstoque + " (sem vínculo na árvore)" : undefined}
-            aoEscolher={(v) => mudar("areaEstoque", op.nos.find((n) => n.id === v)?.nome ?? "")}
-          />
-        )}
-      </Campo>
-      <Campo
-        rotulo="Lugares do produto"
-        dica="Setores e subsetores onde o produto está. É o mesmo vínculo do DES - Organograma Multifuncional."
-      >
-        {() => (
-          <VariosNaArvore
+      {/* E2 do documento: na Ficha, a Etapa 2 tem só código interno, grupo, onde é vendido e preço. O resto fica guardado. */}
+      {modoFicha ? null : (
+        <>
+          <Campo rotulo="Setor de estoque" dica={dica(DICAS.setorEstoque) ?? "Escolhido na árvore Área / Setor do S2."}>
+            {() => (
+              <EscolhaNaArvore
+                rotulo="Setor de estoque"
+                titulo="Setor de estoque do produto"
+                nos={nosLocais}
+                valor={rasc.localId}
+                vazio="Selecione o setor"
+                limpar
+                textoDoValor={
+                  !rasc.localId && rasc.setorEstoqueTexto
+                    ? rasc.setorEstoqueTexto + " (sem vínculo na árvore)"
+                    : undefined
+                }
+                aoEscolher={(v) => setR({ ...rasc, localId: v, setorEstoqueTexto: v ? "" : rasc.setorEstoqueTexto })}
+              />
+            )}
+          </Campo>
+          <Campo rotulo="Área">
+            {() => (
+              <EscolhaNaArvore
+                rotulo="Área"
+                titulo="Área do produto"
+                nos={nosAreas}
+                valor={areaId}
+                vazio="Selecione a área"
+                limpar
+                textoDoValor={!areaId && rasc.areaEstoque ? rasc.areaEstoque + " (sem vínculo na árvore)" : undefined}
+                aoEscolher={(v) => mudar("areaEstoque", op.nos.find((n) => n.id === v)?.nome ?? "")}
+              />
+            )}
+          </Campo>
+          <Campo
             rotulo="Lugares do produto"
-            titulo="Lugares do produto"
-            nos={nosLugares}
-            valores={rasc.lugarIds}
-            aoMudar={(v) => mudar("lugarIds", v)}
-          />
-        )}
-      </Campo>
-      <Linha>
-        <Campo rotulo="Estoque mín." dica={notaFicha ?? dica(DICAS.estoqueMin)} aviso={avisoDe("estoqueMin")}>
-          {(p) => (
-            <input
-              {...p}
-              type="number"
-              min={0}
-              step="any"
-              readOnly={classe.fabricado}
-              value={rasc.estoqueMin}
-              onChange={(e) => mudar("estoqueMin", e.target.value)}
-            />
-          )}
-        </Campo>
-        <Campo rotulo="Estoque máx." dica={notaFicha ?? dica(DICAS.estoqueMax)} aviso={avisoDe("estoqueMax")}>
-          {(p) => (
-            <input
-              {...p}
-              type="number"
-              min={0}
-              step="any"
-              readOnly={classe.fabricado}
-              value={rasc.estoqueMax}
-              onChange={(e) => mudar("estoqueMax", e.target.value)}
-            />
-          )}
-        </Campo>
-      </Linha>
+            dica="Setores e subsetores onde o produto está. É o mesmo vínculo do DES - Organograma Multifuncional."
+          >
+            {() => (
+              <VariosNaArvore
+                rotulo="Lugares do produto"
+                titulo="Lugares do produto"
+                nos={nosLugares}
+                valores={rasc.lugarIds}
+                aoMudar={(v) => mudar("lugarIds", v)}
+              />
+            )}
+          </Campo>
+          <Linha>
+            <Campo rotulo="Estoque mín." dica={notaFicha ?? dica(DICAS.estoqueMin)} aviso={avisoDe("estoqueMin")}>
+              {(p) => (
+                <input
+                  {...p}
+                  type="number"
+                  min={0}
+                  step="any"
+                  readOnly={classe.fabricado}
+                  value={rasc.estoqueMin}
+                  onChange={(e) => mudar("estoqueMin", e.target.value)}
+                />
+              )}
+            </Campo>
+            <Campo rotulo="Estoque máx." dica={notaFicha ?? dica(DICAS.estoqueMax)} aviso={avisoDe("estoqueMax")}>
+              {(p) => (
+                <input
+                  {...p}
+                  type="number"
+                  min={0}
+                  step="any"
+                  readOnly={classe.fabricado}
+                  value={rasc.estoqueMax}
+                  onChange={(e) => mudar("estoqueMax", e.target.value)}
+                />
+              )}
+            </Campo>
+          </Linha>
+        </>
+      )}
       {classe.vendido ? (
         <>
           <div className="campo" role="group" aria-labelledby="rotulo-locais-venda">
@@ -987,53 +829,49 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                 : ""}
             </small>
           </div>
-          <Linha>
-            <Campo rotulo="Setor de venda primário" dica={dica(DICAS.setor1)}>
+          {/* O setor de venda em texto livre saiu: os locais de venda acima são o único caminho (o texto antigo fica guardado). */}
+          {modoFicha ? null : (
+            <Campo rotulo="Área da loja (Relatório Gerentes)">
               {(p) => (
-                <input
-                  {...p}
-                  maxLength={120}
-                  value={rasc.setorVenda1}
-                  onChange={(e) => mudar("setorVenda1", e.target.value)}
+                <Select
+                  id={p.id}
+                  valor={rasc.areaVenda}
+                  vazio="Sem área"
+                  opcoes={AREAS_VENDA}
+                  aoMudar={(v) => mudar("areaVenda", v)}
                 />
               )}
             </Campo>
-            <Campo rotulo="Setor de venda secundário" dica={dica(DICAS.setor2)}>
-              {(p) => (
-                <input
-                  {...p}
-                  maxLength={120}
-                  value={rasc.setorVenda2}
-                  onChange={(e) => mudar("setorVenda2", e.target.value)}
-                />
-              )}
-            </Campo>
-          </Linha>
-          <Campo rotulo="Área da loja (Relatório Gerentes)">
-            {(p) => (
-              <Select
-                id={p.id}
-                valor={rasc.areaVenda}
-                vazio="Sem área"
-                opcoes={AREAS_VENDA}
-                aoMudar={(v) => mudar("areaVenda", v)}
-              />
-            )}
-          </Campo>
+          )}
         </>
       ) : null}
-      <Campo rotulo="Custo" dica="Custo da embalagem de compra.">
-        {(p) => (
-          <input
-            {...p}
-            inputMode="decimal"
-            placeholder="R$ 0,00"
-            value={rasc.custo}
-            onChange={(e) => mudar("custo", e.target.value)}
-          />
-        )}
-      </Campo>
-      {classe.vendido ? (
+      {modoFicha ? null : (
+        <Campo rotulo="Custo" dica="Custo da embalagem de compra.">
+          {(p) => (
+            <input
+              {...p}
+              inputMode="decimal"
+              placeholder="R$ 0,00"
+              value={rasc.custo}
+              onChange={(e) => mudar("custo", e.target.value)}
+            />
+          )}
+        </Campo>
+      )}
+      {classe.vendido && modoFicha ? (
+        // E2.04: na Ficha, uma pergunta só: o preço de venda. Digitar aqui desliga o cálculo automático (custo + margem).
+        <Campo rotulo="Preço de venda" aviso={avisoDe("pontual")} dica="Maior que zero.">
+          {(p) => (
+            <input
+              {...p}
+              inputMode="decimal"
+              placeholder="R$ 0,00"
+              value={rasc.auto ? moeda(preco) : rasc.pontual}
+              onChange={(e) => setR({ ...rasc, auto: false, pontual: e.target.value })}
+            />
+          )}
+        </Campo>
+      ) : classe.vendido ? (
         <>
           <Linha>
             <Campo
@@ -1073,6 +911,10 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           <Campo rotulo="V. Venda (calculado)" dica="Recalculado ao salvar: prévia e valor gravado nunca divergem.">
             {(p) => <input {...p} readOnly value={moeda(preco)} />}
           </Campo>
+          <ArredondamentoPreco
+            valor={op.arredondamentoPreco}
+            aoMudar={(passo) => setOp({ ...op, arredondamentoPreco: passo })}
+          />
           {op.canais.length ? (
             <div className="campo canais" role="group" aria-labelledby="rotulo-canais">
               <span id="rotulo-canais" className="rotulo">
@@ -1122,7 +964,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
           Produto base: não é vendido, por isso não tem preço de venda, local de venda nem promoção.
         </p>
       )}
-      {produto ? (
+      {produto && !modoFicha ? (
         <Campo rotulo="Estoque atual" dica="Só o recebimento conferido altera o saldo.">
           {(p) => (
             <input
@@ -1142,7 +984,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
     <Secao titulo="Promoção">
       <p className="texto-suave">
         {classe.vendido
-          ? "Promoção vale para produto de Revenda e para o fabricado final. Este produto está como Transformação (etapa 2)."
+          ? "Promoção vale para produto vendido na loja e para o fabricado final. Este produto está só como insumo (etapa 2)."
           : "O produto base não é vendido: não tem promoção."}
       </p>
     </Secao>
@@ -1255,34 +1097,40 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
         ["Código de barras", rasc.codigoBarras],
         ["Marca", rasc.marca],
         ["Nome do produto", rasc.nome],
-        ["Gramatura", rasc.gramatura],
-        ["Medida base", rasc.medida],
+        ...((rasc.comprado
+          ? [["Conteúdo da venda", [rasc.vendaQtd, rasc.vendaUnidade].filter(Boolean).join(" ")]]
+          : [
+              ["Gramatura", rasc.gramatura],
+              ["Medida base", rasc.medida],
+            ]) as [string, string][]),
         ["Vai para balança?", rasc.balanca ? "Sim" : "Não"],
         ...(rasc.balanca ? ([["Validade na balança (dias)", rasc.validadeBalanca]] as [string, string][]) : []),
+        [rasc.comprado ? "Referência de venda" : "Nome final", nomeFinalDe(rasc)],
         ["Descrição", descricao],
-        ["Como se compra", comoSeCompra],
-        [
-          "Conversões",
-          rasc.conversoes
-            .filter((c) => c.unidade)
-            .map((c) => c.unidade + " = " + c.unidadesIndividuais)
-            .join(" · "),
-        ],
+        ["Referências de compra", legendaCompra(rasc)],
+        ...((rasc.comprado
+          ? [
+              [
+                "Usado para",
+                rasc.vendido && rasc.insumo
+                  ? "Produção e venda"
+                  : rasc.vendido
+                    ? "Venda"
+                    : rasc.insumo
+                      ? "Produção/transformação"
+                      : "",
+              ],
+              ["Embalagem ou material de uso", rasc.materialUso ? "Sim" : "Não"],
+            ]
+          : []) as [string, string][]),
       ],
     ],
     [
       ETAPAS[1],
       [
-        ["Tipo", rasc.tipo === "transformacao" ? "Transformação" : "Revenda"],
+        ...((classe.fabricado ? [["O que é", rasc.insumo ? "Insumo" : "Vendido"]] : []) as [string, string][]),
+        ["Transferível", rasc.transferivel ? "Sim" : "Não"],
         ["Grupo de mercadorias", nosGrupo.find((n) => n.id === valorGrupo)?.caminho.join(" › ") ?? ""],
-        ...(rasc.tipo === "transformacao"
-          ? ([
-              [
-                "Transformação",
-                ProdutoRegras.montarValidacaoQtd(descricao, rasc.precisao, rasc.qtdTransf, rasc.unidTransf),
-              ],
-            ] as [string, string][])
-          : []),
       ],
     ],
     [
@@ -1306,7 +1154,6 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                 rasc.locaisVendaIds.map((id, j) => nomeDaOrdem(j) + ": " + nomeDoBem(op, id)).join(" · ") ||
                   "Sem local de venda",
               ],
-              ["Setores de venda", [rasc.setorVenda1, rasc.setorVenda2].filter(Boolean).join(" · ")],
               ["Custo", rasc.custo],
               ["Margem (%)", rasc.margem],
               ["V. Venda", moeda(preco)],

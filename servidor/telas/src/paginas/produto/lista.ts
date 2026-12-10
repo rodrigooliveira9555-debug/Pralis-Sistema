@@ -1,4 +1,10 @@
-import { ProdutoRegras, type GrupoParaCasar, type PaginaProdutos, type ProdutoResposta } from "@cicluz/shared";
+import {
+  ProdutoRegras,
+  ehFabricado,
+  type GrupoParaCasar,
+  type PaginaProdutos,
+  type ProdutoResposta,
+} from "@cicluz/shared";
 import { chamarApi, ErroApi } from "../../api/cliente";
 
 // MER - Produtos, a lista (tela nova em React; substitui dist/compras/telas-produto-lista.js): o que ela lê e as contas de cada linha.
@@ -104,6 +110,10 @@ export function doFormatoDoSite(p: Record<string, unknown>, em: string): Produto
     situacaoFicha: ficha === "pendente" || ficha === "completa" ? ficha : null,
     setorResponsavelId: texto(p["setorResponsavelId"]),
     cargoResponsavelId: texto(p["cargoResponsavelId"]),
+    vendido: Boolean(p["vendido"]),
+    insumo: Boolean(p["insumo"]),
+    materialUso: Boolean(p["materialUso"]),
+    transferivel: Boolean(p["transferivel"]),
     nomeComNumero: Boolean(p["nomeComNumero"]),
     barrasRepetido: Boolean(p["barrasRepetido"]),
     locaisVendaIds: Array.isArray(p["locaisVendaIds"]) ? (p["locaisVendaIds"] as unknown[]).map(String) : [],
@@ -216,6 +226,9 @@ export function situacaoCompra(
   comFornecedor: boolean,
 ): { texto: string; tom: "ok" | "alerta" | "neutro" } {
   if (p.status !== "ativo") return { texto: "Inativo", tom: "neutro" };
+  // O fabricado não é comprado (nasce na Ficha sem liberação de compra). Os que vieram do app antes da Ficha ainda podem estar com a
+  // liberação ligada: a lista não cobra deles fornecedor nem embalagem de compra (o dado guardado não muda).
+  if (ehFabricado(p)) return { texto: "Fabricado: não é comprado", tom: "neutro" };
   if (!p.liberadoCompra) return { texto: "Não liberado", tom: "neutro" };
   const d = p.dados;
   const f = ProdutoRegras.pendenciasDeCompra(
@@ -241,7 +254,7 @@ export const precoAtual = (p: ProdutoResposta) =>
 /** Fora da regra (P-72 resposta 6): nada trava; o "!" pede para editar e corrigir. */
 export const foraDaRegra = (p: ProdutoResposta) =>
   [
-    p.nomeComNumero && "nome com número (peso e unidade vão em campo próprio)",
+    p.nomeComNumero && "nome com número ou unidade de medida (peso e unidade vão em campo próprio)",
     p.barrasRepetido && "código de barras igual ao de outro produto",
   ].filter((x): x is string => Boolean(x));
 export const vinculoFalta = (p: ProdutoResposta) =>
@@ -327,6 +340,10 @@ const FORA_DE_DADOS = [
   "situacaoFicha",
   "setorResponsavelId",
   "cargoResponsavelId",
+  "vendido",
+  "insumo",
+  "materialUso",
+  "transferivel",
   "nomeComNumero",
   "barrasRepetido",
   "locaisVendaIds",

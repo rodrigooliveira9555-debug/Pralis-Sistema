@@ -30,6 +30,28 @@ export const dpParametros = pgTable(
   ]
 );
 
+// Etapas do setor (DP bloco 14a, 0059; SQL aprovado pelo Marco em 09/12/2026): a matriz setor × 11 etapas do ciclo do produto
+// (conversa de 03/12, §16–18). Uma linha por etapa marcada; desmarcar apaga a linha (a auditoria guarda quem e quando). local_id é o
+// id do nó da árvore, sem FK: a projeção "locais" é regravada inteira a cada envio da Estrutura.
+export const dpSetorEtapas = pgTable(
+  "dp_setor_etapas",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    localId: text("local_id").notNull(),
+    etapa: smallint("etapa").notNull(),
+    criadoPor: text("criado_por")
+      .notNull()
+      .references(() => usuarioAutenticacao.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "dp_setor_etapas_pk", columns: [tabela.empresaId, tabela.localId, tabela.etapa] }),
+    check("dp_setor_etapas_etapa_check", sql`${tabela.etapa} BETWEEN 1 AND 11`)
+  ]
+);
+
 // DES - Horários e Escalas de trabalho (bloco 03a, 0032): cópia relacional dos modelos do documento cicluz-horarios-v1, refeita a
 // cada gravação (api/src/projecoes/horarios.leitura.ts). O id é o mesmo da tela: o posto (locais) e o cargo apontam para ele.
 // Só o modelo; quem trabalha em qual horário fica no aparelho (cicluz-jornadas-v1). Dias da semana: 0 = domingo … 6 = sábado.
@@ -356,5 +378,81 @@ export const colaboradorDesligamentos = pgTable(
     ),
     check("colaborador_desligamentos_cancelado_check", sql`(${tabela.situacao} = 'cancelado') = (${tabela.canceladoEm} IS NOT NULL)`),
     check("colaborador_desligamentos_observacoes_check", sql`${tabela.observacoes} IS NULL OR length(${tabela.observacoes}) <= 1000`)
+  ]
+);
+
+// Capacitação (DP bloco 15.1, 0061): treinamentos com o link do vídeo (arquivo só com o bucket R2) e o quiz de múltipla escolha
+// (shared/src/dp/treinamentos-regras.ts valida as perguntas; o banco só exige a lista). Sem apagar: desativa. cargos = chaves de cargo
+// ("ref:3", como cargo_exames); vazio = todos.
+export const dpTreinamentos = pgTable(
+  "dp_treinamentos",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    id: text("id").notNull(),
+    titulo: text("titulo").notNull(),
+    descricao: text("descricao"),
+    videoUrl: text("video_url").notNull(),
+    cargos: text("cargos").array().notNull().default(sql`'{}'`),
+    perguntas: jsonb("perguntas").$type<{ id: string; enunciado: string; alternativas: string[]; correta: number }[]>().notNull().default(sql`'[]'::jsonb`),
+    ativo: boolean("ativo").notNull().default(true),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por")
+      .notNull()
+      .references(() => usuarioAutenticacao.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoPor: text("atualizado_por")
+      .notNull()
+      .references(() => usuarioAutenticacao.id),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "dp_treinamentos_pk", columns: [tabela.empresaId, tabela.id] }),
+    check("dp_treinamentos_titulo_check", sql`length(trim(${tabela.titulo})) BETWEEN 3 AND 120`),
+    check("dp_treinamentos_descricao_check", sql`${tabela.descricao} IS NULL OR length(${tabela.descricao}) <= 1000`),
+    check("dp_treinamentos_video_check", sql`${tabela.videoUrl} ~ '^https://' AND length(${tabela.videoUrl}) <= 500`),
+    check("dp_treinamentos_perguntas_check", sql`jsonb_typeof(${tabela.perguntas}) = 'array'`),
+    uniqueIndex("dp_treinamentos_titulo_uq").on(tabela.empresaId, sql`lower(trim(${tabela.titulo}))`).where(sql`${tabela.ativo}`)
+  ]
+);
+
+// Quem fez cada treinamento (0061): a pessoa responde o quiz no aparelho do DP e o servidor corrige. Não se edita nem se apaga: outra
+// tentativa é outro registro. respostas guarda o quiz daquele dia com a alternativa escolhida (o histórico continua legível se o
+// quiz mudar depois); treinamento_versao diz qual versão foi respondida.
+export const dpTreinamentoRegistros = pgTable(
+  "dp_treinamento_registros",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    treinamentoId: text("treinamento_id").notNull(),
+    treinamentoVersao: integer("treinamento_versao").notNull(),
+    data: date("data", { mode: "string" }).notNull(),
+    acertos: smallint("acertos").notNull(),
+    total: smallint("total").notNull(),
+    nota: smallint("nota").notNull(),
+    respostas: jsonb("respostas").$type<{ enunciado: string; alternativas: string[]; correta: number; escolhida: number }[]>().notNull(),
+    registradoPor: text("registrado_por")
+      .notNull()
+      .references(() => usuarioAutenticacao.id),
+    registradoEm: timestamp("registrado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "dp_treinamento_registros_colaborador_fk"
+    }),
+    foreignKey({
+      columns: [tabela.empresaId, tabela.treinamentoId],
+      foreignColumns: [dpTreinamentos.empresaId, dpTreinamentos.id],
+      name: "dp_treinamento_registros_treinamento_fk"
+    }),
+    check(
+      "dp_treinamento_registros_nota_check",
+      sql`${tabela.total} >= 1 AND ${tabela.acertos} BETWEEN 0 AND ${tabela.total} AND ${tabela.nota} BETWEEN 0 AND 100`
+    ),
+    index("dp_treinamento_registros_colaborador_idx").on(tabela.empresaId, tabela.colaboradorId, tabela.data)
   ]
 );

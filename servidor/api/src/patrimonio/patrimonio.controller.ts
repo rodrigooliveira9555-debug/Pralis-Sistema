@@ -1,9 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { bemCriacaoSchema, bemEdicaoSchema, bemExclusaoSchema, LIMITE_CORPO_LOTE, ok, tipoProcessoSchema, transferenciaPatrimonioSchema } from "@cicluz/shared";
+import { bemBaixaSchema, bemCriacaoSchema, bemEdicaoSchema, equipamentosDoUtensilioSchema, bemExclusaoSchema, LIMITE_CORPO_LOTE, ok, tipoProcessoSchema, transferenciaPatrimonioSchema } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { limitePorUsuario } from "../auth/limites.ts";
-import { criar, criarTipoProcesso, editar, editarTipoProcesso, excluir, obter, resumo, tiposDeProcesso, transferir } from "./patrimonio.service.ts";
+import { baixar, criar, criarTipoProcesso, editar, equipamentosDoUtensilio, editarTipoProcesso, excluir, obter, resumo, tiposDeProcesso, transferir } from "./patrimonio.service.ts";
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 const limiteTransferencia = limitePorUsuario(60);
@@ -24,6 +24,18 @@ export async function registrarRotasPatrimonio(app: FastifyInstance) {
   app.put("/api/patrimonio/bens/:id", async (request) => {
     const { id } = idParams.parse(request.params);
     return ok(await editar(perfilDaRequisicao(request), id, bemEdicaoSchema.parse(request.body)));
+  });
+
+  // Baixa patrimonial: marca Baixado (não apaga nada). Antes só o site fazia (servico.js › baixarBem).
+  app.post("/api/patrimonio/bens/:id/baixa", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await baixar(perfilDaRequisicao(request), id, bemBaixaSchema.parse(request.body)));
+  });
+
+  // UT.03: em quais equipamentos o utensílio entra (um pedido só, numa transação).
+  app.put("/api/patrimonio/bens/:id/equipamentos", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await equipamentosDoUtensilio(perfilDaRequisicao(request), id, equipamentosDoUtensilioSchema.parse(request.body).equipamentoIds));
   });
 
   app.delete("/api/patrimonio/bens/:id", async (request) => {

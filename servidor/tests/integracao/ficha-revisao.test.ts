@@ -43,10 +43,12 @@ async function cozinha() {
   const bem = (id: string, extra: Record<string, unknown>) =>
     chamar("POST", "/patrimonio/bens", { id, numero: null, nome: id, categoria: "MAC", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {}, ...extra });
   await bem("bem-6060", { categoria: "UTS", nome: "ASSADEIRA 70X60" });
-  await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060"], dados: { energia: "gas", ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
-  await bem("bem-masseira", { nome: "MASSEIRA", processoIds: [mistura.id], dados: { energia: "gas", ciclos: [{ tipo: "discreto", unidade: "KG", maximo: 40 }] } });
+  await bem("bem-forno", { nome: "FORNO TURBO", processoIds: [assa.id], utensilioIds: ["bem-6060"], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "UTS", utensilioId: "bem-6060", maximo: 8 }] } });
+  await bem("bem-masseira", { nome: "MASSEIRA", processoIds: [mistura.id], dados: { energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "discreto", unidade: "KG", maximo: 40 }] } });
   await bem("bem-vitrine", { categoria: "MOB", nome: "VITRINE", dados: { grupoRetId: "ret-g0", subgrupoRetId: "ret-g0s8" } });
-  return { cookie, chamar, assa };
+  // Marcado "não é utilizado na produção": não aparece na Ficha, mesmo sendo MAC e com ciclo (P-76).
+  await bem("bem-forno-velho", { nome: "FORNO VELHO", processoIds: [assa.id], dados: { usadoNaProducao: false, energia: "gas", consumoGas: { valor: 1, unidade: "kg/h" }, ciclos: [{ tipo: "continuo", maximo: 10 }] } });
+  return { cookie, chamar, assa, mistura };
 }
 
 const paoDeSal = (assaId: string, extra: Record<string, unknown> = {}) => ({
@@ -66,6 +68,16 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
     expect(r.statusCode).toBe(200);
     const depois = (await chamar("GET", `/produtos/item/${f.produto.id}`)).json().data;
     expect([depois.dados.estoqueMin, depois.dados.estoqueMax, depois.descricao]).toEqual([60, 300, "PÃO DE SAL UN"]);
+  });
+
+  it("E1.13: quanto cabe em un ou kg por utensílio; o pedido sai na unidade do utensílio do mínimo", async () => {
+    const { chamar, assa } = await cozinha();
+    const r = await chamar("POST", "/fichas", paoDeSal(assa.id, { nome: "Massa crua", utensilios: [{ utensilioId: "bem-6060", quantidade: 2.5, unidade: "kg" }], minimo: 2.5, maximo: null }));
+    expect(r.statusCode).toBe(201);
+    const f = r.json().data;
+    expect([f.ficha.utensilios[0].unidade, f.ficha.unidade]).toEqual(["kg", "kg"]);
+    const resumo = (await chamar("GET", "/fichas/resumo")).json().data;
+    expect(resumo.find((x: { produtoId: string }) => x.produtoId === f.produto.id).unidade).toBe("kg");
   });
 
   it("trocar final por base com local de venda pede para tirar antes", async () => {
@@ -101,10 +113,55 @@ describe("revisão de 04/12/2026: a Ficha e o cadastro não apagam nem desfazem 
     expect((await chamar("GET", `/produtos/item/${f.produto.id}`)).json().data.grupoId).toBe("g10");
   });
 
-  it("Patrimônio: equipamento por ciclo sem utensílio fica pendente; o que a Ficha usa não se exclui; o processo conta as fichas", async () => {
-    const { chamar, assa } = await cozinha();
+  it("P-76: masseira (ciclo em kg) não usa utensílio, pede o mínimo digitado; só entra o que é usado na produção", async () => {
+    const { chamar, mistura } = await cozinha();
     const op = (await chamar("GET", "/fichas/opcoes")).json().data;
-    expect(op.equipamentos.find((e: { id: string }) => e.id === "bem-masseira").faltas).toContain("utensílios que entram nele");
+    const masseira = op.equipamentos.find((e: { id: string }) => e.id === "bem-masseira");
+    expect([masseira.faltas, masseira.modo, masseira.porBatida]).toEqual([[], "batida", { maximo: 40, unidade: "KG" }]);
+    const ids = op.equipamentos.map((e: { id: string }) => e.id);
+    expect([ids.includes("bem-forno-velho"), ids.includes("bem-vitrine"), ids.includes("bem-6060")]).toEqual([false, false, false]);
+    const massa = { nome: "Massa de pão", papel: "base", processoId: mistura.id, equipamentoId: "bem-masseira", utensilios: [], unidade: "kg", minimo: 5, multiplo: false, maximo: 120 };
+    const r = await chamar("POST", "/fichas", massa);
+    expect(r.statusCode).toBe(201);
+    const f = r.json().data.ficha;
+    expect([f.unidade, f.minimo, f.utensilioPadraoId, f.capacidadeHora]).toEqual(["kg", 5, null, null]);
+    const comUtensilio = await chamar("POST", "/fichas", { ...massa, nome: "Massa doce", utensilios: [{ utensilioId: "bem-6060", quantidade: 5 }] });
+    expect([comUtensilio.statusCode, comUtensilio.json().details.campo]).toEqual([400, "utensilios"]);
+  });
+
+  it("P-76: o peso da unidade é a gramatura do cadastro (descrição e nome final); o setor responsável vem da árvore", async () => {
+    const { chamar, assa } = await cozinha();
+    const arvore = [{ id: "a-prod", name: "PRODUÇÃO", children: [{ id: "s-pan", name: "PANIFICAÇÃO", children: [] }] }];
+    expect((await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore), versaoBase: 0 }] })).statusCode).toBe(200);
+    const r = await chamar("POST", "/fichas", paoDeSal(assa.id, { pesoUnidade: { quantidade: 50, medida: "G" }, setorResponsavelId: "s-pan" }));
+    expect(r.statusCode).toBe(201);
+    const f = r.json().data;
+    expect([f.ficha.pesoUnidade, f.ficha.setorResponsavelId]).toEqual([{ quantidade: 50, medida: "G" }, "s-pan"]);
+    const p = (await chamar("GET", `/produtos/item/${f.produto.id}`)).json().data;
+    expect([p.descricao, p.dados.quantidadeIndividual, p.dados.unidadeIndividual, p.dados.unidade, p.setorResponsavelId]).toEqual(["PÃO DE SAL 50 G", 50, "G", "UN", "s-pan"]);
+    // Sem mandar o peso (null), o que o produto tem fica; o setor que não existe é recusado.
+    const e = await chamar("PUT", `/fichas/item/${f.produto.id}`, { ficha: paoDeSal(assa.id, { maximo: 900, setorResponsavelId: "s-pan" }), versaoProduto: f.produto.versao, versaoRegra: f.versaoRegra });
+    expect([e.statusCode, e.json().data.ficha.pesoUnidade]).toEqual([200, { quantidade: 50, medida: "G" }]);
+    const outro = await chamar("POST", "/fichas", paoDeSal(assa.id, { nome: "Broa", setorResponsavelId: "nao-existe" }));
+    expect([outro.statusCode, outro.json().details.campo]).toEqual([400, "setorResponsavelId"]);
+  });
+
+  it("P-76: a loja pede ao estoque de N em N (só no pede ao estoque); o resumo leva o modo, o pedido da loja e o setor", async () => {
+    const { chamar, assa } = await cozinha();
+    const arvore = [{ id: "a-prod", name: "PRODUÇÃO", children: [{ id: "s-pan", name: "PANIFICAÇÃO", children: [] }] }];
+    expect((await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-location-tree-v1", valor: JSON.stringify(arvore), versaoBase: 0 }] })).statusCode).toBe(200);
+    const r = await chamar("POST", "/fichas", paoDeSal(assa.id, { modoEstoque: "semiautomatico", pedidoLoja: 6, setorResponsavelId: "s-pan" }));
+    expect(r.statusCode).toBe(201);
+    const f = r.json().data;
+    expect(f.ficha.pedidoLoja).toBe(6);
+    const resumo = (await chamar("GET", "/fichas/resumo")).json().data.find((x: { produtoId: string }) => x.produtoId === f.produto.id);
+    expect([resumo.modoEstoque, resumo.pedidoLoja, resumo.setorResponsavelId, resumo.setorResponsavelNome]).toEqual(["semiautomatico", 6, "s-pan", "PANIFICAÇÃO"]);
+    const direto = await chamar("POST", "/fichas", paoDeSal(assa.id, { nome: "Broa", ...semEstoque, pedidoLoja: 6 }));
+    expect([direto.statusCode, direto.json().code]).toEqual([400, "VALIDATION_ERROR"]);
+  });
+
+  it("Patrimônio: o que a Ficha usa não se exclui; o processo conta as fichas", async () => {
+    const { chamar, assa } = await cozinha();
     await chamar("POST", "/fichas", paoDeSal(assa.id));
     const forno = (await chamar("GET", "/patrimonio/bens/bem-forno")).json().data;
     const r = await chamar("DELETE", `/patrimonio/bens/bem-forno?versao=${forno.versao}`);

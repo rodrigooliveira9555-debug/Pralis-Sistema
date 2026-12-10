@@ -392,6 +392,14 @@ O que estava no aparelho é transferido **uma vez**, pelo primeiro administrador
 fica pelo nome. Ler exige ver pessoas; gravar exige editar pessoas. Fórmula do saldo **inalterada** (só mudou de lugar, para o shared).
 Peça ganhou **Custo unitário**. **Pendentes:** valores de custo e venda de cada peça (Rodrigo); tamanho como campo próprio (adiado);
 07b, 07c e 07d na ordem do plano; 7.16, 7.17 e 7.18 (regimento) fora do bloco. Detalhes em PROJECT_BRAIN/04.
+**07b (Marco, 07/12/2026 — "pode seguir então a ordem com Ilustração com volume"; aprovou a 0042 e o rascunho da cláusula):** no lançamento,
+o quadro "Referência do cargo" vira o **boneco** (Mulher/Homem escolhido nele mesmo), com "BONÉ 1 de 3 — pendente entregar 2", % entregue e
+última entrega; clica na peça e dá o número e o tamanho. **Trava do máximo só na entrega** (venda não trava), **tamanhos juntos**; cargo sem
+vínculo não trava; peça fora do vínculo tem máximo 0. Acima do máximo, **só administrador**, com **motivo** de 10 a 500 caracteres
+(registrado com quem autorizou). Corrigir uma entrega só trava se aumentar a peça. O comprovante da entrega vira o **termo**, com o valor de
+venda e a cláusula (CLT art. 462 §1º), e a data da assinatura é marcada no histórico; se as peças da entrega mudarem, o termo volta a
+pendente. **Pendentes:** texto da cláusula **a confirmar com o contador**; o boneco é **exemplo** até chegar o uniforme e a logo oficiais
+(Rodrigo); PDF do termo na pasta depende do R2. Detalhes em PROJECT_BRAIN/04.
 
 **Horário / Escala do organograma vira o cadastro REAL (Rodrigo, 28/11/2026 — "tornar o novo o real"):** o cartão **DES - Horário / Escala** deixou de ter tela própria e é um **atalho**: abre a lista dos horários e, ao criar ou editar, **a mesma janela do Organograma Multifuncional** (mesmas regras: escala 5x2/4x3/12x36, carga até 42h, intervalo obrigatório acima de 6h, nome montado, domingo e feriado). Um cadastro só, uma lista só: o que se cria no organograma aparece no cartão, e vice-versa. **Dados:** continua a chave `cicluz-jornadas-v1`; cada horário ganhou o campo `modelo` (o formato do organograma) e os campos antigos (`name`, `type`, `padrao`, `dias` por dia da semana) são **refeitos a cada gravação**, por isso Ponto, Escala Individual, Lançamento de Horário / Escala, Contrato, Cargos, ficha do colaborador e Agenda continuam lendo do mesmo lugar, sem mudança. Os IDs não mudam. **Conversão (uma vez, flag `cicluz-horario-novo-migrado-v1`; cópia inteira antes em `cicluz-jornadas-v1-copia-antes-horario-novo`):** cada horário antigo vira o formato novo — escala pelo número de dias (5 = 5x2, 4 = 4x3), entrada/intervalo/saída do horário padrão, dias com horário próprio viram "dias com horário diferente", carga calculada, **nome passa a ser o montado** (o antigo fica em `modelo.nomeAntigo` e no histórico); domingo e feriado ficam para responder na primeira edição. **O que não cabe** (6 dias = 6x1, tipo "Revezamento" ou "Outra", mais de 42h, mais de 6h sem intervalo) é **convertido e marcado "Revisar"** (decisão do Rodrigo): continua valendo com as horas que tinha no Ponto e na Escala, mostra o motivo na janela e só grava de novo quando couber nas regras. **Os três horários de exemplo do organograma (Manhã, Intermediário, Tarde) viraram horários reais** (decisão do Rodrigo), com ids fixos `hr-exemplo-manha/-intermediario/-tarde`; se o teste do aparelho já tinha horários próprios, esses é que entram, com os mesmos ids (os cargos do teste continuam apontando certo). Rodrigo confirmou que o iPad não tinha horários cadastrados. 12x36 grava os 7 dias como possíveis nos campos antigos (quem trabalha em cada dia o DP marca na Escala Individual). Situação: **Desativar / Reativar** na lista (horário não se apaga). **Ficou de fora (pendente):** as **áreas, setores e locais em que o horário é usado** (`unitIds`, filtro do Lançamento decidido em 19/11/2026) não têm mais onde ser editados — os já gravados continuam valendo no filtro; horário novo nasce sem lugar e serve a todos. Decidir com o Rodrigo se volta como linha na janela do organograma. Observações (`notes`) dos antigos ficam guardadas, sem campo na janela nova.
 
@@ -730,6 +738,7 @@ PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** come
 **Pedido do Rodrigo:** deixar o ponto de vínculo pronto no código antes de o módulo existir.
 
 ## P-74 — Estoque de horário (operação) e cadastro geral (seção 9): o que falta decidir (03/12/2026)
+**DECIDIDA em 07/12/2026 (Zé, com base no que o Rodrigo já tinha dito) → ver P-76.** As perguntas ficam abaixo como registro.
 O cadastro dos estoques de horário (EH.01 a EH.06) e a ligação com o produto na Ficha (E1.32) estão feitos (migration 0029, PR #199).
 Ficam para o Rodrigo decidir:
 
@@ -769,6 +778,7 @@ Ficam para o Rodrigo decidir:
 12. **Insumo (G2.05–G2.07).** O nome comum e a TACO passam a ser editados no próprio produto, gravando no MER - Ingredientes de hoje (um caminho só)?
 13. **Transferível (G2.08).** Só o campo agora (sim/não), sem o módulo?
 ## P-75 — Revisão da Ficha, do cadastro de produtos e da Produção (04/12/2026)
+**DECIDIDA em 07/12/2026 (Zé, com base no que o Rodrigo já tinha dito) → ver P-76.** ~~PT.04 ao pé da letra: a masseira sem a cuba fica pendente~~ **SUPERADA em 07/12/2026** → ciclo em kg ou litro dispensa utensílio (P-76).
 Feita depois da publicação dos PRs #192–#200. Os defeitos técnicos foram corrigidos no ramo `fix/revisao-ficha-produtos-20261204`.
 Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele**.
 
@@ -798,12 +808,139 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
 7. **"Pede do estoque? sim/não" por unidade** (P-71 F4, em MER - Produção do Produto). Esse campo convive com os 3 modelos da Ficha. Quando os dois discordam, qual vale?
 8. **Masseira.** O utensílio dela é a cuba? Todo equipamento por ciclo precisa de ao menos um utensílio (PT.04)?
 
+## P-76 — Pendências da Ficha e do cadastro decididas pelo Zé (07/12/2026)
+**Quem decidiu:** Zé, em 07/12/2026, com base no que o Rodrigo já tinha dito. Ele não quis responder de novo ao que já tinha falado. Cada item cita de onde veio. Se o Rodrigo discordar de algum, muda só aquele item.
+
+**Substitui:** as perguntas abertas da P-74, da P-75 e as 8 dúvidas da call de 04/12 (`docs/ficha-produto/call-rodrigo-20261204-cadastro-unico.html`).
+
+### Itens que já tinham resposta do Rodrigo
+- **Grupo do fabricado (P-75 n.º 3):** fica o grupo FAB. PRÓPRIA PROD FINAL ou BASE, e o subgrupo (Panificação, Confeitaria…) é escolhido na Etapa 2.
+  - Fonte: resposta 4 (o grupo define a origem) e a planilha "NOVO SISTEMA PRALÍS", que usa "FAB. PROPRIA - PANIFICAÇÃO".
+- **Pedido ao estoque (P-75 n.º 5):** três modos.
+  - Automático: abaixo do mínimo, a ordem sai sozinha.
+  - Semiautomático: a ordem nasce e espera o aval do responsável do setor do produto.
+  - Manual: sem sugestão.
+  - Fonte: resposta 9.
+- **Ordem da massa do base (P-75 n.º 6):** sai exata, somada das fichas técnicas dos finais pedidos. As batidas da masseira são só informadas.
+  - Fonte: respostas 1 e 3.
+- **Preço guardado do base (P-75 n.º 2):** fica guardado e não aparece. O base não é vendido.
+  - Fonte: resposta 1 e a regra "nunca apagar dados".
+- **Um cadastro só (call 04/12):** a porta de entrada é MER - Produtos → Novo produto, onde se escolhe terceiros ou fabricação própria. "MER - Ficha do Produto" deixa de ser porta: os fabricados viram um filtro da lista de produtos.
+- **Vários equipamentos (call 04/12):** um equipamento principal define o mínimo e os ciclos. Os outros entram na Etapa 5, por etapa do processo.
+  - Fonte: RN08 e a Etapa 5.
+- **Quem pede ao estoque (call 04/12):** um setor da árvore de áreas e setores. O cargo entra quando houver a Gestão de Pessoas.
+  - Fonte: resposta 9 e a call.
+- **Duas regras de pedido (call 04/12):**
+  - Loja → estoque: de quanto em quanto a loja pede (padrão: de 1 em 1).
+  - Estoque → produção: o utensílio da Etapa 1 (ex.: caixa de 48).
+- **Peso da unidade (call 04/12):** é a mesma gramatura (quantidade individual) do cadastro, que entra na descrição e no nome final. É um campo só.
+- **Repetição do pedido direto (call 04/12):** usa o "agendar pedido" que a Produção já tem, com repetição e tarefa na Agenda.
+
+### Itens que são recomendação, com base nas ideias do Rodrigo
+- **Venda sem a Etapa 1 (RN01, P-75 n.º 1):** não trava agora. A lista marca com "!" e tem o filtro "Fabricados sem a Etapa 1". A trava liga quando todos estiverem feitos. Fabricado novo já nasce na Ficha.
+  - Fonte: é o mesmo caminho que ele escolheu na resposta 6.
+- **Equipamento de produção (resposta 10, P-75 n.º 4):** é o bem marcado "É utilizado na produção? = Sim" no Patrimônio, ou com o local num setor da área de produção (nome começando por PROD, nele ou acima na árvore). Deixa de valer a categoria MAC. Bem de antes da pergunta, com ciclo ou capacidade, conta como Sim (é o que a tela do Patrimônio já mostra).
+- **"Pede do estoque?" por unidade × os 3 modelos (P-75 n.º 7):** vale o modelo da Ficha. Sai o "pede do estoque" por unidade (o valor antigo fica guardado e não é mais lido); fica só a conferência por unidade.
+  - Fonte: a regra de precedência do documento da Ficha.
+- **Equipamento sem utensílio (P-75 n.º 8):** se o ciclo é em kg ou litro (masseira 40 kg, fritadeira 20 L), dispensa utensílio, e a Ficha pede a unidade e o mínimo digitado e informa quantas batidas o máximo dá. O ciclo contado em utensílios exige utensílio.
+  - Fonte: call ("fritadeira, não vai nenhum utensílio") e a planilha.
+- **Freezer:** o processo "Armazena" é cadastrado pela empresa. O freezer é o equipamento e a caixa é o utensílio (ex.: coxinha, 48 por caixa).
+- **Estoque de horário no dia a dia (P-74, itens 1 a 5):**
+  - O pedido automático é gerado à meia-noite, para o dia, um por janela.
+  - O pedido manual é feito pelo responsável do setor até o horário limite. Depois disso o sistema avisa, não trava.
+  - A loja puxa pelo celular: vê só o que tem saldo na janela atual e pede pelo utensílio padrão.
+  - No fim da janela, alguém lança a sobra (como a coluna SOBRA da planilha), e o sistema aplica a regra do estoque: próximo, reaproveitamento (baixa com esse motivo) ou perda.
+  - O cadastro continua em MER - Estoques de Horário, e há o "+" na Ficha.
+- **Cadastro geral, seção 9 (P-74, itens 6 a 13):**
+  - MI = 1.000 unidades.
+  - CX passa a ser só embalagem.
+  - O que era vendido por dúzia passa a preço por unidade = preço da dúzia ÷ 12.
+  - O peso variável junta com o "aproximado". A balança (TNP) continua separada. O peso real entra na conferência do recebimento.
+  - Revenda vira "vendido" e transformação vira "insumo" (pode ter os dois).
+  - O PDV continua com a descrição; o nome final fica à parte.
+  - O arredondamento do preço sugerido vai no cabeçalho de "Preços por canal" e vale por empresa.
+  - O reajuste automático só muda o preço se estiver ligado; senão, avisa.
+  - Nome comum do insumo e TACO são editados no próprio produto e gravam em MER - Ingredientes.
+  - Transferível: só o campo, por enquanto.
+  - **Qualquer migração em massa tem o SQL aprovado pelo Zé antes.**
+
+### Dependem de gente da produção, não do Rodrigo
+- **Conferência dos 72 pães da planilha** (`docs/ficha-produto/conferencia-etapa1-panificacao.csv`).
+- **Receita real do pão de sal**, para a Etapa 5.
+
+### Onde está no sistema
+- **Parte 1 (ramo `feat/decisoes-p76-parte1`):**
+  - equipamento de produção pelo uso na produção ou pelo local;
+  - masseira e fritadeira por batida, sem utensílio;
+  - vale o modelo da Ficha para todas as unidades;
+  - um cadastro só: os fabricados são um filtro de MER - Produtos, e o cartão "MER - Ficha do Produto" saiu;
+  - equipamento principal, setor responsável e peso da unidade na Ficha.
+- **Parte 2 (ramo `feat/decisoes-p76-parte2`, migration 0044):**
+  - a reposição segue o modo da Ficha: o automático sai sozinho (para hoje, na janela sugerida, quando a tela de Pedidos ou o Mapa abre e depois do abastecimento); o semiautomático vira sugestão que espera o aval; o manual não sugere;
+  - a loja pede ao estoque de N em N (`pedido_loja`, vazio = de 1 em 1); o estoque pede à produção pela regra da Ficha;
+  - no pedido direto, a Ficha leva à MER - Agenda de Produção (repetição e tarefa na Agenda).
+  - **Limite conhecido:** o aval do semiautomático mostra o setor responsável, mas qualquer responsável da lista pode dar o aval. Restringir ao responsável do setor precisa ligar a pessoa ao setor (Gestão de Pessoas, ainda não existe).
+- **Parte 3 (ramo `feat/decisoes-p76-parte3`, migration 0045; o Zé decidiu em 07/12/2026 gravar o dia a dia em tabela):**
+  - pedido do dia por estoque de horário, criado a partir da meia-noite (quando a Produção abre no dia):
+    - automático: vai direto à produção com a quantidade fixa;
+    - manual: fica "para fazer" e, depois do horário limite, a tela avisa e não trava;
+  - o abastecimento do pedido põe o real no estoque da janela (servidor; sem internet, manda depois);
+  - tela nova MER - Estoque de Horário do Dia (celular):
+    - a loja vê só o que tem saldo na janela de agora e puxa pelo utensílio padrão;
+    - no fim da janela, alguém conta a sobra: a contagem vale e a diferença fica registrada;
+    - a sobra segue a regra do estoque.
+  - **Limites conhecidos:**
+    - Com mais de uma unidade (Configurações › Empresa), o pedido automático não sabe qual unidade pede: fica "para fazer", com o motivo.
+    - Na regra "passa para o próximo", sem próximo estoque no dia, quem lança escolhe reaproveitamento ou perda.
+    - "Gerado à meia-noite" quer dizer: na primeira vez que a Produção abre no dia (não há tarefa no servidor).
+- **Parte 4 (ramo `feat/decisoes-p76-parte4`, migration 0046), seção 9 com dados medidos em produção em 07/12/2026:**
+  - **O que o produto é (G2.01 a G2.03) e transferível (G2.08):** quatro marcações novas.
+    - A regra "revenda vira vendido, transformação vira insumo" **não foi usada**: na prática, revenda/transformação era só comprado/fabricado (1.931 comprados como revenda; 449 dos 458 fabricados como transformação).
+    - O Zé decidiu em 07/12 preencher **pela origem e pelo uso**: vendido = fabricado final ou comprado com preço de venda (2.378 ativos); insumo = fabricado base (0 hoje).
+    - O comprado que é ingrediente de ficha técnica também seria insumo, mas hoje não há ficha técnica cadastrada. Material de uso fica para quem marcar (ex.: bandejas e copos sem preço).
+    - O tipo antigo fica guardado.
+  - **Só 3 unidades de estoque (UN, KG e LT):**
+    - DZ, MI e CX não aparecem em nenhum produto real. DZ e MI saíram das escolhas; CX continua como embalagem.
+    - Os 11 produtos com G ou ML como unidade de estoque eram vendidos por unidade (ex.: BRAHMA LATA 350 ML). O Zé decidiu em 07/12 passá-los a **UN**; o conteúdo e o preço não mudam, e não havia saldo nem movimento.
+    - O servidor e a importação do app seguem a regra.
+  - **Peso variável:** é o "aproximado" (nenhum produto usa hoje). O peso real entra na quantidade recebida, na conferência do recebimento. A balança (TNP) continua separada.
+  - **Preço sugerido (G3.05):** arredonda para cima em múltiplos do valor da empresa (1 a 100 centavos; o padrão 1 é só nos centavos). ~~Fica no topo de MER - Produtos~~ **SUPERADA em 08/12/2026**: fica no bloco de preços do cadastro do produto, junto do V. Venda calculado e dos preços por canal, como a decisão da seção 9 pedia ("vai no cabeçalho de Preços por canal"). No topo da lista ficava solto (Zé: "isso tá perdido aí"). Só o administrador muda; quem não é vê o valor da empresa.
+  - **Fica para depois:**
+    - reajuste automático quando o custo muda na conferência (hoje nenhum produto tem o cálculo automático ligado);
+    - nome comum e TACO editados no próprio produto (MER - Ingredientes está vazio em produção).
+- **Cadastro de produtos sem campo repetido (Zé, 08/12/2026):** o que o cadastro básico já diz não se digita de novo.
+  - **Sai o bloco Transformação** (precisão, quantidade, unidade, produto e ref. receituário): o peso é o de "Cada unidade tem quanto?" (call 04/12: "um campo só"), o aproximado é o "Peso variável?" e o ingrediente da receita vem de MER - Ingredientes. A Produção já convertia pelo peso do cadastro.
+  - **Sai a escolha Revenda/Transformação:** vale "O que é este produto?". O tipo de antes fica guardado; o produto novo ganha "transformação" só quando é insumo e não é vendido.
+  - **Saem as Conversões de unidade:** o recebimento oferece a embalagem do Como se compra (ex.: CX = 360 UN) quando o que vem dentro é a unidade do estoque.
+  - **Nada é apagado:** transformação e conversões já salvas continuam no produto; a Produção ainda lê a transformação onde falta o peso, e o recebimento ainda aceita as conversões de antes.
+  - ~~**Total da embalagem:** a frase do Como se compra mostra a conta (360 unidades de aproximadamente 56 G = total aproximado de 20,16 KG).~~ **SUPERADA em 09/12/2026** → ver "Como se compra encadeado" abaixo.
+- **Como se compra encadeado, referências de compra e de venda (Zé, 09/12/2026; regras em `servidor/shared/src/produto/compra.ts`):**
+  - **Um select só** para "Como este produto é comprado?": UN, KG, LT, UN/CX, UN/FD, UN/PCT, UN/SC, UN/PLT. Depois, a cada nível, "Dentro da UN/PLT de <produto> tem?" (outra embalagem, UN, KG ou LT) e "Quantos?", até chegar em KG/LT (aceita decimal: 500 g = 0,500 KG) com "exatos ou aproximados" (peso variável), ou numa UN sem nada dentro. G e ML não entram mais na compra.
+  - **Referências de compra:** cada nível (menos o KG/LT do fim) é uma forma de comprar, ex.: "UN/PLT DE LEITE EM PÓ C/ 5 UN/CX C/ 40 UN/PCT C/ 0,400 KG". A loja marca as que compra (1 ou mais) e uma é a **principal**: o custo da embalagem de compra é dela.
+  - **Unidade de estoque: a regra de antes.** UN antes do KG/LT (ovo, garrafa) conta em UN; embalagem antes do KG/LT (pacote, saco) conta em KG/LT. Produto já cadastrado não troca a unidade.
+  - **Referência de venda:** campo próprio (conteúdo + UN, KG, LT, G ou ML) e nome final = nome + conteúdo, **sem a marca** ("CX DE OVOS 360 UN", não "CX DE OVOS YANA 360 UN"). Sem conteúdo, é só o nome. A marca continua no campo Marca.
+  - **"Para que serve este produto?"** é a mesma pergunta de antes (vendido/insumo), num select (Produção/transformação, Venda, Ambos) na etapa 1, com "Embalagem ou material de uso?". Não é obrigatória (produto importado sem marcação continua salvando).
+  - **Nada convertido em massa:** o produto de antes é lido pelos campos de antes e passa ao formato novo quando é salvo. Os campos de antes (embalagem, quantidade, medida de compra, conteúdo) continuam gravados pela referência principal, e o Compras e a Produção seguem lendo os mesmos. Compra pela metade não trava o salvar: o produto liberado fica pendente em "como se compra", como antes.
+  - **Recebimento:** aceita receber em qualquer referência marcada, com o fator dela.
+  - **Pedido de compra escolhe a referência (09/12/2026, PR 2):** "Fazer o pedido" e o pedido urgente têm **Comprar em** (as referências marcadas e a unidade de estoque). Vem na principal; no produto de antes, na unidade de estoque, como era. A quantidade é digitada na referência e vira unidade de estoque ("= 160 KG no estoque"). O item da solicitação, da rodada e do pedido guarda `compraEm`; fornecedor, cotação e recebimento mostram "Pedimos 2 UN/PLT (160 KG)". **Teto, estoque e preço continuam na unidade de estoque** (nenhuma conta de dinheiro mudou).
+
+## P-77 — Capacitação: o quiz só registra, sem nota mínima (decidida em 09/12/2026, Marco; DP bloco 15.1)
+As fontes pedem o treinamento com vídeo e quiz e o registro de "quem fez, quando e com que nota", mas não dizem **nota mínima**, **quantas
+tentativas** nem se o resultado **marca sozinho** o item "Capacitação inicial" do checklist da admissão.
+- **Decisão (Marco, 09/12: "Sem nota mínima"):** só registra. O servidor corrige e grava a nota (0–100, acertos de total); cada tentativa
+  é um registro novo, sem limite; nada é aprovado ou reprovado. SQL da 0061 aprovado no mesmo dia ("Ok, aprovo o SQL"), sem `nota_minima`.
+- **Continua aberto:** ligar o resultado ao item "Capacitação inicial" do checklist da admissão (hoje marcado à mão pelo DP). Nota mínima
+  ou limite de tentativas, se um dia vierem, pedem coluna nova em `dp_treinamentos` (migration).
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
 2. se o `servidor/web` (Nuxt, só Lançamentos) vira React agora ou na vez dele;
 3. quando o servidor passa a NestJS (os módulos atuais são Fastify puro);
 4. se a Produção e o Patrimônio vão para tabelas antes da Ficha (recomendado no relatório da P-72).
+
+**Decidido pelo Zé em 08/12/2026 (telas dele, Mercadorias e Retiradas):** na migração para React, **tela e tabela juntas**. Cada tela vai para React e os dados dela vão do documento para uma tabela própria na mesma entrega, com o SQL mostrado antes e sem apagar o documento. Plano e ordem: `docs/PLANO_MIGRACAO_REACT_ZE.md`.
+- Entrega 1, MER - Parâmetros de Custo (0052): **quem grava os parâmetros é quem edita produtos** (Zé, 08/12/2026). Antes, no documento da Produção, qualquer conta ativa gravava. Valores antigos com mais casas que a coluna (2 em horas e encargos, 4 em kWh e gás) são arredondados na cópia (aprovado com o SQL).
 
 ### P-66 — Abertura: hardware só com o nome, horário em linha própria, 01/12/2026
 **Quem decidiu:** Washington (viu o hardware com a hora na Abertura e o subgrupo sem horário no cadastro); o Rodrigo ainda não confirmou.

@@ -1,0 +1,31 @@
+import { montarChecklist } from "./montar.tsx";
+import { ADMISSAO } from "./telas/admissao.ts";
+import { DESLIGAMENTO } from "./telas/desligamento/index.ts";
+import { montarPeriodo } from "./telas/periodo/index.tsx";
+import { montarColaboradores } from "./telas/colaboradores/index.tsx";
+import { montarLotacao } from "./telas/lotacao/index.tsx";
+import { montarExames } from "./telas/exames/index.tsx";
+import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
+import { montarAreaSetor } from "./telas/area/index.tsx";
+import { montarPgr } from "./telas/pgr/index.tsx";
+import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
+
+// Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
+// no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
+// A Ficha de Cargos vinha antes (dist/job-profiles.js) e publica CicluzJobCards, lido pelas outras telas quando abrem.
+montarFichasDeCargos();
+// DES - Área / Setor (antes a tela dentro de dist/location-tree.js): o cartão do menu chama showConfig('area', seção).
+montarAreaSetor();
+// Exames Ocupacionais e o relatório vinham logo antes deste bundle (dist/exams.js e dist/exam-report.js).
+montarExames();
+montarPeriodo();
+montarChecklist(ADMISSAO, "Lançamentos Colaboradores", "showAdmission");
+montarChecklist(DESLIGAMENTO, "Lançamentos Colaboradores", "showDismissal");
+// O Cadastro Colaborador vinha logo depois deste bundle (dist/collaborators.js): a view dele continua sendo a última daqui.
+montarColaboradores();
+// O Quadro de Lotação cria a tela na primeira abertura (moldura de dist/compras/ui.js, que carrega depois).
+montarLotacao();
+// DES - PGR / Riscos (bloco 13, tela nova): também na moldura de dist/compras/ui.js, criada na primeira abertura.
+montarPgr();
+// DES - Capacitação / Desenvolvimento (bloco 15.1): tela nova, no lugar do cartão vazio.
+montarCapacitacao();

@@ -1,4 +1,4 @@
-// Checklist de admissão (DP bloco 05b) no cartão DES - Admissão / Contratação (dist/admission.js). A API é FINGIDA, com o contrato de
+// Checklist de admissão (DP bloco 05b) no cartão DES - Admissão / Contratação (React: servidor/telas-site). A API é FINGIDA, com o contrato de
 // servidor/api/src/dp/admissao.controller.ts (regras e banco em servidor/tests/integracao/dp-checklist.test.ts). Confere: a situação
 // de cada item vem da fonte (etapas do servidor, Documentos, Uniformes), pendência sem responsável aparece, Capacitação feita e
 // uniforme "não aplicável" gravam no servidor com a versão, versão antiga avisa, 4 larguras e sem erro de JavaScript. Dados fictícios.

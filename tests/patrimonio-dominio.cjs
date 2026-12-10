@@ -193,31 +193,8 @@ ok(() => { // Cadastro Simples (27/11/2026): sem categoria só vale no Simples; 
   assert.match(v(P.normalizar({ id: 'b3', nome: '', categoria: 'MAC' }), { categoriaObrigatoria: false })[0], /nome/i);
   assert.equal(P.normalizar({ nome: 'X' }).tipoId, ''); // cadastro antigo abre igual
   assert.equal(P.normalizar({ nome: 'X', tipoId: ' tipo-1 ' }).tipoId, 'tipo-1');
-  assert.deepEqual(P.TIPOS_INICIAIS, ['Notebook', 'Computador', 'Celular']);
 });
-ok(() => { // RET - Tipos de Patrimônio (27/11/2026): nome obrigatório, até 60 letras, sem repetir (maiúscula e acento não contam)
-  const lista = [{ id: 't1', nome: 'Notebook' }, { id: 't2', nome: 'Câmera' }];
-  assert.match(P.validarTipo({ nome: '   ' }, lista), /nome do tipo/i);
-  assert.match(P.validarTipo({ nome: 'x'.repeat(61) }, lista), /60/);
-  assert.match(P.validarTipo({ nome: ' notebook ' }, lista), /Já existe/);
-  assert.match(P.validarTipo({ nome: 'CAMERA' }, lista), /Já existe/);
-  assert.equal(P.validarTipo({ id: 't1', nome: 'NOTEBOOK' }, lista), ''); // editar o próprio tipo (só trocar a letra) vale
-  assert.equal(P.validarTipo({ nome: 'Tablet' }, lista), '');
-});
-ok(() => { // P-65 (29/11/2026): grupos e tipos do Anexo A — os grupos são os 14 subgrupos de RET › INVESTIMENTO (id fixo), 3 não usam no patrimônio, nenhum nome repetido
-  assert.equal(P.GRUPOS_INICIAIS.length, 14);
-  assert.deepEqual(P.GRUPOS_INICIAIS.filter(([, , usa]) => !usa).map(([id]) => id), ['ret-g0s11', 'ret-g0s12', 'ret-g0s13']);
-  const semente = require('fs').readFileSync(require('path').join(__dirname, '..', 'dist', 'groups.js'), 'utf8');
-  P.GRUPOS_INICIAIS.forEach(([id, nome]) => { // cada id existe na semente de RET › INVESTIMENTO, com o mesmo nome (em maiúsculas)
-    const k = semente.indexOf('"id": "' + id + '",'); const m = k < 0 ? null : semente.slice(k).match(/"name": "([^"]+)"/);
-    assert.ok(m, id); assert.equal(P.chaveNome(m[1]), P.chaveNome(nome));
-  });
-  const tipos = P.GRUPOS_INICIAIS.flatMap(([, , , t]) => t);
-  assert.equal(new Set(tipos.map(P.chaveNome)).size, tipos.length);
-  tipos.forEach((t) => assert.equal(P.validarTipo({ nome: t }, []), ''));
-  P.TIPOS_INICIAIS.forEach((t) => assert.ok(tipos.includes(t))); // Notebook, Computador, Celular ganham o grupo Informática
-  assert.equal(P.chaveNome('  Câmara  de X '), 'camara de x');
-});
+// RET - Tipos de Patrimônio (lista inicial, Anexo A e regra do nome): desde 09/12/2026 no servidor, testados em servidor/tests/unidade/patrimonio-tipos.test.ts.
 ok(() => { // P-65 (29/11/2026): bloco 1 obrigatório — grupo, tipo, plaqueta, descrição, conservação e situação; sem a opção, nada disso é exigido (cadastros de antes)
   const base = { id: 'b9', nome: 'Forno', grupoRetId: 'ret-g0', subgrupoRetId: 'ret-g0s3', tipoId: 't1', numeroPatrimonio: '000123', descricao: 'Forno turbo', conservacao: 'bom', situacaoPatrimonial: 'ativo' };
   const v = (o) => P.validar(P.normalizar(o), { categoriaObrigatoria: false, dadosObrigatorios: true })[0];

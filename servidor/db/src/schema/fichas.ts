@@ -1,7 +1,115 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, time, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, time, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { empresas } from "./cadastro.ts";
 import { patrimonioBens, tiposProcesso } from "./patrimonio.ts";
 import { produtos } from "./produtos.ts";
+
+// MER - Parâmetros de Custo (migração para React, entrega 1, 08/12/2026): os números das fórmulas C1–C5 (aprovadas pelo Zé em
+// 05/11/2026), um por empresa. Saem de cicluz-producao-v1 › parametros (o documento fica como estava). Vazio = não preenchido: o custo
+// da ficha sai parcial e diz o que falta (sem valor inventado). Preço do kWh e do gás com 4 casas, como a tela de antes aceitava.
+export const producaoParametrosCusto = pgTable(
+  "producao_parametros_custo",
+  {
+    empresaId: uuid("empresa_id").notNull().primaryKey(),
+    horasMes: numeric("horas_mes", { precision: 6, scale: 2 }),
+    encargosPct: numeric("encargos_pct", { precision: 6, scale: 2 }),
+    precoKwh: numeric("preco_kwh", { precision: 12, scale: 4 }),
+    precoGasKg: numeric("preco_gas_kg", { precision: 12, scale: 4 }),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_parametros_custo_empresa_fk" }),
+    check("producao_parametros_custo_horas_check", sql`${t.horasMes} is null or ${t.horasMes} > 0`),
+    check("producao_parametros_custo_encargos_check", sql`${t.encargosPct} is null or ${t.encargosPct} >= 0`),
+    check("producao_parametros_custo_kwh_check", sql`${t.precoKwh} is null or ${t.precoKwh} >= 0`),
+    check("producao_parametros_custo_gas_check", sql`${t.precoGasKg} is null or ${t.precoGasKg} >= 0`)
+  ]
+);
+
+// MER - Locais de Produção (migração para React, entrega 2, 08/12/2026). Saem de cicluz-producao-v1 (locaisProducao, parametros.
+// regrasVinculo e parametros.equipe); o documento fica como estava. A unidade (empresa de Configurações › Empresa) é o id do cadastro de
+// empresas do Compras (texto, como no documento: ainda não é tabela). O nome não se repete na empresa (sem acento e caixa: nome_chave).
+export const producaoLocais = pgTable(
+  "producao_locais",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    nome: text("nome").notNull(),
+    nomeChave: text("nome_chave").notNull(),
+    localId: text("local_id").notNull(), // nó da árvore de locais (onde fica a cozinha)
+    unidadeId: text("unidade_id"), // a unidade dona; vazia só quando a empresa ainda não cadastrou unidades
+    modelo: text("modelo").notNull(),
+    atende: text("atende").array().notNull().default(sql`'{}'::text[]`), // unidades atendidas (só na unificada)
+    ativo: boolean("ativo").notNull().default(true),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_locais_pk", columns: [t.empresaId, t.id] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_locais_empresa_fk" }),
+    unique("producao_locais_nome_uq").on(t.empresaId, t.nomeChave),
+    check("producao_locais_nome_check", sql`length(trim(${t.nome})) >= 2`),
+    check("producao_locais_modelo_check", sql`${t.modelo} in ('unificada', 'individual')`)
+  ]
+);
+
+// Regra por vínculo: como a produção passa de uma unidade para outra, pelo tipo de vínculo da unidade. Sem linha = vale o padrão
+// (matriz e filial = transferência; franquia e parceira = compra e venda); linha com tratamento vazio = "a definir", escolhido pela pessoa.
+export const producaoRegrasVinculo = pgTable(
+  "producao_regras_vinculo",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    vinculo: text("vinculo").notNull(),
+    tratamento: text("tratamento"),
+    atualizadoPor: text("atualizado_por"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_regras_vinculo_pk", columns: [t.empresaId, t.vinculo] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_regras_vinculo_empresa_fk" }),
+    check("producao_regras_vinculo_vinculo_check", sql`${t.vinculo} in ('matriz', 'filial', 'grupo', 'franquia', 'parceira', 'associado')`),
+    check("producao_regras_vinculo_tratamento_check", sql`${t.tratamento} is null or ${t.tratamento} in ('transferencia', 'compra_venda')`)
+  ]
+);
+
+// Equipe da produção: quantas pessoas de cada cargo. Pelo NOME do cargo (em maiúsculas), como o cronograma do Mapa e a ficha técnica
+// casam hoje: o cadastro de cargos do S2 não tem id fixo (a chave muda entre "ref:N" e "local:N"). Só cargos com 1 ou mais pessoas.
+export const producaoEquipe = pgTable(
+  "producao_equipe",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    cargoNome: text("cargo_nome").notNull(),
+    pessoas: smallint("pessoas").notNull(),
+    atualizadoPor: text("atualizado_por"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_equipe_pk", columns: [t.empresaId, t.cargoNome] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_equipe_empresa_fk" }),
+    check("producao_equipe_pessoas_check", sql`${t.pessoas} between 1 and 200`),
+    check("producao_equipe_cargo_check", sql`${t.cargoNome} = upper(trim(${t.cargoNome})) and length(${t.cargoNome}) >= 1`)
+  ]
+);
+
+// Cópias únicas do documento antigo para as tabelas da migração React: uma linha por empresa e parte ("locais", "regras-vinculo",
+// "equipe", ...). Marca que a parte já foi trazida, para não trazer de novo (ex.: quem apagou todos os locais não os vê voltar).
+export const producaoCopiasDocumento = pgTable(
+  "producao_copias_documento",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    parte: text("parte").notNull(),
+    itens: integer("itens").notNull(),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "producao_copias_documento_pk", columns: [t.empresaId, t.parte] }),
+    foreignKey({ columns: [t.empresaId], foreignColumns: [empresas.id], name: "producao_copias_documento_empresa_fk" })
+  ]
+);
 
 // Ficha do Produto de Produção — Etapa 1 (passo 4; migration 0026, SQL aprovado pelo Zé em 02/12/2026).
 // Uma regra de pedido por produto fabricado e os utensílios que ele usa. O estoque mínimo e máximo (E1.31) NÃO vira coluna:
@@ -23,6 +131,8 @@ export const produtosRegraPedido = pgTable(
     capacidadeHora: numeric("capacidade_hora", { precision: 12, scale: 3 }), // E1.14 contínuo
     modelo: text("modelo"), // E1.30 (null no produto base)
     modoEstoque: text("modo_estoque"),
+    // P-76 (call de 04/12): de quanto em quanto a loja pede ao estoque (null = de 1 em 1). O estoque pede à produção pela regra da Ficha.
+    pedidoLoja: numeric("pedido_loja", { precision: 12, scale: 3 }),
     janelaInicio: time("janela_inicio"), // E1.33
     janelaFim: time("janela_fim"),
     horarioLimite: time("horario_limite"), // E1.34 manual enquanto a ficha não tem o tempo de processo
@@ -43,6 +153,7 @@ export const produtosRegraPedido = pgTable(
     check("produtos_regra_pedido_capacidade_check", sql`${t.capacidadeHora} is null or ${t.capacidadeHora} > 0`),
     check("produtos_regra_pedido_modelo_check", sql`${t.modelo} is null or ${t.modelo} in ('estoque', 'direto', 'estoque_horario')`),
     check("produtos_regra_pedido_modo_check", sql`${t.modoEstoque} is null or ${t.modoEstoque} in ('automatico', 'semiautomatico', 'manual')`),
+    check("produtos_regra_pedido_pedido_loja_check", sql`${t.pedidoLoja} is null or ${t.pedidoLoja} > 0`),
     check("produtos_regra_pedido_janela_check", sql`${t.janelaInicio} is null or ${t.janelaFim} is null or ${t.janelaFim} > ${t.janelaInicio}`)
   ]
 );
@@ -137,19 +248,69 @@ export const produtosEstoquesHorario = pgTable(
   ]
 );
 
-// E1.12 / E1.13: os utensílios do equipamento que o produto usa e quanto cabe em cada um.
+// Estoque de horário no dia a dia (P-76, itens 1 a 5 da P-74; Zé decidiu em 07/12/2026 gravar em tabela): cada movimento do dia num
+// estoque de horário, com sinal (+ entra, − sai). O saldo é a soma. Entrada da produção (ordem pronta do pedido do estoque), puxada da
+// loja, ajuste da contagem e a sobra no fim da janela pela regra do estoque (vai para o próximo, reaproveitamento ou perda).
+// A origem (a ordem, o fechamento) não se repete por tipo: a mesma ordem não entra duas vezes.
+export const TIPOS_MOVIMENTO_HORARIO = ["entrada_producao", "puxada", "ajuste_contagem", "sobra_para_proximo", "sobra_recebida", "reaproveitamento", "perda"] as const;
+export const estoquesHorarioMovimentos = pgTable(
+  "estoques_horario_movimentos",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    data: date("data").notNull(),
+    estoqueId: text("estoque_id").notNull(),
+    produtoId: text("produto_id").notNull(),
+    tipo: text("tipo").notNull(),
+    quantidade: numeric("quantidade", { precision: 12, scale: 3 }).notNull(),
+    origemId: text("origem_id"),
+    por: text("por"),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "estoques_horario_movimentos_pk", columns: [t.empresaId, t.id] }),
+    foreignKey({ columns: [t.empresaId, t.estoqueId], foreignColumns: [estoquesHorario.empresaId, estoquesHorario.id], name: "estoques_horario_movimentos_estoque_fk" }),
+    foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "estoques_horario_movimentos_produto_fk" }),
+    index("estoques_horario_movimentos_dia_idx").on(t.empresaId, t.data, t.estoqueId),
+    uniqueIndex("estoques_horario_movimentos_origem_uq").on(t.empresaId, t.tipo, t.origemId, t.produtoId).where(sql`${t.origemId} is not null`),
+    check("estoques_horario_movimentos_tipo_check", sql`${t.tipo} in ('entrada_producao', 'puxada', 'ajuste_contagem', 'sobra_para_proximo', 'sobra_recebida', 'reaproveitamento', 'perda')`),
+    check("estoques_horario_movimentos_quantidade_check", sql`${t.quantidade} <> 0`)
+  ]
+);
+// O fechamento da janela (a sobra lançada): um por estoque e dia. Sem ele a sobra podia ser lançada duas vezes.
+export const estoquesHorarioFechamentos = pgTable(
+  "estoques_horario_fechamentos",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    id: text("id").notNull(),
+    data: date("data").notNull(),
+    estoqueId: text("estoque_id").notNull(),
+    por: text("por"),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    primaryKey({ name: "estoques_horario_fechamentos_pk", columns: [t.empresaId, t.id] }),
+    unique("estoques_horario_fechamentos_dia_uq").on(t.empresaId, t.data, t.estoqueId),
+    foreignKey({ columns: [t.empresaId, t.estoqueId], foreignColumns: [estoquesHorario.empresaId, estoquesHorario.id], name: "estoques_horario_fechamentos_estoque_fk" })
+  ]
+);
+
+// E1.12 / E1.13: os utensílios do equipamento que o produto usa e quanto cabe em cada um, em unidade ou quilo POR utensílio (documento da
+// Ficha, E1.13; 0042). A unidade do pedido (regra) é a do utensílio padrão, o do mínimo.
 export const produtosUtensilios = pgTable(
   "produtos_utensilios",
   {
     empresaId: uuid("empresa_id").notNull(),
     produtoId: text("produto_id").notNull(),
     utensilioId: text("utensilio_id").notNull(),
-    quantidade: numeric("quantidade", { precision: 12, scale: 3 }).notNull()
+    quantidade: numeric("quantidade", { precision: 12, scale: 3 }).notNull(),
+    unidade: text("unidade").notNull().default("un")
   },
   (t) => [
     primaryKey({ columns: [t.empresaId, t.produtoId, t.utensilioId] }),
     foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtosRegraPedido.empresaId, produtosRegraPedido.produtoId], name: "produtos_utensilios_regra_fk" }),
     foreignKey({ columns: [t.empresaId, t.utensilioId], foreignColumns: [patrimonioBens.empresaId, patrimonioBens.id], name: "produtos_utensilios_utensilio_fk" }),
-    check("produtos_utensilios_quantidade_check", sql`${t.quantidade} > 0`)
+    check("produtos_utensilios_quantidade_check", sql`${t.quantidade} > 0`),
+    check("produtos_utensilios_unidade_check", sql`${t.unidade} IN ('un', 'kg')`)
   ]
 );

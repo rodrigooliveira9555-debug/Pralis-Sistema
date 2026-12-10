@@ -6,7 +6,12 @@ import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { Produtos } from "./paginas/Produtos";
 import { ProducaoProduto } from "./paginas/ProducaoProduto";
 import { EstoquesHorario } from "./paginas/EstoquesHorario";
+import { EstoqueHorarioDia } from "./paginas/EstoqueHorarioDia";
 import { TiposProcesso } from "./paginas/TiposProcesso";
+import { ParametrosCusto } from "./paginas/ParametrosCusto";
+import { LocaisProducao } from "./paginas/LocaisProducao";
+import { TiposPatrimonio } from "./paginas/TiposPatrimonio";
+import { Patrimonios } from "./paginas/Patrimonios";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -17,6 +22,11 @@ const ROTAS: Record<string, ComponentType> = {
   produtos: Produtos,
   "producao-produto": ProducaoProduto,
   "estoques-horario": EstoquesHorario,
+  "estoque-horario-dia": EstoqueHorarioDia,
+  "parametros-custo": ParametrosCusto,
+  "locais-producao": LocaisProducao,
+  "tipos-patrimonio": TiposPatrimonio,
+  patrimonios: Patrimonios,
 };
 
 export function App() {

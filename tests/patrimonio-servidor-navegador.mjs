@@ -78,6 +78,15 @@ try {
   await espere(async (id) => { try { return (await CicluzSync.api('/patrimonio/bens/' + id)).nome === 'MASSEIRA'; } catch (e) { return false; } }, r3.id);
   ok(true, 'o bem novo chegou ao servidor com o mesmo id da tela');
 
+  // UT.03: pelo utensílio, escolher em quais equipamentos ele entra. Grava no vínculo do equipamento (o mesmo do PT.04) e chega ao servidor.
+  const ligou = await p.evaluate((id) => CicluzProducaoServico.ligarUtensilioAosEquipamentos('bem-assadeira', ['bem-forno', id]), r3.id);
+  ok(ligou.ok, 'utensílio ligado ao forno e à masseira pela tela do utensílio');
+  await espere(async (id) => { try { return (await CicluzSync.api('/patrimonio/bens/' + id)).utensilioIds.includes('bem-assadeira'); } catch (e) { return false; } }, r3.id);
+  ok(await p.evaluate(async () => (await CicluzSync.api('/patrimonio/bens/bem-forno')).utensilioIds.includes('bem-assadeira')), 'UT.03: no servidor, a masseira passou a ter a assadeira e o forno continuou com ela');
+  await p.evaluate((id) => CicluzProducaoServico.ligarUtensilioAosEquipamentos('bem-assadeira', ['bem-forno']), r3.id);
+  await espere(async (id) => { try { return !(await CicluzSync.api('/patrimonio/bens/' + id)).utensilioIds.includes('bem-assadeira'); } catch (e) { return false; } }, r3.id);
+  ok(true, 'UT.03: desmarcar tira o utensílio do equipamento');
+
   /* ---------- 3) O servidor recusa: a tela volta ao que está lá ---------- */
   // A assadeira entra no forno: o servidor não deixa excluir (RI03) e a tela volta a mostrá-la.
   await p.evaluate(() => CicluzProducaoServico.excluirBem('bem-assadeira'));
@@ -141,12 +150,11 @@ try {
   await espere(async (id) => (await CicluzSync.api('/patrimonio/bens/bem-forno')).processoIds.includes(id), assa);
   ok(true, 'o forno ficou ligado ao processo Assa no servidor');
 
-  // O formulário do forno mostra a pergunta com os processos ativos, e o Assa marcado.
-  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); CicluzProducao.abrir('patrimonio'); });
-  await p.evaluate(() => CicluzProducaoPatrimonioForm.abrir(CicluzProducaoDados.bem('bem-forno')));
-  const grupo = p.locator('dialog[open] [role=group][aria-label="Processos que este equipamento faz"]');
-  await grupo.waitFor({ state: 'attached' });
-  const cartoes = await grupo.locator('button').evaluateAll((l) => l.map((b) => b.textContent.trim() + '=' + b.getAttribute('aria-pressed')));
+  // O formulário do forno (tela nova desde a parte 6 da migração, 09/12/2026) mostra a pergunta com os processos ativos, e o Assa marcado.
+  await p.goto(api.url + '/novo/patrimonios/bem-forno', { waitUntil: 'load' });
+  const grupo = p.getByRole('group', { name: 'Processos que este equipamento faz' });
+  await grupo.waitFor({ timeout: 30000 });
+  const cartoes = await grupo.locator('label.marcar').evaluateAll((l) => l.map((x) => x.textContent.trim() + '=' + x.querySelector('input').checked));
   ok(JSON.stringify(cartoes) === JSON.stringify(['Assa=true']), 'formulário do forno: pergunta "Quais processos este equipamento faz?" com o Assa marcado (o Frita inativo não aparece): ' + cartoes);
 
   ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));

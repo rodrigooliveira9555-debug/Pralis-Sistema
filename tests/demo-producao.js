@@ -60,7 +60,10 @@
 
     /* 3) Cozinha que atende as três unidades; regra por vínculo fica no padrão. */
     const localId = window.CicluzLocationTree.idPorNome('Operação de Loja') || (S.locais()[0] || {}).id || '';
-    const cozinha = exigir(SV.salvarLocalProducao({ nome: 'Cozinha Central (demo)', localId, empresaId: 'emp-demo-matriz', modelo: 'unificada', atende: ['emp-demo-matriz', 'emp-demo-filial', 'emp-demo-franquia'] }), 'cozinha').id;
+    // Locais de produção: moram no servidor desde 08/12/2026 (tela nova); a demonstração, sem servidor, grava a cópia do aparelho.
+    const cozinha = 'lp-demo-central';
+    const LOCAIS = window.CicluzLocaisProducaoApi.CHAVE;
+    localStorage.setItem(LOCAIS, JSON.stringify({ em: S.agoraIso(), empresaId: null, regras: {}, equipe: {}, locais: [{ id: cozinha, nome: 'Cozinha Central (demo)', localId, empresaId: 'emp-demo-matriz', modelo: 'unificada', atende: ['emp-demo-matriz', 'emp-demo-filial', 'emp-demo-franquia'], ativo: true }] }));
 
     /*
      * 4) Ficha do Produto (Etapa 1). Sem servidor na revisão local, a regra de pedido entra no resumo guardado no aparelho, no mesmo formato
@@ -102,9 +105,10 @@
     const T = window.CicluzTaco;
     const farinha = T ? T.itensDe(SV.tacoEmUso()).find((i) => /^farinha, de trigo/i.test(i.descricao)) : null;
     if (farinha) S.producao.transacao((d) => { d.ingredientes.push({ id: 'ing-demo-farinha', nome: 'Farinha de trigo', tacoCodigo: farinha.codigo, ativo: true, produtoIds: ['p-farinha'], produtoPrincipalId: 'p-farinha', criadoEm: S.agoraIso() }); });
-    exigir(SV.salvarParametros({ horasMes: 220, encargosPct: 80, precoKwh: 0.95, precoGasKg: 8 }), 'parâmetros de custo');
-    const equipe = {}; if (padeiro) equipe[padeiro.nome] = 1; if (ajudante) equipe[ajudante.nome] = 2;
-    exigir(SV.salvarEquipe(equipe), 'equipe');
+    // Parâmetros de custo: moram no servidor desde 08/12/2026 (tela nova); a demonstração, sem servidor, grava a cópia do aparelho.
+    localStorage.setItem(window.CicluzParametrosCustoApi.CHAVE, JSON.stringify({ em: S.agoraIso(), empresaId: null, parametros: { horasMes: 220, encargosPct: 80, precoKwh: 0.95, precoGasKg: 8 } }));
+    const equipe = {}; if (padeiro) equipe[padeiro.nome.toLocaleUpperCase('pt-BR')] = 1; if (ajudante) equipe[ajudante.nome.toLocaleUpperCase('pt-BR')] = 2;
+    localStorage.setItem(LOCAIS, JSON.stringify({ ...JSON.parse(localStorage.getItem(LOCAIS)), equipe }));
 
     /* 7) Pedidos: um agendado da Filial "para fazer" (para enviar ao vivo) e um extra da Franquia já na produção. */
     exigir(SV.salvarAgenda({ produtoIds: ['p-demo-pao', 'p-demo-bisnaga'], quantidades: { 'p-demo-pao': 240, 'p-demo-bisnaga': 30 }, inicio: hoje, hora: '23:59', regra: { tipo: 'diaria' }, termino: null,

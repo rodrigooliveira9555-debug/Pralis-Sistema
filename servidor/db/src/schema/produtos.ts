@@ -45,7 +45,13 @@ export const produtos = pgTable(
     situacaoFicha: text("situacao_ficha"),
     // Ponto de vínculo do responsável (P-72 resposta 9): setor e cargo do módulo Gestão de Pessoas, ainda a criar.
     setorResponsavelId: text("setor_responsavel_id"),
-    cargoResponsavelId: text("cargo_responsavel_id")
+    cargoResponsavelId: text("cargo_responsavel_id"),
+    // P-76 (seção 9, G2.01 a G2.03 e G2.08; Zé, 07/12/2026): o que o produto é. Pode ser mais de um. O tipo antigo (revenda/transformação)
+    // fica guardado: na prática ele era só comprado/fabricado. Transferível: só o campo, sem o módulo.
+    vendido: boolean("vendido").notNull().default(false),
+    insumo: boolean("insumo").notNull().default(false),
+    materialUso: boolean("material_uso").notNull().default(false),
+    transferivel: boolean("transferivel").notNull().default(false)
   },
   (t) => [
     primaryKey({ columns: [t.empresaId, t.id] }),

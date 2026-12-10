@@ -10,6 +10,7 @@ on:
       - "dist/entrar.js"
       - "dist/cicluz-sessao.js"
       - "dist/cicluz-sync.js"
+      - "dist/dp/react/**"
       - ".github/workflows/servidor.yml"
   push:
     branches: [main]
@@ -48,6 +49,7 @@ jobs:
           npm run check --workspace @cicluz/api
           npm run check --workspace @cicluz/tests
           npm run check --workspace @cicluz/telas
+          npm run check --workspace @cicluz/telas-site
       - name: Telas React (formato e regras)
         run: |
           npm run formato

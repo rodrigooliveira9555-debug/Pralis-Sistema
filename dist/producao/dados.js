@@ -180,11 +180,25 @@
   }
   const nomeCargo = (key, nome) => { if (!key && !nome) return ''; const c = cargo(key, nome); return c ? c.nome : (nome || 'Cargo não encontrado') + ' (fora do cadastro)'; };
 
-  /** Parâmetros dos custos (preenchidos em Saídas · Mercadorias → Cadastros Geral Produção → MER - Parâmetros de Custo). */
-  const parametros = () => producao.dados.parametros || {};
+  /**
+   * Parâmetros da produção. Os quatro números do custo (horas por mês, encargos, kWh e gás) moram no servidor desde 08/12/2026
+   * (MER - Parâmetros de Custo, tela nova; cópia no aparelho por producao/parametros-custo-api.js). A regra por vínculo e a equipe
+   * (MER - Locais de Produção) continuam no documento até a vez dessa tela. Sem cópia do servidor ainda, valem os do documento.
+   */
+  const locaisDoServidor = () => (window.CicluzLocaisProducaoApi ? window.CicluzLocaisProducaoApi.guardados() : null);
+  const parametros = () => {
+    const doc = producao.dados.parametros || {};
+    const custo = window.CicluzParametrosCustoApi ? window.CicluzParametrosCustoApi.guardados() : null;
+    // A regra por vínculo e a equipe moram no servidor desde 08/12/2026 (MER - Locais de Produção, tela nova).
+    const locais = locaisDoServidor();
+    return { ...doc, ...(custo || {}), ...(locais ? { regrasVinculo: locais.regras, equipe: locais.equipe } : {}) };
+  };
 
-  /** Locais de produção (cozinhas) e unidades (empresas de Configurações › Empresa, só leitura; vínculo pelo id). */
-  const locaisProducao = () => producao.dados.locaisProducao;
+  /**
+   * Locais de produção (cozinhas) e unidades (empresas de Configurações › Empresa, só leitura; vínculo pelo id). As cozinhas moram no
+   * servidor desde 08/12/2026 (cópia no aparelho por producao/locais-api.js); sem cópia do servidor ainda, valem as do documento.
+   */
+  const locaisProducao = () => { const s = locaisDoServidor(); return s ? s.locais : producao.dados.locaisProducao; };
   const localProducao = (id) => locaisProducao().find((l) => l.id === id);
   const nomeLocalProducao = (id) => { if (!id) return ''; const l = localProducao(id); return l ? l.nome : 'Local de produção não encontrado'; };
   const empresas = () => { try { return window.CicluzEmpresa ? window.CicluzEmpresa.todas() : []; } catch (e) { return []; } };
