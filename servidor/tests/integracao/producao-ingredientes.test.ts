@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5; tabelas da 0064). Dados 100% fictícios.
+// MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5; tabelas da 0065). Dados 100% fictícios.
 let app: FastifyInstance;
 let pool: typeof Conexao.pool;
 beforeAll(async () => {

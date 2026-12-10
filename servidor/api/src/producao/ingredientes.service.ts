@@ -32,7 +32,7 @@ import {
   type LinhaIngrediente
 } from "./ingredientes.repository.ts";
 
-// MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5, 10/12/2026; 0064). Quem vê e quem grava: os mesmos dos
+// MER - Ingredientes Ficha Técnica / Tabela TACO (migração para React, entrega 5, 10/12/2026; 0065). Quem vê e quem grava: os mesmos dos
 // parâmetros de custo e dos locais (vê quem vê produtos ou a produção; grava quem edita produtos). Toda rota confere sessão, permissão e
 // empresa (a da sessão). As regras são as da tela de antes (servidor/shared/src/producao/taco.ts › validarIngrediente).
 const TELA_NO_MENU = "#/saidas-mercadorias/cadastros-geral-producao/producao-ingredientes";

@@ -1,5 +1,5 @@
 {
-  "id": "c0270f24-392a-4d42-95bc-0bce4e200fb9",
+  "id": "c6cfd853-f209-4298-b35d-9fda563c2f66",
   "prevId": "ccaf2e12-d035-4989-b7e9-a8afb6559e5f",
   "version": "7",
   "dialect": "postgresql",
@@ -9322,220 +9322,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.producao_ingrediente_produtos": {
-      "name": "producao_ingrediente_produtos",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ingrediente_id": {
-          "name": "ingrediente_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "produto_id": {
-          "name": "produto_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ordem": {
-          "name": "ordem",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_ingrediente_produtos_ingrediente_fk": {
-          "name": "producao_ingrediente_produtos_ingrediente_fk",
-          "tableFrom": "producao_ingrediente_produtos",
-          "tableTo": "producao_ingredientes",
-          "columnsFrom": [
-            "empresa_id",
-            "ingrediente_id"
-          ],
-          "columnsTo": [
-            "empresa_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "producao_ingrediente_produtos_produto_fk": {
-          "name": "producao_ingrediente_produtos_produto_fk",
-          "tableFrom": "producao_ingrediente_produtos",
-          "tableTo": "produtos",
-          "columnsFrom": [
-            "empresa_id",
-            "produto_id"
-          ],
-          "columnsTo": [
-            "empresa_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "producao_ingrediente_produtos_pk": {
-          "name": "producao_ingrediente_produtos_pk",
-          "columns": [
-            "empresa_id",
-            "ingrediente_id",
-            "produto_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "producao_ingrediente_produtos_produto_uq": {
-          "name": "producao_ingrediente_produtos_produto_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "produto_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "producao_ingrediente_produtos_ordem_check": {
-          "name": "producao_ingrediente_produtos_ordem_check",
-          "value": "\"producao_ingrediente_produtos\".\"ordem\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.producao_ingredientes": {
-      "name": "producao_ingredientes",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome": {
-          "name": "nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome_chave": {
-          "name": "nome_chave",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "taco_codigo": {
-          "name": "taco_codigo",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "produto_principal_id": {
-          "name": "produto_principal_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ativo": {
-          "name": "ativo",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "versao": {
-          "name": "versao",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_ingredientes_empresa_fk": {
-          "name": "producao_ingredientes_empresa_fk",
-          "tableFrom": "producao_ingredientes",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "producao_ingredientes_pk": {
-          "name": "producao_ingredientes_pk",
-          "columns": [
-            "empresa_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "producao_ingredientes_nome_uq": {
-          "name": "producao_ingredientes_nome_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "nome_chave"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "producao_ingredientes_nome_check": {
-          "name": "producao_ingredientes_nome_check",
-          "value": "length(trim(\"producao_ingredientes\".\"nome\")) between 1 and 80"
-        },
-        "producao_ingredientes_taco_check": {
-          "name": "producao_ingredientes_taco_check",
-          "value": "\"producao_ingredientes\".\"taco_codigo\" is null or \"producao_ingredientes\".\"taco_codigo\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.producao_locais": {
       "name": "producao_locais",
       "schema": "",
@@ -9837,75 +9623,6 @@
         "producao_regras_vinculo_tratamento_check": {
           "name": "producao_regras_vinculo_tratamento_check",
           "value": "\"producao_regras_vinculo\".\"tratamento\" is null or \"producao_regras_vinculo\".\"tratamento\" in ('transferencia', 'compra_venda')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.producao_taco_importada": {
-      "name": "producao_taco_importada",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "nome": {
-          "name": "nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "colunas": {
-          "name": "colunas",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linhas": {
-          "name": "linhas",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "importada_por": {
-          "name": "importada_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "importada_em": {
-          "name": "importada_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "producao_taco_importada_empresa_fk": {
-          "name": "producao_taco_importada_empresa_fk",
-          "tableFrom": "producao_taco_importada",
-          "tableTo": "empresas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "producao_taco_importada_formato_check": {
-          "name": "producao_taco_importada_formato_check",
-          "value": "jsonb_typeof(\"producao_taco_importada\".\"colunas\") = 'array' and jsonb_typeof(\"producao_taco_importada\".\"linhas\") = 'array' and jsonb_array_length(\"producao_taco_importada\".\"linhas\") > 0"
         }
       },
       "isRLSEnabled": false
@@ -16099,6 +15816,355 @@
         "uniforme_pecas_venda_check": {
           "name": "uniforme_pecas_venda_check",
           "value": "\"uniforme_pecas\".\"venda_centavos\" IS NULL OR \"uniforme_pecas\".\"venda_centavos\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_avaliacoes_setor": {
+      "name": "dp_avaliacoes_setor",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "local_id": {
+          "name": "local_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avaliado_por": {
+          "name": "avaliado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avaliado_em": {
+          "name": "avaliado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "dp_avaliacoes_setor_local_idx": {
+          "name": "dp_avaliacoes_setor_local_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "local_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "avaliado_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dp_avaliacoes_setor_empresa_id_empresas_id_fk": {
+          "name": "dp_avaliacoes_setor_empresa_id_empresas_id_fk",
+          "tableFrom": "dp_avaliacoes_setor",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_avaliacoes_setor_avaliado_por_user_id_fk": {
+          "name": "dp_avaliacoes_setor_avaliado_por_user_id_fk",
+          "tableFrom": "dp_avaliacoes_setor",
+          "tableTo": "user",
+          "columnsFrom": [
+            "avaliado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dp_avaliacoes_setor_pk": {
+          "name": "dp_avaliacoes_setor_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dp_avaliacoes_setor_observacao_check": {
+          "name": "dp_avaliacoes_setor_observacao_check",
+          "value": "char_length(\"dp_avaliacoes_setor\".\"observacao\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_avaliacoes_setor_itens": {
+      "name": "dp_avaliacoes_setor_itens",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "avaliacao_id": {
+          "name": "avaliacao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bem_id": {
+          "name": "bem_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detalhe": {
+          "name": "detalhe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "sugestao": {
+          "name": "sugestao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "situacao": {
+          "name": "situacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prazo": {
+          "name": "prazo",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "manutencao_id": {
+          "name": "manutencao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "solicitacao_ref": {
+          "name": "solicitacao_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decidido_por": {
+          "name": "decidido_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decidido_em": {
+          "name": "decidido_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_descarte": {
+          "name": "motivo_descarte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "dp_avaliacoes_setor_itens_avaliacao_idx": {
+          "name": "dp_avaliacoes_setor_itens_avaliacao_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "avaliacao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dp_avaliacoes_setor_itens_pendentes_idx": {
+          "name": "dp_avaliacoes_setor_itens_pendentes_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "situacao",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"dp_avaliacoes_setor_itens\".\"situacao\" = 'pendente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dp_avaliacoes_setor_itens_decidido_por_user_id_fk": {
+          "name": "dp_avaliacoes_setor_itens_decidido_por_user_id_fk",
+          "tableFrom": "dp_avaliacoes_setor_itens",
+          "tableTo": "user",
+          "columnsFrom": [
+            "decidido_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_avaliacoes_setor_itens_avaliacao_fk": {
+          "name": "dp_avaliacoes_setor_itens_avaliacao_fk",
+          "tableFrom": "dp_avaliacoes_setor_itens",
+          "tableTo": "dp_avaliacoes_setor",
+          "columnsFrom": [
+            "empresa_id",
+            "avaliacao_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dp_avaliacoes_setor_itens_pk": {
+          "name": "dp_avaliacoes_setor_itens_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dp_avaliacoes_setor_itens_tipo_check": {
+          "name": "dp_avaliacoes_setor_itens_tipo_check",
+          "value": "(\"dp_avaliacoes_setor_itens\".\"tipo\" = 'bem' AND \"dp_avaliacoes_setor_itens\".\"produto_id\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"quantidade\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"estado\" IN ('funciona', 'parcial', 'nao_funciona', 'faltando') AND (\"dp_avaliacoes_setor_itens\".\"bem_id\" IS NOT NULL OR \"dp_avaliacoes_setor_itens\".\"estado\" = 'faltando')) OR (\"dp_avaliacoes_setor_itens\".\"tipo\" = 'insumo' AND \"dp_avaliacoes_setor_itens\".\"bem_id\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"estado\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"motivo\" IS NULL AND \"dp_avaliacoes_setor_itens\".\"quantidade\" > 0)"
+        },
+        "dp_avaliacoes_setor_itens_motivo_check": {
+          "name": "dp_avaliacoes_setor_itens_motivo_check",
+          "value": "\"dp_avaliacoes_setor_itens\".\"motivo\" IS NULL OR \"dp_avaliacoes_setor_itens\".\"motivo\" IN ('falta_peca', 'defeito_desgaste', 'limpeza_manutencao', 'uso_inadequado')"
+        },
+        "dp_avaliacoes_setor_itens_situacao_check": {
+          "name": "dp_avaliacoes_setor_itens_situacao_check",
+          "value": "\"dp_avaliacoes_setor_itens\".\"situacao\" IN ('ok', 'pendente', 'confirmada', 'descartada') AND ((\"dp_avaliacoes_setor_itens\".\"situacao\" = 'ok') = (\"dp_avaliacoes_setor_itens\".\"tipo\" = 'bem' AND \"dp_avaliacoes_setor_itens\".\"estado\" = 'funciona')) AND ((\"dp_avaliacoes_setor_itens\".\"decidido_em\" IS NULL) = (\"dp_avaliacoes_setor_itens\".\"situacao\" IN ('ok', 'pendente'))) AND ((\"dp_avaliacoes_setor_itens\".\"decidido_por\" IS NULL) = (\"dp_avaliacoes_setor_itens\".\"decidido_em\" IS NULL))"
+        },
+        "dp_avaliacoes_setor_itens_textos_check": {
+          "name": "dp_avaliacoes_setor_itens_textos_check",
+          "value": "char_length(btrim(\"dp_avaliacoes_setor_itens\".\"nome\")) BETWEEN 1 AND 200 AND char_length(\"dp_avaliacoes_setor_itens\".\"detalhe\") <= 500 AND char_length(\"dp_avaliacoes_setor_itens\".\"sugestao\") <= 500 AND char_length(\"dp_avaliacoes_setor_itens\".\"motivo_descarte\") <= 500"
         }
       },
       "isRLSEnabled": false

@@ -128,6 +128,7 @@ export async function excluirGrupo(perfil: PerfilSessao, id: string, versao: num
     conferirVersaoGrupo(perfil, g, versao);
     // A lista do sistema recebe as tarefas que as telas criam sozinhas: excluir faria essas tarefas sumirem (30/11/2026).
     if (id === gr.LISTA_TAREFAS_TELAS) throw conflito('A lista "Tarefas das telas" é do sistema: é nela que as telas criam as tarefas. Ela não se exclui.', "AGENDA_LISTA_DO_SISTEMA");
+    if (id === gr.LISTA_ROTINA_SETOR) throw conflito('A lista "Rotina do setor" é do sistema: é nela que a ficha do cargo põe a rotina de cada setor. Ela não se exclui.', "AGENDA_LISTA_DO_SISTEMA");
     if ((await gr.compromissosNoGrupo(tx, empresaId, id)) > 0) {
       throw conflito("Mova ou exclua os compromissos desta lista antes de excluí-la.", "AGENDA_GRUPO_COM_COMPROMISSOS");
     }

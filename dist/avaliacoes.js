@@ -1,7 +1,9 @@
 /* Avaliações — esboço funcional (Gestão de Pessoas).
-   Área → Setor → Produtos / Ingredientes / Patrimônio → Cargo → Colaborador → Avaliações, reaproveitando os cadastros existentes:
-   Área/Setor (CicluzOrg), Ficha de Cargos (cargo ↔ setores), Colaboradores (CicluzPeople), Compras (produtos, curva A) e
-   Patrimônio (bens). Só os vínculos novos (produtos/ingredientes e bens do setor) e as avaliações ficam em `cicluz-avaliacoes-v1`.
+   Área → Setor → Cargo → Colaborador → Avaliações, reaproveitando os cadastros existentes: Área/Setor (CicluzOrg), Ficha de Cargos
+   (cargo ↔ setores), Colaboradores (CicluzPeople) e Compras (produtos, curva A). As avaliações ficam em `cicluz-avaliacoes-v1`.
+   DP bloco 14c (10/12/2026, decisão D3 do Marco): saiu "Vínculos do setor" (bens e produtos ligados ao setor só neste aparelho). O
+   patrimônio do setor agora vem do Patrimônio no servidor, na tela "Avaliação do setor" (servidor/telas-site/src/telas/avaliacao-setor),
+   e a Avaliação em Equipe › Produto escolhe entre os produtos ativos do cadastro.
    O avaliador marca o que está conforme, não conforme ou não se aplica; o aproveitamento = conformes ÷ (conformes + não conformes).
    Nada aqui calcula premiação, ponto ou venda: premiações e metas aguardam regras aprovadas. */
 (()=>{
@@ -32,8 +34,9 @@ const occRecords=()=>window.CicluzOccurrences?.list()||[];
 const INDICATORS=['Aumento de vendas gerais','Aumento de vendas por setor','Aumento do ticket médio'];
 
 /* ---------- Dados próprios ---------- */
-let data={version:1,products:{},benches:{},evaluations:[]},loadError=false;
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!Array.isArray(s.evaluations))throw Error('format');data=s}if(!data.products)data.products={};if(!data.benches)data.benches={};loadError=false}catch{loadError=true}}
+/* products/benches: os vínculos antigos do aparelho continuam no documento (não se apaga dado), mas nada os lê mais. */
+let data={version:1,evaluations:[]},loadError=false;
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!Array.isArray(s.evaluations))throw Error('format');data=s}loadError=false}catch{loadError=true}}
 function transact(change){const before=structuredClone(data);try{if(loadError)throw Error('read');change(data);localStorage.setItem(KEY,JSON.stringify(data));return true}catch{data=before;return false}}
 load();
 const nowIso=()=>new Date().toISOString();
@@ -49,14 +52,11 @@ const environments=()=>(ORG()?.flat()||[]).filter(n=>n.level>=2&&!n.inactive);
 function jobsOf(sectorId){const JC=window.CicluzJobCards,ds=descendants(sectorId);let jobs=[];try{const d=JSON.parse(localStorage.getItem('cicluz-job-profiles-v1')||'null');for(const r of d?.roles||[]){const c=d.cards?.[r.sourceId];if(c&&(c.unitIds||[]).some(u=>ds.has(u)))jobs.push(c.jobName||r.jobName)}}catch{}void JC;return [...new Set(jobs.filter(Boolean))]}
 function peopleOf(sectorId){P.load();const ds=descendants(sectorId),jobs=new Set(jobsOf(sectorId).map(fold));
  return P.selectable().filter(x=>x.active).filter(x=>{const full=P.byId(x.id);return (full?.orgUnitIds||[]).some(u=>ds.has(u))||(x.jobName&&jobs.has(fold(x.jobName)))}).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))}
-const COMPRAS=()=>window.CicluzComprasDados,PATRIM=()=>window.CicluzProducaoDados;
+const COMPRAS=()=>window.CicluzComprasDados;
 const allProducts=()=>{try{return (COMPRAS()?.dados.produtos||[]).filter(p=>p.status!=='inativo').map(p=>({id:p.id,name:p.descricao}))}catch{return []}};
 const productName=id=>{try{return COMPRAS()?.produto(id)?.descricao||'Produto não encontrado'}catch{return 'Produto não encontrado'}};
 const curvaA=()=>{try{return COMPRAS()?.bolinhas().vende||new Set()}catch{return new Set()}};
 const isCurvaA=id=>{const s=curvaA();return !!(s&&s.has&&s.has(id))};
-function benchesAll(){try{return (PATRIM()?.patrimonio.dados.bens||[]).filter(b=>b.ativo!==false)}catch{return []}}
-const BENCH_CATS={utensilio:'Utensílio',maquina:'Máquina',equipamento:'Equipamento',mobiliario:'Mobiliário'};
-function benchesOf(sectorId){const ds=descendants(sectorId),ex=new Set(data.benches[sectorId]||[]);return benchesAll().filter(b=>ex.has(b.id)||(b.local&&ds.has(b.local)))}
 
 /* ---------- Cálculo ---------- */
 function score(answers){const ok=answers.filter(a=>a.state==='ok').length,bad=answers.filter(a=>a.state==='bad').length,na=answers.filter(a=>a.state==='na').length,pending=answers.filter(a=>!a.state).length,applicable=ok+bad;
@@ -86,7 +86,7 @@ function homeScreen(){
  const card=el('button','avaliacoes-head');card.type='button';card.style.setProperty('--card-color',ACCENT);card.setAttribute('aria-expanded','true');
  const badge=el('span','avaliacoes-head-icon');badge.innerHTML=svg(CLIPBOARD);const ttl=el('span','avaliacoes-head-title');ttl.append(el('b',null,'Avaliações'),el('small',null,'Individual, em equipe e geral'));card.append(badge,ttl);
  const sub=el('div','docs-subcards');sub.setAttribute('role','group');sub.setAttribute('aria-label','Avaliações');sub.style.setProperty('--card-color',ACCENT);
- const items=[['individual','Avaliação Individual',()=>go(individualPick)],['equipe','Avaliação em Equipe',()=>go(teamPick)],['geral','Avaliação Geral',()=>go(generalScreen)],['vinculos','Vínculos do setor',()=>go(linksScreen)],['salvas','Avaliações salvas',()=>go(savedScreen)]];
+ const items=[['individual','Avaliação Individual',()=>go(individualPick)],['equipe','Avaliação em Equipe',()=>go(teamPick)],['geral','Avaliação Geral',()=>go(generalScreen)],['setor','Avaliação do setor',()=>window.showAvaliacaoSetor?.()],['salvas','Avaliações salvas',()=>go(savedScreen)]];
  items.forEach(([k,name,fn],n)=>{const b=button('',fn,'docs-sub-card');b.dataset.mode=k;b.append(el('span','docs-nav-index',String(n+1)),el('span','docs-sub-name',name),el('span','card-arrow','›'));sub.append(b)});
  card.onclick=()=>{const open=card.getAttribute('aria-expanded')==='true';card.setAttribute('aria-expanded',String(!open));sub.hidden=open};
  body.append(card,sub)}
@@ -107,9 +107,9 @@ function teamPick(){body.append(el('h3','uniforms-heading','Avaliação em Equip
  body.append(grid,navBar(back()))}
 function teamProduct(){const f=el('div','form-fields uniforms-form'),sSel=select(sectors().map(s=>[s.id,s.areaName+' › '+s.name]),'Selecione o setor'),prSel=select([],'Selecione o produto'),info=el('p','uniforms-wide profiles-note'),{error}=msgs();
  const fill=()=>{prSel.replaceChildren(new Option('Selecione o produto',''));if(!sSel.value){info.textContent='Escolha o setor.';return}
-  const linked=data.products[sSel.value]||[];const rows=linked.map(l=>({...l,name:productName(l.produtoId),a:isCurvaA(l.produtoId)})).sort((a,b)=>(b.a-a.a)||a.name.localeCompare(b.name,'pt-BR'));
-  for(const r of rows)prSel.add(new Option((r.a?'★ Curva A · ':'')+r.name+(r.kind==='ingrediente'?' (ingrediente)':''),r.produtoId));
-  info.textContent=rows.length?rows.length+' produto(s)/ingrediente(s) vinculado(s) ao setor'+(rows.some(r=>r.a)?'; os de Curva A vêm primeiro (★).':'. Curva A ainda não disponível para estes itens.'):'Nenhum produto vinculado a este setor. Vincule em "Vínculos do setor".'};
+  const rows=allProducts().map(p=>({produtoId:p.id,name:p.name,a:isCurvaA(p.id)})).sort((a,b)=>(b.a-a.a)||a.name.localeCompare(b.name,'pt-BR'));
+  for(const r of rows)prSel.add(new Option((r.a?'★ Curva A · ':'')+r.name,r.produtoId));
+  info.textContent=rows.length?rows.length+' produto(s) ativo(s) no cadastro'+(rows.some(r=>r.a)?'; os de Curva A vêm primeiro (★).':'. Curva A ainda não disponível para estes itens.'):'Cadastro de produtos indisponível.'};
  sSel.addEventListener('change',fill);fill();
  const go2=button('Continuar',()=>{error.textContent='';if(!sSel.value||!prSel.value){error.textContent='Selecione o setor e o produto.';return}go(criteriaScreen,{mode:'equipe',category:'produto',sectorId:sSel.value,productId:prSel.value,groups:['produto']})},'btn');
  f.append(el('h3','uniforms-wide uniforms-heading','Produto — Bonito, Fresco e Saboroso'),lbl('Setor *',sSel),lbl('Produto *',prSel),info,error);body.append(f,navBar(back(),go2))}
@@ -186,22 +186,7 @@ function detailScreen(id){load();const e=data.evaluations.find(x=>x.id===id);if(
  if(e.mode==='geral'){body.append(el('p',null,'Empresa: '+(e.company||'—')+' · Período: '+dateBR(e.from)+' a '+dateBR(e.to)),el('p',null,'Referência: '+money(e.refCents)+' · Realizado: '+money(e.realCents)),el('p','avaliacoes-good','Variação: '+String(e.diffPct).replace('.',',')+'%'))}else feedback(e,body);
  body.append(navBar(back()))}
 
-/* --- Vínculos do setor --- */
-function linksScreen(){load();body.append(el('h3','uniforms-heading','Vínculos do setor'),el('p','profiles-note','Área → Setor → Produtos/Ingredientes/Patrimônio → Cargo → Colaborador. Cargos e colaboradores vêm da Ficha de Cargos e do Cadastro; produtos, ingredientes e bens são vinculados aqui, sem copiar os cadastros.'));
- const sSel=select(sectors().map(s=>[s.id,s.areaName+' › '+s.name]),'Selecione o setor'),holder=el('div');body.append(lbl('Setor',sSel),holder);
- const draw=()=>{holder.replaceChildren();const sid=sSel.value;if(!sid)return;const node=orgNode(sid);
-  const jobs=jobsOf(sid),ppl=peopleOf(sid);
-  holder.append(el('h4',null,'Cargos e colaboradores'),el('p','profiles-note',jobs.length?'Cargos ligados ao setor na Ficha de Cargos: '+jobs.join(', ')+'.':'Nenhum cargo ligado a este setor na Ficha de Cargos.'),el('p','profiles-note',ppl.length?'Colaboradores: '+ppl.map(p=>p.name+' ('+(p.jobName||'sem cargo')+')').join(', ')+'.':'Nenhum colaborador vinculado a este setor.'));
-  /* produtos e ingredientes */
-  holder.append(el('h4',null,'Produtos e ingredientes'));const prods=allProducts(),pSel=select(prods.map(p=>[p.id,p.name]),prods.length?'Selecione o produto ou ingrediente':'Cadastro de produtos indisponível'),kSel=select([['produto','Produto'],['ingrediente','Ingrediente']],'Tipo');kSel.value='produto';const add=button('Vincular ao setor',()=>{if(!pSel.value)return;load();transact(d=>{const l=d.products[sid]=d.products[sid]||[];if(!l.some(x=>x.produtoId===pSel.value))l.push({id:newId(),produtoId:pSel.value,kind:kSel.value||'produto',at:nowIso()})});draw()},'btn');
-  const f=el('div','form-fields uniforms-form');f.append(lbl('Produto / ingrediente',pSel),lbl('Tipo',kSel));holder.append(f,navBar(add));
-  const linked=data.products[sid]||[];if(linked.length){const {w,tb}=table(['Item','Tipo','Curva A','']);for(const l of linked){const tr=el('tr'),a=el('td','uniforms-row-actions');a.append(iconButton('Desvincular '+productName(l.produtoId),ICON.trash,()=>confirmDialog('Desvincular do setor?',productName(l.produtoId)+' deixa de aparecer nas avaliações de '+node.name+'. O cadastro do produto não é alterado.','Desvincular',()=>{transact(d=>{d.products[sid]=(d.products[sid]||[]).filter(x=>x.id!==l.id)});draw();return null},()=>{})));tr.append(el('td',null,productName(l.produtoId)),el('td',null,l.kind==='ingrediente'?'Ingrediente':'Produto'),el('td',null,isCurvaA(l.produtoId)?'Sim':'Não disponível / não'),a);tb.append(tr)}holder.append(w)}else holder.append(el('p','profiles-note','Nenhum produto ou ingrediente vinculado.'));
-  /* patrimônio */
-  holder.append(el('h4',null,'Patrimônio'));const bens=benchesAll(),bSel=select(bens.map(b=>[b.id,b.nome+' · '+(BENCH_CATS[b.categoria]||b.categoria)]),bens.length?'Selecione o bem':'Nenhum bem cadastrado em Patrimônio'),addB=button('Vincular bem ao setor',()=>{if(!bSel.value)return;load();transact(d=>{const l=d.benches[sid]=d.benches[sid]||[];if(!l.includes(bSel.value))l.push(bSel.value)});draw()},'btn'),fb=el('div','form-fields uniforms-form');fb.append(lbl('Bem',bSel));holder.append(fb,navBar(addB));
-  const mine=benchesOf(sid);if(mine.length){const {w,tb}=table(['Bem','Categoria','Origem']);for(const b of mine){const tr=el('tr');tr.append(el('td',null,b.nome),el('td',null,BENCH_CATS[b.categoria]||b.categoria),el('td',null,(data.benches[sid]||[]).includes(b.id)?'Vinculado aqui':'Local do próprio bem'));tb.append(tr)}holder.append(w)}else holder.append(el('p','profiles-note','Nenhum bem ligado a este setor.'))};
- sSel.onchange=draw;body.append(navBar(back()))}
-
-function show(key){document.querySelectorAll('.view').forEach(v=>v.classList.remove('show'));view.classList.add('show');const c=document.getElementById('crumb');if(c)c.textContent='Gestão de Pessoas · '+TITLE;const t=document.getElementById('title');if(t)t.textContent=TITLE;P.load();load();stack.length=0;go(homeScreen);const direct={individual:individualPick,equipe:teamPick,geral:generalScreen,vinculos:linksScreen,salvas:savedScreen}[key];if(direct)go(direct)}
+function show(key){document.querySelectorAll('.view').forEach(v=>v.classList.remove('show'));view.classList.add('show');const c=document.getElementById('crumb');if(c)c.textContent='Gestão de Pessoas · '+TITLE;const t=document.getElementById('title');if(t)t.textContent=TITLE;P.load();load();stack.length=0;go(homeScreen);const direct={individual:individualPick,equipe:teamPick,geral:generalScreen,salvas:savedScreen}[key];if(direct)go(direct)}
 /* Entrevistas: a aba de Entrevista saiu do fluxo de admissão em 04/11/2026 (Cadastro Simples começa o fluxo). O ícone só reserva o lugar. */
 {const v=el('section','view');v.id='entrevistas-view';v.style.setProperty('--menu-accent',ACCENT);const pn=el('div','panel form-demo uniforms-panel');pn.style.setProperty('--panel-color',ACCENT);pn.style.setProperty('--panel-text','var(--section-text,#9c1c1c)');
  const hd=el('div','head'),hh=el('div');hh.append(el('h2',null,'Entrevistas'),el('p',null,'Gestão de Pessoas · Entrevistas'));hd.append(hh);const bd=el('div','content uniforms-content');
