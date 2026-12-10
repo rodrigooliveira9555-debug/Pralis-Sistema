@@ -1,7 +1,6 @@
 import { Conplus as C } from "@cicluz/shared";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
-import { Tela } from "../../moldura/Tela";
 import { AbaAdmissao } from "./AbaAdmissao";
 import { AbaCodigos } from "./AbaCodigos";
 import { AbaColaboradores } from "./AbaColaboradores";
@@ -13,6 +12,7 @@ import { ProvedorConplus } from "./contexto";
 // DES - API Dados Contábeis TNP / Contabilidade Conplus. Lugar: Saídas · Despesas › API (Marco, 27/11/2026; especificação do
 // Rodrigo: "cada bloco tem Cadastros, Lançamentos e APIs"). Troca com o DP da ConPlus por arquivo, sem a API paga: o S2 gera
 // o .txt que a ConPlus importa no Questor e lê o que volta. Códigos, contratos e eventos ficam no servidor (migration 0034).
+// Abre dentro da moldura do S2 (src/embutida/conplus.tsx e dist/conplus/tela.js): aqui fica só o conteúdo.
 
 const ABAS = [
   ["admissao", "Admissão"],
@@ -29,7 +29,7 @@ type Estado =
   | { situacao: "pronta"; codigos: C.CodigosResposta }
   | { situacao: "erro"; mensagem: string; semAcesso: boolean };
 
-export function Conplus() {
+export function AreaConplus() {
   const [estado, setEstado] = useState<Estado>({ situacao: "carregando" });
 
   const carregar = useCallback(async () => {
@@ -48,11 +48,7 @@ export function Conplus() {
   }, [carregar]);
 
   return (
-    <Tela
-      origem="despesas"
-      titulo="DES - API Dados Contábeis TNP / Contabilidade Conplus"
-      subtitulo="Troca com o DP da ConPlus por arquivo"
-    >
+    <div className="conplus-conteudo">
       {estado.situacao === "carregando" ? (
         <p className="texto-suave" role="status">
           Carregando…
@@ -75,7 +71,7 @@ export function Conplus() {
           <Area />
         </ProvedorConplus>
       )}
-    </Tela>
+    </div>
   );
 }
 

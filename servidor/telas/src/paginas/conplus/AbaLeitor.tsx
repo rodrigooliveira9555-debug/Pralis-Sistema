@@ -1,5 +1,5 @@
 import { Conplus } from "@cicluz/shared";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Conferencia } from "./Conferencia";
 import { useConplus } from "./contexto";
 import { agenciaCom, conferirCom, lerArquivo } from "./dados";
@@ -43,8 +43,10 @@ export function AbaLeitor({ aoLevarParaAdmissao }: { aoLevarParaAdmissao: (linha
     }
   }
 
+  const raiz = useRef<HTMLDivElement>(null);
   function abrirLinha(numero: number, coluna: number) {
-    const det = document.getElementById(`conplus-lida-${numero}`) as HTMLDetailsElement | null;
+    // Procura dentro da própria aba: a área mora numa sombra (Shadow DOM) dentro da moldura do S2.
+    const det = raiz.current?.querySelector<HTMLDetailsElement>(`#conplus-lida-${numero}`);
     if (!det) return;
     det.open = true;
     const alvo = det.querySelector<HTMLElement>(`tr[data-coluna="${coluna}"]`) ?? det;
@@ -59,7 +61,7 @@ export function AbaLeitor({ aoLevarParaAdmissao }: { aoLevarParaAdmissao: (linha
   const ehAdmissao = r?.grupo === "Admissao" && r.linhas.filter((l) => l.registro === "A").length === 1;
 
   return (
-    <div className="bloco">
+    <div className="bloco" ref={raiz}>
       <p className="texto-suave">
         Confira o modelo da ConPlus e qualquer arquivo antes de mandar. Nada sai deste navegador.
       </p>
@@ -139,6 +141,7 @@ export function AbaLeitor({ aoLevarParaAdmissao }: { aoLevarParaAdmissao: (linha
             conferencia={r}
             igualAoModelo={ehAdmissao && Conplus.igualAoModelo(r.linhas.map((l) => l.bruta))}
             aoEscolher={(a) => abrirLinha(a.linha, a.coluna)}
+            abertaDeInicio
           />
           {ehAdmissao ? (
             <div className="botoes">

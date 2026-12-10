@@ -13,6 +13,8 @@ type Props = {
   opcoesTabela?: readonly (readonly [string, string])[] | undefined;
   problema?: string | undefined;
   aoMudar: (n: number, valor: string) => void;
+  /** A pessoa saiu do campo: a partir daí o problema dele aparece. */
+  aoSair?: ((n: number) => void) | undefined;
 };
 
 export const CampoColuna = memo(function CampoColuna({
@@ -22,6 +24,7 @@ export const CampoColuna = memo(function CampoColuna({
   opcoesTabela,
   problema,
   aoMudar,
+  aoSair,
 }: Props) {
   const id = useId();
   const desc = id + "-desc";
@@ -37,6 +40,7 @@ export const CampoColuna = memo(function CampoColuna({
     id,
     "aria-describedby": desc,
     ...(problema ? { "aria-invalid": true as const } : {}),
+    onBlur: () => aoSair?.(c.n),
   };
   const mudar = (v: string) => aoMudar(c.n, v);
 

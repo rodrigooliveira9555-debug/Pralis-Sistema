@@ -4,7 +4,7 @@ import { Conplus, ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as servico from "./conplus.service.ts";
 
-// Área ConPlus (Saídas › API › ConPlus, tela /novo/conplus): códigos, contratos e eventos do mês no servidor.
+// Área ConPlus (Saídas › API › ConPlus, na moldura do S2): códigos, contratos e eventos do mês no servidor.
 const filtroEventos = z.object({
   cnpj: z.string().regex(/^\d{14}$/, "CNPJ com 14 números"),
   periodo: z.coerce.number().int().positive()
