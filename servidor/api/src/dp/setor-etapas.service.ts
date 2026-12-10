@@ -10,9 +10,10 @@ import * as repo from "./setor-etapas.repository.ts";
 // e dos lugares abaixo dele; nada é gravado em ficha.
 
 // Quem edita pessoas também vê (como em Colaboradores e Uniformes): as permissões são chaves independentes.
-const podeVer = (perfil: PerfilSessao) =>
+// As mesmas regras valem para a rotina do setor (rotina-setor.service.ts), que nasce da ficha do cargo.
+export const podeVer = (perfil: PerfilSessao) =>
   perfil.papel === "administrador" || tem(perfil, "pessoas_visualizar") || tem(perfil, "pessoas_editar");
-const podeEditar = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
+export const podeEditar = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
 
 function exigirVer(perfil: PerfilSessao) {
   if (!podeVer(perfil)) throw proibido("Você não tem acesso às etapas do setor.", "DP_SETOR_ETAPAS_SEM_ACESSO");
