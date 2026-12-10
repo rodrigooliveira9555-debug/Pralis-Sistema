@@ -5,7 +5,7 @@ import { pedir } from "../../api/dp.ts";
 import { pecasDoSite, site } from "../../site/globais.ts";
 import { MapaTela, type EstadoMapa } from "./MapaTela.tsx";
 
-// Monta o DES - Mapa da Loja (DP bloco 11, PROVISÓRIO: presença simulada até o ponto do bloco 10) e publica window.showMapaLoja,
+// Monta o DES - Mapa da Loja (DP bloco 11, PROVISÓRIO: presença do ponto do relógio no dia ou, sem ele, simulada) e publica window.showMapaLoja,
 // chamado pelo cartão em DES › Relatórios, ao lado do Quadro de Lotação. Mesma moldura (CicluzComprasUI.criarTela, criada na
 // primeira abertura); cada abertura relê do servidor e refaz o corpo (key).
 

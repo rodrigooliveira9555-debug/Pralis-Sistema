@@ -72,7 +72,7 @@ export function Diaria({ ctl, d }: { ctl: ControlePonto; d: PontoDiaResposta }) 
                   p={p}
                   titulo={p.nome}
                   detalhe={[p.posto ?? "Sem posto", p.horario].filter(Boolean).join(" · ")}
-                  coberto={d.coberto}
+                  coberto={p.dia.situacao !== "aguardando"}
                   ajustar={
                     podeAjustar ? () => ctl.mudar({ janela: { tipo: "ajuste", pessoa: p, data: d.data } }) : undefined
                   }
