@@ -1033,6 +1033,32 @@ Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confund
   gerada pela cobertura (bloco 12).
 - Código: `servidor/shared/src/dp/mapa-loja.ts`, `servidor/api/src/dp/mapa-loja.*.ts`, `servidor/telas-site/src/telas/mapa/`. Testes:
   `servidor/tests/unidade/dp-mapa-loja.test.ts`, `servidor/tests/integracao/dp-mapa-loja.test.ts` (CI) e `tests/mapa-loja-telas.mjs`.
+## Avaliação do setor: patrimônio em 4 estados e insumo faltando (10/12/2026, DP bloco 14c, itens 14.6 e 14.7)
+Pedido do bloco 14 (conversa de 03/12, L420–441; Fase 9, L1123–1131): quem está no setor avalia cada bem em **funciona totalmente /
+funciona parcialmente / não funciona / está faltando**; o que não funciona abre manutenção com prazo, dentro do Patrimônio; insumo faltando
+vira pedido a Compras. Decisões D1–D5 em `11_DECISOES_PENDENTES.md` (P-78). SQL aprovado pelo Marco em 10/12. Migration **0064**
+(`dp_avaliacoes_setor`, `dp_avaliacoes_setor_itens`); rollback em `servidor/db/rollback/0064_dp_avaliacao_setor.sql`.
+- **Avaliar:** escolhe o setor (lugar de nível 2 em diante); vêm os bens do Patrimônio ativos ou em manutenção do setor e dos lugares de
+  baixo. Parcial ou parado pede o **motivo** (falta peça, defeito ou desgaste, limpeza/manutenção, uso inadequado), com detalhe e sugestão
+  opcionais. "Está faltando" sem cadastro: nome livre. Insumo: produto ativo, liberado para compra e comprado (não fabricado), com a
+  quantidade na unidade do estoque. O servidor confere bem, setor e produto e grava o nome do cadastro. Quem **vê** pessoas avalia.
+- **Pendências** (quem **edita** pessoas, ou admin): bem parcial/parado → **confirmar** com o prazo acrescenta em
+  `patrimonio_bens.dados.manutencoes` uma corretiva **agendada** na data do prazo (descrição com estado, motivo, detalhe e sugestão; "peças" =
+  detalhe quando falta peça; formato `PatrimonioDominio.Manutencao`), `versao` + 1. Bem baixado depois da avaliação não recebe (404). A
+  situação do bem **não muda** sozinha; o selo da lista do Patrimônio (`servidor/telas/src/paginas/Patrimonios.tsx`, `avisoManutencao`)
+  passou a avisar também as manutenções **agendadas** do histórico (próxima ou vencida). Faltando → aquisição com prazo. Insumo → abre o pedido
+  urgente de Compras preenchido; ao enviar, a pendência confirma com a rodada (`solicitacao_ref`). **Descartar** pede o motivo. Decidir duas
+  vezes = 409. O selo segue a manutenção no Patrimônio (agendada, vencida, feita, cancelada).
+- **API:** `GET /api/dp/avaliacao-setor`, `GET /api/dp/avaliacao-setor/setores/:localId`, `POST /api/dp/avaliacao-setor`,
+  `POST /api/dp/avaliacao-setor/itens/:id/confirmar` (`prazo`, `solicitacaoRef`), `POST …/itens/:id/descartar` (`motivo`). Auditoria em
+  `dp_avaliacoes_setor` e `dp_avaliacoes_setor_itens`. A conta de posto do Caixa não grava no Patrimônio (`exigirGravar`).
+- **Saiu:** "Vínculos do setor" de `dist/avaliacoes.js` (bens e produtos do setor só no aparelho). `dist/compras/telas-cotacao.js`:
+  `pedidoUrgente(itens, { observacao, aoEnviar })`.
+- **Fora (ficam para depois):** foto do bem (R2), 14.5 rotina do colaborador (próxima PR), 14.8.
+- Código: `servidor/api/src/dp/avaliacao-setor.*.ts`, `servidor/shared/src/dp/avaliacao-setor.ts` (+ `-regras.ts`),
+  `servidor/db/src/schema/dp-avaliacao-setor.ts`, `servidor/telas-site/src/telas/avaliacao-setor/`. Testes:
+  `servidor/tests/unidade/dp-avaliacao-setor.test.ts`, `servidor/telas-site/src/telas/avaliacao-setor/regras.test.ts`,
+  `servidor/tests/integracao/dp-avaliacao-setor.test.ts` (CI) e `tests/avaliacao-setor-telas.mjs`.
 
 ## Ficha de Cargos: atividades sugeridas pelas etapas (09/12/2026, DP bloco 14b)
 Sem migration. Pedido do bloco 14 ("Copa com Transformar marcado sugere 'preparar café' na ficha da vaga") e da conversa de 03/12 ("evitar

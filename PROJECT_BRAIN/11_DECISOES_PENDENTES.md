@@ -973,6 +973,29 @@ manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajus
   assinatura é ignorada; conferir a assinatura pede a cadeia do fabricante.
 - **Continuam pendentes e NÃO foram inventados:** horas extras e banco de horas (dinheiro, 10.7) e o prazo para justificar (R1, Rodrigo).
 
+## P-78 — Operação do setor: avaliação do patrimônio, insumo e rotina (decidida em 10/12/2026, Marco; DP bloco 14c)
+As fontes (conversa Rodrigo × Marco de 03/12, L410–441; Fase 9, L1123–1131; `DP-O-QUE-FALTA` 14.5–14.7) pedem os 4 estados do bem, a
+manutenção com prazo, o insumo faltando virando solicitação a Compras e a agenda do colaborador nascida da ficha, mas não dizem quem
+escolhe o prazo, como Compras recebe a solicitação nem o que fazer com o esboço "Vínculos do setor".
+- **D1 (prazo):** quem confirma (DP ou gerente) escolhe a data; não há prazo padrão por motivo.
+- **D2 (insumo):** vira o **pedido urgente** de Compras já preenchido (produto, quantidade na unidade de estoque, observação com o setor);
+  o gerente escolhe o fornecedor e envia. Só depois de enviado a pendência fica confirmada, com a rodada (`solicitacao_ref`). Nada sai sozinho.
+- **D3 (esboço):** sai só "Vínculos do setor" de `dist/avaliacoes.js` (bens e produtos ligados ao setor no aparelho). Individual, Equipe,
+  Geral e Salvas ficam; Equipe › Produto passa a listar os produtos ativos do cadastro. Os vínculos antigos continuam no documento
+  `cicluz-avaliacoes-v1` (não se apagou dado), sem uso.
+- **D4:** SQL da 0064 aprovado ("Aprovo").
+- **D5 (14.5, próxima entrega):** a rotina do setor vai para a lista "Rotina do setor" da Agenda, todo dia, sem hora, pelo modelo
+  `rotina_area` que já existe (sem migration).
+- **Continua aberto:** foto do bem avaliado (depende do armazenamento R2); se o bem parado deve mudar sozinho para "em manutenção" no
+  Patrimônio (hoje não muda: a manutenção entra agendada e o selo da lista do Patrimônio avisa quando está próxima ou vencida); como fechar a
+  aquisição de um bem faltando (hoje fica "aquisição até o prazo", sem estado de concluída); o mesmo bem apontado em duas avaliações gera
+  duas pendências (não há junção automática; o DP descarta a repetida).
+- **Dívidas técnicas conhecidas (revisão de 10/12):** a regra "insumo só confirma depois do pedido enviado" é garantida pela tela, não
+  pelo servidor (Compras ainda guarda as rodadas no documento do aparelho; o servidor não tem como conferir a rodada); se o pedido sair e
+  a confirmação falhar por rede, a pendência fica aberta e um segundo clique pode mandar outro pedido (a tela relê antes de abrir, o que
+  só cobre o caso de outra pessoa já ter decidido). Os CHECKs da 0064 não exigem prazo no bem confirmado, referência no insumo confirmado
+  nem motivo no descarte (o servidor exige; reforçar no banco pede migration nova).
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
