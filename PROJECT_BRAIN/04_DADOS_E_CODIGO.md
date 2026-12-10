@@ -904,6 +904,39 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
+## Ponto: AFD da Portaria 671 no servidor (10/12/2026, DP bloco 10)
+SQL e decisões D1–D4 aprovados pelo Marco em 10/12 ("Aprovado, pode seguir"; confirmado pela sessão principal do DP: "Sim, os recomendados"); ver **P-78** no doc 11 (e a pergunta R1 ao Rodrigo).
+Fontes: ESP §5 (previsto × realizado × ajustado, tolerância 5 min por marcação e 10 no dia), PLT §4.6 (encaixe e o exemplo do dia
+ambíguo) e o leiaute oficial do AFD (gov.br, versão 004; a 003 tem as mesmas posições).
+- **Migration 0063** (`servidor/db/migrations/0063_dp_ponto.sql`; rollback `servidor/db/rollback/0063_dp_ponto.sql`, apaga as três
+  tabelas: exportar antes): `dp_ponto_importacoes` (cada arquivo: origem `relogio`/`exemplo`, fonte, hash do arquivo, leiaute, nº do
+  REP, período e as contagens), `dp_ponto_batidas` (a batida **bruta**: REP + NSR únicos por empresa, tipo 3 ou 7, data, hora, fuso,
+  **CPF cifrado** com contexto `dp_ponto_batidas.cpf` + `cpf_hash` para ligar ao colaborador, hash do registro e hash do REP-P) e
+  `dp_ponto_ajustes` (a camada separada: posição 1–4, tipo batida/sem marcação/horário informado/automático, motivo, quem, quando).
+  Gatilhos `*_sem_alterar` e `*_sem_esvaziar`: nada muda nem some, **exceto** o que tem origem `exemplo` (D1).
+- **Leitura do AFD** (`servidor/shared/src/dp/ponto-afd.ts`, sem zod): cabeçalho tipo 1 (302), marcação tipo 3 (REP-C/REP-A, 50) e
+  tipo 7 (REP-P, 137, hash SHA-256 encadeado), CRC-16/KERMIT, trailer e assinatura. CRC e hash só **avisam**. Erro de linha devolve só
+  o número da linha e o motivo, nunca o CPF. Reimportar: mesmo NSR e mesmo conteúdo = "repetida" (não duplica); mesmo NSR com conteúdo
+  diferente = "divergente" (nunca sobrescreve). Um relógio por vez (trava por REP).
+- **Encaixe e situação do dia** (`servidor/shared/src/dp/ponto-encaixe.ts`): previsto do posto no dia; encaixe que maximiza os pares e
+  depois a menor distância; situações: dentro da tolerância, ajustado, fora da tolerância, ambíguo (D2), sem marcação, batida na folga,
+  sem horário, folga, aguardando importação, não calculado. **Só horas: nenhuma conta de dinheiro nem hora extra.**
+- **API** (`servidor/api/src/dp/ponto.*`, `ponto-importacao.service.ts`, `ponto-fontes.ts`): `GET /api/dp/ponto/dia?data=`;
+  `GET /api/dp/ponto/colaboradores/:id/mes?mes=`; `GET`/`POST /api/dp/ponto/importacoes` (AFD como texto, até 5 MB);
+  `POST`/`DELETE /api/dp/ponto/exemplo` (até 31 dias; apagar só o exemplo); `POST /api/dp/ponto/ajustes`. Ver: quem vê colaboradores;
+  importar e exemplo: quem edita colaboradores; ajustar: admin ou **`dp_ponto_aprovar`** ("Aprovar ajustes de ponto", agora aplicada).
+  A tela nunca recebe CPF: batida sem cadastro vem mascarada. Auditoria em `dp_ponto_importacoes` e `dp_ponto_ajustes`.
+- **Fonte trocável:** toda fonte entrega o texto do AFD (`arquivo` = upload, origem relógio; `exemplo` = gerado no servidor, REP
+  `90000000000000001`). A API do REP-P entra depois como mais uma fonte, sem mudar leitor, gravação nem tela.
+- **Tela:** `servidor/telas-site/src/telas/ponto/` (mesma moldura e id `ponto-eletronico` da antiga; cartão em Lançamentos
+  Colaboradores). Visões Diária (três linhas por pessoa, origem, pendências do dia, batidas sem cadastro), Mensal (um colaborador) e
+  Importações (importar AFD lido em ISO-8859-1, gerar e apagar exemplo). **Saíram** `dist/ponto.js`, `dist/ponto-conferencia.js`,
+  `tests/ponto-conferencia.cjs` e `tests/ponto-tolerancia-oficial.mjs`.
+- **Testes:** `servidor/tests/unidade/dp-ponto.test.ts`, `servidor/tests/integracao/dp-ponto.test.ts` (CI),
+  `servidor/telas-site/src/telas/ponto/regras.test.ts` e `tests/ponto-telas.mjs`.
+- **Fora (para depois):** 10.7 horas extras; API do relógio; ligar à folha; prazo para justificar (R1); espelho de ponto/AEJ; 12x36 e
+  turno que passa da meia-noite; leiaute da Portaria 1510.
+
 ## PGR: riscos por cargo, componentes químicos e saneantes (09/12/2026, DP bloco 13)
 SQL e decisões D1–D3 aprovados pelo Marco em 09/12 ("Ok, pode seguir"). Fonte: CONV L110 (aba dedicada), L173/L176 (riscos por cargo,
 inclusive psicossociais), L187–193 (saneante: componentes, Anvisa, FDS, componente restrito avisa na compra) e PLT §4.9.1/§4.9.5.

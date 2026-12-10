@@ -57,6 +57,7 @@ Washington pediu a lista com quatro opções ("R$ VALOR VARIÁVEL / DES - VARIÁ
 O pedido: clicar num valor da folha, ver os dados, **vincular a uma despesa do sistema** e **agendar pagamento**. **O sistema ainda não tem lançamento de despesas nem agendamento de pagamento** (DES - Despesas, em Lançamentos, é uma área prevista; P-26 adiou o lançamento de despesa). Por isso o clique nos valores já abre o detalhe (colaborador, competência, rubrica, tipo de folha, projetado, realizado, diferença, origens e situação da conciliação), mas **Vincular a uma despesa** e **Agendar pagamento** aparecem desabilitados, com a explicação. Nada é criado, vinculado ou pago. **Falta decidir:** (1) o que é uma "despesa lançada" e onde ela mora (módulo novo de lançamentos? quais campos?); (2) quais rubricas são obrigações individuais agendáveis (salário sim; INSS, FGTS e descontos do empregado têm tratamento financeiro distinto: guia, não pagamento ao colaborador); (3) regra de vencimento (não pode ser inventada); (4) permissão para vincular, desvincular e agendar (**não existe chave de permissão** para folha nem ponto hoje); (5) duplicidade: o vínculo deve ser único por colaborador, competência e rubrica. A diferença entre projetado e realizado nunca vira despesa nem valor de pagamento.
 
 ## P-39 — Ponto Eletrônico: ponto manual da Cicluz ao lado do importado (19/11/2026)
+**SUPERADA em 10/12/2026 → ver P-78** (o ponto foi para o servidor pelo AFD; a tela abaixo saiu). Registro histórico:
 Implementado sobre a tela do Rodrigo, sem trocar o formato dele: `cicluz-ponto-v1` ganhou `manuais` (o que o DP registra), `historico` (antes e depois de cada mudança) e `importacoes` (origem), **sem tocar em `marcacoes`**. Editar ou remover o manual **nunca altera o importado**. Tabela única com PONTO IMPORTADO — CONPLUS e PONTO MANUAL — CICLUZ; visões Diária (todos os colaboradores do dia) e Mensal (consolidado e dia a dia); relatório Projetado | Realizado | Diferença em horas (o manual não entra no Realizado) com CSV. **Falta decidir:** (1) **permissão** para lançar, corrigir e remover o manual (hoje não existe chave; o responsável gravado é o nome da sessão); (2) o que é "marcação adicional" (a importação só lê 4 marcações); (3) layout real do arquivo/API da Conplus (a importação continua por planilha); (4) se o ponto manual validado pode alimentar a folha interna (hoje não alimenta nada); (5) sincronizar ou não entre aparelhos (hoje só neste navegador, por ser dado pessoal).
 
 ## P-41 — Acesso por Tela: sete permissões por tela do menu (19/11/2026, refeita em 23/11/2026)
@@ -931,6 +932,31 @@ tentativas** nem se o resultado **marca sozinho** o item "Capacitação inicial"
   é um registro novo, sem limite; nada é aprovado ou reprovado. SQL da 0061 aprovado no mesmo dia ("Ok, aprovo o SQL"), sem `nota_minima`.
 - **Continua aberto:** ligar o resultado ao item "Capacitação inicial" do checklist da admissão (hoje marcado à mão pelo DP). Nota mínima
   ou limite de tentativas, se um dia vierem, pedem coluna nova em `dp_treinamentos` (migration).
+
+## P-78 — Ponto pelo AFD da Portaria 671 (10/12/2026, Marco; DP bloco 10)
+O ponto sai do aparelho (`dist/ponto.js`, CSV) e vai para o servidor lendo o **AFD** (leiaute oficial da Portaria MTP 671/2021, qualquer
+relógio). SQL da 0063 e as decisões abaixo aprovados pelo Marco em 10/12 ("Aprovado, pode seguir"; confirmado pela sessão principal do DP: "Sim, os recomendados"). **Substitui a P-39**: o "ponto
+manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajuste agora é a camada separada abaixo.
+- **D1:** batida de **relógio** nunca muda nem some (o banco recusa UPDATE, DELETE e TRUNCATE); o **arquivo de exemplo** (simulado, para
+  testar) pode ser apagado inteiro, com os ajustes dele.
+- **D2:** o dia é **ambíguo** quando o número de batidas difere do número de posições previstas: o encaixe pela proximidade (PLT §4.6) é só
+  sugestão até alguém ajustar.
+- **D3:** o leiaute antigo da Portaria 1510 (PIS) **não é lido**; a tela avisa "leiaute antigo".
+- **D4:** o previsto vem do **posto do colaborador no servidor** (posto → horário, com `porDia`); o documento do aparelho
+  `cicluz-jornadas-v1` não entra. Escala 12x36 e turno que passa da meia-noite ficam "não calculado".
+- **R1 — pergunta ao Rodrigo:** qual o **prazo para justificar** uma pendência de ponto (e quem justifica)? Até a resposta, a lista de
+  pendências do dia só mostra o que falta, sem prazo nem cobrança.
+- **Também em aberto (revisão de 10/12):** (a) **batida a mais** (ex.: 06:00 e 06:01): hoje o dia só deixa de ser ambíguo com as quatro
+  posições ajustadas; falta decidir se existe "descartar batida" ou se ajustar a posição de onde ela saiu basta (Marco/Rodrigo);
+  (b) conferir o **CNPJ do cabeçalho** com o da empresa (hoje não confere: falta a fonte do CNPJ) e recusar o AFD com aviso de CRC/hash (hoje só avisa); (c) guardar as linhas
+  "divergentes" (mesmo NSR, conteúdo diferente) numa quarentena (pede migration); (d) impedir que o **aprovador ajuste o próprio
+  ponto** (Rodrigo).
+- **Garantias da entrega:** relógio e exemplo não se misturam no mesmo dia (importar relógio em dia de exemplo é recusado, e o exemplo
+  não entra em dia que já tem relógio); ajuste feito antes de importar é de relógio e nunca sai com o exemplo; batida com data depois
+  de hoje vira linha com erro e o período do arquivo não passa de hoje.
+- **Continua fora (para depois):** 10.7 horas extras e banco de horas (dinheiro); a API do relógio REP-P (entra como outra fonte em
+  `servidor/api/src/dp/ponto-fontes.ts`); ligar o ponto à folha; justificativa pelo colaborador; ocorrência sugerida pela falta; espelho
+  de ponto e AEJ. Os dados antigos de `cicluz-ponto-v1` ficam só no navegador onde foram digitados; nada foi migrado.
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
