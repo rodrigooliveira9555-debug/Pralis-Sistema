@@ -1120,8 +1120,9 @@ plano, "Sim, os recomendados". Valem:
   sempre do cargo (dinheiro, carreira, hierarquia — o Caixa acha o gerente pelo líder do cargo —, exigências).
 - **D3:** o item próprio **substitui** o do cargo (não soma).
 - **D4:** a rotina na Agenda passa a ser **por vaga**. Ao fazer, apareceu que a Agenda escolhe quem recebe pelo cadastro de Acesso
-  (área + cargo), sem o posto: precisa guardar a vaga no modelo da rotina. Como guardar (coluna nova na migration da entrega B,
-  recomendado, ou sem migration) está **pendente com o Marco**; até lá, a vaga avisa que a rotina ainda é a do cargo.
+  (área + cargo), sem o posto: precisa guardar a vaga no modelo da rotina. **Marco (10/12/2026): na entrega B**, com a coluna
+  `agenda_compromissos.rotina_posto_id` na migration dela (o SQL inteiro volta para aprovação antes de aplicar). Na entrega A, a vaga
+  com primárias próprias avisa que a rotina na Agenda ainda usa as do cargo.
 - **D5:** uniformes e exames da vaga editados na ficha da vaga (entrega B).
 - **D6:** SQL da entrega B aprovado (três tabelas novas: `posto_exames`, `uniforme_postos`, `uniforme_posto_pecas`), com o número livre
   na hora do merge.

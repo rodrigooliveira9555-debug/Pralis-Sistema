@@ -1139,8 +1139,9 @@ Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/1
   Quadro de Lotação. Abre a Ficha de Cargos já na vaga (`CicluzJobCards.abrirVaga`). `CicluzJobCards.daVaga(postoId, cargoId)` devolve a
   ficha que vale. Escalas, Contratos, Horas extras, Avaliações e Caixa continuam lendo a ficha do cargo (não conhecem o posto).
 - **Ainda não (entrega B, com migration):** uniformes e exames próprios da vaga (a ficha da vaga diz que ainda são os do cargo) e a
-  rotina na Agenda por vaga (D4; a Agenda escolhe quem recebe pelo cadastro de Acesso, sem posto: decisão de como guardar a vaga no
-  modelo pendente com o Marco). Enquanto isso, a vaga com primárias próprias avisa que a rotina na Agenda ainda usa as do cargo.
+  rotina na Agenda por vaga (D4; a Agenda escolhe quem recebe pelo cadastro de Acesso, sem posto: a vaga entra no modelo pela coluna
+  `agenda_compromissos.rotina_posto_id`, decisão do Marco). Enquanto isso, a vaga com primárias próprias avisa que a rotina na Agenda
+  ainda usa as do cargo.
 - Código: `servidor/telas-site/src/telas/fichas/` `vaga.ts` (regras), `FichaDaVaga.tsx` (seletor e bloco), `JanelasDaVaga.tsx`,
   `JanelaDaFicha.tsx` (a janela do cargo saiu de `Janelas.tsx`, que passava de 400 linhas); `lotacao/QuadroTela.tsx`;
   `colaboradores/Ficha.tsx`. Testes: `fichas/vaga.test.ts` e `tests/fichas-vaga-telas.mjs`.
