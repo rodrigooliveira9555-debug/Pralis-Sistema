@@ -168,7 +168,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | ----- | -------- | ------------------ |
 | Documentação | feita (10/12/2026) | ramo `docs/ficha-estrutura-processos` |
 | A | a começar | — |
-| B | **feito, aguardando publicação** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, migration 0066 |
+| B | **feito, aguardando publicação** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
 | C | aguarda A e B | — |
 | D | aguarda C | — |
 | E | aguarda C e o alinhamento com o Marco | — |
