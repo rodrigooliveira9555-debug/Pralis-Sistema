@@ -143,7 +143,7 @@ function renderOrigins(){const isReturn=typeField.node.value==='DEVOLVIDO';origi
 function allowedUniforms(){if(typeField.node.value==='DEVOLVIDO'&&origin.node.value){const m=data.movements.find(x=>x.id===origin.node.value);return new Set(m?m.items.map(i=>i.uniformId):[])}return null}
 /* Bloco 07b: peça sem tamanho e vínculo do cargo pelas regras do servidor (dist/dp/uniformes-cargo-regras.js). */
 const RC=window.CicluzUniformCargo,piece=n=>RC.semTamanho(n);
-function vinculoDe(c){if(!c)return null;const job=jobFor(c);return RC.vinculoDoCargo(data.references,job?.key||null,job?.full||c.jobName||null)}
+function vinculoDe(c){if(!c)return null;const job=jobFor(c);/* O kit da vaga (ficha da vaga, 0071) substitui o do cargo para quem está no posto, como na trava do servidor. */return RC.vinculoDaPessoa(data.references,data.vacancyReferences||{},c.postoId||null,c.jobKey||job?.key||null,job?.full||c.jobName||null)}
 function excessosDoRascunho(){const c=collaboratorById(collab.node.value),type=typeField.node.value;if(!c||type!=='ENTREGUE'||!draft.items.size)return [];
  const mov={id:draft.editingId||'rascunho',date:dateInput.value,collaboratorId:c.id,type,status:'ATIVO',items:[...draft.items].map(([uniformId,v])=>({uniformId,quantity:Number(v.quantity)||0}))};
  return RC.excessos(mov,data.movements,vinculoDe(c),D.uniforms,editingMovement())}

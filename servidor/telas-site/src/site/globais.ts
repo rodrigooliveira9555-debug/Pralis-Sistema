@@ -206,11 +206,14 @@ type Janela = Window & {
   CicluzExamesCargo?: {
     mostrar(): void;
     carregar(): Promise<void>;
-    sugestao(chave: string | undefined): string[];
+    sugestao(chave: string | undefined, postoId?: string): string[];
     aviso(): number | null;
   };
   CicluzAdmissaoApi?: {
-    lerExamesCargo(): Promise<{ cargos: ExamesDoCargo[]; avisoDias: number } | { erro: string }>;
+    lerExamesCargo(): Promise<
+      | { cargos: ExamesDoCargo[]; avisoDias: number; postos?: (ExamesDoCargo & { postoId: string })[] }
+      | { erro: string }
+    >;
     gravarExamesCargo(
       chave: string,
       corpo: { periodicidadeMeses: number | null; complementares: string[]; observacao: string; versao: number | null },
