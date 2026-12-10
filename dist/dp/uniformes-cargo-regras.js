@@ -38,6 +38,7 @@ var regras = (() => {
     situacaoDoCargo: () => situacaoDoCargo,
     situacaoNosUniformes: () => situacaoNosUniformes,
     tamanhoDe: () => tamanhoDe,
+    vinculoDaPessoa: () => vinculoDaPessoa,
     vinculoDoCargo: () => vinculoDoCargo
   });
 
@@ -137,6 +138,13 @@ var regras = (() => {
     if (!alvo) return null;
     for (const [key, r] of Object.entries(referencias)) if (r && dobrar(r.jobName || "") === alvo) return achar(key);
     return null;
+  }
+  function vinculoDaPessoa(referencias, vagas, postoId, chave, nome) {
+    const vaga = postoId ? vagas[postoId] : void 0;
+    if (vaga && vaga.items.length && chave && vaga.cargoChave === chave) {
+      return { key: "vaga:" + postoId, jobName: referencias[chave]?.jobName || nome || chave, items: vaga.items };
+    }
+    return vinculoDoCargo(referencias, chave, nome);
   }
   var dataBR = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso;
   var nomeDe = (pecas, id) => pecas.find((p) => p.id === id)?.name ?? id;

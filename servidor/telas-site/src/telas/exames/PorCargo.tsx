@@ -6,6 +6,7 @@ import { criarLoja, useLoja } from "../../site/loja.ts";
 import { BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
+import { examesQueValem } from "@cicluz/shared/dp/exames-vencimento.ts";
 import * as R from "./regras.ts";
 import type { ExamesDoCargo } from "./tipos.ts";
 
@@ -14,9 +15,11 @@ import type { ExamesDoCargo } from "./tipos.ts";
 // servidor: GET /api/dp/exames-cargo e PUT /api/dp/exames-cargo/:chave. A guia (sugestao) e os alertas do ASO (aviso, exam-aso.js)
 // leem daqui por window.CicluzExamesCargo.
 
-type Dados = { cargos: ExamesDoCargo[]; avisoDias: number };
+// postos: as vagas com exame próprio (ficha da vaga, 0071), que substituem o do cargo na sugestão da guia.
+type Dados = { cargos: ExamesDoCargo[]; avisoDias: number; postos?: (ExamesDoCargo & { postoId: string })[] };
 type Estado = {
   porCargo: Map<string, ExamesDoCargo>;
+  porVaga: Map<string, ExamesDoCargo>;
   avisoDias: number | null;
   erro: string;
   status: string;
@@ -34,6 +37,7 @@ const cargos = () =>
 export function criarPorCargo() {
   const loja = criarLoja<Estado>({
     porCargo: new Map(),
+    porVaga: new Map(),
     avisoDias: null,
     erro: "",
     status: "",
@@ -42,7 +46,11 @@ export function criarPorCargo() {
   });
   const mudar = (parcial: Partial<Estado>) => flushSync(() => loja.mudar(parcial));
   const aplicar = (d: Dados) =>
-    mudar({ porCargo: new Map(d.cargos.map((c) => [c.cargoChave, c])), avisoDias: d.avisoDias });
+    mudar({
+      porCargo: new Map(d.cargos.map((c) => [c.cargoChave, c])),
+      porVaga: new Map((d.postos || []).map((v) => [v.postoId, v])),
+      avisoDias: d.avisoDias,
+    });
   let lendo: Promise<void> | null = null;
   function carregar() {
     const A = site().CicluzAdmissaoApi;
@@ -97,7 +105,14 @@ export function criarPorCargo() {
     carregar,
     mostrar,
     gravar,
-    sugestao: (chave: string | undefined) => (chave ? loja.ler().porCargo.get(chave)?.complementares || [] : []),
+    /** A sugestão da guia: a da vaga da pessoa, quando a vaga tem exame próprio do mesmo cargo, ou a do cargo. */
+    sugestao: (chave: string | undefined, postoId?: string) => {
+      if (!chave) return [];
+      const e = loja.ler();
+      return (
+        examesQueValem(e.porCargo.get(chave), postoId ? e.porVaga.get(postoId) : null, chave)?.complementares || []
+      );
+    },
     aviso: () => loja.ler().avisoDias,
   };
 }

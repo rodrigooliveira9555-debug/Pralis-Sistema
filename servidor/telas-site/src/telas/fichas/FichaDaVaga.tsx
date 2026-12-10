@@ -3,9 +3,13 @@ import type { LugarDp, PostoDp } from "@cicluz/shared/dp/postos.ts";
 import { lerPostos } from "../../api/dp.ts";
 import type { Controle } from "./controle.ts";
 import * as JV from "./JanelasDaVaga.tsx";
+import { ExamesDaVaga } from "./ExamesDaVaga.tsx";
 import { RiscosPgr } from "./RiscosPgr.tsx";
+import { RotinaDaVaga } from "./RotinaDaVaga.tsx";
 import { Sugestoes } from "./Sugestoes.tsx";
+import { UniformeDaVaga } from "./UniformeDaVaga.tsx";
 import type { Vinculo } from "./tipos.ts";
+import { InfoComOrigem } from "./Origem.tsx";
 import * as V from "./vaga.ts";
 
 // A ficha do cargo OU da vaga (decisão do Marco, 10/12/2026). O seletor "Ficha de" escolhe o cargo inteiro ou uma vaga (posto do
@@ -40,26 +44,6 @@ export function useVagasDoCargo(ctl: Controle, r: Vinculo): [Vagas, () => void] 
   }, [cargoId, tentativa]);
   return [vagas, () => setTentativa((n) => n + 1)];
 }
-
-// A da vaga em roxo (o que é próprio se destaca); as outras, a pílula sem fundo, no texto de sempre (contraste AA nos dois temas).
-const PILULA: Record<V.Origem, [string, string]> = {
-  Vaga: ["pill p-purple", "Da vaga"],
-  Cargo: ["pill", "Do cargo"],
-  Posto: ["pill", "Do posto"],
-};
-
-/** As linhas da ficha com a etiqueta da origem ao lado do nome. */
-export const InfoComOrigem = ({ linhas }: { linhas: V.LinhaComOrigem[] }) => (
-  <dl className="profiles-info">
-    {linhas.map(([k, v, o], i) => [
-      <dt key={"t" + i}>
-        {k + " "}
-        <span className={PILULA[o][0]}>{PILULA[o][1]}</span>
-      </dt>,
-      <dd key={"d" + i}>{v || "—"}</dd>,
-    ])}
-  </dl>
-);
 
 /** "Ficha de": o cargo inteiro ou uma das vagas do cargo (com a marca de quem tem ficha própria). */
 export function SeletorDaFicha({
@@ -145,7 +129,6 @@ export function BlocoDaVaga({
   const s = V.situacaoDaVaga(ctl.dados(), posto);
   const c = ctl.ficha(r.sourceId);
   const doCargo = c || {};
-  const temPrimariaPropria = s.tipo === "propria" && "primary" in s.ficha.itens;
   const outras = vagas.postos.filter((p) => p.id !== posto.id);
   const vaga = { posto, lugares: vagas.lugares };
   const [aviso, setAviso] = useState("");
@@ -213,7 +196,6 @@ export function BlocoDaVaga({
         </p>
       ) : null}
       <InfoComOrigem linhas={ctl.linhasDaVaga(r, posto, vagas.lugares)} />
-      <p className="profiles-note">Uniformes e exames: os do cargo (DES - Uniformes e Exames por cargo).</p>
       {s.tipo === "sem-ficha" || s.tipo === "propria" ? (
         <Sugestoes
           unidades={[posto.localId]}
@@ -228,12 +210,9 @@ export function BlocoDaVaga({
           }
         />
       ) : null}
-      {temPrimariaPropria ? (
-        <p className="profiles-note">
-          Rotina do setor na Agenda: ainda usa as atividades primárias da ficha do cargo, por setor. Para levar,
-          atualizar ou tirar, escolha Cargo inteiro em “Ficha de”.
-        </p>
-      ) : null}
+      <RotinaDaVaga ctl={ctl} r={r} posto={posto} lugares={vagas.lugares} s={s} />
+      <ExamesDaVaga posto={posto} />
+      <UniformeDaVaga posto={posto} />
       <RiscosPgr ctl={ctl} r={r} soLeitura />
     </>
   );

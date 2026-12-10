@@ -61,6 +61,25 @@ export function vinculoDoCargo(referencias: Referencias, chave: string | null, n
   return null;
 }
 
+type ReferenciasDasVagas = Record<string, { cargoChave: string; items: ItemVinculo[] } | undefined>;
+/**
+ * Vínculo da pessoa (ficha da vaga, 0071; P-81 D3): o kit da vaga em que ela está substitui o do cargo, enquanto o posto for do
+ * cargo para o qual o kit foi gravado; senão, o do cargo (vinculoDoCargo).
+ */
+export function vinculoDaPessoa(
+  referencias: Referencias,
+  vagas: ReferenciasDasVagas,
+  postoId: string | null | undefined,
+  chave: string | null,
+  nome: string | null
+): Vinculo | null {
+  const vaga = postoId ? vagas[postoId] : undefined;
+  if (vaga && vaga.items.length && chave && vaga.cargoChave === chave) {
+    return { key: "vaga:" + postoId, jobName: referencias[chave]?.jobName || nome || chave, items: vaga.items };
+  }
+  return vinculoDoCargo(referencias, chave, nome);
+}
+
 const dataBR = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso);
 const nomeDe = (pecas: Peca[], id: string) => pecas.find((p) => p.id === id)?.name ?? id;
 // Grupo de uma peça = nome sem tamanho; sem nome conhecido, o próprio código (nunca junta com outra).

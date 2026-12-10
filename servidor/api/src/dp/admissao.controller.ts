@@ -4,6 +4,7 @@ import { ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as exames from "./exames.service.ts";
 import * as examesCargo from "./exames-cargo.service.ts";
+import * as examesVaga from "./exames-vaga.service.ts";
 import * as periodo from "./periodo-teste.service.ts";
 import * as checklist from "./checklist.service.ts";
 import * as desligamento from "./desligamento.service.ts";
@@ -12,6 +13,7 @@ const params = z.object({ id: z.string().trim().min(1).max(120) });
 const itemParams = z.object({ id: z.string().trim().min(1).max(120), processo: z.string().max(20), item: z.string().max(40) });
 const exclusao = z.object({ versao: z.coerce.number().int().min(1) });
 const chaveCargo = z.object({ chave: z.string().trim().min(1).max(120) });
+const postoParams = z.object({ postoId: z.string().trim().min(1).max(80) });
 
 // Admissão no servidor (DP bloco 05a): exames ocupacionais (DES - Exames Ocupacionais) e Período de Teste (DES - Período de Teste).
 // Checklist de admissão (bloco 05b): GET /api/dp/checklist?processo=admissao e PUT do item de uma pessoa.
@@ -22,6 +24,16 @@ export async function registrarRotasDpAdmissao(app: FastifyInstance) {
   app.get("/api/dp/exames-cargo", async (request) => ok(await examesCargo.listar(perfilDaRequisicao(request))));
   app.put("/api/dp/exames-cargo/:chave", async (request) =>
     ok(await examesCargo.gravar(perfilDaRequisicao(request), chaveCargo.parse(request.params).chave, request.body))
+  );
+  // Ficha da vaga (0071, P-81): exames próprios de um posto, que substituem os do cargo para quem está nele.
+  app.get("/api/dp/exames-vaga/:postoId", async (request) =>
+    ok(await examesVaga.ler(perfilDaRequisicao(request), postoParams.parse(request.params).postoId))
+  );
+  app.put("/api/dp/exames-vaga/:postoId", async (request) =>
+    ok(await examesVaga.gravar(perfilDaRequisicao(request), postoParams.parse(request.params).postoId, request.body))
+  );
+  app.delete("/api/dp/exames-vaga/:postoId", async (request) =>
+    ok(await examesVaga.apagar(perfilDaRequisicao(request), postoParams.parse(request.params).postoId, request.query))
   );
   app.post("/api/dp/exames", async (request, reply) =>
     reply.status(201).send(ok(await exames.gravar(perfilDaRequisicao(request), null, request.body)))

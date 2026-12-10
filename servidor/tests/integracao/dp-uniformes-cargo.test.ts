@@ -44,7 +44,7 @@ const tipos = [
 ];
 
 type Resposta = U.GravacaoResposta & { id?: string };
-const pedir = async (cookie: string, method: "GET" | "POST" | "PUT", url: string, payload?: unknown) => {
+const pedir = async (cookie: string, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) => {
   const r = await app.inject({ method, url, headers: comSessao(cookie), ...(payload ? { payload } : {}) });
   return { status: r.statusCode, corpo: r.json<{ data: Resposta; code?: string; title?: string }>() };
 };
@@ -219,5 +219,44 @@ describe("quem recebe uniforme (Marco, 07/12/2026)", () => {
     await pool.query(`UPDATE colaborador_periodo_teste SET decisao = 'reprovado', decidido_por = 'teste', decidido_em = now() WHERE colaborador_id = $1`, [caio]);
     const devolve = lancar("devolvido", [["uni-01", 1]], { colaboradorId: caio, devolucaoDe: ok.corpo.data.id! });
     expect((await pedir(admin, "POST", BASE + "/movimentos", devolve)).status).toBe(201);
+  });
+});
+
+// Ficha da vaga, entrega B (0071; P-81 D3/D5, Marco 10/12/2026): o kit da vaga substitui o do cargo na trava da entrega de quem está
+// no posto; "usar o kit do cargo" apaga o da vaga. Bia (pt-loja) já está com 1 boné, o máximo do cargo.
+describe("kit de uniforme da vaga", () => {
+  const VAGA = BASE + "/vagas/pt-loja";
+  const bone = () => lancar("entregue", [["uni-01", 1]]);
+
+  it("o kit da vaga vale no lugar do kit do cargo na trava da entrega", async () => {
+    expect(codigo(await pedir(editor, "POST", BASE + "/movimentos", bone()))).toEqual([409, "UNIFORMES_LIMITE"]);
+    const r = await pedir(editor, "PUT", VAGA, { itens: [{ pecaId: "uni-01", quantidade: 3 }, { pecaId: "uni-04", quantidade: 3 }], versao: null });
+    expect(r.status).toBe(200);
+    expect(r.corpo.data.postos).toEqual([
+      expect.objectContaining({ postoId: "pt-loja", cargoChave: "ref:0", versao: 1, itens: [{ pecaId: "uni-01", quantidade: 3 }, { pecaId: "uni-04", quantidade: 3 }] })
+    ]);
+    expect((await pedir(editor, "POST", BASE + "/movimentos", bone())).status).toBe(201);
+    // A calça continua fora (não está no kit da vaga).
+    expect(codigo(await pedir(editor, "POST", BASE + "/movimentos", lancar("entregue", [["uni-08", 1]])))).toEqual([409, "UNIFORMES_LIMITE"]);
+  });
+
+  it("versão antiga, vaga que não existe e quantidade fora de 1–3 são recusadas", async () => {
+    expect(codigo(await pedir(editor, "PUT", VAGA, { itens: [{ pecaId: "uni-01", quantidade: 2 }], versao: null }))).toEqual([409, "UNIFORMES_VERSAO"]);
+    expect(codigo(await pedir(editor, "PUT", BASE + "/vagas/pt-sumiu", { itens: [{ pecaId: "uni-01", quantidade: 2 }], versao: null }))).toEqual([404, "UNIFORMES_VAGA_NAO_ENCONTRADA"]);
+    expect((await pedir(editor, "PUT", VAGA, { itens: [{ pecaId: "uni-01", quantidade: 4 }], versao: 1 })).status).toBe(400);
+    expect((await pedir(editor, "PUT", VAGA, { itens: [], versao: 1 })).status).toBe(400);
+  });
+
+  it("usar o kit do cargo apaga o da vaga e a trava volta ao máximo do cargo; tudo na auditoria", async () => {
+    expect(codigo(await pedir(editor, "DELETE", VAGA + "?versao=7"))).toEqual([409, "UNIFORMES_VERSAO"]);
+    const r = await pedir(editor, "DELETE", VAGA + "?versao=1");
+    expect(r.status).toBe(200);
+    expect(r.corpo.data.postos).toEqual([]);
+    expect(codigo(await pedir(editor, "POST", BASE + "/movimentos", bone()))).toEqual([409, "UNIFORMES_LIMITE"]);
+    const { rows } = await pool.query<{ acao: string }>(
+      `SELECT acao FROM auditoria WHERE empresa_id = $1 AND entidade = 'uniforme_posto' AND entidade_id = 'pt-loja' ORDER BY id`,
+      [empresaId]
+    );
+    expect(rows.map((x) => x.acao)).toEqual(["criou", "desativou"]);
   });
 });

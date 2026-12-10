@@ -1221,13 +1221,32 @@ Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/1
   por área, sem acesso), o motivo aparece junto do botão e a pessoa fica onde estava. Cargo sem ficha ou com a ficha desativada: a
   ficha da vaga avisa. `CicluzJobCards.daVaga(postoId, cargoId)` devolve a
   ficha que vale. Escalas, Contratos, Horas extras, Avaliações e Caixa continuam lendo a ficha do cargo (não conhecem o posto).
-- **Ainda não (entrega B, com migration):** uniformes e exames próprios da vaga (a ficha da vaga diz que ainda são os do cargo) e a
-  rotina na Agenda por vaga (D4; a Agenda escolhe quem recebe pelo cadastro de Acesso, sem posto: a vaga entra no modelo pela coluna
-  `agenda_compromissos.rotina_posto_id`, decisão do Marco). Enquanto isso, a vaga com primárias próprias avisa que a rotina na Agenda
-  ainda usa as do cargo.
+- **Entrega B (0071, SQL aprovado pelo Marco em 10/12/2026: "Aprovo a 0071"):** uniformes, exames e rotina na Agenda próprios da
+  vaga, na ficha da vaga (blocos "Rotina desta vaga na Agenda", "Exames desta vaga" e "Uniforme desta vaga"). Mesma regra D3: o da vaga
+  substitui o do cargo enquanto o posto for do cargo gravado (`cargo_chave`); posto que mudou de cargo guarda o antigo, que não vale.
+  - **Exames** (`posto_exames`; `GET/PUT/DELETE /api/dp/exames-vaga/:postoId`, quem edita pessoas): periodicidade, complementares
+    sugeridos e observação. Gravar ou "Usar os do cargo" recalcula o vencimento dos exames APTO de quem está no posto (a data do
+    próximo periódico escrita no ASO continua valendo); a janela mostra quantos exames APTO estão na vaga. A periodicidade do cargo não
+    mexe em quem está numa vaga com exame próprio. A guia de exames sugere os complementares da vaga da pessoa.
+  - **Uniformes** (`uniforme_postos` + `uniforme_posto_pecas`; `PUT/DELETE /api/dp/uniformes/vagas/:postoId`; `GET /api/dp/uniformes`
+    devolve `postos`): as peças e o máximo de cada uma (1 a 3). O kit da vaga substitui o do cargo no bonequinho e na trava da entrega
+    (`vinculoDaPessoa`). "Usar o kit do cargo" apaga o da vaga.
+  - **Rotina** (`agenda_compromissos.rotina_posto_id`; `GET/PUT /api/dp/rotina-vaga/:postoId`): com primárias próprias, "Levar para a
+    Agenda" cria a rotina da vaga (vínculo `dp-rotina-vaga:`), que vai **só** para quem está no posto; essa pessoa **deixa de receber**
+    a rotina do cargo naquele setor (`membrosDoModelo`, `api/src/agenda/rotina-area.regras.ts`). "Tirar da Agenda" devolve a do cargo.
+    Sem primárias próprias, a vaga segue a rotina do cargo.
+  - Auditoria: `posto_exames`, `uniforme_posto` e `dp_rotina_vaga` (apagar aparece como "desativou").
+  - **Rotina, cargo do posto:** a rotina da vaga só vale enquanto o posto tem o cargo gravado (`rotina_cargo_ids`); se o posto mudar de
+    cargo, ninguém a recebe e a pessoa volta à rotina do cargo novo. A pessoa sai da rotina do cargo só na área que contém o lugar da vaga.
+  - **Pendente (não resolvido aqui):** trocar a pessoa de posto, ou o posto mudar de cargo, não recalcula o vencimento dos exames APTO
+    já lançados (ficam com a periodicidade de antes até a próxima gravação do cargo ou da vaga). Já era assim com o cargo antes da 0071;
+    a vaga só aumenta o caso. Decidir com o Marco se recalcula na troca de posto.
 - Código: `servidor/telas-site/src/telas/fichas/` `vaga.ts` (regras), `FichaDaVaga.tsx` (seletor e bloco), `JanelasDaVaga.tsx`,
-  `JanelaDaFicha.tsx` (a janela do cargo saiu de `Janelas.tsx`, que passava de 400 linhas); `lotacao/QuadroTela.tsx`;
-  `colaboradores/Ficha.tsx`. Testes: `fichas/vaga.test.ts` e `tests/fichas-vaga-telas.mjs`.
+  `JanelaDaFicha.tsx` (a janela do cargo saiu de `Janelas.tsx`, que passava de 400 linhas), `RotinaDaVaga.tsx`, `ExamesDaVaga.tsx`,
+  `UniformeDaVaga.tsx`, `Origem.tsx`; `api/vaga.ts`; `lotacao/QuadroTela.tsx`; `colaboradores/Ficha.tsx`. Servidor: `api/src/dp/`
+  `vaga.repository.ts`, `exames-vaga.service.ts`, `uniformes-vaga.service.ts`, `rotina-setor.service.ts` (lerVaga/levarVaga). Testes:
+  `fichas/vaga.test.ts`, `tests/fichas-vaga-telas.mjs`, `servidor/tests/unidade/dp-ficha-vaga.test.ts` e os de integração de exames por
+  cargo, uniformes × cargo e rotina do setor.
 
 ## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem

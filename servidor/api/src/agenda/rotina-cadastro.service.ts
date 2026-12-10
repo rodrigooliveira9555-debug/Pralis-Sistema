@@ -26,6 +26,8 @@ export type RotinaDeCadastro = {
   notas: string;
   areaId: string;
   cargoIds: string[];
+  /** Rotina da vaga (0071): só quem está no posto recebe. Nulo = área + cargos. */
+  postoId?: string | null;
   atividades: { id: string; titulo: string }[];
 };
 
@@ -53,7 +55,7 @@ async function gravarUma(tx: TransacaoBanco, perfil: PerfilSessao, r: RotinaDeCa
     const m = montar(form, null, donoId);
     const ordem = (await repo.maiorOrdem(tx, empresaId, listaId)) + 1;
     const criou = await repo.inserirCompromisso(tx, {
-      ...m.linha, empresaId, id, vinculoRef: r.vinculoRef, gestorId: donoId, ordem: String(ordem), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId
+      ...m.linha, empresaId, id, vinculoRef: r.vinculoRef, rotinaPostoId: r.postoId ?? null, gestorId: donoId, ordem: String(ordem), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId
     });
     if (!criou) throw conflito("Este identificador já foi usado. Recarregue e tente de novo.", "AGENDA_ID_EM_USO");
     await repo.trocarParticipantes(tx, empresaId, id, perfil.usuarioId, m.pessoas);
@@ -63,7 +65,7 @@ async function gravarUma(tx: TransacaoBanco, perfil: PerfilSessao, r: RotinaDeCa
   const acesso = { ver: true, editar: true, concluir: false, excluir: true, gestor: true, responsavel: false };
   const m = montar(form, { c, pessoas, acesso, notas }, c.gestorId);
   await repo.atualizarCompromisso(tx, empresaId, c.id, {
-    ...m.linha, atualizadoPor: perfil.usuarioId,
+    ...m.linha, rotinaPostoId: r.postoId ?? null, atualizadoPor: perfil.usuarioId,
     ...(c.grupoId !== listaId ? { ordem: String((await repo.maiorOrdem(tx, empresaId, listaId)) + 1) } : {}),
     ...(c.excluidoEm ? { excluidoEm: null, excluidoPor: null } : {})
   });

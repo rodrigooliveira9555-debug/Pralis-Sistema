@@ -4,7 +4,9 @@
 // Posto), criar a ficha da vaga só com o que é diferente (o item próprio substitui o do cargo, marcado Vaga), salvar sem item, replicar
 // para outra vaga, a sugestão das etapas na vaga (as primárias viram próprias sem mexer no cargo), voltar a usar só a do cargo e
 // reativar, CicluzJobCards.daVaga, "Ver ficha" no Quadro de Lotação e no colaborador, sem acesso e falha ao ler as vagas,
-// 390/768/1024/1440 nos temas claro e escuro sem rolagem para o lado e nenhum erro de JavaScript.
+// 390/768/1024/1440 nos temas claro e escuro sem rolagem para o lado e nenhum erro de JavaScript. Entrega B (0071): a rotina da vaga na
+// Agenda (levar, atualizar e tirar), os exames da vaga (definir, com o aviso dos APTO recalculados, e usar os do cargo) e o kit de
+// uniforme da vaga (definir e usar o do cargo), com as rotas exames-vaga, uniformes e rotina-vaga FINGIDAS com o contrato do shared.
 // Dados fictícios. Uso: node tests/fichas-vaga-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
@@ -27,6 +29,11 @@ const postos = () => [
 ];
 const ETAPAS = { o2: { nome: 'Caixa', etapas: [7], produtos: { transformar: [{ produto: 'Café', cozinha: 'Copa' }], venda: [] } } };
 let modo = 'ok'; // 'ok' | 'sem-acesso' | 'falha'
+// Estado fingido do servidor para a entrega B: exames, kit e rotina próprios por posto, e o que a tela mandou.
+const exVaga = {};
+const uniVaga = {};
+const rotVaga = {};
+const enviados = [];
 
 let falhas = 0;
 const ok = (cond, msg) => {
@@ -71,6 +78,45 @@ try {
     return json(r, 200, { ok: true, data: { localId, ...e, podeEditar: true } });
   });
   await s.route('**/api/dp/rotina-setor/**', (r) => json(r, 200, { ok: true, data: { podeEditar: true, rotinas: [] } }));
+  const corpo = (r) => (r.request().postData() ? JSON.parse(r.request().postData()) : null);
+  const ultimo = (r) => decodeURIComponent(new URL(r.request().url()).pathname.split('/').at(-1));
+  await s.route('**/api/dp/exames-vaga/**', (r) => {
+    const id = ultimo(r);
+    const m = r.request().method();
+    if (m === 'PUT') {
+      const b = corpo(r);
+      enviados.push({ rota: 'exames', id, b });
+      exVaga[id] = { ...b, cargoChave: cargoCaixa, postoId: id, versao: (exVaga[id]?.versao || 0) + 1, atualizadoEm: HOJE };
+    }
+    if (m === 'DELETE') delete exVaga[id];
+    const doCargo = { cargoChave: cargoCaixa, periodicidadeMeses: 12, complementares: ['Audiometria'], observacao: '', versao: 1, atualizadoEm: HOJE };
+    return json(r, 200, { ok: true, data: { postoId: id, cargoChave: cargoCaixa, propria: exVaga[id] || null, deOutroCargo: false, doCargo, aptos: 2 } });
+  });
+  const uniformes = () => ({
+    hoje: HOJE, podeEditar: true, podeAutorizarExcecao: false, pecas: [], movimentos: [], compras: [],
+    cargos: [{ cargoChave: cargoCaixa, cargoNome: 'Operador de Caixa', itens: [{ pecaId: 'uni-01', quantidade: 2 }], versao: 1 }],
+    postos: Object.values(uniVaga),
+  });
+  await s.route((u) => u.pathname === '/api/dp/uniformes' || u.pathname.startsWith('/api/dp/uniformes/vagas/'), (r) => {
+    const id = ultimo(r);
+    const m = r.request().method();
+    if (m === 'PUT') {
+      const b = corpo(r);
+      enviados.push({ rota: 'uniformes', id, b });
+      uniVaga[id] = { postoId: id, cargoChave: cargoCaixa, itens: b.itens, versao: (uniVaga[id]?.versao || 0) + 1 };
+    }
+    if (m === 'DELETE') delete uniVaga[id];
+    return json(r, 200, { ok: true, data: uniformes() });
+  });
+  await s.route('**/api/dp/rotina-vaga/**', (r) => {
+    const id = ultimo(r);
+    if (r.request().method() === 'PUT') {
+      const b = corpo(r);
+      enviados.push({ rota: 'rotina', id, b });
+      rotVaga[id] = b.levar ? { localId: 'o2', setor: 'Caixa', compromissoId: 'rotsetor-1', atividades: b.atividades, pessoas: 1, atualizadoEm: HOJE } : null;
+    }
+    return json(r, 200, { ok: true, data: { podeEditar: true, rotina: rotVaga[id] || null } });
+  });
   await s.goto(site.url, { waitUntil: 'load' });
   await s.waitForFunction(() => window.showJobProfiles && window.CicluzJobCards && window.CicluzComprasUI && typeof jobsCurrent === 'function');
   cargoCaixa = await s.evaluate(() => (jobsCurrent().find((e) => /operador(a)? de caixa/i.test(e.j.nome)) || {}).id || '');
@@ -134,7 +180,56 @@ try {
   const prim = await linha('Atividades primárias');
   ok(prim[0].endsWith('Da vaga') && prim[1] === 'Abrir o caixa da manhã · Conferir o fundo de troco', 'o item próprio vale no lugar do cargo, marcado Vaga');
   ok((await linha('Atividades secundárias'))[0].endsWith('Do cargo'), 'o resto continua do cargo');
-  ok(/Rotina do setor na Agenda: ainda usa as atividades primárias da ficha do cargo/.test(await card.innerText()), 'avisa que a rotina na Agenda ainda é a do cargo');
+
+  // Entrega B: a rotina da vaga na Agenda (as primárias próprias vão só para quem está no posto).
+  const rotina = card.locator('section', { has: s.getByRole('heading', { name: 'Rotina desta vaga na Agenda' }) });
+  await rotina.getByText('Fora da Agenda').waitFor();
+  await rotina.getByRole('button', { name: 'Levar para a Agenda' }).click();
+  await rotina.getByText('Rotina da vaga na Agenda: 1 pessoa recebe.').waitFor();
+  const levou = enviados.find((e) => e.rota === 'rotina');
+  ok(levou?.id === 'pt-manha' && levou.b.levar === true && JSON.stringify(levou.b.atividades) === JSON.stringify(['Abrir o caixa da manhã', 'Conferir o fundo de troco']) && levou.b.vaga === 'Operação de Loja › Caixa · Manhã 6x1', 'leva para a Agenda as primárias da vaga, com o rótulo da vaga');
+  ok(/Na Agenda, em dia com a ficha/.test(await rotina.innerText()) && (await rotina.getByRole('button', { name: 'Atualizar na Agenda' }).count()) === 1, 'depois de levar: em dia, com Atualizar');
+  await rotina.getByRole('button', { name: 'Tirar da Agenda' }).click();
+  await rotina.getByRole('button', { name: 'Sim, tirar da Agenda' }).click();
+  await rotina.getByText(/volta a receber a do cargo/).waitFor();
+  ok(enviados.filter((e) => e.rota === 'rotina').at(-1).b.levar === false, 'tirar da Agenda manda levar = false');
+
+  // Exames da vaga: valem os do cargo até definir; definir avisa quantos APTO serão recalculados; usar os do cargo apaga.
+  const exames = card.locator('section', { has: s.getByRole('heading', { name: 'Exames desta vaga' }) });
+  await exames.locator('dt', { hasText: 'Exame periódico a cada' }).waitFor();
+  ok(JSON.stringify(await linha('Exame periódico a cada')) === JSON.stringify(['Exame periódico a cada Do cargo', '12 meses']), 'exames: sem os da vaga, valem os do cargo');
+  await exames.getByRole('button', { name: 'Definir exames desta vaga' }).click();
+  await dialogo.waitFor();
+  ok(/recalcula o vencimento dos 2 exames APTO/.test(await dialogo.innerText()), 'a janela avisa quantos exames APTO terão o vencimento recalculado');
+  await dialogo.getByLabel('Exame periódico a cada (meses)').fill('6');
+  await dialogo.locator('button[type=submit][aria-label="Salvar"]').click();
+  await dialogo.waitFor({ state: 'detached' });
+  await exames.getByText('Exames da vaga salvos.').waitFor();
+  const ex = enviados.find((e) => e.rota === 'exames');
+  ok(ex?.id === 'pt-manha' && ex.b.periodicidadeMeses === 6 && ex.b.versao === null && JSON.stringify(ex.b.complementares) === JSON.stringify(['Audiometria']), 'grava a periodicidade da vaga, começando dos sugeridos do cargo');
+  ok(JSON.stringify(await linha('Exame periódico a cada')) === JSON.stringify(['Exame periódico a cada Da vaga', '6 meses']), 'exames: os da vaga valem, marcados Da vaga');
+  await exames.getByRole('button', { name: 'Usar os do cargo' }).click();
+  await exames.getByRole('button', { name: 'Sim, usar os do cargo' }).click();
+  await exames.getByText('A vaga voltou a usar os exames do cargo.').waitFor();
+  ok((await linha('Exame periódico a cada'))[0].endsWith('Do cargo'), 'usar os do cargo volta a valer o do cargo');
+
+  // Kit de uniforme da vaga.
+  const uniforme = card.locator('section', { has: s.getByRole('heading', { name: 'Uniforme desta vaga' }) });
+  await uniforme.locator('dt', { hasText: 'BONÉ' }).waitFor();
+  ok(JSON.stringify(await linha('BONÉ')) === JSON.stringify(['LOJA/ATENDIMENTO - BONÉ UC Do cargo', 'até 2']), 'uniforme: sem kit da vaga, vale o do cargo');
+  await uniforme.getByRole('button', { name: 'Definir uniforme desta vaga' }).click();
+  await dialogo.waitFor();
+  await dialogo.getByLabel('Máximo da peça 1').selectOption('3');
+  await dialogo.locator('button[type=submit][aria-label="Salvar"]').click();
+  await dialogo.waitFor({ state: 'detached' });
+  await uniforme.getByText('Uniforme da vaga salvo.').waitFor();
+  const un = enviados.find((e) => e.rota === 'uniformes');
+  ok(un?.id === 'pt-manha' && JSON.stringify(un.b) === JSON.stringify({ itens: [{ pecaId: 'uni-01', quantidade: 3 }], versao: null }), 'grava o kit da vaga');
+  ok(JSON.stringify(await linha('BONÉ')) === JSON.stringify(['LOJA/ATENDIMENTO - BONÉ UC Da vaga', 'até 3']), 'uniforme: o kit da vaga vale, marcado Da vaga');
+  await uniforme.getByRole('button', { name: 'Usar o kit do cargo' }).click();
+  await uniforme.getByRole('button', { name: 'Sim, usar o kit do cargo' }).click();
+  await uniforme.getByText('A vaga voltou a usar o kit do cargo.').waitFor();
+  ok(!uniVaga['pt-manha'], 'usar o kit do cargo apaga o da vaga');
 
   // Replicar para a vaga da tarde.
   await card.getByRole('button', { name: 'Replicar para outras vagas' }).click();

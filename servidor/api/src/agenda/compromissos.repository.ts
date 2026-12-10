@@ -12,9 +12,11 @@ import {
   agendaGrupos,
   agendaParticipantes,
   agendaRelacoes,
+  colaboradorPostos,
   colaboradoresAcesso,
   locais,
-  perfisUsuarios
+  perfisUsuarios,
+  postos
 } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
@@ -140,10 +142,22 @@ export async function locaisDaEmpresa(ex: Executor, empresaId: string) {
 
 /** Contas ativas ligadas a colaboradores ativos da MESMA empresa, com as áreas do colaborador. */
 export async function contasComAreas(ex: Executor, empresaId: string) {
+  // postoId e postoCargoId: o posto aberto da pessoa e o cargo dele hoje (rotina por vaga, 0071); null se está sem posto.
   return ex
-    .select({ usuarioId: perfisUsuarios.usuarioId, areaIds: colaboradoresAcesso.areaIds, cargoId: colaboradoresAcesso.cargoId })
+    .select({
+      usuarioId: perfisUsuarios.usuarioId,
+      areaIds: colaboradoresAcesso.areaIds,
+      cargoId: colaboradoresAcesso.cargoId,
+      postoId: colaboradorPostos.postoId,
+      postoCargoId: postos.cargoId
+    })
     .from(perfisUsuarios)
     .innerJoin(colaboradoresAcesso, and(eq(colaboradoresAcesso.id, perfisUsuarios.colaboradorId), eq(colaboradoresAcesso.empresaId, perfisUsuarios.empresaId)))
+    .leftJoin(
+      colaboradorPostos,
+      and(eq(colaboradorPostos.empresaId, perfisUsuarios.empresaId), eq(colaboradorPostos.colaboradorId, perfisUsuarios.colaboradorId), isNull(colaboradorPostos.fim))
+    )
+    .leftJoin(postos, and(eq(postos.empresaId, colaboradorPostos.empresaId), eq(postos.id, colaboradorPostos.postoId)))
     .where(and(eq(perfisUsuarios.empresaId, empresaId), eq(perfisUsuarios.ativo, true), eq(colaboradoresAcesso.ativo, true)));
 }
 

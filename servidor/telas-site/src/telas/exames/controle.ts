@@ -244,9 +244,9 @@ export function criarControle(P: CicluzPeople, U: CicluzUniformUI, form: HTMLFor
     porData("admissao", p.admissionDate || "");
     escrever("whatsapp", p.whatsapp ? PH.mask(p.whatsapp) : "");
     if (!loja.ler().tipo && p.status === "CANDIDATO") mudar({ tipo: "ADMISSIONAL" });
-    // Guia nova sem complementares escolhidos: vem a sugestão do cargo da pessoa (exames por cargo).
+    // Guia nova sem complementares escolhidos: vem a sugestão da vaga da pessoa ou do cargo dela (exames por cargo e da vaga).
     const e = loja.ler();
-    const sug = !e.editando && !e.marcados.length ? w.CicluzExamesCargo?.sugestao(p.jobKey) : null;
+    const sug = !e.editando && !e.marcados.length ? w.CicluzExamesCargo?.sugestao(p.jobKey, p.postoId) : null;
     if (sug && sug.length) mudar({ complementar: "SIM", marcados: sug, pintura: e.pintura + 1 });
     pintarTipo();
     repintarGuia();
