@@ -28,6 +28,7 @@ export type BatidaAfd = {
 };
 
 export type ErroLinhaAfd = { linha: number; motivo: string };
+export type GeradoEm = { data: string; hora: string; instante: string };
 
 export type LeituraAfd = {
   /** Problema que impede usar o arquivo (sem cabeçalho, leiaute antigo…); com ele, nada é importado. */
@@ -37,8 +38,9 @@ export type LeituraAfd = {
   repNumero: string | null;
   /** Campos 3 e 4 do cabeçalho: CNPJ (14 dígitos) ou CPF (11) do empregador. */
   empregadorDoc: string | null;
-  /** Campo 10 do cabeçalho: quando o arquivo foi gerado, em America/Sao_Paulo. O dia da geração só está coberto até essa hora. */
-  geradoEm: { data: string; hora: string } | null;
+  /** Campo 10 do cabeçalho: quando o arquivo foi gerado, em America/Sao_Paulo (e o instante ISO). O dia da geração só está coberto
+   *  até essa hora. */
+  geradoEm: GeradoEm | null;
   periodoDe: string | null;
   periodoAte: string | null;
   linhas: number;
@@ -102,12 +104,20 @@ const NO_FUSO_DO_NEGOCIO = new Intl.DateTimeFormat("en-CA", {
   hourCycle: "h23"
 });
 
-/** Data e hora gravadas no fuso do relógio → data e hora de America/Sao_Paulo (o relógio de outro fuso não muda o dia do negócio). */
-export function noFusoDoNegocio(data: string, hora: string, fuso: string): { data: string; hora: string } {
+function instanteDe(data: string, hora: string, fuso: string): Date {
   const minutos = (fuso[0] === "-" ? -1 : 1) * (Number(fuso.slice(1, 3)) * 60 + Number(fuso.slice(3)));
   const [a, m, d] = data.split("-").map(Number) as [number, number, number];
   const [hh, mm] = hora.split(":").map(Number) as [number, number];
-  const instante = new Date(Date.UTC(a, m - 1, d, hh, mm) - minutos * 60_000);
+  return new Date(Date.UTC(a, m - 1, d, hh, mm) - minutos * 60_000);
+}
+
+/** Data e hora gravadas no fuso do relógio → data e hora de America/Sao_Paulo (o relógio de outro fuso não muda o dia do negócio). */
+export function noFusoDoNegocio(data: string, hora: string, fuso: string): { data: string; hora: string } {
+  return doInstante(instanteDe(data, hora, fuso));
+}
+
+/** Um instante → data e hora de America/Sao_Paulo. */
+export function doInstante(instante: Date): { data: string; hora: string } {
   const partes = NO_FUSO_DO_NEGOCIO.formatToParts(instante);
   const p = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((x) => x.type === tipo)!.value;
   return { data: `${p("year")}-${p("month")}-${p("day")}`, hora: `${p("hour")}:${p("minute")}` };
@@ -146,7 +156,7 @@ type Cabecalho = {
   leiaute: LeiauteAfd;
   repNumero: string;
   empregadorDoc: string;
-  geradoEm: { data: string; hora: string } | null;
+  geradoEm: GeradoEm | null;
   de: string | null;
   ate: string | null;
   crcOk: boolean;
@@ -165,12 +175,13 @@ function lerCabecalho(linha: string): Cabecalho | string {
   if (!empregadorDoc) return "O cabeçalho não traz o CNPJ ou o CPF do empregador (posições 11 a 25).";
   const de = linha.slice(206, 216);
   const ate = linha.slice(216, 226);
-  const gerado = dataHoraDoNegocio(linha.slice(226, 250));
+  const dh = lerDataHora(linha.slice(226, 250));
+  const gerado = dh && { ...noFusoDoNegocio(dh.data, dh.hora, dh.fuso), instante: instanteDe(dh.data, dh.hora, dh.fuso).toISOString() };
   return {
     leiaute: leiaute as LeiauteAfd,
     repNumero,
     empregadorDoc,
-    geradoEm: gerado && { data: gerado.data, hora: gerado.hora },
+    geradoEm: gerado,
     de: diaExiste(de) ? de : null,
     ate: diaExiste(ate) ? ate : null,
     crcOk: crc16Kermit(linha.slice(0, 298)) === linha.slice(298, 302).toUpperCase()

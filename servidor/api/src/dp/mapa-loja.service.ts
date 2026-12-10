@@ -1,4 +1,4 @@
-import { diaNegocio, FUSO_NEGOCIO, MapaLoja as M, type PerfilSessao } from "@cicluz/shared";
+import { diaNegocio, FUSO_NEGOCIO, MapaLoja as M, Ponto as P, type PerfilSessao } from "@cicluz/shared";
 import { proibido } from "../erros.ts";
 import * as colaboradores from "./colaboradores.service.ts";
 import { horariosDaEmpresa } from "./horarios.repository.ts";
@@ -69,7 +69,11 @@ export async function ler(perfil: PerfilSessao, instante = new Date()): Promise<
     dia: hoje,
     agora,
     toleranciaMin,
-    pessoas: pessoas.map((p) => ({ id: p.id, hoje: doPosto.get(p.postoId)!.hoje }))
+    pessoas: pessoas.map((p) => ({ id: p.id, hoje: doPosto.get(p.postoId)!.hoje })),
+    lugaresDe: (id) => {
+      const p = pessoas.find((x) => x.id === id);
+      return p ? P.lugarEAcima(doPosto.get(p.postoId)?.localId, lugares) : null;
+    }
   });
   const marcaDe = new Map(presenca.map((p) => [p.id, p]));
   return {

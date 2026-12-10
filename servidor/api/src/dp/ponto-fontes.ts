@@ -1,18 +1,22 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { Ponto as P } from "@cicluz/shared";
+import type { ChavesDadosPessoais } from "../cripto/dados-pessoais.ts";
 
 // Ponto (DP bloco 10): FONTES DE BATIDAS. Toda fonte entrega um LOTE no mesmo formato (P.LeituraAfd: cabeçalho, marcações com NSR,
 // linha bruta e hash do REP-P, erros por linha) e passa pela MESMA gravação imutável (ponto-importacao.service.ts → gravar): trava do
-// ponto, chave por relógio e NSR, CPF cifrado, hashes com chave. Hoje:
+// ponto, relógio cadastrado conferido (CNPJ/CPF e REP do cabeçalho), chave por relógio e NSR, CPF e hash do REP-P cifrados, hashes da
+// linha e do arquivo com chave (HMAC, 0065). Hoje:
 // - "arquivo": o DP sobe o AFD baixado do relógio (origem "relogio");
 // - "exemplo": o servidor gera um AFD simulado (origem "exemplo", apagável).
 // Relógio novo com API (REP-P, semana que vem): uma função loteDaApi(...) aqui, que busca as marcações no aparelho e monta o lote — de
-// preferência pedindo o próprio AFD (todo REP-P o exporta; aí é loteDoTexto) e, se a API só der marcações soltas, montando as linhas do
-// leiaute 671 com P.linhaTipo7SemHash. Leitor, gravação e tela não mudam.
+// preferência pedindo o próprio AFD (todo REP-P o exporta; aí é loteDoTexto com fonte "api" e o relogioId do cadastro) e, se a API só
+// der marcações soltas, montando as linhas do leiaute 671 com P.linhaTipo7SemHash. Leitor, gravação e tela não mudam.
 
 export type LoteDaFonte = {
   origem: P.OrigemPonto;
   fonte: P.FontePonto;
+  /** Relógio cadastrado (origem "relogio"); nulo no exemplo. */
+  relogioId: string | null;
   /** Nome que aparece na lista de importações (o nome do arquivo, "AFD de exemplo …", "API do relógio …"). */
   nome: string;
   /** O texto inteiro como chegou: só para o hash do arquivo. */
@@ -20,23 +24,34 @@ export type LoteDaFonte = {
   leitura: P.LeituraAfd;
 };
 
-const loteDoTexto = (origem: P.OrigemPonto, fonte: P.FontePonto, nome: string, conteudo: string): LoteDaFonte => ({
+const loteDoTexto = (origem: P.OrigemPonto, fonte: P.FontePonto, relogioId: string | null, nome: string, conteudo: string): LoteDaFonte => ({
   origem,
   fonte,
+  relogioId,
   nome,
   conteudo,
   leitura: P.lerAfd(conteudo)
 });
 
-/** O AFD que o DP baixou do relógio e subiu na tela. */
-export const loteDoArquivo = (nome: string, conteudo: string) => loteDoTexto("relogio", "arquivo", nome, conteudo);
+/** O AFD que o DP baixou do relógio escolhido e subiu na tela. */
+export const loteDoArquivo = (relogioId: string, nome: string, conteudo: string) => loteDoTexto("relogio", "arquivo", relogioId, nome, conteudo);
 /** O AFD simulado que o servidor gerou (gerarAfdDeExemplo). */
-export const loteDoExemplo = (nome: string, conteudo: string) => loteDoTexto("exemplo", "exemplo", nome, conteudo);
+export const loteDoExemplo = (nome: string, conteudo: string) => loteDoTexto("exemplo", "exemplo", null, nome, conteudo);
 
 /** Número do "relógio" de exemplo (17 dígitos, campo 7 do cabeçalho). Arquivo de relógio com este número é recusado. */
 export const REP_EXEMPLO = "90000000000000001";
+/** CNPJ do cabeçalho do exemplo (não existe: não confunde com o empregador). */
+export const DOC_EXEMPLO = "00000000000000";
+/** Contexto da cifra do hash do REP-P gravado (com ele e a linha anterior dava para achar o CPF por força bruta). */
+export const CTX_REP_HASH = "dp_ponto_batidas.rep_hash";
 
+/** SHA-256 sem chave: só para conferir o hash que o próprio REP-P grava (Portaria 671) e para o sorteio do exemplo. Nunca gravado. */
 export const sha256 = (texto: string) => createHash("sha256").update(texto, "latin1").digest("hex");
+
+/** HMAC-SHA256 com a subchave de busca dos dados pessoais (0065): o hash da linha e do arquivo, que levam CPF, não abrem por força
+ *  bruta sem a chave do Coolify. */
+export const hmacDoPonto = (chaves: ChavesDadosPessoais, texto: string) =>
+  createHmac("sha256", chaves.busca).update("dp_ponto|", "utf8").update(texto, "latin1").digest("hex");
 
 export type PessoaDoExemplo = { chave: string; cpf: string; previstoNoDia: (dia: string) => P.Previsto };
 
@@ -73,7 +88,7 @@ export function gerarAfdDeExemplo(e: {
   agora: string;
 }): string {
   const linhas = [
-    P.linhaCabecalho({ cnpj: "00000000000000", razao: "EXEMPLO SIMULADO", repNumero: REP_EXEMPLO, de: e.de, ate: e.ate, geradoEm: e.agora })
+    P.linhaCabecalho({ cnpj: DOC_EXEMPLO, razao: "EXEMPLO SIMULADO", repNumero: REP_EXEMPLO, de: e.de, ate: e.ate, geradoEm: e.agora })
   ];
   let nsr = e.nsrInicial;
   let anterior = e.hashAnterior;

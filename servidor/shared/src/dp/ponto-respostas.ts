@@ -2,12 +2,33 @@
 // ponto.ts. A tela nunca recebe CPF: batida sem cadastro vem com o CPF mascarado.
 import type { AjusteDoDia, BatidaDoDia, DiaCalculado, OrigemPonto, Posicao, Previsto, Tolerancias } from "./ponto-encaixe.ts";
 
-export type FontePonto = "arquivo" | "exemplo";
+/** "api": o relógio com API (REP-P), quando chegar; entra pela mesma gravação (api/src/dp/ponto-fontes.ts). */
+export type FontePonto = "arquivo" | "exemplo" | "api";
+
+/** Relógio cadastrado (0065): de qual empregador (como vem no cabeçalho do AFD), qual REP e em que lugar. O documento vai mascarado
+ *  quando é CPF. */
+export type RelogioPonto = {
+  id: string;
+  nome: string;
+  documento: string;
+  repNumero: string;
+  localId: string;
+  localNome: string | null;
+  ativo: boolean;
+};
+
+export type LugarDoRelogio = { id: string; nome: string; nivel: number };
+
+export type RelogioEnvio = { nome: string; empregadorDoc: string; repNumero: string; localId: string };
 
 export type ImportacaoPonto = {
   id: string;
   origem: OrigemPonto;
   fonte: FontePonto;
+  /** Relógio cadastrado de onde veio (nulo no exemplo). */
+  relogioNome: string | null;
+  /** Quando o arquivo foi gerado (ISO); o dia da geração só conta até essa hora. */
+  geradoEm: string | null;
   arquivoNome: string;
   leiaute: string;
   repNumero: string;
@@ -67,7 +88,17 @@ export type PontoMesResposta = {
   podeAjustar: boolean;
 };
 
-export type ImportacoesResposta = { importacoes: ImportacaoPonto[]; temExemplo: boolean; podeImportar: boolean; hoje: string };
+export type ImportacoesResposta = {
+  importacoes: ImportacaoPonto[];
+  temExemplo: boolean;
+  podeImportar: boolean;
+  hoje: string;
+  relogios: RelogioPonto[];
+  /** Lugares da árvore (Área › Setor › Local › Sublocal) para dizer onde o relógio fica. */
+  lugares: LugarDoRelogio[];
+  /** Desativar relógio é do administrador (cadastro não se apaga: desativa e o histórico fica). */
+  podeDesativarRelogio: boolean;
+};
 
 export type AjusteEnvio = {
   colaboradorId: string;

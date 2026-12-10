@@ -5,6 +5,8 @@
 // Ambíguo (D2, Marco 10/12/2026) = o número de batidas difere do de posições: o encaixe é só sugestão até alguém ajustar.
 // Só horas: nenhuma conta de dinheiro nem de hora extra (10.7 fica fora). Turno que passa da meia-noite e 12x36 não são calculados.
 
+import type { Cobertura } from "./ponto-cobertura.ts";
+
 export type Posicao = 1 | 2 | 3 | 4;
 export const ROTULO_POSICAO: Record<Posicao, string> = { 1: "Entrada", 2: "Saída intervalo", 3: "Volta intervalo", 4: "Saída" };
 
@@ -119,7 +121,9 @@ export type EstadoPosicao =
   | "sem_marcacao"
   | "ajuste_batida"
   | "ajuste_sem_marcacao"
-  | "ajuste_informado";
+  | "ajuste_informado"
+  /** Depois da hora em que o arquivo foi gerado (ou sem arquivo para o dia): ainda não dá para dizer se bateu. */
+  | "aguardando";
 
 export type PosicaoDoDia = {
   posicao: Posicao;
@@ -155,7 +159,7 @@ export const ROTULO_SITUACAO: Record<SituacaoDia, string> = {
   batida_na_folga: "Batida na folga",
   sem_horario: "Sem posto ou horário",
   folga: "Folga",
-  aguardando: "Aguardando importação",
+  aguardando: "Aguardando arquivo",
   nao_calculado: "Não calculado"
 };
 
@@ -185,14 +189,15 @@ export function ajustesQueValem(ajustes: AjusteDoDia[]): Map<Posicao, AjusteDoDi
 }
 
 /**
- * Calcula o dia. `coberto` = algum arquivo importado cobre a data: dia sem batida e sem arquivo fica "aguardando", não "sem marcação".
+ * Calcula o dia. `cobertura` (ponto-cobertura.ts): sem arquivo para o dia da pessoa, a posição sem batida fica "aguardando", não "sem
+ * marcação"; com o arquivo gerado no próprio dia, só as posições previstas depois da geração ficam aguardando.
  */
 export function calcularDia(
   previsto: Previsto,
   batidasBrutas: BatidaDoDia[],
   ajustes: AjusteDoDia[],
   tol: Tolerancias,
-  coberto: boolean
+  cobertura: Cobertura
 ): DiaCalculado {
   const batidas = [...batidasBrutas].sort((a, b) => a.hora.localeCompare(b.hora) || a.nsr - b.nsr);
   if (previsto.tipo !== "trabalho") {
@@ -210,6 +215,12 @@ export function calcularDia(
   }
 
   const prev = previsto.posicoes;
+  // Posição prevista depois do que o arquivo cobre: sem batida, aguarda (não é pendência).
+  const aguardaDepois = !cobertura.coberto ? -1 : cobertura.ate === null ? null : minutosDe(cobertura.ate);
+  const aguarda = (hora: string) => aguardaDepois !== null && minutosDe(hora) > aguardaDepois;
+  const motivoAguarda = cobertura.coberto
+    ? `O arquivo foi gerado às ${cobertura.ate}: o resto do dia aguarda o próximo arquivo.`
+    : "Nenhum arquivo importado cobre este dia.";
   const vale = ajustesQueValem(ajustes.filter((a) => prev.some((p) => p.posicao === a.posicao)));
   // Batida escolhida num ajuste sai do encaixe automático (fica só onde o ajuste pôs).
   const presas = new Set([...vale.values()].filter((a) => a.tipo === "batida").map((a) => a.batidaId));
@@ -237,7 +248,7 @@ export function calcularDia(
       return { ...base, hora: a.hora, batidaId: null, diferenca: null, estado: "ajuste_informado" as const };
     }
     const b = auto.get(p.posicao);
-    if (!b) return { ...base, hora: null, batidaId: null, diferenca: null, estado: "sem_marcacao" as const };
+    if (!b) return { ...base, hora: null, batidaId: null, diferenca: null, estado: aguarda(p.hora) ? ("aguardando" as const) : ("sem_marcacao" as const) };
     const dif = minutosDe(b.hora) - minutosDe(p.hora);
     somaDif += Math.abs(dif);
     return { ...base, hora: b.hora, batidaId: b.id, diferenca: dif, estado: Math.abs(dif) > tol.marcacaoMin ? ("fora" as const) : ("ok" as const) };
@@ -247,12 +258,14 @@ export function calcularDia(
   const tudoAjustado = vale.size === prev.length;
   const semBatidaAberta = posicoes.some((p) => p.estado === "sem_marcacao");
   const foraAberta = posicoes.some((p) => p.estado === "fora");
+  const aguardando = posicoes.filter((p) => p.estado === "aguardando").length;
+  const esperadas = prev.length - aguardando;
   if (!batidas.length && !ajustou) {
-    return coberto
+    return esperadas > 0
       ? { situacao: "sem_marcacao", pendente: true, motivo: "Dia de trabalho sem nenhuma batida.", posicoes, sobras }
-      : { situacao: "aguardando", pendente: false, motivo: "Nenhum arquivo importado cobre este dia.", posicoes, sobras };
+      : { situacao: "aguardando", pendente: false, motivo: motivoAguarda, posicoes, sobras };
   }
-  if ((sobras.length && !tudoAjustado) || (semBatidaAberta && batidasBrutas.length !== prev.length)) {
+  if ((sobras.length && !tudoAjustado) || (semBatidaAberta && batidasBrutas.length !== esperadas)) {
     const motivo =
       batidas.length < prev.length
         ? `${batidas.length} batida(s) para ${prev.length} posições: confira qual posição ficou sem marcação.`
@@ -266,5 +279,6 @@ export function calcularDia(
   if (somaDif > tol.diaMin) {
     return { situacao: "fora_tolerancia", pendente: true, motivo: `As diferenças do dia somam ${somaDif} min (tolerância ${tol.diaMin}).`, posicoes, sobras };
   }
+  if (aguardando) return { situacao: "aguardando", pendente: false, motivo: motivoAguarda, posicoes, sobras };
   return { situacao: ajustou ? "ajustado" : "ok", pendente: false, motivo: null, posicoes, sobras };
 }

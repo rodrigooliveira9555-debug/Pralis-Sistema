@@ -43,7 +43,8 @@ export function diasEntre(de: string, ate: string): string[] {
 
 type Pessoa = Awaited<ReturnType<typeof repo.pessoas>>[number];
 
-/** Previsto de cada pessoa em cada dia (vínculo que valia no dia → posto → horário), com o nome do posto. */
+/** Previsto de cada pessoa em cada dia (vínculo que valia no dia → posto → horário), com o nome do posto e o lugar dele e os de cima
+ *  (para saber que relógio cobre a pessoa; null = sem posto). */
 export async function previstos(empresaId: string, de: string, ate: string, colaboradorId?: string) {
   const [vinculos, horarios, { lugares, postos }] = await Promise.all([
     repo.vinculos(empresaId, de, ate, colaboradorId),
@@ -74,7 +75,8 @@ export async function previstos(empresaId: string, de: string, ate: string, cola
     return {
       posto: p ? [p.cargoNome ?? "Cargo", lugar.get(p.localId)].filter(Boolean).join(" · ") : null,
       horario: h?.nome ?? null,
-      previsto: P.previstoDoDia(doPosto, dia)
+      previsto: P.previstoDoDia(doPosto, dia),
+      lugares: p ? P.lugarEAcima(p.localId, lugares) : null
     };
   };
 }
@@ -91,16 +93,19 @@ async function tolerancias(empresaId: string) {
   });
 }
 
-/** Monta os dias de [de, ate] das pessoas dadas: batidas pelo hash do CPF, ajustes, previsto e cobertura. */
+/** Monta os dias de [de, ate] das pessoas dadas: batidas pelo hash do CPF, ajustes, previsto e cobertura (por lugar e hora da geração
+ *  do arquivo, ponto-cobertura.ts). */
 async function montar(empresaId: string, gente: Pessoa[], de: string, ate: string, colaboradorId?: string) {
   const hashes = gente.map((p) => p.cpfHash);
-  const [batidas, ajustes, prev, tol, periodos] = await Promise.all([
+  const [batidas, ajustes, prev, tol, periodos, relogios] = await Promise.all([
     repo.batidas(banco, empresaId, de, ate, colaboradorId ? hashes : undefined),
     repo.ajustes(banco, empresaId, de, ate, colaboradorId),
     previstos(empresaId, de, ate, colaboradorId),
     tolerancias(empresaId),
-    repo.periodosCobertos(empresaId, de, ate)
+    repo.periodosCobertos(banco, empresaId, de, ate),
+    repo.relogios(banco, empresaId)
   ]);
+  // Algum arquivo cobre o dia (o aviso do topo da tela); a conta de cada pessoa usa a cobertura dela.
   const coberto = (dia: string) => periodos.some((x) => x.de !== null && x.ate !== null && x.de <= dia && x.ate >= dia);
   const pessoaDoHash = new Map(gente.map((p) => [p.cpfHash, p]));
   const calcular = (p: Pessoa, dia: string): P.PessoaNoDia => {
@@ -128,7 +133,7 @@ async function montar(empresaId: string, gente: Pessoa[], de: string, ate: strin
       previsto: pv.previsto,
       batidas: bs,
       ajustes: as,
-      dia: P.calcularDia(pv.previsto, bs, as, tol(dia), coberto(dia))
+      dia: P.calcularDia(pv.previsto, bs, as, tol(dia), P.coberturaDoDia(dia, pv.lugares, relogios, periodos))
     };
   };
   return { batidas, pessoaDoHash, calcular, tol, coberto };
