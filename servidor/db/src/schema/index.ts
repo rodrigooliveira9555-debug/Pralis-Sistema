@@ -22,6 +22,7 @@ import * as ponto from "./ponto.ts";
 import * as produtos from "./produtos.ts";
 import * as projecoes from "./projecoes.ts";
 import * as uniformes from "./uniformes.ts";
+import * as whatsapp from "./whatsapp.ts";
 
 export * from "./acessos.ts";
 export * from "./acessos-por-tela.ts";
@@ -47,6 +48,7 @@ export * from "./ponto.ts";
 export * from "./produtos.ts";
 export * from "./projecoes.ts";
 export * from "./uniformes.ts";
+export * from "./whatsapp.ts";
 
-export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...auditoria, ...autenticacao, ...cadastro, ...conplus, ...convites, ...documentos, ...dp, ...dpAvaliacaoSetor, ...dpPlanoCargos, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...ocorrencias, ...patrimonio, ...perfis, ...pgr, ...ponto, ...produtos, ...projecoes, ...uniformes };
+export const schema = { ...acessos, ...acessosPorTela, ...agenda, ...auditoria, ...autenticacao, ...cadastro, ...conplus, ...convites, ...documentos, ...dp, ...dpAvaliacaoSetor, ...dpPlanoCargos, ...estrutura, ...fichas, ...financeiro, ...lancamentos, ...ocorrencias, ...patrimonio, ...perfis, ...pgr, ...ponto, ...produtos, ...projecoes, ...uniformes, ...whatsapp };
 export type Schema = typeof schema;

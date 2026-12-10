@@ -1003,6 +1003,42 @@ o SQL"). Migration **0061** (`dp_treinamentos`,
   `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
   `tests/capacitacao-telas.mjs`.
 
+## WhatsApp da empresa pela Evolution API — só TESTE (10/12/2026, DP 09a, 09b e 11; D-05 = "Evolution em teste")
+Pedido do Marco (10/12/2026): "vamos usar o evolution API pra testar". SQL aprovado pelo Marco ("Sim, os recomendados"). Migration
+**0070** (`whatsapp_mensagens`, `dp_cobertura_chamados`, `dp_cobertura_convites` e a coluna `ocorrencias.aviso_mensagem_id`); rollback em
+`servidor/db/rollback/0070_whatsapp_evolution.sql`. Decisões na P-82 (`11_DECISOES_PENDENTES.md`). Como subir a Evolution, o chip e o
+webhook: `docs/WHATSAPP_EVOLUTION_COOLIFY.md`.
+- **Liga e desliga:** `EVOLUTION_LIGADO=1` + `EVOLUTION_URL` (https), `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCIA`, `EVOLUTION_EMPRESA_ID`
+  (só essa empresa usa o canal), `EVOLUTION_WEBHOOK_SEGREDO` (32 ou mais) e `EVOLUTION_NUMEROS_TESTE`. Faltou um, ou a lista está vazia:
+  canal desligado e tudo volta ao `wa.me` de antes, **no mesmo botão** (nunca dois caminhos para o mesmo ato).
+- **Trava de teste:** só sai mensagem para número da lista (comparado por DDD + 8 últimos dígitos). Fora da lista nada sai, a tentativa
+  fica gravada como `bloqueada_teste` e o mesmo botão passa a abrir o `wa.me`.
+- **Sem CPF nem saúde:** os textos são os modelos neutros do shared (confirmação do aviso, lembrete do atestado, convite da reserva); o
+  servidor recusa texto com CPF. O texto fica cifrado (contexto `whatsapp.texto`) e o número só como hash. A auditoria `whatsapp_envio`
+  grava finalidade e situação, sem o texto.
+- **Envio:** Evolution v2 `message/sendText/{instancia}` (cabeçalho `apikey`, 10 s, sem seguir redirecionamento). Falhou: fica `falhou` e
+  a tela recebe 502 `WHATSAPP_FALHOU`.
+- **Recebimento:** `POST /api/whatsapp/evolution/webhook`, sem sessão, autorizado pelo segredo (`Authorization: Bearer …`, comparação em
+  tempo constante), só `messages.upsert` da instância configurada, idempotente pelo id da mensagem. A hora que vale é a do WhatsApp
+  (`whatsapp_em`), com volta à chegada no servidor (`criado_em`): o aviso vale pela hora em que chegou. Quem mandou é achado pelo WhatsApp
+  do cadastro (só conta se houver um dono só).
+- **09a, aviso de ausência:** "Confirmar pelo WhatsApp" sai pelo servidor só com a ocorrência gravada, com o aviso gravado (sem salvar, a
+  tela pede para salvar). "Usar mensagem recebida" lista o que a pessoa mandou ao chip no dia da falta e no anterior (cada leitura vai à
+  auditoria: o texto pode ter dado de saúde); escolhida, a hora do aviso é a da chegada, o canal é WhatsApp e o servidor confere que a
+  mensagem é da pessoa (`aviso_mensagem_id`).
+- **09b, atestado:** "Lembrar pelo WhatsApp" (formulário e detalhes) sai pelo servidor com o prazo gravado.
+- **11, Mapa da Loja (11.5):** "Chamar no WhatsApp" convida a reserva pelo servidor pedindo SIM ou NÃO (quem edita pessoas, só vaga real e
+  liberada). Convite, aceite e recusa ficam em `dp_cobertura_convites`; o primeiro SIM fica com a vaga (trava no chamado e no convite) e os
+  outros recebem "a vaga de hoje já foi preenchida". Quem aceitou aparece em "Quem deveria estar" como "Cobre a vaga · aceitou às HH:MM" e
+  aquela vaga deixa de ser vaga.
+- **API:** `GET /api/whatsapp/situacao`, `GET /api/whatsapp/recebidas`, `POST /api/dp/ocorrencias/:id/whatsapp`,
+  `POST /api/dp/mapa-loja/convites`. Site: `dist/dp/whatsapp-canal.js` e `servidor/telas-site/src/telas/mapa/ReservaLinha.tsx`.
+- **Fica para depois:** foto do atestado pelo canal (mídia recebida; o cliente já tem `enviarMidia`); intermitente (11.4); a despesa da
+  cobertura (bloco 12); número oficial e produção, com decisão do Rodrigo.
+- Código: `servidor/api/src/whatsapp/`, `servidor/shared/src/whatsapp*.ts`, `servidor/api/src/dp/ocorrencias-whatsapp.service.ts`,
+  `servidor/api/src/dp/mapa-loja-convites.*.ts`. Testes: `servidor/tests/unidade/whatsapp-evolution.test.ts`,
+  `servidor/tests/integracao/whatsapp-evolution.test.ts` (CI), `tests/ocorrencias-telas.mjs` (2e) e `tests/mapa-loja-telas.mjs`.
+
 ## Plano de Cargos: carreiras, faixa de referência e quem pode subir (10/12/2026, DP item 3.8)
 Pedido do item 3.8 (CONV L275): plano de cargos com faixas salariais e progressão. **Opção A aprovada pelo Marco em 10/12** ("Aprovo a
 opção A"), com as recomendações do plano para as perguntas 2 a 13 (P-80 em `11_DECISOES_PENDENTES.md`). Migration **0069** (era 0068; renumerada porque a 0068 do ponto entrou antes, mesmo SQL)
@@ -1055,7 +1091,8 @@ Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confund
   há aviso enviado (D-05).
 - **Reservas (11.3, só a sugestão):** tocar no posto vago lista o banco de reservas, primeiro quem prefere o turno do posto (ou
   Integral). "Chamar no WhatsApp" abre o `wa.me` com a mensagem da ESP §6.3 ("Você pode vir trabalhar hoje, das X às Y, no posto Z?");
-  **nada é enviado nem registrado** (D-05).
+  sem o WhatsApp da empresa, **nada é enviado nem registrado**. Com ele (D-05: Evolution em teste desde 10/12), o mesmo botão convida
+  pelo servidor e registra convite, aceite e recusa (seção da Evolution, acima).
 - **Simulação não vira ação sobre gente real** (achado da revisão, 10/12): quem não bateu aparece como "Fulano sem entrada
   (simulado)", nunca "não veio", e as marcas de batida levam "(simulado)". O convite às reservas só abre quando a vaga é real sem olhar
   a batida (`vagasReais`: posto com menos gente que as vagas ou ausência lançada em Ocorrências, `conviteLiberado`); a vaga que vem só
@@ -1068,8 +1105,7 @@ Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confund
   e o selo "Padaria de exemplo".
 - **API:** `GET /api/dp/mapa-loja` (só leitura; vê quem vê pessoas, `DP_MAPA_SEM_ACESSO`). Resposta: `hoje`, `agora` (hora da loja),
   `fonte`, `exemplo`, `toleranciaMin`, `lugares`, `postos` (com o horário de hoje), `pessoas` (marca e batida), `reservas` (com WhatsApp).
-- **Fora (ficam para depois):** 11.4 intermitente (convocação com 3 dias) e alerta de habitualidade do freelancer (contador); 11.5
-  convite, aceite e recusa registrados e "quem aceitar primeiro é escalado" (pedem tabela e a revisão da D-05); a despesa do colaborador
+- **Fora (ficam para depois):** 11.4 intermitente (convocação com 3 dias) e alerta de habitualidade do freelancer (contador); a despesa do colaborador
   gerada pela cobertura (bloco 12).
 - Código: `servidor/shared/src/dp/mapa-loja.ts`, `servidor/api/src/dp/mapa-loja.*.ts`, `servidor/telas-site/src/telas/mapa/`. Testes:
   `servidor/tests/unidade/dp-mapa-loja.test.ts`, `servidor/tests/integracao/dp-mapa-loja.test.ts` (CI) e `tests/mapa-loja-telas.mjs`.
@@ -1199,9 +1235,10 @@ pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` 
 - **Lista:** o topo conta "N atestados pendentes, N com prazo vencido" (ocorrências ativas) e a coluna Documento mostra "atestado
   pendente/vencido/entregue".
 - **Lembrar pelo WhatsApp:** link wa.me com texto neutro ("o prazo para entregar o atestado referente a DD/MM vai até …"), no formulário e
-  nos detalhes, por quem edita pessoas.
+  nos detalhes, por quem edita pessoas. Com o WhatsApp da empresa ligado (D-05: Evolution em teste desde 10/12), o mesmo botão manda pelo
+  servidor, com o prazo gravado.
 - **Fica para depois:** prazo de justificar pendência de ponto (bloco 10, com o ponto importado); receber a foto do atestado pelo canal
-  (só com a API oficial do WhatsApp, D-05).
+  (o canal já recebe mensagens pela Evolution em teste; a mídia fica para depois).
 - Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts`. Testes: `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`,
   `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs` (2d).
 
@@ -1209,7 +1246,7 @@ pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` 
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0055"; o número virou **0057** porque 0055 e 0056 já eram de outras PRs, SQL igual). Só
 acrescenta 5 colunas e 6 CHECKs em `ocorrencias`; registros antigos ficam sem aviso. Rollback em `servidor/db/rollback/0057_dp_ocorrencias_aviso.sql`
 (apaga o que foi lançado nas colunas: exportar antes). Fontes: bloco 09 ("aviso de falta 20 min antes da entrada → fora do prazo →
-ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atípica, marcada pelo gestor com justificativa) e D-05 (só wa.me).
+ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atípica, marcada pelo gestor com justificativa) e D-05 (na época só wa.me; desde 10/12 Evolution em teste).
 - **Sem tela nova:** na ocorrência de FALTA (injustificada e justificada), com "Foi comunicado?" = Sim, aparecem Data e Hora do aviso, Por
   onde (WhatsApp, Ligação, Pessoalmente, Outro) e Entrada prevista no dia. Hora local da loja, sem fuso (`aviso_em timestamp`,
   `entrada_prevista time`). Módulo à parte: `dist/dp/ocorrencias-aviso.js`.
@@ -1222,6 +1259,8 @@ ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atíp
   "Lançar medida pela falta de aviso" nas ações da linha e nos detalhes. Abre uma ADVERTÊNCIA nova com pessoa, data e motivo preenchidos;
   categoria, escada e gravação ficam com o DP. Nada é lançado sozinho.
 - **Confirmar pelo WhatsApp:** link wa.me (`CicluzGP.openWhatsApp`) para o WhatsApp do cadastro, texto neutro sem motivo nem saúde.
+  Com o WhatsApp da empresa ligado (D-05: Evolution em teste desde 10/12), o mesmo botão manda pelo servidor, e o aviso pode vir da
+  mensagem recebida (seção da Evolution).
 - A lista mostra "SIM · fora do prazo" / "SIM · no prazo" na coluna "Foi comunicado?".
 - **Fica para depois:** atraso (bloco 10, depende da batida); entrada prevista puxada da escala da pessoa (hoje é digitada). Pendência de atestado
   com prazo e ciência: 09b, acima.

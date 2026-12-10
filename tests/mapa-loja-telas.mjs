@@ -1,7 +1,9 @@
 // DES - Mapa da Loja (DP bloco 11, PROVISÓRIO) no site, no navegador. A API é FINGIDA aqui, com o contrato de GET /api/dp/mapa-loja
 // (servidor/tests/integracao/dp-mapa-loja.test.ts). Confere: o cartão de DES › Relatórios abre a tela no site, o selo de dados
-// simulados, os vagos hoje com o motivo, a janela do posto com as reservas e o link wa.me, a padaria de exemplo, sem acesso,
-// as larguras 390/768/1024/1280/1440 e o tema escuro. Dados fictícios.
+// simulados, os vagos hoje com o motivo, a janela do posto com as reservas e o link wa.me, o convite pelo WhatsApp da empresa
+// (Evolution, TESTE: POST /api/dp/mapa-loja/convites, servidor/tests/integracao/whatsapp-evolution.test.ts), o número fora da lista de
+// teste, a reserva que aceitou cobrindo a vaga, a padaria de exemplo, sem acesso, as larguras 390/768/1024/1280/1440 e o tema escuro.
+// Dados fictícios.
 // Uso: node tests/mapa-loja-telas.mjs [pasta-dos-prints]
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
@@ -30,7 +32,19 @@ const REAL = {
   reservas: [
     { id: 'r2', nome: 'Gabi Reserva', situacao: 'candidato', turno: 'Tarde', whatsapp: null },
     { id: 'r1', nome: 'Fábio Reserva', situacao: 'candidato', turno: 'Manhã', whatsapp: '32999990001' },
+    { id: 'r3', nome: 'Hugo Reserva', situacao: 'ativo', turno: 'Manhã', whatsapp: '32999990003' },
   ],
+  coberturas: [],
+  whatsapp: { ativo: false, podeConvidar: true },
+};
+// WhatsApp da empresa ligado (Evolution, TESTE): o convite sai pelo servidor. Depois do convite a Fábio, o mapa volta com ele convidado.
+const LIGADO = { ...REAL, whatsapp: { ativo: true, podeConvidar: true } };
+const CONVIDADO = { ...LIGADO, coberturas: [{ postoId: 'pad', vagas: 2, situacao: 'aberto', convites: [{ colaboradorId: 'r1', situacao: 'enviado', enviadoEm: '09:41', respondidoEm: null }] }] };
+// Fábio aceitou: cobre a vaga do padeiro.
+const COBERTO = {
+  ...CONVIDADO,
+  coberturas: [{ postoId: 'pad', vagas: 2, situacao: 'aberto', convites: [{ colaboradorId: 'r1', situacao: 'aceito', enviadoEm: '09:41', respondidoEm: '09:45' }] }],
+  pessoas: [...REAL.pessoas, { ...pessoa('r1', 'Fábio Reserva', 'pad', 'aguardando'), cobertura: { aceitouEm: '09:45' } }],
 };
 const EXEMPLO = {
   ...REAL,
@@ -40,7 +54,8 @@ const EXEMPLO = {
   pessoas: [pessoa('ex-1', 'Antônio S.', 'ex-p1', 'presente', '05:55'), pessoa('ex-2', 'Natália G.', 'ex-p2', 'presente', '05:59')],
   reservas: [],
 };
-let modo = 'real'; // 'real' | 'ponto' | 'exemplo' | 'sem-acesso' | 'erro' | 'vazio'
+let modo = 'real'; // 'real' | 'ponto' | 'ligado' | 'coberto' | 'exemplo' | 'sem-acesso' | 'erro' | 'vazio'
+const convites = [];
 
 let falhas = 0;
 const ok = (cond, msg) => {
@@ -64,7 +79,16 @@ try {
     if (modo === 'erro') return json(r, 500, { title: 'Erro interno', status: 500, code: 'ERRO' });
     if (modo === 'vazio') return json(r, 200, { ok: true, data: { ...REAL, lugares: [], postos: [], pessoas: [] } });
     if (modo === 'ponto') return json(r, 200, { ok: true, data: { ...REAL, fonte: 'ponto' } });
+    if (modo === 'ligado') return json(r, 200, { ok: true, data: LIGADO });
+    if (modo === 'coberto') return json(r, 200, { ok: true, data: COBERTO });
     return json(r, 200, { ok: true, data: modo === 'exemplo' ? EXEMPLO : REAL });
+  });
+  // Convite pelo servidor: Fábio está na lista de teste (sai pela Evolution); Hugo não (volta o link wa.me, nada sai).
+  await s.route('**/api/dp/mapa-loja/convites', (r) => {
+    const corpo = JSON.parse(r.request().postData() || '{}');
+    convites.push(corpo);
+    if (corpo.colaboradorId === 'r3') return json(r, 200, { ok: true, data: { resultado: { canal: 'link', motivo: 'fora_da_lista', link: 'https://wa.me/5532999990003?text=x' }, mapa: CONVIDADO } });
+    return json(r, 200, { ok: true, data: { resultado: { canal: 'evolution', enviadoEm: '2026-12-10T12:41:00.000Z' }, mapa: CONVIDADO } });
   });
   await s.goto(site.url, { waitUntil: 'load' });
   await s.waitForFunction(() => typeof menuBack === 'function' && window.showMapaLoja && window.CicluzComprasUI);
@@ -111,7 +135,7 @@ try {
   await reservas.first().getByRole('button', { name: 'Chamar no WhatsApp' }).click();
   const href = await s.evaluate(() => window.__aberto);
   ok(href === 'https://wa.me/5532999990001?text=' + encodeURIComponent('Você pode vir trabalhar hoje, das 06:00 às 14:00, no posto Padeiro (Loja › Padaria)?'), 'link wa.me com a mensagem da ESP §6.3: ' + href);
-  ok((await reservas.nth(1).getByText('Sem WhatsApp').count()) === 1, 'reserva sem WhatsApp não tem link');
+  ok((await reservas.filter({ hasText: 'Gabi Reserva' }).getByText('Sem WhatsApp').count()) === 1, 'reserva sem WhatsApp não tem link');
   ok(/Nada é enviado sozinho/.test(await janela.innerText()), 'a janela diz que nada é enviado');
   if (PRINTS) await s.screenshot({ path: `${PRINTS}/mapa-janela-1280.png` });
   await s.setViewportSize({ width: 390, height: 800 });
@@ -138,6 +162,47 @@ try {
   await s.keyboard.press('Escape');
   await s.waitForFunction(() => !document.querySelector('dialog[open]'));
   ok(true, 'Esc fecha a janela');
+
+  // WhatsApp da empresa ligado: o mesmo botão manda o convite pelo servidor (nada abre fora) e a linha mostra a situação.
+  modo = 'ligado';
+  await s.evaluate(() => { window.__aberto = null; window.showMapaLoja(); });
+  await vagos.locator('.compras-linha', { hasText: 'Padeiro' }).click();
+  await janela.getByText('Quem deveria estar').waitFor();
+  ok(/primeiro que responder SIM fica com a vaga/.test(await janela.innerText()), 'a janela explica o convite pela empresa');
+  const fabio = janela.locator('.compras-lista[aria-label="Reservas sugeridas"] .compras-linha', { hasText: 'Fábio Reserva' });
+  await fabio.getByRole('button', { name: 'Chamar no WhatsApp' }).click();
+  await fabio.getByText('Convidado 09:41').waitFor();
+  ok(convites.length === 1 && convites[0].postoId === 'pad' && convites[0].colaboradorId === 'r1', 'convite enviado ao servidor com o posto e a pessoa');
+  ok((await s.evaluate(() => window.__aberto)) === null, 'nada abre fora quando sai pelo servidor');
+  ok((await fabio.getByRole('button').count()) === 0, 'convidado: sem botão para convidar de novo');
+  const hugo = janela.locator('.compras-lista[aria-label="Reservas sugeridas"] .compras-linha', { hasText: 'Hugo Reserva' });
+  await hugo.getByRole('button', { name: 'Chamar no WhatsApp' }).click();
+  await hugo.getByText('fora da lista de teste').waitFor();
+  ok((await hugo.getByRole('link', { name: 'Abrir no WhatsApp' }).getAttribute('href')) === 'https://wa.me/5532999990003?text=x', 'fora da lista: link wa.me para chamar como antes');
+  ok((await hugo.getByRole('button').count()) === 0 && (await hugo.getByRole('link').count()) === 1, 'fora da lista: o botão vira o link, nenhum duplicado');
+  for (const largura of [390, 768, 1024, 1440]) {
+    await s.setViewportSize({ width: largura, height: 800 });
+    const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(sobra <= 0, `janela com convite a ${largura}px sem rolagem para o lado (${sobra})`);
+    if (PRINTS && (largura === 390 || largura === 1440)) await s.screenshot({ path: `${PRINTS}/mapa-convite-${largura}.png` });
+  }
+  await s.setViewportSize({ width: 1280, height: 900 });
+  await janela.locator('button.round-action[aria-label="Fechar"]').click();
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+
+  // Reserva que aceitou cobre a vaga: aparece em "Quem deveria estar" com a hora do aceite.
+  modo = 'coberto';
+  await s.evaluate(() => window.showMapaLoja());
+  await vagos.locator('.compras-linha', { hasText: 'Padeiro' }).click();
+  await janela.getByText('Quem deveria estar').waitFor();
+  ok(/Fábio Reserva\s+Cobre a vaga · aceitou às 09:45/.test(await janela.locator('.compras-lista[aria-label="Quem deveria estar"]').innerText()), 'cobertura com a hora do aceite');
+  // A vaga sem ninguém foi coberta; o que sobra é só simulado (Bia sem entrada), então ninguém mais é chamado para ela.
+  ok((await janela.getByRole('button', { name: 'Chamar no WhatsApp' }).count()) === 0, 'vaga coberta: sem novo convite');
+  await janela.locator('button.round-action[aria-label="Fechar"]').click();
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  modo = 'real';
+  await s.evaluate(() => window.showMapaLoja());
+  await tela.getByText('Loja › Padaria').first().waitFor();
 
   // Larguras e tema escuro: sem rolagem para o lado.
   for (const escuro of [false, true]) {

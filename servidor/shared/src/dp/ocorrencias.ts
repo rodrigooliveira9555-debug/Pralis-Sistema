@@ -64,6 +64,9 @@ export const ocorrenciaSchema = z.object({
   // excecaoGrave ausente (tela de antes) = mantém o aviso gravado, como o dado médico; a tela nova manda sempre os cinco.
   avisoEm: z.string().refine(A.dataHoraValida, "Data e hora do aviso inválidas.").nullable().optional(),
   avisoCanal: z.enum(A.CANAIS).nullable().optional(),
+  // WhatsApp pela Evolution (TESTE, 10/12/2026): a mensagem recebida que é o aviso. Com ela, o servidor fixa avisoEm na hora em que a
+  // mensagem chegou e o canal em WhatsApp (o que a tela mandar nesses dois campos não vale). Ausente = mantém o gravado.
+  avisoMensagemId: z.string().uuid().nullable().optional(),
   entradaPrevista: z.string().refine(A.horaValida, "Hora da entrada prevista inválida.").nullable().optional(),
   excecaoGrave: z.boolean().optional(),
   excecaoJustificativa: z
@@ -129,6 +132,7 @@ export type OcorrenciaGravada = {
   observacao: string | null;
   avisoEm: string | null;
   avisoCanal: A.Canal | null;
+  avisoMensagemId: string | null;
   entradaPrevista: string | null;
   excecaoGrave: boolean;
   excecaoJustificativa: string | null;
