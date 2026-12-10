@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+import { criarFabricado, editarFabricado } from "./fabricado.ts";
 
 // MER - Produção do Produto na tabela (0028) e estoques de horário (0029, documento da Ficha 8.3). Dados 100% fictícios.
 let app: FastifyInstance;
@@ -33,8 +34,11 @@ async function loja() {
     doc("cicluz-financial-hierarchy-v1", GRUPOS),
     doc("cicluz-compras-v1", { empresas: [{ id: "emp-m", nomeFantasia: "Matriz" }, { id: "emp-f", nomeFantasia: "Filial" }] })
   ] });
-  const ficha = (nome: string, extra: Record<string, unknown> = {}) =>
-    chamar("POST", "/fichas", { nome, papel: "final", montagem: true, baseDoEstoque: true, modelo: "direto", ...extra });
+  // Fabricado pelo cadastro de produtos (Bloco B), com o Como se pede mais simples (montado, base do estoque).
+  const ficha = async (nome: string, extra: Record<string, unknown> = {}) => {
+    const { r, ficha: f } = await criarFabricado(chamar, { nome, papel: "final", montagem: true, baseDoEstoque: true, modelo: "direto", ...extra });
+    return { statusCode: r.statusCode, json: () => (f ? { data: f } : r.json()) };
+  };
   return { admin, chamar, ficha };
 }
 
@@ -88,7 +92,7 @@ describe("Estoques de horário (0029)", () => {
     const okFicha = await ficha("Pão de sal", { ...base, montagem: true, baseDoEstoque: true, estoquesHorario: [{ estoqueId: p1.id, quantidadePadrao: 20, horarioLimite: "04:30" }, { estoqueId: p2.id }] });
     expect(okFicha.statusCode).toBe(201);
     const pao = okFicha.json().data;
-    expect(pao.ficha.estoquesHorario).toEqual([{ estoqueId: p1.id, quantidadePadrao: 20, horarioLimite: "04:30" }, { estoqueId: p2.id, quantidadePadrao: null, horarioLimite: null }]);
+    expect(pao.comoSePede.estoquesHorario).toEqual([{ estoqueId: p1.id, quantidadePadrao: 20, horarioLimite: "04:30" }, { estoqueId: p2.id, quantidadePadrao: null, horarioLimite: null }]);
     const resumo = (await chamar("GET", "/fichas/resumo")).json().data[0];
     expect(resumo.estoquesHorario.map((e: { nome: string; forma: string; regraSobra: string }) => [e.nome, e.forma, e.regraSobra])).toEqual([["Pães 1", "automatico", "proximo"], ["Pães 2", "manual", "reaproveitamento"]]);
     // A lista do cadastro conta os produtos de cada estoque.
@@ -101,8 +105,8 @@ describe("Estoques de horário (0029)", () => {
     expect([muda.statusCode, muda.json().data.regraSobra, muda.json().data.ativo]).toEqual([200, "perda", false]);
     // Estoque inativo que o produto já tinha continua; trocar o modelo tira a ligação.
     const fichaAtual = (await chamar("GET", `/fichas/item/${pao.produto.id}`)).json().data;
-    const outra = await chamar("PUT", `/fichas/item/${pao.produto.id}`, { ficha: { ...fichaAtual.ficha, modelo: "direto", estoquesHorario: [] }, versaoProduto: fichaAtual.produto.versao, versaoRegra: fichaAtual.versaoRegra });
-    expect([outra.statusCode, outra.json().data.ficha.estoquesHorario]).toEqual([200, []]);
+    const outra = await editarFabricado(chamar, pao.produto.id, { nome: "Pão de sal", ...fichaAtual.comoSePede, modelo: "direto", estoquesHorario: [] });
+    expect([outra.r.statusCode, outra.ficha.comoSePede.estoquesHorario]).toEqual([200, []]);
   });
 
   it("outra empresa não vê nem usa os estoques desta", async () => {

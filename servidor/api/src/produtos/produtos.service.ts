@@ -35,6 +35,7 @@ import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { sincronizarPromocoesNaAgenda } from "./promocoes-agenda.ts";
 import { acertarSituacaoDasFichas, conferirComoSePede, gravarComoSePede } from "../fichas/como-se-pede.service.ts";
 import { obterRegra } from "../fichas/fichas.repository.ts";
+import { localExiste } from "../fichas/producao-produto.repository.ts";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import {
   arredondamentoDaEmpresa,
@@ -303,6 +304,11 @@ async function conferirLocais(tx: TransacaoBanco, empresaId: string, ids: string
 }
 
 
+/** P-76: o setor responsável (quem responde pelo pedido) tem de existir na árvore de áreas e setores. Só o que mudou é conferido. */
+async function conferirSetor(empresaId: string, setorId: string | null, antes: string | null = null) {
+  if (setorId && setorId !== antes && !(await localExiste(empresaId, setorId))) throw invalido("Este setor não existe mais na árvore de áreas e setores.", "setorResponsavelId");
+}
+
 /** O histórico de nomes é escrito só pelo servidor: o que vier da tela não vale. */
 const semHistorico = (dados: Record<string, unknown>) => Object.fromEntries(Object.entries(dados).filter(([k]) => k !== "historicoNomes"));
 
@@ -318,6 +324,7 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacaoComFich
   if (!fabricado && (comoSePede || prazoFicha)) throw invalido(SO_DO_FABRICADO, "comoSePede");
   if (comoSePede && comoSePede.papel !== origem.papelProducao) throw invalido("O Como se pede é de um produto " + (origem.papelProducao === "base" ? "base" : "final") + " (pelo grupo escolhido).", "papel");
   const conferido = comoSePede ? await conferirComoSePede(perfil, null, comoSePede) : null;
+  await conferirSetor(empresaId, nulo(dadosProduto.setorResponsavelId));
   // O fabricado não é comprado: nasce sem liberação de compra e com o tipo de antes "transformação" (como nascia na Ficha).
   const produto: ProdutoCriacao = fabricado ? { ...dadosProduto, liberadoCompra: false, tipo: "transformacao" } : dadosProduto;
   const id = await banco.transaction(async (tx) => {
@@ -365,6 +372,8 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
   const { comoSePede, prazoFicha, ...entrada } = entradaComFicha;
   // B3/B4: o Como se pede é conferido antes (lê o Patrimônio e os montados que usam esta base) e gravado junto com o produto.
   const conferido = comoSePede ? await conferirComoSePede(perfil, id, comoSePede) : null;
+  const antes = await obterProduto(empresaId, id);
+  await conferirSetor(empresaId, nulo(entrada.setorResponsavelId), antes?.produto.setorResponsavelId ?? null);
   let promocoesAntes: ProdutoRegras.Promocao[] = [];
   let statusAntes = "";
   await banco.transaction(async (tx) => {
@@ -380,7 +389,8 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
     // B2: no fabricado, nome, marca, foto, grupo, gramatura e situação mudam aqui (antes só na Ficha). Comprado ↔ fabricado continua sem mudar.
     const fabricado = atual.produto.origem === "fabricado";
     if (fabricado !== (origem.origem === "fabricado")) throw conflito(ORIGEM_NAO_MUDA, "ORIGEM_NAO_MUDA");
-    if (!fabricado && (comoSePede || prazoFicha !== undefined)) throw invalido(SO_DO_FABRICADO, "comoSePede");
+    // O comprado que devolve "prazoFicha: null" (a resposta do produto traz o campo) passa: só o valor de verdade é recusado.
+    if (!fabricado && (comoSePede || prazoFicha)) throw invalido(SO_DO_FABRICADO, "comoSePede");
     if (comoSePede && comoSePede.papel !== origem.papelProducao) throw invalido("O Como se pede é de um produto " + (origem.papelProducao === "base" ? "base" : "final") + " (pelo grupo escolhido).", "papel");
     // Trocar final ↔ base (pelo grupo FAB. PRÓPRIA PROD FINAL ou BASE) troca o que o produto é (P-76) e o modelo de pedido.
     const mudouPapel = fabricado && atual.produto.papelProducao !== origem.papelProducao;

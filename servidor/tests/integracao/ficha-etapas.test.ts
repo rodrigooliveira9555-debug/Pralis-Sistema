@@ -2,6 +2,7 @@ import { diaNegocio } from "@cicluz/shared";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+import { comoVeio, criarFabricado } from "./fabricado.ts";
 
 // Ficha do Produto, passo 6: Etapas 2 a 4 (Loja, Promoção, Fiscal) no cadastro de produtos atual (P-72 resposta 8, opção a) e os
 // locais de venda vindos do Patrimônio (migration 0027). Dados 100% fictícios.
@@ -44,29 +45,31 @@ async function loja() {
   return { admin, cookie, chamar, assa };
 }
 
-/** Fabricado final pela Ficha (montado, sem equipamento: o mais simples que a Ficha aceita). */
+/** Fabricado pelo cadastro de produtos (montado, sem equipamento: o Como se pede mais simples). */
 async function fabricado(chamar: Awaited<ReturnType<typeof loja>>["chamar"], nome: string, papel: "final" | "base" = "final") {
   const ficha = { nome, papel, montagem: true, baseDoEstoque: true, minimo: 1, multiplo: true, ...(papel === "final" ? { modelo: "direto" } : {}), estoqueMin: 5, estoqueMax: 20 };
-  const r = await chamar("POST", "/fichas", ficha);
+  const { r } = await criarFabricado(chamar, ficha);
   expect(r.statusCode).toBe(201);
-  return (await chamar("GET", `/produtos/item/${r.json().data.produto.id}`)).json().data;
+  return (await chamar("GET", `/produtos/item/${r.json().data.id}`)).json().data;
 }
-/** O que a tela do cadastro de produtos manda ao salvar: o produto como veio, com as mudanças. */
-const SO_DA_RESPOSTA = ["id", "codigoInterno", "semGrupo", "semLocal", "origem", "papelProducao", "situacaoFicha", "nomeComNumero", "barrasRepetido", "appId", "atualizadoEm", "locaisVendaIds"];
-const comoVeio = (p: Record<string, unknown>, mudancas: Record<string, unknown> = {}) => ({
-  ...Object.fromEntries(Object.entries(p).filter(([k]) => !SO_DA_RESPOSTA.includes(k))),
-  ...mudancas
-});
 
 describe("Ficha do Produto, passo 6: Loja, Promoção e Fiscal no cadastro de produtos", () => {
-  it("fabricado: o que é da Etapa 1 só muda na Ficha; loja, promoção, fiscal e subgrupo mudam no cadastro", async () => {
+  it("fabricado (Bloco B, B2): identidade, loja, promoção, fiscal e subgrupo mudam no cadastro; o grupo não vira de comprado", async () => {
     const { chamar } = await loja();
-    const p = await fabricado(chamar, "Sonho");
+    let p = await fabricado(chamar, "Sonho");
     const salvar = (mudancas: Record<string, unknown>) => chamar("PUT", `/produtos/item/${p.id}`, comoVeio(p, mudancas));
-    for (const mudanca of [{ nome: "SONHO DE CREME" }, { status: "inativo" }, { marca: "OUTRA" }, { grupoId: "g3" }, { tipo: "revenda" }, { dados: { ...p.dados, estoqueMin: 9 } }, { dados: { ...p.dados, fotoUrl: "data:image/png;base64,AA" } }]) {
+    // Antes eram recusadas com CAMPO_DA_FICHA (a Etapa 1 morava na Ficha). Desde o Bloco B, o cadastro é o lugar delas.
+    type Produto = typeof p;
+    const mudancas = [(): object => ({ nome: "SONHO DE CREME" }), () => ({ marca: "OUTRA" }), (x: Produto = p) => ({ dados: { ...x.dados, estoqueMin: 9 } }), (x: Produto = p) => ({ dados: { ...x.dados, fotoUrl: "data:image/png;base64,AA" } })];
+    for (const fazer of mudancas) {
+      const mudanca = fazer();
       const r = await salvar(mudanca);
-      expect([r.statusCode, r.json().code], JSON.stringify(mudanca)).toEqual([409, "CAMPO_DA_FICHA"]);
+      expect(r.statusCode, JSON.stringify(mudanca)).toBe(200);
+      p = r.json().data;
     }
+    expect([p.nome, p.marca, p.dados.estoqueMin, p.dados.fotoUrl]).toEqual(["SONHO DE CREME", "OUTRA", 9, "data:image/png;base64,AA"]);
+    expect((await salvar({ dados: { ...p.dados, estoqueMin: 30 } })).json().details.campo).toBe("estoqueMax"); // mínimo menor que o máximo (20)
+    expect((await salvar({ grupoId: "g3" })).json().code).toBe("ORIGEM_NAO_MUDA");
     const ok = await salvar({
       subgrupoId: "g10s1", precoVenda: "7.35", custo: "2.10", locaisVendaIds: ["bem-vitrine", "bem-vasca"],
       dados: { ...p.dados, promocoes: [PROMO], fiscal: { ncm: "19059090" } }
