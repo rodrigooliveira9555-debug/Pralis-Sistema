@@ -1,6 +1,6 @@
 {
-  "id": "11687d3b-026d-43a0-85b0-4caea836a7f5",
-  "prevId": "a3631ba5-c029-465f-9807-890cdd7b1f51",
+  "id": "cb247523-1b62-40e2-8217-53e8132dd45c",
+  "prevId": "f232f3bb-2f6f-4b67-8582-0c11b214bc4b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -13397,6 +13397,482 @@
         "perfil_pessoas_niveis_check": {
           "name": "perfil_pessoas_niveis_check",
           "value": "jsonb_typeof(\"perfil_pessoas\".\"niveis\") = 'object'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_cargo_riscos": {
+      "name": "dp_cargo_riscos",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "cargo_chave": {
+          "name": "cargo_chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "perigo": {
+          "name": "perigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nivel": {
+          "name": "nivel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "componente_id": {
+          "name": "componente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "medidas": {
+          "name": "medidas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "epi_pecas": {
+          "name": "epi_pecas",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "dp_cargo_riscos_cargo_idx": {
+          "name": "dp_cargo_riscos_cargo_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cargo_chave",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dp_cargo_riscos_empresa_fk": {
+          "name": "dp_cargo_riscos_empresa_fk",
+          "tableFrom": "dp_cargo_riscos",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_cargo_riscos_componente_fk": {
+          "name": "dp_cargo_riscos_componente_fk",
+          "tableFrom": "dp_cargo_riscos",
+          "tableTo": "dp_componentes_quimicos",
+          "columnsFrom": [
+            "empresa_id",
+            "componente_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dp_cargo_riscos_pk": {
+          "name": "dp_cargo_riscos_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dp_cargo_riscos_tipo_check": {
+          "name": "dp_cargo_riscos_tipo_check",
+          "value": "\"dp_cargo_riscos\".\"tipo\" IN ('fisico','quimico','biologico','ergonomico','acidente','psicossocial')"
+        },
+        "dp_cargo_riscos_nivel_check": {
+          "name": "dp_cargo_riscos_nivel_check",
+          "value": "\"dp_cargo_riscos\".\"nivel\" IN ('baixo','medio','alto','muito_alto')"
+        },
+        "dp_cargo_riscos_perigo_check": {
+          "name": "dp_cargo_riscos_perigo_check",
+          "value": "length(trim(\"dp_cargo_riscos\".\"perigo\")) BETWEEN 2 AND 200"
+        },
+        "dp_cargo_riscos_medidas_check": {
+          "name": "dp_cargo_riscos_medidas_check",
+          "value": "\"dp_cargo_riscos\".\"medidas\" IS NULL OR length(\"dp_cargo_riscos\".\"medidas\") <= 1000"
+        },
+        "dp_cargo_riscos_componente_check": {
+          "name": "dp_cargo_riscos_componente_check",
+          "value": "\"dp_cargo_riscos\".\"componente_id\" IS NULL OR \"dp_cargo_riscos\".\"tipo\" = 'quimico'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_componentes_quimicos": {
+      "name": "dp_componentes_quimicos",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome_chave": {
+          "name": "nome_chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cas": {
+          "name": "cas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "restrito": {
+          "name": "restrito",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dp_componentes_quimicos_empresa_fk": {
+          "name": "dp_componentes_quimicos_empresa_fk",
+          "tableFrom": "dp_componentes_quimicos",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dp_componentes_quimicos_pk": {
+          "name": "dp_componentes_quimicos_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "dp_componentes_quimicos_nome_uq": {
+          "name": "dp_componentes_quimicos_nome_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "nome_chave"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "dp_componentes_quimicos_nome_check": {
+          "name": "dp_componentes_quimicos_nome_check",
+          "value": "length(trim(\"dp_componentes_quimicos\".\"nome\")) BETWEEN 2 AND 120"
+        },
+        "dp_componentes_quimicos_cas_check": {
+          "name": "dp_componentes_quimicos_cas_check",
+          "value": "\"dp_componentes_quimicos\".\"cas\" IS NULL OR \"dp_componentes_quimicos\".\"cas\" ~ '^[0-9]{2,7}-[0-9]{2}-[0-9]$'"
+        },
+        "dp_componentes_quimicos_motivo_check": {
+          "name": "dp_componentes_quimicos_motivo_check",
+          "value": "\"dp_componentes_quimicos\".\"motivo\" IS NULL OR length(\"dp_componentes_quimicos\".\"motivo\") <= 500"
+        },
+        "dp_componentes_quimicos_restrito_check": {
+          "name": "dp_componentes_quimicos_restrito_check",
+          "value": "NOT \"dp_componentes_quimicos\".\"restrito\" OR length(trim(coalesce(\"dp_componentes_quimicos\".\"motivo\", ''))) >= 3"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.produtos_componentes": {
+      "name": "produtos_componentes",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "componente_id": {
+          "name": "componente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "produtos_componentes_saneante_fk": {
+          "name": "produtos_componentes_saneante_fk",
+          "tableFrom": "produtos_componentes",
+          "tableTo": "produtos_saneante",
+          "columnsFrom": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "produtos_componentes_componente_fk": {
+          "name": "produtos_componentes_componente_fk",
+          "tableFrom": "produtos_componentes",
+          "tableTo": "dp_componentes_quimicos",
+          "columnsFrom": [
+            "empresa_id",
+            "componente_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "produtos_componentes_pk": {
+          "name": "produtos_componentes_pk",
+          "columns": [
+            "empresa_id",
+            "produto_id",
+            "componente_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.produtos_saneante": {
+      "name": "produtos_saneante",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "registro_anvisa": {
+          "name": "registro_anvisa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fds_referencia": {
+          "name": "fds_referencia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "produtos_saneante_produto_fk": {
+          "name": "produtos_saneante_produto_fk",
+          "tableFrom": "produtos_saneante",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "produtos_saneante_pk": {
+          "name": "produtos_saneante_pk",
+          "columns": [
+            "empresa_id",
+            "produto_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "produtos_saneante_anvisa_check": {
+          "name": "produtos_saneante_anvisa_check",
+          "value": "\"produtos_saneante\".\"registro_anvisa\" IS NULL OR length(\"produtos_saneante\".\"registro_anvisa\") <= 40"
+        },
+        "produtos_saneante_fds_check": {
+          "name": "produtos_saneante_fds_check",
+          "value": "\"produtos_saneante\".\"fds_referencia\" IS NULL OR length(\"produtos_saneante\".\"fds_referencia\") <= 500"
         }
       },
       "isRLSEnabled": false

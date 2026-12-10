@@ -899,6 +899,36 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
+## PGR: riscos por cargo, componentes químicos e saneantes (09/12/2026, DP bloco 13)
+SQL e decisões D1–D3 aprovados pelo Marco em 09/12 ("Ok, pode seguir"). Fonte: CONV L110 (aba dedicada), L173/L176 (riscos por cargo,
+inclusive psicossociais), L187–193 (saneante: componentes, Anvisa, FDS, componente restrito avisa na compra) e PLT §4.9.1/§4.9.5.
+Só a estrutura: **nada bloqueia**.
+- **Migration 0060** (`servidor/db/migrations/0060_dp_pgr_saneantes.sql`; rollback `servidor/db/rollback/0060_dp_pgr_saneantes.sql`,
+  apaga as quatro tabelas: exportar antes): `dp_componentes_quimicos` (nome único por empresa sem acento/caixa, CAS com dígito
+  verificador, restrito exige motivo, ativo, versão), `dp_cargo_riscos` (cargo pela chave `ref:N`/id do cargo, tipo físico/químico/
+  biológico/ergonômico/acidente/psicossocial, perigo, nível, componente só no químico, medidas, peças de EPI, versão),
+  `produtos_saneante` (nº de regularização na Anvisa, FDS em texto, versão) e `produtos_componentes` (composição).
+- **D1:** nível do risco = baixo / médio / alto / muito alto (do PGR; não sai de fórmula).
+- **D2:** a Ficha de Cargos mostra os riscos do PGR só para leitura (bloco "Riscos ocupacionais (PGR)" e na impressão). O texto livre
+  "Riscos ocupacionais / legais" (`risks` da ficha) saiu da janela; o que já estava escrito fica guardado e aparece como "Anotação antiga"
+  até alguém apagar.
+- **D3:** em MER - Produtos, o produto comprado tem a chave "É produto de limpeza (saneante)?" com componentes, Anvisa e FDS. Faltar
+  algum só avisa; componente restrito só avisa.
+- **13.6:** MER - Pedido de Compra e o pedido urgente avisam em âmbar o produto com componente restrito ativo; o pedido segue.
+- **API:** `GET /api/dp/pgr`; `POST`/`PUT /api/dp/pgr/componentes[/:id]`; `POST`/`PUT /api/dp/pgr/riscos[/:id]`;
+  `DELETE /api/dp/pgr/riscos/:id?versao=` (ver: admin, `pessoas_visualizar` ou `pessoas_editar`; gravar: admin ou `pessoas_editar`).
+  `GET`/`PUT /api/produtos/item/:id/saneante` e `GET /api/produtos/alertas-restritos` (permissões de produtos). Versão errada = 409;
+  auditoria em `dp_componentes_quimicos`, `dp_cargo_riscos` e `produtos_saneante`. EPI = peças da categoria "EPI" de
+  `cicluz-uniformes-tipos-v1`.
+- **Código:** `servidor/shared/src/dp/pgr.ts` (regras, sem zod, usado pelas telas) e `pgr-esquemas.ts` (zod);
+  `servidor/api/src/dp/pgr.*`, `servidor/api/src/produtos/saneante.*`; tela `servidor/telas-site/src/telas/pgr/` (cartão
+  "DES - PGR / Riscos" em DES › Cadastros Geral Colaboradores), `servidor/telas-site/src/telas/fichas/RiscosPgr.tsx`,
+  `servidor/telas/src/paginas/produto/Saneante.tsx`, `dist/compras/restritos-pgr.js`.
+- **Testes:** `servidor/tests/integracao/dp-pgr.test.ts` (CI), `servidor/tests/unidade/dp-pgr.test.ts`,
+  `servidor/telas-site/src/telas/pgr/regras.test.ts` e `tests/pgr-telas.mjs`.
+- **Fora (para depois):** 13.1 PCMSO completo; 13.3 anexar o PGR em arquivo com versão e a FDS em arquivo (esperam o R2); bloquear a
+  compra; 13.7 APIs da Anvisa e das NRs; 13.8 insalubridade (contador); as decisões com validade da CONV L1142.
+
 ## Capacitação: treinamentos com vídeo e quiz (09/12/2026, DP bloco 15.1)
 Pedido do bloco 15.1: o cartão vazio "DES - Capacitação / Desenvolvimento" vira o cadastro dos treinamentos (link do vídeo + quiz de
 múltipla escolha) e o registro de quem fez, com data e nota, visto na pasta do colaborador. SQL aprovado pelo Marco em 09/12 ("Ok, aprovo

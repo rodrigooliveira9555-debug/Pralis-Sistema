@@ -263,6 +263,9 @@
         const box = el('div', 'compras-grade');
         const obs = el('textarea'); obs.rows = 2;
         let margem = 10;
+        // DP bloco 13.6: aviso (âmbar) do produto com componente restrito no PGR; não bloqueia.
+        const restritos = window.CicluzComprasRestritos.caixa((id) => (S.produto(id) || {}).descricao || 'Produto');
+        const avisarRestritos = () => restritos.mostrar(itens.map((i) => i.produtoId).filter(Boolean));
         const margemCampo = el('div', 'compras-campo');
         margemCampo.append(el('span', 'compras-rotulo', 'Variação aceita na quantidade'), U.chips([[10, '10%'], [20, '20%'], [30, '30%'], [40, '40%']], margem, (v) => { margem = v; }));
         const desenha = () => {
@@ -289,6 +292,7 @@
             linha.append(campo('Produto', s), campo('Quantidade', q), ...(formas.length > 1 ? [campo('Comprar em', fs)] : []), botao('Remover', () => { itens.splice(n, 1); if (!itens.length) itens.push({ produtoId: '', quantidade: '' }); desenha(); }), info);
             return linha;
           }));
+          avisarRestritos();
         };
         desenha();
         const acoes = el('div', 'compras-form-rodape');
@@ -302,7 +306,7 @@
             desenha();
           }),
         );
-        form.append(campo('Fornecedor *', forn), box, acoes, campo('Observação', obs), margemCampo);
+        form.append(campo('Fornecedor *', forn), box, restritos.box, acoes, campo('Observação', obs), margemCampo);
         return { forn, obs, margem: () => margem };
       },
       rotuloSalvar: 'Enviar ao fornecedor',

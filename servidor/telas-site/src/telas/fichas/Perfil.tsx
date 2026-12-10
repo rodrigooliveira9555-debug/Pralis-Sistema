@@ -1,6 +1,7 @@
 import type { Controle } from "./controle.ts";
 import * as R from "./regras.ts";
 import * as J from "./Janelas.tsx";
+import { RiscosPgr } from "./RiscosPgr.tsx";
 import { Sugestoes } from "./Sugestoes.tsx";
 import type { Vinculo } from "./tipos.ts";
 
@@ -91,6 +92,7 @@ function FichaDoCargo({ ctl, r }: { ctl: Controle; r: Vinculo }) {
         <p className="profiles-note">Ficha ainda não preenchida para este cargo.</p>
       )}
       {c ? <Sugestoes ctl={ctl} r={r} /> : null}
+      {c ? <RiscosPgr ctl={ctl} r={r} /> : null}
     </section>
   );
 }

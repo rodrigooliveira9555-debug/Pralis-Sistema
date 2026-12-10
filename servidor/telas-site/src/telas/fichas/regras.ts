@@ -31,7 +31,10 @@ export const CAMPOS_DE_TEXTO: [string, string][] = [
   ["regime", "Regime de trabalho"],
   ["workload", "Jornada / horário de referência"],
 ];
-/** Listas da ficha (uma por linha na janela). */
+/** Listas da ficha (uma por linha na janela). Os riscos saíram daqui (DP bloco 13, D2): vêm do PGR (RiscosPgr.tsx); o texto antigo
+ *  "risks" fica guardado na ficha e aparece como anotação antiga. */
+/** O campo livre antigo de riscos da ficha (DP bloco 13, D2): só leitura, como anotação antiga, até alguém apagar. */
+export const CAMPO_ANTIGO_RISCOS = "risks";
 export const CAMPOS_DE_LISTA: [string, string][] = [
   ["primary", "Atividades primárias"],
   ["secondary", "Atividades secundárias"],
@@ -47,7 +50,6 @@ export const CAMPOS_DE_LISTA: [string, string][] = [
   ["awardCriteria", "Critérios de premiação"],
   ["benefits", "Benefícios"],
   ["kpis", "KPIs — indicadores de desempenho"],
-  ["risks", "Riscos ocupacionais / legais"],
   ["career", "Plano de carreira / evolução"],
   ["conditions", "Condições de trabalho"],
 ];

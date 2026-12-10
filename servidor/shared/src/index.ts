@@ -40,6 +40,7 @@ export * as ExamesCargo from "./dp/exames-cargo.ts";
 export * as Uniformes from "./dp/uniformes.ts";
 export * as Ocorrencias from "./dp/ocorrencias.ts";
 export * as SetorEtapas from "./dp/setor-etapas.ts";
+export * as Pgr from "./dp/pgr-esquemas.ts";
 export * as Treinamentos from "./dp/treinamentos.ts";
 export * from "./nome-sistema.ts";
 export * as ReajusteSalarios from "./dp/reajuste.ts";
