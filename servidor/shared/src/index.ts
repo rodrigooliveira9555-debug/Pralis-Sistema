@@ -54,3 +54,4 @@ export * from "./nome-sistema.ts";
 export * as ReajusteSalarios from "./dp/reajuste.ts";
 export * as Cargos from "./dp/cargos.ts";
 export * as Ponto from "./dp/ponto.ts";
+export * as PlanoCargos from "./dp/plano-cargos.ts";

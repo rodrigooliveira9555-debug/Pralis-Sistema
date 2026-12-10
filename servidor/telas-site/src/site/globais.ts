@@ -288,6 +288,10 @@ type Janela = Window & {
   /** DES - PGR / Riscos (bloco 13, src/telas/pgr). */
   showPgr?: () => void;
   showCapacitacao?: () => void;
+  /** DES - Plano de Cargos (DP 3.8, src/telas/plano-cargos). */
+  showPlanoCargos?: () => void;
+  /** Cadastro Simples de uma pessoa (dist/people.js): onde se troca o posto. */
+  CicluzSimpleForm?: { edit(id: string): void };
   showPontoEletronico?: () => void;
   /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
   CicluzComprasDados?: { produto(id: string): { unidade?: string } | null | undefined };
