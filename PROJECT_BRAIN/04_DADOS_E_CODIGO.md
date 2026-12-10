@@ -651,6 +651,11 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   setas, excluir com transferência e histórico. Prints: 69 estados × 8 = 552, todos idênticos (13 novos). A árvore e a janela de cadastro
   ficam em `dist/location-tree.js` (`CicluzLocationTree`), usada por outras telas. **Saiu:** a tela `showLocationTree` de dentro dele.
   **Corrigido:** editar pela tela passava o pai nulo para a janela, e o setor editado ganhava cor própria em vez da cor da área.
+- **Bloco 4c (09/12/2026): DES - Cargos C/Salários** (a lista) em `servidor/telas-site/src/telas/cargos/`. Mesmas busca, filtro de
+  categoria, colunas, linhas, desativar em dois passos e reativar. Prints: 82 estados × 8 = 656, todos idênticos (13 novos, inclusive o
+  cadastro do cargo aberto pela lista). Os cargos e o cadastro do cargo (`editJob`, `#job-edit`) ficam no `dist/index.html`: são globais
+  lidas por Escalas, Lotação, Ficha de Cargos e outras. **Saiu:** `showJobs`, `renderJobs`, `refreshJobFilter`, `requestJobDeletion` e a
+  camada `#job-confirm` do `dist/index.html`.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 
