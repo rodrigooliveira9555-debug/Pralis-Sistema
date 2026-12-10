@@ -57,6 +57,26 @@ export async function jaGravadas(tx: TransacaoBanco, empresaId: string, fonte: C
   return mapa;
 }
 
+/** Linhas (pelo HMAC) que já entraram por OUTRO relógio da empresa: o mesmo AFD subido no relógio errado e depois no certo. */
+export async function linhasDeOutroRelogio(tx: TransacaoBanco, empresaId: string, relogioId: string, hashes: string[]) {
+  for (let i = 0; i < hashes.length; i += 5000) {
+    const [l] = await tx
+      .select({ id: dpPontoBatidas.id })
+      .from(dpPontoBatidas)
+      .where(
+        and(
+          eq(dpPontoBatidas.empresaId, empresaId),
+          eq(dpPontoBatidas.origem, "relogio"),
+          sql`${dpPontoBatidas.relogioId} <> ${relogioId}`,
+          inArray(dpPontoBatidas.registroHash, hashes.slice(i, i + 5000))
+        )
+      )
+      .limit(1);
+    if (l) return true;
+  }
+  return false;
+}
+
 export async function inserirImportacao(tx: TransacaoBanco, empresaId: string, i: NovaImportacao) {
   const [l] = await tx
     .insert(dpPontoImportacoes)

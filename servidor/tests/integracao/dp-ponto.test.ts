@@ -285,6 +285,15 @@ describe("relógios (0065)", () => {
     expect(rows[0].n).toBe(0);
   });
 
+  it("o mesmo arquivo em outro relógio de mesmo CNPJ e REP é recusado; relógio de outra empresa não serve", async () => {
+    const gemeo = await relogio("Gêmeo da Loja", "12345", "b1");
+    const r = await importar(editor, gemeo, "AFD-REP.txt", AFD);
+    expect([r.status, r.corpo.title]).toEqual([400, expect.stringMatching(/já entraram por outro relógio/)]);
+    expect((await pedir(admin.cookie, "POST", `/api/dp/ponto/relogios/${gemeo}/desativar`)).status).toBe(200);
+    expect((await importar(outra, r1, "AFD-REP.txt", AFD)).status).toBe(400);
+    expect((await pedir(outra, "POST", `/api/dp/ponto/relogios/${r888}/desativar`)).status).toBe(404);
+  });
+
   it("o relógio da outra loja não deixa ninguém daqui pendente; o arquivo gerado no dia só cobre até a hora da geração", async () => {
     // Outra loja mandou o dia 27/11: Ana e Bia (da Loja) continuam aguardando o relógio delas.
     const outraLoja = arquivo(cab("888", SEX, SEX), P.linhaTipo3(1, dh(SEX, "06:00"), CPF_SEM_CADASTRO));

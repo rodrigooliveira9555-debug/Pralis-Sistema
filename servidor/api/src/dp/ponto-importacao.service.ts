@@ -134,6 +134,11 @@ async function gravar(tx: TransacaoBanco, perfil: PerfilSessao, arquivo: LoteDaF
   const comHash = validas.map((b) => ({ b, registroHash: hmacDoPonto(chaves, b.bruta) }));
 
   {
+    // Com o mesmo CNPJ e REP em duas lojas (REP-P), a conferência do cabeçalho não pega o relógio trocado: a linha igual já gravada
+    // por outro relógio pega (a batida duplicada não sairia mais, porque nada se apaga).
+    if (fonte.relogioId !== null && (await repo.linhasDeOutroRelogio(tx, empresaId, fonte.relogioId, comHash.map((x) => x.registroHash)))) {
+      throw invalido("Batidas deste arquivo já entraram por outro relógio. Confira se o relógio escolhido é o desta loja.");
+    }
     const gravadas = await repo.jaGravadas(tx, empresaId, fonte, comHash.map((x) => x.b.nsr));
     const novas = comHash.filter((x) => !gravadas.has(x.b.nsr));
     // Relógio e exemplo não se misturam no mesmo dia: nem nos dias das batidas novas, nem nos dias que o período do cabeçalho
