@@ -128,7 +128,7 @@ function lerCabecalho(linha: string): { leiaute: LeiauteAfd; repNumero: string; 
 
 /** Lê o texto do AFD. Linhas separadas por CRLF (aceita LF); linha em branco no fim é ignorada. */
 export function lerAfd(conteudo: string): LeituraAfd {
-  const linhas = conteudo.replace(/^﻿/, "").split(/\r?\n/);
+  const linhas = conteudo.replace(/^\uFEFF/, "").split(/\r?\n/);
   while (linhas.length && linhas[linhas.length - 1] === "") linhas.pop();
   if (!linhas.length) return vazia("O arquivo está vazio.", 0);
   const primeira = linhas[0]!;
