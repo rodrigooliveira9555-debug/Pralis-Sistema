@@ -112,6 +112,12 @@ e `/api/cartoes/situacao?fonte=` (módulo `api/src/cartoes/`), que repassam ao p
 Sem as três, a tela mostra "A leitura dos cartões ainda não foi ligada". Permissão: `cartoes_visualizar` (só o administrador até ser entregue por cargo).
 Taxa, líquido e data de recebimento só aparecem quando a Stone devolver (API de Conciliação, D+1, ainda não liberada).
 
+## WhatsApp da empresa pela Evolution API (só TESTE, 10/12/2026)
+Módulo `api/src/whatsapp/`: envia pela Evolution (texto; mídia pronta no cliente) e recebe pelo webhook
+`POST /api/whatsapp/evolution/webhook`, autorizado por segredo e idempotente pelo id da mensagem. Desligado por padrão
+(`EVOLUTION_LIGADO=0`): as telas abrem o `wa.me` de sempre. Ligado, só manda para os números de `EVOLUTION_NUMEROS_TESTE`.
+Variáveis `EVOLUTION_*` só no Coolify; como subir a Evolution, o chip e o webhook: `docs/WHATSAPP_EVOLUTION_COOLIFY.md`.
+
 ## Dados pessoais do DP criptografados (D-02, 03/12/2026)
 CPF, telefone, e-mail, dados bancários e salário do DP ficam no banco **cifrados campo a campo**
 (`servidor/api/src/cripto/`):

@@ -1,6 +1,6 @@
 {
-  "id": "cbaddb45-cc60-49bb-a0a1-4bacc0db8484",
-  "prevId": "da40c0da-adae-4a6a-bd99-a2e2eca723bf",
+  "id": "5712f71a-2569-423d-819d-51e5d55288e2",
+  "prevId": "20a0562a-7df0-48fb-8e58-5b8988912dcb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -13448,6 +13448,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "aviso_mensagem_id": {
+          "name": "aviso_mensagem_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "versao": {
           "name": "versao",
           "type": "integer",
@@ -13559,6 +13565,19 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "ocorrencias_aviso_mensagem_id_whatsapp_mensagens_id_fk": {
+          "name": "ocorrencias_aviso_mensagem_id_whatsapp_mensagens_id_fk",
+          "tableFrom": "ocorrencias",
+          "tableTo": "whatsapp_mensagens",
+          "columnsFrom": [
+            "aviso_mensagem_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "ocorrencias_colaborador_fk": {
           "name": "ocorrencias_colaborador_fk",
           "tableFrom": "ocorrencias",
@@ -13594,6 +13613,10 @@
         "ocorrencias_aviso_completo_check": {
           "name": "ocorrencias_aviso_completo_check",
           "value": "(\"ocorrencias\".\"aviso_em\" IS NULL) = (\"ocorrencias\".\"aviso_canal\" IS NULL)"
+        },
+        "ocorrencias_aviso_mensagem_check": {
+          "name": "ocorrencias_aviso_mensagem_check",
+          "value": "\"ocorrencias\".\"aviso_mensagem_id\" IS NULL OR (\"ocorrencias\".\"aviso_canal\" = 'whatsapp' AND \"ocorrencias\".\"aviso_em\" IS NOT NULL)"
         },
         "ocorrencias_aviso_comunicado_check": {
           "name": "ocorrencias_aviso_comunicado_check",
@@ -17241,6 +17264,533 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dp_cobertura_chamados": {
+      "name": "dp_cobertura_chamados",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dia": {
+          "name": "dia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "posto_id": {
+          "name": "posto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vagas": {
+          "name": "vagas",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "situacao": {
+          "name": "situacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'aberto'"
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dp_cobertura_chamados_empresa_id_empresas_id_fk": {
+          "name": "dp_cobertura_chamados_empresa_id_empresas_id_fk",
+          "tableFrom": "dp_cobertura_chamados",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_cobertura_chamados_criado_por_user_id_fk": {
+          "name": "dp_cobertura_chamados_criado_por_user_id_fk",
+          "tableFrom": "dp_cobertura_chamados",
+          "tableTo": "user",
+          "columnsFrom": [
+            "criado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dp_cobertura_chamados_uq": {
+          "name": "dp_cobertura_chamados_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "dia",
+            "posto_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "dp_cobertura_chamados_vagas_check": {
+          "name": "dp_cobertura_chamados_vagas_check",
+          "value": "\"dp_cobertura_chamados\".\"vagas\" BETWEEN 1 AND 50"
+        },
+        "dp_cobertura_chamados_situacao_check": {
+          "name": "dp_cobertura_chamados_situacao_check",
+          "value": "\"dp_cobertura_chamados\".\"situacao\" IN ('aberto','preenchido')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dp_cobertura_convites": {
+      "name": "dp_cobertura_convites",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chamado_id": {
+          "name": "chamado_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "colaborador_id": {
+          "name": "colaborador_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mensagem_id": {
+          "name": "mensagem_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resposta_mensagem_id": {
+          "name": "resposta_mensagem_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "situacao": {
+          "name": "situacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'enviado'"
+        },
+        "enviado_por": {
+          "name": "enviado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enviado_em": {
+          "name": "enviado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "respondido_em": {
+          "name": "respondido_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dp_cobertura_convites_chamado_id_dp_cobertura_chamados_id_fk": {
+          "name": "dp_cobertura_convites_chamado_id_dp_cobertura_chamados_id_fk",
+          "tableFrom": "dp_cobertura_convites",
+          "tableTo": "dp_cobertura_chamados",
+          "columnsFrom": [
+            "chamado_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_cobertura_convites_mensagem_id_whatsapp_mensagens_id_fk": {
+          "name": "dp_cobertura_convites_mensagem_id_whatsapp_mensagens_id_fk",
+          "tableFrom": "dp_cobertura_convites",
+          "tableTo": "whatsapp_mensagens",
+          "columnsFrom": [
+            "mensagem_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_cobertura_convites_resposta_mensagem_id_whatsapp_mensagens_id_fk": {
+          "name": "dp_cobertura_convites_resposta_mensagem_id_whatsapp_mensagens_id_fk",
+          "tableFrom": "dp_cobertura_convites",
+          "tableTo": "whatsapp_mensagens",
+          "columnsFrom": [
+            "resposta_mensagem_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_cobertura_convites_enviado_por_user_id_fk": {
+          "name": "dp_cobertura_convites_enviado_por_user_id_fk",
+          "tableFrom": "dp_cobertura_convites",
+          "tableTo": "user",
+          "columnsFrom": [
+            "enviado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dp_cobertura_convites_colaborador_fk": {
+          "name": "dp_cobertura_convites_colaborador_fk",
+          "tableFrom": "dp_cobertura_convites",
+          "tableTo": "colaboradores",
+          "columnsFrom": [
+            "empresa_id",
+            "colaborador_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dp_cobertura_convites_uq": {
+          "name": "dp_cobertura_convites_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "chamado_id",
+            "colaborador_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "dp_cobertura_convites_situacao_check": {
+          "name": "dp_cobertura_convites_situacao_check",
+          "value": "\"dp_cobertura_convites\".\"situacao\" IN ('enviado','aceito','recusado','vaga_preenchida')"
+        },
+        "dp_cobertura_convites_resposta_check": {
+          "name": "dp_cobertura_convites_resposta_check",
+          "value": "(\"dp_cobertura_convites\".\"situacao\" IN ('aceito','recusado')) = (\"dp_cobertura_convites\".\"respondido_em\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.whatsapp_mensagens": {
+      "name": "whatsapp_mensagens",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "direcao": {
+          "name": "direcao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provedor_id": {
+          "name": "provedor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numero_hash": {
+          "name": "numero_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero_final": {
+          "name": "numero_final",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "colaborador_id": {
+          "name": "colaborador_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finalidade": {
+          "name": "finalidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referencia_id": {
+          "name": "referencia_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "situacao": {
+          "name": "situacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "texto_cifrado": {
+          "name": "texto_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erro": {
+          "name": "erro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enviado_por": {
+          "name": "enviado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "whatsapp_em": {
+          "name": "whatsapp_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "whatsapp_mensagens_provedor_uq": {
+          "name": "whatsapp_mensagens_provedor_uq",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "direcao",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "provedor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"whatsapp_mensagens\".\"provedor_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "whatsapp_mensagens_pessoa_idx": {
+          "name": "whatsapp_mensagens_pessoa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "colaborador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "criado_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "whatsapp_mensagens_numero_idx": {
+          "name": "whatsapp_mensagens_numero_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "criado_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "whatsapp_mensagens_empresa_id_empresas_id_fk": {
+          "name": "whatsapp_mensagens_empresa_id_empresas_id_fk",
+          "tableFrom": "whatsapp_mensagens",
+          "tableTo": "empresas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "whatsapp_mensagens_enviado_por_user_id_fk": {
+          "name": "whatsapp_mensagens_enviado_por_user_id_fk",
+          "tableFrom": "whatsapp_mensagens",
+          "tableTo": "user",
+          "columnsFrom": [
+            "enviado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "whatsapp_mensagens_colaborador_fk": {
+          "name": "whatsapp_mensagens_colaborador_fk",
+          "tableFrom": "whatsapp_mensagens",
+          "tableTo": "colaboradores",
+          "columnsFrom": [
+            "empresa_id",
+            "colaborador_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "whatsapp_mensagens_direcao_check": {
+          "name": "whatsapp_mensagens_direcao_check",
+          "value": "\"whatsapp_mensagens\".\"direcao\" IN ('enviada','recebida')"
+        },
+        "whatsapp_mensagens_situacao_check": {
+          "name": "whatsapp_mensagens_situacao_check",
+          "value": "\"whatsapp_mensagens\".\"situacao\" IN ('enviada','bloqueada_teste','falhou','recebida')"
+        },
+        "whatsapp_mensagens_coerencia_check": {
+          "name": "whatsapp_mensagens_coerencia_check",
+          "value": "(\"whatsapp_mensagens\".\"direcao\" = 'recebida') = (\"whatsapp_mensagens\".\"situacao\" = 'recebida')"
+        },
+        "whatsapp_mensagens_finalidade_check": {
+          "name": "whatsapp_mensagens_finalidade_check",
+          "value": "\"whatsapp_mensagens\".\"finalidade\" IS NULL OR \"whatsapp_mensagens\".\"finalidade\" IN ('aviso_confirmacao','atestado_lembrete','convite_reserva','resposta_convite')"
+        },
+        "whatsapp_mensagens_final_check": {
+          "name": "whatsapp_mensagens_final_check",
+          "value": "\"whatsapp_mensagens\".\"numero_final\" ~ '^[0-9]{4}$'"
+        },
+        "whatsapp_mensagens_erro_check": {
+          "name": "whatsapp_mensagens_erro_check",
+          "value": "\"whatsapp_mensagens\".\"erro\" IS NULL OR length(\"whatsapp_mensagens\".\"erro\") <= 500"
+        }
+      },
       "isRLSEnabled": false
     }
   },

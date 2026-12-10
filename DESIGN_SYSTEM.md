@@ -193,6 +193,32 @@ Quadro de Lotação, com ícone de casinha (a loja). Mesma moldura e mesmas peç
   enviado). Reserva sem número mostra "Sem WhatsApp".
 - Conferido em 390/768/1024/1280/1440, claro e escuro, sem rolagem lateral, e a janela a 390 (`tests/mapa-loja-telas.mjs`).
 
+## DES - PGR / Riscos: passo a passo, resumo e riscos agrupados (10/12/2026, pedido do Marco)
+Pedido do Marco ao ver a tela vazia: "achei essa tela mt simples, deixa ela mais profissional, fácil de usar, de entender, mostra
+como funciona tudo". Mesma moldura e mesmas peças do Quadro de Lotação e do Mapa da Loja (seção com contagem, linha de 52 px,
+âmbar para o que pede atenção, vazio centrado, tabela `uniforms-table`), sem visual novo; o CSS próprio é só o de `dist/dp/dp.css`
+(`#pgr-riscos`).
+- **Ordem:** **Como funciona** (4 passos numerados: componentes → riscos do cargo → produtos de limpeza, com **Abrir MER - Produtos** →
+  a compra avisa; o botão da ponta **Esconder / Ver passo a passo** tem `aria-expanded`; vem aberto enquanto não há risco) →
+  **Resumo**, só depois do primeiro cadastro (Cargos com risco "x de y" · Cargos sem risco, com os primeiros nomes, em âmbar · Riscos
+  cadastrados, com "Muito alto · Alto · Médio · Baixo" · Componentes restritos · Produtos com aviso na compra, em âmbar) →
+  **Componentes químicos** (antes dos riscos, na ordem dos passos) → **Riscos por cargo** (nota, Buscar recolhida na lupa como nas
+  outras telas, Cargo com "(sem risco)" nos que faltam, Tipo de risco, **Novo risco**) → um quadro por cargo (filho de "Riscos por
+  cargo", com a mesma moldura, como os lugares do Quadro de Lotação). As notas das seções não repetem o passo a passo.
+- **Quadro do cargo:** título = cargo, contagem de riscos; a tabela (Perigo · Nível · Medidas de prevenção · EPI · Ações) tem um bloco
+  por tipo de risco, na ordem do PGR, com a linha "Químico · 2 riscos" (`th scope=rowgroup`, fundo levemente tingido da origem).
+  O selo do nível segue o `.pill` (Baixo verde, Médio amarelo, Alto vermelho) e **Muito alto** é o único cheio (`#b42318` com
+  branco, 4,5:1 ou mais nos dois temas).
+- **Vazios que ensinam:** o que é, um exemplo ("Forneiro · Físico · Calor do forno · nível Alto…"; "Hipoclorito de sódio, nº CAS
+  7681-52-9…") e o botão **Cadastrar o primeiro risco / componente** (quem só consulta lê quem cadastra). Enquanto está vazio, não
+  aparece o "Novo risco" (um botão só para o mesmo ato). Filtro sem resultado: "Nenhum risco com estes filtros." com **Limpar os
+  filtros**; com filtro, a linha "Mostrando N riscos de M cargos." é anunciada (`role=status`).
+- **Componentes:** o aviso da compra aparece como o pedido mostra (caixa âmbar `compras-alerta-pgr`, o primeiro produto real ou um
+  exemplo); **Mostrar** (Todos · Só os restritos · Só os permitidos · Só os inativos); a coluna **Produtos de limpeza** lista os
+  produtos com o componente, cada um abre a ficha do produto na etapa Produção, e no restrito "A compra avisa." em âmbar.
+- Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, teclado no passo a passo e contraste dos selos
+  (`tests/pgr-telas.mjs`).
+
 ## DES - Área / Setor: "Local" sai do nome; ícone da área invertido (30/11/2026, Rodrigo — VERSÃO VIGENTE)
 Decisão do Rodrigo. **Supera** os nomes "Local" e "Sublocal" e o título "DES - Área / Setor / Local" em todo o sistema (os textos mais antigos deste arquivo e do PROJECT_BRAIN que dizem Local / Sublocal leem-se Subsetor).
 - **Níveis:** Área › Setor › Subsetor › Subsetor (o 3º e o 4º nível se chamam Subsetor). Só muda o nome que aparece; os dados gravados (`cicluz-location-tree-v1`, ids, níveis) **não mudam**. Tela e cartão: **DES - Área / Setor**; janela de escolha e campos: **"Áreas e setores"**; busca "Buscar área, setor ou subsetor". Campos de estoque escolhidos na árvore: "Setor de estoque". Ficam com o nome "local" o que é outra coisa: "Local do patrimônio", "Local de venda", "Local de exposição".

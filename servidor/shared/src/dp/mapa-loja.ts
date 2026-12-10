@@ -3,6 +3,7 @@ import { montarQuadro } from "./lotacao.ts";
 import { temAviso } from "./ocorrencias-aviso.ts";
 import { COM_DIAS, type Tipo } from "./ocorrencias-regras.ts";
 import type { LugarDp, PostoDp } from "./postos.ts";
+import { linkWaMe } from "../whatsapp-regras.ts";
 
 // DES - Mapa da Loja (DP bloco 11, PROVISÓRIO desde 10/12/2026). Fontes: ESP §6.1 ("por posto e turno, quem está presente e quem
 // está faltando"), §6.2 (posto sem batida depois da tolerância fica "vago hoje"), §6.3 (reservas filtradas pelo posto vago e a
@@ -31,8 +32,30 @@ export const MARCA_ROTULO: Record<MarcaPresenca, string> = {
 
 export type HorarioDoDia = { entrada: string | null; saida: string | null };
 export type PostoDoMapa = PostoDp & { hoje: HorarioDoDia | null };
-export type PessoaDoMapa = { id: string; nome: string; postoId: string; marca: MarcaPresenca; batida: string | null };
+// cobertura: reserva que aceitou o convite pelo WhatsApp e cobre a vaga hoje (decisão do Marco, 10/12/2026), com a hora do aceite.
+export type PessoaDoMapa = {
+  id: string;
+  nome: string;
+  postoId: string;
+  marca: MarcaPresenca;
+  batida: string | null;
+  cobertura?: { aceitouEm: string };
+};
 export type ReservaDoMapa = { id: string; nome: string; situacao: string; turno: string | null; whatsapp: string | null };
+
+// ---------- Convite às reservas pelo WhatsApp (Evolution, TESTE desde 10/12/2026; 11.3 e 11.5) ----------
+export const SITUACOES_CONVITE = ["enviado", "aceito", "recusado", "vaga_preenchida"] as const;
+export type SituacaoConvite = (typeof SITUACOES_CONVITE)[number];
+export const CONVITE_ROTULO: Record<SituacaoConvite, string> = {
+  enviado: "Convidado",
+  aceito: "Aceitou",
+  recusado: "Recusou",
+  vaga_preenchida: "Vaga preenchida"
+};
+// Horas na hora da loja ("HH:MM").
+export type ConviteDoMapa = { colaboradorId: string; situacao: SituacaoConvite; enviadoEm: string; respondidoEm: string | null };
+export type CoberturaDoMapa = { postoId: string; vagas: number; situacao: "aberto" | "preenchido"; convites: ConviteDoMapa[] };
+export type CanalDoMapa = { ativo: boolean; podeConvidar: boolean };
 
 export type MapaLojaResposta = {
   hoje: string;
@@ -46,6 +69,9 @@ export type MapaLojaResposta = {
   pessoas: PessoaDoMapa[];
   // Banco de reservas: candidatos e ativos sem posto. WhatsApp só para quem vê pessoas.
   reservas: ReservaDoMapa[];
+  // Convites do dia por posto e se o convite sai pelo servidor (Evolution ligada para a empresa e quem vê edita pessoas).
+  coberturas: CoberturaDoMapa[];
+  whatsapp: CanalDoMapa;
 };
 
 // ---------- Horário ----------
@@ -218,10 +244,15 @@ export function motivoDoVago(l: LinhaMapa, simulada = false) {
   return partes.join(" · ");
 }
 
-// ---------- Reservas (só a sugestão; nada é enviado) ----------
+// ---------- Reservas ----------
+// Com a Evolution ligada (TESTE), o convite sai pelo servidor e a resposta SIM/NÃO volta pelo webhook; desligada, é o link wa.me.
 /** Chamar reserva pelo WhatsApp só quando a vaga é real: com a presença simulada, a vaga que vem só de "sem entrada" é de mentira e
  *  não pode virar convite a uma pessoa de verdade. */
 export const conviteLiberado = (l: LinhaMapa, simulada: boolean) => !simulada || l.vagasReais > 0;
+
+/** Quantas vagas o chamado de cobertura abre: as vagas de hoje; com a presença simulada, só as reais. */
+export const vagasDoChamado = (l: LinhaMapa, simulada: boolean) => Math.max(1, simulada ? Math.min(l.vagas, l.vagasReais) : l.vagas);
+
 
 /** Banco de reservas para o posto vago: primeiro quem prefere o turno do posto (ou Integral), depois sem preferência, depois o resto. */
 export function reservasDoPosto(l: LinhaMapa, reservas: readonly ReservaDoMapa[]) {
@@ -239,9 +270,5 @@ export function mensagemReserva(l: LinhaMapa) {
   return `Você pode vir trabalhar hoje${quando}, no posto ${l.posto.cargoNome || "do cargo"} (${l.caminho})?`;
 }
 
-/** Link wa.me com a mensagem pronta (D-05: quem envia é o gerente). Número do cadastro: DDD + número, 10 ou 11 dígitos. */
-export function linkWhatsapp(numero: string | null, texto: string) {
-  const d = (numero ?? "").replace(/\D/g, "");
-  if (d.length < 10 || d.length > 11) return null;
-  return "https://wa.me/55" + d + "?text=" + encodeURIComponent(texto);
-}
+/** Link wa.me com a mensagem pronta: a reserva do canal (Evolution desligada); quem envia é o gerente. */
+export const linkWhatsapp = (numero: string | null, texto: string) => linkWaMe(numero, texto);

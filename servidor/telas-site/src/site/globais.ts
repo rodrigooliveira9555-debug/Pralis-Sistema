@@ -290,7 +290,11 @@ type Janela = Window & {
       salvar?(ctx: C): string | null | undefined | void;
       aoFechar?(): void;
     }): HTMLDialogElement;
+    /** Abre uma tela do /novo (ex.: a ficha de um produto) com a volta para cá (compras/ui.js). */
+    abrirTelaNova(caminho: string): void;
   };
+  /** Módulo de Compras (compras/modulo.js): abrir("produtos") abre o MER - Produtos. */
+  CicluzCompras?: { abrir(nome: string): void };
   showDismissal?: Abrir;
   showQuadroLotacao?: () => void;
   /** DES - Mapa da Loja (bloco 11, provisório, src/telas/mapa). */

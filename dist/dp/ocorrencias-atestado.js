@@ -2,8 +2,9 @@
  * Atestado pendente (DP bloco 09b, 09/12/2026) dentro da ocorrência de FALTA, sem tela nova: quando a pessoa diz que vai trazer
  * atestado, a tela pede quando ela foi avisada do prazo (ciência) e por onde, e depois quando entregou. O prazo é do servidor: ciência +
  * "Prazo para entregar atestado" dos Parâmetros do DP (atestado_prazo_h, 48 h até o Rodrigo definir na D-06), fixado na ciência.
- * Vencido sem atestado: a tela só avisa que a falta segue sem justificativa; nada muda sozinho. O lembrete pelo WhatsApp é só o link
- * wa.me (D-05), com texto neutro. Regras: dist/dp/ocorrencias-aviso-regras.js (fonte única com o servidor).
+ * Vencido sem atestado: a tela só avisa que a falta segue sem justificativa; nada muda sozinho. O lembrete pelo WhatsApp tem texto
+ * neutro (D-05): com o WhatsApp da empresa ligado (Evolution, TESTE desde 10/12/2026, dist/dp/whatsapp-canal.js) sai pelo servidor com o
+ * prazo GRAVADO; desligado, abre o wa.me como antes. Regras: dist/dp/ocorrencias-aviso-regras.js (fonte única com o servidor).
  */
 (function () {
   'use strict';
@@ -45,13 +46,30 @@
     return linhas;
   }
   const podeLembrar = (r) => ativa(r) && (estado(r) === 'pendente' || estado(r) === 'vencido');
-  function lembrar(pessoaId, data, prazo) {
-    const p = window.CicluzPeople?.byId?.(pessoaId), G = window.CicluzGP;
-    if (!G || !K() || !prazo) return;
-    G.openWhatsApp(p?.whatsapp || '', K().textoDoLembrete(data, prazo));
+  const W = () => window.CicluzWhatsappCanal;
+  // O lembrete de uma ocorrência gravada (id) com o prazo gravado.
+  function alvo(id, pessoaId, data, prazo) {
+    if (!K() || !prazo) return null;
+    return { id: id || '', finalidade: 'atestado_lembrete', numero: window.CicluzPeople?.byId?.(pessoaId)?.whatsapp || '', texto: K().textoDoLembrete(data, prazo) };
+  }
+  // Um botão "Lembrar pelo WhatsApp" com a nota do resultado. a(): o alvo do momento.
+  function botaoLembrar(button, a) {
+    const nota = el('small', 'profiles-note'); nota.hidden = true;
+    const c = W()?.usar(nota, a);
+    const b = button('Lembrar pelo WhatsApp', () => {
+      if (c) return c.clicar(b);
+      const x = a(); if (x) window.CicluzGP?.openWhatsApp(x.numero, x.texto);
+    }, 'btn secondary');
+    W()?.carregar();
+    return { b, nota, limpar: () => c?.limpar(b) };
+  }
+  // Para "Detalhes da ocorrência": [botão, nota].
+  function lembrete(r, button) {
+    const z = botaoLembrar(button, () => alvo(r.id, r.collaboratorId, r.date, r.atestado?.prazo));
+    return [z.b, z.nota];
   }
 
-  // Campos do formulário. o: { tipo(), data(), pessoa(), button(texto, fn, cls), aoMudar() }
+  // Campos do formulário. o: { id() (ocorrência gravada ou vazio), tipo(), data(), pessoa(), button(texto, fn, cls), aoMudar() }
   function criar(o) {
     const DB = window.CicluzDateBR;
     const vai = escolha([['', 'Não'], ['SIM', 'Sim']]); const vaiLabel = lbl('Vai entregar atestado?', vai);
@@ -62,8 +80,8 @@
     const eHora = el('input'); eHora.type = 'time'; eHora.step = 60; const eHoraLabel = lbl('Hora da entrega', eHora);
     const nota = el('div', 'uniforms-wide people-alerts occurrences-atestado'); nota.setAttribute('aria-live', 'polite');
     let gravado = { ciencia: '', prazo: '' };
-    const zap = o.button('Lembrar pelo WhatsApp', () => lembrar(o.pessoa(), o.data(), prazoAtual()), 'btn secondary');
-    const zapBox = el('div', 'uniforms-wide people-banner-tools'); zapBox.append(zap);
+    const z = botaoLembrar(o.button, () => alvo(o.id?.(), o.pessoa(), o.data(), prazoAtual()));
+    const zapBox = el('div', 'uniforms-wide people-banner-tools'); zapBox.append(z.b, z.nota);
     const nodes = [vaiLabel, cDia.label, cHoraLabel, canalLabel, eDia.label, eHoraLabel, nota, zapBox];
 
     const ehFalta = () => !!K()?.temAviso(tipoDe(o.tipo()));
@@ -113,6 +131,7 @@
       cDia.set(a.ciencia ? a.ciencia.slice(0, 10) : ''); cHora.value = a.ciencia ? a.ciencia.slice(11, 16) : '';
       canal.value = a.canal || '';
       eDia.set(a.entregue ? a.entregue.slice(0, 10) : ''); eHora.value = a.entregue ? a.entregue.slice(11, 16) : '';
+      z.limpar();
       pintar();
     }
     for (const n of [cHora, eHora]) n.addEventListener('input', () => { pintar(); o.aoMudar?.(); });
@@ -121,5 +140,5 @@
     return { nodes, valor, erros, pintar, preencher, limpar: () => preencher(null) };
   }
 
-  window.CicluzOcorrenciasAtestadoTela = { criar, estado, rotulo, resumo, linhasDetalhe, podeLembrar, lembrar };
+  window.CicluzOcorrenciasAtestadoTela = { criar, estado, rotulo, resumo, linhasDetalhe, podeLembrar, lembrete };
 })();
