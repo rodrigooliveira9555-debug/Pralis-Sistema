@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "paths": { "@cicluz/shared": ["../shared/src/index.ts"] }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts", "vite.embutida.config.ts"]
 }

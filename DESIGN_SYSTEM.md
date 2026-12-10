@@ -9,6 +9,24 @@
 - Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/produto-react-navegador.mjs`).
 - **Pedido de compra (MER - Agenda de Pedidos › Fazer o pedido, e Pedido urgente):** ao lado da quantidade, o select **Comprar em** (aria "Comprar em: <produto>") e, embaixo, "= 12 UN no estoque". O fornecedor e a cotação mostram "Pedimos 2 FD (12 UN)". Cabe em 320 px (`tests/compras-telas.mjs`).
 
+## Telas em React dentro da moldura do S2 (04/12/2026, Marco — VERSÃO VIGENTE)
+
+Decisão do Marco ao ver a área ConPlus aberta numa página própria (`/novo/conplus`, só com a seta ← e o rodapé das telas novas):
+"a tela certa é assim", apontando VND - API Cartões HORA / Stone. Tela feita em React abre **na moldura do S2**: cabeçalho na
+cor da origem com o caminho, barra de baixo (início, busca, Voltar, Fechar…) e Voltar para o submenu de onde veio.
+- O S2 cria a tela com `CicluzComprasUI.criarTela` e importa o conteúdo React de `/novo/embutida/<tela>.js` (build
+  `servidor/telas/vite.embutida.config.ts`, nome fixo, CSS dentro). O conteúdo mora numa sombra (Shadow DOM), que separa o
+  estilo do S2 do tema React nos dois sentidos; o tema Luz/Sombra segue o botão do S2 (`body.dark-theme`).
+- Dentro da sombra o `document` não enxerga a tela: procurar elementos sempre a partir de um `ref` do próprio componente.
+- Primeira tela assim: a área ConPlus (Saídas › API). As telas do DP que estavam em `/novo/` (Parâmetros do DP, Quadro de
+  Lotação) viraram telas do próprio site em 04/12/2026 (ver as seções delas abaixo).
+- **Conferência do arquivo ConPlus** (Marco, 04/12/2026: "tem como ela ficar mais profissional? ta mt grande", sobre a lista
+  aberta de 72 problemas): uma linha de situação ("Nada para conferir ainda" · "N pendências antes de baixar" · "Pronto
+  para baixar") e o botão **Ver quais**, que abre a lista compacta com rolagem própria; cada item leva ao campo. Na
+  Admissão o campo só fica vermelho depois que a pessoa passou por ele, ou de uma vez quando o formulário veio pronto
+  (modelo, cadastro, arquivo lido) ou ao clicar **Baixar .txt** com pendência, que abre a lista e leva ao primeiro
+  campo. A prévia do arquivo fica fechada em **Ver o arquivo**.
+
 ## DES - Parâmetros do DP (03/12/2026, Gestão de Pessoas bloco 02; na moldura do site desde 04/12/2026)
 Lugar pela especificação do Rodrigo: "Gestão de Pessoas fica dentro de DES… Cadastros, Lançamentos e APIs". O cartão fica em **Saídas · Despesas › Cadastros Geral Colaboradores**, depois de DES - Tipos de Uniforme, com ícone de controles deslizantes. **Desde 04/12/2026 é tela do site** (`dist/dp/parametros-dp.js`, regra do Marco: tela nova também nasce no desenho do site): cabeçalho na cor da origem com ícone e caminho, a barra de baixo do site. A tela React `/novo/parametros-dp` foi **apagada**.
 - **Tela:** um quadro por grupo (Ponto · Aviso de ausência · Reincidência de ocorrências · Uniformes), na lista padrão do site. Cada linha: o nome e "valor · desde dd/mm/aaaa" ou "valor · padrão (fonte)"; com mudança agendada, "· muda para X em dd/mm/aaaa" e a situação **Mudança agendada** em âmbar; os de uniforme mostram **Validar com o contador** em âmbar. Tocar na linha abre a janela.

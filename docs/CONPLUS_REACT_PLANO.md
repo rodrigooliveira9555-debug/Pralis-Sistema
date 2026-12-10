@@ -4,10 +4,10 @@ Pedido do Marco (03/12/2026): reescrever a área ConPlus do S2 (hoje `dist/conpl
 linguagem nova, igual ao DP, dentro do S2, testando e funcionando, já com o que a ConPlus respondeu em 03/12.
 
 ## Onde fica
-- **Tela:** `/novo/conplus` (React, moldura `Tela`, origem DES).
+- **Tela:** conteúdo em React, aberto **dentro da moldura do S2** (Marco, 04/12/2026: "a tela certa é assim", como VND - API Cartões / Stone). `dist/conplus/tela.js` cria a tela no padrão do S2 e monta `/novo/embutida/conplus.js`. A página própria `/novo/conplus` saiu.
 - **No menu:** o cartão continua em **Saídas · Despesas › API**, onde já está. Decisão do Marco de 27/11/2026, registrada
   na P-57 do PROJECT_BRAIN/11. Bate também com a especificação do Rodrigo: "cada bloco tem Cadastros, Lançamentos e APIs".
-- **Ao clicar:** o cartão abre `/novo/conplus?volta=...`.
+- **Ao clicar:** o cartão (`conplus:area`) abre a tela do S2; o Voltar da barra de baixo leva a Saídas › API.
 
 ## Regra do repositório que muda o desenho
 Diz o `servidor/telas/README.md`: "dado novo vai para tabela no servidor, nunca para o `localStorage`". Por isso, os
