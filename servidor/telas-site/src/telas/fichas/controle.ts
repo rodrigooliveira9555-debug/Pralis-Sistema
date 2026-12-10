@@ -86,6 +86,11 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
   const catalogo = (): Cargo[] => R.catalogo(cargosVigentes());
   const cargoDe = (r: Vinculo) => catalogo().find((e) => e.sourceId === r.sourceId);
   const nomeDoCargo = (r: Vinculo) => cargoDe(r)?.name || r.jobName;
+  /** O nome do lugar da Área / Setor / Local (CicluzOrg); fora da estrutura, vazio. */
+  const nomeDoLugar = (id: string) =>
+    site()
+      .CicluzOrg?.flat()
+      .find((u) => u.id === id)?.name || "";
   function areas(): Area[] {
     let raizes: { id: string; name: string }[] = [];
     try {
@@ -279,6 +284,7 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
     catalogo,
     cargoDe,
     nomeDoCargo,
+    nomeDoLugar,
     areas,
     areasEmOrdem,
     ficha,

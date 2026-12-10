@@ -13,7 +13,7 @@ import {
   type TarefaDeTela
 } from "@cicluz/shared";
 import { tem } from "../auth/permissoes.ts";
-import { banco, type TransacaoBanco } from "../banco/conexao.ts";
+import { banco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
 import { concluir, gravar, invalido, montar, naoEncontrado, naoTransferida, respostaDe } from "./compromissos.service.ts";

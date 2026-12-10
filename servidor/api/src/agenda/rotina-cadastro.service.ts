@@ -37,8 +37,9 @@ async function gravarUma(tx: TransacaoBanco, perfil: PerfilSessao, r: RotinaDeCa
   const pessoas = c
     ? (await repo.participantesDe(tx, empresaId, [c.id])).map((p) => ({ id: p.usuarioId, responsavel: p.responsavel, ver: p.ver, editar: p.editar, concluir: p.concluir, excluir: p.excluir }))
     : [];
-  const { id: _id, ...form } = compromissoCriacaoSchema.parse({
-    id: r.id, grupoId: listaId, titulo: r.titulo, notas: r.notas,
+  // O formulário inteiro, com os padrões do contrato da Agenda (o id vai à parte, na linha).
+  const form = compromissoCriacaoSchema.omit({ id: true }).parse({
+    grupoId: listaId, titulo: r.titulo, notas: r.notas,
     // Rotina escondida que volta começa hoje (as cópias também: rotina-area.service.ts, "reativar").
     data: c && !c.excluidoEm && c.data ? c.data : diaNegocio(new Date()), hora: "", horaFim: "", repeticao: DIARIA, alerta: null,
     etiquetas: c?.etiquetas ?? [], subtarefas: r.atividades.map((a) => ({ id: a.id, titulo: a.titulo })), pessoas,
