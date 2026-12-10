@@ -13,9 +13,13 @@ type Props = {
   valores: Conplus.Valores;
   fixos: (c: Conplus.Coluna) => string | null;
   opcoes: (c: Conplus.Coluna) => readonly (readonly [string, string])[];
+  /** Problemas que já aparecem (campo mexido, ou tentou baixar). */
   problemas: ReadonlyMap<number, string>;
+  /** Quantos faltam no bloco, contando os que ainda não aparecem. */
+  pendentes: number;
   aberto?: boolean;
   aoMudar: (n: number, valor: string) => void;
+  aoSair?: ((n: number) => void) | undefined;
   children?: ReactNode;
 };
 
@@ -27,8 +31,10 @@ export function RegistroBloco({
   fixos,
   opcoes,
   problemas,
+  pendentes,
   aberto,
   aoMudar,
+  aoSair,
   children,
 }: Props) {
   const def = Conplus.REGISTROS[registro];
@@ -44,8 +50,8 @@ export function RegistroBloco({
         <span className="conplus-registro-meta">
           {cols.length} colunas · {def.layout}
         </span>
-        <span className={"etiqueta " + (problemas.size ? "etiqueta-alerta" : "etiqueta-ok")}>
-          {problemas.size ? `${problemas.size} ${problemas.size === 1 ? "problema" : "problemas"}` : "ok"}
+        <span className={"etiqueta" + (!pendentes ? " etiqueta-ok" : problemas.size ? " etiqueta-alerta" : "")}>
+          {pendentes ? `${pendentes} ${pendentes === 1 ? "pendente" : "pendentes"}` : "ok"}
         </span>
       </summary>
       {def.dica ? <p className="texto-suave">{def.dica}</p> : null}
@@ -61,6 +67,7 @@ export function RegistroBloco({
                 opcoesTabela={opcoes(c)}
                 problema={problemas.get(c.n)}
                 aoMudar={aoMudar}
+                aoSair={aoSair}
               />
             </FaixaECampo>
           );

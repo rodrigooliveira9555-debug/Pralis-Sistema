@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 3200",
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && vite build -c vite.embutida.config.ts",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "formato": "prettier --check \"src/**/*.{ts,tsx,css}\" index.html vite.config.ts",
-    "formatar": "prettier --write \"src/**/*.{ts,tsx,css}\" index.html vite.config.ts"
+    "formato": "prettier --check \"src/**/*.{ts,tsx,css}\" index.html vite.config.ts vite.embutida.config.ts",
+    "formatar": "prettier --write \"src/**/*.{ts,tsx,css}\" index.html vite.config.ts vite.embutida.config.ts"
   },
   "dependencies": {
     "@cicluz/shared": "0.1.0",

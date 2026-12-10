@@ -97,7 +97,7 @@ function build(tipo,headers,rows,map,opts){const F=Object.fromEntries(FIELDS[tip
 const store={folha05:new Map(),folha20:new Map(),rescisao:new Map(),ferias:new Map()};let seq=0;
 const has=t=>store[t]?.size>0;
 /* Sem CPF na linha (os relatórios da ConPlus não trazem): o código do funcionário ("Func:" = CODIGOFUNCCONTR, confirmado pela ConPlus
-   em 03/12/2026) é procurado nos contratos da área ConPlus, que ficam no servidor (/api/conplus/contratos, tela /novo/conplus).
+   em 03/12/2026) é procurado nos contratos da área ConPlus, que ficam no servidor (/api/conplus/contratos, área ConPlus de Saídas › API).
    A lista é buscada quando o arquivo é escolhido; sem acesso à área ConPlus, a ligação fica só pelo CPF. */
 let contratosConplus=[];
 async function carregarContratosConplus(){try{const r=await fetch('/api/conplus/contratos',{credentials:'same-origin'});if(!r.ok)return;const j=await r.json();contratosConplus=Array.isArray(j?.data)?j.data:[]}catch{contratosConplus=[]}}
