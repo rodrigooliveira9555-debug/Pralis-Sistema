@@ -31,6 +31,8 @@ export type EstadoPonto = {
   /** Pessoas para escolher na visão mensal (as do último dia lido). */
   pessoas: { id: string; nome: string }[];
   resultado: ImportacaoResultado | null;
+  /** Um arquivo está indo para o servidor: o botão Importar AFD fica desligado (duplo clique não manda duas vezes). */
+  enviando: boolean;
   janela: JanelaAberta;
 };
 
@@ -51,6 +53,7 @@ export function criarControle(hoje: () => string) {
     importacoes: null,
     pessoas: [],
     resultado: null,
+    enviando: false,
     janela: null,
   });
   const mudar = (parcial: Partial<EstadoPonto>) => flushSync(() => loja.mudar(parcial));
@@ -96,20 +99,26 @@ export function criarControle(hoje: () => string) {
 
   /** Lê o arquivo escolhido como ISO-8859-1 (o leiaute do AFD) e manda ao servidor. */
   async function importarArquivo(arquivo: File, maxBytes: number) {
+    if (loja.ler().enviando) return;
     if (arquivo.size > maxBytes)
       return mudar({ erro: "O arquivo passa de 5 MB. Gere o AFD de um período menor no relógio." });
-    const texto = await new Promise<string | null>((ok) => {
-      const fr = new FileReader();
-      fr.onload = () => ok(typeof fr.result === "string" ? fr.result : null);
-      fr.onerror = () => ok(null);
-      fr.readAsText(arquivo, "ISO-8859-1");
-    });
-    if (texto === null) return mudar({ erro: "Não foi possível ler o arquivo neste aparelho." });
-    mudar({ status: "Importando " + arquivo.name + "…", erro: "", resultado: null });
-    const r = await api.importar(arquivo.name, texto);
-    if (r.erro !== undefined) return mudar({ status: "", erro: r.erro });
-    mudar({ status: "Arquivo importado.", resultado: r.dados });
-    void carregar();
+    mudar({ enviando: true, status: "Lendo " + arquivo.name + "…", erro: "", resultado: null });
+    try {
+      const texto = await new Promise<string | null>((ok) => {
+        const fr = new FileReader();
+        fr.onload = () => ok(typeof fr.result === "string" ? fr.result : null);
+        fr.onerror = () => ok(null);
+        fr.readAsText(arquivo, "ISO-8859-1");
+      });
+      if (texto === null) return mudar({ status: "", erro: "Não foi possível ler o arquivo neste aparelho." });
+      mudar({ status: "Importando " + arquivo.name + "…" });
+      const r = await api.importar(arquivo.name, texto);
+      if (r.erro !== undefined) return mudar({ status: "", erro: r.erro });
+      mudar({ status: "Arquivo importado.", resultado: r.dados });
+      void carregar();
+    } finally {
+      mudar({ enviando: false });
+    }
   }
 
   return {

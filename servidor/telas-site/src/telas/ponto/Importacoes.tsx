@@ -15,13 +15,15 @@ const NOTA =
 
 export function Importacoes({ ctl, d }: { ctl: ControlePonto; d: ImportacoesResposta }) {
   const arquivo = useRef<HTMLInputElement>(null);
-  const resultado = ctl.loja.ler().resultado;
+  const { resultado, enviando } = ctl.loja.ler();
   return (
     <>
       <div className="form-note">{NOTA}</div>
       {d.podeImportar ? (
         <div className="people-banner-tools">
-          <Botao onClick={() => arquivo.current?.click()}>Importar AFD</Botao>
+          <Botao desligado={enviando} onClick={() => arquivo.current?.click()}>
+            {enviando ? "Importando…" : "Importar AFD"}
+          </Botao>
           <Botao secundario onClick={() => ctl.mudar({ janela: { tipo: "exemplo" } })}>
             Gerar exemplo
           </Botao>

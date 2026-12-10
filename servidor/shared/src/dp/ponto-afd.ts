@@ -4,6 +4,7 @@
 // Lê o cabeçalho (tipo 1) e as marcações (tipo 3 do REP-C/REP-A, tipo 7 do REP-P). Os tipos 2, 4, 5 e 6, o trailer (999999999) e a
 // linha de assinatura são contados e ignorados. Regra pura, sem zod e sem node:crypto: a tela e o servidor usam a mesma; o hash
 // SHA-256 da linha e a conferência do hash do REP-P ficam no servidor. Nenhuma mensagem de erro traz o CPF, só o número da linha.
+import { FUSO_NEGOCIO } from "../lancamentos/datas.ts";
 
 export const LEIAUTES_AFD = ["003", "004"] as const;
 export type LeiauteAfd = (typeof LEIAUTES_AFD)[number];
@@ -13,10 +14,10 @@ export type BatidaAfd = {
   linha: number;
   nsr: number;
   tipo: 3 | 7;
-  /** "AAAA-MM-DD" e "HH:MM", como o relógio gravou (hora local do fuso informado). */
+  /** "AAAA-MM-DD" e "HH:MM" em America/Sao_Paulo (o fuso do negócio): a hora do relógio convertida, se ele gravou noutro fuso. */
   data: string;
   hora: string;
-  /** "-0300". */
+  /** O fuso que o relógio gravou ("-0300"), para saber a hora original. */
   fuso: string;
   /** Só os 11 dígitos. */
   cpf: string;
@@ -34,6 +35,10 @@ export type LeituraAfd = {
   leiaute: LeiauteAfd | null;
   /** Campo 7 do cabeçalho: nº de fabricação (REP-C), processo do acordo (REP-A) ou registro no INPI (REP-P). */
   repNumero: string | null;
+  /** Campos 3 e 4 do cabeçalho: CNPJ (14 dígitos) ou CPF (11) do empregador. */
+  empregadorDoc: string | null;
+  /** Campo 10 do cabeçalho: quando o arquivo foi gerado, em America/Sao_Paulo. O dia da geração só está coberto até essa hora. */
+  geradoEm: { data: string; hora: string } | null;
   periodoDe: string | null;
   periodoAte: string | null;
   linhas: number;
@@ -87,6 +92,33 @@ export function lerDataHora(campo: string): { data: string; hora: string; fuso: 
   return { data: m[1]!, hora: `${m[2]}:${m[3]}`, fuso };
 }
 
+const NO_FUSO_DO_NEGOCIO = new Intl.DateTimeFormat("en-CA", {
+  timeZone: FUSO_NEGOCIO,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23"
+});
+
+/** Data e hora gravadas no fuso do relógio → data e hora de America/Sao_Paulo (o relógio de outro fuso não muda o dia do negócio). */
+export function noFusoDoNegocio(data: string, hora: string, fuso: string): { data: string; hora: string } {
+  const minutos = (fuso[0] === "-" ? -1 : 1) * (Number(fuso.slice(1, 3)) * 60 + Number(fuso.slice(3)));
+  const [a, m, d] = data.split("-").map(Number) as [number, number, number];
+  const [hh, mm] = hora.split(":").map(Number) as [number, number];
+  const instante = new Date(Date.UTC(a, m - 1, d, hh, mm) - minutos * 60_000);
+  const partes = NO_FUSO_DO_NEGOCIO.formatToParts(instante);
+  const p = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((x) => x.type === tipo)!.value;
+  return { data: `${p("year")}-${p("month")}-${p("day")}`, hora: `${p("hour")}:${p("minute")}` };
+}
+
+/** Campo DH lido e já no fuso do negócio, com o fuso original. */
+function dataHoraDoNegocio(campo: string): { data: string; hora: string; fuso: string } | null {
+  const dh = lerDataHora(campo);
+  return dh && { ...noFusoDoNegocio(dh.data, dh.hora, dh.fuso), fuso: dh.fuso };
+}
+
 /** CPF do empregado (12 posições numéricas): "0" + 11 dígitos, ou 11 dígitos e um espaço (preenchimento pela esquerda). */
 function lerCpf(campo: string): string | null {
   const t = campo.trim();
@@ -98,6 +130,8 @@ const vazia = (problema: string, linhas: number): LeituraAfd => ({
   problema,
   leiaute: null,
   repNumero: null,
+  empregadorDoc: null,
+  geradoEm: null,
   periodoDe: null,
   periodoAte: null,
   linhas,
@@ -108,18 +142,35 @@ const vazia = (problema: string, linhas: number): LeituraAfd => ({
   avisoTrailer: null
 });
 
-function lerCabecalho(linha: string): { leiaute: LeiauteAfd; repNumero: string; de: string | null; ate: string | null; crcOk: boolean } | string {
+type Cabecalho = {
+  leiaute: LeiauteAfd;
+  repNumero: string;
+  empregadorDoc: string;
+  geradoEm: { data: string; hora: string } | null;
+  de: string | null;
+  ate: string | null;
+  crcOk: boolean;
+};
+
+function lerCabecalho(linha: string): Cabecalho | string {
   if (linha.length === 232 || linha.length === 234) return "Este arquivo está no leiaute antigo da Portaria 1510 (com PIS). Peça ao fornecedor do relógio o AFD da Portaria 671.";
   if (linha.length !== TAMANHO.cabecalho) return `O cabeçalho do arquivo tem ${linha.length} posições; o do AFD da Portaria 671 tem 302.`;
   const leiaute = linha.slice(250, 253);
   if (!(LEIAUTES_AFD as readonly string[]).includes(leiaute)) return `Versão do leiaute "${leiaute}" não reconhecida (aceitas: 003 e 004).`;
   const repNumero = linha.slice(189, 206).trim();
   if (!/^\d{1,17}$/.test(repNumero)) return "O cabeçalho não traz o número do relógio (posições 190 a 206).";
+  // Campo 3: 1 = CNPJ, 2 = CPF; campo 4: o número (14 posições; o CPF pode vir com zeros ou espaços).
+  const doc = linha.slice(11, 25).trim();
+  const empregadorDoc = linha[10] === "1" && /^\d{14}$/.test(doc) ? doc : linha[10] === "2" && /^\d{11,14}$/.test(doc) ? doc.slice(-11) : null;
+  if (!empregadorDoc) return "O cabeçalho não traz o CNPJ ou o CPF do empregador (posições 11 a 25).";
   const de = linha.slice(206, 216);
   const ate = linha.slice(216, 226);
+  const gerado = dataHoraDoNegocio(linha.slice(226, 250));
   return {
     leiaute: leiaute as LeiauteAfd,
     repNumero,
+    empregadorDoc,
+    geradoEm: gerado && { data: gerado.data, hora: gerado.hora },
     de: diaExiste(de) ? de : null,
     ate: diaExiste(ate) ? ate : null,
     crcOk: crc16Kermit(linha.slice(0, 298)) === linha.slice(298, 302).toUpperCase()
@@ -140,6 +191,8 @@ export function lerAfd(conteudo: string): LeituraAfd {
     problema: null,
     leiaute: cab.leiaute,
     repNumero: cab.repNumero,
+    empregadorDoc: cab.empregadorDoc,
+    geradoEm: cab.geradoEm,
     periodoDe: cab.de,
     periodoAte: cab.ate,
     linhas: linhas.length,
@@ -192,7 +245,7 @@ export function lerAfd(conteudo: string): LeituraAfd {
       erro(n, "NSR zerado.");
       continue;
     }
-    const dh = lerDataHora(l.slice(10, 34));
+    const dh = dataHoraDoNegocio(l.slice(10, 34));
     if (!dh) {
       erro(n, "Data e hora da marcação fora do formato AAAA-MM-ddThh:mm:00-0300.");
       continue;
