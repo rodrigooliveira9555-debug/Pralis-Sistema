@@ -2,7 +2,7 @@
 
 Decisão do Marco (10/12/2026): "vamos usar o evolution API pra testar". É **só teste**, com um chip de teste, e só manda
 mensagem para os números da lista `EVOLUTION_NUMEROS_TESTE`. Regras e telas: `PROJECT_BRAIN/04_DADOS_E_CODIGO.md`
-(seção "WhatsApp da empresa pela Evolution API") e P-81 em `PROJECT_BRAIN/11_DECISOES_PENDENTES.md`.
+(seção "WhatsApp da empresa pela Evolution API") e P-82 em `PROJECT_BRAIN/11_DECISOES_PENDENTES.md`.
 
 Enquanto nada disto for feito, o sistema segue como antes: os botões abrem o `wa.me` e quem envia é a pessoa.
 

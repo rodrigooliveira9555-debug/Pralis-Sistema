@@ -11,7 +11,8 @@ import type { Vinculo } from "./tipos.ts";
 // livre antigo "Riscos ocupacionais / legais" saiu da janela da ficha; fica guardado e aparece aqui como anotação antiga até alguém
 // apagar (depois de passar para o PGR). Apagar pede confirmação e guarda a versão anterior no histórico, como salvar pela janela.
 
-export function RiscosPgr({ ctl, r }: { ctl: Controle; r: Vinculo }) {
+/** `soLeitura` (na ficha da vaga): sem a anotação antiga, que é da ficha do cargo e só se apaga nela. */
+export function RiscosPgr({ ctl, r, soLeitura }: { ctl: Controle; r: Vinculo; soLeitura?: boolean }) {
   const cargoId = ctl.cargoDe(r)?.id;
   const [estado, setEstado] = useState<{ d?: PgrResposta; erro?: string }>({});
   const [aviso, setAviso] = useState("");
@@ -81,7 +82,7 @@ export function RiscosPgr({ ctl, r }: { ctl: Controle; r: Vinculo }) {
           Abrir DES - PGR / Riscos
         </button>
       ) : null}
-      {antigaLista.length ? (
+      {antigaLista.length && !soLeitura ? (
         <div className="profiles-delivery">
           <span>
             {"Anotação antiga (texto de antes do PGR): " + antigaLista.join(" · ")}
