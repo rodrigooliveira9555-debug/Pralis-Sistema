@@ -143,6 +143,14 @@
   const bem = (id) => patrimonio.dados.bens.find((b) => b.id === id);
   const nomeBem = (id) => { const b = bem(id); return b ? b.nome : 'Bem não encontrado'; };
   /**
+   * Catálogo único de processos (Ficha do Produto — Estrutura e Processos, A1, 10/12/2026): a tabela tipos_processo da empresa, que chega
+   * no resumo do Patrimônio (producao/patrimonio-api.js), na ordem da produção. Sem resumo ainda (sem internet), lista vazia: a etapa
+   * mostra o nome da carga inicial ou o da lista antiga (patrimonio-dominio.js › nomeDoProcesso).
+   */
+  const PAT = () => window.CicluzPatrimonioDominio;
+  const processos = () => PAT().ordenarProcessos(window.CicluzPatrimonioApi ? window.CicluzPatrimonioApi.tiposProcesso() : []);
+  const nomeProcesso = (valor) => PAT().nomeDoProcesso(valor, processos());
+  /**
    * Regra de pedido da Ficha do Produto (servidor, /api/fichas/resumo; producao/fichas-api.js): mínimo, múltiplos, máximo, utensílio
    * padrão, ciclos, modelo de pedido, papel (final/base) e a situação da ficha. null = o fabricado ainda não fez a Etapa 1.
    */
@@ -213,7 +221,7 @@
     producao, patrimonio, taco, criarArmazem,
     locais, local, nomeLocal, produtos, produto, nomeProduto, unidades,
     fornecedores, nomeFornecedor, gruposDespesa, nomeGrupoDespesa,
-    bem, nomeBem, cargos, cargo, nomeCargo, parametros, regra, config, ficha, fichasDo, fichaPadrao, produzidos,
+    bem, nomeBem, processos, nomeProcesso, cargos, cargo, nomeCargo, parametros, regra, config, ficha, fichasDo, fichaPadrao, produzidos,
     locaisProducao, localProducao, nomeLocalProducao, empresas, nomeEmpresa, nomeVinculo,
     novoId, agoraIso, hojeIso,
     get RESPONSAVEIS() { return C().RESPONSAVEIS; },

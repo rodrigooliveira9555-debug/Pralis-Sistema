@@ -259,7 +259,13 @@
         function desenhaEtapas() {
           etapasBox.replaceChildren(...f.etapas.map((e, i) => {
             const box = el('div', 'transferencia-corpo'); box.dataset.etapa = String(i + 1); // marca a etapa (os testes de tela a procuram por aqui)
-            const proc = seletor(D.PROCESSOS, e.processo, 'Selecione');
+            // Processo: o catálogo único da empresa (ativos, mais o da etapa se estiver inativo ou for de antes sem par). A etapa antiga
+            // (chave dos 9 grupos de antes) aparece no par do catálogo e só muda de valor se alguém escolher outro processo.
+            const catalogo = S.processos();
+            const atual = PD.processoDaEtapa(e.processo, catalogo);
+            const opProc = catalogo.filter((p) => p.ativo !== false || p.id === atual).map((p) => [p.id, p.nome + (p.ativo === false ? ' (inativo)' : '')]);
+            if (atual && !opProc.some(([k]) => k === atual)) opProc.push([atual, S.nomeProcesso(e.processo)]);
+            const proc = seletor(opProc, atual, catalogo.length ? 'Selecione' : 'Catálogo de processos não carregado');
             const parte = seletor(D.PARTES, e.parte, 'Não se aplica');
             const fde = entrada('number', e.faixaDe ?? '', { min: 0, inputMode: 'decimal' });
             const fate = entrada('number', e.faixaAte ?? '', { min: 0, inputMode: 'decimal' });
