@@ -107,7 +107,7 @@ try {
   // Como se pede (B3): como fica pronto → equipamento (o pendente não aparece) → utensílios → mínimo e máximo.
   await passo('Como se pede');
   ok(await p.getByText(/Pode deixar para depois/).isVisible(), 'B1: o Como se pede pode ficar para depois (vendido antes de ter a ficha)');
-  await p.getByRole('radio', { name: /^Assa/ }).click();
+  await p.getByRole('radio', { name: /^Assa$/ }).click(); // exato: o catálogo do Bloco A traz também "Assar"
   ok(await p.getByRole('radio', { name: /^FORNO TURBO/ }).count() === 1, 'forno turbo aparece para o processo Assa');
   ok(await p.getByRole('radio', { name: /^FORNO VELHO/ }).count() === 0, 'forno sem ciclo (pendente) não aparece como opção (RI05)');
   ok(await p.getByText(/Pendentes no Patrimônio.*FORNO VELHO/).isVisible(), 'o pendente é explicado, com o que falta');
