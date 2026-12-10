@@ -135,7 +135,7 @@ ok(true, '"Novo patrimônio" abre o formulário novo; Cancelar volta para a list
 /* ---------- 6) Link de cadastro (simulação de teste) ---------- */
 await item('ASSADEIRA').waitFor({ timeout: 30000 });
 await p.getByRole('button', { name: 'Link de cadastro' }).click();
-ok((await p.getByLabel('Link', { exact: true }).inputValue()).endsWith('/index.html?cadastro-teste=patrimonio'), 'O link de cadastro é o mesmo do site (simulação: só neste navegador)');
+ok((await p.getByLabel('Link', { exact: true }).inputValue()).endsWith('/novo/patrimonios/link'), 'O link de cadastro abre o formulário novo (simulação: só neste navegador)');
 await p.getByRole('button', { name: 'Voltar', exact: true }).click();
 
 /* ---------- 7) Larguras e temas: sem rolagem para o lado ---------- */

@@ -150,12 +150,11 @@ try {
   await espere(async (id) => (await CicluzSync.api('/patrimonio/bens/bem-forno')).processoIds.includes(id), assa);
   ok(true, 'o forno ficou ligado ao processo Assa no servidor');
 
-  // O formulário do forno mostra a pergunta com os processos ativos, e o Assa marcado.
-  await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); });
-  await p.evaluate(() => CicluzProducaoPatrimonioForm.abrir(CicluzProducaoDados.bem('bem-forno')));
-  const grupo = p.locator('dialog[open] [role=group][aria-label="Processos que este equipamento faz"]');
-  await grupo.waitFor({ state: 'attached' });
-  const cartoes = await grupo.locator('button').evaluateAll((l) => l.map((b) => b.textContent.trim() + '=' + b.getAttribute('aria-pressed')));
+  // O formulário do forno (tela nova desde a parte 6 da migração, 09/12/2026) mostra a pergunta com os processos ativos, e o Assa marcado.
+  await p.goto(api.url + '/novo/patrimonios/bem-forno', { waitUntil: 'load' });
+  const grupo = p.getByRole('group', { name: 'Processos que este equipamento faz' });
+  await grupo.waitFor({ timeout: 30000 });
+  const cartoes = await grupo.locator('label.marcar').evaluateAll((l) => l.map((x) => x.textContent.trim() + '=' + x.querySelector('input').checked));
   ok(JSON.stringify(cartoes) === JSON.stringify(['Assa=true']), 'formulário do forno: pergunta "Quais processos este equipamento faz?" com o Assa marcado (o Frita inativo não aparece): ' + cartoes);
 
   ok(erros.length === 0, 'nenhum erro de página: ' + erros.join(' | '));

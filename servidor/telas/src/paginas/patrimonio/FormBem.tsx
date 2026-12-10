@@ -163,10 +163,26 @@ type Carga =
   | { situacao: "erro"; mensagem: string }
   | { situacao: "pronta"; d: Dados; bem: Bem; r: Rascunho };
 
-/** Formulário de um bem: id = "novo" (cadastro novo) ou o id do bem. `aoSair` volta para a lista. */
-export function FormBem({ id, aoSair }: { id: string; aoSair: (aviso?: string) => void }) {
+/**
+ * Jeito de abrir (parte 6, 09/12/2026, no lugar do formulário do site): "normal"; "previa" (Visualizar formulário do link: nada é
+ * salvo); "link" (Link de cadastro, SIMULAÇÃO: o cadastro fica "Recebido", inativo, à espera de conferência); "janela" (aba aberta
+ * pelo "Novo bem" do VND - Grupos de Vendas: ao salvar, avisa quem abriu e fecha).
+ */
+export type ModoForm = "normal" | "previa" | "link" | "janela";
+
+/** Formulário de um bem: id = "novo" (cadastro novo) ou o id do bem. `aoSair` volta (com o id do bem salvo, se salvou). */
+export function FormBem({
+  id,
+  modo = "normal",
+  aoSair,
+}: {
+  id: string;
+  modo?: ModoForm;
+  aoSair: (aviso?: string, bemId?: string) => void;
+}) {
   const perfil = useSessao();
-  const novo = id === "novo";
+  const novo = id === "novo" || modo === "previa" || modo === "link";
+  const [recebido, setRecebido] = useState(false);
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -209,13 +225,22 @@ export function FormBem({ id, aoSair }: { id: string; aoSair: (aviso?: string) =
   async function salvar() {
     if (!ctx) return;
     setErro("");
+    if (modo === "previa") {
+      setErro("Isto é só uma prévia do formulário: nada é salvo.");
+      return;
+    }
     const { d, bem, r } = ctx;
     if (r.gravandoAudio) {
       setErro("Pare a gravação do áudio antes de salvar.");
       return;
     }
     const bemId = novo ? novoId("bem") : txt(bem.id);
-    const montado = formatarComoOSite(bemDoRascunho(r, { ...bem, id: bemId }, novoId));
+    const montado0 = formatarComoOSite(bemDoRascunho(r, { ...bem, id: bemId }, novoId));
+    // Pelo link de cadastro: chega "Recebido", inativo, à espera de conferência (o mesmo do site).
+    const montado: Bem =
+      modo === "link"
+        ? { ...montado0, statusCadastro: "recebido", origem: "link-teste", situacaoPatrimonial: "inativo" }
+        : montado0;
     const preparado = PD.prepararBem(montado, novoId);
     const outros = d.bens.filter((x) => x.id !== bemId);
     const falta = PD.validarBem(preparado, {
@@ -256,7 +281,8 @@ export function FormBem({ id, aoSair }: { id: string; aoSair: (aviso?: string) =
           corpo: { equipamentoIds: r.equipamentos },
         });
       }
-      aoSair("Patrimônio salvo.");
+      if (modo === "link") setRecebido(true);
+      else aoSair("Patrimônio salvo.", bemId);
     } catch (e) {
       setErro(mensagemDe(e));
       if (e instanceof ErroApi && e.status === 409) void montar();
@@ -265,7 +291,23 @@ export function FormBem({ id, aoSair }: { id: string; aoSair: (aviso?: string) =
     }
   }
 
-  const titulo = novo ? "Novo patrimônio" : "Editar patrimônio";
+  const titulo =
+    modo === "previa"
+      ? "Prévia — Novo patrimônio"
+      : modo === "link"
+        ? "Cadastro de patrimônio"
+        : novo
+          ? "Novo patrimônio"
+          : "Editar patrimônio";
+  if (recebido)
+    return (
+      <Tela origem="retiradas" titulo="RET - Patrimônios" subtitulo={titulo}>
+        <p className="aviso aviso-ok" role="status">
+          Recebemos o seu cadastro. Ele será conferido antes de ser ativado.
+        </p>
+        <p className="texto-suave">Simulação: o cadastro ficou salvo como &quot;Recebido&quot;, inativo.</p>
+      </Tela>
+    );
   return (
     <Tela
       origem="retiradas"

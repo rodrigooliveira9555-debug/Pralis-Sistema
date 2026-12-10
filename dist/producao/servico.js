@@ -36,8 +36,6 @@
     return PD().validarBem(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria, dadosObrigatorios: opcoes.dadosObrigatorios });
   }
   const prepararBem = (entrada) => PD().prepararBem(entrada, S.novoId);
-  /** Mensagem do que impede salvar, ou '' (a tela confere antes de guardar o áudio no aparelho). */
-  const conferirBem = (entrada, opcoes) => validarBem(prepararBem(entrada), opcoes);
   function salvarBem(entrada, opcoes) {
     const b = prepararBem(entrada);
     const msg = validarBem(b, opcoes);
@@ -107,22 +105,10 @@
     const inv = CD && CD.gruposPatrimonio ? CD.gruposPatrimonio()[0] : null;
     return inv ? inv.subgrupos.map((g) => ({ ...g, nome: nomeSistema(g.nome), ativo: inv.ativo && g.ativo })).sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')) : [];
   };
-  const grupoAtivo = (g) => Boolean(g) && g.ativo !== false && g.usaPatrimonio !== false;
-  /** Grupos para escolher no cadastro do bem: ativos e com "Usa no patrimônio", mais o grupo que o bem já tem. */
-  const gruposDoBem = (atual) => gruposInvestimento().filter((g) => grupoAtivo(g) || g.id === atual);
+  // gruposDoBem, grupoDoTipo e tiposDoBem (as listas do formulário do bem no site) saíram na parte 6 da migração (09/12/2026): o formulário
+  // é a tela nova (servidor/telas/src/paginas/patrimonio/BlocoDados.tsx), com a mesma regra.
   const nomeDoGrupo = (id) => { const g = id && gruposInvestimento().find((x) => x.id === id); return g ? g.nome : ''; };
-  const grupoDoTipo = (tipoId) => { const t = tipoId && listaDeTipos().find((x) => x.id === tipoId); return t ? t.grupoId || '' : ''; };
-  const todosOsTipos = () => listaDeTipos().slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR'));
   const nomeDoTipo = (id) => { const x = listaDeTipos().find((y) => y.id === id); return x ? x.nome : ''; };
-  /**
-   * Tipos para escolher no cadastro do bem: ativos, de grupo ativo que usa no patrimônio (tipo antigo sem grupo também entra) e, com grupoId, só os
-   * daquele grupo; mais o tipo que o bem já tem (mesmo inativo), para não sumir ao editar.
-   */
-  const tiposDoBem = (atual, grupoId) => {
-    const grupos = gruposInvestimento();
-    return todosOsTipos().filter((x) => x.id === atual || (x.ativo !== false
-      && (grupoId ? x.grupoId === grupoId : !x.grupoId || grupoAtivo(grupos.find((g) => g.id === x.grupoId)))));
-  };
   /** Onde o bem é usado nas fichas técnicas, para não apagar algo referenciado (o utensílio da Ficha do Produto o servidor confere). */
   function usosDoBem(id) {
     const usos = [];
@@ -823,8 +809,8 @@
     motorDosItens, previaDoMotor, motivoSemPedido, cronogramaDoDia,
     regrasVinculo,
     custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
-    salvarBem, ligarUtensilioAosEquipamentos, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem, tiposDoBem,
-    gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo,
+    salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,
+    gruposInvestimento, nomeDoGrupo,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
