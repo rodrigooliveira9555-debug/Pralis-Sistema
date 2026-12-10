@@ -1011,6 +1011,25 @@ escolhe o prazo, como Compras recebe a solicitação nem o que fazer com o esbo�
   só cobre o caso de outra pessoa já ter decidido). Os CHECKs da 0064 não exigem prazo no bem confirmado, referência no insumo confirmado
   nem motivo no descarte (o servidor exige; reforçar no banco pede migration nova).
 
+## P-80 — Plano de cargos: degrau = cargo, faixa só avisa, progressão só sugere (decidida em 10/12/2026, Marco; DP item 3.8)
+As fontes pedem plano de cargos com faixas e progressão (CONV L275), mas o salário no sistema é do **cargo** (não da pessoa), a folha é da
+ConPlus e não dizem quantos degraus, se a faixa bloqueia, nem o que conta para subir.
+- **Decisão (Marco, 10/12: "Aprovo a opção A"; as perguntas 2 a 13 seguem as recomendações do plano):**
+  1. Cada degrau é um cargo do cadastro; subir = trocar o posto pelo Cadastro Simples (o caminho de sempre). Sem salário por pessoa.
+  2. Degraus livres, de 1 a 10 por carreira.
+  3–5. Faixa opcional, só de referência: avisa quando o salário do cargo sai dela, não bloqueia e não acompanha o dissídio.
+  6. Convenção coletiva e piso ficam para o item 3.6.
+  7. Conta o tempo no degrau atual (postos seguidos do mesmo cargo somam), não o tempo de casa.
+  8. Avaliação fica fora da regra de subida (bloco 15: "nada vira punição"; as individuais ainda estão no aparelho).
+  9. Capacitação entra: treinamentos exigidos por degrau com nota mínima (vale a maior nota da pessoa). Não muda a P-77: o quiz continua
+     sem nota mínima própria; a nota mínima é do degrau.
+  10. Falta de posto ou de vaga do próximo cargo no setor só gera aviso.
+  11. Tela em Cadastros Geral Colaboradores, depois da Atualização Salários; vê e grava quem tem `cargos_salarios_editar` ou é admin.
+  12. Um cargo em uma carreira ativa só.
+  13. Não exige exame de mudança de função ao subir.
+- **Nada muda sozinho:** o plano não grava salário nem posto; a lista de quem pode subir é sugestão. SQL no plano aprovado (gerado como 0068; entrou como 0069, mesmo SQL, porque a 0068 do ponto entrou antes).
+- **Continua aberto:** convenção e piso (3.6); salário por pessoa dentro da faixa (opção B, outra entrega e outra migration).
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);
@@ -1141,10 +1160,10 @@ que já existe, sem migration. O que a entrega decidiu dentro disso (registrado 
   gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
   O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.
 
-## P-80 — WhatsApp da empresa pela Evolution API, só TESTE (decidida em 10/12/2026, Marco; DP 09a, 09b e 11)
+## P-81 — WhatsApp da empresa pela Evolution API, só TESTE (decidida em 10/12/2026, Marco; DP 09a, 09b e 11)
 Pedido do Marco: "vamos usar o evolution API pra testar". A D-05 (só `wa.me`) passa a "**Evolution em teste**" (atualizada também no
 repositório pralis-s2-novo). Aprovado pelo Marco ("Sim, os recomendados"):
-1. **O SQL da 0068** (mensagens, chamados e convites de cobertura e `ocorrencias.aviso_mensagem_id`).
+1. **O SQL da 0070** (gerado como 0068; renumerado porque a 0068 e a 0069 entraram antes; SQL igual) (mensagens, chamados e convites de cobertura e `ocorrencias.aviso_mensagem_id`).
 2. **A hora do aviso é a do WhatsApp** (`whatsapp_em`), com volta à hora de chegada no servidor (`criado_em`).
 3. **A reserva que aceitou cobre a vaga no Mapa** ("Cobre a vaga · aceitou às HH:MM"); o primeiro SIM fica com ela.
 4. **O texto das mensagens fica gravado cifrado**; o número, só como hash.

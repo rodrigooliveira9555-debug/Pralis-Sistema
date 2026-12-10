@@ -2,7 +2,7 @@
 
 Decisão do Marco (10/12/2026): "vamos usar o evolution API pra testar". É **só teste**, com um chip de teste, e só manda
 mensagem para os números da lista `EVOLUTION_NUMEROS_TESTE`. Regras e telas: `PROJECT_BRAIN/04_DADOS_E_CODIGO.md`
-(seção "WhatsApp da empresa pela Evolution API") e P-80 em `PROJECT_BRAIN/11_DECISOES_PENDENTES.md`.
+(seção "WhatsApp da empresa pela Evolution API") e P-81 em `PROJECT_BRAIN/11_DECISOES_PENDENTES.md`.
 
 Enquanto nada disto for feito, o sistema segue como antes: os botões abrem o `wa.me` e quem envia é a pessoa.
 
@@ -62,7 +62,7 @@ Um recurso **separado** da API do sistema (não entra no `docker-compose.coolify
 | `EVOLUTION_NUMEROS_TESTE` | os WhatsApps que podem receber, separados por vírgula ou ponto e vírgula (ex.: `(32) 99999-0001, 32999990002`) |
 
 Faltando qualquer uma (ou com a lista vazia), o canal fica desligado e o log da API diz o que falta, sem derrubar nada.
-Depois de preencher: **Redeploy** da API (Marco clica no Coolify). A migration **0068** sobe junto com o deploy.
+Depois de preencher: **Redeploy** da API (Marco clica no Coolify). A migration **0070** sobe junto com o deploy.
 
 ## 5. Conferir
 
