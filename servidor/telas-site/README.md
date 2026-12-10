@@ -69,6 +69,8 @@ Depois de gerar, rode `node scripts/atualizar-versoes.cjs` na raiz para atualiza
 - DES - Quadro de Lotação (`showQuadroLotacao`), em `src/telas/lotacao/`, na moldura de `CicluzComprasUI.criarTela` (criada na
   primeira abertura); regra importada de `@cicluz/shared/dp/lotacao.ts`. Saíram `dist/dp/quadro-lotacao.js` e a cópia
   `dist/dp/lotacao-regras.js`.
+- DES - Mapa da Loja (`showMapaLoja`, tela nova do bloco 11, PROVISÓRIA), em `src/telas/mapa/`, na mesma moldura; regras de
+  `@cicluz/shared/dp/mapa-loja.ts`. A presença é simulada no servidor até o ponto (bloco 10).
 - DES - Exames Ocupacionais (`showExams`) e o relatório (`showExamsReport`), em `src/telas/exames/`: a guia (raiz própria no `<form>`,
   como o Período), o histórico, os Exames por cargo e as janelas; continuam publicados `CicluzExams` (link do Cadastro Completo e opções
   de complementares) e `CicluzExamesCargo` (sugestão e antecedência, lidas por `exam-aso.js`). Saíram `dist/exams.js`,
