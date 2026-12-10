@@ -5,26 +5,41 @@ import {
   dpPontoAjustes,
   dpPontoBatidas,
   dpPontoImportacoes,
+  dpPontoRelogios,
   horarios,
   usuarioAutenticacao
 } from "@cicluz/db/schema";
+import { diaNegocio, type Ponto as P } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
-// Ponto (DP bloco 10, 0063). As três tabelas só recebem INSERT; o banco recusa UPDATE e DELETE (menos o DELETE do que é exemplo).
+type ImportacaoCobre = P.ImportacaoCobre;
+
+// Ponto (DP bloco 10, 0063 e 0068). As três tabelas do ponto só recebem INSERT; o banco recusa UPDATE e DELETE (menos o DELETE do que
+// é exemplo). O cadastro de relógios (0068) só desativa.
 
 type Executor = TransacaoBanco | typeof banco;
 
 export type NovaImportacao = Omit<typeof dpPontoImportacoes.$inferInsert, "id" | "empresaId" | "importadoEm">;
 export type NovaBatida = Omit<typeof dpPontoBatidas.$inferInsert, "id" | "empresaId" | "importacaoId" | "criadoEm">;
 export type NovoAjuste = Omit<typeof dpPontoAjustes.$inferInsert, "id" | "empresaId" | "criadoEm">;
+export type NovoRelogio = Omit<typeof dpPontoRelogios.$inferInsert, "id" | "empresaId" | "ativo" | "criadoEm">;
 
-/** Uma importação por vez por relógio: a contagem de novas e repetidas não se mistura com outra ao mesmo tempo. */
-export async function travarRelogio(tx: TransacaoBanco, empresaId: string, repNumero: string) {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"dp_ponto:" + empresaId + ":" + repNumero}, 0))`);
+/** De onde é a batida: do relógio cadastrado (chave relógio + NSR) ou do exemplo (chave CNPJ + REP + NSR, sem relógio). */
+export type ChaveDaFonte = { relogioId: string } | { relogioId: null; empregadorDoc: string; repNumero: string };
+
+const daFonte = (f: ChaveDaFonte) =>
+  f.relogioId !== null
+    ? eq(dpPontoBatidas.relogioId, f.relogioId)
+    : and(isNull(dpPontoBatidas.relogioId), eq(dpPontoBatidas.empregadorDoc, f.empregadorDoc), eq(dpPontoBatidas.repNumero, f.repNumero));
+
+/** Uma gravação de ponto por vez na empresa (importar, gerar ou apagar o exemplo): a conta de novas e repetidas, o NSR do exemplo e a
+ * regra "relógio e exemplo não se misturam no dia" não correm com outra ao mesmo tempo, de qualquer relógio ou CNPJ. */
+export async function travarPonto(tx: TransacaoBanco, empresaId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"dp_ponto:" + empresaId}, 0))`);
 }
 
-/** O que já está gravado deste relógio, para os NSRs do arquivo: NSR → hash da linha. */
-export async function jaGravadas(tx: TransacaoBanco, empresaId: string, repNumero: string, nsrs: number[]) {
+/** O que já está gravado desta fonte, para os NSRs do arquivo: NSR → hash da linha. */
+export async function jaGravadas(tx: TransacaoBanco, empresaId: string, fonte: ChaveDaFonte, nsrs: number[]) {
   const mapa = new Map<number, string>();
   for (let i = 0; i < nsrs.length; i += 5000) {
     const linhas = await tx
@@ -33,13 +48,33 @@ export async function jaGravadas(tx: TransacaoBanco, empresaId: string, repNumer
       .where(
         and(
           eq(dpPontoBatidas.empresaId, empresaId),
-          eq(dpPontoBatidas.repNumero, repNumero),
+          daFonte(fonte),
           inArray(dpPontoBatidas.nsr, nsrs.slice(i, i + 5000))
         )
       );
     for (const l of linhas) mapa.set(l.nsr, l.registroHash);
   }
   return mapa;
+}
+
+/** Linhas (pelo HMAC) que já entraram por OUTRO relógio da empresa: o mesmo AFD subido no relógio errado e depois no certo. */
+export async function linhasDeOutroRelogio(tx: TransacaoBanco, empresaId: string, relogioId: string, hashes: string[]) {
+  for (let i = 0; i < hashes.length; i += 5000) {
+    const [l] = await tx
+      .select({ id: dpPontoBatidas.id })
+      .from(dpPontoBatidas)
+      .where(
+        and(
+          eq(dpPontoBatidas.empresaId, empresaId),
+          eq(dpPontoBatidas.origem, "relogio"),
+          sql`${dpPontoBatidas.relogioId} <> ${relogioId}`,
+          inArray(dpPontoBatidas.registroHash, hashes.slice(i, i + 5000))
+        )
+      )
+      .limit(1);
+    if (l) return true;
+  }
+  return false;
 }
 
 export async function inserirImportacao(tx: TransacaoBanco, empresaId: string, i: NovaImportacao) {
@@ -61,9 +96,10 @@ export async function inserirBatidas(tx: TransacaoBanco, empresaId: string, impo
 
 export async function importacoes(empresaId: string, limite = 200) {
   return banco
-    .select({ i: dpPontoImportacoes, importadoPorNome: usuarioAutenticacao.name })
+    .select({ i: dpPontoImportacoes, importadoPorNome: usuarioAutenticacao.name, relogioNome: dpPontoRelogios.nome })
     .from(dpPontoImportacoes)
     .innerJoin(usuarioAutenticacao, eq(usuarioAutenticacao.id, dpPontoImportacoes.importadoPor))
+    .leftJoin(dpPontoRelogios, eq(dpPontoRelogios.id, dpPontoImportacoes.relogioId))
     .where(eq(dpPontoImportacoes.empresaId, empresaId))
     .orderBy(desc(dpPontoImportacoes.importadoEm))
     .limit(limite);
@@ -71,18 +107,24 @@ export async function importacoes(empresaId: string, limite = 200) {
 
 export async function importacao(executor: Executor, empresaId: string, id: string) {
   const [l] = await executor
-    .select({ i: dpPontoImportacoes, importadoPorNome: usuarioAutenticacao.name })
+    .select({ i: dpPontoImportacoes, importadoPorNome: usuarioAutenticacao.name, relogioNome: dpPontoRelogios.nome })
     .from(dpPontoImportacoes)
     .innerJoin(usuarioAutenticacao, eq(usuarioAutenticacao.id, dpPontoImportacoes.importadoPor))
+    .leftJoin(dpPontoRelogios, eq(dpPontoRelogios.id, dpPontoImportacoes.relogioId))
     .where(and(eq(dpPontoImportacoes.empresaId, empresaId), eq(dpPontoImportacoes.id, id)))
     .limit(1);
   return l ?? null;
 }
 
-/** Os dias de [de, ate] que algum arquivo cobre (pelo período do cabeçalho). */
-export async function periodosCobertos(empresaId: string, de: string, ate: string) {
-  return banco
-    .select({ de: dpPontoImportacoes.periodoDe, ate: dpPontoImportacoes.periodoAte })
+/** Os arquivos cujo período (do cabeçalho) toca [de, ate], com o relógio e a hora da geração (ponto-cobertura.ts). */
+export async function periodosCobertos(executor: Executor, empresaId: string, de: string, ate: string) {
+  const linhas = await executor
+    .select({
+      relogioId: dpPontoImportacoes.relogioId,
+      de: dpPontoImportacoes.periodoDe,
+      ate: dpPontoImportacoes.periodoAte,
+      geradoEm: dpPontoImportacoes.geradoEm
+    })
     .from(dpPontoImportacoes)
     .where(
       and(
@@ -91,6 +133,7 @@ export async function periodosCobertos(empresaId: string, de: string, ate: strin
         gte(dpPontoImportacoes.periodoAte, de)
       )
     );
+  return linhas.map((l): ImportacaoCobre => ({ ...l, geradoEm: l.geradoEm?.toISOString() ?? null }));
 }
 
 /** Batidas de [de, ate], de todos ou só dos hashes de CPF dados. */
@@ -229,7 +272,7 @@ export async function diaTemRelogio(tx: TransacaoBanco, empresaId: string, cpfHa
 }
 
 /** Dias de [de, ate] que já têm dado de relógio: batida de alguém ou um arquivo de relógio cobrindo o dia. */
-export async function diasComRelogio(tx: TransacaoBanco, empresaId: string, de: string, ate: string) {
+export async function diasComRelogio(tx: Executor, empresaId: string, de: string, ate: string) {
   const [bs, is] = await Promise.all([
     tx
       .selectDistinct({ data: dpPontoBatidas.data })
@@ -259,24 +302,74 @@ export async function diasComRelogio(tx: TransacaoBanco, empresaId: string, de: 
   return { tem: (d: string) => dias.has(d) || cobre(d) };
 }
 
-/** Maior NSR já gravado do relógio (o exemplo continua a numeração). */
-export async function maiorNsr(tx: TransacaoBanco, empresaId: string, repNumero: string) {
+/** Maior NSR já gravado da fonte (o exemplo continua a numeração). */
+export async function maiorNsr(tx: TransacaoBanco, empresaId: string, fonte: ChaveDaFonte) {
   const [l] = await tx
     .select({ n: sql<number>`coalesce(max(${dpPontoBatidas.nsr}), 0)::int` })
     .from(dpPontoBatidas)
-    .where(and(eq(dpPontoBatidas.empresaId, empresaId), eq(dpPontoBatidas.repNumero, repNumero)));
+    .where(and(eq(dpPontoBatidas.empresaId, empresaId), daFonte(fonte)));
   return l?.n ?? 0;
 }
 
-/** Último hash do REP-P do relógio de exemplo (o próximo encadeia nele). */
-export async function ultimoHash(tx: TransacaoBanco, empresaId: string, repNumero: string) {
+/** Último hash do REP-P da fonte, CIFRADO (o próximo do exemplo encadeia nele; quem chama decifra). */
+export async function ultimoHashCifrado(tx: TransacaoBanco, empresaId: string, fonte: ChaveDaFonte) {
   const [l] = await tx
-    .select({ h: dpPontoBatidas.repHash })
+    .select({ h: dpPontoBatidas.repHashCifrado })
     .from(dpPontoBatidas)
-    .where(and(eq(dpPontoBatidas.empresaId, empresaId), eq(dpPontoBatidas.repNumero, repNumero)))
+    .where(and(eq(dpPontoBatidas.empresaId, empresaId), daFonte(fonte)))
     .orderBy(desc(dpPontoBatidas.nsr))
     .limit(1);
   return l?.h ?? null;
+}
+
+// ---------- Relógios (0068) ----------
+
+/** Os relógios para a cobertura do dia (ponto-cobertura.ts), com o dia em que cada um foi cadastrado. */
+export async function relogiosQueCobrem(executor: Executor, empresaId: string): Promise<P.RelogioCobre[]> {
+  const linhas = await executor
+    .select({ id: dpPontoRelogios.id, localId: dpPontoRelogios.localId, ativo: dpPontoRelogios.ativo, criadoEm: dpPontoRelogios.criadoEm })
+    .from(dpPontoRelogios)
+    .where(eq(dpPontoRelogios.empresaId, empresaId));
+  return linhas.map(({ criadoEm, ...r }) => ({ ...r, desde: diaNegocio(criadoEm) }));
+}
+
+export async function relogios(executor: Executor, empresaId: string) {
+  return executor
+    .select({
+      id: dpPontoRelogios.id,
+      nome: dpPontoRelogios.nome,
+      empregadorDoc: dpPontoRelogios.empregadorDoc,
+      repNumero: dpPontoRelogios.repNumero,
+      localId: dpPontoRelogios.localId,
+      ativo: dpPontoRelogios.ativo
+    })
+    .from(dpPontoRelogios)
+    .where(eq(dpPontoRelogios.empresaId, empresaId))
+    .orderBy(desc(dpPontoRelogios.ativo), asc(dpPontoRelogios.nome));
+}
+
+export async function relogio(executor: Executor, empresaId: string, id: string) {
+  const [l] = await executor
+    .select()
+    .from(dpPontoRelogios)
+    .where(and(eq(dpPontoRelogios.empresaId, empresaId), eq(dpPontoRelogios.id, id)))
+    .limit(1);
+  return l ?? null;
+}
+
+export async function inserirRelogio(tx: TransacaoBanco, empresaId: string, r: NovoRelogio) {
+  const [l] = await tx.insert(dpPontoRelogios).values({ empresaId, ...r }).returning({ id: dpPontoRelogios.id });
+  return l!.id;
+}
+
+/** Desativa (não apaga: as batidas continuam ligadas a ele). Devolve false se já estava desativado ou não existe. */
+export async function desativarRelogio(tx: TransacaoBanco, empresaId: string, id: string) {
+  const l = await tx
+    .update(dpPontoRelogios)
+    .set({ ativo: false })
+    .where(and(eq(dpPontoRelogios.empresaId, empresaId), eq(dpPontoRelogios.id, id), eq(dpPontoRelogios.ativo, true)))
+    .returning({ id: dpPontoRelogios.id });
+  return l.length > 0;
 }
 
 /** Dias de [de, ate] em que já existe batida de exemplo (gerar de novo não duplica). */
