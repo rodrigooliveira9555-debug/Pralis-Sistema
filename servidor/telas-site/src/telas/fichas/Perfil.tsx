@@ -1,12 +1,15 @@
 import type { Controle } from "./controle.ts";
-import * as R from "./regras.ts";
+import { incluirNaPrimaria } from "./etapas-sugeridas.ts";
+import { BlocoDaVaga, SeletorDaFicha, useVagasDoCargo } from "./FichaDaVaga.tsx";
+import * as JF from "./JanelaDaFicha.tsx";
 import * as J from "./Janelas.tsx";
+import * as R from "./regras.ts";
 import { RiscosPgr } from "./RiscosPgr.tsx";
 import { RotinaNaAgenda } from "./RotinaNaAgenda.tsx";
 import { Sugestoes } from "./Sugestoes.tsx";
 import type { Vinculo } from "./tipos.ts";
 
-// O cargo na área: identificação, função, autonomia, as exigências de cada grupo e a ficha do cargo.
+// O cargo na área: identificação, função, autonomia, as exigências de cada grupo e a ficha do cargo ou de uma vaga dele.
 
 const Info = ({ linhas }: { linhas: [string, string][] }) => (
   <dl className="profiles-info">
@@ -14,7 +17,7 @@ const Info = ({ linhas }: { linhas: [string, string][] }) => (
   </dl>
 );
 
-export function Perfil({ ctl, r }: { ctl: Controle; r: Vinculo }) {
+export function Perfil({ ctl, r, vagaId }: { ctl: Controle; r: Vinculo; vagaId: string }) {
   const dados = ctl.dados();
   const cargo = ctl.cargoDe(r);
   return (
@@ -59,21 +62,53 @@ export function Perfil({ ctl, r }: { ctl: Controle; r: Vinculo }) {
           </section>
         );
       })}
-      <FichaDoCargo ctl={ctl} r={r} />
+      <FichaDoCargo ctl={ctl} r={r} vagaId={vagaId} />
     </div>
   );
 }
 
-function FichaDoCargo({ ctl, r }: { ctl: Controle; r: Vinculo }) {
+/** A ficha do cargo inteiro ou, escolhida em "Ficha de", a de uma vaga do cargo. */
+function FichaDoCargo({ ctl, r, vagaId }: { ctl: Controle; r: Vinculo; vagaId: string }) {
   const c = ctl.ficha(r.sourceId);
+  const [vagas, tentar] = useVagasDoCargo(ctl, r);
+  const posto = vagas.tipo === "pronto" ? vagas.postos.find((p) => p.id === vagaId) : undefined;
   return (
     <section className="profiles-section profiles-card">
-      <h3>{"Ficha do cargo" + (c && c.active === false ? " (desativada)" : "")}</h3>
+      <h3>{vagaId ? "Ficha da vaga" : "Ficha do cargo" + (c && c.active === false ? " (desativada)" : "")}</h3>
+      <SeletorDaFicha ctl={ctl} vagas={vagas} vagaId={vagaId} tentar={tentar} />
+      {!vagaId ? (
+        <DoCargoInteiro ctl={ctl} r={r} />
+      ) : posto && vagas.tipo === "pronto" ? (
+        <BlocoDaVaga key={posto.id} ctl={ctl} r={r} posto={posto} vagas={vagas} />
+      ) : vagas.tipo === "carregando" ? (
+        <p className="profiles-note" role="status">
+          Buscando a vaga…
+        </p>
+      ) : vagas.tipo === "pronto" ? (
+        <p className="profiles-note">
+          Esta vaga não está mais em DES - Área / Setor / Local, ou passou para outro cargo. Escolha outra em “Ficha
+          de”.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function DoCargoInteiro({ ctl, r }: { ctl: Controle; r: Vinculo }) {
+  const c = ctl.ficha(r.sourceId);
+  function incluir(texto: string) {
+    return ctl.gravar(() => {
+      const d = ctl.dados();
+      d.cards[r.sourceId] = incluirNaPrimaria(d.cards[r.sourceId]!, texto, new Date().toISOString());
+    });
+  }
+  return (
+    <>
       <div className="profiles-controls">
-        <button className="btn" type="button" onClick={() => J.ficha(ctl, r)}>
+        <button className="btn" type="button" onClick={() => JF.ficha(ctl, r)}>
           {c ? "Editar ficha do cargo" : "Preencher ficha do cargo"}
         </button>
-        <button className="btn secondary" type="button" onClick={() => ctl.imprimir(r)}>
+        <button className="btn secondary" type="button" onClick={() => void ctl.imprimir(r)}>
           Imprimir ficha
         </button>
         {c ? (
@@ -92,9 +127,17 @@ function FichaDoCargo({ ctl, r }: { ctl: Controle; r: Vinculo }) {
       ) : (
         <p className="profiles-note">Ficha ainda não preenchida para este cargo.</p>
       )}
-      {c ? <Sugestoes ctl={ctl} r={r} /> : null}
+      {c ? (
+        <Sugestoes
+          unidades={c.unitIds || []}
+          ficha={c}
+          incluir={incluir}
+          aoIncluir={() => ctl.mudar({ versao: ctl.loja.ler().versao + 1 })}
+          nota="Vêm das etapas do ciclo do produto marcadas nos setores desta ficha (DES - Área / Setor / Local). Inclua só o que este cargo faz."
+        />
+      ) : null}
       {c ? <RotinaNaAgenda ctl={ctl} r={r} /> : null}
       {c ? <RiscosPgr ctl={ctl} r={r} /> : null}
-    </section>
+    </>
   );
 }

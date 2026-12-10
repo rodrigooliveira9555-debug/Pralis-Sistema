@@ -9,6 +9,11 @@ export type FichasDeCargo = {
   liderDoCargo(id: string): string;
   requirementsOf(sourceId: string): { group: string; name: string; items: string[] }[];
   showGlobal(aba?: "matrix" | "ranking"): void;
+  /** A ficha que vale para quem está no posto: a da vaga (propria) ou a do cargo. */
+  daVaga(postoId: string, cargoId: string): { ficha: Ficha | null; propria: boolean };
+  /** Abre a Ficha de Cargos já na vaga ("Ver ficha"). */
+  /** Abre a Ficha de Cargos na vaga; não abrindo, devolve o motivo. `ainda`: a pessoa continua na tela do botão. */
+  abrirVaga(postoId: string, ainda?: () => boolean): Promise<string | null>;
 };
 
 // O que as telas React usam do site (dist/*.js, carregados antes do bundle em dist/index.html). É a fronteira com o JavaScript
@@ -31,6 +36,8 @@ export type Pessoa = {
   whatsapp?: string;
   email?: string;
   jobKey?: string;
+  /** O posto (vaga) de hoje, como people.js traz do servidor (doServidor). */
+  postoId?: string;
   simple?: { status?: string };
   activatedAt?: string;
   complete?: { token?: string; status?: string };

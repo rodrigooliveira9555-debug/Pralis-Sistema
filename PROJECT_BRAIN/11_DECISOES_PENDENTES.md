@@ -1159,3 +1159,23 @@ que já existe, sem migration. O que a entrega decidiu dentro disso (registrado 
 - **Dívida técnica:** o servidor não confere se o `cargoId` existe no cadastro de Cargos (o documento vive no aparelho); um id errado só
   gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
   O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.
+
+## P-81 — Ficha do cargo ou da vaga (decidida em 10/12/2026, Marco; DP, ESP §1 e §2.5)
+Pedido: a ficha vale para o cargo inteiro (como era) ou para uma vaga (posto). Marco: "pode manter como selecionar os 2" e, sobre o
+plano, "Sim, os recomendados". Valem:
+- **D1:** duas entregas completas. A (sem migration): textos e listas da ficha da vaga. B (com migration): uniformes e exames da vaga.
+- **D2:** a vaga pode ter próprios atividades, qualidade, respeito, KPIs, condições, autonomia, valores, uniformes e exames. O resto é
+  sempre do cargo (dinheiro, carreira, hierarquia — o Caixa acha o gerente pelo líder do cargo —, exigências).
+- **D3:** o item próprio **substitui** o do cargo (não soma).
+- **D4:** a rotina na Agenda passa a ser **por vaga**. Ao fazer, apareceu que a Agenda escolhe quem recebe pelo cadastro de Acesso
+  (área + cargo), sem o posto: precisa guardar a vaga no modelo da rotina. **Marco (10/12/2026): na entrega B**, com a coluna
+  `agenda_compromissos.rotina_posto_id` na migration dela (o SQL inteiro volta para aprovação antes de aplicar). Na entrega A, a vaga
+  com primárias próprias avisa que a rotina na Agenda ainda usa as do cargo.
+- **D5:** uniformes e exames da vaga editados na ficha da vaga (entrega B).
+- **D6:** SQL da entrega B aprovado (três tabelas novas: `posto_exames`, `uniforme_postos`, `uniforme_posto_pecas`), com o número livre
+  na hora do merge.
+- **D7:** as sugestões das etapas (14b) entram nas primárias da vaga.
+- **Aberto (Marco):** ficha da vaga num cargo **sem ficha** ou com a ficha **desativada**. Hoje a tela deixa criar e avisa (os itens
+  não próprios ficam vazios / vêm da ficha desativada). Alternativa: exigir a ficha do cargo ativa antes da ficha da vaga.
+- **Fora (para o Rodrigo):** patrimônio e produtos da vaga (ESP blocos 6 e 7), hierarquia e capacidades por vaga, a fonte dupla "onde o
+  cargo trabalha" (`unitIds` da ficha × postos) e as telas que leem só o cargo (Escalas, Contratos, Horas extras, Avaliações, Caixa).

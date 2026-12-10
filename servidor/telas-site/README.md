@@ -77,7 +77,8 @@ Depois de gerar, rode `node scripts/atualizar-versoes.cjs` na raiz para atualiza
   `dist/exam-report.js` e `dist/dp/exames-cargo.js`; `exam-aso.js` (ASO e alertas) continua do site.
 - DES - Ficha de Cargos (`showJobProfiles`), em `src/telas/fichas/`: quadro por área, ficha do cargo, Matriz de Exigências e
   Ranking, e `window.CicluzJobCards` (lido por Escalas, Contratos, Horas extras, Avaliações e Caixa). As janelas usam a janela padrão
-  do site (`CicluzComprasUI.dialogo`) com o corpo em React (`componentes/JanelaDoSite.tsx`). Saiu `dist/job-profiles.js`.
+  do site (`CicluzComprasUI.dialogo`) com o corpo em React (`componentes/JanelaDoSite.tsx`). Saiu `dist/job-profiles.js`. A ficha pode
+  ser do cargo inteiro ou de uma vaga (posto): `vaga.ts`, `FichaDaVaga.tsx`, `JanelasDaVaga.tsx`; `CicluzJobCards.daVaga` e `abrirVaga`.
 - DES - Área / Setor (`showConfig('area', …)`), em `src/telas/area/`: árvore de quatro níveis, busca, A a Z, arrastar e setas,
   Expandir/Recolher todos, excluir com transferência e histórico. A árvore, a janela de cadastro do lugar e as funções que Compras,
   Organograma, Uniformes e Lotação usam continuam em `dist/location-tree.js` (`CicluzLocationTree`, agora com `arvore()`,
