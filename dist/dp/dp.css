@@ -121,3 +121,21 @@ body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, 
 .dp-filtros label { min-width: 0; }
 .dp-filtros :is(input, select) { width: 100%; min-width: 0; }
 :is(#quadro-lotacao, #jobs-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+
+/* DES - Ficha de Cargos: o índice da ficha do cargo (botões que levam à seção, com ✓ ou "falta N") e o que falta preencher. */
+.ficha-indice h3 { margin-bottom: 8px; }
+.ficha-indice-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
+.ficha-indice-item { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--layout-line, #dedee3); border-radius: 8px; background: var(--theme-card, #fff); color: inherit; font: 500 var(--ui-text, 14px)/18px var(--ui-font); text-align: left; cursor: pointer; transition: border-color .16s ease; }
+.ficha-indice-item small { font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--muted, #73737a); }
+.ficha-indice-item.is-pendente small { color: #8a5300; font-weight: 600; }
+.ficha-indice-item.is-completo small { color: #15803d; }
+.ficha-indice-item:hover { border-color: var(--menu-accent, #ef4444); }
+.ficha-indice-item:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; }
+.ficha-indice-sub { margin: 14px 0 6px; font: 600 var(--ui-text, 14px)/18px var(--ui-font); }
+.ficha-indice-faltam { margin: 0; padding-left: 18px; display: grid; gap: 4px; font: 400 var(--ui-note, 12px)/18px var(--ui-font); overflow-wrap: anywhere; }
+:is(.profiles-section, .profiles-info)[id^="ficha-sec-"]:focus { outline: none; }
+:is(.profiles-section, .profiles-info)[id^="ficha-sec-"]:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; }
+body.dark-theme .ficha-indice-item { background: #25252b; border-color: #4a4a54; }
+body.dark-theme .ficha-indice-item.is-pendente small { color: #f6d38f; }
+body.dark-theme .ficha-indice-item.is-completo small { color: #4ade80; }
+@media (prefers-reduced-motion: reduce) { .ficha-indice-item { transition: none; } }
