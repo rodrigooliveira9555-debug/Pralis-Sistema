@@ -41,6 +41,8 @@ var regras = (() => {
     METODOS_DEPRECIACAO: () => METODOS_DEPRECIACAO,
     MOTIVOS_BAIXA: () => MOTIVOS_BAIXA,
     NATUREZAS: () => NATUREZAS,
+    PROCESSOS_ANTIGOS: () => PROCESSOS_ANTIGOS,
+    PROCESSOS_INICIAIS: () => PROCESSOS_INICIAIS,
     RESULTADOS_INSPECAO: () => RESULTADOS_INSPECAO,
     SITUACOES: () => SITUACOES,
     SITUACOES_MANUTENCAO: () => SITUACOES_MANUTENCAO,
@@ -70,6 +72,7 @@ var regras = (() => {
     bemDaApi: () => bemDaApi,
     bemParaApi: () => bemParaApi,
     camposTecnicos: () => camposTecnicos,
+    capacidadeMudou: () => capacidadeMudou,
     chaveMaquina: () => chaveMaquina,
     ciclosDoBem: () => ciclosDoBem,
     criaCiclo: () => criaCiclo,
@@ -78,11 +81,14 @@ var regras = (() => {
     maquinaRepetida: () => maquinaRepetida,
     maximoNoUtensilio: () => maximoNoUtensilio,
     mudancas: () => mudancas,
+    nomeDoProcesso: () => nomeDoProcesso,
     normalizar: () => normalizar,
     normalizarCiclo: () => normalizarCiclo,
+    ordenarProcessos: () => ordenarProcessos,
     prazoRestante: () => prazoRestante,
     prepararBem: () => prepararBem,
     problemasDoBem: () => problemasDoBem,
+    processoDaEtapa: () => processoDaEtapa,
     proximaData: () => proximaData,
     proximoNumero: () => proximoNumero,
     r2: () => r2,
@@ -798,6 +804,71 @@ var regras = (() => {
   function mudancas(antes, depois) {
     const chaves = /* @__PURE__ */ new Set([...Object.keys(antes || {}), ...Object.keys(depois || {})]);
     return [...chaves].filter((k) => !IGNORAR.has(k) && JSON.stringify((antes || {})[k] ?? null) !== JSON.stringify((depois || {})[k] ?? null)).sort();
+  }
+  var formaDaCapacidade = (b) => JSON.stringify({
+    ciclos: ciclosDoBem(b).map((c) => [c.tipo, c.unidade, c.utensilioId, c.minimo, c.maximo, c.tempoMin, c.tempoPor, c.pesoPecaMinG, c.pesoPecaMaxG]),
+    equivalencias: normalizarEquivalencias(b && b.equivalencias).map((e) => [e.utensilioId, e.quantidade])
+  });
+  var capacidadeMudou = (antes, depois) => formaDaCapacidade(antes) !== formaDaCapacidade(depois);
+  var PROCESSOS_INICIAIS = [
+    ["proc-pre-pesar", "Pré-pesar"],
+    ["proc-separar-bases", "Separar bases"],
+    ["proc-picar", "Picar"],
+    ["proc-temperar", "Temperar"],
+    ["proc-misturar", "Misturar"],
+    ["proc-dividir", "Dividir"],
+    ["proc-modelar", "Modelar"],
+    ["proc-fermentar", "Fermentar"],
+    ["proc-refogar", "Refogar"],
+    ["proc-cozinhar", "Cozinhar"],
+    ["proc-assar", "Assar"],
+    ["proc-fritar", "Fritar"],
+    ["proc-aquecer", "Aquecer"],
+    ["proc-resfriar", "Resfriar"],
+    ["proc-porcionar", "Porcionar"],
+    ["proc-montar", "Montar"],
+    ["proc-decorar", "Decorar"],
+    ["proc-embalar", "Embalar"],
+    ["proc-armazenar", "Armazenar"]
+  ];
+  var PROCESSOS_ANTIGOS = [
+    ["receber", "Receber / conferir / garantir", null],
+    ["pre-pesar", "Pré-pesar / separar / adiantar", "proc-pre-pesar"],
+    ["higienizar", "Higienizar / preparar / organizar", null],
+    ["picar", "Picar / cortar / descascar / temperar", "proc-picar"],
+    ["misturar", "Misturar / montar / juntar / modelar", "proc-misturar"],
+    ["assar", "Assar / fritar / cozinhar / refogar", "proc-assar"],
+    ["finalizar", "Finalizar / decorar / acabar", "proc-decorar"],
+    ["armazenar", "Armazenar / resfriar / aquecer", "proc-armazenar"],
+    ["embalar", "Embalar / empacotar / etiquetar", "proc-embalar"]
+  ];
+  var chaveDoNome = (s) => txt(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function processoDaEtapa(valor, catalogo = []) {
+    const v = txt(valor);
+    const antigo = PROCESSOS_ANTIGOS.find(([k]) => k === v);
+    const par = antigo ? antigo[2] : null;
+    if (!par) return v;
+    if (!catalogo.length || catalogo.some((p) => p.id === par)) return par;
+    const nome = chaveDoNome((PROCESSOS_INICIAIS.find(([k]) => k === par) || ["", ""])[1]);
+    const daEmpresa = catalogo.find((p) => chaveDoNome(p.nome) === nome);
+    return daEmpresa ? daEmpresa.id : par;
+  }
+  function nomeDoProcesso(valor, catalogo = []) {
+    const id = processoDaEtapa(valor, catalogo);
+    if (!id) return "";
+    const p = catalogo.find((x) => x.id === id);
+    if (p) return p.nome + (p.ativo === false ? " (inativo)" : "");
+    const antigo = PROCESSOS_ANTIGOS.find(([k]) => k === id);
+    if (antigo) return antigo[1] + " (lista antiga)";
+    const inicial = PROCESSOS_INICIAIS.find(([k]) => k === id);
+    return inicial ? inicial[1] : "Processo não encontrado";
+  }
+  function ordenarProcessos(lista2) {
+    const ordem = (id) => {
+      const i = PROCESSOS_INICIAIS.findIndex(([k]) => k === id);
+      return i < 0 ? PROCESSOS_INICIAIS.length : i;
+    };
+    return [...lista2].sort((a, b) => ordem(a.id) - ordem(b.id) || a.nome.localeCompare(b.nome, "pt-BR"));
   }
   var SUBGRUPO_INFORMATICA = "ret-g0s7";
   return __toCommonJS(patrimonio_dominio_exports);

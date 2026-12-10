@@ -16,13 +16,13 @@ export const importacaoEnvioSchema = z.object({
   nome: z.string().trim().min(1).max(200),
   // Texto do arquivo (ISO-8859-1 lido pela tela). Um caractere por byte no AFD.
   conteudo: z.string().min(1).max(ARQUIVO_MAX_BYTES),
-  // De qual relógio cadastrado é o arquivo (0065): o servidor confere CNPJ/CPF e número do REP do cabeçalho.
+  // De qual relógio cadastrado é o arquivo (0068): o servidor confere CNPJ/CPF e número do REP do cabeçalho.
   relogioId: z.string().uuid()
 });
 
 const soDigitos = (v: string) => v.replace(/\D/g, "");
 
-/** Relógio cadastrado (0065). Número do REP com 17 dígitos (o cabeçalho completa com zeros à esquerda). */
+/** Relógio cadastrado (0068). Número do REP com 17 dígitos (o cabeçalho completa com zeros à esquerda). */
 export const relogioEnvioSchema = z.object({
   nome: z.string().trim().min(1).max(80),
   empregadorDoc: z

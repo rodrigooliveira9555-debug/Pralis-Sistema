@@ -713,9 +713,11 @@ PDF "Respostas às 12 dúvidas", versão de 4 páginas. **Plano aprovado:** come
 6. **Dados fora da regra (nome com número, código de barras repetido): corrigir todos agora.**
    - Nada para de funcionar: a listagem de produtos mostra um **ícone de alerta (exclamação)** em cada produto fora da regra.
    - Quando tudo estiver corrigido, liga-se a trava, inclusive o UNIQUE do código de barras.
-7. **Duas listas com nomes diferentes:**
-   - "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento;
-   - as 9 etapas fixas continuam como etapas da ficha técnica (Etapa 5).
+7. ~~**Duas listas com nomes diferentes:** "Tipo de processo" (como fica pronto), cadastrado pela empresa e ligado ao equipamento; as 9
+   etapas fixas continuam como etapas da ficha técnica (Etapa 5).~~ **SUPERADA em 09/12/2026** pelo PDF "Ficha do Produto - Estrutura e
+   Processos" (aprovado para implementar pelo Zé em 10/12/2026): **um catálogo só**, a tabela `tipos_processo` da empresa, com a carga
+   inicial dos 19 processos do PDF; a Ficha Técnica antiga lê dela e os 9 grupos antigos fazem par com o catálogo (Bloco A,
+   `docs/ficha-produto/estrutura-e-processos.md`). Receber e Higienizar ficaram sem par: pergunta 9 do plano.
 8. ~~**Etapas 2 a 4: opção (a).** A Ficha abre essas etapas no formulário atual, num caminho só.~~ **SUPERADA em 03/12/2026** (Zé, decisão técnica): opção **(b)**. O cadastro de produtos inteiro foi para React + TypeScript (/novo/produtos, PR #198) e a Ficha abre as Etapas 2 a 4 nele. Continua um caminho só. Loja, Promoção e Fiscal ainda serão refinadas.
 9. **Pedido por estoque, três modos:**
    - **automático:** abaixo do mínimo, a ordem sai sozinha;
@@ -962,7 +964,7 @@ manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajus
   com UMA gravação de ponto por vez na empresa; o período do cabeçalho é conferido contra os dias de exemplo; Importar AFD desligado
   enquanto envia; o Mapa da Loja lê as batidas do relógio do dia (simulado só sem ponto do relógio, com "(simulado)" no resumo);
   fontes de batidas num lote único (`ponto-fontes.ts`: arquivo, exemplo e, depois, a API).
-- **Migration 0065 (SQL aprovado pelo Marco em 10/12: "Aprovo a 0065 (Recomendado)", inclusive apagar o exemplo):** **cadastro de
+- **Migration 0068 (SQL aprovado pelo Marco em 10/12: "Aprovo a 0065 (Recomendado)", inclusive apagar o exemplo; renumerada de 0065 para 0068 com o mesmo SQL porque a main recebeu 0065–0067 das Fichas antes):** **cadastro de
   relógios** (`dp_ponto_relogios`: nome, CNPJ/CPF do empregador como vem no cabeçalho, nº do REP com 17 dígitos e o **lugar** da árvore
   onde fica; cadastrar = quem importa; desativar = só o administrador, nunca apagar). A importação exige o relógio e **confere CNPJ/CPF e
   REP do cabeçalho** (resolve o item (b) acima: o CNPJ vem do relógio cadastrado, não da empresa). Chave da batida = **relógio + NSR**
@@ -979,7 +981,7 @@ manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajus
 - **O que falta SÓ por causa do aparelho (relógio novo, semana que vem):** (1) **modelo e fabricante** do REP-P e se é REP-P, REP-C ou
   REP-A (muda o tipo de marcação: 7 ou 3); (2) **como a API entrega**: o AFD inteiro (o melhor: entra como `loteDoTexto`) ou marcações
   soltas (aí `loteDaApi` monta as linhas do leiaute 671), com endereço, autenticação, limite de chamadas e se tem webhook ou só
-  consulta; (3) os **dados do relógio** para o cadastro que já existe (0065): CNPJ/CPF do empregador que ele grava, número do REP (no
+  consulta; (3) os **dados do relógio** para o cadastro que já existe (0068): CNPJ/CPF do empregador que ele grava, número do REP (no
   REP-P, o registro no INPI, igual em toda instalação), em qual loja fica e nome; (4) **de quanto em quanto tempo** buscar (o dia de hoje fica "aguardando
   arquivo" depois da última busca); (5) onde guardar o **segredo da API** (variável de ambiente no Coolify, nunca no código); (6) o
   **fuso** que o aparelho grava (o leitor converte, mas é bom conferir); (7) o **certificado/assinatura** do AFD (.p7s): hoje a linha de

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { importacaoProdutosSchema, LIMITE_CORPO_LOTE, listarProdutosSchema, ok, parametrosProdutosSchema, produtoCriacaoSchema, produtoEdicaoSchema, transferenciaProdutosSchema } from "@cicluz/shared";
+import { importacaoProdutosSchema, LIMITE_CORPO_LOTE, listarProdutosSchema, ok, parametrosProdutosSchema, produtoCriacaoComFichaSchema, produtoEdicaoComFichaSchema, transferenciaProdutosSchema } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import { limitePorUsuario } from "../auth/limites.ts";
 import { criar, editar, gravarParametros, importar, listar, obter, parametros, resumo, revincular, transferir } from "./produtos.service.ts";
@@ -25,11 +25,11 @@ export async function registrarRotasProdutos(app: FastifyInstance) {
   });
 
   app.post("/api/produtos", async (request, reply) =>
-    reply.status(201).send(ok(await criar(perfilDaRequisicao(request), produtoCriacaoSchema.parse(request.body)))));
+    reply.status(201).send(ok(await criar(perfilDaRequisicao(request), produtoCriacaoComFichaSchema.parse(request.body)))));
 
   app.put("/api/produtos/item/:id", async (request) => {
     const { id } = idParams.parse(request.params);
-    return ok(await editar(perfilDaRequisicao(request), id, produtoEdicaoSchema.parse(request.body)));
+    return ok(await editar(perfilDaRequisicao(request), id, produtoEdicaoComFichaSchema.parse(request.body)));
   });
 
   app.post("/api/produtos/importacao", { bodyLimit: LIMITE_CORPO_LOTE, config: limiteImportacao }, async (request) =>

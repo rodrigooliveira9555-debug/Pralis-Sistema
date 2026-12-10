@@ -1,0 +1,4 @@
+ALTER TABLE "produtos" DROP CONSTRAINT "produtos_papel_check";--> statement-breakpoint
+ALTER TABLE "produtos" ADD COLUMN "prazo_ficha" date;--> statement-breakpoint
+ALTER TABLE "produtos" ADD CONSTRAINT "produtos_prazo_ficha_check" CHECK ("produtos"."prazo_ficha" is null or "produtos"."origem" = 'fabricado');--> statement-breakpoint
+ALTER TABLE "produtos" ADD CONSTRAINT "produtos_papel_check" CHECK (("produtos"."origem" = 'comprado' and "produtos"."papel_producao" is null and "produtos"."situacao_ficha" is null) or ("produtos"."origem" = 'fabricado' and "produtos"."papel_producao" in ('final', 'base') and "produtos"."situacao_ficha" in ('pendente', 'basica', 'completa')));

@@ -14,8 +14,8 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 type ImportacaoCobre = P.ImportacaoCobre;
 
-// Ponto (DP bloco 10, 0063 e 0065). As três tabelas do ponto só recebem INSERT; o banco recusa UPDATE e DELETE (menos o DELETE do que
-// é exemplo). O cadastro de relógios (0065) só desativa.
+// Ponto (DP bloco 10, 0063 e 0068). As três tabelas do ponto só recebem INSERT; o banco recusa UPDATE e DELETE (menos o DELETE do que
+// é exemplo). O cadastro de relógios (0068) só desativa.
 
 type Executor = TransacaoBanco | typeof banco;
 
@@ -322,7 +322,7 @@ export async function ultimoHashCifrado(tx: TransacaoBanco, empresaId: string, f
   return l?.h ?? null;
 }
 
-// ---------- Relógios (0065) ----------
+// ---------- Relógios (0068) ----------
 
 /** Os relógios para a cobertura do dia (ponto-cobertura.ts), com o dia em que cada um foi cadastrado. */
 export async function relogiosQueCobrem(executor: Executor, empresaId: string): Promise<P.RelogioCobre[]> {

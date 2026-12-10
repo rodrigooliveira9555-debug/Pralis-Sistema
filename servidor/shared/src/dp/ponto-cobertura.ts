@@ -1,4 +1,4 @@
-// Ponto (0065, revisão da #283, item 6): até que hora o dia de uma pessoa está coberto por arquivo importado. Sem isso, o arquivo de
+// Ponto (0068, revisão da #283, item 6): até que hora o dia de uma pessoa está coberto por arquivo importado. Sem isso, o arquivo de
 // hoje (gerado às 10h) deixava todo mundo da tarde "sem marcação", e o relógio da loja A deixava a loja B pendente.
 // - Cada relógio cadastrado fica num lugar (local_id). Cobre a pessoa o relógio do lugar do posto dela ou de um lugar acima dele.
 // - O dia está coberto quando TODO relógio que cobre a pessoa (ativo desde antes do dia, ou que mandou arquivo do dia) tem arquivo com o

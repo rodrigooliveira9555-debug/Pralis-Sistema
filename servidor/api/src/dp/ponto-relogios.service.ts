@@ -6,7 +6,7 @@ import { lugaresDaEmpresa } from "./postos.repository.ts";
 import * as repo from "./ponto.repository.ts";
 import { exigirImportar, exigirVer, invalido } from "./ponto.service.ts";
 
-// Ponto (0065, revisão da #283): o cadastro de relógios. Cada relógio diz de qual empregador ele grava (CNPJ ou CPF do cabeçalho do AFD),
+// Ponto (0068, revisão da #283): o cadastro de relógios. Cada relógio diz de qual empregador ele grava (CNPJ ou CPF do cabeçalho do AFD),
 // o número do REP (no REP-P é o registro do programa no INPI, igual em toda instalação) e em que lugar está. É o relógio que separa as
 // lojas: a importação confere o cabeçalho contra o relógio escolhido, a batida fica com a chave relógio + NSR e a cobertura do dia é
 // por lugar (ponto-cobertura.ts). Cadastrar: quem importa o ponto. Desativar (nunca apagar): o administrador, com confirmação na tela.

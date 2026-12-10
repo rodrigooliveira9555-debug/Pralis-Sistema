@@ -1,5 +1,5 @@
--- Desfaz a 0065 (relógio cadastrado, hashes com chave). ATENÇÃO: só roda com as tabelas do ponto sem batida de relógio (o
--- rep_hash cifrado e o HMAC não voltam a ser SHA-256); o exemplo apagado pela 0065 não volta (gera-se de novo pela tela).
+-- Desfaz a 0068 (relógio cadastrado, hashes com chave). ATENÇÃO: só roda com as tabelas do ponto sem batida de relógio (o
+-- rep_hash cifrado e o HMAC não voltam a ser SHA-256); o exemplo apagado pela 0068 não volta (gera-se de novo pela tela).
 -- O trigger dp_ponto_imutavel não impede DDL.
 ALTER TABLE "dp_ponto_batidas" ADD COLUMN "rep_hash" text;
 ALTER TABLE "dp_ponto_importacoes" DROP CONSTRAINT "dp_ponto_importacoes_fonte_check";

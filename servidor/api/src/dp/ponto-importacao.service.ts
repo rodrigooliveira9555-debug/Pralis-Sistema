@@ -23,7 +23,7 @@ import { CTX_CPF_BATIDA, diasEntre, exigirImportar, exigirVer, invalido, podeImp
 // Ponto (DP bloco 10): importar o AFD (10.1 e 10.2), gerar e apagar o exemplo simulado (D1) e a lista de importações.
 // Gravação: uma batida por (relógio cadastrado, NSR); no exemplo, por (CNPJ, REP, NSR). O mesmo arquivo de novo não duplica
 // ("repetidas"); o mesmo NSR com conteúdo diferente não sobrescreve ("divergentes", sinal de arquivo mexido). CRC e hash do REP-P só
-// avisam. Hash da linha e do arquivo com chave (HMAC) e hash do REP-P cifrado (0065): sem a chave, não dá para achar o CPF.
+// avisam. Hash da linha e do arquivo com chave (HMAC) e hash do REP-P cifrado (0068): sem a chave, não dá para achar o CPF.
 
 /** O exemplo não tem relógio cadastrado: a chave é o CNPJ e o REP de exemplo. */
 const FONTE_EXEMPLO: repo.ChaveDaFonte = { relogioId: null, empregadorDoc: DOC_EXEMPLO, repNumero: REP_EXEMPLO };

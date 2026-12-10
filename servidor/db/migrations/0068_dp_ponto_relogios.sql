@@ -1,8 +1,8 @@
--- 0065 (revisão da #283; SQL aprovado pelo Marco em 10/12/2026: "Aprovo a 0065 (Recomendado)", inclusive apagar o exemplo).
+-- 0068 (aprovada como 0065 e renumerada com o mesmo SQL: a main recebeu 0065–0067 das Fichas antes; revisão da #283; SQL aprovado pelo Marco em 10/12/2026: "Aprovo a 0065 (Recomendado)", inclusive apagar o exemplo).
 -- Trava: ainda não há relógio de verdade; se já houver importação de relógio, para aqui sem mudar nada.
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM "dp_ponto_importacoes" WHERE "origem" = 'relogio') THEN
-    RAISE EXCEPTION '0065: há ponto de relógio gravado; os hashes antigos pedem outra decisão. Nada foi alterado.';
+    RAISE EXCEPTION '0068: há ponto de relógio gravado; os hashes antigos pedem outra decisão. Nada foi alterado.';
   END IF;
 END $$;--> statement-breakpoint
 -- O exemplo sai (D1): as linhas simuladas levam o CPF real com hash SHA-256 sem chave. Ajuste de relógio sem batida fica.

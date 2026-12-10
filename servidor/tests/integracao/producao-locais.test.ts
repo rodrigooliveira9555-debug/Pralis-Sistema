@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
+import { criarFabricado } from "./fabricado.ts";
 
 // MER - Locais de Produção (migração para React, entrega 2; tabelas da 0055). Dados 100% fictícios.
 let app: FastifyInstance;
@@ -89,7 +90,7 @@ describe("locais de produção no servidor", () => {
     };
     const { cookie } = await empresa({ "cicluz-financial-hierarchy-v1": GRUPOS });
     const c = (await chamar(cookie, "POST", "/producao/locais", local())).json().data;
-    const pao = (await chamar(cookie, "POST", "/fichas", { nome: "Pão de sal", papel: "final", montagem: true, baseDoEstoque: true, modelo: "direto" })).json().data.produto;
+    const pao = (await criarFabricado((m, u, p) => chamar(cookie, m, u, p), { nome: "Pão de sal", papel: "final", montagem: true, baseDoEstoque: true, modelo: "direto" })).r.json().data;
     const ligado = await chamar(cookie, "PUT", `/fichas/item/${pao.id}/producao`, { producao: { localProducaoId: c.id, localEstoqueId: null, conferencia: "nenhuma", porUnidade: {} }, versao: null });
     expect(ligado.statusCode).toBe(200);
     expect((await chamar(cookie, "GET", "/producao/locais")).json().data.locais[0].usos).toBe(1);

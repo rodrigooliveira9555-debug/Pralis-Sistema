@@ -57,7 +57,7 @@
     const box = el('article', 'producao-tarefa' + (e.fim ? ' feita' : e.inicio ? ' andando' : ''));
     const cab = el('div', 'producao-tarefa-cab');
     const tit = el('div');
-    tit.append(el('b', null, t.produto + ' · ' + t.quantidadeTexto), el('small', null, e.numero + 'ª etapa · ' + D.nomeDe(D.PROCESSOS, e.processo) + (e.parte ? ' · ' + D.nomeDe(D.PARTES, e.parte) : '')));
+    tit.append(el('b', null, t.produto + ' · ' + t.quantidadeTexto), el('small', null, e.numero + 'ª etapa · ' + S.nomeProcesso(e.processo) + (e.parte ? ' · ' + D.nomeDe(D.PARTES, e.parte) : '')));
     cab.append(tit, U.situacao(e.fim ? 'Concluída ' + horaDe(e.fim) : e.inicio ? 'Começou ' + horaDe(e.inicio) : t.anteriorFeita ? 'A fazer' : 'Aguarda a etapa anterior', e.fim ? 'positivo' : e.inicio ? 'info' : t.anteriorFeita ? 'atencao' : 'neutro'));
     const det = [];
     det.push('Ordem nº ' + o.numero + (o.origem === 'reposicao' ? (o.aprovadoPor === 'automatico' ? ' (reposição automática de estoque)' : ' (reposição de estoque)') : o.origem === 'massa_base' ? ' (massa base do pedido)' : ''), 'janela ' + t.janela, 'tempo ' + D.minutos(e.tempo) + ' (equipe ' + D.minutos(e.tempoEquipe) + ')');
@@ -116,11 +116,11 @@
       const det = el('details', 'producao-cronograma');
       det.append(el('summary', null, 'Cronograma estimado · tudo pronto por volta de ' + D.horaDosMinutos(cron.fimMin)));
       const ul = el('ul');
-      cron.linhas.forEach((l) => ul.append(el('li', null, D.horaDosMinutos(l.inicioMin) + '–' + D.horaDosMinutos(l.fimMin) + ' · ordem nº ' + l.numero + ' · ' + S.nomeProduto(l.produtoId) + ' · ' + l.etapa + 'ª etapa, ' + D.nomeDe(D.PROCESSOS, l.processo) + (l.equipamentos.length ? ' · ' + l.equipamentos.map(S.nomeBem).join(', ') : '') + (l.cargos.length ? ' · ' + l.cargos.join(' ou ') : ''))));
+      cron.linhas.forEach((l) => ul.append(el('li', null, D.horaDosMinutos(l.inicioMin) + '–' + D.horaDosMinutos(l.fimMin) + ' · ordem nº ' + l.numero + ' · ' + S.nomeProduto(l.produtoId) + ' · ' + l.etapa + 'ª etapa, ' + S.nomeProcesso(l.processo) + (l.equipamentos.length ? ' · ' + l.equipamentos.map(S.nomeBem).join(', ') : '') + (l.cargos.length ? ' · ' + l.cargos.join(' ou ') : ''))));
       det.append(ul, U.nota('Etapas em sequência e um equipamento por vez; ' + (estado.dia === S.hojeIso() ? 'começando agora' : 'começando às 05:00') + '. A quantidade de pessoas por cargo ainda não entra na conta.'));
       corpo.push(det);
     }
-    D.agrupar(vis, estado.visao).forEach((g) => {
+    D.agrupar(vis, estado.visao, S.processos()).forEach((g) => {
       const sec = U.secao(g.titulo, g.tarefas.length);
       const grade = el('div', 'producao-mapa-grade');
       g.tarefas.sort((a, b) => (a.janela + String(a.ordem.numero).padStart(6, '0') + a.etapa.numero).localeCompare(b.janela + String(b.ordem.numero).padStart(6, '0') + b.etapa.numero)).forEach((t) => grade.append(cartao(t)));

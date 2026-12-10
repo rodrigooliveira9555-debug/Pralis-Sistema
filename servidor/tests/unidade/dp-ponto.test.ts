@@ -218,7 +218,7 @@ describe("calcularDia", () => {
   });
 });
 
-describe("cobertura do dia (0065: relógio por lugar e hora da geração)", () => {
+describe("cobertura do dia (0068: relógio por lugar e hora da geração)", () => {
   const prev = P.previstoDoDia(HORARIO, SEG);
   const lugares = [
     { id: "A", paiId: null },

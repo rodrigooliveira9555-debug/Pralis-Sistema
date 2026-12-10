@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// Ponto (DP bloco 10, migrations 0063 e 0065): relógio cadastrado (CNPJ e REP do cabeçalho conferidos), importar o AFD (Portaria 671),
+// Ponto (DP bloco 10, migrations 0063 e 0068): relógio cadastrado (CNPJ e REP do cabeçalho conferidos), importar o AFD (Portaria 671),
 // batida bruta imutável com CPF cifrado e hashes com chave, reimportar sem duplicar, NSR divergente, previsto × realizado × ajustado,
 // cobertura do dia por loja e até a hora da geração, ajuste em camada separada com permissão, exemplo simulado apagável (D1) e
 // separação por empresa. Dados, CNPJ e CPFs fictícios.
@@ -208,7 +208,7 @@ describe("importar o AFD", () => {
       expect(l.cpf_cifrado.includes(CPF_ANA) || l.cpf_cifrado.includes(CPF_BIA)).toBe(false);
       expect(l.cpf_hash).toMatch(/^[0-9a-f]{64}$/);
       expect(l.relogio_id).toBe(r1);
-      // 0065: o hash da linha é HMAC com a chave do servidor; o SHA-256 puro da linha (que leva o CPF) não aparece no banco.
+      // 0068: o hash da linha é HMAC com a chave do servidor; o SHA-256 puro da linha (que leva o CPF) não aparece no banco.
       expect(l.registro_hash).toMatch(/^[0-9a-f]{64}$/);
       expect(l.registro_hash).not.toBe(createHash("sha256").update(linhas[l.nsr]!, "latin1").digest("hex"));
     }
@@ -247,7 +247,7 @@ describe("importar o AFD", () => {
   });
 });
 
-describe("relógios (0065)", () => {
+describe("relógios (0068)", () => {
   it("cadastrar é de quem importa; CNPJ/CPF inválido e lugar que não existe são recusados", async () => {
     const corpo = { nome: "Relógio X", empregadorDoc: CNPJ, repNumero: "1", localId: "b1" };
     expect((await pedir(leitor, "POST", "/api/dp/ponto/relogios", corpo)).status).toBe(403);
@@ -385,7 +385,7 @@ describe("exemplo simulado (D1)", () => {
     const imp = (g.corpo.data as P.ImportacaoResultado).importacao;
     expect(imp).toMatchObject({ origem: "exemplo", fonte: "exemplo", relogioNome: null, avisosHash: 0, linhasComErro: 0 });
     expect(imp.batidasNovas).toBeGreaterThan(0);
-    // O segundo exemplo continua o NSR e encadeia no hash do REP-P gravado (cifrado: 0065) do primeiro; só 02/12 está livre.
+    // O segundo exemplo continua o NSR e encadeia no hash do REP-P gravado (cifrado: 0068) do primeiro; só 02/12 está livre.
     const g2 = await pedir(editor, "POST", "/api/dp/ponto/exemplo", { de: "2026-12-01", ate: "2026-12-02" });
     expect(g2.status).toBe(201);
     const imp2 = (g2.corpo.data as P.ImportacaoResultado).importacao;

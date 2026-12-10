@@ -94,12 +94,12 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   ok(agenda === 'Agenda|Configurações da Agenda', 'Menu Agenda sem os agendamentos de compras e de produção: ' + agenda);
   ok(await p.locator('#asset-view').count() === 0, 'A prévia antiga de Patrimônios (que não salvava) saiu');
 
-  // Sem produto com a Ficha do Produto, o "+" do agendamento explica o caminho e leva à Ficha (tela nova /novo/fichas)
+  // Sem produto com o Como se pede, o "+" do agendamento explica o caminho (Bloco B: o fabricado nasce em MER - Produtos) e leva aos fabricados
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));
   await mais(p);
-  ok((await dialogo(p).locator('h2').textContent()) === 'Nenhum produto com a Ficha do Produto', 'Agendamento sem produto explica o que falta');
-  await dialogo(p).locator('.people-save-control[aria-label="Abrir a Ficha do Produto"]').waitFor();
-  ok((await dialogo(p).textContent()).includes('faça a Etapa 1'), '...e leva à Ficha do Produto (botão "Abrir a Ficha do Produto")');
+  ok((await dialogo(p).locator('h2').textContent()) === 'Nenhum produto com o Como se pede', 'Agendamento sem produto explica o que falta');
+  await dialogo(p).locator('.people-save-control[aria-label="Abrir os produtos fabricados"]').waitFor();
+  ok((await dialogo(p).textContent()).includes('Produto de fabricação própria'), '...e leva aos produtos fabricados (botão "Abrir os produtos fabricados")');
   await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
 
   // Patrimônio (09/12/2026, migração entrega 4): o card de Retiradas → Cadastros Geral leva à tela nova (React, /novo/patrimonios: lista, ficha,
@@ -149,7 +149,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await d.getByLabel('Ingredientes para quantas unidades?', { exact: true }).fill('36');
   await d.getByLabel('Nome da ficha', { exact: true }).fill('Do zero');
   const etapa = (n) => d.locator('[data-etapa]').nth(n);
-  await etapa(0).getByLabel('Processo', { exact: true }).selectOption('pre-pesar');
+  await etapa(0).getByLabel('Processo', { exact: true }).selectOption('proc-pre-pesar');
   await etapa(0).getByRole('button', { name: 'Adicionar ingrediente', exact: true }).click();
   await etapa(0).getByLabel('Ingrediente 1', { exact: true }).selectOption('p-farinha');
   await etapa(0).getByLabel('Quantidade do ingrediente 1', { exact: true }).fill('30');
@@ -166,7 +166,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   const outroCargo = await cargoOu.evaluate((s, pd) => [...s.options].find((o) => o.value && o.value !== pd)?.value, padeiro);
   await cargoOu.selectOption(outroCargo);
   await d.getByRole('button', { name: 'Adicionar etapa', exact: true }).click();
-  await etapa(1).getByLabel('Processo', { exact: true }).selectOption('misturar');
+  await etapa(1).getByLabel('Processo', { exact: true }).selectOption('proc-misturar');
   await etapa(1).getByRole('button', { name: 'Adicionar ingrediente', exact: true }).click();
   await etapa(1).getByLabel('Ingrediente 1', { exact: true }).selectOption('p-farinha');
   await etapa(1).getByLabel('Quantidade do ingrediente 1', { exact: true }).fill('30');
@@ -183,7 +183,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await etapa(1).getByLabel('Acompanhamento 1', { exact: true }).selectOption('0');
   ok((await etapa(1).locator('.producao-etapa-resumo').textContent()).includes('Tempo 20 min · equipe 0 min'), 'Masseira sem acompanhamento: tempo de equipe zero');
   await d.getByRole('button', { name: 'Adicionar etapa', exact: true }).click();
-  await etapa(2).getByLabel('Processo', { exact: true }).selectOption('assar');
+  await etapa(2).getByLabel('Processo', { exact: true }).selectOption('proc-assar');
   await etapa(2).getByRole('button', { name: 'Adicionar equipamento / tempo', exact: true }).click();
   await etapa(2).getByLabel('Tempo em minutos 1', { exact: true }).fill('25');
   await etapa(2).getByLabel('Acompanhamento 1', { exact: true }).selectOption('0.2');
@@ -250,37 +250,32 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await dialogo(p).getByLabel('Porção para a tabela nutricional (g)', { exact: true }).fill('50');
   ok((await dialogo(p).locator('.producao-nutricao').textContent()).includes('Por porção de 50 g'), 'A ficha mostra a estimativa por porção');
   await dialogo(p).evaluate((d) => d.close());
-  // Marca principal do ingrediente (item 3.1): com mais de um produto ligado, escolhe-se o principal.
-  await p.evaluate(() => CicluzProducao.abrir('ingredientes'));
-  await p.locator('#producao-ingredientes .compras-linha', { hasText: 'Ingrediente de teste' }).click();
-  const dIng = dialogo(p);
-  ok(await dIng.getByLabel('Marca principal', { exact: true }).isHidden(), 'Com um produto só, não pede a marca principal');
-  const outroProd = await dIng.getByLabel('Ligar produto do estoque', { exact: true }).evaluate((s) => [...s.options].find((o) => o.value)?.value);
-  await dIng.getByLabel('Ligar produto do estoque', { exact: true }).selectOption(outroProd);
-  await dIng.getByLabel('Marca principal', { exact: true }).selectOption(outroProd);
-  await salvar(p); await fechado(p);
-  ok((await prod(p)).ingredientes.find((x) => x.id === 'ing-teste-nutri').produtoPrincipalId === outroProd, 'Ingrediente guarda a marca principal entre os produtos ligados');
+  // MER - Ingredientes Ficha Técnica / Tabela TACO é tela nova (React, /novo/ingredientes, migração entrega 5; testada em
+  // tests/ingredientes-navegador.mjs, com a marca principal): o cartão leva até ela (a ida é barrada aqui).
+  await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
+  const [pedidoIng] = await Promise.all([p.waitForRequest((r) => r.url().includes('/novo/ingredientes'), { timeout: 15000 }), p.evaluate(() => { setTimeout(() => CicluzProducao.abrir('ingredientes'), 0); })]);
+  await p.waitForTimeout(800); // a ida barrada (204) termina antes de soltar a rota
+  await p.unroute('**/novo/**');
+  ok(Boolean(pedidoIng), 'MER - Ingredientes abre a tela nova');
 
-  // RN02 (decisão do Zé, 02/12/2026): com a ficha pendente, o pedido do produto não sai — a tela mostra o motivo e o serviço recusa.
+  // B7 (Bloco B da Ficha, 10/12/2026; antes a RN02 barrava todo pedido): com a ficha pendente o pedido MANUAL segue, com o aviso; só a
+  // ordem automática (reposição automática e semiautomática, pedido fixo do estoque de horário, massa do base) espera a ficha completa.
   await p.evaluate(() => CicluzProducao.abrir('pedidos'));
   await mais(p);
   d = dialogo(p);
-  ok(await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).isDisabled() && (await d.locator('.producao-erro').first().textContent()).includes('A ficha de PÃO DE SAL está pendente'), 'Ficha pendente: o campo fica desabilitado e a tela mostra o motivo');
+  ok(!(await d.getByLabel('Quantidade de PÃO DE SAL', { exact: true }).isDisabled()) && (await d.locator('.compras-produto-celula small').filter({ hasText: 'pedido manual segue' }).count()) >= 1, 'B7: ficha pendente, o campo do pedido manual fica livre e a tela avisa');
   await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
   await p.evaluate(() => CicluzProducao.abrir('agendamento'));
   await mais(p);
   d = dialogo(p);
-  ok(await d.getByRole('checkbox', { name: 'Marcar PÃO DE SAL' }).isDisabled() && (await d.locator('.compras-produto-celula small.producao-erro').textContent()).includes('está pendente'), 'Agendamento: produto com a ficha pendente não pode ser marcado (mostra o motivo)');
+  ok(!(await d.getByRole('checkbox', { name: 'Marcar PÃO DE SAL' }).isDisabled()) && (await d.locator('.compras-produto-celula small', { hasText: 'pedido manual segue' }).count()) >= 1, 'B7: agendamento (pedido da pessoa) marca o produto com a ficha pendente e mostra o aviso');
   await p.locator('dialog.compras-dialog[open] .people-close-control').click(); await fechado(p);
   const trava = await p.evaluate(() => {
-    const SV = CicluzProducaoServico; const S = CicluzProducaoDados; const antes = S.producao.dados.ordens.length;
-    const extra = SV.pedidoExtra({ dataEntrega: S.hojeIso(), janelaDe: '06:00', janelaAte: '07:00', itens: [{ produtoId: 'p-pao-teste', quantidade: 36 }], responsavelId: 'conta-ana', unidadeId: 'emp-m' });
-    const agenda = SV.salvarAgenda({ produtoIds: ['p-pao-teste'], quantidades: {}, inicio: S.hojeIso(), hora: '23:59', regra: { tipo: 'diaria' }, termino: null, janelaDe: '06:00', janelaAte: '08:00', entrega: 'seguinte', responsavelId: 'conta-ana', unidadeId: 'emp-m' });
-    const reposicao = SV.aprovarReposicao({ produtoId: 'p-pao-teste', quantidade: 36, dataEntrega: S.hojeIso(), janelaDe: '06:00', janelaAte: '07:00', responsavelId: 'conta-ana' });
-    return { extra: extra.erro || '', agenda: agenda.erro || '', reposicao: reposicao.erro || '', novas: S.producao.dados.ordens.length - antes, semEtapa1: SV.motivoSemPedido('p-farinha') };
+    const SV = CicluzProducaoServico;
+    return { manual: SV.motivoSemPedido('p-pao-teste'), automatica: SV.motivoSemOrdemAutomatica('p-pao-teste'), aviso: SV.avisoFichaIncompleta('p-pao-teste'), semComoSePede: SV.motivoSemPedido('p-farinha') };
   });
-  ok([trava.extra, trava.agenda, trava.reposicao].every((x) => x.includes('está pendente')) && trava.novas === 0, 'RN02 no serviço: pedido extra, agendamento e reposição recusados, nenhuma ordem sai: ' + JSON.stringify(trava));
-  ok(trava.semEtapa1.includes('Faça a Etapa 1 da Ficha do Produto'), 'Sem a Etapa 1, o motivo pede a Etapa 1');
+  ok(trava.manual === '' && trava.automatica.includes('está pendente') && trava.aviso.includes('pedido manual segue'), 'B7 no serviço: o manual passa, a ordem automática espera a ficha completa: ' + JSON.stringify(trava));
+  ok(trava.semComoSePede.includes('Falta o Como se pede'), 'Sem o Como se pede, nem o pedido manual sai (RN01)');
   // A ficha técnica ativa completa a ficha (o servidor calcula e o resumo chega): agora pode pedir.
   await mudarRegra(p, 'p-pao-teste', { situacaoFicha: 'completa' });
 

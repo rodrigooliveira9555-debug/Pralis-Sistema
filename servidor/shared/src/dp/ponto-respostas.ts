@@ -5,7 +5,7 @@ import type { AjusteDoDia, BatidaDoDia, DiaCalculado, OrigemPonto, Posicao, Prev
 /** "api": o relógio com API (REP-P), quando chegar; entra pela mesma gravação (api/src/dp/ponto-fontes.ts). */
 export type FontePonto = "arquivo" | "exemplo" | "api";
 
-/** Relógio cadastrado (0065): de qual empregador (como vem no cabeçalho do AFD), qual REP e em que lugar. O documento vai mascarado
+/** Relógio cadastrado (0068): de qual empregador (como vem no cabeçalho do AFD), qual REP e em que lugar. O documento vai mascarado
  *  quando é CPF. */
 export type RelogioPonto = {
   id: string;

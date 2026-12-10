@@ -5,7 +5,7 @@ import type { ChavesDadosPessoais } from "../cripto/dados-pessoais.ts";
 // Ponto (DP bloco 10): FONTES DE BATIDAS. Toda fonte entrega um LOTE no mesmo formato (P.LeituraAfd: cabeçalho, marcações com NSR,
 // linha bruta e hash do REP-P, erros por linha) e passa pela MESMA gravação imutável (ponto-importacao.service.ts → gravar): trava do
 // ponto, relógio cadastrado conferido (CNPJ/CPF e REP do cabeçalho), chave por relógio e NSR, CPF e hash do REP-P cifrados, hashes da
-// linha e do arquivo com chave (HMAC, 0065). Hoje:
+// linha e do arquivo com chave (HMAC, 0068). Hoje:
 // - "arquivo": o DP sobe o AFD baixado do relógio (origem "relogio");
 // - "exemplo": o servidor gera um AFD simulado (origem "exemplo", apagável).
 // Relógio novo com API (REP-P, semana que vem): uma função loteDaApi(...) aqui, que busca as marcações no aparelho e monta o lote — de
@@ -48,7 +48,7 @@ export const CTX_REP_HASH = "dp_ponto_batidas.rep_hash";
 /** SHA-256 sem chave: só para conferir o hash que o próprio REP-P grava (Portaria 671) e para o sorteio do exemplo. Nunca gravado. */
 export const sha256 = (texto: string) => createHash("sha256").update(texto, "latin1").digest("hex");
 
-/** HMAC-SHA256 com a subchave de busca dos dados pessoais (0065): o hash da linha e do arquivo, que levam CPF, não abrem por força
+/** HMAC-SHA256 com a subchave de busca dos dados pessoais (0068): o hash da linha e do arquivo, que levam CPF, não abrem por força
  *  bruta sem a chave do Coolify. */
 export const hmacDoPonto = (chaves: ChavesDadosPessoais, texto: string) =>
   createHmac("sha256", chaves.busca).update("dp_ponto|", "utf8").update(texto, "latin1").digest("hex");

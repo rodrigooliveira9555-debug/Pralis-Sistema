@@ -159,7 +159,7 @@ try {
   const opcoes = await tela.getByLabel('Colaborador', { exact: true }).locator('option').allTextContents();
   ok(opcoes.includes('Davi Desligado (inativo)') && !opcoes.some((x) => /Caio/.test(x)), 'Mensal lista também o inativo (rescisão) e não o candidato');
 
-  // Importações: sem relógio cadastrado não importa; cadastra o relógio (0065) e o AFD vai lido em ISO-8859-1, com o relógio escolhido.
+  // Importações: sem relógio cadastrado não importa; cadastra o relógio (0068) e o AFD vai lido em ISO-8859-1, com o relógio escolhido.
   await tela.getByRole('button', { name: 'Importações', exact: true }).click();
   await tela.getByText('Nenhum arquivo importado.').waitFor();
   ok(await tela.getByRole('button', { name: 'Importar AFD', exact: true }).isDisabled(), 'sem relógio cadastrado, "Importar AFD" fica desligado');

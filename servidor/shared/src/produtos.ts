@@ -150,7 +150,9 @@ export type ProdutoResposta = {
   // Passo 3 da Ficha do Produto (0025): origem e papel saem do GRUPO (regra abaixo); a situação da ficha só no fabricado.
   origem: OrigemProduto;
   papelProducao: PapelProducao | null;
-  situacaoFicha: "pendente" | "completa" | null;
+  situacaoFicha: "pendente" | "basica" | "completa" | null;
+  /** Ficha, B6: prazo para completar a ficha (AAAA-MM-DD), só no fabricado. */
+  prazoFicha: string | null;
   setorResponsavelId: string | null;
   cargoResponsavelId: string | null;
   vendido: boolean;
@@ -211,8 +213,8 @@ export function papeisDosGrupos(hierarquia: unknown): Map<string, PapelProducao>
 export function origemPeloGrupo(
   grupoId: string | null | undefined,
   papeis: Map<string, PapelProducao>,
-  situacaoAtual: "pendente" | "completa" | null = null
-): { origem: OrigemProduto; papelProducao: PapelProducao | null; situacaoFicha: "pendente" | "completa" | null } {
+  situacaoAtual: "pendente" | "basica" | "completa" | null = null
+): { origem: OrigemProduto; papelProducao: PapelProducao | null; situacaoFicha: "pendente" | "basica" | "completa" | null } {
   const papel = grupoId ? papeis.get(grupoId) : undefined;
   if (!papel) return { origem: "comprado", papelProducao: null, situacaoFicha: null };
   return { origem: "fabricado", papelProducao: papel, situacaoFicha: situacaoAtual ?? "pendente" };
@@ -292,7 +294,7 @@ export type PaginaProdutos = {
 // O que só o S2 escreve em `dados` (o app de produtos não tem): a reimportação do app mantém. Preço por canal, lugares e histórico de
 // nomes entraram em 04/12/2026 (antes a reimportação os apagava). O resto (o que o app manda) segue o app, inclusive o que ele apagou.
 export const DADOS_DO_S2 = ["conversoes", "pesavel", "teclaBalanca", "validadeBalanca", "areaEstoque", "areaVenda", "vinculoManual", "precosCanal", "lugarIds", "historicoNomes"] as const;
-/** No fabricado, o que é da Etapa 1 da Ficha dentro de `dados` (a importação do app não troca). */
+/** No fabricado, o que o cadastro do S2 decide dentro de `dados` (foto e estoque mínimo e máximo): a importação do app não troca. */
 export const DADOS_DA_FICHA = ["fotoUrl", "estoqueMin", "estoqueMax"] as const;
 export type VinculoManual = { grupo?: boolean; local?: boolean };
 export function vinculoManualDe(dados: unknown): VinculoManual {

@@ -5,7 +5,6 @@ import {
   PERMISSAO_EDITAR_PRODUTOS,
   PERMISSAO_VER_PRODUTOS,
   ProdutoRegras,
-  CAMPOS_DA_FICHA,
   aceitaPromocao,
   casarGrupo,
   ehLocalDeVenda,
@@ -25,7 +24,8 @@ import {
   type PaginaProdutos,
   type PerfilSessao,
   type ProdutoCriacao,
-  type ProdutoEdicao,
+  type ProdutoCriacaoComFicha,
+  type ProdutoEdicaoComFicha,
   type ProdutoResposta,
   type TransferenciaProdutos
 } from "@cicluz/shared";
@@ -33,6 +33,9 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { exigirPermissao } from "../auth/permissoes.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { sincronizarPromocoesNaAgenda } from "./promocoes-agenda.ts";
+import { acertarSituacaoDasFichas, conferirComoSePede, gravarComoSePede } from "../fichas/como-se-pede.service.ts";
+import { obterRegra } from "../fichas/fichas.repository.ts";
+import { localExiste } from "../fichas/producao-produto.repository.ts";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import {
   arredondamentoDaEmpresa,
@@ -89,7 +92,8 @@ function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: b
     calculoAutomatico: p.calculoAutomatico, dados: (p.dados ?? {}) as Record<string, unknown>, appId: p.appId, versao: p.versao,
     semGrupo: Boolean(linha.semGrupo), semLocal: Boolean(linha.semLocal),
     origem: p.origem as ProdutoResposta["origem"], papelProducao: p.papelProducao as ProdutoResposta["papelProducao"],
-    situacaoFicha: p.situacaoFicha as ProdutoResposta["situacaoFicha"], setorResponsavelId: p.setorResponsavelId, cargoResponsavelId: p.cargoResponsavelId,
+    situacaoFicha: p.situacaoFicha as ProdutoResposta["situacaoFicha"], prazoFicha: p.prazoFicha == null ? null : String(p.prazoFicha).slice(0, 10),
+    setorResponsavelId: p.setorResponsavelId, cargoResponsavelId: p.cargoResponsavelId,
     vendido: p.vendido, insumo: p.insumo, materialUso: p.materialUso, transferivel: p.transferivel,
     // RN03: o alerta "!" vale para número (conta do banco) e para unidade de medida no nome (pedido do Zé de 08/12/2026).
     nomeComNumero: Boolean(linha.nomeComNumero) || unidadesNoNome(p.nome).length > 0, barrasRepetido: Boolean(linha.barrasRepetido),
@@ -97,7 +101,7 @@ function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: b
   };
 }
 // Origem pelo grupo (Ficha do Produto, passo 3): o papel de cada grupo sai da árvore de grupos da empresa (documento sincronizado).
-type Situacao = "pendente" | "completa" | null;
+type Situacao = "pendente" | "basica" | "completa" | null;
 const papeisDe = async (empresaId: string, executor?: Parameters<typeof arvoreDeGrupos>[1]) => papeisDosGrupos(await arvoreDeGrupos(empresaId, executor));
 const situacaoDe = (p: { origem: string; situacaoFicha: string | null } | null | undefined): Situacao =>
   p && p.origem === "fabricado" ? (p.situacaoFicha as Situacao) : null;
@@ -203,9 +207,11 @@ function jsonEstavel(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
-/* ---------- Etapas 2 a 4 da Ficha no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
+/* ---------- O produto fabricado no cadastro (Ficha, Bloco B: B1 nasce aqui, B2 identidade, B3/B4 Como se pede) ---------- */
 const invalido = (mensagem: string, campo: string) => new ErroDominio(mensagem, 400, "PRODUTO_INVALIDO", { campo });
-const NASCE_NA_FICHA = "O produto fabricado nasce na Ficha do Produto (Saídas · Mercadorias › Cadastros Geral Produção › MER - Ficha do Produto).";
+// O que já valia antes do Bloco B: o comprado não vira fabricado pelo cadastro, nem o contrário (o fabricado troca só entre final e base).
+const ORIGEM_NAO_MUDA = "O produto comprado não vira de fabricação própria (nem o contrário) pelo grupo: cadastre um produto novo (Novo produto › Produto de fabricação própria).";
+const SO_DO_FABRICADO = "Como se pede e prazo da ficha são só do produto de fabricação própria.";
 type Classe = { tipo: string; origem: string; papelProducao: string | null };
 
 /**
@@ -244,6 +250,13 @@ function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds
   }
   const balanca = ProdutoRegras.validarBalanca({ pesavel: dados["pesavel"], validadeBalanca: dados["validadeBalanca"] })[0];
   if (balanca) throw invalido(balanca, "validadeBalanca");
+  // Fabricado (E1.31, agora na etapa Como se pede do cadastro): o mínimo menor que o máximo; não há embalagem de compra.
+  if (c.origem === "fabricado" && !(igual("estoqueMin") && igual("estoqueMax"))) {
+    const min = dados["estoqueMin"] == null || dados["estoqueMin"] === "" ? null : Number(dados["estoqueMin"]);
+    const max = dados["estoqueMax"] == null || dados["estoqueMax"] === "" ? null : Number(dados["estoqueMax"]);
+    if ((min != null && !(min >= 0)) || (max != null && !(max >= 0))) throw invalido("O estoque mínimo e o máximo são números de 0 para cima.", "estoqueMin");
+    if (min != null && max != null && min >= max) throw invalido("O estoque mínimo deve ser menor que o máximo.", "estoqueMax");
+  }
   if (c.origem !== "fabricado" && !(igual("qtdEmbalagem") && igual("estoqueMin") && igual("estoqueMax"))) {
     const numero = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
     const estoque = ProdutoRegras.validarEstoquePorEmbalagem({ quantidadeCaixa: numero(dados["qtdEmbalagem"]), estoqueMin: numero(dados["estoqueMin"]), estoqueMax: numero(dados["estoqueMax"]) })[0];
@@ -290,41 +303,44 @@ async function conferirLocais(tx: TransacaoBanco, empresaId: string, ids: string
   }
 }
 
-/** No fabricado, o que é da Etapa 1 só muda na Ficha: o cadastro de produtos manda o mesmo valor ou é recusado. */
-function conferirCamposDaFicha(atual: LinhaProduto, c: ReturnType<typeof colunas>) {
-  const d0 = (atual.dados ?? {}) as Record<string, unknown>;
-  const d1 = c.dados as Record<string, unknown>;
-  const numero = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
-  const mudou = [
-    c.status !== atual.status,
-    c.nome !== atual.nome.trim(),
-    (c.marca ?? null) !== (atual.marca?.trim() || null),
-    c.tipo !== atual.tipo,
-    c.grupoId !== atual.grupoId,
-    (d1["fotoUrl"] ?? null) !== (d0["fotoUrl"] ?? null),
-    numero(d1["estoqueMin"]) !== numero(d0["estoqueMin"]),
-    numero(d1["estoqueMax"]) !== numero(d0["estoqueMax"])
-  ].some(Boolean);
-  if (mudou) throw conflito(`No produto fabricado, ${CAMPOS_DA_FICHA} se mudam na Ficha do Produto.`, "CAMPO_DA_FICHA");
+
+/** P-76: o setor responsável (quem responde pelo pedido) tem de existir na árvore de áreas e setores. Só o que mudou é conferido. */
+async function conferirSetor(empresaId: string, setorId: string | null, antes: string | null = null) {
+  if (setorId && setorId !== antes && !(await localExiste(empresaId, setorId))) throw invalido("Este setor não existe mais na árvore de áreas e setores.", "setorResponsavelId");
 }
 
 /** O histórico de nomes é escrito só pelo servidor: o que vier da tela não vale. */
 const semHistorico = (dados: Record<string, unknown>) => Object.fromEntries(Object.entries(dados).filter(([k]) => k !== "historicoNomes"));
 
 // Código interno gerado AQUI, com a linha de produtos_codigo travada: dois aparelhos ao mesmo tempo não repetem.
-export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
+// B1 (Ficha, Bloco B): o produto de fabricação própria (final ou base, pelo grupo) também nasce aqui, com ou sem o Como se pede: pode ser
+// vendido antes de ter a ficha. A Ficha não cria produto (antes o cadastro recusava o fabricado com FABRICADO_NA_FICHA).
+export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacaoComFicha) {
   exigirEditar(perfil);
+  const empresaId = perfil.empresa.id;
+  const { comoSePede, prazoFicha, ...dadosProduto } = entrada;
+  const origem = origemPeloGrupo(nulo(dadosProduto.grupoId), await papeisDe(empresaId));
+  const fabricado = origem.origem === "fabricado";
+  if (!fabricado && (comoSePede || prazoFicha)) throw invalido(SO_DO_FABRICADO, "comoSePede");
+  if (comoSePede && comoSePede.papel !== origem.papelProducao) throw invalido("O Como se pede é de um produto " + (origem.papelProducao === "base" ? "base" : "final") + " (pelo grupo escolhido).", "papel");
+  const conferido = comoSePede ? await conferirComoSePede(perfil, null, comoSePede) : null;
+  await conferirSetor(empresaId, nulo(dadosProduto.setorResponsavelId));
+  // O fabricado não é comprado: nasce sem liberação de compra e com o tipo de antes "transformação" (como nascia na Ficha).
+  const produto: ProdutoCriacao = fabricado ? { ...dadosProduto, liberadoCompra: false, tipo: "transformacao" } : dadosProduto;
   const id = await banco.transaction(async (tx) => {
-    // O cadastro de produtos não cria fabricado: ele nasce na Ficha (RN01), que chama criarNaTransacao direto.
-    if (origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(perfil.empresa.id, tx)).origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
-    conferirNome(entrada.nome);
-    conferirVenda({ tipo: entrada.tipo, origem: "comprado", papelProducao: null }, entrada.dados, entrada.locaisVendaIds);
-    conferirPrecos(entrada.dados, entrada.margem);
-    const novoId = await criarNaTransacao(tx, perfil, { ...entrada, dados: semHistorico(entrada.dados) });
-    if (entrada.locaisVendaIds?.length) {
-      await conferirLocais(tx, perfil.empresa.id, entrada.locaisVendaIds, []);
-      await trocarLocaisVenda(tx, perfil.empresa.id, novoId, entrada.locaisVendaIds);
+    // O grupo é lido de novo dentro da transação: quem trocou a árvore de grupos no meio não cria produto com a origem errada.
+    if (origemPeloGrupo(nulo(produto.grupoId), await papeisDe(empresaId, tx)).origem !== origem.origem) throw conflito("Os grupos de mercadorias mudaram agora. Tente de novo.", "GRUPOS_MUDARAM");
+    conferirNome(produto.nome);
+    conferirVenda({ tipo: produto.tipo, origem: origem.origem, papelProducao: origem.papelProducao }, produto.dados, produto.locaisVendaIds);
+    conferirPrecos(produto.dados, produto.margem);
+    const novoId = await criarNaTransacao(tx, perfil, { ...produto, dados: semHistorico(produto.dados) }, fabricado ? (prazoFicha ?? null) : null);
+    if (produto.locaisVendaIds?.length) {
+      await conferirLocais(tx, empresaId, produto.locaisVendaIds, []);
+      await trocarLocaisVenda(tx, empresaId, novoId, produto.locaisVendaIds);
     }
+    if (conferido) await gravarComoSePede(tx, perfil, novoId, conferido);
+    // Com a ficha técnica já feita (documento da Produção), o fabricado nasce completo (RN02).
+    if (fabricado) await acertarSituacaoDasFichas(tx, empresaId);
     return novoId;
   });
   const salvo = await comAgenda(perfil, id, []);
@@ -332,8 +348,8 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
   return salvo;
 }
 
-/** Cria o produto dentro de uma transação que já existe (a Ficha cria o produto e a regra de pedido juntos). Devolve o id. */
-export async function criarNaTransacao(tx: TransacaoBanco, perfil: PerfilSessao, entrada: ProdutoCriacao) {
+/** Cria o produto dentro da transação do cadastro (o produto e, no fabricado, o Como se pede juntos). Devolve o id. */
+async function criarNaTransacao(tx: TransacaoBanco, perfil: PerfilSessao, entrada: ProdutoCriacao, prazoFicha: string | null) {
   exigirEditar(perfil);
   const empresaId = perfil.empresa.id;
   const ultimo = await travarUltimoCodigo(tx, empresaId, ULTIMO_CODIGO_DE_PRODUTO);
@@ -344,17 +360,20 @@ export async function criarNaTransacao(tx: TransacaoBanco, perfil: PerfilSessao,
   const c = colunas(entrada);
   const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx));
   // Código de barras vazio recebe o código interno (regra do app de produtos).
-  await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...comMarcacoes(c, origem), ...origem, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
+  await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...comMarcacoes(c, origem), ...origem, prazoFicha, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
   await gravarUltimoCodigo(tx, empresaId, proximo);
   return novoId;
 }
-/** Papel na produção de cada grupo da empresa (para a Ficha achar o grupo do fabricado). */
-export const papeisDosGruposDa = (empresaId: string, executor?: Parameters<typeof arvoreDeGrupos>[1]) => papeisDe(empresaId, executor);
 export { exigirEditar as exigirEditarProdutos };
 
-export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoEdicao) {
+export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: ProdutoEdicaoComFicha) {
   exigirEditar(perfil);
   const empresaId = perfil.empresa.id;
+  const { comoSePede, prazoFicha, ...entrada } = entradaComFicha;
+  // B3/B4: o Como se pede é conferido antes (lê o Patrimônio e os montados que usam esta base) e gravado junto com o produto.
+  const conferido = comoSePede ? await conferirComoSePede(perfil, id, comoSePede) : null;
+  const antes = await obterProduto(empresaId, id);
+  await conferirSetor(empresaId, nulo(entrada.setorResponsavelId), antes?.produto.setorResponsavelId ?? null);
   let promocoesAntes: ProdutoRegras.Promocao[] = [];
   let statusAntes = "";
   await banco.transaction(async (tx) => {
@@ -367,9 +386,24 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     if (c.grupoId !== atual.produto.grupoId || c.subgrupoId !== atual.produto.subgrupoId) manual.grupo = true;
     if (c.localId !== atual.produto.localId) manual.local = true;
     const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx), situacaoDe(atual.produto));
-    // Passo 6: o fabricado tem a Etapa 1 na Ficha; o comprado não vira fabricado por aqui (o fabricado nasce na Ficha).
-    if (atual.produto.origem === "fabricado") conferirCamposDaFicha(atual.produto, c);
-    else if (origem.origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
+    // B2: no fabricado, nome, marca, foto, grupo, gramatura e situação mudam aqui (antes só na Ficha). Comprado ↔ fabricado continua sem mudar.
+    const fabricado = atual.produto.origem === "fabricado";
+    if (fabricado !== (origem.origem === "fabricado")) throw conflito(ORIGEM_NAO_MUDA, "ORIGEM_NAO_MUDA");
+    // O comprado que devolve "prazoFicha: null" (a resposta do produto traz o campo) passa: só o valor de verdade é recusado.
+    if (!fabricado && (comoSePede || prazoFicha)) throw invalido(SO_DO_FABRICADO, "comoSePede");
+    if (comoSePede && comoSePede.papel !== origem.papelProducao) throw invalido("O Como se pede é de um produto " + (origem.papelProducao === "base" ? "base" : "final") + " (pelo grupo escolhido).", "papel");
+    // Trocar final ↔ base (pelo grupo FAB. PRÓPRIA PROD FINAL ou BASE) troca o que o produto é (P-76) e o modelo de pedido.
+    const mudouPapel = fabricado && atual.produto.papelProducao !== origem.papelProducao;
+    if (mudouPapel && !comoSePede && (await obterRegra(empresaId, id, tx))) {
+      throw invalido("Final e base pedem à produção de jeitos diferentes: revise o Como se pede junto com a troca.", "comoSePede");
+    }
+    if (mudouPapel && origem.papelProducao === "base") {
+      // P-72 resposta 1: o base não é vendido. Local de venda e promoção não somem calados: quem troca tira antes (ainda como final).
+      const promocoes = (atual.produto.dados as Record<string, unknown> | null)?.["promocoes"];
+      if (atual.locaisVendaIds?.length || (Array.isArray(promocoes) && promocoes.length)) {
+        throw conflito("Para virar produto base (que não é vendido), tire antes os locais de venda e as promoções e salve; depois troque para base.", "BASE_COM_VENDA");
+      }
+    }
     if (c.nome !== atual.produto.nome) conferirNome(c.nome);
     conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds, (atual.produto.dados ?? {}) as Record<string, unknown>);
     conferirPrecos(c.dados as Record<string, unknown>, c.margem, { dados: atual.produto.dados, margem: atual.produto.margem });
@@ -377,7 +411,8 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     // preço ainda salva outras coisas.
     const precoNovo = c.precoVenda == null ? null : Number(c.precoVenda);
     const precoAntes = atual.produto.precoVenda == null ? null : Number(atual.produto.precoVenda);
-    if (origem.origem === "fabricado" && origem.papelProducao === "final" && precoNovo !== precoAntes && !(precoNovo != null && precoNovo > 0)) {
+    // Sem preço (null) e 0 são o mesmo "sem preço": salvar o Como se pede de um final ainda sem preço não pede o preço (Bloco B).
+    if (origem.origem === "fabricado" && origem.papelProducao === "final" && (precoNovo ?? 0) !== (precoAntes ?? 0) && !(precoNovo != null && precoNovo > 0)) {
       throw invalido("Informe o preço de venda (maior que zero).", "pontual");
     }
     // Histórico de nomes (quem mudou e quando) fica no próprio produto, gravado aqui: a tela não escreve histórico.
@@ -388,13 +423,18 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
       : historico;
     promocoesAntes = Array.isArray(dadosAtuais["promocoes"]) ? (dadosAtuais["promocoes"] as ProdutoRegras.Promocao[]) : [];
     const gravado = await atualizarComVersao(tx, empresaId, id, entrada.versao, {
-      ...c, ...origem, dados: { ...semHistorico(c.dados), vinculoManual: manual, ...(historicoNomes.length ? { historicoNomes } : {}) }, atualizadoPor: perfil.usuarioId
+      ...c, ...origem,
+      ...(mudouPapel ? marcacoesPadrao({ origem: "fabricado", papelProducao: origem.papelProducao, precoVenda: null }) : {}),
+      ...(fabricado && prazoFicha !== undefined ? { prazoFicha } : {}),
+      dados: { ...semHistorico(c.dados), vinculoManual: manual, ...(historicoNomes.length ? { historicoNomes } : {}) }, atualizadoPor: perfil.usuarioId
     });
     if (!gravado) throw conflito("Outra pessoa alterou este produto enquanto você editava. Feche e abra de novo para ver a versão atual.", "PRODUTO_ALTERADO");
     if (entrada.locaisVendaIds) {
       await conferirLocais(tx, empresaId, entrada.locaisVendaIds, atual.locaisVendaIds ?? []);
       await trocarLocaisVenda(tx, empresaId, id, entrada.locaisVendaIds);
     }
+    if (conferido) await gravarComoSePede(tx, perfil, id, conferido);
+    if (fabricado) await acertarSituacaoDasFichas(tx, empresaId);
   });
   const salvo = await comAgenda(perfil, id, promocoesAntes);
   await contarNaAgenda(perfil, statusAntes === "ativo" && salvo.status === "inativo" ? "produtos:excluir" : statusAntes === "inativo" && salvo.status === "ativo" ? "produtos:ativar" : "produtos:alterar", salvo);
@@ -459,7 +499,7 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
       if (vistos.has(id)) throw new ErroDominio(`Produto repetido no lote: código ${n.codigoInterno}`, 400, "PRODUTO_REPETIDO_NO_LOTE");
       vistos.add(id);
       const dadosAtuais = (atual?.dados ?? {}) as Record<string, unknown>;
-      // Fabricado: grupo (final ou base) e Etapa 1 são da Ficha; o app não desfaz.
+      // Fabricado: o grupo (final ou base), o nome, a marca, a situação, a foto e o estoque mín./máx. são do cadastro do S2; o app não desfaz.
       const fabricado = atual?.origem === "fabricado";
       const manual = { ...vinculoManualDe(dadosAtuais), ...(fabricado ? { grupo: true } : {}) };
       const casadoGrupo = casarGrupo(n.origemGrupo ?? "", grupos);
@@ -509,7 +549,7 @@ export async function revincular(perfil: PerfilSessao) {
       const dados = (p.dados ?? {}) as { origemApp?: { grupo?: string; locais?: string[] } };
       const origem = dados.origemApp;
       if (!origem) continue;
-      // Fabricado: o grupo (final ou base) é da Ficha.
+      // Fabricado: o grupo (final ou base) é do cadastro do S2.
       const manual = { ...vinculoManualDe(p.dados), ...(p.origem === "fabricado" ? { grupo: true } : {}) };
       const g = manual.grupo ? { grupoId: p.grupoId, subgrupoId: p.subgrupoId } : casarGrupo(origem.grupo ?? "", grupos) ?? { grupoId: null, subgrupoId: null };
       const localId = manual.local ? p.localId : casarLocal(origem.locais ?? [], nos);

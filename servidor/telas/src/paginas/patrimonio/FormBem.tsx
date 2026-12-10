@@ -3,6 +3,7 @@ import {
   formatarNomeSistema,
   PatrimonioDominio as PD,
   type BemResposta,
+  type FichaQueUsaBem,
   type ResumoPatrimonio,
   type TiposPatrimonioResposta,
 } from "@cicluz/shared";
@@ -169,6 +170,22 @@ type Carga =
  * pelo "Novo bem" do VND - Grupos de Vendas: ao salvar, avisa quem abriu e fecha).
  */
 export type ModoForm = "normal" | "previa" | "link" | "janela";
+/** O aviso que a lista mostra ao voltar: texto (salvo, em verde) ou com o tom ("alerta": salvo, mas há o que conferir). */
+export type AvisoDoForm = string | { tipo: "alerta"; texto: string };
+
+/**
+ * A6 (Ficha do Produto — Estrutura e Processos, 10/12/2026): o ciclo ou a capacidade mudou e estas fichas usam o bem. Nada nelas muda
+ * sozinho; quem salvou fica sabendo quais conferir.
+ */
+function avisoDasFichas(fichas: readonly FichaQueUsaBem[]): string {
+  const nomes = (tipo: FichaQueUsaBem["tipo"]) => fichas.filter((f) => f.tipo === tipo).map((f) => f.nome);
+  const lista = (l: string[]) => (l.length > 5 ? `${l.slice(0, 5).join(", ")} e mais ${l.length - 5}` : l.join(", "));
+  const partes = [
+    nomes("produto").length ? `Ficha do Produto: ${lista(nomes("produto"))}` : "",
+    nomes("tecnica").length ? `Ficha Técnica: ${lista(nomes("tecnica"))}` : "",
+  ].filter(Boolean);
+  return `Patrimônio salvo. O ciclo ou a capacidade mudou: confira as fichas que usam este bem (${partes.join(" · ")}).`;
+}
 
 /** Formulário de um bem: id = "novo" (cadastro novo) ou o id do bem. `aoSair` volta (com o id do bem salvo, se salvou). */
 export function FormBem({
@@ -178,7 +195,7 @@ export function FormBem({
 }: {
   id: string;
   modo?: ModoForm;
-  aoSair: (aviso?: string, bemId?: string) => void;
+  aoSair: (aviso?: AvisoDoForm, bemId?: string) => void;
 }) {
   const perfil = useSessao();
   const novo = id === "novo" || modo === "previa" || modo === "link";
@@ -268,12 +285,15 @@ export function FormBem({
     const corpo = PD.bemParaApi(final);
     setOcupado(true);
     try {
+      let afetadas: FichaQueUsaBem[] = [];
       if (novo) await chamarApi("/patrimonio/bens", { metodo: "POST", corpo: { id: bemId, ...corpo } });
-      else
-        await chamarApi(`/patrimonio/bens/${encodeURIComponent(bemId)}`, {
+      else {
+        const salvo = await chamarApi<BemResposta>(`/patrimonio/bens/${encodeURIComponent(bemId)}`, {
           metodo: "PUT",
           corpo: { ...corpo, versao: d.apis.get(bemId)?.versao ?? 1 },
         });
+        afetadas = salvo.fichasAfetadas ?? [];
+      }
       // UT.03: em quais equipamentos o utensílio entra (gravado nos equipamentos, um pedido só).
       if (PD.CATEGORIAS_UTENSILIO.includes(r.categoria) && r.equipamentos) {
         await chamarApi(`/patrimonio/bens/${encodeURIComponent(bemId)}/equipamentos`, {
@@ -282,6 +302,7 @@ export function FormBem({
         });
       }
       if (modo === "link") setRecebido(true);
+      else if (afetadas.length) aoSair({ tipo: "alerta", texto: avisoDasFichas(afetadas) }, bemId);
       else aoSair("Patrimônio salvo.", bemId);
     } catch (e) {
       setErro(mensagemDe(e));

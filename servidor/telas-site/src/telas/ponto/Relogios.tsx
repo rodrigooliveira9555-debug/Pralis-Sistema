@@ -6,7 +6,7 @@ import { Janela } from "../../componentes/Janela.tsx";
 import type { ControlePonto } from "./controle.ts";
 import { Secao, Vazio } from "./Visoes.tsx";
 
-// Relógios do ponto (0065, revisão da #283): cada relógio diz de qual empregador grava (CNPJ ou CPF do cabeçalho do AFD), o número do
+// Relógios do ponto (0068, revisão da #283): cada relógio diz de qual empregador grava (CNPJ ou CPF do cabeçalho do AFD), o número do
 // REP e o lugar onde fica. É o relógio escolhido que diz de qual loja é o arquivo (no REP-P o número do REP é igual em toda instalação)
 // e que dia de qual loja já está coberto. Cadastrar: quem importa. Desativar (não apaga; as batidas ficam): o administrador.
 

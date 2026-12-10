@@ -28,11 +28,13 @@ var regras = (() => {
   // servidor/shared/src/ficha-regras.ts
   var ficha_regras_exports = {};
   __export(ficha_regras_exports, {
-    CAMPOS_DA_FICHA: () => CAMPOS_DA_FICHA,
     GRUPO_LOCAIS_DE_VENDA: () => GRUPO_LOCAIS_DE_VENDA,
     MAX_LOCAIS_VENDA: () => MAX_LOCAIS_VENDA,
+    SITUACOES_FICHA: () => SITUACOES_FICHA,
     aceitaPromocao: () => aceitaPromocao,
     arredondarAoPedido: () => arredondarAoPedido,
+    avisoDoPrazo: () => avisoDoPrazo,
+    avisoFichaIncompleta: () => avisoFichaIncompleta,
     capacidadeDaBatida: () => capacidadeDaBatida,
     ciclosDoPedido: () => ciclosDoPedido,
     conferirQuantidade: () => conferirQuantidade,
@@ -42,11 +44,13 @@ var regras = (() => {
     horarioLimite: () => horarioLimite,
     horasDoPedido: () => horasDoPedido,
     modoDoEquipamento: () => modoDoEquipamento,
+    motivoSemOrdemAutomatica: () => motivoSemOrdemAutomatica,
     motivoSemPedido: () => motivoSemPedido,
     nomeDaOrdem: () => nomeDaOrdem,
     opcoesDeMinimo: () => opcoesDeMinimo,
     passoDaRegra: () => passoDaRegra,
     regraDaLoja: () => regraDaLoja,
+    rotuloDaSituacao: () => rotuloDaSituacao,
     textoCiclos: () => textoCiclos,
     utensiliosPorCiclo: () => utensiliosPorCiclo
   });
@@ -132,7 +136,30 @@ var regras = (() => {
   var ehFabricado = (p) => p.origem === "fabricado";
   var ehVendido = (p) => !(p.origem === "fabricado" && p.papelProducao === "base");
   var aceitaPromocao = (p) => p.origem === "fabricado" ? p.papelProducao === "final" : p.tipo === "revenda";
-  var CAMPOS_DA_FICHA = "situação, nome, marca, foto, grupo e estoque mínimo e máximo";
+  var SITUACOES_FICHA = ["pendente", "basica", "completa"];
+  var palavraDaSituacao = (s) => s === "completa" ? "completa" : s === "basica" ? "básica" : "pendente";
+  var rotuloDaSituacao = (s) => "Ficha " + palavraDaSituacao(s);
+  function avisoDoPrazo(prazo, situacao, hoje) {
+    if (!prazo || situacao === "completa" || !/^\d{4}-\d{2}-\d{2}/.test(prazo)) return { texto: "", vencido: false };
+    const [a, m, d] = prazo.slice(0, 10).split("-");
+    const data = `${d}/${m}/${a.slice(2)}`;
+    const vencido = prazo.slice(0, 10) < hoje.slice(0, 10);
+    return { texto: vencido ? `O prazo para completar a ficha venceu em ${data}.` : `Completar a ficha até ${data}.`, vencido };
+  }
+  function motivoSemPedido(nome, r) {
+    if (!r) return `Falta o Como se pede de ${nome} (MER - Produtos, cadastro do produto) para pedir à produção.`;
+    return "";
+  }
+  function motivoSemOrdemAutomatica(nome, r) {
+    const m = motivoSemPedido(nome, r);
+    if (m) return m;
+    if (r.situacaoFicha !== "completa") return `A ficha de ${nome} está ${palavraDaSituacao(r.situacaoFicha)}: a ordem automática só sai com a ficha completa. O pedido manual continua.`;
+    return "";
+  }
+  function avisoFichaIncompleta(nome, r) {
+    if (!r || r.situacaoFicha === "completa") return "";
+    return `A ficha de ${nome} está ${palavraDaSituacao(r.situacaoFicha)}: o pedido manual segue, mas a ordem automática só sai com a ficha completa.`;
+  }
   var GRUPO_LOCAIS_DE_VENDA = "ret-g0s8";
   var MAX_LOCAIS_VENDA = 10;
   function ehLocalDeVenda(situacao, subgrupoRetId) {
@@ -140,11 +167,6 @@ var regras = (() => {
   }
   function nomeDaOrdem(i) {
     return ["Primário", "Secundário", "Terciário"][i] ?? `${i + 1}º`;
-  }
-  function motivoSemPedido(nome, r) {
-    if (!r) return `Faça a Etapa 1 da Ficha do Produto de ${nome} (como se pede) antes de pedir à produção.`;
-    if (r.situacaoFicha !== "completa") return `A ficha de ${nome} está pendente: falta a ficha técnica (processo produtivo). Só gera ordem de produção com a ficha completa.`;
-    return "";
   }
   return __toCommonJS(ficha_regras_exports);
 })();

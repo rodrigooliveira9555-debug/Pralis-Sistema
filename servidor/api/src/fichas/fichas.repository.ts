@@ -42,7 +42,7 @@ export async function trocarUtensilios(tx: TransacaoBanco, empresaId: string, pr
   }
 }
 
-/** Produtos fabricados da empresa, com a marca de quem já tem a Etapa 1. */
+/** Produtos fabricados da empresa, com a marca de quem já tem o Como se pede (a regra de pedido). */
 export async function listarFabricados(empresaId: string) {
   return banco
     .select({
@@ -51,15 +51,16 @@ export async function listarFabricados(empresaId: string) {
       nome: produtos.nome,
       papel: produtos.papelProducao,
       situacaoFicha: produtos.situacaoFicha,
+      prazoFicha: produtos.prazoFicha,
       status: produtos.status,
-      temEtapa1: sql<boolean>`exists (select 1 from ${produtosRegraPedido} r where r.empresa_id = "produtos"."empresa_id" and r.produto_id = "produtos"."id")`
+      temComoSePede: sql<boolean>`exists (select 1 from ${produtosRegraPedido} r where r.empresa_id = "produtos"."empresa_id" and r.produto_id = "produtos"."id")`
     })
     .from(produtos)
     .where(and(eq(produtos.empresaId, empresaId), eq(produtos.origem, "fabricado")))
     .orderBy(asc(produtos.nome));
 }
 
-/** Bases (produto base com Etapa 1): o montado feito na hora herda o mínimo e os múltiplos delas (P-72, resposta 2). */
+/** Bases (produto base com o Como se pede): o montado feito na hora herda o mínimo e os múltiplos delas (P-72, resposta 2). */
 export async function basesComRegra(empresaId: string, executor: Executor = banco) {
   return executor
     .select({ id: produtos.id, nome: produtos.nome, minimo: produtosRegraPedido.minimo, multiplo: produtosRegraPedido.multiplo, unidade: produtosRegraPedido.unidade })
@@ -98,8 +99,9 @@ export async function documentoDaProducao(empresaId: string, executor: Executor 
   }
 }
 /**
- * Acerta a situação da ficha de todo fabricado: completa = tem a Etapa 1 E uma ficha técnica ativa; senão, pendente. É o sistema
- * que muda (não a pessoa): não sobe a versão do produto, para não atrapalhar quem está editando o cadastro.
+ * Acerta a situação da ficha de todo fabricado: completa = tem o Como se pede E uma ficha técnica ativa; senão, pendente. A "básica" (B5)
+ * espera a pergunta 5 do Rodrigo: até lá nenhum produto fica básica. É o sistema que muda (não a pessoa): não sobe a versão do produto,
+ * para não atrapalhar quem está editando o cadastro.
  */
 export async function recalcularSituacaoFicha(tx: TransacaoBanco, empresaId: string, comFichaTecnica: Set<string>) {
   const ids = [...comFichaTecnica];

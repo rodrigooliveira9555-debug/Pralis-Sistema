@@ -2,7 +2,7 @@
  * Regra de pedido da Ficha do Produto (passo 5, 02/12/2026): a ÚNICA porta entre a Produção do site antigo e /api/fichas/resumo.
  * Mesmo padrão de producao/patrimonio-api.js e compras/produtos-api.js.
  *
- * - O produto fabricado nasce na Ficha do Produto (tela React /novo/fichas). A regra de pedido (mínimo, múltiplos, máximo, utensílio
+ * - O produto fabricado nasce no cadastro de produtos (tela React /novo/produtos, etapa Como se pede). A regra de pedido (mínimo, múltiplos, máximo, utensílio
  *   padrão, quanto cabe nele, ciclos do equipamento, modelo de pedido) e a situação da ficha moram no servidor.
  * - Resumo guardado no aparelho em cicluz-fichas-resumo-v1 (localStorage, NÃO sincronizado): { em, empresaId, regras: [RegraDoResumo] }
  *   (tipo em servidor/shared/src/ficha.ts). Sem internet, a Produção usa o último resumo guardado.
@@ -42,7 +42,7 @@
 
   /** Todas as regras do último resumo (cópia rasa da lista). */
   const regras = () => ler().slice();
-  /** A regra do produto (vínculo pelo id), ou null se o fabricado ainda não tem a Etapa 1. */
+  /** A regra do produto (vínculo pelo id), ou null se o fabricado ainda não tem o Como se pede. */
   const regra = (produtoId) => (produtoId ? ler().find((r) => r.produtoId === produtoId) || null : null);
 
   const avisarTelas = () => {

@@ -9,7 +9,7 @@ import { colaboradores } from "./dp.ts";
 // As três tabelas só recebem linhas novas: o trigger dp_ponto_imutavel (na migration) recusa UPDATE, TRUNCATE e DELETE, menos o
 // DELETE do que é de origem "exemplo" (dado simulado, D1), para o exemplo sair quando o relógio de verdade chegar.
 
-// Relógio cadastrado (0065, revisão da #283, SQL aprovado pelo Marco em 10/12/2026): de quem (CNPJ/CPF do empregador, como vem no
+// Relógio cadastrado (0068, revisão da #283, SQL aprovado pelo Marco em 10/12/2026): de quem (CNPJ/CPF do empregador, como vem no
 // cabeçalho do AFD), qual REP e em que loja está. No REP-P o número do REP é o registro do programa no INPI, igual em toda instalação:
 // é o relógio cadastrado que separa as lojas (chave da batida, conferência do CNPJ e cobertura do dia por loja). local_id sem FK: a
 // árvore de locais vem do documento (mesmo critério do horario_id do posto). Base do relógio com API (fonte "api").
@@ -40,7 +40,7 @@ export const dpPontoRelogios = pgTable(
 
 // Cada arquivo importado (ou exemplo gerado), com o que aconteceu com ele. O mesmo arquivo de novo é outra linha, com 0 novas.
 // relogio_id: de qual relógio cadastrado (nulo só no exemplo). gerado_em: a hora em que o arquivo foi gerado (cabeçalho); o dia da
-// geração só está coberto até ela. arquivo_hash: HMAC com a chave de dados pessoais (0065).
+// geração só está coberto até ela. arquivo_hash: HMAC com a chave de dados pessoais (0068).
 export const dpPontoImportacoes = pgTable(
   "dp_ponto_importacoes",
   {
@@ -87,7 +87,7 @@ export const dpPontoImportacoes = pgTable(
 // A batida BRUTA como o relógio gravou (10.2): uma por (relógio cadastrado, NSR); no exemplo, por (CNPJ, REP, NSR). Nunca muda. O CPF
 // fica cifrado (contexto "dp_ponto_batidas.cpf", D-02) com o hash de busca ao lado; a ligação com o colaborador é feita na leitura,
 // pelo cpf_hash de colaboradores. data/hora em America/Sao_Paulo; fuso = o que o relógio gravou. registro_hash = HMAC (chave de dados
-// pessoais) da linha do arquivo; rep_hash_cifrado = o hash SHA-256 que o REP-P grava no tipo 7, cifrado como o CPF (0065: o SHA-256
+// pessoais) da linha do arquivo; rep_hash_cifrado = o hash SHA-256 que o REP-P grava no tipo 7, cifrado como o CPF (0068: o SHA-256
 // sem chave da linha deixava achar o CPF por força bruta).
 export const dpPontoBatidas = pgTable(
   "dp_ponto_batidas",

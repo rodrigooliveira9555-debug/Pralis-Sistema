@@ -33,7 +33,7 @@ export async function registrarRotasDpPonto(app: FastifyInstance) {
     reply.status(201).send(ok(await importacao.gerarExemplo(perfilDaRequisicao(request), request.body)))
   );
   app.delete("/api/dp/ponto/exemplo", async (request) => ok(await importacao.apagarExemplo(perfilDaRequisicao(request))));
-  // Relógios (0065): cadastrar e desativar (não há apagar).
+  // Relógios (0068): cadastrar e desativar (não há apagar).
   app.post("/api/dp/ponto/relogios", async (request, reply) =>
     reply.status(201).send(ok(await relogios.cadastrar(perfilDaRequisicao(request), request.body)))
   );
