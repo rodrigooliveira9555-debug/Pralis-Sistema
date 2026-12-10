@@ -477,6 +477,13 @@
       "when": 1796927275933,
       "tag": "0068_dp_ponto_relogios",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796929456491,
+      "tag": "0069_producao_fichas_tecnicas",
+      "breakpoints": true
     }
   ]
 }
