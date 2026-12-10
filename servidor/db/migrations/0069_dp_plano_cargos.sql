@@ -36,4 +36,4 @@ ALTER TABLE "dp_carreiras" ADD CONSTRAINT "dp_carreiras_empresa_id_empresas_id_f
 ALTER TABLE "dp_carreiras" ADD CONSTRAINT "dp_carreiras_criado_por_user_id_fk" FOREIGN KEY ("criado_por") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dp_carreiras" ADD CONSTRAINT "dp_carreiras_atualizado_por_user_id_fk" FOREIGN KEY ("atualizado_por") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "dp_carreira_degraus_cargo_idx" ON "dp_carreira_degraus" USING btree ("empresa_id","cargo_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "dp_carreiras_nome_uq" ON "dp_carreiras" USING btree ("empresa_id",lower(trim("nome"))) WHERE "dp_carreiras"."ativo";--> statement-breakpoint
+CREATE UNIQUE INDEX "dp_carreiras_nome_uq" ON "dp_carreiras" USING btree ("empresa_id",lower(trim("nome"))) WHERE "dp_carreiras"."ativo";

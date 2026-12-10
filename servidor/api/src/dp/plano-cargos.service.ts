@@ -10,7 +10,7 @@ import { podeEditar as podeEditarPessoas } from "./colaboradores.service.ts";
 import { documentoDeCargos, postosDaEmpresa } from "./postos.repository.ts";
 import * as repo from "./plano-cargos.repository.ts";
 
-// DES - Plano de Cargos (DP item 3.8, 0068; opção A aprovada pelo Marco em 10/12/2026). Cada degrau é um cargo do cadastro; o salário
+// DES - Plano de Cargos (DP item 3.8, 0069; opção A aprovada pelo Marco em 10/12/2026). Cada degrau é um cargo do cadastro; o salário
 // de cada um vem da Atualização Salários (o plano só mostra, nunca grava). Ver e editar: quem vê salário (administrador ou "Editar
 // cargos e salários do DP", a mesma regra do documento cicluz-salarios-vigencias-v1). A progressão só SUGERE: quem sobe é quem edita
 // pessoas, trocando o posto no Cadastro Simples (o caminho de sempre); o salário passa a ser o do cargo novo.

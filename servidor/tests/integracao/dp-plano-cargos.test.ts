@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// DES - Plano de Cargos (DP item 3.8, migration 0068; opção A): cada degrau é um cargo do cadastro, o salário vem da Atualização
+// DES - Plano de Cargos (DP item 3.8, migration 0069; opção A): cada degrau é um cargo do cadastro, o salário vem da Atualização
 // Salários (só leitura), a faixa só avisa e a progressão só sugere. O plano nunca grava salário. Dados fictícios.
 
 let app: FastifyInstance;

@@ -60,7 +60,8 @@ const docs = pagina.window.CicluzDesenvolvimento.cards('Documentação Técnica'
 ok(JSON.stringify(docs) === JSON.stringify(['desenvolvimento:arquitetura', 'desenvolvimento:padroes', 'desenvolvimento:migracao']), 'menu: a página da Documentação Técnica lista os 3 documentos');
 ok(pagina.window.CicluzDesenvolvimento.cards('Quadro de Tarefas').every((c) => !['desenvolvimento:arquitetura', 'desenvolvimento:padroes', 'desenvolvimento:migracao'].includes(c[2])), 'menu: os documentos não aparecem soltos no Quadro de Tarefas');
 const index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-for (const f of Object.values(ARQUIVOS)) ok(index.includes(`<script src="documentacao/${f}"></script>`), 'index: carrega ' + f);
+// Com ou sem a versão (?v=) que o scripts/atualizar-versoes.cjs mantém.
+for (const f of Object.values(ARQUIVOS)) ok(new RegExp(`<script src="documentacao/${f.replace(/\./g, '\\.')}(\\?v=[0-9a-f]+)?"></script>`).test(index), 'index: carrega ' + f);
 ok(index.includes("['Desenvolvimento e Migração',['Quadro de Tarefas']]"), 'index: o menu lateral não tem mais o grupo Documentação Técnica (só o Quadro de Tarefas)');
 
 console.log(n + ' documentation checks passed');

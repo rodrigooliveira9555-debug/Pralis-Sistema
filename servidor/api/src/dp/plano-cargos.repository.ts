@@ -13,7 +13,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 type Executor = TransacaoBanco | typeof banco;
 
-// Plano de cargos (DP 3.8, 0068). Aqui só as carreiras e os degraus; o salário vem de salarios_* (consultas.repository), os cargos da
+// Plano de cargos (DP 3.8, 0069). Aqui só as carreiras e os degraus; o salário vem de salarios_* (consultas.repository), os cargos da
 // projeção "cargos" + documento do cadastro (postos.repository) e a capacitação de dp_treinamento_* (0061). Nada daqui grava salário.
 
 export type LinhaCarreira = typeof dpCarreiras.$inferSelect;

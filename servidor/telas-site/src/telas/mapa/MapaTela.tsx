@@ -19,7 +19,7 @@ export type EstadoMapa =
   | { tipo: "pronto"; dados: MapaLojaResposta };
 
 const SIMULADO =
-  "A presença desta tela é de mentira: ainda não há ponto eletrônico no sistema (bloco 10). Lugares, postos, vagas, horários, pessoas e as ausências lançadas em DES - Ocorrências são reais. Não use para decidir falta nem desconto.";
+  "Hoje ainda não entrou ponto do relógio, então a presença desta tela é simulada. Lugares, postos, vagas, horários, pessoas e as ausências lançadas em DES - Ocorrências são reais. Não use para decidir falta nem desconto.";
 const EXEMPLO =
   "A estrutura da loja ainda está vazia: o mapa mostra uma padaria de EXEMPLO, com pessoas fictícias. Cadastre os postos no DES - Organograma Multifuncional para ver a sua loja.";
 
@@ -108,6 +108,8 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
   const d = estado.dados;
   const m = montarMapa(d);
   const dia = d.hoje.slice(8, 10) + "/" + d.hoje.slice(5, 7);
+  // Presentes, atrasados, faltando e vagos saem da batida: simulados quando não há ponto do relógio no dia.
+  const sim = d.fonte === "simulada" ? " (simulado)" : "";
   const numero = (rotulo: string, valor: number, alerta: boolean) => (
     <div className="compras-linha">
       <Icone />
@@ -143,12 +145,12 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
           ))}
         </Secao>
       ) : null}
-      <Secao titulo={"Hoje, " + dia + " às " + d.agora}>
+      <Secao titulo={"Hoje, " + dia + " às " + d.agora + sim}>
         {numero("Vagas previstas hoje", m.resumo.previstas, false)}
-        {numero("Presentes", m.resumo.presentes, false)}
-        {numero("Atrasados", m.resumo.atrasados, true)}
-        {numero("Faltando", m.resumo.faltando, true)}
-        {numero("Postos vagos", m.resumo.postosVagos, true)}
+        {numero("Presentes" + sim, m.resumo.presentes, false)}
+        {numero("Atrasados" + sim, m.resumo.atrasados, true)}
+        {numero("Faltando" + sim, m.resumo.faltando, true)}
+        {numero("Postos vagos" + sim, m.resumo.postosVagos, true)}
       </Secao>
       <p className="profiles-note">
         {"Presente = bateu até a entrada + " +
