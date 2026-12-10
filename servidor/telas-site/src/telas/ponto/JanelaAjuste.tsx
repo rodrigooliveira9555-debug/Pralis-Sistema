@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ROTULO_POSICAO, type Posicao, type TipoAjuste } from "@cicluz/shared/dp/ponto-encaixe.ts";
 import { MOTIVO_MAX, MOTIVO_MIN, type PessoaNoDia } from "@cicluz/shared/dp/ponto-respostas.ts";
 import { useTexto } from "../../componentes/Campos.tsx";
@@ -25,6 +25,14 @@ export function JanelaAjuste({ ctl, p, data }: { ctl: ControlePonto; p: PessoaNo
   const batida = useRef<HTMLSelectElement>(null);
   const hora = useRef<HTMLInputElement>(null);
   const motivo = useTexto("");
+  // O site reorganiza a janela depois de aberta (dist/people-header-pilot.js) e o foco cai no <body>: devolve ao primeiro campo, para
+  // quem usa teclado ou leitor de tela começar dentro da janela.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!posicao.current?.closest("dialog")?.contains(document.activeElement)) posicao.current?.focus();
+    }, 60);
+    return () => clearTimeout(t);
+  }, []);
 
   const salvar = () => {
     const m = motivo.valor().trim();

@@ -228,6 +228,54 @@ export async function diaTemRelogio(tx: TransacaoBanco, empresaId: string, cpfHa
   return !!i;
 }
 
+/** O colaborador tem batida de exemplo neste dia? */
+export async function diaTemExemplo(tx: TransacaoBanco, empresaId: string, cpfHash: string, dia: string) {
+  const [b] = await tx
+    .select({ id: dpPontoBatidas.id })
+    .from(dpPontoBatidas)
+    .where(
+      and(
+        eq(dpPontoBatidas.empresaId, empresaId),
+        eq(dpPontoBatidas.cpfHash, cpfHash),
+        eq(dpPontoBatidas.data, dia),
+        eq(dpPontoBatidas.origem, "exemplo")
+      )
+    )
+    .limit(1);
+  return !!b;
+}
+
+/** Dias de [de, ate] que já têm dado de relógio: batida de alguém ou um arquivo de relógio cobrindo o dia. */
+export async function diasComRelogio(tx: TransacaoBanco, empresaId: string, de: string, ate: string) {
+  const [bs, is] = await Promise.all([
+    tx
+      .selectDistinct({ data: dpPontoBatidas.data })
+      .from(dpPontoBatidas)
+      .where(
+        and(
+          eq(dpPontoBatidas.empresaId, empresaId),
+          eq(dpPontoBatidas.origem, "relogio"),
+          gte(dpPontoBatidas.data, de),
+          lte(dpPontoBatidas.data, ate)
+        )
+      ),
+    tx
+      .select({ de: dpPontoImportacoes.periodoDe, ate: dpPontoImportacoes.periodoAte })
+      .from(dpPontoImportacoes)
+      .where(
+        and(
+          eq(dpPontoImportacoes.empresaId, empresaId),
+          eq(dpPontoImportacoes.origem, "relogio"),
+          lte(dpPontoImportacoes.periodoDe, ate),
+          gte(dpPontoImportacoes.periodoAte, de)
+        )
+      )
+  ]);
+  const dias = new Set(bs.map((b) => b.data));
+  const cobre = (d: string) => is.some((i) => i.de !== null && i.ate !== null && i.de <= d && i.ate >= d);
+  return { tem: (d: string) => dias.has(d) || cobre(d) };
+}
+
 /** Maior NSR já gravado do relógio (o exemplo continua a numeração). */
 export async function maiorNsr(tx: TransacaoBanco, empresaId: string, repNumero: string) {
   const [l] = await tx
@@ -273,7 +321,15 @@ export async function apagarExemplo(tx: TransacaoBanco, empresaId: string) {
   const a = await tx
     .delete(dpPontoAjustes)
     .where(and(eq(dpPontoAjustes.empresaId, empresaId), eq(dpPontoAjustes.origem, "exemplo")))
-    .returning({ id: dpPontoAjustes.id });
+    .returning({
+      id: dpPontoAjustes.id,
+      colaboradorId: dpPontoAjustes.colaboradorId,
+      dia: dpPontoAjustes.dia,
+      posicao: dpPontoAjustes.posicao,
+      tipo: dpPontoAjustes.tipo,
+      motivo: dpPontoAjustes.motivo,
+      criadoPor: dpPontoAjustes.criadoPor
+    });
   const b = await tx
     .delete(dpPontoBatidas)
     .where(and(eq(dpPontoBatidas.empresaId, empresaId), eq(dpPontoBatidas.origem, "exemplo")))
@@ -282,5 +338,5 @@ export async function apagarExemplo(tx: TransacaoBanco, empresaId: string) {
     .delete(dpPontoImportacoes)
     .where(and(eq(dpPontoImportacoes.empresaId, empresaId), eq(dpPontoImportacoes.origem, "exemplo")))
     .returning({ id: dpPontoImportacoes.id });
-  return { ajustes: a.length, batidas: b.length, importacoes: i.length };
+  return { ajustes: a.length, batidas: b.length, importacoes: i.length, ajustesApagados: a };
 }

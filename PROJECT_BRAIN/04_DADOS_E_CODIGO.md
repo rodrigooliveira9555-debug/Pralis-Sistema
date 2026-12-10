@@ -900,7 +900,7 @@ por categoria (quantas advertências → suspensão, quantas suspensões → jus
   - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
 
 ## Ponto: AFD da Portaria 671 no servidor (10/12/2026, DP bloco 10)
-SQL e decisões D1–D4 aprovados pelo Marco em 10/12 ("Aprovado, pode seguir"); ver **P-78** no doc 11 (e a pergunta R1 ao Rodrigo).
+SQL e decisões D1–D4 aprovados pelo Marco em 10/12 ("Aprovado, pode seguir"; confirmado pela sessão principal do DP: "Sim, os recomendados"); ver **P-78** no doc 11 (e a pergunta R1 ao Rodrigo).
 Fontes: ESP §5 (previsto × realizado × ajustado, tolerância 5 min por marcação e 10 no dia), PLT §4.6 (encaixe e o exemplo do dia
 ambíguo) e o leiaute oficial do AFD (gov.br, versão 004; a 003 tem as mesmas posições).
 - **Migration 0063** (`servidor/db/migrations/0063_dp_ponto.sql`; rollback `servidor/db/rollback/0063_dp_ponto.sql`, apaga as três

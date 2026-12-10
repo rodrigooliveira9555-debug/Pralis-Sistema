@@ -935,7 +935,7 @@ tentativas** nem se o resultado **marca sozinho** o item "Capacitação inicial"
 
 ## P-78 — Ponto pelo AFD da Portaria 671 (10/12/2026, Marco; DP bloco 10)
 O ponto sai do aparelho (`dist/ponto.js`, CSV) e vai para o servidor lendo o **AFD** (leiaute oficial da Portaria MTP 671/2021, qualquer
-relógio). SQL da 0063 e as decisões abaixo aprovados pelo Marco em 10/12 ("Aprovado, pode seguir"). **Substitui a P-39**: o "ponto
+relógio). SQL da 0063 e as decisões abaixo aprovados pelo Marco em 10/12 ("Aprovado, pode seguir"; confirmado pela sessão principal do DP: "Sim, os recomendados"). **Substitui a P-39**: o "ponto
 manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajuste agora é a camada separada abaixo.
 - **D1:** batida de **relógio** nunca muda nem some (o banco recusa UPDATE, DELETE e TRUNCATE); o **arquivo de exemplo** (simulado, para
   testar) pode ser apagado inteiro, com os ajustes dele.

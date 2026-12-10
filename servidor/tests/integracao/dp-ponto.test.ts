@@ -271,6 +271,20 @@ describe("previsto × realizado × ajustado", () => {
 });
 
 describe("exemplo simulado (D1)", () => {
+  it("ajuste feito antes de importar é de relógio e não sai ao apagar o exemplo; exemplo não entra em dia do relógio", async () => {
+    const qui = "2026-12-03";
+    const corpo = { colaboradorId: bia, dia: qui, posicao: 1, tipo: "horario_informado", batidaId: null, hora: "06:00", motivo: "Relógio parado" };
+    expect((await pedir(aprovador, "POST", "/api/dp/ponto/ajustes", corpo)).status).toBe(201);
+    const { rows } = await pool.query(`SELECT origem FROM dp_ponto_ajustes WHERE empresa_id = $1 AND dia = $2`, [admin.empresaId, qui]);
+    expect(rows).toEqual([{ origem: "relogio" }]);
+    expect((await pedir(editor, "DELETE", "/api/dp/ponto/exemplo")).status).toBe(200);
+    const depois = await pool.query(`SELECT count(*)::int AS n FROM dp_ponto_ajustes WHERE empresa_id = $1 AND dia = $2`, [admin.empresaId, qui]);
+    expect(depois.rows[0].n).toBe(1);
+    // 30/11 já tem o arquivo do relógio: o exemplo recusa.
+    const r = await pedir(editor, "POST", "/api/dp/ponto/exemplo", { de: SEG, ate: SEG });
+    expect([r.status, r.corpo.code]).toEqual([400, "PONTO_INVALIDO"]);
+  });
+
   it("gera um AFD de exemplo, não repete os mesmos dias e some inteiro ao apagar; o do relógio fica", async () => {
     const g = await pedir(editor, "POST", "/api/dp/ponto/exemplo", { de: "2026-12-01", ate: "2026-12-02" });
     expect(g.status).toBe(201);
@@ -281,6 +295,10 @@ describe("exemplo simulado (D1)", () => {
     expect(ter.origens).toEqual(["exemplo"]);
     expect(ter.semCadastro).toHaveLength(1);
     expect((await pedir(editor, "POST", "/api/dp/ponto/exemplo", { de: "2026-12-01", ate: "2026-12-02" })).status).toBe(400);
+    // Relógio não entra em dia que tem exemplo (apaga-se o exemplo antes).
+    const noExemplo = arquivo(cab("888", "2026-12-01", "2026-12-01"), P.linhaTipo3(1, dh("2026-12-01", "06:00"), CPF_ANA));
+    const rec = await pedir(editor, "POST", "/api/dp/ponto/importacoes", { nome: "dia-exemplo.txt", conteudo: noExemplo });
+    expect([rec.status, rec.corpo.title]).toEqual([400, expect.stringMatching(/dados de exemplo/)]);
     const lista = (await pedir(leitor, "GET", "/api/dp/ponto/importacoes")).corpo.data as P.ImportacoesResposta;
     expect(lista.temExemplo).toBe(true);
     expect((await pedir(leitor, "DELETE", "/api/dp/ponto/exemplo")).status).toBe(403);
@@ -300,5 +318,18 @@ describe("empresa", () => {
     expect(d.pessoas).toEqual([]);
     expect(d.semCadastro).toEqual([]);
     expect((await pedir(outra, "GET", `/api/dp/ponto/colaboradores/${ana}/mes?mes=2026-11`)).status).toBe(404);
+  });
+});
+
+// Por último: o período deste arquivo (limitado a hoje) cobre dezembro, e o exemplo acima precisa de dias sem relógio.
+describe("datas do arquivo", () => {
+  it("batida com data futura vira linha com erro e o período não passa de hoje", async () => {
+    const futuro = arquivo(cab("777", SEG, "2099-12-31"), P.linhaTipo3(1, dh(SEG, "07:00"), CPF_ANA), P.linhaTipo3(2, dh("2099-12-31", "07:00"), CPF_ANA));
+    const r = await pedir(editor, "POST", "/api/dp/ponto/importacoes", { nome: "futuro.txt", conteudo: futuro });
+    expect(r.status).toBe(201);
+    const d = r.corpo.data as P.ImportacaoResultado;
+    expect(d.importacao).toMatchObject({ batidasNovas: 1, linhasComErro: 1 });
+    expect(d.importacao.periodoAte! <= new Date().toISOString().slice(0, 10)).toBe(true);
+    expect(d.erros.map((x) => x.linha)).toEqual([3]);
   });
 });

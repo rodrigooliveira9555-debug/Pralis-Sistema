@@ -6,7 +6,8 @@
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
-let modo = 'edita'; // 'edita' | 'sem'
+let modo = 'edita'; // 'edita' | 'sem' | 'falha' | 'vazio'
+let atraso = 0;
 const pedidos = [];
 let temExemplo = false;
 const importacoes = [];
@@ -39,6 +40,8 @@ function atender(metodo, url, corpo) {
   if (modo === 'sem') return [403, { title: 'Sem permissão', status: 403, code: 'PONTO_SEM_ACESSO' }];
   const p = url.pathname;
   const ok = (data, status = 200) => [status, { ok: true, data }];
+  if (modo === 'falha') return [500, { title: 'O servidor não respondeu.', status: 500, code: 'ERRO' }];
+  if (metodo === 'GET' && p === '/api/dp/ponto/dia' && modo === 'vazio') return ok({ ...dia(url.searchParams.get('data')), pessoas: [], semCadastro: [], origens: [], coberto: false });
   if (metodo === 'GET' && p === '/api/dp/ponto/dia') return ok(dia(url.searchParams.get('data')));
   if (metodo === 'GET' && /\/mes$/.test(p)) {
     const mes = url.searchParams.get('mes');
@@ -88,6 +91,7 @@ try {
     const url = new URL(req.url());
     const corpo = req.postData() ? req.postDataJSON() : null;
     pedidos.push({ metodo: req.method(), caminho: url.pathname, busca: url.search, corpo });
+    if (atraso) await new Promise((ok) => setTimeout(ok, atraso));
     const [status, resposta] = atender(req.method(), url, corpo || {});
     await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(resposta) });
   });
@@ -165,8 +169,46 @@ try {
   await tela.getByText(/Exemplo apagado: 20 batida/).waitFor();
   ok(pedidos.some((p) => p.metodo === 'DELETE' && p.caminho === '/api/dp/ponto/exemplo'), 'DELETE do exemplo');
 
-  // 390 e 1280 px: sem rolagem para o lado (as tabelas rolam dentro do quadro).
-  for (const [visao, largura] of [['Diária', 390], ['Mensal', 390], ['Importações', 390], ['Diária', 1280]]) {
+  // Teclado: as visões, o navegador do dia e o ajuste funcionam sem mouse; Esc fecha a janela.
+  await tela.getByRole('button', { name: 'Diária', exact: true }).focus();
+  await s.keyboard.press('Enter');
+  await tela.getByText('Ana Ponto Teste').first().waitFor();
+  ok(await tela.getByRole('button', { name: 'Diária', exact: true }).getAttribute('aria-pressed') === 'true', 'teclado: Enter no chip troca a visão (aria-pressed)');
+  await tela.getByRole('button', { name: 'Próximo dia' }).focus();
+  await s.keyboard.press('Enter');
+  await tela.getByText('Ana Ponto Teste').first().waitFor();
+  await tela.getByRole('button', { name: /^Ajustar o ponto de Ana Ponto Teste/ }).focus();
+  await s.keyboard.press('Enter');
+  dlg = s.locator('dialog[open]').last();
+  await dlg.getByRole('heading', { name: 'Ajustar ponto — Ana Ponto Teste' }).waitFor();
+  await s.waitForTimeout(300);
+  ok(await dlg.evaluate((d) => d.contains(document.activeElement) && document.activeElement !== d), 'teclado: a janela de ajuste abre com o foco num campo');
+  await s.keyboard.press('Escape');
+  await s.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => {});
+  ok((await s.locator('dialog[open]').count()) === 0, 'teclado: Esc fecha a janela sem gravar');
+  ok((await tela.locator('table th[scope=rowgroup]').count()) > 0 && (await tela.locator('table th[scope=row]').count()) > 0, 'leitor de tela: a pessoa e as linhas (previsto, realizado, ajustado) são cabeçalhos da tabela');
+
+  // Estados: carregando, falha com "Tentar de novo", e vazio.
+  atraso = 600;
+  await tela.getByRole('button', { name: 'Dia anterior' }).click();
+  ok(await tela.getByText('Carregando…').isVisible(), 'estado carregando');
+  await tela.getByText('Ana Ponto Teste').first().waitFor();
+  atraso = 0;
+  modo = 'falha';
+  await tela.getByRole('button', { name: 'Dia anterior' }).click();
+  await tela.getByText('O servidor não respondeu.').waitFor();
+  ok(await tela.getByRole('button', { name: 'Tentar de novo' }).isVisible(), 'estado de falha com "Tentar de novo"');
+  modo = 'vazio';
+  await tela.getByRole('button', { name: 'Tentar de novo' }).click();
+  await tela.getByText('Nenhum colaborador ativo.').waitFor();
+  ok(/Nenhuma batida neste dia/.test(await tela.innerText()), 'estado vazio: sem colaborador e sem batida');
+  modo = 'edita';
+  await tela.getByRole('button', { name: 'Próximo dia' }).click();
+  await tela.getByText('Ana Ponto Teste').first().waitFor();
+
+  // 390, 768, 1024 e 1440 px: sem rolagem para o lado (as tabelas rolam dentro do quadro).
+  const larguras = [390, 768, 1024, 1440].flatMap((l) => ['Diária', 'Mensal', 'Importações'].map((v) => [v, l]));
+  for (const [visao, largura] of larguras) {
     await s.setViewportSize({ width: largura, height: 800 });
     await tela.getByRole('button', { name: visao, exact: true }).click();
     await s.waitForTimeout(150);
