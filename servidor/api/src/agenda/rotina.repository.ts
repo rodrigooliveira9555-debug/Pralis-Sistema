@@ -126,6 +126,34 @@ export async function porVinculo(ex: Executor, empresaId: string, vinculoRef: st
   return l ?? null;
 }
 
+/* ---------- Rotina vinda de um cadastro ---------- */
+
+/** Modelos de rotina abertos cujo vínculo começa com o prefixo (os setores de um cargo da ficha). */
+export async function modelosPorPrefixo(ex: Executor, empresaId: string, prefixo: string) {
+  return ex
+    .select()
+    .from(agendaCompromissos)
+    .where(and(
+      eq(agendaCompromissos.empresaId, empresaId), sql`starts_with(${agendaCompromissos.vinculoRef}, ${prefixo})`,
+      eq(agendaCompromissos.rotinaArea, true), isNull(agendaCompromissos.origemId), isNull(agendaCompromissos.excluidoEm)
+    ))
+    .orderBy(asc(agendaCompromissos.titulo));
+}
+
+/** Cópias abertas por modelo (quantas pessoas recebem cada rotina agora). */
+export async function copiasAbertasPorModelo(ex: Executor, empresaId: string, modeloIds: string[]) {
+  if (!modeloIds.length) return new Map<string, number>();
+  const linhas = await ex
+    .select({ modeloId: agendaCompromissos.rotinaModeloId, n: sql<number>`count(*)::int` })
+    .from(agendaCompromissos)
+    .where(and(
+      eq(agendaCompromissos.empresaId, empresaId), inArray(agendaCompromissos.rotinaModeloId, modeloIds),
+      isNull(agendaCompromissos.origemId), isNull(agendaCompromissos.excluidoEm)
+    ))
+    .groupBy(agendaCompromissos.rotinaModeloId);
+  return new Map(linhas.map((l) => [l.modeloId ?? "", l.n]));
+}
+
 /* ---------- Desempenho ---------- */
 
 /** Compromissos com data no período em que cada pessoa é responsável (não excluídos). */

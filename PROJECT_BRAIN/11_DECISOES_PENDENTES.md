@@ -1111,3 +1111,30 @@ Tudo abaixo foi **decidido pelo Washington**; o Rodrigo ainda não confirmou. Re
 **Substitui:** o Aceitar da tela final, depois de fechar o caixa (P-66, primeira leva, pergunta 1, e a especificação, item 4.7).
 **Efeito:** `f.quebraAceita` guarda quem aceitou, a hora e o **valor**; se a falta mudar (nova contagem), o aceite não vale mais. `fecharCaixa` recusa sem aceite válido e, ao fechar, lança a despesa de colaborador (DES - Quebra de caixa) com a hora do aceite. Só aceita a conta de quem abriu o caixa (`podeAceitarQuebra`); em "Ver como: Gerente" a tela manda trocar para Operador.
 **Leitura minha, a confirmar:** o aceite fica **antes** do fechamento, então o lançamento só nasce no fechamento (não existe quebra aceita de um caixa que não fechou).
+
+## P-79 — Rotina do setor na Agenda: regras da entrega 14.5 (10/12/2026, DP bloco 14c)
+Base aprovada pelo Marco (P-78, D5): a rotina vai para a lista "Rotina do setor" da Agenda, todo dia, sem hora, pelo modelo `rotina_area`
+que já existe, sem migration. O que a entrega decidiu dentro disso (registrado aqui para não voltar a ser discutido; Marco confirma ou muda):
+1. **Só as atividades primárias** vão para a rotina. As secundárias, pontuais e eventuais não são de todo dia.
+2. **As etapas do setor (14a) entram pela ficha**, não direto: a 14b decidiu que só sugere e o DP inclui uma a uma, porque nem todo cargo
+   do setor faz todas as etapas (conversa de 03/12). Somar todas as sugestões na rotina contrariaria isso.
+3. **Um modelo por cargo e setor**; o gestor é o administrador (dono da lista do sistema), como nas "Tarefas das telas". Quem leva,
+   atualiza ou tira é quem edita pessoas (a regra de "marcar rotina da área").
+4. **Nada vai sozinho:** a ficha vive no aparelho, então o servidor não sabe quando ela muda. O bloco compara e avisa "a ficha mudou
+   depois: atualize". Ficha desativada não leva; "Tirar da Agenda" continua disponível.
+5. **A ficha manda no modelo:** o que for mudado à mão na Agenda (título, atividades, área, cargos, repetição) volta ao que a ficha diz na
+   próxima atualização. As pessoas que só veem o modelo e o tipo de avaliação ficam.
+6. **Atividade com texto mudado é atividade nova:** quem já tinha marcado a antiga naquele dia perde a marca dela (o id vem do texto).
+   Mudar só acento, maiúscula ou a ordem não perde a marca.
+7. **Setor dentro de outro marcado na ficha não ganha rotina própria:** a rotina de um lugar já chega a quem está nele e nos de baixo
+   (ficha Caixa de referência: loja + caixa + locais do caixa). Assim cada pessoa recebe uma vez só; o bloco avisa quantos setores ficaram
+   cobertos pelo de cima.
+8. **A ficha manda também no que a Agenda guarda por atividade** (executor, supervisores, ações, subatividades): volta ao padrão.
+9. **Prova por foto mantida (decisão do Marco, 10/12/2026):** a rotina segue a regra da Agenda para atividade sem tela ligada: **cada
+   atividade se marca com foto ou arquivo de prova** (compromissos.service.ts, marcarSubtarefa), uma por atividade, por pessoa, todo dia.
+   Nada muda na Agenda.
+- **Continua aberto (Rodrigo):** "todo dia" inclui sábado e domingo (repetição "dia"); se a loja não abre algum dia, trocar para "dias
+  úteis" é uma mudança de uma linha. Hora ou prazo por atividade e rotina semanal das secundárias não foram pedidos.
+- **Dívida técnica:** o servidor não confere se o `cargoId` existe no cadastro de Cargos (o documento vive no aparelho); um id errado só
+  gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
+  O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.

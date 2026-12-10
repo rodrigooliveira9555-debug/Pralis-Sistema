@@ -469,7 +469,7 @@ async function conferirReferencias(tx: TransacaoBanco, perfil: PerfilSessao, col
 /* ---------- Criar, editar, mudar ---------- */
 
 /** Quem marca "rotina da área" (0016; adotado em 30/11/2026, confirmar com o Rodrigo): o administrador e quem gerencia pessoas. */
-const podeMarcarRotina = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
+export const podeMarcarRotina = (perfil: PerfilSessao) => perfil.papel === "administrador" || tem(perfil, "pessoas_editar");
 const semRotina = () => proibido("Marcar rotina da área é do administrador ou de quem gerencia pessoas.", "AGENDA_SEM_ACESSO");
 /** A cópia de uma rotina não se muda à mão: quem muda é o modelo (0016). Só a coluna do Kanban, a ordem e a bandeira (são da pessoa). */
 const copiaNaoSeEdita = () => invalido("Esta é a sua cópia de uma rotina da área: quem muda é o modelo (o gestor edita a rotina).");

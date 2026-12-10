@@ -1,5 +1,7 @@
 import type { ChecklistResposta, GravacaoItem, Processo } from "@cicluz/shared/dp/checklist.ts";
 import type { SetorEtapasResposta } from "@cicluz/shared/dp/setor-etapas.ts";
+import type { Envio as RotinaEnvio } from "@cicluz/shared/dp/rotina-setor.ts";
+import type { RotinaDoCargoResposta } from "@cicluz/shared/dp/rotina-setor-regras.ts";
 import type { ColaboradoresResposta } from "@cicluz/shared/dp/colaboradores.ts";
 import type {
   DoColaboradorResposta,
@@ -63,6 +65,22 @@ export async function lerEtapasDoLugar(
   if (!r.ok && r.status === 403) return { erro: "Você não tem acesso às etapas do setor.", semAcesso: true };
   if (!r.ok && r.codigo === "DP_SETOR_NAO_ENCONTRADO") return { erro: r.erro, foraDaEstrutura: true };
   return { erro: r.ok ? FALHOU : r.erro };
+}
+
+/** GET /api/dp/rotina-setor/:cargoId (14.5): a rotina deste cargo em cada setor, na Agenda. */
+export async function lerRotinaDoCargo(
+  cargoId: string,
+): Promise<Lido<RotinaDoCargoResposta> & { semAcesso?: boolean }> {
+  const r = await pedir<RotinaDoCargoResposta>("GET", "rotina-setor/" + encodeURIComponent(cargoId));
+  if (r.ok && r.data) return { dados: r.data };
+  if (!r.ok && r.status === 403) return { erro: "Você não tem acesso à rotina do setor.", semAcesso: true };
+  return { erro: r.ok ? FALHOU : r.erro };
+}
+
+/** PUT /api/dp/rotina-setor/:cargoId (14.5): leva (ou tira, com setores vazio) a rotina e devolve como ficou. */
+export async function levarRotinaDoCargo(cargoId: string, corpo: RotinaEnvio): Promise<Lido<RotinaDoCargoResposta>> {
+  const r = await pedir<RotinaDoCargoResposta>("PUT", "rotina-setor/" + encodeURIComponent(cargoId), corpo);
+  return r.ok && r.data ? { dados: r.data } : { erro: r.ok ? FALHOU : r.erro };
 }
 
 /** PUT /api/dp/colaboradores/:id/checklist/:processo/:item : devolve o checklist inteiro do processo, já gravado. */
