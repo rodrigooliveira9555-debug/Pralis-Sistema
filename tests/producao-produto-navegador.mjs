@@ -54,11 +54,13 @@ await linha.getByRole('button', { name: 'Editar PÃO DE SAL' }).click();
 await p.getByLabel('Precisa de conferência no recebimento?').selectOption('1');
 await p.getByRole('button', { name: 'Local do estoque', exact: true }).click();
 await p.locator('dialog.janela[open] label.arvore-item', { hasText: 'ESTOQUE SECO' }).click();
-await p.getByLabel('Filial Teste: pede do estoque?').selectOption('nao');
+// P-76: vale o modelo da Ficha para todas as unidades; por unidade muda só a conferência (o "pede do estoque?" antigo fica guardado).
+ok(await p.getByLabel('Filial Teste: pede do estoque?').count() === 0, 'P-76: sem o "pede do estoque?" por unidade');
+await p.getByLabel('Filial Teste: conferência no recebimento').selectOption('2');
 await p.getByRole('button', { name: 'Salvar', exact: true }).click();
 await p.locator('.aviso-ok').waitFor({ timeout: 30000 });
 const resumo = (await chamar('GET', '/fichas/resumo')).find((r) => r.produtoId === pao.id);
-ok(JSON.stringify(resumo.producao) === JSON.stringify({ localProducaoId: 'lp-central', localEstoqueId: 's-estoque', conferencia: '1', porUnidade: { 'emp-f': { comEstoque: false, conferencia: '' } } }) && resumo.versaoProducao === 2,
+ok(JSON.stringify(resumo.producao) === JSON.stringify({ localProducaoId: 'lp-central', localEstoqueId: 's-estoque', conferencia: '1', porUnidade: { 'emp-f': { comEstoque: null, conferencia: '2' } } }) && resumo.versaoProducao === 2,
   'Salvo no servidor (versão 2): ' + JSON.stringify(resumo.producao));
 ok((await p.locator('.lista .item', { hasText: 'PÃO DE SAL' }).textContent()).includes('estoque em LOJA › ESTOQUE SECO'), 'A lista mostra o local do estoque escolhido na árvore');
 
@@ -87,7 +89,7 @@ ok(lista.includes('06:00–09:00 · Automático (pedido fixo diário) · sobra: 
 /* ---------- 3) Ficha: o produto escolhe os estoques de horário (E1.32) ---------- */
 await p.goto(api.url + '/novo/fichas/' + encodeURIComponent(pao.id), { waitUntil: 'load' });
 await p.locator('.etapas').waitFor({ timeout: 30000 });
-for (let i = 0; i < 3; i++) await p.getByRole('button', { name: 'Avançar' }).click();
+await p.getByRole('button', { name: 'Avançar' }).click(); // a Etapa 1 é uma tela só (call de 04/12): Avançar vai ao estoque
 await p.getByText('Estoque por horário', { exact: true }).click();
 await p.getByLabel(/Pães 1 · 06:00–09:00/).check();
 await p.getByLabel(/Pães 2 · 09:00–12:00/).check();
@@ -107,6 +109,53 @@ await p.waitForFunction(() => window.CicluzFichasApi && window.CicluzProducaoDad
 await p.evaluate(() => window.CicluzFichasApi.atualizar());
 const doSite = await p.evaluate((id) => ({ c: CicluzProducaoDados.config(id), r: CicluzFichasApi.regra(id) }), pao.id);
 ok(doSite.c && doSite.c.conferencia === '1' && doSite.c.localEstoqueId === 's-estoque' && doSite.r.estoquesHorario.length === 2, 'A Produção do site lê a configuração e os estoques do resumo do servidor');
+
+/* ---------- 4b) P-76: o estoque de horário no dia a dia (MER - Estoque de Horário do Dia) ---------- */
+{
+  const doisDigitos = (n) => String(n).padStart(2, '0');
+  const iso = (d) => d.getFullYear() + '-' + doisDigitos(d.getMonth() + 1) + '-' + doisDigitos(d.getDate());
+  const hoje = iso(new Date());
+  const ontem = iso(new Date(Date.now() - 86400000));
+  // Um estoque o dia todo (é "agora" a qualquer hora) com a coxinha; o pão está em Pães 1 e Pães 2 (ontem, já encerradas).
+  const diaTodo = await chamar('POST', '/estoques-horario', { nome: 'Dia todo', janelaInicio: '00:00', janelaFim: '23:59', forma: 'manual', regraSobra: 'perda', ativo: true });
+  const coxinha = (await chamar('POST', '/fichas', { nome: 'Coxinha', papel: 'final', montagem: true, baseDoEstoque: true, modelo: 'estoque_horario', estoquesHorario: [{ estoqueId: diaTodo.id, quantidadePadrao: null, horarioLimite: null }] })).produto;
+  const estoques = await chamar('GET', '/estoques-horario');
+  const paes1 = estoques.find((e) => e.nome === 'Pães 1');
+  await chamar('POST', '/estoques-horario/dia/entrada', { data: hoje, estoqueId: diaTodo.id, produtoId: coxinha.id, quantidade: 10, origemId: 'pp-teste-1' });
+  await chamar('POST', '/estoques-horario/dia/entrada', { data: ontem, estoqueId: paes1.id, produtoId: pao.id, quantidade: 20, origemId: 'pp-teste-2' });
+  await p.setViewportSize({ width: 390, height: 800 });
+  await p.goto(api.url + '/novo/estoque-horario-dia', { waitUntil: 'load' });
+  const agora = p.locator('section', { hasText: 'Dia todo' });
+  await agora.getByText('Agora').waitFor({ timeout: 30000 });
+  ok((await agora.textContent()).includes('Saldo 10 un'), 'Na janela de agora, a loja vê o que tem saldo: ' + (await agora.textContent()));
+  await agora.getByLabel('Quanto? (un)').fill('4');
+  await agora.getByRole('button', { name: 'Puxar COXINHA' }).click();
+  await p.getByText('Puxado: 4 un de COXINHA.').waitFor({ timeout: 30000 });
+  let painel = await chamar('GET', '/estoques-horario/dia?data=' + hoje);
+  ok(painel.estoques.find((e) => e.nome === 'Dia todo').produtos[0].saldo === 6, 'A loja puxou 4: ficam 6 no estoque');
+  // Ontem: Pães 1 encerrada, a sobra contada (18 de 20) vai para Pães 2.
+  await p.getByRole('button', { name: 'Dia anterior' }).click();
+  const encerrada = p.locator('section', { hasText: 'Pães 1' });
+  await encerrada.getByText('Janela encerrada: lance a sobra').waitFor({ timeout: 30000 });
+  ok((await encerrada.textContent()).includes('vai para Pães 2'), 'A sobra de Pães 1 vai para Pães 2 (regra do estoque)');
+  await encerrada.getByLabel('Sobra contada de PÃO DE SAL (un)').fill('18');
+  await encerrada.getByRole('button', { name: 'Lançar a sobra e fechar Pães 1' }).click();
+  await p.getByText('Sobra de Pães 1 lançada.').waitFor({ timeout: 30000 });
+  painel = await chamar('GET', '/estoques-horario/dia?data=' + ontem);
+  const de = (nome) => painel.estoques.find((e) => e.nome === nome);
+  ok(de('Pães 1').fechado && de('Pães 1').produtos[0].saldo === 0 && de('Pães 2').produtos.find((x) => x.produtoId === pao.id).saldo === 18, 'Sobra lançada: Pães 1 fechada, 18 em Pães 2 (a contagem vale)');
+  for (const tema of ['luz', 'sombra']) {
+    await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);
+    for (const largura of [320, 390, 1024]) {
+      await p.setViewportSize({ width: largura, height: 800 });
+      await p.goto(api.url + '/novo/estoque-horario-dia', { waitUntil: 'load' });
+      await p.locator('section', { hasText: 'Dia todo' }).waitFor({ timeout: 30000 });
+      const sobra = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(sobra <= 0, 'Sem rolagem lateral: estoque-horario-dia ' + largura + 'px ' + tema + ' (' + sobra + ')');
+    }
+  }
+  await p.setViewportSize({ width: 1024, height: 800 });
+}
 
 /* ---------- 5) Larguras e temas: sem rolagem para o lado ---------- */
 for (const tema of ['luz', 'sombra']) {

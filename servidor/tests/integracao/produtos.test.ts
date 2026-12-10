@@ -171,14 +171,17 @@ describe("produtos no servidor", () => {
     expect(await recalcularOrigem(admin.empresaId)).toEqual({ fabricados: 0, comprados: 0 });
   });
 
-  it("alertas de dado fora da regra: nome com número e código de barras repetido (nada trava)", async () => {
+  it("alertas de dado fora da regra: nome com número (que veio de antes) e código de barras repetido", async () => {
     const { cookie } = await empresaPronta();
-    const a = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, nome: "PÃO 50G", descricao: "PÃO 50G", codigoBarras: "7890000000001" } })).json().data;
+    // Nome novo com número é recusado desde 08/12/2026 (produtos-secao9.test.ts); o "a" simula o nome antigo, vindo do app.
+    const a = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, nome: "PÃO", descricao: "PÃO 50G", codigoBarras: "7890000000001" } })).json().data;
+    const { pool } = await import("../../api/src/banco/conexao.ts");
+    await pool.query("update produtos set nome = 'PÃO 50G', versao = versao + 1 where id = $1", [a.id]);
     const b = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: { ...novo, codigoBarras: "7890000000001" } })).json().data;
     const c = (await app.inject({ method: "POST", url: "/api/produtos", headers: comSessao(cookie), payload: novo })).json().data;
     // "a" de novo: quando foi criado, o "b" com o mesmo código ainda não existia.
     const a2 = (await app.inject({ method: "GET", url: `/api/produtos/item/${a.id}`, headers: comSessao(cookie) })).json().data;
-    expect([a.nomeComNumero, a2.barrasRepetido]).toEqual([true, true]);
+    expect([a2.nomeComNumero, a2.barrasRepetido]).toEqual([true, true]);
     expect([b.nomeComNumero, b.barrasRepetido]).toEqual([false, true]);
     expect([c.nomeComNumero, c.barrasRepetido]).toEqual([false, false]);
   });

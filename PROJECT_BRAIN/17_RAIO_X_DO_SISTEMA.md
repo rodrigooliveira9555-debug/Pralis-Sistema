@@ -241,35 +241,36 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | --- | --- | --- | --- | --- | --- |
 | Lançamentos | DES - Despesas | (vazia) | `vz-lan-des-despesas` → `CicluzLancamentos.abrir('despesas')` | `dist/lancamentos/lancamentos.js` (+ `regras.js`) | Real, servidor (`/api/lancamentos/...`). Campos "só de tela" (tipo de credor, credor, fotos, bloco de discriminação) avisam que não gravam (P-47) |
 | Lançamentos Colaboradores | DES - Despesas Colaboradores | (vazia) | `vz-lan-des-despesas-colaboradores` | — | Vazio |
-| Lançamentos Colaboradores | DES - Exames Ocupacionais | Guia AcessaMed+ e exames ocupacionais | `exams` → `showExams()` | `dist/exams.js` (+ `exam-aso.js`) | Real, só no aparelho (registro de Pessoas `cicluz-pessoas-v1`; lista de exames complementares `cicluz-exames-complementares-v1` é sincronizada) |
-| Lançamentos Colaboradores | DES - Uniformes Entrega (-) Recebimento (+) | Entregas, vendas, devoluções e estoque | `uniforms` → `showUniforms()` | `dist/uniforms.js` (+ `uniforms-data.js`, `uniforms-stock.js`) | Real, só no aparelho (`cicluz-uniformes-v1`) |
-| Lançamentos Colaboradores | DES - Ocorrências | Declarações, faltas, advertências, suspensões e justa causa | `occurrences` → `showOccurrences()` | `dist/occurrences.js` (+ `occurrence-*.js`, `audio-nota.js`) | Real, só no aparelho (`cicluz-ocorrencias-v1`; anexos e campos médicos só na memória) |
-| Lançamentos Colaboradores | DES - Período de Teste | Acompanhamento e decisão do DP após o exame APTO | `trial` → `showTrial()` | `dist/trial.js` | Real, só no aparelho (registro de Pessoas) |
+| Lançamentos Colaboradores | DES - Exames Ocupacionais | Guia AcessaMed+ e exames ocupacionais | `exams` → `showExams()` | `servidor/telas-site/src/telas/exames/` (React no site desde 09/12/2026; antes `dist/exams.js`) (+ `exam-aso.js`) | Real, no servidor desde 06/12/2026 (DP 05a, `/api/dp/exames`, encaminhamento cifrado; arquivo do ASO ainda no aparelho; lista de exames complementares `cicluz-exames-complementares-v1` é sincronizada; desde o DP 06, seção Exames por cargo e `venceEm` do servidor, `/api/dp/exames-cargo`) |
+| Lançamentos Colaboradores | DES - Uniformes Entrega (-) Recebimento (+) | Entregas, vendas, devoluções e estoque | `uniforms` → `showUniforms()` | `dist/uniforms.js` (+ `uniforms-data.js`, `dp/uniformes-api.js`) | Real, no servidor desde 07/12/2026 (`/api/dp/uniformes`) |
+| Lançamentos Colaboradores | DES - Ocorrências | Declarações, faltas, advertências, suspensões, justa causa e os registros do grupo E (férias, afastamento, retorno, licença, falta legal, reconhecimento; bloco 08d, 0054); na falta, o aviso de ausência com hora, prazo e exceção grave (bloco 09a, 0057) e o atestado pendente com prazo e ciência (bloco 09b, 0058) | `occurrences` → `showOccurrences()` | `dist/occurrences.js` (+ `occurrence-*.js`, `audio-nota.js`, `dp/ocorrencias-aviso.js`, `dp/ocorrencias-atestado.js`) | Real, no servidor desde 08/12/2026 (`/api/dp/ocorrencias`, migration 0050; dados médicos cifrados; anexos e áudio só no aparelho) |
+| Lançamentos Colaboradores | DES - Período de Teste | Acompanhamento e decisão do DP após o exame APTO | `trial` → `showTrial()` | `servidor/telas-site/src/telas/periodo/` (React no site desde 08/12/2026; antes `dist/trial.js`) | Real, no servidor desde 06/12/2026 (DP 05a, `/api/dp/colaboradores/:id/periodo-teste`) |
 | Lançamentos Colaboradores | DES - Ponto Eletrônico Importação | Importar o relógio de ponto e conferir o idealizado com o realizado | `ponto` → `showPontoEletronico()` | `dist/ponto.js` (+ `ponto-conferencia.js`) | Real, só no aparelho (`cicluz-ponto-v1`, fora da sincronização por LGPD/P-11) |
 | Lançamentos Colaboradores | DES - Folha de Pagamento Importação Contabilidade | Importar o realizado da folha entregue pela contabilidade | `folha-importacao` → `showFolhaImportacao()` | `dist/folha-custos.js` (+ `folhas-csv.js`) | Real, só no aparelho (`cicluz-folha-custos-v1`, fora por P-11) |
-| Lançamentos Colaboradores | DES - Admissão / Contratação | (vazia) | `vz-lan-des-admissa-o-contratac-a-o` | — | Vazio |
-| Lançamentos Colaboradores | DES - Demissão / Desligamento | (vazia) | `vz-lan-des-demissa-o-desligamento` | — | Vazio |
-| Lançamentos Colaboradores | DES - Capacitação / Desenvolvimento | (vazia) | `vz-lan-des-capacitac-a-o-desenvolvimento` | — | Vazio |
+| Lançamentos Colaboradores | DES - Admissão / Contratação | React `servidor/telas-site/src/telas/admissao.ts` (bundle `dist/dp/react/telas-dp.js`) | `admission` | `/api/dp/checklist` | Real, no servidor desde 06/12/2026 (DP 05b: checklist; situação lida das telas de origem, parte delas ainda no aparelho) |
+| Lançamentos Colaboradores | DES - Demissão / Desligamento | React `servidor/telas-site/src/telas/desligamento/` (bundle `dist/dp/react/telas-dp.js`) | `dismissal` | `/api/dp/colaboradores/:id/desligamento`, `/api/dp/checklist` | Real, no servidor desde 06/12/2026 (DP 05c: iniciar/concluir/cancelar só aqui + checklist da demissão) |
+| Lançamentos Colaboradores | DES - Capacitação / Desenvolvimento | Treinamentos com o link do vídeo e quiz de múltipla escolha; quem fez, com data e nota (corrigida no servidor) | `capacitacao` → `showCapacitacao()` | `servidor/telas-site/src/telas/capacitacao/` (React, bundle `dist/dp/react/telas-dp.js`; seção "Capacitação" na pasta do colaborador em `telas/colaboradores/Capacitacao.tsx`) | Real, no servidor desde o DP 15.1 (`/api/dp/treinamentos`, migration 0061: `dp_treinamentos`, `dp_treinamento_registros`) |
 | Relatórios | DES - Despesas | (vazia) | `vz-rel-des-despesas` | — | Vazio |
 | Relatórios | DES - Folha de Pagamento | Custo da folha por colaborador: projetado, realizado e diferença | `folha-custos` → `showFolhaCustos()` | `dist/folha-custos.js` | Real, só no aparelho (`cicluz-folha-custos-v1`) |
 | Relatórios | DES - Uniformes | (vazia) | `vz-rel-des-uniformes` | — | Vazio |
 | Relatórios | DES - Ocorrências | (vazia) | `vz-rel-des-ocorre-ncias` | — | Vazio |
-| Relatórios | DES - Exames Ocupacionais | Exames pendentes, agendamentos próximos e realizados | `exams-report` → `showExamsReport()` | `dist/exam-report.js` | Real (só lê os registros existentes) |
-| Relatórios | DES - Cadastro Colaborador | Ficha individual e acompanhamento da admissão | `collaborators` → `showCollaborators()` | `dist/collaborators.js` | Real (lê Pessoas, exames, ocorrências e uniformes pelo id) |
+| Relatórios | DES - Exames Ocupacionais | Exames pendentes, agendamentos próximos e realizados | `exams-report` → `showExamsReport()` | `servidor/telas-site/src/telas/exames/Relatorio.tsx` (React no site desde 09/12/2026; antes `dist/exam-report.js`) | Real (só lê os registros existentes) |
+| Relatórios | DES - Cadastro Colaborador | Ficha individual e acompanhamento da admissão | `collaborators` → `showCollaborators()` | `servidor/telas-site/src/telas/colaboradores/` (React no site desde 08/12/2026; antes `dist/collaborators.js`) | Real (lê Pessoas, exames, ocorrências e uniformes pelo id) |
 | Cadastros Geral | DES - Grupos de Despesas | (vazia) | `ti-despesas` | `dist/groups.js` | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
 | Cadastros Geral | DES - Fornecedores | (vazia) | `compras:fornecedores-des` → `CicluzComprasCadastros.abrirFornecedores('des')` | `dist/compras/cadastros.js` | Real, sincronizado (`cicluz-compras-v1`; mesmo cadastro de MER - Fornecedores, na cor de Despesas) |
-| Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → mostra `#cadastro-simples` | `dist/people.js` (+ `gp-entrada.js`) | Real, só no aparelho (`cicluz-pessoas-v1`) |
+| Cadastros Geral Colaboradores | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) | `dist/index.html` (`#cadastro-simples`) + `dist/people.js` (grava pela API e guarda cópia) | Real, no servidor (`colaboradores`, `colaborador_postos`; CPF cifrado) |
 | Cadastros Geral Colaboradores | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → mostra `#cadastro-completo` | `dist/index.html` (formulário em 4 etapas) + `dist/complete-registration.js` + `dist/people.js` | Real, só no aparelho (`cicluz-cadastro-completo-v1`, fora da sincronização por ter CPF — P-11). Link `#cadastro-completo/<token>` tratado por `people.js` |
-| Cadastros Geral Colaboradores | DES - Área / Setor / Local | Organizar grupos e subgrupos em quatro níveis | `config-area` → `showConfig('area')` → `showLocationTree()` | `dist/location-tree.js` (+ `org-units.js`) | Real, sincronizado (`cicluz-location-tree-v1`, `cicluz-location-custom-colors-v1`) |
+| Cadastros Geral Colaboradores | DES - Área / Setor / Local | Organizar grupos e subgrupos em quatro níveis | `config-area` → `showConfig('area')` | `servidor/telas-site/src/telas/area/` (React desde 09/12/2026; a árvore segue em `dist/location-tree.js`) (+ `org-units.js`; janela "Etapas do ciclo do produto" em `dist/dp/setor-etapas.js`, bloco 14a) | Real, sincronizado (`cicluz-location-tree-v1`, `cicluz-location-custom-colors-v1`); etapas de cada lugar no servidor (`dp_setor_etapas`, 0059) |
 | Cadastros Geral Colaboradores | DES - Cargos C/Salários | Cadastro e organização de cargos | `jobs` → `showJobs()` / `editJob()` | `dist/index.html` (linhas 251–330) + `dist/hierarquia.js` | Real, sincronizado (`cicluz-cargos-v1`, `cicluz-cargos-referencia-v1`, `cicluz-salarios-vigencias-v1`) |
-| Cadastros Geral Colaboradores | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `showSalaryUpdate()` | `dist/index.html` (linha 309) | Real, sincronizado (`cicluz-salarios-vigencias-v1`) |
-| Cadastros Geral Colaboradores | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` | `dist/job-profiles.js` | Real, sincronizado (`cicluz-job-profiles-v1`) |
+| Cadastros Geral Colaboradores | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) | `dist/index.html` (linha 309) | Real, sincronizado (`cicluz-salarios-vigencias-v1`) |
+| Cadastros Geral Colaboradores | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` | `servidor/telas-site/src/telas/fichas/` (React no site desde 09/12/2026; antes `dist/job-profiles.js`; bloco "Atividades sugeridas pelas etapas", 14b; bloco "Riscos ocupacionais (PGR)" em `RiscosPgr.tsx`, 13) | Real, sincronizado (`cicluz-job-profiles-v1`); as sugestões vêm de `GET /api/dp/setor-etapas/:localId` (14a); os riscos vêm de `GET /api/dp/pgr` (13), o texto livre antigo de riscos só aparece como anotação antiga |
 | Cadastros Geral Colaboradores | DES - Organograma | Estrutura da empresa | `config-organograma` → `showConfig('organograma')` → `showOrganogram()` | `dist/organogram.js` | Real, sincronizado (`cicluz-organogram-positions-v1`) |
 | Cadastros Geral Colaboradores | DES - Horário / Escala | Dias de trabalho, horário de cada dia e setor | `jornada-shifts` → `showJornada('shifts')` | `dist/schedules.js` | Real, só no aparelho (`cicluz-jornadas-v1`); o dia a dia calculado vai ao servidor pela Agenda (`agenda/rotina.js`) |
-| Cadastros Geral Colaboradores | DES - Tipos de Ocorrência | Categorias, modelos e regras de suspensão | `occurrence-catalog` → `showOccurrenceCatalog()` | `dist/occurrence-catalog.js` (+ `occurrence-matrix.js`) | Real; `cicluz-ocorrencias-matriz-v1` sincronizado, `cicluz-ocorrencias-catalogo-v1` só no aparelho |
+| Cadastros Geral Colaboradores | DES - Tipos de Ocorrência | Tipo + grupo + categoria + nível + documento, e a escada por reincidência | `occurrence-catalog` → `showOccurrenceCatalog()` | `dist/occurrence-catalog.js` (+ `occurrence-matrix.js`) | Real; `cicluz-ocorrencias-matriz-v1` sincronizado; catálogo e escada no servidor (0053, bloco 08c); 6 tipos novos só no grupo E (0054, bloco 08d) |
 | Cadastros Geral Colaboradores | DES - Tipos de Uniforme | Peças, tamanhos, grupos e vínculo com cargo | `uniform-types` → `showUniformTypes()` | `dist/uniform-types.js` (+ `uniforms-data.js`) | Real, sincronizado (`cicluz-uniformes-tipos-v1`) |
+| Cadastros Geral Colaboradores | DES - PGR / Riscos | Riscos por cargo, EPI e componentes químicos restritos | `pgr` → `showPgr()` | `servidor/telas-site/src/telas/pgr/` (React, DP bloco 13, 09/12/2026) | Real, no servidor (`dp_cargo_riscos`, `dp_componentes_quimicos`, 0060) |
 | Estoque | DES - Grupo Despesas | (vazia) | `vz-est-des-grupo-despesas` | — | Vazio |
-| Estoque | DES - Uniformes | Saldo e estoque inicial de cada peça de uniforme | `uniforms-stock` → `showUniforms('stock')` | `dist/uniforms.js` | Real, só no aparelho (`cicluz-uniformes-v1`) |
+| Estoque | DES - Uniformes | Saldo e estoque inicial de cada peça de uniforme | `uniforms-stock` → `showUniforms('stock')` | `dist/uniforms.js` | Real, no servidor desde 07/12/2026 (`/api/dp/uniformes`) |
 | Pastas Documentos | DES - Imagens Notas Despesas Lançadas / DES - Contratos Colaboradores / DES - Contratos Fornecedores / DES - Documentos Colaboradores / DES - Documentos Fornecedores | (vazia) | `vz-doc-…` | — | Vazio (5 cartões) |
 | API | (nenhum) | — | — | — | Vazio |
 
@@ -279,7 +280,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | --- | --- | --- | --- | --- | --- |
 | Lançamentos | MER - Mercadorias | (vazia) | `vz-lan-mer-mercadorias` → `CicluzLancamentos.abrir('mercadorias')` | `dist/lancamentos/lancamentos.js` | Real, servidor |
 | Lançamentos | MER - Agenda de Pedidos | Pedidos de compra que se repetem | `compras:agendamento` | `dist/compras/telas-pedido.js` (+ `recorrencia.js`) | Real, sincronizado (`cicluz-compras-v1`) |
-| Lançamentos | MER - Pedido de Compra | Fazer o pedido e enviar aos fornecedores | `compras:solicitacao` | `dist/compras/telas-pedido.js` | Real, sincronizado |
+| Lançamentos | MER - Pedido de Compra | Fazer o pedido e enviar aos fornecedores | `compras:solicitacao` | `dist/compras/telas-pedido.js` (+ `restritos-pgr.js`: aviso âmbar de componente restrito no PGR, também no pedido urgente; não bloqueia) | Real, sincronizado |
 | Lançamentos | MER - Cotação por Fornecedor | Produtos em cotação e decisões | `compras:cotacao` | `dist/compras/telas-cotacao.js` (link do fornecedor: `dist/rodada.html?t=<token>`) | Real, sincronizado |
 | Lançamentos | MER - Pedidos a Receber | O que foi comprado e o recebimento | `compras:pedidos` | `dist/compras/telas-recebimento.js` | Real, sincronizado |
 | Lançamentos Produção | MER - Agenda de Produção | Produtos, janela de demanda e repetição | `producao:agendamento` | `dist/producao/telas-pedidos.js` | Real, sincronizado (`cicluz-producao-v1`) |
@@ -500,7 +501,7 @@ Ao clicar num cartão, `applyOriginIcon` copia o ícone e a `--card-color` do ca
   `openSection(sections[i][0], subÁrea, 'tree', menuColor[i])` (Compras usa `voltarLancamentos/voltarCadastros/voltarEstoques`;
   Produção `voltarProducao/voltarCadastros/voltarRelatorios/voltarPatrimonio`; Configurações `voltarPara(setor)`;
   Caixa: etapas voltam para VND - Vendas). `showTiGroup` define o Voltar para "Cadastros Geral" da área certa (`tiOrigem`).
-- Cadastro Simples/Completo: `#back-simple`/`#back-forms` → `menuBack(2,'Cadastros Geral Colaboradores')`.
+- Cadastro Completo: `#back-forms` → `menuBack(2,'Cadastros Geral Colaboradores')` (o Simples virou tela React em 03/12/2026, com `?volta=`).
 - Botão Voltar do **navegador**: via `popstate` em `rotas.js` (3.2).
 
 ### 3.4 Cabeçalho (topo de cada tela)
@@ -664,8 +665,8 @@ Lista fechada (a API recusa outras): `cicluz-financial-hierarchy-v1`, `cicluz-ti
   `cicluz-exames-complementares-v1`, `cicluz-ocorrencias-matriz-v1`, `cicluz-uniformes-tipos-v1`.
 - **Ficam fora de propósito**: preferências do aparelho (tema, ordem/visibilidade de menus, barra de baixo, busca) e dados com
   dado pessoal de colaborador — `cicluz-cadastro-completo-v1`, `cicluz-ponto-v1`, `cicluz-folha-custos-v1` (LGPD, P-11). Também
-  ficam só no aparelho, por não estarem na lista: `cicluz-pessoas-v1`, `cicluz-uniformes-v1`, `cicluz-ocorrencias-v1`,
-  `cicluz-ocorrencias-catalogo-v1`, `cicluz-jornadas-v1`, `cicluz-documentos-v1`, `cicluz-contratos-v1`, `cicluz-horas-v1`,
+  ficam só no aparelho, por não estarem na lista: `cicluz-pessoas-v1`,
+  `cicluz-jornadas-v1`, `cicluz-documentos-v1`, `cicluz-contratos-v1`, `cicluz-horas-v1`,
   `cicluz-referencias-pagamento-v1`, `cicluz-avaliacoes-v1`, `cicluz-horarios-funcionamento-v2`, `cicluz-produtos-resumo-v1`.
 - Limites: 4 MB por documento (`TAMANHO_MAXIMO_DOCUMENTO`), 16 MB por lote (`LIMITE_CORPO_LOTE`), no máximo uma vez cada chave
   por lote, `versaoBase` inteiro ≥ 0 (0 = "acho que não existe").
@@ -734,7 +735,7 @@ para o servidor saber que está em uso.
 | DES - Grupos de Despesas | Saídas · Despesas › Cadastros Geral | `groups.js` `showFinancialGroup('despesas')` | `cicluz-financial-hierarchy-v1` → `.despesas` | Sim |
 | MER - Grupos de Mercadorias | Saídas · Mercadorias › Cadastros Geral | `groups.js` `showFinancialGroup('mercadorias')` | idem → `.mercadorias` | Sim |
 | RET - Grupos de Retiradas | Saídas · Retiradas › Cadastros Geral | `groups.js` `showFinancialGroup('retiradas')` | idem → `.retiradas` | Sim |
-| DES - Área / Setor / Local | Saídas · Despesas › Cadastros Geral Colaboradores | `dist/location-tree.js` `showLocationTree` (+ `dist/org-units.js`) | `cicluz-location-tree-v1` | Sim |
+| DES - Área / Setor / Local | Saídas · Despesas › Cadastros Geral Colaboradores | `servidor/telas-site/src/telas/area/` (React desde 09/12/2026; antes `showLocationTree` em `dist/location-tree.js`) (+ `dist/org-units.js`) | `cicluz-location-tree-v1` | Sim |
 | DES - Organograma | Saídas · Despesas › Cadastros Geral Colaboradores | `dist/organogram.js` `showOrganogram` | `cicluz-organogram-positions-v1` | Sim |
 | Hierarquia Área › Cargo › Pessoa (sem tela própria; usada em Permissões) | — | `dist/hierarquia-dominio.js`, `dist/hierarquia.js` | `cicluz-hierarquia-v1` (marca), `cicluz-acessos-telas-v1` | **Não** (as duas fora da lista) |
 | DES - Referências de Pagamento (tela sem cartão no menu atual — não confirmado se está acessível) | (`menuCrumb(2,'Cadastros Geral Colaboradores',…)`) | `dist/payment-refs.js` | `cicluz-referencias-pagamento-v1` | **Não** |
@@ -1075,7 +1076,7 @@ Bloqueado (alerta dos planos). Inativar.
 
 ## 12. DES - Área / Setor / Local (`dist/location-tree.js` + `dist/org-units.js`)
 - **Menu**: Saídas · Despesas / Custos › Cadastros Geral Colaboradores › DES - Área / Setor / Local (`config-area`, desvia
-  `showConfig('area')` para `showLocationTree`).
+  `showConfig('area')` para a tela React de `servidor/telas-site/src/telas/area/` desde 09/12/2026; antes `showLocationTree`).
 - **Níveis**: Área › Setor › Local › Sublocal (4 níveis; `levels`). Árvore com expandir/recolher, busca "Buscar área, setor, local ou
   sublocal", A/Z (ordena todos os níveis e grava), arrastar (alça ⠿ ou setas ↑↓), "+ Nova área", "+" em cada nó para o nível de
   baixo, "Histórico de transferências", contagem de itens abaixo.
@@ -1292,13 +1293,13 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 
 | Grupo do menu | Cartão (rótulo exato) | Subtítulo | target → função |
 |---|---|---|---|
-| **Cadastros Geral Colaboradores** | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` |
+| **Cadastros Geral Colaboradores** | DES - Simples Colaborador | Primeira etapa: cadastro inicial do candidato | `simple` → `#cadastro-simples` (tela do site, grava no servidor desde 04/12/2026) |
 | | DES - Completo Colaborador C/Dependente | Dados pessoais, endereço, documentos e dependentes | `form` → `#cadastro-completo` |
 | | DES - Cargos C/Salários | Cadastro e organização de cargos | `jobs` → `showJobs()` |
-| | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `showSalaryUpdate()` |
+| | DES - Atualização Salários Dissídio Coletivo | Valores e início de vigência | `salary-update` → `#salary-view` (tela do site, regras do reajuste desde 04/12/2026) |
 | | DES - Ficha de Cargos | Exigências e entregas por área e cargo | `job-profiles` → `showJobProfiles()` |
 | | DES - Horário / Escala | Dias de trabalho, horário de cada dia e setor | `jornada-shifts` → `showJornada('shifts')` |
-| | DES - Tipos de Ocorrência | Categorias, modelos e regras de suspensão | `occurrence-catalog` |
+| | DES - Tipos de Ocorrência | Tipo + grupo + categoria + nível + documento, e a escada por reincidência | `occurrence-catalog` |
 | | DES - Tipos de Uniforme | Peças, tamanhos, grupos e vínculo com cargo | `uniform-types` |
 | **Lançamentos Colaboradores** | DES - Exames Ocupacionais | Guia AcessaMed+ e exames ocupacionais | `exams` → `showExams()` |
 | | DES - Uniformes Entrega (-) Recebimento (+) | Entregas, vendas, devoluções e estoque | `uniforms` |
@@ -1334,7 +1335,7 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
       │
  Colaborador ativo: Horário/Escala, Ocorrências, Uniformes, Documentos, Contrato, Ponto, Folha, Avaliações, Exames periódicos
       │
-[6] Desligamento: iniciar (exame DEMISSIONAL) → concluir ⇒ status='INATIVO' (ou cancelar ⇒ segue ATIVO)
+[6] Desligamento (servidor, só em DES - Demissão / Desligamento): iniciar → exame DEMISSIONAL → concluir ⇒ status='INATIVO' (ou cancelar ⇒ segue ATIVO)
       └─ Reativar ⇒ volta a ATIVO
 ```
 
@@ -1413,7 +1414,7 @@ API `window.CicluzPeople` (l. 232): `load, transact, get, failed, byId, selectab
 
 ## 3. TELAS E CADASTROS — CAMPO A CAMPO
 
-### 3.1 DES - Simples Colaborador (Cadastro Simples) — `people.js` l. 70–171
+### 3.1 DES - Simples Colaborador (Cadastro Simples) — **a mesma tela do site, gravando no servidor desde 04/12/2026 (DP 04a; Função e Áreas viraram Posto)**; o texto abaixo descreve o formulário de antes, que era do `people.js` e do `index.html`. Outras telas abrem o cadastro por `CicluzPeople.editSimple(id)`.
 Abre pelo menu (acima) ou `CicluzSimpleForm.edit(id)` / "Abrir/Editar Cadastro Simples" (ficha). O HTML estático antigo (`index.html` l. 145, que tinha "Data de admissão") é apagado pelo JS (l. 77).
 
 **Lista** (`CicluzGPEntrada.criar`): seção "Candidatos", botão "Novo Colaborador"; colunas Colaborador | CPF (mascarado) | Função | Turno | Etapa atual. Itens = `inAdmission`, mais recentes primeiro. Ações na gaveta: abrir, "Exame Admissional", "Período de Teste", "Ver acompanhamento". Sem lixeira (nada se exclui). Preferência de colunas: `localStorage['cicluz-colab-simples-colunas']`.
@@ -1434,7 +1435,7 @@ Abre pelo menu (acima) ou `CicluzSimpleForm.edit(id)` / "Abrir/Editar Cadastro S
 
 Botões: "Cancelar" (confirma descarte), **"Salvar Cadastro"**. Mensagem final: "…está disponível no Exame Admissional."
 
-### 3.2 DES - Completo Colaborador C/Dependente (Cadastro Completo)
+### 3.2 DES - Completo Colaborador C/Dependente (Cadastro Completo) — **a mesma tela do site, gravando no servidor (cifrado) desde 04/12/2026 (DP 04b)**; `cicluz-cadastro-completo-v1` e `fields/summary/deps` do aparelho saíram (PROJECT_BRAIN/04, "Cadastro Completo no servidor"). O texto abaixo descreve o caminho de antes.
 Formulário em `index.html` l. 232–236 (assistente em 4 etapas, `CicluzStepper`): **"CPF e dados pessoais" › "Comprovante e endereço" › "Outros documentos" › "Dependentes"**; botões `#prev-step`/`#next-step` (na última vira "Salvar"); `complete-registration.js` l. 8 acrescenta "Avançar etapa" no cabeçalho.
 
 **Lista**: seção "Colaboradores", colunas Colaborador | CPF | Função | Cadastro completo (Concluído/Pendente); itens = quem tem `complete` ou `inAdmission && completeReady`. Preferência `cicluz-colab-completo-colunas`.
@@ -1473,7 +1474,7 @@ Formulário em `index.html` l. 232–236 (assistente em 4 etapas, `CicluzStepper
 2. `people.js` l. 193–199: se há pessoa vinculada grava `people[i].complete` (`status:'concluido'`, `fields`, `summary`, `deps`) e `birthDate`; histórico "Cadastro Completo concluído (N dependente(s)); aguardando ativação pelo DP."
 - Resultado: CPF/filiação/endereço/dependentes **duplicados** em duas chaves; restauração por posição (frágil a mudança de ordem dos campos). **Servidor: não** (as duas chaves).
 
-### 3.3 DES - Cadastro Colaborador / "Colaboradores Cadastrados" — `collaborators.js`
+### 3.3 DES - Cadastro Colaborador / "Colaboradores Cadastrados" — `servidor/telas-site/src/telas/colaboradores/` (React no site desde 08/12/2026; antes `collaborators.js`)
 Abas **"Colaboradores"** e **"Acompanhamento da admissão"**.
 
 - **Colaboradores**: "Buscar por nome"; lista = não candidatos + candidatos prontos para ativar; ordem ATIVO, CANDIDATO, INATIVO, nome; resumo "N ativo(s) · N inativo(s) · N aguardando ativação". Colunas: Nome completo | CPF (mascarado) | Cargo (`jobName`) | Setor (`sector`) | Admissão (`admissionDate`, sempre "—") | Status (Ativo/Inativo/Em admissão, "demonstrativo", "Desligamento em andamento") | Etapa concluída | Ações (Visualizar; Ativar Colaborador; Exame Demissional; Concluir Desligamento; Desligar / Marcar como inativo; Reativar colaborador).
@@ -1482,8 +1483,8 @@ Abas **"Colaboradores"** e **"Acompanhamento da admissão"**.
 - **Acompanhamento**: campo "Candidato" (busca); painel com alerta do Período de Teste, stepper, próxima etapa e botões da etapa ("Abrir Cadastro Simples", "Abrir Período de Teste", "Registrar decisão do Período de Teste", "Agendar Exame Admissional", "Registrar Resultado no Exame Admissional", "Gerar Link de Cadastro Completo", "Abrir Cadastro Completo", "Copiar Link", "Ativar Colaborador", "Visualizar ficha"). Tabela "Candidatos em admissão" com uma coluna por etapa.
 - **Ficha individual** (`openFile` l. 85–127, tudo lido por ID): botões Registrar Ocorrência, Registrar Uniforme, Agendar Exame, Editar Cadastro Simples, desligamento. Seções: Etapas de admissão (+ Entrevista legada + Período de Teste); Desligamento; **Dados Pessoais** (Nome, CPF **inteiro**, nascimento, RG, Função/cargo, Setor, Turno, Data de admissão, WhatsApp, Status; subseção Cadastro Completo = `complete.summary`); Dependentes; Documentos (anexos de Ocorrências da sessão); **Horário e escala** (`CicluzJornada.section`) e **Documentações** (`CicluzDocuments.section`) — só ATIVO/INATIVO; Exames ocupacionais (Data, Tipo, Prestador, Endereço, Situação, Resultado, ASO, "Ver ASO" — sem dado clínico); Ocorrências e medidas disciplinares; Avaliações; Assinaturas; Contratos; Uniformes (valor da venda só VENDIDO); Histórico Geral.
 
-### 3.4 DES - Período de Teste — `trial.js`
-Nota: "…entre o Exame Admissional (APTO) e o Cadastro Completo com Dependente. Não gera contrato de experiência, folha, vínculo ou descontos. O prazo encerrado não aprova o candidato: a decisão é sempre do DP." (O comentário do topo do arquivo descreve ordem antiga — desatualizado.)
+### 3.4 DES - Período de Teste — `servidor/telas-site/src/telas/periodo/` (React no site desde 08/12/2026; antes `trial.js`)
+Nota: "…entre o Exame Admissional (APTO) e o Cadastro Completo com Dependente. Não gera contrato de experiência, folha, vínculo ou descontos. O prazo encerrado não aprova o candidato: a decisão é sempre do DP."
 Elegível: CANDIDATO + `flow===2` + Simples OK + APTO + sem decisão.
 
 | Rótulo | Tipo | Obrig. | Regra |
@@ -1509,7 +1510,7 @@ Funções em cadeia (a última vence): `renderJobs` (255 → **289**), `editJob`
 **Lista**: busca "Buscar cargo ou CBO"; filtro de categoria; colunas Cargo, Categoria, CBO ("a conferir" se vazio), Setor (da Ficha de Cargos), Salário (`'R$ '+valor`), Ano. Botão "Novo Cargo"; editar; excluir em 2 etapas. Preferência `cicluz-cargos-colunas`.
 
 **Formulário** — quadro "Dados do cargo": **Nome do cargo*** (≤120, `formatSystemName`); Nome reduzido (≤15, auto a partir do nome); Ícone do cargo (biblioteca); Cor do ícone (**ignorada no salvar: grava sempre `#7c3aed`**); Identidade ícone×sigla; Categoria (≤80); Descrição resumida. Quadro "CBO": **Código CBO** (placeholder "0000-00", **sem máscara e sem validação**); Título CBO; link "Buscar CBO no site do governo"; Nomes relacionados ao CBO. Quadro "Salário de referência": Salário de referência (R$) e Ano de referência — **somente leitura**, vêm da Atualização salarial.
-- Sem checagem de duplicidade de nome/CBO. Novo cargo entra no TOPO (`unshift`). Ao salvar, o salário vigente do dia é copiado para `valor`/`ano` do cargo.
+- ~~Sem checagem de duplicidade de nome/CBO. Novo cargo entra no TOPO (`unshift`).~~ **Corrigido em 04/12/2026 (DP 03d):** nome repetido entre ativos é recusado, novo entra no FIM e excluir virou desativar (`inativo`/`deleted`, sem mudar a posição); regras em `dist/dp/cargos-regras.js`. Ao salvar, o salário vigente do dia é copiado para `valor`/`ano` do cargo.
 
 **Persistência**:
 - `cicluz-cargos-v1` (array): `{id, icon, color, nome, nomeReduzido, categoria, cbo, titulo, valor("1.234,56"), ano, sinonimos, descricao, origem:'local', identityMode?, sigla?}`. Migração sem flag (24/11/2026): cargo local sem `id` ganha UUID.
@@ -1526,7 +1527,7 @@ Funções em cadeia (a última vence): `renderJobs` (255 → **289**), `editJob`
 - **Riscos**: `key` local é posicional (`local:N`, muda ao criar/excluir cargo); renomear o cargo quebra o vínculo. O `id` estável de 24/11 não é usado aqui.
 - Não há salário na pessoa: o salário do colaborador é sempre o do **cargo**.
 
-### 3.8 DES - Ficha de Cargos — `job-profiles.js`
+### 3.8 DES - Ficha de Cargos — `servidor/telas-site/src/telas/fichas/` (React no site desde 09/12/2026; antes `job-profiles.js`)
 Três sub-telas: **Quadro por área**, **Ficha do cargo**, **Matriz de Exigências / Ranking**.
 - **Quadro por área**: select Área (raízes da árvore `location:<id>` + áreas próprias `profile:<uuid>`); "+ Nova área" ("Nome da área", ≤100, sem duplicidade), "+ Vincular cargo" (Cargo*, CBO do cadastro (leitura), "Principal função do cargo" ≤240, "Autonomia — decisões e autorizações"), "+ Adicionar exigência" (Grupo; "Exigência ou entrega"*). Grupos: Formação, Experiência, Certificações, Hard Skills, Soft Skills, Entregas individuais, Entregas em grupo, Entregas coletivas. Checkbox exigência×cargo grava na hora.
 - **Ficha do cargo** (diálogo): Código interno do cargo; Departamento / classificação; Líder direto; Líder indireto; Nível de autonomia; Valores comportamentais; Regime de trabalho; Jornada / horário de referência; **Tipo de contratação** (Não definido, `CLT - MÊS`, `CLT - HORA`); Documentos exigidos — Contrato de trabalho e Regimento interno (Não definido/Exigido/Não exigido); listas "uma por linha" (Atividades primárias/secundárias/pontuais/eventuais, Respeito — regimento interno, Qualidade — objetivos/atendimento/produto/ambiente/outros, Premiações, Critérios de premiação, Benefícios, KPIs, Riscos ocupacionais / legais, Plano de carreira, Condições de trabalho); **Salário de referência (somente quando autorizado)** (texto com máscara de moeda, **sem ligação** com a vigência salarial); **Áreas, setores e locais do cargo** (`unitIds`); **Horários / Escalas compatíveis** (`jornadaIds`). Botões: Imprimir ficha, Duplicar como novo modelo, Desativar/Reativar ficha. Histórico `{at, before}` a cada edição.
@@ -1562,7 +1563,7 @@ Conta (copiada): `span(a,b)=(y-x+1440)%1440`; líquido = (saída−entrada) − 
 Formato `cicluz-jornadas-v1`: `{version:1, shifts[] (legado), scales[] (legado), jornadas:[{id, name, type, notes, active, padrao:{start,end,breakStart,breakEnd}, dias:{"<0..6>":{…}}, unitIds[], createdAt, updatedAt, history[]}], links:[{id, personId, kind:'jornada'|'shift'|'scale', modelId, from, breakStart, breakEnd, snapshot, createdAt}], exceptions[] (legado), sets:[{id, personId, from, alt2, alt3, sunday, holiday, createdAt, by}], holidays:[{id, date, name, createdAt, cancelledAt?}], days:{<personId>:{<AAAA-MM-DD>:{work, slot, note, at, by}}}, dayLog[]}`.
 **Servidor: NÃO** (só no aparelho). Exceção parcial: `agenda/rotina.js` l. 372–412 envia o *resultado* do dia (trabalha/folga, início/fim) de colaboradores ligados a contas, janela −31/+62 dias (flag `cicluz-agenda-escala-enviada-v1`).
 
-### 3.10 DES - Exames Ocupacionais — `exams.js`, `exam-aso.js`, `exam-report.js`
+### 3.10 DES - Exames Ocupacionais — `servidor/telas-site/src/telas/exames/` (React no site desde 09/12/2026; antes `exams.js` e `exam-report.js`), `exam-aso.js`
 Exames ficam em **`cicluz-pessoas-v1.exams[]`** (sem chave própria). Título da página muda para "Exame Admissional". Nota: "…Nenhuma mensagem é enviada automaticamente."
 
 **Formulário "Novo encaminhamento"**:
@@ -1599,7 +1600,7 @@ Exames ficam em **`cicluz-pessoas-v1.exams[]`** (sem chave própria). Título da
 Regras ADMISSIONAL: pessoa CANDIDATO não demo, Simples OK, sem outro admissional APTO.
 **Registrar Resultado**: Status do agendamento + Resultado (Aguardando resultado, APTO, NÃO APTO); APTO/NÃO APTO só com Realizado. **Receber ASO**: "Como o ASO chegou *" (Recebimento físico / WhatsApp da empresa), "Foto ou arquivo do ASO *", "Data de emissão do ASO *", "Data de recebimento *" (≥ emissão), "Médico emissor"/"CRM do médico" (obrigatórios se físico), "Resultado de aptidão que consta no ASO *" (APTO/NÃO APTO), "Próximo exame periódico previsto (conforme o PCMSO)", checkbox "Conferi o ASO…" (marcado conclui). **Conferir ASO**: checkbox obrigatória. → **Dois caminhos para o mesmo resultado** (Registrar Resultado sem ASO × ASO); não confirmado se intencional.
 **Situação** derivada (`exam-aso.js` `statusOf`): Cancelado · Concluído — inapto · Concluído — apto · ASO recebido — aguardando conferência · Realizado — aguardando ASO · Pendente de agendamento · Reagendamento necessário · Aguardando realização · Encaminhamento preparado · Agendado.
-**Periodicidade**: não há cálculo por cargo/risco/idade; o "próximo periódico" é **digitado** no ASO. Alertas: Exames pendentes; Agendamentos próximos (até `nextDays`, padrão 3); Exames não realizados; ASOs aguardando recebimento; ASOs aguardando conferência; Exames periódicos a programar (`periodicLeadDays`, padrão 30, de `cicluz-gp-config-v1`).
+**Periodicidade** (DP 06, 06/12/2026): o vencimento vem do servidor (`venceEm`) — data do ASO ou data do exame APTO + periodicidade do cargo (seção Exames por cargo); risco e idade não entram. Antes era só o "próximo periódico" **digitado** no ASO. Alertas: Exames pendentes; Agendamentos próximos (até `nextDays`, padrão 3); Exames não realizados; ASOs aguardando recebimento; ASOs aguardando conferência; Exames periódicos a programar (antecedência `aviso_periodico_dias` dos Parâmetros do DP, padrão 30; o antigo `periodicLeadDays` da Configuração GP saiu).
 **Relatório** (`exam-report.js`): Exames pendentes, Agendamentos próximos, Exames realizados (Data, Colaborador, Tipo, Prestador, Status).
 
 Objeto exame: `{id, personId, personName, company:{name, cnpj, authorizer, authorizerPhone}, snapshot:{birthDate, cpf, rg, sector, jobName, admissionDate}, change:{sector, jobName, cbo}, whatsapp, type, complementary, complementaryList[], unit, date, time, scheduleStatus, referrer:{name,date}, result, createdAt, updatedAt, preparedAt?, aso?:{origin, file:{id,name,type,size}, issuedAt, receivedAt, doctor, crm, aptidao, nextPeriodicAt, recordedAt, recordedBy, checkedAt, checkedBy}}`. **Atenção LGPD**: CPF, RG e nascimento copiados no exame. Arquivo do ASO no IndexedDB `cicluz-documentos/arquivos`. `companies[]` = `{name, cnpj, authorizers[]}` (por nome). **Servidor: não.**
@@ -1607,6 +1608,8 @@ Objeto exame: `{id, personId, personName, company:{name, cnpj, authorizer, autho
 **DES - Prestadores de Serviços** (`prestadores.js`, sem cartão): Nome do prestador* (≤80; sem duplicidade nome+tipo), Tipo de serviço* (Medicina do Trabalho, Segurança do Trabalho, Contabilidade, Outro), Situação, Telefone, Celular (`CicluzPhoneBR`), Site, Horário de atendimento, Observações e condições (≤300), **Endereços de atendimento*** (Unidade, Endereço completo, Cidade — UF, Situação; ≥1). Nada é apagado (desativa). Chave **`cicluz-prestadores-v1`** `{version, seeded, providers:[{id, name, service, phone, mobile, site, hours, notes, active, history, addresses:[{id, label, street, city, legacyKey, active}]}]}`; seed de 1 clínica. **Servidor: SIM.**
 
 ### 3.11 Uniformes — `uniforms*.js`, `uniform-types.js`, `uniform-purchases.js` (chave `cicluz-uniformes-v1`)
+- **Atualização 07/12/2026 (DP bloco 07a):** tudo abaixo que diz "aparelho" foi ao servidor (`/api/dp/uniformes`, migration 0041; ver PROJECT_BRAIN/04). Saíram o Excluir, as revisões no registro, o painel legado de referência e `uniforms-stock.js`.
+- **Atualização 07/12/2026 (DP bloco 07b):** "Referência do cargo" e "Selecionar itens previstos" saíram; no lugar, o boneco do cargo (`dp/uniformes-boneco.js`). Entrega acima do máximo do cargo só com motivo de administrador (migration 0042); o comprovante da entrega virou o termo de responsabilidade, com a data da assinatura. Ver PROJECT_BRAIN/04.
 - **Catálogo base**: 56 peças `uni-01..uni-56` ("never renumber"), nome `"<GRUPO> - <PEÇA> <TAMANHO>"`; tamanhos PP, P, M, G, GG, UC, calçados 35–42. Tipos de movimentação: **VENDIDO** (−1, com preço), **ENTREGUE** (−1), **DEVOLVIDO** (+1), **DESCARTADO** (−1).
 - **Saldo** = inicial + compras + devolvidos − vendidos − entregues − descartados (cancelados não contam); nunca negativo; devolução limitada ao retirado.
 - **DES - Uniformes Entrega (-) Recebimento (+)** — "Novo lançamento de uniforme": **Data*** (DD/MM/AA), **Colaborador*** (`selectable()`: ATIVO/INATIVO), Cargo (leitura; cargo achado **pelo nome**), Situação do colaborador (leitura), Referência do cargo (previsto × com o colaborador; "Selecionar itens previstos"), **Uniformes* — buscar e selecionar** (só a referência do cargo, salvo "Mostrar todos os uniformes"), Itens (quantidade inteira ≥1, máx. = saldo; se VENDIDO "Valor unitário" em centavos + subtotal/total), **Tipo*** (4 tipos), Movimentação de origem (só DEVOLVIDO). Editar ⇒ status CORRIGIDO + revisão; Cancelar mantém (CANCELADO); Excluir remove. Comprovante gerado na hora (Imprimir / WhatsApp).
@@ -1639,9 +1642,9 @@ Tipos fixos: **DECLARAÇÃO** (dados médicos), **FALTA INJUSTIFICADA** (dias), 
 
 Bloqueios: duplicidade disciplinar (mesmo colaborador + data + subcategoria) — "não se aplica duas penalidades ao mesmo fato"; status tardios exigem ter passado por "Aguardando análise do DP"/"…jurídica" quando exigido.
 **Leitor de atestado** (`occurrence-reader.js`, Tesseract/pdf.js locais): extrai CID, CRM, médico, clínica, data, dias; diálogo "Conferir dados lidos do documento" (data vem desmarcada).
-Chave **`cicluz-ocorrencias-v1`** = `{version:1, records:[{id, date, days, collaboratorId, collaboratorName, collaboratorActive, type, matrixCatId, matrixSubId, matrixLabel, subcategoryName, documentName, classification{…}, note, audio, decisions[], categoryId, categoryName, ruleAlerts[], status, reason, communicated, attachmentCount, hasMedical, createdAt, updatedAt, revisions[]}]}`.
-**DES - Tipos de Ocorrência**: Tipo de ocorrência*, Nome da categoria* (ou nova), Subcategoria* (ou nova), Tipo de documento* (categorias de Documentos ou "Sem documento associado"), Situação; "Configurações adicionais": Nível de gravidade (Leve, Moderado, Grave), Período de consulta do histórico (dias), Quantidade de reincidências para alerta, Exige revisão pelo DP, Exige revisão jurídica, Orientação recomendada (≤300); só SUSPENSÃO: Advertência anterior a conferir + Período de referência. "Dias de suspensão permitidos". **Regras Disciplinares**: Categoria*, Quantidade de advertências* (1–10) → avaliar suspensão, Quantidade de suspensões* (1–10) → avaliar justa causa. Chave **`cicluz-ocorrencias-catalogo-v1`** (`categories`, `rules`, `suspensionDays`, `disc`, flags `linked`/`seeded`). Matriz: **`cicluz-ocorrencias-matriz-v1`** (4 categorias seed: Cumprimento de Horários e Disciplina; Apresentação e Higiene Pessoal; Cumprimento de Atividades e Rotinas; Respeito, Comunicação e Relacionamento). Três mecanismos de alerta sobrepostos — todos **só alertam**.
-**Efeitos**: nenhum em ponto, folha, desconto ou desligamento. **Servidor**: `cicluz-ocorrencias-matriz-v1` **sim**; `cicluz-ocorrencias-v1` e `cicluz-ocorrencias-catalogo-v1` **não**.
+Até o bloco 08a (08/12/2026) a chave **`cicluz-ocorrencias-v1`** era `{version:1, records:[{id, date, days, collaboratorId, collaboratorName, collaboratorActive, type, matrixCatId, matrixSubId, matrixLabel, subcategoryName, documentName, classification{…}, note, audio, decisions[], categoryId, categoryName, ruleAlerts[], status, reason, communicated, attachmentCount, hasMedical, createdAt, updatedAt, revisions[]}]}`.
+**DES - Tipos de Ocorrência** (bloco 08c, 08/12/2026): Tipo de ocorrência*, Grupo* (A–E), Nome da categoria* (ou nova), Subcategoria* (ou nova), Tipo de documento* (categorias de Documentos ou "Sem documento associado"), Situação; "Configurações adicionais": Nível (Leve, Médio, Grave; no grupo E, Registro ou Positiva), Exige revisão pelo DP, Exige revisão jurídica, Orientação recomendada (≤1000). Painel recolhível **Escada por reincidência**: por nível, a sequência de medidas (padrão da especificação 2.8), com o período vindo dos Parâmetros do DP. Tabelas `ocorrencia_catalogo` e `ocorrencia_escala` (0053); o que estava em `cicluz-ocorrencias-catalogo-v1` foi ao servidor uma vez (cópia de segurança `cicluz-ocorrencias-catalogo-v1-copia-de-seguranca`). Matriz: **`cicluz-ocorrencias-matriz-v1`** (4 categorias seed: Cumprimento de Horários e Disciplina; Apresentação e Higiene Pessoal; Cumprimento de Atividades e Rotinas; Respeito, Comunicação e Relacionamento). Um só mecanismo: a escada **só sugere** e os avisos (abono, INSS, exame de retorno, imediatidade) **só avisam**.
+**Efeitos**: nenhum em ponto, folha, desconto ou desligamento. **Servidor**: `cicluz-ocorrencias-matriz-v1` **sim**; catálogo e escada **sim** (tabelas `ocorrencia_catalogo` e `ocorrencia_escala`, bloco 08c); as ocorrências estão nas tabelas `ocorrencias` e `ocorrencia_situacoes` (bloco 08a, 08/12/2026; ver `04_DADOS_E_CODIGO.md`).
 
 ### 3.13 Avaliações — `avaliacoes.js` (menu AGENDA)
 Individual / Serviço (Setor*, Colaborador*, "Sortear colaborador"), Equipe › Produto (Setor*, Produto*), Equipe › Ambiente (Setor ou ambiente*), Geral (Empresa*, Setor, Indicador avaliado*, Período início*/fim* DD/MM/AAAA, Valor de referência*, Valor realizado* em centavos → diferença %), Vínculos do setor, Avaliações salvas. Cada item: Conforme / Não conforme / N/A; não conforme abre "O que houve?" e "Observação objetiva" (≤200). Aproveitamento = conformes ÷ (conformes + não conformes). Nenhuma premiação calculada. Colaboradores do setor: `orgUnitIds` **ou** cargo ligado ao setor na Ficha (por nome). Chave **`cicluz-avaliacoes-v1`**; servidor: não.
@@ -1746,7 +1749,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `cicluz-uniformes-tipos-v1` | tipos de uniforme | **sim** (l. 50) |
 | `cicluz-uniformes-v1` | movimentos, compras, estoque, referência por cargo | **não** (fora da lista) |
 | `cicluz-ocorrencias-matriz-v1` | categorias/subcategorias | **sim** (l. 49) |
-| `cicluz-ocorrencias-v1` / `cicluz-ocorrencias-catalogo-v1` | ocorrências / tipos | **não** (fora da lista) |
+| `cicluz-ocorrencias-catalogo-v1` | tipos | **não** — foi para as tabelas `ocorrencia_catalogo`/`ocorrencia_escala` (bloco 08c); a chave some depois da transferência |
 | `cicluz-avaliacoes-v1` | avaliações | **não** |
 | `cicluz-documentos-v1` + IndexedDB `cicluz-documentos` | documentos e arquivos | **não** |
 | `cicluz-contratos-v1` | contratos e experiência | **não** (fora da lista) |
@@ -1764,7 +1767,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 1. **Entrevista**: `interviews.js` não carregado; menu "Entrevistas" é placeholder. O fluxo real começa no Cadastro Simples.
 2. **Período de Teste** está entre o APTO e o Cadastro Completo (não está no pedido original de fluxo, mas é o que o código faz).
 3. **`admissionDate` e `rg` nunca são gravados** na pessoa, mas são lidos (lista "Admissão" sempre "—"; Contrato não calcula experiência). Não existe campo "Data de admissão" em lugar nenhum do fluxo de admissão.
-4. **Cadastro Completo grava em dois lugares** (`cicluz-cadastro-completo-v1` global + `people[i].complete`), ambos por posição de campo.
+4. ~~**Cadastro Completo grava em dois lugares** (`cicluz-cadastro-completo-v1` global + `people[i].complete`), ambos por posição de campo.~~ **Corrigido em 04/12/2026 (DP 04b):** um lugar só, o servidor, por rótulo de campo.
 5. **Dois caminhos para o resultado do exame** (Registrar Resultado sem ASO × Receber/Conferir ASO).
 6. **Duas convenções de data** (DD/MM/AA × DD/MM/AAAA); nascimento com AA<50 vira 20xx no Completo.
 7. **Vínculos por nome que restam**: cargo↔salário (posição+nome), cargo na Ficha/uniformes (nome+CBO), horas extras (nome do cargo), referência de pagamento (nome do setor), empresa do exame (nome, lista fixa no código), folha Conplus (guarda nome), importações de ponto/folha com fallback por nome (risco com homônimos).

@@ -4,12 +4,15 @@ import { Conplus } from "./paginas/conplus/Conplus";
 import { Fichas } from "./paginas/Fichas";
 import { Inicio } from "./paginas/Inicio";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
-import { ParametrosDp } from "./paginas/dp/ParametrosDp";
-import { QuadroLotacao } from "./paginas/dp/QuadroLotacao";
 import { Produtos } from "./paginas/Produtos";
 import { ProducaoProduto } from "./paginas/ProducaoProduto";
 import { EstoquesHorario } from "./paginas/EstoquesHorario";
+import { EstoqueHorarioDia } from "./paginas/EstoqueHorarioDia";
 import { TiposProcesso } from "./paginas/TiposProcesso";
+import { ParametrosCusto } from "./paginas/ParametrosCusto";
+import { LocaisProducao } from "./paginas/LocaisProducao";
+import { TiposPatrimonio } from "./paginas/TiposPatrimonio";
+import { Patrimonios } from "./paginas/Patrimonios";
 import { ProvedorSessao } from "./sessao/sessao";
 
 // Tabela de rotas: "" é /novo/. Cada tela nova entra aqui com o seu endereço.
@@ -20,9 +23,12 @@ const ROTAS: Record<string, ComponentType> = {
   produtos: Produtos,
   "producao-produto": ProducaoProduto,
   "estoques-horario": EstoquesHorario,
-  "parametros-dp": ParametrosDp,
+  "estoque-horario-dia": EstoqueHorarioDia,
+  "parametros-custo": ParametrosCusto,
+  "locais-producao": LocaisProducao,
+  "tipos-patrimonio": TiposPatrimonio,
+  patrimonios: Patrimonios,
   conplus: Conplus,
-  "quadro-lotacao": QuadroLotacao,
 };
 
 export function App() {

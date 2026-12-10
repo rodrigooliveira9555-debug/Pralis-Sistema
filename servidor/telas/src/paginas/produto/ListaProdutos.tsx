@@ -1,4 +1,4 @@
-import { ProdutoRegras, ehFabricado, type ProdutoResposta } from "@cicluz/shared";
+import { ProdutoRegras, ehFabricado, type ItemDasFichas, type ProdutoResposta } from "@cicluz/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chamarApi, ErroApi } from "../../api/cliente";
 import { Tela } from "../../moldura/Tela";
@@ -26,6 +26,8 @@ import {
 // Ativos do resumo do servidor; o botão "Inativos" busca os inativos no servidor, em lotes. Busca por nome, código interno, código de
 // barras ou marca. Lista contínua (30 por vez, mais ao chegar no fim; Rodrigo 27/11/2026). Tocar em "Editar" abre o cadastro
 // (/novo/produtos/<id>). Produto nunca é apagado: inativa (com a frase de confirmação; o fabricado se inativa na Ficha).
+// P-76 (um cadastro só, call de 04/12/2026): os fabricados são um filtro desta lista (?mostrar=fabricados), com o "!" de quem ainda não
+// tem a Etapa 1; "Editar" no fabricado abre a Ficha do Produto. A lista própria das fichas saiu.
 
 type Carga =
   { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; dados: DadosDaLista };
@@ -37,6 +39,28 @@ const COLUNAS = [
   ["compra", "Compra"],
 ] as const;
 type Coluna = (typeof COLUNAS)[number][0];
+type Mostrar = "todos" | "fabricados" | "sem-etapa1";
+const MOSTRAR: { valor: Mostrar; rotulo: string }[] = [
+  { valor: "todos", rotulo: "Todos" },
+  { valor: "fabricados", rotulo: "Fabricados" },
+  { valor: "sem-etapa1", rotulo: "Fabricados sem a Etapa 1" },
+];
+const mostrarDaUrl = (): Mostrar => {
+  const v = new URLSearchParams(window.location.search).get("mostrar");
+  return v === "fabricados" || v === "sem-etapa1" ? v : "todos";
+};
+/** Fabricado sem a Etapa 1 da Ficha (sem a lista das fichas, por estar sem conexão, ninguém fica marcado). */
+const semEtapa1 = (p: ProdutoResposta, fichas: Map<string, ItemDasFichas> | null) =>
+  Boolean(fichas && ehFabricado(p) && !fichas.get(p.id)?.temEtapa1);
+function passaMostrar(p: ProdutoResposta, mostrar: Mostrar, fichas: Map<string, ItemDasFichas> | null) {
+  if (mostrar === "fabricados") return ehFabricado(p);
+  if (mostrar === "sem-etapa1") return semEtapa1(p, fichas);
+  return true;
+}
+function situacaoDaFicha(f: ItemDasFichas | undefined) {
+  if (!f?.temEtapa1) return "Falta a Etapa 1";
+  return f.situacaoFicha === "completa" ? "Ficha completa" : "Ficha pendente (falta o processo produtivo)";
+}
 const CHAVE_COLUNAS = "cicluz-produtos-colunas-v2";
 const colunasSalvas = (): Coluna[] => {
   try {
@@ -62,6 +86,8 @@ export function ListaProdutos() {
   const perfil = useSessao();
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [busca, setBusca] = useState("");
+  const [mostrar, setMostrar] = useState<Mostrar>(mostrarDaUrl);
+  const [fichas, setFichas] = useState<Map<string, ItemDasFichas> | null>(null);
   const [verInativos, setVerInativos] = useState(false);
   const [limite, setLimite] = useState(LOTE);
   const [paginaInativos, setPaginaInativos] = useState<{
@@ -81,6 +107,10 @@ export function ListaProdutos() {
   const aqui = encodeURIComponent(window.location.pathname + window.location.search);
 
   const recarregar = useCallback(async () => {
+    // A situação da Ficha de cada fabricado (Etapa 1 feita? completa?). Sem conexão, segue sem ela.
+    void chamarApi<ItemDasFichas[]>("/fichas")
+      .then((lista) => setFichas(new Map(lista.map((f) => [f.id, f]))))
+      .catch(() => setFichas(null));
     try {
       setCarga({ situacao: "pronta", dados: await carregar() });
     } catch (e) {
@@ -116,8 +146,9 @@ export function ListaProdutos() {
   // Sem conexão: a lista é a guardada no aparelho; o que grava (e os inativos, que só o servidor tem) fica desligado.
   const semConexao = dados?.guardadoEm ?? null;
   const ativos = useMemo(
-    () => (dados ? ordenarRecentes(dados.ativos.filter((p) => casaBusca(p, busca))) : []),
-    [dados, busca],
+    () =>
+      dados ? ordenarRecentes(dados.ativos.filter((p) => casaBusca(p, busca) && passaMostrar(p, mostrar, fichas))) : [],
+    [dados, busca, mostrar, fichas],
   );
   const visiveis: ProdutoResposta[] = verInativos ? (paginaInativos?.itens ?? []) : ativos.slice(0, limite);
   const temMais = verInativos
@@ -264,6 +295,24 @@ export function ListaProdutos() {
             }}
           />
         </div>
+        <label className="campo">
+          <span className="rotulo">Mostrar</span>
+          <select
+            value={mostrar}
+            disabled={verInativos}
+            onChange={(e) => {
+              setMostrar(e.target.value as Mostrar);
+              setLimite(LOTE);
+            }}
+          >
+            {MOSTRAR.map((m) => (
+              <option key={m.valor} value={m.valor}>
+                {m.rotulo}
+                {dados ? ` (${dados.ativos.filter((p) => passaMostrar(p, m.valor, fichas)).length})` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="botoes">
           <button
             type="button"
@@ -387,16 +436,20 @@ export function ListaProdutos() {
             <p className="texto-suave">
               {busca
                 ? "Nenhum produto com essa busca."
-                : verInativos
-                  ? "Nenhum produto inativo."
-                  : "Nenhum produto cadastrado."}
+                : !verInativos && mostrar !== "todos"
+                  ? "Nenhum produto com esse filtro."
+                  : verInativos
+                    ? "Nenhum produto inativo."
+                    : "Nenhum produto cadastrado."}
             </p>
           ) : (
             <ul className="produtos" aria-label="Produtos">
               {visiveis.map((p) => {
                 const d = dados!;
                 const est = d.estado.get(p.id);
-                const regra = foraDaRegra(p);
+                const fabricado = ehFabricado(p);
+                const faltaEtapa1 = semEtapa1(p, fichas);
+                const regra = faltaEtapa1 ? ["faça a Etapa 1 da Ficha do Produto", ...foraDaRegra(p)] : foraDaRegra(p);
                 const falta = vinculoFalta(p);
                 const compra = situacaoCompra(p, d.comFornecedor.has(p.id));
                 const preco = Number(p.precoVenda) || 0;
@@ -456,6 +509,7 @@ export function ListaProdutos() {
                           p.codigoInterno || "Sem código",
                           p.marca || "Sem marca",
                           nomeGrupo(d.grupos, p.grupoId, p.subgrupoId),
+                          ...(fabricado && fichas ? [situacaoDaFicha(fichas.get(p.id))] : []),
                         ].join(" · ")}
                         {falta ? (
                           <>
@@ -510,12 +564,30 @@ export function ListaProdutos() {
                       <span className="etiqueta">{p.status === "ativo" ? "Ativo" : "Inativo"}</span>
                       <a
                         className="botao"
-                        href={`/novo/produtos/${encodeURIComponent(p.id)}?volta=${aqui}`}
-                        aria-label={`Editar ${p.nome}`}
+                        href={
+                          fabricado
+                            ? `/novo/fichas/${encodeURIComponent(p.id)}?volta=${aqui}`
+                            : `/novo/produtos/${encodeURIComponent(p.id)}?volta=${aqui}`
+                        }
+                        aria-label={
+                          fabricado
+                            ? faltaEtapa1
+                              ? `Fazer a Etapa 1 de ${p.nome}`
+                              : `Editar a Ficha de ${p.nome}`
+                            : `Editar ${p.nome}`
+                        }
                       >
-                        Editar
+                        {fabricado ? (faltaEtapa1 ? "Fazer a Etapa 1" : "Editar") : "Editar"}
                       </a>
-                      {p.status === "ativo" ? (
+                      {fabricado && !faltaEtapa1 && fichas ? (
+                        <a
+                          className="botao"
+                          href={`/novo/produtos/${encodeURIComponent(p.id)}?ficha=1&etapa=${p.papelProducao === "base" ? 4 : 2}&volta=${aqui}`}
+                        >
+                          {p.papelProducao === "base" ? "Etapa 4" : "Etapas 2 a 4"}
+                        </a>
+                      ) : null}
+                      {p.status === "ativo" && !fabricado ? (
                         <button
                           type="button"
                           className="botao botao-perigo"

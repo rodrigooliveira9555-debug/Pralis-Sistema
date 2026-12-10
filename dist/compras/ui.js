@@ -1923,10 +1923,23 @@
    * window.open é sombreado pela function open() do script antigo (abre o modal com o endereço como título), então não serve.
    */
   function abrirFora(url) { const a = el('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; document.body.append(a); a.click(); a.remove(); }
+  /**
+   * Abre uma tela nova (React, /novo/...) a partir de um cartão do site. O "Voltar" de lá (?volta=) leva à página de cartões do grupo
+   * (#/menu/grupo): quando o cartão é tocado, o endereço do site já é o da própria tela (#/menu/grupo/tela), e voltar para ele abria a
+   * tela nova de novo, num vai e volta sem fim (achado em 08/12/2026). Fonte única para Compras e Produção.
+   */
+  function abrirTelaNova(caminho) {
+    const partes = location.hash.split('/');
+    const hash = partes.length > 3 ? partes.slice(0, 3).join('/') : location.hash;
+    const site = location.pathname + location.search + hash;
+    // O "voltar" do navegador também cai na página de cartões (replaceState não dispara a troca de tela do site).
+    if (hash !== location.hash) history.replaceState(history.state, '', site);
+    location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
+  }
   window.CicluzComprasUI = {
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

@@ -1,62 +1,32 @@
-/* DES - Tipos de Ocorrência — cadastro único: tipo de ocorrência + categoria + subcategoria + tipo de documento + status,
-   com as configurações disciplinares (gravidade, consulta do histórico, reincidências, revisão do DP e jurídica) dentro do próprio
-   cadastro, numa seção recolhível. O cadastro alimenta o Lançamento de Ocorrências (tipo → categorias → subcategorias → documento).
-   Os tipos continuam fixos em occurrences.js porque definem os campos do formulário. Categorias e subcategorias são listas do DP
-   (CicluzMatrix guarda só os nomes). O documento é escolhido entre os modelos que já existem em Documentações: nada é duplicado.
-   Nada aqui inventa prazo, categoria ou penalidade e nada é aplicado automaticamente: as regras só geram alerta para conferência.
-   `cicluz-ocorrencias-catalogo-v1`: cada linha é um cadastro (id, type, name = categoria, subcategory, catId/subId, docCatId, config, active). */
+/* DES - Tipos de Ocorrência — cadastro único: tipo de ocorrência + grupo (A–E) + categoria + subcategoria + nível + tipo de documento +
+   status, com a revisão do DP e a jurídica e a orientação dentro do próprio cadastro. O cadastro alimenta o Lançamento de Ocorrências
+   (tipo → categorias → subcategorias → documento). Os tipos continuam fixos em occurrences.js porque definem os campos do formulário.
+   Categorias e subcategorias são listas do DP (CicluzMatrix guarda só os nomes). O documento é escolhido entre os modelos que já existem
+   em Documentações: nada é duplicado. Nada aqui aplica penalidade: a escada por reincidência (painel recolhível) só sugere.
+   Desde o bloco 08c (08/12/2026) o cadastro e a escada moram no servidor (dist/dp/ocorrencias-catalogo-api.js); o que estava no aparelho
+   (cicluz-ocorrencias-catalogo-v1) vai ao servidor uma vez, pelo administrador. As regras por categoria (quantas advertências → suspensão)
+   e os "dias de suspensão permitidos" deram lugar à escada da especificação (Leve, Médio, Grave). */
 (()=>{
 'use strict';
 const U=window.CicluzUniformUI,DB=window.CicluzDateBR;if(!U||!DB)return;
-const {el,button,iconButton,ICON,fold,newId,dialog,confirmDialog}=U;
-const KEY='cicluz-ocorrencias-catalogo-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Tipos de Ocorrência',GROUP='Cadastros Geral Colaboradores';
-const SEVERITY=['Leve','Moderado','Grave'];
+const {el,button,ICON,dialog,confirmDialog}=U;
+const ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Tipos de Ocorrência',GROUP='Cadastros Geral Colaboradores';
 const types=()=>window.CicluzOccurrences?.types||[];
-const MX=()=>window.CicluzMatrix;
+const MX=()=>window.CicluzMatrix,API=()=>window.CicluzOcorrenciasCatalogoApi,K=()=>window.CicluzOcorrenciasCatalogo,RG=()=>window.CicluzOcorrenciasRegras;
 
-let data={version:1,categories:[],rules:[],suspensionDays:[],disc:[]},loadError=false;
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!Array.isArray(s.categories)||!Array.isArray(s.rules))throw Error('format');s.suspensionDays=Array.isArray(s.suspensionDays)?s.suspensionDays:[];s.disc=Array.isArray(s.disc)?s.disc:[];data=s}loadError=false}catch{loadError=true}link();seed()}
-function transact(change){const before=structuredClone(data);try{if(loadError)throw Error('read');change(data);localStorage.setItem(KEY,JSON.stringify(data));return true}catch{data=before;return false}}
-const now=()=>new Date().toISOString();
-/* Cadastros antigos (só com nome e subcategoria em texto) ganham o vínculo com as listas de categoria e subcategoria, uma vez (campos novos, nada é apagado). */
-function link(){if(loadError||data.linked||!MX())return;const M=MX();let changed=false;
- for(const c of data.categories){if(c.catId&&(c.subId||!c.subcategory))continue;const cid=M.addCategory(c.name);if(!cid)continue;c.catId=cid;if(c.subcategory){const sid=M.addSub(cid,c.subcategory);if(sid)c.subId=sid}changed=true}
- data.linked=true;try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}void changed}
-/* Carga inicial (uma vez, flag `seeded`): as categorias e subcategorias iniciais para Advertência, Suspensão e Justa causa, mais as duas faltas.
-   Documento 'sem documento associado' e configurações vazias: nada é inventado, o DP ajusta cada cadastro. */
-function seed(){if(loadError||data.seeded||!MX())return;const M=MX();M.load?.();const cats=M.activeCats();if(!cats.length)return;
- const have=new Set(data.categories.map(c=>c.type+'|'+c.catId+'|'+c.subId)),at=new Date().toISOString();
- const add=(type,c,sub)=>{const k=type+'|'+c.id+'|'+sub.id;if(have.has(k))return;have.add(k);data.categories.push({id:newId(),type,name:c.name,subcategory:sub.name,catId:c.id,subId:sub.id,docCatId:'none',active:true,config:{severity:'',lookbackDays:null,alertRecurrences:null,needsDP:false,needsLegal:false,guidance:''},model:null,createdAt:at,history:[],initial:true})};
- for(const type of ['ADVERTÊNCIA','SUSPENSÃO','JUSTA CAUSA'])for(const c of cats)for(const sub of c.subs.filter(x=>x.active))add(type,c,sub);
- const c1=cats.find(c=>fold(c.name)===fold('Cumprimento de Horários e Disciplina'));if(c1)for(const [type,name] of [['FALTA INJUSTIFICADA','Falta injustificada'],['FALTA JUSTIFICADA','Falta justificada']]){const sub=c1.subs.find(x=>fold(x.name)===fold(name));if(sub)add(type,c1,sub)}
- data.seeded=true;try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}}
-load();
-const catById=id=>data.categories.find(c=>c.id===id);
-const catsOf=(type,all)=>data.categories.filter(c=>c.type===type&&(all||c.active)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||(a.subcategory||'').localeCompare(b.subcategory||'','pt-BR'));
+/* Cópia em memória do servidor: as telas leem na hora; quem abre a tela (ou o lançamento) dispara a leitura. */
+const linhas=()=>API()?.estado()?.linhas||[];
+let aviso={ok:'',erro:''};
+function carregar(){const a=API();if(!a||!K()||!RG())return Promise.resolve({erro:'A tela não carregou por completo. Recarregue a página.'});return a.carregar()}
+const catById=id=>linhas().find(c=>c.id===id);
+const catsOf=(type,all)=>linhas().filter(c=>c.type===type&&(all||c.active)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||(a.subcategory||'').localeCompare(b.subcategory||'','pt-BR'));
 const catText=c=>c?c.name+(c.subcategory?' · '+c.subcategory:''):'—';
 const docs=()=>window.CicluzDocuments?.CATS||[];
-const docName=c=>{if(!c)return '';if(c.docCatId==='none')return 'Sem documento associado';if(c.docCatId)return docs().find(d=>d.id===c.docCatId)?.name||'Documento não encontrado';return c.model?'Modelo enviado: '+c.model.name:''};
-/* Documento associado: modelo em Documentações (quando a empresa já enviou o PDF) ou o modelo antigo enviado nesta tela. */
-function docInfo(c){const D=window.CicluzDocuments;if(!c)return null;if(c.docCatId&&c.docCatId!=='none'){const m=D?.MODELS?.[c.docCatId];return {name:docName(c),url:m?new URL('modelos/'+m.pdf,document.baseURI).href:null,note:m?'':'Sem modelo da empresa em Documentações: anexe o documento assinado.'}}
- if(c.model)return {name:'Modelo enviado: '+c.model.name,legacy:c.model,url:null,note:''};return null}
-
-/* Previous warnings for a suspension: one line per active rule of the category, with what was found. */
-function ruleCheck(records,personId,categoryId,dateIso){load();const out=[];if(!personId||!categoryId||!dateIso)return out;
- for(const r of data.rules.filter(x=>x.active&&x.suspensionCategoryId===categoryId)){const w=catById(r.warningCategoryId);
-  if(!Number.isInteger(r.periodDays)||r.periodDays<1){out.push({rule:r,warning:w,configured:false,found:[]});continue}
-  const from=new Date(Date.parse(dateIso+'T12:00:00')-r.periodDays*864e5).toISOString().slice(0,10);
-  const found=records.filter(x=>x.collaboratorId===personId&&x.type==='ADVERTÊNCIA'&&!/^Cancelad/.test(x.status)&&x.categoryId===r.warningCategoryId&&x.date>=from&&x.date<=dateIso).sort((a,b)=>b.date.localeCompare(a.date));
-  out.push({rule:r,warning:w,configured:true,from,found})}return out}
-/* Regras disciplinares configuráveis: contam advertências/suspensões do colaborador na mesma categoria/subcategoria dentro do período. Só geram ALERTA para análise humana; nada é aplicado. */
-const discMatch=(r,catId)=>r.active&&r.catId===catId;
-const discOf=c=>c?data.disc.find(r=>r.catId===c.catId&&r.active)||data.disc.find(r=>r.catId===c.catId)||null:null;
-function discCheck(records,personId,row,type,dateIso,excludeId){load();const out=[];if(!personId||!row||!row.catId||!dateIso)return out;
- for(const r of data.disc.filter(x=>discMatch(x,row.catId))){const from=r.lookbackDays?new Date(Date.parse(dateIso+'T12:00:00')-r.lookbackDays*864e5).toISOString().slice(0,10):'0000-01-01';
-  /* só o mesmo colaborador, a mesma categoria e o período configurado; categorias diferentes nunca se somam */
-  const mine=records.filter(x=>x.id!==excludeId&&x.collaboratorId===personId&&!/^Cancelad/.test(x.status||'')&&x.date>=from&&x.date<=dateIso&&x.classification?.catId===r.catId);
-  const adv=mine.filter(x=>x.type==='ADVERTÊNCIA').length+(type==='ADVERTÊNCIA'?1:0),susp=mine.filter(x=>x.type==='SUSPENSÃO').length+(type==='SUSPENSÃO'?1:0);
-  out.push({rule:r,from,adv,susp,suspAlert:!!r.warnCount&&adv>=r.warnCount,justaAlert:!!r.suspCount&&susp>=r.suspCount})}return out}
-const ruleOf=id=>data.rules.find(r=>r.active&&r.suspensionCategoryId===id)||null;
+const docName=c=>{if(!c)return '';if(c.docCatId==='none')return 'Sem documento associado';return docs().find(d=>d.id===c.docCatId)?.name||'Documento não encontrado'};
+/* Documento associado: modelo em Documentações (quando a empresa já enviou o PDF). */
+function docInfo(c){const D=window.CicluzDocuments;if(!c||!c.docCatId||c.docCatId==='none')return null;const m=D?.MODELS?.[c.docCatId];return {name:docName(c),url:m?new URL('modelos/'+m.pdf,document.baseURI).href:null,note:m?'':'Sem modelo da empresa em Documentações: anexe o documento assinado.'}}
+const grupoText=c=>c?.grupo?K().GRUPO_ROTULO[c.grupo]:'—';
+const nivelText=c=>c?.nivel?K().NIVEL_ROTULO[c.nivel]:'Não definido';
 
 /* ---------- Tela ---------- */
 const view=el('section','view');view.id='occurrence-catalog-view';view.style.setProperty('--menu-accent',ACCENT);
@@ -65,40 +35,32 @@ const head=el('div','head'),heading=el('div');heading.append(el('h2',null,TITLE)
 const body=el('div','content uniforms-content');panel.append(head,body);view.append(panel);document.querySelector('main').append(view);
 addShortcuts(view.id,()=>menuBack(2,GROUP)());
 /* Tela inicial enxuta (18/11/2026, Rodrigo): uma nota curta, como nas outras listas, e sem o filtro por tipo — as colunas da lista e a busca do rodapé fazem esse papel. */
-body.append(el('p','profiles-note','Cada linha liga um tipo de ocorrência a uma categoria, uma subcategoria e um documento. Nada é aplicado automaticamente.'));
-const warn=el('p','people-alert');warn.hidden=true;body.append(warn);
-const lbl=(name,node,cls)=>{const l=el('label',cls,name);node.setAttribute('aria-label',name.replace(/\s*\*$/,''));l.append(node);return l};
-const pill=a=>el('span','pill '+(a?'p-green':'p-red'),a?'Ativo':'Inativo');
-function table(heads){const t=el('table','uniforms-table'),hr=el('tr');for(const h of heads)hr.append(el('th',null,h));const th=el('thead');th.append(hr);const tb=el('tbody');t.append(th,tb);const w=el('div','uniforms-table-wrap');w.append(t);return {w,tb}}
+body.append(el('p','profiles-note','Cada linha liga um tipo de ocorrência a um grupo, uma categoria, uma subcategoria, um nível e um documento. Nada é aplicado automaticamente.'));
+const warn=el('p','people-alert');warn.setAttribute('role','alert');warn.hidden=true;const okNote=el('p','profiles-note');okNote.setAttribute('role','status');okNote.hidden=true;body.append(warn,okNote);
 
 /* Parte superior: tabela */
 const tableBox=el('div'),flash=el('p','profiles-note');flash.setAttribute('role','status');
-/* Cadastro de Regras Disciplinares (alerta para análise humana; não aplica suspensão nem justa causa) */
 body.append(flash,tableBox);
-const discBox=el('div'),discFlash=el('p','profiles-note');discFlash.setAttribute('role','status');
-/* Cadastro de Regras Disciplinares: painel recolhido por padrão, abaixo da tabela; abre e fecha na vertical */
+/* Escada por reincidência: painel recolhido por padrão, abaixo da tabela; abre e fecha na vertical (o painel das Regras Disciplinares de antes) */
+const escalaBox=el('div');
 const rulesPanel=el('section','rules-panel'),rulesToggle=el('button','tree-toggle rules-toggle'),rulesBody=el('div','rules-panel-body'),rulesInner=el('div','rules-panel-inner');
 rulesToggle.type='button';rulesToggle.id='rules-toggle';rulesBody.id='rules-body';rulesToggle.setAttribute('aria-controls','rules-body');rulesToggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-const rulesTitle=el('span','tree-name','Regras Disciplinares');rulesToggle.append(rulesTitle);
+rulesToggle.append(el('span','tree-name','Escada por reincidência'));
 function setRules(on){rulesToggle.setAttribute('aria-expanded',String(on));rulesPanel.classList.toggle('is-open',on);rulesInner.inert=!on}
 rulesToggle.onclick=()=>setRules(rulesToggle.getAttribute('aria-expanded')!=='true');setRules(false);
-rulesInner.append(el('p','profiles-note','Valores configuráveis pela empresa: servem para o sistema avisar o DP de que vale analisar uma medida mais séria. A suspensão ou a justa causa nunca são aplicadas automaticamente: a decisão é humana, conforme as normas aplicáveis.'),discFlash,discBox);rulesBody.append(rulesInner);rulesPanel.append(rulesToggle,rulesBody);body.append(rulesPanel);
+rulesInner.append(el('p','profiles-note','Por nível, a sequência de medidas que o lançamento sugere conforme as medidas anteriores da pessoa. A suspensão ou a justa causa nunca são aplicadas automaticamente: a decisão é humana, conforme as normas aplicáveis.'),escalaBox);rulesBody.append(rulesInner);rulesPanel.append(rulesToggle,rulesBody);body.append(rulesPanel);
+const pintarEscala=()=>window.CicluzOcorrenciasEscalaTela?.pintar(escalaBox,render);
 
 /* Parte inferior: formulário linha por linha (padrão da Nova Transferência, 27/11/2026, Washington): grupos com o título acima e quadro de linhas de 52 px
-   (nome à esquerda, valor à direita). As peças vêm de CicluzTransferencias.pecas, que carrega depois deste arquivo: as linhas só são montadas ao abrir (montar).
-   A janela é a de U.openEditor; o contêiner leva transferencia-tela para valer as regras da referência. Antes: quadro com título na borda, rótulos em cima,
-   cartão de situação e "Configurações adicionais" recolhida. */
+   (nome à esquerda, valor à direita). As peças vêm de CicluzTransferencias.pecas, que carrega depois deste arquivo: as linhas só são montadas ao abrir (montar). */
 const form=el('form','uniforms-form transferencia-tela transferencia-corpo');form.noValidate=true;form.hidden=true;
-const fType=el('select'),fCat=el('select'),fCatNew=el('input'),fSub=el('select'),fSubNew=el('input'),fDoc=el('select');
-fCatNew.maxLength=80;fSubNew.maxLength=80;
-let ativo=true,needsDP=false,needsLegal=false,guideOrig='';
-/* Configurações adicionais (matriz disciplinar dentro do cadastro) */
-const mSev=el('select'),mLook=el('input'),mRec=el('input'),mGuide=el('input'),mWarn=el('select'),mWarnDays=el('input');
-mSev.add(new Option('Não definido',''));for(const s of SEVERITY)mSev.add(new Option(s,s));for(const i of [mLook,mRec,mWarnDays]){i.type='number';i.min='1';i.step='1';i.inputMode='numeric';i.placeholder='Definido pela empresa'}mGuide.maxLength=300;mGuide.addEventListener('focusout',e=>e.stopPropagation()); /* texto livre: a regra global de nomes não mexe nas letras */
+const fType=el('select'),fGrupo=el('select'),fCat=el('select'),fCatNew=el('input'),fSub=el('select'),fSubNew=el('input'),fDoc=el('select'),mNivel=el('select'),mGuide=el('input');
+fCatNew.maxLength=80;fSubNew.maxLength=80;mGuide.maxLength=1000;mGuide.addEventListener('focusout',e=>e.stopPropagation()); /* texto livre: a regra global de nomes não mexe nas letras */
+let ativo=true,needsDP=false,needsLegal=false,guideOrig='',editing=null,salvando=false;
 const umaLinha=t=>String(t||'').replace(/\s*[\r\n]+\s*/g,' ').trim(); /* a orientação é um campo de uma linha: cadastro antigo com quebras aparece em uma linha e, se ninguém mexer no texto, grava como estava */
 const fe=el('p','uniforms-wide profiles-error');fe.setAttribute('role','alert');
-const act=el('div','uniforms-wide actions'),save=el('button','btn','Salvar');save.type='submit';let editing=null;act.append(button('Cancelar',()=>closeForm(),'btn ghost'),save); /* padrão: Cancelar · Salvar por extenso, à direita, fora do quadro */
-let lCat,lCatNew,lSub,lSubNew,lSit,lDP,lLegal,secConfig,secWarn,montado=false;
+const act=el('div','uniforms-wide actions'),save=el('button','btn','Salvar');save.type='submit';act.append(button('Cancelar',()=>closeForm(),'btn ghost'),save); /* padrão: Cancelar · Salvar por extenso, à direita, fora do quadro */
+let lCat,lCatNew,lSub,lSubNew,lSit,lDP,lLegal,montado=false;
 /* Linha que aparece e some ENTRA E SAI do quadro (a linha tem display:flex: o atributo hidden não a esconde). */
 const mostra=(no,depoisDe,sim)=>{if(sim){if(!no.isConnected)depoisDe.after(no)}else no.remove()};
 /* As chaves (situação e Sim/Não) nascem a cada abertura, com o valor do cadastro aberto, e trocam a anterior dentro da mesma linha. */
@@ -110,68 +72,63 @@ function pintarChaves(){const {chave}=window.CicluzTransferencias.pecas;
 function montar(){if(montado)return true;const P=window.CicluzTransferencias?.pecas;if(!P)return false;const {linha,linhaDe,quadro,secao}=P;
  lCat=linhaDe('Nome da categoria *',fCat);lCatNew=linhaDe('Nome da nova categoria *',fCatNew);lSub=linhaDe('Subcategoria *',fSub);lSubNew=linhaDe('Nome da nova subcategoria *',fSubNew);
  lSit=linha('Situação do cadastro');lDP=linha('Exige revisão pelo DP');lLegal=linha('Exige revisão jurídica');
- secConfig=secao('Configurações adicionais',quadro(linhaDe('Nível de gravidade',mSev),linhaDe('Período de consulta do histórico (dias)',mLook),linhaDe('Quantidade de reincidências para alerta',mRec),lDP,lLegal,linhaDe('Orientação recomendada',mGuide)),el('p','profiles-note','Classificação administrativa: leve, moderado e grave não autorizam penalidade automática e nada aqui define prazo jurídico.'));
- secWarn=secao('Conferência de advertências anteriores (suspensão)',quadro(linhaDe('Advertência anterior a conferir',mWarn),linhaDe('Período de referência (dias)',mWarnDays)),el('p','profiles-note','Ao lançar esta suspensão, a tela procura advertências do colaborador na categoria escolhida dentro do período e mostra um alerta para conferência do DP. Não impede o lançamento nem aplica a suspensão. O período deve vir da orientação da empresa/jurídico.'));
- form.append(secao('Dados do tipo de ocorrência',quadro(linhaDe('Tipo de ocorrência *',fType),lCat,lSub,linhaDe('Tipo de documento *',fDoc),lSit),el('p','profiles-note','Cadastro inativo continua guardado.')),secConfig,fe,act);
+ const secConfig=secao('Configurações adicionais',quadro(linhaDe('Nível',mNivel),lDP,lLegal,linhaDe('Orientação recomendada',mGuide)),el('p','profiles-note','Leve, Médio e Grave escolhem a escada por reincidência (só sugere a próxima medida). Registro e Positiva são do grupo E, sem punição. Nada aqui define prazo jurídico.'));
+ form.append(secao('Dados do tipo de ocorrência',quadro(linhaDe('Tipo de ocorrência *',fType),linhaDe('Grupo *',fGrupo),lCat,lSub,linhaDe('Tipo de documento *',fDoc),lSit),el('p','profiles-note','Cadastro inativo continua guardado. O grupo E (registros sem punição) aceita declaração, falta justificada, férias, afastamento, retorno de afastamento, licença, falta legal e reconhecimento; os seis últimos só existem nele.')),secConfig,fe,act);
  window.CicluzComprasUI&&CicluzComprasUI.iconarLinhas(form);montado=true;return true}
 body.append(form);
-const dayBox=el('details','uniforms-wide occurrence-more'),dayIn=el('input'),dm=el('p','profiles-note');dm.setAttribute('role','status');dayIn.placeholder='Ex.: 1, 2, 3 (em branco = sem restrição)';
-dayBox.append(el('summary',null,'Dias de suspensão permitidos'),lbl('Quantidades permitidas',dayIn,'uniforms-wide'),el('p','profiles-note','Opcional. Quando preenchido, o lançamento mostra atalhos com essas quantidades; o valor continua editável.'),button('Salvar dias permitidos',saveDays,'btn'),dm);body.append(dayBox);
 
 /* listas dependentes */
 const NEW='__new__';
 function fillTypeSel(cur){fType.replaceChildren(new Option('Selecione o tipo',''));for(const t of types())fType.add(new Option(t,t));fType.value=cur||''}
+function fillGrupoSel(cur){fGrupo.replaceChildren(new Option('Selecione o grupo',''));for(const g of K().GRUPOS)fGrupo.add(new Option(K().GRUPO_ROTULO[g],g));fGrupo.value=cur||'';fillNivelSel(mNivel.value)}
+/* Nível conforme o grupo: A–D com Leve/Médio/Grave; E com Registro/Positiva. */
+function fillNivelSel(cur){const e=fGrupo.value==='E',lista=e?K().NIVEIS_SEM_PUNICAO:K().NIVEIS_COM_PUNICAO;mNivel.replaceChildren(new Option('Não definido',''));for(const n of lista)mNivel.add(new Option(K().NIVEL_ROTULO[n],n));mNivel.value=[...mNivel.options].some(o=>o.value===cur)?cur:''}
 function fillCatSel(cur){const list=MX()?.activeCats()||[],own=cur&&!list.some(c=>c.id===cur)&&MX()?.catById(cur);fCat.replaceChildren(new Option('Selecione a categoria',''));for(const c of [...list,...(own?[own]:[])])fCat.add(new Option(c.name+(c.active?'':' (inativa)'),c.id));fCat.add(new Option('+ Cadastrar nova categoria',NEW));fCat.value=[...fCat.options].some(o=>o.value===cur)?cur:'';mostra(lCatNew,lCat,fCat.value===NEW);fillSubSel('')}
 function fillSubSel(cur){const c=MX()?.catById(fCat.value);fSub.replaceChildren(new Option(c?'Selecione a subcategoria':fCat.value===NEW?'Cadastre a subcategoria abaixo':'Escolha a categoria primeiro',''));
  if(c){const own=cur&&!c.subs.some(s=>s.id===cur&&s.active)&&c.subs.find(s=>s.id===cur);for(const s of [...c.subs.filter(x=>x.active),...(own?[own]:[])])fSub.add(new Option(s.name+(s.active?'':' (inativa)'),s.id))}
  if(c||fCat.value===NEW)fSub.add(new Option('+ Cadastrar nova subcategoria',NEW));fSub.value=[...fSub.options].some(o=>o.value===cur)?cur:(fCat.value===NEW?NEW:'');mostra(lSubNew,lSub,fSub.value===NEW)}
-function fillDocSel(cur,legacy){fDoc.replaceChildren(new Option('Selecione o documento',''));for(const d of docs())fDoc.add(new Option(d.name,d.id));if(legacy)fDoc.add(new Option('Modelo enviado antes: '+legacy.name,'legacy'));fDoc.add(new Option('Sem documento associado (anexar o assinado)','none'));fDoc.value=[...fDoc.options].some(o=>o.value===cur)?cur:''}
-function fillWarnSel(cur){mWarn.replaceChildren(new Option('Não conferir',''));for(const c of catsOf('ADVERTÊNCIA',true).filter(x=>x.id!==editing))mWarn.add(new Option(catText(c)+(c.active?'':' (inativo)'),c.id));mWarn.value=[...mWarn.options].some(o=>o.value===cur)?cur:''}
-const paintMore=()=>mostra(secWarn,secConfig,fType.value==='SUSPENSÃO'); /* o bloco de advertências anteriores só existe na suspensão: entra e sai do formulário */
-fCat.addEventListener('change',()=>{mostra(lCatNew,lCat,fCat.value===NEW);fillSubSel('')});fSub.addEventListener('change',()=>{mostra(lSubNew,lSub,fSub.value===NEW)});fType.addEventListener('change',()=>{paintMore();fillWarnSel('')});
+function fillDocSel(cur){fDoc.replaceChildren(new Option('Selecione o documento',''));for(const d of docs())fDoc.add(new Option(d.name,d.id));fDoc.add(new Option('Sem documento associado (anexar o assinado)','none'));fDoc.value=[...fDoc.options].some(o=>o.value===cur)?cur:''}
+/* Grupo sugerido (só preenche se estiver vazio): as 4 categorias da matriz viram A–D; declaração e falta justificada, E. Os tipos que só
+   existem no grupo E (bloco 08d: férias, afastamento, retorno, licença, falta legal, reconhecimento) passam o grupo para E. */
+function sugerirGrupo(){const t=RG().tipoDoRotulo(fType.value);if(t&&K().TIPOS_SO_GRUPO_E.includes(t)&&fGrupo.value!=='E'){fGrupo.value='E';fillNivelSel('');return}if(t&&!K().TIPOS_GRUPO_E.includes(t)&&fGrupo.value==='E'){fGrupo.value='';fillNivelSel('')}if(fGrupo.value)return;const c=MX()?.catById(fCat.value),g=t&&K().grupoSugerido(t,c?c.name:'');if(g){fGrupo.value=g;fillNivelSel('')}}
+fCat.addEventListener('change',()=>{mostra(lCatNew,lCat,fCat.value===NEW);fillSubSel('');sugerirGrupo()});fSub.addEventListener('change',()=>{mostra(lSubNew,lSub,fSub.value===NEW)});
+fType.addEventListener('change',sugerirGrupo);fGrupo.addEventListener('change',()=>fillNivelSel(mNivel.value));
 
-function openForm(c){if(!montar()){flash.textContent='A tela não carregou por completo. Recarregue a página.';return}
- editing=c?c.id:null;load();fillTypeSel(c?.type);fillCatSel(c?.catId);fillSubSel(c?.subId);fillDocSel(c?(c.docCatId||(c.model?'legacy':'')):'',c?.model);ativo=c?!!c.active:true;fCatNew.value=fSubNew.value='';
- const cf=c?.config||{};mSev.value=cf.severity||'';mLook.value=cf.lookbackDays||'';mRec.value=cf.alertRecurrences||'';needsDP=!!cf.needsDP;needsLegal=!!cf.needsLegal;guideOrig=cf.guidance||'';mGuide.value=umaLinha(guideOrig);pintarChaves();
- const r=c?ruleOf(c.id):null;fillWarnSel(r?.warningCategoryId||'');mWarnDays.value=r?.periodDays||'';paintMore();
+function podeEditar(){if(API()?.estado()?.podeEditar)return true;flash.textContent='Cadastrar e alterar tipos de ocorrência é de quem tem a permissão de editar pessoas.';return false}
+function openForm(c){if(!podeEditar())return;if(!montar()){flash.textContent='A tela não carregou por completo. Recarregue a página.';return}
+ editing=c?c.id:null;fillTypeSel(c?.type);fillGrupoSel(c?.grupo);fillNivelSel(c?.nivel||'');fillCatSel(c?.catId);fillSubSel(c?.subId);fillDocSel(c?c.docCatId:'');ativo=c?!!c.active:true;fCatNew.value=fSubNew.value='';
+ const cf=c?.config||{};needsDP=!!cf.needsDP;needsLegal=!!cf.needsLegal;guideOrig=cf.guidance||'';mGuide.value=umaLinha(guideOrig);pintarChaves();
  fe.textContent='';form.hidden=false;U.openEditor(form,c?'Editar cadastro: '+catText(c):'Novo cadastro',closeForm)}
 function closeForm(){U.closeEditor(form);editing=null;form.hidden=true;fe.textContent=''}
 
-form.onsubmit=e=>{e.preventDefault();fe.textContent='';load();const M=MX(),errs=[],type=fType.value;
- if(!type)errs.push('Selecione o tipo de ocorrência.');if(!fCat.value)errs.push('Selecione ou cadastre a categoria.');if(fCat.value===NEW&&!fCatNew.value.trim())errs.push('Informe o nome da nova categoria.');
+form.onsubmit=async e=>{e.preventDefault();if(salvando)return;fe.textContent='';const M=MX(),errs=[],type=fType.value;
+ if(!type)errs.push('Selecione o tipo de ocorrência.');if(!fGrupo.value)errs.push('Selecione o grupo.');if(!fCat.value)errs.push('Selecione ou cadastre a categoria.');if(fCat.value===NEW&&!fCatNew.value.trim())errs.push('Informe o nome da nova categoria.');
  if(!fSub.value)errs.push('Selecione ou cadastre a subcategoria.');if(fSub.value===NEW&&!fSubNew.value.trim())errs.push('Informe o nome da nova subcategoria.');if(!fDoc.value)errs.push('Selecione o tipo de documento (ou "Sem documento associado").');
- const look=mLook.value===''?null:Number(mLook.value),recur=mRec.value===''?null:Number(mRec.value),wd=mWarnDays.value===''?null:Number(mWarnDays.value);
- if([look,recur,wd].some(x=>x!==null&&!(Number.isInteger(x)&&x>=1)))errs.push('Nas configurações adicionais, use números inteiros a partir de 1.');if(type==='SUSPENSÃO'&&!!mWarn.value!==(wd!==null))errs.push('Para conferir advertências anteriores, informe a categoria e o período juntos.');
+ if(fGrupo.value&&type&&!errs.length)errs.push(...K().errosDaLinha({tipo:RG().tipoDoRotulo(type)||'',grupo:fGrupo.value,nivel:mNivel.value||null,categoriaId:'x',categoriaNome:'x',orientacao:null}));
  if(errs.length){fe.textContent=errs[0];return}
  const catId=fCat.value===NEW?M.addCategory(fCatNew.value):fCat.value;if(!catId){fe.textContent='Não foi possível cadastrar a categoria.';return}
  const subId=fSub.value===NEW?M.addSub(catId,fSubNew.value):fSub.value;if(!subId){fe.textContent='Não foi possível cadastrar a subcategoria.';return}
- const cat=M.catById(catId),sub=M.subById(catId,subId);load();
- if(data.categories.some(c=>c.id!==editing&&c.type===type&&c.catId===catId&&c.subId===subId)){fe.textContent='Já existe um cadastro de '+type+' para esta categoria e subcategoria. Edite o existente.';return}
- const rec={type,name:cat.name,subcategory:sub.name,catId,subId,docCatId:fDoc.value==='legacy'?'':fDoc.value,active:ativo,config:{severity:mSev.value,lookbackDays:look,alertRecurrences:recur,needsDP:needsDP,needsLegal:needsLegal,guidance:mGuide.value.trim()===umaLinha(guideOrig)?guideOrig.trim():mGuide.value.trim()}};
- let savedId=editing;
- const ok=transact(d=>{let row;if(editing){row=d.categories.find(x=>x.id===editing);(row.history=row.history||[]).push({at:now(),before:{type:row.type,name:row.name,subcategory:row.subcategory,docCatId:row.docCatId||'',active:row.active,config:row.config||null}});Object.assign(row,rec,{updatedAt:now()})}else{row={id:newId(),...rec,model:null,createdAt:now(),history:[]};d.categories.push(row);savedId=row.id}
-  const old=d.rules.find(r=>r.active&&r.suspensionCategoryId===row.id);
-  if(type==='SUSPENSÃO'&&mWarn.value){if(old){if(old.warningCategoryId!==mWarn.value||old.periodDays!==wd){old.active=false;old.updatedAt=now();d.rules.push({id:newId(),suspensionCategoryId:row.id,warningCategoryId:mWarn.value,periodDays:wd,note:'',active:true,createdAt:now()})}}else d.rules.push({id:newId(),suspensionCategoryId:row.id,warningCategoryId:mWarn.value,periodDays:wd,note:'',active:true,createdAt:now()})}
-  else if(old){old.active=false;old.updatedAt=now()}});
- if(!ok){fe.textContent='Não foi possível salvar neste navegador.';return}
- const wasEditing=!!editing;closeForm();render();announce((wasEditing?'Cadastro atualizado: ':'Cadastro salvo: ')+type+' · '+catText({name:cat.name,subcategory:sub.name})+'.',savedId)};
+ const cat=M.catById(catId),sub=M.subById(catId,subId),own=editing?catById(editing):null;
+ if(ativo&&linhas().some(c=>c.id!==editing&&c.active&&c.type===type&&c.catId===catId&&c.subId===subId)){fe.textContent='Já existe um cadastro ativo de '+type+' para esta categoria e subcategoria. Edite o existente.';return}
+ const f={type,grupo:fGrupo.value,nivel:mNivel.value||null,catId,name:cat.name,subId,subcategory:sub.name,docCatId:fDoc.value,active:ativo,needsDP,needsLegal,guidance:mGuide.value.trim()===umaLinha(guideOrig)?guideOrig.trim():mGuide.value.trim(),versao:own?.versao??null};
+ salvando=true;save.disabled=true;let r;try{r=await API().gravar(editing,f)}finally{salvando=false;save.disabled=false}
+ if(r.erro){fe.textContent=r.erro;if(r.codigo==='CATALOGO_VERSAO'){await API().ler();render()}return}
+ const wasEditing=!!editing;closeForm();render();announce((wasEditing?'Cadastro atualizado: ':'Cadastro salvo: ')+type+' · '+catText({name:cat.name,subcategory:sub.name})+'.',r.id)};
 function announce(text,id){flash.replaceChildren(document.createTextNode(text+' '));const c=catById(id);if(c){flash.append(button('Visualizar',()=>viewRow(c),'btn secondary'),button('Editar',()=>openForm(c),'btn secondary'))}}
-function toggleRow(c){const run=()=>{transact(d=>{const x=d.categories.find(y=>y.id===c.id);(x.history=x.history||[]).push({at:now(),before:{active:x.active}});x.active=!x.active;x.updatedAt=now()});render();announce((c.active?'Desativado: ':'Ativado: ')+catText(c)+'.',c.id);return null};
- if(c.active)confirmDialog('Desativar cadastro?',catText(c)+' ('+c.type+') deixa de aparecer em novos lançamentos. Ocorrências já registradas e o histórico continuam como estão.','Desativar',run,()=>{});else run()}
-function viewRow(c){load();c=catById(c.id)||c;const r=ruleOf(c.id),cf=c.config||{},di=docInfo(c);
- dialog('Tipo de ocorrência — '+catText(c),(f,form)=>{const dl=el('dl','profiles-info');for(const [k,v] of [['Tipo de ocorrência',c.type],['Categoria',c.name],['Subcategoria',c.subcategory||'—'],['Tipo de documento',docName(c)||'—'],['Status',c.active?'Ativo':'Inativo'],['Nível de gravidade',cf.severity||'Não definido'],['Período de consulta do histórico',cf.lookbackDays?cf.lookbackDays+' dia(s)':'Não definido'],['Reincidências para alerta',cf.alertRecurrences?String(cf.alertRecurrences):'Não definido'],['Revisão pelo DP',cf.needsDP?'Sim':'Não'],['Revisão jurídica',cf.needsLegal?'Sim':'Não'],['Orientação recomendada',cf.guidance||'—'],...(c.type==='SUSPENSÃO'?[['Conferência de advertências anteriores',r?catText(catById(r.warningCategoryId))+' nos últimos '+r.periodDays+' dia(s)':'Não configurada']]:[]),['Alterações',String((c.history||[]).length)]])dl.append(el('dt',null,k),el('dd',null,v));form.append(dl);
-  if(di?.url)form.append(button('Ver modelo do documento',()=>window.open(di.url,'_blank','noopener'),'btn secondary'));else if(di?.legacy)form.append(button('Ver modelo enviado',()=>openModel(c),'btn secondary'))})}
-function openModel(c){window.CicluzDocuments?.files.view('Modelo — '+catText(c),c.model,false)}
-function saveDays(){dm.textContent='';const parts=dayIn.value.split(/[,;\s]+/).filter(Boolean),nums=parts.map(Number);if(nums.some(x=>!(Number.isInteger(x)&&x>=1))){dm.textContent='Use números inteiros a partir de 1, separados por vírgula.';return}
- const list=[...new Set(nums)].sort((a,b)=>a-b);if(!transact(d=>{d.suspensionDays=list})){dm.textContent='Não foi possível salvar neste navegador.';return}dm.textContent=list.length?'Dias permitidos: '+list.join(', ')+'.':'Sem restrição de dias.'}
+async function toggleRow(c){if(!podeEditar())return;const run=async()=>{const f={...c,needsDP:c.config.needsDP,needsLegal:c.config.needsLegal,guidance:c.config.guidance,active:!c.active};
+  const r=await API().gravar(c.id,f);if(r.erro){if(r.codigo==='CATALOGO_VERSAO'){await API().ler();render()}return r.erro}
+  render();announce((c.active?'Desativado: ':'Ativado: ')+catText(c)+'.',r.id);return null};
+ if(c.active)confirmDialog('Desativar cadastro?',catText(c)+' ('+c.type+') deixa de aparecer em novos lançamentos. Ocorrências já registradas e o histórico continuam como estão.','Desativar',run,()=>{});else{const m=await run();if(m)flash.textContent=m}}
+function viewRow(c){c=catById(c.id)||c;const cf=c.config||{},di=docInfo(c);
+ dialog('Tipo de ocorrência — '+catText(c),(f,form)=>{const dl=el('dl','profiles-info');for(const [k,v] of [['Tipo de ocorrência',c.type],['Grupo',grupoText(c)],['Categoria',c.name],['Subcategoria',c.subcategory||'—'],['Tipo de documento',docName(c)||'—'],['Status',c.active?'Ativo':'Inativo'],['Nível',nivelText(c)],['Revisão pelo DP',cf.needsDP?'Sim':'Não'],['Revisão jurídica',cf.needsLegal?'Sim':'Não'],['Orientação recomendada',cf.guidance||'—']])dl.append(el('dt',null,k),el('dd',null,v));form.append(dl);
+  if(di?.url)form.append(button('Ver modelo do documento',()=>window.open(di.url,'_blank','noopener'),'btn secondary'))})}
 
 const CU=()=>window.CicluzComprasUI,DOC_ICON='M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
-function ruleLines(c){const r=discOf(c);if(!r)return ['Sem regra configurada.'];const o=[];if(r.warnCount)o.push(r.warnCount+(r.warnCount===1?' advertência':' advertências')+' → avaliar suspensão');if(r.suspCount)o.push(r.suspCount+(r.suspCount===1?' suspensão':' suspensões')+' → avaliar justa causa');if(!r.active)o.push('Regra inativa');return o}
-function leafRow(c,linhas){const stack=lines=>lines.map(t=>el('span',null,t));
+function leafRow(c,lista){const stack=t=>t.map(x=>el('span',null,x));
  const row=CU().linhaLista({icones:[{icone:'<path d="'+DOC_ICON+'"/>',rotulo:c.type}],grade:'grade-ocorrencia',
-  colunas:[{chave:'nome',conteudo:typeof formatSystemName==='function'?formatSystemName(c.type):c.type},{chave:'categoria',conteudo:c.name},{chave:'subcategoria',conteudo:c.subcategory||'—'},{chave:'tipodoc',conteudo:docName(c)||'—'},{chave:'regra',conteudo:stack(ruleLines(c))}],
+  colunas:[{chave:'nome',conteudo:typeof formatSystemName==='function'?formatSystemName(c.type):c.type},{chave:'categoria',conteudo:c.name},{chave:'subcategoria',conteudo:c.subcategory||'—'},{chave:'tipodoc',conteudo:docName(c)||'—'},{chave:'regra',conteudo:stack([grupoText(c),nivelText(c)])}],
   estado:c.active?'Ativo':'Inativo',
-  acoes:{rotulo:catText(c),lista:linhas,aoEditar:()=>openForm(c),aoExcluir:()=>toggleRow(c)}});
+  acoes:{rotulo:catText(c),lista,aoEditar:()=>openForm(c),aoExcluir:()=>toggleRow(c)}});
  if(!c.active)row.classList.add('inativo');
  /* tocar na linha mostra os detalhes; a seta revela o lápis (editar) e o botão de ativar/desativar (não há exclusão de cadastro: o histórico depende dele) */
  const arrow=row.querySelector('.account-action-toggle'),drawer=row.querySelector('.account-row-actions'),off=[...drawer.children].find(b=>/^Excluir/.test(b.getAttribute('aria-label')||'')),label=(c.active?'Desativar ':'Ativar ')+catText(c);
@@ -179,70 +136,32 @@ function leafRow(c,linhas){const stack=lines=>lines.map(t=>el('span',null,t));
  row.onclick=e=>{if(e.target.closest('button'))return;if(!drawer.hidden){drawer.hidden=true;arrow.setAttribute('aria-expanded','false');return}viewRow(c)};
  row.onkeydown=e=>{if(e.target===row&&e.key==='Enter'){e.preventDefault();viewRow(c)}};
  row.setAttribute('aria-label','Visualizar '+catText(c));return row}
-function renderTable(){tableBox.replaceChildren();
- const list=[...data.categories].sort((a,b)=>a.type.localeCompare(b.type,'pt-BR')||a.name.localeCompare(b.name,'pt-BR')||(a.subcategory||'').localeCompare(b.subcategory||'','pt-BR'));
+function renderTable(){tableBox.replaceChildren();const est=API()?.estado();
  const cu=CU();if(!cu){tableBox.append(el('p','profiles-note','Não foi possível carregar a lista padrão do sistema. Recarregue a página.'));return}
- const ativos=data.categories.filter(c=>c.active).length,ponta=cu.pontaDaLista(ativos,ativos+(ativos===1?' cadastro ativo':' cadastros ativos'));
- const sec=cu.secao('Tipos de Ocorrência',undefined,ponta),linhas=el('div','compras-lista compras-lista-grade');cu.arrastarParaRolar(linhas);
- sec.querySelector('.compras-secao-cab h3').replaceChildren(cu.botaoTitulo('Novo Cadastro','Novo cadastro de tipo de ocorrência',()=>openForm(null)),cu.botaoTitulo('Nova regra','Nova regra disciplinar',()=>editDisc(null)));
- sec.append(linhas);
- if(!list.length)linhas.append(cu.vazio('Nenhum cadastro ainda.','Use "Novo Cadastro" para ligar um tipo de ocorrência a uma categoria, uma subcategoria e um documento.'));
- else{const cab=cu.cabecalhoColunas('grade-ocorrencia',[{chave:'nome',rotulo:'Tipo de ocorrência'},{chave:'categoria',rotulo:'Categoria',ocultavel:true},{chave:'subcategoria',rotulo:'Subcategoria',ocultavel:true},{chave:'tipodoc',rotulo:'Tipo de documento',ocultavel:true},{chave:'regra',rotulo:'Regra para suspensão ou justa causa',ocultavel:true},{chave:'estado',rotulo:'Status'}],{lista:linhas,preferencia:'cicluz-ocorrencias-colunas'});
-  linhas.append(cab);ponta.append(cab.botaoGeral);for(const c of list)linhas.append(leafRow(c,linhas))}
+ if(!est){tableBox.append(el('p','profiles-note',API()?.lendo()?'Carregando tipos de ocorrência…':'Lista indisponível: o servidor não respondeu.'));return}
+ const list=[...est.linhas].sort((a,b)=>a.type.localeCompare(b.type,'pt-BR')||a.name.localeCompare(b.name,'pt-BR')||(a.subcategory||'').localeCompare(b.subcategory||'','pt-BR'));
+ const ativos=list.filter(c=>c.active).length,ponta=cu.pontaDaLista(ativos,ativos+(ativos===1?' cadastro ativo':' cadastros ativos'));
+ const sec=cu.secao('Tipos de Ocorrência',undefined,ponta),lista=el('div','compras-lista compras-lista-grade');cu.arrastarParaRolar(lista);
+ if(est.podeEditar)sec.querySelector('.compras-secao-cab h3').replaceChildren(cu.botaoTitulo('Novo Cadastro','Novo cadastro de tipo de ocorrência',()=>openForm(null)));
+ sec.append(lista);
+ if(!list.length){lista.append(cu.vazio('Nenhum cadastro ainda.','Use "Novo Cadastro" para ligar um tipo de ocorrência a um grupo, uma categoria, uma subcategoria e um documento.'));if(est.podeEditar)lista.append(button('Criar a carga inicial',cargaInicial,'btn secondary'))}
+ else{const cab=cu.cabecalhoColunas('grade-ocorrencia',[{chave:'nome',rotulo:'Tipo de ocorrência'},{chave:'categoria',rotulo:'Categoria',ocultavel:true},{chave:'subcategoria',rotulo:'Subcategoria',ocultavel:true},{chave:'tipodoc',rotulo:'Tipo de documento',ocultavel:true},{chave:'regra',rotulo:'Grupo e nível',ocultavel:true},{chave:'estado',rotulo:'Status'}],{lista,preferencia:'cicluz-ocorrencias-colunas'});
+  lista.append(cab);ponta.append(cab.botaoGeral);for(const c of list)lista.append(leafRow(c,lista))}
  tableBox.append(sec)}
-/* ---- Regras disciplinares: lista e edição em janela própria ---- */
-function discLines(r){return [r.warnCount?'Para '+r.warnCount+(r.warnCount===1?' advertência':' advertências')+', aplicar suspensão (avaliação humana).':'',r.suspCount?'Para '+r.suspCount+(r.suspCount===1?' suspensão':' suspensões')+', aplicar justa causa (avaliação humana).':''].filter(Boolean)}
-function scopeText(r){const c=data.categories.find(x=>x.catId===r.catId);return c?c.name:'Categoria não encontrada'}
-function renderDisc(){discBox.replaceChildren();if(!data.disc.length){discBox.append(el('p','profiles-note','Nenhuma regra disciplinar cadastrada. Use o botão "Nova regra" no topo da lista.'));return}
- const {w,tb}=table(['Categoria','Advertências','Suspensões','Status','Ações']);
- for(const r of [...data.disc].sort((a,b)=>scopeText(a).localeCompare(scopeText(b),'pt-BR'))){const tr=el('tr','tree-leaf'),st=el('td'),a=el('td','uniforms-row-actions');st.append(pill(r.active));if(!r.active)tr.classList.add('is-cancelled');
-  const sc=scopeText(r);a.append(iconButton('Visualizar regra de '+sc,ICON.eye,()=>viewDisc(r)),iconButton('Editar regra de '+sc,ICON.edit,()=>editDisc(r),'is-accent'),iconButton((r.active?'Desativar regra de ':'Ativar regra de ')+sc,r.active?ICON.ban:ICON.ok,()=>toggleDisc(r)));
-  const cell=(l,t)=>{const td=el('td',null,t);td.dataset.label=l;return td};st.dataset.label='Status';a.dataset.label='Ações';
-  tr.append(cell('Categoria',sc),cell('Advertências',r.warnCount?String(r.warnCount):'—'),cell('Suspensões',r.suspCount?String(r.suspCount):'—'),st,a);tb.append(tr)}discBox.append(w)}
-function viewDisc(r){const sc=scopeText(r);dialog('Regra disciplinar — '+sc,(f,form)=>{const dl=el('dl','profiles-info');for(const [k,v] of [['Categoria',sc],['1 — Advertência',r.warnCount?'Para '+r.warnCount+(r.warnCount===1?' advertência':' advertências')+', aplicar suspensão.':'Não definido'],['2 — Suspensão',r.suspCount?'Para '+r.suspCount+(r.suspCount===1?' suspensão':' suspensões')+', aplicar justa causa.':'Não definido'],...(r.lookbackDays?[['Período de apuração (regra anterior)',r.lookbackDays+' dia(s)']]:[]),['Status',r.active?'Ativa':'Inativa'],...(r.notes?[['Observações',r.notes]]:[]),['Alterações',String((r.history||[]).length)]]){dl.append(el('dt',null,k),el('dd',null,v))}form.append(dl,el('p','profiles-note','Ao atingir o limite, o sistema só sinaliza: "avaliar suspensão" ou "avaliar justa causa". Nada é aplicado automaticamente: a decisão é do Departamento Pessoal e dos responsáveis autorizados.'))})}
-function toggleDisc(r){const sc=scopeText(r),run=()=>{transact(d=>{const x=d.disc.find(y=>y.id===r.id);(x.history=x.history||[]).push({at:now(),before:{active:x.active}});x.active=!x.active;x.updatedAt=now()});renderDisc();renderTable();discFlash.textContent=(r.active?'Regra desativada: ':'Regra ativada: ')+sc+'.';return null};
- if(r.active)confirmDialog('Desativar regra?','A regra de '+sc+' deixa de gerar alertas em novos lançamentos. Ocorrências já registradas e o histórico continuam como estão.','Desativar',run,()=>{});else run()}
-/* Regra disciplinar no padrão linha por linha (27/11/2026, Washington — varredura do padrão da Nova Transferência): janela dos cadastros novos
-   (CicluzComprasUI.dialogo, classe transferencia-tela) com a regra em grupos de linhas: Categoria (com a situação), 1 · Advertência, 2 · Suspensão,
-   3 · Justa causa (só a nota: é o fim da sequência, não tem campo) e Resumo da regra. As setas entre os passos saíram: a nota de cada passo já diz o que
-   leva a quê. O que é gravado não mudou (catId, warnCount, suspCount, active). As peças vêm de CicluzTransferencias.pecas (lidas só ao abrir). */
-function editDisc(r){load();const cu=window.CicluzComprasUI;
- cu.dialogo({titulo:r?'Editar regra disciplinar':'Nova regra disciplinar',cor:ACCENT,corTexto:'var(--section-text,#9c1c1c)',largo:true,classe:'compras-form-padrao transferencia-tela',rotuloSalvar:'Salvar',
-  montar:(form,dlg)=>{
-   const {linha,linhaDe,quadro,secao,chave}=window.CicluzTransferencias.pecas;
-   const catSel2=el('select'),warnSel=el('select'),suspSel=el('select');
-   catSel2.add(new Option('Selecione a categoria',''));const seen=new Set();for(const x of [...data.categories].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))){if(!x.catId||seen.has(x.catId))continue;seen.add(x.catId);catSel2.add(new Option(x.name,x.catId))}
-   const nums=(sel,cur)=>{sel.add(new Option('Selecione a quantidade',''));for(let i=1;i<=Math.max(10,cur||0);i++)sel.add(new Option(String(i),String(i)))};nums(warnSel,r?.warnCount);nums(suspSel,r?.suspCount);
-   if(r){catSel2.value=r.catId;warnSel.value=r.warnCount?String(r.warnCount):'';suspSel.value=r.suspCount?String(r.suspCount):''}
-   const warnTxt=el('p','profiles-note'),suspTxt=el('p','profiles-note'),resumo=el('p','transferencia-aceite-resumo');resumo.setAttribute('role','status');
-   const sit={ativo:r?r.active:true};
-   const linhaSit=linha('Situação da regra',chave('Situação da regra',sit.ativo,['Ativa','Inativa'],v=>{sit.ativo=v}));
-   const linhaResumo=el('div','transferencia-linha transferencia-linha-resumo');linhaResumo.append(resumo);
-   const plural=(n,um,varios)=>n+' '+(n==='1'?um:varios);
-   const paint=()=>{const w=warnSel.value,s2=suspSel.value,cat=catSel2.value?catSel2.selectedOptions[0].text:'';
-    warnTxt.textContent=w?'Com '+plural(w,'advertência','advertências')+' nesta categoria, o sistema avisa para avaliar a suspensão.':'Escolha quantas advertências levam à suspensão.';
-    suspTxt.textContent=s2?'Com '+plural(s2,'suspensão','suspensões')+' nesta categoria, o sistema avisa para avaliar a justa causa.':'Escolha quantas suspensões levam à justa causa.';
-    resumo.textContent=cat&&w&&s2?cat+': '+plural(w,'advertência','advertências')+' → suspensão → '+plural(s2,'suspensão','suspensões')+' → justa causa.':'Preencha a categoria e as duas quantidades para ver a regra completa.'};
-   catSel2.onchange=warnSel.onchange=suspSel.onchange=paint;paint();
-   const corpo=el('div','transferencia-corpo');
-   corpo.append(secao('Categoria',quadro(linhaDe('Categoria *',catSel2),linhaSit),el('p','profiles-note','A regra vale para as ocorrências desta categoria. Categorias diferentes nunca se somam.'),el('p','profiles-note','Regra inativa não gera alerta em novos lançamentos.')),
-    secao('1 · Advertência',quadro(linhaDe('Quantidade de advertências *',warnSel)),warnTxt),
-    secao('2 · Suspensão',quadro(linhaDe('Quantidade de suspensões *',suspSel)),suspTxt),
-    secao('3 · Justa causa — fim da sequência',el('p','profiles-note','Aqui não há nada para preencher. Ao atingir o limite de suspensões, o sistema sinaliza "avaliar justa causa".')),
-    secao('Resumo da regra',quadro(linhaResumo),el('p','profiles-note','O sistema apenas sinaliza ("avaliar suspensão" ou "avaliar justa causa"). Nada é aplicado automaticamente: a decisão é do Departamento Pessoal.')));
-   form.append(corpo); /* a mensagem de erro e o Cancelar · Salvar são os da própria janela (CicluzComprasUI.dialogo) */
-   return {catSel2,warnSel,suspSel,sit}},
-  salvar:x=>{const catId=x.catSel2.value,warn=Number(x.warnSel.value),susp=Number(x.suspSel.value);
-   const falta=!catId?'Selecione a categoria.':!x.warnSel.value?'Selecione a quantidade de advertências.':!x.suspSel.value?'Selecione a quantidade de suspensões.':'';
-   if(falta)return falta;
-   if(!(Number.isInteger(warn)&&warn>=1&&Number.isInteger(susp)&&susp>=1))return 'As quantidades devem ser números inteiros a partir de 1.';
-   const active=x.sit.ativo,catName=data.categories.find(y=>y.catId===catId)?.name||'';
-   if(active&&data.disc.some(y=>y.id!==r?.id&&y.active&&y.catId===catId))return 'Já existe uma regra ativa para esta categoria. Edite a existente.';
-   const rec={name:r&&r.catId===catId?r.name:catName,catId,type:'',subId:'',warnCount:warn,suspCount:susp,lookbackDays:r?r.lookbackDays:null,active,notes:r?.notes||''};
-   const ok=transact(d=>{if(r){const o=d.disc.find(y=>y.id===r.id);(o.history=o.history||[]).push({at:now(),before:{name:o.name,catId:o.catId,warnCount:o.warnCount,suspCount:o.suspCount,lookbackDays:o.lookbackDays,active:o.active,notes:o.notes}});Object.assign(o,rec,{updatedAt:now()})}else d.disc.push({id:newId(),...rec,createdAt:now(),history:[]})});
-   if(!ok)return 'Não foi possível salvar neste navegador.';discFlash.textContent=(r?'Regra atualizada: ':'Regra salva: ')+catName+'.';renderDisc();renderTable();setRules(true);cu.avisar(r?'Regra atualizada.':'Regra salva.');return undefined}})}
-function render(){load();warn.hidden=!loadError;warn.textContent='Não foi possível ler o cadastro salvo neste navegador. Nada será gravado para não sobrescrever os dados.';dayIn.value=data.suspensionDays.join(', ');renderDisc();renderTable()}
-function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';render();normalizeHeaderActions(view)}
+const conta=(n,um,varios)=>n+' '+(n===1?um:varios);
+function paintAviso(){warn.textContent=aviso.erro;warn.hidden=!aviso.erro;okNote.textContent=aviso.ok;okNote.hidden=!aviso.ok}
+function render(){paintAviso();renderTable();pintarEscala()}
+/* Ao abrir: transfere o que estiver neste navegador (uma vez, só o administrador) e lê o servidor. */
+async function abrir(){aviso={ok:'',erro:''};render();const r=await carregar();const t=r.transferencia;
+ if(r.erro)aviso.erro=r.erro;else if(t?.erro)aviso.erro=t.erro;
+ else if(t?.estado)aviso.ok='Tipos de ocorrência que estavam neste navegador foram transferidos ao servidor: '+t.recebidos+'.'+(t.jaExistiam?' '+conta(t.jaExistiam,'já estava lá.','já estavam lá.'):'')+' As regras antigas por categoria e os dias permitidos deram lugar à escada por reincidência: confira o grupo e o nível de cada cadastro.';
+ /* O que não entrou é contado pelo motivo certo; o original inteiro fica na cópia de segurança deste navegador. */
+ const fora=[t?.semGrupo?conta(t.semGrupo,'sem grupo conhecido (categoria criada pela empresa)','sem grupo conhecido (categorias criadas pela empresa)'):'',t?.recusados?conta(t.recusados,'recusado pelo servidor (já existe cadastro ativo igual ou dado inválido)','recusados pelo servidor (já existe cadastro ativo igual ou dado inválido)'):''].filter(Boolean);
+ if(fora.length)aviso.erro='Cadastros deste navegador que não entraram no servidor: '+fora.join('; ')+'. O original ficou guardado neste navegador como cópia de segurança: cadastre de novo pela tela o que faltar, escolhendo o grupo.';
+ if(view.classList.contains('show'))render()}
+/* Carga inicial: só por clique, com o catálogo vazio no servidor (automática, num aparelho sem o catálogo, tomaria o lugar do de verdade). */
+function cargaInicial(){confirmDialog('Criar a carga inicial?','Cria Advertência, Suspensão e Justa causa para cada subcategoria ativa da matriz, mais as duas faltas, sem nível e sem documento. Se o catálogo estava guardado em outro aparelho, abra esta tela nele primeiro com o administrador: a transferência leva o que está lá.','Criar',async()=>{const r=await API().criarCargaInicial();if(r.erro)return r.erro;aviso={ok:'Carga inicial criada: '+conta(r.recebidos,'cadastro','cadastros')+'. Defina o grupo e o nível de cada um.',erro:''};render();return null},()=>{})}
+function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';abrir();normalizeHeaderActions(view)}
 window.showOccurrenceCatalog=show;
-window.CicluzOccurrenceCatalog={load,discCheck,catsOf:(t,all)=>{load();return catsOf(t,all)},byId:id=>{load();return catById(id)},catText,ruleCheck,suspensionDays:()=>{load();return [...data.suspensionDays]},openModel,docInfo,docName};
+window.CicluzOccurrenceCatalog={carregar,estado:()=>API()?.estado()||null,catsOf,byId:catById,catText,docInfo,docName,grupoText,nivelText};
 })();

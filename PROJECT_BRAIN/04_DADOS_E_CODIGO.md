@@ -260,7 +260,7 @@
       aparece na Produção.
     - Quantidade: `conferirQuantidade` (mínimo, múltiplos, máximo); arredondamento de produção e reposição: `arredondarAoPedido`;
       utensílio do plano/motor: `D.formatoDaRegra(r)` (utensílio padrão e quanto cabe); máximo = `regra.maximo`.
-    - Com estoque: produto base sempre; final quando `regra.modelo === 'estoque'` (o `porUnidade[empresa].comEstoque` ainda sobrescreve).
+    - Com estoque: produto base sempre; final quando `regra.modelo === 'estoque'` (desde a P-76, 07/12/2026, o `porUnidade[empresa].comEstoque` fica guardado mas não é mais lido; por unidade muda só a conferência).
       Estoque mín./máx. continuam no produto do Compras.
     - **RN02:** só sai ordem/pedido com `situacaoFicha === 'completa'`; senão a tela mostra `motivoSemPedido` e o campo fica desabilitado
       (pedido, pedido extra, agenda e reposição; o serviço também recusa).
@@ -380,9 +380,9 @@ agenda, lançamento, caixa operacional, usuário/login.
 | --------------------------- | ---------------------------------------------------------------------- |
 | `index.html` (210 KB)       | shell, views, 71 blocos `<style>`, editores de Cargos e Contas          |
 | `groups.js` (1697 linhas)   | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas          |
-| `location-tree.js`          | Área/Setor/Local/Sublocal                                              |
+| `location-tree.js`          | Árvore Área/Setor/Local/Sublocal e janela de cadastro (`CicluzLocationTree`); a tela é React desde 09/12/2026 (`servidor/telas-site/src/telas/area/`) |
 | ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
-| `job-profiles.js`           | Ficha de Cargos (`window.showJobProfiles`)                              |
+| `servidor/telas-site/src/telas/fichas/` | Ficha de Cargos (`window.showJobProfiles`), React desde 09/12/2026 (antes `job-profiles.js`) |
 | `complete-registration.js`  | salvar/avançar do cadastro completo                                     |
 | `financial-components.js`   | `formatSystemName`/`formatFinancialName`, `CicluzIdentity.controls`     |
 | `payment-marks.js` + JSON   | logos de bandeiras e operadoras (`assets/payment-marks`, `assets/banks`)|
@@ -447,14 +447,653 @@ estavam em `cicluz-jornadas-v1` ficam lá congelados, como cópia. No servidor, 
 `dp_parametros_editar`. **Em aberto (decisão do Rodrigo):** o 12x36 é gravado com os 7 dias como possíveis (a tabela repete isso); os horários de
 exemplo `hr-exemplo-*` têm o mesmo id em todo aparelho (o primeiro que subir vale para todos).
 
+## Cadastro de cargos (03/12/2026, DP bloco 03d)
+A tela de sempre do site, **DES - Cargos C/Salários** (`#jobs-view`; o desenho não muda, regra do Marco de 04/12/2026), grava nos mesmos
+documentos que o site lê em `jobsCurrent()`: `cicluz-cargos-v1` (cargos cadastrados, chave `local:<posição>`) e `cicluz-cargos-referencia-v1`
+(`{ "<i>": { data, deleted } }` por cima do catálogo de 32 embutido no `index.html`, chave `ref:<i>`), pela sincronização de documentos do site.
+Sem migration. Regras puras em `shared/src/dp/cargos.ts` (`Cargos`), usadas pela tela na cópia gerada `dist/dp/cargos-regras.js` e testadas em
+`tests/unidade/dp-cargos.test.ts` (que também confere a cópia); só a tela as aplica, porque o documento é livre.
+- **A posição é a chave do salário** (`cicluz-salarios-vigencias-v1` guarda `key: "local:N"` + nome). Por isso (decisão do Marco, 03/12/2026):
+  cargo novo vai para o **fim** do array e **excluir vira desativar** (`inativo: true` no cadastrado; `deleted: true` no de referência). Antes,
+  o cargo novo entrava no começo (`unshift`) e a exclusão tirava do meio (`splice`): os dois deslocavam a chave dos outros e o salário se perdia.
+- Desativado fica no documento e sai de `jobsCurrent()` (site) e de `/api/cargos` (projeção `estrutura`, que agora pula `inativo` sem mudar as
+  chaves). Postos e pessoas ligam pelo id do cargo (UUID ou `ref:N`), não pela posição.
+- Nome repetido entre os ativos é recusado (Pessoas e Horas extras escolhem o cargo pelo nome); inativo pode repetir e só conta ao reativar.
+  O `valor`/`ano` da ficha (salário de referência antigo) continua no formulário de sempre; o salário vigente vem da Atualização Salários.
+- **Atenção (já existia):** os documentos de cargos são lidos por qualquer conta e trazem o `valor` da ficha; o catálogo de referência também.
+
+## Reajuste coletivo de salários (03/12/2026, DP bloco 03c)
+A tela de sempre do site, **DES - Atualização Salários Dissídio Coletivo** (`#salary-view`), grava no mesmo documento de sempre,
+`cicluz-salarios-vigencias-v1` (`[{ start, note, values: [{ key, nome, valor }] }]`), pela sincronização de documentos do site. Sem migration: a projeção `salarios` continua montando `salarios_vigencias`/`salarios_valores` e o site continua lendo o
+salário vigente do documento (`salaryAsOf`). Regras puras em `shared/src/dp/reajuste.ts` (`ReajusteSalarios`), usadas pela tela na cópia gerada `dist/dp/reajuste-regras.js`; só a tela as aplica, porque o
+documento é livre (o histórico de versões do documento guarda quem gravou e quando). **Nome do cargo:** o site grava o nome formatado
+(`formatSystemName`: "FAXINEIRO" → "Faxineiro"); a cópia em TypeScript é `formatarNomeSistema` (`shared/src/nome-sistema.ts`, conferida contra a do
+site em `tests/unidade/dp-reajuste.test.ts`). **Correção:** `GET /api/salarios/vigentes` comparava o nome cru da tabela `cargos` e não achava o
+salário de nenhum cargo de referência em maiúsculas; agora compara com o nome formatado (o cru também vale).
+
 ## Postos e vagas previstas no servidor (03/12/2026, DP bloco 03b)
 O posto (cargo dentro do setor/subsetor em `cicluz-location-tree-v1`, P-62) ganhou `vagas` (inteiro de 0 a 99; sem o campo ou fora disso, vale 1).
 A projeção `locais` (versão da regra 2, reconstruída no boot) passou a montar também a tabela **`postos`** (migration 0033: empresa, id, local, cargo,
 horário, contratação, pagamento, `vagas_previstas` com CHECK 0–99; chave estrangeira para `locais`). Posto sem cargo ou com id repetido faz a projeção
 falhar e a tabela guarda a última versão boa. `GET /api/dp/postos` devolve lugares e postos com o nome do cargo (os de referência pela tabela
 `cargos`; os criados na empresa pelo documento `cicluz-cargos-v1`, porque o id da tela não é a `chave` da tabela) e do horário, para
-administrador, `pessoas_visualizar` ou `dp_parametros_editar` (403 `DP_POSTOS_SEM_ACESSO`). **Ocupado não vai ao servidor:** a tela conta no
-aparelho (`cicluz-pessoas-v1`, P-11) até o bloco 04.
+administrador, `pessoas_visualizar` ou `dp_parametros_editar` (403 `DP_POSTOS_SEM_ACESSO`). **Ocupado:** desde o bloco 04a vem do servidor
+(colaboradores ativos com posto aberto, `ocupadasPorPosto`); antes a tela contava no aparelho.
+
+## Cadastro de colaboradores no servidor (03/12/2026, DP bloco 04a)
+Migration **0035** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0035_dp_colaboradores.sql`):
+- **`colaboradores`** — empresa, id, nome, situação (`candidato | ativo | inativo | cancelado`, CHECK), turno, CPF/WhatsApp/e-mail **cifrados**
+  (AES-256-GCM, contextos `colaboradores.cpf/whatsapp/email`, `api/src/cripto/dados-pessoais.ts`), `cpf_hash` (HMAC, índice único
+  `colaboradores_cpf_uq` por empresa), nascimento, `versao` (concorrência otimista), criado/atualizado.
+- **`colaborador_postos`** — colaborador, `posto_id` (sem FK: `postos` é projeção refeita a cada gravação de `cicluz-location-tree-v1`; o
+  serviço confere que o posto existe), início, fim (CHECK fim ≥ início). Índice parcial `colaborador_postos_um_aberto` (WHERE fim IS NULL):
+  **um posto aberto por pessoa** no banco.
+- **API** (`api/src/dp/colaboradores.*`): `GET/POST /api/dp/colaboradores`, `PUT /:id`, `POST /:id/situacao`, `POST /:id/posto`,
+  `GET /:id/postos`. Contrato em `shared/src/dp/colaboradores.ts` (Zod; CPF conferido pelo dígito). Toda escrita vai à `auditoria` com o
+  CPF mascarado. Erros: 409 `COLABORADOR_CPF_REPETIDO` (com o id do existente), 409 `COLABORADOR_VERSAO`, `COLABORADOR_CPF_TRAVADO` (CPF
+  só muda em candidato). Situações: candidato → ativo | cancelado; ativo → inativo; inativo → ativo; cancelado é final e fecha o posto.
+  Posto: no mesmo dia do início do atual é correção; senão o anterior fecha no dia anterior; sem data futura nem antes do posto atual.
+- **Leitura por nível:** qualquer conta com login recebe nome, situação e posto (as escolhas de pessoa do site precisam); contato só para quem vê
+  pessoas; CPF inteiro só para quem edita.
+- **`colaboradores_acesso`** acompanha: id, nome, cargo do posto, área = lugar do posto, ativo = situação ativo.
+- **Site:** `people.js` lê `GET /api/dp/colaboradores` (`sincronizar`, ao abrir e ao voltar à aba) e refaz a cópia em `cicluz-pessoas-v1`
+  no mesmo formato; desde o bloco 05a as etapas da admissão (exame, período de teste, completo, ativação) também vêm do servidor e, desde o 05c, o
+  desligamento também;
+  quem não está no servidor sai da cópia (as pessoas de demonstração também). Ativar, inativar e desligar chamam a API; o Organograma
+  Multifuncional vincula e tira a pessoa do posto pela API (`CicluzPeople.vincularPosto`). Os ~26 leitores de `CicluzPeople` não mudaram.
+- **Cadastro Completo:** foi para o servidor no bloco 04b (seção abaixo). **Atenção:** a cópia do aparelho (`cicluz-pessoas-v1`) ainda guarda o
+  CPF inteiro para quem edita pessoas, porque o ConPlus lê de lá; os dados do Completo não ficam mais no aparelho.
+- Testes: `servidor/tests/integracao/dp-colaboradores.test.ts` (banco, CI), `tests/colaboradores-telas.mjs` (navegador).
+
+## Cadastro Completo no servidor (04/12/2026, DP bloco 04b)
+Migration **0036** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0036_dp_colaborador_completo.sql`):
+- **`colaborador_completo`** — chave (empresa, colaborador) com FK para `colaboradores`; `dados` = o Completo inteiro **cifrado** (AES-256-GCM,
+  contexto `colaboradores.completo`); `dependentes` (contagem, CHECK 0–100); `versao` (concorrência otimista); concluído/atualizado.
+- **Contrato:** `shared/src/dp/completo.ts` (Zod) — dados pessoais, endereço e contato, "Tem dependentes?" e a lista de dependentes (nome,
+  nascimento e parentesco obrigatórios; marcas de imposto de renda, salário-família, plano de saúde, auxílio-creche). CPF conferido pelo dígito.
+- **API** (`api/src/dp/completo.*`), só para quem edita colaboradores: `GET /api/dp/colaboradores/:id/completo`, `PUT /:id/completo`
+  (o CPF tem de ser o da pessoa: 400 `COMPLETO_CPF_DIFERENTE`; versão errada: 409 `COMPLETO_VERSAO`; atualiza o nascimento da pessoa) e
+  `POST /api/dp/colaboradores/completo` (sem pessoa escolhida: CPF novo cria o candidato e grava o Completo, 201; CPF existente: 409
+  `COLABORADOR_CPF_REPETIDO` com `{id, nome}`, e o site oferece **Completar** o cadastro dessa pessoa). Auditoria com o CPF mascarado.
+- **Site:** `dist/dp/cadastro-completo.js` traduz a tela de 4 etapas para o contrato pelo rótulo de cada campo e fala com a API; `people.js`
+  decide quando gravar; a ficha do Cadastro Colaborador (React, `telas/colaboradores/Ficha.tsx`) lê o Completo no servidor. O aparelho guarda só `complete.status/token/dependents`.
+  `cicluz-cadastro-completo-v1` (rascunho com CPF, só daquele navegador) é apagado ao abrir o site. Fotos e arquivos anexados seguem no
+  IndexedDB do aparelho (fora do 04b).
+- **Fora do 04b:** o contrato de experiência (vai no bloco 05, com a admissão).
+- Testes: `servidor/tests/integracao/dp-completo.test.ts` (banco, CI), `servidor/tests/unidade/dp-completo.test.ts`, `tests/completo-telas.mjs`.
+
+## Admissão no servidor: exames, Período de Teste e ativação (06/12/2026, DP bloco 05a)
+**Decisões do Marco (06/12/2026):** (1) a trilha é a do site — Cadastro Simples → Exame Admissional APTO → Período de Teste aprovado →
+Cadastro Completo → Colaborador Cadastrado — e a pasta/checklist entra depois (05b); (2) sem arquivo agora: ASO e documentos seguem no
+aparelho até o 05d (bucket R2); (3) os **5 tipos** de exame vão para o servidor (a tela de exames lança todos; validade, periodicidade e
+bloqueio no retorno ficam no bloco 06).
+Migration **0037** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0037_dp_admissao.sql`):
+- **`colaborador_exames`** — chave (empresa, id), FK para `colaboradores`; colunas abertas só para a trava: `tipo` (admissional, periodico,
+  retorno, mudanca_funcao, demissional), `agenda` (pendente, agendado, realizado, cancelado), `data`, `hora` (HH:MM), `resultado` (aguardando,
+  apto, nao_apto), `resultado_em`; o encaminhamento inteiro (empresa, cópia dos dados da pessoa com CPF/RG, unidade, encaminhador, ASO) vai
+  **cifrado** em `dados_cifrados` (contexto `colaboradores.exame`). Agendado exige dia e hora (CHECK). **Um APTO admissional por pessoa**
+  (índice único parcial).
+- **`colaborador_periodo_teste`** — um por pessoa; `inicio`, `fim` (CHECK fim ≥ início), `cancelado`, `observacoes`, `decisao` (aprovado,
+  reprovado) com `decidido_por`/`decidido_em` (CHECK: os dois juntos). A situação (aguardando início, em andamento, prazo encerrado) sai das datas.
+- **`colaboradores.ativado_em` / `ativado_por`** — a primeira ativação; reativar depois de inativo não muda.
+- **Contrato:** `shared/src/dp/admissao.ts` (`Admissao`): esquemas do exame, do ASO e do período; `situacaoPeriodo`, `diasDoPeriodo`,
+  `faltaParaAtivar`. `ColaboradorResumo.admissao` = `{ periodoTeste, completoEm, ativadoEm }` para quem vê pessoas.
+- **API** (`api/src/dp/admissao.controller.ts`, `exames.service.ts`, `periodo-teste.service.ts`), só para quem edita pessoas:
+  `GET/POST /api/dp/exames`, `PUT /api/dp/exames/:id`, `DELETE /api/dp/exames/:id?versao=N`; `PUT /api/dp/colaboradores/:id/periodo-teste`
+  e `POST .../periodo-teste/decisao`. Regras: admissional só de candidato (400 `EXAME_ADMISSIONAL_SO_CANDIDATO`); APTO/NÃO APTO só com
+  Realizado; segundo APTO admissional 409 `EXAME_APTO_REPETIDO`; o APTO que já liberou o período (ou pessoa já ativada) não muda nem sai
+  (400 `EXAME_APTO_TRAVADO`); período só depois do APTO (400 `PERIODO_SEM_APTO`) e só de candidato; decisão uma vez (409 `PERIODO_DECIDIDO`);
+  versões erradas 409 `EXAME_VERSAO` / `PERIODO_VERSAO`. **Trava da ativação** em `POST /api/dp/colaboradores/:id/situacao` (candidato →
+  ativo): sem APTO, período aprovado e Completo, 400 `COLABORADOR_ADMISSAO_INCOMPLETA` com `details.falta`. Auditoria sem CPF, RG nem guia.
+- **Site:** `dist/dp/admissao-api.js` converte o formato das telas antigas (exams.js, exam-aso.js, trial.js) para o da API; `people.js` lê os
+  exames (só quem edita) e as etapas da lista de pessoas. **Os exames ficam só na memória** (`cicluz-pessoas-v1` é gravado com `exams: []`);
+  `trial`, `activatedAt` e o "Completo concluído" vêm do servidor. O aparelho guarda só: lista de empresas/autorizadores do encaminhamento,
+  anotações do histórico, link demonstrativo do Completo, desligamento (05c) e o arquivo do ASO (IndexedDB, 05d). A assinatura desenhada da
+  guia continua só na memória da tela (como antes).
+- **Fora do 05a:** pasta e checklist de admissão (05b), checklist de demissão (05c), arquivos no R2 (05d), validade/periodicidade (06).
+- Testes: `servidor/tests/integracao/dp-admissao.test.ts` e `dp-colaboradores.test.ts` (banco, CI), `servidor/tests/unidade/dp-admissao.test.ts`,
+  `tests/admissao-telas.mjs` (navegador).
+
+
+## Checklist de admissão: DES - Admissão / Contratação (06/12/2026, DP bloco 05b)
+**Decisões do Marco (06/12/2026):** (1) o checklist **lê a situação de cada item da tela dele** e o servidor guarda **só o que é manual**;
+(2) a **trava da ativação continua a do 05a** (APTO + período aprovado + Completo): "admissão regularizada" é um estado à parte, não trava.
+Migration **0038** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0038_dp_checklist.sql`):
+- **`colaborador_checklist`** — chave (empresa, colaborador, processo, item), FK para `colaboradores`; `processo` admissao|demissao (o 05c
+  usa a mesma tabela); `situacao` só NULL, `entregue` ou `nao_aplicavel` (CHECK); `concluido_em` obrigatório só com `entregue`; observação
+  até 500 e obrigatória no não aplicável; `responsavel_id` (conta ativa da empresa, sem as contas de posto do caixa), `prazo`, `versao`.
+- **Itens da admissão** (`shared/src/dp/checklist.ts`, `Checklist.ITENS`; a tela tem a mesma lista e um teste confere): Cadastro Simples,
+  Exame Admissional APTO, Período de Teste aprovado, Cadastro Completo, Colaborador ativado (etapas do servidor, `P.stages`); Documentos
+  assinados (os 12 termos de DES - Documentos Colaboradores, sem o contrato), Contrato de Trabalho (categoria `contrato` de Documentos) e
+  Uniforme do cargo (previsto × entregue por peça, `CicluzUniformStore.previstoDoColaborador`; no servidor desde o bloco 07a) — os dois primeiros ainda no aparelho; Capacitação
+  inicial (sem tela: o DP marca feita, com a data, ou não aplicável). Só a Capacitação aceita "feita"; só ela e o Uniforme aceitam "não
+  aplicável" (Documentos e Contrato já têm o não aplicável na própria tela). Itens das etapas: só responsável, prazo e observação.
+- **API** (só quem edita pessoas): `GET /api/dp/checklist?processo=admissao` (linhas da empresa + lista de responsáveis) e
+  `PUT /api/dp/colaboradores/:id/checklist/:processo/:item`. Erros: `CHECKLIST_ITEM_INVALIDO`, `CHECKLIST_SITUACAO`,
+  `CHECKLIST_RESPONSAVEL_INVALIDO`, `CHECKLIST_PESSOA_TRAVADA` (admissão só de candidato ou ativo), 409 `CHECKLIST_VERSAO`. Auditoria
+  `colaborador_checklist`, id `<pessoa>:<processo>:<item>`, sem dado pessoal.
+- **Site:** no cartão que estava vazio (rota `admission`, `window.showAdmission`). Desde 08/12/2026 a tela é React dentro do site
+  (`servidor/telas-site/src/telas/admissao.ts` + `checklist/`; ver "Telas do DP em React dentro do site"); antes, `dist/admission.js`.
+- **Limite honesto:** como Documentos e Contrato ainda moram no aparelho (Uniformes foram ao servidor no 07a), "regularizada" é calculada na tela e pode diferir entre
+  aparelhos até esses cadastros irem ao servidor (Documentos no 05d).
+- Testes: `servidor/tests/integracao/dp-checklist.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`, `tests/checklist-telas.mjs`.
+
+## Desligamento no servidor e checklist da demissão: DES - Demissão / Desligamento (06/12/2026, DP bloco 05c)
+**Decisões do Marco (06/12/2026):** (1) **iniciar, concluir e cancelar ficam só no cartão DES - Demissão / Desligamento**; a ficha de
+DES - Cadastro Colaborador e Exames Ocupacionais só mostram a situação e levam ao cartão ("Desligar colaborador" / "Abrir desligamento");
+(2) o **checklist não trava a conclusão**: a janela de concluir lista o que está em aberto e o DP marca que analisou. SQL da 0039 aprovado.
+Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`):
+- **`colaborador_desligamentos`** — id, empresa, colaborador (FK); `situacao` andamento|concluido|cancelado (CHECK); quem/quando iniciou,
+  concluiu e cancelou; `data_desligamento`, `observacoes` (até 1000), `exame_id` (o demissional usado), `versao`. CHECK: concluído ⇔ data e
+  `concluido_em`; cancelado ⇔ `cancelado_em`. **Um em andamento por pessoa** (índice único parcial). Histórico: cancelados e concluídos ficam.
+- **Regras** (`api/src/dp/desligamento.service.ts`): iniciar só de **ativo** (`DESLIGAMENTO_SO_ATIVO`, 409 `DESLIGAMENTO_EM_ANDAMENTO`);
+  concluir exige o andamento na versão (`DESLIGAMENTO_SEM_ANDAMENTO`, 409 `DESLIGAMENTO_VERSAO`), data não antes do início no dia de Brasília
+  (`DESLIGAMENTO_DATA`) e, **sem exame demissional APTO** criado depois do início, a ciência do DP (`DESLIGAMENTO_CIENCIA`); na mesma
+  transação a pessoa vira **inativa** e o acesso dela acompanha (`sincronizarAcesso`). Cancelar mantém ativo. Enquanto há andamento, a
+  situação não muda por fora (`COLABORADOR_EM_DESLIGAMENTO`). Auditoria `colaborador_desligamentos` (criou/alterou) e `colaboradores`
+  (desativou), sem CPF.
+- **API** (só quem edita pessoas): `POST /api/dp/colaboradores/:id/desligamento`, `.../desligamento/concluir` {versao, dataDesligamento,
+  observacoes, ciente}, `.../desligamento/cancelar` {versao}; devolvem a lista. `ColaboradorResumo.admissao.desligamento` = o último.
+- **Itens da demissão** (`Checklist.ITENS.demissao`, mesma tabela da 0038): Exame Demissional (de Exames), Uniformes devolvidos (peças ainda
+  com a pessoa, `CicluzUniformStore.pecasComColaborador`; ou não aplicável), Patrimônio e crachá devolvidos, Lançamentos conferidos, Dados da
+  rescisão ao contador (os três manuais: feito com data ou não aplicável) e Desligamento concluído (do servidor). Checklist da demissão só
+  depois de iniciar (`CHECKLIST_PESSOA_TRAVADA`).
+- **Site:** rota `dismissal`, `window.showDismissal`, sobre o checklist comum da admissão. Desde 08/12/2026 em React dentro do site
+  (`servidor/telas-site/src/telas/desligamento/`); antes, `dist/dismissal.js` + `dist/dp/checklist-tela.js`. `people.js` lê o desligamento do servidor e grava pelos POSTs acima. **Saiu:** o desligamento guardado no aparelho
+  (`dismissal`/`pastDismissals` em `cicluz-pessoas-v1`), as janelas de iniciar/concluir/cancelar de `collaborators.js` e o "Concluir
+  Desligamento" da linha do exame em `exams.js` (`window.CicluzDismissal`).
+- **Limites honestos:** desligamento em andamento que só existia no aparelho **não foi migrado** (Marco aceitou: recomeçar no cartão); as
+  linhas manuais do checklist da demissão são por pessoa, não por desligamento — cancelar e reiniciar reaproveita o que foi marcado.
+- Testes: `servidor/tests/integracao/dp-desligamento.test.ts` (banco, CI), `servidor/tests/unidade/dp-checklist.test.ts`,
+  `tests/desligamento-telas.mjs`.
+
+## Telas do DP em React dentro do site (08/12/2026, base + piloto Admissão e Desligamento)
+**Decisão do Marco (08/12/2026):** as telas do DP passam a ser escritas em **React + TypeScript dentro do próprio site**, uma a uma, com o
+**design idêntico** ao de hoje (provado por prints). Alinhar ao padrão visual da Nova Despesa / Design System (`#/configuracoes/design-system`)
+é **entrega seguinte, tela a tela**, depois da migração — não junto.
+- **Arquitetura (ilha React):** a tela é montada dentro da view do site (`section.view` criada como nas telas em JS, ex. `#admission-view`,
+  aberta pela mesma função global, ex. `window.showAdmission`). Cabeçalho, migalha, menu, atalhos e tema **continuam os do site**; o React
+  usa as **mesmas classes CSS** (`uniforms-*`, `profiles-*`, `pill`…). Sem `tema.css` próprio e sem a moldura `Tela` do `/novo/`.
+- **Código:** workspace `servidor/telas-site` (`@cicluz/telas-site`), README lá. Regras e tipos de `@cicluz/shared`; chamadas `/api/dp/...`.
+  A lista de itens do checklist saiu de `Checklist` (com Zod) para `shared/src/dp/checklist-itens.ts` (sem Zod), para não levar o Zod ao
+  navegador; `checklist.ts` reexporta.
+- **Build:** Vite modo biblioteca → `dist/dp/react/telas-dp.js` **commitado** (242 KB, React incluso; o site é estático no Vercel).
+  `node servidor/scripts/gerar-telas-dp.mjs --conferir` falha se o bundle divergir da fonte (teste `tests/unidade/dp-telas-site.test.ts`).
+- **Dois padrões React coexistem:** `/novo/…` (`servidor/telas`, páginas próprias do Zé) e a ilha do DP (`servidor/telas-site`). Tela do DP
+  que vive no menu do site migra para a ilha.
+- **Convivência com os ajudantes do site** (MutationObserver de `people-header-pilot.js`, `prepareDialog`, `layout-review.js`,
+  `ui-standards`, `field-validation`, `date-fields.js`): regras no README do workspace (nós fixos, inputs não controlados, sem `type=date`).
+- **Prova do "idêntico":** `tests/dp-react-prints.mjs` tira 9 estados × 1440/1024/768/390 × Luz/Sombra antes e depois; **72 de 72
+  idênticos** (HTML da tela igual, com atributos comparados em ordem alfabética porque o React grava o `type` do input por último; zero
+  pixel com diferença visível).
+- **Saiu:** `dist/admission.js`, `dist/dismissal.js`, `dist/dp/checklist-tela.js` e as chamadas do checklist em `dist/dp/admissao-api.js`.
+- **Bloco 1 do menu Saídas (08/12/2026): DES - Período de Teste** (`window.showTrial`) em `servidor/telas-site/src/telas/periodo/`. Como o
+  site leva o formulário para a janela de edição (`CicluzUniformUI.openEditor`), o `<form>` é uma **segunda raiz React**, com o estado
+  compartilhado com a raiz da tela (`src/site/loja.ts`). Mesmos textos, regras e gravações (`P.salvarPeriodo`, `P.decidirPeriodo`); a
+  pílula "N alerta(s) de prazo" do cartão continua. Prints: 15 estados × 8 = **120 de 120 idênticos**. **Saiu:** `dist/trial.js`.
+  Ordem combinada com o Marco para o resto do menu Saídas do DP (uma PR por bloco, empilhadas): Cadastro Colaborador e Quadro de
+  Lotação → Exames e relatório → Cargos, Dissídio, Área/Setor e Ficha de Cargos → Horário/Escala e Parâmetros → Simples e Completo →
+  Ponto e Folhas → Uniformes → Grupos de Despesas. Fora: Compras/Produção, Lançamentos DES/MER/RET e Ocorrências (outras frentes).
+- **Bloco 2 (08/12/2026): DES - Cadastro Colaborador e DES - Quadro de Lotação** em `servidor/telas-site/src/telas/colaboradores/` e
+  `.../lotacao/`. Mesmos textos, abas, ficha e janelas (ativar, reativar, ver anexo); a linha do tempo (`P.stepper`) e as seções Jornada e
+  Documentações continuam sendo nós do site, postos pelo React (`useNosDoSite`). O Quadro usa a regra do shared direto. Prints: 25 estados
+  × 8 = 200 (10 estados novos). **Saiu:** `dist/collaborators.js`, `dist/dp/quadro-lotacao.js` e `dist/dp/lotacao-regras.js` (com a
+  entrada no `gerar-regras-dp.mjs`).
+- **Bloco 3 (09/12/2026): DES - Exames Ocupacionais e o relatório de exames** em `servidor/telas-site/src/telas/exames/`. Mesma guia,
+  histórico, Exames por cargo, janelas (detalhes, resultado, exclusão, link do Cadastro Completo, exames do cargo) e relatório. Prints:
+  38 estados × 8 = 304 (13 estados novos). **Saiu:** `dist/exams.js`, `dist/exam-report.js` e `dist/dp/exames-cargo.js`. Continuam do
+  site: `exam-aso.js` (ASO e alertas) e `prestadores.js`.
+- **Bloco 4a (09/12/2026): DES - Ficha de Cargos** em `servidor/telas-site/src/telas/fichas/`. O bloco 4 foi quebrado em entregas
+  completas (Ficha de Cargos; Área / Setor; Cargos C/Salários e Dissídio), porque Cargos e Dissídio moram soltos no `dist/index.html`
+  com globais lidas por outras telas. Mesmos quadro, ficha, Matriz, Ranking, janelas e semente da FICHA Caixa; `CicluzJobCards` continua
+  publicado. Prints: 56 estados × 8 = 448 (18 novos; a árvore de áreas e as fichas da prova têm ids fixos). **Saiu:** `dist/job-profiles.js`.
+- **Bloco 4b (09/12/2026): DES - Área / Setor** em `servidor/telas-site/src/telas/area/`. Mesma árvore, busca, A a Z, arrastar,
+  setas, excluir com transferência e histórico. Prints: 69 estados × 8 = 552, todos idênticos (13 novos). A árvore e a janela de cadastro
+  ficam em `dist/location-tree.js` (`CicluzLocationTree`), usada por outras telas. **Saiu:** a tela `showLocationTree` de dentro dele.
+  **Corrigido:** editar pela tela passava o pai nulo para a janela, e o setor editado ganhava cor própria em vez da cor da área.
+- Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
+  `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
+
+## Validade do exame e exames por cargo: DES - Exames Ocupacionais (06/12/2026, DP bloco 06)
+**Decisões do Marco (06/12/2026):** (1) o cargo guarda **de quantos em quantos meses** é o exame periódico e uma **sugestão de exames
+complementares**, que a guia nova traz marcada e o DP muda à vontade (quem decide é o PCMSO e o médico; o sistema não decide prazo legal);
+(2) a configuração é uma **seção "Exames por cargo" dentro de DES - Exames Ocupacionais** (sem cartão novo); (3) a **antecedência do aviso do
+periódico** saiu da Configuração GP (aparelho) e virou o parâmetro do DP **`aviso_periodico_dias`** (padrão 30, de 1 a 180, com vigência).
+SQL da 0040 aprovado. Migration **0040** (rollback em `servidor/db/rollback/0040_dp_exames_cargo.sql`):
+- **`colaborador_exames.vence_em`** (date, nulo) + índice parcial `colaborador_exames_vence_em_idx`.
+- **`cargo_exames`** — chave (empresa, `cargo_chave`); `periodicidade_meses` (1–60 ou nulo, CHECK), `complementares` text[] (sugestão),
+  `observacao` (até 500), `versao`, quem/quando atualizou. A chave do cargo é a mesma do posto (`postos.cargo_id`, `ref:N` ou id próprio).
+- **Regra do vencimento** (`shared/src/dp/exames-vencimento.ts`, cópia do site gerada em `dist/dp/exames-vencimento-regras.js`): só exame
+  **APTO** e **não demissional** vence; vale a **data do ASO** ("Próximo exame periódico previsto"); sem ela, **data do exame + periodicidade
+  do cargo** em que a pessoa está hoje (dia inexistente cai no último do mês); sem nenhuma das duas, não vence e não avisa. Situação:
+  vencido / a vencer (dentro de `aviso_periodico_dias`, contando hoje) / em dia.
+- **Gravação:** o exame grava o `vence_em` ao ser criado ou alterado (`exames.service.ts` → `vencimentoDoExame`). Mudar a periodicidade do
+  cargo **recalcula** o `vence_em` dos exames APTO de quem está hoje num posto do cargo (sem mudar a versão do exame). Pessoa sem posto: só a
+  data do ASO vale.
+- **API** (só quem edita pessoas): `GET /api/dp/exames-cargo` → {hoje, avisoDias, cargos}; `PUT /api/dp/exames-cargo/:chave`
+  {periodicidadeMeses, complementares, observacao, versao} (404 `EXAMES_CARGO_NAO_ENCONTRADO`, 409 `EXAMES_CARGO_VERSAO`). Auditoria
+  `cargo_exames` (criou/alterou). O exame devolve `venceEm`.
+- **Site:** a seção Exames por cargo (React desde 09/12/2026, `servidor/telas-site/src/telas/exames/PorCargo.tsx`, dentro de `#exams-view`,
+  `window.CicluzExamesCargo`; antes `dist/dp/exames-cargo.js`); a guia (antes `exams.js`) aplica a sugestão na guia nova
+  sem complementares marcados; `exam-aso.js` monta "Exames periódicos a programar" pelo `venceEm` do último exame de cada pessoa ativa ou em
+  admissão (um periódico lançado depois resolve). **Saiu:** `periodicLeadDays` da Configuração GP (`cicluz-gp-config-v1`) e a leitura do
+  "próximo periódico" digitado direto no aparelho.
+- **Fica para depois:** bloqueio do retorno ao trabalho (bloco 08); risco/idade não entram no cálculo (o DP cadastra o que o PCMSO manda).
+- **Bloco 02 (06/12/2026):** `/api/dp/exames` passou a exigir também `dp_saude_visualizar` (`exigirSaude` em `colaboradores.service.ts`,
+  403 `DP_SEM_ACESSO_SAUDE`) e cada leitura grava `visualizou` na auditoria; `ColaboradoresResposta.podeVerSaude`. O site
+  (`people.js`) só pede os exames com essa permissão (`CicluzPeople.podeVerSaude()`). Ver PROJECT_BRAIN/15.
+- Testes: `servidor/tests/integracao/dp-exames-cargo.test.ts` (banco, CI), `servidor/tests/unidade/dp-exames-cargo.test.ts`,
+  `tests/exames-cargo-telas.mjs`; `tests/admissao-telas.mjs` passou a olhar só a tabela do histórico.
+
+## Uniformes no servidor: lançamentos, compras, estoque e vínculo por cargo (07/12/2026, DP bloco 07a)
+Decisão do Marco ("Aprovo a 0041"). As telas DES - Uniformes Entrega (-) Recebimento (+), DES - Uniformes Compras, Estoque › DES - Uniformes
+e o quadro Tipo de Uniforme × Cargo continuam as mesmas; deixaram de gravar no aparelho (`cicluz-uniformes-v1`) e passaram a gravar no servidor.
+Migration **0041** (SQL aprovado; rollback em `servidor/db/rollback/0041_dp_uniformes.sql`), schema em `servidor/db/src/schema/uniformes.ts`:
+- **`uniforme_pecas`** — por empresa e peça (`uni-NN`): estoque inicial, **custo unitário (novo)** e valor de venda, em centavos; `versao`.
+- **`uniforme_cargos`** + **`uniforme_cargo_pecas`** — vínculo cargo × peça, quantidade **1 a 3** (CHECK); chave do cargo igual à de antes
+  (`ref:N` ou `custom:…`).
+- **`uniforme_movimentos`** + **`uniforme_movimento_itens`** — tipo vendido|entregue|devolvido|descartado, situação ativo|corrigido|cancelado,
+  origem tela|aparelho, colaborador (FK, pode ficar vazio só no que veio do aparelho de pessoa que não existe no servidor: fica pelo nome),
+  `devolucao_de` (FK para a retirada), valor unitário só na venda.
+- **`uniforme_compras`** + **`uniforme_compra_itens`** — data, fornecedor (id e nome, do cadastro de Compras), WhatsApp (10 ou 11 dígitos),
+  valor unitário obrigatório.
+- **Regras:** a fórmula do saldo **não mudou** (inicial + compras + devolvidos − vendidos − entregues − descartados; cancelado não conta;
+  nunca negativo; devolução até o retirado); saiu de `dist/uniforms-stock.js` (apagado) para `servidor/shared/src/dp/uniformes-saldo.ts`,
+  com a cópia gerada `dist/dp/uniformes-saldo-regras.js` (`npm run gerar:regras-dp`, conferida por teste). O servidor confere tudo dentro de
+  uma trava por empresa (`pg_advisory_xact_lock`), então dois aparelhos não tiram a mesma peça duas vezes.
+- **Sem Excluir:** lançamento e compra só se **cancelam** (com confirmação; o cancelamento vai para a auditoria); corrigir marca o registro "corrigido" e a
+  versão anterior fica na auditoria. Saíram o Excluir, as revisões guardadas no próprio registro e o painel antigo de referência por cargo.
+- **API** (`/api/dp/uniformes`; ler exige `pessoas_visualizar`, gravar exige `pessoas_editar`): `GET /`, `POST /movimentos`,
+  `PUT /movimentos/:id`, `POST /movimentos/:id/cancelar`, `POST /compras`, `PUT /compras/:id`, `POST /compras/:id/cancelar`,
+  `PUT /pecas/:peca`, `PUT /cargos`, `POST /importacao` (só admin). Erros: 403 `UNIFORMES_SEM_ACESSO`, 404 `UNIFORMES_NAO_ENCONTRADO` /
+  `COLABORADOR_NAO_ENCONTRADO`, 409 `UNIFORMES_VERSAO` / `UNIFORMES_SALDO` / `UNIFORMES_CANCELADO`. Nome e cargo da pessoa vêm do cadastro
+  do servidor, não do aparelho.
+- **Transferência do aparelho (uma vez):** no primeiro acesso de um **administrador**, o que estiver em `cicluz-uniformes-v1` vai para
+  `POST /importacao`; o servidor só insere ids que ainda não existem (repetir não duplica) e a chave local é apagada depois que tudo chegou.
+  Auditoria entidade `uniformes`, id `transferencia-do-aparelho`, com as contagens.
+- **Site:** `dist/dp/uniformes-api.js` (`window.CicluzUniformesApi`); `window.CicluzUniformStore` virou memória do que veio do servidor
+  (evento `cicluz-uniformes-atualizados`, que o Checklist e Documentos escutam). Compras de Fornecedor contam pelo mesmo lugar.
+- **Fica para depois:** 07b (bonequinho "1 de 3", trava da quantidade do cargo com exceção autorizada, termo com valor de venda e cláusula
+  de desconto), 07c (devolução com 5 estados e destino; foto depois do armazenamento R2), 07d (EPI com CA e validade), tamanho como campo
+  próprio. Custo e venda de cada peça: valores do Rodrigo.
+- Testes: `servidor/tests/integracao/dp-uniformes.test.ts` (banco, CI), `servidor/tests/unidade/dp-uniformes.test.ts`,
+  `tests/uniformes-telas.mjs`, `tests/uniforms-stock.cjs` (agora sobre a cópia gerada).
+
+## Uniformes: boneco do cargo, máximo na entrega e termo de responsabilidade (07/12/2026, DP bloco 07b)
+Decisão do Marco (07/12: "pode seguir então a ordem", aprovando a 0042 e o rascunho da cláusula). Pedido: ESP §4.3, conversa de 03/12 §46
+e o Rodrigo (pelo Marco): boneco com o uniforme da Pralis, homem ou mulher, clicando na peça e dando o número.
+Migration **0042** (rollback em `servidor/db/rollback/0042_dp_uniformes_termo_excecao.sql`), só colunas novas em **`uniforme_movimentos`**:
+`excecao_motivo` (texto), `excecao_por` (usuário que autorizou), `termo_assinado_em` (data). CHECKs: exceção só na **entrega**, com motivo de
+**10 a 500** caracteres e quem autorizou; termo só na entrega.
+- **Regras** em `servidor/shared/src/dp/uniformes-cargo.ts` (`Uniformes.Cargo`), cópia gerada `dist/dp/uniformes-cargo-regras.js`
+  (`window.CicluzUniformCargo`, conferida pelo `--conferir`). O **catálogo base** das 56 peças mudou para lá (fonte única: o site lê dele e o
+  servidor usa quando a empresa não tem cadastro de tipos). `situacaoDoCargo` dá, por peça (tamanhos juntos), o que está com o colaborador, o
+  previsto, o pendente e a última entrega, e o % entregue; `excessos` dá o que passa do máximo.
+- **Trava do máximo** (`servidor/api/src/dp/uniformes-cargo.service.ts`): **só na entrega** (venda, devolução e descarte não travam);
+  conta o que já está com o colaborador + o que vai agora, **tamanhos juntos** (camisa P + M contam como camisa), contra o vínculo cargo × peça;
+  peça fora do vínculo tem máximo 0; **cargo sem vínculo não trava**. Acima do máximo: sem motivo, 409 `UNIFORMES_LIMITE`; quem não é
+  administrador, 403 `UNIFORMES_EXCECAO`; administrador com motivo grava, e o motivo e quem autorizou ficam no lançamento e na auditoria.
+  Motivo mandado numa entrega dentro do máximo é ignorado. **Correção** de entrega só pede autorização de novo se **aumentar** alguma peça;
+  a exceção já autorizada continua valendo enquanto o lançamento ainda passar do máximo. A resposta do `GET` traz `podeAutorizarExcecao`.
+- **Termo de responsabilidade:** o comprovante da entrega virou o termo (peças, tamanho, **valor de venda** de cada peça, exceção se houver e a
+  cláusula de desconto — CLT art. 462 §1º, **rascunho a confirmar com o contador**). `POST /api/dp/uniformes/movimentos/:id/termo`
+  `{data, versao}` marca ou desfaz (`data: null`) a data da assinatura: só entrega não cancelada, data entre o dia da entrega e hoje, senão
+  409 `UNIFORMES_TERMO`; auditoria com motivo "Termo de responsabilidade assinado". Corrigir a entrega **mantém** a data só se o tipo e as
+  peças não mudaram; mudou, o termo volta a "pendente". O PDF do termo na pasta do colaborador espera o armazenamento (R2).
+- **Site:** `dist/dp/uniformes-boneco-desenho.js` (SVG do boneco, mulher e homem, com a logo; **exemplo** até chegar o uniforme oficial) e
+  `dist/dp/uniformes-boneco.js` (painel); `uniforms.js` trocou o quadro "Referência do cargo" pelo painel e ganhou a caixa do motivo e o termo.
+  O modelo Mulher/Homem é escolhido no próprio boneco (o sexo está no Cadastro Completo, cifrado; não é lido).
+- **Fica para depois:** 07c (devolução com 5 estados; foto depois do R2), 07d (EPI com CA e validade), tamanho como campo próprio, PDF do termo.
+- Testes: `servidor/tests/integracao/dp-uniformes-cargo.test.ts` (CI), `servidor/tests/unidade/dp-uniformes.test.ts`,
+  `tests/uniformes-boneco-telas.mjs`, `tests/uniforms-stock.cjs`.
+
+## Uniformes: devolução com estado por peça (08/12/2026, DP bloco 07c)
+Decisões do Marco (07/12/2026; SQL aprovado em 08/12 como 0046: "Aprovo a 0046"). Pedido: conversa de 03/12 §37–§39 e o plano GP-5.
+Migration **0047**, o mesmo SQL aprovado (era 0043 na branch antiga; virou 0046 e depois 0047 porque a PR #242, dos produtos, usou a 0046; rollback em
+`servidor/db/rollback/0047_dp_uniformes_devolucao.sql`), só colunas novas em **`uniforme_movimento_itens`**: `estado`, `destino`, `motivo`,
+`percentual_sugerido`, `valor_sugerido_centavos`, `contestacao`. CHECKs: estado entre os 5; destino entre os 4; **devolução antiga = tudo vazio**,
+não devolvido **sem** destino, os outros estados **com** destino (com `estado IS NOT NULL` explícito, para destino sem estado não passar);
+danificado e não devolvido com motivo de **10 a 500**; % de 0 a 100 e valor ≥ 0.
+- **Regras** em `servidor/shared/src/dp/uniformes-devolucao.ts` (`Uniformes.Devolucao`), cópia gerada `dist/dp/uniformes-devolucao-regras.js`
+  (`window.CicluzUniformDevolucao`). Estados: novo, seminovo, usado, danificado, não devolvido (critério de cada um na tela). Destinos: volta
+  ao estoque, conserto, descarte, em apuração. Contestação do colaborador só em danificado e não devolvido (até 500).
+- **Saldo:** só a peça com destino **"estoque"** volta ao saldo; conserto, descarte, apuração e não devolvido não voltam. A devolução
+  **antiga** (sem estado) continua somando. Para o que está com a pessoa nada muda: toda peça devolvida, até a não devolvida, sai da posse.
+- **Valor sugerido** (servidor, `uniformes-devolucao.service.ts`): % do parâmetro do DP vigente na data (`desconto_uniforme_danificado_pct`,
+  padrão 50; `desconto_uniforme_nao_devolvido_pct`, padrão 100) × valor de venda × quantidade, arredondado ao centavo. **Nunca é desconto**:
+  é referência para apuração; o desconto em folha é do bloco 12, com o contador. Na tela aparece **bloqueado** quando a origem não é uma
+  entrega com termo assinado. Corrigir sem mudar peça, estado e quantidade mantém o % e o valor gravados; mudou, calcula de novo.
+- **Caminho antigo removido:** a devolução **nova** sem estado não grava mais (400 no servidor, erro na tela antes de enviar). As antigas
+  continuam no histórico e no saldo como estavam; corrigir uma delas pede o estado.
+- **Site:** `dist/dp/uniformes-devolucao-tela.js` (`window.CicluzUniformDevolucaoTela`): na janela do lançamento, cada peça da devolução ganha
+  os 5 estados, o destino, o motivo e a contestação; o comprovante e os detalhes mostram estado, destino, motivo, contestação e o sugerido.
+- **Fica para depois:** foto da peça (espera o R2), desconto em folha (bloco 12), 07d (EPI).
+- Testes: `servidor/tests/integracao/dp-uniformes-devolucao.test.ts` (CI), `servidor/tests/unidade/dp-uniformes-devolucao.test.ts`,
+  `tests/uniformes-devolucao-telas.mjs`, `tests/uniforms-stock.cjs`.
+
+## Uniformes: EPI com nº e validade do CA (08/12/2026, DP bloco 07d)
+Pedido: plano GP-5 ("CA e validade do CA para EPI"). SQL aprovado pelo Marco em 08/12 ("Aprovo, só avisa"). Migration **0048** (rollback em
+`servidor/db/rollback/0048_dp_uniformes_epi_ca.sql`): **`uniforme_pecas`** ganha `ca_numero` (text) e `ca_validade` (date). CHECK: os dois
+vazios, ou nº só com dígitos (1 a 6) **e** validade preenchida. O CHECK tem `ca_numero IS NOT NULL` explícito (revisão da 07d; Marco aprovou
+a correção em 08/12, "Aprovo o CHECK"): sem ele, validade sem nº passava, porque NULL no regex dá NULL e CHECK com NULL passa.
+- **Qual peça é EPI:** a de categoria **"EPI"** no cadastro DES - Tipos de Uniforme (nova categoria, sem migration: o cadastro é o documento
+  sincronizado `cicluz-uniformes-tipos-v1`). O catálogo base não tem EPI; o Rodrigo cadastra os EPIs na tela.
+- **Decisão do Marco (08/12/2026): CA vencido só AVISA, nunca bloqueia a entrega nem a venda.** Motivo: o EPI comprado com o CA válido pode
+  seguir em uso depois que o CA vence (entendimento a confirmar com o contador/SST). O servidor não confere o CA no lançamento.
+- **Regras** em `servidor/shared/src/dp/uniformes-epi.ts` (`Uniformes.Epi`), cópia `dist/dp/uniformes-epi-regras.js` (`window.CicluzUniformEpi`):
+  situação na data (sem CA, vencido, vence em até **30 dias**, válido), o aviso da entrega e a linha do comprovante.
+- **API:** `PUT /api/dp/uniformes/pecas/:id` aceita `caNumero` e `caValidade` (juntos). **Ausentes = mantém o gravado** (tela antiga em cache
+  não apaga o CA); `null` nos dois apaga. A auditoria guarda o CA no antes e no depois. `GET` devolve os dois em cada peça.
+- **Site:** `dist/dp/uniformes-epi-tela.js` (`window.CicluzUniformEpiTela`). Controle de estoque: a linha do CA embaixo da categoria (âmbar
+  quando sem CA, vencido ou vencendo); "Configurar" da peça EPI pede nº e validade. Lançamento de entrega/venda: faixa âmbar com um aviso
+  por peça EPI, refeita ao mudar a data. Comprovante: "◦ EPI · CA nº X" abaixo da peça.
+- **Limite conhecido:** o comprovante mostra o CA **do cadastro da peça hoje**, não o da data da entrega, e diz isso ("cadastro atual da
+  peça"). Guardar o CA em cada entrega pede outra coluna em `uniforme_movimento_itens` (decisão do Marco, se a ficha de EPI precisar).
+- **Orientação de cadastro (para o Rodrigo):** botina de segurança, luva térmica, avental de proteção etc. vão na categoria **EPI**, não em
+  Calçado/Avental; senão ficam sem o aviso do CA. O servidor aceita CA em qualquer peça (a categoria mora no documento do site); só a tela
+  limita os campos à peça EPI (ou à que já tem CA, para poder apagar).
+- A situação do CA no estoque usa o `hoje` do servidor (`GET` devolve), não o relógio do aparelho.
+- Testes: `servidor/tests/integracao/dp-uniformes-epi.test.ts` (CI), `servidor/tests/unidade/dp-uniformes-epi.test.ts`,
+  `tests/uniformes-epi-telas.mjs`, `tests/uniforms-stock.cjs`.
+
+## Ocorrências no servidor (08/12/2026, DP bloco 08a)
+SQL aprovado pelo Marco em 08/12 ("Aprovo a 08a"). Migration **0050** (rollback em `servidor/db/rollback/0050_dp_ocorrencias.sql`, que
+APAGA as tabelas: exportar antes). Antes, DES - Ocorrências gravava só no navegador (`cicluz-ocorrencias-v1`) e os dados médicos e anexos
+ficavam só na memória da página.
+- **Tabelas:** `ocorrencias` (tipo e situação em código, dias, classificação da matriz com ids e nomes do momento, comunicado, motivo,
+  observação, `dados_medicos_cifrados`, versão) e `ocorrencia_situacoes` (histórico: de, para, quem e quando).
+- **Tipos:** declaracao, falta_injustificada, falta_justificada, advertencia, suspensao, justa_causa. **Situações:** medidas seguem o fluxo
+  da matriz (rascunho → registrado → análise do DP → análise jurídica → aprovado → documento emitido → aguardando ciência → concluído;
+  cancelado); os outros tipos, pendente / em análise / justificada / não justificada / concluída / cancelada. A tela continua com os
+  rótulos de antes; a conversão está em `servidor/shared/src/dp/ocorrencias-regras.ts` (cópia `dist/dp/ocorrencias-regras.js`).
+- **CHECKs do banco:** falta e suspensão com dias (1 a 366); suspensão até 30 (CLT art. 474); justa causa com fundamento; dado médico só em
+  declaração e falta justificada. **Índice único:** a mesma falta (pessoa, data, subcategoria) não recebe duas medidas ativas.
+- **Regras (tela e servidor, fonte única):** as do banco mais a situação do fluxo do tipo e a **revisão humana antes da formalização**
+  (suspensão pede o DP; justa causa pede DP e jurídico; a subcategoria da matriz pode pedir os dois). A exigência da subcategoria vem da
+  tela (`exigeDp`/`exigeJuridico`) porque a matriz mora no documento sincronizado; ela só soma ao mínimo do tipo.
+- **Decisões do Marco (08/12/2026):**
+  - **Não há apagar**, só Cancelar (fica no histórico).
+  - **Dados médicos** (clínica, CID, médico, CRM) **cifrados**, só para quem tem "Dado de saúde". Quem não tem recebe só "há dado
+    médico", não manda o campo e não consegue mudar o tipo para um sem dado médico. Toda leitura vai para a auditoria ("visualizou").
+  - **Anexos e áudio continuam no aparelho** até o armazenamento de arquivos (R2). O áudio fica ligado à ocorrência por
+    `cicluz-ocorrencias-audio-v1`.
+  - O que estava no aparelho vai **uma vez** ao servidor pelo **administrador** (`POST /api/dp/ocorrencias/importacao`), e a chave local
+    some. Entram o histórico e a data de registro (data no futuro vira "agora"); a auditoria guarda os ids gravados. Fica de fora o que
+    não tem tipo ou situação conhecidos, pessoa cadastrada, ou que o banco recusaria: isso **não se perde**, vai para a cópia de
+    segurança `cicluz-ocorrencias-v1-nao-transferidas` no mesmo navegador, e a tela avisa quantas ficaram de fora.
+  - Quem não tem "Dado de saúde" também não troca o colaborador de uma ocorrência com dado médico, e a leitura do atestado (OCR) não
+    mostra nem preenche os campos médicos para essa pessoa. A auditoria de leitura guarda quais colaboradores tiveram o dado lido.
+- **API:** `GET /api/dp/ocorrencias` (quem vê pessoas), `POST`, `PUT /:id`, `POST /:id/cancelar` (quem edita pessoas, com versão).
+- **Limites conhecidos:**
+  - O "Histórico de alterações" local (antes/depois de cada edição) virou só o histórico de situação na tela. O antes e o depois de
+    cada edição ficam na auditoria do servidor.
+  - O nome no histórico de situação é o nome da conta no momento; o id da conta fica em `por_id` (0051).
+  - A lista é pedida ao servidor junto com Pessoas; a ficha do colaborador repinta quando ela chega.
+  - Texto livre (motivo e observação) até 1000 caracteres; dias até 366; suspensão até 30.
+  - A exigência de DP/jurídico da subcategoria vem da tela (a matriz mora no documento sincronizado, não no banco).
+- **Decisões do Marco (08/12/2026, bloco 08b):**
+  - **Quem formaliza suspensão e justa causa é sempre o DP**, pela permissão "Formalizar suspensão e justa causa (DP)"
+    (`dp_ocorrencias_confirmar`, que existia sem uso), dada em Configurações › Usuários. Vale para levar a medida a "Aprovado para
+    formalização" ou adiante e para editar ou cancelar a medida já formalizada (403 `OCORRENCIA_SO_DP`; a tela recusa antes de enviar).
+    Advertência e faltas não pedem. Só o cargo sugerido DP traz; conta antiga sem cargo não herda; Diretor Geral sugerido vem sem.
+  - **A edição pode desfazer o cancelamento** (o histórico guarda cancelado → nova situação). **Exceção (Marco: "só o DP desfaz"):**
+    suspensão ou justa causa que chegou a ser formalizada e foi cancelada só sai do cancelamento por quem tem a permissão do DP
+    (`foiFormalizadaPeloDp`, olha o histórico; 403 `OCORRENCIA_SO_DP`).
+  - **Dado médico como nos exames:** só para quem **edita pessoas e** tem "Dado de saúde"; quem só vê pessoas recebe só "há dado
+    médico", mesmo com saúde.
+  - **Migration 0051:** `ocorrencia_situacoes.por_id` guarda o id da conta de cada passagem (vazio só na passagem vinda do aparelho,
+    onde só havia o nome). Rollback em `servidor/db/rollback/0051_dp_ocorrencias_por_id.sql`.
+- **Decisão do Marco (08/12/2026, teste em produção: "Sim, libera"):**
+  - **Quem recebe ocorrência:** ativo, inativo e o **candidato em período de teste** (registrado, não cancelado e não reprovado).
+    Candidato sem período de teste não aparece na lista da tela e o servidor recusa (400 `OCORRENCIA_SEM_PERIODO`). Regra única
+    `recebeOcorrencia` em `ocorrencias-regras.ts`; a checagem vale ao criar e ao trocar a pessoa (editar a que já existe não é barrado).
+    Na tela, o nome aparece com "(em período de teste)".
+  - **Abrir a tela relê do servidor** (o que outro aparelho gravou aparece sem recarregar a página).
+- Testes:
+  - `servidor/tests/integracao/dp-ocorrencias.test.ts` (roda na CI);
+  - `servidor/tests/unidade/dp-ocorrencias.test.ts`;
+  - `tests/ocorrencias-telas.mjs`.
+
+## Ocorrências: catálogo, grupos, níveis e escada no servidor (08/12/2026, DP bloco 08c)
+SQL aprovado pelo Marco em 08/12 ("Aprovo a 0053"). Migration **0053** (rollback em `servidor/db/rollback/0053_dp_ocorrencias_catalogo.sql`,
+que APAGA as duas tabelas). Antes, DES - Tipos de Ocorrência gravava só no navegador (`cicluz-ocorrencias-catalogo-v1`), com uma regra
+por categoria (quantas advertências → suspensão, quantas suspensões → justa causa) e os "dias de suspensão permitidos".
+- **Tabelas:** `ocorrencia_catalogo` (tipo, grupo A–E, nível, categoria e subcategoria com id e nome, documento, exige DP, exige jurídico,
+  orientação até 1000, ativo, versão) e `ocorrencia_escala` (empresa, nível, passo 1–10, medida, dias mín./máx. da suspensão, versão).
+  O id da linha do catálogo é o mesmo do aparelho, que `ocorrencias.matriz_linha_id` já guarda.
+- **CHECKs:** grupo E só declaração e falta justificada, com nível Registro, Positiva ou vazio; A–D com Leve, Médio, Grave ou vazio;
+  medida com dias só na suspensão (1 a 30, mín. ≤ máx.). **Índice único:** tipo + categoria + subcategoria ativos não se repetem.
+- **Decisões do Marco (08/12/2026):**
+  - **Níveis:** Leve / Médio / Grave (com punição) e Registro / Positiva (grupo E). "Moderado" do aparelho vira **Médio**.
+  - **Escada da especificação (Rodrigo 2.8), por nível, só sugere** (substitui a regra por categoria e os dias permitidos). Padrão:
+    Leve = comunicado → advertência → suspensão 1–2 → suspensão 2–3 → justa causa; Médio = advertência → suspensão 1–2 → suspensão
+    2–3 → justa causa; Grave = suspensão ou justa causa (1–2) → justa causa. A empresa edita (quem edita os Parâmetros do DP); versão 0
+    = ainda é a padrão. Depois do último passo, a sugestão repete o último.
+  - **Período da reincidência = Parâmetros do DP que já existiam** (`reincidencia_leve_meses` 6, `reincidencia_media_meses` 12,
+    `reincidencia_grave_meses` 12, com vigência). Não há tabela de níveis (seria duplicidade).
+  - **Grupo E** (férias, afastamento, licença…) com tipos novos: feito no **08d** (seção abaixo).
+- **Padrões usados SEM resposta do Marco (a confirmar com o Rodrigo e o jurídico):**
+  - A reincidência conta **por categoria e nível** (mesma pessoa, mesma categoria, mesmo nível, dentro do período; canceladas não
+    contam), como a regra de antes contava por categoria. O nível das medidas anteriores é o nível ATUAL da linha do catálogo.
+  - **Imediatidade:** parâmetro novo `imediatidade_dias` = 30 (1 a 180), só avisa.
+- **Avisos no lançamento (só avisam; nada bloqueia):** atestado cobrindo o dia abona a falta (a medida só cabe pela falta de aviso);
+  mais de 15 dias de atestado em 60 dias → INSS; afastamento de 30 dias ou mais → exame de retorno (NR-7); medida lançada depois do
+  limite de imediatidade. Fonte única `servidor/shared/src/dp/ocorrencias-catalogo.ts` (cópia `dist/dp/ocorrencias-catalogo-regras.js`).
+- **Revisão da linha vem do servidor:** ao gravar a ocorrência, exige DP / exige jurídico saem da linha do catálogo gravada; a linha que
+  ainda não chegou ao servidor usa o que a tela mandou (como no 08a).
+- **Transferência do aparelho (uma vez, administrador, `POST /api/dp/ocorrencias-catalogo/importacao`):** o grupo vem da categoria (as
+  4 da matriz viram A–D; declaração e falta justificada, E). Categoria criada pela empresa não tem grupo conhecido: fica de fora, a tela
+  avisa para cadastrar de novo escolhendo o grupo. O original inteiro (com as regras antigas e os dias permitidos) fica em
+  `cicluz-ocorrencias-catalogo-v1-copia-de-seguranca` no mesmo navegador. Sem catálogo no servidor e sem nada no aparelho, a carga
+  inicial de antes (Advertência, Suspensão e Justa causa para cada subcategoria ativa, mais as duas faltas) vai ao servidor, sem nível.
+- **Removido (caminho antigo):** regras por categoria ("Nova regra", coluna "Regra para suspensão ou justa causa"), conferência de
+  advertências anteriores da suspensão, "dias de suspensão permitidos", alerta de reincidências e período de consulta por subcategoria
+  na matriz, modelo enviado na própria tela (o documento vem de Documentações).
+- **API:** `GET /api/dp/ocorrencias-catalogo` (quem vê pessoas; traz linhas, escada, períodos, imediatidade e permissões), `POST` e
+  `PUT /:id` (quem edita pessoas, com versão), `PUT /escala/:nivel` (admin ou `dp_parametros_editar`), `POST /importacao` (admin).
+- **Telas:** `dist/occurrence-catalog.js` (mesma tela; Grupo e Nível no formulário; o painel recolhível virou "Escada por reincidência",
+  `dist/dp/ocorrencias-escala-tela.js`), `dist/dp/ocorrencias-catalogo-api.js`, `dist/occurrences.js` (sugestão da escada e avisos no
+  lugar das regras antigas; os atalhos de dias da suspensão são a faixa do passo sugerido) e `dist/occurrence-matrix.js`.
+- Testes:
+  - `servidor/tests/integracao/dp-ocorrencias-catalogo.test.ts` (roda na CI);
+  - `servidor/tests/unidade/dp-ocorrencias-catalogo.test.ts`;
+  - `tests/ocorrencias-catalogo-telas.mjs` e `tests/ocorrencias-telas.mjs`.
+
+## PGR: riscos por cargo, componentes químicos e saneantes (09/12/2026, DP bloco 13)
+SQL e decisões D1–D3 aprovados pelo Marco em 09/12 ("Ok, pode seguir"). Fonte: CONV L110 (aba dedicada), L173/L176 (riscos por cargo,
+inclusive psicossociais), L187–193 (saneante: componentes, Anvisa, FDS, componente restrito avisa na compra) e PLT §4.9.1/§4.9.5.
+Só a estrutura: **nada bloqueia**.
+- **Migration 0060** (`servidor/db/migrations/0060_dp_pgr_saneantes.sql`; rollback `servidor/db/rollback/0060_dp_pgr_saneantes.sql`,
+  apaga as quatro tabelas: exportar antes): `dp_componentes_quimicos` (nome único por empresa sem acento/caixa, CAS com dígito
+  verificador, restrito exige motivo, ativo, versão), `dp_cargo_riscos` (cargo pela chave `ref:N`/id do cargo, tipo físico/químico/
+  biológico/ergonômico/acidente/psicossocial, perigo, nível, componente só no químico, medidas, peças de EPI, versão),
+  `produtos_saneante` (nº de regularização na Anvisa, FDS em texto, versão) e `produtos_componentes` (composição).
+- **D1:** nível do risco = baixo / médio / alto / muito alto (do PGR; não sai de fórmula).
+- **D2:** a Ficha de Cargos mostra os riscos do PGR só para leitura (bloco "Riscos ocupacionais (PGR)" e na impressão). O texto livre
+  "Riscos ocupacionais / legais" (`risks` da ficha) saiu da janela; o que já estava escrito fica guardado e aparece como "Anotação antiga"
+  até alguém apagar.
+- **D3:** em MER - Produtos, o produto comprado tem a chave "É produto de limpeza (saneante)?" com componentes, Anvisa e FDS. Faltar
+  algum só avisa; componente restrito só avisa.
+- **13.6:** MER - Pedido de Compra e o pedido urgente avisam em âmbar o produto com componente restrito ativo; o pedido segue.
+- **API:** `GET /api/dp/pgr`; `POST`/`PUT /api/dp/pgr/componentes[/:id]`; `POST`/`PUT /api/dp/pgr/riscos[/:id]`;
+  `DELETE /api/dp/pgr/riscos/:id?versao=` (ver: admin, `pessoas_visualizar` ou `pessoas_editar`; gravar: admin ou `pessoas_editar`).
+  `GET`/`PUT /api/produtos/item/:id/saneante` e `GET /api/produtos/alertas-restritos` (permissões de produtos). Versão errada = 409;
+  auditoria em `dp_componentes_quimicos`, `dp_cargo_riscos` e `produtos_saneante`. EPI = peças da categoria "EPI" de
+  `cicluz-uniformes-tipos-v1`.
+- **Código:** `servidor/shared/src/dp/pgr.ts` (regras, sem zod, usado pelas telas) e `pgr-esquemas.ts` (zod);
+  `servidor/api/src/dp/pgr.*`, `servidor/api/src/produtos/saneante.*`; tela `servidor/telas-site/src/telas/pgr/` (cartão
+  "DES - PGR / Riscos" em DES › Cadastros Geral Colaboradores), `servidor/telas-site/src/telas/fichas/RiscosPgr.tsx`,
+  `servidor/telas/src/paginas/produto/Saneante.tsx`, `dist/compras/restritos-pgr.js`.
+- **Testes:** `servidor/tests/integracao/dp-pgr.test.ts` (CI), `servidor/tests/unidade/dp-pgr.test.ts`,
+  `servidor/telas-site/src/telas/pgr/regras.test.ts` e `tests/pgr-telas.mjs`.
+- **Fora (para depois):** 13.1 PCMSO completo; 13.3 anexar o PGR em arquivo com versão e a FDS em arquivo (esperam o R2); bloquear a
+  compra; 13.7 APIs da Anvisa e das NRs; 13.8 insalubridade (contador); as decisões com validade da CONV L1142.
+
+## Capacitação: treinamentos com vídeo e quiz (09/12/2026, DP bloco 15.1)
+Pedido do bloco 15.1: o cartão vazio "DES - Capacitação / Desenvolvimento" vira o cadastro dos treinamentos (link do vídeo + quiz de
+múltipla escolha) e o registro de quem fez, com data e nota, visto na pasta do colaborador. SQL aprovado pelo Marco em 09/12 ("Ok, aprovo
+o SQL"). Migration **0061** (`dp_treinamentos`,
+`dp_treinamento_registros`); rollback em `servidor/db/rollback/0061_dp_treinamentos.sql` (apaga os registros: exportar antes).
+- **Treinamento:** título (3–120, único entre os ativos, sem caixa), link do vídeo (`https://`, até 500; **só o link** — enviar o arquivo
+  depende do armazenamento R2), descrição, cargos (nenhum = todos), quiz (1 a 30 perguntas, 2 a 6 alternativas, uma certa) e situação.
+  Não se apaga: desativa. Trava de versão (`versao`); auditoria `dp_treinamentos` (criou/alterou/desativou/reativou).
+- **Quem fez:** o DP escolhe a pessoa (ativo ou candidato; cancelado não), o treinamento ativo e a data (até hoje); a pessoa assiste e
+  responde no aparelho. A tela manda só as respostas; **o servidor corrige** (`corrigir` em `servidor/shared/src/dp/treinamentos-regras.ts`)
+  e grava acertos, total, nota 0–100 e cada pergunta como foi respondida (o histórico fica legível se o quiz mudar). Registro não se edita;
+  nova tentativa = novo registro. Auditoria `dp_treinamento_registros` / `criou`.
+- **Sem nota mínima nem limite de tentativas** (Marco, 09/12: "Sem nota mínima"; P-77 em `11_DECISOES_PENDENTES.md`): fica registrado o
+  resultado. O item "Capacitação inicial" do checklist da admissão continua manual (ligar ao quiz seria regra nova).
+- **API:** `GET /api/dp/treinamentos` (cadastro, quem fez, `podeEditar`, `hoje`), `POST /api/dp/treinamentos`, `PUT /api/dp/treinamentos/:id`
+  (com `versao`), `POST /api/dp/treinamentos/registros`, `GET /api/dp/colaboradores/:id/treinamentos` (pasta). Vê quem vê pessoas; grava
+  quem edita pessoas (ou admin). Códigos: `TREINAMENTO_INVALIDO`, `TREINAMENTO_REPETIDO`, `TREINAMENTO_VERSAO`, `TREINAMENTO_NAO_ENCONTRADO`,
+  `TREINAMENTO_COLABORADOR`, `TREINAMENTOS_SEM_ACESSO`.
+- **Fora (ficam para depois):** 15.2 avaliação interpessoal, 15.6 contestação, 15.3 perfis P-67 × ficha e 15.4 lacuna pessoa × ficha (as
+  exigências da Ficha de Cargos ainda estão no aparelho e não há registro do que a pessoa tem), envio do arquivo do vídeo.
+- Código: `servidor/api/src/dp/treinamentos.*.ts`, `servidor/shared/src/dp/treinamentos.ts` (+ `-regras.ts`, sem zod, usado pela tela),
+  `servidor/telas-site/src/telas/capacitacao/` e `telas/colaboradores/Capacitacao.tsx`. Testes: `servidor/tests/unidade/dp-treinamentos.test.ts`,
+  `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
+  `tests/capacitacao-telas.mjs`.
+
+## Ficha de Cargos: atividades sugeridas pelas etapas (09/12/2026, DP bloco 14b)
+Sem migration. Pedido do bloco 14 ("Copa com Transformar marcado sugere 'preparar café' na ficha da vaga") e da conversa de 03/12 ("evitar
+que o vínculo simples gere atividade errada para toda pessoa do setor"): **só sugere, o DP inclui uma a uma**.
+- **Onde:** DES - Ficha de Cargos › cargo › Ficha do cargo, bloco "Atividades sugeridas pelas etapas" (só quando a ficha existe). Lê
+  `GET /api/dp/setor-etapas/:localId` para cada setor da ficha (`unitIds`); lugar fora da Estrutura (404) é pulado; sem acesso (403) avisa.
+- Mostra as sugestões do 14a (mesma regra, `servidor/shared/src/dp/setor-etapas.ts`) com o lugar e a etapa, sem repetir (sem acento nem
+  caixa) e sem o que a ficha já tem nas atividades primárias ou secundárias.
+- **"Incluir nas atividades primárias":** põe a atividade no fim de `primary` da ficha (`cicluz-job-profiles-v1`, no aparelho, como toda a
+  ficha) e guarda a versão anterior no histórico, como ao salvar pela janela. Nada entra sozinho.
+- Código: `servidor/telas-site/src/telas/fichas/Sugestoes.tsx` e `etapas-sugeridas.ts` (+ `src/api/dp.ts`). Testes:
+  `servidor/telas-site/src/telas/fichas/etapas-sugeridas.test.ts` e `tests/fichas-sugestoes-telas.mjs`.
+
+## Etapas do ciclo do produto por lugar (09/12/2026, DP bloco 14a)
+SQL aprovado pelo Marco em 09/12 ("Aprovo, na Estrutura"). Migration **0059** cria `dp_setor_etapas` (empresa, `local_id` = id do nó de
+`cicluz-location-tree-v1`, etapa 1–11 com CHECK, quem marcou e quando; PK empresa+local+etapa; sem FK para `locais`, que é projeção
+refeita). Rollback em `servidor/db/rollback/0059_dp_setor_etapas.sql` (apaga as marcações: exportar antes). Fonte: conversa de 03/12
+(§16–18 e Fase 8: "quadro único das 11 etapas", marcado uma vez por setor).
+- **Onde:** DES - Área / Setor / Local (a Estrutura). Na janela de **editar** área, setor ou subsetor, a linha "Etapas do ciclo do produto"
+  (resumo "N de 11 marcadas") abre a janela das 11 etapas. Lugar ainda não salvo não tem a linha. Grava à parte do cadastro do lugar.
+  Módulo: `dist/dp/setor-etapas.js`.
+- **API:** `GET /api/dp/setor-etapas` (matriz), `GET` e `PUT /api/dp/setor-etapas/:localId` (`{ etapas: number[] }`, troca o conjunto).
+  Vê quem vê pessoas; marca quem edita pessoas (ou admin). Lugar fora da Estrutura: 404 `DP_SETOR_NAO_ENCONTRADO`. Auditoria
+  `dp_setor_etapas` / `alterou` com as etapas antes e depois.
+- **Só sugere:** as atividades são calculadas na hora com o lugar e os de baixo: Transformar → "Preparar {produto}" (fabricados ativos com
+  cozinha ativa ali, até 15, depois "Preparar os outros N produtos de …"); Expor e repor / Vender → uma linha por bem de venda **ativo** (Marco,
+  09/12: em estoque, manutenção, emprestado, inativo ou baixado não conta) com os produtos ligados; as outras etapas usam a frase geral. Nada entra sozinho em ficha: levar à Ficha de Cargos é o 14b.
+- Fonte única `servidor/shared/src/dp/setor-etapas.ts` (site: `dist/dp/setor-etapas-regras.js`, gerado). Testes:
+  `servidor/tests/unidade/dp-setor-etapas.test.ts`, `servidor/tests/integracao/dp-setor-etapas.test.ts` (CI) e `tests/setor-etapas-telas.mjs`.
+
+## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
+SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem
+pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` (apaga o que foi lançado: exportar antes). Fontes: bloco 09
+("pendências com prazo") e D-06 (prazo de atestado: o Rodrigo define; nasce como parâmetro com vigência e não trava o código).
+- **Sem tela nova:** na FALTA, "Vai entregar atestado?" Sim → Ciência do prazo em (data e hora em que a pessoa foi avisada), Por onde foi
+  avisada e, depois, Atestado entregue em. Hora local da loja, sem fuso. Módulo à parte: `dist/dp/ocorrencias-atestado.js`.
+- **Prazo é do servidor:** ciência + "Prazo para entregar atestado" (`atestado_prazo_h`, grupo Aviso de ausência dos Parâmetros do DP,
+  **48 h** até o Rodrigo responder a D-06, de 1 a 168 h), com o valor vigente no dia da ciência. Gravado em `atestado_prazo_em`: mudar o
+  parâmetro depois não muda prazo já informado; mudar a ciência recalcula. O catálogo devolve o valor de hoje em `atestadoPrazoH` (prévia
+  da tela).
+- **Situação (só avisa):** pendente, vencido ("a falta segue sem justificativa; a decisão é do DP"), entregue no prazo ou fora do prazo.
+  Nada muda sozinho (a falta não troca de tipo).
+- **Lista:** o topo conta "N atestados pendentes, N com prazo vencido" (ocorrências ativas) e a coluna Documento mostra "atestado
+  pendente/vencido/entregue".
+- **Lembrar pelo WhatsApp:** link wa.me com texto neutro ("o prazo para entregar o atestado referente a DD/MM vai até …"), no formulário e
+  nos detalhes, por quem edita pessoas.
+- **Fica para depois:** prazo de justificar pendência de ponto (bloco 10, com o ponto importado); receber a foto do atestado pelo canal
+  (só com a API oficial do WhatsApp, D-05).
+- Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts`. Testes: `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`,
+  `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs` (2d).
+
+## Ocorrências: aviso de ausência da falta (09/12/2026, DP bloco 09a)
+SQL aprovado pelo Marco em 09/12 ("Aprovo a 0055"; o número virou **0057** porque 0055 e 0056 já eram de outras PRs, SQL igual). Só
+acrescenta 5 colunas e 6 CHECKs em `ocorrencias`; registros antigos ficam sem aviso. Rollback em `servidor/db/rollback/0057_dp_ocorrencias_aviso.sql`
+(apaga o que foi lançado nas colunas: exportar antes). Fontes: bloco 09 ("aviso de falta 20 min antes da entrada → fora do prazo →
+ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atípica, marcada pelo gestor com justificativa) e D-05 (só wa.me).
+- **Sem tela nova:** na ocorrência de FALTA (injustificada e justificada), com "Foi comunicado?" = Sim, aparecem Data e Hora do aviso, Por
+  onde (WhatsApp, Ligação, Pessoalmente, Outro) e Entrada prevista no dia. Hora local da loja, sem fuso (`aviso_em timestamp`,
+  `entrada_prevista time`). Módulo à parte: `dist/dp/ocorrencias-aviso.js`.
+- **Prazo:** `aviso_em ≤ data + entrada_prevista − aviso_falta_min` (Parâmetros do DP, padrão 30 min; o catálogo devolve o valor vigente
+  hoje em `avisoFaltaMin`). Entrada de madrugada leva o limite para o dia anterior. A tela mostra "Aviso no prazo" ou "Aviso fora do prazo:
+  precisava ser até …".
+- **Exceção grave:** "Sim/Não" + justificativa obrigatória (até 1000), por quem edita pessoas. Com ela, não se sugere medida. A
+  justificativa não vai para a auditoria (pode ter dado de família); o aviso e a marcação vão.
+- **Medida sugerida (só sugere):** fora do prazo ou não comunicado, sem exceção e sem medida ativa da pessoa na mesma data → botão
+  "Lançar medida pela falta de aviso" nas ações da linha e nos detalhes. Abre uma ADVERTÊNCIA nova com pessoa, data e motivo preenchidos;
+  categoria, escada e gravação ficam com o DP. Nada é lançado sozinho.
+- **Confirmar pelo WhatsApp:** link wa.me (`CicluzGP.openWhatsApp`) para o WhatsApp do cadastro, texto neutro sem motivo nem saúde.
+- A lista mostra "SIM · fora do prazo" / "SIM · no prazo" na coluna "Foi comunicado?".
+- **Fica para depois:** atraso (bloco 10, depende da batida); entrada prevista puxada da escala da pessoa (hoje é digitada). Pendência de atestado
+  com prazo e ciência: 09b, acima.
+- Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts` (site: `dist/dp/ocorrencias-aviso-regras.js`, gerado). Testes:
+  `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`, `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs`.
+
+## Ocorrências: tipos novos do grupo E — registros sem punição (08/12/2026, DP bloco 08d)
+SQL aprovado pelo Marco em 08/12 ("Aprovo a 0054"). Migration **0054** só alarga CHECKs (nenhum dado muda); rollback em
+`servidor/db/rollback/0054_dp_ocorrencias_grupo_e.sql`, que falha de propósito se já houver registro com tipo novo. Fonte: espec. 2.8 do
+Rodrigo ("E: férias, afastamento, retorno, licenças, atestado, declaração, faltas legais, reconhecimento") e conversa de 03/12 §47.
+- **Seis tipos novos, só no grupo E:** Férias (`ferias`), Afastamento (`afastamento`), Retorno de afastamento (`retorno_afastamento`),
+  Licença (`licenca`), Falta legal (`falta_legal`, CLT art. 473) e Reconhecimento (`reconhecimento`). Atestado continua sendo a falta
+  justificada. O motivo (maternidade, paternidade, casamento, luto, INSS…) é a **categoria/subcategoria** do DES - Tipos de Ocorrência,
+  não um tipo novo. CHECK `ocorrencia_catalogo_so_grupo_e_check`: esses seis não entram nos grupos A–D; a tela passa o grupo para E ao
+  escolher um deles.
+- **Dias obrigatórios** em férias, afastamento, licença e falta legal (CHECK `ocorrencias_dias_obrigatorio_check`); retorno e
+  reconhecimento sem dias. **Dado médico** (CID, médico, CRM, clínica) também no **afastamento**, cifrado e com a mesma regra de "Dado de
+  saúde" (CHECK `ocorrencias_medicos_check`).
+- **Fluxo simples** (Pendente / Em análise / … / Concluída / Cancelada), sem DP/jurídico, fora da escada. Nível Registro ou Positiva.
+- **Avisos (só avisam):** afastamento (ou falta justificada) de 30 dias ou mais → exame de retorno; Retorno de afastamento → lembra o
+  exame de retorno em DES - Exames Ocupacionais; falta injustificada ou medida num dia coberto por férias, licença ou afastamento
+  (`avisoAusenciaDeDireito`). Fonte única `servidor/shared/src/dp/ocorrencias-catalogo.ts`.
+- **Não mexe** na DES - Férias da ConPlus (`dist/folhas-conplus.js`): é o documento da folha vindo do contador, outro assunto.
+- **Limite conhecido:** férias e licença não têm teto de dias além dos 366 gerais (o limite legal de cada uma fica para o contador).
+- Testes: `servidor/tests/unidade/dp-ocorrencias*.test.ts`, `servidor/tests/integracao/dp-ocorrencias*.test.ts` (CI),
+  `tests/ocorrencias-telas.mjs` (afastamento e reconhecimento) e `tests/ocorrencias-catalogo-telas.mjs` (tipos novos e grupo E).
+
+## Uniformes: quem aparece na lista — candidato no período de teste (07/12/2026)
+Decisão do Marco (07/12: "Liberar no período de teste"): o uniforme é entregue no primeiro dia do período de teste, quando a pessoa ainda é
+**candidata**. Antes, só ativo e inativo apareciam nos Uniformes, e o DP não conseguia registrar essa entrega.
+- **Regra** `situacaoNosUniformes` em `servidor/shared/src/dp/uniformes-cargo.ts` (site: `window.CicluzUniformCargo`):
+  - ativo, como antes;
+  - inativo, para a devolução de quem saiu;
+  - candidato com **Período de Teste registrado**, que aparece como "Em período de teste" (o registro exige o exame admissional APTO);
+  - período cancelado ou reprovado e admissão cancelada continuam na lista **para devolver**, como não ativos.
+  - Candidato **sem** período de teste não aparece.
+- **Servidor:** lançamento **novo** para quem está fora da lista volta 400 `UNIFORMES_SEM_PERIODO` (`conferirQuemRecebe` em
+  `uniformes-cargo.service.ts`). Corrigir um lançamento antigo não confere.
+- **Site:** `CicluzPeople.selectable(aceita)` ganhou o filtro opcional; as outras 13 telas continuam com ativos e inativos.
+
+## Uniformes: a Lis no boneco e clique que soma (07/12/2026)
+Pedido do Marco (07/12): "clicar em cima do boné e começar a contar quantos quer", "mais animado", "o boneco pode ser a Lis, versão feminina".
+- **A versão mulher é a Lis**, a personagem da Pralis: a arte que o Marco mandou, recortada em `dist/assets/lis-uniforme.webp` (430×900,
+  32 KB). Por cima dela vão as áreas de toque de cada peça do cargo e, quando o cargo usa, o boné, o avental e o crachá desenhados
+  (`FIGURAS` em `uniformes-boneco-desenho.js`).
+- **Homem no mesmo estilo (07/12, Marco: "desenha aproximado"):** não há arte do homem; ele é desenhado em SVG (`homem()`), no mesmo
+  espaço 430×900 da Lis e com a cabeça no mesmo lugar, para o boné, o avental e o crachá servirem aos dois. O desenho vetorial antigo
+  (260×540) foi apagado com o CSS dele. Se chegar a arte do homem, basta trocar `desenho: homem` por `arte:` em `FIGURAS.homem`.
+- **Boné liso (07/12, Marco: "o boné é liso, igual o primeiro"):** sem gomos nem costuras; copa em degradê, botão, logo e aba curva.
+- O número do crachá fica longe dele (fora do corpo) e um fio tracejado liga os dois.
+
+## Uniformes: o boneco veste a peça de cada grupo (08/12/2026)
+Pedido do Marco: "mapear todos os uniformes e criar uma opção para cada tipo de funcionário e uniforme". Decisões do Marco (08/12):
+**cores provisórias** até chegar a foto de cada uniforme, e a **matriz cargo × peça é preenchida por eles na tela** (nada foi cadastrado).
+- Mapa do catálogo (`CATALOGO_BASE`): Loja (boné, touca, camisa, calça tactel, avental) · Mista/Gerência (camisa) · Mista/Supervisão
+  (camisa) · Mista/ADM (calça social) · Produção (3 camisas: SEG+QUI, TER+SEX, QUA+SÁB; calça xadrez) · Geral (calçado). Em produção
+  (08/12) só o OPERADOR DE CAIXA tem peças no cargo (boné 3, camisa 2); os outros 31 cargos de referência estão sem peças.
+- O boneco escolhe o que desenhar pelo **grupo da peça do cargo**, não pelo nome do cargo (`vestir()` em `uniformes-boneco-desenho.js`):
+  touca, camisa da gerência / supervisão / produção, calça social ou xadrez; a Loja é o desenho de antes. A produção veste a **camisa do
+  dia** (seg e qui = SEG+QUI; ter e sex = TER+SEX; qua e sáb = QUA+SÁB; domingo, a primeira do cargo). É só desenho: não muda conta.
+- Cores de exemplo em `VARIANTES` (um lugar só). Com alguma delas, o painel avisa "Cores de exemplo até chegar a foto deste uniforme."
+- Na Lis, a camisa e a calça da arte são separadas pela cor (máscara) e recebem a cor nova multiplicada pelo sombreado da pintura.
+- **Clicar na peça soma 1** à entrega (antes só levava ao cartão). Backspace (ou Delete, ou "-") tira 1; Enter, Espaço ou "+" somam.
+  Peças com mais de um tamanho somam no tamanho escolhido no cartão. No máximo do cargo, quem não é administrador recebe o aviso
+  "Máximo N de PEÇA para o cargo" e o clique não soma; o administrador passa do máximo e cai na caixa do motivo, como antes.
+  Devolução e descarte não somam pelo boneco: o clique só leva ao cartão.
+- **Barra do %:** a parte cheia é o que já está com o colaborador; a parte listrada é o que entra com este lançamento ("· 60% com esta
+  entrega"). Sem fórmula nova: é a mesma conta de `situacaoDoCargo`, somando o que está escolhido.
+- **Movimento** (nada com "reduzir movimento"): a Lis respira 2 vezes ao aparecer e a cada escolha, e para (movimento sem fim ao lado
+  do formulário fere a WCAG 2.2.2); o clique faz a área brilhar, o número pular e um "+1" subir ("−1" ao tirar); o boné cai na cabeça;
+  no máximo, o número balança e um balão explica junto da figura; quando o lançamento completa o uniforme do cargo, ela dá um pulinho e
+  solta folhinhas da Pralis. Uma região `role=status` única dentro do diálogo repete a contagem e o máximo para o leitor de tela.
+- Testes: `tests/uniformes-boneco-telas.mjs` (clique, teclado, máximo e o movimento num navegador sem "reduzir movimento").
 
 ## Subgrupo de VND - Grupos de Vendas: horarioId (29/11/2026, P-64 E1)
 `cicluz-financial-hierarchy-v1` › `vendas[].children[]` ganhou `horarioId` (id de um horário de `cicluz-horarios-funcionamento-v2`). O cadastro do

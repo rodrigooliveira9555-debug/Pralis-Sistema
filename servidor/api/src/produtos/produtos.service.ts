@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  DADOS_DA_FICHA,
   DADOS_DO_S2,
   PERMISSAO_EDITAR_PRODUTOS,
   PERMISSAO_VER_PRODUTOS,
@@ -10,11 +11,17 @@ import {
   ehLocalDeVenda,
   ehVendido,
   casarLocal,
+  marcacoesPadrao,
+  nomeForaDaRegra,
+  unidadesNoNome,
+  AVISO_NOME_SEM_MEDIDA,
   origemPeloGrupo,
+  UNIDADES_DE_ESTOQUE,
   papeisDosGrupos,
   vinculoManualDe,
   type FiltroProdutos,
   type ImportacaoProdutos,
+  type ParametrosProdutos,
   type PaginaProdutos,
   type PerfilSessao,
   type ProdutoCriacao,
@@ -28,6 +35,8 @@ import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { sincronizarPromocoesNaAgenda } from "./promocoes-agenda.ts";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import {
+  arredondamentoDaEmpresa,
+  gravarArredondamento,
   arvoreDeGrupos,
   atualizarComVersao,
   bensDosLocais,
@@ -81,7 +90,9 @@ function resposta(linha: { produto: LinhaProduto; semGrupo: boolean; semLocal: b
     semGrupo: Boolean(linha.semGrupo), semLocal: Boolean(linha.semLocal),
     origem: p.origem as ProdutoResposta["origem"], papelProducao: p.papelProducao as ProdutoResposta["papelProducao"],
     situacaoFicha: p.situacaoFicha as ProdutoResposta["situacaoFicha"], setorResponsavelId: p.setorResponsavelId, cargoResponsavelId: p.cargoResponsavelId,
-    nomeComNumero: Boolean(linha.nomeComNumero), barrasRepetido: Boolean(linha.barrasRepetido),
+    vendido: p.vendido, insumo: p.insumo, materialUso: p.materialUso, transferivel: p.transferivel,
+    // RN03: o alerta "!" vale para número (conta do banco) e para unidade de medida no nome (pedido do Zé de 08/12/2026).
+    nomeComNumero: Boolean(linha.nomeComNumero) || unidadesNoNome(p.nome).length > 0, barrasRepetido: Boolean(linha.barrasRepetido),
     locaisVendaIds: linha.locaisVendaIds ?? [], atualizadoEm: p.atualizadoEm.toISOString()
   };
 }
@@ -109,6 +120,17 @@ export async function resumo(perfil: PerfilSessao) {
   return { ativado, produtos: linhas.map(resposta) };
 }
 
+/* ---------- G3.05: o arredondamento do preço sugerido (por empresa) ---------- */
+export async function parametros(perfil: PerfilSessao): Promise<ParametrosProdutos> {
+  exigirVer(perfil);
+  return { arredondamentoPreco: await arredondamentoDaEmpresa(perfil.empresa.id) };
+}
+export async function gravarParametros(perfil: PerfilSessao, p: ParametrosProdutos): Promise<ParametrosProdutos> {
+  if (perfil.papel !== "administrador") throw proibido("Só o administrador muda o arredondamento do preço.", "ADMIN_ONLY");
+  await gravarArredondamento(perfil.empresa.id, p.arredondamentoPreco);
+  return parametros(perfil);
+}
+
 /* ---------- Transferência dos produtos do aparelho (uma vez por empresa; nunca sobrescreve) ---------- */
 export async function transferir(perfil: PerfilSessao, lote: TransferenciaProdutos) {
   exigirAdministrador(perfil);
@@ -121,7 +143,8 @@ export async function transferir(perfil: PerfilSessao, lote: TransferenciaProdut
     let ultimo = Math.max(ULTIMO_CODIGO_DE_PRODUTO, lote.maiorCodigo, await maiorCodigoGravado(tx, empresaId));
     const papeis = await papeisDe(empresaId, tx);
     const linhas: NovoProduto[] = lote.produtos.filter((p) => !jaNoServidor.has(p.id)).map((p) => {
-      const c = { ...colunas(p), ...origemPeloGrupo(nulo(p.grupoId), papeis) };
+      const o = origemPeloGrupo(nulo(p.grupoId), papeis);
+      const c = { ...comMarcacoes(colunas(p), o), ...o };
       let codigoInterno = nulo(p.codigoInterno);
       if (!codigoInterno) {
         ultimo += 1;
@@ -156,8 +179,28 @@ function colunas(entrada: ProdutoCriacao) {
     grupoId: nulo(entrada.grupoId), subgrupoId: nulo(entrada.subgrupoId), localId: nulo(entrada.localId),
     custo: nulo(entrada.custo), margem: nulo(entrada.margem), precoVenda: nulo(entrada.precoVenda),
     calculoAutomatico: entrada.calculoAutomatico, dados: entrada.dados,
-    setorResponsavelId: nulo(entrada.setorResponsavelId), cargoResponsavelId: nulo(entrada.cargoResponsavelId)
+    setorResponsavelId: nulo(entrada.setorResponsavelId), cargoResponsavelId: nulo(entrada.cargoResponsavelId),
+    // P-76: só o que veio (sem o campo, fica como está).
+    ...(entrada.vendido !== undefined ? { vendido: entrada.vendido } : {}),
+    ...(entrada.insumo !== undefined ? { insumo: entrada.insumo } : {}),
+    ...(entrada.materialUso !== undefined ? { materialUso: entrada.materialUso } : {}),
+    ...(entrada.transferivel !== undefined ? { transferivel: entrada.transferivel } : {})
   };
+}
+/** Produto novo: o que ele é pela regra da P-76, se a entrada não disse. */
+const comMarcacoes = <T extends { vendido?: boolean; insumo?: boolean; precoVenda: string | null }>(c: T, origem: { origem: string; papelProducao: string | null }) => {
+  const padrao = marcacoesPadrao({ ...origem, precoVenda: c.precoVenda });
+  return { ...c, vendido: c.vendido ?? padrao.vendido, insumo: c.insumo ?? padrao.insumo };
+};
+
+/** JSON com as chaves em ordem, para comparar o que veio da tela com o que o banco devolveu. */
+function jsonEstavel(v: unknown): string {
+  if (Array.isArray(v)) return "[" + v.map(jsonEstavel).join(",") + "]";
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return "{" + Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => JSON.stringify(k) + ":" + jsonEstavel(o[k])).join(",") + "}";
+  }
+  return JSON.stringify(v ?? null);
 }
 
 /* ---------- Etapas 2 a 4 da Ficha no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
@@ -170,21 +213,68 @@ type Classe = { tipo: string; origem: string; papelProducao: string | null };
  * onde vale (revenda ou fabricado final) e sem sobreposição; local de venda só no que é vendido (o base não é); balança com validade;
  * estoque mínimo e máximo pela embalagem (no fabricado, o estoque é da Ficha, que confere o dela).
  */
-function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined) {
+function conferirVenda(c: Classe, dados: Record<string, unknown>, locaisVendaIds: string[] | undefined, antes?: Record<string, unknown>) {
+  // Na edição, só o que mudou: inativar ou ligar um lugar não trava por promoção ou estoque antigos fora da regra.
+  // Comparação sem depender da ordem das chaves (o banco guarda jsonb e reordena).
+  const igual = (k: string) => Boolean(antes) && jsonEstavel(antes![k] ?? null) === jsonEstavel(dados[k] ?? null);
   const promocoes = dados["promocoes"];
   if (Array.isArray(promocoes) && promocoes.length) {
+    // Onde a promoção vale é conferido sempre (o produto pode ter mudado de tipo); as regras da própria promoção, só se ela mudou.
     if (!aceitaPromocao(c)) throw invalido(ehVendido(c) ? "Promoção vale só para produto de revenda ou fabricado final." : "O produto base não é vendido: não tem promoção.", "promocoes");
-    const erro = ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
+    const erro = igual("promocoes") ? undefined : ProdutoRegras.validarPromocoesDoProduto(promocoes as ProdutoRegras.Promocao[])[0];
     if (erro) throw invalido(erro, "promocoes");
   }
   if (locaisVendaIds?.length && !ehVendido(c)) throw invalido("O produto base não é vendido: não tem local de venda.", "locaisVendaIds");
+  // P-72 resposta 5 / P-76: a unidade de estoque é UN, KG ou LT (o conteúdo, ex.: 350 ML, vai na quantidade individual). Só quando muda.
+  const unidade = dados["unidade"];
+  if (unidade != null && !igual("unidade") && !(UNIDADES_DE_ESTOQUE as readonly string[]).includes(String(unidade).toUpperCase())) {
+    throw invalido("A unidade de estoque é UN, KG ou LT. O conteúdo (ex.: 350 ML) vai em \"Cada unidade tem quanto\".", "medidaCompra");
+  }
+  // "Como se compra" encadeado e referência de venda (09/12/2026): as mesmas regras da tela (shared/src/produto/compra.ts). Só quando muda.
+  const mudouCompra = !(igual("compraNiveis") && igual("compraReferencias") && igual("compraPrincipal"));
+  if (Array.isArray(dados["compraNiveis"]) && mudouCompra) {
+    const erro = ProdutoRegras.problemasDaCompra(ProdutoRegras.compraDosCamposAntigos(dados), false)[0];
+    if (erro) throw invalido(erro, "compra");
+  }
+  const vendaUnidade = dados["vendaUnidade"];
+  // A unidade que o produto de antes já tinha no conteúdo (ex.: DZ) passa, para não travar a edição dele.
+  const herdada = Boolean(antes) && String(vendaUnidade) === String(antes!["unidadeIndividual"] ?? "");
+  if (vendaUnidade && !igual("vendaUnidade") && !herdada && !(ProdutoRegras.UNIDADES_VENDA as readonly string[]).includes(String(vendaUnidade))) {
+    throw invalido("A unidade da referência de venda é UN, KG, LT, G ou ML.", "vendaUnidade");
+  }
   const balanca = ProdutoRegras.validarBalanca({ pesavel: dados["pesavel"], validadeBalanca: dados["validadeBalanca"] })[0];
   if (balanca) throw invalido(balanca, "validadeBalanca");
-  if (c.origem !== "fabricado") {
+  if (c.origem !== "fabricado" && !(igual("qtdEmbalagem") && igual("estoqueMin") && igual("estoqueMax"))) {
     const numero = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
     const estoque = ProdutoRegras.validarEstoquePorEmbalagem({ quantidadeCaixa: numero(dados["qtdEmbalagem"]), estoqueMin: numero(dados["estoqueMin"]), estoqueMax: numero(dados["estoqueMax"]) })[0];
     if (estoque) throw invalido(estoque.mensagem, estoque.campo);
   }
+}
+
+/**
+ * RN03 (pedido do Zé de 08/12/2026): nome novo ou trocado sem número nem unidade de medida. O nome antigo que já está fora da regra não
+ * impede salvar outra coisa (a lista mostra o "!"); a importação do app não passa por aqui (o nome é do app).
+ */
+function conferirNome(nome: string) {
+  if (nomeForaDaRegra(nome)) throw invalido(AVISO_NOME_SEM_MEDIDA, "nome");
+}
+
+/**
+ * Preço por canal maior que zero e margem de 0% a 1000%: a tela já conferia, o servidor não (o Organograma grava sem a tela). Só o que
+ * mudou é conferido: dado antigo fora da regra não impede salvar outra coisa do produto.
+ */
+function conferirPrecos(dados: Record<string, unknown>, margem: unknown, antes?: { dados: unknown; margem: unknown }) {
+  const canais = (dados["precosCanal"] ?? {}) as Record<string, unknown>;
+  const canaisAntes = ((antes?.dados as Record<string, unknown> | null)?.["precosCanal"] ?? {}) as Record<string, unknown>;
+  for (const [canal, valor] of Object.entries(canais)) {
+    if (antes && canaisAntes[canal] === valor) continue;
+    if (!(typeof valor === "number" && Number.isFinite(valor) && valor > 0)) {
+      throw invalido("O preço do canal precisa ser maior que zero (ou deixe em branco para usar o V. Venda).", "canal-" + canal);
+    }
+  }
+  const m = margem == null || margem === "" ? null : Number(margem);
+  const mAntes = antes?.margem == null ? null : Number(antes.margem);
+  if (m != null && m !== mAntes && !(m >= 0 && m <= 10)) throw invalido("A margem precisa ficar entre 0% e 1000%.", "margem");
 }
 
 /** Os locais novos na lista têm de ser balcões ou vitrines do Patrimônio em uso; os que o produto já tinha continuam valendo. */
@@ -227,7 +317,9 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacao) {
   const id = await banco.transaction(async (tx) => {
     // O cadastro de produtos não cria fabricado: ele nasce na Ficha (RN01), que chama criarNaTransacao direto.
     if (origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(perfil.empresa.id, tx)).origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
+    conferirNome(entrada.nome);
     conferirVenda({ tipo: entrada.tipo, origem: "comprado", papelProducao: null }, entrada.dados, entrada.locaisVendaIds);
+    conferirPrecos(entrada.dados, entrada.margem);
     const novoId = await criarNaTransacao(tx, perfil, { ...entrada, dados: semHistorico(entrada.dados) });
     if (entrada.locaisVendaIds?.length) {
       await conferirLocais(tx, perfil.empresa.id, entrada.locaisVendaIds, []);
@@ -252,7 +344,7 @@ export async function criarNaTransacao(tx: TransacaoBanco, perfil: PerfilSessao,
   const c = colunas(entrada);
   const origem = origemPeloGrupo(c.grupoId, await papeisDe(empresaId, tx));
   // Código de barras vazio recebe o código interno (regra do app de produtos).
-  await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...c, ...origem, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
+  await inserirProduto(tx, { empresaId, id: novoId, codigoInterno, ...comMarcacoes(c, origem), ...origem, codigoBarras: c.codigoBarras ?? codigoInterno, criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
   await gravarUltimoCodigo(tx, empresaId, proximo);
   return novoId;
 }
@@ -278,7 +370,16 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: ProdutoE
     // Passo 6: o fabricado tem a Etapa 1 na Ficha; o comprado não vira fabricado por aqui (o fabricado nasce na Ficha).
     if (atual.produto.origem === "fabricado") conferirCamposDaFicha(atual.produto, c);
     else if (origem.origem === "fabricado") throw conflito(NASCE_NA_FICHA, "FABRICADO_NA_FICHA");
-    conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds);
+    if (c.nome !== atual.produto.nome) conferirNome(c.nome);
+    conferirVenda({ tipo: c.tipo, ...origem }, c.dados, entrada.locaisVendaIds, (atual.produto.dados ?? {}) as Record<string, unknown>);
+    conferirPrecos(c.dados as Record<string, unknown>, c.margem, { dados: atual.produto.dados, margem: atual.produto.margem });
+    // E2.04 (Ficha do Produto): o fabricado final tem preço de venda maior que zero. Só quando o preço muda: o fabricado antigo sem
+    // preço ainda salva outras coisas.
+    const precoNovo = c.precoVenda == null ? null : Number(c.precoVenda);
+    const precoAntes = atual.produto.precoVenda == null ? null : Number(atual.produto.precoVenda);
+    if (origem.origem === "fabricado" && origem.papelProducao === "final" && precoNovo !== precoAntes && !(precoNovo != null && precoNovo > 0)) {
+      throw invalido("Informe o preço de venda (maior que zero).", "pontual");
+    }
     // Histórico de nomes (quem mudou e quando) fica no próprio produto, gravado aqui: a tela não escreve histórico.
     const dadosAtuais = (atual.produto.dados ?? {}) as Record<string, unknown>;
     const historico = Array.isArray(dadosAtuais["historicoNomes"]) ? (dadosAtuais["historicoNomes"] as unknown[]) : [];
@@ -326,6 +427,20 @@ async function comAgenda(perfil: PerfilSessao, id: string, promocoesAntes: Produ
   return { ...(await obter(perfil, id)), agenda: { total: agenda.total, falhas: agenda.falhas } };
 }
 
+/**
+ * No fabricado, o que é da Etapa 1 dentro de `dados` (foto, estoque mín./máx.) fica como a Ficha deixou: com o valor dela, ou sem a
+ * chave se a Ficha tirou (a foto tirada na Ficha não volta com a do app).
+ */
+function daFichaNo(dados: Record<string, unknown>, daFicha: Record<string, unknown> | null) {
+  if (!daFicha) return dados;
+  const d = { ...dados };
+  for (const k of DADOS_DA_FICHA) {
+    if (k in daFicha) d[k] = daFicha[k];
+    else delete d[k];
+  }
+  return d;
+}
+
 /* ---------- Importação do app de produtos (lotes de até 500) ---------- */
 export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
   exigirAdministrador(perfil);
@@ -344,20 +459,29 @@ export async function importar(perfil: PerfilSessao, lote: ImportacaoProdutos) {
       if (vistos.has(id)) throw new ErroDominio(`Produto repetido no lote: código ${n.codigoInterno}`, 400, "PRODUTO_REPETIDO_NO_LOTE");
       vistos.add(id);
       const dadosAtuais = (atual?.dados ?? {}) as Record<string, unknown>;
-      const manual = vinculoManualDe(dadosAtuais);
+      // Fabricado: grupo (final ou base) e Etapa 1 são da Ficha; o app não desfaz.
+      const fabricado = atual?.origem === "fabricado";
+      const manual = { ...vinculoManualDe(dadosAtuais), ...(fabricado ? { grupo: true } : {}) };
       const casadoGrupo = casarGrupo(n.origemGrupo ?? "", grupos);
       const casadoLocal = casarLocal(n.origemLocais, nos);
-      const doS2 = Object.fromEntries(DADOS_DO_S2.filter((c) => c in dadosAtuais).map((c) => [c, dadosAtuais[c]]));
-      const c = colunas({ ...n, liberadoCompra: n.liberadoCompra ?? true });
+      // O que só o S2 escreve (DADOS_DO_S2: preço por canal, lugares, histórico de nomes…) fica; o que o app manda segue o app, inclusive
+      // o campo que ele apagou.
+      const doS2 = Object.fromEntries(DADOS_DO_S2.filter((k) => k in dadosAtuais).map((k) => [k, dadosAtuais[k]]));
+      const c = {
+        ...colunas({ ...n, liberadoCompra: n.liberadoCompra ?? true }),
+        ...(fabricado ? { nome: atual!.nome, descricao: atual!.descricao, marca: atual!.marca, status: atual!.status } : {})
+      };
       const grupoFinal = manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null;
+      const o = origemPeloGrupo(grupoFinal, papeis, situacaoDe(atual));
       linhas.push({
-        empresaId, id, codigoInterno: n.codigoInterno, ...c, ...origemPeloGrupo(grupoFinal, papeis, situacaoDe(atual)),
+        // P-76: o produto novo nasce marcado pela regra; o que já existe guarda o que tem (a importação não grava as marcações).
+        empresaId, id, codigoInterno: n.codigoInterno, ...(atual ? c : comMarcacoes(c, o)), ...o,
         // Liberado para compra é do S2: produto que já existe mantém; novo ativo nasce liberado; inativo nunca.
         liberadoCompra: n.status === "inativo" ? false : atual ? atual.liberadoCompra : true,
         grupoId: manual.grupo ? atual!.grupoId : casadoGrupo?.grupoId ?? null,
         subgrupoId: manual.grupo ? atual!.subgrupoId : casadoGrupo?.subgrupoId ?? null,
         localId: manual.local ? atual!.localId : casadoLocal,
-        dados: { ...n.dados, ...doS2, origemApp: { grupo: n.origemGrupo ?? "", locais: n.origemLocais } },
+        dados: daFichaNo({ ...n.dados, ...doS2, ...(fabricado ? { vinculoManual: manual } : {}), origemApp: { grupo: n.origemGrupo ?? "", locais: n.origemLocais } }, fabricado ? dadosAtuais : null),
         appId: n.appId, appLojaId: nulo(n.appLojaId),
         criadoPor: atual?.criadoPor ?? perfil.usuarioId, atualizadoPor: perfil.usuarioId
       });
@@ -385,7 +509,8 @@ export async function revincular(perfil: PerfilSessao) {
       const dados = (p.dados ?? {}) as { origemApp?: { grupo?: string; locais?: string[] } };
       const origem = dados.origemApp;
       if (!origem) continue;
-      const manual = vinculoManualDe(p.dados);
+      // Fabricado: o grupo (final ou base) é da Ficha.
+      const manual = { ...vinculoManualDe(p.dados), ...(p.origem === "fabricado" ? { grupo: true } : {}) };
       const g = manual.grupo ? { grupoId: p.grupoId, subgrupoId: p.subgrupoId } : casarGrupo(origem.grupo ?? "", grupos) ?? { grupoId: null, subgrupoId: null };
       const localId = manual.local ? p.localId : casarLocal(origem.locais ?? [], nos);
       if (g.grupoId !== p.grupoId || g.subgrupoId !== p.subgrupoId || localId !== p.localId) {

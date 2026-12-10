@@ -134,7 +134,7 @@ describe("agenda: hora fora do expediente e desempenho", () => {
       ]
     });
     expect(c).toMatchObject({ horaForaTipo: "extra-50" });
-    const ativ = c.subtarefas as Array<{ id: string; horaForaTipo: string; subatividades: Array<{ id: string; horaForaTipo: string }> }>;
+    const ativ = c["subtarefas"] as Array<{ id: string; horaForaTipo: string; subatividades: Array<{ id: string; horaForaTipo: string }> }>;
     expect(ativ.map((s) => s.horaForaTipo)).toEqual(["", "comum", ""]);
     expect(ativ[0]!.subatividades[0]!.horaForaTipo).toBe("extra-100");
     // Valor fora da lista é recusado; a tela antiga (sem o campo) não apaga a escolha.
@@ -178,7 +178,7 @@ describe("agenda: hora fora do expediente e desempenho", () => {
       ]
     });
     expect(c).toMatchObject({ interacaoFora: "so-expediente", interacaoForaMinutos: null });
-    const ativ = c.subtarefas as Array<{ id: string; interacaoFora: string; interacaoForaMinutos: number | null }>;
+    const ativ = c["subtarefas"] as Array<{ id: string; interacaoFora: string; interacaoForaMinutos: number | null }>;
     expect(ativ.map((s) => [s.interacaoFora, s.interacaoForaMinutos])).toEqual([["", null], ["tambem-fora", 1440], ["tambem-fora", 1]]);
     // Minutos só com "também fora".
     const ed = await pedir(admin.cookie, "PUT", `/api/agenda/compromissos/${c.id}`, { versao: c.versao, grupoId: "lista-loja", titulo: "Fechar o caixa", data: hoje, vinculoTela: TELA, vinculoTitulo: "Produtos", pessoas: [{ id: resp.usuarioId, ver: true }], subtarefas: ativ.map((s) => ({ id: s.id, titulo: "x" })), interacaoFora: "so-expediente", interacaoForaMinutos: 30 });

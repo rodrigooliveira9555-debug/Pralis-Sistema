@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  conferirQuantidade,
   type EstoqueHorario,
   type EstoqueHorarioDoProduto,
   type EstoqueHorarioEntrada,
@@ -11,6 +12,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
 import { exigirEditarProdutos } from "../produtos/produtos.service.ts";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
+import { idsDasUnidades, localDaEmpresa } from "../producao/locais.service.ts";
 import { obterRegra } from "./fichas.repository.ts";
 import {
   atualizarEstoqueHorario,
@@ -25,6 +27,8 @@ import {
   producaoDaEmpresa,
   producaoDoProduto,
   produtosDoEstoque,
+  produtosSemQuantidade,
+  travarJanelas,
   trazerDoDocumento,
   trocarEstoquesDoProduto,
   type LinhaEstoqueHorario,
@@ -65,8 +69,14 @@ export async function editarEstoque(perfil: PerfilSessao, id: string, e: Estoque
   exigirEditarProdutos(perfil);
   const empresaId = perfil.empresa.id;
   await banco.transaction(async (tx) => {
+    await travarJanelas(tx, empresaId);
     const atual = await obterEstoqueHorario(empresaId, id, tx);
     if (!atual) throw new ErroDominio("Estoque de horário não encontrado", 404, "NOT_FOUND");
+    // EH.04: virou automático (pedido fixo diário)? Todo produto ligado precisa da quantidade fixa; senão a Ficha dele não salvaria mais.
+    if (e.forma === "automatico" && atual.forma !== "automatico") {
+      const faltam = await produtosSemQuantidade(tx, empresaId, id);
+      if (faltam.length) throw invalido(`Para virar automático, informe antes a quantidade fixa diária na Ficha de: ${faltam.join(", ")}.`, "forma");
+    }
     // Mudou a janela: os produtos deste estoque não podem ficar com janelas que se cruzam com os outros estoques deles.
     if (e.janelaInicio !== hora(atual.janelaInicio) || e.janelaFim !== hora(atual.janelaFim)) {
       const produtos = new Set(await produtosDoEstoque(tx, empresaId, id));
@@ -79,9 +89,23 @@ export async function editarEstoque(perfil: PerfilSessao, id: string, e: Estoque
   return doEstoque((await obterEstoqueHorario(empresaId, id))!);
 }
 
-/** E1.32 na Ficha: confere os estoques escolhidos e grava a ligação (só no modelo 3; nos outros, tira). */
-export async function gravarEstoquesDaFicha(tx: TransacaoBanco, empresaId: string, produtoId: string, f: FichaEtapa1) {
+/**
+ * E1.32 na Ficha: confere os estoques escolhidos e grava a ligação (só no modelo 3; nos outros, tira). `regra` é o pedido já conferido
+ * (no montado, o mínimo herdado da base), para a quantidade fixa diária respeitar o mínimo e os múltiplos de verdade (EH.04).
+ */
+export async function gravarEstoquesDaFicha(
+  tx: TransacaoBanco,
+  empresaId: string,
+  produtoId: string,
+  f: FichaEtapa1,
+  regra: { minimo: number | null; multiplo: boolean; maximo: number | null }
+) {
+  await travarJanelas(tx, empresaId);
   const itens = f.papel === "final" && f.modelo === "estoque_horario" ? f.estoquesHorario : [];
+  for (const i of itens) {
+    const aviso = conferirQuantidade(i.quantidadePadrao, regra);
+    if (aviso) throw new ErroDominio(aviso.replace("A quantidade", "A quantidade fixa diária"), 400, "FICHA_INVALIDA", { campo: "estoquesHorario" });
+  }
   const atuais = new Set((await estoquesDosProdutos(empresaId, tx)).filter((x) => x.ligacao.produtoId === produtoId).map((x) => x.estoque.id));
   const escolhidos: { nome: string; janelaInicio: string; janelaFim: string }[] = [];
   for (const i of itens) {
@@ -122,24 +146,21 @@ export async function extrasDaEmpresa(empresaId: string) {
 }
 
 /* ---------- Gravar a Produção do Produto ---------- */
-type LocalProducaoDoc = { id?: unknown; ativo?: unknown };
-type EmpresaDoc = { id?: unknown };
 export async function salvarProducao(perfil: PerfilSessao, produtoId: string, p: ProducaoDoProduto, versao: number | null) {
   exigirEditarProdutos(perfil);
   const empresaId = perfil.empresa.id;
   if (!(await obterRegra(empresaId, produtoId))) throw invalido("Faça antes a Etapa 1 da Ficha do Produto (como se pede).", "produtoId");
   const atual = await producaoDoProduto(empresaId, produtoId);
   // A cozinha tem de existir em MER - Locais de Produção e estar ativa (a que já estava escolhida continua valendo).
+  // Desde 08/12/2026 a cozinha mora na tabela producao_locais (MER - Locais de Produção, tela nova).
   if (p.localProducaoId) {
-    const doc = (await documento(empresaId, "cicluz-producao-v1")) as { locaisProducao?: unknown } | null;
-    const lp = ((Array.isArray(doc?.locaisProducao) ? doc.locaisProducao : []) as LocalProducaoDoc[]).find((l) => l.id === p.localProducaoId);
+    const lp = await localDaEmpresa(empresaId, p.localProducaoId);
     if (!lp) throw invalido("O local de produção escolhido não existe mais.", "localProducaoId");
-    if (lp.ativo === false && atual?.localProducaoId !== p.localProducaoId) throw invalido("O local de produção escolhido está inativo.", "localProducaoId");
+    if (!lp.ativo && atual?.localProducaoId !== p.localProducaoId) throw invalido("O local de produção escolhido está inativo.", "localProducaoId");
   }
   if (p.localEstoqueId && p.localEstoqueId !== atual?.localEstoqueId && !(await localExiste(empresaId, p.localEstoqueId))) throw invalido("O local do estoque não está na árvore de áreas e setores.", "localEstoqueId");
   // Por unidade: só empresas de Configurações › Empresa; a regra vazia (igual à Ficha e ao produto) não é guardada.
-  const compras = (await documento(empresaId, "cicluz-compras-v1")) as { empresas?: unknown; empresa?: unknown } | null;
-  const empresas = new Set(((Array.isArray(compras?.empresas) ? compras.empresas : compras?.empresa ? [{ id: "emp-matriz" }] : []) as EmpresaDoc[]).map((e) => String(e.id)));
+  const empresas = new Set(idsDasUnidades(await documento(empresaId, "cicluz-compras-v1")));
   const porUnidade = Object.fromEntries(Object.entries(p.porUnidade).filter(([id, u]) => empresas.has(id) && (u.comEstoque !== null || u.conferencia)));
   const dados = { localProducaoId: p.localProducaoId, localEstoqueId: p.localEstoqueId, conferencia: p.conferencia, porUnidade, atualizadoPor: perfil.usuarioId };
   await banco.transaction(async (tx) => {

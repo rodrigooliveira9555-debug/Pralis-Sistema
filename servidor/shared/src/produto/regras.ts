@@ -6,6 +6,9 @@
  * Não edite o gerado; edite aqui e gere de novo. Testes: tests/compras-produto.cjs (sobre o gerado) e servidor/tests/unidade.
  */
 
+// "Como se compra" encadeado, referências de compra e de venda (09/12/2026): em compra.ts, mas no mesmo pacote (ProdutoRegras e o gerado).
+export * from "./compra.ts";
+
 export const arredondar = (valor: unknown, casas = 2) => {
   const f = 10 ** casas;
   return Math.round((Number(valor) || 0) * f) / f;
@@ -19,6 +22,17 @@ export function montarDescricao(nome: unknown, quantidade: unknown, medida: unkn
   const n = Number.parseFloat(String(quantidade ?? "").replace(",", ".")) || 0;
   const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) : "";
   return [maiusculo(nome), q, maiusculo(medida)].filter(Boolean).join(" ");
+}
+
+/**
+ * G1.09 (documento da Ficha, seção 9): nome final = nome + conteúdo, ex.: "TALENTO 85 G". É um campo à parte (nome de exibição; na tela,
+ * "Referência de venda"): a descrição que vai para o PDV não muda. Desde 09/12/2026 a marca NÃO entra mais no nome (pedido do Zé:
+ * "CX DE OVOS 360 UN", e não "CX DE OVOS YANA 360 UN"); ela continua no campo Marca.
+ */
+export function montarNomeFinal(nome: unknown, quantidade: unknown, medida: unknown): string {
+  const n = Number.parseFloat(String(quantidade ?? "").replace(",", ".")) || 0;
+  const q = n > 0 ? n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + " " + maiusculo(medida) : "";
+  return [maiusculo(nome), q.trim()].filter(Boolean).join(" ");
 }
 
 /** Validação de quantidade da transformação: "DENTRO DA EMB (descricao) TEM [precisao] [qtd] [unidade]". */
@@ -119,14 +133,38 @@ export function checarDuplicidade<P extends ProdutoParaDuplicidade>(novo: Produt
 
 /* ---------- Preço ---------- */
 
-export type EntradaPreco = { auto: boolean; custo?: unknown; quantidadeCaixa?: unknown; margem?: number | null; margemGrupo?: unknown; precoManual?: unknown; temProduto?: boolean };
-/** Preço de venda = custo unitário × (1 + margem); margem do produto tem prioridade sobre a do grupo (regras.ts). */
-export function calcularPrecoVenda({ auto, custo = 0, quantidadeCaixa = 1, margem, margemGrupo = 0, precoManual = 0, temProduto = true }: EntradaPreco): number {
+/**
+ * G3.05 (P-72 resposta 11; P-76): o preço sugerido arredonda PARA CIMA, em múltiplos de `passoCentavos` (o valor da empresa; 1 = só nos
+ * centavos). Exemplo com 5: 7,31 → 7,35 e 7,35 → 7,35. A conta é em centavos inteiros (o resto de ponto flutuante não sobe um passo).
+ */
+export function arredondarPrecoParaCima(valor: unknown, passoCentavos: unknown = 1): number {
+  const passo = Math.min(100, Math.max(1, Math.round(Number(passoCentavos) || 1)));
+  const centavos = Math.round((Number(valor) || 0) * 1e6) / 1e4; // tira o ruído de ponto flutuante antes de subir
+  if (!(centavos > 0)) return 0;
+  return (Math.ceil(centavos / passo - 1e-9) * passo) / 100;
+}
+
+export type EntradaPreco = {
+  auto: boolean;
+  custo?: unknown;
+  quantidadeCaixa?: unknown;
+  margem?: number | null;
+  margemGrupo?: unknown;
+  precoManual?: unknown;
+  temProduto?: boolean;
+  /** G3.05: o arredondamento da empresa, em centavos (1 = só nos centavos). */
+  passoCentavos?: unknown;
+};
+/**
+ * Preço de venda = custo unitário × (1 + margem); margem do produto tem prioridade sobre a do grupo (regras.ts). No cálculo automático
+ * (o preço sugerido), arredonda para cima em múltiplos do valor da empresa (G3.05). O preço digitado fica como foi digitado.
+ */
+export function calcularPrecoVenda({ auto, custo = 0, quantidadeCaixa = 1, margem, margemGrupo = 0, precoManual = 0, temProduto = true, passoCentavos = 1 }: EntradaPreco): number {
   if (!auto) return arredondar(precoManual);
   if (!temProduto) return 0;
   const unit = (Number(custo) || 0) / (Number(quantidadeCaixa) || 1);
   const m = margem != null ? Number(margem) : Number(margemGrupo) || 0;
-  return arredondar(unit * (1 + m));
+  return arredondarPrecoParaCima(unit * (1 + m), passoCentavos);
 }
 
 /* ---------- Preço por canal de venda (Produção Inteligente, P-71 item 1, Zé 01/12/2026) ----------
@@ -435,7 +473,8 @@ export function pendenciasDeCompra(
 ): string[] {
   if (!p.liberadoCompra) return [];
   const faltas: string[] = [];
-  if (!p.embalagem || !p.medidaCompra || !(Number(p.qtdEmbalagem) >= 1)) faltas.push("como se compra");
+  // Desde 09/12/2026 a Qt. é o fator da referência principal para a unidade de estoque e pode ser fração (1 UN/PCT = 0,4 KG).
+  if (!p.embalagem || !p.medidaCompra || !(Number(p.qtdEmbalagem) > 0)) faltas.push("como se compra");
   if (p.estoqueMin == null || p.estoqueMin === "" || p.estoqueMax == null || p.estoqueMax === "") faltas.push("mínimo e máximo");
   if (!temFornecedorAprovado) faltas.push("fornecedor aprovado");
   return faltas;

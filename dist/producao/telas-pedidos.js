@@ -17,29 +17,31 @@
   const FR = () => D.fichaRegras();
   const amanha = () => CD.isoData(CD.somarDias(new Date(), 1));
   const janelaTxt = (x) => x.janelaDe + '–' + x.janelaAte;
-  /**
-   * Janela de demanda sugerida no pedido extra e na reposição: começa daqui a 1 hora e dura `horas`, sempre dentro do dia (à noite
-   * ela antes passava da meia-noite e o "até" ficava igual ao "de", e o pedido não salvava). A pessoa ajusta se precisar.
-   */
-  function janelaSugerida(agora, horas) {
-    const inicio = Math.min(agora.getHours() + 1, 22);
-    const fim = Math.min(inicio + horas, 23);
-    const hh = (h) => String(h).padStart(2, '0') + ':00';
-    return { de: hh(inicio), ate: hh(fim) };
-  }
-  const un = (produtoId) => { const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
+  // Janela de demanda sugerida (pedido extra e reposição): a mesma da reposição automática (D.janelaSugerida). A pessoa ajusta se precisar.
+  const janelaSugerida = (agora, horas) => D.janelaSugerida(agora, horas);
+  // A quantidade do pedido está na unidade da Ficha (un ou kg); a do cadastro de produtos só vale sem a Etapa 1.
+  const un = (produtoId) => { const r = S.regra(produtoId); if (r && r.unidade) return r.unidade; const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
   /** Produtos que a loja pode pedir: os fabricados com a Etapa 1, menos o produto base (nunca é vendido, P-72 resposta 1). */
   const pediveis = () => S.produzidos().filter(({ r }) => r.papel !== 'base').sort((x, y) => x.p.descricao.localeCompare(y.p.descricao, 'pt-BR'));
 
   /** Como se pede, pela regra da Ficha: "De 18 em 18 un · máximo 216 · ASSADEIRA". */
-  function textoRegra(id) {
-    const r = S.regra(id);
-    if (!r) return 'Sem a Etapa 1 da Ficha do Produto';
+  function textoDaRegra(id, r) {
     const passo = FR().passoDaRegra(r);
     const partes = [passo ? 'De ' + CD.numero(passo) + ' em ' + CD.numero(passo) + ' ' + un(id) : r.minimo != null ? 'Mínimo ' + CD.numero(r.minimo) + ' ' + un(id) : 'Quantidade livre'];
     if (r.maximo != null) partes.push('máximo ' + CD.numero(r.maximo));
     if (r.utensilioPadraoId) partes.push(S.nomeBem(r.utensilioPadraoId));
     return partes.join(' · ');
+  }
+  /**
+   * O pedido da loja (padrão) e o da produção (daProducao, na reposição). No "pede ao estoque" (P-76), as duas regras: "Loja: de 1 em 1
+   * un do estoque · produção: De 18 em 18 un · ASSADEIRA".
+   */
+  function textoRegra(id, daProducao = false) {
+    const r = S.regra(id);
+    if (!r) return 'Sem a Etapa 1 da Ficha do Produto';
+    if (daProducao || r.modelo !== 'estoque') return textoDaRegra(id, r);
+    const loja = D.regraDaLoja(r);
+    return 'Loja: de ' + CD.numero(loja.minimo) + ' em ' + CD.numero(loja.minimo) + ' ' + un(id) + ' do estoque · produção: ' + textoDaRegra(id, r);
   }
   /** Ciclos (RN06/RN07) ou horas no contínuo, só como informação: "Isso equivale a 1,5 ciclos." */
   function textoCiclosDe(id, q) {
@@ -55,16 +57,16 @@
    * Tabela de quantidades: confere com a regra da Ficha e mostra os ciclos. Produto que não pode ser pedido (sem a Etapa 1 ou com a
    * ficha pendente) fica com o campo desabilitado, sem quantidade, e o motivo. qtd: { produtoId: valor }
    */
-  function tabelaQuantidades(produtoIds, qtd, { opcional = true, aoMudar = null } = {}) {
+  function tabelaQuantidades(produtoIds, qtd, { opcional = true, aoMudar = null, daProducao = false } = {}) {
     const box = el('div');
     box.append(U.tabela([
       ['Produto', (id) => {
         const s = el('span', 'compras-produto-celula');
-        s.append(el('b', null, S.nomeProduto(id)), el('small', null, textoRegra(id) + (D.comEstoqueDaRegra(S.regra(id)) ? ' · estoque livre ' + CD.numero(SV.estoqueLivre(id)) : '')));
+        s.append(el('b', null, S.nomeProduto(id)), el('small', null, textoRegra(id, daProducao) + (D.comEstoqueDaRegra(S.regra(id)) ? ' · estoque livre ' + CD.numero(SV.estoqueLivre(id)) : '')));
         return s;
       }],
       ['Quantidade', (id) => {
-        const r = S.regra(id);
+        const r = daProducao ? S.regra(id) : D.regraDaLoja(S.regra(id));
         const motivo = SV.motivoSemPedido(id);
         const w = el('span', 'compras-produto-celula');
         if (motivo) qtd[id] = null; // RN02: o pedido deste produto não sai
@@ -242,11 +244,17 @@
       document.addEventListener('cicluz-producao-mudou', () => { if (telaP.view.classList.contains('show')) renderPedidos(); });
     }
     SV.processarAgendas();
+    SV.processarEstoquesHorario(); // P-76: o pedido do dia de cada estoque de horário
     SV.lancarEstoque();
     telaP.ativar();
     renderPedidos();
   }
 
+  /** De onde veio o pedido: extra, agendado ou o do estoque de horário (P-76). */
+  const origemTxt = (p) => (p.origem === 'extra' ? 'Pedido extra' : p.origem === 'estoque_horario' ? 'Estoque de horário ' + (p.estoqueHorarioNome || '') + (p.responsavelId === 'automatico' ? ' (automático)' : '') : 'Agendado');
+  const quemPediu = (p) => (p.responsavelId === 'automatico' ? 'Automático (pedido fixo diário)' : S.responsavel(p.responsavelId));
+  /** Pedido manual do estoque de horário depois do horário limite: só avisa (P-76). */
+  const avisoLimite = (p) => (SV.passouDoLimite(p) ? 'passou do horário limite (' + p.horarioLimite + ')' : p.origem === 'estoque_horario' && p.status === 'rascunho' && p.horarioLimite ? 'pedir até ' + p.horarioLimite : '');
   const situacaoPedido = (p) => { const [t, tom] = D.SITUACOES_PEDIDO[p.status] || [p.status, 'neutro']; return U.situacao(t, tom); };
   function progresso(p) {
     const ordens = S.producao.dados.ordens.filter((o) => o.pedidoId === p.id && o.status !== 'cancelada');
@@ -259,17 +267,18 @@
     const todos = S.producao.dados.pedidos;
     const intro = U.nota('A loja pede para a produção por janela de demanda. Pedido agendado aparece em "Para fazer"; durante o dia, use o "+" para um pedido extra.');
     const blocos = [intro];
-    // Reposição: produto com estoque abaixo do mínimo vira sugestão; alguém aprova e só então vira ordem.
+    // Reposição pelo modo da Ficha (P-76): o automático sai sozinho; o semiautomático vira sugestão que espera o aval; o manual não sugere.
+    SV.reporAutomatico();
     const sugestoes = SV.sugestoesReposicao();
     if (sugestoes.length) {
       const sec = U.secao('Repor estoque', sugestoes.length);
       const box = el('div', 'compras-lista');
       sugestoes.forEach((x) => box.append(U.linhaLista({
         icone: 'estoque', titulo: S.nomeProduto(x.produtoId),
-        detalhe: 'Livre ' + CD.numero(x.livre) + ' · mínimo ' + CD.numero(x.minimo) + (x.maximo != null ? ' · máximo ' + CD.numero(x.maximo) : '') + ' · sugerido produzir ' + CD.numero(x.quantidade) + ' ' + un(x.produtoId),
+        detalhe: 'Livre ' + CD.numero(x.livre) + ' · mínimo ' + CD.numero(x.minimo) + (x.maximo != null ? ' · máximo ' + CD.numero(x.maximo) : '') + ' · sugerido produzir ' + CD.numero(x.quantidade) + ' ' + un(x.produtoId) + ' · ' + (x.setor ? 'aguarda o aval do responsável de ' + x.setor : 'aguarda o aval (a Ficha não diz o setor responsável)'),
         direita: botao('Aprovar e produzir', () => aprovarReposicao(x), 'btn'),
       })));
-      sec.append(box, U.nota('A sugestão só vira ordem de produção depois de aprovada.'));
+      sec.append(box, U.nota('Semiautomático: a sugestão só vira ordem de produção com o aval do responsável do setor do produto. No automático a ordem sai sozinha; no manual não há sugestão (Ficha do Produto).'));
       blocos.push(sec);
     }
     const grupos = [
@@ -284,7 +293,7 @@
       lista.forEach((p) => box.append(U.linhaLista({
         icone: p.origem === 'extra' ? 'raio' : 'lista',
         titulo: 'Nº ' + p.numero + ' · ' + CD.dataCurta(p.dataEntrega) + ' · janela ' + janelaTxt(p),
-        detalhe: [p.origem === 'extra' ? 'Pedido extra' : 'Agendado', p.unidadeId ? S.nomeEmpresa(p.unidadeId) : '', p.itens.length + ' produto(s)', S.responsavel(p.responsavelId), progresso(p)].filter(Boolean).join(' · '),
+        detalhe: [origemTxt(p), p.unidadeId ? S.nomeEmpresa(p.unidadeId) : '', p.itens.length + ' produto(s)', quemPediu(p), progresso(p), avisoLimite(p)].filter(Boolean).join(' · '),
         direita: [situacaoPedido(p), acao(p)],
       })));
       sec.append(box);
@@ -298,6 +307,8 @@
     U.dialogo({
       titulo: 'Pedido nº ' + p.numero, subtitulo: 'Entrega ' + CD.dataLonga(p.dataEntrega) + ' · janela ' + janelaTxt(p), largo: true,
       montar: (form) => {
+        if (SV.passouDoLimite(p)) form.append(el('p', 'profiles-error', 'Passou do horário limite (' + p.horarioLimite + ') para pedir: a produção pode não dar conta. O pedido ainda pode ser enviado.'));
+        if (p.observacao) form.append(U.nota(p.observacao));
         const ids = p.itens.map((i) => i.produtoId);
         const unidade = seletorUnidade(p.unidadeId);
         if (unidade) form.append(campo('Unidade que pede *', unidade));
@@ -370,7 +381,7 @@
         const cron = ['enviado'].includes(p.status) ? SV.cronogramaDoDia(p.dataEntrega) : null;
         const fimPedido = cron ? Math.max(0, ...ordens.filter((o) => cron.fimPorOrdem[o.id] != null).map((o) => cron.fimPorOrdem[o.id])) : 0;
         const prazo = fimPedido ? D.horaDosMinutos(fimPedido) + (D.minutosDaHora(p.janelaDe) != null && fimPedido > D.minutosDaHora(p.janelaDe) && p.dataEntrega === S.hojeIso() ? ' (depois do início da janela)' : '') : '';
-        [['Situação', (D.SITUACOES_PEDIDO[p.status] || [p.status])[0]], ['Origem', p.origem === 'extra' ? 'Pedido extra' : 'Agendado'], ['Pedido por', S.responsavel(p.responsavelId)], p.unidadeId ? ['Unidade', S.nomeEmpresa(p.unidadeId)] : null, prazo ? ['Pronto por volta de', prazo] : null, p.observacao ? ['Obs.', p.observacao] : null]
+        [['Situação', (D.SITUACOES_PEDIDO[p.status] || [p.status])[0]], ['Origem', origemTxt(p)], ['Pedido por', quemPediu(p)], p.unidadeId ? ['Unidade', S.nomeEmpresa(p.unidadeId)] : null, prazo ? ['Pronto por volta de', prazo] : null, p.observacao ? ['Obs.', p.observacao] : null]
           .filter(Boolean).forEach(([k, v]) => { const s = el('span'); s.append(k + ' ', el('b', null, v)); meta.append(s); });
         form.append(meta, U.tabela([
           ['Produto', (i) => S.nomeProduto(i.produtoId)],
@@ -407,8 +418,8 @@
         const ate = entrada('time', j.ate);
         const resp = seletor(S.RESPONSAVEIS.map((u) => [u.id, u.nome]), '', 'Selecione');
         const motor = painelMotor([x.produtoId], qtd);
-        const area = tabelaQuantidades([x.produtoId], qtd, { opcional: false, aoMudar: () => motor.atualizar() });
-        form.append(campo('Dia *', dia), campo('Pronto entre: *', de), campo('E *', ate), campo('Aprovado por *', resp), area, motor.box);
+        const area = tabelaQuantidades([x.produtoId], qtd, { opcional: false, daProducao: true, aoMudar: () => motor.atualizar() });
+        form.append(campo('Dia *', dia), campo('Pronto entre: *', de), campo('E *', ate), campo(x.setor ? 'Aval de (responsável de ' + x.setor + ') *' : 'Aval de *', resp), area, motor.box);
         return { dia, de, ate, resp };
       },
       rotuloSalvar: 'Aprovar e produzir',

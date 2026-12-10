@@ -200,10 +200,10 @@ describe("cargos de acesso e permissões", () => {
   it("cargos sugeridos nascem uma vez só", async () => {
     const admin = await contaLogada("administrador");
     const primeira = await app.inject({ method: "POST", url: "/api/cargos-acesso/sugeridos", headers: comSessao(admin.cookie) });
-    expect(primeira.json().data.criados).toBe(8);
+    expect(primeira.json().data.criados).toBe(9);
     const segunda = await app.inject({ method: "POST", url: "/api/cargos-acesso/sugeridos", headers: comSessao(admin.cookie) });
     expect(segunda.json().data.criados).toBe(0);
-    expect(segunda.json().data.cargos).toHaveLength(8);
+    expect(segunda.json().data.cargos).toHaveLength(9);
   });
 });
 

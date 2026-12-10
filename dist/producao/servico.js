@@ -7,7 +7,8 @@
  *
  * Estoque (decisões do Zé, 05/11/2026): usa o saldo do produto no Compras. Produto com estoque: o pedido
  * sai do estoque livre e só o que falta vira ordem; a ordem pronta entra no saldo; o abastecimento sai dele.
- * Toda ordem pronta baixa os ingredientes da ficha. Abaixo do mínimo, a reposição é SUGESTÃO para aprovar.
+ * Toda ordem pronta baixa os ingredientes da ficha. Abaixo do mínimo, a reposição segue o modo da Ficha (P-76): automático (a ordem sai
+ * sozinha), semiautomático (sugestão que espera o aval) ou manual (sem sugestão).
  */
 (function () {
   'use strict';
@@ -27,76 +28,14 @@
 
   /* =================== Patrimônio =================== */
 
+  /* As regras de gravar o bem (preparar, conferir, nome da máquina único) moram em servidor/shared/src/patrimonio-dominio.ts, as mesmas que o
+   * servidor confere; aqui chegam pela cópia gerada (window.CicluzPatrimonioDominio). */
   /** opcoes.categoriaObrigatoria === false: Cadastro Simples (a categoria é opcional; se vier preenchida, tem de ser válida). */
   function validarBem(b, opcoes = {}) {
-    if (!texto(b.nome)) return 'Informe o nome do bem.';
-    if (b.categoria ? !D.CATEGORIAS.some((c) => c[0] === b.categoria) : opcoes.categoriaObrigatoria !== false) return 'Escolha a categoria.';
-    if (b.valor != null && !(b.valor >= 0)) return 'O valor não pode ser negativo.';
-    if (b.medidas && (!(b.medidas.largura > 0) || !(b.medidas.comprimento > 0))) return 'Preencha largura e comprimento, ou deixe os dois em branco.';
-    if (b.consumoHora != null && !(b.consumoHora > 0)) return 'O consumo por hora deve ser maior que zero (ou deixe em branco).';
-    const np = texto(b.numeroPatrimonio);
-    if (np && B.dados.bens.some((x) => x.id !== b.id && texto(x.numeroPatrimonio) === np)) return 'Já existe um bem com o número de patrimônio ' + np + '.';
-    const nm = maquinaRepetida(b.id, b.nomeMaquina); if (nm) return nm;
-    for (const p of b.pecas) {
-      if (!p.nome) return 'Informe o nome da peça (ou remova a linha).';
-      if ([p.ultimaTroca, p.proximaTroca].some((d) => d && !dataValida(d))) return 'Data inválida na peça ' + p.nome + '.';
-      if (!intervaloValido(p.intervaloMeses)) return 'Na peça ' + p.nome + ', "A cada (meses)" deve ser um número inteiro a partir de 1.';
-      if (p.valor != null && !(p.valor >= 0)) return 'Na peça ' + p.nome + ', o valor não pode ser negativo.';
-      if (p.foto && !/^data:image\/(jpeg|png|webp);base64,/.test(p.foto)) return 'Na peça ' + p.nome + ', a imagem não é válida.';
-      if (p.subgrupoDespesaId && !p.grupoDespesaId) return 'Na peça ' + p.nome + ', escolha o grupo de despesas.';
-    }
-    if (b.revisao) {
-      if ([b.revisao.ultima, b.revisao.proxima].some((d) => d && !dataValida(d))) return 'Data da revisão inválida.';
-      if (!intervaloValido(b.revisao.intervaloMeses)) return 'Na revisão, "A cada (meses)" deve ser um número inteiro a partir de 1.';
-    }
-    // Campos do cadastro (patrimonio-dominio.js): uma mensagem por parte; mostra a primeira. dadosObrigatorios: bloco 1 do cadastro (P-65).
     const regras = window.CicluzFieldRules;
-    return PD().validar(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria !== false, dadosObrigatorios: Boolean(opcoes.dadosObrigatorios) }).find(Boolean) || '';
+    return PD().validarBem(b, { bens: B.dados.bens, cnpjValid: regras ? regras.cnpjValid : undefined, hoje: S.hojeIso(), categoriaObrigatoria: opcoes.categoriaObrigatoria, dadosObrigatorios: opcoes.dadosObrigatorios });
   }
-  const dataValida = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso + 'T12:00:00'));
-  const intervaloValido = (n) => n == null || (Number.isInteger(n) && n >= 1);
-  const intervalo = (v) => (texto(v) === '' ? null : Number(v));
-  /**
-   * Deixa o bem no formato salvo. Peças/materiais: [{ id, nome, marca, modelo, fornecedorId, grupoDespesaId,
-   * subgrupoDespesaId, valor, foto, ultimaTroca, intervaloMeses, proximaTroca }] (fornecedor do Compras e grupo de
-   * DES - Grupos de Despesas pelos ids; valor em reais com 2 casas, como o valor do bem; foto reduzida em data URL);
-   * revisão periódica: { ultima, intervaloMeses, proxima } ou null; datas ISO ou '', intervalo inteiro ou null.
-   * Com a última data e o intervalo, a próxima é sempre última + N meses (D.proximaData); sem um dos dois,
-   * vale a próxima digitada. Áudio: referência { id, type, size, seconds } do arquivo guardado no aparelho,
-   * ou null. Linha de peça toda em branco é descartada.
-   */
-  function prepararBem(entrada) {
-    const b = { ...entrada, nome: texto(entrada.nome).toLocaleUpperCase('pt-BR') };
-    if (b.energia === 'nenhuma' || !b.energia) { b.energia = 'nenhuma'; b.consumoHora = null; b.consumoGas = null; b.potenciaW = null; }
-    if (b.energia === 'solar') b.consumoHora = null; // sem cálculo de geração nem de consumo solar
-    b.pecas = (Array.isArray(entrada.pecas) ? entrada.pecas : [])
-      .map((p) => {
-        const ultimaTroca = texto(p.ultimaTroca);
-        const intervaloMeses = intervalo(p.intervaloMeses);
-        const valor = num(p.valor);
-        return {
-          id: p.id || S.novoId('peca'), nome: texto(p.nome).toLocaleUpperCase('pt-BR'), marca: texto(p.marca), modelo: texto(p.modelo),
-          fornecedorId: texto(p.fornecedorId), grupoDespesaId: texto(p.grupoDespesaId), subgrupoDespesaId: texto(p.subgrupoDespesaId),
-          valor: valor == null ? null : D.centavos(valor), foto: p.foto || null,
-          ultimaTroca, intervaloMeses, proximaTroca: D.proximaData(ultimaTroca, intervaloMeses) || texto(p.proximaTroca),
-          // Campos do patrimônio completo (17/11/2026), normalizados em patrimonio-dominio.js.
-          codigo: p.codigo, tipo: p.tipo, serie: p.serie, quantidade: p.quantidade, unidade: p.unidade, situacao: p.situacao, obs: p.obs, substituidaPor: p.substituidaPor,
-        };
-      })
-      .filter((p) => p.nome || p.marca || p.modelo || p.fornecedorId || p.grupoDespesaId || p.valor != null || p.foto || p.ultimaTroca || p.intervaloMeses != null || p.proximaTroca);
-    const rv = entrada.revisao || {};
-    const ultima = texto(rv.ultima);
-    const meses = intervalo(rv.intervaloMeses);
-    const proxima = D.proximaData(ultima, meses) || texto(rv.proxima);
-    b.revisao = ultima || meses != null || proxima ? { ultima, intervaloMeses: meses, proxima } : null;
-    b.audio = entrada.audio && entrada.audio.id ? { id: entrada.audio.id, type: entrada.audio.type || '', size: entrada.audio.size || 0, seconds: entrada.audio.seconds || 0 } : null;
-    const n = PD().normalizar(b);
-    // A situação "ativo" do bem (usada pela Produção) acompanha a situação patrimonial: inativo e baixado saem das escolhas.
-    if (n.situacaoPatrimonial) n.ativo = !['inativo', 'baixado'].includes(n.situacaoPatrimonial);
-    return n;
-  }
-  /** Mensagem do que impede salvar, ou '' (a tela confere antes de guardar o áudio no aparelho). */
-  const conferirBem = (entrada, opcoes) => validarBem(prepararBem(entrada), opcoes);
+  const prepararBem = (entrada) => PD().prepararBem(entrada, S.novoId);
   function salvarBem(entrada, opcoes) {
     const b = prepararBem(entrada);
     const msg = validarBem(b, opcoes);
@@ -114,16 +53,28 @@
     });
     return ok ? { ok: true, id } : naoSalvouBem();
   }
+  /**
+   * UT.03 (documento da Ficha do Produto): o utensílio escolhe em quais equipamentos entra. Grava no MESMO vínculo do PT.04 (utensiliosIds do
+   * equipamento): põe o utensílio nos marcados e tira dos desmarcados. Cada equipamento que mudou vai ao servidor pela fila do Patrimônio.
+   */
+  function ligarUtensilioAosEquipamentos(utensilioId, equipamentoIds) {
+    const querem = new Set(equipamentoIds || []);
+    const ok = B.transacao((d) => {
+      for (const e of d.bens) {
+        if (e.id === utensilioId) continue;
+        const lista = Array.isArray(e.utensiliosIds) ? e.utensiliosIds : [];
+        const tem = lista.includes(utensilioId);
+        if (querem.has(e.id) && !tem) Object.assign(e, { utensiliosIds: [...lista, utensilioId], atualizadoEm: S.agoraIso() });
+        else if (!querem.has(e.id) && tem) Object.assign(e, { utensiliosIds: lista.filter((x) => x !== utensilioId), atualizadoEm: S.agoraIso() });
+      }
+    });
+    return ok ? { ok: true } : naoSalvouBem();
+  }
   /* ---------- Nome da máquina (P-64 E2, 29/11/2026, Rodrigo) ----------
    * O nome configurado no computador (ex.: TNP-PC-CXPDV-1), o mesmo que o histórico de vendas traz em cada venda. Mora SÓ no bem; o subgrupo de
    * VND - Grupos de Vendas guarda o id do bem (patrimonioId) e edita este mesmo campo — a "ponte": mudar lá ou aqui muda o mesmo dado.
    * Dois bens não podem ter o mesmo nome de máquina (maiúscula, minúscula e espaços não contam): a venda não saberia de qual equipamento é. */
-  const chaveMaquina = (v) => texto(v).replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
-  function maquinaRepetida(id, nome) {
-    const k = chaveMaquina(nome); if (!k) return '';
-    const outro = B.dados.bens.find((x) => x.id !== id && chaveMaquina(x.nomeMaquina) === k);
-    return outro ? 'O nome da máquina ' + texto(nome) + ' já está no bem "' + texto(outro.nome) + '". Cada máquina tem um nome só.' : '';
-  }
+  const maquinaRepetida = (id, nome) => PD().maquinaRepetida(B.dados.bens, id, nome);
   const nomeDaMaquina = (id) => { const b = id && B.dados.bens.find((x) => x.id === id); return b ? texto(b.nomeMaquina) : ''; };
   /** Bens para escolher como equipamento: os que não foram baixados nem inativados, mais o já escolhido. */
   const bensParaEquipamento = (atualId) => B.dados.bens.filter((b) => b.id === atualId || (b.ativo !== false && !['baixado', 'inativo'].includes(b.situacaoPatrimonial))).map((b) => ({ id: b.id, nome: texto(b.nome), nomeMaquina: texto(b.nomeMaquina), tipo: b.tipoId ? nomeDoTipo(b.tipoId) : '', ativo: b.ativo !== false && !['baixado', 'inativo'].includes(b.situacaoPatrimonial) }));
@@ -137,34 +88,16 @@
     const ok = B.transacao((d) => { const x = d.bens.find((y) => y.id === id); x.nomeMaquina = novo; x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['nomeMaquina'] }].slice(-100); x.atualizadoEm = S.agoraIso(); });
     return ok ? { ok: true } : naoSalvouBem();
   }
-  /* ---------- Tipo do bem: lista editável (27/11/2026) ----------
-   * Notebook, Computador, Celular… Cada tipo é { id, nome, ativo }; o bem guarda só o id (vínculo por id). Na primeira vez a lista nasce com
-   * PD.TIPOS_INICIAIS (uma vez só: o marcador tiposIniciais fica no documento); depois quem manda é o cadastro. */
-  function garantirTiposIniciais() {
-    if (B.dados.tiposIniciais || B.dados.tipos.length) return;
-    B.transacao((d) => {
-      if (d.tiposIniciais || d.tipos.length) return;
-      d.tipos = PD().TIPOS_INICIAIS.map((nome) => ({ id: S.novoId('tipo'), nome, ativo: true }));
-      d.tiposIniciais = true;
-    });
-  }
-  /* ---------- Grupo do tipo = subgrupo de RET › INVESTIMENTO (P-65, 29/11/2026, Rodrigo) ----------
-   * Os grupos do Anexo A do "Formulário de Cadastro de Patrimônio" (Máquinas, Informática, Vitrines / Balcões…) SÃO os subgrupos de RET - Grupos de
-   * Retiradas › INVESTIMENTO (ids fixos ret-g0s0…ret-g0s13), cada um com "Usa no patrimônio?": uma lista só, cadastrada lá. Cada tipo guarda o id do
-   * subgrupo (grupoId). Na primeira vez entram os tipos do Anexo A (marcador tiposAnexoA), SÓ ACRESCENTANDO: tipo já cadastrado com o mesmo nome
-   * (maiúscula e acento não contam) ganha o grupo se ainda não tem; nada é apagado nem renomeado. Depois quem manda é o cadastro. */
-  function garantirTiposAnexoA() {
-    if (B.dados.tiposAnexoA) return;
-    B.transacao((d) => {
-      if (d.tiposAnexoA) return;
-      const k = PD().chaveNome;
-      PD().GRUPOS_INICIAIS.forEach(([grupoId, , , tipos]) => tipos.forEach((t) => {
-        const x = d.tipos.find((y) => k(y.nome) === k(t));
-        if (x) { if (!x.grupoId) x.grupoId = grupoId; } else d.tipos.push({ id: S.novoId('tipo'), nome: t, ativo: true, grupoId });
-      }));
-      d.tiposAnexoA = true; d.tiposIniciais = true;
-    });
-  }
+  /* ---------- Tipo do bem (RET - Tipos de Patrimônio) ----------
+   * Notebook, Masseira, Freezer… O bem guarda só o id do tipo (vínculo por id). Desde a entrega 3 da migração (09/12/2026) os tipos moram
+   * no servidor (tabela patrimonio_tipos, tela /novo/tipos-patrimonio); aqui só se lê, pela porta producao/patrimonio-tipos-api.js. Sem
+   * cópia no aparelho, vale a lista antiga do documento (cicluz-patrimonio-v1 › tipos), que o servidor copiou com as mesmas sementes.
+   * Cada tipo pertence a um grupo = subgrupo de RET › INVESTIMENTO (P-65, 29/11/2026, Rodrigo). */
+  const listaDeTipos = () => {
+    const api = window.CicluzPatrimonioTiposApi;
+    const doServidor = api ? api.guardados() : null;
+    return doServidor || B.dados.tipos;
+  };
   const nomeSistema = (t) => (typeof formatSystemName === 'function' ? formatSystemName(t) : t);
   /** Subgrupos de RET › INVESTIMENTO ({ id, nome, ativo, usaPatrimonio }), lidos do cadastro de grupos financeiros. */
   const gruposInvestimento = () => {
@@ -172,48 +105,10 @@
     const inv = CD && CD.gruposPatrimonio ? CD.gruposPatrimonio()[0] : null;
     return inv ? inv.subgrupos.map((g) => ({ ...g, nome: nomeSistema(g.nome), ativo: inv.ativo && g.ativo })).sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')) : [];
   };
-  const grupoAtivo = (g) => Boolean(g) && g.ativo !== false && g.usaPatrimonio !== false;
-  /** Grupos para escolher no cadastro do bem: ativos e com "Usa no patrimônio", mais o grupo que o bem já tem. */
-  const gruposDoBem = (atual) => gruposInvestimento().filter((g) => grupoAtivo(g) || g.id === atual);
+  // gruposDoBem, grupoDoTipo e tiposDoBem (as listas do formulário do bem no site) saíram na parte 6 da migração (09/12/2026): o formulário
+  // é a tela nova (servidor/telas/src/paginas/patrimonio/BlocoDados.tsx), com a mesma regra.
   const nomeDoGrupo = (id) => { const g = id && gruposInvestimento().find((x) => x.id === id); return g ? g.nome : ''; };
-  const grupoDoTipo = (tipoId) => { const t = tipoId && B.dados.tipos.find((x) => x.id === tipoId); return t ? t.grupoId || '' : ''; };
-  const tiposDoGrupo = (id) => B.dados.tipos.filter((t) => t.grupoId === id).length;
-  const todosOsTipos = () => { garantirTiposIniciais(); garantirTiposAnexoA(); return B.dados.tipos.slice().sort((a, c) => a.nome.localeCompare(c.nome, 'pt-BR')); };
-  /**
-   * Tipos para escolher no cadastro do bem: ativos, de grupo ativo que usa no patrimônio (tipo antigo sem grupo também entra) e, com grupoId, só os
-   * daquele grupo; mais o tipo que o bem já tem (mesmo inativo), para não sumir ao editar.
-   */
-  const tiposDoBem = (atual, grupoId) => {
-    const grupos = gruposInvestimento();
-    return todosOsTipos().filter((x) => x.id === atual || (x.ativo !== false
-      && (grupoId ? x.grupoId === grupoId : !x.grupoId || grupoAtivo(grupos.find((g) => g.id === x.grupoId)))));
-  };
-  const nomeDoTipo = (id) => { const x = B.dados.tipos.find((y) => y.id === id); return x ? x.nome : ''; };
-  const usosDoTipo = (id) => B.dados.bens.filter((b) => b.tipoId === id).length;
-  /** Cadastra ou edita um tipo ({ id?, nome, ativo, grupoId }). O vínculo do bem é pelo id, então renomear não mexe nos bens. */
-  function salvarTipoDoBem(entrada) {
-    garantirTiposIniciais(); garantirTiposAnexoA();
-    const nome = texto(entrada.nome);
-    const msg = PD().validarTipo({ id: entrada.id, nome }, B.dados.tipos);
-    if (msg) return erro(msg);
-    if (entrada.id && !B.dados.tipos.some((x) => x.id === entrada.id)) return erro('Este tipo não existe mais.');
-    const grupoId = texto(entrada.grupoId);
-    if (!grupoId) return erro('Escolha o grupo do tipo.');
-    if (!gruposInvestimento().some((g) => g.id === grupoId)) return erro('Este grupo não existe mais em RET - Grupos de Retiradas › Investimento.');
-    let id = entrada.id || '';
-    const ok = B.transacao((d) => {
-      if (id) Object.assign(d.tipos.find((x) => x.id === id), { nome, ativo: entrada.ativo !== false, grupoId });
-      else { id = S.novoId('tipo'); d.tipos.push({ id, nome, ativo: entrada.ativo !== false, grupoId }); }
-      d.tiposIniciais = true;
-    });
-    return ok ? { ok: true, id } : naoSalvouBem();
-  }
-  /** Tipo em uso por algum patrimônio não se apaga: o caminho é inativar (some das escolhas novas e continua nos bens). */
-  function excluirTipoDoBem(id) {
-    const q = usosDoTipo(id);
-    if (q) return erro('Este tipo está em ' + q + (q === 1 ? ' patrimônio' : ' patrimônios') + '. Inative-o em vez de excluir.');
-    return B.transacao((d) => { d.tipos = d.tipos.filter((x) => x.id !== id); d.tiposIniciais = true; }) ? { ok: true } : naoSalvouBem();
-  }
+  const nomeDoTipo = (id) => { const x = listaDeTipos().find((y) => y.id === id); return x ? x.nome : ''; };
   /** Onde o bem é usado nas fichas técnicas, para não apagar algo referenciado (o utensílio da Ficha do Produto o servidor confere). */
   function usosDoBem(id) {
     const usos = [];
@@ -227,25 +122,6 @@
   }
   function alternarBem(id) {
     return B.transacao((d) => { const x = d.bens.find((b) => b.id === id); x.ativo = x.ativo === false; if (x.situacaoPatrimonial) x.situacaoPatrimonial = x.ativo ? 'ativo' : 'inativo'; }) ? { ok: true } : naoSalvouBem();
-  }
-  /**
-   * Baixa patrimonial: processo à parte, com motivo e data, que só marca o bem como baixado (inativo para a Produção).
-   * Não apaga nada, não executa baixa contábil nem lançamento: o histórico e a localização continuam como estavam.
-   */
-  function baixarBem(id, { motivo, data, observacao }) {
-    const P = PD();
-    if (!P.MOTIVOS_BAIXA.some(([k]) => k === motivo)) return erro('Escolha o motivo da baixa.');
-    if (!P.dataValida(data)) return erro('Informe a data da baixa.');
-    if (data > S.hojeIso()) return erro('A data da baixa não pode ser futura.');
-    const ok = B.transacao((d) => {
-      const x = d.bens.find((b) => b.id === id);
-      if (!x) throw new Error('bem');
-      x.baixa = { motivo, data, observacao: texto(observacao), registradaEm: S.agoraIso() };
-      x.situacaoPatrimonial = 'baixado'; x.ativo = false;
-      x.historico = [...(x.historico || []), { em: S.agoraIso(), campos: ['baixa', 'situacaoPatrimonial'] }].slice(-100);
-      x.atualizadoEm = S.agoraIso();
-    });
-    return ok ? { ok: true } : naoSalvouBem();
   }
 
   /* =================== Produção do produto (configuração extra) ===================
@@ -327,7 +203,7 @@
       const motivo = motivoSemPedido(id);
       if (motivo) return motivo;
       const q = a.quantidades && a.quantidades[id];
-      if (q != null) { const m = D.validarQuantidade(q, S.regra(id)); if (m) return S.nomeProduto(id) + ': ' + m; }
+      if (q != null) { const m = D.validarQuantidade(q, D.regraDaLoja(S.regra(id))); if (m) return S.nomeProduto(id) + ': ' + m; }
     }
     return '';
   }
@@ -396,6 +272,79 @@
     return ok ? criados : 0;
   }
 
+  /* =================== Estoque de horário: o pedido do dia (P-76, itens 1 a 3 da P-74) =================== */
+  /**
+   * Um pedido por estoque de horário e dia, criado a partir da meia-noite (quando a Produção abre no dia), para a janela do estoque, com
+   * os produtos da Ficha (modelo "estoque por horário", ficha completa). Automático (pedido fixo diário): vai direto para a produção, com
+   * a quantidade fixa de cada produto; se não puder sair sozinho (ex.: mais de uma unidade e nenhuma escolhida), fica "para fazer" com o
+   * motivo. Manual: fica "para fazer", com a quantidade fixa já posta (se houver), para o responsável do setor pedir até o horário
+   * limite; depois dele a tela avisa, não trava.
+   */
+  function processarEstoquesHorario() {
+    const hoje = S.hojeIso();
+    const porEstoque = new Map();
+    for (const { r, p } of S.produzidos()) {
+      if (r.papel === 'base' || r.modelo !== 'estoque_horario' || motivoSemPedido(p.id)) continue;
+      for (const e of r.estoquesHorario || []) {
+        if (e.ativo === false) continue;
+        const g = porEstoque.get(e.estoqueId) || { e, itens: [] };
+        g.itens.push({ produtoId: p.id, quantidade: e.quantidadePadrao != null ? e.quantidadePadrao : null, horarioLimite: e.horarioLimite || '' });
+        porEstoque.set(e.estoqueId, g);
+      }
+    }
+    const empresas = S.empresas();
+    const unidadeId = empresas.length === 1 ? empresas[0].id : '';
+    const jaTem = (d, e) => d.pedidos.some((x) => x.origem === 'estoque_horario' && x.estoqueHorarioId === e.estoqueId && x.dataEntrega === hoje);
+    let criados = 0;
+    for (const { e, itens } of porEstoque.values()) {
+      if (jaTem(P.dados, e)) continue;
+      const limite = itens.map((i) => i.horarioLimite).filter(Boolean).sort()[0] || '';
+      const comum = { origem: 'estoque_horario', estoqueHorarioId: e.estoqueId, estoqueHorarioNome: e.nome, horarioLimite: limite, dataEntrega: hoje, janelaDe: e.janelaInicio, janelaAte: e.janelaFim, unidadeId };
+      const plano = e.forma === 'automatico' ? planejarItens(itens.filter((i) => i.quantidade > 0).map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })), undefined, { unidadeId }) : null;
+      let id = null;
+      const ok = P.transacao((d) => {
+        if (jaTem(d, e)) return;
+        id = S.novoId('pp');
+        const base = { id, numero: proximoNumero(d.pedidos), ...comum, criadoEm: S.agoraIso() };
+        if (plano && !plano.erro) {
+          const p = { ...base, status: 'enviado', responsavelId: 'automatico', itens: plano.itens, motor: plano.motor, enviadoEm: S.agoraIso(), eventos: [{ tipo: 'enviado', em: S.agoraIso(), por: 'automatico' }] };
+          d.pedidos.push(p);
+          criarOrdens(d, p);
+        } else {
+          d.pedidos.push({ ...base, status: 'rascunho', responsavelId: '', observacao: plano ? 'O pedido automático não saiu sozinho: ' + plano.erro : '', itens: itens.map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade })), eventos: [] });
+        }
+      });
+      if (ok && id) { criados++; if (plano && !plano.erro) agendaPedidoEnviado(id); }
+    }
+    enviarEntradasHorario();
+    return criados;
+  }
+  /** Passou do horário limite do pedido manual do estoque de horário? (só avisa; P-76) */
+  const horaLocal = (d = new Date()) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const passouDoLimite = (p) => Boolean(p.origem === 'estoque_horario' && p.status === 'rascunho' && p.horarioLimite && p.dataEntrega === S.hojeIso() && horaLocal() > p.horarioLimite);
+  /**
+   * O pedido do estoque de horário foi abastecido: o real de cada produto entra no estoque da janela (servidor, /api/estoques-horario/dia).
+   * Sem internet, fica marcado para mandar depois; o servidor não repete o mesmo pedido e produto.
+   */
+  let enviandoHorario = false;
+  async function enviarEntradasHorario() {
+    const api = window.CicluzSync && window.CicluzSync.api;
+    if (!api || enviandoHorario) return;
+    const pendentes = P.dados.pedidos.filter((p) => p.origem === 'estoque_horario' && p.abastecidoEm && p.itens.some((i) => i.real > 0 && !i.entradaHorarioEm));
+    if (!pendentes.length) return;
+    enviandoHorario = true;
+    try {
+      for (const p of pendentes) {
+        for (const i of p.itens.filter((x) => x.real > 0 && !x.entradaHorarioEm)) {
+          try {
+            await api('/estoques-horario/dia/entrada', { metodo: 'POST', corpo: { data: p.dataEntrega, estoqueId: p.estoqueHorarioId, produtoId: i.produtoId, quantidade: i.real, origemId: p.id } });
+            P.transacao((d) => { const x = d.pedidos.find((y) => y.id === p.id); const it = x && x.itens.find((y) => y.produtoId === i.produtoId); if (it) it.entradaHorarioEm = S.agoraIso(); });
+          } catch (e) { console.warn('Estoque de horário: a entrada fica para depois', e); return; }
+        }
+      }
+    } finally { enviandoHorario = false; }
+  }
+
   /* =================== Pedido de produção =================== */
 
   /* Estoque livre do produto produzido: saldo do Compras menos o que pedidos em andamento já reservaram
@@ -445,7 +394,8 @@
       const motivo = motivoSemPedido(i.produtoId);
       if (motivo) return { erro: motivo };
       const r = S.regra(i.produtoId);
-      const m = D.validarQuantidade(i.quantidade, r);
+      // P-76: a loja pede pela regra dela (no "pede ao estoque", de N em N); o que falta produzir segue a regra da Ficha (aProduzir).
+      const m = D.validarQuantidade(i.quantidade, D.regraDaLoja(r));
       if (m) return { erro: S.nomeProduto(i.produtoId) + ': ' + m };
       const c = S.config(i.produtoId) || {};
       const modelo = modeloDe(i.produtoId, unidadeId);
@@ -473,8 +423,10 @@
       const r = S.regra(g.massaBaseId);
       const prod = S.produto(g.massaBaseId);
       const temFicha = d.fichas.some((x) => x.produtoId === g.massaBaseId && x.ativa !== false);
-      if (!r || r.papel !== 'base' || D.motivoSemPedido(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(String(prod.unidade || '').toUpperCase())) continue;
-      const quantidade = D.arred(String(prod.unidade).toUpperCase() === 'G' ? g.kg * 1000 : g.kg, 3);
+      // Unidade de estoque do base; o criado na Ficha antes de 04/12 não a tinha: vale a unidade da Ficha (kg).
+      const unidade = String((prod && prod.unidade) || (r && r.unidade === 'kg' ? 'KG' : '')).toUpperCase();
+      if (!r || r.papel !== 'base' || D.motivoSemPedido(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(unidade)) continue;
+      const quantidade = D.arred(unidade === 'G' ? g.kg * 1000 : g.kg, 3);
       criarOrdem(d, { pedidoId: pedido.id, origem: 'massa_base', produtoId: g.massaBaseId, quantidade, dataEntrega: pedido.dataEntrega, janelaDe: pedido.janelaDe, janelaAte: pedido.janelaAte, unidadeId: pedido.unidadeId });
     }
   }
@@ -645,20 +597,39 @@
     }
   }
 
-  /* =================== Reposição (sugestão para aprovar, decisão do Zé 05/11) =================== */
-  function emReposicao(produtoId) {
-    return P.dados.ordens.filter((o) => o.origem === 'reposicao' && o.produtoId === produtoId && o.status !== 'cancelada' && !o.estoqueLancado).reduce((s, o) => s + o.quantidade, 0);
+  /* =================== Reposição (P-76, resposta 9: automático, semiautomático ou manual, pela Ficha) =================== */
+  function emReposicao(produtoId, d = P.dados) {
+    return d.ordens.filter((o) => o.origem === 'reposicao' && o.produtoId === produtoId && o.status !== 'cancelada' && !o.estoqueLancado).reduce((s, o) => s + o.quantidade, 0);
   }
   /**
-   * Produtos finais com estoque (Ficha: modelo "estoque") abaixo do mínimo, contando o livre e o que já está em reposição. Só os que podem
-   * ser pedidos (ficha completa, RN02). O produto base não entra: a quantidade dele vem dos pedidos dos finais (P-72 resposta 1).
+   * Produtos finais com estoque (Ficha: modelo "estoque") abaixo do mínimo, contando o livre e o que já está em reposição, no modo pedido
+   * (D.reposicaoDoModo). Só os que podem ser pedidos (ficha completa, RN02). O produto base não entra: a quantidade dele vem dos pedidos
+   * dos finais (P-72 resposta 1). Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
    */
-  function sugestoesReposicao() {
-    // Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
-    return S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && !motivoSemPedido(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
+  function abaixoDoMinimo(modo) {
+    return S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && D.reposicaoDoModo(r) === modo && !motivoSemPedido(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
       const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
-      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p) };
+      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p), setor: r.setorResponsavelNome || '' };
     }).filter((x) => x.quantidade > 0);
+  }
+  /** Semiautomático (e o produto sem o modo escolhido): a sugestão espera o aval. O manual não tem sugestão. */
+  const sugestoesReposicao = () => abaixoDoMinimo('aval');
+  /**
+   * Automático: abaixo do mínimo, a ordem de reposição sai sozinha, para hoje, na janela sugerida (daqui a 1 hora, por 3 horas). Roda ao
+   * abrir os Pedidos e o Mapa de produção e depois do abastecimento (quando o estoque baixa). Outro aparelho que já repôs não repete: o
+   * que está em reposição é conferido de novo dentro da gravação.
+   */
+  function reporAutomatico() {
+    const lista = abaixoDoMinimo('automatica').filter((x) => S.fichaPadrao(x.produtoId));
+    if (!lista.length) return 0;
+    const j = D.janelaSugerida(new Date(), 3);
+    let criadas = 0;
+    const ok = P.transacao((d) => lista.forEach((x) => {
+      if (emReposicao(x.produtoId, d) > emReposicao(x.produtoId)) return;
+      criarOrdem(d, { origem: 'reposicao', produtoId: x.produtoId, quantidade: x.quantidade, dataEntrega: S.hojeIso(), janelaDe: j.de, janelaAte: j.ate, aprovadoPor: 'automatico' });
+      criadas++;
+    }));
+    return ok ? criadas : 0;
   }
   function aprovarReposicao({ produtoId, quantidade, dataEntrega, janelaDe, janelaAte, responsavelId }) {
     const motivo = motivoSemPedido(produtoId);
@@ -712,7 +683,7 @@
       x.status = naLoja ? 'conferencia_loja' : 'abastecido';
       resultado = x.status;
       x.eventos.push({ tipo: 'abastecido', em: S.agoraIso(), por: conferenteId || null });
-    }) ? { ok: true, status: resultado } : erro(NAO_SALVOU);
+    }) ? (reporAutomatico(), enviarEntradasHorario(), { ok: true, status: resultado }) : erro(NAO_SALVOU);
   }
   /** Conferência em 2 etapas: a loja confere o que chegou. */
   function conferirNaLoja(pedidoId, recebidos, conferenteId) {
@@ -752,66 +723,11 @@
     }) ? { ok: true } : erro(NAO_SALVOU);
   }
 
-  /* =================== Custos (C1–C5, aprovadas pelo Zé em 05/11/2026) =================== */
-  function salvarParametros(entrada) {
-    const p = {};
-    for (const [k, rotulo] of [['horasMes', 'As horas por mês'], ['encargosPct', 'Os encargos'], ['precoKwh', 'O preço do kWh'], ['precoGasKg', 'O preço do gás']]) {
-      const v = entrada[k];
-      if (v == null || v === '') { p[k] = null; continue; }
-      if (!(Number(v) >= 0)) return erro(rotulo + ' não pode ser negativo.');
-      p[k] = Number(v);
-    }
-    if (p.horasMes != null && !(p.horasMes > 0)) return erro('As horas por mês devem ser maiores que zero.');
-    return P.transacao((d) => { d.parametros = { ...p, atualizadoEm: S.agoraIso() }; }) ? { ok: true } : erro(NAO_SALVOU);
-  }
-  /* =================== Locais de produção e regra por vínculo (P-71 F2) =================== */
-  function salvarLocalProducao(entrada) {
-    const empresas = S.empresas();
-    const l = {
-      id: entrada.id || '', nome: texto(entrada.nome), localId: texto(entrada.localId), empresaId: texto(entrada.empresaId),
-      modelo: entrada.modelo, atende: [...new Set((entrada.atende || []).filter(Boolean))], ativo: entrada.ativo !== false,
-    };
-    const msg = D.validarLocalProducao(l, { existentes: S.locaisProducao(), empresas });
-    if (msg) return erro(msg);
-    if (l.modelo === 'individual') l.atende = l.empresaId ? [l.empresaId] : [];
-    const id = l.id || S.novoId('lp');
-    const ok = P.transacao((d) => {
-      const atual = d.locaisProducao.find((x) => x.id === id);
-      if (atual) Object.assign(atual, l, { id, atualizadoEm: S.agoraIso() });
-      else d.locaisProducao.push({ ...l, id, criadoEm: S.agoraIso() });
-    });
-    return ok ? { ok: true, id } : erro(NAO_SALVOU);
-  }
-  /** Produtos que dizem que são feitos neste local (configuração da Produção). */
-  // Quem usa a cozinha: a Produção do Produto, que vem do servidor no resumo da Ficha.
-  const usosDoLocalProducao = (id) => (window.CicluzFichasApi ? window.CicluzFichasApi.regras() : []).filter((r) => r.producao && r.producao.localProducaoId === id).map((r) => S.nomeProduto(r.produtoId));
-  /** Excluir só o que ninguém usa; usado, a pessoa inativa (nada se perde). */
-  function excluirLocalProducao(id) {
-    const usos = usosDoLocalProducao(id);
-    if (usos.length) return erro('Este local é usado por ' + usos.length + ' produto(s) (' + usos.slice(0, 3).join(', ') + (usos.length > 3 ? '…' : '') + '). Inative em vez de excluir.');
-    return P.transacao((d) => { d.locaisProducao = d.locaisProducao.filter((x) => x.id !== id); }) ? { ok: true } : erro(NAO_SALVOU);
-  }
-  /** Regras por vínculo: { vinculo: 'transferencia' | 'compra_venda' | '' (a definir) }. Grava todas (o padrão vira escolha da pessoa). */
-  function salvarRegrasVinculo(entrada) {
-    const regras = {};
-    for (const [k, v] of Object.entries(entrada || {})) {
-      if (v && !D.TRATAMENTOS_VINCULO.some(([t]) => t === v)) return erro('Tratamento inválido para o vínculo ' + S.nomeVinculo(k) + '.');
-      regras[k] = v || '';
-    }
-    return P.transacao((d) => { d.parametros = { ...(d.parametros || {}), regrasVinculo: regras, regrasAtualizadasEm: S.agoraIso() }; }) ? { ok: true } : erro(NAO_SALVOU);
-  }
+  /* Custos (C1–C5): os parâmetros saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Parâmetros de Custo, 0052). */
+  /* Locais de produção, regra por vínculo e equipe: saíram daqui em 08/12/2026; a tela nova grava no servidor (MER - Locais de
+     Produção, 0055) e a Produção lê pela cópia do aparelho (producao/locais-api.js, por S.locaisProducao e S.parametros). */
+  /** Regras por vínculo em uso: { vinculo: 'transferencia' | 'compra_venda' | '' (a definir) }, as gravadas por cima do padrão. */
   const regrasVinculo = () => D.regrasVinculo(S.parametros().regrasVinculo);
-  /** Equipe da produção (pendência (h) da P-71): { 'NOME DO CARGO': quantas pessoas }. Vazio = o cronograma não espera por gente. */
-  function salvarEquipe(entrada) {
-    const equipe = {};
-    for (const [k, v] of Object.entries(entrada || {})) {
-      if (v == null || v === '') continue;
-      const n = Number(v);
-      if (!(Number.isInteger(n) && n >= 0 && n <= 200)) return erro('A quantidade de pessoas de ' + k + ' deve ser um número inteiro (0 a 200).');
-      if (n > 0) equipe[String(k).trim().toLocaleUpperCase('pt-BR')] = n;
-    }
-    return P.transacao((d) => { d.parametros = { ...(d.parametros || {}), equipe, equipeAtualizadaEm: S.agoraIso() }; }) ? { ok: true } : erro(NAO_SALVOU);
-  }
 
   /**
    * Cronograma do dia (P-71 F6): as ordens ativas da data, etapas em sequência e equipamentos um por vez. Hoje começa agora; outro dia
@@ -891,16 +807,15 @@
 
   window.CicluzProducaoServico = {
     motorDosItens, previaDoMotor, motivoSemPedido, cronogramaDoDia,
-    salvarLocalProducao: contar('producao:salvar-local', salvarLocalProducao), excluirLocalProducao, usosDoLocalProducao,
-    salvarRegrasVinculo: contar('producao:regras-vinculo', salvarRegrasVinculo), regrasVinculo, salvarEquipe: contar('producao:equipe', salvarEquipe),
-    salvarParametros: contar('producao:parametros', salvarParametros), custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
-    salvarBem, conferirBem, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, baixarBem, usosDoBem, tiposDoBem, todosOsTipos, nomeDoTipo, usosDoTipo, salvarTipoDoBem, excluirTipoDoBem,
-    gruposInvestimento, gruposDoBem, nomeDoGrupo, grupoDoTipo, tiposDoGrupo,
+    regrasVinculo,
+    custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
+    salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,
+    gruposInvestimento, nomeDoGrupo,
     salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
     marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),
     conferenciaDoPedido, abastecer: contar('producao:abastecer', abastecer), conferirNaLoja: contar('producao:conferir-loja', conferirNaLoja), fecharFolha,
-    estoqueLivre, lancarEstoque, sugestoesReposicao, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
+    estoqueLivre, lancarEstoque, sugestoesReposicao, reporAutomatico, processarEstoquesHorario, enviarEntradasHorario, passouDoLimite, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
   };
 })();

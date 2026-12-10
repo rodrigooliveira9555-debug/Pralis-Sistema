@@ -147,11 +147,9 @@
   const vagasDoPosto = (p) => (Number.isInteger(p.vagas) && p.vagas >= 0 && p.vagas <= 99 ? p.vagas : 1);
   const horarioAtualDe = (pid) => { try { const l = J().current(pid, 'jornada'); return l ? l.modelId : ''; } catch (e) { return ''; } };
   /** Pessoas do posto: do cadastro de colaboradores, com o cargo do posto e o lugar; com dois postos do mesmo cargo no lugar, decide o horário dela. */
+  /* Quem está no posto: o posto aberto da pessoa no servidor (DP bloco 04a, um posto por vez). */
   function pessoasDoPosto(lugar, posto, pessoas) {
-    const doLugar = pessoas.filter((p) => String(p.jobKey) === String(posto.cargoId) && (p.orgUnitIds || []).includes(lugar.id));
-    const mesmos = lugar.postos.filter((x) => String(x.cargoId) === String(posto.cargoId));
-    if (mesmos.length < 2) return doLugar;
-    return doLugar.filter((p) => { const h = horarioAtualDe(p.id); return (mesmos.find((x) => x.horarioId && x.horarioId === h) || mesmos[0]).id === posto.id; });
+    return pessoas.filter((p) => p.postoId && String(p.postoId) === String(posto.id));
   }
 
   /* ---------- Tela (Rodrigo, 27/11/2026; só Organograma e Barra desde 29/11/2026) ----------
@@ -646,19 +644,26 @@
         const outroLugar = (p.orgUnitIds || []).some((id) => id !== l.id); const outroCargo = p.jobKey && String(p.jobKey) !== String(posto.cargoId);
         const gravar = () => {
           const nome = nomeDoCargo(posto.cargoId);
-          if (!PES().transact((dd) => { const x = dd.people.find((y) => y.id === p.id); if (!x) throw new Error('pessoa'); x.jobKey = String(posto.cargoId); x.jobName = nome; x.orgUnitIds = [l.id]; })) return NAO_SALVOU;
-          let aviso = '';
-          if (posto.horarioId && horarioAtualDe(p.id) !== posto.horarioId && !(J().vincularHorario && J().vincularHorario(p.id, posto.horarioId))) aviso = ' O horário não foi gravado: ligue em DES - Lançamento de Horário / Escala.';
-          abertos.add('p:' + posto.id); U.avisar(p.name + ' em ' + nome + ' (' + l.nome + ').' + aviso); render(); return null;
+          // O posto da pessoa grava no servidor (DP bloco 04a); a resposta chega depois e a tela redesenha.
+          PES().vincularPosto(p.id, posto.id).then((erro) => {
+            if (erro) { U.avisar(erro); return; }
+            let aviso = '';
+            if (posto.horarioId && horarioAtualDe(p.id) !== posto.horarioId && !(J().vincularHorario && J().vincularHorario(p.id, posto.horarioId))) aviso = ' O horário não foi gravado: ligue em DES - Lançamento de Horário / Escala.';
+            abertos.add('p:' + posto.id); U.avisar(p.name + ' em ' + nome + ' (' + l.nome + ').' + aviso); render();
+          });
+          return null;
         };
         if (outroLugar || outroCargo) U.confirmar('Trocar ' + p.name + ' de lugar?', 'Hoje: ' + ondeEsta(p) + '. Passa a: ' + nomeDoCargo(posto.cargoId) + ' · ' + l.nome + (posto.horarioId ? ', com o horário do cargo a partir de hoje' : '') + '. Uma pessoa fica num lugar só.', 'Trocar', gravar, { cor: cor(), corTexto: COR_TEXTO });
         else { const e = gravar(); if (e) U.avisar(e); }
       } });
   }
   function tirarPessoa(l, p) {
-    U.confirmar('Tirar ' + p.name + ' de ' + l.nome + '?', 'O lugar sai do cadastro dela; o cargo e o histórico de horários continuam.', 'Tirar', () => {
-      if (!PES().transact((dd) => { const x = dd.people.find((y) => y.id === p.id); if (x) x.orgUnitIds = (x.orgUnitIds || []).filter((id) => id !== l.id); })) return NAO_SALVOU;
-      selecionado = 'l:' + l.id; U.avisar(p.name + ' saiu de ' + l.nome + '.'); render(); return null;
+    U.confirmar('Tirar ' + p.name + ' de ' + l.nome + '?', 'Ela sai do posto a partir de hoje; o histórico de postos e de horários continua.', 'Tirar', () => {
+      PES().vincularPosto(p.id, null).then((erro) => {
+        if (erro) { U.avisar(erro); return; }
+        selecionado = 'l:' + l.id; U.avisar(p.name + ' saiu de ' + l.nome + '.'); render();
+      });
+      return null;
     }, { cor: cor(), corTexto: COR_TEXTO });
   }
 

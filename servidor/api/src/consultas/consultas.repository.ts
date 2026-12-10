@@ -16,6 +16,7 @@ import {
   salariosValores,
   salariosVigencias
 } from "@cicluz/db/schema";
+import { formatarNomeSistema } from "@cicluz/shared";
 import { banco } from "../banco/conexao.ts";
 
 // Leituras das tabelas relacionais, sempre pela empresa da sessão. Nada aqui grava.
@@ -66,30 +67,34 @@ export function listarCargos(empresaId: string) {
 }
 
 // Mesma regra de salaryAsOf() da tela: para cada cargo, o lançamento mais recente com início ≤ data
-// (empate: o último lançado) cuja chave E nome batem com o cargo atual.
-export function listarSalariosVigentes(empresaId: string, data: string) {
-  return banco
-    .selectDistinctOn([cargos.chave], {
+// (empate: o último lançado) cuja chave E nome batem com o cargo atual. O site grava o nome JÁ formatado
+// (formatSystemName: "FAXINEIRO" → "Faxineiro") e a tabela de cargos guarda o nome cru, por isso a comparação do nome é
+// feita aqui, com a mesma função (formatarNomeSistema), e não no SQL (o nome cru também vale). Antes do 03c a comparação era crua e o cargo de
+// referência em maiúsculas nunca achava salário.
+export async function listarSalariosVigentes(empresaId: string, data: string) {
+  const linhas = await banco
+    .select({
       cargoChave: cargos.chave,
       cargoNome: cargos.nome,
+      nomeGravado: salariosValores.cargoNome,
       valorReais: salariosValores.valorReais,
       inicio: salariosVigencias.inicio
     })
     .from(cargos)
-    .innerJoin(
-      salariosValores,
-      and(
-        eq(salariosValores.empresaId, cargos.empresaId),
-        eq(salariosValores.cargoChave, cargos.chave),
-        eq(salariosValores.cargoNome, cargos.nome)
-      )
-    )
+    .innerJoin(salariosValores, and(eq(salariosValores.empresaId, cargos.empresaId), eq(salariosValores.cargoChave, cargos.chave)))
     .innerJoin(
       salariosVigencias,
       and(eq(salariosVigencias.empresaId, salariosValores.empresaId), eq(salariosVigencias.ordem, salariosValores.vigenciaOrdem))
     )
     .where(and(eq(cargos.empresaId, empresaId), lte(salariosVigencias.inicio, data)))
     .orderBy(asc(cargos.chave), desc(salariosVigencias.inicio), desc(salariosVigencias.ordem), asc(salariosValores.posicao));
+  const vistos = new Set<string>();
+  return linhas.flatMap(({ nomeGravado, ...linha }) => {
+    if (vistos.has(linha.cargoChave)) return [];
+    if (nomeGravado !== linha.cargoNome && nomeGravado !== formatarNomeSistema(linha.cargoNome)) return [];
+    vistos.add(linha.cargoChave);
+    return [linha];
+  });
 }
 
 export function listarLocais(empresaId: string) {

@@ -670,5 +670,41 @@ ok(() => {
   assert.equal(d.fatorDaUnidade(prod, 'FD'), 15);
   assert.equal(d.fatorDaUnidade(prod, 'PCT'), null);
 });
+// 08/12/2026 (Zé): a embalagem do Como se compra já diz quanto vem nela (CX com 360 UN); as conversões de antes continuam valendo.
+ok(() => {
+  const ovos = { unidade: 'UN', embalagem: 'CX', qtdEmbalagem: 360, medidaCompra: 'UN', conversoes: [] };
+  assert.equal(d.fatorDaUnidade(ovos, 'CX'), 360);
+  assert.deepEqual(d.unidadesDeRecebimento(ovos), ['CX']);
+  const farinha = { unidade: 'KG', embalagem: 'SC', qtdEmbalagem: 25, medidaCompra: 'KG', conversoes: [{ unidade: 'FD', quantidade: 1, unidadesIndividuais: 50 }] };
+  assert.equal(d.fatorDaUnidade(farinha, 'SC'), 25);
+  assert.deepEqual(d.unidadesDeRecebimento(farinha), ['SC', 'FD']);
+  // Dentro da embalagem vem outra coisa que não a unidade do estoque: sem conta (não inventa).
+  assert.equal(d.fatorDaUnidade({ unidade: 'KG', embalagem: 'CX', qtdEmbalagem: 12, medidaCompra: 'UN' }, 'CX'), null);
+  assert.deepEqual(d.unidadesDeRecebimento({ unidade: 'UN', embalagem: 'UN', qtdEmbalagem: 1, medidaCompra: 'UN' }), []);
+});
+// 09/12/2026 (Zé): "Como se compra" encadeado — cada referência de compra marcada é uma unidade de recebimento, com o seu fator.
+ok(() => {
+  const leite = {
+    unidade: 'KG', embalagem: 'PLT', qtdEmbalagem: 80, medidaCompra: 'KG', conversoes: [],
+    compraNiveis: [{ unidade: 'UN/PLT', quantidade: 1 }, { unidade: 'UN/CX', quantidade: 5 }, { unidade: 'UN/PCT', quantidade: 40 }, { unidade: 'KG', quantidade: 0.4 }],
+    compraReferencias: ['UN/PLT', 'UN/PCT'], compraPrincipal: 'UN/PLT',
+  };
+  assert.deepEqual(d.unidadesDeRecebimento(leite), ['UN/PLT', 'UN/PCT']);
+  assert.equal(d.fatorDaUnidade(leite, 'UN/PLT'), 80);
+  assert.equal(d.fatorDaUnidade(leite, 'UN/PCT'), 0.4);
+  assert.equal(d.fatorDaUnidade(leite, 'PLT'), 80); // a embalagem curta de antes (gravada em "embalagem") também vale
+  assert.equal(d.fatorDaUnidade(leite, 'UN/FD'), null);
+  // O pedido escolhe a referência (09/12/2026): as marcadas e a unidade de estoque; vem na principal; o texto mostra as duas.
+  assert.deepEqual(d.formasDePedir(leite), [{ unidade: 'UN/PLT', fator: 80 }, { unidade: 'UN/PCT', fator: 0.4 }, { unidade: 'KG', fator: 1 }]);
+  assert.equal(d.formaPadraoDePedir(leite), 'UN/PLT');
+  assert.equal(d.textoNaForma(leite, 160, 'UN/PLT'), '2 UN/PLT (160 KG)');
+  assert.equal(d.textoNaForma(leite, 160, 'KG'), '160 KG');
+  assert.equal(d.textoNaForma(leite, 160), '160 KG');
+  // Produto de antes (sem os níveis): a embalagem ainda é uma forma, mas o pedido continua vindo na unidade de estoque, como era.
+  const ovos = { unidade: 'UN', embalagem: 'CX', qtdEmbalagem: 360, medidaCompra: 'UN' };
+  assert.deepEqual(d.formasDePedir(ovos), [{ unidade: 'CX', fator: 360 }, { unidade: 'UN', fator: 1 }]);
+  assert.equal(d.formaPadraoDePedir(ovos), 'UN');
+  assert.deepEqual(d.formasDePedir({ unidade: 'UN', embalagem: 'UN', qtdEmbalagem: 1, medidaCompra: 'UN' }), [{ unidade: 'UN', fator: 1 }]);
+});
 
 console.log(checks + ' checks de regras de Compras passaram');

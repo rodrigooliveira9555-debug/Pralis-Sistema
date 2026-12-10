@@ -64,6 +64,11 @@ export async function documento(empresaId: string, chave: string, executor: Exec
   if (!l) return null;
   try { return JSON.parse(l.valor) as unknown; } catch { return null; }
 }
+/** Nome de cada local da árvore de áreas e setores (para dizer de qual setor é o aval). */
+export async function nomesDeLocais(empresaId: string): Promise<Map<string, string>> {
+  const linhas = await banco.select({ id: locais.id, nome: locais.nome }).from(locais).where(eq(locais.empresaId, empresaId));
+  return new Map(linhas.map((l) => [l.id, l.nome]));
+}
 export async function localExiste(empresaId: string, id: string) {
   const [l] = await banco.select({ id: locais.id }).from(locais).where(and(eq(locais.empresaId, empresaId), eq(locais.id, id))).limit(1);
   return Boolean(l);
@@ -102,6 +107,19 @@ export async function estoquesDosProdutos(empresaId: string, executor: Executor 
     .innerJoin(estoquesHorario, and(eq(estoquesHorario.empresaId, produtosEstoquesHorario.empresaId), eq(estoquesHorario.id, produtosEstoquesHorario.estoqueId)))
     .where(eq(produtosEstoquesHorario.empresaId, empresaId))
     .orderBy(asc(estoquesHorario.janelaInicio));
+}
+/** Uma gravação por vez nas janelas da empresa (estoque e Ficha): duas ao mesmo tempo não deixam janelas cruzadas (EH.02). */
+export async function travarJanelas(tx: TransacaoBanco, empresaId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"estoques-horario:" + empresaId}))`);
+}
+/** Nomes dos produtos ligados a um estoque sem a quantidade fixa diária (EH.04). */
+export async function produtosSemQuantidade(tx: TransacaoBanco, empresaId: string, estoqueId: string) {
+  const linhas = await tx
+    .select({ nome: produtos.nome })
+    .from(produtosEstoquesHorario)
+    .innerJoin(produtos, and(eq(produtos.empresaId, produtosEstoquesHorario.empresaId), eq(produtos.id, produtosEstoquesHorario.produtoId)))
+    .where(and(eq(produtosEstoquesHorario.empresaId, empresaId), eq(produtosEstoquesHorario.estoqueId, estoqueId), sql`${produtosEstoquesHorario.quantidadePadrao} is null`));
+  return linhas.map((x) => x.nome);
 }
 /** Os produtos de um estoque (para conferir a sobreposição de janelas ao mudar o horário do estoque). */
 export async function produtosDoEstoque(tx: TransacaoBanco, empresaId: string, estoqueId: string) {

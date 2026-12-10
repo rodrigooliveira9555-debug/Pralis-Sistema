@@ -1,5 +1,6 @@
 import {
   CARGOS_SUGERIDOS,
+  NUNCA_EM_POSTO,
   resolverPermissoes,
   type AcessosUsuario,
   type AcessosUsuarioResposta,
@@ -134,6 +135,7 @@ export function efetivasDe(alvo: Alvo, acessos: Acessos, simular: { cargos?: Car
     papel: ehAdministrador(alvo) ? "administrador" : "usuario",
     // Mexer em cargo ou ajuste encerra o acesso de antes (a conta passa a seguir os cargos).
     legado: ehLegado(alvo) && !configurando,
+    posto: alvo.postoPdv !== null,
     cargos: cargos.filter((cargo) => cargo.ativo),
     excecoes: simular.excecoes ?? acessos.excecoes
   });
@@ -189,6 +191,10 @@ export async function salvarAcessos(perfil: PerfilSessao, usuarioId: string, dad
   if (usuarioId === perfil.usuarioId) throw conflito("Você não pode mudar os próprios acessos.", "SELF_ACCESS");
   const alvo = await pessoaDaEmpresa(perfil, usuarioId);
   if (ehAdministrador(alvo)) throw conflito("O administrador já tem todos os acessos.", "ADMIN_HAS_ALL");
+  // Liberar em conta de posto não valeria (resolverPermissoes tira): recusa para a tela não dizer que liberou.
+  if (alvo.postoPdv !== null && NUNCA_EM_POSTO.some((chave) => dados.excecoes[chave] === true)) {
+    throw conflito("Conta de posto do caixa é usada por várias pessoas: não pode ver dado de saúde.", "POSTO_SEM_SAUDE");
+  }
   const acessos = await acessosDoUsuario(usuarioId);
   const antes = efetivasDe(alvo, acessos);
   const depois = efetivasDe(alvo, acessos, { excecoes: dados.excecoes });

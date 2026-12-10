@@ -3,13 +3,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   arredondarAoPedido,
-  AVISO_NOME_COM_NUMERO,
+  AVISO_NOME_SEM_MEDIDA,
   ciclosDoPedido,
   conferirQuantidade,
   fichaEtapa1Schema,
   horarioLimite,
   horasDoPedido,
   modoDoEquipamento,
+  regraDaLoja,
   motivoSemPedido,
   opcoesDeMinimo,
   passoDaRegra,
@@ -34,7 +35,15 @@ describe("Etapa 1: identidade e pedido", () => {
   it("nome com número é recusado com o aviso de RN03", () => {
     const r = fichaEtapa1Schema.safeParse({ ...base, nome: "Pão de sal 50g" });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0]?.message).toBe(AVISO_NOME_COM_NUMERO);
+    expect(r.error?.issues[0]?.message).toBe(AVISO_NOME_SEM_MEDIDA);
+  });
+
+  it("E1.04: a foto que o produto já tem (endereço do app de produtos) é aceita; só imagem ou endereço web", () => {
+    // Bug de 04/12/2026: o produto importado do app traz foto_url (https://…); a Ficha recusava e o Avançar travava sem aviso.
+    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "https://imagens.exemplo.com/produtos/mini-pao.jpg" }).success).toBe(true);
+    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "data:image/jpeg;base64,AAAA" }).success).toBe(true);
+    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "javascript:alert(1)" }).success).toBe(false);
+    expect(fichaEtapa1Schema.safeParse({ ...base, foto: "data:text/html;base64,AAAA" }).success).toBe(false);
   });
 
   it("ficha completa do pão de sal passa; o base não tem modelo de pedido e o final tem", () => {
@@ -106,5 +115,16 @@ describe("regras da ficha para o motor da Produção (passo 5)", () => {
     expect(motivoSemPedido("PÃO DE SAL", null)).toMatch(/Etapa 1/);
     expect(motivoSemPedido("PÃO DE SAL", { situacaoFicha: "pendente" })).toMatch(/ficha técnica/);
     expect(motivoSemPedido("PÃO DE SAL", { situacaoFicha: "completa" })).toBe("");
+  });
+});
+describe("regraDaLoja (P-76: duas regras de pedido)", () => {
+  const ficha = { minimo: 30, multiplo: true, maximo: 240, utensilioPadraoId: "bem-assadeira" };
+  it("no pede ao estoque, a loja pede de N em N ao estoque (vazio = de 1 em 1), sem o máximo nem o utensílio da produção", () => {
+    expect(regraDaLoja({ ...ficha, modelo: "estoque", pedidoLoja: null })).toMatchObject({ minimo: 1, multiplo: true, maximo: null, utensilioPadraoId: null });
+    expect(regraDaLoja({ ...ficha, modelo: "estoque", pedidoLoja: 6 })).toMatchObject({ minimo: 6, multiplo: true, maximo: null });
+  });
+  it("nos outros modelos, a loja pede pela regra da Ficha", () => {
+    expect(regraDaLoja({ ...ficha, modelo: "direto", pedidoLoja: 6 })).toMatchObject(ficha);
+    expect(regraDaLoja({ ...ficha, modelo: "estoque_horario" })).toMatchObject(ficha);
   });
 });

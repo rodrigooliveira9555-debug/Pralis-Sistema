@@ -855,7 +855,9 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
 
   // Ícone roxo em outra tela: a tarefa fica ligada a ela e "Abrir a tela" leva de volta.
   const tela = '#/saidas-mercadorias/lancamentos/compras-solicitacao';
-  await p.evaluate((t) => CicluzRotas.abrir(t), tela);
+  // Sem devolver a promessa de abrir (ela pode ficar pendente e o Playwright a perde: "Resulting promise was garbage collected");
+  // a linha de baixo espera a tela.
+  await p.evaluate((t) => { CicluzRotas.abrir(t); }, tela);
   await p.waitForFunction(() => document.querySelector('.view.show') && document.querySelector('.view.show').id !== 'agenda-view');
   // O da barra (iPad e computador); o do menu rápido (.people-quick-fixo) só aparece no celular.
   const agendar = p.locator('.view.show .people-footer-left > .people-agendar-control');
@@ -939,20 +941,29 @@ const ROTA_CHAT = /^\/api\/agenda\/(compromissos\/[^/]+\/(mensagens|arquivos|lei
   ok(criados.join() === 'ok,ok,ok', 'Três tarefas com ação criadas: ' + criados.join());
   const pendentes = async () => (await dados(p)).itens.filter((i) => ['Atualizar os parâmetros', 'Salvar algo nos custos', 'Salvar algo nas fichas'].includes(i.titulo) && !i.concluida).map((i) => i.titulo).sort().join('|');
 
-  // Só abrir a tela (e o que ela grava sozinha) não conta.
+  // MER - Parâmetros de Custo é tela nova (React, 08/12/2026): a tarefa leva a ela e quem conta a ação é o servidor, ao salvar.
+  const voltarAoSite = async () => {
+    await p.goBack({ waitUntil: 'load' });
+    await p.waitForFunction(() => window.CicluzAgendaDados && typeof CicluzAgendaDados.atualizar === 'function', null, { timeout: 30000 });
+    await p.evaluate(() => CicluzAgendaDados.atualizar(true));
+    await p.waitForFunction(() => CicluzAgendaDados.dados.itens.some((i) => i.titulo === 'Atualizar os parâmetros'), null, { timeout: 30000 })
+      .catch(async (e) => { throw new Error('Agenda não carregou ao voltar (' + p.url() + ', ' + await p.evaluate(() => CicluzAgendaDados.situacao + ' ' + CicluzAgendaDados.dados.itens.length) + '): ' + e.message); });
+  };
+  // Só abrir a tela não conta.
   await p.evaluate((t) => CicluzAgendaRotina.abrirTela(t), CUSTOS);
-  await p.locator('#producao-custos.show').waitFor();
-  await p.locator('.agenda-aviso-tela').waitFor();
-  ok((await p.locator('.agenda-aviso-tela').textContent()).includes('Salvar algo nos custos'), 'O aviso da tela mostra as tarefas dela');
-  await p.evaluate(() => CicluzSync.avisarSalvo());
-  await p.waitForTimeout(2500);
-  ok(await pendentes() === 'Atualizar os parâmetros|Salvar algo nas fichas|Salvar algo nos custos', 'Salvamento sem toque da pessoa na tela não conta');
+  await p.waitForURL(/\/novo\/parametros-custo/, { timeout: 30000 });
+  await p.getByLabel('Horas de trabalho por mês (h)', { exact: true }).waitFor();
+  ok(true, 'A tarefa ligada a MER - Parâmetros de Custo abre a tela nova');
+  await voltarAoSite();
+  ok(await pendentes() === 'Atualizar os parâmetros|Salvar algo nas fichas|Salvar algo nos custos', 'Abrir a tela sem salvar não conta');
 
   // A pessoa edita e salva: o ato nomeado e a ação geral desta tela concluem; a tarefa da outra tela continua.
-  await p.locator('#producao-custos button', { hasText: 'Editar' }).click();
-  const janela = p.locator('dialog[open]').last(); // a janela é da Produção, não da Agenda
-  await janela.getByLabel('Horas de trabalho por mês (h)', { exact: true }).fill('220');
-  await janela.getByRole('button', { name: 'Salvar parâmetros' }).click();
+  await p.evaluate((t) => CicluzAgendaRotina.abrirTela(t), CUSTOS);
+  await p.waitForURL(/\/novo\/parametros-custo/, { timeout: 30000 });
+  await p.getByLabel('Horas de trabalho por mês (h)', { exact: true }).fill('220');
+  await p.getByRole('button', { name: 'Salvar parâmetros' }).click();
+  await p.getByText('Parâmetros salvos.').waitFor();
+  await voltarAoSite();
   await p.waitForFunction(() => CicluzAgendaDados.dados.itens.filter((i) => ['Atualizar os parâmetros', 'Salvar algo nos custos'].includes(i.titulo) && i.concluida).length === 2, null, { timeout: 20000 });
   ok(await pendentes() === 'Salvar algo nas fichas', 'Salvar os parâmetros conclui o ato nomeado e a ação geral desta tela; a da outra tela continua');
   await limparAgenda(p);

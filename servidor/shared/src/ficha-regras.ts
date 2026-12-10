@@ -67,10 +67,21 @@ type Equivalencia = { utensilioId?: unknown; quantidade?: unknown };
 type BemParaFicha = { id: string; dados: Record<string, unknown> };
 
 const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
-/** Equipamento que só tem ciclo contínuo funciona por hora (E1.14); com batida/fornada, por ciclo (E1.12/E1.13). */
-export function modoDoEquipamento(bem: BemParaFicha): "ciclo" | "continuo" {
+/**
+ * Como o equipamento conta o que faz:
+ * - contínuo: só ciclos contínuos, produz por hora (E1.14);
+ * - ciclo: fornada contada em utensílios (ex.: 8 assadeiras), pede o que cabe em cada utensílio (E1.12/E1.13);
+ * - batida: ciclo em peso, volume ou unidade, sem utensílio (masseira 40 kg, fritadeira 20 L; P-76). Pede só o mínimo e o máximo.
+ */
+export function modoDoEquipamento(bem: BemParaFicha): "ciclo" | "continuo" | "batida" {
   const ciclos = lista<CicloDoBem>(bem.dados["ciclos"]);
-  return ciclos.length > 0 && ciclos.every((c) => c.tipo === "continuo") ? "continuo" : "ciclo";
+  if (ciclos.length > 0 && ciclos.every((c) => c.tipo === "continuo")) return "continuo";
+  return ciclos.some((c) => c.tipo === "discreto" && c.unidade === "UTS") ? "ciclo" : "batida";
+}
+/** Batida: o máximo de uma batida e a unidade dela (ex.: 40 KG), para dizer "isso dá N batidas". */
+export function capacidadeDaBatida(bem: BemParaFicha): { maximo: number; unidade: string } | null {
+  const c = lista<CicloDoBem>(bem.dados["ciclos"]).find((x) => x.tipo === "discreto" && Number(x.maximo) > 0);
+  return c ? { maximo: Number(c.maximo), unidade: String(c.unidade ?? "") } : null;
 }
 /** 1 deste utensílio = N daquele (equivalência cadastrada em qualquer um dos dois; P-71 F1). */
 function fatorUtensilio(deId: string, paraId: string, bens: readonly BemParaFicha[]): number | null {
@@ -113,6 +124,15 @@ export function arredondarAoPedido(quantidade: number, r: RegraDePedido | null |
   if (p) q = Math.ceil(q / p - 1e-9) * p;
   if (r.maximo != null && q > r.maximo + 1e-9) q = p ? Math.floor(r.maximo / p + 1e-9) * p : r.maximo;
   return Math.round(q * 1000) / 1000;
+}
+/**
+ * P-76 (call de 04/12/2026): duas regras de pedido. No "pede ao estoque", a loja pede ao estoque de N em N (pedidoLoja; vazio = de 1
+ * em 1), sem o máximo da produção; o estoque pede à produção pela regra da Ficha (ex.: 1 assadeira de 30). Nos outros modelos, a loja
+ * pede direto pela regra da Ficha.
+ */
+export function regraDaLoja<R extends RegraDePedido & { modelo?: string | null; pedidoLoja?: number | null; utensilioPadraoId?: string | null }>(r: R): R {
+  if (r.modelo !== "estoque") return r;
+  return { ...r, minimo: r.pedidoLoja != null && r.pedidoLoja > 0 ? r.pedidoLoja : 1, multiplo: true, maximo: null, utensilioPadraoId: null };
 }
 /* ---------- Etapas 2 a 4 no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
 type ProdutoParaEtapas = { tipo?: string | null; origem?: string | null; papelProducao?: string | null };

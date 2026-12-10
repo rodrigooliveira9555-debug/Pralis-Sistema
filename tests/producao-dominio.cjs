@@ -40,6 +40,16 @@ t('com estoque: o base sempre; o final, pelo modelo de pedido da Ficha', () => {
   assert.equal(D.comEstoqueDaRegra(regra({ modelo: 'estoque_horario' })), false);
   assert.equal(D.comEstoqueDaRegra(regra({ papel: 'base', modelo: null })), true);
   assert.equal(D.comEstoqueDaRegra(null), false);
+  // P-76 (resposta 9): o modo do pedido ao estoque; sem o modo, o aval (como era).
+  assert.equal(D.reposicaoDoModo(regra({ modoEstoque: 'automatico' })), 'automatica');
+  assert.equal(D.reposicaoDoModo(regra({ modoEstoque: 'semiautomatico' })), 'aval');
+  assert.equal(D.reposicaoDoModo(regra({ modoEstoque: 'manual' })), '');
+  assert.equal(D.reposicaoDoModo(regra({ modoEstoque: null })), 'aval');
+  // P-76 (call de 04/12): a loja pede ao estoque de N em N (vazio = de 1 em 1); nos outros modelos, pela Ficha.
+  assert.equal(D.validarQuantidade(5, D.regraDaLoja(regra({ minimo: 18, multiplo: true }))), '');
+  assert.notEqual(D.validarQuantidade(5, D.regraDaLoja(regra({ minimo: 18, multiplo: true, pedidoLoja: 6 }))), '');
+  assert.notEqual(D.validarQuantidade(5, D.regraDaLoja(regra({ modelo: 'direto', minimo: 18, multiplo: true }))), '');
+  assert.deepEqual(D.janelaSugerida(new Date(2026, 11, 7, 23, 10), 3), { de: '22:00', ate: '23:00' }, 'a janela nunca passa da meia-noite');
 });
 t('o que saiu do caminho antigo (formato da tela antiga, meia, sugestão, "estou ciente")', () => {
   for (const k of ['meia', 'passo', 'validarFormato', 'ehMultiplo', 'multiplos', 'resumoFormato', 'validarConfigProduto', 'EXATIDOES']) assert.equal(D[k], undefined, k + ' saiu');
@@ -302,11 +312,11 @@ t('pedido entre unidades, motor de ciclo e cronograma (P-71 F4–F6, exemplos da
   // F4: modelo por unidade e regra entre a cozinha e a unidade.
   // O "com estoque" padrão vem da Ficha (3º parâmetro); a configuração extra guarda a conferência e o que muda por unidade.
   const c = { conferencia: '1', porUnidade: { franq: { comEstoque: false, conferencia: '2' }, filial: { conferencia: '' } } };
-  assert.deepEqual(D.modeloDaUnidade(c, 'franq', true), { comEstoque: false, conferencia: '2', proprio: true });
+  assert.deepEqual(D.modeloDaUnidade(c, 'franq', true), { comEstoque: true, conferencia: '2', proprio: true }, 'P-76: vale o modelo da Ficha; o comEstoque da unidade não é mais lido');
   assert.deepEqual(D.modeloDaUnidade(c, 'filial', true), { comEstoque: true, conferencia: '1', proprio: false });
   assert.deepEqual(D.modeloDaUnidade(c, '', true), { comEstoque: true, conferencia: '1', proprio: false });
   assert.deepEqual(D.modeloDaUnidade({ ...c, comEstoque: true }, '', false), { comEstoque: false, conferencia: '1', proprio: false }, 'o comEstoque antigo da configuração não é mais lido');
-  assert.deepEqual(D.modeloDaUnidade({ porUnidade: { x: { comEstoque: true } } }, 'x', false), { comEstoque: true, conferencia: 'nenhuma', proprio: true }, 'a unidade ainda pode sobrescrever');
+  assert.deepEqual(D.modeloDaUnidade({ porUnidade: { x: { comEstoque: true } } }, 'x', false), { comEstoque: false, conferencia: 'nenhuma', proprio: false }, 'P-76: a unidade não sobrescreve mais o com estoque');
   const matriz = { id: 'm', vinculo: 'matriz' }; const franquia = { id: 'f', vinculo: 'franquia' }; const grupo = { id: 'g', vinculo: 'grupo' };
   const regras = D.regrasVinculo();
   assert.equal(D.tratamentoEntre(matriz, franquia, regras), 'compra_venda');

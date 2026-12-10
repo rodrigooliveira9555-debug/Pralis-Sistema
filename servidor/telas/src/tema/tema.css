@@ -1167,94 +1167,6 @@ label.botao {
   color: var(--alerta);
 }
 
-/* DES - Parâmetros do DP: o valor que vale hoje fica à direita do nome, com a data e o aviso de mudança agendada */
-.parametro-dp-valor {
-  display: grid;
-  gap: 2px;
-  justify-items: end;
-  text-align: right;
-}
-
-.parametro-dp-valor small {
-  font-size: 12px;
-}
-
-/* DES - Quadro de Lotação: quatro números no topo e, em cada posto, "3 de 4" com o medidor (enche da esquerda ao abrir) e a situação */
-.lotacao-numeros {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px;
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
-.lotacao-numero {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid var(--borda);
-  border-radius: var(--canto);
-  background: var(--superficie);
-}
-
-.lotacao-numero strong {
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-}
-
-.lotacao-numero small {
-  color: var(--texto-suave);
-  font-size: 12px;
-}
-
-.lotacao-numero-alerta strong {
-  color: var(--alerta);
-}
-
-.lotacao-valor {
-  display: grid;
-  grid-template-columns: auto 96px auto;
-  align-items: center;
-  gap: 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.lotacao-medidor {
-  display: block;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--borda) 30%, transparent);
-}
-
-.lotacao-medidor > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--sucesso);
-  transform-origin: left center;
-  animation: lotacao-encher 520ms var(--ease-saida) both;
-}
-
-.lotacao-medidor[data-situacao="falta"] > span,
-.lotacao-medidor[data-situacao="acima"] > span {
-  background: var(--alerta);
-}
-
-@keyframes lotacao-encher {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@media (max-width: 479px) {
-  .lotacao-valor {
-    grid-template-columns: auto 1fr auto;
-    width: 100%;
-  }
-}
-
 .leitor-video {
   width: 100%;
   border-radius: 10px;
@@ -1263,7 +1175,9 @@ label.botao {
 
 /* DES - API Dados Contábeis TNP / Contabilidade Conplus: abas, registros do layout em blocos que abrem e fecham, a grade de
    campos (uma coluna no celular, até quatro no computador), a conferência e a prévia do arquivo. */
-.conplus-abas {
+/* Abas em pílula (ConPlus e DES - Simples Colaborador) */
+.conplus-abas,
+.abas {
   display: flex;
   gap: 6px;
   margin: 0 0 14px;
@@ -1272,7 +1186,8 @@ label.botao {
   scrollbar-width: thin;
 }
 
-.conplus-aba {
+.conplus-aba,
+.aba {
   flex: none;
   min-height: var(--campo-altura);
   padding: 0 14px;
@@ -1284,7 +1199,8 @@ label.botao {
   cursor: pointer;
 }
 
-.conplus-aba-ativa {
+.conplus-aba-ativa,
+.aba-ativa {
   border-color: var(--cor-origem);
   background: var(--cor-origem);
   color: #fff;
@@ -1507,4 +1423,292 @@ label.botao {
     transition: none;
     animation: none;
   }
+}
+
+/* RET - Patrimônios (entrega 4, parte 2, 09/12/2026): o bem usa o cartão da lista de produtos (sem a caixa de seleção); a ficha mostra
+   a foto e as linhas "rótulo: valor"; a etiqueta tem o QR à esquerda (o mesmo desenho da etiqueta impressa). */
+.produto-bem {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .produto-bem {
+    grid-template-columns: auto minmax(220px, 1.4fr) minmax(0, 2.2fr) auto;
+  }
+}
+
+.ficha-bem-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.ficha-bem-topo > .produto-principal {
+  flex: 1 1 220px;
+}
+
+.ficha-bem-foto {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 112px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--fundo);
+  color: var(--texto-suave);
+  font-size: 32px;
+}
+
+.ficha-bem-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ficha-bem-linhas {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.ficha-bem-linhas > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.ficha-bem-linhas dt {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.ficha-bem-linhas dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .ficha-bem-linhas > div {
+    grid-template-columns: minmax(160px, 35%) minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+.etiqueta-bem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 14px;
+  border: 2px solid #111;
+  border-radius: 12px;
+  background: #fff;
+  color: #111;
+}
+
+.etiqueta-bem-qr svg {
+  display: block;
+  width: 140px;
+  height: 140px;
+}
+
+/* Formulário do bem (RET - Patrimônios, entrega 4, partes 3 e 4, 09/12/2026): os 7 blocos do cadastro, cada um com o título numerado;
+   os itens repetidos (ciclo, equivalência, movimentação, manutenção, peça) num quadro com borda fina. */
+.bloco-bem {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--cor-origem);
+}
+
+.bloco-bem-titulo {
+  margin: 0;
+  font-size: 18px;
+  color: var(--cor-origem-texto);
+}
+
+.bloco-bem-item {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.campos-so-ver {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Escanear documento (componentes/EscanerDocumento.tsx, 09/12/2026): janela larga com rodapé sempre à vista; as vistas Páginas,
+   Câmera, Ajustar e PDF; miniaturas das páginas em grade; prévia com os 4 cantos arrastáveis (o toque não rola a tela); botões com
+   16px. Mesmo desenho do escâner do site antigo (dist/producao/producao.css, .scanner-*). */
+.escaner-janela {
+  width: min(900px, calc(100vw - 2 * var(--respiro)));
+}
+
+.escaner-janela[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.escaner-janela .janela-conteudo {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.escaner-janela .botao,
+.escaner-janela .aba {
+  font-size: 16px;
+}
+
+.escaner-msg:empty {
+  display: none;
+}
+
+.escaner-vista {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.escaner-vista[hidden] {
+  display: none;
+}
+
+.escaner-vista .texto-suave {
+  margin: 0;
+}
+
+.escaner-paginas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+
+.escaner-pagina {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+}
+
+.escaner-miniatura {
+  width: 100%;
+  height: 150px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--fundo);
+}
+
+.escaner-acoes,
+.escaner-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.escaner-acoes .botao {
+  flex: 1 1 auto;
+  padding: 0 10px;
+}
+
+.escaner-filtros .rotulo {
+  flex-basis: 100%;
+}
+
+.escaner-video {
+  width: 100%;
+  max-height: 62vh;
+  border-radius: 12px;
+  background: #111;
+  object-fit: contain;
+}
+
+/* A prévia mantém a proporção (largura e altura automáticas com teto), para o toque cair no mesmo ponto do desenho. */
+.escaner-tela {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 62vh;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: #111;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.escaner-pdf {
+  width: 100%;
+  height: 62vh;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.escaner-erro {
+  margin: 8px var(--recuo) 0;
+}
+
+.escaner-rodape {
+  justify-content: flex-end;
+}
+
+/* RET - Patrimônios, fotos do bem (migração entrega 4, parte 5, 09/12/2026): cartões com miniatura, tipo e ações. */
+.fotos-bem {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.foto-bem {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+.foto-bem.principal {
+  border-color: var(--cor-origem);
+}
+.foto-bem > small {
+  overflow-wrap: anywhere;
+}
+.foto-bem-miniatura {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: none;
+  cursor: zoom-in;
+}
+.foto-bem-miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.foto-bem-miniatura.sem-arquivo {
+  cursor: default;
+  font-size: 14px;
 }

@@ -30,6 +30,7 @@ var regras = (() => {
   __export(importacao_exports, {
     EXEMPLOS: () => EXEMPLOS,
     LOJA: () => LOJA,
+    UNIDADES_DE_ESTOQUE: () => UNIDADES_DE_ESTOQUE,
     alertasDeVinculo: () => alertasDeVinculo,
     casarGrupo: () => casarGrupo,
     casarLocal: () => casarLocal,
@@ -39,7 +40,8 @@ var regras = (() => {
     montarProdutos: () => montarProdutos,
     nosDaArvore: () => nosDaArvore,
     separarGrupo: () => separarGrupo,
-    tirarExemplos: () => tirarExemplos
+    tirarExemplos: () => tirarExemplos,
+    unidadeDeEstoque: () => unidadeDeEstoque
   });
   var EXEMPLOS = [
     "p-coca2l",
@@ -62,6 +64,13 @@ var regras = (() => {
     "p-agua",
     "p-inativo"
   ];
+  var UNIDADES_DE_ESTOQUE = ["UN", "KG", "LT"];
+  function unidadeDeEstoque(medidaCompra, medida) {
+    const compra = String(medidaCompra ?? "").toUpperCase();
+    if (UNIDADES_DE_ESTOQUE.includes(compra)) return compra;
+    const conteudo = String(medida ?? "").toUpperCase();
+    return conteudo === "KG" || conteudo === "LT" ? conteudo : "UN";
+  }
   var LOJA = "TNP";
   var FAIXA_PRODUTO = 7e5;
   var FORMATO = /[\u00AD\u200B-‏\u2060-⁤\uFEFF]/g;
@@ -196,6 +205,7 @@ var regras = (() => {
       const grupoApp = texto(o["grupo"]).replace(FORMATO, "");
       const g = casarGrupo(grupoApp, grupos);
       const unidade = texto(o["medida_base"]) || "UN";
+      const medidaCompra = texto(o["medida_compra"]);
       const promos = (promosPorProduto.get(texto(t["id"])) ?? []).sort((a, z) => (numero(a["indice"]) ?? 0) - (numero(z["indice"]) ?? 0)).map(promocaoDe);
       (ativo ? produtos : inativos).push(semVazios({
         appId: texto(o["id"]),
@@ -210,13 +220,14 @@ var regras = (() => {
         status: ativo ? "ativo" : "inativo",
         grupoId: g ? g.grupoId : null,
         subgrupoId: g ? g.subgrupoId : null,
+        // P-76: a medida base do app é o conteúdo (350 ML); a unidade de estoque é UN, KG ou LT.
         quantidadeIndividual: numero(o["quantidade"]) || 0,
         unidadeIndividual: unidade,
-        unidade,
+        unidade: unidadeDeEstoque(medidaCompra, unidade),
         embalagem: texto(o["embalagem"]),
         cDe: texto(o["c_de"]) || "DE",
         qtdEmbalagem: numero(o["qt_cad"]) || 1,
-        medidaCompra: texto(o["medida_compra"]),
+        medidaCompra,
         compraAproximada: booleano(o["compra_aproximada"]),
         habilitarAjuda: booleano(o["habilitar_ajuda"]),
         fotoUrl: texto(o["foto_url"]) || null,

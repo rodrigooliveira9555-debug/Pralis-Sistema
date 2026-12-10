@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { cnpjValido, faltasDoEquipamento, PatrimonioDominio } from "@cicluz/shared";
 import type {
+  BemBaixa,
   BemCriacao,
   BemEdicao,
   BemResposta,
@@ -19,6 +21,7 @@ import {
   bensComVinculosPendentes,
   donoDoNumero,
   equipamentosQueUsam,
+  fichasQueUsam,
   produtosQueVendemNo,
   excluirComVersao,
   gravarDados,
@@ -28,11 +31,13 @@ import {
   inserirSeNaoExiste,
   inserirTipoProcesso,
   listarBens,
+  locaisDaProducao,
   listarTiposProcesso,
   nomeDeProcessoEmUso,
   obterBem,
   travarTransferencia,
   apagarNaoConcluidos,
+  trocarEquipamentosDoUtensilio,
   trocarVinculos,
   type BemComVinculos,
   type NovoBem
@@ -40,8 +45,9 @@ import {
 
 // Quem pode, sem regra nova (era assim no documento cicluz-patrimonio-v1): toda conta ativa vê e grava; a
 // conta de posto do caixa só vê; transferir os bens do aparelho é do administrador (como em Produtos).
-function exigirGravar(perfil: PerfilSessao) {
-  if (perfil.posto) throw proibido("A conta do caixa não altera o Patrimônio.", "POSTO_SO_LE");
+// O administrador grava mesmo com um caixa ligado à conta dele (04/12/2026: a conta do dono tem o PDV 1 e não salvava nada).
+export function exigirGravar(perfil: PerfilSessao) {
+  if (perfil.posto && perfil.papel !== "administrador") throw proibido("A conta do caixa não altera o Patrimônio.", "POSTO_SO_LE");
 }
 function exigirAdministrador(perfil: PerfilSessao) {
   if (perfil.papel !== "administrador") throw proibido("Só o administrador transfere os bens do aparelho para o servidor.", "ADMIN_ONLY");
@@ -62,7 +68,7 @@ function traduzirErroDoBanco(erro: unknown): never {
 const vazioParaNulo = (v: string | null | undefined) => (v === undefined || v === null || v.trim() === "" ? null : v.trim());
 const unicos = (ids: readonly string[]) => [...new Set(ids)];
 
-function resposta(l: BemComVinculos): BemResposta {
+function resposta(l: BemComVinculos, locaisProducao: Set<string> = new Set()): BemResposta {
   const b = l.bem;
   return {
     id: b.id,
@@ -75,7 +81,8 @@ function resposta(l: BemComVinculos): BemResposta {
     utensilioIds: l.utensilioIds ?? [],
     dados: (b.dados ?? {}) as Record<string, unknown>,
     versao: b.versao,
-    atualizadoEm: b.atualizadoEm.toISOString()
+    atualizadoEm: b.atualizadoEm.toISOString(),
+    faltas: b.situacao === "ativo" ? faltasDoEquipamento({ ...((b.dados ?? {}) as Record<string, unknown>), categoria: b.categoria, localNaProducao: Boolean(b.localId && locaisProducao.has(b.localId)), processoIds: l.processoIds ?? [], utensilioIds: l.utensilioIds ?? [] }) : []
   };
 }
 
@@ -106,17 +113,37 @@ async function conferir(tx: TransacaoBanco, empresaId: string, id: string, entra
   return { processos, utensilios };
 }
 
+/**
+ * As regras do cadastro do bem (as mesmas do site: servidor/shared/src/patrimonio-dominio.ts › validarBem), agora também no servidor
+ * (migração para React, entrega 4, parte 1, 09/12/2026). O bloco 1 obrigatório (grupo, tipo, plaqueta...) continua conferido pelo
+ * formulário; aqui valem as regras de forma (datas, valores, listas, peças, ciclos, vínculos) e o nome da máquina único.
+ * Ao editar, só se recusa o que PIORA o bem: o Organograma (local), o VND (nome da máquina) e o utensílio que entra no equipamento gravam
+ * bens antigos incompletos, e um problema que o bem já tinha não pode impedir essas gravações.
+ */
+const hojeIso = () => new Date().toISOString().slice(0, 10);
+async function conferirRegras(empresaId: string, id: string, entrada: Omit<BemCriacao, "id">, antes: BemComVinculos | null) {
+  const todos = await listarBens(empresaId);
+  const bens = todos.filter((l) => l.bem.id !== id).map((l) => PatrimonioDominio.bemDaApi({ ...l.bem, processoIds: l.processoIds, utensilioIds: l.utensilioIds }));
+  const ctx = { bens, hoje: hojeIso(), cnpjValid: cnpjValido, categoriaObrigatoria: false, dadosObrigatorios: false };
+  const problemas = (b: Parameters<typeof PatrimonioDominio.bemDaApi>[0]) => PatrimonioDominio.problemasDoBem(PatrimonioDominio.normalizar(PatrimonioDominio.bemDaApi(b)), ctx);
+  const depois = problemas({ ...entrada, id });
+  if (!depois.length) return;
+  const jaTinha = new Set(antes ? problemas({ ...antes.bem, processoIds: antes.processoIds, utensilioIds: antes.utensilioIds }) : []);
+  const novo = depois.find((m) => !jaTinha.has(m));
+  if (novo) throw new ErroDominio(novo, 400, "BEM_INVALIDO");
+}
+
 /* ---------- Consultas ---------- */
 export async function resumo(_perfil: PerfilSessao): Promise<ResumoPatrimonio> {
   const empresaId = _perfil.empresa.id;
-  const [bens, tipos] = await Promise.all([listarBens(empresaId), listarTiposProcesso(empresaId)]);
-  return { bens: bens.map(resposta), tiposProcesso: tipos };
+  const [bens, tipos, producao] = await Promise.all([listarBens(empresaId), listarTiposProcesso(empresaId), locaisDaProducao(empresaId)]);
+  return { bens: bens.map((b) => resposta(b, producao)), tiposProcesso: tipos };
 }
 
 export async function obter(perfil: PerfilSessao, id: string) {
-  const linha = await obterBem(perfil.empresa.id, id);
+  const [linha, producao] = await Promise.all([obterBem(perfil.empresa.id, id), locaisDaProducao(perfil.empresa.id)]);
   if (!linha) throw naoEncontrado();
-  return resposta(linha);
+  return resposta(linha, producao);
 }
 
 /* ---------- Cadastro ---------- */
@@ -127,6 +154,7 @@ export async function criar(perfil: PerfilSessao, entrada: BemCriacao) {
   await banco.transaction(async (tx) => {
     if ((await idsDeBens(empresaId, [entrada.id], tx)).size) throw conflito("Este bem já está cadastrado.", "BEM_JA_EXISTE");
     const { processos, utensilios } = await conferir(tx, empresaId, entrada.id, entrada);
+    await conferirRegras(empresaId, entrada.id, entrada, null);
     await inserirBem(tx, { empresaId, id: entrada.id, ...colunas(entrada), criadoPor: perfil.usuarioId, atualizadoPor: perfil.usuarioId });
     await trocarVinculos(tx, empresaId, entrada.id, processos, utensilios);
   }).catch(traduzirErroDoBanco);
@@ -137,14 +165,54 @@ export async function editar(perfil: PerfilSessao, id: string, entrada: BemEdica
   exigirGravar(perfil);
   const empresaId = perfil.empresa.id;
   await banco.transaction(async (tx) => {
-    if (!(await obterBem(empresaId, id, tx))) throw naoEncontrado();
+    const antes = await obterBem(empresaId, id, tx);
+    if (!antes) throw naoEncontrado();
     const { processos, utensilios } = await conferir(tx, empresaId, id, entrada);
+    await conferirRegras(empresaId, id, entrada, antes);
     if (!(await atualizarComVersao(tx, empresaId, id, entrada.versao, { ...colunas(entrada), atualizadoPor: perfil.usuarioId }))) throw alterado();
     await trocarVinculos(tx, empresaId, id, processos, utensilios);
   }).catch(traduzirErroDoBanco);
   return obter(perfil, id);
 }
 
+/**
+ * Baixa patrimonial (entrega 4, parte 2, 09/12/2026; antes só o site fazia): a regra é a do site (patrimonio-dominio.ts › aplicarBaixa):
+ * motivo da lista, data válida e não futura; marca Baixado, tira das escolhas da Produção e registra no histórico. Não apaga nada.
+ */
+export async function baixar(perfil: PerfilSessao, id: string, pedido: BemBaixa) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  await banco.transaction(async (tx) => {
+    const antes = await obterBem(empresaId, id, tx);
+    if (!antes) throw naoEncontrado();
+    const agora = new Date().toISOString();
+    const r = PatrimonioDominio.aplicarBaixa(PatrimonioDominio.bemDaApi({ ...antes.bem, processoIds: antes.processoIds, utensilioIds: antes.utensilioIds }), pedido, hojeIso(), agora);
+    if ("erro" in r) throw new ErroDominio(r.erro, 400, "BAIXA_INVALIDA");
+    const api = PatrimonioDominio.bemParaApi(r.bem);
+    if (!(await atualizarComVersao(tx, empresaId, id, pedido.versao, { ...colunas({ ...api, situacao: "baixado" }), atualizadoPor: perfil.usuarioId }))) throw alterado();
+  }).catch(traduzirErroDoBanco);
+  return obter(perfil, id);
+}
+
+/**
+ * UT.03: em quais equipamentos o utensílio entra (o formulário do utensílio escolhe; antes o site mandava cada equipamento separado).
+ * Só equipamentos que existem nesta empresa; o próprio utensílio não entra nele mesmo. Devolve os ids dos equipamentos em que ele entra.
+ */
+export async function equipamentosDoUtensilio(perfil: PerfilSessao, utensilioId: string, equipamentoIds: string[]) {
+  exigirGravar(perfil);
+  const empresaId = perfil.empresa.id;
+  const querem = unicos(equipamentoIds).filter((x) => x !== utensilioId);
+  return banco.transaction(async (tx) => {
+    if (!(await obterBem(empresaId, utensilioId, tx))) throw naoEncontrado();
+    const existem = await idsDeBens(empresaId, querem, tx);
+    if (querem.some((x) => !existem.has(x))) throw new ErroDominio("Um dos equipamentos escolhidos não existe mais no Patrimônio. Atualize a tela.", 400, "EQUIPAMENTO_INEXISTENTE");
+    const hoje = new Set((await equipamentosQueUsam(tx, empresaId, utensilioId)).map((e) => e.id));
+    const entrar = querem.filter((x) => !hoje.has(x));
+    const sair = [...hoje].filter((x) => !querem.includes(x));
+    await trocarEquipamentosDoUtensilio(tx, empresaId, utensilioId, entrar, sair, perfil.usuarioId);
+    return { equipamentoIds: querem };
+  }).catch(traduzirErroDoBanco);
+}
 /** Excluir só o que não está em uso (RI03); o caminho para o que está em uso é inativar ou dar baixa. */
 export async function excluir(perfil: PerfilSessao, id: string, versao: number) {
   exigirGravar(perfil);
@@ -155,6 +223,12 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
     if (usam.length) {
       const nomes = usam.slice(0, 3).map((u) => u.nome).join(", ") + (usam.length > 3 ? "…" : "");
       throw conflito(`Este utensílio entra em: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { equipamentos: usam.map((u) => u.id) });
+    }
+    // RI03: o que uma Ficha usa não se exclui (antes o banco barrava com "um vínculo mudou ao mesmo tempo").
+    const fichas = await fichasQueUsam(tx, empresaId, id);
+    if (fichas.length) {
+      const nomes = fichas.slice(0, 3).map((p) => p.nome).join(", ") + (fichas.length > 3 ? "…" : "");
+      throw conflito(`Este bem é usado na Ficha do Produto de: ${nomes}. Inative-o em vez de excluir.`, "BEM_EM_USO", { produtos: fichas.map((p) => p.id) });
     }
     const vendem = await produtosQueVendemNo(tx, empresaId, id);
     if (vendem.length) {

@@ -12,6 +12,23 @@ export type NoArvore = {
   detalhe?: string | undefined;
 };
 
+/** Árvore de áreas e setores (documento cicluz-location-tree-v1, já lido do JSON) achatada para as escolhas acima. */
+export function nosDaArvoreDeLocais(valor: unknown): NoArvore[] {
+  type No = { id?: unknown; name?: unknown; children?: unknown };
+  const lista = (v: unknown): No[] => (Array.isArray(v) ? (v as No[]) : []);
+  const nos: NoArvore[] = [];
+  const andar = (itens: No[], caminho: string[]) => {
+    for (const n of itens) {
+      if (typeof n.id !== "string" || typeof n.name !== "string") continue;
+      const c = [...caminho, n.name];
+      nos.push({ id: n.id, rotulo: n.name, caminho: c, nivel: c.length });
+      andar(lista(n.children), c);
+    }
+  };
+  andar(Array.isArray(valor) ? (valor as No[]) : lista((valor as { tree?: unknown } | null)?.tree), []);
+  return nos;
+}
+
 const dobrar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
 
 export function Janela(props: {
@@ -29,7 +46,16 @@ export function Janela(props: {
     if (!props.aberta && d.open) d.close();
   }, [props.aberta]);
   return (
-    <dialog ref={ref} className="janela" onClose={props.aoFechar} aria-label={props.titulo}>
+    // O "close" de uma janela aberta DENTRO desta (ex.: escolher o posto no cadastro) sobe pela árvore do React: só fecha esta
+    // quando o evento é dela mesma.
+    <dialog
+      ref={ref}
+      className="janela"
+      onClose={(e) => {
+        if (e.target === e.currentTarget) props.aoFechar();
+      }}
+      aria-label={props.titulo}
+    >
       <div className="janela-topo">
         <h2>{props.titulo}</h2>
         <button type="button" className="botao-icone" aria-label="Fechar" onClick={props.aoFechar}>

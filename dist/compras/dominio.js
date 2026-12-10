@@ -1087,8 +1087,55 @@
    */
   function fatorDaUnidade(produto, unidade) {
     if (!produto || !unidade || unidade === produto.unidade) return 1;
+    // Desde 08/12/2026 (Zé): a embalagem do "Como se compra" já diz quanto vem nela (CX com 360 UN), sem cadastrar conversão.
+    // Desde 09/12/2026 (Zé): cada referência de compra do "Como se compra" encadeado tem o seu fator (UN/PLT = 80 KG, UN/CX = 16 KG).
+    if (Array.isArray(produto.compraNiveis)) {
+      const R = typeof self !== 'undefined' && self.CicluzProdutoRegras ? self.CicluzProdutoRegras : require('./produto-regras.js');
+      const f = R.fatorDaReferencia(produto, unidade);
+      if (f != null && f > 0) return f;
+    }
+    const q = Number(produto.qtdEmbalagem);
+    if (unidade === produto.embalagem && q > 0 && produto.medidaCompra === produto.unidade) return q;
+    // Conversões de antes (não se cadastram mais): as que já estavam salvas continuam valendo.
     const c = (produto.conversoes || []).find((x) => x.unidade === unidade && x.quantidade > 0 && x.unidadesIndividuais > 0);
     return c ? c.unidadesIndividuais / c.quantidade : null;
+  }
+  /**
+   * Formas de pedir o produto (09/12/2026, Zé: "o pedido escolhe a referência"): as referências de compra marcadas (ou, no produto
+   * de antes, a embalagem do Como se compra) e a própria unidade de estoque. [{ unidade, fator }]: fator = quantas unidades do estoque
+   * vale 1 da forma. As contas de estoque, teto e preço continuam na unidade de estoque.
+   */
+  function formasDePedir(produto) {
+    if (!produto) return [];
+    const estoque = produto.unidade || 'UN';
+    const refs = Array.isArray(produto.compraNiveis) && Array.isArray(produto.compraReferencias) && produto.compraReferencias.length ? produto.compraReferencias : [produto.embalagem];
+    const lista = [...new Set(refs)].filter((u) => u && u !== estoque && fatorDaUnidade(produto, u)).map((u) => ({ unidade: u, fator: fatorDaUnidade(produto, u) }));
+    return [...lista, { unidade: estoque, fator: 1 }];
+  }
+  /** A forma que o pedido já traz: a referência principal do produto no formato novo; no produto de antes, a unidade de estoque (como era). */
+  function formaPadraoDePedir(produto) {
+    const formas = formasDePedir(produto);
+    const principal = produto && Array.isArray(produto.compraNiveis) ? produto.compraPrincipal : '';
+    return (formas.find((f) => f.unidade === principal) || formas[formas.length - 1] || { unidade: '' }).unidade;
+  }
+  /** "2 UN/PLT (160 KG)": a quantidade do estoque na forma em que foi pedida; sem forma (ou na do estoque), "160 KG". */
+  function textoNaForma(produto, quantidade, forma) {
+    const estoque = (produto && produto.unidade) || '';
+    const base = numero(quantidade) + (estoque ? ' ' + estoque : '');
+    const f = forma && forma !== estoque ? fatorDaUnidade(produto, forma) : null;
+    if (!f) return base;
+    return numero(+(Number(quantidade) / f).toFixed(3)) + ' ' + forma + ' (' + base + ')';
+  }
+
+  /**
+   * Unidades em que o item pode ser recebido além da do estoque: as referências de compra marcadas (09/12/2026); sem elas, a
+   * embalagem do Como se compra; e as conversões de antes.
+   */
+  function unidadesDeRecebimento(produto) {
+    if (!produto) return [];
+    const refs = Array.isArray(produto.compraNiveis) && Array.isArray(produto.compraReferencias) ? produto.compraReferencias : [];
+    const lista = [...(refs.length ? refs : [produto.embalagem]), ...(produto.conversoes || []).map((c) => c.unidade)];
+    return [...new Set(lista.filter((u) => u && u !== produto.unidade && fatorDaUnidade(produto, u)))];
   }
 
   function aplicarRecebimento(status, itens, entrada) {
@@ -1154,7 +1201,7 @@
     validarRecorrenciaPersonalizada, resumoRecorrenciaPersonalizada, resumoValorRecorrencia, aniversarioPartes, aniversarioRuim, aniversarioTexto, aniversarioCliente, MESES_ABREVIADOS,
     avaliarItem, limitesDaMargem, quantidadeDentroDaMargem, MOTIVOS, novaReferencia, COLUNAS_MATRIZ, contarMatriz,
     situacaoEstoque, SITUACOES_ESTOQUE, sugestaoReposicao, pendenciasDeTeto,
-    aplicarRecebimento, fatorDaUnidade, SITUACOES_PEDIDO,
+    aplicarRecebimento, fatorDaUnidade, unidadesDeRecebimento, formasDePedir, formaPadraoDePedir, textoNaForma, SITUACOES_PEDIDO,
     moeda, numero, dataCurta, dataLonga, lerNumero, faltaNoEndereco, temEndereco,
   };
 });
