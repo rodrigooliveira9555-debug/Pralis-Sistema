@@ -1,7 +1,7 @@
 import { MapaLoja as M, type LugarDp } from "@cicluz/shared";
 import { describe, expect, it } from "vitest";
 import { padariaDeExemplo } from "../../api/src/dp/mapa-loja.exemplo.ts";
-import { fonteDaPresenca } from "../../api/src/dp/mapa-loja.presenca.ts";
+import { presencaSimulada } from "../../api/src/dp/mapa-loja.presenca.ts";
 
 // DES - Mapa da Loja (DP bloco 11, PROVISÓRIO): regras puras do mapa e a presença simulada. Dados fictícios.
 
@@ -76,8 +76,8 @@ describe("presença simulada", () => {
   it("sem horário hoje é folga", () => {
     expect(M.presencaSimulada("2026-12-10", "10:00", 5, [{ id: "x", hoje: null }])).toEqual([{ id: "x", marca: "folga", batida: null }]);
   });
-  it("a fonte do servidor ainda é a simulada", async () => {
-    const f = fonteDaPresenca();
+  it("a fonte simulada do servidor usa a mesma regra (sem ponto do relógio no dia)", async () => {
+    const f = presencaSimulada;
     expect(f.nome).toBe("simulada");
     expect(await f.presencaDoDia({ empresaId: "e", dia: "2026-12-10", agora: "10:00", toleranciaMin: 5, pessoas })).toEqual(
       M.presencaSimulada("2026-12-10", "10:00", 5, pessoas)
