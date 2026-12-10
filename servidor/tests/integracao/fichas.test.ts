@@ -174,6 +174,13 @@ describe("Ficha do Produto, Bloco B: o fabricado nasce no cadastro de produtos",
     // O comprado não tem Como se pede nem prazo; devolver o prazo vazio que veio na resposta passa.
     expect((await chamar("PUT", `/produtos/item/${agua.id}`, comoVeio(agua, { prazoFicha: "2026-12-31" }))).json().details.campo).toBe("comoSePede");
     expect((await chamar("PUT", `/produtos/item/${agua.id}`, comoVeio(agua, { custo: 1 }))).statusCode).toBe(200);
+    // Final ainda sem preço (null): a tela manda 0 ao salvar o Como se pede; "sem preço" não é trocar o preço (E2.04 não dispara).
+    const semPreco = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    expect((await chamar("PUT", `/produtos/item/${id}`, comoVeio(semPreco, { precoVenda: 0 }))).statusCode).toBe(200);
+    const comZero = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    expect((await chamar("PUT", `/produtos/item/${id}`, comoVeio(comZero, { precoVenda: 2.5 }))).statusCode).toBe(200);
+    const deVolta = (await chamar("GET", `/produtos/item/${id}`)).json().data;
+    expect((await chamar("PUT", `/produtos/item/${id}`, comoVeio(deVolta, { precoVenda: 0 }))).json().details.campo).toBe("pontual");
   });
 
   it("RN02/B5: completa com o Como se pede e a ficha técnica ativa; B6: o prazo fica gravado; o resumo entrega a regra pronta para o motor", async () => {

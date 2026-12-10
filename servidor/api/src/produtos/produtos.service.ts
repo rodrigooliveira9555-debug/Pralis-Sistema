@@ -411,7 +411,8 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
     // preço ainda salva outras coisas.
     const precoNovo = c.precoVenda == null ? null : Number(c.precoVenda);
     const precoAntes = atual.produto.precoVenda == null ? null : Number(atual.produto.precoVenda);
-    if (origem.origem === "fabricado" && origem.papelProducao === "final" && precoNovo !== precoAntes && !(precoNovo != null && precoNovo > 0)) {
+    // Sem preço (null) e 0 são o mesmo "sem preço": salvar o Como se pede de um final ainda sem preço não pede o preço (Bloco B).
+    if (origem.origem === "fabricado" && origem.papelProducao === "final" && (precoNovo ?? 0) !== (precoAntes ?? 0) && !(precoNovo != null && precoNovo > 0)) {
       throw invalido("Informe o preço de venda (maior que zero).", "pontual");
     }
     // Histórico de nomes (quem mudou e quando) fica no próprio produto, gravado aqui: a tela não escreve histórico.

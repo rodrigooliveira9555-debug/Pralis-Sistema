@@ -199,5 +199,6 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 - A unidade de estoque do fabricado novo com o Como se pede é a do pedido (kg → KG, un → UN), como nascia na Ficha; sem o Como se pede, a
   do "Em quê?" do peso.
 - O setor responsável passou a ser conferido pelo cadastro (tem de existir na árvore de áreas e setores), como a Ficha fazia.
+- E2.04 (o final tem preço maior que zero) continua valendo só quando alguém troca o preço; "sem preço" (vazio) e 0 contam igual, para o final ainda sem preço poder salvar o Como se pede.
 
 **Aguardando:** pergunta 5 (quando é básica; valor padrão do prazo e o que acontece ao vencer) e pergunta 6 (nome com a marca).
