@@ -3,13 +3,13 @@ import type { AvaliacaoSetorResposta } from "@cicluz/shared/dp/avaliacao-setor-r
 import { lerAvaliacaoSetor } from "../../api/avaliacao-setor.ts";
 import { Botao } from "../../componentes/Basicos.tsx";
 import { FormAvaliacao } from "./FormAvaliacao.tsx";
+import { resumoDaAvaliacao } from "./painel.ts";
 import { Pendencias } from "./Pendencias.tsx";
+import { ComoFunciona, Resumo } from "./Topo.tsx";
 
 // Avaliações › Avaliação do setor (DP bloco 14c, 14.6 e 14.7). Em cima, quem está no setor avalia o patrimônio e aponta o que falta;
-// embaixo, o DP ou o gerente (quem edita pessoas) confirma ou descarta o que foi apontado. Tudo no servidor.
-
-const NOTA =
-  "Marque como está cada bem do setor: funciona, funciona parcialmente, não funciona ou está faltando. Aponte também os insumos, embalagens e materiais que faltam. O que não estiver funcionando vira pendência para o DP ou o gerente confirmar: nada é pedido nem aberto sozinho.";
+// embaixo, o DP ou o gerente (quem edita pessoas) confirma ou descarta o que foi apontado. Tudo no servidor. Desde 10/12/2026 (pedido
+// do Marco: "mais rica, profissional") abre com o passo a passo e, para quem confirma, o resumo em números (painel.ts).
 
 type Estado = { tipo: "carregando" } | { tipo: "falha"; erro: string } | { tipo: "pronto"; d: AvaliacaoSetorResposta };
 
@@ -18,6 +18,7 @@ export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => voi
   const [status, setStatus] = useState("");
   const [aviso, setAviso] = useState("");
   const [vez, setVez] = useState(0);
+  const [comoFunciona, setComoFunciona] = useState<boolean | null>(null);
 
   const carregar = useCallback(async () => {
     setEstado({ tipo: "carregando" });
@@ -34,7 +35,7 @@ export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => voi
   if (estado.tipo === "carregando")
     return (
       <p className="profiles-note" role="status">
-        Carregando…
+        Carregando a avaliação do setor…
       </p>
     );
   if (estado.tipo === "falha")
@@ -50,15 +51,17 @@ export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => voi
     );
 
   const d = estado.d;
+  const aberto = comoFunciona ?? d.pendencias.length === 0;
   return (
     <>
-      <div className="form-note">{NOTA}</div>
       <p className="profiles-error" role="alert">
         {aviso}
       </p>
       <p className="profiles-note" role="status">
         {status}
       </p>
+      <ComoFunciona aberto={aberto} aoAlternar={() => setComoFunciona(!aberto)} />
+      {d.podeEditar ? <Resumo r={resumoDaAvaliacao(d.pendencias, d.hoje)} /> : null}
       <h3 className="uniforms-heading">Avaliar o setor</h3>
       <FormAvaliacao
         key={vez}
