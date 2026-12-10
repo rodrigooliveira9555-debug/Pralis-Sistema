@@ -245,7 +245,7 @@ registradas, mas sem cartão (órfãs). Abertura/Turno/Fechamento são abertas p
 | Lançamentos Colaboradores | DES - Uniformes Entrega (-) Recebimento (+) | Entregas, vendas, devoluções e estoque | `uniforms` → `showUniforms()` | `dist/uniforms.js` (+ `uniforms-data.js`, `dp/uniformes-api.js`) | Real, no servidor desde 07/12/2026 (`/api/dp/uniformes`) |
 | Lançamentos Colaboradores | DES - Ocorrências | Declarações, faltas, advertências, suspensões, justa causa e os registros do grupo E (férias, afastamento, retorno, licença, falta legal, reconhecimento; bloco 08d, 0054); na falta, o aviso de ausência com hora, prazo e exceção grave (bloco 09a, 0057) e o atestado pendente com prazo e ciência (bloco 09b, 0058) | `occurrences` → `showOccurrences()` | `dist/occurrences.js` (+ `occurrence-*.js`, `audio-nota.js`, `dp/ocorrencias-aviso.js`, `dp/ocorrencias-atestado.js`) | Real, no servidor desde 08/12/2026 (`/api/dp/ocorrencias`, migration 0050; dados médicos cifrados; anexos e áudio só no aparelho) |
 | Lançamentos Colaboradores | DES - Período de Teste | Acompanhamento e decisão do DP após o exame APTO | `trial` → `showTrial()` | `servidor/telas-site/src/telas/periodo/` (React no site desde 08/12/2026; antes `dist/trial.js`) | Real, no servidor desde 06/12/2026 (DP 05a, `/api/dp/colaboradores/:id/periodo-teste`) |
-| Lançamentos Colaboradores | DES - Ponto Eletrônico Importação | Importar o relógio de ponto e conferir o idealizado com o realizado | `ponto` → `showPontoEletronico()` | `dist/ponto.js` (+ `ponto-conferencia.js`) | Real, só no aparelho (`cicluz-ponto-v1`, fora da sincronização por LGPD/P-11) |
+| Lançamentos Colaboradores | DES - Ponto Eletrônico Importação | Importar o relógio de ponto e conferir o idealizado com o realizado | `ponto` → `showPontoEletronico()` | `servidor/telas-site/src/telas/ponto/` (bundle `dist/dp/react/telas-dp.js`) | Real, no servidor (AFD da Portaria 671, migration 0063; desde 10/12/2026, DP bloco 10) |
 | Lançamentos Colaboradores | DES - Folha de Pagamento Importação Contabilidade | Importar o realizado da folha entregue pela contabilidade | `folha-importacao` → `showFolhaImportacao()` | `dist/folha-custos.js` (+ `folhas-csv.js`) | Real, só no aparelho (`cicluz-folha-custos-v1`, fora por P-11) |
 | Lançamentos Colaboradores | DES - Admissão / Contratação | React `servidor/telas-site/src/telas/admissao.ts` (bundle `dist/dp/react/telas-dp.js`) | `admission` | `/api/dp/checklist` | Real, no servidor desde 06/12/2026 (DP 05b: checklist; situação lida das telas de origem, parte delas ainda no aparelho) |
 | Lançamentos Colaboradores | DES - Demissão / Desligamento | React `servidor/telas-site/src/telas/desligamento/` (bundle `dist/dp/react/telas-dp.js`) | `dismissal` | `/api/dp/colaboradores/:id/desligamento`, `/api/dp/checklist` | Real, no servidor desde 06/12/2026 (DP 05c: iniciar/concluir/cancelar só aqui + checklist da demissão) |
@@ -1349,7 +1349,7 @@ Definido em `dist/index.html` l. 189–193 (rota em l. 241, função `openSectio
 | Ativo | Passa a aparecer em `CicluzPeople.selectable()` (ATIVO/INATIVO) ⇒ Uniformes, Ocorrências, Horário/Escala, Documentos, Ponto, Folha, Avaliações, Lançamentos. Candidato **não** aparece nessas listas. | — | `people.js` l. 21 |
 | Ocorrências | Lançamento manual (ou botão "Registrar Ocorrência" na ficha). | Lançamentos › DES - Ocorrências | `occurrences.js` |
 | Uniformes | Lançamento manual (ou "Registrar Uniforme" na ficha). | Lançamentos › DES - Uniformes Entrega (-) Recebimento (+) | `uniforms.js` |
-| Ponto | Importação de CSV do relógio/Conplus; casa por CPF (ou nome). | Lançamentos › DES - Ponto Eletrônico Importação | `ponto.js` |
+| Ponto | Importação do AFD (Portaria 671) no servidor; liga ao colaborador pelo hash do CPF. | Lançamentos › DES - Ponto Eletrônico Importação | `servidor/telas-site/src/telas/ponto/` |
 | Folha | Importação de CSV da contabilidade por mês; casa por CPF (ou nome). Relatório projetado×realizado (projetado ainda em branco). | Lançamentos › DES - Folha de Pagamento Importação Contabilidade; Relatórios › DES - Folha de Pagamento | `folha-custos.js` |
 | 6. Desligamento | Ficha/lista: **"Desligar / Marcar como inativo"** ⇒ "Iniciar desligamento?" ⇒ `dismissal.status='andamento'` (continua ATIVO) e abre Exame **DEMISSIONAL**. Depois **"Concluir Desligamento"** (data obrigatória; se sem exame/NÃO APTO/pendente exige "Estou ciente e o DP analisou esta situação.") ⇒ `INATIVO`. "Cancelar desligamento" ⇒ segue ATIVO. "Reativar colaborador" ⇒ ATIVO. Nada é apagado. | Relatórios › DES - Cadastro Colaborador | `collaborators.js` l. 47–57, `people.js` l. 60–68 |
 
@@ -1673,7 +1673,13 @@ Reúne do cadastro, Ficha do cargo, estrutura, Horário/Escala na data de iníci
 Conta (copiada): `base(m) = round(salárioCentavos × m / (divisor × 60))`; `addExtra = round(baseExtra × %HE/100)`; `addNight = round(baseNight × %noturno/100)`; `total = baseNormal + (baseExtra+addExtra) + (baseNight+addNight)`; faltando dado ⇒ "Total pendente". **Salário = vigente de HOJE do cargo casado pelo NOME**, não pela data do lançamento. Um único percentual (sem 50%/100%, sem domingo/feriado).
 Chave **`cicluz-horas-v1`**; servidor: não. **`CicluzHours` não tem consumidor**: não alimenta folha, ponto nem despesa.
 
-### 3.18 DES - Ponto Eletrônico Importação — `ponto.js`, `ponto-conferencia.js`
+### 3.18 DES - Ponto Eletrônico Importação — `servidor/telas-site/src/telas/ponto/` (desde 10/12/2026)
+**Atual (DP bloco 10, P-78):** lê o **AFD** da Portaria 671 (tipos 1, 3, 7, trailer e assinatura; qualquer relógio) e grava no servidor
+(`dp_ponto_importacoes`, `dp_ponto_batidas` com CPF cifrado e imutável, `dp_ponto_ajustes` em camada separada; migration 0063). Visões
+Diária (previsto × realizado × ajustado por pessoa, origem "relógio" ou "arquivo de exemplo", pendências do dia), Mensal e Importações
+(importar AFD, gerar/apagar exemplo). Previsto = posto do colaborador no servidor; tolerâncias de DES - Parâmetros do DP. Ajuste só com
+`dp_ponto_aprovar`. Detalhe em doc 04 ("Ponto: AFD da Portaria 671 no servidor"). **O que segue abaixo é a tela antiga, removida**
+(`dist/ponto.js`, `dist/ponto-conferencia.js`), mantido como registro:
 - **Origem**: planilha **CSV** (separador `;` ou `,`, 1ª linha = títulos). **Não há leitor AFD/AFDT** (Portaria 671). Uma linha = colaborador × dia com até 4 marcações.
 - Passos: "1. Arquivo" → "2. Qual coluna do arquivo é o quê" (**CPF do colaborador** — "É por ele que a linha é ligada ao cadastro. Sem CPF, vale o nome escrito igual."; Nome do colaborador; **Data***; Entrada; Saída almoço; Entrada (volta do almoço); Saída) → "3. Conferência" (linhas, encontrados, dias, período, sem colaborador, datas/horas não entendidas, dias substituídos).
 - Casamento: **CPF** (dígitos) com `p.cpf`, senão **nome** igual (sem acento/minúsculo); grava pelo **id**. Datas aceitas: DD/MM/AAAA, DD/MM/AA (→20AA), AAAA-MM-DD. Horas H:MM/HH:MM(:SS). Reimportar substitui dia a dia.
@@ -1755,7 +1761,7 @@ Campos: Empresa (leitura, da sessão), WhatsApp oficial da Gestão de Pessoas (o
 | `cicluz-contratos-v1` | contratos e experiência | **não** (fora da lista) |
 | `cicluz-referencias-pagamento-v1` | valores por setor | **não** (fora da lista) |
 | `cicluz-horas-v1` | horas extras | **não** |
-| `cicluz-ponto-v1`, `cicluz-ponto-tolerancia` | ponto | **não** |
+| `cicluz-ponto-v1`, `cicluz-ponto-tolerancia` | ponto antigo (removido em 10/12/2026; o ponto agora é tabela no servidor) | **não** |
 | `cicluz-folha-custos-v1`, `cicluz-folha-colunas-ocultas` | folha realizada | **não** |
 | Folha Conplus CSV | — | só memória |
 | `cicluz-colab-simples-colunas`, `cicluz-colab-completo-colunas`, `cicluz-cargos-colunas`, `cicluz-info-oculta`, `cicluz-screen-*` | preferências de tela | não |
