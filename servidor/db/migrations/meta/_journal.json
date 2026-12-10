@@ -484,6 +484,13 @@
       "when": 1796928965561,
       "tag": "0069_dp_plano_cargos",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796936927819,
+      "tag": "0071_dp_ficha_da_vaga",
+      "breakpoints": true
     }
   ]
 }
