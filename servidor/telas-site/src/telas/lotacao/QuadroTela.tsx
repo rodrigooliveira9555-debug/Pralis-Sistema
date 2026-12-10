@@ -2,10 +2,11 @@ import type { ReactNode } from "react";
 import { montarQuadro, ocupadasPorPosto, type LinhaLotacao } from "@cicluz/shared/dp/lotacao.ts";
 import type { ColaboradorResumo } from "@cicluz/shared/dp/colaboradores.ts";
 import type { PostosDpResposta } from "@cicluz/shared/dp/postos.ts";
+import { site } from "../../site/globais.ts";
 
 // DES - Quadro de Lotação (antes dist/dp/quadro-lotacao.js): só leitura, vagas previstas × pessoas em cada posto (cargo + horário
 // no lugar). Mesmo HTML das peças de dist/compras/ui.js (secao, linhaLista, pontaDaLista, nota, vazio). As regras são as do pacote
-// shared (montarQuadro), sem a cópia gerada que a tela antiga usava.
+// shared (montarQuadro), sem a cópia gerada que a tela antiga usava. "Ver ficha" abre a Ficha de Cargos na vaga.
 
 export type EstadoQuadro =
   | { tipo: "carregando" }
@@ -122,15 +123,31 @@ function LinhaDoPosto({ l }: { l: LinhaLotacao }) {
   const previstas = p.vagasPrevistas;
   const contagem = l.ocupadas + " de " + previstas + (previstas === 1 ? " vaga ocupada" : " vagas ocupadas");
   const alerta = l.situacao === "falta" || l.situacao === "acima";
+  const nome = p.cargoNome || "Cargo fora do cadastro";
+  const horario = p.horarioNome || "Sem horário / escala";
+  // "Ver ficha" (ESP §2.4): abre a Ficha de Cargos já nesta vaga (a ficha própria dela ou a do cargo).
+  const ficha = site().CicluzJobCards;
   return (
-    <div className="compras-linha" data-situacao={l.situacao}>
+    <div className="compras-linha com-acoes" data-situacao={l.situacao}>
       <Icone />
       <span className="compras-linha-texto">
-        <b>{p.cargoNome || "Cargo fora do cadastro"}</b>
-        <small>{(p.horarioNome || "Sem horário / escala") + " · " + contagem}</small>
+        <b>{nome}</b>
+        <small>{horario + " · " + contagem}</small>
       </span>
-      <span className={"account-list-state" + (alerta ? " compras-alerta-texto" : "")}>
-        {ROTULO[l.situacao](l.diferenca)}
+      <span className="compras-linha-direita">
+        <span className={"account-list-state" + (alerta ? " compras-alerta-texto" : "")}>
+          {ROTULO[l.situacao](l.diferenca)}
+        </span>
+        {ficha ? (
+          <button
+            className="btn ghost"
+            type="button"
+            aria-label={"Ver ficha da vaga: " + nome + " · " + horario}
+            onClick={() => ficha.abrirVaga(p.id)}
+          >
+            Ver ficha
+          </button>
+        ) : null}
       </span>
     </div>
   );

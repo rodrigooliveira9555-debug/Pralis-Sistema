@@ -130,6 +130,7 @@ function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
       <section className="profiles-section">
         <h3>Dados Pessoais</h3>
         <Termos linhas={R.dadosPessoais(p, ctl.cpf, ctl.telefone)} />
+        <FichaDoPosto p={p} />
         <h4 className="people-subtitle">Cadastro Completo</h4>
         <div>
           {"aviso" in completo ? (
@@ -152,6 +153,23 @@ function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
         </div>
       </section>
     </>
+  );
+}
+
+/** A ficha que a pessoa herda pelo posto (ESP §1): a da vaga, quando ela tem ficha própria, ou a do cargo. Abre na Ficha de Cargos. */
+function FichaDoPosto({ p }: { p: Pessoa }) {
+  const J = site().CicluzJobCards;
+  if (!p.postoId || !p.jobKey || !J) return null;
+  const { propria } = J.daVaga(p.postoId, p.jobKey);
+  return (
+    <div className="profiles-controls">
+      <span className="profiles-note">
+        {propria ? "Ficha do posto: própria da vaga." : "Ficha do posto: a do cargo (a vaga não tem ficha própria)."}
+      </span>
+      <Botao secundario onClick={() => J.abrirVaga(p.postoId!)}>
+        Ver ficha
+      </Botao>
+    </div>
   );
 }
 

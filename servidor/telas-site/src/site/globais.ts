@@ -35,6 +35,8 @@ export type Pessoa = {
   whatsapp?: string;
   email?: string;
   jobKey?: string;
+  /** O posto (vaga) de hoje, como people.js traz do servidor (doServidor). */
+  postoId?: string;
   simple?: { status?: string };
   activatedAt?: string;
   complete?: { token?: string; status?: string };
