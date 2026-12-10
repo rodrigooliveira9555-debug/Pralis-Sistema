@@ -92,3 +92,6 @@ body.dark-theme #pgr-riscos .compras-alerta-texto { color: #f6d38f; }
 #pgr-riscos .pgr-vazio p { max-width: 62ch; }
 #pgr-riscos .pgr-vazio .btn { margin-top: 8px; }
 #pgr-riscos .compras-secao-ponta .btn { min-height: 32px; }
+#pgr-riscos .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
+/* Avisos vazios (erro e situação) continuam na página para o leitor de tela anunciar quando mudarem, mas sem ocupar espaço. */
+#pgr-riscos :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
