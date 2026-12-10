@@ -29,6 +29,7 @@ import { registrarRotasDpPonto } from "./dp/ponto.controller.ts";
 import { registrarRotasDpRotinaSetor } from "./dp/rotina-setor.controller.ts";
 import { registrarRotasDpSetorEtapas } from "./dp/setor-etapas.controller.ts";
 import { registrarRotasDpTreinamentos } from "./dp/treinamentos.controller.ts";
+import { registrarRotasDpAvaliacaoSetor } from "./dp/avaliacao-setor.controller.ts";
 import { registrarRotasDpUniformes } from "./dp/uniformes.controller.ts";
 import { registrarRotasLancamentos } from "./lancamentos/lancamentos.controller.ts";
 import { registrarRotasPerfis } from "./perfis/perfis.controller.ts";
@@ -178,6 +179,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasDpPgr(app);
   await registrarRotasDpTreinamentos(app);
   await registrarRotasDpPonto(app);
+  await registrarRotasDpAvaliacaoSetor(app);
   await registrarRotasConvites(app);
   await registrarRotasVendasPdv(app);
   await registrarRotasComandasCreare(app);

@@ -1,4 +1,4 @@
-import { SetorEtapas as S, type PerfilSessao } from "@cicluz/shared";
+import { Lugares, SetorEtapas as S, type PerfilSessao } from "@cicluz/shared";
 import { registrarAuditoria } from "../auditoria/auditoria.repository.ts";
 import { tem } from "../auth/permissoes.ts";
 import { banco } from "../banco/conexao.ts";
@@ -32,18 +32,9 @@ export async function listar(perfil: PerfilSessao): Promise<S.MatrizEtapasRespos
 async function lugarEAbaixo(empresaId: string, localId: string) {
   const todos = await repo.locaisDaEmpresa(empresaId);
   const lugar = todos.find((l) => l.id === localId);
-  if (!lugar) throw new ErroDominio("Este lugar não está na Estrutura.", 404, "DP_SETOR_NAO_ENCONTRADO");
-  const ids = new Set([localId]);
-  for (let cresceu = true; cresceu; ) {
-    cresceu = false;
-    for (const l of todos) {
-      if (l.paiId && ids.has(l.paiId) && !ids.has(l.id)) {
-        ids.add(l.id);
-        cresceu = true;
-      }
-    }
-  }
-  return { nome: lugar.nome, ids: [...ids] };
+  const ids = Lugares.idsAbaixo(todos, localId);
+  if (!lugar || !ids) throw new ErroDominio("Este lugar não está na Estrutura.", 404, "DP_SETOR_NAO_ENCONTRADO");
+  return { nome: lugar.nome, ids };
 }
 
 export async function doSetor(perfil: PerfilSessao, localId: string): Promise<S.SetorEtapasResposta> {
