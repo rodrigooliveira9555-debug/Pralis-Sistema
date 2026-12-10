@@ -1,6 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { rotaDoCaminho } from "./navegacao";
-import { Conplus } from "./paginas/conplus/Conplus";
 import { Fichas } from "./paginas/Fichas";
 import { Inicio } from "./paginas/Inicio";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
@@ -28,7 +27,6 @@ const ROTAS: Record<string, ComponentType> = {
   "locais-producao": LocaisProducao,
   "tipos-patrimonio": TiposPatrimonio,
   patrimonios: Patrimonios,
-  conplus: Conplus,
 };
 
 export function App() {
