@@ -456,6 +456,13 @@
       "when": 1796916508423,
       "tag": "0065_producao_ingredientes",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796920193539,
+      "tag": "0067_processos_catalogo",
+      "breakpoints": true
     }
   ]
 }

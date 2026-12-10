@@ -378,7 +378,7 @@
     return motorDosItens(aProduzir);
   }
   /** Motor de ciclo (P-71 F5) para itens a produzir: [{ produtoId, quantidade }]. Só informação (P-72 resposta 3). */
-  const motorDosItens = (itens) => D.motorDeCiclo(itens, { ficha: (id) => S.fichaPadrao(id), regra: S.regra, bem: S.bem, nome: S.nomeProduto });
+  const motorDosItens = (itens) => D.motorDeCiclo(itens, { ficha: (id) => S.fichaPadrao(id), regra: S.regra, bem: S.bem, nome: S.nomeProduto, processos: S.processos() });
   /**
    * Valida e planeja: com estoque, sai do livre e só o que falta vira ordem (decisão do Zé, 05/11). Desde a F4 (P-71), o modelo vale por
    * unidade, a cozinha do produto precisa atender a unidade e cada item guarda a regra entre as partes. Desde 02/12/2026 a regra de

@@ -1,5 +1,18 @@
 # CICLUZ — referência de interface
 
+## Catálogo único de processos no Patrimônio e na Ficha Técnica (10/12/2026, Ficha do Produto — Estrutura e Processos, Bloco A)
+**Substitui** a lista fixa de 9 processos da Ficha Técnica e o texto "Como o produto fica pronto" da tela Tipos de processo.
+- **Tipos de processo** (`/novo/tipos-processo`): subtítulo "Catálogo de processos: pré-pesar, misturar, assar…"; a lista vem na ordem da
+  produção (os 19 da carga inicial, depois os da empresa por nome); cada linha diz quantos equipamentos, Fichas do Produto e Fichas Técnicas
+  usam o processo; inativar o que uma ficha usa pede o segundo clique.
+- **RET - Patrimônios › bem › Produção:** "Quais processos este equipamento faz?" em caixas de marcar **em colunas** (`.marcar-grade` em
+  `tema.css`: colunas de no mínimo 130 px, duas já em 320 px); link "Editar o catálogo de processos".
+- **Salvar o bem com outro ciclo ou capacidade:** a lista volta com o aviso **amarelo** (`.aviso-alerta`) "Patrimônio salvo. O ciclo ou a
+  capacidade mudou: confira as fichas que usam este bem (Ficha do Produto: … · Ficha Técnica: …)". Sem ficha afetada, o verde de sempre.
+- **Ficha Técnica (site):** o campo Processo da etapa lista o catálogo; a etapa antiga aparece no processo par ("Misturar") ou, sem par,
+  como "Receber / conferir / garantir (lista antiga)".
+- Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/patrimonio-form-navegador.mjs`).
+
 ## MER - Produtos: "Como se compra" encadeado, referências de compra e de venda (09/12/2026, pedido do Zé)
 **Substitui** o "Como se compra" em botões de escolha (Por unidade / Por quilo / Por litro / Em embalagem → Qual embalagem? → Dentro vem o quê? → Cada unidade tem quanto? + Em quê? com G e ML, "Peso variável?" e a frase "Compra-se caixa de… (total de…)").
 - **Etapa 1, bloco "Como se compra":** um select **Como este produto é comprado?** (UN - UNIDADE, KG - QUILOS, LT - LITROS, UN/CX - CAIXA, UN/FD - FARDO, UN/PCT - PACOTE, UN/SC - SACO, UN/PLT - PALETE). A cada nível aparece **Dentro da UN/PLT de <PRODUTO> tem?** (select) e **Quantos UN/CX em 1 UN/PLT?** (KG e LT com decimal, dica "500 g = 0,500 KG"), até KG/LT com **Os KG são exatos ou aproximados?** (escolha única). Trocar um nível tira os de baixo.

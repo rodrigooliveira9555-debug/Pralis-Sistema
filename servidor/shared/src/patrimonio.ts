@@ -25,8 +25,8 @@ const camposBem = {
   categoria: texto(40).nullable(),
   situacao: z.enum(SITUACOES_BEM),
   localId: texto(80).nullable(),
-  // PT.01: quais processos o equipamento faz (tipos de processo da empresa).
-  processoIds: z.array(id).max(30).default([]),
+  // PT.01: quais processos o equipamento faz (catálogo de processos da empresa: 19 na carga inicial, mais os que ela acrescentar).
+  processoIds: z.array(id).max(60).default([]),
   // UT.03 / PT.04: utensílios que entram no equipamento.
   utensilioIds: z.array(id).max(100).default([]),
   dados: dadosSchema.default({})
@@ -57,6 +57,30 @@ export type BemResposta = {
   atualizadoEm: string;
   /** RI05: o que falta ao equipamento de produção para a Ficha poder escolhê-lo (vazio = completo ou não é equipamento). */
   faltas: string[];
+  /**
+   * A6 (só na resposta de editar): o ciclo ou a capacidade mudou e estas fichas usam o bem (direto: equipamento principal ou utensílio da
+   * Ficha do Produto, ou equipamento de uma etapa da Ficha Técnica). A tela avisa para conferir. Ausente = a capacidade não mudou.
+   */
+  fichasAfetadas?: FichaQueUsaBem[];
+};
+/** Ficha que usa o bem. tipo "produto" = Ficha do Produto (Etapa 1); "tecnica" = Ficha Técnica (site antigo, documento da Produção). */
+export type FichaQueUsaBem = { tipo: "produto" | "tecnica"; id: string; nome: string };
+
+/**
+ * A3 (Ficha do Produto — Estrutura e Processos, 10/12/2026): os utensílios do equipamento, para a etapa da Ficha Técnica nova listar só os
+ * do equipamento escolhido. São os ligados ao equipamento (PT.04) e os que os ciclos dele contam (ex.: forno de 8 assadeiras 60x70), com
+ * a situação (o inativo continua aparecendo para a ficha que já o usa) e os ciclos do equipamento naquele utensílio (a capacidade).
+ */
+export type UtensilioDoEquipamento = {
+  id: string;
+  nome: string;
+  situacao: SituacaoBem;
+  /** Ciclos do equipamento contados neste utensílio, no formato do Patrimônio (patrimonio-dominio.ts › Ciclo). */
+  ciclos: { tipo: string; minimo: number | null; maximo: number | null; tempoMin: number | null; tempoPor: string }[];
+};
+export type UtensiliosDoEquipamento = {
+  equipamento: { id: string; nome: string; situacao: SituacaoBem; processoIds: string[] };
+  utensilios: UtensilioDoEquipamento[];
 };
 
 // Transferência dos bens que estavam no aparelho (documento cicluz-patrimonio-v1) para a tabela, uma vez por
@@ -70,8 +94,9 @@ export const transferenciaPatrimonioSchema = z.object({
 });
 export type TransferenciaPatrimonio = z.infer<typeof transferenciaPatrimonioSchema>;
 
-/* ---------- Tipos de processo ("como fica pronto": assa, frita, cozinha, refoga, modela...) ---------- */
-// P-72, resposta 7: lista da empresa, diferente das 9 ETAPAS fixas da ficha técnica.
+/* ---------- Catálogo de processos (pré-pesar, misturar, assar, embalar...) ---------- */
+// Uma lista só desde 10/12/2026 (Ficha do Produto — Estrutura e Processos, A1): a da empresa, com a carga inicial dos 19 do PDF
+// (patrimonio-dominio.ts › PROCESSOS_INICIAIS). A Ficha Técnica antiga lê daqui (as 9 etapas fixas saíram; PROCESSOS_ANTIGOS faz o par).
 export const tipoProcessoSchema = z.object({
   nome: texto(60)
     .min(1, "Informe o nome do processo")
@@ -79,8 +104,11 @@ export const tipoProcessoSchema = z.object({
   ativo: z.boolean().default(true)
 });
 export type TipoProcessoEntrada = z.infer<typeof tipoProcessoSchema>;
-/** usos = equipamentos que fazem o processo; fichas = produtos cuja Ficha diz que fica pronto por ele (RI03). */
-export type TipoProcesso = { id: string; nome: string; ativo: boolean; usos: number; fichas: number };
+/**
+ * usos = equipamentos que fazem o processo; fichas = produtos cuja Ficha do Produto diz que fica pronto por ele (RI03);
+ * fichasTecnicas = fichas técnicas (site antigo) com alguma etapa nele: só na lista /tipos-processo, que lê o documento da Produção.
+ */
+export type TipoProcesso = { id: string; nome: string; ativo: boolean; usos: number; fichas: number; fichasTecnicas?: number };
 
 export type ResumoPatrimonio = { bens: BemResposta[]; tiposProcesso: TipoProcesso[] };
 

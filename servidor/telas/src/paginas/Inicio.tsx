@@ -12,7 +12,7 @@ const TELAS = [
   {
     rota: "tipos-processo",
     titulo: "Tipos de processo",
-    detalhe: "Como o produto fica pronto (assa, frita, cozinha…), usado pelo Patrimônio e pela Ficha do Produto",
+    detalhe: "Catálogo único de processos (pré-pesar, misturar, assar…), usado pelo Patrimônio e pelas fichas",
   },
 ];
 

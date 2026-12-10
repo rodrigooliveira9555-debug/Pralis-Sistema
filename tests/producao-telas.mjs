@@ -149,7 +149,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await d.getByLabel('Ingredientes para quantas unidades?', { exact: true }).fill('36');
   await d.getByLabel('Nome da ficha', { exact: true }).fill('Do zero');
   const etapa = (n) => d.locator('[data-etapa]').nth(n);
-  await etapa(0).getByLabel('Processo', { exact: true }).selectOption('pre-pesar');
+  await etapa(0).getByLabel('Processo', { exact: true }).selectOption('proc-pre-pesar');
   await etapa(0).getByRole('button', { name: 'Adicionar ingrediente', exact: true }).click();
   await etapa(0).getByLabel('Ingrediente 1', { exact: true }).selectOption('p-farinha');
   await etapa(0).getByLabel('Quantidade do ingrediente 1', { exact: true }).fill('30');
@@ -166,7 +166,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   const outroCargo = await cargoOu.evaluate((s, pd) => [...s.options].find((o) => o.value && o.value !== pd)?.value, padeiro);
   await cargoOu.selectOption(outroCargo);
   await d.getByRole('button', { name: 'Adicionar etapa', exact: true }).click();
-  await etapa(1).getByLabel('Processo', { exact: true }).selectOption('misturar');
+  await etapa(1).getByLabel('Processo', { exact: true }).selectOption('proc-misturar');
   await etapa(1).getByRole('button', { name: 'Adicionar ingrediente', exact: true }).click();
   await etapa(1).getByLabel('Ingrediente 1', { exact: true }).selectOption('p-farinha');
   await etapa(1).getByLabel('Quantidade do ingrediente 1', { exact: true }).fill('30');
@@ -183,7 +183,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   await etapa(1).getByLabel('Acompanhamento 1', { exact: true }).selectOption('0');
   ok((await etapa(1).locator('.producao-etapa-resumo').textContent()).includes('Tempo 20 min · equipe 0 min'), 'Masseira sem acompanhamento: tempo de equipe zero');
   await d.getByRole('button', { name: 'Adicionar etapa', exact: true }).click();
-  await etapa(2).getByLabel('Processo', { exact: true }).selectOption('assar');
+  await etapa(2).getByLabel('Processo', { exact: true }).selectOption('proc-assar');
   await etapa(2).getByRole('button', { name: 'Adicionar equipamento / tempo', exact: true }).click();
   await etapa(2).getByLabel('Tempo em minutos 1', { exact: true }).fill('25');
   await etapa(2).getByLabel('Acompanhamento 1', { exact: true }).selectOption('0.2');

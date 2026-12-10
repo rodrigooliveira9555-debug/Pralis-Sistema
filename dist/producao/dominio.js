@@ -11,17 +11,9 @@
   'use strict';
 
   /* ---------- Listas da planilha (grafia corrigida) ---------- */
-  const PROCESSOS = [
-    ['receber', 'Receber / conferir / garantir'],
-    ['pre-pesar', 'Pré-pesar / separar / adiantar'],
-    ['higienizar', 'Higienizar / preparar / organizar'],
-    ['picar', 'Picar / cortar / descascar / temperar'],
-    ['misturar', 'Misturar / montar / juntar / modelar'],
-    ['assar', 'Assar / fritar / cozinhar / refogar'],
-    ['finalizar', 'Finalizar / decorar / acabar'],
-    ['armazenar', 'Armazenar / resfriar / aquecer'],
-    ['embalar', 'Embalar / empacotar / etiquetar'],
-  ];
+  // Processo da etapa: desde 10/12/2026 vem do catálogo único da empresa (tabela tipos_processo, lido do resumo do Patrimônio por
+  // CicluzProducaoDados.processos). Os 9 grupos fixos que moravam aqui saíram; a etapa antiga é lida pelo par em
+  // patrimonio-dominio.js › PROCESSOS_ANTIGOS / processoDaEtapa (Ficha do Produto — Estrutura e Processos, A1).
   const PARTES = [['massa', 'Massa'], ['recheio', 'Recheio'], ['cobertura', 'Cobertura'], ['ingrediente', 'Ingrediente']];
   // Lista NIVELPROFISSIONAL da planilha. Decisão do Zé (05/11): a etapa guarda o cargo (cadastro de Cargos) e o nível.
   const NIVEIS = [['ajudante', 'Ajudante'], ['iniciante', 'Profissional iniciante'], ['intermediario', 'Profissional intermediário'], ['avancado', 'Profissional avançado'], ['especialista', 'Especialista']];
@@ -324,10 +316,13 @@
    * o motor não sugere completar a fornada e não trava abaixo do mínimo (saíram as sugestões, o "Usar" e o "estou ciente"). A
    * masseira é procurada na ficha da massa base e, se não houver, na ficha do próprio produto.
    * ctx: { ficha(produtoId), regra(produtoId), bem(id), bens, nome(produtoId) }. */
-  function masseiraDe(fichas, bem) {
+  function masseiraDe(fichas, bem, processos = []) {
     const PD = patrimonioDominio();
     // Primeiro os equipamentos das etapas de misturar (a masseira); só depois qualquer ciclo em peso (um forno antigo com "capacidade em kg" não passa na frente).
-    const ordenados = (f) => [...(f.etapas || []).filter((e) => e.processo === 'misturar'), ...(f.etapas || []).filter((e) => e.processo !== 'misturar')].flatMap((e) => e.recursos || []);
+    // Misturar = o processo do catálogo que faz par com o grupo antigo "misturar" (a etapa pode ter o id do catálogo ou a chave de antes).
+    const misturar = PAT.processoDaEtapa('misturar', processos);
+    const ehMisturar = (e) => PAT.processoDaEtapa(e.processo, processos) === misturar;
+    const ordenados = (f) => [...(f.etapas || []).filter(ehMisturar), ...(f.etapas || []).filter((e) => !ehMisturar(e))].flatMap((e) => e.recursos || []);
     for (const f of fichas) {
       if (!f || !PD) continue;
       for (const r of ordenados(f)) {
@@ -338,7 +333,7 @@
     }
     return null;
   }
-  function motorDeCiclo(itens, { ficha = () => null, regra = () => null, bem = () => null, nome = (id) => id } = {}) {
+  function motorDeCiclo(itens, { ficha = () => null, regra = () => null, bem = () => null, nome = (id) => id, processos = [] } = {}) {
     const grupos = new Map();
     const equipamentos = new Map();
     const FR = fichaRegras();
@@ -361,7 +356,7 @@
       const g = grupos.get(chave) || { chave, massaBaseId: f.massaBaseId || '', nome: f.massaBaseId ? nome(f.massaBaseId) : nome(i.produtoId), kg: 0, kgConhecido: true, produtos: [], masseira: null };
       const kg = f.pesoUnitarioG > 0 ? arred((i.quantidade * f.pesoUnitarioG) / 1000, 3) : null;
       if (kg == null) g.kgConhecido = false; else g.kg += kg;
-      if (!g.masseira) g.masseira = masseiraDe([f.massaBaseId ? ficha(f.massaBaseId) : null, f], bem);
+      if (!g.masseira) g.masseira = masseiraDe([f.massaBaseId ? ficha(f.massaBaseId) : null, f], bem, processos);
       g.produtos.push({ produtoId: i.produtoId, quantidade: i.quantidade, kg, utensilios: formato ? utensilios(i.quantidade, formato) : null });
       grupos.set(chave, g);
     }
@@ -520,11 +515,14 @@
    * horario = janela de demanda; processo = processo da etapa (modelo "por etapa"); setor = local
    * da etapa; produto = a ordem inteira, de cima a baixo (modelo "por produto") [35:05].
    */
-  function agrupar(tarefas, visao) {
+  // processos: o catálogo da empresa ({ id, nome, ativo }); "Por processo" segue a ordem da produção (PAT.ordenarProcessos).
+  function agrupar(tarefas, visao, processos = []) {
+    const catalogo = PAT.ordenarProcessos(processos);
+    const posicao = (id) => { const i = catalogo.findIndex((p) => p.id === id); const j = i >= 0 ? i : PAT.PROCESSOS_INICIAIS.findIndex(([k]) => k === id); return String(j >= 0 ? j : 999).padStart(3, '0'); };
     // [título, ordem]; ordem null = grupo "sem …", que vai para o fim.
     const chave = {
       horario: (t) => [t.janela || 'Sem horário', t.janela || null],
-      processo: (t) => [nomeDe(PROCESSOS, t.processo) || 'Sem processo', t.processo ? String(PROCESSOS.findIndex((p) => p[0] === t.processo)).padStart(2, '0') : null],
+      processo: (t) => (t.processo ? [PAT.nomeDoProcesso(t.processo, processos), posicao(PAT.processoDaEtapa(t.processo, processos))] : ['Sem processo', null]),
       setor: (t) => [t.setor || 'Sem local', t.setor || null],
       turno: (t) => { const x = turnoDe(t.janelaDe); return [x || 'Sem horário', x === 'Manhã' ? '1' : x === 'Tarde' ? '2' : x === 'Fora do turno' ? '3' : null]; },
       cargo: (t) => [t.cargo || 'Sem cargo definido', t.cargo || null],
@@ -613,7 +611,7 @@
   const pct = (f) => Math.round((Number(f) || 0) * 100) + '%';
 
   return {
-    PROCESSOS, PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, ACOMPANHAMENTOS, CONFERENCIAS, VISOES,
+    PARTES, NIVEIS, CATEGORIAS, ENERGIAS, UNIDADE_CONSUMO, ACOMPANHAMENTOS, CONFERENCIAS, VISOES,
     SITUACOES_PEDIDO, SITUACOES_ORDEM, nomeDe, arred,
     AVISO_MANUTENCAO_DIAS, proximaData, situacaoManutencao,
     fichaRegras, fornada, formatoDaRegra, utensilios, validarQuantidade, motivoSemPedido, comEstoqueDaRegra, regraDaLoja, reposicaoDoModo, janelaSugerida,
