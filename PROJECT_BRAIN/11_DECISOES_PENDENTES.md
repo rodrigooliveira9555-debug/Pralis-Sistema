@@ -957,6 +957,21 @@ manual — Cicluz" e o relatório em CSV saíram junto com a tela antiga; o ajus
 - **Continua fora (para depois):** 10.7 horas extras e banco de horas (dinheiro); a API do relógio REP-P (entra como outra fonte em
   `servidor/api/src/dp/ponto-fontes.ts`); ligar o ponto à folha; justificativa pelo colaborador; ocorrência sugerida pela falta; espelho
   de ponto e AEJ. Os dados antigos de `cicluz-ponto-v1` ficam só no navegador onde foram digitados; nada foi migrado.
+- **Revisão da #283 (10/12, Marco: "termine tudo que tem que terminar"; branch `fix/dp-10b-ponto-revisao-20261210`):** batida no fuso
+  de São Paulo (o relógio de outro fuso é convertido; `fuso` guarda o original); "Gerar exemplo" dentro da trava e na mesma transação,
+  com UMA gravação de ponto por vez na empresa; o período do cabeçalho é conferido contra os dias de exemplo; Importar AFD desligado
+  enquanto envia; o Mapa da Loja lê as batidas do relógio do dia (simulado só sem ponto do relógio, com "(simulado)" no resumo);
+  fontes de batidas num lote único (`ponto-fontes.ts`: arquivo, exemplo e, depois, a API). Os itens que pedem a migration **0065**
+  (hash com chave, CNPJ e relógio na chave, cobertura por loja e dia parcial) estão no SQL enviado ao Marco.
+- **O que falta SÓ por causa do aparelho (relógio novo, semana que vem):** (1) **modelo e fabricante** do REP-P e se é REP-P, REP-C ou
+  REP-A (muda o tipo de marcação: 7 ou 3); (2) **como a API entrega**: o AFD inteiro (o melhor: entra como `loteDoTexto`) ou marcações
+  soltas (aí `loteDaApi` monta as linhas do leiaute 671), com endereço, autenticação, limite de chamadas e se tem webhook ou só
+  consulta; (3) **cadastro do relógio** no sistema: CNPJ/CPF do empregador que ele grava, número do REP (no REP-P, o registro no INPI,
+  igual em toda instalação), em qual loja está e nome; (4) **de quanto em quanto tempo** buscar (o dia de hoje fica "aguardando
+  arquivo" depois da última busca); (5) onde guardar o **segredo da API** (variável de ambiente no Coolify, nunca no código); (6) o
+  **fuso** que o aparelho grava (o leitor converte, mas é bom conferir); (7) o **certificado/assinatura** do AFD (.p7s): hoje a linha de
+  assinatura é ignorada; conferir a assinatura pede a cadeia do fabricante.
+- **Continuam pendentes e NÃO foram inventados:** horas extras e banco de horas (dinheiro, 10.7) e o prazo para justificar (R1, Rodrigo).
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
