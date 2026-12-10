@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import type { LugarDp, PostoDp } from "@cicluz/shared/dp/postos.ts";
 import { lerPostos } from "../../api/dp.ts";
+import { BlocoProtegido } from "../../componentes/BlocoProtegido.tsx";
 import type { Controle } from "./controle.ts";
 import * as JV from "./JanelasDaVaga.tsx";
 import { ExamesDaVaga } from "./ExamesDaVaga.tsx";
@@ -210,9 +211,16 @@ export function BlocoDaVaga({
           }
         />
       ) : null}
-      <RotinaDaVaga ctl={ctl} r={r} posto={posto} lugares={vagas.lugares} s={s} />
-      <ExamesDaVaga posto={posto} />
-      <UniformeDaVaga posto={posto} />
+      {/* Cada bloco da vaga protegido: se um quebrar, só ele vira aviso e a ficha continua. */}
+      <BlocoProtegido titulo="Rotina desta vaga na Agenda">
+        <RotinaDaVaga ctl={ctl} r={r} posto={posto} lugares={vagas.lugares} s={s} />
+      </BlocoProtegido>
+      <BlocoProtegido titulo="Exames desta vaga">
+        <ExamesDaVaga posto={posto} />
+      </BlocoProtegido>
+      <BlocoProtegido titulo="Uniforme desta vaga">
+        <UniformeDaVaga posto={posto} />
+      </BlocoProtegido>
       <RiscosPgr ctl={ctl} r={r} soLeitura />
     </>
   );

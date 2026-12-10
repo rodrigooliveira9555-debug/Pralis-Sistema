@@ -13,7 +13,7 @@ import { InfoComOrigem } from "./Origem.tsx";
 
 type Estado =
   | { tipo: "carregando" }
-  | { tipo: "falha"; texto: string; semAcesso: boolean }
+  | { tipo: "falha"; texto: string; nota: boolean }
   | { tipo: "pronto"; d: UniformesResposta };
 type Item = { pecaId: string; quantidade: number };
 
@@ -47,7 +47,7 @@ export function UniformeDaVaga({ posto }: { posto: PostoDp }) {
     setEstado({ tipo: "carregando" });
     void lerUniformes().then((l) => {
       if (!vivo) return;
-      setEstado(l.dados ? { tipo: "pronto", d: l.dados } : { tipo: "falha", texto: l.erro, semAcesso: !!l.semAcesso });
+      setEstado(l.dados ? { tipo: "pronto", d: l.dados } : { tipo: "falha", texto: l.erro, nota: !!(l.semAcesso || l.foraDoServidor) });
     });
     return () => {
       vivo = false;
@@ -60,9 +60,9 @@ export function UniformeDaVaga({ posto }: { posto: PostoDp }) {
     avisarUniformes(d);
   };
   const d = estado.tipo === "pronto" ? estado.d : null;
-  const guardado = d?.postos.find((v) => v.postoId === posto.id);
+  const guardado = d?.postos?.find((v) => v.postoId === posto.id);
   const daVaga = guardado && guardado.cargoChave === posto.cargoId ? guardado : null;
-  const doCargo = d?.cargos.find((c) => c.cargoChave === posto.cargoId) ?? null;
+  const doCargo = d?.cargos?.find((c) => c.cargoChave === posto.cargoId) ?? null;
   const vale: Item[] = (daVaga ?? doCargo)?.itens ?? [];
   const nomes = new Map(nomesDasPecas().map((p) => [p.id, p.name]));
 
@@ -88,7 +88,7 @@ export function UniformeDaVaga({ posto }: { posto: PostoDp }) {
           Buscando os uniformes…
         </p>
       ) : estado.tipo === "falha" ? (
-        estado.semAcesso ? (
+        estado.nota ? (
           <p className="profiles-note">{estado.texto}</p>
         ) : (
           <div className="profiles-error" role="alert">

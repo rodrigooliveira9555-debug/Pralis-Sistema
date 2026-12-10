@@ -13,7 +13,7 @@ import { InfoComOrigem } from "./Origem.tsx";
 
 type Estado =
   | { tipo: "carregando" }
-  | { tipo: "falha"; texto: string; semAcesso: boolean }
+  | { tipo: "falha"; texto: string; nota: boolean }
   | { tipo: "pronto"; d: ExamesDaVagaResposta };
 
 /** Depois de gravar: a guia e o cadastro das pessoas leem o que vale agora. */
@@ -36,7 +36,7 @@ export function ExamesDaVaga({ posto }: { posto: PostoDp }) {
     setEstado({ tipo: "carregando" });
     void lerExamesDaVaga(posto.id).then((l) => {
       if (!vivo) return;
-      setEstado(l.dados ? { tipo: "pronto", d: l.dados } : { tipo: "falha", texto: l.erro, semAcesso: !!l.semAcesso });
+      setEstado(l.dados ? { tipo: "pronto", d: l.dados } : { tipo: "falha", texto: l.erro, nota: !!(l.semAcesso || l.foraDoServidor) });
     });
     return () => {
       vivo = false;
@@ -67,7 +67,7 @@ export function ExamesDaVaga({ posto }: { posto: PostoDp }) {
           Buscando os exames da vaga…
         </p>
       ) : estado.tipo === "falha" ? (
-        estado.semAcesso ? (
+        estado.nota ? (
           <p className="profiles-note">{estado.texto}</p>
         ) : (
           <div className="profiles-error" role="alert">
