@@ -144,7 +144,7 @@
   const nomeBem = (id) => { const b = bem(id); return b ? b.nome : 'Bem não encontrado'; };
   /**
    * Regra de pedido da Ficha do Produto (servidor, /api/fichas/resumo; producao/fichas-api.js): mínimo, múltiplos, máximo, utensílio
-   * padrão, ciclos, modelo de pedido, papel (final/base) e a situação da ficha. null = o fabricado ainda não fez a Etapa 1.
+   * padrão, ciclos, modelo de pedido, papel (final/base) e a situação da ficha. null = o fabricado ainda não tem o Como se pede.
    */
   const regra = (produtoId) => (window.CicluzFichasApi ? window.CicluzFichasApi.regra(produtoId) : null);
   /**
@@ -159,8 +159,8 @@
   const fichasDo = (produtoId) => producao.dados.fichas.filter((f) => f.produtoId === produtoId);
   const fichaPadrao = (produtoId) => fichasDo(produtoId).find((f) => f.padrao && f.ativa !== false) || fichasDo(produtoId).find((f) => f.ativa !== false);
   /**
-   * Produtos fabricados com a Etapa 1 da Ficha do Produto (têm regra) e ativos no Compras: { r (regra), p (produto), c (configuração
-   * extra, ou { produtoId } se ainda não houver) }. O produto fabricado nasce na Ficha; não há mais "ligar à produção" aqui.
+   * Produtos fabricados com o Como se pede (têm regra) e ativos no Compras: { r (regra), p (produto), c (configuração
+   * extra, ou { produtoId } se ainda não houver) }. O produto fabricado nasce no cadastro de produtos; não há mais "ligar à produção" aqui.
    */
   const produzidos = () => (window.CicluzFichasApi ? window.CicluzFichasApi.regras() : [])
     .map((r) => ({ r, p: produto(r.produtoId), c: config(r.produtoId) || { produtoId: r.produtoId } }))

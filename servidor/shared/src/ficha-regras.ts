@@ -134,16 +134,55 @@ export function regraDaLoja<R extends RegraDePedido & { modelo?: string | null; 
   if (r.modelo !== "estoque") return r;
   return { ...r, minimo: r.pedidoLoja != null && r.pedidoLoja > 0 ? r.pedidoLoja : 1, multiplo: true, maximo: null, utensilioPadraoId: null };
 }
-/* ---------- Etapas 2 a 4 no cadastro de produtos (passo 6; P-72 resposta 8, opção a: um caminho só) ---------- */
+/* ---------- O fabricado no cadastro de produtos (Ficha, Bloco B: o produto nasce no cadastro, a Ficha só lê) ---------- */
 type ProdutoParaEtapas = { tipo?: string | null; origem?: string | null; papelProducao?: string | null };
-/** O produto nasceu (ou foi migrado) na Ficha: os campos da Etapa 1 só mudam lá. */
+/** Produto de fabricação própria (grupo FAB. PRÓPRIA PROD FINAL ou BASE): tem a etapa "Como se pede" no cadastro e a Ficha. */
 export const ehFabricado = (p: ProdutoParaEtapas) => p.origem === "fabricado";
 /** P-72 resposta 1: o produto base nunca é vendido (sem preço, sem local de venda, sem promoção). */
 export const ehVendido = (p: ProdutoParaEtapas) => !(p.origem === "fabricado" && p.papelProducao === "base");
 /** Promoção: o produto de revenda e, desde a Ficha, o fabricado final ("liberar para o fabricado"). */
 export const aceitaPromocao = (p: ProdutoParaEtapas) => (p.origem === "fabricado" ? p.papelProducao === "final" : p.tipo === "revenda");
-/** O que, no fabricado, é da Etapa 1 da Ficha: no cadastro de produtos fica só para ler. */
-export const CAMPOS_DA_FICHA = "situação, nome, marca, foto, grupo e estoque mínimo e máximo";
+
+/* ---------- Situação e prazo da ficha (B5 e B6; pergunta 5 do plano em aberto) ---------- */
+/**
+ * B5: pendente → básica → completa. Quando a ficha é "básica" é a pergunta 5 do Rodrigo: até a resposta, nenhum produto fica básica
+ * (Zé, 10/12/2026: "só preparar"); completa = o Como se pede e uma ficha técnica ativa (Zé, 02/12/2026); senão, pendente.
+ */
+export const SITUACOES_FICHA = ["pendente", "basica", "completa"] as const;
+export type SituacaoFicha = (typeof SITUACOES_FICHA)[number];
+const palavraDaSituacao = (s: string | null | undefined) => (s === "completa" ? "completa" : s === "basica" ? "básica" : "pendente");
+export const rotuloDaSituacao = (s: string | null | undefined) => "Ficha " + palavraDaSituacao(s);
+/**
+ * B6: o prazo para completar a ficha do produto que já é vendido. Só avisa (o que acontece ao vencer é a pergunta 5: nada trava).
+ * Devolve o aviso ('' = sem aviso: sem prazo ou ficha completa) e se venceu. Datas em ISO (AAAA-MM-DD); o texto em DD/MM/AA.
+ */
+export function avisoDoPrazo(prazo: string | null | undefined, situacao: string | null | undefined, hoje: string): { texto: string; vencido: boolean } {
+  if (!prazo || situacao === "completa" || !/^\d{4}-\d{2}-\d{2}/.test(prazo)) return { texto: "", vencido: false };
+  const [a, m, d] = prazo.slice(0, 10).split("-");
+  const data = `${d}/${m}/${a!.slice(2)}`;
+  const vencido = prazo.slice(0, 10) < hoje.slice(0, 10);
+  return { texto: vencido ? `O prazo para completar a ficha venceu em ${data}.` : `Completar a ficha até ${data}.`, vencido };
+}
+
+/* ---------- RN01/RN02 com o B7: a ficha incompleta só não gera a ordem automática ---------- */
+type RegraParaPedido = { situacaoFicha: string } | null | undefined;
+/** Por que o produto não pode ser pedido à produção nem à mão ('' = pode): sem o Como se pede não há mínimo, múltiplos nem utensílio. */
+export function motivoSemPedido(nome: string, r: RegraParaPedido): string {
+  if (!r) return `Falta o Como se pede de ${nome} (MER - Produtos, cadastro do produto) para pedir à produção.`;
+  return "";
+}
+/** B7: a ordem que o sistema gera sozinho (reposição automática ou semiautomática, pedido fixo do estoque de horário, massa do base) só com a ficha completa. */
+export function motivoSemOrdemAutomatica(nome: string, r: RegraParaPedido): string {
+  const m = motivoSemPedido(nome, r);
+  if (m) return m;
+  if (r!.situacaoFicha !== "completa") return `A ficha de ${nome} está ${palavraDaSituacao(r!.situacaoFicha)}: a ordem automática só sai com a ficha completa. O pedido manual continua.`;
+  return "";
+}
+/** B7: o aviso do pedido manual de um produto com a ficha incompleta ('' = completa ou sem o Como se pede, que já tem o motivo). */
+export function avisoFichaIncompleta(nome: string, r: RegraParaPedido): string {
+  if (!r || r.situacaoFicha === "completa") return "";
+  return `A ficha de ${nome} está ${palavraDaSituacao(r.situacaoFicha)}: o pedido manual segue, mas a ordem automática só sai com a ficha completa.`;
+}
 
 /*
  * G3.07 / E2.03: os locais de venda são os balcões e vitrines do Patrimônio, em ordem (1 = primário, 2 = secundário…): os bens do
@@ -157,11 +196,4 @@ export function ehLocalDeVenda(situacao: string | null | undefined, subgrupoRetI
 /** Nome de cada posição na lista de locais de venda. */
 export function nomeDaOrdem(i: number): string {
   return ["Primário", "Secundário", "Terciário"][i] ?? `${i + 1}º`;
-}
-
-/** RN01/RN02: por que o produto ainda não pode ser pedido à produção ('' = pode). */
-export function motivoSemPedido(nome: string, r: { situacaoFicha: "pendente" | "completa" } | null | undefined): string {
-  if (!r) return `Faça a Etapa 1 da Ficha do Produto de ${nome} (como se pede) antes de pedir à produção.`;
-  if (r.situacaoFicha !== "completa") return `A ficha de ${nome} está pendente: falta a ficha técnica (processo produtivo). Só gera ordem de produção com a ficha completa.`;
-  return "";
 }

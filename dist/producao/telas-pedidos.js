@@ -19,9 +19,9 @@
   const janelaTxt = (x) => x.janelaDe + '–' + x.janelaAte;
   // Janela de demanda sugerida (pedido extra e reposição): a mesma da reposição automática (D.janelaSugerida). A pessoa ajusta se precisar.
   const janelaSugerida = (agora, horas) => D.janelaSugerida(agora, horas);
-  // A quantidade do pedido está na unidade da Ficha (un ou kg); a do cadastro de produtos só vale sem a Etapa 1.
+  // A quantidade do pedido está na unidade do Como se pede (un ou kg); a do cadastro de produtos só vale sem ele.
   const un = (produtoId) => { const r = S.regra(produtoId); if (r && r.unidade) return r.unidade; const p = S.produto(produtoId); return p && p.unidade ? p.unidade.toLowerCase() : 'un'; };
-  /** Produtos que a loja pode pedir: os fabricados com a Etapa 1, menos o produto base (nunca é vendido, P-72 resposta 1). */
+  /** Produtos que a loja pode pedir: os fabricados com o Como se pede, menos o produto base (nunca é vendido, P-72 resposta 1). */
   const pediveis = () => S.produzidos().filter(({ r }) => r.papel !== 'base').sort((x, y) => x.p.descricao.localeCompare(y.p.descricao, 'pt-BR'));
 
   /** Como se pede, pela regra da Ficha: "De 18 em 18 un · máximo 216 · ASSADEIRA". */
@@ -38,7 +38,7 @@
    */
   function textoRegra(id, daProducao = false) {
     const r = S.regra(id);
-    if (!r) return 'Sem a Etapa 1 da Ficha do Produto';
+    if (!r) return 'Sem o Como se pede (cadastro do produto)';
     if (daProducao || r.modelo !== 'estoque') return textoDaRegra(id, r);
     const loja = D.regraDaLoja(r);
     return 'Loja: de ' + CD.numero(loja.minimo) + ' em ' + CD.numero(loja.minimo) + ' ' + un(id) + ' do estoque · produção: ' + textoDaRegra(id, r);
@@ -54,8 +54,8 @@
   }
 
   /**
-   * Tabela de quantidades: confere com a regra da Ficha e mostra os ciclos. Produto que não pode ser pedido (sem a Etapa 1 ou com a
-   * ficha pendente) fica com o campo desabilitado, sem quantidade, e o motivo. qtd: { produtoId: valor }
+   * Tabela de quantidades: confere com a regra da Ficha e mostra os ciclos. Produto que não pode ser pedido (sem o Como se pede) fica
+   * com o campo desabilitado, sem quantidade, e o motivo; a ficha incompleta só avisa (B7). qtd: { produtoId: valor }
    */
   function tabelaQuantidades(produtoIds, qtd, { opcional = true, aoMudar = null, daProducao = false } = {}) {
     const box = el('div');
@@ -68,8 +68,10 @@
       ['Quantidade', (id) => {
         const r = daProducao ? S.regra(id) : D.regraDaLoja(S.regra(id));
         const motivo = SV.motivoSemPedido(id);
+        // B7: a ficha incompleta não barra o pedido manual; só avisa que a ordem automática espera a ficha completa.
+        const avisoFicha = motivo ? '' : SV.avisoFichaIncompleta(id);
         const w = el('span', 'compras-produto-celula');
-        if (motivo) qtd[id] = null; // RN02: o pedido deste produto não sai
+        if (motivo) qtd[id] = null; // RN01: sem o Como se pede, o pedido deste produto não sai
         const i = entrada('number', qtd[id] ?? '', { min: 0, step: FR().passoDaRegra(r) || 'any', inputMode: 'decimal', placeholder: opcional ? '—' : '0' });
         i.className = 'producao-qtd';
         i.disabled = Boolean(motivo);
@@ -78,9 +80,9 @@
         const mostra = () => {
           if (motivo) { dica.textContent = motivo; dica.classList.add('producao-erro'); return; }
           const v = Number(i.value);
-          if (!String(i.value).trim()) { dica.textContent = ''; dica.classList.remove('producao-erro'); return; }
+          if (!String(i.value).trim()) { dica.textContent = avisoFicha; dica.classList.remove('producao-erro'); return; }
           const m = D.validarQuantidade(v, r);
-          dica.textContent = m || textoCiclosDe(id, v);
+          dica.textContent = m || [textoCiclosDe(id, v), avisoFicha].filter(Boolean).join(' ');
           dica.classList.toggle('producao-erro', Boolean(m));
         };
         i.oninput = () => { qtd[id] = String(i.value).trim() === '' ? null : Number(i.value); mostra(); if (aoMudar) aoMudar(); };
@@ -176,7 +178,7 @@
   /** Sem produto com a Ficha do Produto não há o que pedir: explica o caminho e leva até a Ficha. */
   function semProdutos() {
     U.confirmar('Nenhum produto com a Ficha do Produto',
-      'Para pedir à produção, o produto fabricado nasce na Ficha do Produto: 1) faça a Etapa 1 em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha do Produto (como fica pronto e como se pede); 2) crie a ficha técnica dele em MER - Ficha Técnica de Produtos, para a ficha ficar completa.',
+      'Para pedir à produção, o produto fabricado é cadastrado em MER - Produtos (Novo produto › Produto de fabricação própria): 1) preencha a etapa Como se pede (como fica pronto e como se pede); 2) crie a ficha técnica dele em MER - Ficha Técnica de Produtos, para a ficha ficar completa. Com a ficha incompleta o pedido manual segue, com aviso; a ordem automática espera a ficha completa.',
       'Abrir a Ficha do Produto', () => { M.abrir('ficha-produto'); });
   }
 
@@ -213,9 +215,9 @@
         s4.append(U.nota('Marque os produtos. A quantidade é opcional: preenchida, o pedido já nasce com ela (pedido pré-programado); vazia, quem pede informa na hora.'), caixa);
         const desenha = () => {
           caixa.replaceChildren(U.tabela([
-            // RN02: produto com a ficha pendente não pode ser marcado (o que já estava marcado pode ser desmarcado).
+            // RN01: produto sem o Como se pede não pode ser marcado (o que já estava marcado pode ser desmarcado). A ficha incompleta só avisa (B7).
             ['', ({ p }) => { const c = entrada('checkbox'); c.checked = marcados.has(p.id); c.disabled = Boolean(SV.motivoSemPedido(p.id)) && !c.checked; c.setAttribute('aria-label', 'Marcar ' + p.descricao); c.onchange = () => { c.checked ? marcados.add(p.id) : marcados.delete(p.id); desenha(); }; return c; }, 'centro'],
-            ['Produto', ({ p }) => { const s = el('span', 'compras-produto-celula'); const motivo = SV.motivoSemPedido(p.id); s.append(el('b', null, p.descricao), el('small', motivo ? 'producao-erro' : null, motivo || textoRegra(p.id))); return s; }],
+            ['Produto', ({ p }) => { const s = el('span', 'compras-produto-celula'); const motivo = SV.motivoSemPedido(p.id); s.append(el('b', null, p.descricao), el('small', motivo ? 'producao-erro' : null, motivo || [textoRegra(p.id), SV.avisoFichaIncompleta(p.id)].filter(Boolean).join(' · '))); return s; }],
           ], produzidos, { vazioTexto: 'Nenhum produto ligado à produção.' }));
           const ids = produzidos.filter(({ p }) => marcados.has(p.id)).map(({ p }) => p.id);
           if (ids.length) { caixa.append(el('span', 'compras-rotulo', 'Quantidade pré-programada (opcional)')); caixa.append(tabelaQuantidades(ids, qtd)); }

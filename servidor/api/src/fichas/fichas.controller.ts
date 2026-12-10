@@ -6,20 +6,18 @@ import {
   estoqueHorarioEdicaoSchema,
   estoqueHorarioSchema,
   fechamentoHorarioSchema,
-  fichaEdicaoSchema,
-  fichaEtapa1Schema,
   ok,
   producaoDoProdutoEdicaoSchema,
   puxadaHorarioSchema
 } from "@cicluz/shared";
 import { entrada, fechar, painel, puxar } from "./estoque-horario-dia.service.ts";
 import { perfilDaRequisicao } from "../auth/guards.ts";
-import { criar, editar, exigirVer, listar, obter, opcoes, resumo } from "./fichas.service.ts";
+import { exigirVer, listar, obter, opcoes, resumo } from "./fichas.service.ts";
 import { criarEstoque, editarEstoque, listarEstoques, salvarProducao } from "./producao-produto.service.ts";
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 
-// Ficha do Produto de Produção — Etapa 1 (passo 4). Toda rota exige sessão e lê só a empresa da sessão.
+// Ficha do Produto de Produção (leitura) e o que é da Produção do Produto. Toda rota exige sessão e lê só a empresa da sessão.
 export async function registrarRotasFichas(app: FastifyInstance) {
   app.get("/api/fichas", async (request) => ok(await listar(perfilDaRequisicao(request))));
 
@@ -33,13 +31,7 @@ export async function registrarRotasFichas(app: FastifyInstance) {
     return ok(await obter(perfilDaRequisicao(request), id));
   });
 
-  app.post("/api/fichas", async (request, reply) =>
-    reply.status(201).send(ok(await criar(perfilDaRequisicao(request), fichaEtapa1Schema.parse(request.body)))));
-
-  app.put("/api/fichas/item/:id", async (request) => {
-    const { id } = idParams.parse(request.params);
-    return ok(await editar(perfilDaRequisicao(request), id, fichaEdicaoSchema.parse(request.body)));
-  });
+  // Bloco B: a Ficha não cria nem grava o produto. O fabricado nasce e muda no cadastro de produtos (POST/PUT /api/produtos), com o Como se pede.
 
   // MER - Produção do Produto (0028): cozinha, local do estoque, conferência e por unidade, por produto com a Etapa 1.
   app.put("/api/fichas/item/:id/producao", async (request) => {
