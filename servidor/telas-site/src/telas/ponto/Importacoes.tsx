@@ -5,23 +5,43 @@ import { CampoData, Tabela, useCampoData } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
 import type { ControlePonto } from "./controle.ts";
 import * as R from "./regras.ts";
+import { SecaoRelogios } from "./Relogios.tsx";
 import { Secao, Vazio } from "./Visoes.tsx";
 
-// Importações do ponto: subir o AFD baixado do relógio (Portaria 671; qualquer relógio), gerar e apagar o exemplo simulado e a lista
-// do que já entrou. O relógio REP-P com API entra depois como outra fonte no servidor (ponto-fontes.ts), sem mudar esta tela.
+// Importações do ponto: escolher o relógio e subir o AFD baixado dele (Portaria 671; qualquer relógio), gerar e apagar o exemplo
+// simulado, o cadastro de relógios e a lista do que já entrou. O relógio REP-P com API entra depois como outra fonte no servidor
+// (ponto-fontes.ts), sem mudar esta tela.
 
 const NOTA =
-  'Importe o arquivo AFD baixado do relógio (leiaute da Portaria 671). Cada batida é gravada como veio e nunca muda; importar o mesmo arquivo de novo não duplica. "Gerar exemplo" cria batidas simuladas para testar, marcadas como arquivo de exemplo, que podem ser apagadas.';
+  'Escolha o relógio e importe o arquivo AFD baixado dele (leiaute da Portaria 671). Cada batida é gravada como veio e nunca muda; importar o mesmo arquivo de novo não duplica. O dia em que o arquivo foi gerado só conta até a hora da geração. "Gerar exemplo" cria batidas simuladas para testar, marcadas como arquivo de exemplo, que podem ser apagadas.';
 
 export function Importacoes({ ctl, d }: { ctl: ControlePonto; d: ImportacoesResposta }) {
   const arquivo = useRef<HTMLInputElement>(null);
-  const { resultado, enviando } = ctl.loja.ler();
+  const { resultado, enviando, relogioId } = ctl.loja.ler();
+  const ativos = d.relogios.filter((r) => r.ativo);
+  const escolhido = ativos.some((r) => r.id === relogioId) ? relogioId : (ativos[0]?.id ?? "");
   return (
     <>
       <div className="form-note">{NOTA}</div>
       {d.podeImportar ? (
         <div className="people-banner-tools">
-          <Botao desligado={enviando} onClick={() => arquivo.current?.click()}>
+          <label className="compras-campo">
+            <span className="compras-rotulo">Relógio do arquivo</span>
+            <select
+              aria-label="Relógio do arquivo"
+              value={escolhido}
+              disabled={!ativos.length}
+              onChange={(x) => ctl.mudar({ relogioId: x.currentTarget.value })}
+            >
+              {ativos.length ? null : <option value="">Cadastre um relógio</option>}
+              {ativos.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nome + (r.localNome ? " · " + r.localNome : "")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Botao desligado={enviando || !escolhido} onClick={() => arquivo.current?.click()}>
             {enviando ? "Importando…" : "Importar AFD"}
           </Botao>
           <Botao secundario onClick={() => ctl.mudar({ janela: { tipo: "exemplo" } })}>
@@ -39,7 +59,7 @@ export function Importacoes({ ctl, d }: { ctl: ControlePonto; d: ImportacoesResp
             onChange={(e) => {
               const f = e.currentTarget.files?.[0];
               e.currentTarget.value = "";
-              if (f) void ctl.importarArquivo(f, ARQUIVO_MAX_BYTES);
+              if (f) void ctl.importarArquivo(f, ARQUIVO_MAX_BYTES, escolhido);
             }}
           />
         </div>
@@ -63,6 +83,7 @@ export function Importacoes({ ctl, d }: { ctl: ControlePonto; d: ImportacoesResp
           ) : null}
         </Secao>
       ) : null}
+      <SecaoRelogios ctl={ctl} d={d} />
       <Secao
         titulo="Arquivos importados"
         conta={d.importacoes.length}
@@ -79,7 +100,7 @@ export function Importacoes({ ctl, d }: { ctl: ControlePonto; d: ImportacoesResp
                   </span>
                 </td>
                 <td>{i.arquivoNome}</td>
-                <td>{i.repNumero}</td>
+                <td>{i.relogioNome ?? "REP " + i.repNumero}</td>
                 <td>{R.periodo(i)}</td>
                 <td>{R.resumoImportacao(i)}</td>
                 <td>{i.importadoPorNome}</td>

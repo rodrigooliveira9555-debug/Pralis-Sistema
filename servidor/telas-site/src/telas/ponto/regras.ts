@@ -65,10 +65,11 @@ export function linhaPrevista(p: PessoaNoDia): { horas: (string | null)[] } | { 
   return { texto: pv.motivo };
 }
 
-/** Linha "Realizado": as batidas brutas do dia, na ordem, como vieram do arquivo (nunca mudam). */
+/** Linha "Realizado": as batidas brutas do dia, na ordem, como vieram do arquivo (nunca mudam). Sem batida e sem arquivo que cubra o
+ *  dia da pessoa (relógio do lugar dela, até a hora da geração): aguardando. */
 export function textoRealizado(p: PessoaNoDia, coberto: boolean): string {
   if (p.batidas.length) return p.batidas.map((b) => b.hora).join(" · ");
-  return coberto ? "Sem batida" : "Aguardando importação";
+  return coberto ? "Sem batida" : "Aguardando arquivo";
 }
 export const temExemplo = (p: PessoaNoDia) => p.batidas.some((b) => b.origem === "exemplo");
 
@@ -92,6 +93,8 @@ export function celulaAjustada(pos: PosicaoDoDia | undefined): { texto: string; 
     case "ajuste_batida":
     case "ajuste_informado":
       return { texto: (pos.hora ?? "—") + " (ajuste)", alerta: false, dica };
+    case "aguardando":
+      return { texto: "Aguardando arquivo", alerta: false, dica: "Depois da hora em que o arquivo do relógio foi gerado" };
   }
 }
 const sinal = (n: number) => (n > 0 ? "+" + n : String(n));
@@ -108,8 +111,14 @@ export const quando = (iso: string) => {
     : d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 };
 
-export const periodo = (i: ImportacaoPonto) =>
-  i.periodoDe && i.periodoAte ? dataBR(i.periodoDe) + " a " + dataBR(i.periodoAte) : "—";
+/** Período do cabeçalho; quando o arquivo foi gerado no último dia, até a hora da geração. */
+export const periodo = (i: ImportacaoPonto) => {
+  if (!i.periodoDe || !i.periodoAte) return "—";
+  const g = i.geradoEm ? new Date(i.geradoEm) : null;
+  const ate = g && !isNaN(g.getTime()) ? g.toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" }) : "";
+  const corte = ate.slice(0, 10) === i.periodoAte ? " até " + ate.slice(11, 16) : "";
+  return dataBR(i.periodoDe) + " a " + dataBR(i.periodoAte) + corte;
+};
 
 /** Resumo de uma importação, em uma frase. */
 export function resumoImportacao(i: ImportacaoPonto): string {

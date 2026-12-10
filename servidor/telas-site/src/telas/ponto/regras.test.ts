@@ -50,7 +50,7 @@ describe("regras da tela do ponto", () => {
   it("realizado mostra as batidas brutas; sem batida diz se o arquivo já cobre o dia", () => {
     expect(R.textoRealizado(pessoa(), true)).toBe("09:05");
     expect(R.textoRealizado(pessoa({ batidas: [] }), true)).toBe("Sem batida");
-    expect(R.textoRealizado(pessoa({ batidas: [] }), false)).toBe("Aguardando importação");
+    expect(R.textoRealizado(pessoa({ batidas: [] }), false)).toBe("Aguardando arquivo");
     expect(R.temExemplo(pessoa({ batidas: [{ id: "b", hora: "06:00", nsr: 1, origem: "exemplo" }] }))).toBe(true);
   });
 

@@ -3,6 +3,7 @@ import { Svg } from "../../componentes/Basicos.tsx";
 import type { ControlePonto, Modo } from "./controle.ts";
 import { Importacoes, JanelaApagar, JanelaExemplo } from "./Importacoes.tsx";
 import { JanelaAjuste } from "./JanelaAjuste.tsx";
+import { JanelaDesativar, JanelaRelogio } from "./Relogios.tsx";
 import * as R from "./regras.ts";
 import { Diaria, Mensal, Vazio } from "./Visoes.tsx";
 
@@ -133,6 +134,8 @@ export function PontoTela({ ctl }: { ctl: ControlePonto }) {
       ) : null}
       {j?.tipo === "exemplo" ? <JanelaExemplo ctl={ctl} hoje={e.importacoes?.hoje ?? e.dia} /> : null}
       {j?.tipo === "apagar" ? <JanelaApagar ctl={ctl} /> : null}
+      {j?.tipo === "relogio" && e.importacoes ? <JanelaRelogio ctl={ctl} d={e.importacoes} /> : null}
+      {j?.tipo === "desativar" ? <JanelaDesativar ctl={ctl} relogio={j.relogio} /> : null}
     </>
   );
 }
