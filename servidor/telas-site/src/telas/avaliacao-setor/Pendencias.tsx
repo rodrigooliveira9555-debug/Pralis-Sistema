@@ -106,7 +106,10 @@ export function Pendencias({
     if (!compras)
       return aoAvisar("Compras não está disponível nesta conta. Peça a permissão de Compras ou descarte a pendência.");
     aoAvisar("");
-    compras.pedidoUrgente([{ produtoId: p.produtoId!, quantidade: String(p.quantidade ?? "") }], {
+    // A quantidade apontada é na unidade do estoque: o pedido abre em "Comprar em" = unidade do estoque (o gerente pode trocar).
+    const unidade = site().CicluzComprasDados?.produto(p.produtoId!)?.unidade ?? "";
+    const quantidade = String(p.quantidade ?? "").replace(".", ",");
+    compras.pedidoUrgente([{ produtoId: p.produtoId!, quantidade, ...(unidade ? { compraEm: unidade } : {}) }], {
       observacao: "Avaliação do setor " + p.setor + (p.detalhe ? ": " + p.detalhe : ""),
       aoEnviar: (rodadaId: string) =>
         void confirmarPendencia(p.id, { prazo: null, solicitacaoRef: rodadaId }).then((g) =>
