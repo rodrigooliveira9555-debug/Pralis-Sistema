@@ -16,7 +16,9 @@ import * as R from "./regras.ts";
 function ExemploDoAviso({ d }: { d: PgrResposta }) {
   const real = R.linhasDosComponentes(d, "restritos").find((l) => l.produtos.length);
   const texto = real
-    ? textoDoAlerta(real.produtos[0]!.nome, { componentes: [{ nome: real.componente.nome, motivo: real.componente.motivo }] })
+    ? textoDoAlerta(real.produtos[0]!.nome, {
+        componentes: [{ nome: real.componente.nome, motivo: real.componente.motivo }],
+      })
     : textoDoAlerta("Limpador multiuso (exemplo)", { componentes: [{ nome: "Amônia", motivo: "NR-15, anexo 11" }] });
   return (
     <figure className="pgr-aviso">
@@ -41,8 +43,7 @@ export function Componentes({ ctl, d, mostrar }: { ctl: ControlePgr; d: PgrRespo
       contagem={{ total: d.componentes.length, um: "componente", varios: "componentes" }}
     >
       <p className="profiles-note">
-        Os componentes que aparecem na composição dos produtos de limpeza. Marque como restrito o que o PGR diz que a
-        empresa não usa: o MER - Pedido de Compra e o Pedido urgente avisam quando um produto tem componente restrito.
+        As substâncias da composição dos produtos de limpeza (estão na FDS de cada produto).
       </p>
       <ExemploDoAviso d={d} />
       {d.componentes.length ? (

@@ -74,20 +74,16 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
 #pgr-riscos .pgr-filtros :is(input, select) { width: 100%; min-width: 0; }
 #pgr-riscos .pgr-tabela tbody tr.pgr-tipo th { position: static; text-align: left; padding: 10px 12px 6px; font: 600 var(--ui-note, 12px)/16px var(--ui-font); letter-spacing: .02em; color: var(--layout-ink, #3f3f46); background: color-mix(in srgb, var(--menu-accent, #ef4444) 6%, var(--theme-card, #fff)); border-top: 1px solid var(--layout-line, #dedee3); }
 #pgr-riscos .pgr-tabela tbody:first-of-type tr.pgr-tipo th { border-top: 0; }
-#pgr-riscos .pill.pgr-muito-alto { background: #b42318; color: #fff; }
-body.dark-theme #pgr-riscos .pill.pgr-muito-alto { background: #b42318; color: #fff; }
+#pgr-riscos .pill.pgr-muito-alto { background: #b42318; color: #fff; } /* vence o body.dark-theme .p-red nos dois temas */
+#pgr-riscos .uniforms-table th.pgr-acoes, #pgr-riscos .uniforms-table:has(td.uniforms-row-actions) thead th:last-child { text-align: right; }
 #pgr-riscos .pgr-produtos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 #pgr-riscos .pgr-produto { min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-#pgr-riscos .pgr-produto:hover { color: var(--menu-accent, #ef4444); }
+#pgr-riscos .pgr-produto:hover { text-decoration-thickness: 2px; }
 #pgr-riscos .pgr-produto:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
 #pgr-riscos .pgr-produtos small { flex-basis: 100%; }
 #pgr-riscos .pgr-aviso { margin: 0; display: grid; gap: 6px; }
 #pgr-riscos .pgr-aviso .compras-alerta-pgr { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; }
 #pgr-riscos .pgr-aviso p { margin: 0; }
-#pgr-riscos .pgr-aviso .compras-alerta-texto { color: #8a5300; font-weight: 600; }
-body.dark-theme #pgr-riscos .pgr-aviso .compras-alerta-texto,
-body.dark-theme #pgr-riscos .compras-alerta-texto { color: #f6d38f; }
-#pgr-riscos .compras-alerta-texto { color: #8a5300; font-weight: 600; }
 #pgr-riscos .pgr-vazio { justify-items: center; }
 #pgr-riscos .pgr-vazio p { max-width: 62ch; }
 #pgr-riscos .pgr-vazio .btn { margin-top: 8px; }

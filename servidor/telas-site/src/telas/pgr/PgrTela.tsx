@@ -10,7 +10,8 @@ import { Riscos } from "./Riscos.tsx";
 
 // DES - PGR / Riscos (DP bloco 13; CONV L110: "aba dedicada" ao PGR/PCMSO): riscos por cargo e componentes químicos. Desde 10/12/2026
 // (pedido do Marco: "mais profissional, fácil de usar, de entender, mostra como funciona tudo") abre com o passo a passo e o resumo
-// em números; os riscos vêm agrupados por cargo e tipo, com busca e filtros. Só a estrutura: anexar o PGR em arquivo (com versão)
+// em números (só depois do primeiro cadastro); os componentes vêm antes dos riscos, na ordem dos passos, e os riscos agrupados por
+// cargo e tipo, com busca e filtros. Só a estrutura: anexar o PGR em arquivo (com versão)
 // espera o R2; as APIs da Anvisa e das NRs e a insalubridade (contador) ficam para depois.
 
 const SEM_ACESSO = 'Você não tem acesso ao PGR. Peça a permissão "Ver colaboradores" ao administrador.';
@@ -56,7 +57,8 @@ export function PgrTela({ ctl }: { ctl: ControlePgr }) {
         {e.status}
       </p>
       <ComoFunciona ctl={ctl} aberto={e.comoFunciona ?? d.riscos.length === 0} componentes={d.componentes.length} />
-      <Resumo r={resumo} />
+      {d.riscos.length || d.componentes.length ? <Resumo r={resumo} /> : null}
+      <Componentes ctl={ctl} d={d} mostrar={e.mostrar} />
       <Riscos
         ctl={ctl}
         d={d}
@@ -65,7 +67,6 @@ export function PgrTela({ ctl }: { ctl: ControlePgr }) {
         f={e}
         semRisco={new Set(resumo.semRisco.map((c) => c.chave))}
       />
-      <Componentes ctl={ctl} d={d} mostrar={e.mostrar} />
       {j?.tipo === "risco" ? (
         <JanelaRisco key={j.risco?.id ?? "novo"} ctl={ctl} d={d} cargos={cargos} risco={j.risco} cargo={j.cargo} />
       ) : null}

@@ -42,7 +42,7 @@ export function SecaoLista({
         ) : null}
       </div>
       {corpo === "lista" ? (
-        <div className="compras-lista" id={corpoId} hidden={escondido} aria-label={titulo}>
+        <div className="compras-lista" id={corpoId} hidden={escondido} role="group" aria-label={titulo}>
           {children}
         </div>
       ) : (

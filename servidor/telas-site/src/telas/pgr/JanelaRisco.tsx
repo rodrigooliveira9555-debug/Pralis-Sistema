@@ -1,5 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { NIVEIS, TIPOS_DE_RISCO, type Nivel, type PgrResposta, type Risco, type TipoDeRisco } from "@cicluz/shared/dp/pgr.ts";
+import {
+  NIVEIS,
+  TIPOS_DE_RISCO,
+  type Nivel,
+  type PgrResposta,
+  type Risco,
+  type TipoDeRisco,
+} from "@cicluz/shared/dp/pgr.ts";
 import { Janela } from "../../componentes/Janela.tsx";
 import type { ControlePgr } from "./controle.ts";
 import * as R from "./regras.ts";
@@ -161,7 +168,9 @@ export function JanelaExcluir({ ctl, risco, descricao }: { ctl: ControlePgr; ris
       salvar={() => ctl.excluirRisco(risco)}
       aoFechar={() => ctl.mudar({ janela: null })}
     >
-      <p className="uniforms-confirm-text">{"Tirar o risco " + descricao + "? A auditoria guarda o que era."}</p>
+      <p className="uniforms-confirm-text">
+        {"Tirar o risco " + descricao + "? Fica registrado quem tirou, quando e como era."}
+      </p>
     </Janela>
   );
 }

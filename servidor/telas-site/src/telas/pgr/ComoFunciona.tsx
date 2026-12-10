@@ -66,48 +66,48 @@ export function ComoFunciona({ ctl, aberto, componentes }: { ctl: ControlePgr; a
           aria-controls="pgr-como-funciona"
           onClick={() => ctl.mudar({ comoFunciona: !aberto })}
         >
-          {aberto ? "Esconder" : "Ver passo a passo"}
+          {aberto ? "Esconder o passo a passo" : "Ver o passo a passo"}
         </button>
       }
     >
-        <Linha
-          icone="frasco"
-          titulo="1. Cadastre os componentes químicos"
-          texto={
-            "Em Componentes químicos, no fim desta tela. Marque como restrito o que o PGR diz que a empresa não usa, " +
-            "sempre com o motivo (ex.: NR-15, anexo 11)." +
-            (componentes ? "" : " Ainda não há nenhum.")
-          }
-        />
-        <Linha
-          icone="pessoa"
-          titulo="2. Cadastre os riscos de cada cargo"
-          texto={
-            "O tipo (físico, químico, biológico, ergonômico, acidente ou psicossocial), o perigo, o nível, as medidas " +
-            "de prevenção e o EPI. A Ficha de Cargos mostra estes riscos e os imprime."
-          }
-        />
-        <Linha
-          icone="produto"
-          titulo="3. Marque os produtos de limpeza"
-          texto={
-            'No MER - Produtos, etapa Produção: ligue "É produto de limpeza (saneante)?" e preencha o nº da Anvisa, ' +
-            "a FDS e os componentes."
-          }
-          direita={
-            <button className="btn secondary" type="button" onClick={abrirProdutos}>
-              Abrir MER - Produtos
-            </button>
-          }
-        />
-        <Linha
-          icone="carrinho"
-          titulo="4. A compra avisa"
-          texto={
-            "O MER - Pedido de Compra e o Pedido urgente mostram um aviso em âmbar quando o produto tem componente " +
-            "restrito, com o nome e o motivo. O pedido não é bloqueado."
-          }
-        />
+      <Linha
+        icone="frasco"
+        titulo="1. Cadastre os componentes químicos"
+        texto={
+          "Em Componentes químicos, logo abaixo. Marque como restrito o que o PGR diz que a empresa não usa, " +
+          "sempre com o motivo (ex.: NR-15, anexo 11)." +
+          (componentes ? "" : " Ainda não há nenhum.")
+        }
+      />
+      <Linha
+        icone="pessoa"
+        titulo="2. Cadastre os riscos de cada cargo"
+        texto={
+          "O tipo (físico, químico, biológico, ergonômico, acidente ou psicossocial), o perigo, o nível, as medidas " +
+          "de prevenção e o EPI. A Ficha de Cargos mostra estes riscos e os imprime."
+        }
+      />
+      <Linha
+        icone="produto"
+        titulo="3. Marque os produtos de limpeza"
+        texto={
+          'No MER - Produtos, etapa Produção: ligue "É produto de limpeza (saneante)?" e preencha o nº da Anvisa, ' +
+          "a FDS e os componentes."
+        }
+        direita={
+          <button className="btn secondary" type="button" onClick={abrirProdutos}>
+            Abrir MER - Produtos
+          </button>
+        }
+      />
+      <Linha
+        icone="carrinho"
+        titulo="4. A compra avisa"
+        texto={
+          "O MER - Pedido de Compra e o Pedido urgente mostram um aviso em âmbar quando o produto tem componente " +
+          "restrito, com o nome e o motivo. O pedido não é bloqueado."
+        }
+      />
     </SecaoLista>
   );
 }
@@ -120,35 +120,35 @@ export function Resumo({ r }: { r: R.ResumoDoPgr }) {
   const niveis = r.porNivel.map((n) => n.rotulo + " " + n.total).join(" · ");
   return (
     <SecaoLista titulo="Resumo">
-        <Linha
-          icone="pessoa"
-          titulo="Cargos com risco cadastrado"
-          texto={"De " + r.cargos + (r.cargos === 1 ? " cargo ativo" : " cargos ativos") + " em DES - Cargos C/Salários."}
-          direita={valor(r.cargosComRisco + " de " + r.cargos, false)}
-        />
-        <Linha
-          icone="alerta"
-          titulo="Cargos sem risco"
-          texto={
-            r.semRisco.length
-              ? R.algunsNomes(r.semRisco.map((c) => c.nome))
-              : "Todos os cargos ativos têm risco cadastrado."
-          }
-          direita={valor(r.semRisco.length, r.semRisco.length > 0)}
-        />
-        <Linha icone="lista" titulo="Riscos cadastrados" texto={niveis} direita={valor(r.riscos, false)} />
-        <Linha
-          icone="frasco"
-          titulo="Componentes restritos"
-          texto={"De " + r.componentes + (r.componentes === 1 ? " componente ativo." : " componentes ativos.")}
-          direita={valor(r.restritos, false)}
-        />
-        <Linha
-          icone="carrinho"
-          titulo="Produtos com aviso na compra"
-          texto="Produtos de limpeza que têm componente restrito na composição."
-          direita={valor(r.produtosComAlerta, r.produtosComAlerta > 0)}
-        />
+      <Linha
+        icone="pessoa"
+        titulo="Cargos com risco cadastrado"
+        texto={"De " + r.cargos + (r.cargos === 1 ? " cargo ativo" : " cargos ativos") + " em DES - Cargos C/Salários."}
+        direita={valor(r.cargosComRisco + " de " + r.cargos, false)}
+      />
+      <Linha
+        icone="alerta"
+        titulo="Cargos sem risco"
+        texto={
+          r.semRisco.length
+            ? R.algunsNomes(r.semRisco.map((c) => c.nome))
+            : "Todos os cargos ativos têm risco cadastrado."
+        }
+        direita={valor(r.semRisco.length, r.semRisco.length > 0)}
+      />
+      <Linha icone="lista" titulo="Riscos cadastrados" texto={niveis} direita={valor(r.riscos, false)} />
+      <Linha
+        icone="frasco"
+        titulo="Componentes restritos"
+        texto={"De " + r.componentes + (r.componentes === 1 ? " componente ativo." : " componentes ativos.")}
+        direita={valor(r.restritos, false)}
+      />
+      <Linha
+        icone="carrinho"
+        titulo="Produtos com aviso na compra"
+        texto="Produtos de limpeza que têm componente restrito na composição."
+        direita={valor(r.produtosComAlerta, r.produtosComAlerta > 0)}
+      />
     </SecaoLista>
   );
 }

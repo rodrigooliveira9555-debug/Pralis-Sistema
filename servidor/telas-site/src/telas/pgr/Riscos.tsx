@@ -12,9 +12,7 @@ import * as R from "./regras.ts";
 type Cargo = { chave: string; nome: string };
 type Filtros = Pick<EstadoPgr, "filtro" | "tipo" | "busca">;
 
-const NOTA =
-  "Os riscos de cada cargo conforme o PGR, inclusive os psicossociais, com o nível, as medidas de prevenção e o EPI. Os exames do " +
-  "cargo (PCMSO) ficam em DES - Exames Ocupacionais, em Exames por cargo.";
+const NOTA = "Os exames do cargo (PCMSO) ficam em DES - Exames Ocupacionais, em Exames por cargo.";
 
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 
@@ -34,17 +32,24 @@ export function Riscos({
   semRisco: Set<string>;
 }) {
   const busca = useRef<HTMLInputElement>(null);
+  const cargoSel = useRef<HTMLSelectElement>(null);
   const grupos = R.gruposDosRiscos(d, nomes, { cargo: f.filtro, tipo: f.tipo, busca: f.busca });
   const filtrando = Boolean(f.filtro || f.tipo || f.busca.trim());
   const novo = (cargo: string) => ctl.mudar({ janela: { tipo: "risco", risco: null, cargo } });
   const limpar = () => {
     if (busca.current) busca.current.value = "";
     ctl.mudar({ filtro: "", tipo: "", busca: "" });
+    // "Limpar os filtros" some ao limpar: o foco vai para o filtro de cargo em vez de cair no body.
+    cargoSel.current?.focus();
   };
   const achados = grupos.reduce((s, g) => s + g.total, 0);
   return (
     <>
-      <SecaoLista titulo="Riscos por cargo" corpo="livre" contagem={{ total: d.riscos.length, um: "risco", varios: "riscos" }}>
+      <SecaoLista
+        titulo="Riscos por cargo"
+        corpo="livre"
+        contagem={{ total: d.riscos.length, um: "risco", varios: "riscos" }}
+      >
         <p className="profiles-note">{NOTA}</p>
         {d.riscos.length ? (
           <div className="form-fields uniforms-selector pgr-filtros">
@@ -60,7 +65,12 @@ export function Riscos({
             </label>
             <label>
               Cargo
-              <select aria-label="Cargo" value={f.filtro} onChange={(ev) => ctl.mudar({ filtro: ev.currentTarget.value })}>
+              <select
+                ref={cargoSel}
+                aria-label="Cargo"
+                value={f.filtro}
+                onChange={(ev) => ctl.mudar({ filtro: ev.currentTarget.value })}
+              >
                 <option value="">Todos os cargos</option>
                 {cargos.map((c) => (
                   <option key={c.chave} value={c.chave}>
@@ -95,7 +105,11 @@ export function Riscos({
         ) : null}
         <p className="profiles-note" role="status">
           {filtrando && d.riscos.length
-            ? "Mostrando " + plural(achados, "risco", "riscos") + " de " + plural(grupos.length, "cargo", "cargos") + "."
+            ? "Mostrando " +
+              plural(achados, "risco", "riscos") +
+              " de " +
+              plural(grupos.length, "cargo", "cargos") +
+              "."
             : ""}
         </p>
         {!d.riscos.length ? (
@@ -127,12 +141,12 @@ function Vazio({ podeEditar, aoComecar }: { podeEditar: boolean; aoComecar: () =
     <div className="compras-vazio pgr-vazio">
       <b>Nenhum risco cadastrado ainda.</b>
       <p>
-        O PGR (Programa de Gerenciamento de Riscos, NR-1) diz, para cada cargo, o que pode fazer mal no trabalho e o que a
-        empresa faz para prevenir. Cadastre aqui o que o PGR da loja diz.
+        O PGR (Programa de Gerenciamento de Riscos, NR-1) diz, para cada cargo, o que pode fazer mal no trabalho e o que
+        a empresa faz para prevenir. Cadastre aqui o que o PGR da loja diz.
       </p>
       <p>
-        Exemplo: Forneiro · Físico · Calor do forno · nível Alto · pausas e água por perto · EPI: luva térmica. Pressão por
-        metas também entra, como risco psicossocial.
+        Exemplo: Forneiro · Físico · Calor do forno · nível Alto · pausas e água por perto · EPI: luva térmica. Pressão
+        por metas também entra, como risco psicossocial.
       </p>
       {podeEditar ? (
         <button className="btn" type="button" onClick={aoComecar}>
@@ -155,7 +169,7 @@ function GrupoDoCargo({ g, d, ctl }: { g: R.GrupoDoCargo; d: PgrResposta; ctl: C
           <thead>
             <tr>
               {colunas.map((h) => (
-                <th key={h} scope="col">
+                <th key={h} scope="col" className={h === "Ações" ? "pgr-acoes" : undefined}>
                   {h}
                 </th>
               ))}
@@ -185,7 +199,9 @@ function GrupoDoCargo({ g, d, ctl }: { g: R.GrupoDoCargo; d: PgrResposta; ctl: C
                         rotulo={"Editar o risco " + l.risco.perigo}
                         icone="editar"
                         destaque
-                        onClick={() => ctl.mudar({ janela: { tipo: "risco", risco: l.risco, cargo: l.risco.cargoChave } })}
+                        onClick={() =>
+                          ctl.mudar({ janela: { tipo: "risco", risco: l.risco, cargo: l.risco.cargoChave } })
+                        }
                       />
                       <BotaoIcone
                         rotulo={"Tirar o risco " + l.risco.perigo}

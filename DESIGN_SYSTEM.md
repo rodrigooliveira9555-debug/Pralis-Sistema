@@ -144,10 +144,11 @@ como funciona tudo". Mesma moldura e mesmas peças do Quadro de Lotação e do M
 (`#pgr-riscos`).
 - **Ordem:** **Como funciona** (4 passos numerados: componentes → riscos do cargo → produtos de limpeza, com **Abrir MER - Produtos** →
   a compra avisa; o botão da ponta **Esconder / Ver passo a passo** tem `aria-expanded`; vem aberto enquanto não há risco) →
-  **Resumo** (Cargos com risco "x de y" · Cargos sem risco, com os primeiros nomes, em âmbar · Riscos cadastrados, com "Muito alto ·
-  Alto · Médio · Baixo" · Componentes restritos · Produtos com aviso na compra, em âmbar) → **Riscos por cargo** (nota, Buscar
-  recolhida na lupa como nas outras telas, Cargo com "(sem risco)" nos que faltam, Tipo de risco, **Novo risco**) → um quadro por
-  cargo → **Componentes químicos**.
+  **Resumo**, só depois do primeiro cadastro (Cargos com risco "x de y" · Cargos sem risco, com os primeiros nomes, em âmbar · Riscos
+  cadastrados, com "Muito alto · Alto · Médio · Baixo" · Componentes restritos · Produtos com aviso na compra, em âmbar) →
+  **Componentes químicos** (antes dos riscos, na ordem dos passos) → **Riscos por cargo** (nota, Buscar recolhida na lupa como nas
+  outras telas, Cargo com "(sem risco)" nos que faltam, Tipo de risco, **Novo risco**) → um quadro por cargo (filho de "Riscos por
+  cargo", com a mesma moldura, como os lugares do Quadro de Lotação). As notas das seções não repetem o passo a passo.
 - **Quadro do cargo:** título = cargo, contagem de riscos; a tabela (Perigo · Nível · Medidas de prevenção · EPI · Ações) tem um bloco
   por tipo de risco, na ordem do PGR, com a linha "Químico · 2 riscos" (`th scope=rowgroup`, fundo levemente tingido da origem).
   O selo do nível segue o `.pill` (Baixo verde, Médio amarelo, Alto vermelho) e **Muito alto** é o único cheio (`#b42318` com

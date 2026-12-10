@@ -71,8 +71,12 @@ export type GrupoDoCargo = { chave: string; cargo: string; total: number; tipos:
 export function gruposDosRiscos(d: P.PgrResposta, nomes: Map<string, string>, f: FiltroRiscos): GrupoDoCargo[] {
   const termo = P.chaveDoNome(f.busca);
   const casa = (l: LinhaDeRisco) =>
-    P.chaveDoNome([l.cargo, l.tipo, l.risco.perigo, l.nivel, l.componente, l.risco.medidas, l.epi].join(" ")).includes(termo);
-  const linhas = linhasDosRiscos(d, nomes, f.cargo).filter((l) => (!f.tipo || l.risco.tipo === f.tipo) && (!termo || casa(l)));
+    P.chaveDoNome([l.cargo, l.tipo, l.risco.perigo, l.nivel, l.componente, l.risco.medidas, l.epi].join(" ")).includes(
+      termo,
+    );
+  const linhas = linhasDosRiscos(d, nomes, f.cargo).filter(
+    (l) => (!f.tipo || l.risco.tipo === f.tipo) && (!termo || casa(l)),
+  );
   const grupos: GrupoDoCargo[] = [];
   for (const l of linhas) {
     const ultimo = grupos.at(-1);
@@ -81,9 +85,11 @@ export function gruposDosRiscos(d: P.PgrResposta, nomes: Map<string, string>, f:
   }
   for (const g of grupos) {
     const doCargo = linhas.filter((l) => l.risco.cargoChave === g.chave);
-    g.tipos = P.TIPOS_DE_RISCO.map(([tipo, rotulo]) => ({ tipo, rotulo, linhas: doCargo.filter((l) => l.risco.tipo === tipo) })).filter(
-      (t) => t.linhas.length > 0,
-    );
+    g.tipos = P.TIPOS_DE_RISCO.map(([tipo, rotulo]) => ({
+      tipo,
+      rotulo,
+      linhas: doCargo.filter((l) => l.risco.tipo === tipo),
+    })).filter((t) => t.linhas.length > 0);
   }
   return grupos;
 }
@@ -161,7 +167,9 @@ export function linhasDosComponentes(d: P.PgrResposta, filtro: FiltroComponentes
       return {
         componente: c,
         situacao: situacaoDoComponente(c),
-        produtos: [...produtos].map(([id, nome]) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+        produtos: [...produtos]
+          .map(([id, nome]) => ({ id, nome }))
+          .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
       };
     });
 }

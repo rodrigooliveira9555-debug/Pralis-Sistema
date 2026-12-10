@@ -142,7 +142,11 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
         </div>
       )}
       {m.grupos.map((g) => (
-        <SecaoLista key={g.lugar.id} titulo={g.caminho} contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}>
+        <SecaoLista
+          key={g.lugar.id}
+          titulo={g.caminho}
+          contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}
+        >
           {g.linhas.map((l) => (
             <LinhaDoPosto key={l.posto.id} l={l} abrir={() => setAberto(l)} />
           ))}

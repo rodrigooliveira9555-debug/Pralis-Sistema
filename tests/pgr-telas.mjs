@@ -91,11 +91,11 @@ try {
   ok((await s.getByRole('button', { name: 'Novo risco' }).count()) === 0, 'vazio: só o botão de começar (sem "Novo risco" repetido)');
 
   // Teclado: o passo a passo fecha e abre pelo botão (aria-expanded).
-  const alternar = tela.getByRole('button', { name: 'Esconder' });
+  const alternar = tela.getByRole('button', { name: 'Esconder o passo a passo' });
   ok((await alternar.getAttribute('aria-expanded')) === 'true', 'o botão do passo a passo diz que está aberto');
   await alternar.focus();
   await s.keyboard.press('Enter');
-  ok((await tela.getByRole('button', { name: 'Ver passo a passo' }).getAttribute('aria-expanded')) === 'false' && !(await tela.getByText('4. A compra avisa').isVisible()), 'Enter fecha o passo a passo');
+  ok((await tela.getByRole('button', { name: 'Ver o passo a passo' }).getAttribute('aria-expanded')) === 'false' && !(await tela.getByText('4. A compra avisa').isVisible()), 'Enter fecha o passo a passo');
   await s.keyboard.press('Enter');
   ok(await tela.getByText('4. A compra avisa').isVisible(), 'Enter abre de novo');
 
@@ -150,6 +150,7 @@ try {
   await tela.getByText('Nenhum risco com estes filtros.').waitFor();
   await tela.getByRole('button', { name: 'Limpar os filtros' }).click();
   ok(await tela.getByRole('cell', { name: /^Vapores de Limpeza/ }).isVisible() && (await buscar.inputValue()) === '', 'busca sem resultado avisa e "Limpar os filtros" volta tudo');
+  ok(await s.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Cargo'), 'depois de limpar, o foco fica no filtro de cargo (não se perde)');
   await tela.getByLabel('Tipo de risco', { exact: true }).selectOption('psicossocial');
   await tela.getByText('Nenhum risco com estes filtros.').waitFor();
   await tela.getByLabel('Tipo de risco', { exact: true }).selectOption('');
@@ -169,7 +170,7 @@ try {
     }
   }
   const medirContraste = () => s.evaluate(() => {
-    const lum = (c) => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const lum = (c) => { const escala = c.startsWith('color(') ? 1 : 255; const [r, g, b] = c.match(/\d*\.?\d+/g).slice(0, 3).map(Number).map((v) => { v /= escala; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const razao = (el) => { const s = getComputedStyle(el); const a = lum(s.color); const b = lum(s.backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
     return [...document.querySelectorAll('#pgr-riscos .pill')].map((p) => [p.textContent, Math.round(razao(p) * 10) / 10]);
   });

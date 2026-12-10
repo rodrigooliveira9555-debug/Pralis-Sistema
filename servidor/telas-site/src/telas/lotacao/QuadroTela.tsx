@@ -85,7 +85,11 @@ export function QuadroTela({ estado, tentar }: { estado: EstadoQuadro; tentar: (
         </div>
       )}
       {q.grupos.map((g) => (
-        <SecaoLista key={g.lugar.id} titulo={g.caminho} contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}>
+        <SecaoLista
+          key={g.lugar.id}
+          titulo={g.caminho}
+          contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}
+        >
           {g.linhas.map((l) => (
             <LinhaDoPosto key={l.posto.id} l={l} />
           ))}

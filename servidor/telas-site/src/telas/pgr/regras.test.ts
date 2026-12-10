@@ -90,7 +90,9 @@ describe("PGR na tela", () => {
     expect(todos[2]!.tipos.map((t) => t.rotulo)).toEqual(["Químico", "Psicossocial"]);
     const busca = R.gruposDosRiscos(dados, nomes, { cargo: "", tipo: "", busca: "  METAS " });
     expect(busca.map((g) => g.tipos.map((t) => t.linhas.map((l) => l.risco.id)))).toEqual([[["2"]]]);
-    expect(R.gruposDosRiscos(dados, nomes, { cargo: "", tipo: "quimico", busca: "" }).map((g) => g.chave)).toEqual(["ref:0"]);
+    expect(R.gruposDosRiscos(dados, nomes, { cargo: "", tipo: "quimico", busca: "" }).map((g) => g.chave)).toEqual([
+      "ref:0",
+    ]);
     expect(R.gruposDosRiscos(dados, nomes, { cargo: "ref:0", tipo: "fisico", busca: "" })).toEqual([]);
     expect(R.gruposDosRiscos(dados, nomes, { cargo: "", tipo: "", busca: "luva" }).map((g) => g.total)).toEqual([1]);
   });
@@ -100,7 +102,14 @@ describe("PGR na tela", () => {
       { chave: "ref:0", nome: "Padeiro" },
       { chave: "ref:1", nome: "Caixa" },
     ]);
-    expect(r).toMatchObject({ cargos: 2, cargosComRisco: 1, riscos: 4, componentes: 2, restritos: 1, produtosComAlerta: 1 });
+    expect(r).toMatchObject({
+      cargos: 2,
+      cargosComRisco: 1,
+      riscos: 4,
+      componentes: 2,
+      restritos: 1,
+      produtosComAlerta: 1,
+    });
     expect(r.semRisco.map((c) => c.nome)).toEqual(["Caixa"]);
     expect(r.porNivel.map((n) => [n.rotulo, n.total])).toEqual([
       ["Muito alto", 1],
