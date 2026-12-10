@@ -156,7 +156,9 @@ export async function confirmar(perfil: PerfilSessao, itemId: string, corpo: unk
     if (item.tipo === "bem" && A.abreManutencao(item.estado)) {
       exigirGravarPatrimonio(perfil);
       const bem = item.bemId ? await repo.bemTravado(tx, empresaId, item.bemId) : null;
-      if (!bem) throw new ErroDominio("O bem não está mais no Patrimônio. Descarte a pendência.", 404, "AVALIACAO_SETOR_BEM");
+      // Baixado ou inativo depois da avaliação: não se agenda manutenção para um bem que já saiu.
+      if (!bem || !["ativo", "manutencao"].includes(bem.situacao))
+        throw new ErroDominio("O bem não está mais ativo no Patrimônio. Descarte a pendência.", 404, "AVALIACAO_SETOR_BEM");
       manutencaoId = "man-" + randomUUID();
       const dados = (bem.dados ?? {}) as Record<string, unknown>;
       const manutencao = {

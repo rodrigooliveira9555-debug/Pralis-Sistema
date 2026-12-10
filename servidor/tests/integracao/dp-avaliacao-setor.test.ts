@@ -185,4 +185,34 @@ describe("avaliação do setor (0064)", () => {
     ]);
     expect(rows.length).toBeGreaterThanOrEqual(4);
   });
+
+  it("sem sessão é 401; outra empresa não decide item daqui; quantidade com mais de 3 casas é recusada", async () => {
+    expect((await app.inject({ method: "GET", url: BASE })).statusCode).toBe(401);
+    const insumo = (quantidade: number) =>
+      pedir(leitor, "POST", BASE, { localId: "loc-copa", observacao: "", itens: [{ tipo: "insumo", produtoId: "p-acucar", quantidade, detalhe: "" }] });
+    expect((await insumo(0.0001)).status).toBe(400);
+    expect((await insumo(1.2345)).status).toBe(400);
+    expect((await insumo(0.25)).status).toBe(201);
+    const alvo = (await pedir(admin.cookie, "GET", BASE)).corpo.data.pendencias.find((p) => p.situacao === "pendente")!;
+    expect((await pedir(outraEmpresa, "POST", `${BASE}/itens/${alvo.id}/confirmar`, { prazo: null, solicitacaoRef: "rod-x" })).status).toBe(404);
+    expect((await pedir(outraEmpresa, "POST", `${BASE}/itens/${alvo.id}/descartar`, { motivo: "Não é nosso" })).status).toBe(404);
+    expect((await pedir(outraEmpresa, "POST", BASE, { localId: "loc-copa", observacao: "", itens: [bem("bem-faca", "funciona")] })).status).toBe(404);
+  });
+
+  it("bem baixado depois da avaliação não recebe manutenção", async () => {
+    const r = await pedir<{ id: string; pendentes: number }>(leitor, "POST", BASE, {
+      localId: "loc-copa",
+      observacao: "",
+      itens: [bem("bem-faca", "nao_funciona", { motivo: "defeito_desgaste" })]
+    });
+    expect(r.status).toBe(201);
+    await pool.query(`UPDATE patrimonio_bens SET situacao = 'baixado' WHERE empresa_id = $1 AND id = 'bem-faca'`, [admin.empresaId]);
+    const faca = (await pedir(admin.cookie, "GET", BASE)).corpo.data.pendencias.find((p) => p.nome === "Faca" && p.situacao === "pendente")!;
+    const c = await pedir(admin.cookie, "POST", `${BASE}/itens/${faca.id}/confirmar`, { prazo: "2099-01-01", solicitacaoRef: null });
+    expect(c.status).toBe(404);
+    const { rows } = await pool.query<{ dados: { manutencoes?: unknown[] } }>(`SELECT dados FROM patrimonio_bens WHERE empresa_id = $1 AND id = 'bem-faca'`, [
+      admin.empresaId
+    ]);
+    expect(rows[0]!.dados.manutencoes ?? []).toHaveLength(0);
+  });
 });

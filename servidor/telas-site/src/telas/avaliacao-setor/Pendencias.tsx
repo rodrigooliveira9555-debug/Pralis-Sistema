@@ -4,7 +4,7 @@ import {
   type AvaliacaoSetorResposta,
   type PendenciaLinha,
 } from "@cicluz/shared/dp/avaliacao-setor-regras.ts";
-import { confirmarPendencia, descartarPendencia } from "../../api/avaliacao-setor.ts";
+import { confirmarPendencia, descartarPendencia, lerAvaliacaoSetor } from "../../api/avaliacao-setor.ts";
 import { BotaoIcone, Selo } from "../../componentes/Basicos.tsx";
 import { CampoData, Rotulo, Tabela, useCampoData, useTexto } from "../../componentes/Campos.tsx";
 import { Janela } from "../../componentes/Janela.tsx";
@@ -101,16 +101,22 @@ export function Pendencias({
   const gravou: Gravou = (dados, mensagem) => aoGravar(dados, mensagem);
 
   // Insumo: o pedido urgente de Compras (dist/compras/telas-cotacao.js) já preenchido; o gerente escolhe o fornecedor e envia.
-  const pedir = (p: PendenciaLinha) => {
+  const pedir = async (p: PendenciaLinha) => {
     const compras = site().CicluzComprasCotacao;
     if (!compras)
       return aoAvisar("Compras não está disponível nesta conta. Peça a permissão de Compras ou descarte a pendência.");
     aoAvisar("");
+    // Relê antes de abrir: se outra pessoa já decidiu, não abre um segundo pedido ao fornecedor.
+    const agora = await lerAvaliacaoSetor();
+    if (!agora.dados) return aoAvisar(agora.erro);
+    if (!agora.dados.pendencias.some((x) => x.id === p.id && x.situacao === "pendente"))
+      return gravou(agora.dados, "A pendência de " + p.nome + " já foi decidida por outra pessoa.");
     // A quantidade apontada é na unidade do estoque: o pedido abre em "Comprar em" = unidade do estoque (o gerente pode trocar).
     const unidade = site().CicluzComprasDados?.produto(p.produtoId!)?.unidade ?? "";
     const quantidade = String(p.quantidade ?? "").replace(".", ",");
     compras.pedidoUrgente([{ produtoId: p.produtoId!, quantidade, ...(unidade ? { compraEm: unidade } : {}) }], {
-      observacao: "Avaliação do setor " + p.setor + (p.detalhe ? ": " + p.detalhe : ""),
+      // Só o setor: o detalhe é texto interno do avaliador e a observação vai ao fornecedor.
+      observacao: "Avaliação do setor " + p.setor,
       aoEnviar: (rodadaId: string) =>
         void confirmarPendencia(p.id, { prazo: null, solicitacaoRef: rodadaId }).then((g) =>
           g.dados
@@ -155,7 +161,7 @@ export function Pendencias({
                       rotulo={"Fazer o pedido urgente de " + p.nome}
                       icone="mais"
                       destaque
-                      onClick={() => pedir(p)}
+                      onClick={() => void pedir(p)}
                     />
                   ) : (
                     <BotaoIcone

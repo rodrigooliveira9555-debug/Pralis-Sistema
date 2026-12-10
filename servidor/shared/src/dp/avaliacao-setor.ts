@@ -29,7 +29,12 @@ const itemBem = z.object({
 const itemInsumo = z.object({
   tipo: z.literal("insumo"),
   produtoId: id,
-  quantidade: z.number().positive().max(QUANTIDADE_MAX),
+  // numeric(12,3) no banco: até 3 casas, no mínimo 0,001 (menos que isso o banco arredondaria para zero).
+  quantidade: z
+    .number()
+    .min(0.001)
+    .max(QUANTIDADE_MAX)
+    .refine((q) => Math.abs(q * 1000 - Math.round(q * 1000)) < 1e-6, "A quantidade aceita até 3 casas decimais."),
   detalhe: texto(TEXTO_MAX)
 });
 
