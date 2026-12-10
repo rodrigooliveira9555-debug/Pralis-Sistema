@@ -68,9 +68,22 @@ export function atividadesDaRotina(primarias: readonly string[]): Atividade[] {
 }
 
 /** O vínculo do modelo com a ficha: um por cargo e setor. O prefixo do cargo acha todos os setores dele. */
-export const prefixoDoCargo = (cargoId: string) => "dp-rotina-setor:" + marca(cargoId) + ":";
+const PREFIXO_CARGO = "dp-rotina-setor:";
+export const prefixoDoCargo = (cargoId: string) => PREFIXO_CARGO + marca(cargoId) + ":";
+/** A rotina é a do cargo da ficha (e não a de uma vaga nem uma rotina feita à mão na Agenda)? */
+export const ehRotinaDoCargo = (vinculoRef: string | null | undefined) => !!vinculoRef?.startsWith(PREFIXO_CARGO);
 export const vinculoDaRotina = (cargoId: string, localId: string) => prefixoDoCargo(cargoId) + marca(localId);
 export const tituloDaRotina = (cargo: string, setor: string) => ("Rotina de " + cargo.trim() + " · " + setor.trim()).slice(0, TITULO_MAX);
+
+// Rotina da vaga (ficha da vaga, 0071; P-81 D4, Marco 10/12/2026): as atividades primárias da ficha da vaga viram a rotina de todo
+// dia de quem está no posto, que sai da rotina do cargo naquele setor (rotina-area.service.ts, membrosDoModelo). Um modelo por vaga.
+export const prefixoDaVaga = (postoId: string) => "dp-rotina-vaga:" + marca(postoId) + ":";
+export const vinculoDaRotinaDaVaga = (postoId: string, localId: string) => prefixoDaVaga(postoId) + marca(localId);
+export const tituloDaRotinaDaVaga = (cargo: string, vaga: string) => ("Rotina de " + cargo.trim() + " · " + vaga.trim()).slice(0, TITULO_MAX);
+export const NOTAS_VAGA =
+  "Atividades primárias da ficha da vaga (DES - Ficha de Cargos). Para mudar, altere a ficha da vaga e use “Atualizar na Agenda”: " +
+  "o que for mudado aqui na Agenda volta ao que a ficha diz.";
+export type RotinaDaVagaResposta = { podeEditar: boolean; rotina: RotinaNoSetor | null };
 
 /**
  * Os setores que ganham rotina: a ficha costuma marcar a área e os setores dentro dela (a ficha Caixa de referência marca a loja, o

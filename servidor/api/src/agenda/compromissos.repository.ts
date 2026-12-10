@@ -12,6 +12,7 @@ import {
   agendaGrupos,
   agendaParticipantes,
   agendaRelacoes,
+  colaboradorPostos,
   colaboradoresAcesso,
   locais,
   perfisUsuarios
@@ -140,10 +141,15 @@ export async function locaisDaEmpresa(ex: Executor, empresaId: string) {
 
 /** Contas ativas ligadas a colaboradores ativos da MESMA empresa, com as áreas do colaborador. */
 export async function contasComAreas(ex: Executor, empresaId: string) {
+  // postoId: o posto aberto da pessoa (rotina por vaga, 0071); null se está sem posto.
   return ex
-    .select({ usuarioId: perfisUsuarios.usuarioId, areaIds: colaboradoresAcesso.areaIds, cargoId: colaboradoresAcesso.cargoId })
+    .select({ usuarioId: perfisUsuarios.usuarioId, areaIds: colaboradoresAcesso.areaIds, cargoId: colaboradoresAcesso.cargoId, postoId: colaboradorPostos.postoId })
     .from(perfisUsuarios)
     .innerJoin(colaboradoresAcesso, and(eq(colaboradoresAcesso.id, perfisUsuarios.colaboradorId), eq(colaboradoresAcesso.empresaId, perfisUsuarios.empresaId)))
+    .leftJoin(
+      colaboradorPostos,
+      and(eq(colaboradorPostos.empresaId, perfisUsuarios.empresaId), eq(colaboradorPostos.colaboradorId, perfisUsuarios.colaboradorId), isNull(colaboradorPostos.fim))
+    )
     .where(and(eq(perfisUsuarios.empresaId, empresaId), eq(perfisUsuarios.ativo, true), eq(colaboradoresAcesso.ativo, true)));
 }
 

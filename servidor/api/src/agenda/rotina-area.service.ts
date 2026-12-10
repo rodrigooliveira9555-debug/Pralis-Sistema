@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { AgendaRegras as R } from "@cicluz/shared";
+import { AgendaRegras as R, RotinaSetor as RS } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import * as repo from "./compromissos.repository.ts";
 import type { LinhaCompromisso, LinhaParticipante, NovoCompromisso } from "./compromissos.repository.ts";
@@ -22,7 +22,7 @@ export const idDaCopia = (modeloId: string, usuarioId: string) => "rot-" + creat
 const refDaCopia = (modeloId: string, usuarioId: string) => `rotina:${modeloId}:${usuarioId}`;
 const usuarioDaCopia = (c: Pick<LinhaCompromisso, "vinculoRef">) => (c.vinculoRef ?? "").split(":").slice(2).join(":");
 
-type Conta = { usuarioId: string; areaIds: string[]; cargoId?: string | null };
+type Conta = { usuarioId: string; areaIds: string[]; cargoId?: string | null; postoId?: string | null };
 type Local = { id: string; paiId: string | null };
 
 /**
@@ -38,6 +38,25 @@ export function membrosDaArea(areaId: string, locais: Local[], contas: Conta[], 
   }
   const cargos = new Set(cargoIds);
   return new Set(contas.filter((c) => (c.areaIds ?? []).some((a) => sub.has(a)) && (!cargos.size || (c.cargoId != null && cargos.has(c.cargoId)))).map((c) => c.usuarioId));
+}
+
+/**
+ * Quem recebe o modelo (rotina por vaga, 0071; P-81 D3/D4, Marco 10/12/2026): o modelo da vaga (rotinaPostoId) vai só para quem
+ * está no posto; a rotina do cargo da ficha (DP 14.5) deixa de fora quem está numa vaga com rotina própria (a da vaga substitui a do
+ * cargo). As outras rotinas por área seguem membrosDaArea. null: a área não existe no cadastro — a rotina congela.
+ */
+export function membrosDoModelo(
+  m: Pick<LinhaCompromisso, "areaId" | "rotinaCargoIds" | "rotinaPostoId" | "vinculoRef">,
+  locais: Local[],
+  contas: Conta[],
+  postosComRotina: ReadonlySet<string>
+): Set<string> | null {
+  const daArea = membrosDaArea(m.areaId!, locais, contas, m.rotinaCargoIds ?? []);
+  if (!daArea) return null;
+  if (m.rotinaPostoId) return new Set(contas.filter((c) => c.postoId === m.rotinaPostoId).map((c) => c.usuarioId));
+  if (!RS.ehRotinaDoCargo(m.vinculoRef)) return daArea;
+  const naVaga = new Set(contas.filter((c) => c.postoId && postosComRotina.has(c.postoId)).map((c) => c.usuarioId));
+  return new Set([...daArea].filter((u) => !naVaga.has(u)));
 }
 
 /** A primeira ocorrência a partir de hoje (quem entra depois não começa com dias atrasados). */
@@ -105,8 +124,9 @@ async function planejar(ex: typeof banco | TransacaoBanco, empresaId: string): P
   const modeloPorId = new Map(modelos.map((m) => [m.id, m]));
   // Cópia de modelo que não é mais rotina (excluído ou desmarcado): a aberta sai; a concluída fica (histórico).
   for (const c of copias) if (!c.excluidoEm && !c.concluida && !modeloPorId.has(c.rotinaModeloId!)) passos.push({ tipo: "esconder", copia: c });
+  const postosComRotina = new Set(modelos.flatMap((m) => (m.rotinaPostoId ? [m.rotinaPostoId] : [])));
   for (const m of modelos) {
-    const alvo = membrosDaArea(m.areaId!, locaisE, contas, m.rotinaCargoIds ?? []);
+    const alvo = membrosDoModelo(m, locaisE, contas, postosComRotina);
     if (!alvo) continue; // área fora do cadastro: congela
     const minhas = copias.filter((c) => c.rotinaModeloId === m.id);
     const porUsuario = new Map(minhas.map((c) => [usuarioDaCopia(c), c]));
