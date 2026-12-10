@@ -166,26 +166,26 @@ export function criarControle(pecas: PecasDoSite, vista: Vista, botaoBusca: HTML
   }
   /**
    * "Ver ficha" do colaborador e do Quadro de Lotação: abre a ficha já na vaga. O posto vem do servidor; a ficha é a do cargo dele no
-   * quadro por área (de preferência na área do posto). Cargo fora do quadro: o quadro avisa.
+   * quadro por área (de preferência na área do posto). Não abrindo, devolve o motivo (quem chamou mostra onde está). `ainda` diz se a
+   * pessoa continua na tela do botão: se saiu enquanto buscava, não é levada para a ficha.
    */
-  async function abrirVaga(postoId: string) {
+  async function abrirVaga(postoId: string, ainda: () => boolean = () => true): Promise<string | null> {
     const l = await lerPostos();
-    const posto = l.dados?.postos.find((p) => p.id === postoId);
-    const cargo = posto && catalogo().find((e) => e.id === posto.cargoId);
-    const area = posto && l.dados ? "location:" + V.areaDoLugar(l.dados.lugares, posto.localId) : "";
+    if (!l.dados) return l.erro;
+    const posto = l.dados.postos.find((p) => p.id === postoId);
+    if (!posto) return "Esta vaga não está mais em DES - Área / Setor / Local.";
+    const cargo = catalogo().find((e) => e.id === posto.cargoId);
+    const area = "location:" + V.areaDoLugar(l.dados.lugares, posto.localId);
     const papeis = cargo ? dados.roles.filter((x) => x.sourceId === cargo.sourceId) : [];
     const r = papeis.find((x) => x.areaId === area) || papeis[0];
-    if (r && posto) return mostrarPerfil(r.id, posto.id);
-    mostrarQuadro();
-    mudar({
-      aviso: !l.dados
-        ? l.erro
-        : !posto
-          ? "Esta vaga não está mais em DES - Área / Setor / Local."
-          : "O cargo desta vaga (" +
-            (posto.cargoNome || "fora do cadastro") +
-            ") ainda não está no quadro por área: vincule o cargo a uma área para ver a ficha.",
-    });
+    if (!r)
+      return (
+        "O cargo desta vaga (" +
+        (posto.cargoNome || "fora do cadastro") +
+        ") ainda não está no quadro por área da Ficha de Cargos: vincule o cargo a uma área para ver a ficha."
+      );
+    if (ainda()) mostrarPerfil(r.id, posto.id);
+    return null;
   }
   const fichaDaVaga = (postoId: string) => dados.vacancyCards?.[postoId];
   /** Grava a ficha da vaga (a mudança recebe as fichas das vagas, criadas se faltar). */

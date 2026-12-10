@@ -87,6 +87,15 @@ describe("ficha da vaga: situação e ficha efetiva", () => {
     expect(nova).toMatchObject({ cargoId: "ref:9", sourceId: "ref:9", itens: { kpis: ["Y"] }, active: true });
     expect(nova.history?.[0]?.before.itens).toEqual({ primary: ["X"] });
   });
+  it("editar no mesmo cargo guarda a origem da réplica e os itens que a janela não edita", () => {
+    const antes = {
+      ...V.fichaDaVagaNova(undefined, posto("pt-1"), "ref:3", { primary: ["X"], uniformes: ["Avental"] }, AGORA),
+      copiedFrom: "pt-0",
+    };
+    const nova = V.fichaDaVagaNova(antes, posto("pt-1"), "ref:3", { kpis: ["Y"] }, AGORA);
+    expect(nova.itens).toEqual({ uniformes: ["Avental"], kpis: ["Y"] });
+    expect(nova.copiedFrom).toBe("pt-0");
+  });
 });
 
 describe("ficha da vaga: linhas com a origem", () => {
@@ -109,6 +118,8 @@ describe("ficha da vaga: linhas com a origem", () => {
     expect(l.find(([n]) => n === "Departamento / classificação")?.[2]).toBe("Cargo");
     // Onde o cargo trabalha e os horários compatíveis são do cargo inteiro: na vaga valem os do posto.
     expect(l.some(([n]) => n === "Área(s)" || n === "Horários / Escalas compatíveis")).toBe(false);
+    // A contratação da vaga é a do posto: a do cargo não aparece junto (seriam duas respostas).
+    expect(l.some(([n]) => n === "Tipo de contratação")).toBe(false);
   });
 });
 

@@ -143,7 +143,7 @@ function LinhaDoPosto({ l }: { l: LinhaLotacao }) {
           <VerFicha
             classe="btn ghost"
             rotulo={"Ver ficha da vaga: " + nome + " · " + horario}
-            abrir={() => ficha.abrirVaga(p.id)}
+            abrir={(ainda) => ficha.abrirVaga(p.id, ainda)}
           />
         ) : null}
       </span>

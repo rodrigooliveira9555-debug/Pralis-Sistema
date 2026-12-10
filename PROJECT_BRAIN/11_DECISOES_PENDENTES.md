@@ -1127,5 +1127,7 @@ plano, "Sim, os recomendados". Valem:
 - **D6:** SQL da entrega B aprovado (três tabelas novas: `posto_exames`, `uniforme_postos`, `uniforme_posto_pecas`), com o número livre
   na hora do merge.
 - **D7:** as sugestões das etapas (14b) entram nas primárias da vaga.
+- **Aberto (Marco):** ficha da vaga num cargo **sem ficha** ou com a ficha **desativada**. Hoje a tela deixa criar e avisa (os itens
+  não próprios ficam vazios / vêm da ficha desativada). Alternativa: exigir a ficha do cargo ativa antes da ficha da vaga.
 - **Fora (para o Rodrigo):** patrimônio e produtos da vaga (ESP blocos 6 e 7), hierarquia e capacidades por vaga, a fonte dupla "onde o
   cargo trabalha" (`unitIds` da ficha × postos) e as telas que leem só o cargo (Escalas, Contratos, Horas extras, Avaliações, Caixa).

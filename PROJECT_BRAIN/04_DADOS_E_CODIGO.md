@@ -1126,9 +1126,9 @@ Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/1
   copiedFrom, updatedAt, history }`. Só os itens próprios; o servidor guarda o documento inteiro e projeta só áreas/exigências/vínculos
   (`lerPerfis`), então a chave nova não muda tabela.
 - **Regra (D3):** o item próprio da vaga **substitui** o do cargo; o resto vem do cargo. Pode ser próprio (D2): atividades (4 listas),
-  qualidade (5), respeito, KPIs, condições, autonomia e valores. Sempre do cargo: CBO, código, departamento, contratação, documentos,
-  salário, premiações, critérios, benefícios, carreira, líderes e exigências. Do posto (só leitura): lugar, horário, contratação e
-  pagamento, vagas previstas.
+  qualidade (5), respeito, KPIs, condições, autonomia e valores. Sempre do cargo: CBO, código, departamento, documentos, salário,
+  premiações, critérios, benefícios, carreira, líderes e exigências. Do posto (só leitura): lugar, horário, contratação e pagamento,
+  vagas previstas (na vaga, as linhas do cargo sobre onde trabalha, horários compatíveis e tipo de contratação não aparecem).
 - **Na tela:** cada linha da ficha da vaga leva a origem (**Da vaga**, **Do cargo** ou **Do posto**). Janela "Ficha da vaga": cada item com
   "Próprio desta vaga" / "Herdado do cargo" (herdado mostra o do cargo, sem editar). **Replicar para outras vagas** (do mesmo cargo;
   a anterior vai para o histórico, `copiedFrom`). **Voltar a usar só a do cargo** desativa (fica guardada; Reativar).
@@ -1136,7 +1136,9 @@ Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/1
 - **Sugestões das etapas (14b, D7) na vaga:** vêm do lugar do posto; incluir põe nas primárias da vaga (se herdava, as do cargo viram
   próprias, mais a nova). A ficha do cargo não muda.
 - **"Ver ficha":** na ficha do colaborador (Dados Pessoais: "Ficha desta vaga: própria / a do cargo") e em cada posto do DES -
-  Quadro de Lotação. Abre a Ficha de Cargos já na vaga (`CicluzJobCards.abrirVaga`). `CicluzJobCards.daVaga(postoId, cargoId)` devolve a
+  Quadro de Lotação. Abre a Ficha de Cargos já na vaga (`CicluzJobCards.abrirVaga`); não abrindo (vaga removida, cargo fora do quadro
+  por área, sem acesso), o motivo aparece junto do botão e a pessoa fica onde estava. Cargo sem ficha ou com a ficha desativada: a
+  ficha da vaga avisa. `CicluzJobCards.daVaga(postoId, cargoId)` devolve a
   ficha que vale. Escalas, Contratos, Horas extras, Avaliações e Caixa continuam lendo a ficha do cargo (não conhecem o posto).
 - **Ainda não (entrega B, com migration):** uniformes e exames próprios da vaga (a ficha da vaga diz que ainda são os do cargo) e a
   rotina na Agenda por vaga (D4; a Agenda escolhe quem recebe pelo cadastro de Acesso, sem posto: a vaga entra no modelo pela coluna

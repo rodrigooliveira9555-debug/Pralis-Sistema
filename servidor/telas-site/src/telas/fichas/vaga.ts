@@ -87,8 +87,17 @@ export const itensQueValem = (s: SituacaoDaVaga) => (s.tipo === "propria" ? s.fi
 export const fichaEfetiva = (doCargo: Ficha, s: SituacaoDaVaga): Ficha => ({ ...doCargo, ...itensQueValem(s) });
 
 const PELO_NOME = new Map<string, string>([...CAMPOS_DE_TEXTO, ...CAMPOS_DE_LISTA].map(([k, n]) => [n, k]));
-/** Linhas da ficha do cargo que não falam de uma vaga só (onde o cargo trabalha e os horários compatíveis): na vaga, valem as do posto. */
-const SO_DO_CARGO = new Set(["Área(s)", "Setor(es)", "Subsetores", "Horários / Escalas compatíveis"]);
+/**
+ * Linhas da ficha do cargo que não falam de uma vaga só (onde o cargo trabalha, os horários compatíveis e o tipo de contratação): na vaga,
+ * valem as do posto (lugar, horário, contratação e pagamento), para não mostrar duas respostas para a mesma pergunta.
+ */
+const SO_DO_CARGO = new Set([
+  "Área(s)",
+  "Setor(es)",
+  "Subsetores",
+  "Horários / Escalas compatíveis",
+  "Tipo de contratação",
+]);
 
 /** As linhas da ficha da vaga, cada uma com a origem: as do posto, e as da ficha efetiva (Vaga quando o item é próprio). */
 export function linhasDaVaga(
@@ -135,7 +144,10 @@ function comHistorico(antes: FichaDaVaga | undefined, nova: Omit<FichaDaVaga, "h
   return { ...nova, history: [...(antes?.history || []), ...(anterior ? [{ at: agora, before: anterior }] : [])] };
 }
 
-/** Grava os itens próprios da vaga. A ficha feita para outro cargo vai para o histórico e a nova começa do zero. */
+/**
+ * Grava os itens próprios da vaga. No mesmo cargo, guarda a origem da réplica e os itens que esta janela não edita (os de outra tela);
+ * a ficha feita para outro cargo vai para o histórico e a nova começa do zero.
+ */
 export function fichaDaVagaNova(
   antes: FichaDaVaga | undefined,
   posto: Pick<PostoDp, "cargoId">,
@@ -143,7 +155,20 @@ export function fichaDaVagaNova(
   itens: Record<string, string | string[]>,
   agora: string,
 ): FichaDaVaga {
-  return comHistorico(antes, { active: true, cargoId: posto.cargoId, sourceId, itens, updatedAt: agora }, agora);
+  const mesmo = antes && antes.cargoId === posto.cargoId ? antes : undefined;
+  const deFora = Object.fromEntries(Object.entries(mesmo?.itens || {}).filter(([k]) => !ehDaVaga(k)));
+  return comHistorico(
+    antes,
+    {
+      active: true,
+      cargoId: posto.cargoId,
+      sourceId,
+      itens: { ...deFora, ...itens },
+      ...(mesmo?.copiedFrom ? { copiedFrom: mesmo.copiedFrom } : {}),
+      updatedAt: agora,
+    },
+    agora,
+  );
 }
 
 /** "Voltar a usar só a do cargo" desativa (a ficha fica guardada); reativar volta a valer. */

@@ -166,7 +166,7 @@ function FichaDoPosto({ p }: { p: Pessoa }) {
   return (
     <div className="profiles-controls">
       <span className="profiles-note">{propria ? "Ficha desta vaga: própria." : "Ficha desta vaga: a do cargo."}</span>
-      <VerFicha classe="btn secondary" abrir={() => J.abrirVaga(postoId)} />
+      <VerFicha classe="btn secondary" abrir={(ainda) => J.abrirVaga(postoId, ainda)} />
     </div>
   );
 }

@@ -15,7 +15,7 @@ import * as V from "./vaga.ts";
 export type Vagas =
   | { tipo: "carregando" }
   | { tipo: "falha"; texto: string; semAcesso: boolean }
-  | { tipo: "pronto"; postos: PostoDp[]; lugares: LugarDp[] };
+  | { tipo: "pronto"; postos: PostoDp[]; lugares: LugarDp[]; aviso: string };
 
 /** As vagas do cargo, lidas do servidor a cada vez que a ficha abre (a Área / Setor / Local pode ter mudado). */
 export function useVagasDoCargo(ctl: Controle, r: Vinculo): [Vagas, () => void] {
@@ -30,7 +30,9 @@ export function useVagasDoCargo(ctl: Controle, r: Vinculo): [Vagas, () => void] 
       if (!vivo) return;
       if (!l.dados) return setVagas({ tipo: "falha", texto: l.erro, semAcesso: !!l.semAcesso });
       const postos = V.postosDoCargo(l.dados.postos, cargoId ? { id: cargoId } : undefined);
-      setVagas({ tipo: "pronto", postos, lugares: l.dados.lugares });
+      const s = l.dados.situacao;
+      const aviso = s?.situacao === "falha" ? "Os lugares no servidor estão na última versão boa: " + s.mensagem : "";
+      setVagas({ tipo: "pronto", postos, lugares: l.dados.lugares, aviso });
     });
     return () => {
       vivo = false;
@@ -72,49 +74,59 @@ export function SeletorDaFicha({
   tentar: () => void;
 }) {
   const id = useId();
-  if (vagas.tipo === "falha")
-    return vagas.semAcesso ? (
-      <p className="profiles-note">{vagas.texto}</p>
-    ) : (
-      <div className="profiles-error" role="alert">
-        {vagas.texto + " "}
-        <button className="btn secondary" type="button" onClick={tentar}>
-          Tentar de novo
-        </button>
-      </div>
-    );
   const lista = vagas.tipo === "pronto" ? vagas.postos : [];
+  const achou = lista.some((p) => p.id === vagaId);
   const marca = (p: PostoDp) => {
     const s = V.situacaoDaVaga(ctl.dados(), p);
     return s.tipo === "propria" ? " (ficha própria)" : s.tipo === "desativada" ? " (ficha própria desativada)" : "";
   };
   return (
-    <div className="profiles-controls">
-      <label htmlFor={id}>
-        Ficha de
-        <select
-          id={id}
-          value={vagaId}
-          disabled={vagas.tipo === "carregando"}
-          onChange={(e) => ctl.escolherVaga(e.currentTarget.value)}
-        >
-          <option value="">Cargo inteiro</option>
-          {vagas.tipo === "carregando" && vagaId ? <option value={vagaId}>Buscando as vagas…</option> : null}
-          {vagas.tipo === "pronto"
-            ? lista.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {"Vaga: " + V.rotuloDaVaga(p, vagas.lugares) + marca(p)}
-                </option>
-              ))
-            : null}
-        </select>
-      </label>
-      {vagas.tipo === "pronto" && !lista.length ? (
-        <p className="profiles-note">
-          Este cargo ainda não tem vaga em DES - Área / Setor / Local: a ficha vale para o cargo inteiro.
-        </p>
+    <>
+      {vagas.tipo === "falha" ? (
+        vagas.semAcesso ? (
+          <p className="profiles-note">{vagas.texto}</p>
+        ) : (
+          <div className="profiles-error" role="alert">
+            {vagas.texto + " "}
+            <button className="btn secondary" type="button" onClick={tentar}>
+              Tentar de novo
+            </button>
+          </div>
+        )
       ) : null}
-    </div>
+      {vagas.tipo === "pronto" && vagas.aviso ? <p className="profiles-note">{vagas.aviso}</p> : null}
+      {/* Sem as vagas (falha), o seletor só aparece para voltar ao cargo inteiro. */}
+      {vagas.tipo !== "falha" || vagaId ? (
+        <div className="profiles-controls">
+          <label htmlFor={id}>
+            Ficha de
+            <select
+              id={id}
+              value={vagaId}
+              disabled={vagas.tipo === "carregando"}
+              onChange={(e) => ctl.escolherVaga(e.currentTarget.value)}
+            >
+              <option value="">Cargo inteiro</option>
+              {vagaId && !achou ? (
+                <option value={vagaId}>
+                  {vagas.tipo === "carregando" ? "Buscando as vagas…" : "Vaga não encontrada neste cargo"}
+                </option>
+              ) : null}
+              {lista.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {"Vaga: " + V.rotuloDaVaga(p, vagas.tipo === "pronto" ? vagas.lugares : []) + marca(p)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {vagas.tipo === "pronto" && !lista.length && !vagas.aviso ? (
+            <p className="profiles-note">
+              Este cargo ainda não tem vaga em DES - Área / Setor / Local: a ficha vale para o cargo inteiro.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -131,7 +143,8 @@ export function BlocoDaVaga({
   vagas: Extract<Vagas, { tipo: "pronto" }>;
 }) {
   const s = V.situacaoDaVaga(ctl.dados(), posto);
-  const doCargo = ctl.ficha(r.sourceId) || {};
+  const c = ctl.ficha(r.sourceId);
+  const doCargo = c || {};
   const temPrimariaPropria = s.tipo === "propria" && "primary" in s.ficha.itens;
   const outras = vagas.postos.filter((p) => p.id !== posto.id);
   const vaga = { posto, lugares: vagas.lugares };
@@ -159,6 +172,17 @@ export function BlocoDaVaga({
               ? "A ficha própria desta vaga foi feita quando o posto era de outro cargo e não vale mais (continua guardada). Vale a ficha do cargo."
               : "Esta vaga usa a ficha do cargo. Crie a ficha da vaga só para o que for diferente aqui."}
       </p>
+      {!c ? (
+        <p className="profiles-note">
+          O cargo ainda não tem ficha: os itens que esta vaga não tiver como próprios ficam vazios. Para preencher,
+          escolha Cargo inteiro em “Ficha de”.
+        </p>
+      ) : c.active === false ? (
+        <p className="profiles-note">
+          A ficha do cargo está desativada: os itens marcados “Do cargo” vêm dela mesmo assim. Para reativar, escolha
+          Cargo inteiro em “Ficha de”.
+        </p>
+      ) : null}
       <div className="profiles-controls">
         {s.tipo !== "desativada" ? (
           <button className="btn" type="button" onClick={() => JV.fichaDaVaga(ctl, r, posto, vagas.lugares)}>
@@ -210,7 +234,7 @@ export function BlocoDaVaga({
           atualizar ou tirar, escolha Cargo inteiro em “Ficha de”.
         </p>
       ) : null}
-      <RiscosPgr ctl={ctl} r={r} />
+      <RiscosPgr ctl={ctl} r={r} soLeitura />
     </>
   );
 }

@@ -196,8 +196,8 @@ try {
   // Cargo da vaga fora do quadro por área: o quadro avisa.
   await s.evaluate(() => window.showQuadroLotacao());
   await lot.getByRole('button', { name: 'Ver ficha da vaga: Auxiliar de Limpeza · Manhã 6x1' }).click();
-  await tela.getByText(/ainda não está no quadro por área/).waitFor();
-  ok(true, 'vaga de cargo fora do quadro: avisa');
+  await lot.getByRole('alert').filter({ hasText: /ainda não está no quadro por área/ }).waitFor();
+  ok(await lot.getByRole('button', { name: 'Ver ficha da vaga: Auxiliar de Limpeza · Manhã 6x1' }).isVisible(), 'vaga de cargo fora do quadro: avisa na própria lotação, sem tirar a pessoa da tela');
 
   // "Ver ficha" no colaborador (a pessoa está na vaga da tarde, que tem ficha própria).
   await s.evaluate(() => window.showCollaborators({ personId: 'c1' }));
