@@ -7,7 +7,11 @@
 // Bloco 08c: o catálogo (DES - Tipos de Ocorrência) vem do servidor fingido (tests/ocorrencias-catalogo-fingido.mjs): a carga inicial
 // vai ao servidor com grupo; o lançamento mostra a sugestão da escada (mesma categoria e nível) e os avisos (abono, INSS, exame de
 // retorno, imediatidade), que só avisam.
-// Uso: node tests/ocorrencias-telas.mjs
+// WhatsApp da empresa (Evolution, TESTE desde 10/12/2026; servidor/tests/integracao/whatsapp-evolution.test.ts): com o canal ligado,
+// "Confirmar pelo WhatsApp" e "Lembrar pelo WhatsApp" saem pelo servidor (POST /api/dp/ocorrencias/:id/whatsapp) só com a ocorrência
+// gravada; fora da lista de teste o mesmo botão vira o wa.me; "Usar mensagem recebida" trava a hora do aviso na da chegada.
+// Uso: node tests/ocorrencias-telas.mjs [pasta-dos-prints]
+import { mkdirSync } from 'node:fs';
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 import { catalogoFingido } from './ocorrencias-catalogo-fingido.mjs';
@@ -45,8 +49,13 @@ let saude = true;
 const semMedico = (o) => (saude ? o : (({ dadosMedicos, ...resto }) => resto)(o));
 const estado = () => ({ podeEditar: true, podeVerSaude: saude, ocorrencias: srv.map(semMedico) });
 const agora = () => new Date().toISOString();
+// WhatsApp da empresa (fingido): mensagens recebidas da Ana e a resposta do envio ('evolution' ou 'fora' da lista de teste).
+const RECEBIDAS = [{ id: 'm1', chegouEm: HOJE + 'T06:50', texto: 'Bom dia, hoje não consigo ir' }];
+let zapModo = 'evolution';
 function gravada(id, c, historico) {
-  return { id, colaboradorId: c.colaboradorId, tipo: c.tipo, data: c.data, dias: c.dias, matrizLinhaId: c.matrizLinhaId, matrizCategoriaId: c.matrizCategoriaId, matrizSubcategoriaId: c.matrizSubcategoriaId, categoriaNome: c.categoriaNome, subcategoriaNome: c.subcategoriaNome, documentoNome: c.documentoNome, situacao: c.situacao, comunicado: c.comunicado, motivo: c.motivo, observacao: c.observacao, avisoEm: c.avisoEm ?? null, avisoCanal: c.avisoCanal ?? null, entradaPrevista: c.entradaPrevista ?? null, excecaoGrave: !!c.excecaoGrave, excecaoJustificativa: c.excecaoJustificativa ?? null, atestadoCienciaEm: c.atestadoCienciaEm ?? null, atestadoCienciaCanal: c.atestadoCienciaCanal ?? null, atestadoPrazoEm: c.atestadoCienciaEm ? somaH(c.atestadoCienciaEm, 36) : null, atestadoEntregueEm: c.atestadoEntregueEm ?? null, temDadosMedicos: !!c.dadosMedicos, dadosMedicos: c.dadosMedicos ?? null, historico, versao: 1, criadoEm: agora(), atualizadoEm: agora() };
+  // Com a mensagem recebida, o servidor fixa a hora da chegada e o canal WhatsApp.
+  const msg = c.avisoMensagemId ? RECEBIDAS.find((m) => m.id === c.avisoMensagemId) : null;
+  return { id, colaboradorId: c.colaboradorId, tipo: c.tipo, data: c.data, dias: c.dias, matrizLinhaId: c.matrizLinhaId, matrizCategoriaId: c.matrizCategoriaId, matrizSubcategoriaId: c.matrizSubcategoriaId, categoriaNome: c.categoriaNome, subcategoriaNome: c.subcategoriaNome, documentoNome: c.documentoNome, situacao: c.situacao, comunicado: c.comunicado, motivo: c.motivo, observacao: c.observacao, avisoEm: msg ? msg.chegouEm : (c.avisoEm ?? null), avisoCanal: msg ? 'whatsapp' : (c.avisoCanal ?? null), avisoMensagemId: msg ? msg.id : null, entradaPrevista: c.entradaPrevista ?? null, excecaoGrave: !!c.excecaoGrave, excecaoJustificativa: c.excecaoJustificativa ?? null, atestadoCienciaEm: c.atestadoCienciaEm ?? null, atestadoCienciaCanal: c.atestadoCienciaCanal ?? null, atestadoPrazoEm: c.atestadoCienciaEm ? somaH(c.atestadoCienciaEm, 36) : null, atestadoEntregueEm: c.atestadoEntregueEm ?? null, temDadosMedicos: !!c.dadosMedicos, dadosMedicos: c.dadosMedicos ?? null, historico, versao: 1, criadoEm: agora(), atualizadoEm: agora() };
 }
 function atender(metodo, url, corpo) {
   if (url.pathname.startsWith('/api/dp/ocorrencias-catalogo')) return cat.atender(metodo, url.pathname, corpo);
@@ -68,6 +77,10 @@ function atender(metodo, url, corpo) {
     Object.assign(atual, gravada(atual.id, corpo, atual.historico), { versao: atual.versao + 1 });
     if (!('dadosMedicos' in corpo)) Object.assign(atual, { dadosMedicos: mantido, temDadosMedicos: !!mantido });
     return [200, { ok: true, data: { ...estado(), id: atual.id } }];
+  }
+  if (metodo === 'POST' && p[1] === 'whatsapp') {
+    const data = zapModo === 'fora' ? { canal: 'link', motivo: 'fora_da_lista', link: 'https://wa.me/5532999990001?text=x' } : { canal: 'evolution', enviadoEm: agora() };
+    return [200, { ok: true, data }];
   }
   if (p[1] === 'cancelar') {
     const atual = srv.find((x) => x.id === p[0]);
@@ -282,6 +295,76 @@ try {
   await s.getByText(/Ocorrência atualizada: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
   ok(ultimo('/api/dp/ocorrencias/')?.corpo?.atestadoEntregueEm === menosDias(HOJE, 2) + 'T10:00', 'a entrega vai ao servidor');
   ok(await tela.locator('tbody tr', { hasText: 'atestado entregue' }).count() >= 1 && await tela.getByText(/atestado com prazo vencido/).count() === 0, 'a linha mostra "atestado entregue" e o topo não conta mais o vencido');
+
+  // 2e. WhatsApp da empresa ligado (Evolution, TESTE). Até aqui a situação não respondia (canal desligado: wa.me, como antes).
+  const PASTA = process.argv[2];
+  if (PASTA) mkdirSync(PASTA, { recursive: true });
+  const json = (data) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data }) });
+  const pedidasRecebidas = [];
+  await s.route('**/api/whatsapp/situacao', (r) => r.fulfill(json({ ativo: true })));
+  await s.route('**/api/whatsapp/recebidas**', (r) => { pedidasRecebidas.push(new URL(r.request().url()).search); return r.fulfill(json({ ativo: true, mensagens: RECEBIDAS })); });
+  j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'SIM' });
+  await j.getByRole('button', { name: 'Usar mensagem recebida' }).waitFor({ timeout: 3000 });
+  await j.getByLabel(/^Data do aviso/).fill(diaBR(HOJE));
+  await j.getByLabel('Hora do aviso', { exact: true }).fill('07:00');
+  ok(!(await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).isVisible()) && await j.getByText('Salve a ocorrência para confirmar pelo WhatsApp da empresa.').isVisible(), 'canal ligado: sem ocorrência gravada, a confirmação espera o salvar (nada de wa.me)');
+  await j.getByRole('button', { name: 'Usar mensagem recebida' }).click();
+  const recebida = j.locator('.occurrences-recebidas .compras-linha', { hasText: 'Bom dia, hoje não consigo ir' });
+  await recebida.waitFor({ timeout: 3000 });
+  ok(pedidasRecebidas.at(-1) === '?colaboradorId=c1&dia=' + HOJE, 'as recebidas são pedidas pela pessoa e pelo dia da falta ' + pedidasRecebidas.at(-1));
+  await recebida.getByRole('button', { name: 'Usar esta' }).click();
+  const horaAviso = j.getByLabel('Hora do aviso', { exact: true });
+  ok((await horaAviso.inputValue()) === '06:50' && await horaAviso.isDisabled() && (await j.getByLabel('Por onde avisou', { exact: true }).inputValue()) === 'whatsapp' && await j.getByLabel('Por onde avisou', { exact: true }).isDisabled(), 'a mensagem escolhida trava a hora (a da chegada) e o canal WhatsApp');
+  ok(/a hora é a da chegada/.test(await j.locator('.occurrences-aviso').innerText()), 'a nota diz que a hora é a da chegada');
+  await j.getByLabel('Entrada prevista no dia', { exact: true }).fill('08:00');
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error('falta pela mensagem não salvou: ' + (await j.locator('.profiles-error').allInnerTexts()).join(' | '));
+  });
+  const postMsg = ultimo('/api/dp/ocorrencias')?.corpo;
+  ok(postMsg?.avisoMensagemId === 'm1' && postMsg.avisoEm === HOJE + 'T06:50' && postMsg.avisoCanal === 'whatsapp', 'a mensagem escolhida vai ao servidor como o aviso ' + JSON.stringify(postMsg && { id: postMsg.avisoMensagemId, em: postMsg.avisoEm }));
+  const linhaMsg = tela.locator('tbody tr', { hasText: 'no prazo' }).first();
+  await linhaMsg.getByRole('button', { name: 'Editar ocorrência' }).click();
+  j = janela(s);
+  ok(await j.getByLabel('Hora do aviso', { exact: true }).isDisabled() && await j.getByRole('button', { name: 'Não usar a mensagem' }).isVisible(), 'ao editar, o aviso pela mensagem volta travado, com "Não usar a mensagem"');
+  const idMsg = postMsg && srv.find((x) => x.avisoMensagemId === 'm1')?.id;
+  await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).click();
+  await j.getByText(/Enviado pelo WhatsApp da empresa às \d\d:\d\d\./).waitFor({ timeout: 3000 }).catch(() => {});
+  ok(ultimo('/' + idMsg + '/whatsapp')?.corpo?.finalidade === 'aviso_confirmacao' && await j.getByText(/Enviado pelo WhatsApp da empresa às \d\d:\d\d\./).isVisible(), 'gravada: a confirmação sai pelo servidor e a tela diz a hora');
+  zapModo = 'fora';
+  await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).click();
+  await j.getByText(/fora da lista de teste/).waitFor({ timeout: 3000 }).catch(() => {});
+  const ferramentas = j.locator('.people-banner-tools', { hasText: 'fora da lista de teste' });
+  ok(await ferramentas.getByRole('button', { name: 'Abrir no WhatsApp' }).isVisible() && (await ferramentas.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).count()) === 0, 'fora da lista: o mesmo botão vira "Abrir no WhatsApp" (wa.me), sem botão duplicado');
+  for (const largura of [390, 768, 1024, 1440]) {
+    await s.setViewportSize({ width: largura, height: 800 });
+    await ferramentas.scrollIntoViewIfNeeded();
+    const sobra = await j.evaluate((d) => d.scrollWidth - d.clientWidth);
+    ok(sobra <= 0, `${largura}px: o aviso pelo WhatsApp sem rolagem para o lado (${sobra})`);
+    if (PASTA) await s.screenshot({ path: `${PASTA}/ocorrencias-whatsapp-${largura}.png` });
+  }
+  await s.setViewportSize({ width: 1024, height: 900 });
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
+  // Lembrete do atestado pelos detalhes da ocorrência gravada (prazo vencido).
+  zapModo = 'evolution';
+  j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'NÃO' });
+  await j.getByLabel('Vai entregar atestado?', { exact: true }).selectOption('SIM');
+  await j.getByLabel(/^Data da ocorrência/).fill(diaBR(dCiencia));
+  await j.getByLabel(/^Ciência do prazo em/).fill(diaBR(dCiencia));
+  await j.getByLabel('Hora da ciência', { exact: true }).fill('09:00');
+  await j.getByLabel('Por onde foi avisada', { exact: true }).selectOption('ligacao');
+  await j.getByRole('button', { name: 'Salvar Ocorrência' }).click();
+  await s.getByText(/Ocorrência salva: FALTA INJUSTIFICADA/).first().waitFor({ timeout: 5000 });
+  const idAt = srv.at(-1).id;
+  await tela.locator('tbody tr', { hasText: 'atestado vencido' }).first().getByRole('button', { name: 'Visualizar detalhes' }).click();
+  j = janela(s);
+  await j.getByRole('button', { name: 'Lembrar pelo WhatsApp' }).click();
+  await j.getByText(/Enviado pelo WhatsApp da empresa às/).waitFor({ timeout: 3000 }).catch(() => {});
+  ok(ultimo('/' + idAt + '/whatsapp')?.corpo?.finalidade === 'atestado_lembrete' && await j.getByText(/Enviado pelo WhatsApp da empresa às/).isVisible(), 'o lembrete do atestado sai pelo servidor a partir dos detalhes');
+  if (PASTA) { await s.setViewportSize({ width: 390, height: 800 }); await s.screenshot({ path: `${PASTA}/ocorrencias-lembrete-390.png` }); await s.setViewportSize({ width: 1024, height: 900 }); }
+  await s.keyboard.press('Escape');
+  await s.waitForFunction(() => !document.querySelector('dialog[open]'));
 
   // 3. As regras da tela são as do servidor: suspensão até 30 dias, sem pedido ao servidor
   const antes = pedidos.length;

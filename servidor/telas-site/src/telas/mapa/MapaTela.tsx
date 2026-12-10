@@ -65,7 +65,9 @@ function LinhaDoPosto({ l, abrir, detalhe }: { l: LinhaMapa; abrir: () => void; 
 }
 
 export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () => void }) {
-  const [aberto, setAberto] = useState<LinhaMapa | null>(null);
+  // O posto aberto (pelo id: o convite pelo WhatsApp devolve o mapa novo e a janela continua no mesmo posto) e o mapa depois do convite.
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [atualizado, setAtualizado] = useState<MapaLojaResposta | null>(null);
   if (estado.tipo === "carregando")
     return (
       <p className="profiles-note" role="status">
@@ -85,8 +87,9 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
         )}
       </>
     );
-  const d = estado.dados;
+  const d = atualizado ?? estado.dados;
   const m = montarMapa(d);
+  const linhaAberta = aberto ? m.grupos.flatMap((g) => g.linhas).find((l) => l.posto.id === aberto) : undefined;
   const dia = d.hoje.slice(8, 10) + "/" + d.hoje.slice(5, 7);
   // Presentes, atrasados, faltando e vagos saem da batida: simulados quando não há ponto do relógio no dia.
   const sim = d.fonte === "simulada" ? " (simulado)" : "";
@@ -119,7 +122,7 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
             <LinhaDoPosto
               key={l.posto.id}
               l={l}
-              abrir={() => setAberto(l)}
+              abrir={() => setAberto(l.posto.id)}
               detalhe={l.caminho + " · " + motivoDoVago(l, d.fonte === "simulada")}
             />
           ))}
@@ -150,16 +153,19 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
           contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}
         >
           {g.linhas.map((l) => (
-            <LinhaDoPosto key={l.posto.id} l={l} abrir={() => setAberto(l)} />
+            <LinhaDoPosto key={l.posto.id} l={l} abrir={() => setAberto(l.posto.id)} />
           ))}
         </SecaoLista>
       ))}
-      {aberto ? (
+      {linhaAberta ? (
         <JanelaPosto
-          key={aberto.posto.id}
-          l={aberto}
+          key={linhaAberta.posto.id}
+          l={linhaAberta}
           reservas={d.reservas}
           simulada={d.fonte === "simulada"}
+          canal={d.whatsapp}
+          cobertura={d.coberturas.find((c) => c.postoId === linhaAberta.posto.id)}
+          aoAtualizar={setAtualizado}
           aoFechar={() => setAberto(null)}
         />
       ) : null}

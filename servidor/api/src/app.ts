@@ -50,12 +50,17 @@ import { registrarRotasVendasPdv } from "./vendas-pdv/vendas-pdv.controller.ts";
 import { registrarRotasComandasCreare } from "./comandas-creare/comandas-creare.controller.ts";
 import { registrarRotasExtratoTnp } from "./extrato-tnp/extrato-tnp.controller.ts";
 import { registrarRotasCartoes } from "./cartoes/cartoes.controller.ts";
+import { registrarRotasWhatsapp, ROTA_WEBHOOK_WHATSAPP } from "./whatsapp/whatsapp.controller.ts";
+import { faltaParaLigar } from "./whatsapp/whatsapp.config.ts";
 import { esquecerPermissoes } from "./agenda/contas-por-permissao.ts";
 
 // Rotas que cuidam da própria autenticação. Todo o resto de /api exige sessão ANTES do handler
 // (default-deny, como no Sistema Pralis): rota nova sem cuidado nasce protegida, nunca pública.
 // /api/publico/*: a página do link de cadastro do fornecedor (P-29), sem login; o token do link é a autorização.
-const rotasComAutenticacaoPropria = new Set<string>(["/health", "/api/auth/*", ...ROTAS_PUBLICAS_CONVITES]);
+// O webhook da Evolution (WhatsApp, TESTE) é servidor falando com servidor: sem sessão e sem Origin; a autorização é o segredo do
+// cabeçalho Authorization (whatsapp.webhook.ts). É a única rota de escrita fora da checagem de Origin.
+const rotasComAutenticacaoPropria = new Set<string>(["/health", "/api/auth/*", ...ROTAS_PUBLICAS_CONVITES, ROTA_WEBHOOK_WHATSAPP]);
+const rotasSemOrigem = new Set<string>([ROTA_WEBHOOK_WHATSAPP]);
 
 const pastaSite = fileURLToPath(new URL("../../../dist", import.meta.url));
 const pastaApp = fileURLToPath(new URL("../../web/.output/public", import.meta.url));
@@ -78,6 +83,8 @@ export async function buildApp(): Promise<FastifyInstance> {
     trustProxy: (_endereco: string, salto: number) => salto < env.PROXIES_CONFIAVEIS
   };
   const app = Fastify(opcoes);
+  const faltaWhatsapp = faltaParaLigar();
+  if (faltaWhatsapp.length) app.log.warn(`EVOLUTION_LIGADO=1, mas falta ${faltaWhatsapp.join(", ")}: o WhatsApp fica no link wa.me.`);
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ZodError) {
@@ -131,7 +138,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     if (request.method === "OPTIONS") return;
     // Escrita só a partir do próprio site. O navegador sempre manda Origin em POST/PUT/DELETE; sem
     // ele, só passa se o próprio navegador disser que é a mesma origem (Sec-Fetch-Site).
-    if (!["GET", "HEAD"].includes(request.method) && request.url.startsWith("/api/")) {
+    if (!["GET", "HEAD"].includes(request.method) && request.url.startsWith("/api/") && !rotasSemOrigem.has(request.routeOptions.url ?? "")) {
       const origem = request.headers.origin;
       const mesmaOrigem = request.headers["sec-fetch-site"] === "same-origin";
       if (origem ? !origensWebPermitidas.includes(origem) : !mesmaOrigem) {
@@ -189,6 +196,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registrarRotasComandasCreare(app);
   await registrarRotasExtratoTnp(app);
   await registrarRotasCartoes(app);
+  await registrarRotasWhatsapp(app);
 
   // App das telas novas (Nuxt gerado em web/.output/public), em /app/ no mesmo domínio do site.
   // Em produção o Vercel repassa /app/* e /api/* para cá; rota interna do app sem arquivo cai no
