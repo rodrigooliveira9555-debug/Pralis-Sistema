@@ -94,7 +94,11 @@ export function celulaAjustada(pos: PosicaoDoDia | undefined): { texto: string; 
     case "ajuste_informado":
       return { texto: (pos.hora ?? "—") + " (ajuste)", alerta: false, dica };
     case "aguardando":
-      return { texto: "Aguardando arquivo", alerta: false, dica: "Depois da hora em que o arquivo do relógio foi gerado" };
+      return {
+        texto: "Aguardando arquivo",
+        alerta: false,
+        dica: "Depois da hora em que o arquivo do relógio foi gerado",
+      };
   }
 }
 const sinal = (n: number) => (n > 0 ? "+" + n : String(n));

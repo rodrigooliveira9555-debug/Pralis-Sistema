@@ -91,8 +91,8 @@ export function JanelaRelogio({ ctl, d }: { ctl: ControlePonto; d: ImportacoesRe
       salvar={salvar}
     >
       <p className="profiles-note">
-        Os dados ficam no cabeçalho do AFD (e no comprovante do relógio): o CNPJ ou CPF do empregador e o número do REP. No
-        REP-P, o número do REP é o registro do programa no INPI.
+        Os dados ficam no cabeçalho do AFD (e no comprovante do relógio): o CNPJ ou CPF do empregador e o número do REP.
+        No REP-P, o número do REP é o registro do programa no INPI.
       </p>
       <label>
         Nome *
@@ -141,8 +141,8 @@ export function JanelaDesativar({ ctl, relogio }: { ctl: ControlePonto; relogio:
       salvar={() => ctl.desativarRelogio(relogio.id)}
     >
       <p className="profiles-note">
-        O relógio sai da lista de importação e deixa de contar para os dias que ainda não têm arquivo dele. As batidas que já
-        vieram dele continuam gravadas e não mudam.
+        O relógio sai da lista de importação e deixa de contar para os dias que ainda não têm arquivo dele. As batidas
+        que já vieram dele continuam gravadas e não mudam.
       </p>
     </Janela>
   );
