@@ -1111,3 +1111,15 @@ que já existe, sem migration. O que a entrega decidiu dentro disso (registrado 
 - **Dívida técnica:** o servidor não confere se o `cargoId` existe no cadastro de Cargos (o documento vive no aparelho); um id errado só
   gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
   O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.
+
+## P-80 — WhatsApp da empresa pela Evolution API, só TESTE (decidida em 10/12/2026, Marco; DP 09a, 09b e 11)
+Pedido do Marco: "vamos usar o evolution API pra testar". A D-05 (só `wa.me`) passa a "**Evolution em teste**" (atualizada também no
+repositório pralis-s2-novo). Aprovado pelo Marco ("Sim, os recomendados"):
+1. **O SQL da 0068** (mensagens, chamados e convites de cobertura e `ocorrencias.aviso_mensagem_id`).
+2. **A hora do aviso é a do WhatsApp** (`whatsapp_em`), com volta à hora de chegada no servidor (`criado_em`).
+3. **A reserva que aceitou cobre a vaga no Mapa** ("Cobre a vaga · aceitou às HH:MM"); o primeiro SIM fica com ela.
+4. **O texto das mensagens fica gravado cifrado**; o número, só como hash.
+5. **Só teste:** chip de teste, envio só para a lista `EVOLUTION_NUMEROS_TESTE`, desligado por padrão; desligado, os botões abrem o
+   `wa.me` de sempre (um botão só por ato).
+- **Continua aberto (Rodrigo):** usar em produção, com qual número, e se o convite à reserva vale para intermitente e freelancer
+  (dependem do contador). Foto do atestado pelo canal fica para depois.
