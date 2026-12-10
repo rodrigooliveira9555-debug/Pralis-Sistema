@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { site, type Pessoa } from "../../site/globais.ts";
 import { Botao } from "../../componentes/Basicos.tsx";
 import { useNosDoSite } from "../../componentes/NoDoSite.ts";
+import { VerFicha } from "../../componentes/VerFicha.tsx";
 import { ProximosPassos } from "./Acompanhamento.tsx";
 import type { ControleColaboradores } from "./controle.ts";
 import { Secao, Termos } from "./Pecas.tsx";
@@ -161,14 +162,11 @@ function FichaDoPosto({ p }: { p: Pessoa }) {
   const J = site().CicluzJobCards;
   if (!p.postoId || !p.jobKey || !J) return null;
   const { propria } = J.daVaga(p.postoId, p.jobKey);
+  const postoId = p.postoId;
   return (
     <div className="profiles-controls">
-      <span className="profiles-note">
-        {propria ? "Ficha do posto: própria da vaga." : "Ficha do posto: a do cargo (a vaga não tem ficha própria)."}
-      </span>
-      <Botao secundario onClick={() => J.abrirVaga(p.postoId!)}>
-        Ver ficha
-      </Botao>
+      <span className="profiles-note">{propria ? "Ficha desta vaga: própria." : "Ficha desta vaga: a do cargo."}</span>
+      <VerFicha classe="btn secondary" abrir={() => J.abrirVaga(postoId)} />
     </div>
   );
 }

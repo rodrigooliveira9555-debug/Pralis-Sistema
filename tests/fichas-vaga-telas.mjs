@@ -108,22 +108,23 @@ try {
   await card.getByRole('heading', { name: 'Ficha da vaga' }).waitFor();
   ok(await s.evaluate(() => document.activeElement?.getAttribute('aria-label') === null && document.activeElement?.tagName === 'SELECT'), 'trocar a ficha não tira o foco do seletor');
   ok(/usa a ficha do cargo/.test(await card.innerText()), 'a vaga sem ficha própria diz que usa a do cargo');
-  ok(JSON.stringify(await linha('Lugar da vaga')) === JSON.stringify(['Lugar da vaga Posto', 'Operação de Loja › Caixa']), 'o lugar vem do posto, marcado Posto');
+  ok(JSON.stringify(await linha('Lugar da vaga')) === JSON.stringify(['Lugar da vaga Do posto', 'Operação de Loja › Caixa']), 'o lugar vem do posto, marcado Posto');
   ok((await linha('Horário / escala da vaga'))[1] === 'Manhã 6x1', 'o horário vem do posto');
-  ok((await linha('Atividades primárias'))[0].endsWith('Cargo'), 'as atividades vêm do cargo, marcadas Cargo');
+  ok((await linha('Atividades primárias'))[0].endsWith('Do cargo'), 'as atividades vêm do cargo, marcadas Cargo');
 
   // Criar a ficha da vaga: salvar sem item avisa; o item próprio substitui o do cargo.
   await card.getByRole('button', { name: 'Criar ficha da vaga' }).click();
   await dialogo.waitFor();
-  const campo = dialogo.getByRole('textbox', { name: 'Atividades primárias (uma por linha)' });
-  ok(await campo.isDisabled(), 'herdado do cargo: o campo só mostra, sem editar');
-  ok((await campo.inputValue()) === primariasDoCargo.join('\n'), 'herdado: mostra as primárias do cargo');
+  const herdado = dialogo.getByRole('textbox', { name: 'Atividades primárias: do cargo (só leitura)' });
+  ok(!(await herdado.isEditable()), 'herdado do cargo: o campo só mostra, sem editar (e o nome diz isso)');
+  ok((await herdado.inputValue()) === primariasDoCargo.join('\n'), 'herdado: mostra as primárias do cargo');
   await dialogo.locator('button[type=submit]', { hasText: 'Salvar' }).click();
   await dialogo.getByText('Marque pelo menos um item como próprio desta vaga.').waitFor();
   ok(true, 'salvar sem item próprio avisa e não grava');
   await dialogo.getByRole('switch', { name: 'Atividades primárias: próprio desta vaga' }).click();
-  ok(!(await campo.isDisabled()) && (await campo.inputValue()) === primariasDoCargo.join('\n'), 'ligar "Próprio desta vaga" começa do valor do cargo');
-  await campo.fill('Abrir o caixa da manhã\nConferir o fundo de troco');
+  const proprio = dialogo.getByRole('textbox', { name: 'Atividades primárias: desta vaga (uma por linha)' });
+  ok((await proprio.isEditable()) && (await proprio.inputValue()) === primariasDoCargo.join('\n'), 'ligar "Próprio desta vaga" começa do valor do cargo');
+  await proprio.fill('Abrir o caixa da manhã\nConferir o fundo de troco');
   await dialogo.locator('button[type=submit]', { hasText: 'Salvar' }).click();
   await dialogo.waitFor({ state: 'detached' });
   await card.getByRole('button', { name: 'Editar ficha da vaga' }).waitFor();
@@ -131,8 +132,8 @@ try {
   ok(JSON.stringify(v1.itens) === JSON.stringify({ primary: ['Abrir o caixa da manhã', 'Conferir o fundo de troco'] }) && v1.cargoId === cargoCaixa && v1.sourceId === caixa.sourceId, 'grava só o item próprio, com o cargo e a ficha de origem');
   ok(JSON.stringify((await dados()).cards[caixa.sourceId].primary) === JSON.stringify(primariasDoCargo), 'a ficha do cargo não muda');
   const prim = await linha('Atividades primárias');
-  ok(prim[0].endsWith('Vaga') && prim[1] === 'Abrir o caixa da manhã · Conferir o fundo de troco', 'o item próprio vale no lugar do cargo, marcado Vaga');
-  ok((await linha('Atividades secundárias'))[0].endsWith('Cargo'), 'o resto continua do cargo');
+  ok(prim[0].endsWith('Da vaga') && prim[1] === 'Abrir o caixa da manhã · Conferir o fundo de troco', 'o item próprio vale no lugar do cargo, marcado Vaga');
+  ok((await linha('Atividades secundárias'))[0].endsWith('Do cargo'), 'o resto continua do cargo');
   ok(/Rotina do setor na Agenda: ainda usa as atividades primárias da ficha do cargo/.test(await card.innerText()), 'avisa que a rotina na Agenda ainda é a do cargo');
 
   // Replicar para a vaga da tarde.
@@ -160,11 +161,11 @@ try {
   // Voltar a usar só a do cargo (fica guardada) e reativar.
   await card.getByRole('button', { name: 'Voltar a usar só a do cargo' }).click();
   await card.getByRole('button', { name: 'Reativar ficha da vaga' }).waitFor();
-  ok((await dados()).vacancyCards['pt-manha'].active === false && (await linha('Atividades primárias'))[0].endsWith('Cargo'), 'desativada: vale a do cargo e a da vaga fica guardada');
+  ok((await dados()).vacancyCards['pt-manha'].active === false && (await linha('Atividades primárias'))[0].endsWith('Do cargo'), 'desativada: vale a do cargo e a da vaga fica guardada');
   ok((await card.getByRole('button', { name: 'Editar ficha da vaga' }).count()) === 0, 'desativada não se edita (primeiro reativa)');
   await card.getByRole('button', { name: 'Reativar ficha da vaga' }).click();
   await card.getByRole('button', { name: 'Voltar a usar só a do cargo' }).waitFor();
-  ok((await linha('Atividades primárias'))[0].endsWith('Vaga'), 'reativar volta a valer');
+  ok((await linha('Atividades primárias'))[0].endsWith('Da vaga'), 'reativar volta a valer');
 
   // Larguras e temas, com a ficha da vaga aberta: sem rolagem para o lado.
   for (const largura of [390, 768, 1024, 1440]) {
@@ -201,7 +202,7 @@ try {
   // "Ver ficha" no colaborador (a pessoa está na vaga da tarde, que tem ficha própria).
   await s.evaluate(() => window.showCollaborators({ personId: 'c1' }));
   const pessoaTela = s.locator('#collaborators-view');
-  await pessoaTela.getByText('Ficha do posto: própria da vaga.').waitFor();
+  await pessoaTela.getByText('Ficha desta vaga: própria.').waitFor();
   await pessoaTela.getByRole('button', { name: 'Ver ficha' }).click();
   await card.getByRole('heading', { name: 'Ficha da vaga' }).waitFor();
   ok((await seletor.inputValue()) === 'pt-tarde', 'Ver ficha do colaborador abre a ficha da vaga dele');

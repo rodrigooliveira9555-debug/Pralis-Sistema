@@ -1129,13 +1129,13 @@ Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/1
   qualidade (5), respeito, KPIs, condições, autonomia e valores. Sempre do cargo: CBO, código, departamento, contratação, documentos,
   salário, premiações, critérios, benefícios, carreira, líderes e exigências. Do posto (só leitura): lugar, horário, contratação e
   pagamento, vagas previstas.
-- **Na tela:** cada linha da ficha da vaga leva a origem (**Vaga**, **Cargo** ou **Posto**). Janela "Ficha da vaga": cada item com
+- **Na tela:** cada linha da ficha da vaga leva a origem (**Da vaga**, **Do cargo** ou **Do posto**). Janela "Ficha da vaga": cada item com
   "Próprio desta vaga" / "Herdado do cargo" (herdado mostra o do cargo, sem editar). **Replicar para outras vagas** (do mesmo cargo;
   a anterior vai para o histórico, `copiedFrom`). **Voltar a usar só a do cargo** desativa (fica guardada; Reativar).
 - **Posto que mudou de cargo:** a ficha da vaga não vale (fica guardada); gravar de novo começa do zero e guarda a antiga no histórico.
 - **Sugestões das etapas (14b, D7) na vaga:** vêm do lugar do posto; incluir põe nas primárias da vaga (se herdava, as do cargo viram
   próprias, mais a nova). A ficha do cargo não muda.
-- **"Ver ficha":** na ficha do colaborador (Dados Pessoais: "Ficha do posto: própria da vaga / a do cargo") e em cada posto do DES -
+- **"Ver ficha":** na ficha do colaborador (Dados Pessoais: "Ficha desta vaga: própria / a do cargo") e em cada posto do DES -
   Quadro de Lotação. Abre a Ficha de Cargos já na vaga (`CicluzJobCards.abrirVaga`). `CicluzJobCards.daVaga(postoId, cargoId)` devolve a
   ficha que vale. Escalas, Contratos, Horas extras, Avaliações e Caixa continuam lendo a ficha do cargo (não conhecem o posto).
 - **Ainda não (entrega B, com migration):** uniformes e exames próprios da vaga (a ficha da vaga diz que ainda são os do cargo) e a

@@ -82,6 +82,6 @@ export function montarFichasDeCargos() {
     },
     showGlobal: ctl.mostrarGlobal,
     daVaga: ctl.daVaga,
-    abrirVaga: (postoId) => void ctl.abrirVaga(postoId),
+    abrirVaga: ctl.abrirVaga,
   };
 }

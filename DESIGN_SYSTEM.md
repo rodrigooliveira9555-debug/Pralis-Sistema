@@ -146,9 +146,10 @@ Lugar: o pedido original do Rodrigo é o "Quadro de Lotação e Escala" (PROJECT
 - **Ocupado:** vem do servidor (colaborador ativo com o posto aberto, bloco 04a).
 - **Estados:** carregando; sem acesso ('Peça a permissão "Ver colaboradores"', sem "Tentar de novo"); projeção com falha (aviso, mostra a última versão boa); nenhum posto cadastrado (aviso apontando o Organograma Multifuncional). Regras em `shared/src/dp/lotacao.ts` (a tela React importa direto; a cópia `dist/dp/lotacao-regras.js` saiu em 08/12/2026).
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/quadro-lotacao-telas.mjs`).
-- **Ver ficha (10/12/2026, ficha da vaga):** cada posto do quadro tem, à direita do estado, o botão **Ver ficha** (`btn ghost`, nome
-  acessível "Ver ficha da vaga: cargo · horário"), que abre a Ficha de Cargos já na vaga. A linha usa `compras-linha com-acoes`: no celular
-  o estado e o botão descem para a linha de baixo, alinhados ao texto.
+- **Ver ficha (10/12/2026, ficha da vaga):** cada posto do quadro tem, à direita do estado (em `.compras-linha-direita`), o botão
+  **Ver ficha** (`btn ghost`, nome acessível "Ver ficha da vaga: cargo · horário"), que abre a Ficha de Cargos já na vaga. Enquanto
+  busca a vaga, diz **Abrindo…** e não aceita outro clique (`componentes/VerFicha.tsx`). A linha não vira `com-acoes`: só o botão abre, e
+  o texto do horário e da contagem não é cortado.
 
 ## DES - Ficha de Cargos: ficha do cargo ou da vaga (10/12/2026, P-80)
 Mesma tela e mesmas peças da ficha do cargo; nada de tela nova. Fonte: decisão do Marco e ESP §1/§2.5 (PROJECT_BRAIN/11, P-80).
@@ -156,17 +157,18 @@ Mesma tela e mesmas peças da ficha do cargo; nada de tela nova. Fonte: decisão
   inteiro" e cada vaga "Vaga: Área › Setor · horário", com "(ficha própria)" quando tem. Trocar não refaz a tela: o foco fica no seletor.
   O título do bloco passa a "Ficha da vaga".
 - **Origem de cada linha:** na lista da ficha da vaga (`dl.profiles-info`), o nome de cada linha leva a pílula da origem (a `.pill` de
-  sempre): **Vaga** em roxo (`p-purple`, o que é próprio e se destaca) e **Cargo** / **Posto** no cinza de "não se aplica"
-  (`docs-pill-na`; a palavra diferencia). Sem cor nova.
+  sempre): **Da vaga** em roxo (`p-purple`, o que é próprio e se destaca) e **Do cargo** / **Do posto** na pílula sem fundo, no texto
+  de sempre. Não usar `docs-pill-na` para informação: o cinza dela fica abaixo de 4,5:1. Sem cor nova.
 - **Janela "Ficha da vaga"** (a janela padrão do site, a mesma da ficha do cargo): cada item com a chave **Próprio desta vaga / Herdado
-  do cargo** (a chave Sim/Não de sempre, `account-status-switch`) e, embaixo, o campo; herdado mostra o valor do cargo desabilitado.
+  do cargo** (a chave Sim/Não de sempre, `account-status-switch`) e, embaixo, o campo, cujo nome diz o estado ("Atividades primárias:
+  do cargo (só leitura)" / "…: desta vaga (uma por linha)"); herdado mostra o valor do cargo só para ler (recebe foco).
   Ligar começa do valor do cargo; desligar guarda o que foi escrito. Seções: Identificação, Atividades, Respeito e qualidade,
   Indicadores e condições.
 - **Botões da vaga** (mesma barra `.profiles-controls`): Criar/Editar ficha da vaga · Imprimir ficha da vaga · Replicar para outras
   vagas (janela com a chave Sim/Não por vaga, avisando a que tem ficha própria e será substituída) · Voltar a usar só a do cargo /
   Reativar ficha da vaga.
-- **Ver ficha no colaborador:** em Dados Pessoais, a linha "Ficha do posto: própria da vaga" / "a do cargo" com o botão secundário
-  **Ver ficha**.
+- **Ver ficha no colaborador:** em Dados Pessoais, a linha "Ficha desta vaga: própria" / "a do cargo" com o botão secundário
+  **Ver ficha** (o mesmo `VerFicha`, com "Abrindo…").
 - Conferido em 390/768/1024/1440, nos temas claro e escuro, sem rolagem lateral (`tests/fichas-vaga-telas.mjs`).
 
 ## DES - Mapa da Loja PROVISÓRIO (10/12/2026, Gestão de Pessoas bloco 11)

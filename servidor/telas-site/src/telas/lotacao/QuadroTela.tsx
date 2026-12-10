@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { montarQuadro, ocupadasPorPosto, type LinhaLotacao } from "@cicluz/shared/dp/lotacao.ts";
 import type { ColaboradorResumo } from "@cicluz/shared/dp/colaboradores.ts";
 import type { PostosDpResposta } from "@cicluz/shared/dp/postos.ts";
+import { VerFicha } from "../../componentes/VerFicha.tsx";
 import { site } from "../../site/globais.ts";
 
 // DES - Quadro de Lotação (antes dist/dp/quadro-lotacao.js): só leitura, vagas previstas × pessoas em cada posto (cargo + horário
@@ -128,7 +129,7 @@ function LinhaDoPosto({ l }: { l: LinhaLotacao }) {
   // "Ver ficha" (ESP §2.4): abre a Ficha de Cargos já nesta vaga (a ficha própria dela ou a do cargo).
   const ficha = site().CicluzJobCards;
   return (
-    <div className="compras-linha com-acoes" data-situacao={l.situacao}>
+    <div className="compras-linha" data-situacao={l.situacao}>
       <Icone />
       <span className="compras-linha-texto">
         <b>{nome}</b>
@@ -139,14 +140,11 @@ function LinhaDoPosto({ l }: { l: LinhaLotacao }) {
           {ROTULO[l.situacao](l.diferenca)}
         </span>
         {ficha ? (
-          <button
-            className="btn ghost"
-            type="button"
-            aria-label={"Ver ficha da vaga: " + nome + " · " + horario}
-            onClick={() => ficha.abrirVaga(p.id)}
-          >
-            Ver ficha
-          </button>
+          <VerFicha
+            classe="btn ghost"
+            rotulo={"Ver ficha da vaga: " + nome + " · " + horario}
+            abrir={() => ficha.abrirVaga(p.id)}
+          />
         ) : null}
       </span>
     </div>

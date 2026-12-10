@@ -53,11 +53,15 @@ function ItemDaVaga({
           }}
         />
       </Linha>
-      <LinhaDe rotulo={item.nome + (item.lista ? " (uma por linha)" : "")}>
+      <LinhaDe
+        rotulo={
+          item.nome + (proprio ? ": desta vaga" + (item.lista ? " (uma por linha)" : "") : ": do cargo (só leitura)")
+        }
+      >
         <textarea
           key={proprio ? "proprio" : "herdado"}
           rows={2}
-          disabled={!proprio}
+          readOnly={!proprio}
           defaultValue={proprio ? escrito.current : doCargo}
           placeholder={proprio ? "" : "O cargo não tem este item."}
           ref={(n) => {

@@ -39,7 +39,12 @@ export function useVagasDoCargo(ctl: Controle, r: Vinculo): [Vagas, () => void] 
   return [vagas, () => setTentativa((n) => n + 1)];
 }
 
-const COR: Record<V.Origem, string> = { Vaga: "p-purple", Cargo: "docs-pill-na", Posto: "docs-pill-na" };
+// A da vaga em roxo (o que é próprio se destaca); as outras, a pílula sem fundo, no texto de sempre (contraste AA nos dois temas).
+const PILULA: Record<V.Origem, [string, string]> = {
+  Vaga: ["pill p-purple", "Da vaga"],
+  Cargo: ["pill", "Do cargo"],
+  Posto: ["pill", "Do posto"],
+};
 
 /** As linhas da ficha com a etiqueta da origem ao lado do nome. */
 export const InfoComOrigem = ({ linhas }: { linhas: V.LinhaComOrigem[] }) => (
@@ -47,7 +52,7 @@ export const InfoComOrigem = ({ linhas }: { linhas: V.LinhaComOrigem[] }) => (
     {linhas.map(([k, v, o], i) => [
       <dt key={"t" + i}>
         {k + " "}
-        <span className={"pill " + COR[o]}>{o}</span>
+        <span className={PILULA[o][0]}>{PILULA[o][1]}</span>
       </dt>,
       <dd key={"d" + i}>{v || "—"}</dd>,
     ])}
@@ -184,10 +189,7 @@ export function BlocoDaVaga({
         </p>
       ) : null}
       <InfoComOrigem linhas={ctl.linhasDaVaga(r, posto, vagas.lugares)} />
-      <p className="profiles-note">
-        Uniformes e exames da vaga: ainda os do cargo (DES - Uniformes e Exames por cargo). A vaga com uniformes e
-        exames próprios vem na próxima entrega.
-      </p>
+      <p className="profiles-note">Uniformes e exames: os do cargo (DES - Uniformes e Exames por cargo).</p>
       {s.tipo === "sem-ficha" || s.tipo === "propria" ? (
         <Sugestoes
           unidades={[posto.localId]}

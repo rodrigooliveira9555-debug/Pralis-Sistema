@@ -12,7 +12,7 @@ export type FichasDeCargo = {
   /** A ficha que vale para quem está no posto: a da vaga (propria) ou a do cargo. */
   daVaga(postoId: string, cargoId: string): { ficha: Ficha | null; propria: boolean };
   /** Abre a Ficha de Cargos já na vaga ("Ver ficha"). */
-  abrirVaga(postoId: string): void;
+  abrirVaga(postoId: string): Promise<void>;
 };
 
 // O que as telas React usam do site (dist/*.js, carregados antes do bundle em dist/index.html). É a fronteira com o JavaScript
