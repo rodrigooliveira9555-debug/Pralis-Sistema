@@ -97,10 +97,10 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
    peças do PGR (seção com contagem, linha da lista, âmbar de atenção); aqui só o que elas não trazem. ---------- */
 /* Corpo escondido do "Como funciona" (o display da lista vence o atributo hidden). */
 .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
-:is(#jobs-view, #salary-view, #plano-cargos-view, #parametros-dp, #sector-view, #job-profiles-view, #quadro-lotacao, #jornada-shifts-view) .compras-secao-ponta .btn { min-height: 32px; }
-:is(#jobs-view, #salary-view, #plano-cargos-view, #sector-view, #job-profiles-view, #jornada-shifts-view) .compras-secao { margin-bottom: 16px; }
-:is(#jobs-view, #salary-view, #plano-cargos-view, #sector-view, #job-profiles-view, #jornada-shifts-view, #parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
-body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, #sector-view, #job-profiles-view, #jornada-shifts-view) .compras-linha .compras-alerta-texto { color: #f6d38f; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, #parametros-dp, .area-painel, #job-profiles-view, #quadro-lotacao, #jornada-shifts-view) .compras-secao-ponta .btn { min-height: 32px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view) .compras-secao { margin-bottom: 16px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
+body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view) .compras-linha .compras-alerta-texto { color: #f6d38f; }
 
 /* DES - Plano de Cargos: os degraus em linha, cartões numerados ligados por seta; no celular, um embaixo do outro com a seta para baixo. */
 .plano-degraus { list-style: none; margin: 8px 0 20px; padding: 0; overflow: hidden; overflow: clip; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px 28px; }
@@ -116,3 +116,8 @@ body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, #sector-view, 
   .plano-degraus { grid-template-columns: 1fr; gap: 26px; }
   .plano-degrau:not(:last-child)::after { top: auto; right: auto; bottom: -20px; left: 22px; transform: rotate(135deg); }
 }
+/* Filtros lado a lado (os do PGR, para as outras telas do DP): Buscar e Mostrar. */
+.dp-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+.dp-filtros label { min-width: 0; }
+.dp-filtros :is(input, select) { width: 100%; min-width: 0; }
+:is(#quadro-lotacao, #jobs-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
