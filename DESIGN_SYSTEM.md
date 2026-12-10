@@ -1,5 +1,34 @@
 # CICLUZ — referência de interface
 
+## Capacitação, Avaliação do setor e Rotina do setor na Agenda: passo a passo, resumo e quem falta (10/12/2026, pedido do Marco)
+Pedido do Marco: telas do DP "muito simples e sem conteúdo" → "mais ricas, profissionais, com mais elementos e fáceis de usar". Modelo:
+o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-secao` com contagem, linha da lista de 52 px agora em
+`componentes/LinhaLista.tsx` — a mesma do PGR, que passou a usá-la —, âmbar para o que pede atenção, vazio centrado que ensina, tabela
+`uniforms-table`, selo `.pill`), sem visual novo. CSS próprio só o bloco do fim de `dist/dp/dp.css`. Só dados que a API já devolve.
+- **DES - Capacitação / Desenvolvimento:** **Como funciona** (3 passos: cadastrar o treinamento → lançar quem fez → acompanhar quem
+  falta, com **Abrir os colaboradores**; aberto enquanto não há treinamento, `aria-expanded`) → **Resumo** (Treinamentos ativos "x de
+  y" · Pessoas que já fizeram · Treinamentos por fazer, em âmbar · Nota média) → **Treinamentos** (filtros Cargo e Situação; colunas
+  Treinamento com "N perguntas · Abrir o vídeo" · Para · **Quem fez** com selo "Todos (4)" verde, "2 de 5" amarelo ou "Ninguém com o
+  cargo" · Nota média · Situação · Ações) → **Quem falta** (colaborador, cargo, o que falta; **Lançar** abre o "Lançar quem fez" com a
+  pessoa e o treinamento já escolhidos; **Abrir a pasta**) → **Quem fez** (busca, filtro por treinamento, Ver respostas, Abrir a pasta).
+  Vazio: "Nenhum treinamento cadastrado ainda." com exemplo e **Cadastrar o primeiro treinamento** (sem "Novo treinamento" e sem
+  "Lançar quem fez" enquanto vazio: um botão só para o mesmo ato). "Lançar quem fez" some (não fica desligado) sem treinamento ativo.
+  **Quem deve fazer** = colaborador **ativo** cujo posto é de um cargo do treinamento (sem cargo marcado = todos os ativos); inativo e
+  treinamento inativo não entram. A nota média usa a última nota de cada pessoa. Nada aprova ou reprova.
+- **Avaliações › Avaliação do setor:** **Como funciona** (avaliar → o DP ou o gerente confirma → acompanhar os prazos, com **Abrir
+  RET - Patrimônios**; aberto enquanto não há pendência) → **Resumo** só para quem confirma (Pendências para confirmar, âmbar · Bens
+  com problema em aberto "Funciona parcialmente n · Não funciona n · Está faltando n" · Manutenções abertas com o próximo prazo ·
+  Prazos vencidos, âmbar) → Avaliar o setor (igual) → **Pendências para confirmar** (filtros **Filtrar por setor** e **Filtrar por
+  tipo**: Equipamento parado ou parcial · Bem faltando · Insumo faltando; o item mostra o tipo embaixo do nome) → **Em andamento** (a
+  vencida primeiro, depois o prazo mais perto; coluna Prazo e Decidido por; **Mostrar** só o que está em aberto ou também o resolvido;
+  **Abrir no Patrimônio** no bem com manutenção). O resumo conta as pendentes e as 200 confirmadas mais recentes que a API devolve.
+- **Ficha de Cargos › Rotina do setor na Agenda:** a linha de números ("Na Agenda em 2 de 3 setores · 5 pessoas recebem todo dia · 8
+  atividades na ficha"), o **selo** de cada setor (Em dia verde · Desatualizada amarelo · Fora da Agenda neutro · Saiu da ficha
+  vermelho), **Ver as N atividades da rotina** (`details` nativo, lista numerada) e **Abrir a Agenda** (lista "Rotina do setor"),
+  também para quem só vê. O progresso do dia de cada pessoa **não** aparece: a API da rotina só devolve quantas pessoas recebem.
+- Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, teclado nos filtros (Limpar os filtros devolve o foco)
+  (`tests/capacitacao-telas.mjs`, `tests/avaliacao-setor-telas.mjs`, `tests/fichas-rotina-telas.mjs`).
+
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
 **Substitui**, para o fabricado, o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha) e a Etapa 1 editável da Ficha (`/novo/fichas/<id>` com "Produto e como se pede" / "Estoque e pedido"). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
 - **Novo produto › Produto de fabricação própria** segue no próprio cadastro (título "Novo produto de fabricação própria"). Cadastro básico: Situação, **Esse produto é final ou base?** (escolha única; escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE), foto, código de barras, marca (vem com a da empresa), nome (RN03), **Cada unidade pesa quanto? (opcional)** + **Em quê? \***. Sem "Como se compra".

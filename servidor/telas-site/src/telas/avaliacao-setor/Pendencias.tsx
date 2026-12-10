@@ -115,7 +115,7 @@ export function Pendencias({
           <div className="form-fields uniforms-selector avaliacao-filtros">
             <label>
               Setor
-              <select ref={setorSel} aria-label="Setor" value={f.setor} onChange={(e) => setF({ ...f, setor: e.currentTarget.value })}>
+              <select ref={setorSel} aria-label="Filtrar por setor" value={f.setor} onChange={(e) => setF({ ...f, setor: e.currentTarget.value })}>
                 <option value="">Todos os setores</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -127,7 +127,7 @@ export function Pendencias({
             <label>
               Tipo
               <select
-                aria-label="Tipo"
+                aria-label="Filtrar por tipo"
                 value={f.tipo}
                 onChange={(e) => setF({ ...f, tipo: e.currentTarget.value as FiltrosPendencia["tipo"] })}
               >
