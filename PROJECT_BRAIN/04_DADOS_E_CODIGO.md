@@ -929,6 +929,31 @@ Só a estrutura: **nada bloqueia**.
 - **Fora (para depois):** 13.1 PCMSO completo; 13.3 anexar o PGR em arquivo com versão e a FDS em arquivo (esperam o R2); bloquear a
   compra; 13.7 APIs da Anvisa e das NRs; 13.8 insalubridade (contador); as decisões com validade da CONV L1142.
 
+## Capacitação: treinamentos com vídeo e quiz (09/12/2026, DP bloco 15.1)
+Pedido do bloco 15.1: o cartão vazio "DES - Capacitação / Desenvolvimento" vira o cadastro dos treinamentos (link do vídeo + quiz de
+múltipla escolha) e o registro de quem fez, com data e nota, visto na pasta do colaborador. SQL aprovado pelo Marco em 09/12 ("Ok, aprovo
+o SQL"). Migration **0061** (`dp_treinamentos`,
+`dp_treinamento_registros`); rollback em `servidor/db/rollback/0061_dp_treinamentos.sql` (apaga os registros: exportar antes).
+- **Treinamento:** título (3–120, único entre os ativos, sem caixa), link do vídeo (`https://`, até 500; **só o link** — enviar o arquivo
+  depende do armazenamento R2), descrição, cargos (nenhum = todos), quiz (1 a 30 perguntas, 2 a 6 alternativas, uma certa) e situação.
+  Não se apaga: desativa. Trava de versão (`versao`); auditoria `dp_treinamentos` (criou/alterou/desativou/reativou).
+- **Quem fez:** o DP escolhe a pessoa (ativo ou candidato; cancelado não), o treinamento ativo e a data (até hoje); a pessoa assiste e
+  responde no aparelho. A tela manda só as respostas; **o servidor corrige** (`corrigir` em `servidor/shared/src/dp/treinamentos-regras.ts`)
+  e grava acertos, total, nota 0–100 e cada pergunta como foi respondida (o histórico fica legível se o quiz mudar). Registro não se edita;
+  nova tentativa = novo registro. Auditoria `dp_treinamento_registros` / `criou`.
+- **Sem nota mínima nem limite de tentativas** (Marco, 09/12: "Sem nota mínima"; P-77 em `11_DECISOES_PENDENTES.md`): fica registrado o
+  resultado. O item "Capacitação inicial" do checklist da admissão continua manual (ligar ao quiz seria regra nova).
+- **API:** `GET /api/dp/treinamentos` (cadastro, quem fez, `podeEditar`, `hoje`), `POST /api/dp/treinamentos`, `PUT /api/dp/treinamentos/:id`
+  (com `versao`), `POST /api/dp/treinamentos/registros`, `GET /api/dp/colaboradores/:id/treinamentos` (pasta). Vê quem vê pessoas; grava
+  quem edita pessoas (ou admin). Códigos: `TREINAMENTO_INVALIDO`, `TREINAMENTO_REPETIDO`, `TREINAMENTO_VERSAO`, `TREINAMENTO_NAO_ENCONTRADO`,
+  `TREINAMENTO_COLABORADOR`, `TREINAMENTOS_SEM_ACESSO`.
+- **Fora (ficam para depois):** 15.2 avaliação interpessoal, 15.6 contestação, 15.3 perfis P-67 × ficha e 15.4 lacuna pessoa × ficha (as
+  exigências da Ficha de Cargos ainda estão no aparelho e não há registro do que a pessoa tem), envio do arquivo do vídeo.
+- Código: `servidor/api/src/dp/treinamentos.*.ts`, `servidor/shared/src/dp/treinamentos.ts` (+ `-regras.ts`, sem zod, usado pela tela),
+  `servidor/telas-site/src/telas/capacitacao/` e `telas/colaboradores/Capacitacao.tsx`. Testes: `servidor/tests/unidade/dp-treinamentos.test.ts`,
+  `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
+  `tests/capacitacao-telas.mjs`.
+
 ## Ficha de Cargos: atividades sugeridas pelas etapas (09/12/2026, DP bloco 14b)
 Sem migration. Pedido do bloco 14 ("Copa com Transformar marcado sugere 'preparar café' na ficha da vaga") e da conversa de 03/12 ("evitar
 que o vínculo simples gere atividade errada para toda pessoa do setor"): **só sugere, o DP inclui uma a uma**.

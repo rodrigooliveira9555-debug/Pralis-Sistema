@@ -924,6 +924,14 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
   - **Recebimento:** aceita receber em qualquer referência marcada, com o fator dela.
   - **Pedido de compra escolhe a referência (09/12/2026, PR 2):** "Fazer o pedido" e o pedido urgente têm **Comprar em** (as referências marcadas e a unidade de estoque). Vem na principal; no produto de antes, na unidade de estoque, como era. A quantidade é digitada na referência e vira unidade de estoque ("= 160 KG no estoque"). O item da solicitação, da rodada e do pedido guarda `compraEm`; fornecedor, cotação e recebimento mostram "Pedimos 2 UN/PLT (160 KG)". **Teto, estoque e preço continuam na unidade de estoque** (nenhuma conta de dinheiro mudou).
 
+## P-77 — Capacitação: o quiz só registra, sem nota mínima (decidida em 09/12/2026, Marco; DP bloco 15.1)
+As fontes pedem o treinamento com vídeo e quiz e o registro de "quem fez, quando e com que nota", mas não dizem **nota mínima**, **quantas
+tentativas** nem se o resultado **marca sozinho** o item "Capacitação inicial" do checklist da admissão.
+- **Decisão (Marco, 09/12: "Sem nota mínima"):** só registra. O servidor corrige e grava a nota (0–100, acertos de total); cada tentativa
+  é um registro novo, sem limite; nada é aprovado ou reprovado. SQL da 0061 aprovado no mesmo dia ("Ok, aprovo o SQL"), sem `nota_minima`.
+- **Continua aberto:** ligar o resultado ao item "Capacitação inicial" do checklist da admissão (hoje marcado à mão pelo DP). Nota mínima
+  ou limite de tentativas, se um dia vierem, pedem coluna nova em `dp_treinamentos` (migration).
+
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
 1. como e quando sair da Vercel sem o site ficar fora do ar (**em parte respondido em 02/12/2026:** até lá, o `/novo/` é publicado na Vercel);

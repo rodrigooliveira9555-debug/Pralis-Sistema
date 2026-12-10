@@ -1,11 +1,13 @@
 import { site, type Pessoa } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
+import { Capacitacao } from "./Capacitacao.tsx";
 import type { ControleColaboradores } from "./controle.ts";
 import { Secao, TabelaDaFicha } from "./Pecas.tsx";
 import * as R from "./regras.ts";
 
 // Seções da ficha com os registros das outras telas, lidos pelo id do colaborador (nada é copiado): documentos das ocorrências,
-// exames, ocorrências, avaliações, assinaturas, contratos, uniformes e o histórico geral. Mesmos textos de dist/collaborators.js.
+// exames, ocorrências, avaliações, capacitação (servidor, bloco 15.1), assinaturas, contratos, uniformes e o histórico geral. Mesmos
+// textos de dist/collaborators.js.
 
 export function Documentos({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
   const O = site().CicluzOccurrences;
@@ -88,6 +90,7 @@ export function Registros({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa })
           vazio="Nenhuma avaliação registrada."
         />
       </Secao>
+      <Capacitacao pessoaId={p.id} />
       <Secao titulo="Assinaturas">
         <TabelaDaFicha
           cabecalho={["Documento", "Forma", "Impresso", "Assinatura", "Situação"]}

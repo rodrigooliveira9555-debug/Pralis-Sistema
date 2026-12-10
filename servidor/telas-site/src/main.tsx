@@ -8,6 +8,7 @@ import { montarExames } from "./telas/exames/index.tsx";
 import { montarFichasDeCargos } from "./telas/fichas/index.tsx";
 import { montarAreaSetor } from "./telas/area/index.tsx";
 import { montarPgr } from "./telas/pgr/index.tsx";
+import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -26,3 +27,5 @@ montarColaboradores();
 montarLotacao();
 // DES - PGR / Riscos (bloco 13, tela nova): também na moldura de dist/compras/ui.js, criada na primeira abertura.
 montarPgr();
+// DES - Capacitação / Desenvolvimento (bloco 15.1): tela nova, no lugar do cartão vazio.
+montarCapacitacao();

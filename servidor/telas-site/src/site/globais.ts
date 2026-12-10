@@ -285,6 +285,7 @@ type Janela = Window & {
   showQuadroLotacao?: () => void;
   /** DES - PGR / Riscos (bloco 13, src/telas/pgr). */
   showPgr?: () => void;
+  showCapacitacao?: () => void;
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
   showExams?: Abrir;
   showExamsReport?: () => void;
