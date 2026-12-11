@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 // Linha da lista do site (compras-linha de dist/compras/ui.js): ícone, título, explicação e, à direita, o valor ou o botão. Usada nos
-// resumos em números e no "Como funciona" (Quadro de Lotação, PGR / Riscos, Exames, Uniformes, Cargos, Plano, Área, Dissídio). O âmbar marca o que pede atenção.
+// resumos em números e no "Como funciona" (Quadro de Lotação, PGR / Riscos, Exames, Uniformes, Capacitação, Avaliação do setor,
+// Cargos, Plano, Área, Dissídio). O âmbar marca o que pede atenção.
 
 /** Desenhos (atributo d) dos ícones de linha dos resumos. */
 export const ICONES_LINHA = {
@@ -23,6 +24,9 @@ export const ICONES_LINHA = {
   escada: "M4 20h4v-4h4v-4h4V8h4",
   setor: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6",
   ficha: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+  video: "M4 6h11v12H4zM15 10l5-3v10l-5-3",
+  nota: "M6 3h9l3 3v15H6zM9 12l2 2 4-4M9 17h6",
+  chave: "M14 4a6 6 0 1 1-4.9 9.5L3 19.5V21h3v-2h2v-2h2l1.1-1.1A6 6 0 0 1 14 4zM16 8h.01",
 } as const;
 export type IconeLinha = keyof typeof ICONES_LINHA;
 

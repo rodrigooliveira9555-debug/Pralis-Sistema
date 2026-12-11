@@ -1,8 +1,9 @@
 // Capacitação (DP bloco 15.1) no cartão DES - Capacitação / Desenvolvimento (React: servidor/telas-site). A API é FINGIDA, com o contrato
 // de servidor/api/src/dp/treinamentos.controller.ts (regras, permissões e banco: servidor/tests/integracao/dp-treinamentos.test.ts).
 // Confere: o cartão não é mais vazio; cadastrar o treinamento (título, link, quiz) com as recusas da tela; lançar quem fez (a tela
-// manda as respostas, não a nota); ver as respostas; a seção Capacitação na pasta do colaborador; quem só consulta; 390 e 1280 px,
-// tema escuro, sem rolagem para o lado e sem erro de JavaScript. Dados fictícios. Uso: node tests/capacitacao-telas.mjs
+// manda as respostas, não a nota); ver as respostas; a seção Capacitação na pasta do colaborador; quem só consulta; 390, 768, 1024 e
+// 1440 px, tema escuro, sem rolagem para o lado e sem erro de JavaScript. Desde 10/12/2026: passo a passo, resumo, "Quem fez" dos que
+// deviam fazer, "Quem falta" (lançar com a pessoa e o treinamento já escolhidos) e o vazio que ensina. Dados fictícios. Uso: node tests/capacitacao-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
 
@@ -94,13 +95,15 @@ try {
   ok(await s.evaluate(() => !/vz\('DES - Capacitação \/ Desenvolvimento'/.test(document.documentElement.innerHTML)), 'o cartão DES - Capacitação / Desenvolvimento não é mais vazio');
   await s.evaluate(() => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu').click(); window.showCapacitacao(); });
   const tela = s.locator('#capacitacao-view');
-  await tela.getByText('Nenhum treinamento cadastrado.').waitFor();
-  ok(true, 'abre com "Nenhum treinamento cadastrado."');
-  ok(await tela.getByText('Ninguém fez treinamento ainda.').isVisible(), 'quem fez vazio');
-  ok(await tela.getByRole('button', { name: 'Lançar quem fez', exact: true }).isDisabled(), 'sem treinamento ativo, "Lançar quem fez" fica desligado');
+  await tela.getByText('Nenhum treinamento cadastrado ainda.').waitFor();
+  ok(true, 'abre com o vazio que ensina');
+  ok((await tela.getByRole('button', { name: 'Esconder o passo a passo' }).getAttribute('aria-expanded')) === 'true', 'sem treinamento, o passo a passo vem aberto (aria-expanded)');
+  ok(await tela.getByText(/Ninguém fez treinamento ainda/).isVisible(), 'quem fez vazio');
+  ok((await tela.getByRole('button', { name: /^(Lançar quem fez|Novo treinamento)$/ }).count()) === 0, 'vazio: um botão só para começar (sem Novo e sem Lançar)');
+  ok((await tela.getByRole('heading', { name: 'Resumo' }).count()) === 0 && (await tela.getByRole('heading', { name: 'Quem falta' }).count()) === 0, 'vazio: sem resumo e sem quem falta');
 
   // Novo treinamento: a tela recusa o que falta antes de ir ao servidor.
-  await tela.getByRole('button', { name: 'Novo treinamento', exact: true }).click();
+  await tela.getByRole('button', { name: 'Cadastrar o primeiro treinamento', exact: true }).click();
   let dlg = s.locator('dialog[open]').last();
   await dlg.getByRole('heading', { name: 'Novo treinamento' }).waitFor();
   await dlg.getByRole('textbox', { name: 'Título' }).fill('Boas-Vindas');
@@ -129,9 +132,15 @@ try {
   const criado = pedidos.at(-1);
   ok(criado.metodo === 'POST' && criado.caminho === '/api/dp/treinamentos' && criado.corpo.versao === null && criado.corpo.perguntas.length === 2
     && criado.corpo.perguntas[1].alternativas.length === 3 && criado.corpo.perguntas[0].correta === 0 && criado.corpo.cargos.length === 0, 'POST com o quiz (2 perguntas, 3 alternativas na 2ª) e sem cargos: ' + JSON.stringify(criado.corpo).slice(0, 160));
-  const linhaT = tela.getByRole('row', { name: /^Boas-Vindas Abrir vídeo/ });
-  ok(/2 perguntas/.test(await linhaT.innerText()) && /Todos os cargos/.test(await linhaT.innerText()) && /Ninguém ainda/.test(await linhaT.innerText()), 'linha: 2 perguntas, todos os cargos, ninguém ainda');
-  ok((await linhaT.getByRole('link', { name: 'Abrir vídeo' }).getAttribute('href')) === 'https://video.teste/boas-vindas', 'link do vídeo na linha');
+  const linhaT = tela.getByRole('row', { name: /^Boas-Vindas/ });
+  ok(/2 perguntas/.test(await linhaT.innerText()) && /Todos os cargos/.test(await linhaT.innerText()) && /0 de 1/.test(await linhaT.innerText()), 'linha: 2 perguntas, todos os cargos, 0 de 1 (a única ativa)');
+  ok((await linhaT.getByRole('link', { name: 'Abrir o vídeo' }).getAttribute('href')) === 'https://video.teste/boas-vindas', 'link do vídeo na linha');
+  ok((await tela.getByRole('button', { name: 'Ver o passo a passo' }).getAttribute('aria-expanded')) === 'false', 'com treinamento, o passo a passo vem fechado');
+  const resumo = tela.locator('.compras-secao', { has: s.getByRole('heading', { name: 'Resumo' }) });
+  const tResumo = (await resumo.innerText()).replace(/\s+/g, ' ');
+  ok(/Treinamentos ativos .*1 de 1/.test(tResumo) && /somando 1 pessoa\. 1 /.test(tResumo), 'resumo: 1 de 1 ativo e 1 por fazer: ' + tResumo);
+  const falta = tela.locator('.compras-secao', { has: s.getByRole('heading', { name: 'Quem falta' }) });
+  ok(/Carla Teste/.test(await falta.innerText()) && !/Davi|Eva/.test(await falta.innerText()), 'quem falta: só a ativa (sem candidato e cancelado)');
 
   // Lançar quem fez: só ativo e candidato; a tela manda as respostas, o servidor devolve a nota.
   await tela.getByRole('button', { name: 'Lançar quem fez', exact: true }).click();
@@ -139,8 +148,15 @@ try {
   await dlg.getByRole('heading', { name: 'Lançar quem fez' }).waitFor();
   const opcoes = await dlg.getByRole('combobox', { name: 'Colaborador' }).locator('option').allInnerTexts();
   ok(opcoes.includes('Carla Teste') && opcoes.includes('Davi Teste (candidato)') && !opcoes.some((o) => /Eva/.test(o)), 'escolha: ativo e candidato, sem cancelado: ' + opcoes.join(' | '));
-  await dlg.getByRole('combobox', { name: 'Colaborador' }).selectOption({ label: 'Carla Teste' });
-  await dlg.getByRole('combobox', { name: 'Treinamento' }).selectOption({ label: 'Boas-Vindas' });
+  ok((await dlg.getByRole('combobox', { name: 'Colaborador' }).inputValue()) === '', 'pelo botão geral, ninguém vem escolhido');
+  await dlg.getByRole('button', { name: 'Cancelar', exact: true }).filter({ visible: true }).first().click();
+  await s.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => {});
+
+  // Pelo "Quem falta": a pessoa e o treinamento já vêm escolhidos.
+  await falta.getByRole('button', { name: 'Lançar Boas-Vindas de Carla Teste' }).click();
+  dlg = s.locator('dialog[open]').last();
+  await dlg.getByRole('heading', { name: 'Lançar quem fez' }).waitFor();
+  ok((await dlg.getByRole('combobox', { name: 'Colaborador' }).inputValue()) === 'c1' && (await dlg.getByRole('combobox', { name: 'Treinamento' }).inputValue()) === 't1', 'quem falta: Carla e Boas-Vindas já escolhidos');
   await dlg.getByRole('link', { name: 'abrir o vídeo de Boas-Vindas' }).waitFor();
   await dlg.getByRole('radio', { name: 'A) Sim' }).check();
   await dlg.getByRole('button', { name: 'Salvar', exact: true }).filter({ visible: true }).first().click();
@@ -154,7 +170,9 @@ try {
     && lancado.corpo.nota === undefined && JSON.stringify(lancado.corpo.respostas.map((r) => r.escolhida)) === '[0,1]', 'POST com as respostas, a data de hoje e a versão, sem nota');
   const linhaR = tela.getByRole('row', { name: /Carla Teste/ });
   ok(/50 \(1 de 2\)/.test(await linhaR.innerText()) && /Dora DP/.test(await linhaR.innerText()), 'quem fez: nota e quem lançou');
-  ok(/1 pessoa/.test(await linhaT.innerText()), 'o treinamento conta 1 pessoa');
+  ok(/Todos \(1\)/.test(await linhaT.innerText()) && /\b50\b/.test(await linhaT.innerText()), 'o treinamento: todos (1) fizeram, nota média 50');
+  await falta.getByText('Todos os colaboradores ativos fizeram os treinamentos do cargo.').waitFor();
+  ok(true, 'quem falta esvazia depois do lançamento');
 
   // Ver respostas.
   await linhaR.getByRole('button', { name: 'Ver respostas de Carla Teste' }).click();
@@ -180,10 +198,16 @@ try {
   await dlg.getByRole('button', { name: 'Salvar', exact: true }).filter({ visible: true }).first().click();
   await tela.getByText('Treinamento Boas-Vindas salvo.').waitFor();
   ok(pedidos.at(-1).metodo === 'PUT' && pedidos.at(-1).caminho === '/api/dp/treinamentos/t1' && pedidos.at(-1).corpo.versao === 1 && pedidos.at(-1).corpo.ativo === false, 'PUT com a versão e ativo=false');
-  ok(/Inativo/.test(await linhaT.innerText()) && (await tela.getByRole('button', { name: 'Lançar quem fez', exact: true }).isDisabled()), 'inativo: selo e "Lançar quem fez" desligado');
+  ok(/Inativo/.test(await linhaT.innerText()) && (await tela.getByRole('button', { name: 'Lançar quem fez', exact: true }).count()) === 0, 'inativo: selo e sem "Lançar quem fez"');
+  ok((await tela.getByRole('heading', { name: 'Quem falta' }).count()) === 0, 'sem treinamento ativo, sem "Quem falta"');
+  await tela.getByRole('combobox', { name: 'Situação do treinamento' }).selectOption('ativos');
+  await tela.getByText('Nenhum treinamento com estes filtros.').waitFor();
+  await tela.getByRole('button', { name: 'Limpar os filtros' }).click();
+  await linhaT.waitFor();
+  ok(await s.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Cargo'), 'limpar os filtros devolve o foco ao filtro de cargo');
 
   // 390px e tema escuro: tela e janela sem rolagem para o lado.
-  for (const largura of [390, 1280]) {
+  for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 800 });
     await s.evaluate(() => document.body.classList.add('dark-theme'));
     const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -1159,6 +1159,10 @@ que já existe, sem migration. O que a entrega decidiu dentro disso (registrado 
 - **Dívida técnica:** o servidor não confere se o `cargoId` existe no cadastro de Cargos (o documento vive no aparelho); um id errado só
   gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
   O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.
+- **Para o Marco (10/12/2026, tela mais rica):** o bloco da Ficha mostra agora o selo de cada setor, quantas pessoas recebem, as
+  atividades e o atalho para a Agenda. **O progresso do dia por pessoa e por setor não aparece**: `GET /api/dp/rotina-setor/:cargoId`
+  só devolve quantas cópias estão abertas. Mostrar "Ana fez 5 de 8 hoje" pede um campo novo nessa resposta (por cópia: a pessoa e
+  quantas atividades marcou hoje), lido das cópias na Agenda — sem migration. Não foi feito (a regra é não inventar campo).
 
 ## P-81 — Ficha do cargo ou da vaga (decidida em 10/12/2026, Marco; DP, ESP §1 e §2.5)
 Pedido: a ficha vale para o cargo inteiro (como era) ou para uma vaga (posto). Marco: "pode manter como selecionar os 2" e, sobre o

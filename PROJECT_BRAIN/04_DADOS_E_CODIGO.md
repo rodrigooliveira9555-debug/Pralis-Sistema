@@ -1011,6 +1011,15 @@ o SQL"). Migration **0061** (`dp_treinamentos`,
   `servidor/telas-site/src/telas/capacitacao/` e `telas/colaboradores/Capacitacao.tsx`. Testes: `servidor/tests/unidade/dp-treinamentos.test.ts`,
   `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
   `tests/capacitacao-telas.mjs`.
+- **Tela mais rica (10/12/2026, pedido do Marco; decisões tomadas pela opção recomendada, com a ordem dele de "aceitar o recomendado"):**
+  (1) **quem deve fazer** um treinamento = colaborador **ativo** cujo posto é de um cargo do treinamento (sem cargo marcado = todos os
+  ativos); candidato, inativo e cancelado não contam, e treinamento inativo não entra em "Quem falta". É só leitura na tela
+  (`telas/capacitacao/painel.ts`), sem regra nova no servidor. O treinamento guarda a chave do cargo da tela (`c.key`: "ref:N" ou
+  "local:N") e o posto guarda o id (`c.id`); a ponte é a lista de cargos vigentes. Atenção: "local:N" é a posição do cargo próprio na lista
+  do aparelho — se um cargo próprio sair da lista, a chave pode apontar para outro (dívida anotada; trocar a chave seria mudar dado gravado).
+  (2) A **nota média** usa a última nota de cada pessoa em cada treinamento. (3) **Gabarito:** `GET /api/dp/treinamentos` manda
+  `correta: -1` para quem só vê (`semGabarito`); quem edita recebe a certa (precisa para editar). O formato não muda. O registro de quem
+  fez continua com a certa de cada pergunta (é o histórico do que foi respondido).
 
 ## WhatsApp da empresa pela Evolution API — só TESTE (10/12/2026, DP 09a, 09b e 11; D-05 = "Evolution em teste")
 Pedido do Marco (10/12/2026): "vamos usar o evolution API pra testar". SQL aprovado pelo Marco ("Sim, os recomendados"). Migration
