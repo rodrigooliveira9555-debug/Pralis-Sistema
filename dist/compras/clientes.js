@@ -449,7 +449,7 @@
           const nomes = D.etapasCliente(tipo, cadastro, { semContrato: !comContrato(), contratoPF: contratoPF(), semRevisao: Boolean(opcoes.externo || opcoes.previa) });
           if (nomes.length) {
             barra = window.CicluzStepper.create({ layout: 'cartao', steps: nomes.map((label) => ({ label })), current: 0, label: 'Etapas do cadastro do cliente', podeIr: (i) => Boolean(c) || Boolean(opcoes.previa) || i <= passo || conferir().slice(0, i).every((f) => !f), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
-            barraBox.replaceChildren(barra.el); mostrar(barraBox, true);
+            barraBox.replaceChildren(barra.el); mostrar(barraBox, true); U.topoDoCartao(form);
           } else { barra = null; barraBox.replaceChildren(); mostrar(barraBox, false); } // sem barra, a caixa vazia não ocupa espaço entre os quadros
           ir(0);
         }

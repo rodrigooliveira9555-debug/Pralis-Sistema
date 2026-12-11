@@ -1191,6 +1191,25 @@
    * Lista de dados da Revisão (peça única, Rodrigo 11/12/2026): cada dado é uma linha no padrão do campo preenchido do formulário: o ícone do
    * campo, o nome pequeno em cima e a informação embaixo, com a divisória das outras linhas. linhas: [[nome, valor], ...]. Devolve o <dl>.
    */
+  /**
+   * Topo do cartão de etapas (Rodrigo, 11/12/2026; PILOTO no cadastro de cliente): no cabeçalho da janela, um círculo de Voltar à esquerda e um de
+   * Mais atalhos (3 pontos) à direita. Não são caminhos novos: cada um aciona o botão de mesmo nome da barra de baixo. O cabeçalho é montado pela
+   * casca da tela (people-header-pilot.js) depois que a janela abre, por isso espera ele aparecer.
+   */
+  function topoDoCartao(form) {
+    let tentativas = 0;
+    const montar = () => {
+      const janela = form.closest('dialog'); const cab = janela && janela.querySelector(':scope > .panel > .head');
+      if (!cab) { if (++tentativas < 60) requestAnimationFrame(montar); return; }
+      if (cab.classList.contains('cabecalho-cartao')) return;
+      const circulo = (classe, rotulo, desenho, alvo) => { const b = el('button', 'cabecalho-cartao-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'; b.onclick = () => { const x = janela.querySelector(alvo); if (x) x.click(); }; return b; };
+      cab.classList.add('cabecalho-cartao');
+      const origem = cab.querySelector(':scope > .sector-icon'); if (origem) origem.remove(); // o Voltar fica no lugar do ícone da origem
+      cab.prepend(circulo('voltar', 'Voltar', '<path d="m15 5-7 7 7 7"/>', '.people-back-control'));
+      cab.append(circulo('mais', 'Mais atalhos', '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', '.people-toolbar-more'));
+    };
+    montar();
+  }
   function listaDaRevisao(linhas, vazio = 'Sem dados preenchidos nesta etapa') {
     const dl = el('dl', 'profiles-info compras-revisao-lista');
     const itens = linhas.length ? linhas : [[vazio, '—']];
@@ -2114,6 +2133,7 @@
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
   }
   window.CicluzComprasUI = {
+    topoDoCartao,
     avisoNoCampo,
     listaDaRevisao,
     rotuloNoCampo,
