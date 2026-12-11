@@ -1635,3 +1635,11 @@ dialog:has(.cliente-rotulo-no-campo) :is(.content, .transferencia-valor-cab, .co
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.compras-grade-celula, .compras-hora-faixa) { border-radius: calc(8px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .compras-folha-caixa { border-radius: calc(18px * var(--ui-canto-escala, 1)) calc(18px * var(--ui-canto-escala, 1)) 0 0; }
 }
+/* Linhas do cadastro de cliente em todas as etapas no padrão da primeira tela (Rodrigo, 10/12/2026; PILOTO):
+   - a nota embaixo da linha começa onde começa o nome (--divisao-inicio), em 10 px, vazia ou preenchida;
+   - a lista de dados (Contratante, Contratado, quem assina) vira linha de 52 px: o nome na coluna dos nomes e o dado na coluna das informações. */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo > small.profiles-note { box-sizing: border-box; margin: 0; padding: 0 14px 8px var(--divisao-inicio, 56px); font: 500 10px/14px var(--ui-font); text-align: left; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > small.profiles-note { grid-column: 1 / -1; padding-top: 2px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo.compras-form .compras-fieldset > dl.profiles-info.compras-largo { display: flex; flex-wrap: wrap; align-items: center; gap: 0; box-sizing: border-box; margin: 0; padding: 0; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > dl.profiles-info > dt { flex: 0 0 38%; max-width: 38%; box-sizing: border-box; margin: 0 0 0 42px; padding: 16px 0 16px 14px; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > dl.profiles-info > dd { flex: 1 1 calc(62% - 69px); min-width: 0; margin: 0 14px 0 12px; padding: 16px 0; font: 400 var(--ui-input-size, 14px)/20px var(--ui-font); color: var(--ui-input-color, #27272a); overflow-wrap: anywhere; }
