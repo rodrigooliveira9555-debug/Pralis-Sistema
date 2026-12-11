@@ -3,6 +3,7 @@ import { z } from "zod";
 import { FichaTecnica as FT, ok } from "@cicluz/shared";
 import { perfilDaRequisicao } from "../auth/guards.ts";
 import {
+  contasDaFichaTecnica,
   criarComponente,
   criarFichaTecnica,
   definirFichaPadrao,
@@ -28,6 +29,12 @@ export async function registrarRotasFichasTecnicas(app: FastifyInstance) {
   app.put("/api/producao/fichas-tecnicas/:id", async (request) => {
     const { id } = idParams.parse(request.params);
     return ok(await editarFichaTecnica(perfilDaRequisicao(request), id, FT.fichaTecnicaEdicaoSchema.parse(request.body)));
+  });
+  // As contas da ficha (custo, valor de venda, por quilo, tempos e nutrição) para a quantidade pedida (padrão: o que ela rende).
+  app.get("/api/producao/fichas-tecnicas/:id/contas", async (request) => {
+    const { id } = idParams.parse(request.params);
+    const { quantidade } = z.object({ quantidade: z.coerce.number().positive().max(1_000_000).optional() }).parse(request.query);
+    return ok(await contasDaFichaTecnica(perfilDaRequisicao(request), id, quantidade));
   });
   app.post("/api/producao/fichas-tecnicas/:id/duplicar", async (request, reply) => {
     const { id } = idParams.parse(request.params);

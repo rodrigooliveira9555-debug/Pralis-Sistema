@@ -7,17 +7,22 @@ import {
   type FichaTecnicaDados,
   type FichaTecnicaEntrada,
   type FichasTecnicasResposta,
-  type PerfilSessao
+  type PerfilSessao,
+  ProdutoFiscal,
+  Taco
 } from "@cicluz/shared";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
+import { listarSalariosVigentes } from "../consultas/consultas.repository.ts";
 import { recalcularSituacaoFicha } from "../fichas/fichas.repository.ts";
+import { arredondamentoDaEmpresa } from "../produtos/produtos.repository.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import { listarTiposProcesso } from "../patrimonio/patrimonio.repository.ts";
 import {
   atualizarComponente,
   atualizarFicha,
+  bensParaContas,
   bensParaFicha,
   excluirFicha,
   idsEmUso,
@@ -31,7 +36,10 @@ import {
   produtosParaFicha,
   tirarPadraoDasOutras
 } from "./fichas-tecnicas.repository.ts";
+import { listarIngredientes } from "./ingredientes.repository.ts";
+import { tabelaEmUso } from "./ingredientes.service.ts";
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
+import { lerParametros } from "./parametros-custo.repository.ts";
 import { exigirEditarParametros, exigirVerParametros, podeEditarParametros } from "./parametros-custo.service.ts";
 
 // Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md, 0072). Quem vê e quem grava: os mesmos dos parâmetros de
@@ -350,4 +358,81 @@ export async function editarComponente(perfil: PerfilSessao, id: string, entrada
   }
   if (!ok) throw new ErroDominio("Componente não encontrado.", 404, "NAO_ENCONTRADO");
   return listarComponentes(empresaId);
+}
+
+/* ---------- Contas da ficha: custo, valor de venda, por quilo, tempos e nutrição (C3; fórmulas aprovadas, plano seção 5.2) ---------- */
+const numero = (v: unknown): number | null => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+type NoGrupo = { id?: unknown; name?: unknown; children?: unknown };
+/** A margem padrão do grupo do produto (a mesma do cadastro de produtos: a tabela fiscal pelo nome do grupo e do subgrupo). */
+function margemDoGrupo(arvore: unknown, grupoId: string | null, subgrupoId: string | null): number | null {
+  const grupos = ((arvore as { mercadorias?: unknown } | null)?.mercadorias ?? []) as NoGrupo[];
+  const g = Array.isArray(grupos) ? grupos.find((x) => x.id === grupoId) : undefined;
+  if (!g) return null;
+  const s = (Array.isArray(g.children) ? (g.children as NoGrupo[]) : []).find((x) => x.id === subgrupoId);
+  const T = ProdutoFiscal.TABELAS_EXEMPLO;
+  return ProdutoFiscal.margemPadraoDoGrupo(T, ProdutoFiscal.grupoParaFiscal(T, String(g.name ?? ""), s ? String(s.name ?? "") : ""));
+}
+
+/**
+ * As contas da ficha para a quantidade (padrão: o que ela rende). Quem vê a ficha vê as contas; o salário dos cargos não sai daqui (só o
+ * total da mão de obra), e o que não dá para calcular vai em `faltas` (a conta fica parcial, sem valor inventado).
+ */
+export async function contasDaFichaTecnica(perfil: PerfilSessao, id: string, quantidade?: number): Promise<FT.ContasDaFicha> {
+  exigirVerParametros(perfil);
+  const empresaId = perfil.empresa.id;
+  await trazerFichasDoDocumento(empresaId);
+  const hoje = new Date().toISOString().slice(0, 10);
+  const [fichas, produtos, bens, parametros, salarios, passo, arvore, ingredientes, tabela] = await Promise.all([
+    listarFichas(empresaId),
+    produtosParaFicha(empresaId),
+    bensParaContas(empresaId),
+    lerParametros(empresaId),
+    listarSalariosVigentes(empresaId, hoje),
+    arredondamentoDaEmpresa(empresaId),
+    documento(empresaId, "cicluz-financial-hierarchy-v1"),
+    listarIngredientes(empresaId),
+    tabelaEmUso(empresaId)
+  ]);
+  const f = fichas.find((x) => x.id === id);
+  if (!f) throw naoEncontrada();
+  const fichaPadrao = (produtoId: string) =>
+    fichas.find((x) => x.produtoId === produtoId && x.padrao && x.ativa) ?? fichas.find((x) => x.produtoId === produtoId && x.ativa) ?? null;
+  const horasMes = numero(parametros?.horasMes);
+  const encargos = numero(parametros?.encargosPct) ?? 0;
+  const custoMinuto = (chave: string | null, nome: string | null) => {
+    const s = salarios.find((x) => chave && x.cargoChave === chave) ?? salarios.find((x) => nome && x.cargoNome.toLocaleUpperCase("pt-BR") === nome.toLocaleUpperCase("pt-BR"));
+    const valor = s ? numero(s.valorReais) : null;
+    return valor && valor > 0 && horasMes && horasMes > 0 ? (valor * (1 + encargos / 100)) / (horasMes * 60) : null;
+  };
+  const precoEnergia = (tipo: string) => {
+    const v = numero(tipo === "gas" ? parametros?.precoGasKg : parametros?.precoKwh);
+    return v != null && v > 0 ? v : null;
+  };
+  const ctx: FT.ContextoContas = { produto: (x) => produtos.get(x), bem: (x) => bens.get(x), fichaPadrao, custoMinuto, precoEnergia };
+  const q = quantidade && quantidade > 0 ? quantidade : f.rende;
+  const custo = FT.custoDaFichaTecnica(f, ctx, q);
+  const plano = FT.planoDaFichaTecnica(f, q, ctx);
+  const gramas = FT.gramasDaUnidade(f);
+  const prod = produtos.get(f.produtoId);
+  const valorVenda = FT.valorDeVenda(custo.unitario, prod?.margem ?? null, margemDoGrupo(arvore, prod?.grupoId ?? null, prod?.subgrupoId ?? null), passo);
+  // Nutrição: o ingrediente ativo que lista o produto e o alimento dele na tabela TACO em uso.
+  const itensTaco = Taco.itensDe(tabela);
+  const valoresDe = (produtoId: string) => {
+    const ing = ingredientes.find((i) => i.ativo && i.produtoIds.includes(produtoId));
+    const alimento = ing?.tacoCodigo != null ? Taco.porCodigo(itensTaco, ing.tacoCodigo) : null;
+    return alimento ? (alimento.valores as Record<string, number | null>) : null;
+  };
+  const nutri = FT.nutricaoDaFichaTecnica(f, { produto: (x) => produtos.get(x), fichaPadrao, valoresDe });
+  const porPorcao = nutri.por100g && f.porcaoG ? Object.fromEntries(Object.entries(nutri.por100g).map(([k, v]) => [k, Math.round(((v * f.porcaoG!) / 100) * 100) / 100])) : null;
+  return {
+    quantidade: q,
+    custo,
+    custoQuilo: FT.porQuilo(custo.unitario, gramas),
+    valorVenda,
+    valorVendaQuilo: valorVenda != null ? FT.porQuilo(valorVenda, gramas) : null,
+    gramasUnidade: gramas,
+    tempos: { producaoMin: plano.producaoMin, pessoaMin: plano.pessoaMin, apoioMin: plano.apoioMin, porAcompanhamento: plano.porAcompanhamento, ciclos: plano.etapas.map((e) => ({ etapaId: e.etapa.id, ciclos: e.ciclos })) },
+    nutricao: { por100g: nutri.por100g, porPorcao, porcaoG: f.porcaoG, faltas: nutri.faltas },
+    avisos: FT.avisosDeCapacidade(f, (x) => bens.get(x))
+  };
 }
