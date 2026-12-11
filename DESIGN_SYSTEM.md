@@ -1,5 +1,27 @@
 # CICLUZ — referência de interface
 
+## Ajuda das telas: o "?" no cabeçalho (10/12/2026, pedido do Marco: "cada página tenha um ? ensinando para que serve")
+Toda tela do DP tem um **"?"** no canto direito do cabeçalho na cor da origem. Ele abre a **janela padrão do site**
+(`CicluzComprasUI.dialogo`: cabeçalho com o caminho, Fechar, Esc) com quatro seções nas peças de lista do site (as do "Como funciona"
+do PGR), sem visual novo:
+1. **Para que serve** — 2 a 3 frases leigas;
+2. **Como usar** — passos numerados (número no círculo tingido da origem);
+3. **Dicas e regras importantes** — só o que o sistema faz de verdade (código e PROJECT_BRAIN), com a lâmpada;
+4. **Telas ligadas** — links com o endereço da tela (`dist/rotas.js`); tocar fecha a ajuda e abre a tela.
+- **Uma peça só** para as telas React e as antigas em JavaScript: `servidor/telas-site/src/ajuda/` (`botao.ts` olha a
+  `.view.show` e põe o botão no `.head` padrão; `JanelaAjuda.tsx` desenha a janela). O botão fica num `<span class="ajuda-tela">`
+  fora de `.shortcut-actions` (os botões de lá viram atalhos da barra de baixo, e um `<button>` solto no `.head` seria levado para lá
+  pelo `header-normalize.js`). Cor do título do cabeçalho (`--theme-surface`: branco no claro, escuro no Sombra), 32 px, foco visível.
+- **Não há segundo caminho:** o "Ajuda" que já existia em **Mais atalhos** (`people-header-pilot.js`, antes "ação ainda não
+  disponível") abre o mesmo painel; em tela sem ajuda avisa "esta tela ainda não tem ajuda". O "Habilitar ajuda" do produto
+  (`.compras-dica`, dicas por campo) e o "Como funciona" do PGR (passo a passo dentro da tela) continuam: são outra coisa.
+- **O texto mora num arquivo por tela:** `servidor/telas-site/src/ajuda/telas/<id>.ts` (formato em `tipos.ts`). O registro junta
+  sozinho tudo o que estiver na pasta; tela nova com ajuda = arquivo novo. Quem muda uma tela atualiza o arquivo dela na mesma entrega.
+  A view dividida entre telas (Uniformes estoque × entrega, `uniforms-view`; Área / Setor na `sector-view`) separa pelo título.
+- Acessibilidade: `aria-haspopup="dialog"` e nome "Ajuda: para que serve e como usar <tela>"; a janela tem nome (o título) e
+  descrição (Para que serve); o foco começa no texto, Esc fecha e o foco volta ao "?". Conferido em 1440/1024/768/390, claro e
+  escuro, sem rolagem lateral (`tests/ajuda-telas.mjs`); formato e links do texto em `src/ajuda/registro.test.ts`.
+
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
 **Substitui**, para o fabricado, o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha) e a Etapa 1 editável da Ficha (`/novo/fichas/<id>` com "Produto e como se pede" / "Estoque e pedido"). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
 - **Novo produto › Produto de fabricação própria** segue no próprio cadastro (título "Novo produto de fabricação própria"). Cadastro básico: Situação, **Esse produto é final ou base?** (escolha única; escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE), foto, código de barras, marca (vem com a da empresa), nome (RN03), **Cada unidade pesa quanto? (opcional)** + **Em quê? \***. Sem "Como se compra".
@@ -196,6 +218,44 @@ Quadro de Lotação, com ícone de casinha (a loja). Mesma moldura e mesmas peç
   estar" e, no vago, "Reservas sugeridas" com o botão **Chamar no WhatsApp** (abre o wa.me pelo mesmo abrir-fora dos Exames; nada é
   enviado). Reserva sem número mostra "Sem WhatsApp".
 - Conferido em 390/768/1024/1280/1440, claro e escuro, sem rolagem lateral, e a janela a 390 (`tests/mapa-loja-telas.mjs`).
+
+## Exames Ocupacionais e Uniformes mais ricos: resumo, filtros, linha do tempo e bonequinho em destaque (10/12/2026, pedido do Marco)
+Pedido do Marco: as telas do DP "muito simples e sem conteúdo" ficam "mais ricas, profissionais, com mais elementos e fáceis de usar",
+no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas peças (seção com contagem, linha de 52 px
+`componentes/LinhaLista.tsx`, número em âmbar quando pede atenção, botão **Ver** que leva à lista já filtrada, vazio centrado com
+**Limpar os filtros**, "Mostrando N de M" anunciado), sem visual novo. Sem "Como funciona" nestas telas: a explicação mora no botão
+"?" de ajuda (um caminho só). Nenhuma fórmula muda: o saldo é o do shared e o vencimento é o do servidor.
+- **DES - Exames Ocupacionais:** **Resumo** (Exames vencidos · A vencer em até N dias, N = aviso de exames de DES - Parâmetros do DP · Periódico
+  já lançado, só quando há · Em dia · Sem vencimento definido), da mesma conta dos alertas do ASO (`exames/vencimento.ts`: último exame
+  com vencimento de cada pessoa ativa ou em admissão; um periódico lançado depois resolve). O histórico ganhou **Buscar**, **Tipo** e
+  **Andamento**. Seção nova **Vencimento por colaborador** (logo depois do Resumo, antes do histórico; o **Ver** do Resumo foca o filtro Situação): uma linha por pessoa, do que pede ação ao que
+  está em dia, com o selo da situação e o botão **Linha do tempo** (`aria-expanded`), que abre embaixo os exames da pessoa do mais
+  antigo ao mais novo (fio vertical, o exame que vale com o ponto na cor da tela, cancelado riscado) e o atalho **Lançar exame
+  periódico** (ou admissional, para quem está em admissão sem exame). A nota do topo diz que exames e ASO gravam no servidor.
+- **Relatório DES - Exames Ocupacionais:** dois quadros novos antes dos de sempre, **Exames vencidos** e **A vencer em até N dias**
+  (só o de vencidos em vermelho; a vencer fica neutro, como o selo amarelo do lançamento), com a tabela Vence em · Colaborador · Cargo · Exame que vale · Situação, e o atalho **Abrir o lançamento de
+  exames**.
+- **Estoque › DES - Uniformes:** **Resumo** (Tipos de peça, com **Abrir tipos** · Peças em estoque · Valor em estoque a custo e a
+  venda = saldo positivo × custo/venda de cada peça, dizendo quantas ficam fora por falta do valor · Sem saldo · Sem custo unitário ·
+  Sem valor de venda (estes dois contam só a peça em uso, com estoque inicial ou saldo: o catálogo inteiro deixaria o alerta sempre aceso) · EPI com CA a conferir, só quando há). O controle de estoque ganhou **Grupo** e **Mostrar** (Todas · Só sem saldo
+  · Só sem custo · Só sem valor de venda · Só sem estoque inicial · Só EPI com CA a conferir) e as colunas **Custo unitário** e **Valor
+  em estoque (custo)**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre. **Estoque baixo** não existe: a peça
+  não tem estoque mínimo no servidor (pendência para o Marco).
+- **DES - Uniformes Entrega (-) Recebimento (+):** **Resumo** (Termos pendentes, com **Ver** que filtra o histórico · Uniforme
+  incompleto, colaboradores ativos com peça do cargo por entregar · Lançamentos do mês por tipo e peças entregues). Seção **Colaborador**:
+  escolhida a pessoa, o **bonequinho em destaque** (o mesmo do lançamento, só para ver: sem os botões de entregar) e o **histórico da
+  pessoa** (data, tipo, peças, selo do termo, cancelado riscado), com o atalho **Lançar para <nome>**, que abre o lançamento com ela
+  escolhida. O histórico de todos ganhou **Buscar** (pessoa, cargo ou peça), **Tipo**, **Situação** e **Termo**; colunas, selos e
+  ações iguais.
+- **DES - Tipos de Uniforme:** **Resumo** em cima da lista (Tipos ativos "x de y" · Cargos sem uniforme, em âmbar, com **Ver** · Peças
+  que nenhum cargo usa · Vínculos no quadro, só o número: o quadro abre pelo botão do cabeçalho, um botão por ato) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
+  as peças que usa, tamanhos juntos e somados como no bonequinho ("CAMISA (P, M) ×3 · BONÉ ×1"), a contagem à direita e **Editar**, que
+  abre o quadro já filtrado no cargo. No **quadro Tipo de Uniforme × Cargo**, a célula em foco ou sob o mouse realça a linha da peça e
+  a coluna do cargo (só fundo), e a última linha, presa embaixo, soma **Peças por cargo**.
+- **Código:** as partes novas são React em `servidor/telas-site/src/telas/uniformes/` dentro das telas de `dist/uniforms.js` e
+  `dist/uniform-types.js` (que publicam `CicluzUniformLancamento`, `CicluzUniformStore.configurarPeca` e `CicluzUniformTypes.abrirQuadro`
+  e chamam `CicluzUniformesTelas` para redesenhar); saíram `renderStock` e `renderHistory` antigos (um caminho só). CSS em
+  `dist/dp/dp.css` (`.exames-*`, `.uniformes-destaque*`, `.dp-filtros`) e no quadro (`.matriz-cruz`, `tfoot`) em `ui-foundation.css`.
 
 ## DES - PGR / Riscos: passo a passo, resumo e riscos agrupados (10/12/2026, pedido do Marco)
 Pedido do Marco ao ver a tela vazia: "achei essa tela mt simples, deixa ela mais profissional, fácil de usar, de entender, mostra

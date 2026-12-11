@@ -121,3 +121,78 @@ body.dark-theme .dp-pasta button.compras-linha:hover { background: color-mix(in 
 .people-file section.profiles-section > h3:focus { outline: none; }
 .people-file section.profiles-section > h3:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 4px; border-radius: 4px; }
 .dp-topo-entrada { display: grid; gap: 12px; }
+/* Telas do DP mais ricas (10/12/2026, pedido do Marco): Exames Ocupacionais, Uniformes (estoque e entrega) e Tipos de Uniforme. As
+   peças são as do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio centrado);
+   aqui só os filtros em grade, a linha do tempo dos exames e o painel do colaborador em destaque. */
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) label { min-width: 0; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) :is(input, select) { width: 100%; min-width: 0; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+/* O título da seção recebe o foco quando o resumo leva até ela ("Ver"): sem contorno, porque o foco não veio do teclado. */
+#exams-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }
+#exams-report-view .exames-atalho { margin: 0 0 12px; justify-content: flex-start; }
+
+/* Linha do tempo dos exames de uma pessoa: abre embaixo da linha, com um fio vertical e um ponto por exame (o que vale, na cor da tela). */
+#exams-view .exames-tempo { padding: 4px 16px 14px 58px; border-top: 1px solid var(--layout-line, #dedee3); }
+#exams-view .exames-tempo[hidden] { display: none; }
+#exams-view .exames-tempo-lista { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--layout-line, #dedee3); display: grid; gap: 10px; }
+#exams-view .exames-tempo-item { position: relative; display: grid; gap: 4px; min-width: 0; }
+#exams-view .exames-tempo-item::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--theme-card, #fff); border: 2px solid var(--layout-line, #a1a1aa); }
+#exams-view .exames-tempo-item.is-base::before { background: var(--menu-accent, #ef4444); border-color: var(--menu-accent, #ef4444); }
+#exams-view .exames-tempo-item b { font: 500 var(--ui-text, 14px)/18px var(--ui-font); overflow-wrap: anywhere; }
+#exams-view .exames-tempo-item.is-cancelled b { text-decoration: line-through; color: var(--muted, #73737a); }
+#exams-view .exames-tempo-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#exams-view .exames-tempo-selos small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
+#exams-view .exames-tempo .actions { margin-top: 12px; justify-content: flex-start; }
+@media (max-width: 600px) { #exams-view .exames-tempo { padding-left: 24px; padding-right: 12px; } }
+
+/* DES - Uniformes Entrega (-) Recebimento (+): o colaborador em destaque — o bonequinho do lançamento (só para ver) em cima e o histórico
+   da pessoa embaixo, numa coluna só, para o bonequinho ter a largura que tem na janela de lançamento. */
+#uniforms-view .uniformes-destaque { display: grid; gap: 16px; min-width: 0; margin-top: 8px; }
+#uniforms-view .uniformes-destaque-boneco { min-width: 0; }
+#uniforms-view .uniformes-destaque-boneco:empty { display: none; }
+#uniforms-view .uniformes-destaque-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+#uniforms-view .uniformes-destaque-cab b { font: 600 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+#uniforms-view .uniformes-destaque-lista { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--layout-line, #dedee3); border-radius: 10px; overflow: hidden; }
+#uniforms-view .uniformes-destaque-lista li { display: grid; gap: 4px; padding: 10px 12px; border-top: 1px solid var(--layout-line, #dedee3); min-width: 0; }
+#uniforms-view .uniformes-destaque-lista li:first-child { border-top: 0; }
+#uniforms-view .uniformes-destaque-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#uniforms-view .uniformes-destaque-linha b { font: 500 var(--ui-text, 14px)/18px var(--ui-font); }
+#uniforms-view .uniformes-destaque-lista li small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); overflow-wrap: anywhere; }
+#uniforms-view .uniformes-destaque-lista li.is-cancelled b { text-decoration: line-through; color: var(--muted, #73737a); }
+/* Ajuda da tela: o "?" no cabeçalho e a janela (servidor/telas-site/src/ajuda/; DESIGN_SYSTEM "Ajuda das telas", 10/12/2026).
+   O botão fica num <span> próprio no fim do cabeçalho padrão, na cor do título do cabeçalho (--theme-surface: branco no claro,
+   escuro no Sombra; 3:1 ou mais sobre a cor da origem). */
+.view > .panel > .head > .ajuda-tela { flex: none; display: flex; align-items: center; margin-left: auto; padding-left: 8px; }
+.ajuda-tela-botao {
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: transparent; color: var(--theme-surface, #fff); transition: background-color .12s ease-out, transform .12s ease-out;
+}
+.ajuda-tela-botao svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ajuda-tela-botao:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.ajuda-tela-botao:active { transform: scale(.94); }
+.ajuda-tela-botao:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ajuda-tela-botao { transition: none; } .ajuda-tela-botao:active { transform: none; } }
+
+/* A janela: quatro seções nas peças de lista do site, linhas de altura livre (texto de várias linhas). */
+.ajuda-tela-janela .ajuda-tela-corpo { display: grid; gap: 12px; min-width: 0; outline: none; }
+.ajuda-tela-serve { margin: 0; font: 400 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+.ajuda-tela-lista { list-style: none; margin: -12px -14px; padding: 0; display: grid; }
+.ajuda-tela-lista > li:not(.compras-linha) { display: block; }
+.ajuda-tela-lista .compras-linha { flex-wrap: nowrap; align-items: flex-start; min-height: 0; padding: 10px 14px; }
+.ajuda-tela-lista > li:first-child, .ajuda-tela-lista > li:first-child > .compras-linha { border-top: 0; }
+.ajuda-tela-lista > li > .compras-linha { border-top: 0; }
+.ajuda-tela-lista > li + li { border-top: 1px solid var(--layout-line, #dedee3); }
+.ajuda-tela-lista .compras-linha-texto { flex: 1 1 0; min-width: 0; padding-top: 5px; font: 400 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+.ajuda-tela-numero { border-radius: 50%; background: color-mix(in srgb, var(--menu-accent) 18%, white); color: var(--panel-text, #9c1c1c); font: 700 13px/1 var(--ui-font); }
+body.dark-theme .ajuda-tela-numero { background: color-mix(in srgb, var(--menu-accent) 30%, #24232b); color: #fff; }
+.ajuda-tela-lista .ajuda-tela-ligada { text-decoration: none; cursor: pointer; align-items: center; }
+.ajuda-tela-ligada .compras-linha-texto { padding-top: 0; font-weight: 500; }
+.ajuda-tela-ligada:hover, .ajuda-tela-ligada:focus-visible { background: color-mix(in srgb, var(--menu-accent) 8%, var(--theme-surface, #fff)); }
+body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:focus-visible { background: color-mix(in srgb, var(--menu-accent) 18%, #24232b); }
+.ajuda-tela-ligada:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
+.ajuda-tela-seta { flex: none; margin-left: auto; font: 400 22px/1 var(--ui-font); color: var(--muted, #73737a); }
