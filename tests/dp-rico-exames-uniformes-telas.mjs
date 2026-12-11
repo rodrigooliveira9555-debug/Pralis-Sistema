@@ -69,15 +69,24 @@ try {
   await s.goto(site.url, { waitUntil: 'load' });
   await s.waitForFunction(() => window.CicluzPeople?.get().exams.length === 3 && window.CicluzExamesCargo?.aviso() === 30 && window.CicluzUniformStore?.carregado());
 
+  const abrir = (f, a) => s.evaluate(([f, a]) => { if (document.body.classList.contains('mobile-menu-visible')) document.getElementById('toggleMenu')?.click(); a === undefined ? window[f]() : window[f](a); }, [f, a]);
+
+  // A busca do site vira uma lupa (local-search-toggle): abre e escreve.
+  const buscar = async (tela, rotulo, texto) => {
+    const campo = tela.getByLabel(rotulo, { exact: true });
+    if (await campo.isHidden()) await tela.getByRole('button', { name: 'Abrir busca: ' + rotulo }).click();
+    await campo.fill(texto);
+  };
+
   // 1. Exames: resumo, filtro pelo resumo e linha do tempo
-  await s.evaluate(() => window.showExams());
+  await abrir('showExams');
   const ex = s.locator('#exams-view');
   await ex.getByText('Exames vencidos', { exact: true }).first().waitFor();
   const linha = (tela, titulo) => tela.locator('.compras-linha', { has: s.getByText(titulo, { exact: true }) }).first();
   ok((await linha(ex, 'Exames vencidos').innerText()).includes('Bruno Teste'), 'exames: o resumo mostra quem está vencido');
   ok(/A vencer em até 30 dias/.test(await ex.innerText()) && (await linha(ex, 'A vencer em até 30 dias').innerText()).includes('Ana Teste'), 'exames: a vencer usa o aviso do DP (30 dias)');
   await ex.getByRole('button', { name: 'Ver os exames vencidos' }).click();
-  const porPessoa = ex.getByRole('list', { name: 'Vencimento por colaborador' });
+  const porPessoa = ex.getByRole('group', { name: 'Vencimento por colaborador' });
   await s.waitForFunction(() => document.querySelector('#exams-view [aria-label="Situação do vencimento"]')?.value === 'vencido');
   const nomes = await porPessoa.innerText();
   ok(nomes.includes('Bruno Teste') && !nomes.includes('Ana Teste') && !nomes.includes('Caio Teste'), '"Ver" do resumo filtra o vencimento por colaborador');
@@ -90,33 +99,33 @@ try {
   ok((await tempo.getAttribute('aria-expanded')) === 'false', 'fecha pelo teclado (Enter)');
 
   // Histórico com filtros
-  await ex.getByLabel('Buscar exame pelo colaborador').fill('Caio');
+  await buscar(ex, 'Buscar exame pelo colaborador', 'Caio');
   await ex.getByText(/Mostrando 1 de 3 exame/).first().waitFor();
   ok(true, 'o histórico filtra pela busca e conta "Mostrando 1 de 3"');
-  await ex.getByLabel('Buscar exame pelo colaborador').fill('ninguém assim');
+  await buscar(ex, 'Buscar exame pelo colaborador', 'ninguém assim');
   await ex.getByRole('button', { name: 'Limpar os filtros' }).first().click();
   await ex.getByText(/Mostrando 3 de 3 exame/).first().waitFor();
   ok(true, 'sem resultado, "Limpar os filtros" volta a lista inteira');
 
   // 2. Relatório: vencidos e a vencer
-  await s.evaluate(() => window.showExamsReport());
+  await abrir('showExamsReport');
   const rel = s.locator('#exams-report-view');
   await rel.getByText('Exames vencidos', { exact: true }).first().waitFor();
   ok(/A vencer em até 30 dias/.test(await rel.innerText()), 'relatório: tem os quadros de vencidos e a vencer');
 
   // 3. Estoque
-  await s.evaluate(() => window.showUniforms('stock'));
+  await abrir('showUniforms', 'stock');
   const un = s.locator('#uniforms-view');
   await un.getByText('Valor em estoque (custo)', { exact: true }).first().waitFor();
   ok((await linha(un, 'Sem custo unitário').innerText()).includes('1'), 'estoque: conta a peça sem custo unitário');
   ok((await un.getByRole('button', { name: 'Configurar LOJA/ATENDIMENTO - CAMISA M' }).count()) === 1, 'estoque: a peça continua com o botão Configurar');
-  await un.getByLabel('Buscar uniforme').fill('CAMISA G');
+  await buscar(un, 'Buscar uniforme', 'CAMISA G');
   await s.waitForTimeout(150);
   const linhasEstoque = await un.locator('#uniforms-panel-stock tbody tr').allInnerTexts();
   ok(linhasEstoque.length > 0 && linhasEstoque.every((t) => t.includes('CAMISA G')), 'estoque: a busca filtra a tabela');
 
   // 4. Entrega: resumo, destaque e filtro de termo
-  await s.evaluate(() => window.showUniforms());
+  await abrir('showUniforms');
   await un.getByText('Termos pendentes', { exact: true }).first().waitFor();
   await un.getByLabel('Colaborador em destaque').selectOption('c1');
   await un.getByRole('list', { name: /Lançamentos de Ana Teste/ }).waitFor();
@@ -129,10 +138,10 @@ try {
   ok(hist.length === 1 && hist[0].includes('Ana Teste'), 'entrega: "Ver" filtra o histórico pelos termos pendentes');
 
   // 5. Tipos: resumo, uniforme por cargo e o total do quadro
-  await s.evaluate(() => window.showUniformTypes());
+  await abrir('showUniformTypes');
   const ti = s.locator('#uniform-types-view');
   await ti.getByText('Cargos sem uniforme', { exact: true }).first().waitFor();
-  const kits = ti.getByRole('list', { name: 'Uniforme por cargo' });
+  const kits = ti.getByRole('group', { name: 'Uniforme por cargo' });
   ok(/FAXINEIRO/.test(await kits.innerText()) && /×2/.test(await kits.innerText()), 'tipos: o cargo aparece com as peças e a quantidade');
   await ti.getByRole('button', { name: 'Editar o uniforme de FAXINEIRO' }).click();
   const mat = s.locator('dialog[open]').last();
@@ -153,7 +162,7 @@ try {
       }
     }
   }
-  await s.evaluate(() => window.showUniforms('stock'));
+  await abrir('showUniforms', 'stock');
   await s.setViewportSize({ width: 390, height: 900 });
   await s.screenshot({ path: process.env.TEMP ? process.env.TEMP + '/rico-estoque-390-escuro.png' : 'rico-estoque-390-escuro.png', fullPage: false });
 
