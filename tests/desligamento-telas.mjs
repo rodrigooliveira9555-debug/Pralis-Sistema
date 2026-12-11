@@ -36,9 +36,13 @@ const daPessoa = (id) => colaboradores.find((c) => c.id === id);
 
 function atender(metodo, url, corpo) {
   const partes = url.pathname.split('/').filter(Boolean); // api, dp, colaboradores|exames|checklist, id, desligamento|checklist, ato|processo, item
-  if (partes[2] === 'colaboradores' && metodo === 'GET') return [200, { ok: true, data: lista() }];
+  if (partes[2] === 'colaboradores' && !partes[3] && metodo === 'GET') return [200, { ok: true, data: lista() }];
+  // Seção Capacitação da pasta (GET /api/dp/colaboradores/:id/treinamentos): ninguém fez treinamento.
+  if (partes[2] === 'colaboradores' && partes[4] === 'treinamentos' && metodo === 'GET') return [200, { ok: true, data: { registros: [] } }];
   if (partes[2] === 'exames' && metodo === 'GET') return [200, { ok: true, data: { hoje: HOJE, exames } }];
   if (partes[2] === 'checklist' && metodo === 'GET') return [200, { ok: true, data: { itens: itens.filter((i) => i.processo === url.searchParams.get('processo')), responsaveis } }];
+  // Outra leitura não fingida responde 404 (a tela mostra o aviso), nunca a lista no formato errado.
+  if (metodo === 'GET') return erro(404, 'NOT_FOUND', 'Rota não fingida.');
   pedidos.push({ metodo, caminho: url.pathname, corpo });
   if (partes[4] === 'desligamento' && metodo === 'POST') {
     const c = daPessoa(partes[3]), d = c.admissao.desligamento, ato = partes[5];
@@ -144,7 +148,7 @@ try {
   ok(await s.evaluate(() => window.CicluzPeople.byId('c2').status === 'INATIVO'), 'Davi fica inativo (relido do servidor)');
 
   // Carla: iniciar e cancelar.
-  await s.evaluate(() => window.showDismissal({ personId: 'c1' }));
+  await s.evaluate(() => { window.showDismissal({ personId: 'c1' }); });
   await s.waitForFunction(() => !document.querySelector('#dismissal-view [role=status]').textContent);
   ok((await ficha.getByRole('button', { name: /^Editar / }).count()) === 0, 'sem desligamento, o checklist não se edita');
   await tela.getByRole('button', { name: 'Iniciar desligamento', exact: true }).click();
@@ -161,6 +165,8 @@ try {
   await s.evaluate(() => window.showCollaborators({ personId: 'c1' }));
   const fichaCol = s.locator('#collaborators-view, .view.show').first();
   ok((await s.getByRole('button', { name: /Concluir Desligamento|Cancelar desligamento|Iniciar desligamento/ }).filter({ visible: true }).count()) === 0, 'a ficha não tem mais os atos do desligamento');
+  await fichaCol.getByText('Nenhum treinamento registrado.').waitFor();
+  ok(true, 'a seção Capacitação da ficha abre (lida do servidor) sem derrubar a tela');
   await fichaCol.getByRole('button', { name: 'Desligar colaborador', exact: true }).click();
   await s.waitForFunction(() => document.getElementById('dismissal-view').classList.contains('show') && document.querySelector('#dismissal-view select').value === 'c1');
   ok(true, '"Desligar colaborador" abre o cartão Demissão com a pessoa escolhida');
