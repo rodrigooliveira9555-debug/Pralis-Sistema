@@ -1124,11 +1124,12 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   const linhasPedido: [string, string][] = [
     [
       "Como fica pronto",
-      pedidoR.montagem
-        ? "Só montagem"
-        : [op.ficha?.tiposProcesso.find((t) => t.id === pedidoR.processoId)?.nome, eqPedido?.nome]
-            .filter(Boolean)
-            .join(" · "),
+      [
+        pedidoR.processoIds.map((p) => op.ficha?.tiposProcesso.find((t) => t.id === p)?.nome ?? "").filter(Boolean).join(" → "),
+        pedidoR.montagem ? "Só montagem" : eqPedido?.nome,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     ],
     [
       "Pedido mínimo e máximo",
