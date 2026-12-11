@@ -4,6 +4,7 @@ import {
   ehEquipamentoDeProducao,
   faltasDoEquipamento,
   modoDoEquipamento,
+  PatrimonioDominio,
   utensiliosPorCiclo,
   type BaseDaFicha,
   type ComoSePede,
@@ -22,6 +23,7 @@ import {
   obterRegra,
   regrasDaEmpresa,
   tiposProcessoAtivos,
+  trocarProcessos,
   trocarUtensilios,
   type NovaRegra
 } from "./fichas.repository.ts";
@@ -73,6 +75,21 @@ export async function montarOpcoes(perfil: PerfilSessao): Promise<OpcoesFicha> {
 
 /* ---------- Conferência com o que existe (o que o schema sozinho não sabe) ---------- */
 type RegraConferida = Omit<NovaRegra, "empresaId" | "produtoId">;
+/**
+ * Os processos do produto (Zé, 11/12/2026: vários, e todos viram etapas da Ficha Técnica), sem repetir, na ordem da produção do catálogo.
+ * Quem manda só o processo de antes (processoId) fica com ele como lista de um.
+ */
+function processosDaLista(f: ComoSePede): string[] {
+  const lista = f.processoIds.length ? f.processoIds : f.processoId ? [f.processoId] : [];
+  return [...new Set(lista)];
+}
+/** Confere que cada processo existe e está ativo, e devolve a lista na ordem da produção (PatrimonioDominio.ordenarProcessos). */
+function processosConferidos(f: ComoSePede, op: OpcoesFicha): string[] {
+  const lista = processosDaLista(f);
+  for (const p of lista) if (!op.tiposProcesso.some((t) => t.id === p)) throw invalido("Um dos processos não existe mais ou está inativo.", "processoIds");
+  const ordem = new Map(PatrimonioDominio.ordenarProcessos(op.tiposProcesso).map((t, i) => [t.id, i]));
+  return [...lista].sort((a, b) => (ordem.get(a) ?? 0) - (ordem.get(b) ?? 0));
+}
 // Devolve a regra pronta para gravar: o mínimo e os múltiplos do montado vêm da base (feita na hora) ou são 1 em 1 (do estoque).
 function regraConferida(f: ComoSePede, op: OpcoesFicha): RegraConferida {
   let unidade: UnidadeFicha = f.unidade;
@@ -96,10 +113,12 @@ function regraConferida(f: ComoSePede, op: OpcoesFicha): RegraConferida {
       unidade = base.unidade;
     }
   } else {
-    if (f.processoId && !op.tiposProcesso.some((t) => t.id === f.processoId)) throw invalido("Este processo não existe mais ou está inativo.", "processoId");
     const eq = op.equipamentos.find((e) => e.id === f.equipamentoId);
     if (!eq) throw invalido("Este equipamento não está no Patrimônio (ou não está ativo).", "equipamentoId");
-    if (f.processoId && !eq.processoIds.includes(f.processoId)) throw invalido("Este equipamento não faz o processo escolhido. Ligue o processo ao equipamento no Patrimônio.", "equipamentoId");
+    const lista = processosDaLista(f);
+    if (lista.length && !lista.some((p) => eq.processoIds.includes(p))) {
+      throw invalido("Este equipamento não faz nenhum dos processos escolhidos. Ligue o processo ao equipamento no Patrimônio.", "equipamentoId");
+    }
     if (eq.faltas.length) throw invalido(`O equipamento está pendente no Patrimônio: falta ${eq.faltas.join(", ")}.`, "equipamentoId");
     if (eq.modo === "ciclo") {
       if (!f.utensilios.length) throw invalido("Escolha ao menos um utensílio do equipamento.", "utensilios");
@@ -123,8 +142,11 @@ function regraConferida(f: ComoSePede, op: OpcoesFicha): RegraConferida {
   if (f.maximo != null && minimo != null && multiplo && Math.abs(f.maximo / minimo - Math.round(f.maximo / minimo)) > 1e-6) {
     throw invalido("O máximo sai em múltiplos do mínimo.", "maximo");
   }
+  // O processo do equipamento principal: o primeiro da lista que ele faz (o produto montado não tem equipamento: o primeiro da lista).
+  const eqPrincipal = f.montagem ? null : op.equipamentos.find((e) => e.id === f.equipamentoId);
+  const lista = processosDaLista(f);
   return {
-    processoId: f.processoId,
+    processoId: (eqPrincipal ? lista.find((p) => eqPrincipal.processoIds.includes(p)) : lista[0]) ?? null,
     equipamentoId: f.montagem ? null : f.equipamentoId,
     baseDoEstoque: f.montagem ? f.baseDoEstoque : null,
     baseProdutoId: f.montagem && !f.baseDoEstoque ? f.baseProdutoId : null,
@@ -165,16 +187,18 @@ async function conferirMontadosDaBase(empresaId: string, baseId: string, novo: {
 }
 
 /** O Como se pede conferido, pronto para gravar dentro da transação do produto. `produtoId` null = produto novo (ainda sem id). */
-export type ComoSePedeConferido = { f: ComoSePede; regra: RegraConferida };
+export type ComoSePedeConferido = { f: ComoSePede; regra: RegraConferida; processoIds: string[] };
 export async function conferirComoSePede(perfil: PerfilSessao, produtoId: string | null, f: ComoSePede): Promise<ComoSePedeConferido> {
-  const regra = regraConferida(f, await montarOpcoes(perfil));
+  const op = await montarOpcoes(perfil);
+  const processoIds = processosConferidos(f, op);
+  const regra = regraConferida(f, op);
   if (produtoId && f.montagem && f.baseProdutoId === produtoId) throw invalido("O produto não pode ser a base dele mesmo.", "baseProdutoId");
   if (produtoId) await conferirMontadosDaBase(perfil.empresa.id, produtoId, regraDoPedido(regra, f));
-  return { f, regra };
+  return { f, regra, processoIds };
 }
 
 /** Grava (cria ou atualiza) a regra de pedido, os utensílios e os estoques de horário do fabricado, e acerta a situação da ficha. */
-export async function gravarComoSePede(tx: TransacaoBanco, perfil: PerfilSessao, produtoId: string, { f, regra }: ComoSePedeConferido) {
+export async function gravarComoSePede(tx: TransacaoBanco, perfil: PerfilSessao, produtoId: string, { f, regra, processoIds }: ComoSePedeConferido) {
   const empresaId = perfil.empresa.id;
   // A transação do produto já passou pela versão do produto (a linha fica presa até o fim): a regra segue a versão que está gravada.
   const atual = await obterRegra(empresaId, produtoId, tx);
@@ -183,6 +207,7 @@ export async function gravarComoSePede(tx: TransacaoBanco, perfil: PerfilSessao,
     throw conflito("Outra pessoa alterou este produto enquanto você editava. Feche e abra de novo para ver a versão atual.", "PRODUTO_ALTERADO");
   }
   await trocarUtensilios(tx, empresaId, produtoId, regra.equipamentoId ? f.utensilios : []);
+  await trocarProcessos(tx, empresaId, produtoId, processoIds);
   await gravarEstoquesDaFicha(tx, empresaId, produtoId, f, regraDoPedido(regra, f));
 }
 

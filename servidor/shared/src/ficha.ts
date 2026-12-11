@@ -35,7 +35,10 @@ export const comoSePedeSchema = z
     // O papel do produto (final ou base, pelo grupo do cadastro): o servidor confere com o do produto. Diz se há modelo de pedido.
     papel: z.enum(["final", "base"]),
     // Como fica pronto
-    processoId: id.nullable().default(null), // E1.10
+    // Todos os processos por que o produto passa, na ordem da produção (Zé, 11/12/2026: vários, e todos viram etapas da Ficha Técnica).
+    processoIds: z.array(id).max(30).default([]),
+    // O processo do equipamento principal (E1.10): o primeiro da lista que o equipamento faz (o servidor acerta).
+    processoId: id.nullable().default(null),
     montagem: z.boolean().default(false), // sem equipamento (P-72 resposta 2)
     equipamentoId: id.nullable().default(null), // E1.11 — equipamento principal
     // E1.12/E1.13: quanto cabe em cada utensílio, em un ou kg POR utensílio (documento da Ficha). A unidade do pedido é a do utensílio do mínimo.
@@ -68,7 +71,8 @@ export const comoSePedeSchema = z
   })
   .superRefine((f, ctx) => {
     const erro = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    if (!f.montagem && !f.processoId) erro("processoId", "Escolha como o produto fica pronto");
+    if (!f.montagem && !f.processoId && !f.processoIds.length) erro("processoIds", "Escolha como o produto fica pronto");
+    if (new Set(f.processoIds).size !== f.processoIds.length) erro("processoIds", "Processo repetido");
     if (!f.montagem && !f.equipamentoId) erro("equipamentoId", "Escolha o equipamento");
     if (f.montagem && f.equipamentoId) erro("equipamentoId", "Produto montado não tem equipamento");
     if (!f.montagem && f.minimo == null) erro("minimo", "Escolha o pedido mínimo");

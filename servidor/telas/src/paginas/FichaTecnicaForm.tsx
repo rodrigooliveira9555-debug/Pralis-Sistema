@@ -13,7 +13,7 @@ import {
 } from "@cicluz/shared";
 import { useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
-import { Campo, EscolhaUnica, Interruptor, escreverNumero, lerNumero } from "../componentes/Campos";
+import { Campo, EscolhaUnica, EscolhaVarias, Interruptor, escreverNumero, lerNumero } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
 import { irPara } from "../navegacao";
 import { Secao, Select } from "./produto/Partes";
@@ -80,44 +80,6 @@ function CampoNumero(props: {
   );
 }
 
-/** Lista de marcar (vários), em cartões como a escolha única. */
-function Marcar(props: {
-  rotulo: string;
-  opcoes: { valor: string; titulo: string; detalhe?: string }[];
-  marcados: string[];
-  aoMudar: (v: string[]) => void;
-  vazio: string;
-}) {
-  return (
-    <div className="escolha" role="group" aria-label={props.rotulo}>
-      <span className="rotulo">{props.rotulo}</span>
-      {props.opcoes.length ? (
-        <div className="escolha-opcoes">
-          {props.opcoes.map((o) => (
-            <label key={o.valor} className="cartao">
-              <input
-                type="checkbox"
-                checked={props.marcados.includes(o.valor)}
-                onChange={(e) =>
-                  props.aoMudar(
-                    e.target.checked ? [...props.marcados, o.valor] : props.marcados.filter((x) => x !== o.valor),
-                  )
-                }
-              />
-              <span className="cartao-texto">
-                <strong>{o.titulo}</strong>
-                {o.detalhe ? <small>{o.detalhe}</small> : null}
-              </span>
-            </label>
-          ))}
-        </div>
-      ) : (
-        <p className="texto-suave">{props.vazio}</p>
-      )}
-    </div>
-  );
-}
-
 export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fichaId: string | null }) {
   const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
   const [f, setF] = useState<Rascunho | null>(null);
@@ -134,6 +96,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         () => ({ locais: [] }) as unknown as LocaisProducaoResposta,
       ),
       chamarApi<{ cargos: Cargo[] }>("/cargos").catch(() => ({ cargos: [] })),
+      // O Como se pede do produto: os processos (vários; a ficha nova começa com uma etapa para cada um) e o estoque (passo 2, D1).
       chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(produtoId)}`).catch(() => null),
     ])
       .then(([r, p, pat, loc, cg, fp]) => {
@@ -143,7 +106,13 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         const existente = fichaId ? r.fichas.find((x) => x.id === fichaId) : null;
         if (fichaId && !existente) throw new Error("Ficha técnica não encontrada.");
         setF(
-          existente ? { ...existente } : vazia(produtoId, !r.fichas.some((x) => x.produtoId === produtoId && x.ativa)),
+          existente
+            ? { ...existente }
+            : vazia(
+                produtoId,
+                !r.fichas.some((x) => x.produtoId === produtoId && x.ativa),
+                fp?.comoSePede?.processoIds ?? [],
+              ),
         );
         setCarga({
           situacao: "pronta",
@@ -420,7 +389,12 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
   );
 }
 
-function vazia(produtoId: string, primeira: boolean): Rascunho {
+/**
+ * A ficha nova: as etapas começam pelos processos do Como se pede, na ordem (a pré-pesagem e o separar as bases são automáticos: a regra
+ * os põe quando há insumo ou base na estrutura, e por isso não entram duas vezes).
+ */
+function vazia(produtoId: string, primeira: boolean, processoIds: string[] = []): Rascunho {
+  const automaticos: string[] = Object.values(FT.PROCESSO_DA_AUTOMATICA);
   return {
     id: null,
     versao: 0,
@@ -435,7 +409,9 @@ function vazia(produtoId: string, primeira: boolean): Rascunho {
     pesoUnitarioG: null,
     porcaoG: null,
     estrutura: [],
-    etapas: [],
+    etapas: processoIds
+      .filter((p) => !automaticos.includes(p))
+      .map((p) => ({ ...FT.etapaVazia(novoId("eta")), processoId: p })),
   };
 }
 
@@ -653,7 +629,7 @@ function EtapaEditor(props: {
               />
             )}
           </Campo>
-          <Marcar
+          <EscolhaVarias
             rotulo="Ingredientes desta etapa"
             opcoes={f.estrutura
               .filter((x) => x.produtoId)
@@ -666,7 +642,7 @@ function EtapaEditor(props: {
             aoMudar={(itens) => mudar({ itens })}
             vazio="Monte a estrutura primeiro."
           />
-          <Marcar
+          <EscolhaVarias
             rotulo="Equipamentos (os que fazem o processo, no Patrimônio)"
             opcoes={equipamentos.map((b) => ({
               valor: b.id,
@@ -681,7 +657,7 @@ function EtapaEditor(props: {
                 : "Escolha o processo."
             }
           />
-          <Marcar
+          <EscolhaVarias
             rotulo="Utensílios (ligados aos equipamentos)"
             opcoes={utensilios.map((b) => ({ valor: b.id, titulo: b.nome }))}
             marcados={marcadosUt}

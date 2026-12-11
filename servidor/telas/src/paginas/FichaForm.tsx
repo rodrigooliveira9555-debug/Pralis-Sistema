@@ -168,7 +168,13 @@ function VerFicha({ produtoId }: { produtoId: string }) {
     `/novo/produtos/${encodeURIComponent(p.id)}?etapa=${etapa}&volta=${encodeURIComponent(aqui())}`;
   const prazo = avisoDoPrazo(ficha.produto.prazoFicha, ficha.produto.situacaoFicha, hojeIso());
   const eq = c ? op?.equipamentos.find((e) => e.id === c.equipamentoId) : undefined;
-  const processo = c ? op?.tiposProcesso.find((t) => t.id === c.processoId)?.nome : undefined;
+  // Os processos do produto (vários; Zé, 11/12/2026), na ordem da produção.
+  const processo = c
+    ? (c.processoIds?.length ? c.processoIds : c.processoId ? [c.processoId] : [])
+        .map((p) => op?.tiposProcesso.find((t) => t.id === p)?.nome ?? "")
+        .filter(Boolean)
+        .join(" → ")
+    : undefined;
   const base = c?.baseProdutoId ? op?.bases.find((b) => b.id === c.baseProdutoId) : undefined;
   const utensilio = (id: string) =>
     eq?.utensilios.find((u) => u.id === id)?.nome ?? "utensílio que saiu do equipamento";
@@ -238,7 +244,7 @@ function VerFicha({ produtoId }: { produtoId: string }) {
           <dl className="revisao">
             <Linha
               rotulo="Como fica pronto"
-              valor={c.montagem ? "Só montagem" : [processo, eq?.nome].filter(Boolean).join(" · ")}
+              valor={[processo, c.montagem ? "Só montagem" : eq?.nome].filter(Boolean).join(" · ")}
             />
             {c.montagem ? (
               <Linha
