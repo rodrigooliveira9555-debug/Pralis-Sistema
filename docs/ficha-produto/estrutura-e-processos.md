@@ -161,7 +161,7 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 - **Duplicidade temporária, a tirar no E2:** a escala de níveis está aqui e em `NIVEIS_ETAPA` da Ficha Técnica nova (Bloco C, PR #304). Na
   ligação, a do C passa a vir de `quem-executa.ts`.
 
-#### E1 — Proposta para o Marco: nível profissional no cargo (aguardando o ok do Zé e do Marco)
+#### E1 — Proposta para o Marco: nível profissional no cargo (ok do Zé em 11/12/2026; aguardando o ok do Marco)
 - **O campo:** "Nível profissional" no cargo, **opcional**. Vazio = "não se aplica" (caixa, gerente, limpeza: quem não executa etapa de
   ficha). Valores: a escala que a etapa usa — **hoje os 5** (ajudante, profissional iniciante, intermediário, avançado, especialista; P-71
   (4)). Se o Rodrigo responder a pergunta 7 com 3 níveis, a lista do cargo encolhe junto, e os cargos que estiverem em ajudante ou
@@ -254,7 +254,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
 | C | aguarda A e B | — |
 | D | aguarda C | — |
-| E | **em andamento** (11/12/2026). Regra "quem executa" feita e testada; proposta do E1 entregue ao Zé para levar ao Marco (aguarda o ok); E2/E3 aguardam a C1 publicada; E4 e E3 aguardam as perguntas 3a e 8; pergunta 7 anotada | ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef` |
+| E | **em andamento** (11/12/2026). Regra "quem executa" feita e testada; proposta do E1 aprovada pelo Zé (11/12) e levada ao Marco (aguarda o ok dele); E2/E3 aguardam a C1 publicada; E4 e E3 aguardam as perguntas 3a e 8; pergunta 7 anotada | ramo `claude/ficha-bloco-e-nivel-cargo-a2a1ef` |
 
 ### 5.1 Bloco B — o que foi feito, o que foi decidido no caminho e o que fica aguardando (10/12/2026)
 **Feito:**
