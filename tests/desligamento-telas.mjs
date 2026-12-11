@@ -129,7 +129,7 @@ try {
   await tela.getByRole('button', { name: 'Concluir desligamento', exact: true }).click();
   const con = s.locator('dialog[open]', { hasText: 'Concluir desligamento — Davi Teste' });
   const aviso = await con.locator('.people-alert').innerText();
-  ok(/ainda está pendente/.test(aviso) && /Checklist em aberto: Lançamentos conferidos, Dados da rescisão ao contador\./.test(aviso), 'avisa o exame pendente e os itens em aberto: ' + aviso.replace(/\s+/g, ' '));
+  ok(/ainda está pendente/.test(aviso) && /Checklist em aberto: Crachá, chave e EPI devolvidos, Lançamentos conferidos, Dados da rescisão ao contador\./.test(aviso), 'avisa o exame pendente e os itens em aberto: ' + aviso.replace(/\s+/g, ' '));
   const antes = pedidos.length;
   await con.getByRole('button', { name: 'Concluir Desligamento', exact: true }).first().click();
   await con.getByText('Marque que o DP analisou a situação antes de concluir.').waitFor();

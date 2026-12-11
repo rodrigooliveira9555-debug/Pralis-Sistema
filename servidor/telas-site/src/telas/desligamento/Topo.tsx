@@ -112,7 +112,13 @@ export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Cont
             }
             direita={
               <Numero
-                valor={total + outros ? total + outros + (total + outros === 1 ? " item" : " itens") : "Nada"}
+                valor={
+                  outros
+                    ? total + outros + (total + outros === 1 ? " item" : " itens")
+                    : total
+                      ? total + (total === 1 ? " peça" : " peças")
+                      : "Nada"
+                }
                 alerta={total + outros > 0}
               />
             }

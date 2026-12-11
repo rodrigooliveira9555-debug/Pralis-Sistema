@@ -83,7 +83,7 @@ try {
     await dlg.getByLabel('Tipo').selectOption(tipo);
     await dlg.getByLabel('Item', { exact: true }).fill(item);
     await dlg.getByLabel('Identificação').fill(ident);
-    await dlg.getByRole('button', { name: 'Salvar' }).click();
+    await dlg.getByRole('button', { name: 'Salvar', exact: true }).first().click();
     await tela.getByText(item + ' lançado para Gabi Ficticia.').waitFor();
   };
   await lancar('cracha', 'Crachá de acesso', '0042');
@@ -102,8 +102,8 @@ try {
   await secao.getByRole('button', { name: 'Registrar a devolução de Crachá de acesso' }).click();
   let dlg = s.locator('dialog[open]', { hasText: 'Devolução — Gabi Ficticia' });
   await dlg.getByLabel('Situação').selectOption('devolvido');
-  await dlg.getByLabel('Data da devolução *').fill(br(HOJE));
-  await dlg.getByRole('button', { name: 'Salvar' }).click();
+  await dlg.getByLabel('Data da devolução', { exact: true }).fill(br(HOJE));
+  await dlg.getByRole('button', { name: 'Salvar', exact: true }).first().click();
   await tela.getByText('Crachá de acesso de Gabi Ficticia: devolvido.').waitFor();
   ok(pedidos.at(-1).metodo === 'PUT' && pedidos.at(-1).corpo.situacao === 'devolvido' && pedidos.at(-1).corpo.devolvidoEm === HOJE && pedidos.at(-1).corpo.versao === 1, 'PUT da devolução com data e versão');
 
@@ -112,11 +112,11 @@ try {
   dlg = s.locator('dialog[open]', { hasText: 'Devolução — Gabi Ficticia' });
   await dlg.getByLabel('Situação').selectOption('nao_devolvido');
   const antes = pedidos.length;
-  await dlg.getByRole('button', { name: 'Salvar' }).click();
+  await dlg.getByRole('button', { name: 'Salvar', exact: true }).first().click();
   await dlg.getByText('Diga na observação por que não foi devolvido.').waitFor();
   ok(pedidos.length === antes, 'não devolvido sem motivo não vai ao servidor');
   await dlg.getByLabel('Observação').fill('Perdeu a chave; DP avisado');
-  await dlg.getByRole('button', { name: 'Salvar' }).click();
+  await dlg.getByRole('button', { name: 'Salvar', exact: true }).first().click();
   await tela.getByText('Chave do depósito de Gabi Ficticia: não devolvido.').waitFor();
   ok(/1 devolvido · 1 não devolvido/.test(await itemChecklist()), 'tudo resolvido: o checklist fica feito e conta o que não voltou');
   ok(!(await secao.getByRole('button', { name: /^Retirar/ }).count()), 'item com devolução registrada não tem lixeira');
