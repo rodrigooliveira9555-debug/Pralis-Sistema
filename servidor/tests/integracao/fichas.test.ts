@@ -92,7 +92,7 @@ describe("Ficha do Produto, Bloco B: o fabricado nasce no cadastro de produtos",
   it("recusa o que a regra não deixa: processo que o equipamento não faz, equipamento pendente, utensílio de fora, mínimo solto, base com pedido", async () => {
     const { chamar, assa, frita } = await cozinha();
     const resposta = async (extra: Record<string, unknown>) => (await criarFabricado(chamar, paoDeSal(assa.id, extra))).r.json();
-    expect((await resposta({ processoId: frita.id })).title).toMatch(/não faz o processo/);
+    expect((await resposta({ processoId: frita.id })).title).toMatch(/não faz nenhum dos processos escolhidos/);
     expect((await resposta({ equipamentoId: "bem-sem-ciclo" })).title).toMatch(/pendente/);
     expect((await resposta({ utensilios: [{ utensilioId: "bem-forno", quantidade: 3 }], utensilioPadraoId: "bem-forno", minimo: 3 })).title).toMatch(/não é deste equipamento/);
     expect((await resposta({ minimo: 20 })).title).toMatch(/cabe em um dos utensílios/);

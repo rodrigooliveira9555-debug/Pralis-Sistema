@@ -6,6 +6,7 @@ import {
   conferirQuantidade,
   horasDoPedido,
   opcoesDeMinimo,
+  PatrimonioDominio,
   rotuloDaSituacao,
   textoCiclos,
   type ComoSePede,
@@ -18,7 +19,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { chamarApi } from "../../api/cliente";
 import { EscolhaNaArvore, type NoArvore } from "../../componentes/Arvore";
-import { Campo, EscolhaUnica, escreverNumero, Interruptor, lerNumero } from "../../componentes/Campos";
+import { Campo, EscolhaUnica, EscolhaVarias, escreverNumero, Interruptor, lerNumero } from "../../componentes/Campos";
 import { TELA_AGENDA_PRODUCAO, TELA_PATRIMONIO } from "../../navegacao";
 import { Secao } from "./Partes";
 
@@ -28,7 +29,8 @@ import { Secao } from "./Partes";
 
 /** O que a etapa edita (texto dos campos como digitado; lido ao salvar). */
 export type RascunhoPedido = {
-  processoId: string | null;
+  // Todos os processos do produto, na ordem da produção (vários; Zé, 11/12/2026). Viram as etapas da Ficha Técnica nova.
+  processoIds: string[];
   montagem: boolean;
   equipamentoId: string | null;
   utensilios: Record<string, string>; // utensílios marcados → quanto cabe (texto do campo)
@@ -53,7 +55,7 @@ export type RascunhoPedido = {
 };
 
 export const pedidoVazio = (): RascunhoPedido => ({
-  processoId: null,
+  processoIds: [],
   montagem: false,
   equipamentoId: null,
   utensilios: {},
@@ -79,7 +81,7 @@ export const pedidoVazio = (): RascunhoPedido => ({
 export function deComoSePede(f: ComoSePede | null): RascunhoPedido {
   if (!f) return pedidoVazio();
   return {
-    processoId: f.processoId,
+    processoIds: f.processoIds?.length ? f.processoIds : f.processoId ? [f.processoId] : [],
     montagem: f.montagem,
     equipamentoId: f.equipamentoId,
     utensilios: Object.fromEntries(f.utensilios.map((u) => [u.utensilioId, escreverNumero(u.quantidade)])),
@@ -110,7 +112,7 @@ export function deComoSePede(f: ComoSePede | null): RascunhoPedido {
 
 /** Nada respondido ainda: o fabricado novo pode ser salvo sem o Como se pede (B1: vendido antes de ter a ficha). */
 export const pedidoEmBranco = (r: RascunhoPedido) =>
-  !r.montagem && !r.processoId && !r.equipamentoId && !r.modelo && Object.keys(r.utensilios).length === 0;
+  !r.montagem && !r.processoIds.length && !r.equipamentoId && !r.modelo && Object.keys(r.utensilios).length === 0;
 
 const doEquipamento = (r: RascunhoPedido, op: OpcoesFicha | null) =>
   op?.equipamentos.find((e) => e.id === r.equipamentoId) ?? null;
@@ -147,7 +149,9 @@ export function paraComoSePede(
   const final = papel === "final";
   return {
     papel,
-    processoId: r.processoId,
+    // O processo do equipamento principal o servidor tira da lista (o primeiro que o equipamento faz).
+    processoIds: r.processoIds,
+    processoId: null,
     montagem: r.montagem,
     equipamentoId: r.montagem ? null : r.equipamentoId,
     utensilios,
@@ -186,7 +190,7 @@ export function errosDoPedido(
   const v = comoSePedeSchema.safeParse(paraComoSePede(r, papel, op));
   if (!v.success)
     for (const i of v.error.issues) {
-      const k = String(i.path[0] ?? "processoId");
+      const k = String(i.path[0] ?? "processoIds");
       if (!erros[k]) erros[k] = i.message;
     }
   const eq = doEquipamento(r, op);
@@ -265,14 +269,17 @@ export function EtapaComoSePede(props: {
   const batidasMax = maximo && batida && eq?.porBatida ? Math.ceil(maximo / eq.porBatida.maximo - 1e-9) : null;
   const avisoMaximo =
     maximo != null ? conferirQuantidade(maximo, { minimo: minimoAtual, multiplo: r.multiplo, maximo: null }) : "";
-  const equipamentosDoProcesso = op.equipamentos.filter((e) => r.processoId && e.processoIds.includes(r.processoId));
+  const equipamentosDoProcesso = op.equipamentos.filter((e) => e.processoIds.some((p) => r.processoIds.includes(p)));
+  // O catálogo na ordem da produção (pré-pesar, misturar … armazenar), e não em ordem alfabética.
+  const catalogo = PatrimonioDominio.ordenarProcessos(op.tiposProcesso);
+  const naOrdem = (ids: string[]) => catalogo.map((t) => t.id).filter((id) => ids.includes(id));
   const prontos = equipamentosDoProcesso.filter((e) => !e.faltas.length);
   const pendentes = equipamentosDoProcesso.filter((e) => e.faltas.length);
   const base = op.bases.find((b) => b.id === r.baseProdutoId);
   // RI04: o que o Como se pede usa e não está mais no Patrimônio (inativado, ficou pendente ou o utensílio saiu do equipamento).
   const revisar: string[] = [];
-  if (!r.montagem && r.processoId && !op.tiposProcesso.some((t) => t.id === r.processoId))
-    revisar.push("o processo escolhido foi inativado");
+  if (r.processoIds.some((p) => !op.tiposProcesso.some((t) => t.id === p)))
+    revisar.push("um dos processos escolhidos foi inativado");
   if (!r.montagem && r.equipamentoId && !eq) revisar.push("o equipamento escolhido foi inativado ou excluído");
   if (eq?.faltas.length) revisar.push(`o equipamento ${eq.nome} ficou pendente (falta ${eq.faltas.join(", ")})`);
   const sairam = eq ? Object.keys(r.utensilios).filter((id) => !eq.utensilios.some((u) => u.id === id)).length : 0;
@@ -302,36 +309,37 @@ export function EtapaComoSePede(props: {
             </a>
           </p>
         ) : null}
-        <EscolhaUnica
-          rotulo="Como este produto fica pronto?"
-          valor={r.montagem ? "__montagem" : r.processoId}
-          aviso={aviso("processoId")}
-          aoEscolher={(v) =>
+        <EscolhaVarias
+          rotulo="Como este produto fica pronto? Marque todos os processos por que ele passa."
+          marcados={r.processoIds}
+          aviso={aviso("processoIds")}
+          aoMudar={(v) => {
+            const processoIds = naOrdem(v);
+            // O equipamento escolhido continua só se ainda fizer algum dos processos marcados.
+            const segue = eq && eq.processoIds.some((p) => processoIds.includes(p));
+            mudar(segue ? { processoIds } : { processoIds, equipamentoId: null, utensilios: {}, utensilioPadraoId: null });
+          }}
+          opcoes={catalogo.map((t) => ({ valor: t.id, titulo: t.nome }))}
+        />
+        {r.processoIds.length ? (
+          <p className="texto-suave">
+            Na ordem: {r.processoIds.map((p) => catalogo.find((t) => t.id === p)?.nome ?? p).join(" → ")}. A ficha
+            técnica começa com uma etapa para cada um.
+          </p>
+        ) : null}
+        <Interruptor
+          rotulo="Só montagem? (sem equipamento: junta bases já prontas, ex.: torta confeitada)"
+          ligado={r.montagem}
+          aoMudar={(v) =>
             mudar(
-              v === "__montagem"
-                ? { montagem: true, processoId: null, equipamentoId: null, utensilios: {}, utensilioPadraoId: null }
-                : {
-                    montagem: false,
-                    processoId: v,
-                    equipamentoId: null,
-                    utensilios: {},
-                    utensilioPadraoId: null,
-                    baseDoEstoque: null,
-                    baseProdutoId: null,
-                  },
+              v
+                ? { montagem: true, equipamentoId: null, utensilios: {}, utensilioPadraoId: null }
+                : { montagem: false, baseDoEstoque: null, baseProdutoId: null },
             )
           }
-          opcoes={[
-            ...op.tiposProcesso.map((t) => ({ valor: t.id, titulo: t.nome })),
-            {
-              valor: "__montagem",
-              titulo: "Só montagem",
-              detalhe: "Sem equipamento: junta bases já prontas (ex.: torta confeitada)",
-            },
-          ]}
         />
 
-        {!r.montagem && r.processoId ? (
+        {!r.montagem && r.processoIds.length ? (
           prontos.length === 0 ? (
             <p className="aviso aviso-erro" role="alert">
               Cadastre o equipamento no Patrimônio

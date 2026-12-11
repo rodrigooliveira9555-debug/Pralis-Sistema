@@ -107,7 +107,10 @@ try {
   // Como se pede (B3): como fica pronto → equipamento (o pendente não aparece) → utensílios → mínimo e máximo.
   await passo('Como se pede');
   ok(await p.getByText(/Pode deixar para depois/).isVisible(), 'B1: o Como se pede pode ficar para depois (vendido antes de ter a ficha)');
-  await p.getByRole('radio', { name: /^Assa$/ }).click(); // exato: o catálogo do Bloco A traz também "Assar"
+  // Vários processos (Zé, 11/12/2026): marca-se todos; a lista fica na ordem da produção (os 19 do catálogo antes dos da empresa).
+  await p.getByRole('checkbox', { name: /^Assa$/ }).click(); // exato: o catálogo do Bloco A traz também "Assar"
+  await p.getByRole('checkbox', { name: /^Pré-pesar$/ }).click();
+  ok(await p.getByText('Na ordem: Pré-pesar → Assa.', { exact: false }).isVisible(), 'vários processos, mostrados na ordem da produção');
   ok(await p.getByRole('radio', { name: /^FORNO TURBO/ }).count() === 1, 'forno turbo aparece para o processo Assa');
   ok(await p.getByRole('radio', { name: /^FORNO VELHO/ }).count() === 0, 'forno sem ciclo (pendente) não aparece como opção (RI05)');
   ok(await p.getByText(/Pendentes no Patrimônio.*FORNO VELHO/).isVisible(), 'o pendente é explicado, com o que falta');
@@ -154,6 +157,8 @@ try {
   ok(lista.data.length === 1 && item.nome === 'PÃO DE SAL' && item.temComoSePede && item.situacaoFicha === 'pendente' && item.prazoFicha === '2026-12-31', 'servidor: PÃO DE SAL com o Como se pede, a ficha pendente e o prazo');
   const gravada = await api_('/fichas/item/' + item.id);
   ok(gravada.data.comoSePede.pedidoLoja === 6 && gravada.data.comoSePede.modoEstoque === 'semiautomatico' && gravada.data.comoSePede.maximo === 360, 'B3/B4: o Como se pede gravado junto (de 6 em 6, semiautomático, máximo 360)');
+  ok(JSON.stringify(gravada.data.comoSePede.processoIds) === JSON.stringify(['proc-pre-pesar', assa.id]) && gravada.data.comoSePede.processoId === assa.id,
+    'vários processos gravados na ordem; o do equipamento principal é o que o forno faz (Assa): ' + JSON.stringify(gravada.data.comoSePede.processoIds));
   const produto = await api_('/produtos/item/' + item.id);
   ok(produto.data.descricao === 'PÃO DE SAL UN', 'sem o peso da unidade, a descrição fica com UN: ' + produto.data.descricao);
   ok(produto.data.origem === 'fabricado' && produto.data.grupoId === 'g10' && produto.data.dados.estoqueMin === 60 && produto.data.dados.unidade === 'UN' && produto.data.liberadoCompra === false,
