@@ -222,6 +222,25 @@ export const produtosRegraPedido = pgTable(
   ]
 );
 
+// Como se pede com vários processos (Zé, 11/12/2026; SQL aprovado no mesmo dia): todos os processos por que o produto passa, na ordem da
+// produção. A Ficha Técnica nova começa com uma etapa para cada um. O processo do equipamento principal continua em
+// produtos_regra_pedido.processo_id (o primeiro da lista que o equipamento faz).
+export const produtosProcessos = pgTable(
+  "produtos_processos",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    produtoId: text("produto_id").notNull(),
+    processoId: text("processo_id").notNull(),
+    ordem: smallint("ordem").notNull()
+  },
+  (t) => [
+    primaryKey({ name: "produtos_processos_pk", columns: [t.empresaId, t.produtoId, t.processoId] }),
+    unique("produtos_processos_ordem_uq").on(t.empresaId, t.produtoId, t.ordem),
+    foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "produtos_processos_produto_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.empresaId, t.processoId], foreignColumns: [tiposProcesso.empresaId, tiposProcesso.id], name: "produtos_processos_processo_fk" }),
+    check("produtos_processos_ordem_check", sql`${t.ordem} >= 0`)
+  ]
+);
 // Locais de venda do produto (G3.07 / E2.03; passo 6, migration 0027, SQL aprovado pelo Zé em 02/12/2026): lista ordenada
 // (1 = primário, 2 = secundário…) dos balcões e vitrines do Patrimônio. Os textos antigos (dados.localVenda1/2) ficam guardados.
 export const produtosLocaisVenda = pgTable(
