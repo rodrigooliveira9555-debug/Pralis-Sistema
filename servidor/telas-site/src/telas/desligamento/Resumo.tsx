@@ -36,7 +36,7 @@ export function ResumoDesligamento({
   const { P } = ctl;
   const andamento = pessoas.filter((p) => atual(p)?.status === "andamento");
   const semExame = P.podeVerSaude() ? andamento.filter((p) => exameDo(P, p)?.result !== "APTO") : [];
-  const comPecas = pessoas.filter((p) => atual(p) && pecasDaPessoa(p.id).length);
+  const comPecas = pessoas.filter((p) => atual(p) && (site().CicluzUniformStore?.pecasComColaborador(p.id) ?? 0) > 0);
   const concluidosAbertos = abertas.filter((x) => atual(x.p)?.status === "concluido").map((x) => x.p);
   const c = R.resumoDoChecklist(abertas);
   const nomes = (l: Pessoa[]) => R.algunsNomes(l.map((p) => p.name));

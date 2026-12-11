@@ -10,6 +10,7 @@ const base = (p: Partial<Pessoa> = {}, d: Partial<DadosDaPasta> = {}): DadosDaPa
   periodo: null,
   documentos: { feitos: 3, aplicaveis: 12, revisao: 1 },
   exames: [],
+  podeVerSaude: true,
   ocorrencias: [],
   avaliacoes: [],
   pecas: 0,
@@ -76,6 +77,12 @@ describe("pasta do colaborador", () => {
     expect(b["Avaliações"]!.texto).toBe("Última em 04/12/2026 · 87,5%.");
     expect(b["Uniformes"]!.texto).toBe("3 peças com o colaborador.");
     expect(b["Contratos"]!.texto).toBe("2 versões geradas.");
+  });
+
+  it("sem acesso a dado de saúde, o bloco dos exames diz isso (não 'nenhum')", () => {
+    const b = por(blocosDaPasta(base({}, { podeVerSaude: false })));
+    expect(b["Exames"]!.valor).toBe("—");
+    expect(b["Exames"]!.texto).toBe("Seu acesso não inclui dado de saúde (exames).");
   });
 
   it("desligamento em andamento aparece; cancelado não", () => {

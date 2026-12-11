@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { site, type CicluzPeople, type Pessoa } from "../../site/globais.ts";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import { Linha, Valor, type NomeIcone } from "./Pecas.tsx";
+import { podeAtivar } from "../colaboradores/regras.ts";
 import * as R from "./regras.ts";
 
 // Topo das listas de entrada do DES - Simples Colaborador e do DES - Completo Colaborador C/Dependente (telas do site em
@@ -86,7 +87,7 @@ export function ResumoDoCompleto({ P }: { P: CicluzPeople }) {
   const concluido = (p: Pessoa) => p.complete?.status === "concluido";
   const prontos = pessoas.filter((p) => P.inAdmission(p) && P.completeReady(p) && !concluido(p));
   const esperando = pessoas.filter((p) => P.inAdmission(p) && P.isApto(p) && !P.completeReady(p));
-  const ativar = pessoas.filter((p) => p.status === "CANDIDATO" && P.completeReady(p) && concluido(p));
+  const ativar = pessoas.filter((p) => podeAtivar(P, p));
   const feitos = pessoas.filter(concluido);
   return (
     <SecaoLista titulo="Resumo">

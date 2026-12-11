@@ -42,6 +42,7 @@ export function Pasta({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
       .sort((a, b) => String(b.date || b.createdAt).localeCompare(String(a.date || a.createdAt))),
     ocorrencias: (w.CicluzOccurrences?.list() || []).filter((r) => r.collaboratorId === p.id),
     avaliacoes: w.CicluzAvaliacoes?.evaluationsOf({ personId: p.id }) || [],
+    podeVerSaude: P.podeVerSaude(),
     pecas: w.CicluzUniformStore?.pecasComColaborador(p.id) ?? 0,
     contratos: w.CicluzContracts?.versionsOf(p.id).length ?? 0,
   });

@@ -147,7 +147,7 @@ function Resumo({ P }: { P: CicluzPeople }) {
       <Linha
         icone="ok"
         titulo="Aguardando ativação"
-        texto={ativar.length ? nomes(ativar) + ": todas as etapas feitas. Use "Ativar Colaborador" na linha." : "Ninguém pronto para ativar."}
+        texto={ativar.length ? nomes(ativar) + ": todas as etapas feitas. Use “Ativar Colaborador” na linha." : "Ninguém pronto para ativar."}
         direita={<Valor v={ativar.length} alerta={ativar.length > 0} />}
       />
       <Linha

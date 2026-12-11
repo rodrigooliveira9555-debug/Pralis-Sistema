@@ -1,18 +1,15 @@
-import { site, type CicluzPeople, type Pessoa } from "../../site/globais.ts";
+import { site, type Pessoa } from "../../site/globais.ts";
 import { dataBR, hoje } from "../../site/formato.ts";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import type { Controle } from "../checklist/tipos.ts";
 import type { Resumo } from "../checklist/regras.ts";
+import { podeAtivar } from "../colaboradores/regras.ts";
 import { Barra, Linha, Valor } from "./Pecas.tsx";
 import * as R from "./regras.ts";
 
 // DES - Admissão / Contratação enriquecida (10/12/2026, pedido do Marco): o resumo em números no alto e, acima do checklist de cada
 // pessoa, a etapa em que ela está e o prazo do período de teste em barra. Tudo lido das etapas que o site já calcula (dist/people.js)
 // e do checklist do servidor; nada novo é gravado.
-
-/** Candidato que passou por todas as etapas e só falta ativar (a mesma regra da lista do DES - Cadastro Colaborador). */
-const prontoParaAtivar = (P: CicluzPeople, p: Pessoa) =>
-  p.status === "CANDIDATO" && P.completeReady(p) && p.complete?.status === "concluido";
 
 export function ResumoAdmissao({
   pessoas,
@@ -31,7 +28,7 @@ export function ResumoAdmissao({
     (p) => P.trialInfo(p),
     hoje(),
   );
-  const prontos = candidatos.filter((p) => prontoParaAtivar(P, p));
+  const prontos = candidatos.filter((p) => podeAtivar(P, p));
   const nomes = (l: Pessoa[]) => R.algunsNomes(l.map((p) => p.name));
   return (
     <SecaoLista titulo="Resumo">
@@ -107,7 +104,9 @@ export function TopoAdmissao({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Controle
         titulo={p.status === "ATIVO" ? "Colaborador ativo" : "Etapa atual: " + (atual?.label ?? "—")}
         texto={
           p.status === "ATIVO"
-            ? "Ativado" + (p.activatedAt ? " em " + dataBR(p.activatedAt.slice(0, 10)) : "") + ". Falta regularizar o checklist."
+            ? "Ativado" +
+              (p.activatedAt ? " em " + dataBR(p.activatedAt.slice(0, 10)) : "") +
+              (ctl.resumo(p).completo ? ". Admissão regularizada." : ". Falta regularizar o checklist.")
             : atual?.text
         }
       />

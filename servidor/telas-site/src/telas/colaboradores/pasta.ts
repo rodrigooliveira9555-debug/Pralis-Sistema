@@ -23,6 +23,8 @@ export type DadosDaPasta = {
   documentos: { feitos: number; aplicaveis: number; revisao: number } | null;
   /** Do mais novo para o mais antigo. */
   exames: Exame[];
+  /** Sem o acesso a dado de saúde, o site não lê os exames: o bloco diz isso em vez de "nenhum". */
+  podeVerSaude: boolean;
   ocorrencias: Ocorrencia[];
   avaliacoes: Avaliacao[];
   pecas: number;
@@ -96,10 +98,12 @@ export function blocosDaPasta(d: DadosDaPasta): Bloco[] {
     secao: "Exames ocupacionais",
     icone: "exame",
     titulo: "Exames",
-    texto: ultimo
+    texto: !d.podeVerSaude
+      ? "Seu acesso não inclui dado de saúde (exames)."
+      : ultimo
       ? "Último: " + ultimo.type + (ultimo.date ? " em " + dataBR(ultimo.date) : "") + " · " + ultimo.result + "."
       : "Nenhum exame registrado.",
-    valor: String(ex.length),
+    valor: d.podeVerSaude ? String(ex.length) : "—",
     alerta: !!ultimo && ultimo.result === "NÃO APTO",
   });
   const oc = d.ocorrencias.filter((r) => !/^Cancelad/.test(r.status));
