@@ -1543,9 +1543,25 @@
   const ESCOPO_FOLHA = '.padrao-cadastro';
   // Subida da folha sem tremer (Rodrigo, 11/12/2026): a animação nasce parada (CSS) e só é solta dois quadros depois, quando o desenho da lista
   // já terminou; ao acabar, a marca sai, para a próxima abertura esperar de novo. Vale para toda folha, num lugar só.
+  // MENU SECUNDÁRIO (Rodrigo, 11/12/2026): a folha que expande para preencher tem só 3 alturas — metade, 2/3 ou 3/4 da tela (nunca a tela inteira).
+  // Fica a menor em que o conteúdo cabe; o que passar de 3/4 rola por dentro. Aberta, ela não encolhe: trocar o modo (grade x roleta) mantém a
+  // altura ou sobe para a próxima, sem ficar se mexendo para cada tamanho de conteúdo.
+  const ALTURAS_DA_FOLHA = [['metade', 1 / 2], ['dois-tercos', 2 / 3], ['tres-quartos', 3 / 4]];
+  function alturaDaFolha(caixa, doZero = false) {
+    if (!caixa) return;
+    const antes = doZero ? -1 : ALTURAS_DA_FOLHA.findIndex(([nome]) => nome === caixa.dataset.altura);
+    caixa.style.height = 'auto'; caixa.style.minHeight = '0'; caixa.style.maxHeight = 'none'; // só para medir o tamanho natural
+    const precisa = caixa.scrollHeight;
+    caixa.style.height = ''; caixa.style.minHeight = ''; caixa.style.maxHeight = '';
+    const tela = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    let i = ALTURAS_DA_FOLHA.findIndex(([, parte]) => parte * tela >= precisa);
+    if (i < 0) i = ALTURAS_DA_FOLHA.length - 1;
+    caixa.dataset.altura = ALTURAS_DA_FOLHA[Math.max(i, antes)][0];
+  }
   document.addEventListener('animationstart', (e) => {
     const caixa = e.target;
     if (e.animationName !== 'compras-folha-sobe' || caixa.dataset.solta) return;
+    alturaDaFolha(caixa, true);
     requestAnimationFrame(() => requestAnimationFrame(() => { caixa.dataset.solta = '1'; }));
   });
   document.addEventListener('animationend', (e) => { if (e.animationName === 'compras-folha-sobe') delete e.target.dataset.solta; });
@@ -1575,7 +1591,7 @@
     const grupo = el('div', 'compras-folha-modos'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Modelo de escolher a data');
     const botoes = [['grade', 'Tocar na grade'], ['roleta', 'Arrastar a roleta']].map(([m, rotulo]) => {
       const b = el('button', 'compras-folha-modo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(ICONE_MODO[m]);
-      b.onclick = () => { modoData = modoData === m ? (m === 'grade' ? 'roleta' : 'grade') : m; guardarModoData(); pintar(); aoTrocar(modoData); }; b.dataset.modo = m; return b;
+      b.onclick = () => { modoData = modoData === m ? (m === 'grade' ? 'roleta' : 'grade') : m; guardarModoData(); pintar(); aoTrocar(modoData); const cx = b.closest('.compras-folha-caixa'); if (cx) requestAnimationFrame(() => alturaDaFolha(cx)); }; b.dataset.modo = m; return b;
     });
     const pintar = () => botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === modoData)));
     grupo.append(...botoes); grupo.pintar = pintar; pintar();

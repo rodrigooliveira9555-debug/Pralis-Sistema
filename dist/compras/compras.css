@@ -1562,6 +1562,11 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha, .compras-escolha-painel.compras-folha { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; justify-content: flex-end; width: auto; min-width: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgb(0 0 0 / .38); box-shadow: none; overflow: hidden; }
 .compras-folha[hidden] { display: none; }
 .compras-folha > .compras-folha-caixa { position: relative; z-index: 1; display: grid; align-content: start; gap: 6px; width: 100%; min-height: 50dvh; max-height: 75dvh; box-sizing: border-box; margin: 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 0; /* retangular, sem arredondamento: a tarja da cor no topo fica reta (Rodrigo, 11/12/2026) */ background: var(--layout-gap, #f5f5f7); box-shadow: 0 -8px 24px rgb(0 0 0 / .16); overflow-y: auto; overscroll-behavior: contain; animation: compras-folha-sobe .26s cubic-bezier(.32, .72, 0, 1) both; will-change: transform; backface-visibility: hidden; }
+/* MENU SECUNDÁRIO — 3 alturas (Rodrigo, 11/12/2026): metade, 2/3 ou 3/4 da tela; ui.js > alturaDaFolha escolhe a menor em que o conteúdo cabe. */
+.compras-folha > .compras-folha-caixa[data-altura] { min-height: 0; max-height: none; }
+.compras-folha > .compras-folha-caixa[data-altura="metade"] { height: 50dvh; }
+.compras-folha > .compras-folha-caixa[data-altura="dois-tercos"] { height: calc(200dvh / 3); }
+.compras-folha > .compras-folha-caixa[data-altura="tres-quartos"] { height: 75dvh; }
 .compras-folha > .compras-folha-caixa > .compras-escolha-lista { margin: 0; border: 0; border-radius: 0; max-height: none; overflow: visible; }
 .compras-folha-cab { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 12px; min-height: var(--linha-altura, 52px); margin: 0; padding: 8px 14px; box-sizing: border-box; border-bottom: 1px solid var(--layout-line, #dedee3); background: inherit; }
 .compras-folha-caixa > .compras-folha-cab { margin: 0 -12px 6px; padding-left: 12px; padding-right: 12px; }
