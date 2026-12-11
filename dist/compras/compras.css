@@ -1578,3 +1578,5 @@ body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-es
 .compras-folha-caixa.compras-aniv-painel > .compras-rotulo { margin: 0; padding: 0 0 0 4px; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
 .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha + .compras-rotulo { margin-top: 29px; }
 .compras-folha-caixa.compras-aniv-painel .compras-grade-escolha .compras-grade-celula { min-height: 40px; font: 400 16px/20px var(--ui-font); }
+/* "Preencher endereço = Não" esconde as linhas do quadro: vale também para a linha já preenchida (o nome dentro do quadro a põe em grid). */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset.compras-so-pergunta > .compras-campo.campo-aberto, :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto:is([hidden], [style*="display: none"]) { display: none; }

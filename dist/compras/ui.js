@@ -1425,6 +1425,7 @@
    * o check à direita, as duas bolinhas cinza que ficam na cor do cabeçalho ao passar o mouse. Fora do piloto, nada muda.
    */
   const ESCOPO_FOLHA = '.cliente-rotulo-no-campo';
+  const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
   const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
   const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
   function cabecalhoFolha(titulo, { aoFechar, aoConfirmar }) {
@@ -1455,7 +1456,9 @@
       const lista = el('div', 'compras-hier transferencia-contas compras-escolha-lista'); lista.setAttribute('role', 'radiogroup'); lista.setAttribute('aria-label', rotulo);
       const caixaItens = el('div', 'compras-escolha-itens');
       let termo = '';
-      const escolher = (o) => { sel.value = o.value; fechar(true); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+      // Na folha (piloto do cadastro de cliente, Rodrigo 10/12/2026): o escolhido aparece marcado, na cor do cabeçalho, por um instante e só então a folha fecha.
+      let fechando = false;
+      const escolher = (o) => { if (fechando) return; sel.value = o.value; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); if (controle.classList.contains('compras-folha')) { fechando = true; desenhar(); setTimeout(() => { if (aberta && aberta.sel === sel) fechar(true); }, PAUSA_DO_CHECK); } else fechar(true); };
       function desenhar() {
         const opcoes = [...sel.options].filter((o) => !o.hidden && !soConvite(o) && (!termo || dobrar(o.text).includes(termo)));
         caixaItens.replaceChildren(...opcoes.map((o) => { const b = itemDeEscolha({ nome: o.text || '—', ...(seloDaOpcao(o.value) || {}), marcado: o.value === sel.value, aoEscolher: () => escolher(o) }); b.disabled = o.disabled; return b; }));

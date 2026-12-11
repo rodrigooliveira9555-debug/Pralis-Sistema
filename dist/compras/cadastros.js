@@ -185,7 +185,10 @@
       const total = mes ? DIAS_DO_MES[Number(mes) - 1] || 31 : 31;
       gradeDia.replaceChildren(...Array.from({ length: total }, (_, i) => { const n = String(i + 1).padStart(2, '0'); return celula(String(i + 1), n === dia, 'Dia ' + (i + 1), () => { dia = n; mexeu = true; pelaMetade = false; pintar(); if (mes) fechar(); }); }));
     }
-    const fechar = () => { abrir(false); input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); };
+    // Na folha (piloto do cadastro de cliente): o dia e o mês escolhidos ficam à vista, marcados, por um instante antes de fechar.
+    let pausa = null;
+    const fechar = () => { if (painel.classList.contains('compras-folha') && !pausa) { pausa = setTimeout(() => { pausa = null; if (!painel.hidden) fecharJa(); }, 280); return; } if (!pausa) fecharJa(); };
+    const fecharJa = () => { abrir(false); input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); };
     // Máscara DD/MM: só números; a barra entra sozinha depois do dia.
     input.addEventListener('input', () => {
       const d = input.value.split('').filter((c) => c >= '0' && c <= '9').join('').slice(0, 4);

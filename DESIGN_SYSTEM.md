@@ -29,6 +29,8 @@
   - Lista: a busca branca começa na mesma borda do quadro e o botão de expandir fica na coluna do check; as opções ficam num quadro branco como o do cadastro, sem a faixa amarela, com linhas de 40 px e a bandeira.
   - Dia e mês: "Dia" e "Mês" como o título do bloco (15 px / 500), 6 px até a grade, 35 px entre a grade do dia e o "Mês" (o mesmo espaço entre dois blocos do cadastro); número e mês a 16 px, como a informação do campo.
 - **Faixa amarela das linhas:** continua o desenho de antes — de fora a fora e, na 1ª e na última linha, contorna o canto arredondado.
+- **Confirmação ao escolher:** na folha, o item escolhido (estado, dia e mês) aparece marcado na cor do cabeçalho por 280 ms e só então a folha fecha. Se ainda falta escolher algo (só o dia, sem o mês), a folha fica aberta com o escolhido marcado.
+- Linha preenchida escondida pela tela ("Preencher endereço = Não", `[hidden]`) continua escondida: o nome dentro do quadro não pode trazê-la de volta.
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
