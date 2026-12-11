@@ -961,7 +961,7 @@ body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-val
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-rotulo { flex: 0 0 38%; max-width: 38%; box-sizing: border-box; margin: 0; padding-left: 16px; color: var(--layout-ink, #606066); font: 400 14px/20px var(--ui-font); }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo):not(small) { flex: 1 1 0; min-width: 0; margin-right: 16px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > small { flex: 0 0 100%; padding: 0 16px 8px; box-sizing: border-box; }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea) { --layout-line: transparent; --ui-border-base: transparent; --ui-control-bg: transparent; --theme-field: transparent; --ui-control-accent: transparent; background-color: transparent; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea):not(.compras-folha *) { --layout-line: transparent; --ui-border-base: transparent; --ui-control-bg: transparent; --theme-field: transparent; --ui-control-accent: transparent; background-color: transparent; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo:is(:hover, :focus-within) { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
 @media (max-width: 600px) { :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-rotulo { flex-basis: 42%; max-width: 42%; } }
 @media (max-width: 600px) { :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset { grid-template-columns: minmax(0, 1fr); } }
@@ -998,7 +998,7 @@ body :is(#sector-view,.view,dialog,.dialog).app-screen-shell:not(.people-top-hid
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > legend + * { border-top-left-radius: 13px; border-top-right-radius: 13px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > :last-child { border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; }
 /* Nas linhas, quem reage ao mouse é a linha inteira; o campo não ganha um sombreado só dele. */
-body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea):hover, body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea):focus { --ui-control-bg: transparent; --theme-field: transparent; --ui-border-base: transparent; --ui-control-accent: transparent; --ui-focus-shadow: none; }
+body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea):not(.compras-folha *):hover, body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo :is(input:not([type=checkbox], [type=radio]), select, textarea):not(.compras-folha *):focus { --ui-control-bg: transparent; --theme-field: transparent; --ui-border-base: transparent; --ui-control-accent: transparent; --ui-focus-shadow: none; }
 /* MÁSCARA NA LINHA INTEIRA (Rodrigo, 26/11/2026): em formulário, passar o mouse ou focar sombreia a LINHA toda (nome, valor, chave, ícone), nunca só o campo. Vale também para as linhas de situação (chave) e os interruptores. */
 @media (hover: hover) {
   :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > :is(.account-status:not(.compras-tipo-pessoa), .compras-interruptor):hover { background: color-mix(in srgb, var(--menu-accent) 6%, transparent); }
@@ -1607,11 +1607,12 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 40px; }
 .compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { font: 400 16px/20px var(--ui-font); }
 /* A busca da lista fica sempre à vista no topo da folha (presa logo abaixo do cabeçalho), enquanto as opções rolam por baixo. */
-/* A busca nasce já no lugar onde fica presa (logo abaixo do cabeçalho, sem folga entre os dois), então não anda nem 1 px quando as opções rolam. */
-.compras-folha-caixa:has(> .compras-escolha-lista) { row-gap: 0; }
-.compras-folha-caixa > .compras-folha-cab:has(+ .compras-escolha-lista) { margin-bottom: 0; }
-.compras-folha-caixa > .compras-escolha-lista { margin-top: 0; }
-.compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: sticky; top: var(--linha-altura, 52px); z-index: 2; margin: 0; padding: 6px 0 8px; background: var(--layout-gap, #f5f5f7); }
+/* Lista na folha: o cabeçalho e a busca ficam parados; só o quadro das opções rola (Rodrigo, 10/12/2026). */
+body :is(#sector-view, dialog) .compras-folha > .compras-folha-caixa:has(> .compras-escolha-lista) { display: flex; flex-direction: column; gap: 0; overflow: hidden; }
+body :is(#sector-view, dialog) .compras-folha-caixa > .compras-folha-cab:has(+ .compras-escolha-lista) { position: static; flex: none; margin-bottom: 0; }
+body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 0; margin-top: 0; }
+body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: static; flex: none; margin: 0; padding: 6px 0 8px; }
+body :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .compras-escolha-itens { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 /* Busca e quadro das opções no padrão da caixa de mensagem do Claude (Rodrigo, 10/12/2026): fundo branco, borda cinza bem clara, sombra leve, canto largo. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra > .compras-lista-busca { border: 1px solid var(--layout-line, #e4e4e7); --ui-field-radius: calc(10px * var(--ui-canto-escala, 1)); corner-shape: var(--ui-canto, round); }
 .compras-folha-caixa > .compras-escolha-lista > .compras-escolha-itens { box-shadow: 0 1px 4px rgb(0 0 0 / .06); }

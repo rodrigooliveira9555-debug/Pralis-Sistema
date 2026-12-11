@@ -497,9 +497,11 @@
   function seletor(opcoes, valor = '', vazioTexto) {
     const s = el('select');
     if (vazioTexto !== undefined) s.add(new Option(vazioTexto, ''));
-    opcoes.forEach((o) => s.add(Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o, o)));
+    // Lista de estados (Rodrigo, 10/12/2026): a sigla, tracinho e o nome por extenso ("SP - São Paulo"); o valor gravado continua só a sigla.
+    const deUf = opcoes.length > 0 && opcoes.every((o) => BANDEIRAS_UF[Array.isArray(o) ? o[0] : o]);
+    opcoes.forEach((o) => s.add(Array.isArray(o) ? new Option(o[1], o[0]) : new Option(deUf && NOMES_UF[o] ? o + ' - ' + NOMES_UF[o] : o, o)));
     s.value = valor == null ? '' : valor;
-    if (opcoes.length && opcoes.every((o) => BANDEIRAS_UF[Array.isArray(o) ? o[0] : o])) seloNaSelecao(s);
+    if (deUf) seloNaSelecao(s);
     return s;
   }
   /** O escolhido aparece com o selo (a bandeira da UF) antes do nome, como nas outras escolhas; acompanha a troca pela lista e a feita por código (CEP, CNPJ). */
@@ -1382,6 +1384,7 @@
    * BANDEIRINHAS DOS ESTADOS (Rodrigo, 28/11/2026): na escolha da UF, o selo quadrado de canto redondo leva a bandeira do estado, desenhada aqui de forma
    * simplificada (as cores e a divisão principal de cada bandeira, sem brasão nem letreiro, que não se leem em 26 px). Nada vem de fora (funciona sem internet).
    */
+  const NOMES_UF = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
   const BANDEIRAS_UF = (() => {
     const G = '#009c3b'; const Y = '#ffdf00'; const B = '#1f3f99'; const R = '#d52b1e'; const W = '#fff'; const K = '#1a1a1a';
     const r = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
