@@ -1897,7 +1897,7 @@
     const c0 = typeof cores === 'function' ? cores() : cores || {};
     dialogo({
       titulo, ...c0, largo: true, classe: 'compras-hier-dialogo', rotuloSalvar: 'Confirmar',
-      montar: (form) => {
+      montar: (form, janela) => {
         const busca = entrada('text', '', { placeholder: rotuloBusca, maxLength: 80, autocomplete: 'off' }); busca.setAttribute('aria-label', rotuloBusca);
         busca.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
         const resumo = el('small', 'profiles-note'); resumo.setAttribute('role', 'status'); const arvore = el('div', 'compras-hier'); arvore.setAttribute('role', 'tree');
@@ -1908,7 +1908,11 @@
         const pintarAlternar = () => { const r = tudoAberto ? 'Recolher tudo' : 'Expandir tudo'; alternarTudo.title = r; alternarTudo.setAttribute('aria-label', r); alternarTudo.setAttribute('aria-expanded', String(tudoAberto)); };
         alternarTudo.onclick = () => { tudoAberto = !tudoAberto; abertos.clear(); if (tudoAberto) porId.forEach((n, id) => { if ((n.filhos || []).length) abertos.add(id); }); pintarAlternar(); desenhar(); };
         pintarAlternar();
-        barra.append(resumo, alternarTudo);
+        // Na folha (cadastro piloto), como na lista da UF: a busca e o botão de expandir na MESMA linha, parados em cima; embaixo, o quadro branco
+        // das opções, que é o único que rola (a contagem fica no alto dele).
+        const naFolha = Boolean(janela && janela.classList.contains('compras-dialogo-folha'));
+        const topo = el('div', 'escolha-barra compras-hier-topo');
+        if (naFolha) { busca.classList.add('compras-lista-busca'); topo.append(busca, alternarTudo); barra.append(resumo); } else barra.append(resumo, alternarTudo);
         const casa = (no, caminho, termo) => !termo || dobrar(caminho + ' ' + (no.sigla || '') + ' ' + no.nome).includes(termo) || (no.filhos || []).some((f) => casa(f, caminho + ' ' + no.nome, termo));
         const linha = (no, nivel, caminho, termo) => {
           const filhos = (no.filhos || []).filter((f) => casa(f, caminho + ' ' + no.nome, termo)); const aberto = Boolean(termo) || abertos.has(no.id);
@@ -1941,7 +1945,7 @@
         };
         busca.addEventListener('input', desenhar);
         // A busca e a árvore ficam uma embaixo da outra, no quadro todo (não é uma linha de campo: a linha dividia a largura entre as duas).
-        const box = el('div', 'compras-largo compras-hier-corpo'); box.append(busca, arvore); form.append(box); desenhar();
+        const box = el('div', 'compras-largo compras-hier-corpo'); box.append(naFolha ? topo : busca, arvore); form.append(box); desenhar();
       },
       salvar: () => aoConfirmar(compacta()),
     });
