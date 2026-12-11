@@ -8,7 +8,7 @@ export const AJUDA: AjudaDaTela = {
   serve:
     "Guarda os números que as regras do DP usam: tolerância do ponto, prazos de aviso de atraso, falta e atestado, períodos de reincidência, descontos de uniforme e o aviso do exame periódico. Cada valor vale a partir de uma data, então o DP muda a regra sem alterar o que já passou.",
   passos: [
-    "Procure o parâmetro no quadro do grupo: Ponto, Aviso de ausência, Reincidência de ocorrências, Uniformes ou Exames ocupacionais.",
+    "Procure o parâmetro no quadro do grupo: Ponto, Aviso de ausência, Reincidência de ocorrências, Uniformes, Exames ocupacionais ou Contrato de experiência.",
     "Toque na linha do parâmetro para abrir a janela com a explicação, a fonte e o “Histórico”.",
     "Em “Nova vigência”, escolha o “Valor” na roleta de números, dentro dos limites mostrados embaixo.",
     "Preencha “A partir de” com hoje ou uma data futura e escreva o “Motivo” da mudança.",
@@ -26,5 +26,5 @@ export const AJUDA: AjudaDaTela = {
     "No topo, o “Resumo” conta os parâmetros, as mudanças agendadas e os valores ainda no padrão que pedem confirmação (selo “A confirmar”).",
     "Cada grupo diz embaixo do título onde aquele valor é usado.",
   ],
-  ligadas: ["ponto", "exames", "ocorrencias", "uniformes-entrega", "mapa-loja"],
+  ligadas: ["ponto", "exames", "ocorrencias", "uniformes-entrega", "mapa-loja", "periodo-teste"],
 };

@@ -2,6 +2,9 @@
 // "só links wa.me" para "Evolution em teste"). Regras puras, usadas pelo servidor e pelas telas: número, lista de teste, trava de CPF,
 // leitura da resposta SIM/NÃO e do payload do webhook (messages.upsert). Sem a Evolution ligada, tudo continua no link wa.me.
 
+/** Retenção LGPD (P-88, 11/12/2026): o texto das mensagens do WhatsApp vale 90 dias; depois fica só a hora e os vínculos. */
+export const DIAS_TEXTO_WHATSAPP = 90;
+
 export const FINALIDADES = ["aviso_confirmacao", "atestado_lembrete", "convite_reserva", "resposta_convite"] as const;
 export type Finalidade = (typeof FINALIDADES)[number];
 
@@ -16,10 +19,13 @@ export function numeroInternacional(numero: string | null | undefined): string |
   return null;
 }
 
-/** Chave para comparar dois números: DDD + os 8 últimos dígitos. O WhatsApp às vezes devolve o celular sem o 9 da frente. */
+/** Chave para comparar dois números: o número inteiro (55 + DDD + número). O WhatsApp às vezes devolve o celular antigo sem o 9 da
+ *  frente: celular de 8 dígitos (começa com 6 a 9) ganha o 9; fixo (2 a 5) fica como está. Assim um fixo e um celular com os mesmos
+ *  8 últimos dígitos não se confundem (P2 b da #295, P-88, 11/12/2026). */
 export function chaveDoNumero(numero: string | null | undefined): string | null {
   const n = numeroInternacional(numero);
-  return n ? n.slice(2, 4) + n.slice(-8) : null;
+  if (!n) return null;
+  return n.length === 12 && /[6-9]/.test(n[4]!) ? n.slice(0, 4) + "9" + n.slice(4) : n;
 }
 
 export const finalDoNumero = (numero: string) => digitos(numero).slice(-4).padStart(4, "0");
@@ -49,6 +55,8 @@ export const PEDIDO_DE_RESPOSTA = "Responda SIM ou NÃO.";
 export const TEXTO_ACEITO = "Obrigado! A vaga é sua. O gerente confirma os detalhes com você.";
 export const TEXTO_RECUSADO = "Obrigado por responder.";
 export const TEXTO_PREENCHIDA = "Obrigado! A vaga de hoje já foi preenchida.";
+// Mais de um convite em aberto e a resposta sem citar a mensagem: não dá para saber qual vaga ela aceita (P-88, 11/12/2026).
+export const TEXTO_QUAL_CONVITE = "Você tem mais de um convite hoje. Toque em Responder na mensagem do convite e escreva SIM ou NÃO.";
 
 export type RespostaConvite = "aceito" | "recusado";
 const SIM = new Set(["sim", "s", "1", "aceito", "sim aceito", "sim posso", "posso"]);

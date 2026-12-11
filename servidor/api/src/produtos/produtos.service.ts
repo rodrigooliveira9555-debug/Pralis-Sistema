@@ -24,8 +24,8 @@ import {
   type PaginaProdutos,
   type PerfilSessao,
   type ProdutoCriacao,
-  type ProdutoCriacaoComFicha,
-  type ProdutoEdicaoComFicha,
+  type ProdutoCriacaoComCascata,
+  type ProdutoEdicaoComCascata,
   type ProdutoResposta,
   type TransferenciaProdutos
 } from "@cicluz/shared";
@@ -36,6 +36,7 @@ import { sincronizarPromocoesNaAgenda } from "./promocoes-agenda.ts";
 import { acertarSituacaoDasFichas, conferirComoSePede, gravarComoSePede } from "../fichas/como-se-pede.service.ts";
 import { obterRegra } from "../fichas/fichas.repository.ts";
 import { localExiste } from "../fichas/producao-produto.repository.ts";
+import { conferirNiveisDoProduto, exigirSemCascata, gravarNiveis } from "../estoque-cascata/estoque-cascata.service.ts";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
 import {
   arredondamentoDaEmpresa,
@@ -315,13 +316,15 @@ const semHistorico = (dados: Record<string, unknown>) => Object.fromEntries(Obje
 // Código interno gerado AQUI, com a linha de produtos_codigo travada: dois aparelhos ao mesmo tempo não repetem.
 // B1 (Ficha, Bloco B): o produto de fabricação própria (final ou base, pelo grupo) também nasce aqui, com ou sem o Como se pede: pode ser
 // vendido antes de ter a ficha. A Ficha não cria produto (antes o cadastro recusava o fabricado com FABRICADO_NA_FICHA).
-export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacaoComFicha) {
+export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacaoComCascata) {
   exigirEditar(perfil);
   const empresaId = perfil.empresa.id;
-  const { comoSePede, prazoFicha, ...dadosProduto } = entrada;
+  const { comoSePede, prazoFicha, estoqueNiveis, ...dadosProduto } = entrada;
   const origem = origemPeloGrupo(nulo(dadosProduto.grupoId), await papeisDe(empresaId));
   const fabricado = origem.origem === "fabricado";
   if (!fabricado && (comoSePede || prazoFicha)) throw invalido(SO_DO_FABRICADO, "comoSePede");
+  // Bloco D: os níveis da cascata (só do produto base) são conferidos antes e gravados junto com o produto.
+  if (estoqueNiveis) await conferirNiveisDoProduto(empresaId, origem.papelProducao, estoqueNiveis);
   if (comoSePede && comoSePede.papel !== origem.papelProducao) throw invalido("O Como se pede é de um produto " + (origem.papelProducao === "base" ? "base" : "final") + " (pelo grupo escolhido).", "papel");
   const conferido = comoSePede ? await conferirComoSePede(perfil, null, comoSePede) : null;
   await conferirSetor(empresaId, nulo(dadosProduto.setorResponsavelId));
@@ -339,6 +342,7 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacaoComFich
       await trocarLocaisVenda(tx, empresaId, novoId, produto.locaisVendaIds);
     }
     if (conferido) await gravarComoSePede(tx, perfil, novoId, conferido);
+    if (estoqueNiveis?.length) await gravarNiveis(tx, perfil, novoId, estoqueNiveis);
     // Com a ficha técnica já feita (documento da Produção), o fabricado nasce completo (RN02).
     if (fabricado) await acertarSituacaoDasFichas(tx, empresaId);
     return novoId;
@@ -366,10 +370,11 @@ async function criarNaTransacao(tx: TransacaoBanco, perfil: PerfilSessao, entrad
 }
 export { exigirEditar as exigirEditarProdutos };
 
-export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: ProdutoEdicaoComFicha) {
+export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: ProdutoEdicaoComCascata) {
   exigirEditar(perfil);
   const empresaId = perfil.empresa.id;
-  const { comoSePede, prazoFicha, ...entrada } = entradaComFicha;
+  const { comoSePede, prazoFicha, estoqueNiveis, ...entrada } = entradaComFicha;
+  if (estoqueNiveis) await conferirNiveisDoProduto(empresaId, origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(empresaId)).papelProducao, estoqueNiveis);
   // B3/B4: o Como se pede é conferido antes (lê o Patrimônio e os montados que usam esta base) e gravado junto com o produto.
   const conferido = comoSePede ? await conferirComoSePede(perfil, id, comoSePede) : null;
   const antes = await obterProduto(empresaId, id);
@@ -434,6 +439,9 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
       await trocarLocaisVenda(tx, empresaId, id, entrada.locaisVendaIds);
     }
     if (conferido) await gravarComoSePede(tx, perfil, id, conferido);
+    // Bloco D: os níveis da cascata mudam junto; o produto que deixa de ser base não fica com cascata calada.
+    if (estoqueNiveis) await gravarNiveis(tx, perfil, id, estoqueNiveis);
+    else if (origem.papelProducao !== "base") await exigirSemCascata(tx, empresaId, id);
     if (fabricado) await acertarSituacaoDasFichas(tx, empresaId);
   });
   const salvo = await comAgenda(perfil, id, promocoesAntes);

@@ -1,9 +1,10 @@
 import type { ColaboradorResumo } from "@cicluz/shared/dp/colaboradores.ts";
-import type { RegistroLinha, TreinamentoLinha } from "@cicluz/shared/dp/treinamentos-regras.ts";
+import type { TreinamentoLinha, UltimaNota } from "@cicluz/shared/dp/treinamentos-regras.ts";
 
 // Painel da Capacitação (pedido do Marco, 10/12/2026: "mais rica, profissional e fácil de usar"): quem deve fazer cada treinamento,
-// quem já fez, quem falta e as notas, tudo calculado na tela com o que a API já devolve (GET /api/dp/treinamentos e
-// GET /api/dp/colaboradores). Nada aqui aprova ou reprova: a regra de aprovação não existe (PROJECT_BRAIN 11).
+// quem já fez, quem falta e as notas, com o que a API devolve (GET /api/dp/treinamentos e GET /api/dp/colaboradores). Desde
+// 11/12/2026 a última nota de cada pessoa vem pronta do servidor (`ultimas`, de todos os lançamentos), então passar de 1000
+// lançamentos não faz ninguém voltar para "quem falta". Nada aqui aprova ou reprova: a regra de aprovação não existe (PROJECT_BRAIN 11).
 // Quem deve fazer = colaborador ATIVO cujo posto é de um cargo do treinamento (sem cargo marcado = todos os ativos). O treinamento
 // guarda a chave do cargo da tela (c.key: "ref:N" ou "local:N") e o posto guarda o id (c.id: "ref:N" ou o id próprio); a ponte é a
 // lista de cargos vigentes. Treinamento inativo não entra em quem falta.
@@ -34,12 +35,7 @@ export type Painel = {
   /** Pessoas diferentes com ao menos um registro. */
   pessoasQueFizeram: number;
   media: number | null;
-  /** A API devolve no máximo LIMITE_REGISTROS registros: passou disso, quem fez há mais tempo pode aparecer como faltando. */
-  limitado: boolean;
 };
-
-/** O mesmo limite de GET /api/dp/treinamentos (treinamentos.repository.ts, registros()). */
-export const LIMITE_REGISTROS = 1000;
 
 const cargoDoPosto = (p: Pessoa) => p.posto?.posto?.cargoId ?? "";
 
@@ -49,27 +45,18 @@ function idsDoTreinamento(t: TreinamentoLinha, porChave: ReadonlyMap<string, str
   return new Set(t.cargos.map((k) => porChave.get(k)).filter((x): x is string => !!x));
 }
 
-/** A última nota de cada pessoa em cada treinamento (os registros chegam do mais recente para o mais antigo). */
-export function ultimasNotas(registros: readonly RegistroLinha[]): Map<string, RegistroLinha> {
-  const ultima = new Map<string, RegistroLinha>();
-  for (const r of registros) {
-    const k = r.treinamentoId + "|" + r.colaboradorId;
-    if (!ultima.has(k)) ultima.set(k, r);
-  }
-  return ultima;
-}
-
 const media = (notas: number[]) => (notas.length ? Math.round(notas.reduce((a, b) => a + b, 0) / notas.length) : null);
 
 export function montarPainel(
   treinamentos: readonly TreinamentoLinha[],
-  registros: readonly RegistroLinha[],
+  /** A última nota de cada pessoa em cada treinamento (TreinamentosResposta.ultimas). */
+  ultimas: readonly UltimaNota[],
   pessoas: readonly Pessoa[] | null,
   cargos: readonly CargoDaTela[],
 ): Painel {
   const porChave = new Map(cargos.map((c) => [c.key, c.id]));
   const nomeDoId = new Map(cargos.map((c) => [c.id, c.nome]));
-  const ultima = ultimasNotas(registros);
+  const ultima = new Map(ultimas.map((u) => [u.treinamentoId + "|" + u.colaboradorId, u]));
   const fez = (tId: string, pId: string) => ultima.has(tId + "|" + pId);
   const ativas = (pessoas ?? []).filter((p) => p.situacao === "ativo");
   const faltas = new Map<string, Falta>();
@@ -100,9 +87,8 @@ export function montarPainel(
     faltas: [...faltas.values()].sort((a, b) => a.pessoa.nome.localeCompare(b.pessoa.nome, "pt-BR")),
     pendentes: [...faltas.values()].reduce((n, f) => n + f.treinamentos.length, 0),
     ativos: treinamentos.filter((t) => t.ativo).length,
-    pessoasQueFizeram: new Set(registros.map((r) => r.colaboradorId)).size,
+    pessoasQueFizeram: new Set(ultimas.map((u) => u.colaboradorId)).size,
     media: media([...ultima.values()].map((r) => r.nota)),
-    limitado: registros.length >= LIMITE_REGISTROS,
   };
 }
 
