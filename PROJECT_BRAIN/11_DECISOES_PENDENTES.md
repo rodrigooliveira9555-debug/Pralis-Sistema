@@ -1163,6 +1163,16 @@ que já existe, sem migration. O que a entrega decidiu dentro disso (registrado 
   atividades e o atalho para a Agenda. **O progresso do dia por pessoa e por setor não aparece**: `GET /api/dp/rotina-setor/:cargoId`
   só devolve quantas cópias estão abertas. Mostrar "Ana fez 5 de 8 hoje" pede um campo novo nessa resposta (por cópia: a pessoa e
   quantas atividades marcou hoje), lido das cópias na Agenda — sem migration. Não foi feito (a regra é não inventar campo).
+- **Feito (11/12/2026, pedido do Marco "continue de onde parou"; decisões tomadas pela regra "escolha o recomendado"):** as
+  respostas de `GET /api/dp/rotina-setor/:cargoId` e `GET /api/dp/rotina-vaga/:postoId` ganharam, em cada rotina, `hoje` e
+  `progresso` (uma linha por cópia aberta: a conta, o nome do Acesso, `situacao`, `feitas`/`total`, `dia`, `concluidaEm`). **Sem
+  migration**: sai da cópia da pessoa (a data da ocorrência em aberto e as atividades marcadas) e do retrato que a Agenda grava ao
+  concluir o dia (`origem_id` + `ocorrencia`). Regras (`shared/src/dp/rotina-setor-regras.ts`, `progressoDaCopia`): cópia em hoje =
+  **não começou** ou **em andamento**; cópia num dia depois de hoje = **feita** (com a hora do retrato de hoje); cópia num dia antes
+  de hoje = **atrasada desde** aquele dia (a Agenda não pula o dia que ninguém fez). "Hoje" é o dia no fuso da empresa
+  (`diaNegocio`). Quem vê pessoas vê o progresso de todos (é a mesma regra de ver a rotina); só leitura, nada muda na Agenda.
+  A tela mostra a linha "Hoje, 11/12: 3 de 5 pessoas concluíram · 1 atrasada" (âmbar se houver atrasada) e, ao abrir, cada pessoa
+  com o setor e o selo, a atrasada primeiro (`telas/fichas/ProgressoDoDia.tsx`), no bloco do cargo e no da vaga.
 
 ## P-81 — Ficha do cargo ou da vaga (decidida em 10/12/2026, Marco; DP, ESP §1 e §2.5)
 Pedido: a ficha vale para o cargo inteiro (como era) ou para uma vaga (posto). Marco: "pode manter como selecionar os 2" e, sobre o
