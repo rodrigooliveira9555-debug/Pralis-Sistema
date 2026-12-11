@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { colaboradores, dpTreinamentoRegistros, dpTreinamentos, usuarioAutenticacao } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
@@ -97,4 +97,27 @@ export async function registros(empresaId: string, colaboradorId?: string, limit
     )
     .orderBy(desc(dpTreinamentoRegistros.data), desc(dpTreinamentoRegistros.registradoEm))
     .limit(limite);
+}
+
+/**
+ * O resumo da Capacitação calculado no servidor (11/12/2026): a última nota de cada pessoa em cada treinamento, de todos os
+ * lançamentos (a lista de quem fez traz só os mais recentes). DISTINCT ON pega o mais recente de cada par, na mesma ordem da lista
+ * (data, depois a hora do lançamento). Sem índice novo: o volume é de poucos milhares de lançamentos por empresa.
+ */
+export async function ultimasNotas(empresaId: string) {
+  const r = dpTreinamentoRegistros;
+  return banco
+    .selectDistinctOn([r.treinamentoId, r.colaboradorId], { treinamentoId: r.treinamentoId, colaboradorId: r.colaboradorId, nota: r.nota, data: r.data })
+    .from(r)
+    .where(eq(r.empresaId, empresaId))
+    .orderBy(asc(r.treinamentoId), asc(r.colaboradorId), desc(r.data), desc(r.registradoEm));
+}
+
+/** Quantos lançamentos a empresa tem ao todo. */
+export async function totalRegistros(empresaId: string) {
+  const [l] = await banco
+    .select({ n: sql<number>`count(*)::int` })
+    .from(dpTreinamentoRegistros)
+    .where(eq(dpTreinamentoRegistros.empresaId, empresaId));
+  return Number(l?.n ?? 0);
 }

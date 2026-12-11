@@ -48,6 +48,17 @@ export function QuemFez({ d, aoVer }: { d: TreinamentosResposta; aoVer: (r: Regi
           </label>
         </div>
       ) : null}
+      {(d.totalRegistros ?? 0) > d.registros.length ? (
+        <p className="profiles-note">
+          {"A lista mostra " +
+            (d.registros.length === 1
+              ? "o lançamento mais recente"
+              : "os " + d.registros.length + " lançamentos mais recentes") +
+            " de " +
+            d.totalRegistros +
+            ". Quem fez, Quem falta e a nota média contam todos; o histórico inteiro de cada pessoa fica na pasta dela."}
+        </p>
+      ) : null}
       <p className="profiles-note" role="status">
         {filtrando && d.registros.length ? "Mostrando " + feitos.length + " de " + d.registros.length + "." : ""}
       </p>

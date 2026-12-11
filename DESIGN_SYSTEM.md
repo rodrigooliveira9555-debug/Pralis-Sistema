@@ -26,8 +26,9 @@ o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-se
   y" · Pessoas que já fizeram · Treinamentos por fazer, em âmbar · Nota média) → **Treinamentos** (filtros Cargo e Situação; colunas
   Treinamento com "N perguntas · Abrir o vídeo" · Para · **Quem fez** com selo "Todos (4)" verde, "2 de 5" amarelo, "Ninguém com o
   cargo" neutro, "Cargo fora do cadastro" vermelho e neutro no treinamento inativo · Nota média · Situação: "Ativo" em texto, selo só no
-  Inativo · Ações; **Lançar quem fez** é o botão principal, **Novo treinamento** o secundário) → **Quem falta** (colaborador, cargo, o que falta; aviso âmbar se a API chegou aos 1000 lançamentos que devolve; **Lançar** abre o "Lançar quem fez" com a
-  pessoa e o treinamento já escolhidos; **Abrir a pasta**) → **Quem fez** (busca, filtro por treinamento, Ver respostas, Abrir a pasta).
+  Inativo · Ações; **Lançar quem fez** é o botão principal, **Novo treinamento** o secundário) → **Quem falta** (colaborador, cargo, o que falta; desde 11/12/2026 conta todos os lançamentos pelo resumo do servidor; **Lançar** abre o "Lançar quem fez" com a
+  pessoa e o treinamento já escolhidos; **Abrir a pasta**) → **Quem fez** (busca, filtro por treinamento, Ver respostas, Abrir a pasta; com mais de 1000 lançamentos, a nota "A lista mostra os
+  1000 lançamentos mais recentes de N. Quem fez, Quem falta e a nota média contam todos").
   Vazio: "Nenhum treinamento cadastrado ainda." com exemplo e **Cadastrar o primeiro treinamento** (sem "Novo treinamento" e sem
   "Lançar quem fez" enquanto vazio: um botão só para o mesmo ato). "Lançar quem fez" some (não fica desligado) sem treinamento ativo.
   **Quem deve fazer** = colaborador **ativo** cujo posto é de um cargo do treinamento (sem cargo marcado = todos os ativos); inativo e
