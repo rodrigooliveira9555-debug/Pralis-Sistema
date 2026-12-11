@@ -36,10 +36,10 @@ export function ResumoAdmissao({
         icone="pessoas"
         titulo="Admissões em aberto"
         texto={
-          R.plural(candidatos.length, "candidato em admissão", "candidatos em admissão") +
-          " · " +
           R.plural(c.itensAbertos, "item pendente", "itens pendentes") +
-          " no checklist."
+          " no checklist · " +
+          R.plural(candidatos.length, "candidato em admissão", "candidatos em admissão") +
+          "."
         }
         direita={<Valor v={c.abertas} />}
       />
@@ -77,13 +77,20 @@ export function ResumoAdmissao({
             : "Ninguém com todas as etapas feitas aguardando a ativação."
         }
         direita={
-          prontos.length ? (
-            <button className="btn secondary" type="button" onClick={() => site().showCollaborators?.({ tab: "list" })}>
-              Abrir Cadastro Colaborador
-            </button>
-          ) : (
-            <Valor v={0} />
-          )
+          <>
+            <Valor v={prontos.length} />
+            {prontos.length ? (
+              <button
+                className="btn secondary"
+                type="button"
+                aria-label="Abrir DES - Cadastro Colaborador"
+                title="Abrir DES - Cadastro Colaborador"
+                onClick={() => site().showCollaborators?.({ tab: "list" })}
+              >
+                Abrir
+              </button>
+            ) : null}
+          </>
         }
       />
     </SecaoLista>

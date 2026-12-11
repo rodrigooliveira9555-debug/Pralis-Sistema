@@ -68,15 +68,15 @@ export function resumo(
   };
 }
 
-/** Frase acima da ficha: "N item(ns) em aberto · N sem responsável · N com prazo vencido." */
-export const fraseDoResumo = (r: Resumo, textoCompleto: string) =>
-  r.completo
-    ? textoCompleto
-    : r.abertos.length +
-      " item(ns) em aberto" +
-      (r.semDono.length ? " · " + r.semDono.length + " sem responsável" : "") +
-      (r.vencidos.length ? " · " + r.vencidos.length + " com prazo vencido" : "") +
-      ".";
+/** Frase ao lado da barra de progresso (que já mostra quantos faltam): só o que pede ação — sem responsável e prazo vencido. */
+export const fraseDoResumo = (r: Resumo, textoCompleto: string) => {
+  if (r.completo) return textoCompleto;
+  const partes = [
+    r.semDono.length ? r.semDono.length + " sem responsável" : "",
+    r.vencidos.length ? r.vencidos.length + " com prazo vencido" : "",
+  ].filter(Boolean);
+  return partes.length ? "Atenção: " + partes.join(" · ") + "." : "Pendências com responsável e no prazo.";
+};
 
 /** O que vai ao servidor ao salvar a janela do item, ou a mensagem que impede a gravação (as mesmas da tela antiga). */
 export function gravacao(

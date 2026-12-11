@@ -18,7 +18,7 @@ export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPe
         titulo="Aguardando decisão do DP"
         texto={
           r.decidir.length
-            ? nomes(r.decidir) + ". O prazo terminou: aprove ou não a continuidade."
+            ? "O prazo terminou: registre a decisão no aviso de cada pessoa, logo abaixo."
             : "Nenhum prazo encerrado sem decisão."
         }
         direita={<Valor v={r.decidir.length} alerta={r.decidir.length > 0} />}

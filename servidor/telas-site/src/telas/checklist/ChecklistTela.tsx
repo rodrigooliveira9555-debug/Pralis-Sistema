@@ -158,7 +158,7 @@ export function ChecklistTela({
       <p className="profiles-note" role="status">
         {status}
       </p>
-      {Resumo ? <Resumo pessoas={pessoas} abertas={abertas} ctl={ctl} /> : null}
+      {Resumo && !pessoa ? <Resumo pessoas={pessoas} abertas={abertas} ctl={ctl} /> : null}
       <div className="form-fields uniforms-selector">
         <CampoBusca
           nome="Colaborador"

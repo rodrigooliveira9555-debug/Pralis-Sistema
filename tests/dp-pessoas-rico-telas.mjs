@@ -91,14 +91,15 @@ try {
   const simples = s.locator('#cadastro-simples');
   const etapas = simples.locator('.dp-topo-entrada .compras-secao', { hasText: 'Etapas da admissão' });
   await etapas.waitFor();
-  ok((await etapas.locator('.compras-contagem').innerText()).trim() === '3', 'Simples: 3 candidatos em admissão na contagem das etapas');
+  ok((await etapas.locator('.compras-contagem').count()) === 0, 'Simples: sem contagem repetida (a do quadro Candidatos já mostra)');
   ok((await etapas.locator('.compras-linha').count()) === 5, 'Simples: as 5 etapas, de Cadastro Simples a Ativação');
-  ok(await valor(etapas, '2. Exame Admissional') === '1' && /Bruno Teste/.test(await linha(etapas, '2. Exame Admissional').innerText()), 'Simples: Bruno parado no Exame Admissional');
-  ok(await valor(etapas, '3. Período de Teste') === '1' && await ambar(etapas, '3. Período de Teste'), 'Simples: Carla no Período de Teste, em âmbar (prazo encerrado pede o DP)');
-  ok(await valor(etapas, '5. Ativação') === '1', 'Simples: Ana só falta ativar');
+  ok(await valor(etapas, 'Exame Admissional') === '1' && /Bruno Teste/.test(await linha(etapas, 'Exame Admissional').innerText()), 'Simples: Bruno parado no Exame Admissional');
+  ok(await valor(etapas, 'Período de Teste') === '1' && await ambar(etapas, 'Período de Teste'), 'Simples: Carla no Período de Teste, em âmbar (prazo encerrado pede o DP)');
+  ok(await valor(etapas, 'Ativação') === '1', 'Simples: Ana só falta ativar');
+  ok((await linha(etapas, 'Cadastro Completo').getByRole('button').count()) === 0, 'Simples: sem Abrir em etapa sem tela própria');
   ok((await simples.locator('.gp-entrada > .dp-topo-entrada + .compras-secao').count()) === 1, 'Simples: o topo fica antes do quadro "Candidatos" de sempre');
   await s.screenshot({ path: PRINTS + '/simples-1440.png', fullPage: true });
-  await linha(etapas, '3. Período de Teste').getByRole('button', { name: 'Abrir DES - Período de Teste' }).click();
+  await linha(etapas, 'Período de Teste').getByRole('button', { name: 'Abrir DES - Período de Teste' }).click();
   const periodoTela = s.locator('#trial-view');
   await periodoTela.waitFor({ state: 'visible' });
   ok(true, 'Simples: o atalho da etapa abre o DES - Período de Teste');
@@ -106,7 +107,7 @@ try {
   // ---------- DES - Período de Teste ----------
   const resumoP = periodoTela.locator('.compras-secao', { hasText: 'Resumo' }).first();
   ok(await valor(resumoP, 'Aguardando decisão do DP') === '1' && await ambar(resumoP, 'Aguardando decisão do DP'), 'Período: 1 aguardando decisão, em âmbar');
-  ok(/Carla Teste/.test(await linha(resumoP, 'Aguardando decisão do DP').innerText()), 'Período: o nome de quem espera a decisão');
+  ok(!/Carla Teste/.test(await linha(resumoP, 'Aguardando decisão do DP').innerText()) && /Carla Teste/.test(await periodoTela.locator('.people-alerts').innerText()), 'Período: o nome de quem espera a decisão só no aviso (sem repetir no resumo)');
   ok(await valor(resumoP, 'Decididos') === '1', 'Período: 1 decidido (Ana aprovada)');
   const mostrarP = periodoTela.getByLabel('Mostrar', { exact: true });
   ok((await mostrarP.locator('option').allInnerTexts()).includes('Aguardando decisão (1)'), 'Período: o Mostrar conta cada opção');
@@ -116,6 +117,7 @@ try {
   const barraP = periodoTela.locator('table [role=progressbar]').first();
   ok((await barraP.getAttribute('aria-valuetext')) === '30 de 30', 'Período: a barra dos dias da Carla está cheia (30 de 30)');
   await mostrarP.selectOption('todos');
+  ok((await periodoTela.locator('table tbody tr').count()) === 2, 'Período: Mostrar "Todos" volta a lista inteira');
   await s.screenshot({ path: PRINTS + '/periodo-1440.png', fullPage: true });
 
   // ---------- DES - Completo Colaborador C/Dependente ----------
@@ -136,11 +138,12 @@ try {
   ok(await valor(resumoA, 'Admissões em aberto') === '5', 'Admissão: 5 admissões em aberto (3 candidatos e 2 ativos com checklist pendente)');
   ok(await ambar(resumoA, 'Itens sem responsável'), 'Admissão: itens sem responsável em âmbar');
   ok(await valor(resumoA, 'Período de teste aguardando decisão') === '1', 'Admissão: 1 período aguardando decisão');
-  ok((await linha(resumoA, 'Prontos para ativar').getByRole('button', { name: 'Abrir Cadastro Colaborador' }).count()) === 1, 'Admissão: atalho para ativar em DES - Cadastro Colaborador');
+  ok((await linha(resumoA, 'Prontos para ativar').getByRole('button', { name: 'Abrir DES - Cadastro Colaborador' }).count()) === 1 && await valor(resumoA, 'Prontos para ativar') === '1', 'Admissão: atalho para ativar em DES - Cadastro Colaborador');
   ok((await adm.locator('table').last().locator('[role=progressbar]').count()) === 5, 'Admissão: a lista mostra o progresso em barra');
   await adm.locator('tbody tr', { hasText: 'Carla Teste' }).getByRole('button', { name: 'Ver checklist de Carla Teste' }).click();
   const andamento = adm.locator('.compras-secao', { hasText: 'Andamento de Carla Teste' });
   await andamento.waitFor();
+  ok((await adm.locator('.compras-secao', { hasText: 'Prontos para ativar' }).count()) === 0, 'Admissão: com a pessoa escolhida, o resumo geral sai da frente da ficha');
   ok(/Etapa atual: Período de Teste/.test(await andamento.innerText()), 'Admissão: a etapa atual da Carla');
   ok(/Prazo encerrado/.test(await linha(andamento, 'Período de teste').innerText()), 'Admissão: o prazo do período de teste visível');
   ok((await linha(andamento, 'Decisão do DP').count()) === 1, 'Admissão: o alerta da decisão do DP em destaque');
@@ -192,6 +195,12 @@ try {
   await s.keyboard.press('Enter');
   ok(await s.evaluate(() => document.activeElement?.tagName === 'H3' && document.activeElement.textContent.trim() === 'Uniformes'), 'Cadastro: Enter no bloco leva o foco à seção Uniformes');
   await s.screenshot({ path: PRINTS + '/cadastro-pasta-1440.png', fullPage: true });
+  // Pasta de candidato (ainda não ativado): a admissão aparece e não há bloco de desligamento.
+  await s.evaluate(() => window.showCollaborators({ personId: 'c1' }));
+  const pastaAna = col.locator('.dp-pasta', { hasText: 'Pasta de Ana Teste' });
+  await pastaAna.waitFor();
+  const blocosAna = await pastaAna.locator('.compras-linha-texto > b').allInnerTexts();
+  ok(blocosAna.includes('Admissão') && !blocosAna.includes('Desligamento'), 'Cadastro: pasta de candidato: ' + blocosAna.join(', '));
 
   // ---------- Larguras e temas: sem rolagem para o lado ----------
   const telas = [

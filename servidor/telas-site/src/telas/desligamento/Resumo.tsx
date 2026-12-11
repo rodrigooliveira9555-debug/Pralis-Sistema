@@ -77,17 +77,16 @@ export function ResumoDesligamento({
         direita={<Valor v={concluidosAbertos.length} alerta={concluidosAbertos.length > 0} />}
       />
       <Linha
+        icone="pessoa"
+        titulo="Itens sem responsável"
+        texto={c.semDono ? "De " + nomes(c.semDonoPessoas) + "." : "Toda pendência tem responsável."}
+        direita={<Valor v={c.semDono} alerta={c.semDono > 0} />}
+      />
+      <Linha
         icone="alerta"
-        titulo="Itens sem responsável · prazos vencidos"
-        texto={
-          c.semDono || c.vencidos
-            ? R.plural(c.semDono, "item sem responsável", "itens sem responsável") +
-              " · " +
-              R.plural(c.vencidos, "prazo vencido", "prazos vencidos") +
-              "."
-            : "Toda pendência tem responsável e nenhum prazo venceu."
-        }
-        direita={<Valor v={c.semDono + c.vencidos} alerta={c.semDono + c.vencidos > 0} />}
+        titulo="Prazos vencidos"
+        texto={c.vencidos ? "De " + nomes(c.comVencido) + "." : "Nenhum prazo vencido."}
+        direita={<Valor v={c.vencidos} alerta={c.vencidos > 0} />}
       />
     </SecaoLista>
   );

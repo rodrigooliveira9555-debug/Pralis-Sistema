@@ -52,17 +52,14 @@ export function EtapasDaAdmissao({ P }: { P: CicluzPeople }) {
   const candidatos = P.get().people.filter((p) => P.inAdmission(p));
   const funil = R.funilDaAdmissao(candidatos, (p) => P.stages(p));
   return (
-    <SecaoLista
-      titulo="Etapas da admissão"
-      contagem={{ total: candidatos.length, um: "candidato em admissão", varios: "candidatos em admissão" }}
-    >
-      {funil.map((f, i) => {
+    <SecaoLista titulo="Etapas da admissão">
+      {funil.map((f) => {
         const e = EXPLICA[f.key];
         return (
           <Linha
             key={f.key}
             icone={e.icone}
-            titulo={i + 1 + ". " + f.label}
+            titulo={f.label}
             texto={
               e.texto +
               (f.pessoas.length ? " Aqui: " + nomes(f.pessoas) + "." : "") +
@@ -72,7 +69,9 @@ export function EtapasDaAdmissao({ P }: { P: CicluzPeople }) {
               <Direita
                 v={f.pessoas.length}
                 alerta={f.atencao.length > 0}
-                abrir={e.abrir ? <Abrir rotulo={"Abrir " + e.tela} aoClicar={e.abrir} /> : undefined}
+                abrir={
+                  e.abrir && f.pessoas.length ? <Abrir rotulo={"Abrir " + e.tela} aoClicar={e.abrir} /> : undefined
+                }
               />
             }
           />
