@@ -175,7 +175,8 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
   });
   ok(plano.tempo === 60 && plano.equipe === 20, 'A ficha da tabela no motor: 60 min no total, 20 min de equipe (' + plano.tempo + ', ' + plano.equipe + ')');
   ok(plano.etapas === 'pre_pesagem,proc-misturar,proc-assar' && plano.principal && plano.peso === 65 && /^padeiro$/i.test(plano.cargo) && plano.alternativos === 1, 'A pré-pesagem de antes virou a automática; o motor tem o peso, o equipamento principal e os cargos: ' + JSON.stringify(plano));
-  ok(await p.evaluate(() => !document.getElementById('producao-fichas') && typeof CicluzProducaoServico.salvarFicha === 'undefined'), 'A tela antiga das fichas e o salvar dela saíram (um caminho só)');  // Parâmetros de custo: a tela é a nova (React) e grava no servidor (tests/parametros-custo-navegador.mjs confere a tela e a regra).
+  ok(await p.evaluate(() => !document.getElementById('producao-fichas') && typeof CicluzProducaoServico.salvarFicha === 'undefined'), 'A tela antiga das fichas e o salvar dela saíram (um caminho só)');
+  // Parâmetros de custo: a tela é a nova (React) e grava no servidor (tests/parametros-custo-navegador.mjs confere a tela e a regra).
   // Aqui, sem servidor, entra a cópia que a Produção guarda no aparelho (producao/parametros-custo-api.js), que é o que o custo lê.
   // A masseira do teste é a gás (3,5 kg/h): desde 16/11/2026 o bem elétrico só guarda a potência (W), que não gera custo.
   await p.evaluate(() => localStorage.setItem(CicluzParametrosCustoApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: null, parametros: { horasMes: 220, encargosPct: 0, precoKwh: 1, precoGasKg: 1 } })));
