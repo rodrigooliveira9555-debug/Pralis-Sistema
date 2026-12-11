@@ -1580,3 +1580,12 @@ body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-es
 .compras-folha-caixa.compras-aniv-painel .compras-grade-escolha .compras-grade-celula { min-height: 40px; font: 400 16px/20px var(--ui-font); }
 /* "Preencher endereço = Não" esconde as linhas do quadro: vale também para a linha já preenchida (o nome dentro do quadro a põe em grid). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset.compras-so-pergunta > .compras-campo.campo-aberto, :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto:is([hidden], [style*="display: none"]) { display: none; }
+/* A linha com chave inteira é tocável no cadastro de cliente (clientes.js liga a chave pelo toque na linha). */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row) { cursor: pointer; }
+/* Ícones da direita no meio da linha também com o campo preenchido (Rodrigo, 10/12/2026): o botão do calendário ocupa as duas faixas (nome e
+   informação) e fica no meio dos 52 px, como no campo vazio; a setinha da escolha (UF) sobe 8 px, para o meio da linha e não da faixa da informação. */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto:has(> .compras-aniv-campo) { grid-template-columns: auto minmax(0, 1fr) auto; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-aniv-campo { display: contents; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-aniv-campo > input { grid-column: 2; grid-row: 2; margin-left: 14px; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-aniv-campo > .compras-redondo { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-right: 14px; }
+body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > select { --ui-seta-topo: calc(50% - 8px); }

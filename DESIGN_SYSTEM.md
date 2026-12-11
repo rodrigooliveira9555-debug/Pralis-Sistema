@@ -31,6 +31,9 @@
 - **Faixa amarela das linhas:** continua o desenho de antes — de fora a fora e, na 1ª e na última linha, contorna o canto arredondado.
 - **Confirmação ao escolher:** na folha, o item escolhido (estado, dia e mês) aparece marcado na cor do cabeçalho por 280 ms e só então a folha fecha. Se ainda falta escolher algo (só o dia, sem o mês), a folha fica aberta com o escolhido marcado.
 - Linha preenchida escondida pela tela ("Preencher endereço = Não", `[hidden]`) continua escondida: o nome dentro do quadro não pode trazê-la de volta.
+- **Linha com chave tocável:** tocar em qualquer parte da linha (nome, frase) liga/desliga a chave, como tocar na própria chave.
+- **Ícones da direita parados:** o botão do calendário e a setinha da escolha ficam no meio dos 52 px e a 14 px da borda, com o campo vazio ou preenchido.
+- `ui-foundation.css`: a setinha do `select` passou a ler `--ui-seta-topo` (padrão 50%, sem mudança fora daqui).
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
