@@ -97,7 +97,10 @@ function Historico({ ctl, saude, todos }: { ctl: ControleExames; saude: boolean;
                 type="search"
                 placeholder="Nome do colaborador…"
                 aria-label="Buscar exame pelo colaborador"
-                onInput={(ev) => mudar((a) => ({ ...a, busca: ev.currentTarget.value }))}
+                onInput={(ev) => {
+                  const v = ev.currentTarget.value;
+                  mudar((a) => ({ ...a, busca: v }));
+                }}
               />
             </label>
             <label>
@@ -106,7 +109,10 @@ function Historico({ ctl, saude, todos }: { ctl: ControleExames; saude: boolean;
                 ref={tipo}
                 aria-label="Tipo de exame"
                 value={f.tipo}
-                onChange={(ev) => mudar((a) => ({ ...a, tipo: ev.currentTarget.value }))}
+                onChange={(ev) => {
+                  const v = ev.currentTarget.value;
+                  mudar((a) => ({ ...a, tipo: v }));
+                }}
               >
                 <option value="">Todos os tipos</option>
                 {R.TIPOS.map((t) => (
@@ -121,7 +127,10 @@ function Historico({ ctl, saude, todos }: { ctl: ControleExames; saude: boolean;
               <select
                 aria-label="Andamento do exame"
                 value={f.andamento}
-                onChange={(ev) => mudar((a) => ({ ...a, andamento: ev.currentTarget.value }))}
+                onChange={(ev) => {
+                  const v = ev.currentTarget.value;
+                  mudar((a) => ({ ...a, andamento: v }));
+                }}
               >
                 <option value="">Todos</option>
                 {andamentos.map((t) => (

@@ -104,7 +104,7 @@ try {
   ok(true, 'o histórico filtra pela busca e conta "Mostrando 1 de 3"');
   await buscar(ex, 'Buscar exame pelo colaborador', 'ninguém assim');
   await ex.getByRole('button', { name: 'Limpar os filtros' }).first().click();
-  await ex.getByText(/Mostrando 3 de 3 exame/).first().waitFor();
+  await ex.getByText(/^3 exame(s), do/).first().waitFor();
   ok(true, 'sem resultado, "Limpar os filtros" volta a lista inteira');
 
   // 2. Relatório: vencidos e a vencer
