@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Ocorrências",
   rota: "#/saidas-despesas/lancamentos-colaboradores/occurrences",
   vistas: [{ id: "occurrences-view" }],
-  serve: "Aqui se registra o que acontece com o colaborador fora da rotina: declarações, faltas, advertências, suspensões, justa causa, férias, afastamentos, licenças e reconhecimentos. O gerente ou o DP lança, confere o resumo antes de salvar e acompanha o histórico de cada pessoa.",
+  serve:
+    "Aqui se registra o que acontece com o colaborador fora da rotina: declarações, faltas, advertências, suspensões, justa causa, férias, afastamentos, licenças e reconhecimentos. O gerente ou o DP lança, confere o resumo antes de salvar e acompanha o histórico de cada pessoa.",
   passos: [
     "Toque em “Lançamento de Ocorrência” (ou no botão + do cabeçalho) para abrir o formulário.",
     "Escolha o colaborador, a data da ocorrência e o tipo de ocorrência; o texto logo abaixo do tipo diz o que registrar.",

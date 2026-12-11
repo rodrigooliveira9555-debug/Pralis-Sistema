@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Período de Teste",
   rota: "#/saidas-despesas/lancamentos-colaboradores/trial",
   vistas: [{ id: "trial-view" }],
-  serve: "Acompanha o período de teste do candidato, entre o Exame Admissional APTO e o Cadastro Completo. O DP registra o início e o fim e, ao final, decide se o candidato segue ou não. Não gera contrato de experiência, folha nem descontos.",
+  serve:
+    "Acompanha o período de teste do candidato, entre o Exame Admissional APTO e o Cadastro Completo. O DP registra o início e o fim e, ao final, decide se o candidato segue ou não. Não gera contrato de experiência, folha nem descontos.",
   passos: [
     "Toque em “Lançamento de Período de Teste” para registrar um período novo.",
     "Escolha o candidato no campo Colaborador; só aparecem candidatos com exame admissional APTO aguardando o período.",

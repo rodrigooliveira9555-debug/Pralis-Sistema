@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Tipos de Ocorrência",
   rota: "#/saidas-despesas/cadastros-geral-colaboradores/occurrence-catalog",
   vistas: [{ id: "occurrence-catalog-view" }],
-  serve: "Aqui o DP monta a lista do que pode ser lançado em Ocorrências: cada linha liga um tipo de ocorrência a um grupo, uma categoria, uma subcategoria, um nível e um documento. É essa lista que aparece depois na hora de lançar. Também fica aqui a escada por reincidência, que sugere a próxima medida.",
+  serve:
+    "Aqui o DP monta a lista do que pode ser lançado em Ocorrências: cada linha liga um tipo de ocorrência a um grupo, uma categoria, uma subcategoria, um nível e um documento. É essa lista que aparece depois na hora de lançar. Também fica aqui a escada por reincidência, que sugere a próxima medida.",
   passos: [
     "Toque em “Novo Cadastro” para criar uma linha nova.",
     "Escolha o tipo de ocorrência e o grupo: os grupos A a D são de medidas com punição e o grupo E é de registros sem punição.",

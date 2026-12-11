@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Tipos de Uniforme",
   rota: "#/saidas-despesas/cadastros-geral-colaboradores/uniform-types",
   vistas: [{ id: "uniform-types-view" }],
-  serve: "Cadastro das peças de uniforme da padaria, cada uma com o tamanho no nome, o grupo e a categoria. É daqui que saem as peças usadas na entrega, no estoque e no EPI do PGR, e é aqui que se diz quantas peças de cada uniforme cada cargo recebe.",
+  serve:
+    "Cadastro das peças de uniforme da padaria, cada uma com o tamanho no nome, o grupo e a categoria. É daqui que saem as peças usadas na entrega, no estoque e no EPI do PGR, e é aqui que se diz quantas peças de cada uniforme cada cargo recebe.",
   passos: [
     "Toque em “Novo Tipo de Uniforme” e preencha o nome do uniforme (peça e tamanho), o grupo e a categoria.",
     "Escolha o ícone ou deixe em Automático (pelo nome), confira a prévia e toque em “Salvar”.",

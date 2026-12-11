@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Admissão / Contratação",
   rota: "#/saidas-despesas/lancamentos-colaboradores/admission",
   vistas: [{ id: "admission-view" }],
-  serve: "Checklist da admissão de cada pessoa: mostra o que já foi feito e o que falta, do Cadastro Simples até o colaborador ativado. O DP define quem responde por cada pendência, o prazo e uma observação.",
+  serve:
+    "Checklist da admissão de cada pessoa: mostra o que já foi feito e o que falta, do Cadastro Simples até o colaborador ativado. O DP define quem responde por cada pendência, o prazo e uma observação.",
   passos: [
     "Escolha a pessoa no campo Colaborador, ou toque no olho de uma linha da lista Admissões em aberto.",
     "Confira a tabela da pessoa: Item, Situação, Responsável, Prazo, Observação e Ações.",

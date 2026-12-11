@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Exames Ocupacionais (relatório)",
   rota: "#/saidas-despesas/relatorios/exams-report",
   vistas: [{ id: "exams-report-view" }],
-  serve: "Mostra num relance como estão os exames ocupacionais: quantos faltam agendar, quantos estão marcados para os próximos dias e quantos já foram realizados. Serve para o DP e a gerência verem o que está parado, sem mexer nos registros.",
+  serve:
+    "Mostra num relance como estão os exames ocupacionais: quantos faltam agendar, quantos estão marcados para os próximos dias e quantos já foram realizados. Serve para o DP e a gerência verem o que está parado, sem mexer nos registros.",
   passos: [
     "Olhe os três números no alto: “Exames pendentes”, “Agendamentos próximos” e “Exames realizados”.",
     "Toque num deles para abrir a lista com a data, o colaborador, o tipo, o prestador e o status.",

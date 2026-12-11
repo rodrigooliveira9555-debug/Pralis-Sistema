@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Capacitação / Desenvolvimento",
   rota: "#/saidas-despesas/lancamentos-colaboradores/capacitacao",
   vistas: [{ id: "capacitacao-view" }],
-  serve: "Aqui o DP cadastra os treinamentos da equipe, cada um com o link do vídeo e um quiz de múltipla escolha. Depois registra quem fez, quando e com que nota, e a nota fica guardada na pasta do colaborador.",
+  serve:
+    "Aqui o DP cadastra os treinamentos da equipe, cada um com o link do vídeo e um quiz de múltipla escolha. Depois registra quem fez, quando e com que nota, e a nota fica guardada na pasta do colaborador.",
   passos: [
     "Toque em “Novo treinamento” e preencha o título, o link do vídeo e, se quiser, a descrição.",
     "Marque para quais cargos é o treinamento; sem nenhum marcado, ele vale para todos.",

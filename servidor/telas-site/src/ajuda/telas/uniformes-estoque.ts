@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Uniformes (estoque)",
   rota: "#/saidas-despesas/estoque/uniforms-stock",
   vistas: [{ id: "uniforms-view", titulo: "DES - Uniformes" }],
-  serve: "Mostra o saldo de cada peça de uniforme: o estoque inicial e o que foi comprado, vendido, entregue, devolvido e descartado. Aqui o DP também informa o estoque inicial, o custo e o valor de venda de cada peça, e o CA das peças que são EPI.",
+  serve:
+    "Mostra o saldo de cada peça de uniforme: o estoque inicial e o que foi comprado, vendido, entregue, devolvido e descartado. Aqui o DP também informa o estoque inicial, o custo e o valor de venda de cada peça, e o CA das peças que são EPI.",
   passos: [
     "Use a busca para achar a peça pelo nome.",
     "Confira na tabela o estoque inicial, as colunas de cada movimento e o Saldo atual da peça.",

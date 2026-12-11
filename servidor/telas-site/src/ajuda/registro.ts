@@ -16,12 +16,7 @@ export const ARQUIVOS_DAS_AJUDAS = Object.keys(arquivos).map((c) => c.replace(/^
 
 /** Título comparável: sem acento, sem diferença de maiúsculas e de espaços. */
 export const normalizar = (texto: string) =>
-  texto
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /**
  * A ajuda da tela aberta: pela view e, quando a ajuda pede, pelo título do cabeçalho. A que pede o título vence a que não pede

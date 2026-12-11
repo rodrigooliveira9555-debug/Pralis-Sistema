@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Exames Ocupacionais",
   rota: "#/saidas-despesas/lancamentos-colaboradores/exams",
   vistas: [{ id: "exams-view" }],
-  serve: "Aqui o DP prepara a guia de encaminhamento do exame ocupacional (admissional, periódico, retorno ao trabalho, mudança de riscos ocupacionais e demissional), acompanha o agendamento e registra o ASO e o resultado. Também define, por cargo, de quantos em quantos meses é o exame periódico e quais exames complementares a guia já traz marcados.",
+  serve:
+    "Aqui o DP prepara a guia de encaminhamento do exame ocupacional (admissional, periódico, retorno ao trabalho, mudança de riscos ocupacionais e demissional), acompanha o agendamento e registra o ASO e o resultado. Também define, por cargo, de quantos em quantos meses é o exame periódico e quais exames complementares a guia já traz marcados.",
   passos: [
     "Toque em “Lançamento de Exame Ocupacional”, ou no + do cabeçalho, para abrir a guia.",
     "Escolha o tipo de exame, a empresa, o colaborador, o prestador e o endereço de atendimento; os dados do colaborador vêm do cadastro.",

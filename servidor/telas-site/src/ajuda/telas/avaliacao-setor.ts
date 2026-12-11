@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "Avaliação do setor",
   rota: "#/avaliacoes/avaliacao-do-setor",
   vistas: [{ id: "avaliacao-setor-view" }],
-  serve: "Aqui quem trabalha no setor diz como está cada bem do Patrimônio que fica nele e aponta o que está faltando, inclusive insumos, embalagens e materiais. Depois o DP ou o gerente confirma ou descarta cada apontamento.",
+  serve:
+    "Aqui quem trabalha no setor diz como está cada bem do Patrimônio que fica nele e aponta o que está faltando, inclusive insumos, embalagens e materiais. Depois o DP ou o gerente confirma ou descarta cada apontamento.",
   passos: [
     "Escolha o setor na lista; aparecem os bens do Patrimônio que ficam nele.",
     "Para cada bem, escolha o estado: Funciona totalmente, Funciona parcialmente, Não funciona ou Está faltando.",

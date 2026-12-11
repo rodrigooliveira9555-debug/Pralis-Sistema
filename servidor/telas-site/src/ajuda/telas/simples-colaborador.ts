@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Simples Colaborador",
   rota: "#/saidas-despesas/cadastros-geral-colaboradores/simple",
   vistas: [{ id: "cadastro-simples" }],
-  serve: "Primeira etapa da admissão: o DP cadastra o candidato com nome, CPF, WhatsApp, data de nascimento, turno e posto. A tela abre na lista de candidatos em admissão, mostrando em que etapa cada um está.",
+  serve:
+    "Primeira etapa da admissão: o DP cadastra o candidato com nome, CPF, WhatsApp, data de nascimento, turno e posto. A tela abre na lista de candidatos em admissão, mostrando em que etapa cada um está.",
   passos: [
     "Toque em “Novo Colaborador” para começar um cadastro, ou toque na linha de um candidato da lista para abrir o dele.",
     "Se quiser, fotografe ou escolha a foto do RG, do CPF ou da CNH em Foto do documento: nome, CPF e data de nascimento são preenchidos sozinhos, e você confere antes de salvar.",

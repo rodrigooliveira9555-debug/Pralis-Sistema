@@ -39,7 +39,11 @@ const frases = (t: string) => t.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕ�
 describe("registro da ajuda das telas", () => {
   it("tem a ajuda de todas as telas do DP, uma por arquivo, com id = nome do arquivo", () => {
     expect([...ARQUIVOS_DAS_AJUDAS].sort()).toEqual(AJUDAS.map((a) => a.id).sort());
-    for (const id of TELAS_DO_DP) expect(AJUDAS.some((a) => a.id === id), id).toBe(true);
+    for (const id of TELAS_DO_DP)
+      expect(
+        AJUDAS.some((a) => a.id === id),
+        id,
+      ).toBe(true);
   });
 
   it.each(AJUDAS.map((a) => [a.id, a] as const))("%s segue o formato", (_id, a) => {
@@ -55,7 +59,10 @@ describe("registro da ajuda das telas", () => {
     }
     for (const id of a.ligadas) {
       expect(id, "tela ligada não é ela mesma").not.toBe(a.id);
-      expect(AJUDAS.some((x) => x.id === id), "tela ligada existe: " + id).toBe(true);
+      expect(
+        AJUDAS.some((x) => x.id === id),
+        "tela ligada existe: " + id,
+      ).toBe(true);
     }
   });
 
@@ -80,4 +87,13 @@ describe("registro da ajuda das telas", () => {
   });
 });
 
-const base: AjudaDaTela = { id: "", nome: "X", rota: "#/a/b", vistas: [], serve: "Um. Dois.", passos: [], dicas: [], ligadas: [] };
+const base: AjudaDaTela = {
+  id: "",
+  nome: "X",
+  rota: "#/a/b",
+  vistas: [],
+  serve: "Um. Dois.",
+  passos: [],
+  dicas: [],
+  ligadas: [],
+};

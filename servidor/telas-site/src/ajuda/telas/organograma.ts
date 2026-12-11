@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Organograma Multifuncional",
   rota: "#/saidas-despesas/cadastros-geral-colaboradores/compras-organograma-multifuncional",
   vistas: [{ id: "des-organograma-multifuncional" }],
-  serve: "Mostra a loja num desenho de cima para baixo: as áreas, os setores e subsetores e, em cada setor, os cargos com o horário, as pessoas, o patrimônio e os produtos. Nada é cadastrado aqui: o DP só escolhe o que já existe nos outros cadastros e liga no lugar certo. A visão Barra mostra o horário de cada pessoa no dia escolhido.",
+  serve:
+    "Mostra a loja num desenho de cima para baixo: as áreas, os setores e subsetores e, em cada setor, os cargos com o horário, as pessoas, o patrimônio e os produtos. Nada é cadastrado aqui: o DP só escolhe o que já existe nos outros cadastros e liga no lugar certo. A visão Barra mostra o horário de cada pessoa no dia escolhido.",
   passos: [
     "Toque num bloco para abrir mais um nível embaixo dele; com tudo aberto, cada toque recolhe um nível. O botão de setas no alto do quadro faz o mesmo com o organograma inteiro.",
     "Selecione um setor ou subsetor e use “Vincular cargo”, “Vincular patrimônio” ou “Vincular produto” na faixa acima do desenho.",

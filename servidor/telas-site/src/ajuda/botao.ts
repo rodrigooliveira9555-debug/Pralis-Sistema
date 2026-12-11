@@ -73,6 +73,12 @@ export function ligarAjudaDasTelas() {
     if (pendente) return;
     pendente = true;
     requestAnimationFrame(conferir);
-  }).observe(main, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+  }).observe(main, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["class"],
+  });
   conferir();
 }

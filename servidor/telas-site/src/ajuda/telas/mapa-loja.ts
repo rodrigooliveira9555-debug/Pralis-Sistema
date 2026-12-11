@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Mapa da Loja",
   rota: "#/saidas-despesas/relatorios/mapa-loja",
   vistas: [{ id: "mapa-loja" }],
-  serve: "Mostra, na hora, quem está na loja, quem atrasou, quem está faltando e quais postos estão vagos hoje. Serve para o gerente agir rápido e chamar uma reserva quando falta gente num posto.",
+  serve:
+    "Mostra, na hora, quem está na loja, quem atrasou, quem está faltando e quais postos estão vagos hoje. Serve para o gerente agir rápido e chamar uma reserva quando falta gente num posto.",
   passos: [
     "Abra a tela e veja primeiro Vagos hoje, que lista os postos sem gente e o motivo.",
     "Confira o resumo do dia: vagas previstas hoje, presentes, atrasados, faltando e postos vagos.",

@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Horário / Escala",
   rota: "#/saidas-despesas/cadastros-geral-colaboradores/jornada-shifts",
   vistas: [{ id: "jornada-shifts-view" }],
-  serve: "Aqui ficam os modelos de horário de trabalho da padaria: a escala, os dias, a entrada, o intervalo e a carga da semana. O DP cria o modelo uma vez e depois liga ele ao cargo de cada setor no Organograma Multifuncional, e quem ocupa o cargo passa a seguir esse horário.",
+  serve:
+    "Aqui ficam os modelos de horário de trabalho da padaria: a escala, os dias, a entrada, o intervalo e a carga da semana. O DP cria o modelo uma vez e depois liga ele ao cargo de cada setor no Organograma Multifuncional, e quem ocupa o cargo passa a seguir esse horário.",
   passos: [
     "Toque em “Novo Horário / Escala” para criar um modelo, ou na seta da linha e em “Editar” para mudar um que já existe.",
     "Escolha a escala (5x2, 4x3 ou 12x36) e marque os dias de trabalho; os dias de folga aparecem sozinhos.",

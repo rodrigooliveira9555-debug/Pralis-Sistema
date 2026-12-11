@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Demissão / Desligamento",
   rota: "#/saidas-despesas/lancamentos-colaboradores/dismissal",
   vistas: [{ id: "dismissal-view" }],
-  serve: "Único lugar para iniciar, concluir e cancelar o desligamento de um colaborador. Traz também o checklist da demissão: exame demissional, uniformes, patrimônio e crachá, lançamentos e dados da rescisão, com responsável e prazo.",
+  serve:
+    "Único lugar para iniciar, concluir e cancelar o desligamento de um colaborador. Traz também o checklist da demissão: exame demissional, uniformes, patrimônio e crachá, lançamentos e dados da rescisão, com responsável e prazo.",
   passos: [
     "Escolha a pessoa no campo Colaborador, ou toque no olho de uma linha da lista Desligamentos em aberto.",
     "Toque em “Iniciar desligamento” e confirme; a pessoa continua ativa enquanto o desligamento está em andamento.",

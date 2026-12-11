@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Completo Colaborador C/Dependente",
   rota: "#/saidas-despesas/cadastros-geral-colaboradores/form",
   vistas: [{ id: "cadastro-completo" }],
-  serve: "Etapa da admissão que vem depois do Exame Admissional APTO e do Período de Teste aprovado: dados pessoais, endereço e contato, outros documentos e dependentes. Com ela concluída, o DP pode ativar o colaborador.",
+  serve:
+    "Etapa da admissão que vem depois do Exame Admissional APTO e do Período de Teste aprovado: dados pessoais, endereço e contato, outros documentos e dependentes. Com ela concluída, o DP pode ativar o colaborador.",
   passos: [
     "Toque na linha do candidato na lista Colaboradores para abrir o cadastro dele; nome, CPF, nascimento e contato já vêm do Cadastro Simples.",
     "Se preferir, escolha a pessoa no campo Colaborador do Cadastro Simples (opcional); só aparecem quem tem Exame Admissional APTO e Período de Teste aprovado.",

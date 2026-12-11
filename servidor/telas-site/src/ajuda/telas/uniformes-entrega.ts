@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Uniformes Entrega (-) Recebimento (+)",
   rota: "#/saidas-despesas/lancamentos-colaboradores/uniforms",
   vistas: [{ id: "uniforms-view", titulo: "DES - Uniformes Entrega (-) Recebimento (+)" }],
-  serve: "Registra cada movimento de uniforme com o colaborador: entrega, venda, devolução e descarte. Mostra no boneco quantas peças o cargo prevê e quantas a pessoa já tem, e guarda a data em que ela assinou o termo de responsabilidade da entrega.",
+  serve:
+    "Registra cada movimento de uniforme com o colaborador: entrega, venda, devolução e descarte. Mostra no boneco quantas peças o cargo prevê e quantas a pessoa já tem, e guarda a data em que ela assinou o termo de responsabilidade da entrega.",
   passos: [
     "Toque em “Lançamento de Uniforme”, ou no + do cabeçalho, para abrir um lançamento novo.",
     "Informe a data e escolha o colaborador; o cargo e a situação dele aparecem sozinhos.",

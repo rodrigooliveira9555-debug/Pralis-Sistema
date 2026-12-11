@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - Ponto Eletrônico Importação",
   rota: "#/saidas-despesas/lancamentos-colaboradores/ponto",
   vistas: [{ id: "ponto-eletronico" }],
-  serve: "Aqui o DP traz as batidas do relógio de ponto e confere, dia a dia, o que estava previsto para cada pessoa com o que ela realmente bateu. A tela mostra quem ficou fora da tolerância, quem não marcou e as pendências do dia.",
+  serve:
+    "Aqui o DP traz as batidas do relógio de ponto e confere, dia a dia, o que estava previsto para cada pessoa com o que ela realmente bateu. A tela mostra quem ficou fora da tolerância, quem não marcou e as pendências do dia.",
   passos: [
     "Em “Importações”, escolha o Relógio do arquivo e toque em “Importar AFD” para enviar o arquivo baixado do relógio.",
     "Se o relógio ainda não está na lista, toque em “Cadastrar relógio” e informe o nome, o documento do empregador, o Nº do REP e o lugar.",

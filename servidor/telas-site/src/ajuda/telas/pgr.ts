@@ -5,7 +5,8 @@ export const AJUDA: AjudaDaTela = {
   nome: "DES - PGR / Riscos",
   rota: "#/saidas-despesas/cadastros-geral-colaboradores/pgr",
   vistas: [{ id: "pgr-riscos" }],
-  serve: "Aqui fica o que o PGR (Programa de Gerenciamento de Riscos) da loja diz sobre cada cargo: os riscos, o nível, as medidas de prevenção e o EPI. Também ficam os componentes químicos dos produtos de limpeza, para a compra avisar quando um produto tem algo restrito.",
+  serve:
+    "Aqui fica o que o PGR (Programa de Gerenciamento de Riscos) da loja diz sobre cada cargo: os riscos, o nível, as medidas de prevenção e o EPI. Também ficam os componentes químicos dos produtos de limpeza, para a compra avisar quando um produto tem algo restrito.",
   passos: [
     "Leia o quadro Como funciona, no alto da tela: ele mostra a ordem do trabalho em quatro passos e vem aberto enquanto não há risco cadastrado.",
     "Em Componentes químicos, toque em “Novo componente” (ou “Cadastrar o primeiro componente”), informe o nome e o Nº CAS e marque Restrito no PGR, com o motivo, quando a empresa não usa a substância.",
