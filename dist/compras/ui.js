@@ -1791,7 +1791,38 @@
     };
     return { campos: [campo('Prazo de resposta', prazo), dataCampo, horaCampo], ler, frase };
   }
-  function botaoEnviar({ dica, campos = [], depois = [], aoCanal }) {
+  /**
+   * Enviar em duas folhas (cadastro piloto de VND - Clientes, Rodrigo 10/12/2026): o botão abre a folha que sobe de baixo com o TIPO DE ENVIO
+   * (WhatsApp, e-mail ou SMS, cada um uma linha com a marca redonda); escolher um abre a segunda folha, por cima, com as outras informações
+   * (os campos e as ações de quem chamou). Na segunda: X volta para a primeira e o check envia pelo canal escolhido e fecha as duas.
+   */
+  function enviarEmFolhas({ dica, campos, depois, aoCanal }) {
+    const caixa = el('span', 'compras-enviar');
+    let canal = '';
+    const nomeDoCanal = (id) => (CANAIS_ENVIO.find((c) => c[0] === id) || [])[1] || '';
+    const montarFolha = (titulo, opcoes, corpo, aoSair) => {
+      const f = el('div', 'compras-folha compras-enviar-folha'); f.hidden = true;
+      const cx = el('div', 'compras-folha-caixa'); cx.setAttribute('role', 'dialog'); cx.setAttribute('aria-modal', 'true'); cx.setAttribute('aria-label', titulo);
+      const cab = cabecalhoFolha(titulo, opcoes); cx.append(cab, corpo); f.append(cx);
+      f.addEventListener('pointerdown', (e) => { if (e.target === f) { e.preventDefault(); aoSair(); } });
+      f.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); aoSair(); } });
+      f.titulo = cab.querySelector('.compras-folha-titulo');
+      return f;
+    };
+    const itens = el('div', 'compras-escolha-itens compras-enviar-canais-folha'); itens.setAttribute('role', 'radiogroup'); itens.setAttribute('aria-label', 'Tipo de envio');
+    const detalhes = el('div', 'compras-enviar-detalhes'); detalhes.append(...campos, ...depois);
+    const fecharTudo = () => { canais.hidden = true; outras.hidden = true; b.focus(); };
+    const pintarCanais = () => itens.replaceChildren(...CANAIS_ENVIO.map(([id, nome]) => itemDeEscolha({ nome, html: svg(ICONES[id]), marcado: canal === id, aoEscolher: () => { canal = id; pintarCanais(); setTimeout(abrirOutras, PAUSA_DO_CHECK); } })));
+    const abrirOutras = () => { if (!canal) return; outras.titulo.textContent = 'Enviar por ' + nomeDoCanal(canal); outras.querySelector('.compras-folha-caixa').setAttribute('aria-label', 'Enviar por ' + nomeDoCanal(canal)); outras.hidden = false; (detalhes.querySelector('select, input, textarea') || outras.querySelector('.compras-folha-botao')).focus(); };
+    const canais = montarFolha(dica, { aoFechar: fecharTudo, aoConfirmar: abrirOutras }, itens, fecharTudo);
+    const voltar = () => { outras.hidden = true; (itens.querySelector('[aria-checked=true]') || itens.firstChild).focus(); };
+    const outras = montarFolha('Enviar', { aoFechar: voltar, aoConfirmar: () => { aoCanal(canal); fecharTudo(); } }, detalhes, voltar);
+    const b = botaoTitulo('Enviar', dica, () => { canal = ''; pintarCanais(); outras.hidden = true; canais.hidden = false; itens.firstChild.focus(); }, ICONES.send);
+    caixa.append(b, canais, outras);
+    return caixa;
+  }
+  function botaoEnviar({ dica, campos = [], depois = [], aoCanal, emFolhas = false }) {
+    if (emFolhas) return enviarEmFolhas({ dica, campos, depois, aoCanal });
     const caixa = el('span', 'compras-enviar');
     const painel = el('div', 'compras-enviar-painel');
     painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', dica);

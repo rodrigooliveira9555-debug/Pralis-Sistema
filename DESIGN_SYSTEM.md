@@ -47,6 +47,9 @@
   - **País (nacionalidade) e MER/DES/RET** abrem na folha que sobe de baixo. A janela `U.dialogo` aberta do piloto vira folha dentro da janela de onde veio: X = Cancelar, check = Salvar.
   - **Data completa (com ano):** a folha tem os dois modelos, grade e roleta com três colunas (dia, mês e ano, anos de 1920 até 30 à frente); segue a mesma escolha guardada no aparelho.
   - **Títulos dos blocos:** 15 px/500, 35 px abaixo do quadro de cima e 6 px acima do próprio quadro, em todas as etapas; o número do bloco do contrato tem 20 px (a altura da linha do título).
+  - **Lista de dados do contrato** (Contratante, Contratado, Assinaturas): cada par nome/dado é uma linha com a divisória das outras linhas; o dado de várias linhas fica alinhado em cima, com o nome.
+  - **Escolha em níveis (MER, DES, RET) na folha:** mesmo desenho da lista da UF: busca e botão de expandir na mesma linha, parados; embaixo, o quadro branco das opções (só ele rola), tudo a 12 px da borda, alinhado com o X e o check.
+  - **Enviar da lista de clientes em duas folhas:** a primeira (Enviar link de cadastro) tem o tipo de envio (WhatsApp, E-mail, SMS) em linhas com a marca redonda; escolher abre a segunda (Enviar por …) com Tipo de cliente, Prazo de resposta, Mensagem, Copiar link e Visualizar formulário. Na segunda, X volta à primeira e o check envia. Fornecedores, RET e Colaboradores continuam com o painel flutuante até a aprovação do piloto.
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)

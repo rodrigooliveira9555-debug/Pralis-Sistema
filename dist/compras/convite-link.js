@@ -67,7 +67,7 @@
    * Botão do cabeçalho da lista (ao lado do botão de cadastro). modelos: [{ id, titulo }]; rotuloModelo: nome do campo de
    * escolha quando há mais de um modelo (ex.: "Tipo de cliente"); visualizar(id) abre a prévia do formulário.
    */
-  function botaoEnviar({ modelos, rotuloModelo = 'Modelo do cadastro', visualizar }) {
+  function botaoEnviar({ modelos, rotuloModelo = 'Modelo do cadastro', visualizar, emFolhas = false }) {
     const aviso = el('p', 'profiles-note'); aviso.setAttribute('role', 'status');
     const escolha = modelos.length > 1 ? seletor(modelos.map((m) => [m.id, m.titulo]), modelos[0].id) : null;
     const modelo = () => (escolha ? escolha.value : modelos[0].id);
@@ -84,7 +84,8 @@
     const acoes = el('div', 'compras-enviar-acoes');
     acoes.append(botao('Copiar link', copiar, 'btn secondary'), botao('Visualizar formulário', () => visualizar(modelo()), 'btn secondary'));
     return U.botaoEnviar({
-      dica: 'Enviar link de cadastro', campos: [...(escolha ? [campo(rotuloModelo, escolha)] : []), ...prazo.campos, mensagem.campo], depois: [acoes, aviso, el('small', 'profiles-note', AVISO)],
+      dica: 'Enviar link de cadastro', campos: [...(escolha ? [campo(rotuloModelo, escolha)] : []), ...prazo.campos, mensagem.campo], depois: [acoes, aviso, el('small', 'profiles-note', AVISO)], // emFolhas: o Enviar abre em duas folhas (ui.js, enviarEmFolhas)
+      emFolhas,
       aoCanal: (canal) => { U.abrirFora(enderecoDoCanal(canal, gerarLink(modelo()).url, textoDoEnvio())); aviso.textContent = 'Link gerado.'; },
     });
   }

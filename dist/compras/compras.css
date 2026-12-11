@@ -1664,3 +1664,11 @@ body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-topo > .comp
 body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-topo > .escolha-expandir { flex: none; width: 36px; height: 36px; }
 body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-corpo > .compras-hier { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; margin: 0; border: 1px solid var(--layout-line, #dedee3); border-radius: calc(14px * var(--ui-canto-escala, 1)); corner-shape: var(--ui-canto, round); background: var(--theme-card, #fff); box-shadow: 0 1px 4px rgb(0 0 0 / .06); }
 body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier > .escolha-barra { min-height: 0; padding: 8px 14px; margin: 0; border: 0; border-bottom: 1px solid var(--layout-line, #dedee3); background: transparent; }
+/* Enviar em duas folhas (VND - Clientes, Rodrigo 10/12/2026): a primeira com o tipo de envio (linhas no quadro branco, como a lista da UF);
+   a segunda, por cima, com as outras informações. Mesmas margens da folha (12 px da borda). */
+.compras-enviar-folha > .compras-folha-caixa { display: flex; flex-direction: column; gap: 0; }
+.compras-enviar-folha > .compras-folha-caixa > .compras-folha-cab { flex: none; margin-bottom: 0; }
+.compras-enviar-folha .compras-enviar-canais-folha { flex: none; margin: 6px 0 8px; border: 1px solid var(--layout-line, #dedee3); border-radius: calc(14px * var(--ui-canto-escala, 1)); corner-shape: var(--ui-canto, round); background: var(--theme-card, #fff); box-shadow: 0 1px 4px rgb(0 0 0 / .06); overflow: hidden; }
+.compras-enviar-folha .compras-enviar-detalhes { display: grid; gap: 12px; min-height: 0; padding: 6px 0 8px; overflow-y: auto; overscroll-behavior: contain; }
+.compras-enviar-folha .compras-enviar-detalhes > .compras-enviar-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.compras-enviar-folha .compras-enviar-detalhes > .profiles-note:empty { display: none; }
