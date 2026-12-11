@@ -148,7 +148,7 @@ try {
   ok(await s.evaluate(() => window.CicluzPeople.byId('c2').status === 'INATIVO'), 'Davi fica inativo (relido do servidor)');
 
   // Carla: iniciar e cancelar.
-  await s.evaluate(() => window.showDismissal({ personId: 'c1' }));
+  await s.evaluate(() => { window.showDismissal({ personId: 'c1' }); });
   await s.waitForFunction(() => !document.querySelector('#dismissal-view [role=status]').textContent);
   ok((await ficha.getByRole('button', { name: /^Editar / }).count()) === 0, 'sem desligamento, o checklist não se edita');
   await tela.getByRole('button', { name: 'Iniciar desligamento', exact: true }).click();
