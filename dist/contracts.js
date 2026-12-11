@@ -10,7 +10,7 @@ const {el,button,iconButton,ICON,fold,newId,dateBR,today,dialog,confirmDialog}=U
 const KEY='cicluz-contratos-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Contrato de Trabalho',GROUP='Cadastros Geral Colaboradores';
 const NO_MODEL='Modelo oficial de Contrato de Trabalho pendente de disponibilização.';
 let data={version:1,models:[],versions:[]},loadError=false;
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!Array.isArray(s.models)||!Array.isArray(s.versions))throw Error('format');data=s}/* 0073 (P-85): o contrato de experiência mora no servidor; o que ficou no aparelho é descartado. */delete data.experience;delete data.alertDays;loadError=false}catch{loadError=true}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!Array.isArray(s.models)||!Array.isArray(s.versions))throw Error('format');data=s}/* 0073 (P-85): o contrato de experiência mora no servidor; o que ficou no aparelho é descartado. */if('experience' in data||'alertDays' in data){delete data.experience;delete data.alertDays;try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}}loadError=false}catch{loadError=true}}
 function transact(change){const before=structuredClone(data);try{if(loadError)throw Error('read');change(data);localStorage.setItem(KEY,JSON.stringify(data));return true}catch{data=before;return false}}
 load();
 const activeModels=()=>data.models.filter(m=>m.active);
