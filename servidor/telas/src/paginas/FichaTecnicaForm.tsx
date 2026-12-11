@@ -8,6 +8,7 @@ import {
   type LocaisProducaoResposta,
   type ProdutoResposta,
   type ResumoPatrimonio,
+  Taco,
 } from "@cicluz/shared";
 import { useEffect, useMemo, useState } from "react";
 import { chamarApi, ErroApi } from "../api/cliente";
@@ -397,6 +398,8 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
       </Secao>
 
       <Resumo etapas={etapas} bens={d.bens} />
+
+      {f.id ? <Contas fichaId={f.id} versao={f.versao} /> : null}
 
       {aviso ? (
         <p className="aviso aviso-erro" role="alert">
@@ -900,7 +903,7 @@ function Apoio({ etapa, aoMudar }: { etapa: EtapaFicha; aoMudar: (a: EtapaFicha[
   );
 }
 
-/* ---------- 6. Resumo (PDF 8.2; custo e valor de venda vêm na parte C3) ---------- */
+/* ---------- 6. Resumo (PDF 8.2): os tempos da ficha como está na tela; custo e valor de venda em Contas (a ficha salva) ---------- */
 function Resumo({ etapas, bens }: { etapas: EtapaFicha[]; bens: BemResposta[] }) {
   const soma = (fn: (e: EtapaFicha) => number) => etapas.reduce((s, e) => s + fn(e), 0);
   const producao = soma((e) => e.tempoMin);
@@ -911,10 +914,7 @@ function Resumo({ etapas, bens }: { etapas: EtapaFicha[]; bens: BemResposta[] })
     (id) => bens.find((b) => b.id === id)?.nome ?? "bem",
   );
   return (
-    <Secao
-      titulo="6. Resumo"
-      sub="Por ciclo de cada etapa; a quantidade do pedido diz quantos ciclos. Custo e valor de venda: na próxima parte (C3)."
-    >
+    <Secao titulo="6. Resumo" sub="Por ciclo de cada etapa; a quantidade do pedido diz quantos ciclos.">
       <dl className="revisao">
         <div>
           <dt>Tempo total (produção + apoio)</dt>
@@ -935,6 +935,96 @@ function Resumo({ etapas, bens }: { etapas: EtapaFicha[]; bens: BemResposta[] })
           <dd>{usados.length ? usados.join(", ") : "—"}</dd>
         </div>
       </dl>
+    </Secao>
+  );
+}
+
+/* ---------- Custo, valor de venda, por quilo e nutrição (C3): calculados no servidor, para a ficha salva ---------- */
+const moeda = (v: number | null | undefined) =>
+  v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+function Contas({ fichaId, versao }: { fichaId: string; versao: number }) {
+  const [c, setC] = useState<FT.ContasDaFicha | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => {
+    let ativo = true;
+    chamarApi<FT.ContasDaFicha>(`/producao/fichas-tecnicas/${encodeURIComponent(fichaId)}/contas`)
+      .then((r) => ativo && setC(r))
+      .catch((e: unknown) => ativo && setErro(mensagemDe(e)));
+    return () => {
+      ativo = false;
+    };
+  }, [fichaId, versao]);
+  const nutrientes = (valores: Record<string, number> | null) =>
+    valores
+      ? Taco.RESUMO.filter(([k]) => typeof valores[k] === "number")
+          .map(([k, nome, u]) => `${nome} ${escreverNumero(valores[k])} ${u}`)
+          .join(" · ")
+      : "—";
+  return (
+    <Secao titulo="Custo e valor de venda" sub="Da ficha salva (salve para recalcular), para o que ela rende.">
+      {erro ? (
+        <p className="aviso aviso-erro" role="alert">
+          {erro}
+        </p>
+      ) : !c ? (
+        <p className="texto-suave" role="status">
+          Calculando…
+        </p>
+      ) : (
+        <>
+          {c.avisos.map((a) => (
+            <p key={a} className="aviso" role="note">
+              {a}
+            </p>
+          ))}
+          <dl className="revisao" aria-label="Contas da ficha">
+            <div>
+              <dt>Custo para {escreverNumero(c.quantidade)} unidades</dt>
+              <dd>
+                {moeda(c.custo.total)} (ingredientes {moeda(c.custo.ingredientes)} · mão de obra{" "}
+                {moeda(c.custo.maoDeObra)} · energia {moeda(c.custo.energia)})
+              </dd>
+            </div>
+            <div>
+              <dt>Custo por unidade · por quilo</dt>
+              <dd>
+                {moeda(c.custo.unitario)} · {c.custoQuilo != null ? moeda(c.custoQuilo) : "sem o peso da unidade"}
+              </dd>
+            </div>
+            <div>
+              <dt>Valor de venda sugerido (unidade · quilo)</dt>
+              <dd>
+                {c.valorVenda != null
+                  ? `${moeda(c.valorVenda)} · ${c.valorVendaQuilo != null ? moeda(c.valorVendaQuilo) : "sem o peso da unidade"}`
+                  : "Sem margem no produto nem no grupo"}
+              </dd>
+            </div>
+            <div>
+              <dt>Tempo para o que rende</dt>
+              <dd>
+                produção {minutos(c.tempos.producaoMin)} · pessoa {minutos(c.tempos.pessoaMin)} (apoio{" "}
+                {minutos(c.tempos.apoioMin)})
+              </dd>
+            </div>
+            <div>
+              <dt>Nutrição por 100 g (consulta, não é rótulo oficial)</dt>
+              <dd>{nutrientes(c.nutricao.por100g)}</dd>
+            </div>
+            {c.nutricao.porPorcao ? (
+              <div>
+                <dt>Por porção de {escreverNumero(c.nutricao.porcaoG)} g</dt>
+                <dd>{nutrientes(c.nutricao.porPorcao)}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {c.custo.faltas.length || c.nutricao.faltas.length ? (
+            <p className="texto-suave" role="note">
+              Conta parcial: falta {[...c.custo.faltas, ...c.nutricao.faltas.map((x) => "nutrição de " + x)].join(", ")}
+              .
+            </p>
+          ) : null}
+        </>
+      )}
     </Secao>
   );
 }
