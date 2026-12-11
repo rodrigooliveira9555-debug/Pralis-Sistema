@@ -1506,6 +1506,14 @@
    * o check à direita, as duas bolinhas cinza que ficam na cor do cabeçalho ao passar o mouse. Fora do piloto, nada muda.
    */
   const ESCOPO_FOLHA = '.cliente-rotulo-no-campo';
+  // Subida da folha sem tremer (Rodrigo, 11/12/2026): a animação nasce parada (CSS) e só é solta dois quadros depois, quando o desenho da lista
+  // já terminou; ao acabar, a marca sai, para a próxima abertura esperar de novo. Vale para toda folha, num lugar só.
+  document.addEventListener('animationstart', (e) => {
+    const caixa = e.target;
+    if (e.animationName !== 'compras-folha-sobe' || caixa.dataset.solta) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => { caixa.dataset.solta = '1'; }));
+  });
+  document.addEventListener('animationend', (e) => { if (e.animationName === 'compras-folha-sobe') delete e.target.dataset.solta; });
   const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
   const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
   const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };

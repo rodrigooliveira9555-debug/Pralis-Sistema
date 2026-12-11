@@ -1560,6 +1560,10 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .compras-folha-botao:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
 @media (hover: hover) { .compras-folha-botao:hover { background: var(--menu-accent, #eab308); color: #fff; } }
+/* A subida só começa depois que a lista foi desenhada (ui.js > soltarFolha): até lá a caixa espera parada embaixo, fora da vista, e o fundo
+   espera transparente. Antes, numa lista grande o primeiro quadro já aparecia no meio do caminho e a subida parecia tremer (Rodrigo, 11/12/2026). */
+.compras-folha > .compras-folha-caixa:not([data-solta]) { animation-play-state: paused; }
+.compras-folha:not(:has(> .compras-folha-caixa[data-solta]))::before { animation-play-state: paused; }
 @keyframes compras-folha-sobe { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
 /* Entrada fluida (Rodrigo, 11/12/2026): a caixa sobe de baixo só por transform (camada própria, sem refazer a tela a cada quadro) e o fundo escurece
    por opacidade numa camada própria (antes a cor do fundo era repintada na tela inteira a cada quadro e a subida tremia). Altura padrão: no mínimo
@@ -1674,7 +1678,7 @@ body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-corpo > .com
 body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-topo > .compras-lista-busca { flex: 1 1 auto; min-width: 0; --ui-control-bg: var(--theme-card, #fff); background: var(--theme-card, #fff); border: 1px solid var(--layout-line, #e4e4e7); --ui-field-radius: calc(10px * var(--ui-canto-escala, 1)); corner-shape: var(--ui-canto, round); }
 body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-topo > .escolha-expandir { flex: none; width: 36px; height: 36px; }
 body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier-corpo > .compras-hier { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; margin: 0; border: 1px solid var(--layout-line, #dedee3); border-radius: calc(14px * var(--ui-canto-escala, 1)); corner-shape: var(--ui-canto, round); background: var(--theme-card, #fff); box-shadow: 0 1px 4px rgb(0 0 0 / .06); }
-body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier > .escolha-barra { min-height: 0; padding: 8px 14px; margin: 0; border: 0; border-bottom: 1px solid var(--layout-line, #dedee3); background: transparent; }
+body :is(#sector-view, dialog) .compras-dialogo-folha .compras-hier > .escolha-barra { min-height: 0; padding: 8px 14px; margin: 0; border: 0; border-bottom: 1px solid var(--layout-line, #dedee3); background: var(--theme-card, #fff); } /* fica presa no alto da lista: com fundo, os itens passam por baixo sem aparecer (Rodrigo, 11/12/2026) */
 /* Enviar em duas folhas (VND - Clientes, Rodrigo 10/12/2026): a primeira com o tipo de envio (linhas no quadro branco, como a lista da UF);
    a segunda, por cima, com as outras informações. Mesmas margens da folha (12 px da borda). */
 .compras-enviar-folha > .compras-folha-caixa { display: flex; flex-direction: column; gap: 0; }
