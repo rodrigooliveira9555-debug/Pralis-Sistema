@@ -1777,17 +1777,19 @@
     let padrao = '3';
     try { const v = localStorage.getItem(CHAVE_PRAZO_RESPOSTA); if (PRAZOS_RESPOSTA.some(([id]) => id === v && id !== 'data')) padrao = v; } catch (e) { /* sem preferência salva */ }
     const prazo = seletor(PRAZOS_RESPOSTA, padrao);
-    const data = entrada('date', ''); const hora = entrada('time', '');
-    const dataCampo = campo('Responder até (data)', data); const horaCampo = campo('Hora', hora);
+    // Data e hora com as peças do sistema (campoData e campoHora: DD/MM/AA e HH:MM, com o calendário e a roleta), como nos cadastros (Rodrigo, 10/12/2026).
+    const linhaDe = (rotulo, d, classe) => { const no = el('div', 'compras-campo ' + classe); no.append(novoIconeDoCampo(rotulo), el('span', 'compras-rotulo', rotulo), d.caixa, d.painel); return no; };
+    const data = window.CicluzComprasUI.campoData({ rotulo: 'Responder até (data)' }); const hora = campoHora({ rotulo: 'Hora' });
+    const dataCampo = linhaDe('Responder até (data)', data, 'compras-aniv'); const horaCampo = linhaDe('Hora', hora, 'compras-hora-linha');
     const pintar = () => { const livre = prazo.value === 'data'; dataCampo.style.display = livre ? '' : 'none'; horaCampo.style.display = livre ? '' : 'none'; };
     prazo.onchange = () => { pintar(); if (prazo.value !== 'data') { try { localStorage.setItem(CHAVE_PRAZO_RESPOSTA, prazo.value); } catch (e) { /* vale só nesta visita */ } } };
     pintar();
-    const ler = () => (prazo.value === 'data' ? { tipo: 'data', data: data.value, hora: hora.value } : { tipo: 'dias-uteis', dias: Number(prazo.value) });
+    const ler = () => (prazo.value === 'data' ? { tipo: 'data', data: data.valor(), hora: hora.input.value } : { tipo: 'dias-uteis', dias: Number(prazo.value) });
     const frase = () => {
       if (prazo.value !== 'data') return 'Prazo para resposta: ' + prazo.selectedOptions[0].textContent + '.';
-      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data.value || '');
-      const dia = m ? m[3] + '/' + m[2] + '/' + m[1] : (data.value || '');
-      return dia ? 'Prazo para resposta: até ' + dia + (hora.value ? ' às ' + hora.value : '') + '.' : '';
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data.valor() || '');
+      const dia = m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+      return dia ? 'Prazo para resposta: até ' + dia + (hora.input.value ? ' às ' + hora.input.value : '') + '.' : '';
     };
     return { campos: [campo('Prazo de resposta', prazo), dataCampo, horaCampo], ler, frase };
   }
@@ -1796,6 +1798,21 @@
    * (WhatsApp, e-mail ou SMS, cada um uma linha com a marca redonda); escolher um abre a segunda folha, por cima, com as outras informações
    * (os campos e as ações de quem chamou). Na segunda: X volta para a primeira e o check envia pelo canal escolhido e fecha as duas.
    */
+  /**
+   * Nome dentro do quadro (Rodrigo, 10/12/2026; piloto): com o campo vazio e sem foco a linha fica como sempre (nome à esquerda); ao tocar ou
+   * com informação, o nome encolhe para cima e a informação ocupa a linha toda. Põe a classe na raiz e devolve pintar() (chamar depois de
+   * preencher por código).
+   */
+  function rotuloNoCampo(raiz) {
+    raiz.classList.add('cliente-rotulo-no-campo');
+    const pintar = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
+      const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
+      l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
+    });
+    ['input', 'change', 'focusin', 'focusout'].forEach((ev) => raiz.addEventListener(ev, () => setTimeout(pintar)));
+    pintar();
+    return pintar;
+  }
   function enviarEmFolhas({ dica, campos, depois, aoCanal }) {
     const caixa = el('span', 'compras-enviar');
     let canal = '';
@@ -1810,7 +1827,9 @@
       return f;
     };
     const itens = el('div', 'compras-escolha-itens compras-enviar-canais-folha'); itens.setAttribute('role', 'radiogroup'); itens.setAttribute('aria-label', 'Tipo de envio');
-    const detalhes = el('div', 'compras-enviar-detalhes'); detalhes.append(...campos, ...depois);
+    // As outras informações no padrão das linhas do cadastro (ícone, nome dentro do quadro, data e hora nas folhas), sem a faixa colorida à esquerda.
+    const detalhes = el('div', 'compras-form compras-enviar-detalhes'); const quadro = el('fieldset', 'compras-fieldset compras-sem-faixa');
+    quadro.append(el('legend', null, 'Informações do envio'), ...campos); detalhes.append(quadro, ...depois); iconarLinhas(quadro); rotuloNoCampo(detalhes);
     const fecharTudo = () => { canais.hidden = true; outras.hidden = true; b.focus(); };
     const pintarCanais = () => itens.replaceChildren(...CANAIS_ENVIO.map(([id, nome]) => itemDeEscolha({ nome, html: svg(ICONES[id]), marcado: canal === id, aoEscolher: () => { canal = id; pintarCanais(); setTimeout(abrirOutras, PAUSA_DO_CHECK); } })));
     const abrirOutras = () => { if (!canal) return; outras.titulo.textContent = 'Enviar por ' + nomeDoCanal(canal); outras.querySelector('.compras-folha-caixa').setAttribute('aria-label', 'Enviar por ' + nomeDoCanal(canal)); outras.hidden = false; (detalhes.querySelector('select, input, textarea') || outras.querySelector('.compras-folha-botao')).focus(); };
@@ -2087,6 +2106,7 @@
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
   }
   window.CicluzComprasUI = {
+    rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
