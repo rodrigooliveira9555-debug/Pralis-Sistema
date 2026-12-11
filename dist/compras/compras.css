@@ -1758,12 +1758,12 @@ body.dark-theme .stepper-cartao-peq { color: var(--menu-accent, #eab308); } /* n
 .stepper-anel .stepper-cartao-rodape[hidden] { display: none; }
 .stepper-anel .stepper-cartao-passos { display: flex; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .stepper-anel .stepper-cartao-passos > li { flex: none; display: flex; }
-.stepper-anel .stepper-cartao-num { display: grid; place-items: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--stepper-cartao-cinza); color: var(--stepper-cartao-suave); font: 700 12px/1 var(--ui-font); cursor: pointer; }
+.stepper-anel .stepper-cartao-num { display: grid; place-items: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--muted, #8e8e93) 18%, transparent); color: var(--muted, #71717a); font: 700 12px/1 var(--ui-font); cursor: pointer; } /* etapa que falta: o mesmo cinza do botão redondo do calendário (Rodrigo, 11/12/2026) */
 .stepper-anel .stepper-cartao-num.feita { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); } /* número vazado, como o texto do botão cheio na cor da tela: branco no tema claro, a cor do fundo escuro no tema escuro (Rodrigo, 11/12/2026) */
 /* Cabeçalho principal do piloto (Rodrigo, 11/12/2026): nome, caminho e ícone VAZADOS — na cor do fundo do tema (branco no claro, escuro no escuro), como o texto dos botões cheios na cor da tela. */
 body:is(.dark-theme, :not(.dark-theme)) :is(dialog, .view):has(.stepper-anel) .panel > .head.cabecalho-cartao { --theme-surface: var(--texto-vazado, #fff); }
 .stepper-anel .stepper-cartao-num.atual { background: var(--cartao-fundo); color: var(--layout-ink, #27272a); /* número no cinza das letras; a feita segue vazada */ box-shadow: inset 0 0 0 2px var(--menu-accent, #eab308); cursor: default; }
-.stepper-anel .stepper-cartao-num:disabled { opacity: .55; cursor: not-allowed; }
+.stepper-anel .stepper-cartao-num:disabled { cursor: not-allowed; } /* sem esmaecer: fica no mesmo cinza das que faltam */
 .stepper-anel .stepper-cartao-num:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
 .stepper-anel .stepper-cartao-fim { flex: 1; min-width: 0; text-align: right; font: 400 var(--ui-subtitle, 11px)/var(--ui-subtitle-line, 14px) var(--ui-font); color: var(--stepper-cartao-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.dark-theme .stepper-anel { box-shadow: 0 10px 28px rgb(0 0 0 / .35); }
