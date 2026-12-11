@@ -24,9 +24,8 @@ export function voltaSegura(valor: string | null | undefined): string {
   return valor;
 }
 
-/** Telas do site antigo que a Ficha usa: o Patrimônio (PT) e a ficha técnica (Etapas 5 e 6 da Ficha do Produto). */
+/** Telas do site antigo que a Ficha usa: o Patrimônio (PT). */
 export const TELA_PATRIMONIO = "/index.html#/saidas-retiradas/cadastros-geral/asset";
-export const TELA_FICHA_TECNICA = "/index.html#/saidas-mercadorias/cadastros-geral-producao/producao-fichas";
 /** MER - Agenda de Produção: o pedido direto com repetição (todo dia, toda semana) e a tarefa na Agenda de quem pede (P-76). */
 export const TELA_AGENDA_PRODUCAO = "/index.html#/saidas-mercadorias/lancamentos-producao/producao-agendamento";
 

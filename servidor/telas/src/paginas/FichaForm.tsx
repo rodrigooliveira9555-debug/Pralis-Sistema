@@ -2,21 +2,22 @@ import {
   avisoDoPrazo,
   rotuloDaSituacao,
   type FichaResposta,
+  type FichasTecnicasResposta,
   type ItemDasFichas,
   type OpcoesFicha,
   type ProdutoResposta,
 } from "@cicluz/shared";
 import { useEffect, useMemo, useState } from "react";
-import { chamarApi } from "../api/cliente";
+import { chamarApi, ErroApi } from "../api/cliente";
 import { Campo, escreverNumero } from "../componentes/Campos";
 import { Tela } from "../moldura/Tela";
-import { irPara, LISTA_FABRICADOS, TELA_FICHA_TECNICA } from "../navegacao";
+import { irPara, LISTA_FABRICADOS } from "../navegacao";
 import { hojeIso } from "./produto/ComoSePede";
 
 // Ficha do Produto (Bloco B, plano docs/ficha-produto/estrutura-e-processos.md, 10/12/2026): a Ficha NÃO cria nem grava o produto (B1).
 // O fabricado nasce e muda no cadastro de produtos (MER - Produtos), com o Como se pede; a Ficha abre escolhendo um fabricado já
-// cadastrado e mostra o que herda dele (B2/B3/B4), a situação e o prazo (B5/B6). A ficha técnica (processo produtivo) continua em MER -
-// Ficha Técnica de Produtos até a Ficha Técnica nova (Bloco C).
+// cadastrado e mostra o que herda dele (B2/B3/B4), a situação e o prazo (B5/B6). As fichas técnicas (processo produtivo) do produto ficam
+// aqui também (Bloco C, C2, 11/12/2026): a lista, e cada uma abre em /novo/fichas/<produto>/tecnica/<ficha>.
 
 type Carga<T> = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; dados: T };
 const voltarPara = { rota: LISTA_FABRICADOS, rotulo: "a lista dos fabricados" };
@@ -111,7 +112,13 @@ function EscolherProduto() {
   );
 }
 
-type Dados = { ficha: FichaResposta; produto: ProdutoResposta; op: OpcoesFicha | null; setor: string };
+type Dados = {
+  ficha: FichaResposta;
+  produto: ProdutoResposta;
+  op: OpcoesFicha | null;
+  setor: string;
+  tecnicas: FichasTecnicasResposta | null;
+};
 
 /** /novo/fichas/<id>: só leitura. O que muda, muda no cadastro do produto (um caminho só). */
 function VerFicha({ produtoId }: { produtoId: string }) {
@@ -126,11 +133,12 @@ function VerFicha({ produtoId }: { produtoId: string }) {
       chamarApi<{ documentos: { chave: string; valor: string }[] }>("/documentos?chaves=cicluz-location-tree-v1").catch(
         () => ({ documentos: [] }),
       ),
+      chamarApi<FichasTecnicasResposta>("/producao/fichas-tecnicas").catch(() => null),
     ])
-      .then(([ficha, produto, op, docs]) => {
+      .then(([ficha, produto, op, docs, tecnicas]) => {
         if (!ativo) return;
         const setor = produto.setorResponsavelId ? nomeDoNo(docs.documentos[0]?.valor, produto.setorResponsavelId) : "";
-        setCarga({ situacao: "pronta", dados: { ficha, produto, op, setor } });
+        setCarga({ situacao: "pronta", dados: { ficha, produto, op, setor, tecnicas } });
       })
       .catch((e: unknown) => ativo && setCarga({ situacao: "erro", mensagem: mensagemDe(e) }));
     return () => {
@@ -153,7 +161,7 @@ function VerFicha({ produtoId }: { produtoId: string }) {
       </Tela>
     );
   }
-  const { ficha, produto: p, op, setor } = carga.dados;
+  const { ficha, produto: p, op, setor, tecnicas } = carga.dados;
   const c = ficha.comoSePede;
   const d = p.dados;
   const editar = (etapa: number) =>
@@ -193,9 +201,6 @@ function VerFicha({ produtoId }: { produtoId: string }) {
         <a className="botao botao-cheio" href={editar(0)}>
           Editar no cadastro do produto
         </a>
-        <a className="botao" href={TELA_FICHA_TECNICA}>
-          Ficha técnica (processo produtivo)
-        </a>
       </div>
 
       <section className="bloco" aria-label="Produto">
@@ -214,6 +219,8 @@ function VerFicha({ produtoId }: { produtoId: string }) {
           <Linha rotulo="Situação do produto" valor={p.status === "ativo" ? "Ativo" : "Inativo"} />
         </dl>
       </section>
+
+      <FichasTecnicas produtoId={p.id} tecnicas={tecnicas} />
 
       <section className="bloco" aria-label="Como se pede">
         <div className="promocao-topo">
@@ -312,4 +319,139 @@ function nomeDoNo(valor: string | undefined, id: string): string {
     // árvore ilegível: sem o nome
   }
   return "";
+}
+
+/**
+ * As fichas técnicas do produto (Bloco C, C2): a padrão é a dos pedidos. Editar abre a ficha; duplicar, tornar padrão e excluir (só a que
+ * nunca virou ordem de produção; a usada se inativa) gravam no servidor e a lista se atualiza.
+ */
+function FichasTecnicas({ produtoId, tecnicas }: { produtoId: string; tecnicas: FichasTecnicasResposta | null }) {
+  const [r, setR] = useState(tecnicas);
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [confirmando, setConfirmando] = useState<string | null>(null);
+  if (!r) {
+    return (
+      <section className="bloco" aria-label="Ficha técnica">
+        <h2 className="secao-titulo">Ficha técnica (processo produtivo)</h2>
+        <p className="texto-suave">Você não tem acesso às fichas técnicas.</p>
+      </section>
+    );
+  }
+  const lista = r.fichas
+    .filter((x) => x.produtoId === produtoId)
+    .sort((a, b) => Number(b.padrao) - Number(a.padrao) || a.nome.localeCompare(b.nome, "pt-BR"));
+  const abrir = (id: string) => irPara(`fichas/${encodeURIComponent(produtoId)}/tecnica/${encodeURIComponent(id)}`);
+  async function fazer(acao: () => Promise<unknown>, ok: string) {
+    setAviso(null);
+    try {
+      await acao();
+      setR(await chamarApi<FichasTecnicasResposta>("/producao/fichas-tecnicas"));
+      setConfirmando(null);
+      setAviso({ tipo: "ok", texto: ok });
+    } catch (e) {
+      setAviso({
+        tipo: "erro",
+        texto: e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível falar com o servidor.",
+      });
+    }
+  }
+  const url = (id: string, fim = "") => `/producao/fichas-tecnicas/${encodeURIComponent(id)}${fim}`;
+  return (
+    <section className="bloco" aria-label="Ficha técnica">
+      <div className="promocao-topo">
+        <h2 className="secao-titulo">Ficha técnica (processo produtivo)</h2>
+        {r.podeEditar ? (
+          <button type="button" className="botao" onClick={() => abrir("nova")}>
+            Nova ficha técnica
+          </button>
+        ) : null}
+      </div>
+      {aviso ? (
+        <p
+          className={aviso.tipo === "erro" ? "aviso aviso-erro" : "aviso"}
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+        >
+          {aviso.texto}
+        </p>
+      ) : null}
+      {lista.length ? (
+        <ul className="lista" aria-label="Fichas técnicas do produto">
+          {lista.map((x) => (
+            <li key={x.id} className={x.ativa ? "item" : "item item-inativo"}>
+              <div className="item-principal">
+                <strong>{x.nome}</strong>
+                <small>
+                  {x.padrao ? "Padrão · " : ""}
+                  {x.ativa ? "" : "Inativa · "}
+                  {x.estrutura.length} {x.estrutura.length === 1 ? "item" : "itens"} · {x.etapas.length}{" "}
+                  {x.etapas.length === 1 ? "etapa" : "etapas"} · rende {num(x.rende)}
+                </small>
+              </div>
+              <div className="item-acoes">
+                <button
+                  type="button"
+                  className="botao"
+                  aria-label={`Abrir a ficha técnica ${x.nome}`}
+                  onClick={() => abrir(x.id)}
+                >
+                  {r.podeEditar ? "Editar" : "Ver"}
+                </button>
+                {r.podeEditar ? (
+                  <>
+                    {!x.padrao ? (
+                      <button
+                        type="button"
+                        className="botao"
+                        aria-label={`Tornar ${x.nome} a padrão`}
+                        onClick={() =>
+                          void fazer(
+                            () => chamarApi(url(x.id, "/padrao"), { metodo: "POST" }),
+                            "Ficha padrão definida.",
+                          )
+                        }
+                      >
+                        Tornar padrão
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="botao"
+                      aria-label={`Duplicar ${x.nome}`}
+                      onClick={() =>
+                        void fazer(() => chamarApi(url(x.id, "/duplicar"), { metodo: "POST" }), "Ficha duplicada.")
+                      }
+                    >
+                      Duplicar
+                    </button>
+                    <button
+                      type="button"
+                      className="botao botao-perigo"
+                      aria-label={`Excluir ${x.nome}`}
+                      onClick={() => {
+                        if (confirmando !== x.id) {
+                          setConfirmando(x.id);
+                          setAviso({
+                            tipo: "erro",
+                            texto: `"${x.nome}" será excluída. Não dá para desfazer. Toque em Excluir de novo para confirmar.`,
+                          });
+                          return;
+                        }
+                        void fazer(() => chamarApi(url(x.id), { metodo: "DELETE" }), "Ficha excluída.");
+                      }}
+                    >
+                      Excluir
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="aviso" role="note">
+          Sem ficha técnica: sem ela o produto não pode ser produzido (o pedido à produção pede a ficha técnica).
+        </p>
+      )}
+    </section>
+  );
 }

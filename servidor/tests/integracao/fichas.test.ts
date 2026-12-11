@@ -190,11 +190,11 @@ describe("Ficha do Produto, Bloco B: o fabricado nasce no cadastro de produtos",
     expect((await chamar("GET", "/fichas")).json().data[0].prazoFicha).toBe("2026-12-31");
     // A ficha técnica (hoje no documento da Produção) chega: o servidor recalcula ao gravar o documento.
     const doc = (fichas: unknown[]) => JSON.stringify({ versao: 1, produtos: [], fichas, agendas: [], ocorrencias: [], pedidos: [], ordens: [], ingredientes: [], locaisProducao: [] });
-    const g1 = await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: true, etapas: [] }]), versaoBase: 0 }] });
+    const g1 = await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, quantidadeBase: 10, padrao: true, ativa: true, etapas: [] }]), versaoBase: 0 }] });
     expect(g1.statusCode).toBeLessThan(300);
     expect((await chamar("GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("completa");
     // Ficha técnica desativada: volta a pendente. A "básica" espera a pergunta 5 (ninguém fica básica sozinho).
-    await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, padrao: true, ativa: false, etapas: [] }]), versaoBase: 1 }] });
+    await chamar("PUT", "/documentos", { itens: [{ chave: "cicluz-producao-v1", valor: doc([{ id: "ft-1", produtoId: f.produto.id, quantidadeBase: 10, padrao: true, ativa: false, etapas: [] }]), versaoBase: 1 }] });
     expect((await chamar("GET", `/fichas/item/${f.produto.id}`)).json().data.produto.situacaoFicha).toBe("pendente");
     // O prazo muda e sai pelo cadastro (null = sem prazo); sem o campo, fica.
     const semPrazo = await editarFabricado(chamar, f.produto.id, { ...paoDeSal(assa.id), prazoFicha: null });

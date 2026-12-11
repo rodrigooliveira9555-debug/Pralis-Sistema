@@ -1,5 +1,17 @@
 # CICLUZ — referência de interface
 
+## MER - Ficha Técnica de Produtos: a ficha técnica mora na Ficha do Produto (11/12/2026, Ficha do Produto — Estrutura e Processos, Bloco C)
+**Regra:** a ficha técnica é editada em React dentro da Ficha do Produto (`/novo/fichas/<produto>` lista as fichas técnicas do produto;
+`/novo/fichas/<produto>/tecnica/<ficha | nova>` abre uma), na ordem do PDF: 1. Produto (do cadastro, só leitura) · 2. Estoque (Bloco D) ·
+3. Estrutura (componente + item + quantidade + unidade) · 4. Etapas (cartão por etapa: processo do catálogo, componente que trabalha,
+ingredientes da etapa, equipamentos filtrados pelo processo, utensílios do equipamento, capacidade e tempo por ciclo preenchidos pelo ciclo do
+bem, acompanhamento com/sem/parcial com os minutos presos, tarefas de apoio, nível, cargo, local, instrução, faixa, gargalo) · 5. Rendimento
+(peso bruto calculado, perda = bruto − final) · 6. Resumo e Custo e valor de venda (contas do servidor, da ficha salva). Pré-pesagem e
+"separar as bases" aparecem sozinhas e só deixam mudar tempo, acompanhamento, nível, cargo e apoio. Listas de marcar em cartões (as mesmas
+classes da escolha única); excluir pede o segundo toque (`botao-perigo`).
+**Quem decidiu:** Zé (plano aprovado em 10/12/2026; SQL 0072 e fórmulas em 11/12/2026).
+**Substitui:** a tela do site `producao/telas-fichas.js` (diálogo largo com etapas, ingredientes e "equipamento / tempo" por linha), que saiu.
+**Motivo:** PDF "Ficha do Produto — Estrutura e Processos" (09/12/2026) e a migração React (entrega 6).
 ## Estoque da base em cascata: bloco no Como se pede e MER - Estoque em Cascata (11/12/2026, Ficha do Produto — Bloco D)
 Plano: `docs/ficha-produto/estrutura-e-processos.md` (seção 5.2). Nenhum estilo novo: só peças que já existem no tema React.
 - **MER - Produtos › produto base › Como se pede:** depois de "O produto base não é pedido pela loja.", o bloco **Estoque da base**

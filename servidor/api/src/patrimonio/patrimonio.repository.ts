@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { locaisDaProducaoNaArvore, PatrimonioDominio } from "@cicluz/shared";
-import { documentos, locais, patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
+import { locais, patrimonioBemProcessos, patrimonioBemUtensilios, patrimonioBens, produtos, produtosLocaisVenda, produtosRegraPedido, produtosUtensilios, tiposProcesso } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 export type LinhaBem = typeof patrimonioBens.$inferSelect;
@@ -96,15 +96,6 @@ export async function fichasQueUsam(tx: TransacaoBanco, empresaId: string, bemId
   return [...new Map(todos.map((p) => [p.id, p])).values()];
 }
 
-/** O documento da Produção do site antigo (as fichas técnicas moram nele até a Ficha Técnica nova, bloco C). null = a empresa não tem. */
-export async function documentoDaProducao(empresaId: string, executor: Executor = banco): Promise<string | null> {
-  const [l] = await executor
-    .select({ valor: documentos.valor })
-    .from(documentos)
-    .where(and(eq(documentos.empresaId, empresaId), eq(documentos.chave, "cicluz-producao-v1")));
-  return l?.valor ?? null;
-}
-
 /** Nomes dos produtos (para dizer de qual produto é a ficha técnica). */
 export async function nomesDeProdutos(empresaId: string, ids: string[], executor: Executor = banco) {
   if (!ids.length) return new Map<string, string>();
@@ -192,8 +183,8 @@ export async function inserirProcessosIniciais(empresaId: string, executor: Exec
     .onConflictDoNothing();
 }
 
-export async function listarTiposProcesso(empresaId: string) {
-  return banco
+export async function listarTiposProcesso(empresaId: string, executor: Executor = banco) {
+  return executor
     .select({
       id: tiposProcesso.id,
       nome: tiposProcesso.nome,

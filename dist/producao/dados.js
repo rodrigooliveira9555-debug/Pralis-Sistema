@@ -88,8 +88,6 @@
   // "ingredientes" (18/11/2026): coleção nova e opcional; documento antigo sem ela ganha a lista vazia ao abrir, sem migração.
   // "locaisProducao" (P-71 F2, 01/12/2026): coleção nova e opcional, mesma regra (documento antigo ganha a lista vazia, sem migração).
   const producao = criarArmazem('cicluz-producao-v1', ['produtos', 'fichas', 'agendas', 'ocorrencias', 'pedidos', 'ordens', 'ingredientes', 'locaisProducao'], 'cicluz-producao-mudou');
-  // Tabela TACO importada pelo usuário (vazia = vale a oficial que vem no sistema, em producao/taco-dados.js).
-  const taco = criarArmazem('cicluz-taco-v1', ['linhas', 'colunas'], 'cicluz-taco-mudou');
   // Bens no servidor (passo 2 da Ficha do Produto): producao/patrimonio-api.js, carregado antes deste arquivo.
   const patrimonio = criarArmazem('cicluz-patrimonio-v1', ['bens', 'tipos'], 'cicluz-patrimonio-mudou', window.CicluzPatrimonioApi ? window.CicluzPatrimonioApi.externo : null); // "tipos" (27/11/2026): lista editável de Tipo do bem (desde o P-65, cada tipo com o grupoId = subgrupo de RET › INVESTIMENTO); coleção nova e opcional, sem migração
 
@@ -166,8 +164,14 @@
    * tabela e fica no documento, sem uso (nada é apagado).
    */
   const config = (produtoId) => { const r = regra(produtoId); return r && r.producao ? { produtoId, ...r.producao } : undefined; };
-  const ficha = (id) => producao.dados.fichas.find((f) => f.id === id);
-  const fichasDo = (produtoId) => producao.dados.fichas.filter((f) => f.produtoId === produtoId);
+  /**
+   * Fichas técnicas: moram no servidor desde a Ficha Técnica nova (Bloco C, C2, 11/12/2026; tela na Ficha do Produto). Chegam pela porta
+   * producao/fichas-tecnicas-api.js já no formato do motor; sem cópia no aparelho ainda, valem as do documento antigo (as mesmas que o
+   * servidor copiou).
+   */
+  const fichas = () => (window.CicluzFichasTecnicasApi && window.CicluzFichasTecnicasApi.guardadas()) || producao.dados.fichas;
+  const ficha = (id) => fichas().find((f) => f.id === id);
+  const fichasDo = (produtoId) => fichas().filter((f) => f.produtoId === produtoId);
   const fichaPadrao = (produtoId) => fichasDo(produtoId).find((f) => f.padrao && f.ativa !== false) || fichasDo(produtoId).find((f) => f.ativa !== false);
   /**
    * Produtos fabricados com o Como se pede (têm regra) e ativos no Compras: { r (regra), p (produto), c (configuração
@@ -192,17 +196,16 @@
   const nomeCargo = (key, nome) => { if (!key && !nome) return ''; const c = cargo(key, nome); return c ? c.nome : (nome || 'Cargo não encontrado') + ' (fora do cadastro)'; };
 
   /**
-   * Parâmetros da produção. Os quatro números do custo (horas por mês, encargos, kWh e gás) moram no servidor desde 08/12/2026
-   * (MER - Parâmetros de Custo, tela nova; cópia no aparelho por producao/parametros-custo-api.js). A regra por vínculo e a equipe
-   * (MER - Locais de Produção) continuam no documento até a vez dessa tela. Sem cópia do servidor ainda, valem os do documento.
+   * Parâmetros da produção: a regra por vínculo e a equipe (MER - Locais de Produção, no servidor desde 08/12/2026; cópia no aparelho por
+   * producao/locais-api.js). Sem cópia do servidor ainda, valem os do documento. Os números do custo (horas, encargos, kWh e gás) só o
+   * servidor usa, nas contas da ficha técnica (Bloco C, C3).
    */
   const locaisDoServidor = () => (window.CicluzLocaisProducaoApi ? window.CicluzLocaisProducaoApi.guardados() : null);
   const parametros = () => {
     const doc = producao.dados.parametros || {};
-    const custo = window.CicluzParametrosCustoApi ? window.CicluzParametrosCustoApi.guardados() : null;
     // A regra por vínculo e a equipe moram no servidor desde 08/12/2026 (MER - Locais de Produção, tela nova).
     const locais = locaisDoServidor();
-    return { ...doc, ...(custo || {}), ...(locais ? { regrasVinculo: locais.regras, equipe: locais.equipe } : {}) };
+    return { ...doc, ...(locais ? { regrasVinculo: locais.regras, equipe: locais.equipe } : {}) };
   };
 
   /**
@@ -221,10 +224,10 @@
   const hojeIso = () => C().hojeIso();
 
   window.CicluzProducaoDados = {
-    producao, patrimonio, taco, criarArmazem,
+    producao, patrimonio, criarArmazem,
     locais, local, nomeLocal, produtos, produto, nomeProduto, unidades,
     fornecedores, nomeFornecedor, gruposDespesa, nomeGrupoDespesa,
-    bem, nomeBem, processos, nomeProcesso, cargos, cargo, nomeCargo, parametros, regra, config, ficha, fichasDo, fichaPadrao, produzidos,
+    bem, nomeBem, processos, nomeProcesso, cargos, cargo, nomeCargo, parametros, regra, config, fichas, ficha, fichasDo, fichaPadrao, produzidos,
     locaisProducao, localProducao, nomeLocalProducao, empresas, nomeEmpresa, nomeVinculo,
     novoId, agoraIso, hojeIso,
     get RESPONSAVEIS() { return C().RESPONSAVEIS; },

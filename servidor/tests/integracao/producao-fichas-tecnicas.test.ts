@@ -183,3 +183,33 @@ describe("fichas técnicas no servidor", () => {
     expect((await chamar(outra.cookie, "DELETE", `/producao/fichas-tecnicas/${f.id}`)).statusCode).toBe(404);
   });
 });
+
+describe("fichas técnicas: as contas (C3)", () => {
+  it("custo dos ingredientes, energia, valor de venda no passo da loja, por quilo e nutrição; o que falta fica dito", async () => {
+    const { cookie, conta } = await empresa();
+    // Farinha a R$ 100 o saco de 25 kg (R$ 4/kg), água sem custo; a massa vende com margem de 60% e a loja arredonda de 5 em 5 centavos.
+    await pool.query(`UPDATE produtos SET custo = 100, dados = '{"unidade":"KG","qtdEmbalagem":25}' WHERE empresa_id = $1 AND id = 'p-farinha'`, [conta.empresaId]);
+    await pool.query(`UPDATE produtos SET margem = 0.6 WHERE empresa_id = $1 AND id = 'p-pizza'`, [conta.empresaId]);
+    await pool.query(`UPDATE patrimonio_bens SET dados = '{"energia":"gas","consumoHora":3,"ciclos":[{"tipo":"discreto","unidade":"KG","maximo":25}]}' WHERE empresa_id = $1 AND id = 'b-masseira'`, [conta.empresaId]);
+    expect((await chamar(cookie, "PUT", "/produtos/parametros", { arredondamentoPreco: 5 })).statusCode).toBe(200);
+    expect((await chamar(cookie, "PUT", "/producao/parametros-custo", { horasMes: 220, encargosPct: 80, precoKwh: 1, precoGasKg: 8, versao: 0 })).statusCode).toBeLessThan(300);
+    expect((await chamar(cookie, "POST", "/producao/ingredientes", { nome: "Farinha de trigo", tacoCodigo: 35, ativo: true, produtoIds: ["p-farinha"], produtoPrincipalId: null })).statusCode).toBe(201);
+    const f = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha({ porcaoG: 50 }))).json().data;
+    const r = await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas`);
+    expect(r.statusCode).toBe(200);
+    const c = r.json().data;
+    // 1 kg de farinha a R$ 4 = R$ 4; a masseira a gás 12 min × 3 kg/h × R$ 8 = R$ 4,80; sem salário cadastrado, a mão de obra é falta.
+    expect([c.quantidade, c.custo.ingredientes, c.custo.energia, c.custo.maoDeObra]).toEqual([10, 4, 4.8, 0]);
+    expect(c.custo.faltas).toEqual(expect.arrayContaining(["custo ou conversão de Água", "salário do cargo ou horas por mês"]));
+    // R$ 8,80 ÷ 10 = R$ 0,88 por unidade; × 1,6 = 1,408 → R$ 1,45 (passo de 5 centavos). Gramatura: 1,5 kg ÷ 10 = 150 g.
+    expect([c.custo.unitario, c.valorVenda, c.gramasUnidade, c.custoQuilo, c.valorVendaQuilo]).toEqual([0.88, 1.45, 150, 5.87, 9.67]);
+    expect(c.tempos.porAcompanhamento.com).toBeGreaterThan(0);
+    expect(c.nutricao.por100g && typeof c.nutricao.por100g.kcal).toBe("number");
+    expect(c.nutricao.porPorcao && c.nutricao.porcaoG).toBe(50);
+    // O dobro: o custo dos ingredientes dobra (a capacidade de 25 kg ainda cabe 2 kg: 1 ciclo).
+    expect((await chamar(cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas?quantidade=20`)).json().data.custo.ingredientes).toBe(8);
+    // Outra empresa não vê.
+    const outra = await empresa();
+    expect((await chamar(outra.cookie, "GET", `/producao/fichas-tecnicas/${f.id}/contas`)).statusCode).toBe(404);
+  });
+});

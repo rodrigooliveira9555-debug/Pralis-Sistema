@@ -112,7 +112,7 @@
   /** Onde o bem é usado nas fichas técnicas, para não apagar algo referenciado (o utensílio da Ficha do Produto o servidor confere). */
   function usosDoBem(id) {
     const usos = [];
-    P.dados.fichas.forEach((f) => { if (f.etapas.some((e) => (e.recursos || []).some((r) => r.patrimonioId === id))) usos.push('ficha ' + f.nome + ' (' + S.nomeProduto(f.produtoId) + ')'); });
+    S.fichas().forEach((f) => { if (f.etapas.some((e) => (e.recursos || []).some((r) => r.patrimonioId === id))) usos.push('ficha ' + f.nome + ' (' + S.nomeProduto(f.produtoId) + ')'); });
     return usos;
   }
   function excluirBem(id) {
@@ -173,51 +173,7 @@
   /** Modelo da unidade: o padrão da Ficha com o que a configuração extra muda por unidade. */
   const modeloDe = (produtoId, unidadeId) => D.modeloDaUnidade(S.config(produtoId), unidadeId, comEstoquePadrao(produtoId));
 
-  /* =================== Fichas técnicas =================== */
-
-  function salvarFicha(entrada) {
-    const f = structuredClone(entrada);
-    f.nome = texto(f.nome);
-    const msg = D.validarFicha(f);
-    if (msg) return erro(msg);
-    f.etapas.forEach((e) => { if (!e.id) e.id = S.novoId('et'); if (!Array.isArray(e.ingredientes)) e.ingredientes = []; if (!Array.isArray(e.recursos)) e.recursos = []; });
-    let id = f.id;
-    // Ficha inativa (30/11/2026) não é padrão nem entra em pedido novo; a padrão passa para outra ativa do produto.
-    if (f.ativa === false) f.padrao = false;
-    const ok = P.transacao((d) => {
-      const doProduto = d.fichas.filter((x) => x.produtoId === f.produtoId && x.id !== id);
-      if (f.ativa !== false && !doProduto.some((x) => x.padrao && x.ativa !== false)) f.padrao = true;
-      if (f.padrao) doProduto.forEach((x) => { x.padrao = false; });
-      if (f.ativa === false && !doProduto.some((x) => x.padrao && x.ativa !== false)) { const outra = doProduto.find((x) => x.ativa !== false); if (outra) outra.padrao = true; }
-      if (id) Object.assign(d.fichas.find((x) => x.id === id), f, { atualizadoEm: S.agoraIso() });
-      else { id = S.novoId('ft'); d.fichas.push({ ativa: true, ...f, id, criadoEm: S.agoraIso() }); }
-    });
-    return ok ? { ok: true, id } : erro(NAO_SALVOU);
-  }
-  function duplicarFicha(id) {
-    const f = S.ficha(id);
-    if (!f) return erro('Ficha não encontrada.');
-    const copia = structuredClone(f);
-    delete copia.id;
-    copia.padrao = false;
-    copia.nome = f.nome + ' (cópia)';
-    copia.etapas.forEach((e) => { delete e.id; });
-    return salvarFicha(copia);
-  }
-  function definirPadrao(id) {
-    return P.transacao((d) => { const f = d.fichas.find((x) => x.id === id); d.fichas.filter((x) => x.produtoId === f.produtoId).forEach((x) => { x.padrao = x.id === id; }); f.ativa = true; }) ? { ok: true } : erro(NAO_SALVOU);
-  }
-  function excluirFicha(id) {
-    // Cadastro não se exclui, se inativa (Rodrigo, 27/11/2026; Zé, 30/11/2026: excluir só sem uso). Ficha que já virou ordem de
-    // produção (em andamento ou concluída) fica no histórico: inativa-se.
-    const usos = P.dados.ordens.filter((o) => o.fichaId === id).length;
-    if (usos) return erro('Esta ficha já foi usada em ' + usos + (usos === 1 ? ' ordem' : ' ordens') + ' de produção: inative-a (Situação › Inativa) em vez de excluir.');
-    return P.transacao((d) => {
-      const f = d.fichas.find((x) => x.id === id);
-      d.fichas = d.fichas.filter((x) => x.id !== id);
-      if (f && f.padrao) { const outra = d.fichas.find((x) => x.produtoId === f.produtoId && x.ativa !== false); if (outra) outra.padrao = true; }
-    }) ? { ok: true } : erro(NAO_SALVOU);
-  }
+  /* Fichas técnicas: gravadas pela tela nova no servidor (Bloco C, C2, 11/12/2026); aqui só se lê (S.fichas, pela porta fichas-tecnicas-api.js). */
 
   /* =================== Agendamento de pedidos de produção =================== */
 
@@ -435,7 +391,7 @@
       const lp = c.localProducaoId ? S.localProducao(c.localProducaoId) : null;
       if (!D.cozinhaAtende(lp, unidadeId)) return { erro: S.nomeProduto(i.produtoId) + ': a cozinha ' + lp.nome + ' não atende a unidade ' + S.nomeEmpresa(unidadeId) + ' (MER - Locais de Produção).' };
       const { doEstoque, produzir } = modelo.comEstoque ? D.aProduzir(i.quantidade, estoqueLivre(i.produtoId, pedidoId), r) : { doEstoque: 0, produzir: i.quantidade };
-      if (produzir > 0 && !S.fichaPadrao(i.produtoId)) return { erro: S.nomeProduto(i.produtoId) + ' ainda não tem ficha técnica. Cadastre em Saídas · Mercadorias → Cadastros Geral Produção → MER - Ficha Técnica de Produtos.' };
+      if (produzir > 0 && !S.fichaPadrao(i.produtoId)) return { erro: S.nomeProduto(i.produtoId) + ' ainda não tem ficha técnica. Cadastre na Ficha do Produto (MER - Produtos › o produto › Ficha › Ficha técnica).' };
       const tratamento = lp ? D.tratamentoEntre(empresaPorId(lp.empresaId), empresaPorId(unidadeId), regras) : '';
       plano.push({ produtoId: i.produtoId, quantidade: i.quantidade, doEstoque, produzir, comEstoque: modelo.comEstoque, conferencia: modelo.conferencia, localProducaoId: lp ? lp.id : '', tratamento });
     }
@@ -457,7 +413,7 @@
       if (baseComCascata(g.massaBaseId)) continue;
       const r = S.regra(g.massaBaseId);
       const prod = S.produto(g.massaBaseId);
-      const temFicha = d.fichas.some((x) => x.produtoId === g.massaBaseId && x.ativa !== false);
+      const temFicha = S.fichasDo(g.massaBaseId).some((x) => x.ativa !== false);
       // Unidade de estoque do base; o criado na Ficha antes de 04/12 não a tinha: vale a unidade da Ficha (kg).
       const unidade = String((prod && prod.unidade) || (r && r.unidade === 'kg' ? 'KG' : '')).toUpperCase();
       if (!r || r.papel !== 'base' || D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(g.massaBaseId), r) || !prod || !temFicha || !['KG', 'G'].includes(unidade)) continue;
@@ -474,7 +430,7 @@
   function criarOrdem(d, { pedidoId, origem, produtoId, quantidade, dataEntrega, janelaDe, janelaAte, aprovadoPor, localProducaoId = '', unidadeId = '', tratamento = '' }) {
     {
       const i = { produtoId, quantidade };
-      const f = d.fichas.find((x) => x.produtoId === i.produtoId && x.padrao && x.ativa !== false) || d.fichas.find((x) => x.produtoId === i.produtoId && x.ativa !== false);
+      const f = S.fichaPadrao(i.produtoId);
       const plano = D.planoDaFicha(f, i.quantidade, S.bem, { formato: D.formatoDaRegra(S.regra(i.produtoId)), bens: S.patrimonio.dados.bens });
       d.ordens.push({
         id: S.novoId('op'), numero: proximoNumero(d.ordens), pedidoId: pedidoId || null, origem, aprovadoPor: aprovadoPor || null, produtoId: i.produtoId, fichaId: f.id,
@@ -814,76 +770,7 @@
     return { ...D.cronograma(ordens, { inicioMin, equipe: S.parametros().equipe || {} }), inicioMin };
   }
 
-  /** Margem do grupo: a mesma do cadastro de produtos do Compras (tabela fiscal do grupo). */
-  function margemGrupo(prod) {
-    const F = window.CicluzProdutoFiscal;
-    const g = C().gruposMercadoria().find((x) => x.id === prod.grupoId);
-    if (!F || !g) return null;
-    const s = g.subgrupos.find((x) => x.id === prod.subgrupoId);
-    return F.margemPadraoDoGrupo(F.TABELAS_EXEMPLO, F.grupoParaFiscal(F.TABELAS_EXEMPLO, g.nome, s ? s.nome : ''));
-  }
-  /** Custo da ficha para a quantidade (padrão: a quantidade-base), custo por unidade e valor sugerido. */
-  /* ---------- Tabela TACO e nutrição da ficha (P-31) ---------- */
-  /*
-   * Tabela em uso: a importada, se existir; senão, a oficial que vem no sistema (fonte única para Ingredientes e Fichas). Desde a entrega 5
-   * da migração (10/12/2026) os ingredientes e a tabela importada moram no servidor (tela /novo/ingredientes) e chegam pela porta
-   * producao/ingredientes-api.js; sem cópia no aparelho, valem os documentos antigos (os mesmos que o servidor copiou).
-   */
-  const IA = () => window.CicluzIngredientesApi;
-  function tacoEmUso() {
-    const g = IA() ? IA().guardados() : null;
-    if (g) {
-      const t = g.tacoImportada;
-      if (t && Array.isArray(t.linhas) && t.linhas.length) return { nome: 'Tabela importada (' + t.nome + ')', importada: true, porcao: '100 g', colunas: t.colunas, linhas: t.linhas };
-      return window.CicluzTacoOficial || { nome: 'Tabela TACO não carregada', colunas: [], linhas: [] };
-    }
-    const d = S.taco.dados;
-    if (Array.isArray(d.linhas) && d.linhas.length && Array.isArray(d.colunas) && d.colunas.length) return { nome: 'Tabela importada' + (d.nome ? ' (' + d.nome + ')' : ''), importada: true, porcao: '100 g', colunas: d.colunas, linhas: d.linhas };
-    return window.CicluzTacoOficial || { nome: 'Tabela TACO não carregada', colunas: [], linhas: [] };
-  }
-  /** O ingrediente (TACO) de um produto: o ingrediente ativo que lista o produto em produtoIds (Zé, 30/11/2026). */
-  const listaDeIngredientes = () => { const g = IA() ? IA().guardados() : null; return g ? g.ingredientes : P.dados.ingredientes || []; };
-  const ingredienteDoProduto = (produtoId) => listaDeIngredientes().find((i) => i.ativo !== false && (i.produtoIds || []).includes(produtoId)) || null;
-  /** Gramas de uma linha de ingrediente da ficha: kg/g direto; senão, pela unidade do produto ou pelo conteúdo de uma unidade. */
-  function gramasDaLinha(x) {
-    const kg = D.emKg(x.quantidade, x.unidade);
-    if (kg > 0) return kg * 1000;
-    const p = S.produto(x.produtoId);
-    const q = D.converter(x.quantidade, x.unidade, p);
-    if (q == null || !p) return null;
-    const porUnidade = (qtd, un) => (un === 'KG' ? qtd * 1000 : un === 'G' ? qtd : null);
-    const direto = porUnidade(q, p.unidade);
-    if (direto != null) return direto;
-    const conteudo = p.quantidadeIndividual > 0 ? porUnidade(p.quantidadeIndividual, p.unidadeIndividual) : null;
-    return conteudo != null ? q * conteudo : null;
-  }
-  /** Estimativa nutricional por 100 g do produto pronto (só consulta). */
-  function nutricaoDaFicha(ficha) {
-    const T = window.CicluzTaco;
-    if (!T) return { por100g: null, faltas: ['Tabela TACO'], totalG: 0 };
-    const itens = T.itensDe(tacoEmUso());
-    return D.nutricaoDaFicha(ficha, {
-      pesoG: gramasDaLinha,
-      valoresDe: (produtoId) => { const ing = ingredienteDoProduto(produtoId); const a = ing && ing.tacoCodigo != null ? T.porCodigo(itens, ing.tacoCodigo) : null; return a ? a.valores : null; },
-      nomeDe: (produtoId) => S.nomeProduto(produtoId),
-    });
-  }
-
-  function custoDaFicha(ficha, qtd) {
-    const q = qtd || ficha.quantidadeBase;
-    if (!(q > 0)) return null;
-    const par = S.parametros();
-    const cu = window.CicluzComprasServico.custoUnitario;
-    const plano = D.planoDaFicha(ficha, q, S.bem, { formato: D.formatoDaRegra(S.regra(ficha.produtoId)), bens: S.patrimonio.dados.bens });
-    const r = D.custoDoPlano(plano, {
-      custoIngrediente: (x) => { const prod = S.produto(x.produtoId); const conv = D.converter(x.quantidade, x.unidade, prod); const c = prod ? cu(prod) : 0; return conv == null || !(c > 0) ? null : conv * c; },
-      custoMinuto: (rec) => { const cg = S.cargo(rec.cargoKey, rec.cargoNome); return cg ? D.custoMinuto(cg.salario, par) : null; },
-      precoEnergia: (tipo) => { const v = tipo === 'gas' ? par.precoGasKg : par.precoKwh; return v > 0 ? v : null; },
-    });
-    const prod = S.produto(ficha.produtoId) || {};
-    const unitario = D.centavos(r.total / q);
-    return { ...r, quantidade: q, unitario, sugerido: D.valorSugerido(unitario, prod.margem, margemGrupo(prod)) };
-  }
+  /* Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (/api/producao/fichas-tecnicas/:id/contas; Bloco C, C3). */
 
   // Ações programadas da Agenda (P-53): o ato que deu certo conta para a tarefa ligada à tela que espera por ele.
   const contar = (acao, fn, quando = () => true) => (...a) => {
@@ -894,10 +781,8 @@
   window.CicluzProducaoServico = {
     motorDosItens, previaDoMotor, motivoSemPedido, motivoSemOrdemAutomatica, avisoFichaIncompleta, cronogramaDoDia,
     regrasVinculo,
-    custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,
     gruposInvestimento, nomeDoGrupo,
-    salvarFicha: contar('producao:salvar-ficha', salvarFicha), duplicarFicha, definirPadrao, excluirFicha,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
     marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),

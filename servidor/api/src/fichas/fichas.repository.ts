@@ -79,12 +79,6 @@ export async function tiposProcessoAtivos(empresaId: string) {
 }
 
 /* ---------- Ficha completa (RN02; Zé, 02/12/2026: Etapa 1 + ficha técnica padrão ativa, até existir a Etapa 5) ---------- */
-/** Produtos com ficha técnica ativa no documento da Produção (cicluz-producao-v1 › fichas). */
-export function produtosComFichaTecnica(documento: unknown): Set<string> {
-  const fichas = (documento as { fichas?: unknown } | null)?.fichas;
-  const lista = (Array.isArray(fichas) ? fichas : []) as { produtoId?: unknown; ativa?: unknown }[];
-  return new Set(lista.filter((f) => f.ativa !== false && typeof f.produtoId === "string").map((f) => f.produtoId as string));
-}
 export async function documentoDaProducao(empresaId: string, executor: Executor = banco): Promise<unknown> {
   const [linha] = await executor
     .select({ valor: documentos.valor })

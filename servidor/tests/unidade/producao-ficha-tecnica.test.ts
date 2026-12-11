@@ -1,4 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { FichaTecnica as FT } from "@cicluz/shared";
 
@@ -49,6 +51,13 @@ const ficha = (extra: Partial<FT.FichaTecnicaEntrada> = {}): FT.FichaTecnicaEntr
   ],
   etapas: [etapa("e1", { itens: ["x1", "x2"], bens: [{ bemId: "b-masseira", papel: "equipamento", principal: true }], tempoMin: 12 })],
   ...extra
+});
+
+describe("ficha técnica: fonte única", () => {
+  it("a cópia do site (dist/producao/ficha-tecnica.js) está igual à fonte", () => {
+    const script = fileURLToPath(new URL("../../scripts/gerar-ficha-tecnica.mjs", import.meta.url));
+    expect(() => execFileSync(process.execPath, [script, "--conferir"], { stdio: "pipe" })).not.toThrow();
+  });
 });
 
 describe("ficha técnica: o que não deixa salvar (PDF 12)", () => {
