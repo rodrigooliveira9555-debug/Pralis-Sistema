@@ -1,5 +1,27 @@
 # CICLUZ — referência de interface
 
+## Ajuda das telas: o "?" no cabeçalho (10/12/2026, pedido do Marco: "cada página tenha um ? ensinando para que serve")
+Toda tela do DP tem um **"?"** no canto direito do cabeçalho na cor da origem. Ele abre a **janela padrão do site**
+(`CicluzComprasUI.dialogo`: cabeçalho com o caminho, Fechar, Esc) com quatro seções nas peças de lista do site (as do "Como funciona"
+do PGR), sem visual novo:
+1. **Para que serve** — 2 a 3 frases leigas;
+2. **Como usar** — passos numerados (número no círculo tingido da origem);
+3. **Dicas e regras importantes** — só o que o sistema faz de verdade (código e PROJECT_BRAIN), com a lâmpada;
+4. **Telas ligadas** — links com o endereço da tela (`dist/rotas.js`); tocar fecha a ajuda e abre a tela.
+- **Uma peça só** para as telas React e as antigas em JavaScript: `servidor/telas-site/src/ajuda/` (`botao.ts` olha a
+  `.view.show` e põe o botão no `.head` padrão; `JanelaAjuda.tsx` desenha a janela). O botão fica num `<span class="ajuda-tela">`
+  fora de `.shortcut-actions` (os botões de lá viram atalhos da barra de baixo, e um `<button>` solto no `.head` seria levado para lá
+  pelo `header-normalize.js`). Cor do título do cabeçalho (`--theme-surface`: branco no claro, escuro no Sombra), 32 px, foco visível.
+- **Não há segundo caminho:** o "Ajuda" que já existia em **Mais atalhos** (`people-header-pilot.js`, antes "ação ainda não
+  disponível") abre o mesmo painel; em tela sem ajuda avisa "esta tela ainda não tem ajuda". O "Habilitar ajuda" do produto
+  (`.compras-dica`, dicas por campo) e o "Como funciona" do PGR (passo a passo dentro da tela) continuam: são outra coisa.
+- **O texto mora num arquivo por tela:** `servidor/telas-site/src/ajuda/telas/<id>.ts` (formato em `tipos.ts`). O registro junta
+  sozinho tudo o que estiver na pasta; tela nova com ajuda = arquivo novo. Quem muda uma tela atualiza o arquivo dela na mesma entrega.
+  A view dividida entre telas (Uniformes estoque × entrega, `uniforms-view`; Área / Setor na `sector-view`) separa pelo título.
+- Acessibilidade: `aria-haspopup="dialog"` e nome "Ajuda: para que serve e como usar <tela>"; a janela tem nome (o título) e
+  descrição (Para que serve); o foco começa no texto, Esc fecha e o foco volta ao "?". Conferido em 1440/1024/768/390, claro e
+  escuro, sem rolagem lateral (`tests/ajuda-telas.mjs`); formato e links do texto em `src/ajuda/registro.test.ts`.
+
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
 **Substitui**, para o fabricado, o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha) e a Etapa 1 editável da Ficha (`/novo/fichas/<id>` com "Produto e como se pede" / "Estoque e pedido"). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
 - **Novo produto › Produto de fabricação própria** segue no próprio cadastro (título "Novo produto de fabricação própria"). Cadastro básico: Situação, **Esse produto é final ou base?** (escolha única; escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE), foto, código de barras, marca (vem com a da empresa), nome (RN03), **Cada unidade pesa quanto? (opcional)** + **Em quê? \***. Sem "Como se compra".

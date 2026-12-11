@@ -174,3 +174,35 @@ body.dark-theme .org-semana-trecho { background: #fbbf24; }
   .org-semana-dia { padding: 3px 1px 4px; }
   .org-semana-dia:not(.org-semana-plantao) small > span { display: block; }
 }
+/* Ajuda da tela: o "?" no cabeçalho e a janela (servidor/telas-site/src/ajuda/; DESIGN_SYSTEM "Ajuda das telas", 10/12/2026).
+   O botão fica num <span> próprio no fim do cabeçalho padrão, na cor do título do cabeçalho (--theme-surface: branco no claro,
+   escuro no Sombra; 3:1 ou mais sobre a cor da origem). */
+.view > .panel > .head > .ajuda-tela { flex: none; display: flex; align-items: center; margin-left: auto; padding-left: 8px; }
+.ajuda-tela-botao {
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: transparent; color: var(--theme-surface, #fff); transition: background-color .12s ease-out, transform .12s ease-out;
+}
+.ajuda-tela-botao svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ajuda-tela-botao:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.ajuda-tela-botao:active { transform: scale(.94); }
+.ajuda-tela-botao:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ajuda-tela-botao { transition: none; } .ajuda-tela-botao:active { transform: none; } }
+
+/* A janela: quatro seções nas peças de lista do site, linhas de altura livre (texto de várias linhas). */
+.ajuda-tela-janela .ajuda-tela-corpo { display: grid; gap: 12px; min-width: 0; outline: none; }
+.ajuda-tela-serve { margin: 0; font: 400 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+.ajuda-tela-lista { list-style: none; margin: -12px -14px; padding: 0; display: grid; }
+.ajuda-tela-lista > li:not(.compras-linha) { display: block; }
+.ajuda-tela-lista .compras-linha { flex-wrap: nowrap; align-items: flex-start; min-height: 0; padding: 10px 14px; }
+.ajuda-tela-lista > li:first-child, .ajuda-tela-lista > li:first-child > .compras-linha { border-top: 0; }
+.ajuda-tela-lista > li > .compras-linha { border-top: 0; }
+.ajuda-tela-lista > li + li { border-top: 1px solid var(--layout-line, #dedee3); }
+.ajuda-tela-lista .compras-linha-texto { flex: 1 1 0; min-width: 0; padding-top: 5px; font: 400 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+.ajuda-tela-numero { border-radius: 50%; background: color-mix(in srgb, var(--menu-accent) 18%, white); color: var(--panel-text, #9c1c1c); font: 700 13px/1 var(--ui-font); }
+body.dark-theme .ajuda-tela-numero { background: color-mix(in srgb, var(--menu-accent) 30%, #24232b); color: #fff; }
+.ajuda-tela-lista .ajuda-tela-ligada { text-decoration: none; cursor: pointer; align-items: center; }
+.ajuda-tela-ligada .compras-linha-texto { padding-top: 0; font-weight: 500; }
+.ajuda-tela-ligada:hover, .ajuda-tela-ligada:focus-visible { background: color-mix(in srgb, var(--menu-accent) 8%, var(--theme-surface, #fff)); }
+body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:focus-visible { background: color-mix(in srgb, var(--menu-accent) 18%, #24232b); }
+.ajuda-tela-ligada:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
+.ajuda-tela-seta { flex: none; margin-left: auto; font: 400 22px/1 var(--ui-font); color: var(--muted, #73737a); }
