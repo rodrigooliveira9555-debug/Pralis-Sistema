@@ -538,6 +538,7 @@
     const ativos = todos.filter((c) => c.situacao !== 'inativo').length;
     const ponta = U.pontaDaLista(ativos, ativos + (ativos === 1 ? ' cliente ativo' : ' clientes ativos'));
     const sec = U.secao('Clientes', undefined, ponta);
+    sec.classList.add('secao-faixa'); // barra de botões no cartão claro sob o cabeçalho e a tabela em quadro próprio, como o cadastro (Rodrigo, 11/12/2026)
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Cliente', 'Cadastrar cliente', () => editarCliente()), ...(window.CicluzConviteLink ? [window.CicluzConviteLink.botao({ emFolhas: true, rotuloModelo: 'Tipo de cliente', modelos: MODELOS_LINK.filter((m) => m.id === 'pf-simples' || m.id === 'pj-completo').map((m) => ({ id: m.id, titulo: nomeDe(D.TIPOS_PESSOA_CLIENTE, m.modelo.tipoPessoa) })), visualizar: (id) => editarCliente(null, { modelo: MODELOS_LINK.find((m) => m.id === id).modelo, previa: true }) })] : []));
     sec.append(linhas);
     if (!lista.length) linhas.append(U.vazio(busca ? 'Nenhum cliente encontrado.' : 'Nenhum cliente cadastrado.', busca ? '' : 'Use "Novo Cliente" para cadastrar Pessoa Física ou Jurídica.'));
