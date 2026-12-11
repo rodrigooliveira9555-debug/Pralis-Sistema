@@ -44,6 +44,7 @@ export * as MapaLoja from "./dp/mapa-loja.ts";
 export * as CadastroCompleto from "./dp/completo.ts";
 export * as Admissao from "./dp/admissao.ts";
 export * as Checklist from "./dp/checklist.ts";
+export * as Devolucoes from "./dp/devolucoes.ts";
 export * as Desligamento from "./dp/desligamento.ts";
 export * as ExamesCargo from "./dp/exames-cargo.ts";
 export * as Uniformes from "./dp/uniformes.ts";

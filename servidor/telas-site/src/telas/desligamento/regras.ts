@@ -1,4 +1,5 @@
 import type { ItemChecklist } from "@cicluz/shared/dp/checklist.ts";
+import { situacaoDoChecklist, type ItemDevolucao } from "@cicluz/shared/dp/devolucoes-regras.ts";
 import type { CicluzPeople, Exame, Pessoa } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
 import { manualFeito, type ItemTela, type Linha, type Situacao } from "../checklist/regras.ts";
@@ -53,11 +54,20 @@ export function situacao(
   def: ItemTela,
   m: ItemChecklist | null,
   pecasComColaborador: (id: string) => number,
+  devolucoes: readonly ItemDevolucao[] = [],
 ): Situacao {
   if (def.id === "exame")
     return P.podeVerSaude() ? exame(P, p) : { estado: "bloqueado", texto: "Sem acesso a dado de saúde" };
   if (def.id === "uniforme") return uniforme(pecasComColaborador(p.id), m);
   if (def.id === "conclusao") return conclusao(p);
+  // Crachá, chave e EPI fora do Uniformes (0075, P-90): da lista de devolução da pessoa; sem nada lançado, o DP pode marcar não aplicável.
+  if (def.id === "devolucao") {
+    if (!atual(p)) return { estado: "bloqueado", texto: "Inicie o desligamento" };
+    return situacaoDoChecklist(
+      devolucoes.filter((d) => d.colaboradorId === p.id),
+      m?.situacao === "nao_aplicavel",
+    );
+  }
   return manualFeito(m);
 }
 

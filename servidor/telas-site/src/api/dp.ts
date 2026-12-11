@@ -1,4 +1,5 @@
 import type { ChecklistResposta, GravacaoItem, Processo } from "@cicluz/shared/dp/checklist.ts";
+import type { TipoDevolucao, SituacaoDevolucao } from "@cicluz/shared/dp/devolucoes-regras.ts";
 import type { SetorEtapasResposta } from "@cicluz/shared/dp/setor-etapas.ts";
 import type { Envio as RotinaEnvio } from "@cicluz/shared/dp/rotina-setor.ts";
 import type { RotinaDoCargoResposta } from "@cicluz/shared/dp/rotina-setor-regras.ts";
@@ -18,6 +19,7 @@ const SEM_CONEXAO = "Sem conexão com o servidor. Nada foi gravado.";
 const FALHOU = "Não foi possível gravar no servidor. Confira a internet e tente de novo.";
 const MENSAGEM: Record<string, string> = {
   CHECKLIST_VERSAO: "Outro aparelho mudou este item agora. Feche e abra de novo antes de gravar.",
+  DEVOLUCAO_VERSAO: "Outro aparelho mudou este item agora. Feche e abra de novo antes de gravar.",
 };
 const SEM_CAPACITACAO = "Você não tem acesso à capacitação. Peça a permissão de ver colaboradores ao administrador.";
 
@@ -105,6 +107,34 @@ export async function gravarItemChecklist(
 ): Promise<Lido<ChecklistResposta>> {
   const caminho = ["colaboradores", colaboradorId, "checklist", processo, item].map(encodeURIComponent).join("/");
   const r = await pedir<ChecklistResposta>("PUT", caminho, corpo);
+  return r.ok ? { dados: r.data } : { erro: r.erro };
+}
+
+// ---------- Devolução no desligamento (0075, P-90): crachá, chave e EPI fora do Uniformes ----------
+
+export type EnvioDevolucao = { tipo: TipoDevolucao; descricao: string; identificacao: string };
+const caminhoDevolucao = (colaboradorId: string, ...resto: string[]) =>
+  ["colaboradores", colaboradorId, "devolucoes", ...resto].map(encodeURIComponent).join("/");
+
+/** POST: lança um item que a pessoa tem a devolver. Devolve o checklist da demissão inteiro. */
+export async function lancarDevolucao(colaboradorId: string, corpo: EnvioDevolucao): Promise<Lido<ChecklistResposta>> {
+  const r = await pedir<ChecklistResposta>("POST", caminhoDevolucao(colaboradorId), corpo);
+  return r.ok ? { dados: r.data } : { erro: r.erro };
+}
+
+/** PUT: registra a devolução (ou corrige o lançamento), com a versão lida. */
+export async function gravarDevolucao(
+  colaboradorId: string,
+  itemId: string,
+  corpo: EnvioDevolucao & { situacao: SituacaoDevolucao; devolvidoEm: string | null; observacao: string; versao: number },
+): Promise<Lido<ChecklistResposta>> {
+  const r = await pedir<ChecklistResposta>("PUT", caminhoDevolucao(colaboradorId, itemId), corpo);
+  return r.ok ? { dados: r.data } : { erro: r.erro };
+}
+
+/** POST .../retirar: tira da lista um item lançado por engano (fica na auditoria). */
+export async function retirarDevolucao(colaboradorId: string, itemId: string, versao: number): Promise<Lido<ChecklistResposta>> {
+  const r = await pedir<ChecklistResposta>("POST", caminhoDevolucao(colaboradorId, itemId, "retirar"), { versao });
   return r.ok ? { dados: r.data } : { erro: r.erro };
 }
 

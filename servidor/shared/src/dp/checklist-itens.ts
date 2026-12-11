@@ -32,11 +32,14 @@ export const ITENS: Record<Processo, readonly ItemDefinido[]> = {
     { id: "ativacao", nome: "Colaborador ativado", fonte: "servidor", situacoes: [] }
   ],
   // Demissão (bloco 05c, PDF §5.3 e conversa §39): o exame e a conclusão vêm do servidor; os uniformes com a pessoa, da tela de
-  // Uniformes (ainda no aparelho); patrimônio/crachá, a conferência dos lançamentos e os dados da rescisão o DP marca.
+  // Uniformes (ainda no aparelho); patrimônio, a conferência dos lançamentos e os dados da rescisão o DP marca. Desde 11/12/2026 (P-90)
+  // crachá, chave e EPI fora do Uniformes têm item próprio, que sai da lista de devolução da pessoa (colaborador_devolucoes, 0075); o
+  // DP só marca "não aplicável" quando a pessoa não tinha nada disso.
   demissao: [
     { id: "exame", nome: "Exame Demissional", fonte: "servidor", situacoes: [] },
     { id: "uniforme", nome: "Uniformes devolvidos", fonte: "aparelho", situacoes: ["nao_aplicavel"] },
-    { id: "patrimonio", nome: "Patrimônio e crachá devolvidos", fonte: "manual", situacoes: ["entregue", "nao_aplicavel"] },
+    { id: "devolucao", nome: "Crachá, chave e EPI devolvidos", fonte: "servidor", situacoes: ["nao_aplicavel"] },
+    { id: "patrimonio", nome: "Patrimônio devolvido", fonte: "manual", situacoes: ["entregue", "nao_aplicavel"] },
     { id: "lancamentos", nome: "Lançamentos conferidos", fonte: "manual", situacoes: ["entregue", "nao_aplicavel"] },
     { id: "rescisao", nome: "Dados da rescisão ao contador", fonte: "manual", situacoes: ["entregue", "nao_aplicavel"] },
     { id: "conclusao", nome: "Desligamento concluído", fonte: "servidor", situacoes: [] }
