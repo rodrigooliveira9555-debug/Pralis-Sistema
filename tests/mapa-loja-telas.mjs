@@ -114,7 +114,16 @@ try {
   ok((await vagos.locator('.compras-linha').count()) === 3, 'três postos vagos hoje');
   ok(/Bia Fictícia sem entrada \(simulado\) · 1 vaga sem ninguém no posto/.test(textoVagos) && /Caio Fictício avisou que não vem/.test(textoVagos), 'motivo: sem entrada (simulado) / avisou que não vem / vaga sem ninguém');
   const titulos = await tela.locator('.compras-secao .compras-secao-cab h3').allTextContents();
-  ok(titulos.join('|') === 'Vagos hoje|Hoje, 10/12 às 09:40 (simulado)|Loja › Padaria|Loja › Caixa', 'seções na ordem: ' + titulos.join('|'));
+  ok(titulos.join('|') === 'Vagos hoje|Hoje, 10/12 às 09:40 (simulado)|Legenda dos postos|Loja › Padaria|Loja › Caixa', 'seções na ordem: ' + titulos.join('|'));
+  // Legenda (10/12/2026): aberta enquanto há vago, cada situação com quantos postos; presentes por lugar na ponta; atalho para o ponto.
+  const legenda = tela.locator('.compras-lista[aria-label="Legenda dos postos"]');
+  ok(await legenda.isVisible() && (await tela.getByRole('button', { name: 'Esconder a legenda' }).getAttribute('aria-expanded')) === 'true', 'legenda aberta com posto vago (aria-expanded)');
+  const lg = (await legenda.innerText()).replace(/\s+/g, ' ');
+  ok(/Vago hoje .*3/.test(lg) && /Folga hoje .*1/.test(lg) && /Completo/.test(lg) && /Sem vaga prevista/.test(lg), 'legenda com a contagem por situação: ' + lg.slice(0, 120));
+  await tela.getByRole('button', { name: 'Esconder a legenda' }).click();
+  ok(await legenda.isHidden(), 'legenda recolhe');
+  ok((await tela.locator('.compras-secao', { hasText: 'Loja › Padaria' }).locator('.mapa-presentes').innerText()).includes('presentes'), 'presentes do lugar na ponta');
+  ok(await tela.getByRole('button', { name: 'Abrir o ponto do dia' }).isVisible(), 'atalho para o ponto do dia');
   const resumo = (await tela.locator('.compras-lista[aria-label="Hoje, 10/12 às 09:40 (simulado)"]').innerText()).replace(/\s+/g, ' ');
   ok(/Vagas previstas hoje ?6 Presentes \(simulado\) ?2 Atrasados \(simulado\) ?1 Faltando \(simulado\) ?3 Postos vagos \(simulado\) ?3/.test(resumo), 'resumo marcado como simulado: ' + resumo);
   const padaria = tela.locator('.compras-lista[aria-label="Loja › Padaria"]');

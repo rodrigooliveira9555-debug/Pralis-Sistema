@@ -398,6 +398,42 @@ atalhos entre telas em `src/site/atalhos.ts`.
   `plano-cargos-telas.mjs`, `quadro-lotacao-telas.mjs`, `area-setor-telas.mjs`, `fichas-cargos-telas.mjs`,
   `reajuste-salarios-telas.mjs`, `parametros-dp-telas.mjs`, `horario-escala-telas.mjs`).
 
+## DES - Ocorrências, Tipos de Ocorrência, Ponto Eletrônico e Mapa da Loja: resumo no alto e listas mais claras (10/12/2026, pedido do Marco)
+Pedido do Marco: telas do DP "mais ricas, profissionais, com mais elementos e fáceis de usar", no modelo do DES - PGR / Riscos e do
+Quadro de Lotação. Mesmas peças (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio que ensina, chips), sem
+visual novo; o encaixe fica em `dist/dp/dp.css` (`.dp-painel`, `.ponto-lista-filtros`, `.mapa-presentes`). Só lê o que a API já devolve.
+- **Ocorrências e Tipos continuam em JavaScript** (migrar é o último passo da lista do DP), mas o que é novo nelas é React/TypeScript:
+  um painel no alto (`.dp-painel`, `window.CicluzPaineisDp`, `servidor/telas-site/src/telas/ocorrencias-painel` e `tipos-ocorrencia`),
+  que lê a lista e o catálogo da tela e redesenha pelos avisos `cicluz-ocorrencias-atualizadas` / `-catalogo-atualizado`. O
+  formulário, a tabela, a lista de cadastros e o editor da escada continuam onde estavam (nenhum segundo caminho para gravar).
+- **DES - Ocorrências:** **Atestados pendentes** primeiro (o que pede ação: pessoa, falta, "entregar até…" ou "prazo venceu em…" com
+  **Vencido** em âmbar, **Ver** abre os detalhes da própria tela, onde fica o lembrete; o resumo de atestados **saiu do topo da tabela**,
+  fica só aqui) → **Resumo de <mês>** (setas ‹ › na ponta; Ocorrências no mês · Medidas com nível "Leve · Médio · Grave" ·
+  Registros sem punição · Sem nível no catálogo, com **Ver os N** que abre os Tipos) → **Reincidência
+  (escada)** (quem tem medida contada no período, categoria, nível, "N medidas desde…" e "Próxima: …", em âmbar só quando a próxima é
+  suspensão ou justa causa; inativo marcado "(inativo)"; aviso
+  com **Abrir DES - Tipos de Ocorrência** quando há medida em cadastro sem nível) → **Histórico da pessoa** (escolha a pessoa; números
+  no alto, linhas da mais recente à mais antiga com o selo da situação nas cores da tabela, **Ver** e **Nova ocorrência para …**).
+  Nenhum dado médico no painel. Se a lista não carrega, o painel diz "Resumo indisponível…" (não fica carregando para sempre).
+- **DES - Tipos de Ocorrência:** **Como funciona** (3 passos; aberto enquanto não há cadastro; **Ver a escada** abre e rola até o
+  painel "Escada por reincidência") → **Resumo** (Cadastros ativos com "N diferentes" · Sem nível · Repetidos (mesmo tipo, categoria e
+  subcategoria pelo nome), em âmbar) → um quadro por **Grupo A–E**: categorias pelo nome com subcategorias, tipos e níveis, e a
+  **escada de cada nível usado** ("Comunicado → Advertência → Suspensão de 1 a 2 dias → …", com o período); o E diz "Sem escada".
+- **DES - Ponto Eletrônico (Diária):** **Resumo de <dia>** (Escalados · Presentes · Atrasos · Sem marcação, âmbar acima de zero;
+  **Ver no Mapa da Loja** na ponta) e, na lista, chips **Todos · Pendências · Atrasos · Sem marcação · Presentes** (com a contagem) e
+  **Buscar** por nome ou posto, com "Mostrando N de M." anunciado. A situação de cada pessoa virou selo (`.pill`: verde certo/ajustado,
+  amarelo conferir, vermelho sem marcação, sem cor folga/aguardando). Atraso = entrada fora da tolerância para depois do previsto
+  (o que o servidor já calculou); a batida original não muda.
+- **DES - Mapa da Loja:** **Abrir o ponto do dia** na ponta do resumo; **Legenda dos postos** (Vago · Aguardando · Completo · Folga ·
+  Sem vaga, cada um com o que quer dizer e quantos postos estão nele; aberta enquanto há vago, **Ver/Esconder a legenda** com
+  `aria-expanded`); na ponta de cada lugar, "X de Y presentes" (âmbar só quando o lugar tem posto vago). O Mapa conta **por vaga do
+  Quadro de Lotação**; o Ponto conta **por colaborador** (as duas telas dizem isso no texto).
+- **Botão de texto que alterna** (Ver/Esconder): `BotaoDeTexto` (`servidor/telas-site/src/componentes/BotaoDeTexto.tsx`), com `key` pelo
+  texto (contrato do `ui-standards`, que põe o svg no nó) e o foco devolvido ao nó novo depois do clique. No toque (`pointer: coarse`),
+  chips do ponto e botões da ponta das seções com 44 px.
+- Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral (`tests/ocorrencias-painel-telas.mjs`, `tests/ponto-telas.mjs`,
+  `tests/mapa-loja-telas.mjs`).
+
 ## DES - Área / Setor: "Local" sai do nome; ícone da área invertido (30/11/2026, Rodrigo — VERSÃO VIGENTE)
 Decisão do Rodrigo. **Supera** os nomes "Local" e "Sublocal" e o título "DES - Área / Setor / Local" em todo o sistema (os textos mais antigos deste arquivo e do PROJECT_BRAIN que dizem Local / Sublocal leem-se Subsetor).
 - **Níveis:** Área › Setor › Subsetor › Subsetor (o 3º e o 4º nível se chamam Subsetor). Só muda o nome que aparece; os dados gravados (`cicluz-location-tree-v1`, ids, níveis) **não mudam**. Tela e cartão: **DES - Área / Setor**; janela de escolha e campos: **"Áreas e setores"**; busca "Buscar área, setor ou subsetor". Campos de estoque escolhidos na árvore: "Setor de estoque". Ficam com o nome "local" o que é outra coisa: "Local do patrimônio", "Local de venda", "Local de exposição".

@@ -26,16 +26,6 @@
     return K() && a.prazo ? K().situacaoDoAtestado({ atestadoPrazoEm: a.prazo, atestadoEntregueEm: a.entregue || null }, agora()) : null;
   }
   const rotulo = (r) => { const e = ativa(r) && estado(r); return e ? K().ROTULO_ATESTADO[e] : ''; };
-  // Frase para o topo da lista: quantos atestados estão pendentes e quantos venceram (só ocorrências ativas).
-  function resumo(lista) {
-    let pendentes = 0, vencidos = 0;
-    for (const r of lista || []) { if (!ativa(r)) continue; const e = estado(r); if (e === 'pendente') pendentes++; if (e === 'vencido') vencidos++; }
-    if (!pendentes && !vencidos) return '';
-    const partes = [];
-    if (pendentes) partes.push(pendentes + (pendentes === 1 ? ' atestado pendente' : ' atestados pendentes'));
-    if (vencidos) partes.push(vencidos + (vencidos === 1 ? ' atestado com prazo vencido' : ' atestados com prazo vencido'));
-    return partes.join(', ') + '.';
-  }
   function linhasDetalhe(r) {
     const a = r.atestado || {}, e = estado(r);
     if (!e) return [];
@@ -140,5 +130,5 @@
     return { nodes, valor, erros, pintar, preencher, limpar: () => preencher(null) };
   }
 
-  window.CicluzOcorrenciasAtestadoTela = { criar, estado, rotulo, resumo, linhasDetalhe, podeLembrar, lembrete };
+  window.CicluzOcorrenciasAtestadoTela = { criar, estado, rotulo, linhasDetalhe, podeLembrar, lembrete };
 })();

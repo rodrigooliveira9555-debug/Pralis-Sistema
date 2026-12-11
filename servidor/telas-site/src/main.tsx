@@ -18,6 +18,7 @@ import { montarTopoDasEntradas } from "./telas/pessoas/index.tsx";
 import { montarReajuste } from "./telas/reajuste/index.tsx";
 import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
+import { montarPaineisOcorrencias } from "./telas/ocorrencias-painel/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -58,3 +59,5 @@ montarReajuste();
 montarUniformes();
 // O "?" de ajuda no cabeçalho de toda tela com texto em src/ajuda/telas/ (React e as antigas em JavaScript): uma peça só.
 ligarAjudaDasTelas();
+// Painéis de DES - Ocorrências e DES - Tipos de Ocorrência (10/12/2026): as telas seguem em JS e chamam window.CicluzPaineisDp ao abrir.
+montarPaineisOcorrencias();

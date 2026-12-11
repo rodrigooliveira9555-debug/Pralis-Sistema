@@ -129,6 +129,20 @@ try {
   ok(/Ambíguo/.test(texto) && /Sem marcação/.test(texto), 'Ana fica ambígua, com a entrada sem marcação');
   ok(/Tolerância: 5 min por marcação · 10 min no dia/.test(texto), 'tolerância dos parâmetros, só para ler');
   ok(/Pendências do dia/.test(texto) && /Ana Ponto Teste\s*—\s*Ambíguo/.test(texto) && !/Bia Ponto Teste\s*—/.test(texto), 'pendências do dia: só a Ana');
+  // Resumo do dia, filtro e busca (10/12/2026): só escondem linhas; a situação vira selo.
+  ok(/Resumo de/.test(texto) && /Escalados no dia/.test(texto) && /Sem marcação/.test(texto), 'resumo do dia no alto');
+  ok((await tela.locator('.ponto-estado-texto .pill').count()) > 0, 'situação de cada pessoa em selo');
+  await tela.getByRole('button', { name: /^Pendências \(/ }).click();
+  const soPend = await tela.locator('.ponto-dia th.folha-pessoa').allInnerTexts();
+  ok(soPend.length > 0 && soPend.every((t) => /Ana Ponto Teste/i.test(t)), 'chip Pendências: só a Ana ' + JSON.stringify(soPend));
+  ok(/Mostrando 1 colaborador de/.test(await tela.innerText()), 'mostrando N de M');
+  await tela.getByRole('button', { name: 'Todos', exact: true }).click();
+  // O site (layout-review) recolhe a busca num botão redondo: abre e digita.
+  await tela.getByRole('button', { name: 'Abrir busca: Buscar colaborador no ponto do dia' }).click();
+  const busca = tela.getByRole('searchbox', { name: 'Buscar colaborador no ponto do dia' });
+  await busca.fill('bia');
+  ok((await tela.locator('.ponto-dia th.folha-pessoa').allInnerTexts()).every((t) => /Bia Ponto Teste/i.test(t)), 'busca pelo nome sem diferenciar maiúscula');
+  await busca.fill('');
   ok(/•••\.444\.333-••/.test(texto) && !/\d{3}\.\d{3}\.\d{3}-\d{2}|\b\d{11}\b/.test(texto), 'batida sem cadastro com o CPF mascarado; nenhum CPF inteiro na tela');
 
   // Navegar o dia relê do servidor.

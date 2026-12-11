@@ -308,3 +308,31 @@ body.dark-theme .ajuda-tela-numero { background: color-mix(in srgb, var(--menu-a
 body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:focus-visible { background: color-mix(in srgb, var(--menu-accent) 18%, #24232b); }
 .ajuda-tela-ligada:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
 .ajuda-tela-seta { flex: none; margin-left: auto; font: 400 22px/1 var(--ui-font); color: var(--muted, #73737a); }
+/* Painéis das telas do DP (10/12/2026, pedido do Marco: "mais ricas, profissionais e fáceis de usar"): DES - Ocorrências e DES - Tipos
+   de Ocorrência (.dp-painel, React dentro da tela em JS), DES - Ponto Eletrônico e DES - Mapa da Loja. Mesmas peças do Quadro de
+   Lotação e do PGR; só o encaixe é daqui. */
+.dp-painel { display: grid; min-width: 0; }
+.dp-painel:empty { display: none; }
+.dp-painel-mes { display: inline-flex; align-items: center; gap: 6px; }
+.dp-painel-alerta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 12px; }
+.dp-painel-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; margin: 0; }
+.dp-painel-filtros label { min-width: 0; }
+.dp-painel-filtros select { width: 100%; min-width: 0; }
+:is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-ponta .btn { min-height: 32px; }
+:is(.dp-painel, #mapa-loja) .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
+:is(.dp-painel, #ponto-eletronico) .profiles-note:empty { margin: 0; padding: 0; min-height: 0; }
+.dp-painel .compras-linha.inativo .compras-linha-texto { opacity: .7; }
+.ponto-estado-texto > .pill { justify-self: start; }
+.ponto-lista-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 10px 12px 0; }
+.ponto-lista-filtros .compras-campo { flex: 1 1 200px; max-width: 320px; min-width: 0; }
+.ponto-lista-filtros input { width: 100%; min-width: 0; }
+.mapa-presentes { font: 600 var(--ui-note, 12px)/16px var(--ui-font); white-space: nowrap; }
+@media (max-width: 560px) {
+  :is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-cab { flex-wrap: wrap; row-gap: 6px; }
+  .ponto-lista-filtros .compras-campo { max-width: none; }
+}
+/* Alvos de toque no celular (o ponto é usado pelo gerente no telefone): chips e botões da ponta com 44 px, como em Acessos. */
+@media (pointer: coarse) {
+  :is(.ponto-lista-filtros, #ponto-eletronico .ponto-barra) .compras-chip { min-height: 44px; }
+  :is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-ponta .btn { min-height: 44px; }
+}
