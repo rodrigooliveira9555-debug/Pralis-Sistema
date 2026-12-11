@@ -1208,3 +1208,21 @@ Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela 
 4. Explicação de uso só no **"?"** de cada tela (sem "Como funciona" na página), um caminho só.
 - **Continua aberto (Marco/Rodrigo):** **Estoque baixo** precisa de um **estoque mínimo por peça**, que o servidor não tem (seria
   coluna nova em migration aditiva). Não foi feito. A tela de **compras de uniforme** (`showUniformPurchases`) não tem cartão no menu.
+
+## P-84 — Telas de pessoas do DP mais ricas: decisões tomadas pela recomendação (10/12/2026, ordem do Marco da noite)
+Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela opção recomendada (PR das telas ricas de pessoas:
+Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste e Demissão):
+1. **Só dado que a API já devolve.** Nenhum endpoint, campo ou migration novos; nenhuma regra de negócio mudou (ativação continua
+   pela mesma regra `podeAtivar`, decisão do período continua do DP).
+2. **Um número por linha**, o mesmo que o título promete; nada de contagem repetida (a frase da lista do Cadastro e a contagem das
+   Etapas do Simples saíram porque o Resumo já mostra). O âmbar só acende quando o número é maior que 0.
+3. Na Admissão e na Demissão, o **Resumo geral some quando uma pessoa é escolhida**: a ficha dela é a decisão da tela (em 390 px
+   ficava abaixo da dobra).
+4. A frase ao lado da barra de progresso fala **só do que pede ação** (sem responsável, prazo vencido); a barra já diz quantos faltam.
+5. As Etapas do Simples **não são numeradas** (as notas das telas do site numeram as etapas de outro jeito) e o "Abrir" só aparece
+   com gente na etapa.
+6. A **Pasta** do colaborador respeita o acesso a dado de saúde (exames viram "—" com o aviso, não "nenhum").
+7. Explicação de uso só no **"?"** (P-83): a ajuda das 6 telas foi atualizada com Resumo, barra, Mostrar e Pasta.
+- **Continua aberto (Marco/Rodrigo):** **prazo do contrato de experiência (45+45)** e **devolução de crachá/chave/EPI** fora do
+  Uniformes não têm dado na API; não foram feitos. O teste antigo `tests/desligamento-telas.mjs` já dá timeout na main no clique de
+  "Desligar colaborador" da ficha (não é desta PR).
