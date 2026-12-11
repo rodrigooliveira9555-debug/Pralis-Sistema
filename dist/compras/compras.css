@@ -1613,10 +1613,10 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 /* Modelo de escolher a data na folha (Rodrigo, 10/12/2026): os dois ícones (grade e roleta) entre o nome e o check; o modelo em uso fica na cor do cabeçalho. */
 .compras-folha-cab:has(> .compras-folha-modos) { grid-template-columns: 36px minmax(0, 1fr) auto 36px; }
 /* Funciona como a chave de liga/desliga: a bolinha na cor do cabeçalho desliza para o modelo em uso; os dois ícones ficam sempre à vista. */
-.compras-folha-modos { position: relative; display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, var(--texto-vazado, #fff)); cursor: pointer; } /* trilho na cor do cabeçalho mais fraca (Rodrigo, 11/12/2026) */
-.compras-folha-modos::before { content: ""; position: absolute; top: 3px; left: 3px; width: 32px; height: 32px; border-radius: 50%; background: var(--menu-accent, #eab308); box-shadow: inset 0 0 0 1.5px var(--texto-vazado, #fff), 0 1px 3px rgb(0 0 0 / .2); transition: transform .22s cubic-bezier(.3, .7, .4, 1); }
-.compras-folha-modos:has(> [data-modo="roleta"][aria-pressed="true"])::before { transform: translateX(36px); }
-.compras-folha-modo { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--layout-ink, #606066); cursor: pointer; transition: color .22s; }
+.compras-folha-modos { position: relative; display: flex; gap: 4px; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, var(--texto-vazado, #fff)); cursor: pointer; } /* trilho na cor do cabeçalho mais fraca (Rodrigo, 11/12/2026) */
+.compras-folha-modos::before { content: ""; position: absolute; top: 2px; left: 2px; width: 36px; height: 36px; border-radius: 50%; background: var(--menu-accent, #eab308); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff), 0 1px 3px rgb(0 0 0 / .2); transition: transform .22s cubic-bezier(.3, .7, .4, 1); }
+.compras-folha-modos:has(> [data-modo="roleta"][aria-pressed="true"])::before { transform: translateX(40px); } /* bolinha de 36 px, do tamanho do ✕ e do ✓ (Rodrigo, 11/12/2026) */
+.compras-folha-modo { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--layout-ink, #606066); cursor: pointer; transition: color .22s; }
 .compras-folha-modo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* O modo em uso: bolinha cheia na cor, com a bordinha e o ícone vazados (branco no dia, o fundo escuro na noite). */
 .compras-folha-modos > .compras-folha-modo[aria-pressed="true"] { background: transparent; color: var(--texto-vazado, #fff); }
@@ -1805,12 +1805,13 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 .compras-secao.secao-faixa > .compras-lista { isolation: isolate; background: var(--theme-card, #fff); border: 1px solid var(--layout-line, #dedee3); border-left: 4px solid var(--menu-accent, #eab308); border-radius: var(--quadro-canto); corner-shape: var(--ui-canto, round); scrollbar-width: none; } /* a borda esquerda faz a faixa e acompanha os cantos; sem a barra de rolagem (ainda rola com o dedo ou o trackpad); isolation: as colunas presas ficam dentro da tabela, abaixo do cartão de botões e dos painéis que abrem dele */
 .compras-secao.secao-faixa > .compras-lista::-webkit-scrollbar { display: none; }
 @supports (corner-shape: squircle) { .compras-secao.secao-faixa { --quadro-canto: calc(14px * var(--ui-canto-escala, 1)); } } /* o mesmo canto Apple do cartão de etapas */
-/* BOTÕES REDONDOS DO CABEÇALHO (Rodrigo, 11/12/2026, padrão; supera o círculo no tom claro da cor): no cabeçalho da tela e no da folha que expande
-   (UF, datas, escolhas), o botão é só o CÍRCULO DO AVANÇAR — sem fundo, com o contorno de 1,5 px e o ícone vazados (--texto-vazado: branco no dia,
-   o fundo escuro na noite) sobre a cor do cabeçalho; ao passar o mouse, o círculo enche com a cor mais intensa (18% de preto, a mesma do Avançar). */
-body :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao) { background: transparent; color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 1.5px currentColor; transition: background-color .15s; }
-@media (hover: hover) { body :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao):hover { background: color-mix(in srgb, #000 18%, var(--menu-accent, #eab308)); color: var(--texto-vazado, #fff); } }
-body :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao):focus-visible { outline: 2px solid var(--texto-vazado, #fff); outline-offset: 2px; }
+/* BOTÕES REDONDOS DO CABEÇALHO (Rodrigo, 11/12/2026, padrão; volta ao círculo no tom claro, que supera o "só contorno"): no cabeçalho da tela e no da
+   folha que expande (UF, datas, escolhas), o círculo fica no tom claro da cor da tela (30% sobre o branco) com o ícone no cinza do texto; ao passar o
+   mouse, o círculo fica cheio na cor da tela e o ícone e um contorno de 2 px ficam VAZADOS (--texto-vazado: branco no dia, o fundo escuro na noite). */
+body:not(.dark-theme) :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao) { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s, color .15s, box-shadow .15s; }
+body.dark-theme .compras-folha-cab .compras-folha-botao { background: rgb(255 255 255 / .22); color: #fff; }
+@media (hover: hover) { body :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao):hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
+body:not(.dark-theme) .cabecalho-cartao-botao:focus-visible { outline-color: var(--layout-ink, #27272a); }
 /* FOLHA QUE EXPANDE (Rodrigo, 11/12/2026, padrão): o cabeçalho dela é um retângulo na cor da tela, com o nome vazado, como o cabeçalho principal. */
 body .compras-folha-cab { background: var(--menu-accent, #eab308); border-bottom-color: transparent; }
 body .compras-folha-cab .compras-folha-titulo { color: var(--texto-vazado, #fff); font-weight: 600; }
