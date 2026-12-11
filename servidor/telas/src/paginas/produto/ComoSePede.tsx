@@ -15,7 +15,7 @@ import {
   type OpcoesFicha,
   type UnidadeFicha,
 } from "@cicluz/shared";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { chamarApi } from "../../api/cliente";
 import { EscolhaNaArvore, type NoArvore } from "../../componentes/Arvore";
 import { Campo, EscolhaUnica, escreverNumero, Interruptor, lerNumero } from "../../componentes/Campos";
@@ -219,6 +219,8 @@ export function EtapaComoSePede(props: {
   aviso: (campo: string) => string | undefined;
   /** O produto já tem o Como se pede gravado (então ele não pode ficar em branco). */
   temRegra: boolean;
+  /** Bloco D: o estoque da base em cascata (só no produto base). */
+  cascata?: ReactNode;
 }) {
   const { op, papel, r, mudar, aviso } = props;
   if (!papel) {
@@ -718,9 +720,10 @@ export function EtapaComoSePede(props: {
           ) : null}
         </Secao>
       ) : (
-        <p className="texto-suave">
-          O produto base não é pedido pela loja: a quantidade dele sai da ficha técnica dos produtos finais que o usam.
-        </p>
+        <>
+          <p className="texto-suave">O produto base não é pedido pela loja.</p>
+          {props.cascata}
+        </>
       )}
 
       <Secao titulo="Ficha do produto">

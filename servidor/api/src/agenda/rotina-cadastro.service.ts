@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { compromissoCriacaoSchema, diaNegocio, type PerfilSessao } from "@cicluz/shared";
+import { compromissoCriacaoSchema, diaNegocio, RotinaSetor as RS, type PerfilSessao } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, proibido } from "../erros.ts";
 import * as repo from "./compromissos.repository.ts";
@@ -105,6 +105,26 @@ export async function gravarRotinasDeCadastro(
     if (depois) await depois(tx, antes);
     return { gravados, tirados: sair.length };
   });
+}
+
+/**
+ * O progresso de hoje de cada pessoa em cada modelo (RS.progressoDaCopia): lê as cópias abertas e os retratos de hoje. A pessoa é a
+ * conta da cópia (rotina:<modelo>:<usuário>), com o nome do Acesso.
+ */
+export async function progressoDosModelos(empresaId: string, modeloIds: string[], hoje = diaNegocio(new Date())) {
+  const copias = await rr.copiasDosModelos(banco, empresaId, modeloIds);
+  const [conclusoes, contas] = await Promise.all([rr.conclusoesDoDia(banco, empresaId, copias.map((c) => c.id), hoje), rr.contas(empresaId)]);
+  const nomes = new Map(contas.map((c) => [c.id, c.nome]));
+  const porModelo = new Map<string, RS.ProgressoDaPessoa[]>();
+  for (const c of copias) {
+    const usuarioId = (c.vinculoRef ?? "").split(":").slice(2).join(":");
+    const atividades = Array.isArray(c.subtarefas) ? (c.subtarefas as { concluida?: boolean }[]) : [];
+    const p = RS.progressoDaCopia({ data: c.data, atividades }, hoje, conclusoes.get(c.id)?.toISOString() ?? null);
+    const lista = porModelo.get(c.modeloId ?? "") ?? [];
+    lista.push({ usuarioId, nome: nomes.get(usuarioId) ?? "Conta fora do Acesso", ...p });
+    porModelo.set(c.modeloId ?? "", lista);
+  }
+  return { hoje, porModelo: new Map([...porModelo].map(([k, l]) => [k, RS.ordenarProgresso(l)])) };
 }
 
 /** Os modelos abertos de um cadastro (pelo prefixo do vínculo), com quantas pessoas recebem cada um agora. */

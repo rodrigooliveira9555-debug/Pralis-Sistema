@@ -276,11 +276,24 @@
       const sec = U.secao('Repor estoque', sugestoes.length);
       const box = el('div', 'compras-lista');
       sugestoes.forEach((x) => box.append(U.linhaLista({
-        icone: 'estoque', titulo: S.nomeProduto(x.produtoId),
-        detalhe: 'Livre ' + CD.numero(x.livre) + ' · mínimo ' + CD.numero(x.minimo) + (x.maximo != null ? ' · máximo ' + CD.numero(x.maximo) : '') + ' · sugerido produzir ' + CD.numero(x.quantidade) + ' ' + un(x.produtoId) + ' · ' + (x.setor ? 'aguarda o aval do responsável de ' + x.setor : 'aguarda o aval (a Ficha não diz o setor responsável)'),
+        icone: 'estoque', titulo: S.nomeProduto(x.produtoId) + (x.nivel ? ' · ' + x.nivel : ''),
+        detalhe: (x.nivel ? 'Estoque em cascata, nível ' + x.nivel + ': ' : '') + 'Livre ' + CD.numero(x.livre) + ' · mínimo ' + CD.numero(x.minimo) + (x.maximo != null ? ' · máximo ' + CD.numero(x.maximo) : '') + ' · sugerido produzir ' + CD.numero(x.quantidade) + ' ' + un(x.produtoId) + ' · ' + (x.setor ? 'aguarda o aval do responsável de ' + x.setor : 'aguarda o aval (a Ficha não diz o setor responsável)'),
         direita: botao('Aprovar e produzir', () => aprovarReposicao(x), 'btn'),
       })));
       sec.append(box, U.nota('Semiautomático: a sugestão só vira ordem de produção com o aval do responsável do setor do produto. No automático a ordem sai sozinha; no manual não há sugestão (Ficha do Produto).'));
+      blocos.push(sec);
+    }
+    // Bloco D: estoque em cascata. Nível abaixo do mínimo pede a transferência do anterior; quem transfere registra em MER - Estoque em Cascata.
+    const transferencias = SV.transferenciasPedidas();
+    if (transferencias.length) {
+      const sec = U.secao('Transferir entre níveis', transferencias.length);
+      const box = el('div', 'compras-lista');
+      transferencias.forEach((t) => box.append(U.linhaLista({
+        icone: 'estoque', titulo: S.nomeProduto(t.produtoId),
+        detalhe: 'Passar ' + CD.numero(t.quantidade) + ' ' + t.unidade + ' do ' + t.de + ' para o ' + t.para + (t.horas ? ' · fica pronto em ' + CD.numero(t.horas) + ' h' : '') + (t.falta > 0 ? ' · faltam ' + CD.numero(t.falta) + ' ' + t.unidade + ' no ' + t.de : ''),
+        direita: botao('Registrar', () => U.abrirTelaNova('/novo/estoque-cascata'), 'btn'),
+      })));
+      sec.append(box, U.nota('Estoque em cascata: abaixo do mínimo, o nível pede a transferência do anterior. Registre a transferência feita em MER - Estoque em Cascata.'));
       blocos.push(sec);
     }
     const grupos = [

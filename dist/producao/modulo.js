@@ -35,6 +35,7 @@
     ['mapa', 'MER - Mapa de Produção', 'Por horário, processo, setor ou produto', 'mapa'],
     ['abastecimento', 'MER - Abastecimento', 'Entrega na loja, conferência, sobra e descarte', 'entrega'],
     ['estoque-horario-dia', 'MER - Estoque de Horário do Dia', 'A loja puxa pelo celular; no fim da janela, a sobra', 'relogio'],
+    ['estoque-cascata', 'MER - Estoque em Cascata', 'Saldo por nível (congelado → resfriado), transferência e contagem', 'estoque'],
   ];
   const RELATORIOS = [
     ['relatorios', 'MER - Produção', 'Mais produzidos, mais vendidos, sobra e descarte', 'relatorio'],
@@ -71,6 +72,8 @@
   registrar('estoques-horario', telaNova('/novo/estoques-horario'));
   // P-76: o estoque de horário no dia a dia (tela nova, dados em tabela, 0045).
   registrar('estoque-horario-dia', telaNova('/novo/estoque-horario-dia'));
+  // Bloco D da Ficha do Produto: o estoque da base em cascata no dia a dia (tela nova, dados em tabela, 0073).
+  registrar('estoque-cascata', telaNova('/novo/estoque-cascata'));
   // MER - Parâmetros de Custo: tela nova (React), dados na tabela (0052); migração para React, entrega 1 (08/12/2026).
   registrar('custos', telaNova('/novo/parametros-custo'));
   // MER - Locais de Produção: tela nova (React), dados nas tabelas (0055); migração para React, entrega 2 (08/12/2026).

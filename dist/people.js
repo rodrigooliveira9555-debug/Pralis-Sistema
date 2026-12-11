@@ -22,12 +22,12 @@ function doServidor(c,antes={}){const pt=c.posto&&c.posto.posto,ct=c.contato||{}
    Desligamento (bloco 05c): o último do servidor; cancelado não conta. O que o aparelho guardava antes do 05c é descartado. */
 const diaLocal=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function etapasDoServidor(ad,complete){const e=complete?(({fields,summary,deps,...x})=>x)(complete):{},dl=ad&&ad.desligamento;
- return {complete:ad&&ad.completoEm?{...e,status:'concluido',savedAt:ad.completoEm}:e.token?{token:e.token,linkAt:e.linkAt,status:'pendente'}:undefined,trial:ad&&ad.periodoTeste?A.periodoDoServidor(ad.periodoTeste,U.today()):undefined,activatedAt:(ad&&ad.ativadoEm)||undefined,
+ return {complete:ad&&ad.completoEm?{...e,status:'concluido',savedAt:ad.completoEm}:e.token?{token:e.token,linkAt:e.linkAt,status:'pendente'}:undefined,trial:ad&&ad.periodoTeste?A.periodoDoServidor(ad.periodoTeste,U.today()):undefined,experience:ad&&ad.experiencia?A.experienciaDoServidor(ad.experiencia):undefined,activatedAt:(ad&&ad.ativadoEm)||undefined,
   dismissal:dl&&dl.situacao!=='cancelado'?{status:dl.situacao,startedAt:dl.iniciadoEm,startedDay:diaLocal(dl.iniciadoEm),date:dl.dataDesligamento||'',notes:dl.observacoes||'',examId:dl.exameId||null,concludedAt:dl.concluidoEm||null,versao:dl.versao}:undefined,pastDismissals:undefined}}
-let lendo=null,lidoEm=0,permissoes={podeVer:false,podeEditar:false,podeVerSaude:false};
+let lendo=null,lidoEm=0,permissoes={podeVer:false,podeEditar:false,podeVerSaude:false},avisoExperiencia=10;
 const podeEditar=()=>permissoes.podeEditar;
 /* Lê o cadastro do servidor, refaz a cópia e avisa as telas abertas (evento cicluz-pessoas-atualizadas). Sem internet, fica a cópia. */
-function sincronizar(){if(lendo)return lendo;lendo=(async()=>{try{const r=await fetch('/api/dp/colaboradores',{credentials:'same-origin',headers:{'X-Cicluz-Automatico':'1'}});const j=r.ok?await r.json():null;const lista=j&&j.data&&j.data.colaboradores;if(!Array.isArray(lista))return false;permissoes={podeVer:!!j.data.podeVer,podeEditar:!!j.data.podeEditar,podeVerSaude:!!j.data.podeVerSaude};
+function sincronizar(){if(lendo)return lendo;lendo=(async()=>{try{const r=await fetch('/api/dp/colaboradores',{credentials:'same-origin',headers:{'X-Cicluz-Automatico':'1'}});const j=r.ok?await r.json():null;const lista=j&&j.data&&j.data.colaboradores;if(!Array.isArray(lista))return false;permissoes={podeVer:!!j.data.podeVer,podeEditar:!!j.data.podeEditar,podeVerSaude:!!j.data.podeVerSaude};if(Number.isInteger(j.data.avisoExperienciaDias))avisoExperiencia=j.data.avisoExperienciaDias;
  /* Exames (bloco 05a): dado de saúde — só quem edita pessoas e tem a permissão de saúde lê (bloco 02); ficam só na memória. */
  const exames=permissoes.podeVerSaude?await A.lerExames():[];if(exames){const nomes=new Map(lista.map(c=>[c.id,c.nome]));examesServidor=exames.map(x=>A.exameDoServidor(x,nomes.get(x.colaboradorId)))}
  load();if(loadError)return false;const antes=new Map(data.people.map(p=>[p.id,p]));const ok=transact(d=>{d.people=lista.map(c=>doServidor(c,antes.get(c.id)))});lidoEm=Date.now();if(ok)window.dispatchEvent(new Event('cicluz-pessoas-atualizadas'));return ok}catch{return false}finally{lendo=null}})();return lendo}
@@ -95,6 +95,8 @@ const anotar=(id,text)=>transact(d=>{const x=d.people.find(y=>y.id===id);if(x)lo
 async function salvarExame(e){const r=await A.gravarExame(e);if(!r.erro)await reler();return r}
 async function excluirExame(e){const r=await A.excluirExame(e);if(r.erro)return r.erro;await reler();return null}
 async function salvarPeriodo(id,p){const r=await A.gravarPeriodo(id,p);if(!r.erro)await reler();return r}
+/* Contrato de experiência (0074, P-89): grava no servidor e relê; o aviso de vencimento é o parâmetro do DP aviso_experiencia_dias. */
+async function salvarExperiencia(id,x){const r=await A.gravarExperiencia(id,x);if(!r.erro)await reler();return r}
 async function decidirPeriodo(id,aprovado){const t=byId(id)?.trial;const r=await A.decidirPeriodo(id,aprovado?'aprovado':'reprovado',t&&t.versao);if(r.erro)return r.erro;await reler();return null}
 /* Desligamento: the collaborator stays ATIVO while it is in progress; only the DP's confirmation makes it INATIVO. Nothing is deleted. */
 const inDismissal=p=>p?.status==='ATIVO'&&p.dismissal?.status==='andamento';
@@ -278,5 +280,5 @@ function bindComplete(id,fill){boundId=id;versaoCompleto=null;renderBanner();syn
 function openComplete(id){const p=byId(id);if(!p?.complete?.token)return false;if(location.hash==='#cadastro-completo/'+p.complete.token)openFromHash();else location.hash='cadastro-completo/'+p.complete.token;return true}
 function openView(id,crumb){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));document.getElementById(id).classList.add('show');const c=document.getElementById('crumb');if(c)c.textContent=crumb}
 
-window.CicluzPeople={load,transact,get:()=>data,failed:()=>loadError,byId,selectable,stages,nextStep,stepper,isApto,admissionExams,maskCpf,log,isFlow2,examReady,trialReady,completeReady,inAdmission,trialInfo,trialDays,trialAlerts,dayDiff,linkFor,generateLink,copyLink,openComplete,activate,setInactive,inDismissal,dismissalExams,startDismissal,concludeDismissal,cancelDismissal,editSimple:id=>window.CicluzSimpleForm?.edit(id),sincronizar,vincularPosto,openView,anotar,salvarExame,excluirExame,salvarPeriodo,decidirPeriodo,podeVerSaude:()=>permissoes.podeVerSaude};
+window.CicluzPeople={load,transact,get:()=>data,failed:()=>loadError,byId,selectable,stages,nextStep,stepper,isApto,admissionExams,maskCpf,log,isFlow2,examReady,trialReady,completeReady,inAdmission,trialInfo,trialDays,trialAlerts,dayDiff,linkFor,generateLink,copyLink,openComplete,activate,setInactive,inDismissal,dismissalExams,startDismissal,concludeDismissal,cancelDismissal,editSimple:id=>window.CicluzSimpleForm?.edit(id),sincronizar,vincularPosto,openView,anotar,salvarExame,excluirExame,salvarPeriodo,decidirPeriodo,salvarExperiencia,avisoExperiencia:()=>avisoExperiencia,podeEditar,podeVerSaude:()=>permissoes.podeVerSaude};
 })();

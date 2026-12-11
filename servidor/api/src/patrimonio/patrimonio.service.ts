@@ -16,6 +16,7 @@ import type {
 } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { violouUnico } from "../acessos/acessos.service.ts";
+import { produtosComNivelNoBem } from "../estoque-cascata/estoque-cascata.repository.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import {
   atualizarComVersao,
@@ -302,6 +303,11 @@ export async function excluir(perfil: PerfilSessao, id: string, versao: number) 
     if (tecnicas.length) {
       const comNome = await comNomes(empresaId, tecnicas, tx);
       throw conflito(`Este bem é usado na Ficha Técnica: ${algunsNomes(comNome)}. Inative-o em vez de excluir.`, "BEM_EM_USO", { fichasTecnicas: tecnicas.map((f) => f.id) });
+    }
+    // Bloco D: o bem onde fica um nível do estoque em cascata (ex.: o freezer do congelado) também não se exclui.
+    const guardam = await produtosComNivelNoBem(empresaId, id, tx);
+    if (guardam.length) {
+      throw conflito(`Este bem guarda o estoque em cascata de: ${algunsNomes(guardam)}. Inative-o em vez de excluir.`, "BEM_EM_USO", { produtos: guardam.map((p) => p.id) });
     }
     const vendem = await produtosQueVendemNo(tx, empresaId, id);
     if (vendem.length) {
