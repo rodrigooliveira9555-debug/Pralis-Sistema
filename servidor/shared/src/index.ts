@@ -30,6 +30,8 @@ export * from "./producao-locais.ts";
 export * as Taco from "./producao/taco.ts";
 export { COLUNAS_TACO, TACO_OFICIAL, type LinhaTaco, type TabelaTaco, type ValorTaco } from "./producao/taco-oficial.ts";
 export * from "./producao/ingredientes.ts";
+export * as FichaTecnica from "./producao/ficha-tecnica.ts";
+export type { FichaTecnica as FichaTecnicaDados, FichasTecnicasResposta, Componente as ComponenteFicha, EtapaFicha, ItemEstrutura, FichaTecnicaEntrada, ComponenteEntrada } from "./producao/ficha-tecnica.ts";
 export * from "./dp/horarios.ts";
 export * from "./dp/parametros.ts";
 export * as Conplus from "./conplus/index.ts";

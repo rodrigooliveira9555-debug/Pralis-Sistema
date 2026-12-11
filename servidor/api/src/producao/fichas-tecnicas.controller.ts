@@ -1,0 +1,52 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { FichaTecnica as FT, ok } from "@cicluz/shared";
+import { perfilDaRequisicao } from "../auth/guards.ts";
+import {
+  criarComponente,
+  criarFichaTecnica,
+  definirFichaPadrao,
+  duplicarFichaTecnica,
+  editarComponente,
+  editarFichaTecnica,
+  excluirFichaTecnica,
+  obterFichaTecnica,
+  obterFichasTecnicas
+} from "./fichas-tecnicas.service.ts";
+
+const idParams = z.object({ id: z.string().trim().min(1).max(80) });
+
+// Ficha Técnica (Bloco C, 0069). A tela nova e a Produção do site leem daqui (C2); as fichas antigas são copiadas na primeira leitura.
+export async function registrarRotasFichasTecnicas(app: FastifyInstance) {
+  app.get("/api/producao/fichas-tecnicas", async (request) => ok(await obterFichasTecnicas(perfilDaRequisicao(request))));
+  app.get("/api/producao/fichas-tecnicas/:id", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await obterFichaTecnica(perfilDaRequisicao(request), id));
+  });
+  app.post("/api/producao/fichas-tecnicas", async (request, reply) =>
+    reply.status(201).send(ok(await criarFichaTecnica(perfilDaRequisicao(request), FT.fichaTecnicaEntradaSchema.parse(request.body)))));
+  app.put("/api/producao/fichas-tecnicas/:id", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await editarFichaTecnica(perfilDaRequisicao(request), id, FT.fichaTecnicaEdicaoSchema.parse(request.body)));
+  });
+  app.post("/api/producao/fichas-tecnicas/:id/duplicar", async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    return reply.status(201).send(ok(await duplicarFichaTecnica(perfilDaRequisicao(request), id)));
+  });
+  app.post("/api/producao/fichas-tecnicas/:id/padrao", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await definirFichaPadrao(perfilDaRequisicao(request), id));
+  });
+  app.delete("/api/producao/fichas-tecnicas/:id", async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    await excluirFichaTecnica(perfilDaRequisicao(request), id);
+    return reply.status(204).send();
+  });
+  // Componentes da estrutura (lista por empresa; não se apagam, inativam-se).
+  app.post("/api/producao/componentes", async (request, reply) =>
+    reply.status(201).send(ok(await criarComponente(perfilDaRequisicao(request), FT.componenteEntradaSchema.parse(request.body)))));
+  app.put("/api/producao/componentes/:id", async (request) => {
+    const { id } = idParams.parse(request.params);
+    return ok(await editarComponente(perfilDaRequisicao(request), id, FT.componenteEntradaSchema.parse(request.body)));
+  });
+}
