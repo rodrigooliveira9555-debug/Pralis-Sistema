@@ -116,6 +116,7 @@ describe("ficha individual", () => {
     const linhas = R.uniformesDaFicha(
       [
         {
+          id: "m1",
           collaboratorId: "c",
           date: "2026-12-02",
           type: "VENDIDO",
@@ -123,6 +124,7 @@ describe("ficha individual", () => {
           items: [{ uniformId: "u1", quantity: 2, unitPrice: 1500 }],
         },
         {
+          id: "m2",
           collaboratorId: "c",
           date: "2026-12-05",
           type: "ENTREGUE",
