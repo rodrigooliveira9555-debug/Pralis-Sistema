@@ -1242,3 +1242,10 @@ Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte �
 - **Continuam abertas (Rodrigo):** 2 (minutos presos no acompanhamento parcial), 4 (embalagem na estrutura), 5 (quando a ficha é
   "básica"; prazo padrão e o que acontece ao vencer), 7 (de 5 para 3 níveis), 8 (salário do custo de mão de obra sem cargo na etapa),
   9 (Receber e Higienizar fora do catálogo de 19 processos).
+
+## P-86 — Patrimônio: móvel sem energia dispensa a potência (decidida em 11/12/2026, Zé)
+**Regra:** o equipamento da produção de categoria móvel (MOB) marcado "Não consome" energia não fica pendente por falta de potência
+(`faltasDoEquipamento`, servidor/shared/src/patrimonio.ts). Máquina continua tendo de dizer a energia e a potência (PT.02).
+**Quem decidiu:** Zé (11/12/2026), ao completar o Patrimônio publicado (armário de assadeiras e mesa de panificação).
+**Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
+**Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
