@@ -62,7 +62,10 @@ const addButton=button('',()=>novaOcorrencia(),'shortcut-circle');addButton.titl
 /* Dois avisos fixos: erro (alert) e informação (status); cada um some quando vazio e é mostrado uma vez. */
 const loadNote=el('p','profiles-error');loadNote.setAttribute('role','alert');loadNote.hidden=true;
 const okNote=el('p','profiles-note');okNote.setAttribute('role','status');okNote.hidden=true;
-body.append(el('div','form-note','As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) ficam protegidos: só quem tem “Dado de saúde” vê. Anexos ficam só nesta página e o áudio só neste aparelho. Nenhuma penalidade, desconto ou desligamento é aplicado automaticamente.'),loadNote,okNote);
+/* Painel do alto (10/12/2026, pedido do Marco): resumo do mês por nível, atestados pendentes, reincidência e histórico da pessoa, em
+   React (servidor/telas-site/src/telas/ocorrencias-painel); só lê esta lista e o catálogo. */
+const painel=el('div','dp-painel');
+body.append(el('div','form-note','As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) ficam protegidos: só quem tem “Dado de saúde” vê. Anexos ficam só nesta página e o áudio só neste aparelho. Nenhuma penalidade, desconto ou desligamento é aplicado automaticamente.'),loadNote,okNote,painel);
 function paintLoad(){const erro=aviso.erro||(loadError?'Não foi possível ler as ocorrências do servidor. Recarregue a página.':'');loadNote.textContent=erro;loadNote.hidden=!erro;okNote.textContent=aviso.ok;okNote.hidden=!aviso.ok;if(!loadError&&!lendo)aviso={ok:'',erro:''};addButton.hidden=!data.podeEditar}
 
 /* ---------- Formulário ---------- */
@@ -254,10 +257,12 @@ function showDetails(r){const mem=sensitive.get(r.id);dialog('Detalhes da ocorr�
  for(const [k,v] of rows)dl.append(el('dt',null,k),el('dd',null,v));form.append(dl);{const printRows=rows.filter(([k])=>k!=='Dados médicos'&&k!=='Exceção grave'&&!MEDICAL.some(([,n])=>n===k));form.append(window.CicluzOccTools.docActions('Ocorrência — '+r.collaboratorName,printRows))}if(mem?.attachments.length)form.append(button('Visualizar documento',()=>{form.closest('dialog').close();viewFiles(mem.attachments)},'btn'));if(data.podeEditar&&AV()?.cabeMedida(r,data.records))form.append(button('Lançar medida pela falta de aviso',()=>{form.closest('dialog').close();lancarMedida(r)},'btn secondary'));if(data.podeEditar&&ATT()?.podeLembrar(r))form.append(...ATT().lembrete(r,button));if(r.audio&&window.CicluzMatrix)form.append(button('Ouvir áudio',async()=>{const u=await window.CicluzMatrix.playAudio(r.audio);if(u){const a=el('audio');a.controls=true;a.src=u;form.append(a);a.play().catch(()=>{})}},'btn secondary'));
  })}
 
-function showOccurrences(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Ocorrências';if(carregado)carregar();else load();paintLoad();resetForm();formStatus.textContent='';if(opts.collaboratorId){renderCollaborators(collab.select,collab.search,opts.collaboratorId)}renderHistory();if(opts.collaboratorId)U.openEditor(form,'Nova ocorrência',resetForm);normalizeHeaderActions(view)}
+function showOccurrences(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Ocorrências';if(carregado)carregar();else load();paintLoad();resetForm();formStatus.textContent='';if(opts.collaboratorId){renderCollaborators(collab.select,collab.search,opts.collaboratorId)}renderHistory();window.CicluzPaineisDp?.ocorrencias(painel);if(opts.collaboratorId)U.openEditor(form,'Nova ocorrência',resetForm);normalizeHeaderActions(view)}
 window.showOccurrences=showOccurrences;
 /* Pré-carrega junto com Pessoas: a ficha e as avaliações leem a lista sem abrir esta tela. */
 window.addEventListener('cicluz-pessoas-atualizadas',()=>{if(!carregado)load()});
 /* Leitura para a ficha do colaborador, as avaliações e a matriz: a mesma lista do servidor (pede ao abrir pela primeira vez). */
-window.CicluzOccurrences={types:TYPES.map(t=>t[0]),typeConfig,list:()=>{load();return data.records},carregar:load,attachments:id=>sensitive.get(id)?.attachments||[],show:showOccurrences};
+window.CicluzOccurrences={types:TYPES.map(t=>t[0]),typeConfig,list:()=>{load();return data.records},carregar:load,attachments:id=>sensitive.get(id)?.attachments||[],show:showOccurrences,
+ /* Para o painel do alto: os detalhes de uma ocorrência, se a lista já chegou e se quem vê pode lançar. */
+ detalhes:id=>{const r=data.records.find(x=>x.id===id);if(r)showDetails(r)},pronto:()=>carregado,podeEditar:()=>data.podeEditar};
 })();

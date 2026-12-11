@@ -14,6 +14,7 @@ import { montarCapacitacao } from "./telas/capacitacao/index.tsx";
 import { montarPonto } from "./telas/ponto/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
+import { montarPaineisOcorrencias } from "./telas/ocorrencias-painel/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -44,3 +45,5 @@ montarPonto();
 montarAvaliacaoSetor();
 // DES - Plano de Cargos (DP 3.8): tela nova em Cadastros Geral Colaboradores, ao lado da Atualização Salários.
 montarPlanoCargos();
+// Painéis de DES - Ocorrências e DES - Tipos de Ocorrência (10/12/2026): as telas seguem em JS e chamam window.CicluzPaineisDp ao abrir.
+montarPaineisOcorrencias();

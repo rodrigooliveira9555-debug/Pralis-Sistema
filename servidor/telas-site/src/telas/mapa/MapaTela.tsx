@@ -9,6 +9,8 @@ import {
 } from "@cicluz/shared/dp/mapa-loja.ts";
 import { JanelaPosto } from "./JanelaPosto.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
+import { site } from "../../site/globais.ts";
+import { Legenda, presentesDoLugar } from "./Legenda.tsx";
 
 // DES - Mapa da Loja (DP bloco 11, PROVISÓRIO). ESP §6.1: por posto e turno, quem está presente e quem está faltando; §6.2 e PLT §4.7:
 // posto sem entrada depois da tolerância fica "vago hoje", em destaque para o gerente. Peças do Quadro de Lotação (secao, linha,
@@ -128,7 +130,14 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
           ))}
         </SecaoLista>
       ) : null}
-      <SecaoLista titulo={"Hoje, " + dia + " às " + d.agora + sim}>
+      <SecaoLista
+        titulo={"Hoje, " + dia + " às " + d.agora + sim}
+        acao={
+          <button key="ponto" className="btn secondary" type="button" onClick={() => site().showPontoEletronico?.()}>
+            Abrir o ponto do dia
+          </button>
+        }
+      >
         {numero("Vagas previstas hoje", m.resumo.previstas, false)}
         {numero("Presentes" + sim, m.resumo.presentes, false)}
         {numero("Atrasados" + sim, m.resumo.atrasados, true)}
@@ -140,23 +149,35 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
           d.toleranciaMin +
           " min de tolerância (DES - Parâmetros do DP). Sem entrada não é falta comprovada: é só o posto sem batida até agora."}
       </p>
+      {m.grupos.length ? <Legenda grupos={m.grupos} /> : null}
       {m.grupos.length ? null : (
         <div className="compras-vazio">
           <b>Nenhum cargo vinculado a setor ou local.</b>
           <p>Vincule no DES - Organograma Multifuncional.</p>
         </div>
       )}
-      {m.grupos.map((g) => (
+      {m.grupos.map((g) => {
+        // Presentes do lugar inteiro na ponta (10/12/2026, contagem por lugar), antes da contagem de postos.
+        const q = presentesDoLugar(g);
+        return (
         <SecaoLista
           key={g.lugar.id}
           titulo={g.caminho}
           contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}
+          acao={
+            q.previstas ? (
+              <small className={"mapa-presentes" + (q.presentes < q.previstas ? " compras-alerta-texto" : "")}>
+                {q.presentes + " de " + q.previstas + " presentes" + sim}
+              </small>
+            ) : undefined
+          }
         >
           {g.linhas.map((l) => (
             <LinhaDoPosto key={l.posto.id} l={l} abrir={() => setAberto(l.posto.id)} />
           ))}
         </SecaoLista>
-      ))}
+        );
+      })}
       {linhaAberta ? (
         <JanelaPosto
           key={linhaAberta.posto.id}

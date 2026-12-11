@@ -1,5 +1,6 @@
 import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Jornada, Unidade } from "../telas/fichas/tipos.ts";
+import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
 
 /** window.CicluzJobCards: a ficha de cada cargo, lida pelas outras telas (Escalas, Contratos, Horas extras, Avaliações, Caixa). */
 export type FichasDeCargo = {
@@ -238,6 +239,11 @@ type Janela = Window & {
     list(): Ocorrencia[];
     attachments(id: string): Anexo[];
     show(o: { collaboratorId: string }): void;
+    /** Abre "Detalhes da ocorrência" (painel de Ocorrências, 10/12/2026). */
+    detalhes?(id: string): void;
+    /** Se a lista do servidor já chegou (o painel mostra "Carregando…" até lá). */
+    pronto?(): boolean;
+    podeEditar?(): boolean;
   };
   CicluzExamFlow?: {
     historyRows(pessoaId: string): LinhaDeExame[];
@@ -307,6 +313,16 @@ type Janela = Window & {
   /** Cadastro Simples de uma pessoa (dist/people.js): onde se troca o posto. */
   CicluzSimpleForm?: { edit(id: string): void };
   showPontoEletronico?: () => void;
+  /** DES - Ocorrências e DES - Tipos de Ocorrência (dist/occurrences.js e dist/occurrence-catalog.js): os painéis só leem. */
+  showOccurrences?: () => void;
+  showOccurrenceCatalog?: () => void;
+  CicluzOccurrenceCatalog?: {
+    estado(): EstadoCatalogo | null;
+    /** Abre o painel "Escada por reincidência" da tela de Tipos (painel de Tipos, 10/12/2026). */
+    abrirEscada?(): void;
+  };
+  /** Painéis em React dentro das telas em JavaScript de Ocorrências e de Tipos (src/telas/ocorrencias-painel). */
+  CicluzPaineisDp?: { ocorrencias(caixa: HTMLElement): void; tipos(caixa: HTMLElement): void };
   /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
   CicluzComprasDados?: { produto(id: string): { unidade?: string } | null | undefined };
   /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */

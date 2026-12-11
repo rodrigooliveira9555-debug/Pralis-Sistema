@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { PontoDiaResposta, PontoMesResposta } from "@cicluz/shared/dp/ponto-respostas.ts";
 import { hoje as hojeLocal } from "../../site/formato.ts";
 import type { ControlePonto } from "./controle.ts";
 import { Cabecalho, LinhasDoDia } from "./Linhas.tsx";
 import * as R from "./regras.ts";
+import { FiltrosDoDia, ResumoDia } from "./ResumoDia.tsx";
+import * as S from "./resumo.ts";
 
 // Visões Diária e Mensal do ponto. Mesmo HTML das peças de dist/compras/ui.js (secao, pontaDaLista, vazio) e da tabela antiga.
 
@@ -53,20 +55,40 @@ const quantas = (n: number, um: string, varios: string) => n + " " + (n === 1 ? 
 export function Diaria({ ctl, d }: { ctl: ControlePonto; d: PontoDiaResposta }) {
   const pend = R.pendencias(d.pessoas);
   const podeAjustar = d.podeAjustar && d.data <= d.hoje;
+  // Filtro e busca da lista (10/12/2026): só escondem linhas; o resumo e as pendências contam sempre todo mundo.
+  const [filtro, setFiltro] = useState<S.Filtro>("todos");
+  const [busca, setBusca] = useState("");
+  const resumo = S.resumoDoDia(d.pessoas);
+  const lista = S.filtrar(d.pessoas, filtro, busca);
+  const filtrando = filtro !== "todos" || Boolean(busca.trim());
   return (
     <>
       <p className="profiles-note" role="note">
         {R.textoOrigens(d.origens)}
       </p>
+      {d.pessoas.length ? <ResumoDia r={resumo} titulo={"Resumo de " + R.rotuloDia(d.data)} /> : null}
       <Secao
         titulo={"Ponto de " + R.rotuloDia(d.data)}
         conta={d.pessoas.length}
         descricao={quantas(d.pessoas.length, "colaborador", "colaboradores")}
       >
         {d.pessoas.length ? (
+          <FiltrosDoDia
+            filtro={filtro}
+            mudar={setFiltro}
+            buscar={setBusca}
+            contagem={{ pendentes: resumo.pendentes, atrasos: resumo.atrasos, sem_marcacao: resumo.semMarcacao, presentes: resumo.presentes }}
+          />
+        ) : null}
+        <p className="profiles-note" role="status">
+          {filtrando && d.pessoas.length ? "Mostrando " + quantas(lista.length, "colaborador", "colaboradores") + " de " + d.pessoas.length + "." : ""}
+        </p>
+        {d.pessoas.length && !lista.length ? (
+          <Vazio titulo="Ninguém com este filtro." texto="Escolha Todos ou apague a busca para ver a lista inteira." />
+        ) : d.pessoas.length ? (
           <Quadro rotulo={"Ponto de " + R.rotuloDia(d.data)} classe="ponto-dia">
             <Cabecalho primeira="Colaborador" />
-            {d.pessoas.map((p) => (
+            {lista.map((p) => (
               <tbody key={p.colaboradorId}>
                 <LinhasDoDia
                   p={p}
