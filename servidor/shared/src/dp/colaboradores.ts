@@ -109,7 +109,7 @@ export type ColaboradoresResposta = {
   podeEditar: boolean;
   // Exames e ASO (dado de saúde, bloco 02): editar pessoas + dp_saude_visualizar.
   podeVerSaude: boolean;
-  /** Antecedência do aviso de vencimento da experiência (parâmetro do DP aviso_experiencia_dias, P-85). */
+  /** Antecedência do aviso de vencimento da experiência (parâmetro do DP aviso_experiencia_dias, P-88). */
   avisoExperienciaDias: number;
   colaboradores: ColaboradorResumo[];
 };

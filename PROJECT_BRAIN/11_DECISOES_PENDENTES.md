@@ -1227,7 +1227,7 @@ Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste e Demissã
    com gente na etapa.
 6. A **Pasta** do colaborador respeita o acesso a dado de saúde (exames viram "—" com o aviso, não "nenhum").
 7. Explicação de uso só no **"?"** (P-83): a ajuda das 6 telas foi atualizada com Resumo, barra, Mostrar e Pasta.
-- **Continua aberto (Marco/Rodrigo):** **prazo do contrato de experiência (45+45)** e **devolução de crachá/chave/EPI** fora do
+- **Continua aberto (Marco/Rodrigo):** **prazo do contrato de experiência (45+45)** (feito depois: P-88) e **devolução de crachá/chave/EPI** fora do
   Uniformes não têm dado na API; não foram feitos. O teste antigo `tests/desligamento-telas.mjs` já dá timeout na main no clique de
   "Desligar colaborador" da ficha (não é desta PR).
 
@@ -1249,3 +1249,37 @@ Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte �
 **Quem decidiu:** Zé (11/12/2026), ao completar o Patrimônio publicado (armário de assadeiras e mesa de panificação).
 **Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
 **Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
+
+## P-87 — Regex sem a barra invertida: vagas do Organograma e dois "s" trocados (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Bug achado na revisão do DP: em DES - Organograma Multifuncional a
+conferência das **Vagas previstas** era `/^d{1,2}$/` (sem a barra; aceitava só a letra "d") e recusava qualquer número — o cargo
+não gravava no setor. Decidido pela opção recomendada:
+1. **Vagas:** volta a `/^\d{1,2}$/` — de 0 a 99, como a roleta já mostrava e a mensagem já dizia. Nenhuma regra nova.
+2. **Mesma falta em mais dois lugares, corrigida junto** (busca em `dist/` inteiro): o nome do horário de funcionamento criado por
+   código (`horario-funcionamento.js`, rotina dos caixas PDV) e a sigla sugerida do identificador (`bakery-icons.js`) usavam
+   `/s+/g`, que tira a letra "s" em vez de juntar os espaços. Agora `/\s+/g`. Só muda o que for criado daqui em diante; nada gravado
+   é alterado (sem UPDATE, sem migration).
+3. Teste de navegador `tests/organograma-vagas-telas.mjs` (no `test:telas`): grava o cargo com 12 vagas, recusa vazio com o aviso,
+   edita para 0 e confere o nome do horário criado por código. Falha sem o conserto.
+
+## P-88 — Contrato de experiência 45 + 45 no servidor (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Item que ficou de fora da P-84 (PR #302). Decidido pela opção recomendada:
+1. **Um caminho só para registrar:** os dias continuam em **DES - Contrato de Trabalho** (`dist/contracts.js`), mas gravam no
+   servidor (`PUT /api/dp/colaboradores/:id/experiencia`), com versão e auditoria. O localStorage da experiência
+   (`cicluz-contratos-v1.experience` e `alertDays`) é **descartado** ao abrir a tela: a data de admissão nunca era preenchida no site
+   e a experiência nunca calculava prazo.
+2. **Migration aditiva `0074_dp_contrato_experiencia`:** tabela nova `colaborador_contrato_experiencia` (um por colaborador): `inicio`
+   (a admissão, o campo que faltava), `primeira_etapa_dias` (1 a 90), `prorrogacao_dias` (0 a 89, 0 = sem prorrogação), soma até
+   90 (CLT art. 445, parágrafo único; uma prorrogação só, art. 451), observações, versão. Nada existente é alterado. Rollback em
+   `servidor/db/rollback/`.
+3. **Prazos como a planilha de contratos:** 1ª etapa termina em início + dias − 1; a prorrogação começa no dia seguinte. Regra única em
+   `servidor/shared/src/dp/experiencia-regras.ts` (cópia do site gerada em `dist/dp/experiencia-regras.js`).
+4. **Aviso de vencimento = parâmetro do DP `aviso_experiencia_dias`** (grupo novo "Contrato de experiência", padrão 10, de 1 a 45),
+   no lugar do "Alertar quando faltarem" que era só do aparelho. Olha o fim da **etapa em curso** (na 1ª etapa é quando o DP decide se
+   prorroga). O sistema não decide nada: só avisa.
+5. **DES - Período de Teste mostra** (só leitura): a seção "Contrato de experiência" com os prazos, a linha "Experiência vencendo" no
+   Resumo e o aviso junto dos avisos do período, com atalho para o Contrato de Trabalho da pessoa. A lista de vencimentos saiu do
+   Contrato de Trabalho (não fica em dois lugares).
+6. **Quem grava:** quem edita colaboradores; vale para candidato e ativo; inativo não recebe contrato.
+- **Continua aberto (Rodrigo):** se o contrato de experiência passa a ser obrigatório na ativação (hoje não trava nada) e se a
+  prorrogação precisa de assinatura registrada no sistema.

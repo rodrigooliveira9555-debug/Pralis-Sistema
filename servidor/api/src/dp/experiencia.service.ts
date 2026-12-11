@@ -6,7 +6,7 @@ import * as pessoas from "./colaboradores.repository.ts";
 import { exigirEditar, listar, naoEncontrado } from "./colaboradores.service.ts";
 import * as repo from "./experiencia.repository.ts";
 
-// Contrato de experiência (0073, 11/12/2026, P-85). Registrado em DES - Contrato de Trabalho por quem edita colaboradores; acompanhado
+// Contrato de experiência (0074, 11/12/2026, P-88). Registrado em DES - Contrato de Trabalho por quem edita colaboradores; acompanhado
 // em DES - Período de Teste. Começa na admissão; 1ª etapa e uma prorrogação só, até 90 dias somados (o banco também confere). Vale
 // para o candidato (o contrato é preparado antes da ativação) e o colaborador ativo; o inativo já saiu. O sistema não decide nada:
 // os prazos só avisam o DP.

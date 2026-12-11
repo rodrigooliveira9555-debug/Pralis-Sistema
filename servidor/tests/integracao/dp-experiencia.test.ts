@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// Contrato de experiência no servidor (0073, P-85): PUT /api/dp/colaboradores/:id/experiencia, devolvido na lista de colaboradores com o
+// Contrato de experiência no servidor (0074, P-88): PUT /api/dp/colaboradores/:id/experiencia, devolvido na lista de colaboradores com o
 // aviso (parâmetro aviso_experiencia_dias). Limite legal no banco, versão, empresa, permissão e auditoria. Dados fictícios.
 process.env["DADOS_PESSOAIS_CHAVE"] = randomBytes(32).toString("base64");
 

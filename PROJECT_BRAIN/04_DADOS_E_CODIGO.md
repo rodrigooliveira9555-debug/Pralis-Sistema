@@ -523,7 +523,7 @@ Migration **0036** (SQL aprovado pelo Marco; rollback em `servidor/db/rollback/0
   decide quando gravar; a ficha do Cadastro Colaborador (React, `telas/colaboradores/Ficha.tsx`) lê o Completo no servidor. O aparelho guarda só `complete.status/token/dependents`.
   `cicluz-cadastro-completo-v1` (rascunho com CPF, só daquele navegador) é apagado ao abrir o site. Fotos e arquivos anexados seguem no
   IndexedDB do aparelho (fora do 04b).
-- **Fora do 04b:** o contrato de experiência (vai no bloco 05, com a admissão).
+- **Fora do 04b:** o contrato de experiência. Feito em 11/12/2026 (P-88): tabela `colaborador_contrato_experiencia` (0074), `PUT /api/dp/colaboradores/:id/experiencia`, devolvido em `admissao.experiencia` da lista; regras em `shared/src/dp/experiencia-regras.ts`; testes `servidor/tests/{unidade,integracao}/dp-experiencia.test.ts` e `tests/experiencia-telas.mjs`.
 - Testes: `servidor/tests/integracao/dp-completo.test.ts` (banco, CI), `servidor/tests/unidade/dp-completo.test.ts`, `tests/completo-telas.mjs`.
 
 ## Admissão no servidor: exames, Período de Teste e ativação (06/12/2026, DP bloco 05a)

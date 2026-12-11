@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LIMITE_EXPERIENCIA_DIAS } from "./experiencia-regras.ts";
 
-// Contrato de experiência (0073, 11/12/2026, P-85): contrato da API. Registrado em DES - Contrato de Trabalho (PUT
+// Contrato de experiência (0074, 11/12/2026, P-88): contrato da API. Registrado em DES - Contrato de Trabalho (PUT
 // /api/dp/colaboradores/:id/experiencia) e devolvido em GET /api/dp/colaboradores, junto da admissão de cada pessoa. As regras puras
 // (prazos, situação, aviso) ficam em experiencia-regras.ts.
 

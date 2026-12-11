@@ -1,5 +1,5 @@
 {
-  "id": "3b20449b-46c5-4629-81d8-6004a51ca147",
+  "id": "6deed8fc-ef1f-4eb5-ae53-344f21865e67",
   "prevId": "056b29fa-e776-45f7-bc56-041f41975899",
   "version": "7",
   "dialect": "postgresql",
@@ -5998,130 +5998,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.colaborador_contrato_experiencia": {
-      "name": "colaborador_contrato_experiencia",
-      "schema": "",
-      "columns": {
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "colaborador_id": {
-          "name": "colaborador_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "inicio": {
-          "name": "inicio",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "primeira_etapa_dias": {
-          "name": "primeira_etapa_dias",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "prorrogacao_dias": {
-          "name": "prorrogacao_dias",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "observacoes": {
-          "name": "observacoes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "versao": {
-          "name": "versao",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "criado_por": {
-          "name": "criado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "atualizado_por": {
-          "name": "atualizado_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "colaborador_contrato_experiencia_colaborador_fk": {
-          "name": "colaborador_contrato_experiencia_colaborador_fk",
-          "tableFrom": "colaborador_contrato_experiencia",
-          "tableTo": "colaboradores",
-          "columnsFrom": [
-            "empresa_id",
-            "colaborador_id"
-          ],
-          "columnsTo": [
-            "empresa_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "colaborador_contrato_experiencia_pk": {
-          "name": "colaborador_contrato_experiencia_pk",
-          "columns": [
-            "empresa_id",
-            "colaborador_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "colaborador_contrato_experiencia_primeira_check": {
-          "name": "colaborador_contrato_experiencia_primeira_check",
-          "value": "\"colaborador_contrato_experiencia\".\"primeira_etapa_dias\" BETWEEN 1 AND 90"
-        },
-        "colaborador_contrato_experiencia_prorrogacao_check": {
-          "name": "colaborador_contrato_experiencia_prorrogacao_check",
-          "value": "\"colaborador_contrato_experiencia\".\"prorrogacao_dias\" BETWEEN 0 AND 89"
-        },
-        "colaborador_contrato_experiencia_total_check": {
-          "name": "colaborador_contrato_experiencia_total_check",
-          "value": "\"colaborador_contrato_experiencia\".\"primeira_etapa_dias\" + \"colaborador_contrato_experiencia\".\"prorrogacao_dias\" <= 90"
-        },
-        "colaborador_contrato_experiencia_observacoes_check": {
-          "name": "colaborador_contrato_experiencia_observacoes_check",
-          "value": "\"colaborador_contrato_experiencia\".\"observacoes\" IS NULL OR length(\"colaborador_contrato_experiencia\".\"observacoes\") <= 2000"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.colaborador_desligamentos": {
       "name": "colaborador_desligamentos",
       "schema": "",
@@ -8436,6 +8312,396 @@
         "dp_carreiras_observacao_check": {
           "name": "dp_carreiras_observacao_check",
           "value": "\"dp_carreiras\".\"observacao\" IS NULL OR length(\"dp_carreiras\".\"observacao\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.produtos_estoque_niveis": {
+      "name": "produtos_estoque_niveis",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordem": {
+          "name": "ordem",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minimo": {
+          "name": "minimo",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "maximo": {
+          "name": "maximo",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bem_id": {
+          "name": "bem_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "setor_id": {
+          "name": "setor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tempo_alimentacao_h": {
+          "name": "tempo_alimentacao_h",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "atualizado_por": {
+          "name": "atualizado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "produtos_estoque_niveis_ordem_uq": {
+          "name": "produtos_estoque_niveis_ordem_uq",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "produto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ordem",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "produtos_estoque_niveis_nome_uq": {
+          "name": "produtos_estoque_niveis_nome_uq",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "produto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(btrim(\"nome\"))",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "produtos_estoque_niveis_bem_idx": {
+          "name": "produtos_estoque_niveis_bem_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "bem_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "produtos_estoque_niveis_produto_fk": {
+          "name": "produtos_estoque_niveis_produto_fk",
+          "tableFrom": "produtos_estoque_niveis",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "produtos_estoque_niveis_bem_fk": {
+          "name": "produtos_estoque_niveis_bem_fk",
+          "tableFrom": "produtos_estoque_niveis",
+          "tableTo": "patrimonio_bens",
+          "columnsFrom": [
+            "empresa_id",
+            "bem_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "produtos_estoque_niveis_pk": {
+          "name": "produtos_estoque_niveis_pk",
+          "columns": [
+            "empresa_id",
+            "produto_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "produtos_estoque_niveis_ordem_check": {
+          "name": "produtos_estoque_niveis_ordem_check",
+          "value": "\"produtos_estoque_niveis\".\"ordem\" between 1 and 9"
+        },
+        "produtos_estoque_niveis_nome_check": {
+          "name": "produtos_estoque_niveis_nome_check",
+          "value": "length(btrim(\"produtos_estoque_niveis\".\"nome\")) between 1 and 40"
+        },
+        "produtos_estoque_niveis_minimo_check": {
+          "name": "produtos_estoque_niveis_minimo_check",
+          "value": "\"produtos_estoque_niveis\".\"minimo\" is null or \"produtos_estoque_niveis\".\"minimo\" >= 0"
+        },
+        "produtos_estoque_niveis_maximo_check": {
+          "name": "produtos_estoque_niveis_maximo_check",
+          "value": "\"produtos_estoque_niveis\".\"maximo\" is null or (\"produtos_estoque_niveis\".\"maximo\" > 0 and (\"produtos_estoque_niveis\".\"minimo\" is null or \"produtos_estoque_niveis\".\"maximo\" >= \"produtos_estoque_niveis\".\"minimo\"))"
+        },
+        "produtos_estoque_niveis_tempo_check": {
+          "name": "produtos_estoque_niveis_tempo_check",
+          "value": "\"produtos_estoque_niveis\".\"tempo_alimentacao_h\" is null or \"produtos_estoque_niveis\".\"tempo_alimentacao_h\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.produtos_estoque_niveis_movimentos": {
+      "name": "produtos_estoque_niveis_movimentos",
+      "schema": "",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nivel_id": {
+          "name": "nivel_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "disponivel_em": {
+          "name": "disponivel_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origem_id": {
+          "name": "origem_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "por": {
+          "name": "por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "em": {
+          "name": "em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "produtos_estoque_niveis_movimentos_produto_idx": {
+          "name": "produtos_estoque_niveis_movimentos_produto_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "produto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "nivel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "produtos_estoque_niveis_movimentos_origem_uq": {
+          "name": "produtos_estoque_niveis_movimentos_origem_uq",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tipo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "origem_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"produtos_estoque_niveis_movimentos\".\"origem_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "produtos_estoque_niveis_movimentos_produto_fk": {
+          "name": "produtos_estoque_niveis_movimentos_produto_fk",
+          "tableFrom": "produtos_estoque_niveis_movimentos",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "empresa_id",
+            "produto_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "produtos_estoque_niveis_movimentos_pk": {
+          "name": "produtos_estoque_niveis_movimentos_pk",
+          "columns": [
+            "empresa_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "produtos_estoque_niveis_movimentos_tipo_check": {
+          "name": "produtos_estoque_niveis_movimentos_tipo_check",
+          "value": "\"produtos_estoque_niveis_movimentos\".\"tipo\" in ('entrada_producao', 'transferencia_saida', 'transferencia_entrada', 'ajuste_contagem')"
+        },
+        "produtos_estoque_niveis_movimentos_quantidade_check": {
+          "name": "produtos_estoque_niveis_movimentos_quantidade_check",
+          "value": "\"produtos_estoque_niveis_movimentos\".\"quantidade\" <> 0"
+        },
+        "produtos_estoque_niveis_movimentos_sinal_check": {
+          "name": "produtos_estoque_niveis_movimentos_sinal_check",
+          "value": "(\"produtos_estoque_niveis_movimentos\".\"tipo\" in ('entrada_producao', 'transferencia_entrada') and \"produtos_estoque_niveis_movimentos\".\"quantidade\" > 0) or (\"produtos_estoque_niveis_movimentos\".\"tipo\" = 'transferencia_saida' and \"produtos_estoque_niveis_movimentos\".\"quantidade\" < 0) or \"produtos_estoque_niveis_movimentos\".\"tipo\" = 'ajuste_contagem'"
         }
       },
       "isRLSEnabled": false

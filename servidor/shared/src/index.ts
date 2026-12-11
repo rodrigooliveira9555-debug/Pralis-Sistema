@@ -24,6 +24,8 @@ export * as ScannerNucleo from "./scanner-nucleo.ts";
 export * as PatrimonioFicha from "./patrimonio-ficha.ts";
 export * from "./ficha.ts";
 export * from "./estoque-horario-dia.ts";
+// Estoque em cascata (Bloco D da Ficha do Produto, 0073): níveis, saldo por nível, transferência e o aviso de capacidade.
+export * from "./estoque-cascata.ts";
 export * from "./producao-parametros.ts";
 export * from "./producao-locais.ts";
 // MER - Ingredientes / Tabela TACO (migração, entrega 5, 10/12/2026): regras da TACO (namespace Taco), a TACO oficial e a API dos ingredientes.

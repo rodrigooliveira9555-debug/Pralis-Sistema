@@ -3,7 +3,7 @@ import type { Experiencia as E } from "@cicluz/shared";
 import { colaboradorContratoExperiencia } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
-// Contrato de experiência (0073, P-85): um por colaborador, filtrado pela empresa de quem pergunta.
+// Contrato de experiência (0074, P-88): um por colaborador, filtrado pela empresa de quem pergunta.
 type Executor = TransacaoBanco | typeof banco;
 export type LinhaExperiencia = typeof colaboradorContratoExperiencia.$inferSelect;
 const t = colaboradorContratoExperiencia;

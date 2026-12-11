@@ -1,4 +1,4 @@
-// Contrato de experiência no servidor (0073, P-85) nas telas do site: DES - Contrato de Trabalho (contracts.js) grava os prazos pela API
+// Contrato de experiência no servidor (0074, P-88) nas telas do site: DES - Contrato de Trabalho (contracts.js) grava os prazos pela API
 // e DES - Período de Teste (React) mostra os prazos, o aviso de vencimento e o Resumo. A API é FINGIDA, com o contrato de
 // servidor/api/src/dp/admissao.controller.ts (as regras e o banco estão em servidor/tests/integracao/dp-experiencia.test.ts). Confere:
 // a experiência antiga do aparelho é descartada, o PUT leva a versão, o aviso segue o parâmetro, 4 larguras e sem erro de JavaScript.
@@ -49,7 +49,7 @@ const erros = [];
 try {
   const ctx = await navegador.newContext({ viewport: { width: 1024, height: 900 } });
   await ctx.addInitScript((s) => sessionStorage.setItem('cicluz-sync-aba', s), JSON.stringify(SESSAO_LOCAL));
-  // O que o aparelho tinha antes da 0073: prazos e antecedência só aqui. Têm de ser descartados.
+  // O que o aparelho tinha antes da 0074: prazos e antecedência só aqui. Têm de ser descartados.
   await ctx.addInitScript((v) => { if (!localStorage.getItem('cicluz-contratos-v1')) localStorage.setItem('cicluz-contratos-v1', v); }, JSON.stringify({
     version: 1, models: [], versions: [], alertDays: 3,
     experience: { e2: { stage1Days: 30, stage2Days: 30, duration: '60', updatedAt: '2026-11-01T10:00:00Z', by: 'Alguém', history: [] } },

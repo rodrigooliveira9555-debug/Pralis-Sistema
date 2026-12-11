@@ -95,7 +95,7 @@ const anotar=(id,text)=>transact(d=>{const x=d.people.find(y=>y.id===id);if(x)lo
 async function salvarExame(e){const r=await A.gravarExame(e);if(!r.erro)await reler();return r}
 async function excluirExame(e){const r=await A.excluirExame(e);if(r.erro)return r.erro;await reler();return null}
 async function salvarPeriodo(id,p){const r=await A.gravarPeriodo(id,p);if(!r.erro)await reler();return r}
-/* Contrato de experiência (0073, P-85): grava no servidor e relê; o aviso de vencimento é o parâmetro do DP aviso_experiencia_dias. */
+/* Contrato de experiência (0074, P-88): grava no servidor e relê; o aviso de vencimento é o parâmetro do DP aviso_experiencia_dias. */
 async function salvarExperiencia(id,x){const r=await A.gravarExperiencia(id,x);if(!r.erro)await reler();return r}
 async function decidirPeriodo(id,aprovado){const t=byId(id)?.trial;const r=await A.decidirPeriodo(id,aprovado?'aprovado':'reprovado',t&&t.versao);if(r.erro)return r.erro;await reler();return null}
 /* Desligamento: the collaborator stays ATIVO while it is in progress; only the DP's confirmation makes it INATIVO. Nothing is deleted. */

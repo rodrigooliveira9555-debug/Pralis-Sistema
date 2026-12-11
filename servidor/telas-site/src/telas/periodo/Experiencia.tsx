@@ -6,7 +6,7 @@ import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import * as RP from "../pessoas/regras.ts";
 import { ETAPA, pillDoPrazo, textoDoAviso, type LinhaExperiencia } from "./experiencia.ts";
 
-// Contrato de experiência no DES - Período de Teste (0073, P-85): os prazos de cada contrato e o aviso de vencimento. Só mostra: os
+// Contrato de experiência no DES - Período de Teste (0074, P-88): os prazos de cada contrato e o aviso de vencimento. Só mostra: os
 // dias são registrados em DES - Contrato de Trabalho (o atalho de cada linha abre lá, na pessoa). Antes a lista de vencimentos ficava
 // em DES - Contrato de Trabalho, só no aparelho.
 

@@ -51,7 +51,7 @@ export async function registrarRotasDpAdmissao(app: FastifyInstance) {
   app.post("/api/dp/colaboradores/:id/periodo-teste/decisao", async (request) =>
     ok(await periodo.decidir(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
   );
-  // Contrato de experiência (0073, P-85): registrado em DES - Contrato de Trabalho, acompanhado em DES - Período de Teste.
+  // Contrato de experiência (0074, P-88): registrado em DES - Contrato de Trabalho, acompanhado em DES - Período de Teste.
   app.put("/api/dp/colaboradores/:id/experiencia", async (request) =>
     ok(await experiencia.gravar(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
   );

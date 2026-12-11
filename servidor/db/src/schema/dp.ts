@@ -332,7 +332,7 @@ export const colaboradorPeriodoTeste = pgTable(
   ]
 );
 
-// Contrato de experiência (0073, 11/12/2026, P-85): um por colaborador, registrado em DES - Contrato de Trabalho e acompanhado em
+// Contrato de experiência (0074, 11/12/2026, P-88): um por colaborador, registrado em DES - Contrato de Trabalho e acompanhado em
 // DES - Período de Teste. Começa na admissão; 1ª etapa e uma prorrogação só, no máximo 90 dias somados (CLT art. 445, parágrafo único, e
 // art. 451). As datas de fim saem do início e dos dias (shared/src/dp/experiencia.ts); o aviso de vencimento é o parâmetro do DP
 // aviso_experiencia_dias. Antes ficava só no aparelho (localStorage de dist/contracts.js).

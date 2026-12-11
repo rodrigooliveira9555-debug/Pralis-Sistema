@@ -28,7 +28,7 @@ export const ALVOS = [
     fonte: "servidor/shared/src/dp/experiencia-regras.ts",
     destino: "dist/dp/experiencia-regras.js",
     global: "CicluzExperienciaRegras",
-    descricao: "Contrato de experiência: prazos (1ª etapa e prorrogação, até 90 dias), situação e aviso de vencimento (P-85)."
+    descricao: "Contrato de experiência: prazos (1ª etapa e prorrogação, até 90 dias), situação e aviso de vencimento (P-88)."
   },
   {
     fonte: "servidor/shared/src/dp/exames-vencimento.ts",

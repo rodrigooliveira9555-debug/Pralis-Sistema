@@ -106,7 +106,7 @@
     return r.ok ? {} : { erro: r.erro };
   }
 
-  // ---------- Contrato de experiência (0073, P-85) ----------
+  // ---------- Contrato de experiência (0074, P-88) ----------
   // Registrado em DES - Contrato de Trabalho (contracts.js) e acompanhado em DES - Período de Teste. Antes ficava só no aparelho.
   const experienciaDoServidor = (x) => x ? { start: x.inicio, stage1Days: x.primeiraEtapaDias, stage2Days: x.prorrogacaoDias, notes: x.observacoes || '', versao: x.versao, updatedAt: x.atualizadoEm } : undefined;
   async function gravarExperiencia(id, x) {
