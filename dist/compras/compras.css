@@ -1603,7 +1603,7 @@ body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-es
 /* Dia e mês na folha no padrão do cadastro (Rodrigo, 10/12/2026): "Dia" e "Mês" como o título do bloco (15 px / 500), 6 px até a grade como do título
    ao quadro, 35 px entre a grade do dia e o "Mês" como entre dois blocos do cadastro; número e mês no tamanho da informação do campo (16 px). */
 .compras-folha-caixa.compras-aniv-painel > .compras-rotulo { margin: 0; padding: 0 0 0 4px; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
-.compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha + .compras-rotulo { margin-top: 29px; }
+.compras-folha-caixa.compras-aniv-painel > :not(.compras-folha-cab) + .compras-rotulo { margin-top: 6px; } /* bloco seguinte a 12 px do anterior (6 do gap + 6), a mesma distância do cabeçalho e da lateral (Rodrigo, 11/12/2026) */
 .compras-folha-caixa.compras-aniv-painel .compras-grade-escolha .compras-grade-celula { min-height: 40px; font: 400 16px/20px var(--ui-font); }
 /* "Preencher endereço = Não" esconde as linhas do quadro: vale também para a linha já preenchida (o nome dentro do quadro a põe em grid). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .padrao-cadastro .compras-fieldset.compras-so-pergunta > .compras-campo.campo-aberto, :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .compras-campo.campo-aberto:is([hidden], [style*="display: none"]) { display: none; }
