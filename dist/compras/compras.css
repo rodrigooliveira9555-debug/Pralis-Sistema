@@ -1516,4 +1516,11 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .compras-convites-caixa { display: contents; }
 
 /* Produto fora da regra (P-72 resposta 6): o "!" ao lado do nome pede para editar e corrigir (nome com número, código de barras repetido). */
-
+/* Nome dentro do quadro (Rodrigo, 10/12/2026; por enquanto só no cadastro de cliente, VND - Clientes): ao tocar na linha ou com informação
+   (.campo-aberto, posto por clientes.js), o nome encolhe para a linha de cima e a informação ocupa a linha toda, alinhada ao nome; a linha
+   continua com os 52 px de sempre. Vazia e sem foco, a linha fica como antes (nome à esquerda, exemplo à direita). */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto { flex-wrap: wrap; align-content: center; row-gap: 0; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-rotulo { flex: 1 1 0; max-width: none; font: 500 var(--ui-note, 11px)/14px var(--ui-font); color: var(--muted, #71717a); }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo):not(small) { flex: 0 0 calc(100% - 70px); max-width: calc(100% - 70px); margin-left: 56px; }
+body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto :is(input:not([type=checkbox], [type=radio]), select, textarea) { --campo-altura: 24px; --ui-field-height: 24px; color: var(--layout-ink, #27272a); }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto:has(> small.profiles-note:not(:empty)) > .compras-rotulo { min-height: 0; } /* a linha com nota embaixo também encolhe o nome */

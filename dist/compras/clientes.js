@@ -118,6 +118,14 @@
       titulo: opcoes.previa ? 'Prévia — Novo cliente' : opcoes.externo ? 'Cadastro de cliente' : c ? 'Editar cliente' : 'Novo cliente', aoFechar: () => { if (opcoes.externo && !enviado) window.CicluzConviteLink.sairModoExterno(); }, ...cores(), largo: true, classe: 'compras-form-padrao', rotuloSalvar: 'Salvar Cliente',
       montar: (form, dlg) => {
         const v = c || {}; const e = v.endereco || {};
+        // Nome dentro do quadro (Rodrigo, 10/12/2026; por enquanto só neste cadastro): com o campo vazio e sem foco, a linha fica como
+        // sempre (nome à esquerda); ao tocar ou com informação, o nome encolhe para a linha de cima e a informação ocupa a linha toda.
+        form.classList.add('cliente-rotulo-no-campo');
+        const pintarRotulos = () => form.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
+          const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
+          l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));
+        });
+        ['input', 'change', 'focusin', 'focusout'].forEach((ev) => form.addEventListener(ev, () => setTimeout(pintarRotulos)));
         const C = window.CicluzConsultas;
         const tel = (valor) => mascara(entrada('tel', valor || '', { inputMode: 'numeric', placeholder: '(00) 00000-0000' }), CAD().mascaraTelefone);
         /* Campos (criados uma vez; mudam de lugar conforme a modalidade, então nada digitado se perde) */
@@ -148,7 +156,7 @@
         const sEnd = el('fieldset', 'compras-fieldset');
         sEnd.append(el('legend', null, 'Endereço'), endSw, campo('CEP', cep), campo('Rua / logradouro', rua), campo('Número', numero), campo('Complemento', complemento), campo('Bairro', bairro), campo('Cidade', cidade), campo('UF', uf), avisoCep);
         // Buscas já existentes (consultas-publicas.js): só preenchem o que está vazio e nunca trocam o que a pessoa digitou.
-        const completar = (pares) => pares.forEach(([alvo, valor]) => { if (valor && !alvo.value.trim()) alvo.value = valor; });
+        const completar = (pares) => { pares.forEach(([alvo, valor]) => { if (valor && !alvo.value.trim()) alvo.value = valor; }); pintarRotulos(); };
         const falha = { 'nao-encontrado': 'não encontrado', indisponivel: 'consulta indisponível agora' };
         let cepFeito = D.digitos(cep.value); let cnpjFeito = D.digitos(cnpj.value);
         const aoEnter = (buscar) => (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); buscar(true); } };
@@ -460,6 +468,7 @@
             if (contratoPF()) Object.assign(etapaDoBloco, { 'Endereço': 0, 'Contrato': 1 });
             revisao.replaceChildren(el('p', 'profiles-note', 'Confira os dados antes de salvar. Para corrigir, toque em Editar no bloco.'), dlDe(secoesCliente(registro()), (t) => (t in etapaDoBloco ? () => ir(etapaDoBloco[t]) : null)));
           }
+          pintarRotulos();
           U.subirAoTopo(barra ? barra.el : barraBox, form);
           nav.replaceChildren(...(etapas ? [passo > 0 && voltar, cancelar, (c || ultima) && salvarFim, !ultima && avancar] : [cancelar, salvarFim]).filter(Boolean));
         }

@@ -1,5 +1,13 @@
 # CICLUZ — referência de interface
 
+## VND - Clientes: nome dentro do quadro (10/12/2026, Rodrigo — PILOTO, só neste cadastro)
+- No cadastro de cliente (`dist/compras/clientes.js`), cada linha de campo funciona assim:
+  - **Vazia e sem foco:** fica como antes, com o ícone, o nome à esquerda e o exemplo à direita.
+  - **Ao tocar ou com informação (`.campo-aberto`):** o nome encolhe (11 px) para a linha de cima. A informação ocupa a linha toda, alinhada ao nome, com o ícone na linha do nome.
+- A linha continua com os **52 px** (`--linha-altura`). A data de aniversário cresce só pela nota "10 de maio" que já tinha.
+- **Onde está:** CSS no fim de `dist/compras/compras.css`, escopo `.cliente-rotulo-no-campo`. A classe `.campo-aberto` é posta por `pintarRotulos()` em `clientes.js`, nos eventos input, change, focusin e focusout, ao trocar de etapa e ao completar pelo CEP ou CNPJ. Sem MutationObserver e sem `!important`.
+- **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui primeiro e depois se replica (pedido de 10/12/2026). Ao replicar, mover a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
+
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
 **Substitui**, para o fabricado, o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha) e a Etapa 1 editável da Ficha (`/novo/fichas/<id>` com "Produto e como se pede" / "Estoque e pedido"). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
 - **Novo produto › Produto de fabricação própria** segue no próprio cadastro (título "Novo produto de fabricação própria"). Cadastro básico: Situação, **Esse produto é final ou base?** (escolha única; escolhe o grupo FAB. PRÓPRIA PROD FINAL ou BASE), foto, código de barras, marca (vem com a da empresa), nome (RN03), **Cada unidade pesa quanto? (opcional)** + **Em quê? \***. Sem "Como se compra".
