@@ -115,3 +115,8 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
   :is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-cab { flex-wrap: wrap; row-gap: 6px; }
   .ponto-lista-filtros .compras-campo { max-width: none; }
 }
+/* Alvos de toque no celular (o ponto é usado pelo gerente no telefone): chips e botões da ponta com 44 px, como em Acessos. */
+@media (pointer: coarse) {
+  :is(.ponto-lista-filtros, #ponto-eletronico .ponto-barra) .compras-chip { min-height: 44px; }
+  :is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-ponta .btn { min-height: 44px; }
+}

@@ -92,6 +92,9 @@ describe("reincidência pela escada", () => {
     expect(r[0]).toMatchObject({ nome: "Ana", categoria: "Pontualidade", nivel: "leve", periodoMeses: 6 });
     expect(r[0]!.sugestao.contadas).toBe(2);
     expect(R.textoDaSugestao(r[0]!.sugestao)).toBe("Suspensão de 1 a 2 dias");
+    expect(R.pesada(r[0]!.sugestao)).toBe(true);
+    const uma = R.reincidencias([reg("1", { date: "2026-10-01" })], cat);
+    expect(R.pesada(uma[0]!.sugestao)).toBe(false);
   });
   it("cancelada, fora do período, sem nível e registro sem punição não contam", () => {
     const lista = [

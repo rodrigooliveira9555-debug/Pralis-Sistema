@@ -29,7 +29,7 @@ const pessoa = (id: string, parcial: Partial<PessoaNoDia> = {}): PessoaNoDia => 
 const lista = [
   pessoa("1"),
   pessoa("2", { dia: { situacao: "fora_tolerancia", pendente: true, motivo: null, posicoes: [pos(1, "fora", 20)], sobras: [] } }),
-  pessoa("3", { nome: "José Ávila", batidas: [], dia: { situacao: "sem_marcacao", pendente: true, motivo: null, posicoes: [pos(1, "sem_marcacao")], sobras: [] } }),
+  pessoa("3", { nome: "Pessoa Três Ávila", batidas: [], dia: { situacao: "sem_marcacao", pendente: true, motivo: null, posicoes: [pos(1, "sem_marcacao")], sobras: [] } }),
   pessoa("4", { previsto: { tipo: "folga" }, batidas: [], dia: { situacao: "folga", pendente: false, motivo: null, posicoes: [], sobras: [] } }),
   pessoa("5", { batidas: [], dia: { situacao: "aguardando", pendente: false, motivo: null, posicoes: [pos(1, "aguardando")], sobras: [] } }),
   // Saída antes da hora fora da tolerância (diferença negativa na entrada não é atraso).
@@ -47,8 +47,8 @@ describe("resumo do dia do ponto", () => {
     expect(ids("atrasos")).toEqual(["2"]);
     expect(ids("sem_marcacao")).toEqual(["3"]);
     expect(ids("presentes")).toEqual(["1", "2", "6"]);
-    expect(ids("todos", "jose avila")).toEqual(["3"]);
-    expect(ids("atrasos", "jose")).toEqual([]);
+    expect(ids("todos", "tres avila")).toEqual(["3"]);
+    expect(ids("atrasos", "tres")).toEqual([]);
   });
   it("cor do selo pela situação", () => {
     expect(R.corDaSituacao("ok")).toBe("p-green");

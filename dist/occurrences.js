@@ -239,7 +239,7 @@ const hStatus=el('p','profiles-note');hStatus.setAttribute('role','status');cons
 const pintarQuadro=U.quadroHistorico(history,'Lançamento de Ocorrência','Registrar nova ocorrência',()=>novaOcorrencia(),[hStatus,hTable]);
 function docCell(r){const mem=sensitive.get(r.id);return mem?.attachments.length?mem.attachments.length+' anexo(s)':'—'}
 function renderHistory(){hTable.replaceChildren();if(!carregado){hStatus.textContent=lendo?'Carregando ocorrências…':'Lista indisponível: o servidor não respondeu.';pintarQuadro(0);return}const all=data.records;const list=[...all].sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
- hStatus.textContent=all.length?all.length+' ocorrência(s), da mais recente à mais antiga.':'Nenhuma ocorrência registrada.';{const t=ATT()?.resumo(all);if(t)hStatus.textContent+=' '+t}pintarQuadro(all.length);
+ hStatus.textContent=all.length?all.length+' ocorrência(s), da mais recente à mais antiga.':'Nenhuma ocorrência registrada.';pintarQuadro(all.length);
  if(!list.length)return;
  const table=el('table','uniforms-table'),hr=el('tr');for(const h of ['Data','Colaborador','Tipo de ocorrência','Categoria · subcategoria','Dias','Status','Foi comunicado?','Documento','Ações'])hr.append(el('th',null,h));const thead=el('thead');thead.append(hr);const tbody=el('tbody');
  for(const r of list){const tr=el('tr');if(isCancelled(r.status))tr.classList.add('is-cancelled');const st=el('td');st.append(el('span','pill '+((STATUSES.find(s=>s[0]===r.status)||FLOW.find(s=>s[0]===r.status)||[])[1]||''),r.status));

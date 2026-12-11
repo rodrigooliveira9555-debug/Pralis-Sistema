@@ -176,6 +176,8 @@ export const disciplinaresSemNivel = (lista: readonly RegistroOcorrencia[], linh
   ativas(lista).filter((r) => ehDisciplinar(tipoDoRotulo(r.type) ?? "") && !ehNivelComPunicao(linhaDaOcorrencia(linhas, r)?.nivel ?? null)).length;
 
 export const textoDaSugestao = (s: Sugestao) => textoDoPasso(s.passo);
+/** A próxima medida sugerida é suspensão ou justa causa (o âmbar fica só para estas). */
+export const pesada = (s: Sugestao) => s.passo.medida !== "comunicado" && s.passo.medida !== "advertencia";
 export const NIVEIS_DA_ESCADA = NIVEIS_COM_PUNICAO;
 
 // ---------- Histórico da pessoa ----------

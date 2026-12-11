@@ -8,7 +8,7 @@ import { abrirTipos, catalogo, ocorrencias, pronto, useVersao, verDetalhes } fro
 import { HistoricoPessoa } from "./HistoricoPessoa.tsx";
 import * as R from "./regras.ts";
 
-// Painel no alto de DES - Ocorrências (pedido do Marco, 10/12/2026): Resumo do mês por nível · Atestados pendentes com o prazo ·
+// Painel no alto de DES - Ocorrências (pedido do Marco, 10/12/2026): Atestados pendentes com o prazo (o que pede ação, primeiro) · Resumo do mês por nível ·
 // Reincidência pela escada · Histórico da pessoa. Peças do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar
 // para o que pede atenção, vazio que ensina). O formulário e a tabela de sempre continuam logo abaixo, na tela em JavaScript.
 
@@ -18,7 +18,7 @@ const Redondo = ({ rotulo, d, acao }: { rotulo: string; d: string; acao: () => v
   </button>
 );
 const BotaoTexto = ({ texto, rotulo, acao }: { texto: string; rotulo?: string; acao: () => void }) => (
-  <button key={texto} className="btn secondary" type="button" aria-label={rotulo} onClick={acao}>
+  <button className="btn secondary" type="button" aria-label={rotulo} onClick={acao}>
     {texto}
   </button>
 );
@@ -112,7 +112,7 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
   if (!cat)
     return (
       <SecaoLista titulo="Reincidência (escada)">
-        <p className="profiles-note" role="status">Carregando os tipos de ocorrência…</p>
+        <p className="profiles-note" role="status">Sem os tipos de ocorrência a escada não é calculada. Se demorar, recarregue a página; o aviso de erro aparece no alto da tela.</p>
       </SecaoLista>
     );
   const reinc = R.reincidencias(lista, cat);
@@ -130,7 +130,7 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
               R.plural(x.sugestao.contadas, "medida", "medidas") + " desde " + dataBR(x.sugestao.desde) + " (" + x.periodoMeses + " meses)"
             }
             direita={
-              <span className={x.sugestao.contadas > 1 ? "compras-alerta-texto" : undefined}>
+              <span className={R.pesada(x.sugestao) ? "compras-alerta-texto" : undefined}>
                 {"Próxima: " + R.textoDaSugestao(x.sugestao)}
               </span>
             }
@@ -169,8 +169,8 @@ export function PainelOcorrencias() {
   const cat = catalogo();
   return (
     <>
-      <ResumoDoMes lista={lista} cat={cat} mes={mes} mudarMes={(n) => setMes((m) => R.andarMes(m, n))} />
       <Atestados lista={lista} />
+      <ResumoDoMes lista={lista} cat={cat} mes={mes} mudarMes={(n) => setMes((m) => R.andarMes(m, n))} />
       <Reincidencia lista={lista} cat={cat} />
       <HistoricoPessoa lista={lista} />
     </>

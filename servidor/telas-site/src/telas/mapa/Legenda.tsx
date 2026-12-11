@@ -33,7 +33,6 @@ export function Legenda({ grupos }: { grupos: readonly GrupoMapa[] }) {
       escondido={!mostrar}
       acao={
         <button
-          key={mostrar ? "esconder" : "ver"}
           className="btn secondary"
           type="button"
           aria-expanded={mostrar}

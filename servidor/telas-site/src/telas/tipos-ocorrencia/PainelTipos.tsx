@@ -13,7 +13,7 @@ import * as R from "./regras.ts";
 
 const abrirEscada = () => site().CicluzOccurrenceCatalog?.abrirEscada?.();
 const Botao = ({ texto, acao, aberto, controla }: { texto: string; acao: () => void; aberto?: boolean; controla?: string }) => (
-  <button key={texto} className="btn secondary" type="button" aria-expanded={aberto} aria-controls={controla} onClick={acao}>
+  <button className="btn secondary" type="button" aria-expanded={aberto} aria-controls={controla} onClick={acao}>
     {texto}
   </button>
 );
@@ -125,7 +125,12 @@ export function PainelTipos() {
   useVersao();
   const cat = catalogo();
   const [comoFunciona, setComoFunciona] = useState<boolean | null>(null);
-  if (!cat) return null;
+  if (!cat)
+    return (
+      <p className="profiles-note" role="status">
+        Carregando o resumo dos tipos de ocorrência…
+      </p>
+    );
   const r = R.resumoDoCatalogo(cat.linhas);
   const aberto = comoFunciona ?? r.ativos === 0;
   return (
