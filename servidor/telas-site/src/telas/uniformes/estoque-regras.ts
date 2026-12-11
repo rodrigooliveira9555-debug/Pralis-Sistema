@@ -74,6 +74,9 @@ export type ResumoDoEstoque = {
 
 /** O resumo conta as peças ativas e as inativas que ainda têm saldo (as outras não pedem nada). */
 const conta = (l: LinhaDoEstoque) => l.peca.active !== false || l.t.balance !== 0;
+/** Peça em uso: tem estoque inicial configurado ou saldo. Só ela pede custo e valor de venda (o resto do catálogo ainda não foi
+ * usado, e contá-la deixaria o alerta sempre aceso). */
+const emUso = (l: LinhaDoEstoque) => l.t.configured || l.t.balance !== 0;
 
 export function resumoDoEstoque(linhas: LinhaDoEstoque[]): ResumoDoEstoque {
   const vivas = linhas.filter(conta);
@@ -86,8 +89,8 @@ export function resumoDoEstoque(linhas: LinhaDoEstoque[]): ResumoDoEstoque {
     saldoSemCusto: 0,
     saldoSemVenda: 0,
     semSaldo: vivas.filter((l) => l.t.configured && l.t.balance <= 0),
-    semCusto: vivas.filter((l) => l.custo === null),
-    semVenda: vivas.filter((l) => l.venda === null),
+    semCusto: vivas.filter((l) => emUso(l) && l.custo === null),
+    semVenda: vivas.filter((l) => emUso(l) && l.venda === null),
     caAConferir: vivas.filter((l) => l.caAConferir),
   };
   for (const l of vivas) {
@@ -109,8 +112,8 @@ export function filtrarEstoque(linhas: LinhaDoEstoque[], f: FiltroDoEstoque) {
     if (q && !dobrar(l.peca.name).includes(q)) return false;
     if (f.grupo && l.peca.family !== f.grupo) return false;
     if (f.mostrar === "sem_saldo") return l.t.configured && l.t.balance <= 0;
-    if (f.mostrar === "sem_custo") return l.custo === null;
-    if (f.mostrar === "sem_venda") return l.venda === null;
+    if (f.mostrar === "sem_custo") return emUso(l) && l.custo === null;
+    if (f.mostrar === "sem_venda") return emUso(l) && l.venda === null;
     if (f.mostrar === "nao_configurada") return !l.t.configured;
     if (f.mostrar === "ca") return l.caAConferir;
     return true;

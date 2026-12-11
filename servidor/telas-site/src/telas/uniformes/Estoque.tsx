@@ -121,7 +121,7 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
             texto={
               r.semCusto.length
                 ? "Sem o custo, a peça fica fora do valor em estoque. " + nomes(r.semCusto)
-                : "Todas as peças têm custo."
+                : "Todas as peças em uso (com estoque inicial ou saldo) têm custo."
             }
             direita={
               <>
@@ -136,7 +136,7 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
             texto={
               r.semVenda.length
                 ? "Sem o valor, não há base para venda nem desconto. " + nomes(r.semVenda)
-                : "Todas as peças têm valor de venda."
+                : "Todas as peças em uso (com estoque inicial ou saldo) têm valor de venda."
             }
             direita={
               <>

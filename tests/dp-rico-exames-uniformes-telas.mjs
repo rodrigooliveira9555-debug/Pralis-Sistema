@@ -104,7 +104,7 @@ try {
   ok(true, 'o histórico filtra pela busca e conta "Mostrando 1 de 3"');
   await buscar(ex, 'Buscar exame pelo colaborador', 'ninguém assim');
   await ex.getByRole('button', { name: 'Limpar os filtros' }).first().click();
-  await ex.getByText(/^3 exame(s), do/).first().waitFor();
+  await ex.getByText(/^3 exame\(s\), do/).first().waitFor();
   ok(true, 'sem resultado, "Limpar os filtros" volta a lista inteira');
 
   // 2. Relatório: vencidos e a vencer
@@ -117,7 +117,7 @@ try {
   await abrir('showUniforms', 'stock');
   const un = s.locator('#uniforms-view');
   await un.getByText('Valor em estoque (custo)', { exact: true }).first().waitFor();
-  ok((await linha(un, 'Sem custo unitário').innerText()).includes('1'), 'estoque: conta a peça sem custo unitário');
+  ok(/CAMISA G\.?\s+1\s/.test(await linha(un, 'Sem custo unitário').innerText()), 'estoque: conta só a peça em uso sem custo unitário (não o catálogo inteiro)');
   ok((await un.getByRole('button', { name: 'Configurar LOJA/ATENDIMENTO - CAMISA M' }).count()) === 1, 'estoque: a peça continua com o botão Configurar');
   await buscar(un, 'Buscar uniforme', 'CAMISA G');
   await s.waitForTimeout(150);
@@ -142,8 +142,8 @@ try {
   const ti = s.locator('#uniform-types-view');
   await ti.getByText('Cargos sem uniforme', { exact: true }).first().waitFor();
   const kits = ti.getByRole('group', { name: 'Uniforme por cargo' });
-  ok(/FAXINEIRO/.test(await kits.innerText()) && /×2/.test(await kits.innerText()), 'tipos: o cargo aparece com as peças e a quantidade');
-  await ti.getByRole('button', { name: 'Editar o uniforme de FAXINEIRO' }).click();
+  ok(/Faxineiro\s+CAMISA ×2/i.test(await kits.innerText()), 'tipos: o cargo aparece com as peças e a quantidade');
+  await ti.getByRole('button', { name: 'Editar o uniforme de Faxineiro' }).click();
   const mat = s.locator('dialog[open]').last();
   await mat.getByText('Peças por cargo').first().waitFor();
   ok(true, 'tipos: o quadro abre com a linha "Peças por cargo"');

@@ -61,8 +61,9 @@ describe("estoque de uniformes", () => {
       valorVenda: 8 * 4000 + 3 * 4000 + 1500,
     });
     expect(r.saldoSemCusto).toBe(1);
-    expect(r.semCusto.map((l) => l.peca.id)).toEqual(["uni-02", "uni-04"]);
-    expect(r.semVenda.map((l) => l.peca.id)).toEqual(["uni-04"]);
+    // uni-04 não tem estoque inicial nem saldo: ainda não está em uso, então não pede custo nem venda.
+    expect(r.semCusto.map((l) => l.peca.id)).toEqual(["uni-02"]);
+    expect(r.semVenda.map((l) => l.peca.id)).toEqual([]);
     expect(r.semSaldo).toEqual([]);
     expect(r.caAConferir.map((l) => l.peca.id)).toEqual(["uni-04"]);
   });
@@ -73,7 +74,7 @@ describe("estoque de uniformes", () => {
     expect(ids({ busca: "bone" })).toEqual(["uni-03"]);
     expect(ids({ grupo: "GERAL" })).toEqual(["uni-04"]);
     expect(ids({ mostrar: "nao_configurada" })).toEqual(["uni-04"]);
-    expect(ids({ mostrar: "sem_custo" })).toEqual(["uni-02", "uni-04"]);
+    expect(ids({ mostrar: "sem_custo" })).toEqual(["uni-02"]);
   });
 });
 
