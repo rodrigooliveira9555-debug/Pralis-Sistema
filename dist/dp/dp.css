@@ -112,6 +112,9 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
 /* Pasta em grade: cada bloco com o fio de cima e o da direita; a lista sobe e passa 1 px da borda para os fios não dobrarem. */
 .dp-pasta .compras-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); margin: -1px -1px 0 0; }
 .dp-pasta .compras-lista > .compras-linha, .dp-pasta .compras-lista > .compras-linha:first-child { border-top: 1px solid var(--layout-line, #dedee3); border-right: 1px solid var(--layout-line, #dedee3); }
+.dp-pasta .compras-secao .compras-lista:not(.compras-lista-grade) > .compras-linha:not(.compras-linha-cabecalho) { box-shadow: none; } /* em grade, a faixa de cada linha riscaria o meio das colunas */
+.dp-pasta .compras-lista { position: relative; }
+.dp-pasta .compras-lista::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--menu-accent, #eab308); z-index: 1; pointer-events: none; } /* uma faixa só, na lateral do quadro, como nas outras listas */
 .dp-pasta button.compras-linha:hover { background: color-mix(in srgb, var(--menu-accent) 8%, var(--theme-surface, #fff)); }
 body.dark-theme .dp-pasta button.compras-linha:hover { background: color-mix(in srgb, var(--menu-accent) 18%, #24232b); }
 .dp-pasta button.compras-linha:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
