@@ -6,6 +6,7 @@ import * as exames from "./exames.service.ts";
 import * as examesCargo from "./exames-cargo.service.ts";
 import * as examesVaga from "./exames-vaga.service.ts";
 import * as periodo from "./periodo-teste.service.ts";
+import * as experiencia from "./experiencia.service.ts";
 import * as checklist from "./checklist.service.ts";
 import * as devolucao from "./devolucoes.service.ts";
 import * as desligamento from "./desligamento.service.ts";
@@ -50,6 +51,10 @@ export async function registrarRotasDpAdmissao(app: FastifyInstance) {
   );
   app.post("/api/dp/colaboradores/:id/periodo-teste/decisao", async (request) =>
     ok(await periodo.decidir(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
+  );
+  // Contrato de experiência (0074, P-89): registrado em DES - Contrato de Trabalho, acompanhado em DES - Período de Teste.
+  app.put("/api/dp/colaboradores/:id/experiencia", async (request) =>
+    ok(await experiencia.gravar(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
   );
   app.get("/api/dp/checklist", async (request) =>
     ok(await checklist.listar(perfilDaRequisicao(request), (request.query as { processo?: string }).processo))

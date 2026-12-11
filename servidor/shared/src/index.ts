@@ -43,6 +43,8 @@ export * as Lotacao from "./dp/lotacao.ts";
 export * as MapaLoja from "./dp/mapa-loja.ts";
 export * as CadastroCompleto from "./dp/completo.ts";
 export * as Admissao from "./dp/admissao.ts";
+export * as Experiencia from "./dp/experiencia.ts";
+export * as ExperienciaRegras from "./dp/experiencia-regras.ts";
 export * as Checklist from "./dp/checklist.ts";
 export * as Devolucoes from "./dp/devolucoes.ts";
 export * as Desligamento from "./dp/desligamento.ts";
