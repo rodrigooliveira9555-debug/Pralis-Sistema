@@ -505,13 +505,6 @@
       "when": 1796991810489,
       "tag": "0072_producao_fichas_tecnicas",
       "breakpoints": true
-    },
-    {
-      "idx": 72,
-      "version": "7",
-      "when": 1796996861866,
-      "tag": "0073_dp_uniformes_estoque_minimo",
-      "breakpoints": true
     }
   ]
 }
