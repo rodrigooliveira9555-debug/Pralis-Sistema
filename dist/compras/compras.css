@@ -968,7 +968,7 @@ body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-val
 /* Outros filhos comuns do grupo: interruptores (Sim/Não), texto de apoio sob o título e blocos largos viram linhas do mesmo quadro. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-interruptor { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 16px; box-sizing: border-box; }
 
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-largo:not(.compras-campo):not(.compras-interruptor):not(.account-status):not(.compras-atividades) { padding: 12px 16px; box-sizing: border-box; } /* as listas de atividades têm o espaço das setinhas (29/11/2026) */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > .compras-largo:not(.compras-campo):not(.compras-interruptor):not(.account-status):not(.compras-atividades):not(.compras-revisao-lista) { padding: 12px 16px; box-sizing: border-box; } /* as listas de atividades têm o espaço das setinhas (29/11/2026) */
 /* CABEÇALHO COM A CURVA "PARA BAIXO" EM TODAS AS ABAS (Rodrigo, 26/11/2026): o desenho da Nova Transferência vale para todas as telas e janelas — fio de baixo do cabeçalho na cor dele e duas curvas laranja (cor da origem) de 16 px nos cantos, logo abaixo do cabeçalho. */
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel { position: relative; }
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel > .head { --shell-radius: 0; border-bottom-color: var(--menu-accent); }
