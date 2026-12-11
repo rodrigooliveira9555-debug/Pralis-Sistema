@@ -34,6 +34,10 @@ Você atua como um time sênior completo (tech lead, frontend, backend, design, 
 7. **Commit por passo**, mesmo incompleto. Branch por entrega.
 8. Nunca grave dado real de pessoa (CPF, filiação, salário real) em seed, teste, print ou log.
 
+9. **Cantos concêntricos** (Rodrigo, 11/12/2026): elemento arredondado dentro de um canto arredondado usa
+   raio de dentro = raio de fora − espaço entre eles, nunca menos de 0 (`max(0px, calc(...))`). Só muda o raio,
+   nunca cor, tamanho ou espaço. Detalhe e exceções (círculos, pílulas, quadro que corta) no `DESIGN_SYSTEM.md`.
+
 ## 4. Definition of Done
 Caminho antigo removido · zero duplicidade · 320/390/1024 claro e escuro sem rolagem horizontal ·
 testes verdes · relatório honesto (skill `cicluz-entrega-honesta`).
