@@ -1227,7 +1227,7 @@ Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste e Demissã
    com gente na etapa.
 6. A **Pasta** do colaborador respeita o acesso a dado de saúde (exames viram "—" com o aviso, não "nenhum").
 7. Explicação de uso só no **"?"** (P-83): a ajuda das 6 telas foi atualizada com Resumo, barra, Mostrar e Pasta.
-- **Continua aberto (Marco/Rodrigo):** **prazo do contrato de experiência (45+45)** (feito depois: P-89) e **devolução de crachá/chave/EPI** fora do
+- **Continua aberto (Marco/Rodrigo):** **prazo do contrato de experiência (45+45)** (feito depois: P-89) e **devolução de crachá/chave/EPI** (feito depois: P-90) fora do
   Uniformes não têm dado na API; não foram feitos. O teste antigo `tests/desligamento-telas.mjs` já dá timeout na main no clique de
   "Desligar colaborador" da ficha (não é desta PR).
 
@@ -1300,3 +1300,23 @@ Ordem do Marco da noite: "aceite tudo que for recomendado". Item que ficou de fo
 6. **Quem grava:** quem edita colaboradores; vale para candidato e ativo; inativo não recebe contrato.
 - **Continua aberto (Rodrigo):** se o contrato de experiência passa a ser obrigatório na ativação (hoje não trava nada) e se a
   prorrogação precisa de assinatura registrada no sistema.
+
+## P-90 — Devolução de crachá, chave e EPI fora do Uniformes no desligamento (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Segundo item que ficou de fora da P-84 (PR #302). Decidido pela opção
+recomendada:
+1. **Lista de devolução por pessoa, no servidor:** migration aditiva `0075_dp_devolucoes`, com a tabela nova `colaborador_devolucoes`
+   (tipo: crachá, chave, EPI fora do Uniformes ou outro item da empresa; descrição; identificação; situação a devolver / devolvido
+   (com data) / não devolvido (com motivo); versão). Nada existente é alterado. Rollback em `servidor/db/rollback/`.
+2. **Só o que fica fora do DES - Uniformes:** uniforme e EPI entregues por lá continuam no item "Uniformes devolvidos" (não conta duas
+   vezes).
+3. **Checklist da demissão:** item novo **"Crachá, chave e EPI devolvidos"**, que sai da lista: pendente enquanto há item a devolver;
+   feito quando tudo está devolvido ou não devolvido com o motivo (o texto conta o que não voltou); sem nada lançado, o DP marca
+   "não aplicável". O item manual **"Patrimônio e crachá devolvidos" passa a "Patrimônio devolvido"** (mesmo id `patrimonio`: o que já
+   foi marcado continua valendo, sem UPDATE).
+4. **Onde:** em DES - Demissão / Desligamento, a seção "Crachá, chave e EPI" logo abaixo da situação, com "Lançar item a devolver",
+   o visto para registrar a devolução e a lixeira para **retirar** o item lançado por engano (só enquanto a devolver; fica na
+   auditoria como "desativou", nunca é apagado). O Resumo ganhou a linha "Crachá, chave e EPI a devolver".
+5. **Mesma regra do checklist da demissão:** quem edita colaboradores; só com desligamento em andamento ou concluído.
+6. **O sistema não decide desconto:** item não devolvido fica registrado para o DP analisar na rescisão.
+- **Continua aberto (Rodrigo):** registrar a entrega do crachá e da chave já na admissão (hoje a lista nasce no desligamento) e se
+  item não devolvido gera desconto (com o contador).
