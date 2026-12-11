@@ -37,6 +37,7 @@
 - **Dois modelos de data na folha:** tocar na grade (ícone do calendário com o "certo") ou arrastar a roleta (ícone da faixa com setinhas), no cabeçalho entre o nome e o check; o modelo em uso fica na cor do cabeçalho. A última escolha vale para as próximas datas que abrirem na folha. **Pendente com o Rodrigo:** onde guardar essa escolha (aparelho ou servidor); hoje vale só enquanto o sistema está aberto.
   - A roleta é a mesma peça da hora (`ui.js` › `roletaDeColunas`), usada pelo campo de hora e pelo aniversário.
 - **Busca presa:** na lista da folha, a busca fica sempre à vista logo abaixo do cabeçalho; só as opções rolam.
+- **Canto contínuo (padrão Apple, G2):** quadros, campos, botões retangulares, a folha, a busca, o quadro das opções e as células usam `corner-shape: var(--ui-canto)` (token em `ui-foundation.css`, hoje `squircle`). O que é redondo (bolinhas, chaves, ícones) continua círculo. Navegador sem suporte (Safari do iPad, por enquanto) mostra o arredondado comum: conferir no iPad antes de dar como pronto.
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
