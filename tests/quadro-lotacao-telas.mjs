@@ -93,7 +93,8 @@ try {
   await tela.getByRole('combobox', { name: 'Mostrar' }).selectOption({ index: 0 });
   await tela.getByRole('searchbox', { name: 'Buscar posto' }).fill('zzz');
   ok(await tela.getByText('Nenhum posto com estes filtros.').isVisible(), 'busca sem achado avisa');
-  await tela.getByRole('searchbox', { name: 'Buscar posto' }).fill('');
+  await tela.getByRole('button', { name: 'Limpar os filtros' }).click();
+  ok((await tela.getByRole('searchbox', { name: 'Buscar posto' }).inputValue()) === '' && (await tela.locator('.compras-lista[aria-label="Loja › Caixa"]').count()) === 1, 'Limpar os filtros volta a mostrar tudo');
 
   // Larguras e tema escuro: sem rolagem para o lado.
   for (const escuro of [false, true]) {

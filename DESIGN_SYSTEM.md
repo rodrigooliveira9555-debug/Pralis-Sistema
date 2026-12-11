@@ -240,21 +240,26 @@ endpoint novo, sem mudar regra nem fórmula de dinheiro. Mesmas peças do site; 
   (`.regra-numero`), o cargo, Salário hoje (selo âmbar fora da faixa), Faixa, Para chegar e **Quem está** (quantos e os nomes);
   seta entre os degraus, na vertical até 600 px. Resumo: carreiras, cargos fora de carreira, fora da faixa, quem pode subir.
 - **DES - Quadro de Lotação:** Resumo com postos, lugares e a % ocupada; a ocupação "x de y vagas" no cabeçalho de cada lugar;
-  **Buscar** e **Mostrar** (Todos · Só os que faltam · Só os acima · Só os completos) com "Mostrando N de M postos." (`role=status`).
-- **DES - Área / Setor:** entre a busca e a árvore, Resumo (áreas por nível, pessoas nas vagas, **setores sem cargo** em âmbar) e
+  **Buscar** e **Mostrar** (Todos · Só os que faltam · Só os acima · Só os completos) com "Mostrando N de M postos." (`role=status`)
+  e, sem resultado, **Limpar os filtros**. **Falta e sobra são contadas posto a posto** em todas as telas (gente a mais num posto
+  não cobre a falta de outro): "4 de 4 vagas · falta 2 · 2 acima", e a % do Resumo é (previstas − faltam) / previstas.
+- **DES - Área / Setor:** entre a busca e a árvore, Resumo (áreas, setores e subsetores — nomes de 30/11/2026 —, pessoas nas vagas,
+  **setores sem cargo** em âmbar) e
   **Vagas e pessoas por área**.
 - **DES - Ficha de Cargos:** **Índice da ficha** (um botão por seção, "✓ completo" ou "falta N", que rola e põe o foco na seção,
   sem animação com movimento reduzido) e **O que falta preencher**, seção por seção; na vaga, o índice é da ficha efetiva da vaga.
 - **DES - Atualização Salários Dissídio Coletivo:** Resumo (última e próxima atualização, cargos nunca atualizados, sem salário);
   **Aplicar um percentual a todos (%)** + **Preencher os campos** (regra já aprovada em 03/12/2026: o salário vigente na data de
-  início mais o percentual, arredondado em centavos, meio para cima); só preenche, quem grava é o **Salvar** de sempre;
-  **Prévia da atualização** (de → para, +R$ e %), com aviso âmbar das reduções que o Salvar recusa.
+  início mais o percentual, arredondado em centavos, meio para cima); preenche **só os campos vazios** (o que foi digitado à mão
+  fica, e a nota diz quantos), quem grava é o **Salvar** de sempre; **Prévia da atualização** (de → para, +R$ e %): "redução" é só
+  contra o salário vigente do histórico, a mesma conta do Salvar, que recusa; abaixo apenas do valor do cadastro (cargo sem
+  atualização) a prévia marca "(cadastro)" e avisa que o Salvar não bloqueia.
 - **DES - Parâmetros do DP:** Resumo (parâmetros, mudanças agendadas, pedem confirmação), em cada grupo a nota de onde o valor é
   usado, e o selo **A confirmar** no valor padrão que ainda espera o Rodrigo, o jurídico ou o contador.
 - **DES - Horário / Escala:** passo a passo e Resumo (ativos por escala, colaboradores vinculados, pedem revisão) e, em cada
   horário, **a semana** (Seg a Dom: a régua das 24 h com o trabalho, o intervalo como vão, o turno que passa da meia-noite em dois
-  trechos, a folga tracejada, o dia com horário próprio na borda da cor; o 12x36 é um plantão só). Mesma conta da barra do
-  organograma (`trabalhoNoDia`).
+  trechos, a folga tracejada, o dia com horário próprio na borda da cor; o 12x36 é um plantão só; no celular entrada e saída em duas
+  linhas). A régua é âmbar escuro `#b45309` no claro e `#fbbf24` no escuro. Mesma conta da barra do organograma (`trabalhoNoDia`).
 - Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral e no teclado (`tests/cargos-telas.mjs`,
   `plano-cargos-telas.mjs`, `quadro-lotacao-telas.mjs`, `area-setor-telas.mjs`, `fichas-cargos-telas.mjs`,
   `reajuste-salarios-telas.mjs`, `parametros-dp-telas.mjs`, `horario-escala-telas.mjs`).
