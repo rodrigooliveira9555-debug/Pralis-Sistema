@@ -219,6 +219,44 @@ Quadro de Lotação, com ícone de casinha (a loja). Mesma moldura e mesmas peç
   enviado). Reserva sem número mostra "Sem WhatsApp".
 - Conferido em 390/768/1024/1280/1440, claro e escuro, sem rolagem lateral, e a janela a 390 (`tests/mapa-loja-telas.mjs`).
 
+## Exames Ocupacionais e Uniformes mais ricos: resumo, filtros, linha do tempo e bonequinho em destaque (10/12/2026, pedido do Marco)
+Pedido do Marco: as telas do DP "muito simples e sem conteúdo" ficam "mais ricas, profissionais, com mais elementos e fáceis de usar",
+no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas peças (seção com contagem, linha de 52 px
+`componentes/LinhaLista.tsx`, número em âmbar quando pede atenção, botão **Ver** que leva à lista já filtrada, vazio centrado com
+**Limpar os filtros**, "Mostrando N de M" anunciado), sem visual novo. Sem "Como funciona" nestas telas: a explicação mora no botão
+"?" de ajuda (um caminho só). Nenhuma fórmula muda: o saldo é o do shared e o vencimento é o do servidor.
+- **DES - Exames Ocupacionais:** **Resumo** (Exames vencidos · A vencer em até N dias, N = aviso de exames de DES - Parâmetros do DP · Periódico
+  já lançado, só quando há · Em dia · Sem vencimento definido), da mesma conta dos alertas do ASO (`exames/vencimento.ts`: último exame
+  com vencimento de cada pessoa ativa ou em admissão; um periódico lançado depois resolve). O histórico ganhou **Buscar**, **Tipo** e
+  **Andamento**. Seção nova **Vencimento por colaborador** (logo depois do Resumo, antes do histórico; o **Ver** do Resumo foca o filtro Situação): uma linha por pessoa, do que pede ação ao que
+  está em dia, com o selo da situação e o botão **Linha do tempo** (`aria-expanded`), que abre embaixo os exames da pessoa do mais
+  antigo ao mais novo (fio vertical, o exame que vale com o ponto na cor da tela, cancelado riscado) e o atalho **Lançar exame
+  periódico** (ou admissional, para quem está em admissão sem exame). A nota do topo diz que exames e ASO gravam no servidor.
+- **Relatório DES - Exames Ocupacionais:** dois quadros novos antes dos de sempre, **Exames vencidos** e **A vencer em até N dias**
+  (só o de vencidos em vermelho; a vencer fica neutro, como o selo amarelo do lançamento), com a tabela Vence em · Colaborador · Cargo · Exame que vale · Situação, e o atalho **Abrir o lançamento de
+  exames**.
+- **Estoque › DES - Uniformes:** **Resumo** (Tipos de peça, com **Abrir tipos** · Peças em estoque · Valor em estoque a custo e a
+  venda = saldo positivo × custo/venda de cada peça, dizendo quantas ficam fora por falta do valor · Sem saldo · Sem custo unitário ·
+  Sem valor de venda (estes dois contam só a peça em uso, com estoque inicial ou saldo: o catálogo inteiro deixaria o alerta sempre aceso) · EPI com CA a conferir, só quando há). O controle de estoque ganhou **Grupo** e **Mostrar** (Todas · Só sem saldo
+  · Só sem custo · Só sem valor de venda · Só sem estoque inicial · Só EPI com CA a conferir) e as colunas **Custo unitário** e **Valor
+  em estoque (custo)**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre. **Estoque baixo** não existe: a peça
+  não tem estoque mínimo no servidor (pendência para o Marco).
+- **DES - Uniformes Entrega (-) Recebimento (+):** **Resumo** (Termos pendentes, com **Ver** que filtra o histórico · Uniforme
+  incompleto, colaboradores ativos com peça do cargo por entregar · Lançamentos do mês por tipo e peças entregues). Seção **Colaborador**:
+  escolhida a pessoa, o **bonequinho em destaque** (o mesmo do lançamento, só para ver: sem os botões de entregar) e o **histórico da
+  pessoa** (data, tipo, peças, selo do termo, cancelado riscado), com o atalho **Lançar para <nome>**, que abre o lançamento com ela
+  escolhida. O histórico de todos ganhou **Buscar** (pessoa, cargo ou peça), **Tipo**, **Situação** e **Termo**; colunas, selos e
+  ações iguais.
+- **DES - Tipos de Uniforme:** **Resumo** em cima da lista (Tipos ativos "x de y" · Cargos sem uniforme, em âmbar, com **Ver** · Peças
+  que nenhum cargo usa · Vínculos no quadro, só o número: o quadro abre pelo botão do cabeçalho, um botão por ato) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
+  as peças que usa, tamanhos juntos e somados como no bonequinho ("CAMISA (P, M) ×3 · BONÉ ×1"), a contagem à direita e **Editar**, que
+  abre o quadro já filtrado no cargo. No **quadro Tipo de Uniforme × Cargo**, a célula em foco ou sob o mouse realça a linha da peça e
+  a coluna do cargo (só fundo), e a última linha, presa embaixo, soma **Peças por cargo**.
+- **Código:** as partes novas são React em `servidor/telas-site/src/telas/uniformes/` dentro das telas de `dist/uniforms.js` e
+  `dist/uniform-types.js` (que publicam `CicluzUniformLancamento`, `CicluzUniformStore.configurarPeca` e `CicluzUniformTypes.abrirQuadro`
+  e chamam `CicluzUniformesTelas` para redesenhar); saíram `renderStock` e `renderHistory` antigos (um caminho só). CSS em
+  `dist/dp/dp.css` (`.exames-*`, `.uniformes-destaque*`, `.dp-filtros`) e no quadro (`.matriz-cruz`, `tfoot`) em `ui-foundation.css`.
+
 ## DES - PGR / Riscos: passo a passo, resumo e riscos agrupados (10/12/2026, pedido do Marco)
 Pedido do Marco ao ver a tela vazia: "achei essa tela mt simples, deixa ela mais profissional, fácil de usar, de entender, mostra
 como funciona tudo". Mesma moldura e mesmas peças do Quadro de Lotação e do Mapa da Loja (seção com contagem, linha de 52 px,

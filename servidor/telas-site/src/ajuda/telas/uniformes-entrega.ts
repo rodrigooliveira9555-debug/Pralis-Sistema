@@ -14,6 +14,8 @@ export const AJUDA: AjudaDaTela = {
     "Escolha o Tipo (ENTREGUE, VENDIDO, DEVOLVIDO ou DESCARTADO) e confira as peças, as quantidades e, na venda, o valor unitário.",
     "Na devolução, escolha a movimentação de origem e, para cada peça, o estado e o destino.",
     "Toque em “Salvar”. Na entrega, abra o comprovante, imprima o termo, colha a assinatura e toque em “Marcar termo assinado”.",
+    "Para ver uma pessoa, escolha o Colaborador em destaque: o bonequinho mostra o que ela já tem e o que falta, ao lado do histórico dela.",
+    "No Resumo, “Ver” dos Termos pendentes filtra o histórico pelas entregas sem o termo assinado; Buscar, Tipo, Situação e Termo filtram o histórico.",
   ],
   dicas: [
     "O sistema confere o saldo antes de gravar: ninguém tira mais peças do que há em estoque nem devolve mais do que retirou.",

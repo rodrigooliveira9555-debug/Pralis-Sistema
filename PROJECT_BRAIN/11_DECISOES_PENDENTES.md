@@ -1196,3 +1196,15 @@ repositório pralis-s2-novo). Aprovado pelo Marco ("Sim, os recomendados"):
    `wa.me` de sempre (um botão só por ato).
 - **Continua aberto (Rodrigo):** usar em produção, com qual número, e se o convite à reserva vale para intermitente e freelancer
   (dependem do contador). Foto do atestado pelo canal fica para depois.
+
+## P-83 — Telas de Exames e Uniformes mais ricas: decisões tomadas pela recomendação (10/12/2026, ordem do Marco da noite)
+Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela opção recomendada (PR das telas ricas de Exames e Uniformes):
+1. **Sem custo e Sem valor de venda** (Estoque › DES - Uniformes) contam só a peça **em uso** (com estoque inicial ou saldo). Contar
+   o catálogo inteiro deixava o alerta sempre aceso (55 de 56 peças sem custo).
+2. **Valor em estoque** só exibido: saldo positivo × custo (ou × valor de venda) de cada peça. Nenhuma fórmula de dinheiro ou de
+   desconto mudou; preço de venda não é inventado (peça sem valor fica fora da conta e aparece no resumo).
+3. O prazo de **A vencer** é o aviso de exames de **DES - Parâmetros do DP** (o mesmo dos alertas do ASO); sem permissão de dado de
+   saúde, o relatório não mostra vencidos nem a vencer.
+4. Explicação de uso só no **"?"** de cada tela (sem "Como funciona" na página), um caminho só.
+- **Continua aberto (Marco/Rodrigo):** **Estoque baixo** precisa de um **estoque mínimo por peça**, que o servidor não tem (seria
+  coluna nova em migration aditiva). Não foi feito. A tela de **compras de uniforme** (`showUniformPurchases`) não tem cartão no menu.
