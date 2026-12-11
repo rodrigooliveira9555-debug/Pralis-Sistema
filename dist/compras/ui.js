@@ -1323,6 +1323,7 @@
     const cabecalho = el('div', 'compras-hora-cabecalho'); cabecalho.append(...colunas.map((c) => el('span', 'compras-rotulo', c.titulo)));
     const faixa = el('div', 'compras-hora-faixa'); faixa.setAttribute('aria-hidden', 'true'); faixa.append(...colunas.map((c) => c.janela));
     const rodas = el('div', 'compras-hora-rodas'); rodas.append(...colunas.map((c) => c.lista), faixa);
+    [cabecalho, rodas].forEach((no) => no.style.setProperty('--colunas', String(colunas.length))); // 2 (hora, aniversário) ou 3 (dia, mês e ano)
     // Rolagem feita por nós (abrir, tocar, setas) não pode escolher de novo: ignora os eventos de rolagem por um instante.
     let ignoraAte = 0;
     const passo = (c) => (c.celulas[1].offsetTop - c.celulas[0].offsetTop) || 42;

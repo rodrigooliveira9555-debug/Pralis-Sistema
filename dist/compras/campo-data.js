@@ -57,7 +57,33 @@
     const pe = el('div', 'compras-data-pe'); pe.append(atalhoLimpar, atalhoHoje);
     titulo.onclick = () => { modoMesAno = !modoMesAno; anoBase = Number(mes.slice(0, 4)) - 5; pintar(); };
     painel.append(topo, grade, vistaMesAno, pe);
-    const abrir = U.flutuante(caixa, painel);
+    /* Segundo modelo (Rodrigo, 10/12/2026; só na folha do cadastro piloto): a roleta com TRÊS colunas, dia, mês e ano, que se arrastam (a mesma
+       peça da hora e do aniversário). O modelo segue a última escolha guardada no aparelho (U.modoData). A roleta abre na data do campo ou, vazio,
+       na de hoje; mexer em qualquer coluna já escreve a data inteira; tocar num ano escolhe e fecha. */
+    const anoHoje = Number(hojeIso().slice(0, 4));
+    const ANOS = Array.from({ length: anoHoje + 31 - 1920 }, (_, i) => String(1920 + i));
+    let rd = ''; let rm = ''; let ra = '';
+    const carregarRoleta = () => { const base = atual || hojeIso(); ra = base.slice(0, 4); rm = base.slice(5, 7); rd = base.slice(8, 10); };
+    const gravarRoleta = () => {
+      const ultimoDia = new Date(Date.UTC(Number(ra), Number(rm), 0)).getUTCDate(); if (Number(rd) > ultimoDia) rd = doisDigitos(ultimoDia);
+      const iso = ra + '-' + rm + '-' + rd; atual = iso; ultimo = iso; mes = iso.slice(0, 7);
+      input.value = F.display(iso); input.setCustomValidity(''); input.removeAttribute('aria-invalid');
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      roleta.marcar();
+    };
+    const roleta = U.roletaDeColunas([
+      { titulo: 'Dia', valores: Array.from({ length: 31 }, (_, i) => doisDigitos(i + 1)), nome: (v) => 'Dia ' + Number(v), pegar: () => rd, por: (v) => { rd = v; } },
+      { titulo: 'Mês', valores: MESES.map((_, i) => doisDigitos(i + 1)), textos: MESES.map((n) => n.slice(0, 3)), nome: (v) => MESES[Number(v) - 1], pegar: () => rm, por: (v) => { rm = v; } },
+      { titulo: 'Ano', valores: ANOS, nome: (v) => 'Ano ' + v, pegar: () => ra, por: (v) => { ra = v; }, aoTocar: () => { setTimeout(() => { abrir(false); input.focus(); }, 280); return true; } },
+    ], { aoMudar: gravarRoleta, aoEnter: () => { abrir(false); input.focus(); } });
+    const vistaRoleta = el('div', 'compras-aniv-roleta'); vistaRoleta.append(roleta.cabecalho, roleta.rodas); vistaRoleta.hidden = true;
+    painel.insertBefore(vistaRoleta, pe);
+    const aplicarModo = () => {
+      const naRoleta = painel.classList.contains('compras-folha') && U.modoData() === 'roleta';
+      topo.hidden = naRoleta; grade.hidden = naRoleta; vistaRoleta.hidden = !naRoleta;
+      if (naRoleta) { vistaMesAno.hidden = true; carregarRoleta(); roleta.marcar(); roleta.posicionar(); } else pintar();
+    };
+    const abrir = U.flutuante(caixa, painel, { cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: aplicarModo });
 
     function escolher(iso) {
       atual = iso; if (iso) ultimo = iso; mes = (iso || hojeIso()).slice(0, 7);

@@ -152,6 +152,7 @@
     sel.addEventListener('change', () => { if (sel.value !== atual) escolher(sel.value); });
     lapis.onclick = () => abrirPainelPers('personalizado');
     no.append(el('span', 'compras-rotulo', 'Tipo de recorrência'), sel, linhaPers, blocoFim);
+    U.iconarLinhas(no); // o ícone na frente do nome, como em toda linha (o nome e a informação ficam na mesma coluna das outras linhas)
     pintar();
     return { no, ler: () => ({ recorrencia: atual, recorrenciaPersonalizada: atual === 'personalizado' ? pers : (pers || null), ...(opcoes.some(([id]) => id === 'compra-mensal') ? { terminoMensal: atual === 'compra-mensal' ? lerFim() : null } : {}) }), atual: () => atual, dataTermino: dataFim,
       /** Escolhe uma recorrência da lista por código (usado quando um modelo de contrato preenche o campo vazio). */
