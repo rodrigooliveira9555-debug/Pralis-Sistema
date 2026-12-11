@@ -13,6 +13,7 @@ export const AJUDA: AjudaDaTela = {
     "Para mudar uma peça, toque na seta da linha e em “Editar”.",
     "Toque em “Vínculo Tipo de Uniforme / Cargo” para abrir o quadro com as peças nas linhas e os cargos nas colunas.",
     "Em cada célula, digite quantas peças daquele uniforme o cargo recebe, de 0 a 3, e toque em “Salvar”.",
+    "Em Uniforme por cargo, no fim da tela, confira o que cada cargo recebe; “Editar” abre o quadro já no cargo.",
   ],
   dicas: [
     "Tipo de uniforme não se apaga: “Desativar” tira a peça das escolhas novas, e o estoque e o histórico continuam como estão.",
@@ -21,6 +22,7 @@ export const AJUDA: AjudaDaTela = {
     "A quantidade do vínculo é o máximo do cargo na entrega: os tamanhos da mesma peça contam juntos, e passar disso só com a autorização de um administrador. Cargo sem vínculo não tem máximo.",
     "A peça da categoria EPI ganha o nº e a validade do CA no estoque e pode ser escolhida como EPI em DES - PGR / Riscos.",
     "Cada linha da lista mostra a categoria, o grupo e quantos cargos usam a peça.",
+    "O Resumo do alto conta os cargos sem uniforme (a entrega para eles não tem máximo) e as peças que nenhum cargo usa; o quadro mostra o total de peças de cada cargo na última linha.",
   ],
   ligadas: ["uniformes-entrega", "uniformes-estoque", "cargos", "pgr"],
 };

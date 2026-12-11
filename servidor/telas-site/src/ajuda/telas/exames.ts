@@ -13,6 +13,9 @@ export const AJUDA: AjudaDaTela = {
     "Informe o dia, a hora e o status do agendamento, confira a pré-visualização da guia e toque em “Salvar”, ou em “Enviar” para salvar e abrir o e-mail, o WhatsApp ou o SMS com a mensagem pronta.",
     "Depois do exame, toque em “Receber ASO” na linha do histórico para anexar o ASO e lançar a aptidão, e em “Conferir ASO” para concluir.",
     "Use “Registrar Resultado” para mudar o status do agendamento e o resultado do exame.",
+    "No Resumo do alto, veja quantos exames estão vencidos e quantos vencem no prazo do aviso; “Ver” mostra essas pessoas em Vencimento por colaborador.",
+    "Em Vencimento por colaborador, toque em “Linha do tempo” para ver todos os exames da pessoa e em “Lançar exame periódico” para abrir a guia já com ela.",
+    "No histórico, use Buscar, Tipo e Andamento para achar um exame; “Limpar os filtros” volta a lista inteira.",
     "Em Exames por cargo, toque no lápis do cargo para definir o periódico, de 1 a 60 meses, e os exames complementares sugeridos.",
   ],
   dicas: [
@@ -21,6 +24,7 @@ export const AJUDA: AjudaDaTela = {
     "O exame admissional é só para candidato com o Cadastro Simples OK, e cada pessoa tem um admissional APTO só.",
     "A aptidão só vale depois que o DP confere o ASO; sem a conferência, ele fica aguardando conferência. No recebimento físico, o médico e o CRM são obrigatórios.",
     "O APTO do admissional libera o Período de Teste ou o link do Cadastro Completo; depois disso esse exame não pode ser excluído nem ter o resultado trocado.",
+    "O vencimento é o próximo periódico do ASO ou, sem ele, a periodicidade do cargo; o prazo de “A vencer” é o aviso de exames de DES - Parâmetros do DP. Quem já tem o periódico lançado depois do exame que venceu aparece como Periódico já lançado.",
     "O resultado do demissional não conclui o desligamento: quem conclui é o DP, em DES - Demissão / Desligamento.",
     "Quem não tem a permissão “Dado de saúde” na conta não vê os exames; ela é ligada em Configurações › Usuários › Pessoas com Acesso.",
   ],

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ocupadasPorPosto } from "@cicluz/shared/dp/lotacao.ts";
 import { lerPessoasEVagas } from "../../api/vagas.ts";
-import { Atalho, ComoFunciona, LinhaInfo, Numero } from "../../componentes/PainelDaTela.tsx";
+import { Atalho, ComoFunciona } from "../../componentes/PainelDaTela.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import * as A from "../../site/atalhos.ts";
 import { useLoja } from "../../site/loja.ts";
@@ -94,7 +95,7 @@ export function Painel({
       />
       {arvore.length ? (
         <SecaoLista titulo="Resumo">
-          <LinhaInfo
+          <LinhaLista
             icone="setor"
             titulo="Áreas"
             texto={
@@ -104,7 +105,7 @@ export function Painel({
             }
             direita={<Numero valor={porNivel[0]!} />}
           />
-          <LinhaInfo
+          <LinhaLista
             icone="pessoas"
             titulo="Pessoas nas vagas"
             texto={
@@ -127,7 +128,7 @@ export function Painel({
             }
           />
           {vagas.tipo === "pronto" ? (
-            <LinhaInfo
+            <LinhaLista
               icone="alerta"
               titulo="Setores sem cargo"
               texto={
@@ -146,7 +147,7 @@ export function Painel({
           contagem={{ total: vagas.areas.length, um: "área", varios: "áreas" }}
         >
           {vagas.areas.map((a) => (
-            <LinhaInfo
+            <LinhaLista
               key={a.id}
               icone="setor"
               titulo={a.nome + (a.inativa ? " (inativa)" : "")}

@@ -15,6 +15,7 @@ import { montarPonto } from "./telas/ponto/index.tsx";
 import { montarAvaliacaoSetor } from "./telas/avaliacao-setor/index.tsx";
 import { montarPlanoCargos } from "./telas/plano-cargos/index.tsx";
 import { montarReajuste } from "./telas/reajuste/index.tsx";
+import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
@@ -48,5 +49,8 @@ montarAvaliacaoSetor();
 montarPlanoCargos();
 // DES - Atualização Salários Dissídio Coletivo (10/12/2026): a tela segue no dist/index.html; daqui, o resumo, o percentual e a prévia.
 montarReajuste();
+// Uniformes (10/12/2026, telas do DP mais ricas): o estoque, o histórico e o colaborador em destaque da entrega e o topo e o fim de
+// DES - Tipos de Uniforme, dentro das telas de dist/uniforms.js e dist/uniform-types.js (carregadas antes deste bundle).
+montarUniformes();
 // O "?" de ajuda no cabeçalho de toda tela com texto em src/ajuda/telas/ (React e as antigas em JavaScript): uma peça só.
 ligarAjudaDasTelas();

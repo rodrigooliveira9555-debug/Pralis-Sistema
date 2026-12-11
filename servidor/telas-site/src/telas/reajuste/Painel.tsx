@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { dataBr, lerPercentual, type AtualizacaoSalarial } from "@cicluz/shared/dp/reajuste.ts";
-import { Atalho, ComoFunciona, LinhaInfo, Numero } from "../../componentes/PainelDaTela.tsx";
+import { Atalho, ComoFunciona } from "../../componentes/PainelDaTela.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import * as A from "../../site/atalhos.ts";
 import { useLoja, type Loja } from "../../site/loja.ts";
@@ -106,7 +107,7 @@ export function Painel({
         ]}
       />
       <SecaoLista titulo="Resumo">
-        <LinhaInfo
+        <LinhaLista
           icone="calendario"
           titulo="Última atualização"
           texto={
@@ -120,7 +121,7 @@ export function Painel({
           direita={<Numero valor={r.ultima ? dataBr(r.ultima.start) : "—"} />}
         />
         {r.proxima ? (
-          <LinhaInfo
+          <LinhaLista
             icone="calendario"
             titulo="Próxima, já agendada"
             texto={
@@ -130,7 +131,7 @@ export function Painel({
             direita={<Numero valor={dataBr(r.proxima.start)} />}
           />
         ) : null}
-        <LinhaInfo
+        <LinhaLista
           icone="pessoa"
           titulo="Cargos ativos"
           texto={
@@ -140,7 +141,7 @@ export function Painel({
           }
           direita={<Numero valor={e.cargos.length} />}
         />
-        <LinhaInfo
+        <LinhaLista
           icone="alerta"
           titulo="Nunca atualizados aqui"
           texto={
@@ -150,7 +151,7 @@ export function Painel({
           }
           direita={<Numero valor={r.nuncaAtualizados.length} alerta={r.nuncaAtualizados.length > 0} />}
         />
-        <LinhaInfo
+        <LinhaLista
           icone="alerta"
           titulo="Sem salário"
           texto={r.semSalario.length ? R.algunsNomes(r.semSalario) : "Todos os cargos ativos têm salário."}
@@ -190,7 +191,7 @@ export function Painel({
               </p>
             ) : null}
             {linhas.map((l) => (
-              <LinhaInfo
+              <LinhaLista
                 key={l.chave}
                 icone="dinheiro"
                 titulo={l.nome}

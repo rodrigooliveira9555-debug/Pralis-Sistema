@@ -2,7 +2,8 @@ import { useState } from "react";
 import { montarQuadro, ocupadasPorPosto, type LinhaLotacao } from "@cicluz/shared/dp/lotacao.ts";
 import type { ColaboradorResumo } from "@cicluz/shared/dp/colaboradores.ts";
 import type { PostosDpResposta } from "@cicluz/shared/dp/postos.ts";
-import { Atalho, ComoFunciona, LinhaInfo, Numero } from "../../componentes/PainelDaTela.tsx";
+import { Atalho, ComoFunciona } from "../../componentes/PainelDaTela.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import * as A from "../../site/atalhos.ts";
 import * as R from "./regras.ts";
@@ -113,7 +114,7 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
         ]}
       />
       <SecaoLista titulo="Resumo">
-        <LinhaInfo
+        <LinhaLista
           icone="pessoas"
           titulo="Vagas previstas"
           texto={
@@ -124,13 +125,13 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
           }
           direita={<Numero valor={q.resumo.previstas} />}
         />
-        <LinhaInfo
+        <LinhaLista
           icone="pessoa"
           titulo="Pessoas"
           texto={pct === null ? "Nenhuma vaga prevista ainda." : pct + "% das vagas ocupadas"}
           direita={<Numero valor={q.resumo.ocupadas} />}
         />
-        <LinhaInfo
+        <LinhaLista
           icone="alerta"
           titulo="Faltam"
           texto={
@@ -140,7 +141,7 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
           }
           direita={<Numero valor={q.resumo.faltam} alerta={q.resumo.faltam > 0} />}
         />
-        <LinhaInfo
+        <LinhaLista
           icone="alerta"
           titulo="Acima do previsto"
           texto="Pessoas a mais do que as vagas do posto."

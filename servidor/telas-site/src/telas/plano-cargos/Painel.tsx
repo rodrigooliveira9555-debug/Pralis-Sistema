@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { PlanoResposta } from "@cicluz/shared/dp/plano-cargos-regras.ts";
-import { Atalho, ComoFunciona, LinhaInfo, Numero } from "../../componentes/PainelDaTela.tsx";
+import { Atalho, ComoFunciona } from "../../componentes/PainelDaTela.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import * as A from "../../site/atalhos.ts";
 import { resumoDoPlano } from "./regras.ts";
@@ -53,7 +54,7 @@ export function Resumo({ d }: { d: PlanoResposta }) {
   const r = resumoDoPlano(d);
   return (
     <SecaoLista titulo="Resumo">
-      <LinhaInfo
+      <LinhaLista
         icone="escada"
         titulo="Carreiras ativas"
         texto={
@@ -63,7 +64,7 @@ export function Resumo({ d }: { d: PlanoResposta }) {
         }
         direita={<Numero valor={r.ativas} />}
       />
-      <LinhaInfo
+      <LinhaLista
         icone="pessoa"
         titulo="Cargos numa carreira"
         texto={
@@ -73,13 +74,13 @@ export function Resumo({ d }: { d: PlanoResposta }) {
         }
         direita={<Numero valor={r.cargosEmCarreira + " de " + d.cargos.length} />}
       />
-      <LinhaInfo
+      <LinhaLista
         icone="alerta"
         titulo="Salário fora da faixa"
         texto={r.foraDaFaixa.length ? r.nomesForaDaFaixa : "Todo degrau com faixa tem o salário dentro dela."}
         direita={<Numero valor={r.foraDaFaixa.length} alerta={r.foraDaFaixa.length > 0} />}
       />
-      <LinhaInfo
+      <LinhaLista
         icone="pessoas"
         titulo="Pessoas nas carreiras"
         texto={

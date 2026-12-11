@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { VagasDoCargo } from "@cicluz/shared/dp/lotacao.ts";
-import { Atalho, ComoFunciona, LinhaInfo, Numero } from "../../componentes/PainelDaTela.tsx";
+import { Atalho, ComoFunciona } from "../../componentes/PainelDaTela.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import * as A from "../../site/atalhos.ts";
 import * as R from "./regras.ts";
@@ -74,7 +75,7 @@ export function Resumo({ ativos, inativos, vagas }: { ativos: CargoDaLista[]; in
   const { faltam, acima } = total;
   return (
     <SecaoLista titulo="Resumo">
-      <LinhaInfo
+      <LinhaLista
         icone="pessoa"
         titulo="Cargos ativos"
         texto={
@@ -84,13 +85,13 @@ export function Resumo({ ativos, inativos, vagas }: { ativos: CargoDaLista[]; in
         }
         direita={<Numero valor={r.ativos} />}
       />
-      <LinhaInfo
+      <LinhaLista
         icone="dinheiro"
         titulo="Faixa de salário"
         texto="Do menor ao maior salário de referência vigente. O valor muda na Atualização Salários."
         direita={<Numero valor={R.textoDaFaixa(r.faixa)} />}
       />
-      <LinhaInfo
+      <LinhaLista
         icone="pessoas"
         titulo="Pessoas nas vagas"
         texto={
@@ -110,13 +111,13 @@ export function Resumo({ ativos, inativos, vagas }: { ativos: CargoDaLista[]; in
           ) : null
         }
       />
-      <LinhaInfo
+      <LinhaLista
         icone="alerta"
         titulo="Sem CBO"
         texto={r.semCbo.length ? R.algunsNomes(r.semCbo) : "Todos os cargos ativos têm o código CBO."}
         direita={<Numero valor={r.semCbo.length} alerta={r.semCbo.length > 0} />}
       />
-      <LinhaInfo
+      <LinhaLista
         icone="alerta"
         titulo="Sem salário"
         texto={r.semSalario.length ? R.algunsNomes(r.semSalario) : "Todos os cargos ativos têm salário de referência."}
@@ -136,7 +137,7 @@ export function FaixasPorCategoria({ ativos }: { ativos: CargoDaLista[] }) {
       contagem={{ total: categorias.length, um: "categoria", varios: "categorias" }}
     >
       {categorias.map((c) => (
-        <LinhaInfo
+        <LinhaLista
           key={c.categoria}
           icone="dinheiro"
           titulo={c.categoria}
