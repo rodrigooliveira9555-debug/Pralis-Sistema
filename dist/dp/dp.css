@@ -101,7 +101,7 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
 :is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
 :is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
 :is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
-:is(#exams-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: 32px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
 :is(#exams-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
 /* O título da seção recebe o foco quando o resumo leva até ela ("Ver"): sem contorno, porque o foco não veio do teclado. */
 #exams-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }

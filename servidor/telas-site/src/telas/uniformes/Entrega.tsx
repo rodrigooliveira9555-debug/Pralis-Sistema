@@ -5,6 +5,7 @@ import { useLoja, type Loja } from "../../site/loja.ts";
 import { useNosDoSite } from "../../componentes/NoDoSite.ts";
 import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
+import { algunsNomes } from "../exames/vencimento.ts";
 import * as R from "./entrega-regras.ts";
 import { HistoricoEntrega } from "./HistoricoEntrega.tsx";
 
@@ -62,7 +63,7 @@ export function Entrega({ loja }: { loja: Loja<EstadoEntrega> }) {
             texto={
               r.termosPendentes.length
                 ? "Entregas sem o termo assinado (sem ele, nenhum desconto vale): " +
-                  [...new Set(r.termosPendentes.map((m) => m.collaboratorName))].slice(0, 3).join(", ") +
+                  algunsNomes([...new Set(r.termosPendentes.map((m) => m.collaboratorName))]) +
                   "."
                 : "Todas as entregas têm o termo assinado."
             }

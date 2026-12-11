@@ -37,13 +37,12 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
   const ver = (s: V.Situacao) => {
     mudarFiltro({ situacao: s, busca: "" });
     secao.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    secao.current?.focus({ preventScroll: true });
+    secao.current?.querySelector<HTMLSelectElement>("select[aria-label='Situação do vencimento']")?.focus({ preventScroll: true });
   };
   return (
     <>
       <div className="form-note">{NOTA}</div>
       {saude && vencimentos.length ? <ResumoExames lista={vencimentos} aviso={aviso} aoVer={ver} /> : null}
-      <Historico ctl={ctl} saude={saude} todos={todos} />
       {saude ? (
         <PorColaborador
           lista={vencimentos}
@@ -53,6 +52,7 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
           tituloRef={secao}
         />
       ) : null}
+      <Historico ctl={ctl} saude={saude} todos={todos} />
       <PorCargo ctl={cargo} />
       <JanelaDoExame ctl={ctl} />
     </>

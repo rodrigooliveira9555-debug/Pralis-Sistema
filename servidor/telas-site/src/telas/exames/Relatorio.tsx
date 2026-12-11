@@ -50,7 +50,7 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
           return (
             <button
               key={g.chave}
-              className={"exams-alert" + (n ? " is-attn" : "") + (ligado ? " is-open" : "")}
+              className={"exams-alert" + (n && g.chave === "venc" ? " is-attn" : "") + (ligado ? " is-open" : "")}
               type="button"
               aria-expanded={ligado}
               onClick={() => loja.mudar({ aberto: ligado ? null : g.chave })}
@@ -98,7 +98,7 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
                 </Tabela>
               </div>
             ) : (
-              <p className="profiles-note">Nenhum registro.</p>
+              <p className="profiles-note">{venc.chave === "venc" ? "Nenhum exame vencido." : "Ninguém a vencer neste prazo."}</p>
             )}
           </>
         ) : null}

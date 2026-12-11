@@ -64,7 +64,7 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
         <SecaoLista titulo="Resumo">
           <LinhaLista
             icone="camisa"
-            titulo="Peças de uniforme"
+            titulo="Tipos de peça"
             texto={r.configuradas + " com estoque inicial configurado · tipos em DES - Tipos de Uniforme"}
             direita={
               <>
@@ -209,7 +209,7 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
                   "Saldo atual",
                   "Custo unitário",
                   "Valor de venda",
-                  "Valor em estoque",
+                  "Valor em estoque (custo)",
                   "Ações",
                 ]}
               >

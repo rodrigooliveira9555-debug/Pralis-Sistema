@@ -73,14 +73,7 @@ export function ResumoDosTipos({ loja }: { loja: Loja<EstadoTipos> }) {
           icone="grade"
           titulo="Vínculos no quadro"
           texto="Peça × cargo com quantidade de 1 a 3."
-          direita={
-            <>
-              <Numero valor={r.vinculos} />
-              <button className="btn ghost" type="button" onClick={() => quadro()}>
-                Abrir o quadro
-              </button>
-            </>
-          }
+          direita={<Numero valor={r.vinculos} />}
         />
     </SecaoLista>
   );
