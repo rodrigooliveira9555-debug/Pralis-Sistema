@@ -157,7 +157,7 @@ try {
   ok(local.audio.loc1?.id === 'aud-1', 'o áudio continua ligado à ocorrência neste aparelho');
   ok(/transferidas ao servidor: 1\./.test(await tela.locator('[role=status]', { hasText: 'transferidas ao servidor' }).innerText()), 'o sucesso da transferência é um aviso de status');
   ok(/^1 ocorrência do navegador não entrou no servidor.*cópia de segurança/.test(await tela.locator('[role=alert]', { hasText: 'não entrou' }).innerText()), 'o que ficou de fora é avisado como alerta, com o que fazer');
-  const nomes = await tela.locator('select').first().evaluate((s) => [...s.options].map((o) => o.text));
+  const nomes = await tela.locator('form select').first().evaluate((s) => [...s.options].map((o) => o.text));
   ok(nomes.includes('Bia Período (em período de teste)') && !nomes.some((n) => n.startsWith('Caio')), 'candidato em período de teste aparece para receber ocorrência; sem período, não ' + JSON.stringify(nomes));
   // A falta que veio do aparelho (Não justificada); a falta com aviso do 09a, de hoje, fica acima dela na lista.
   const linhaLoc = tela.locator('tbody tr', { hasText: 'FALTA INJUSTIFICADA' }).filter({ hasText: 'Não justificada' }).first();
