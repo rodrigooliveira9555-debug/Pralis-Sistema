@@ -196,7 +196,11 @@
     function pintar(escreve = true) {
       if (escreve) input.value = escrito();
       const v = valor();
-      resumo.textContent = D.aniversarioRuim(v) || (dia && mes ? Number(dia) + ' de ' + MESES_LONGOS[Number(mes) - 1].toLowerCase() : '');
+      // Só o dia ou só o mês não vale (Rodrigo, 11/12/2026): o campo fica inválido na hora e o aviso aparece embaixo da linha.
+      const erro = D.aniversarioRuim(v);
+      resumo.textContent = erro ? '' : dia && mes ? Number(dia) + ' de ' + MESES_LONGOS[Number(mes) - 1].toLowerCase() : '';
+      U.avisoNoCampo(no, erro); input.setCustomValidity(erro);
+      if (erro) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
       gradeMes.replaceChildren(...MESES_CURTOS.map((m, i) => { const n = String(i + 1).padStart(2, '0'); return celula(m, n === mes, MESES_LONGOS[i], () => { mes = n; mexeu = true; pelaMetade = false; pintar(); if (dia && !D.aniversarioRuim(valor())) fechar(); }); }));
       const total = mes ? DIAS_DO_MES[Number(mes) - 1] || 31 : 31;
       gradeDia.replaceChildren(...Array.from({ length: total }, (_, i) => { const n = String(i + 1).padStart(2, '0'); return celula(String(i + 1), n === dia, 'Dia ' + (i + 1), () => { dia = n; mexeu = true; pelaMetade = false; pintar(); if (mes) fechar(); }); }));

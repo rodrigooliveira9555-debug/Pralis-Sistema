@@ -563,7 +563,8 @@
     const semEmpresaNota = el('p', 'profiles-note compras-largo', 'Nenhuma empresa cadastrada. Cadastre em Configurações → Empresa → Dados da Empresa para ela aparecer aqui.');
     const pintarPartes = () => {
       const p = partesDoContrato(lerRegistro(), papel);
-      const linhas = (dl, x, pares) => dl.replaceChildren(...pares.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', null, k), el('dd', null, v)]), ...(pares.some(([, v]) => v) ? [] : [el('dt', null, 'Sem dados'), el('dd', null, '—')]));
+      // Dados das partes: as linhas da Revisão (U.listaDaRevisao: ícone, nome pequeno em cima, informação embaixo), a mesma peça (Rodrigo, 11/12/2026).
+      const linhas = (dl, x, pares) => { const n = U.listaDaRevisao(pares.filter(([, v]) => v), 'Sem dados'); dl.className = n.className + ' compras-largo'; dl.replaceChildren(...n.children); };
       const quem = (x) => [x.representante, x.cargo].filter(Boolean).join(' — ');
       linhas(resumoContratante, p.contratante, [[p.contratante.pf ? 'Nome completo' : 'Razão social', p.contratante.nome], ['Nome fantasia', p.contratante.fantasia], [p.contratante.pf ? 'CPF' : 'CNPJ', p.contratante.documento], ['Endereço', p.contratante.endereco], ['Representante legal', quem(p.contratante)], ['Qualificação do representante', p.contratante.qualificacao]]);
       linhas(resumoContratado, p.contratado, [[p.contratado.pf ? 'Nome completo' : 'Razão social', p.contratado.nome], ['Nome fantasia', p.contratado.fantasia], [p.contratado.pf ? 'CPF' : 'CNPJ', p.contratado.documento], ['Endereço', p.contratado.endereco], ['Representante legal', quem(p.contratado)], ['Qualificação do representante', p.contratado.qualificacao]]);

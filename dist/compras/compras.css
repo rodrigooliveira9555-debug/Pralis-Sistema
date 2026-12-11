@@ -501,7 +501,7 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 /* Incluso / não incluso (Rodrigo, 29/11/2026): a faixa da esquerda é contínua (regra de toda faixa), azul no que está incluso e vermelha no que
    não está; faz a curva do canto como as outras. O aviso de erro vazio não ocupa lugar: o quadro termina a 12 px do último botão. */
 .compras-atividades.incluidas,.compras-atividades.excluidas{position:relative;padding-left:20px}
-.compras-atividades.incluidas::after,.compras-atividades.excluidas::after{content:"";position:absolute;inset:-1px;border-radius:inherit;corner-shape:inherit;background:linear-gradient(to right,var(--faixa-cor) 5px,transparent 5px) no-repeat;pointer-events:none} /* faixa reta cortada pela curva (11/12/2026), por cima da borda */
+.compras-atividades.incluidas::after,.compras-atividades.excluidas::after{content:"";position:absolute;inset:-1px;border-radius:inherit;corner-shape:inherit;box-shadow:inset 5px 0 0 var(--faixa-cor);pointer-events:none} /* por cima da borda: contorna o canto e afina, como a faixa do quadro (11/12/2026) */
 .compras-atividades.incluidas{--faixa-cor:#2563eb}
 .compras-atividades.excluidas{--faixa-cor:var(--cicluz-danger,#e34343)}
 .compras-atividades > .profiles-error:empty{display:none}
@@ -1429,9 +1429,9 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 .transferencia-tela .transferencia-secao-titulo.compras-associacoes-titulo { margin: 12px 0 6px; } /* 12 px do quadro de cima, 6 px do próprio quadro (medidas de grupo) */
 /* As mesmas linhas dentro de um quadro dos cadastros (.compras-fieldset), como os vínculos do Objeto do contrato (Rodrigo, 29/11/2026). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao { position: relative; z-index: 1; background: transparent; cursor: pointer; }
-/* Linhas com cor própria dentro do quadro (associação MER/DES/RET, 29/11/2026; atividades inclusas/não inclusas): a faixa da cor delas, reta,
+/* Linhas com cor própria dentro do quadro (associação MER/DES/RET, 29/11/2026; atividades inclusas/não inclusas): a faixa da cor delas,
    por cima da faixa do quadro, cobrindo a borda da esquerda e cortada pela mesma curva do canto (11/12/2026). */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao::after { content: ''; position: absolute; inset: -1px 0 -1px -1px; border-radius: inherit; corner-shape: inherit; background: linear-gradient(to right, var(--assoc-cor) 5px, transparent 5px) no-repeat; pointer-events: none; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao::after { content: ''; position: absolute; inset: -1px 0 -1px -1px; border-radius: inherit; corner-shape: inherit; box-shadow: inset 5px 0 0 var(--assoc-cor); pointer-events: none; }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-atividades:is(.incluidas, .excluidas) { z-index: 1; border: 0; } /* dentro do quadro é uma linha: sem borda própria */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao:is(:hover, :focus-within) { background: color-mix(in srgb, var(--assoc-cor) 12%, transparent); }
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-associacao > .compras-campo-icone { width: 30px; height: 30px; margin: 0 -9px 0 9px; border-radius: 26%; background: var(--assoc-cor); color: #fff; }
@@ -1459,7 +1459,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* FAIXA COLORIDA À ESQUERDA, DEFINITIVA (Rodrigo, 11/12/2026): quem desenha é o PRÓPRIO QUADRO, numa camada por cima da borda com o mesmo canto
    (border-radius e corner-shape herdados). Antes cada linha desenhava o seu pedaço com um canto 1 px menor e as curvas não coincidiam no canto.
    Uma faixa só por quadro: começa e termina exatamente na curva da borda, em qualquer quadro, tamanho de canto ou tema. */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset:not(.compras-sem-faixa)::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; corner-shape: inherit; background: linear-gradient(to right, var(--menu-accent, #eab308) 5px, transparent 5px) no-repeat; pointer-events: none; } /* preenchimento reto cortado pela curva do quadro: lado de dentro reto, sem meia-lua no canto */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset:not(.compras-sem-faixa)::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; corner-shape: inherit; box-shadow: inset 5px 0 0 var(--menu-accent, #eab308); pointer-events: none; } /* contorna o canto e vai afinando ao longo da curva, como na lista (Rodrigo, 11/12/2026) */
 /* A faixa acompanha o canto arredondado do quadro (Rodrigo, 29/11/2026): a primeira linha arredonda em cima e a ÚLTIMA VISÍVEL embaixo
    (quadro fechado, com uma linha só, arredonda nos dois; ao expandir, o arredondado de baixo passa para o último campo). */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > legend + :not(legend) { --linha-raio: var(--linha-canto, 13px) var(--linha-canto, 13px) 0 0; border-radius: var(--linha-raio); }
@@ -1551,7 +1551,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
    toda e, embaixo, o bloco na largura inteira, só com a altura que precisa (o que passar rola por dentro). */
 .compras-folha, .compras-escolha-painel.compras-folha { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; justify-content: flex-end; width: auto; min-width: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgb(0 0 0 / .38); box-shadow: none; overflow: hidden; }
 .compras-folha[hidden] { display: none; }
-.compras-folha > .compras-folha-caixa { display: grid; align-content: start; gap: 6px; width: 100%; max-height: calc(100dvh - 48px); box-sizing: border-box; margin: 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; background: var(--layout-gap, #f5f5f7); box-shadow: 0 -8px 24px rgb(0 0 0 / .16); overflow-y: auto; overscroll-behavior: contain; animation: compras-folha-sobe .22s ease-out; }
+.compras-folha > .compras-folha-caixa { display: grid; align-content: start; gap: 6px; width: 100%; max-height: calc(100dvh - 48px); box-sizing: border-box; margin: 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; background: var(--layout-gap, #f5f5f7); box-shadow: 0 -8px 24px rgb(0 0 0 / .16); overflow-y: auto; overscroll-behavior: contain; animation: compras-folha-sobe .2s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
 .compras-folha > .compras-folha-caixa > .compras-escolha-lista { margin: 0; border: 0; border-radius: 0; max-height: none; overflow: visible; }
 .compras-folha-cab { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 12px; min-height: var(--linha-altura, 52px); margin: 0; padding: 8px 14px; box-sizing: border-box; border-bottom: 1px solid var(--layout-line, #dedee3); background: inherit; }
 .compras-folha-caixa > .compras-folha-cab { margin: 0 -12px 6px; padding-left: 12px; padding-right: 12px; }
@@ -1561,7 +1561,10 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha-botao:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
 @media (hover: hover) { .compras-folha-botao:hover { background: var(--menu-accent, #eab308); color: #fff; } }
 @keyframes compras-folha-sobe { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .compras-folha > .compras-folha-caixa { animation: none; } .compras-folha-botao { transition: none; } }
+/* Entrada suave e sem piscar (Rodrigo, 11/12/2026): o fundo escurece junto com a subida, em vez de aparecer escuro de uma vez. Vale para toda folha. */
+.compras-folha:not([hidden]) { animation: compras-folha-fundo .2s ease-out; }
+@keyframes compras-folha-fundo { from { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .compras-folha > .compras-folha-caixa, .compras-folha:not([hidden]) { animation: none; } .compras-folha-botao { transition: none; } }
 @media (min-width: 1024px) { .compras-folha > .compras-folha-caixa { max-height: min(80dvh, 720px); } }
 /* Com a folha aberta, o conteúdo do diálogo deixa de ser uma camada própria (z-index 1 do people-header-pilot), para a folha passar por cima da barra de baixo. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).app-screen-shell > .panel > .content:has(.compras-folha:not([hidden])) { z-index: auto; isolation: auto; }
@@ -1641,14 +1644,9 @@ dialog:has(.cliente-rotulo-no-campo) :is(.content, .transferencia-valor-cab, .co
 }
 /* Linhas do cadastro de cliente em todas as etapas no padrão da primeira tela (Rodrigo, 10/12/2026; PILOTO):
    - a nota embaixo da linha começa onde começa o nome (--divisao-inicio), em 10 px, vazia ou preenchida;
-   - a lista de dados (Contratante, Contratado, quem assina) vira linha de 52 px: o nome na coluna dos nomes e o dado na coluna das informações. */
+   - a lista de dados (Contratante, Contratado, quem assina) usa as linhas da Revisão (U.listaDaRevisao), sem regra própria (11/12/2026). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo > small.profiles-note { box-sizing: border-box; margin: 0; padding: 0 14px 8px var(--divisao-inicio, 56px); font: 500 10px/14px var(--ui-font); text-align: left; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > small.profiles-note { grid-column: 1 / -1; padding-top: 2px; }
-body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo.compras-form .compras-fieldset > dl.profiles-info.compras-largo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0; box-sizing: border-box; margin: 0; padding: 0; }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > dl.profiles-info > dt { flex: 0 0 calc(38% - 14px); max-width: calc(38% - 14px); box-sizing: border-box; margin: 0 0 0 var(--divisao-inicio, 56px); padding: 16px 0; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > dl.profiles-info > dd { flex: 1 1 calc(62% - 57px); min-width: 0; box-sizing: border-box; margin: 0 14px 0 0; padding: 16px 0 16px 12px; font: 400 var(--ui-input-size, 14px)/20px var(--ui-font); color: var(--ui-input-color, #27272a); overflow-wrap: anywhere; }
-/* Cada par (nome e dado) é uma linha, com a divisória das outras linhas entre eles (começa onde começa o nome); o dado de várias linhas fica alinhado em cima, com o nome. */
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > dl.profiles-info > :is(dt, dd) ~ :is(dt, dd):not(dt:first-of-type + dd) { border-top: 1px solid var(--layout-line, #dedee3); }
 /* Janela (U.dialogo) aberta do cadastro piloto vira a folha: o formulário dela ocupa a caixa, com o cabeçalho da folha em cima; os botões
    Cancelar/Salvar ficam fora da vista (o X e o check do cabeçalho fazem o mesmo). */
 .compras-dialogo-folha > .compras-folha-caixa > form { display: grid; gap: 12px; margin: 0; padding: 0 0 8px; }
@@ -1694,3 +1692,4 @@ body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#secto
 body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset > dl.profiles-info.compras-revisao-lista > .compras-revisao-item > dd { grid-column: 2; grid-row: 2; flex: none; max-width: none; margin: 0; padding: 0; font: 400 var(--ui-input-size, 14px)/20px var(--ui-font); color: var(--ui-input-color, var(--layout-ink, #27272a)); overflow-wrap: anywhere; white-space: pre-line; }
 /* Título dos quadros da Revisão dos dados: o mesmo dos blocos do formulário piloto (15 px, 500), em todos os cadastros (Rodrigo, 11/12/2026). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset.compras-revisao > legend { font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
+

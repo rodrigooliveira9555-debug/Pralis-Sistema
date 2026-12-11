@@ -1097,6 +1097,14 @@
     campo.classList.remove('campo-pendente');
     campo.querySelectorAll(':scope > .campo-aviso').forEach((a) => a.remove());
   }
+  /** Aviso de um campo (peça única: o mesmo do "Preencha este campo."): texto vazio tira o aviso. Ex.: aniversário só com o dia. */
+  function avisoNoCampo(campo, texto) {
+    limparSinal(campo);
+    if (!texto) return null;
+    const aviso = el('small', 'campo-aviso'); aviso.setAttribute('role', 'alert'); aviso.innerHTML = ICONE_AVISO; aviso.append(el('span', null, texto));
+    campo.classList.add('campo-pendente'); campo.append(aviso);
+    return aviso;
+  }
   function sinalizarObrigatorios(raiz) {
     if (!raiz) return 0;
     raiz.querySelectorAll('.campo-pendente').forEach(limparSinal);
@@ -1107,12 +1115,7 @@
       const entradas = [...campo.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea')];
       if (!entradas.length || entradas.some((i) => String(i.value || '').trim())) return;
       const alvo = entradas.find((i) => i.offsetParent !== null) || entradas[0];
-      const aviso = el('small', 'campo-aviso');
-      aviso.setAttribute('role', 'alert');
-      aviso.innerHTML = ICONE_AVISO;
-      aviso.append(el('span', null, alvo.tagName === 'SELECT' ? 'Selecione uma opção.' : 'Preencha este campo.'));
-      campo.classList.add('campo-pendente');
-      campo.append(aviso);
+      avisoNoCampo(campo, alvo.tagName === 'SELECT' ? 'Selecione uma opção.' : 'Preencha este campo.');
       const aoMexer = () => { if (entradas.some((i) => String(i.value || '').trim())) { limparSinal(campo); entradas.forEach((i) => { i.removeEventListener('input', aoMexer); i.removeEventListener('change', aoMexer); }); } };
       entradas.forEach((i) => { i.addEventListener('input', aoMexer); i.addEventListener('change', aoMexer); });
       pendentes.push(alvo);
@@ -1188,9 +1191,9 @@
    * Lista de dados da Revisão (peça única, Rodrigo 11/12/2026): cada dado é uma linha no padrão do campo preenchido do formulário: o ícone do
    * campo, o nome pequeno em cima e a informação embaixo, com a divisória das outras linhas. linhas: [[nome, valor], ...]. Devolve o <dl>.
    */
-  function listaDaRevisao(linhas) {
+  function listaDaRevisao(linhas, vazio = 'Sem dados preenchidos nesta etapa') {
     const dl = el('dl', 'profiles-info compras-revisao-lista');
-    const itens = linhas.length ? linhas : [['Sem dados preenchidos nesta etapa', '—']];
+    const itens = linhas.length ? linhas : [[vazio, '—']];
     itens.forEach(([r, v]) => { const item = el('div', 'compras-revisao-item'); item.append(novoIconeDoCampo(r), el('dt', null, r), el('dd', null, v == null || v === '' ? '—' : String(v))); dl.append(item); });
     return dl;
   }
@@ -2111,6 +2114,7 @@
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
   }
   window.CicluzComprasUI = {
+    avisoNoCampo,
     listaDaRevisao,
     rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
