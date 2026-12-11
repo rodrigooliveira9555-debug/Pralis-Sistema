@@ -317,6 +317,10 @@ tudo é contado do que as telas já leem (etapas de `dist/people.js`, checklist,
   situação; tocar no bloco rola até a seção da ficha e põe o foco no título dela (sem animação com `prefers-reduced-motion`).
 - **Filtro sem resultado:** "Ninguém com este filtro." / "Nenhum período com este filtro." com **Mostrar todos**. O "Mostrar" só aparece
   com duas pessoas ou mais.
+- **Revisão de design (P-84):** um número por linha (o mesmo do título); nada de contagem repetida entre o Resumo e a frase ou a
+  contagem da lista; o Resumo geral da Admissão e da Demissão some com a pessoa escolhida; a frase da barra só fala do que pede ação;
+  "Abrir" só com gente na etapa. Na Pasta (grade), a faixa colorida é uma só, na lateral do quadro, não uma por linha.
+- **Ajuda:** o uso novo (Resumo, barra, Mostrar, Pasta) está no "?" de cada tela (`src/ajuda/telas/`), sem "Como funciona" na página.
 - **Não feito (sem dado no sistema):** prazo do contrato de experiência (45 + 45 dias) — o Período de Teste diz que não gera contrato de
   experiência, então a Admissão mostra o prazo do período de teste; devolução de crachá, chave ou EPI fora do Uniformes.
 - Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, e o teclado na pasta (`tests/dp-pessoas-rico-telas.mjs`).
