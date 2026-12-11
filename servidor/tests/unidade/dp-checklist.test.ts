@@ -36,7 +36,7 @@ describe("checklist de admissão: regras puras", () => {
     expect(erroDoItem(itemDefinido("demissao", "uniforme")!, "entregue")).toMatch(/vem da própria tela/);
     expect(erroDoItem(itemDefinido("demissao", "exame")!, "entregue")).toMatch(/vem da própria tela/);
     expect(erroDoItem(itemDefinido("demissao", "conclusao")!, "nao_aplicavel")).toMatch(/vem da própria tela/);
-    // Crachá, chave e EPI (0075, P-90): vem da lista de devolução; o DP só marca não aplicável.
+    // Crachá, chave e EPI (0076, P-91): vem da lista de devolução; o DP só marca não aplicável.
     expect(erroDoItem(itemDefinido("demissao", "devolucao")!, "nao_aplicavel")).toBeNull();
     expect(erroDoItem(itemDefinido("demissao", "devolucao")!, "entregue")).toMatch(/vem da própria tela/);
   });

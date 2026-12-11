@@ -29,7 +29,7 @@ export type ConfigChecklist = {
   rotuloProgresso: string;
 };
 
-/** O que o servidor manda além dos itens manuais: na demissão, os itens fora do Uniformes a devolver (0075, P-90). */
+/** O que o servidor manda além dos itens manuais: na demissão, os itens fora do Uniformes a devolver (0076, P-91). */
 export type Extra = { devolucoes: ItemDevolucao[] };
 
 /** O que a tela entrega às partes de fora da tabela (o topo do Desligamento e as janelas dele). */

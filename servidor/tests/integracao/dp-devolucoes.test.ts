@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type * as Conexao from "../../api/src/banco/conexao.ts";
 import { comSessao, criarApp, criarConta, entrar } from "./ajuda.ts";
 
-// Devolução no desligamento (0075, P-90): crachá, chave e EPI fora do Uniformes. Lançar só com desligamento iniciado; registrar a
+// Devolução no desligamento (0076, P-91): crachá, chave e EPI fora do Uniformes. Lançar só com desligamento iniciado; registrar a
 // devolução com a versão; o banco recusa devolvido sem data e não devolvido sem motivo; retirar só o que está a devolver (fica na
 // auditoria e some da lista); permissão e empresa. Dados fictícios.
 process.env["DADOS_PESSOAIS_CHAVE"] = randomBytes(32).toString("base64");

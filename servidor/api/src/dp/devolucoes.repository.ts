@@ -3,7 +3,7 @@ import type { Devolucoes as D } from "@cicluz/shared";
 import { colaboradorDevolucoes } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
-// Devolução no desligamento (0075, P-90): crachá, chave e EPI fora do Uniformes. Sempre filtrado pela empresa de quem pergunta; o
+// Devolução no desligamento (0076, P-91): crachá, chave e EPI fora do Uniformes. Sempre filtrado pela empresa de quem pergunta; o
 // retirado (removido_em) não volta nas leituras.
 export type LinhaDevolucao = typeof colaboradorDevolucoes.$inferSelect;
 const t = colaboradorDevolucoes;

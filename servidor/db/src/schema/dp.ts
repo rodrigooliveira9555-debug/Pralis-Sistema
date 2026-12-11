@@ -409,7 +409,7 @@ export const colaboradorChecklist = pgTable(
   ]
 );
 
-// Devolução no desligamento (0075, 11/12/2026, P-90): crachá, chave e EPI que ficam fora do DES - Uniformes (o uniforme e o EPI entregues
+// Devolução no desligamento (0076, 11/12/2026, P-91): crachá, chave e EPI que ficam fora do DES - Uniformes (o uniforme e o EPI entregues
 // por lá já entram em "Uniformes devolvidos"). O DP lista o que a pessoa tem a devolver e registra a devolução; o item "Crachá, chave
 // e EPI devolvidos" do checklist da demissão sai daqui. Item lançado por engano é retirado (removido_em), nunca apagado.
 export const colaboradorDevolucoes = pgTable(

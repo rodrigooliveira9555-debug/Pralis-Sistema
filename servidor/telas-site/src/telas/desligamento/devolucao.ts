@@ -6,7 +6,7 @@ import {
 } from "@cicluz/shared/dp/devolucoes-regras.ts";
 import type { EnvioDevolucao } from "../../api/dp.ts";
 
-// Lista de devolução do desligamento (0075, P-90): crachá, chave e EPI fora do Uniformes. O que a janela manda ao servidor, com as
+// Lista de devolução do desligamento (0076, P-91): crachá, chave e EPI fora do Uniformes. O que a janela manda ao servidor, com as
 // mesmas mensagens da API, e a cor de cada situação. Sem React (devolucao.test.ts).
 
 export const PILL_SITUACAO: Record<SituacaoDevolucao, string> = {

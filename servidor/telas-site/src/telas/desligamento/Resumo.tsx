@@ -7,7 +7,7 @@ import * as R from "../pessoas/regras.ts";
 import { atual, exameDo } from "./regras.ts";
 
 // Resumo em números do DES - Demissão / Desligamento (10/12/2026, pedido do Marco): quantos estão em andamento, o exame demissional
-// que falta, quem ainda tem uniforme, crachá, chave ou EPI a devolver (0075, P-90) e os concluídos com o checklist aberto. Só lê (pessoas, exames e uniformes do site).
+// que falta, quem ainda tem uniforme, crachá, chave ou EPI a devolver (0076, P-91) e os concluídos com o checklist aberto. Só lê (pessoas, exames e uniformes do site).
 
 /** Peças de uniforme com a pessoa, por nome (catálogo e saldo do site). Sem a tela de uniformes, nenhuma. */
 export function pecasDaPessoa(pessoaId: string) {

@@ -599,7 +599,7 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
 - **API** (só quem edita pessoas): `POST /api/dp/colaboradores/:id/desligamento`, `.../desligamento/concluir` {versao, dataDesligamento,
   observacoes, ciente}, `.../desligamento/cancelar` {versao}; devolvem a lista. `ColaboradorResumo.admissao.desligamento` = o último.
 - **Itens da demissão** (`Checklist.ITENS.demissao`, mesma tabela da 0038): Exame Demissional (de Exames), Uniformes devolvidos (peças ainda
-  com a pessoa, `CicluzUniformStore.pecasComColaborador`; ou não aplicável), Crachá, chave e EPI devolvidos (da lista de devolução, 0075),
+  com a pessoa, `CicluzUniformStore.pecasComColaborador`; ou não aplicável), Crachá, chave e EPI devolvidos (da lista de devolução, 0076),
   Patrimônio devolvido (até 11/12/2026 "Patrimônio e crachá devolvidos"), Lançamentos conferidos, Dados da
   rescisão ao contador (os três manuais: feito com data ou não aplicável) e Desligamento concluído (do servidor). Checklist da demissão só
   depois de iniciar (`CHECKLIST_PESSOA_TRAVADA`).
@@ -609,7 +609,7 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   Desligamento" da linha do exame em `exams.js` (`window.CicluzDismissal`).
 - **Limites honestos:** desligamento em andamento que só existia no aparelho **não foi migrado** (Marco aceitou: recomeçar no cartão); as
   linhas manuais do checklist da demissão são por pessoa, não por desligamento — cancelar e reiniciar reaproveita o que foi marcado.
-- **Devolução de crachá, chave e EPI (0075, 11/12/2026, P-90):** tabela `colaborador_devolucoes` (tipo cracha|chave|epi|outro, descrição,
+- **Devolução de crachá, chave e EPI (0076, 11/12/2026, P-91):** tabela `colaborador_devolucoes` (tipo cracha|chave|epi|outro, descrição,
   identificação, situação pendente|devolvido (com `devolvido_em`)|nao_devolvido (com observação), retirada lógica `removido_em/por`, versão).
   API (quem edita pessoas, só com desligamento): `POST /api/dp/colaboradores/:id/devolucoes`, `PUT .../devolucoes/:item`,
   `POST .../devolucoes/:item/retirar` (só pendente: `DEVOLUCAO_REGISTRADA`); devolvem o checklist da demissão, que traz `devolucoes`.

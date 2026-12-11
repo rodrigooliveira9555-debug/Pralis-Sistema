@@ -59,7 +59,7 @@ export async function registrarRotasDpAdmissao(app: FastifyInstance) {
   app.get("/api/dp/checklist", async (request) =>
     ok(await checklist.listar(perfilDaRequisicao(request), (request.query as { processo?: string }).processo))
   );
-  // Devolução no desligamento (0075, P-90): crachá, chave e EPI fora do Uniformes, em DES - Demissão / Desligamento.
+  // Devolução no desligamento (0076, P-91): crachá, chave e EPI fora do Uniformes, em DES - Demissão / Desligamento.
   const paramsItem = z.object({ id: z.string().trim().min(1).max(120), item: z.string().trim().min(1).max(60) });
   app.post("/api/dp/colaboradores/:id/devolucoes", async (request) =>
     ok(await devolucao.lancar(perfilDaRequisicao(request), params.parse(request.params).id, request.body))

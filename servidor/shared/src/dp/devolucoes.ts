@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SITUACOES_DEVOLUCAO, TIPOS_DEVOLUCAO } from "./devolucoes-regras.ts";
 
-// Devolução no desligamento (0075, P-90): contrato da API. POST /api/dp/colaboradores/:id/devolucoes lança um item, PUT .../:item
+// Devolução no desligamento (0076, P-91): contrato da API. POST /api/dp/colaboradores/:id/devolucoes lança um item, PUT .../:item
 // registra a devolução (ou corrige o lançamento) e POST .../:item/retirar tira um item lançado por engano. Lido junto do checklist da
 // demissão (GET /api/dp/checklist?processo=demissao). Regras puras em devolucoes-regras.ts.
 export * from "./devolucoes-regras.ts";

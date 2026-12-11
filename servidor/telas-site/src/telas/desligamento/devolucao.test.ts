@@ -4,7 +4,7 @@ import { situacao } from "./regras.ts";
 import type { CicluzPeople, Pessoa } from "../../site/globais.ts";
 import type { ItemTela } from "../checklist/regras.ts";
 
-// Lista de devolução do desligamento (0075, P-90): o que a janela manda e a situação do item do checklist. Dados fictícios.
+// Lista de devolução do desligamento (0076, P-91): o que a janela manda e a situação do item do checklist. Dados fictícios.
 
 const campos = {
   tipo: "chave",

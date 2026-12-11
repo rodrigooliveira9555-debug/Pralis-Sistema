@@ -1,4 +1,4 @@
-// Devolução no desligamento (0075, P-90) no DES - Demissão / Desligamento (React): crachá, chave e EPI fora do Uniformes. A API é FINGIDA,
+// Devolução no desligamento (0076, P-91) no DES - Demissão / Desligamento (React): crachá, chave e EPI fora do Uniformes. A API é FINGIDA,
 // com o contrato de servidor/api/src/dp/admissao.controller.ts (regras e banco em servidor/tests/integracao/dp-devolucoes.test.ts).
 // Confere: lançar, registrar devolução (data) e não devolvido (motivo) com a versão, retirar o lançado por engano, o item do checklist e o
 // Resumo seguem a lista, 4 larguras e sem erro de JavaScript. Dados fictícios. Uso: node tests/devolucao-telas.mjs

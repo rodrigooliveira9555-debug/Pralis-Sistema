@@ -177,6 +177,8 @@ export type DadosUniformes = {
         initial?: number | null;
         price?: number | null;
         cost?: number | null;
+        /** Estoque mínimo (11/12/2026); null = sem mínimo. */
+        minimo?: number | null;
         ca?: { caNumero: string | null; caValidade: string | null } | null;
       }
     | undefined

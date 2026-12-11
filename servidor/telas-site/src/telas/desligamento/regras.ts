@@ -60,7 +60,7 @@ export function situacao(
     return P.podeVerSaude() ? exame(P, p) : { estado: "bloqueado", texto: "Sem acesso a dado de saúde" };
   if (def.id === "uniforme") return uniforme(pecasComColaborador(p.id), m);
   if (def.id === "conclusao") return conclusao(p);
-  // Crachá, chave e EPI fora do Uniformes (0075, P-90): da lista de devolução da pessoa; sem nada lançado, o DP pode marcar não aplicável.
+  // Crachá, chave e EPI fora do Uniformes (0076, P-91): da lista de devolução da pessoa; sem nada lançado, o DP pode marcar não aplicável.
   if (def.id === "devolucao") {
     if (!atual(p)) return { estado: "bloqueado", texto: "Inicie o desligamento" };
     return situacaoDoChecklist(

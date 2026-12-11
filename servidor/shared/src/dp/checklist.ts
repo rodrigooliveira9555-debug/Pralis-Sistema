@@ -52,5 +52,5 @@ export type ItemChecklist = {
   atualizadoEm: string;
 };
 export type Responsavel = { id: string; nome: string };
-/** devolucoes: só na demissão (0075, P-90), os itens fora do Uniformes que cada pessoa tem a devolver (sem os retirados). */
+/** devolucoes: só na demissão (0076, P-91), os itens fora do Uniformes que cada pessoa tem a devolver (sem os retirados). */
 export type ChecklistResposta = { itens: ItemChecklist[]; responsaveis: Responsavel[]; devolucoes?: ItemDevolucao[] };

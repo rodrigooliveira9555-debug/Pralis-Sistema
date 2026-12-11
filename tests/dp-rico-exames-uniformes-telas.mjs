@@ -32,7 +32,8 @@ const exames = [
 // Uniformes: duas peças com estoque (uma sem custo), o cargo FAXINEIRO com a camisa M ×2 e uma entrega com termo pendente.
 const srv = {
   pecas: [
-    { pecaId: 'uni-05', estoqueInicial: 10, custoCentavos: 1500, vendaCentavos: 3990, caNumero: null, caValidade: null, versao: 1 },
+    // Estoque mínimo 9 (11/12/2026): o saldo da camisa M é 9 (10 − 1 entregue), então ela está no mínimo: Estoque baixo.
+    { pecaId: 'uni-05', estoqueInicial: 10, custoCentavos: 1500, vendaCentavos: 3990, caNumero: null, caValidade: null, estoqueMinimo: 9, versao: 1 },
     { pecaId: 'uni-06', estoqueInicial: 4, custoCentavos: null, vendaCentavos: null, caNumero: null, caValidade: null, versao: 1 },
   ],
   cargos: [{ cargoChave: 'ref:0', cargoNome: 'FAXINEIRO', itens: [{ pecaId: 'uni-05', quantidade: 2 }], versao: 1 }],
@@ -65,7 +66,18 @@ try {
   await s.route('**/api/dp/colaboradores', (r) => json(r, { hoje: HOJE, podeVer: true, podeEditar: true, podeVerSaude: true, colaboradores }));
   await s.route('**/api/dp/exames', (r) => json(r, { hoje: HOJE, exames }));
   await s.route('**/api/dp/exames-cargo', (r) => json(r, { hoje: HOJE, avisoDias: 30, cargos: [] }));
-  await s.route(/\/api\/dp\/uniformes/, (r) => (r.request().method() === 'GET' ? json(r, ESTADO_UNIFORMES()) : r.fulfill({ status: 404, contentType: 'application/json', body: '{"title":"Rota não fingida.","status":404}' })));
+  const pedidosPeca = [];
+  await s.route(/\/api\/dp\/uniformes/, (r) => {
+    const req = r.request(), m = new URL(req.url()).pathname.match(/\/pecas\/(uni-\d+)$/);
+    if (req.method() === 'GET') return json(r, ESTADO_UNIFORMES());
+    if (req.method() === 'PUT' && m) {
+      const corpo = req.postDataJSON(); pedidosPeca.push(corpo);
+      const antes = srv.pecas.find((x) => x.pecaId === m[1]);
+      srv.pecas = [...srv.pecas.filter((x) => x.pecaId !== m[1]), { ...antes, pecaId: m[1], estoqueInicial: corpo.estoqueInicial, custoCentavos: corpo.custoCentavos, vendaCentavos: corpo.vendaCentavos, estoqueMinimo: corpo.estoqueMinimo === undefined ? antes?.estoqueMinimo ?? null : corpo.estoqueMinimo, versao: (antes?.versao || 0) + 1 }];
+      return json(r, ESTADO_UNIFORMES());
+    }
+    return r.fulfill({ status: 404, contentType: 'application/json', body: '{"title":"Rota não fingida.","status":404}' });
+  });
   await s.goto(site.url, { waitUntil: 'load' });
   await s.waitForFunction(() => window.CicluzPeople?.get().exams.length === 3 && window.CicluzExamesCargo?.aviso() === 30 && window.CicluzUniformStore?.carregado());
 
@@ -119,6 +131,25 @@ try {
   await un.getByText('Valor em estoque (custo)', { exact: true }).first().waitFor();
   ok(/CAMISA G\.?\s+1\s/.test(await linha(un, 'Sem custo unitário').innerText()), 'estoque: conta só a peça em uso sem custo unitário (não o catálogo inteiro)');
   ok((await un.getByRole('button', { name: 'Configurar LOJA/ATENDIMENTO - CAMISA M' }).count()) === 1, 'estoque: a peça continua com o botão Configurar');
+  // Estoque mínimo (11/12/2026): o resumo avisa, a linha mostra "Estoque baixo · mín. 9" e a janela Configurar grava o mínimo.
+  ok(/CAMISA M\.?\s+1\s/.test(await linha(un, 'Estoque baixo').innerText()), 'estoque mínimo: o resumo conta a peça no mínimo');
+  const linhaM = un.locator('#uniforms-panel-stock tbody tr', { hasText: 'LOJA/ATENDIMENTO - CAMISA M' }).first();
+  ok((await linhaM.locator('.uniformes-minimo.tom-atencao').innerText()).includes('Estoque baixo · mín. 9'), 'estoque mínimo: a linha avisa embaixo do saldo, em âmbar');
+  await un.getByRole('button', { name: 'Configurar LOJA/ATENDIMENTO - CAMISA M' }).click();
+  const cfg = s.locator('dialog[open]').last();
+  const campoMin = cfg.getByLabel('Estoque mínimo');
+  ok((await campoMin.inputValue()) === '9', 'estoque mínimo: a janela Configurar traz o mínimo gravado');
+  await campoMin.fill('-1');
+  await cfg.locator('button[type=submit]').first().click();
+  await s.waitForTimeout(300);
+  // O campo é number com min=0 (como o Estoque inicial): o navegador barra antes; o texto da tela cobre o que passar (ex.: colado).
+  ok(pedidosPeca.length === 0 && !(await campoMin.evaluate((e) => e.validity.valid)), 'estoque mínimo: negativo é recusado antes de enviar');
+  await campoMin.fill('3');
+  await cfg.locator('button[type=submit]').first().click();
+  await s.waitForFunction(() => !document.querySelector('dialog[open] [aria-label="Estoque mínimo"], dialog[open] input[placeholder="Sem mínimo"]'));
+  ok(pedidosPeca.at(-1)?.estoqueMinimo === 3 && pedidosPeca.at(-1)?.custoCentavos === 1500, 'estoque mínimo: vai ao servidor junto do custo e da venda');
+  await s.waitForFunction(() => /mín\. 3/.test(document.querySelector('#uniforms-panel-stock')?.innerText || ''));
+  ok((await linhaM.locator('.uniformes-minimo.tom-atencao').count()) === 0, 'estoque mínimo: acima do mínimo, sem o aviso');
   await buscar(un, 'Buscar uniforme', 'CAMISA G');
   await s.waitForTimeout(150);
   const linhasEstoque = await un.locator('#uniforms-panel-stock tbody tr').allInnerTexts();

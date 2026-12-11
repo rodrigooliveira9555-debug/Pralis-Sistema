@@ -9,7 +9,7 @@ import { exigirEditar, naoEncontrado } from "./colaboradores.service.ts";
 import * as desligamentos from "./desligamento.repository.ts";
 import * as repo from "./devolucoes.repository.ts";
 
-// Devolução no desligamento (0075, 11/12/2026, P-90): o DP lança o crachá, a chave e o EPI fora do Uniformes que a pessoa tem e registra
+// Devolução no desligamento (0076, 11/12/2026, P-91): o DP lança o crachá, a chave e o EPI fora do Uniformes que a pessoa tem e registra
 // a devolução, em DES - Demissão / Desligamento. Mesma regra do checklist da demissão: quem edita colaboradores, só com desligamento em
 // andamento ou concluído (a rescisão pode fechar depois). Item lançado por engano é retirado, nunca apagado. Devolve o checklist da
 // demissão inteiro, que já traz a lista.

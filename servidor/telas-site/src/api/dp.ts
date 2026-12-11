@@ -110,7 +110,7 @@ export async function gravarItemChecklist(
   return r.ok ? { dados: r.data } : { erro: r.erro };
 }
 
-// ---------- Devolução no desligamento (0075, P-90): crachá, chave e EPI fora do Uniformes ----------
+// ---------- Devolução no desligamento (0076, P-91): crachá, chave e EPI fora do Uniformes ----------
 
 export type EnvioDevolucao = { tipo: TipoDevolucao; descricao: string; identificacao: string };
 const caminhoDevolucao = (colaboradorId: string, ...resto: string[]) =>

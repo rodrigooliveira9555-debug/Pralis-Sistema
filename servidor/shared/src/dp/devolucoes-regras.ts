@@ -1,4 +1,4 @@
-// Devolução no desligamento (0075, P-90): crachá, chave e EPI que ficam fora do DES - Uniformes. Regras puras, sem Zod: a tela de
+// Devolução no desligamento (0076, P-91): crachá, chave e EPI que ficam fora do DES - Uniformes. Regras puras, sem Zod: a tela de
 // DES - Demissão / Desligamento (React) importa daqui; a API confere com devolucoes.ts. O uniforme e o EPI entregues pelo DES - Uniformes
 // continuam no item "Uniformes devolvidos" do checklist (não entram aqui, para não contar duas vezes).
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const { situacaoDoChecklist, contarDevolucoes, gravacaoDevolucaoSchema, novoItemDevolucaoSchema } = Devolucoes;
 
-// Devolução no desligamento (0075, P-90): situação do item do checklist e o contrato da API. Dados fictícios.
+// Devolução no desligamento (0076, P-91): situação do item do checklist e o contrato da API. Dados fictícios.
 describe("devolução no desligamento: regras puras", () => {
   const item = (situacao: "pendente" | "devolvido" | "nao_devolvido") => ({ situacao });
 

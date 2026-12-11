@@ -17,7 +17,7 @@ import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import type { Controle } from "../checklist/tipos.ts";
 import { envioDaDevolucao, envioDoLancamento, PILL_SITUACAO, textoDaSituacao } from "./devolucao.ts";
 
-// Crachá, chave e EPI fora do Uniformes (0075, P-90), em DES - Demissão / Desligamento: o DP lança o que a pessoa tem a devolver e
+// Crachá, chave e EPI fora do Uniformes (0076, P-91), em DES - Demissão / Desligamento: o DP lança o que a pessoa tem a devolver e
 // registra a devolução. O uniforme e o EPI entregues pelo DES - Uniformes ficam em "Uniformes devolvidos" (não se lançam aqui). O item
 // "Crachá, chave e EPI devolvidos" do checklist sai desta lista.
 
