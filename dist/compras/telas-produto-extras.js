@@ -107,6 +107,7 @@
       U.atalho(telaU, 'Nova unidade', 'M12 5v14M5 12h14', () => editarUnidade(), { criar: true });
     }
     telaU.ativar();
+    U.topoDoCartao(telaU.view); // mesmo cabeçalho do cadastro (Design System)
     renderUnidades();
   }
   function emUso(sigla) {
@@ -114,8 +115,6 @@
   }
   function renderUnidades() {
     const lista = S.dados.unidades.slice().sort((a, b) => (a.ativa === b.ativa ? a.sigla.localeCompare(b.sigla) : a.ativa === false ? 1 : -1));
-    const topo = el('div', 'profiles-controls');
-    topo.append(U.nota('Siglas usadas no "como se compra" (embalagem e medida de compra), na medida base e nas conversões do produto.'));
     // Lista no padrão das outras (18/11/2026, Rodrigo): tocar na linha edita; a seta à direita revela Editar e Excluir.
     const linhas = el('div', 'compras-lista');
     if (!lista.length) linhas.append(U.vazio('Nenhuma unidade cadastrada.', 'Use o "+" para cadastrar.'));
@@ -132,7 +131,8 @@
     const sec = U.secao('Unidades', undefined, U.pontaDaLista(ativas, ativas + (ativas === 1 ? ' unidade ativa' : ' unidades ativas')));
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Nova Unidade', 'Cadastrar unidade', () => editarUnidade()));
     sec.append(linhas);
-    telaU.body.replaceChildren(topo, sec);
+    sec.classList.add('secao-faixa'); // cartão claro e a tabela em quadro próprio; a explicação vai para o ⓘ (Design System)
+    telaU.body.replaceChildren(U.infoDaLista(sec, 'Siglas usadas no "como se compra" (embalagem e medida de compra), na medida base e nas conversões do produto.', 'unidades'));
   }
   /** Unidade em uso em produto não é excluída (o produto ficaria sem a sigla): a saída é desativar. */
   function excluirUnidade(u) {
@@ -161,6 +161,7 @@
         const quadro = el('fieldset', 'compras-fieldset compras-largo');
         quadro.append(el('legend', null, 'Dados da unidade'), situacao, campo('Sigla *', sigla, u && emUso(u.sigla) ? 'Sigla em uso em produtos: não pode ser trocada.' : 'Até 6 letras, ex.: CX, SACO, PCT.'), campo('Nome *', nome));
         form.append(quadro);
+        U.rotuloNoCampo(form); U.topoDoCartao(form); // padrão do cadastro (Design System): nome dentro do quadro e cabeçalho de ponta a ponta
         return { sigla, nome, c: { get checked() { return situacao.ativo; } } };
       },
       salvar: (x) => {

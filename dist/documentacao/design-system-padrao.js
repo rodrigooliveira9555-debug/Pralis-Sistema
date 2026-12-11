@@ -86,7 +86,7 @@ window.CicluzDocs.designSystem = {
       'Vai de ponta a ponta, na cor cheia da tela, sem canto em cima.',
       'Ordem da esquerda para a direita: círculo Voltar, ícone da origem (o mesmo do cartão do menu de onde a tela foi aberta), nome da tela com o caminho embaixo; à direita, o círculo Mais atalhos.',
       'Círculos de 34 px em 30% da cor; ficam na cor cheia ao passar o mouse. Eles acionam os botões de mesmo nome da barra de baixo (U.topoDoCartao).',
-      'Nome e caminho em --layout-ink (tema claro) no amarelo e no verde; em branco no laranja, vermelho, azul e roxo. A escolha é pelo contraste (ui.js > corEscura), não por lista de telas.',
+      'Nome e caminho em --layout-ink (tema claro) no amarelo e no verde; em branco no laranja, vermelho, azul e roxo, no tema claro e no escuro. A escolha é pelo contraste (ui.js > corEscura), não por lista de telas.',
       'A cor do cabeçalho desce por trás do cartão secundário e termina a 2/3 dele, na linha do meio das barrinhas, com os cantos de baixo arredondados como os quadros.',
       'A área de rolagem logo abaixo não arredonda os cantos de cima (senão o fundo aparece nas beiras).',
       'Janela sem cartão de etapas (ex.: tipo de contrato): o cabeçalho fecha embaixo com o canto dos quadros, e o caminho não se repete abaixo dele.'

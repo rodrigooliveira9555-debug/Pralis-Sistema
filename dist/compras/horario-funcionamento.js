@@ -128,6 +128,7 @@
       U.atalho(tela, 'Novo horário', 'M12 5v14M5 12h14', () => editar(), { criar: true });
     }
     tela.ativar();
+    U.topoDoCartao(tela.view); // mesmo cabeçalho do cadastro (Design System)
     render();
   }
   function render() {
@@ -140,6 +141,7 @@
     const ativos = todos.filter((h) => h.ativo).length;
     const ponta = U.pontaDaLista(ativos, ativos + (ativos === 1 ? ' horário ativo' : ' horários ativos'));
     const sec = U.secao('Horários de funcionamento', undefined, ponta);
+    sec.classList.add('secao-faixa'); // cartão claro e a tabela em quadro próprio (Design System)
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Horário', 'Cadastrar horário de funcionamento', () => editar()));
     sec.append(linhas);
     if (erroLeitura) linhas.append(U.vazio('Não foi possível ler os horários guardados neste aparelho.', 'Nada foi alterado. Recarregue a página; se continuar, avise o administrador.'));
@@ -270,6 +272,7 @@
         const linhaAdd = acoes.vazio;
         const dica = U.nota('Cada faixa tem os dias e a hora de abrir e de fechar. Para fechar no almoço, use duas faixas com o mesmo dia (ex.: 06:00–12:00 e 14:00–20:00). Se fechar depois da meia-noite, informe a hora do dia seguinte (ex.: abre 18:00, fecha 02:00).');
         form.append(sHorario, lista, linhaAdd, dica);
+        U.rotuloNoCampo(form); U.topoDoCartao(form); // padrão do cadastro (Design System): nome dentro do quadro e cabeçalho de ponta a ponta
         return { nome, ident, situacao, faixas };
       },
       salvar: (c) => {

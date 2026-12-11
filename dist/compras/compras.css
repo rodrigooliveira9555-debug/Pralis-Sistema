@@ -1747,7 +1747,7 @@ dialog .panel:has(> .head.cabecalho-cartao) > .content::-webkit-scrollbar { disp
 /* Tema claro (Rodrigo, 11/12/2026): o nome e o caminho no mesmo cinza e na mesma letra do cartão de etapas; os botões redondos em amarelo
    clarinho, que fica na cor cheia do cabeçalho ao passar o mouse. O branco do texto vem de --theme-surface (people-header-pilot.css): troca-se a variável. */
 body:not(.dark-theme) :is(dialog, .view) .panel > .head.cabecalho-cartao { --theme-surface: var(--layout-ink, #27272a); }
-body:not(.dark-theme) :is(dialog, .view) .panel > .head.cabecalho-cartao.cabecalho-cartao-cor-escura { --theme-surface: #fff; } /* roxo e azul: letra branca, pelo contraste (ui.js > corEscura) */
+body:is(.dark-theme, :not(.dark-theme)) :is(dialog, .view) .panel > .head.cabecalho-cartao.cabecalho-cartao-cor-escura { --theme-surface: #fff; } /* laranja, vermelho, azul e roxo: letra branca nos dois temas, pelo contraste (ui.js > corEscura) */
 /* Na tela de lista não há cartão de etapas: o próprio cabeçalho fecha embaixo com o canto dos quadros (a regra de origem lê --shell-radius). */
 /* Cabeçalho em cartão solto (Rodrigo, 11/12/2026): 4 cantos no formato Apple, 10 px acima e 14 px dos lados, na mesma linha da lateral dos quadros,
    sem as pontas finas que o arredondado fazia na beira da tela. Na lista o cartão fecha embaixo; no cadastro a parte de baixo é reta e a faixa da cor
