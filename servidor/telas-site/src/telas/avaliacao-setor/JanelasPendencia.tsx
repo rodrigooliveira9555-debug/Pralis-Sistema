@@ -63,7 +63,15 @@ export function JanelaPrazo({
   );
 }
 
-export function JanelaDescarte({ p, aoGravar, aoFechar }: { p: PendenciaLinha; aoGravar: Gravou; aoFechar: () => void }) {
+export function JanelaDescarte({
+  p,
+  aoGravar,
+  aoFechar,
+}: {
+  p: PendenciaLinha;
+  aoGravar: Gravou;
+  aoFechar: () => void;
+}) {
   const motivo = useTexto("");
   const salvar = () =>
     descartarPendencia(p.id, motivo.valor()).then((g) => {

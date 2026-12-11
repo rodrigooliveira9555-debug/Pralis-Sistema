@@ -212,10 +212,10 @@ describe("capacitação (0061)", () => {
     expect(v.corpo.data.podeEditar).toBe(false);
     // Quem só vê não recebe o gabarito; o resto do quiz vem igual. Quem edita recebe a alternativa certa.
     const doLeitorT = v.corpo.data.treinamentos.find((t: { id: string }) => t.id === tId);
-    expect(doLeitorT.perguntas.map((p: { correta: number }) => p.correta)).toEqual([-1, -1, -1]);
-    expect(doLeitorT.perguntas[1].alternativas).toEqual(quiz[1]!.alternativas);
+    expect(doLeitorT!.perguntas.map((p: { correta: number }) => p.correta)).toEqual([-1, -1, -1]);
+    expect(doLeitorT!.perguntas[1]!.alternativas).toEqual(quiz[1]!.alternativas);
     const doAdmin = (await pedir(admin.cookie, "GET", BASE)).corpo.data.treinamentos.find((t: { id: string }) => t.id === tId);
-    expect(doAdmin.perguntas.map((p: { correta: number }) => p.correta)).toEqual([0, 1, 0]);
+    expect(doAdmin!.perguntas.map((p: { correta: number }) => p.correta)).toEqual([0, 1, 0]);
     expect((await pedir(leitor, "POST", BASE, treinamento({ titulo: "Do leitor" }))).status).toBe(403);
     expect((await pedir(leitor, "PUT", `${BASE}/${tId}`, treinamento({ versao: 3 }))).status).toBe(403);
     const doLeitor = { colaboradorId: "col-ana", treinamentoId: tId, versao: 3, data: "2026-12-01", respostas: respostas([0, 1, 0]) };

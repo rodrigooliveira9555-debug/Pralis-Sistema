@@ -101,9 +101,7 @@ export function CapacitacaoTela({ registrar }: { registrar: (abrir: () => void) 
     setJanela(
       <JanelaQuiz
         key={"q:" + Date.now()}
-        pessoas={lista
-          .filter((p) => podeLancarPara(p.situacao))
-          .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))}
+        pessoas={lista.filter((p) => podeLancarPara(p.situacao)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))}
         treinamentos={ativos}
         hoje={d.hoje}
         inicial={inicial}

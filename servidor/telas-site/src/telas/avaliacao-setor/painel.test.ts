@@ -34,10 +34,32 @@ const p = (o: Partial<PendenciaLinha>): PendenciaLinha => ({ ...base, ...o });
 const lista = [
   p({ id: "1" }),
   p({ id: "2", tipo: "insumo", bemId: null, produtoId: "farinha", nome: "Farinha", estado: null, quantidade: 2 }),
-  p({ id: "3", estado: "parcial", situacao: "confirmada", prazo: "2026-12-08", manutencaoId: "m1", manutencaoSituacao: "agendada" }),
-  p({ id: "4", estado: "parcial", situacao: "confirmada", prazo: "2026-12-20", manutencaoId: "m2", manutencaoSituacao: "agendada" }),
+  p({
+    id: "3",
+    estado: "parcial",
+    situacao: "confirmada",
+    prazo: "2026-12-08",
+    manutencaoId: "m1",
+    manutencaoSituacao: "agendada",
+  }),
+  p({
+    id: "4",
+    estado: "parcial",
+    situacao: "confirmada",
+    prazo: "2026-12-20",
+    manutencaoId: "m2",
+    manutencaoSituacao: "agendada",
+  }),
   p({ id: "5", situacao: "confirmada", prazo: "2026-12-01", manutencaoId: "m3", manutencaoSituacao: "realizada" }),
-  p({ id: "6", localId: "caixa", setor: "Caixa", estado: "faltando", bemId: null, situacao: "confirmada", prazo: "2026-12-15" }),
+  p({
+    id: "6",
+    localId: "caixa",
+    setor: "Caixa",
+    estado: "faltando",
+    bemId: null,
+    situacao: "confirmada",
+    prazo: "2026-12-15",
+  }),
   p({ id: "7", tipo: "insumo", situacao: "confirmada", solicitacaoRef: "r1", estado: null }),
 ];
 

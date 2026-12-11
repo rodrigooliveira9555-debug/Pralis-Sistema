@@ -52,13 +52,13 @@ export function ComoFunciona({
         texto="Em andamento mostra cada manutenção e aquisição com o prazo; a vencida fica em vermelho. Quando o conserto acabar, a manutenção é marcada como feita no histórico do bem, no Patrimônio."
         direita={
           decide ? (
-          <button
-            className="btn secondary"
-            type="button"
-            onClick={() => site().CicluzComprasUI?.abrirTelaNova("/novo/patrimonios")}
-          >
-            Abrir RET - Patrimônios
-          </button>
+            <button
+              className="btn secondary"
+              type="button"
+              onClick={() => site().CicluzComprasUI?.abrirTelaNova("/novo/patrimonios")}
+            >
+              Abrir RET - Patrimônios
+            </button>
           ) : undefined
         }
       />
@@ -96,7 +96,11 @@ export function Resumo({ r }: { r: ResumoAvaliacao }) {
       <LinhaLista
         icone="calendario"
         titulo="Manutenções abertas"
-        texto={r.proximoPrazo ? "Próximo prazo (manutenção ou aquisição): " + dataBR(r.proximoPrazo) + "." : "Nenhum prazo aberto pela frente."}
+        texto={
+          r.proximoPrazo
+            ? "Próximo prazo (manutenção ou aquisição): " + dataBR(r.proximoPrazo) + "."
+            : "Nenhum prazo aberto pela frente."
+        }
         direita={<ValorResumo valor={r.manutencoes} />}
       />
       <LinhaLista

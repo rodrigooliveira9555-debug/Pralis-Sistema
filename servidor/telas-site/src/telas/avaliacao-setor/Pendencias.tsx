@@ -115,7 +115,12 @@ export function Pendencias({
           <div className="form-fields uniforms-selector avaliacao-filtros">
             <label>
               Setor
-              <select ref={setorSel} aria-label="Filtrar por setor" value={f.setor} onChange={(e) => setF({ ...f, setor: e.currentTarget.value })}>
+              <select
+                ref={setorSel}
+                aria-label="Filtrar por setor"
+                value={f.setor}
+                onChange={(e) => setF({ ...f, setor: e.currentTarget.value })}
+              >
                 <option value="">Todos os setores</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -165,7 +170,9 @@ export function Pendencias({
                       icone="ok"
                       destaque
                       onClick={() =>
-                        setJanela(<JanelaPrazo key={"c" + p.id} p={p} hoje={d.hoje} aoGravar={aoGravar} aoFechar={fechar} />)
+                        setJanela(
+                          <JanelaPrazo key={"c" + p.id} p={p} hoje={d.hoje} aoGravar={aoGravar} aoFechar={fechar} />,
+                        )
                       }
                     />
                   )}
@@ -173,7 +180,9 @@ export function Pendencias({
                     rotulo={"Descartar " + p.nome}
                     icone="proibido"
                     perigo
-                    onClick={() => setJanela(<JanelaDescarte key={"d" + p.id} p={p} aoGravar={aoGravar} aoFechar={fechar} />)}
+                    onClick={() =>
+                      setJanela(<JanelaDescarte key={"d" + p.id} p={p} aoGravar={aoGravar} aoFechar={fechar} />)
+                    }
                   />
                 </td>
               </tr>
@@ -195,7 +204,8 @@ export function Pendencias({
         contagem={{ total: todasAndamento.filter(emAberto).length, um: "em aberto", varios: "em aberto" }}
       >
         <p className="profiles-note">
-          A vencida vem primeiro. Quando o conserto acabar, marque a manutenção como feita no Patrimônio, no histórico do bem.
+          A vencida vem primeiro. Quando o conserto acabar, marque a manutenção como feita no Patrimônio, no histórico
+          do bem.
         </p>
         <p className="profiles-note" role="status">
           {filtrando && todasAndamento.length
@@ -237,7 +247,11 @@ export function Pendencias({
                   </td>
                   <td className="uniforms-row-actions">
                     {p.bemId && p.manutencaoId ? (
-                      <BotaoIcone rotulo={"Abrir " + p.nome + " no Patrimônio"} icone="link" onClick={() => abrirBem(p.bemId!)} />
+                      <BotaoIcone
+                        rotulo={"Abrir " + p.nome + " no Patrimônio"}
+                        icone="link"
+                        onClick={() => abrirBem(p.bemId!)}
+                      />
                     ) : null}
                   </td>
                 </tr>

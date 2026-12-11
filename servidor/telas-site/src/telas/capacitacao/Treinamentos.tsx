@@ -31,9 +31,7 @@ export function Treinamentos({
   aoLancar: (() => void) | null;
 }) {
   const linhas = painel.linhas.filter(
-    (l) =>
-      valeParaCargo(l.t, filtros.cargo) &&
-      (!filtros.mostrar || (filtros.mostrar === "ativos") === l.t.ativo),
+    (l) => valeParaCargo(l.t, filtros.cargo) && (!filtros.mostrar || (filtros.mostrar === "ativos") === l.t.ativo),
   );
   const filtrando = Boolean(filtros.cargo || filtros.mostrar);
   const cargoSel = useRef<HTMLSelectElement>(null);
@@ -52,7 +50,12 @@ export function Treinamentos({
         <div className="form-fields uniforms-selector capacitacao-filtros">
           <label>
             Cargo
-            <select ref={cargoSel} aria-label="Cargo" value={filtros.cargo} onChange={(e) => aoFiltrar({ cargo: e.currentTarget.value })}>
+            <select
+              ref={cargoSel}
+              aria-label="Cargo"
+              value={filtros.cargo}
+              onChange={(e) => aoFiltrar({ cargo: e.currentTarget.value })}
+            >
               <option value="">Todos os cargos</option>
               {cargos.map((c) => (
                 <option key={c.key} value={c.key}>
@@ -95,7 +98,9 @@ export function Treinamentos({
       {!d.treinamentos.length ? (
         <Vazio podeEditar={d.podeEditar} aoComecar={() => aoEditar(null)} />
       ) : linhas.length ? (
-        <Tabela cabecalho={["Treinamento", "Para", "Quem fez", "Nota média", "Situação", ...(d.podeEditar ? ["Ações"] : [])]}>
+        <Tabela
+          cabecalho={["Treinamento", "Para", "Quem fez", "Nota média", "Situação", ...(d.podeEditar ? ["Ações"] : [])]}
+        >
           {linhas.map((l) => {
             const s = seloDeQuemFez(l);
             return (
@@ -117,7 +122,12 @@ export function Treinamentos({
                 <td>{l.t.ativo ? "Ativo" : <Selo estado="na">Inativo</Selo>}</td>
                 {d.podeEditar ? (
                   <td className="uniforms-row-actions">
-                    <BotaoIcone rotulo={"Editar " + l.t.titulo} icone="editar" destaque onClick={() => aoEditar(l.t.id)} />
+                    <BotaoIcone
+                      rotulo={"Editar " + l.t.titulo}
+                      icone="editar"
+                      destaque
+                      onClick={() => aoEditar(l.t.id)}
+                    />
                   </td>
                 ) : null}
               </tr>

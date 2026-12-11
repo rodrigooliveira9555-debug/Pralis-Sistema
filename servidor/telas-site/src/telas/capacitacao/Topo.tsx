@@ -56,7 +56,9 @@ export function Resumo({ p, total, semPessoas }: { p: Painel; total: number; sem
       <LinhaLista
         icone="video"
         titulo="Treinamentos ativos"
-        texto={plural(total, "treinamento cadastrado", "treinamentos cadastrados") + ". O inativo não entra em quem falta."}
+        texto={
+          plural(total, "treinamento cadastrado", "treinamentos cadastrados") + ". O inativo não entra em quem falta."
+        }
         direita={<ValorResumo valor={p.ativos + " de " + total} />}
       />
       <LinhaLista

@@ -32,7 +32,9 @@ export function QuemFalta({
     <SecaoLista titulo="Quem falta" corpo="livre" contagem={{ total: faltas.length, um: "pessoa", varios: "pessoas" }}>
       <p className="profiles-note">
         {nomeDoCargo
-          ? "Colaboradores ativos de " + nomeDoCargo + " com treinamento por fazer (o filtro de cargo vale aqui também)."
+          ? "Colaboradores ativos de " +
+            nomeDoCargo +
+            " com treinamento por fazer (o filtro de cargo vale aqui também)."
           : "Colaboradores ativos com treinamento do cargo por fazer. Treinamento inativo não entra."}
       </p>
       {painel.limitado ? (

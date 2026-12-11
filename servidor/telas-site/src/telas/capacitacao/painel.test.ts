@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { RegistroLinha, TreinamentoLinha } from "@cicluz/shared/dp/treinamentos-regras.ts";
-import { LIMITE_REGISTROS, montarPainel, pessoaDoCargo, seloDeQuemFez, valeParaCargo, type CargoDaTela, type Pessoa } from "./painel.ts";
+import {
+  LIMITE_REGISTROS,
+  montarPainel,
+  pessoaDoCargo,
+  seloDeQuemFez,
+  valeParaCargo,
+  type CargoDaTela,
+  type Pessoa,
+} from "./painel.ts";
 
 // Dados fictícios.
 const cargos: CargoDaTela[] = [
@@ -62,10 +70,19 @@ const registro = (tId: string, pId: string, nota: number, data: string): Registr
 });
 
 describe("capacitação: quem deve fazer, quem fez e quem falta", () => {
-  const pessoas = [pessoa("a", "ref:1"), pessoa("b", "cargo-proprio"), pessoa("c", "ref:1", "inativo"), pessoa("d", null)];
+  const pessoas = [
+    pessoa("a", "ref:1"),
+    pessoa("b", "cargo-proprio"),
+    pessoa("c", "ref:1", "inativo"),
+    pessoa("d", null),
+  ];
   const treinos = [treino("t1", ["ref:1"]), treino("t2", []), treino("t3", ["local:0"], false)];
   // Do mais recente para o mais antigo, como a API devolve: a última nota de "a" em t1 é 90.
-  const regs = [registro("t1", "a", 90, "2026-12-05"), registro("t1", "a", 50, "2026-12-01"), registro("t2", "b", 60, "2026-12-02")];
+  const regs = [
+    registro("t1", "a", 90, "2026-12-05"),
+    registro("t1", "a", 50, "2026-12-01"),
+    registro("t2", "b", 60, "2026-12-02"),
+  ];
 
   it("cargo marcado = só os ativos daquele cargo; sem cargo = todos os ativos; inativo e o treinamento inativo não contam", () => {
     const p = montarPainel(treinos, regs, pessoas, cargos);

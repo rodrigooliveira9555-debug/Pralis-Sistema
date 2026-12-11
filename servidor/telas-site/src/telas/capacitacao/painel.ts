@@ -107,7 +107,8 @@ export function montarPainel(
 }
 
 /** O treinamento vale para o cargo escolhido no filtro (chave da tela)? Sem cargo marcado, vale para todos. */
-export const valeParaCargo = (t: TreinamentoLinha, chave: string) => !chave || !t.cargos.length || t.cargos.includes(chave);
+export const valeParaCargo = (t: TreinamentoLinha, chave: string) =>
+  !chave || !t.cargos.length || t.cargos.includes(chave);
 
 /** A pessoa é do cargo escolhido no filtro? */
 export const pessoaDoCargo = (p: Pessoa, chave: string, cargos: readonly CargoDaTela[]) =>

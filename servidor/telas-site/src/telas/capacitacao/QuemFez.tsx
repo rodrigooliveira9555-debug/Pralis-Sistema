@@ -33,7 +33,11 @@ export function QuemFez({ d, aoVer }: { d: TreinamentosResposta; aoVer: (r: Regi
           </label>
           <label>
             Treinamento
-            <select aria-label="Treinamento" value={treinamento} onChange={(e) => setTreinamento(e.currentTarget.value)}>
+            <select
+              aria-label="Treinamento"
+              value={treinamento}
+              onChange={(e) => setTreinamento(e.currentTarget.value)}
+            >
               <option value="">Todos os treinamentos</option>
               {d.treinamentos.map((t) => (
                 <option key={t.id} value={t.id}>

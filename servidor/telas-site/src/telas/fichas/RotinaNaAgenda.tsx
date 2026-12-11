@@ -170,7 +170,9 @@ function Pronto(p: PropsPronto) {
   const ocupado = p.enviando !== "";
   return (
     <>
-      {p.linhas.length ? <p className="profiles-note rotina-resumo">{resumoDoBloco(p.linhas, p.atividades.length)}</p> : null}
+      {p.linhas.length ? (
+        <p className="profiles-note rotina-resumo">{resumoDoBloco(p.linhas, p.atividades.length)}</p>
+      ) : null}
       {p.linhas.map((l) => {
         const s = seloDaLinha(l);
         return (
@@ -185,7 +187,12 @@ function Pronto(p: PropsPronto) {
       })}
       {p.atividades.length ? (
         <details className="rotina-atividades">
-          <summary>{"Ver as " + p.atividades.length + (p.atividades.length === 1 ? " atividade" : " atividades") + " da rotina"}</summary>
+          <summary>
+            {"Ver as " +
+              p.atividades.length +
+              (p.atividades.length === 1 ? " atividade" : " atividades") +
+              " da rotina"}
+          </summary>
           <ol>
             {p.atividades.map((a, i) => (
               <li key={i + ":" + a}>{a}</li>
