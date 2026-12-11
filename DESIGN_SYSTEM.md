@@ -2667,3 +2667,13 @@ conta, mesmo com o cargo …", "Liberado nesta conta."). "Não vê" grava sempre
 aviso `acessos-alerta` com `role="status"`; a linha de origem é `aria-live="polite"`. Conta de antes dos cargos mostra só a nota "salve os cargos de
 acesso dela primeiro" (gravar o ajuste encerraria o acesso de antes sem aviso). Conferido em 390/768/1024/1440
 (`tests/saude-na-conta-telas.mjs`).
+
+## Contrato de experiência no DES - Período de Teste (11/12/2026, P-89)
+O **DES - Período de Teste** ganhou a seção **Contrato de experiência** (`compras-secao` com a contagem dos contratos em curso):
+uma nota curta (até 90 dias, uma prorrogação, aviso de N dias vindo de DES - Parâmetros do DP) e a tabela Colaborador · Início ·
+1ª etapa até · Prorrogação até · Etapa · Prazo · Ações. A pílula do prazo segue a antiga lista do Contrato de Trabalho: vermelha
+("Vence hoje", "Vence em N dias") dentro do aviso, verde ("No prazo · N dias") fora dele; a linha dentro do aviso ganha `is-attention`.
+O aviso entra em `people-alerts` com o botão **Abrir contrato**, e o Resumo ganhou a linha **Experiência vencendo** (ícone `contrato`,
+âmbar só acima de 0). O lápis da linha abre o **DES - Contrato de Trabalho** na pessoa, onde os dias são registrados; a lista de
+vencimentos e o campo "Alertar quando faltarem" saíram de lá (fica a frase da situação da pessoa escolhida e o atalho de volta).
+Conferido em 390/768/1024/1440 (`tests/experiencia-telas.mjs`).
