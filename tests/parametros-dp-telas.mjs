@@ -83,7 +83,12 @@ try {
   ok(!s.url().includes('/novo/'), 'continua no site');
   ok((await tela.locator('.head h2').innerText()) === 'DES - Parâmetros do DP', 'título no cabeçalho');
   ok(/Cadastros Geral Colaboradores/.test(await tela.locator('.head p').innerText()), 'caminho no cabeçalho');
-  ok((await tela.locator('.compras-secao').count()) === 4 && (await tela.locator('.compras-linha').count()) === 9, 'quatro grupos, nove parâmetros');
+  ok((await tela.locator('.compras-secao').count()) === 5 && (await tela.locator('.compras-linha').count()) === 3 + 9, 'resumo e quatro grupos, nove parâmetros');
+  // Resumo (10/12/2026): total, mudanças agendadas e os que pedem confirmação, em âmbar quando há.
+  const resumo = tela.locator('.compras-secao').first();
+  ok((await resumo.locator('h3').innerText()) === 'Resumo' && (await resumo.locator('.compras-linha').count()) === 3, 'resumo com três linhas no topo');
+  ok(/Parâmetros/.test(await resumo.innerText()) && /Mudanças agendadas/.test(await resumo.innerText()) && /Pedem confirmação/.test(await resumo.innerText()), 'resumo: parâmetros, agendadas e a confirmar');
+  ok((await tela.locator('.parametro-dp-onde').count()) >= 1, 'cada grupo diz onde o valor é usado');
   const tol = tela.locator('.compras-linha', { hasText: 'Tolerância por marcação' });
   ok(/5 min · padrão/.test(await tol.innerText()), 'valor de hoje com "padrão"');
   ok((await tela.locator('.compras-linha', { hasText: 'Validar com o contador' }).count()) === 2, 'os dois de uniforme pedem o contador');
