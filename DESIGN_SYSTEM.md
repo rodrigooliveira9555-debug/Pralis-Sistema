@@ -15,6 +15,7 @@
   - o nome em cima, no tamanho de sempre (15 px), alinhado ao nome dos campos;
   - a frase de ajuda embaixo, a **10 px**, como o nome do campo preenchido.
   - Em tela estreita (320/390 px), a frase ou o nome que não couber quebra de linha e a linha cresce. Nada é cortado.
+- **Um tamanho só para os nomes:** o "Tipo de cliente" e o título do quadro ("Dados pessoais", "Endereço"…) usam o mesmo 15 px / 500 do nome dos campos e das chaves (antes eram 12 e 13 px).
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
