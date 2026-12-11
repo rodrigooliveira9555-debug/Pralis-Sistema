@@ -1513,7 +1513,7 @@
   }
   function instalarSelecaoNaLinha() {
     if (window.__selecaoNaLinha) return; window.__selecaoNaLinha = true;
-    const ESCOPO = '.compras-dialog, .transferencia-tela, .ds-corpo, .form-fields[data-quadro]';
+    const ESCOPO = '.compras-dialog, .transferencia-tela, .ds-corpo, .form-fields[data-quadro], .compras-enviar-folha, .compras-enviar-painel'; // Enviar (folhas do piloto e painel flutuante): a mesma lista, nunca a do navegador (Rodrigo, 11/12/2026)
     const pode = (sel) => sel && sel.matches && sel.matches('select') && !sel.disabled && !sel.multiple && !(sel.size > 1) && !sel.hasAttribute('data-nativo') && sel.closest(ESCOPO);
     // A opção vazia que só diz "Selecione" / "UF" não vira item da lista (como no grupo de produtos); a vazia com nome próprio ("Não conferir") vira.
     const soConvite = (o) => !o.value && (/^\s*(selecione|escolha)/i.test(o.text) || /^\s*(uf|—|-)?\s*$/i.test(o.text));
