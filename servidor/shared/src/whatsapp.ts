@@ -97,7 +97,7 @@ export type ResultadoEnvio =
   | { canal: "evolution"; enviadoEm: string }
   | { canal: "link"; motivo: "desligado" | "fora_da_lista"; link: string | null };
 
-// textoOculto: quem não tem "Dado de saúde" vê só a hora (o texto livre pode ter dado de saúde; P-87, 11/12/2026).
+// textoOculto: quem não tem "Dado de saúde" vê só a hora (o texto livre pode ter dado de saúde; P-88, 11/12/2026).
 export type MensagemRecebidaTela = { id: string; chegouEm: string; texto: string | null; textoOculto: boolean };
 export const recebidasQuerySchema = z.object({
   colaboradorId: z.string().trim().min(1).max(64),

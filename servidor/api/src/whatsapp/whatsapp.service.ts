@@ -18,7 +18,7 @@ export const CTX_TEXTO = "whatsapp.texto";
 export type Pedido = {
   empresaId: string;
   // Quem clicou: vai para enviado_por e para a auditoria. null = resposta automática ao convite (ninguém clicou: a mensagem fica em
-  // whatsapp_mensagens sem enviado_por e não vai à auditoria em nome de uma pessoa; P-87, 11/12/2026).
+  // whatsapp_mensagens sem enviado_por e não vai à auditoria em nome de uma pessoa; P-88, 11/12/2026).
   atorId: string | null;
   finalidade: W.Finalidade;
   referenciaId: string;

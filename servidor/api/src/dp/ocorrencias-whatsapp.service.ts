@@ -66,7 +66,7 @@ const somaDias = (dia: string, n: number) => {
 
 /** As mensagens que a pessoa mandou ao chip no dia da falta e no anterior, com a hora que vale (para o DP escolher o aviso). O texto é
  *  livre e pode ter dado de saúde: só sai para quem tem "Dado de saúde" (como o CID da ocorrência), e só essa leitura vai à auditoria;
- *  quem só edita pessoas escolhe pela hora (P-87, 11/12/2026). */
+ *  quem só edita pessoas escolhe pela hora (P-88, 11/12/2026). */
 export async function recebidas(perfil: PerfilSessao, query: unknown): Promise<{ ativo: boolean; mensagens: W.MensagemRecebidaTela[] }> {
   exigirEditar(perfil);
   const { colaboradorId, dia } = W.recebidasQuerySchema.parse(query);

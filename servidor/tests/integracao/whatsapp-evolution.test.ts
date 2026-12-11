@@ -114,7 +114,7 @@ beforeAll(async () => {
         name: "Loja",
         children: [
           { id: "s1", name: "Caixa", postos: [{ id: "pt-caixa", cargoId: "ref:0", horarioId: "", contratacao: "clt", pagamento: "mensalista", vagas: 1 }], children: [] },
-          // Dois postos vagos a mais: a mesma reserva convidada para os dois (o SIM tem de dizer qual; P-87).
+          // Dois postos vagos a mais: a mesma reserva convidada para os dois (o SIM tem de dizer qual; P-88).
           {
             id: "s2",
             name: "Forno",
@@ -218,7 +218,7 @@ describe("convite às reservas pelo WhatsApp (Mapa da Loja)", () => {
     expect(rowCount).toBe(1);
   });
 
-  it("a resposta muda o convite sem pôr o gerente como autor (P-87)", async () => {
+  it("a resposta muda o convite sem pôr o gerente como autor (P-88)", async () => {
     const { rows } = await pool.query(`SELECT 1 FROM auditoria WHERE empresa_id = $1 AND entidade = 'dp_cobertura_convites' AND acao = 'alterou'`, [
       empresaId
     ]);
@@ -231,7 +231,7 @@ describe("convite às reservas pelo WhatsApp (Mapa da Loja)", () => {
     expect(automaticas.rows.every((r) => r.enviado_por === null)).toBe(true);
   });
 
-  it("dois convites em aberto: o SIM sem citar não adivinha; citando, vale o convite citado (P-87)", async () => {
+  it("dois convites em aberto: o SIM sem citar não adivinha; citando, vale o convite citado (P-88)", async () => {
     const livre = (await situacoes()).find((x) => x.situacao !== "aceito")!.colaborador_id;
     const numero = livre === caio ? "5532999990101" : "5532999990102";
     expect((await convidarPara("pt-forno", livre)).statusCode).toBe(200);
@@ -256,7 +256,7 @@ describe("convite às reservas pelo WhatsApp (Mapa da Loja)", () => {
     expect((await doPosto("pt-forno")).situacao).toBe("enviado");
   });
 
-  it("número fora da lista ou fora do cadastro não é gravado (P-87)", async () => {
+  it("número fora da lista ou fora do cadastro não é gravado (P-88)", async () => {
     const antes = (await pool.query(`SELECT 1 FROM whatsapp_mensagens WHERE direcao = 'recebida'`)).rowCount;
     // Na lista de teste, mas ninguém do cadastro tem este número.
     expect(situacao(await webhook("5532999990103", "sim"))).toBe("ignorada");
@@ -314,7 +314,7 @@ describe("aviso de ausência pelo WhatsApp (Ocorrências)", () => {
     expect(JSON.stringify(rows)).not.toContain("Recebemos");
   });
 
-  it("sem 'Dado de saúde' a lista traz só a hora: o texto não sai nem vai à auditoria (P-87)", async () => {
+  it("sem 'Dado de saúde' a lista traz só a hora: o texto não sai nem vai à auditoria (P-88)", async () => {
     const c = await criarConta("usuario", empresaNome);
     await pool.query(`UPDATE perfis_usuarios SET acessos_configurados_em = now() WHERE usuario_id = $1`, [c.usuarioId]);
     const { rows } = await pool.query<{ id: string }>(`INSERT INTO cargos_acesso (empresa_id, nome) VALUES ($1, 'DP sem saúde') RETURNING id`, [empresaId]);
@@ -333,7 +333,7 @@ describe("aviso de ausência pelo WhatsApp (Ocorrências)", () => {
     expect(lidas.rowCount).toBe(0);
   });
 
-  it("retenção: o texto com mais de 90 dias vira vazio; a hora e o vínculo ficam (P-87)", async () => {
+  it("retenção: o texto com mais de 90 dias vira vazio; a hora e o vínculo ficam (P-88)", async () => {
     const { aplicarRetencao } = await import("../../api/src/whatsapp/whatsapp.retencao.ts");
     const { rows } = await pool.query<{ id: string }>(
       `SELECT id FROM whatsapp_mensagens WHERE empresa_id = $1 AND texto_cifrado IS NOT NULL ORDER BY criado_em LIMIT 2`,

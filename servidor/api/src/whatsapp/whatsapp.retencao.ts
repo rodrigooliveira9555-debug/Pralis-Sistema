@@ -1,7 +1,7 @@
 import { Whatsapp as W } from "@cicluz/shared";
 import * as repo from "./whatsapp.repository.ts";
 
-// Retenção LGPD das mensagens do WhatsApp (P-87, 11/12/2026). O texto (enviado ou recebido; o recebido pode ter dado de saúde) vale
+// Retenção LGPD das mensagens do WhatsApp (P-88, 11/12/2026). O texto (enviado ou recebido; o recebido pode ter dado de saúde) vale
 // W.DIAS_TEXTO_WHATSAPP dias: depois disso vira vazio. Ficam a hora (que sustenta o aviso de ausência), os 4 últimos dígitos, o hash do
 // número e os vínculos com a ocorrência e o convite. Roda na subida da API e uma vez por dia; não segura a subida nem o desligamento.
 

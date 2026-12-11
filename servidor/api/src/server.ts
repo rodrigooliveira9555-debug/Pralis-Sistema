@@ -12,7 +12,7 @@ try {
   // Gravações feitas enquanto a versão anterior ainda respondia (janela do deploy) ou regra nova de
   // projeção: reconstrói o que estiver defasado, sem segurar a subida.
   void reprocessarDefasadas((mensagem) => app.log.info(mensagem)).catch((error) => app.log.error(error));
-  // LGPD: o texto das mensagens do WhatsApp com mais de 90 dias vira vazio (P-87).
+  // LGPD: o texto das mensagens do WhatsApp com mais de 90 dias vira vazio (P-88).
   iniciarRetencao(
     (mensagem) => app.log.info(mensagem),
     (error) => app.log.error(error)

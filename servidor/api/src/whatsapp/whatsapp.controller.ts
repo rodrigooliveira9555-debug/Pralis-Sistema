@@ -15,7 +15,7 @@ export async function registrarRotasWhatsapp(app: FastifyInstance) {
     return ok(situacao);
   });
   app.get("/api/whatsapp/recebidas", async (request) => ok(await recebidas(perfilDaRequisicao(request), request.query)));
-  // Limite próprio por IP (P-87, 11/12/2026): o chip de teste manda poucas mensagens; a rota não divide o teto geral das telas.
+  // Limite próprio por IP (P-88, 11/12/2026): o chip de teste manda poucas mensagens; a rota não divide o teto geral das telas.
   app.post(ROTA_WEBHOOK_WHATSAPP, { bodyLimit: 256 * 1024, config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (request) =>
     ok(await receber(request.headers.authorization, request.body))
   );

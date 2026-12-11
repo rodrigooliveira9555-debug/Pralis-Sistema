@@ -1250,7 +1250,19 @@ Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte �
 **Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
 **Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
 
-## P-87 — WhatsApp (Evolution, TESTE): os 4 ajustes da revisão de segurança da #295, pela recomendação (11/12/2026, ordem do Marco)
+## P-87 — Regex sem a barra invertida: vagas do Organograma e dois "s" trocados (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Bug achado na revisão do DP: em DES - Organograma Multifuncional a
+conferência das **Vagas previstas** era `/^d{1,2}$/` (sem a barra; aceitava só a letra "d") e recusava qualquer número — o cargo
+não gravava no setor. Decidido pela opção recomendada:
+1. **Vagas:** volta a `/^\d{1,2}$/` — de 0 a 99, como a roleta já mostrava e a mensagem já dizia. Nenhuma regra nova.
+2. **Mesma falta em mais dois lugares, corrigida junto** (busca em `dist/` inteiro): o nome do horário de funcionamento criado por
+   código (`horario-funcionamento.js`, rotina dos caixas PDV) e a sigla sugerida do identificador (`bakery-icons.js`) usavam
+   `/s+/g`, que tira a letra "s" em vez de juntar os espaços. Agora `/\s+/g`. Só muda o que for criado daqui em diante; nada gravado
+   é alterado (sem UPDATE, sem migration).
+3. Teste de navegador `tests/organograma-vagas-telas.mjs` (no `test:telas`): grava o cargo com 12 vagas, recusa vazio com o aviso,
+   edita para 0 e confere o nome do horário criado por código. Falha sem o conserto.
+
+## P-88 — WhatsApp (Evolution, TESTE): os 4 ajustes da revisão de segurança da #295, pela recomendação (11/12/2026, ordem do Marco)
 Ordem do Marco ("continue de onde parou todos os chats"): escolher o recomendado, seguir sem perguntar e registrar. Sem migration.
 1. **Texto das mensagens recebidas só com "Dado de saúde"** (`dp_saude_visualizar`, como o CID): o texto é livre e pode ter dado de
    saúde. Quem só edita pessoas vê a hora e escolhe o aviso por ela; só a leitura do texto vai à auditoria ("visualizou").

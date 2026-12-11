@@ -48,7 +48,7 @@ export async function mensagem(executor: Executor, empresaId: string, id: string
   return linha ?? null;
 }
 
-/** Retenção (LGPD, P-87): apaga o texto das mensagens criadas antes do instante. Hora, final do número e vínculos ficam. */
+/** Retenção (LGPD, P-88): apaga o texto das mensagens criadas antes do instante. Hora, final do número e vínculos ficam. */
 export async function apagarTextosAntes(antes: Date): Promise<number> {
   const linhas = await banco
     .update(whatsappMensagens)

@@ -165,7 +165,7 @@ describe("WhatsApp - leitura do webhook (messages.upsert)", () => {
   });
 });
 
-describe("WhatsApp - qual convite o SIM/NÃO responde (P-87)", () => {
+describe("WhatsApp - qual convite o SIM/NÃO responde (P-88)", () => {
   const a = { id: "a", provedorId: "ENV-1" };
   const b = { id: "b", provedorId: "ENV-2" };
   it("Deve_UsarOConviteCitado", () => {
@@ -181,7 +181,7 @@ describe("WhatsApp - qual convite o SIM/NÃO responde (P-87)", () => {
   });
 });
 
-describe("WhatsApp - retenção do texto (LGPD, P-87)", () => {
+describe("WhatsApp - retenção do texto (LGPD, P-88)", () => {
   it("Deve_ApagarOTextoDepoisDe90Dias", () => {
     expect(W.DIAS_TEXTO_WHATSAPP).toBe(90);
     expect(limiteDoTexto(new Date("2026-12-11T12:00:00Z"))).toEqual(new Date("2026-09-12T12:00:00Z"));

@@ -301,7 +301,7 @@ try {
   if (PASTA) mkdirSync(PASTA, { recursive: true });
   const json = (data) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data }) });
   const pedidasRecebidas = [];
-  // Sem "Dado de saúde" o servidor manda só a hora (P-87): textoOculto e texto null.
+  // Sem "Dado de saúde" o servidor manda só a hora (P-88): textoOculto e texto null.
   let recebidasOcultas = false;
   const recebidasDaVez = () => (recebidasOcultas ? RECEBIDAS.map((m) => ({ ...m, texto: null, textoOculto: true })) : RECEBIDAS);
   await s.route('**/api/whatsapp/situacao', (r) => r.fulfill(json({ ativo: true })));

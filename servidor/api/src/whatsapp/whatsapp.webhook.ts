@@ -17,7 +17,7 @@ import { CTX_TEXTO, hashDoNumero } from "./whatsapp.service.ts";
 // hora em que chegou ao WhatsApp e ao servidor; SIM/NÃO de uma reserva convidada vai para o convite. Respostas 4xx não são reenviadas
 // pela Evolution: segredo errado é 401, corpo estranho é 400.
 // Só conversa com o chip quem está na lista de teste E no cadastro (um dono só): o resto é ignorado sem decifrar nada e sem gravar
-// (P-87, 11/12/2026). O limite por IP da rota fica no controller.
+// (P-88, 11/12/2026). O limite por IP da rota fica no controller.
 
 const naoAutorizado = () => new ErroDominio("Não autorizado", 401, "WHATSAPP_WEBHOOK_SEGREDO");
 const resumo = (v: string) => createHash("sha256").update(v).digest();

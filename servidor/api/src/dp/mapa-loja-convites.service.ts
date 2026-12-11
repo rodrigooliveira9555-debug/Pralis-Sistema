@@ -79,7 +79,7 @@ type Aviso = { colaboradorId: string; texto: string; conviteId: string };
 export type Recebida = { id: string; criadoEm: Date; respondeA: string | null };
 
 /** Qual convite o SIM/NÃO responde: o que a pessoa citou ao responder; sem citação, só quando há um convite em aberto. Citou outra
- *  mensagem = responde a outra conversa, nada muda. Mais de um convite e nenhuma citação = não adivinha (P-87, 11/12/2026). */
+ *  mensagem = responde a outra conversa, nada muda. Mais de um convite e nenhuma citação = não adivinha (P-88, 11/12/2026). */
 export function conviteRespondido<T extends { provedorId: string | null }>(abertos: readonly T[], respondeA: string | null) {
   if (respondeA) return { convite: abertos.find((a) => a.provedorId === respondeA) ?? null, ambiguo: false };
   return { convite: abertos.length === 1 ? abertos[0]! : null, ambiguo: abertos.length > 1 };
@@ -87,7 +87,7 @@ export function conviteRespondido<T extends { provedorId: string | null }>(abert
 
 /** SIM ou NÃO de uma reserva. numeroDe: o WhatsApp (decifrado) de quem precisa receber a resposta automática. A mudança vem da
  *  mensagem da pessoa, não de um usuário: o convite guarda a mensagem (resposta_mensagem_id) e a hora, e nada vai à auditoria em nome
- *  do gerente que convidou (P-87, 11/12/2026). */
+ *  do gerente que convidou (P-88, 11/12/2026). */
 export async function responder(
   empresaId: string,
   colaboradorId: string,

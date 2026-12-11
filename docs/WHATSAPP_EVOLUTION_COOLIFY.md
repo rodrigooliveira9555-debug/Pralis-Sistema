@@ -49,7 +49,7 @@ Um recurso **separado** da API do sistema (não entra no `docker-compose.coolify
 
    Sem o segredo certo a API responde 401 e não grava nada. Mensagem repetida (mesmo id) não duplica. Só fica gravada a mensagem de
    um número da lista de teste que está no cadastro de uma pessoa; o resto é ignorado. A rota aceita até 120 pedidos por minuto por IP.
-   O texto das mensagens é apagado depois de 90 dias (fica a hora) (P-87).
+   O texto das mensagens é apagado depois de 90 dias (fica a hora) (P-88).
 
 ## 4. Variáveis da API do sistema (painel do Coolify, recurso da API)
 
