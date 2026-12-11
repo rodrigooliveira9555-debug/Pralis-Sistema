@@ -67,7 +67,8 @@ export type ResumoDosCargos = {
   categorias: FaixaDaCategoria[];
 };
 
-const juntarFaixa = (f: Faixa, c: number): Faixa => (f ? { menor: Math.min(f.menor, c), maior: Math.max(f.maior, c) } : { menor: c, maior: c });
+const juntarFaixa = (f: Faixa, c: number): Faixa =>
+  f ? { menor: Math.min(f.menor, c), maior: Math.max(f.maior, c) } : { menor: c, maior: c };
 
 /** O CBO que veio errado do arquivo (ex.: "CBO - Busca por Código - 6.0.4") conta como sem CBO: só vale o código 0000-00. */
 export const temCbo = (cbo: string | undefined) => /^\d{4}-?\d{2}$/.test(String(cbo || "").trim());
@@ -101,7 +102,8 @@ export const reais = (centavos: number) =>
   (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** "R$ 1.700,00" (um valor só) ou "R$ 1.700,00 a R$ 1.978,00"; sem salário: "Sem salário". */
-export const textoDaFaixa = (f: Faixa) => (!f ? "Sem salário" : f.menor === f.maior ? reais(f.menor) : reais(f.menor) + " a " + reais(f.maior));
+export const textoDaFaixa = (f: Faixa) =>
+  !f ? "Sem salário" : f.menor === f.maior ? reais(f.menor) : reais(f.menor) + " a " + reais(f.maior);
 
 /** Os primeiros nomes e "e mais N" (as linhas do resumo não crescem sem fim). */
 export function algunsNomes(nomes: string[], quantos = 4) {
@@ -117,7 +119,10 @@ export function textoDasVagas(v: { previstas: number; ocupadas: number; faltam: 
   if (!v) return { texto: "—", alerta: false, dica: "Sem vaga em nenhum setor (DES - Organograma Multifuncional)" };
   // Falta e sobra contadas posto a posto (um posto com gente a mais não cobre a falta de outro).
   const dica =
-    v.ocupadas + " de " + v.previstas + (v.previstas === 1 ? " vaga ocupada" : " vagas ocupadas") +
+    v.ocupadas +
+    " de " +
+    v.previstas +
+    (v.previstas === 1 ? " vaga ocupada" : " vagas ocupadas") +
     (v.faltam ? " · falta " + v.faltam : "") +
     (v.acima ? " · " + v.acima + " acima" : "");
   return { texto: v.ocupadas + " de " + v.previstas, alerta: v.faltam > 0 || v.acima > 0, dica };

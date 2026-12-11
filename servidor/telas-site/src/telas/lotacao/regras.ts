@@ -39,7 +39,10 @@ export function ocupacao(linhas: LinhaLotacao[]) {
     faltam,
     acima,
     texto:
-      ocupadas + " de " + previstas + (previstas === 1 ? " vaga" : " vagas") +
+      ocupadas +
+      " de " +
+      previstas +
+      (previstas === 1 ? " vaga" : " vagas") +
       (faltam ? " · falta " + faltam : "") +
       (acima ? " · " + acima + " acima" : ""),
     alerta: faltam > 0 || acima > 0,

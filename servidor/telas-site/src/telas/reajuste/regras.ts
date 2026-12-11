@@ -105,5 +105,7 @@ export function preencherComPercentual(
 export const reais = reaisDe;
 
 export function algunsNomes(nomes: string[], quantos = 4) {
-  return nomes.length <= quantos ? nomes.join(", ") : nomes.slice(0, quantos).join(", ") + " e mais " + (nomes.length - quantos);
+  return nomes.length <= quantos
+    ? nomes.join(", ")
+    : nomes.slice(0, quantos).join(", ") + " e mais " + (nomes.length - quantos);
 }

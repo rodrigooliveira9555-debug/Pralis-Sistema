@@ -20,19 +20,22 @@ export function PassoAPasso({ vazio }: { vazio: boolean }) {
         {
           icone: "pessoa",
           titulo: "Tenha os cargos de cada degrau",
-          texto: "Cada degrau é um cargo do cadastro (ex.: Padeiro I, Padeiro II). Cargo novo se cria em Cargos C/Salários.",
+          texto:
+            "Cada degrau é um cargo do cadastro (ex.: Padeiro I, Padeiro II). Cargo novo se cria em Cargos C/Salários.",
           atalho: <Atalho rotulo="Abrir Cargos C/Salários" abrir={A.abrirCargos()} />,
         },
         {
           icone: "dinheiro",
           titulo: "O salário vem da Atualização Salários",
-          texto: "O salário de cada degrau é o do cargo, pela vigência. A faixa da carreira só avisa quando ele sai dela.",
+          texto:
+            "O salário de cada degrau é o do cargo, pela vigência. A faixa da carreira só avisa quando ele sai dela.",
           atalho: <Atalho rotulo="Abrir Atualização Salários" abrir={A.abrirAtualizacaoSalarios()} />,
         },
         {
           icone: "escada",
           titulo: "Monte a carreira",
-          texto: '"Nova carreira": os degraus em ordem, a faixa de referência e a regra para chegar (meses, treinamentos, nota).',
+          texto:
+            '"Nova carreira": os degraus em ordem, a faixa de referência e a regra para chegar (meses, treinamentos, nota).',
         },
         {
           icone: "pessoas",
@@ -53,7 +56,11 @@ export function Resumo({ d }: { d: PlanoResposta }) {
       <LinhaInfo
         icone="escada"
         titulo="Carreiras ativas"
-        texto={r.degraus + (r.degraus === 1 ? " degrau" : " degraus") + (r.desativadas ? " · " + r.desativadas + " desativada(s)" : "")}
+        texto={
+          r.degraus +
+          (r.degraus === 1 ? " degrau" : " degraus") +
+          (r.desativadas ? " · " + r.desativadas + " desativada(s)" : "")
+        }
         direita={<Numero valor={r.ativas} />}
       />
       <LinhaInfo
@@ -75,7 +82,11 @@ export function Resumo({ d }: { d: PlanoResposta }) {
       <LinhaInfo
         icone="pessoas"
         titulo="Pessoas nas carreiras"
-        texto={r.aptas ? r.aptas + (r.aptas === 1 ? " cumpre" : " cumprem") + " a regra do próximo degrau (só sugestão)." : "Ninguém cumpre a regra do próximo degrau agora."}
+        texto={
+          r.aptas
+            ? r.aptas + (r.aptas === 1 ? " cumpre" : " cumprem") + " a regra do próximo degrau (só sugestão)."
+            : "Ninguém cumpre a regra do próximo degrau agora."
+        }
         direita={<Numero valor={r.pessoas} />}
       />
     </SecaoLista>

@@ -49,7 +49,12 @@ describe("área / setor: destinos ao excluir", () => {
 });
 
 describe("área / setor: resumo", () => {
-  const n = (id: string, filhos: Lugar[] = [], inactive = false): Lugar => ({ id, name: id.toUpperCase(), children: filhos, inactive });
+  const n = (id: string, filhos: Lugar[] = [], inactive = false): Lugar => ({
+    id,
+    name: id.toUpperCase(),
+    children: filhos,
+    inactive,
+  });
   const arvore = [n("a", [n("s1", [n("l1")]), n("s2"), n("s3", [], true)]), n("b", [], true)];
   it("conta cada nível sem os inativos", () => {
     expect(R.contarNiveis(arvore)).toEqual({ porNivel: [1, 2, 1, 0], inativos: 2 });
@@ -59,8 +64,26 @@ describe("área / setor: resumo", () => {
       { id: "p1", localId: "l1", vagasPrevistas: 2 },
       { id: "p2", localId: "s1", vagasPrevistas: 1 },
     ];
-    const [a, b] = R.porArea(arvore, postos, new Map([["p1", 1], ["p2", 1]]));
-    expect(a).toEqual({ id: "a", nome: "A", inativa: false, lugares: 4, postos: 2, previstas: 3, pessoas: 2, faltam: 1, acima: 0, semCargo: ["S2"] });
+    const [a, b] = R.porArea(
+      arvore,
+      postos,
+      new Map([
+        ["p1", 1],
+        ["p2", 1],
+      ]),
+    );
+    expect(a).toEqual({
+      id: "a",
+      nome: "A",
+      inativa: false,
+      lugares: 4,
+      postos: 2,
+      previstas: 3,
+      pessoas: 2,
+      faltam: 1,
+      acima: 0,
+      semCargo: ["S2"],
+    });
     // A sobra de um posto não cobre a falta de outro.
     const [c] = R.porArea(arvore, postos, new Map([["p2", 3]]));
     expect(c).toMatchObject({ previstas: 3, pessoas: 3, faltam: 2, acima: 2 });

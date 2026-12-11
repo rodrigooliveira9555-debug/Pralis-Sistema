@@ -11,9 +11,7 @@ import type { CargoDaLista } from "./site.ts";
 // lista, as faixas de salário por categoria. Tudo só leitura: o salário continua vindo da Atualização Salários.
 
 export type Vagas =
-  | { tipo: "lendo" }
-  | { tipo: "pronto"; porCargo: Map<string, VagasDoCargo> }
-  | { tipo: "falha"; erro: string };
+  { tipo: "lendo" } | { tipo: "pronto"; porCargo: Map<string, VagasDoCargo> } | { tipo: "falha"; erro: string };
 
 export function PassoAPasso({ vazio }: { vazio: boolean }) {
   const [aberto, setAberto] = useState<boolean | null>(null);
@@ -27,7 +25,8 @@ export function PassoAPasso({ vazio }: { vazio: boolean }) {
         {
           icone: "pessoa",
           titulo: "Cadastre o cargo",
-          texto: 'Aqui, em "Novo Cargo": nome, categoria, CBO e identificador. Desativar guarda o histórico e os salários.',
+          texto:
+            'Aqui, em "Novo Cargo": nome, categoria, CBO e identificador. Desativar guarda o histórico e os salários.',
         },
         {
           icone: "dinheiro",
@@ -50,7 +49,8 @@ export function PassoAPasso({ vazio }: { vazio: boolean }) {
         {
           icone: "escada",
           titulo: "Monte a carreira",
-          texto: "No Plano de Cargos: os degraus (ex.: Padeiro I, II e III), a faixa de referência e a regra para subir.",
+          texto:
+            "No Plano de Cargos: os degraus (ex.: Padeiro I, II e III), a faixa de referência e a regra para subir.",
           atalho: <Atalho rotulo="Abrir Plano de Cargos" abrir={A.abrirPlanoCargos()} />,
         },
       ]}
@@ -105,7 +105,9 @@ export function Resumo({ ativos, inativos, vagas }: { ativos: CargoDaLista[]; in
                   : "Todos os cargos ativos têm vaga prevista.")
         }
         direita={
-          vagas.tipo === "pronto" ? <Numero valor={total.ocupadas + " de " + total.previstas} alerta={faltam > 0 || acima > 0} /> : null
+          vagas.tipo === "pronto" ? (
+            <Numero valor={total.ocupadas + " de " + total.previstas} alerta={faltam > 0 || acima > 0} />
+          ) : null
         }
       />
       <LinhaInfo

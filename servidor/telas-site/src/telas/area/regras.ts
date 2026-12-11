@@ -114,7 +114,9 @@ export function porArea(
     );
   return arvore.map((a) => {
     const s = somar(a);
-    const semCargo = (a.children || []).filter((setor) => !setor.inactive && !somar(setor).postos).map((setor) => setor.name);
+    const semCargo = (a.children || [])
+      .filter((setor) => !setor.inactive && !somar(setor).postos)
+      .map((setor) => setor.name);
     return {
       id: a.id,
       nome: a.name,
@@ -131,5 +133,7 @@ export function porArea(
 }
 
 export function algunsNomes(nomes: string[], quantos = 4) {
-  return nomes.length <= quantos ? nomes.join(", ") : nomes.slice(0, quantos).join(", ") + " e mais " + (nomes.length - quantos);
+  return nomes.length <= quantos
+    ? nomes.join(", ")
+    : nomes.slice(0, quantos).join(", ") + " e mais " + (nomes.length - quantos);
 }

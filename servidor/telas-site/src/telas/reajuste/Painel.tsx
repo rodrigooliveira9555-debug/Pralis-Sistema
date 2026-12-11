@@ -56,9 +56,19 @@ export function Painel({
     const n = Object.keys(valores).length;
     const mantidos = Object.keys(todos).length - n;
     setAviso(
-      n + (n === 1 ? " cargo preenchido" : " cargos preenchidos") + " com o salário de " + dataBr(data) + " + " +
-        (pct.current?.value || "").trim().replace(/%$/, "") + "%." +
-        (mantidos ? " " + mantidos + (mantidos === 1 ? " campo já digitado ficou" : " campos já digitados ficaram") + " como estava (apague para preencher)." : "") +
+      n +
+        (n === 1 ? " cargo preenchido" : " cargos preenchidos") +
+        " com o salário de " +
+        dataBr(data) +
+        " + " +
+        (pct.current?.value || "").trim().replace(/%$/, "") +
+        "%." +
+        (mantidos
+          ? " " +
+            mantidos +
+            (mantidos === 1 ? " campo já digitado ficou" : " campos já digitados ficaram") +
+            " como estava (apague para preencher)."
+          : "") +
         " Confira a prévia antes de salvar. Trocou a data? Apague e preencha de novo.",
     );
   };
@@ -77,13 +87,15 @@ export function Painel({
           {
             icone: "dinheiro",
             titulo: "Digite o novo salário de cada cargo",
-            texto: 'Um a um, ou use "Aplicar um percentual" para preencher todos e depois ajuste. Cargo em branco não muda.',
+            texto:
+              'Um a um, ou use "Aplicar um percentual" para preencher todos e depois ajuste. Cargo em branco não muda.',
             atalho: <Atalho rotulo="Abrir Cargos C/Salários" abrir={A.abrirCargos()} />,
           },
           {
             icone: "lista",
             titulo: "Confira a prévia e salve",
-            texto: "A prévia mostra de quanto para quanto. Redução é recusada (CF art. 7º, VI). Gravada, a atualização não muda.",
+            texto:
+              "A prévia mostra de quanto para quanto. Redução é recusada (CF art. 7º, VI). Gravada, a atualização não muda.",
           },
           {
             icone: "escada",
@@ -99,7 +111,10 @@ export function Painel({
           titulo="Última atualização"
           texto={
             r.ultima
-              ? (r.ultima.note || "Atualização salarial") + " · " + r.ultima.values.length + (r.ultima.values.length === 1 ? " cargo" : " cargos")
+              ? (r.ultima.note || "Atualização salarial") +
+                " · " +
+                r.ultima.values.length +
+                (r.ultima.values.length === 1 ? " cargo" : " cargos")
               : "Nenhuma atualização gravada ainda."
           }
           direita={<Numero valor={r.ultima ? dataBr(r.ultima.start) : "—"} />}
@@ -108,20 +123,31 @@ export function Painel({
           <LinhaInfo
             icone="calendario"
             titulo="Próxima, já agendada"
-            texto={r.proxima.values.length + (r.proxima.values.length === 1 ? " cargo muda nesta data." : " cargos mudam nesta data.")}
+            texto={
+              r.proxima.values.length +
+              (r.proxima.values.length === 1 ? " cargo muda nesta data." : " cargos mudam nesta data.")
+            }
             direita={<Numero valor={dataBr(r.proxima.start)} />}
           />
         ) : null}
         <LinhaInfo
           icone="pessoa"
           titulo="Cargos ativos"
-          texto={"Um campo de salário por cargo, abaixo. Histórico: " + r.total + (r.total === 1 ? " atualização gravada." : " atualizações gravadas.")}
+          texto={
+            "Um campo de salário por cargo, abaixo. Histórico: " +
+            r.total +
+            (r.total === 1 ? " atualização gravada." : " atualizações gravadas.")
+          }
           direita={<Numero valor={e.cargos.length} />}
         />
         <LinhaInfo
           icone="alerta"
           titulo="Nunca atualizados aqui"
-          texto={r.nuncaAtualizados.length ? R.algunsNomes(r.nuncaAtualizados) + ". O salário é o de referência do cadastro." : "Todos os cargos ativos já têm atualização."}
+          texto={
+            r.nuncaAtualizados.length
+              ? R.algunsNomes(r.nuncaAtualizados) + ". O salário é o de referência do cadastro."
+              : "Todos os cargos ativos já têm atualização."
+          }
           direita={<Numero valor={r.nuncaAtualizados.length} alerta={r.nuncaAtualizados.length > 0} />}
         />
         <LinhaInfo
@@ -141,7 +167,8 @@ export function Painel({
             Preencher os campos
           </button>
           <p className="profiles-note" id="salario-percentual-nota" role="status">
-            {aviso || "Preenche os cargos ainda vazios com o salário vigente na data de início mais o percentual, arredondado em centavos."}
+            {aviso ||
+              "Preenche os cargos ainda vazios com o salário vigente na data de início mais o percentual, arredondado em centavos."}
           </p>
         </div>,
         percentualEm,
@@ -151,7 +178,9 @@ export function Painel({
           <SecaoLista titulo="Prévia da atualização" contagem={{ total: linhas.length, um: "cargo", varios: "cargos" }}>
             {reducoes ? (
               <p className="people-alert" role="status">
-                {reducoes === 1 ? "1 cargo com redução: o Salvar recusa." : reducoes + " cargos com redução: o Salvar recusa."}
+                {reducoes === 1
+                  ? "1 cargo com redução: o Salvar recusa."
+                  : reducoes + " cargos com redução: o Salvar recusa."}
               </p>
             ) : null}
             {abaixo ? (
@@ -165,10 +194,20 @@ export function Painel({
                 key={l.chave}
                 icone="dinheiro"
                 titulo={l.nome}
-                texto={(l.de === null ? "Sem salário hoje" : "De " + R.reais(l.de) + (l.doCadastro ? " (cadastro)" : "")) + " para " + R.reais(l.para)}
+                texto={
+                  (l.de === null ? "Sem salário hoje" : "De " + R.reais(l.de) + (l.doCadastro ? " (cadastro)" : "")) +
+                  " para " +
+                  R.reais(l.para)
+                }
                 direita={
                   <Numero
-                    valor={l.diferenca === null ? "Novo" : (l.diferenca >= 0 ? "+" : "−") + R.reais(Math.abs(l.diferenca)) + (l.percentual ? " (" + l.percentual + ")" : "")}
+                    valor={
+                      l.diferenca === null
+                        ? "Novo"
+                        : (l.diferenca >= 0 ? "+" : "−") +
+                          R.reais(Math.abs(l.diferenca)) +
+                          (l.percentual ? " (" + l.percentual + ")" : "")
+                    }
                     alerta={l.reducao || l.abaixoDoCadastro}
                   />
                 }

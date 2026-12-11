@@ -15,24 +15,47 @@ import type { PecasDaArea } from "./site.ts";
 
 type Vagas = { tipo: "lendo" } | { tipo: "pronto"; areas: R.DaArea[] } | { tipo: "falha"; erro: string };
 
-export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea; refTopo: (n: HTMLElement | null) => void }) {
+export function Painel({
+  ctl,
+  p,
+  refTopo,
+}: {
+  ctl: ControleArea;
+  p: PecasDaArea;
+  refTopo: (n: HTMLElement | null) => void;
+}) {
   const e = useLoja(ctl.loja);
   const [aberto, setAberto] = useState<boolean | null>(null);
-  const [lido, setLido] = useState<{ postos: { id: string; localId: string; vagasPrevistas: number }[]; ocupadas: Map<string, number> } | { erro: string } | null>(null);
+  const [lido, setLido] = useState<
+    | { postos: { id: string; localId: string; vagasPrevistas: number }[]; ocupadas: Map<string, number> }
+    | { erro: string }
+    | null
+  >(null);
   useEffect(() => {
     let vivo = true;
     void lerPessoasEVagas().then((r) => {
       if (!vivo) return;
-      setLido(r.dados ? { postos: r.dados.postos.postos, ocupadas: ocupadasPorPosto(r.dados.colaboradores) } : { erro: r.erro });
+      setLido(
+        r.dados
+          ? { postos: r.dados.postos.postos, ocupadas: ocupadasPorPosto(r.dados.colaboradores) }
+          : { erro: r.erro },
+      );
     });
     return () => void (vivo = false);
   }, []);
   void e.geracao; // a árvore é lida de novo a cada mudança (geração)
   const arvore = p.L.arvore();
   const { porNivel, inativos } = R.contarNiveis(arvore);
-  const vagas: Vagas = !lido ? { tipo: "lendo" } : "erro" in lido ? { tipo: "falha", erro: lido.erro } : { tipo: "pronto", areas: R.porArea(arvore, lido.postos, lido.ocupadas) };
+  const vagas: Vagas = !lido
+    ? { tipo: "lendo" }
+    : "erro" in lido
+      ? { tipo: "falha", erro: lido.erro }
+      : { tipo: "pronto", areas: R.porArea(arvore, lido.postos, lido.ocupadas) };
   const mostrar = aberto ?? !arvore.length;
-  const semCargo = vagas.tipo === "pronto" ? vagas.areas.filter((a) => !a.inativa).flatMap((a) => a.semCargo.map((s) => a.nome + " › " + s)) : [];
+  const semCargo =
+    vagas.tipo === "pronto"
+      ? vagas.areas.filter((a) => !a.inativa).flatMap((a) => a.semCargo.map((s) => a.nome + " › " + s))
+      : [];
   const subsetores = (porNivel[2] ?? 0) + (porNivel[3] ?? 0);
   const nivel = (i: number, um: string, varios: string) => porNivel[i] + " " + (porNivel[i] === 1 ? um : varios);
   return (
@@ -45,12 +68,14 @@ export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea;
           {
             icone: "setor",
             titulo: "Monte a árvore em quatro níveis",
-            texto: 'Área › Setor › Subsetor › Subsetor. "+ Nova área" no topo e o "+" de cada linha cria o nível de baixo; o ⠿ arrasta (ou setas).',
+            texto:
+              'Área › Setor › Subsetor › Subsetor. "+ Nova área" no topo e o "+" de cada linha cria o nível de baixo; o ⠿ arrasta (ou setas).',
           },
           {
             icone: "pessoa",
             titulo: "Ponha os cargos nos setores, com as vagas",
-            texto: "No Organograma Multifuncional, cada setor e subsetor recebe os cargos, o horário e as vagas previstas.",
+            texto:
+              "No Organograma Multifuncional, cada setor e subsetor recebe os cargos, o horário e as vagas previstas.",
             atalho: <Atalho rotulo="Abrir Organograma" abrir={A.abrirOrganograma()} />,
           },
           {
@@ -62,7 +87,8 @@ export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea;
           {
             icone: "alerta",
             titulo: "Excluir leva o que está embaixo",
-            texto: "Ao excluir um lugar, o que está nele vai para outro do mesmo nível; o Histórico de transferências guarda tudo.",
+            texto:
+              "Ao excluir um lugar, o que está nele vai para outro do mesmo nível; o Histórico de transferências guarda tudo.",
           },
         ]}
       />
@@ -71,17 +97,31 @@ export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea;
           <LinhaInfo
             icone="setor"
             titulo="Áreas"
-            texto={[nivel(1, "setor", "setores"), subsetores + (subsetores === 1 ? " subsetor" : " subsetores")].join(" · ") + (inativos ? " · " + inativos + (inativos === 1 ? " inativo" : " inativos") : "")}
+            texto={
+              [nivel(1, "setor", "setores"), subsetores + (subsetores === 1 ? " subsetor" : " subsetores")].join(
+                " · ",
+              ) + (inativos ? " · " + inativos + (inativos === 1 ? " inativo" : " inativos") : "")
+            }
             direita={<Numero valor={porNivel[0]!} />}
           />
           <LinhaInfo
             icone="pessoas"
             titulo="Pessoas nas vagas"
-            texto={vagas.tipo === "lendo" ? "Lendo as vagas…" : vagas.tipo === "falha" ? vagas.erro : "Colaboradores ativos nos postos de todas as áreas."}
+            texto={
+              vagas.tipo === "lendo"
+                ? "Lendo as vagas…"
+                : vagas.tipo === "falha"
+                  ? vagas.erro
+                  : "Colaboradores ativos nos postos de todas as áreas."
+            }
             direita={
               vagas.tipo === "pronto" ? (
                 <Numero
-                  valor={vagas.areas.reduce((t, a) => t + a.pessoas, 0) + " de " + vagas.areas.reduce((t, a) => t + a.previstas, 0)}
+                  valor={
+                    vagas.areas.reduce((t, a) => t + a.pessoas, 0) +
+                    " de " +
+                    vagas.areas.reduce((t, a) => t + a.previstas, 0)
+                  }
                 />
               ) : null
             }
@@ -90,21 +130,32 @@ export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea;
             <LinhaInfo
               icone="alerta"
               titulo="Setores sem cargo"
-              texto={semCargo.length ? R.algunsNomes(semCargo) + ". Ponha os cargos no Organograma." : "Todos os setores ativos têm cargo com vaga."}
+              texto={
+                semCargo.length
+                  ? R.algunsNomes(semCargo) + ". Ponha os cargos no Organograma."
+                  : "Todos os setores ativos têm cargo com vaga."
+              }
               direita={<Numero valor={semCargo.length} alerta={semCargo.length > 0} />}
             />
           ) : null}
         </SecaoLista>
       ) : null}
       {vagas.tipo === "pronto" && vagas.areas.length ? (
-        <SecaoLista titulo="Vagas e pessoas por área" contagem={{ total: vagas.areas.length, um: "área", varios: "áreas" }}>
+        <SecaoLista
+          titulo="Vagas e pessoas por área"
+          contagem={{ total: vagas.areas.length, um: "área", varios: "áreas" }}
+        >
           {vagas.areas.map((a) => (
             <LinhaInfo
               key={a.id}
               icone="setor"
               titulo={a.nome + (a.inativa ? " (inativa)" : "")}
               texto={
-                a.postos + (a.postos === 1 ? " posto" : " postos") + " em " + a.lugares + (a.lugares === 1 ? " lugar" : " lugares") +
+                a.postos +
+                (a.postos === 1 ? " posto" : " postos") +
+                " em " +
+                a.lugares +
+                (a.lugares === 1 ? " lugar" : " lugares") +
                 (a.faltam ? " · faltam " + a.faltam : "") +
                 (a.acima ? " · " + a.acima + " acima" : "")
               }

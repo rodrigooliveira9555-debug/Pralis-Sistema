@@ -89,7 +89,8 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
           {
             icone: "setor",
             titulo: "Ponha o cargo no setor, com as vagas",
-            texto: "No Organograma Multifuncional, na janela do cargo: o horário / escala e quantas vagas o posto prevê.",
+            texto:
+              "No Organograma Multifuncional, na janela do cargo: o horário / escala e quantas vagas o posto prevê.",
             atalho: <Atalho rotulo="Abrir Organograma" abrir={A.abrirOrganograma()} />,
           },
           {
@@ -115,7 +116,12 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
         <LinhaInfo
           icone="pessoas"
           titulo="Vagas previstas"
-          texto={totalPostos + (totalPostos === 1 ? " posto em " : " postos em ") + q.grupos.length + (q.grupos.length === 1 ? " lugar" : " lugares")}
+          texto={
+            totalPostos +
+            (totalPostos === 1 ? " posto em " : " postos em ") +
+            q.grupos.length +
+            (q.grupos.length === 1 ? " lugar" : " lugares")
+          }
           direita={<Numero valor={q.resumo.previstas} />}
         />
         <LinhaInfo
@@ -127,7 +133,11 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
         <LinhaInfo
           icone="alerta"
           titulo="Faltam"
-          texto={comFalta ? comFalta + (comFalta === 1 ? " posto com falta" : " postos com falta") : "Nenhum posto com falta."}
+          texto={
+            comFalta
+              ? comFalta + (comFalta === 1 ? " posto com falta" : " postos com falta")
+              : "Nenhum posto com falta."
+          }
           direita={<Numero valor={q.resumo.faltam} alerta={q.resumo.faltam > 0} />}
         />
         <LinhaInfo
@@ -152,7 +162,11 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
           </label>
           <label>
             Mostrar
-            <select aria-label="Mostrar" value={mostrar} onChange={(ev) => setMostrar(ev.currentTarget.value as R.Mostrar)}>
+            <select
+              aria-label="Mostrar"
+              value={mostrar}
+              onChange={(ev) => setMostrar(ev.currentTarget.value as R.Mostrar)}
+            >
               {R.OPCOES_MOSTRAR.map(([v, t]) => (
                 <option key={v} value={v}>
                   {t}
@@ -168,7 +182,9 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
         </div>
       )}
       <p className="profiles-note" role="status">
-        {filtrando ? "Mostrando " + vistosPostos + " de " + totalPostos + (totalPostos === 1 ? " posto." : " postos.") : ""}
+        {filtrando
+          ? "Mostrando " + vistosPostos + " de " + totalPostos + (totalPostos === 1 ? " posto." : " postos.")
+          : ""}
       </p>
       {filtrando && !vistos.length ? (
         <div className="compras-vazio">

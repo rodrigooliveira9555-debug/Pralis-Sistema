@@ -45,7 +45,9 @@ export function PlanoCargosTela({
     if (minha !== leitura.current) return;
     setPessoas(
       vagas.dados
-        ? new Map([...vagasPorCargo(vagas.dados.postos.postos, vagas.dados.colaboradores)].map(([k, v]) => [k, v.pessoas]))
+        ? new Map(
+            [...vagasPorCargo(vagas.dados.postos.postos, vagas.dados.colaboradores)].map(([k, v]) => [k, v.pessoas]),
+          )
         : null,
     );
   }, []);

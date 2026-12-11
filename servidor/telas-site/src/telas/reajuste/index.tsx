@@ -18,7 +18,14 @@ export function montarReajuste() {
   const lista = document.getElementById("salary-list");
   const inicio = document.getElementById("salary-start") as HTMLInputElement | null;
   if (!topo || !percentual || !previa || !lista || !inicio || typeof jobsCurrent !== "function") return;
-  const loja = criarLoja<EstadoReajuste>({ geracao: 0, cargos: [], historico: [], hoje: hoje(), inicio: "", digitados: {} });
+  const loja = criarLoja<EstadoReajuste>({
+    geracao: 0,
+    cargos: [],
+    historico: [],
+    hoje: hoje(),
+    inicio: "",
+    digitados: {},
+  });
   const campos = () => [...lista.querySelectorAll<HTMLInputElement>("input[data-key]")];
   const digitados = () => Object.fromEntries(campos().map((c) => [c.dataset["key"]!, c.value]));
   const dataDigitada = () => (/^\d{4}-\d{2}-\d{2}$/.test(inicio.value) ? inicio.value : "");

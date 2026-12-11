@@ -115,7 +115,9 @@ export function resumoDoPlano(d: {
   const ativas = d.carreiras.filter((c) => c.ativo);
   const emCarreira = new Set(ativas.flatMap((c) => c.degraus.map((g) => g.cargoId)));
   const foraDeCarreira = d.cargos.filter((c) => !emCarreira.has(c.id)).map((c) => c.nome);
-  const foraDaFaixa = ativas.flatMap((c) => c.degraus.filter((g) => g.foraDaFaixa).map((g) => c.nome + " › " + g.cargoNome));
+  const foraDaFaixa = ativas.flatMap((c) =>
+    c.degraus.filter((g) => g.foraDaFaixa).map((g) => c.nome + " › " + g.cargoNome),
+  );
   const alguns = (nomes: string[]) =>
     nomes.length <= 4 ? nomes.join(", ") : nomes.slice(0, 4).join(", ") + " e mais " + (nomes.length - 4);
   return {
