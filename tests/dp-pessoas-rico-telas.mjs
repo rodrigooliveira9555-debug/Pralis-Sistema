@@ -130,7 +130,7 @@ try {
   ok(/APTO e Período de Teste aprovado|Ana Teste/.test(await completo.innerText()), 'Completo: lista de sempre continua');
 
   // ---------- DES - Admissão / Contratação ----------
-  await s.evaluate(() => window.showAdmission());
+  await s.evaluate(() => { window.showAdmission(); });
   const adm = s.locator('#admission-view');
   await adm.locator('h3', { hasText: 'Admissões em aberto' }).waitFor();
   await s.waitForFunction(() => !document.querySelector('#admission-view [role=status]').textContent);
@@ -151,12 +151,12 @@ try {
   ok(/de 9$/.test(await barraA.getAttribute('aria-valuetext')), 'Admissão: barra do progresso da admissão: ' + (await barraA.getAttribute('aria-valuetext')));
   const ficha = adm.locator('table').first();
   const grupos = await ficha.locator('tr.dp-grupo').allInnerTexts();
-  ok(grupos.length === 2 && /^Pendências · \d+ itens$/.test(grupos[0].trim()) && /^Feitos ou não aplicáveis/.test(grupos[1].trim()), 'Admissão: pendências primeiro, depois os feitos: ' + JSON.stringify(grupos));
+  ok(grupos.length === 2 && /^Pendências · \d+ itens$/i.test(grupos[0].trim()) && /^Feitos ou não aplicáveis/i.test(grupos[1].trim()), 'Admissão: pendências primeiro, depois os feitos: ' + JSON.stringify(grupos));
   ok((await ficha.locator('tbody tr:not(.dp-grupo)').count()) === 9, 'Admissão: os 9 itens continuam na ficha');
   await s.screenshot({ path: PRINTS + '/admissao-1440.png', fullPage: true });
 
   // ---------- DES - Demissão / Desligamento ----------
-  await s.evaluate(() => window.showDismissal());
+  await s.evaluate(() => { window.showDismissal(); });
   const dem = s.locator('#dismissal-view');
   await dem.locator('h3', { hasText: 'Desligamentos em aberto' }).waitFor();
   await s.waitForFunction(() => !document.querySelector('#dismissal-view [role=status]').textContent);
@@ -173,7 +173,7 @@ try {
   await s.screenshot({ path: PRINTS + '/demissao-1440.png', fullPage: true });
 
   // ---------- DES - Cadastro Colaborador: resumo, Mostrar e a pasta ----------
-  await s.evaluate(() => window.showCollaborators());
+  await s.evaluate(() => { window.showCollaborators(); });
   const col = s.locator('#collaborators-view');
   const resumoCol = col.locator('.compras-secao', { hasText: 'Resumo' }).first();
   await resumoCol.waitFor();
@@ -183,7 +183,7 @@ try {
   await mostrarC.selectOption('desligando');
   const linhasC = await col.locator('table tbody tr').allInnerTexts();
   ok(linhasC.length === 1 && /Davi Teste/.test(linhasC[0]), 'Cadastro: Mostrar "Em desligamento" deixa só o Davi');
-  await col.getByRole('button', { name: 'Davi Teste' }).click();
+  await col.getByRole('button', { name: 'Davi Teste', exact: true }).click();
   const pasta = col.locator('.dp-pasta');
   await pasta.waitFor();
   ok((await pasta.locator('h3').innerText()).trim() === 'Pasta de Davi Teste', 'Cadastro: a pasta abre a ficha');
@@ -196,7 +196,7 @@ try {
   ok(await s.evaluate(() => document.activeElement?.tagName === 'H3' && document.activeElement.textContent.trim() === 'Uniformes'), 'Cadastro: Enter no bloco leva o foco à seção Uniformes');
   await s.screenshot({ path: PRINTS + '/cadastro-pasta-1440.png', fullPage: true });
   // Pasta de candidato (ainda não ativado): a admissão aparece e não há bloco de desligamento.
-  await s.evaluate(() => window.showCollaborators({ personId: 'c1' }));
+  await s.evaluate(() => { window.showCollaborators({ personId: 'c1' }); });
   const pastaAna = col.locator('.dp-pasta', { hasText: 'Pasta de Ana Teste' });
   await pastaAna.waitFor();
   const blocosAna = await pastaAna.locator('.compras-linha-texto > b').allInnerTexts();
@@ -206,10 +206,10 @@ try {
   const telas = [
     ['simples', async () => { await abrirCartao('DES - Simples Colaborador'); await s.locator('#cadastro-simples .dp-topo-entrada').waitFor(); }],
     ['completo', async () => { await abrirCartao('DES - Completo Colaborador'); await s.locator('#cadastro-completo .dp-topo-entrada').waitFor(); }],
-    ['admissao', async () => { await s.evaluate(() => window.showAdmission({ personId: 'c3' })); await s.locator('#admission-view .dp-progresso-pessoa:not([hidden])').waitFor(); }],
-    ['periodo', async () => { await s.evaluate(() => window.showTrial()); await s.locator('#trial-view .compras-secao').first().waitFor(); }],
-    ['demissao', async () => { await s.evaluate(() => window.showDismissal({ personId: 'c4' })); await s.locator('#dismissal-view .compras-secao', { hasText: 'Situação de Davi Teste' }).waitFor(); }],
-    ['cadastro', async () => { await s.evaluate(() => window.showCollaborators({ personId: 'c4' })); await s.locator('#collaborators-view .dp-pasta').waitFor(); }],
+    ['admissao', async () => { await s.evaluate(() => { window.showAdmission({ personId: 'c3' }); }); await s.locator('#admission-view .dp-progresso-pessoa:not([hidden])').waitFor(); }],
+    ['periodo', async () => { await s.evaluate(() => { window.showTrial(); }); await s.locator('#trial-view .compras-secao').first().waitFor(); }],
+    ['demissao', async () => { await s.evaluate(() => { window.showDismissal({ personId: 'c4' }); }); await s.locator('#dismissal-view .compras-secao', { hasText: 'Situação de Davi Teste' }).waitFor(); }],
+    ['cadastro', async () => { await s.evaluate(() => { window.showCollaborators({ personId: 'c4' }); }); await s.locator('#collaborators-view .dp-pasta').waitFor(); }],
   ];
   for (const escuro of [false, true]) {
     await s.evaluate((e) => document.body.classList.toggle('dark-theme', e), escuro);
