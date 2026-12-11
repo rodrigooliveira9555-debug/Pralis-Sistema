@@ -10,6 +10,11 @@
 - **Ao digitar não aparece quadro no campo**, só o cursor. A faixa sombreada da linha (`:focus-within`) mostra onde se está.
   - O contorno de foco de `unified-layout.css` passou a ler `--campo-foco-borda` e `--campo-foco-contorno`, com o mesmo padrão de antes nas outras telas. Este cadastro zera as duas.
 - **Onde está:** CSS no fim de `dist/compras/compras.css`, no escopo `.cliente-rotulo-no-campo`. `pintarRotulos()` em `clientes.js` põe a classe `.campo-aberto` nos eventos input, change, focusin e focusout, ao trocar de etapa e ao completar pelo CEP ou CNPJ. Sem MutationObserver e sem `!important` novo.
+- **Linhas com chave** (Situação do cliente, Terá contrato?, Preencher endereço), no mesmo padrão:
+  - 52 px, com o ícone e a chave no meio da linha;
+  - o nome em cima, no tamanho de sempre (15 px), alinhado ao nome dos campos;
+  - a frase de ajuda embaixo, a **10 px**, como o nome do campo preenchido.
+  - Em tela estreita (320/390 px), a frase ou o nome que não couber quebra de linha e a linha cresce. Nada é cortado.
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
