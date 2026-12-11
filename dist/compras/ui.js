@@ -1419,6 +1419,20 @@
    * O <select> continua guardando o valor (quem lê select.value e escuta "change" não muda). Instalado uma vez, por delegação de eventos. Lista de UF
    * ganha a bandeirinha de cada estado no selo. Fora de formulário (busca, filtros da barra) e com data-nativo no select, continua a lista do navegador.
    */
+  /**
+   * Painel que sobe de baixo (Rodrigo, 10/12/2026; PILOTO só no cadastro de cliente, .cliente-rotulo-no-campo): a escolha (lista, dia e mês)
+   * abre num bloco à parte, na largura inteira da tela, que sai de baixo e sobe só a altura que precisa. No cabeçalho, Fechar à esquerda e
+   * o check à direita, as duas bolinhas cinza que ficam na cor do cabeçalho ao passar o mouse. Fora do piloto, nada muda.
+   */
+  const ESCOPO_FOLHA = '.cliente-rotulo-no-campo';
+  const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
+  const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
+  function cabecalhoFolha(titulo, { aoFechar, aoConfirmar }) {
+    const cab = el('div', 'compras-folha-cab');
+    const botao = (classe, rotulo, desenho, acao) => { const b = el('button', 'compras-folha-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(desenho); b.onclick = acao; return b; };
+    cab.append(botao('fechar', 'Fechar', '<path d="M6 6l12 12M18 6 6 18"/>', aoFechar), el('strong', 'compras-folha-titulo', titulo), botao('confirmar', 'Confirmar', '<path d="m5 12 5 5 9-10"/>', aoConfirmar));
+    return cab;
+  }
   function instalarSelecaoNaLinha() {
     if (window.__selecaoNaLinha) return; window.__selecaoNaLinha = true;
     const ESCOPO = '.compras-dialog, .transferencia-tela, .ds-corpo, .form-fields[data-quadro]';
@@ -1448,7 +1462,13 @@
         if (!opcoes.length) caixaItens.append(el('p', 'profiles-note compras-hier-vazio', termo ? 'Nada encontrado.' : 'Nada cadastrado.'));
       }
       const barra = barraDeLista({ rotuloBusca: 'Buscar', aoBuscar: (tx) => { termo = tx; desenhar(); }, lista, temNiveis: false });
-      lista.append(barra, caixaItens); controle.append(lista);
+      lista.append(barra, caixaItens);
+      if (emFolha(linha)) {
+        const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-label', tituloDaLinha(sel, rotulo));
+        caixa.append(cabecalhoFolha(tituloDaLinha(sel, rotulo), { aoFechar: () => fechar(true), aoConfirmar: () => fechar(true) }), lista);
+        controle.classList.add('compras-folha'); controle.append(caixa);
+        controle.addEventListener('pointerdown', (e) => { if (e.target === controle) { e.preventDefault(); fechar(false); } }); // o fundo escuro fecha
+      } else controle.append(lista);
       lista.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(true); } });
       desenhar(); linha.append(controle); linha.classList.add('aberto');
       aberta = { sel, controle, linha };
@@ -1536,10 +1556,22 @@
     ancora.setAttribute('aria-expanded', 'false');
     const fora = (e) => { if (!painel.isConnected || !(painel.contains(e.target) || ancora.contains(e.target))) abrir(false); };
     let medidor = null;
+    let folha = null; // decide na 1ª abertura (aí a âncora já está na tela)
+    function vestirFolha() {
+      if (folha !== null) return folha;
+      folha = emFolha(ancora); if (!folha) return false;
+      const titulo = tituloDaLinha(ancora, painel.getAttribute('aria-label'));
+      const caixa = el('div', 'compras-folha-caixa ' + [...painel.classList].filter((c) => c !== 'compras-escolha-painel').join(' '));
+      const sair = () => { abrir(false); ancora.focus(); };
+      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair }), ...painel.childNodes);
+      painel.className = 'compras-escolha-painel compras-folha'; painel.append(caixa);
+      painel.addEventListener('pointerdown', (e) => { if (e.target === painel) { e.preventDefault(); abrir(false); } }); // o fundo escuro fecha
+      return true;
+    }
     // Posição do painel: para baixo se couber; senão para cima; se não couber em nenhum lado (ex.: o calendário aberto no mês e ano), usa o lado com mais espaço e rola por dentro.
     // A barra de baixo (ou a do topo) conta como borda da tela: o painel nunca fica escondido embaixo dela.
     function posicionar() {
-      if (painel.hidden) return;
+      if (painel.hidden || folha) return; // a folha é posta pelo CSS: embaixo, na largura toda
       // Padrão único (Rodrigo, 26/11/2026): quando o campo mora numa linha do quadro (.transferencia-linha), o painel se alinha à LINHA inteira — a borda direita dele é a borda direita do quadro e a face de cima fica sempre 6 px abaixo da linha. Fora de linhas, vale o próprio campo.
       const linhaDoCampo = ancora.closest('.transferencia-linha, .compras-fieldset > .compras-campo, .form-fields[data-quadro] > label'); const r = (linhaDoCampo || ancora).getBoundingClientRect();
       // A borda direita do painel é a borda de fora do quadro que guarda a linha.
@@ -1573,6 +1605,7 @@
       window.removeEventListener('resize', posicionar);
       if (medidor) { medidor.disconnect(); medidor = null; }
       if (!sim) return;
+      vestirFolha();
       document.addEventListener('pointerdown', fora);
       window.addEventListener('resize', posicionar);
       posicionar();

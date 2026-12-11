@@ -16,6 +16,13 @@
   - a frase de ajuda embaixo, a **10 px**, como o nome do campo preenchido.
   - Em tela estreita (320/390 px), a frase ou o nome que não couber quebra de linha e a linha cresce. Nada é cortado.
 - **Um tamanho só para os nomes:** o "Tipo de cliente" e o título do quadro ("Dados pessoais", "Endereço"…) usam o mesmo 15 px / 500 do nome dos campos e das chaves (antes eram 12 e 13 px).
+- **Chaves na mesma coluna:** o texto ao lado da chave ("Ativo", "Inativo", "Não") tem largura fixa (44 px), então a chave não anda conforme a palavra.
+- **Escolha em painel que sobe de baixo** (`ui.js` › `cabecalhoFolha`; as listas de seleção e o painel de dia e mês do aniversário):
+  - tocar no campo abre um bloco à parte, na largura inteira da tela, que sai de baixo e sobe só a altura que precisa; o que passar rola por dentro;
+  - atrás dele, a tela escurece; tocar no fundo escuro fecha;
+  - no cabeçalho do bloco: Fechar (X) à esquerda, o nome do campo no meio e o check à direita, em bolinhas cinza de 36 px que ficam na cor do cabeçalho ao passar o mouse;
+  - escolher um item já grava e fecha; o X e o check só fecham;
+  - os campos de digitar número (CEP, CPF, número) continuam com o teclado do aparelho.
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)

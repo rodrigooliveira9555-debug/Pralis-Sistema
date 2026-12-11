@@ -1524,7 +1524,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-campo-icone { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-rotulo { grid-column: 2; grid-row: 1; max-width: none; min-height: 0; font: 500 10px/14px var(--ui-font); color: var(--muted, #71717a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto:has(> small.profiles-note:not(:empty)) > .compras-rotulo { min-height: 0; } /* a linha com nota embaixo também encolhe o nome */
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo):not(small) { grid-column: 2; grid-row: 2; width: auto; min-width: 0; max-width: none; margin-left: 14px; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo, .compras-folha):not(small) { grid-column: 2; grid-row: 2; width: auto; min-width: 0; max-width: none; margin-left: 14px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > :is(small, .compras-aniv-painel) { grid-column: 1 / -1; } /* aviso de campo pendente, nota e o painel de dia e mês descem para baixo da linha */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto.compras-aniv > small.profiles-note { display: none; } /* "10 de maio" repete o 10/mai do campo: some para a linha ficar com 52 px */
 body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto :is(input:not([type=checkbox], [type=radio]), select, textarea) { --campo-altura: 24px; --ui-field-height: 24px; --campo-foco-borda: transparent; --campo-foco-contorno: none; color: var(--layout-ink, #27272a); background: transparent; }
@@ -1540,3 +1540,25 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
    "Endereço"…) usam o mesmo 15 px / 500 do nome dos campos e das chaves, em vez de 12–13 px. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .account-status.compras-tipo-pessoa > span:first-child { font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > legend { font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
+/* Chaves sempre na mesma coluna (Rodrigo, 10/12/2026; piloto no cadastro de cliente): o texto ao lado ("Ativo", "Inativo", "Sim", "Não")
+   tem largura fixa, então a chave não anda conforme a palavra. */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .account-status:not(.compras-tipo-pessoa) > .account-status-row > .account-status-text { min-width: 44px; text-align: left; }
+/* Painel que sobe de baixo (Rodrigo, 10/12/2026; piloto no cadastro de cliente, montado por ui.js > cabecalhoFolha): fundo escuro na tela
+   toda e, embaixo, o bloco na largura inteira, só com a altura que precisa (o que passar rola por dentro). */
+.compras-folha, .compras-escolha-painel.compras-folha { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; justify-content: flex-end; width: auto; min-width: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgb(0 0 0 / .38); box-shadow: none; overflow: hidden; }
+.compras-folha[hidden] { display: none; }
+.compras-folha > .compras-folha-caixa { display: grid; align-content: start; gap: 6px; width: 100%; max-height: calc(100dvh - 48px); box-sizing: border-box; margin: 0; padding: 0 0 max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; background: var(--theme-card, #fff); box-shadow: 0 -8px 24px rgb(0 0 0 / .16); overflow-y: auto; overscroll-behavior: contain; animation: compras-folha-sobe .22s ease-out; }
+.compras-folha > .compras-folha-caixa.compras-aniv-painel { padding-left: 12px; padding-right: 12px; background: var(--layout-gap, #f5f5f7); }
+.compras-folha > .compras-folha-caixa > .compras-escolha-lista { margin: 0; border: 0; border-radius: 0; max-height: none; overflow: visible; }
+.compras-folha-cab { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 12px; min-height: var(--linha-altura, 52px); margin: 0; padding: 8px 14px; box-sizing: border-box; border-bottom: 1px solid var(--layout-line, #dedee3); background: inherit; }
+.compras-aniv-painel > .compras-folha-cab { margin: 0 -12px 6px; }
+.compras-folha-titulo { overflow: hidden; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+.compras-folha-botao { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--layout-line, #e4e4e7); color: var(--muted, #71717a); cursor: pointer; transition: background .15s, color .15s; }
+.compras-folha-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.compras-folha-botao:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
+@media (hover: hover) { .compras-folha-botao:hover { background: var(--menu-accent, #eab308); color: #fff; } }
+@keyframes compras-folha-sobe { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .compras-folha > .compras-folha-caixa { animation: none; } .compras-folha-botao { transition: none; } }
+@media (min-width: 1024px) { .compras-folha > .compras-folha-caixa { max-height: min(80dvh, 720px); } }
+/* Com a folha aberta, o conteúdo do diálogo deixa de ser uma camada própria (z-index 1 do people-header-pilot), para a folha passar por cima da barra de baixo. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).app-screen-shell > .panel > .content:has(.compras-folha:not([hidden])) { z-index: auto; isolation: auto; }
