@@ -1,12 +1,16 @@
 # CICLUZ — referência de interface
 
 ## VND - Clientes: nome dentro do quadro (10/12/2026, Rodrigo — PILOTO, só neste cadastro)
-- No cadastro de cliente (`dist/compras/clientes.js`), cada linha de campo funciona assim:
-  - **Vazia e sem foco:** fica como antes, com o ícone, o nome à esquerda e o exemplo à direita.
-  - **Ao tocar ou com informação (`.campo-aberto`):** o nome encolhe (11 px) para a linha de cima. A informação ocupa a linha toda, alinhada ao nome, com o ícone na linha do nome.
-- A linha continua com os **52 px** (`--linha-altura`). A data de aniversário cresce só pela nota "10 de maio" que já tinha.
-- **Onde está:** CSS no fim de `dist/compras/compras.css`, escopo `.cliente-rotulo-no-campo`. A classe `.campo-aberto` é posta por `pintarRotulos()` em `clientes.js`, nos eventos input, change, focusin e focusout, ao trocar de etapa e ao completar pelo CEP ou CNPJ. Sem MutationObserver e sem `!important`.
-- **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui primeiro e depois se replica (pedido de 10/12/2026). Ao replicar, mover a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
+- **Vazia e sem foco:** a linha do campo fica como antes, com o ícone, o nome à esquerda e o exemplo à direita.
+- **Ao tocar ou com informação (`.campo-aberto`):**
+  - o nome encolhe para **10 px** na linha de cima, para a informação ficar em destaque;
+  - a informação (16 px) fica embaixo, alinhada ao nome.
+- **Sempre os 52 px** (`--linha-altura`), igual às outras linhas, com o **ícone no meio da linha**. A nota "10 de maio" da data de aniversário some, porque repete o "10/mai" do campo.
+- **Só cresce quando é preciso:** o aviso de campo pendente, a nota de ajuda do e-mail na pessoa jurídica e o painel de dia e mês descem para baixo da linha.
+- **Ao digitar não aparece quadro no campo**, só o cursor. A faixa sombreada da linha (`:focus-within`) mostra onde se está.
+  - O contorno de foco de `unified-layout.css` passou a ler `--campo-foco-borda` e `--campo-foco-contorno`, com o mesmo padrão de antes nas outras telas. Este cadastro zera as duas.
+- **Onde está:** CSS no fim de `dist/compras/compras.css`, no escopo `.cliente-rotulo-no-campo`. `pintarRotulos()` em `clientes.js` põe a classe `.campo-aberto` nos eventos input, change, focusin e focusout, ao trocar de etapa e ao completar pelo CEP ou CNPJ. Sem MutationObserver e sem `!important` novo.
+- **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
 **Substitui**, para o fabricado, o "modo Ficha" do cadastro (Etapas 2 a 4 abertas pela Ficha) e a Etapa 1 editável da Ficha (`/novo/fichas/<id>` com "Produto e como se pede" / "Estoque e pedido"). Plano: `docs/ficha-produto/estrutura-e-processos.md`.
