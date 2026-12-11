@@ -57,3 +57,5 @@ export * as Ponto from "./dp/ponto.ts";
 export * as PlanoCargos from "./dp/plano-cargos.ts";
 // WhatsApp pela Evolution (TESTE, 10/12/2026): regras, contratos e leitura do webhook.
 export * as Whatsapp from "./whatsapp.ts";
+// Ficha do Produto, Bloco E: quem pode executar a etapa (cargos ligados × nível mínimo).
+export * as QuemExecuta from "./producao/quem-executa.ts";
