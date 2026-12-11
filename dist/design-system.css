@@ -9,7 +9,7 @@
 #sector-view.financial-groups .panel>.head{background:color-mix(in srgb,var(--menu-accent) 14%,white)!important;border-color:color-mix(in srgb,var(--menu-accent) 25%,white)!important}
 #sector-view.financial-groups .head h2{color:var(--panel-text)!important}
 #sector-view.financial-groups .sector-icon,#sector-view.financial-groups .card-inherited-icon{background:var(--menu-accent)!important;color:#fff}
-#sector-view.financial-groups .btn,#sector-view.financial-groups .account-status-switch[aria-checked=true]{background:var(--menu-accent);border-color:var(--menu-accent)}
+#sector-view.financial-groups .btn:not(.compras-titulo-botao),#sector-view.financial-groups .account-status-switch[aria-checked=true]{background:var(--menu-accent);border-color:var(--menu-accent)}
 #sector-view.financial-groups .btn.secondary{background:transparent;color:var(--panel-text);border-color:color-mix(in srgb,var(--menu-accent) 30%,white)}
 #sector-view.financial-groups .account-identity{background:color-mix(in srgb,var(--menu-accent) 3%,white);border-color:color-mix(in srgb,var(--menu-accent) 22%,white)}
 #sector-view.financial-groups .account-icon-dot{color:var(--menu-accent);border-color:color-mix(in srgb,var(--menu-accent) 25%,white)}

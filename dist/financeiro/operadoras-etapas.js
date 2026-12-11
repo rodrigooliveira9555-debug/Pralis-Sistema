@@ -2,7 +2,7 @@
  * Cadastro de operadora de cartão em quatro etapas (VND - Tipos de Operadoras Cartões), 25/11/2026, pedido do Rodrigo:
  *   1 Dados da operadora · 2 Cadastro das máquinas (uma ou mais) · 3 Custo das máquinas. As taxas por bandeira ficam na própria bandeira
  *   (VND - Tipos de Bandeiras Cartões), ligadas às operadoras (Rodrigo, 28/11/2026).
- * Usa a barra de etapas do sistema (CicluzStepper, layout wizard). O formulário de groups.js monta os campos de sempre; aqui eles só são
+ * Usa o cartão de etapas do sistema (CicluzStepper, layout cartao — Design System, 11/12/2026). O formulário de groups.js monta os campos de sempre; aqui eles só são
  * repartidos em etapas — nenhum campo ou regra de taxa das bandeiras mudou.
  * Dados (só neste aparelho), dentro da operadora:
  *   maquinas:      [{ id, apelido, modelo, serie, ativa }]
@@ -273,15 +273,16 @@
     const etapa1 = el('div', 'operadora-etapa operadora-etapa-dados');
     [...form.children].filter((c) => c !== acoes).forEach((c) => etapa1.append(c));
     const maq = painelMaquinas(item);
-    const etapa2 = el('div', 'operadora-etapa'); etapa2.append(maq.painel);
+    const etapa2 = el('div', 'operadora-etapa transferencia-tela transferencia-corpo'); etapa2.append(maq.painel); // Máquinas e Custos seguem nas peças da Transferência
     const custos = painelCustos(item, maq.listar, textoCustos, itensDespesa, assocDespesa);
-    const etapa3 = el('div', 'operadora-etapa'); etapa3.append(custos.painel);
+    const etapa3 = el('div', 'operadora-etapa transferencia-tela transferencia-corpo'); etapa3.append(custos.painel);
     const etapas = [etapa1, etapa2, etapa3];
     let atual = 0;
-    const barra = window.CicluzStepper.create({ steps: ETAPAS.map((label) => ({ label })), current: 0, layout: 'wizard', label: 'Etapas do cadastro da operadora', onSelect: (i) => tentar(i) });
+    const barra = window.CicluzStepper.create({ steps: ETAPAS.map((label) => ({ label })), current: 0, layout: 'cartao', label: 'Etapas do cadastro da operadora', onSelect: (i) => tentar(i) });
     const salvar = acoes.querySelector('button[type="submit"]');
     const cancelar = [...acoes.querySelectorAll('button')].find((b) => b !== salvar);
     const voltar = botao('Voltar', () => ir(atual - 1), 'btn secondary footer-cancel-accent form-back-action');
+    voltar.insertAdjacentHTML('beforeend', '<svg class="footer-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>'); // a setinha do Voltar, como nos outros cadastros
     const avancar = botao('Avançar', () => tentar(atual + 1), 'btn');
     const erro = el('p', 'profiles-error'); erro.setAttribute('role', 'alert');
 

@@ -89,7 +89,8 @@ window.CicluzDocs.designSystem = {
       'Nome e caminho em --layout-ink (tema claro) no amarelo e no verde; em branco no laranja, vermelho, azul e roxo, no tema claro e no escuro. A escolha é pelo contraste (ui.js > corEscura), não por lista de telas.',
       'A cor do cabeçalho desce por trás do cartão secundário e termina a 2/3 dele, na linha do meio das barrinhas, com os cantos de baixo arredondados como os quadros.',
       'A área de rolagem logo abaixo não arredonda os cantos de cima (senão o fundo aparece nas beiras).',
-      'Janela sem cartão de etapas (ex.: tipo de contrato): o cabeçalho fecha embaixo com o canto dos quadros, e o caminho não se repete abaixo dele.'
+      'Janela sem cartão de etapas (ex.: tipo de contrato): o cabeçalho fecha embaixo com o canto dos quadros, e o caminho não se repete abaixo dele.',
+      'Tela que usa a janela compartilhada dos menus (#sector-view, ex.: Grupos): U.topoDoCartao ao abrir e U.desfazerTopoDoCartao ao sair, para a próxima tela voltar ao cabeçalho dela.'
     ] },
     { t: 'h3', x: '6.2 Cabeçalho secundário (cartão claro)' },
     { t: 'ul', x: [

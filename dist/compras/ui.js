@@ -1205,6 +1205,13 @@
     const n = parseInt(m[1], 16); const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
     return 1.05 / (L + 0.05) > (L + 0.05) / (0.118 + 0.05); // 0,118: luminância do cinza do nome no cabeçalho (rgb 96 96 102)
   }
+  /** Tira o cabeçalho do padrão de uma janela compartilhada (#sector-view), para a próxima tela que a usar voltar ao cabeçalho dela. */
+  function desfazerTopoDoCartao(janela) {
+    const cab = janela && janela.querySelector(':scope > .panel > .head');
+    if (!cab) return;
+    cab.classList.remove('cabecalho-cartao', 'cabecalho-cartao-cor-escura');
+    cab.querySelectorAll(':scope > .cabecalho-cartao-botao').forEach((b) => b.remove());
+  }
   function topoDoCartao(form) {
     let tentativas = 0;
     const montar = () => {
@@ -2159,6 +2166,7 @@
   }
   window.CicluzComprasUI = {
     topoDoCartao,
+    desfazerTopoDoCartao,
     avisoNoCampo,
     listaDaRevisao,
     rotuloNoCampo,
