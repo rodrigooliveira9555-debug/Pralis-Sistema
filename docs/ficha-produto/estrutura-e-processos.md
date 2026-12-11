@@ -152,9 +152,10 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 
 ## 3. Perguntas abertas (para o Rodrigo; o Zé encaminha). Nenhum bloco inventa a resposta.
 1. **Tempo da etapa**: por ciclo/lote (20 min por panela), por quantidade (min/kg) ou os dois conforme o equipamento?
-   - **RESPONDIDA (Zé, 10/12/2026): por ciclo.** "Ciclo é cadastrado no patrimônio e a quantidade define o número de ciclos." O tempo de
-     um ciclo e a capacidade dele vêm do bem no Patrimônio (`ciclos[].tempoMin`, `minimo`, `maximo`); a quantidade da etapa diz quantos
-     ciclos; tempo da etapa = nº de ciclos × tempo do ciclo. O motor de ciclo (C15) já conta os ciclos e só informa, não arredonda.
+   - **RESPONDIDA (Zé, 10/12/2026): por ciclo.** "Ciclo é cadastrado no patrimônio e a quantidade define o número de ciclos." O ciclo (a
+     capacidade e o tempo) é do bem no Patrimônio (`ciclos[].minimo`, `maximo`, `tempoMin`); a quantidade da etapa diz quantos ciclos;
+     tempo da etapa = nº de ciclos × tempo de um ciclo. Como o mesmo forno assa produtos em tempos diferentes, a etapa guarda o tempo e a
+     capacidade **deste produto** por ciclo, já preenchidos com os do bem (proposta A4); é o que o motor já faz (`tempoMin × lotes`).
    - **1a (aberta):** e a etapa **sem equipamento de ciclo** (pré-pesar, picar, montar)? O tempo é informado na etapa, por lote, como hoje?
 2. **Acompanhamento parcial**: informar os minutos em que a pessoa fica presa?
 3. **Nível profissional** altera o tempo da etapa?
@@ -214,7 +215,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | Documentação | feita (10/12/2026) | ramo `docs/ficha-estrutura-processos` |
 | A | **publicado** (10/12/2026). A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando. Migration 0067 | ramo `claude/ficha-bloco-a-processos-e0b81c`, PR #290 |
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
-| C | aguarda A e B | — |
+| C | **C1 (dados e servidor) feita, PR aberta, não publicada** (11/12/2026): migration **0072** (SQL aprovado; era 0069), regras no shared, API e cópia das fichas antigas; nada lê a tabela até a C2. C2 (tela React + Produção do site) e C3 (contas) a seguir | ramo `feat/ficha-bloco-c` |
 | D | aguarda C | — |
 | E | aguarda C e o alinhamento com o Marco | — |
 
@@ -248,3 +249,51 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 
 **Aguardando:** pergunta 5 (quando é básica; valor padrão do prazo e o que acontece ao vencer). A pergunta 6 foi respondida em 10/12
 (nome da base com a marca) e vai para o Bloco C.
+
+### 5.2 Bloco C — plano (10/12/2026, ramo `feat/ficha-bloco-c`; aguarda o "aprovo" do Zé no SQL e nas fórmulas)
+**Três PRs, nesta ordem** (cada uma com testes; a tela antiga sai na C2, junto com a nova — sem dois caminhos):
+1. **C1 — Dados e servidor.** Migration **0072** (7 tabelas + carga dos 5 componentes); regras no `servidor/shared` (`ficha-tecnica.ts`:
+   Zod, validação, etapas automáticas, peso bruto, perda, ciclos, conversão do formato antigo e o adaptador para o motor do site); API
+   `/api/producao/fichas-tecnicas` (listar, ler, criar, editar, duplicar, padrão, inativar/excluir sem uso) e `/api/producao/componentes`;
+   cópia única das fichas do documento na primeira leitura; a situação da Ficha do Produto ("completa") e o uso do processo passam a ler a
+   tabela; empresa nova recebe os componentes.
+2. **C2 — Tela React e a Produção do site.** `/novo/fichas/<produto>/tecnica` na ordem do PDF: produto (só leitura) → estrutura → etapas →
+   rendimento → resumo (a pergunta do estoque é do Bloco D). Porta `dist/producao/fichas-api.js` (cache por empresa): ordens, cronograma,
+   motor de ciclo, custo e nutrição do site leem a tabela pelo adaptador. Saem `telas-fichas.js` e o salvar/duplicar/padrão/excluir do
+   `servico.js`.
+3. **C3 — Contas novas.** Custo, peso e nutrição sobem das bases (C5); preço com o arredondamento da loja (C25); custo e valor por unidade e
+   por quilo (C24); resumo por acompanhamento e com as tarefas de apoio (C23); capacidade por produto na etapa no motor (C15); o aviso da A6
+   na lista de fichas.
+
+**Tabelas (0072):** `producao_componentes` (lista por empresa, ids `comp-*`); `producao_fichas_tecnicas` (produto, nome, padrão, ativa,
+rende, faixa de produção, peso final frio, peso por unidade, porção; uma padrão por produto no banco); `producao_ficha_estrutura`
+(componente, produto, quantidade, unidade); `producao_ficha_etapas` (automática, processo do catálogo ou chave antiga, alvo = componente
+ou vazio para "produto montado", local, instrução, faixa, gargalo — um por ficha no banco —, capacidade mín./máx./unidade, tempo por
+ciclo, acompanhamento com/sem/parcial, minutos presos, nível, cargo); `producao_ficha_etapa_itens` (que linhas da estrutura entram na
+etapa); `producao_ficha_etapa_bens` (equipamentos e utensílios, um principal por etapa); `producao_ficha_etapa_apoio` (tipo, escopo, tempo).
+
+**Cópia das fichas antigas (nada se perde; o documento fica):**
+- Cada ingrediente de cada etapa vira uma linha da **estrutura** (componente Ingrediente; o produto que é a massa base vira Massa) e fica
+  marcado na etapa de onde veio.
+- Etapa com **vários equipamentos/tempos** (ex.: masseira 5 min na velocidade 1 e 10 min na 2) vira **uma etapa por linha**, na mesma ordem,
+  com o mesmo processo; a faixa de cada uma é a da etapa cruzada com a da linha. Assim cada tempo, acompanhamento, cargo e nível continua igual.
+- **Acompanhamento:** 100% → com; 0% → sem; o resto → parcial com **minutos presos = tempo × percentual** (o tempo da equipe fica igual).
+- "Parte do produto" vira o **alvo** (massa, recheio, cobertura, ingrediente); "não se aplica" vira produto montado.
+- Processo: pelo par do catálogo (Bloco A); receber e higienizar ficam como chave antiga (pergunta 9).
+- Massa base fora dos ingredientes (o aviso que a ficha antiga já dava): fica anotada na ficha como pendência, sem inventar quantidade.
+
+**Regras novas (C1):** ficha sem ingrediente não salva; base que usa a si mesma, direta ou indiretamente, não salva; o equipamento da etapa
+tem de fazer o processo dela (o de antes, gravado, continua até alguém trocar); **pré-pesagem** automática quando há insumo comprado (1ª
+etapa, com os insumos) e **separar as bases** quando há produto base (com as bases); na automática só se mexe em tempo, acompanhamento,
+nível e apoio. Perda de cocção = bruto − final (positiva). Peso bruto = soma da estrutura em kg, sem a embalagem (que também não entra na
+nutrição, só no custo).
+
+**Fórmulas de dinheiro (mostrar ao Zé antes — C3):**
+- Custo do item **insumo** = quantidade na unidade do estoque × custo da unidade (C1, como hoje). Custo do item **base** = quantidade × custo
+  por unidade da ficha padrão da base (custo total ÷ rende), descendo quantos níveis houver.
+- Mão de obra = Σ minutos da pessoa × custo do minuto do cargo (C2, como hoje); minutos da pessoa = tempo (com) | minutos presos
+  (parcial) | 0 (sem), por ciclo × nº de ciclos, **mais as tarefas de apoio**.
+- Energia = como hoje (C3). Total = C1 + C2 + C3 (C4).
+- **Valor de venda sugerido** = custo por unidade × (1 + margem), margem do produto ou, sem ela, a do grupo, **arredondado para cima no
+  passo da loja** (`calcularPrecoVenda`, a mesma do cadastro de produtos). Sai o "+ R$ 0,01" da planilha.
+- **Por quilo** = valor por unidade × 1000 ÷ gramatura da unidade em g (peso final ÷ rende; sem peso final, o peso por unidade).
