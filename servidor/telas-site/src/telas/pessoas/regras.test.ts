@@ -4,7 +4,12 @@ import * as R from "./regras.ts";
 
 // Resumos das telas de pessoas do DP (Simples, Completo, Admissão, Período de Teste e Demissão). Dados fictícios.
 
-const pessoa = (id: string, extra: Partial<Pessoa> = {}): Pessoa => ({ id, name: "Pessoa " + id, status: "CANDIDATO", ...extra });
+const pessoa = (id: string, extra: Partial<Pessoa> = {}): Pessoa => ({
+  id,
+  name: "Pessoa " + id,
+  status: "CANDIDATO",
+  ...extra,
+});
 const etapa = (key: string, state: string): Etapa => ({ key, state, text: "", label: key });
 
 describe("datas e nomes", () => {
@@ -28,9 +33,18 @@ describe("etapas da admissão", () => {
       b: [etapa("simple", "done"), etapa("exam", "failed"), etapa("trial", "blocked")],
       c: [etapa("simple", "done"), etapa("exam", "done"), etapa("trial", "attention")],
       d: [etapa("simple", "done"), etapa("exam", "done"), etapa("trial", "legacy"), etapa("complete", "progress")],
-      e: [etapa("simple", "done"), etapa("exam", "done"), etapa("trial", "done"), etapa("complete", "done"), etapa("active", "pending")],
+      e: [
+        etapa("simple", "done"),
+        etapa("exam", "done"),
+        etapa("trial", "done"),
+        etapa("complete", "done"),
+        etapa("active", "pending"),
+      ],
     };
-    const f = R.funilDaAdmissao(["a", "b", "c", "d", "e"].map((id) => pessoa(id)), (p) => etapas[p.id]!);
+    const f = R.funilDaAdmissao(
+      ["a", "b", "c", "d", "e"].map((id) => pessoa(id)),
+      (p) => etapas[p.id]!,
+    );
     expect(f.map((x) => x.key + ":" + x.pessoas.length + "/" + x.atencao.length)).toEqual([
       "simple:1/0",
       "exam:1/1",
@@ -52,7 +66,14 @@ describe("período de teste", () => {
     pessoa("fim", { trial: t("2026-11-01", "2026-11-30") }),
     pessoa("ok", { trial: t("2026-10-01", "2026-10-30") }),
   ];
-  const kinds: Record<string, string> = { w: "waiting", r1: "running", r2: "running", hj: "today", fim: "ended", ok: "approved" };
+  const kinds: Record<string, string> = {
+    w: "waiting",
+    r1: "running",
+    r2: "running",
+    hj: "today",
+    fim: "ended",
+    ok: "approved",
+  };
   const info = (p: Pessoa): InfoPeriodo => ({ kind: kinds[p.id]!, text: "" });
 
   it("separa por prazo: terminando em até 7 dias e o que espera decisão", () => {

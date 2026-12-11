@@ -76,7 +76,8 @@ export function blocosDaPasta(d: DadosDaPasta): Bloco[] {
     secao: "Dados Pessoais",
     icone: "pessoa",
     titulo: "Dados pessoais",
-    texto: p.complete?.status === "concluido" ? "Cadastro Completo concluído." : "Cadastro Completo ainda não concluído.",
+    texto:
+      p.complete?.status === "concluido" ? "Cadastro Completo concluído." : "Cadastro Completo ainda não concluído.",
     valor: p.complete?.status === "concluido" ? "Completo" : "Simples",
   });
   if (d.documentos) {
@@ -86,7 +87,12 @@ export function blocosDaPasta(d: DadosDaPasta): Bloco[] {
       icone: "documento",
       titulo: "Documentos",
       texto: aplicaveis
-        ? feitos + " de " + aplicaveis + " conferidos" + (revisao ? " · " + revisao + " aguardando conferência" : "") + "."
+        ? feitos +
+          " de " +
+          aplicaveis +
+          " conferidos" +
+          (revisao ? " · " + revisao + " aguardando conferência" : "") +
+          "."
         : "Nenhum documento se aplica.",
       valor: aplicaveis ? feitos + "/" + aplicaveis : "—",
       alerta: aplicaveis > 0 && feitos < aplicaveis,
@@ -101,8 +107,8 @@ export function blocosDaPasta(d: DadosDaPasta): Bloco[] {
     texto: !d.podeVerSaude
       ? "Seu acesso não inclui dado de saúde (exames)."
       : ultimo
-      ? "Último: " + ultimo.type + (ultimo.date ? " em " + dataBR(ultimo.date) : "") + " · " + ultimo.result + "."
-      : "Nenhum exame registrado.",
+        ? "Último: " + ultimo.type + (ultimo.date ? " em " + dataBR(ultimo.date) : "") + " · " + ultimo.result + "."
+        : "Nenhum exame registrado.",
     valor: d.podeVerSaude ? String(ex.length) : "—",
     alerta: !!ultimo && ultimo.result === "NÃO APTO",
   });
@@ -138,7 +144,9 @@ export function blocosDaPasta(d: DadosDaPasta): Bloco[] {
     secao: "Contratos",
     icone: "contrato",
     titulo: "Contratos",
-    texto: d.contratos ? plural(d.contratos, "versão gerada", "versões geradas") + "." : "Nenhuma versão de contrato gerada.",
+    texto: d.contratos
+      ? plural(d.contratos, "versão gerada", "versões geradas") + "."
+      : "Nenhuma versão de contrato gerada.",
     valor: String(d.contratos),
   });
   return blocos;

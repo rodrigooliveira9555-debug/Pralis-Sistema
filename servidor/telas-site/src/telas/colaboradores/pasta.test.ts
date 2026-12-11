@@ -5,7 +5,13 @@ import { blocosDaPasta, type DadosDaPasta } from "./pasta.ts";
 // A pasta do colaborador no alto da ficha do DES - Cadastro Colaborador. Dados fictícios.
 
 const base = (p: Partial<Pessoa> = {}, d: Partial<DadosDaPasta> = {}): DadosDaPasta => ({
-  p: { id: "c1", name: "Ana Teste", status: "ATIVO", ...(p.status ? {} : { activatedAt: "2026-12-01T10:00:00Z" }), ...p },
+  p: {
+    id: "c1",
+    name: "Ana Teste",
+    status: "ATIVO",
+    ...(p.status ? {} : { activatedAt: "2026-12-01T10:00:00Z" }),
+    ...p,
+  },
   etapa: undefined,
   periodo: null,
   documentos: { feitos: 3, aplicaveis: 12, revisao: 1 },
@@ -35,7 +41,10 @@ describe("pasta do colaborador", () => {
     const b = por(
       blocosDaPasta(
         base(
-          { status: "CANDIDATO", trial: { start: "2026-11-01", end: "2026-11-30", days: 30, status: "Prazo encerrado", notes: "" } },
+          {
+            status: "CANDIDATO",
+            trial: { start: "2026-11-01", end: "2026-11-30", days: 30, status: "Prazo encerrado", notes: "" },
+          },
           {
             etapa: { key: "trial", label: "Período de Teste", state: "attention", text: "Prazo encerrado" },
             periodo: { texto: "Prazo encerrado em 30/11/2026", alerta: true },
@@ -86,9 +95,17 @@ describe("pasta do colaborador", () => {
   });
 
   it("desligamento em andamento aparece; cancelado não", () => {
-    const andamento = por(blocosDaPasta(base({ dismissal: { status: "andamento", startedDay: "2026-12-08" } as Pessoa["dismissal"] })));
+    const andamento = por(
+      blocosDaPasta(
+        base({ dismissal: { status: "andamento", startedDay: "2026-12-08" } as NonNullable<Pessoa["dismissal"]> }),
+      ),
+    );
     expect(andamento["Desligamento"]!.texto).toBe("Iniciado em 08/12/2026, aguardando conclusão do DP.");
-    const cancelado = por(blocosDaPasta(base({ dismissal: { status: "cancelado", startedDay: "2026-12-08" } as Pessoa["dismissal"] })));
+    const cancelado = por(
+      blocosDaPasta(
+        base({ dismissal: { status: "cancelado", startedDay: "2026-12-08" } as NonNullable<Pessoa["dismissal"]> }),
+      ),
+    );
     expect(cancelado["Desligamento"]).toBeUndefined();
   });
 });

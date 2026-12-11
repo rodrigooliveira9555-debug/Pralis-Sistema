@@ -39,7 +39,10 @@ const EXPLICA: Record<R.ChaveEtapa, { icone: NomeIcone; texto: string; tela?: st
     tela: "DES - Período de Teste",
     abrir: () => site().showTrial?.(),
   },
-  complete: { icone: "documento", texto: "Endereço, documentos e dependentes, em DES - Completo Colaborador C/Dependente." },
+  complete: {
+    icone: "documento",
+    texto: "Endereço, documentos e dependentes, em DES - Completo Colaborador C/Dependente.",
+  },
   active: {
     icone: "ok",
     texto: "Todas as etapas feitas: o DP ativa em DES - Cadastro Colaborador.",

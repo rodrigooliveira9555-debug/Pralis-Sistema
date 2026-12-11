@@ -139,7 +139,11 @@ export function TopoAdmissao({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Controle
         }
       />
       {alerta && info?.alert ? (
-        <Linha icone="alerta" titulo="Decisão do DP" texto={<span className="compras-alerta-texto">{info.alert}</span>} />
+        <Linha
+          icone="alerta"
+          titulo="Decisão do DP"
+          texto={<span className="compras-alerta-texto">{info.alert}</span>}
+        />
       ) : null}
     </SecaoLista>
   );

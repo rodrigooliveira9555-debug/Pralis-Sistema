@@ -91,7 +91,10 @@ export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Cont
             texto={ctl.P.podeVerSaude() ? situacaoDoExame(exame) : "Seu acesso não inclui dado de saúde (exames)."}
             direita={
               ctl.P.podeVerSaude() ? (
-                <Valor v={exame?.result === "APTO" ? "APTO" : exame ? exame.result : "Pendente"} alerta={exame?.result !== "APTO"} />
+                <Valor
+                  v={exame?.result === "APTO" ? "APTO" : exame ? exame.result : "Pendente"}
+                  alerta={exame?.result !== "APTO"}
+                />
               ) : undefined
             }
           />

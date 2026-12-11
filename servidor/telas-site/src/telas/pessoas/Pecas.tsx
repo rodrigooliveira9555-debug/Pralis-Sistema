@@ -74,7 +74,17 @@ export function Linha({
 }
 
 /** Barra de progresso (a do bonequinho dos uniformes) com "N de M" ao lado. */
-export function Barra({ feitos, total, rotulo, texto }: { feitos: number; total: number; rotulo: string; texto?: string }) {
+export function Barra({
+  feitos,
+  total,
+  rotulo,
+  texto,
+}: {
+  feitos: number;
+  total: number;
+  rotulo: string;
+  texto?: string;
+}) {
   const pct = total > 0 ? Math.round((Math.min(feitos, total) / total) * 100) : 0;
   const t = texto ?? feitos + " de " + total;
   return (

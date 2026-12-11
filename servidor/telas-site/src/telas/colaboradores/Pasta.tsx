@@ -34,7 +34,10 @@ export function Pasta({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
     p,
     etapa: etapaAtual(P.stages(p)),
     periodo: p.trial
-      ? { texto: info?.text ?? p.trial.status, alerta: !p.trial.decision && (info?.kind === "ended" || info?.kind === "today") }
+      ? {
+          texto: info?.text ?? p.trial.status,
+          alerta: !p.trial.decision && (info?.kind === "ended" || info?.kind === "today"),
+        }
       : null,
     documentos: documentos(p),
     exames: P.get()
@@ -54,7 +57,10 @@ export function Pasta({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
     );
     if (!h) return;
     h.tabIndex = -1;
-    h.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    h.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
     h.focus({ preventScroll: true });
   };
   return (

@@ -23,8 +23,7 @@ const FILTROS: { valor: Filtro; texto: string }[] = [
   { valor: "INATIVO", texto: "Inativos" },
 ];
 const passa = (P: CicluzPeople, p: Pessoa, f: Filtro) =>
-  f === "todos" ||
-  (f === "ativar" ? p.status === "CANDIDATO" : f === "desligando" ? P.inDismissal(p) : p.status === f);
+  f === "todos" || (f === "ativar" ? p.status === "CANDIDATO" : f === "desligando" ? P.inDismissal(p) : p.status === f);
 
 export function Lista({ ctl }: { ctl: ControleColaboradores }) {
   const e = useLoja(ctl.loja);
@@ -141,22 +140,39 @@ function Resumo({ P }: { P: CicluzPeople }) {
       <Linha
         icone="pessoas"
         titulo="Ativos"
-        texto={desligando.length ? plural(desligando.length, "em desligamento", "em desligamento") + ": " + nomes(desligando) + "." : "Nenhum em desligamento."}
+        texto={
+          desligando.length
+            ? plural(desligando.length, "em desligamento", "em desligamento") + ": " + nomes(desligando) + "."
+            : "Nenhum em desligamento."
+        }
         direita={<Valor v={ativos.length} />}
       />
       <Linha
         icone="ok"
         titulo="Aguardando ativação"
-        texto={ativar.length ? nomes(ativar) + ": todas as etapas feitas. Use “Ativar Colaborador” na linha." : "Ninguém pronto para ativar."}
+        texto={
+          ativar.length
+            ? nomes(ativar) + ": todas as etapas feitas. Use “Ativar Colaborador” na linha."
+            : "Ninguém pronto para ativar."
+        }
         direita={<Valor v={ativar.length} alerta={ativar.length > 0} />}
       />
       <Linha
         icone="lista"
         titulo="Em admissão"
-        texto={admissao.length ? "Candidatos nas etapas da admissão: ficam na aba Acompanhamento da admissão." : "Nenhum candidato em andamento."}
+        texto={
+          admissao.length
+            ? "Candidatos nas etapas da admissão: ficam na aba Acompanhamento da admissão."
+            : "Nenhum candidato em andamento."
+        }
         direita={<Valor v={admissao.length} />}
       />
-      <Linha icone="saida" titulo="Inativos" texto="Desligados ou marcados como inativos; o histórico fica." direita={<Valor v={inativos.length} />} />
+      <Linha
+        icone="saida"
+        titulo="Inativos"
+        texto="Desligados ou marcados como inativos; o histórico fica."
+        direita={<Valor v={inativos.length} />}
+      />
     </SecaoLista>
   );
 }

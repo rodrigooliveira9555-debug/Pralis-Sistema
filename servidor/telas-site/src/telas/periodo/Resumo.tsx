@@ -35,7 +35,9 @@ export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPe
         texto={
           andamento
             ? RP.plural(r.andamento.length, "em andamento", "em andamento") +
-              (r.aguardando.length ? " · " + RP.plural(r.aguardando.length, "aguardando início", "aguardando início") : "") +
+              (r.aguardando.length
+                ? " · " + RP.plural(r.aguardando.length, "aguardando início", "aguardando início")
+                : "") +
               "."
             : "Nenhum período em andamento."
         }
@@ -59,7 +61,8 @@ export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPe
         titulo="Podem começar"
         texto={
           semPeriodo.length
-            ? nomes(semPeriodo) + ": exame admissional APTO e nenhum período registrado. Use Lançamento de Período de Teste."
+            ? nomes(semPeriodo) +
+              ": exame admissional APTO e nenhum período registrado. Use Lançamento de Período de Teste."
             : "Nenhum candidato com exame APTO esperando o período."
         }
         direita={<Valor v={semPeriodo.length} />}

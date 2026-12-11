@@ -53,13 +53,7 @@ export function Ficha({
           <Selo estado={l.estado}>{l.texto}</Selo>
         </td>
         <td>
-          {l.m?.responsavelId ? (
-            nomeDe(l.m.responsavelId)
-          ) : ab ? (
-            <Selo estado="atencao">Sem responsável</Selo>
-          ) : (
-            "—"
-          )}
+          {l.m?.responsavelId ? nomeDe(l.m.responsavelId) : ab ? <Selo estado="atencao">Sem responsável</Selo> : "—"}
         </td>
         <td>
           {l.m?.prazo ? dataBR(l.m.prazo) : "—"}
@@ -142,7 +136,9 @@ export function ListaEmAberto({
                   <Selo estado="pendente">{r.abertos.length + " em aberto"}</Selo>
                 )}
                 {r.vencidos.length ? (
-                  <small className="compras-alerta-texto">{" · " + plural(r.vencidos.length, "vencido", "vencidos")}</small>
+                  <small className="compras-alerta-texto">
+                    {" · " + plural(r.vencidos.length, "vencido", "vencidos")}
+                  </small>
                 ) : null}
               </td>
               <td className="uniforms-row-actions">

@@ -4,7 +4,8 @@ import type { Etapa, InfoPeriodo, Periodo, Pessoa } from "../../site/globais.ts"
 // site já calcula (etapas e prazo do período em dist/people.js, checklist do servidor): nenhuma regra de negócio nova.
 
 /** Dias de a até b (AAAA-MM-DD), pelo calendário (sem fuso). */
-export const diasEntre = (a: string, b: string) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+export const diasEntre = (a: string, b: string) =>
+  Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
 
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 export { plural };
@@ -120,7 +121,13 @@ export function filtrarPeriodo(lista: Pessoa[], filtro: FiltroPeriodo, r: Resumo
 // ---------- Checklists (Admissão e Demissão) ----------
 
 /** O mínimo do resumo de checklist que as contas usam (o Resumo de checklist/regras.ts). */
-export type ResumoItens = { linhas: unknown[]; abertos: unknown[]; semDono: unknown[]; vencidos: unknown[]; completo: boolean };
+export type ResumoItens = {
+  linhas: unknown[];
+  abertos: unknown[];
+  semDono: unknown[];
+  vencidos: unknown[];
+  completo: boolean;
+};
 
 export type ResumoChecklist = {
   abertas: number;
