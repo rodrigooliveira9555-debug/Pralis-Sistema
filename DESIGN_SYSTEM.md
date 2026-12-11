@@ -225,21 +225,21 @@ no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas
 `componentes/LinhaLista.tsx`, número em âmbar quando pede atenção, botão **Ver** que leva à lista já filtrada, vazio centrado com
 **Limpar os filtros**, "Mostrando N de M" anunciado), sem visual novo. Sem "Como funciona" nestas telas: a explicação mora no botão
 "?" de ajuda (um caminho só). Nenhuma fórmula muda: o saldo é o do shared e o vencimento é o do servidor.
-- **DES - Exames Ocupacionais:** **Resumo** (Exames vencidos · A vencer em até N dias, N = aviso do DP em Exames por cargo · Periódico
+- **DES - Exames Ocupacionais:** **Resumo** (Exames vencidos · A vencer em até N dias, N = aviso de exames de DES - Parâmetros do DP · Periódico
   já lançado, só quando há · Em dia · Sem vencimento definido), da mesma conta dos alertas do ASO (`exames/vencimento.ts`: último exame
   com vencimento de cada pessoa ativa ou em admissão; um periódico lançado depois resolve). O histórico ganhou **Buscar**, **Tipo** e
-  **Andamento**. Seção nova **Vencimento por colaborador** (antes de Exames por cargo): uma linha por pessoa, do que pede ação ao que
+  **Andamento**. Seção nova **Vencimento por colaborador** (logo depois do Resumo, antes do histórico; o **Ver** do Resumo foca o filtro Situação): uma linha por pessoa, do que pede ação ao que
   está em dia, com o selo da situação e o botão **Linha do tempo** (`aria-expanded`), que abre embaixo os exames da pessoa do mais
   antigo ao mais novo (fio vertical, o exame que vale com o ponto na cor da tela, cancelado riscado) e o atalho **Lançar exame
   periódico** (ou admissional, para quem está em admissão sem exame). A nota do topo diz que exames e ASO gravam no servidor.
 - **Relatório DES - Exames Ocupacionais:** dois quadros novos antes dos de sempre, **Exames vencidos** e **A vencer em até N dias**
-  (em vermelho quando há), com a tabela Vence em · Colaborador · Cargo · Exame que vale · Situação, e o atalho **Abrir o lançamento de
+  (só o de vencidos em vermelho; a vencer fica neutro, como o selo amarelo do lançamento), com a tabela Vence em · Colaborador · Cargo · Exame que vale · Situação, e o atalho **Abrir o lançamento de
   exames**.
-- **Estoque › DES - Uniformes:** **Resumo** (Peças de uniforme, com **Abrir tipos** · Peças em estoque · Valor em estoque a custo e a
+- **Estoque › DES - Uniformes:** **Resumo** (Tipos de peça, com **Abrir tipos** · Peças em estoque · Valor em estoque a custo e a
   venda = saldo positivo × custo/venda de cada peça, dizendo quantas ficam fora por falta do valor · Sem saldo · Sem custo unitário ·
-  Sem valor de venda · EPI com CA a conferir, só quando há). O controle de estoque ganhou **Grupo** e **Mostrar** (Todas · Só sem saldo
+  Sem valor de venda (estes dois contam só a peça em uso, com estoque inicial ou saldo: o catálogo inteiro deixaria o alerta sempre aceso) · EPI com CA a conferir, só quando há). O controle de estoque ganhou **Grupo** e **Mostrar** (Todas · Só sem saldo
   · Só sem custo · Só sem valor de venda · Só sem estoque inicial · Só EPI com CA a conferir) e as colunas **Custo unitário** e **Valor
-  em estoque**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre. **Estoque baixo** não existe: a peça
+  em estoque (custo)**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre. **Estoque baixo** não existe: a peça
   não tem estoque mínimo no servidor (pendência para o Marco).
 - **DES - Uniformes Entrega (-) Recebimento (+):** **Resumo** (Termos pendentes, com **Ver** que filtra o histórico · Uniforme
   incompleto, colaboradores ativos com peça do cargo por entregar · Lançamentos do mês por tipo e peças entregues). Seção **Colaborador**:
@@ -248,7 +248,7 @@ no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas
   escolhida. O histórico de todos ganhou **Buscar** (pessoa, cargo ou peça), **Tipo**, **Situação** e **Termo**; colunas, selos e
   ações iguais.
 - **DES - Tipos de Uniforme:** **Resumo** em cima da lista (Tipos ativos "x de y" · Cargos sem uniforme, em âmbar, com **Ver** · Peças
-  que nenhum cargo usa · Vínculos no quadro, com **Abrir o quadro**) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
+  que nenhum cargo usa · Vínculos no quadro, só o número: o quadro abre pelo botão do cabeçalho, um botão por ato) e, embaixo da lista, **Uniforme por cargo**: um cargo por linha com
   as peças que usa, tamanhos juntos e somados como no bonequinho ("CAMISA (P, M) ×3 · BONÉ ×1"), a contagem à direita e **Editar**, que
   abre o quadro já filtrado no cargo. No **quadro Tipo de Uniforme × Cargo**, a célula em foco ou sob o mouse realça a linha da peça e
   a coluna do cargo (só fundo), e a última linha, presa embaixo, soma **Peças por cargo**.
