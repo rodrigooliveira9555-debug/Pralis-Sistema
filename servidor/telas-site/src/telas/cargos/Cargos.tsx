@@ -212,7 +212,7 @@ function Lista({
               ctl={ctl}
               p={p}
               c={c}
-              v={e.vagas.tipo === "pronto" ? e.vagas.porCargo.get(c.key) : undefined}
+              v={e.vagas.tipo === "pronto" ? e.vagas.porCargo.get(R.idDoCargo(c)) : undefined}
               lendo={e.vagas.tipo !== "pronto"}
             />
           ))}

@@ -5,6 +5,8 @@
 
 /** Cargo como gravado (cicluz-cargos-v1 / referência), já com o nome no formato do sistema quando vem de jobsCurrent. */
 export type Cargo = {
+  /** Id próprio do cargo cadastrado aqui (cicluz-cargos-v1); o de referência não tem. */
+  id?: string;
   nome: string;
   nomeReduzido?: string;
   categoria?: string;

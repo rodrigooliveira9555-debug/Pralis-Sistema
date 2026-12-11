@@ -73,9 +73,27 @@ try {
   ok((await caixa.getByText('Completo').count()) === 2, 'os dois postos do caixa completos');
   ok(await tela.getByText('Cargo fora do cadastro').isVisible() && await tela.getByText('Sem vaga prevista').isVisible(), 'cargo sem nome e posto sem vaga aparecem claros');
   const titulos = await tela.locator('.compras-secao .compras-secao-cab h3').allTextContents();
-  ok(titulos.join('|') === 'Resumo|Loja › Caixa|Loja › Padaria', 'resumo e grupos na ordem da árvore: ' + titulos.join('|'));
-  const resumo = (await tela.locator('.compras-lista[aria-label="Resumo"]').innerText()).replace(/\s+/g, ' ');
-  ok(/Vagas previstas ?3 Pessoas ?3 Faltam ?0 Acima do previsto ?0/.test(resumo), 'resumo: ' + resumo);
+  ok(titulos.join('|') === 'Como funciona|Resumo|Loja › Caixa|Loja › Padaria', 'passo a passo, resumo e grupos na ordem da árvore: ' + titulos.join('|'));
+  const resumo = tela.locator('.compras-lista[aria-label="Resumo"]');
+  const numero = async (t) => (await resumo.locator('.compras-linha', { hasText: t }).locator('.compras-linha-direita').innerText()).trim();
+  ok((await numero('Vagas previstas')) === '3' && (await numero('Pessoas')) === '3' && (await numero('Faltam')) === '0' && (await numero('Acima do previsto')) === '0', 'resumo: 3 previstas, 3 pessoas, 0 faltam, 0 acima');
+  ok(/3 postos em 2 lugares/.test(await resumo.innerText()) && /100% das vagas ocupadas/.test(await resumo.innerText()), 'resumo explica postos, lugares e a ocupação');
+  ok(/3 de 3 vagas/.test(await tela.locator('.compras-secao', { hasText: 'Loja › Caixa' }).locator('.compras-secao-cab').innerText()), 'ocupação do lugar no cabeçalho do grupo');
+
+  // Passo a passo: aberto só enquanto não há posto; o botão esconde e mostra (aria-expanded).
+  const passo = tela.getByRole('button', { name: 'Ver o passo a passo' });
+  ok((await passo.getAttribute('aria-expanded')) === 'false', 'com postos, o passo a passo vem fechado');
+  await passo.click();
+  ok(await tela.getByText('1. Ponha o cargo no setor, com as vagas').isVisible(), 'abre o passo a passo');
+  await tela.getByRole('button', { name: 'Esconder o passo a passo' }).click();
+
+  // Filtros: só os que têm falta e a busca, com a contagem anunciada.
+  await tela.getByRole('combobox', { name: 'Mostrar' }).selectOption({ label: 'Só os completos' });
+  ok(await tela.getByText('Mostrando 2 de 3 postos.').isVisible() && (await tela.getByText('Sem vaga prevista').count()) === 0, 'só os completos: "Mostrando 2 de 3 postos."');
+  await tela.getByRole('combobox', { name: 'Mostrar' }).selectOption({ index: 0 });
+  await tela.getByRole('searchbox', { name: 'Buscar posto' }).fill('zzz');
+  ok(await tela.getByText('Nenhum posto com estes filtros.').isVisible(), 'busca sem achado avisa');
+  await tela.getByRole('searchbox', { name: 'Buscar posto' }).fill('');
 
   // Larguras e tema escuro: sem rolagem para o lado.
   for (const escuro of [false, true]) {

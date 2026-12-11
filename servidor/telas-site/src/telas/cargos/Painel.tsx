@@ -63,7 +63,7 @@ export function Resumo({ ativos, inativos, vagas }: { ativos: CargoDaLista[]; in
   const total = { previstas: 0, ocupadas: 0, semVaga: [] as string[] };
   if (vagas.tipo === "pronto")
     for (const c of ativos) {
-      const v = vagas.porCargo.get(c.key);
+      const v = vagas.porCargo.get(R.idDoCargo(c));
       if (!v || !v.previstas) total.semVaga.push(c.j.nome);
       total.previstas += v?.previstas ?? 0;
       total.ocupadas += v?.ocupadas ?? 0;

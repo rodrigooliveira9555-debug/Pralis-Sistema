@@ -110,6 +110,9 @@ export function algunsNomes(nomes: string[], quantos = 4) {
 }
 
 /** A coluna Vagas: "2 de 3" (ocupadas de previstas); sem posto, "—". Em âmbar quando falta gente ou passa do previsto. */
+/** O id com que o posto do organograma guarda o cargo (o mesmo de jobsCurrent): "ref:N" no de referência, o id próprio no local. */
+export const idDoCargo = (c: CargoDaLista) => (c.key.startsWith("ref:") ? c.key : c.j.id || c.key);
+
 export function textoDasVagas(v: { previstas: number; ocupadas: number } | undefined) {
   if (!v) return { texto: "—", alerta: false, dica: "Sem vaga em nenhum setor (DES - Organograma Multifuncional)" };
   const dica =

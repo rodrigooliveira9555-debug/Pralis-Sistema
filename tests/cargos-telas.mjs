@@ -23,6 +23,14 @@ try {
   s.on('pageerror', (e) => erros.push(e.message));
   await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  // Vagas e pessoas (10/12/2026): o posto guarda o id próprio do cargo local (b2 = Barista), como o organograma grava.
+  const json = (r, corpo) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: corpo }) });
+  await s.route('**/api/dp/postos', (r) => json(r, { lugares: [{ id: 'l1', paiId: null, nivel: 1, ordem: 0, nome: 'Loja', sigla: null, cor: null }],
+    postos: [{ id: 'p1', localId: 'l1', cargoId: 'b2', cargoNome: 'Barista', horarioId: null, horarioNome: null, contratacao: 'clt', pagamento: 'mensalista', vagasPrevistas: 2 }],
+    situacao: { assunto: 'locais', situacao: 'ok', mensagem: null } }));
+  await s.route('**/api/dp/colaboradores', (r) => json(r, { hoje: '2026-12-10', podeVer: true, podeEditar: false, colaboradores: [
+    { id: 'c1', nome: 'Pessoa Teste', situacao: 'ativo', turno: 'Manhã', versao: 1, criadoEm: '2026-12-01T10:00:00Z', posto: { postoId: 'p1', inicio: '2026-12-01', posto: null, localNome: null }, contato: null, cpf: null },
+    { id: 'c2', nome: 'Pessoa Inativa', situacao: 'inativo', turno: 'Manhã', versao: 1, criadoEm: '2026-12-01T10:00:00Z', posto: { postoId: 'p1', inicio: '2026-12-01', posto: null, localNome: null }, contato: null, cpf: null }] }));
   const alertas = [];
   s.on('dialog', async (dl) => { alertas.push(dl.message()); await dl.accept(); });
   const ler = (k) => s.evaluate((x) => JSON.parse(localStorage.getItem(x) || 'null'), k);
@@ -46,6 +54,18 @@ try {
   ok(!s.url().includes('/novo/'), 'continua no site');
   const linha = (chave) => s.locator(`#jobs-list .job-item[data-menu-item-key="${chave}"]`);
   ok((await linha('local:1').count()) === 1, 'Barista na lista');
+
+  // Coluna Pessoas e Resumo: 1 de 2 no Barista (inativo não conta), em âmbar porque falta; o resumo soma as vagas.
+  await s.waitForFunction(() => /1 de 2/.test(document.querySelector('#jobs-list')?.innerText || ''));
+  const vagasBarista = linha('local:1').locator('.c-vagas');
+  ok((await vagasBarista.innerText()).trim() === '1 de 2' && /compras-alerta-texto/.test(await vagasBarista.getAttribute('class')), 'Barista: 1 de 2, em âmbar');
+  ok(/Pessoa Teste/.test(await vagasBarista.getAttribute('title')) && !/Pessoa Inativa/.test(await vagasBarista.getAttribute('title')), 'a dica lista quem está ativo');
+  ok((await linha('local:0').locator('.c-vagas').innerText()).trim() === '—', 'cargo sem posto: —');
+  const resumo = tela.locator('.compras-lista[aria-label="Resumo"]');
+  ok(/Cargos ativos/.test(await resumo.innerText()) && /Pessoas nas vagas/.test(await resumo.innerText()), 'resumo com cargos ativos e pessoas nas vagas');
+  ok((await resumo.locator('.compras-linha', { hasText: 'Pessoas nas vagas' }).locator('.compras-linha-direita').innerText()).trim() === '1 de 2', 'resumo: 1 de 2 pessoas nas vagas');
+  const passo = tela.getByRole('button', { name: /passo a passo/ });
+  ok((await passo.count()) === 1 && (await passo.getAttribute('aria-controls')) !== null, 'passo a passo com o botão que esconde e mostra');
 
   const novo = async (nome) => {
     await s.evaluate(() => document.getElementById('jobs-add').click());
