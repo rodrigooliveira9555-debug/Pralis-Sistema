@@ -23,6 +23,9 @@
   - no cabeçalho do bloco: Fechar (X) à esquerda, o nome do campo no meio e o check à direita, em bolinhas cinza de 36 px que ficam na cor do cabeçalho ao passar o mouse;
   - escolher um item já grava e fecha; o X e o check só fecham;
   - os campos de digitar número (CEP, CPF, número) continuam com o teclado do aparelho.
+- **Escolha com selo (bandeira da UF):** a bandeira fica na mesma linha da informação, antes dela; a linha segue com 52 px.
+- **Faixa amarela reta:** a faixa de 4 px da linha é pintada como fundo, então na 1ª e na última linha o canto arredondado só corta a faixa (antes ela fazia uma curva grossa no canto).
+- `ui-foundation.css`: a folga de cima e de baixo dos campos passou a ler `--ui-field-padding-y` (padrão 10 px, sem mudança fora daqui), como o foco já lê `--campo-foco-borda`.
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)
