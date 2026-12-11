@@ -1607,7 +1607,14 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 40px; }
 .compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { font: 400 16px/20px var(--ui-font); }
 /* A busca da lista fica sempre à vista no topo da folha (presa logo abaixo do cabeçalho), enquanto as opções rolam por baixo. */
-.compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: sticky; top: var(--linha-altura, 52px); z-index: 1; margin-top: -6px; padding: 6px 0 8px; background: var(--layout-gap, #f5f5f7); }
+/* A busca nasce já no lugar onde fica presa (logo abaixo do cabeçalho, sem folga entre os dois), então não anda nem 1 px quando as opções rolam. */
+.compras-folha-caixa:has(> .compras-escolha-lista) { row-gap: 0; }
+.compras-folha-caixa > .compras-folha-cab:has(+ .compras-escolha-lista) { margin-bottom: 0; }
+.compras-folha-caixa > .compras-escolha-lista { margin-top: 0; }
+.compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: sticky; top: var(--linha-altura, 52px); z-index: 2; margin: 0; padding: 6px 0 8px; background: var(--layout-gap, #f5f5f7); }
+/* Busca e quadro das opções no padrão da caixa de mensagem do Claude (Rodrigo, 10/12/2026): fundo branco, borda cinza bem clara, sombra leve, canto largo. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra > .compras-lista-busca { border: 1px solid var(--layout-line, #e4e4e7); --ui-field-radius: calc(10px * var(--ui-canto-escala, 1)); corner-shape: var(--ui-canto, round); }
+.compras-folha-caixa > .compras-escolha-lista > .compras-escolha-itens { box-shadow: 0 1px 4px rgb(0 0 0 / .06); }
 /* Canto contínuo, como o dos aparelhos da Apple (Rodrigo, 10/12/2026; PILOTO no cadastro de cliente): a curva entra aos poucos na reta, sem o "degrau"
    do arco comum. O formato vem do token --ui-canto (ui-foundation.css). Só nos quadros e campos (cantos retos arredondados); o que é redondo
    (bolinhas, chaves, ícones) continua círculo. Navegador que não entende corner-shape (ex.: Safari antigo) mostra o arredondado de antes. */
