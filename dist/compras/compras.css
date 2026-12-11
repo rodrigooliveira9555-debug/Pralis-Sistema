@@ -1565,7 +1565,6 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 .compras-folha-botao { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--layout-line, #e4e4e7); color: var(--muted, #71717a); cursor: pointer; transition: background .15s, color .15s; }
 .compras-folha-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .compras-folha-botao:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
-@media (hover: hover) { .compras-folha-botao:hover { background: var(--menu-accent, #eab308); color: #fff; } }
 /* A subida só começa depois que a lista foi desenhada (ui.js > soltarFolha): até lá a caixa espera parada embaixo, fora da vista, e o fundo
    espera transparente. Antes, numa lista grande o primeiro quadro já aparecia no meio do caminho e a subida parecia tremer (Rodrigo, 11/12/2026). */
 .compras-folha > .compras-folha-caixa:not([data-solta]) { animation-play-state: paused; }
@@ -1744,7 +1743,7 @@ body.dark-theme .stepper-cartao-peq { color: var(--menu-accent, #eab308); } /* n
 /* Cartão de etapas com anel, modelo B (Rodrigo, 11/12/2026: "esse aqui vai ser o padrão"; PILOTO só no cadastro de cliente, layout "anel" do stepper.js): cartão branco com sombra por cima da faixa da cor; selo da etapa,
    "Agora", o nome da etapa e a próxima, anel da porcentagem à direita; embaixo, as bolinhas numeradas e a última etapa ("Revisão no fim"). */
 .stepper-anel { --cartao-fundo: var(--theme-card, #fff); --stepper-cartao-cinza: color-mix(in srgb, var(--layout-ink, #27272a) 10%, var(--cartao-fundo)); --stepper-cartao-suave: color-mix(in srgb, var(--layout-ink, #27272a) 62%, var(--cartao-fundo)); display: grid; gap: 10px; padding: 14px 16px; border: 0; border-radius: var(--quadro-canto); corner-shape: var(--ui-canto, round); background: var(--cartao-fundo); color: var(--layout-ink, #27272a); box-shadow: 0 10px 28px rgb(0 0 0 / .10); }
-.stepper-anel .stepper-cartao-selo { justify-self: start; display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 9px; border-radius: 999px; background: color-mix(in srgb, var(--menu-accent, #eab308) 18%, var(--cartao-fundo)); color: var(--panel-text, #785600); font: 600 var(--ui-subtitle, 11px)/1 var(--ui-font); }
+.stepper-anel .stepper-cartao-selo { justify-self: start; display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 9px; border-radius: 999px; background: color-mix(in srgb, var(--menu-accent, #eab308) 18%, var(--cartao-fundo)); color: var(--layout-ink, #27272a); /* o escrito no cinza das letras do cartão (Rodrigo, 11/12/2026) */ font: 600 var(--ui-subtitle, 11px)/1 var(--ui-font); }
 .stepper-anel .stepper-cartao-selo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .stepper-anel .stepper-cartao-meio { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .stepper-anel .stepper-cartao-texto { display: grid; flex: 1; min-width: 0; }
@@ -1760,13 +1759,12 @@ body.dark-theme .stepper-cartao-peq { color: var(--menu-accent, #eab308); } /* n
 .stepper-anel .stepper-cartao-num.feita { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); } /* número vazado, como o texto do botão cheio na cor da tela: branco no tema claro, a cor do fundo escuro no tema escuro (Rodrigo, 11/12/2026) */
 /* Cabeçalho principal do piloto (Rodrigo, 11/12/2026): nome, caminho e ícone VAZADOS — na cor do fundo do tema (branco no claro, escuro no escuro), como o texto dos botões cheios na cor da tela. */
 body:is(.dark-theme, :not(.dark-theme)) :is(dialog, .view):has(.stepper-anel) .panel > .head.cabecalho-cartao { --theme-surface: var(--texto-vazado, #fff); }
-.stepper-anel .stepper-cartao-num.atual { background: var(--cartao-fundo); color: var(--panel-text, #785600); box-shadow: inset 0 0 0 2px var(--menu-accent, #eab308); cursor: default; }
+.stepper-anel .stepper-cartao-num.atual { background: var(--cartao-fundo); color: var(--layout-ink, #27272a); /* número no cinza das letras; a feita segue vazada */ box-shadow: inset 0 0 0 2px var(--menu-accent, #eab308); cursor: default; }
 .stepper-anel .stepper-cartao-num:disabled { opacity: .55; cursor: not-allowed; }
 .stepper-anel .stepper-cartao-num:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
 .stepper-anel .stepper-cartao-fim { flex: 1; min-width: 0; text-align: right; font: 400 var(--ui-subtitle, 11px)/var(--ui-subtitle-line, 14px) var(--ui-font); color: var(--stepper-cartao-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.dark-theme .stepper-anel { box-shadow: 0 10px 28px rgb(0 0 0 / .35); }
 body.dark-theme .stepper-anel .stepper-cartao-peq { color: var(--stepper-cartao-suave); } /* as barrinhas pintam o texto pequeno na cor da tela no escuro; no modelo B ele fica cinza suave */
-body.dark-theme .stepper-anel :is(.stepper-cartao-selo, .stepper-cartao-num.atual) { color: var(--menu-accent, #eab308); } /* no escuro, o texto na cor da tela para ser lido */
 .stepper-anel-wrap::before { height: calc(40px + (100% - 10px) / 2); border-radius: 0; background: var(--menu-accent, #eab308); } /* Cabeçalho principal (a cor) e cabeçalho secundário (o cartão branco de etapas), Rodrigo 11/12/2026: a cor é um retângulo de cantos retos, de ponta a ponta, que desce até a METADE do cabeçalho secundário (100% = cartão + 10 px de respiro embaixo) */
 /* Topo da janela com o cartão de etapas (Rodrigo, 11/12/2026; PILOTO, ui.js > topoDoCartao): círculo de Voltar à esquerda, nome e caminho, círculo de
    Mais atalhos (3 pontos) à direita, como no modelo B; o ícone da origem sai do cabeçalho (ui.js), o Voltar ocupa o lugar dele. */
@@ -1804,9 +1802,16 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 .compras-secao.secao-faixa > .compras-lista { isolation: isolate; background: var(--theme-card, #fff); border: 1px solid var(--layout-line, #dedee3); border-left: 4px solid var(--menu-accent, #eab308); border-radius: var(--quadro-canto); corner-shape: var(--ui-canto, round); scrollbar-width: none; } /* a borda esquerda faz a faixa e acompanha os cantos; sem a barra de rolagem (ainda rola com o dedo ou o trackpad); isolation: as colunas presas ficam dentro da tabela, abaixo do cartão de botões e dos painéis que abrem dele */
 .compras-secao.secao-faixa > .compras-lista::-webkit-scrollbar { display: none; }
 @supports (corner-shape: squircle) { .compras-secao.secao-faixa { --quadro-canto: calc(14px * var(--ui-canto-escala, 1)); } } /* o mesmo canto Apple do cartão de etapas */
-body:not(.dark-theme) .cabecalho-cartao-botao { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s; }
-body:not(.dark-theme) .cabecalho-cartao-botao:hover { background: var(--menu-accent, #eab308); }
+/* BOTÕES REDONDOS DO CABEÇALHO (Rodrigo, 11/12/2026, padrão): no cabeçalho da tela e no da folha que expande (UF, datas, escolhas), o mesmo botão —
+   círculo no tom claro da cor da tela com o ícone no cinza do texto; ao passar o mouse, o círculo fica na cor da tela e o ícone e o contorno ficam
+   VAZADOS, na cor do fundo do tema (--texto-vazado: branco no dia, o fundo escuro na noite). */
+body:not(.dark-theme) :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao) { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s, color .15s, box-shadow .15s; }
+body.dark-theme .compras-folha-cab .compras-folha-botao { background: rgb(255 255 255 / .22); color: #fff; }
+@media (hover: hover) { body :is(.cabecalho-cartao-botao, .compras-folha-cab .compras-folha-botao):hover { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); box-shadow: inset 0 0 0 2px var(--texto-vazado, #fff); } }
 body:not(.dark-theme) .cabecalho-cartao-botao:focus-visible { outline-color: var(--layout-ink, #27272a); }
+/* FOLHA QUE EXPANDE (Rodrigo, 11/12/2026, padrão): o cabeçalho dela é um retângulo na cor da tela, com o nome vazado, como o cabeçalho principal. */
+body .compras-folha-cab { background: var(--menu-accent, #eab308); border-bottom-color: transparent; }
+body .compras-folha-cab .compras-folha-titulo { color: var(--texto-vazado, #fff); font-weight: 600; }
 /* CANTO ÚNICO (Rodrigo, 11/12/2026): o cartão de etapas e a faixa da cor usam o mesmo canto dos quadros (--quadro-canto: 14 px vezes a escala do
    canto Apple, no formato --ui-canto), para todas as curvas da tela serem iguais. */
 @supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .stepper-cartao-wrap { --quadro-canto: calc(14px * var(--ui-canto-escala, 1)); } }
