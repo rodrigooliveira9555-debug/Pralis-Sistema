@@ -1459,7 +1459,7 @@
     const grupo = el('div', 'compras-folha-modos'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Modelo de escolher a data');
     const botoes = [['grade', 'Tocar na grade'], ['roleta', 'Arrastar a roleta']].map(([m, rotulo]) => {
       const b = el('button', 'compras-folha-modo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(ICONE_MODO[m]);
-      b.onclick = () => { modoData = m; pintar(); aoTrocar(m); }; b.dataset.modo = m; return b;
+      b.onclick = () => { modoData = modoData === m ? (m === 'grade' ? 'roleta' : 'grade') : m; pintar(); aoTrocar(modoData); }; b.dataset.modo = m; return b;
     });
     const pintar = () => botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === modoData)));
     grupo.append(...botoes); grupo.pintar = pintar; pintar();

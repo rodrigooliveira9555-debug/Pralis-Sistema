@@ -34,10 +34,11 @@
 - **Linha com chave tocável:** tocar em qualquer parte da linha (nome, frase) liga/desliga a chave, como tocar na própria chave.
 - **Ícones da direita parados:** o botão do calendário e a setinha da escolha ficam no meio dos 52 px e a 14 px da borda, com o campo vazio ou preenchido.
 - `ui-foundation.css`: a setinha do `select` passou a ler `--ui-seta-topo` (padrão 50%, sem mudança fora daqui).
+- **Seletor grade/roleta como chave:** a bolinha na cor do cabeçalho desliza até o modelo em uso; tocar no modelo já em uso passa para o outro. Os dois ícones ficam sempre à vista.
 - **Dois modelos de data na folha:** tocar na grade (ícone do calendário com o "certo") ou arrastar a roleta (ícone da faixa com setinhas), no cabeçalho entre o nome e o check; o modelo em uso fica na cor do cabeçalho. A última escolha vale para as próximas datas que abrirem na folha. **Pendente com o Rodrigo:** onde guardar essa escolha (aparelho ou servidor); hoje vale só enquanto o sistema está aberto.
   - A roleta é a mesma peça da hora (`ui.js` › `roletaDeColunas`), usada pelo campo de hora e pelo aniversário.
 - **Busca presa:** na lista da folha, a busca fica sempre à vista logo abaixo do cabeçalho; só as opções rolam.
-- **Canto contínuo (padrão Apple, G2):** quadros, campos, botões retangulares, a folha, a busca, o quadro das opções e as células usam `corner-shape: var(--ui-canto)` (token em `ui-foundation.css`, hoje `squircle`). O que é redondo (bolinhas, chaves, ícones) continua círculo. Navegador sem suporte (Safari do iPad, por enquanto) mostra o arredondado comum: conferir no iPad antes de dar como pronto.
+- **Canto contínuo (padrão Apple, G2):** quadros, campos, botões retangulares, a folha, a busca, o quadro das opções e as células usam `corner-shape: var(--ui-canto)` (token em `ui-foundation.css`, hoje `squircle`), e o tamanho de cada canto é multiplicado por `--ui-canto-escala` (hoje 1,6: quadro de 14 vira ~22 px, campo de 8 vira ~13 px), como nos ícones da Apple; sem suporte, tamanho e forma de antes. O que é redondo (bolinhas, chaves, ícones) continua círculo. Navegador sem suporte (Safari do iPad, por enquanto) mostra o arredondado comum: conferir no iPad antes de dar como pronto.
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)

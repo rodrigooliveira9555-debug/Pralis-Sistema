@@ -1591,11 +1591,14 @@ body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-es
 body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > select { --ui-seta-topo: calc(50% - 8px); }
 /* Modelo de escolher a data na folha (Rodrigo, 10/12/2026): os dois ícones (grade e roleta) entre o nome e o check; o modelo em uso fica na cor do cabeçalho. */
 .compras-folha-cab:has(> .compras-folha-modos) { grid-template-columns: 36px minmax(0, 1fr) auto 36px; }
-.compras-folha-modos { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--layout-line, #e4e4e7); }
-.compras-folha-modo { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted, #71717a); cursor: pointer; transition: background .15s, color .15s; }
+/* Funciona como a chave de liga/desliga: a bolinha na cor do cabeçalho desliza para o modelo em uso; os dois ícones ficam sempre à vista. */
+.compras-folha-modos { position: relative; display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--layout-line, #e4e4e7); cursor: pointer; }
+.compras-folha-modos::before { content: ""; position: absolute; top: 3px; left: 3px; width: 32px; height: 32px; border-radius: 50%; background: var(--menu-accent, #eab308); box-shadow: 0 1px 3px rgb(0 0 0 / .2); transition: transform .22s cubic-bezier(.3, .7, .4, 1); }
+.compras-folha-modos:has(> [data-modo="roleta"][aria-pressed="true"])::before { transform: translateX(36px); }
+.compras-folha-modo { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted, #71717a); cursor: pointer; transition: color .22s; }
 .compras-folha-modo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.compras-folha-modo[aria-pressed="true"] { background: var(--menu-accent, #eab308); color: #fff; }
-@media (hover: hover) { .compras-folha-modo:hover { background: var(--menu-accent, #eab308); color: #fff; } }
+.compras-folha-modos > .compras-folha-modo[aria-pressed="true"] { background: transparent; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .compras-folha-modos::before { transition: none; } }
 .compras-folha-modo:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
 .compras-folha > .compras-folha-caixa > [hidden] { display: none; }
 /* A roleta de dia e mês na folha: as duas colunas na largura toda, os nomes no padrão do título do bloco. */
@@ -1610,4 +1613,16 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
    (bolinhas, chaves, ícones) continua círculo. Navegador que não entende corner-shape (ex.: Safari antigo) mostra o arredondado de antes. */
 dialog:has(.cliente-rotulo-no-campo) :is(.content, .transferencia-valor-cab, .compras-fieldset, .compras-situacao-quadro, .compras-tipo-cartao, .compras-campo, input, select, textarea, .btn, .people-bottom-header, .compras-folha-caixa, .compras-grade-celula, .compras-escolha-itens, .compras-hora-faixa, .compras-hier-icone, .compras-hier-linha) {
   corner-shape: var(--ui-canto, round);
+}
+/* O canto contínuo precisa de mais espaço para começar cedo e virar devagar (como nos ícones da Apple): onde o navegador o entende, o tamanho de cada
+   canto é multiplicado por --ui-canto-escala (ui-foundation.css). Sem suporte, fica o tamanho de antes. */
+@supports (corner-shape: squircle) {
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) { --ui-field-radius: calc(8px * var(--ui-canto-escala, 1)); --shell-radius: calc(12px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.content, .compras-tipo-cartao, .people-bottom-header) { border-radius: calc(12px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.compras-situacao-quadro, .compras-campo) { border-radius: calc(13px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.compras-fieldset, .compras-escolha-itens) { border-radius: calc(14px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .transferencia-valor-cab { border-radius: calc(16px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .btn { border-radius: calc(10px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.compras-grade-celula, .compras-hora-faixa) { border-radius: calc(8px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .compras-folha-caixa { border-radius: calc(18px * var(--ui-canto-escala, 1)) calc(18px * var(--ui-canto-escala, 1)) 0 0; }
 }
