@@ -16,10 +16,13 @@ export function numeroInternacional(numero: string | null | undefined): string |
   return null;
 }
 
-/** Chave para comparar dois números: DDD + os 8 últimos dígitos. O WhatsApp às vezes devolve o celular sem o 9 da frente. */
+/** Chave para comparar dois números: o número inteiro (55 + DDD + número). O WhatsApp às vezes devolve o celular antigo sem o 9 da
+ *  frente: celular de 8 dígitos (começa com 6 a 9) ganha o 9; fixo (2 a 5) fica como está. Assim um fixo e um celular com os mesmos
+ *  8 últimos dígitos não se confundem (P2 b da #295, P-83, 11/12/2026). */
 export function chaveDoNumero(numero: string | null | undefined): string | null {
   const n = numeroInternacional(numero);
-  return n ? n.slice(2, 4) + n.slice(-8) : null;
+  if (!n) return null;
+  return n.length === 12 && /[6-9]/.test(n[4]!) ? n.slice(0, 4) + "9" + n.slice(4) : n;
 }
 
 export const finalDoNumero = (numero: string) => digitos(numero).slice(-4).padStart(4, "0");

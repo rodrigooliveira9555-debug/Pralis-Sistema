@@ -42,6 +42,17 @@ describe("WhatsApp - número e lista de teste", () => {
 
   it("Deve_ReconhecerOMesmoCelularComESemONove", () => {
     expect(W.chaveDoNumero("11999990001")).toBe(W.chaveDoNumero("551199990001"));
+    expect(W.chaveDoNumero("551199990001")).toBe("5511999990001");
+  });
+
+  it("Deve_CompararONumeroInteiro_NaoSoDddEOitoDigitos", () => {
+    // Fixo (3xxx) e celular (9 3xxx) com os mesmos 8 últimos dígitos são números diferentes.
+    expect(W.chaveDoNumero("1133330000")).toBe("551133330000");
+    expect(W.chaveDoNumero("11933330000")).toBe("5511933330000");
+    expect(W.chaveDoNumero("1133330000")).not.toBe(W.chaveDoNumero("11933330000"));
+    // Outro DDD com o mesmo final também não casa.
+    expect(W.chaveDoNumero("21999990001")).not.toBe(W.chaveDoNumero("11999990001"));
+    expect(W.naLista(W.listaDeTeste("11933330000"), "1133330000")).toBe(false);
   });
 
   it("Deve_SoAceitarNumeroDaListaDeTeste", () => {
