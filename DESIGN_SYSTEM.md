@@ -291,8 +291,10 @@ no modelo do DES - PGR / Riscos e do Quadro de Lotação. Mesma moldura e mesmas
   venda = saldo positivo × custo/venda de cada peça, dizendo quantas ficam fora por falta do valor · Sem saldo · Sem custo unitário ·
   Sem valor de venda (estes dois contam só a peça em uso, com estoque inicial ou saldo: o catálogo inteiro deixaria o alerta sempre aceso) · EPI com CA a conferir, só quando há). O controle de estoque ganhou **Grupo** e **Mostrar** (Todas · Só sem saldo
   · Só sem custo · Só sem valor de venda · Só sem estoque inicial · Só EPI com CA a conferir) e as colunas **Custo unitário** e **Valor
-  em estoque (custo)**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre. **Estoque baixo** não existe: a peça
-  não tem estoque mínimo no servidor (pendência para o Marco).
+  em estoque (custo)**; "Valor unitário" virou **Valor de venda**. A janela Configurar é a de sempre, com o campo **Estoque
+  mínimo** (11/12/2026, P-90): vazio = sem mínimo. Com o saldo no mínimo ou abaixo, o Resumo mostra **Estoque baixo** (âmbar, **Ver**
+  e o filtro "Só com estoque baixo") e a linha mostra "Estoque baixo · mín. N" embaixo do saldo, no mesmo âmbar do CA a conferir;
+  acima do mínimo, só "mín. N" discreto. Só aviso, nunca bloqueia.
 - **DES - Uniformes Entrega (-) Recebimento (+):** **Resumo** (Termos pendentes, com **Ver** que filtra o histórico · Uniforme
   incompleto, colaboradores ativos com peça do cargo por entregar · Lançamentos do mês por tipo e peças entregues). Seção **Colaborador**:
   escolhida a pessoa, o **bonequinho em destaque** (o mesmo do lançamento, só para ver: sem os botões de entregar) e o **histórico da

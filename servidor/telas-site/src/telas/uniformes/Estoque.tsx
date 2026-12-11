@@ -105,6 +105,23 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
             direita={<Numero valor={U.money(r.valorVenda)} />}
           />
           <LinhaLista
+            icone="caixa"
+            titulo="Estoque baixo"
+            texto={
+              r.estoqueBaixo.length
+                ? "No estoque mínimo ou abaixo: " + nomes(r.estoqueBaixo) + "."
+                : r.comMinimo
+                  ? "Nenhuma peça chegou no estoque mínimo."
+                  : "Nenhuma peça tem estoque mínimo. Informe em Configurar para o aviso aparecer."
+            }
+            direita={
+              <>
+                <Numero valor={r.estoqueBaixo.length} alerta={r.estoqueBaixo.length > 0} />
+                {botaoVer("baixo", r.estoqueBaixo.length, "as peças com estoque baixo")}
+              </>
+            }
+          />
+          <LinhaLista
             icone="alerta"
             titulo="Sem saldo"
             texto={r.semSaldo.length ? nomes(r.semSaldo) : "Toda peça com estoque inicial configurado tem saldo."}
@@ -286,7 +303,14 @@ function Linha({ l, dia, ca }: { l: E.LinhaDoEstoque; dia: string; ca: E.Estoque
       <td className="uniforms-num">{String(t.ENTREGUE)}</td>
       <td className="uniforms-num">{String(t.DEVOLVIDO)}</td>
       <td className="uniforms-num">{String(t.DESCARTADO)}</td>
-      <td className={"uniforms-num uniforms-balance" + (t.balance <= 0 ? " is-empty" : "")}>{String(t.balance)}</td>
+      <td className={"uniforms-num uniforms-balance" + (t.balance <= 0 ? " is-empty" : "")}>
+        {String(t.balance)}
+        {l.minimo !== null ? (
+          <small className={"uniforms-ref-note uniformes-minimo" + (l.baixo ? " tom-atencao" : "")}>
+            {(l.baixo ? "Estoque baixo · " : "") + "mín. " + l.minimo}
+          </small>
+        ) : null}
+      </td>
       <td className="uniforms-num">{l.custo !== null ? U.money(l.custo) : <Nao />}</td>
       <td className="uniforms-num">{l.venda !== null ? U.money(l.venda) : <Nao />}</td>
       <td className="uniforms-num">{l.valorCusto !== null ? U.money(l.valorCusto) : "—"}</td>

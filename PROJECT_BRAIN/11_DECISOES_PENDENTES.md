@@ -1220,8 +1220,8 @@ Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela 
 3. O prazo de **A vencer** é o aviso de exames de **DES - Parâmetros do DP** (o mesmo dos alertas do ASO); sem permissão de dado de
    saúde, o relatório não mostra vencidos nem a vencer.
 4. Explicação de uso só no **"?"** de cada tela (sem "Como funciona" na página), um caminho só.
-- **Continua aberto (Marco/Rodrigo):** **Estoque baixo** precisa de um **estoque mínimo por peça**, que o servidor não tem (seria
-  coluna nova em migration aditiva). Não foi feito. A tela de **compras de uniforme** (`showUniformPurchases`) não tem cartão no menu.
+- ~~**Estoque baixo** precisa de um estoque mínimo por peça~~ → **feito em 11/12/2026** (P-90). Continua aberto: a tela de **compras de
+  uniforme** (`showUniformPurchases`) não tem cartão no menu.
 
 ## P-84 — Telas de pessoas do DP mais ricas: decisões tomadas pela recomendação (10/12/2026, ordem do Marco da noite)
 Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela opção recomendada (PR das telas ricas de pessoas:
@@ -1310,3 +1310,14 @@ Ordem do Marco da noite: "aceite tudo que for recomendado". Item que ficou de fo
 6. **Quem grava:** quem edita colaboradores; vale para candidato e ativo; inativo não recebe contrato.
 - **Continua aberto (Rodrigo):** se o contrato de experiência passa a ser obrigatório na ativação (hoje não trava nada) e se a
   prorrogação precisa de assinatura registrada no sistema.
+
+## P-90 — Estoque mínimo por peça de uniforme e o aviso "Estoque baixo" (decidido em 11/12/2026, ordem do Marco: "aceite o recomendado")
+Pedido do Marco (pela sessão do DP): o estoque mínimo que ficou de fora da P-83. Decidido pela opção recomendada:
+1. **Migration aditiva 0075**: `uniforme_pecas.estoque_minimo integer` que aceita vazio, com CHECK `IS NULL OR >= 0`. Vazio = **sem mínimo** (não
+   avisa). Nenhum dado existente muda: toda peça começa sem mínimo, e ninguém inventa valor.
+2. **Estoque baixo** = a peça tem mínimo e o **saldo atual chegou nele ou ficou abaixo** (`saldo <= mínimo`, `lowStock` em
+   `shared/dp/uniformes-saldo.ts`, a mesma regra no servidor e na tela). O saldo é o de sempre (nenhuma fórmula muda).
+3. **Só aviso**: não bloqueia entrega, venda nem compra. Aparece no Resumo do Estoque (com **Ver** e o filtro "Só com estoque
+   baixo") e embaixo do saldo da linha ("Estoque baixo · mín. N", âmbar; acima do mínimo, só "mín. N").
+4. Informa-se na janela **Configurar** da peça (campo **Estoque mínimo**, vazio = sem mínimo). Tela antiga em cache que não manda o
+   campo **mantém** o gravado; `null` apaga. A mudança entra na auditoria da peça.

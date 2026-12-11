@@ -519,6 +519,13 @@
       "when": 1796999996061,
       "tag": "0074_dp_contrato_experiencia",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797001970019,
+      "tag": "0075_dp_uniformes_estoque_minimo",
+      "breakpoints": true
     }
   ]
 }
