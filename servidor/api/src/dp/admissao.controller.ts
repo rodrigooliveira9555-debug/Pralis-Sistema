@@ -8,6 +8,7 @@ import * as examesVaga from "./exames-vaga.service.ts";
 import * as periodo from "./periodo-teste.service.ts";
 import * as experiencia from "./experiencia.service.ts";
 import * as checklist from "./checklist.service.ts";
+import * as devolucao from "./devolucoes.service.ts";
 import * as desligamento from "./desligamento.service.ts";
 
 const params = z.object({ id: z.string().trim().min(1).max(120) });
@@ -58,6 +59,19 @@ export async function registrarRotasDpAdmissao(app: FastifyInstance) {
   app.get("/api/dp/checklist", async (request) =>
     ok(await checklist.listar(perfilDaRequisicao(request), (request.query as { processo?: string }).processo))
   );
+  // Devolução no desligamento (0076, P-91): crachá, chave e EPI fora do Uniformes, em DES - Demissão / Desligamento.
+  const paramsItem = z.object({ id: z.string().trim().min(1).max(120), item: z.string().trim().min(1).max(60) });
+  app.post("/api/dp/colaboradores/:id/devolucoes", async (request) =>
+    ok(await devolucao.lancar(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
+  );
+  app.put("/api/dp/colaboradores/:id/devolucoes/:item", async (request) => {
+    const x = paramsItem.parse(request.params);
+    return ok(await devolucao.gravar(perfilDaRequisicao(request), x.id, x.item, request.body));
+  });
+  app.post("/api/dp/colaboradores/:id/devolucoes/:item/retirar", async (request) => {
+    const x = paramsItem.parse(request.params);
+    return ok(await devolucao.retirar(perfilDaRequisicao(request), x.id, x.item, request.body));
+  });
   app.put("/api/dp/colaboradores/:id/checklist/:processo/:item", async (request) => {
     const x = itemParams.parse(request.params);
     return ok(await checklist.gravar(perfilDaRequisicao(request), x.id, x.processo, x.item, request.body));

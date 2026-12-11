@@ -46,6 +46,7 @@ export * as Admissao from "./dp/admissao.ts";
 export * as Experiencia from "./dp/experiencia.ts";
 export * as ExperienciaRegras from "./dp/experiencia-regras.ts";
 export * as Checklist from "./dp/checklist.ts";
+export * as Devolucoes from "./dp/devolucoes.ts";
 export * as Desligamento from "./dp/desligamento.ts";
 export * as ExamesCargo from "./dp/exames-cargo.ts";
 export * as Uniformes from "./dp/uniformes.ts";

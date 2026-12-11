@@ -2695,3 +2695,19 @@ O aviso entra em `people-alerts` com o botão **Abrir contrato**, e o Resumo gan
 âmbar só acima de 0). O lápis da linha abre o **DES - Contrato de Trabalho** na pessoa, onde os dias são registrados; a lista de
 vencimentos e o campo "Alertar quando faltarem" saíram de lá (fica a frase da situação da pessoa escolhida e o atalho de volta).
 Conferido em 390/768/1024/1440 (`tests/experiencia-telas.mjs`).
+
+## Crachá, chave e EPI no DES - Demissão / Desligamento (11/12/2026, P-91)
+Com a pessoa escolhida e o desligamento iniciado, a seção **Crachá, chave e EPI** (`compras-secao`, contagem dos itens a devolver)
+fica logo abaixo dos botões do desligamento:
+- uma nota curta (só o que fica fora do DES - Uniformes);
+- a tabela Item · Tipo · Identificação · Situação · Ações;
+- o botão secundário **Lançar item a devolver**.
+
+As pílulas seguem a situação: âmbar "A devolver", verde "Devolvido em dd/mm/aaaa" e vermelho "Não devolvido", com a linha em
+`is-attention` e o motivo em nota ao lado. Ações:
+- o visto registra a devolução; depois de registrada, ele vira lápis;
+- a lixeira retira o item lançado por engano, só enquanto está a devolver.
+
+A janela é a mesma para lançar e para devolver: Tipo, Item, Identificação; na devolução, também Situação, Data da devolução (só quando
+devolvido) e Observação (obrigatória quando não devolvido). A linha "A devolver" do quadro de situação soma uniforme e esses itens. O
+Resumo ganhou "Crachá, chave e EPI a devolver" (ícone `chave`). Conferido em 390/768/1024/1440 (`tests/devolucao-telas.mjs`).
