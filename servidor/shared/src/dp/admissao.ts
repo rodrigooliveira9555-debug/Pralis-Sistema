@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DesligamentoResumo } from "./desligamento.ts";
+import type { ContratoExperiencia } from "./experiencia.ts";
 
 // Admissão no servidor (DP bloco 05a, migration 0037). Decisões do Marco (06/12/2026): a trilha é a do site (Cadastro Simples →
 // Exame Admissional APTO → Período de Teste aprovado → Cadastro Completo → Colaborador Cadastrado); os 5 tipos de exame ficam no
@@ -160,4 +161,6 @@ export type AdmissaoResumo = {
   completoEm: string | null;
   ativadoEm: string | null;
   desligamento: DesligamentoResumo | null;
+  /** Contrato de experiência (0073, P-85): registrado em DES - Contrato de Trabalho. */
+  experiencia: ContratoExperiencia | null;
 };

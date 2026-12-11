@@ -1,5 +1,6 @@
 // Gera as cópias para o site das regras das telas do DP que leem do servidor, a partir da fonte única em servidor/shared:
 //   dist/dp/parametros-regras.js (window.CicluzParametrosDpRegras) ← shared/src/dp/parametros-definicoes.ts
+//   dist/dp/experiencia-regras.js (window.CicluzExperienciaRegras) ← shared/src/dp/experiencia-regras.ts
 //   dist/dp/uniformes-saldo-regras.js (window.CicluzUniformStock) ← shared/src/dp/uniformes-saldo.ts
 //   dist/dp/uniformes-cargo-regras.js (window.CicluzUniformCargo) ← shared/src/dp/uniformes-cargo.ts
 //   dist/dp/uniformes-devolucao-regras.js (window.CicluzUniformDevolucao) ← shared/src/dp/uniformes-devolucao.ts
@@ -22,6 +23,12 @@ export const ALVOS = [
     destino: "dist/dp/parametros-regras.js",
     global: "CicluzParametrosDpRegras",
     descricao: "Parâmetros do DP: grupos, definições (rótulo, ajuda, unidade, limites) e os textos da tela."
+  },
+  {
+    fonte: "servidor/shared/src/dp/experiencia-regras.ts",
+    destino: "dist/dp/experiencia-regras.js",
+    global: "CicluzExperienciaRegras",
+    descricao: "Contrato de experiência: prazos (1ª etapa e prorrogação, até 90 dias), situação e aviso de vencimento (P-85)."
   },
   {
     fonte: "servidor/shared/src/dp/exames-vencimento.ts",

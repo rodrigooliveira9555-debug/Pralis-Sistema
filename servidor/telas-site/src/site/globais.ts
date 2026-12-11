@@ -46,6 +46,8 @@ export type Pessoa = {
   history?: { at: string; text: string }[];
   /** Período de Teste como people.js monta a partir do servidor (dist/dp/admissao-api.js, periodoDoServidor). */
   trial?: Periodo;
+  /** Contrato de experiência (0073, P-85), do servidor (admissao-api.js, experienciaDoServidor). */
+  experience?: ExperienciaSite;
   dismissal?: {
     status: "andamento" | "concluido" | string;
     startedDay?: string;
@@ -63,6 +65,14 @@ export type Periodo = {
   versao?: number;
   decision?: "aprovado" | "reprovado";
   decidedAt?: string;
+};
+export type ExperienciaSite = {
+  start: string;
+  stage1Days: number;
+  stage2Days: number;
+  notes: string;
+  versao: number;
+  updatedAt: string;
 };
 /** Prazo do período (P.trialInfo): kind dá a cor; alert é o aviso quando o prazo pede decisão. */
 export type InfoPeriodo = { kind: string; text: string; alert?: string };
@@ -111,6 +121,8 @@ export type CicluzPeople = {
     dados: { inicio: string; fim: string; cancelado: boolean; observacoes: string; versao: number | null },
   ): Promise<{ erro?: string; primeiro?: boolean }>;
   decidirPeriodo(id: string, aprovado: boolean): Promise<string | null>;
+  /** Antecedência do aviso do fim da experiência (parâmetro do DP aviso_experiencia_dias, P-85). */
+  avisoExperiencia(): number;
   anotar(id: string, texto: string): void;
   completeReady(p: Pessoa): boolean;
   inAdmission(p: Pessoa): boolean;
@@ -393,6 +405,8 @@ type Janela = Window & {
   showExamsReport?: () => void;
   showJobProfiles?: () => void;
   showTrial?: Abrir;
+  /** DES - Contrato de Trabalho (dist/contracts.js); { personId } abre na pessoa. */
+  showContracts?: Abrir;
   showCollaborators?: Abrir;
   showUniforms?: (aba?: string, opcoes?: Record<string, unknown>) => void;
   showUniformTypes?: () => void;

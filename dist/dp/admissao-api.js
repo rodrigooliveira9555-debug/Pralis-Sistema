@@ -18,6 +18,7 @@
     EXAME_VERSAO: 'Outro aparelho mudou este exame agora. Feche e abra de novo antes de gravar.',
     PERIODO_VERSAO: 'Outro aparelho mudou este período de teste agora. Feche e abra de novo antes de gravar.',
     COLABORADOR_VERSAO: 'Outro aparelho mudou este cadastro agora. Feche e abra de novo antes de gravar.',
+    EXPERIENCIA_VERSAO: 'Outro aparelho mudou este contrato de experiência agora. Feche e abra de novo antes de gravar.',
   };
 
   async function pedir(metodo, caminho, corpo) {
@@ -105,6 +106,14 @@
     return r.ok ? {} : { erro: r.erro };
   }
 
+  // ---------- Contrato de experiência (0073, P-85) ----------
+  // Registrado em DES - Contrato de Trabalho (contracts.js) e acompanhado em DES - Período de Teste. Antes ficava só no aparelho.
+  const experienciaDoServidor = (x) => x ? { start: x.inicio, stage1Days: x.primeiraEtapaDias, stage2Days: x.prorrogacaoDias, notes: x.observacoes || '', versao: x.versao, updatedAt: x.atualizadoEm } : undefined;
+  async function gravarExperiencia(id, x) {
+    const r = await pedir('PUT', 'colaboradores/' + encodeURIComponent(id) + '/experiencia', { inicio: x.start, primeiraEtapaDias: x.stage1Days, prorrogacaoDias: x.stage2Days, observacoes: x.notes || '', versao: x.versao || null });
+    return r.ok ? {} : { erro: r.erro };
+  }
+
   // Checklist de admissão e de demissão (blocos 05b e 05c): lido e gravado pelas telas em React (servidor/telas-site/src/api/dp.ts).
 
   // ---------- Exames por cargo (bloco 06) ----------
@@ -117,5 +126,5 @@
     return r.ok ? { dados: r.data } : { erro: r.erro };
   }
 
-  window.CicluzAdmissaoApi = { exameDoServidor, exameParaServidor, periodoDoServidor, lerExames, gravarExame, excluirExame, gravarPeriodo, decidirPeriodo, lerExamesCargo, gravarExamesCargo };
+  window.CicluzAdmissaoApi = { exameDoServidor, exameParaServidor, periodoDoServidor, experienciaDoServidor, gravarExperiencia, lerExames, gravarExame, excluirExame, gravarPeriodo, decidirPeriodo, lerExamesCargo, gravarExamesCargo };
 })();

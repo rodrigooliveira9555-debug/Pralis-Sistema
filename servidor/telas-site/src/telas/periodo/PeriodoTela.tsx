@@ -11,14 +11,17 @@ import * as RP from "../pessoas/regras.ts";
 import type { ControlePeriodo } from "./controle.ts";
 import * as R from "./regras.ts";
 import { ResumoPeriodo } from "./Resumo.tsx";
+import { AvisosDeExperiencia, SecaoExperiencia } from "./Experiencia.tsx";
+import { experiencias } from "./experiencia.ts";
 
 // Corpo do Período de Teste (antes dist/trial.js): a explicação, os alertas de prazo, o quadro do histórico e as janelas de detalhes
 // e de decisão. O formulário não está aqui: tem raiz própria (Formulario.tsx) e o montar o põe entre os alertas e o histórico. Desde
 // 10/12/2026 (pedido do Marco: "mais ricas, fáceis de usar") abre com o resumo em números, o histórico tem o "Mostrar" e cada linha
-// mostra em barra os dias já passados do período.
+// mostra em barra os dias já passados do período. Desde 11/12/2026 (P-85) mostra também os prazos do contrato de experiência e o aviso
+// de vencimento (os dias são registrados em DES - Contrato de Trabalho).
 
 const NOTA =
-  "Etapa de acompanhamento definida pelo DP, entre o Exame Admissional (APTO) e o Cadastro Completo com Dependente. Não gera contrato de experiência, folha, vínculo ou descontos. O prazo encerrado não aprova o candidato: a decisão é sempre do DP.";
+  "Etapa de acompanhamento definida pelo DP, entre o Exame Admissional (APTO) e o Cadastro Completo com Dependente. Não gera folha, vínculo ou descontos. Os prazos do contrato de experiência aparecem abaixo, na seção própria. O prazo encerrado não aprova o candidato: a decisão é sempre do DP.";
 const SEM_SAUDE =
   'Seu acesso não inclui dado de saúde (exames e ASO). Peça a quem cuida das permissões para ligar "Dado de saúde" na sua conta, em Configurações › Usuários › Pessoas com Acesso. Sem esse acesso, quem tem exame APTO não aparece para o período de teste.';
 const QUADRO = "Lançamento de Período de Teste";
@@ -29,10 +32,12 @@ export function PeriodoTela({ ctl }: { ctl: ControlePeriodo }) {
   useLoja(ctl.loja);
   const todos = P.get().people.filter((p) => p.trial);
   const r = RP.resumoDoPeriodo(todos, (p) => P.trialInfo(p), hoje());
+  const avisoDias = P.avisoExperiencia();
+  const exp = experiencias(P.get().people, hoje(), avisoDias);
   return (
     <>
       <div className="form-note">{NOTA}</div>
-      <ResumoPeriodo P={P} r={r} todos={todos} />
+      <ResumoPeriodo P={P} r={r} todos={todos} exp={exp} />
       <div className="people-alerts" role="status">
         {P.podeVerSaude() ? null : <p className="people-alert">{SEM_SAUDE}</p>}
         {P.trialAlerts().map(({ p, info }) => (
@@ -44,8 +49,10 @@ export function PeriodoTela({ ctl }: { ctl: ControlePeriodo }) {
             </Botao>
           </div>
         ))}
+        <AvisosDeExperiencia linhas={exp} />
       </div>
       <Historico ctl={ctl} todos={todos} r={r} />
+      <SecaoExperiencia linhas={exp} avisoDias={avisoDias} />
       <JanelaDoPeriodo ctl={ctl} />
     </>
   );
