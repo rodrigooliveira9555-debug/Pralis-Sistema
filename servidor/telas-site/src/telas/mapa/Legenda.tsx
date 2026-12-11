@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SITUACAO_ROTULO, type GrupoMapa, type SituacaoPosto } from "@cicluz/shared/dp/mapa-loja.ts";
+import { BotaoDeTexto } from "../../componentes/BotaoDeTexto.tsx";
 import { LinhaDaLista, Numero } from "../../componentes/LinhaDaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 
@@ -32,15 +33,12 @@ export function Legenda({ grupos }: { grupos: readonly GrupoMapa[] }) {
       corpoId="mapa-legenda"
       escondido={!mostrar}
       acao={
-        <button
-          className="btn secondary"
-          type="button"
-          aria-expanded={mostrar}
-          aria-controls="mapa-legenda"
-          onClick={() => setAberta(!mostrar)}
-        >
-          {mostrar ? "Esconder a legenda" : "Ver a legenda"}
-        </button>
+        <BotaoDeTexto
+          texto={mostrar ? "Esconder a legenda" : "Ver a legenda"}
+          acao={() => setAberta(!mostrar)}
+          aberto={mostrar}
+          controla="mapa-legenda"
+        />
       }
     >
       {ORDEM.map((s) => (

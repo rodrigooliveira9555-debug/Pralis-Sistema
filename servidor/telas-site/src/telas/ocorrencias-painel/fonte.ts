@@ -27,6 +27,8 @@ export const catalogo = (): EstadoCatalogo | null => site().CicluzOccurrenceCata
 
 /** A lista do servidor já chegou? (sem o site novo, considera que sim). */
 export const pronto = () => site().CicluzOccurrences?.pronto?.() ?? true;
+/** A leitura falhou e não há lista nenhuma (a tabela mostra "Lista indisponível"). */
+export const erro = () => site().CicluzOccurrences?.erro?.() ?? false;
 export const podeEditar = () => site().CicluzOccurrences?.podeEditar?.() ?? false;
 
 export const abrirTipos = () => site().showOccurrenceCatalog?.();

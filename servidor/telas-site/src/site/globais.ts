@@ -243,6 +243,7 @@ type Janela = Window & {
     detalhes?(id: string): void;
     /** Se a lista do servidor já chegou (o painel mostra "Carregando…" até lá). */
     pronto?(): boolean;
+    erro?(): boolean;
     podeEditar?(): boolean;
   };
   CicluzExamFlow?: {

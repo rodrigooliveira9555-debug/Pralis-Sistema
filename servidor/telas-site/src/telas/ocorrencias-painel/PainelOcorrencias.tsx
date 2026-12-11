@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { quandoTexto } from "@cicluz/shared/dp/ocorrencias-aviso.ts";
 import { Svg } from "../../componentes/Basicos.tsx";
+import { BotaoDeTexto } from "../../componentes/BotaoDeTexto.tsx";
 import { LinhaDaLista, Numero } from "../../componentes/LinhaDaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import { dataBR } from "../../site/formato.ts";
-import { abrirTipos, catalogo, ocorrencias, pronto, useVersao, verDetalhes } from "./fonte.ts";
+import { abrirTipos, catalogo, erro, ocorrencias, pronto, useVersao, verDetalhes } from "./fonte.ts";
 import { HistoricoPessoa } from "./HistoricoPessoa.tsx";
 import * as R from "./regras.ts";
 
@@ -15,11 +16,6 @@ import * as R from "./regras.ts";
 const Redondo = ({ rotulo, d, acao }: { rotulo: string; d: string; acao: () => void }) => (
   <button className="shortcut-circle compras-redondo" type="button" title={rotulo} aria-label={rotulo} onClick={acao}>
     <Svg d={d} />
-  </button>
-);
-const BotaoTexto = ({ texto, rotulo, acao }: { texto: string; rotulo?: string; acao: () => void }) => (
-  <button className="btn secondary" type="button" aria-label={rotulo} onClick={acao}>
-    {texto}
   </button>
 );
 
@@ -66,7 +62,7 @@ function ResumoDoMes({ lista, cat, mes, mudarMes }: { lista: R.RegistroOcorrenci
             ? "O cadastro do tipo não tem nível: não entra na escada. Defina em DES - Tipos de Ocorrência."
             : "Todas as ocorrências do mês têm nível."
         }
-        direita={n.sem ? <BotaoTexto texto={"Ver os " + n.sem} rotulo="Abrir DES - Tipos de Ocorrência" acao={abrirTipos} /> : <Numero valor={0} />}
+        direita={n.sem ? <BotaoDeTexto texto={"Ver os " + n.sem} rotulo="Abrir DES - Tipos de Ocorrência" acao={abrirTipos} /> : <Numero valor={0} />}
       />
     </SecaoLista>
   );
@@ -90,7 +86,7 @@ function Atestados({ lista }: { lista: R.RegistroOcorrencia[] }) {
             direita={
               <>
                 {estado === "vencido" ? <b className="compras-alerta-texto">Vencido</b> : null}
-                <BotaoTexto texto="Ver" rotulo={"Ver a ocorrência de " + (r.collaboratorName || "") + " de " + dataBR(r.date)} acao={() => verDetalhes(r.id)} />
+                <BotaoDeTexto texto="Ver" rotulo={"Ver a ocorrência de " + (r.collaboratorName || "") + " de " + dataBR(r.date)} acao={() => verDetalhes(r.id)} />
               </>
             }
           />
@@ -122,7 +118,7 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
       {reinc.length ? (
         reinc.map((x) => (
           <LinhaDaLista
-            key={x.pessoaId + x.categoria + x.nivel}
+            key={x.pessoaId + "|" + x.categoriaId + "|" + x.nivel}
             icone="pessoa"
             titulo={x.nome}
             texto={
@@ -148,7 +144,7 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
             {R.plural(semNivel, "medida disciplinar está", "medidas disciplinares estão") +
               " em cadastro sem nível e não " + (semNivel === 1 ? "entra" : "entram") + " na escada."}
           </span>
-          <BotaoTexto texto="Abrir DES - Tipos de Ocorrência" acao={abrirTipos} />
+          <BotaoDeTexto texto="Abrir DES - Tipos de Ocorrência" acao={abrirTipos} />
         </div>
       ) : null}
       <p className="profiles-note">A escada só sugere. A decisão é do DP e do jurídico; nada é aplicado automaticamente.</p>
@@ -159,6 +155,12 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
 export function PainelOcorrencias() {
   useVersao();
   const [mes, setMes] = useState(() => R.agoraLocal().slice(0, 7));
+  if (erro())
+    return (
+      <p className="profiles-note" role="status">
+        Resumo indisponível: a lista de ocorrências não carregou. Recarregue a página.
+      </p>
+    );
   if (!pronto())
     return (
       <p className="profiles-note" role="status">

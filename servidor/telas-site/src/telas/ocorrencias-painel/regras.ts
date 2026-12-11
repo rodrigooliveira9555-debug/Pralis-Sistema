@@ -125,6 +125,7 @@ export function anterioresDaPessoa(lista: readonly RegistroOcorrencia[], linhas:
 export type Reincidencia = {
   pessoaId: string;
   nome: string;
+  categoriaId: string;
   categoria: string;
   grupo: string;
   nivel: NivelPunicao;
@@ -137,7 +138,9 @@ export type Reincidencia = {
 export function reincidencias(lista: readonly RegistroOcorrencia[], cat: EstadoCatalogo): Reincidencia[] {
   const fora: Reincidencia[] = [];
   const pessoas = new Map<string, string>();
-  for (const r of lista) if (!pessoas.has(r.collaboratorId)) pessoas.set(r.collaboratorId, r.collaboratorName || "Sem nome");
+  for (const r of lista)
+    if (!pessoas.has(r.collaboratorId))
+      pessoas.set(r.collaboratorId, (r.collaboratorName || "Sem nome") + (r.collaboratorActive === false ? " (inativo)" : ""));
   for (const [pessoaId, nome] of pessoas) {
     const anteriores = anterioresDaPessoa(lista, cat.linhas, pessoaId);
     const vistos = new Set<string>();
@@ -160,6 +163,7 @@ export function reincidencias(lista: readonly RegistroOcorrencia[], cat: EstadoC
       fora.push({
         pessoaId,
         nome,
+        categoriaId: a.categoriaId,
         categoria: linha?.name ?? "Categoria fora do catálogo",
         grupo: linha?.grupo ? GRUPO_ROTULO[linha.grupo] : "",
         nivel: a.nivel,

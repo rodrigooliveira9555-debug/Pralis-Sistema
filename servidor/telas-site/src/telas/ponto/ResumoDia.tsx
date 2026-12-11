@@ -44,10 +44,12 @@ export function ResumoDia({ r, titulo }: { r: S.ResumoDoDia; titulo: string }) {
 export function FiltrosDoDia({
   filtro,
   mudar,
+  busca,
   buscar,
   contagem,
 }: {
   filtro: S.Filtro;
+  busca: string;
   mudar: (f: S.Filtro) => void;
   buscar: (b: string) => void;
   contagem: Partial<Record<S.Filtro, number>>;
@@ -73,6 +75,7 @@ export function FiltrosDoDia({
           type="search"
           placeholder="Nome ou posto"
           aria-label="Buscar colaborador no ponto do dia"
+          defaultValue={busca}
           onInput={(ev) => buscar(ev.currentTarget.value)}
         />
       </label>

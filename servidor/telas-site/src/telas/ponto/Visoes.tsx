@@ -76,6 +76,7 @@ export function Diaria({ ctl, d }: { ctl: ControlePonto; d: PontoDiaResposta }) 
           <FiltrosDoDia
             filtro={filtro}
             mudar={setFiltro}
+            busca={busca}
             buscar={setBusca}
             contagem={{ pendentes: resumo.pendentes, atrasos: resumo.atrasos, sem_marcacao: resumo.semMarcacao, presentes: resumo.presentes }}
           />

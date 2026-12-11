@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NIVEL_ROTULO } from "@cicluz/shared/dp/ocorrencias-catalogo.ts";
+import { BotaoDeTexto } from "../../componentes/BotaoDeTexto.tsx";
 import { LinhaDaLista, Numero } from "../../componentes/LinhaDaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import { site } from "../../site/globais.ts";
@@ -12,11 +13,6 @@ import * as R from "./regras.ts";
 // sempre (com Novo Cadastro, editar e desativar) e o painel "Escada por reincidência" (onde a escada é editada) continuam logo abaixo.
 
 const abrirEscada = () => site().CicluzOccurrenceCatalog?.abrirEscada?.();
-const Botao = ({ texto, acao, aberto, controla }: { texto: string; acao: () => void; aberto?: boolean; controla?: string }) => (
-  <button className="btn secondary" type="button" aria-expanded={aberto} aria-controls={controla} onClick={acao}>
-    {texto}
-  </button>
-);
 
 function ComoFunciona({ aberto, mudar }: { aberto: boolean; mudar: () => void }) {
   return (
@@ -24,7 +20,7 @@ function ComoFunciona({ aberto, mudar }: { aberto: boolean; mudar: () => void })
       titulo="Como funciona"
       corpoId="tipos-como-funciona"
       escondido={!aberto}
-      acao={<Botao texto={aberto ? "Esconder o passo a passo" : "Ver o passo a passo"} acao={mudar} aberto={aberto} controla="tipos-como-funciona" />}
+      acao={<BotaoDeTexto texto={aberto ? "Esconder o passo a passo" : "Ver o passo a passo"} acao={mudar} aberto={aberto} controla="tipos-como-funciona" />}
     >
       <LinhaDaLista
         icone="lista"
@@ -35,13 +31,13 @@ function ComoFunciona({ aberto, mudar }: { aberto: boolean; mudar: () => void })
         icone="escada"
         titulo="2. Defina o nível: Leve, Médio ou Grave"
         texto="O nível escolhe a escada. Sem nível, o lançamento não sugere a próxima medida."
-        direita={<Botao texto="Ver a escada" acao={abrirEscada} />}
+        direita={<BotaoDeTexto texto="Ver a escada" acao={abrirEscada} />}
       />
       <LinhaDaLista
         icone="documento"
         titulo="3. O lançamento usa este cadastro"
         texto="Em DES - Ocorrências, a pessoa escolhe tipo, categoria e subcategoria; a escada sugere a medida pelas anteriores da mesma categoria e nível. Nada é aplicado sozinho."
-        direita={<Botao texto="Abrir DES - Ocorrências" acao={abrirOcorrencias} />}
+        direita={<BotaoDeTexto texto="Abrir DES - Ocorrências" acao={abrirOcorrencias} />}
       />
     </SecaoLista>
   );
