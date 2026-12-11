@@ -15,6 +15,7 @@ export const ENUNCIADO_MAX = 300;
 export const ALTERNATIVA_MAX = 200;
 export const CARGOS_MAX = 100;
 
+/** correta: o índice da alternativa certa; -1 na leitura de quem só vê (semGabarito). */
 export type Pergunta = { id: string; enunciado: string; alternativas: string[]; correta: number };
 export type TreinamentoEnvio = {
   titulo: string;
@@ -152,5 +153,8 @@ export type TreinamentosResposta = {
 
 /** GET /api/dp/colaboradores/:id/treinamentos: a seção Capacitação da pasta do colaborador. */
 export type DoColaboradorResposta = { registros: RegistroLinha[] };
+
+/** O treinamento sem a alternativa certa (correta = -1) para quem só vê (GET /api/dp/treinamentos). */
+export const semGabarito = (t: TreinamentoLinha): TreinamentoLinha => ({ ...t, perguntas: t.perguntas.map((p) => ({ ...p, correta: -1 })) });
 
 export const textoDaNota = (r: Pick<RegistroLinha, "acertos" | "total" | "nota">) => `${r.nota} (${r.acertos} de ${r.total})`;

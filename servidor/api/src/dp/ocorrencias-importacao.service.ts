@@ -50,6 +50,7 @@ export async function importar(perfil: PerfilSessao, corpo: unknown): Promise<O.
         entradaPrevista: null,
         excecaoGrave: false,
         excecaoJustificativa: null,
+        avisoMensagemId: null,
         atestadoCienciaEm: null,
         atestadoCienciaCanal: null,
         atestadoPrazoEm: null,

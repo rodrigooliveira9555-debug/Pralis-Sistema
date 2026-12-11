@@ -5,7 +5,7 @@ import { tem } from "../auth/permissoes.ts";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio, proibido } from "../erros.ts";
 import { exigirEditar } from "./colaboradores.service.ts";
-import { cargoDaPessoa } from "./exames-cargo.repository.ts";
+import { postoDaPessoa } from "./vaga.repository.ts";
 import { conferirMaximo, conferirQuemRecebe } from "./uniformes-cargo.service.ts";
 import { itensDaDevolucao } from "./uniformes-devolucao.service.ts";
 import { nomesDosCargos } from "./postos.service.ts";
@@ -42,6 +42,7 @@ function resposta(t: repo.Tudo, perfil: PerfilSessao): U.UniformesResposta {
       versao: p.versao
     })),
     cargos: t.cargos.map((c) => ({ cargoChave: c.cargoChave, cargoNome: c.cargoNome, itens: c.itens, versao: c.versao })),
+    postos: t.postos.map((v) => ({ postoId: v.postoId, cargoChave: v.cargoChave, itens: v.itens, versao: v.versao })),
     movimentos: t.movimentos.map((m) => ({
       id: m.id,
       tipo: m.tipo as U.Tipo,
@@ -150,9 +151,10 @@ async function pecasConhecidas(tx: TransacaoBanco, empresaId: string, t: repo.Tu
 async function dadosDaPessoa(tx: TransacaoBanco, empresaId: string, colaboradorId: string) {
   const nome = await repo.nomeDoColaborador(tx, empresaId, colaboradorId);
   if (!nome) throw new ErroDominio("Colaborador não encontrado. Recarregue a tela.", 404, "COLABORADOR_NAO_ENCONTRADO");
-  const chave = await cargoDaPessoa(tx, empresaId, colaboradorId);
+  const posto = await postoDaPessoa(tx, empresaId, colaboradorId);
+  const chave = posto?.cargoId ?? null;
   const cargoNome = chave ? ((await nomesDosCargos(empresaId)).get(chave) ?? null) : null;
-  return { colaboradorNome: nome, cargoNome, cargoChave: chave };
+  return { colaboradorNome: nome, cargoNome, cargoChave: chave, postoId: posto?.postoId ?? null };
 }
 // Só peça, quantidade e valor: os campos da devolução (07c) chegam do banco como null e não contam para o termo da entrega.
 const chaveDosItens = (itens: repo.ItemMovimento[]) =>
@@ -179,7 +181,7 @@ export async function gravarMovimento(perfil: PerfilSessao, id: string | null, c
     if (id && !antes) throw naoEncontrado("Lançamento");
     if (antes?.situacao === "cancelado") throw conflito("Lançamento cancelado não se corrige. Faça um novo lançamento.", "UNIFORMES_CANCELADO");
     if ((antes?.versao ?? null) !== envio.versao) throw mudouAntes("este lançamento");
-    const { cargoChave, ...pessoa } = await dadosDaPessoa(tx, empresaId, envio.colaboradorId);
+    const { cargoChave, postoId, ...pessoa } = await dadosDaPessoa(tx, empresaId, envio.colaboradorId);
     if (!id) await conferirQuemRecebe(tx, empresaId, envio.colaboradorId);
     const itens: repo.ItemMovimento[] =
       envio.tipo === "devolvido"
@@ -190,7 +192,7 @@ export async function gravarMovimento(perfil: PerfilSessao, id: string | null, c
     const pecas = await pecasConhecidas(tx, empresaId, t, itens.map((i) => i.pecaId));
     const erros = S.validateMovement(movimentoTela(novo), estado, pecas);
     if (erros.length) throw saldo(erros);
-    const excecao = conferirMaximo(perfil, t, { chave: cargoChave, nome: pessoa.cargoNome }, movimentoTela(novo), estado.movements, pecas, envio.excecaoMotivo,
+    const excecao = conferirMaximo(perfil, t, { chave: cargoChave, nome: pessoa.cargoNome, postoId }, movimentoTela(novo), estado.movements, pecas, envio.excecaoMotivo,
       antes ? { tela: movimentoTela(antes), excecaoMotivo: antes.excecaoMotivo, excecaoPor: antes.excecaoPor } : null);
     // O termo assinado vale para as peças que estavam no lançamento: corrigir as peças pede termo novo.
     const termoAssinadoEm = antes && antes.tipo === envio.tipo && mesmosItens(antes.itens, itens) ? antes.termoAssinadoEm : null;

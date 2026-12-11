@@ -29,6 +29,7 @@ var regras = (() => {
   var exames_vencimento_exports = {};
   __export(exames_vencimento_exports, {
     ROTULO_VENCIMENTO: () => ROTULO_VENCIMENTO,
+    examesQueValem: () => examesQueValem,
     situacaoVencimento: () => situacaoVencimento,
     somarMeses: () => somarMeses,
     venceEm: () => venceEm
@@ -58,6 +59,9 @@ var regras = (() => {
     a_vencer: "A vencer",
     em_dia: "Em dia"
   };
+  function examesQueValem(doCargo, daVaga, cargoDoPosto) {
+    return daVaga && cargoDoPosto && daVaga.cargoChave === cargoDoPosto ? daVaga : doCargo ?? null;
+  }
   return __toCommonJS(exames_vencimento_exports);
 })();
   if (typeof module !== 'undefined' && module.exports) module.exports = regras;

@@ -101,6 +101,23 @@ try {
   ok(nova.start === '2026-02-01' && nova.values.length === 2 && nova.values[0].key === cargoA.key && nova.values[0].valor === 3100 && nova.values[1].key === cargoB.key && nova.values[1].nome === cargoB.nome && nova.values[1].valor === 1759.74, 'valores gravados: ' + JSON.stringify(nova.values));
   ok(HOJE > '2026-02-01', 'data do teste no passado');
 
+  // Resumo, percentual e prévia (10/12/2026). O percentual só preenche os campos (regra aprovada: arredonda em centavos, meio para
+  // cima, sobre o salário vigente na data de início); nada grava sem o Salvar.
+  ok(await tela.locator('.compras-lista[aria-label="Resumo"]').getByText('Última atualização').isVisible(), 'resumo com a última atualização');
+  await s.evaluate((v) => { const x = document.getElementById('salary-start'); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); }, '2026-03-01');
+  const antesPct = await s.evaluate((k) => localStorage.getItem(k), CHAVE);
+  await tela.getByRole('textbox', { name: 'Aplicar um percentual a todos (%)' }).fill('10');
+  await tela.getByRole('button', { name: 'Preencher os campos' }).click();
+  const semMascara = (v) => v.replace(/^R\$\s?/, '');
+  ok(semMascara(await a.inputValue()) === '3.410,00' && semMascara(await b.inputValue()) === '1.935,71', '10% sobre o vigente em 01/03: ' + (await a.inputValue()) + ' e ' + (await b.inputValue()));
+  ok((await s.evaluate((k) => localStorage.getItem(k), CHAVE)) === antesPct, 'preencher não grava nada');
+  const previa = tela.locator('.compras-lista[aria-label="Prévia da atualização"]');
+  ok(/De R\$\s?3\.100,00 para R\$\s?3\.410,00/.test(await previa.innerText()), 'prévia: de 3.100,00 para 3.410,00');
+  await a.fill('3.000,00');
+  ok(await tela.getByText('1 cargo com redução: o Salvar recusa.').isVisible(), 'prévia avisa a redução antes de salvar');
+  await tela.getByRole('button', { name: 'Preencher os campos' }).click();
+  ok(semMascara(await a.inputValue()) === '3.000,00' && /já digitados? (ficou|ficaram) como estava/.test(await tela.locator('#salario-percentual-nota').innerText()), 'preencher de novo não troca o que foi digitado à mão');
+
   // Responsivo: sem rolagem para o lado.
   for (const largura of [390, 768, 1024, 1440]) {
     await s.setViewportSize({ width: largura, height: 900 });

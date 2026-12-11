@@ -2,7 +2,8 @@
 // servidor/api/src/dp/rotina-setor.controller.ts (banco, Agenda e permissões: servidor/tests/integracao/dp-rotina-setor.test.ts).
 // Confere: a situação de cada setor da ficha, Levar (manda os setores e as atividades primárias da ficha), a ficha que muda depois
 // (incluir uma sugestão das etapas pede Atualizar), Tirar com confirmação e foco, teclado, quem só vê, sem acesso, falha ao ler e ao
-// gravar, 390/768/1024/1440 nos temas claro e escuro sem rolagem para o lado e nenhum erro de JavaScript.
+// gravar, 390/768/1024/1440 nos temas claro e escuro sem rolagem para o lado e nenhum erro de JavaScript. Desde 10/12/2026: o selo
+// de cada setor, a linha de números, as atividades que vão (details) e o atalho "Abrir a Agenda" na lista "Rotina do setor".
 // Dados fictícios. Uso: node tests/fichas-rotina-telas.mjs
 import { abrirNavegador } from './navegador.mjs';
 import { iniciar, SESSAO_LOCAL } from './servidor.mjs';
@@ -117,12 +118,21 @@ try {
   ok(/ninguém com este cargo no setor ainda/.test(await bloco.innerText()) === (topo.length > 1), 'setor sem ninguém do cargo diz isso');
   await bloco.getByRole('button', { name: 'Atualizar na Agenda' }).waitFor();
   ok(true, 'depois de levar, o botão vira Atualizar na Agenda');
+  ok((await bloco.locator('.pill', { hasText: 'Em dia' }).count()) === topo.length, 'cada setor levado ganha o selo "Em dia"');
+  ok(new RegExp('Na Agenda em ' + topo.length + ' de ' + topo.length + ' setor(es)? · 2 pessoas recebem todo dia · ' + ficha0.primary.length + ' atividades? na ficha').test(await bloco.locator('.rotina-resumo').innerText()), 'linha de números: ' + (await bloco.locator('.rotina-resumo').innerText()));
+  await bloco.locator('.rotina-atividades summary').click();
+  ok((await bloco.locator('.rotina-atividades li').allInnerTexts()).join('|') === ficha0.primary.join('|'), 'ver as atividades lista as primárias da ficha, na ordem');
+  await bloco.locator('.rotina-atividades summary').click();
+  await s.evaluate(() => { window.__agenda = []; window.CicluzAgenda = { ...window.CicluzAgenda, abrir: (id) => window.__agenda.push(id) }; });
+  await bloco.getByRole('button', { name: 'Abrir a Agenda' }).click();
+  ok(JSON.stringify(await s.evaluate(() => window.__agenda)) === '["lista-rotina-do-setor"]', 'Abrir a Agenda abre a lista "Rotina do setor"');
 
   // A ficha muda (inclui uma sugestão das etapas): o setor pede atualizar; Atualizar manda a atividade nova.
   const sug = tela.locator('.profiles-sugestoes');
   await sug.getByRole('button', { name: 'Incluir nas atividades primárias: Preparar Café' }).click();
   await bloco.getByText(/a ficha mudou depois: atualize/).first().waitFor();
   ok(true, 'incluir uma atividade na ficha deixa a rotina desatualizada');
+  ok((await bloco.locator('.pill', { hasText: 'Desatualizada' }).count()) > 0, 'o setor fica com o selo "Desatualizada"');
   await bloco.getByRole('button', { name: 'Atualizar na Agenda' }).click();
   await bloco.getByText(/a ficha mudou depois/).first().waitFor({ state: 'detached' });
   ok(puts.at(-1).atividades.at(-1) === 'Preparar Café', 'Atualizar leva a atividade nova');
@@ -165,7 +175,8 @@ try {
   modo = 'leitor';
   await abrirCaixa();
   await bloco.getByText('Levar a rotina para a Agenda é de quem edita pessoas.').waitFor();
-  ok((await bloco.getByRole('button').count()) === 0, 'quem só vê não tem botão');
+  ok((await bloco.getByRole('button', { name: /Levar|Atualizar|Tirar/ }).count()) === 0, 'quem só vê não tem botão de gravar');
+  ok((await bloco.getByRole('button', { name: 'Abrir a Agenda' }).count()) === 1, 'quem só vê tem o atalho para a Agenda');
   ok(/Na Agenda/.test(await bloco.innerText()), 'quem só vê enxerga a situação');
 
   // Falha ao ler: alerta com Tentar de novo, que busca outra vez.

@@ -921,7 +921,7 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
   - **Um select só** para "Como este produto é comprado?": UN, KG, LT, UN/CX, UN/FD, UN/PCT, UN/SC, UN/PLT. Depois, a cada nível, "Dentro da UN/PLT de <produto> tem?" (outra embalagem, UN, KG ou LT) e "Quantos?", até chegar em KG/LT (aceita decimal: 500 g = 0,500 KG) com "exatos ou aproximados" (peso variável), ou numa UN sem nada dentro. G e ML não entram mais na compra.
   - **Referências de compra:** cada nível (menos o KG/LT do fim) é uma forma de comprar, ex.: "UN/PLT DE LEITE EM PÓ C/ 5 UN/CX C/ 40 UN/PCT C/ 0,400 KG". A loja marca as que compra (1 ou mais) e uma é a **principal**: o custo da embalagem de compra é dela.
   - **Unidade de estoque: a regra de antes.** UN antes do KG/LT (ovo, garrafa) conta em UN; embalagem antes do KG/LT (pacote, saco) conta em KG/LT. Produto já cadastrado não troca a unidade.
-  - **Referência de venda:** campo próprio (conteúdo + UN, KG, LT, G ou ML) e nome final = nome + conteúdo, **sem a marca** ("CX DE OVOS 360 UN", não "CX DE OVOS YANA 360 UN"). Sem conteúdo, é só o nome. A marca continua no campo Marca. *(No **produto base** de fabricação própria: **SUPERADA em 10/12/2026** → ver P-80, resposta 6: o nome da base leva a marca da empresa.)*
+  - **Referência de venda:** campo próprio (conteúdo + UN, KG, LT, G ou ML) e nome final = nome + conteúdo, **sem a marca** ("CX DE OVOS 360 UN", não "CX DE OVOS YANA 360 UN"). Sem conteúdo, é só o nome. A marca continua no campo Marca. *(No **produto base** de fabricação própria: **SUPERADA em 10/12/2026** → ver P-85, resposta 6: o nome da base leva a marca da empresa.)*
   - **"Para que serve este produto?"** é a mesma pergunta de antes (vendido/insumo), num select (Produção/transformação, Venda, Ambos) na etapa 1, com "Embalagem ou material de uso?". Não é obrigatória (produto importado sem marcação continua salvando).
   - **Nada convertido em massa:** o produto de antes é lido pelos campos de antes e passa ao formato novo quando é salvo. Os campos de antes (embalagem, quantidade, medida de compra, conteúdo) continuam gravados pela referência principal, e o Compras e a Produção seguem lendo os mesmos. Compra pela metade não trava o salvar: o produto liberado fica pendente em "como se compra", como antes.
   - **Recebimento:** aceita receber em qualquer referência marcada, com o fator dela.
@@ -1010,6 +1010,25 @@ escolhe o prazo, como Compras recebe a solicitação nem o que fazer com o esbo�
   a confirmação falhar por rede, a pendência fica aberta e um segundo clique pode mandar outro pedido (a tela relê antes de abrir, o que
   só cobre o caso de outra pessoa já ter decidido). Os CHECKs da 0064 não exigem prazo no bem confirmado, referência no insumo confirmado
   nem motivo no descarte (o servidor exige; reforçar no banco pede migration nova).
+
+## P-80 — Plano de cargos: degrau = cargo, faixa só avisa, progressão só sugere (decidida em 10/12/2026, Marco; DP item 3.8)
+As fontes pedem plano de cargos com faixas e progressão (CONV L275), mas o salário no sistema é do **cargo** (não da pessoa), a folha é da
+ConPlus e não dizem quantos degraus, se a faixa bloqueia, nem o que conta para subir.
+- **Decisão (Marco, 10/12: "Aprovo a opção A"; as perguntas 2 a 13 seguem as recomendações do plano):**
+  1. Cada degrau é um cargo do cadastro; subir = trocar o posto pelo Cadastro Simples (o caminho de sempre). Sem salário por pessoa.
+  2. Degraus livres, de 1 a 10 por carreira.
+  3–5. Faixa opcional, só de referência: avisa quando o salário do cargo sai dela, não bloqueia e não acompanha o dissídio.
+  6. Convenção coletiva e piso ficam para o item 3.6.
+  7. Conta o tempo no degrau atual (postos seguidos do mesmo cargo somam), não o tempo de casa.
+  8. Avaliação fica fora da regra de subida (bloco 15: "nada vira punição"; as individuais ainda estão no aparelho).
+  9. Capacitação entra: treinamentos exigidos por degrau com nota mínima (vale a maior nota da pessoa). Não muda a P-77: o quiz continua
+     sem nota mínima própria; a nota mínima é do degrau.
+  10. Falta de posto ou de vaga do próximo cargo no setor só gera aviso.
+  11. Tela em Cadastros Geral Colaboradores, depois da Atualização Salários; vê e grava quem tem `cargos_salarios_editar` ou é admin.
+  12. Um cargo em uma carreira ativa só.
+  13. Não exige exame de mudança de função ao subir.
+- **Nada muda sozinho:** o plano não grava salário nem posto; a lista de quem pode subir é sugestão. SQL no plano aprovado (gerado como 0068; entrou como 0069, mesmo SQL, porque a 0068 do ponto entrou antes).
+- **Continua aberto:** convenção e piso (3.6); salário por pessoa dentro da faixa (opção B, outra entrega e outra migration).
 
 ## P-73 — Transição para o padrão técnico novo (CLAUDE.md seção 7, 02/12/2026)
 O padrão do Rodrigo (React + TS em tela nova, dado novo em tabela, sem Vercel) está registrado no CLAUDE.md e no doc 12. **Falta decidir:**
@@ -1140,7 +1159,79 @@ que já existe, sem migration. O que a entrega decidiu dentro disso (registrado 
 - **Dívida técnica:** o servidor não confere se o `cargoId` existe no cadastro de Cargos (o documento vive no aparelho); um id errado só
   gera uma rotina que ninguém recebe. O nome do cargo no título também vem do aparelho (fica na auditoria, com o texto das atividades).
   O administrador ainda pode criar à mão na Agenda outra rotina para o mesmo cargo e setor; nada avisa.
-## P-80 — Ficha do Produto: Estrutura e Processos (PDF de 09/12/2026) — respostas de 10/12/2026
+- **Para o Marco (10/12/2026, tela mais rica):** o bloco da Ficha mostra agora o selo de cada setor, quantas pessoas recebem, as
+  atividades e o atalho para a Agenda. **O progresso do dia por pessoa e por setor não aparece**: `GET /api/dp/rotina-setor/:cargoId`
+  só devolve quantas cópias estão abertas. Mostrar "Ana fez 5 de 8 hoje" pede um campo novo nessa resposta (por cópia: a pessoa e
+  quantas atividades marcou hoje), lido das cópias na Agenda — sem migration. Não foi feito (a regra é não inventar campo).
+
+## P-81 — Ficha do cargo ou da vaga (decidida em 10/12/2026, Marco; DP, ESP §1 e §2.5)
+Pedido: a ficha vale para o cargo inteiro (como era) ou para uma vaga (posto). Marco: "pode manter como selecionar os 2" e, sobre o
+plano, "Sim, os recomendados". Valem:
+- **D1:** duas entregas completas. A (sem migration): textos e listas da ficha da vaga. B (com migration): uniformes e exames da vaga.
+- **D2:** a vaga pode ter próprios atividades, qualidade, respeito, KPIs, condições, autonomia, valores, uniformes e exames. O resto é
+  sempre do cargo (dinheiro, carreira, hierarquia — o Caixa acha o gerente pelo líder do cargo —, exigências).
+- **D3:** o item próprio **substitui** o do cargo (não soma).
+- **D4:** a rotina na Agenda passa a ser **por vaga**. Ao fazer, apareceu que a Agenda escolhe quem recebe pelo cadastro de Acesso
+  (área + cargo), sem o posto: precisa guardar a vaga no modelo da rotina. **Marco (10/12/2026): na entrega B**, com a coluna
+  `agenda_compromissos.rotina_posto_id` na migration dela (o SQL inteiro volta para aprovação antes de aplicar). Na entrega A, a vaga
+  com primárias próprias avisa que a rotina na Agenda ainda usa as do cargo.
+- **D5:** uniformes e exames da vaga editados na ficha da vaga (entrega B).
+- **D6:** SQL da entrega B aprovado (três tabelas novas: `posto_exames`, `uniforme_postos`, `uniforme_posto_pecas`), com o número livre
+  na hora do merge.
+- **D7:** as sugestões das etapas (14b) entram nas primárias da vaga.
+- **Entrega B aprovada (Marco, 10/12/2026: "Aprovo a 0071 (Recomendado)")**, migration **0071** (`posto_exames`, `uniforme_postos`,
+  `uniforme_posto_pecas` e `agenda_compromissos.rotina_posto_id`), com três regras: **exames** — quem está no posto usa o da vaga;
+  gravar recalcula o vencimento dos APTO do posto e a tela mostra quantos são; **uniformes** — o kit da vaga substitui o do cargo;
+  **rotina** — quem está num posto com rotina própria recebe só a da vaga e sai da rotina do cargo naquele setor. Detalhe no BRAIN 04
+  ("Ficha de Cargos: ficha do cargo OU da vaga").
+- **Aberto (Marco):** ficha da vaga num cargo **sem ficha** ou com a ficha **desativada**. Hoje a tela deixa criar e avisa (os itens
+  não próprios ficam vazios / vêm da ficha desativada). Alternativa: exigir a ficha do cargo ativa antes da ficha da vaga.
+- **Fora (para o Rodrigo):** patrimônio e produtos da vaga (ESP blocos 6 e 7), hierarquia e capacidades por vaga, a fonte dupla "onde o
+  cargo trabalha" (`unitIds` da ficha × postos) e as telas que leem só o cargo (Escalas, Contratos, Horas extras, Avaliações, Caixa).
+
+## P-82 — WhatsApp da empresa pela Evolution API, só TESTE (decidida em 10/12/2026, Marco; DP 09a, 09b e 11)
+Pedido do Marco: "vamos usar o evolution API pra testar". A D-05 (só `wa.me`) passa a "**Evolution em teste**" (atualizada também no
+repositório pralis-s2-novo). Aprovado pelo Marco ("Sim, os recomendados"):
+1. **O SQL da 0070** (gerado como 0068; renumerado porque a 0068 e a 0069 entraram antes; SQL igual) (mensagens, chamados e convites de cobertura e `ocorrencias.aviso_mensagem_id`).
+2. **A hora do aviso é a do WhatsApp** (`whatsapp_em`), com volta à hora de chegada no servidor (`criado_em`).
+3. **A reserva que aceitou cobre a vaga no Mapa** ("Cobre a vaga · aceitou às HH:MM"); o primeiro SIM fica com ela.
+4. **O texto das mensagens fica gravado cifrado**; o número, só como hash.
+5. **Só teste:** chip de teste, envio só para a lista `EVOLUTION_NUMEROS_TESTE`, desligado por padrão; desligado, os botões abrem o
+   `wa.me` de sempre (um botão só por ato).
+- **Continua aberto (Rodrigo):** usar em produção, com qual número, e se o convite à reserva vale para intermitente e freelancer
+  (dependem do contador). Foto do atestado pelo canal fica para depois.
+
+## P-83 — Telas de Exames e Uniformes mais ricas: decisões tomadas pela recomendação (10/12/2026, ordem do Marco da noite)
+Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela opção recomendada (PR das telas ricas de Exames e Uniformes):
+1. **Sem custo e Sem valor de venda** (Estoque › DES - Uniformes) contam só a peça **em uso** (com estoque inicial ou saldo). Contar
+   o catálogo inteiro deixava o alerta sempre aceso (55 de 56 peças sem custo).
+2. **Valor em estoque** só exibido: saldo positivo × custo (ou × valor de venda) de cada peça. Nenhuma fórmula de dinheiro ou de
+   desconto mudou; preço de venda não é inventado (peça sem valor fica fora da conta e aparece no resumo).
+3. O prazo de **A vencer** é o aviso de exames de **DES - Parâmetros do DP** (o mesmo dos alertas do ASO); sem permissão de dado de
+   saúde, o relatório não mostra vencidos nem a vencer.
+4. Explicação de uso só no **"?"** de cada tela (sem "Como funciona" na página), um caminho só.
+- **Continua aberto (Marco/Rodrigo):** **Estoque baixo** precisa de um **estoque mínimo por peça**, que o servidor não tem (seria
+  coluna nova em migration aditiva). Não foi feito. A tela de **compras de uniforme** (`showUniformPurchases`) não tem cartão no menu.
+
+## P-84 — Telas de pessoas do DP mais ricas: decisões tomadas pela recomendação (10/12/2026, ordem do Marco da noite)
+Ordem do Marco: "aceite tudo que for recomendado". Decidido sem perguntar, pela opção recomendada (PR das telas ricas de pessoas:
+Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste e Demissão):
+1. **Só dado que a API já devolve.** Nenhum endpoint, campo ou migration novos; nenhuma regra de negócio mudou (ativação continua
+   pela mesma regra `podeAtivar`, decisão do período continua do DP).
+2. **Um número por linha**, o mesmo que o título promete; nada de contagem repetida (a frase da lista do Cadastro e a contagem das
+   Etapas do Simples saíram porque o Resumo já mostra). O âmbar só acende quando o número é maior que 0.
+3. Na Admissão e na Demissão, o **Resumo geral some quando uma pessoa é escolhida**: a ficha dela é a decisão da tela (em 390 px
+   ficava abaixo da dobra).
+4. A frase ao lado da barra de progresso fala **só do que pede ação** (sem responsável, prazo vencido); a barra já diz quantos faltam.
+5. As Etapas do Simples **não são numeradas** (as notas das telas do site numeram as etapas de outro jeito) e o "Abrir" só aparece
+   com gente na etapa.
+6. A **Pasta** do colaborador respeita o acesso a dado de saúde (exames viram "—" com o aviso, não "nenhum").
+7. Explicação de uso só no **"?"** (P-83): a ajuda das 6 telas foi atualizada com Resumo, barra, Mostrar e Pasta.
+- **Continua aberto (Marco/Rodrigo):** **prazo do contrato de experiência (45+45)** e **devolução de crachá/chave/EPI** fora do
+  Uniformes não têm dado na API; não foram feitos. O teste antigo `tests/desligamento-telas.mjs` já dá timeout na main no clique de
+  "Desligar colaborador" da ficha (não é desta PR).
+
+## P-85 — Ficha do Produto: Estrutura e Processos (PDF de 09/12/2026) — respostas de 10/12/2026
 Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte única do trabalho, blocos A a E). Respondidas pelo Zé em 10/12/2026:
 - **1. Tempo da etapa: por ciclo.** O ciclo (tempo e capacidade) é cadastrado no Patrimônio; a quantidade define o número de ciclos;
   tempo da etapa = nº de ciclos × tempo do ciclo. **Aberta (1a):** etapa sem equipamento de ciclo (pré-pesar, picar, montar): tempo informado na etapa, por lote?

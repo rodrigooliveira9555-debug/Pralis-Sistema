@@ -252,7 +252,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 
 ### 5.2 Bloco C — plano (10/12/2026, ramo `feat/ficha-bloco-c`; aguarda o "aprovo" do Zé no SQL e nas fórmulas)
 **Três PRs, nesta ordem** (cada uma com testes; a tela antiga sai na C2, junto com a nova — sem dois caminhos):
-1. **C1 — Dados e servidor.** Migration **0069** (7 tabelas + carga dos 5 componentes); regras no `servidor/shared` (`ficha-tecnica.ts`:
+1. **C1 — Dados e servidor.** Migration **0072** (7 tabelas + carga dos 5 componentes); regras no `servidor/shared` (`ficha-tecnica.ts`:
    Zod, validação, etapas automáticas, peso bruto, perda, ciclos, conversão do formato antigo e o adaptador para o motor do site); API
    `/api/producao/fichas-tecnicas` (listar, ler, criar, editar, duplicar, padrão, inativar/excluir sem uso) e `/api/producao/componentes`;
    cópia única das fichas do documento na primeira leitura; a situação da Ficha do Produto ("completa") e o uso do processo passam a ler a
@@ -265,7 +265,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
    por quilo (C24); resumo por acompanhamento e com as tarefas de apoio (C23); capacidade por produto na etapa no motor (C15); o aviso da A6
    na lista de fichas.
 
-**Tabelas (0069):** `producao_componentes` (lista por empresa, ids `comp-*`); `producao_fichas_tecnicas` (produto, nome, padrão, ativa,
+**Tabelas (0072):** `producao_componentes` (lista por empresa, ids `comp-*`); `producao_fichas_tecnicas` (produto, nome, padrão, ativa,
 rende, faixa de produção, peso final frio, peso por unidade, porção; uma padrão por produto no banco); `producao_ficha_estrutura`
 (componente, produto, quantidade, unidade); `producao_ficha_etapas` (automática, processo do catálogo ou chave antiga, alvo = componente
 ou vazio para "produto montado", local, instrução, faixa, gargalo — um por ficha no banco —, capacidade mín./máx./unidade, tempo por

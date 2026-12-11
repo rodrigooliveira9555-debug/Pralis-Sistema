@@ -122,6 +122,9 @@ Organização do Rodrigo (vídeo de 06/11/2026); detalhes no `DESIGN_SYSTEM.md`,
   novo entra no fim, excluir virou desativar/reativar e nome repetido entre ativos é recusado (`dist/dp/cargos-regras.js`).
 - ✅ **Atualização salarial** — tela do site (`#salary-view`) com as regras do reajuste desde 04/12/2026 (DP 03c): valor por cargo + início de vigência, Enter pula, data repetida recusada, retroativa confirmada, redução bloqueada; o site lê com `salaryAsOf`.
   "Atualizar lista" preserva valores digitados e não grava vigência.
+- ✅ **Plano de Cargos** — tela React (`#plano-cargos-view`, DP 3.8, 10/12/2026) logo depois da Atualização Salários: carreiras com degraus
+  (cada degrau é um cargo), salário de hoje só para leitura, faixa que só avisa e quem pode subir (só sugestão; subir = trocar o posto no
+  Cadastro Simples). Servidor desde a 0069; nasce vazio.
 - ✅ **Ficha de Cargos** (React no site desde 09/12/2026, `servidor/telas-site/src/telas/fichas/`; antes `job-profiles.js`) — matriz área × cargo, 8 grupos (Formação, Experiência,
   Certificações, Competências técnicas/comportamentais, Entregas individuais/grupo/coletivas).
 

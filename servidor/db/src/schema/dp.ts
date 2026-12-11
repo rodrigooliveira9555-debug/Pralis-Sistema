@@ -272,6 +272,34 @@ export const cargoExames = pgTable(
   ]
 );
 
+// Exames próprios da vaga (ficha da vaga, 0071; P-81 D5, Marco 10/12/2026): no molde de cargo_exames, substituem os do cargo para
+// quem está no posto. posto_id sem FK (postos é refeita a cada gravação da Área / Setor / Local; a API confere). cargo_chave = cargo
+// do posto quando foi gravado: o posto que mudou de cargo não usa esta linha (fica guardada).
+export const postoExames = pgTable(
+  "posto_exames",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    postoId: text("posto_id").notNull(),
+    cargoChave: text("cargo_chave").notNull(),
+    periodicidadeMeses: integer("periodicidade_meses"),
+    complementares: text("complementares").array().notNull().default(sql`'{}'`),
+    observacao: text("observacao"),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    primaryKey({ name: "posto_exames_pk", columns: [tabela.empresaId, tabela.postoId] }),
+    check(
+      "posto_exames_periodicidade_check",
+      sql`${tabela.periodicidadeMeses} IS NULL OR ${tabela.periodicidadeMeses} BETWEEN 1 AND 60`
+    ),
+    check("posto_exames_observacao_check", sql`${tabela.observacao} IS NULL OR length(${tabela.observacao}) <= 500`)
+  ]
+);
+
 // Período de Teste (bloco 05a, 0037): um por candidato, entre o exame admissional APTO e o Cadastro Completo. A situação (aguardando
 // início, em andamento, prazo encerrado) sai das datas; a decisão é sempre do DP (aprovado ou reprovado), com quem e quando.
 export const colaboradorPeriodoTeste = pgTable(

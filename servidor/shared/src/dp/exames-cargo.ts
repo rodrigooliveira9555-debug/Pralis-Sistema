@@ -1,4 +1,5 @@
 import { z } from "zod";
+export { examesQueValem } from "./exames-vencimento.ts";
 
 // Exames por cargo (DP bloco 06, migration 0040). Decisões do Marco (06/12/2026): o cargo guarda de quantos em quantos meses é o
 // periódico e uma SUGESTÃO de exames complementares, que a guia já traz marcada e o DP pode mudar (o PCMSO e o médico decidem); a
@@ -30,9 +31,30 @@ export type ExamesDoCargo = {
   atualizadoEm: string;
 };
 
+/** Exames próprios de uma vaga (posto; ficha da vaga, 0071, P-81): cargoChave = o cargo do posto quando foi gravado. */
+export type ExamesDaVaga = ExamesDoCargo & { postoId: string };
+
 export type ExamesCargoResposta = {
   hoje: string;
   // Antecedência do aviso do periódico que vale hoje (parâmetro do DP aviso_periodico_dias).
   avisoDias: number;
   cargos: ExamesDoCargo[];
+  /** As vagas com exame próprio (a guia sugere o da vaga de quem está nela). */
+  postos: ExamesDaVaga[];
 };
+
+/** A ficha da vaga (GET/PUT/DELETE /api/dp/exames-vaga/:postoId). */
+export type ExamesDaVagaResposta = {
+  postoId: string;
+  /** O cargo do posto hoje. */
+  cargoChave: string;
+  /** O exame próprio que vale (do mesmo cargo); null = vale o do cargo. */
+  propria: ExamesDaVaga | null;
+  /** Há um exame próprio guardado, feito quando o posto era de outro cargo (não vale; gravar substitui). */
+  deOutroCargo: boolean;
+  doCargo: ExamesDoCargo | null;
+  /** Exames APTO de quem está no posto: mudar a periodicidade recalcula o vencimento deles. */
+  aptos: number;
+};
+
+export const exclusaoSchema = z.object({ versao: z.coerce.number().int().min(1) });

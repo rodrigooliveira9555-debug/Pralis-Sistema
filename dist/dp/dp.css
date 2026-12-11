@@ -65,3 +65,274 @@ body.dark-theme .uniformes-devolucao-estado.is-atencao:has(input:checked) { back
 /* A cor fica fixa aqui: não depende da ordem de carga entre compras.css (.tom-atencao) e ui-foundation.css (.uniforms-ref-note). */
 .uniformes-epi-ca.tom-atencao { display: inline-block; padding: 1px 6px; border-radius: 6px; font-weight: 600; background: #fdf0d5; color: #8a5300; }
 body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d38f; }
+
+/* DES - PGR / Riscos (10/12/2026, pedido do Marco: "mais profissional… mostra como funciona tudo"). As seções, as linhas, a contagem,
+   o vazio e o âmbar são as peças do Quadro de Lotação; aqui só o que elas não trazem: os filtros lado a lado, a linha do tipo de risco
+   dentro da tabela do cargo, o selo "Muito alto" cheio, os produtos que abrem a ficha e o exemplo do aviso da compra. */
+#pgr-riscos .pgr-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0; }
+#pgr-riscos .pgr-filtros label { min-width: 0; }
+#pgr-riscos .pgr-filtros :is(input, select) { width: 100%; min-width: 0; }
+#pgr-riscos .pgr-tabela tbody tr.pgr-tipo th { position: static; text-align: left; padding: 10px 12px 6px; font: 600 var(--ui-note, 12px)/16px var(--ui-font); letter-spacing: .02em; color: var(--layout-ink, #3f3f46); background: color-mix(in srgb, var(--menu-accent, #ef4444) 6%, var(--theme-card, #fff)); border-top: 1px solid var(--layout-line, #dedee3); }
+#pgr-riscos .pgr-tabela tbody:first-of-type tr.pgr-tipo th { border-top: 0; }
+#pgr-riscos .pill.pgr-muito-alto { background: #b42318; color: #fff; } /* vence o body.dark-theme .p-red nos dois temas */
+#pgr-riscos .uniforms-table th.pgr-acoes, #pgr-riscos .uniforms-table:has(td.uniforms-row-actions) thead th:last-child { text-align: right; }
+#pgr-riscos .pgr-produtos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+#pgr-riscos .pgr-produto { min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#pgr-riscos .pgr-produto:hover { text-decoration-thickness: 2px; }
+#pgr-riscos .pgr-produto:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
+#pgr-riscos .pgr-produtos small { flex-basis: 100%; }
+#pgr-riscos .pgr-aviso { margin: 0; display: grid; gap: 6px; }
+#pgr-riscos .pgr-aviso .compras-alerta-pgr { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; }
+#pgr-riscos .pgr-aviso p { margin: 0; }
+#pgr-riscos .pgr-vazio { justify-items: center; }
+#pgr-riscos .pgr-vazio p { max-width: 62ch; }
+#pgr-riscos .pgr-vazio .btn { margin-top: 8px; }
+#pgr-riscos .compras-secao-ponta .btn { min-height: 32px; }
+/* Avisos vazios (erro e situação) continuam na página para o leitor de tela anunciar quando mudarem, mas sem ocupar espaço. */
+#pgr-riscos :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+
+/* Telas de pessoas do DP enriquecidas (10/12/2026, pedido do Marco: Simples, Completo, Cadastro Colaborador, Admissão, Período de
+   Teste e Demissão). As seções, as linhas, a contagem e o âmbar são as peças do Quadro de Lotação; a barra é a do bonequinho dos
+   uniformes (.boneco-progresso). Aqui só o arranjo: a barra com "N de M" ao lado, a linha de grupo da tabela, o "Mostrar" e a pasta. */
+.dp-progresso { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.dp-progresso .boneco-progresso { flex: 0 1 120px; width: 120px; min-width: 64px; }
+.dp-progresso .boneco-progresso span.is-cheia { background: #15803d; }
+.dp-progresso small { flex: none; font: 600 var(--ui-note, 11px)/16px var(--ui-font); color: var(--layout-ink, inherit); white-space: nowrap; }
+.dp-progresso-pessoa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.dp-progresso-pessoa[hidden] { display: none; }
+.dp-progresso-pessoa .dp-progresso { flex: 1 1 260px; max-width: 420px; }
+.dp-progresso-pessoa .dp-progresso .boneco-progresso { flex: 1 1 auto; width: auto; }
+.compras-linha-direita .dp-progresso .boneco-progresso { width: 96px; flex-basis: 96px; }
+.uniforms-table tbody tr.dp-grupo th { position: static; text-align: left; padding: 10px 12px 6px; font: 600 var(--ui-note, 12px)/16px var(--ui-font); letter-spacing: .02em; color: var(--layout-ink, #3f3f46); background: color-mix(in srgb, var(--menu-accent, #ef4444) 6%, var(--theme-card, #fff)); border-top: 1px solid var(--layout-line, #dedee3); }
+.uniforms-table tbody tr.dp-grupo:first-child th { border-top: 0; }
+.dp-filtros { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.dp-mostrar { display: grid; gap: 4px; min-width: min(260px, 100%); font: 600 var(--ui-label, 12px)/16px var(--ui-font); color: var(--ui-label-color, #626268); }
+.dp-mostrar select { width: 100%; min-width: 0; }
+/* Pasta em grade: cada bloco com o fio de cima e o da direita; a lista sobe e passa 1 px da borda para os fios não dobrarem. */
+.dp-pasta .compras-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); margin: -1px -1px 0 0; }
+.dp-pasta .compras-lista > .compras-linha, .dp-pasta .compras-lista > .compras-linha:first-child { border-top: 1px solid var(--layout-line, #dedee3); border-right: 1px solid var(--layout-line, #dedee3); }
+.dp-pasta .compras-secao .compras-lista:not(.compras-lista-grade) > .compras-linha:not(.compras-linha-cabecalho) { box-shadow: none; } /* em grade, a faixa de cada linha riscaria o meio das colunas */
+.dp-pasta .compras-lista { position: relative; }
+.dp-pasta .compras-lista::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--menu-accent, #eab308); z-index: 1; pointer-events: none; } /* uma faixa só, na lateral do quadro, como nas outras listas */
+.dp-pasta button.compras-linha:hover { background: color-mix(in srgb, var(--menu-accent) 8%, var(--theme-surface, #fff)); }
+body.dark-theme .dp-pasta button.compras-linha:hover { background: color-mix(in srgb, var(--menu-accent) 18%, #24232b); }
+.dp-pasta button.compras-linha:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
+.people-file section.profiles-section > h3:focus { outline: none; }
+.people-file section.profiles-section > h3:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 4px; border-radius: 4px; }
+.dp-topo-entrada { display: grid; gap: 12px; }
+/* ---------- Telas do DP mais ricas (10/12/2026, pedido do Marco; dp-rico-cargos): Cargos C/Salários, Atualização Salários, Plano de
+   Cargos, Parâmetros do DP, Área / Setor, Ficha de Cargos, Quadro de Lotação e Horário / Escala. "Como funciona" e "Resumo" são as
+   peças do PGR (seção com contagem, linha da lista, âmbar de atenção); aqui só o que elas não trazem. ---------- */
+/* Corpo escondido do "Como funciona" (o display da lista vence o atributo hidden). */
+.compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, #parametros-dp, .area-painel, #job-profiles-view, #quadro-lotacao, #jornada-shifts-view) .compras-secao-ponta .btn { min-height: 32px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view) .compras-secao { margin-bottom: 16px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
+body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view) .compras-linha .compras-alerta-texto { color: #f6d38f; }
+
+/* DES - Plano de Cargos: os degraus em linha, cartões numerados ligados por seta; no celular, um embaixo do outro com a seta para baixo. */
+.plano-degraus { list-style: none; margin: 8px 0 20px; padding: 0; overflow: hidden; overflow: clip; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px 28px; }
+.plano-degrau { position: relative; display: grid; align-content: start; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--layout-line, #dedee3); border-radius: 10px; background: var(--theme-card, #fff); }
+.plano-degrau:not(:last-child)::after { content: ""; position: absolute; top: 22px; right: -21px; width: 14px; height: 14px; border: solid var(--menu-accent, #ef4444); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.plano-degrau-topo { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; }
+.plano-degrau-topo b { font: 600 var(--ui-text, 14px)/18px var(--ui-font); overflow-wrap: anywhere; }
+.plano-degrau-dados { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
+.plano-degrau-dados dt { color: var(--muted, #73737a); }
+.plano-degrau-dados dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.plano-degrau-nomes { display: block; color: var(--muted, #73737a); }
+@media (max-width: 600px) {
+  .plano-degraus { grid-template-columns: 1fr; gap: 26px; }
+  .plano-degrau:not(:last-child)::after { top: auto; right: auto; bottom: -20px; left: 22px; transform: rotate(135deg); }
+}
+/* Filtros lado a lado (os do PGR, para as outras telas do DP): Buscar e Mostrar. */
+.dp-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+.dp-filtros label { min-width: 0; }
+.dp-filtros :is(input, select) { width: 100%; min-width: 0; }
+:is(#quadro-lotacao, #jobs-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+
+/* DES - Ficha de Cargos: o índice da ficha do cargo (botões que levam à seção, com ✓ ou "falta N") e o que falta preencher. */
+.ficha-indice h3 { margin-bottom: 8px; }
+.ficha-indice-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
+.ficha-indice-item { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--layout-line, #dedee3); border-radius: 8px; background: var(--theme-card, #fff); color: inherit; font: 500 var(--ui-text, 14px)/18px var(--ui-font); text-align: left; cursor: pointer; transition: border-color .16s ease; }
+.ficha-indice-item small { font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--muted, #73737a); }
+.ficha-indice-item.is-pendente small { color: #8a5300; font-weight: 600; }
+.ficha-indice-item.is-completo small { color: #15803d; }
+.ficha-indice-item:hover { border-color: var(--menu-accent, #ef4444); }
+.ficha-indice-item:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; }
+.ficha-indice-sub { margin: 14px 0 6px; font: 600 var(--ui-text, 14px)/18px var(--ui-font); }
+.ficha-indice-faltam { margin: 0; padding-left: 18px; display: grid; gap: 4px; font: 400 var(--ui-note, 12px)/18px var(--ui-font); overflow-wrap: anywhere; }
+:is(.profiles-section, .profiles-info)[id^="ficha-sec-"]:focus { outline: none; }
+:is(.profiles-section, .profiles-info)[id^="ficha-sec-"]:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; }
+body.dark-theme .ficha-indice-item { background: #25252b; border-color: #4a4a54; }
+body.dark-theme .ficha-indice-item.is-pendente small { color: #f6d38f; }
+body.dark-theme .ficha-indice-item.is-completo small { color: #4ade80; }
+@media (prefers-reduced-motion: reduce) { .ficha-indice-item { transition: none; } }
+
+/* DES - Atualização Salários: o "Aplicar um percentual a todos" (campo e botão na mesma linha; no celular, um embaixo do outro) e o
+   espaço da prévia logo depois dos campos. */
+#salary-view .salario-percentual { display: grid; grid-template-columns: minmax(0, 260px) auto; align-items: end; gap: 8px 12px; margin: 8px 0 12px; }
+#salary-view .salario-percentual label { display: grid; gap: 4px; min-width: 0; }
+#salary-view .salario-percentual input { width: 100%; min-width: 0; }
+#salary-view .salario-percentual .profiles-note { grid-column: 1 / -1; margin: 0; }
+#salary-view #salary-previa:not(:empty) { margin-top: 16px; }
+#salary-view #salary-painel .compras-secao:last-child { margin-bottom: 16px; }
+@media (max-width: 600px) { #salary-view .salario-percentual { grid-template-columns: 1fr; } }
+/* DES - Parâmetros do DP: a nota "onde vale" embaixo do título de cada grupo. */
+#parametros-dp .compras-secao > .parametro-dp-onde { margin: -4px 0 8px; }
+
+/* DES - Horário / Escala: a semana de cada horário (Seg a Dom), com a régua das 24 horas e o trabalho na cor de destaque do horário
+   (o amarelo da BARRA do organograma); folga vazia e o dia com horário próprio com a borda da cor da origem. */
+/* O dia fica dentro do texto da linha, cuja regra (compras.css, "uma linha cada, com reticências") pegaria o b e o small: por isso o
+   seletor começa na lista. Cores pelos tokens do tema (claro e escuro). */
+.org-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 6px; min-width: 0; }
+.org-semana-dia { display: grid; gap: 3px; min-width: 0; padding: 4px 5px 5px; border: 1px solid var(--layout-line, #dedee3); border-radius: 6px; background: var(--theme-card, #fff); text-align: center; }
+.compras-lista > .compras-linha .compras-linha-texto .org-semana > .org-semana-dia b { font: 600 var(--ui-subtitle, 11px)/var(--ui-subtitle-line, 14px) var(--ui-font); color: var(--layout-ink, #3f3f46); white-space: nowrap; overflow: visible; }
+.compras-lista > .compras-linha .compras-linha-texto .org-semana > .org-semana-dia small { font: 400 var(--ui-note, 11px)/14px var(--ui-font); color: var(--muted, #73737a); white-space: nowrap; overflow: visible; text-overflow: clip; }
+.org-semana-dia small > span { display: inline; }
+.org-semana-dia.is-folga { background: transparent; border-style: dashed; }
+.org-semana-dia.is-proprio { border-color: var(--menu-accent, #ef4444); box-shadow: inset 0 0 0 1px var(--menu-accent, #ef4444); }
+.org-semana-regua { position: relative; display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--layout-line, #dedee3) 70%, transparent); overflow: hidden; }
+/* Âmbar escuro no claro (3:1 ou mais sobre o fundo do cartão), claro no escuro. */
+.org-semana-trecho { position: absolute; top: 0; bottom: 0; left: calc(var(--ini) * 100%); width: calc((var(--fim) - var(--ini)) * 100%); background: #b45309; border-radius: 3px; }
+body.dark-theme .org-semana-trecho { background: #fbbf24; }
+.org-semana-plantao { grid-column: 1 / -1; }
+/* No celular cada dia tem ~32 px: entrada e saída em duas linhas, sem cortar. */
+@media (max-width: 600px) {
+  .org-semana { gap: 3px; }
+  .org-semana-dia { padding: 3px 1px 4px; }
+  .org-semana-dia:not(.org-semana-plantao) small > span { display: block; }
+}
+/* DES - Capacitação / Desenvolvimento e Avaliações › Avaliação do setor (10/12/2026, pedido do Marco: "mais ricas, profissionais").
+   As peças são as do DES - PGR / Riscos (seção com contagem, linha da lista, âmbar, vazio centrado); aqui só o que a moldura destas
+   telas (criarVista, a do Cadastro Colaborador) não traz: os filtros lado a lado, o espaço entre as seções e o vazio que ensina. */
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-secao { margin-top: 16px; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-corpo { display: grid; gap: 10px; padding: 12px 14px; }
+:is(#capacitacao-view, #avaliacao-setor-view) :is(.capacitacao-filtros, .avaliacao-filtros) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) :is(.capacitacao-filtros, .avaliacao-filtros) label { min-width: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) :is(.capacitacao-filtros, .avaliacao-filtros) :is(input, select) { width: 100%; min-width: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-secao-ponta .btn { min-height: 32px; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-vazio { justify-items: center; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-vazio p { max-width: 62ch; margin: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-vazio .btn { margin-top: 8px; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-corpo > .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+
+/* Ficha de Cargos › Rotina do setor na Agenda: a linha de números, as atividades que vão (details nativo) e o atalho para a Agenda. */
+.profiles-rotina .rotina-resumo { font-weight: 600; color: var(--layout-ink, #3f3f46); }
+.profiles-rotina .rotina-atividades { margin-top: 10px; }
+.profiles-rotina .rotina-atividades summary { min-height: 24px; cursor: pointer; font-weight: 600; text-underline-offset: 3px; }
+.profiles-rotina .rotina-atividades summary:hover { text-decoration: underline; }
+/* No toque (até 768px), alvos de 44px: "Ver o passo a passo", os botões das seções e "Ver as N atividades". */
+@media (max-width: 768px) {
+  :is(#capacitacao-view, #avaliacao-setor-view) .compras-secao-ponta .btn { min-height: 44px; }
+  .profiles-rotina .rotina-atividades summary { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
+}
+.profiles-rotina .rotina-atividades summary:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
+.profiles-rotina .rotina-atividades ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.profiles-rotina .rotina-ir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.profiles-rotina .rotina-ir .profiles-note { flex: 1 1 240px; margin: 0; }
+.profiles-rotina .rotina-ir .btn { margin-top: 0; }
+body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
+/* Telas do DP mais ricas (10/12/2026, pedido do Marco): Exames Ocupacionais, Uniformes (estoque e entrega) e Tipos de Uniforme. As
+   peças são as do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio centrado);
+   aqui só os filtros em grade, a linha do tempo dos exames e o painel do colaborador em destaque. */
+:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros label { min-width: 0; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros :is(input, select) { width: 100%; min-width: 0; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
+:is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .compras-linha-direita .btn { min-height: var(--row-action-size, 32px); }
+:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+/* O título da seção recebe o foco quando o resumo leva até ela ("Ver"): sem contorno, porque o foco não veio do teclado. */
+#exams-view .exames-vencimentos:focus, #uniforms-view .dp-foco:focus { outline: none; }
+#exams-report-view .exames-atalho { margin: 0 0 12px; justify-content: flex-start; }
+
+/* Linha do tempo dos exames de uma pessoa: abre embaixo da linha, com um fio vertical e um ponto por exame (o que vale, na cor da tela). */
+#exams-view .exames-tempo { padding: 4px 16px 14px 58px; border-top: 1px solid var(--layout-line, #dedee3); }
+#exams-view .exames-tempo[hidden] { display: none; }
+#exams-view .exames-tempo-lista { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--layout-line, #dedee3); display: grid; gap: 10px; }
+#exams-view .exames-tempo-item { position: relative; display: grid; gap: 4px; min-width: 0; }
+#exams-view .exames-tempo-item::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--theme-card, #fff); border: 2px solid var(--layout-line, #a1a1aa); }
+#exams-view .exames-tempo-item.is-base::before { background: var(--menu-accent, #ef4444); border-color: var(--menu-accent, #ef4444); }
+#exams-view .exames-tempo-item b { font: 500 var(--ui-text, 14px)/18px var(--ui-font); overflow-wrap: anywhere; }
+#exams-view .exames-tempo-item.is-cancelled b { text-decoration: line-through; color: var(--muted, #73737a); }
+#exams-view .exames-tempo-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#exams-view .exames-tempo-selos small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
+#exams-view .exames-tempo .actions { margin-top: 12px; justify-content: flex-start; }
+@media (max-width: 600px) { #exams-view .exames-tempo { padding-left: 24px; padding-right: 12px; } }
+
+/* DES - Uniformes Entrega (-) Recebimento (+): o colaborador em destaque — o bonequinho do lançamento (só para ver) em cima e o histórico
+   da pessoa embaixo, numa coluna só, para o bonequinho ter a largura que tem na janela de lançamento. */
+#uniforms-view .uniformes-destaque { display: grid; gap: 16px; min-width: 0; margin-top: 8px; }
+#uniforms-view .uniformes-destaque-boneco { min-width: 0; }
+#uniforms-view .uniformes-destaque-boneco:empty { display: none; }
+#uniforms-view .uniformes-destaque-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+#uniforms-view .uniformes-destaque-cab b { font: 600 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+#uniforms-view .uniformes-destaque-lista { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--layout-line, #dedee3); border-radius: 10px; overflow: hidden; }
+#uniforms-view .uniformes-destaque-lista li { display: grid; gap: 4px; padding: 10px 12px; border-top: 1px solid var(--layout-line, #dedee3); min-width: 0; }
+#uniforms-view .uniformes-destaque-lista li:first-child { border-top: 0; }
+#uniforms-view .uniformes-destaque-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#uniforms-view .uniformes-destaque-linha b { font: 500 var(--ui-text, 14px)/18px var(--ui-font); }
+#uniforms-view .uniformes-destaque-lista li small { color: var(--muted, #73737a); font: 400 var(--ui-note, 12px)/16px var(--ui-font); overflow-wrap: anywhere; }
+#uniforms-view .uniformes-destaque-lista li.is-cancelled b { text-decoration: line-through; color: var(--muted, #73737a); }
+/* Ajuda da tela: o "?" no cabeçalho e a janela (servidor/telas-site/src/ajuda/; DESIGN_SYSTEM "Ajuda das telas", 10/12/2026).
+   O botão fica num <span> próprio no fim do cabeçalho padrão, na cor do título do cabeçalho (--theme-surface: branco no claro,
+   escuro no Sombra; 3:1 ou mais sobre a cor da origem). */
+.view > .panel > .head > .ajuda-tela { flex: none; display: flex; align-items: center; margin-left: auto; padding-left: 8px; }
+.ajuda-tela-botao {
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: transparent; color: var(--theme-surface, #fff); transition: background-color .12s ease-out, transform .12s ease-out;
+}
+.ajuda-tela-botao svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ajuda-tela-botao:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.ajuda-tela-botao:active { transform: scale(.94); }
+.ajuda-tela-botao:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ajuda-tela-botao { transition: none; } .ajuda-tela-botao:active { transform: none; } }
+
+/* A janela: quatro seções nas peças de lista do site, linhas de altura livre (texto de várias linhas). */
+.ajuda-tela-janela .ajuda-tela-corpo { display: grid; gap: 12px; min-width: 0; outline: none; }
+.ajuda-tela-serve { margin: 0; font: 400 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+.ajuda-tela-lista { list-style: none; margin: -12px -14px; padding: 0; display: grid; }
+.ajuda-tela-lista > li:not(.compras-linha) { display: block; }
+.ajuda-tela-lista .compras-linha { flex-wrap: nowrap; align-items: flex-start; min-height: 0; padding: 10px 14px; }
+.ajuda-tela-lista > li:first-child, .ajuda-tela-lista > li:first-child > .compras-linha { border-top: 0; }
+.ajuda-tela-lista > li > .compras-linha { border-top: 0; }
+.ajuda-tela-lista > li + li { border-top: 1px solid var(--layout-line, #dedee3); }
+.ajuda-tela-lista .compras-linha-texto { flex: 1 1 0; min-width: 0; padding-top: 5px; font: 400 var(--ui-text, 14px)/20px var(--ui-font); overflow-wrap: anywhere; }
+.ajuda-tela-numero { border-radius: 50%; background: color-mix(in srgb, var(--menu-accent) 18%, white); color: var(--panel-text, #9c1c1c); font: 700 13px/1 var(--ui-font); }
+body.dark-theme .ajuda-tela-numero { background: color-mix(in srgb, var(--menu-accent) 30%, #24232b); color: #fff; }
+.ajuda-tela-lista .ajuda-tela-ligada { text-decoration: none; cursor: pointer; align-items: center; }
+.ajuda-tela-ligada .compras-linha-texto { padding-top: 0; font-weight: 500; }
+.ajuda-tela-ligada:hover, .ajuda-tela-ligada:focus-visible { background: color-mix(in srgb, var(--menu-accent) 8%, var(--theme-surface, #fff)); }
+body.dark-theme .ajuda-tela-ligada:hover, body.dark-theme .ajuda-tela-ligada:focus-visible { background: color-mix(in srgb, var(--menu-accent) 18%, #24232b); }
+.ajuda-tela-ligada:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
+.ajuda-tela-seta { flex: none; margin-left: auto; font: 400 22px/1 var(--ui-font); color: var(--muted, #73737a); }
+/* Painéis das telas do DP (10/12/2026, pedido do Marco: "mais ricas, profissionais e fáceis de usar"): DES - Ocorrências e DES - Tipos
+   de Ocorrência (.dp-painel, React dentro da tela em JS), DES - Ponto Eletrônico e DES - Mapa da Loja. Mesmas peças do Quadro de
+   Lotação e do PGR; só o encaixe é daqui. */
+.dp-painel { display: grid; min-width: 0; }
+.dp-painel:empty { display: none; }
+.dp-painel-mes { display: inline-flex; align-items: center; gap: 6px; }
+.dp-painel-alerta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 12px; }
+.dp-painel-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; margin: 0; }
+.dp-painel-filtros label { min-width: 0; }
+.dp-painel-filtros select { width: 100%; min-width: 0; }
+:is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-ponta .btn { min-height: 32px; }
+:is(.dp-painel, #mapa-loja) .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
+:is(.dp-painel, #ponto-eletronico) .profiles-note:empty { margin: 0; padding: 0; min-height: 0; }
+.dp-painel .compras-linha.inativo .compras-linha-texto { opacity: .7; }
+.ponto-estado-texto > .pill { justify-self: start; }
+.ponto-lista-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 10px 12px 0; }
+.ponto-lista-filtros .compras-campo { flex: 1 1 200px; max-width: 320px; min-width: 0; }
+.ponto-lista-filtros input { width: 100%; min-width: 0; }
+.mapa-presentes { font: 600 var(--ui-note, 12px)/16px var(--ui-font); white-space: nowrap; }
+@media (max-width: 560px) {
+  :is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-cab { flex-wrap: wrap; row-gap: 6px; }
+  .ponto-lista-filtros .compras-campo { max-width: none; }
+}
+/* Alvos de toque no celular (o ponto é usado pelo gerente no telefone): chips e botões da ponta com 44 px, como em Acessos. */
+@media (pointer: coarse) {
+  :is(.ponto-lista-filtros, #ponto-eletronico .ponto-barra) .compras-chip { min-height: 44px; }
+  :is(.dp-painel, #ponto-eletronico, #mapa-loja) .compras-secao-ponta .btn { min-height: 44px; }
+}

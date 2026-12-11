@@ -2,7 +2,7 @@ import { z } from "zod";
 import { processoDaEtapa, type ProcessoCatalogo } from "../patrimonio-dominio.ts";
 
 /*
- * Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md = entrega 6 da migração React; 0069, SQL aprovado pelo Zé
+ * Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md = entrega 6 da migração React; 0072, SQL aprovado pelo Zé
  * em 11/12/2026). Fonte única das regras: o servidor confere com elas e a tela React usa as mesmas.
  *  - Estrutura = o que o produto é feito de: componente (ingrediente, massa, recheio, cobertura, embalagem…) + produto + quantidade.
  *  - Etapas = o que se faz com ele, cada uma com o bloco do PDF (seção 5). Pré-pesagem e "separar as bases" são automáticas (seção 4.2).
@@ -15,7 +15,7 @@ export const COMPONENTE_MASSA = "comp-massa";
 export const COMPONENTE_RECHEIO = "comp-recheio";
 export const COMPONENTE_COBERTURA = "comp-cobertura";
 export const COMPONENTE_EMBALAGEM = "comp-embalagem";
-/** Carga inicial dos componentes (a mesma da migration 0069), na ordem da tela. */
+/** Carga inicial dos componentes (a mesma da migration 0072), na ordem da tela. */
 export const COMPONENTES_INICIAIS: readonly (readonly [id: string, nome: string])[] = [
   [COMPONENTE_INGREDIENTE, "Ingrediente"],
   [COMPONENTE_MASSA, "Massa"],

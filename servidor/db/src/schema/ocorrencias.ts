@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, smallint, text, time, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { empresas } from "./cadastro.ts";
 import { colaboradores } from "./dp.ts";
+import { whatsappMensagens } from "./whatsapp.ts";
 
 // Ocorrências no servidor (DP bloco 08a, 0050; SQL aprovado pelo Marco em 08/12/2026). Antes tudo ficava só no navegador
 // (cicluz-ocorrencias-v1). A classificação continua no cadastro DES - Tipos de Ocorrência (matriz, que já sincroniza); aqui fica o
@@ -44,6 +45,9 @@ export const ocorrencias = pgTable(
     atestadoCienciaCanal: text("atestado_ciencia_canal"),
     atestadoPrazoEm: timestamp("atestado_prazo_em", { mode: "string" }),
     atestadoEntregueEm: timestamp("atestado_entregue_em", { mode: "string" }),
+    // WhatsApp pela Evolution (TESTE, 10/12/2026): a mensagem recebida que é o aviso de ausência. Com ela, aviso_em é a hora em que a
+    // mensagem chegou (o servidor fixa; ninguém digita).
+    avisoMensagemId: uuid("aviso_mensagem_id").references(() => whatsappMensagens.id),
     versao: integer("versao").notNull().default(1),
     criadoPor: text("criado_por").notNull(),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -57,6 +61,10 @@ export const ocorrencias = pgTable(
       sql`${tabela.avisoCanal} IS NULL OR ${tabela.avisoCanal} IN ('whatsapp','ligacao','pessoalmente','outro')`
     ),
     check("ocorrencias_aviso_completo_check", sql`(${tabela.avisoEm} IS NULL) = (${tabela.avisoCanal} IS NULL)`),
+    check(
+      "ocorrencias_aviso_mensagem_check",
+      sql`${tabela.avisoMensagemId} IS NULL OR (${tabela.avisoCanal} = 'whatsapp' AND ${tabela.avisoEm} IS NOT NULL)`
+    ),
     check("ocorrencias_aviso_comunicado_check", sql`${tabela.avisoEm} IS NULL OR ${tabela.comunicado}`),
     check(
       "ocorrencias_aviso_tipo_check",

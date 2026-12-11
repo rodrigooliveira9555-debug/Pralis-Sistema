@@ -20,17 +20,20 @@ export function JanelaQuiz({
   pessoas,
   treinamentos,
   hoje,
+  inicial,
   aoGravar,
   aoFechar,
 }: {
   pessoas: ColaboradorResumo[];
   treinamentos: TreinamentoLinha[];
   hoje: string;
+  /** Vindo de "Quem falta": a pessoa e o treinamento já escolhidos (dá para trocar). */
+  inicial?: { pessoaId: string; treinamentoId: string } | undefined;
   aoGravar: (d: TreinamentosResposta, mensagem: string) => void;
   aoFechar: () => void;
 }) {
-  const [pessoaId, setPessoaId] = useState("");
-  const [tId, setTId] = useState("");
+  const [pessoaId, setPessoaId] = useState(inicial?.pessoaId ?? "");
+  const [tId, setTId] = useState(inicial?.treinamentoId ?? "");
   const data = useCampoData(hoje);
   const quiz = useRef<HTMLDivElement>(null);
   const t = treinamentos.find((x) => x.id === tId);

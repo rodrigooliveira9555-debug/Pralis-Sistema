@@ -51,6 +51,15 @@ const envSchema = z.object({
   CARTOES_LISBOA_URL: z.union([z.literal(""), z.string().url()]).default(""),
   CARTOES_LISBOA_TOKEN: z.string().default(""),
   CARTOES_LISBOA_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default(""),
+  // WhatsApp pela Evolution API, só TESTE (decisão do Marco, 10/12/2026). Desligado por padrão: sem LIGADO=1 e tudo preenchido, as
+  // telas abrem o link wa.me como antes. NUMEROS_TESTE é obrigatória: número fora dela nunca recebe envio (cai no wa.me).
+  EVOLUTION_LIGADO: z.enum(["0", "1"]).default("0"),
+  EVOLUTION_URL: z.union([z.literal(""), z.string().url()]).default(""),
+  EVOLUTION_API_KEY: z.string().default(""),
+  EVOLUTION_INSTANCIA: z.string().max(100).default(""),
+  EVOLUTION_EMPRESA_ID: z.union([z.literal(""), z.string().uuid()]).default(""),
+  EVOLUTION_WEBHOOK_SEGREDO: z.union([z.literal(""), z.string().min(32)]).default(""),
+  EVOLUTION_NUMEROS_TESTE: z.string().default(""),
   // Chave mestra dos dados pessoais do DP (D-02): 32 bytes em base64 (openssl rand -base64 32), só no painel do
   // Coolify. Vazio = o sistema sobe, mas qualquer gravação/leitura de CPF ou salário falha com aviso claro.
   // Preenchida errado = o boot falha (melhor parar do que gravar com chave quebrada).
@@ -95,7 +104,8 @@ if (lido.NODE_ENV === "production") {
   if (lido.LISBOA_EXTRATO_URL && !lido.LISBOA_EXTRATO_URL.startsWith("https://")) {
     throw new Error("Em produção, LISBOA_EXTRATO_URL precisa ser https");
   }
-  for (const nome of ["CARTOES_TNP_URL", "CARTOES_HORA_URL", "CARTOES_LISBOA_URL"] as const) {
+  // A apikey da Evolution também não trafega em texto aberto.
+  for (const nome of ["CARTOES_TNP_URL", "CARTOES_HORA_URL", "CARTOES_LISBOA_URL", "EVOLUTION_URL"] as const) {
     if (lido[nome] && !lido[nome].startsWith("https://")) throw new Error(`Em produção, ${nome} precisa ser https`);
   }
 }

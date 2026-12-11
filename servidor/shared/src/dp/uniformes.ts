@@ -123,6 +123,19 @@ export const cargosSchema = z.object({
 });
 export type CargosEnvio = z.infer<typeof cargosSchema>;
 
+// Kit próprio da vaga (ficha da vaga, 0071; P-81 D3/D5): substitui o do cargo para quem está no posto. Pelo menos uma peça; para
+// voltar ao kit do cargo, apaga-se o da vaga (DELETE com a versão).
+export const vagaSchema = z.object({
+  itens: z
+    .array(itemCargo)
+    .min(1, "Escolha pelo menos uma peça, ou use o kit do cargo.")
+    .max(500)
+    .refine(semRepetir, "Peça repetida na vaga."),
+  versao
+});
+export type VagaEnvio = z.infer<typeof vagaSchema>;
+export const exclusaoVagaSchema = z.object({ versao: z.coerce.number().int().min(1) });
+
 // Transferência do aparelho (uma vez, administrador). O que vier com id já gravado é ignorado; pessoa que não existe fica pelo nome.
 const importado = { situacao: z.enum(SITUACOES) };
 export const importacaoSchema = z.object({
@@ -169,6 +182,8 @@ export type PecaEstoque = {
   versao: number;
 };
 export type CargoUniformes = { cargoChave: string; cargoNome: string; itens: { pecaId: string; quantidade: number }[]; versao: number };
+/** Kit próprio de uma vaga: cargoChave = o cargo do posto quando foi gravado (posto que mudou de cargo não usa). */
+export type PostoUniformes = { postoId: string; cargoChave: string; itens: { pecaId: string; quantidade: number }[]; versao: number };
 export type ItemResposta = {
   pecaId: string;
   quantidade: number;
@@ -215,6 +230,7 @@ export type UniformesResposta = {
   podeAutorizarExcecao: boolean;
   pecas: PecaEstoque[];
   cargos: CargoUniformes[];
+  postos: PostoUniformes[];
   movimentos: MovimentoUniforme[];
   compras: CompraUniforme[];
 };

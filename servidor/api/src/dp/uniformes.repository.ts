@@ -4,6 +4,8 @@ import {
   documentos,
   uniformeCargoPecas,
   uniformeCargos,
+  uniformePostoPecas,
+  uniformePostos,
   uniformeCompraItens,
   uniformeCompras,
   uniformeMovimentoItens,
@@ -46,7 +48,7 @@ function agrupar<T extends Record<K, string>, K extends keyof T>(linhas: T[], ch
 
 // Tudo de uniforme da empresa: é pouco (centenas de lançamentos) e a tela recalcula os saldos com o conjunto inteiro.
 export async function tudo(executor: Executor, empresaId: string) {
-  const [pecas, cargos, cargoItens, movimentos, movimentoItens, compras, compraItens] = await Promise.all([
+  const [pecas, cargos, cargoItens, movimentos, movimentoItens, compras, compraItens, vagas, vagaItens] = await Promise.all([
     executor.select().from(uniformePecas).where(eq(uniformePecas.empresaId, empresaId)).orderBy(asc(uniformePecas.pecaId)),
     executor.select().from(uniformeCargos).where(eq(uniformeCargos.empresaId, empresaId)).orderBy(asc(uniformeCargos.cargoChave)),
     executor
@@ -73,14 +75,18 @@ export async function tudo(executor: Executor, empresaId: string) {
       .select()
       .from(uniformeCompraItens)
       .where(eq(uniformeCompraItens.empresaId, empresaId))
-      .orderBy(asc(uniformeCompraItens.pecaId))
+      .orderBy(asc(uniformeCompraItens.pecaId)),
+    executor.select().from(uniformePostos).where(eq(uniformePostos.empresaId, empresaId)).orderBy(asc(uniformePostos.postoId)),
+    executor.select().from(uniformePostoPecas).where(eq(uniformePostoPecas.empresaId, empresaId)).orderBy(asc(uniformePostoPecas.pecaId))
   ]);
   const porCargo = agrupar(cargoItens, "cargoChave");
+  const porVaga = agrupar(vagaItens, "postoId");
   const porMovimento = agrupar(movimentoItens, "movimentoId");
   const porCompra = agrupar(compraItens, "compraId");
   return {
     pecas,
     cargos: cargos.map((c) => ({ ...c, itens: (porCargo.get(c.cargoChave) ?? []).map(({ pecaId, quantidade }) => ({ pecaId, quantidade })) })),
+    postos: vagas.map((v) => ({ ...v, itens: (porVaga.get(v.postoId) ?? []).map(({ pecaId, quantidade }) => ({ pecaId, quantidade })) })),
     movimentos: movimentos.map((m) => ({
       ...m,
       itens: (porMovimento.get(m.id) ?? []).map((i) => ({
@@ -267,4 +273,43 @@ export async function atualizarCargo(
   await tx.delete(uniformeCargoPecas).where(and(eq(uniformeCargoPecas.empresaId, empresaId), eq(uniformeCargoPecas.cargoChave, cargoChave)));
   if (itens.length) await tx.insert(uniformeCargoPecas).values(itens.map((i) => ({ empresaId, cargoChave, ...i })));
   return true;
+}
+
+// ---------- Kit da vaga (ficha da vaga, 0071) ----------
+export async function gravarVaga(
+  tx: TransacaoBanco,
+  empresaId: string,
+  postoId: string,
+  antes: { versao: number } | null,
+  cargoChave: string,
+  atualizadoPor: string,
+  itens: ItemCargo[]
+) {
+  if (antes) {
+    const [linha] = await tx
+      .update(uniformePostos)
+      .set({ cargoChave, atualizadoPor, versao: sql`${uniformePostos.versao} + 1`, atualizadoEm: sql`now()` })
+      .where(and(eq(uniformePostos.empresaId, empresaId), eq(uniformePostos.postoId, postoId), eq(uniformePostos.versao, antes.versao)))
+      .returning({ id: uniformePostos.postoId });
+    if (!linha) return false;
+    await tx.delete(uniformePostoPecas).where(and(eq(uniformePostoPecas.empresaId, empresaId), eq(uniformePostoPecas.postoId, postoId)));
+  } else {
+    const gravadas = await tx
+      .insert(uniformePostos)
+      .values({ empresaId, postoId, cargoChave, atualizadoPor })
+      .onConflictDoNothing()
+      .returning({ id: uniformePostos.postoId });
+    if (!gravadas.length) return false;
+  }
+  await tx.insert(uniformePostoPecas).values(itens.map((i) => ({ empresaId, postoId, ...i })));
+  return true;
+}
+
+/** Apaga o kit da vaga (as peças saem em cascata). */
+export async function apagarVaga(tx: TransacaoBanco, empresaId: string, postoId: string, versaoBase: number) {
+  const apagadas = await tx
+    .delete(uniformePostos)
+    .where(and(eq(uniformePostos.empresaId, empresaId), eq(uniformePostos.postoId, postoId), eq(uniformePostos.versao, versaoBase)))
+    .returning({ id: uniformePostos.postoId });
+  return apagadas.length > 0;
 }

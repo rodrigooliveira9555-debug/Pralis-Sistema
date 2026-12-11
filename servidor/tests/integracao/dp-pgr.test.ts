@@ -214,6 +214,17 @@ describe("produto de limpeza (saneante) e alerta na compra", () => {
     expect((await pedir(outra.cookie, "GET", "/api/produtos/alertas-restritos")).corpo.data.produtos).toEqual([]);
   });
 
+  it("o PGR mostra em que produtos cada componente aparece, só da própria empresa", async () => {
+    const usos = (await pedir(leitor, "GET", "/api/dp/pgr")).corpo.data.usos;
+    expect([...usos].sort((a, b) => a.componenteId.localeCompare(b.componenteId))).toEqual(
+      [
+        { componenteId: cloroId, produtoId: "p-cloro", produto: "Água sanitária" },
+        { componenteId: amoniaId, produtoId: "p-cloro", produto: "Água sanitária" }
+      ].sort((a, b) => a.componenteId.localeCompare(b.componenteId))
+    );
+    expect((await pedir(outra.cookie, "GET", "/api/dp/pgr")).corpo.data.usos).toEqual([]);
+  });
+
   it("componente desativado sai do alerta e continua na composição", async () => {
     const lista = (await pedir(editor, "GET", "/api/dp/pgr")).corpo.data.componentes;
     const am = lista.find((c) => c.id === amoniaId)!;

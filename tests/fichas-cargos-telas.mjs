@@ -115,6 +115,15 @@ try {
   ok(!!c && c.contractType === 'CLT - MÊS' && c.primary?.length === 2, 'ficha gravada (contratação e atividades)');
   ok(await tela.getByText('Editar ficha do cargo').count() > 0, 'perfil mostra a ficha preenchida');
 
+  // Índice da ficha (10/12/2026): um botão por seção com "falta N" ou "✓ completo"; o botão leva o foco até a seção.
+  const indice = tela.getByRole('navigation', { name: 'Seções da ficha' });
+  ok((await indice.getByRole('button').count()) >= 3, 'índice com as seções da ficha');
+  const irFicha = indice.getByRole('button', { name: /Ficha do cargo/ });
+  ok(/falta \d+/.test(await irFicha.innerText()), 'ficha com contratação e atividades: ainda diz quanto falta');
+  ok(/O que falta preencher/.test(await tela.locator('.ficha-indice').innerText()), 'lista do que falta preencher');
+  await irFicha.click();
+  ok(await s.evaluate(() => document.activeElement?.id === 'ficha-sec-ficha'), 'o índice leva o foco à seção da ficha');
+
   // Editar a ficha guarda a versão anterior no histórico.
   await botao('Editar ficha do cargo').click();
   await janela.getByLabel('Tipo de contratação').selectOption('CLT - HORA');

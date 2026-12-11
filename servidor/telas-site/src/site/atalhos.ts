@@ -1,0 +1,39 @@
+// Atalhos entre as telas ligadas do DP (pedido do Marco, 10/12/2026: telas "fáceis de usar", que levam à tela do próximo passo).
+// Cada atalho chama a mesma função que o cartão do menu chama (dist/index.html, openTarget); sem a função, o atalho some (null).
+
+type Abrir = (() => void) | null;
+type ComTelas = Window & {
+  showJobs?: () => void;
+  showSalaryUpdate?: () => void;
+  showPlanoCargos?: () => void;
+  showParametrosDp?: () => void;
+  showJobProfiles?: () => void;
+  showQuadroLotacao?: () => void;
+  showMapaLoja?: () => void;
+  showCollaborators?: () => void;
+  showConfig?: (tipo: string, origem: string) => void;
+  showJornada?: (tela: string) => void;
+  CicluzCompras?: { abrir(tela: string): void };
+};
+const w = () => window as ComTelas;
+const se = (f: unknown, chamar: () => void): Abrir => (typeof f === "function" ? chamar : null);
+
+export const abrirCargos = (): Abrir => se(w().showJobs, () => w().showJobs!());
+export const abrirAtualizacaoSalarios = (): Abrir => se(w().showSalaryUpdate, () => w().showSalaryUpdate!());
+export const abrirPlanoCargos = (): Abrir => se(w().showPlanoCargos, () => w().showPlanoCargos!());
+export const abrirParametrosDp = (): Abrir => se(w().showParametrosDp, () => w().showParametrosDp!());
+export const abrirFichaDeCargos = (): Abrir => se(w().showJobProfiles, () => w().showJobProfiles!());
+export const abrirQuadroLotacao = (): Abrir => se(w().showQuadroLotacao, () => w().showQuadroLotacao!());
+export const abrirMapaLoja = (): Abrir => se(w().showMapaLoja, () => w().showMapaLoja!());
+export const abrirColaboradores = (): Abrir => se(w().showCollaborators, () => w().showCollaborators!());
+export const abrirHorarioEscala = (): Abrir => se(w().showJornada, () => w().showJornada!("shifts"));
+export const abrirLancamentoHorario = (): Abrir => se(w().showJornada, () => w().showJornada!("links"));
+export const abrirOrganograma = (): Abrir =>
+  se(w().CicluzCompras?.abrir, () => w().CicluzCompras!.abrir("organograma-multifuncional"));
+/** DES - Área / Setor abre no #sector-view (o cartão do menu mostra a view antes de chamar showConfig). */
+export const abrirAreaSetor = (): Abrir =>
+  se(w().showConfig, () => {
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("show"));
+    document.getElementById("sector-view")?.classList.add("show");
+    w().showConfig!("area", "Cadastros Geral Colaboradores");
+  });

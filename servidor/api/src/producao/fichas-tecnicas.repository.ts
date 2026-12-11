@@ -15,14 +15,14 @@ import {
 import { FichaTecnica as FT, type ComponenteFicha, type EtapaFicha, type FichaTecnicaDados } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
-// Ficha Técnica (Bloco C, 0069): o acesso ao banco das fichas técnicas, da estrutura, das etapas (com itens, equipamentos e apoio) e dos
+// Ficha Técnica (Bloco C, 0072): o acesso ao banco das fichas técnicas, da estrutura, das etapas (com itens, equipamentos e apoio) e dos
 // componentes. A ficha é gravada inteira: o cabeçalho com a versão e as listas trocadas na mesma transação.
 type Executor = typeof banco | TransacaoBanco;
 const num = (v: string | null): number | null => (v == null ? null : Number(v));
 const txt = (v: number | null | undefined): string | null => (v == null ? null : String(v));
 
 /* ---------- Componentes ---------- */
-/** A carga inicial dos 5 componentes (a mesma da migration 0069). Só insere: o que a empresa já tem fica como está. */
+/** A carga inicial dos 5 componentes (a mesma da migration 0072). Só insere: o que a empresa já tem fica como está. */
 export async function inserirComponentesIniciais(empresaId: string, executor: Executor = banco) {
   await executor
     .insert(producaoComponentes)

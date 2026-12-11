@@ -33,7 +33,7 @@ import {
 import { copiaFeita, marcarCopia } from "./locais.repository.ts";
 import { exigirEditarParametros, exigirVerParametros, podeEditarParametros } from "./parametros-custo.service.ts";
 
-// Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md, 0069). Quem vê e quem grava: os mesmos dos parâmetros de
+// Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md, 0072). Quem vê e quem grava: os mesmos dos parâmetros de
 // custo, dos locais e dos ingredientes (vê quem vê produtos ou a produção; grava quem edita produtos). Toda rota confere sessão, permissão e
 // empresa (a da sessão). As regras são as do shared (producao/ficha-tecnica.ts), as mesmas da tela.
 const TELA_NO_MENU = "#/saidas-mercadorias/cadastros-geral-producao/producao-fichas";

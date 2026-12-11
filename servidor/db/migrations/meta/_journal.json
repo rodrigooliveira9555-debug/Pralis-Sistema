@@ -481,8 +481,29 @@
     {
       "idx": 68,
       "version": "7",
-      "when": 1796929456491,
-      "tag": "0069_producao_fichas_tecnicas",
+      "when": 1796928965561,
+      "tag": "0069_dp_plano_cargos",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796935509096,
+      "tag": "0070_whatsapp_evolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796939014935,
+      "tag": "0071_dp_ficha_da_vaga",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796991810489,
+      "tag": "0072_producao_fichas_tecnicas",
       "breakpoints": true
     }
   ]

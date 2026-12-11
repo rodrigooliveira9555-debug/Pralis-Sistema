@@ -16,7 +16,7 @@ import {
 
 const idParams = z.object({ id: z.string().trim().min(1).max(80) });
 
-// Ficha Técnica (Bloco C, 0069). A tela nova e a Produção do site leem daqui (C2); as fichas antigas são copiadas na primeira leitura.
+// Ficha Técnica (Bloco C, 0072). A tela nova e a Produção do site leem daqui (C2); as fichas antigas são copiadas na primeira leitura.
 export async function registrarRotasFichasTecnicas(app: FastifyInstance) {
   app.get("/api/producao/fichas-tecnicas", async (request) => ok(await obterFichasTecnicas(perfilDaRequisicao(request))));
   app.get("/api/producao/fichas-tecnicas/:id", async (request) => {
