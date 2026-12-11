@@ -43,7 +43,10 @@ o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-se
 - **Ficha de Cargos › Rotina do setor na Agenda:** a linha de números ("Na Agenda em 2 de 3 setores · 5 pessoas recebem todo dia · 8
   atividades na ficha"), o **selo** de cada setor (Em dia verde · Desatualizada amarelo · Fora da Agenda neutro · Saiu da ficha
   vermelho), **Ver as N atividades da rotina** (`details` nativo, lista numerada) e **Abrir a Agenda** (lista "Rotina do setor"),
-  também para quem só vê. O progresso do dia de cada pessoa **não** aparece: a API da rotina só devolve quantas pessoas recebem.
+  também para quem só vê. **Progresso de hoje** (11/12/2026): a linha "Hoje, 11/12: 3 de 5 pessoas concluíram · 1 atrasada · 1 em
+  andamento" num `details` (âmbar com atrasada; uma pessoa só, como na vaga: "Hoje, 11/12: Ana · Em andamento"); aberto, uma linha
+  por pessoa com o setor, "2 de 5 atividades" ou "concluiu às 09:42" e o selo (Feita verde · Em andamento amarelo · Não começou
+  neutro · Atrasada desde 10/12 vermelho), a atrasada primeiro. O mesmo `ProgressoDoDia.tsx` no bloco do cargo e no da vaga.
 - No toque (até 768 px), os botões das seções e "Ver as N atividades" têm 44 px de altura. Adiado (revisão de design, P2): pôr o
   formulário "Avaliar o setor" numa seção com contagem e texto nos botões de decisão das pendências (hoje só ícone com nome acessível).
 - Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, teclado nos filtros (Limpar os filtros devolve o foco)

@@ -21,6 +21,7 @@ export const AJUDA: AjudaDaTela = {
     "Só as atividades primárias vão para a Agenda, todo dia e sem hora, na lista “Rotina do setor”; cada pessoa marca as atividades na sua cópia, com foto ou arquivo de prova.",
     "Nada vai sozinho para a Agenda: se a ficha mudar, o setor aparece como “Na Agenda, mas a ficha mudou depois: atualize”. Ficha desativada não leva, e o bloco diz se falta setor ou atividade primária.",
     "O bloco mostra em quantos setores a rotina está na Agenda, quantas pessoas recebem e um selo por setor (Em dia, Desatualizada, Fora da Agenda); “Ver as atividades da rotina” lista o que vai e “Abrir a Agenda” leva à lista Rotina do setor.",
+    "A linha “Hoje” diz quantas pessoas já concluíram a rotina do dia; toque nela para ver cada pessoa: Feita, Em andamento, Não começou ou Atrasada desde o dia que ficou para trás.",
     "Levar, atualizar ou tirar a rotina é de quem edita pessoas, e “Tirar da Agenda” pede confirmação. Setor dentro de outro também marcado recebe pela rotina do de cima, uma vez só.",
     "Quem está numa vaga com rotina própria recebe só a da vaga e deixa de receber a do cargo naquele setor; tirar a da vaga da Agenda devolve a do cargo.",
     "Exames da vaga: gravar ou “Usar os do cargo” recalcula o vencimento dos exames APTO de quem está no posto. O uniforme da vaga vale no lugar do kit do cargo, no bonequinho e na trava da entrega.",
