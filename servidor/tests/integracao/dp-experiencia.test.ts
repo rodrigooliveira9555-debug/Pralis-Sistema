@@ -119,12 +119,13 @@ describe("contrato de experiência no servidor", () => {
     expect((await gravar(outraEmpresa, { versao: 2 })).status).toBe(404);
   });
 
-  it("auditoria registra criou e alterou, só com datas e dias", async () => {
+  it("auditoria registra criou e alterou, só com datas e dias (o alterou, só o que mudou)", async () => {
     const { rows } = await pool.query(
       `SELECT acao, depois FROM auditoria WHERE entidade = 'colaborador_contrato_experiencia' AND empresa_id = $1 ORDER BY id`,
       [empresaId]
     );
     expect(rows.map((r) => r.acao)).toEqual(["criou", "alterou"]);
-    expect(rows[1].depois).toEqual({ inicio: hoje, primeiraEtapaDias: 45, prorrogacaoDias: 30 });
+    // "alterou" guarda só o que mudou (auditoria.repository.ts).
+    expect(rows[1].depois).toEqual({ prorrogacaoDias: 30 });
   });
 });
