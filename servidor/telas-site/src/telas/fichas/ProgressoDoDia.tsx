@@ -16,11 +16,11 @@ export function ProgressoDoDia({
   if (!pessoas.length || !hoje) return null;
   const atrasadas = pessoas.some((p) => p.situacao === "atrasada");
   return (
-    <details className="rotina-atividades rotina-progresso">
+    <details className="rotina-progresso">
       <summary>
         <span className={atrasadas ? "compras-alerta-texto" : undefined}>{resumoDoDia(pessoas, hoje)}</span>
       </summary>
-      <ul aria-label={"Progresso de hoje de cada pessoa"}>
+      <ul aria-label="Progresso de hoje de cada pessoa">
         {pessoas.map((p) => {
           const s = seloDoDia(p);
           return (

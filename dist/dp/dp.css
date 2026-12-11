@@ -219,15 +219,15 @@ body.dark-theme .org-semana-trecho { background: #fbbf24; }
 
 /* Ficha de Cargos › Rotina do setor na Agenda: a linha de números, as atividades que vão (details nativo) e o atalho para a Agenda. */
 .profiles-rotina .rotina-resumo { font-weight: 600; color: var(--layout-ink, #3f3f46); }
-.profiles-rotina .rotina-atividades { margin-top: 10px; }
-.profiles-rotina .rotina-atividades summary { min-height: 24px; cursor: pointer; font-weight: 600; text-underline-offset: 3px; }
-.profiles-rotina .rotina-atividades summary:hover { text-decoration: underline; }
+.profiles-rotina :is(.rotina-atividades, .rotina-progresso) { margin-top: 10px; }
+.profiles-rotina :is(.rotina-atividades, .rotina-progresso) summary { min-height: 24px; cursor: pointer; font-weight: 600; text-underline-offset: 3px; }
+.profiles-rotina :is(.rotina-atividades, .rotina-progresso) summary:hover { text-decoration: underline; }
 /* No toque (até 768px), alvos de 44px: "Ver o passo a passo", os botões das seções e "Ver as N atividades". */
 @media (max-width: 768px) {
   :is(#capacitacao-view, #avaliacao-setor-view) .compras-secao-ponta .btn { min-height: 44px; }
-  .profiles-rotina .rotina-atividades summary { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
+  .profiles-rotina :is(.rotina-atividades, .rotina-progresso) summary { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
 }
-.profiles-rotina .rotina-atividades summary:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
+.profiles-rotina :is(.rotina-atividades, .rotina-progresso) summary:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
 .profiles-rotina .rotina-atividades ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 4px; overflow-wrap: anywhere; }
 /* Progresso de hoje de cada pessoa (11/12/2026): a lista abre embaixo da linha de números, uma linha por pessoa com o selo. */
 .profiles-rotina .rotina-progresso ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
