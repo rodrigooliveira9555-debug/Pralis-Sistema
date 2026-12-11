@@ -1611,7 +1611,7 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
 /* Canto contínuo, como o dos aparelhos da Apple (Rodrigo, 10/12/2026; PILOTO no cadastro de cliente): a curva entra aos poucos na reta, sem o "degrau"
    do arco comum. O formato vem do token --ui-canto (ui-foundation.css). Só nos quadros e campos (cantos retos arredondados); o que é redondo
    (bolinhas, chaves, ícones) continua círculo. Navegador que não entende corner-shape (ex.: Safari antigo) mostra o arredondado de antes. */
-dialog:has(.cliente-rotulo-no-campo) :is(.content, .transferencia-valor-cab, .compras-fieldset, .compras-situacao-quadro, .compras-tipo-cartao, .compras-campo, input, select, textarea, .btn, .people-bottom-header, .compras-folha-caixa, .compras-grade-celula, .compras-escolha-itens, .compras-hora-faixa, .compras-hier-icone, .compras-hier-linha) {
+dialog:has(.cliente-rotulo-no-campo) :is(.content, .transferencia-valor-cab, .compras-fieldset, .compras-tipo-cartao, .compras-campo, input, select, textarea, .btn, .people-bottom-header, .compras-folha-caixa, .compras-grade-celula, .compras-escolha-itens, .compras-hora-faixa, .compras-hier-icone, .compras-hier-linha) {
   corner-shape: var(--ui-canto, round);
 }
 /* O canto contínuo precisa de mais espaço para começar cedo e virar devagar (como nos ícones da Apple): onde o navegador o entende, o tamanho de cada
@@ -1619,7 +1619,7 @@ dialog:has(.cliente-rotulo-no-campo) :is(.content, .transferencia-valor-cab, .co
 @supports (corner-shape: squircle) {
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) { --ui-field-radius: calc(8px * var(--ui-canto-escala, 1)); --shell-radius: calc(12px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.content, .compras-tipo-cartao, .people-bottom-header) { border-radius: calc(12px * var(--ui-canto-escala, 1)); }
-  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.compras-situacao-quadro, .compras-campo) { border-radius: calc(13px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .compras-campo { border-radius: calc(13px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.compras-fieldset, .compras-escolha-itens) { border-radius: calc(14px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .transferencia-valor-cab { border-radius: calc(16px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .btn { border-radius: calc(10px * var(--ui-canto-escala, 1)); }
