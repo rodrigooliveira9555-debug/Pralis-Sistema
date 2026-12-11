@@ -26,29 +26,26 @@ function createWizard({steps,current=-1,onSelect,podeIr,label='Etapas',vigiar}){
  paint();
  if(vigiar){let pendente=false;const repintar=()=>{if(pendente)return;pendente=true;requestAnimationFrame(()=>{pendente=false;if(wrap.isConnected)paint()})};vigiar.addEventListener('input',repintar);vigiar.addEventListener('change',repintar)}
  return {el:wrap,set(i){now=i;paint()},update(next,i){all=next;if(i!==undefined)now=i;paint()}}}
-// CARTÃO (Rodrigo, 11/12/2026, modelo B; PILOTO no cadastro de cliente): um cartão branco por cima da faixa da cor da tela, com o selo "Etapa N de M",
-// o nome da etapa de agora, a próxima, um anel com o andamento e os números das etapas (feita cheia, atual contornada; tocar leva à etapa).
-const RELOGIO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+// Cartão de etapas (modelo 2 das barrinhas, Rodrigo 11/12/2026): etapa N de M e o nome em cima, o anel da porcentagem à direita,
+// uma barrinha por etapa lado a lado (cinza a fazer, cor da tela feita ou atual) e a próxima embaixo. Cada barrinha é um botão.
 function createCartao({steps,current=0,onSelect,podeIr,label='Etapas',vigiar}){
  const wrap=el('div','stepper-wrap stepper-wrap--etapa stepper-cartao-wrap');
  const cartao=el('div','stepper-cartao');cartao.setAttribute('role','group');cartao.setAttribute('aria-label',label);
- const selo=el('span','stepper-cartao-selo'),agora=el('small','stepper-cartao-peq','Agora'),titulo=el('strong','stepper-cartao-titulo'),proxima=el('small','stepper-cartao-peq');
- const texto=el('div','stepper-cartao-texto');texto.append(agora,titulo,proxima);
+ const etapa=el('small','stepper-cartao-peq'),titulo=el('strong','stepper-cartao-titulo'),proxima=el('small','stepper-cartao-peq');
+ const texto=el('div','stepper-cartao-texto');texto.append(etapa,titulo);
  const anel=el('div','stepper-cartao-anel'),pct=el('span');anel.append(pct);anel.setAttribute('role','img');
  const meio=el('div','stepper-cartao-meio');meio.append(texto,anel);
- const passos=el('ol','stepper-cartao-passos'),fim=el('span','stepper-cartao-fim');
- const rodape=el('div','stepper-cartao-rodape');rodape.append(passos,fim);
- cartao.append(selo,meio,rodape);wrap.append(cartao);
+ const passos=el('ol','stepper-cartao-passos');
+ cartao.append(meio,passos,proxima);wrap.append(cartao);
  let all=steps,now=current;
  function paint(){
   const n=all.length,p=Math.round((now+1)/Math.max(n,1)*100);
-  selo.innerHTML=RELOGIO;selo.append('Etapa '+(now+1)+' de '+n);
+  etapa.textContent='Etapa '+(now+1)+' de '+n;
   titulo.textContent=(all[now]&&all[now].label)||'';
   proxima.textContent=now<n-1?'Próxima: '+all[now+1].label:'Última etapa';
   pct.textContent=p+'%';anel.style.setProperty('--andamento',p+'%');anel.setAttribute('aria-label',p+'% do cadastro');
-  const ultima=all[n-1]&&all[n-1].label||'';fim.textContent=now<n-1&&/^Revis/i.test(ultima)?'Revisão no fim':'';
   passos.hidden=n<2;
-  passos.replaceChildren(...all.map((s,i)=>{const li=el('li');const b=el('button','stepper-cartao-num'+(i<now?' feito':i===now?' atual':''),String(i+1));b.type='button';b.title=s.label;
+  passos.replaceChildren(...all.map((s,i)=>{const li=el('li');const b=el('button','stepper-cartao-barra'+(i<now?' feita':i===now?' atual':''));b.type='button';b.title=s.label;
    b.disabled=Boolean(podeIr&&!podeIr(i)&&i!==now);if(i===now)b.setAttribute('aria-current','step');b.setAttribute('aria-label','Etapa '+(i+1)+': '+s.label+(i<now?' (feita)':i===now?' (atual)':''));
    b.onclick=()=>{if(i!==now&&onSelect)onSelect(i)};li.append(b);return li}))}
  paint();
