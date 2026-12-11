@@ -86,12 +86,12 @@ describe("fichas técnicas: a cópia única do documento antigo", () => {
     const pao = fichas.find((f) => f.id === "ft-pao")!;
     expect(pao.etapas.map((e) => [e.automatica, e.processoId, e.processoAntigo, e.tempoMin, e.acompanhamento, e.minutosPresos])).toEqual([
       ["pre_pesagem", "proc-pre-pesar", null, 10, "com", null],
-      ["proc-misturar" === "" ? "" : null, "proc-misturar", null, 5, "com", null],
+      [null, "proc-misturar", null, 5, "com", null],
       [null, "proc-misturar", null, 10, "parcial", 5],
       [null, null, "receber", 0, "com", null]
     ]);
     // A etapa "pre-pesar" de antes virou a automática; a pré-pesagem lista os insumos (farinha e água).
-    expect(pao.etapas[0]!.itens).toHaveLength(2);
+    expect([pao.etapas[0]!.id, pao.etapas[0]!.itens.length]).toEqual(["et-a", 2]);
     // O id da etapa repetido entre fichas (et-a) ganha outro na segunda: a chave é por empresa.
     const ids = fichas.flatMap((f) => f.etapas.map((e) => e.id));
     expect(new Set(ids).size).toBe(ids.length);
@@ -127,12 +127,12 @@ describe("fichas técnicas no servidor", () => {
     for (const [extra, msg] of casos) {
       const r = await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha(extra));
       expect(r.statusCode, JSON.stringify(extra)).toBe(400);
-      expect(r.json().error.message).toMatch(msg);
+      expect(r.json().title).toMatch(msg);
     }
     // Base dentro de base: a massa do pão usa a pizza; a pizza não pode usar a massa do pão.
     expect((await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha({ produtoId: "p-massa", estrutura: [{ id: "y", componenteId: "comp-massa", produtoId: "p-pizza", quantidade: 1, unidade: "KG" }], etapas: [etapa("e1", { itens: [] })] }))).statusCode).toBe(201);
     const ciclo = await chamar(cookie, "PUT", `/producao/fichas-tecnicas/${f.id}`, { ...ficha({ estrutura: [...ESTRUTURA, { id: "x3", componenteId: "comp-massa", produtoId: "p-massa", quantidade: 1, unidade: "KG" }] }), versao: 1 });
-    expect([ciclo.statusCode, ciclo.json().error.message]).toEqual([400, "Base dentro de si mesma: Massa de pizza › Massa de pão de sal › Massa de pizza. Tire o item que fecha o ciclo."]);
+    expect([ciclo.statusCode, ciclo.json().title]).toEqual([400, "Base dentro de si mesma: Massa de pizza › Massa de pão de sal › Massa de pizza. Tire o item que fecha o ciclo."]);
 
     const editada = await chamar(cookie, "PUT", `/producao/fichas-tecnicas/${f.id}`, { ...f, nome: "Do zero (forno novo)", versao: 1 });
     expect([editada.statusCode, editada.json().data.versao, editada.json().data.nome]).toEqual([200, 2, "Do zero (forno novo)"]);
@@ -170,7 +170,10 @@ describe("fichas técnicas no servidor", () => {
     const { cookie, conta } = await empresa();
     const f = (await chamar(cookie, "POST", "/producao/fichas-tecnicas", ficha())).json().data;
     expect((await app.inject({ method: "GET", url: "/api/producao/fichas-tecnicas" })).statusCode).toBe(401);
+    // Conta com cargo que não tem nada de produtos nem de produção (a conta sem cargo nenhum recebe o acesso de antes).
+    const cargo = (await chamar(cookie, "POST", "/cargos-acesso", { nome: "Só lançamentos", permissoes: ["lancamentos_visualizar"] })).json().data;
     const semNada = await criarConta("usuario", conta.empresaNome);
+    await chamar(cookie, "PATCH", `/usuarios/${semNada.usuarioId}`, { cargos: [cargo.id] });
     const { cookie: c2 } = await entrar(app, semNada.email, semNada.senha);
     expect((await chamar(c2, "GET", "/producao/fichas-tecnicas")).statusCode).toBe(403);
     const outra = await empresa();

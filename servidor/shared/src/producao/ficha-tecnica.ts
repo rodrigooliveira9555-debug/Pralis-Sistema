@@ -183,6 +183,8 @@ export function etapaVazia(id: string): EtapaFicha {
  * Põe as etapas automáticas no lugar: a pré-pesagem (1ª, com os insumos) quando há insumo comprado e "separar as bases" (logo depois, com as
  * bases) quando há produto base; sai a que não tem mais o que fazer. Na automática a pessoa só muda tempo, acompanhamento, nível, cargo e
  * apoio: o processo e os itens são da regra. novoId(tipo) dá o id da automática que nasce agora.
+ * Sem a automática ainda, a primeira etapa feita à mão com o mesmo processo (a pré-pesagem que a ficha antiga já tinha) vira a automática,
+ * com o tempo, o acompanhamento, o cargo e o nível dela, em vez de nascer outra na frente.
  */
 export function sincronizarAutomaticas(
   etapas: readonly EtapaFicha[],
@@ -191,10 +193,14 @@ export function sincronizarAutomaticas(
   novoId: (tipo: Automatica) => string
 ): EtapaFicha[] {
   const { insumos, bases } = itensPorTipo(estrutura, produto);
-  const manuais = etapas.filter((e) => !e.automatica);
+  let manuais = etapas.filter((e) => !e.automatica);
   const auto = (tipo: Automatica, itens: readonly ItemEstrutura[]): EtapaFicha[] => {
     if (!itens.length) return [];
-    const antes = etapas.find((e) => e.automatica === tipo);
+    let antes = etapas.find((e) => e.automatica === tipo);
+    if (!antes && manuais[0]?.processoId === PROCESSO_DA_AUTOMATICA[tipo]) {
+      antes = manuais[0];
+      manuais = manuais.slice(1);
+    }
     const base = antes ?? etapaVazia(novoId(tipo));
     return [{ ...base, automatica: tipo, processoId: PROCESSO_DA_AUTOMATICA[tipo], processoAntigo: null, alvoComponenteId: null, itens: itens.map((x) => x.id) }];
   };
