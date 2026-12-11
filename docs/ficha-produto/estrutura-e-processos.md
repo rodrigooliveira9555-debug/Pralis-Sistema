@@ -348,8 +348,7 @@ nutrição, só no custo).
   ordem da massa junto, como antes; a reposição da base espera o aval (semiautomático), então dá para ver antes de produzir duas vezes.
 
 **Aguardando:**
-- **D1** — a primeira pergunta da ficha da base e o caminho "base direto" no motor de pedidos: a C1 (PR #304) já está na `main`; falta
-  combinado com a sessão do Bloco C (a pergunta mora na ficha técnica nova).
+- ~~**D1** — a primeira pergunta da ficha da base e o caminho "base direto" no motor de pedidos~~ **FEITO em 11/12/2026** (ver abaixo).
 - Perguntas 10 a 15 da seção 3.
 
 ### 5.4 Bloco C — o que foi feito (11/12/2026)
@@ -365,3 +364,10 @@ nutrição, só no custo).
   antigas (`servico.js`, `dominio.js`), as portas `ingredientes-api.js` e `parametros-custo-api.js` e as cópias da TACO (o gerador saiu; os
   casos da TACO passaram para o vitest).
 - **Não feito / aguardando:** D1 (estoque da base) e a cascata (Bloco D); nível no cargo (Bloco E); perguntas 1a, 2, 3a, 4, 5, 7, 8 e 9.
+
+### 5.5 D1 — a base trabalha com estoque ou é produzida direto (11/12/2026)
+- A pergunta mora no **Como se pede do produto base** (junto da cascata, um lugar só; vale para todas as fichas técnicas dele), no campo`n  `modelo` da regra de pedido (`estoque` | `direto`; **sem migration**). Vazio = como antes (com cascata, estoque; sem, direto).
+- A ficha técnica mostra a resposta no **passo 2 (Estoque)** e leva ao cadastro para mudar (o PDF: a ficha lê e exibe).
+- **Com estoque:** a base não sai junto do pedido dos finais; a produção a repõe pelo nível 1 da cascata ou, sem cascata, pelo mínimo e máximo do
+  cadastro (modo automático, semiautomático ou manual). **Produzida direto:** sai junto do pedido dos produtos que a usam; não usa cascata
+  (o servidor recusa).
