@@ -229,6 +229,9 @@ body.dark-theme .org-semana-trecho { background: #fbbf24; }
 }
 .profiles-rotina .rotina-atividades summary:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
 .profiles-rotina .rotina-atividades ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+/* Progresso de hoje de cada pessoa (11/12/2026): a lista abre embaixo da linha de números, uma linha por pessoa com o selo. */
+.profiles-rotina .rotina-progresso ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.profiles-rotina .rotina-progresso li { overflow-wrap: anywhere; }
 .profiles-rotina .rotina-ir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 .profiles-rotina .rotina-ir .profiles-note { flex: 1 1 240px; margin: 0; }
 .profiles-rotina .rotina-ir .btn { margin-top: 0; }

@@ -10,13 +10,14 @@ import { listaDa } from "./regras.ts";
 import { Selo } from "../../componentes/Basicos.tsx";
 import { site } from "../../site/globais.ts";
 import { linhasDaRotina, resumoDepois, resumoDoBloco, seloDaLinha, textoDaLinha } from "./rotina-agenda.ts";
+import { ProgressoDoDia } from "./ProgressoDoDia.tsx";
 import type { Vinculo } from "./tipos.ts";
 
 // Bloco "Rotina do setor na Agenda" da ficha do cargo (DP 14.5, D5 de 10/12/2026). As atividades primárias vão para a Agenda como a
 // rotina de todo dia de quem tem o cargo em cada setor da ficha (servidor/api/src/dp/rotina-setor.service.ts). Nada vai sozinho:
 // quem edita pessoas leva, atualiza ou tira. Quem só vê pessoas vê a situação. Desde 10/12/2026 (pedido do Marco: "mais rica"): a
-// linha de números, o selo de cada setor, as atividades que vão e o atalho para a lista "Rotina do setor" da Agenda. O progresso do
-// dia de cada pessoa não aparece aqui: a API da rotina do setor só devolve quantas pessoas recebem (anotado para o Marco).
+// linha de números, o selo de cada setor, as atividades que vão e o atalho para a lista "Rotina do setor" da Agenda. Desde 11/12/2026,
+// o progresso de hoje de cada pessoa (ProgressoDoDia.tsx), que a API calcula das cópias da Agenda.
 
 type Estado =
   | { tipo: "carregando" }
@@ -185,6 +186,7 @@ function Pronto(p: PropsPronto) {
           </div>
         );
       })}
+      <ProgressoDoDia rotinas={p.dados.rotinas} />
       {p.atividades.length ? (
         <details className="rotina-atividades">
           <summary>
