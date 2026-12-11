@@ -120,6 +120,8 @@ export const MARCA_BENS_NO_SERVIDOR = "bensNoServidor";
 // Equipamento de produção que ainda não tem o que a Ficha precisa fica PENDENTE e não aparece na escolha do equipamento da Ficha.
 // Não bloqueia salvar.
 const CATEGORIAS_UTENSILIO = ["UTS", "utensilio"];
+/** Móveis (a categoria MOB do grupo de investimento e a antiga "mobiliario"): podem não consumir energia nenhuma. */
+const CATEGORIAS_MOVEL = ["MOB", "mobiliario"];
 /**
  * P-76 (resposta 10 do Rodrigo): é equipamento de produção o bem marcado "É utilizado na produção?" no Patrimônio, ou com o local num
  * setor da área de produção. Deixou de valer a categoria MAC. Utensílio nunca é equipamento.
@@ -185,9 +187,11 @@ export function faltasDoEquipamento(b: BemParaConferir): string[] {
   const faltas: string[] = [];
   if (!b.processoIds || b.processoIds.length === 0) faltas.push("processos que ele faz");
   // PT.02: potência obrigatória (documento da Ficha). Elétrico: em watts; a gás: o consumo de gás (kg/h ou m³/h), que é como a tela do
-  // Patrimônio registra a potência dele. Sem dizer a energia, falta a potência.
+  // Patrimônio registra a potência dele. Sem dizer a energia, falta a potência. Móvel que "Não consome" energia (armário de assadeiras,
+  // mesa de panificação) dispensa a potência (Zé, 11/12/2026, P-86); máquina continua precisando dizer a energia.
   const consumoGas = b.consumoGas && typeof b.consumoGas === "object" ? Number((b.consumoGas as { valor?: unknown }).valor) : NaN;
-  const temPotencia = b.energia === "eletrica" ? numeroPositivo(b.potenciaW) : b.energia === "gas" ? numeroPositivo(consumoGas) : false;
+  const movelSemEnergia = b.energia === "nenhuma" && Boolean(b.categoria && CATEGORIAS_MOVEL.includes(b.categoria));
+  const temPotencia = movelSemEnergia || (b.energia === "eletrica" ? numeroPositivo(b.potenciaW) : b.energia === "gas" ? numeroPositivo(consumoGas) : false);
   if (!temPotencia) faltas.push(b.energia === "gas" ? "potência (consumo de gás)" : "potência");
   if (!ciclosValidos(b)) faltas.push("ciclo (por batida/fornada ou contínuo, com a capacidade)");
   // PT.04: o ciclo contado em utensílios exige ao menos um utensílio; contínuo e ciclo em peso ou volume dispensam (P-76).

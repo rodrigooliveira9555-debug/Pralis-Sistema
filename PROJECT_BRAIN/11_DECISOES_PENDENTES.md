@@ -1230,3 +1230,10 @@ Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste e Demissã
 - **Continua aberto (Marco/Rodrigo):** **prazo do contrato de experiência (45+45)** e **devolução de crachá/chave/EPI** fora do
   Uniformes não têm dado na API; não foram feitos. O teste antigo `tests/desligamento-telas.mjs` já dá timeout na main no clique de
   "Desligar colaborador" da ficha (não é desta PR).
+
+## P-86 — Patrimônio: móvel sem energia dispensa a potência (decidida em 11/12/2026, Zé)
+**Regra:** o equipamento da produção de categoria móvel (MOB) marcado "Não consome" energia não fica pendente por falta de potência
+(`faltasDoEquipamento`, servidor/shared/src/patrimonio.ts). Máquina continua tendo de dizer a energia e a potência (PT.02).
+**Quem decidiu:** Zé (11/12/2026), ao completar o Patrimônio publicado (armário de assadeiras e mesa de panificação).
+**Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
+**Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
