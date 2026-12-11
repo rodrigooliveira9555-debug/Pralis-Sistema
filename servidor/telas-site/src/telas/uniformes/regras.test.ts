@@ -39,9 +39,9 @@ describe("estoque de uniformes", () => {
     ],
     purchases: [{ id: "c1", status: "ATIVO", items: [{ uniformId: "uni-02", quantity: 3, unitPrice: 1000 }] }],
     stock: {
-      "uni-01": { initial: 10, cost: 2500, price: 4000 },
+      "uni-01": { initial: 10, cost: 2500, price: 4000, minimo: 8 },
       "uni-02": { initial: 0, price: 4000 },
-      "uni-03": { initial: 1, cost: 1000, price: 1500 },
+      "uni-03": { initial: 1, cost: 1000, price: 1500, minimo: 0 },
     },
   };
   const linhas = E.linhasDoEstoque(PECAS, dados, "2026-12-10");
@@ -66,6 +66,9 @@ describe("estoque de uniformes", () => {
     expect(r.semVenda.map((l) => l.peca.id)).toEqual([]);
     expect(r.semSaldo).toEqual([]);
     expect(r.caAConferir.map((l) => l.peca.id)).toEqual(["uni-04"]);
+    // Estoque mínimo (11/12/2026): uni-01 tem saldo 8 e mínimo 8 (baixo); uni-03 tem saldo 1 e mínimo 0 (não).
+    expect(r.estoqueBaixo.map((l) => l.peca.id)).toEqual(["uni-01"]);
+    expect(r.comMinimo).toBe(2);
   });
 
   it("filtra por nome, grupo e o que mostrar", () => {
@@ -75,6 +78,7 @@ describe("estoque de uniformes", () => {
     expect(ids({ grupo: "GERAL" })).toEqual(["uni-04"]);
     expect(ids({ mostrar: "nao_configurada" })).toEqual(["uni-04"]);
     expect(ids({ mostrar: "sem_custo" })).toEqual(["uni-02"]);
+    expect(ids({ mostrar: "baixo" })).toEqual(["uni-01"]);
   });
 });
 

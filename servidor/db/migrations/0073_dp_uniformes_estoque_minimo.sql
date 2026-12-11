@@ -1,0 +1,2 @@
+ALTER TABLE "uniforme_pecas" ADD COLUMN "estoque_minimo" integer;--> statement-breakpoint
+ALTER TABLE "uniforme_pecas" ADD CONSTRAINT "uniforme_pecas_minimo_check" CHECK ("uniforme_pecas"."estoque_minimo" IS NULL OR "uniforme_pecas"."estoque_minimo" >= 0);

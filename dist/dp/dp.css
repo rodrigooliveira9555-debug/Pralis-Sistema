@@ -63,8 +63,10 @@ body.dark-theme .uniformes-devolucao-estado.is-atencao:has(input:checked) { back
 .uniformes-epi-avisos { margin-top: 10px; padding: 8px 12px; border-radius: 8px; border-left: 3px solid currentColor; }
 .uniformes-epi-avisos p { margin: 2px 0; font-weight: 600; }
 /* A cor fica fixa aqui: não depende da ordem de carga entre compras.css (.tom-atencao) e ui-foundation.css (.uniforms-ref-note). */
-.uniformes-epi-ca.tom-atencao { display: inline-block; padding: 1px 6px; border-radius: 6px; font-weight: 600; background: #fdf0d5; color: #8a5300; }
-body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d38f; }
+:is(.uniformes-epi-ca, .uniformes-minimo).tom-atencao { display: inline-block; padding: 1px 6px; border-radius: 6px; font-weight: 600; background: #fdf0d5; color: #8a5300; }
+body.dark-theme :is(.uniformes-epi-ca, .uniformes-minimo).tom-atencao { background: #3d2e10; color: #f6d38f; }
+/* Estoque mínimo (11/12/2026): embaixo do saldo, "mín. N"; no mínimo ou abaixo, "Estoque baixo" no mesmo âmbar do CA. Só avisa. */
+.uniforms-balance .uniformes-minimo { display: block; margin-top: 2px; font-weight: 500; white-space: nowrap; }
 
 /* DES - PGR / Riscos (10/12/2026, pedido do Marco: "mais profissional… mostra como funciona tudo"). As seções, as linhas, a contagem,
    o vazio e o âmbar são as peças do Quadro de Lotação; aqui só o que elas não trazem: os filtros lado a lado, a linha do tipo de risco

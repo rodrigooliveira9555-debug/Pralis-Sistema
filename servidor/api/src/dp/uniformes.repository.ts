@@ -223,7 +223,7 @@ export async function cancelarCompra(tx: TransacaoBanco, empresaId: string, id: 
 // ---------- Peça ----------
 // O CA (07d) é opcional aqui: a transferência do aparelho não traz CA (fica vazio).
 type CamposPeca = Pick<LinhaPeca, "estoqueInicial" | "custoCentavos" | "vendaCentavos" | "atualizadoPor"> &
-  Partial<Pick<LinhaPeca, "caNumero" | "caValidade">>;
+  Partial<Pick<LinhaPeca, "caNumero" | "caValidade" | "estoqueMinimo">>;
 
 export async function inserirPeca(tx: TransacaoBanco, empresaId: string, pecaId: string, campos: CamposPeca) {
   const gravadas = await tx

@@ -1,4 +1,4 @@
-import { totals, type Estado, type Totais } from "@cicluz/shared/dp/uniformes-saldo.ts";
+import { lowStock, minimumOf, totals, type Estado, type Totais } from "@cicluz/shared/dp/uniformes-saldo.ts";
 import { ehEpi, situacaoDoCa, type Ca } from "@cicluz/shared/dp/uniformes-epi.ts";
 import { dobrar } from "../../site/formato.ts";
 
@@ -8,14 +8,21 @@ import { dobrar } from "../../site/formato.ts";
 // fórmula de desconto ou de venda muda.
 
 export type PecaDoEstoque = { id: string; name: string; category: string; family: string; active?: boolean };
-export type EstoqueDaPeca = { initial?: number | null; price?: number | null; cost?: number | null; ca?: Ca | null };
+export type EstoqueDaPeca = {
+  initial?: number | null;
+  price?: number | null;
+  cost?: number | null;
+  minimo?: number | null;
+  ca?: Ca | null;
+};
 export type DadosDoEstoque = Pick<Estado, "movements" | "purchases"> & {
   stock: Record<string, EstoqueDaPeca | undefined>;
 };
 
-export type Mostrar = "" | "sem_saldo" | "sem_custo" | "sem_venda" | "nao_configurada" | "ca";
+export type Mostrar = "" | "baixo" | "sem_saldo" | "sem_custo" | "sem_venda" | "nao_configurada" | "ca";
 export const MOSTRAR: [Mostrar, string][] = [
   ["", "Todas as peças"],
+  ["baixo", "Só com estoque baixo"],
   ["sem_saldo", "Só sem saldo"],
   ["sem_custo", "Só sem custo"],
   ["sem_venda", "Só sem valor de venda"],
@@ -34,6 +41,9 @@ export type LinhaDoEstoque = {
   valorCusto: number | null;
   /** EPI com CA vencido, vencendo ou sem CA. */
   caAConferir: boolean;
+  /** Estoque mínimo da peça (null = sem mínimo) e se o saldo chegou nele ou ficou abaixo (lowStock, do shared). */
+  minimo: number | null;
+  baixo: boolean;
 };
 
 export function linhasDoEstoque(pecas: PecaDoEstoque[], dados: DadosDoEstoque, hoje: string): LinhaDoEstoque[] {
@@ -46,6 +56,7 @@ export function linhasDoEstoque(pecas: PecaDoEstoque[], dados: DadosDoEstoque, h
     const custo = inteiro(s.cost) ? s.cost : null;
     const venda = inteiro(s.price) ? s.price : null;
     const x = t[peca.id]!;
+    const minimo = minimumOf(dados.stock as Estado["stock"], peca.id);
     return {
       peca,
       t: x,
@@ -53,6 +64,8 @@ export function linhasDoEstoque(pecas: PecaDoEstoque[], dados: DadosDoEstoque, h
       venda,
       valorCusto: custo !== null && x.balance > 0 ? x.balance * custo : null,
       caAConferir: ehEpi(peca.category) && situacaoDoCa(s.ca ?? null, hoje) !== "valido",
+      minimo,
+      baixo: lowStock(x, minimo),
     };
   });
 }
@@ -66,6 +79,9 @@ export type ResumoDoEstoque = {
   /** Peças com saldo positivo e sem o valor: ficam fora da conta do valor em estoque. */
   saldoSemCusto: number;
   saldoSemVenda: number;
+  /** Peças com estoque mínimo e o saldo igual ou abaixo dele; comMinimo = quantas têm o mínimo informado. */
+  estoqueBaixo: LinhaDoEstoque[];
+  comMinimo: number;
   semSaldo: LinhaDoEstoque[];
   semCusto: LinhaDoEstoque[];
   semVenda: LinhaDoEstoque[];
@@ -88,6 +104,8 @@ export function resumoDoEstoque(linhas: LinhaDoEstoque[]): ResumoDoEstoque {
     valorVenda: 0,
     saldoSemCusto: 0,
     saldoSemVenda: 0,
+    estoqueBaixo: vivas.filter((l) => l.baixo),
+    comMinimo: vivas.filter((l) => l.minimo !== null).length,
     semSaldo: vivas.filter((l) => l.t.configured && l.t.balance <= 0),
     semCusto: vivas.filter((l) => emUso(l) && l.custo === null),
     semVenda: vivas.filter((l) => emUso(l) && l.venda === null),
@@ -111,6 +129,7 @@ export function filtrarEstoque(linhas: LinhaDoEstoque[], f: FiltroDoEstoque) {
   return linhas.filter((l) => {
     if (q && !dobrar(l.peca.name).includes(q)) return false;
     if (f.grupo && l.peca.family !== f.grupo) return false;
+    if (f.mostrar === "baixo") return l.baixo;
     if (f.mostrar === "sem_saldo") return l.t.configured && l.t.balance <= 0;
     if (f.mostrar === "sem_custo") return emUso(l) && l.custo === null;
     if (f.mostrar === "sem_venda") return emUso(l) && l.venda === null;
