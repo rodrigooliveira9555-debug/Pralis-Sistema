@@ -33,7 +33,8 @@ export type Movimento = {
 };
 export type ItemCompra = { uniformId: string; quantity: number; unitPrice?: number | null };
 export type Compra = { id: string; status: StatusRegistro | string; items: ItemCompra[] };
-export type EstoquePeca = { initial?: number | null; price?: number | null; cost?: number | null };
+/** minimo (11/12/2026): o estoque mínimo da peça; null ou ausente = sem mínimo. */
+export type EstoquePeca = { initial?: number | null; price?: number | null; cost?: number | null; minimo?: number | null };
 export type Estado = {
   version: 1;
   movements: Movimento[];
@@ -106,6 +107,18 @@ export function totals(state: Pick<Estado, "movements" | "purchases" | "stock">,
       }
     }
   return out;
+}
+
+/** Estoque mínimo da peça (11/12/2026): inteiro a partir de 0; qualquer outra coisa (vazio, null) = sem mínimo. */
+export function minimumOf(stock: Estado["stock"], id: string): number | null {
+  const v = stock?.[id]?.minimo;
+  return Number.isInteger(v) && (v as number) >= 0 ? (v as number) : null;
+}
+
+/** Estoque baixo (11/12/2026, pedido do Marco): a peça tem estoque mínimo e o saldo atual chegou nele ou ficou abaixo. Sem mínimo,
+ * nunca. É só aviso na tela: não bloqueia entrega, venda nem compra. */
+export function lowStock(t: Pick<Totais, "balance">, minimo: number | null): boolean {
+  return minimo !== null && t.balance <= minimo;
 }
 
 function returnedAgainst(movements: Movimento[], originId: string, uniformId: string, skipId?: string | null) {

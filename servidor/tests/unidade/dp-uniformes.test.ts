@@ -87,9 +87,32 @@ describe("uniformes: contrato da API", () => {
     expect(U.pecaSchema.safeParse({ estoqueInicial: 0, custoCentavos: 1250, vendaCentavos: null, versao: null }).success).toBe(true);
     expect(U.pecaSchema.safeParse({ estoqueInicial: -1, custoCentavos: null, vendaCentavos: null, versao: null }).success).toBe(false);
     expect(U.pecaSchema.safeParse({ estoqueInicial: null, custoCentavos: 0, vendaCentavos: null, versao: null }).success).toBe(false);
+    // Estoque mínimo (11/12/2026): inteiro a partir de 0, vazio (null) ou ausente (tela antiga).
+    expect(U.pecaSchema.safeParse({ estoqueInicial: 1, custoCentavos: null, vendaCentavos: null, estoqueMinimo: 0, versao: null }).success).toBe(true);
+    expect(U.pecaSchema.safeParse({ estoqueInicial: 1, custoCentavos: null, vendaCentavos: null, estoqueMinimo: null, versao: null }).success).toBe(true);
+    expect(U.pecaSchema.safeParse({ estoqueInicial: 1, custoCentavos: null, vendaCentavos: null, estoqueMinimo: -1, versao: null }).success).toBe(false);
+    expect(U.pecaSchema.safeParse({ estoqueInicial: 1, custoCentavos: null, vendaCentavos: null, estoqueMinimo: 2.5, versao: null }).success).toBe(false);
     const compra = { data: "2026-12-07", fornecedorId: null, fornecedorNome: null, itens: [{ pecaId: "uni-05", quantidade: 2, valorUnitarioCentavos: 2500 }], versao: null };
     expect(U.compraSchema.safeParse({ ...compra, whatsapp: "32999990001" }).success).toBe(true);
     expect(U.compraSchema.safeParse({ ...compra, whatsapp: "9999" }).success).toBe(false);
+  });
+});
+
+describe("uniformes: estoque mínimo (11/12/2026)", () => {
+  it("estoque baixo quando o saldo chega no mínimo ou fica abaixo; sem mínimo, nunca", () => {
+    const stock = { "uni-05": { initial: 3, minimo: 3 }, "uni-01": { initial: 3, minimo: null } };
+    expect(S.minimumOf(stock, "uni-05")).toBe(3);
+    expect(S.minimumOf(stock, "uni-01")).toBeNull();
+    expect(S.minimumOf({ "uni-05": { minimo: -2 } }, "uni-05")).toBeNull();
+    expect(S.lowStock({ balance: 3 }, 3)).toBe(true);
+    expect(S.lowStock({ balance: 2 }, 3)).toBe(true);
+    expect(S.lowStock({ balance: 4 }, 3)).toBe(false);
+    expect(S.lowStock({ balance: 0 }, null)).toBe(false);
+    // O saldo é o de sempre: a entrega tira do estoque e leva a peça ao mínimo.
+    const st = { ...S.emptyState(), stock, movements: [mov("m1", "ENTREGUE", [{ uniformId: "uni-05", quantity: 1 }])] };
+    const t = S.totals(st, ["uni-05"])["uni-05"]!;
+    expect(t.balance).toBe(2);
+    expect(S.lowStock(t, S.minimumOf(stock, "uni-05"))).toBe(true);
   });
 });
 
