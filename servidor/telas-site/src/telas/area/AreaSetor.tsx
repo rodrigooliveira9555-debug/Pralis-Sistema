@@ -1,6 +1,7 @@
 import { Fragment, memo, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { useLoja } from "../../site/loja.ts";
 import type { ControleArea, EstadoArea } from "./controle.ts";
+import { Painel } from "./Painel.tsx";
 import * as R from "./regras.ts";
 import type { Lugar, PecasDaArea } from "./site.ts";
 
@@ -8,8 +9,13 @@ import type { Lugar, PecasDaArea } from "./site.ts";
 // O site leva a barra e a busca para o cabeçalho e o rodapé logo depois de abrir (e troca o botão Nova área por um círculo):
 // por isso as duas não redesenham e ouvem o clique e a digitação direto no nó (o React não recebe eventos de fora da tela).
 
-/** Os três nós de cima, para a próxima abertura os devolver ao lugar antes de desmontar. */
-export type Topo = { barra: HTMLElement | null; busca: HTMLElement | null; lista: HTMLElement | null };
+/** Os nós de cima, para a próxima abertura os devolver ao lugar antes de desmontar. */
+export type Topo = {
+  barra: HTMLElement | null;
+  busca: HTMLElement | null;
+  painel: HTMLElement | null;
+  lista: HTMLElement | null;
+};
 
 const Barra = memo(function Barra({ ctl, topo }: { ctl: ControleArea; topo: Topo }) {
   return (
@@ -218,6 +224,7 @@ export function AreaSetor({ ctl, p, topo }: { ctl: ControleArea; p: PecasDaArea;
     <>
       <Barra ctl={ctl} topo={topo} />
       <Busca ctl={ctl} topo={topo} />
+      <Painel ctl={ctl} p={p} refTopo={(n) => void (topo.painel = n)} />
       <Lista ctl={ctl} p={p} topo={topo} />
     </>
   );

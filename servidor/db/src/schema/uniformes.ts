@@ -75,6 +75,43 @@ export const uniformeCargoPecas = pgTable(
   ]
 );
 
+// Uniformes próprios da vaga (ficha da vaga, 0071; P-81 D5, Marco 10/12/2026): no molde de uniforme_cargos / uniforme_cargo_pecas,
+// substituem o kit do cargo para quem está no posto. posto_id sem FK (postos é refeita a cada gravação; a API confere). cargo_chave =
+// cargo do posto quando foi gravado: o posto que mudou de cargo não usa este kit (fica guardado).
+export const uniformePostos = pgTable(
+  "uniforme_postos",
+  {
+    empresaId: uuid("empresa_id")
+      .notNull()
+      .references(() => empresas.id),
+    postoId: text("posto_id").notNull(),
+    cargoChave: text("cargo_chave").notNull(),
+    versao: integer("versao").notNull().default(1),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [primaryKey({ name: "uniforme_postos_pk", columns: [tabela.empresaId, tabela.postoId] })]
+);
+
+export const uniformePostoPecas = pgTable(
+  "uniforme_posto_pecas",
+  {
+    empresaId: uuid("empresa_id").notNull(),
+    postoId: text("posto_id").notNull(),
+    pecaId: text("peca_id").notNull(),
+    quantidade: smallint("quantidade").notNull()
+  },
+  (tabela) => [
+    primaryKey({ name: "uniforme_posto_pecas_pk", columns: [tabela.empresaId, tabela.postoId, tabela.pecaId] }),
+    foreignKey({
+      columns: [tabela.empresaId, tabela.postoId],
+      foreignColumns: [uniformePostos.empresaId, uniformePostos.postoId],
+      name: "uniforme_posto_pecas_posto_fk"
+    }).onDelete("cascade"),
+    check("uniforme_posto_pecas_qtd_check", sql`${tabela.quantidade} BETWEEN 1 AND 3`)
+  ]
+);
+
 // Lançamentos de colaborador: entregue, vendido, devolvido, descartado. colaborador_id nulo só para lançamento antigo, trazido do
 // aparelho, de pessoa que não existe no servidor (fica pelo nome, como o "(preservado)" de antes).
 export const uniformeMovimentos = pgTable(

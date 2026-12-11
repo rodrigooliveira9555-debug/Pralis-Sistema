@@ -48,11 +48,12 @@ const riscoDaLinha = (l: repo.LinhaRisco): P.Risco => ({
 export async function listar(perfil: PerfilSessao): Promise<P.PgrResposta> {
   exigirVer(perfil);
   const empresaId = perfil.empresa.id;
-  const [nomes, tipos, componentes, riscos] = await Promise.all([
+  const [nomes, tipos, componentes, riscos, usos] = await Promise.all([
     nomesDosCargos(empresaId),
     documentoDeTipos(banco, empresaId),
     repo.componentesDaEmpresa(banco, empresaId),
-    repo.riscosDaEmpresa(empresaId)
+    repo.riscosDaEmpresa(empresaId),
+    repo.usosDosComponentes(empresaId)
   ]);
   const cargos = [...nomes].map(([chave, nome]) => ({ chave, nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   return {
@@ -60,7 +61,8 @@ export async function listar(perfil: PerfilSessao): Promise<P.PgrResposta> {
     cargos,
     epis: P.episDoCadastro(tipos),
     componentes: componentes.map(componenteDaLinha),
-    riscos: riscos.map(riscoDaLinha)
+    riscos: riscos.map(riscoDaLinha),
+    usos
   };
 }
 

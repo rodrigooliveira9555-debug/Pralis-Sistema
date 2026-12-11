@@ -977,6 +977,15 @@ Só a estrutura: **nada bloqueia**.
   `servidor/telas-site/src/telas/pgr/regras.test.ts` e `tests/pgr-telas.mjs`.
 - **Fora (para depois):** 13.1 PCMSO completo; 13.3 anexar o PGR em arquivo com versão e a FDS em arquivo (esperam o R2); bloquear a
   compra; 13.7 APIs da Anvisa e das NRs; 13.8 insalubridade (contador); as decisões com validade da CONV L1142.
+- **Tela mais profissional (10/12/2026, pedido do Marco: "deixa ela mais profissional, fácil de usar, de entender, mostra como
+  funciona tudo"), sem migration:** passo a passo no topo (aberto enquanto não há risco), resumo em números (cargos com e sem
+  risco, riscos por nível, componentes restritos, produtos com aviso na compra), estados vazios com explicação, exemplo e botão de
+  começar, riscos agrupados por cargo e por tipo com busca (sem acento) e filtros de cargo e tipo, e os componentes com os produtos
+  de limpeza onde aparecem (abrem a ficha do produto na etapa Produção) e o aviso da compra como o pedido mostra. `GET /api/dp/pgr`
+  passou a devolver `usos` (componente → produto, com o nome do produto: quem vê o PGR vê o nome dos produtos de limpeza; o resto
+  do produto continua com a permissão de Compras). Regras de tela em `servidor/telas-site/src/telas/pgr/regras.ts`
+  (`gruposDosRiscos`, `resumoDoPgr`, `linhasDosComponentes`). A seção das listas (`componentes/SecaoLista.tsx`) passou a ser uma
+  só para o Quadro de Lotação, o Mapa da Loja e o PGR.
 
 ## Capacitação: treinamentos com vídeo e quiz (09/12/2026, DP bloco 15.1)
 Pedido do bloco 15.1: o cartão vazio "DES - Capacitação / Desenvolvimento" vira o cadastro dos treinamentos (link do vídeo + quiz de
@@ -1002,6 +1011,80 @@ o SQL"). Migration **0061** (`dp_treinamentos`,
   `servidor/telas-site/src/telas/capacitacao/` e `telas/colaboradores/Capacitacao.tsx`. Testes: `servidor/tests/unidade/dp-treinamentos.test.ts`,
   `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
   `tests/capacitacao-telas.mjs`.
+- **Tela mais rica (10/12/2026, pedido do Marco; decisões tomadas pela opção recomendada, com a ordem dele de "aceitar o recomendado"):**
+  (1) **quem deve fazer** um treinamento = colaborador **ativo** cujo posto é de um cargo do treinamento (sem cargo marcado = todos os
+  ativos); candidato, inativo e cancelado não contam, e treinamento inativo não entra em "Quem falta". É só leitura na tela
+  (`telas/capacitacao/painel.ts`), sem regra nova no servidor. O treinamento guarda a chave do cargo da tela (`c.key`: "ref:N" ou
+  "local:N") e o posto guarda o id (`c.id`); a ponte é a lista de cargos vigentes. Atenção: "local:N" é a posição do cargo próprio na lista
+  do aparelho — se um cargo próprio sair da lista, a chave pode apontar para outro (dívida anotada; trocar a chave seria mudar dado gravado).
+  (2) A **nota média** usa a última nota de cada pessoa em cada treinamento. (3) **Gabarito:** `GET /api/dp/treinamentos` manda
+  `correta: -1` para quem só vê (`semGabarito`); quem edita recebe a certa (precisa para editar). O formato não muda. O registro de quem
+  fez continua com a certa de cada pergunta (é o histórico do que foi respondido).
+
+## WhatsApp da empresa pela Evolution API — só TESTE (10/12/2026, DP 09a, 09b e 11; D-05 = "Evolution em teste")
+Pedido do Marco (10/12/2026): "vamos usar o evolution API pra testar". SQL aprovado pelo Marco ("Sim, os recomendados"). Migration
+**0070** (`whatsapp_mensagens`, `dp_cobertura_chamados`, `dp_cobertura_convites` e a coluna `ocorrencias.aviso_mensagem_id`); rollback em
+`servidor/db/rollback/0070_whatsapp_evolution.sql`. Decisões na P-82 (`11_DECISOES_PENDENTES.md`). Como subir a Evolution, o chip e o
+webhook: `docs/WHATSAPP_EVOLUTION_COOLIFY.md`.
+- **Liga e desliga:** `EVOLUTION_LIGADO=1` + `EVOLUTION_URL` (https), `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCIA`, `EVOLUTION_EMPRESA_ID`
+  (só essa empresa usa o canal), `EVOLUTION_WEBHOOK_SEGREDO` (32 ou mais) e `EVOLUTION_NUMEROS_TESTE`. Faltou um, ou a lista está vazia:
+  canal desligado e tudo volta ao `wa.me` de antes, **no mesmo botão** (nunca dois caminhos para o mesmo ato).
+- **Trava de teste:** só sai mensagem para número da lista (comparado por DDD + 8 últimos dígitos). Fora da lista nada sai, a tentativa
+  fica gravada como `bloqueada_teste` e o mesmo botão passa a abrir o `wa.me`.
+- **Sem CPF nem saúde:** os textos são os modelos neutros do shared (confirmação do aviso, lembrete do atestado, convite da reserva); o
+  servidor recusa texto com CPF. O texto fica cifrado (contexto `whatsapp.texto`) e o número só como hash. A auditoria `whatsapp_envio`
+  grava finalidade e situação, sem o texto.
+- **Envio:** Evolution v2 `message/sendText/{instancia}` (cabeçalho `apikey`, 10 s, sem seguir redirecionamento). Falhou: fica `falhou` e
+  a tela recebe 502 `WHATSAPP_FALHOU`.
+- **Recebimento:** `POST /api/whatsapp/evolution/webhook`, sem sessão, autorizado pelo segredo (`Authorization: Bearer …`, comparação em
+  tempo constante), só `messages.upsert` da instância configurada, idempotente pelo id da mensagem. A hora que vale é a do WhatsApp
+  (`whatsapp_em`), com volta à chegada no servidor (`criado_em`): o aviso vale pela hora em que chegou. Quem mandou é achado pelo WhatsApp
+  do cadastro (só conta se houver um dono só).
+- **09a, aviso de ausência:** "Confirmar pelo WhatsApp" sai pelo servidor só com a ocorrência gravada, com o aviso gravado (sem salvar, a
+  tela pede para salvar). "Usar mensagem recebida" lista o que a pessoa mandou ao chip no dia da falta e no anterior (cada leitura vai à
+  auditoria: o texto pode ter dado de saúde); escolhida, a hora do aviso é a da chegada, o canal é WhatsApp e o servidor confere que a
+  mensagem é da pessoa (`aviso_mensagem_id`).
+- **09b, atestado:** "Lembrar pelo WhatsApp" (formulário e detalhes) sai pelo servidor com o prazo gravado.
+- **11, Mapa da Loja (11.5):** "Chamar no WhatsApp" convida a reserva pelo servidor pedindo SIM ou NÃO (quem edita pessoas, só vaga real e
+  liberada). Convite, aceite e recusa ficam em `dp_cobertura_convites`; o primeiro SIM fica com a vaga (trava no chamado e no convite) e os
+  outros recebem "a vaga de hoje já foi preenchida". Quem aceitou aparece em "Quem deveria estar" como "Cobre a vaga · aceitou às HH:MM" e
+  aquela vaga deixa de ser vaga.
+- **API:** `GET /api/whatsapp/situacao`, `GET /api/whatsapp/recebidas`, `POST /api/dp/ocorrencias/:id/whatsapp`,
+  `POST /api/dp/mapa-loja/convites`. Site: `dist/dp/whatsapp-canal.js` e `servidor/telas-site/src/telas/mapa/ReservaLinha.tsx`.
+- **Fica para depois:** foto do atestado pelo canal (mídia recebida; o cliente já tem `enviarMidia`); intermitente (11.4); a despesa da
+  cobertura (bloco 12); número oficial e produção, com decisão do Rodrigo.
+- Código: `servidor/api/src/whatsapp/`, `servidor/shared/src/whatsapp*.ts`, `servidor/api/src/dp/ocorrencias-whatsapp.service.ts`,
+  `servidor/api/src/dp/mapa-loja-convites.*.ts`. Testes: `servidor/tests/unidade/whatsapp-evolution.test.ts`,
+  `servidor/tests/integracao/whatsapp-evolution.test.ts` (CI), `tests/ocorrencias-telas.mjs` (2e) e `tests/mapa-loja-telas.mjs`.
+
+## Plano de Cargos: carreiras, faixa de referência e quem pode subir (10/12/2026, DP item 3.8)
+Pedido do item 3.8 (CONV L275): plano de cargos com faixas salariais e progressão. **Opção A aprovada pelo Marco em 10/12** ("Aprovo a
+opção A"), com as recomendações do plano para as perguntas 2 a 13 (P-80 em `11_DECISOES_PENDENTES.md`). Migration **0069** (era 0068; renumerada porque a 0068 do ponto entrou antes, mesmo SQL)
+(`dp_carreiras`, `dp_carreira_degraus`); rollback em `servidor/db/rollback/0069_dp_plano_cargos.sql` (apaga as carreiras: exportar antes).
+- **Salário continua do CARGO.** Cada degrau é um cargo do cadastro (id estável do posto: UUID ou `ref:N`). O salário de cada degrau é o
+  do cargo na Atualização Salários (`listarSalariosVigentes`), só para leitura, em **centavos inteiros** (`centavosDoBanco`). O plano
+  **nunca grava salário** nem muda posto.
+- **Carreira:** nome (2–80, único entre as ativas, sem caixa), observação (até 500), de 1 a 10 degraus em ordem (o 1º é a entrada, sem
+  regra). Um cargo fica em **uma carreira ativa só** (conferido no servidor dentro da trava `pg_advisory_xact_lock` da empresa; o índice é
+  simples porque a carreira desativada guarda os degraus como histórico). Não se apaga: desativa. Trava de versão; auditoria
+  `dp_carreiras` (criou/alterou/desativou/reativou, com os degraus antes e depois).
+- **Faixa (opcional):** mínimo e máximo em centavos. Só **avisa** quando o salário do cargo sai dela ("abaixo"/"acima"); não bloqueia e
+  não acompanha o dissídio (quem ajusta é o DP, na mão).
+- **Regra para chegar ao degrau (opcional, do 2º em diante):** meses mínimos no degrau anterior (contados pelo posto: postos seguidos do
+  mesmo cargo somam; vence no mesmo dia do mês ou no último dia do mês), treinamentos exigidos da Capacitação e nota mínima (a **maior**
+  nota da pessoa em cada treinamento exigido). Degrau sem regra mostra "ainda não tem regra para subir". Avaliação fica de fora.
+- **Quem pode subir:** cada pessoa ativa num posto aberto cujo cargo é um degrau (que não é o último) de carreira ativa, com o que falta.
+  É **só sugestão**. Se o setor da pessoa não tem posto do próximo cargo, ou não tem vaga livre, **só avisa**. Para subir, quem edita
+  pessoas abre o Cadastro Simples (`CicluzSimpleForm.edit`) e troca o posto, o caminho de sempre; a tela lembra de avisar a ConPlus. Não
+  exige exame de mudança de função.
+- **API:** `GET /api/dp/plano-cargos` (carreiras com salário, faixa e pessoas por degrau; cargos; treinamentos; quem pode subir;
+  `podeTrocarPosto`; `hoje`), `POST /api/dp/plano-cargos`, `PUT /api/dp/plano-cargos/:id` (com `versao`; desativar = `ativo: false`).
+  Vê e grava quem vê salário: administrador ou `cargos_salarios_editar` (a mesma regra do documento `cicluz-salarios-vigencias-v1`).
+  Códigos: `PLANO_CARGOS_INVALIDO`, `PLANO_CARGOS_REPETIDO`, `PLANO_CARGOS_VERSAO`, `PLANO_CARGOS_NAO_ENCONTRADA`, `PLANO_CARGOS_SEM_ACESSO`.
+- **Fora (fica para depois):** convenção coletiva e piso (item 3.6), salário por pessoa dentro da faixa (opção B), avaliação como regra.
+- Código: `servidor/api/src/dp/plano-cargos.*.ts`, `servidor/shared/src/dp/plano-cargos.ts` (+ `-regras.ts`, sem zod, usado pela tela),
+  `servidor/db/src/schema/dp-plano-cargos.ts`, `servidor/telas-site/src/telas/plano-cargos/`. Testes: `servidor/tests/unidade/dp-plano-cargos.test.ts`,
+  `servidor/telas-site/src/telas/plano-cargos/regras.test.ts` e `servidor/tests/integracao/dp-plano-cargos.test.ts` (CI).
 
 ## Mapa da Loja PROVISÓRIO: presença simulada, vagos hoje e reservas (10/12/2026, DP bloco 11)
 Pedido do Marco (10/12/2026): "um mapa provisório, simulando todas as partes da padaria + caixa etc. Depois jogamos o real." O ponto do
@@ -1026,7 +1109,8 @@ Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confund
   há aviso enviado (D-05).
 - **Reservas (11.3, só a sugestão):** tocar no posto vago lista o banco de reservas, primeiro quem prefere o turno do posto (ou
   Integral). "Chamar no WhatsApp" abre o `wa.me` com a mensagem da ESP §6.3 ("Você pode vir trabalhar hoje, das X às Y, no posto Z?");
-  **nada é enviado nem registrado** (D-05).
+  sem o WhatsApp da empresa, **nada é enviado nem registrado**. Com ele (D-05: Evolution em teste desde 10/12), o mesmo botão convida
+  pelo servidor e registra convite, aceite e recusa (seção da Evolution, acima).
 - **Simulação não vira ação sobre gente real** (achado da revisão, 10/12): quem não bateu aparece como "Fulano sem entrada
   (simulado)", nunca "não veio", e as marcas de batida levam "(simulado)". O convite às reservas só abre quando a vaga é real sem olhar
   a batida (`vagasReais`: posto com menos gente que as vagas ou ausência lançada em Ocorrências, `conviteLiberado`); a vaga que vem só
@@ -1039,8 +1123,7 @@ Fontes: ESP §6.1–6.3, PLT §4.7–4.8, conversa de 03/12 L1096 ("não confund
   e o selo "Padaria de exemplo".
 - **API:** `GET /api/dp/mapa-loja` (só leitura; vê quem vê pessoas, `DP_MAPA_SEM_ACESSO`). Resposta: `hoje`, `agora` (hora da loja),
   `fonte`, `exemplo`, `toleranciaMin`, `lugares`, `postos` (com o horário de hoje), `pessoas` (marca e batida), `reservas` (com WhatsApp).
-- **Fora (ficam para depois):** 11.4 intermitente (convocação com 3 dias) e alerta de habitualidade do freelancer (contador); 11.5
-  convite, aceite e recusa registrados e "quem aceitar primeiro é escalado" (pedem tabela e a revisão da D-05); a despesa do colaborador
+- **Fora (ficam para depois):** 11.4 intermitente (convocação com 3 dias) e alerta de habitualidade do freelancer (contador); a despesa do colaborador
   gerada pela cobertura (bloco 12).
 - Código: `servidor/shared/src/dp/mapa-loja.ts`, `servidor/api/src/dp/mapa-loja.*.ts`, `servidor/telas-site/src/telas/mapa/`. Testes:
   `servidor/tests/unidade/dp-mapa-loja.test.ts`, `servidor/tests/integracao/dp-mapa-loja.test.ts` (CI) e `tests/mapa-loja-telas.mjs`.
@@ -1123,6 +1206,57 @@ refeita). Rollback em `servidor/db/rollback/0059_dp_setor_etapas.sql` (apaga as 
 - Fonte única `servidor/shared/src/dp/setor-etapas.ts` (site: `dist/dp/setor-etapas-regras.js`, gerado). Testes:
   `servidor/tests/unidade/dp-setor-etapas.test.ts`, `servidor/tests/integracao/dp-setor-etapas.test.ts` (CI) e `tests/setor-etapas-telas.mjs`.
 
+## Ficha de Cargos: ficha do cargo OU da vaga (10/12/2026, entrega A, sem migration)
+Decisão do Marco ("pode manter como selecionar os 2"; D1 a D7 aprovadas em 10/12/2026: P-81). ESP §1 ("a ficha é da vaga") e §2.5
+("a ficha pode ser replicada em vários pontos").
+- **Vaga = posto** (`pt-…`) de DES - Área / Setor / Local (`postos`, 0033): cargo + lugar + horário + contratação/pagamento + vagas.
+- **Onde:** DES - Ficha de Cargos › cargo › bloco da ficha: seletor **"Ficha de"** (Cargo inteiro | Vaga: Área › Setor · horário), com
+  a marca "(ficha própria)". As vagas vêm de `GET /api/dp/postos` (Ver colaboradores); sem acesso, só a ficha do cargo.
+- **Guardado:** no mesmo documento `cicluz-job-profiles-v1`, chave `vacancyCards[postoId]` = `{ active, cargoId, sourceId, itens,
+  copiedFrom, updatedAt, history }`. Só os itens próprios; o servidor guarda o documento inteiro e projeta só áreas/exigências/vínculos
+  (`lerPerfis`), então a chave nova não muda tabela.
+- **Regra (D3):** o item próprio da vaga **substitui** o do cargo; o resto vem do cargo. Pode ser próprio (D2): atividades (4 listas),
+  qualidade (5), respeito, KPIs, condições, autonomia e valores. Sempre do cargo: CBO, código, departamento, documentos, salário,
+  premiações, critérios, benefícios, carreira, líderes e exigências. Do posto (só leitura): lugar, horário, contratação e pagamento,
+  vagas previstas (na vaga, as linhas do cargo sobre onde trabalha, horários compatíveis e tipo de contratação não aparecem).
+- **Na tela:** cada linha da ficha da vaga leva a origem (**Da vaga**, **Do cargo** ou **Do posto**). Janela "Ficha da vaga": cada item com
+  "Próprio desta vaga" / "Herdado do cargo" (herdado mostra o do cargo, sem editar). **Replicar para outras vagas** (do mesmo cargo;
+  a anterior vai para o histórico, `copiedFrom`). **Voltar a usar só a do cargo** desativa (fica guardada; Reativar).
+- **Posto que mudou de cargo:** a ficha da vaga não vale (fica guardada); gravar de novo começa do zero e guarda a antiga no histórico.
+- **Sugestões das etapas (14b, D7) na vaga:** vêm do lugar do posto; incluir põe nas primárias da vaga (se herdava, as do cargo viram
+  próprias, mais a nova). A ficha do cargo não muda.
+- **"Ver ficha":** na ficha do colaborador (Dados Pessoais: "Ficha desta vaga: própria / a do cargo") e em cada posto do DES -
+  Quadro de Lotação. Abre a Ficha de Cargos já na vaga (`CicluzJobCards.abrirVaga`); não abrindo (vaga removida, cargo fora do quadro
+  por área, sem acesso), o motivo aparece junto do botão e a pessoa fica onde estava. Cargo sem ficha ou com a ficha desativada: a
+  ficha da vaga avisa. `CicluzJobCards.daVaga(postoId, cargoId)` devolve a
+  ficha que vale. Escalas, Contratos, Horas extras, Avaliações e Caixa continuam lendo a ficha do cargo (não conhecem o posto).
+- **Entrega B (0071, SQL aprovado pelo Marco em 10/12/2026: "Aprovo a 0071"):** uniformes, exames e rotina na Agenda próprios da
+  vaga, na ficha da vaga (blocos "Rotina desta vaga na Agenda", "Exames desta vaga" e "Uniforme desta vaga"). Mesma regra D3: o da vaga
+  substitui o do cargo enquanto o posto for do cargo gravado (`cargo_chave`); posto que mudou de cargo guarda o antigo, que não vale.
+  - **Exames** (`posto_exames`; `GET/PUT/DELETE /api/dp/exames-vaga/:postoId`, quem edita pessoas): periodicidade, complementares
+    sugeridos e observação. Gravar ou "Usar os do cargo" recalcula o vencimento dos exames APTO de quem está no posto (a data do
+    próximo periódico escrita no ASO continua valendo); a janela mostra quantos exames APTO estão na vaga. A periodicidade do cargo não
+    mexe em quem está numa vaga com exame próprio. A guia de exames sugere os complementares da vaga da pessoa.
+  - **Uniformes** (`uniforme_postos` + `uniforme_posto_pecas`; `PUT/DELETE /api/dp/uniformes/vagas/:postoId`; `GET /api/dp/uniformes`
+    devolve `postos`): as peças e o máximo de cada uma (1 a 3). O kit da vaga substitui o do cargo no bonequinho e na trava da entrega
+    (`vinculoDaPessoa`). "Usar o kit do cargo" apaga o da vaga.
+  - **Rotina** (`agenda_compromissos.rotina_posto_id`; `GET/PUT /api/dp/rotina-vaga/:postoId`): com primárias próprias, "Levar para a
+    Agenda" cria a rotina da vaga (vínculo `dp-rotina-vaga:`), que vai **só** para quem está no posto; essa pessoa **deixa de receber**
+    a rotina do cargo naquele setor (`membrosDoModelo`, `api/src/agenda/rotina-area.regras.ts`). "Tirar da Agenda" devolve a do cargo.
+    Sem primárias próprias, a vaga segue a rotina do cargo.
+  - Auditoria: `posto_exames`, `uniforme_posto` e `dp_rotina_vaga` (apagar aparece como "desativou").
+  - **Rotina, cargo do posto:** a rotina da vaga só vale enquanto o posto tem o cargo gravado (`rotina_cargo_ids`); se o posto mudar de
+    cargo, ninguém a recebe e a pessoa volta à rotina do cargo novo. A pessoa sai da rotina do cargo só na área que contém o lugar da vaga.
+  - **Pendente (não resolvido aqui):** trocar a pessoa de posto, ou o posto mudar de cargo, não recalcula o vencimento dos exames APTO
+    já lançados (ficam com a periodicidade de antes até a próxima gravação do cargo ou da vaga). Já era assim com o cargo antes da 0071;
+    a vaga só aumenta o caso. Decidir com o Marco se recalcula na troca de posto.
+- Código: `servidor/telas-site/src/telas/fichas/` `vaga.ts` (regras), `FichaDaVaga.tsx` (seletor e bloco), `JanelasDaVaga.tsx`,
+  `JanelaDaFicha.tsx` (a janela do cargo saiu de `Janelas.tsx`, que passava de 400 linhas), `RotinaDaVaga.tsx`, `ExamesDaVaga.tsx`,
+  `UniformeDaVaga.tsx`, `Origem.tsx`; `api/vaga.ts`; `lotacao/QuadroTela.tsx`; `colaboradores/Ficha.tsx`. Servidor: `api/src/dp/`
+  `vaga.repository.ts`, `exames-vaga.service.ts`, `uniformes-vaga.service.ts`, `rotina-setor.service.ts` (lerVaga/levarVaga). Testes:
+  `fichas/vaga.test.ts`, `tests/fichas-vaga-telas.mjs`, `servidor/tests/unidade/dp-ficha-vaga.test.ts` e os de integração de exames por
+  cargo, uniformes × cargo e rotina do setor.
+
 ## Ocorrências: atestado pendente da falta (09/12/2026, DP bloco 09b)
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0058"). Só acrescenta 4 colunas e 5 CHECKs em `ocorrencias`; registros antigos ficam sem
 pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` (apaga o que foi lançado: exportar antes). Fontes: bloco 09
@@ -1138,9 +1272,10 @@ pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` 
 - **Lista:** o topo conta "N atestados pendentes, N com prazo vencido" (ocorrências ativas) e a coluna Documento mostra "atestado
   pendente/vencido/entregue".
 - **Lembrar pelo WhatsApp:** link wa.me com texto neutro ("o prazo para entregar o atestado referente a DD/MM vai até …"), no formulário e
-  nos detalhes, por quem edita pessoas.
+  nos detalhes, por quem edita pessoas. Com o WhatsApp da empresa ligado (D-05: Evolution em teste desde 10/12), o mesmo botão manda pelo
+  servidor, com o prazo gravado.
 - **Fica para depois:** prazo de justificar pendência de ponto (bloco 10, com o ponto importado); receber a foto do atestado pelo canal
-  (só com a API oficial do WhatsApp, D-05).
+  (o canal já recebe mensagens pela Evolution em teste; a mídia fica para depois).
 - Fonte única `servidor/shared/src/dp/ocorrencias-aviso.ts`. Testes: `servidor/tests/unidade/dp-ocorrencias-aviso.test.ts`,
   `servidor/tests/integracao/dp-ocorrencias.test.ts` (CI) e `tests/ocorrencias-telas.mjs` (2d).
 
@@ -1148,7 +1283,7 @@ pendência. Rollback em `servidor/db/rollback/0058_dp_ocorrencias_atestado.sql` 
 SQL aprovado pelo Marco em 09/12 ("Aprovo a 0055"; o número virou **0057** porque 0055 e 0056 já eram de outras PRs, SQL igual). Só
 acrescenta 5 colunas e 6 CHECKs em `ocorrencias`; registros antigos ficam sem aviso. Rollback em `servidor/db/rollback/0057_dp_ocorrencias_aviso.sql`
 (apaga o que foi lançado nas colunas: exportar antes). Fontes: bloco 09 ("aviso de falta 20 min antes da entrada → fora do prazo →
-ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atípica, marcada pelo gestor com justificativa) e D-05 (só wa.me).
+ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atípica, marcada pelo gestor com justificativa) e D-05 (na época só wa.me; desde 10/12 Evolution em teste).
 - **Sem tela nova:** na ocorrência de FALTA (injustificada e justificada), com "Foi comunicado?" = Sim, aparecem Data e Hora do aviso, Por
   onde (WhatsApp, Ligação, Pessoalmente, Outro) e Entrada prevista no dia. Hora local da loja, sem fuso (`aviso_em timestamp`,
   `entrada_prevista time`). Módulo à parte: `dist/dp/ocorrencias-aviso.js`.
@@ -1161,6 +1296,8 @@ ocorrência sugerida"), PLT §4.3, ESP §3 (exceção = situação grave e atíp
   "Lançar medida pela falta de aviso" nas ações da linha e nos detalhes. Abre uma ADVERTÊNCIA nova com pessoa, data e motivo preenchidos;
   categoria, escada e gravação ficam com o DP. Nada é lançado sozinho.
 - **Confirmar pelo WhatsApp:** link wa.me (`CicluzGP.openWhatsApp`) para o WhatsApp do cadastro, texto neutro sem motivo nem saúde.
+  Com o WhatsApp da empresa ligado (D-05: Evolution em teste desde 10/12), o mesmo botão manda pelo servidor, e o aviso pode vir da
+  mensagem recebida (seção da Evolution).
 - A lista mostra "SIM · fora do prazo" / "SIM · no prazo" na coluna "Foi comunicado?".
 - **Fica para depois:** atraso (bloco 10, depende da batida); entrada prevista puxada da escala da pessoa (hoje é digitada). Pendência de atestado
   com prazo e ciência: 09b, acima.

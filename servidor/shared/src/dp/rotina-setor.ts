@@ -19,3 +19,15 @@ export const envioSchema = z.object({
   atividades: z.array(z.string().max(2000)).max(MAX_ATIVIDADES * 2)
 });
 export type Envio = z.infer<typeof envioSchema>;
+
+/** Id do posto (vaga) de DES - Área / Setor / Local. */
+export const postoIdSchema = z.string().regex(ID_CADASTRO, "Vaga inválida.");
+/** Rotina da vaga: levar (ou atualizar) com as primárias da ficha da vaga, ou tirar da Agenda (levar = false). */
+export const envioVagaSchema = z.object({
+  cargoNome: z.string().trim().min(1, "Informe o cargo.").max(120),
+  /** Como a vaga aparece no título: "Caixa › Frente · Manhã 6x1". */
+  vaga: z.string().trim().min(1, "Informe a vaga.").max(160),
+  levar: z.boolean(),
+  atividades: z.array(z.string().max(2000)).max(MAX_ATIVIDADES * 2)
+});
+export type EnvioVaga = z.infer<typeof envioVagaSchema>;

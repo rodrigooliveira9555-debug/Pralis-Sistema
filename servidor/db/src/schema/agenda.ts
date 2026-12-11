@@ -281,6 +281,10 @@ export const agendaCompromissos = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    // Rotina por vaga (0071, P-81 D4, Marco 10/12/2026): o modelo com posto vai só para quem está no posto (colaborador_postos
+    // aberto, ligado à conta por perfis_usuarios.colaborador_id), e essa pessoa sai da rotina do cargo da ficha. Nulo = área + cargos.
+    // Sem FK: postos é refeita a cada gravação da Área / Setor / Local.
+    rotinaPostoId: text("rotina_posto_id"),
     excluidoEm: timestamp("excluido_em", { withTimezone: true }),
     excluidoPor: text("excluido_por").references(() => usuarioAutenticacao.id),
     versao: integer("versao").notNull().default(1),
@@ -335,6 +339,7 @@ export const agendaCompromissos = pgTable(
       "agenda_compromissos_rotina_check",
       sql`(not ${t.rotinaArea} or (${t.areaId} is not null and ${t.origemId} is null and ${t.rotinaModeloId} is null)) and ((${t.rotinaModeloId} is null) = (${t.rotinaModeloVersao} is null))`
     ),
+    check("agenda_compromissos_rotina_posto_check", sql`${t.rotinaPostoId} IS NULL OR char_length(${t.rotinaPostoId}) BETWEEN 1 AND 80`),
     foreignKey({ name: "agenda_compromissos_rotina_modelo_fk", columns: [t.empresaId, t.rotinaModeloId], foreignColumns: [t.empresaId, t.id] }),
     index("agenda_compromissos_rotina_modelo_idx").on(t.empresaId, t.rotinaModeloId).where(sql`${t.rotinaModeloId} is not null`),
     // Uma tarefa por referência de tela (a cópia concluída de uma repetição herda a referência e fica de fora).

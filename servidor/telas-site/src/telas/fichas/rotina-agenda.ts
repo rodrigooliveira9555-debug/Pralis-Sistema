@@ -68,3 +68,23 @@ export function resumoDepois(r: RotinaDoCargoResposta): string {
       : "ninguém com este cargo nos setores ainda.")
   );
 }
+
+/** O selo de cada setor (classes .pill do site): em dia verde, desatualizada e fora em âmbar/neutro, saiu da ficha em vermelho. */
+export function seloDaLinha(l: LinhaSetor): { estado: "feito" | "pendente" | "na" | "atencao"; texto: string } {
+  if (l.situacao === "em-dia") return { estado: "feito", texto: "Em dia" };
+  if (l.situacao === "desatualizada") return { estado: "pendente", texto: "Desatualizada" };
+  if (l.situacao === "saiu") return { estado: "atencao", texto: "Saiu da ficha" };
+  return { estado: "na", texto: "Fora da Agenda" };
+}
+
+/** A linha de números do bloco: "Na Agenda em 2 de 3 setores · 5 pessoas recebem todo dia · 8 atividades na ficha". */
+export function resumoDoBloco(linhas: readonly LinhaSetor[], atividades: number): string {
+  const daFicha = linhas.filter((l) => l.situacao !== "saiu");
+  const naAgenda = daFicha.filter((l) => l.situacao === "em-dia" || l.situacao === "desatualizada").length;
+  const pessoas = linhas.filter((l) => l.situacao !== "fora").reduce((n, l) => n + l.pessoas, 0);
+  return [
+    "Na Agenda em " + naAgenda + " de " + plural(daFicha.length, "setor", "setores"),
+    pessoas ? plural(pessoas, "pessoa recebe", "pessoas recebem") + " todo dia" : "ninguém recebe ainda",
+    plural(atividades, "atividade", "atividades") + " na ficha",
+  ].join(" · ");
+}

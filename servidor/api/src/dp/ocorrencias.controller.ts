@@ -5,6 +5,7 @@ import { perfilDaRequisicao } from "../auth/guards.ts";
 import * as catalogo from "./ocorrencias-catalogo.service.ts";
 import * as importacao from "./ocorrencias-importacao.service.ts";
 import * as ocorrencias from "./ocorrencias.service.ts";
+import * as ocorrenciasWhatsapp from "./ocorrencias-whatsapp.service.ts";
 
 const params = z.object({ id: z.string().trim().min(1).max(64) });
 const nivelParams = z.object({ nivel: z.string().trim().min(1).max(20) });
@@ -20,6 +21,10 @@ export async function registrarRotasDpOcorrencias(app: FastifyInstance) {
   );
   app.post("/api/dp/ocorrencias/:id/cancelar", async (request) =>
     ok(await ocorrencias.cancelar(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
+  );
+  // Confirmar o aviso / lembrar o atestado pelo WhatsApp (Evolution, TESTE): sai pelo servidor ou volta o link wa.me de reserva.
+  app.post("/api/dp/ocorrencias/:id/whatsapp", async (request) =>
+    ok(await ocorrenciasWhatsapp.enviar(perfilDaRequisicao(request), params.parse(request.params).id, request.body))
   );
   app.post("/api/dp/ocorrencias/importacao", async (request) => ok(await importacao.importar(perfilDaRequisicao(request), request.body)));
 

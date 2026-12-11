@@ -4,6 +4,7 @@ import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import * as repo from "./compromissos.repository.ts";
 import type { LinhaCompromisso, LinhaParticipante, NovoCompromisso } from "./compromissos.repository.ts";
 import { paraRegra, subtarefasDe, type Subtarefa } from "./compromissos.service.ts";
+import { membrosDoModelo, vagasComRotina } from "./rotina-area.regras.ts";
 import { horaLocal } from "./rotina.regras.ts";
 
 // Rotina por área (0016, P-58; Zé 30/11/2026, a partir do áudio do Rodrigo de 27/11): o compromisso marcado como rotina de
@@ -21,24 +22,6 @@ const LIMITE_REMOCAO = (abertas: number) => Math.max(5, Math.floor(abertas / 2))
 export const idDaCopia = (modeloId: string, usuarioId: string) => "rot-" + createHash("sha256").update(modeloId + "|" + usuarioId).digest("hex").slice(0, 32);
 const refDaCopia = (modeloId: string, usuarioId: string) => `rotina:${modeloId}:${usuarioId}`;
 const usuarioDaCopia = (c: Pick<LinhaCompromisso, "vinculoRef">) => (c.vinculoRef ?? "").split(":").slice(2).join(":");
-
-type Conta = { usuarioId: string; areaIds: string[]; cargoId?: string | null };
-type Local = { id: string; paiId: string | null };
-
-/**
- * Quem é da área (e das subáreas) e, com cargos escolhidos, tem um deles (0021). null: a área não existe no cadastro — a
- * rotina congela.
- */
-export function membrosDaArea(areaId: string, locais: Local[], contas: Conta[], cargoIds: string[] = []): Set<string> | null {
-  if (!locais.some((l) => l.id === areaId)) return null;
-  const sub = new Set([areaId]);
-  for (let mudou = true; mudou; ) {
-    mudou = false;
-    for (const l of locais) if (l.paiId && sub.has(l.paiId) && !sub.has(l.id)) { sub.add(l.id); mudou = true; }
-  }
-  const cargos = new Set(cargoIds);
-  return new Set(contas.filter((c) => (c.areaIds ?? []).some((a) => sub.has(a)) && (!cargos.size || (c.cargoId != null && cargos.has(c.cargoId)))).map((c) => c.usuarioId));
-}
 
 /** A primeira ocorrência a partir de hoje (quem entra depois não começa com dias atrasados). */
 function primeiraData(m: LinhaCompromisso, hoje: string): string | null {
@@ -105,8 +88,9 @@ async function planejar(ex: typeof banco | TransacaoBanco, empresaId: string): P
   const modeloPorId = new Map(modelos.map((m) => [m.id, m]));
   // Cópia de modelo que não é mais rotina (excluído ou desmarcado): a aberta sai; a concluída fica (histórico).
   for (const c of copias) if (!c.excluidoEm && !c.concluida && !modeloPorId.has(c.rotinaModeloId!)) passos.push({ tipo: "esconder", copia: c });
+  const vagas = vagasComRotina(modelos);
   for (const m of modelos) {
-    const alvo = membrosDaArea(m.areaId!, locaisE, contas, m.rotinaCargoIds ?? []);
+    const alvo = membrosDoModelo(m, locaisE, contas, vagas);
     if (!alvo) continue; // área fora do cadastro: congela
     const minhas = copias.filter((c) => c.rotinaModeloId === m.id);
     const porUsuario = new Map(minhas.map((c) => [usuarioDaCopia(c), c]));

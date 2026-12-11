@@ -36,6 +36,9 @@ const body=el('div','content uniforms-content');panel.append(head,body);view.app
 addShortcuts(view.id,()=>menuBack(2,GROUP)());
 /* Tela inicial enxuta (18/11/2026, Rodrigo): uma nota curta, como nas outras listas, e sem o filtro por tipo — as colunas da lista e a busca do rodapé fazem esse papel. */
 body.append(el('p','profiles-note','Cada linha liga um tipo de ocorrência a um grupo, uma categoria, uma subcategoria, um nível e um documento. Nada é aplicado automaticamente.'));
+/* Painel do alto (10/12/2026, pedido do Marco): como funciona, resumo e catálogo por grupo A–E com a escada, em React
+   (servidor/telas-site/src/telas/tipos-ocorrencia); só lê o catálogo. A lista abaixo continua sendo onde se cadastra e edita. */
+const painel=el('div','dp-painel');body.append(painel);
 const warn=el('p','people-alert');warn.setAttribute('role','alert');warn.hidden=true;const okNote=el('p','profiles-note');okNote.setAttribute('role','status');okNote.hidden=true;body.append(warn,okNote);
 
 /* Parte superior: tabela */
@@ -161,7 +164,9 @@ async function abrir(){aviso={ok:'',erro:''};render();const r=await carregar();c
  if(view.classList.contains('show'))render()}
 /* Carga inicial: só por clique, com o catálogo vazio no servidor (automática, num aparelho sem o catálogo, tomaria o lugar do de verdade). */
 function cargaInicial(){confirmDialog('Criar a carga inicial?','Cria Advertência, Suspensão e Justa causa para cada subcategoria ativa da matriz, mais as duas faltas, sem nível e sem documento. Se o catálogo estava guardado em outro aparelho, abra esta tela nele primeiro com o administrador: a transferência leva o que está lá.','Criar',async()=>{const r=await API().criarCargaInicial();if(r.erro)return r.erro;aviso={ok:'Carga inicial criada: '+conta(r.recebidos,'cadastro','cadastros')+'. Defina o grupo e o nível de cada um.',erro:''};render();return null},()=>{})}
-function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';abrir();normalizeHeaderActions(view)}
+function show(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=menuCrumb(2,GROUP,TITLE);const t=document.getElementById('title');if(t)t.textContent=TITLE;closeForm();flash.textContent='';abrir();window.CicluzPaineisDp?.tipos(painel);normalizeHeaderActions(view)}
 window.showOccurrenceCatalog=show;
-window.CicluzOccurrenceCatalog={carregar,estado:()=>API()?.estado()||null,catsOf,byId:catById,catText,docInfo,docName,grupoText,nivelText};
+/* abrirEscada: o painel do alto leva ao painel "Escada por reincidência" (abre e rola até ele). */
+function abrirEscada(){setRules(true);rulesPanel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});rulesToggle.focus({preventScroll:true})}
+window.CicluzOccurrenceCatalog={carregar,estado:()=>API()?.estado()||null,catsOf,byId:catById,catText,docInfo,docName,grupoText,nivelText,abrirEscada};
 })();

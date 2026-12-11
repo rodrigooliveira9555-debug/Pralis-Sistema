@@ -2,8 +2,10 @@ import { memo, useEffect, useRef, useState } from "react";
 import { site, type Pessoa } from "../../site/globais.ts";
 import { Botao } from "../../componentes/Basicos.tsx";
 import { useNosDoSite } from "../../componentes/NoDoSite.ts";
+import { VerFicha } from "../../componentes/VerFicha.tsx";
 import { ProximosPassos } from "./Acompanhamento.tsx";
 import type { ControleColaboradores } from "./controle.ts";
+import { Pasta } from "./Pasta.tsx";
 import { Secao, Termos } from "./Pecas.tsx";
 import { Documentos, Registros } from "./Registros.tsx";
 import * as R from "./regras.ts";
@@ -11,6 +13,7 @@ import * as R from "./regras.ts";
 // Ficha individual (antes dist/collaborators.js, openFile): situação, ações, etapas da admissão, desligamento, dados pessoais (o
 // Cadastro Completo vem do servidor ao abrir), dependentes, documentos, as seções Jornada e Documentações (nós prontos do site) e os
 // registros das outras telas. É um retrato do momento em que abriu: memo, e o controle a remonta (key) a cada abertura, como a antiga.
+// Desde 10/12/2026 (pedido do Marco) abre com a "pasta": um bloco por assunto, com a contagem, que leva à seção.
 
 export const Ficha = memo(function Ficha({ ctl, id }: { ctl: ControleColaboradores; id: string }) {
   const { P } = ctl;
@@ -68,6 +71,7 @@ export const Ficha = memo(function Ficha({ ctl, id }: { ctl: ControleColaborador
         ) : null}
         {R.podeAtivar(P, p) ? <Botao onClick={() => ctl.pedirAtivacao(p)}>Ativar Colaborador</Botao> : null}
       </div>
+      <Pasta ctl={ctl} p={p} />
       <section className="profiles-section">
         <h3 ref={etapas}>Etapas de admissão</h3>
         {ti?.alert && !tr?.decision ? <p className="people-alert">{ti.alert}</p> : null}
@@ -130,6 +134,7 @@ function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
       <section className="profiles-section">
         <h3>Dados Pessoais</h3>
         <Termos linhas={R.dadosPessoais(p, ctl.cpf, ctl.telefone)} />
+        <FichaDoPosto p={p} />
         <h4 className="people-subtitle">Cadastro Completo</h4>
         <div>
           {"aviso" in completo ? (
@@ -152,6 +157,20 @@ function DadosPessoais({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
         </div>
       </section>
     </>
+  );
+}
+
+/** A ficha que a pessoa herda pelo posto (ESP §1): a da vaga, quando ela tem ficha própria, ou a do cargo. Abre na Ficha de Cargos. */
+function FichaDoPosto({ p }: { p: Pessoa }) {
+  const J = site().CicluzJobCards;
+  if (!p.postoId || !p.jobKey || !J) return null;
+  const { propria } = J.daVaga(p.postoId, p.jobKey);
+  const postoId = p.postoId;
+  return (
+    <div className="profiles-controls">
+      <span className="profiles-note">{propria ? "Ficha desta vaga: própria." : "Ficha desta vaga: a do cargo."}</span>
+      <VerFicha classe="btn secondary" abrir={(ainda) => J.abrirVaga(postoId, ainda)} />
+    </div>
   );
 }
 

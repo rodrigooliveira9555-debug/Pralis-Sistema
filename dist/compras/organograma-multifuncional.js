@@ -1290,9 +1290,82 @@
     if (h.ativo) U.confirmar('Desativar horário / escala?', '"' + h.nome + '" não poderá ser escolhido em novos vínculos.' + (n ? ' Os ' + n + ' colaborador(es) já vinculados continuam com ele até receberem outro.' : ''), 'Desativar', trocar, { cor: cor(), corTexto: COR_TEXTO });
     else trocar();
   }
-  /** A lista do cartão DES - Horário / Escala: o mesmo cadastro e a mesma janela do organograma. */
+  /* ---------- A semana do horário (10/12/2026, pedido do Marco: telas do DP mais ricas, "a semana visual") ----------
+   * Seg a Dom lado a lado: o dia, a régua das 24 horas com o trabalho (trabalhoNoDia, a mesma conta da BARRA; o almoço é o vão) e a
+   * entrada–saída; folga fica vazia e o dia com horário próprio ganha a borda da cor. No 12x36 a semana não se repete: um plantão só. */
+  const MIN_DIA = 1440;
+  function trechosDoDia(t) {
+    const pares = t.almoco ? [[t.entrada, t.almoco[0]], [t.almoco[1], t.saida]] : [[t.entrada, t.saida]];
+    return pares.flatMap(([a, b]) => { const i = minDe(a); const f = minDe(b); return f > i ? [[i, f]] : [[i, MIN_DIA], [0, f]].filter(([x, y]) => y > x); });
+  }
+  function reguaDoDia(t) {
+    const r = el('span', 'org-semana-regua'); r.setAttribute('aria-hidden', 'true');
+    if (t) trechosDoDia(t).forEach(([i, f]) => { const p = el('span', 'org-semana-trecho'); p.style.setProperty('--ini', String(i / MIN_DIA)); p.style.setProperty('--fim', String(f / MIN_DIA)); r.append(p); });
+    return r;
+  }
+  function semanaDoHorario(h) {
+    const box = el('div', 'org-semana'); box.setAttribute('role', 'list'); box.setAttribute('aria-label', 'Semana de ' + h.nome);
+    if (h.escala === '12x36') {
+      const t = trabalhoNoDia(h, '1'); const c = el('div', 'org-semana-dia org-semana-plantao'); c.setAttribute('role', 'listitem');
+      c.append(el('b', null, '12x36'), reguaDoDia(t), el('small', null, t ? 'Plantão ' + t.entrada + '–' + t.saida + ', um dia sim, um dia não' : 'Sem horário'));
+      box.append(c); return box;
+    }
+    DIAS.forEach(([k, curto, longo]) => {
+      const t = trabalhoNoDia(h, k); const proprio = !!(t && h.porDia && h.porDia[k]);
+      const c = el('div', 'org-semana-dia' + (t ? '' : ' is-folga') + (proprio ? ' is-proprio' : '')); c.setAttribute('role', 'listitem');
+      c.setAttribute('aria-label', longo + ': ' + (t ? t.entrada + ' às ' + t.saida + (t.almoco ? ', intervalo ' + t.almoco[0] + ' às ' + t.almoco[1] : ', sem intervalo') + (proprio ? ', horário próprio' : '') : 'folga'));
+      // Entrada e saída em dois pedaços: no celular (dia com ~32 px) cada um vai numa linha, sem cortar.
+      const horas = el('small'); if (t) horas.append(el('span', null, t.entrada), el('span', null, '–' + t.saida)); else horas.textContent = 'Folga';
+      c.append(el('b', null, curto), reguaDoDia(t), horas);
+      box.append(c);
+    });
+    return box;
+  }
+  /** O topo do cartão DES - Horário / Escala: o passo a passo, com atalho para cada tela, e o Resumo em números. */
+  function topoDosHorarios(lista) {
+    const passos = U.secao('Como funciona');
+    const corpo = el('div', 'compras-lista'); corpo.id = 'horario-como-funciona';
+    const abrir = (rotulo, f) => (typeof f === 'function' ? U.botao(rotulo, f) : null);
+    const passo = (n, titulo, texto, botao) => U.linhaLista({ icone: ICONE_RELOGIO, titulo: n + '. ' + titulo, detalhe: texto, direita: botao || undefined });
+    corpo.append(
+      passo(1, 'Cadastre o horário / escala', 'Aqui, em "Novo Horário / Escala": a escala, os dias, a carga da semana, a entrada e o intervalo; a saída é calculada.'),
+      passo(2, 'Ligue o horário ao cargo no setor', 'No Organograma Multifuncional, cada cargo do setor tem um horário e as vagas.', abrir('Abrir Organograma', () => window.CicluzCompras && CicluzCompras.abrir('organograma-multifuncional'))),
+      passo(3, 'Vincule as pessoas', 'Em DES - Lançamento de Horário / Escala, a partir de uma data; o histórico fica guardado.', abrir('Abrir Lançamento', window.showJornada && (() => window.showJornada('links'))))
+    );
+    // O botão da ponta mostra e esconde o passo a passo; o site completa os botões de texto depois (ícone), então troca-se o botão inteiro.
+    const ponta = el('span', 'compras-secao-ponta');
+    const pintar = (aberto) => {
+      corpo.hidden = !aberto;
+      const b = U.botao(aberto ? 'Esconder o passo a passo' : 'Ver o passo a passo', () => { pintar(corpo.hidden); ponta.querySelector('button')?.focus(); });
+      b.setAttribute('aria-expanded', String(aberto)); b.setAttribute('aria-controls', corpo.id);
+      ponta.replaceChildren(b);
+    };
+    pintar(!lista.length);
+    passos.querySelector('.compras-secao-cab').append(ponta);
+    passos.append(corpo);
+    if (!lista.length) return [passos];
+    const ativos = lista.filter((h) => h.ativo);
+    const gente = ativos.map((h) => [h, J().vinculados(h.id)]);
+    const vazios = gente.filter(([, n]) => !n).map(([h]) => h.nome);
+    const revisar = lista.filter((h) => h.revisar && h.revisar.length).map((h) => h.nome);
+    const alguns = (nomes) => (nomes.length <= 3 ? nomes.join(', ') : nomes.slice(0, 3).join(', ') + ' e mais ' + (nomes.length - 3));
+    const escalas = ['5x2', '4x3', '12x36'].map((e) => [e, ativos.filter((h) => h.escala === e).length]).filter(([, n]) => n).map(([e, n]) => e + ' ' + n).join(' · ');
+    const numero = (v, alerta) => el('b', alerta ? 'compras-alerta-texto' : null, String(v));
+    const resumo = U.secao('Resumo'); const linhas = el('div', 'compras-lista');
+    linhas.append(
+      U.linhaLista({ icone: ICONE_RELOGIO, titulo: 'Horários ativos', detalhe: (escalas || 'Sem escala definida') + (lista.length > ativos.length ? ' · ' + (lista.length - ativos.length) + ' inativo(s)' : ''), direita: numero(ativos.length, false) }),
+      U.linhaLista({ icone: ICONE_RELOGIO, titulo: 'Colaboradores vinculados', detalhe: vazios.length ? 'Sem ninguém: ' + alguns(vazios) + '.' : 'Todo horário ativo tem gente vinculada.', direita: numero(gente.reduce((t, [, n]) => t + n, 0), false) }),
+      U.linhaLista({ icone: ICONE_RELOGIO, titulo: 'Pedem revisão', detalhe: revisar.length ? alguns(revisar) + ' (convertidos do cadastro antigo).' : 'Nenhum horário pedindo revisão.', direita: numero(revisar.length, revisar.length > 0) })
+    );
+    resumo.append(linhas);
+    return [passos, resumo];
+  }
+
+  /** A lista do cartão DES - Horário / Escala: o mesmo cadastro e a mesma janela do organograma; antes dela, o passo a passo e o Resumo. */
   function listaDeHorarios(aoMudar) {
     const lista = todosHorarios().sort((a, b) => (b.ativo - a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR'));
+    const tudo = document.createDocumentFragment();
+    tudo.append(...topoDosHorarios(lista));
     const sec = U.secao('Horários / Escalas', undefined, U.pontaDaLista(lista.length, lista.length + (lista.length === 1 ? ' horário / escala cadastrado' : ' horários / escalas cadastrados')));
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Horário / Escala', 'Criar horário / escala', () => editarHorario(null, aoMudar)));
     const linhas = el('div', 'compras-lista');
@@ -1306,10 +1379,12 @@
       // O botão de tirar da lista é o de situação (Desativar / Reativar), o mesmo dos outros cadastros: horário não se apaga.
       if (window.CicluzUniformUI) CicluzUniformUI.botaoSituacao(row, h.ativo, h.nome);
       if (!h.ativo) row.classList.add('inativo');
+      const texto = row.querySelector('.compras-linha-texto'); if (texto) texto.append(semanaDoHorario(h));
       linhas.append(row);
     });
     sec.append(linhas);
-    return sec;
+    tudo.append(sec);
+    return tudo;
   }
   // Conversão única dos horários já gravados: cópia de segurança antes; schedules.js guarda a marca de feito.
   if (J() && J().adotarHorarioNovo) J().adotarHorarioNovo({ deJornada, paraJornada, novos: horariosParaImportar });

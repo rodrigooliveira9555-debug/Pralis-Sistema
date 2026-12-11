@@ -37,7 +37,7 @@ function carregar(){if(lendo)return lendo;if(!API()||!RG()){loadError=true;aviso
   /* O que não entrou fica guardado neste navegador (cópia de segurança), nunca some em silêncio. */
   if(t?.fora)aviso.erro=conta(t.fora,'ocorrência do navegador não entrou no servidor','ocorrências do navegador não entraram no servidor')+' (pessoa fora do cadastro ou dados incompletos). Ficaram guardadas neste navegador como cópia de segurança: lance de novo pela tela, se precisar.';
   const r=await API().ler();if(r.estado)aplicar(r.estado);else{loadError=!carregado;aviso.erro=r.erro+(r.status===403?'':' Recarregue a página antes de alterar.')}
-  const rc=await catalogo;if(rc?.erro&&!aviso.erro)aviso.erro='Tipos de ocorrência: '+rc.erro})().finally(()=>{lendo=null;if(view.classList.contains('show')){paintLoad();renderHistory();if(!saving)save.disabled=loadError||!data.podeEditar;paintCatalog()}});return lendo}
+  const rc=await catalogo;if(rc?.erro&&!aviso.erro)aviso.erro='Tipos de ocorrência: '+rc.erro})().finally(()=>{lendo=null;if(!carregado)window.dispatchEvent(new CustomEvent('cicluz-ocorrencias-falhou'));if(view.classList.contains('show')){paintLoad();renderHistory();if(!saving)save.disabled=loadError||!data.podeEditar;paintCatalog()}});return lendo}
 function load(){if(!carregado&&!lendo)carregar();return lendo||Promise.resolve()}
 /* Conflito de versão: relê a lista do servidor (fechar e abrir de novo passa a trazer a versão atual). */
 function recarregar(){carregado=false;return carregar()}
@@ -62,7 +62,10 @@ const addButton=button('',()=>novaOcorrencia(),'shortcut-circle');addButton.titl
 /* Dois avisos fixos: erro (alert) e informação (status); cada um some quando vazio e é mostrado uma vez. */
 const loadNote=el('p','profiles-error');loadNote.setAttribute('role','alert');loadNote.hidden=true;
 const okNote=el('p','profiles-note');okNote.setAttribute('role','status');okNote.hidden=true;
-body.append(el('div','form-note','As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) ficam protegidos: só quem tem “Dado de saúde” vê. Anexos ficam só nesta página e o áudio só neste aparelho. Nenhuma penalidade, desconto ou desligamento é aplicado automaticamente.'),loadNote,okNote);
+/* Painel do alto (10/12/2026, pedido do Marco): resumo do mês por nível, atestados pendentes, reincidência e histórico da pessoa, em
+   React (servidor/telas-site/src/telas/ocorrencias-painel); só lê esta lista e o catálogo. */
+const painel=el('div','dp-painel');
+body.append(el('div','form-note','As ocorrências ficam no servidor. Dados médicos (clínica, CID, médico e CRM) ficam protegidos: só quem tem “Dado de saúde” vê. Anexos ficam só nesta página e o áudio só neste aparelho. Nenhuma penalidade, desconto ou desligamento é aplicado automaticamente.'),loadNote,okNote,painel);
 function paintLoad(){const erro=aviso.erro||(loadError?'Não foi possível ler as ocorrências do servidor. Recarregue a página.':'');loadNote.textContent=erro;loadNote.hidden=!erro;okNote.textContent=aviso.ok;okNote.hidden=!aviso.ok;if(!loadError&&!lendo)aviso={ok:'',erro:''};addButton.hidden=!data.podeEditar}
 
 /* ---------- Formulário ---------- */
@@ -77,7 +80,7 @@ const status=el('select');STATUSES.forEach(([s])=>status.add(new Option(s,s)));c
 /* Sim/Não obrigatório, sem resposta pronta: lista de escolha do padrão (42 px), como os outros campos da janela. Antes eram dois botões de rádio, que dentro da janela ficavam espremidos. */
 const comm=el('select');for(const [v,t] of [['','Selecione'],['SIM','Sim'],['NÃO','Não']])comm.add(new Option(t,v));const commBox=lbl('Foi comunicado? *',comm);
 /* Aviso de ausência da falta (bloco 09a): hora, canal, entrada prevista, prazo e exceção grave (dist/dp/ocorrencias-aviso.js). */
-const AV=()=>window.CicluzOcorrenciasAvisoTela,avisoUI=AV()?.criar({tipo:()=>type.value,comunicado:()=>comm.value,data:()=>dateIn.iso(),pessoa:()=>collab.select.value,button,aoMudar:()=>paintSummary()}),ATT=()=>window.CicluzOcorrenciasAtestadoTela,atestadoUI=ATT()?.criar({tipo:()=>type.value,data:()=>dateIn.iso(),pessoa:()=>collab.select.value,button,aoMudar:()=>paintSummary()});
+const AV=()=>window.CicluzOcorrenciasAvisoTela,avisoUI=AV()?.criar({id:()=>draft.editingId||'',tipo:()=>type.value,comunicado:()=>comm.value,data:()=>dateIn.iso(),pessoa:()=>collab.select.value,button,aoMudar:()=>paintSummary()}),ATT=()=>window.CicluzOcorrenciasAtestadoTela,atestadoUI=ATT()?.criar({id:()=>draft.editingId||'',tipo:()=>type.value,data:()=>dateIn.iso(),pessoa:()=>collab.select.value,button,aoMudar:()=>paintSummary()});
 const period=el('div','uniforms-wide occurrences-period');period.setAttribute('aria-live','polite');
 const hint=el('p','uniforms-wide profiles-note');
 const reason=el('textarea');reason.rows=4;reason.maxLength=1000;const reasonLabel=lbl('Motivo declarado pelo colaborador',reason,'uniforms-wide');
@@ -236,7 +239,7 @@ const hStatus=el('p','profiles-note');hStatus.setAttribute('role','status');cons
 const pintarQuadro=U.quadroHistorico(history,'Lançamento de Ocorrência','Registrar nova ocorrência',()=>novaOcorrencia(),[hStatus,hTable]);
 function docCell(r){const mem=sensitive.get(r.id);return mem?.attachments.length?mem.attachments.length+' anexo(s)':'—'}
 function renderHistory(){hTable.replaceChildren();if(!carregado){hStatus.textContent=lendo?'Carregando ocorrências…':'Lista indisponível: o servidor não respondeu.';pintarQuadro(0);return}const all=data.records;const list=[...all].sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
- hStatus.textContent=all.length?all.length+' ocorrência(s), da mais recente à mais antiga.':'Nenhuma ocorrência registrada.';{const t=ATT()?.resumo(all);if(t)hStatus.textContent+=' '+t}pintarQuadro(all.length);
+ hStatus.textContent=all.length?all.length+' ocorrência(s), da mais recente à mais antiga.':'Nenhuma ocorrência registrada.';pintarQuadro(all.length);
  if(!list.length)return;
  const table=el('table','uniforms-table'),hr=el('tr');for(const h of ['Data','Colaborador','Tipo de ocorrência','Categoria · subcategoria','Dias','Status','Foi comunicado?','Documento','Ações'])hr.append(el('th',null,h));const thead=el('thead');thead.append(hr);const tbody=el('tbody');
  for(const r of list){const tr=el('tr');if(isCancelled(r.status))tr.classList.add('is-cancelled');const st=el('td');st.append(el('span','pill '+((STATUSES.find(s=>s[0]===r.status)||FLOW.find(s=>s[0]===r.status)||[])[1]||''),r.status));
@@ -251,13 +254,15 @@ function showDetails(r){const mem=sensitive.get(r.id);dialog('Detalhes da ocorr�
  {const rel=window.CicluzAvaliacoes?.relatedToOccurrence?.(r)||[];if(rel.length)rows.push(['Avaliações relacionadas',rel.map(x=>dateBR(x.date)+' · '+(x.mode==='individual'?'individual':'equipe')+(x.pct==null?'':' · '+String(x.pct).replace('.',',')+'%')+(x.bad.length?' · a melhorar: '+x.bad.join(', '):'')).join(' | ')])}
  if(r.audio)rows.push(['Observação em áudio',r.audio.seconds+' s (guardado só neste aparelho)']);if(r.decisions?.length)rows.push(['Histórico de decisões',r.decisions.map(d=>dateBR(d.at.slice(0,10))+': '+(d.from?d.from+' → ':'')+d.to+(d.by?' ('+d.by+')':'')).join(' | ')]);
  rows.push(['Documentos',mem?.attachments.length?mem.attachments.map(a=>a.name).join(', '):'Nenhum nesta página (anexos não vão ao servidor)'],['Registrada em',new Date(r.createdAt).toLocaleString('pt-BR')],['Última alteração',new Date(r.updatedAt).toLocaleString('pt-BR')]);
- for(const [k,v] of rows)dl.append(el('dt',null,k),el('dd',null,v));form.append(dl);{const printRows=rows.filter(([k])=>k!=='Dados médicos'&&k!=='Exceção grave'&&!MEDICAL.some(([,n])=>n===k));form.append(window.CicluzOccTools.docActions('Ocorrência — '+r.collaboratorName,printRows))}if(mem?.attachments.length)form.append(button('Visualizar documento',()=>{form.closest('dialog').close();viewFiles(mem.attachments)},'btn'));if(data.podeEditar&&AV()?.cabeMedida(r,data.records))form.append(button('Lançar medida pela falta de aviso',()=>{form.closest('dialog').close();lancarMedida(r)},'btn secondary'));if(data.podeEditar&&ATT()?.podeLembrar(r))form.append(button('Lembrar pelo WhatsApp',()=>ATT().lembrar(r.collaboratorId,r.date,r.atestado.prazo),'btn secondary'));if(r.audio&&window.CicluzMatrix)form.append(button('Ouvir áudio',async()=>{const u=await window.CicluzMatrix.playAudio(r.audio);if(u){const a=el('audio');a.controls=true;a.src=u;form.append(a);a.play().catch(()=>{})}},'btn secondary'));
+ for(const [k,v] of rows)dl.append(el('dt',null,k),el('dd',null,v));form.append(dl);{const printRows=rows.filter(([k])=>k!=='Dados médicos'&&k!=='Exceção grave'&&!MEDICAL.some(([,n])=>n===k));form.append(window.CicluzOccTools.docActions('Ocorrência — '+r.collaboratorName,printRows))}if(mem?.attachments.length)form.append(button('Visualizar documento',()=>{form.closest('dialog').close();viewFiles(mem.attachments)},'btn'));if(data.podeEditar&&AV()?.cabeMedida(r,data.records))form.append(button('Lançar medida pela falta de aviso',()=>{form.closest('dialog').close();lancarMedida(r)},'btn secondary'));if(data.podeEditar&&ATT()?.podeLembrar(r))form.append(...ATT().lembrete(r,button));if(r.audio&&window.CicluzMatrix)form.append(button('Ouvir áudio',async()=>{const u=await window.CicluzMatrix.playAudio(r.audio);if(u){const a=el('audio');a.controls=true;a.src=u;form.append(a);a.play().catch(()=>{})}},'btn secondary'));
  })}
 
-function showOccurrences(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Ocorrências';if(carregado)carregar();else load();paintLoad();resetForm();formStatus.textContent='';if(opts.collaboratorId){renderCollaborators(collab.select,collab.search,opts.collaboratorId)}renderHistory();if(opts.collaboratorId)U.openEditor(form,'Nova ocorrência',resetForm);normalizeHeaderActions(view)}
+function showOccurrences(opts={}){document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));view.classList.add('show');document.getElementById('crumb').textContent=PATH;const t=document.getElementById('title');if(t)t.textContent='Ocorrências';if(carregado)carregar();else load();paintLoad();resetForm();formStatus.textContent='';if(opts.collaboratorId){renderCollaborators(collab.select,collab.search,opts.collaboratorId)}renderHistory();window.CicluzPaineisDp?.ocorrencias(painel);if(opts.collaboratorId)U.openEditor(form,'Nova ocorrência',resetForm);normalizeHeaderActions(view)}
 window.showOccurrences=showOccurrences;
 /* Pré-carrega junto com Pessoas: a ficha e as avaliações leem a lista sem abrir esta tela. */
 window.addEventListener('cicluz-pessoas-atualizadas',()=>{if(!carregado)load()});
 /* Leitura para a ficha do colaborador, as avaliações e a matriz: a mesma lista do servidor (pede ao abrir pela primeira vez). */
-window.CicluzOccurrences={types:TYPES.map(t=>t[0]),typeConfig,list:()=>{load();return data.records},carregar:load,attachments:id=>sensitive.get(id)?.attachments||[],show:showOccurrences};
+window.CicluzOccurrences={types:TYPES.map(t=>t[0]),typeConfig,list:()=>{load();return data.records},carregar:load,attachments:id=>sensitive.get(id)?.attachments||[],show:showOccurrences,
+ /* Para o painel do alto: os detalhes de uma ocorrência, se a lista já chegou e se quem vê pode lançar. */
+ detalhes:id=>{const r=data.records.find(x=>x.id===id);if(r)showDetails(r)},pronto:()=>carregado,erro:()=>loadError&&!carregado,podeEditar:()=>data.podeEditar};
 })();

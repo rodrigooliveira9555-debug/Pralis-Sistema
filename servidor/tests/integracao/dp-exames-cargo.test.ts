@@ -84,8 +84,8 @@ afterAll(async () => {
   await pool.end();
 });
 
-type Resposta = ColaboradoresResposta & A.ExamesResposta & X.ExamesCargoResposta & { id?: string };
-const pedir = async (cookie: string, method: "GET" | "POST" | "PUT", url: string, payload?: unknown) => {
+type Resposta = ColaboradoresResposta & A.ExamesResposta & X.ExamesCargoResposta & X.ExamesDaVagaResposta & { id?: string };
+const pedir = async (cookie: string, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) => {
   const r = await app.inject({ method, url, headers: comSessao(cookie), ...(payload ? { payload } : {}) });
   return { status: r.statusCode, corpo: r.json<{ data: Resposta; code?: string }>() };
 };
@@ -158,6 +158,9 @@ async function periodicoApto(p: { id: string; cpf: string }, comAso: A.Aso | nul
 const venceDe = async (exameId: string) =>
   (await pool.query<{ vence_em: string | null }>(`SELECT vence_em::text FROM colaborador_exames WHERE id = $1`, [exameId])).rows[0]!.vence_em;
 
+// Quem está no posto pt-padeiro (Ana sem data no ASO, Bia com a data), também usadas nos exames da vaga.
+const noPadeiro: { id: string; cpf: string }[] = [];
+
 describe("exames por cargo", () => {
   let ana: { id: string; cpf: string };
   let bia: { id: string; cpf: string };
@@ -167,6 +170,7 @@ describe("exames por cargo", () => {
     ana = await ativo("Ana Exames Fictícia", "321654987", "pt-padeiro");
     bia = await ativo("Bia Exames Fictícia", "123123123", "pt-padeiro");
     caio = await ativo("Caio Exames Fictício", "456456456", null);
+    noPadeiro.push(ana, bia);
   });
 
   it("lista vazia traz a antecedência padrão dos Parâmetros; só quem edita pessoas lê", async () => {
@@ -237,5 +241,58 @@ describe("exames por cargo", () => {
       ["alterou", null],
       ["alterou", 24]
     ]);
+  });
+});
+
+// Ficha da vaga, entrega B (0071; P-81 D3/D5, Marco 10/12/2026): os exames da vaga substituem os do cargo para quem está no posto;
+// gravar e "usar os do cargo" recalculam o vencimento dos APTO do posto; a periodicidade do cargo não mexe em quem está na vaga.
+describe("exames da vaga", () => {
+  const vaga = (postoId: string, corpo: unknown, cookie = admin) =>
+    pedir(cookie, "PUT", `/api/dp/exames-vaga/${encodeURIComponent(postoId)}`, corpo);
+  const exames = async (quem: string) =>
+    (await pedir(admin, "GET", "/api/dp/exames")).corpo.data.exames.filter((e) => e.colaboradorId === quem && e.resultado === "apto");
+  const ana = () => noPadeiro[0]!.id;
+  const bia = () => noPadeiro[1]!.id;
+
+  it("sem exame próprio, a vaga mostra os do cargo e quantos APTO estão nela; só quem edita pessoas lê", async () => {
+    const r = await pedir(admin, "GET", "/api/dp/exames-vaga/pt-padeiro");
+    expect(r.status).toBe(200);
+    expect(r.corpo.data).toMatchObject({ postoId: "pt-padeiro", cargoChave: "ref:0", propria: null, deOutroCargo: false, aptos: 3 });
+    expect(r.corpo.data.doCargo?.periodicidadeMeses).toBe(24);
+    expect((await pedir(leitor, "GET", "/api/dp/exames-vaga/pt-padeiro")).status).toBe(403);
+    expect(codigo(await pedir(admin, "GET", "/api/dp/exames-vaga/pt-nao-existe"))).toEqual([404, "EXAMES_VAGA_NAO_ENCONTRADA"]);
+    expect(codigo(await pedir(outraEmpresa, "GET", "/api/dp/exames-vaga/pt-padeiro"))).toEqual([404, "EXAMES_VAGA_NAO_ENCONTRADA"]);
+  });
+
+  it("gravar os da vaga recalcula o vencimento de quem está nela; a data do ASO continua valendo", async () => {
+    const r = await vaga("pt-padeiro", config({ periodicidadeMeses: 6, complementares: ["Audiometria"] }));
+    expect(r.status).toBe(200);
+    expect(r.corpo.data.propria).toMatchObject({ postoId: "pt-padeiro", periodicidadeMeses: 6, complementares: ["Audiometria"], versao: 1 });
+    for (const e of await exames(ana())) expect(await venceDe(e.id)).toBe("2026-07-10");
+    const [exBia] = await exames(bia());
+    expect(await venceDe(exBia!.id)).toBe("2026-07-10");
+    expect(codigo(await vaga("pt-padeiro", config({ periodicidadeMeses: 3 })))).toEqual([409, "EXAMES_VAGA_VERSAO"]);
+    expect((await vaga("pt-padeiro", config(), leitor)).status).toBe(403);
+  });
+
+  it("a periodicidade do cargo não muda quem está na vaga com exame próprio; exame novo usa o da vaga", async () => {
+    expect((await cargo("ref:0", config({ periodicidadeMeses: 12, versao: 4 }))).status).toBe(200);
+    for (const e of await exames(ana())) expect(await venceDe(e.id)).toBe("2026-07-10");
+    const novo = await periodicoApto(noPadeiro[0]!);
+    expect(novo.venceEm).toBe("2026-07-10");
+    const lida = await pedir(admin, "GET", "/api/dp/exames-cargo");
+    expect(lida.corpo.data.postos.map((p) => [p.postoId, p.periodicidadeMeses])).toEqual([["pt-padeiro", 6]]);
+  });
+
+  it("usar os do cargo apaga os da vaga e o vencimento volta a seguir o cargo", async () => {
+    expect(codigo(await pedir(admin, "DELETE", "/api/dp/exames-vaga/pt-padeiro?versao=9"))).toEqual([409, "EXAMES_VAGA_VERSAO"]);
+    const r = await pedir(admin, "DELETE", "/api/dp/exames-vaga/pt-padeiro?versao=1");
+    expect(r.status).toBe(200);
+    expect(r.corpo.data.propria).toBeNull();
+    for (const e of await exames(ana())) expect(await venceDe(e.id)).toBe("2027-01-10");
+    const { rows } = await pool.query<{ acao: string }>(
+      `SELECT acao FROM auditoria WHERE entidade = 'posto_exames' AND entidade_id = 'pt-padeiro' ORDER BY id`
+    );
+    expect(rows.map((x) => x.acao)).toEqual(["criou", "desativou"]);
   });
 });
