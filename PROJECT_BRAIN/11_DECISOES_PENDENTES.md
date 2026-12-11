@@ -1231,13 +1231,6 @@ Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste e Demissã
   Uniformes não têm dado na API; não foram feitos. O teste antigo `tests/desligamento-telas.mjs` já dá timeout na main no clique de
   "Desligar colaborador" da ficha (não é desta PR).
 
-## P-86 — Patrimônio: móvel sem energia dispensa a potência (decidida em 11/12/2026, Zé)
-**Regra:** o equipamento da produção de categoria móvel (MOB) marcado "Não consome" energia não fica pendente por falta de potência
-(`faltasDoEquipamento`, servidor/shared/src/patrimonio.ts). Máquina continua tendo de dizer a energia e a potência (PT.02).
-**Quem decidiu:** Zé (11/12/2026), ao completar o Patrimônio publicado (armário de assadeiras e mesa de panificação).
-**Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
-**Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
-
 ## P-85 — Ficha do Produto: Estrutura e Processos (PDF de 09/12/2026) — respostas de 10/12/2026
 Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte única do trabalho, blocos A a E). Respondidas pelo Zé em 10/12/2026:
 - **1. Tempo da etapa: por ciclo.** O ciclo (tempo e capacidade) é cadastrado no Patrimônio; a quantidade define o número de ciclos;
@@ -1249,3 +1242,22 @@ Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte �
 - **Continuam abertas (Rodrigo):** 2 (minutos presos no acompanhamento parcial), 4 (embalagem na estrutura), 5 (quando a ficha é
   "básica"; prazo padrão e o que acontece ao vencer), 7 (de 5 para 3 níveis), 8 (salário do custo de mão de obra sem cargo na etapa),
   9 (Receber e Higienizar fora do catálogo de 19 processos).
+
+## P-86 — Patrimônio: móvel sem energia dispensa a potência (decidida em 11/12/2026, Zé)
+**Regra:** o equipamento da produção de categoria móvel (MOB) marcado "Não consome" energia não fica pendente por falta de potência
+(`faltasDoEquipamento`, servidor/shared/src/patrimonio.ts). Máquina continua tendo de dizer a energia e a potência (PT.02).
+**Quem decidiu:** Zé (11/12/2026), ao completar o Patrimônio publicado (armário de assadeiras e mesa de panificação).
+**Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
+**Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
+
+## P-87 — Regex sem a barra invertida: vagas do Organograma e dois "s" trocados (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Bug achado na revisão do DP: em DES - Organograma Multifuncional a
+conferência das **Vagas previstas** era `/^d{1,2}$/` (sem a barra; aceitava só a letra "d") e recusava qualquer número — o cargo
+não gravava no setor. Decidido pela opção recomendada:
+1. **Vagas:** volta a `/^\d{1,2}$/` — de 0 a 99, como a roleta já mostrava e a mensagem já dizia. Nenhuma regra nova.
+2. **Mesma falta em mais dois lugares, corrigida junto** (busca em `dist/` inteiro): o nome do horário de funcionamento criado por
+   código (`horario-funcionamento.js`, rotina dos caixas PDV) e a sigla sugerida do identificador (`bakery-icons.js`) usavam
+   `/s+/g`, que tira a letra "s" em vez de juntar os espaços. Agora `/\s+/g`. Só muda o que for criado daqui em diante; nada gravado
+   é alterado (sem UPDATE, sem migration).
+3. Teste de navegador `tests/organograma-vagas-telas.mjs` (no `test:telas`): grava o cargo com 12 vagas, recusa vazio com o aviso,
+   edita para 0 e confere o nome do horário criado por código. Falha sem o conserto.
