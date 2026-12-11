@@ -1,91 +1,37 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   abreManutencao,
   type AvaliacaoSetorResposta,
   type PendenciaLinha,
 } from "@cicluz/shared/dp/avaliacao-setor-regras.ts";
-import { confirmarPendencia, descartarPendencia, lerAvaliacaoSetor } from "../../api/avaliacao-setor.ts";
+import { confirmarPendencia, lerAvaliacaoSetor } from "../../api/avaliacao-setor.ts";
 import { BotaoIcone, Selo } from "../../componentes/Basicos.tsx";
-import { CampoData, Rotulo, Tabela, useCampoData, useTexto } from "../../componentes/Campos.tsx";
-import { Janela } from "../../componentes/Janela.tsx";
+import { Tabela } from "../../componentes/Campos.tsx";
+import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import { site } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
+import { JanelaDescarte, JanelaPrazo, type Gravou } from "./JanelasPendencia.tsx";
+import {
+  casaFiltro,
+  emAberto,
+  ordenarAndamento,
+  setoresDasPendencias,
+  tipoDaPendencia,
+  type FiltrosPendencia,
+} from "./painel.ts";
 import { seloDaPendencia, textoDoApontamento } from "./regras.ts";
 
 // Pendências da avaliação do setor (decisões do Marco, 10/12/2026): o DP ou o gerente confirma ou descarta. Bem parcial ou parado:
 // confirmar abre a manutenção no Patrimônio com o prazo escolhido (D1). Bem faltando: aquisição com prazo. Insumo: abre o pedido
 // urgente de Compras já preenchido; só depois de enviado ao fornecedor a pendência fica confirmada (D2). Nada sai sozinho.
+// Desde 10/12/2026: filtros por setor e tipo, contagem nas seções e "Em andamento" com o prazo, a vencida primeiro e o atalho para o
+// bem no Patrimônio.
 
-type Gravou = (d: AvaliacaoSetorResposta, mensagem: string) => void;
+const TIPO = { manutencao: "Equipamento", faltando: "Bem faltando", insumo: "Insumo" } as const;
 
-function JanelaPrazo({
-  p,
-  hoje,
-  aoGravar,
-  aoFechar,
-}: {
-  p: PendenciaLinha;
-  hoje: string;
-  aoGravar: Gravou;
-  aoFechar: () => void;
-}) {
-  const prazo = useCampoData(hoje);
-  const manutencao = abreManutencao(p.estado);
-  const salvar = () => {
-    const iso = prazo.iso();
-    if (!iso) return "Informe o prazo no formato DD/MM/AAAA.";
-    return confirmarPendencia(p.id, { prazo: iso, solicitacaoRef: null }).then((g) => {
-      if (!g.dados) return g.erro;
-      aoGravar(
-        g.dados,
-        (manutencao ? "Manutenção aberta no Patrimônio para " : "Aquisição confirmada para ") +
-          p.nome +
-          ", até " +
-          dataBR(iso) +
-          ".",
-      );
-      return null;
-    });
-  };
-  return (
-    <Janela
-      titulo={(manutencao ? "Abrir manutenção — " : "Confirmar aquisição — ") + p.nome}
-      rotuloSalvar="Confirmar"
-      salvar={salvar}
-      aoFechar={aoFechar}
-    >
-      <p className="profiles-note">
-        {p.setor} · {textoDoApontamento(p)}
-      </p>
-      <p className="profiles-note">
-        {manutencao
-          ? "A manutenção corretiva entra agendada no histórico do bem, no Patrimônio, com o prazo como data. O Patrimônio avisa quando vencer."
-          : "O item fica como aquisição em andamento, com o prazo. Passou do prazo, a linha fica em alerta."}
-      </p>
-      <CampoData nome="Prazo *" campo={prazo} />
-    </Janela>
-  );
-}
-
-function JanelaDescarte({ p, aoGravar, aoFechar }: { p: PendenciaLinha; aoGravar: Gravou; aoFechar: () => void }) {
-  const motivo = useTexto("");
-  const salvar = () =>
-    descartarPendencia(p.id, motivo.valor()).then((g) => {
-      if (!g.dados) return g.erro;
-      aoGravar(g.dados, "Pendência de " + p.nome + " descartada.");
-      return null;
-    });
-  return (
-    <Janela titulo={"Descartar — " + p.nome} rotuloSalvar="Descartar" salvar={salvar} aoFechar={aoFechar}>
-      <p className="profiles-note">
-        {p.setor} · {textoDoApontamento(p)}
-      </p>
-      <Rotulo nome="Por que não vai ser atendida? *">
-        <textarea ref={motivo.ref} aria-label="Por que não vai ser atendida?" rows={3} maxLength={500} />
-      </Rotulo>
-    </Janela>
-  );
-}
+/** Abre o bem no RET - Patrimônios (onde fica o histórico de manutenção). */
+const abrirBem = (bemId: string) =>
+  site().CicluzComprasUI?.abrirTelaNova("/novo/patrimonios/" + encodeURIComponent(bemId));
 
 export function Pendencias({
   d,
@@ -97,8 +43,9 @@ export function Pendencias({
   aoAvisar: (erro: string) => void;
 }) {
   const [janela, setJanela] = useState<ReactNode>(null);
+  const [f, setF] = useState<FiltrosPendencia>({ setor: "", tipo: "", mostrar: "abertas" });
+  const setorSel = useRef<HTMLSelectElement>(null);
   const fechar = () => setJanela(null);
-  const gravou: Gravou = (dados, mensagem) => aoGravar(dados, mensagem);
 
   // Insumo: o pedido urgente de Compras (dist/compras/telas-cotacao.js) já preenchido; o gerente escolhe o fornecedor e envia.
   const pedir = async (p: PendenciaLinha) => {
@@ -110,7 +57,7 @@ export function Pendencias({
     const agora = await lerAvaliacaoSetor();
     if (!agora.dados) return aoAvisar(agora.erro);
     if (!agora.dados.pendencias.some((x) => x.id === p.id && x.situacao === "pendente"))
-      return gravou(agora.dados, "A pendência de " + p.nome + " já foi decidida por outra pessoa.");
+      return aoGravar(agora.dados, "A pendência de " + p.nome + " já foi decidida por outra pessoa.");
     // A quantidade apontada é na unidade do estoque: o pedido abre em "Comprar em" = unidade do estoque (o gerente pode trocar).
     const unidade = site().CicluzComprasDados?.produto(p.produtoId!)?.unidade ?? "";
     const quantidade = String(p.quantidade ?? "").replace(".", ",");
@@ -120,42 +67,96 @@ export function Pendencias({
       aoEnviar: (rodadaId: string) =>
         void confirmarPendencia(p.id, { prazo: null, solicitacaoRef: rodadaId }).then((g) =>
           g.dados
-            ? gravou(g.dados, "Pedido urgente de " + p.nome + " enviado e pendência confirmada.")
+            ? aoGravar(g.dados, "Pedido urgente de " + p.nome + " enviado e pendência confirmada.")
             : aoAvisar(g.erro),
         ),
     });
   };
 
-  const pendentes = d.pendencias.filter((p) => p.situacao === "pendente");
-  const andamento = d.pendencias.filter((p) => p.situacao === "confirmada");
-  const linha = (p: PendenciaLinha, acoes: ReactNode) => {
-    const s = seloDaPendencia(p, d.hoje);
+  const todasPendentes = d.pendencias.filter((p) => p.situacao === "pendente");
+  const todasAndamento = d.pendencias.filter((p) => p.situacao === "confirmada");
+  const pendentes = todasPendentes.filter((p) => casaFiltro(p, f));
+  const andamento = ordenarAndamento(
+    todasAndamento.filter((p) => casaFiltro(p, f) && (f.mostrar === "todas" || emAberto(p))),
+    d.hoje,
+  );
+  const filtrando = Boolean(f.setor || f.tipo);
+  const setores = setoresDasPendencias(d.pendencias);
+  const limpar = () => {
+    setF({ ...f, setor: "", tipo: "" });
+    requestAnimationFrame(() => setorSel.current?.focus());
+  };
+
+  const item = (p: PendenciaLinha) => {
     return (
-      <tr key={p.id}>
-        <td>{dataBR(p.avaliadoEm.slice(0, 10))}</td>
-        <td>{p.setor}</td>
-        <td>{p.nome}</td>
-        <td>{textoDoApontamento(p)}</td>
-        <td>{p.avaliadoPor}</td>
-        <td>
-          <Selo estado={s.estado}>{s.texto}</Selo>
-        </td>
-        <td className="uniforms-row-actions">{acoes}</td>
-      </tr>
+      <td>
+        {p.nome}
+        <small className="uniforms-ref-note">{TIPO[tipoDaPendencia(p)]}</small>
+      </td>
     );
   };
-  const cabecalho = ["Data", "Setor", "Item", "O que foi apontado", "Avaliado por", "Situação", "Ações"];
+  const vazioFiltro = (
+    <div className="compras-vazio">
+      <b>Nada com estes filtros.</b>
+      <button className="btn secondary" type="button" onClick={limpar}>
+        Limpar os filtros
+      </button>
+    </div>
+  );
 
   return (
     <>
-      <h3 className="uniforms-heading">Pendências para confirmar</h3>
-      <div className="uniforms-table-wrap">
+      <SecaoLista
+        titulo="Pendências para confirmar"
+        corpo="livre"
+        contagem={{ total: todasPendentes.length, um: "pendência", varios: "pendências" }}
+      >
+        {d.pendencias.length ? (
+          <div className="form-fields uniforms-selector avaliacao-filtros">
+            <label>
+              Setor
+              <select
+                ref={setorSel}
+                aria-label="Filtrar por setor"
+                value={f.setor}
+                onChange={(e) => setF({ ...f, setor: e.currentTarget.value })}
+              >
+                <option value="">Todos os setores</option>
+                {setores.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tipo
+              <select
+                aria-label="Filtrar por tipo"
+                value={f.tipo}
+                onChange={(e) => setF({ ...f, tipo: e.currentTarget.value as FiltrosPendencia["tipo"] })}
+              >
+                <option value="">Todos os tipos</option>
+                <option value="manutencao">Equipamento parado ou parcial</option>
+                <option value="faltando">Bem faltando</option>
+                <option value="insumo">Insumo faltando</option>
+              </select>
+            </label>
+          </div>
+        ) : null}
+        <p className="profiles-note" role="status">
+          {filtrando ? "Mostrando " + pendentes.length + " de " + todasPendentes.length + " pendências." : ""}
+        </p>
         {pendentes.length ? (
-          <Tabela cabecalho={cabecalho}>
-            {pendentes.map((p) =>
-              linha(
-                p,
-                <>
+          <Tabela cabecalho={["Avaliado em", "Setor", "Item", "O que foi apontado", "Avaliado por", "Ações"]}>
+            {pendentes.map((p) => (
+              <tr key={p.id}>
+                <td>{dataBR(p.avaliadoEm.slice(0, 10))}</td>
+                <td>{p.setor}</td>
+                {item(p)}
+                <td>{textoDoApontamento(p)}</td>
+                <td>{p.avaliadoPor}</td>
+                <td className="uniforms-row-actions">
                   {p.tipo === "insumo" ? (
                     <BotaoIcone
                       rotulo={"Fazer o pedido urgente de " + p.nome}
@@ -170,7 +171,7 @@ export function Pendencias({
                       destaque
                       onClick={() =>
                         setJanela(
-                          <JanelaPrazo key={"c" + p.id} p={p} hoje={d.hoje} aoGravar={gravou} aoFechar={fechar} />,
+                          <JanelaPrazo key={"c" + p.id} p={p} hoje={d.hoje} aoGravar={aoGravar} aoFechar={fechar} />,
                         )
                       }
                     />
@@ -180,25 +181,91 @@ export function Pendencias({
                     icone="proibido"
                     perigo
                     onClick={() =>
-                      setJanela(<JanelaDescarte key={"d" + p.id} p={p} aoGravar={gravou} aoFechar={fechar} />)
+                      setJanela(<JanelaDescarte key={"d" + p.id} p={p} aoGravar={aoGravar} aoFechar={fechar} />)
                     }
                   />
-                </>,
-              ),
-            )}
+                </td>
+              </tr>
+            ))}
           </Tabela>
+        ) : todasPendentes.length ? (
+          vazioFiltro
         ) : (
-          <p className="profiles-empty">Nenhuma pendência. Tudo que foi apontado já foi confirmado ou descartado.</p>
+          <p className="profiles-empty">
+            {d.pendencias.length
+              ? "Nenhuma pendência. Tudo que foi apontado já foi confirmado ou descartado."
+              : "Nenhuma pendência. Nada foi apontado nas avaliações ainda."}
+          </p>
         )}
-      </div>
-      <h3 className="uniforms-heading">Em andamento</h3>
-      <div className="uniforms-table-wrap">
+      </SecaoLista>
+      <SecaoLista
+        titulo="Em andamento"
+        corpo="livre"
+        contagem={{ total: todasAndamento.filter(emAberto).length, um: "em aberto", varios: "em aberto" }}
+      >
+        <p className="profiles-note">
+          A vencida vem primeiro. Quando o conserto acabar, marque a manutenção como feita no Patrimônio, no histórico
+          do bem.
+        </p>
+        <p className="profiles-note" role="status">
+          {filtrando && todasAndamento.length
+            ? "Filtro de setor ou tipo (em Pendências para confirmar): mostrando " +
+              andamento.length +
+              " de " +
+              todasAndamento.filter((p) => f.mostrar === "todas" || emAberto(p)).length +
+              "."
+            : ""}
+        </p>
+        {todasAndamento.length ? (
+          <div className="form-fields uniforms-selector avaliacao-filtros">
+            <label>
+              Mostrar
+              <select
+                aria-label="Mostrar em andamento"
+                value={f.mostrar}
+                onChange={(e) => setF({ ...f, mostrar: e.currentTarget.value as FiltrosPendencia["mostrar"] })}
+              >
+                <option value="abertas">Só o que está em aberto</option>
+                <option value="todas">Também o que já se resolveu</option>
+              </select>
+            </label>
+          </div>
+        ) : null}
         {andamento.length ? (
-          <Tabela cabecalho={cabecalho}>{andamento.map((p) => linha(p, null))}</Tabela>
+          <Tabela cabecalho={["Prazo", "Setor", "Item", "O que foi apontado", "Decidido por", "Situação", "Ações"]}>
+            {andamento.map((p) => {
+              const s = seloDaPendencia(p, d.hoje);
+              return (
+                <tr key={p.id}>
+                  <td>{p.prazo ? dataBR(p.prazo) : "—"}</td>
+                  <td>{p.setor}</td>
+                  {item(p)}
+                  <td>{textoDoApontamento(p)}</td>
+                  <td>{p.decididoPor ?? "—"}</td>
+                  <td>
+                    <Selo estado={s.estado}>{s.texto}</Selo>
+                  </td>
+                  <td className="uniforms-row-actions">
+                    {p.bemId && p.manutencaoId ? (
+                      <BotaoIcone
+                        rotulo={"Abrir " + p.nome + " no Patrimônio"}
+                        icone="link"
+                        onClick={() => abrirBem(p.bemId!)}
+                      />
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </Tabela>
+        ) : todasAndamento.length && filtrando ? (
+          vazioFiltro
         ) : (
-          <p className="profiles-empty">Nada confirmado ainda.</p>
+          <p className="profiles-empty">
+            {todasAndamento.length ? "Nada em aberto: o que foi confirmado já se resolveu." : "Nada confirmado ainda."}
+          </p>
         )}
-      </div>
+      </SecaoLista>
       {janela}
     </>
   );

@@ -368,6 +368,8 @@ type Janela = Window & {
     ): void;
   };
   CicluzAgendaRotina?: { integracaoDoColaborador(d: { colaboradorId: string; nome: string; inicio: string }): void };
+  /** Agenda (dist/agenda/telas.js): abrir(listaId) abre a Agenda numa lista (ex.: "lista-rotina-do-setor"). */
+  CicluzAgenda?: { abrir(listaId?: string): void };
   showExams?: Abrir;
   showExamsReport?: () => void;
   showJobProfiles?: () => void;

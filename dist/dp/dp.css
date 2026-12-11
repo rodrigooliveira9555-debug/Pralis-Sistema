@@ -92,6 +92,38 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
 /* Avisos vazios (erro e situação) continuam na página para o leitor de tela anunciar quando mudarem, mas sem ocupar espaço. */
 #pgr-riscos :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
 
+/* DES - Capacitação / Desenvolvimento e Avaliações › Avaliação do setor (10/12/2026, pedido do Marco: "mais ricas, profissionais").
+   As peças são as do DES - PGR / Riscos (seção com contagem, linha da lista, âmbar, vazio centrado); aqui só o que a moldura destas
+   telas (criarVista, a do Cadastro Colaborador) não traz: os filtros lado a lado, o espaço entre as seções e o vazio que ensina. */
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-secao { margin-top: 16px; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-corpo { display: grid; gap: 10px; padding: 12px 14px; }
+:is(#capacitacao-view, #avaliacao-setor-view) :is(.capacitacao-filtros, .avaliacao-filtros) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) :is(.capacitacao-filtros, .avaliacao-filtros) label { min-width: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) :is(.capacitacao-filtros, .avaliacao-filtros) :is(input, select) { width: 100%; min-width: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-secao-ponta .btn { min-height: 32px; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-vazio { justify-items: center; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-vazio p { max-width: 62ch; margin: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-vazio .btn { margin-top: 8px; }
+:is(#capacitacao-view, #avaliacao-setor-view) .compras-corpo > .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+:is(#capacitacao-view, #avaliacao-setor-view) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+
+/* Ficha de Cargos › Rotina do setor na Agenda: a linha de números, as atividades que vão (details nativo) e o atalho para a Agenda. */
+.profiles-rotina .rotina-resumo { font-weight: 600; color: var(--layout-ink, #3f3f46); }
+.profiles-rotina .rotina-atividades { margin-top: 10px; }
+.profiles-rotina .rotina-atividades summary { min-height: 24px; cursor: pointer; font-weight: 600; text-underline-offset: 3px; }
+.profiles-rotina .rotina-atividades summary:hover { text-decoration: underline; }
+/* No toque (até 768px), alvos de 44px: "Ver o passo a passo", os botões das seções e "Ver as N atividades". */
+@media (max-width: 768px) {
+  :is(#capacitacao-view, #avaliacao-setor-view) .compras-secao-ponta .btn { min-height: 44px; }
+  .profiles-rotina .rotina-atividades summary { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
+}
+.profiles-rotina .rotina-atividades summary:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
+.profiles-rotina .rotina-atividades ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.profiles-rotina .rotina-ir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.profiles-rotina .rotina-ir .profiles-note { flex: 1 1 240px; margin: 0; }
+.profiles-rotina .rotina-ir .btn { margin-top: 0; }
+body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 /* Telas do DP mais ricas (10/12/2026, pedido do Marco): Exames Ocupacionais, Uniformes (estoque e entrega) e Tipos de Uniforme. As
    peças são as do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio centrado);
    aqui só os filtros em grade, a linha do tempo dos exames e o painel do colaborador em destaque. */

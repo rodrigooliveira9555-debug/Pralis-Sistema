@@ -14,6 +14,8 @@ export const AJUDA: AjudaDaTela = {
     "Use “Adicionar item que falta” para o que não tem cadastro e “Adicionar insumo faltando” para insumo, embalagem ou material, com a quantidade que falta.",
     "Escreva uma observação, se precisar, e toque em “Registrar avaliação”.",
     "Quem confirma usa Pendências para confirmar: abre a manutenção ou confirma a aquisição com um prazo, faz o pedido urgente do insumo ou descarta dizendo o motivo.",
+    "Quem confirma vê no alto o Resumo: pendências para confirmar, bens com problema, manutenções e aquisições abertas com o próximo prazo e os prazos vencidos.",
+    "Use “Filtrar por setor” e “Filtrar por tipo” para achar a pendência; em Em andamento, o vencido vem primeiro e o botão da linha abre o bem no Patrimônio.",
   ],
   dicas: [
     "Nada é pedido nem aberto sozinho: o que não está funcionando, ou falta, vira pendência até o DP ou o gerente decidir.",
