@@ -112,6 +112,10 @@ ok(nova && nova.etapas.map((e) => e.automatica || e.processoId).join(',') === 'p
 /* ---------- 3) Regra do servidor na tela: sem ingrediente não salva ---------- */
 await lista().getByRole('button', { name: 'Abrir a ficha técnica Com kit' }).click();
 await campo('Nome da ficha').waitFor({ timeout: 30000 });
+// C3: a ficha salva mostra as contas do servidor (sem custo cadastrado nos produtos, a conta é parcial e diz o que falta).
+const contas = p.getByRole('definition').filter({ hasText: 'R$' }).first();
+await p.locator('[aria-label="Contas da ficha"]').waitFor({ timeout: 30000 });
+ok((await p.locator('[aria-label="Contas da ficha"]').innerText()).includes('Custo para 10 unidades') && (await p.getByText('Conta parcial: falta', { exact: false }).count()) === 1 && (await contas.count()) === 1, 'A ficha salva mostra custo, valor de venda e nutrição (contas do servidor) e diz o que falta');
 for (let i = 0; i < 2; i++) await p.getByRole('button', { name: /^Tirar a linha 1 da estrutura/ }).click();
 await p.getByRole('button', { name: 'Salvar ficha técnica' }).click();
 await aviso('A ficha precisa de ao menos um ingrediente na estrutura.');

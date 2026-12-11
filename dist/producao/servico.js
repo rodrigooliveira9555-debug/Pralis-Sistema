@@ -708,76 +708,7 @@
     return { ...D.cronograma(ordens, { inicioMin, equipe: S.parametros().equipe || {} }), inicioMin };
   }
 
-  /** Margem do grupo: a mesma do cadastro de produtos do Compras (tabela fiscal do grupo). */
-  function margemGrupo(prod) {
-    const F = window.CicluzProdutoFiscal;
-    const g = C().gruposMercadoria().find((x) => x.id === prod.grupoId);
-    if (!F || !g) return null;
-    const s = g.subgrupos.find((x) => x.id === prod.subgrupoId);
-    return F.margemPadraoDoGrupo(F.TABELAS_EXEMPLO, F.grupoParaFiscal(F.TABELAS_EXEMPLO, g.nome, s ? s.nome : ''));
-  }
-  /** Custo da ficha para a quantidade (padrão: a quantidade-base), custo por unidade e valor sugerido. */
-  /* ---------- Tabela TACO e nutrição da ficha (P-31) ---------- */
-  /*
-   * Tabela em uso: a importada, se existir; senão, a oficial que vem no sistema (fonte única para Ingredientes e Fichas). Desde a entrega 5
-   * da migração (10/12/2026) os ingredientes e a tabela importada moram no servidor (tela /novo/ingredientes) e chegam pela porta
-   * producao/ingredientes-api.js; sem cópia no aparelho, valem os documentos antigos (os mesmos que o servidor copiou).
-   */
-  const IA = () => window.CicluzIngredientesApi;
-  function tacoEmUso() {
-    const g = IA() ? IA().guardados() : null;
-    if (g) {
-      const t = g.tacoImportada;
-      if (t && Array.isArray(t.linhas) && t.linhas.length) return { nome: 'Tabela importada (' + t.nome + ')', importada: true, porcao: '100 g', colunas: t.colunas, linhas: t.linhas };
-      return window.CicluzTacoOficial || { nome: 'Tabela TACO não carregada', colunas: [], linhas: [] };
-    }
-    const d = S.taco.dados;
-    if (Array.isArray(d.linhas) && d.linhas.length && Array.isArray(d.colunas) && d.colunas.length) return { nome: 'Tabela importada' + (d.nome ? ' (' + d.nome + ')' : ''), importada: true, porcao: '100 g', colunas: d.colunas, linhas: d.linhas };
-    return window.CicluzTacoOficial || { nome: 'Tabela TACO não carregada', colunas: [], linhas: [] };
-  }
-  /** O ingrediente (TACO) de um produto: o ingrediente ativo que lista o produto em produtoIds (Zé, 30/11/2026). */
-  const listaDeIngredientes = () => { const g = IA() ? IA().guardados() : null; return g ? g.ingredientes : P.dados.ingredientes || []; };
-  const ingredienteDoProduto = (produtoId) => listaDeIngredientes().find((i) => i.ativo !== false && (i.produtoIds || []).includes(produtoId)) || null;
-  /** Gramas de uma linha de ingrediente da ficha: kg/g direto; senão, pela unidade do produto ou pelo conteúdo de uma unidade. */
-  function gramasDaLinha(x) {
-    const kg = D.emKg(x.quantidade, x.unidade);
-    if (kg > 0) return kg * 1000;
-    const p = S.produto(x.produtoId);
-    const q = D.converter(x.quantidade, x.unidade, p);
-    if (q == null || !p) return null;
-    const porUnidade = (qtd, un) => (un === 'KG' ? qtd * 1000 : un === 'G' ? qtd : null);
-    const direto = porUnidade(q, p.unidade);
-    if (direto != null) return direto;
-    const conteudo = p.quantidadeIndividual > 0 ? porUnidade(p.quantidadeIndividual, p.unidadeIndividual) : null;
-    return conteudo != null ? q * conteudo : null;
-  }
-  /** Estimativa nutricional por 100 g do produto pronto (só consulta). */
-  function nutricaoDaFicha(ficha) {
-    const T = window.CicluzTaco;
-    if (!T) return { por100g: null, faltas: ['Tabela TACO'], totalG: 0 };
-    const itens = T.itensDe(tacoEmUso());
-    return D.nutricaoDaFicha(ficha, {
-      pesoG: gramasDaLinha,
-      valoresDe: (produtoId) => { const ing = ingredienteDoProduto(produtoId); const a = ing && ing.tacoCodigo != null ? T.porCodigo(itens, ing.tacoCodigo) : null; return a ? a.valores : null; },
-      nomeDe: (produtoId) => S.nomeProduto(produtoId),
-    });
-  }
-
-  function custoDaFicha(ficha, qtd) {
-    const q = qtd || ficha.quantidadeBase;
-    if (!(q > 0)) return null;
-    const par = S.parametros();
-    const cu = window.CicluzComprasServico.custoUnitario;
-    const plano = D.planoDaFicha(ficha, q, S.bem, { formato: D.formatoDaRegra(S.regra(ficha.produtoId)), bens: S.patrimonio.dados.bens });
-    const r = D.custoDoPlano(plano, {
-      custoIngrediente: (x) => { const prod = S.produto(x.produtoId); const conv = D.converter(x.quantidade, x.unidade, prod); const c = prod ? cu(prod) : 0; return conv == null || !(c > 0) ? null : conv * c; },
-      custoMinuto: (rec) => { const cg = S.cargo(rec.cargoKey, rec.cargoNome); return cg ? D.custoMinuto(cg.salario, par) : null; },
-      precoEnergia: (tipo) => { const v = tipo === 'gas' ? par.precoGasKg : par.precoKwh; return v > 0 ? v : null; },
-    });
-    const prod = S.produto(ficha.produtoId) || {};
-    const unitario = D.centavos(r.total / q);
-    return { ...r, quantidade: q, unitario, sugerido: D.valorSugerido(unitario, prod.margem, margemGrupo(prod)) };
-  }
+  /* Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (/api/producao/fichas-tecnicas/:id/contas; Bloco C, C3). */
 
   // Ações programadas da Agenda (P-53): o ato que deu certo conta para a tarefa ligada à tela que espera por ele.
   const contar = (acao, fn, quando = () => true) => (...a) => {
@@ -788,7 +719,6 @@
   window.CicluzProducaoServico = {
     motorDosItens, previaDoMotor, motivoSemPedido, motivoSemOrdemAutomatica, avisoFichaIncompleta, cronogramaDoDia,
     regrasVinculo,
-    custoDaFicha, tacoEmUso, ingredienteDoProduto, nutricaoDaFicha,
     salvarBem, ligarUtensilioAosEquipamentos, nomeDaMaquina, definirNomeMaquina, bensParaEquipamento, excluirBem, alternarBem, usosDoBem,
     gruposInvestimento, nomeDoGrupo,
     salvarAgenda: contar('producao:agendar', salvarAgenda), encerrarAgenda, proximasDatas, cancelarData, processarAgendas,

@@ -112,12 +112,7 @@
     });
     localStorage.setItem(window.CicluzFichasTecnicasApi.CHAVE, JSON.stringify({ em: S.agoraIso(), empresaId: null, fichas: fichasTecnicas }));
 
-    /* 6) Ingrediente ligado à TACO (estimativa nutricional), custos, equipe. */
-    const T = window.CicluzTaco;
-    const farinha = T ? T.itensDe(SV.tacoEmUso()).find((i) => /^farinha, de trigo/i.test(i.descricao)) : null;
-    if (farinha) S.producao.transacao((d) => { d.ingredientes.push({ id: 'ing-demo-farinha', nome: 'Farinha de trigo', tacoCodigo: farinha.codigo, ativo: true, produtoIds: ['p-farinha'], produtoPrincipalId: 'p-farinha', criadoEm: S.agoraIso() }); });
-    // Parâmetros de custo: moram no servidor desde 08/12/2026 (tela nova); a demonstração, sem servidor, grava a cópia do aparelho.
-    localStorage.setItem(window.CicluzParametrosCustoApi.CHAVE, JSON.stringify({ em: S.agoraIso(), empresaId: null, parametros: { horasMes: 220, encargosPct: 80, precoKwh: 0.95, precoGasKg: 8 } }));
+    /* 6) Equipe (o custo e a nutrição da ficha são calculados no servidor, Bloco C, C3; a demonstração local não os mostra). */
     const equipe = {}; if (padeiro) equipe[padeiro.nome.toLocaleUpperCase('pt-BR')] = 1; if (ajudante) equipe[ajudante.nome.toLocaleUpperCase('pt-BR')] = 2;
     localStorage.setItem(LOCAIS, JSON.stringify({ ...JSON.parse(localStorage.getItem(LOCAIS)), equipe }));
 

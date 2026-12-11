@@ -215,7 +215,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | Documentação | feita (10/12/2026) | ramo `docs/ficha-estrutura-processos` |
 | A | **publicado** (10/12/2026). A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando. Migration 0067 | ramo `claude/ficha-bloco-a-processos-e0b81c`, PR #290 |
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
-| C | **C1 publicada** (#304, migration 0072). **C2 feita, PR aberta** (11/12/2026): Ficha Técnica em React na Ficha do Produto, a Produção do site lê a ficha da tabela, sai a tela antiga. **C3** (custo, nutrição e preço no servidor) a seguir; C2 e C3 publicadas juntas (Zé) | ramos `feat/ficha-bloco-c`, `feat/ficha-bloco-c2` |
+| C | **C1 publicada** (#304, 0072). **C2 (#306) e C3 feitas, PRs abertas**, para publicar juntas (Zé). Ver 5.3 | ramos `feat/ficha-bloco-c2` e `feat/ficha-bloco-c3` |
 | D | aguarda C | — |
 | E | aguarda C e o alinhamento com o Marco | — |
 
@@ -297,3 +297,17 @@ nutrição, só no custo).
 - **Valor de venda sugerido** = custo por unidade × (1 + margem), margem do produto ou, sem ela, a do grupo, **arredondado para cima no
   passo da loja** (`calcularPrecoVenda`, a mesma do cadastro de produtos). Sai o "+ R$ 0,01" da planilha.
 - **Por quilo** = valor por unidade × 1000 ÷ gramatura da unidade em g (peso final ÷ rende; sem peso final, o peso por unidade).
+
+### 5.3 Bloco C — o que foi feito (11/12/2026)
+- **C1** (#304, publicada): tabelas (0072), regras no shared, API e a cópia das fichas antigas (uma etapa por linha de tempo; % de
+  acompanhamento → com/sem/parcial com os minutos presos; a pré-pesagem de antes vira a automática).
+- **C2** (#306): a Ficha Técnica em React dentro da Ficha do Produto, na ordem do PDF; a Produção do site lê a ficha da tabela pela porta
+  `fichas-tecnicas-api.js` (formato do motor por `fichaParaMotor`); situação da ficha, Patrimônio (A5/A6) e uso dos processos leem as fichas
+  que valem agora (tabela depois da cópia; documento convertido antes dela). A cópia só acontece quando alguém abre ou grava a ficha técnica.
+- **C3**: contas no shared (`ficha-tecnica-contas.ts`) e a rota `/api/producao/fichas-tecnicas/:id/contas`: custo C1–C4 (a base sobe da ficha
+  padrão dela; as tarefas de apoio entram na mão de obra), valor de venda com o passo da loja, por quilo, tempos para o que rende e nutrição
+  (sobe da base). O teste prova a mesma conta do site antigo. C15: a capacidade da etapa vale antes do ciclo do equipamento (no servidor e no
+  motor do site). A6: a tela avisa quando a capacidade gravada na etapa ficou diferente do ciclo do equipamento. Saíram do site as contas
+  antigas (`servico.js`, `dominio.js`), as portas `ingredientes-api.js` e `parametros-custo-api.js` e as cópias da TACO (o gerador saiu; os
+  casos da TACO passaram para o vitest).
+- **Não feito / aguardando:** D1 (estoque da base) e a cascata (Bloco D); nível no cargo (Bloco E); perguntas 1a, 2, 3a, 4, 5, 7, 8 e 9.

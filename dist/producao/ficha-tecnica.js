@@ -459,7 +459,16 @@ var fichaTecnica = (() => {
           automatica: e.automatica,
           ingredientes: f.estrutura.filter((x) => dono.get(x.id) === e.id).map((x) => ({ produtoId: x.produtoId, quantidade: x.quantidade, unidade: x.unidade, componenteId: x.componenteId })),
           recursos: [
-            { patrimonioId: principal ? principal.bemId : "", tempoMin: e.tempoMin, acompanhamento: fracaoPresa(e), ...pessoa, principal: e.gargalo, faixaDe: null, faixaAte: null },
+            {
+              patrimonioId: principal ? principal.bemId : "",
+              tempoMin: e.tempoMin,
+              acompanhamento: fracaoPresa(e),
+              ...pessoa,
+              principal: e.gargalo,
+              faixaDe: null,
+              faixaAte: null,
+              capacidade: e.capacidadeMax != null && e.capacidadeMax > 0 && (e.capacidadeUnidade === "KG" || e.capacidadeUnidade === "UN") ? { valor: e.capacidadeMax, unidade: e.capacidadeUnidade } : null
+            },
             ...e.apoio.map((a) => ({ patrimonioId: "", tempoMin: a.tempoMin, acompanhamento: 1, ...pessoa, principal: false, faixaDe: null, faixaAte: null, apoio: a.tipo }))
           ]
         };

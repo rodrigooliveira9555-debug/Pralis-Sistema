@@ -1,6 +1,6 @@
 /*
  * Ficha Técnica (Bloco C, C2, 11/12/2026): a ÚNICA porta entre a Produção do site antigo e /api/producao/fichas-tecnicas (tabelas da
- * 0072). Mesmo padrão de producao/ingredientes-api.js.
+ * 0072). Mesmo padrão de producao/locais-api.js.
  *
  * - A tela é a nova (React, na Ficha do Produto: /novo/fichas/<produto>). Aqui é só leitura: o motor da Produção (ordens, cronograma, motor
  *   de ciclo, reposição) usa a ficha técnica padrão de cada produto, no formato de antes, por CicluzFichaTecnica.fichaParaMotor (regras

@@ -176,17 +176,9 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
   ok(plano.tempo === 60 && plano.equipe === 20, 'A ficha da tabela no motor: 60 min no total, 20 min de equipe (' + plano.tempo + ', ' + plano.equipe + ')');
   ok(plano.etapas === 'pre_pesagem,proc-misturar,proc-assar' && plano.principal && plano.peso === 65 && /^padeiro$/i.test(plano.cargo) && plano.alternativos === 1, 'A pré-pesagem de antes virou a automática; o motor tem o peso, o equipamento principal e os cargos: ' + JSON.stringify(plano));
   ok(await p.evaluate(() => !document.getElementById('producao-fichas') && typeof CicluzProducaoServico.salvarFicha === 'undefined'), 'A tela antiga das fichas e o salvar dela saíram (um caminho só)');
-  // Parâmetros de custo: a tela é a nova (React) e grava no servidor (tests/parametros-custo-navegador.mjs confere a tela e a regra).
-  // Aqui, sem servidor, entra a cópia que a Produção guarda no aparelho (producao/parametros-custo-api.js), que é o que o custo lê.
-  // A masseira do teste é a gás (3,5 kg/h): desde 16/11/2026 o bem elétrico só guarda a potência (W), que não gera custo.
-  await p.evaluate(() => localStorage.setItem(CicluzParametrosCustoApi.CHAVE, JSON.stringify({ em: new Date().toISOString(), empresaId: null, parametros: { horasMes: 220, encargosPct: 0, precoKwh: 1, precoGasKg: 1 } })));
-  ok(await p.evaluate(() => typeof CicluzProducaoServico.salvarParametros === 'undefined' && !document.getElementById('producao-custos')), 'A tela antiga dos parâmetros e o salvar dela saíram (um caminho só)');
-  const custo = await p.evaluate(() => CicluzProducaoServico.custoDaFicha(CicluzProducaoDados.fichaPadrao('p-pao-teste')));
-  ok(custo.ingredientes === 235.2, 'C1: 2 × 30 kg = 2,4 sacos × R$ 98 = R$ 235,20 (' + custo.ingredientes + ')');
-  ok(custo.energia === 1.17, 'C3: masseira a gás 20 min × 3,5 kg/h × R$ 1/kg = R$ 1,17 (' + custo.energia + ')');
-  ok(custo.maoDeObra > 0 && custo.faltas.join() === 'salário do cargo ou horas por mês', 'C2 calculado para a etapa com cargo; a etapa sem cargo fica como falta');
-  ok(custo.total === Math.round((custo.ingredientes + custo.maoDeObra + custo.energia) * 100) / 100 && custo.unitario === Math.round(custo.total / 36 * 100) / 100, 'C4: total e custo por unidade');
-  // Locais de produção e regra por vínculo (P-71 F2, 01/12/2026). Duas empresas fictícias: a matriz e uma franquia.
+  // Custo, valor de venda e nutrição da ficha técnica: calculados no servidor (Bloco C, C3; servidor/tests/unidade/producao-ficha-tecnica-contas.test.ts
+  // prova a mesma conta de antes). O site não tem mais essas contas nem a cópia dos parâmetros de custo e da TACO.
+  ok(await p.evaluate(() => typeof CicluzProducaoServico.custoDaFicha === 'undefined' && typeof CicluzProducaoServico.nutricaoDaFicha === 'undefined' && typeof window.CicluzParametrosCustoApi === 'undefined' && typeof window.CicluzTaco === 'undefined' && typeof CicluzProducaoServico.salvarParametros === 'undefined' && !document.getElementById('producao-custos')), 'Custo, nutrição, parâmetros de custo e TACO saíram do site (as contas são do servidor; um caminho só)');  // Locais de produção e regra por vínculo (P-71 F2, 01/12/2026). Duas empresas fictícias: a matriz e uma franquia.
   await p.evaluate(() => CicluzComprasDados.transacao((x) => { x.empresas = [{ id: 'emp-m', vinculo: 'matriz', nomeFantasia: 'Loja Matriz Teste', razaoSocial: 'Matriz Teste Ltda' }, { id: 'emp-f', vinculo: 'franquia', nomeFantasia: 'Franquia Teste', razaoSocial: 'Franquia Teste Ltda' }]; }));
   // A tela é a nova (React) e grava no servidor (tests/locais-producao-navegador.mjs confere a tela e a regra). Aqui, sem servidor,
   // entra a cópia que a Produção guarda no aparelho (producao/locais-api.js), que é o que o motor de pedidos e o cronograma leem.
@@ -199,15 +191,6 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
   await mudarRegra(p, 'p-pao-teste', { producao: { localProducaoId: lp.id, localEstoqueId: null, conferencia: 'nenhuma', porUnidade: {} } });
   ok(await p.evaluate((id) => CicluzProducaoDados.config('p-pao-teste').localProducaoId === id, lp.id), 'Produto ligado ao local de produção');
   // Duplicar, tornar padrão, inativar e o "não exclui a ficha usada em ordem" são do servidor: servidor/tests/integracao/producao-fichas-tecnicas.test.ts.
-  // P-31: o produto ligado a um ingrediente da TACO dá a estimativa nutricional da ficha (só consulta).
-  const nutri = await p.evaluate(() => {
-    const P = CicluzProducaoDados.producao; const f = CicluzProducaoDados.fichaPadrao('p-pao-teste');
-    const linha = f.etapas.flatMap((e) => e.ingredientes).find((x) => x.produtoId && ['KG', 'G'].includes(x.unidade)) || f.etapas.flatMap((e) => e.ingredientes)[0];
-    const alimento = CicluzTaco.itensDe(CicluzProducaoServico.tacoEmUso())[0];
-    P.transacao((d) => { d.ingredientes.push({ id: 'ing-teste-nutri', nome: 'Ingrediente de teste', tacoCodigo: alimento.codigo, ativo: true, produtoIds: [linha.produtoId] }); });
-    return CicluzProducaoServico.nutricaoDaFicha(f);
-  });
-  ok(nutri.por100g && typeof nutri.por100g.kcal === 'number', 'Produto ligado ao ingrediente da TACO: a ficha calcula a estimativa por 100 g');
   // MER - Ingredientes Ficha Técnica / Tabela TACO é tela nova (React, /novo/ingredientes, migração entrega 5; testada em
   // tests/ingredientes-navegador.mjs, com a marca principal): o cartão leva até ela (a ida é barrada aqui).
   await p.route('**/novo/**', (r) => r.fulfill({ status: 204 }));
