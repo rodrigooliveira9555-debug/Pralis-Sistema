@@ -505,6 +505,13 @@
       "when": 1796991810489,
       "tag": "0072_producao_fichas_tecnicas",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796997063158,
+      "tag": "0073_dp_contrato_experiencia",
+      "breakpoints": true
     }
   ]
 }
