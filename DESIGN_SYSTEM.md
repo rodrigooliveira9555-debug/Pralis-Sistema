@@ -24,8 +24,11 @@
   - escolher um item já grava e fecha; o X e o check só fecham;
   - os campos de digitar número (CEP, CPF, número) continuam com o teclado do aparelho.
 - **Escolha com selo (bandeira da UF):** a bandeira fica na mesma linha da informação, antes dela; a linha segue com 52 px.
-- **Faixa amarela reta:** a faixa de 4 px da linha é pintada como fundo, então na 1ª e na última linha o canto arredondado só corta a faixa (antes ela fazia uma curva grossa no canto).
 - `ui-foundation.css`: a folga de cima e de baixo dos campos passou a ler `--ui-field-padding-y` (padrão 10 px, sem mudança fora daqui), como o foco já lê `--campo-foco-borda`.
+- **Visual da folha (Rodrigo, 10/12/2026):** fundo todo cinza (`--layout-gap`), cabeçalho igual ao da data (X, nome, check).
+  - Lista: a busca branca começa na mesma borda do quadro e o botão de expandir fica na coluna do check; as opções ficam num quadro branco como o do cadastro, sem a faixa amarela, com linhas de 40 px e a bandeira.
+  - Dia e mês: "Dia" e "Mês" como o título do bloco (15 px / 500), 6 px até a grade, 35 px entre a grade do dia e o "Mês" (o mesmo espaço entre dois blocos do cadastro); número e mês a 16 px, como a informação do campo.
+- **Faixa amarela das linhas:** continua o desenho de antes — de fora a fora e, na 1ª e na última linha, contorna o canto arredondado.
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)

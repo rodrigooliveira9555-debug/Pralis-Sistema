@@ -1547,11 +1547,10 @@ body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sec
    toda e, embaixo, o bloco na largura inteira, só com a altura que precisa (o que passar rola por dentro). */
 .compras-folha, .compras-escolha-painel.compras-folha { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; justify-content: flex-end; width: auto; min-width: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgb(0 0 0 / .38); box-shadow: none; overflow: hidden; }
 .compras-folha[hidden] { display: none; }
-.compras-folha > .compras-folha-caixa { display: grid; align-content: start; gap: 6px; width: 100%; max-height: calc(100dvh - 48px); box-sizing: border-box; margin: 0; padding: 0 0 max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; background: var(--theme-card, #fff); box-shadow: 0 -8px 24px rgb(0 0 0 / .16); overflow-y: auto; overscroll-behavior: contain; animation: compras-folha-sobe .22s ease-out; }
-.compras-folha > .compras-folha-caixa.compras-aniv-painel { padding-left: 12px; padding-right: 12px; background: var(--layout-gap, #f5f5f7); }
+.compras-folha > .compras-folha-caixa { display: grid; align-content: start; gap: 6px; width: 100%; max-height: calc(100dvh - 48px); box-sizing: border-box; margin: 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; background: var(--layout-gap, #f5f5f7); box-shadow: 0 -8px 24px rgb(0 0 0 / .16); overflow-y: auto; overscroll-behavior: contain; animation: compras-folha-sobe .22s ease-out; }
 .compras-folha > .compras-folha-caixa > .compras-escolha-lista { margin: 0; border: 0; border-radius: 0; max-height: none; overflow: visible; }
 .compras-folha-cab { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 12px; min-height: var(--linha-altura, 52px); margin: 0; padding: 8px 14px; box-sizing: border-box; border-bottom: 1px solid var(--layout-line, #dedee3); background: inherit; }
-.compras-aniv-painel > .compras-folha-cab { margin: 0 -12px 6px; }
+.compras-folha-caixa > .compras-folha-cab { margin: 0 -12px 6px; padding-left: 12px; padding-right: 12px; }
 .compras-folha-titulo { overflow: hidden; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); text-align: center; white-space: nowrap; text-overflow: ellipsis; }
 .compras-folha-botao { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--layout-line, #e4e4e7); color: var(--muted, #71717a); cursor: pointer; transition: background .15s, color .15s; }
 .compras-folha-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1565,6 +1564,17 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Escolha com selo (a bandeira da UF) com o nome dentro do quadro: o selo fica na mesma linha da informação, antes dela, e a linha segue com 52 px. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-selecao-selo:not([hidden]) { grid-column: 2; grid-row: 2; align-self: center; justify-self: start; width: 22px; height: 22px; margin-left: 14px; }
 body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-selecao-selo:not([hidden]) + select { --ui-field-padding-left: 32px; padding-left: 32px; }
-/* Faixa amarela da linha reta (Rodrigo, 10/12/2026; piloto no cadastro de cliente): pintada como fundo de 4 px, e não como sombra por dentro;
-   na 1ª e na última linha o canto arredondado só corta a faixa, em vez de ela fazer a curva grossa do canto. */
-body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > :is(.compras-campo, .account-status, .compras-situacao-quadro, .compras-interruptor, dl.profiles-info) { --linha-sombra: none; background-image: linear-gradient(var(--menu-accent, #eab308), var(--menu-accent, #eab308)); background-size: 4px 100%; background-repeat: no-repeat; background-position: left top; }
+/* Lista dentro da folha (Rodrigo, 10/12/2026): fundo cinza; a busca branca e, embaixo, as opções num quadro branco como o quadro do cadastro (sem a
+   faixa amarela), linhas mais baixas, com a bandeira. A busca começa na mesma borda do quadro e o botão de expandir fica na coluna do check. */
+.compras-folha-caixa > .compras-escolha-lista { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; max-height: none; overflow: visible; }
+.compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: static; display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra > input.compras-lista-busca { --ui-control-bg: var(--theme-card, #fff); flex: 1 1 auto; min-width: 0; margin: 0; background: var(--theme-card, #fff); }
+.compras-folha-caixa > .compras-escolha-lista > .escolha-barra > .escolha-expandir { flex: none; width: 36px; height: 36px; margin: 0; }
+.compras-folha-caixa > .compras-escolha-lista > .compras-escolha-itens { display: grid; margin: 0; overflow: hidden; border: 1px solid var(--layout-line, #dedee3); border-radius: 14px; background: var(--theme-card, #fff); }
+.compras-folha-caixa .compras-escolha-itens > .compras-hier-linha { min-height: 40px; padding: 4px 14px; box-shadow: none; }
+.compras-folha-caixa .compras-escolha-itens > .compras-hier-linha:not(.tem-filhos) > .compras-hier-seta { display: none; }
+/* Dia e mês na folha no padrão do cadastro (Rodrigo, 10/12/2026): "Dia" e "Mês" como o título do bloco (15 px / 500), 6 px até a grade como do título
+   ao quadro, 35 px entre a grade do dia e o "Mês" como entre dois blocos do cadastro; número e mês no tamanho da informação do campo (16 px). */
+.compras-folha-caixa.compras-aniv-painel > .compras-rotulo { margin: 0; padding: 0 0 0 4px; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
+.compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha + .compras-rotulo { margin-top: 29px; }
+.compras-folha-caixa.compras-aniv-painel .compras-grade-escolha .compras-grade-celula { min-height: 40px; font: 400 16px/20px var(--ui-font); }
