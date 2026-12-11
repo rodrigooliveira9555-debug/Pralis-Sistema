@@ -362,6 +362,8 @@
     const dlg = U.dialogo({
       titulo: emp ? 'Dados da Empresa' : matriz ? 'Cadastro empresa' : 'Cadastro empresa — ' + 'nova unidade', cor: A.COR, corTexto: A.COR_TEXTO, largo: true, classe: 'compras-form-padrao', rotuloSalvar: 'Salvar',
       montar: (form, d) => {
+        // Padrão do cadastro (Design System, Rodrigo 11/12/2026): nome dentro do quadro, escolhas na folha de baixo, chave tocável na linha.
+        const pintarRotulos = U.rotuloNoCampo(form);
         const texto = (valor, extra = {}) => entrada('text', valor || '', { maxLength: 120, ...extra });
         const cnpj = mascara(entrada('text', v.cnpj || '', { inputMode: 'numeric', placeholder: '00.000.000/0000-00', maxLength: 18 }), regras().cnpjMask);
         const razao = texto(v.razaoSocial, { maxLength: 160 }); const fantasia = texto(v.nomeFantasia);
@@ -372,7 +374,7 @@
         const avisoCnpj = el('p', 'profiles-note compras-largo'); avisoCnpj.setAttribute('role', 'status');
         const avisoCep = el('p', 'profiles-note compras-largo'); avisoCep.setAttribute('role', 'status');
         // Buscas do CNPJ e do CEP (consultas-publicas.js): só preenchem o que está vazio e nunca trocam o que a pessoa digitou.
-        const completar = (pares) => pares.forEach(([alvo, valor]) => { if (valor && !alvo.value.trim()) alvo.value = valor; });
+        const completar = (pares) => { pares.forEach(([alvo, valor]) => { if (valor && !alvo.value.trim()) alvo.value = valor; }); pintarRotulos(); };
         const falha = { 'nao-encontrado': 'não encontrado', indisponivel: 'consulta indisponível agora' };
         let cepFeito = D.digitos(cep.value); let cnpjFeito = D.digitos(cnpj.value);
         const aoEnter = (buscar) => (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); buscar(true); } };
@@ -383,7 +385,7 @@
           const r = await C().cep(n); if (D.digitos(cep.value) !== n) return;
           if (r.erro) { avisoCep.textContent = 'CEP ' + falha[r.erro] + (r.motivo ? ' (' + r.motivo + ')' : '') + ': preencha o endereço à mão.'; return; }
           const paresCep = [[rua, r.dados.logradouro], [bairro, r.dados.bairro], [cidade, r.dados.cidade], [uf, r.dados.uf]];
-          if (trocouCep) paresCep.forEach(([alvo, valor]) => { alvo.value = valor || ''; }); else completar(paresCep);
+          if (trocouCep) { paresCep.forEach(([alvo, valor]) => { alvo.value = valor || ''; }); pintarRotulos(); } else completar(paresCep);
           avisoCep.textContent = trocouCep ? 'CEP novo: rua, bairro, cidade e UF foram trocados. Confira o número e o complemento.' : 'Endereço do CEP conferido. Confira e informe o número.';
         };
         // Enter no campo busca na hora e troca os dados (pedido do Rodrigo, 17/11/2026), sem salvar o formulário.
@@ -399,7 +401,7 @@
           // CNPJ diferente do que estava no campo é outra empresa: os dados dela substituem os antigos (pedido do Rodrigo,
           // 17/11/2026). Na primeira consulta, com o campo antes vazio, só o que está em branco é preenchido.
           const trocou = Boolean(cnpjAnterior);
-          if (trocou) pares.forEach(([alvo, valor]) => { alvo.value = valor || ''; });
+          if (trocou) { pares.forEach(([alvo, valor]) => { alvo.value = valor || ''; }); pintarRotulos(); }
           else completar(pares);
           cepFeito = D.digitos(cep.value);
           avisoCnpj.textContent = trocou ? 'CNPJ novo: razão social, nome fantasia e endereço foram trocados pelos dados dele. Confira o regime tributário e salve.' : 'Dados do CNPJ conferidos; só os campos vazios foram preenchidos. Confira antes de salvar.';
@@ -469,7 +471,7 @@
         const cancelar = botao('Cancelar', () => d.close(), 'btn secondary footer-cancel-accent');
         const nav = el('div', 'compras-form-rodape compras-etapas-nav compras-largo');
         // Para a frente pelo Avançar ou pela barra, quando as etapas anteriores estão completas (29/11/2026); com dados gravados, qualquer etapa.
-        const barra = window.CicluzStepper.create({ steps: ETAPAS.map((label) => ({ label })), current: atual, label: 'Etapas dos dados da empresa', podeIr: (i) => { if (jaTemDados || i <= atual) return true; try { return validarEmpresaEtapas(ler()).slice(0, i).every((x) => !x); } catch (e) { return false; } }, vigiar: form, onSelect: ir }); // etapa liberada quando as anteriores estão completas (29/11/2026)
+        const barra = window.CicluzStepper.create({ layout: 'cartao', steps: ETAPAS.map((label) => ({ label })), current: atual, label: 'Etapas dos dados da empresa', podeIr: (i) => { if (jaTemDados || i <= atual) return true; try { return validarEmpresaEtapas(ler()).slice(0, i).every((x) => !x); } catch (e) { return false; } }, vigiar: form, onSelect: ir }); // etapa liberada quando as anteriores estão completas (29/11/2026)
         const nomeDe = (lista, id) => (lista.find(([x]) => x === id) || [])[1] || '';
         function pintarRevisao() {
           const x = ler(); const en = x.endereco;
@@ -482,10 +484,8 @@
 if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Quem assina pela empresa', 1, [['Responsáveis', 'Os mesmos da Matriz (ela ainda não tem responsáveis cadastrados)']]]); }
           else if (!x.responsaveis.length) blocos.push(['Quem assina pela empresa', 1, [['Responsáveis', 'Nenhum responsável informado']]]);
           etapa3.replaceChildren(...blocos.map(([titulo, etapa, linhas]) => {
-            const fs0 = el('fieldset', 'compras-fieldset'); fs0.append(el('legend', null, titulo));
-            const dl = el('dl', 'profiles-info');
-            linhas.filter(([, valor]) => valor).forEach(([k, valor]) => dl.append(el('dt', null, k), el('dd', null, String(valor))));
-            fs0.append(dl);
+            // Revisão no padrão do cadastro: cada linha com o ícone do campo, o nome e o valor (U.listaDaRevisao).
+            const fs0 = el('fieldset', 'compras-fieldset compras-revisao'); fs0.append(el('legend', null, titulo), U.listaDaRevisao(linhas.filter(([, valor]) => valor)));
             // O Editar do bloco (embaixo, fora do quadro) leva à etapa dele, já liberando a edição.
             return U.quadroComEditar(fs0, titulo, () => { editando = true; ir(etapa); });
           }));
@@ -499,6 +499,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Quem assi
           adicionar.disabled = !editando; linhaAdicionar.style.display = editando && !daMatriz ? '' : 'none';
           caixaResp.querySelectorAll('.compras-empresa-remover').forEach((x) => { x.style.display = editando ? '' : 'none'; });
           notaModo.textContent = editando ? '' : 'Dados gravados. Toque em Editar, no bloco que quer alterar.';
+          notaModo.style.display = editando ? 'none' : ''; // vazia não ocupa a linha do grid: o título do quadro fica na mesma distância do cartão de etapas que no cliente
           const ultima = atual === quadros.length - 1;
           // Lendo: só o Salvar, que conclui e fecha (o Editar fica em cada bloco da Revisão — 18/11/2026, Rodrigo). Editando: Voltar a partir da 2ª etapa, Avançar até a penúltima; Salvar em todas quando a
           // ficha já existia e só na Revisão na ficha nova.
@@ -511,6 +512,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Quem assi
           barra.set(atual);
           erroEtapa.textContent = '';
           pintarModo();
+          pintarRotulos();
           U.subirAoTopo(barra.el, form);
         }
         const ler = () => ({
@@ -522,6 +524,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Quem assi
           responsaveis: responsaveis.map(lerResponsavel).filter((r) => (matriz || !mesmos.ativo) && (r.nome || r.whatsapp || r.email || r.cargo || r.cpf || r.rg)),
         });
         form.append(barra.el, notaModo, ...quadros, erroEtapa, nav);
+        U.topoDoCartao(form); // cabeçalho de ponta a ponta com o cartão de etapas (Design System)
         ir(atual);
         return { ler, ir, etapaComErro: () => validarEmpresaEtapas(ler()).findIndex(Boolean) };
       },
@@ -578,6 +581,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Quem assi
     const lista = todas();
     const ponta = U.pontaDaLista(lista.length, lista.length + (lista.length === 1 ? ' empresa cadastrada' : ' empresas cadastradas'));
     const sec = U.secao('Empresas', undefined, ponta);
+    sec.classList.add('secao-faixa'); // barra de botões no cartão claro e a tabela em quadro próprio (Design System)
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo(lista.length ? 'Nova Empresa' : 'Cadastrar Matriz', lista.length ? 'Cadastrar outra empresa (filial, mesmo grupo, franquia ou loja parceira)' : 'Cadastrar a primeira empresa, a Matriz', () => abrirFicha(null, render)));
     const linhas = el('div', 'compras-lista');
     if (!lista.length) linhas.append(U.vazio('Nenhuma empresa cadastrada.', 'Comece pela Matriz, a empresa principal.'));
@@ -603,6 +607,7 @@ if (x.responsaveisDaMatriz) { if (!daMatrizCopia.length) blocos.push(['Quem assi
   function abrir() {
     if (!tela) tela = A.criarTela({ id: 'acessos-empresa', titulo: 'Dados da Empresa', tela: 'empresa' });
     tela.ativar();
+    U.topoDoCartao(tela.view); // mesmo cabeçalho do cadastro (Design System)
     render();
   }
 

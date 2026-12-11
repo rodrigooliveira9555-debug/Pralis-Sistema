@@ -1328,7 +1328,7 @@ body :is(.view,dialog,.modal,#sector-view,.transferencia-tela) :is(.transferenci
 /* Largura para o par Cancelar · OK (os botões padrão têm no mínimo 128 px cada) caber lado a lado. */
 .compras-cor-painel { width: min(340px, calc(100vw - 24px)); }
 /* Escolha na linha (U.escolhaNaLinha): à direita o escolhido (ícone, nome e detalhe) com a seta; aberta, a lista desce DENTRO do quadro, na largura toda. */
-:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 0; margin: 0 15px 0 0; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 0; margin: 0 15px 0 0; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; text-align: left; cursor: pointer; } /* "Selecione…" no mesmo tamanho do Selecione das outras escolhas da linha (11/12/2026) */
 :is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo.compras-escolha-linha > .compras-escolha-abre .compras-hier-texto > b { font-size: 16px; font-weight: 400; } /* o escolhido no tamanho dos outros valores da linha (29/11/2026) */
 /* A setinha fica na ponta direita; o ícone e o nome escolhidos começam na coluna do valor. */
 .compras-escolha-abre > svg { margin-left: auto; }
@@ -1747,6 +1747,7 @@ dialog .panel:has(> .head.cabecalho-cartao) > .content::-webkit-scrollbar { disp
 /* Tema claro (Rodrigo, 11/12/2026): o nome e o caminho no mesmo cinza e na mesma letra do cartão de etapas; os botões redondos em amarelo
    clarinho, que fica na cor cheia do cabeçalho ao passar o mouse. O branco do texto vem de --theme-surface (people-header-pilot.css): troca-se a variável. */
 body:not(.dark-theme) :is(dialog, .view) .panel > .head.cabecalho-cartao { --theme-surface: var(--layout-ink, #27272a); }
+body:not(.dark-theme) :is(dialog, .view) .panel > .head.cabecalho-cartao.cabecalho-cartao-cor-escura { --theme-surface: #fff; } /* roxo e azul: letra branca, pelo contraste (ui.js > corEscura) */
 /* Na tela de lista não há cartão de etapas: o próprio cabeçalho fecha embaixo com o canto dos quadros (a regra de origem lê --shell-radius). */
 /* Cabeçalho em cartão solto (Rodrigo, 11/12/2026): 4 cantos no formato Apple, 10 px acima e 14 px dos lados, na mesma linha da lateral dos quadros,
    sem as pontas finas que o arredondado fazia na beira da tela. Na lista o cartão fecha embaixo; no cadastro a parte de baixo é reta e a faixa da cor

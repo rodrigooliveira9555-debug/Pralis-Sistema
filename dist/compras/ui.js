@@ -1198,6 +1198,13 @@
    * casca da tela (people-header-pilot.js) depois que a janela abre, por isso espera ele aparecer.
    */
   // Topo no padrão do cadastro de cliente (Rodrigo, 11/12/2026): serve à janela de cadastro e à tela de lista; recebe qualquer elemento de dentro dela.
+  /** Verdadeiro quando o texto branco lê melhor que o escuro (#27272a) sobre a cor #rrggbb (contraste WCAG). */
+  function corEscura(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim()); if (!m) return false;
+    const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const n = parseInt(m[1], 16); const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    return 1.05 / (L + 0.05) > (L + 0.05) / (0.0152 + 0.05);
+  }
   function topoDoCartao(form) {
     let tentativas = 0;
     const montar = () => {
@@ -1206,6 +1213,8 @@
       if (cab.classList.contains('cabecalho-cartao')) return;
       const circulo = (classe, rotulo, desenho, alvo) => { const b = el('button', 'cabecalho-cartao-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'; b.onclick = () => { const x = janela.querySelector(alvo); if (x) x.click(); }; return b; };
       cab.classList.add('cabecalho-cartao');
+      // Letra do cabeçalho pelo contraste com a cor da tela (WCAG): escura no amarelo, verde e vermelho; branca no roxo e no azul.
+      if (corEscura(getComputedStyle(janela).getPropertyValue('--menu-accent'))) cab.classList.add('cabecalho-cartao-cor-escura');
       // Voltar, depois o ícone da origem (o do cartão do menu de onde a tela veio) e o nome (Rodrigo, 11/12/2026).
       cab.prepend(circulo('voltar', 'Voltar', '<path d="m15 5-7 7 7 7"/>', '.people-back-control'));
       cab.append(circulo('mais', 'Mais atalhos', '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', '.people-toolbar-more'));
