@@ -10,6 +10,8 @@ const rotina = (localId: string, setor: string, atividades: string[], pessoas: n
   atividades,
   pessoas,
   atualizadoEm: "2026-12-10T10:00:00.000Z",
+  hoje: "2026-12-10",
+  progresso: [],
 });
 const nomes: Record<string, string> = { o2: "Caixa", o4: "Limpeza" };
 
