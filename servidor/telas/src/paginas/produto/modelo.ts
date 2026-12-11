@@ -718,7 +718,9 @@ export function paraGravar(op: Opcoes, r: Rascunho, p: ProdutoResposta | null, c
     ? { vendaQuantidade: r.vendaQtd.trim() === "" ? null : lerNumero(r.vendaQtd), vendaUnidade: r.vendaUnidade }
     : {};
   const validade = r.validadeBalanca === "" ? null : Number(r.validadeBalanca);
-  const descricao = descricaoDe(r);
+  // Produto que já existe: a descrição gravada (a do PDV, às vezes vinda do app de produtos) só é refeita quando o nome, o peso ou a unidade
+  // mudam. Antes, salvar qualquer etapa refazia a descrição e trocava "BOLO NO POTE CENOURA" por "BOLO NO POTE CENOURA UN" (Zé, 11/12/2026).
+  const descricao = p && descricaoDe(deProduto(p, op)) === descricaoDe(r) ? p.descricao : descricaoDe(r);
   const nos = new Map(op.nos.map((n) => [n.id, n]));
   const anteriorFiscal = (anteriorDados["fiscal"] ?? {}) as Record<string, unknown>;
   const fiscal = p?.appId
