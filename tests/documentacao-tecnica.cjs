@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const dist = path.join(__dirname, '..', 'dist');
-const ARQUIVOS = { arquitetura: 'arquitetura-tecnica.js', padroes: 'padroes-desenvolvimento.js', quadroTarefas: 'quadro-tarefas-migracao.js' };
+const ARQUIVOS = { arquitetura: 'arquitetura-tecnica.js', padroes: 'padroes-desenvolvimento.js', quadroTarefas: 'quadro-tarefas-migracao.js', designSystem: 'design-system-padrao.js' };
 const ctx = { window: {} };
 vm.createContext(ctx);
 for (const f of Object.values(ARQUIVOS)) vm.runInContext(fs.readFileSync(path.join(dist, 'documentacao', f), 'utf8'), ctx);
@@ -43,6 +43,9 @@ ok(texto(D.quadroTarefas).includes('export default function PainelDesenvolviment
 ok(texto(D.quadroTarefas).includes('@@index([telaId, ordem])'), 'quadro: schema Prisma');
 ok(texto(D.quadroTarefas).includes('main().finally(() => prisma.$disconnect());'), 'quadro: seed');
 ok(texto(D.quadroTarefas).includes('trocar os e-mails provisórios pelos reais'), 'quadro: pendente do fim');
+ok(texto(D.designSystem).includes('Altura fixa de 52 px'), 'design system: linha de campo');
+ok(texto(D.designSystem).includes('Formato na tela: DD/MM/AA'), 'design system: datas');
+ok(texto(D.designSystem).includes('Roteiro para aplicar numa tela'), 'design system: roteiro');
 
 // Ligados no menu (pedido do Zé, 08/12/2026): a Documentação Técnica é um cartão DENTRO do Quadro de Tarefas, não um grupo próprio.
 const menu = fs.readFileSync(path.join(dist, 'desenvolvimento-menu.js'), 'utf8');
@@ -57,8 +60,8 @@ vm.runInContext(fs.readFileSync(path.join(dist, 'desenvolvimento-menu.js'), 'utf
 const cartoes = pagina.window.CicluzDesenvolvimento.cards('Quadro de Tarefas').map((c) => c[0]);
 ok(JSON.stringify(cartoes) === JSON.stringify(['Quadro de Tarefas', 'Processo de Desenvolvimento', 'Documentação Técnica']), 'menu: Quadro de Tarefas tem 3 cartões, com a Documentação Técnica: ' + cartoes.join(', '));
 const docs = pagina.window.CicluzDesenvolvimento.cards('Documentação Técnica').map((c) => c[2]);
-ok(JSON.stringify(docs) === JSON.stringify(['desenvolvimento:arquitetura', 'desenvolvimento:padroes', 'desenvolvimento:migracao']), 'menu: a página da Documentação Técnica lista os 3 documentos');
-ok(pagina.window.CicluzDesenvolvimento.cards('Quadro de Tarefas').every((c) => !['desenvolvimento:arquitetura', 'desenvolvimento:padroes', 'desenvolvimento:migracao'].includes(c[2])), 'menu: os documentos não aparecem soltos no Quadro de Tarefas');
+ok(JSON.stringify(docs) === JSON.stringify(['desenvolvimento:arquitetura', 'desenvolvimento:padroes', 'desenvolvimento:migracao', 'desenvolvimento:designsystem']), 'menu: a página da Documentação Técnica lista os 4 documentos');
+ok(pagina.window.CicluzDesenvolvimento.cards('Quadro de Tarefas').every((c) => !['desenvolvimento:arquitetura', 'desenvolvimento:padroes', 'desenvolvimento:migracao', 'desenvolvimento:designsystem'].includes(c[2])), 'menu: os documentos não aparecem soltos no Quadro de Tarefas');
 const index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 // Com ou sem a versão (?v=) que o scripts/atualizar-versoes.cjs mantém.
 for (const f of Object.values(ARQUIVOS)) ok(new RegExp(`<script src="documentacao/${f.replace(/\./g, '\\.')}(\\?v=[0-9a-f]+)?"></script>`).test(index), 'index: carrega ' + f);
