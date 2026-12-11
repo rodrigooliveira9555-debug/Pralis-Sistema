@@ -1241,7 +1241,18 @@
       if (corEscura(getComputedStyle(janela).getPropertyValue('--menu-accent'))) cab.classList.add('cabecalho-cartao-cor-escura');
       // Voltar, depois o ícone da origem (o do cartão do menu de onde a tela veio) e o nome (Rodrigo, 11/12/2026).
       cab.prepend(circulo('voltar', 'Voltar', '<path d="m15 5-7 7 7 7"/>', '.people-back-control'));
-      cab.append(circulo('mais', 'Mais atalhos', '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', '.people-toolbar-more'));
+      // Encolher / mostrar o cabeçalho (Rodrigo, 11/12/2026): o botão sai da barra de baixo e fica no lugar do "…" de cima (o "…" segue na barra de
+      // baixo). Encolhido, o cabeçalho some; o mesmo botão passa para o canto de cima do cartão de etapas, para dar para abrir de novo.
+      const recolher = circulo('recolher', 'Ocultar cabeçalho superior', '<path d="m5 15 7-7 7 7"/>', '.people-header-toggle');
+      const posicionar = () => {
+        const encolhido = janela.classList.contains('people-top-hidden');
+        const rotulo = encolhido ? 'Mostrar cabeçalho superior' : 'Ocultar cabeçalho superior';
+        recolher.title = rotulo; recolher.setAttribute('aria-label', rotulo); recolher.setAttribute('aria-expanded', String(!encolhido));
+        const cartao = janela.querySelector('.stepper-anel');
+        if (encolhido && cartao) cartao.append(recolher); else cab.append(recolher);
+      };
+      recolher.addEventListener('click', () => requestAnimationFrame(posicionar));
+      cab.append(recolher);
     };
     montar();
   }

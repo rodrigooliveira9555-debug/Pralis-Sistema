@@ -1773,6 +1773,14 @@ body:is(.dark-theme, :not(.dark-theme)) :is(dialog, .view):has(.stepper-anel) .p
 .stepper-anel .stepper-cartao-fim { flex: 1; min-width: 0; text-align: right; font: 400 var(--ui-subtitle, 11px)/var(--ui-subtitle-line, 14px) var(--ui-font); color: var(--stepper-cartao-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.dark-theme .stepper-anel { box-shadow: 0 10px 28px rgb(0 0 0 / .35); }
 body.dark-theme .stepper-anel .stepper-cartao-peq { color: var(--stepper-cartao-suave); } /* as barrinhas pintam o texto pequeno na cor da tela no escuro; no modelo B ele fica cinza suave */
+/* CABEÇALHO ENCOLHIDO (Rodrigo, 11/12/2026): o cartão de etapas fica a 14 px do topo, a mesma distância das laterais; o botão de encolher/mostrar
+   fica no cabeçalho (no lugar do "…") e, encolhido, no canto de cima do cartão. O da barra de baixo sai onde o cabeçalho tem o botão. */
+body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao-wrap { top: 0; margin-top: -14px; }
+.stepper-anel:has(> .cabecalho-cartao-botao.recolher) { position: relative; }
+.stepper-anel > .cabecalho-cartao-botao.recolher { position: absolute; top: 8px; right: 14px; } /* na altura do selo "Etapa N de M", acima do anel */
+.cabecalho-cartao-botao.recolher svg { transition: transform .2s; }
+.people-top-hidden .cabecalho-cartao-botao.recolher svg { transform: rotate(180deg); }
+body :is(#sector-view, .view, dialog, .dialog).app-screen-shell:has(.cabecalho-cartao-botao.recolher):is(:not(.people-top-hidden), :has(.stepper-anel)) .people-bottom-header button.people-header-toggle { display: none; }
 .stepper-anel-wrap::before { height: calc(40px + (100% - 10px) / 2); border-radius: 0; background: var(--menu-accent, #eab308); } /* Cabeçalho principal (a cor) e cabeçalho secundário (o cartão branco de etapas), Rodrigo 11/12/2026: a cor é um retângulo de cantos retos, de ponta a ponta, que desce até a METADE do cabeçalho secundário (100% = cartão + 10 px de respiro embaixo) */
 /* Topo da janela com o cartão de etapas (Rodrigo, 11/12/2026; PILOTO, ui.js > topoDoCartao): círculo de Voltar à esquerda, nome e caminho, círculo de
    Mais atalhos (3 pontos) à direita, como no modelo B; o ícone da origem sai do cabeçalho (ui.js), o Voltar ocupa o lugar dele. */
