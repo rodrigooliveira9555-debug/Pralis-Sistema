@@ -295,6 +295,10 @@ type Janela = Window & {
   };
   /** Módulo de Compras (compras/modulo.js): abrir("produtos") abre o MER - Produtos. */
   CicluzCompras?: { abrir(nome: string): void };
+  /** Endereço de cada tela (dist/rotas.js): abre a tela repetindo os cliques do menu. */
+  CicluzRotas?: { abrir(endereco: string): Promise<void> };
+  /** A ajuda da tela (o "?", src/ajuda/), publicada para o "Ajuda" de Mais atalhos (dist/people-header-pilot.js). */
+  CicluzAjudaTela?: { abrir(view?: Element | null): boolean; tem(view?: Element | null): boolean };
   showDismissal?: Abrir;
   showQuadroLotacao?: () => void;
   /** DES - Mapa da Loja (bloco 11, provisório, src/telas/mapa). */
