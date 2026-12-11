@@ -24,7 +24,15 @@ import { envioDaDevolucao, envioDoLancamento, PILL_SITUACAO, textoDaSituacao } f
 const NOTA =
   "Lance o crachá, as chaves e o EPI que não foram entregues pelo DES - Uniformes (o que saiu por lá já aparece em Uniformes devolvidos). Item lançado por engano pode ser retirado enquanto estiver a devolver.";
 
-export function DevolucaoDaPessoa({ pessoa: p, ctl, podeEditar }: { pessoa: Pessoa; ctl: Controle; podeEditar: boolean }) {
+export function DevolucaoDaPessoa({
+  pessoa: p,
+  ctl,
+  podeEditar,
+}: {
+  pessoa: Pessoa;
+  ctl: Controle;
+  podeEditar: boolean;
+}) {
   const itens = ctl.extra.devolucoes.filter((d) => d.colaboradorId === p.id);
   const c = contarDevolucoes(itens);
   const abrir = (item: ItemDevolucao | null) =>
@@ -80,7 +88,11 @@ export function DevolucaoDaPessoa({ pessoa: p, ctl, podeEditar }: { pessoa: Pess
                         onClick={() => abrir(i)}
                       />
                       {i.situacao === "pendente" ? (
-                        <BotaoIcone rotulo={"Retirar " + i.descricao + " da lista"} icone="lixeira" onClick={() => retirar(i)} />
+                        <BotaoIcone
+                          rotulo={"Retirar " + i.descricao + " da lista"}
+                          icone="lixeira"
+                          onClick={() => retirar(i)}
+                        />
                       ) : null}
                     </>
                   ) : null}
@@ -91,7 +103,8 @@ export function DevolucaoDaPessoa({ pessoa: p, ctl, podeEditar }: { pessoa: Pess
         </div>
       ) : (
         <p className="profiles-note">
-          Nada lançado. Se a pessoa não tinha crachá, chave nem EPI fora do Uniformes, marque o item do checklist como não aplicável.
+          Nada lançado. Se a pessoa não tinha crachá, chave nem EPI fora do Uniformes, marque o item do checklist como
+          não aplicável.
         </p>
       )}
       {podeEditar ? (
@@ -124,11 +137,17 @@ function JanelaDevolucao({ pessoa: p, item, ctl }: { pessoa: Pessoa; item: ItemD
         return null;
       });
     }
-    const e = envioDaDevolucao({ ...campos, situacao, devolvidoEm: devolvidoEm.iso(), observacao: obs.valor() }, item.versao);
+    const e = envioDaDevolucao(
+      { ...campos, situacao, devolvidoEm: devolvidoEm.iso(), observacao: obs.valor() },
+      item.versao,
+    );
     if ("erro" in e) return e.erro;
     return gravarDevolucao(p.id, item.id, e.corpo).then((r) => {
       if (r.erro !== undefined) return r.erro;
-      ctl.aplicar(r.dados, e.corpo.descricao + " de " + p.name + ": " + ROTULO_SITUACAO[e.corpo.situacao].toLowerCase() + ".");
+      ctl.aplicar(
+        r.dados,
+        e.corpo.descricao + " de " + p.name + ": " + ROTULO_SITUACAO[e.corpo.situacao].toLowerCase() + ".",
+      );
       return null;
     });
   };

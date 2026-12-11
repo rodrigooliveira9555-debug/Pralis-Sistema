@@ -6,21 +6,36 @@ import type { ItemTela } from "../checklist/regras.ts";
 
 // Lista de devolução do desligamento (0075, P-90): o que a janela manda e a situação do item do checklist. Dados fictícios.
 
-const campos = { tipo: "chave", descricao: " Chave do depósito ", identificacao: "", situacao: "pendente", devolvidoEm: "", observacao: "" };
+const campos = {
+  tipo: "chave",
+  descricao: " Chave do depósito ",
+  identificacao: "",
+  situacao: "pendente",
+  devolvidoEm: "",
+  observacao: "",
+};
 
 describe("devolução no desligamento: janela", () => {
   it("lançamento pede tipo e descrição", () => {
     expect(envioDoLancamento({ ...campos, tipo: "" })).toEqual({ erro: "Escolha o tipo do item." });
-    expect(envioDoLancamento({ ...campos, descricao: "  " })).toEqual({ erro: "Diga qual é o item (ex.: Chave do depósito)." });
-    expect(envioDoLancamento(campos)).toEqual({ corpo: { tipo: "chave", descricao: "Chave do depósito", identificacao: "" } });
+    expect(envioDoLancamento({ ...campos, descricao: "  " })).toEqual({
+      erro: "Diga qual é o item (ex.: Chave do depósito).",
+    });
+    expect(envioDoLancamento(campos)).toEqual({
+      corpo: { tipo: "chave", descricao: "Chave do depósito", identificacao: "" },
+    });
   });
 
   it("devolução: data quando devolvido, motivo quando não devolvido, versão sempre", () => {
-    expect(envioDaDevolucao({ ...campos, situacao: "devolvido" }, 2)).toEqual({ erro: "Informe a data da devolução (DD/MM/AAAA)." });
+    expect(envioDaDevolucao({ ...campos, situacao: "devolvido" }, 2)).toEqual({
+      erro: "Informe a data da devolução (DD/MM/AAAA).",
+    });
     expect(envioDaDevolucao({ ...campos, situacao: "nao_devolvido" }, 2)).toEqual({
       erro: "Diga na observação por que não foi devolvido.",
     });
-    expect(envioDaDevolucao({ ...campos, situacao: "devolvido", devolvidoEm: "2026-12-11", observacao: "ok" }, 2)).toEqual({
+    expect(
+      envioDaDevolucao({ ...campos, situacao: "devolvido", devolvidoEm: "2026-12-11", observacao: "ok" }, 2),
+    ).toEqual({
       corpo: {
         tipo: "chave",
         descricao: "Chave do depósito",
@@ -31,14 +46,26 @@ describe("devolução no desligamento: janela", () => {
         versao: 2,
       },
     });
-    expect(textoDaSituacao({ situacao: "devolvido", devolvidoEm: "2026-12-11" }, () => "11/12/2026")).toBe("Devolvido em 11/12/2026");
+    expect(textoDaSituacao({ situacao: "devolvido", devolvidoEm: "2026-12-11" }, () => "11/12/2026")).toBe(
+      "Devolvido em 11/12/2026",
+    );
   });
 });
 
 describe("devolução no desligamento: item do checklist", () => {
-  const def = { id: "devolucao", nome: "Crachá, chave e EPI devolvidos", fonte: "servidor", situacoes: ["nao_aplicavel"] } as ItemTela;
+  const def = {
+    id: "devolucao",
+    nome: "Crachá, chave e EPI devolvidos",
+    fonte: "servidor",
+    situacoes: ["nao_aplicavel"],
+  } as ItemTela;
   const P = { podeVerSaude: () => true } as unknown as CicluzPeople;
-  const p = (dismissal?: Pessoa["dismissal"]): Pessoa => ({ id: "c1", name: "Pessoa Teste", status: "ATIVO", ...(dismissal ? { dismissal } : {}) });
+  const p = (dismissal?: Pessoa["dismissal"]): Pessoa => ({
+    id: "c1",
+    name: "Pessoa Teste",
+    status: "ATIVO",
+    ...(dismissal ? { dismissal } : {}),
+  });
   const item = (colaboradorId: string, s: "pendente" | "devolvido") => ({
     id: colaboradorId + s,
     colaboradorId,
@@ -59,6 +86,9 @@ describe("devolução no desligamento: item do checklist", () => {
       estado: "pendente",
       texto: "1 item a devolver",
     });
-    expect(situacao(P, d, def, null, () => 0, [item("c1", "devolvido")])).toEqual({ estado: "feito", texto: "1 devolvido" });
+    expect(situacao(P, d, def, null, () => 0, [item("c1", "devolvido")])).toEqual({
+      estado: "feito",
+      texto: "1 devolvido",
+    });
   });
 });

@@ -126,14 +126,23 @@ export async function lancarDevolucao(colaboradorId: string, corpo: EnvioDevoluc
 export async function gravarDevolucao(
   colaboradorId: string,
   itemId: string,
-  corpo: EnvioDevolucao & { situacao: SituacaoDevolucao; devolvidoEm: string | null; observacao: string; versao: number },
+  corpo: EnvioDevolucao & {
+    situacao: SituacaoDevolucao;
+    devolvidoEm: string | null;
+    observacao: string;
+    versao: number;
+  },
 ): Promise<Lido<ChecklistResposta>> {
   const r = await pedir<ChecklistResposta>("PUT", caminhoDevolucao(colaboradorId, itemId), corpo);
   return r.ok ? { dados: r.data } : { erro: r.erro };
 }
 
 /** POST .../retirar: tira da lista um item lançado por engano (fica na auditoria). */
-export async function retirarDevolucao(colaboradorId: string, itemId: string, versao: number): Promise<Lido<ChecklistResposta>> {
+export async function retirarDevolucao(
+  colaboradorId: string,
+  itemId: string,
+  versao: number,
+): Promise<Lido<ChecklistResposta>> {
   const r = await pedir<ChecklistResposta>("POST", caminhoDevolucao(colaboradorId, itemId, "retirar"), { versao });
   return r.ok ? { dados: r.data } : { erro: r.erro };
 }

@@ -28,7 +28,9 @@ type Campos = {
 };
 
 /** Lançamento novo: só tipo, descrição e identificação (a devolução se registra depois). */
-export function envioDoLancamento(c: Pick<Campos, "tipo" | "descricao" | "identificacao">): { erro: string } | { corpo: EnvioDevolucao } {
+export function envioDoLancamento(
+  c: Pick<Campos, "tipo" | "descricao" | "identificacao">,
+): { erro: string } | { corpo: EnvioDevolucao } {
   if (!c.tipo) return { erro: "Escolha o tipo do item." };
   const descricao = c.descricao.trim();
   if (!descricao) return { erro: "Diga qual é o item (ex.: Chave do depósito)." };
@@ -41,7 +43,14 @@ export function envioDaDevolucao(
   versao: number,
 ):
   | { erro: string }
-  | { corpo: EnvioDevolucao & { situacao: SituacaoDevolucao; devolvidoEm: string | null; observacao: string; versao: number } } {
+  | {
+      corpo: EnvioDevolucao & {
+        situacao: SituacaoDevolucao;
+        devolvidoEm: string | null;
+        observacao: string;
+        versao: number;
+      };
+    } {
   const base = envioDoLancamento(c);
   if ("erro" in base) return base;
   const situacao = (c.situacao || "pendente") as SituacaoDevolucao;

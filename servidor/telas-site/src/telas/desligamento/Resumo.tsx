@@ -72,7 +72,9 @@ export function ResumoDesligamento({
       <LinhaLista
         icone="chave"
         titulo="Crachá, chave e EPI a devolver"
-        texto={comItens.length ? nomes(comItens) + " ainda têm item lançado a devolver." : "Nenhum item lançado a devolver."}
+        texto={
+          comItens.length ? nomes(comItens) + " ainda têm item lançado a devolver." : "Nenhum item lançado a devolver."
+        }
         direita={<Numero valor={comItens.length} alerta={comItens.length > 0} />}
       />
       <LinhaLista
