@@ -34,17 +34,34 @@
     return item.proxima ? atual + ' · muda para ' + R.comUnidade(item.proxima.valor, def.unidade) + ' em ' + R.dataBr(item.proxima.vigenteDesde) : atual;
   }
 
+  /* Resumo do topo (10/12/2026, pedido do Marco: telas do DP mais ricas): as contas vêm de R.resumoDosParametros (shared, TS). */
+  function resumo() {
+    const r = R.resumoDosParametros(dados.parametros);
+    const sec = U.secao('Resumo');
+    const linhas = el('div', 'compras-lista');
+    const alguns = (nomes) => (nomes.length <= 3 ? nomes.join(', ') : nomes.slice(0, 3).join(', ') + ' e mais ' + (nomes.length - 3));
+    const numero = (valor, alerta) => { const b = el('b', alerta ? 'compras-alerta-texto' : null, String(valor)); return b; };
+    linhas.append(
+      U.linhaLista({ icone: ICONE, titulo: 'Parâmetros', detalhe: r.mudados + ' já mudaram do padrão · ' + r.noPadrao + ' no padrão da especificação', direita: numero(r.total, false) }),
+      U.linhaLista({ icone: ICONE, titulo: 'Mudanças agendadas', detalhe: r.agendadas.length ? alguns(r.agendadas) : 'Nenhuma mudança marcada para depois de hoje.', direita: numero(r.agendadas.length, r.agendadas.length > 0) }),
+      U.linhaLista({ icone: ICONE, titulo: 'Pedem confirmação', detalhe: r.paraConfirmar.length ? alguns(r.paraConfirmar) + ' (a definir com o Rodrigo, o jurídico ou o contador).' : 'Nenhum valor no padrão esperando confirmação.', direita: numero(r.paraConfirmar.length, r.paraConfirmar.length > 0) })
+    );
+    sec.append(linhas);
+    return sec;
+  }
+
   function desenhar() {
     if (!dados) return;
-    const partes = [U.nota('Cada valor vale a partir de uma data. Mudar cria uma vigência nova e não altera o que já passou.' + (dados.podeEditar ? '' : ' Você só consulta: para mudar, peça a permissão "Editar parâmetros do DP".'))];
+    const partes = [U.nota('Cada valor vale a partir de uma data. Mudar cria uma vigência nova e não altera o que já passou.' + (dados.podeEditar ? '' : ' Você só consulta: para mudar, peça a permissão "Editar parâmetros do DP".')), resumo()];
     R.GRUPOS_PARAMETRO_DP.forEach(([grupo, titulo]) => {
       const itens = dados.parametros.filter((p) => R.definicaoParametroDp(p.chave).grupo === grupo);
       if (!itens.length) return;
       const sec = U.secao(titulo, undefined, U.pontaDaLista(itens.length, itens.length + (itens.length === 1 ? ' parâmetro' : ' parâmetros')));
+      if (R.ONDE_VALE_GRUPO && R.ONDE_VALE_GRUPO[grupo]) sec.append(el('p', 'profiles-note parametro-dp-onde', R.ONDE_VALE_GRUPO[grupo]));
       const linhas = el('div', 'compras-lista');
       itens.forEach((item) => {
         const def = R.definicaoParametroDp(item.chave);
-        const estado = item.proxima ? 'Mudança agendada' : def.contador ? 'Validar com o contador' : undefined;
+        const estado = item.proxima ? 'Mudança agendada' : def.contador ? 'Validar com o contador' : R.pedeConfirmacao(item.chave, item.atual.vigenteDesde) ? 'A confirmar' : undefined;
         const linha = U.linhaLista({ icone: ICONE, titulo: def.rotulo, detalhe: valorDe(item), estado, aoClicar: () => abrirJanela(item.chave) });
         linha.setAttribute('aria-label', (dados.podeEditar ? 'Mudar ' : 'Histórico de ') + def.rotulo + ': ' + valorDe(item) + (estado ? '. ' + estado : ''));
         const selo = linha.querySelector('.account-list-state'); if (selo) selo.classList.add('compras-alerta-texto');

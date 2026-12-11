@@ -149,3 +149,25 @@ body.dark-theme .ficha-indice-item.is-completo small { color: #4ade80; }
 #salary-view #salary-previa:not(:empty) { margin-top: 16px; }
 #salary-view #salary-painel .compras-secao:last-child { margin-bottom: 16px; }
 @media (max-width: 600px) { #salary-view .salario-percentual { grid-template-columns: 1fr; } }
+/* DES - Parâmetros do DP: a nota "onde vale" embaixo do título de cada grupo. */
+#parametros-dp .compras-secao > .parametro-dp-onde { margin: -4px 0 8px; }
+
+/* DES - Horário / Escala: a semana de cada horário (Seg a Dom), com a régua das 24 horas e o trabalho na cor de destaque do horário
+   (o amarelo da BARRA do organograma); folga vazia e o dia com horário próprio com a borda da cor da origem. */
+.org-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 6px; min-width: 0; }
+.org-semana-dia { display: grid; gap: 3px; min-width: 0; padding: 4px 5px 5px; border: 1px solid var(--layout-line, #dedee3); border-radius: 6px; background: var(--theme-card, #fff); text-align: center; }
+.org-semana-dia b { font: 600 11px/14px var(--ui-font); color: var(--layout-ink, #3f3f46); }
+.org-semana-dia small { font: 400 10px/13px var(--ui-font); color: var(--muted, #73737a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-semana-dia.is-folga { background: transparent; border-style: dashed; }
+.org-semana-dia.is-proprio { border-color: var(--menu-accent, #ef4444); box-shadow: inset 0 0 0 1px var(--menu-accent, #ef4444); }
+.org-semana-regua { position: relative; display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--layout-line, #dedee3) 70%, transparent); overflow: hidden; }
+.org-semana-trecho { position: absolute; top: 0; bottom: 0; left: calc(var(--ini) * 100%); width: calc((var(--fim) - var(--ini)) * 100%); background: #eab308; border-radius: 3px; }
+.org-semana-plantao { grid-column: 1 / -1; }
+body.dark-theme .org-semana-dia { background: #25252b; border-color: #4a4a54; }
+body.dark-theme .org-semana-dia.is-folga { background: transparent; }
+body.dark-theme .org-semana-dia b { color: #ededf0; }
+@media (max-width: 600px) {
+  .org-semana { gap: 3px; }
+  .org-semana-dia { padding: 3px 2px 4px; }
+  .org-semana-dia small { font-size: 9px; white-space: normal; overflow-wrap: anywhere; }
+}
