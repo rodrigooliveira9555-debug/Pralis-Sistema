@@ -1447,10 +1447,13 @@
   }
   /**
    * Dois modelos de escolher data na folha (Rodrigo, 10/12/2026): tocar na grade (ícone do calendário com o "certo") ou arrastar a roleta (ícone
-   * da faixa com as setas). A última escolha vale para as outras datas que abrirem na folha. Ainda NÃO é gravada (nem no aparelho nem no
-   * servidor: onde guardar está pendente com o Rodrigo); vale enquanto o sistema está aberto.
+   * da faixa com as setas). A última escolha vale para as outras datas que abrirem na folha e fica guardada NESTE aparelho (Rodrigo, 10/12/2026:
+   * preferência de uso, não dado da empresa), em localStorage['cicluz-preferencia-modo-data-v1'] = 'grade' | 'roleta'. Não entra na
+   * sincronização; sem a chave (ou com valor estranho) vale a grade.
    */
-  let modoData = 'grade';
+  const CHAVE_MODO_DATA = 'cicluz-preferencia-modo-data-v1';
+  let modoData = (() => { try { return localStorage.getItem(CHAVE_MODO_DATA) === 'roleta' ? 'roleta' : 'grade'; } catch (_) { return 'grade'; } })();
+  const guardarModoData = () => { try { localStorage.setItem(CHAVE_MODO_DATA, modoData); } catch (_) { /* aparelho sem espaço ou bloqueado: vale só nesta sessão */ } };
   const ICONE_MODO = {
     grade: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m10 15 1.5 1.5 3-3"/>',
     roleta: '<rect x="4" y="9.5" width="16" height="5" rx="1.5"/><path d="m8 6 1-2 1 2M14 6l1-2 1 2M8 18l1 2 1-2M14 18l1 2 1-2"/>',
@@ -1459,7 +1462,7 @@
     const grupo = el('div', 'compras-folha-modos'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Modelo de escolher a data');
     const botoes = [['grade', 'Tocar na grade'], ['roleta', 'Arrastar a roleta']].map(([m, rotulo]) => {
       const b = el('button', 'compras-folha-modo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(ICONE_MODO[m]);
-      b.onclick = () => { modoData = modoData === m ? (m === 'grade' ? 'roleta' : 'grade') : m; pintar(); aoTrocar(modoData); }; b.dataset.modo = m; return b;
+      b.onclick = () => { modoData = modoData === m ? (m === 'grade' ? 'roleta' : 'grade') : m; guardarModoData(); pintar(); aoTrocar(modoData); }; b.dataset.modo = m; return b;
     });
     const pintar = () => botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === modoData)));
     grupo.append(...botoes); grupo.pintar = pintar; pintar();

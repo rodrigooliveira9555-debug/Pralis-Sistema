@@ -6,6 +6,8 @@
 
 ### Chaves `localStorage` (prefixo `cicluz-`)
 
+**Preferência de uso só no aparelho (10/12/2026, decisão do Rodrigo):** `cicluz-preferencia-modo-data-v1` = `"grade"` | `"roleta"` — o último modelo de escolher data na folha (`compras/ui.js` › `modoData`). Não é dado da empresa, não entra na sincronização nem vai ao servidor; sem a chave vale a grade. Vai junto quando as preferências de usuário forem para o servidor.
+
 **Dados de negócio**
 - `financial-hierarchy-v1` — todos os grupos financeiros (VND/DES/MER/RET, tipos, bandeiras,
   operadoras). **Taxas (28/11/2026): `bandeiras[i].taxas = [{ start, end, mode, from, to, mdr, fixed, advanceMode, advance, period,
