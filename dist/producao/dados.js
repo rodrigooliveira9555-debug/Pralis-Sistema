@@ -166,8 +166,14 @@
    * tabela e fica no documento, sem uso (nada é apagado).
    */
   const config = (produtoId) => { const r = regra(produtoId); return r && r.producao ? { produtoId, ...r.producao } : undefined; };
-  const ficha = (id) => producao.dados.fichas.find((f) => f.id === id);
-  const fichasDo = (produtoId) => producao.dados.fichas.filter((f) => f.produtoId === produtoId);
+  /**
+   * Fichas técnicas: moram no servidor desde a Ficha Técnica nova (Bloco C, C2, 11/12/2026; tela na Ficha do Produto). Chegam pela porta
+   * producao/fichas-tecnicas-api.js já no formato do motor; sem cópia no aparelho ainda, valem as do documento antigo (as mesmas que o
+   * servidor copiou).
+   */
+  const fichas = () => (window.CicluzFichasTecnicasApi && window.CicluzFichasTecnicasApi.guardadas()) || producao.dados.fichas;
+  const ficha = (id) => fichas().find((f) => f.id === id);
+  const fichasDo = (produtoId) => fichas().filter((f) => f.produtoId === produtoId);
   const fichaPadrao = (produtoId) => fichasDo(produtoId).find((f) => f.padrao && f.ativa !== false) || fichasDo(produtoId).find((f) => f.ativa !== false);
   /**
    * Produtos fabricados com o Como se pede (têm regra) e ativos no Compras: { r (regra), p (produto), c (configuração
@@ -224,7 +230,7 @@
     producao, patrimonio, taco, criarArmazem,
     locais, local, nomeLocal, produtos, produto, nomeProduto, unidades,
     fornecedores, nomeFornecedor, gruposDespesa, nomeGrupoDespesa,
-    bem, nomeBem, processos, nomeProcesso, cargos, cargo, nomeCargo, parametros, regra, config, ficha, fichasDo, fichaPadrao, produzidos,
+    bem, nomeBem, processos, nomeProcesso, cargos, cargo, nomeCargo, parametros, regra, config, fichas, ficha, fichasDo, fichaPadrao, produzidos,
     locaisProducao, localProducao, nomeLocalProducao, empresas, nomeEmpresa, nomeVinculo,
     novoId, agoraIso, hojeIso,
     get RESPONSAVEIS() { return C().RESPONSAVEIS; },

@@ -21,7 +21,7 @@ import { EtapaComoSePede, hojeIso } from "./ComoSePede";
 import { Linha, Secao, Select } from "./Partes";
 import { reduzirFoto } from "../../componentes/foto";
 import { Tela } from "../../moldura/Tela";
-import { TELA_FICHA_TECNICA, voltaSegura } from "../../navegacao";
+import { voltaSegura } from "../../navegacao";
 import { LerCodigo } from "./LerCodigo";
 import { BlocoSaneante, useSaneante } from "./Saneante";
 import {
@@ -1359,11 +1359,7 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
                   encodeURIComponent(window.location.pathname + window.location.search)
                 }
               >
-                Ver a Ficha
-              </a>
-              {" · "}
-              <a className="link" href={TELA_FICHA_TECNICA}>
-                Ficha técnica (processo produtivo)
+                Ver a Ficha (e as fichas técnicas)
               </a>
             </>
           )}

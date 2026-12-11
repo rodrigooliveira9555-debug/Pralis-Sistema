@@ -1,0 +1,940 @@
+import {
+  FichaTecnica as FT,
+  type BemResposta,
+  type ComponenteFicha,
+  type EtapaFicha,
+  type FichasTecnicasResposta,
+  type ItemEstrutura,
+  type LocaisProducaoResposta,
+  type ProdutoResposta,
+  type ResumoPatrimonio,
+} from "@cicluz/shared";
+import { useEffect, useMemo, useState } from "react";
+import { chamarApi, ErroApi } from "../api/cliente";
+import { Campo, EscolhaUnica, Interruptor, escreverNumero, lerNumero } from "../componentes/Campos";
+import { Tela } from "../moldura/Tela";
+import { irPara } from "../navegacao";
+import { Secao, Select } from "./produto/Partes";
+
+// Ficha Técnica (Bloco C do plano docs/ficha-produto/estrutura-e-processos.md, C2, 11/12/2026; tabelas da 0072). Mora na Ficha do Produto:
+// /novo/fichas/<produto>/tecnica/<ficha | nova>. Ordem do PDF (seção 3): o produto (do cadastro, só leitura) → a estrutura (o que o produto
+// é feito de) → as etapas (o que se faz com ele, com o bloco da seção 5) → o rendimento, só no final → o resumo. A pergunta do estoque da
+// base e o estoque em cascata são do Bloco D; o custo e o preço, da parte C3. As regras são as do shared (FichaTecnica), as mesmas do
+// servidor, que confere de novo ao salvar.
+
+type Cargo = { chave: string; nome: string };
+type Dados = {
+  r: FichasTecnicasResposta;
+  produto: ProdutoResposta;
+  produtos: ProdutoResposta[];
+  bens: BemResposta[];
+  processos: ResumoPatrimonio["tiposProcesso"];
+  locais: LocaisProducaoResposta["locais"];
+  cargos: Cargo[];
+};
+type Rascunho = FT.FichaTecnicaEntrada & { id: string | null; versao: number };
+type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: Dados };
+
+const UNIDADES = ["KG", "G", "LT", "ML", "UN"] as const;
+const PRODUTO_MONTADO = "__montado";
+const mensagemDe = (e: unknown) =>
+  e instanceof ErroApi || e instanceof Error ? e.message : "Não foi possível falar com o servidor.";
+let contador = 0;
+const novoId = (prefixo: string) => `${prefixo}-novo-${Date.now().toString(36)}-${(contador++).toString(36)}`;
+const minutos = (m: number) => `${escreverNumero(Math.round(m * 10) / 10)} min`;
+
+/** Campo de número que aceita vírgula e guarda o texto enquanto a pessoa digita (vazio = null). */
+function CampoNumero(props: {
+  rotulo: string;
+  valor: number | null;
+  aoMudar: (v: number | null) => void;
+  dica?: string;
+  desabilitado?: boolean;
+}) {
+  const [texto, setTexto] = useState(escreverNumero(props.valor));
+  useEffect(() => {
+    if (lerNumero(texto) !== props.valor) setTexto(escreverNumero(props.valor));
+    // Só quando o valor muda por fora (ex.: preenchido pelo ciclo do equipamento).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.valor]);
+  return (
+    <Campo rotulo={props.rotulo} dica={props.dica}>
+      {(p) => (
+        <input
+          {...p}
+          inputMode="decimal"
+          autoComplete="off"
+          value={texto}
+          disabled={props.desabilitado}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            props.aoMudar(lerNumero(e.target.value));
+          }}
+        />
+      )}
+    </Campo>
+  );
+}
+
+/** Lista de marcar (vários), em cartões como a escolha única. */
+function Marcar(props: {
+  rotulo: string;
+  opcoes: { valor: string; titulo: string; detalhe?: string }[];
+  marcados: string[];
+  aoMudar: (v: string[]) => void;
+  vazio: string;
+}) {
+  return (
+    <div className="escolha" role="group" aria-label={props.rotulo}>
+      <span className="rotulo">{props.rotulo}</span>
+      {props.opcoes.length ? (
+        <div className="escolha-opcoes">
+          {props.opcoes.map((o) => (
+            <label key={o.valor} className="cartao">
+              <input
+                type="checkbox"
+                checked={props.marcados.includes(o.valor)}
+                onChange={(e) =>
+                  props.aoMudar(
+                    e.target.checked ? [...props.marcados, o.valor] : props.marcados.filter((x) => x !== o.valor),
+                  )
+                }
+              />
+              <span className="cartao-texto">
+                <strong>{o.titulo}</strong>
+                {o.detalhe ? <small>{o.detalhe}</small> : null}
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <p className="texto-suave">{props.vazio}</p>
+      )}
+    </div>
+  );
+}
+
+export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fichaId: string | null }) {
+  const [carga, setCarga] = useState<Carga>({ situacao: "carregando" });
+  const [f, setF] = useState<Rascunho | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+    Promise.all([
+      chamarApi<FichasTecnicasResposta>("/producao/fichas-tecnicas"),
+      chamarApi<{ produtos: ProdutoResposta[] }>("/produtos/resumo"),
+      chamarApi<ResumoPatrimonio>("/patrimonio/resumo"),
+      chamarApi<LocaisProducaoResposta>("/producao/locais").catch(
+        () => ({ locais: [] }) as unknown as LocaisProducaoResposta,
+      ),
+      chamarApi<{ cargos: Cargo[] }>("/cargos").catch(() => ({ cargos: [] })),
+    ])
+      .then(([r, p, pat, loc, cg]) => {
+        if (!ativo) return;
+        const produto = p.produtos.find((x) => x.id === produtoId);
+        if (!produto) throw new Error("Produto não encontrado.");
+        const existente = fichaId ? r.fichas.find((x) => x.id === fichaId) : null;
+        if (fichaId && !existente) throw new Error("Ficha técnica não encontrada.");
+        setF(
+          existente ? { ...existente } : vazia(produtoId, !r.fichas.some((x) => x.produtoId === produtoId && x.ativa)),
+        );
+        setCarga({
+          situacao: "pronta",
+          d: {
+            r,
+            produto,
+            produtos: p.produtos,
+            bens: pat.bens,
+            processos: pat.tiposProcesso,
+            locais: loc.locais,
+            cargos: cg.cargos,
+          },
+        });
+      })
+      .catch((e: unknown) => ativo && setCarga({ situacao: "erro", mensagem: mensagemDe(e) }));
+    return () => {
+      ativo = false;
+    };
+  }, [produtoId, fichaId]);
+
+  const d = carga.situacao === "pronta" ? carga.d : null;
+  const produtoDaFicha = useMemo(() => {
+    const m = new Map((d?.produtos ?? []).map((p) => [p.id, p]));
+    return (id: string): FT.ProdutoDaFicha | null => {
+      const p = m.get(id);
+      if (!p) return null;
+      const dd = p.dados ?? {};
+      return {
+        id: p.id,
+        nome: p.descricao || p.nome,
+        base: p.origem === "fabricado" && p.papelProducao === "base",
+        unidade: typeof dd["unidade"] === "string" ? dd["unidade"] : null,
+        quantidadeIndividual: Number(dd["quantidadeIndividual"]) > 0 ? Number(dd["quantidadeIndividual"]) : null,
+        unidadeIndividual: typeof dd["unidadeIndividual"] === "string" ? dd["unidadeIndividual"] : null,
+      };
+    };
+  }, [d]);
+
+  const voltar = () => irPara("fichas/" + encodeURIComponent(produtoId));
+  const titulo = fichaId ? "Ficha técnica" : "Nova ficha técnica";
+  if (!d || !f) {
+    return (
+      <Tela
+        origem="mercadorias"
+        titulo={titulo}
+        voltarPara={{ rota: "fichas/" + encodeURIComponent(produtoId), rotulo: "a Ficha do Produto" }}
+      >
+        {carga.situacao === "erro" ? (
+          <p className="aviso aviso-erro" role="alert">
+            {carga.mensagem}
+          </p>
+        ) : (
+          <p className="texto-suave" role="status">
+            Carregando…
+          </p>
+        )}
+      </Tela>
+    );
+  }
+
+  // As automáticas aparecem enquanto a pessoa monta a estrutura (o servidor faz o mesmo ao salvar).
+  const etapas = FT.sincronizarAutomaticas(f.etapas, f.estrutura, produtoDaFicha, (tipo) => "auto-" + tipo);
+  const mudar = (parte: Partial<Rascunho>) => setF((x) => (x ? { ...x, ...parte } : x));
+  const mudarEtapas = (lista: EtapaFicha[]) => mudar({ etapas: lista });
+  const podeEditar = d.r.podeEditar;
+  const nomeProduto = d.produto.descricao || d.produto.nome;
+  const componentes = d.r.componentes;
+  const bruto = FT.pesoBruto(f.estrutura, produtoDaFicha);
+  const perda = FT.perdaDeCoccao(bruto.kg, f.pesoFinalKg);
+
+  async function salvar() {
+    if (!f) return;
+    setOcupado(true);
+    setAviso(null);
+    const corpo: FT.FichaTecnicaEntrada = {
+      produtoId: f.produtoId,
+      nome: f.nome,
+      padrao: f.padrao,
+      ativa: f.ativa,
+      rende: f.rende,
+      producaoDe: f.producaoDe,
+      producaoAte: f.producaoAte,
+      pesoFinalKg: f.pesoFinalKg,
+      pesoUnitarioG: f.pesoUnitarioG,
+      porcaoG: f.porcaoG,
+      estrutura: f.estrutura,
+      etapas,
+    };
+    try {
+      if (f.id)
+        await chamarApi(`/producao/fichas-tecnicas/${encodeURIComponent(f.id)}`, {
+          metodo: "PUT",
+          corpo: { ...corpo, versao: f.versao },
+        });
+      else await chamarApi("/producao/fichas-tecnicas", { metodo: "POST", corpo });
+      voltar();
+    } catch (e) {
+      setAviso(mensagemDe(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Tela
+      origem="mercadorias"
+      titulo={titulo}
+      subtitulo={nomeProduto}
+      voltarPara={{ rota: "fichas/" + encodeURIComponent(produtoId), rotulo: "a Ficha do Produto" }}
+    >
+      {!podeEditar ? (
+        <p className="aviso" role="note">
+          Você pode ver, mas não mudar a ficha técnica.
+        </p>
+      ) : null}
+
+      <Secao
+        titulo="1. Produto"
+        sub="Nome, como se pede e modelo de pedido vêm do cadastro do produto (a ficha não repete)."
+      >
+        <dl className="revisao">
+          <div>
+            <dt>Produto</dt>
+            <dd>{nomeProduto}</dd>
+          </div>
+          <div>
+            <dt>Final ou base</dt>
+            <dd>{d.produto.papelProducao === "base" ? "Produto base (entra em outros produtos)" : "Produto final"}</dd>
+          </div>
+        </dl>
+        <Campo
+          rotulo="Nome da ficha"
+          dica='Ex.: "Do zero", "Com kit". Um produto pode ter mais de uma; a padrão é a dos pedidos.'
+        >
+          {(p) => (
+            <input
+              {...p}
+              value={f.nome}
+              maxLength={60}
+              autoComplete="off"
+              onChange={(e) => mudar({ nome: e.target.value })}
+            />
+          )}
+        </Campo>
+        <Interruptor
+          rotulo="Ficha padrão deste produto"
+          ligado={f.padrao}
+          aoMudar={(v) => mudar({ padrao: v, ativa: v ? true : f.ativa })}
+        />
+        {f.id ? (
+          <Interruptor
+            rotulo="Situação"
+            ligado={f.ativa}
+            textos={["Ativa", "Inativa"]}
+            aoMudar={(v) => mudar({ ativa: v, padrao: v ? f.padrao : false })}
+          />
+        ) : null}
+      </Secao>
+
+      <Secao titulo="2. Estoque">
+        <p className="texto-suave">
+          Se a base trabalha com estoque ou é produzida direto, e o estoque em cascata (congelado → resfriado), entram
+          na próxima etapa do plano (Bloco D).
+        </p>
+      </Secao>
+
+      <Estrutura
+        f={f}
+        componentes={componentes}
+        produtos={d.produtos}
+        produtoDaFicha={produtoDaFicha}
+        aoMudar={(estrutura) => mudar({ estrutura })}
+      />
+
+      <Secao
+        titulo="4. Etapas"
+        sub="Pré-pesagem e separar as bases entram sozinhas (das linhas da estrutura); as outras você adiciona uma a uma."
+      >
+        {etapas.map((e, i) => (
+          <EtapaEditor
+            key={e.id}
+            numero={i + 1}
+            etapa={e}
+            total={etapas.length}
+            f={f}
+            d={d}
+            componentes={componentes}
+            produtoDaFicha={produtoDaFicha}
+            aoMudar={(nova) => mudarEtapas(etapas.map((x) => (x.id === e.id ? nova : x)))}
+            aoMover={(delta) => {
+              const lista = [...etapas];
+              const j = i + delta;
+              if (j < 0 || j >= lista.length || lista[j]!.automatica) return;
+              [lista[i], lista[j]] = [lista[j]!, lista[i]!];
+              mudarEtapas(lista);
+            }}
+            aoRemover={() => mudarEtapas(etapas.filter((x) => x.id !== e.id))}
+          />
+        ))}
+        <div className="botoes">
+          <button
+            type="button"
+            className="botao"
+            onClick={() => mudarEtapas([...etapas, { ...FT.etapaVazia(novoId("eta")) }])}
+          >
+            Adicionar etapa
+          </button>
+        </div>
+      </Secao>
+
+      <Secao titulo="5. Rendimento" sub="Só no final, depois da estrutura e das etapas.">
+        <CampoNumero
+          rotulo="Quantas unidades de pedido a ficha rende"
+          valor={f.rende || null}
+          aoMudar={(v) => mudar({ rende: v ?? 0 })}
+          dica="A estrutura acima é para esta quantidade; o pedido maior ou menor escala."
+        />
+        <dl className="revisao">
+          <div>
+            <dt>Peso bruto (soma da estrutura, sem a embalagem)</dt>
+            <dd>
+              {escreverNumero(bruto.kg)} kg{bruto.faltam.length ? ` · não pesa: ${bruto.faltam.join(", ")}` : ""}
+            </dd>
+          </div>
+        </dl>
+        <CampoNumero
+          rotulo="Peso final / drenado, já frio (kg)"
+          valor={f.pesoFinalKg}
+          aoMudar={(v) => mudar({ pesoFinalKg: v })}
+        />
+        {perda ? (
+          <p className="texto-suave" role="status">
+            Perda de cocção: {escreverNumero(perda.kg)} kg ({escreverNumero(Math.round(perda.pct * 1000) / 10)}%).
+          </p>
+        ) : null}
+        <CampoNumero
+          rotulo="Peso por unidade, cru (g)"
+          valor={f.pesoUnitarioG}
+          aoMudar={(v) => mudar({ pesoUnitarioG: v })}
+        />
+        <CampoNumero
+          rotulo="Porção da tabela nutricional (g)"
+          valor={f.porcaoG}
+          aoMudar={(v) => mudar({ porcaoG: v })}
+        />
+        <CampoNumero
+          rotulo="Produção de (quantidade mínima)"
+          valor={f.producaoDe}
+          aoMudar={(v) => mudar({ producaoDe: v })}
+        />
+        <CampoNumero
+          rotulo="Produção até (quantidade máxima)"
+          valor={f.producaoAte}
+          aoMudar={(v) => mudar({ producaoAte: v })}
+        />
+      </Secao>
+
+      <Resumo etapas={etapas} bens={d.bens} />
+
+      {aviso ? (
+        <p className="aviso aviso-erro" role="alert">
+          {aviso}
+        </p>
+      ) : null}
+      <div className="botoes">
+        {podeEditar ? (
+          <button type="button" className="botao botao-cheio" disabled={ocupado} onClick={() => void salvar()}>
+            Salvar ficha técnica
+          </button>
+        ) : null}
+        <button type="button" className="botao" onClick={voltar}>
+          Cancelar
+        </button>
+      </div>
+    </Tela>
+  );
+}
+
+function vazia(produtoId: string, primeira: boolean): Rascunho {
+  return {
+    id: null,
+    versao: 0,
+    produtoId,
+    nome: "Do zero",
+    padrao: primeira,
+    ativa: true,
+    rende: 0,
+    producaoDe: null,
+    producaoAte: null,
+    pesoFinalKg: null,
+    pesoUnitarioG: null,
+    porcaoG: null,
+    estrutura: [],
+    etapas: [],
+  };
+}
+
+/* ---------- 3. Estrutura ---------- */
+function Estrutura(props: {
+  f: Rascunho;
+  componentes: ComponenteFicha[];
+  produtos: ProdutoResposta[];
+  produtoDaFicha: (id: string) => FT.ProdutoDaFicha | null;
+  aoMudar: (e: ItemEstrutura[]) => void;
+}) {
+  const { f, componentes } = props;
+  const ativos = componentes.filter((c) => c.ativo || f.estrutura.some((x) => x.componenteId === c.id));
+  const opcoesItem = (componenteId: string, atual: string) =>
+    props.produtos
+      .filter((p) => p.id !== f.produtoId && (p.status === "ativo" || p.id === atual))
+      // Massa, recheio e cobertura são sempre um produto base (PDF 2.1).
+      .filter(
+        (p) =>
+          !FT.COMPONENTES_SO_BASE.includes(componenteId) || (p.origem === "fabricado" && p.papelProducao === "base"),
+      )
+      .map((p) => [p.id, (p.descricao || p.nome) + (p.origem === "fabricado" ? " (base)" : "")] as const)
+      .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  const mudarLinha = (id: string, parte: Partial<ItemEstrutura>) =>
+    props.aoMudar(f.estrutura.map((x) => (x.id === id ? { ...x, ...parte } : x)));
+  return (
+    <Secao
+      titulo="3. Estrutura"
+      sub="O que o produto é feito de: todo produto tem ingrediente; massa, recheio e cobertura são produtos base com ficha própria. A embalagem entra no custo e não na nutrição; decoração é etapa."
+    >
+      {f.estrutura.map((x, i) => (
+        <div key={x.id} className="bloco" aria-label={`Linha ${i + 1} da estrutura`}>
+          <Campo rotulo={`Linha ${i + 1}: componente`}>
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={x.componenteId}
+                opcoes={ativos.map((c) => [c.id, c.nome] as const)}
+                aoMudar={(v) => mudarLinha(x.id, { componenteId: v })}
+              />
+            )}
+          </Campo>
+          <Campo rotulo="Item (insumo comprado ou produto base)">
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={x.produtoId}
+                vazio="Escolha"
+                opcoes={opcoesItem(x.componenteId, x.produtoId)}
+                aoMudar={(v) => mudarLinha(x.id, { produtoId: v })}
+              />
+            )}
+          </Campo>
+          <CampoNumero
+            rotulo="Quantidade"
+            valor={x.quantidade || null}
+            aoMudar={(v) => mudarLinha(x.id, { quantidade: v ?? 0 })}
+          />
+          <Campo rotulo="Unidade">
+            {(p) => (
+              <Select id={p.id} valor={x.unidade} opcoes={UNIDADES} aoMudar={(v) => mudarLinha(x.id, { unidade: v })} />
+            )}
+          </Campo>
+          <div className="botoes">
+            <button
+              type="button"
+              className="botao"
+              aria-label={`Tirar a linha ${i + 1} da estrutura`}
+              onClick={() => props.aoMudar(f.estrutura.filter((y) => y.id !== x.id))}
+            >
+              Tirar
+            </button>
+          </div>
+        </div>
+      ))}
+      <div className="botoes">
+        <button
+          type="button"
+          className="botao"
+          onClick={() =>
+            props.aoMudar([
+              ...f.estrutura,
+              {
+                id: novoId("est"),
+                componenteId: FT.COMPONENTE_INGREDIENTE,
+                produtoId: "",
+                quantidade: 0,
+                unidade: "KG",
+              },
+            ])
+          }
+        >
+          Adicionar à estrutura
+        </button>
+      </div>
+    </Secao>
+  );
+}
+
+/* ---------- 4. Etapa (bloco da seção 5 do PDF) ---------- */
+function EtapaEditor(props: {
+  numero: number;
+  total: number;
+  etapa: EtapaFicha;
+  f: Rascunho;
+  d: Dados;
+  componentes: ComponenteFicha[];
+  produtoDaFicha: (id: string) => FT.ProdutoDaFicha | null;
+  aoMudar: (e: EtapaFicha) => void;
+  aoMover: (delta: number) => void;
+  aoRemover: () => void;
+}) {
+  const { etapa: e, d, f } = props;
+  const mudar = (parte: Partial<EtapaFicha>) => props.aoMudar({ ...e, ...parte });
+  const processo = d.processos.find((p) => p.id === e.processoId);
+  const nomeEtapa =
+    e.automatica === "pre_pesagem"
+      ? "Pré-pesagem (automática)"
+      : e.automatica === "separar_bases"
+        ? "Separar as bases (automática)"
+        : (processo?.nome ?? (e.processoAntigo ? `${e.processoAntigo} (lista antiga)` : "Etapa nova"));
+  const nomeItem = (id: string) => {
+    const x = f.estrutura.find((y) => y.id === id);
+    return x ? (props.produtoDaFicha(x.produtoId)?.nome ?? "item") : "item";
+  };
+  // O processo filtra os equipamentos (PDF 4.1); o que já estava na etapa continua à vista.
+  const marcadosEq = e.bens.filter((b) => b.papel === "equipamento").map((b) => b.bemId);
+  const equipamentos = d.bens.filter(
+    (b) =>
+      (b.situacao === "ativo" && e.processoId && b.processoIds.includes(e.processoId)) || marcadosEq.includes(b.id),
+  );
+  // Utensílios ligados aos equipamentos escolhidos (no Patrimônio).
+  const idsUtensilios = new Set(d.bens.filter((b) => marcadosEq.includes(b.id)).flatMap((b) => b.utensilioIds));
+  const marcadosUt = e.bens.filter((b) => b.papel === "utensilio").map((b) => b.bemId);
+  for (const u of marcadosUt) idsUtensilios.add(u);
+  const utensilios = d.bens.filter((b) => idsUtensilios.has(b.id));
+  const nomeBem = (id: string) => d.bens.find((b) => b.id === id)?.nome ?? "bem";
+  const trocarBens = (papel: "equipamento" | "utensilio", ids: string[]) => {
+    const outros = e.bens.filter((b) => b.papel !== papel);
+    const principalAntes = e.bens.find((b) => b.principal)?.bemId;
+    const lista = [...outros, ...ids.map((bemId) => ({ bemId, papel, principal: false }))];
+    // O principal (o da capacidade) é o de antes, se ainda está; senão, o primeiro equipamento.
+    const principal = lista.some((b) => b.bemId === principalAntes)
+      ? principalAntes
+      : (lista.find((b) => b.papel === "equipamento")?.bemId ?? lista[0]?.bemId);
+    const bens = lista.map((b) => ({ ...b, principal: b.bemId === principal }));
+    // Sem capacidade e tempo ainda: vêm do ciclo do principal (a pessoa ajusta para este produto; plano, A4).
+    const bem = d.bens.find((b) => b.id === principal);
+    const ciclo = Array.isArray(bem?.dados["ciclos"])
+      ? (
+          bem!.dados["ciclos"] as {
+            unidade?: string;
+            minimo?: number | null;
+            maximo?: number | null;
+            tempoMin?: number | null;
+          }[]
+        )[0]
+      : undefined;
+    const preencher: Partial<EtapaFicha> = {};
+    if (ciclo && e.capacidadeMax == null && e.capacidadeMin == null) {
+      const u = ciclo.unidade === "G" ? "KG" : ciclo.unidade === "ML" ? "LT" : ciclo.unidade;
+      if (u && (FT.UNIDADES_CAPACIDADE as readonly string[]).includes(u)) {
+        const fator = ciclo.unidade === "G" || ciclo.unidade === "ML" ? 0.001 : 1;
+        Object.assign(preencher, {
+          capacidadeUnidade: u as EtapaFicha["capacidadeUnidade"],
+          capacidadeMin: ciclo.minimo != null ? ciclo.minimo * fator : null,
+          capacidadeMax: ciclo.maximo != null ? ciclo.maximo * fator : null,
+        });
+      }
+    }
+    if (ciclo && !(e.tempoMin > 0) && Number(ciclo.tempoMin) > 0) preencher.tempoMin = Number(ciclo.tempoMin);
+    mudar({ bens, ...preencher });
+  };
+  const cargosOp = d.cargos.map((c) => [c.chave, c.nome] as const);
+  if (e.cargoKey && !cargosOp.some(([k]) => k === e.cargoKey))
+    cargosOp.unshift([e.cargoKey, `${e.cargoNome ?? "Cargo"} (fora do cadastro)`]);
+
+  return (
+    <div className="bloco" aria-label={`Etapa ${props.numero}: ${nomeEtapa}`}>
+      <h3 className="secao-titulo">
+        {props.numero}ª etapa · {nomeEtapa}
+      </h3>
+      {e.automatica ? (
+        <p className="texto-suave">
+          {e.itens.length ? "Itens: " + e.itens.map(nomeItem).join(", ") + "." : ""} O processo e os itens são da regra;
+          aqui você ajusta tempo, acompanhamento, nível e apoio.
+        </p>
+      ) : (
+        <>
+          <Campo rotulo="Processo">
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={e.processoId ?? ""}
+                vazio={e.processoAntigo ? `${e.processoAntigo} (lista antiga)` : "Escolha"}
+                opcoes={d.processos
+                  .filter((x) => x.ativo || x.id === e.processoId)
+                  .map((x) => [x.id, x.nome + (x.ativo ? "" : " (inativo)")] as const)}
+                aoMudar={(v) => mudar({ processoId: v || null, processoAntigo: v ? null : e.processoAntigo })}
+              />
+            )}
+          </Campo>
+          <Campo rotulo="Componente que a etapa trabalha">
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={e.alvoComponenteId ?? PRODUTO_MONTADO}
+                opcoes={[
+                  ...props.componentes
+                    .filter((c) => c.ativo || c.id === e.alvoComponenteId)
+                    .map((c) => [c.id, c.nome] as const),
+                  [PRODUTO_MONTADO, "Produto montado (o produto inteiro)"] as const,
+                ]}
+                aoMudar={(v) => mudar({ alvoComponenteId: v === PRODUTO_MONTADO ? null : v })}
+              />
+            )}
+          </Campo>
+          <Marcar
+            rotulo="Ingredientes desta etapa"
+            opcoes={f.estrutura
+              .filter((x) => x.produtoId)
+              .map((x) => ({
+                valor: x.id,
+                titulo: props.produtoDaFicha(x.produtoId)?.nome ?? "item",
+                detalhe: `${escreverNumero(x.quantidade)} ${x.unidade}`,
+              }))}
+            marcados={e.itens}
+            aoMudar={(itens) => mudar({ itens })}
+            vazio="Monte a estrutura primeiro."
+          />
+          <Marcar
+            rotulo="Equipamentos (os que fazem o processo, no Patrimônio)"
+            opcoes={equipamentos.map((b) => ({
+              valor: b.id,
+              titulo: b.nome,
+              ...(b.situacao !== "ativo" ? { detalhe: "inativo" } : {}),
+            }))}
+            marcados={marcadosEq}
+            aoMudar={(ids) => trocarBens("equipamento", ids)}
+            vazio={
+              e.processoId
+                ? "Nenhum equipamento faz este processo (Patrimônio › Quais processos este equipamento faz?)."
+                : "Escolha o processo."
+            }
+          />
+          <Marcar
+            rotulo="Utensílios (ligados aos equipamentos)"
+            opcoes={utensilios.map((b) => ({ valor: b.id, titulo: b.nome }))}
+            marcados={marcadosUt}
+            aoMudar={(ids) => trocarBens("utensilio", ids)}
+            vazio="Os equipamentos escolhidos não têm utensílio ligado."
+          />
+          {e.bens.length > 1 ? (
+            <Campo rotulo="Principal (o da capacidade)">
+              {(p) => (
+                <Select
+                  id={p.id}
+                  valor={e.bens.find((b) => b.principal)?.bemId ?? ""}
+                  opcoes={e.bens.map((b) => [b.bemId, nomeBem(b.bemId)] as const)}
+                  aoMudar={(v) => mudar({ bens: e.bens.map((b) => ({ ...b, principal: b.bemId === v })) })}
+                />
+              )}
+            </Campo>
+          ) : null}
+          <CampoNumero
+            rotulo="Capacidade mínima por ciclo"
+            valor={e.capacidadeMin}
+            aoMudar={(v) => mudar({ capacidadeMin: v })}
+          />
+          <CampoNumero
+            rotulo="Capacidade máxima por ciclo"
+            valor={e.capacidadeMax}
+            aoMudar={(v) => mudar({ capacidadeMax: v })}
+            dica="Vem do ciclo do equipamento; ajuste para este produto."
+          />
+          <Campo rotulo="Capacidade em">
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={e.capacidadeUnidade ?? ""}
+                vazio="Sem capacidade"
+                opcoes={
+                  [
+                    ["KG", "kg"],
+                    ["LT", "litro"],
+                    ["UN", "unidade"],
+                    ["UTS", "utensílio"],
+                  ] as const
+                }
+                aoMudar={(v) => mudar({ capacidadeUnidade: (v || null) as EtapaFicha["capacidadeUnidade"] })}
+              />
+            )}
+          </Campo>
+          <Interruptor
+            rotulo="Equipamento principal da ficha (gargalo)"
+            ligado={e.gargalo}
+            aoMudar={(v) => mudar({ gargalo: v })}
+          />
+          <Campo rotulo="Onde é feita">
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={e.localId ?? ""}
+                vazio="Sem local"
+                opcoes={d.locais.map((l) => [l.id, l.nome] as const)}
+                aoMudar={(v) => mudar({ localId: v || null })}
+              />
+            )}
+          </Campo>
+          <Campo rotulo="Instrução para quem executa">
+            {(p) => (
+              <input
+                {...p}
+                value={e.instrucao}
+                maxLength={500}
+                autoComplete="off"
+                data-texto-livre=""
+                onChange={(x) => mudar({ instrucao: x.target.value })}
+              />
+            )}
+          </Campo>
+          <CampoNumero
+            rotulo="Vale a partir de (quantidade)"
+            valor={e.faixaDe}
+            aoMudar={(v) => mudar({ faixaDe: v })}
+          />
+          <CampoNumero rotulo="Vale até (quantidade)" valor={e.faixaAte} aoMudar={(v) => mudar({ faixaAte: v })} />
+        </>
+      )}
+      <CampoNumero
+        rotulo="Tempo de um ciclo (min)"
+        valor={e.tempoMin}
+        aoMudar={(v) => mudar({ tempoMin: v ?? 0 })}
+        dica="A quantidade do pedido diz quantos ciclos."
+      />
+      <EscolhaUnica
+        rotulo="Acompanhamento"
+        opcoes={FT.ACOMPANHAMENTOS_ETAPA.map((a) => ({ valor: a, titulo: FT.NOMES_ACOMPANHAMENTO[a] }))}
+        valor={e.acompanhamento}
+        aoEscolher={(a) => mudar({ acompanhamento: a, minutosPresos: a === "parcial" ? e.minutosPresos : null })}
+      />
+      {e.acompanhamento === "parcial" ? (
+        <CampoNumero
+          rotulo="Minutos em que a pessoa fica presa (por ciclo)"
+          valor={e.minutosPresos}
+          aoMudar={(v) => mudar({ minutosPresos: v })}
+        />
+      ) : null}
+      <Campo rotulo="Nível profissional mínimo">
+        {(p) => (
+          <Select
+            id={p.id}
+            valor={e.nivelMinimo ?? ""}
+            vazio="Sem nível"
+            opcoes={FT.NIVEIS_ETAPA.map((n) => [n, FT.NOMES_NIVEL[n]] as const)}
+            aoMudar={(v) => mudar({ nivelMinimo: (v || null) as EtapaFicha["nivelMinimo"] })}
+          />
+        )}
+      </Campo>
+      <Campo rotulo="Cargo" dica="Sai quando o nível ficar no cadastro de cargos (Bloco E).">
+        {(p) => (
+          <Select
+            id={p.id}
+            valor={e.cargoKey ?? ""}
+            vazio="Sem cargo"
+            opcoes={cargosOp}
+            aoMudar={(v) =>
+              mudar({ cargoKey: v || null, cargoNome: v ? (cargosOp.find(([k]) => k === v)?.[1] ?? null) : null })
+            }
+          />
+        )}
+      </Campo>
+      <Apoio etapa={e} aoMudar={(apoio) => mudar({ apoio })} />
+      <div className="botoes">
+        {!e.automatica ? (
+          <>
+            <button type="button" className="botao" disabled={props.numero === 1} onClick={() => props.aoMover(-1)}>
+              Subir
+            </button>
+            <button
+              type="button"
+              className="botao"
+              disabled={props.numero === props.total}
+              onClick={() => props.aoMover(1)}
+            >
+              Descer
+            </button>
+            <button type="button" className="botao" onClick={props.aoRemover}>
+              Tirar etapa
+            </button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Tarefas de apoio (PDF 5.3): organizar, higienizar, separar… cada uma com o tempo, separado do tempo de produção. */
+function Apoio({ etapa, aoMudar }: { etapa: EtapaFicha; aoMudar: (a: EtapaFicha["apoio"]) => void }) {
+  const lista = etapa.apoio;
+  const mudar = (id: string, parte: Partial<EtapaFicha["apoio"][number]>) =>
+    aoMudar(lista.map((a) => (a.id === id ? { ...a, ...parte } : a)));
+  return (
+    <div className="campo">
+      <Interruptor
+        rotulo="Tarefas de apoio (organizar, higienizar, separar)"
+        ligado={lista.length > 0}
+        aoMudar={(v) =>
+          aoMudar(v ? [{ id: novoId("apo"), tipo: "Higienizar", escopo: "equipamento", tempoMin: 0 }] : [])
+        }
+      />
+      {lista.map((a, i) => (
+        <div key={a.id} className="campo-linha">
+          <Campo rotulo={`Tarefa ${i + 1}`}>
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={a.tipo}
+                opcoes={[...new Set([...FT.TAREFAS_APOIO_SUGERIDAS, a.tipo])]}
+                aoMudar={(v) => mudar(a.id, { tipo: v })}
+              />
+            )}
+          </Campo>
+          <Campo rotulo="Sobre">
+            {(p) => (
+              <Select
+                id={p.id}
+                valor={a.escopo}
+                opcoes={
+                  [
+                    ["equipamento", "Equipamentos"],
+                    ["utensilio", "Utensílios"],
+                    ["ingrediente", "Ingredientes"],
+                  ] as const
+                }
+                aoMudar={(v) => mudar(a.id, { escopo: v as FT.EscopoApoio })}
+              />
+            )}
+          </Campo>
+          <CampoNumero rotulo="Tempo (min)" valor={a.tempoMin} aoMudar={(v) => mudar(a.id, { tempoMin: v ?? 0 })} />
+          <button
+            type="button"
+            className="botao"
+            aria-label={`Tirar a tarefa ${i + 1}`}
+            onClick={() => aoMudar(lista.filter((x) => x.id !== a.id))}
+          >
+            Tirar
+          </button>
+        </div>
+      ))}
+      {lista.length ? (
+        <div className="botoes">
+          <button
+            type="button"
+            className="botao"
+            onClick={() =>
+              aoMudar([...lista, { id: novoId("apo"), tipo: "Organizar", escopo: "utensilio", tempoMin: 0 }])
+            }
+          >
+            Adicionar tarefa
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---------- 6. Resumo (PDF 8.2; custo e valor de venda vêm na parte C3) ---------- */
+function Resumo({ etapas, bens }: { etapas: EtapaFicha[]; bens: BemResposta[] }) {
+  const soma = (fn: (e: EtapaFicha) => number) => etapas.reduce((s, e) => s + fn(e), 0);
+  const producao = soma((e) => e.tempoMin);
+  const apoio = soma((e) => e.apoio.reduce((s, a) => s + a.tempoMin, 0));
+  const pessoa = soma((e) => e.tempoMin * FT.fracaoPresa(e));
+  const por = (a: FT.AcompanhamentoEtapa) => soma((e) => (e.acompanhamento === a ? e.tempoMin : 0));
+  const usados = [...new Set(etapas.flatMap((e) => e.bens.map((b) => b.bemId)))].map(
+    (id) => bens.find((b) => b.id === id)?.nome ?? "bem",
+  );
+  return (
+    <Secao
+      titulo="6. Resumo"
+      sub="Por ciclo de cada etapa; a quantidade do pedido diz quantos ciclos. Custo e valor de venda: na próxima parte (C3)."
+    >
+      <dl className="revisao">
+        <div>
+          <dt>Tempo total (produção + apoio)</dt>
+          <dd>{minutos(producao + apoio)}</dd>
+        </div>
+        <div>
+          <dt>Tempo de produção, por acompanhamento</dt>
+          <dd>
+            com {minutos(por("com"))} · parcial {minutos(por("parcial"))} · sem {minutos(por("sem"))}
+          </dd>
+        </div>
+        <div>
+          <dt>Tempo da pessoa (presa + apoio)</dt>
+          <dd>{minutos(pessoa + apoio)}</dd>
+        </div>
+        <div>
+          <dt>Equipamentos e utensílios</dt>
+          <dd>{usados.length ? usados.join(", ") : "—"}</dd>
+        </div>
+      </dl>
+    </Secao>
+  );
+}

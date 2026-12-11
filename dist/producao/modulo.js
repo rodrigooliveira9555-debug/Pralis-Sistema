@@ -46,7 +46,7 @@
   const CADASTROS = [
     ['produtos', 'MER - Produção do Produto', 'Cozinha, local do estoque, conferência e por unidade', 'forno'],
     ['estoques-horario', 'MER - Estoques de Horário', 'Janela, pedido automático ou manual e o que fazer com a sobra', 'relogio'],
-    ['fichas', 'MER - Ficha Técnica de Produtos', 'Etapas, ingredientes, equipamentos e tempos', 'ficha'],
+    ['fichas', 'MER - Ficha Técnica de Produtos', 'Estrutura, etapas, equipamentos, tempos e rendimento', 'ficha'],
     ['custos', 'MER - Parâmetros de Custo', 'Horas por mês, encargos, preço do kWh e do gás', 'cifrao'],
     ['locais', 'MER - Locais de Produção', 'Cozinhas, unidades que atendem e regra por vínculo', 'predio'],
     ['ingredientes', 'MER - Ingredientes Ficha Técnica / Tabela TACO', 'Ingredientes ligados à tabela de nutrição pelo código', 'nutricao'],
@@ -77,6 +77,9 @@
   registrar('locais', telaNova('/novo/locais-producao'));
   // MER - Ingredientes Ficha Técnica / Tabela TACO: tela nova (React), dados nas tabelas (0065); migração para React, entrega 5 (10/12/2026).
   registrar('ingredientes', telaNova('/novo/ingredientes'));
+  // MER - Ficha Técnica de Produtos: a ficha técnica mora na Ficha do Produto (React, tabelas da 0072; Bloco C, C2, 11/12/2026). O cartão
+  // abre a lista dos fabricados; cada produto abre a Ficha com as fichas técnicas dele.
+  registrar('fichas', telaNova('/novo/fichas'));
   // RET - Tipos de Patrimônio: tela nova (React), dados na tabela (0056); migração para React, entrega 3 (09/12/2026).
   registrar('tipos-patrimonio', telaNova('/novo/tipos-patrimonio'));
   // RET - Patrimônios: lista, ficha, etiqueta e baixa na tela nova (React); o formulário ainda é o daqui (migração entrega 4, parte 2, 09/12/2026).
