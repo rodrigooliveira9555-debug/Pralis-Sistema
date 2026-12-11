@@ -8,24 +8,28 @@ o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-se
 - **DES - Capacitação / Desenvolvimento:** **Como funciona** (3 passos: cadastrar o treinamento → lançar quem fez → acompanhar quem
   falta, com **Abrir os colaboradores**; aberto enquanto não há treinamento, `aria-expanded`) → **Resumo** (Treinamentos ativos "x de
   y" · Pessoas que já fizeram · Treinamentos por fazer, em âmbar · Nota média) → **Treinamentos** (filtros Cargo e Situação; colunas
-  Treinamento com "N perguntas · Abrir o vídeo" · Para · **Quem fez** com selo "Todos (4)" verde, "2 de 5" amarelo ou "Ninguém com o
-  cargo" · Nota média · Situação · Ações) → **Quem falta** (colaborador, cargo, o que falta; **Lançar** abre o "Lançar quem fez" com a
+  Treinamento com "N perguntas · Abrir o vídeo" · Para · **Quem fez** com selo "Todos (4)" verde, "2 de 5" amarelo, "Ninguém com o
+  cargo" neutro, "Cargo fora do cadastro" vermelho e neutro no treinamento inativo · Nota média · Situação: "Ativo" em texto, selo só no
+  Inativo · Ações; **Lançar quem fez** é o botão principal, **Novo treinamento** o secundário) → **Quem falta** (colaborador, cargo, o que falta; aviso âmbar se a API chegou aos 1000 lançamentos que devolve; **Lançar** abre o "Lançar quem fez" com a
   pessoa e o treinamento já escolhidos; **Abrir a pasta**) → **Quem fez** (busca, filtro por treinamento, Ver respostas, Abrir a pasta).
   Vazio: "Nenhum treinamento cadastrado ainda." com exemplo e **Cadastrar o primeiro treinamento** (sem "Novo treinamento" e sem
   "Lançar quem fez" enquanto vazio: um botão só para o mesmo ato). "Lançar quem fez" some (não fica desligado) sem treinamento ativo.
   **Quem deve fazer** = colaborador **ativo** cujo posto é de um cargo do treinamento (sem cargo marcado = todos os ativos); inativo e
   treinamento inativo não entram. A nota média usa a última nota de cada pessoa. Nada aprova ou reprova.
 - **Avaliações › Avaliação do setor:** **Como funciona** (avaliar → o DP ou o gerente confirma → acompanhar os prazos, com **Abrir
-  RET - Patrimônios**; aberto enquanto não há pendência) → **Resumo** só para quem confirma (Pendências para confirmar, âmbar · Bens
-  com problema em aberto "Funciona parcialmente n · Não funciona n · Está faltando n" · Manutenções abertas com o próximo prazo ·
-  Prazos vencidos, âmbar) → Avaliar o setor (igual) → **Pendências para confirmar** (filtros **Filtrar por setor** e **Filtrar por
+  RET - Patrimônios** só para quem confirma; aberto para quem confirma enquanto não há pendência, fechado para quem só avalia) →
+  **Resumo** só para quem confirma (Pendências para confirmar, âmbar · Bens
+  com problema em aberto "Funciona parcialmente n · Não funciona n · Está faltando n" · Manutenções abertas · Aquisições em andamento, com o próximo
+  prazo de manutenção ou aquisição · Prazos vencidos, âmbar) → Avaliar o setor (igual) → **Pendências para confirmar** (filtros **Filtrar por setor** e **Filtrar por
   tipo**: Equipamento parado ou parcial · Bem faltando · Insumo faltando; o item mostra o tipo embaixo do nome) → **Em andamento** (a
   vencida primeiro, depois o prazo mais perto; coluna Prazo e Decidido por; **Mostrar** só o que está em aberto ou também o resolvido;
-  **Abrir no Patrimônio** no bem com manutenção). O resumo conta as pendentes e as 200 confirmadas mais recentes que a API devolve.
+  **Abrir no Patrimônio** no bem com manutenção; o filtro de setor e tipo vale aqui também e avisa "mostrando N de M"). O resumo conta as pendentes e as 200 confirmadas mais recentes que a API devolve.
 - **Ficha de Cargos › Rotina do setor na Agenda:** a linha de números ("Na Agenda em 2 de 3 setores · 5 pessoas recebem todo dia · 8
   atividades na ficha"), o **selo** de cada setor (Em dia verde · Desatualizada amarelo · Fora da Agenda neutro · Saiu da ficha
   vermelho), **Ver as N atividades da rotina** (`details` nativo, lista numerada) e **Abrir a Agenda** (lista "Rotina do setor"),
   também para quem só vê. O progresso do dia de cada pessoa **não** aparece: a API da rotina só devolve quantas pessoas recebem.
+- No toque (até 768 px), os botões das seções e "Ver as N atividades" têm 44 px de altura. Adiado (revisão de design, P2): pôr o
+  formulário "Avaliar o setor" numa seção com contagem e texto nos botões de decisão das pendências (hoje só ícone com nome acessível).
 - Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, teclado nos filtros (Limpar os filtros devolve o foco)
   (`tests/capacitacao-telas.mjs`, `tests/avaliacao-setor-telas.mjs`, `tests/fichas-rotina-telas.mjs`).
 

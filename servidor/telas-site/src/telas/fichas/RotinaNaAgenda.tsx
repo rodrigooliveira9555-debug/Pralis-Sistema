@@ -187,8 +187,8 @@ function Pronto(p: PropsPronto) {
         <details className="rotina-atividades">
           <summary>{"Ver as " + p.atividades.length + (p.atividades.length === 1 ? " atividade" : " atividades") + " da rotina"}</summary>
           <ol>
-            {p.atividades.map((a) => (
-              <li key={a}>{a}</li>
+            {p.atividades.map((a, i) => (
+              <li key={i + ":" + a}>{a}</li>
             ))}
           </ol>
         </details>

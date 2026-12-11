@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RegistroLinha, TreinamentoLinha } from "@cicluz/shared/dp/treinamentos-regras.ts";
-import { montarPainel, pessoaDoCargo, seloDeQuemFez, valeParaCargo, type CargoDaTela, type Pessoa } from "./painel.ts";
+import { LIMITE_REGISTROS, montarPainel, pessoaDoCargo, seloDeQuemFez, valeParaCargo, type CargoDaTela, type Pessoa } from "./painel.ts";
 
 // Dados fictícios.
 const cargos: CargoDaTela[] = [
@@ -108,6 +108,25 @@ describe("capacitação: quem deve fazer, quem fez e quem falta", () => {
     const [l1, l2, l3] = montarPainel(treinos, regs, pessoas, cargos).linhas;
     expect(seloDeQuemFez(l1!)).toEqual({ estado: "feito", texto: "Todos (1)" });
     expect(seloDeQuemFez(l2!)).toEqual({ estado: "andamento", texto: "1 de 3" });
-    expect(seloDeQuemFez(l3!)).toEqual({ estado: "pendente", texto: "0 de 1" });
+    // t3 é inativo: não cobra ninguém, então o selo fica neutro.
+    expect(seloDeQuemFez(l3!)).toEqual({ estado: "na", texto: "0 de 1" });
+  });
+
+  it("cargo que saiu do cadastro avisa em vez de dizer que ninguém tem o cargo", () => {
+    const [l] = montarPainel([treino("t9", ["ref:99"])], [], pessoas, cargos).linhas;
+    expect(l!.cargoFora).toBe(true);
+    expect(seloDeQuemFez(l!)).toEqual({ estado: "atencao", texto: "Cargo fora do cadastro" });
+  });
+
+  it("pessoa sem posto só deve os treinamentos sem cargo; registro repetido conta uma vez", () => {
+    const p = montarPainel(treinos, [...regs, registro("t1", "a", 70, "2026-11-01")], [pessoa("d", null)], cargos);
+    expect(p.faltas.map((f) => f.treinamentos.map((t) => t.id))).toEqual([["t2"]]);
+    expect(p.linhas[0]!.media).toBe(90);
+  });
+
+  it("avisa quando a API pode ter cortado os registros", () => {
+    const muitos = Array.from({ length: LIMITE_REGISTROS }, (_, i) => registro("t1", "p" + i, 80, "2026-12-01"));
+    expect(montarPainel(treinos, muitos, pessoas, cargos).limitado).toBe(true);
+    expect(montarPainel(treinos, regs, pessoas, cargos).limitado).toBe(false);
   });
 });

@@ -74,7 +74,8 @@ export function CapacitacaoTela({ registrar }: { registrar: (abrir: () => void) 
   const ativos = d.treinamentos.filter((t) => t.ativo);
   const painel = montarPainel(d.treinamentos, d.registros, pessoas, cargos);
   const gravou = (dados: TreinamentosResposta, mensagem: string) => {
-    setEstado({ ...estado, d: dados });
+    // A janela guarda esta função desde que abriu: atualiza o estado do momento, não o de quando abriu.
+    setEstado((e) => (e.tipo === "pronto" ? { ...e, d: dados } : e));
     setStatus(mensagem);
   };
   const fechar = () => setJanela(null);

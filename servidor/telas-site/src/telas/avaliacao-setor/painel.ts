@@ -3,7 +3,8 @@ import { abreManutencao, situacaoDoPrazo, type PendenciaLinha } from "@cicluz/sh
 // Resumo e filtros da Avaliação do setor (pedido do Marco, 10/12/2026: "mais rica, profissional"), com o que a API já devolve
 // (GET /api/dp/avaliacao-setor: todas as pendentes e as 200 confirmadas mais recentes). Nada aqui decide: só conta e ordena.
 
-/** Em aberto = ainda pede alguém: pendente, manutenção agendada (ou sem a situação do Patrimônio) e aquisição com prazo. */
+/** Em aberto = ainda pede alguém: pendente, manutenção agendada e aquisição com prazo. Manutenção sem a situação do Patrimônio
+ * (apagada lá) não conta: o selo mostra "fora do Patrimônio". */
 export function emAberto(p: PendenciaLinha): boolean {
   if (p.situacao === "pendente") return true;
   if (p.situacao !== "confirmada") return false;

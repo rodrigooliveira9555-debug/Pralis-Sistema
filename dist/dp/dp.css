@@ -113,6 +113,11 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
 .profiles-rotina .rotina-atividades { margin-top: 10px; }
 .profiles-rotina .rotina-atividades summary { min-height: 24px; cursor: pointer; font-weight: 600; text-underline-offset: 3px; }
 .profiles-rotina .rotina-atividades summary:hover { text-decoration: underline; }
+/* No toque (até 768px), alvos de 44px: "Ver o passo a passo", os botões das seções e "Ver as N atividades". */
+@media (max-width: 768px) {
+  :is(#capacitacao-view, #avaliacao-setor-view) .compras-secao-ponta .btn { min-height: 44px; }
+  .profiles-rotina .rotina-atividades summary { min-height: 44px; padding-block: 12px; box-sizing: border-box; }
+}
 .profiles-rotina .rotina-atividades summary:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; border-radius: 4px; }
 .profiles-rotina .rotina-atividades ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 4px; overflow-wrap: anywhere; }
 .profiles-rotina .rotina-ir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
