@@ -47,7 +47,9 @@ Um recurso **separado** da API do sistema (não entra no `docker-compose.coolify
           "byEvents":false,"base64":false,"events":["MESSAGES_UPSERT"]}}'
    ```
 
-   Sem o segredo certo a API responde 401 e não grava nada. Mensagem repetida (mesmo id) não duplica.
+   Sem o segredo certo a API responde 401 e não grava nada. Mensagem repetida (mesmo id) não duplica. Só fica gravada a mensagem de
+   um número da lista de teste que está no cadastro de uma pessoa; o resto é ignorado. A rota aceita até 120 pedidos por minuto por IP.
+   O texto das mensagens é apagado depois de 90 dias (fica a hora) (P-88).
 
 ## 4. Variáveis da API do sistema (painel do Coolify, recurso da API)
 
@@ -67,9 +69,11 @@ Depois de preencher: **Redeploy** da API (Marco clica no Coolify). A migration *
 ## 5. Conferir
 
 1. DES - Ocorrências: falta com aviso gravada → "Confirmar pelo WhatsApp" diz "Enviado pelo WhatsApp da empresa às HH:MM".
-2. Do celular de um número da lista, mande "oi" ao chip → na falta da mesma pessoa, "Usar mensagem recebida" lista a mensagem.
+2. Do celular de um número da lista, mande "oi" ao chip → na falta da mesma pessoa, "Usar mensagem recebida" lista a mensagem (o
+   texto aparece só para quem tem "Dado de saúde"; os outros veem a hora).
 3. DES - Mapa da Loja: num posto vago de verdade, "Chamar no WhatsApp" numa reserva da lista → responda **SIM** do celular → a
-   reserva aparece em "Quem deveria estar" como "Cobre a vaga · aceitou às HH:MM".
+   reserva aparece em "Quem deveria estar" como "Cobre a vaga · aceitou às HH:MM". Com dois convites no mesmo dia, responda
+   tocando em Responder na mensagem do convite: sem citar, o sistema pede para responder na mensagem e nada muda.
 4. Número fora da lista: nada sai e o botão vira "Abrir no WhatsApp" (o `wa.me` de antes).
 
 Para desligar a qualquer momento: `EVOLUTION_LIGADO=0` e Redeploy da API. O histórico gravado continua lá.

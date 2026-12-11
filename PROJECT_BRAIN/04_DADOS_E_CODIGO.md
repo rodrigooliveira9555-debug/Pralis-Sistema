@@ -1029,7 +1029,7 @@ webhook: `docs/WHATSAPP_EVOLUTION_COOLIFY.md`.
 - **Liga e desliga:** `EVOLUTION_LIGADO=1` + `EVOLUTION_URL` (https), `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCIA`, `EVOLUTION_EMPRESA_ID`
   (só essa empresa usa o canal), `EVOLUTION_WEBHOOK_SEGREDO` (32 ou mais) e `EVOLUTION_NUMEROS_TESTE`. Faltou um, ou a lista está vazia:
   canal desligado e tudo volta ao `wa.me` de antes, **no mesmo botão** (nunca dois caminhos para o mesmo ato).
-- **Trava de teste:** só sai mensagem para número da lista (comparado por DDD + 8 últimos dígitos). Fora da lista nada sai, a tentativa
+- **Trava de teste:** só sai mensagem para número da lista (comparado inteiro, 55 + DDD + número; o celular antigo sem o 9 ganha o 9; P-88). Fora da lista nada sai, a tentativa
   fica gravada como `bloqueada_teste` e o mesmo botão passa a abrir o `wa.me`.
 - **Sem CPF nem saúde:** os textos são os modelos neutros do shared (confirmação do aviso, lembrete do atestado, convite da reserva); o
   servidor recusa texto com CPF. O texto fica cifrado (contexto `whatsapp.texto`) e o número só como hash. A auditoria `whatsapp_envio`
@@ -1038,16 +1038,19 @@ webhook: `docs/WHATSAPP_EVOLUTION_COOLIFY.md`.
   a tela recebe 502 `WHATSAPP_FALHOU`.
 - **Recebimento:** `POST /api/whatsapp/evolution/webhook`, sem sessão, autorizado pelo segredo (`Authorization: Bearer …`, comparação em
   tempo constante), só `messages.upsert` da instância configurada, idempotente pelo id da mensagem. A hora que vale é a do WhatsApp
-  (`whatsapp_em`), com volta à chegada no servidor (`criado_em`): o aviso vale pela hora em que chegou. Quem mandou é achado pelo WhatsApp
-  do cadastro (só conta se houver um dono só).
+  (`whatsapp_em`), com volta à chegada no servidor (`criado_em`): o aviso vale pela hora em que chegou. Só grava número da lista
+  de teste que está no cadastro com um dono só; o resto é ignorado sem decifrar nada. O cadastro é decifrado no máximo 1 vez a cada
+  2 min. Limite próprio de 120/min por IP. **Retenção (LGPD):** o texto vale 90 dias (`DIAS_TEXTO_WHATSAPP`) e depois vira vazio,
+  na subida da API e 1 vez por dia (`whatsapp.retencao.ts`); ficam hora, final, hash e vínculos (P-88).
 - **09a, aviso de ausência:** "Confirmar pelo WhatsApp" sai pelo servidor só com a ocorrência gravada, com o aviso gravado (sem salvar, a
-  tela pede para salvar). "Usar mensagem recebida" lista o que a pessoa mandou ao chip no dia da falta e no anterior (cada leitura vai à
-  auditoria: o texto pode ter dado de saúde); escolhida, a hora do aviso é a da chegada, o canal é WhatsApp e o servidor confere que a
+  tela pede para salvar). "Usar mensagem recebida" lista o que a pessoa mandou ao chip no dia da falta e no anterior (o texto só sai para
+  quem tem "Dado de saúde", e só essa leitura vai à auditoria; sem ela, a lista traz só a hora; P-88); escolhida, a hora do aviso é a da chegada, o canal é WhatsApp e o servidor confere que a
   mensagem é da pessoa (`aviso_mensagem_id`).
 - **09b, atestado:** "Lembrar pelo WhatsApp" (formulário e detalhes) sai pelo servidor com o prazo gravado.
 - **11, Mapa da Loja (11.5):** "Chamar no WhatsApp" convida a reserva pelo servidor pedindo SIM ou NÃO (quem edita pessoas, só vaga real e
   liberada). Convite, aceite e recusa ficam em `dp_cobertura_convites`; o primeiro SIM fica com a vaga (trava no chamado e no convite) e os
-  outros recebem "a vaga de hoje já foi preenchida". Quem aceitou aparece em "Quem deveria estar" como "Cobre a vaga · aceitou às HH:MM" e
+  outros recebem "a vaga de hoje já foi preenchida". O SIM vale para o convite citado (Responder na mensagem); sem citar, só com um
+  convite em aberto, senão a pessoa é avisada para responder na mensagem; a resposta não vai à auditoria em nome do gerente (P-88). Quem aceitou aparece em "Quem deveria estar" como "Cobre a vaga · aceitou às HH:MM" e
   aquela vaga deixa de ser vaga.
 - **API:** `GET /api/whatsapp/situacao`, `GET /api/whatsapp/recebidas`, `POST /api/dp/ocorrencias/:id/whatsapp`,
   `POST /api/dp/mapa-loja/convites`. Site: `dist/dp/whatsapp-canal.js` e `servidor/telas-site/src/telas/mapa/ReservaLinha.tsx`.

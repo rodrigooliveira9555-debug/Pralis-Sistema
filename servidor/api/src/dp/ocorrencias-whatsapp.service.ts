@@ -8,7 +8,7 @@ import * as whatsapp from "../whatsapp/whatsapp.service.ts";
 import * as mensagens from "../whatsapp/whatsapp.repository.ts";
 import { canalDaEmpresa } from "../whatsapp/whatsapp.config.ts";
 import * as pessoas from "./colaboradores.repository.ts";
-import { CTX, exigirEditar, naoEncontrado } from "./colaboradores.service.ts";
+import { CTX, exigirEditar, naoEncontrado, podeVerSaude } from "./colaboradores.service.ts";
 import * as repo from "./ocorrencias.repository.ts";
 
 // WhatsApp das Ocorrências (DP 09a e 09b) pela Evolution, só TESTE (10/12/2026). Os mesmos botões de antes: "Confirmar pelo WhatsApp"
@@ -64,7 +64,9 @@ const somaDias = (dia: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** As mensagens que a pessoa mandou ao chip no dia da falta e no anterior, com a hora que vale e o texto (para o DP escolher o aviso). */
+/** As mensagens que a pessoa mandou ao chip no dia da falta e no anterior, com a hora que vale (para o DP escolher o aviso). O texto é
+ *  livre e pode ter dado de saúde: só sai para quem tem "Dado de saúde" (como o CID da ocorrência), e só essa leitura vai à auditoria;
+ *  quem só edita pessoas escolhe pela hora (P-88, 11/12/2026). */
 export async function recebidas(perfil: PerfilSessao, query: unknown): Promise<{ ativo: boolean; mensagens: W.MensagemRecebidaTela[] }> {
   exigirEditar(perfil);
   const { colaboradorId, dia } = W.recebidasQuerySchema.parse(query);
@@ -74,22 +76,26 @@ export async function recebidas(perfil: PerfilSessao, query: unknown): Promise<{
   const ate = new Date(`${somaDias(dia, 1)}T00:00:00${SAO_PAULO}`);
   const linhas = await mensagens.recebidasDaPessoa(empresaId, colaboradorId, desde, ate);
   if (!linhas.length) return { ativo: true, mensagens: [] };
-  const chaves = chavesDadosPessoais();
-  // O texto é o que a pessoa escreveu (pode ter dado de saúde): cada leitura fica na auditoria.
-  await registrarAuditoria(banco, {
-    empresaId,
-    atorId: perfil.usuarioId,
-    entidade: "whatsapp_mensagens",
-    entidadeId: colaboradorId,
-    acao: "visualizou",
-    depois: { dia, mensagens: linhas.length }
-  });
+  const verTexto = podeVerSaude(perfil);
+  const chaves = verTexto ? chavesDadosPessoais() : null;
+  // O texto é o que a pessoa escreveu (pode ter dado de saúde): cada leitura dele fica na auditoria.
+  if (verTexto) {
+    await registrarAuditoria(banco, {
+      empresaId,
+      atorId: perfil.usuarioId,
+      entidade: "whatsapp_mensagens",
+      entidadeId: colaboradorId,
+      acao: "visualizou",
+      depois: { dia, mensagens: linhas.length }
+    });
+  }
   return {
     ativo: true,
     mensagens: linhas.map((l) => ({
       id: l.id,
       chegouEm: whatsapp.horaLocal(W.horaQueVale(l.whatsappEm, l.criadoEm)),
-      texto: whatsapp.decifrarTexto(chaves, l.textoCifrado)
+      texto: chaves ? whatsapp.decifrarTexto(chaves, l.textoCifrado) : null,
+      textoOculto: !chaves
     }))
   };
 }
