@@ -37,7 +37,7 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
     {
       chave: "avencer",
       nome: "A vencer em até " + aviso + (aviso === 1 ? " dia" : " dias"),
-      descricao: "Vence dentro do prazo do aviso do DP (Exames por cargo).",
+      descricao: "Vence dentro do prazo do aviso de exames (DES - Parâmetros do DP).",
       situacao: "a_vencer",
     },
   ];

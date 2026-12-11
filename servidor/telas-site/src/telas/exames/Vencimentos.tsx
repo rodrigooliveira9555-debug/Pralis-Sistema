@@ -10,7 +10,7 @@ import * as V from "./vencimento.ts";
 // Topo e fim de DES - Exames Ocupacionais (pedido do Marco, 10/12/2026: telas do DP "mais ricas, profissionais, fáceis de usar"): o
 // resumo do vencimento em números e a seção "Vencimento por colaborador", com a linha do tempo dos exames de cada pessoa. Mesmas
 // peças do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção). Só lê: os números saem dos
-// exames que o site já tem (dueAt vem do servidor) e da antecedência do DP (Exames por cargo).
+// exames que o site já tem (dueAt vem do servidor) e da antecedência do aviso em DES - Parâmetros do DP (o servidor a devolve em /api/dp/exames-cargo).
 
 export type Filtro = { situacao: string; busca: string };
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
@@ -49,7 +49,9 @@ export function ResumoExames({
       <LinhaLista
         icone="relogio"
         titulo={"A vencer em até " + plural(aviso, "dia", "dias")}
-        texto={nomes("a_vencer") || "Nenhum exame vence neste prazo. O prazo é o aviso do DP, em Exames por cargo."}
+        texto={
+          nomes("a_vencer") || "Nenhum exame vence neste prazo. O prazo é o aviso de exames em DES - Parâmetros do DP."
+        }
         direita={
           <>
             <Numero valor={r.a_vencer} alerta={r.a_vencer > 0} />

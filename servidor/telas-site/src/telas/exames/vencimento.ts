@@ -4,7 +4,7 @@ import { dobrar } from "../../site/formato.ts";
 // Vencimento do exame por pessoa (pedido do Marco, 10/12/2026: "mais rica, profissional"): o resumo e a seção "Vencimento por
 // colaborador" de DES - Exames Ocupacionais e os quadros de vencimento do relatório. A conta é a mesma dos alertas do ASO
 // (dist/exam-aso.js, "Exames periódicos a programar"): vale o último exame com vencimento (dueAt, gravado pelo servidor) de cada pessoa
-// ativa ou em admissão; um periódico lançado depois dele já resolve. A antecedência é o parâmetro do DP (Exames por cargo).
+// ativa ou em admissão; um periódico lançado depois dele já resolve. A antecedência é o parâmetro de DES - Parâmetros do DP.
 
 export type Situacao = "vencido" | "a_vencer" | "lancado" | "sem" | "em_dia";
 export const ROTULO: Record<Situacao, string> = {
