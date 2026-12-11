@@ -972,7 +972,8 @@ body :is(#sector-view,.view,dialog,.modal).transferencia-tela .transferencia-val
 /* CABEÇALHO COM A CURVA "PARA BAIXO" EM TODAS AS ABAS (Rodrigo, 26/11/2026): o desenho da Nova Transferência vale para todas as telas e janelas — fio de baixo do cabeçalho na cor dele e duas curvas laranja (cor da origem) de 16 px nos cantos, logo abaixo do cabeçalho. */
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel { position: relative; }
 body :is(#sector-view,.view,dialog,.dialog).app-screen-shell > .panel > .head { --shell-radius: 0; border-bottom-color: var(--menu-accent); }
-body :is(#sector-view,.view,dialog,.dialog).app-screen-shell:not(.people-top-hidden) > .panel::before { content: ''; position: absolute; top: var(--shell-head-min, 58px); left: 0; right: 0; height: 16px; z-index: 6; pointer-events: none;
+/* fora do cabeçalho em cartão solto (.cabecalho-cartao), que não encosta na beira e não precisa das curvas (Rodrigo, 11/12/2026) */
+body :is(#sector-view,.view,dialog,.dialog).app-screen-shell:not(.people-top-hidden) > .panel:not(:has(> .head.cabecalho-cartao))::before { content: ''; position: absolute; top: var(--shell-head-min, 58px); left: 0; right: 0; height: 16px; z-index: 6; pointer-events: none;
   background: radial-gradient(circle at 100% 100%, transparent 15.5px, var(--menu-accent) 16px) left top / 16px 16px no-repeat, radial-gradient(circle at 0 100%, transparent 15.5px, var(--menu-accent) 16px) right top / 16px 16px no-repeat; }
 /* FORMULÁRIOS LINHA POR LINHA: as MESMAS medidas da Nova Transferência (referência) — quadro de cantos 14 px com divisores de ponta a ponta, linha de 52 px com 14 px de respiro, nome em 500 15 px, valor à direita em 15 px cinza, data com o ícone cinza simples. */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .compras-fieldset { border-radius: 14px; overflow: hidden; }
@@ -1710,7 +1711,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#secto
 /* Cabeçalho de etapas em CARTÃO (Rodrigo, 11/12/2026, modelo B; PILOTO no cadastro de cliente; stepper.js > createCartao): a faixa da cor da tela
    continua o cabeçalho e um cartão branco sobe por cima dela com o selo da etapa, o nome da etapa de agora, a próxima, o anel do andamento e os números. */
 .compras-form .stepper-wrap.stepper-cartao-wrap, .stepper-cartao-wrap { --quadro-canto: 14px; position: sticky; top: -6px; z-index: 4; grid-column: 1 / -1; min-width: 0; margin: -6px 0 0; padding: 0 0 10px; isolation: isolate; } /* sobe 6 dos 14 px do respiro do conteúdo (o cartão fica a 8 px do cabeçalho, na faixa da cor), na mesma posição em que fica preso, e não anda ao rolar (Rodrigo, 11/12/2026) */
-.stepper-cartao-wrap::before { content: ''; position: absolute; z-index: -1; top: -40px; left: -14px; right: -14px; height: calc(40px + 50%); border-radius: 0 0 var(--quadro-canto) var(--quadro-canto); corner-shape: var(--ui-canto, round); background: var(--menu-accent, #eab308); } /* a faixa da cor vai até a metade do cartão (Rodrigo, 11/12/2026) */
+.stepper-cartao-wrap::before { content: ''; position: absolute; z-index: -1; top: -40px; left: 0; right: 0; height: calc(40px + 50%); border-radius: 0 0 var(--quadro-canto) var(--quadro-canto); corner-shape: var(--ui-canto, round); background: var(--menu-accent, #eab308); } /* mesma largura do cabeçalho em cartão solto; a faixa da cor vai até a metade do cartão (Rodrigo, 11/12/2026) */
 .stepper-cartao-wrap::after { content: ''; position: absolute; z-index: -2; top: -40px; left: -50vw; right: -50vw; bottom: 0; background: var(--layout-gap, #f5f5f7); }
 /* Cartão de etapas, modelo 2 das barrinhas (Rodrigo, 11/12/2026): fundo na cor da tela bem clara, sem sombra, com a faixa da cor à esquerda
    contornando o canto, como os quadros. Uma barrinha por etapa: cinza a fazer, cor da tela feita ou atual. Anel da porcentagem à direita. */
@@ -1733,7 +1734,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#secto
 body.dark-theme .stepper-cartao-peq { color: var(--menu-accent, #eab308); } /* no escuro, o texto na cor da tela para ser lido */
 /* Topo da janela com o cartão de etapas (Rodrigo, 11/12/2026; PILOTO, ui.js > topoDoCartao): círculo de Voltar à esquerda, nome e caminho, círculo de
    Mais atalhos (3 pontos) à direita, como no modelo B; o ícone da origem sai do cabeçalho (ui.js), o Voltar ocupa o lugar dele. */
-:is(dialog, .view) .panel > .head.cabecalho-cartao { display: flex; align-items: center; gap: 10px; --shell-head-pad: 12px 14px 4px; } /* vira padding: 12px 14px 4px 14px. Mesmo respiro em cima do nome e embaixo do texto até o cartão: 12 px e o cabeçalho tem altura mínima de 58 px, o nome fica a 14 px da borda e o cartão a 14 px do texto (Rodrigo, 11/12/2026) */
+:is(dialog, .view) .panel > .head.cabecalho-cartao { display: flex; align-items: center; gap: 10px; }
 dialog .panel:has(> .head.cabecalho-cartao) > .content { scrollbar-width: none; } /* sem a barra de rolagem lateral; a tela continua rolando com o dedo, a roda e o teclado (Rodrigo, 11/12/2026) */
 dialog .panel:has(> .head.cabecalho-cartao) > .content::-webkit-scrollbar { display: none; }
 :is(dialog, .view) .panel > .head.cabecalho-cartao > .header-identity { flex: 1 1 auto; min-width: 0; }
@@ -1744,11 +1745,16 @@ dialog .panel:has(> .head.cabecalho-cartao) > .content::-webkit-scrollbar { disp
    clarinho, que fica na cor cheia do cabeçalho ao passar o mouse. O branco do texto vem de --theme-surface (people-header-pilot.css): troca-se a variável. */
 body:not(.dark-theme) :is(dialog, .view) .panel > .head.cabecalho-cartao { --theme-surface: var(--layout-ink, #27272a); }
 /* Na tela de lista não há cartão de etapas: o próprio cabeçalho fecha embaixo com o canto dos quadros (a regra de origem lê --shell-radius). */
-body :is(#sector-view, .view).app-screen-shell > .panel > .head.cabecalho-cartao { --shell-head-pad: 12px 14px 12px; --shell-radius: 14px; border-radius: 0 0 var(--shell-radius) var(--shell-radius); corner-shape: var(--ui-canto, round); } /* sem cartão embaixo: 12 px em cima e 12 px embaixo do texto */
+/* Cabeçalho em cartão solto (Rodrigo, 11/12/2026): 4 cantos no formato Apple, 10 px acima e 14 px dos lados, na mesma linha da lateral dos quadros,
+   sem as pontas finas que o arredondado fazia na beira da tela. Na lista o cartão fecha embaixo; no cadastro a parte de baixo é reta e a faixa da cor
+   continua até a metade do cartão de etapas, na mesma largura. As regras de origem (people-header-pilot, unified-layout) leem --shell-head-top e --shell-radius. */
+body :is(#sector-view, .view, dialog).app-screen-shell > .panel > .head.cabecalho-cartao { --topo-canto: 14px; --shell-head-top: var(--topo-canto); --shell-head-pad-top: 12px; margin: 10px 14px 0; corner-shape: var(--ui-canto, round); }
+body :is(#sector-view, .view).app-screen-shell > .panel > .head.cabecalho-cartao { --shell-head-pad: 12px 14px 12px; --shell-radius: var(--topo-canto); border-radius: var(--topo-canto); } /* 12 px em cima e embaixo do texto */
+body dialog.app-screen-shell > .panel > .head.cabecalho-cartao:not(#nao-existe) { --shell-head-pad: 12px 14px 4px; --shell-radius: 0px; border-radius: var(--topo-canto) var(--topo-canto) 0 0; } /* :not(#…) para pesar como a regra de origem com #sector-view; o nome fica a 14 px da borda e o cartão de etapas a 14 px do texto */
 body:not(.dark-theme) .cabecalho-cartao-botao { background: color-mix(in srgb, var(--menu-accent, #eab308) 30%, #fff); color: var(--layout-ink, #27272a); transition: background-color .15s; }
 body:not(.dark-theme) .cabecalho-cartao-botao:hover { background: var(--menu-accent, #eab308); }
 body:not(.dark-theme) .cabecalho-cartao-botao:focus-visible { outline-color: var(--layout-ink, #27272a); }
 /* CANTO ÚNICO (Rodrigo, 11/12/2026): o cartão de etapas e a faixa da cor usam o mesmo canto dos quadros (--quadro-canto: 14 px vezes a escala do
    canto Apple, no formato --ui-canto), para todas as curvas da tela serem iguais. */
 @supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .stepper-cartao-wrap { --quadro-canto: calc(14px * var(--ui-canto-escala, 1)); } }
-@supports (corner-shape: squircle) { body :is(#sector-view, .view).app-screen-shell > .panel > .head.cabecalho-cartao { --shell-radius: calc(14px * var(--ui-canto-escala, 1)); } } /* mesmo canto Apple do cartão e dos quadros */
+@supports (corner-shape: squircle) { body :is(#sector-view, .view, dialog).app-screen-shell > .panel > .head.cabecalho-cartao { --topo-canto: calc(14px * var(--ui-canto-escala, 1)); } } /* mesmo canto Apple do cartão e dos quadros */
