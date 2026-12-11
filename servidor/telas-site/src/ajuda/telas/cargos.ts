@@ -23,6 +23,8 @@ export const AJUDA: AjudaDaTela = {
     "Reativar é recusado se já existe outro cargo ativo com o mesmo nome: mude o nome de um dos dois antes.",
     "O nome reduzido aparece na lista e guarda no máximo 15 letras.",
     "A coluna Setor mostra os setores marcados na ficha do cargo, em DES - Ficha de Cargos; sem ficha, aparece “—”.",
+    "No topo, “Como funciona” mostra o passo a passo com atalhos para as telas ligadas, e o “Resumo” conta cargos ativos, faixa de salário, pessoas nas vagas, cargos sem CBO e sem salário.",
+    "A coluna “Pessoas” mostra quantas pessoas ativas estão nas vagas previstas do cargo no Organograma (ex.: “2 de 3”); em âmbar quando falta ou passa gente em algum posto, e com os nomes ao parar o mouse.",
   ],
   ligadas: ["dissidio", "plano-cargos", "ficha-cargos", "organograma"],
 };

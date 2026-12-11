@@ -19,7 +19,7 @@ export function montarAreaSetor() {
   if (!pecas || !p || typeof anterior !== "function") return;
   const ctl = criarControle(p);
   let raiz: Root | null = null;
-  const topo: Topo = { barra: null, busca: null, lista: null };
+  const topo: Topo = { barra: null, busca: null, painel: null, lista: null };
 
   function abrir(origem: string) {
     const view = document.getElementById("sector-view");
@@ -36,7 +36,7 @@ export function montarAreaSetor() {
     p!.setSectorBack(() => pecas!.menuBack(2, "Cadastros Geral Colaboradores")());
     // A abertura anterior: o site levou a barra e a busca para fora do conteúdo; voltam antes de o React tirá-las.
     if (raiz) {
-      box.replaceChildren(...[topo.barra, topo.busca, topo.lista].filter((n): n is HTMLElement => !!n));
+      box.replaceChildren(...[topo.barra, topo.busca, topo.painel, topo.lista].filter((n): n is HTMLElement => !!n));
       raiz.unmount();
     }
     box.replaceChildren();

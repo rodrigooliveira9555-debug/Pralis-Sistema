@@ -104,3 +104,32 @@ export function casaBusca(p: Progressao, busca: string): boolean {
 
 export const textoDaFaixaFora = (f: "abaixo" | "acima" | null) =>
   f === "abaixo" ? "Salário abaixo da faixa" : f === "acima" ? "Salário acima da faixa" : "";
+
+/** O Resumo do topo (10/12/2026): carreiras, cargos com e sem carreira, degraus com salário fora da faixa e quem pode subir. Só
+ *  conta o que o servidor já devolveu (o "fora da faixa" é o do servidor); não calcula salário. */
+export function resumoDoPlano(d: {
+  carreiras: CarreiraLinha[];
+  cargos: { id: string; nome: string }[];
+  progressao: Progressao[];
+}) {
+  const ativas = d.carreiras.filter((c) => c.ativo);
+  const emCarreira = new Set(ativas.flatMap((c) => c.degraus.map((g) => g.cargoId)));
+  const foraDeCarreira = d.cargos.filter((c) => !emCarreira.has(c.id)).map((c) => c.nome);
+  const foraDaFaixa = ativas.flatMap((c) =>
+    c.degraus.filter((g) => g.foraDaFaixa).map((g) => c.nome + " › " + g.cargoNome),
+  );
+  const alguns = (nomes: string[]) =>
+    nomes.length <= 4 ? nomes.join(", ") : nomes.slice(0, 4).join(", ") + " e mais " + (nomes.length - 4);
+  return {
+    ativas: ativas.length,
+    desativadas: d.carreiras.length - ativas.length,
+    degraus: ativas.reduce((t, c) => t + c.degraus.length, 0),
+    cargosEmCarreira: d.cargos.filter((c) => emCarreira.has(c.id)).length,
+    foraDeCarreira,
+    nomesForaDeCarreira: alguns(foraDeCarreira),
+    foraDaFaixa,
+    nomesForaDaFaixa: alguns(foraDaFaixa),
+    pessoas: ativas.reduce((t, c) => t + c.degraus.reduce((s, g) => s + g.pessoas, 0), 0),
+    aptas: d.progressao.filter((p) => !p.faltam.length).length,
+  };
+}

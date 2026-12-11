@@ -23,6 +23,8 @@ export const AJUDA: AjudaDaTela = {
     "Sem mudança gravada, vale o padrão, com a fonte dele (por exemplo, CLT art. 58 §1º na tolerância do ponto).",
     "Mudar é do administrador e de quem tem a permissão de alterar parâmetros do DP; quem tem “Ver colaboradores” só consulta o histórico.",
     "O histórico mostra cada valor com a situação (agendada, valendo, valeu), o motivo, quem gravou e quando.",
+    "No topo, o “Resumo” conta os parâmetros, as mudanças agendadas e os valores ainda no padrão que pedem confirmação (selo “A confirmar”).",
+    "Cada grupo diz embaixo do título onde aquele valor é usado.",
   ],
   ligadas: ["ponto", "exames", "ocorrencias", "uniformes-entrega", "mapa-loja"],
 };

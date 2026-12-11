@@ -88,7 +88,6 @@ body.dark-theme .uniformes-epi-ca.tom-atencao { background: #3d2e10; color: #f6d
 #pgr-riscos .pgr-vazio p { max-width: 62ch; }
 #pgr-riscos .pgr-vazio .btn { margin-top: 8px; }
 #pgr-riscos .compras-secao-ponta .btn { min-height: 32px; }
-#pgr-riscos .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
 /* Avisos vazios (erro e situação) continuam na página para o leitor de tela anunciar quando mudarem, mas sem ocupar espaço. */
 #pgr-riscos :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
 
@@ -121,11 +120,92 @@ body.dark-theme .dp-pasta button.compras-linha:hover { background: color-mix(in 
 .people-file section.profiles-section > h3:focus { outline: none; }
 .people-file section.profiles-section > h3:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 4px; border-radius: 4px; }
 .dp-topo-entrada { display: grid; gap: 12px; }
+/* ---------- Telas do DP mais ricas (10/12/2026, pedido do Marco; dp-rico-cargos): Cargos C/Salários, Atualização Salários, Plano de
+   Cargos, Parâmetros do DP, Área / Setor, Ficha de Cargos, Quadro de Lotação e Horário / Escala. "Como funciona" e "Resumo" são as
+   peças do PGR (seção com contagem, linha da lista, âmbar de atenção); aqui só o que elas não trazem. ---------- */
+/* Corpo escondido do "Como funciona" (o display da lista vence o atributo hidden). */
+.compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, #parametros-dp, .area-painel, #job-profiles-view, #quadro-lotacao, #jornada-shifts-view) .compras-secao-ponta .btn { min-height: 32px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view) .compras-secao { margin-bottom: 16px; }
+:is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp, #quadro-lotacao) .compras-linha .compras-alerta-texto { color: #8a5300; font-weight: 600; }
+body.dark-theme :is(#jobs-view, #salary-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view) .compras-linha .compras-alerta-texto { color: #f6d38f; }
+
+/* DES - Plano de Cargos: os degraus em linha, cartões numerados ligados por seta; no celular, um embaixo do outro com a seta para baixo. */
+.plano-degraus { list-style: none; margin: 8px 0 20px; padding: 0; overflow: hidden; overflow: clip; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px 28px; }
+.plano-degrau { position: relative; display: grid; align-content: start; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--layout-line, #dedee3); border-radius: 10px; background: var(--theme-card, #fff); }
+.plano-degrau:not(:last-child)::after { content: ""; position: absolute; top: 22px; right: -21px; width: 14px; height: 14px; border: solid var(--menu-accent, #ef4444); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.plano-degrau-topo { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; }
+.plano-degrau-topo b { font: 600 var(--ui-text, 14px)/18px var(--ui-font); overflow-wrap: anywhere; }
+.plano-degrau-dados { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font: 400 var(--ui-note, 12px)/16px var(--ui-font); }
+.plano-degrau-dados dt { color: var(--muted, #73737a); }
+.plano-degrau-dados dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.plano-degrau-nomes { display: block; color: var(--muted, #73737a); }
+@media (max-width: 600px) {
+  .plano-degraus { grid-template-columns: 1fr; gap: 26px; }
+  .plano-degrau:not(:last-child)::after { top: auto; right: auto; bottom: -20px; left: 22px; transform: rotate(135deg); }
+}
+/* Filtros lado a lado (os do PGR, para as outras telas do DP): Buscar e Mostrar. */
+.dp-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+.dp-filtros label { min-width: 0; }
+.dp-filtros :is(input, select) { width: 100%; min-width: 0; }
+:is(#quadro-lotacao, #jobs-view, #plano-cargos-view, .area-painel, #job-profiles-view, #jornada-shifts-view, #parametros-dp) :is(.profiles-error, .profiles-note):empty { margin: 0; padding: 0; min-height: 0; }
+
+/* DES - Ficha de Cargos: o índice da ficha do cargo (botões que levam à seção, com ✓ ou "falta N") e o que falta preencher. */
+.ficha-indice h3 { margin-bottom: 8px; }
+.ficha-indice-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
+.ficha-indice-item { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--layout-line, #dedee3); border-radius: 8px; background: var(--theme-card, #fff); color: inherit; font: 500 var(--ui-text, 14px)/18px var(--ui-font); text-align: left; cursor: pointer; transition: border-color .16s ease; }
+.ficha-indice-item small { font: 400 var(--ui-note, 12px)/16px var(--ui-font); color: var(--muted, #73737a); }
+.ficha-indice-item.is-pendente small { color: #8a5300; font-weight: 600; }
+.ficha-indice-item.is-completo small { color: #15803d; }
+.ficha-indice-item:hover { border-color: var(--menu-accent, #ef4444); }
+.ficha-indice-item:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; }
+.ficha-indice-sub { margin: 14px 0 6px; font: 600 var(--ui-text, 14px)/18px var(--ui-font); }
+.ficha-indice-faltam { margin: 0; padding-left: 18px; display: grid; gap: 4px; font: 400 var(--ui-note, 12px)/18px var(--ui-font); overflow-wrap: anywhere; }
+:is(.profiles-section, .profiles-info)[id^="ficha-sec-"]:focus { outline: none; }
+:is(.profiles-section, .profiles-info)[id^="ficha-sec-"]:focus-visible { outline: 2px solid var(--menu-accent, #ef4444); outline-offset: 2px; }
+body.dark-theme .ficha-indice-item { background: #25252b; border-color: #4a4a54; }
+body.dark-theme .ficha-indice-item.is-pendente small { color: #f6d38f; }
+body.dark-theme .ficha-indice-item.is-completo small { color: #4ade80; }
+@media (prefers-reduced-motion: reduce) { .ficha-indice-item { transition: none; } }
+
+/* DES - Atualização Salários: o "Aplicar um percentual a todos" (campo e botão na mesma linha; no celular, um embaixo do outro) e o
+   espaço da prévia logo depois dos campos. */
+#salary-view .salario-percentual { display: grid; grid-template-columns: minmax(0, 260px) auto; align-items: end; gap: 8px 12px; margin: 8px 0 12px; }
+#salary-view .salario-percentual label { display: grid; gap: 4px; min-width: 0; }
+#salary-view .salario-percentual input { width: 100%; min-width: 0; }
+#salary-view .salario-percentual .profiles-note { grid-column: 1 / -1; margin: 0; }
+#salary-view #salary-previa:not(:empty) { margin-top: 16px; }
+#salary-view #salary-painel .compras-secao:last-child { margin-bottom: 16px; }
+@media (max-width: 600px) { #salary-view .salario-percentual { grid-template-columns: 1fr; } }
+/* DES - Parâmetros do DP: a nota "onde vale" embaixo do título de cada grupo. */
+#parametros-dp .compras-secao > .parametro-dp-onde { margin: -4px 0 8px; }
+
+/* DES - Horário / Escala: a semana de cada horário (Seg a Dom), com a régua das 24 horas e o trabalho na cor de destaque do horário
+   (o amarelo da BARRA do organograma); folga vazia e o dia com horário próprio com a borda da cor da origem. */
+/* O dia fica dentro do texto da linha, cuja regra (compras.css, "uma linha cada, com reticências") pegaria o b e o small: por isso o
+   seletor começa na lista. Cores pelos tokens do tema (claro e escuro). */
+.org-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 6px; min-width: 0; }
+.org-semana-dia { display: grid; gap: 3px; min-width: 0; padding: 4px 5px 5px; border: 1px solid var(--layout-line, #dedee3); border-radius: 6px; background: var(--theme-card, #fff); text-align: center; }
+.compras-lista > .compras-linha .compras-linha-texto .org-semana > .org-semana-dia b { font: 600 var(--ui-subtitle, 11px)/var(--ui-subtitle-line, 14px) var(--ui-font); color: var(--layout-ink, #3f3f46); white-space: nowrap; overflow: visible; }
+.compras-lista > .compras-linha .compras-linha-texto .org-semana > .org-semana-dia small { font: 400 var(--ui-note, 11px)/14px var(--ui-font); color: var(--muted, #73737a); white-space: nowrap; overflow: visible; text-overflow: clip; }
+.org-semana-dia small > span { display: inline; }
+.org-semana-dia.is-folga { background: transparent; border-style: dashed; }
+.org-semana-dia.is-proprio { border-color: var(--menu-accent, #ef4444); box-shadow: inset 0 0 0 1px var(--menu-accent, #ef4444); }
+.org-semana-regua { position: relative; display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--layout-line, #dedee3) 70%, transparent); overflow: hidden; }
+/* Âmbar escuro no claro (3:1 ou mais sobre o fundo do cartão), claro no escuro. */
+.org-semana-trecho { position: absolute; top: 0; bottom: 0; left: calc(var(--ini) * 100%); width: calc((var(--fim) - var(--ini)) * 100%); background: #b45309; border-radius: 3px; }
+body.dark-theme .org-semana-trecho { background: #fbbf24; }
+.org-semana-plantao { grid-column: 1 / -1; }
+/* No celular cada dia tem ~32 px: entrada e saída em duas linhas, sem cortar. */
+@media (max-width: 600px) {
+  .org-semana { gap: 3px; }
+  .org-semana-dia { padding: 3px 1px 4px; }
+  .org-semana-dia:not(.org-semana-plantao) small > span { display: block; }
+}
 /* DES - Capacitação / Desenvolvimento e Avaliações › Avaliação do setor (10/12/2026, pedido do Marco: "mais ricas, profissionais").
    As peças são as do DES - PGR / Riscos (seção com contagem, linha da lista, âmbar, vazio centrado); aqui só o que a moldura destas
    telas (criarVista, a do Cadastro Colaborador) não traz: os filtros lado a lado, o espaço entre as seções e o vazio que ensina. */
 :is(#capacitacao-view, #avaliacao-setor-view) .compras-secao { margin-top: 16px; }
-:is(#capacitacao-view, #avaliacao-setor-view) .compras-secao > :is(.compras-lista, .compras-corpo)[hidden] { display: none; }
 :is(#capacitacao-view, #avaliacao-setor-view) .compras-corpo { display: grid; gap: 10px; padding: 12px 14px; }
 :is(#capacitacao-view, #avaliacao-setor-view) :is(.capacitacao-filtros, .avaliacao-filtros) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0; }
 :is(#capacitacao-view, #avaliacao-setor-view) :is(.capacitacao-filtros, .avaliacao-filtros) label { min-width: 0; }
@@ -156,9 +236,9 @@ body.dark-theme .profiles-rotina .rotina-resumo { color: inherit; }
 /* Telas do DP mais ricas (10/12/2026, pedido do Marco): Exames Ocupacionais, Uniformes (estoque e entrega) e Tipos de Uniforme. As
    peças são as do Quadro de Lotação e do PGR (seção com contagem, linha de 52 px, âmbar para o que pede atenção, vazio centrado);
    aqui só os filtros em grade, a linha do tempo dos exames e o painel do colaborador em destaque. */
-:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
-:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) label { min-width: 0; }
-:is(#exams-view, #uniforms-view, #uniform-types-view) :is(.exames-filtros, .dp-filtros) :is(input, select) { width: 100%; min-width: 0; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0 0 8px; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros label { min-width: 0; }
+:is(#exams-view, #uniforms-view, #uniform-types-view) .exames-filtros :is(input, select) { width: 100%; min-width: 0; }
 :is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) { justify-items: center; }
 :is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) p { max-width: 62ch; }
 :is(#exams-view, #exams-report-view, #uniforms-view, #uniform-types-view) :is(.exames-vazio, .dp-vazio) .btn { margin-top: 8px; }

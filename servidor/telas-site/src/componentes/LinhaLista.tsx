@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 // Linha da lista do site (compras-linha de dist/compras/ui.js): ícone, título, explicação e, à direita, o valor ou o botão. Usada nos
-// resumos em números (Quadro de Lotação, PGR / Riscos, Exames Ocupacionais, Uniformes,
-// Capacitação, Avaliação do setor). O âmbar marca o que pede atenção.
+// resumos em números e no "Como funciona" (Quadro de Lotação, PGR / Riscos, Exames, Uniformes, Capacitação, Avaliação do setor,
+// Cargos, Plano, Área, Dissídio). O âmbar marca o que pede atenção.
 
 /** Desenhos (atributo d) dos ícones de linha dos resumos. */
 export const ICONES_LINHA = {
@@ -20,12 +20,14 @@ export const ICONES_LINHA = {
   caixa: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
   termo: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2",
   grade: "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14M15 5v14",
+  pessoas: "M8 7a3 3 0 1 0 0 .01M2 20v-1a6 6 0 0 1 12 0v1M16 9h5M16 13h5M16 17h3",
+  escada: "M4 20h4v-4h4v-4h4V8h4",
+  setor: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6",
+  ficha: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
   video: "M4 6h11v12H4zM15 10l5-3v10l-5-3",
   nota: "M6 3h9l3 3v15H6zM9 12l2 2 4-4M9 17h6",
   chave: "M14 4a6 6 0 1 1-4.9 9.5L3 19.5V21h3v-2h2v-2h2l1.1-1.1A6 6 0 0 1 14 4zM16 8h.01",
-  setor: "M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6",
   // Telas de pessoas do DP (Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste, Demissão e a Pasta), 10/12/2026.
-  pessoas: "M9 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM3 19v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 13a6 6 0 0 1 3 5v1",
   documento: "M7 3h7l4 4v14H7zM14 3v4h4M9 12h6M9 16h6",
   exame: "M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4",
   ocorrencia: "M5 3v18M5 4h12l-2 4 2 4H5",

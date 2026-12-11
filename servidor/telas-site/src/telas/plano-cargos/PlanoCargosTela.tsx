@@ -1,9 +1,12 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { vagasPorCargo } from "@cicluz/shared/dp/lotacao.ts";
+import { lerPessoasEVagas } from "../../api/vagas.ts";
 import type { PlanoResposta, Progressao as LinhaProgressao } from "@cicluz/shared/dp/plano-cargos-regras.ts";
 import { lerPlanoCargos } from "../../api/plano-cargos.ts";
 import { Botao } from "../../componentes/Basicos.tsx";
-import { Carreiras } from "./Carreiras.tsx";
+import { Carreiras, type PessoasPorCargo } from "./Carreiras.tsx";
 import { JanelaCarreira } from "./JanelaCarreira.tsx";
+import { PassoAPasso, Resumo } from "./Painel.tsx";
 import { Progressao } from "./Progressao.tsx";
 
 // DES - Plano de Cargos (DP item 3.8; opção A, Marco 10/12/2026): carreiras com degraus (cada degrau é um cargo do cadastro), faixa
@@ -25,11 +28,28 @@ export function PlanoCargosTela({
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [janela, setJanela] = useState<ReactNode>(null);
   const [status, setStatus] = useState("");
+  const [pessoas, setPessoas] = useState<PessoasPorCargo>(null);
 
+  // Cada leitura leva um número: resposta de uma leitura antiga (sair e reabrir com a rede lenta) não sobrescreve a nova.
+  const leitura = useRef(0);
   const carregar = useCallback(async () => {
+    const minha = ++leitura.current;
     setEstado({ tipo: "carregando" });
+    // O plano aparece assim que chega; os nomes de quem está em cada degrau vêm depois, das pessoas (quem não as vê fica só com o
+    // número que o plano já traz).
+    const pessoasLidas = lerPessoasEVagas();
     const r = await lerPlanoCargos();
+    if (minha !== leitura.current) return;
     setEstado(r.dados ? { tipo: "pronto", d: r.dados } : { tipo: "falha", erro: r.erro });
+    const vagas = await pessoasLidas;
+    if (minha !== leitura.current) return;
+    setPessoas(
+      vagas.dados
+        ? new Map(
+            [...vagasPorCargo(vagas.dados.postos.postos, vagas.dados.colaboradores)].map(([k, v]) => [k, v.pessoas]),
+          )
+        : null,
+    );
   }, []);
   registrar(() => {
     setStatus("");
@@ -83,6 +103,8 @@ export function PlanoCargosTela({
       <p className="profiles-note" role="status">
         {status}
       </p>
+      <PassoAPasso vazio={!d.carreiras.length} />
+      {d.carreiras.length ? <Resumo d={d} /> : null}
       <div className="people-banner-tools">
         <Botao desligado={!d.cargos.length} onClick={() => editar(null)}>
           Nova carreira
@@ -91,7 +113,7 @@ export function PlanoCargosTela({
       {d.cargos.length ? null : (
         <p className="profiles-note">Nenhum cargo ativo no cadastro. Cadastre os cargos em DES - Cargos C/Salários.</p>
       )}
-      <Carreiras lista={d.carreiras} aoEditar={editar} />
+      <Carreiras lista={d.carreiras} pessoas={pessoas} aoEditar={editar} />
       <Progressao linhas={d.progressao} podeTrocarPosto={d.podeTrocarPosto} aoTrocarPosto={subir} />
       {janela}
     </>

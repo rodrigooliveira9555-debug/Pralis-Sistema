@@ -23,6 +23,8 @@ export const AJUDA: AjudaDaTela = {
     "No 12x36 os dias da semana não se marcam, porque mudam de uma semana para outra.",
     "Mudar um horário que já tem colaboradores vale para todos a partir de agora; o histórico guarda o anterior e o intervalo individual de cada um não muda.",
     "Horário não se apaga: “Desativar” tira ele das escolhas novas, e quem já estava vinculado continua com ele até receber outro.",
+    "Cada horário mostra a semana de segunda a domingo com a régua das 24 horas: o trabalho em âmbar, o intervalo como vão, a folga tracejada e o dia com horário próprio com borda; o 12x36 aparece como um plantão só.",
+    "No topo, o “Resumo” conta os horários ativos por escala, os colaboradores vinculados e os horários que pedem revisão.",
   ],
   ligadas: ["organograma", "ficha-cargos", "quadro-lotacao", "mapa-loja", "ponto"],
 };
