@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { site, type CicluzPeople, type Pessoa } from "../../site/globais.ts";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
-import { Linha, Valor, type NomeIcone } from "./Pecas.tsx";
+import { LinhaLista, Numero, type IconeLinha } from "../../componentes/LinhaLista.tsx";
 import { podeAtivar } from "../colaboradores/regras.ts";
 import * as R from "./regras.ts";
 
@@ -20,12 +20,12 @@ const Abrir = ({ rotulo, aoClicar }: { rotulo: string; aoClicar: () => void }) =
 /** Valor e, quando há tela da etapa, o botão Abrir. */
 const Direita = ({ v, alerta, abrir }: { v: number; alerta?: boolean | undefined; abrir?: ReactNode }) => (
   <>
-    <Valor v={v} alerta={alerta} />
+    <Numero valor={v} alerta={alerta} />
     {abrir}
   </>
 );
 
-const EXPLICA: Record<R.ChaveEtapa, { icone: NomeIcone; texto: string; tela?: string; abrir?: () => void }> = {
+const EXPLICA: Record<R.ChaveEtapa, { icone: IconeLinha; texto: string; tela?: string; abrir?: () => void }> = {
   simple: { icone: "pessoa", texto: "Nome, CPF, contato e posto, aqui nesta tela." },
   exam: {
     icone: "exame",
@@ -59,7 +59,7 @@ export function EtapasDaAdmissao({ P }: { P: CicluzPeople }) {
       {funil.map((f) => {
         const e = EXPLICA[f.key];
         return (
-          <Linha
+          <LinhaLista
             key={f.key}
             icone={e.icone}
             titulo={f.label}
@@ -93,7 +93,7 @@ export function ResumoDoCompleto({ P }: { P: CicluzPeople }) {
   const feitos = pessoas.filter(concluido);
   return (
     <SecaoLista titulo="Resumo">
-      <Linha
+      <LinhaLista
         icone="documento"
         titulo="Prontos para o Cadastro Completo"
         texto={
@@ -101,9 +101,9 @@ export function ResumoDoCompleto({ P }: { P: CicluzPeople }) {
             ? nomes(prontos) + ": exame APTO e período de teste aprovado. Abra pela seta da linha."
             : "Ninguém esperando o Cadastro Completo."
         }
-        direita={<Valor v={prontos.length} alerta={prontos.length > 0} />}
+        direita={<Numero valor={prontos.length} alerta={prontos.length > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="relogio"
         titulo="Aguardando o período de teste"
         texto={
@@ -122,7 +122,7 @@ export function ResumoDoCompleto({ P }: { P: CicluzPeople }) {
           />
         }
       />
-      <Linha
+      <LinhaLista
         icone="ok"
         titulo="Concluídos aguardando ativação"
         texto={ativar.length ? nomes(ativar) + ": o DP ativa em DES - Cadastro Colaborador." : "Nenhum."}
@@ -140,11 +140,11 @@ export function ResumoDoCompleto({ P }: { P: CicluzPeople }) {
           />
         }
       />
-      <Linha
+      <LinhaLista
         icone="pessoas"
         titulo="Cadastros completos concluídos"
         texto="Inclui os colaboradores já ativos."
-        direita={<Valor v={feitos.length} />}
+        direita={<Numero valor={feitos.length} />}
       />
     </SecaoLista>
   );

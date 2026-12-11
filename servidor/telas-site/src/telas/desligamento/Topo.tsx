@@ -6,7 +6,7 @@ import { Janela } from "../../componentes/Janela.tsx";
 import { CampoData, Rotulo, useCampoData, useTexto } from "../../componentes/Campos.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import type { Controle } from "../checklist/tipos.ts";
-import { Linha, Valor } from "../pessoas/Pecas.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { textoDasPecas } from "../pessoas/regras.ts";
 import { atual, avisosDaConclusao, exameDo, situacaoDoExame } from "./regras.ts";
 import { pecasDaPessoa } from "./Resumo.tsx";
@@ -79,20 +79,20 @@ export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Cont
   return (
     <>
       <SecaoLista titulo={"Situação de " + p.name}>
-        <Linha
+        <LinhaLista
           icone="saida"
           titulo={!d ? "Sem desligamento" : d.status === "andamento" ? "Em andamento" : "Concluído"}
           texto={frase}
         />
         {d ? (
-          <Linha
+          <LinhaLista
             icone="exame"
             titulo="Exame demissional"
             texto={ctl.P.podeVerSaude() ? situacaoDoExame(exame) : "Seu acesso não inclui dado de saúde (exames)."}
             direita={
               ctl.P.podeVerSaude() ? (
-                <Valor
-                  v={exame?.result === "APTO" ? "APTO" : exame ? exame.result : "Pendente"}
+                <Numero
+                  valor={exame?.result === "APTO" ? "APTO" : exame ? exame.result : "Pendente"}
                   alerta={exame?.result !== "APTO"}
                 />
               ) : undefined
@@ -100,11 +100,11 @@ export function TopoDesligamento({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Cont
           />
         ) : null}
         {d ? (
-          <Linha
+          <LinhaLista
             icone="camisa"
             titulo="A devolver"
             texto={total ? "Uniforme: " + textoDasPecas(pecas) + "." : "Nenhuma peça de uniforme com o colaborador."}
-            direita={<Valor v={total ? total + (total === 1 ? " peça" : " peças") : "Nada"} alerta={total > 0} />}
+            direita={<Numero valor={total ? total + (total === 1 ? " peça" : " peças") : "Nada"} alerta={total > 0} />}
           />
         ) : null}
       </SecaoLista>

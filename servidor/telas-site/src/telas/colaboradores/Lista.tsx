@@ -5,7 +5,8 @@ import { useLoja } from "../../site/loja.ts";
 import { BotaoIcone } from "../../componentes/Basicos.tsx";
 import { Tabela } from "../../componentes/Campos.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
-import { Linha, Mostrar, Valor } from "../pessoas/Pecas.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
+import { Mostrar } from "../pessoas/Pecas.tsx";
 import { algunsNomes, plural } from "../pessoas/regras.ts";
 import type { ControleColaboradores } from "./controle.ts";
 import * as R from "./regras.ts";
@@ -137,7 +138,7 @@ function Resumo({ P }: { P: CicluzPeople }) {
   const nomes = (l: Pessoa[]) => algunsNomes(l.map((p) => p.name));
   return (
     <SecaoLista titulo="Resumo">
-      <Linha
+      <LinhaLista
         icone="pessoas"
         titulo="Ativos"
         texto={
@@ -145,9 +146,9 @@ function Resumo({ P }: { P: CicluzPeople }) {
             ? plural(desligando.length, "em desligamento", "em desligamento") + ": " + nomes(desligando) + "."
             : "Nenhum em desligamento."
         }
-        direita={<Valor v={ativos.length} />}
+        direita={<Numero valor={ativos.length} />}
       />
-      <Linha
+      <LinhaLista
         icone="ok"
         titulo="Aguardando ativação"
         texto={
@@ -155,9 +156,9 @@ function Resumo({ P }: { P: CicluzPeople }) {
             ? nomes(ativar) + ": todas as etapas feitas. Use “Ativar Colaborador” na linha."
             : "Ninguém pronto para ativar."
         }
-        direita={<Valor v={ativar.length} alerta={ativar.length > 0} />}
+        direita={<Numero valor={ativar.length} alerta={ativar.length > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="lista"
         titulo="Em admissão"
         texto={
@@ -165,13 +166,13 @@ function Resumo({ P }: { P: CicluzPeople }) {
             ? "Candidatos nas etapas da admissão: ficam na aba Acompanhamento da admissão."
             : "Nenhum candidato em andamento."
         }
-        direita={<Valor v={admissao.length} />}
+        direita={<Numero valor={admissao.length} />}
       />
-      <Linha
+      <LinhaLista
         icone="saida"
         titulo="Inativos"
         texto="Desligados ou marcados como inativos; o histórico fica."
-        direita={<Valor v={inativos.length} />}
+        direita={<Numero valor={inativos.length} />}
       />
     </SecaoLista>
   );

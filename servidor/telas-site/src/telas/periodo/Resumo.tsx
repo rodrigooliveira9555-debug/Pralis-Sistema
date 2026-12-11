@@ -1,6 +1,6 @@
 import type { CicluzPeople, Pessoa } from "../../site/globais.ts";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
-import { Linha, Valor } from "../pessoas/Pecas.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import * as RP from "../pessoas/regras.ts";
 import * as R from "./regras.ts";
 
@@ -13,7 +13,7 @@ export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPe
   const andamento = r.andamento.length + r.aguardando.length;
   return (
     <SecaoLista titulo="Resumo">
-      <Linha
+      <LinhaLista
         icone="alerta"
         titulo="Aguardando decisão do DP"
         texto={
@@ -21,15 +21,15 @@ export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPe
             ? "O prazo terminou: registre a decisão no aviso de cada pessoa, logo abaixo."
             : "Nenhum prazo encerrado sem decisão."
         }
-        direita={<Valor v={r.decidir.length} alerta={r.decidir.length > 0} />}
+        direita={<Numero valor={r.decidir.length} alerta={r.decidir.length > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="relogio"
         titulo={"Terminam em até " + RP.PERTO + " dias"}
         texto={r.terminando.length ? nomes(r.terminando) + "." : "Nenhum período termina nesta semana."}
-        direita={<Valor v={r.terminando.length} />}
+        direita={<Numero valor={r.terminando.length} />}
       />
-      <Linha
+      <LinhaLista
         icone="calendario"
         titulo="Em andamento"
         texto={
@@ -41,9 +41,9 @@ export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPe
               "."
             : "Nenhum período em andamento."
         }
-        direita={<Valor v={andamento} />}
+        direita={<Numero valor={andamento} />}
       />
-      <Linha
+      <LinhaLista
         icone="ok"
         titulo="Decididos"
         texto={
@@ -54,9 +54,9 @@ export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPe
           RP.plural(r.cancelados.length, "cancelado", "cancelados") +
           ` (de ${RP.plural(todos.length, "período registrado", "períodos registrados")}).`
         }
-        direita={<Valor v={r.aprovados.length + r.reprovados.length + r.cancelados.length} />}
+        direita={<Numero valor={r.aprovados.length + r.reprovados.length + r.cancelados.length} />}
       />
-      <Linha
+      <LinhaLista
         icone="pessoa"
         titulo="Podem começar"
         texto={
@@ -65,7 +65,7 @@ export function ResumoPeriodo({ P, r, todos }: { P: CicluzPeople; r: RP.ResumoPe
               ": exame admissional APTO e nenhum período registrado. Use Lançamento de Período de Teste."
             : "Nenhum candidato com exame APTO esperando o período."
         }
-        direita={<Valor v={semPeriodo.length} />}
+        direita={<Numero valor={semPeriodo.length} />}
       />
     </SecaoLista>
   );

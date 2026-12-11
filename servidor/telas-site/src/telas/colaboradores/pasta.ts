@@ -1,6 +1,6 @@
 import type { Avaliacao, Etapa, Exame, Ocorrencia, Pessoa } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
-import type { NomeIcone } from "../pessoas/Pecas.tsx";
+import type { IconeLinha } from "../../componentes/LinhaLista.tsx";
 import { plural } from "../pessoas/regras.ts";
 
 // A "pasta" do colaborador no alto da ficha do DES - Cadastro Colaborador (10/12/2026, pedido do Marco): um bloco por assunto, com
@@ -9,7 +9,7 @@ import { plural } from "../pessoas/regras.ts";
 export type Bloco = {
   /** Título da seção da ficha para onde o bloco leva (o h3 dela). */
   secao: string;
-  icone: NomeIcone;
+  icone: IconeLinha;
   titulo: string;
   texto: string;
   valor: string;

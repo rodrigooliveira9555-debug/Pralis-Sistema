@@ -2,7 +2,7 @@ import { site, type Pessoa } from "../../site/globais.ts";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import type { Controle } from "../checklist/tipos.ts";
 import type { Resumo } from "../checklist/regras.ts";
-import { Linha, Valor } from "../pessoas/Pecas.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import * as R from "../pessoas/regras.ts";
 import { atual, exameDo } from "./regras.ts";
 
@@ -42,13 +42,13 @@ export function ResumoDesligamento({
   const nomes = (l: Pessoa[]) => R.algunsNomes(l.map((p) => p.name));
   return (
     <SecaoLista titulo="Resumo">
-      <Linha
+      <LinhaLista
         icone="saida"
         titulo="Desligamentos em andamento"
         texto={andamento.length ? nomes(andamento) + "." : "Nenhum desligamento em andamento."}
-        direita={<Valor v={andamento.length} />}
+        direita={<Numero valor={andamento.length} />}
       />
-      <Linha
+      <LinhaLista
         icone="exame"
         titulo="Exame demissional pendente"
         texto={
@@ -58,15 +58,15 @@ export function ResumoDesligamento({
               ? nomes(semExame) + ": sem exame APTO registrado."
               : "Todos os desligamentos em andamento têm exame APTO."
         }
-        direita={<Valor v={P.podeVerSaude() ? semExame.length : "—"} alerta={semExame.length > 0} />}
+        direita={<Numero valor={P.podeVerSaude() ? semExame.length : "—"} alerta={semExame.length > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="camisa"
         titulo="Uniforme a devolver"
         texto={comPecas.length ? nomes(comPecas) + " ainda têm peças." : "Ninguém em desligamento com peça a devolver."}
-        direita={<Valor v={comPecas.length} alerta={comPecas.length > 0} />}
+        direita={<Numero valor={comPecas.length} alerta={comPecas.length > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="lista"
         titulo="Concluídos com checklist em aberto"
         texto={
@@ -74,19 +74,19 @@ export function ResumoDesligamento({
             ? nomes(concluidosAbertos) + ". A pessoa já está inativa; a rescisão pode fechar depois."
             : "Nenhum."
         }
-        direita={<Valor v={concluidosAbertos.length} alerta={concluidosAbertos.length > 0} />}
+        direita={<Numero valor={concluidosAbertos.length} alerta={concluidosAbertos.length > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="pessoa"
         titulo="Itens sem responsável"
         texto={c.semDono ? "De " + nomes(c.semDonoPessoas) + "." : "Toda pendência tem responsável."}
-        direita={<Valor v={c.semDono} alerta={c.semDono > 0} />}
+        direita={<Numero valor={c.semDono} alerta={c.semDono > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="alerta"
         titulo="Prazos vencidos"
         texto={c.vencidos ? "De " + nomes(c.comVencido) + "." : "Nenhum prazo vencido."}
-        direita={<Valor v={c.vencidos} alerta={c.vencidos > 0} />}
+        direita={<Numero valor={c.vencidos} alerta={c.vencidos > 0} />}
       />
     </SecaoLista>
   );

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { site, type Pessoa } from "../../site/globais.ts";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
-import { Linha, Valor } from "../pessoas/Pecas.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { etapaAtual } from "../pessoas/regras.ts";
 import type { ControleColaboradores } from "./controle.ts";
 import { blocosDaPasta } from "./pasta.ts";
@@ -67,12 +67,12 @@ export function Pasta({ ctl, p }: { ctl: ControleColaboradores; p: Pessoa }) {
     <div className="dp-pasta" ref={raiz}>
       <SecaoLista titulo={"Pasta de " + p.name} contagem={{ total: blocos.length, um: "assunto", varios: "assuntos" }}>
         {blocos.map((b) => (
-          <Linha
+          <LinhaLista
             key={b.titulo}
             icone={b.icone}
             titulo={b.titulo}
             texto={b.texto}
-            direita={<Valor v={b.valor} alerta={b.alerta} />}
+            direita={<Numero valor={b.valor} alerta={b.alerta} />}
             aoClicar={() => ir(b.secao)}
             rotulo={b.titulo + " (" + b.valor + "): " + b.texto + " Ir para a seção " + b.secao + "."}
           />

@@ -4,7 +4,8 @@ import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import type { Controle } from "../checklist/tipos.ts";
 import type { Resumo } from "../checklist/regras.ts";
 import { podeAtivar } from "../colaboradores/regras.ts";
-import { Barra, Linha, Valor } from "./Pecas.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
+import { Barra } from "./Pecas.tsx";
 import * as R from "./regras.ts";
 
 // DES - Admissão / Contratação enriquecida (10/12/2026, pedido do Marco): o resumo em números no alto e, acima do checklist de cada
@@ -32,7 +33,7 @@ export function ResumoAdmissao({
   const nomes = (l: Pessoa[]) => R.algunsNomes(l.map((p) => p.name));
   return (
     <SecaoLista titulo="Resumo">
-      <Linha
+      <LinhaLista
         icone="pessoas"
         titulo="Admissões em aberto"
         texto={
@@ -41,21 +42,21 @@ export function ResumoAdmissao({
           R.plural(candidatos.length, "candidato em admissão", "candidatos em admissão") +
           "."
         }
-        direita={<Valor v={c.abertas} />}
+        direita={<Numero valor={c.abertas} />}
       />
-      <Linha
+      <LinhaLista
         icone="pessoa"
         titulo="Itens sem responsável"
         texto={c.semDono ? "De " + nomes(c.semDonoPessoas) + "." : "Toda pendência tem responsável."}
-        direita={<Valor v={c.semDono} alerta={c.semDono > 0} />}
+        direita={<Numero valor={c.semDono} alerta={c.semDono > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="alerta"
         titulo="Prazos vencidos"
         texto={c.vencidos ? "De " + nomes(c.comVencido) + "." : "Nenhum prazo vencido."}
-        direita={<Valor v={c.vencidos} alerta={c.vencidos > 0} />}
+        direita={<Numero valor={c.vencidos} alerta={c.vencidos > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="relogio"
         titulo="Período de teste aguardando decisão"
         texto={
@@ -66,9 +67,9 @@ export function ResumoAdmissao({
               ? R.plural(periodo.andamento.length, "período em andamento", "períodos em andamento") + "."
               : "Nenhum período em andamento.")
         }
-        direita={<Valor v={periodo.decidir.length} alerta={periodo.decidir.length > 0} />}
+        direita={<Numero valor={periodo.decidir.length} alerta={periodo.decidir.length > 0} />}
       />
-      <Linha
+      <LinhaLista
         icone="ok"
         titulo="Prontos para ativar"
         texto={
@@ -78,7 +79,7 @@ export function ResumoAdmissao({
         }
         direita={
           <>
-            <Valor v={prontos.length} />
+            <Numero valor={prontos.length} />
             {prontos.length ? (
               <button
                 className="btn secondary"
@@ -106,7 +107,7 @@ export function TopoAdmissao({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Controle
   const alerta = info?.kind === "ended" || info?.kind === "today";
   return (
     <SecaoLista titulo={"Andamento de " + p.name}>
-      <Linha
+      <LinhaLista
         icone="lista"
         titulo={p.status === "ATIVO" ? "Colaborador ativo" : "Etapa atual: " + (atual?.label ?? "—")}
         texto={
@@ -117,7 +118,7 @@ export function TopoAdmissao({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Controle
             : atual?.text
         }
       />
-      <Linha
+      <LinhaLista
         icone="calendario"
         titulo="Período de teste"
         texto={
@@ -134,12 +135,12 @@ export function TopoAdmissao({ pessoa: p, ctl }: { pessoa: Pessoa; ctl: Controle
               texto={R.diasPassados(t, hoje()) + " de " + t.days + " dias"}
             />
           ) : t ? (
-            <Valor v={info?.text ?? t.status} />
+            <Numero valor={info?.text ?? t.status} />
           ) : undefined
         }
       />
       {alerta && info?.alert ? (
-        <Linha
+        <LinhaLista
           icone="alerta"
           titulo="Decisão do DP"
           texto={<span className="compras-alerta-texto">{info.alert}</span>}
