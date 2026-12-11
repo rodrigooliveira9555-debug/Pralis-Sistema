@@ -58,6 +58,11 @@ Depois de gerar, rode `node scripts/atualizar-versoes.cjs` na raiz para atualiza
    Exigido: HTML da tela idêntico (atributos comparados em ordem alfabética) e zero pixel com diferença visível em 1440/1024/768/390, Luz e
    Sombra. A página `<saida>/index.html` mostra os pares lado a lado.
 
+## Ajuda das telas (o "?")
+
+`src/ajuda/`: o "?" no cabeçalho de toda tela com texto em `src/ajuda/telas/<id>.ts` (React e antigas). Mudou a tela, atualize o
+arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa: `DESIGN_SYSTEM.md`, "Ajuda das telas".
+
 ## Telas migradas
 
 - DES - Admissão / Contratação (`showAdmission`) e DES - Demissão / Desligamento (`showDismissal`), sobre o checklist comum
