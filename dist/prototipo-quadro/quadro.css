@@ -244,7 +244,7 @@ button{cursor:pointer}
   .tabela-fases tr.tela-linha{padding-inline:8px 10px}
 }
 
-/* Aberto dentro do sistema (menu Desenvolvimento e Migração): sem topo nem título próprios */
+/* Aberto dentro do sistema (menu Desenvolvimento do Sistema): sem topo nem título próprios */
 .embutido{--h-topo:0px}
 .embutido .topo,.embutido .cabeca,.embutido .abas{display:none}
 .embutido .tela{padding-top:10px}
