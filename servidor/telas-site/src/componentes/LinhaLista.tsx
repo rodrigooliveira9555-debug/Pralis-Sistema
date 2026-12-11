@@ -27,6 +27,14 @@ export const ICONES_LINHA = {
   video: "M4 6h11v12H4zM15 10l5-3v10l-5-3",
   nota: "M6 3h9l3 3v15H6zM9 12l2 2 4-4M9 17h6",
   chave: "M14 4a6 6 0 1 1-4.9 9.5L3 19.5V21h3v-2h2v-2h2l1.1-1.1A6 6 0 0 1 14 4zM16 8h.01",
+  // Telas de pessoas do DP (Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste, Demissão e a Pasta), 10/12/2026.
+  documento: "M7 3h7l4 4v14H7zM14 3v4h4M9 12h6M9 16h6",
+  exame: "M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4",
+  ocorrencia: "M5 3v18M5 4h12l-2 4 2 4H5",
+  estrela: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+  contrato: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3",
+  saida: "M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10",
+  livro: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5",
 } as const;
 export type IconeLinha = keyof typeof ICONES_LINHA;
 
@@ -38,28 +46,42 @@ export const IconeDaLinha = ({ nome }: { nome: IconeLinha }) => (
   </span>
 );
 
-export const LinhaLista = ({
+/** Com aoClicar, a linha inteira vira o botão (a Pasta do colaborador leva à seção da ficha); rotulo é o nome para o leitor de tela. */
+export function LinhaLista({
   icone,
   titulo,
   texto,
   direita,
+  aoClicar,
+  rotulo,
 }: {
   icone: IconeLinha;
   titulo: string;
-  texto?: string | undefined;
+  texto?: ReactNode;
   direita?: ReactNode;
-}) => (
-  <div className="compras-linha">
-    <IconeDaLinha nome={icone} />
-    <span className="compras-linha-texto">
-      <b>{titulo}</b>
-      {texto ? <small>{texto}</small> : null}
-    </span>
-    {direita ? <span className="compras-linha-direita">{direita}</span> : null}
-  </div>
-);
+  aoClicar?: () => void;
+  rotulo?: string;
+}) {
+  const miolo = (
+    <>
+      <IconeDaLinha nome={icone} />
+      <span className="compras-linha-texto">
+        <b>{titulo}</b>
+        {texto !== undefined && texto !== null && texto !== "" ? <small>{texto}</small> : null}
+      </span>
+      {direita !== undefined && direita !== null ? <span className="compras-linha-direita">{direita}</span> : null}
+    </>
+  );
+  return aoClicar ? (
+    <button className="compras-linha" type="button" aria-label={rotulo} onClick={aoClicar}>
+      {miolo}
+    </button>
+  ) : (
+    <div className="compras-linha">{miolo}</div>
+  );
+}
 
 /** O número à direita da linha do resumo: em âmbar quando pede atenção. */
-export const Numero = ({ valor, alerta }: { valor: string | number; alerta?: boolean }) => (
+export const Numero = ({ valor, alerta }: { valor: string | number; alerta?: boolean | undefined }) => (
   <b className={alerta ? "compras-alerta-texto" : undefined}>{String(valor)}</b>
 );

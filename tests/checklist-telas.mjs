@@ -85,7 +85,7 @@ try {
   // Ficha da Ana: situação lida de cada fonte.
   await tela.locator('tbody tr', { hasText: 'Ana Teste' }).getByRole('button', { name: 'Ver checklist de Ana Teste' }).click();
   const ficha = tela.locator('table').first();
-  const linhas = await ficha.locator('tbody tr').allInnerTexts();
+  const linhas = await ficha.locator('tbody tr:not(.dp-grupo)').allInnerTexts();
   const linha = (nome) => linhas.find((t) => t.startsWith(nome)) || '';
   ok(linhas.length === 9, '9 itens no checklist');
   ok(/APTO/.test(linha('Exame Admissional APTO')) && /Aprovado/i.test(linha('Período de Teste aprovado')) && /Concluído/.test(linha('Cadastro Completo')), 'exame, período e Completo vêm das etapas do servidor');

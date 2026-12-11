@@ -86,7 +86,7 @@ describe("checklist: resumo da pessoa", () => {
     expect(r.semDono).toHaveLength(0);
     expect(r.vencidos).toHaveLength(1);
     expect(r.completo).toBe(false);
-    expect(fraseDoResumo(r, "Completo.")).toBe("1 item(ns) em aberto · 1 com prazo vencido.");
+    expect(fraseDoResumo(r, "Completo.")).toBe("Atenção: 1 com prazo vencido.");
   });
 
   it("prazo de hoje ainda não venceu; tudo feito mostra o texto de completo", () => {

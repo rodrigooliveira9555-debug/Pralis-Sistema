@@ -3,6 +3,7 @@ import { site, type CicluzPeople, type Pessoa } from "../site/globais.ts";
 import { itensDaTela, manualFeito, type Estado, type ItemTela, type Situacao } from "./checklist/regras.ts";
 import type { ConfigChecklist } from "./checklist/tipos.ts";
 import type { ItemChecklist } from "@cicluz/shared/dp/checklist.ts";
+import { ResumoAdmissao, TopoAdmissao } from "./pessoas/Admissao.tsx";
 
 // DES - Admissão / Contratação (DP bloco 05b): o checklist da admissão de cada pessoa. A situação de cada item sai da tela dele —
 // Cadastro Simples, Exame, Período de Teste, Cadastro Completo e ativação (etapas de dist/people.js, lidas do servidor); Documentos,
@@ -104,4 +105,7 @@ export const ADMISSAO: ConfigChecklist = {
   vazio: "Nenhuma admissão em aberto.",
   textoCompleto: "Admissão regularizada: todos os itens feitos ou não aplicáveis.",
   rotuloCompleto: "Regularizada",
+  rotuloProgresso: "Progresso da admissão",
+  Topo: TopoAdmissao,
+  Resumo: ResumoAdmissao,
 };

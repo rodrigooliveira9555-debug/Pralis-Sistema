@@ -20,8 +20,12 @@ export type ConfigChecklist = {
   vazio: string;
   textoCompleto: string;
   rotuloCompleto: string;
-  /** Acima da ficha (o Desligamento põe a situação e os atos). */
+  /** Acima da ficha (o Desligamento põe a situação e os atos; a Admissão, a etapa e o prazo do período de teste). */
   Topo?: ComponentType<{ pessoa: Pessoa; ctl: Controle }>;
+  /** Resumo em números no alto da tela (10/12/2026), com as pessoas da tela e as que estão em aberto. */
+  Resumo?: ComponentType<{ pessoas: Pessoa[]; abertas: { p: Pessoa; r: Resumo }[]; ctl: Controle }>;
+  /** Nome do progresso da pessoa (barra acima da ficha): "Progresso da admissão". */
+  rotuloProgresso: string;
 };
 
 /** O que a tela entrega às partes de fora da tabela (o topo do Desligamento e as janelas dele). */

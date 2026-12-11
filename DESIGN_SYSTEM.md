@@ -315,6 +315,47 @@ como funciona tudo". Mesma moldura e mesmas peças do Quadro de Lotação e do M
 - Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, teclado no passo a passo e contraste dos selos
   (`tests/pgr-telas.mjs`).
 
+## Telas de pessoas do DP: resumo, progresso, pendências e a pasta (10/12/2026, pedido do Marco)
+Pedido do Marco: as telas do DP estavam "muito simples e sem conteúdo"; deixar "mais ricas, profissionais, com mais elementos e fáceis
+de usar", no modelo do DES - PGR / Riscos e do Quadro de Lotação. Vale para **DES - Simples Colaborador, DES - Completo Colaborador
+C/Dependente, DES - Cadastro Colaborador, DES - Admissão / Contratação, DES - Período de Teste e DES - Demissão / Desligamento**. Mesmas
+peças do Quadro de Lotação (seção `compras-secao` com contagem, linha de 52 px com ícone, valor à direita e **âmbar** para o que pede
+atenção) e a barra do bonequinho dos uniformes (`.boneco-progresso`, verde quando cheia); o CSS próprio é só o arranjo em `dist/dp/dp.css`
+(`.dp-progresso`, `tr.dp-grupo`, `.dp-filtros`, `.dp-pasta`). Peças em `servidor/telas-site/src/telas/pessoas/`. Nada é gravado de novo:
+tudo é contado do que as telas já leem (etapas de `dist/people.js`, checklist, exames e uniformes do servidor).
+- **Simples:** acima do quadro "Candidatos", **Etapas da admissão** (sem contagem: a do quadro Candidatos já mostra): Cadastro Simples · Exame
+  Admissional · Período de Teste · Cadastro Completo · Ativação, cada uma com o que se faz nela, quem está parado ali e o botão
+  **Abrir** da tela da etapa (Exames, Período de Teste, Cadastro Colaborador). Âmbar quando a etapa pede o DP (prazo encerrado, NÃO APTO).
+  Entra pelo gancho `topo` de `dist/gp-entrada.js` (o topo é React, `window.CicluzDPTopo`).
+- **Completo:** **Resumo** (Prontos para o Cadastro Completo, em âmbar · Aguardando o período de teste, com Abrir · Concluídos aguardando
+  ativação, com Abrir · Cadastros completos concluídos). O vazio passou a dizer "com Exame Admissional APTO e Período de Teste aprovado"
+  (era só "APTO", e a lista nunca mostrou quem não tinha o período aprovado).
+- **Admissão:** **Resumo** (Admissões em aberto · Itens sem responsável · Prazos vencidos · Período de teste aguardando decisão · Prontos
+  para ativar, com **Abrir**, que leva ao DES - Cadastro Colaborador). Ao escolher a pessoa: **Andamento de <nome>** (etapa atual; período de teste com as
+  datas, o prazo e a barra dos dias; o alerta da decisão do DP), a barra **Progresso da admissão** "N de 9" e a ficha com **Pendências ·
+  N itens** primeiro (vencido e sem responsável no alto, "· vencido" em âmbar no prazo) e depois **Feitos ou não aplicáveis** (linha de
+  grupo `th scope=rowgroup`, como os tipos de risco do PGR). A lista "Admissões em aberto" mostra o progresso em barra e tem o
+  **Mostrar** (Todos · Com prazo vencido · Com item sem responsável, com a contagem de cada um).
+- **Demissão:** **Resumo** (Desligamentos em andamento · Exame demissional pendente · Uniforme a devolver · Concluídos com checklist em
+  aberto · Itens sem responsável e prazos vencidos). Ao escolher a pessoa, **Situação de <nome>**: a situação, o **Exame demissional**
+  (âmbar até o APTO; sem o acesso a saúde, só o aviso) e **A devolver** (cada peça de uniforme com a pessoa e a quantidade). Os atos
+  (Exame Demissional, Concluir, Cancelar) ficam logo abaixo; a ficha e a lista seguem o padrão da Admissão.
+- **Período de Teste:** **Resumo** (Aguardando decisão do DP, em âmbar · Terminam em até 7 dias · Em andamento · Decididos · Podem começar)
+  e, no histórico, o **Mostrar** (Aguardando decisão · Terminam em até 7 dias · Em andamento ou aguardando início · Decididos ou
+  cancelados) e a coluna Dias com a barra "N de M" enquanto não há decisão.
+- **Cadastro Colaborador:** na lista, **Resumo** (Ativos, com quem está em desligamento · Aguardando ativação, em âmbar · Em admissão ·
+  Inativos) e **Mostrar** pela situação. Na ficha, logo abaixo dos botões, a **Pasta de <nome>**: blocos em grade (Admissão, Período de
+  teste, Desligamento, Dados pessoais, Documentos, Exames, Ocorrências, Avaliações, Uniformes, Contratos), cada um com a contagem ou a
+  situação; tocar no bloco rola até a seção da ficha e põe o foco no título dela (sem animação com `prefers-reduced-motion`).
+- **Filtro sem resultado:** "Ninguém com este filtro." / "Nenhum período com este filtro." com **Mostrar todos**. O "Mostrar" só aparece
+  com duas pessoas ou mais.
+- **Revisão de design (P-84):** um número por linha (o mesmo do título); nada de contagem repetida entre o Resumo e a frase ou a
+  contagem da lista; o Resumo geral da Admissão e da Demissão some com a pessoa escolhida; a frase da barra só fala do que pede ação;
+  "Abrir" só com gente na etapa. Na Pasta (grade), a faixa colorida é uma só, na lateral do quadro, não uma por linha.
+- **Ajuda:** o uso novo (Resumo, barra, Mostrar, Pasta) está no "?" de cada tela (`src/ajuda/telas/`), sem "Como funciona" na página.
+- **Não feito (sem dado no sistema):** prazo do contrato de experiência (45 + 45 dias) — o Período de Teste diz que não gera contrato de
+  experiência, então a Admissão mostra o prazo do período de teste; devolução de crachá, chave ou EPI fora do Uniformes.
+- Conferido em 390/768/1024/1440, claro e escuro, sem rolagem lateral, e o teclado na pasta (`tests/dp-pessoas-rico-telas.mjs`).
 ## Telas do DP mais ricas: passo a passo, resumo e o que falta (10/12/2026, pedido do Marco)
 Pedido do Marco: deixar as telas de cargos do DP "mais ricas, profissionais e fáceis de usar", no molde do PGR / Riscos e do
 Quadro de Lotação. Só com o que a API já devolve (`/api/dp/postos`, `/api/dp/colaboradores`, plano, fichas), sem campo nem
