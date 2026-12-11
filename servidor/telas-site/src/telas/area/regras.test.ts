@@ -60,7 +60,10 @@ describe("área / setor: resumo", () => {
       { id: "p2", localId: "s1", vagasPrevistas: 1 },
     ];
     const [a, b] = R.porArea(arvore, postos, new Map([["p1", 1], ["p2", 1]]));
-    expect(a).toEqual({ id: "a", nome: "A", inativa: false, lugares: 4, postos: 2, previstas: 3, pessoas: 2, semCargo: ["S2"] });
+    expect(a).toEqual({ id: "a", nome: "A", inativa: false, lugares: 4, postos: 2, previstas: 3, pessoas: 2, faltam: 1, acima: 0, semCargo: ["S2"] });
+    // A sobra de um posto não cobre a falta de outro.
+    const [c] = R.porArea(arvore, postos, new Map([["p2", 3]]));
+    expect(c).toMatchObject({ previstas: 3, pessoas: 3, faltam: 2, acima: 2 });
     expect(b!.inativa).toBe(true);
   });
 });

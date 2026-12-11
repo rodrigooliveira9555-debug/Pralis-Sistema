@@ -39,6 +39,15 @@ describe("cargos C/salários: busca, filtro e textos", () => {
     expect(R.idDoCargo({ key: "local:1", j: { nome: "Sem id" } })).toBe("local:1");
   });
 
+  it("vagas do cargo: falta e sobra posto a posto, sem uma cobrir a outra", () => {
+    expect(R.textoDasVagas(undefined).texto).toBe("—");
+    expect(R.textoDasVagas({ previstas: 3, ocupadas: 2, faltam: 1, acima: 0 })).toMatchObject({ texto: "2 de 3", alerta: true });
+    const meio = R.textoDasVagas({ previstas: 4, ocupadas: 4, faltam: 2, acima: 2 });
+    expect(meio.alerta).toBe(true);
+    expect(meio.dica).toBe("4 de 4 vagas ocupadas · falta 2 · 2 acima");
+    expect(R.textoDasVagas({ previstas: 2, ocupadas: 2, faltam: 0, acima: 0 }).alerta).toBe(false);
+  });
+
   it("desativar pede duas confirmações; reativar, uma", () => {
     expect(R.textosDaConfirmacao("Barista", false, 1).botao).toBe("Continuar");
     expect(R.textosDaConfirmacao("Barista", false, 2).botao).toBe("Sim, desativar");

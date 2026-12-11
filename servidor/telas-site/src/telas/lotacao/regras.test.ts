@@ -25,11 +25,15 @@ describe("quadro de lotação: filtros e ocupação", () => {
     expect(R.filtrar(grupos, "", "TARDE")[0]!.linhas.map((l) => l.posto.id)).toEqual(["2"]);
     expect(R.filtrar(grupos, "", "xyz")).toEqual([]);
   });
-  it("ocupação do lugar e percentual sem passar de 100", () => {
-    expect(R.ocupacao(grupos[0]!.linhas)).toEqual({ previstas: 3, ocupadas: 2, texto: "2 de 3 vagas", alerta: true });
+  it("ocupação do lugar e percentual com falta e sobra posto a posto", () => {
+    expect(R.ocupacao(grupos[0]!.linhas)).toEqual({ previstas: 3, ocupadas: 2, faltam: 1, acima: 0, texto: "2 de 3 vagas · falta 1", alerta: true });
     expect(R.ocupacao([L("2", "x", "y", 1, 1, "completo")]).alerta).toBe(false);
-    expect(R.percentual(3, 2)).toBe(67);
-    expect(R.percentual(1, 2)).toBe(100);
+    // Um posto com 2 a menos e outro com 2 a mais: 4 de 4, mas falta 2 e sobra 2 (não se anulam).
+    const meio = R.ocupacao([L("a", "x", "y", 2, 0, "falta"), L("b", "x", "y", 2, 4, "acima")]);
+    expect(meio).toMatchObject({ texto: "4 de 4 vagas · falta 2 · 2 acima", alerta: true });
+    expect(R.percentual(4, 2)).toBe(50);
+    expect(R.percentual(3, 1)).toBe(67);
+    expect(R.percentual(1, 0)).toBe(100);
     expect(R.percentual(0, 0)).toBeNull();
   });
 });

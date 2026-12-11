@@ -34,7 +34,20 @@ export function resumoDoReajuste(historico: AtualizacaoSalarial[], cargos: Cargo
   };
 }
 
-export type LinhaDaPrevia = { chave: string; nome: string; de: number | null; para: number; diferenca: number | null; percentual: string; reducao: boolean };
+export type LinhaDaPrevia = {
+  chave: string;
+  nome: string;
+  de: number | null;
+  /** O "de" é o valor de referência do cadastro (o cargo ainda não tem atualização vigente na data). */
+  doCadastro: boolean;
+  para: number;
+  diferenca: number | null;
+  percentual: string;
+  /** Menor que o vigente da Atualização Salários: o Salvar recusa (a mesma conta de validarReajuste). */
+  reducao: boolean;
+  /** Menor só que o valor do cadastro: o Salvar NÃO bloqueia (ele compara só com o histórico); a prévia só avisa. */
+  abaixoDoCadastro: boolean;
+};
 
 /** "+5,5%" com uma casa (só para mostrar; o que vale é o valor em reais digitado). */
 export function percentualTexto(de: number, para: number) {
@@ -43,7 +56,8 @@ export function percentualTexto(de: number, para: number) {
   return (p > 0 ? "+" : p < 0 ? "−" : "") + t + "%";
 }
 
-/** A prévia do que está digitado: de quanto para quanto, a diferença e se é redução (que o Salvar recusa). Valor ilegível fica fora. */
+/** A prévia do que está digitado: de quanto para quanto e a diferença. Redução é só contra o vigente do histórico, como no Salvar;
+ * abaixo do valor do cadastro é aviso à parte, porque o Salvar não recusa. Valor ilegível fica fora. */
 export function previa(
   historico: AtualizacaoSalarial[],
   cargos: CargoDaTela[],
@@ -55,16 +69,19 @@ export function previa(
     if (!texto) return [];
     const para = lerReais(texto);
     if (para === null) return [];
-    const de = salarioBase(historico, c, data);
+    const vigente = salarioVigente(historico, c.chave, c.nome, data)?.centavos ?? null;
+    const de = vigente ?? lerReais(c.valorTexto);
     return [
       {
         chave: c.chave,
         nome: c.nome,
         de,
+        doCadastro: vigente === null && de !== null,
         para,
         diferenca: de === null ? null : para - de,
         percentual: de ? percentualTexto(de, para) : "",
-        reducao: de !== null && para < de,
+        reducao: vigente !== null && para < vigente,
+        abaixoDoCadastro: vigente === null && de !== null && para < de,
       },
     ];
   });

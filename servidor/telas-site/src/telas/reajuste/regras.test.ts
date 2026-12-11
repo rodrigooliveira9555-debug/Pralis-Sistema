@@ -29,7 +29,12 @@ describe("atualização salários: resumo, prévia e percentual", () => {
     const p = R.previa(H, C, { "ref:0": "1.886,34", "ref:1": "1.600,00", "local:2": "abc" }, "2026-12-10");
     expect(p).toHaveLength(2);
     expect(p[0]).toMatchObject({ de: 178800, para: 188634, diferenca: 9834, percentual: "+5,5%", reducao: false });
-    expect(p[1]).toMatchObject({ reducao: true, percentual: "−5,9%" });
+    // Balconista sem atualização: abaixo do cadastro é só aviso; o Salvar (validarReajuste) não recusa.
+    expect(p[1]).toMatchObject({ doCadastro: true, reducao: false, abaixoDoCadastro: true, percentual: "−5,9%" });
+  });
+  it("redução que o Salvar recusa: menor que o vigente do histórico", () => {
+    const p = R.previa(H, C, { "ref:0": "1.700,00" }, "2026-12-10");
+    expect(p[0]).toMatchObject({ doCadastro: false, reducao: true, abaixoDoCadastro: false });
   });
   it("percentual preenche com aplicarPercentual (meio para cima) e pula quem não tem base", () => {
     expect(R.preencherComPercentual(H, C, 550, "2026-12-10")).toEqual({ "ref:0": "1.886,34", "ref:1": "1.793,50" });

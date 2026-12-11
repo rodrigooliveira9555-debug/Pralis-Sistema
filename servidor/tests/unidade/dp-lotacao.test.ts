@@ -1,7 +1,7 @@
 import { Lotacao, type ColaboradorResumo, type LugarDp, type PostoDp } from "@cicluz/shared";
 import { describe, expect, it } from "vitest";
 
-const { montarQuadro, ocupadasPorPosto, situacaoDaLinha } = Lotacao;
+const { montarQuadro, ocupadasPorPosto, situacaoDaLinha, vagasPorCargo } = Lotacao;
 
 // Dados fictícios.
 const lugar = (id: string, paiId: string | null, nivel: number, ordem: number, nome: string): LugarDp => ({
@@ -77,5 +77,27 @@ describe("Quadro de Lotação: regras", () => {
       ["m", 2],
       ["t", 1],
     ]);
+  });
+
+  it("vagas por cargo: soma os postos do cargo, conta só ativos e faz falta e sobra posto a posto", () => {
+    const c = (id: string, situacao: ColaboradorResumo["situacao"], postoId: string): ColaboradorResumo => ({
+      id,
+      nome: "Pessoa " + id,
+      situacao,
+      turno: null,
+      versao: 1,
+      criadoEm: "2026-12-03T10:00:00Z",
+      posto: { postoId, inicio: "2026-12-01", posto: null, localNome: null },
+      contato: null,
+      cpf: null,
+      admissao: null,
+    });
+    // ref:3 tem dois postos: m prevê 2 e tem 4 (2 acima); t prevê 2 e tem 0 (falta 2). A sobra de um não cobre a falta do outro.
+    const v = vagasPorCargo(
+      [posto("m", "s1", "ref:3", 2), posto("t", "s1", "ref:3", 2), posto("pd", "s2", "local-a", 1)],
+      [c("4", "ativo", "m"), c("2", "ativo", "m"), c("3", "ativo", "m"), c("1", "ativo", "m"), c("5", "inativo", "t"), c("6", "ativo", "pd")],
+    );
+    expect(v.get("ref:3")).toEqual({ previstas: 4, ocupadas: 4, faltam: 2, acima: 2, postos: 2, pessoas: ["Pessoa 1", "Pessoa 2", "Pessoa 3", "Pessoa 4"] });
+    expect(v.get("local-a")).toMatchObject({ previstas: 1, ocupadas: 1, faltam: 0, acima: 0 });
   });
 });

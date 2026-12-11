@@ -60,15 +60,18 @@ export function PassoAPasso({ vazio }: { vazio: boolean }) {
 
 export function Resumo({ ativos, inativos, vagas }: { ativos: CargoDaLista[]; inativos: number; vagas: Vagas }) {
   const r = R.resumoDosCargos(ativos, inativos);
-  const total = { previstas: 0, ocupadas: 0, semVaga: [] as string[] };
+  const total = { previstas: 0, ocupadas: 0, faltam: 0, acima: 0, semVaga: [] as string[] };
   if (vagas.tipo === "pronto")
     for (const c of ativos) {
       const v = vagas.porCargo.get(R.idDoCargo(c));
       if (!v || !v.previstas) total.semVaga.push(c.j.nome);
       total.previstas += v?.previstas ?? 0;
       total.ocupadas += v?.ocupadas ?? 0;
+      total.faltam += v?.faltam ?? 0;
+      total.acima += v?.acima ?? 0;
     }
-  const faltam = Math.max(0, total.previstas - total.ocupadas);
+  // Falta e sobra vêm posto a posto: uma não cobre a outra.
+  const { faltam, acima } = total;
   return (
     <SecaoLista titulo="Resumo">
       <LinhaInfo
@@ -96,12 +99,13 @@ export function Resumo({ ativos, inativos, vagas }: { ativos: CargoDaLista[]; in
             : vagas.tipo === "falha"
               ? vagas.erro
               : (faltam ? "Faltam " + faltam + ". " : "") +
+                (acima ? acima + " acima do previsto. " : "") +
                 (total.semVaga.length
                   ? "Sem vaga prevista: " + R.algunsNomes(total.semVaga) + "."
                   : "Todos os cargos ativos têm vaga prevista.")
         }
         direita={
-          vagas.tipo === "pronto" ? <Numero valor={total.ocupadas + " de " + total.previstas} alerta={faltam > 0} /> : null
+          vagas.tipo === "pronto" ? <Numero valor={total.ocupadas + " de " + total.previstas} alerta={faltam > 0 || acima > 0} /> : null
         }
       />
       <LinhaInfo

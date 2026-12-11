@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { vagasPorCargo } from "@cicluz/shared/dp/lotacao.ts";
 import { lerPessoasEVagas } from "../../api/vagas.ts";
 import type { PlanoResposta, Progressao as LinhaProgressao } from "@cicluz/shared/dp/plano-cargos-regras.ts";
@@ -30,16 +30,24 @@ export function PlanoCargosTela({
   const [status, setStatus] = useState("");
   const [pessoas, setPessoas] = useState<PessoasPorCargo>(null);
 
+  // Cada leitura leva um número: resposta de uma leitura antiga (sair e reabrir com a rede lenta) não sobrescreve a nova.
+  const leitura = useRef(0);
   const carregar = useCallback(async () => {
+    const minha = ++leitura.current;
     setEstado({ tipo: "carregando" });
-    // Os nomes de quem está em cada degrau vêm das pessoas (quem não as vê fica só com o número que o plano já traz).
-    const [r, vagas] = await Promise.all([lerPlanoCargos(), lerPessoasEVagas()]);
+    // O plano aparece assim que chega; os nomes de quem está em cada degrau vêm depois, das pessoas (quem não as vê fica só com o
+    // número que o plano já traz).
+    const pessoasLidas = lerPessoasEVagas();
+    const r = await lerPlanoCargos();
+    if (minha !== leitura.current) return;
+    setEstado(r.dados ? { tipo: "pronto", d: r.dados } : { tipo: "falha", erro: r.erro });
+    const vagas = await pessoasLidas;
+    if (minha !== leitura.current) return;
     setPessoas(
       vagas.dados
         ? new Map([...vagasPorCargo(vagas.dados.postos.postos, vagas.dados.colaboradores)].map(([k, v]) => [k, v.pessoas]))
         : null,
     );
-    setEstado(r.dados ? { tipo: "pronto", d: r.dados } : { tipo: "falha", erro: r.erro });
   }, []);
   registrar(() => {
     setStatus("");

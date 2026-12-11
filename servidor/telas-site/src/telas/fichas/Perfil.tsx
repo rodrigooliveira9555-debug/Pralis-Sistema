@@ -6,7 +6,6 @@ import { indiceDaFicha } from "./indice-regras.ts";
 import * as JF from "./JanelaDaFicha.tsx";
 import * as J from "./Janelas.tsx";
 import * as R from "./regras.ts";
-import { fichaEfetiva, situacaoDaVaga } from "./vaga.ts";
 import { RiscosPgr } from "./RiscosPgr.tsx";
 import { RotinaNaAgenda } from "./RotinaNaAgenda.tsx";
 import { Sugestoes } from "./Sugestoes.tsx";
@@ -32,11 +31,8 @@ export function Perfil({ ctl, r, vagaId }: { ctl: Controle; r: Vinculo; vagaId: 
     missao: r.mission || "",
     autonomia: r.autonomy || "",
     porGrupo: Object.fromEntries(R.GRUPOS.map(([g]) => [g, exigidasDe(g).length])) as Record<Grupo, number>,
-    ficha: (() => {
-      const doCargo = ctl.ficha(r.sourceId);
-      if (!doCargo || !vagaId || !cargo) return doCargo;
-      return fichaEfetiva(doCargo, situacaoDaVaga(dados, { id: vagaId, cargoId: cargo.id }));
-    })(),
+    // Na vaga, a mesma regra do CicluzJobCards.daVaga: a ficha própria da vaga vale mesmo sem ficha do cargo.
+    ficha: vagaId && cargo ? ctl.daVaga(vagaId, cargo.id).ficha : ctl.ficha(r.sourceId),
     ...(vagaId ? { tituloDaFicha: "Ficha da vaga" } : {}),
   });
   return (

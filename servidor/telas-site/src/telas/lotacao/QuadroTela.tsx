@@ -71,7 +71,7 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
   const totalPostos = q.grupos.reduce((t, g) => t + g.linhas.length, 0);
   const vistosPostos = vistos.reduce((t, g) => t + g.linhas.length, 0);
   const comFalta = q.grupos.reduce((t, g) => t + g.linhas.filter((l) => l.situacao === "falta").length, 0);
-  const pct = R.percentual(q.resumo.previstas, q.resumo.ocupadas);
+  const pct = R.percentual(q.resumo.previstas, q.resumo.faltam);
   const filtrando = !!mostrar || !!busca.trim();
   const abertos = passos ?? !q.grupos.length;
   return (
@@ -146,7 +146,8 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
               type="search"
               placeholder="Cargo, horário ou lugar"
               aria-label="Buscar posto"
-              onInput={(ev) => setBusca(ev.currentTarget.value)}
+              value={busca}
+              onChange={(ev) => setBusca(ev.currentTarget.value)}
             />
           </label>
           <label>
@@ -173,6 +174,16 @@ function Quadro({ postos, pessoas }: Omit<Extract<EstadoQuadro, { tipo: "pronto"
         <div className="compras-vazio">
           <b>Nenhum posto com estes filtros.</b>
           <p>Troque a busca ou escolha "Todos os postos".</p>
+          <button
+            className="btn secondary"
+            type="button"
+            onClick={() => {
+              setBusca("");
+              setMostrar("");
+            }}
+          >
+            Limpar os filtros
+          </button>
         </div>
       ) : null}
       {vistos.map((g) => {

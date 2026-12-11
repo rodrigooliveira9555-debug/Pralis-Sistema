@@ -26,18 +26,27 @@ export const filtrar = (grupos: GrupoLotacao[], mostrar: Mostrar, busca: string)
     .map((g) => ({ ...g, linhas: g.linhas.filter((l) => passa(l, g.caminho, mostrar, busca)) }))
     .filter((g) => g.linhas.length);
 
-/** Ocupação de um lugar ou do quadro: "2 de 3 vagas" e se pede atenção (faltam ou passam pessoas). */
+/** Ocupação de um lugar: "2 de 3 vagas · falta 1", com falta e sobra posto a posto (gente a mais num posto não cobre a falta de
+ *  outro) e se pede atenção. */
 export function ocupacao(linhas: LinhaLotacao[]) {
   const previstas = linhas.reduce((t, l) => t + l.posto.vagasPrevistas, 0);
   const ocupadas = linhas.reduce((t, l) => t + l.ocupadas, 0);
+  const faltam = linhas.reduce((t, l) => t + (l.situacao === "falta" ? l.diferenca : 0), 0);
+  const acima = linhas.reduce((t, l) => t + (l.situacao === "acima" ? l.diferenca : 0), 0);
   return {
     previstas,
     ocupadas,
-    texto: ocupadas + " de " + previstas + (previstas === 1 ? " vaga" : " vagas"),
-    alerta: linhas.some((l) => l.situacao === "falta" || l.situacao === "acima"),
+    faltam,
+    acima,
+    texto:
+      ocupadas + " de " + previstas + (previstas === 1 ? " vaga" : " vagas") +
+      (faltam ? " · falta " + faltam : "") +
+      (acima ? " · " + acima + " acima" : ""),
+    alerta: faltam > 0 || acima > 0,
   };
 }
 
-/** Percentual de vagas ocupadas (sem passar de 100: quem está acima conta à parte). Sem vaga prevista: null. */
-export const percentual = (previstas: number, ocupadas: number) =>
-  previstas ? Math.round((Math.min(ocupadas, previstas) / previstas) * 100) : null;
+/** Percentual de vagas preenchidas: (previstas − faltam) / previstas, com a falta posto a posto (quem está acima num posto não
+ *  preenche a vaga de outro). Sem vaga prevista: null. */
+export const percentual = (previstas: number, faltam: number) =>
+  previstas ? Math.round(((previstas - Math.min(faltam, previstas)) / previstas) * 100) : null;

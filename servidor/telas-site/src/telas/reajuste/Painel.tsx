@@ -40,6 +40,7 @@ export function Painel({
   const r = R.resumoDoReajuste(e.historico, e.cargos, e.hoje);
   const linhas = R.previa(e.historico, e.cargos, e.digitados, data);
   const reducoes = linhas.filter((l) => l.reducao).length;
+  const abaixo = linhas.filter((l) => l.abaixoDoCadastro).length;
   const mostrar = aberto ?? !e.historico.length;
   const aplicar = () => {
     const centesimos = lerPercentual(pct.current?.value || "");
@@ -48,12 +49,17 @@ export function Painel({
       pct.current?.focus();
       return;
     }
-    const valores = R.preencherComPercentual(e.historico, e.cargos, centesimos, data);
+    // Só os campos vazios: o que já foi digitado (ajuste à mão) nunca é trocado sem a pessoa apagar antes.
+    const todos = R.preencherComPercentual(e.historico, e.cargos, centesimos, data);
+    const valores = Object.fromEntries(Object.entries(todos).filter(([k]) => !(e.digitados[k] || "").trim()));
     preencher(valores);
     const n = Object.keys(valores).length;
+    const mantidos = Object.keys(todos).length - n;
     setAviso(
       n + (n === 1 ? " cargo preenchido" : " cargos preenchidos") + " com o salário de " + dataBr(data) + " + " +
-        (pct.current?.value || "").trim().replace(/%$/, "") + "%. Confira a prévia e ajuste antes de salvar.",
+        (pct.current?.value || "").trim().replace(/%$/, "") + "%." +
+        (mantidos ? " " + mantidos + (mantidos === 1 ? " campo já digitado ficou" : " campos já digitados ficaram") + " como estava (apague para preencher)." : "") +
+        " Confira a prévia antes de salvar. Trocou a data? Apague e preencha de novo.",
     );
   };
   return (
@@ -109,7 +115,7 @@ export function Painel({
         <LinhaInfo
           icone="pessoa"
           titulo="Cargos ativos"
-          texto={r.total + (r.total === 1 ? " atualização registrada" : " atualizações registradas")}
+          texto={"Um campo de salário por cargo, abaixo. Histórico: " + r.total + (r.total === 1 ? " atualização gravada." : " atualizações gravadas.")}
           direita={<Numero valor={e.cargos.length} />}
         />
         <LinhaInfo
@@ -135,7 +141,7 @@ export function Painel({
             Preencher os campos
           </button>
           <p className="profiles-note" id="salario-percentual-nota" role="status">
-            {aviso || "Preenche cada cargo com o salário vigente na data de início mais o percentual, arredondado em centavos."}
+            {aviso || "Preenche os cargos ainda vazios com o salário vigente na data de início mais o percentual, arredondado em centavos."}
           </p>
         </div>,
         percentualEm,
@@ -148,16 +154,22 @@ export function Painel({
                 {reducoes === 1 ? "1 cargo com redução: o Salvar recusa." : reducoes + " cargos com redução: o Salvar recusa."}
               </p>
             ) : null}
+            {abaixo ? (
+              <p className="profiles-note compras-alerta-texto" role="status">
+                {(abaixo === 1 ? "1 cargo fica abaixo" : abaixo + " cargos ficam abaixo") +
+                  " do valor do cadastro. Sem atualização anterior, o Salvar não bloqueia: confira antes de salvar."}
+              </p>
+            ) : null}
             {linhas.map((l) => (
               <LinhaInfo
                 key={l.chave}
                 icone="dinheiro"
                 titulo={l.nome}
-                texto={(l.de === null ? "Sem salário hoje" : "De " + R.reais(l.de)) + " para " + R.reais(l.para)}
+                texto={(l.de === null ? "Sem salário hoje" : "De " + R.reais(l.de) + (l.doCadastro ? " (cadastro)" : "")) + " para " + R.reais(l.para)}
                 direita={
                   <Numero
-                    valor={l.diferenca === null ? "Novo" : (l.diferenca >= 0 ? "+" : "−") + R.reais(Math.abs(l.diferenca)) + " (" + l.percentual + ")"}
-                    alerta={l.reducao}
+                    valor={l.diferenca === null ? "Novo" : (l.diferenca >= 0 ? "+" : "−") + R.reais(Math.abs(l.diferenca)) + (l.percentual ? " (" + l.percentual + ")" : "")}
+                    alerta={l.reducao || l.abaixoDoCadastro}
                   />
                 }
               />

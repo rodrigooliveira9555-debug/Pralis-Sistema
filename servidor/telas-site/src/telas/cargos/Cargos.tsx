@@ -81,6 +81,7 @@ const Linha = memo(function Linha({
   c,
   v,
   lendo,
+  falha,
 }: {
   ctl: ControleCargos;
   p: PecasDosCargos;
@@ -88,6 +89,8 @@ const Linha = memo(function Linha({
   /** Vagas e pessoas do cargo (undefined: sem posto ou ainda lendo). */
   v: VagasDoCargo | undefined;
   lendo: boolean;
+  /** A leitura das vagas falhou (sem acesso ou sem rede): a coluna mostra "—" e o motivo na dica. */
+  falha?: string | undefined;
 }) {
   const { j, key, inativo } = c;
   const vagas = R.textoDasVagas(v);
@@ -168,9 +171,9 @@ const Linha = memo(function Linha({
       <span className="compras-celula c-salario">{j.valor ? "R$ " + j.valor : ""}</span>
       <span
         className={"compras-celula c-vagas" + (vagas.alerta && !inativo ? " compras-alerta-texto" : "")}
-        title={lendo ? undefined : vagas.dica + (v?.pessoas.length ? ": " + v.pessoas.join(", ") : "")}
+        title={lendo ? undefined : (falha ?? vagas.dica + (v?.pessoas.length ? ": " + v.pessoas.join(", ") : ""))}
       >
-        {lendo || inativo ? "" : vagas.texto}
+        {lendo || inativo ? "" : falha ? "—" : vagas.texto}
       </span>
       <span className="account-list-state">{R.estadoDaLinha(c)}</span>
     </div>
@@ -213,7 +216,8 @@ function Lista({
               p={p}
               c={c}
               v={e.vagas.tipo === "pronto" ? e.vagas.porCargo.get(R.idDoCargo(c)) : undefined}
-              lendo={e.vagas.tipo !== "pronto"}
+              lendo={e.vagas.tipo === "lendo"}
+              falha={e.vagas.tipo === "falha" ? e.vagas.erro : undefined}
             />
           ))}
         </Fragment>

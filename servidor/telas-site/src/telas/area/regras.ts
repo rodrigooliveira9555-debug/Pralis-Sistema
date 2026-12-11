@@ -63,7 +63,19 @@ export function contarNiveis(arvore: Lugar[]) {
   return { porNivel, inativos };
 }
 
-export type DaArea = { id: string; nome: string; inativa: boolean; lugares: number; postos: number; previstas: number; pessoas: number; semCargo: string[] };
+export type DaArea = {
+  id: string;
+  nome: string;
+  inativa: boolean;
+  lugares: number;
+  postos: number;
+  previstas: number;
+  pessoas: number;
+  /** Falta e sobra posto a posto (gente a mais num posto não cobre a falta de outro). */
+  faltam: number;
+  acima: number;
+  semCargo: string[];
+};
 
 /** Vagas e pessoas de cada área, somando os lugares de baixo (pelo id do lugar gravado no posto). Setores sem posto em nenhum lugar
  *  dele vão em semCargo (para o Organograma). */
@@ -72,28 +84,49 @@ export function porArea(
   postos: readonly { id: string; localId: string; vagasPrevistas: number }[],
   ocupadasPorPosto: ReadonlyMap<string, number>,
 ): DaArea[] {
-  const doLugar = new Map<string, { postos: number; previstas: number; pessoas: number }>();
+  type Soma = { postos: number; previstas: number; pessoas: number; faltam: number; acima: number };
+  const zero = (): Soma => ({ postos: 0, previstas: 0, pessoas: 0, faltam: 0, acima: 0 });
+  const doLugar = new Map<string, Soma>();
   for (const p of postos) {
-    const v = doLugar.get(p.localId) ?? { postos: 0, previstas: 0, pessoas: 0 };
+    const v = doLugar.get(p.localId) ?? zero();
+    const n = ocupadasPorPosto.get(p.id) ?? 0;
     v.postos += 1;
     v.previstas += p.vagasPrevistas;
-    v.pessoas += ocupadasPorPosto.get(p.id) ?? 0;
+    v.pessoas += n;
+    v.faltam += Math.max(0, p.vagasPrevistas - n);
+    v.acima += Math.max(0, n - p.vagasPrevistas);
     doLugar.set(p.localId, v);
   }
-  const somar = (n: Lugar): { lugares: number; postos: number; previstas: number; pessoas: number } => {
-    const proprio = doLugar.get(n.id) ?? { postos: 0, previstas: 0, pessoas: 0 };
-    return (n.children || []).reduce(
+  const somar = (n: Lugar): Soma & { lugares: number } =>
+    (n.children || []).reduce(
       (t, f) => {
         const s = somar(f);
-        return { lugares: t.lugares + s.lugares, postos: t.postos + s.postos, previstas: t.previstas + s.previstas, pessoas: t.pessoas + s.pessoas };
+        return {
+          lugares: t.lugares + s.lugares,
+          postos: t.postos + s.postos,
+          previstas: t.previstas + s.previstas,
+          pessoas: t.pessoas + s.pessoas,
+          faltam: t.faltam + s.faltam,
+          acima: t.acima + s.acima,
+        };
       },
-      { lugares: 1, ...proprio },
+      { lugares: 1, ...(doLugar.get(n.id) ?? zero()) },
     );
-  };
   return arvore.map((a) => {
     const s = somar(a);
     const semCargo = (a.children || []).filter((setor) => !setor.inactive && !somar(setor).postos).map((setor) => setor.name);
-    return { id: a.id, nome: a.name, inativa: !!a.inactive, lugares: s.lugares - 1, postos: s.postos, previstas: s.previstas, pessoas: s.pessoas, semCargo };
+    return {
+      id: a.id,
+      nome: a.name,
+      inativa: !!a.inactive,
+      lugares: s.lugares - 1,
+      postos: s.postos,
+      previstas: s.previstas,
+      pessoas: s.pessoas,
+      faltam: s.faltam,
+      acima: s.acima,
+      semCargo,
+    };
   });
 }
 

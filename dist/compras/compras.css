@@ -592,6 +592,8 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 .oculta-setor :is(.grade-colab-s,.grade-colab-c,.grade-cargo):not(.compras-linha-cabecalho)>.c-setor,.oculta-setor .compras-linha-cabecalho:is(.grade-colab-s,.grade-colab-c,.grade-cargo)>.c-setor>.compras-coluna-titulo{display:none}
 .oculta-salario{--w-salario:24px}
 .oculta-salario :is(.grade-colab-s,.grade-colab-c,.grade-cargo):not(.compras-linha-cabecalho)>.c-salario,.oculta-salario .compras-linha-cabecalho:is(.grade-colab-s,.grade-colab-c,.grade-cargo)>.c-salario>.compras-coluna-titulo{display:none}
+.oculta-vagas{--w-vagas:24px}
+.oculta-vagas .grade-cargo:not(.compras-linha-cabecalho)>.c-vagas,.oculta-vagas .compras-linha-cabecalho.grade-cargo>.c-vagas>.compras-coluna-titulo{display:none}
 /* Modo lista das telas de Gestão de Pessoas: só a tabela de entrada aparece; o formulário volta ao tocar em Novo ou numa linha. */
 .oculta-categoria{--w-categoria:24px}
 .oculta-categoria :is(.grade-colab-s,.grade-colab-c,.grade-cargo):not(.compras-linha-cabecalho)>.c-categoria,.oculta-categoria .compras-linha-cabecalho:is(.grade-colab-s,.grade-colab-c,.grade-cargo)>.c-categoria>.compras-coluna-titulo{display:none}

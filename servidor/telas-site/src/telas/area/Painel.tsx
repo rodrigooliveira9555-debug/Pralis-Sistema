@@ -10,7 +10,7 @@ import * as R from "./regras.ts";
 import type { PecasDaArea } from "./site.ts";
 
 // Topo da DES - Área / Setor (10/12/2026, pedido do Marco: telas do DP mais ricas): o passo a passo com atalhos, o Resumo da árvore
-// (áreas, setores, locais, sublocais) e, por área, as vagas e pessoas dos lugares de baixo (as mesmas rotas do Quadro de Lotação).
+// (áreas, setores e subsetores: o 3º e o 4º nível se chamam Subsetor, Rodrigo 30/11/2026) e, por área, as vagas e pessoas dos lugares de baixo (as mesmas rotas do Quadro de Lotação).
 // Só leitura: a árvore continua sendo mudada na lista logo abaixo.
 
 type Vagas = { tipo: "lendo" } | { tipo: "pronto"; areas: R.DaArea[] } | { tipo: "falha"; erro: string };
@@ -33,6 +33,7 @@ export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea;
   const vagas: Vagas = !lido ? { tipo: "lendo" } : "erro" in lido ? { tipo: "falha", erro: lido.erro } : { tipo: "pronto", areas: R.porArea(arvore, lido.postos, lido.ocupadas) };
   const mostrar = aberto ?? !arvore.length;
   const semCargo = vagas.tipo === "pronto" ? vagas.areas.filter((a) => !a.inativa).flatMap((a) => a.semCargo.map((s) => a.nome + " › " + s)) : [];
+  const subsetores = (porNivel[2] ?? 0) + (porNivel[3] ?? 0);
   const nivel = (i: number, um: string, varios: string) => porNivel[i] + " " + (porNivel[i] === 1 ? um : varios);
   return (
     <div className="area-painel" ref={refTopo}>
@@ -44,12 +45,12 @@ export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea;
           {
             icone: "setor",
             titulo: "Monte a árvore em quatro níveis",
-            texto: 'Área › Setor › Local › Sublocal. "+ Nova área" no topo e o "+" de cada linha cria o nível de baixo; o ⠿ arrasta (ou setas).',
+            texto: 'Área › Setor › Subsetor › Subsetor. "+ Nova área" no topo e o "+" de cada linha cria o nível de baixo; o ⠿ arrasta (ou setas).',
           },
           {
             icone: "pessoa",
             titulo: "Ponha os cargos nos setores, com as vagas",
-            texto: "No Organograma Multifuncional, cada setor e local recebe os cargos, o horário e as vagas previstas.",
+            texto: "No Organograma Multifuncional, cada setor e subsetor recebe os cargos, o horário e as vagas previstas.",
             atalho: <Atalho rotulo="Abrir Organograma" abrir={A.abrirOrganograma()} />,
           },
           {
@@ -70,7 +71,7 @@ export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea;
           <LinhaInfo
             icone="setor"
             titulo="Áreas"
-            texto={[nivel(1, "setor", "setores"), nivel(2, "local", "locais"), nivel(3, "sublocal", "sublocais")].join(" · ") + (inativos ? " · " + inativos + (inativos === 1 ? " inativo" : " inativos") : "")}
+            texto={[nivel(1, "setor", "setores"), subsetores + (subsetores === 1 ? " subsetor" : " subsetores")].join(" · ") + (inativos ? " · " + inativos + (inativos === 1 ? " inativo" : " inativos") : "")}
             direita={<Numero valor={porNivel[0]!} />}
           />
           <LinhaInfo
@@ -104,9 +105,10 @@ export function Painel({ ctl, p, refTopo }: { ctl: ControleArea; p: PecasDaArea;
               titulo={a.nome + (a.inativa ? " (inativa)" : "")}
               texto={
                 a.postos + (a.postos === 1 ? " posto" : " postos") + " em " + a.lugares + (a.lugares === 1 ? " lugar" : " lugares") +
-                (a.previstas > a.pessoas ? " · faltam " + (a.previstas - a.pessoas) : a.pessoas > a.previstas ? " · " + (a.pessoas - a.previstas) + " acima" : "")
+                (a.faltam ? " · faltam " + a.faltam : "") +
+                (a.acima ? " · " + a.acima + " acima" : "")
               }
-              direita={<Numero valor={a.pessoas + " de " + a.previstas} alerta={a.pessoas !== a.previstas} />}
+              direita={<Numero valor={a.pessoas + " de " + a.previstas} alerta={a.faltam > 0 || a.acima > 0} />}
             />
           ))}
         </SecaoLista>

@@ -1314,7 +1314,9 @@
       const t = trabalhoNoDia(h, k); const proprio = !!(t && h.porDia && h.porDia[k]);
       const c = el('div', 'org-semana-dia' + (t ? '' : ' is-folga') + (proprio ? ' is-proprio' : '')); c.setAttribute('role', 'listitem');
       c.setAttribute('aria-label', longo + ': ' + (t ? t.entrada + ' às ' + t.saida + (t.almoco ? ', intervalo ' + t.almoco[0] + ' às ' + t.almoco[1] : ', sem intervalo') + (proprio ? ', horário próprio' : '') : 'folga'));
-      c.append(el('b', null, curto), reguaDoDia(t), el('small', null, t ? t.entrada + '–' + t.saida : 'Folga'));
+      // Entrada e saída em dois pedaços: no celular (dia com ~32 px) cada um vai numa linha, sem cortar.
+      const horas = el('small'); if (t) horas.append(el('span', null, t.entrada), el('span', null, '–' + t.saida)); else horas.textContent = 'Folga';
+      c.append(el('b', null, curto), reguaDoDia(t), horas);
       box.append(c);
     });
     return box;

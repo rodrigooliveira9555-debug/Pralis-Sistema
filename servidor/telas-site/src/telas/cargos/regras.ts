@@ -113,10 +113,12 @@ export function algunsNomes(nomes: string[], quantos = 4) {
 /** O id com que o posto do organograma guarda o cargo (o mesmo de jobsCurrent): "ref:N" no de referência, o id próprio no local. */
 export const idDoCargo = (c: CargoDaLista) => (c.key.startsWith("ref:") ? c.key : c.j.id || c.key);
 
-export function textoDasVagas(v: { previstas: number; ocupadas: number } | undefined) {
+export function textoDasVagas(v: { previstas: number; ocupadas: number; faltam: number; acima: number } | undefined) {
   if (!v) return { texto: "—", alerta: false, dica: "Sem vaga em nenhum setor (DES - Organograma Multifuncional)" };
+  // Falta e sobra contadas posto a posto (um posto com gente a mais não cobre a falta de outro).
   const dica =
     v.ocupadas + " de " + v.previstas + (v.previstas === 1 ? " vaga ocupada" : " vagas ocupadas") +
-    (v.ocupadas < v.previstas ? " · falta " + (v.previstas - v.ocupadas) : v.ocupadas > v.previstas ? " · " + (v.ocupadas - v.previstas) + " acima" : "");
-  return { texto: v.ocupadas + " de " + v.previstas, alerta: v.ocupadas !== v.previstas, dica };
+    (v.faltam ? " · falta " + v.faltam : "") +
+    (v.acima ? " · " + v.acima + " acima" : "");
+  return { texto: v.ocupadas + " de " + v.previstas, alerta: v.faltam > 0 || v.acima > 0, dica };
 }
