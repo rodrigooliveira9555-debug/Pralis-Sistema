@@ -23,6 +23,8 @@ export const AJUDA: AjudaDaTela = {
     "Excluir pede para escolher outro lugar do mesmo nível para receber o que estava dentro; a mudança fica em “Histórico de transferências”.",
     "Cargos, patrimônio e produtos de cada lugar se ligam no DES - Organograma Multifuncional, não aqui.",
     "As etapas do ciclo do produto marcadas no setor viram sugestões de atividades na DES - Ficha de Cargos; nada entra sozinho na ficha.",
+    "No topo, “Como funciona” mostra o passo a passo, e o “Resumo” conta áreas, setores e subsetores, as pessoas nas vagas e os setores ainda sem cargo, em âmbar.",
+    "“Vagas e pessoas por área” soma as vagas previstas e as pessoas ativas de todos os lugares de cada área.",
   ],
   ligadas: ["organograma", "ficha-cargos", "quadro-lotacao", "mapa-loja"],
 };

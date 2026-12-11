@@ -35,9 +35,7 @@ describe("lista de colaboradores", () => {
   it("ativos primeiro (por nome), depois quem aguarda ativação e os inativos; candidato em andamento fica de fora", () => {
     const l = R.lista(P(pronto), pessoas, "");
     expect(l.linhas.map((p) => p.id)).toEqual(["a", "b", "p", "i"]);
-    expect(l.frase).toBe(
-      "2 ativo(s) · 1 inativo(s) · 1 aguardando ativação. Ativos primeiro; candidatos em andamento ficam em Acompanhamento da admissão.",
-    );
+    expect(l.frase).toBe("Ativos primeiro; candidatos em andamento ficam em Acompanhamento da admissão.");
   });
 
   it("busca sem acento e a frase do vazio", () => {
@@ -45,7 +43,7 @@ describe("lista de colaboradores", () => {
     expect(R.lista(P(pronto), pessoas, "zé").vazio).toBe("Nenhum colaborador com esse nome.");
     expect(R.lista(P(), [], "").vazio).toBe("Nenhum colaborador cadastrado.");
     expect(R.lista(P(), [], "").frase).toBe(
-      "0 ativo(s) · 0 inativo(s). Ativos primeiro; candidatos em andamento ficam em Acompanhamento da admissão.",
+      "Ativos primeiro; candidatos em andamento ficam em Acompanhamento da admissão.",
     );
   });
 

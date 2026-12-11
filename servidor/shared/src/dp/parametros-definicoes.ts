@@ -190,3 +190,33 @@ export function situacaoVigencia(vigenteDesde: string, hoje: string, valendoDesd
   if (vigenteDesde === valendoDesde) return `valendo desde ${dataBr(vigenteDesde)}`;
   return `valeu desde ${dataBr(vigenteDesde)}`;
 }
+
+// ---------- Resumo e "onde vale" da tela (10/12/2026, pedido do Marco: telas do DP mais ricas) ----------
+
+/** Onde cada grupo é usado no sistema (a nota embaixo do título do grupo na tela). */
+export const ONDE_VALE_GRUPO: Record<GrupoParametroDp, string> = {
+  ponto: "Vale no DES - Ponto Eletrônico Importação, na conta das marcações de cada dia.",
+  aviso: "Vale no DES - Ocorrências: quando o atraso ou a falta viram aviso, e o prazo do atestado.",
+  reincidencia: "Vale no DES - Ocorrências: a escada de medidas conta só o que está dentro destes prazos.",
+  uniforme: "Vale no DES - Uniformes Entrega (-) Recebimento (+), no desconto da devolução.",
+  exames: "Vale no DES - Exames Ocupacionais: com quantos dias de antecedência o periódico avisa."
+};
+
+/** O parâmetro ainda pede confirmação: está no padrão e a fonte diz "a definir" / "a confirmar", ou é do contador. */
+export function pedeConfirmacao(chave: ChaveParametroDp, vigenteDesde: string | null): boolean {
+  if (vigenteDesde) return false;
+  const def = definicaoParametroDp(chave);
+  return !!def.contador || /a definir|a confirmar/i.test(def.fonte);
+}
+
+/** O Resumo do topo: quantos parâmetros, quantos já mudaram do padrão, mudanças agendadas e os que pedem confirmação. */
+export function resumoDosParametros(
+  parametros: readonly { chave: ChaveParametroDp; atual: { vigenteDesde: string | null }; proxima: unknown }[]
+) {
+  const mudados = parametros.filter((p) => p.atual.vigenteDesde).length;
+  const agendadas = parametros.filter((p) => p.proxima).map((p) => definicaoParametroDp(p.chave).rotulo);
+  const paraConfirmar = parametros
+    .filter((p) => pedeConfirmacao(p.chave, p.atual.vigenteDesde))
+    .map((p) => definicaoParametroDp(p.chave).rotulo);
+  return { total: parametros.length, mudados, noPadrao: parametros.length - mudados, agendadas, paraConfirmar };
+}

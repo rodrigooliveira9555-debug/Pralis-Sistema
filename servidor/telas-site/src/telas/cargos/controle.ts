@@ -1,4 +1,7 @@
+import { vagasPorCargo } from "@cicluz/shared/dp/lotacao.ts";
+import { lerPessoasEVagas } from "../../api/vagas.ts";
 import { criarLoja } from "../../site/loja.ts";
+import type { Vagas } from "./Painel.tsx";
 import * as R from "./regras.ts";
 import type { CargoDaLista, PecasDosCargos } from "./site.ts";
 
@@ -17,6 +20,11 @@ export type EstadoCargos = {
   vazio: boolean;
   linhas: CargoDaLista[];
   confirmacao: Confirmacao;
+  /** Todos os ativos e quantos inativos, sem a busca: o Resumo e as faixas por categoria. */
+  ativos: CargoDaLista[];
+  inativos: number;
+  /** Vagas previstas e pessoas de cada cargo (GET /api/dp/postos e /colaboradores), lidas a cada abertura. */
+  vagas: Vagas;
 };
 
 export function criarControle(p: PecasDosCargos) {
@@ -28,6 +36,9 @@ export function criarControle(p: PecasDosCargos) {
     vazio: false,
     linhas: [],
     confirmacao: { aberta: false, titulo: "Excluir cargo?", mensagem: "", botao: "Continuar" },
+    ativos: [],
+    inativos: 0,
+    vagas: { tipo: "lendo" },
   });
   /** A busca e o filtro da barra: o site leva a barra para o cabeçalho, então ficam com a tela e são lidos a cada desenho. */
   const barra: { busca: HTMLInputElement | null; filtro: HTMLSelectElement | null } = { busca: null, filtro: null };
@@ -47,11 +58,14 @@ export function criarControle(p: PecasDosCargos) {
   function desenhar() {
     refazerFiltro();
     const filtro = R.passa(barra.busca?.value || "", barra.filtro?.value || "");
-    const ativos = p.ativos().filter(filtro);
-    const inativos = p.inativos().filter(filtro);
+    const todosAtivos = p.ativos();
+    const todosInativos = p.inativos();
+    const ativos = todosAtivos.filter(filtro);
+    const inativos = todosInativos.filter(filtro);
     const e = loja.ler();
+    const contas = { ativos: todosAtivos, inativos: todosInativos.length };
     if (!ativos.length && !inativos.length) {
-      loja.mudar({ geracao: e.geracao + 1, vazio: true, linhas: [] });
+      loja.mudar({ geracao: e.geracao + 1, vazio: true, linhas: [], ...contas });
       return;
     }
     loja.mudar({
@@ -61,7 +75,20 @@ export function criarControle(p: PecasDosCargos) {
       comSecao: true,
       vazio: false,
       linhas: [...ativos, ...inativos],
+      ...contas,
     });
+  }
+
+  let leitura = 0;
+  /** Lê as vagas e as pessoas de novo (a cada abertura da tela). Sem acesso ou sem rede, a lista continua; só a coluna fica "—". */
+  async function carregarVagas() {
+    const minha = ++leitura;
+    if (loja.ler().vagas.tipo !== "pronto") loja.mudar({ vagas: { tipo: "lendo" } });
+    const r = await lerPessoasEVagas();
+    if (minha !== leitura) return;
+    if (r.dados)
+      loja.mudar({ vagas: { tipo: "pronto", porCargo: vagasPorCargo(r.dados.postos.postos, r.dados.colaboradores) } });
+    else loja.mudar({ vagas: { tipo: "falha", erro: r.erro } });
   }
 
   const mostrar = (c: Partial<Confirmacao>) => loja.mudar({ confirmacao: { ...loja.ler().confirmacao, ...c } });
@@ -70,6 +97,7 @@ export function criarControle(p: PecasDosCargos) {
     loja,
     barra,
     desenhar,
+    carregarVagas,
     novo: () => p.abrirCadastro(null),
     abrir: (c: CargoDaLista) => p.abrirCadastro(c),
     /** Desativar (dois passos) ou reativar (um passo). Reativar com um ativo do mesmo nome é recusado. */

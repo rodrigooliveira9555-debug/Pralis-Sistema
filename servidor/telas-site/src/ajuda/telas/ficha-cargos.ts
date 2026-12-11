@@ -25,6 +25,7 @@ export const AJUDA: AjudaDaTela = {
     "Quem está numa vaga com rotina própria recebe só a da vaga e deixa de receber a do cargo naquele setor; tirar a da vaga da Agenda devolve a do cargo.",
     "Exames da vaga: gravar ou “Usar os do cargo” recalcula o vencimento dos exames APTO de quem está no posto. O uniforme da vaga vale no lugar do kit do cargo, no bonequinho e na trava da entrega.",
     "“Desativar ficha” e “Voltar a usar só a do cargo” não apagam: a ficha fica guardada e pode ser reativada. Se o posto mudar de cargo, a ficha própria antiga deixa de valer.",
+    "No cargo, o “Índice da ficha” leva a cada seção e mostra “✓ completo” ou quanto falta; embaixo, “O que falta preencher” lista os campos vazios de cada seção.",
   ],
   ligadas: ["cargos", "area-setor", "organograma", "quadro-lotacao", "exames"],
 };

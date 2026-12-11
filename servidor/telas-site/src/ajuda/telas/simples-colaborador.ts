@@ -8,6 +8,7 @@ export const AJUDA: AjudaDaTela = {
   serve:
     "Primeira etapa da admissão: o DP cadastra o candidato com nome, CPF, WhatsApp, data de nascimento, turno e posto. A tela abre na lista de candidatos em admissão, mostrando em que etapa cada um está.",
   passos: [
+    "No alto, Etapas da admissão mostra quantos candidatos estão em cada etapa e quem pede o DP; “Abrir” leva à tela da etapa.",
     "Toque em “Novo Colaborador” para começar um cadastro, ou toque na linha de um candidato da lista para abrir o dele.",
     "Se quiser, fotografe ou escolha a foto do RG, do CPF ou da CNH em Foto do documento: nome, CPF e data de nascimento são preenchidos sozinhos, e você confere antes de salvar.",
     "Preencha Nome completo, CPF, WhatsApp, Data de nascimento e Turno; o E-mail é opcional.",

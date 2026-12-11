@@ -44,14 +44,8 @@ export function lista(P: CicluzPeople, pessoas: Pessoa[], busca: string) {
   const linhas = todos
     .filter((p) => !q || dobrar(p.name).includes(q))
     .sort((a, b) => (ORDEM[a.status] ?? 0) - (ORDEM[b.status] ?? 0) || a.name.localeCompare(b.name, "pt-BR"));
-  const n = (s: string) => todos.filter((p) => p.status === s).length;
-  const frase =
-    n("ATIVO") +
-    " ativo(s) · " +
-    n("INATIVO") +
-    " inativo(s)" +
-    (n("CANDIDATO") ? " · " + n("CANDIDATO") + " aguardando ativação" : "") +
-    ". Ativos primeiro; candidatos em andamento ficam em Acompanhamento da admissão.";
+  // Os números (ativos, inativos, aguardando ativação) ficam no Resumo do alto da tela; a frase só explica a ordem.
+  const frase = "Ativos primeiro; candidatos em andamento ficam em Acompanhamento da admissão.";
   return { linhas, frase, vazio: q ? "Nenhum colaborador com esse nome." : "Nenhum colaborador cadastrado." };
 }
 

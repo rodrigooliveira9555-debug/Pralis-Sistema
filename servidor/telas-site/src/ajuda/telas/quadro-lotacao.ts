@@ -21,6 +21,8 @@ export const AJUDA: AjudaDaTela = {
     "Enquanto busca a vaga, o botão diz “Abrindo…”; se a ficha não abrir, o motivo aparece ao lado do botão e você fica nesta tela.",
     "Sem nenhum posto cadastrado, a tela avisa para vincular os cargos no DES - Organograma Multifuncional.",
     "Para ver esta tela é preciso a permissão “Ver colaboradores”; sem ela, a tela diz o que pedir ao administrador.",
+    "No topo, “Como funciona” mostra o passo a passo com atalhos, e o “Resumo” mostra as vagas, as pessoas com a porcentagem ocupada, o que falta e o que passa.",
+    "“Buscar” e “Mostrar” filtram os postos; “Limpar os filtros” volta a mostrar tudo. A falta e a sobra são contadas posto a posto: gente a mais num posto não cobre a falta de outro.",
   ],
   ligadas: ["organograma", "ficha-cargos", "simples-colaborador", "mapa-loja", "area-setor"],
 };

@@ -108,7 +108,7 @@ try {
   // Davi: situação de cada item vem da fonte.
   await tela.locator('tbody tr', { hasText: 'Davi Teste' }).getByRole('button', { name: 'Ver checklist de Davi Teste' }).click();
   const ficha = tela.locator('table').first();
-  const linhas = await ficha.locator('tbody tr').allInnerTexts();
+  const linhas = await ficha.locator('tbody tr:not(.dp-grupo)').allInnerTexts();
   const linha = (nome) => linhas.find((t) => t.startsWith(nome)) || '';
   ok(linhas.length === 6, '6 itens no checklist da demissão');
   ok(/Agendado/.test(linha('Exame Demissional')), 'exame demissional vem de Exames: ' + linha('Exame Demissional'));

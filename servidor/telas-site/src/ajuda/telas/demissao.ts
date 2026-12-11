@@ -8,7 +8,9 @@ export const AJUDA: AjudaDaTela = {
   serve:
     "Único lugar para iniciar, concluir e cancelar o desligamento de um colaborador. Traz também o checklist da demissão: exame demissional, uniformes, patrimônio e crachá, lançamentos e dados da rescisão, com responsável e prazo.",
   passos: [
+    "No alto, o Resumo mostra os desligamentos em andamento, o exame demissional pendente, quem ainda tem uniforme a devolver, os concluídos com checklist em aberto, os itens sem responsável e os prazos vencidos.",
     "Escolha a pessoa no campo Colaborador, ou toque no olho de uma linha da lista Desligamentos em aberto.",
+    "Com a pessoa escolhida, Situação mostra o exame demissional e as peças de uniforme que ela ainda tem a devolver, por peça.",
     "Toque em “Iniciar desligamento” e confirme; a pessoa continua ativa enquanto o desligamento está em andamento.",
     "Toque em “Exame Demissional” para lançar o exame na tela de Exames Ocupacionais.",
     "Toque no lápis de cada item para definir Responsável pela pendência, Prazo e Observação; em Patrimônio e crachá devolvidos, Lançamentos conferidos e Dados da rescisão ao contador, marque também Feito, com a data, ou Não aplicável.",

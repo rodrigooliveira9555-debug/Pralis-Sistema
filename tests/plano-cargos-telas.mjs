@@ -125,8 +125,11 @@ try {
   ok(pedidos.every((p) => !/salari|documentos/.test(p.caminho)), 'nenhuma gravação de salário');
 
   const tabela = tela.getByRole('region', { name: 'Carreira Padeiro' });
-  const d1 = await tabela.getByRole('row').nth(1).innerText();
-  const d2 = await tabela.getByRole('row').nth(2).innerText();
+  // Os degraus em escada (10/12/2026): um item numerado por degrau, na ordem, com salário, faixa, regra e quem está.
+  const degraus = tabela.getByRole('list', { name: 'Degraus da carreira Padeiro' }).getByRole('listitem');
+  ok((await degraus.count()) === 2, 'escada com os 2 degraus');
+  const d1 = await degraus.nth(0).innerText();
+  const d2 = await degraus.nth(1).innerText();
   ok(/Padeiro I/.test(d1) && /2\.100,00/.test(d1) && /2\.000,00/.test(d1) && !/fora|abaixo|acima/i.test(d1), '1º degrau: salário dentro da faixa, sem aviso');
   ok(/Padeiro II/.test(d2) && /Salário acima da faixa/.test(d2) && /12 meses/.test(d2), '2º degrau: aviso "acima da faixa" e a regra: ' + d2.replace(/\s+/g, ' '));
 

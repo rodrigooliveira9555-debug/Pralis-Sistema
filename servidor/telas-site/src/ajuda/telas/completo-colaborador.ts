@@ -8,6 +8,7 @@ export const AJUDA: AjudaDaTela = {
   serve:
     "Etapa da admissão que vem depois do Exame Admissional APTO e do Período de Teste aprovado: dados pessoais, endereço e contato, outros documentos e dependentes. Com ela concluída, o DP pode ativar o colaborador.",
   passos: [
+    "No alto, o Resumo mostra quem está pronto para o Cadastro Completo, quem ainda espera o período de teste e quem já concluiu e só falta ativar.",
     "Toque na linha do candidato na lista Colaboradores para abrir o cadastro dele; nome, CPF, nascimento e contato já vêm do Cadastro Simples.",
     "Se preferir, escolha a pessoa no campo Colaborador do Cadastro Simples (opcional); só aparecem quem tem Exame Admissional APTO e Período de Teste aprovado.",
     "Na etapa CPF e dados pessoais, fotografe o documento de identificação se quiser e preencha os campos com asterisco.",
