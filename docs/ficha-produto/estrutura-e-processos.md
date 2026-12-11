@@ -215,7 +215,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | Documentação | feita (10/12/2026) | ramo `docs/ficha-estrutura-processos` |
 | A | **publicado** (10/12/2026). A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando. Migration 0067 | ramo `claude/ficha-bloco-a-processos-e0b81c`, PR #290 |
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
-| C | aguarda A e B | — |
+| C | **C1 (dados e servidor) feita, PR aberta, não publicada** (11/12/2026): migration **0072** (SQL aprovado; era 0069), regras no shared, API e cópia das fichas antigas; nada lê a tabela até a C2. C2 (tela React + Produção do site) e C3 (contas) a seguir | ramo `feat/ficha-bloco-c` |
 | D | aguarda C | — |
 | E | aguarda C e o alinhamento com o Marco | — |
 
