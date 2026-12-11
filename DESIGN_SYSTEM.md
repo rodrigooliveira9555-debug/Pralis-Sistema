@@ -287,8 +287,9 @@ como funciona tudo". Mesma moldura e mesmas peças do Quadro de Lotação e do M
 Pedido do Marco: deixar as telas de cargos do DP "mais ricas, profissionais e fáceis de usar", no molde do PGR / Riscos e do
 Quadro de Lotação. Só com o que a API já devolve (`/api/dp/postos`, `/api/dp/colaboradores`, plano, fichas), sem campo nem
 endpoint novo, sem mudar regra nem fórmula de dinheiro. Mesmas peças do site; o CSS próprio é só o bloco "dp-rico-cargos" de
-`dist/dp/dp.css`. As peças React comuns ficam em `servidor/telas-site/src/componentes/PainelDaTela.tsx` (**ComoFunciona**,
-**LinhaInfo**, **Numero**, **Atalho**) e os atalhos entre telas em `src/site/atalhos.ts`.
+`dist/dp/dp.css`. As peças React comuns: **ComoFunciona** e **Atalho** em `servidor/telas-site/src/componentes/PainelDaTela.tsx`;
+a linha, os ícones e o **Numero** do Resumo são os de `componentes/LinhaLista.tsx` (uma peça só com Exames, Uniformes e PGR); os
+atalhos entre telas em `src/site/atalhos.ts`.
 - **Padrão de toda tela:** **Como funciona** (passos numerados com o botão **Abrir …** da tela de cada passo; o botão da ponta
   **Esconder / Ver o passo a passo** tem `aria-expanded` e `aria-controls`; vem aberto só enquanto a tela está vazia) → **Resumo**
   (uma linha por número, o número à direita, em âmbar o que pede atenção, com os primeiros nomes) → o conteúdo de sempre.
