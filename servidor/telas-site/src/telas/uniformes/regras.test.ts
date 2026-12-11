@@ -20,8 +20,22 @@ const PECAS = [
 describe("estoque de uniformes", () => {
   const dados: E.DadosDoEstoque = {
     movements: [
-      { id: "m1", date: "2026-12-01", collaboratorId: "a", type: "ENTREGUE", status: "ATIVO", items: [{ uniformId: "uni-01", quantity: 2 }] },
-      { id: "m2", date: "2026-12-02", collaboratorId: "a", type: "ENTREGUE", status: "CANCELADO", items: [{ uniformId: "uni-01", quantity: 5 }] },
+      {
+        id: "m1",
+        date: "2026-12-01",
+        collaboratorId: "a",
+        type: "ENTREGUE",
+        status: "ATIVO",
+        items: [{ uniformId: "uni-01", quantity: 2 }],
+      },
+      {
+        id: "m2",
+        date: "2026-12-02",
+        collaboratorId: "a",
+        type: "ENTREGUE",
+        status: "CANCELADO",
+        items: [{ uniformId: "uni-01", quantity: 5 }],
+      },
     ],
     purchases: [{ id: "c1", status: "ATIVO", items: [{ uniformId: "uni-02", quantity: 3, unitPrice: 1000 }] }],
     stock: {
@@ -39,7 +53,13 @@ describe("estoque de uniformes", () => {
 
   it("resume valor a custo e a venda, e conta o que falta configurar", () => {
     const r = E.resumoDoEstoque(linhas);
-    expect(r).toMatchObject({ pecas: 4, configuradas: 3, saldo: 12, valorCusto: 21000, valorVenda: 8 * 4000 + 3 * 4000 + 1500 });
+    expect(r).toMatchObject({
+      pecas: 4,
+      configuradas: 3,
+      saldo: 12,
+      valorCusto: 21000,
+      valorVenda: 8 * 4000 + 3 * 4000 + 1500,
+    });
     expect(r.saldoSemCusto).toBe(1);
     expect(r.semCusto.map((l) => l.peca.id)).toEqual(["uni-02", "uni-04"]);
     expect(r.semVenda.map((l) => l.peca.id)).toEqual(["uni-04"]);
@@ -84,7 +104,9 @@ describe("entrega de uniformes", () => {
 
   it("filtra o histórico por termo, tipo, situação e peça", () => {
     const ids = (f: Partial<N.FiltroDoHistorico>) =>
-      N.filtrarHistorico(lista, { busca: "", tipo: "", situacao: "", termo: "", ...f }, () => "CAMISA P").map((x) => x.id);
+      N.filtrarHistorico(lista, { busca: "", tipo: "", situacao: "", termo: "", ...f }, () => "CAMISA P").map(
+        (x) => x.id,
+      );
     expect(ids({ termo: "pendente" })).toEqual(["1"]);
     expect(ids({ termo: "assinado" })).toEqual(["2"]);
     expect(ids({ tipo: "VENDIDO" })).toEqual(["4"]);

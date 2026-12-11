@@ -28,7 +28,8 @@ export type Lancamentos = {
   editar(id: string): void;
   cancelar(id: string): void;
 };
-export const lancamentos = () => (window as unknown as { CicluzUniformLancamento?: Lancamentos }).CicluzUniformLancamento;
+export const lancamentos = () =>
+  (window as unknown as { CicluzUniformLancamento?: Lancamentos }).CicluzUniformLancamento;
 
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 
@@ -63,7 +64,7 @@ export function Entrega({ loja }: { loja: Loja<EstadoEntrega> }) {
             texto={
               r.termosPendentes.length
                 ? "Entregas sem o termo assinado (sem ele, nenhum desconto vale): " +
-                  algunsNomes([...new Set(r.termosPendentes.map((m) => m.collaboratorName))]) +
+                  algunsNomes([...new Set(r.termosPendentes.map((m) => m.collaboratorName || "Sem nome"))]) +
                   "."
                 : "Todas as entregas têm o termo assinado."
             }
@@ -71,7 +72,12 @@ export function Entrega({ loja }: { loja: Loja<EstadoEntrega> }) {
               <>
                 <Numero valor={r.termosPendentes.length} alerta={r.termosPendentes.length > 0} />
                 {r.termosPendentes.length ? (
-                  <button className="btn ghost" type="button" aria-label="Ver as entregas com termo pendente" onClick={() => filtrarTermo((n) => n + 1)}>
+                  <button
+                    className="btn ghost"
+                    type="button"
+                    aria-label="Ver as entregas com termo pendente"
+                    onClick={() => filtrarTermo((n) => n + 1)}
+                  >
                     Ver
                   </button>
                 ) : null}
@@ -128,16 +134,24 @@ function Destaque({
   return (
     <SecaoLista titulo="Colaborador" corpo="livre">
       <p className="profiles-note">
-        Escolha a pessoa para ver o uniforme do cargo no bonequinho (o que já está com ela e o que falta) e o histórico dela.
+        Escolha a pessoa para ver o uniforme do cargo no bonequinho (o que já está com ela e o que falta) e o histórico
+        dela.
       </p>
       <div className="form-fields uniforms-selector dp-filtros">
         <label>
           Colaborador
-          <select aria-label="Colaborador em destaque" value={pessoa} onChange={(ev) => escolher(ev.currentTarget.value)}>
+          <select
+            aria-label="Colaborador em destaque"
+            value={pessoa}
+            onChange={(ev) => escolher(ev.currentTarget.value)}
+          >
             <option value="">Selecione o colaborador</option>
             {pessoas.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name + (x.situacaoTexto && x.situacaoTexto !== "Ativo" ? " (" + x.situacaoTexto.toLocaleLowerCase("pt-BR") + ")" : "")}
+                {x.name +
+                  (x.situacaoTexto && x.situacaoTexto !== "Ativo"
+                    ? " (" + x.situacaoTexto.toLocaleLowerCase("pt-BR") + ")"
+                    : "")}
               </option>
             ))}
           </select>
@@ -157,7 +171,10 @@ function Destaque({
               ) : null}
             </div>
             {lista.length ? (
-              <ol className="uniformes-destaque-lista" aria-label={"Lançamentos de " + p.name + ", do mais recente ao mais antigo"}>
+              <ol
+                className="uniformes-destaque-lista"
+                aria-label={"Lançamentos de " + p.name + ", do mais recente ao mais antigo"}
+              >
                 {lista.map((m) => (
                   <li key={m.id} className={m.status === "CANCELADO" ? "is-cancelled" : undefined}>
                     <span className="uniformes-destaque-linha">

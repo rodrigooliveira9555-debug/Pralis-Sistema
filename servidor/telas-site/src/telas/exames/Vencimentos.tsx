@@ -70,7 +70,12 @@ export function ResumoExames({
           }
         />
       ) : null}
-      <LinhaLista icone="ok" titulo="Em dia" texto="O exame que vale ainda não chegou no prazo do aviso." direita={<Numero valor={r.em_dia} />} />
+      <LinhaLista
+        icone="ok"
+        titulo="Em dia"
+        texto="O exame que vale ainda não chegou no prazo do aviso."
+        direita={<Numero valor={r.em_dia} />}
+      />
       <LinhaLista
         icone="lista"
         titulo="Sem vencimento definido"
@@ -117,8 +122,8 @@ export function PorColaborador({
         contagem={{ total: lista.length, um: "pessoa", varios: "pessoas" }}
       >
         <p className="profiles-note">
-          Pessoas ativas e em admissão, do que pede ação ao que está em dia. Abra a linha do tempo para ver todos os exames
-          da pessoa.
+          Pessoas ativas e em admissão, do que pede ação ao que está em dia. Abra a linha do tempo para ver todos os
+          exames da pessoa.
         </p>
         {lista.length ? (
           <div className="form-fields uniforms-selector exames-filtros">
@@ -151,7 +156,9 @@ export function PorColaborador({
           </div>
         ) : null}
         <p className="profiles-note" role="status">
-          {filtrando && lista.length ? "Mostrando " + plural(achados.length, "pessoa", "pessoas") + " de " + lista.length + "." : ""}
+          {filtrando && lista.length
+            ? "Mostrando " + plural(achados.length, "pessoa", "pessoas") + " de " + lista.length + "."
+            : ""}
         </p>
         {!lista.length ? (
           <div className="compras-vazio exames-vazio">
@@ -243,7 +250,12 @@ function LinhaDoTempo({ v, todos }: { v: V.Vencimento<ExameGravado>; todos: Exam
             const [andamento, cor] = F ? F.statusOf(x) : [x.scheduleStatus, R.PILL_DA_AGENDA[x.scheduleStatus] || ""];
             const cancelado = x.scheduleStatus === "Cancelado";
             return (
-              <li key={x.id} className={"exames-tempo-item" + (cancelado ? " is-cancelled" : "") + (x.id === v.base?.id ? " is-base" : "")}>
+              <li
+                key={x.id}
+                className={
+                  "exames-tempo-item" + (cancelado ? " is-cancelled" : "") + (x.id === v.base?.id ? " is-base" : "")
+                }
+              >
                 <b>{(x.date ? dataBR(x.date) : "Sem data") + " · " + R.tipoBonito(x.type)}</b>
                 <span className="exames-tempo-selos">
                   <span className={"pill " + cor}>{andamento}</span>
@@ -260,7 +272,12 @@ function LinhaDoTempo({ v, todos }: { v: V.Vencimento<ExameGravado>; todos: Exam
         <button
           className={pedeAcao ? "btn" : "btn secondary"}
           type="button"
-          onClick={() => w.showExams?.({ personId: v.id, type: v.status === "CANDIDATO" && !exames.length ? "ADMISSIONAL" : "PERIÓDICO" })}
+          onClick={() =>
+            w.showExams?.({
+              personId: v.id,
+              type: v.status === "CANDIDATO" && !exames.length ? "ADMISSIONAL" : "PERIÓDICO",
+            })
+          }
         >
           {v.status === "CANDIDATO" && !exames.length ? "Lançar exame admissional" : "Lançar exame periódico"}
         </button>

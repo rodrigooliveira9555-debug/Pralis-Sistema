@@ -24,9 +24,16 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
   const grupo = R.GRUPOS.find((g) => g.chave === aberto);
   const lista = grupo ? R.exames(grupo.chave, todos, dia, statusOf) : [];
   const aviso = w.CicluzExamesCargo?.aviso() ?? 30;
-  const vencimentos = V.vencimentoPorPessoa(P.get().people, todos, dia, aviso);
+  // Vencimento é dado de saúde: sem a permissão, os quadros de vencidos e a vencer não aparecem (como no lançamento).
+  const saude = P.podeVerSaude();
+  const vencimentos = saude ? V.vencimentoPorPessoa(P.get().people, todos, dia, aviso) : [];
   const VENC: { chave: Venc; nome: string; descricao: string; situacao: V.Situacao }[] = [
-    { chave: "venc", nome: "Exames vencidos", descricao: "O exame que vale já venceu e o periódico não foi lançado.", situacao: "vencido" },
+    {
+      chave: "venc",
+      nome: "Exames vencidos",
+      descricao: "O exame que vale já venceu e o periódico não foi lançado.",
+      situacao: "vencido",
+    },
     {
       chave: "avencer",
       nome: "A vencer em até " + aviso + (aviso === 1 ? " dia" : " dias"),
@@ -44,7 +51,7 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
         </button>
       </div>
       <div className="exams-alerts">
-        {VENC.map((g) => {
+        {(saude ? VENC : []).map((g) => {
           const ligado = aberto === g.chave;
           const n = vencimentos.filter((v) => v.situacao === g.situacao).length;
           return (
@@ -98,7 +105,9 @@ export function Relatorio({ P, loja }: { P: CicluzPeople; loja: Loja<EstadoRelat
                 </Tabela>
               </div>
             ) : (
-              <p className="profiles-note">{venc.chave === "venc" ? "Nenhum exame vencido." : "Ninguém a vencer neste prazo."}</p>
+              <p className="profiles-note">
+                {venc.chave === "venc" ? "Nenhum exame vencido." : "Ninguém a vencer neste prazo."}
+              </p>
             )}
           </>
         ) : null}

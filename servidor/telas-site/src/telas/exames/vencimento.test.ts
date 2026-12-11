@@ -89,7 +89,9 @@ describe("linha do tempo e filtros", () => {
       { ...exame("2", "b", { type: "PERIÓDICO" }), personName: "Bruno" },
     ];
     const andamento = (e: { id: string }) => (e.id === "1" ? "Concluído — apto" : "Agendado");
-    expect(V.filtrarHistorico(l, { busca: "ange", tipo: "", andamento: "" }, andamento).map((e) => e.id)).toEqual(["1"]);
+    expect(V.filtrarHistorico(l, { busca: "ange", tipo: "", andamento: "" }, andamento).map((e) => e.id)).toEqual([
+      "1",
+    ]);
     expect(V.filtrarHistorico(l, { busca: "", tipo: "PERIÓDICO", andamento: "" }, andamento).map((e) => e.id)).toEqual([
       "2",
     ]);

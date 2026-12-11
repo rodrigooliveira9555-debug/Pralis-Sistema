@@ -36,8 +36,13 @@ export function ExamesTela({ ctl, cargo }: { ctl: ControleExames; cargo: Control
   const vencimentos = saude ? V.vencimentoPorPessoa(P.get().people, todos, hoje(), aviso) : [];
   const ver = (s: V.Situacao) => {
     mudarFiltro({ situacao: s, busca: "" });
-    secao.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    secao.current?.querySelector<HTMLSelectElement>("select[aria-label='Situação do vencimento']")?.focus({ preventScroll: true });
+    secao.current?.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+    secao.current
+      ?.querySelector<HTMLSelectElement>("select[aria-label='Situação do vencimento']")
+      ?.focus({ preventScroll: true });
   };
   return (
     <>
@@ -97,7 +102,12 @@ function Historico({ ctl, saude, todos }: { ctl: ControleExames; saude: boolean;
             </label>
             <label>
               Tipo
-              <select ref={tipo} aria-label="Tipo de exame" value={f.tipo} onChange={(ev) => mudar((a) => ({ ...a, tipo: ev.currentTarget.value }))}>
+              <select
+                ref={tipo}
+                aria-label="Tipo de exame"
+                value={f.tipo}
+                onChange={(ev) => mudar((a) => ({ ...a, tipo: ev.currentTarget.value }))}
+              >
                 <option value="">Todos os tipos</option>
                 {R.TIPOS.map((t) => (
                   <option key={t} value={t}>
@@ -108,7 +118,11 @@ function Historico({ ctl, saude, todos }: { ctl: ControleExames; saude: boolean;
             </label>
             <label>
               Andamento
-              <select aria-label="Andamento do exame" value={f.andamento} onChange={(ev) => mudar((a) => ({ ...a, andamento: ev.currentTarget.value }))}>
+              <select
+                aria-label="Andamento do exame"
+                value={f.andamento}
+                onChange={(ev) => mudar((a) => ({ ...a, andamento: ev.currentTarget.value }))}
+              >
                 <option value="">Todos</option>
                 {andamentos.map((t) => (
                   <option key={t} value={t}>
@@ -120,7 +134,11 @@ function Historico({ ctl, saude, todos }: { ctl: ControleExames; saude: boolean;
           </div>
         ) : null}
         <p className="profiles-note" role="status">
-          {!saude ? "" : filtrando ? "Mostrando " + lista.length + " de " + todos.length + " exame(s)." : R.fraseDoHistorico(todos.length)}
+          {!saude
+            ? ""
+            : filtrando
+              ? "Mostrando " + lista.length + " de " + todos.length + " exame(s)."
+              : R.fraseDoHistorico(todos.length)}
         </p>
         <div className="uniforms-table-wrap">
           {!saude ? (
@@ -129,8 +147,8 @@ function Historico({ ctl, saude, todos }: { ctl: ControleExames; saude: boolean;
             <div className="compras-vazio exames-vazio">
               <b>Nenhum exame lançado ainda.</b>
               <p>
-                O primeiro costuma ser o admissional: em Lançamento de Exame Ocupacional, escolha a pessoa, o tipo, o prestador
-                e a data. Depois do exame, registre o resultado e receba o ASO.
+                O primeiro costuma ser o admissional: em Lançamento de Exame Ocupacional, escolha a pessoa, o tipo, o
+                prestador e a data. Depois do exame, registre o resultado e receba o ASO.
               </p>
             </div>
           ) : lista.length ? (

@@ -140,6 +140,8 @@ export type CicluzUniformStore = {
   load(): void;
   carregar(): Promise<void>;
   carregado(): boolean;
+  /** A última leitura do servidor falhou (o aviso fica no topo da tela, em dist/uniforms.js). */
+  failed?(): boolean;
   /** A cópia em memória da última leitura de /api/dp/uniformes (dist/dp/uniformes-api.js, estadoDoServidor). */
   get(): DadosUniformes;
   /** Cargos para o vínculo (os do cadastro e os que só existem no vínculo). */
@@ -151,7 +153,11 @@ export type DadosUniformes = {
   hoje?: string | null;
   podeEditar?: boolean;
   movements: MovimentoUniforme[];
-  purchases: { id: string; status: string; items: { uniformId: string; quantity: number; unitPrice?: number | null }[] }[];
+  purchases: {
+    id: string;
+    status: string;
+    items: { uniformId: string; quantity: number; unitPrice?: number | null }[];
+  }[];
   stock: Record<
     string,
     | {
@@ -165,7 +171,14 @@ export type DadosUniformes = {
   references: Record<string, { jobName?: string; items: { uniformId: string; quantity: number }[] } | undefined>;
 };
 /** Peça de uniforme do cadastro DES - Tipos de Uniforme (dist/uniforms-data.js). */
-export type PecaUniforme = { id: string; name: string; category: string; family: string; active?: boolean; icon?: string };
+export type PecaUniforme = {
+  id: string;
+  name: string;
+  category: string;
+  family: string;
+  active?: boolean;
+  icon?: string;
+};
 export type RegistroDocumento = {
   label?: string;
   signMode?: string;

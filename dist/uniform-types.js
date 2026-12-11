@@ -64,7 +64,7 @@ function abrirQuadro(buscaInicial){const cu=window.CicluzComprasUI,st=window.Cic
    let totais=[];
    const contar=()=>{const q=[...valores.values()].filter(v=>v!==''&&v!=='0').length;conta.textContent=(q===1?'1 vínculo preenchido':q+' vínculos preenchidos')+'. Quantidade de 0 a 3 por cargo; vazio ou 0 = o cargo não usa a peça.';
     for(const [key,td] of totais){const n=[...valores.entries()].reduce((s,[k,v])=>s+(k.endsWith('|'+key)?Number(v)||0:0),0);td.textContent=n?String(n):'—';td.title=n===1?'1 peça':n+' peças'}};
-   const cruz=(t,td)=>{t.querySelectorAll('.matriz-cruz').forEach(x=>x.classList.remove('matriz-cruz'));if(!td)return;const tr=td.parentElement,i=td.cellIndex;tr.classList.add('matriz-cruz');for(const r of t.rows)r.cells[i]?.classList.add('matriz-cruz')};
+   const cruz=(t,td)=>{t.querySelectorAll('.matriz-cruz').forEach(x=>x.classList.remove('matriz-cruz'));if(!td)return;const tr=td.parentElement,i=td.cellIndex;tr.classList.add('matriz-cruz');for(const r of t.rows)if(!r.classList.contains('matriz-grupo'))r.cells[i]?.classList.add('matriz-cruz')};
    function desenhar(){const cs=jobs.filter(j=>!busca.value.trim()||fold(j.name+' '+j.full).includes(fold(busca.value.trim()))),ts=tipos.filter(u=>!selGrupo.value||u.family===selGrupo.value);caixa.replaceChildren();
     if(!jobs.length){caixa.append(el('p','profiles-note','Nenhum cargo cadastrado em DES - Cargos C/Salários.'));return}if(!cs.length){caixa.append(el('p','profiles-note','Nenhum cargo encontrado.'));return}
     const t=el('table','matriz-tabela'),th=el('thead'),hr=el('tr'),tb=el('tbody');const canto=el('th','matriz-canto','Tipo de uniforme');canto.scope='col';hr.append(canto);

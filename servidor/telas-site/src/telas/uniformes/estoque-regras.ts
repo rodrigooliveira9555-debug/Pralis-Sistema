@@ -9,7 +9,9 @@ import { dobrar } from "../../site/formato.ts";
 
 export type PecaDoEstoque = { id: string; name: string; category: string; family: string; active?: boolean };
 export type EstoqueDaPeca = { initial?: number | null; price?: number | null; cost?: number | null; ca?: Ca | null };
-export type DadosDoEstoque = Pick<Estado, "movements" | "purchases"> & { stock: Record<string, EstoqueDaPeca | undefined> };
+export type DadosDoEstoque = Pick<Estado, "movements" | "purchases"> & {
+  stock: Record<string, EstoqueDaPeca | undefined>;
+};
 
 export type Mostrar = "" | "sem_saldo" | "sem_custo" | "sem_venda" | "nao_configurada" | "ca";
 export const MOSTRAR: [Mostrar, string][] = [
@@ -35,7 +37,10 @@ export type LinhaDoEstoque = {
 };
 
 export function linhasDoEstoque(pecas: PecaDoEstoque[], dados: DadosDoEstoque, hoje: string): LinhaDoEstoque[] {
-  const t = totals(dados as Estado, pecas.map((p) => p.id));
+  const t = totals(
+    dados as Estado,
+    pecas.map((p) => p.id),
+  );
   return pecas.map((peca) => {
     const s = dados.stock[peca.id] || {};
     const custo = inteiro(s.cost) ? s.cost : null;

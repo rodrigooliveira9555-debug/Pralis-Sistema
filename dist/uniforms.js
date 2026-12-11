@@ -248,7 +248,7 @@ function termoAssinado(m,box){const area=el('div','uniforms-termo'),aviso=el('p'
  async function enviar(atual,dataAssinatura){aviso.textContent='';const r=await API().marcarTermo(atual,dataAssinatura);if(r.erro){aviso.textContent=r.erro;return}aplicar(r.estado);renderHistory();
   const novo=data.movements.find(x=>x.id===atual.id)||atual;box.replaceChildren(...receiptLines(novo).map(l=>el('p',null,l)));pintar(novo)}
  pintar(m);return area}
-function renderHistory(){window.CicluzUniformesTelas?.entrega?.()}
+function renderHistory(){const t=window.CicluzUniformesTelas;if(!t){loadNote.textContent='A tela não carregou por completo. Recarregue a página.';return}t.entrega()}
 function describe(m){return dateBR(m.date)+' · '+m.collaboratorName+' · '+m.type+' · '+m.items.map(i=>uniformName(i.uniformId)+' ×'+i.quantity).join(', ')}
 /* Lançamento não se exclui (bloco 07a): cancelar mantém o registro no histórico e o servidor guarda quem cancelou e quando. */
 function cancelMovement(m){confirmDialog('Cancelar lançamento?','O lançamento '+describe(m)+' continuará no histórico como cancelado e deixará de afetar o estoque.','Confirmar cancelamento',async()=>{const r=await API().cancelarMovimento(m);if(r.erro)return r.erro;aplicar(r.estado);if(draft.editingId===m.id)resetForm();formStatus.textContent='Lançamento cancelado; estoque recalculado.';return null})}
@@ -263,8 +263,8 @@ function showDetails(m){dialog('Detalhes do lançamento',(f,form)=>{const dl=el(
    Desde 10/12/2026 (telas do DP mais ricas, pedido do Marco) o resumo, os filtros e a tabela são React (servidor/telas-site,
    src/telas/uniformes/Estoque.tsx, dentro de #uniforms-panel-stock); aqui fica só a janela "Configurar" da peça. A tela React
    publica window.CicluzUniformesTelas.estoque(aviso), que esta tela chama para redesenhar. */
-const TELAS_REACT=()=>window.CicluzUniformesTelas;
-function renderStock(aviso){TELAS_REACT()?.estoque?.(aviso||'')}
+
+function renderStock(aviso){const t=window.CicluzUniformesTelas;if(!t){loadNote.textContent='A tela não carregou por completo. Recarregue a página.';return}t.estoque(aviso||'')}
 /* Por peça (bloco 07a): estoque inicial, custo unitário (custo da peça para a empresa, CONV L623) e valor unitário de venda (base do
    desconto, ESP §2.7). Grava no servidor, que confere se o novo estoque inicial não deixa o saldo negativo. */
 function configureStock(u){dialog('Configurar '+u.name,f=>{const current=data.stock[u.id]||{};const initial=f('Estoque inicial',el('input'));initial.type='number';initial.min='0';initial.step='1';initial.inputMode='numeric';initial.placeholder='Não configurado';initial.value=Number.isInteger(current.initial)?String(current.initial):'';

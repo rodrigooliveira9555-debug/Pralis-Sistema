@@ -55,7 +55,11 @@ export function resumoDaEntrega(movimentos: Lancamento[], hoje: string): ResumoD
 }
 
 export type FiltroDoHistorico = { busca: string; tipo: string; situacao: string; termo: "" | "pendente" | "assinado" };
-export function filtrarHistorico<T extends Lancamento>(l: T[], f: FiltroDoHistorico, nomeDaPeca: (id: string) => string) {
+export function filtrarHistorico<T extends Lancamento>(
+  l: T[],
+  f: FiltroDoHistorico,
+  nomeDaPeca: (id: string) => string,
+) {
   const q = dobrar(f.busca.trim());
   return l.filter((m) => {
     if (f.tipo && m.type !== f.tipo) return false;
@@ -63,9 +67,12 @@ export function filtrarHistorico<T extends Lancamento>(l: T[], f: FiltroDoHistor
     if (f.termo === "pendente" && !termoPendente(m)) return false;
     if (f.termo === "assinado" && !(m.type === "ENTREGUE" && m.termoAssinadoEm)) return false;
     if (!q) return true;
-    return dobrar([m.collaboratorName, m.jobName, ...m.items.map((i) => nomeDaPeca(i.uniformId))].join(" ")).includes(q);
+    return dobrar([m.collaboratorName, m.jobName, ...m.items.map((i) => nomeDaPeca(i.uniformId))].join(" ")).includes(
+      q,
+    );
   });
 }
 
 /** Os lançamentos de uma pessoa, do mais recente ao mais antigo (cancelados também: o histórico mostra marcados). */
-export const daPessoa = <T extends Lancamento>(l: T[], pessoaId: string) => ordenar(l.filter((m) => m.collaboratorId === pessoaId));
+export const daPessoa = <T extends Lancamento>(l: T[], pessoaId: string) =>
+  ordenar(l.filter((m) => m.collaboratorId === pessoaId));

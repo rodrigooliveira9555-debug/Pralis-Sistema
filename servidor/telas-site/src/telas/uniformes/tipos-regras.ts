@@ -7,7 +7,10 @@ import { dobrar } from "../../site/formato.ts";
 
 export type PecaDoTipo = { id: string; name: string; category: string; family: string; active?: boolean };
 export type Cargo = { key: string; name: string; full: string };
-export type Referencias = Record<string, { jobName?: string; items: { uniformId: string; quantity: number }[] } | undefined>;
+export type Referencias = Record<
+  string,
+  { jobName?: string; items: { uniformId: string; quantity: number }[] } | undefined
+>;
 
 export type PecaDoKit = { grupo: string; quantidade: number; tamanhos: string[] };
 export type KitDoCargo = { chave: string; nome: string; pecas: PecaDoKit[]; total: number };

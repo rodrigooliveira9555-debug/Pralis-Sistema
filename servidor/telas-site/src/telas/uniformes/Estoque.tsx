@@ -38,7 +38,10 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
   const ver = (m: E.Mostrar) => {
     if (busca.current) busca.current.value = "";
     mudarFiltro({ busca: "", grupo: "", mostrar: m });
-    tabela.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    tabela.current?.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
     mostrar.current?.focus({ preventScroll: true });
   };
   const limpar = () => {
@@ -75,7 +78,12 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
               </>
             }
           />
-          <LinhaLista icone="caixa" titulo="Peças em estoque" texto="Soma do saldo atual de todas as peças." direita={<Numero valor={r.saldo} />} />
+          <LinhaLista
+            icone="caixa"
+            titulo="Peças em estoque"
+            texto="Soma do saldo atual de todas as peças."
+            direita={<Numero valor={r.saldo} />}
+          />
           <LinhaLista
             icone="dinheiro"
             titulo="Valor em estoque (custo)"
@@ -90,7 +98,9 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
             titulo="Valor em estoque (venda)"
             texto={
               "Saldo × valor unitário de venda (a base do desconto)." +
-              (r.saldoSemVenda ? " " + r.saldoSemVenda + " peça(s) com saldo e sem valor de venda ficam fora da conta." : "")
+              (r.saldoSemVenda
+                ? " " + r.saldoSemVenda + " peça(s) com saldo e sem valor de venda ficam fora da conta."
+                : "")
             }
             direita={<Numero valor={U.money(r.valorVenda)} />}
           />
@@ -108,7 +118,11 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
           <LinhaLista
             icone="alerta"
             titulo="Sem custo unitário"
-            texto={r.semCusto.length ? "Sem o custo, a peça fica fora do valor em estoque. " + nomes(r.semCusto) : "Todas as peças têm custo."}
+            texto={
+              r.semCusto.length
+                ? "Sem o custo, a peça fica fora do valor em estoque. " + nomes(r.semCusto)
+                : "Todas as peças têm custo."
+            }
             direita={
               <>
                 <Numero valor={r.semCusto.length} alerta={r.semCusto.length > 0} />
@@ -119,7 +133,11 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
           <LinhaLista
             icone="alerta"
             titulo="Sem valor de venda"
-            texto={r.semVenda.length ? "Sem o valor, não há base para venda nem desconto. " + nomes(r.semVenda) : "Todas as peças têm valor de venda."}
+            texto={
+              r.semVenda.length
+                ? "Sem o valor, não há base para venda nem desconto. " + nomes(r.semVenda)
+                : "Todas as peças têm valor de venda."
+            }
             direita={
               <>
                 <Numero valor={r.semVenda.length} alerta={r.semVenda.length > 0} />
@@ -143,7 +161,11 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
         </SecaoLista>
       ) : null}
       <div ref={tabela} className="dp-foco" tabIndex={-1}>
-        <SecaoLista titulo="Controle de estoque" corpo="livre" contagem={{ total: linhas.length, um: "peça", varios: "peças" }}>
+        <SecaoLista
+          titulo="Controle de estoque"
+          corpo="livre"
+          contagem={{ total: linhas.length, um: "peça", varios: "peças" }}
+        >
           <p className="profiles-note">{NOTA}</p>
           <div className="form-fields uniforms-selector dp-filtros">
             <label>
@@ -158,7 +180,11 @@ export function Estoque({ loja }: { loja: Loja<EstadoEstoque> }) {
             </label>
             <label>
               Grupo
-              <select aria-label="Grupo de uniforme" value={f.grupo} onChange={(ev) => mudar({ grupo: ev.currentTarget.value })}>
+              <select
+                aria-label="Grupo de uniforme"
+                value={f.grupo}
+                onChange={(ev) => mudar({ grupo: ev.currentTarget.value })}
+              >
                 <option value="">Todos os grupos</option>
                 {E.gruposDasPecas(D.uniforms).map((g) => (
                   <option key={g} value={g}>
@@ -245,7 +271,11 @@ function Linha({ l, dia, ca }: { l: E.LinhaDoEstoque; dia: string; ca: E.Estoque
       <td>
         {peca.category}
         {epi ? (
-          <small className={"uniforms-ref-note uniformes-epi-ca" + (situacaoDoCa(ca, dia) === "valido" ? "" : " tom-atencao")}>
+          <small
+            className={
+              "uniforms-ref-note uniformes-epi-ca" + (situacaoDoCa(ca, dia) === "valido" ? "" : " tom-atencao")
+            }
+          >
             {textoDoCa(ca, dia)}
           </small>
         ) : null}
@@ -261,7 +291,12 @@ function Linha({ l, dia, ca }: { l: E.LinhaDoEstoque; dia: string; ca: E.Estoque
       <td className="uniforms-num">{l.venda !== null ? U.money(l.venda) : <Nao />}</td>
       <td className="uniforms-num">{l.valorCusto !== null ? U.money(l.valorCusto) : "—"}</td>
       <td className="uniforms-row-actions">
-        <BotaoIcone rotulo={"Configurar " + peca.name} icone="editar" destaque onClick={() => w.CicluzUniformStore?.configurarPeca?.(peca.id)} />
+        <BotaoIcone
+          rotulo={"Configurar " + peca.name}
+          icone="editar"
+          destaque
+          onClick={() => w.CicluzUniformStore?.configurarPeca?.(peca.id)}
+        />
       </td>
     </tr>
   );

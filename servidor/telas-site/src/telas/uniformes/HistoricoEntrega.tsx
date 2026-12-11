@@ -36,11 +36,17 @@ export function HistoricoEntrega({
   const casa = useRef<HTMLDivElement>(null);
   const U = site().CicluzUniformUI!;
   const L = lancamentos()!;
+  const st = site().CicluzUniformStore;
+  // Antes da primeira leitura (ou se ela falhou) não há o que dizer de vazio: o aviso do topo da tela explica.
+  const lido = !!st?.carregado() && !st.failed?.();
   useEffect(() => {
     if (!termo) return;
     if (busca.current) busca.current.value = "";
     mudar({ busca: "", tipo: "", situacao: "", termo: "pendente" });
-    casa.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    casa.current?.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
     termoSel.current?.focus({ preventScroll: true });
   }, [termo]);
   const lista = R.ordenar(R.filtrarHistorico(movimentos, f, U.uniformName));
@@ -73,7 +79,12 @@ export function HistoricoEntrega({
             </label>
             <label>
               Tipo
-              <select ref={tipo} aria-label="Tipo de lançamento" value={f.tipo} onChange={(ev) => muda({ tipo: ev.currentTarget.value })}>
+              <select
+                ref={tipo}
+                aria-label="Tipo de lançamento"
+                value={f.tipo}
+                onChange={(ev) => muda({ tipo: ev.currentTarget.value })}
+              >
                 <option value="">Todos os tipos</option>
                 {R.TIPOS.map(([v, t]) => (
                   <option key={v} value={v}>
@@ -84,7 +95,11 @@ export function HistoricoEntrega({
             </label>
             <label>
               Situação
-              <select aria-label="Situação do lançamento" value={f.situacao} onChange={(ev) => muda({ situacao: ev.currentTarget.value })}>
+              <select
+                aria-label="Situação do lançamento"
+                value={f.situacao}
+                onChange={(ev) => muda({ situacao: ev.currentTarget.value })}
+              >
                 <option value="">Todas</option>
                 {R.SITUACOES.map(([v, t]) => (
                   <option key={v} value={v}>
@@ -116,16 +131,29 @@ export function HistoricoEntrega({
               : "Nenhum lançamento registrado."}
         </p>
         <div className="uniforms-table-wrap">
-          {!movimentos.length ? (
+          {!movimentos.length && !lido ? null : !movimentos.length ? (
             <div className="compras-vazio dp-vazio">
               <b>Nenhum uniforme entregue ainda.</b>
               <p>
-                Em Lançamento de Uniforme, escolha o colaborador: o bonequinho mostra as peças do cargo e quantas faltam. Depois
-                da entrega, imprima o termo e marque a data em que ele assinou.
+                Em Lançamento de Uniforme, escolha o colaborador: o bonequinho mostra as peças do cargo e quantas
+                faltam. Depois da entrega, imprima o termo e marque a data em que ele assinou.
               </p>
             </div>
           ) : lista.length ? (
-            <Tabela cabecalho={["Data", "Colaborador", "Situação", "Cargo", "Tipo", "Uniforme", "Qtd.", "Valor da venda", "Status", "Ações"]}>
+            <Tabela
+              cabecalho={[
+                "Data",
+                "Colaborador",
+                "Situação",
+                "Cargo",
+                "Tipo",
+                "Uniforme",
+                "Qtd.",
+                "Valor da venda",
+                "Status",
+                "Ações",
+              ]}
+            >
               {lista.map((m) => (
                 <Linha key={m.id} m={m as MovimentoUniforme & R.Lancamento} podeEditar={podeEditar} />
               ))}
@@ -147,6 +175,9 @@ export function HistoricoEntrega({
 function Linha({ m, podeEditar }: { m: MovimentoUniforme & R.Lancamento; podeEditar: boolean }) {
   const U = site().CicluzUniformUI!;
   const L = lancamentos()!;
+  const st = site().CicluzUniformStore;
+  // Antes da primeira leitura (ou se ela falhou) não há o que dizer de vazio: o aviso do topo da tela explica.
+  const lido = !!st?.carregado() && !st.failed?.();
   const ativo = L.ativo(m);
   const [statusTexto, statusCor] = STATUS[m.status] || [m.status, ""];
   const cancelado = m.status === "CANCELADO";
