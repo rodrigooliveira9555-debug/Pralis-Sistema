@@ -15,7 +15,7 @@ afterAll(async () => {
   await pool.end();
 });
 
-type Metodo = "GET" | "POST" | "PUT" | "DELETE";
+type Metodo = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 const chamar = (cookie: string, method: Metodo, url: string, payload?: unknown) =>
   app.inject({ method, url: "/api" + url, headers: comSessao(cookie), ...(payload === undefined ? {} : { payload: payload as object }) });
 
