@@ -1,7 +1,4 @@
-import {
-  situacaoDaExperiencia,
-  type SituacaoExperiencia,
-} from "@cicluz/shared/dp/experiencia-regras.ts";
+import { situacaoDaExperiencia, type SituacaoExperiencia } from "@cicluz/shared/dp/experiencia-regras.ts";
 import type { Pessoa } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
 

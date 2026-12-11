@@ -73,7 +73,8 @@ export function ResumoPeriodo({
         titulo="Experiência vencendo"
         texto={
           vencendo.length
-            ? nomes(vencendo.map((l) => l.p)) + ": a etapa do contrato de experiência termina logo. Veja o aviso de cada um."
+            ? nomes(vencendo.map((l) => l.p)) +
+              ": a etapa do contrato de experiência termina logo. Veja o aviso de cada um."
             : "Nenhum contrato de experiência perto do fim da etapa."
         }
         direita={<Numero valor={vencendo.length} alerta={vencendo.length > 0} />}

@@ -4,8 +4,20 @@ import { experiencias, pillDoPrazo, textoDoAviso } from "./experiencia.ts";
 
 // Lista do contrato de experiência no DES - Período de Teste (P-85): ordem, quem entra e os textos do aviso. Dados fictícios.
 
-const exp = (start: string, stage1Days = 45, stage2Days = 45) => ({ start, stage1Days, stage2Days, notes: "", versao: 1, updatedAt: "" });
-const pessoa = (id: string, extra: Partial<Pessoa> = {}): Pessoa => ({ id, name: "Pessoa " + id, status: "ATIVO", ...extra });
+const exp = (start: string, stage1Days = 45, stage2Days = 45) => ({
+  start,
+  stage1Days,
+  stage2Days,
+  notes: "",
+  versao: 1,
+  updatedAt: "",
+});
+const pessoa = (id: string, extra: Partial<Pessoa> = {}): Pessoa => ({
+  id,
+  name: "Pessoa " + id,
+  status: "ATIVO",
+  ...extra,
+});
 
 describe("contrato de experiência na tela do período de teste", () => {
   const hoje = "2027-01-10";

@@ -55,7 +55,11 @@ export function SecaoExperiencia({ linhas, avisoDias }: { linhas: LinhaExperienc
                   <td>{p.name}</td>
                   <td>{dataBR(p.experience!.start)}</td>
                   <td>{dataBR(s.fimPrimeira) + " · " + p.experience!.stage1Days + " dias"}</td>
-                  <td>{s.fimProrrogacao ? dataBR(s.fimProrrogacao) + " · " + s.totalDias + " dias no total" : "Sem prorrogação"}</td>
+                  <td>
+                    {s.fimProrrogacao
+                      ? dataBR(s.fimProrrogacao) + " · " + s.totalDias + " dias no total"
+                      : "Sem prorrogação"}
+                  </td>
                   <td>{ETAPA[s.etapa]}</td>
                   <td>
                     <span className={("pill " + pill.classe).trim()}>{pill.texto}</span>
@@ -78,7 +82,9 @@ export function SecaoExperiencia({ linhas, avisoDias }: { linhas: LinhaExperienc
         </p>
       )}
       {encerrados ? (
-        <p className="profiles-note">{RP.plural(encerrados, "contrato encerrado", "contratos encerrados") + " (não aparecem na tabela)."}</p>
+        <p className="profiles-note">
+          {RP.plural(encerrados, "contrato encerrado", "contratos encerrados") + " (não aparecem na tabela)."}
+        </p>
       ) : null}
     </SecaoLista>
   );
