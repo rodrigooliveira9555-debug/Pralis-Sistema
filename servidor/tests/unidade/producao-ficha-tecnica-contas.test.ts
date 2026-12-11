@@ -7,12 +7,62 @@ import { FichaTecnica as FT } from "@cicluz/shared";
 // de venda com o passo da loja, o custo que sobe da base, as tarefas de apoio) tem caso próprio. Dados fictícios.
 type Antigo = {
   planoDaFicha: (f: unknown, q: number, bem: (id: string) => unknown) => unknown;
-  custoDoPlano: (plano: unknown, f: { custoIngrediente: (x: { produtoId: string; quantidade: number; unidade: string }) => number | null; custoMinuto: (r: { cargoKey: string; cargoNome: string }) => number | null; precoEnergia: (t: string) => number | null }) => { ingredientes: number; maoDeObra: number; energia: number; total: number; faltas: string[] };
-  custoMinuto: (salario: number, p: { horasMes: number; encargosPct: number }) => number | null;
   converter: (q: number, u: string, p: unknown) => number | null;
-  nutricaoDaFicha: (f: unknown, c: { pesoG: (x: { produtoId: string; quantidade: number; unidade: string }) => number | null; valoresDe: (id: string) => Record<string, number> | null; nomeDe: (id: string) => string }) => { por100g: Record<string, number> | null };
 };
 const antigo = createRequire(import.meta.url)("../../../dist/producao/dominio.js") as Antigo;
+
+/*
+ * A conta do site antigo como estava em dist/producao/dominio.js até 11/12/2026 (C3 tirou do site: as contas são do servidor). Copiada aqui,
+ * sem mudar a lógica, só para provar que a conta nova dá o mesmo resultado. O plano (planoDaFicha) e a conversão continuam no site.
+ */
+type LinhaAntiga = { produtoId: string; quantidade: number; unidade: string };
+type RecursoDoPlano = { tempoEquipe: number; tempo: number; bem: { energia?: string; consumoHora?: number } | null; cargoKey: string; cargoNome: string };
+const centavos = (v: number) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+const arredAntigo = (n: number, casas = 3) => Math.round((n + Number.EPSILON) * 10 ** casas) / 10 ** casas;
+const referencia = {
+  custoMinuto(salario: number, { horasMes, encargosPct }: { horasMes: number; encargosPct: number }) {
+    if (!(salario > 0) || !(horasMes > 0)) return null;
+    return (salario * (1 + (Number(encargosPct) || 0) / 100)) / (horasMes * 60);
+  },
+  custoDoPlano(
+    plano: { etapas: { ingredientes: LinhaAntiga[]; recursos: RecursoDoPlano[] }[] },
+    f: { custoIngrediente: (x: LinhaAntiga) => number | null; custoMinuto: (r: RecursoDoPlano) => number | null; precoEnergia: (t: string) => number | null }
+  ) {
+    let ingredientes = 0; let maoDeObra = 0; let energia = 0;
+    const faltas = new Set<string>();
+    plano.etapas.forEach((e) => {
+      e.ingredientes.forEach((x) => { const v = f.custoIngrediente(x); if (v == null) faltas.add("custo ou conversão de ingrediente"); else ingredientes += v; });
+      e.recursos.forEach((r) => {
+        if (r.tempoEquipe > 0) { const m = f.custoMinuto(r); if (m == null) faltas.add("salário do cargo ou horas por mês"); else maoDeObra += r.tempoEquipe * m; }
+        const bem = r.bem;
+        if (bem && bem.energia && bem.energia !== "nenhuma" && bem.energia !== "solar" && r.tempo > 0) {
+          const preco = f.precoEnergia(bem.energia);
+          if (preco == null) faltas.add(bem.energia === "gas" ? "preço do gás" : "preço do kWh");
+          else energia += (r.tempo / 60) * (Number(bem.consumoHora) || 0) * preco;
+        }
+      });
+    });
+    return { ingredientes: centavos(ingredientes), maoDeObra: centavos(maoDeObra), energia: centavos(energia), total: centavos(ingredientes + maoDeObra + energia), faltas: [...faltas] };
+  },
+  nutricaoDaFicha(ficha: { etapas?: { ingredientes?: LinhaAntiga[] }[]; rendimentoLiquido?: number }, c: { pesoG: (x: LinhaAntiga) => number | null; valoresDe: (id: string) => Record<string, number> | null }) {
+    const soma: Record<string, number> = {};
+    let totalG = 0;
+    for (const e of ficha.etapas ?? []) {
+      for (const x of e.ingredientes ?? []) {
+        if (!x.produtoId || !(x.quantidade > 0)) continue;
+        const g = c.pesoG(x);
+        const v = c.valoresDe(x.produtoId);
+        if (g == null) continue;
+        totalG += g;
+        if (!v) continue;
+        for (const [k, val] of Object.entries(v)) if (typeof val === "number") soma[k] = (soma[k] || 0) + (val * g) / 100;
+      }
+    }
+    const liquidoG = ficha.rendimentoLiquido && ficha.rendimentoLiquido > 0 ? ficha.rendimentoLiquido * 1000 : totalG;
+    if (!(liquidoG > 0) || !Object.keys(soma).length) return { por100g: null };
+    return { por100g: Object.fromEntries(Object.entries(soma).map(([k, v]) => [k, arredAntigo((v * 100) / liquidoG, 1)])) };
+  }
+};
 
 // Farinha em saco de 25 kg (R$ 100 o saco), açúcar em kg (R$ 5), ovo em unidade de 50 g (R$ 1), a massa base (fabricada).
 const PRODUTOS: Record<string, FT.ProdutoDaFicha & { custoUnitario: number | null }> = {
@@ -28,7 +78,7 @@ const BENS: Record<string, FT.BemDaConta> = {
 };
 const PAR = { horasMes: 220, encargosPct: 80 };
 const SALARIO: Record<string, number> = { PADEIRO: 2200 };
-const custoMinuto = (_k: string | null, nome: string | null) => (nome && SALARIO[nome] ? antigo.custoMinuto(SALARIO[nome]!, PAR) : null);
+const custoMinuto = (_k: string | null, nome: string | null) => (nome && SALARIO[nome] ? referencia.custoMinuto(SALARIO[nome]!, PAR) : null);
 const precoEnergia = (t: string) => (t === "gas" ? 8 : 0.95);
 const VALORES: Record<string, Record<string, number>> = { "p-farinha": { kcal: 360, proteina: 10 }, "p-acucar": { kcal: 387, proteina: 0 }, "p-ovo": { kcal: 143, proteina: 13 } };
 
@@ -58,7 +108,7 @@ describe("contas da ficha técnica: a mesma conta do site antigo", () => {
   it("custo (ingredientes, mão de obra, energia, total) igual ao de antes, para várias quantidades", () => {
     for (const q of [100, 50, 400]) {
       const plano = antigo.planoDaFicha(fichaAntiga, q, (id) => BENS[id] ?? null);
-      const antes = antigo.custoDoPlano(plano, {
+      const antes = referencia.custoDoPlano(plano as Parameters<typeof referencia.custoDoPlano>[0], {
         custoIngrediente: (x) => {
           const p = PRODUTOS[x.produtoId];
           const c = antigo.converter(x.quantidade, x.unidade, p);
@@ -76,10 +126,9 @@ describe("contas da ficha técnica: a mesma conta do site antigo", () => {
       expect(FT.naUnidadeDoEstoque(q, u, PRODUTOS[id]), `${q} ${u} de ${id}`).toBe(antigo.converter(q, u, PRODUTOS[id]));
   });
   it("nutrição por 100 g igual à de antes (sobre o peso final, já com a perda de cocção)", () => {
-    const antes = antigo.nutricaoDaFicha(fichaAntiga, {
+    const antes = referencia.nutricaoDaFicha(fichaAntiga, {
       pesoG: (x) => FT.gramasDoItem(x, PRODUTOS[x.produtoId]),
-      valoresDe: (id) => VALORES[id] ?? null,
-      nomeDe: (id) => PRODUTOS[id]?.nome ?? id
+      valoresDe: (id) => VALORES[id] ?? null
     });
     const depois = FT.nutricaoDaFichaTecnica(nova(), { produto: (id) => PRODUTOS[id], fichaPadrao: () => null, valoresDe: (id) => VALORES[id] ?? null });
     expect(Object.keys(depois.por100g!).sort()).toEqual(Object.keys(antes.por100g!).sort());
