@@ -37,7 +37,7 @@ function carregar(){if(lendo)return lendo;if(!API()||!RG()){loadError=true;aviso
   /* O que não entrou fica guardado neste navegador (cópia de segurança), nunca some em silêncio. */
   if(t?.fora)aviso.erro=conta(t.fora,'ocorrência do navegador não entrou no servidor','ocorrências do navegador não entraram no servidor')+' (pessoa fora do cadastro ou dados incompletos). Ficaram guardadas neste navegador como cópia de segurança: lance de novo pela tela, se precisar.';
   const r=await API().ler();if(r.estado)aplicar(r.estado);else{loadError=!carregado;aviso.erro=r.erro+(r.status===403?'':' Recarregue a página antes de alterar.')}
-  const rc=await catalogo;if(rc?.erro&&!aviso.erro)aviso.erro='Tipos de ocorrência: '+rc.erro})().finally(()=>{lendo=null;if(!carregado)window.dispatchEvent(new CustomEvent('cicluz-ocorrencias-atualizadas'));if(view.classList.contains('show')){paintLoad();renderHistory();if(!saving)save.disabled=loadError||!data.podeEditar;paintCatalog()}});return lendo}
+  const rc=await catalogo;if(rc?.erro&&!aviso.erro)aviso.erro='Tipos de ocorrência: '+rc.erro})().finally(()=>{lendo=null;if(!carregado)window.dispatchEvent(new CustomEvent('cicluz-ocorrencias-falhou'));if(view.classList.contains('show')){paintLoad();renderHistory();if(!saving)save.disabled=loadError||!data.podeEditar;paintCatalog()}});return lendo}
 function load(){if(!carregado&&!lendo)carregar();return lendo||Promise.resolve()}
 /* Conflito de versão: relê a lista do servidor (fechar e abrir de novo passa a trazer a versão atual). */
 function recarregar(){carregado=false;return carregar()}

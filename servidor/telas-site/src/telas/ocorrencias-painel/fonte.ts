@@ -6,8 +6,10 @@ import type { EstadoCatalogo, RegistroOcorrencia } from "./regras.ts";
 // a lista e o catálogo do servidor e avisam quando mudam ("cicluz-ocorrencias-atualizadas", "cicluz-ocorrencias-catalogo-atualizado").
 // O painel só lê; quem grava continua sendo a tela.
 
+// "cicluz-ocorrencias-falhou" é só do painel (a leitura falhou): o aviso de "atualizadas" faria as outras telas lerem de novo, em laço.
 const EVENTOS = [
   "cicluz-ocorrencias-atualizadas",
+  "cicluz-ocorrencias-falhou",
   "cicluz-ocorrencias-catalogo-atualizado",
   "cicluz-pessoas-atualizadas",
 ];
