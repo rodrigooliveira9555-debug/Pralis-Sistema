@@ -17,7 +17,7 @@ const Abrir = ({ rotulo, aoClicar }: { rotulo: string; aoClicar: () => void }) =
 );
 
 /** Valor e, quando há tela da etapa, o botão Abrir. */
-const Direita = ({ v, alerta, abrir }: { v: number; alerta?: boolean; abrir?: ReactNode }) => (
+const Direita = ({ v, alerta, abrir }: { v: number; alerta?: boolean | undefined; abrir?: ReactNode }) => (
   <>
     <Valor v={v} alerta={alerta} />
     {abrir}

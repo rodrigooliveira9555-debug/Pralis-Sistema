@@ -33,7 +33,7 @@ export const Icone = ({ nome }: { nome: NomeIcone }) => (
 );
 
 /** Valor à direita da linha; em âmbar quando pede atenção (compras-alerta-texto, contraste conferido nos dois temas). */
-export const Valor = ({ v, alerta }: { v: string | number; alerta?: boolean }) => (
+export const Valor = ({ v, alerta }: { v: string | number; alerta?: boolean | undefined }) => (
   <b className={alerta ? "compras-alerta-texto" : undefined}>{String(v)}</b>
 );
 
