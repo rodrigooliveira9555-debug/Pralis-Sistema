@@ -5,8 +5,8 @@
  * cadastro grava e as regras continuam sendo as das telas que chamam este componente.
  *
  * criar({ grade, titulo, rotuloNovo, dicaNovo, colunas, preferencia, itens(), aoNovo, vazio, nota, contagem, topo })
- *   topo (opcional, 10/12/2026): { no, desenhar() } desenhado a cada vez que a lista se refaz e posto antes do quadro (o resumo das
- *   etapas da admissão, em React: window.CicluzDPTopo, dist/dp/react/telas-dp.js).
+ *   topo (opcional, 10/12/2026): função que devolve { no, desenhar() } (pedida até vir, porque dist/dp/react/telas-dp.js carrega depois
+ *   de people.js), desenhado a cada vez que a lista se refaz e posto antes do quadro (o resumo das etapas da admissão, em React).
  *   itens(): [{ id, nome, icone(path svg), rotuloIcone, celulas: { chave: texto }, estado, aoAbrir, extras: [{ rotulo, caminho, aoClicar }] }]
  *   devolve { no, desenhar() } — no vai dentro de .content da tela; desenhar() relê itens() e refaz a tabela.
  */
@@ -16,6 +16,8 @@
     const U = window.CicluzComprasUI;
     const { grade, titulo, rotuloNovo, dicaNovo, colunas, preferencia, itens, aoNovo, vazio, nota, contagem, topo } = opcoes;
     const no = U.el('div', 'gp-entrada');
+    let topoPronto = null;
+    const pegarTopo = () => topoPronto || (topoPronto = (topo && topo()) || null);
     function desenhar() {
       const lista = itens();
       const linhas = U.el('div', 'compras-lista compras-lista-grade');
@@ -34,8 +36,9 @@
       }
       // A explicação é a primeira linha do quadro (U.infoDaLista), não um texto solto acima dele.
       U.infoDaLista(sec, nota, preferencia || grade);
-      if (topo) topo.desenhar();
-      no.replaceChildren(...(topo ? [topo.no] : []), sec);
+      const t = pegarTopo();
+      if (t) t.desenhar();
+      no.replaceChildren(...(t ? [t.no] : []), sec);
     }
     function linha(i, linhas) {
       const row = U.linhaLista({
