@@ -921,7 +921,7 @@ Ficam aqui o que foi **adotado sem o Rodrigo confirmar** e o que **depende dele*
   - **Um select só** para "Como este produto é comprado?": UN, KG, LT, UN/CX, UN/FD, UN/PCT, UN/SC, UN/PLT. Depois, a cada nível, "Dentro da UN/PLT de <produto> tem?" (outra embalagem, UN, KG ou LT) e "Quantos?", até chegar em KG/LT (aceita decimal: 500 g = 0,500 KG) com "exatos ou aproximados" (peso variável), ou numa UN sem nada dentro. G e ML não entram mais na compra.
   - **Referências de compra:** cada nível (menos o KG/LT do fim) é uma forma de comprar, ex.: "UN/PLT DE LEITE EM PÓ C/ 5 UN/CX C/ 40 UN/PCT C/ 0,400 KG". A loja marca as que compra (1 ou mais) e uma é a **principal**: o custo da embalagem de compra é dela.
   - **Unidade de estoque: a regra de antes.** UN antes do KG/LT (ovo, garrafa) conta em UN; embalagem antes do KG/LT (pacote, saco) conta em KG/LT. Produto já cadastrado não troca a unidade.
-  - **Referência de venda:** campo próprio (conteúdo + UN, KG, LT, G ou ML) e nome final = nome + conteúdo, **sem a marca** ("CX DE OVOS 360 UN", não "CX DE OVOS YANA 360 UN"). Sem conteúdo, é só o nome. A marca continua no campo Marca.
+  - **Referência de venda:** campo próprio (conteúdo + UN, KG, LT, G ou ML) e nome final = nome + conteúdo, **sem a marca** ("CX DE OVOS 360 UN", não "CX DE OVOS YANA 360 UN"). Sem conteúdo, é só o nome. A marca continua no campo Marca. *(No **produto base** de fabricação própria: **SUPERADA em 10/12/2026** → ver P-85, resposta 6: o nome da base leva a marca da empresa.)*
   - **"Para que serve este produto?"** é a mesma pergunta de antes (vendido/insumo), num select (Produção/transformação, Venda, Ambos) na etapa 1, com "Embalagem ou material de uso?". Não é obrigatória (produto importado sem marcação continua salvando).
   - **Nada convertido em massa:** o produto de antes é lido pelos campos de antes e passa ao formato novo quando é salvo. Os campos de antes (embalagem, quantidade, medida de compra, conteúdo) continuam gravados pela referência principal, e o Compras e a Produção seguem lendo os mesmos. Compra pela metade não trava o salvar: o produto liberado fica pendente em "como se compra", como antes.
   - **Recebimento:** aceita receber em qualquer referência marcada, com o fator dela.
@@ -1237,3 +1237,15 @@ Simples, Completo, Cadastro Colaborador, Admissão, Período de Teste e Demissã
 **Quem decidiu:** Zé (11/12/2026), ao completar o Patrimônio publicado (armário de assadeiras e mesa de panificação).
 **Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
 **Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
+
+## P-85 — Ficha do Produto: Estrutura e Processos (PDF de 09/12/2026) — respostas de 10/12/2026
+Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte única do trabalho, blocos A a E). Respondidas pelo Zé em 10/12/2026:
+- **1. Tempo da etapa: por ciclo.** O ciclo (tempo e capacidade) é cadastrado no Patrimônio; a quantidade define o número de ciclos;
+  tempo da etapa = nº de ciclos × tempo do ciclo. **Aberta (1a):** etapa sem equipamento de ciclo (pré-pesar, picar, montar): tempo informado na etapa, por lote?
+- **3. O nível profissional muda o tempo da etapa: sim** (o iniciante demora mais que o experiente). **Aberta (3a):** quanto muda por
+  nível e de qual nível é o tempo cadastrado. Sem esse número, nada altera o tempo.
+- **6. Nome do produto base com a marca da empresa: sim** ("Arroz Pralis 200 g" = nome + marca + gramatura da ficha). Substitui, só na
+  base, o "nome final sem a marca" de 09/12 (referência de venda, PR #276); comprado e fabricado final continuam sem a marca.
+- **Continuam abertas (Rodrigo):** 2 (minutos presos no acompanhamento parcial), 4 (embalagem na estrutura), 5 (quando a ficha é
+  "básica"; prazo padrão e o que acontece ao vencer), 7 (de 5 para 3 níveis), 8 (salário do custo de mão de obra sem cargo na etapa),
+  9 (Receber e Higienizar fora do catálogo de 19 processos).

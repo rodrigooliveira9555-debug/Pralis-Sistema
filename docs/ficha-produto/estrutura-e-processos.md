@@ -105,7 +105,7 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 | C5 | **Base dentro de base** em qualquer profundidade; custo, peso e nutrição **sobem** das fichas de baixo | 🟡 só o peso sobe | Custo do item que é base = custo da ficha da base (por kg/unidade de rendimento); nutrição idem; a ordem de produção desce todos os níveis. |
 | C6 | **Bloquear referência circular** (direta ou indireta) ao salvar | 🟡 só auto-referência | Regra no shared + conferência no servidor (percorre a estrutura). |
 | C7 | **Ficha sem ingrediente não salva** | 🔄 salva | Regra no shared + servidor. |
-| C8 | **Nome da base** = nome + marca da empresa + gramatura ("Arroz Pralis 200 g") | 🔄 nome final sem marca (09/12) | **Pergunta 6.** Sem resposta, manter a regra atual. |
+| C8 | **Nome da base** = nome + marca da empresa + gramatura ("Arroz Pralis 200 g") | 🔄 nome final sem marca (09/12) | **Pergunta 6 respondida (10/12): com a marca, só na base.** Montar o nome da base com a marca da empresa e a gramatura da ficha. |
 
 ### 2.4 Ordem da ficha, etapas e bloco da etapa — Bloco C
 | # | Item | Hoje | O que fazer |
@@ -118,7 +118,7 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 | C14 | **Equipamentos** (filtrados pelo processo) e **utensílios** (ligados ao equipamento) | 🟡 qualquer bem | A3 + C11. |
 | C15 | **Capacidade** mín./máx. do produto no utensílio/equipamento principal da etapa; converter o pedido em quantidade e mostrar quantos ciclos/panelas — **só informa, não arredonda** | 🟡 motor de ciclo (P-71 F5) e avisos da masseira | Capacidade na etapa; o motor de ciclo lê dela; contínuo por hora (incluir `capacidadeHora` no motor). |
 | C16 | **Acompanhamento** com / sem / parcial (+ minutos presos no parcial) | 🔄 percentual | Trocar; converter os dados antigos (100% = com; 0% = sem; resto = parcial). Minutos presos: **pergunta 2**. |
-| C17 | **Tempo da etapa** | ✅ `tempoMin` | Unidade (por ciclo ou por quantidade): **pergunta 1**. |
+| C17 | **Tempo da etapa** | ✅ `tempoMin` | **Pergunta 1 respondida (10/12): por ciclo.** Tempo e capacidade do ciclo vêm do bem no Patrimônio; a quantidade dá o nº de ciclos. Etapa sem equipamento de ciclo: pergunta 1a. |
 | C18 | **Tarefas de apoio** (organizar, higienizar, separar…, cada uma com tempo e escopo equipamento/utensílio/ingrediente), separadas do tempo de produção | ⬜ | Lista na etapa; entra no tempo da pessoa e no custo de mão de obra. |
 | C19 | **Nível profissional mínimo** (iniciante / intermediário / avançado) — sem cargo na etapa | 🔄 5 níveis + cargo na etapa | Depende do bloco E (nível no cargo). **Pergunta 7** (5 → 3). |
 
@@ -146,14 +146,21 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
 | E1 | **Nível no cargo** (ajudante = iniciante, cozinheiro = intermediário, chef = avançado) | ⬜ cargo sem nível | Campo no cadastro de cargos. **Cadastro de cargos é do DP (Marco): alinhar com ele antes.** |
 | E2 | **Quem pode executar** = cargos ligados ao produto/setor (ficha do cargo, organograma) × nível ≥ mínimo da etapa | ⬜ | Regra no shared; cronograma e custo de mão de obra passam a escolher o cargo por ela (sem cargo fixo na etapa). |
 | E3 | Custo de mão de obra sem cargo na etapa | 🔄 usa o salário do cargo da etapa | Definir qual salário vale (menor cargo apto? média?) — **pergunta 8**. |
-| E4 | Nível ajusta o tempo da etapa | ⬜ [proposta] | **Pergunta 3.** Não implementar sem resposta. |
+| E4 | Nível ajusta o tempo da etapa | ⬜ | **Pergunta 3 respondida (10/12): sim, o nível muda o tempo.** Falta o tamanho do ajuste (pergunta 3a); sem ele, não altera. |
 
 ---
 
 ## 3. Perguntas abertas (para o Rodrigo; o Zé encaminha). Nenhum bloco inventa a resposta.
 1. **Tempo da etapa**: por ciclo/lote (20 min por panela), por quantidade (min/kg) ou os dois conforme o equipamento?
+   - **RESPONDIDA (Zé, 10/12/2026): por ciclo.** "Ciclo é cadastrado no patrimônio e a quantidade define o número de ciclos." O tempo de
+     um ciclo e a capacidade dele vêm do bem no Patrimônio (`ciclos[].tempoMin`, `minimo`, `maximo`); a quantidade da etapa diz quantos
+     ciclos; tempo da etapa = nº de ciclos × tempo do ciclo. O motor de ciclo (C15) já conta os ciclos e só informa, não arredonda.
+   - **1a (aberta):** e a etapa **sem equipamento de ciclo** (pré-pesar, picar, montar)? O tempo é informado na etapa, por lote, como hoje?
 2. **Acompanhamento parcial**: informar os minutos em que a pessoa fica presa?
 3. **Nível profissional** altera o tempo da etapa?
+   - **RESPONDIDA (Zé, 10/12/2026): sim.** "Um profissional iniciante demora mais a fazer algo que um experiente."
+   - **3a (aberta):** quanto muda? Falta o tamanho do ajuste por nível (ex.: iniciante +X%, avançado −Y%) e de qual nível é o tempo
+     cadastrado (o do nível mínimo da etapa?). Sem esse número, o Bloco E guarda o nível e **não** altera o tempo.
 4. **Embalagem**: fica na estrutura (decisão atual do PDF) ou só numa etapa "embalar"?
 5. **Prazo da ficha** de produto já vendido: valor padrão e o que acontece quando vence (alerta? bloqueio da ordem automática?). E quando a ficha é "básica" (o mínimo para produzir) × "completa"?
    - **Aguardando (Bloco B, 10/12/2026).** Feito sem inventar: o banco e as telas aceitam "básica" (0066), mas **nenhum produto fica
@@ -161,7 +168,10 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
      um campo opcional, **sem valor padrão**, no Como se pede do cadastro; vencer o prazo **só avisa** (lista, cadastro e Ficha), não trava.
    - Sugestão para o Rodrigo decidir: básica = tem o Como se pede e falta a ficha técnica (é o que hoje já deixa pedir à mão, B7).
 6. **Nome com a marca da empresa** ("Arroz Pralis 200 g"): vale o PDF ou a decisão do Zé de 09/12 (nome final sem marca)? Só para o produto base?
-   - **Aguardando.** O Bloco B manteve a regra atual: nome final = nome + conteúdo, **sem a marca** (`montarNomeFinal`).
+   - **RESPONDIDA (Zé, 10/12/2026): pode ser com a marca** no produto base: "Arroz Pralis 200 g" = nome + marca da empresa + gramatura
+     (seção 2.3 do PDF). O nome continua sem número; a gramatura vem do rendimento/porcionamento da ficha. **Substitui**, só para o produto
+     base, a regra de 09/12 (nome final sem a marca, PR #276), que continua valendo para o produto comprado e o fabricado final.
+     Implementação: Bloco C (C8), junto da gramatura que sai da ficha.
 7. **Níveis**: passar de 5 (ajudante, iniciante, intermediário, avançado, especialista) para 3 — como ficam as fichas que usam ajudante e especialista?
 8. **Custo de mão de obra** sem cargo na etapa: qual salário entra (o menor cargo apto, a média dos aptos, outro)?
 9. **Receber / conferir** e **Higienizar / organizar** (dois dos 9 grupos antigos da Ficha Técnica) não estão entre os 19 processos do PDF.
@@ -202,8 +212,8 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | Bloco | Situação | Sessão / ramo / PR |
 | ----- | -------- | ------------------ |
 | Documentação | feita (10/12/2026) | ramo `docs/ficha-estrutura-processos` |
-| A | feito no ramo, PR aberto, **não publicado** (A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando). Migration 0067 | ramo `claude/ficha-bloco-a-processos-e0b81c` |
-| B | **feito, aguardando publicação** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
+| A | **publicado** (10/12/2026). A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando. Migration 0067 | ramo `claude/ficha-bloco-a-processos-e0b81c`, PR #290 |
+| B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
 | C | aguarda A e B | — |
 | D | aguarda C | — |
 | E | aguarda C e o alinhamento com o Marco | — |
@@ -236,4 +246,5 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 - O setor responsável passou a ser conferido pelo cadastro (tem de existir na árvore de áreas e setores), como a Ficha fazia.
 - E2.04 (o final tem preço maior que zero) continua valendo só quando alguém troca o preço; "sem preço" (vazio) e 0 contam igual, para o final ainda sem preço poder salvar o Como se pede.
 
-**Aguardando:** pergunta 5 (quando é básica; valor padrão do prazo e o que acontece ao vencer) e pergunta 6 (nome com a marca).
+**Aguardando:** pergunta 5 (quando é básica; valor padrão do prazo e o que acontece ao vencer). A pergunta 6 foi respondida em 10/12
+(nome da base com a marca) e vai para o Bloco C.
