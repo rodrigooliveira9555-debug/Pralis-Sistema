@@ -75,7 +75,7 @@ try {
   const titulos = await tela.locator('.compras-secao .compras-secao-cab h3').allTextContents();
   ok(titulos.join('|') === 'Como funciona|Resumo|Loja › Caixa|Loja › Padaria', 'passo a passo, resumo e grupos na ordem da árvore: ' + titulos.join('|'));
   const resumo = tela.locator('.compras-lista[aria-label="Resumo"]');
-  const numero = async (t) => (await resumo.locator('.compras-linha', { hasText: t }).locator('.compras-linha-direita').innerText()).trim();
+  const numero = async (t) => (await resumo.locator('.compras-linha', { has: s.locator('.compras-linha-texto > b', { hasText: new RegExp('^' + t + '$') }) }).locator('.compras-linha-direita').innerText()).trim();
   ok((await numero('Vagas previstas')) === '3' && (await numero('Pessoas')) === '3' && (await numero('Faltam')) === '0' && (await numero('Acima do previsto')) === '0', 'resumo: 3 previstas, 3 pessoas, 0 faltam, 0 acima');
   ok(/3 postos em 2 lugares/.test(await resumo.innerText()) && /100% das vagas ocupadas/.test(await resumo.innerText()), 'resumo explica postos, lugares e a ocupação');
   ok(/3 de 3 vagas/.test(await tela.locator('.compras-secao', { hasText: 'Loja › Caixa' }).locator('.compras-secao-cab').innerText()), 'ocupação do lugar no cabeçalho do grupo');
@@ -91,6 +91,7 @@ try {
   await tela.getByRole('combobox', { name: 'Mostrar' }).selectOption({ label: 'Só os completos' });
   ok(await tela.getByText('Mostrando 2 de 3 postos.').isVisible() && (await tela.getByText('Sem vaga prevista').count()) === 0, 'só os completos: "Mostrando 2 de 3 postos."');
   await tela.getByRole('combobox', { name: 'Mostrar' }).selectOption({ index: 0 });
+  await tela.getByRole('button', { name: 'Abrir busca: Buscar posto' }).click();
   await tela.getByRole('searchbox', { name: 'Buscar posto' }).fill('zzz');
   ok(await tela.getByText('Nenhum posto com estes filtros.').isVisible(), 'busca sem achado avisa');
   await tela.getByRole('button', { name: 'Limpar os filtros' }).click();

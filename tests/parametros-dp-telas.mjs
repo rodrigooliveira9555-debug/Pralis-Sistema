@@ -89,7 +89,8 @@ try {
   ok((await resumo.locator('h3').innerText()) === 'Resumo' && (await resumo.locator('.compras-linha').count()) === 3, 'resumo com três linhas no topo');
   ok(/Parâmetros/.test(await resumo.innerText()) && /Mudanças agendadas/.test(await resumo.innerText()) && /Pedem confirmação/.test(await resumo.innerText()), 'resumo: parâmetros, agendadas e a confirmar');
   ok((await tela.locator('.parametro-dp-onde').count()) >= 1, 'cada grupo diz onde o valor é usado');
-  const tol = tela.locator('.compras-linha', { hasText: 'Tolerância por marcação' });
+  // Pela etiqueta da linha do parâmetro: o Resumo também cita o nome em "Mudanças agendadas".
+  const tol = tela.locator('.compras-linha[aria-label*="Tolerância por marcação"]');
   ok(/5 min · padrão/.test(await tol.innerText()), 'valor de hoje com "padrão"');
   ok((await tela.locator('.compras-linha', { hasText: 'Validar com o contador' }).count()) === 2, 'os dois de uniforme pedem o contador');
 

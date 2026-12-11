@@ -66,7 +66,7 @@ try {
 
   // Resumo.
   const resumo = tela.locator('.compras-secao', { has: s.locator('h3', { hasText: 'Resumo' }) });
-  const numero = async (t) => (await resumo.locator('.compras-linha', { hasText: t }).locator('.compras-linha-direita').innerText()).trim();
+  const numero = async (t) => (await resumo.locator('.compras-linha', { has: s.locator('.compras-linha-texto > b', { hasText: new RegExp('^' + t + '$') }) }).locator('.compras-linha-direita').innerText()).trim();
   ok((await numero('Horários ativos')) === '3' && /5x2 2 · 12x36 1/.test(await resumo.innerText()), 'resumo: 3 ativos, por escala');
   ok((await numero('Colaboradores vinculados')) === '1' && /Sem ninguém: /.test(await resumo.innerText()), 'resumo: 1 vinculado e os horários sem ninguém');
 

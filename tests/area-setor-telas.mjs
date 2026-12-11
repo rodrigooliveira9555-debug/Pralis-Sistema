@@ -68,7 +68,7 @@ try {
   const painel = s.locator('#sector-content .area-painel');
   await painel.getByText('Vagas e pessoas por área').waitFor();
   const resumo = painel.locator('.compras-lista[aria-label="Resumo"]');
-  const numero = async (t) => (await resumo.locator('.compras-linha', { hasText: t }).locator('.compras-linha-direita').innerText()).trim();
+  const numero = async (t) => (await resumo.locator('.compras-linha', { has: s.locator('.compras-linha-texto > b', { hasText: new RegExp('^' + t + '$') }) }).locator('.compras-linha-direita').innerText()).trim();
   ok((await numero('Áreas')) === '2' && /3 setores · 1 subsetor/.test(await resumo.innerText()), 'resumo: 2 áreas, 3 setores, 1 subsetor');
   ok((await numero('Pessoas nas vagas')) === '1 de 2', 'resumo: 1 de 2 pessoas nas vagas');
   ok((await numero('Setores sem cargo')) === '2' && /Operação de Loja › Limpeza, Gestão de Pessoas › RH/.test(await resumo.innerText()), 'setores sem cargo com os nomes');
