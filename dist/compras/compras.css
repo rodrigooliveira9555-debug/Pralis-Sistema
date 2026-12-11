@@ -1705,17 +1705,17 @@ body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#secto
 
 /* Cabeçalho de etapas em CARTÃO (Rodrigo, 11/12/2026, modelo B; PILOTO no cadastro de cliente; stepper.js > createCartao): a faixa da cor da tela
    continua o cabeçalho e um cartão branco sobe por cima dela com o selo da etapa, o nome da etapa de agora, a próxima, o anel do andamento e os números. */
-.compras-form .stepper-wrap.stepper-cartao-wrap, .stepper-cartao-wrap { position: sticky; top: 0; z-index: 4; grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0 0 10px; isolation: isolate; } /* sem margem em cima: já nasce na posição em que fica preso, e não anda ao rolar (Rodrigo, 11/12/2026) */
-.stepper-cartao-wrap::before { content: ''; position: absolute; z-index: -1; top: -40px; left: -14px; right: -14px; height: calc(40px + 50%); border-radius: 0 0 calc(22px * var(--ui-canto-escala, 1)) calc(22px * var(--ui-canto-escala, 1)); background: var(--menu-accent, #eab308); } /* a faixa da cor vai até a metade do cartão (Rodrigo, 11/12/2026) */
+.compras-form .stepper-wrap.stepper-cartao-wrap, .stepper-cartao-wrap { --quadro-canto: 14px; position: sticky; top: 0; z-index: 4; grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0 0 10px; isolation: isolate; } /* sem margem em cima: já nasce na posição em que fica preso, e não anda ao rolar (Rodrigo, 11/12/2026) */
+.stepper-cartao-wrap::before { content: ''; position: absolute; z-index: -1; top: -40px; left: -14px; right: -14px; height: calc(40px + 50%); border-radius: 0 0 var(--quadro-canto) var(--quadro-canto); corner-shape: var(--ui-canto, round); background: var(--menu-accent, #eab308); } /* a faixa da cor vai até a metade do cartão (Rodrigo, 11/12/2026) */
 .stepper-cartao-wrap::after { content: ''; position: absolute; z-index: -2; top: -40px; left: -50vw; right: -50vw; bottom: 0; background: var(--layout-gap, #f5f5f7); }
-/* Cartão cinza um pouco mais escuro que os quadros (destaca sem ficar branco) e com a faixa da cor à esquerda contornando o canto, como os quadros (Rodrigo, 11/12/2026). */
-.stepper-cartao { --cartao-fundo: color-mix(in srgb, var(--theme-card, #fff) 91%, var(--layout-ink, #27272a)); display: grid; gap: 6px; padding: 10px 14px 10px 15px; border: 1px solid var(--layout-line, #dedee3); border-radius: calc(20px * var(--ui-canto-escala, 1)); corner-shape: var(--ui-canto-forma, round); background: var(--cartao-fundo); color: var(--layout-ink, #27272a); box-shadow: inset 5px 0 0 var(--menu-accent, #eab308), 0 10px 28px rgb(0 0 0 / .10); }
+/* Cartão num cinza mais forte que os quadros brancos, só pela cor e sem sombra em volta (Rodrigo, 11/12/2026), com a faixa da cor à esquerda contornando o canto, como os quadros. */
+.stepper-cartao { --cartao-fundo: color-mix(in srgb, var(--theme-card, #fff) 84%, var(--layout-ink, #27272a)); display: grid; gap: 6px; padding: 10px 14px 10px 15px; border: 1px solid var(--layout-line, #dedee3); border-radius: var(--quadro-canto); corner-shape: var(--ui-canto, round); background: var(--cartao-fundo); color: var(--layout-ink, #27272a); box-shadow: inset 5px 0 0 var(--menu-accent, #eab308); }
 .stepper-cartao-selo { justify-self: start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--menu-accent, #eab308) 18%, transparent); color: var(--panel-text, #a16207); font: 600 11px/16px var(--ui-font); }
 .stepper-cartao-selo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .stepper-cartao-meio { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .stepper-cartao-texto { display: grid; flex: 1; min-width: 0; }
 .stepper-cartao-peq { font: 500 11px/15px var(--ui-font); color: var(--muted, #73737a); }
-.stepper-cartao-titulo { font: 700 17px/22px var(--ui-font); color: var(--layout-ink, #27272a); overflow-wrap: anywhere; }
+.stepper-cartao-titulo { font: 600 var(--ui-title, 16px)/var(--ui-title-line, 20px) var(--ui-font); /* mesma letra do nome da janela (Novo cliente) */ color: var(--layout-ink, #27272a); overflow-wrap: anywhere; }
 .stepper-cartao-anel { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: conic-gradient(var(--menu-accent, #eab308) 0 var(--andamento, 0%), var(--layout-line, #e4e4e7) var(--andamento, 0%) 100%); }
 .stepper-cartao-anel > span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--cartao-fundo); font: 700 12px/1 var(--ui-font); color: var(--layout-ink, #27272a); }
 .stepper-cartao-rodape { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--layout-line, #e4e4e7); min-width: 0; }
@@ -1737,3 +1737,6 @@ dialog .panel > .head.cabecalho-cartao > .header-identity { flex: 1 1 auto; min-
 .cabecalho-cartao-botao { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .22); color: #fff; cursor: pointer; }
 .cabecalho-cartao-botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .cabecalho-cartao-botao:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* CANTO ÚNICO (Rodrigo, 11/12/2026): o cartão de etapas e a faixa da cor usam o mesmo canto dos quadros (--quadro-canto: 14 px vezes a escala do
+   canto Apple, no formato --ui-canto), para todas as curvas da tela serem iguais. */
+@supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .stepper-cartao-wrap { --quadro-canto: calc(14px * var(--ui-canto-escala, 1)); } }
