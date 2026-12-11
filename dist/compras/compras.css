@@ -633,7 +633,10 @@ body.cadastro-teste :is(.people-footer-left,.people-home-logo,.people-bottom-sea
 .compras-aniv-painel{width:min(320px,calc(100vw - 24px));gap:6px;padding:12px;background:var(--layout-gap,#f5f5f7)}
 /* Painel no cinza do fundo das telas; cada opção é um quadro branco, separado; a escolhida fica cheia na cor do menu. */
 .compras-aniv-painel .compras-grade-escolha{max-width:none;gap:6px;border:0;border-radius:0;background:transparent;overflow:visible}
-.compras-aniv-painel .compras-grade-escolha .compras-grade-celula{min-height:36px;border:1px solid var(--layout-line,#dedee3);border-radius:8px;box-shadow:none}
+.compras-aniv-painel .compras-grade-escolha .compras-grade-celula{min-height:36px;border:1px solid var(--layout-line,#dedee3);border-radius:999px;box-shadow:none}
+/* CALENDÁRIO DA DATA (Rodrigo, 11/12/2026, padrão; referência: a calculadora do iPhone): cada opção (dia, mês, ano) é OVAL, com as pontas todas redondas,
+   na tela larga (computador, celular deitado); na tela estreita (celular em pé) vira BOLINHA. A roleta da hora fica de fora (é lista, não grade). */
+@media (max-width: 599px) { .compras-aniv-painel .compras-grade-escolha .compras-grade-celula:not(.compras-hora-lista .compras-grade-celula) { justify-self: center; width: min(100%, 44px); min-height: 0; height: auto; aspect-ratio: 1; padding: 0; border-radius: 50%; } }
 /* Campo obrigatório vazio (17/11/2026): só a moldura do campo fica na cor do menu (o nome do campo não muda) e, embaixo, a linha de aviso com o ícone de exclamação. Aparece só quando Avançar ou Salvar não passa.
    O texto usa a cor de texto do menu (--panel-text), que tem contraste sobre o branco; o contorno e o ícone, a cor do menu. */
 /* A moldura dos campos vem das variáveis --layout-line e --ui-border-base (regras gerais de campo): aqui elas apontam para a cor do menu, só neste campo. O id dentro do :is() não existe na tela: só dá peso ao seletor, como nas regras gerais, para a cor valer também com o cursor no campo. */
@@ -671,7 +674,7 @@ body.dark-theme .compras-campo>.campo-aviso>span{color:var(--layout-ink,#f2f1f6)
 .compras-aniv-painel .compras-grade-escolha.compras-hora-lista{grid-template-columns:minmax(0,1fr);gap:var(--gap);position:relative;box-sizing:border-box;height:calc(var(--cel)*5 + var(--gap)*4);padding:calc((var(--cel)*4 + var(--gap)*4)/2) 4px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none}
 .compras-hora-lista::-webkit-scrollbar{display:none}
 .compras-hora-lista:focus-visible{outline:2px solid var(--menu-accent);outline-offset:2px}
-.compras-aniv-painel .compras-hora-lista .compras-grade-celula{height:var(--cel);min-height:var(--cel);scroll-snap-align:center;scroll-snap-stop:always}
+.compras-aniv-painel .compras-hora-lista .compras-grade-celula{border-radius:8px;height:var(--cel);min-height:var(--cel);scroll-snap-align:center;scroll-snap-stop:always}
 /* Roleta do campo de hora: uma faixa contínua fica parada no meio das duas colunas; dentro dela anda a cópia dos números de cada coluna (translateY = -scrollTop, ajustado pelo JS a cada rolagem). */
 .compras-hora-rodas{--cel:36px;--gap:6px;position:relative;display:grid;grid-template-columns:repeat(var(--colunas,2),minmax(0,1fr));gap:0 12px}
 .compras-hora-faixa{position:absolute;z-index:1;left:4px;right:4px;top:calc(var(--cel)*2 + var(--gap)*2);height:var(--cel);display:grid;grid-template-columns:repeat(var(--colunas,2),minmax(0,1fr));gap:20px;pointer-events:none;border-radius:8px;background:var(--menu-accent);color:var(--theme-surface,#fff);font:600 var(--ui-text,14px)/18px var(--ui-font)}
@@ -1637,7 +1640,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog) .compras-folha
 /* Canto contínuo, como o dos aparelhos da Apple (Rodrigo, 10/12/2026; PILOTO no cadastro de cliente): a curva entra aos poucos na reta, sem o "degrau"
    do arco comum. O formato vem do token --ui-canto (ui-foundation.css). Só nos quadros e campos (cantos retos arredondados); o que é redondo
    (bolinhas, chaves, ícones) continua círculo. Navegador que não entende corner-shape (ex.: Safari antigo) mostra o arredondado de antes. */
-dialog:has(.padrao-cadastro) :is(.content, .transferencia-valor-cab, .compras-fieldset, .compras-tipo-cartao, .compras-fieldset > *, input, select, textarea, .btn, .people-bottom-header, .compras-folha-caixa, .compras-grade-celula, .compras-escolha-itens, .compras-hora-faixa, .compras-hier-icone, .compras-hier-linha) {
+dialog:has(.padrao-cadastro) :is(.content, .transferencia-valor-cab, .compras-fieldset, .compras-tipo-cartao, .compras-fieldset > *, input, select, textarea, .btn, .people-bottom-header, .compras-folha-caixa, .compras-hora-lista .compras-grade-celula, .compras-escolha-itens, .compras-hora-faixa, .compras-hier-icone, .compras-hier-linha) {
   corner-shape: var(--ui-canto, round);
 }
 /* O canto contínuo precisa de mais espaço para começar cedo e virar devagar (como nos ícones da Apple): onde o navegador o entende, o tamanho de cada
@@ -1650,7 +1653,7 @@ dialog:has(.padrao-cadastro) :is(.content, .transferencia-valor-cab, .compras-fi
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) :is(.compras-fieldset, .compras-escolha-itens) { border-radius: calc(14px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .transferencia-valor-cab { border-radius: calc(16px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn { border-radius: calc(10px * var(--ui-canto-escala, 1)); }
-  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) :is(.compras-grade-celula, .compras-hora-faixa) { border-radius: calc(8px * var(--ui-canto-escala, 1)); }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) :is(.compras-hora-lista .compras-grade-celula, .compras-hora-faixa) { border-radius: calc(8px * var(--ui-canto-escala, 1)); }
 }
 /* TESTE (Rodrigo, 11/12/2026): no cadastro de cliente, os botões com círculo (Cancelar, Avançar, Voltar, Salvar) viram pílula: as pontas são meio círculo e contornam o círculo do ícone, 6 px por igual em volta. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn.acao-com-circulo { border-radius: 999px; corner-shape: round; }
