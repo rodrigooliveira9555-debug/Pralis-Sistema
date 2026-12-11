@@ -40,7 +40,13 @@ describe("catálogo por grupo", () => {
     ]);
     expect(g.map((x) => x.grupo + ":" + x.ativos)).toEqual(["A:2", "B:0", "C:1", "D:0", "E:1"]);
     expect(g[0]!.categorias).toEqual([
-      { nome: "Pontualidade", cadastros: 2, subcategorias: 2, tipos: ["Advertência", "Suspensão"], niveis: "Leve 1 · Médio 1" },
+      {
+        nome: "Pontualidade",
+        cadastros: 2,
+        subcategorias: 2,
+        tipos: ["Advertência", "Suspensão"],
+        niveis: "Leve 1 · Médio 1",
+      },
     ]);
     expect(g[0]!.niveisDaEscada).toEqual(["leve", "medio"]);
     expect(g[2]!.semNivel).toBe(1);

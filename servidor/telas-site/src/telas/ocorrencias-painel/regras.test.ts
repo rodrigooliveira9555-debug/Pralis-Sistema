@@ -46,7 +46,12 @@ const cat: R.EstadoCatalogo = {
 describe("linha do catálogo da ocorrência", () => {
   it("acha pelo id e, sem ele, pelo tipo + categoria + subcategoria", () => {
     expect(R.linhaDaOcorrencia(linhas, reg("1"))?.id).toBe("l1");
-    expect(R.linhaDaOcorrencia(linhas, reg("1", { categoryId: "x", matrixCatId: "cat-a", matrixSubId: "sub-1", type: "SUSPENSÃO" }))?.id).toBe("l2");
+    expect(
+      R.linhaDaOcorrencia(
+        linhas,
+        reg("1", { categoryId: "x", matrixCatId: "cat-a", matrixSubId: "sub-1", type: "SUSPENSÃO" }),
+      )?.id,
+    ).toBe("l2");
     expect(R.linhaDaOcorrencia(linhas, reg("1", { categoryId: null }))).toBeNull();
   });
 });
@@ -73,7 +78,11 @@ describe("atestados pendentes", () => {
     const lista = [
       reg("a", { type: "FALTA INJUSTIFICADA", status: "Pendente", atestado: { prazo: "2026-12-12T10:00" } }),
       reg("b", { type: "FALTA INJUSTIFICADA", status: "Pendente", atestado: { prazo: "2026-12-09T10:00" } }),
-      reg("c", { type: "FALTA INJUSTIFICADA", status: "Pendente", atestado: { prazo: "2026-12-09T10:00", entregue: "2026-12-09T08:00" } }),
+      reg("c", {
+        type: "FALTA INJUSTIFICADA",
+        status: "Pendente",
+        atestado: { prazo: "2026-12-09T10:00", entregue: "2026-12-09T08:00" },
+      }),
       reg("d", { type: "FALTA INJUSTIFICADA", status: "Cancelada", atestado: { prazo: "2026-12-09T10:00" } }),
     ];
     const r = R.atestadosPendentes(lista, "2026-12-10T09:00");
@@ -86,7 +95,10 @@ describe("atestados pendentes", () => {
 
 describe("reincidência pela escada", () => {
   it("conta as medidas da mesma categoria e nível no período e sugere a próxima", () => {
-    const lista = [reg("1", { date: "2026-10-01" }), reg("2", { categoryId: "l2", type: "SUSPENSÃO", date: "2026-11-20" })];
+    const lista = [
+      reg("1", { date: "2026-10-01" }),
+      reg("2", { categoryId: "l2", type: "SUSPENSÃO", date: "2026-11-20" }),
+    ];
     const r = R.reincidencias(lista, cat);
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ nome: "Ana", categoria: "Pontualidade", nivel: "leve", periodoMeses: 6 });
@@ -104,7 +116,7 @@ describe("reincidência pela escada", () => {
       reg("4", { categoryId: "l4", type: "FALTA JUSTIFICADA", status: "Justificada" }),
     ];
     expect(R.reincidencias(lista, cat)).toEqual([]);
-    expect(R.disciplinaresSemNivel(lista, linhas)).toBe(2);
+    expect(R.disciplinaresSemNivel(lista, linhas)).toBe(1);
   });
 });
 

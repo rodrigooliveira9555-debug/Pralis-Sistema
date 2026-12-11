@@ -19,7 +19,17 @@ const Redondo = ({ rotulo, d, acao }: { rotulo: string; d: string; acao: () => v
   </button>
 );
 
-function ResumoDoMes({ lista, cat, mes, mudarMes }: { lista: R.RegistroOcorrencia[]; cat: R.EstadoCatalogo | null; mes: string; mudarMes: (n: number) => void }) {
+function ResumoDoMes({
+  lista,
+  cat,
+  mes,
+  mudarMes,
+}: {
+  lista: R.RegistroOcorrencia[];
+  cat: R.EstadoCatalogo | null;
+  mes: string;
+  mudarMes: (n: number) => void;
+}) {
   const r = R.resumoDoMes(lista, cat?.linhas ?? [], mes);
   const n = r.porNivel;
   const punicao = n.leve + n.medio + n.grave;
@@ -38,7 +48,9 @@ function ResumoDoMes({ lista, cat, mes, mudarMes }: { lista: R.RegistroOcorrenci
         titulo="Ocorrências no mês"
         texto={
           (r.total ? "De " + R.plural(r.pessoas, "pessoa", "pessoas") + "." : "Nenhuma ocorrência neste mês.") +
-          (r.canceladas ? " " + R.plural(r.canceladas, "cancelada não entra", "canceladas não entram") + " na conta." : "")
+          (r.canceladas
+            ? " " + R.plural(r.canceladas, "cancelada não entra", "canceladas não entram") + " na conta."
+            : "")
         }
         direita={<Numero valor={r.total} />}
       />
@@ -62,7 +74,13 @@ function ResumoDoMes({ lista, cat, mes, mudarMes }: { lista: R.RegistroOcorrenci
             ? "O cadastro do tipo não tem nível: não entra na escada. Defina em DES - Tipos de Ocorrência."
             : "Todas as ocorrências do mês têm nível."
         }
-        direita={n.sem ? <BotaoDeTexto texto={"Ver os " + n.sem} rotulo="Abrir DES - Tipos de Ocorrência" acao={abrirTipos} /> : <Numero valor={0} />}
+        direita={
+          n.sem ? (
+            <BotaoDeTexto texto={"Ver os " + n.sem} rotulo="Abrir DES - Tipos de Ocorrência" acao={abrirTipos} />
+          ) : (
+            <Numero valor={0} />
+          )
+        }
       />
     </SecaoLista>
   );
@@ -72,7 +90,10 @@ function Atestados({ lista }: { lista: R.RegistroOcorrencia[] }) {
   const pend = R.atestadosPendentes(lista, R.agoraLocal());
   const vencidos = pend.filter((p) => p.estado === "vencido").length;
   return (
-    <SecaoLista titulo="Atestados pendentes" contagem={{ total: pend.length, um: "atestado pendente", varios: "atestados pendentes" }}>
+    <SecaoLista
+      titulo="Atestados pendentes"
+      contagem={{ total: pend.length, um: "atestado pendente", varios: "atestados pendentes" }}
+    >
       {pend.length ? (
         pend.map(({ r, estado, prazo }) => (
           <LinhaDaLista
@@ -80,13 +101,23 @@ function Atestados({ lista }: { lista: R.RegistroOcorrencia[] }) {
             icone="documento"
             titulo={r.collaboratorName || "Sem nome"}
             texto={
-              r.type.charAt(0) + r.type.slice(1).toLocaleLowerCase("pt-BR") + " de " + dataBR(r.date) + " · " +
-              (estado === "vencido" ? "prazo venceu em " + quandoTexto(prazo) + ": a falta segue sem justificativa" : "entregar até " + quandoTexto(prazo))
+              r.type.charAt(0) +
+              r.type.slice(1).toLocaleLowerCase("pt-BR") +
+              " de " +
+              dataBR(r.date) +
+              " · " +
+              (estado === "vencido"
+                ? "prazo venceu em " + quandoTexto(prazo) + ": a falta segue sem justificativa"
+                : "entregar até " + quandoTexto(prazo))
             }
             direita={
               <>
                 {estado === "vencido" ? <b className="compras-alerta-texto">Vencido</b> : null}
-                <BotaoDeTexto texto="Ver" rotulo={"Ver a ocorrência de " + (r.collaboratorName || "") + " de " + dataBR(r.date)} acao={() => verDetalhes(r.id)} />
+                <BotaoDeTexto
+                  texto="Ver"
+                  rotulo={"Ver a ocorrência de " + (r.collaboratorName || "") + " de " + dataBR(r.date)}
+                  acao={() => verDetalhes(r.id)}
+                />
               </>
             }
           />
@@ -94,11 +125,16 @@ function Atestados({ lista }: { lista: R.RegistroOcorrencia[] }) {
       ) : (
         <div className="compras-vazio">
           <b>Nenhum atestado pendente.</b>
-          <p>Quando a pessoa avisa que vai trazer atestado de uma falta, o prazo aparece aqui até o atestado ser entregue.</p>
+          <p>
+            Quando a pessoa avisa que vai trazer atestado de uma falta, o prazo aparece aqui até o atestado ser
+            entregue.
+          </p>
         </div>
       )}
       {vencidos ? (
-        <p className="profiles-note">Prazo vencido não muda nada sozinho: o DP decide. O lembrete pelo WhatsApp fica em Ver.</p>
+        <p className="profiles-note">
+          Prazo vencido não muda nada sozinho: o DP decide. O lembrete pelo WhatsApp fica em Ver.
+        </p>
       ) : null}
     </SecaoLista>
   );
@@ -108,13 +144,19 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
   if (!cat)
     return (
       <SecaoLista titulo="Reincidência (escada)">
-        <p className="profiles-note" role="status">Sem os tipos de ocorrência a escada não é calculada. Se demorar, recarregue a página; o aviso de erro aparece no alto da tela.</p>
+        <p className="profiles-note" role="status">
+          Sem os tipos de ocorrência a escada não é calculada. Se demorar, recarregue a página; o aviso de erro aparece
+          no alto da tela.
+        </p>
       </SecaoLista>
     );
   const reinc = R.reincidencias(lista, cat);
   const semNivel = R.disciplinaresSemNivel(lista, cat.linhas);
   return (
-    <SecaoLista titulo="Reincidência (escada)" contagem={{ total: reinc.length, um: "pessoa em acompanhamento", varios: "pessoas em acompanhamento" }}>
+    <SecaoLista
+      titulo="Reincidência (escada)"
+      contagem={{ total: reinc.length, um: "pessoa em acompanhamento", varios: "pessoas em acompanhamento" }}
+    >
       {reinc.length ? (
         reinc.map((x) => (
           <LinhaDaLista
@@ -122,8 +164,17 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
             icone="pessoa"
             titulo={x.nome}
             texto={
-              x.categoria + (x.grupo ? " (" + x.grupo + ")" : "") + " · " + R.ROTULO_NIVEL[x.nivel] + ": " +
-              R.plural(x.sugestao.contadas, "medida", "medidas") + " desde " + dataBR(x.sugestao.desde) + " (" + x.periodoMeses + " meses)"
+              x.categoria +
+              (x.grupo ? " (" + x.grupo + ")" : "") +
+              " · " +
+              R.ROTULO_NIVEL[x.nivel] +
+              ": " +
+              R.plural(x.sugestao.contadas, "medida", "medidas") +
+              " desde " +
+              dataBR(x.sugestao.desde) +
+              " (" +
+              x.periodoMeses +
+              " meses)"
             }
             direita={
               <span className={R.pesada(x.sugestao) ? "compras-alerta-texto" : undefined}>
@@ -135,19 +186,25 @@ function Reincidencia({ lista, cat }: { lista: R.RegistroOcorrencia[]; cat: R.Es
       ) : (
         <div className="compras-vazio">
           <b>Ninguém com medida no período da escada.</b>
-          <p>Contam advertência, suspensão e justa causa da mesma categoria e nível, no período dos Parâmetros do DP.</p>
+          <p>
+            Contam advertência, suspensão e justa causa da mesma categoria e nível, no período dos Parâmetros do DP.
+          </p>
         </div>
       )}
       {semNivel ? (
         <div className="people-alert dp-painel-alerta">
           <span>
             {R.plural(semNivel, "medida disciplinar está", "medidas disciplinares estão") +
-              " em cadastro sem nível e não " + (semNivel === 1 ? "entra" : "entram") + " na escada."}
+              " em cadastro sem nível e não " +
+              (semNivel === 1 ? "entra" : "entram") +
+              " na escada."}
           </span>
           <BotaoDeTexto texto="Abrir DES - Tipos de Ocorrência" acao={abrirTipos} />
         </div>
       ) : null}
-      <p className="profiles-note">A escada só sugere. A decisão é do DP e do jurídico; nada é aplicado automaticamente.</p>
+      <p className="profiles-note">
+        A escada só sugere. A decisão é do DP e do jurídico; nada é aplicado automaticamente.
+      </p>
     </SecaoLista>
   );
 }

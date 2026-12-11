@@ -78,11 +78,18 @@ export function Diaria({ ctl, d }: { ctl: ControlePonto; d: PontoDiaResposta }) 
             mudar={setFiltro}
             busca={busca}
             buscar={setBusca}
-            contagem={{ pendentes: resumo.pendentes, atrasos: resumo.atrasos, sem_marcacao: resumo.semMarcacao, presentes: resumo.presentes }}
+            contagem={{
+              pendentes: resumo.pendentes,
+              atrasos: resumo.atrasos,
+              sem_marcacao: resumo.semMarcacao,
+              presentes: resumo.presentes,
+            }}
           />
         ) : null}
         <p className="profiles-note" role="status">
-          {filtrando && d.pessoas.length ? "Mostrando " + quantas(lista.length, "colaborador", "colaboradores") + " de " + d.pessoas.length + "." : ""}
+          {filtrando && d.pessoas.length
+            ? "Mostrando " + quantas(lista.length, "colaborador", "colaboradores") + " de " + d.pessoas.length + "."
+            : ""}
         </p>
         {d.pessoas.length && !lista.length ? (
           <Vazio titulo="Ninguém com este filtro." texto="Escolha Todos ou apague a busca para ver a lista inteira." />

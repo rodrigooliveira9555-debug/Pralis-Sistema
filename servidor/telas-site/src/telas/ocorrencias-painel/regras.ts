@@ -79,7 +79,11 @@ export const ORDEM_NIVEIS: ChaveNivel[] = ["leve", "medio", "grave", "registro",
 export const ROTULO_NIVEL: Record<ChaveNivel, string> = { ...NIVEL_ROTULO, sem: "Sem nível no catálogo" };
 export type ResumoDoMes = { total: number; canceladas: number; porNivel: Record<ChaveNivel, number>; pessoas: number };
 
-export function resumoDoMes(lista: readonly RegistroOcorrencia[], linhas: readonly LinhaCatalogo[], mes: string): ResumoDoMes {
+export function resumoDoMes(
+  lista: readonly RegistroOcorrencia[],
+  linhas: readonly LinhaCatalogo[],
+  mes: string,
+): ResumoDoMes {
   const doMes = lista.filter((r) => r.date.slice(0, 7) === mes);
   const porNivel = Object.fromEntries(ORDEM_NIVEIS.map((n) => [n, 0])) as Record<ChaveNivel, number>;
   const pessoas = new Set<string>();
@@ -87,7 +91,12 @@ export function resumoDoMes(lista: readonly RegistroOcorrencia[], linhas: readon
     porNivel[linhaDaOcorrencia(linhas, r)?.nivel ?? "sem"]++;
     pessoas.add(r.collaboratorId);
   }
-  return { total: doMes.length - doMes.filter(cancelada).length, canceladas: doMes.filter(cancelada).length, porNivel, pessoas: pessoas.size };
+  return {
+    total: doMes.length - doMes.filter(cancelada).length,
+    canceladas: doMes.filter(cancelada).length,
+    porNivel,
+    pessoas: pessoas.size,
+  };
 }
 
 // ---------- Atestados pendentes ----------
@@ -98,7 +107,10 @@ export function atestadosPendentes(lista: readonly RegistroOcorrencia[], agora: 
   for (const r of ativas(lista)) {
     const prazo = r.atestado?.prazo;
     if (!prazo) continue;
-    const estado = situacaoDoAtestado({ atestadoPrazoEm: prazo, atestadoEntregueEm: r.atestado?.entregue ?? null }, agora);
+    const estado = situacaoDoAtestado(
+      { atestadoPrazoEm: prazo, atestadoEntregueEm: r.atestado?.entregue ?? null },
+      agora,
+    );
     if (estado === "pendente" || estado === "vencido") fora.push({ r, estado, prazo });
   }
   return fora.sort((a, b) => a.prazo.localeCompare(b.prazo));
@@ -106,7 +118,11 @@ export function atestadosPendentes(lista: readonly RegistroOcorrencia[], agora: 
 
 // ---------- Reincidência (escada) ----------
 /** A lista da pessoa no formato da escada (o mesmo que o formulário monta em dist/occurrences.js, daPessoa). */
-export function anterioresDaPessoa(lista: readonly RegistroOcorrencia[], linhas: readonly LinhaCatalogo[], pessoaId: string): Anterior[] {
+export function anterioresDaPessoa(
+  lista: readonly RegistroOcorrencia[],
+  linhas: readonly LinhaCatalogo[],
+  pessoaId: string,
+): Anterior[] {
   return lista
     .filter((r) => r.collaboratorId === pessoaId)
     .map((r) => {
@@ -140,12 +156,16 @@ export function reincidencias(lista: readonly RegistroOcorrencia[], cat: EstadoC
   const pessoas = new Map<string, string>();
   for (const r of lista)
     if (!pessoas.has(r.collaboratorId))
-      pessoas.set(r.collaboratorId, (r.collaboratorName || "Sem nome") + (r.collaboratorActive === false ? " (inativo)" : ""));
+      pessoas.set(
+        r.collaboratorId,
+        (r.collaboratorName || "Sem nome") + (r.collaboratorActive === false ? " (inativo)" : ""),
+      );
   for (const [pessoaId, nome] of pessoas) {
     const anteriores = anterioresDaPessoa(lista, cat.linhas, pessoaId);
     const vistos = new Set<string>();
     for (const a of anteriores) {
-      if (!ehDisciplinar(a.tipo) || a.situacao === "cancelado" || !ehNivelComPunicao(a.nivel) || !a.categoriaId) continue;
+      if (!ehDisciplinar(a.tipo) || a.situacao === "cancelado" || !ehNivelComPunicao(a.nivel) || !a.categoriaId)
+        continue;
       const chave = a.categoriaId + "|" + a.nivel;
       if (vistos.has(chave)) continue;
       vistos.add(chave);
@@ -177,7 +197,9 @@ export function reincidencias(lista: readonly RegistroOcorrencia[], cat: EstadoC
 
 /** Medidas disciplinares ativas cujo cadastro não tem nível Leve, Médio ou Grave: a escada não as conta. */
 export const disciplinaresSemNivel = (lista: readonly RegistroOcorrencia[], linhas: readonly LinhaCatalogo[]) =>
-  ativas(lista).filter((r) => ehDisciplinar(tipoDoRotulo(r.type) ?? "") && !ehNivelComPunicao(linhaDaOcorrencia(linhas, r)?.nivel ?? null)).length;
+  ativas(lista).filter(
+    (r) => ehDisciplinar(tipoDoRotulo(r.type) ?? "") && !ehNivelComPunicao(linhaDaOcorrencia(linhas, r)?.nivel ?? null),
+  ).length;
 
 export const textoDaSugestao = (s: Sugestao) => textoDoPasso(s.passo);
 /** A próxima medida sugerida é suspensão ou justa causa (o âmbar fica só para estas). */
@@ -200,7 +222,13 @@ export function pessoasComOcorrencia(lista: readonly RegistroOcorrencia[]): Pess
   return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
-export type HistoricoDaPessoa = { lista: RegistroOcorrencia[]; ativas: number; disciplinares: number; canceladas: number; dias: number };
+export type HistoricoDaPessoa = {
+  lista: RegistroOcorrencia[];
+  ativas: number;
+  disciplinares: number;
+  canceladas: number;
+  dias: number;
+};
 export function historicoDaPessoa(lista: readonly RegistroOcorrencia[], pessoaId: string): HistoricoDaPessoa {
   const dela = lista
     .filter((r) => r.collaboratorId === pessoaId)
@@ -230,7 +258,20 @@ const CORES: Record<string, string> = {
 export const corDaSituacao = (status: string) => CORES[status] ?? "p-yellow";
 
 // ---------- Datas ----------
-const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const MESES = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
 export const rotuloMes = (ym: string) => MESES[Number(ym.slice(5, 7)) - 1] + " de " + ym.slice(0, 4);
 export function andarMes(ym: string, n: number) {
   const d = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1));
@@ -239,5 +280,15 @@ export function andarMes(ym: string, n: number) {
 const dois = (n: number) => String(n).padStart(2, "0");
 /** Agora na hora local da loja, no formato do servidor (como dist/dp/ocorrencias-atestado.js). */
 export function agoraLocal(d = new Date()) {
-  return d.getFullYear() + "-" + dois(d.getMonth() + 1) + "-" + dois(d.getDate()) + "T" + dois(d.getHours()) + ":" + dois(d.getMinutes());
+  return (
+    d.getFullYear() +
+    "-" +
+    dois(d.getMonth() + 1) +
+    "-" +
+    dois(d.getDate()) +
+    "T" +
+    dois(d.getHours()) +
+    ":" +
+    dois(d.getMinutes())
+  );
 }

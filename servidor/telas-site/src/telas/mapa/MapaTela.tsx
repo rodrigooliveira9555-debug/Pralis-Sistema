@@ -160,22 +160,26 @@ export function MapaTela({ estado, tentar }: { estado: EstadoMapa; tentar: () =>
         // Presentes do lugar inteiro na ponta (10/12/2026, contagem por lugar), antes da contagem de postos.
         const q = presentesDoLugar(g);
         return (
-        <SecaoLista
-          key={g.lugar.id}
-          titulo={g.caminho}
-          contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}
-          acao={
-            q.previstas ? (
-              <small className={"mapa-presentes" + (g.linhas.some((l) => l.situacao === "vago") ? " compras-alerta-texto" : "")}>
-                {q.presentes + " de " + q.previstas + " presentes" + sim}
-              </small>
-            ) : undefined
-          }
-        >
-          {g.linhas.map((l) => (
-            <LinhaDoPosto key={l.posto.id} l={l} abrir={() => setAberto(l.posto.id)} />
-          ))}
-        </SecaoLista>
+          <SecaoLista
+            key={g.lugar.id}
+            titulo={g.caminho}
+            contagem={{ total: g.linhas.length, um: "posto", varios: "postos" }}
+            acao={
+              q.previstas ? (
+                <small
+                  className={
+                    "mapa-presentes" + (g.linhas.some((l) => l.situacao === "vago") ? " compras-alerta-texto" : "")
+                  }
+                >
+                  {q.presentes + " de " + q.previstas + " presentes" + sim}
+                </small>
+              ) : undefined
+            }
+          >
+            {g.linhas.map((l) => (
+              <LinhaDoPosto key={l.posto.id} l={l} abrir={() => setAberto(l.posto.id)} />
+            ))}
+          </SecaoLista>
         );
       })}
       {linhaAberta ? (

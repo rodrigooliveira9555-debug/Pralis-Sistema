@@ -24,7 +24,12 @@ export function ResumoDia({ r, titulo }: { r: S.ResumoDoDia; titulo: string }) {
         texto={r.folga ? r.folga + " de folga ou fora da escala." : "Todos com horário de trabalho."}
         direita={<Numero valor={r.escalados} />}
       />
-      <LinhaDaLista icone="ok" titulo="Presentes" texto="Colaboradores com ao menos uma batida no dia. O Mapa da Loja conta por vaga do Quadro de Lotação." direita={<Numero valor={r.presentes} />} />
+      <LinhaDaLista
+        icone="ok"
+        titulo="Presentes"
+        texto="Colaboradores com ao menos uma batida no dia. O Mapa da Loja conta por vaga do Quadro de Lotação."
+        direita={<Numero valor={r.presentes} />}
+      />
       <LinhaDaLista
         icone="relogio"
         titulo="Atrasos"
@@ -34,7 +39,11 @@ export function ResumoDia({ r, titulo }: { r: S.ResumoDoDia; titulo: string }) {
       <LinhaDaLista
         icone="alerta"
         titulo="Sem marcação"
-        texto={r.aguardando ? r.aguardando + " ainda aguardando o arquivo do relógio (não conta aqui)." : "Escalados sem a batida esperada."}
+        texto={
+          r.aguardando
+            ? r.aguardando + " ainda aguardando o arquivo do relógio (não conta aqui)."
+            : "Escalados sem a batida esperada."
+        }
         direita={<Numero valor={r.semMarcacao} alerta />}
       />
     </SecaoLista>

@@ -20,7 +20,14 @@ function ComoFunciona({ aberto, mudar }: { aberto: boolean; mudar: () => void })
       titulo="Como funciona"
       corpoId="tipos-como-funciona"
       escondido={!aberto}
-      acao={<BotaoDeTexto texto={aberto ? "Esconder o passo a passo" : "Ver o passo a passo"} acao={mudar} aberto={aberto} controla="tipos-como-funciona" />}
+      acao={
+        <BotaoDeTexto
+          texto={aberto ? "Esconder o passo a passo" : "Ver o passo a passo"}
+          acao={mudar}
+          aberto={aberto}
+          controla="tipos-como-funciona"
+        />
+      }
     >
       <LinhaDaLista
         icone="lista"
@@ -49,13 +56,21 @@ function Resumo({ r, semGrupo }: { r: R.ResumoDoCatalogo; semGrupo: number }) {
       <LinhaDaLista
         icone="lista"
         titulo="Cadastros ativos"
-        texto={r.diferentes + " diferentes (tipo, categoria e subcategoria)" + (r.inativos ? " · " + r.inativos + " inativos guardados" : "")}
+        texto={
+          r.diferentes +
+          " diferentes (tipo, categoria e subcategoria)" +
+          (r.inativos ? " · " + r.inativos + " inativos guardados" : "")
+        }
         direita={<Numero valor={r.ativos} />}
       />
       <LinhaDaLista
         icone="alerta"
         titulo="Sem nível"
-        texto={r.semNivel ? "A escada não sugere nada para estes. Abra o cadastro e escolha Leve, Médio ou Grave." : "Todos os cadastros ativos têm nível."}
+        texto={
+          r.semNivel
+            ? "A escada não sugere nada para estes. Abra o cadastro e escolha Leve, Médio ou Grave."
+            : "Todos os cadastros ativos têm nível."
+        }
         direita={<Numero valor={r.semNivel} alerta />}
       />
       <LinhaDaLista
@@ -69,7 +84,12 @@ function Resumo({ r, semGrupo }: { r: R.ResumoDoCatalogo; semGrupo: number }) {
         direita={<Numero valor={r.repetidos} alerta />}
       />
       {semGrupo ? (
-        <LinhaDaLista icone="alerta" titulo="Sem grupo" texto="Cadastro antigo sem grupo: não aparece no catálogo por grupo." direita={<Numero valor={semGrupo} alerta />} />
+        <LinhaDaLista
+          icone="alerta"
+          titulo="Sem grupo"
+          texto="Cadastro antigo sem grupo: não aparece no catálogo por grupo."
+          direita={<Numero valor={semGrupo} alerta />}
+        />
       ) : null}
     </SecaoLista>
   );
@@ -77,14 +97,19 @@ function Resumo({ r, semGrupo }: { r: R.ResumoDoCatalogo; semGrupo: number }) {
 
 function Grupo({ g, cat }: { g: R.GrupoDoCatalogo; cat: EstadoCatalogo }) {
   return (
-    <SecaoLista titulo={"Grupo " + g.titulo} contagem={{ total: g.ativos, um: "cadastro ativo", varios: "cadastros ativos" }}>
+    <SecaoLista
+      titulo={"Grupo " + g.titulo}
+      contagem={{ total: g.ativos, um: "cadastro ativo", varios: "cadastros ativos" }}
+    >
       {g.categorias.length ? (
         g.categorias.map((c) => (
           <LinhaDaLista
             key={c.nome}
             icone="documento"
             titulo={c.nome}
-            texto={plural(c.subcategorias, "subcategoria", "subcategorias") + " · " + c.tipos.join(", ") + " · " + c.niveis}
+            texto={
+              plural(c.subcategorias, "subcategoria", "subcategorias") + " · " + c.tipos.join(", ") + " · " + c.niveis
+            }
             direita={<Numero valor={c.cadastros} />}
           />
         ))
@@ -133,9 +158,7 @@ export function PainelTipos() {
     <>
       <ComoFunciona aberto={aberto} mudar={() => setComoFunciona(!aberto)} />
       {cat.linhas.length ? <Resumo r={r} semGrupo={R.semGrupo(cat.linhas)} /> : null}
-      {r.ativos ? (
-        R.gruposDoCatalogo(cat.linhas).map((g) => <Grupo key={g.grupo} g={g} cat={cat} />)
-      ) : null}
+      {r.ativos ? R.gruposDoCatalogo(cat.linhas).map((g) => <Grupo key={g.grupo} g={g} cat={cat} />) : null}
     </>
   );
 }

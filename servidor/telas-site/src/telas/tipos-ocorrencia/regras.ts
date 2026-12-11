@@ -15,7 +15,12 @@ import type { LinhaCatalogo } from "../ocorrencias-painel/regras.ts";
 // (A–E) com a escada de cada nível. Só leem o catálogo que a tela já tem (dist/occurrence-catalog.js); a escada continua sendo
 // editada no painel "Escada por reincidência" da própria tela.
 
-const chave = (c: LinhaCatalogo) => c.type + "|" + c.name.trim().toLocaleLowerCase("pt-BR") + "|" + (c.subcategory || "").trim().toLocaleLowerCase("pt-BR");
+const chave = (c: LinhaCatalogo) =>
+  c.type +
+  "|" +
+  c.name.trim().toLocaleLowerCase("pt-BR") +
+  "|" +
+  (c.subcategory || "").trim().toLocaleLowerCase("pt-BR");
 
 export type ResumoDoCatalogo = {
   ativos: number;

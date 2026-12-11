@@ -19,12 +19,20 @@ export function HistoricoPessoa({ lista }: { lista: R.RegistroOcorrencia[] }) {
   const h = id ? R.historicoDaPessoa(lista, id) : null;
   const nome = pessoas.find((p) => p.id === id)?.nome ?? "";
   return (
-    <SecaoLista titulo="Histórico da pessoa" corpo="livre" contagem={{ total: pessoas.length, um: "pessoa com ocorrência", varios: "pessoas com ocorrência" }}>
+    <SecaoLista
+      titulo="Histórico da pessoa"
+      corpo="livre"
+      contagem={{ total: pessoas.length, um: "pessoa com ocorrência", varios: "pessoas com ocorrência" }}
+    >
       {pessoas.length ? (
         <div className="form-fields uniforms-selector dp-painel-filtros">
           <label>
             Colaborador
-            <select aria-label="Colaborador do histórico" value={id} onChange={(ev) => setEscolhida(ev.currentTarget.value)}>
+            <select
+              aria-label="Colaborador do histórico"
+              value={id}
+              onChange={(ev) => setEscolhida(ev.currentTarget.value)}
+            >
               <option value="">Escolha a pessoa</option>
               {pessoas.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -44,8 +52,10 @@ export function HistoricoPessoa({ lista }: { lista: R.RegistroOcorrencia[] }) {
         <>
           <p className="profiles-note" role="status">
             {R.plural(h.ativas, "ocorrência ativa", "ocorrências ativas") +
-              " · " + R.plural(h.disciplinares, "disciplinar", "disciplinares") +
-              " · " + R.plural(h.canceladas, "cancelada", "canceladas") +
+              " · " +
+              R.plural(h.disciplinares, "disciplinar", "disciplinares") +
+              " · " +
+              R.plural(h.canceladas, "cancelada", "canceladas") +
               (h.dias ? " · " + R.plural(h.dias, "dia", "dias") + " de ausência ou afastamento" : "")}
           </p>
           <div className="compras-lista" role="list" aria-label={"Ocorrências de " + nome}>
@@ -54,11 +64,19 @@ export function HistoricoPessoa({ lista }: { lista: R.RegistroOcorrencia[] }) {
                 <IconeDaLinha nome="documento" />
                 <span className="compras-linha-texto">
                   <b>{dataBR(r.date) + " · " + tipoBonito(r.type)}</b>
-                  <small>{[r.matrixLabel || "Sem categoria", r.days ? R.plural(r.days, "dia", "dias") : ""].filter(Boolean).join(" · ")}</small>
+                  <small>
+                    {[r.matrixLabel || "Sem categoria", r.days ? R.plural(r.days, "dia", "dias") : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
                 </span>
                 <span className="compras-linha-direita">
                   <span className={"pill " + R.corDaSituacao(r.status)}>{r.status}</span>
-                  <BotaoIcone rotulo={"Ver a ocorrência de " + dataBR(r.date)} icone="ver" onClick={() => verDetalhes(r.id)} />
+                  <BotaoIcone
+                    rotulo={"Ver a ocorrência de " + dataBR(r.date)}
+                    icone="ver"
+                    onClick={() => verDetalhes(r.id)}
+                  />
                 </span>
               </div>
             ))}

@@ -41,11 +41,7 @@ export const FILTROS = [
 ] as const;
 export type Filtro = (typeof FILTROS)[number][0];
 
-const dobrar = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLocaleLowerCase("pt-BR");
+const dobrar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
 
 export function filtrar(pessoas: readonly PessoaNoDia[], filtro: Filtro, busca: string): PessoaNoDia[] {
   const b = dobrar(busca.trim());
