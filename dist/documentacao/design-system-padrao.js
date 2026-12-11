@@ -90,7 +90,8 @@ window.CicluzDocs.designSystem = {
       'A cor do cabeçalho desce por trás do cartão secundário e termina a 2/3 dele, na linha do meio das barrinhas, com os cantos de baixo arredondados como os quadros.',
       'A área de rolagem logo abaixo não arredonda os cantos de cima (senão o fundo aparece nas beiras).',
       'Janela sem cartão de etapas (ex.: tipo de contrato): o cabeçalho fecha embaixo com o canto dos quadros, e o caminho não se repete abaixo dele.',
-      'Tela que usa a janela compartilhada dos menus (#sector-view, ex.: Grupos): U.topoDoCartao ao abrir e U.desfazerTopoDoCartao ao sair, para a próxima tela voltar ao cabeçalho dela.'
+      'Tela que usa a janela compartilhada dos menus (#sector-view, ex.: Grupos): U.topoDoCartao ao abrir e U.desfazerTopoDoCartao ao sair, para a próxima tela voltar ao cabeçalho dela.',
+      'Lista de tela de Compras: U.faixaDaLista(seção, { botoes, quantidade }) põe o cartão claro com o botão de criar e a contagem; janela: U.dialogo({ padrao: true }).'
     ] },
     { t: 'h3', x: '6.2 Cabeçalho secundário (cartão claro)' },
     { t: 'ul', x: [
@@ -107,7 +108,8 @@ window.CicluzDocs.designSystem = {
       'Em cima, à esquerda: "Etapa N de M" (11 px) e o nome da etapa (16 px / 600). À direita: anel com o andamento (N/M × 100%).',
       'No meio: uma barrinha por etapa, lado a lado, 6 px de altura e 18 px de área de toque. Cinza = a fazer; cor da tela = feita ou atual. Tocar leva à etapa (se já liberada).',
       'Embaixo: "Próxima: …" ou "Última etapa".',
-      'Todos os textos do cartão no mesmo cinza (--layout-ink).'
+      'Todos os textos do cartão no mesmo cinza (--layout-ink).',
+      'PILOTO no cadastro de cliente (11/12/2026), modelo B, layout "anel": cartão branco com sombra por cima da faixa da cor; selo "Etapa N de M"; "Agora", o nome e a próxima, com anel de 52 px; bolinhas numeradas (feita cheia, atual contornada, a fazer cinza) e a última etapa à direita ("Revisão no fim"). Aprovado, substitui as barrinhas em todos os cadastros.'
     ] },
 
     { t: 'h2', x: '8. Quadro (bloco de campos)' },

@@ -673,6 +673,19 @@
     pintar(lidas().includes(chave));
     return sec;
   }
+  /**
+   * Lista no padrão do Design System (a de VND - Clientes): o cartão claro sob o cabeçalho com os botões da lista (ou o título, quando não há
+   * botão) e a quantidade no círculo da ponta; o que vem depois do cabeçalho da seção fica no quadro da lista. A tela chama U.topoDoCartao(view)
+   * uma vez e põe esta seção primeiro no corpo (o cartão encosta no cabeçalho). botoes: U.botaoTitulo(...).
+   */
+  function faixaDaLista(sec, { botoes = [], quantidade, descricao } = {}) {
+    sec.classList.add('secao-faixa');
+    const cab = sec.querySelector(':scope > .compras-secao-cab'); const h3 = cab.querySelector(':scope > h3');
+    const conta = h3.querySelector(':scope > .compras-conta'); if (conta) conta.remove();
+    if (botoes.length) h3.replaceChildren(...botoes);
+    if (quantidade !== undefined) cab.append(pontaDaLista(quantidade, descricao || String(quantidade)));
+    return sec;
+  }
   function pontaDaLista(quantidade, descricao) {
     const g = el('span', 'compras-secao-ponta');
     const c = el('span', 'compras-contagem', String(quantidade));
@@ -1008,11 +1021,12 @@
     if (emFolha(a)) return a;
     return ultimoToque && ultimoToque.isConnected && Date.now() - ultimoToqueEm < 1500 && emFolha(ultimoToque) ? ultimoToque : null;
   }
-  function dialogo({ titulo, subtitulo, montar, salvar, rotuloSalvar = 'Salvar', largo = false, aoFechar, cor = COR, corTexto = COR_TEXTO, classe = '', quadro }) {
+  function dialogo({ titulo, subtitulo, montar, salvar, rotuloSalvar = 'Salvar', largo = false, aoFechar, cor = COR, corTexto = COR_TEXTO, classe = '', quadro, padrao = false }) {
     // Aberta a partir do cadastro piloto (Rodrigo, 10/12/2026: "estoura igual os outros"), a janela vira a FOLHA que sobe de baixo, dentro da
     // janela de onde veio: cabeçalho com X (= Cancelar/Fechar), o nome e o check (= Salvar). Fora do piloto, nada muda.
     const origem = origemDaFolha();
-    const casa = origem && origem.closest('dialog');
+    // Só vira folha dentro de janela ABERTA: quem fecha a janela e abre outra em seguida (ex.: Pedido urgente com os pendentes) abre a nova solta.
+    const casa = origem && origem.closest('dialog[open]');
     const comoFolha = Boolean(casa);
     const d = comoFolha ? el('div', 'compras-folha compras-dialogo-folha' + (classe ? ' ' + classe : '')) : el('dialog', 'location-dialog profiles-dialog compras-dialog' + (largo ? ' largo' : '') + (classe ? ' ' + classe : ''));
     d.style.setProperty('--menu-accent', cor);
@@ -1038,6 +1052,9 @@
     const ctx = montar(form, d) || {};
     iconarLinhas(form);
     enquadrarSoltos(form, quadro || nomeDoQuadro(titulo));
+    // padrao: a janela no padrão do Design System (cadastro do cliente): nome dentro do quadro e o cabeçalho de ponta a ponta.
+    // Quem muda um valor por código chama ctx.pintarRotulos() (a própria janela já repinta ao digitar/escolher).
+    if (padrao && !comoFolha) { const pintar = rotuloNoCampo(form); if (ctx && typeof ctx === 'object') ctx.pintarRotulos = pintar; topoDoCartao(form); }
     const acoes = el('div', 'actions compras-dialog-acoes');
     // Design System (Rodrigo, 19/11/2026 — supera, para as janelas simples, a decisão de 04/11 de esconder a linha): toda janela mostra
     // Cancelar · Salvar por extenso, à direita, fora do quadro (Fechar quando não há o que salvar). O ✓ e o ✕ da barra de baixo continuam
@@ -2173,6 +2190,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    tabela, linhaLista, infoDaLista, faixaDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();

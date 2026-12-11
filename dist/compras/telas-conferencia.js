@@ -20,6 +20,7 @@
     if (!tela) {
       tela = U.criarTela({ id: 'compras-conferencias', titulo: 'MER - Contagem de Estoque', caminho: 'Saídas · Mercadorias / Estoques / MER - Contagem de Estoque', icone: 'conferencia', voltar: M.voltarEstoques });
       U.atalho(tela, 'Agendar conferência', 'M12 5v14M5 12h14', () => formulario(), { criar: true });
+      U.topoDoCartao(tela.view); // cabeçalho e lista no padrão do Design System (VND - Clientes)
     }
     SV.processarConferencias();
     tela.ativar();
@@ -38,14 +39,13 @@
 
   function render() {
     const da = (k) => S.dados.conferencias.filter((c) => GRUPO[k].includes(c.status));
-    const topo = el('div', 'profiles-controls');
-    topo.append(U.nota('Contagem cega: quem conta não vê o saldo do sistema. O que não bater vai para recontagem; depois, outra pessoa aprova e só então o estoque é ajustado.'));
     const s1 = U.secao('Conferências');
     const tg = U.chips([['fazer', 'A fazer (' + da('fazer').length + ')'], ['aprovar', 'Para aprovar (' + da('aprovar').length + ')'], ['feitas', 'Feitas (' + da('feitas').length + ')']], modo, (v) => { modo = v; render(); });
     tg.classList.add('compras-corpo-filtros');
-    s1.append(tg);
     const l1 = el('div', 'compras-lista');
+    l1.append(tg); // as abas abrem o quadro da lista
     const lista = da(modo).slice().sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+    U.faixaDaLista(s1, { botoes: [U.botaoTitulo('Agendar Conferência', 'Agendar conferência', () => formulario())], quantidade: lista.length, descricao: lista.length + ' conferência(s) nesta aba' });
     const VAZIO = { fazer: ['Nenhuma contagem para hoje.', 'Agende uma conferência e use "Gerar a contagem agora" para testar.'], aprovar: ['Nenhuma conferência esperando aprovação.', ''], feitas: ['Nenhuma conferência decidida.', ''] };
     if (!lista.length) l1.append(U.vazio(...VAZIO[modo]));
     lista.forEach((c) => {
@@ -69,12 +69,12 @@
       l2.append(box);
     });
     s2.append(l2);
-    tela.body.replaceChildren(topo, s1, s2);
+    tela.body.replaceChildren(U.infoDaLista(s1, 'Contagem cega: quem conta não vê o saldo do sistema. O que não bater vai para recontagem; depois, outra pessoa aprova e só então o estoque é ajustado.', 'conferencia'), s2);
   }
 
   function formulario(a) {
     const f = a ? structuredClone(a.filtro) : { grupoId: '', subgrupoId: '', area: '', setor: '', localVenda: '', ranking: [] };
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: a ? 'Editar conferência' : 'Agendar conferência',
       largo: true,
       montar: (form) => {
@@ -154,7 +154,7 @@
     itens.forEach((i) => { if (i[campo] != null) valores[i.produtoId] = textoNumero(i[campo]); if (recontagem && i.motivo) motivos[i.produtoId] = i.motivo; });
     let busca = '';
     let chip;
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: (recontagem ? 'Recontagem de ' : 'Conferência de ') + D.dataLonga(c.data),
       subtitulo: recorte(a.filtro) + ' · ' + S.responsavel(c.responsavelId),
       largo: true,
@@ -220,7 +220,7 @@
     const res = SV.resumoConferencia(c);
     const decidir = c.status === 'concluida';
     let so = 'divergentes';
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Conferência de ' + D.dataLonga(c.data),
       subtitulo: recorte(a.filtro) + ' · Contou: ' + S.responsavel(c.responsavelId),
       largo: true,
@@ -277,7 +277,7 @@
 
   function recusar(c, aprovadorId, dialogoAnterior) {
     if (!aprovadorId) return U.avisar('Escolha quem aprova antes de recusar.');
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Recusar conferência',
       montar: (form) => {
         const m = el('textarea'); m.rows = 3; m.maxLength = 300; m.dataset.textoLivre = '1';

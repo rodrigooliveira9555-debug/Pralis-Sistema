@@ -352,6 +352,8 @@ body.dark-theme .compras-texto-auto { color: #a7e8bd; }
 .compras-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted, #73737a); margin: 0; }
 .compras-meta b { color: var(--layout-ink, #3f3f46); font-weight: 600; }
 .compras-grade { display: grid; gap: 10px; }
+/* Dentro do quadro de um cadastro (ex.: os itens e os botões do Pedido urgente): o mesmo recuo das linhas do quadro, sem encostar na faixa. */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > :is(.compras-grade, .compras-form-rodape) { padding: 12px 16px; }
 
 .compras-bloco { border: 1px solid var(--layout-line, #dedee3); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; background: var(--theme-card, #fff); }
 .compras-bloco h4 { margin: 0; font: 600 13px/18px var(--ui-font); }
@@ -894,6 +896,9 @@ body.dark-theme .transferencia-tela .transferencia-linha select { --theme-field:
 /* Origem e destino: o campo de escolha do cadastro dentro da linha, liso como os outros campos da linha. */
 .transferencia-tela .transferencia-linha .compras-arvore-campo { border-color: transparent; background: transparent; box-shadow: none; }
 .transferencia-tela .transferencia-linha .compras-arvore-campo:hover { border-color: transparent; }
+/* O mesmo no quadro dos cadastros (ex.: Área e Setor da conferência): o botão que abre a árvore é a própria linha, sem caixa dentro dela. */
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-arvore-campo { padding-left: 0; border-color: transparent; background: transparent; box-shadow: none; }
+:is(.compras-dialog, .compras-view, #sector-view):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-arvore-campo:hover { border-color: transparent; }
 /* Escuro: o texto dos botões cheios é vazado — mostra a cor do fundo da tela (preto no escuro, branco no claro). */
 /* Calculadora: teclas dos números na cor do cartão (branco no claro, escuro no escuro); operadores em cinza para dar contraste sobre o laranja; o = em laranja mais fechado. */
 .transferencia-tela .transferencia-tecla.operador { background: color-mix(in srgb, var(--layout-ink, #606066) 22%, var(--theme-card, #fff)); border-color: transparent; color: var(--layout-ink, #606066); }
@@ -1652,6 +1657,7 @@ dialog:has(.padrao-cadastro) :is(.content, .transferencia-valor-cab, .compras-fi
 /* TESTE (Rodrigo, 11/12/2026): no cadastro de cliente, os botões com círculo (Cancelar, Avançar, Voltar, Salvar) viram pílula: as pontas são meio círculo e contornam o círculo do ícone, 6 px por igual em volta. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn.acao-com-circulo { border-radius: 999px; corner-shape: round; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn.acao-com-circulo.footer-cancel-accent { flex-direction: row-reverse; --acao-pad-esq: var(--acao-respiro); --acao-pad-dir: 16px; } /* Cancelar com o círculo à esquerda, Avançar à direita: cada um aponta para o seu lado (Rodrigo, 11/12/2026) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .btn.acao-com-circulo.compras-revisao-editar { flex-direction: row-reverse; --acao-pad-esq: var(--acao-respiro); --acao-pad-dir: 16px; } /* Editar da Revisão, encostado à esquerda: o círculo do lápis também à esquerda (Rodrigo, 11/12/2026: botão do lado esquerdo leva o ícone à esquerda) */
 /* Linhas do cadastro de cliente em todas as etapas no padrão da primeira tela (Rodrigo, 10/12/2026; PILOTO):
    - a nota embaixo da linha começa onde começa o nome (--divisao-inicio), em 10 px, vazia ou preenchida;
    - a lista de dados (Contratante, Contratado, quem assina) usa as linhas da Revisão (U.listaDaRevisao), sem regra própria (11/12/2026). */
@@ -1735,6 +1741,33 @@ body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#secto
 .stepper-cartao-barra:disabled { cursor: not-allowed; }
 .stepper-cartao-barra:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 1px; border-radius: 4px; }
 body.dark-theme .stepper-cartao-peq { color: var(--menu-accent, #eab308); } /* no escuro, o texto na cor da tela para ser lido */
+/* Cartão de etapas com anel, modelo B (Rodrigo, 11/12/2026: "esse aqui vai ser o padrão"; PILOTO só no cadastro de cliente, layout "anel" do stepper.js): cartão branco com sombra por cima da faixa da cor; selo da etapa,
+   "Agora", o nome da etapa e a próxima, anel da porcentagem à direita; embaixo, as bolinhas numeradas e a última etapa ("Revisão no fim"). */
+.stepper-anel { --cartao-fundo: var(--theme-card, #fff); --stepper-cartao-cinza: color-mix(in srgb, var(--layout-ink, #27272a) 10%, var(--cartao-fundo)); --stepper-cartao-suave: color-mix(in srgb, var(--layout-ink, #27272a) 62%, var(--cartao-fundo)); display: grid; gap: 10px; padding: 14px 16px; border: 0; border-radius: var(--quadro-canto); corner-shape: var(--ui-canto, round); background: var(--cartao-fundo); color: var(--layout-ink, #27272a); box-shadow: 0 10px 28px rgb(0 0 0 / .10); }
+.stepper-anel .stepper-cartao-selo { justify-self: start; display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 9px; border-radius: 999px; background: color-mix(in srgb, var(--menu-accent, #eab308) 18%, var(--cartao-fundo)); color: var(--panel-text, #785600); font: 600 var(--ui-subtitle, 11px)/1 var(--ui-font); }
+.stepper-anel .stepper-cartao-selo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.stepper-anel .stepper-cartao-meio { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.stepper-anel .stepper-cartao-texto { display: grid; flex: 1; min-width: 0; }
+.stepper-anel .stepper-cartao-peq { font: 400 var(--ui-subtitle, 11px)/var(--ui-subtitle-line, 14px) var(--ui-font); /* mesma letra do caminho embaixo do nome da janela */ color: var(--stepper-cartao-suave); }
+.stepper-anel .stepper-cartao-titulo { font: 700 var(--ui-title, 16px)/var(--ui-title-line, 20px) var(--ui-font); /* mesma letra do nome da janela (Novo cliente) */ color: var(--layout-ink, #27272a); overflow-wrap: anywhere; }
+.stepper-anel .stepper-cartao-anel { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: conic-gradient(var(--menu-accent, #eab308) 0 var(--andamento, 0%), var(--stepper-cartao-cinza) var(--andamento, 0%) 100%); }
+.stepper-anel .stepper-cartao-anel > span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--cartao-fundo); font: 700 12px/1 var(--ui-font); color: var(--layout-ink, #27272a); }
+.stepper-anel .stepper-cartao-rodape { display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 10px; border-top: 1px solid var(--layout-line, #e4e4e7); }
+.stepper-anel .stepper-cartao-rodape[hidden] { display: none; }
+.stepper-anel .stepper-cartao-passos { display: flex; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.stepper-anel .stepper-cartao-passos > li { flex: none; display: flex; }
+.stepper-anel .stepper-cartao-num { display: grid; place-items: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--stepper-cartao-cinza); color: var(--stepper-cartao-suave); font: 700 12px/1 var(--ui-font); cursor: pointer; }
+.stepper-anel .stepper-cartao-num.feita { background: var(--menu-accent, #eab308); color: var(--texto-vazado, #fff); } /* número vazado, como o texto do botão cheio na cor da tela: branco no tema claro, a cor do fundo escuro no tema escuro (Rodrigo, 11/12/2026) */
+/* Cabeçalho principal do piloto (Rodrigo, 11/12/2026): nome, caminho e ícone VAZADOS — na cor do fundo do tema (branco no claro, escuro no escuro), como o texto dos botões cheios na cor da tela. */
+body:is(.dark-theme, :not(.dark-theme)) :is(dialog, .view):has(.stepper-anel) .panel > .head.cabecalho-cartao { --theme-surface: var(--texto-vazado, #fff); }
+.stepper-anel .stepper-cartao-num.atual { background: var(--cartao-fundo); color: var(--panel-text, #785600); box-shadow: inset 0 0 0 2px var(--menu-accent, #eab308); cursor: default; }
+.stepper-anel .stepper-cartao-num:disabled { opacity: .55; cursor: not-allowed; }
+.stepper-anel .stepper-cartao-num:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
+.stepper-anel .stepper-cartao-fim { flex: 1; min-width: 0; text-align: right; font: 400 var(--ui-subtitle, 11px)/var(--ui-subtitle-line, 14px) var(--ui-font); color: var(--stepper-cartao-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.dark-theme .stepper-anel { box-shadow: 0 10px 28px rgb(0 0 0 / .35); }
+body.dark-theme .stepper-anel .stepper-cartao-peq { color: var(--stepper-cartao-suave); } /* as barrinhas pintam o texto pequeno na cor da tela no escuro; no modelo B ele fica cinza suave */
+body.dark-theme .stepper-anel :is(.stepper-cartao-selo, .stepper-cartao-num.atual) { color: var(--menu-accent, #eab308); } /* no escuro, o texto na cor da tela para ser lido */
+.stepper-anel-wrap::before { height: calc(40px + (100% - 10px) / 2); border-radius: 0; background: var(--menu-accent, #eab308); } /* Cabeçalho principal (a cor) e cabeçalho secundário (o cartão branco de etapas), Rodrigo 11/12/2026: a cor é um retângulo de cantos retos, de ponta a ponta, que desce até a METADE do cabeçalho secundário (100% = cartão + 10 px de respiro embaixo) */
 /* Topo da janela com o cartão de etapas (Rodrigo, 11/12/2026; PILOTO, ui.js > topoDoCartao): círculo de Voltar à esquerda, nome e caminho, círculo de
    Mais atalhos (3 pontos) à direita, como no modelo B; o ícone da origem sai do cabeçalho (ui.js), o Voltar ocupa o lugar dele. */
 :is(dialog, .view) .panel > .head.cabecalho-cartao { display: flex; align-items: center; gap: 10px; }

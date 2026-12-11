@@ -51,6 +51,38 @@ function createCartao({steps,current=0,onSelect,podeIr,label='Etapas',vigiar}){
  paint();
  if(vigiar){let pendente=false;const repintar=()=>{if(pendente)return;pendente=true;requestAnimationFrame(()=>{pendente=false;if(wrap.isConnected)paint()})};vigiar.addEventListener('input',repintar);vigiar.addEventListener('change',repintar)}
  return {el:wrap,set(i){now=i;paint()},update(next,i){all=next;if(i!==undefined)now=i;paint()}}}
+// Cartão de etapas com anel (modelo B, Rodrigo 11/12/2026: "esse aqui vai ser o padrão"; PILOTO só no cadastro de cliente, layout "anel"; os outros
+// cadastros seguem nas barrinhas até a aprovação): um cartão branco sobe por cima da faixa da cor do cabeçalho.
+// Em cima, o selo "Etapa N de M"; no meio, "Agora", o nome da etapa e a próxima, com o anel da porcentagem à direita; embaixo, uma bolinha
+// numerada por etapa (a feita cheia na cor da tela, a atual contornada, a que falta em cinza) e, à direita, a última etapa ("Revisão no fim").
+// Cada bolinha é um botão que leva à etapa (podeIr apaga as que ainda não podem ser abertas).
+const RELOGIO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+function createAnel({steps,current=0,onSelect,podeIr,label='Etapas',vigiar}){
+ const wrap=el('div','stepper-wrap stepper-wrap--etapa stepper-cartao-wrap stepper-anel-wrap');
+ const cartao=el('div','stepper-cartao stepper-anel');cartao.setAttribute('role','group');cartao.setAttribute('aria-label',label);
+ const selo=el('span','stepper-cartao-selo'),seloTexto=el('span');selo.innerHTML=RELOGIO;selo.append(seloTexto);
+ const agora=el('small','stepper-cartao-peq','Agora'),titulo=el('strong','stepper-cartao-titulo'),proxima=el('small','stepper-cartao-peq');
+ const texto=el('div','stepper-cartao-texto');texto.append(agora,titulo,proxima);
+ const anel=el('div','stepper-cartao-anel'),pct=el('span');anel.append(pct);anel.setAttribute('role','img');
+ const meio=el('div','stepper-cartao-meio');meio.append(texto,anel);
+ const passos=el('ol','stepper-cartao-passos'),fim=el('span','stepper-cartao-fim');
+ const rodape=el('div','stepper-cartao-rodape');rodape.append(passos,fim);
+ cartao.append(selo,meio,rodape);wrap.append(cartao);
+ let all=steps,now=current;
+ function paint(){
+  const n=all.length,p=Math.round((now+1)/Math.max(n,1)*100);
+  seloTexto.textContent='Etapa '+(now+1)+' de '+n;
+  titulo.textContent=(all[now]&&all[now].label)||'';
+  proxima.textContent=now<n-1?'Próxima: '+all[now+1].label:'Última etapa';
+  pct.textContent=p+'%';anel.style.setProperty('--andamento',p+'%');anel.setAttribute('aria-label',p+'% do cadastro');
+  rodape.hidden=n<2;
+  fim.textContent=n>1&&now<n-1?all[n-1].label+' no fim':'';
+  passos.replaceChildren(...all.map((s,i)=>{const li=el('li');const b=el('button','stepper-cartao-num'+(i<now?' feita':i===now?' atual':''),String(i+1));b.type='button';b.title=s.label;
+   b.disabled=Boolean(podeIr&&!podeIr(i)&&i!==now);if(i===now)b.setAttribute('aria-current','step');b.setAttribute('aria-label','Etapa '+(i+1)+': '+s.label+(i<now?' (feita)':i===now?' (atual)':''));
+   b.onclick=()=>{if(i!==now&&onSelect)onSelect(i)};li.append(b);return li}))}
+ paint();
+ if(vigiar){let pendente=false;const repintar=()=>{if(pendente)return;pendente=true;requestAnimationFrame(()=>{pendente=false;if(wrap.isConnected)paint()})};vigiar.addEventListener('input',repintar);vigiar.addEventListener('change',repintar)}
+ return {el:wrap,set(i){now=i;paint()},update(next,i){all=next;if(i!==undefined)now=i;paint()}}}
 function createTimeline({steps,current=-1,layout='timeline',label='Etapas'}){
  const wrap=el('div','stepper-wrap'),ol=el('ol','stepper stepper--'+layout);ol.setAttribute('aria-label',label);
  wrap.append(ol);let all=steps,now=current;
@@ -63,6 +95,6 @@ function createTimeline({steps,current=-1,layout='timeline',label='Etapas'}){
    li.append(node);ol.append(li)})}
  paint();
  return {el:wrap,set(i){now=i;paint()},update(next,i){all=next;if(i!==undefined)now=i;paint()}}}
-function create(opcoes){return opcoes.layout==='timeline'?createTimeline(opcoes):opcoes.layout==='cartao'?createCartao(opcoes):createWizard(opcoes)}
+function create(opcoes){return opcoes.layout==='timeline'?createTimeline(opcoes):opcoes.layout==='cartao'?createCartao(opcoes):opcoes.layout==='anel'?createAnel(opcoes):createWizard(opcoes)}
 root.CicluzStepper={create};
 })(window);

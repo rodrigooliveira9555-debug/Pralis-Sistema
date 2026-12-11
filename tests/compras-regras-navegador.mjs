@@ -30,6 +30,8 @@ await p.evaluate(() => { if (document.body.classList.contains('mobile-menu-visib
 
 const dialogo = () => p.locator('dialog.compras-dialog[open]').last();
 const botoes = async () => dialogo().locator('button').allTextContents();
+// No padrão do Design System (11/12/2026) a confirmação aberta de dentro da janela sobe como folha: o check do cabeçalho dela confirma.
+const confirmar = async () => { const folha = p.locator('.compras-dialogo-folha .compras-folha-botao.confirmar').last(); if (await folha.count()) await folha.click(); else await dialogo().locator('.people-save-control').click(); };
 async function abrirAcoes(rodadaId) {
   await p.evaluate(() => CicluzCompras.abrir('cotacao'));
   await p.locator('#compras-cotacao .compras-secao-rodape select').selectOption(rodadaId);
@@ -98,7 +100,7 @@ async function fecharDialogos() {
 
   // Encerra a cotação pela tela.
   await dialogo().getByRole('button', { name: 'Encerrar cotação agora' }).click();
-  await dialogo().locator('.people-save-control').click(); // ✓ do rodapé confirma
+  await confirmar(); // ✓ do rodapé confirma
   await fecharDialogos();
   ok(await p.evaluate((id) => CicluzComprasDados.dados.solicitacoes.find((s) => s.id === id).status, r.solicitacaoId) === 'parcialmente_comprada', 'Fechada com pendente: parcialmente comprada');
 
@@ -110,7 +112,7 @@ async function fecharDialogos() {
 
   // Encerrar a solicitação pela tela.
   await dialogo().getByRole('button', { name: 'Encerrar solicitação' }).click();
-  await dialogo().locator('.people-save-control').click(); // ✓ do rodapé confirma
+  await confirmar(); // ✓ do rodapé confirma
   await fecharDialogos();
   ok(await p.evaluate((id) => CicluzComprasDados.dados.solicitacoes.find((s) => s.id === id).status, r.solicitacaoId) === 'encerrada', 'Solicitação encerrada pela tela');
   ok(/parcialmente comprada/.test(await p.evaluate((id) => CicluzComprasServico.encerrarSolicitacao(id).erro || '', r.solicitacaoId)), 'Encerrada não encerra de novo');
@@ -192,10 +194,10 @@ async function fecharDialogos() {
   ok(await dialogo().locator('tbody tr').count() === 1, 'A recontagem lista só o que não bateu');
   ok(await dialogo().locator('input[inputmode=decimal]').first().inputValue() === '', 'A recontagem não traz a 1ª contagem');
   await dialogo().getByLabel('Recontagem de REFRIGERANTE COLA 2 LT', { exact: true }).fill('16');
-  await dialogo().locator('.people-save-control').click();
+  await confirmar();
   ok(/Explique o motivo de: REFRIGERANTE COLA 2 LT/.test(await dialogo().locator('.profiles-error').textContent()), 'Sem motivo, a recontagem diferente não conclui');
   await dialogo().getByLabel('Motivo da diferença de REFRIGERANTE COLA 2 LT', { exact: true }).fill('Duas garrafas quebradas');
-  await dialogo().locator('.people-save-control').click();
+  await confirmar();
   await p.waitForFunction((id) => CicluzComprasDados.dados.conferencias.find((c) => c.id === id).status === 'concluida', g.id);
   ok(true, 'Com o motivo, a conferência conclui e espera aprovação');
 
@@ -222,7 +224,7 @@ async function fecharDialogos() {
   ok(await dialogo().getByText('Duas garrafas quebradas').count() >= 1, 'Concluída: mostra o motivo');
   ok(await dialogo().locator('select option[value=conta-ana]').count() === 0, 'Quem contou não aparece em "Quem aprova"');
   await dialogo().locator('select').selectOption('conta-rodrigo');
-  await dialogo().locator('.people-save-control').click();
+  await confirmar();
   await p.waitForFunction((id) => CicluzComprasDados.dados.conferencias.find((c) => c.id === id).status === 'aprovada', g.id);
   const r3 = await p.evaluate((id) => {
     const S = CicluzComprasDados;

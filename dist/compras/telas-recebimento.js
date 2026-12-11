@@ -21,7 +21,7 @@
   let aba = 'caminho';
   let filtroForn = '';
   function abrirPedidos() {
-    if (!telaP) telaP = U.criarTela({ id: 'compras-pedidos', titulo: 'MER - Pedidos a Receber', caminho: CAMINHO + 'MER - Pedidos a Receber', icone: 'caminhao', voltar: M.voltarLancamentos });
+    if (!telaP) { telaP = U.criarTela({ id: 'compras-pedidos', titulo: 'MER - Pedidos a Receber', caminho: CAMINHO + 'MER - Pedidos a Receber', icone: 'caminhao', voltar: M.voltarLancamentos }); U.topoDoCartao(telaP.view); }
     telaP.ativar();
     renderPedidos();
   }
@@ -36,18 +36,18 @@
     const fornecedores = [...new Set(S.dados.pedidos.map((p) => p.fornecedorId))].map(S.fornecedor).filter(Boolean);
     const sf = seletor(fornecedores.map((f) => [f.id, f.nome]), filtroForn, 'Todos os fornecedores');
     sf.onchange = () => { filtroForn = sf.value; renderPedidos(); };
-    const topo = el('div', 'profiles-controls');
-    topo.append(abas, campo('Fornecedor', sf));
     const lista = grupos[aba].filter((p) => !filtroForn || p.fornecedorId === filtroForn).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
-    const sec = U.secao(aba === 'caminho' ? 'A caminho' : aba === 'recebidos' ? 'Recebidos' : 'Cancelados', lista.length);
+    // As abas no cartão claro sob o cabeçalho; o filtro de fornecedor abre o quadro da lista (padrão do Design System).
+    const sec = U.faixaDaLista(U.secao(''), { botoes: [abas], quantidade: lista.length, descricao: lista.length + ' pedido(s) nesta aba' });
     const l = el('div', 'compras-lista');
+    const filtro = campo('Fornecedor', sf); filtro.classList.add('compras-corpo-filtros'); l.append(filtro);
     if (!lista.length) l.append(U.vazio(aba === 'caminho' ? 'Nada a caminho.' : 'Nada por aqui.', aba === 'caminho' ? 'O que for comprado na cotação aparece aqui para receber.' : ''));
     lista.forEach((p) => {
       const [txt, tom] = D.SITUACOES_PEDIDO[p.status];
       l.append(U.linhaLista({ icone: 'caminhao', titulo: (S.fornecedor(p.fornecedorId)?.nome || 'Pedido histórico') + ' · nº ' + p.numero, detalhe: p.itens.length + ' item(ns) · ' + (ORIGEM[p.origem] || 'Compra') + ' · comprado em ' + dataHora(p.criadoEm), direita: U.situacao(txt, tom), aoClicar: () => detalhe(p.id) }));
     });
     sec.append(l);
-    telaP.body.replaceChildren(topo, U.infoDaLista(sec, 'O que já foi comprado e vai chegar, e o que já chegou. O recebimento é feito aqui.', 'recebimento'));
+    telaP.body.replaceChildren(U.infoDaLista(sec, 'O que já foi comprado e vai chegar, e o que já chegou. O recebimento é feito aqui.', 'recebimento'));
   }
 
   function detalhe(id) {
@@ -55,7 +55,7 @@
     const etapas = [['confirmado', 'Comprado'], ['recebido_parcial', 'Recebido parcialmente'], ['recebido', 'Recebido']];
     const idx = etapas.findIndex((e) => e[0] === p.status);
     const temDev = p.itens.some((i) => i.devolvida > 0);
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: S.fornecedor(p.fornecedorId)?.nome || 'Pedido',
       subtitulo: 'Pedido nº ' + p.numero + ' · ' + (ORIGEM[p.origem] || 'Compra'),
       largo: true,
@@ -98,7 +98,7 @@
     pend.forEach((i) => { ent[i.id] = { recebido: '', devolvido: '', motivo: '', unidade: (S.produto(i.produtoId) || {}).unidade || '' }; });
     const fator = (i) => D.fatorDaUnidade(S.produto(i.produtoId), ent[i.id].unidade) || 1;
     const noEstoque = (i, v) => +((D.lerNumero(v) || 0) * fator(i)).toFixed(3);
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Conferir recebimento',
       subtitulo: (S.fornecedor(p.fornecedorId)?.nome || '') + ' · pedido nº ' + p.numero,
       largo: true,
@@ -166,6 +166,7 @@
   function abrirEstoque() {
     if (!telaE) {
       telaE = U.criarTela({ id: 'compras-estoque', titulo: 'MER - Grupo Mercadorias', caminho: 'Saídas · Mercadorias / Estoques / MER - Grupo Mercadorias', icone: 'estoque', voltar: () => menuBack(3, 'Estoques')() });
+      U.topoDoCartao(telaE.view); // cabeçalho e lista no padrão do Design System (VND - Clientes)
     }
     telaE.ativar();
     renderEstoque();
@@ -194,11 +195,11 @@
     const bx = U.buscaFixa('estoque', 'Produto ou grupo', fe.busca, (v) => { fe.busca = v; renderEstoque(); });
     const locais = S.locais();
     const mk = (rot, opcoes, chave, vazio) => { const s = seletor(opcoes, fe[chave], vazio); s.onchange = () => { fe[chave] = s.value; renderEstoque(); }; return campo(rot, s); };
-    filtros.append(bx,
+    filtros.append(
       mk('Grupo', S.gruposMercadoria().map((g) => [g.id, g.nome]), 'grupo', 'Todos'),
       mk('Área', locais, 'area', 'Todas'), mk('Setor de estoque', locais, 'setor', 'Todos'), mk('Local de venda', locais, 'local', 'Todos'),
-      botao('Limpar filtros', () => { Object.keys(fe).forEach((k) => { fe[k] = ''; }); renderEstoque(); }),
-      botao('Extrato completo', () => extrato(), 'btn'));
+      botao('Limpar filtros', () => { Object.keys(fe).forEach((k) => { fe[k] = ''; }); renderEstoque(); }));
+    filtros.classList.add('compras-corpo-filtros');
     const tab = U.tabela([
       ['Produto', (p) => { const s = el('span', 'compras-produto-celula'); s.append(el('b', null, p.descricao), el('small', null, S.nomeGrupo(p.grupoId, p.subgrupoId))); return s; }],
       ['Onde fica', (p) => [p.areaEstoque, p.setorEstoque].filter(Boolean).join(' › ') || '—'],
@@ -207,7 +208,11 @@
       ['Situação', (p) => { const [t, tom] = D.SITUACOES_ESTOQUE[sit(p)]; return U.situacao(t, tom); }],
       ['', (p) => botao('Extrato', () => extrato(p.id))],
     ], lista, { vazioTexto: 'Nenhum produto com esses filtros.' });
-    telaE.body.replaceChildren(U.nota('Saldo por produto. Alteram o saldo: o recebimento conferido, a conferência aprovada e a Produção (consumo de ingredientes, produção pronta, abastecimento da loja e sobra que volta). Produto no mínimo pede revisão do comprador.'), faixa, filtros, tab);
+    // Padrão do Design System: o cartão claro com o Extrato completo e a busca, a quantidade na ponta; os indicadores, os filtros e a tabela embaixo.
+    const sec = U.faixaDaLista(U.secao('Produtos'), { botoes: [U.botaoTitulo('Extrato Completo', 'Extrato completo do estoque', () => extrato(), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), bx], quantidade: lista.length, descricao: lista.length + ' produto(s) na lista' });
+    const corpo = el('div', 'compras-lista'); corpo.append(filtros, tab);
+    sec.append(faixa, corpo);
+    telaE.body.replaceChildren(U.infoDaLista(sec, 'Saldo por produto. Alteram o saldo: o recebimento conferido, a conferência aprovada e a Produção (consumo de ingredientes, produção pronta, abastecimento da loja e sobra que volta). Produto no mínimo pede revisão do comprador.', 'estoque'));
   }
   function origem(m) {
     // Movimentos gravados pela Produção (dist/producao/servico.js) carregam o próprio número.
@@ -223,7 +228,7 @@
   }
   function extrato(produtoId) {
     const f = { produto: produtoId || '', de: '', ate: '' };
-    U.dialogo({
+    U.dialogo({ padrao: true,
       titulo: 'Extrato auditável de estoque',
       largo: true,
       montar: (form) => {
