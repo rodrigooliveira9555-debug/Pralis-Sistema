@@ -409,6 +409,53 @@ export const colaboradorChecklist = pgTable(
   ]
 );
 
+// Devolução no desligamento (0076, 11/12/2026, P-91): crachá, chave e EPI que ficam fora do DES - Uniformes (o uniforme e o EPI entregues
+// por lá já entram em "Uniformes devolvidos"). O DP lista o que a pessoa tem a devolver e registra a devolução; o item "Crachá, chave
+// e EPI devolvidos" do checklist da demissão sai daqui. Item lançado por engano é retirado (removido_em), nunca apagado.
+export const colaboradorDevolucoes = pgTable(
+  "colaborador_devolucoes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    empresaId: uuid("empresa_id").notNull(),
+    colaboradorId: text("colaborador_id").notNull(),
+    tipo: text("tipo").notNull(),
+    descricao: text("descricao").notNull(),
+    identificacao: text("identificacao"),
+    situacao: text("situacao").notNull().default("pendente"),
+    devolvidoEm: date("devolvido_em", { mode: "string" }),
+    observacao: text("observacao"),
+    removidoPor: text("removido_por"),
+    removidoEm: timestamp("removido_em", { withTimezone: true }),
+    versao: integer("versao").notNull().default(1),
+    criadoPor: text("criado_por").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoPor: text("atualizado_por").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow()
+  },
+  (tabela) => [
+    foreignKey({
+      columns: [tabela.empresaId, tabela.colaboradorId],
+      foreignColumns: [colaboradores.empresaId, colaboradores.id],
+      name: "colaborador_devolucoes_colaborador_fk"
+    }),
+    index("colaborador_devolucoes_pessoa_idx").on(tabela.empresaId, tabela.colaboradorId),
+    check("colaborador_devolucoes_tipo_check", sql`${tabela.tipo} IN ('cracha','chave','epi','outro')`),
+    check("colaborador_devolucoes_descricao_check", sql`length(${tabela.descricao}) BETWEEN 1 AND 120`),
+    check(
+      "colaborador_devolucoes_identificacao_check",
+      sql`${tabela.identificacao} IS NULL OR length(${tabela.identificacao}) <= 60`
+    ),
+    check("colaborador_devolucoes_situacao_check", sql`${tabela.situacao} IN ('pendente','devolvido','nao_devolvido')`),
+    check("colaborador_devolucoes_devolvido_check", sql`(${tabela.situacao} = 'devolvido') = (${tabela.devolvidoEm} IS NOT NULL)`),
+    check(
+      "colaborador_devolucoes_motivo_check",
+      sql`${tabela.situacao} <> 'nao_devolvido' OR ${tabela.observacao} IS NOT NULL`
+    ),
+    check("colaborador_devolucoes_observacao_check", sql`${tabela.observacao} IS NULL OR length(${tabela.observacao}) <= 500`),
+    check("colaborador_devolucoes_removido_check", sql`(${tabela.removidoEm} IS NULL) = (${tabela.removidoPor} IS NULL)`)
+  ]
+);
+
 // Desligamento (DP bloco 05c, 0039): sai do aparelho e vai ao servidor. Um em andamento por pessoa (índice único parcial); concluir
 // inativa a pessoa na mesma transação; cancelar mantém ativa. Os anteriores ficam como histórico (nunca se apagam).
 export const colaboradorDesligamentos = pgTable(

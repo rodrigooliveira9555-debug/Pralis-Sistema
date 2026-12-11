@@ -7,7 +7,7 @@ import * as R from "../pessoas/regras.ts";
 import { atual, exameDo } from "./regras.ts";
 
 // Resumo em números do DES - Demissão / Desligamento (10/12/2026, pedido do Marco): quantos estão em andamento, o exame demissional
-// que falta, quem ainda tem uniforme a devolver e os concluídos com o checklist aberto. Só lê (pessoas, exames e uniformes do site).
+// que falta, quem ainda tem uniforme, crachá, chave ou EPI a devolver (0076, P-91) e os concluídos com o checklist aberto. Só lê (pessoas, exames e uniformes do site).
 
 /** Peças de uniforme com a pessoa, por nome (catálogo e saldo do site). Sem a tela de uniformes, nenhuma. */
 export function pecasDaPessoa(pessoaId: string) {
@@ -37,6 +37,9 @@ export function ResumoDesligamento({
   const andamento = pessoas.filter((p) => atual(p)?.status === "andamento");
   const semExame = P.podeVerSaude() ? andamento.filter((p) => exameDo(P, p)?.result !== "APTO") : [];
   const comPecas = pessoas.filter((p) => atual(p) && (site().CicluzUniformStore?.pecasComColaborador(p.id) ?? 0) > 0);
+  const comItens = pessoas.filter(
+    (p) => atual(p) && ctl.extra.devolucoes.some((d) => d.colaboradorId === p.id && d.situacao === "pendente"),
+  );
   const concluidosAbertos = abertas.filter((x) => atual(x.p)?.status === "concluido").map((x) => x.p);
   const c = R.resumoDoChecklist(abertas);
   const nomes = (l: Pessoa[]) => R.algunsNomes(l.map((p) => p.name));
@@ -65,6 +68,14 @@ export function ResumoDesligamento({
         titulo="Uniforme a devolver"
         texto={comPecas.length ? nomes(comPecas) + " ainda têm peças." : "Ninguém em desligamento com peça a devolver."}
         direita={<Numero valor={comPecas.length} alerta={comPecas.length > 0} />}
+      />
+      <LinhaLista
+        icone="chave"
+        titulo="Crachá, chave e EPI a devolver"
+        texto={
+          comItens.length ? nomes(comItens) + " ainda têm item lançado a devolver." : "Nenhum item lançado a devolver."
+        }
+        direita={<Numero valor={comItens.length} alerta={comItens.length > 0} />}
       />
       <LinhaLista
         icone="lista"

@@ -6,6 +6,7 @@ import { conflito, ErroDominio } from "../erros.ts";
 import * as repo from "./checklist.repository.ts";
 import * as pessoas from "./colaboradores.repository.ts";
 import * as desligamentos from "./desligamento.repository.ts";
+import * as devolucoes from "./devolucoes.repository.ts";
 import { exigirEditar, naoEncontrado } from "./colaboradores.service.ts";
 
 // DES - Admissão / Contratação (DP bloco 05b): a parte manual do checklist (responsável, prazo, observação e a situação dos itens que
@@ -32,8 +33,12 @@ function paraResposta(l: repo.LinhaChecklist): C.ItemChecklist {
 export async function listar(perfil: PerfilSessao, processo: unknown): Promise<C.ChecklistResposta> {
   exigirEditar(perfil);
   const p = processoSchema.parse(processo);
-  const [linhas, quem] = await Promise.all([repo.itensDaEmpresa(perfil.empresa.id, p), repo.responsaveis(banco, perfil.empresa.id)]);
-  return { itens: linhas.map(paraResposta), responsaveis: quem };
+  const [linhas, quem, lista] = await Promise.all([
+    repo.itensDaEmpresa(perfil.empresa.id, p),
+    repo.responsaveis(banco, perfil.empresa.id),
+    p === "demissao" ? devolucoes.daEmpresa(perfil.empresa.id) : null
+  ]);
+  return { itens: linhas.map(paraResposta), responsaveis: quem, ...(lista ? { devolucoes: lista.map(devolucoes.daLinha) } : {}) };
 }
 
 export async function gravar(perfil: PerfilSessao, id: string, processo: unknown, item: string, corpo: unknown) {

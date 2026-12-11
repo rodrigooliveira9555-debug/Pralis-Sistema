@@ -110,26 +110,26 @@ try {
   const ficha = tela.locator('table').first();
   const linhas = await ficha.locator('tbody tr:not(.dp-grupo)').allInnerTexts();
   const linha = (nome) => linhas.find((t) => t.startsWith(nome)) || '';
-  ok(linhas.length === 6, '6 itens no checklist da demissão');
+  ok(linhas.length === 7, '7 itens no checklist da demissão (com Crachá, chave e EPI)');
   ok(/Agendado/.test(linha('Exame Demissional')), 'exame demissional vem de Exames: ' + linha('Exame Demissional'));
   ok(/Nenhuma peça com o colaborador/.test(linha('Uniformes devolvidos')), 'uniformes vêm dos lançamentos de uniforme');
   ok(/Em andamento/.test(linha('Desligamento concluído')), 'conclusão vem do desligamento');
-  ok(/Pendente/.test(linha('Patrimônio e crachá devolvidos')), 'item manual começa pendente');
+  ok(/Pendente/.test(linha('Patrimônio devolvido')), 'item manual começa pendente');
 
   // Patrimônio feito: grava no processo demissao.
-  await ficha.getByRole('button', { name: 'Editar Patrimônio e crachá devolvidos' }).click();
-  const pat = s.locator('dialog[open]', { hasText: 'Patrimônio e crachá devolvidos — Davi Teste' });
+  await ficha.getByRole('button', { name: 'Editar Patrimônio devolvido' }).click();
+  const pat = s.locator('dialog[open]', { hasText: 'Patrimônio devolvido — Davi Teste' });
   await pat.getByLabel('Situação').selectOption('entregue');
   await pat.getByLabel('Data em que foi feito').fill(br(HOJE));
   await pat.getByRole('button', { name: 'Salvar', exact: true }).first().click();
-  await tela.getByText('Patrimônio e crachá devolvidos de Davi Teste salvo.').waitFor();
+  await tela.getByText('Patrimônio devolvido de Davi Teste salvo.').waitFor();
   ok(pedidos.at(-1).caminho === '/api/dp/colaboradores/c2/checklist/demissao/patrimonio' && pedidos.at(-1).corpo.situacao === 'entregue', 'PUT do patrimônio no processo demissao');
 
   // Concluir: avisa exame pendente e checklist em aberto; sem a ciência não grava.
   await tela.getByRole('button', { name: 'Concluir desligamento', exact: true }).click();
   const con = s.locator('dialog[open]', { hasText: 'Concluir desligamento — Davi Teste' });
   const aviso = await con.locator('.people-alert').innerText();
-  ok(/ainda está pendente/.test(aviso) && /Checklist em aberto: Lançamentos conferidos, Dados da rescisão ao contador\./.test(aviso), 'avisa o exame pendente e os itens em aberto: ' + aviso.replace(/\s+/g, ' '));
+  ok(/ainda está pendente/.test(aviso) && /Checklist em aberto: Crachá, chave e EPI devolvidos, Lançamentos conferidos, Dados da rescisão ao contador\./.test(aviso), 'avisa o exame pendente e os itens em aberto: ' + aviso.replace(/\s+/g, ' '));
   const antes = pedidos.length;
   await con.getByRole('button', { name: 'Concluir Desligamento', exact: true }).first().click();
   await con.getByText('Marque que o DP analisou a situação antes de concluir.').waitFor();
