@@ -46,7 +46,7 @@ export type Pessoa = {
   history?: { at: string; text: string }[];
   /** Período de Teste como people.js monta a partir do servidor (dist/dp/admissao-api.js, periodoDoServidor). */
   trial?: Periodo;
-  /** Contrato de experiência (0074, P-88), do servidor (admissao-api.js, experienciaDoServidor). */
+  /** Contrato de experiência (0074, P-89), do servidor (admissao-api.js, experienciaDoServidor). */
   experience?: ExperienciaSite;
   dismissal?: {
     status: "andamento" | "concluido" | string;
@@ -121,7 +121,7 @@ export type CicluzPeople = {
     dados: { inicio: string; fim: string; cancelado: boolean; observacoes: string; versao: number | null },
   ): Promise<{ erro?: string; primeiro?: boolean }>;
   decidirPeriodo(id: string, aprovado: boolean): Promise<string | null>;
-  /** Antecedência do aviso do fim da experiência (parâmetro do DP aviso_experiencia_dias, P-88). */
+  /** Antecedência do aviso do fim da experiência (parâmetro do DP aviso_experiencia_dias, P-89). */
   avisoExperiencia(): number;
   anotar(id: string, texto: string): void;
   completeReady(p: Pessoa): boolean;

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const { prazosDaExperiencia, situacaoDaExperiencia, errosDaExperiencia, somarDias } = ExperienciaRegras;
 
-// Contrato de experiência (0074, P-88): prazos como na planilha de contratos do DP, situação e aviso. Datas fictícias.
+// Contrato de experiência (0074, P-89): prazos como na planilha de contratos do DP, situação e aviso. Datas fictícias.
 describe("contrato de experiência: regras puras", () => {
   const x = { inicio: "2026-12-01", primeiraEtapaDias: 45, prorrogacaoDias: 45 };
 

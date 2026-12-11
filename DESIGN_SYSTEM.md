@@ -2668,7 +2668,7 @@ aviso `acessos-alerta` com `role="status"`; a linha de origem é `aria-live="pol
 acesso dela primeiro" (gravar o ajuste encerraria o acesso de antes sem aviso). Conferido em 390/768/1024/1440
 (`tests/saude-na-conta-telas.mjs`).
 
-## Contrato de experiência no DES - Período de Teste (11/12/2026, P-88)
+## Contrato de experiência no DES - Período de Teste (11/12/2026, P-89)
 O **DES - Período de Teste** ganhou a seção **Contrato de experiência** (`compras-secao` com a contagem dos contratos em curso):
 uma nota curta (até 90 dias, uma prorrogação, aviso de N dias vindo de DES - Parâmetros do DP) e a tabela Colaborador · Início ·
 1ª etapa até · Prorrogação até · Etapa · Prazo · Ações. A pílula do prazo segue a antiga lista do Contrato de Trabalho: vermelha

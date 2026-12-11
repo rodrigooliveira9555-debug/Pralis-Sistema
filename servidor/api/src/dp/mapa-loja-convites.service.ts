@@ -75,65 +75,40 @@ export async function convidar(perfil: PerfilSessao, corpo: unknown): Promise<Re
 }
 
 // ---------- Resposta (webhook) ----------
-type Aviso = { colaboradorId: string; texto: string; conviteId: string; atorId: string };
+type Aviso = { colaboradorId: string; texto: string; conviteId: string };
+export type Recebida = { id: string; criadoEm: Date; respondeA: string | null };
 
-/** SIM ou NÃO de uma reserva. numeroDe: o WhatsApp (decifrado) de quem precisa receber a resposta automática. */
+/** Qual convite o SIM/NÃO responde: o que a pessoa citou ao responder; sem citação, só quando há um convite em aberto. Citou outra
+ *  mensagem = responde a outra conversa, nada muda. Mais de um convite e nenhuma citação = não adivinha (P-88, 11/12/2026). */
+export function conviteRespondido<T extends { provedorId: string | null }>(abertos: readonly T[], respondeA: string | null) {
+  if (respondeA) return { convite: abertos.find((a) => a.provedorId === respondeA) ?? null, ambiguo: false };
+  return { convite: abertos.length === 1 ? abertos[0]! : null, ambiguo: abertos.length > 1 };
+}
+
+/** SIM ou NÃO de uma reserva. numeroDe: o WhatsApp (decifrado) de quem precisa receber a resposta automática. A mudança vem da
+ *  mensagem da pessoa, não de um usuário: o convite guarda a mensagem (resposta_mensagem_id) e a hora, e nada vai à auditoria em nome
+ *  do gerente que convidou (P-88, 11/12/2026). */
 export async function responder(
   empresaId: string,
   colaboradorId: string,
   resposta: W.RespostaConvite,
-  recebida: { id: string; criadoEm: Date },
+  recebida: Recebida,
   dia: string,
   numeroDe: (colaboradorId: string) => string | null
 ) {
-  const convite = await repo.conviteDaPessoaNoDia(empresaId, colaboradorId, dia);
-  if (!convite) return;
-  const avisos = await banco.transaction(async (tx): Promise<Aviso[]> => {
-    const chamado = await repo.chamadoTravado(tx, empresaId, convite.chamadoId);
-    const atual = await repo.conviteTravado(tx, convite.id);
-    if (!chamado || !atual || atual.situacao === "aceito" || atual.situacao === "recusado") return [];
-    const eu = { colaboradorId, conviteId: atual.id, atorId: atual.enviadoPor };
-    const auditar = (para: string) =>
-      registrarAuditoria(tx, {
-        empresaId,
-        atorId: atual.enviadoPor,
-        entidade: "dp_cobertura_convites",
-        entidadeId: atual.id,
-        acao: "alterou",
-        antes: { situacao: atual.situacao },
-        depois: { situacao: para },
-        motivo: "Resposta pelo WhatsApp"
-      });
-    if (resposta === "recusado") {
-      await repo.responder(tx, atual.id, { situacao: "recusado", respondidoEm: recebida.criadoEm, respostaMensagemId: recebida.id });
-      await auditar("recusado");
-      return [{ ...eu, texto: W.TEXTO_RECUSADO }];
-    }
-    const aceitos = (await repo.convitesDoChamado(tx, chamado.id)).filter((c) => c.situacao === "aceito").length;
-    if (atual.situacao === "vaga_preenchida" || chamado.situacao === "preenchido" || aceitos >= chamado.vagas) {
-      if (atual.situacao !== "vaga_preenchida") {
-        await repo.responder(tx, atual.id, { situacao: "vaga_preenchida", respondidoEm: null, respostaMensagemId: recebida.id });
-        await auditar("vaga_preenchida");
-      }
-      return [{ ...eu, texto: W.TEXTO_PREENCHIDA }];
-    }
-    await repo.responder(tx, atual.id, { situacao: "aceito", respondidoEm: recebida.criadoEm, respostaMensagemId: recebida.id });
-    await auditar("aceito");
-    const avisos: Aviso[] = [{ ...eu, texto: W.TEXTO_ACEITO }];
-    if (aceitos + 1 >= chamado.vagas) {
-      await repo.ajustarChamado(tx, chamado.id, { situacao: "preenchido" });
-      for (const o of await repo.fecharAbertos(tx, chamado.id)) {
-        avisos.push({ colaboradorId: o.colaboradorId, conviteId: o.id, atorId: o.enviadoPor, texto: W.TEXTO_PREENCHIDA });
-      }
-    }
-    return avisos;
-  });
+  const abertos = await repo.convitesAbertosDaPessoaNoDia(empresaId, colaboradorId, dia, recebida.criadoEm);
+  const { convite, ambiguo } = conviteRespondido(abertos, recebida.respondeA);
+  const avisos: Aviso[] = convite
+    ? await decidir(empresaId, colaboradorId, resposta, recebida, convite.convite.id, convite.convite.chamadoId)
+    : ambiguo
+      ? [{ colaboradorId, conviteId: abertos[0]!.convite.id, texto: W.TEXTO_QUAL_CONVITE }]
+      : [];
   // As respostas automáticas saem depois da transação (a vaga já está decidida) e também respeitam a lista de teste.
   for (const a of avisos) {
     await whatsapp
       .enviar({
         empresaId,
-        atorId: a.atorId,
+        atorId: null,
         finalidade: "resposta_convite",
         referenciaId: a.conviteId,
         colaboradorId: a.colaboradorId,
@@ -142,4 +117,40 @@ export async function responder(
       })
       .catch(() => undefined);
   }
+}
+
+async function decidir(
+  empresaId: string,
+  colaboradorId: string,
+  resposta: W.RespostaConvite,
+  recebida: Recebida,
+  conviteId: string,
+  chamadoId: string
+): Promise<Aviso[]> {
+  return banco.transaction(async (tx): Promise<Aviso[]> => {
+    const chamado = await repo.chamadoTravado(tx, empresaId, chamadoId);
+    const atual = await repo.conviteTravado(tx, conviteId);
+    if (!chamado || !atual || atual.situacao === "aceito" || atual.situacao === "recusado") return [];
+    const eu = { colaboradorId, conviteId: atual.id };
+    if (resposta === "recusado") {
+      await repo.responder(tx, atual.id, { situacao: "recusado", respondidoEm: recebida.criadoEm, respostaMensagemId: recebida.id });
+      return [{ ...eu, texto: W.TEXTO_RECUSADO }];
+    }
+    const aceitos = (await repo.convitesDoChamado(tx, chamado.id)).filter((c) => c.situacao === "aceito").length;
+    if (atual.situacao === "vaga_preenchida" || chamado.situacao === "preenchido" || aceitos >= chamado.vagas) {
+      if (atual.situacao !== "vaga_preenchida") {
+        await repo.responder(tx, atual.id, { situacao: "vaga_preenchida", respondidoEm: null, respostaMensagemId: recebida.id });
+      }
+      return [{ ...eu, texto: W.TEXTO_PREENCHIDA }];
+    }
+    await repo.responder(tx, atual.id, { situacao: "aceito", respondidoEm: recebida.criadoEm, respostaMensagemId: recebida.id });
+    const avisos: Aviso[] = [{ ...eu, texto: W.TEXTO_ACEITO }];
+    if (aceitos + 1 >= chamado.vagas) {
+      await repo.ajustarChamado(tx, chamado.id, { situacao: "preenchido" });
+      for (const o of await repo.fecharAbertos(tx, chamado.id)) {
+        avisos.push({ colaboradorId: o.colaboradorId, conviteId: o.id, texto: W.TEXTO_PREENCHIDA });
+      }
+    }
+    return avisos;
+  });
 }

@@ -17,7 +17,7 @@ import { experiencias } from "./experiencia.ts";
 // Corpo do Período de Teste (antes dist/trial.js): a explicação, os alertas de prazo, o quadro do histórico e as janelas de detalhes
 // e de decisão. O formulário não está aqui: tem raiz própria (Formulario.tsx) e o montar o põe entre os alertas e o histórico. Desde
 // 10/12/2026 (pedido do Marco: "mais ricas, fáceis de usar") abre com o resumo em números, o histórico tem o "Mostrar" e cada linha
-// mostra em barra os dias já passados do período. Desde 11/12/2026 (P-88) mostra também os prazos do contrato de experiência e o aviso
+// mostra em barra os dias já passados do período. Desde 11/12/2026 (P-89) mostra também os prazos do contrato de experiência e o aviso
 // de vencimento (os dias são registrados em DES - Contrato de Trabalho).
 
 const NOTA =

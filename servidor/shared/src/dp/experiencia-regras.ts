@@ -1,4 +1,4 @@
-// Contrato de experiência (0074, P-88): regras puras, sem zod. O site usa a cópia gerada (dist/dp/experiencia-regras.js,
+// Contrato de experiência (0074, P-89): regras puras, sem zod. O site usa a cópia gerada (dist/dp/experiencia-regras.js,
 // window.CicluzExperienciaRegras, gerar-regras-dp.mjs) em DES - Contrato de Trabalho; a tela React de DES - Período de Teste importa
 // daqui. Começa na admissão; 1ª etapa e uma prorrogação só, no máximo 90 dias somados (CLT art. 445, parágrafo único, e art. 451).
 // As datas seguem a planilha de contratos do DP: a 1ª etapa termina no dia início + dias − 1 e a prorrogação começa no dia seguinte.

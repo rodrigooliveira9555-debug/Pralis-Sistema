@@ -1,7 +1,7 @@
 /*
  * ARQUIVO GERADO — não edite. Fonte: servidor/shared/src/dp/experiencia-regras.ts
  * Gerar de novo: node servidor/scripts/gerar-regras-dp.mjs
- * Contrato de experiência: prazos (1ª etapa e prorrogação, até 90 dias), situação e aviso de vencimento (P-88).
+ * Contrato de experiência: prazos (1ª etapa e prorrogação, até 90 dias), situação e aviso de vencimento (P-89).
  */
 (function (root) {
   'use strict';

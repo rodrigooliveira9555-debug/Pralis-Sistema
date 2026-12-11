@@ -161,6 +161,6 @@ export type AdmissaoResumo = {
   completoEm: string | null;
   ativadoEm: string | null;
   desligamento: DesligamentoResumo | null;
-  /** Contrato de experiência (0074, P-88): registrado em DES - Contrato de Trabalho. */
+  /** Contrato de experiência (0074, P-89): registrado em DES - Contrato de Trabalho. */
   experiencia: ContratoExperiencia | null;
 };

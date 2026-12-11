@@ -1,4 +1,4 @@
-// Contrato de experiência no servidor (0074, P-88) nas telas do site: DES - Contrato de Trabalho (contracts.js) grava os prazos pela API
+// Contrato de experiência no servidor (0074, P-89) nas telas do site: DES - Contrato de Trabalho (contracts.js) grava os prazos pela API
 // e DES - Período de Teste (React) mostra os prazos, o aviso de vencimento e o Resumo. A API é FINGIDA, com o contrato de
 // servidor/api/src/dp/admissao.controller.ts (as regras e o banco estão em servidor/tests/integracao/dp-experiencia.test.ts). Confere:
 // a experiência antiga do aparelho é descartada, o PUT leva a versão, o aviso segue o parâmetro, 4 larguras e sem erro de JavaScript.

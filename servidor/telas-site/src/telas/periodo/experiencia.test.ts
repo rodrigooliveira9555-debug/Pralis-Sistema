@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Pessoa } from "../../site/globais.ts";
 import { experiencias, pillDoPrazo, textoDoAviso } from "./experiencia.ts";
 
-// Lista do contrato de experiência no DES - Período de Teste (P-88): ordem, quem entra e os textos do aviso. Dados fictícios.
+// Lista do contrato de experiência no DES - Período de Teste (P-89): ordem, quem entra e os textos do aviso. Dados fictícios.
 
 const exp = (start: string, stage1Days = 45, stage2Days = 45) => ({
   start,

@@ -10,7 +10,7 @@ const {el,button,iconButton,ICON,fold,newId,dateBR,today,dialog,confirmDialog}=U
 const KEY='cicluz-contratos-v1',ACCENT='var(--section-accent,#ef4444)',TITLE='DES - Contrato de Trabalho',GROUP='Cadastros Geral Colaboradores';
 const NO_MODEL='Modelo oficial de Contrato de Trabalho pendente de disponibilização.';
 let data={version:1,models:[],versions:[]},loadError=false;
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!Array.isArray(s.models)||!Array.isArray(s.versions))throw Error('format');data=s}/* 0074 (P-88): o contrato de experiência mora no servidor; o que ficou no aparelho é descartado. */if('experience' in data||'alertDays' in data){delete data.experience;delete data.alertDays;try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}}loadError=false}catch{loadError=true}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(s.version!==1||!Array.isArray(s.models)||!Array.isArray(s.versions))throw Error('format');data=s}/* 0074 (P-89): o contrato de experiência mora no servidor; o que ficou no aparelho é descartado. */if('experience' in data||'alertDays' in data){delete data.experience;delete data.alertDays;try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}}loadError=false}catch{loadError=true}}
 function transact(change){const before=structuredClone(data);try{if(loadError)throw Error('read');change(data);localStorage.setItem(KEY,JSON.stringify(data));return true}catch{data=before;return false}}
 load();
 const activeModels=()=>data.models.filter(m=>m.active);
@@ -22,7 +22,7 @@ const cnpjMask=d=>{d=String(d||'').replace(/\D/g,'');return d.length===14?d.repl
    Days are entered by the DP for each collaborator; nothing is pre-filled. */
 const isoAdd=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 const daysBetween=(a,b)=>Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5);
-/* Contrato de experiência (0074, P-88): do servidor (p.experience); prazos e aviso pelas regras de servidor/shared (dist/dp/experiencia-regras.js). */
+/* Contrato de experiência (0074, P-89): do servidor (p.experience); prazos e aviso pelas regras de servidor/shared (dist/dp/experiencia-regras.js). */
 const R=window.CicluzExperienciaRegras;
 function experienceOf(p){const e=p.experience;if(!e||!R)return {status:'Lançar experiência'};const s=R.situacaoDaExperiencia({inicio:e.start,primeiraEtapaDias:e.stage1Days,prorrogacaoDias:e.stage2Days},today(),P.avisoExperiencia());
  return {d1:e.stage1Days,d2:e.stage2Days,adm:e.start,end1:s.fimPrimeira,end2:s.fimProrrogacao,last:s.fim,left:s.faltam,total:s.totalDias,prorStart:s.inicioProrrogacao,stage:s.etapa==='primeira'?1:s.etapa==='prorrogacao'?2:null,etapa:s.etapa,aviso:s.aviso,status:s.texto}}
@@ -82,7 +82,7 @@ function saveExperience(){const p=person();expMsg.textContent='';if(!P.podeEdita
  confirmDialog('Confirmar os períodos?',planText(x)+' Confira as datas: a alteração fica registrada no servidor, com quem mudou e quando.','Confirmar e salvar',async()=>{
   const r=await P.salvarExperiencia(p.id,{start:x.adm,stage1Days:x.a,stage2Days:x.b,notes:p.experience?p.experience.notes:'',versao:p.experience?p.experience.versao:null});if(r.erro)return r.erro;
   const q=P.byId(p.id)||p;paint();paintExp();renderExpiry();expMsg.textContent='Prazos salvos: '+experienceOf(q).status;return null},()=>{})}
-/* Vencimentos (P-88): a lista de todos e o aviso ficam em DES - Período de Teste (aviso = parâmetro do DP aviso_experiencia_dias). Aqui, a situação da pessoa escolhida e o atalho. */
+/* Vencimentos (P-89): a lista de todos e o aviso ficam em DES - Período de Teste (aviso = parâmetro do DP aviso_experiencia_dias). Aqui, a situação da pessoa escolhida e o atalho. */
 const expBox=el('div','uniforms-wide');
 function renderExpiry(){expBox.replaceChildren();const p=person(),x=p?experienceOf(p):null;
  if(x&&x.etapa)expBox.append(el('p',x.aviso?'people-alert':'profiles-note','Situação da experiência: '+x.status));

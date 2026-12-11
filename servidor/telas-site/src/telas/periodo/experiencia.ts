@@ -2,7 +2,7 @@ import { situacaoDaExperiencia, type SituacaoExperiencia } from "@cicluz/shared/
 import type { Pessoa } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
 
-// Contrato de experiência no DES - Período de Teste (0074, P-88): os prazos registrados em DES - Contrato de Trabalho e o aviso de
+// Contrato de experiência no DES - Período de Teste (0074, P-89): os prazos registrados em DES - Contrato de Trabalho e o aviso de
 // vencimento (parâmetro do DP aviso_experiencia_dias). Regras de prazo de servidor/shared (experiencia-regras.ts); aqui só a lista.
 
 export type LinhaExperiencia = { p: Pessoa; s: SituacaoExperiencia };
