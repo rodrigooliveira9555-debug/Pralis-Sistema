@@ -1503,11 +1503,11 @@
    * ganha a bandeirinha de cada estado no selo. Fora de formulário (busca, filtros da barra) e com data-nativo no select, continua a lista do navegador.
    */
   /**
-   * Painel que sobe de baixo (Rodrigo, 10/12/2026; PILOTO só no cadastro de cliente, .cliente-rotulo-no-campo): a escolha (lista, dia e mês)
+   * Painel que sobe de baixo (Rodrigo, 10/12/2026; PILOTO só no cadastro de cliente, .padrao-cadastro): a escolha (lista, dia e mês)
    * abre num bloco à parte, na largura inteira da tela, que sai de baixo e sobe só a altura que precisa. No cabeçalho, Fechar à esquerda e
    * o check à direita, as duas bolinhas cinza que ficam na cor do cabeçalho ao passar o mouse. Fora do piloto, nada muda.
    */
-  const ESCOPO_FOLHA = '.cliente-rotulo-no-campo';
+  const ESCOPO_FOLHA = '.padrao-cadastro';
   // Subida da folha sem tremer (Rodrigo, 11/12/2026): a animação nasce parada (CSS) e só é solta dois quadros depois, quando o desenho da lista
   // já terminou; ao acabar, a marca sai, para a próxima abertura esperar de novo. Vale para toda folha, num lugar só.
   document.addEventListener('animationstart', (e) => {
@@ -1836,12 +1836,18 @@
    * (os campos e as ações de quem chamou). Na segunda: X volta para a primeira e o check envia pelo canal escolhido e fecha as duas.
    */
   /**
-   * Nome dentro do quadro (Rodrigo, 10/12/2026; piloto): com o campo vazio e sem foco a linha fica como sempre (nome à esquerda); ao tocar ou
+   * Padrão do cadastro (Rodrigo, 10/12/2026; piloto no cliente, levado aos outros cadastros em 11/12/2026): nome dentro do quadro: com o campo vazio e sem foco a linha fica como sempre (nome à esquerda); ao tocar ou
    * com informação, o nome encolhe para cima e a informação ocupa a linha toda. Põe a classe na raiz e devolve pintar() (chamar depois de
    * preencher por código).
    */
   function rotuloNoCampo(raiz) {
-    raiz.classList.add('cliente-rotulo-no-campo');
+    raiz.classList.add('padrao-cadastro');
+    // Linha com chave (Situação, Terá contrato?, Preencher endereço…): tocar em qualquer parte da linha liga/desliga a chave (Rodrigo, 10/12/2026).
+    raiz.addEventListener('click', (e) => {
+      const linha = e.target.closest('.compras-fieldset > .account-status:not(.compras-tipo-pessoa)');
+      if (!linha || e.target.closest('button, a, input, select, textarea, label')) return;
+      const chave = linha.querySelector('.account-status-switch'); if (chave && !chave.disabled) chave.click();
+    });
     const pintar = () => raiz.querySelectorAll('.compras-fieldset > .compras-campo').forEach((l) => {
       const x = l.querySelector('input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea');
       l.classList.toggle('campo-aberto', Boolean(x) && (l.contains(document.activeElement) || String(x.value || '').trim() !== ''));

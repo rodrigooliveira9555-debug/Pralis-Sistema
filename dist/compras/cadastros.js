@@ -445,6 +445,7 @@
     if (!telasF[origemF]) {
       const t = U.criarTela({ id: o.id, titulo: o.titulo, caminho: o.caminho, icone: 'fornecedor', voltar: o.voltar, cor: o.cor, corTexto: o.corTexto });
       U.atalho(t, 'Novo fornecedor', 'M12 5v14M5 12h14', () => editarFornecedor(), { criar: true });
+      U.topoDoCartao(t.view); // mesmo cabeçalho do cadastro (Design System)
       telasF[origemF] = t;
     }
     telasF[origemF].ativar();
@@ -476,6 +477,7 @@
     const ativos = S.dados.fornecedores.filter((f) => f.situacao === 'ativo').length;
     const ponta = U.pontaDaLista(ativos, ativos + (ativos === 1 ? ' fornecedor ativo' : ' fornecedores ativos'));
     const sec = U.secao('Fornecedores', undefined, ponta);
+    sec.classList.add('secao-faixa'); // barra de botões no cartão claro e a tabela em quadro próprio (Design System)
     sec.querySelector('.compras-secao-cab h3').replaceChildren(U.botaoTitulo('Novo Fornecedor', 'Cadastrar fornecedor', () => editarFornecedor()), botaoEnviarConvite(), ...(window.CicluzContratos ? [U.botaoTitulo('Contratos', 'Tipos de contrato (modelos)', () => window.CicluzContratos.abrirModelos({ cores: coresF() }), U.ICONES.contrato || undefined)] : []));
     sec.append(linhas);
     if (!lista.length) linhas.append(U.vazio(buscaF[origemF] ? 'Nenhum fornecedor encontrado.' : 'Nenhum fornecedor cadastrado.'));
@@ -597,12 +599,14 @@
         const telefone = (v) => aplicarMascara(entrada('tel', v || '', { inputMode: 'numeric', placeholder: '(00) 00000-0000' }), mascaraTelefone);
         // display, não hidden: o .compras-campo e o fieldset definem display e venceriam o atributo.
         const mostrar = (no, sim) => { no.style.display = sim ? '' : 'none'; };
+        // Padrão do cadastro (Design System, Rodrigo 11/12/2026): nome dentro do quadro, escolhas na folha de baixo, chave tocável na linha.
+        const pintarRotulos = U.rotuloNoCampo(form);
 
         /* ----- Etapa 1: dados da empresa ----- */
         const s1 = el('fieldset', 'compras-fieldset');
         s1.append(el('legend', null, 'Dados da empresa'));
         // Mesmo quadro branco da "Situação do fornecedor" (mesmas classes), com os cartões dentro (pedido do Rodrigo).
-        const catBox = el('div', 'account-status compras-situacao-quadro');
+        const catBox = el('div', 'account-status compras-situacao-quadro compras-tipo-pessoa'); // nome em cima e cartões lado a lado, como o Tipo de cliente
         // Categoria em cartões (desenho escolhido pelo Rodrigo): o mesmo ícone e a mesma cor da lista, por categoria
         // (Produto = MER - Fornecedores em verde; Serviço = DES - Fornecedores em vermelho), seja qual for a tela de entrada.
         const desenhoCat = {
@@ -633,7 +637,7 @@
         const regimeCampo = campo('Regime tributário', regime);
         const cpf = aplicarMascara(entrada('text', tipoInicial === 'fisica' ? f?.documento || '' : '', { inputMode: 'numeric', placeholder: '000.000.000-00', maxLength: 14 }), R().cpfMask);
         const cpfCampo = campo('CPF *', cpf);
-        const tipoBox = el('div', 'account-status compras-situacao-quadro');
+        const tipoBox = el('div', 'account-status compras-situacao-quadro compras-tipo-pessoa');
         const tipoOpcoes = U.cartoesEscolha({
           // Mesmo desenho do "Tipo de cliente" (18/11/2026, Rodrigo): "PF - Pessoa Física" e "PJ - Pessoa Jurídica", sem linha de detalhe.
           rotulo: 'Tipo de fornecedor', multiplo: false,
@@ -711,6 +715,7 @@
             if (campoAlvo.value) daConsulta.set(campoAlvo, campoAlvo.value); else daConsulta.delete(campoAlvo);
             if (campoAlvo.value !== antes) (campoAlvo.value ? feitos : limpos).push(nomeCampoAlvo);
           });
+          pintarRotulos();
           return { feitos, limpos };
         };
         const resumo = (r) => (r.limpos.length ? ' Esvaziado, por ser da consulta anterior: ' + r.limpos.join(', ') + '.' : '');
@@ -1179,7 +1184,7 @@
         const cancelar = botao('Cancelar', () => dlg.close(), 'btn secondary footer-cancel-accent');
         const nav = el('div', 'compras-form-rodape compras-etapas-nav');
         // Para a frente pelo Avançar (confere a etapa) ou pela barra, quando as etapas anteriores estão completas (29/11/2026); na edição, qualquer etapa.
-        barra = window.CicluzStepper.create({ steps: etapas(), current: 0, label: 'Etapas do cadastro do fornecedor', podeIr: (i) => Boolean(f) || i <= atual || faltasDaSequencia().slice(0, i).every((x) => !x), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
+        barra = window.CicluzStepper.create({ layout: 'cartao', steps: etapas(), current: 0, label: 'Etapas do cadastro do fornecedor', podeIr: (i) => Boolean(f) || i <= atual || faltasDaSequencia().slice(0, i).every((x) => !x), vigiar: form, onSelect: (i) => ir(i) }); // etapa liberada quando as anteriores estão completas (29/11/2026)
         function ir(i) {
           const ordem = seq();
           atual = Math.max(0, Math.min(ordem.length - 1, i));
@@ -1196,6 +1201,7 @@
           nav.replaceChildren(...[atual > 0 && voltar, cancelar, (f || ultima) && salvarFim, !ultima && avancar].filter(Boolean));
           const foco = quadroAtual().querySelector('input:not([type=checkbox]):not([readonly]),select');
           if (foco && form.isConnected) foco.focus({ preventScroll: true });
+          pintarRotulos();
           U.subirAoTopo(barra.el, form);
         }
         pintarVendedor();
@@ -1235,6 +1241,7 @@
           };
         }
         form.append(barra.el, ...quadros, erroEtapa, nav);
+        U.topoDoCartao(form); // cabeçalho de ponta a ponta com o cartão de etapas (Design System)
         // Fornecedor já cadastrado abre na Revisão dos dados, como em Dados da Empresa (18/11/2026, Rodrigo): confere tudo e usa o Editar do bloco. Novo começa na 1ª etapa.
         ir(f ? seq().length - 1 : 0);
         // Produtos marcados agora (categoria Produto): viram vínculo no mesmo catálogo do Compras ao salvar.

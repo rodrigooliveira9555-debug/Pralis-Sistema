@@ -107,10 +107,10 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   await p.locator('#compras-fornecedores .compras-secao-cab button[aria-label="Cadastrar fornecedor"]').click();
   const df = p.locator('dialog.compras-dialog[open]').last();
   const erroF = async () => (await df.locator('.profiles-error').allTextContents()).join(' ');
-  // Barra de etapas (quadro de etapa do stepper.js): o texto do quadro e os botões ovais com o nome de cada etapa, embaixo da barra.
-  const textosDeEtapas = (d) => d.locator('.stepper-wrap--etapa .stepper-etapa-chip').allTextContents();
-  const irParaEtapa = (d, n) => d.locator('.stepper-wrap--etapa .stepper-etapa-chip').nth(n - 1).click();
-  const etapaF = async (d) => (await d.locator('.stepper-wrap--etapa .transferencia-valor-rotulo').textContent()) + ' · ' + (await d.locator('.stepper-wrap--etapa .stepper-etapa-titulo').textContent());
+  // Cartão de etapas (modelo 2 das barrinhas, Design System 11/12/2026): "Etapa N de M" e o nome em cima; uma barrinha por etapa, com o nome no title.
+  const textosDeEtapas = (d) => d.locator('.stepper-cartao-barra').evaluateAll((bs) => bs.map((b) => b.title));
+  const irParaEtapa = (d, n) => d.locator('.stepper-cartao-barra').nth(n - 1).click();
+  const etapaF = async (d) => (await d.locator('.stepper-cartao-meio .stepper-cartao-peq').textContent()) + ' · ' + (await d.locator('.stepper-cartao-titulo').textContent());
   const cartaoF = (d, nome) => d.locator('.compras-cartao-escolha', { hasText: nome });
   const quadroCat = df.locator('.compras-situacao-quadro', { hasText: 'Categoria do fornecedor *' });
   const avancar = (d) => d.locator('.compras-etapas-nav button', { hasText: 'Avançar' }).click();
@@ -190,9 +190,10 @@ const dialogo = (pagina) => pagina.locator('dialog.compras-dialog[open]').last()
   ok((await etapaF(df)).includes('Vínculos') && await df.getByRole('button', { name: 'Escolher os produtos que este fornecedor fornece' }).isVisible() && await df.locator('.compras-chip', { hasText: 'inativo' }).count() === 0, 'Etapa 5: Vínculos, com os produtos para a categoria Produto');
   // O botão Produtos abre a lista em outra janela: busca, marcar e confirmar; a etapa mostra o escolhido.
   await df.getByRole('button', { name: 'Escolher os produtos que este fornecedor fornece' }).click();
-  const seletorF = p.locator('dialog.compras-dialog[open]').last();
+  // No padrão do cadastro (Design System) a janela de escolher abre como folha dentro do cadastro: o check do cabeçalho dela confirma.
+  const seletorF = df.locator('.compras-dialogo-folha').last();
   await seletorF.locator('.compras-vinculos-lista input[type=checkbox]:not(:disabled)').first().check();
-  await seletorF.locator('.people-save-control').click();
+  await seletorF.getByRole('button', { name: 'Confirmar' }).first().click();
   ok(await df.locator('.compras-chip.ativo:not(.stepper-etapa-chip)').count() === 1, 'O produto escolhido aparece na etapa, com opção de remover');
   // Etapa 6, Contrato em blocos (a mesma peça do cadastro de cliente, contratos.js).
   // Campo de data do contrato: o campo de data padrão (U.campoData, com o botão do calendário); digita-se DD/MM/AA.

@@ -117,12 +117,6 @@
         const v = c || {}; const e = v.endereco || {};
         // Nome dentro do quadro (Rodrigo, 10/12/2026; por enquanto só neste cadastro): com o campo vazio e sem foco, a linha fica como
         // sempre (nome à esquerda); ao tocar ou com informação, o nome encolhe para a linha de cima e a informação ocupa a linha toda.
-        // Linha com chave (Situação, Terá contrato?, Preencher endereço): tocar em qualquer parte da linha liga/desliga a chave (Rodrigo, 10/12/2026).
-        form.addEventListener('click', (e) => {
-          const linha = e.target.closest('.compras-fieldset > .account-status:not(.compras-tipo-pessoa)');
-          if (!linha || e.target.closest('button, a, input, select, textarea, label')) return;
-          const chave = linha.querySelector('.account-status-switch'); if (chave && !chave.disabled) chave.click();
-        });
         const pintarRotulos = U.rotuloNoCampo(form);
         const C = window.CicluzConsultas;
         const tel = (valor) => mascara(entrada('tel', valor || '', { inputMode: 'numeric', placeholder: '(00) 00000-0000' }), CAD().mascaraTelefone);
