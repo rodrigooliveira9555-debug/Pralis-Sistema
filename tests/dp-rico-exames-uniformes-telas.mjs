@@ -141,8 +141,9 @@ try {
   ok((await campoMin.inputValue()) === '9', 'estoque mínimo: a janela Configurar traz o mínimo gravado');
   await campoMin.fill('-1');
   await cfg.locator('button[type=submit]').first().click();
-  await cfg.getByText(/Estoque mínimo deve ser um número inteiro/).first().waitFor();
-  ok(pedidosPeca.length === 0, 'estoque mínimo: negativo é recusado antes de enviar');
+  await s.waitForTimeout(300);
+  // O campo é number com min=0 (como o Estoque inicial): o navegador barra antes; o texto da tela cobre o que passar (ex.: colado).
+  ok(pedidosPeca.length === 0 && !(await campoMin.evaluate((e) => e.validity.valid)), 'estoque mínimo: negativo é recusado antes de enviar');
   await campoMin.fill('3');
   await cfg.locator('button[type=submit]').first().click();
   await s.waitForFunction(() => !document.querySelector('dialog[open] [aria-label="Estoque mínimo"], dialog[open] input[placeholder="Sem mínimo"]'));
