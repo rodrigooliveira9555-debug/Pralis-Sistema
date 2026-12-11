@@ -175,9 +175,6 @@ export function HistoricoEntrega({
 function Linha({ m, podeEditar }: { m: MovimentoUniforme & R.Lancamento; podeEditar: boolean }) {
   const U = site().CicluzUniformUI!;
   const L = lancamentos()!;
-  const st = site().CicluzUniformStore;
-  // Antes da primeira leitura (ou se ela falhou) não há o que dizer de vazio: o aviso do topo da tela explica.
-  const lido = !!st?.carregado() && !st.failed?.();
   const ativo = L.ativo(m);
   const [statusTexto, statusCor] = STATUS[m.status] || [m.status, ""];
   const cancelado = m.status === "CANCELADO";
