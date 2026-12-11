@@ -1196,10 +1196,11 @@
    * Mais atalhos (3 pontos) à direita. Não são caminhos novos: cada um aciona o botão de mesmo nome da barra de baixo. O cabeçalho é montado pela
    * casca da tela (people-header-pilot.js) depois que a janela abre, por isso espera ele aparecer.
    */
+  // Topo no padrão do cadastro de cliente (Rodrigo, 11/12/2026): serve à janela de cadastro e à tela de lista; recebe qualquer elemento de dentro dela.
   function topoDoCartao(form) {
     let tentativas = 0;
     const montar = () => {
-      const janela = form.closest('dialog'); const cab = janela && janela.querySelector(':scope > .panel > .head');
+      const janela = form.closest('dialog, .view'); const cab = janela && janela.querySelector(':scope > .panel > .head');
       if (!cab) { if (++tentativas < 60) requestAnimationFrame(montar); return; }
       if (cab.classList.contains('cabecalho-cartao')) return;
       const circulo = (classe, rotulo, desenho, alvo) => { const b = el('button', 'cabecalho-cartao-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + desenho + '</svg>'; b.onclick = () => { const x = janela.querySelector(alvo); if (x) x.click(); }; return b; };
