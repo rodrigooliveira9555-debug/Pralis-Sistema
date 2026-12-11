@@ -50,7 +50,7 @@ const semMedico = (o) => (saude ? o : (({ dadosMedicos, ...resto }) => resto)(o)
 const estado = () => ({ podeEditar: true, podeVerSaude: saude, ocorrencias: srv.map(semMedico) });
 const agora = () => new Date().toISOString();
 // WhatsApp da empresa (fingido): mensagens recebidas da Ana e a resposta do envio ('evolution' ou 'fora' da lista de teste).
-const RECEBIDAS = [{ id: 'm1', chegouEm: HOJE + 'T06:50', texto: 'Bom dia, hoje não consigo ir' }];
+const RECEBIDAS = [{ id: 'm1', chegouEm: HOJE + 'T06:50', texto: 'Bom dia, hoje não consigo ir', textoOculto: false }];
 let zapModo = 'evolution';
 function gravada(id, c, historico) {
   // Com a mensagem recebida, o servidor fixa a hora da chegada e o canal WhatsApp.
