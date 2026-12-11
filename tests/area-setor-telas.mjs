@@ -39,6 +39,12 @@ try {
   s.on('pageerror', (e) => erros.push(e.message));
   await s.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await s.route('https://fonts.gstatic.com/**', (r) => r.abort());
+  // Vagas e pessoas (10/12/2026): um posto no Caixa (o2) com 2 vagas e uma pessoa ativa; o lugar do posto é o id da árvore.
+  const json = (r, corpo) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: corpo }) });
+  await s.route('**/api/dp/postos', (r) => json(r, { lugares: [], situacao: { assunto: 'locais', situacao: 'ok', mensagem: null },
+    postos: [{ id: 'p1', localId: 'o2', cargoId: 'ref:0', cargoNome: 'Operador', horarioId: null, horarioNome: null, contratacao: 'clt', pagamento: 'mensalista', vagasPrevistas: 2 }] }));
+  await s.route('**/api/dp/colaboradores', (r) => json(r, { hoje: '2026-12-10', podeVer: true, podeEditar: false, colaboradores: [
+    { id: 'c1', nome: 'Pessoa Teste', situacao: 'ativo', turno: 'Manhã', versao: 1, criadoEm: '2026-12-01T10:00:00Z', posto: { postoId: 'p1', inicio: '2026-12-01', posto: null, localNome: null }, contato: null, cpf: null }] }));
   await s.goto(site.url, { waitUntil: 'load' });
   await s.waitForFunction(() => window.CicluzLocationTree && window.CicluzComprasUI && window.CicluzTransferencias);
   const dados = () => s.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), CHAVE);
@@ -57,6 +63,28 @@ try {
   await abrir();
   await lista.waitFor();
   ok((await s.locator('#sector-title').innerText()) === 'DES - Área / Setor', 'título DES - Área / Setor');
+
+  // Passo a passo, Resumo e vagas por área, entre a busca e a árvore.
+  const painel = s.locator('#sector-content .area-painel');
+  await painel.getByText('Vagas e pessoas por área').waitFor();
+  const resumo = painel.locator('.compras-lista[aria-label="Resumo"]');
+  const numero = async (t) => (await resumo.locator('.compras-linha', { hasText: t }).locator('.compras-linha-direita').innerText()).trim();
+  ok((await numero('Áreas')) === '2' && /3 setores · 1 local/.test(await resumo.innerText()), 'resumo: 2 áreas, 3 setores, 1 local');
+  ok((await numero('Pessoas nas vagas')) === '1 de 2', 'resumo: 1 de 2 pessoas nas vagas');
+  ok((await numero('Setores sem cargo')) === '2' && /Operação de Loja › Limpeza, Gestão de Pessoas › RH/.test(await resumo.innerText()), 'setores sem cargo com os nomes');
+  const porArea = painel.locator('.compras-lista[aria-label="Vagas e pessoas por área"]');
+  ok(/1 de 2/.test(await porArea.locator('.compras-linha', { hasText: 'Operação de Loja' }).innerText()) && /0 de 0/.test(await porArea.locator('.compras-linha', { hasText: 'Gestão de Pessoas' }).innerText()), 'vagas por área: Operação 1 de 2, Gestão 0 de 0');
+  const passo = painel.getByRole('button', { name: 'Ver o passo a passo' });
+  ok((await passo.getAttribute('aria-expanded')) === 'false', 'com árvore, o passo a passo vem fechado');
+  await passo.click();
+  ok(await painel.getByText('1. Monte a árvore em quatro níveis').isVisible(), 'abre o passo a passo');
+  await painel.getByRole('button', { name: 'Esconder o passo a passo' }).click();
+  for (const largura of [390, 768, 1024, 1440]) {
+    await s.setViewportSize({ width: largura, height: 900 });
+    const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(sobra <= 0, `${largura}px sem rolagem para o lado (${sobra})`);
+  }
+  await s.setViewportSize({ width: 1280, height: 900 });
   const primeira = await s.evaluate(CONTAR);
   ok((await lista.locator(':scope > .location-node').count()) === 2, 'duas áreas na raiz');
   ok((await no('Operação de Loja').locator('.location-count').first().innerText()) === '3 itens', 'contagem de itens abaixo');
