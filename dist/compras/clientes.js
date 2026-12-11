@@ -101,11 +101,8 @@
     // compras-etapa: o mesmo espaço entre quadros das outras etapas (12 px).
     const box = el('div', 'compras-largo compras-etapa');
     secoes.forEach(([t, linhas]) => {
-      const fs = el('fieldset', 'compras-fieldset'); fs.append(el('legend', null, t));
-      const editar = aoEditar && aoEditar(t);
-      const dl = el('dl', 'profiles-info');
-      linhas.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, String(v))));
-      fs.append(dl); box.append(editar ? U.quadroComEditar(fs, t, editar) : fs);
+      const fs = el('fieldset', 'compras-fieldset compras-revisao'); fs.append(el('legend', null, t), U.listaDaRevisao(linhas));
+      const editar = aoEditar && aoEditar(t); box.append(editar ? U.quadroComEditar(fs, t, editar) : fs);
     });
     return box;
   };

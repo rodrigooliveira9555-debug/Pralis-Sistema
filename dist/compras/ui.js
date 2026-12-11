@@ -1184,15 +1184,20 @@
    * Monta a Revisão de um cadastro em etapas (padrão único): um quadro por etapa, com os dados no quadro branco e o "Editar"
    * do bloco embaixo, FORA do quadro. etapas: nós das etapas; nomes: títulos; ir(k): leva à etapa k. Devolve os blocos (quadro + Editar).
    */
+  /**
+   * Lista de dados da Revisão (peça única, Rodrigo 11/12/2026): cada dado é uma linha no padrão do campo preenchido do formulário: o ícone do
+   * campo, o nome pequeno em cima e a informação embaixo, com a divisória das outras linhas. linhas: [[nome, valor], ...]. Devolve o <dl>.
+   */
+  function listaDaRevisao(linhas) {
+    const dl = el('dl', 'profiles-info compras-revisao-lista');
+    const itens = linhas.length ? linhas : [['Sem dados preenchidos nesta etapa', '—']];
+    itens.forEach(([r, v]) => { const item = el('div', 'compras-revisao-item'); item.append(novoIconeDoCampo(r), el('dt', null, r), el('dd', null, v == null || v === '' ? '—' : String(v))); dl.append(item); });
+    return dl;
+  }
   function revisaoDasEtapas(etapas, nomes, ir) {
     return etapas.map((etapa, k) => {
       const quadro = el('fieldset', 'compras-fieldset compras-revisao');
-      quadro.append(el('legend', null, (k + 1) + ' · ' + nomes[k]));
-      const dl = el('dl', 'profiles-info compras-largo');
-      const linhas = linhasDaEtapa(etapa);
-      if (linhas.length) linhas.forEach(([r, v]) => dl.append(el('dt', null, r), el('dd', null, v)));
-      else dl.append(el('dt', null, 'Sem dados preenchidos nesta etapa'), el('dd', null, '—'));
-      quadro.append(dl);
+      quadro.append(el('legend', null, (k + 1) + ' · ' + nomes[k]), listaDaRevisao(linhasDaEtapa(etapa)));
       return quadroComEditar(quadro, nomes[k], () => ir(k));
     });
   }
@@ -2106,6 +2111,7 @@
     location.assign(caminho + (caminho.includes('?') ? '&' : '?') + 'volta=' + encodeURIComponent(site));
   }
   window.CicluzComprasUI = {
+    listaDaRevisao,
     rotuloNoCampo,
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
