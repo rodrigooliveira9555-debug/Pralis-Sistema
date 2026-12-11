@@ -512,6 +512,13 @@
       "when": 1796997834873,
       "tag": "0073_estoque_cascata",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796999996061,
+      "tag": "0074_dp_contrato_experiencia",
+      "breakpoints": true
     }
   ]
 }

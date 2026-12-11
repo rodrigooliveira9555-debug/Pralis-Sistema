@@ -6,7 +6,7 @@ export const AJUDA: AjudaDaTela = {
   rota: "#/saidas-despesas/lancamentos-colaboradores/trial",
   vistas: [{ id: "trial-view" }],
   serve:
-    "Acompanha o período de teste do candidato, entre o Exame Admissional APTO e o Cadastro Completo. O DP registra o início e o fim e, ao final, decide se o candidato segue ou não. Não gera contrato de experiência, folha nem descontos.",
+    "Acompanha o período de teste do candidato, entre o Exame Admissional APTO e o Cadastro Completo. O DP registra o início e o fim e, ao final, decide se o candidato segue ou não. Também mostra os prazos do contrato de experiência e avisa quando uma etapa está perto do fim.",
   passos: [
     "No alto, o Resumo mostra quem aguarda a decisão do DP, os períodos que terminam em até 7 dias, os em andamento, os decididos e quem já pode começar.",
     "Toque em “Lançamento de Período de Teste” para registrar um período novo.",
@@ -15,6 +15,7 @@ export const AJUDA: AjudaDaTela = {
     "Escreva as Observações, se precisar, e toque em “Salvar”.",
     "No fim do prazo, toque em “Aprovar Continuidade” ou em “Não aprovar continuidade” e confirme.",
     "Com a aprovação, toque em “Gerar Link de Cadastro Completo” para seguir para a próxima etapa.",
+    "Na seção Contrato de experiência, confira a 1ª etapa e a prorrogação de cada pessoa; o lápis abre o DES - Contrato de Trabalho, onde os dias são registrados.",
     "No histórico, use Mostrar para ver só um grupo (aguardando decisão, terminando, em andamento ou decididos); o olho mostra os detalhes e o lápis edita o período.",
   ],
   dicas: [
@@ -24,8 +25,10 @@ export const AJUDA: AjudaDaTela = {
     "A barra da coluna Dias mostra quantos dias do período já passaram, até a decisão.",
     "Os dias são corridos, contando o primeiro e o último, e a data final não pode ser anterior à inicial.",
     "Sem acesso a dado de saúde, quem tem exame APTO não aparece aqui; peça a quem cuida das permissões para ligar Dado de saúde na sua conta.",
+    "O contrato de experiência vai até 90 dias somados, com uma prorrogação só. O aviso aparece alguns dias antes do fim de cada etapa; quantos dias, o DP escolhe em DES - Parâmetros do DP. O sistema só avisa: prorrogar ou encerrar é decisão do DP.",
+    "Esta tela não gera folha nem descontos.",
     "A referência de pagamento do setor aparece só como informação: nada é calculado nem marcado como pago nesta tela.",
     "Com o período registrado, o candidato já pode receber uniforme e ocorrência, mesmo antes de ser ativado.",
   ],
-  ligadas: ["exames", "completo-colaborador", "cadastro-colaborador", "admissao", "uniformes-entrega"],
+  ligadas: ["parametros-dp", "exames", "completo-colaborador", "cadastro-colaborador", "admissao", "uniformes-entrega"],
 };
