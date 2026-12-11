@@ -23,6 +23,9 @@ export const AJUDA: AjudaDaTela = {
     "Salário menor que o que vale na data é bloqueado (redução de salário não é permitida, CF art. 7º, VI): o aviso diz qual cargo e o campo fica marcado.",
     "Atualização com início no futuro só passa a aparecer no cargo quando a data chega.",
     "Os salários são dado protegido: o sistema só os entrega e guarda para o administrador e para quem tem a permissão “Editar cargos e salários do DP”.",
+    "No topo, o “Resumo” mostra a última atualização, a próxima já agendada, os cargos nunca atualizados e os sem salário.",
+    "“Aplicar um percentual a todos (%)” e “Preencher os campos” preenchem só os campos vazios com o salário vigente na data de início mais o percentual, arredondado em centavos; nada é gravado sem o “Salvar atualização”.",
+    "A “Prévia da atualização” mostra de quanto para quanto vai cada cargo; redução contra o salário vigente aparece em âmbar e o Salvar recusa.",
   ],
   ligadas: ["cargos", "plano-cargos"],
 };

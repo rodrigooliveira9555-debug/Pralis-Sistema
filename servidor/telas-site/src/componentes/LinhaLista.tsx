@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 // Linha da lista do site (compras-linha de dist/compras/ui.js): ícone, título, explicação e, à direita, o valor ou o botão. Usada nos
-// resumos em números (Quadro de Lotação, PGR / Riscos, Exames Ocupacionais, Uniformes,
-// Capacitação, Avaliação do setor). O âmbar marca o que pede atenção.
+// resumos em números e no "Como funciona" (Quadro de Lotação, PGR / Riscos, Exames, Uniformes, Capacitação, Avaliação do setor,
+// Cargos, Plano, Área, Dissídio). O âmbar marca o que pede atenção.
 
 /** Desenhos (atributo d) dos ícones de linha dos resumos. */
 export const ICONES_LINHA = {
@@ -20,10 +20,13 @@ export const ICONES_LINHA = {
   caixa: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
   termo: "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2",
   grade: "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14M15 5v14",
+  pessoas: "M8 7a3 3 0 1 0 0 .01M2 20v-1a6 6 0 0 1 12 0v1M16 9h5M16 13h5M16 17h3",
+  escada: "M4 20h4v-4h4v-4h4V8h4",
+  setor: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6",
+  ficha: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
   video: "M4 6h11v12H4zM15 10l5-3v10l-5-3",
   nota: "M6 3h9l3 3v15H6zM9 12l2 2 4-4M9 17h6",
   chave: "M14 4a6 6 0 1 1-4.9 9.5L3 19.5V21h3v-2h2v-2h2l1.1-1.1A6 6 0 0 1 14 4zM16 8h.01",
-  setor: "M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6",
 } as const;
 export type IconeLinha = keyof typeof ICONES_LINHA;
 
@@ -43,14 +46,14 @@ export const LinhaLista = ({
 }: {
   icone: IconeLinha;
   titulo: string;
-  texto: string;
+  texto?: string | undefined;
   direita?: ReactNode;
 }) => (
   <div className="compras-linha">
     <IconeDaLinha nome={icone} />
     <span className="compras-linha-texto">
       <b>{titulo}</b>
-      <small>{texto}</small>
+      {texto ? <small>{texto}</small> : null}
     </span>
     {direita ? <span className="compras-linha-direita">{direita}</span> : null}
   </div>

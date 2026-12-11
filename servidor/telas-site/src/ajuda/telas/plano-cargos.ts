@@ -24,6 +24,8 @@ export const AJUDA: AjudaDaTela = {
     "O 1º degrau não tem regra para subir; a nota mínima só vale junto com treinamento exigido; são no máximo 10 degraus.",
     "Os meses no degrau contam pelo posto: postos seguidos do mesmo cargo somam. Se o setor da pessoa não tem posto livre do próximo cargo, a tela só avisa.",
     "Carreira não se apaga: em “Situação”, escolha “Desativada” e o histórico fica. Ver e mudar esta tela é do administrador e de quem tem “Editar cargos e salários do DP”.",
+    "Cada carreira aparece como uma escada de degraus numerados, com o salário de hoje, a faixa, a regra para chegar e quem está em cada degrau.",
+    "No topo, o “Resumo” conta carreiras, cargos fora de carreira, salários fora da faixa e quem já cumpre a regra para subir.",
   ],
   ligadas: ["cargos", "dissidio", "capacitacao", "simples-colaborador"],
 };

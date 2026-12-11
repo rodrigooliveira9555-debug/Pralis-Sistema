@@ -1,18 +1,20 @@
 import type { Controle } from "./controle.ts";
 import { incluirNaPrimaria } from "./etapas-sugeridas.ts";
 import { BlocoDaVaga, SeletorDaFicha, useVagasDoCargo } from "./FichaDaVaga.tsx";
+import { Indice } from "./Indice.tsx";
+import { indiceDaFicha } from "./indice-regras.ts";
 import * as JF from "./JanelaDaFicha.tsx";
 import * as J from "./Janelas.tsx";
 import * as R from "./regras.ts";
 import { RiscosPgr } from "./RiscosPgr.tsx";
 import { RotinaNaAgenda } from "./RotinaNaAgenda.tsx";
 import { Sugestoes } from "./Sugestoes.tsx";
-import type { Vinculo } from "./tipos.ts";
+import type { Grupo, Vinculo } from "./tipos.ts";
 
 // O cargo na área: identificação, função, autonomia, as exigências de cada grupo e a ficha do cargo ou de uma vaga dele.
 
-const Info = ({ linhas }: { linhas: [string, string][] }) => (
-  <dl className="profiles-info">
+const Info = ({ linhas, id }: { linhas: [string, string][]; id?: string }) => (
+  <dl className="profiles-info" id={id} tabIndex={id ? -1 : undefined}>
     {linhas.map(([k, v], i) => [<dt key={"t" + i}>{k}</dt>, <dd key={"d" + i}>{v}</dd>])}
   </dl>
 );
@@ -20,6 +22,19 @@ const Info = ({ linhas }: { linhas: [string, string][] }) => (
 export function Perfil({ ctl, r, vagaId }: { ctl: Controle; r: Vinculo; vagaId: string }) {
   const dados = ctl.dados();
   const cargo = ctl.cargoDe(r);
+  const exigidasDe = (g: Grupo) =>
+    dados.requirements.filter(
+      (q) => (q.areaId === r.areaId || r.required.includes(q.id)) && q.group === g && r.required.includes(q.id),
+    );
+  const secoes = indiceDaFicha({
+    cbo: cargo?.j.cbo || r.cbo || "",
+    missao: r.mission || "",
+    autonomia: r.autonomy || "",
+    porGrupo: Object.fromEntries(R.GRUPOS.map(([g]) => [g, exigidasDe(g).length])) as Record<Grupo, number>,
+    // Na vaga, a mesma regra do CicluzJobCards.daVaga: a ficha própria da vaga vale mesmo sem ficha do cargo.
+    ficha: vagaId && cargo ? ctl.daVaga(vagaId, cargo.id).ficha : ctl.ficha(r.sourceId),
+    ...(vagaId ? { tituloDaFicha: "Ficha da vaga" } : {}),
+  });
   return (
     <div className="profiles-detail">
       <div className="profiles-controls">
@@ -30,7 +45,9 @@ export function Perfil({ ctl, r, vagaId }: { ctl: Controle; r: Vinculo; vagaId: 
           Editar identificação e função
         </button>
       </div>
+      <Indice secoes={secoes} />
       <Info
+        id="ficha-sec-identificacao"
         linhas={[
           ["Cargo", cargo?.j.nome || r.jobName],
           ["CBO", cargo?.j.cbo || r.cbo || "Não informado no cadastro"],
@@ -44,11 +61,9 @@ export function Perfil({ ctl, r, vagaId }: { ctl: Controle; r: Vinculo; vagaId: 
         </p>
       ) : null}
       {R.GRUPOS.map(([g, nome]) => {
-        const exigidas = dados.requirements.filter(
-          (q) => (q.areaId === r.areaId || r.required.includes(q.id)) && q.group === g && r.required.includes(q.id),
-        );
+        const exigidas = exigidasDe(g);
         return (
-          <section key={g} className="profiles-section">
+          <section key={g} className="profiles-section" id={"ficha-sec-" + g} tabIndex={-1}>
             <h3>{nome}</h3>
             {exigidas.map((q) => (
               <p key={q.id} className="profiles-delivery">
@@ -73,7 +88,7 @@ function FichaDoCargo({ ctl, r, vagaId }: { ctl: Controle; r: Vinculo; vagaId: s
   const [vagas, tentar] = useVagasDoCargo(ctl, r);
   const posto = vagas.tipo === "pronto" ? vagas.postos.find((p) => p.id === vagaId) : undefined;
   return (
-    <section className="profiles-section profiles-card">
+    <section className="profiles-section profiles-card" id="ficha-sec-ficha" tabIndex={-1}>
       <h3>{vagaId ? "Ficha da vaga" : "Ficha do cargo" + (c && c.active === false ? " (desativada)" : "")}</h3>
       <SeletorDaFicha ctl={ctl} vagas={vagas} vagaId={vagaId} tentar={tentar} />
       {!vagaId ? (

@@ -29,11 +29,14 @@ var regras = (() => {
   var parametros_definicoes_exports = {};
   __export(parametros_definicoes_exports, {
     GRUPOS_PARAMETRO_DP: () => GRUPOS_PARAMETRO_DP,
+    ONDE_VALE_GRUPO: () => ONDE_VALE_GRUPO,
     PARAMETROS_DP: () => PARAMETROS_DP,
     comUnidade: () => comUnidade,
     dataBr: () => dataBr,
     definicaoParametroDp: () => definicaoParametroDp,
     ehChaveParametroDp: () => ehChaveParametroDp,
+    pedeConfirmacao: () => pedeConfirmacao,
+    resumoDosParametros: () => resumoDosParametros,
     situacaoVigencia: () => situacaoVigencia
   });
   var GRUPOS_PARAMETRO_DP = [
@@ -197,6 +200,24 @@ var regras = (() => {
     if (vigenteDesde > hoje) return `agendada para ${dataBr(vigenteDesde)}`;
     if (vigenteDesde === valendoDesde) return `valendo desde ${dataBr(vigenteDesde)}`;
     return `valeu desde ${dataBr(vigenteDesde)}`;
+  }
+  var ONDE_VALE_GRUPO = {
+    ponto: "Vale no DES - Ponto Eletrônico Importação, na conta das marcações de cada dia.",
+    aviso: "Vale no DES - Ocorrências: quando o atraso ou a falta viram aviso, e o prazo do atestado.",
+    reincidencia: "Vale no DES - Ocorrências: a escada de medidas conta só o que está dentro destes prazos.",
+    uniforme: "Vale no DES - Uniformes Entrega (-) Recebimento (+), no desconto da devolução.",
+    exames: "Vale no DES - Exames Ocupacionais: com quantos dias de antecedência o periódico avisa."
+  };
+  function pedeConfirmacao(chave, vigenteDesde) {
+    if (vigenteDesde) return false;
+    const def = definicaoParametroDp(chave);
+    return !!def.contador || /a definir|a confirmar/i.test(def.fonte);
+  }
+  function resumoDosParametros(parametros) {
+    const mudados = parametros.filter((p) => p.atual.vigenteDesde).length;
+    const agendadas = parametros.filter((p) => p.proxima).map((p) => definicaoParametroDp(p.chave).rotulo);
+    const paraConfirmar = parametros.filter((p) => pedeConfirmacao(p.chave, p.atual.vigenteDesde)).map((p) => definicaoParametroDp(p.chave).rotulo);
+    return { total: parametros.length, mudados, noPadrao: parametros.length - mudados, agendadas, paraConfirmar };
   }
   return __toCommonJS(parametros_definicoes_exports);
 })();
