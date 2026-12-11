@@ -1198,12 +1198,12 @@
    * casca da tela (people-header-pilot.js) depois que a janela abre, por isso espera ele aparecer.
    */
   // Topo no padrão do cadastro de cliente (Rodrigo, 11/12/2026): serve à janela de cadastro e à tela de lista; recebe qualquer elemento de dentro dela.
-  /** Verdadeiro quando o texto branco lê melhor que o escuro (#27272a) sobre a cor #rrggbb (contraste WCAG). */
+  /** Verdadeiro quando o texto branco lê melhor que o cinza do cabeçalho sobre a cor #rrggbb (contraste WCAG). */
   function corEscura(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim()); if (!m) return false;
     const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
     const n = parseInt(m[1], 16); const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-    return 1.05 / (L + 0.05) > (L + 0.05) / (0.0152 + 0.05);
+    return 1.05 / (L + 0.05) > (L + 0.05) / (0.118 + 0.05); // 0,118: luminância do cinza do nome no cabeçalho (rgb 96 96 102)
   }
   function topoDoCartao(form) {
     let tentativas = 0;
