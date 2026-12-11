@@ -1,4 +1,4 @@
-import { LinhaLista, ValorResumo } from "../../componentes/LinhaLista.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import { site } from "../../site/globais.ts";
 import type { Painel } from "./painel.ts";
@@ -59,13 +59,13 @@ export function Resumo({ p, total, semPessoas }: { p: Painel; total: number; sem
         texto={
           plural(total, "treinamento cadastrado", "treinamentos cadastrados") + ". O inativo não entra em quem falta."
         }
-        direita={<ValorResumo valor={p.ativos + " de " + total} />}
+        direita={<Numero valor={p.ativos + " de " + total} />}
       />
       <LinhaLista
         icone="pessoa"
         titulo="Pessoas que já fizeram"
         texto="Colaboradores com ao menos um quiz lançado."
-        direita={<ValorResumo valor={p.pessoasQueFizeram} />}
+        direita={<Numero valor={p.pessoasQueFizeram} />}
       />
       <LinhaLista
         icone="alerta"
@@ -77,13 +77,13 @@ export function Resumo({ p, total, semPessoas }: { p: Painel; total: number; sem
               ? "Treinamentos do cargo ainda não feitos, somando " + plural(p.faltas.length, "pessoa", "pessoas") + "."
               : "Todos os ativos fizeram os treinamentos do cargo."
         }
-        direita={<ValorResumo valor={semPessoas ? "—" : p.pendentes} alerta={p.pendentes > 0} />}
+        direita={<Numero valor={semPessoas ? "—" : p.pendentes} alerta={p.pendentes > 0} />}
       />
       <LinhaLista
         icone="nota"
         titulo="Nota média"
         texto="De 0 a 100, pela última nota de cada pessoa em cada treinamento."
-        direita={<ValorResumo valor={p.media ?? "—"} />}
+        direita={<Numero valor={p.media ?? "—"} />}
       />
     </SecaoLista>
   );

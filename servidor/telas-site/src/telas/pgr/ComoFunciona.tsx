@@ -1,11 +1,13 @@
 import { site } from "../../site/globais.ts";
-import { LinhaLista as Linha, ValorResumo } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import type { ControlePgr } from "./controle.ts";
 import * as R from "./regras.ts";
 
 // Topo do DES - PGR / Riscos (pedido do Marco, 10/12/2026: "mostra como funciona tudo"): o passo a passo do PGR até a compra e o
 // resumo em números. Mesmas peças do Quadro de Lotação (seção, linha da lista, âmbar para o que pede atenção), sem visual novo.
+
+const Linha = LinhaLista;
 
 /** Abre o MER - Produtos (a ficha de cada produto tem o bloco do saneante: Anvisa, FDS e componentes). */
 export const abrirProdutos = () => site().CicluzCompras?.abrir("produtos");
@@ -75,7 +77,7 @@ export function ComoFunciona({ ctl, aberto, componentes }: { ctl: ControlePgr; a
 
 /** Resumo em números (como o Resumo do Quadro de Lotação): o âmbar marca o que pede atenção. */
 export function Resumo({ r }: { r: R.ResumoDoPgr }) {
-  const valor = (v: string | number, alerta: boolean) => <ValorResumo valor={v} alerta={alerta} />;
+  const valor = (v: string | number, alerta: boolean) => <Numero valor={v} alerta={alerta} />;
   const niveis = r.porNivel.map((n) => n.rotulo + " " + n.total).join(" · ");
   return (
     <SecaoLista titulo="Resumo">

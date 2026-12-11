@@ -1,4 +1,4 @@
-import { LinhaLista, ValorResumo } from "../../componentes/LinhaLista.tsx";
+import { LinhaLista, Numero } from "../../componentes/LinhaLista.tsx";
 import { SecaoLista } from "../../componentes/SecaoLista.tsx";
 import { site } from "../../site/globais.ts";
 import { dataBR } from "../../site/formato.ts";
@@ -81,7 +81,7 @@ export function Resumo({ r }: { r: ResumoAvaliacao }) {
               : "Equipamentos e bens apontados esperando o DP ou o gerente."
             : "Nada esperando confirmação."
         }
-        direita={<ValorResumo valor={r.pendentes} alerta={r.pendentes > 0} />}
+        direita={<Numero valor={r.pendentes} alerta={r.pendentes > 0} />}
       />
       <LinhaLista
         icone="setor"
@@ -91,7 +91,7 @@ export function Resumo({ r }: { r: ResumoAvaliacao }) {
             ? "Funciona parcialmente " + r.parcial + " · Não funciona " + r.parado + " · Está faltando " + r.faltando
             : "Nenhum bem apontado com problema em aberto."
         }
-        direita={<ValorResumo valor={bens} />}
+        direita={<Numero valor={bens} />}
       />
       <LinhaLista
         icone="calendario"
@@ -101,19 +101,19 @@ export function Resumo({ r }: { r: ResumoAvaliacao }) {
             ? "Próximo prazo (manutenção ou aquisição): " + dataBR(r.proximoPrazo) + "."
             : "Nenhum prazo aberto pela frente."
         }
-        direita={<ValorResumo valor={r.manutencoes} />}
+        direita={<Numero valor={r.manutencoes} />}
       />
       <LinhaLista
         icone="carrinho"
         titulo="Aquisições em andamento"
         texto="Bens faltando com a compra confirmada e o prazo."
-        direita={<ValorResumo valor={r.aquisicoes} />}
+        direita={<Numero valor={r.aquisicoes} />}
       />
       <LinhaLista
         icone="alerta"
         titulo="Prazos vencidos"
         texto={r.vencidas ? "Manutenção ou aquisição que passou do prazo e segue aberta." : "Nenhum prazo vencido."}
-        direita={<ValorResumo valor={r.vencidas} alerta={r.vencidas > 0} />}
+        direita={<Numero valor={r.vencidas} alerta={r.vencidas > 0} />}
       />
     </SecaoLista>
   );
