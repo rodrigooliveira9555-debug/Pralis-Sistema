@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, lt } from "drizzle-orm";
 import { whatsappMensagens } from "@cicluz/db/schema";
 import type { Whatsapp as W } from "@cicluz/shared";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
@@ -46,6 +46,16 @@ export async function mensagem(executor: Executor, empresaId: string, id: string
     .where(and(eq(whatsappMensagens.empresaId, empresaId), eq(whatsappMensagens.id, id)))
     .limit(1);
   return linha ?? null;
+}
+
+/** Retenção (LGPD, P-88): apaga o texto das mensagens criadas antes do instante. Hora, final do número e vínculos ficam. */
+export async function apagarTextosAntes(antes: Date): Promise<number> {
+  const linhas = await banco
+    .update(whatsappMensagens)
+    .set({ textoCifrado: null })
+    .where(and(lt(whatsappMensagens.criadoEm, antes), isNotNull(whatsappMensagens.textoCifrado)))
+    .returning({ id: whatsappMensagens.id });
+  return linhas.length;
 }
 
 /** Recebidas de uma pessoa que chegaram ao servidor entre os dois instantes, a mais nova primeiro. */

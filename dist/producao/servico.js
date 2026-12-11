@@ -145,6 +145,27 @@
   function motivoSemOrdemAutomatica(produtoId) {
     return motivoSemPedido(produtoId) || D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(produtoId), S.regra(produtoId));
   }
+  /* ---------- Estoque em cascata (Bloco D, 0073): a base em níveis encadeados (congelado → resfriado) ----------
+   * Regras em servidor/shared/src/estoque-cascata-regras.ts (cópia gerada producao/estoque-cascata-regras.js); níveis e saldo dos níveis de
+   * cima pela porta producao/estoque-cascata-api.js. O último nível é o estoque de sempre (o saldo do Compras). A base com cascata trabalha
+   * com estoque: o nível 1 abaixo do mínimo pede a ordem de produção (reposição, no modo da Ficha) e a massa não sai mais junto do pedido. */
+  const EC = () => window.CicluzEstoqueCascataApi;
+  const CR = () => window.CicluzEstoqueCascata;
+  const cascataDe = (produtoId) => (EC() && CR() ? EC().doProduto(produtoId) : null);
+  const baseComCascata = (produtoId) => Boolean((S.regra(produtoId) || {}).papel === 'base' && cascataDe(produtoId));
+  /** Saldo de cada nível e o que a cascata pede agora (as transferências e a ordem do nível 1); null sem cascata. */
+  function estadoCascata(produtoId) {
+    const c = cascataDe(produtoId);
+    if (!c) return null;
+    const saldos = CR().saldosDosNiveis(c.niveis, c.brutos, saldo(produtoId), new Date());
+    return { ...c, saldos, acoes: CR().acoesDaCascata(c.niveis, saldos, { emProducao: emReposicao(produtoId) }) };
+  }
+  /** As transferências que a cascata pede agora, de todos os produtos (a tela MER - Estoque em Cascata registra a feita). */
+  const transferenciasPedidas = () => (EC() ? EC().produtos() : [])
+    .map((c) => estadoCascata(c.produtoId))
+    .filter(Boolean)
+    .flatMap((e) => e.acoes.transferencias.filter((t) => t.quantidade > 0).map((t) => ({ ...t, produtoId: e.produtoId, unidade: e.unidade, de: e.niveis.find((n) => n.id === t.deNivelId).nome, para: e.niveis.find((n) => n.id === t.paraNivelId).nome })));
+
   /** B7: o aviso do pedido manual de um produto com a ficha incompleta ('' = completa). */
   const avisoFichaIncompleta = (produtoId) => D.fichaRegras().avisoFichaIncompleta(S.nomeProduto(produtoId), S.regra(produtoId));
   /** Com estoque pelo que a Ficha diz (o "comEstoque" antigo da configuração não é mais lido). */
@@ -432,6 +453,8 @@
   function criarOrdensDaMassa(d, pedido) {
     for (const g of pedido.motor || []) {
       if (!g.massaBaseId || !(g.kg > 0) || g.kgConhecido === false) continue; // falta o peso em alguma ficha: não gera massa a menos
+      // Bloco D: a base com estoque em cascata sai do estoque (o último nível); quem a produz é a reposição do nível 1.
+      if (baseComCascata(g.massaBaseId)) continue;
       const r = S.regra(g.massaBaseId);
       const prod = S.produto(g.massaBaseId);
       const temFicha = d.fichas.some((x) => x.produtoId === g.massaBaseId && x.ativa !== false);
@@ -602,11 +625,39 @@
         const x = d.ordens.find((y) => y.id === o.id);
         x.estoqueLancado = S.agoraIso();
         if (!jaLancado) x.pendenciasEstoque = pendencias;
+        // Bloco D: a reposição da base (só existe com cascata) entra no nível 1 no servidor; marcada aqui, mandada por
+        // enviarEntradasCascata (sem internet, depois). Não depende da cópia do aparelho: quem decide se há cascata é o servidor. A massa
+        // feita para um pedido é daquele pedido e não passa pelos níveis.
+        if (x.origem === 'reposicao' && (S.regra(x.produtoId) || {}).papel === 'base') x.cascataPendente = true;
         const ped = x.pedidoId && x.origem !== 'massa_base' && d.pedidos.find((p) => p.id === x.pedidoId);
         const item = ped && ped.itens.find((i) => i.produtoId === x.produtoId);
         if (item && ordemComEstoque(x, d)) item.entrouEstoque = D.arred((item.entrouEstoque || 0) + x.quantidade);
       });
     }
+    enviarEntradasCascata();
+  }
+  /** Bloco D: a reposição pronta da base com cascata entra no nível 1 no servidor (a mesma ordem não entra duas vezes). */
+  let enviandoCascata = false;
+  async function enviarEntradasCascata() {
+    if (!EC() || enviandoCascata) return;
+    const pendentes = P.dados.ordens.filter((o) => o.cascataPendente && !o.entradaCascataEm && o.status !== 'cancelada');
+    if (!pendentes.length) return;
+    enviandoCascata = true;
+    try {
+      for (const o of pendentes) {
+        let recusou = '';
+        try {
+          if (!(await EC().entrar(o.produtoId, o.quantidade, o.id))) return;
+        } catch (e) {
+          // Sem conexão, sessão vencida, sem permissão ou servidor ocupado: fica para depois. Só a recusa da regra (ex.: a cascata foi
+          // tirada) é definitiva: não adianta repetir; fica registrado na ordem.
+          if (!(e && e.codigo === 'ESTOQUE_CASCATA_INVALIDO')) { console.warn('Estoque em cascata: a entrada fica para depois', e); return; }
+          recusou = e.message || 'recusada';
+        }
+        P.transacao((d) => { const x = d.ordens.find((y) => y.id === o.id); if (x) { x.entradaCascataEm = S.agoraIso(); if (recusou) x.entradaCascataRecusada = recusou; } });
+      }
+      EC().atualizar();
+    } finally { enviandoCascata = false; }
   }
 
   /* =================== Reposição (P-76, resposta 9: automático, semiautomático ou manual, pela Ficha) =================== */
@@ -615,14 +666,23 @@
   }
   /**
    * Produtos finais com estoque (Ficha: modelo "estoque") abaixo do mínimo, contando o livre e o que já está em reposição, no modo pedido
-   * (D.reposicaoDoModo). Só com a ficha completa: é ordem automática (RN02 e B7). O produto base não entra: a quantidade dele vem dos pedidos
-   * dos finais (P-72 resposta 1). Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
+   * (D.reposicaoDoModo). Só com a ficha completa: é ordem automática (RN02 e B7). O produto base sem cascata não entra: a quantidade dele vem
+   * dos pedidos dos finais (P-72 resposta 1). Mínimo e máximo: os do cadastro do produto no Compras (fonte única, P-71).
+   * Bloco D: a base com estoque em cascata entra pelo nível 1 (o primeiro nível abaixo do mínimo pede a ordem de produção), no mesmo modo.
    */
   function abaixoDoMinimo(modo) {
-    return S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && D.reposicaoDoModo(r) === modo && !motivoSemOrdemAutomatica(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
+    const finais = S.produzidos().filter(({ r, p }) => r.papel !== 'base' && D.comEstoqueDaRegra(r) && D.reposicaoDoModo(r) === modo && !motivoSemOrdemAutomatica(p.id) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
       const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
       return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p), setor: r.setorResponsavelNome || '' };
-    }).filter((x) => x.quantidade > 0);
+    });
+    const bases = S.produzidos().filter(({ r, p }) => r.papel === 'base' && D.reposicaoDoModo(r) === modo && cascataDe(p.id)
+      && !D.motivoSemPedido(S.nomeProduto(p.id), r) && !D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(p.id), r)).map(({ r, p }) => {
+      const e = estadoCascata(p.id);
+      if (!e || !e.acoes.producao) return null;
+      const n1 = e.niveis[0];
+      return { produtoId: p.id, saldo: e.saldos[0].saldo, livre: D.arred(e.saldos[0].saldo + emReposicao(p.id)), minimo: n1.minimo, maximo: n1.maximo, quantidade: D.arred(D.fichaRegras().arredondarAoPedido(e.acoes.producao.quantidade, r)), setor: r.setorResponsavelNome || '', nivel: n1.nome };
+    }).filter(Boolean);
+    return [...finais, ...bases].filter((x) => x.quantidade > 0);
   }
   /** Semiautomático (e o produto sem o modo escolhido): a sugestão espera o aval. O manual não tem sugestão. */
   const sugestoesReposicao = () => abaixoDoMinimo('aval');
@@ -632,6 +692,7 @@
    * que está em reposição é conferido de novo dentro da gravação.
    */
   function reporAutomatico() {
+    enviarEntradasCascata();
     const lista = abaixoDoMinimo('automatica').filter((x) => S.fichaPadrao(x.produtoId));
     if (!lista.length) return 0;
     const j = D.janelaSugerida(new Date(), 3);
@@ -644,7 +705,8 @@
     return ok ? criadas : 0;
   }
   function aprovarReposicao({ produtoId, quantidade, dataEntrega, janelaDe, janelaAte, responsavelId }) {
-    const motivo = motivoSemPedido(produtoId);
+    // Bloco D: a base com cascata é reposta pelo nível 1 (a base sem cascata continua sem pedido próprio).
+    const motivo = baseComCascata(produtoId) ? D.motivoSemPedido(S.nomeProduto(produtoId), S.regra(produtoId)) : motivoSemPedido(produtoId);
     if (motivo) return erro(motivo);
     if (!comEstoquePadrao(produtoId)) return erro('Este produto não trabalha com estoque (Ficha do Produto: modelo de pedido).');
     const m = D.validarQuantidade(quantidade, S.regra(produtoId));
@@ -840,6 +902,6 @@
     enviarPedido: contar('producao:enviar-pedido', enviarPedido), pedidoExtra: contar('producao:pedido-extra', pedidoExtra), cancelarPedido,
     marcarEtapa: contar('producao:concluir-etapa', marcarEtapa, (ordemId, numero, acao) => acao === 'concluir'),
     conferenciaDoPedido, abastecer: contar('producao:abastecer', abastecer), conferirNaLoja: contar('producao:conferir-loja', conferirNaLoja), fecharFolha,
-    estoqueLivre, lancarEstoque, sugestoesReposicao, reporAutomatico, processarEstoquesHorario, enviarEntradasHorario, passouDoLimite, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
+    estoqueLivre, lancarEstoque, sugestoesReposicao, reporAutomatico, estadoCascata, transferenciasPedidas, enviarEntradasCascata, processarEstoquesHorario, enviarEntradasHorario, passouDoLimite, aprovarReposicao: contar('producao:aprovar-reposicao', aprovarReposicao), itensAConferir,
   };
 })();

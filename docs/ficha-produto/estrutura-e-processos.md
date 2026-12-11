@@ -179,6 +179,20 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
    Viram **tarefas de apoio** (C18), processos novos do catálogo, ou saem? *(Bloco A, 10/12/2026: aguardando. Até lá, a etapa antiga com
    um deles guarda o valor e aparece como "lista antiga"; nada se perde.)*
 
+10. **Consumo por hora da cascata (RN14, P-75)**: de onde sai o consumo por hora que antecipa a transferência (venda média, histórico
+    do mesmo dia da semana, a soma das fichas dos finais pedidos)? *(Bloco D, 11/12/2026: aguardando. Sem ele o consumo conta zero: a
+    transferência sai quando o nível fica abaixo do mínimo, contando o que já está chegando. A regra já aceita o número quando vier.)*
+11. **Cascata no produto final** com estoque (ex.: pão congelado → assado)? *(Bloco D: hoje só a base, como diz o PDF, seção 6.)*
+12. **Quem faz a transferência** entre níveis: vira tarefa na Agenda de alguém (setor do produto)? *(Bloco D: hoje aparece em
+    MER - Pedidos de Produção, "Transferir entre níveis", e a pessoa registra a feita em MER - Estoque em Cascata.)*
+13. **Modo da ordem de produção da base** com cascata (automático, semiautomático ou manual, resposta 9 da P-72)? *(Bloco D: a base não
+    tem a escolha do modo no Como se pede; vale o padrão de hoje para "sem modo", o semiautomático: a sugestão espera o aval.)*
+14. **Freezer com vários produtos**: o aviso de capacidade (D4) confere produto a produto. Deve somar os máximos de todos os produtos
+    guardados no mesmo bem?
+15. **Contagem da base com cascata**: o Compras guarda o total da base (todos os níveis). A contagem de um nível de cima (ex.: o
+    congelado) diz quanto do total está nele, e a perda é lançada no Compras (o total). É assim, ou a perda contada no congelado sai sozinha
+    do total? *(Bloco D: hoje a contagem só redistribui entre os níveis e a tela avisa "perda se lança no Compras".)*
+
 Enquanto não houver resposta, cada bloco implementa o que não depende dela e deixa o ponto anotado aqui como "aguardando".
 
 ---
@@ -216,7 +230,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | A | **publicado** (10/12/2026). A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando. Migration 0067 | ramo `claude/ficha-bloco-a-processos-e0b81c`, PR #290 |
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
 | C | **C1 (dados e servidor) feita, PR aberta, não publicada** (11/12/2026): migration **0072** (SQL aprovado; era 0069), regras no shared, API e cópia das fichas antigas; nada lê a tabela até a C2. C2 (tela React + Produção do site) e C3 (contas) a seguir | ramo `feat/ficha-bloco-c` |
-| D | aguarda C | — |
+| D | **D2, D3 e D4 feitos** (11/12/2026), PR aberta, falta publicar com o aval do Zé. **D1 aguarda** a combinação com o Bloco C (a C1 já está na `main`; a pergunta entra na tela da C2). Migration 0073; perguntas 10 a 15 (ver 5.2) | ramo `claude/ficha-bloco-d-cascata-3e025c` |
 | E | aguarda C e o alinhamento com o Marco | — |
 
 ### 5.1 Bloco B — o que foi feito, o que foi decidido no caminho e o que fica aguardando (10/12/2026)
@@ -297,3 +311,43 @@ nutrição, só no custo).
 - **Valor de venda sugerido** = custo por unidade × (1 + margem), margem do produto ou, sem ela, a do grupo, **arredondado para cima no
   passo da loja** (`calcularPrecoVenda`, a mesma do cadastro de produtos). Sai o "+ R$ 0,01" da planilha.
 - **Por quilo** = valor por unidade × 1000 ÷ gramatura da unidade em g (peso final ÷ rende; sem peso final, o peso por unidade).
+
+### 5.3 Bloco D — estoque da base e estoque em cascata (11/12/2026, ramo `claude/ficha-bloco-d-cascata-3e025c`)
+**Feito:**
+- **D2** — migration **0073**: `produtos_estoque_niveis` (ordem, nome, mínimo, máximo, bem do Patrimônio, setor da árvore, tempo de
+  alimentação em horas) e `produtos_estoque_niveis_movimentos` (saldo por nível). Os níveis são gravados **com o produto**
+  (`POST/PUT /api/produtos`, campo `estoqueNiveis`, mesma transação do Como se pede). Tela: Como se pede do **produto base**, bloco
+  **Estoque da base** ("Usar estoque em cascata", um quadro por nível, "+ Nível antes do …", "Tirar a cascata").
+  **O mínimo e o máximo do produto viram os do último nível sem mover nada:** o último nível não guarda mínimo e máximo na tabela, lê os
+  do cadastro (`dados.estoqueMin/estoqueMax`, fonte única da P-71 b, os mesmos campos de antes). Produto sem cascata não muda.
+- **D3** — regras em `servidor/shared/src/estoque-cascata-regras.ts` (cópia do site `dist/producao/estoque-cascata-regras.js`):
+  saldo por nível (os de cima pelos movimentos; o último = saldo do Compras − os de cima; o que entrou por transferência fica "chegando"
+  até o fim do tempo de alimentação); nível abaixo do mínimo pede **transferência** do anterior até o máximo, no máximo o disponível; o
+  **nível 1** abaixo do mínimo pede a **ordem de produção** (reposição, contando o que já está em produção). Ligado ao motor do site
+  (`servico.js`): a reposição do nível 1 aparece em MER - Pedidos de Produção › Repor estoque (no modo da Ficha), a seção
+  **Transferir entre níveis** lista as transferências pedidas e a ordem pronta entra no nível 1 no servidor (`/api/estoque-cascata/entradas`,
+  sem internet manda depois). Tela nova **MER - Estoque em Cascata** (`/novo/estoque-cascata`, Lançamentos Produção): saldo de cada
+  nível, "Transferi" e a contagem dos níveis de cima. **Consumo por hora: aguardando a RN14 (pergunta 10)** — conta zero.
+- **D4** — aviso (não trava) no quadro do nível quando o máximo não cabe no bem: capacidade pelos ciclos do bem (kg, g, unidade,
+  utensílio pelo "quanto cabe" do Como se pede; un ↔ kg pelo peso da unidade). Litro ou bem sem capacidade: avisa que não deu para conferir.
+
+**Decidido no caminho (regra técnica, sem inventar regra de negócio — o Zé confere na PR):**
+- A cascata é **só do produto base** (PDF, seção 6) e tem **2 níveis ou mais** (um só é o estoque de sempre); até 9.
+- O último nível é sempre o estoque do produto: nível novo entra **antes** dele. Nível de cima só sai da cascata com **saldo zero**
+  (transferir ou contar zero antes). O nível 1 não tem tempo de alimentação (é a produção que abastece).
+- A **base com cascata trabalha com estoque**: a massa não sai mais junto do pedido dos finais (`criarOrdensDaMassa` pula); quem a produz é
+  a reposição do nível 1. A base sem cascata continua exatamente como antes. *(Isso encosta no D1: a pergunta "trabalha com estoque ou
+  é produzido direto?" da ficha vai formalizar os dois caminhos.)*
+- Transferir, contar e registrar a entrada: quem vê as fichas, menos a conta de posto do caixa (como o estoque de horário do dia).
+- **Pré-mortem (revisor sênior, 11/12) corrigido:** a cascata conta na **unidade de estoque** (KG ou UN; o Como se pede na mesma
+  unidade, senão o servidor recusa); a entrada da reposição no nível 1 é marcada sem depender da cópia do aparelho e só desiste quando o
+  servidor recusa pela regra (sessão vencida, rede ou servidor ocupado tentam de novo); a transferência usa o mesmo id em cada tentativa;
+  a mesma origem não entra duas vezes por tipo (0073) e o banco confere o sinal por tipo; o bem que guarda um nível não é excluído;
+  produto que deixou de ser base sai da lista da cascata.
+- **Limite conhecido:** num aparelho que ainda não leu a cascata do servidor (primeiro acesso sem internet), o pedido dos finais ainda gera a
+  ordem da massa junto, como antes; a reposição da base espera o aval (semiautomático), então dá para ver antes de produzir duas vezes.
+
+**Aguardando:**
+- **D1** — a primeira pergunta da ficha da base e o caminho "base direto" no motor de pedidos: a C1 (PR #304) já está na `main`; falta
+  combinado com a sessão do Bloco C (a pergunta mora na ficha técnica nova).
+- Perguntas 10 a 15 da seção 3.

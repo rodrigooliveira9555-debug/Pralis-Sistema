@@ -1,5 +1,21 @@
 # CICLUZ — referência de interface
 
+## Estoque da base em cascata: bloco no Como se pede e MER - Estoque em Cascata (11/12/2026, Ficha do Produto — Bloco D)
+Plano: `docs/ficha-produto/estrutura-e-processos.md` (seção 5.2). Nenhum estilo novo: só peças que já existem no tema React.
+- **MER - Produtos › produto base › Como se pede:** depois de "O produto base não é pedido pela loja.", o bloco **Estoque da base**
+  (`Secao`). Sem cascata: nota "Sem cascata: …" + botão **Usar estoque em cascata**. Com cascata: um quadro por nível
+  (`.bloco-bem-item`, `role="group"` "Nível N", como os ciclos do Patrimônio) com o título "Nível 1 · abastecido pela produção" /
+  "Nível N · estoque do produto", **Nome do nível N \***, **Mínimo / Máximo (kg ou un)** em `.campo-linha` (no último nível são os
+  campos de sempre do produto), **Onde fica (Patrimônio)** (select dos bens que não são utensílio), **Setor** (`EscolhaNaArvore`),
+  **Tempo de alimentação (horas)** (do nível 2 em diante), o aviso de capacidade em **amarelo** (`.aviso-alerta`) e **Tirar o nível N**
+  / **Tirar a cascata**. Embaixo, **+ Nível antes do <último>** e a nota do que cada nível pede.
+- **MER - Estoque em Cascata** (`/novo/estoque-cascata`, cartão em Lançamentos Produção): um bloco por produto; `.lista/.item` com
+  "1. Congelado · Saldo 40 kg · chegando … · mínimo · máximo · abaixo do mínimo" e, nos níveis de cima, **Contagem do <nível>** +
+  **Gravar a contagem**; cada transferência pedida num quadro `.bloco-bem-item` com **Quanto passou para o <nível>?** e **Transferi**
+  (`botao-cheio`); a ordem do nível 1 em `.aviso-alerta`. Em MER - Pedidos de Produção (site), a seção **Transferir entre níveis** usa
+  `U.linhaLista` com **Registrar**.
+- Conferido em 320/390/1024, claro e escuro, sem rolagem lateral (`tests/estoque-cascata-navegador.mjs`).
+
 ## Capacitação, Avaliação do setor e Rotina do setor na Agenda: passo a passo, resumo e quem falta (10/12/2026, pedido do Marco)
 Pedido do Marco: telas do DP "muito simples e sem conteúdo" → "mais ricas, profissionais, com mais elementos e fáceis de usar". Modelo:
 o DES - PGR / Riscos e o Quadro de Lotação. Mesmas peças (seção `compras-secao` com contagem, linha da lista de 52 px agora em
@@ -2651,3 +2667,13 @@ conta, mesmo com o cargo …", "Liberado nesta conta."). "Não vê" grava sempre
 aviso `acessos-alerta` com `role="status"`; a linha de origem é `aria-live="polite"`. Conta de antes dos cargos mostra só a nota "salve os cargos de
 acesso dela primeiro" (gravar o ajuste encerraria o acesso de antes sem aviso). Conferido em 390/768/1024/1440
 (`tests/saude-na-conta-telas.mjs`).
+
+## Contrato de experiência no DES - Período de Teste (11/12/2026, P-89)
+O **DES - Período de Teste** ganhou a seção **Contrato de experiência** (`compras-secao` com a contagem dos contratos em curso):
+uma nota curta (até 90 dias, uma prorrogação, aviso de N dias vindo de DES - Parâmetros do DP) e a tabela Colaborador · Início ·
+1ª etapa até · Prorrogação até · Etapa · Prazo · Ações. A pílula do prazo segue a antiga lista do Contrato de Trabalho: vermelha
+("Vence hoje", "Vence em N dias") dentro do aviso, verde ("No prazo · N dias") fora dele; a linha dentro do aviso ganha `is-attention`.
+O aviso entra em `people-alerts` com o botão **Abrir contrato**, e o Resumo ganhou a linha **Experiência vencendo** (ícone `contrato`,
+âmbar só acima de 0). O lápis da linha abre o **DES - Contrato de Trabalho** na pessoa, onde os dias são registrados; a lista de
+vencimentos e o campo "Alertar quando faltarem" saíram de lá (fica a frase da situação da pessoa escolhida e o atalho de volta).
+Conferido em 390/768/1024/1440 (`tests/experiencia-telas.mjs`).
