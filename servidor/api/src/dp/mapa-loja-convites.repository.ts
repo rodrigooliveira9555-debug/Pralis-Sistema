@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { dpCoberturaChamados as chamados, dpCoberturaConvites as convites } from "@cicluz/db/schema";
+import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
+import { dpCoberturaChamados as chamados, dpCoberturaConvites as convites, whatsappMensagens } from "@cicluz/db/schema";
 import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 
 // Chamados de cobertura e convites às reservas (Mapa da Loja, 11.3/11.5; 0068). Sempre filtrado pela empresa.
@@ -54,23 +54,24 @@ export async function ligarMensagem(id: string, mensagemId: string) {
   await banco.update(convites).set({ mensagemId }).where(eq(convites.id, id));
 }
 
-/** O convite de hoje que a resposta da pessoa responde: o mais recente, ainda em aberto ou com a vaga já preenchida. */
-export async function conviteDaPessoaNoDia(empresaId: string, colaboradorId: string, dia: string) {
-  const [linha] = await banco
-    .select({ convite: convites })
+/** Os convites de hoje que a resposta da pessoa pode responder: ainda em aberto (ou com a vaga já preenchida), que saíram de verdade
+ *  pelo chip antes da resposta. provedorId é o id da mensagem do convite no WhatsApp (a pessoa pode citá-la ao responder). */
+export async function convitesAbertosDaPessoaNoDia(empresaId: string, colaboradorId: string, dia: string, ate: Date) {
+  return banco
+    .select({ convite: convites, provedorId: whatsappMensagens.provedorId })
     .from(convites)
     .innerJoin(chamados, eq(chamados.id, convites.chamadoId))
+    .innerJoin(whatsappMensagens, eq(whatsappMensagens.id, convites.mensagemId))
     .where(
       and(
         eq(convites.empresaId, empresaId),
         eq(convites.colaboradorId, colaboradorId),
         eq(chamados.dia, dia),
-        inArray(convites.situacao, ["enviado", "vaga_preenchida"])
+        inArray(convites.situacao, ["enviado", "vaga_preenchida"]),
+        lte(convites.enviadoEm, ate)
       )
     )
-    .orderBy(desc(convites.enviadoEm))
-    .limit(1);
-  return linha?.convite ?? null;
+    .orderBy(desc(convites.enviadoEm));
 }
 
 export async function conviteTravado(tx: TransacaoBanco, id: string) {
@@ -92,7 +93,7 @@ export async function fecharAbertos(tx: TransacaoBanco, chamadoId: string) {
     .update(convites)
     .set({ situacao: "vaga_preenchida" })
     .where(and(eq(convites.chamadoId, chamadoId), eq(convites.situacao, "enviado")))
-    .returning({ id: convites.id, colaboradorId: convites.colaboradorId, enviadoPor: convites.enviadoPor });
+    .returning({ id: convites.id, colaboradorId: convites.colaboradorId });
 }
 
 /** Chamados e convites do dia (o Mapa mostra a situação de cada reserva convidada e conta quem aceitou). */

@@ -1259,3 +1259,32 @@ Perguntas da seção 3 de `docs/ficha-produto/estrutura-e-processos.md` (fonte �
 **Quem decidiu:** Zé (11/12/2026), ao completar o Patrimônio publicado (armário de assadeiras e mesa de panificação).
 **Substitui:** PT.02 "potência obrigatória" valia para todo equipamento da produção, inclusive o que não usa energia.
 **Motivo:** armário e mesa nunca teriam potência e ficavam pendentes para sempre, fora da escolha da Ficha.
+
+## P-87 — Regex sem a barra invertida: vagas do Organograma e dois "s" trocados (decidida em 11/12/2026, pela recomendação)
+Ordem do Marco da noite: "aceite tudo que for recomendado". Bug achado na revisão do DP: em DES - Organograma Multifuncional a
+conferência das **Vagas previstas** era `/^d{1,2}$/` (sem a barra; aceitava só a letra "d") e recusava qualquer número — o cargo
+não gravava no setor. Decidido pela opção recomendada:
+1. **Vagas:** volta a `/^\d{1,2}$/` — de 0 a 99, como a roleta já mostrava e a mensagem já dizia. Nenhuma regra nova.
+2. **Mesma falta em mais dois lugares, corrigida junto** (busca em `dist/` inteiro): o nome do horário de funcionamento criado por
+   código (`horario-funcionamento.js`, rotina dos caixas PDV) e a sigla sugerida do identificador (`bakery-icons.js`) usavam
+   `/s+/g`, que tira a letra "s" em vez de juntar os espaços. Agora `/\s+/g`. Só muda o que for criado daqui em diante; nada gravado
+   é alterado (sem UPDATE, sem migration).
+3. Teste de navegador `tests/organograma-vagas-telas.mjs` (no `test:telas`): grava o cargo com 12 vagas, recusa vazio com o aviso,
+   edita para 0 e confere o nome do horário criado por código. Falha sem o conserto.
+
+## P-88 — WhatsApp (Evolution, TESTE): os 4 ajustes da revisão de segurança da #295, pela recomendação (11/12/2026, ordem do Marco)
+Ordem do Marco ("continue de onde parou todos os chats"): escolher o recomendado, seguir sem perguntar e registrar. Sem migration.
+1. **Texto das mensagens recebidas só com "Dado de saúde"** (`dp_saude_visualizar`, como o CID): o texto é livre e pode ter dado de
+   saúde. Quem só edita pessoas vê a hora e escolhe o aviso por ela; só a leitura do texto vai à auditoria ("visualizou").
+2. **O SIM/NÃO vale para o convite certo:** o convite que a pessoa citou ao responder (Responder na mensagem); sem citação, só quando
+   ela tem um convite só em aberto no dia. Dois ou mais e sem citação: nada muda e ela recebe "Toque em Responder na mensagem do convite".
+   Citou outra mensagem: nada muda. **O número é comparado inteiro** (55 + DDD + número), não por DDD + 8 últimos dígitos; o celular
+   antigo sem o 9 ganha o 9, o fixo fica como está.
+3. **A resposta pelo WhatsApp não tem autor falso:** a mudança do convite fica no próprio convite (`resposta_mensagem_id`,
+   `respondido_em`) e não vai à auditoria em nome do gerente que convidou; a resposta automática fica sem `enviado_por`.
+4. **Webhook:** só grava mensagem de número que está na lista de teste **e** no cadastro (um dono só); o resto é ignorado sem decifrar
+   nada. O cadastro é decifrado no máximo uma vez a cada 2 minutos (número trocado vale em até 2 min). Limite próprio de 120 pedidos
+   por minuto por IP. **Retenção LGPD: o texto das mensagens (enviadas e recebidas) vale 90 dias** e depois vira vazio,
+   automaticamente (na subida da API e uma vez por dia); ficam a hora, os 4 últimos dígitos, o hash do número e os vínculos.
+- **Continua aberto (Rodrigo/Marco):** os 90 dias podem mudar (é uma constante, `DIAS_TEXTO_WHATSAPP`); guardar um hash do WhatsApp no
+  cadastro (migration) só faz sentido se o canal for para produção.

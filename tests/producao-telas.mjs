@@ -74,7 +74,7 @@ const mudarRegra = (p, produtoId, mudanca) => p.evaluate(([k, id, m]) => {
   // Lugar de cada tela pela lógica do vídeo do Rodrigo (06/11), igual ao Compras
   const cardsDe = async (sub) => { await p.evaluate((x) => menuBack(3, x)(), sub); return (await p.locator('#sector-content .section-card b').allTextContents()).join('|'); };
   let c = await cardsDe('Lançamentos Produção');
-  ok(c === 'MER - Agenda de Produção|MER - Pedidos de Produção|MER - Mapa de Produção|MER - Abastecimento|MER - Estoque de Horário do Dia', 'Lançamentos Produção: agenda → pedidos → mapa → abastecimento → estoque de horário do dia (P-76): ' + c);
+  ok(c === 'MER - Agenda de Produção|MER - Pedidos de Produção|MER - Mapa de Produção|MER - Abastecimento|MER - Estoque de Horário do Dia|MER - Estoque em Cascata', 'Lançamentos Produção: agenda → pedidos → mapa → abastecimento → estoque de horário do dia (P-76) → estoque em cascata (Bloco D): ' + c);
   c = await cardsDe('Relatórios');
   ok(c === 'MER - Mercadorias|MER - Pedidos|MER - Produção', 'Relatórios de Mercadorias com MER - Produção: ' + c);
   c = await cardsDe('Cadastros Geral Produção');
