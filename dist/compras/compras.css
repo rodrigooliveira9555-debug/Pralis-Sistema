@@ -1648,7 +1648,14 @@ dialog:has(.cliente-rotulo-no-campo) :is(.content, .transferencia-valor-cab, .co
    - a nota embaixo da linha começa onde começa o nome (--divisao-inicio), em 10 px, vazia ou preenchida;
    - a lista de dados (Contratante, Contratado, quem assina) usa as linhas da Revisão (U.listaDaRevisao), sem regra própria (11/12/2026). */
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo > small.profiles-note { box-sizing: border-box; margin: 0; padding: 0 14px 8px var(--divisao-inicio, 56px); font: 500 10px/14px var(--ui-font); text-align: left; }
-:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > small.profiles-note { grid-column: 1 / -1; padding-top: 2px; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > small.profiles-note { grid-column: 1 / -1; margin-top: 4px; padding-top: 0; } /* 4 px + o vão de 2 px da grade = 6 px */
+/* Altura única das linhas (Rodrigo, 11/12/2026): a parte do campo tem sempre 52 px, vazia ou preenchida, com ou sem nota; a nota fica numa faixa de 22 px
+   embaixo (52 + 22 = 74, igual em todas as linhas com nota). Preenchida com nota: o mesmo respiro de 6 px em cima das linhas sem nota. Caixa de texto
+   vazia (Observações, Condições de rescisão) também fica com 52 px e só cresce ao escrever. */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto:has(> small.profiles-note:not(:empty)):not(:has(> textarea)) { grid-template-rows: 20px 24px auto; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto:has(> small.profiles-note:not(:empty)):not(:has(> textarea)) > .compras-rotulo { align-self: end; }
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto:has(> small.profiles-note:not(:empty)):not(:has(> textarea)) > .compras-campo-icone { margin-top: 6px; }
+body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo:not(.campo-aberto) > textarea { --campo-altura: 52px; height: 52px; min-height: 0; resize: none; overflow: hidden; }
 /* Janela (U.dialogo) aberta do cadastro piloto vira a folha: o formulário dela ocupa a caixa, com o cabeçalho da folha em cima; os botões
    Cancelar/Salvar ficam fora da vista (o X e o check do cabeçalho fazem o mesmo). */
 .compras-dialogo-folha > .compras-folha-caixa > form { display: grid; gap: 12px; margin: 0; padding: 0 0 8px; }
