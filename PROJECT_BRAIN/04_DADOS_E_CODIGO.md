@@ -1017,6 +1017,14 @@ o SQL"). Migration **0061** (`dp_treinamentos`,
   `servidor/telas-site/src/telas/capacitacao/` e `telas/colaboradores/Capacitacao.tsx`. Testes: `servidor/tests/unidade/dp-treinamentos.test.ts`,
   `servidor/telas-site/src/telas/capacitacao/regras.test.ts`, `servidor/tests/integracao/dp-treinamentos.test.ts` (CI) e
   `tests/capacitacao-telas.mjs`.
+- **Resumo no servidor (11/12/2026, pedido do Marco "continue de onde parou"; decisão pela opção recomendada):** a lista de quem fez
+  traz os `LIMITE_REGISTROS` (1000) lançamentos mais recentes; passado isso, quem fez há mais tempo voltava para "Quem falta". O GET
+  ganhou `ultimas` (a última nota de cada pessoa em cada treinamento, de **todos** os lançamentos: `DISTINCT ON (treinamento_id,
+  colaborador_id)` na ordem data desc, registrado_em desc, `treinamentos.repository.ts` `ultimasNotas`) e `totalRegistros`. Quem fez
+  do treinamento, Quem falta, Pessoas que já fizeram e a nota média saem de `ultimas`. **Sem migration e sem índice novo** (poucos
+  milhares de lançamentos por empresa; um índice `(empresa_id, treinamento_id, colaborador_id, data desc)` fica para quando pesar).
+  O aviso âmbar dos 1000 em Quem falta saiu; Quem fez diz "A lista mostra os N lançamentos mais recentes de M". O site sobe antes da
+  API (Vercel × Coolify): sem `ultimas`, a tela usa `ultimasDosRegistros(registros)` como antes.
 - **Tela mais rica (10/12/2026, pedido do Marco; decisões tomadas pela opção recomendada, com a ordem dele de "aceitar o recomendado"):**
   (1) **quem deve fazer** um treinamento = colaborador **ativo** cujo posto é de um cargo do treinamento (sem cargo marcado = todos os
   ativos); candidato, inativo e cancelado não contam, e treinamento inativo não entra em "Quem falta". É só leitura na tela
