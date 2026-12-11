@@ -1649,6 +1649,8 @@ dialog:has(.cliente-rotulo-no-campo) :is(.content, .transferencia-valor-cab, .co
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) :is(.compras-grade-celula, .compras-hora-faixa) { border-radius: calc(8px * var(--ui-canto-escala, 1)); }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .compras-folha-caixa { border-radius: calc(18px * var(--ui-canto-escala, 1)) calc(18px * var(--ui-canto-escala, 1)) 0 0; }
 }
+/* TESTE (Rodrigo, 11/12/2026): no cadastro de cliente, os botões com círculo (Cancelar, Avançar, Voltar, Salvar) viram pílula: as pontas são meio círculo e contornam o círculo do ícone, 6 px por igual em volta. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.cliente-rotulo-no-campo) .btn.acao-com-circulo { border-radius: 999px; corner-shape: round; }
 /* Linhas do cadastro de cliente em todas as etapas no padrão da primeira tela (Rodrigo, 10/12/2026; PILOTO):
    - a nota embaixo da linha começa onde começa o nome (--divisao-inicio), em 10 px, vazia ou preenchida;
    - a lista de dados (Contratante, Contratado, quem assina) usa as linhas da Revisão (U.listaDaRevisao), sem regra própria (11/12/2026). */
