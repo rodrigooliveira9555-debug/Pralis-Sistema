@@ -666,7 +666,8 @@
     // Lugar do botão: o início do lado esquerdo do cabeçalho (o h3, que agrupa o botão Novo), ou o próprio cabeçalho quando não há h3.
     const inicio = cab && (cab.querySelector(':scope > h3') || cab);
     // Só um dos dois existe na tela: a linha aberta ou o botão no cabeçalho (o outro sai da página).
-    const pintar = (oculta) => { if (oculta && inicio) { linha.remove(); inicio.prepend(abrir); } else { abrir.remove(); sec.prepend(linha); } };
+    // Na seção em faixa (lista no padrão do cadastro), a linha abre dentro do cartão dos botões, acima deles (Rodrigo, 11/12/2026).
+    const pintar = (oculta) => { if (oculta && inicio) { linha.remove(); inicio.prepend(abrir); } else { abrir.remove(); (sec.classList.contains('secao-faixa') && cab ? cab : sec).prepend(linha); } };
     fechar.onclick = () => { pintar(true); guardar(true); abrir.focus(); };
     abrir.onclick = () => { pintar(false); guardar(false); fechar.focus(); };
     pintar(lidas().includes(chave));
