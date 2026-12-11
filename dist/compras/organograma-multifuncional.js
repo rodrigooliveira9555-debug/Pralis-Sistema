@@ -81,7 +81,7 @@
    * `modelo` de cada horário; os campos antigos (padrao e o horário de cada dia da semana) são refeitos a cada gravação para o Ponto, a Escala
    * Individual, o Lançamento de Horário / Escala, o Contrato e os Cargos continuarem lendo do mesmo cadastro. */
   const J = () => window.CicluzJornada;
-  const todosHorarios = () => ((J() && J().get().jornadas) || []).filter((j) => j.modelo).map((j) => ({ ...j.modelo, id: j.id, ativo: j.active !== false }));
+  const todosHorarios = () => ((J() && J().get().jornadas) || []).filter((j) => j.modelo).map((j) => ({ ...j.modelo, id: j.id, ativo: j.active !== false, unitIds: j.unitIds || [] }));
   const horarioPorId = (id) => todosHorarios().find((h) => h.id === id);
 
   /* Contratação e forma de pagamento do cargo no módulo (Rodrigo, 27/11/2026). Colaborador (CLT): Mensalista, Horista, Tempo parcial ou
@@ -1119,8 +1119,20 @@
           domingo: st.dias.has('0') && st.escala !== '12x36' ? { compensado: st.dom.compensado, diaCompensa: st.dom.compensado ? st.dom.diaCompensa : '', folgaQtd: st.dom.folgaQtd, folgaDomingos: [...st.dom.folgaDomingos].sort() } : null,
           feriado: { trabalha: st.fer.trabalha, compensado: st.fer.trabalha ? st.fer.compensado : null },
         });
+        // Onde é usado (Rodrigo, 10/12/2026: "volta"): as áreas, setores e locais do horário. No Lançamento de Horário / Escala só aparece quem é
+        // desses lugares; sem nenhum marcado, serve a todos. A mesma peça do Cargo e do colaborador (CicluzLocationTree.campo).
+        const qu = el('fieldset', 'compras-fieldset'); qu.append(el('legend', null, 'Onde é usado'));
+        const locais = LT() && LT().campo ? LT().campo({ selecionados: h ? h.unitIds : [] }) : null;
+        if (locais) {
+          // Na linha padrão do quadro: ícone e nome à esquerda, o botão que abre a árvore no lugar do valor e o resumo como nota da linha.
+          const linhaLocais = el('div', 'compras-campo compras-largo org-linha-horarios');
+          linhaLocais.append(el('span', 'compras-rotulo', 'Áreas, setores e locais'), locais.box.querySelector('button'));
+          const notaLocais = el('small'); notaLocais.append(locais.box.querySelector('.campo-de-locais-resumo'));
+          U.notaNaLinha(linhaLocais, notaLocais);
+          qu.append(linhaLocais);
+        }
         const avisos = el('div', 'org-contas'); avisos.setAttribute('role', 'status');
-        form.append(q, qd, qh, qp, rodapeExc, avisos);
+        form.append(q, qd, qh, qp, rodapeExc, ...(locais ? [qu] : []), avisos);
         function pintar() {
           const esc = ESCALAS.find((e) => e[0] === st.escala); const n = esc ? esc[2] : 0; const doze = st.escala === '12x36';
           pintarDomingoFeriado();
@@ -1185,7 +1197,7 @@
         form.addEventListener('input', recalcular); form.addEventListener('change', recalcular); form.addEventListener('click', () => setTimeout(recalcular, 0));
         pintar();
         setTimeout(() => (st.cargaModo === 'dia' ? cargaDia : carga).input.focus(), 0);
-        return { nome, atual, padrao, excecoes, st, cargaMin: () => Math.round(semanaMin()), minutosPadrao, diasComExcecao };
+        return { nome, atual, padrao, excecoes, st, cargaMin: () => Math.round(semanaMin()), minutosPadrao, diasComExcecao, locais };
       },
       salvar: (c) => {
         const v = c.atual();
@@ -1219,7 +1231,8 @@
         if (nome.length < 2) return 'Preencha a escala, a carga e a entrada para montar o nome.';
         if (todosHorarios().some((x) => x.id !== (h && h.id) && mesmoNome(x.nome, nome))) { c.nome.focus(); return 'Já existe um horário / escala igual ("' + nome + '"). Escolha esse na lista.'; }
         const item = { id: h ? h.id : novoId('hr'), nome, nomeModo: 'montado', sigla: siglaDoNome(nome), ...v };
-        if (!J() || !J().salvarModelo(item, paraJornada(item))) return 'Não foi possível salvar neste aparelho. Nada foi alterado.';
+        const unitIds = c.locais ? [...c.locais.chosen] : (h ? h.unitIds : []);
+        if (!J() || !J().salvarModelo(item, { ...paraJornada(item), unitIds })) return 'Não foi possível salvar neste aparelho. Nada foi alterado.';
         U.avisar('Horário / escala ' + (h ? 'atualizado.' : 'criado.'));
         if (aoCriar) aoCriar(item);
         render();
@@ -1299,7 +1312,11 @@
     if (!lista.length) linhas.append(U.vazio('Nenhum horário / escala cadastrado.', 'Use "Novo Horário / Escala" para criar.'));
     lista.forEach((h) => {
       const n = J().vinculados(h.id);
-      const detalhe = [textoDoHorario(h), n + (n === 1 ? ' colaborador' : ' colaboradores')];
+      const O = window.CicluzOrg; const marcados = new Set(h.unitIds);
+      // Só o topo de cada marcação: área inteira aparece pelo nome da área, não setor por setor.
+      const topos = O ? O.namesOf(h.unitIds.filter((id) => { const u = O.byId(id); return !(u && marcados.has(u.parentId)); })) : [];
+      const onde = topos.slice(0, 4).join(', ') + (topos.length > 4 ? ' e mais ' + (topos.length - 4) : '');
+      const detalhe = [textoDoHorario(h), onde || 'todas as áreas', n + (n === 1 ? ' colaborador' : ' colaboradores')];
       if (h.revisar && h.revisar.length) detalhe.unshift('Revisar');
       const row = U.linhaLista({ icone: ICONE_RELOGIO, titulo: h.nome, detalhe: detalhe.join(' · '), direita: el('span', 'account-list-state', h.ativo ? 'Ativo' : 'Inativo'),
         acoes: { rotulo: h.nome, lista: linhas, aoEditar: () => editarHorario(horarioPorId(h.id), aoMudar), aoExcluir: () => alternarSituacao(h, aoMudar) } });

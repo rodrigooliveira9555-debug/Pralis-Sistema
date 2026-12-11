@@ -310,7 +310,7 @@ function adotarHorarioNovo(conv){try{if(localStorage.getItem(MIGRADO))return}cat
   for(const x of conv.novos())if(!d.jornadas.some(j=>j.id===x.id)){const {id,...m}=x;d.jornadas.push({id,...conv.paraJornada(x),notes:'',active:true,unitIds:[],modelo:m,createdAt:at,history:[]})}});
  if(ok)try{localStorage.setItem(MIGRADO,at)}catch{}}
 function salvarModelo(item,legado){load();const at=nowIso(),{id,ativo,...modelo}=item;
- return transact(d=>{const s=d.jornadas.find(x=>x.id===id);if(s){(s.history=s.history||[]).push({at,before:antesDe(s)});Object.assign(s,legado,{modelo,updatedAt:at})}else d.jornadas.push({id,...legado,notes:'',active:true,unitIds:[],modelo,createdAt:at,history:[]})})}
+ return transact(d=>{const s=d.jornadas.find(x=>x.id===id);if(s){(s.history=s.history||[]).push({at,before:antesDe(s)});Object.assign(s,legado,{modelo,updatedAt:at})}else d.jornadas.push({id,...legado,notes:'',active:true,unitIds:legado.unitIds||[],modelo,createdAt:at,history:[]})})}
 function alternarAtivo(id){load();return transact(d=>{const x=d.jornadas.find(y=>y.id===id);if(!x)throw Error('id');x.active=!x.active;x.updatedAt=nowIso()})}
 window.showJornada=(key,opts)=>show(key,opts);
 /* Separação dos feriados (01/12/2026, Washington): a lista do DES (escala) é só do DES; a da empresa mora em Configurações › Empresa › Feriados, nos dados da empresa. Só a migração usa estas duas: lê o que há aqui e tira os registros da carga de 2026 a 2030, que passaram para a empresa. */
