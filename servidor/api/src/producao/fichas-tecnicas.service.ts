@@ -10,8 +10,9 @@ import {
   type PerfilSessao
 } from "@cicluz/shared";
 import { acaoFeita } from "../agenda/acoes-tela.service.ts";
-import { banco } from "../banco/conexao.ts";
+import { banco, type TransacaoBanco } from "../banco/conexao.ts";
 import { conflito, ErroDominio } from "../erros.ts";
+import { recalcularSituacaoFicha } from "../fichas/fichas.repository.ts";
 import { documento } from "../fichas/producao-produto.repository.ts";
 import { listarTiposProcesso } from "../patrimonio/patrimonio.repository.ts";
 import {
@@ -74,16 +75,20 @@ async function contexto(empresaId: string, antes: FichaTecnicaDados | null = nul
 
 /* ---------- Cópia única do documento antigo (cicluz-producao-v1 › fichas) ---------- */
 /**
- * Traz, uma vez por empresa, as fichas técnicas que a tela antiga guardou (plano, seção 5.2): mesmo id da ficha (as ordens de produção
- * apontam para ele), estrutura e etapas convertidas por FT.fichaDeAntes, etapas automáticas postas no lugar. A ficha sem o mínimo (produto
- * que não existe mais, rendimento zero) fica só no documento, que não muda. A marca fica em producao_copias_documento, na mesma transação.
+ * As fichas técnicas que a tela antiga guardou, convertidas (plano, seção 5.2): mesmo id da ficha (as ordens de produção apontam para ele),
+ * estrutura e etapas por FT.fichaDeAntes, etapas automáticas no lugar. A ficha sem o mínimo (produto que não existe mais, rendimento zero)
+ * fica só no documento, que não muda. Não grava nada.
  */
-export async function trazerFichasDoDocumento(empresaId: string): Promise<void> {
-  if (await copiaFeita(empresaId, PARTE_COPIA)) return;
-  await inserirComponentesIniciais(empresaId);
-  const doc = (await documento(empresaId, "cicluz-producao-v1")) as { fichas?: unknown } | null;
+async function fichasDoDocumento(empresaId: string, executor: TransacaoBanco | typeof banco): Promise<Omit<FichaTecnicaDados, "versao">[]> {
+  const doc = (await documento(empresaId, "cicluz-producao-v1", executor)) as { fichas?: unknown } | null;
   const antigas = Array.isArray(doc?.fichas) ? (doc.fichas as FT.FichaAntiga[]) : [];
-  const [produtos, { bens, locais }, catalogo, usados] = await Promise.all([produtosParaFicha(empresaId), bensParaFicha(empresaId), listarTiposProcesso(empresaId), idsEmUso(empresaId)]);
+  if (!antigas.length) return [];
+  const [produtos, { bens, locais }, catalogo, usados] = await Promise.all([
+    produtosParaFicha(empresaId, executor),
+    bensParaFicha(empresaId, executor),
+    listarTiposProcesso(empresaId, executor),
+    idsEmUso(empresaId, executor)
+  ]);
   const reservarId = (id: string) => {
     let novo = id.slice(0, 80);
     while (usados.has(novo)) novo = (id.slice(0, 60) + "-" + randomUUID().slice(0, 8)).slice(0, 80);
@@ -108,12 +113,43 @@ export async function trazerFichasDoDocumento(empresaId: string): Promise<void> 
     f.etapas = FT.sincronizarAutomaticas(f.etapas, f.estrutura, (id) => produtos.get(id), (tipo) => reservarId(f.id + "-" + tipo));
     novas.push(f);
   }
-  await banco.transaction(async (tx) => {
-    if (!(await marcarCopia(tx, empresaId, PARTE_COPIA, novas.length))) return;
-    for (const f of novas) await inserirFicha(tx, empresaId, f, "copia-do-documento");
-  });
+  return novas;
 }
 
+/**
+ * Traz para a tabela, uma vez por empresa, as fichas do documento. Acontece quando alguém lê ou grava a Ficha Técnica (a tela nova e a
+ * porta do site); a marca fica em producao_copias_documento, na mesma transação. Com tx, roda dentro da transação de quem chama.
+ */
+export async function trazerFichasDoDocumento(empresaId: string, tx?: TransacaoBanco): Promise<void> {
+  if (!tx) {
+    if (await copiaFeita(empresaId, PARTE_COPIA)) return;
+    return banco.transaction((t) => trazerFichasDoDocumento(empresaId, t));
+  }
+  if (await copiaFeita(empresaId, PARTE_COPIA, tx)) return;
+  await inserirComponentesIniciais(empresaId, tx);
+  const novas = await fichasDoDocumento(empresaId, tx);
+  if (!(await marcarCopia(tx, empresaId, PARTE_COPIA, novas.length))) return;
+  for (const f of novas) await inserirFicha(tx, empresaId, f, "copia-do-documento");
+  await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
+}
+
+/**
+ * As fichas técnicas da empresa como valem agora: as da tabela depois da cópia; antes dela, as do documento convertidas na hora (sem
+ * gravar). Quem só consulta (a situação da ficha, o Patrimônio, o catálogo de processos) lê daqui, sem disparar a cópia: assim a cópia não
+ * acontece cedo demais (ex.: na primeira gravação do documento, antes dos produtos chegarem ao servidor).
+ */
+export async function fichasTecnicasAtuais(empresaId: string, executor: TransacaoBanco | typeof banco = banco) {
+  return (await copiaFeita(empresaId, PARTE_COPIA, executor)) ? listarFichas(empresaId, executor) : fichasDoDocumento(empresaId, executor);
+}
+
+/**
+ * RN02 / B5: a situação da Ficha do Produto (completa = o Como se pede + uma ficha técnica ativa; senão, pendente). Roda na mesma transação
+ * de toda gravação de ficha técnica, do Como se pede e da gravação do documento da Produção.
+ */
+export async function acertarSituacaoPelasFichasTecnicas(tx: TransacaoBanco, empresaId: string) {
+  const ativas = (await fichasTecnicasAtuais(empresaId, tx)).filter((f) => f.ativa).map((f) => f.produtoId);
+  await recalcularSituacaoFicha(tx, empresaId, new Set(ativas));
+}
 /* ---------- Leitura ---------- */
 export async function obterFichasTecnicas(perfil: PerfilSessao): Promise<FichasTecnicasResposta> {
   exigirVerParametros(perfil);
@@ -211,6 +247,7 @@ export async function criarFichaTecnica(perfil: PerfilSessao, entrada: FichaTecn
     await banco.transaction(async (tx) => {
       if (ficha.padrao) await tirarPadraoDasOutras(tx, empresaId, ficha.produtoId, id);
       await inserirFicha(tx, empresaId, ficha, perfil.usuarioId);
+      await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
     });
   } catch (e) {
     throw erroDeGravacao(e);
@@ -232,6 +269,7 @@ export async function editarFichaTecnica(perfil: PerfilSessao, id: string, entra
       if (ficha.padrao) await tirarPadraoDasOutras(tx, empresaId, ficha.produtoId, id);
       const ok = await atualizarFicha(tx, empresaId, ficha, entrada.versao, perfil.usuarioId);
       if (ok && sucessora) await marcarPadrao(tx, empresaId, sucessora.id);
+      if (ok) await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
       return ok;
     });
   } catch (e) {
@@ -262,6 +300,7 @@ export async function definirFichaPadrao(perfil: PerfilSessao, id: string): Prom
   await banco.transaction(async (tx) => {
     await tirarPadraoDasOutras(tx, empresaId, f.produtoId, id);
     await marcarPadrao(tx, empresaId, id);
+    await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
   });
   return (await obterFicha(empresaId, id))!;
 }
@@ -283,6 +322,7 @@ export async function excluirFichaTecnica(perfil: PerfilSessao, id: string): Pro
   await banco.transaction(async (tx) => {
     await excluirFicha(empresaId, id, tx);
     if (outra) await marcarPadrao(tx, empresaId, outra.id);
+    await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
   });
 }
 

@@ -18,16 +18,14 @@ import { listarBens, locaisDaProducao, type BemComVinculos } from "../patrimonio
 import {
   atualizarRegra,
   basesComRegra,
-  documentoDaProducao,
   inserirRegra,
   obterRegra,
-  produtosComFichaTecnica,
-  recalcularSituacaoFicha,
   regrasDaEmpresa,
   tiposProcessoAtivos,
   trocarUtensilios,
   type NovaRegra
 } from "./fichas.repository.ts";
+import { acertarSituacaoPelasFichasTecnicas } from "../producao/fichas-tecnicas.service.ts";
 import { gravarEstoquesDaFicha } from "./producao-produto.service.ts";
 import { estoquesDosProdutos } from "./producao-produto.repository.ts";
 
@@ -190,5 +188,6 @@ export async function gravarComoSePede(tx: TransacaoBanco, perfil: PerfilSessao,
 
 /** RN02 / B5: completa = o Como se pede + ficha técnica ativa; senão, pendente (a "básica" espera a pergunta 5). */
 export async function acertarSituacaoDasFichas(tx: TransacaoBanco, empresaId: string) {
-  await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(await documentoDaProducao(empresaId, tx)));
+  // Desde a Ficha Técnica nova (Bloco C, C2): a ficha técnica mora na tabela (antes da cópia, vale o documento).
+  await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
 }

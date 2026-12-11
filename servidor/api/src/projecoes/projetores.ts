@@ -16,7 +16,7 @@ import { lerHorarios } from "./horarios.leitura.ts";
 import { substituirHorarios } from "./horarios.repository.ts";
 import { substituirFinanceiro } from "./financeiro.repository.ts";
 import { ErroProjecao } from "./leitura.ts";
-import { produtosComFichaTecnica, recalcularSituacaoFicha } from "../fichas/fichas.repository.ts";
+import { acertarSituacaoPelasFichasTecnicas } from "../producao/fichas-tecnicas.service.ts";
 
 // Um projetor por assunto: de quais documentos ele depende e como reconstrói as tabelas.
 export type Projetor = {
@@ -126,10 +126,12 @@ const identidade: Projetor = {
 // técnica de hoje é o conteúdo da futura Etapa 5). Recalcula a cada gravação do documento da Produção e na subida da API.
 const situacaoFicha: Projetor = {
   assunto: "situacao-ficha",
-  versaoRegra: 1,
+  // Versão 2 (Bloco C, C2, 11/12/2026): a ficha técnica saiu do documento para a tabela; a situação segue as fichas que valem agora (as da
+  // tabela depois da cópia; antes dela, as do documento). Recalcula na subida da API e a cada gravação do documento.
+  versaoRegra: 2,
   chaves: ["cicluz-producao-v1"],
-  async projetar(tx, empresaId, valores) {
-    await recalcularSituacaoFicha(tx, empresaId, produtosComFichaTecnica(lerJson(valores.get("cicluz-producao-v1"), "Produção")));
+  async projetar(tx, empresaId) {
+    await acertarSituacaoPelasFichasTecnicas(tx, empresaId);
   }
 };
 
