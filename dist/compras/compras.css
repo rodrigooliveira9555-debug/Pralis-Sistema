@@ -1589,3 +1589,19 @@ body :is(#sector-view, .view, dialog, .modal) .compras-folha-caixa > .compras-es
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-aniv-campo > input { grid-column: 2; grid-row: 2; margin-left: 14px; }
 :is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > .compras-aniv-campo > .compras-redondo { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-right: 14px; }
 body :is(#sector-view,.view,dialog,.modal):is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > .compras-campo.campo-aberto > select { --ui-seta-topo: calc(50% - 8px); }
+/* Modelo de escolher a data na folha (Rodrigo, 10/12/2026): os dois ícones (grade e roleta) entre o nome e o check; o modelo em uso fica na cor do cabeçalho. */
+.compras-folha-cab:has(> .compras-folha-modos) { grid-template-columns: 36px minmax(0, 1fr) auto 36px; }
+.compras-folha-modos { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--layout-line, #e4e4e7); }
+.compras-folha-modo { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted, #71717a); cursor: pointer; transition: background .15s, color .15s; }
+.compras-folha-modo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.compras-folha-modo[aria-pressed="true"] { background: var(--menu-accent, #eab308); color: #fff; }
+@media (hover: hover) { .compras-folha-modo:hover { background: var(--menu-accent, #eab308); color: #fff; } }
+.compras-folha-modo:focus-visible { outline: 2px solid var(--menu-accent, #eab308); outline-offset: 2px; }
+.compras-folha > .compras-folha-caixa > [hidden] { display: none; }
+/* A roleta de dia e mês na folha: as duas colunas na largura toda, os nomes no padrão do título do bloco. */
+.compras-folha-caixa > .compras-aniv-roleta { display: grid; gap: 6px; }
+.compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 4px; font: 500 15px/20px var(--ui-font); color: var(--layout-ink, #27272a); }
+.compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 40px; }
+.compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { font: 400 16px/20px var(--ui-font); }
+/* A busca da lista fica sempre à vista no topo da folha (presa logo abaixo do cabeçalho), enquanto as opções rolam por baixo. */
+.compras-folha-caixa > .compras-escolha-lista > .escolha-barra { position: sticky; top: var(--linha-altura, 52px); z-index: 1; margin-top: -6px; padding: 6px 0 8px; background: var(--layout-gap, #f5f5f7); }

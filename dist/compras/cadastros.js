@@ -158,8 +158,24 @@
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel'); painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', nomeCampo + ': dia e mês');
     const gradeMes = el('div', 'compras-grade-escolha em-4'); const gradeDia = el('div', 'compras-grade-escolha em-7');
     // Ordem do campo: primeiro o dia, depois o mês (pedido do Rodrigo, 17/11/2026).
-    painel.append(el('span', 'compras-rotulo', 'Dia'), gradeDia, el('span', 'compras-rotulo', 'Mês'), gradeMes);
-    const abrir = U.flutuante(caixa, painel);
+    const rotuloDia = el('span', 'compras-rotulo', 'Dia'); const rotuloMes = el('span', 'compras-rotulo', 'Mês');
+    painel.append(rotuloDia, gradeDia, rotuloMes, gradeMes);
+    // Segundo modelo (Rodrigo, 10/12/2026; só na folha): a roleta, uma coluna para o dia e outra para o mês, que se arrastam.
+    const doisDig = (n) => String(n).padStart(2, '0');
+    const roleta = U.roletaDeColunas([
+      { titulo: 'Dia', valores: Array.from({ length: 31 }, (_, i) => doisDig(i + 1)), nome: (v) => 'Dia ' + Number(v), pegar: () => dia, por: (v) => { dia = v; mexeu = true; pelaMetade = false; } },
+      { titulo: 'Mês', valores: MESES_CURTOS.map((_, i) => doisDig(i + 1)), textos: MESES_CURTOS, nome: (v) => MESES_LONGOS[Number(v) - 1], pegar: () => mes,
+        por: (v) => { mes = v; mexeu = true; pelaMetade = false; const t = DIAS_DO_MES[Number(v) - 1] || 31; if (dia && Number(dia) > t) dia = doisDig(t); },
+        aoTocar: () => { if (dia) { fechar(); return true; } return false; } },
+    ], { aoMudar: () => { pintar(); roleta.marcar(); }, aoEnter: () => fechar() });
+    const vistaRoleta = el('div', 'compras-aniv-roleta'); vistaRoleta.append(roleta.cabecalho, roleta.rodas); vistaRoleta.hidden = true;
+    painel.append(vistaRoleta);
+    const aplicarModo = () => {
+      const naRoleta = painel.classList.contains('compras-folha') && U.modoData() === 'roleta';
+      [rotuloDia, gradeDia, rotuloMes, gradeMes].forEach((e) => { e.hidden = naRoleta; }); vistaRoleta.hidden = !naRoleta;
+      if (naRoleta) { roleta.marcar(); roleta.posicionar(); }
+    };
+    const abrir = U.flutuante(caixa, painel, { cabecalhoExtra: U.botoesModoData(aplicarModo), aoAbrir: aplicarModo });
     const resumo = el('small', 'profiles-note'); resumo.setAttribute('aria-live', 'polite');
     const no = el('div', 'compras-campo compras-aniv');
     no.append(el('span', 'compras-rotulo', rotulo), caixa, painel, resumo);

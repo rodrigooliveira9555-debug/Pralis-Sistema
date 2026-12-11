@@ -1263,6 +1263,59 @@
    * trás) e tocando fora. Devolve abrir(sim). O ouvinte de "tocar fora" só existe enquanto está aberta.
    */
   /**
+   * Roleta de colunas (hora e minuto; dia e mês do aniversário): cada coluna rola e encaixa, a escolhida é sempre a do MEIO, sob uma faixa parada
+   * na cor do cabeçalho; dentro da faixa anda uma cópia dos itens, no ritmo da lista (nenhuma célula troca de cor enquanto rola, então não pisca).
+   * defs: [{ titulo, valores: ['01', …], textos?: [...], nome(v), pegar(), por(v), aoTocar?() → true se já tratou }]; opções: aoMudar(), aoEnter().
+   * Devolve { cabecalho, rodas, posicionar(), marcar() }.
+   */
+  function roletaDeColunas(defs, { aoMudar = () => {}, aoEnter = () => {} } = {}) {
+    const colunas = defs.map((d) => {
+      const texto = (v, i) => (d.textos ? d.textos[i] : v);
+      const lista = el('div', 'compras-grade-escolha compras-hora-lista'); lista.tabIndex = 0;
+      lista.setAttribute('role', 'group'); lista.setAttribute('aria-label', d.titulo + ' (use as setas para cima e para baixo)');
+      const celulas = d.valores.map((v, i) => { const b = el('button', 'compras-grade-celula', texto(v, i)); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', d.nome(v)); return b; });
+      lista.append(...celulas);
+      const itens = el('div', 'compras-hora-faixa-itens'); itens.append(...d.valores.map((v, i) => el('span', null, texto(v, i))));
+      const janela = el('div', 'compras-hora-janela'); janela.append(itens);
+      return { ...d, lista, celulas, janela, itens };
+    });
+    const cabecalho = el('div', 'compras-hora-cabecalho'); cabecalho.append(...colunas.map((c) => el('span', 'compras-rotulo', c.titulo)));
+    const faixa = el('div', 'compras-hora-faixa'); faixa.setAttribute('aria-hidden', 'true'); faixa.append(...colunas.map((c) => c.janela));
+    const rodas = el('div', 'compras-hora-rodas'); rodas.append(...colunas.map((c) => c.lista), faixa);
+    // Rolagem feita por nós (abrir, tocar, setas) não pode escolher de novo: ignora os eventos de rolagem por um instante.
+    let ignoraAte = 0;
+    const passo = (c) => (c.celulas[1].offsetTop - c.celulas[0].offsetTop) || 42;
+    const sincronizar = (c) => { c.itens.style.transform = 'translateY(' + (-c.lista.scrollTop) + 'px)'; };
+    const levarAoMeio = (c, i, suave) => { ignoraAte = Date.now() + (suave ? 450 : 150); c.lista.scrollTo({ top: i * passo(c), behavior: suave ? 'smooth' : 'auto' }); if (!suave) sincronizar(c); };
+    const indice = (c) => Math.max(0, c.valores.indexOf(c.pegar()));
+    const posicionar = () => colunas.forEach((c) => levarAoMeio(c, indice(c), false));
+    const marcar = () => colunas.forEach((c) => { c.lista.dataset.valor = c.pegar(); });
+    colunas.forEach((c) => {
+      let quadro = 0;
+      c.lista.addEventListener('scroll', () => {
+        sincronizar(c);
+        if (Date.now() < ignoraAte) return;
+        cancelAnimationFrame(quadro);
+        quadro = requestAnimationFrame(() => {
+          const i = Math.max(0, Math.min(c.celulas.length - 1, Math.round(c.lista.scrollTop / passo(c))));
+          if (c.valores[i] !== c.pegar()) { c.por(c.valores[i]); aoMudar(); }
+        });
+      });
+      c.celulas.forEach((b, i) => { b.onclick = () => { c.por(c.valores[i]); aoMudar(); if (c.aoTocar && c.aoTocar()) return; levarAoMeio(c, i, true); }; });
+      c.lista.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); aoEnter(); return; }
+        const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const atual = c.valores.indexOf(c.pegar());
+        const i = Math.max(0, Math.min(c.celulas.length - 1, (atual < 0 ? (d > 0 ? 0 : c.celulas.length - 1) : atual + d)));
+        c.por(c.valores[i]); aoMudar(); levarAoMeio(c, i, true);
+      });
+    });
+    return { cabecalho, rodas, posicionar, marcar };
+  }
+
+  /**
    * Campo de hora (24/11/2026, Washington): o MESMO desenho do campo de aniversário (dia e mês). Um campo com a máscara HH:MM para digitar e o botão
    * redondo do relógio; tocar no campo ou no botão abre um painel flutuante (flutuante) com DUAS COLUNAS em forma de ROLETA, as 24 horas e os 60 minutos, em células de
    * cantos arredondados. UMA faixa cheia na cor do menu, contínua, atravessa as duas colunas e fica PARADA no meio; os números rolam por baixo dela (uma cópia em branco anda
@@ -1287,27 +1340,12 @@
     const caixa = el('div', 'compras-aniv-campo compras-hora-campo'); caixa.append(input, botao);
     const painel = el('div', 'compras-escolha-painel compras-aniv-painel compras-hora-painel');
     painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', rotulo + ': hora e minuto');
-    // Roleta: duas colunas que rolam e encaixam; a escolhida é sempre a do MEIO (a cor cheia não anda, quem anda é a lista).
-    const celula = (texto, nome) => { const b = el('button', 'compras-grade-celula', texto); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', nome); return b; };
-    const montarColuna = (titulo, total, nomeCelula, pegar, por) => {
-      const lista = el('div', 'compras-grade-escolha compras-hora-lista'); lista.tabIndex = 0;
-      lista.setAttribute('role', 'group'); lista.setAttribute('aria-label', titulo + ' (use as setas para cima e para baixo)');
-      const celulas = Array.from({ length: total }, (_, i) => celula(pad(i), nomeCelula + ' ' + pad(i)));
-      lista.append(...celulas);
-      // Dentro da FAIXA (uma só, parada no meio) anda uma cópia dos números desta coluna, em branco, no ritmo da lista (janela = o pedaço da faixa
-      // que mostra esta coluna). Nenhuma célula troca de classe ou de cor enquanto se rola, então não pisca.
-      const itens = el('div', 'compras-hora-faixa-itens'); itens.append(...Array.from({ length: total }, (_, i) => el('span', null, pad(i))));
-      const janela = el('div', 'compras-hora-janela'); janela.append(itens);
-      return { titulo, lista, celulas, janela, itens, pegar, por };
-    };
-    const colHora = montarColuna('Hora', horas, 'Hora', () => hora, (v) => { hora = v; if (!minuto) minuto = '00'; });
-    const colMin = montarColuna('Minuto', 60, 'Minuto', () => minuto, (v) => { minuto = v; if (!hora) hora = '00'; });
-    const colunas = [colHora, colMin];
-    // Os títulos, e embaixo as duas listas com UMA faixa contínua por cima das duas (hora e minuto sempre cheios, nunca esmaecidos).
-    const cabecalho = el('div', 'compras-hora-cabecalho'); cabecalho.append(el('span', 'compras-rotulo', 'Hora'), el('span', 'compras-rotulo', 'Minuto'));
-    const faixa = el('div', 'compras-hora-faixa'); faixa.setAttribute('aria-hidden', 'true'); faixa.append(colHora.janela, colMin.janela);
-    const rodas = el('div', 'compras-hora-rodas'); rodas.append(colHora.lista, colMin.lista, faixa);
-    painel.append(cabecalho, rodas);
+    const valores = (n) => Array.from({ length: n }, (_, k) => pad(k));
+    const roleta = roletaDeColunas([
+      { titulo: 'Hora', valores: valores(horas), nome: (v) => 'Hora ' + v, pegar: () => hora, por: (v) => { hora = v; if (!minuto) minuto = '00'; } },
+      { titulo: 'Minuto', valores: valores(60), nome: (v) => 'Minuto ' + v, pegar: () => minuto, por: (v) => { minuto = v; if (!hora) hora = '00'; }, aoTocar: () => { if (hora) { fechar(); return true; } return false; } },
+    ], { aoMudar: () => marcar(), aoEnter: () => fechar() });
+    painel.append(roleta.cabecalho, roleta.rodas);
     const abrirPainel = flutuante(caixa, painel);
     const validar = () => input.setCustomValidity(!input.value || valida(input.value) ? '' : 'Informe no formato HH:MM, de 00:00 a ' + (maximo || pad(horas - 1) + ':59') + '.');
     function marcar(escreve = true) {
@@ -1315,14 +1353,9 @@
       if (escreve && maximo && hora && minuto && hora + ':' + minuto > maximo) { hora = maximo.slice(0, 2); minuto = maximo.slice(3); }
       if (escreve) input.value = hora && minuto ? hora + ':' + minuto : '';
       validar();
-      colunas.forEach((c) => { c.lista.dataset.valor = c.pegar(); });
+      roleta.marcar();
     }
-    // Rolagem feita por nós (abrir, tocar, setas) não pode escolher de novo: ignora os eventos de rolagem por um instante.
-    let ignoraAte = 0;
-    const passo = (c) => (c.celulas[1].offsetTop - c.celulas[0].offsetTop) || 42;
-    const sincronizar = (c) => { c.itens.style.transform = 'translateY(' + (-c.lista.scrollTop) + 'px)'; };
-    const levarAoMeio = (c, i, suave) => { ignoraAte = Date.now() + (suave ? 450 : 150); c.lista.scrollTo({ top: i * passo(c), behavior: suave ? 'smooth' : 'auto' }); if (!suave) sincronizar(c); };
-    const posicionar = () => colunas.forEach((c) => levarAoMeio(c, c.pegar() ? Number(c.pegar()) : 0, false));
+    const posicionar = () => roleta.posicionar();
     const abrir = (sim) => { abrirPainel(sim); if (sim) posicionar(); };
     function fechar() { abrir(false); input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); }
     // Pé do painel, no mesmo padrão do calendário (Limpar e Hoje): Limpar esvazia o campo e Agora põe a hora e o minuto de agora.
@@ -1331,28 +1364,6 @@
     pe.append(chip('Limpar', () => { hora = ''; minuto = ''; marcar(); posicionar(); fechar(); }));
     if (!duracao) pe.append(chip('Agora', () => { const n = new Date(); hora = pad(n.getHours()); minuto = pad(n.getMinutes()); marcar(); posicionar(); fechar(); }));
     painel.append(pe);
-    colunas.forEach((c, k) => {
-      let quadro = 0;
-      c.lista.addEventListener('scroll', () => {
-        sincronizar(c);
-        if (Date.now() < ignoraAte) return;
-        cancelAnimationFrame(quadro);
-        quadro = requestAnimationFrame(() => {
-          const i = Math.max(0, Math.min(c.celulas.length - 1, Math.round(c.lista.scrollTop / passo(c))));
-          if (pad(i) !== c.pegar()) { c.por(pad(i)); marcar(); }
-        });
-      });
-      c.celulas.forEach((b, i) => { b.onclick = () => { c.por(pad(i)); marcar(); if (k === 1 && hora) { fechar(); return; } levarAoMeio(c, i, true); }; });
-      c.lista.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); fechar(); return; }
-        const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-        if (!d) return;
-        e.preventDefault();
-        const atual = c.pegar() ? Number(c.pegar()) : -1;
-        const i = Math.max(0, Math.min(c.celulas.length - 1, (atual < 0 ? (d > 0 ? 0 : c.celulas.length - 1) : atual + d)));
-        c.por(pad(i)); marcar(); levarAoMeio(c, i, true);
-      });
-    });
     input.addEventListener('input', () => {
       const d = input.value.replace(/\D/g, '').slice(0, 4);
       input.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d;
@@ -1428,11 +1439,31 @@
   const PAUSA_DO_CHECK = 280; // ms que o escolhido fica à vista, marcado, antes de a folha fechar
   const emFolha = (no) => Boolean(no && no.closest && no.closest(ESCOPO_FOLHA));
   const tituloDaLinha = (no, reserva) => { const l = no && no.closest('.compras-campo, .transferencia-linha, label'); const r = l && l.querySelector(':scope > .compras-rotulo, :scope > .transferencia-linha-rotulo'); return String((r && r.textContent) || reserva || '').replace(/ *\*$/, ''); };
-  function cabecalhoFolha(titulo, { aoFechar, aoConfirmar }) {
+  function cabecalhoFolha(titulo, { aoFechar, aoConfirmar, extra = null }) {
     const cab = el('div', 'compras-folha-cab');
     const botao = (classe, rotulo, desenho, acao) => { const b = el('button', 'compras-folha-botao ' + classe); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(desenho); b.onclick = acao; return b; };
-    cab.append(botao('fechar', 'Fechar', '<path d="M6 6l12 12M18 6 6 18"/>', aoFechar), el('strong', 'compras-folha-titulo', titulo), botao('confirmar', 'Confirmar', '<path d="m5 12 5 5 9-10"/>', aoConfirmar));
+    cab.append(botao('fechar', 'Fechar', '<path d="M6 6l12 12M18 6 6 18"/>', aoFechar), el('strong', 'compras-folha-titulo', titulo), ...(extra ? [extra] : []), botao('confirmar', 'Confirmar', '<path d="m5 12 5 5 9-10"/>', aoConfirmar));
     return cab;
+  }
+  /**
+   * Dois modelos de escolher data na folha (Rodrigo, 10/12/2026): tocar na grade (ícone do calendário com o "certo") ou arrastar a roleta (ícone
+   * da faixa com as setas). A última escolha vale para as outras datas que abrirem na folha. Ainda NÃO é gravada (nem no aparelho nem no
+   * servidor: onde guardar está pendente com o Rodrigo); vale enquanto o sistema está aberto.
+   */
+  let modoData = 'grade';
+  const ICONE_MODO = {
+    grade: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m10 15 1.5 1.5 3-3"/>',
+    roleta: '<rect x="4" y="9.5" width="16" height="5" rx="1.5"/><path d="m8 6 1-2 1 2M14 6l1-2 1 2M8 18l1 2 1-2M14 18l1 2 1-2"/>',
+  };
+  function botoesModoData(aoTrocar) {
+    const grupo = el('div', 'compras-folha-modos'); grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Modelo de escolher a data');
+    const botoes = [['grade', 'Tocar na grade'], ['roleta', 'Arrastar a roleta']].map(([m, rotulo]) => {
+      const b = el('button', 'compras-folha-modo'); b.type = 'button'; b.title = rotulo; b.setAttribute('aria-label', rotulo); b.innerHTML = svg(ICONE_MODO[m]);
+      b.onclick = () => { modoData = m; pintar(); aoTrocar(m); }; b.dataset.modo = m; return b;
+    });
+    const pintar = () => botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === modoData)));
+    grupo.append(...botoes); grupo.pintar = pintar; pintar();
+    return grupo;
   }
   function instalarSelecaoNaLinha() {
     if (window.__selecaoNaLinha) return; window.__selecaoNaLinha = true;
@@ -1553,7 +1584,7 @@
     return { input, painel, valor: () => atual, definir: (n) => { definir(n); avisar(); } };
   }
 
-  function flutuante(ancora, painel, { foco } = {}) {
+  function flutuante(ancora, painel, { foco, cabecalhoExtra = null, aoAbrir = null } = {}) {
     painel.hidden = true;
     ancora.setAttribute('aria-haspopup', 'dialog');
     ancora.setAttribute('aria-expanded', 'false');
@@ -1566,7 +1597,7 @@
       const titulo = tituloDaLinha(ancora, painel.getAttribute('aria-label'));
       const caixa = el('div', 'compras-folha-caixa ' + [...painel.classList].filter((c) => c !== 'compras-escolha-painel').join(' '));
       const sair = () => { abrir(false); ancora.focus(); };
-      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair }), ...painel.childNodes);
+      caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair, extra: cabecalhoExtra }), ...painel.childNodes);
       painel.className = 'compras-escolha-painel compras-folha'; painel.append(caixa);
       painel.addEventListener('pointerdown', (e) => { if (e.target === painel) { e.preventDefault(); abrir(false); } }); // o fundo escuro fecha
       return true;
@@ -1609,6 +1640,8 @@
       if (medidor) { medidor.disconnect(); medidor = null; }
       if (!sim) return;
       vestirFolha();
+      if (cabecalhoExtra && cabecalhoExtra.pintar) cabecalhoExtra.pintar();
+      if (aoAbrir) aoAbrir();
       document.addEventListener('pointerdown', fora);
       window.addEventListener('resize', posicionar);
       posicionar();
@@ -1976,6 +2009,6 @@
     seletorArvore, campoArvore, campoLocal, arvoreGruposMercadoria, botaoRemover,
     COR, COR_TEXTO, ICONES, svg, el, botao, dobrar, buscaRodape, cabecalhoColunas, arrastarParaRolar, botaoTitulo, pontaDaLista,
     criarTela, atalho, secao, vazio, situacao, nota, campo, entrada, seletor, chips, busca, buscaFixa,
-    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
+    tabela, linhaLista, infoDaLista, umOuDoisToques, chipsDoSelect, interruptor, seletorDeItens, corOrigem, botaoAdicionarItem, mascaraPercentual, lerPercentual, bolinhasDe, legendaBolinhas, campoHora, roletaNumero, roletaDeColunas, botoesModoData, modoData: () => modoData, iconarLinhas, notaNaLinha, iconeDoCampo, campoCor, itemDeEscolha, escolhaNaLinha, barraDeLista, dialogo, confirmar, avisar, sinalizarObrigatorios, subirAoTopo, botaoEditarBloco, quadroComEditar, blocoAssociacoes, seloDoCadastro, acoesDaLista, linhasDaEtapa, revisaoDasEtapas, quadroSituacao, cartoesEscolha, flutuante, botaoEnviar, prazoResposta, mensagemEnvio, MENSAGEM_ENVIO, abrirFora, abrirTelaNova,
   };
 })();
