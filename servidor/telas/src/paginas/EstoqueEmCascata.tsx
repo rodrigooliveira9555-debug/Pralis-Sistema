@@ -199,16 +199,21 @@ function Transferir(props: {
   const { cascata: c, t } = props;
   const [quanto, setQuanto] = useState(() => escreverNumero(t.quantidade));
   const [gravando, setGravando] = useState(false);
+  // Um id por transferência, o mesmo em cada nova tentativa (resposta perdida na rede não grava duas vezes); troca só depois de gravar.
+  const [id, setId] = useState(novoId);
   const quantidade = lerNumero(quanto) ?? 0;
   async function transferir() {
     setGravando(true);
     try {
-      await chamarApi("/estoque-cascata/transferencias", {
+      const r = await chamarApi<{ feita: boolean }>("/estoque-cascata/transferencias", {
         metodo: "POST",
-        corpo: { id: novoId(), produtoId: c.produtoId, deNivelId: t.deNivelId, paraNivelId: t.paraNivelId, quantidade },
+        corpo: { id, produtoId: c.produtoId, deNivelId: t.deNivelId, paraNivelId: t.paraNivelId, quantidade },
       });
+      setId(novoId());
       props.aoGravar(
-        `Transferido: ${escreverNumero(quantidade)} ${c.unidade} de ${c.nome}, do ${props.de} para o ${props.para}.`,
+        r.feita
+          ? `Transferido: ${escreverNumero(quantidade)} ${c.unidade} de ${c.nome}, do ${props.de} para o ${props.para}.`
+          : `Esta transferência de ${c.nome} já estava gravada.`,
       );
     } catch (erro) {
       props.aoErrar(erro);
@@ -284,7 +289,10 @@ function Contar(props: {
   }
   return (
     <>
-      <Campo rotulo={`Contagem do ${props.nome} (${c.unidade})`}>
+      <Campo
+        rotulo={`Contagem do ${props.nome} (${c.unidade})`}
+        dica="Quanto do estoque está neste nível. O total continua o do Compras: perda se lança lá."
+      >
         {(p) => (
           <input
             {...p}

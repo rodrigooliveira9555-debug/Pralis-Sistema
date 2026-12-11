@@ -188,6 +188,9 @@ Legenda da situação: ✅ já existe · 🟡 em parte · 🔄 existe de outro j
     tem a escolha do modo no Como se pede; vale o padrão de hoje para "sem modo", o semiautomático: a sugestão espera o aval.)*
 14. **Freezer com vários produtos**: o aviso de capacidade (D4) confere produto a produto. Deve somar os máximos de todos os produtos
     guardados no mesmo bem?
+15. **Contagem da base com cascata**: o Compras guarda o total da base (todos os níveis). A contagem de um nível de cima (ex.: o
+    congelado) diz quanto do total está nele, e a perda é lançada no Compras (o total). É assim, ou a perda contada no congelado sai sozinha
+    do total? *(Bloco D: hoje a contagem só redistribui entre os níveis e a tela avisa "perda se lança no Compras".)*
 
 Enquanto não houver resposta, cada bloco implementa o que não depende dela e deixa o ponto anotado aqui como "aguardando".
 
@@ -226,7 +229,7 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
 | A | **publicado** (10/12/2026). A1, A2, A3, A5, A6 feitos; A4 proposto; pergunta 9 aguardando. Migration 0067 | ramo `claude/ficha-bloco-a-processos-e0b81c`, PR #290 |
 | B | **publicado** (10/12/2026). B1–B4 e B7 feitos; B5 e B6 feitos até onde a pergunta 5 deixa (ver 5.1) | ramo `claude/ficha-bloco-b-cadastro-faea45`, PR #291, migration 0066 |
 | C | aguarda A e B | — |
-| D | **D2, D3 e D4 feitos** (11/12/2026), PR aberta, falta publicar com o aval do Zé. **D1 aguarda a C1** (PR #304) publicada. Migration 0073; perguntas 10 a 14 (ver 5.2) | ramo `claude/ficha-bloco-d-cascata-3e025c` |
+| D | **D2, D3 e D4 feitos** (11/12/2026), PR aberta, falta publicar com o aval do Zé. **D1 aguarda a C1** (PR #304) publicada. Migration 0073; perguntas 10 a 15 (ver 5.2) | ramo `claude/ficha-bloco-d-cascata-3e025c` |
 | E | aguarda C e o alinhamento com o Marco | — |
 
 ### 5.1 Bloco B — o que foi feito, o que foi decidido no caminho e o que fica aguardando (10/12/2026)
@@ -287,8 +290,15 @@ Ordem do PDF: patrimônio → catálogo de processos → cadastro de produto →
   a reposição do nível 1. A base sem cascata continua exatamente como antes. *(Isso encosta no D1: a pergunta "trabalha com estoque ou
   é produzido direto?" da ficha vai formalizar os dois caminhos.)*
 - Transferir, contar e registrar a entrada: quem vê as fichas, menos a conta de posto do caixa (como o estoque de horário do dia).
+- **Pré-mortem (revisor sênior, 11/12) corrigido:** a cascata conta na **unidade de estoque** (KG ou UN; o Como se pede na mesma
+  unidade, senão o servidor recusa); a entrada da reposição no nível 1 é marcada sem depender da cópia do aparelho e só desiste quando o
+  servidor recusa pela regra (sessão vencida, rede ou servidor ocupado tentam de novo); a transferência usa o mesmo id em cada tentativa;
+  a mesma origem não entra duas vezes por tipo (0073) e o banco confere o sinal por tipo; o bem que guarda um nível não é excluído;
+  produto que deixou de ser base sai da lista da cascata.
+- **Limite conhecido:** num aparelho que ainda não leu a cascata do servidor (primeiro acesso sem internet), o pedido dos finais ainda gera a
+  ordem da massa junto, como antes; a reposição da base espera o aval (semiautomático), então dá para ver antes de produzir duas vezes.
 
 **Aguardando:**
 - **D1** — a primeira pergunta da ficha da base e o caminho "base direto" no motor de pedidos: depois que a C1 (PR #304) for publicada,
   combinado com a sessão do Bloco C (a pergunta mora na ficha técnica nova).
-- Perguntas 10 a 14 da seção 3.
+- Perguntas 10 a 15 da seção 3.

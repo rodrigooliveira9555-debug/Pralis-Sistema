@@ -625,9 +625,10 @@
         const x = d.ordens.find((y) => y.id === o.id);
         x.estoqueLancado = S.agoraIso();
         if (!jaLancado) x.pendenciasEstoque = pendencias;
-        // Bloco D: a reposição da base com cascata entra no nível 1 (servidor); marcada aqui, mandada por enviarEntradasCascata (sem
-        // internet, depois). A massa feita para um pedido (antes da cascata) é daquele pedido e não passa pelos níveis.
-        if (!jaLancado && x.origem === 'reposicao' && baseComCascata(x.produtoId)) x.cascataPendente = true;
+        // Bloco D: a reposição da base (só existe com cascata) entra no nível 1 no servidor; marcada aqui, mandada por
+        // enviarEntradasCascata (sem internet, depois). Não depende da cópia do aparelho: quem decide se há cascata é o servidor. A massa
+        // feita para um pedido é daquele pedido e não passa pelos níveis.
+        if (x.origem === 'reposicao' && (S.regra(x.produtoId) || {}).papel === 'base') x.cascataPendente = true;
         const ped = x.pedidoId && x.origem !== 'massa_base' && d.pedidos.find((p) => p.id === x.pedidoId);
         const item = ped && ped.itens.find((i) => i.produtoId === x.produtoId);
         if (item && ordemComEstoque(x, d)) item.entrouEstoque = D.arred((item.entrouEstoque || 0) + x.quantidade);
@@ -648,8 +649,9 @@
         try {
           if (!(await EC().entrar(o.produtoId, o.quantidade, o.id))) return;
         } catch (e) {
-          // Sem conexão: fica para depois. Recusa do servidor (ex.: a cascata foi tirada): não adianta repetir; fica registrado na ordem.
-          if (!(e && e.status >= 400 && e.status < 500)) { console.warn('Estoque em cascata: a entrada fica para depois', e); return; }
+          // Sem conexão, sessão vencida, sem permissão ou servidor ocupado: fica para depois. Só a recusa da regra (ex.: a cascata foi
+          // tirada) é definitiva: não adianta repetir; fica registrado na ordem.
+          if (!(e && e.codigo === 'ESTOQUE_CASCATA_INVALIDO')) { console.warn('Estoque em cascata: a entrada fica para depois', e); return; }
           recusou = e.message || 'recusada';
         }
         P.transacao((d) => { const x = d.ordens.find((y) => y.id === o.id); if (x) { x.entradaCascataEm = S.agoraIso(); if (recusou) x.entradaCascataRecusada = recusou; } });

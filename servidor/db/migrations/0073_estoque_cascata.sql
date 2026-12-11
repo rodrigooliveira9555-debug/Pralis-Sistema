@@ -32,7 +32,8 @@ CREATE TABLE "produtos_estoque_niveis_movimentos" (
 	"em" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "produtos_estoque_niveis_movimentos_pk" PRIMARY KEY("empresa_id","id"),
 	CONSTRAINT "produtos_estoque_niveis_movimentos_tipo_check" CHECK ("produtos_estoque_niveis_movimentos"."tipo" in ('entrada_producao', 'transferencia_saida', 'transferencia_entrada', 'ajuste_contagem')),
-	CONSTRAINT "produtos_estoque_niveis_movimentos_quantidade_check" CHECK ("produtos_estoque_niveis_movimentos"."quantidade" <> 0)
+	CONSTRAINT "produtos_estoque_niveis_movimentos_quantidade_check" CHECK ("produtos_estoque_niveis_movimentos"."quantidade" <> 0),
+	CONSTRAINT "produtos_estoque_niveis_movimentos_sinal_check" CHECK (("produtos_estoque_niveis_movimentos"."tipo" in ('entrada_producao', 'transferencia_entrada') and "produtos_estoque_niveis_movimentos"."quantidade" > 0) or ("produtos_estoque_niveis_movimentos"."tipo" = 'transferencia_saida' and "produtos_estoque_niveis_movimentos"."quantidade" < 0) or "produtos_estoque_niveis_movimentos"."tipo" = 'ajuste_contagem')
 );
 --> statement-breakpoint
 ALTER TABLE "produtos_estoque_niveis" ADD CONSTRAINT "produtos_estoque_niveis_produto_fk" FOREIGN KEY ("empresa_id","produto_id") REFERENCES "public"."produtos"("empresa_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -42,4 +43,4 @@ CREATE UNIQUE INDEX "produtos_estoque_niveis_ordem_uq" ON "produtos_estoque_nive
 CREATE UNIQUE INDEX "produtos_estoque_niveis_nome_uq" ON "produtos_estoque_niveis" USING btree ("empresa_id","produto_id",lower(btrim("nome")));--> statement-breakpoint
 CREATE INDEX "produtos_estoque_niveis_bem_idx" ON "produtos_estoque_niveis" USING btree ("empresa_id","bem_id");--> statement-breakpoint
 CREATE INDEX "produtos_estoque_niveis_movimentos_produto_idx" ON "produtos_estoque_niveis_movimentos" USING btree ("empresa_id","produto_id","nivel_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "produtos_estoque_niveis_movimentos_origem_uq" ON "produtos_estoque_niveis_movimentos" USING btree ("empresa_id","tipo","origem_id","nivel_id") WHERE "produtos_estoque_niveis_movimentos"."origem_id" is not null;
+CREATE UNIQUE INDEX "produtos_estoque_niveis_movimentos_origem_uq" ON "produtos_estoque_niveis_movimentos" USING btree ("empresa_id","tipo","origem_id") WHERE "produtos_estoque_niveis_movimentos"."origem_id" is not null;

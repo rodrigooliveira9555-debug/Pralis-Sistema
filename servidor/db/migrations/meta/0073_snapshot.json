@@ -1,5 +1,5 @@
 {
-  "id": "dbe6a0a6-41c5-409e-be83-73380eb9d9dd",
+  "id": "de217f78-f3cf-4676-b9f7-d09c78b8070b",
   "prevId": "5712f71a-2569-423d-819d-51e5d55288e2",
   "version": "7",
   "dialect": "postgresql",
@@ -8653,12 +8653,6 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
-            },
-            {
-              "expression": "nivel_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
             }
           ],
           "isUnique": true,
@@ -8704,6 +8698,10 @@
         "produtos_estoque_niveis_movimentos_quantidade_check": {
           "name": "produtos_estoque_niveis_movimentos_quantidade_check",
           "value": "\"produtos_estoque_niveis_movimentos\".\"quantidade\" <> 0"
+        },
+        "produtos_estoque_niveis_movimentos_sinal_check": {
+          "name": "produtos_estoque_niveis_movimentos_sinal_check",
+          "value": "(\"produtos_estoque_niveis_movimentos\".\"tipo\" in ('entrada_producao', 'transferencia_entrada') and \"produtos_estoque_niveis_movimentos\".\"quantidade\" > 0) or (\"produtos_estoque_niveis_movimentos\".\"tipo\" = 'transferencia_saida' and \"produtos_estoque_niveis_movimentos\".\"quantidade\" < 0) or \"produtos_estoque_niveis_movimentos\".\"tipo\" = 'ajuste_contagem'"
         }
       },
       "isRLSEnabled": false

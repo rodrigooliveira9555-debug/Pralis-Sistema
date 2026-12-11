@@ -93,6 +93,12 @@ export async function gravarNiveis(tx: TransacaoBanco, perfil: PerfilSessao, pro
   const empresaId = perfil.empresa.id;
   await travarProduto(tx, empresaId, produtoId);
   const atuais = await niveisDe(empresaId, produtoId, tx);
+  if (niveis.length) {
+    // O último nível é o saldo do Compras menos os de cima: todos os níveis contam na unidade de estoque do produto.
+    const [p] = await produtosDaCascata(empresaId, [produtoId], tx);
+    const motivo = p ? motivoDaUnidade(p.unidadeRegra, p.dados) : "o produto não foi encontrado";
+    if (motivo) throw invalido("Não dá para usar o estoque em cascata: " + motivo + ".", "estoqueNiveis");
+  }
   const idsAtuais = new Set(atuais.map((n) => n.id));
   const estranho = niveis.find((n) => n.id && !idsAtuais.has(n.id));
   if (estranho) throw invalido(`${estranho.nome}: este nível não é deste produto. Feche e abra o cadastro de novo.`, "estoqueNiveis");
@@ -141,11 +147,18 @@ export async function exigirSemCascata(tx: TransacaoBanco, empresaId: string, pr
 
 /* ---------- Ler o estado ---------- */
 
-const unidadeDe = (unidadeRegra: string | null, dados: unknown): UnidadeNivel => {
-  if (unidadeRegra === "kg" || unidadeRegra === "un") return unidadeRegra;
+/** A unidade da cascata é a de estoque do produto (a do saldo do Compras): KG → kg, UN → un. */
+const unidadeDe = (dados: unknown): UnidadeNivel | null => {
   const u = String((dados as Record<string, unknown> | null)?.["unidade"] ?? "").toUpperCase();
-  return u === "KG" || u === "G" ? "kg" : "un";
+  return u === "KG" ? "kg" : u === "UN" ? "un" : null;
 };
+/** '' se a cascata pode contar neste produto; senão, o motivo (unidade de estoque fora de KG/UN, ou o Como se pede em outra unidade). */
+function motivoDaUnidade(unidadeRegra: string | null, dados: unknown): string {
+  const u = unidadeDe(dados);
+  if (!u) return "a unidade de estoque do produto tem de ser KG ou UN";
+  if (unidadeRegra && unidadeRegra !== u) return `o Como se pede é em ${unidadeRegra} e o estoque em ${u === "kg" ? "KG" : "UN"} (têm de ser a mesma)`;
+  return "";
+}
 
 async function montar(empresaId: string, linhas: LinhaNivel[], agora: Date, executor: typeof banco | TransacaoBanco = banco): Promise<CascataDoProduto[]> {
   const ids = [...new Set(linhas.map((l) => l.produtoId))];
@@ -161,9 +174,10 @@ async function montar(empresaId: string, linhas: LinhaNivel[], agora: Date, exec
           .filter((c) => c.produtoId === p.id && c.nivelId === n.id && c.disponivelEm)
           .map((c) => ({ quantidade: Number(c.quantidade), disponivelEm: c.disponivelEm!.toISOString() }))
       }));
-      return { produtoId: p.id, nome: p.nome, papel: p.papel === "final" || p.papel === "base" ? p.papel : null, unidade: unidadeDe(p.unidadeRegra, dados), niveis, brutos };
+      return { produtoId: p.id, nome: p.nome, papel: p.papel === "final" || p.papel === "base" ? p.papel : null, unidade: unidadeDe(dados) ?? "un", niveis, brutos };
     })
-    .filter((c) => c.niveis.length >= 2)
+    // Só o base com cascata (o que deixou de ser base, ex.: pelo Revincular, sai daqui e do site igual).
+    .filter((c) => c.niveis.length >= 2 && c.papel === "base")
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
@@ -237,7 +251,9 @@ export async function contar(perfil: PerfilSessao, c: ContagemNivel): Promise<{ 
     const niveis = await cascataDe(tx, empresaId, c.produtoId);
     const i = niveis.findIndex((n) => n.id === c.nivelId);
     if (i < 0) throw invalido("Este nível não é deste produto.", "nivelId");
-    if (i === niveis.length - 1) throw invalido(`${niveis[i]!.nome} é o estoque do produto: a contagem dele é a do estoque (Compras).`, "nivelId");
+    if (i === niveis.length - 1) {
+      throw invalido(`${niveis[i]!.nome} é o estoque do produto: não se conta aqui. A contagem do estoque (Compras) é a do total da base, todos os níveis juntos.`, "nivelId");
+    }
     const s = await somasDe(empresaId, c.produtoId, tx);
     ajuste = arred(c.contado - s.soma(c.nivelId));
     if (ajuste !== 0) await inserirMovimentosNivel(tx, [movimento(empresaId, c.produtoId, c.nivelId, "ajuste_contagem", ajuste, { origemId: null }, perfil.usuarioId)]);

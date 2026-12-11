@@ -29,7 +29,7 @@ const GRUPOS = {
 async function cozinha() {
   const admin = await criarConta("administrador");
   const { cookie } = await entrar(app, admin.email, admin.senha);
-  const chamar = (method: "GET" | "POST" | "PUT", url: string, payload?: unknown) =>
+  const chamar = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) =>
     app.inject({ method, url: "/api" + url, headers: comSessao(cookie), ...(payload === undefined ? {} : { payload: payload as object }) });
   await chamar("POST", "/documentos/importacao", { itens: [{ chave: "cicluz-financial-hierarchy-v1", valor: JSON.stringify(GRUPOS) }] });
   const bem = (id: string) => chamar("POST", "/patrimonio/bens", { id, numero: null, nome: id, categoria: "MOB", situacao: "ativo", localId: null, processoIds: [], utensilioIds: [], dados: {} });
@@ -80,6 +80,23 @@ describe("estoque em cascata: os níveis no cadastro do produto base", () => {
     expect((await titulo(gravar(arroz.id, [{ nome: "Frio" }, { nome: "frio" }])))[0]).toBe(400);
     expect(await titulo(gravar(arroz.id, [{ nome: "Congelado", bemId: "nao-existe" }, { nome: "Resfriado" }]))).toEqual([400, "Congelado: o bem escolhido não existe mais no Patrimônio."]);
     expect((await gravar(arroz.id, DOIS)).statusCode).toBe(200);
+  });
+});
+
+describe("estoque em cascata: unidade e Patrimônio", () => {
+  it("a cascata conta na unidade de estoque (KG ou UN): base em litro é recusada", async () => {
+    const { chamar, gravar } = await cozinha();
+    const oleo = (await criarFabricado(chamar, { nome: "Óleo temperado", papel: "base", pesoUnidade: { quantidade: 1, medida: "LT" } })).r.json().data;
+    const r = await gravar(oleo.id, DOIS);
+    expect([r.statusCode, r.json().title]).toEqual([400, "Não dá para usar o estoque em cascata: a unidade de estoque do produto tem de ser KG ou UN."]);
+  });
+
+  it("o bem que guarda um nível não é excluído (só inativado)", async () => {
+    const { chamar, arroz, gravar } = await cozinha();
+    await gravar(arroz.id, DOIS);
+    const freezer = (await chamar("GET", "/patrimonio/bens/bem-freezer")).json().data;
+    const r = await chamar("DELETE", `/patrimonio/bens/bem-freezer?versao=${freezer.versao}`);
+    expect([r.statusCode, r.json().title]).toEqual([409, "Este bem guarda o estoque em cascata de: ARROZ. Inative-o em vez de excluir."]);
   });
 });
 

@@ -1276,11 +1276,18 @@ export function ProdutoForm({ produtoId }: { produtoId: string | null }) {
   );
 
   // Bloco D: a unidade da cascata é a do pedido (com o Como se pede) ou a de estoque; o peso da unidade converte a capacidade do bem (D4).
-  const unidadeCascata: "un" | "kg" = temRegra
-    ? unidadeDoPedido(rasc.pedido, op.ficha)
-    : ["KG", "G"].includes(rasc.unidadeEstoque.toUpperCase())
+  // (a de estoque manda: o último nível é o saldo do Compras; o servidor recusa a cascata se o Como se pede for em outra unidade).
+  const estoqueUn = rasc.unidadeEstoque.toUpperCase();
+  const unidadeCascata: "un" | "kg" =
+    estoqueUn === "KG"
       ? "kg"
-      : "un";
+      : estoqueUn === "UN"
+        ? "un"
+        : temRegra
+          ? unidadeDoPedido(rasc.pedido, op.ficha)
+          : rasc.medida === "KG"
+            ? "kg"
+            : "un";
   const gramaturaNum = lerNumero(rasc.gramatura) ?? 0;
   const pesoUnidadeKg =
     gramaturaNum > 0 && rasc.medida === "KG"

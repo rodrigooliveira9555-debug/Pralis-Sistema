@@ -62,8 +62,15 @@ export const produtosEstoqueNiveisMovimentos = pgTable(
     primaryKey({ name: "produtos_estoque_niveis_movimentos_pk", columns: [t.empresaId, t.id] }),
     foreignKey({ columns: [t.empresaId, t.produtoId], foreignColumns: [produtos.empresaId, produtos.id], name: "produtos_estoque_niveis_movimentos_produto_fk" }),
     index("produtos_estoque_niveis_movimentos_produto_idx").on(t.empresaId, t.produtoId, t.nivelId),
-    uniqueIndex("produtos_estoque_niveis_movimentos_origem_uq").on(t.empresaId, t.tipo, t.origemId, t.nivelId).where(sql`${t.origemId} is not null`),
+    // A mesma origem não entra duas vezes por tipo (mesmo que o nível 1 tenha mudado entre duas tentativas); saída e entrada da mesma
+    // transferência são tipos diferentes.
+    uniqueIndex("produtos_estoque_niveis_movimentos_origem_uq").on(t.empresaId, t.tipo, t.origemId).where(sql`${t.origemId} is not null`),
     check("produtos_estoque_niveis_movimentos_tipo_check", sql`${t.tipo} in ('entrada_producao', 'transferencia_saida', 'transferencia_entrada', 'ajuste_contagem')`),
-    check("produtos_estoque_niveis_movimentos_quantidade_check", sql`${t.quantidade} <> 0`)
+    check("produtos_estoque_niveis_movimentos_quantidade_check", sql`${t.quantidade} <> 0`),
+    // O sinal pelo tipo: entrada soma, saída tira; a contagem pode ir para os dois lados.
+    check(
+      "produtos_estoque_niveis_movimentos_sinal_check",
+      sql`(${t.tipo} in ('entrada_producao', 'transferencia_entrada') and ${t.quantidade} > 0) or (${t.tipo} = 'transferencia_saida' and ${t.quantidade} < 0) or ${t.tipo} = 'ajuste_contagem'`
+    )
   ]
 );

@@ -73,6 +73,15 @@ export async function produtosDaCascata(empresaId: string, ids: string[], execut
     .where(and(eq(produtos.empresaId, empresaId), inArray(produtos.id, ids)));
 }
 
+/** Os produtos que têm um nível da cascata guardado neste bem (o Patrimônio não exclui o bem em uso). */
+export async function produtosComNivelNoBem(empresaId: string, bemId: string, executor: Executor = banco) {
+  return executor
+    .selectDistinct({ id: produtos.id, nome: produtos.nome })
+    .from(produtosEstoqueNiveis)
+    .innerJoin(produtos, and(eq(produtos.empresaId, produtosEstoqueNiveis.empresaId), eq(produtos.id, produtosEstoqueNiveis.produtoId)))
+    .where(and(eq(produtosEstoqueNiveis.empresaId, empresaId), eq(produtosEstoqueNiveis.bemId, bemId)));
+}
+
 export async function bensExistentes(empresaId: string, ids: string[], executor: Executor = banco): Promise<Set<string>> {
   if (!ids.length) return new Set();
   const linhas = await executor.select({ id: patrimonioBens.id }).from(patrimonioBens).where(and(eq(patrimonioBens.empresaId, empresaId), inArray(patrimonioBens.id, ids)));
