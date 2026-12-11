@@ -39,6 +39,14 @@
   - A roleta é a mesma peça da hora (`ui.js` › `roletaDeColunas`), usada pelo campo de hora e pelo aniversário.
 - **Lista na folha:** o cabeçalho e a busca ficam parados e só o quadro das opções rola. A busca é sempre branca, com borda e cursor piscando como os outros campos (inclusive ao clicar), no padrão da caixa de mensagem do Claude: canto largo contínuo (10 px × escala); o quadro das opções tem sombra leve. Estados aparecem como "SP - São Paulo" (sigla, tracinho, nome); o valor gravado continua só a sigla.
 - **Canto contínuo (padrão Apple, G2):** quadros, campos, botões retangulares, a folha, a busca, o quadro das opções e as células usam `corner-shape: var(--ui-canto)` (token em `ui-foundation.css`, hoje `squircle`), e o tamanho de cada canto é multiplicado por `--ui-canto-escala` (hoje 1,6: quadro de 14 vira ~22 px, campo de 8 vira ~13 px), como nos ícones da Apple; sem suporte, tamanho e forma de antes. O que é redondo (bolinhas, chaves, ícones) continua círculo. As linhas de dentro do quadro (com a faixa amarela) ficam com o canto de antes: canto grande nelas entorta a faixa. Navegador sem suporte (Safari do iPad, por enquanto) mostra o arredondado comum: conferir no iPad antes de dar como pronto.
+- **Todas as etapas do cadastro de cliente no mesmo padrão (10/12/2026):**
+  - **Faixa amarela reta:** só a primeira e a última linha de cada quadro arredondam, junto com o quadro (`--linha-canto` = canto do quadro − 1 px); as do meio ficam retas.
+  - **Notas embaixo das linhas** começam onde começa o nome (`--divisao-inicio`), em 10 px, com a linha vazia ou preenchida.
+  - **Lista de dados** (Contratante, Contratado, quem assina) vira linha de 52 px: o nome na coluna dos nomes, o dado na coluna das informações.
+  - **Toda linha tem ícone** (inclusive Tipo de recorrência): nome a 71 px e informação a 375 px em 1024 px, em todas as etapas.
+  - **País (nacionalidade) e MER/DES/RET** abrem na folha que sobe de baixo. A janela `U.dialogo` aberta do piloto vira folha dentro da janela de onde veio: X = Cancelar, check = Salvar.
+  - **Data completa (com ano):** a folha tem os dois modelos, grade e roleta com três colunas (dia, mês e ano, anos de 1920 até 30 à frente); segue a mesma escolha guardada no aparelho.
+  - **Títulos dos blocos:** 15 px/500, 35 px abaixo do quadro de cima e 6 px acima do próprio quadro, em todas as etapas; o número do bloco do contrato tem 20 px (a altura da linha do título).
 - **Ainda não vale para os outros cadastros:** o Rodrigo valida aqui e depois se replica. Ao replicar, levar a regra para o padrão geral da linha de campo e apagar o escopo `.cliente-rotulo-no-campo`.
 
 ## MER - Produtos e Ficha do Produto: o fabricado nasce no cadastro (Bloco B da Ficha, 10/12/2026)

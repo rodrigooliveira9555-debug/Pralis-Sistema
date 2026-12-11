@@ -1646,3 +1646,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#secto
 /* Janela (U.dialogo) aberta do cadastro piloto vira a folha: o formulário dela ocupa a caixa, com o cabeçalho da folha em cima; os botões
    Cancelar/Salvar ficam fora da vista (o X e o check do cabeçalho fazem o mesmo). */
 .compras-dialogo-folha > .compras-folha-caixa > form { display: grid; gap: 12px; margin: 0; padding: 0 0 8px; }
+/* Títulos dos blocos com o mesmo espaço em todas as etapas (Rodrigo, 10/12/2026; PILOTO): 35 px do quadro de cima e 6 px do próprio quadro.
+   - o número do bloco do contrato fica com a altura da linha do título (20 px), para o título não descer 2 px;
+   - com duas etapas à vista ao mesmo tempo, a passagem de uma para a outra tem o mesmo espaço de dentro da etapa (60 px entre quadros). */
+:is(.compras-dialog,.compras-view,#sector-view):not(.transferencia-tela) .cliente-rotulo-no-campo .compras-fieldset > legend > .regra-numero { width: 20px; height: 20px; }
+.cliente-rotulo-no-campo .compras-etapa:not([style*="display: none"]) ~ .compras-etapa:not([style*="display: none"]) { margin-top: 12px; }
