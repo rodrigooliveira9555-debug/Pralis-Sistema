@@ -18,6 +18,7 @@ let pool: typeof Conexao.pool;
 let env: typeof Env.env;
 let admin: string;
 let empresaId: string;
+let empresaNome: string;
 let caio: string;
 let duda: string;
 let edu: string;
@@ -57,10 +58,12 @@ async function pessoa(nome: string, cpf: string, whatsapp: string) {
 }
 
 const convidar = (colaboradorId: string) =>
-  app.inject({ method: "POST", url: "/api/dp/mapa-loja/convites", headers: comSessao(admin), payload: { postoId: "pt-caixa", colaboradorId } });
+  convidarPara("pt-caixa", colaboradorId);
+const convidarPara = (postoId: string, colaboradorId: string) =>
+  app.inject({ method: "POST", url: "/api/dp/mapa-loja/convites", headers: comSessao(admin), payload: { postoId, colaboradorId } });
 
 let seq = 0;
-const webhook = (numero: string, texto: string, extra: { id?: string; segredo?: string; ts?: number } = {}) =>
+const webhook = (numero: string, texto: string, extra: { id?: string; segredo?: string; ts?: number; citando?: string } = {}) =>
   app.inject({
     method: "POST",
     url: "/api/whatsapp/evolution/webhook",
@@ -70,11 +73,12 @@ const webhook = (numero: string, texto: string, extra: { id?: string; segredo?: 
       instance: "chip-teste",
       data: {
         key: { id: extra.id ?? `REC-${++seq}`, remoteJid: `${numero}@s.whatsapp.net`, fromMe: false },
-        message: { conversation: texto },
+        message: extra.citando ? { extendedTextMessage: { text: texto, contextInfo: { stanzaId: extra.citando } } } : { conversation: texto },
         ...(extra.ts ? { messageTimestamp: extra.ts } : {})
       }
     }
   });
+const situacao = (r: { json: <T>() => T }) => r.json<{ data: { situacao: string } }>().data.situacao;
 
 const situacoes = async () =>
   (
@@ -91,6 +95,7 @@ beforeAll(async () => {
   ({ env } = await import("../../api/src/env.ts"));
   const a = await criarConta("administrador");
   empresaId = a.empresaId;
+  empresaNome = a.empresaNome;
   admin = (await entrar(app, a.email, a.senha)).cookie;
   Object.assign(env, {
     EVOLUTION_LIGADO: "1",
@@ -99,7 +104,7 @@ beforeAll(async () => {
     EVOLUTION_INSTANCIA: "chip-teste",
     EVOLUTION_EMPRESA_ID: empresaId,
     EVOLUTION_WEBHOOK_SEGREDO: SEGREDO,
-    EVOLUTION_NUMEROS_TESTE: "(32) 99999-0101, (32) 99999-0102"
+    EVOLUTION_NUMEROS_TESTE: "(32) 99999-0101, (32) 99999-0102, (32) 99999-0103"
   });
   // Um posto de Caixa com 1 vaga e ninguém nele: vaga real, convite liberado mesmo com a presença simulada.
   const arvore = {
@@ -108,7 +113,17 @@ beforeAll(async () => {
         id: "a1",
         name: "Loja",
         children: [
-          { id: "s1", name: "Caixa", postos: [{ id: "pt-caixa", cargoId: "ref:0", horarioId: "", contratacao: "clt", pagamento: "mensalista", vagas: 1 }], children: [] }
+          { id: "s1", name: "Caixa", postos: [{ id: "pt-caixa", cargoId: "ref:0", horarioId: "", contratacao: "clt", pagamento: "mensalista", vagas: 1 }], children: [] },
+          // Dois postos vagos a mais: a mesma reserva convidada para os dois (o SIM tem de dizer qual; P-87).
+          {
+            id: "s2",
+            name: "Forno",
+            postos: [
+              { id: "pt-forno", cargoId: "ref:0", horarioId: "", contratacao: "clt", pagamento: "mensalista", vagas: 1 },
+              { id: "pt-balcao", cargoId: "ref:0", horarioId: "", contratacao: "clt", pagamento: "mensalista", vagas: 1 }
+            ],
+            children: []
+          }
         ]
       }
     ],
@@ -202,6 +217,53 @@ describe("convite às reservas pelo WhatsApp (Mapa da Loja)", () => {
     const { rowCount } = await pool.query(`SELECT 1 FROM whatsapp_mensagens WHERE provedor_id = 'REC-REPETIDA'`);
     expect(rowCount).toBe(1);
   });
+
+  it("a resposta muda o convite sem pôr o gerente como autor (P-87)", async () => {
+    const { rows } = await pool.query(`SELECT 1 FROM auditoria WHERE empresa_id = $1 AND entidade = 'dp_cobertura_convites' AND acao = 'alterou'`, [
+      empresaId
+    ]);
+    expect(rows).toEqual([]);
+    const automaticas = await pool.query<{ enviado_por: string | null }>(
+      `SELECT enviado_por FROM whatsapp_mensagens WHERE empresa_id = $1 AND finalidade = 'resposta_convite'`,
+      [empresaId]
+    );
+    expect(automaticas.rows.length).toBeGreaterThan(0);
+    expect(automaticas.rows.every((r) => r.enviado_por === null)).toBe(true);
+  });
+
+  it("dois convites em aberto: o SIM sem citar não adivinha; citando, vale o convite citado (P-87)", async () => {
+    const livre = (await situacoes()).find((x) => x.situacao !== "aceito")!.colaborador_id;
+    const numero = livre === caio ? "5532999990101" : "5532999990102";
+    expect((await convidarPara("pt-forno", livre)).statusCode).toBe(200);
+    expect((await convidarPara("pt-balcao", livre)).statusCode).toBe(200);
+    const doPosto = async (postoId: string) =>
+      (
+        await pool.query<{ situacao: string; provedor_id: string }>(
+          `SELECT c.situacao, m.provedor_id FROM dp_cobertura_convites c JOIN dp_cobertura_chamados ch ON ch.id = c.chamado_id
+             JOIN whatsapp_mensagens m ON m.id = c.mensagem_id WHERE ch.empresa_id = $1 AND ch.posto_id = $2`,
+          [empresaId, postoId]
+        )
+      ).rows[0]!;
+    expect(situacao(await webhook(numero, "sim"))).toBe("gravada");
+    expect((await doPosto("pt-forno")).situacao).toBe("enviado");
+    expect((await doPosto("pt-balcao")).situacao).toBe("enviado");
+    expect(enviados.at(-1)!.texto).toBe("Você tem mais de um convite hoje. Toque em Responder na mensagem do convite e escreva SIM ou NÃO.");
+    // Citou outra mensagem (não um convite): nada muda.
+    await webhook(numero, "sim", { citando: "MENSAGEM-QUALQUER" });
+    expect((await doPosto("pt-balcao")).situacao).toBe("enviado");
+    await webhook(numero, "sim", { citando: (await doPosto("pt-balcao")).provedor_id });
+    expect((await doPosto("pt-balcao")).situacao).toBe("aceito");
+    expect((await doPosto("pt-forno")).situacao).toBe("enviado");
+  });
+
+  it("número fora da lista ou fora do cadastro não é gravado (P-87)", async () => {
+    const antes = (await pool.query(`SELECT 1 FROM whatsapp_mensagens WHERE direcao = 'recebida'`)).rowCount;
+    // Na lista de teste, mas ninguém do cadastro tem este número.
+    expect(situacao(await webhook("5532999990103", "sim"))).toBe("ignorada");
+    // Fora da lista de teste (mesmo sendo de alguém do cadastro).
+    expect(situacao(await webhook("5532999990199", "sim"))).toBe("ignorada");
+    expect((await pool.query(`SELECT 1 FROM whatsapp_mensagens WHERE direcao = 'recebida'`)).rowCount).toBe(antes);
+  });
 });
 
 describe("aviso de ausência pelo WhatsApp (Ocorrências)", () => {
@@ -250,6 +312,43 @@ describe("aviso de ausência pelo WhatsApp (Ocorrências)", () => {
     );
     expect(rows).toEqual([{ depois: expect.objectContaining({ finalidade: "aviso_confirmacao", numero: "****0102", situacao: "enviada" }) }]);
     expect(JSON.stringify(rows)).not.toContain("Recebemos");
+  });
+
+  it("sem 'Dado de saúde' a lista traz só a hora: o texto não sai nem vai à auditoria (P-87)", async () => {
+    const c = await criarConta("usuario", empresaNome);
+    await pool.query(`UPDATE perfis_usuarios SET acessos_configurados_em = now() WHERE usuario_id = $1`, [c.usuarioId]);
+    const { rows } = await pool.query<{ id: string }>(`INSERT INTO cargos_acesso (empresa_id, nome) VALUES ($1, 'DP sem saúde') RETURNING id`, [empresaId]);
+    for (const p of ["pessoas_visualizar", "pessoas_editar"]) {
+      await pool.query(`INSERT INTO cargos_acesso_permissoes (cargo_id, permissao) VALUES ($1, $2)`, [rows[0]!.id, p]);
+    }
+    await pool.query(`INSERT INTO usuarios_cargos_acesso (usuario_id, cargo_id) VALUES ($1, $2)`, [c.usuarioId, rows[0]!.id]);
+    const semSaude = (await entrar(app, c.email, c.senha)).cookie;
+    const lista = await app.inject({ method: "GET", url: `/api/whatsapp/recebidas?colaboradorId=${duda}&dia=${hoje}`, headers: comSessao(semSaude) });
+    expect(lista.statusCode).toBe(200);
+    const { mensagens } = lista.json<{ data: { mensagens: Whatsapp.MensagemRecebidaTela[] } }>().data;
+    expect(mensagens.length).toBeGreaterThan(0);
+    expect(mensagens.every((m) => m.texto === null && m.textoOculto)).toBe(true);
+    expect(JSON.stringify(mensagens)).not.toContain("Bom dia");
+    const lidas = await pool.query(`SELECT 1 FROM auditoria WHERE ator_id = $1 AND acao = 'visualizou'`, [c.usuarioId]);
+    expect(lidas.rowCount).toBe(0);
+  });
+
+  it("retenção: o texto com mais de 90 dias vira vazio; a hora e o vínculo ficam (P-87)", async () => {
+    const { aplicarRetencao } = await import("../../api/src/whatsapp/whatsapp.retencao.ts");
+    const { rows } = await pool.query<{ id: string }>(
+      `SELECT id FROM whatsapp_mensagens WHERE empresa_id = $1 AND texto_cifrado IS NOT NULL ORDER BY criado_em LIMIT 2`,
+      [empresaId]
+    );
+    const [velha, nova] = [rows[0]!.id, rows[1]!.id];
+    // Banco de teste: a mensagem "envelhece" 91 dias.
+    await pool.query(`UPDATE whatsapp_mensagens SET criado_em = now() - interval '91 days' WHERE id = $1`, [velha]);
+    expect(await aplicarRetencao()).toBe(1);
+    const depois = await pool.query<{ id: string; texto_cifrado: string | null; criado_em: Date }>(
+      `SELECT id, texto_cifrado, criado_em FROM whatsapp_mensagens WHERE id = ANY($1)`,
+      [[velha, nova]]
+    );
+    expect(depois.rows.find((r) => r.id === velha)).toMatchObject({ texto_cifrado: null, criado_em: expect.any(Date) });
+    expect(depois.rows.find((r) => r.id === nova)!.texto_cifrado).not.toBeNull();
   });
 
   it("mensagem de outra pessoa não vira aviso", async () => {

@@ -17,8 +17,9 @@ export const CTX_TEXTO = "whatsapp.texto";
 
 export type Pedido = {
   empresaId: string;
-  // Quem clicou (ou, na resposta automática ao convite, quem convidou): vai para enviado_por e para a auditoria.
-  atorId: string;
+  // Quem clicou: vai para enviado_por e para a auditoria. null = resposta automática ao convite (ninguém clicou: a mensagem fica em
+  // whatsapp_mensagens sem enviado_por e não vai à auditoria em nome de uma pessoa; P-87, 11/12/2026).
+  atorId: string | null;
   finalidade: W.Finalidade;
   referenciaId: string;
   colaboradorId: string;
@@ -70,6 +71,7 @@ export async function enviar(p: Pedido): Promise<Envio> {
 async function registrar(m: repo.NovaMensagem, p: Pedido) {
   return banco.transaction(async (tx) => {
     const gravada = await repo.inserirMensagem(tx, m);
+    if (!p.atorId) return gravada;
     await registrarAuditoria(tx, {
       empresaId: p.empresaId,
       atorId: p.atorId,

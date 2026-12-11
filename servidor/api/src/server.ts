@@ -1,6 +1,7 @@
 import { buildApp } from "./app.ts";
 import { env } from "./env.ts";
 import { reprocessarDefasadas } from "./projecoes/projecoes.service.ts";
+import { iniciarRetencao } from "./whatsapp/whatsapp.retencao.ts";
 
 const app = await buildApp();
 
@@ -11,6 +12,11 @@ try {
   // Gravações feitas enquanto a versão anterior ainda respondia (janela do deploy) ou regra nova de
   // projeção: reconstrói o que estiver defasado, sem segurar a subida.
   void reprocessarDefasadas((mensagem) => app.log.info(mensagem)).catch((error) => app.log.error(error));
+  // LGPD: o texto das mensagens do WhatsApp com mais de 90 dias vira vazio (P-87).
+  iniciarRetencao(
+    (mensagem) => app.log.info(mensagem),
+    (error) => app.log.error(error)
+  );
 } catch (error) {
   app.log.error(error);
   process.exit(1);
