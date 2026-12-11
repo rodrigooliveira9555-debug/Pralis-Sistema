@@ -51,7 +51,8 @@ export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => voi
     );
 
   const d = estado.d;
-  const aberto = comoFunciona ?? d.pendencias.length === 0;
+  // Quem só avalia começa com o passo a passo fechado: o formulário é o ato dessa pessoa.
+  const aberto = comoFunciona ?? (d.podeEditar && d.pendencias.length === 0);
   return (
     <>
       <p className="profiles-error" role="alert">
@@ -60,7 +61,7 @@ export function AvaliacaoSetorTela({ registrar }: { registrar: (abrir: () => voi
       <p className="profiles-note" role="status">
         {status}
       </p>
-      <ComoFunciona aberto={aberto} aoAlternar={() => setComoFunciona(!aberto)} />
+      <ComoFunciona aberto={aberto} aoAlternar={() => setComoFunciona(!aberto)} decide={d.podeEditar} />
       {d.podeEditar ? <Resumo r={resumoDaAvaliacao(d.pendencias, d.hoje)} /> : null}
       <h3 className="uniforms-heading">Avaliar o setor</h3>
       <FormAvaliacao

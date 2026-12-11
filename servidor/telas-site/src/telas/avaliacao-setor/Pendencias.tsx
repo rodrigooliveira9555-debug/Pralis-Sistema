@@ -182,7 +182,11 @@ export function Pendencias({
         ) : todasPendentes.length ? (
           vazioFiltro
         ) : (
-          <p className="profiles-empty">Nenhuma pendência. Tudo que foi apontado já foi confirmado ou descartado.</p>
+          <p className="profiles-empty">
+            {d.pendencias.length
+              ? "Nenhuma pendência. Tudo que foi apontado já foi confirmado ou descartado."
+              : "Nenhuma pendência. Nada foi apontado nas avaliações ainda."}
+          </p>
         )}
       </SecaoLista>
       <SecaoLista
@@ -191,7 +195,16 @@ export function Pendencias({
         contagem={{ total: todasAndamento.filter(emAberto).length, um: "em aberto", varios: "em aberto" }}
       >
         <p className="profiles-note">
-          A vencida vem primeiro. A manutenção se dá como feita no Patrimônio, no histórico do bem.
+          A vencida vem primeiro. Quando o conserto acabar, marque a manutenção como feita no Patrimônio, no histórico do bem.
+        </p>
+        <p className="profiles-note" role="status">
+          {filtrando && todasAndamento.length
+            ? "Filtro de setor ou tipo (em Pendências para confirmar): mostrando " +
+              andamento.length +
+              " de " +
+              todasAndamento.filter((p) => f.mostrar === "todas" || emAberto(p)).length +
+              "."
+            : ""}
         </p>
         {todasAndamento.length ? (
           <div className="form-fields uniforms-selector avaliacao-filtros">

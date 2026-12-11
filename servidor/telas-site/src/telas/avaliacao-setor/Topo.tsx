@@ -9,7 +9,16 @@ import type { ResumoAvaliacao } from "./painel.ts";
 
 const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? um : varios);
 
-export function ComoFunciona({ aberto, aoAlternar }: { aberto: boolean; aoAlternar: () => void }) {
+export function ComoFunciona({
+  aberto,
+  aoAlternar,
+  decide,
+}: {
+  aberto: boolean;
+  aoAlternar: () => void;
+  /** Quem confirma (DP ou gerente) vê o atalho do Patrimônio. */
+  decide: boolean;
+}) {
   return (
     <SecaoLista
       titulo="Como funciona"
@@ -35,13 +44,14 @@ export function ComoFunciona({ aberto, aoAlternar }: { aberto: boolean; aoAltern
       <LinhaLista
         icone="lista"
         titulo="2. O DP ou o gerente confirma"
-        texto="Equipamento parado ou parcial abre a manutenção com prazo no Patrimônio; bem faltando vira aquisição com prazo; insumo abre o pedido urgente de Compras. Ou descarta, com o motivo. Nada é pedido nem aberto sozinho."
+        texto="Equipamento parado ou parcial abre a manutenção com prazo no Patrimônio; bem faltando vira aquisição com prazo; insumo abre o pedido urgente de Compras. Ou descarta a pendência, com o motivo. Nada é pedido nem aberto sozinho."
       />
       <LinhaLista
         icone="calendario"
         titulo="3. Acompanhe os prazos"
-        texto="Em andamento mostra cada manutenção e aquisição com o prazo; a vencida fica em vermelho. A manutenção se dá como feita no histórico do bem."
+        texto="Em andamento mostra cada manutenção e aquisição com o prazo; a vencida fica em vermelho. Quando o conserto acabar, a manutenção é marcada como feita no histórico do bem, no Patrimônio."
         direita={
+          decide ? (
           <button
             className="btn secondary"
             type="button"
@@ -49,6 +59,7 @@ export function ComoFunciona({ aberto, aoAlternar }: { aberto: boolean; aoAltern
           >
             Abrir RET - Patrimônios
           </button>
+          ) : undefined
         }
       />
     </SecaoLista>
@@ -85,12 +96,14 @@ export function Resumo({ r }: { r: ResumoAvaliacao }) {
       <LinhaLista
         icone="calendario"
         titulo="Manutenções abertas"
-        texto={
-          r.proximoPrazo
-            ? "Próximo prazo: " + dataBR(r.proximoPrazo) + ". Aquisições em andamento: " + r.aquisicoes + "."
-            : "Aquisições em andamento: " + r.aquisicoes + "."
-        }
+        texto={r.proximoPrazo ? "Próximo prazo (manutenção ou aquisição): " + dataBR(r.proximoPrazo) + "." : "Nenhum prazo aberto pela frente."}
         direita={<ValorResumo valor={r.manutencoes} />}
+      />
+      <LinhaLista
+        icone="carrinho"
+        titulo="Aquisições em andamento"
+        texto="Bens faltando com a compra confirmada e o prazo."
+        direita={<ValorResumo valor={r.aquisicoes} />}
       />
       <LinhaLista
         icone="alerta"

@@ -77,14 +77,14 @@ export function Treinamentos({
       ) : null}
       {d.podeEditar && d.treinamentos.length ? (
         <div className="actions">
-          <button className="btn" type="button" onClick={() => aoEditar(null)}>
-            Novo treinamento
-          </button>
           {aoLancar ? (
-            <button className="btn secondary" type="button" onClick={aoLancar}>
+            <button className="btn" type="button" onClick={aoLancar}>
               Lançar quem fez
             </button>
           ) : null}
+          <button className="btn secondary" type="button" onClick={() => aoEditar(null)}>
+            Novo treinamento
+          </button>
         </div>
       ) : null}
       <p className="profiles-note" role="status">
@@ -114,9 +114,7 @@ export function Treinamentos({
                   <Selo estado={s.estado}>{s.texto}</Selo>
                 </td>
                 <td className="uniforms-num">{l.media === null ? "—" : String(l.media)}</td>
-                <td>
-                  <Selo estado={l.t.ativo ? "feito" : "na"}>{l.t.ativo ? "Ativo" : "Inativo"}</Selo>
-                </td>
+                <td>{l.t.ativo ? "Ativo" : <Selo estado="na">Inativo</Selo>}</td>
                 {d.podeEditar ? (
                   <td className="uniforms-row-actions">
                     <BotaoIcone rotulo={"Editar " + l.t.titulo} icone="editar" destaque onClick={() => aoEditar(l.t.id)} />

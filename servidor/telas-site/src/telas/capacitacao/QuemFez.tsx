@@ -71,7 +71,7 @@ export function QuemFez({ d, aoVer }: { d: TreinamentosResposta; aoVer: (r: Regi
         <p className="profiles-empty">
           {d.registros.length
             ? "Nada encontrado nesta busca."
-            : "Ninguém fez treinamento ainda. Use “Lançar quem fez” depois que a pessoa assistir ao vídeo."}
+            : "Ninguém fez treinamento ainda. A nota aparece aqui depois que a pessoa assiste ao vídeo e responde o quiz."}
         </p>
       )}
     </SecaoLista>

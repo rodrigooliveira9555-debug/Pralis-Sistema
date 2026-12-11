@@ -138,7 +138,7 @@ try {
   ok((await tela.getByRole('button', { name: 'Ver o passo a passo' }).getAttribute('aria-expanded')) === 'false', 'com treinamento, o passo a passo vem fechado');
   const resumo = tela.locator('.compras-secao', { has: s.getByRole('heading', { name: 'Resumo' }) });
   const tResumo = (await resumo.innerText()).replace(/\s+/g, ' ');
-  ok(/Treinamentos ativos .*1 de 1/.test(tResumo) && /1 pessoa ainda não fez o treinamento do cargo\. 1 /.test(tResumo), 'resumo: 1 de 1 ativo e 1 por fazer: ' + tResumo);
+  ok(/Treinamentos ativos .*1 de 1/.test(tResumo) && /somando 1 pessoa\. 1 /.test(tResumo), 'resumo: 1 de 1 ativo e 1 por fazer: ' + tResumo);
   const falta = tela.locator('.compras-secao', { has: s.getByRole('heading', { name: 'Quem falta' }) });
   ok(/Carla Teste/.test(await falta.innerText()) && !/Davi|Eva/.test(await falta.innerText()), 'quem falta: só a ativa (sem candidato e cancelado)');
 

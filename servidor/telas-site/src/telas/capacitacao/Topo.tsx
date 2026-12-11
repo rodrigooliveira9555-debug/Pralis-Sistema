@@ -72,7 +72,7 @@ export function Resumo({ p, total, semPessoas }: { p: Painel; total: number; sem
           semPessoas
             ? "Não deu para ler os colaboradores agora."
             : p.pendentes
-              ? plural(p.faltas.length, "pessoa ainda não fez", "pessoas ainda não fizeram") + " o treinamento do cargo."
+              ? "Treinamentos do cargo ainda não feitos, somando " + plural(p.faltas.length, "pessoa", "pessoas") + "."
               : "Todos os ativos fizeram os treinamentos do cargo."
         }
         direita={<ValorResumo valor={semPessoas ? "—" : p.pendentes} alerta={p.pendentes > 0} />}
