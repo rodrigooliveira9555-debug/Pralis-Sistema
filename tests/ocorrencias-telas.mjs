@@ -301,8 +301,11 @@ try {
   if (PASTA) mkdirSync(PASTA, { recursive: true });
   const json = (data) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data }) });
   const pedidasRecebidas = [];
+  // Sem "Dado de saúde" o servidor manda só a hora (P-87): textoOculto e texto null.
+  let recebidasOcultas = false;
+  const recebidasDaVez = () => (recebidasOcultas ? RECEBIDAS.map((m) => ({ ...m, texto: null, textoOculto: true })) : RECEBIDAS);
   await s.route('**/api/whatsapp/situacao', (r) => r.fulfill(json({ ativo: true })));
-  await s.route('**/api/whatsapp/recebidas**', (r) => { pedidasRecebidas.push(new URL(r.request().url()).search); return r.fulfill(json({ ativo: true, mensagens: RECEBIDAS })); });
+  await s.route('**/api/whatsapp/recebidas**', (r) => { pedidasRecebidas.push(new URL(r.request().url()).search); return r.fulfill(json({ ativo: true, mensagens: recebidasDaVez() })); });
   j = await preencher(s, { tipo: 'FALTA INJUSTIFICADA', dias: 1, comunicado: 'SIM' });
   await j.getByRole('button', { name: 'Usar mensagem recebida' }).waitFor({ timeout: 3000 });
   await j.getByLabel(/^Data do aviso/).fill(diaBR(HOJE));
@@ -327,6 +330,15 @@ try {
   await linhaMsg.getByRole('button', { name: 'Editar ocorrência' }).click();
   j = janela(s);
   ok(await j.getByLabel('Hora do aviso', { exact: true }).isDisabled() && await j.getByRole('button', { name: 'Não usar a mensagem' }).isVisible(), 'ao editar, o aviso pela mensagem volta travado, com "Não usar a mensagem"');
+  recebidasOcultas = true;
+  await j.getByRole('button', { name: 'Não usar a mensagem' }).click();
+  await j.getByRole('button', { name: 'Usar mensagem recebida' }).click();
+  const oculta = j.locator('.occurrences-recebidas .compras-linha', { hasText: 'Texto visível só com' });
+  await oculta.waitFor({ timeout: 3000 });
+  ok(!/Bom dia/.test(await j.locator('.occurrences-recebidas').innerText()), 'sem Dado de saúde a lista mostra só a hora, sem o texto');
+  await oculta.getByRole('button', { name: 'Usar esta' }).click();
+  ok((await j.getByLabel('Hora do aviso', { exact: true }).inputValue()) === '06:50', 'escolhida pela hora, a mensagem trava o aviso do mesmo jeito');
+  recebidasOcultas = false;
   const idMsg = postMsg && srv.find((x) => x.avisoMensagemId === 'm1')?.id;
   await j.getByRole('button', { name: 'Confirmar pelo WhatsApp' }).click();
   await j.getByText(/Enviado pelo WhatsApp da empresa às \d\d:\d\d\./).waitFor({ timeout: 3000 }).catch(() => {});
