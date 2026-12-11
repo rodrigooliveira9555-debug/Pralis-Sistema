@@ -90,7 +90,11 @@ const equipamentos = await etapa.getByRole('group', { name: 'Equipamentos (os qu
 ok(equipamentos.includes('MASSEIRA 25 KG') && !equipamentos.includes('FORNO TURBO'), 'O processo filtra os equipamentos (só a masseira mistura)');
 await etapa.getByRole('group', { name: 'Ingredientes desta etapa' }).getByLabel(/FARINHA TESTE/).check();
 await etapa.getByRole('group', { name: 'Equipamentos (os que fazem o processo, no Patrimônio)' }).getByLabel(/MASSEIRA 25 KG/).check();
-ok(await etapa.getByLabel('Capacidade máxima por ciclo', { exact: true }).inputValue() === '25' && await etapa.getByLabel('Tempo de um ciclo (min)', { exact: true }).inputValue() === '12', 'Capacidade e tempo vêm do ciclo do equipamento (25 kg, 12 min)');
+// O preenchimento pelo ciclo acontece depois do clique (a tela redesenha): espera o valor chegar, até 3 s.
+const valorQuando = async (campoAlvo, esperado) => { for (let i = 0; i < 30 && (await campoAlvo.inputValue()) !== esperado; i++) await p.waitForTimeout(100); return campoAlvo.inputValue(); };
+const capacidade = await valorQuando(etapa.getByLabel('Capacidade máxima por ciclo', { exact: true }), '25');
+const tempoCiclo = await valorQuando(etapa.getByLabel('Tempo de um ciclo (min)', { exact: true }), '12');
+ok(capacidade === '25' && tempoCiclo === '12', 'Capacidade e tempo vêm do ciclo do equipamento (25 kg, 12 min): ' + capacidade + ' / ' + tempoCiclo);
 ok((await etapa.getByRole('group', { name: 'Utensílios (ligados aos equipamentos)' }).innerText()).includes('BACIA INOX'), 'Os utensílios são os ligados ao equipamento escolhido');
 await etapa.getByText('Parcial (a pessoa atua no início ou no fim)').click();
 await etapa.getByLabel('Minutos em que a pessoa fica presa (por ciclo)', { exact: true }).fill('4');
