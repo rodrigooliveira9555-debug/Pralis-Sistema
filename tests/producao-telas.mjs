@@ -444,16 +444,21 @@ const gravarFichas = (p, antigas) => p.evaluate((lista) => {
     const pendente = pedir('17:00', '18:00');
     gravar([...c0.regras, base]);
     const completa = pedir('18:00', '19:00');
+    // D1: a base que trabalha com estoque sai do estoque (a reposição a produz); a produzida direto sai junto, como acima.
+    gravar([...c0.regras, { ...base, modelo: 'estoque' }]);
+    const comEstoque = pedir('19:00', '20:00');
+    const motivoEstoque = SV.motivoSemPedido('p-massa-teste');
     const naoSeVende = SV.motivoSemPedido('p-massa-teste');
     // Volta ao normal para os passos seguintes.
     gravar(c0.regras);
-    return { pendente, completa, naoSeVende, semConfig: !P.dados.produtos.some((x) => x.produtoId === 'p-massa-teste') };
+    return { comEstoque, motivoEstoque, pendente, completa, naoSeVende, semConfig: !P.dados.produtos.some((x) => x.produtoId === 'p-massa-teste') };
   }, [CHAVE_REGRAS]);
   await gravarFichas(p, [fichaPao()]);
   const ordsMassa = massa.completa.ords;
   ok(ordsMassa.length === 2 && ordsMassa[0][0] === 'massa_base' && ordsMassa[0][1] === 'p-massa-teste' && ordsMassa[0][2] === 4.68 && ordsMassa[1][1] === 'p-pao-teste' && massa.semConfig, 'Produto base da Ficha: o pedido gera antes a ordem da massa (72 × 65 g = 4,68 kg), sem interruptor nem configuração: ' + JSON.stringify(massa));
   ok(massa.pendente.erro === '' && massa.pendente.ords.length === 1 && massa.pendente.ords[0][1] === 'p-pao-teste', 'Base com a ficha pendente: a ordem da massa não sai (RN02); o pão segue');
   ok(massa.naoSeVende.includes('é produto base'), 'O produto base não é pedido à produção (P-72 resposta 1)');
+  ok(massa.comEstoque.erro === '' && massa.comEstoque.ords.length === 1 && massa.comEstoque.ords[0][1] === 'p-pao-teste' && massa.motivoEstoque.includes('a produção o repõe pelo estoque'), 'D1: a base que trabalha com estoque não sai junto do pedido do pão (a reposição a produz): ' + JSON.stringify(massa.comEstoque));
 
   // Achados da revisão (01/12/2026), com o serviço de verdade.
   const rev = await p.evaluate((k) => {

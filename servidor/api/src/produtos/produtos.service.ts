@@ -324,7 +324,7 @@ export async function criar(perfil: PerfilSessao, entrada: ProdutoCriacaoComCasc
   const fabricado = origem.origem === "fabricado";
   if (!fabricado && (comoSePede || prazoFicha)) throw invalido(SO_DO_FABRICADO, "comoSePede");
   // Bloco D: os níveis da cascata (só do produto base) são conferidos antes e gravados junto com o produto.
-  if (estoqueNiveis) await conferirNiveisDoProduto(empresaId, origem.papelProducao, estoqueNiveis);
+  if (estoqueNiveis) await conferirNiveisDoProduto(empresaId, origem.papelProducao, estoqueNiveis, comoSePede?.modelo);
   if (comoSePede && comoSePede.papel !== origem.papelProducao) throw invalido("O Como se pede é de um produto " + (origem.papelProducao === "base" ? "base" : "final") + " (pelo grupo escolhido).", "papel");
   const conferido = comoSePede ? await conferirComoSePede(perfil, null, comoSePede) : null;
   await conferirSetor(empresaId, nulo(dadosProduto.setorResponsavelId));
@@ -374,7 +374,7 @@ export async function editar(perfil: PerfilSessao, id: string, entradaComFicha: 
   exigirEditar(perfil);
   const empresaId = perfil.empresa.id;
   const { comoSePede, prazoFicha, estoqueNiveis, ...entrada } = entradaComFicha;
-  if (estoqueNiveis) await conferirNiveisDoProduto(empresaId, origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(empresaId)).papelProducao, estoqueNiveis);
+  if (estoqueNiveis) await conferirNiveisDoProduto(empresaId, origemPeloGrupo(nulo(entrada.grupoId), await papeisDe(empresaId)).papelProducao, estoqueNiveis, comoSePede?.modelo);
   // B3/B4: o Como se pede é conferido antes (lê o Patrimônio e os montados que usam esta base) e gravado junto com o produto.
   const conferido = comoSePede ? await conferirComoSePede(perfil, id, comoSePede) : null;
   const antes = await obterProduto(empresaId, id);

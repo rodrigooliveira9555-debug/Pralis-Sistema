@@ -81,6 +81,15 @@ describe("estoque em cascata: os níveis no cadastro do produto base", () => {
     expect(await titulo(gravar(arroz.id, [{ nome: "Congelado", bemId: "nao-existe" }, { nome: "Resfriado" }]))).toEqual([400, "Congelado: o bem escolhido não existe mais no Patrimônio."]);
     expect((await gravar(arroz.id, DOIS)).statusCode).toBe(200);
   });
+
+  it("D1: a base produzida direto não usa cascata; a que trabalha com estoque (ou sem resposta) usa", async () => {
+    const { conferirNiveisDoProduto } = await import("../../api/src/estoque-cascata/estoque-cascata.service.ts");
+    await expect(conferirNiveisDoProduto("empresa-qualquer", "base", DOIS.map((n) => ({ id: null, setorId: null, minimo: null, maximo: null, tempoAlimentacaoH: null, ...n })), "direto")).rejects.toThrow("A base produzida direto não usa estoque em cascata: tire a cascata ou marque que ela trabalha com estoque.");
+    // Lista vazia (tirar a cascata) sempre passa, até na base direto.
+    await expect(conferirNiveisDoProduto("empresa-qualquer", "base", [], "direto")).resolves.toBeUndefined();
+    const { arroz, gravar } = await cozinha();
+    expect((await gravar(arroz.id, DOIS)).statusCode).toBe(200);
+  });
 });
 
 describe("estoque em cascata: unidade e Patrimônio", () => {

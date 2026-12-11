@@ -71,6 +71,8 @@ await p.getByRole('button', { name: 'Nova ficha técnica' }).click();
 await campo('Nome da ficha').waitFor({ timeout: 30000 });
 const titulos = await p.locator('.secao-titulo').allInnerTexts();
 ok(['1. Produto', '2. Estoque', '3. Estrutura', '4. Etapas', '5. Rendimento', '6. Resumo'].every((t, i, a) => titulos.indexOf(t) >= 0 && (i === 0 || titulos.indexOf(a[i - 1]) < titulos.indexOf(t))), 'As seções seguem a ordem do PDF: produto → estoque → estrutura → etapas → rendimento → resumo');
+// D1: o passo 2 mostra a resposta do produto (a base sem Como se pede ainda não respondeu) e leva ao cadastro para mudar.
+ok((await p.locator('[aria-label="2. Estoque"]').innerText()).includes('Falta o Como se pede') && await p.getByRole('link', { name: 'Preencher o Como se pede' }).count() === 1, 'O passo 2 (estoque) mostra a resposta do cadastro e leva até lá');
 await campo('Nome da ficha').fill('Com kit');
 await p.getByRole('button', { name: 'Adicionar à estrutura' }).click();
 await campo('Item (insumo comprado ou produto base)').first().selectOption(P.farinha);
