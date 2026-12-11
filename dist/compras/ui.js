@@ -440,14 +440,31 @@
       resumo.replaceChildren(...(it.html || it.sigla ? [ic] : []), tx);
     };
     const fora = (e) => { if (!linha.contains(e.target)) abrir(false); };
+    // No cadastro piloto (Rodrigo, 10/12/2026), a lista abre na FOLHA que sobe de baixo, como a UF: cabeçalho com X, nome e check; a busca parada
+    // e só as opções rolam. A folha fica dentro da linha (o toque nela não conta como "fora").
+    let folha = null;
+    const naFolha = () => {
+      if (!emFolha(linha)) return false;
+      if (!folha) {
+        const titulo = tituloDaLinha(linha, rotulo);
+        const sair = () => { abrir(false); abre.focus(); };
+        const caixa = el('div', 'compras-folha-caixa'); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-label', titulo);
+        caixa.append(cabecalhoFolha(titulo, { aoFechar: sair, aoConfirmar: sair }), lista);
+        folha = el('div', 'compras-folha'); folha.hidden = true; folha.append(caixa);
+        folha.addEventListener('pointerdown', (e) => { if (e.target === folha) { e.preventDefault(); sair(); } });
+        linha.append(folha);
+      }
+      return true;
+    };
     function abrir(sim) {
+      if (naFolha()) folha.hidden = !sim;
       if (sim) {
         termo = ''; barra.busca.value = '';
         // Abre o caminho até o escolhido (o grupo do subgrupo marcado).
         const pais = new Map(todos().map(([i, p]) => [i.id, p])); let p = varios ? null : pais.get(atual); while (p) { abertos.add(p.id); p = pais.get(p.id); }
         desenhar();
       }
-      lista.hidden = !sim; if (sim) { const m = lista.querySelector('[aria-checked=true]'); if (m) lista.scrollTop = Math.max(0, m.offsetTop - lista.clientHeight / 2); }
+      lista.hidden = !sim; if (sim) { const rolo = folha && !folha.hidden ? caixaItens : lista; const m = lista.querySelector('[aria-checked=true]'); if (m) rolo.scrollTop = Math.max(0, m.offsetTop - rolo.offsetTop - rolo.clientHeight / 2); }
       abre.setAttribute('aria-expanded', String(sim)); (soControle ? linha.parentElement || linha : linha).classList.toggle('aberto', sim);
       document.removeEventListener('pointerdown', fora, true); if (sim) document.addEventListener('pointerdown', fora, true);
     }
@@ -456,7 +473,7 @@
       const casa = (i) => !termo || dobrar(i.nome + ' ' + (i.detalhe || '')).includes(termo) || (i.filhos || []).some(casa);
       const linhas = (i, nivel) => {
         const temF = (i.filhos || []).length > 0; const aberto = temF && (Boolean(termo) || abertos.has(i.id)); const pode = i.selecionavel !== false;
-        const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } linha.value = i.id; abrir(false); abre.focus(); } });
+        const b = itemDeEscolha({ ...i, marcado: marcado(i.id), papel: varios ? 'checkbox' : 'radio', aoEscolher: () => { if (!pode) { alternar(i.id); return; } if (varios) { linha.value = marcado(i.id) ? atual.filter((x) => x !== i.id) : [...atual, i.id]; desenhar(); return; } linha.value = i.id; if (folha && !folha.hidden) { desenhar(); setTimeout(() => { abrir(false); abre.focus(); }, PAUSA_DO_CHECK); return; } abrir(false); abre.focus(); } });
         b.style.setProperty('--nivel', String(nivel));
         if (temF) {
           b.classList.add('tem-filhos'); const seta = b.querySelector('.compras-hier-seta'); seta.classList.toggle('aberto', aberto);
@@ -983,16 +1000,37 @@
       quadro.append(...nos.slice(a, b + 1));
     });
   }
+  let ultimoToque = null; let ultimoToqueEm = 0;
+  document.addEventListener('pointerdown', (e) => { ultimoToque = e.target; ultimoToqueEm = Date.now(); }, true);
+  function origemDaFolha() {
+    const a = document.activeElement;
+    if (emFolha(a)) return a;
+    return ultimoToque && ultimoToque.isConnected && Date.now() - ultimoToqueEm < 1500 && emFolha(ultimoToque) ? ultimoToque : null;
+  }
   function dialogo({ titulo, subtitulo, montar, salvar, rotuloSalvar = 'Salvar', largo = false, aoFechar, cor = COR, corTexto = COR_TEXTO, classe = '', quadro }) {
-    const d = el('dialog', 'location-dialog profiles-dialog compras-dialog' + (largo ? ' largo' : '') + (classe ? ' ' + classe : ''));
+    // Aberta a partir do cadastro piloto (Rodrigo, 10/12/2026: "estoura igual os outros"), a janela vira a FOLHA que sobe de baixo, dentro da
+    // janela de onde veio: cabeçalho com X (= Cancelar/Fechar), o nome e o check (= Salvar). Fora do piloto, nada muda.
+    const origem = origemDaFolha();
+    const casa = origem && origem.closest('dialog');
+    const comoFolha = Boolean(casa);
+    const d = comoFolha ? el('div', 'compras-folha compras-dialogo-folha' + (classe ? ' ' + classe : '')) : el('dialog', 'location-dialog profiles-dialog compras-dialog' + (largo ? ' largo' : '') + (classe ? ' ' + classe : ''));
     d.style.setProperty('--menu-accent', cor);
     d.style.setProperty('--dialog-accent', cor);
     d.style.setProperty('--panel-text', corTexto);
-    const h = el('h2', null, titulo);
-    d.append(h);
-    // Padrão das telas de edição: o título sempre vem com o caminho de navegação logo abaixo (como no Cadastro da conta).
-    const caminho = subtitulo || (document.getElementById('crumb') || {}).textContent || '';
-    if (caminho) d.append(el('p', 'compras-dialog-sub', typeof rotuloMenu === 'function' ? rotuloMenu(caminho) : caminho));
+    const caixa = comoFolha ? el('div', 'compras-folha-caixa') : d;
+    if (comoFolha) {
+      caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.setAttribute('aria-label', titulo);
+      d.close = () => { if (d.isConnected) d.dispatchEvent(new Event('close')); };
+      d.addEventListener('pointerdown', (e) => { if (e.target === d) { e.preventDefault(); d.close(); } });
+      d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); d.close(); } });
+      d.append(caixa);
+    } else {
+      const h = el('h2', null, titulo);
+      d.append(h);
+      // Padrão das telas de edição: o título sempre vem com o caminho de navegação logo abaixo (como no Cadastro da conta).
+      const caminho = subtitulo || (document.getElementById('crumb') || {}).textContent || '';
+      if (caminho) d.append(el('p', 'compras-dialog-sub', typeof rotuloMenu === 'function' ? rotuloMenu(caminho) : caminho));
+    }
     const form = el('form', 'account-editor compras-form');
     const erro = el('p', 'profiles-error');
     erro.setAttribute('role', 'alert');
@@ -1012,6 +1050,7 @@
       s.type = 'submit'; if (!temEtapas && !/^Salvar(\s|$)/i.test(rotuloSalvar)) s.title = rotuloSalvar;
       acoes.append(s);
     }
+    if (comoFolha) { acoes.hidden = true; caixa.append(cabecalhoFolha(titulo, { aoFechar: () => d.close(), aoConfirmar: () => form.requestSubmit() })); }
     form.append(erro, acoes);
     // salvar pode devolver uma promessa (ex.: guardar um áudio antes de gravar o cadastro);
     // enquanto ela não termina, um segundo toque no ✓ não salva de novo.
@@ -1035,10 +1074,10 @@
       if (msg) { erro.textContent = msg; sinalizarObrigatorios(form); return; }
       d.close();
     };
-    d.append(form);
-    document.body.append(d);
+    caixa.append(form);
+    (comoFolha ? casa : document.body).append(d);
     d.addEventListener('close', () => { d.remove(); if (aoFechar) aoFechar(); });
-    d.showModal();
+    if (!comoFolha) d.showModal();
     const foco = form.querySelector('input:not([type=checkbox]):not([readonly]),select,textarea');
     if (foco) foco.focus();
     // O rodapé é montado pelo shell logo depois de abrir: o ✓ ganha o nome da ação como dica.
