@@ -138,7 +138,7 @@
     const m = D.motivoSemPedido(S.nomeProduto(produtoId), r);
     if (m) return m;
     // P-72 resposta 1: o produto base nunca é vendido; a quantidade dele sai da ficha técnica dos produtos finais pedidos.
-    if (r.papel === 'base') return S.nomeProduto(produtoId) + ' é produto base: não é pedido à produção; a ordem dele sai junto com o pedido dos produtos que o usam.';
+    if (r.papel === 'base') return S.nomeProduto(produtoId) + ' é produto base: não é pedido à produção; ' + (baseComEstoque(produtoId) ? 'a produção o repõe pelo estoque.' : 'a ordem dele sai junto com o pedido dos produtos que o usam.');
     return '';
   }
   /** B7: a ordem que o sistema gera sozinho (reposição automática e semiautomática, pedido fixo do estoque de horário) só com a ficha completa. */
@@ -152,7 +152,11 @@
   const EC = () => window.CicluzEstoqueCascataApi;
   const CR = () => window.CicluzEstoqueCascata;
   const cascataDe = (produtoId) => (EC() && CR() ? EC().doProduto(produtoId) : null);
-  const baseComCascata = (produtoId) => Boolean((S.regra(produtoId) || {}).papel === 'base' && cascataDe(produtoId));
+  /**
+   * D1 (11/12/2026): a base trabalha com estoque (o Como se pede diz "estoque", ou, sem resposta, tem cascata, como antes) ou é produzida
+   * direto (sai junto do pedido dos finais). A base com estoque é reposta pela produção: pelo nível 1 da cascata ou pelo mínimo e máximo dela.
+   */
+  const baseComEstoque = (produtoId) => { const r = S.regra(produtoId) || {}; return r.papel === 'base' && r.modelo !== 'direto' && (r.modelo === 'estoque' || Boolean(cascataDe(produtoId))); };
   /** Saldo de cada nível e o que a cascata pede agora (as transferências e a ordem do nível 1); null sem cascata. */
   function estadoCascata(produtoId) {
     const c = cascataDe(produtoId);
@@ -409,8 +413,8 @@
   function criarOrdensDaMassa(d, pedido) {
     for (const g of pedido.motor || []) {
       if (!g.massaBaseId || !(g.kg > 0) || g.kgConhecido === false) continue; // falta o peso em alguma ficha: não gera massa a menos
-      // Bloco D: a base com estoque em cascata sai do estoque (o último nível); quem a produz é a reposição do nível 1.
-      if (baseComCascata(g.massaBaseId)) continue;
+      // Bloco D e D1: a base que trabalha com estoque sai do estoque; quem a produz é a reposição (nível 1 da cascata ou o mínimo dela).
+      if (baseComEstoque(g.massaBaseId)) continue;
       const r = S.regra(g.massaBaseId);
       const prod = S.produto(g.massaBaseId);
       const temFicha = S.fichasDo(g.massaBaseId).some((x) => x.ativa !== false);
@@ -631,14 +635,20 @@
       const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
       return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p), setor: r.setorResponsavelNome || '' };
     });
-    const bases = S.produzidos().filter(({ r, p }) => r.papel === 'base' && D.reposicaoDoModo(r) === modo && cascataDe(p.id)
+    // D1: a base que trabalha com estoque sem cascata repõe pelo mínimo e máximo do cadastro, como o produto final.
+    const basesSimples = S.produzidos().filter(({ r, p }) => r.papel === 'base' && r.modelo === 'estoque' && !cascataDe(p.id) && D.reposicaoDoModo(r) === modo
+      && !D.motivoSemPedido(S.nomeProduto(p.id), r) && !D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(p.id), r) && p.estoqueMin != null && p.estoqueMin !== '').map(({ r, p }) => {
+      const livre = D.arred(estoqueLivre(p.id) + emReposicao(p.id));
+      return { produtoId: p.id, saldo: saldo(p.id), livre, minimo: Number(p.estoqueMin), maximo: p.estoqueMax == null || p.estoqueMax === '' ? null : Number(p.estoqueMax), quantidade: D.sugestaoReposicao(livre, r, p), setor: r.setorResponsavelNome || '' };
+    });
+    const bases = S.produzidos().filter(({ r, p }) => r.papel === 'base' && r.modelo !== 'direto' && D.reposicaoDoModo(r) === modo && cascataDe(p.id)
       && !D.motivoSemPedido(S.nomeProduto(p.id), r) && !D.fichaRegras().motivoSemOrdemAutomatica(S.nomeProduto(p.id), r)).map(({ r, p }) => {
       const e = estadoCascata(p.id);
       if (!e || !e.acoes.producao) return null;
       const n1 = e.niveis[0];
       return { produtoId: p.id, saldo: e.saldos[0].saldo, livre: D.arred(e.saldos[0].saldo + emReposicao(p.id)), minimo: n1.minimo, maximo: n1.maximo, quantidade: D.arred(D.fichaRegras().arredondarAoPedido(e.acoes.producao.quantidade, r)), setor: r.setorResponsavelNome || '', nivel: n1.nome };
     }).filter(Boolean);
-    return [...finais, ...bases].filter((x) => x.quantidade > 0);
+    return [...finais, ...basesSimples, ...bases].filter((x) => x.quantidade > 0);
   }
   /** Semiautomático (e o produto sem o modo escolhido): a sugestão espera o aval. O manual não tem sugestão. */
   const sugestoesReposicao = () => abaixoDoMinimo('aval');
@@ -661,8 +671,8 @@
     return ok ? criadas : 0;
   }
   function aprovarReposicao({ produtoId, quantidade, dataEntrega, janelaDe, janelaAte, responsavelId }) {
-    // Bloco D: a base com cascata é reposta pelo nível 1 (a base sem cascata continua sem pedido próprio).
-    const motivo = baseComCascata(produtoId) ? D.motivoSemPedido(S.nomeProduto(produtoId), S.regra(produtoId)) : motivoSemPedido(produtoId);
+    // Bloco D e D1: a base com estoque é reposta (pelo nível 1 da cascata ou pelo mínimo); a base produzida direto não tem pedido próprio.
+    const motivo = baseComEstoque(produtoId) ? D.motivoSemPedido(S.nomeProduto(produtoId), S.regra(produtoId)) : motivoSemPedido(produtoId);
     if (motivo) return erro(motivo);
     if (!comEstoquePadrao(produtoId)) return erro('Este produto não trabalha com estoque (Ficha do Produto: modelo de pedido).');
     const m = D.validarQuantidade(quantidade, S.regra(produtoId));

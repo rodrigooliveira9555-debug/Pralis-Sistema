@@ -163,8 +163,8 @@ export function paraComoSePede(
     utensilioPadraoId: r.montagem || semUtensilio ? null : r.utensilioPadraoId,
     multiplo: r.multiplo,
     maximo: lerNumero(r.maximo),
-    modelo: final ? r.modelo : null,
-    modoEstoque: final && r.modelo === "estoque" ? r.modoEstoque : null,
+    modelo: final ? r.modelo : r.modelo === "estoque" || r.modelo === "direto" ? r.modelo : null,
+    modoEstoque: r.modelo === "estoque" ? r.modoEstoque : null,
     pedidoLoja: final && r.modelo === "estoque" ? lerNumero(r.pedidoLoja) : null,
     janelaInicio: final && r.modelo === "direto" && !r.todoDia ? r.janelaInicio || null : null,
     janelaFim: final && r.modelo === "direto" && !r.todoDia ? r.janelaFim || null : null,
@@ -730,6 +730,42 @@ export function EtapaComoSePede(props: {
       ) : (
         <>
           <p className="texto-suave">O produto base não é pedido pela loja.</p>
+          <EscolhaUnica
+            rotulo="Esta base trabalha com estoque ou é produzida direto?"
+            valor={r.modelo === "estoque" || r.modelo === "direto" ? r.modelo : null}
+            aviso={aviso("modelo")}
+            aoEscolher={(v) => mudar({ modelo: v, modoEstoque: v === "estoque" ? r.modoEstoque : null })}
+            opcoes={[
+              {
+                valor: "estoque",
+                titulo: "Trabalha com estoque",
+                detalhe: "A produção repõe quando baixa do mínimo (ou pela cascata, ex.: congelado → resfriado)",
+              },
+              {
+                valor: "direto",
+                titulo: "Produzida direto",
+                detalhe: "Sai junto do pedido dos produtos que a usam, na quantidade que eles pedem",
+              },
+            ]}
+          />
+          {r.modelo === "estoque" ? (
+            <EscolhaUnica
+              rotulo="Como sai a reposição?"
+              valor={r.modoEstoque}
+              aviso={aviso("modoEstoque")}
+              aoEscolher={(v) => mudar({ modoEstoque: v })}
+              opcoes={[
+                { valor: "automatico", titulo: "Automático", detalhe: "Abaixo do mínimo, a ordem sai sozinha" },
+                { valor: "semiautomatico", titulo: "Semiautomático", detalhe: "A ordem é gerada e espera o aval" },
+                { valor: "manual", titulo: "Manual", detalhe: "Ninguém pede sozinho: a pessoa pede à produção" },
+              ]}
+            />
+          ) : null}
+          {r.modelo === "direto" ? (
+            <p className="texto-suave">
+              A base produzida direto não usa estoque em cascata (se tiver, tire a cascata abaixo).
+            </p>
+          ) : null}
           {props.cascata}
         </>
       )}

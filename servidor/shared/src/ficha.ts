@@ -83,9 +83,11 @@ export const comoSePedeSchema = z
     if (f.utensilioPadraoId && !ids.includes(f.utensilioPadraoId)) erro("utensilioPadraoId", "O mínimo tem de ser de um utensílio escolhido");
     const q = conferirQuantidade(f.maximo, { minimo: f.minimo, multiplo: f.multiplo, maximo: null });
     if (f.maximo != null && q) erro("maximo", q.replace("A quantidade", "O máximo"));
-    if (f.papel === "base" && f.modelo) erro("modelo", "O produto base não é pedido pela loja");
+    // D1 (Bloco D, 11/12/2026): a base trabalha com estoque (repõe pelo mínimo e máximo ou pela cascata) ou é produzida direto (sai junto do
+    // pedido dos produtos que a usam). Vazio = como era antes (com cascata, estoque; sem, direto). O estoque de horário é só da loja.
+    if (f.papel === "base" && f.modelo === "estoque_horario") erro("modelo", "A base trabalha com estoque ou é produzida direto");
     if (f.papel === "final" && !f.modelo) erro("modelo", "Escolha como a loja recebe este produto");
-    if (f.modelo === "estoque" && !f.modoEstoque) erro("modoEstoque", "Escolha como sai o pedido ao estoque");
+    if (f.papel === "final" && f.modelo === "estoque" && !f.modoEstoque) erro("modoEstoque", "Escolha como sai o pedido ao estoque");
     if (f.modelo !== "estoque" && f.modoEstoque) erro("modoEstoque", "O modo só vale para o pedido ao estoque");
     if (f.modelo !== "estoque" && f.pedidoLoja != null) erro("pedidoLoja", "O pedido da loja ao estoque só vale para o pedido ao estoque");
     if ((f.janelaInicio == null) !== (f.janelaFim == null)) erro("janelaFim", "Informe o início e o fim da janela, ou deixe os dois vazios");

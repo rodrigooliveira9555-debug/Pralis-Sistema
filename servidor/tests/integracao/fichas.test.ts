@@ -98,12 +98,15 @@ describe("Ficha do Produto, Bloco B: o fabricado nasce no cadastro de produtos",
     expect((await resposta({ minimo: 20 })).title).toMatch(/cabe em um dos utensílios/);
     expect((await resposta({ maximo: 610 })).code).toBe("VALIDATION_ERROR"); // máximo fora dos múltiplos: a própria validação recusa
     expect((await resposta({ nome: "Pão de sal 50g" })).details.campo).toBe("nome"); // RN03 no cadastro
-    expect((await resposta({ papel: "base" })).code).toBe("VALIDATION_ERROR"); // base não tem modelo de pedido
+    // D1 (11/12/2026): a base trabalha com estoque ou é produzida direto; o estoque de horário é só do final.
+    expect((await resposta({ papel: "base", modelo: "estoque_horario" })).code).toBe("VALIDATION_ERROR");
+    const comEstoque = await criarFabricado(chamar, paoDeSal(assa.id, { nome: "Massa base teste", papel: "base", modelo: "estoque", modoEstoque: null }));
+    expect([comEstoque.r.statusCode, comEstoque.ficha?.comoSePede.modelo]).toEqual([201, "estoque"]);
     // O papel do Como se pede é o do grupo: final no grupo do base é recusado.
     const trocado = corpoDoFabricado(paoDeSal(assa.id));
     expect((await chamar("POST", "/produtos", { ...trocado, grupoId: "g11" })).json().details.campo).toBe("papel");
-    // Nada foi criado nas recusas.
-    expect((await chamar("GET", "/fichas")).json().data).toEqual([]);
+    // Nada foi criado nas recusas (só a base com estoque, que é aceita).
+    expect((await chamar("GET", "/fichas")).json().data.map((x: { nome: string }) => x.nome)).toEqual(["MASSA BASE TESTE"]);
   });
 
   it("contínuo pede a capacidade por hora, sem utensílios", async () => {

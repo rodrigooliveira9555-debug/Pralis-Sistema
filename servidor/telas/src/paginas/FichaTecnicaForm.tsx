@@ -3,6 +3,7 @@ import {
   type BemResposta,
   type ComponenteFicha,
   type EtapaFicha,
+  type FichaResposta,
   type FichasTecnicasResposta,
   type ItemEstrutura,
   type LocaisProducaoResposta,
@@ -32,6 +33,8 @@ type Dados = {
   processos: ResumoPatrimonio["tiposProcesso"];
   locais: LocaisProducaoResposta["locais"];
   cargos: Cargo[];
+  /** O Como se pede do produto (o modelo de pedido e, na base, se trabalha com estoque: D1). null = ainda não tem. */
+  comoSePede: FichaResposta["comoSePede"] | null;
 };
 type Rascunho = FT.FichaTecnicaEntrada & { id: string | null; versao: number };
 type Carga = { situacao: "carregando" } | { situacao: "erro"; mensagem: string } | { situacao: "pronta"; d: Dados };
@@ -93,10 +96,10 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         () => ({ locais: [] }) as unknown as LocaisProducaoResposta,
       ),
       chamarApi<{ cargos: Cargo[] }>("/cargos").catch(() => ({ cargos: [] })),
-      // Os processos do Como se pede (vários; Zé, 11/12/2026): a ficha nova começa com uma etapa para cada um.
-      chamarApi<{ comoSePede: { processoIds?: string[] } | null }>(`/fichas/item/${encodeURIComponent(produtoId)}`).catch(() => null),
+      // O Como se pede do produto: os processos (vários; a ficha nova começa com uma etapa para cada um) e o estoque (passo 2, D1).
+      chamarApi<FichaResposta>(`/fichas/item/${encodeURIComponent(produtoId)}`).catch(() => null),
     ])
-      .then(([r, p, pat, loc, cg, doProduto]) => {
+      .then(([r, p, pat, loc, cg, fp]) => {
         if (!ativo) return;
         const produto = p.produtos.find((x) => x.id === produtoId);
         if (!produto) throw new Error("Produto não encontrado.");
@@ -105,7 +108,11 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         setF(
           existente
             ? { ...existente }
-            : vazia(produtoId, !r.fichas.some((x) => x.produtoId === produtoId && x.ativa), doProduto?.comoSePede?.processoIds ?? []),
+            : vazia(
+                produtoId,
+                !r.fichas.some((x) => x.produtoId === produtoId && x.ativa),
+                fp?.comoSePede?.processoIds ?? [],
+              ),
         );
         setCarga({
           situacao: "pronta",
@@ -117,6 +124,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
             processos: pat.tiposProcesso,
             locais: loc.locais,
             cargos: cg.cargos,
+            comoSePede: fp?.comoSePede ?? null,
           },
         });
       })
@@ -265,12 +273,7 @@ export function FichaTecnicaForm({ produtoId, fichaId }: { produtoId: string; fi
         ) : null}
       </Secao>
 
-      <Secao titulo="2. Estoque">
-        <p className="texto-suave">
-          Se a base trabalha com estoque ou é produzida direto, e o estoque em cascata (congelado → resfriado), entram
-          na próxima etapa do plano (Bloco D).
-        </p>
-      </Secao>
+      <Estoque produto={d.produto} comoSePede={d.comoSePede} />
 
       <Estrutura
         f={f}
@@ -406,7 +409,9 @@ function vazia(produtoId: string, primeira: boolean, processoIds: string[] = [])
     pesoUnitarioG: null,
     porcaoG: null,
     estrutura: [],
-    etapas: processoIds.filter((p) => !automaticos.includes(p)).map((p) => ({ ...FT.etapaVazia(novoId("eta")), processoId: p })),
+    etapas: processoIds
+      .filter((p) => !automaticos.includes(p))
+      .map((p) => ({ ...FT.etapaVazia(novoId("eta")), processoId: p })),
   };
 }
 
@@ -996,6 +1001,44 @@ function Contas({ fichaId, versao }: { fichaId: string; versao: number }) {
           ) : null}
         </>
       )}
+    </Secao>
+  );
+}
+
+/**
+ * 2. Estoque (PDF 3 e 6.1; D1, 11/12/2026): na base, "trabalha com estoque ou é produzida direto?"; no final, o modelo de pedido. A resposta
+ * é do produto (o Como se pede, junto da cascata) e vale para todas as fichas dele: aqui a ficha só mostra e leva ao cadastro para mudar.
+ */
+function Estoque({ produto, comoSePede }: { produto: ProdutoResposta; comoSePede: Dados["comoSePede"] }) {
+  const base = produto.papelProducao === "base";
+  const modelo = comoSePede?.modelo ?? null;
+  const editar = `/novo/produtos/${encodeURIComponent(produto.id)}?etapa=2&volta=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  const texto = !comoSePede
+    ? "Falta o Como se pede do produto."
+    : base
+      ? modelo === "estoque"
+        ? "Trabalha com estoque: a produção repõe quando baixa do mínimo (ou pela cascata, se tiver)."
+        : modelo === "direto"
+          ? "Produzida direto: sai junto do pedido dos produtos que a usam."
+          : "Ainda sem resposta: vale como antes (com estoque em cascata, trabalha com estoque; sem, sai junto do pedido dos produtos que a usam)."
+      : modelo === "estoque"
+        ? "A loja pede ao estoque, que repõe quando baixa do mínimo."
+        : modelo === "estoque_horario"
+          ? "Estoque por horário."
+          : "A loja pede direto à produção.";
+  return (
+    <Secao
+      titulo="2. Estoque"
+      sub={base ? "Esta base trabalha com estoque ou é produzida direto?" : "Como a loja recebe este produto"}
+    >
+      <p className={comoSePede ? "texto-suave" : "aviso"} role="status">
+        {texto}
+      </p>
+      <div className="botoes">
+        <a className="botao" href={editar}>
+          {comoSePede ? "Mudar no cadastro (Como se pede)" : "Preencher o Como se pede"}
+        </a>
+      </div>
     </Secao>
   );
 }

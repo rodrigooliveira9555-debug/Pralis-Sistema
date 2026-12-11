@@ -62,9 +62,11 @@ const paraNivel = (l: LinhaNivel): NivelCascata => ({
  * Antes da transação do produto: a lista confere (regras do shared), a cascata é do produto base (PDF, seção 6: "estoque da base") e o bem
  * e o setor existem. Lista vazia = sem cascata.
  */
-export async function conferirNiveisDoProduto(empresaId: string, papel: string | null, niveis: NivelCascataEntrada[]) {
+export async function conferirNiveisDoProduto(empresaId: string, papel: string | null, niveis: NivelCascataEntrada[], modelo?: string | null) {
   if (!niveis.length) return;
   if (papel !== "base") throw invalido("O estoque em cascata é do produto base (ex.: congelado → resfriado).", "estoqueNiveis");
+  // D1: a base produzida direto sai junto do pedido dos finais; estoque em cascata é da base que trabalha com estoque.
+  if (modelo === "direto") throw invalido("A base produzida direto não usa estoque em cascata: tire a cascata ou marque que ela trabalha com estoque.", "estoqueNiveis");
   const erro = conferirNiveis(niveis)[0];
   if (erro) throw invalido(erro.mensagem, "estoqueNiveis");
   const bens = [...new Set(niveis.map((n) => n.bemId).filter((x): x is string => Boolean(x)))];
