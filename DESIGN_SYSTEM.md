@@ -1,16 +1,21 @@
 # CICLUZ — referência de interface
 
-## Motor dos cadastros (groups.js): carga, configuração e pontes em TypeScript (12/12/2026, P-92 item 1, parte 1)
-**Regra:** a hierarquia financeira (`cicluz-financial-hierarchy-v1`, com as nove importações de uma vez só e as suas marcas), a configuração
-das origens (`window.groupConfig`: títulos e cores de VND, CNT, DES, MER, RET, Tipos de Venda, Bandeiras, Operadoras e Computadores) e a ponte
-`window.CicluzGruposVendas` moram em `servidor/telas-site/src/telas/grupos/` (regras em `regras.ts`, listas de partida em `semente.json`,
-bundle `dist/dp/react/telas-dp.js`). O documento em memória é `window.financialGroups` (mesmo objeto para quem lê por `typeof`). **Nenhuma
-mudança de tela, de dado ou de taxa:** as telas dos grupos (lista e cadastro de todas as origens, taxas da bandeira, etapas da operadora) seguem
-em `dist/groups.js` + `dist/financeiro/operadoras-etapas.js` até a parte 2. Prova: `tests/grupos-telas.mjs` (198 verificações, escrito contra a
-versão antiga e verde nas duas) e `src/telas/grupos/regras.test.ts` (as mesmas saídas do código antigo em 14 cargas, 160 conjuntos de taxas,
-60 de cópias, 160 de custos…).
-**Substitui:** o começo de `dist/groups.js` (groupConfig, groupSeed, a carga com as importações e CicluzGruposVendas), que saiu de lá.
-**Quem decidiu:** Rodrigo (P-92 item 1: o motor migra inteiro; esta é a primeira parte).
+## Motor dos cadastros: telas dos grupos em React + TypeScript (12/12/2026, P-92 item 1, partes 1 e 2)
+**Regra:** a hierarquia financeira (`cicluz-financial-hierarchy-v1`, com as importações de uma vez só e as suas marcas), `window.groupConfig`,
+`window.CicluzGruposVendas` **e as telas** (lista, busca, exibição, arrastar e A/Z; cadastro de grupo e subgrupo de VND, DES, MER, RET,
+Tipos de Venda, Bandeiras, Operadoras e Computadores; Identificador; horário, equipamento e fechamento do subgrupo de vendas; taxas da
+bandeira com vigência e cópias; as 3 etapas da operadora; excluir com transferência e histórico) moram em
+`servidor/telas-site/src/telas/grupos/` (`tela.tsx` abre pelo `showTiGroup` do menu; `Lista`, `Cadastro`, `Identificador`,
+`VendasDoSubgrupo`, `Taxas`, `Operadora`, `Custos`; regras em `regras.ts`). Mesmo HTML, textos e classes da antiga (conferido com os
+atributos ordenados nas 9 telas guardadas e por foto em 320/390/1024, claro e escuro); o que se grava é o mesmo, byte a byte.
+`showTiGroup` e `openSection` continuam globais; `window.CicluzOperadoraEtapas` publica só `ETAPAS` (o `montar()` só era chamado pelo
+groups.js). **Peças do site** (escolha que abre na linha, campo de data, Associações, barra de etapas, janela de transferir) continuam do site.
+**Campo que o site mexe** (tipo do dinheiro, botões da escolha curta, “+ Novo grupo” levado ao cabeçalho) não redesenha pelo React.
+**Corrigido:** o valor em dinheiro dos custos da operadora não perde mais o foco a cada tecla (7990 vira R$ 79,90); os 3 caracteres do
+Identificador também não (a inicial maiúscula vem ao sair do campo, como em todo campo de nome).
+Prova: `tests/grupos-telas.mjs` (200 verificações; a prova de dado é o JSON gravado pela tela antiga) e `src/telas/grupos/regras.test.ts`.
+**Substitui:** `dist/groups.js` e `dist/financeiro/operadoras-etapas.js`, apagados.
+**Quem decidiu:** Rodrigo (P-92 item 1: o motor migra inteiro).
 ## VND - Horário de Funcionamento: a tela é React (12/12/2026, migração da tela em JavaScript, P-92)
 **Regra:** o cadastro de horários (Entradas › Cadastros Geral) abre a tela de `servidor/telas-site/src/telas/horario-funcionamento/` (bundle
 `dist/dp/react/telas-dp.js`), view `vnd-horario-funcionamento`, com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura

@@ -111,4 +111,4 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - Motor dos cadastros, parte 1 (P-92 item 1, Entradas › Cadastros Geral e os Cadastros Geral de DES, MER e RET), em `src/telas/grupos/`: a carga
   da hierarquia financeira com as importações de uma vez só (`dados.ts`, `regras.ts`, `semente.json`) e as pontes `window.financialGroups`,
   `window.groupConfig` e `window.CicluzGruposVendas` (`index.ts`, montado primeiro). Regras idênticas às antigas, com teste contra as saídas do
-  código antigo. **As telas dos grupos ainda são `dist/groups.js` + `dist/financeiro/operadoras-etapas.js`** (parte 2).
+  código antigo. **Parte 2 (12/12/2026): as telas dos grupos também** (`tela.tsx`, `Lista`, `Cadastro`, `Identificador`, `VendasDoSubgrupo`, `Taxas`, `Operadora`, `Custos`); saíram `dist/groups.js` e `dist/financeiro/operadoras-etapas.js`.

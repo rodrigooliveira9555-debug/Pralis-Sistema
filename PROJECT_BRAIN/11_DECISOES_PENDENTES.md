@@ -1357,5 +1357,6 @@ Documentos e API) de JavaScript puro para React + TypeScript, **só nas telas** 
   por entrega, com teste de navegador da tela antiga antes de trocar.
 - Andamento do item 1 (12/12/2026): **parte 1 feita** — teste de navegador da versão antiga (`tests/grupos-telas.mjs`), regras idênticas em
   `servidor/telas-site/src/telas/grupos/regras.ts` com prova contra o código antigo, e a carga da hierarquia + `groupConfig` +
-  `CicluzGruposVendas` já em TypeScript. **Parte 2 pendente:** as telas (lista e cadastro de todas as origens, taxas da bandeira, etapas da
-  operadora) em React; só então saem `dist/groups.js` e `dist/financeiro/operadoras-etapas.js`.
+  `CicluzGruposVendas` já em TypeScript. **Parte 2 feita (12/12/2026):** as telas (lista e cadastro de todas as origens, taxas da bandeira,
+  etapas da operadora) em React (`servidor/telas-site/src/telas/grupos/`); `dist/groups.js` e `dist/financeiro/operadoras-etapas.js` saíram.
+  Item 1 concluído. Próximo da ordem: Clientes + Fornecedores.

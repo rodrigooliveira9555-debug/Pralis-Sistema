@@ -383,7 +383,7 @@ agenda, lançamento, caixa operacional, usuário/login.
 | Arquivo                     | Responsabilidade                                                       |
 | --------------------------- | ---------------------------------------------------------------------- |
 | `index.html` (210 KB)       | shell, views, 71 blocos `<style>`, editores de Cargos e Contas          |
-| `groups.js` (telas; a carga e as pontes estão em `servidor/telas-site/src/telas/grupos/`) | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas |
+| `servidor/telas-site/src/telas/grupos/` (telas, carga e pontes; antes `groups.js`) | DES/MER/RET/VND, tipos de venda, bandeiras, operadoras e taxas |
 | `location-tree.js`          | Árvore Área/Setor/Local/Sublocal e janela de cadastro (`CicluzLocationTree`); a tela é React desde 09/12/2026 (`servidor/telas-site/src/telas/area/`) |
 | ~~`organogram.js`~~         | organograma antigo — **removido em 29/11/2026** (P-62)                  |
 | `servidor/telas-site/src/telas/fichas/` | Ficha de Cargos (`window.showJobProfiles`), React desde 09/12/2026 (antes `job-profiles.js`) |
@@ -704,14 +704,15 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   `cruzamento` e `converterV1`). Regras idênticas em `regras.ts` com teste (textos, cruzamento, conversão, validação na mesma ordem de
   mensagens, horário criado por código). **Saiu:** `dist/compras/horario-funcionamento.js`. Teste: `tests/horario-funcionamento-telas.mjs`
   (no `test:telas`) e `src/telas/horario-funcionamento/regras.test.ts`.
-- **Fora do DP (12/12/2026, P-92 item 1, parte 1): motor dos cadastros** — a carga de `cicluz-financial-hierarchy-v1` (as importações de uma
+- **Fora do DP (12/12/2026, P-92 item 1, partes 1 e 2): motor dos cadastros** — a carga de `cicluz-financial-hierarchy-v1` (as importações de uma
   vez só, na mesma ordem e com as mesmas marcas: `cicluz-financial-import-complete-v3-ret`, `-legacy-import-v1`, `cicluz-taxas-na-bandeira-v1`,
   `cicluz-investimento-anexo-a-v1`, `cicluz-bandeiras-import-v1`, `cicluz-operadoras-import-v1`, `_computadoresPadrao` e `_papelProducao` no
   documento), `window.groupConfig` e `window.CicluzGruposVendas` em `servidor/telas-site/src/telas/grupos/` (`regras.ts`, `dados.ts`, `index.ts`,
   `semente.json`), montados primeiro no bundle. O documento em memória é `window.financialGroups` (propriedade do window com get/set: quem lia o
   `let` do groups.js por `typeof` continua igual; a tela dos grupos o troca inteiro quando uma gravação falha). Gravação: `localStorage.setItem`
-  com o JSON do objeto inteiro, como antes. **As telas dos grupos seguem em `dist/groups.js` + `dist/financeiro/operadoras-etapas.js`** (parte 2,
-  pendente). Prova: `tests/grupos-telas.mjs` (no `test:telas`; JSON gravado pela tela antiga em `tests/dados/grupos-*.json`) e
+  com o JSON do objeto inteiro, como antes. **As telas dos grupos** (parte 2) também: `tela.tsx` (showTiGroup/openSection), `Lista.tsx`,
+  `Cadastro.tsx`, `Identificador.tsx`, `VendasDoSubgrupo.tsx`, `Taxas.tsx`, `Operadora.tsx`, `Custos.tsx`, `pecas.tsx`, `icones.ts`, `site.ts`;
+  `dist/groups.js` e `dist/financeiro/operadoras-etapas.js` saíram. Prova: `tests/grupos-telas.mjs` (no `test:telas`; JSON gravado pela tela antiga em `tests/dados/grupos-*.json`) e
   `src/telas/grupos/regras.test.ts` (saídas do código antigo em `tests/dados/grupos-regras-pela-antiga.json`, capturadas por
   `tests/grupos-regras-captura-antiga.cjs`).
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
