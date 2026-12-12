@@ -1890,7 +1890,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-cab .compras-folha-titulo { font: 700 16px/20px var(--ui-font); }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho { gap: 10px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 0; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 36px; column-gap: 10px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 36px; --gap: 5px; column-gap: 10px; } /* 5 entre as linhas (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-aniv-painel .compras-grade-escolha.compras-hora-lista { padding-left: 0; padding-right: 0; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { height: var(--cel); min-height: var(--cel); font: 400 14px/18px var(--ui-font); }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-faixa { left: 0; right: 0; gap: 10px; font: 400 14px/18px var(--ui-font); }
