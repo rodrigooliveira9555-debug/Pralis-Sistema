@@ -34,7 +34,7 @@
  },attachSymbol(host){
   const original=fullLogo?.querySelector('.logo-color-light');if(!original)return;
   const svg=original.cloneNode(true),id='footer-logo-alpha';
-  svg.setAttribute('viewBox','10 6 42 44');svg.setAttribute('class','people-footer-symbol');
+  svg.setAttribute('viewBox','10.96 8.23 41.68 41.68'); /* símbolo no centro, com 36 de altura no botão de 36 (Rodrigo, 12/12/2026); era 10 6 42 44, que deixava o desenho 1 acima e à esquerda */svg.setAttribute('class','people-footer-symbol');
   svg.querySelector('mask').id=id;
   svg.querySelectorAll(':scope>g').forEach(el=>el.remove());
   const art=document.createElementNS(svgNS,'image');art.setAttribute('href','cicluz-gestao-padaria-logo.png');art.setAttribute('width','177.6');art.setAttribute('height','64');art.setAttribute('preserveAspectRatio','none');svg.append(art);
