@@ -1902,7 +1902,17 @@ body .compras-folha-cab .compras-folha-titulo { color: var(--texto-vazado, #fff)
    Quadro 20 (bloco, cabeçalho secundário, barra de baixo) · cartão 14 (PF/PJ) · ícone quadrado 10 · cabeçalho principal e folha retos · botões círculo ou pílula. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-cartao-wrap { --quadro-canto: calc(20px * var(--canto-k, 1)); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --linha-canto: max(0px, calc(20px * var(--canto-k, 1) - 1px)); border-radius: calc(20px * var(--canto-k, 1)); } /* a linha da ponta: canto do quadro − 1 de borda (concêntrico) */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .people-bottom-header { border-radius: calc(20px * var(--canto-k, 1)); corner-shape: var(--ui-canto, round); }
+/* Barra de baixo com 60 (Rodrigo, 12/12/2026), no mesmo desenho do quadro das linhas: botões de 36 a 12 das bordas e 12 entre eles, o símbolo do meio
+   com 36 de diâmetro e o canto redondo de 30 (o círculo de 36 a 12 da borda, concêntrico, como os quadros). Onde os 11 botões de 36 não cabem
+   (telas estreitas), ficam os tamanhos menores de antes, com a mesma altura e o mesmo respiro de 12. O vidro (Liquid Glass) é o de people-header-pilot.css. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { min-height: 60px; padding: 0 12px; border-radius: 30px; corner-shape: round; }
+@media (min-width: 600px) {
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 0 12px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header :is(.people-footer-left, .people-footer-right, .people-bottom-extras) { gap: 12px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header button:not(.people-toolbar-choice):not(.people-toolbar-options button) { flex: 0 0 36px; width: 36px; height: 36px; min-width: 36px; padding: 7px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header .people-home-logo { width: 36px; height: 36px; padding: 0; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header .people-home-logo .people-footer-symbol { width: 36px; height: 36px; }
+}
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { border-radius: calc(14px * var(--canto-k, 1)); corner-shape: var(--ui-canto, round); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { border-radius: max(0px, calc(14px * var(--canto-k, 1) - 8px)); corner-shape: var(--ui-canto, round); } /* concêntrico: canto do cartão 14 − 8 (borda 2 + 6) = 6 */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --ui-header-icon-diameter: 24px; --ui-header-icon-inset: 0px; } /* ícone do cabeçalho principal 24×24, sem folga (Rodrigo, 12/12/2026) */
