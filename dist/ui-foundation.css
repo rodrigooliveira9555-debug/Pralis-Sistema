@@ -49,7 +49,7 @@ body :is(.view,dialog,.modal) .head h2,body :is(dialog,.modal) h2,body :is(dialo
 body :is(.view,dialog,.modal) .head p{font:400 var(--ui-subtitle)/var(--ui-subtitle-line) var(--ui-font)!important;color:var(--navigation-ink)!important}
 body.dark-theme :is(.view,dialog,.modal) .head h2,body.dark-theme :is(dialog,.modal) :is(h2,h3){color:var(--navigation-ink)!important}
 body.dark-theme :is(.view,dialog,.modal) .head p{color:var(--navigation-ink)!important}
-body :is(.view,dialog,.modal) .btn{font-family:var(--ui-font)!important;font-size:12px!important;font-weight:600!important}
+body :is(.view,dialog,.modal) .btn{font-family:var(--ui-font)!important;font-size:var(--btn-letra,12px)!important;font-weight:600!important}
 body :is(.view,dialog,.modal) :is(input[type=checkbox],input[type=radio]){accent-color:var(--field-accent,var(--menu-accent,var(--panel-color,#7c3aed)))}
 
 /* Select uses the same 18px / 1.8 stroke chevron as shared menu controls. */

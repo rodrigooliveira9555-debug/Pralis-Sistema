@@ -1894,3 +1894,9 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-aniv-painel .compras-grade-escolha.compras-hora-lista { padding-left: 0; padding-right: 0; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { height: var(--cel); min-height: var(--cel); font: 400 14px/18px var(--ui-font); }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-faixa { left: 0; right: 0; gap: 10px; font: 400 14px/18px var(--ui-font); }
+/* Botões com círculo (Cancelar, Avançar, Editar) em teste no Novo cliente (Rodrigo, 12/12/2026): círculo 36 a 5 da borda de fora,
+   texto 14 a 10 da borda de fora do outro lado; 5 entre os botões e 10 da lateral. Altura 46 = 5 + 36 + 5. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --acao-circulo: 36px; --acao-respiro: 4px; } /* 4 + 1 de borda = 5 */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .btn.acao-com-circulo { --acao-altura: 46px; --btn-letra: 14px; height: var(--acao-altura); min-height: var(--acao-altura); --acao-pad-esq: 9px; } /* 9 + 1 de borda = 10 até o texto; altura e letra por variável (as regras antigas com !important leem as mesmas) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .btn.acao-com-circulo:is(.footer-cancel-accent, .compras-revisao-editar) { --acao-pad-esq: var(--acao-respiro); --acao-pad-dir: 9px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-form-rodape { gap: 5px; }
