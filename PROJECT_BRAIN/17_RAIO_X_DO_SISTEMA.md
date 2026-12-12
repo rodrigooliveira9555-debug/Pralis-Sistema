@@ -208,7 +208,7 @@ Todos os outros `vz-` são **vazios** ("Área prevista…"), com o caminho "Grup
 | Relatórios | VND - Vendas | (vazia) | `vz-rel-vnd-vendas` | — | Vazio |
 | Relatórios | VND - Fechamentos de Caixa | Fila, histórico, dossiê e conferência | `caixa:fechamentos` → `CicluzCaixa.abrir('fechamentos')` | `dist/caixa/fechamentos*.js` | **Demonstração** (casca do Caixa, estado em memória) |
 | Cadastros Geral | VND - Clientes | (vazia) | `compras:clientes-vnd` → `CicluzComprasClientes.abrir()` | `dist/compras/clientes.js` | Real, sincronizado (`cicluz-compras-v1` → `clientes`). O "link de cadastro" é simulação (`compras/convite-link.js`: só funciona no mesmo navegador) |
-| Cadastros Geral | VND - Grupos de Vendas | (vazia) | `ti-vendas` → `showTiGroup('vendas')` → `showFinancialGroup` | `dist/groups.js` | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
+| Cadastros Geral | VND - Grupos de Vendas | (vazia) | `ti-vendas` → `showTiGroup('vendas')` → `showFinancialGroup` | `dist/groups.js` (carga, `groupConfig` e `CicluzGruposVendas`: `servidor/telas-site/src/telas/grupos/`) | Real, sincronizado (`cicluz-financial-hierarchy-v1`) |
 | Cadastros Geral | VND - Tipos de Venda | (vazia) | `ti-tipos-venda` | `dist/groups.js` | Real, sincronizado (idem) |
 | Cadastros Geral | VND - Tipos de Bandeiras Cartões | (vazia) | `ti-bandeiras` | `dist/groups.js` | Real, sincronizado (idem) |
 | Cadastros Geral | VND - Tipos de Operadoras Cartões | (vazia) | `ti-operadoras` | `dist/groups.js` + `dist/financeiro/operadoras-etapas.js` | Real, sincronizado (idem; taxas por vigência) |

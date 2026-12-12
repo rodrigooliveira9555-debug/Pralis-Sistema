@@ -1355,3 +1355,7 @@ Documentos e API) de JavaScript puro para React + TypeScript, **só nas telas** 
    desenhadas em React, para a área inteira ficar numa linguagem só.
 - Ordem: API Vendas Geral → Cartões Stone → Horário de Funcionamento → motor dos cadastros → Clientes + Fornecedores → Caixa. Uma PR
   por entrega, com teste de navegador da tela antiga antes de trocar.
+- Andamento do item 1 (12/12/2026): **parte 1 feita** — teste de navegador da versão antiga (`tests/grupos-telas.mjs`), regras idênticas em
+  `servidor/telas-site/src/telas/grupos/regras.ts` com prova contra o código antigo, e a carga da hierarquia + `groupConfig` +
+  `CicluzGruposVendas` já em TypeScript. **Parte 2 pendente:** as telas (lista e cadastro de todas as origens, taxas da bandeira, etapas da
+  operadora) em React; só então saem `dist/groups.js` e `dist/financeiro/operadoras-etapas.js`.

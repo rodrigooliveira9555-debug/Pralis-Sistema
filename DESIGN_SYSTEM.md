@@ -1,5 +1,16 @@
 # CICLUZ — referência de interface
 
+## Motor dos cadastros (groups.js): carga, configuração e pontes em TypeScript (12/12/2026, P-92 item 1, parte 1)
+**Regra:** a hierarquia financeira (`cicluz-financial-hierarchy-v1`, com as nove importações de uma vez só e as suas marcas), a configuração
+das origens (`window.groupConfig`: títulos e cores de VND, CNT, DES, MER, RET, Tipos de Venda, Bandeiras, Operadoras e Computadores) e a ponte
+`window.CicluzGruposVendas` moram em `servidor/telas-site/src/telas/grupos/` (regras em `regras.ts`, listas de partida em `semente.json`,
+bundle `dist/dp/react/telas-dp.js`). O documento em memória é `window.financialGroups` (mesmo objeto para quem lê por `typeof`). **Nenhuma
+mudança de tela, de dado ou de taxa:** as telas dos grupos (lista e cadastro de todas as origens, taxas da bandeira, etapas da operadora) seguem
+em `dist/groups.js` + `dist/financeiro/operadoras-etapas.js` até a parte 2. Prova: `tests/grupos-telas.mjs` (198 verificações, escrito contra a
+versão antiga e verde nas duas) e `src/telas/grupos/regras.test.ts` (as mesmas saídas do código antigo em 14 cargas, 160 conjuntos de taxas,
+60 de cópias, 160 de custos…).
+**Substitui:** o começo de `dist/groups.js` (groupConfig, groupSeed, a carga com as importações e CicluzGruposVendas), que saiu de lá.
+**Quem decidiu:** Rodrigo (P-92 item 1: o motor migra inteiro; esta é a primeira parte).
 ## VND - Horário de Funcionamento: a tela é React (12/12/2026, migração da tela em JavaScript, P-92)
 **Regra:** o cadastro de horários (Entradas › Cadastros Geral) abre a tela de `servidor/telas-site/src/telas/horario-funcionamento/` (bundle
 `dist/dp/react/telas-dp.js`), view `vnd-horario-funcionamento`, com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura

@@ -551,10 +551,10 @@ export type NoFinanceiro = {
   nomeHistorico?: string;
   children?: NoFinanceiro[];
 };
-// financialGroups: "let" do dist/groups.js (escopo global, fora do window), as hierarquias financeiras deste aparelho.
+// financialGroups: window.financialGroups (publicado por src/telas/grupos/dados.ts), as hierarquias financeiras deste aparelho.
 export type Hierarquias = { vendas?: NoFinanceiro[]; computadores?: NoFinanceiro[] };
 declare const financialGroups: Hierarquias | undefined;
-/** As hierarquias financeiras (VND - Grupos de Vendas, VND - Computadores…): as do groups.js; sem ele, as gravadas no aparelho. */
+/** As hierarquias financeiras (VND - Grupos de Vendas, VND - Computadores…): as carregadas pelo motor dos cadastros; sem ele, as gravadas no aparelho. */
 export function hierarquiaFinanceira(): Hierarquias {
   try {
     if (typeof financialGroups !== "undefined" && financialGroups) return financialGroups;
