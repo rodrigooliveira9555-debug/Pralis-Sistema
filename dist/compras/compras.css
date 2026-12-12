@@ -1793,18 +1793,19 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) :is(.compras-redondo, .shortcut-circle) { --circle-size: 36px; --row-action-size: 36px; width: 36px; height: 36px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-num { width: 24px; height: 24px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel [class*=prox] { font-size: 12px; line-height: 16px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --divisao-inicio: 43px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-campo-icone { width: 24px; height: 24px; margin: 0 0 0 9px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --divisao-inicio: 48px; } /* 5 da linha amarela + 10 + ícone 24 + 10, contado de dentro da borda */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-campo-icone { width: 24px; height: 24px; margin: 0 0 0 14px; } /* 10 px de dentro da linha amarela (5 px) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-campo-icone svg { width: 24px; height: 24px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto) > .compras-rotulo { padding-left: 0; margin-left: -2px; font: 700 14px/20px var(--ui-font); }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-cartao-texto > strong { font-size: 12px; line-height: 16px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-cartao-texto > strong { font: 700 14px/20px var(--ui-font); } /* texto dos cartões PF/PJ: 14 negrito */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.people-top-hidden) .stepper-cartao-wrap { top: -14px; margin-top: -14px; } /* o cartão de etapas encosta no cabeçalho (0 px) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status.account-status > span:first-child { font: 700 14px/20px var(--ui-font); } /* nome da linha de liga/desliga e da escolha, igual ao nome do campo */
 /* linhas de liga/desliga e de escolha (Situação, Terá contrato?, Tipo de cliente, Preencher endereço) e o fim dos campos: os mesmos 10 px de dentro */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-situacao-quadro) { padding-left: 9px; padding-right: 9px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-situacao-quadro) { padding-left: 14px; padding-right: 9px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .account-status > span:first-child > .compras-campo-icone { width: 24px; height: 24px; margin-right: 10px; vertical-align: -6px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-interruptor):has(.compras-campo-icone) > small { padding-left: 34px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo, .compras-folha):not(small) { margin-right: 9px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row):has(> small) { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; padding-left: 9px; padding-right: 9px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row):has(> small) { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; padding-left: 14px; padding-right: 9px; }
 .stepper-anel:has(> .cabecalho-cartao-botao.recolher) { position: relative; }
 .stepper-anel > .cabecalho-cartao-botao.recolher { position: absolute; top: 8px; right: 14px; } /* na altura do selo "Etapa N de M", acima do anel */
 .cabecalho-cartao-botao.recolher svg { transition: transform .2s; }
