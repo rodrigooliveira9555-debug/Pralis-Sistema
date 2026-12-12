@@ -1817,6 +1817,8 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab { gap: 10px; min-height: 36px; } /* 10 do ícone ao texto e do texto à marca */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { width: 36px; height: 36px; } /* ícone quadrado 36, desenho 18 */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone svg { width: 18px; height: 18px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .account-status-switch { width: 48px; min-width: 48px; height: 24px; } /* chave liga/desliga 48×24 (Rodrigo, 12/12/2026); bolinha de 18 com 3 de folga */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .account-status-switch[aria-checked=true] > span { transform: translateX(24px); } /* 48 − 3 − 3 − 18 */
 .cabecalho-cartao-botao.recolher svg { transition: transform .2s; }
 .people-top-hidden .cabecalho-cartao-botao.recolher svg { transform: rotate(180deg); }
 body :is(#sector-view, .view, dialog, .dialog).app-screen-shell:has(.cabecalho-cartao-botao.recolher):is(:not(.people-top-hidden), :has(.stepper-anel)) .people-bottom-header button.people-header-toggle { display: none; }
