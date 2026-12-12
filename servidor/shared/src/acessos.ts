@@ -12,6 +12,7 @@ export const AREAS_PERMISSAO = [
   ["caixa", "Caixa"],
   ["transferencias", "Transferências e lacres"],
   ["compras", "Compras e estoque"],
+  ["vendas", "Vendas"],
   ["producao", "Produção"],
   ["pessoas", "Pessoas e DP"],
   ["relatorios", "Relatórios"],
@@ -51,6 +52,9 @@ export const PERMISSOES = [
   p("compras", "compras_cotar", "Fazer cotação"),
   p("compras", "compras_aprovar", "Aprovar pedido de compra"),
   p("compras", "compras_receber", "Receber e conferir mercadoria"),
+  // VND - Clientes (P-71, 12/12/2026): ver a lista e o cadastro SEM o CPF; cadastrar e editar, vendo o CPF aberto no cliente.
+  p("vendas", "clientes_visualizar", "Ver os clientes (sem o CPF)"),
+  p("vendas", "clientes_cadastrar", "Cadastrar e editar clientes (vê o CPF)"),
   p("producao", "producao_visualizar", "Ver a produção"),
   p("producao", "producao_lancar", "Lançar pedido e ordem de produção"),
   p("pessoas", "pessoas_visualizar", "Ver colaboradores"),
@@ -93,6 +97,9 @@ const SO_ADMINISTRADOR_ANTES: readonly ChavePermissao[] = [
   "dp_saude_visualizar",
   // Nova função (08/12/2026, DP bloco 08b): formalizar suspensão e justa causa é sempre do DP, nunca do acesso de antes.
   "dp_ocorrencias_confirmar",
+  // Nova (12/12/2026, P-71): clientes têm CPF; a conta de antes não lia nem o documento de Compras (GUARDA_DOCUMENTO), então não ganha.
+  "clientes_visualizar",
+  "clientes_cadastrar",
   "usuarios_visualizar",
   "usuarios_gerenciar",
   "permissoes_gerenciar"
@@ -103,7 +110,21 @@ export type OrigemPermissao = { tipo: "administrador" } | { tipo: "sem_cargo" } 
 
 // Nunca em conta de posto do caixa (login compartilhado por quem opera o PDV no turno), venha de cargo, de ajuste ou do acesso de
 // antes. Decisão do Marco (08/12/2026): dado de saúde (LGPD art. 11) não abre em login de várias pessoas.
-export const NUNCA_EM_POSTO: readonly ChavePermissao[] = ["dp_saude_visualizar"];
+// P-71 (10, Rodrigo 12/12/2026): conta de posto nunca abre o CPF do cliente.
+export const NUNCA_EM_POSTO: readonly ChavePermissao[] = ["dp_saude_visualizar", "clientes_cadastrar"];
+
+// Quem grava em Compras (B1/Q14 do plano de 26/11/2026; usado na guarda do documento de Compras e na regra de clientes).
+export const COMPRAS_GRAVAR: readonly ChavePermissao[] = ["compras_solicitar", "compras_cotar", "compras_aprovar", "compras_receber"];
+/**
+ * Regra de clientes da P-71 (10): quem tem compras_visualizar ganha clientes_visualizar; quem grava em Compras ganha também
+ * clientes_cadastrar. Devolve a lista com o que a regra acrescenta (sem repetir). A migration 0078 aplicou a mesma regra aos
+ * cargos que já existiam; os cargos sugeridos nascem com ela.
+ */
+export function comPermissoesDeClientes(permissoes: readonly ChavePermissao[]): ChavePermissao[] {
+  const grava = permissoes.some((chave) => COMPRAS_GRAVAR.includes(chave));
+  const ve = grava || permissoes.includes("compras_visualizar");
+  return [...new Set<ChavePermissao>([...permissoes, ...(ve ? (["clientes_visualizar"] as const) : []), ...(grava ? (["clientes_cadastrar"] as const) : [])])];
+}
 
 export type EntradaPermissoes = {
   papel: Papel;
@@ -157,7 +178,7 @@ export const listaPermissoes = (entrada: EntradaPermissoes): ChavePermissao[] =>
 // Sugestão para começar (inspirada em db/src/referencia-permissoes.ts do principal). Nasce só quando
 // o administrador pede, e depois é editável como qualquer outro cargo.
 const tudoDe = (...areas: AreaPermissao[]) => PERMISSOES.filter((item) => areas.includes(item.area)).map((item) => item.chave);
-export const CARGOS_SUGERIDOS: { nome: string; descricao: string; permissoes: ChavePermissao[] }[] = [
+const CARGOS_SUGERIDOS_BASE: { nome: string; descricao: string; permissoes: ChavePermissao[] }[] = [
   {
     nome: "Caixa",
     descricao: "Operador do posto: abre, opera e fecha o próprio caixa",
@@ -224,6 +245,8 @@ export const CARGOS_SUGERIDOS: { nome: string; descricao: string; permissoes: Ch
     )
   }
 ];
+
+export const CARGOS_SUGERIDOS = CARGOS_SUGERIDOS_BASE.map((cargo) => ({ ...cargo, permissoes: comPermissoesDeClientes(cargo.permissoes) }));
 
 // Contas de posto do caixa: uma conta por PDV × turno (doc 73 do principal: 8 postos, PDV1 a PDV4 ×
 // Manhã/Tarde). O posto é da conta, não da pessoa: quem opera o PDV1 de manhã entra nesta conta.

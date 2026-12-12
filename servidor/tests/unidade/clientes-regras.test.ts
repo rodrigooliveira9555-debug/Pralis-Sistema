@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Clientes as d } from "@cicluz/shared";
+import { CARGOS_SUGERIDOS, Clientes as d, comPermissoesDeClientes, listaPermissoes, NUNCA_EM_POSTO, PERMISSOES_SEM_CARGO } from "@cicluz/shared";
 
 // Regras do cliente portadas de dist/compras/dominio.js (gabarito: tests/compras-dominio.cjs :444-619), com as mudanças da
 // P-71: CPF/CNPJ repetidos aceitos e nome + WhatsApp repetidos só avisam. Dados fictícios (CPF/CNPJ de exemplo, de ninguém).
@@ -345,5 +345,21 @@ describe("clientes: gravação por cima do registro (P-71, 15)", () => {
     const virouPj = d.mesclarCliente(novo, { tipoPessoa: "juridica", cadastro: "completo" }, "2026-12-12T11:00:00.000Z");
     expect(virouPj.historico).toEqual([{ em: "2026-12-12T11:00:00.000Z", de: "fisica/simples", para: "juridica/completo" }]);
     expect(virouPj.nome).toBe("Ana Teste");
+  });
+});
+
+describe("clientes: permissões (P-71, 10)", () => {
+  it("regra de Compras para clientes, conta de antes sem acesso e posto sem CPF", () => {
+    expect(comPermissoesDeClientes(["compras_visualizar"])).toEqual(["compras_visualizar", "clientes_visualizar"]);
+    expect(comPermissoesDeClientes(["compras_cotar"])).toEqual(["compras_cotar", "clientes_visualizar", "clientes_cadastrar"]);
+    expect(comPermissoesDeClientes(["caixa_operar"])).toEqual(["caixa_operar"]);
+    expect(PERMISSOES_SEM_CARGO).not.toContain("clientes_visualizar");
+    expect(PERMISSOES_SEM_CARGO).not.toContain("clientes_cadastrar");
+    expect(NUNCA_EM_POSTO).toContain("clientes_cadastrar");
+    const posto = listaPermissoes({ papel: "usuario", legado: false, posto: true, cargos: [{ nome: "Compras", permissoes: ["clientes_visualizar", "clientes_cadastrar"] }], excecoes: {} });
+    expect(posto).toEqual(["clientes_visualizar"]);
+    const compras = CARGOS_SUGERIDOS.find((c) => c.nome === "Compras")!.permissoes;
+    expect(compras).toEqual(expect.arrayContaining(["clientes_visualizar", "clientes_cadastrar"]));
+    expect(CARGOS_SUGERIDOS.find((c) => c.nome === "Caixa")!.permissoes).not.toContain("clientes_visualizar");
   });
 });

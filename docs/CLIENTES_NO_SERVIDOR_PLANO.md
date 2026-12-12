@@ -22,7 +22,7 @@ Branch `feat/clientes-servidor-react`, um commit por passo, uma PR por entrega.
 
 ## Entregas
 1. **Servidor (nenhuma tela muda):** `servidor/shared/src/clientes.ts` (Zod + regras portadas de `dist/compras/dominio.js`,
-   vitest com `tests/compras-dominio.cjs` como gabarito); `servidor/db/migrations/0072_clientes.sql` + rollback (**parar para
+   vitest com `tests/compras-dominio.cjs` como gabarito); `servidor/db/migrations/0078_clientes.sql` + rollback `servidor/db/rollback/0078_clientes.sql` (**parar para
    aprovação**); API `servidor/api/src/clientes/` (login, cargo, empresa, auditoria, versão).
 2. **Cópia do iPad e site lendo a API:** `dist/compras/clientes-api.js` (porta única), transferência em lotes idempotente,
    conclusão só com contagem igual, flag `migracoes.clientesServidor`; `contratos.js` (pasta Contratos Clientes) e

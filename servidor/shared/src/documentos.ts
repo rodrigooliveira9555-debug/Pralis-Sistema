@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ChavePermissao } from "./acessos.ts";
+import { COMPRAS_GRAVAR, type ChavePermissao } from "./acessos.ts";
 import type { PerfilSessao } from "./sessao.ts";
 
 // Chaves do localStorage do site que são DADO DE NEGÓCIO da empresa: vão para o banco e valem em
@@ -95,7 +95,6 @@ export function chaveSincronizada(chave: string): chave is ChaveSincronizada {
 // - Salários: administrador e quem edita cargos e salários do DP.
 // - Compras (CPF/CNPJ e WhatsApp de fornecedor): quem tem alguma permissão de compras; só ver não grava.
 // - Conta de posto do caixa: lê o que puder, nunca grava documento.
-const COMPRAS_GRAVAR: readonly ChavePermissao[] = ["compras_solicitar", "compras_cotar", "compras_aprovar", "compras_receber"];
 const GUARDA_DOCUMENTO: Partial<Record<ChaveSincronizada, { ler: readonly ChavePermissao[]; gravar: readonly ChavePermissao[] }>> = {
   "cicluz-salarios-vigencias-v1": { ler: ["cargos_salarios_editar"], gravar: ["cargos_salarios_editar"] },
   "cicluz-compras-v1": { ler: ["compras_visualizar", ...COMPRAS_GRAVAR], gravar: COMPRAS_GRAVAR }
