@@ -69,7 +69,7 @@ function createAnel({steps,current=0,onSelect,podeIr,label='Etapas',vigiar}){
  const rodape=el('div','stepper-cartao-rodape');rodape.append(passos,fim);
  // Fixo / Solto (Rodrigo, 12/12/2026), na outra ponta do selo da etapa: Fixo prende os cabeçalhos principal e secundário e só os blocos andam;
  // Solto deixa tudo rolar junto. A escolha vale para todos os cadastros em etapas e fica guardada neste aparelho (preferência de tela, não é dado).
- const fixar=el('button','stepper-cartao-selo stepper-cartao-fixar'),fixarTexto=el('span');fixar.type='button';
+ const fixar=el('button','stepper-cartao-fixar'),fixarTexto=el('span');fixar.type='button';
  const pintarFixar=()=>{const fixo=cabecalhoFixo();fixar.innerHTML=fixo?PINO:PINO_SOLTO;fixarTexto.textContent=fixo?'Fixo':'Solto';fixar.append(fixarTexto);fixar.setAttribute('aria-pressed',String(fixo));fixar.title=fixo?'Cabeçalho fixo: só os blocos andam. Tocar para soltar':'Cabeçalho solto: tudo anda junto. Tocar para fixar';const j=wrap.closest('dialog, .view, #sector-view');if(j)aplicarFixo(j,fixo)};
  fixar.onclick=()=>{guardarFixo(!cabecalhoFixo());pintarFixar()};
  cartao.append(selo,fixar,meio,rodape);wrap.append(cartao);
