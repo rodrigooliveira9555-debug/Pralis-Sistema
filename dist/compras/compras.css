@@ -1883,3 +1883,14 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { border-radius: 14px; corner-shape: var(--ui-canto, round); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { border-radius: 10px; corner-shape: var(--ui-canto, round); }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --ui-header-icon-diameter: 24px; --ui-header-icon-inset: 0px; } /* ícone do cabeçalho principal 24×24, sem folga (Rodrigo, 12/12/2026) */
+/* Menu secundário da data em teste no Novo cliente (Rodrigo, 12/12/2026): cabeçalho com botões de 36 a 10 de cima, de baixo e das laterais, título 16 negrito;
+   Dia/Mês a 20 do cabeçalho; linhas da roleta de 36 com texto 14 sem negrito; 10 da esquerda, da direita e entre as colunas. */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha > .compras-folha-caixa { padding-left: 10px; padding-right: 10px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-folha-cab { gap: 10px; min-height: 56px; margin: 0 -10px 14px; padding: 10px; border-bottom: 0; } /* 14 + 6 do espaço da caixa = 20 até o Dia */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-cab .compras-folha-titulo { font: 700 16px/20px var(--ui-font); }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho { gap: 10px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 0; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 36px; column-gap: 10px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-aniv-painel .compras-grade-escolha.compras-hora-lista { padding-left: 0; padding-right: 0; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { height: var(--cel); min-height: var(--cel); font: 400 14px/18px var(--ui-font); }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-faixa { left: 0; right: 0; gap: 10px; font: 400 14px/18px var(--ui-font); }
