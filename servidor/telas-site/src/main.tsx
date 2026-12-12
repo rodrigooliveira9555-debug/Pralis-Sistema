@@ -20,6 +20,7 @@ import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
 import { montarPaineisOcorrencias } from "./telas/ocorrencias-painel/index.tsx";
 import { montarComandasCreare } from "./telas/comandas-creare/index.tsx";
+import { montarVendasPdv } from "./telas/vendas-pdv/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -65,3 +66,7 @@ montarPaineisOcorrencias();
 // VND - API Vendas Comandas TNP / Sistema Compilart (Entradas › API, 12/12/2026): no lugar de dist/comandas-creare/; o menu chama
 // window.CicluzComandasCreare (cards e abrir) e a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.
 montarComandasCreare();
+// VND - API Vendas Geral TNP / Sistema Criare (Entradas › API, 12/12/2026): no lugar de dist/vendas-pdv/*.js (o vendas-pdv.css fica). Publica
+// window.CicluzVendasPdv (cards e abrir), window.CicluzVendasPdvPopup (o popup que extrato-tnp/ e cartao-api/ chamam) e
+// window.CicluzVendasPdvDados (lido por groups.js); a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.
+montarVendasPdv();

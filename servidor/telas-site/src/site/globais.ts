@@ -252,6 +252,14 @@ export type CicluzUniformUI = {
   unitPicker(selecionados: string[] | undefined, legenda: string): { box: HTMLElement; chosen: Set<string> };
 };
 
+/** O que o popup só de leitura recebe (window.CicluzVendasPdvPopup.abrir). */
+export type OpcoesDoPopup = {
+  titulo: string;
+  subtitulo?: string;
+  cor?: string;
+  corTexto?: string;
+  montar(corpo: HTMLElement): void;
+};
 type Abrir = (opcoes?: Record<string, unknown>) => void;
 type Janela = Window & {
   CicluzPeople?: CicluzPeople;
@@ -359,6 +367,14 @@ type Janela = Window & {
       painel: HTMLElement;
       input: HTMLInputElement;
       valor(): string;
+      /** Troca a data (AAAA-MM-DD) sem avisar (sem "change"). */
+      definir(iso: string): void;
+    };
+    /** Campo de hora com a roleta (compras/ui.js): a caixa e o painel prontos; o valor em input.value ("HH:MM" ou vazio). */
+    campoHora?(o: { valor: string; rotulo: string }): {
+      caixa: HTMLElement;
+      painel: HTMLElement;
+      input: HTMLInputElement;
     };
     /** Mensagem curta de retorno no pé da tela. */
     avisar?(texto: string): void;
@@ -376,16 +392,46 @@ type Janela = Window & {
     /** Abre uma tela do /novo (ex.: a ficha de um produto) com a volta para cá (compras/ui.js). */
     abrirTelaNova(caminho: string): void;
   };
-  /** Popup só de leitura de Vendas dos PDVs (dist/vendas-pdv/popup.js): montar desenha o corpo; Esc, o fundo e Fechar fecham. */
-  CicluzVendasPdvPopup?: {
-    abrir(o: {
-      titulo: string;
-      subtitulo?: string;
-      cor?: string;
-      corTexto?: string;
-      montar(corpo: HTMLElement): void;
-    }): () => void;
+  /**
+   * Popup só de leitura de Vendas dos PDVs (src/telas/vendas-pdv/Popup.tsx, antes dist/vendas-pdv/popup.js): montar desenha o corpo; Esc,
+   * o fundo e Fechar fecham. Publicado por este bundle para as telas em JavaScript (extrato-tnp/detalhe.js, cartao-api/detalhe.js).
+   */
+  CicluzVendasPdvPopup?: { abrir(o: OpcoesDoPopup): () => void };
+  /** VND - API Vendas Geral TNP (src/telas/vendas-pdv): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */
+  CicluzVendasPdv?: { cards(): string[][]; abrir(id: string): void };
+  /** Os dados de Vendas dos PDVs (src/telas/vendas-pdv/dados.ts); groups.js lê estado.opcoes.pdvs e chama carregarOpcoes(). */
+  CicluzVendasPdvDados?: object;
+  /** Feriados cadastrados (dist/acessos/feriados.js): o feriado do dia (AAAA-MM-DD) ou nada. */
+  CicluzFeriados?: { feriadoEm?(iso: string): unknown };
+  /** Horários Empresa (dist/acessos/horarios-empresa-dominio.js): o quadro normalizado. */
+  CicluzHorariosEmpresaDominio?: { normalizar(doc: unknown): unknown };
+  /** A faixa do caixa num dia (dist/caixa/abertura-regras.js), a mesma regra da Abertura de Caixa. */
+  CicluzCaixaAberturaRegras?: {
+    faixaDoPosto?(o: {
+      horario: unknown;
+      doc: unknown;
+      letra: string;
+      data: Date;
+      feriado: boolean;
+    }): { abre: string; fecha: string } | null;
   };
+  /** A primeira venda do PDV (dist/caixa/primeira-venda-regras.js), a mesma regra da Abertura de Caixa. */
+  CicluzCaixaPrimeiraVendaRegras?: {
+    min(hhmm: string): number;
+    seg(hhmmss: string): number;
+    hhmmss(segundos: number): string;
+    horaDeInstante(iso: string): string;
+    apartirDe(piso: number | null): string;
+    janelaDoTurno(o: { abre: string; fecha: string; primeira: string }): {
+      inicio: string;
+      fim: string;
+      daPrimeiraVenda: boolean;
+    };
+  };
+  /** VND - Horário de Funcionamento (dist/compras/horario-funcionamento.js): os horários cadastrados neste aparelho. */
+  CicluzHorarioFuncionamento?: { itens(): { id: string }[] };
+  /** Patrimônio (dist/producao/servico.js): o nome da máquina de um bem. */
+  CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
   /** Sistema comandas (src/telas/comandas-creare): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */
   CicluzComandasCreare?: { cards(): string[][]; abrir(id: string): void };
   /** Módulo de Compras (compras/modulo.js): abrir("produtos") abre o MER - Produtos. */
@@ -417,7 +463,11 @@ type Janela = Window & {
   /** Painéis em React dentro das telas em JavaScript de Ocorrências e de Tipos (src/telas/ocorrencias-painel). */
   CicluzPaineisDp?: { ocorrencias(caixa: HTMLElement): void; tipos(caixa: HTMLElement): void };
   /** Cadastro de produtos de Compras (dist/compras/dados.js): só a unidade do estoque. */
-  CicluzComprasDados?: { produto(id: string): { unidade?: string } | null | undefined };
+  CicluzComprasDados?: {
+    produto(id: string): { unidade?: string } | null | undefined;
+    /** Os dados do Compras neste aparelho; Vendas dos PDVs lê só os Horários Empresa. */
+    dados?: { horariosEmpresa?: unknown };
+  };
   /** Avaliações › Avaliação do setor (bloco 14c, src/telas/avaliacao-setor). */
   showAvaliacaoSetor?: () => void;
   /** Pedido urgente de Compras (dist/compras/telas-cotacao.js), já preenchido; aoEnviar recebe a rodada depois de enviado. */
@@ -452,6 +502,33 @@ declare const sections: [string, ...unknown[]][] | undefined;
 export function abrirSecaoDeEntradas(secao: string, cor: string) {
   if (typeof openSection === "function" && typeof sections !== "undefined" && sections[0])
     openSection(sections[0][0], secao, "tree", cor);
+}
+/** Subgrupo de uma hierarquia financeira (dist/groups.js); só os campos lidos pelas telas React. */
+export type NoFinanceiro = {
+  id: string;
+  name: string;
+  active?: boolean;
+  computerId?: string;
+  patrimonioId?: string;
+  horarioId?: string;
+  nomeHistorico?: string;
+  children?: NoFinanceiro[];
+};
+// financialGroups: "let" do dist/groups.js (escopo global, fora do window), as hierarquias financeiras deste aparelho.
+export type Hierarquias = { vendas?: NoFinanceiro[]; computadores?: NoFinanceiro[] };
+declare const financialGroups: Hierarquias | undefined;
+/** As hierarquias financeiras (VND - Grupos de Vendas, VND - Computadores…): as do groups.js; sem ele, as gravadas no aparelho. */
+export function hierarquiaFinanceira(): Hierarquias {
+  try {
+    if (typeof financialGroups !== "undefined" && financialGroups) return financialGroups;
+  } catch {
+    /* fora do escopo */
+  }
+  try {
+    return JSON.parse(localStorage.getItem("cicluz-financial-hierarchy-v1") || "null") || {};
+  } catch {
+    return {};
+  }
 }
 declare const addShortcuts: ((viewId: string, voltar: () => void) => void) | undefined;
 declare const normalizeHeaderActions: ((view: HTMLElement) => void) | undefined;
