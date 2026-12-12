@@ -95,3 +95,7 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - VND - API Vendas Comandas TNP / Sistema Compilart (`CicluzComandasCreare`, Entradas › API, fora do DP), em
   `src/telas/comandas-creare/`, na moldura de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê
   `/api/comandas-creare*` (`api.ts`), popup pelo `CicluzVendasPdvPopup`, dia pelo `U.campoData`. Saiu `dist/comandas-creare/`.
+- VND - API Vendas Geral TNP / Sistema Criare (`CicluzVendasPdv`, Entradas › API, fora do DP), em `src/telas/vendas-pdv/`, na moldura de
+  `CicluzComprasUI.criarTela`; só lê `/api/vendas-pdv*` (`api.ts`), data e hora pelos campos do site. Publica também as pontes que as telas em
+  JavaScript usam: `window.CicluzVendasPdvPopup` (`Popup.tsx`) e `window.CicluzVendasPdvDados` (`dados.ts`, lido por groups.js). Saíram
+  `dist/vendas-pdv/{dados,filtros,popup,tela}.js`; o `vendas-pdv.css` fica.

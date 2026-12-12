@@ -1,5 +1,17 @@
 # CICLUZ — referência de interface
 
+## VND - API Vendas Geral TNP / Sistema Criare: a tela é React (12/12/2026, migração da tela em JavaScript)
+**Regra:** a tela de vendas dos PDVs (Entradas › API) mora em `servidor/telas-site/src/telas/vendas-pdv/` (bundle `dist/dp/react/telas-dp.js`),
+com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura `CicluzComprasUI.criarTela`, data e hora pelos campos do site
+(`U.campoData`, `U.campoHora`), tabela do Compras já dentro da moldura `shell-table-scroll`. O **popup só de leitura** também é React
+(`Popup.tsx`) e continua publicado como `window.CicluzVendasPdvPopup` (mesma interface: `abrir({ titulo, subtitulo, cor, corTexto, montar })`
+devolve a função que fecha), usado por extrato-tnp, cartão-api e Comandas. O CSS segue em `dist/vendas-pdv/vendas-pdv.css`, sem mudança;
+nenhum estilo novo. Conferido em 320/390/1024, claro e escuro, sem rolagem lateral; HTML igual ao da tela antiga (só a ordem de atributos)
+e prints iguais (só a hora "Atualizado às" e o logo animado da barra de baixo mudam) (`tests/vendas-pdv-telas.mjs`).
+Duas mudanças de comportamento, de propósito: "Mais filtros (n)" conta na hora (antes só ao abrir/fechar) e um pedido feito no meio de
+outra leitura fica pendente e roda logo depois (antes era descartado).
+**Substitui:** `dist/vendas-pdv/dados.js`, `filtros.js`, `popup.js` e `tela.js`, que saíram (o `vendas-pdv.css` fica).
+**Quem decidiu:** Rodrigo (CLAUDE.md seção 7: telas migram para React uma por vez).
 ## VND - API Vendas Comandas TNP / Sistema Compilart: a tela é React (12/12/2026, migração da tela em JavaScript)
 **Regra:** a tela de comandas (Entradas › API) mora em `servidor/telas-site/src/telas/comandas-creare/` (bundle `dist/dp/react/telas-dp.js`),
 com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs, popup
@@ -565,7 +577,7 @@ Pedido do Marco, para o Rodrigo acompanhar as vendas do CREARE ao vivo (o Rodrig
 - **Resumo**: números grandes (24 px, algarismos de largura fixa) em placas tingidas de 8% da cor da origem: **Total vendido** (com a quantidade), **Ticket médio** e **Canceladas** (em vermelho quando há; o valor delas está dentro do total, como no Sistema Pralis).
 - **Barras** (Por PDV, só na aba Todos, e Por tipo de pagamento): linha de 52 px com nome, valor, barra de 8 px na cor da origem e "N vendas · X%". Tocar num PDV abre a aba dele; tocar num tipo filtra por ele (de novo, solta). A barra enche da esquerda (0,5 s); com movimento reduzido, aparece pronta.
 - **Vendas**: tabela do Compras com Hora (com a data quando o período passa de um dia), PDV (só na aba Todos), Operador, Pagamento, Valor e Situação; 50 por página; ordem no cabeçalho. Ao lado da situação, o botão **Detalhes** (o único jeito de abrir o detalhe; a linha não é clicável).
-- **Popup Detalhes da venda (exceção decidida pelo Marco, 24/11/2026)**: no S2 toda janela (`<dialog>`) vira tela cheia; o detalhe da venda é só de consulta e abre como **popup** por cima da lista (`vendas-pdv/popup.js`): caixa de 480 px de cantos de 14 px, fundo escurecido, título e data/hora em cima com o botão redondo de fechar (32 px, cor da origem); dentro, o **Total** grande com a situação ao lado, "PDV · operador", e três blocos separados por fio com título de 12 px em maiúsculas: **Itens** (quantidade × produto e valor), **Pagamento** e **Valores** (subtotal, desconto e acréscimo só quando houver, e o total em negrito); o cancelamento aparece num quarto bloco. Esc, o fundo e o × fecham; o foco fica preso dentro e volta para quem abriu; entra subindo 8 px com fade (180 ms), sem movimento com movimento reduzido. **Vale só para consulta**: janela de cadastro continua sendo `U.dialogo`.
+- **Popup Detalhes da venda (exceção decidida pelo Marco, 24/11/2026)**: no S2 toda janela (`<dialog>`) vira tela cheia; o detalhe da venda é só de consulta e abre como **popup** por cima da lista (`window.CicluzVendasPdvPopup`, em React desde 12/12/2026: `servidor/telas-site/src/telas/vendas-pdv/Popup.tsx`): caixa de 480 px de cantos de 14 px, fundo escurecido, título e data/hora em cima com o botão redondo de fechar (32 px, cor da origem); dentro, o **Total** grande com a situação ao lado, "PDV · operador", e três blocos separados por fio com título de 12 px em maiúsculas: **Itens** (quantidade × produto e valor), **Pagamento** e **Valores** (subtotal, desconto e acréscimo só quando houver, e o total em negrito); o cancelamento aparece num quarto bloco. Esc, o fundo e o × fecham; o foco fica preso dentro e volta para quem abriu; entra subindo 8 px com fade (180 ms), sem movimento com movimento reduzido. **Vale só para consulta**: janela de cadastro continua sendo `U.dialogo`.
 - **Estados**: "Carregando…", aviso quando a ligação com o Sistema Pralis não está configurada, erro com "Tentar de novo", e "Nenhuma venda neste filtro".
 - Conferido em 390, 768, 1024 e 1440 px sem rolagem para o lado (a tabela rola dentro da moldura).
 - **Acesso**: permissão nova **vendas_pdv_visualizar** (Relatórios › "Ver as vendas dos PDVs (CREARE)"); só o administrador até ser entregue por cargo.

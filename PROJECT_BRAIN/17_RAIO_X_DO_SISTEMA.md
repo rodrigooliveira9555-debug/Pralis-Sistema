@@ -148,7 +148,7 @@ Regra deste documento: **o código vence a documentação antiga**. O que não d
 Ordem de carga relevante no `index.html`: `cicluz-sync.js` → `cicluz-sessao.js` (logo depois dos CSS, antes de tudo) →
 … `groups.js` … `agenda-menu.js` … `mobile-menu.js` → `marca-luz.js` → `navigation-layout.js` → `menu-reveal.js` →
 `header-save.js` … `people-header-pilot.js` … módulos (`compras/`, `lancamentos/`, `transferencias/`, `producao/`,
-`agenda/`, `caixa/`, `acessos/`, `vendas-pdv/`, `extrato-tnp/`; o Sistema comandas vem no `dp/react/telas-dp.js`) → **`rotas.js` por último**.
+`agenda/`, `caixa/`, `acessos/`, `cartao-api/`, `extrato-tnp/`; Vendas dos PDVs, o popup `CicluzVendasPdvPopup` e o Sistema comandas vêm no `dp/react/telas-dp.js`, carregado antes) → **`rotas.js` por último**.
 
 ---
 
@@ -217,7 +217,7 @@ Todos os outros `vz-` são **vazios** ("Área prevista…"), com o caminho "Grup
 | Pastas Documentos | VND - Imagens Notas Vendas Lançadas | (vazia) | `vz-doc-…` | — | Vazio |
 | Pastas Documentos | VND - Contratos Clientes | (vazia) | `vz-doc-…` | — | Vazio |
 | Pastas Documentos | VND - Documentos Clientes | (vazia) | `vz-doc-…` | — | Vazio |
-| API | VND - Vendas dos PDVs | Vendas do CREARE ao vivo, por PDV, horário e tipo de pagamento | `vendas-pdv:relatorio` → `CicluzVendasPdv.abrir('relatorio')` | `dist/vendas-pdv/tela.js` (+ `dados.js`, `filtros.js`, `popup.js`) | Real, servidor (`/api/vendas-pdv`; lê a cada 60 s enquanto à vista) |
+| API | VND - Vendas dos PDVs | Vendas do CREARE ao vivo, por PDV, horário e tipo de pagamento | `vendas-pdv:relatorio` → `CicluzVendasPdv.abrir('relatorio')` | React: `servidor/telas-site/src/telas/vendas-pdv/` (no `dist/dp/react/telas-dp.js`; CSS em `dist/vendas-pdv/vendas-pdv.css`) | Real, servidor (`/api/vendas-pdv`; lê a cada 60 s enquanto à vista) |
 | API | VND - Vendas / Sistema comandas | Comandas do CREARE ao vivo: abertas, puxadas no caixa, abandonadas e pagas | `comandas-creare:painel` → `CicluzComandasCreare.abrir('painel')` | React: `servidor/telas-site/src/telas/comandas-creare/` (no `dist/dp/react/telas-dp.js`; CSS no fim de `dist/vendas-pdv/vendas-pdv.css`) | Real, servidor; **só administrador** (403 → "O painel de comandas é só do administrador.") |
 
 Cartões do Caixa que existem no código mas **não aparecem no menu**: `VND - Gerência de Caixas` ("Monitor, recebimento e
@@ -857,7 +857,7 @@ Título: "Cadastro do grupo" / "Cadastro do subgrupo" / "Cadastro do computador"
   | **Computador** | seleção | não | lista os PCs de VND - Computadores **ativos** (e o já escolhido, com "(Inativo)"); se o id não existe mais: "Computador removido — selecione outro" → grava `computerId` (**ID**) |
   | **Horário inicial** | hora (`CicluzComprasUI.campoHora`) | não | → `startTime` |
   | **Horário final** | hora | não | → `endTime`; se só um dos dois foi preenchido: "Informe os dois horários." Não valida final < inicial (pendência P-45). |
-- **Quem usa**: `dist/vendas-pdv/dados.js` `gruposDeVendas()` — só subgrupos ativos com `computerId`+`startTime`+`endTime`; liga o
+- **Quem usa**: `servidor/telas-site/src/telas/vendas-pdv/dados.ts` `gruposDeVendas()` (antes `dist/vendas-pdv/dados.js`) — só subgrupos ativos com `computerId`+`startTime`+`endTime`; liga o
   computador ao PDV do Sistema Pralis **pelo NOME** do computador (não por id: os sistemas não dividem ids).
 - **Servidor**: grupos/subgrupos projetados (`fin_*`); **`computerId`, `startTime`, `endTime` não são lidos** pela projeção
   (ficam só no JSON do documento).
@@ -1222,7 +1222,7 @@ Legenda: `A ──id──▶ B` = A guarda o id de B (A depende de B). `──n
  │  subgrupo: startTime/    │        └─────────────┬─────────────┘
  │  endTime (não projetado) │                      │ NOME do PC
  └──────────┬───────────────┘                      ▼
-            └── lido por vendas-pdv/dados.js ──▶ PDV do Sistema Pralis (casado por NOME)
+            └── lido por vendas-pdv/dados.ts ──▶ PDV do Sistema Pralis (casado por NOME)
 
  SAÍDAS
  ┌───────────────────────────┐   ◀──grupoId (id)── Lançamentos de Despesas (servidor)
@@ -2292,7 +2292,7 @@ Chaves do registro: `{ id 'cl-…', tipoPessoa fisica|juridica, cadastro simples
 | VND - Fechamentos de Caixa (Entradas › Relatórios) | `dist/caixa/fechamentos*.js` | **NÃO** — demonstração | idem |
 | VND - Gerência de Caixas | `dist/caixa/gerencia*.js` | **NÃO** — demonstração | idem; **sem cartão no menu hoje** (ver §3.9) |
 | CNT - Tesouraria (Transferências, Nova transferência, Contas e saldos) | `dist/caixa/tesouraria*.js` | **NÃO** — demonstração | idem; **sem cartão no menu hoje** (ver §3.10) |
-| VND - Vendas dos PDVs (Entradas › API) | `dist/vendas-pdv/*.js` | Só leitura ao vivo | API `/api/vendas-pdv*` → repassa ao Sistema Pralis (S1) `/api/s2/vendas*`; o S2 **não guarda venda** |
+| VND - Vendas dos PDVs (Entradas › API) | `servidor/telas-site/src/telas/vendas-pdv/` (React, 12/12/2026) | Só leitura ao vivo | API `/api/vendas-pdv*` → repassa ao Sistema Pralis (S1) `/api/s2/vendas*`; o S2 **não guarda venda** |
 | VND - Vendas / Sistema comandas (Entradas › API) | `servidor/telas-site/src/telas/comandas-creare/` (React, 12/12/2026) | Só leitura ao vivo | API `/api/comandas-creare*` → S1 `/api/s2/comandas*`; não guarda |
 | Open Finance · Caixa TNP (Resultados › API) | `dist/extrato-tnp/*.js` | Só leitura (+ exportar CSV no aparelho) | API `/api/extrato-tnp*` → coletor Pluggy `/api/v1/extrato`; não guarda |
 | Consulta CNPJ/CEP (apoio de cadastro) | `dist/consultas-publicas.js` | Só leitura | BrasilAPI direto do navegador (não passa pelo servidor do CICLUZ) |
@@ -2781,7 +2781,7 @@ autor, hora); tabela "Ajustes registrados (imutáveis)". Corrigir = novo ajuste.
 ---
 
 ### 3.11 VND - Vendas dos PDVs (Entradas › API)
-**Arquivos:** `dist/vendas-pdv/dados.js`, `filtros.js`, `popup.js`, `tela.js`. Servidor:
+**Arquivos:** `servidor/telas-site/src/telas/vendas-pdv/` (React desde 12/12/2026: `VendasTela.tsx`, `Filtros.tsx`, `Detalhe.tsx`, `Popup.tsx`, `dados.ts`, `regras.ts`; antes `dist/vendas-pdv/*.js`, removidos; o `vendas-pdv.css` fica). Servidor:
 `servidor/api/src/vendas-pdv/{controller,service,cliente}.ts`, contrato `servidor/shared/src/vendas-pdv.ts`.
 **Leitura ao vivo** do Sistema Pralis (S1), que recebe o robô do CREARE; S2 não guarda. Lê sozinha **a cada 60 s** com a tela
 à vista; botão **Sincronizar**.

@@ -672,6 +672,16 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   pelo `CicluzVendasPdvPopup`, dia pelo `U.campoData`). O CSS foi, sem mudança, para o fim de `dist/vendas-pdv/vendas-pdv.css`. HTML igual
   ao da tela antiga e prints iguais (8 de 8, só o logo animado da barra de baixo muda). **Saiu:** `dist/comandas-creare/` inteira.
   Teste: `tests/comandas-creare-telas.mjs` e `src/telas/comandas-creare/regras.test.ts`.
+- **Fora do DP (12/12/2026): VND - API Vendas Geral TNP / Sistema Criare** (Entradas › API, `CicluzVendasPdv`) em
+  `servidor/telas-site/src/telas/vendas-pdv/`, no mesmo bundle. Só lê `/api/vendas-pdv*` (fetch com o cookie da sessão; nada novo no
+  aparelho: os grupos de vendas e os horários dos caixas continuam lidos de onde já estavam, `financialGroups` / `cicluz-financial-hierarchy-v1`
+  e `CicluzHorarioFuncionamento`); mesmos cartão, endereço `#/entradas-vendas/api/vendas-pdv-relatorio`, view `vendas-pdv-view`, textos e HTML.
+  Pontes mantidas com a mesma interface, publicadas ao carregar o bundle: `window.CicluzVendasPdvPopup` (extrato-tnp/detalhe.js,
+  cartao-api/detalhe.js, Comandas), `window.CicluzVendasPdvDados` (`dados.ts`: groups.js lê `estado.opcoes.pdvs` e chama
+  `carregarOpcoes()`) e `window.CicluzVendasPdv` (`cards`/`abrir` do menu). Dinheiro: só formata o que vem da API; o ticket médio
+  (total ÷ quantidade) e a soma das barras por tipo são as contas da tela antiga, idênticas, em `regras.ts` com teste.
+  **Saiu:** `dist/vendas-pdv/{dados,filtros,popup,tela}.js` (o `vendas-pdv.css` fica). Teste: `tests/vendas-pdv-telas.mjs` e
+  `src/telas/vendas-pdv/regras.test.ts`.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 
