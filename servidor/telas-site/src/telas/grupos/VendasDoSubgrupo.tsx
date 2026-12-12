@@ -145,10 +145,18 @@ export function VendasDoSubgrupo({ ctl, item, registrar }: Props) {
     };
   }, [nos, p]);
   // As faixas do horário escolhido, em cartões (Washington, 01/12/2026), e a linha do nome histórico, que só aparece com um bem.
+  // Os cartões são uma raiz React própria (flushSync), que não desenha dentro do desenho desta: entram logo depois dele.
   useLayoutEffect(() => {
-    const HF = p.horarios();
-    const hx = HF ? HF.itens().find((x) => x.id === horarioId) : null;
-    faixas.current!.replaceChildren(...(hx && HF!.cartoesDasFaixas ? [HF!.cartoesDasFaixas(hx)] : []));
+    let valendo = true;
+    queueMicrotask(() => {
+      if (!valendo || !faixas.current) return;
+      const HF = p.horarios();
+      const hx = HF ? HF.itens().find((x) => x.id === horarioId) : null;
+      faixas.current.replaceChildren(...(hx && HF!.cartoesDasFaixas ? [HF!.cartoesDasFaixas(hx)] : []));
+    });
+    return () => {
+      valendo = false;
+    };
   }, [horarioId, p]);
   useLayoutEffect(() => {
     nos.nomeHist.hidden = !bem;
