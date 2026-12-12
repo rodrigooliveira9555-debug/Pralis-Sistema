@@ -1790,7 +1790,7 @@ body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao
 /* NOVO PADRÃO DE MEDIDAS (Rodrigo, 11/12/2026, em teste só no Novo cliente): lateral 10; borda do bloco → ícone 10; ícone 24×24; ícone → texto 10;
    linha 50; cabeçalho 10 + 50 + 10; botão redondo com função 36×36; número da etapa 24×24; título do cabeçalho e da etapa 16 negrito; frase embaixo
    deles 12; nome do campo 14 negrito; o que se digita 14 normal; nome que sobe e explicação 10; texto da chave e dos cartões de escolha 12. */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --linha-altura: 50px; --ui-input-size: 14px; --ui-subtitle: 12px; --ui-subtitle-line: 14px; --ui-title-line: 16px; --ui-title-weight: 700; --shell-head-min: 60px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --linha-altura: 60px; --ui-input-size: 14px; --ui-subtitle: 12px; --ui-subtitle-line: 14px; --ui-title-line: 16px; --ui-title-weight: 700; --shell-head-min: 60px; }
 body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-screen-shell:has(.stepper-anel) > .panel > .head.cabecalho-cartao:not(#nao-existe) { --shell-head-pad: 12px; --shell-head-pad-top: 12px; --shell-head-gap: 12px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .cabecalho-cartao-botao { width: 36px; height: 36px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) :is(.compras-redondo, .shortcut-circle) { --circle-size: 36px; --row-action-size: 36px; width: 36px; height: 36px; }
@@ -1971,3 +1971,9 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    (suavização 0,6 do Figma). Medido ponto a ponto, o mais parecido é superelipse 1,5 com o canto 1,3 vezes maior (65 pontos de diferença, contra
    1228 do squircle). Onde o navegador não tem a forma (Safari), fica redondo do tamanho normal, que já é quase igual (77). */
 @supports (corner-shape: superellipse(1.5)) { :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --ui-canto: superellipse(1.5); --canto-k: 1.3; --ui-canto-escala: 1.3; } }
+
+/* Linhas de 60 e canto que acompanha o círculo de 36 (Rodrigo, 12/12/2026: "Todas com 60"): o botão de 36 da ponta fica a 12 de cima, de baixo
+   e do lado (12 + 36 + 12). O canto do quadro segue a curva de um círculo imaginário de 36 a 12 de cada lado: raio 12 + 18 = 30, redondo
+   (concêntrico com o círculo; sem o canto contínuo nesse quadro). As linhas da ponta usam o canto de dentro: 30 − 1 da borda. */
+@supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --linha-canto: 29px; } }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --linha-canto: 29px; border-radius: 30px; corner-shape: round; }
