@@ -1781,45 +1781,48 @@ body.dark-theme .stepper-anel .stepper-cartao-peq { color: var(--stepper-cartao-
 body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao-wrap { top: calc(var(--tela-respiro, 14px) - 14px); margin-top: calc(var(--tela-respiro, 14px) - 28px); } /* encolhido, o cartão fica do topo à mesma distância das laterais */
 /* RESPIRO DO NOVO CLIENTE (Rodrigo, 11/12/2026, teste só nesta tela, a que usa o cartão de etapas modelo B): laterais de 10 px (eram 14);
    do bloco de cima (ou do cartão de etapas) até o título do bloco seguinte, 20 px (eram 33 e 35); do título até o bloco, 5 px como antes. */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --tela-respiro: 10px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset { margin-top: 21px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset:first-child { margin-top: 23px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --tela-respiro: 12px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset { margin-top: 26px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset:first-child { margin-top: 28px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > legend { bottom: calc(100% + 7px); } /* 6 do título até o bloco (7 − 1 da borda) */
 /* NOVO PADRÃO DE MEDIDAS (Rodrigo, 11/12/2026, em teste só no Novo cliente): lateral 10; borda do bloco → ícone 10; ícone 24×24; ícone → texto 10;
    linha 50; cabeçalho 10 + 50 + 10; botão redondo com função 36×36; número da etapa 24×24; título do cabeçalho e da etapa 16 negrito; frase embaixo
    deles 12; nome do campo 14 negrito; o que se digita 14 normal; nome que sobe e explicação 10; texto da chave e dos cartões de escolha 12. */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --linha-altura: 50px; --ui-input-size: 14px; --ui-subtitle: 12px; --ui-subtitle-line: 16px; --ui-title-weight: 700; --shell-head-min: 70px; }
-body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-screen-shell:has(.stepper-anel) > .panel > .head.cabecalho-cartao:not(#nao-existe) { --shell-head-pad: 10px; --shell-head-pad-top: 10px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --linha-altura: 48px; --ui-input-size: 14px; --ui-subtitle: 12px; --ui-subtitle-line: 16px; --ui-title-weight: 700; --shell-head-min: 72px; }
+body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-screen-shell:has(.stepper-anel) > .panel > .head.cabecalho-cartao:not(#nao-existe) { --shell-head-pad: 12px; --shell-head-pad-top: 12px; --shell-head-gap: 12px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .cabecalho-cartao-botao { width: 36px; height: 36px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) :is(.compras-redondo, .shortcut-circle) { --circle-size: 36px; --row-action-size: 36px; width: 36px; height: 36px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-num { width: 24px; height: 24px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel [class*=prox] { font-size: 12px; line-height: 16px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --divisao-inicio: 48px; } /* 5 da linha amarela + 10 + ícone 24 + 10, contado de dentro da borda */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-campo-icone { width: 24px; height: 24px; margin: 0 0 0 14px; } /* 10 px de dentro da linha amarela (5 px) */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --divisao-inicio: 53px; } /* 5 da linha amarela + 12 + ícone 24 + 12, contado de dentro da borda */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-campo-icone { width: 24px; height: 24px; margin: 0 0 0 16px; } /* 12 px de dentro da linha amarela (5 px) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-campo-icone svg { width: 24px; height: 24px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto) > .compras-rotulo { padding-left: 0; margin-left: -2px; font: 700 14px/20px var(--ui-font); }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto) > .compras-rotulo { padding-left: 0; margin-left: 0; font: 700 14px/20px var(--ui-font); }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-cartao-texto > strong { font: 700 14px/20px var(--ui-font); } /* texto dos cartões PF/PJ: 14 negrito */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.people-top-hidden) .stepper-cartao-wrap { top: -14px; margin-top: -14px; } /* o cartão de etapas encosta no cabeçalho (0 px) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status.account-status > span:first-child { font: 700 14px/20px var(--ui-font); } /* nome da linha de liga/desliga e da escolha, igual ao nome do campo */
 /* linhas de liga/desliga e de escolha (Situação, Terá contrato?, Tipo de cliente, Preencher endereço) e o fim dos campos: os mesmos 10 px de dentro */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-situacao-quadro) { padding-left: 14px; padding-right: 9px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .account-status > span:first-child > .compras-campo-icone { width: 24px; height: 24px; margin-right: 10px; vertical-align: -6px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-interruptor):has(.compras-campo-icone) > small { padding-left: 34px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo, .compras-folha):not(small) { margin-right: 9px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row):has(> small) { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; padding-left: 14px; padding-right: 9px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-situacao-quadro) { padding-left: 16px; padding-right: 11px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .account-status > span:first-child > .compras-campo-icone { width: 24px; height: 24px; margin-right: 12px; vertical-align: -6px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-interruptor):has(.compras-campo-icone) > small { padding-left: 36px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > :not(.compras-rotulo, .compras-campo-icone, .compras-selecao-selo, .compras-folha):not(small) { margin-right: 11px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row):has(> small) { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 12px; padding-left: 16px; padding-right: 11px; }
 .stepper-anel:has(> .cabecalho-cartao-botao.recolher) { position: relative; }
 .stepper-anel > .cabecalho-cartao-botao.recolher { position: absolute; top: 8px; right: 14px; } /* na altura do selo "Etapa N de M", acima do anel */
 /* Experimento no Novo cliente (Rodrigo, 12/12/2026): espaço padrão 10 no cartão de etapas e nos cartões PF/PJ */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { padding: 10px; } /* selo 10 do topo e da lateral; 10 até o "Agora" e 10 até a linha de baixo vêm do gap */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-passos { gap: 5px; } /* 5 entre os círculos 1 e 2 (Rodrigo, 12/12/2026) */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .cabecalho-cartao-botao.recolher { top: 3px; right: 10px; } /* centrado no selo, 10 da lateral */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { padding: 11px; } /* borda 1 + 11: o mesmo lugar do marcado (borda 2 + 10), sem pular */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao[data-marcado=true] { padding: 10px; } /* ícone e marca a 10 de dentro da borda */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab { gap: 10px; min-height: 36px; } /* 10 do ícone ao texto e do texto à marca */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { padding: 12px; gap: 12px; } /* selo 12 do topo e da lateral; 12 até o "Agora" e até a linha de baixo */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-rodape { padding-top: 12px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-passos { gap: 6px; } /* 6 entre os círculos 1 e 2 (Rodrigo, 12/12/2026) */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .cabecalho-cartao-botao.recolher { top: 5px; right: 12px; } /* centrado no selo, 12 da lateral */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { padding: 13px; } /* borda 1 + 13: o mesmo lugar do marcado (borda 2 + 12), sem pular */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao[data-marcado=true] { padding: 12px; } /* ícone e marca a 12 de dentro da borda */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab { gap: 12px; min-height: 36px; } /* 12 do ícone ao texto e do texto à marca */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartoes { gap: 12px; } /* 12 entre os cartões PF e PJ */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { width: 36px; height: 36px; } /* ícone quadrado 36, desenho 18 */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone svg { width: 18px; height: 18px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .account-status-switch { width: 48px; min-width: 48px; height: 24px; } /* chave liga/desliga 48×24 (Rodrigo, 12/12/2026); bolinha de 18 com 3 de folga */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .account-status-switch[aria-checked=true] > span { transform: translateX(24px); } /* 48 − 3 − 3 − 18 */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .account-status.compras-tipo-pessoa { padding-top: 10px; padding-bottom: 10px; } /* Tipo de cliente: 10 da borda de cima até o título e 10 do fim dos cartões até a linha (Rodrigo, 12/12/2026) */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .account-status.compras-tipo-pessoa { padding-top: 12px; padding-bottom: 12px; } /* Tipo de cliente: 10 da borda de cima até o título e 10 do fim dos cartões até a linha (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-pessoa .compras-tipo-cartoes { margin-bottom: 0; }
 .cabecalho-cartao-botao.recolher svg { transition: transform .2s; }
 .people-top-hidden .cabecalho-cartao-botao.recolher svg { transform: rotate(180deg); }
@@ -1885,33 +1888,33 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --ui-header-icon-diameter: 24px; --ui-header-icon-inset: 0px; } /* ícone do cabeçalho principal 24×24, sem folga (Rodrigo, 12/12/2026) */
 /* Menu secundário da data em teste no Novo cliente (Rodrigo, 12/12/2026): cabeçalho com botões de 36 a 10 de cima, de baixo e das laterais, título 16 negrito;
    Dia/Mês a 20 do cabeçalho; linhas da roleta de 36 com texto 14 sem negrito; 10 da esquerda, da direita e entre as colunas. */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha > .compras-folha-caixa { padding-left: 10px; padding-right: 10px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-folha-cab { gap: 10px; min-height: 56px; margin: 0 -10px 14px; padding: 10px; border-bottom: 0; } /* 14 + 6 do espaço da caixa = 20 até o Dia */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha > .compras-folha-caixa { padding-left: 12px; padding-right: 12px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-folha-cab { gap: 12px; min-height: 60px; margin: 0 -12px 18px; padding: 12px; border-bottom: 0; } /* 18 + 6 do espaço da caixa = 24 até o Dia */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-cab .compras-folha-titulo { font: 700 16px/20px var(--ui-font); }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho { gap: 10px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho { gap: 12px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 0; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 36px; --gap: 5px; column-gap: 10px; } /* 5 entre as linhas (Rodrigo, 12/12/2026) */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 36px; --gap: 6px; column-gap: 12px; } /* 6 entre as linhas (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-aniv-painel .compras-grade-escolha.compras-hora-lista { padding-left: 0; padding-right: 0; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-grade-celula { height: var(--cel); min-height: var(--cel); font: 400 14px/18px var(--ui-font); }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-faixa { left: 0; right: 0; gap: 10px; font: 400 14px/18px var(--ui-font); }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-faixa { left: 0; right: 0; gap: 12px; font: 400 14px/18px var(--ui-font); }
 /* Botões com círculo (Cancelar, Avançar, Editar) em teste no Novo cliente (Rodrigo, 12/12/2026): círculo 36 a 5 da borda de fora,
    texto 14 a 10 da borda de fora do outro lado; 5 entre os botões e 10 da lateral. Altura 46 = 5 + 36 + 5. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --acao-circulo: 36px; --acao-respiro: 4px; } /* 4 + 1 de borda = 5 */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .btn.acao-com-circulo { --acao-altura: 46px; --btn-letra: 14px; height: var(--acao-altura); min-height: var(--acao-altura); --acao-pad-esq: 9px; } /* 9 + 1 de borda = 10 até o texto; altura e letra por variável (as regras antigas com !important leem as mesmas) */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .btn.acao-com-circulo:is(.footer-cancel-accent, .compras-revisao-editar) { --acao-pad-esq: var(--acao-respiro); --acao-pad-dir: 9px; }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-form-rodape { gap: 5px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --acao-circulo: 36px; --acao-respiro: 5px; } /* 5 + 1 de borda = 6 */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .btn.acao-com-circulo { --acao-altura: 48px; --btn-letra: 14px; height: var(--acao-altura); min-height: var(--acao-altura); --acao-pad-esq: 11px; } /* 6 + 36 + 6 = 48; 11 + 1 de borda = 12 até o texto; altura e letra por variável (as regras antigas com !important leem as mesmas) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .btn.acao-com-circulo:is(.footer-cancel-accent, .compras-revisao-editar) { --acao-pad-esq: var(--acao-respiro); --acao-pad-dir: 11px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-form-rodape { gap: 6px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .footer-action-icon { border-width: 1px; padding: calc((var(--acao-circulo) - 18px) / 2 - 1px); stroke-width: 2.2; } /* desenho 18×18 e traço 2,2 dentro do círculo de 36, igual aos botões redondos (Rodrigo, 12/12/2026) */
 /* Menu de escolha (ex.: Regime tributário) no padrão 10, em teste no Novo cliente (Rodrigo, 12/12/2026): busca a 10 do cabeçalho e da lista,
    10 da busca ao botão de abrir/fechar; lista com canto 20; linhas de 36, marca a 10 da borda e 10 até o texto 14 sem negrito. */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .escolha-barra { padding-top: 10px; padding-bottom: 10px; gap: 10px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .escolha-barra { padding-top: 12px; padding-bottom: 12px; gap: 12px; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens { border-radius: 20px; corner-shape: var(--ui-canto, round); }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha { min-height: 36px; height: 36px; padding: 0 9px; gap: 10px; } /* 9 + 1 de borda do quadro = 10 */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha { min-height: 36px; height: 36px; padding: 0 11px; gap: 12px; } /* 11 + 1 de borda do quadro = 12 */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha .compras-hier-texto, body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha .compras-hier-texto > b { font: 400 14px/18px var(--ui-font); }
 /* Calendário da data (modo grade) no mesmo padrão, em teste no Novo cliente (Rodrigo, 12/12/2026): 20 do bloco de cima até o nome (Dia, Mês),
    10 do nome até o bloco, 10 das laterais, 5 entre os botões; botões de 36 com texto 14 sem negrito, como a roleta. */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-rotulo { padding-left: 0; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > :not(.compras-folha-cab) + .compras-rotulo { margin-top: 14px; } /* 14 + 6 do espaço da caixa = 20 */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-rotulo + .compras-grade-escolha { margin-top: 4px; } /* 4 + 6 = 10 */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha:not(.compras-hora-lista) { gap: 5px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > :not(.compras-folha-cab) + .compras-rotulo { margin-top: 18px; } /* 18 + 6 do espaço da caixa = 24 */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-rotulo + .compras-grade-escolha { margin-top: 6px; } /* 6 + 6 = 12 */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha:not(.compras-hora-lista) { gap: 6px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha:not(.compras-hora-lista) > .compras-grade-celula { height: 36px; min-height: 36px; font: 400 14px/18px var(--ui-font); }
 @media (max-width: 599px) { :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha:not(.compras-hora-lista) > .compras-grade-celula { width: min(100%, 36px); height: auto; min-height: 0; } } /* no celular em pé continuam bolinhas, agora de 36 */
