@@ -1814,8 +1814,8 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-rodape { padding-top: 12px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-passos { gap: 6px; } /* 6 entre os círculos 1 e 2 (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .cabecalho-cartao-botao.recolher { top: 5px; right: 12px; } /* centrado no selo, 12 da lateral */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { padding: 13px; } /* borda 1 + 13: o mesmo lugar do marcado (borda 2 + 12), sem pular */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao[data-marcado=true] { padding: 12px; } /* ícone e marca a 12 de dentro da borda */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { padding: 7px 13px 7px 7px; } /* borda 1 + 7 (+13 à direita): o mesmo lugar do marcado, sem pular */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao[data-marcado=true] { padding: 6px 12px 6px 6px; } /* ícone a 6 de dentro da borda (em cima, embaixo e à esquerda); marca a 12 da direita (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab { gap: 12px; min-height: 36px; } /* 12 do ícone ao texto e do texto à marca */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartoes { gap: 12px; } /* 12 entre os cartões PF e PJ */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { width: 36px; height: 36px; } /* ícone quadrado 36, desenho 18 */
@@ -1884,7 +1884,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --linha-canto: 19px; border-radius: 20px; } /* a linha da ponta: 20 − 1 de borda (concêntrico) */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .people-bottom-header { border-radius: 20px; corner-shape: var(--ui-canto, round); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { border-radius: 14px; corner-shape: var(--ui-canto, round); }
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { border-radius: 10px; corner-shape: var(--ui-canto, round); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { border-radius: max(0px, calc(14px - 8px)); corner-shape: var(--ui-canto, round); } /* concêntrico: canto do cartão 14 − 8 (borda 2 + 6) = 6 */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --ui-header-icon-diameter: 24px; --ui-header-icon-inset: 0px; } /* ícone do cabeçalho principal 24×24, sem folga (Rodrigo, 12/12/2026) */
 /* Menu secundário da data em teste no Novo cliente (Rodrigo, 12/12/2026): cabeçalho com botões de 36 a 10 de cima, de baixo e das laterais, título 16 negrito;
    Dia/Mês a 20 do cabeçalho; linhas da roleta de 36 com texto 14 sem negrito; 10 da esquerda, da direita e entre as colunas. */
