@@ -1797,10 +1797,10 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --divisao-inicio: 53px; } /* 5 da linha amarela + 12 + ícone 24 + 12, contado de dentro da borda */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo > .compras-campo-icone { width: 24px; height: 24px; margin: 0 0 0 16px; } /* 12 px de dentro da linha amarela (5 px) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-campo-icone svg { width: 24px; height: 24px; }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto) > .compras-rotulo { padding-left: 0; margin-left: 0; font: 700 14px/20px var(--ui-font); }
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-cartao-texto > strong { font: 700 14px/20px var(--ui-font); } /* texto dos cartões PF/PJ: 14 negrito */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .compras-campo:not(.campo-aberto) > .compras-rotulo { padding-left: 0; margin-left: 0; font: 400 14px/20px var(--ui-font); }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-cartao-texto > strong { font: 400 14px/20px var(--ui-font); } /* texto dos cartões PF/PJ: 14 sem negrito */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.people-top-hidden) .stepper-cartao-wrap { top: -14px; margin-top: -14px; } /* o cartão de etapas encosta no cabeçalho (0 px) */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status.account-status > span:first-child { font: 700 14px/20px var(--ui-font); } /* nome da linha de liga/desliga e da escolha, igual ao nome do campo */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status.account-status > span:first-child { font: 400 14px/20px var(--ui-font); } /* nome da linha de liga/desliga e da escolha, igual ao nome do campo */
 /* linhas de liga/desliga e de escolha (Situação, Terá contrato?, Tipo de cliente, Preencher endereço) e o fim dos campos: os mesmos 10 px de dentro */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > :is(.account-status, .compras-situacao-quadro) { padding-left: 16px; padding-right: 11px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > .account-status > span:first-child > .compras-campo-icone { width: 24px; height: 24px; margin-right: 12px; vertical-align: -6px; }
@@ -1890,7 +1890,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
    Dia/Mês a 20 do cabeçalho; linhas da roleta de 36 com texto 14 sem negrito; 10 da esquerda, da direita e entre as colunas. */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha > .compras-folha-caixa { padding-left: 12px; padding-right: 12px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-folha-cab { gap: 12px; min-height: 60px; margin: 0 -12px 18px; padding: 12px; border-bottom: 0; } /* 18 + 6 do espaço da caixa = 24 até o Dia */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-cab .compras-folha-titulo { font: 700 16px/20px var(--ui-font); }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-cab .compras-folha-titulo { font: 400 16px/20px var(--ui-font); }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho { gap: 12px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-cabecalho > .compras-rotulo { padding-left: 0; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-aniv-roleta .compras-hora-rodas { --cel: 36px; --gap: 6px; column-gap: 12px; } /* 6 entre as linhas (Rodrigo, 12/12/2026) */
@@ -1918,3 +1918,9 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha:not(.compras-hora-lista) { gap: 6px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha:not(.compras-hora-lista) > .compras-grade-celula { height: 36px; min-height: 36px; font: 400 14px/18px var(--ui-font); }
 @media (max-width: 599px) { :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha:not(.compras-hora-lista) > .compras-grade-celula { width: min(100%, 36px); height: auto; min-height: 0; } } /* no celular em pé continuam bolinhas, agora de 36 */
+/* Negrito só nos títulos (Rodrigo, 12/12/2026), em teste no Novo cliente: nome da tela no cabeçalho principal, título da etapa no cabeçalho
+   secundário e títulos dos blocos (Dados pessoais, Endereço). O resto sem negrito (400). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --btn-peso: 400; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .compras-fieldset > legend { font-weight: 700; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) :is(.stepper-cartao-selo, .stepper-cartao-selo *, .stepper-cartao-num, .stepper-cartao-anel > span, .account-status-text, .compras-fieldset small, .compras-fieldset .compras-rotulo) { font-weight: 400; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > :is(.account-status, .compras-interruptor):has(> small) > small { font-weight: 400; }
