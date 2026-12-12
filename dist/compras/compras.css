@@ -1919,8 +1919,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 @media (min-width: 600px) {
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 0 12px; }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header :is(.people-footer-left, .people-footer-right, .people-bottom-extras) { gap: 12px; }
-  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header button:not(.people-toolbar-choice):not(.people-toolbar-options button) { flex: 0 0 36px; width: 36px; height: 36px; min-width: 36px; padding: 7px; }
-  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header .people-home-logo { width: 36px; height: 36px; padding: 0; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header button:not(.people-toolbar-choice):not(.people-toolbar-options button):not(.people-home-logo) { flex: 0 0 36px; width: 36px; height: 36px; min-width: 36px; padding: 7px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header .people-home-logo { width: 36px; height: 36px; padding: 0; flex: 0 0 36px; min-width: 36px; }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header .people-home-logo .people-footer-symbol { width: 36px; height: 36px; }
 }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { border-radius: calc(14px * var(--canto-k, 1)); corner-shape: var(--ui-canto, round); }
