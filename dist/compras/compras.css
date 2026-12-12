@@ -2020,4 +2020,4 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 /* Cabeçalho principal escondido (Solto ao rolar, ou encolhido na barra de baixo): o cartão das etapas fica a 12 do topo, com a faixa da cor
    do cabeçalho por cima dele (Rodrigo, 12/12/2026). */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).people-top-hidden:not(.cabecalho-solto):has(.stepper-anel) .stepper-cartao-wrap { top: -2px; margin-top: -2px; } /* preso: 12 da borda de cima (o top conta a partir do respiro de 14 da área) */
-body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).people-top-hidden.cabecalho-solto:has(.stepper-anel) .stepper-cartao-wrap { margin-top: 7px; } /* solto: o cabeçalho some depois de rolar 9; nesse momento o cartão fica a 12 do topo e depois segue com os blocos */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).people-top-hidden.cabecalho-solto:has(.stepper-anel) .stepper-cartao-wrap { margin-top: -2px; } /* solto com o cabeçalho escondido: no topo, o cartão fica a 12, como no fixo; ao rolar, segue com os blocos */
