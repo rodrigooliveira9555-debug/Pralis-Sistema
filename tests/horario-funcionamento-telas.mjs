@@ -418,6 +418,7 @@ try {
         const sobra = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         ok(sobra <= 0, `${largura} px ${escuro ? 'escuro' : 'claro'}: lista sem rolagem lateral (sobra ${sobra})`);
         if (pasta) await s.screenshot({ path: `${pasta}/lista-${largura}-${escuro ? 'escuro' : 'claro'}.png`, fullPage: true });
+        guardar(`lista-${largura}-${escuro ? 'escuro' : 'claro'}.html`, await htmlDe(tela(s)));
         await linhas(s).filter({ hasText: 'Loja Bairro' }).click();
         await janela(s).waitFor();
         await s.waitForTimeout(80);
@@ -425,6 +426,7 @@ try {
         const cortes = await janela(s).evaluate((d) => d.scrollWidth - d.clientWidth);
         ok(sobraJ <= 0 && cortes <= 0, `${largura} px ${escuro ? 'escuro' : 'claro'}: janela sem rolagem lateral (sobra ${sobraJ}, janela ${cortes})`);
         if (pasta) await s.screenshot({ path: `${pasta}/janela-${largura}-${escuro ? 'escuro' : 'claro'}.png` });
+        guardar(`janela-${largura}-${escuro ? 'escuro' : 'claro'}.html`, await htmlDe(janela(s)));
         await janela(s).getByRole('button', { name: 'Cancelar' }).click();
       }
     }
