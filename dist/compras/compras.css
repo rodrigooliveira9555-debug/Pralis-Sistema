@@ -1788,7 +1788,7 @@ body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao
 /* NOVO PADRÃO DE MEDIDAS (Rodrigo, 11/12/2026, em teste só no Novo cliente): lateral 10; borda do bloco → ícone 10; ícone 24×24; ícone → texto 10;
    linha 50; cabeçalho 10 + 50 + 10; botão redondo com função 36×36; número da etapa 24×24; título do cabeçalho e da etapa 16 negrito; frase embaixo
    deles 12; nome do campo 14 negrito; o que se digita 14 normal; nome que sobe e explicação 10; texto da chave e dos cartões de escolha 12. */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --linha-altura: 48px; --ui-input-size: 14px; --ui-subtitle: 12px; --ui-subtitle-line: 16px; --ui-title-weight: 700; --shell-head-min: 72px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --linha-altura: 48px; --ui-input-size: 14px; --ui-subtitle: 12px; --ui-subtitle-line: 14px; --ui-title-line: 16px; --ui-title-weight: 700; --shell-head-min: 60px; }
 body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-screen-shell:has(.stepper-anel) > .panel > .head.cabecalho-cartao:not(#nao-existe) { --shell-head-pad: 12px; --shell-head-pad-top: 12px; --shell-head-gap: 12px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .cabecalho-cartao-botao { width: 36px; height: 36px; }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) :is(.compras-redondo, .shortcut-circle) { --circle-size: 36px; --row-action-size: 36px; width: 36px; height: 36px; }
@@ -1929,3 +1929,9 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha > .compras-hier-icone { --escolha-icone-tam: 36px; width: var(--escolha-icone-tam); height: var(--escolha-icone-tam); flex: none; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha > .compras-hier-icone > svg { width: 100%; height: 100%; }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha:has(> .compras-hier-icone) { min-height: 48px; height: 48px; } /* linha com ícone de 36: 6 + 36 + 6 */
+/* Cabeçalho principal 60 = 12 + 36 + 12 (Rodrigo, 12/12/2026): botões de 36 a 12 do teto e do chão; o texto cabe nos mesmos 36:
+   título 16 (linha 16) + 6 + caminho 12 (linha 14). Troca grade/roleta com 72×36 (duas bolinhas de 36 coladas). */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .panel > .head > .header-identity > h2 { margin: 0 0 6px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .panel > .head.cabecalho-cartao { border-bottom-width: 0; } /* sem a linha de 1 embaixo: a faixa fecha em 60 */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-modos { gap: 0; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-modos:has(> [data-modo="roleta"][aria-pressed="true"])::before { transform: translateX(36px); }
