@@ -1875,3 +1875,10 @@ body .compras-folha-cab .compras-folha-titulo { color: var(--texto-vazado, #fff)
    canto Apple, no formato --ui-canto), para todas as curvas da tela serem iguais. */
 @supports (corner-shape: squircle) { body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, dialog):has(.padrao-cadastro) .stepper-cartao-wrap { --quadro-canto: calc(14px * var(--ui-canto-escala, 1)); } }
 @supports (corner-shape: squircle) { body :is(#sector-view, .view, dialog).app-screen-shell > .panel > .head.cabecalho-cartao { --topo-canto: calc(14px * var(--ui-canto-escala, 1)); } } /* mesmo canto Apple do cartão e dos quadros */
+/* PADRÃO DE CANTOS em teste no Novo cliente (Rodrigo, 12/12/2026): pixel fixo, sem a escala × 1,6, e squircle em tudo que não é redondo.
+   Quadro 20 (bloco, cabeçalho secundário, barra de baixo) · cartão 14 (PF/PJ) · ícone quadrado 10 · cabeçalho principal e folha retos · botões círculo ou pílula. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-cartao-wrap { --quadro-canto: 20px; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --linha-canto: 19px; border-radius: 20px; } /* a linha da ponta: 20 − 1 de borda (concêntrico) */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .people-bottom-header { border-radius: 20px; corner-shape: var(--ui-canto, round); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { border-radius: 14px; corner-shape: var(--ui-canto, round); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { border-radius: 10px; corner-shape: var(--ui-canto, round); }
