@@ -233,7 +233,8 @@ export function Cadastro({ h, controle }: { h: Horario | null; controle: { atual
     sigla: () => sigla.current,
     identidade: () => ({
       modo: modoAtual.current,
-      sigla: compactar(siglaTexto.current, compact),
+      // Lido do campo, como a antiga (o site pode ter mexido no texto); com "Ícone", o que estava nele.
+      sigla: compactar(sigla.current ? sigla.current.value : siglaTexto.current, compact),
       icone: iconePorId(iconeAtual.current).id,
     }),
     ativo: () => ativo.current,
@@ -253,6 +254,8 @@ export function Cadastro({ h, controle }: { h: Horario | null; controle: { atual
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const refSigla = useCallback((n: HTMLInputElement | null) => {
+    // A linha sai (troca para "Ícone"): guarda o que estava no campo para quando voltar.
+    if (!n && sigla.current) siglaTexto.current = sigla.current.value;
     sigla.current = n;
     if (!n) return;
     n.value = siglaTexto.current;
