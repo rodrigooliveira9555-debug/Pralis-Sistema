@@ -346,7 +346,22 @@ type Janela = Window & {
       voltar: () => void;
       cor?: string;
       corTexto?: string;
+      /** Classes a mais na view (o Sistema comandas usa as de Vendas dos PDVs). */
+      classe?: string;
     }): { view: HTMLElement; body: HTMLElement; ativar(): void };
+    /** Desenhos dos ícones do cabeçalho (criarTela({ icone })); a tela pode acrescentar o seu. */
+    ICONES?: Record<string, string>;
+    /** O ícone (só o <path>) que o site põe na linha do campo, escolhido pelo nome do campo (compras/ui.js). */
+    iconeDoCampo?(rotulo: string): string;
+    /** Campo de data com calendário (compras/campo-data.js): a caixa e o painel prontos; o valor em AAAA-MM-DD. */
+    campoData?(o: { valor: string; rotulo: string }): {
+      caixa: HTMLElement;
+      painel: HTMLElement;
+      input: HTMLInputElement;
+      valor(): string;
+    };
+    /** Mensagem curta de retorno no pé da tela. */
+    avisar?(texto: string): void;
     corOrigem(origem: string, padrao: string): string;
     /** Janela padrão de edição (compras/ui.js): montar desenha o corpo e devolve o que salvar recebe; salvar devolve o erro ou nada. */
     dialogo<C>(o: {
@@ -361,6 +376,18 @@ type Janela = Window & {
     /** Abre uma tela do /novo (ex.: a ficha de um produto) com a volta para cá (compras/ui.js). */
     abrirTelaNova(caminho: string): void;
   };
+  /** Popup só de leitura de Vendas dos PDVs (dist/vendas-pdv/popup.js): montar desenha o corpo; Esc, o fundo e Fechar fecham. */
+  CicluzVendasPdvPopup?: {
+    abrir(o: {
+      titulo: string;
+      subtitulo?: string;
+      cor?: string;
+      corTexto?: string;
+      montar(corpo: HTMLElement): void;
+    }): () => void;
+  };
+  /** Sistema comandas (src/telas/comandas-creare): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */
+  CicluzComandasCreare?: { cards(): string[][]; abrir(id: string): void };
   /** Módulo de Compras (compras/modulo.js): abrir("produtos") abre o MER - Produtos. */
   CicluzCompras?: { abrir(nome: string): void };
   /** Endereço de cada tela (dist/rotas.js): abre a tela repetindo os cliques do menu. */
@@ -418,6 +445,14 @@ type Janela = Window & {
 // addShortcuts e normalizeHeaderActions são funções de dist/financial-components.js. Lidos como nomes globais, como no JS antigo.
 declare const menuCrumb: ((nivel: number, grupo: string, titulo: string) => string) | undefined;
 declare const menuBack: ((nivel: number, grupo: string) => () => void) | undefined;
+// openSection e sections: o menu de cartões do script do dist/index.html (voltar do Sistema comandas para Entradas › API).
+declare const openSection: ((pai: string, secao: string, tipo: string, cor: string) => void) | undefined;
+declare const sections: [string, ...unknown[]][] | undefined;
+/** Volta ao menu de cartões de uma seção de Entradas (sections[0]); sem o script do site, nada. */
+export function abrirSecaoDeEntradas(secao: string, cor: string) {
+  if (typeof openSection === "function" && typeof sections !== "undefined" && sections[0])
+    openSection(sections[0][0], secao, "tree", cor);
+}
 declare const addShortcuts: ((viewId: string, voltar: () => void) => void) | undefined;
 declare const normalizeHeaderActions: ((view: HTMLElement) => void) | undefined;
 // Cargos vigentes da tela de cargos (dist/index.html): a chave é a mesma do posto e do servidor.

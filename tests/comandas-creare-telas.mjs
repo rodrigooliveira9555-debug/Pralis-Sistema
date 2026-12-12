@@ -125,8 +125,6 @@ try {
   ok(await tela.evaluate((v) => v.classList.contains('show') && v.classList.contains('vendas-pdv-view') && v.classList.contains('comandas-creare-view')), 'o endereço do menu abre a view comandas-creare-view');
   ok((await tela.locator('.head h2').innerText().then(limpo)) === 'VND - API Vendas Comandas TNP / Sistema Compilart', 'título da tela');
   ok(/API \/ VND - API Vendas Comandas TNP \/ Sistema Compilart/.test(await tela.locator('.head p').innerText().then(limpo)), 'caminho da tela');
-  const DUMP = process.env.HTML_COMANDAS; const dump = async (nome, loc) => { if (DUMP) (await import('node:fs')).writeFileSync(DUMP + '/' + nome + '.html', (await loc.evaluate((n) => n.outerHTML)).replace(/></g, '>\n<')); };
-  await dump('abertas', tela);
   let texto = await tela.innerText().then(limpo);
   // Topo: abas com contador e a hora do retrato.
   const abas = await tela.locator('.vendas-pdv-aba').allInnerTexts();
@@ -210,7 +208,6 @@ try {
   await tela.locator('.comandas-lista.aba-fechadas').waitFor();
   ok(await s.evaluate(() => document.activeElement?.id === 'comandas-aba-fechadas'), 'seta para a direita: aba Fechadas com o foco');
   texto = await tela.innerText().then(limpo);
-  await dump('fechadas', tela);
   ok(JSON.stringify(await tela.locator('.comandas-cab span').allTextContents()) === JSON.stringify(['Comanda', 'Situação', 'Abriu', 'Fechou', 'Ficou aberta', 'Itens', 'Valor', 'Lançou', '']), 'colunas das fechadas');
   ok(/1 comanda\(s\) paga\(s\) hoje com valor diferente da venda no caixa \(item somado ou desconto\)\. Veja em Detalhes\./.test(texto), 'nota das pagas com diferença');
   ok(/R\$\s*30,00\s*venda R\$\s*33,50/.test(await tela.locator('.comandas-linhas > li').first().innerText().then(limpo)), 'valor da comanda e o da venda (da API)');
@@ -229,7 +226,6 @@ try {
   pop = s.locator('.vendas-pdv-popup');
   await pop.waitFor();
   texto = await pop.innerText().then(limpo);
-  await dump('detalhe', pop);
   ok(/Comanda 420/.test(texto) && /Aberta 11:00 · fechada 11:40/.test(texto), 'título e subtítulo do detalhe');
   ok(/Valor da comanda\s*R\$\s*30,00/.test(texto) && /Paga/.test(texto) && /Fechada no caixa · Ficou aberta 40 min · Lançou: Atendente Teste A/.test(texto), 'topo do detalhe');
   ok((await pop.locator('.comandas-tempo-passo').count()) === 5 && (await pop.locator('.comandas-tempo-passo.marca-cancelado').count()) === 1 && (await pop.locator('.comandas-tempo-passo.marca-caixa').count()) === 1, 'linha do tempo com as marcas');

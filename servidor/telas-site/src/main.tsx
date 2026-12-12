@@ -19,6 +19,7 @@ import { montarReajuste } from "./telas/reajuste/index.tsx";
 import { montarUniformes } from "./telas/uniformes/index.tsx";
 import { ligarAjudaDasTelas } from "./ajuda/botao.ts";
 import { montarPaineisOcorrencias } from "./telas/ocorrencias-painel/index.tsx";
+import { montarComandasCreare } from "./telas/comandas-creare/index.tsx";
 
 // Entrada do bundle dist/dp/react/telas-dp.js: monta as telas do DP já migradas para React, na ordem em que as views existiam
 // no site (o <script> fica no lugar dos arquivos antigos em dist/index.html). Tela nova migrada: acrescente aqui.
@@ -61,3 +62,6 @@ montarUniformes();
 ligarAjudaDasTelas();
 // Painéis de DES - Ocorrências e DES - Tipos de Ocorrência (10/12/2026): as telas seguem em JS e chamam window.CicluzPaineisDp ao abrir.
 montarPaineisOcorrencias();
+// VND - API Vendas Comandas TNP / Sistema Compilart (Entradas › API, 12/12/2026): no lugar de dist/comandas-creare/; o menu chama
+// window.CicluzComandasCreare (cards e abrir) e a tela nasce na primeira abertura, na moldura de dist/compras/ui.js.
+montarComandasCreare();
