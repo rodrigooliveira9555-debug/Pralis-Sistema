@@ -1810,7 +1810,7 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 .stepper-anel > .cabecalho-cartao-botao.recolher { position: absolute; top: 8px; right: 14px; } /* na altura do selo "Etapa N de M", acima do anel */
 /* Experimento no Novo cliente (Rodrigo, 12/12/2026): espaço padrão 10 no cartão de etapas e nos cartões PF/PJ */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { padding: 10px; } /* selo 10 do topo e da lateral; 10 até o "Agora" e 10 até a linha de baixo vêm do gap */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-passos { gap: 10px; } /* 10 entre os círculos 1 e 2 */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-passos { gap: 5px; } /* 5 entre os círculos 1 e 2 (Rodrigo, 12/12/2026) */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .cabecalho-cartao-botao.recolher { top: 3px; right: 10px; } /* centrado no selo, 10 da lateral */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { padding: 11px; } /* borda 1 + 11: o mesmo lugar do marcado (borda 2 + 10), sem pular */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao[data-marcado=true] { padding: 10px; } /* ícone e marca a 10 de dentro da borda */
@@ -1882,3 +1882,4 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .people-bottom-header { border-radius: 20px; corner-shape: var(--ui-canto, round); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { border-radius: 14px; corner-shape: var(--ui-canto, round); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { border-radius: 10px; corner-shape: var(--ui-canto, round); }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --ui-header-icon-diameter: 24px; --ui-header-icon-inset: 0px; } /* ícone do cabeçalho principal 24×24, sem folga (Rodrigo, 12/12/2026) */
