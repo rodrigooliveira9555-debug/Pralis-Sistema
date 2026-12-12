@@ -2017,3 +2017,11 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-cartao-wrap::after { content: none; }
 /* Busca das listas de escolha com 48 de altura e letra 14 (Rodrigo, 12/12/2026), em teste no Novo cliente. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa > .compras-escolha-lista > .escolha-barra > .compras-lista-busca { --campo-altura: 48px; --ui-field-height: 48px; --ui-input-size: 14px; height: 48px; min-height: 48px; font-size: 14px; }
+/* Botão Fixo / Solto (Rodrigo, 12/12/2026: "ISSO"), na outra ponta do selo "Etapa N de M", no mesmo desenho: Fixo como o Ativo (círculo na cor da
+   origem com o alfinete, corpo 30%); Solto como o Inativo (círculo cinza com o alfinete riscado, corpo cinza claro). Solto: o cartão não fica preso. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-selo { grid-row: 1; grid-column: 1; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar { justify-self: end; margin: 0; border: 0; cursor: pointer; }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar[aria-pressed="false"] { background: var(--botao-cinza); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .stepper-cartao-fixar[aria-pressed="false"] svg { background: var(--bola-cinza); }
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel:has(> .cabecalho-cartao-botao.recolher) > .stepper-cartao-fixar { margin-right: 48px; } /* com o cabeçalho encolhido, o botão de mostrar fica no canto */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog).cabecalho-solto .stepper-cartao-wrap { position: relative; top: auto; }
