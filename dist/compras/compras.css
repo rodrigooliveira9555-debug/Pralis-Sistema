@@ -1911,8 +1911,8 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha { min-height: 36px; height: 36px; padding: 0 11px; gap: 12px; } /* 11 + 1 de borda do quadro = 12 */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha .compras-hier-texto, body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa .compras-escolha-itens > .compras-hier-linha .compras-hier-texto > b { font: 400 14px/18px var(--ui-font); }
 /* Calendário da data (modo grade) no mesmo padrão, em teste no Novo cliente (Rodrigo, 12/12/2026): 20 do bloco de cima até o nome (Dia, Mês),
-   10 do nome até o bloco, 10 das laterais, 5 entre os botões; botões de 36 com texto 14 sem negrito, como a roleta. */
-:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-rotulo { padding-left: 0; }
+   12 do nome até o bloco, 12 das laterais, 6 entre os botões; nome (Dia, Mês) 14 sem negrito; botões de 36 com texto 14 sem negrito, como a roleta. */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-rotulo { padding-left: 0; font: 400 14px/20px var(--ui-font); }
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > :not(.compras-folha-cab) + .compras-rotulo { margin-top: 18px; } /* 18 + 6 do espaço da caixa = 24 */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-rotulo + .compras-grade-escolha { margin-top: 6px; } /* 6 + 6 = 12 */
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-folha-caixa.compras-aniv-painel > .compras-grade-escolha:not(.compras-hora-lista) { gap: 6px; }
