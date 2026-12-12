@@ -1912,13 +1912,13 @@ body .compras-folha-cab .compras-folha-titulo { color: var(--texto-vazado, #fff)
    Quadro 20 (bloco, cabeçalho secundário, barra de baixo) · cartão 14 (PF/PJ) · ícone quadrado 10 · cabeçalho principal e folha retos · botões círculo ou pílula. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-cartao-wrap { --quadro-canto: calc(20px * var(--canto-k, 1)); }
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-fieldset { --linha-canto: max(0px, calc(20px * var(--canto-k, 1) - 1px)); border-radius: calc(20px * var(--canto-k, 1)); } /* a linha da ponta: canto do quadro − 1 de borda (concêntrico) */
-/* Barra de baixo com 60 (Rodrigo, 12/12/2026), no mesmo desenho do quadro das linhas: botões de 36 a 12 das bordas e 12 entre eles, o símbolo do meio
+/* Barra de baixo com 60 (Rodrigo, 12/12/2026), no mesmo desenho do quadro das linhas: botões de 36 a 12 das bordas e 6 entre eles (era 12; Rodrigo, 12/12/2026), o símbolo do meio
    com 36 de diâmetro e o canto redondo de 30 (o círculo de 36 a 12 da borda, concêntrico, como os quadros). Onde os 11 botões de 36 não cabem
    (telas estreitas), ficam os tamanhos menores de antes, com a mesma altura e o mesmo respiro de 12. O vidro (Liquid Glass) é o de people-header-pilot.css. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { min-height: 60px; padding: 0 12px; border-radius: 30px; corner-shape: round; }
-@media (min-width: 600px) {
+@media (min-width: 540px) {
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 0 12px; }
-  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header :is(.people-footer-left, .people-footer-right, .people-bottom-extras) { gap: 12px; }
+  body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header :is(.people-footer-left, .people-footer-right, .people-bottom-extras) { gap: 6px; }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header button:not(.people-toolbar-choice):not(.people-toolbar-options button):not(.people-home-logo) { flex: 0 0 36px; width: 36px; height: 36px; min-width: 36px; padding: 7px; }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header .people-home-logo { width: 36px; height: 36px; padding: 0; flex: 0 0 36px; min-width: 36px; }
   body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel).app-screen-shell .people-bottom-header .people-home-logo .people-footer-symbol { width: 36px; height: 36px; }
@@ -2009,3 +2009,5 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 .compras-chips:has(> .compras-chip:first-child:nth-last-child(2)) > .compras-chip:not(.ativo):not(:disabled):is(:hover, :active) { position: relative; z-index: 1; display: grid; place-items: center; min-width: 0; min-height: 0; height: 24px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--layout-ink, #606066); font: 400 12px/16px var(--ui-font); white-space: nowrap; }
 .compras-chips:has(> .compras-chip:first-child:nth-last-child(2)) > .compras-chip.ativo { color: var(--texto-vazado, #fff); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .compras-chips:has(> .compras-chip:first-child:nth-last-child(2))::before { transition: none; } }
+/* Cartão das etapas com o mesmo canto dos quadros (Rodrigo, 12/12/2026): 30 redondo, no lugar dos 26 do canto contínuo. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { border-radius: 30px; corner-shape: round; }
