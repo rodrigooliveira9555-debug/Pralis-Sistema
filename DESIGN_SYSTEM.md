@@ -1,5 +1,13 @@
 # CICLUZ — referência de interface
 
+## VND - API Vendas Comandas TNP / Sistema Compilart: a tela é React (12/12/2026, migração da tela em JavaScript)
+**Regra:** a tela de comandas (Entradas › API) mora em `servidor/telas-site/src/telas/comandas-creare/` (bundle `dist/dp/react/telas-dp.js`),
+com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs, popup
+`CicluzVendasPdvPopup`, campo de data `U.campoData`. O CSS próprio (`.comandas-*`) foi, sem mudança, para o fim de
+`dist/vendas-pdv/vendas-pdv.css`; nenhum estilo novo. Conferido em 320/390/1024, claro e escuro, sem rolagem lateral, prints iguais aos da
+tela antiga (`tests/comandas-creare-telas.mjs`).
+**Substitui:** `dist/comandas-creare/` (dados.js, detalhe.js, tela.js e comandas-creare.css), que saiu.
+**Quem decidiu:** Rodrigo (CLAUDE.md seção 7: telas migram para React uma por vez).
 ## MER - Ficha Técnica de Produtos: a ficha técnica mora na Ficha do Produto (11/12/2026, Ficha do Produto — Estrutura e Processos, Bloco C)
 **Regra:** a ficha técnica é editada em React dentro da Ficha do Produto (`/novo/fichas/<produto>` lista as fichas técnicas do produto;
 `/novo/fichas/<produto>/tecnica/<ficha | nova>` abre uma), na ordem do PDF: 1. Produto (do cadastro, só leitura) · 2. Estoque (Bloco D) ·

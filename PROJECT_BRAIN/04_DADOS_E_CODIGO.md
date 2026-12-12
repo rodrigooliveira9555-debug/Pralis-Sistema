@@ -666,6 +666,12 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   cadastro do cargo aberto pela lista). Os cargos e o cadastro do cargo (`editJob`, `#job-edit`) ficam no `dist/index.html`: são globais
   lidas por Escalas, Lotação, Ficha de Cargos e outras. **Saiu:** `showJobs`, `renderJobs`, `refreshJobFilter`, `requestJobDeletion` e a
   camada `#job-confirm` do `dist/index.html`.
+- **Fora do DP (12/12/2026): VND - API Vendas Comandas TNP / Sistema Compilart** (Entradas › API, `CicluzComandasCreare`) em
+  `servidor/telas-site/src/telas/comandas-creare/`, no mesmo bundle. Só lê `/api/comandas-creare*` (fetch com o cookie da sessão; nada no
+  aparelho); mesmos cartão, endereço `#/entradas-vendas/api/comandas-creare-painel`, view `comandas-creare-view`, textos e HTML (popup
+  pelo `CicluzVendasPdvPopup`, dia pelo `U.campoData`). O CSS foi, sem mudança, para o fim de `dist/vendas-pdv/vendas-pdv.css`. HTML igual
+  ao da tela antiga e prints iguais (8 de 8, só o logo animado da barra de baixo muda). **Saiu:** `dist/comandas-creare/` inteira.
+  Teste: `tests/comandas-creare-telas.mjs` e `src/telas/comandas-creare/regras.test.ts`.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 

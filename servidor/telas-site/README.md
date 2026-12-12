@@ -92,3 +92,6 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
 - DES - Cargos C/Salários (`showJobs`), em `src/telas/cargos/`: a lista (busca, categoria, colunas recolhíveis, desativar e reativar
   com a confirmação). Os cargos (`jobsCurrent`, `customJobs`, `jobOverrides`, `jobIcons`) e o cadastro do cargo (`editJob`, `#job-edit`)
   continuam no script do `dist/index.html`, lidos por outras telas. Saiu de lá o `showJobs`/`renderJobs` e a camada `#job-confirm`.
+- VND - API Vendas Comandas TNP / Sistema Compilart (`CicluzComandasCreare`, Entradas › API, fora do DP), em
+  `src/telas/comandas-creare/`, na moldura de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê
+  `/api/comandas-creare*` (`api.ts`), popup pelo `CicluzVendasPdvPopup`, dia pelo `U.campoData`. Saiu `dist/comandas-creare/`.

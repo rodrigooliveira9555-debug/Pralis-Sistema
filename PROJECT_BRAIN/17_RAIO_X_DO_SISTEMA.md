@@ -148,7 +148,7 @@ Regra deste documento: **o código vence a documentação antiga**. O que não d
 Ordem de carga relevante no `index.html`: `cicluz-sync.js` → `cicluz-sessao.js` (logo depois dos CSS, antes de tudo) →
 … `groups.js` … `agenda-menu.js` … `mobile-menu.js` → `marca-luz.js` → `navigation-layout.js` → `menu-reveal.js` →
 `header-save.js` … `people-header-pilot.js` … módulos (`compras/`, `lancamentos/`, `transferencias/`, `producao/`,
-`agenda/`, `caixa/`, `acessos/`, `vendas-pdv/`, `comandas-creare/`, `extrato-tnp/`) → **`rotas.js` por último**.
+`agenda/`, `caixa/`, `acessos/`, `vendas-pdv/`, `extrato-tnp/`; o Sistema comandas vem no `dp/react/telas-dp.js`) → **`rotas.js` por último**.
 
 ---
 
@@ -218,7 +218,7 @@ Todos os outros `vz-` são **vazios** ("Área prevista…"), com o caminho "Grup
 | Pastas Documentos | VND - Contratos Clientes | (vazia) | `vz-doc-…` | — | Vazio |
 | Pastas Documentos | VND - Documentos Clientes | (vazia) | `vz-doc-…` | — | Vazio |
 | API | VND - Vendas dos PDVs | Vendas do CREARE ao vivo, por PDV, horário e tipo de pagamento | `vendas-pdv:relatorio` → `CicluzVendasPdv.abrir('relatorio')` | `dist/vendas-pdv/tela.js` (+ `dados.js`, `filtros.js`, `popup.js`) | Real, servidor (`/api/vendas-pdv`; lê a cada 60 s enquanto à vista) |
-| API | VND - Vendas / Sistema comandas | Comandas do CREARE ao vivo: abertas, puxadas no caixa, abandonadas e pagas | `comandas-creare:painel` → `CicluzComandasCreare.abrir('painel')` | `dist/comandas-creare/tela.js` (+ `dados.js`, `detalhe.js`) | Real, servidor; **só administrador** (403 → "O painel de comandas é só do administrador.") |
+| API | VND - Vendas / Sistema comandas | Comandas do CREARE ao vivo: abertas, puxadas no caixa, abandonadas e pagas | `comandas-creare:painel` → `CicluzComandasCreare.abrir('painel')` | React: `servidor/telas-site/src/telas/comandas-creare/` (no `dist/dp/react/telas-dp.js`; CSS no fim de `dist/vendas-pdv/vendas-pdv.css`) | Real, servidor; **só administrador** (403 → "O painel de comandas é só do administrador.") |
 
 Cartões do Caixa que existem no código mas **não aparecem no menu**: `VND - Gerência de Caixas` ("Monitor, recebimento e
 mensagens", grupo `caixa`) e `CNT - Tesouraria` ("Transferências, lacres, conferência e saldo das contas", grupo `tesouraria`)
@@ -2293,7 +2293,7 @@ Chaves do registro: `{ id 'cl-…', tipoPessoa fisica|juridica, cadastro simples
 | VND - Gerência de Caixas | `dist/caixa/gerencia*.js` | **NÃO** — demonstração | idem; **sem cartão no menu hoje** (ver §3.9) |
 | CNT - Tesouraria (Transferências, Nova transferência, Contas e saldos) | `dist/caixa/tesouraria*.js` | **NÃO** — demonstração | idem; **sem cartão no menu hoje** (ver §3.10) |
 | VND - Vendas dos PDVs (Entradas › API) | `dist/vendas-pdv/*.js` | Só leitura ao vivo | API `/api/vendas-pdv*` → repassa ao Sistema Pralis (S1) `/api/s2/vendas*`; o S2 **não guarda venda** |
-| VND - Vendas / Sistema comandas (Entradas › API) | `dist/comandas-creare/*.js` | Só leitura ao vivo | API `/api/comandas-creare*` → S1 `/api/s2/comandas*`; não guarda |
+| VND - Vendas / Sistema comandas (Entradas › API) | `servidor/telas-site/src/telas/comandas-creare/` (React, 12/12/2026) | Só leitura ao vivo | API `/api/comandas-creare*` → S1 `/api/s2/comandas*`; não guarda |
 | Open Finance · Caixa TNP (Resultados › API) | `dist/extrato-tnp/*.js` | Só leitura (+ exportar CSV no aparelho) | API `/api/extrato-tnp*` → coletor Pluggy `/api/v1/extrato`; não guarda |
 | Consulta CNPJ/CEP (apoio de cadastro) | `dist/consultas-publicas.js` | Só leitura | BrasilAPI direto do navegador (não passa pelo servidor do CICLUZ) |
 
@@ -2810,7 +2810,7 @@ categoriaFechamentoCaixa, total, quantidade}]`.
 ---
 
 ### 3.12 VND - Vendas / Sistema comandas (Entradas › API)
-**Arquivos:** `dist/comandas-creare/dados.js`, `tela.js`, `detalhe.js`. Servidor `servidor/api/src/comandas-creare/*`.
+**Arquivos:** `servidor/telas-site/src/telas/comandas-creare/` (React desde 12/12/2026: `ComandasTela.tsx`, `Detalhe.tsx`, `regras.ts`; antes `dist/comandas-creare/`, removida). Servidor `servidor/api/src/comandas-creare/*`.
 **Leitura ao vivo** do S1 (`/api/s2/comandas*`), mesmo token/URL das vendas; S2 não guarda. **Só administrador** (e empresa
 da loja). Lê a cada 60 s (não redesenha com o detalhe aberto). Aviso se o retrato do robô tem **mais de 5 min**.
 **Abas:** Abertas · Fechadas · Status 4 (com contador). **Indicadores ("Agora"):** Abertas agora (puxadas, contas),
