@@ -1,6 +1,7 @@
 import type { ExamesDoCargo, Prestadores } from "../telas/exames/tipos.ts";
 import type { Ficha, Jornada, Unidade } from "../telas/fichas/tipos.ts";
 import type { EstadoCatalogo } from "../telas/ocorrencias-painel/regras.ts";
+import type { PonteHorario } from "../telas/horario-funcionamento/ponte.ts";
 
 /** window.CicluzJobCards: a ficha de cada cargo, lida pelas outras telas (Escalas, Contratos, Horas extras, Avaliações, Caixa). */
 export type FichasDeCargo = {
@@ -261,6 +262,8 @@ export type OpcoesDoPopup = {
   montar(corpo: HTMLElement): void;
 };
 type Abrir = (opcoes?: Record<string, unknown>) => void;
+/** A moldura de tela do Compras (CicluzComprasUI.criarTela). */
+export type TelaDoSite = { view: HTMLElement; head: HTMLElement; body: HTMLElement; ativar(): void };
 type Janela = Window & {
   CicluzPeople?: CicluzPeople;
   CicluzDocuments?: CicluzDocuments;
@@ -345,6 +348,11 @@ type Janela = Window & {
     ): Promise<{ ok: true; data: { completo?: { dados?: unknown } } } | { ok: false; erro: string }>;
     linhas(dados: unknown): { resumo: [string, string][]; dependentes: [string, string][][] };
   };
+  /** A conta de 3 letras dos identificadores (dist/bakery-icons.js). */
+  CicluzIdentity?: { compact(texto: string): string };
+  /** Ícones da padaria (dist/bakery-icons.js) e os importados na biblioteca (dist/icon-library-manager.js). */
+  CicluzBakeryIcons?: { id: string; label: string; path: string }[];
+  CicluzIconLibrary?: { custom?: ({ id?: unknown; label?: string; path?: string } | null)[] };
   CicluzComprasUI?: {
     criarTela(o: {
       id: string;
@@ -356,7 +364,31 @@ type Janela = Window & {
       corTexto?: string;
       /** Classes a mais na view (o Sistema comandas usa as de Vendas dos PDVs). */
       classe?: string;
-    }): { view: HTMLElement; body: HTMLElement; ativar(): void };
+    }): TelaDoSite;
+    /** Botão redondo no cabeçalho da tela (criar: é o + do menu rápido). */
+    atalho?(
+      tela: TelaDoSite,
+      rotulo: string,
+      path: string,
+      acao: () => void,
+      o?: { criar?: boolean },
+    ): HTMLButtonElement;
+    /** Busca pela lupa do rodapé: a caixa (criada uma vez por tela) entra no corpo a cada desenho; aoBuscar recebe o texto. */
+    buscaRodape?(tela: TelaDoSite, rotulo: string, aoBuscar: (valor: string) => void): HTMLElement;
+    /** Cabeçalho das colunas de uma lista em grade (colunas recolhíveis; a escolha fica no aparelho, na chave preferencia). */
+    cabecalhoColunas?(
+      grade: string,
+      colunas: { chave: string; rotulo: string; ocultavel?: boolean }[],
+      o: { lista: HTMLElement; preferencia: string },
+    ): HTMLElement & { botaoGeral?: HTMLElement };
+    /** Explicação da lista dentro do quadro, que se fecha (a escolha fica no aparelho, por chave). */
+    infoDaLista?(sec: HTMLElement, texto: string, chave: string): HTMLElement;
+    /** Arrastar com o mouse para rolar a lista para os lados. */
+    arrastarParaRolar?(caixa: HTMLElement): void;
+    /** Painel flutuante preso a um botão: fecha no Esc e tocando fora; devolve abrir(sim). */
+    flutuante?(ancora: HTMLElement, painel: HTMLElement): (sim: boolean) => void;
+    /** Põe o ícone nas linhas de campo (.compras-campo) que ainda não têm. */
+    iconarLinhas?(raiz: HTMLElement): void;
     /** Desenhos dos ícones do cabeçalho (criarTela({ icone })); a tela pode acrescentar o seu. */
     ICONES?: Record<string, string>;
     /** O ícone (só o <path>) que o site põe na linha do campo, escolhido pelo nome do campo (compras/ui.js). */
@@ -430,8 +462,11 @@ type Janela = Window & {
       daPrimeiraVenda: boolean;
     };
   };
-  /** VND - Horário de Funcionamento (dist/compras/horario-funcionamento.js): os horários cadastrados neste aparelho. */
-  CicluzHorarioFuncionamento?: { itens(): { id: string }[] };
+  /**
+   * VND - Horário de Funcionamento (src/telas/horario-funcionamento, antes dist/compras/horario-funcionamento.js): os horários deste
+   * aparelho e o cadastro; lida por caixa/dados.js, groups.js, compras/modulo.js, compras/horarios-dos-caixas.js e Vendas dos PDVs.
+   */
+  CicluzHorarioFuncionamento?: PonteHorario;
   /** Patrimônio (dist/producao/servico.js): o nome da máquina de um bem. */
   CicluzProducaoServico?: { nomeDaMaquina(patrimonioId: string): string };
   /** Sistema comandas (src/telas/comandas-creare): o menu de Entradas › API lê os cartões e abre pelo id (index.html). */

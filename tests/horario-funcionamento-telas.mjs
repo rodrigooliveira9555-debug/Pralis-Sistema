@@ -1,5 +1,6 @@
 // VND - Horário de Funcionamento (Entradas › Vendas › Cadastros Geral), no navegador. Escrito ANTES da migração para React (P-92, 12/12/2026)
-// contra a tela antiga (dist/compras/horario-funcionamento.js), para a tela nova provar que faz o mesmo. Esta tela GRAVA NO APARELHO
+// contra a tela antiga (dist/compras/horario-funcionamento.js, 144 verificações verdes), para a tela nova (servidor/telas-site/src/telas/
+// horario-funcionamento) provar que faz o mesmo. Esta tela GRAVA NO APARELHO
 // (cicluz-horarios-funcionamento-v2, e converte a v1 uma vez): o teste confere o conteúdo exato gravado, campo a campo e na mesma ordem.
 // Confere: a ponte window.CicluzHorarioFuncionamento (mesmas funções, mesmas respostas), o cartão e o endereço do menu, a lista (ordem,
 // textos, identificador, contagem, busca), ativar e desativar (regrava byte a byte o que estava), o cadastro (novo, editar, ícone, faixas,
@@ -121,6 +122,9 @@ try {
     const original = JSON.stringify(V2);
     ok((await lerChave(s)) === original, 'abrir o site não regrava nada (o conjunto fica byte a byte)');
     ok((await lerChave(s, KEY_V1)) === null, 'sem v1, nenhuma v1 aparece');
+    // A tela é React (servidor/telas-site/src/telas/horario-funcionamento, no bundle dist/dp/react/telas-dp.js): o script antigo saiu.
+    ok(await s.evaluate(() => ![...document.querySelectorAll('script[src]')].some((n) => /compras\/horario-funcionamento\.js/.test(n.getAttribute('src')))), 'nenhum <script> de dist/compras/horario-funcionamento.js no index.html');
+    ok(await s.evaluate(async () => (await fetch('compras/horario-funcionamento.js', { cache: 'no-store' })).status === 404), 'dist/compras/horario-funcionamento.js não existe mais');
 
     // A ponte, como caixa/dados.js, vendas-pdv (React), groups.js e horarios-dos-caixas.js a usam.
     const chaves = await s.evaluate(() => Object.keys(window.CicluzHorarioFuncionamento).sort().join(','));
@@ -528,6 +532,48 @@ try {
     ok(limpo(await janela(s).locator('h2').textContent()) === 'Novo horário de funcionamento', 'o + do cabeçalho abre o novo');
     await janela(s).getByRole('button', { name: 'Cancelar' }).click();
     guardar('vazio.html', await htmlDe(tela(s).locator('.content')));
+    await ctx.close();
+  }
+
+  /* ================= 7. VND - Grupos de Vendas › subgrupo (groups.js): escolha, selo, cartões das faixas e o "cria e volta" ================= */
+  {
+    const um = { version: 2, itens: [{ id: 'hf-teste', nome: 'Horário Teste', identidade: { modo: 'sigla', sigla: 'HT', icone: 'relogio' }, faixas: [{ id: 'fx-1', nome: 'Normal', dias: ['1', '2', '3', '4', '5'], abre: '06:00', fecha: '13:30' }, { id: 'fx-2', dias: ['6'], abre: '22:00', fecha: '02:00' }], ativo: true }] };
+    const { ctx, s } = await novaPagina({ [KEY]: JSON.stringify(um) });
+    await s.evaluate(() => {
+      const g = financialGroups.vendas[0];
+      g.children[0].horarioId = 'hf-teste';
+      showTiGroup('vendas');
+      document.querySelector('#sector-view [data-id="' + g.id + '"] .financial-expand')?.click();
+      document.querySelector('#sector-view [data-id="' + g.children[0].id + '"]').click();
+    });
+    await s.waitForFunction(() => [...document.querySelectorAll('#sector-view .transferencia-secao-titulo')].some((x) => x.textContent === 'Horário de funcionamento'));
+    const ler = () => s.evaluate(() => {
+      const sec = [...document.querySelectorAll('#sector-view .transferencia-secao')].find((x) => x.querySelector('.transferencia-secao-titulo')?.textContent === 'Horário de funcionamento');
+      return {
+        selo: sec.querySelector('.compras-escolha-resumo .compras-hier-icone')?.innerHTML,
+        resumo: [...sec.querySelectorAll('.compras-escolha-resumo .compras-hier-texto > *')].map((x) => x.textContent).join(' | '),
+        legendas: [...sec.querySelectorAll('.compras-etapa legend')].map((x) => x.textContent).join('|'),
+        linhas: [...sec.querySelectorAll('.compras-etapa .compras-campo')].map((x) => x.textContent).join('|'),
+        icones: sec.querySelectorAll('.compras-etapa .compras-campo-icone').length,
+        html: sec.outerHTML,
+      };
+    });
+    let g = await ler();
+    ok(g.selo === '<span class="sigla-text">HT</span>' && g.resumo === 'Horário Teste | Seg a Sex 06:00–13:30 · Sáb 22:00–02:00 (dia seguinte)', 'groups.js mostra o horário do subgrupo com o selo e as faixas: ' + JSON.stringify([g.selo, g.resumo]));
+    ok(g.legendas === 'Normal|Faixa 2' && g.linhas === 'DiasSegTerQuaQuiSexSábDomFer|Abre às06:00|Fecha às13:30|DiasSegTerQuaQuiSexSábDomFer|Abre às22:00|Fecha às02:00 (dia seguinte)' && g.icones === 6, 'groups.js mostra as faixas em cartões (cartoesDasFaixas): ' + JSON.stringify([g.legendas, g.linhas, g.icones]));
+    guardar('groups-horario.html', g.html);
+    await s.evaluate(() => [...document.querySelectorAll('#sector-view .compras-adicionar-item')].find((b) => b.getAttribute('aria-label') === 'Novo horário').click());
+    await janela(s).waitFor();
+    ok(limpo(await janela(s).locator('h2').textContent()) === 'Novo horário de funcionamento', 'o "Novo horário" de groups.js abre o cadastro por cima');
+    await janela(s).getByRole('textbox', { name: 'Nome do horário *' }).fill('Grupo Novo');
+    await janela(s).getByRole('button', { name: 'Domingo', exact: true }).click();
+    await janela(s).getByRole('textbox', { name: 'Abre às' }).fill('08:00');
+    await janela(s).getByRole('textbox', { name: 'Fecha às' }).fill('12:00');
+    ok((await salvar(s)) === '' && (await janela(s).count()) === 0, 'salvar o novo pela tela de grupos');
+    g = await ler();
+    ok(g.selo === '<span class="sigla-text">GRU</span>' && g.resumo === 'Grupo Novo | Dom 08:00–12:00' && g.legendas === 'Faixa 1', 'o horário novo volta já escolhido no subgrupo, com os cartões: ' + JSON.stringify([g.selo, g.resumo, g.legendas]));
+    const gravadoG = JSON.parse(await lerChave(s));
+    ok(gravadoG.itens.length === 2 && JSON.stringify(gravadoG.itens[0]) === JSON.stringify(um.itens[0]) && gravadoG.itens[1].nome === 'Grupo Novo', 'o horário que já estava fica idêntico; o novo entra depois');
     await ctx.close();
   }
 
