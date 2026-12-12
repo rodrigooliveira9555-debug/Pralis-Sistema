@@ -1808,6 +1808,15 @@ body :is(dialog, .view:has(.compras-secao.secao-faixa, .padrao-cadastro)).app-sc
 :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel):not(.transferencia-tela) .padrao-cadastro .compras-fieldset > .account-status:not(.compras-tipo-pessoa):has(> .account-status-row):has(> small) { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; padding-left: 14px; padding-right: 9px; }
 .stepper-anel:has(> .cabecalho-cartao-botao.recolher) { position: relative; }
 .stepper-anel > .cabecalho-cartao-botao.recolher { position: absolute; top: 8px; right: 14px; } /* na altura do selo "Etapa N de M", acima do anel */
+/* Experimento no Novo cliente (Rodrigo, 12/12/2026): espaço padrão 10 no cartão de etapas e nos cartões PF/PJ */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { padding: 10px; } /* selo 10 do topo e da lateral; 10 até o "Agora" e 10 até a linha de baixo vêm do gap */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel .stepper-cartao-passos { gap: 10px; } /* 10 entre os círculos 1 e 2 */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel > .cabecalho-cartao-botao.recolher { top: 3px; right: 10px; } /* centrado no selo, 10 da lateral */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao { padding: 11px; } /* borda 1 + 11: o mesmo lugar do marcado (borda 2 + 10), sem pular */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cartao[data-marcado=true] { padding: 10px; } /* ícone e marca a 10 de dentro da borda */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab { gap: 10px; min-height: 36px; } /* 10 do ícone ao texto e do texto à marca */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone { width: 36px; height: 36px; } /* ícone quadrado 36, desenho 18 */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-tipo-cab > .compras-linha-icone svg { width: 18px; height: 18px; }
 .cabecalho-cartao-botao.recolher svg { transition: transform .2s; }
 .people-top-hidden .cabecalho-cartao-botao.recolher svg { transform: rotate(180deg); }
 body :is(#sector-view, .view, dialog, .dialog).app-screen-shell:has(.cabecalho-cartao-botao.recolher):is(:not(.people-top-hidden), :has(.stepper-anel)) .people-bottom-header button.people-header-toggle { display: none; }
