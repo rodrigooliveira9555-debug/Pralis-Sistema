@@ -1730,7 +1730,7 @@ body:is(.dark-theme, :not(.dark-theme)) :is(.compras-dialog,.compras-view,#secto
 /* Cabeçalho de etapas em CARTÃO (Rodrigo, 11/12/2026, modelo B; PILOTO no cadastro de cliente; stepper.js > createCartao): a faixa da cor da tela
    continua o cabeçalho e um cartão branco sobe por cima dela com o selo da etapa, o nome da etapa de agora, a próxima, o anel do andamento e os números. */
 .compras-form .stepper-wrap.stepper-cartao-wrap, .stepper-cartao-wrap { --quadro-canto: 14px; position: sticky; top: -6px; z-index: 4; grid-column: 1 / -1; min-width: 0; margin: -6px 0 0; padding: 0 0 10px; isolation: isolate; } /* sobe 6 dos 14 px do respiro do conteúdo (o cartão fica a 8 px do cabeçalho, na faixa da cor), na mesma posição em que fica preso, e não anda ao rolar (Rodrigo, 11/12/2026) */
-.stepper-cartao-wrap::before { content: ''; position: absolute; z-index: -1; top: -40px; left: -14px; right: -14px; height: calc(40px + 11px + 46px + 8px + 9px); border-radius: 0 0 var(--quadro-canto) var(--quadro-canto); corner-shape: var(--ui-canto, round); background: var(--menu-accent, #eab308); } /* a cor do cabeçalho vai de ponta a ponta, com os cantos de baixo arredondados como os quadros (opção A: na beira aparece um pouco do fundo dentro da curva), e termina na linha do meio das barrinhas, cerca de 2/3 do cartão: 11 de respiro + 46 do anel + 8 de espaço + 9 até o meio da barrinha (Rodrigo, 11/12/2026) */
+.stepper-cartao-wrap::before { content: ''; position: absolute; z-index: -1; top: -40px; left: calc(-1 * var(--tela-respiro, 14px)); right: calc(-1 * var(--tela-respiro, 14px)); height: calc(40px + 11px + 46px + 8px + 9px); border-radius: 0 0 var(--quadro-canto) var(--quadro-canto); corner-shape: var(--ui-canto, round); background: var(--menu-accent, #eab308); } /* a cor do cabeçalho vai de ponta a ponta, com os cantos de baixo arredondados como os quadros (opção A: na beira aparece um pouco do fundo dentro da curva), e termina na linha do meio das barrinhas, cerca de 2/3 do cartão: 11 de respiro + 46 do anel + 8 de espaço + 9 até o meio da barrinha (Rodrigo, 11/12/2026) */
 .stepper-cartao-wrap::after { content: ''; position: absolute; z-index: -2; top: -40px; left: -50vw; right: -50vw; bottom: 0; background: var(--layout-gap, #f5f5f7); }
 /* Cartão de etapas, modelo 2 das barrinhas (Rodrigo, 11/12/2026): fundo na cor da tela bem clara, sem sombra, com a faixa da cor à esquerda
    contornando o canto, como os quadros. Uma barrinha por etapa: cinza a fazer, cor da tela feita ou atual. Anel da porcentagem à direita. */
@@ -1778,7 +1778,12 @@ body.dark-theme .stepper-anel { box-shadow: 0 10px 28px rgb(0 0 0 / .35); }
 body.dark-theme .stepper-anel .stepper-cartao-peq { color: var(--stepper-cartao-suave); } /* as barrinhas pintam o texto pequeno na cor da tela no escuro; no modelo B ele fica cinza suave */
 /* CABEÇALHO ENCOLHIDO (Rodrigo, 11/12/2026): o cartão de etapas fica a 14 px do topo, a mesma distância das laterais; o botão de encolher/mostrar
    fica no cabeçalho (no lugar do "…") e, encolhido, no canto de cima do cartão. O da barra de baixo sai onde o cabeçalho tem o botão. */
-body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao-wrap { top: 0; margin-top: -14px; }
+body :is(#sector-view, .view, dialog, .dialog).people-top-hidden .stepper-cartao-wrap { top: calc(var(--tela-respiro, 14px) - 14px); margin-top: calc(var(--tela-respiro, 14px) - 28px); } /* encolhido, o cartão fica do topo à mesma distância das laterais */
+/* RESPIRO DO NOVO CLIENTE (Rodrigo, 11/12/2026, teste só nesta tela, a que usa o cartão de etapas modelo B): laterais de 10 px (eram 14);
+   do bloco de cima (ou do cartão de etapas) até o título do bloco seguinte, 20 px (eram 33 e 35); do título até o bloco, 5 px como antes. */
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) { --tela-respiro: 10px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset { margin-top: 21px; }
+:is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .compras-etapa > .compras-fieldset:first-child { margin-top: 23px; }
 .stepper-anel:has(> .cabecalho-cartao-botao.recolher) { position: relative; }
 .stepper-anel > .cabecalho-cartao-botao.recolher { position: absolute; top: 8px; right: 14px; } /* na altura do selo "Etapa N de M", acima do anel */
 .cabecalho-cartao-botao.recolher svg { transition: transform .2s; }
