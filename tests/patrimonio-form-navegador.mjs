@@ -279,8 +279,9 @@ await Promise.all([aba.waitForEvent('close', { timeout: 30000 }), aba.getByRole(
 const avisos = await p.evaluate(() => window.__avisos);
 const daAba = await bemNoServidor((b) => b.numero === 'T-902');
 ok(daAba && avisos.length === 1 && avisos[0].tipo === 'cicluz-bem-salvo' && avisos[0].id === daAba.id, 'A aba do "Novo bem" salva, avisa quem abriu com o id do bem e fecha');
-const vnd = await p.evaluate(async () => (await fetch('/groups.js', { cache: 'no-store' })).text());
-ok(vnd.includes("window.open('/novo/patrimonios/novo?janela=1','_blank')") && !vnd.includes('CicluzProducaoPatrimonioForm'), 'VND - Grupos de Vendas: "Novo bem" abre a aba do formulário novo (o formulário do site saiu)');
+// A tela dos grupos mora no bundle React desde a P-92 (antes dist/groups.js).
+const vnd = await p.evaluate(async () => (await fetch('/dp/react/telas-dp.js', { cache: 'no-store' })).text());
+ok(vnd.includes('/novo/patrimonios/novo?janela=1') && !vnd.includes('CicluzProducaoPatrimonioForm'), 'VND - Grupos de Vendas: "Novo bem" abre a aba do formulário novo (o formulário do site saiu)');
 /* ---------- 5) Larguras e temas ---------- */
 for (const tema of ['luz', 'sombra']) {
   await p.evaluate((t) => localStorage.setItem('cicluz-tema', t), tema);

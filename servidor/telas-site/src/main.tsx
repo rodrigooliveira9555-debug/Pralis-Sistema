@@ -1,5 +1,5 @@
 import { montarChecklist } from "./montar.tsx";
-import { montarMotorDosCadastros } from "./telas/grupos/index.ts";
+import { montarMotorDosCadastros, montarTelasDosGrupos } from "./telas/grupos/index.ts";
 import { ADMISSAO } from "./telas/admissao.ts";
 import { DESLIGAMENTO } from "./telas/desligamento/index.ts";
 import { montarPeriodo } from "./telas/periodo/index.tsx";
@@ -31,6 +31,8 @@ import { montarHorarioFuncionamento } from "./telas/horario-funcionamento/index.
 // window.groupConfig e window.CicluzGruposVendas, antes no começo de dist/groups.js (carregado logo antes deste bundle). Vem primeiro:
 // as outras telas daqui e os scripts depois deste bundle leem o documento.
 montarMotorDosCadastros();
+// As telas dos grupos (antes dist/groups.js e dist/financeiro/operadoras-etapas.js): o menu chama showTiGroup(chave, título, ícone).
+montarTelasDosGrupos();
 // A Ficha de Cargos vinha antes (dist/job-profiles.js) e publica CicluzJobCards, lido pelas outras telas quando abrem.
 montarFichasDeCargos();
 // DES - Área / Setor (antes a tela dentro de dist/location-tree.js): o cartão do menu chama showConfig('area', seção).

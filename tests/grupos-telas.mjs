@@ -264,7 +264,8 @@ try {
       gc: typeof groupConfig !== 'undefined' && JSON.stringify(groupConfig),
       st: typeof showTiGroup === 'function',
       os: typeof openSection === 'function',
-      etapas: typeof window.CicluzOperadoraEtapas?.montar === 'function' && JSON.stringify(window.CicluzOperadoraEtapas.ETAPAS),
+      // O montar() das etapas (só o groups.js o chamava) virou a tela React; as etapas seguem publicadas (P-92, 12/12/2026).
+      etapas: JSON.stringify(window.CicluzOperadoraEtapas?.ETAPAS),
     }));
     ok(pontes.gv === 'definirHorario,limparHorarioAntigo,subgruposComHorarioAntigo,subgruposDeCaixaPdv', 'B CicluzGruposVendas com a mesma interface: ' + pontes.gv);
     ok(pontes.fg, 'B financialGroups é lido por typeof (caixa, compras, produção, folha-custos, telas React)');
@@ -369,6 +370,9 @@ try {
   await campo(s, 'Nome do grupo').fill('delivery noturno');
   await chip(s, 'Tipo', '3 caracteres');
   await campo(s, 'Caracteres').fill('dlnx');
+  // A antiga tirava a linha do lugar a cada tecla (o campo perdia o foco e o site punha a inicial maiúscula na saída); a React não
+  // tira o foco: a maiúscula vem ao sair do campo, como em todo campo de nome. O que se grava é o mesmo (Dln).
+  await campo(s, 'Caracteres').blur();
   igual(await campo(s, 'Caracteres').inputValue(), 'Dln', 'C1 3 caracteres corta no terceiro (o campo do site põe a inicial maiúscula)');
   await chip(s, 'Referência documental', 'DOC/F');
   await salvar(s);

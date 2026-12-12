@@ -6,8 +6,10 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const raiz = process.argv[2];
-const G = fs.readFileSync(path.join(raiz, 'dist/groups.js'), 'utf8').replace(/\r\n/g, '\n').split('\n');
-const E = fs.readFileSync(path.join(raiz, 'dist/financeiro/operadoras-etapas.js'), 'utf8').replace(/\r\n/g, '\n');
+// As telas antigas saíram do site na P-92 (12/12/2026): sem o arquivo, lê a última versão dele no git (commit 30cc4839).
+const antigo = (arq) => (fs.existsSync(path.join(raiz, arq)) ? fs.readFileSync(path.join(raiz, arq), 'utf8') : require('child_process').execSync('git show 30cc4839:' + arq, { cwd: raiz, encoding: 'utf8', maxBuffer: 1 << 26 }));
+const G = antigo('dist/groups.js').replace(/\r\n/g, '\n').split('\n');
+const E = antigo('dist/financeiro/operadoras-etapas.js').replace(/\r\n/g, '\n');
 const linha = (n) => G[n - 1];
 const corte = (texto, inicio, fim) => { const i = texto.indexOf(inicio); if (i < 0) throw new Error('sem ' + inicio); const j = texto.indexOf(fim, i); if (j < 0) throw new Error('sem fim ' + fim); return texto.slice(i, j + fim.length); };
 const formatSystemName = new Function(fs.readFileSync(path.join(raiz, 'dist/financial-components.js'), 'utf8').split('\n')[0] + ';return formatSystemName;')();
