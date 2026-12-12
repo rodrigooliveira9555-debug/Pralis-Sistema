@@ -676,12 +676,22 @@ Migration **0039** (rollback em `servidor/db/rollback/0039_dp_desligamento.sql`)
   `servidor/telas-site/src/telas/vendas-pdv/`, no mesmo bundle. Só lê `/api/vendas-pdv*` (fetch com o cookie da sessão; nada novo no
   aparelho: os grupos de vendas e os horários dos caixas continuam lidos de onde já estavam, `financialGroups` / `cicluz-financial-hierarchy-v1`
   e `CicluzHorarioFuncionamento`); mesmos cartão, endereço `#/entradas-vendas/api/vendas-pdv-relatorio`, view `vendas-pdv-view`, textos e HTML.
-  Pontes mantidas com a mesma interface, publicadas ao carregar o bundle: `window.CicluzVendasPdvPopup` (extrato-tnp/detalhe.js,
-  cartao-api/detalhe.js, Comandas), `window.CicluzVendasPdvDados` (`dados.ts`: groups.js lê `estado.opcoes.pdvs` e chama
+  Pontes mantidas com a mesma interface, publicadas ao carregar o bundle: `window.CicluzVendasPdvPopup` (extrato-tnp/detalhe.js;
+  Comandas e Cartões Stone importam o Popup.tsx), `window.CicluzVendasPdvDados` (`dados.ts`: groups.js lê `estado.opcoes.pdvs` e chama
   `carregarOpcoes()`) e `window.CicluzVendasPdv` (`cards`/`abrir` do menu). Dinheiro: só formata o que vem da API; o ticket médio
   (total ÷ quantidade) e a soma das barras por tipo são as contas da tela antiga, idênticas, em `regras.ts` com teste.
   **Saiu:** `dist/vendas-pdv/{dados,filtros,popup,tela}.js` (o `vendas-pdv.css` fica). Teste: `tests/vendas-pdv-telas.mjs` e
   `src/telas/vendas-pdv/regras.test.ts`.
+- **Fora do DP (12/12/2026, P-92): VND - API Cartões TNP / HORA / LI (Stone)** (Entradas › API, `CicluzCartaoApi`) em
+  `servidor/telas-site/src/telas/cartao-api/`, no mesmo bundle. Só lê `/api/cartoes/situacao?fonte=` e `/api/cartoes?fonte=&desde=&ate=`
+  (`lerDaApi` das Vendas dos PDVs, fetch com o cookie da sessão); **nada no aparelho**, nenhuma chave de `localStorage` nova ou mudada.
+  Mesmos cartões (`cartao-api:tnp|hora|lisboa`), endereços `#/entradas-vendas/api/cartao-api-*`, views `cartao-api-<fonte>-view`, textos e HTML.
+  Ponte mantida com a mesma interface: `window.CicluzCartaoApi` (`cards`/`abrir` do menu). As pontes internas antigas
+  (`CicluzCartaoApiDados`, `…Filtros`, `…Paineis`, `…Detalhe`) saíram: ninguém fora da pasta as usava. Um estado só para os três negócios
+  (`dados.ts`), como antes: trocar de negócio recomeça filtros e dados e mantém o período. Dinheiro em centavos, como vem da API: as contas que a
+  tela antiga já fazia (totais do recorte, soma das barras, ticket médio arredondado, "Ficou" do cancelamento parcial, reais do CSV) estão
+  idênticas em `regras.ts` com teste. **Saiu:** `dist/cartao-api/{dados,filtros,paineis,detalhe,tela}.js` (o `cartao-api.css` fica).
+  Teste: `tests/cartao-api-telas.mjs` (no `test:telas`) e `src/telas/cartao-api/regras.test.ts`.
 - Testes: `tests/checklist-telas.mjs`, `tests/desligamento-telas.mjs` (raiz, navegador), `servidor/telas-site/src/telas/regras.test.ts`,
   `servidor/tests/unidade/dp-checklist.test.ts` e `dp-telas-site.test.ts`.
 

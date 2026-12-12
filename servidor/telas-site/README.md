@@ -99,3 +99,7 @@ arquivo dela; tela nova, arquivo novo (o registro junta sozinho). Regra completa
   `CicluzComprasUI.criarTela`; só lê `/api/vendas-pdv*` (`api.ts`), data e hora pelos campos do site. Publica também as pontes que as telas em
   JavaScript usam: `window.CicluzVendasPdvPopup` (`Popup.tsx`) e `window.CicluzVendasPdvDados` (`dados.ts`, lido por groups.js). Saíram
   `dist/vendas-pdv/{dados,filtros,popup,tela}.js`; o `vendas-pdv.css` fica.
+- VND - API Cartões TNP / HORA / LI (`CicluzCartaoApi`, Entradas › API, fora do DP), em `src/telas/cartao-api/`, uma tela por negócio na moldura
+  de `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs; só lê `/api/cartoes*` (`lerDaApi`), datas pelo `U.campoData`, detalhe no
+  popup das Vendas dos PDVs. Reaproveita as peças de `src/telas/vendas-pdv/` (seção, vazio, nota, número, linha de campo, blocos do detalhe).
+  Saíram `dist/cartao-api/{dados,filtros,paineis,detalhe,tela}.js`; o `cartao-api.css` fica.

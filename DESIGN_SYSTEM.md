@@ -1,11 +1,25 @@
 # CICLUZ — referência de interface
 
+## VND - API Cartões TNP / HORA / LI (Stone): a tela é React (12/12/2026, migração da tela em JavaScript, P-92)
+**Regra:** os três cartões Stone (Entradas › API) abrem a tela de `servidor/telas-site/src/telas/cartao-api/` (bundle `dist/dp/react/telas-dp.js`),
+uma view por negócio (`cartao-api-tnp-view`, `-hora-view`, `-lisboa-view`), com o mesmo HTML, os mesmos textos e o mesmo visual de antes:
+moldura `CicluzComprasUI.criarTela` com as classes de Vendas dos PDVs, datas pelo `U.campoData` do site, tabela do Compras já dentro da
+moldura `shell-table-scroll`, detalhe no popup das Vendas dos PDVs (`vendas-pdv/Popup.tsx`, importado direto). Reaproveita as peças React das
+Vendas dos PDVs (seção, vazio, nota, número grande, linha de campo, blocos do detalhe, leitura da API) em vez de copiar. O CSS segue em
+`dist/cartao-api/cartao-api.css` e `dist/vendas-pdv/vendas-pdv.css`, sem mudança de regra; nenhum estilo novo. Conferido em 320/390/1024,
+claro e escuro, sem rolagem lateral; HTML igual ao da tela antiga (só a ordem de atributos da busca e o `value=""` que o React escreve),
+popup e CSV idênticos, prints iguais (só a hora "Atualizado às") (`tests/cartao-api-telas.mjs`, 136 verificações).
+Mudanças de comportamento, de propósito: "Mais filtros (n)", as opções com a quantidade e o filtro escolhido pela barra aparecem na hora (antes
+só depois de mexer num seletor ou trocar o período); as abas das maquininhas acompanham cada leitura; um pedido feito no meio de outra leitura
+fica pendente e roda logo depois (antes era descartado); uma leitura que chega depois de trocar de negócio é ignorada.
+**Substitui:** `dist/cartao-api/dados.js`, `filtros.js`, `paineis.js`, `detalhe.js` e `tela.js`, que saíram (o `cartao-api.css` fica).
+**Quem decidiu:** Rodrigo (P-92: Entradas Vendas inteira em React; CLAUDE.md seção 7).
 ## VND - API Vendas Geral TNP / Sistema Criare: a tela é React (12/12/2026, migração da tela em JavaScript)
 **Regra:** a tela de vendas dos PDVs (Entradas › API) mora em `servidor/telas-site/src/telas/vendas-pdv/` (bundle `dist/dp/react/telas-dp.js`),
 com o mesmo HTML, os mesmos textos e o mesmo visual de antes: moldura `CicluzComprasUI.criarTela`, data e hora pelos campos do site
 (`U.campoData`, `U.campoHora`), tabela do Compras já dentro da moldura `shell-table-scroll`. O **popup só de leitura** também é React
 (`Popup.tsx`) e continua publicado como `window.CicluzVendasPdvPopup` (mesma interface: `abrir({ titulo, subtitulo, cor, corTexto, montar })`
-devolve a função que fecha), usado por extrato-tnp, cartão-api e Comandas. O CSS segue em `dist/vendas-pdv/vendas-pdv.css`, sem mudança;
+devolve a função que fecha), usado por extrato-tnp (pela ponte) e importado direto pela Comandas e pelos Cartões Stone. O CSS segue em `dist/vendas-pdv/vendas-pdv.css`, sem mudança;
 nenhum estilo novo. Conferido em 320/390/1024, claro e escuro, sem rolagem lateral; HTML igual ao da tela antiga (só a ordem de atributos)
 e prints iguais (só a hora "Atualizado às" e o logo animado da barra de baixo mudam) (`tests/vendas-pdv-telas.mjs`).
 Duas mudanças de comportamento, de propósito: "Mais filtros (n)" conta na hora (antes só ao abrir/fechar) e um pedido feito no meio de
@@ -557,7 +571,7 @@ Pedido do Marco ("completa, mais profissional, filtrar mais fácil, separar cart
 - Conferido em 390, 768, 1024 e 1440 px, claro e escuro, sem rolagem para o lado. **Acesso**: permissão **extrato_bancario_visualizar**, só o administrador até ser entregue por cargo.
 
 ## VND - API Cartões (Stone): TNP, HORA e Lisboa (30/11/2026)
-Pedido do Marco ("tudo organizado, os nomes do PDV, todos os dados que é possível puxar"). Três cartões em **Entradas › API** — **VND - API Cartões TNP / Stone**, **VND - API Cartões HORA / Stone** e **VND - API Cartões LI / Stone** — abrem a mesma tela (`dist/cartao-api/`: `tela.js`, `dados.js`, `filtros.js`, `paineis.js`, `detalhe.js`, `cartao-api.css`), cada um com o painel Stone do seu negócio. **Substitui** o cartão "VND - API Transações de Cartão" (P-66), que não lia nada: a fonte agora existe. O S2 não guarda venda: pergunta à própria API (`/api/cartoes`), que lê o painel com o token no servidor.
+Pedido do Marco ("tudo organizado, os nomes do PDV, todos os dados que é possível puxar"). Três cartões em **Entradas › API** — **VND - API Cartões TNP / Stone**, **VND - API Cartões HORA / Stone** e **VND - API Cartões LI / Stone** — abrem a mesma tela (React desde 12/12/2026: `servidor/telas-site/src/telas/cartao-api/`, com o `dist/cartao-api/cartao-api.css`; antes `dist/cartao-api/*.js`), cada um com o painel Stone do seu negócio. **Substitui** o cartão "VND - API Transações de Cartão" (P-66), que não lia nada: a fonte agora existe. O S2 não guarda venda: pergunta à própria API (`/api/cartoes`), que lê o painel com o token no servidor.
 - **Mesmo desenho das Vendas dos PDVs** (reusa `vendas-pdv.css`: abas, Sincronizar, placas, barras, tabela e popup de Detalhes); `cartao-api.css` só tem o que é desta tela.
 - **De cima para baixo**: abas das maquininhas e Sincronizar · Filtros · Resumo · Por maquininha, Por forma de pagamento e Por bandeira · Contestações e Alertas (só quando há) · Vendas.
 - **Abas**: Todas e uma por maquininha, com o **nome do painel Stone** (PDV 1 … PDV 4, Retaguarda); a série fica na dica e no nome acessível. A aba é o único lugar onde se escolhe a maquininha; a barra "Por maquininha" leva até ela. No celular as abas rolam de lado (nome numa linha).
