@@ -1341,3 +1341,17 @@ recomendada:
 6. **O sistema não decide desconto:** item não devolvido fica registrado para o DP analisar na rescisão.
 - **Continua aberto (Rodrigo):** registrar a entrega do crachá e da chave já na admissão (hoje a lista nasce no desligamento) e se
   item não devolvido gera desconto (com o contador).
+
+## P-92 — Entradas · Vendas / Faturamento inteira em React + TypeScript (decidida em 12/12/2026, Rodrigo)
+Pedido do Rodrigo: passar toda a área do menu Entradas · Vendas / Faturamento (Criar / Lançar, Relatórios, Cadastros Geral, Pastas
+Documentos e API) de JavaScript puro para React + TypeScript, **só nas telas** (sem servidor, sem banco). Respostas às 4 perguntas:
+1. **Motor dos cadastros (`groups.js`):** migra **inteiro**, com todas as origens (VND, DES, MER, RET, CNT), para não haver dois
+   editores do mesmo cadastro. A chave `cicluz-financial-hierarchy-v1` e as demais continuam com o mesmo formato.
+2. **Caixa (Abertura, Turno, Fechamento, Fechamentos):** as contas de dinheiro (diferença, quebra, sangria, voucher) **podem mudar de
+   lugar** (saem da tela e vão para regras em TypeScript compartilhadas). Portadas **idênticas**, com teste que compara com as de
+   hoje: mudar o lugar não muda o resultado. Mudança de fórmula, se aparecer, volta a ser perguntada (regra 3.6).
+3. **Clientes:** migra **junto com Fornecedores** (mesmo cadastro `cicluz-compras-v1`, mesmas peças `cadastros.js`/`dominio.js`).
+4. **Telas vazias** (Pastas Documentos de Entradas e o relatório "VND - Vendas"): **o visual fica como está**, mas passam a ser
+   desenhadas em React, para a área inteira ficar numa linguagem só.
+- Ordem: API Vendas Geral → Cartões Stone → Horário de Funcionamento → motor dos cadastros → Clientes + Fornecedores → Caixa. Uma PR
+  por entrega, com teste de navegador da tela antiga antes de trocar.
