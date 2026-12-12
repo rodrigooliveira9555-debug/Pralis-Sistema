@@ -2011,3 +2011,6 @@ body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog
 @media (prefers-reduced-motion: reduce) { .compras-chips:has(> .compras-chip:first-child:nth-last-child(2))::before { transition: none; } }
 /* Cartão das etapas com o mesmo canto dos quadros (Rodrigo, 12/12/2026): 30 redondo, no lugar dos 26 do canto contínuo. */
 body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-anel { border-radius: 30px; corner-shape: round; }
+/* Cartão das etapas preso no topo sem a moldura cinza em volta (Rodrigo, 12/12/2026): ao rolar, os quadros passam por baixo do cartão e aparecem
+   ao lado da metade de baixo dele; só a cor do cabeçalho (::before) continua cobrindo o que fica acima do meio do cartão. */
+body:is(.dark-theme, :not(.dark-theme)) :is(#sector-view, .view, dialog, .dialog):has(.stepper-anel) .stepper-cartao-wrap::after { content: none; }
