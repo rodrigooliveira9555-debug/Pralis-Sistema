@@ -158,15 +158,18 @@ function Custo({
     },
   });
   useLayoutEffect(() => {
-    // O resumo acompanha a digitação depois que o site formatou o campo (a máscara de dinheiro roda depois, no documento).
+    // O resumo acompanha a digitação depois que o site formatou o campo: a máscara de dinheiro (field-validation.js) ouve o "input" no
+    // documento, registrada antes desta; ouvindo também no documento, o resumo lê o valor já formatado.
     const sec = quadro.current!.parentElement!;
-    const ouvir = () => queueMicrotask(() => flushSync(() => redesenhar((v) => v + 1)));
-    sec.addEventListener("input", ouvir);
-    sec.addEventListener("change", ouvir);
+    const ouvir = (e: Event) => {
+      if (sec.contains(e.target as Node)) flushSync(() => redesenhar((v) => v + 1));
+    };
+    document.addEventListener("input", ouvir);
+    document.addEventListener("change", ouvir);
     if (focar) campos.current.valorReais?.focus();
     return () => {
-      sec.removeEventListener("input", ouvir);
-      sec.removeEventListener("change", ouvir);
+      document.removeEventListener("input", ouvir);
+      document.removeEventListener("change", ouvir);
       registrar(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

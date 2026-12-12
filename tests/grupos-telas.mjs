@@ -577,7 +577,12 @@ try {
   await escolher(s, custo(s, 0), 'Grupo de Despesa', 'Tarifas');
   await acao(s, 'Salvar');
   igual(await mensagem(s), "Aluguel da máquina: informe o valor (zero significa isento).", 'C4 custo sem valor');
-  await campoNa(custo(s, 0), 'Valor (R$)').fill('R$ 79,90');
+  // Defeito corrigido na migração (P-92, 12/12/2026): a antiga remontava o quadro a cada tecla e o campo de dinheiro perdia o foco.
+  // Agora se digita 7990 de uma vez, tecla por tecla, e o campo fica R$ 79,90 com o foco nele (a regra do valor é a mesma).
+  await campoNa(custo(s, 0), 'Valor (R$)').click();
+  await campoNa(custo(s, 0), 'Valor (R$)').pressSequentially('7990');
+  igual(await campoNa(custo(s, 0), 'Valor (R$)').evaluate((i) => [i.value, document.activeElement === i]), ["R$ 79,90",true], 'C4 valor do custo digitado tecla por tecla: o foco fica e 7990 vira R$ 79,90');
+  igual(limpo(await custo(s, 0).locator('.operator-cost-resumo').textContent()), "Aluguel da máquina · R$ 79,90 por mês · por máquina (todas)", 'C4 o resumo acompanha a digitação do valor');
   await acao(s, 'Salvar');
   igual(await mensagem(s), "Aluguel da máquina: informe o início da vigência.", 'C4 custo sem início');
   await dataNa(custo(s, 0), 'Início da vigência *', '01/01/26');
